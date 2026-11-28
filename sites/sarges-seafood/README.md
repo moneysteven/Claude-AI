@@ -42,8 +42,10 @@ Search for `TODO` to find every spot.
 
 ## Colours and fonts
 
-Top of `css/styles.css`: `--brand` (building yellow, buttons + accents), `--sea` (building blue, small labels),
-`--coral` (logo red), `--ink` (night navy background). Fonts: Anton (headlines) + DM Sans (text), from Google Fonts.
+Top of `css/styles.css`. The page is bright and sunny: sections alternate `--bg` (warm white), `--bg-sky` (pale sky)
+and `--bg-sun` (pale sunshine), and the footer is `--brand` (building yellow). `--sea` (building blue) colours the accent
+words, `--coral` (logo red) the small labels, `--fg` the text. Only the video areas (intro, hero, "Craving" band) keep a
+dark tint, set by `--shade`, so white text stays readable. Fonts: Anton (headlines) + DM Sans (text), from Google Fonts.
 
 ## Swap photos or videos
 

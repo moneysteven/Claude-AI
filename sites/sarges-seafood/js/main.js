@@ -149,7 +149,7 @@ document.addEventListener('click', e => {
 const px = $('[data-parallax]');
 if (px && !reduce) {
   let ticking = false;
-  const move = () => { const r = px.parentElement.getBoundingClientRect(); px.style.transform = `translate3d(0,${(r.top * -0.15).toFixed(1)}px,0) scale(1.15)`; ticking = false; };
+  const move = () => { const r = px.parentElement.getBoundingClientRect(), y = Math.max(-110, Math.min(110, (r.top + r.height / 2 - innerHeight / 2) * -0.15)); px.style.transform = `translate3d(0,${y.toFixed(1)}px,0) scale(1.15)`; ticking = false; };
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(move); } }, { passive: true }); move();
 }
 const pv = $('.promo__video'), pm = matchMedia('(max-aspect-ratio: 1/1)').matches ? '-mobile' : '';
