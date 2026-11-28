@@ -859,6 +859,92 @@ p .link::after { transform: scaleX(1); opacity: .5; }
   .drawer { padding: 30px 28px 32px; }
 }
 
+/* ------------------------------------------------------------- IN STOCK: breathing room
+   Layout and spacing only; every control, label and item is unchanged.
+   - the search tools sit together in one calm panel, separated from the drawer
+   - on phones, categories and suggestions are one swipeable row each
+   - cards get an even rhythm: title close to its label, footers aligned at the bottom */
+.stock__head { gap: 32px; }
+.stock__tools {
+  gap: 20px; margin-top: 48px; padding: 20px 18px 22px;
+  border-radius: 18px; border: 1px solid rgba(226, 194, 122, .22);
+  background: linear-gradient(180deg, rgba(7, 22, 15, .5), rgba(7, 22, 15, .26));
+  box-shadow: inset 0 1px 0 rgba(255, 236, 200, .05);
+}
+.stock__try { margin: -2px 2px 0; gap: 8px 18px; }
+.try { font-size: 1.1rem; }
+.stock__bar { gap: 18px; padding-top: 20px; border-top: 1px solid rgba(226, 194, 122, .16); }
+.chips { gap: 10px; }
+.chip { min-height: 44px; padding: 0 18px; }
+.stock__opts { gap: 14px 26px; }
+
+.cabinet { margin-top: 64px; }
+.tab { padding: 14px 10px 22px; }
+.drawer { padding: 24px 14px 30px; }
+.drawer__top { margin: 4px 4px 30px; gap: 18px 24px; }
+.ledger { gap: 10px 20px; }
+.shelf-group + .shelf-group { margin-top: 48px; }
+.shelf-label { margin: 0 4px 20px; }
+.catalog { gap: 16px; }
+
+.ccard {
+  --cx: 82px;
+  min-height: 200px; padding: 20px 16px 40px 16px;
+  background:
+    linear-gradient(180deg, transparent 45px, rgba(176, 58, 48, .5) 45px 46px, transparent 46px) var(--cx) 0 / calc(100% - var(--cx)) 100% no-repeat,
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(70, 110, 150, .09) 27px 28px) 0 64px / 100% 100%,
+    linear-gradient(170deg, #fdf8ec, #f1e6cc);
+}
+.ccard::after { bottom: 13px; }
+.ccard__cover { padding-top: 0; }
+.ccard__body { display: flex; flex-direction: column; gap: 0; }
+.ccard__head { margin-bottom: 18px; }
+.ccard__title { margin: 0; font-size: 1.5rem; line-height: 1.12; }
+.ccard__meta { margin: 8px 0 16px; }
+.ccard__foot { margin-top: auto; gap: 10px 14px; }
+.ccard__add { min-height: 40px; padding: 0 14px 0 12px; }
+
+.stock__more { margin-top: 36px; }
+.stock__empty { padding: 40px 22px; }
+.stock__help { margin: 48px auto 0; max-width: 62ch; text-align: center; }
+
+@media (max-width: 639px) {
+  /* one swipeable row each instead of three wrapped rows */
+  .stock__try, .chips {
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin-inline: -18px; padding: 3px 18px;
+    -webkit-mask: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 30px), transparent);
+            mask: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 30px), transparent);
+  }
+  .stock__try::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
+  .stock__try > *, .chip { flex: none; }
+  .search__kbd { display: none; }
+  .stock__opts { justify-content: space-between; flex-wrap: nowrap; gap: 12px; }
+  .stock__opts .select { padding: 0 36px 0 14px; font-size: .68rem; letter-spacing: .1em; background-position: right 14px center; }
+  .stock__opts .switch { gap: 10px; font-size: .66rem; letter-spacing: .12em; }
+  .ledger { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .ledger .is-total { grid-column: 1 / -1; }
+}
+@media (min-width: 640px) {
+  .stock__tools { padding: 26px 26px 28px; }
+  .tabs { gap: 10px; padding: 0 18px; }
+  .tab { padding: 16px 20px 24px; }
+  .drawer { padding: 34px 26px 38px; }
+  .catalog { gap: 20px; }
+  .ccard { --cx: 98px; grid-template-columns: 62px minmax(0, 1fr); gap: 18px; padding: 22px 22px 42px 18px; }
+  .ccard__book { width: 62px; height: 86px; }
+}
+@media (min-width: 960px) {
+  .stock__tools { margin-top: 56px; padding: 30px 34px 32px; }
+  .stock__bar { gap: 18px 32px; }
+  .cabinet { margin-top: 72px; }
+  .tabs { padding: 0 24px; }
+  .drawer { padding: 44px 40px 48px; }
+  .drawer__top { margin-bottom: 36px; }
+  .shelf-group + .shelf-group { margin-top: 56px; }
+  .catalog { gap: 24px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+}
+
 /* ------------------------------------------------------------- MY BOOKLIST */
 .mylist-fab {
   position: fixed; z-index: 58;
