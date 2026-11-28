@@ -315,7 +315,6 @@
   gap: var(--col-gap);
   padding-block: var(--space-xl);
   border-top: 1px solid var(--rule-strong);
-  scroll-margin-top: calc(var(--header-h) + 16px);
 }
 .category__num { font-size: var(--step-2); color: var(--cedar); line-height: 1.1; }
 .category__name { margin-bottom: var(--space-m); }

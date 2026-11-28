@@ -1,4 +1,4 @@
-PASS  no banned words in 90 source files and 5 built pages
+PASS  no banned words in 87 source files and 5 built pages
 PASS  em dashes in visible text across the site: 0 (max 1)
 PASS  365 image URLs checked: all from /src/media (served as /media), generated brand files, or inline SVG
 PASS  no stock, AI or placeholder image services referenced

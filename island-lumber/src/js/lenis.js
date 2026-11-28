@@ -7,11 +7,6 @@ import { frame, cancelFrame } from 'motion';
 let lenis = null;
 let ticker = null;
 
-const headerOffset = () => {
-  const header = document.querySelector('[data-header]');
-  return (header ? header.offsetHeight : 64) + 16;
-};
-
 export function initLenis() {
   const fine = matchMedia('(pointer: fine)').matches;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,7 +16,9 @@ export function initLenis() {
   ticker = ({ timestamp }) => lenis.raf(timestamp);
   frame.update(ticker, true);
 
-  // Same-page anchor links scroll with Lenis and clear the sticky header.
+  // Same-page anchor links scroll with Lenis. Lenis subtracts the page's scroll-padding-top
+  // (header height + 16 px, in base.css), so sections land just under the sticky header, exactly
+  // where a native jump puts them.
   document.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
     const link = event.target.closest('a[href*="#"]');
@@ -31,7 +28,7 @@ export function initLenis() {
     const target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
     if (!target) return;
     event.preventDefault();
-    lenis.scrollTo(target, { offset: -headerOffset(), duration: 1.1 });
+    lenis.scrollTo(target, { duration: 1.1 });
     history.pushState(null, '', url.hash);
     focusSection(target);
   });

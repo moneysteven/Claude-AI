@@ -51,10 +51,10 @@ npm run preview
 npm run standalone
 ```
 
-Writes `standalone/island-lumber-{home,products,pro,careers}.html`: single-file copies of the built
-pages with every photo, font, video and script embedded, so they open straight from disk or an email
-attachment (keep the four in one folder; they link to each other). Use them to show the pitch; deploy
-`dist/` for the real site (the single files carry one image size each and the home page is about 10 MB).
+Writes `standalone/island-lumber.html`: the four pages in one self-contained file. Links between
+pages switch views in place (back and forward work), and every photo, font, video and script is
+embedded, so it opens straight from disk or an email attachment. Use it to show the pitch; deploy
+`dist/` for the real site (the single file carries one image size each and is about 10 MB).
 
 ```bash
 npm test

@@ -41,9 +41,17 @@ export function initForm(form) {
   };
 
   const fieldFor = (name) => (name === 'file' ? form.elements.attachment : form.elements[name]);
+  // First control of a field (the first radio for the delivery choice).
+  const firstInput = (name) => {
+    const field = fieldFor(name);
+    return field instanceof RadioNodeList ? field[0] : field;
+  };
+  // Each field names its error message in aria-describedby, so no IDs are hard-coded here and the
+  // same form can appear more than once in a document.
   const errorEl = (name) => {
-    const id = { name: 'q-name', phone: 'q-phone', email: 'q-email', handoff: 'q-handoff', site_address: 'q-site', needed_by: 'q-date', materials: 'q-list', file: 'q-file' }[name];
-    return form.querySelector(`#${id}-error`);
+    const ids = (firstInput(name)?.getAttribute('aria-describedby') || '').split(/\s+/);
+    const id = ids.find((x) => x.endsWith('-error'));
+    return id ? form.querySelector(`[id="${id}"]`) : null;
   };
 
   function show(name, message) {
@@ -87,7 +95,7 @@ export function initForm(form) {
     const names = all.filter((n) => errors[n]);
     if (names.length) {
       summary.hidden = false;
-      summary.innerHTML = `<h4>${names.length === 1 ? 'One thing to fix' : `${names.length} things to fix`} before sending:</h4><ul>${names.map((n) => `<li><a href="#${fieldId(n)}">${LABELS[n]}: ${errors[n]}</a></li>`).join('')}</ul>`;
+      summary.innerHTML = `<h4>${names.length === 1 ? 'One thing to fix' : `${names.length} things to fix`} before sending:</h4><ul>${names.map((n) => `<li><a href="#${firstInput(n).id}">${LABELS[n]}: ${errors[n]}</a></li>`).join('')}</ul>`;
       summary.focus();
       return;
     }
@@ -144,7 +152,4 @@ function nameOf(el) {
   if (!el?.name) return null;
   if (el.name === 'attachment') return 'file';
   return el.name in LABELS ? el.name : null;
-}
-function fieldId(name) {
-  return { name: 'q-name', phone: 'q-phone', email: 'q-email', handoff: 'q-handoff', site_address: 'q-site', needed_by: 'q-date', materials: 'q-list', file: 'q-file' }[name];
 }

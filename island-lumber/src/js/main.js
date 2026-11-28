@@ -34,22 +34,31 @@ run('gallery', initGallery);
 run('map', initMap);
 
 // The quote form script loads when the form comes near the viewport.
-const form = document.querySelector('[data-quote-form]');
-if (form) {
+for (const form of document.querySelectorAll('[data-quote-form]')) {
   const stop = inView(form, () => {
     stop();
     import('./form.js').then((m) => m.initForm(form));
   }, { margin: '0px 0px 600px 0px' });
 }
 
-// Italic Newsreader is only used by the pull quote and the reviews. It loads when those come
-// near the screen (never during the first paint), then swaps in.
+// Italic Newsreader is only used by the pull quote and the reviews. It stays out of the first
+// paint and loads once the page has finished loading (or sooner, if those quotes come near the
+// screen). The swap rewraps the quotes, so it must land long before anyone scrolls to them:
+// a late swap shifts the page under the reader and makes a jump to Careers or Visit stop short.
 const quotes = document.querySelectorAll('.pullquote, .review');
 if (quotes.length && document.fonts?.load) {
-  const stopQuotes = inView(quotes, () => {
+  let started = false;
+  let stopQuotes = () => {};
+  const loadItalic = () => {
+    if (started) return;
+    started = true;
     stopQuotes();
     document.fonts.load('italic 400 1em Newsreader').then(() => {
       document.documentElement.classList.add('has-italic');
     }).catch(() => {});
-  }, { margin: '0px 0px 900px 0px' });
+  };
+  stopQuotes = inView(quotes, loadItalic, { margin: '0px 0px 900px 0px' });
+  const afterLoad = () => (window.requestIdleCallback ? requestIdleCallback(loadItalic, { timeout: 1500 }) : setTimeout(loadItalic, 300));
+  if (document.readyState === 'complete') afterLoad();
+  else addEventListener('load', afterLoad, { once: true });
 }

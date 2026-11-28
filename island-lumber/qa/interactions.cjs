@@ -110,7 +110,30 @@ const check = (name, ok, detail = '') => {
     const after = await page.locator('[data-map-embed] iframe').count();
     check('interactive map loads only after the click', before === 0 && after === 1);
 
-    check('no script errors on the home page', errors.length === 0, errors.join(' | '));
+    // Section links land just under the sticky header (smooth scroll on desktop). Clicked at
+    // their screen position: Playwright's own scroll-into-view misplaces sticky elements.
+    const clickAt = async (locator) => {
+      const box = await locator.boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    };
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(600);
+    await clickAt(page.locator('.site-nav__link', { hasText: 'About' }));
+    await page.waitForTimeout(1600);
+    const aboutOff = await page.evaluate(() => Math.round(document.getElementById('about').getBoundingClientRect().top - document.querySelector('[data-header]').offsetHeight - 16));
+    check('header link lands its section just under the header', Math.abs(aboutOff) <= 2, `${aboutOff}px off`);
+
+    await page.goto(`${BASE}/products/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(800);
+    // Below the fold: bring it into view, let the smooth scroller see that scroll, then click.
+    await page.locator('a[href="#paint"]').first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await clickAt(page.locator('a[href="#paint"]').first());
+    await page.waitForTimeout(1600);
+    const paintOff = await page.evaluate(() => Math.round(document.getElementById('paint').getBoundingClientRect().top - document.querySelector('[data-header]').offsetHeight - 16));
+    check('products index lands its category just under the header', Math.abs(paintOff) <= 2, `${paintOff}px off`);
+
+    check('no script errors on the home and products pages', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
 
@@ -134,7 +157,7 @@ const check = (name, ok, detail = '') => {
     await page.locator('.menu__link', { hasText: 'Visit' }).tap();
     await page.waitForTimeout(1500);
     const y = await page.evaluate(() => document.getElementById('visit').getBoundingClientRect().top);
-    check('menu link closes the sheet and lands on its section', !(await page.locator('[data-menu]').isVisible()) && y < 120 && y > -40, `top=${Math.round(y)}`);
+    check('menu link closes the sheet and lands its section under the header', !(await page.locator('[data-menu]').isVisible()) && Math.abs(y - 80) <= 2, `top=${Math.round(y)}`);
     await ctx.close();
   }
 
