@@ -178,7 +178,20 @@ npm run qa:lighthouse
   errors (`qa/screenshots/checks.txt`). Full-page captures pin scroll reveals to their end state.
 - **Lighthouse** (`qa/lighthouse/summary.md`): see below.
 
-Scores and timings for every page, mobile and desktop, are in `qa/lighthouse/summary.md`.
+Lighthouse 13 on the production build. Mobile is Lighthouse's default (Moto G Power, simulated slow 4G,
+4x CPU slowdown). Budgets from the brief: Performance 90+, LCP under 2.5 s, CLS 0, TBT under 150 ms,
+INP under 200 ms.
+
+| Page | Mobile: Perf / A11y / Best / SEO | Mobile LCP | Mobile TBT | Desktop: Perf / A11y / Best / SEO | Desktop LCP | CLS |
+|---|---|---|---|---|---|---|
+| Home | 99 / 100 / 100 / 100 | 1.08 s | 115 ms | 100 / 100 / 100 / 100 | 0.62 s | 0.000 |
+| Products | 99 / 100 / 100 / 100 | 2.25 s | 29 ms | 100 / 100 / 100 / 100 | 0.49 s | 0.000 |
+| Pro Desk | 100 / 100 / 100 / 100 | 0.83 s | 0 ms | 100 / 100 / 100 / 100 | 0.22 s | 0.000 |
+| Careers | 99 / 100 / 100 / 100 | 2.18 s | 0 ms | 100 / 100 / 100 / 100 | 0.49 s | 0.000 |
+
+INP, measured in a Lighthouse timespan with real taps on the home page (menu, product list, lightbox):
+**120 ms**. Lab numbers move a little between runs (home mobile TBT has ranged from 20 to 115 ms).
+Full table: `qa/lighthouse/summary.md`; reports for the home page are in `qa/lighthouse/`.
 
 Not testable in this environment: VoiceOver and real iOS Safari or Android devices (the checks above
 use Chromium with mobile emulation and the accessibility tree). Please give the menu, lightbox and
