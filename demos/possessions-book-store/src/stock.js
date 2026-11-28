@@ -448,7 +448,7 @@ export function initStock({ reduce = false, html = document.documentElement } = 
     };
   };
   copyBtn.addEventListener('click', () => {
-    const text = `My booklist\n\n${lines().join('\n')}\n\nPossessions Book Store: ${SHOP_EMAIL} · (876) 918-1433 · (876) 327-8718`;
+    const text = `My booklist\n\n${lines().join('\n')}\n\nPossessions Book Store: ${SHOP_EMAIL} · (876) 918-1433 · WhatsApp (658) 213-0349`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(
         () => flash('Copied'),

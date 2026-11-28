@@ -44,9 +44,11 @@ tilt, the objects still drift and follow a finger or mouse.
 ### Content rules followed
 
 The page uses only the verified facts supplied: name, address, the
-directions line, both phone numbers, the email address, what the shop is
-known for, and its services (printing and laminating, with binding shown as
-"Coming soon" under What We Sell). It has no opening times, shop number, WhatsApp, social links,
+directions line, the phone number (876) 918-1433 (click to call), the
+WhatsApp number (658) 213-0349 (opens WhatsApp via `https://wa.me/16582130349`),
+the email address, what the shop is known for, and its services (printing and
+laminating, with binding shown as "Coming soon" under What We Sell). It has no
+opening times, shop number, social links,
 prices, reviews, owner names, founding year, logo or photos of the shop.
 Anything not verified is neutral demo copy that makes no factual claims.
 
