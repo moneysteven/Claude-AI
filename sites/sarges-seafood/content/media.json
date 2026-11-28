@@ -1,0 +1,25 @@
+{
+  "photos": {
+    "interior-day.jpg": "interior (yellow/blue dining room, daytime). Used: Welcome section, gallery",
+    "exterior-night.jpg": "exterior (opening night, crowd at the lit building). Used: Visit card, OG image, gallery",
+    "product-fish-foil.jpg": "product (whole red fish in foil, okra). Used: showcase, spotlight FOIL",
+    "product-fish-topped.jpg": "product (fish in foil topped with seafood). Used: showcase, gallery",
+    "product-fish-plate.jpg": "product (fish in foil, cup of soup, flatbread). Used: showcase, gallery",
+    "product-seafood-mix.jpg": "product (seafood with okra, flatbread). Used: showcase, spotlight PLATE",
+    "product-seafood-plate.jpg": "product (seafood plate, flatbread, marble table). Used: showcase, gallery",
+    "product-soup-pot.jpg": "product (pot of soup on the burner). Used: showcase, spotlight POT, promo poster",
+    "flyer-catch-the-flavors.jpg": "document / reject as an image: a 4-photo collage that repeats the other photos. Its caption gives the slogan \"At Sarge's Seafood is where you catch the flavors.\""
+  },
+  "videos": {
+    "video-now-open-reel.mov": "1320x2868 screen recording; square 1230x1230 video at x30 y803. 14.7 s. 1.15-2.85 s the girl holds up the keys (intro beat 1); 4.45-4.85 NOW OPEN sign (intro beat 2, logo cut-out at 4.62 s); 11.7-12.1 foil trays (intro). Stills: exterior-day 5.8 s, prep 9.5 s, dough 12.6 s. Gallery tile g-now-open (0-6.5 s)",
+    "video-fishing-reel.mov": "1320x2868 screen recording; video at crop 1260:2498:28:204. 13.8 s. Boat at fish pot 0-2.6 s (intro), lobster 8.75-9.35 s (intro). Stills: lobster 8.9 s, boat + bird 13.4 s. Gallery tile g-fishing (0-5.8 s; stops before the children at 6 s)",
+    "video-exterior-night.mov": "1320x984, 9.3 s, opening night outside. Hero clip 1 (4.4-7.7 s, cropped above the Instagram mute icon); intro last beat 5.0-5.7 s",
+    "video-interior-night.mov": "1314x982, 6.2 s, cooks inside with steam. Hero clip 2 (0.3-4.6 s)",
+    "video-kitchen-night.mov": "1320x986, 4.5 s, steam off the pots. Hero clip 3 (0.6-3.4 s)",
+    "video-opening-cake.mov": "1320x1000, 7.0 s, opening cake with sparklers. Gallery tile g-opening-cake",
+    "video-seafood-plate.mp4": "From Google Drive (ScreenRecording_11-28-2026 10-33-30_1.mp4). 1320x1846, 17.8 s, seafood plate with flatbread. Intro beat 6 (4.2-5.4 s), the CRAVING band background (promo-plate), gallery tile g-seafood-plate"
+  },
+  "hero": "assets/video/hero.mp4 (wide) + hero-mobile.mp4 (phones): opening night outside -> cooks inside -> steam off the pots",
+  "intro": "assets/video/intro.mp4 + intro-mobile.mp4: keys (1.7 s, real speed) -> NOW OPEN sign -> boat -> lobster -> foil trays -> seafood plate -> opening-night crowd (6 x 0.42 s)",
+  "rejected": ["still-fish-pot (same moment as the fishing video tile poster)", "flyer-catch-the-flavors.jpg (collage duplicate of other photos; text used)", "video-now-open-reel 8.0 s blurry crowd shot", "video-fishing-reel 6-7 s (children's faces) and 7.3-8 s (small inset with black borders)"]
+}

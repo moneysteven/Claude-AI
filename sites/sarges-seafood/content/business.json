@@ -1,0 +1,42 @@
+{
+  "name": "Sarge's Seafood",
+  "slug": "sarges-seafood",
+  "type": "restaurant",
+  "tagline": ["CATCH THE", "FLAVORS."],
+  "slogan_source": "Promo image: \"At Sarge's Seafood is where you catch the flavors.\"",
+  "one_liner": "Whole fish in foil, seafood plates and soup straight from the pot. Sarge's Seafood is now open.",
+  "about": "Sarge's Seafood is now open. A bright yellow-and-blue dining room, fish sealed in foil with okra and scallion, seafood plates with flatbread on the side, and soup served by the cup.",
+  "city": "", "region": "", "country": "", "timezone": "America/Jamaica",
+  "address": "", "map_query": "", "service_area": "",
+  "phone": "", "whatsapp": "", "email": "",
+  "hours": { "mon": [], "tue": [], "wed": [], "thu": [], "fri": [], "sat": [], "sun": [] },
+  "actions": { "primary": "order", "order_links": [], "booking_url": "", "quote_form": false },
+  "socials": { "instagram": "", "facebook": "", "tiktok": "", "youtube": "", "google": "" },
+  "catalog": [
+    { "name": "Fish in Foil", "desc": "Whole red fish sealed in foil with okra, scallion and seasoning.", "price": "", "category": "From the Foil", "tag": "", "image": "product-fish-foil" },
+    { "name": "Seafood-Topped Fish", "desc": "Whole fish in foil, piled high with seafood, okra and scallion.", "price": "", "category": "From the Foil", "tag": "", "image": "product-fish-topped" },
+    { "name": "Fish & Soup Plate", "desc": "Fish in foil with a cup of soup and flatbread on the side.", "price": "", "category": "Plates", "tag": "", "image": "product-fish-plate" },
+    { "name": "Seafood & Okra", "desc": "Seafood tossed with okra and scallion, with flatbread for scooping.", "price": "", "category": "Plates", "tag": "", "image": "product-seafood-mix" },
+    { "name": "Seafood Plate", "desc": "A full plate of mixed seafood, peppers and scallion with crisp flatbread.", "price": "", "category": "Plates", "tag": "", "image": "product-seafood-plate" },
+    { "name": "Soup by the Cup", "desc": "Hot soup straight from the pot.", "price": "", "category": "From the Pot", "tag": "", "image": "product-soup-pot" }
+  ],
+  "highlights": ["FISH IN FOIL", "SEAFOOD PLATES", "NOW OPEN"],
+  "colors_from_brand": ["#FFC72C (building yellow / NOW OPEN sign)", "#2FA4E7 (building blue)", "#E8392B (lobster red on the logo)", "#F0A63A (logo gold)"],
+  "logo": "assets/img/logo-480.webp (cut from the NOW OPEN window sign in the opening reel)",
+  "currency": "",
+  "missing": [
+    "Phone number",
+    "WhatsApp number",
+    "Address (street, town, parish) and a Google Maps link",
+    "Opening hours",
+    "Menu with real dish names and prices (dish names on the site are descriptive, from the photos)",
+    "What the bread served with the plates is called (roti? it is rolled into rounds in the reel)",
+    "What the soup is (fish tea? something else?)",
+    "Order / delivery links, if any",
+    "Instagram / Facebook / TikTok links",
+    "Email (optional)",
+    "Website domain (for the canonical link and social share previews)",
+    "A clean logo file (PNG/SVG). The site uses a cut-out of the window sign for now",
+    "The footer credit image done-by-sss.jpg (not found in the repo or uploads; the text credit is used)"
+  ]
+}

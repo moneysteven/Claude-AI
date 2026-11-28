@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sarge's Seafood | Seafood Restaurant, Now Open</title>
+<script>(function(r){r.classList.add('js');var seen=false;try{seen=!!sessionStorage.getItem('opener-seen')}catch(e){}
+var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,save=navigator.connection&&navigator.connection.saveData;
+if(!seen&&!still&&!save)r.classList.add('opener-on')})(document.documentElement)</script>
+<meta name="description" content="Sarge's Seafood is now open. Whole fish in foil, seafood plates and soup straight from the pot. Come catch the flavors.">
+<!-- TODO: add <link rel="canonical" href="https://…/"> and og:url once the domain is known -->
+<meta name="theme-color" content="#07111A">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="restaurant">
+<meta property="og:site_name" content="Sarge's Seafood">
+<meta property="og:title" content="Sarge's Seafood | Now Open">
+<meta property="og:description" content="Whole fish in foil, seafood plates and soup straight from the pot. Come catch the flavors.">
+<meta property="og:image" content="assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sarge's Seafood | Now Open">
+<meta name="twitter:description" content="Whole fish in foil, seafood plates and soup straight from the pot. Come catch the flavors.">
+<meta name="twitter:image" content="assets/img/og.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="image" href="assets/img/hero-poster.jpg" media="(min-aspect-ratio: 1/1)">
+<link rel="preload" as="image" href="assets/img/hero-mobile-poster.jpg" media="(max-aspect-ratio: 1/1)">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Restaurant",
+  "name": "Sarge's Seafood",
+  "slogan": "Where you catch the flavors.",
+  "description": "Whole fish in foil, seafood plates and soup straight from the pot.",
+  "servesCuisine": "Seafood",
+  "image": ["assets/img/og.jpg", "assets/img/product-fish-foil.jpg", "assets/img/interior-day.jpg"],
+  "logo": "assets/img/logo.png"
+}
+</script>
+<!-- TODO (JSON-LD): add url, telephone, address (PostalAddress), openingHoursSpecification, hasMap and sameAs once the client sends them -->
+<script src="js/main.js" defer></script>
+</head>
+<body>
+
+<div class="opener" id="opener">
+  <video class="opener__video" muted playsinline preload="auto" aria-hidden="true"></video>
+  <div class="opener__brand" aria-hidden="true"><picture><source type="image/webp" srcset="assets/img/logo-480.webp 480w, assets/img/logo-960.webp 960w" sizes="460px"><img src="assets/img/logo.png" width="480" height="461" alt=""></picture></div>
+  <div class="opener__bar" aria-hidden="true"><span></span></div>
+  <button class="opener__skip" type="button" data-opener-skip>Skip intro <span aria-hidden="true">→</span></button>
+</div>
+<script>(function(){if(!document.documentElement.classList.contains('opener-on'))return;
+var v=document.querySelector('.opener__video'),b='assets/video/intro'+(matchMedia('(max-aspect-ratio: 1/1)').matches?'-mobile':'');
+v.innerHTML='<source src="'+b+'.webm" type="video/webm"><source src="'+b+'.mp4" type="video/mp4">';
+v.muted=true;var p=v.play();p&&p.catch(function(){})})()</script>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <a class="nav__brand" href="#home" aria-label="Sarge's Seafood, back to top">
+    <picture><source type="image/webp" srcset="assets/img/logo-240.webp"><img src="assets/img/logo.png" width="52" height="50" alt=""></picture>
+    <span class="nav__word">Sarge's <b>Seafood</b></span>
+  </a>
+  <nav class="nav__links" aria-label="Main">
+    <a href="#home">Home</a><a href="#featured">Featured</a><a href="#menu">Menu</a><a href="#gallery">Gallery</a><a href="#visit">Visit</a>
+  </nav>
+  <button class="btn btn--solid nav__cta" type="button" data-action>Order now</button>
+  <button class="nav__burger" type="button" aria-expanded="false" aria-controls="drawer" aria-label="Open menu"><span></span><span></span><span></span></button>
+</header>
+
+<div class="drawer" id="drawer" hidden>
+  <div class="drawer__backdrop" data-drawer-close></div>
+  <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="Site menu">
+    <button class="drawer__close" type="button" data-drawer-close aria-label="Close menu">×</button>
+    <nav aria-label="Mobile">
+      <a href="#home">Home</a><a href="#featured">Featured</a><a href="#menu">Menu</a><a href="#gallery">Gallery</a><a href="#visit">Visit</a>
+    </nav>
+    <button class="btn btn--solid" type="button" data-action>Order now <span class="arrow" aria-hidden="true">→</span></button>
+  </div>
+</div>
+
+<main id="main">
+
+<section class="hero" id="home" aria-label="Sarge's Seafood">
+  <div class="hero__media">
+    <video class="hero__video" muted loop playsinline preload="metadata" poster="assets/img/hero-poster.jpg" aria-hidden="true"></video>
+  </div>
+  <div class="hero__shade" aria-hidden="true"></div>
+  <div class="hero__content">
+    <!-- TODO: eyebrow should be the town and parish once known, e.g. "BLUEFIELDS · WESTMORELAND" -->
+    <p class="eyebrow" data-reveal style="--d:.05s">Sarge's Seafood <span aria-hidden="true">·</span> Now open</p>
+    <h1><span class="mask"><span>Catch the</span></span><span class="mask"><span class="accent">flavors.</span></span></h1>
+    <p class="hero__copy" data-reveal style="--d:.45s">Whole fish in foil, seafood plates and soup straight from the pot. The doors are open.</p>
+    <div class="hero__ctas" data-reveal style="--d:.6s">
+      <button class="btn btn--solid" type="button" data-action>Order now <span class="arrow" aria-hidden="true">→</span></button>
+      <a class="btn btn--outline" href="#menu">Explore the menu</a>
+    </div>
+  </div>
+  <a class="scroll-cue" href="#welcome" aria-label="Scroll down"><span></span></a>
+</section>
+
+<section class="welcome" id="welcome" aria-labelledby="welcome-title">
+  <div class="wrap welcome__grid">
+    <div class="welcome__text">
+      <p class="eyebrow eyebrow--dark" data-reveal>Welcome to Sarge's Seafood</p>
+      <h2 id="welcome-title" data-reveal style="--d:.08s">The doors <span class="accent-dark">are open.</span></h2>
+      <p data-reveal style="--d:.16s">Pull up a chair in a bright yellow-and-blue dining room and dig in: whole fish sealed in foil with okra and scallion, seafood plates with flatbread on the side, and soup straight from the pot.</p>
+      <ul class="ticks" data-reveal style="--d:.24s"><li>Fish in foil</li><li>Seafood plates</li><li>Now open</li></ul>
+    </div>
+    <figure class="welcome__media" data-reveal style="--d:.1s">
+      <span class="ghost" aria-hidden="true">Sarge's</span>
+      <picture>
+        <source type="image/webp" srcset="assets/img/interior-day-480.webp 480w, assets/img/interior-day-960.webp 960w" sizes="(min-width: 900px) 46vw, 92vw">
+        <img src="assets/img/interior-day.jpg" width="1200" height="890" loading="lazy" decoding="async" alt="Sarge's Seafood dining room in daylight: yellow and blue walls, dark wooden tables and big windows.">
+      </picture>
+    </figure>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee__track">
+    <span>Fish in foil</span><i>★</i><span>Seafood plates</span><i>★</i><span>Soup from the pot</span><i>★</i><span>Now open</span><i>★</i><span>Catch the flavors</span><i>★</i>
+    <span>Fish in foil</span><i>★</i><span>Seafood plates</span><i>★</i><span>Soup from the pot</span><i>★</i><span>Now open</span><i>★</i><span>Catch the flavors</span><i>★</i>
+  </div>
+</div>
+
+<section class="section showcase" id="featured" aria-labelledby="featured-title">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow" data-reveal>On the table</p>
+      <h2 id="featured-title" data-reveal style="--d:.08s">From our <span class="accent">kitchen.</span></h2>
+    </header>
+    <div class="cards">
+      <article class="card" data-reveal>
+        <div class="card__media"><picture><source type="image/webp" srcset="assets/img/product-fish-foil-480.webp 480w, assets/img/product-fish-foil-960.webp 960w" sizes="(min-width: 1000px) 400px, (min-width: 640px) 46vw, 92vw"><img src="assets/img/product-fish-foil.jpg" width="1200" height="1185" loading="lazy" decoding="async" alt="Whole red fish opened in foil, topped with okra rings, scallion and seasoning."></picture></div>
+        <div class="card__body"><h3>Fish in Foil</h3><p class="card__desc">Whole red fish sealed in foil with okra, scallion and seasoning.</p><button class="card__link" type="button" data-action>Order <span aria-hidden="true">↗</span></button></div>
+      </article>
+      <article class="card" data-reveal style="--d:.08s">
+        <div class="card__media"><picture><source type="image/webp" srcset="assets/img/product-fish-topped-480.webp 480w, assets/img/product-fish-topped-960.webp 960w" sizes="(min-width: 1000px) 400px, (min-width: 640px) 46vw, 92vw"><img src="assets/img/product-fish-topped.jpg" width="1200" height="1596" loading="lazy" decoding="async" alt="Whole fish in foil piled high with seafood, okra and scallion."></picture></div>
+        <div class="card__body"><h3>Seafood-Topped Fish</h3><p class="card__desc">Whole fish in foil, piled high with seafood, okra and scallion.</p><button class="card__link" type="button" data-action>Order <span aria-hidden="true">↗</span></button></div>
+      </article>
+      <article class="card" data-reveal style="--d:.16s">
+        <div class="card__media"><picture><source type="image/webp" srcset="assets/img/product-seafood-mix-480.webp 480w, assets/img/product-seafood-mix-960.webp 960w" sizes="(min-width: 1000px) 400px, (min-width: 640px) 46vw, 92vw"><img src="assets/img/product-seafood-mix.jpg" width="1200" height="1190" loading="lazy" decoding="async" alt="Seafood with okra and scallion on a flowered plate, with folded flatbread on a blue plate."></picture></div>
+        <div class="card__body"><h3>Seafood &amp; Okra</h3><p class="card__desc">Seafood tossed with okra and scallion, with flatbread for scooping.</p><button class="card__link" type="button" data-action>Order <span aria-hidden="true">↗</span></button></div>
+      </article>
+      <article class="card" data-reveal>
+        <div class="card__media"><picture><source type="image/webp" srcset="assets/img/product-seafood-plate-480.webp 480w, assets/img/product-seafood-plate-960.webp 960w" sizes="(min-width: 1000px) 400px, (min-width: 640px) 46vw, 92vw"><img src="assets/img/product-seafood-plate.jpg" width="1200" height="1592" loading="lazy" decoding="async" alt="A white plate of mixed seafood with peppers and scallion, and crisp flatbread."></picture></div>
+        <div class="card__body"><h3>Seafood Plate</h3><p class="card__desc">A full plate of mixed seafood, peppers and scallion with crisp flatbread.</p><button class="card__link" type="button" data-action>Order <span aria-hidden="true">↗</span></button></div>
+      </article>
+      <article class="card" data-reveal style="--d:.08s">
+        <div class="card__media"><picture><source type="image/webp" srcset="assets/img/product-fish-plate-480.webp 480w, assets/img/product-fish-plate-960.webp 960w" sizes="(min-width: 1000px) 400px, (min-width: 640px) 46vw, 92vw"><img src="assets/img/product-fish-plate.jpg" width="1200" height="1196" loading="lazy" decoding="async" alt="Fish in foil on a marble table with a cup of soup and a plate of flatbread."></picture></div>
+        <div class="card__body"><h3>Fish &amp; Soup Plate</h3><p class="card__desc">Fish in foil with a cup of soup and flatbread on the side.</p><button class="card__link" type="button" data-action>Order <span aria-hidden="true">↗</span></button></div>
+      </article>
+      <article class="card" data-reveal style="--d:.16s">
+        <div class="card__media"><picture><source type="image/webp" srcset="assets/img/product-soup-pot-480.webp 480w, assets/img/product-soup-pot-960.webp 960w" sizes="(min-width: 1000px) 400px, (min-width: 640px) 46vw, 92vw"><img src="assets/img/product-soup-pot.jpg" width="1200" height="1192" loading="lazy" decoding="async" alt="A big steel pot of golden soup with diced vegetables on the burner."></picture></div>
+        <div class="card__body"><h3>Soup by the Cup</h3><p class="card__desc">Hot soup straight from the pot.</p><button class="card__link" type="button" data-action>Order <span aria-hidden="true">↗</span></button></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="promo" aria-labelledby="promo-title">
+  <div class="promo__media" data-parallax>
+    <video class="promo__video" muted loop playsinline preload="none" poster="assets/img/promo-plate-poster.jpg" aria-hidden="true" data-src="assets/video/promo-plate"></video>
+  </div>
+  <div class="promo__shade" aria-hidden="true"></div>
+  <div class="wrap promo__content">
+    <h2 id="promo-title" class="promo__title"><span class="mask"><span>Craving</span></span><span class="mask"><span class="accent">seafood?</span></span></h2>
+    <p data-reveal style="--d:.3s">Fish in foil, seafood plates and soup from the pot. Come hungry.</p>
+    <button class="btn btn--solid" type="button" data-action data-reveal style="--d:.4s">Order now <span class="arrow" aria-hidden="true">→</span></button>
+  </div>
+</section>
+
+<section class="section menu" id="menu" aria-labelledby="menu-title">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow" data-reveal>The menu</p>
+      <h2 id="menu-title" data-reveal style="--d:.08s">What's <span class="accent">cooking.</span></h2>
+      <!-- TODO: replace with the real menu and prices (edit the MENU list at the top of js/main.js) -->
+      <p class="sec-sub" data-reveal style="--d:.16s">Full menu and prices are on the way. Ask at the counter for what's cooking today.</p>
+    </header>
+    <div class="menu__tools" data-reveal>
+      <label class="search">
+        <span class="sr-only">Search the menu</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input type="search" id="menu-search" placeholder="Search the menu" autocomplete="off">
+      </label>
+      <div class="chips" id="menu-chips" role="group" aria-label="Filter the menu by category"></div>
+    </div>
+    <p class="menu__count" id="menu-count" aria-live="polite"></p>
+    <ul class="menu__list" id="menu-list"></ul>
+    <p class="menu__empty" id="menu-empty" hidden>Nothing on the menu matches that. Try “fish” or “soup”.</p>
+    <noscript><p class="sec-sub">Fish in Foil · Seafood-Topped Fish · Fish &amp; Soup Plate · Seafood &amp; Okra · Seafood Plate · Soup by the Cup</p></noscript>
+  </div>
+</section>
+
+<section class="section spotlight" id="spotlight" aria-labelledby="spot-title">
+  <div class="wrap spot">
+    <div class="spot__media" data-reveal>
+      <picture class="spot__img is-active" data-panel="foil"><source type="image/webp" srcset="assets/img/product-fish-foil-480.webp 480w, assets/img/product-fish-foil-960.webp 960w" sizes="(min-width: 900px) 46vw, 92vw"><img src="assets/img/product-fish-foil.jpg" width="1200" height="1185" loading="lazy" decoding="async" alt="Whole red fish in foil with okra and scallion."></picture>
+      <picture class="spot__img" data-panel="plate"><source type="image/webp" srcset="assets/img/product-seafood-mix-480.webp 480w, assets/img/product-seafood-mix-960.webp 960w" sizes="(min-width: 900px) 46vw, 92vw"><img src="assets/img/product-seafood-mix.jpg" width="1200" height="1190" loading="lazy" decoding="async" alt="Seafood with okra next to a plate of flatbread."></picture>
+      <picture class="spot__img" data-panel="pot"><source type="image/webp" srcset="assets/img/product-soup-pot-480.webp 480w, assets/img/product-soup-pot-960.webp 960w" sizes="(min-width: 900px) 46vw, 92vw"><img src="assets/img/product-soup-pot.jpg" width="1200" height="1192" loading="lazy" decoding="async" alt="A steel pot of golden soup on the burner."></picture>
+    </div>
+    <div class="spot__text">
+      <p class="eyebrow" data-reveal>Build your mood</p>
+      <h2 id="spot-title" data-reveal style="--d:.08s">Pick your <span class="accent">craving.</span></h2>
+      <div class="tabs" role="tablist" aria-label="Pick your craving" data-reveal style="--d:.16s">
+        <button class="tab" role="tab" id="tab-foil" aria-controls="panel-foil" aria-selected="true" style="--tab:#FFC72C">Foil</button>
+        <button class="tab" role="tab" id="tab-plate" aria-controls="panel-plate" aria-selected="false" tabindex="-1" style="--tab:#FF5A45">Plate</button>
+        <button class="tab" role="tab" id="tab-pot" aria-controls="panel-pot" aria-selected="false" tabindex="-1" style="--tab:#43BDF5">Pot</button>
+      </div>
+      <div class="panels" data-reveal style="--d:.24s">
+        <div class="panel" role="tabpanel" id="panel-foil" aria-labelledby="tab-foil" tabindex="0"><h3>Sealed in foil.</h3><p>Whole fish wrapped up with okra, scallion and seasoning, so every bit of flavor stays right where it belongs.</p></div>
+        <div class="panel" role="tabpanel" id="panel-plate" aria-labelledby="tab-plate" tabindex="0" hidden><h3>Piled high.</h3><p>Seafood tossed with okra and scallion, with flatbread on the side for scooping up every last bite.</p></div>
+        <div class="panel" role="tabpanel" id="panel-pot" aria-labelledby="tab-pot" tabindex="0" hidden><h3>Straight from the pot.</h3><p>Hot soup by the cup. Pair it with a fish in foil and make it a full plate.</p></div>
+      </div>
+      <button class="btn btn--solid" type="button" data-action data-reveal style="--d:.3s">Order now <span class="arrow" aria-hidden="true">→</span></button>
+    </div>
+  </div>
+</section>
+
+<section class="section gallery" id="gallery" aria-labelledby="gallery-title">
+  <div class="wrap">
+    <header class="sec-head">
+      <p class="eyebrow" data-reveal>Opening days</p>
+      <h2 id="gallery-title" data-reveal style="--d:.08s">Take a <span class="accent">look.</span></h2>
+    </header>
+    <div class="masonry" id="masonry">
+      <button class="tile tile--video" type="button" data-video="assets/video/g-now-open" data-full="assets/img/g-now-open-poster.jpg" data-cap="Keys in hand. Sarge's Seafood is now open."><img src="assets/img/g-now-open-poster.jpg" width="720" height="720" loading="lazy" decoding="async" alt="Video: holding up the keys to Sarge's Seafood, with the caption Sarge's Seafood Now Open."></button>
+      <button class="tile" type="button" data-full="assets/img/exterior-night-960.webp" data-cap="Opening night outside Sarge's Seafood."><picture><source type="image/webp" srcset="assets/img/exterior-night-480.webp 480w, assets/img/exterior-night-960.webp 960w" sizes="(min-width: 1100px) 300px, (min-width: 760px) 31vw, 46vw"><img src="assets/img/exterior-night.jpg" width="1200" height="892" loading="lazy" decoding="async" alt="The yellow-and-blue building lit up at night with a crowd outside."></picture></button>
+      <button class="tile" type="button" data-full="assets/img/still-now-open-sign-960.webp" data-cap="The sign in the window."><picture><source type="image/webp" srcset="assets/img/still-now-open-sign-480.webp 480w, assets/img/still-now-open-sign-960.webp 960w" sizes="(min-width: 1100px) 300px, (min-width: 760px) 31vw, 46vw"><img src="assets/img/still-now-open-sign.jpg" width="1200" height="1200" loading="lazy" decoding="async" alt="Window sign with the Sarge's Seafood logo and the words Now Open."></picture></button>
+      <button class="tile tile--video" type="button" data-video="assets/video/g-seafood-plate" data-full="assets/img/g-seafood-plate-poster.jpg" data-cap="A seafood plate with flatbread."><img src="assets/img/g-seafood-plate-poster.jpg" width="640" height="896" loading="lazy" decoding="async" alt="Video: close-up of a seafood plate with crisp flatbread."></button>
+      <button class="tile" type="button" data-full="assets/img/product-fish-topped-960.webp" data-cap="Fish in foil, loaded with seafood."><picture><source type="image/webp" srcset="assets/img/product-fish-topped-480.webp 480w, assets/img/product-fish-topped-960.webp 960w" sizes="(min-width: 1100px) 300px, (min-width: 760px) 31vw, 46vw"><img src="assets/img/product-fish-topped.jpg" width="1200" height="1596" loading="lazy" decoding="async" alt="Whole fish in foil topped with seafood, okra and scallion."></picture></button>
+      <button class="tile" type="button" data-full="assets/img/still-foil-trays-960.webp" data-cap="Trays of fish in foil."><picture><source type="image/webp" srcset="assets/img/still-foil-trays-480.webp 480w, assets/img/still-foil-trays-960.webp 960w" sizes="(min-width: 1100px) 300px, (min-width: 760px) 31vw, 46vw"><img src="assets/img/still-foil-trays.jpg" width="1200" height="624" loading="lazy" decoding="async" alt="Rows of foil-wrapped fish in a large cooking tray."></picture></button>
+      <button class="tile tile--video" type="button" data-video="assets/video/g-fishing" data-full="assets/img/g-fishing-poster.jpg" data-cap="Out on the water."><img src="assets/img/g-fishing-poster.jpg" width="540" height="1070" loading="lazy" decoding="async" alt="Video: pulling up a fish pot from a red boat on turquoise water."></button>
+      <button class="tile" type="button" data-full="assets/img/interior-day-960.webp" data-cap="The dining room."><picture><source type="image/webp" srcset="assets/img/interior-day-480.webp 480w, assets/img/interior-day-960.webp 960w" sizes="(min-width: 1100px) 300px, (min-width: 760px) 31vw, 46vw"><img src="assets/img/interior-day.jpg" width="1200" height="890" loading="lazy" decoding="async" alt="Dining room with dark tables and chairs, yellow and blue walls and wide windows."></picture></button>
+      <button class="tile" type="button" data-full="assets/img/still-prep-foil-960.webp" data-cap="Seasoning the fish."><picture><source type="image/webp" srcset="assets/img/still-prep-foil-480.webp 480w, assets/img/still-prep-foil-960.webp 960w" sizes="(min-width: 1100px) 300px, (min-width: 760px) 31vw, 46vw"><img src="assets/img/still-prep-foil.jpg" width="1200" height="1200" loading="lazy" decoding="async" alt="Hands spreading seasoning over a red fish laid on foil, beside a bowl of seasoning."></picture></button>
+      <button class="tile" type="button" data-full="assets/img/product-seafood-plate-960.webp" data-cap="Seafood plate."><picture><source type="image/webp" srcset="assets/img/product-seafood-plate-480.webp 480w, assets/img/product-seafood-plate-960.webp 960w" sizes="(min-width: 1100px) 300px, (min-width: 760px) 31vw, 46vw"><img src="assets/img/product-seafood-plate.jpg" width="1200" height="1592" loading="lazy" decoding="async" alt="Mixed seafood with peppers and scallion on a white plate with flatbread."></picture></button>
+      <button class="tile tile--video" type="button" data-video="assets/video/g-opening-cake" data-full="assets/img/g-opening-cake-poster.jpg" data-cap="The opening-day cake: “Congrats, you did it.”"><img src="assets/img/g-opening-cake-poster.jpg" width="960" height="728" loading="lazy" decoding="async" alt="Video: a celebration cake with sparklers that reads Congrats, you did it."></button>
+      <button class="tile" type="button" data-full="assets/img/still-lobster-960.webp" data-cap="Lobster, out of the water."><picture><source type="image/webp" srcset="assets/img/still-lobster-480.webp 480w, assets/img/still-lobster-960.webp 960w" sizes="(min-width: 1100px) 300px, (min-width: 760px) 31vw, 46vw"><img src="assets/img/still-lobster.jpg" width="1200" height="2379" loading="lazy" decoding="async" alt="A hand holding up a spiny lobster over green water."></picture></button>
+      <button class="tile" type="button" data-full="assets/img/product-fish-plate-960.webp" data-cap="Fish, soup and flatbread."><picture><source type="image/webp" srcset="assets/img/product-fish-plate-480.webp 480w, assets/img/product-fish-plate-960.webp 960w" sizes="(min-width: 1100px) 300px, (min-width: 760px) 31vw, 46vw"><img src="assets/img/product-fish-plate.jpg" width="1200" height="1196" loading="lazy" decoding="async" alt="Fish in foil, a paper cup of soup and flatbread on a marble table."></picture></button>
+      <button class="tile" type="button" data-full="assets/img/still-exterior-day-960.webp" data-cap="Getting ready to open."><picture><source type="image/webp" srcset="assets/img/still-exterior-day-480.webp 480w, assets/img/still-exterior-day-960.webp 960w" sizes="(min-width: 1100px) 300px, (min-width: 760px) 31vw, 46vw"><img src="assets/img/still-exterior-day.jpg" width="1200" height="1200" loading="lazy" decoding="async" alt="The yellow-and-blue building under a blue sky while the yard is being finished."></picture></button>
+      <button class="tile" type="button" data-full="assets/img/still-dough-960.webp" data-cap="Rolling out the flatbread."><picture><source type="image/webp" srcset="assets/img/still-dough-480.webp 480w, assets/img/still-dough-960.webp 960w" sizes="(min-width: 1100px) 300px, (min-width: 760px) 31vw, 46vw"><img src="assets/img/still-dough.jpg" width="1200" height="1200" loading="lazy" decoding="async" alt="Rounds of dough rolled out on a counter next to a rolling pin."></picture></button>
+      <button class="tile" type="button" data-full="assets/img/still-boat-bird-960.webp" data-cap="A visitor on the bow."><picture><source type="image/webp" srcset="assets/img/still-boat-bird-480.webp 480w, assets/img/still-boat-bird-960.webp 960w" sizes="(min-width: 1100px) 300px, (min-width: 760px) 31vw, 46vw"><img src="assets/img/still-boat-bird.jpg" width="1200" height="2379" loading="lazy" decoding="async" alt="A tern perched on the red bow of a boat over blue water."></picture></button>
+    </div>
+  </div>
+</section>
+
+<section class="section visit" id="visit" aria-labelledby="visit-title">
+  <div class="wrap visit__grid">
+    <div class="visit__card" data-reveal>
+      <p class="eyebrow">Visit</p>
+      <!-- TODO: becomes "FIND US IN [TOWN]." once the address is known -->
+      <h2 id="visit-title">Come <span class="accent">see us.</span></h2>
+      <span class="badge" id="open-badge" hidden></span>
+      <dl class="info">
+        <div><dt>Address</dt><dd id="v-address"><span class="soon">Address coming soon</span></dd></div>
+        <div><dt>Phone</dt><dd id="v-phone"><span class="soon">Number coming soon</span></dd></div>
+        <div id="v-wa-row" hidden><dt>WhatsApp</dt><dd id="v-wa"></dd></div>
+      </dl>
+      <h3 class="hours__title">Hours</h3>
+      <div id="v-hours"><p class="soon">Opening hours coming soon.</p></div>
+      <div class="visit__ctas">
+        <a class="btn btn--solid" id="v-directions" href="#visit" target="_blank" rel="noopener" hidden>Get directions <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn--outline" id="v-call" href="#visit" hidden>Call now</a>
+        <button class="btn btn--solid" type="button" id="v-order" data-action>Order now <span class="arrow" aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <div class="visit__media" id="v-map" data-reveal style="--d:.1s">
+      <picture><source type="image/webp" srcset="assets/img/exterior-night-480.webp 480w, assets/img/exterior-night-960.webp 960w" sizes="(min-width: 900px) 50vw, 92vw"><img src="assets/img/exterior-night.jpg" width="1200" height="892" loading="lazy" decoding="async" alt="Sarge's Seafood at night, lit up yellow and blue, with people gathered outside."></picture>
+      <p class="visit__cap">Opening night at Sarge's Seafood.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer__top">
+      <h2>Come <span class="accent">hungry.</span></h2>
+      <button class="btn btn--solid" type="button" data-action>Order now <span class="arrow" aria-hidden="true">→</span></button>
+    </div>
+    <div class="footer__cols">
+      <div>
+        <h3>Explore</h3>
+        <ul><li><a href="#home">Home</a></li><li><a href="#featured">Featured</a></li><li><a href="#menu">Menu</a></li><li><a href="#gallery">Gallery</a></li><li><a href="#visit">Visit</a></li></ul>
+      </div>
+      <div>
+        <h3>Hours</h3>
+        <div id="f-hours"><p class="soon">Coming soon</p></div>
+      </div>
+      <div>
+        <h3>Contact</h3>
+        <div id="f-contact"><p class="soon">Phone, WhatsApp and address coming soon</p></div>
+        <div class="socials" id="f-socials"></div>
+      </div>
+    </div>
+  </div>
+  <p class="footer__word" aria-hidden="true">Sarge's Seafood</p>
+  <div class="wrap footer__legal">
+    <p>© <span id="year">2026</span> Sarge's Seafood. All rights reserved.</p>
+    <!-- TODO: swap this text credit for the done-by-sss.jpg image (see README) once the file is in brand/ -->
+    <a class="credit credit--text" href="https://stevenscalesolutions.com" target="_blank" rel="noopener">Website by Steven Scale Solutions</a>
+  </div>
+</footer>
+
+<div class="modal" id="action-modal" hidden>
+  <div class="modal__backdrop" data-close></div>
+  <div class="modal__box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="modal__close" type="button" data-close aria-label="Close">×</button>
+    <p class="eyebrow">Order</p>
+    <h2 id="modal-title">Get your <span class="accent">plate.</span></h2>
+    <div class="modal__opts" id="modal-opts"></div>
+    <p class="modal__addr" id="modal-addr"></p>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <div class="lb" role="dialog" aria-modal="true" aria-label="Gallery viewer">
+    <button class="lb__btn lb__close" type="button" aria-label="Close viewer">×</button>
+    <button class="lb__btn lb__prev" type="button" aria-label="Previous">‹</button>
+    <figure class="lb__fig"><div class="lb__stage" id="lb-stage"></div><figcaption><span id="lb-cap"></span><span class="lb__count" id="lb-count"></span></figcaption></figure>
+    <button class="lb__btn lb__next" type="button" aria-label="Next">›</button>
+  </div>
+</div>
+
+<button class="fab" id="fab" type="button" data-action aria-label="Order now">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H8l-4 4z"/></svg>
+</button>
+
+</body>
+</html>

@@ -1,0 +1,194 @@
+[
+ {
+  "src": "interior-day.jpg",
+  "name": "interior-day",
+  "w": 1320,
+  "h": 979,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/interior-day-480.webp",
+   "webp960": "../assets/img/interior-day-960.webp",
+   "fallback": "../assets/img/interior-day.jpg"
+  }
+ },
+ {
+  "src": "exterior-night.jpg",
+  "name": "exterior-night",
+  "w": 1320,
+  "h": 981,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/exterior-night-480.webp",
+   "webp960": "../assets/img/exterior-night-960.webp",
+   "fallback": "../assets/img/exterior-night.jpg"
+  }
+ },
+ {
+  "src": "product-fish-foil.jpg",
+  "name": "product-fish-foil",
+  "w": 1320,
+  "h": 1304,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/product-fish-foil-480.webp",
+   "webp960": "../assets/img/product-fish-foil-960.webp",
+   "fallback": "../assets/img/product-fish-foil.jpg"
+  }
+ },
+ {
+  "src": "product-fish-plate.jpg",
+  "name": "product-fish-plate",
+  "w": 1320,
+  "h": 1316,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/product-fish-plate-480.webp",
+   "webp960": "../assets/img/product-fish-plate-960.webp",
+   "fallback": "../assets/img/product-fish-plate.jpg"
+  }
+ },
+ {
+  "src": "product-fish-topped.jpg",
+  "name": "product-fish-topped",
+  "w": 1320,
+  "h": 1756,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/product-fish-topped-480.webp",
+   "webp960": "../assets/img/product-fish-topped-960.webp",
+   "fallback": "../assets/img/product-fish-topped.jpg"
+  }
+ },
+ {
+  "src": "product-seafood-mix.jpg",
+  "name": "product-seafood-mix",
+  "w": 1320,
+  "h": 1309,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/product-seafood-mix-480.webp",
+   "webp960": "../assets/img/product-seafood-mix-960.webp",
+   "fallback": "../assets/img/product-seafood-mix.jpg"
+  }
+ },
+ {
+  "src": "product-seafood-plate.jpg",
+  "name": "product-seafood-plate",
+  "w": 1320,
+  "h": 1751,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/product-seafood-plate-480.webp",
+   "webp960": "../assets/img/product-seafood-plate-960.webp",
+   "fallback": "../assets/img/product-seafood-plate.jpg"
+  }
+ },
+ {
+  "src": "product-soup-pot.jpg",
+  "name": "product-soup-pot",
+  "w": 1320,
+  "h": 1311,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/product-soup-pot-480.webp",
+   "webp960": "../assets/img/product-soup-pot-960.webp",
+   "fallback": "../assets/img/product-soup-pot.jpg"
+  }
+ },
+ {
+  "src": "still-exterior-day.jpg",
+  "name": "still-exterior-day",
+  "w": 1230,
+  "h": 1230,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/still-exterior-day-480.webp",
+   "webp960": "../assets/img/still-exterior-day-960.webp",
+   "fallback": "../assets/img/still-exterior-day.jpg"
+  }
+ },
+ {
+  "src": "still-prep-foil.jpg",
+  "name": "still-prep-foil",
+  "w": 1230,
+  "h": 1230,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/still-prep-foil-480.webp",
+   "webp960": "../assets/img/still-prep-foil-960.webp",
+   "fallback": "../assets/img/still-prep-foil.jpg"
+  }
+ },
+ {
+  "src": "still-foil-trays.jpg",
+  "name": "still-foil-trays",
+  "w": 1230,
+  "h": 640,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/still-foil-trays-480.webp",
+   "webp960": "../assets/img/still-foil-trays-960.webp",
+   "fallback": "../assets/img/still-foil-trays.jpg"
+  }
+ },
+ {
+  "src": "still-dough.jpg",
+  "name": "still-dough",
+  "w": 1230,
+  "h": 1230,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/still-dough-480.webp",
+   "webp960": "../assets/img/still-dough-960.webp",
+   "fallback": "../assets/img/still-dough.jpg"
+  }
+ },
+ {
+  "src": "still-lobster.jpg",
+  "name": "still-lobster",
+  "w": 1260,
+  "h": 2498,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/still-lobster-480.webp",
+   "webp960": "../assets/img/still-lobster-960.webp",
+   "fallback": "../assets/img/still-lobster.jpg"
+  }
+ },
+ {
+  "src": "still-boat-bird.jpg",
+  "name": "still-boat-bird",
+  "w": 1260,
+  "h": 2498,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/still-boat-bird-480.webp",
+   "webp960": "../assets/img/still-boat-bird-960.webp",
+   "fallback": "../assets/img/still-boat-bird.jpg"
+  }
+ },
+ {
+  "src": "still-fish-pot.jpg",
+  "name": "still-fish-pot",
+  "w": 1260,
+  "h": 2498,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/still-fish-pot-480.webp",
+   "webp960": "../assets/img/still-fish-pot-960.webp",
+   "fallback": "../assets/img/still-fish-pot.jpg"
+  }
+ },
+ {
+  "src": "still-now-open-sign.jpg",
+  "name": "still-now-open-sign",
+  "w": 1230,
+  "h": 1230,
+  "alpha": false,
+  "files": {
+   "webp480": "../assets/img/still-now-open-sign-480.webp",
+   "webp960": "../assets/img/still-now-open-sign-960.webp",
+   "fallback": "../assets/img/still-now-open-sign.jpg"
+  }
+ }
+]

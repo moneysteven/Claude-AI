@@ -1,0 +1,6 @@
+# originals are large; keep them out of git (photos stay)
+_source/*.mov
+_source/*.mp4
+_source/*.MOV
+# QA screenshots
+qa/
