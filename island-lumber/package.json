@@ -12,6 +12,7 @@
     "dev": "vite",
     "build": "npm run media && npm run brand && vite build",
     "preview": "vite preview --port 4173 --strictPort",
+    "standalone": "node scripts/build-standalone.mjs",
     "test": "vitest run",
     "qa:audit": "node qa/audit.mjs",
     "qa:interactions": "node qa/interactions.cjs",

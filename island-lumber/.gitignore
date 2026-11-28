@@ -7,3 +7,5 @@ qa/lighthouse/pro-*.html
 qa/lighthouse/careers-*.html
 .DS_Store
 *.log
+# Self-contained preview pages from `npm run standalone` (rebuilt from dist/ on demand).
+standalone/

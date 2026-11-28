@@ -48,6 +48,15 @@ npm run preview
 `npm run preview` serves `dist/` at http://localhost:4173.
 
 ```bash
+npm run standalone
+```
+
+Writes `standalone/island-lumber-{home,products,pro,careers}.html`: single-file copies of the built
+pages with every photo, font, video and script embedded, so they open straight from disk or an email
+attachment (keep the four in one folder; they link to each other). Use them to show the pitch; deploy
+`dist/` for the real site (the single files carry one image size each and the home page is about 10 MB).
+
+```bash
 npm test
 ```
 
