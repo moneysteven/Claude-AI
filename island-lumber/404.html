@@ -1,0 +1,17 @@
+{% extends "layouts/base.njk" %}
+
+{% block main %}
+<section class="not-found section" aria-labelledby="page-title">
+  <div class="wrap not-found__grid">
+    <p class="mono not-found__code" aria-hidden="true">404</p>
+    <div>
+      <h1 class="h1 page-title" id="page-title">That page isn’t in the yard.</h1>
+      <p class="lede">The link may be out of date. Try the home page or the product list, or call the yard at <a class="mono" href="tel:{{ site.phone.tel }}">{{ site.phone.display }}</a>.</p>
+      <div class="page-head__actions">
+        <a class="btn btn--primary" href="/" data-magnetic><span>Home page</span>{{ icon('arrow') }}</a>
+        <a class="btn btn--ghost" href="/products/"><span>Products</span>{{ icon('arrow') }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

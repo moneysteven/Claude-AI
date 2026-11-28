@@ -1,0 +1,40 @@
+<section class="merch section section--paper" id="merch" aria-labelledby="merch-title">
+  <div class="wrap merch__head">
+    <div>
+      <p class="kicker"><span class="kicker__num">{{ secnum('merch') }}</span>Merch</p>
+      <h2 class="h2" id="merch-title" data-reveal>Wear the yard.</h2>
+    </div>
+    <div class="merch__copy" data-reveal>
+      <p class="lede">Our seal, redrawn. New pieces for the crew and the island.</p>
+      <p class="todo todo--block">[Owner to fill in: prices, sizes, where to buy (counter / online), launch date]</p>
+      <p class="merch__cta"><a class="btn btn--ghost" href="{{ '#visit' if page.key == 'home' else '/#visit' }}"><span>Ask at the counter</span>{{ icon('arrow') }}</a></p>
+    </div>
+  </div>
+  <div class="rail" data-rail data-lenis-prevent-wheel>
+    <ul role="list" class="rail__track wrap" data-rail-track tabindex="0" aria-label="Merch concepts, scroll sideways">
+      {% if site.showPeople %}
+      <li class="rail__item rail__item--photo">
+        <figure class="figure merch-card merch-card--photo">
+          <div class="frame merch-card__frame">{{ picture('people/ilco-staff-light-blue-hoodie-tree-lot.jpg', { sizes: '(min-width: 900px) 360px, 72vw', pos: '50% 36%' }) }}</div>
+          <figcaption><span class="label merch-card__kicker">Now</span>The current light-blue hoodie, in real life.</figcaption>
+        </figure>
+      </li>
+      {% endif %}
+      {% for m in merch %}
+      <li class="rail__item">
+        <article class="merch-card merch-card--{{ m.swatch }}">
+          <div class="merch-card__face" aria-hidden="true">
+            {% if m.name == 'Heritage Seal' %}<span class="merch-card__seal">{{ seal('chest') }}</span>{% endif %}
+            <span class="merch-card__index mono">{{ loop.index | pad }}</span>
+            <span class="merch-card__big">{{ m.name }}</span>
+          </div>
+          <p class="label merch-card__kicker">{{ m.piece }}</p>
+          <h3 class="h4 merch-card__name">{{ m.name }}</h3>
+          <p class="merch-card__line">{{ m.line }}</p>
+          <p class="merch-card__colour"><span class="swatch swatch--{{ m.swatch }}" aria-hidden="true"></span>{% if m.colour %}{{ m.colour }}{% else %}<span class="todo">[Owner to fill in: colour]</span>{% endif %}</p>
+        </article>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>

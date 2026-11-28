@@ -1,0 +1,21 @@
+<section class="gallery section" id="gallery" aria-labelledby="gallery-title">
+  <div class="wrap">
+    <div class="gallery__grid" data-gallery>
+      <header class="gallery__intro">
+        <p class="kicker"><span class="kicker__num">{{ secnum('gallery') }}</span>Gallery</p>
+        <h2 class="h2" id="gallery-title">Around the yard.</h2>
+        <p class="gallery__note">Tap a photo to see it larger.</p>
+        <a class="link-arrow link-arrow--mono" href="{{ site.instagram.url }}" rel="noopener"><span>{{ site.instagram.handle }}</span>{{ icon('external') }}</a>
+      </header>
+      {% for g in gallery %}
+      {% set m = image(g.image) %}
+      <figure class="gallery__item figure">
+        <a class="gallery__link frame" href="{{ m.fallback }}" data-gallery-item data-index="{{ loop.index0 }}" data-caption="{{ g.caption }}" aria-label="Open photo {{ loop.index }} of {{ gallery | length }}: {{ g.caption }}">
+          {{ picture(g.image, { sizes: '(min-width: 900px) 30vw, 46vw' }) }}
+        </a>
+        <figcaption><span class="caption-index">{{ loop.index | pad }}</span>{{ g.caption }}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>

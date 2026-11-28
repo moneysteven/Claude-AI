@@ -1,0 +1,82 @@
+/* Design tokens. Colours, type and motion come from the brief; springs are generated from
+   src/js/motion-tokens.js (springToCSS) and checked by tests/motion-tokens.test.js. */
+:root {
+  /* Colour. Contrast on --cream: ink 12.6:1, ink-soft 5.3:1, harbor 5.9:1, cedar 5.5:1. */
+  --ink: #1E2B45;
+  --ink-soft: #5B6475;
+  --cream: #F6F2EA;
+  --paper: #EFE9DE;
+  --sky: #A9C4DE;      /* fills, tags, hover washes. Never text on cream. */
+  --sky-wash: #E3ECF5;
+  --harbor: #295DA3;   /* links and focus rings only */
+  --cedar: #8A5530;    /* small labels, rules, numerals */
+  --pine: #C9A77C;     /* decorative only */
+  --forest: #2F4537;   /* deep section background, cream text 9.3:1 */
+  --error: #9B2C1F;     /* form errors only, 6.9:1 on --paper */
+  --rule: rgb(30 43 69 / 0.12);
+  --rule-strong: rgb(30 43 69 / 0.24);
+  --rule-on-dark: rgb(246 242 234 / 0.22);
+
+  /* Type */
+  --font-serif: "Newsreader", "Newsreader Fallback", Georgia, "Times New Roman", serif;
+  --font-sans: "Archivo", "Archivo Fallback", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, "Courier New", monospace;
+  --wide: 118%;   /* Archivo width axis for labels */
+
+  /* Fluid scale, value at 390 px -> value at 1440 px: 13 / 15 / 18 / 22 / 30 / 44 / 64 / 96 */
+  --step--2: 0.8125rem;
+  --step--1: clamp(0.875rem, 0.8518rem + 0.0952vw, 0.9375rem);
+  --step-0: 1.125rem;
+  --step-1: clamp(1.1875rem, 1.1179rem + 0.2857vw, 1.375rem);
+  --step-2: clamp(1.5rem, 1.3607rem + 0.5714vw, 1.875rem);
+  --step-3: clamp(2rem, 1.7214rem + 1.1429vw, 2.75rem);
+  --step-4: clamp(2.5rem, 1.9429rem + 2.2857vw, 4rem);
+  --step-5: clamp(2.75rem, 1.5429rem + 4.9524vw, 6rem);
+
+  --measure: 64ch;
+
+  /* Space */
+  --space-3xs: 0.25rem;
+  --space-2xs: 0.5rem;
+  --space-xs: 0.75rem;
+  --space-s: 1rem;
+  --space-m: 1.5rem;
+  --space-l: 2rem;
+  --space-xl: 3rem;
+  --space-2xl: clamp(3rem, 2.25rem + 3vw, 5rem);
+  --space-3xl: clamp(4rem, 2.8rem + 5vw, 7.5rem);
+  --section: clamp(4.5rem, 3rem + 6.5vw, 9rem);
+
+  /* Layout */
+  --wrap: 82.5rem; /* 1320 px content */
+  --gutter: clamp(1rem, 0.4rem + 2.6vw, 3.5rem);
+  --col-gap: clamp(1rem, 0.6rem + 1.6vw, 2rem);
+  --header-h: 64px;
+  --radius-s: 4px;
+  --radius-m: 10px;
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-press: cubic-bezier(0.2, 0, 0, 1);
+  --dur-press: 160ms;
+  --dur-ui: 320ms;
+  --dur-reveal: 700ms;
+  --dur-seal: 1600ms;
+  --stagger: 60ms;
+  --spring-soft: linear(0, 0.0651 4.2%, 0.1935 8.3%, 0.3371 12.5%, 0.4723 16.7%, 0.5931 20.8%, 0.689 25%, 0.7654 29.2%, 0.8249 33.3%, 0.8704 37.5%, 0.9058 41.7%, 0.9312 45.8%, 0.95 50%, 0.9638 54.2%, 0.9739 58.3%, 0.9815 62.5%, 0.9867 66.7%, 0.9905 70.8%, 0.9932 75%, 0.9952 79.2%, 0.9966 83.3%, 0.9976 87.5%, 0.9983 91.7%, 0.9988 95.8%, 1);
+  --spring-soft-ms: 725ms;
+  --spring-snappy: linear(0, 0.0713 4.2%, 0.209 8.3%, 0.365 12.5%, 0.5211 16.7%, 0.6473 20.8%, 0.7493 25%, 0.8318 29.2%, 0.8889 33.3%, 0.9297 37.5%, 0.9592 41.7%, 0.9774 45.8%, 0.989 50%, 0.9963 54.2%, 1.0001 58.3%, 1.002 62.5%, 1.0027 66.7%, 1.0028 70.8%, 1.0025 75%, 1.002 79.2%, 1.0016 83.3%, 1.0012 87.5%, 1.0009 91.7%, 1.0006 95.8%, 1);
+  --spring-snappy-ms: 416ms;
+  --spring-lazy: linear(0, 0.0496 4.2%, 0.1547 8.3%, 0.2832 12.5%, 0.4082 16.7%, 0.5254 20.8%, 0.6242 25%, 0.7089 29.2%, 0.776 33.3%, 0.8307 37.5%, 0.8725 41.7%, 0.9056 45.8%, 0.9302 50%, 0.9492 54.2%, 0.9633 58.3%, 0.9735 62.5%, 0.981 66.7%, 0.9866 70.8%, 0.9906 75%, 0.9935 79.2%, 0.9955 83.3%, 0.9969 87.5%, 0.9979 91.7%, 0.9986 95.8%, 1);
+  --spring-lazy-ms: 948ms;
+}
+
+/* Browsers without linear() fall back to the closest cubic curves. */
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring-soft: var(--ease-out-expo);
+    --spring-snappy: var(--ease-out-expo);
+    --spring-lazy: var(--ease-out-expo);
+  }
+}

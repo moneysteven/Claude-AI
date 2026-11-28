@@ -1,0 +1,66 @@
+{# Seasonal banner. All three variants ship in the HTML; the inline boot script sets
+   html[data-season] from src/js/season.js before first paint, and CSS shows one (or none). #}
+{% set xmasVideo = video('video/ilco-christmas-trees-loop-720.mp4') %}
+<section class="season" id="season" aria-label="This season at the yard">
+  <div class="season__variant season__variant--christmas section on-dark" data-season-variant="christmas">
+    <div class="wrap season__grid">
+      <div class="season__copy">
+        <p class="eyebrow">In season</p>
+        <h2 class="h2 season__title">Christmas trees are in.</h2>
+        <p class="lede">Cut fir trees, in for the season. Ask at the counter, or call the yard at <a class="mono" href="tel:{{ site.phone.tel }}">{{ site.phone.display }}</a>.</p>
+        <p class="todo">[Owner to fill in: tree sizes, prices and lot hours]</p>
+      </div>
+      <figure class="season__video">
+        <div class="frame frame--arch season__frame" data-video-frame>
+          {{ picture('video/ilco-christmas-trees-loop-720-poster.jpg', { sizes: '(min-width: 900px) 30vw, 100vw', alt: '', class: 'video-poster' }) }}
+          <video muted playsinline loop preload="none" disablepictureinpicture disableremoteplayback
+                 width="720" height="1280"
+                 aria-label="Video, no sound: cut fir trees lined up on the grass, then a single fir against the sky."
+                 data-autoplay data-lazy-poster>
+            <source src="{{ xmasVideo.url }}" type="video/mp4">
+          </video>
+          <button class="video-toggle" type="button" data-video-toggle hidden>
+            <span class="video-toggle__pause">{{ icon('pause') }}<span class="sr-only">Pause video</span></span>
+            <span class="video-toggle__play">{{ icon('play') }}<span class="sr-only">Play video</span></span>
+          </button>
+        </div>
+      </figure>
+      <figure class="figure season__photo season__photo--a">
+        <div class="frame">{{ picture('photos/ilco-christmas-trees-shingled-cottage.jpg', { sizes: '(min-width: 900px) 22vw, 46vw', pos: '50% 60%' }) }}</div>
+        <figcaption>Cut trees, tagged.</figcaption>
+      </figure>
+      <figure class="figure season__photo season__photo--b">
+        <div class="frame">{{ picture('photos/ilco-christmas-tree-in-pickup.jpg', { sizes: '(min-width: 900px) 22vw, 46vw', pos: '50% 45%' }) }}</div>
+        <figcaption>Loaded in a pickup.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div class="season__variant season__variant--fall section section--paper" data-season-variant="fall">
+    <div class="wrap season__grid season__grid--fall">
+      <div class="season__copy">
+        <p class="eyebrow">In season · Fall</p>
+        <h2 class="h2 season__title">Fall on the porch.</h2>
+      </div>
+      <figure class="figure season__single">
+        <div class="frame">{{ picture('photos/ilco-oak-barrels.jpg', { sizes: '(min-width: 900px) 40vw, 100vw' }) }}</div>
+        <figcaption>Aged oak barrels, while they last.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div class="season__variant season__variant--summer section" data-season-variant="summer">
+    <div class="wrap season__grid season__grid--summer">
+      <div class="season__copy">
+        <p class="eyebrow">In season · Summer</p>
+        <h2 class="h2 season__title">Summer on the island.</h2>
+      </div>
+      <ul role="list" class="season__list">
+        <li>Grills</li>
+        <li>Beach chairs</li>
+        <li>Coolers</li>
+        <li>Patio furniture</li>
+      </ul>
+    </div>
+  </div>
+</section>

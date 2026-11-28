@@ -1,0 +1,91 @@
+/* Scroll-linked motion. CSS scroll-driven animations where supported (html.sda is set by
+   reveal.js after feature detection, so the JS fallbacks in scroll-scenes.js and reveal.js take
+   over elsewhere). Everything here is gated on html.motion-ok, which the boot script sets only
+   when prefers-reduced-motion is not "reduce". Only transform, opacity and scale move. */
+
+@supports (animation-timeline: view()) {
+  /* Reveals: opacity 0 -> 1, translateY 24px -> 0 as each element enters the viewport. */
+  .motion-ok [data-reveal] {
+    animation: reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 32%;
+  }
+
+  /* Parallax layers (about, delivery): -6 % to 6 % of their own height, linked to scroll. */
+  .motion-ok [data-parallax] {
+    animation: parallax linear both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+
+  /* Timeline line draws with scroll progress. */
+  .motion-ok .timeline__progress {
+    animation: draw-x linear both;
+    animation-timeline: --timeline;
+    animation-range: entry 60% cover 62%;
+  }
+  @media (max-width: 899px) {
+    .motion-ok .timeline__progress { animation-name: draw-y; animation-range: entry 30% exit 40%; }
+  }
+
+  /* Delivery photo settles from 1.06 to 1.0 as it scrolls in. */
+  .motion-ok [data-scale-in] picture {
+    animation: settle linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 55%;
+  }
+
+  /* Footer seal turns 2 degrees across its pass through the viewport. */
+  .motion-ok .site-footer__seal {
+    animation: turn linear both;
+    animation-timeline: view();
+    animation-range: entry 0% exit 100%;
+  }
+
+  /* Pinned store scene: frames cross-fade and settle from 1.04 to 1 inside the sticky stage. */
+  @media (min-width: 900px) {
+    .motion-ok .store__track { view-timeline: --store block; }
+    .motion-ok .store__frame--1 .store__media { animation: settle-04 linear both; animation-timeline: --store; animation-range: contain 0% contain 30%; }
+    .motion-ok .store__frame--2 { animation: frame-in linear both; animation-timeline: --store; animation-range: contain 30% contain 44%; }
+    .motion-ok .store__frame--3 { animation: frame-in linear both; animation-timeline: --store; animation-range: contain 62% contain 76%; }
+    .motion-ok .store__frame--2 .store__media { animation: settle-04 linear both; animation-timeline: --store; animation-range: contain 30% contain 62%; }
+    .motion-ok .store__frame--3 .store__media { animation: settle-04 linear both; animation-timeline: --store; animation-range: contain 62% contain 96%; }
+  }
+}
+
+@keyframes reveal { from { opacity: 0; translate: 0 24px; } to { opacity: 1; translate: 0 0; } }
+@keyframes parallax {
+  from { translate: 0 calc(var(--p, 6) * -1%); }
+  to { translate: 0 calc(var(--p, 6) * 1%); }
+}
+@keyframes draw-x { from { scale: 0 1; } to { scale: 1 1; } }
+@keyframes draw-y { from { scale: 1 0; } to { scale: 1 1; } }
+@keyframes settle { from { scale: 1.06; } to { scale: 1; } }
+@keyframes settle-04 { from { scale: 1.04; } to { scale: 1; } }
+@keyframes frame-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes turn { from { rotate: -1deg; } to { rotate: 1deg; } }
+
+/* Store scene without scroll-driven animations: scroll-scenes.js sets --store-p (0..1). */
+@media (min-width: 900px) {
+  .motion-ok:not(.sda) .store__frame--2 { opacity: clamp(0, (var(--store-p, 0) - 0.30) / 0.14, 1); }
+  .motion-ok:not(.sda) .store__frame--3 { opacity: clamp(0, (var(--store-p, 0) - 0.62) / 0.14, 1); }
+}
+
+/* View Transitions between pages: 240 ms cross-fade, seal and page title morph. */
+@view-transition { navigation: auto; }
+.page-title { view-transition-name: page-title; }
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-in-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
+
+/* Reduced motion: no parallax, no pinned scene, no draw-on. Reveals become a short fade (reveal.js). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
+  .hero__title .line__inner, .hero__lede, .hero__actions, .hero__hours { animation: none !important; }
+}

@@ -1,0 +1,36 @@
+{% set heroVideo = video('video/ilco-store-aisle-loop-720.mp4') %}
+<section class="hero" id="top" aria-labelledby="page-title">
+  <div class="wrap hero__grid">
+    <div class="hero__copy">
+      <div class="hero__masthead">
+        <div class="hero__seal" data-seal-draw>{{ seal('detailed') }}</div>
+        <p class="eyebrow hero__eyebrow"><span class="nowrap">Nantucket, Massachusetts</span>&nbsp;· <span class="nowrap">Est. 1965</span></p>
+      </div>
+      <h1 class="display hero__title page-title" id="page-title">
+        <span class="line"><span class="line__inner">Nantucket’s lumber yard,</span></span>
+        <span class="line"><span class="line__inner">from cellar to roof.</span></span>
+      </h1>
+      <p class="lede hero__lede">Lumber, hardware, paint, windows and doors, and lawn and garden supplies at 1&nbsp;Polpis Road. Free delivery to any house, office or job site on the island.</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="tel:{{ site.phone.tel }}" data-magnetic>{{ icon('phone') }}<span>Call the yard</span></a>
+        <a class="btn btn--ghost" href="{{ site.maps.directions }}" rel="noopener"><span>Get directions</span>{{ icon('arrow') }}</a>
+      </div>
+      <p class="mono hero__hours">Mon–Fri 7:30–4:30 · Sat 7:30–12:00</p>
+    </div>
+    <figure class="hero__media">
+      <div class="frame frame--arch hero__frame" data-video-frame>
+        <video class="hero__video" muted playsinline loop preload="metadata" disablepictureinpicture disableremoteplayback
+               width="720" height="1280" poster="{{ url('video/ilco-store-aisle-loop-720-poster.jpg', 'webp', 720) }}"
+               aria-label="Video, no sound: walking down a hardware aisle under the pine ceiling toward the saw-blade wall."
+               data-autoplay>
+          <source src="{{ heroVideo.url }}" type="video/mp4">
+        </video>
+        <button class="video-toggle" type="button" data-video-toggle hidden>
+          <span class="video-toggle__pause">{{ icon('pause') }}<span class="sr-only">Pause video</span></span>
+          <span class="video-toggle__play">{{ icon('play') }}<span class="sr-only">Play video</span></span>
+        </button>
+      </div>
+      <figcaption class="sr-only">Inside the store at 1 Polpis Road.</figcaption>
+    </figure>
+  </div>
+</section>

@@ -1,0 +1,46 @@
+{% extends "layouts/base.njk" %}
+{% from "partials/product-list.njk" import productList %}
+
+{% block main %}
+<section class="page-head" aria-labelledby="page-title">
+  <div class="wrap page-head__grid">
+    <div class="page-head__copy">
+      <p class="kicker"><span class="kicker__num">{{ secnum('products') }}</span>Products</p>
+      <h1 class="h1 page-title" id="page-title">What’s in the yard.</h1>
+      <p class="lede">From fasteners to custom-ordered lumber. If you don’t see it, ask. We’ll order it.</p>
+      <div class="page-head__actions">
+        <a class="btn btn--primary" href="tel:{{ site.phone.tel }}" data-magnetic>{{ icon('phone') }}<span>Call {{ site.phone.display }}</span></a>
+        <a class="btn btn--ghost" href="/pro/"><span>Send a list to the Pro Desk</span>{{ icon('arrow') }}</a>
+      </div>
+    </div>
+    <figure class="figure page-head__figure">
+      <div class="frame frame--arch page-head__frame">{{ picture('photos/ilco-store-aisle-pine-ceiling.jpg', { sizes: '(min-width: 900px) 30vw, 72vw', loading: 'eager', fetchpriority: 'high', pos: '50% 60%' }) }}</div>
+      <figcaption>The hardware aisles.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<div class="catalog section">
+  <div class="wrap catalog__grid">
+    <nav class="catalog__nav" aria-label="Product categories">
+      <p class="label catalog__nav-title">Categories</p>
+      <ol role="list">
+        {% for p in products %}
+        <li><a href="#{{ p.slug }}"><span class="mono">{{ p.n }}</span>{{ p.name }}</a></li>
+        {% endfor %}
+      </ol>
+    </nav>
+    <div class="catalog__list">
+      {% for p in products %}
+      <section class="category" id="{{ p.slug }}" aria-labelledby="{{ p.slug }}-title">
+        <p class="category__num mono" aria-hidden="true">{{ p.n }}</p>
+        <div class="category__body">
+          <h2 class="h3 category__name" id="{{ p.slug }}-title">{{ p.name }}</h2>
+          {{ productList(p, site, 3) }}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

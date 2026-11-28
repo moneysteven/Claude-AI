@@ -1,0 +1,57 @@
+{% extends "layouts/base.njk" %}
+
+{% block preload %}
+<link rel="preload" as="image" href="{{ url('video/ilco-store-aisle-loop-720-poster.jpg', 'webp', 720) }}" type="image/webp" fetchpriority="high">
+{% endblock %}
+
+{% block head %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": ["HardwareStore", "HomeAndConstructionBusiness"],
+  "name": "Island Lumber Company, Inc.",
+  "alternateName": "Island Lumber Co.",
+  "url": "{{ site.origin }}/",
+  "logo": "{{ site.origin }}/images/island-lumber-seal.png",
+  "image": "{{ site.origin }}/images/island-lumber-delivery-truck.jpg",
+  "telephone": "+1-508-228-2600",
+  "faxNumber": "+1-508-228-3477",
+  "email": "ilcack@islandlumber.net",
+  "foundingDate": "1965",
+  "founder": { "@type": "Person", "name": "Charles W. Fisher" },
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "1 Polpis Road",
+    "addressLocality": "Nantucket",
+    "addressRegion": "MA",
+    "postalCode": "02554",
+    "addressCountry": "US"
+  },
+  "geo": { "@type": "GeoCoordinates", "latitude": 41.270935, "longitude": -70.082773 },
+  "openingHoursSpecification": [
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "opens": "07:30", "closes": "16:30" },
+    { "@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "07:30", "closes": "12:00" }
+  ],
+  "areaServed": { "@type": "Place", "name": "Nantucket, Massachusetts" },
+  "sameAs": ["https://www.instagram.com/islandlumbercompany/", "https://www.facebook.com/pages/Island-Lumber/223909781141137"]
+}
+</script>
+{% endblock %}
+
+{% block main %}
+{% include "sections/hero.njk" %}
+{% include "sections/proof.njk" %}
+{% include "sections/about.njk" %}
+{% include "sections/products.njk" %}
+{% include "sections/services.njk" %}
+{% include "sections/pro.njk" %}
+{% include "sections/delivery.njk" %}
+{% include "sections/store.njk" %}
+{% include "sections/season.njk" %}
+{% if site.showPeople %}{% include "sections/people.njk" %}{% endif %}
+{% include "sections/gallery.njk" %}
+{% include "sections/merch.njk" %}
+{% include "sections/reviews.njk" %}
+{% include "sections/careers.njk" %}
+{% include "sections/visit.njk" %}
+{% endblock %}

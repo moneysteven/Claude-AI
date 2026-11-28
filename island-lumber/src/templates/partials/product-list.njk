@@ -1,0 +1,21 @@
+{# Full list for one product category. `level` is the heading level of the group labels. #}
+{% macro productList(p, site, level=4) %}
+<div class="plist">
+  {% for g in p.groups %}
+  <div class="plist__group">
+    <h{{ level }} class="label plist__label">{{ g.label }}</h{{ level }}>
+    <ul role="list" class="plist__items">
+      {% for item in g.items %}<li>{{ item }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+  {% if p.brands %}
+  <div class="plist__group plist__group--brands">
+    <h{{ level }} class="label plist__label">Brands</h{{ level }}>
+    <p class="plist__brands">{{ p.brands | join(', ') }}</p>
+  </div>
+  {% endif %}
+  {% if p.todo %}<p class="todo plist__todo">[{{ p.todo }}]</p>{% endif %}
+  {% if p.phone %}<p class="plist__phone">Call the Lawn &amp; Garden line: <a class="mono" href="tel:{{ site.phoneGarden.tel }}">{{ site.phoneGarden.dashed }}</a></p>{% endif %}
+</div>
+{% endmacro %}

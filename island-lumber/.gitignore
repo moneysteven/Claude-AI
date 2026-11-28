@@ -1,0 +1,9 @@
+node_modules/
+# Processed images and videos: rebuilt from src/media-source by `npm run media`.
+src/media/
+# Lighthouse HTML reports are large; the summary and the home-page reports are kept.
+qa/lighthouse/products-*.html
+qa/lighthouse/pro-*.html
+qa/lighthouse/careers-*.html
+.DS_Store
+*.log

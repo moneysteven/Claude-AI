@@ -1,0 +1,25 @@
+<section class="delivery section" id="delivery" aria-labelledby="delivery-title">
+  <div class="wrap delivery__grid">
+    <figure class="figure delivery__figure">
+      <div class="frame delivery__frame" data-scale-in>
+        {{ picture('photos/ilco-delivery-truck.jpg', { sizes: '(min-width: 900px) min(50vw, 640px), 100vw' }) }}
+      </div>
+      <figcaption>Polpis Road, lettered on the door.</figcaption>
+    </figure>
+    <div class="delivery__copy">
+      <p class="kicker"><span class="kicker__num">{{ secnum('delivery') }}</span>Delivery</p>
+      <h2 class="h2" id="delivery-title" data-reveal>We bring it to you. Free.</h2>
+      <p class="lede delivery__lede" data-reveal>Skip the heavy lifting. We deliver what you order to your house, your office or your job site, anywhere on Nantucket, at no charge.</p>
+      <ul role="list" class="facts" data-reveal>
+        <li>Island-wide</li>
+        <li>House, office or job site</li>
+        <li>Free</li>
+      </ul>
+      <p class="todo todo--block">[Owner to fill in: delivery days/times, order cut-off, how to schedule]</p>
+      <div class="delivery__call">
+        <span class="delivery__rule" aria-hidden="true" data-parallax style="--p: 4"></span>
+        <a class="delivery__number mono" href="tel:{{ site.phone.tel }}" data-parallax style="--p: -5"><span class="label delivery__number-label">Call the yard to order</span>{{ site.phone.display }}</a>
+      </div>
+    </div>
+  </div>
+</section>

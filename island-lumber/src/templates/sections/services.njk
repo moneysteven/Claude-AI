@@ -1,0 +1,16 @@
+<section class="services section section--paper" id="services" aria-labelledby="services-title">
+  <div class="wrap services__grid">
+    <header class="services__head">
+      <p class="kicker"><span class="kicker__num">{{ secnum('services') }}</span>Services</p>
+      <h2 class="h2" id="services-title" data-reveal>The counter does more than ring you up.</h2>
+    </header>
+    <ul role="list" class="services__list">
+      {% for s in services %}
+      <li class="service" data-reveal>
+        <h3 class="service__name">{{ s.name }}</h3>
+        <p class="service__line">{{ s.line }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>

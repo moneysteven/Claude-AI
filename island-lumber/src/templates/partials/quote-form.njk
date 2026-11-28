@@ -1,0 +1,84 @@
+{# Quote request. Works without JavaScript (posts to the endpoint, or opens an email draft until
+   one is set). With JavaScript: inline validation, accessible errors, and a success state. #}
+{% set live = site.formEndpointLive %}
+<form class="quote" id="quote" aria-labelledby="quote-title"
+      action="{{ site.formEndpoint if live else 'mailto:' + site.quoteEmail }}"
+      method="post" enctype="{{ 'multipart/form-data' if live else 'text/plain' }}"
+      novalidate data-quote-form data-endpoint="{{ site.formEndpoint if live else '' }}" data-email="{{ site.quoteEmail }}">
+  <div class="quote__head">
+    {% set hq = 'h2' if page.key == 'pro' else 'h3' %}
+    <{{ hq }} class="h3" id="quote-title">Request a quote</{{ hq }}>
+    <p class="small muted">Fields marked <span aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
+  </div>
+
+  <div class="quote__errors" data-form-errors tabindex="-1" hidden></div>
+
+  <div class="quote__fields">
+    <div class="field">
+      <label class="field__label" for="q-name">Name <span aria-hidden="true">*</span></label>
+      <input class="field__input" id="q-name" name="name" type="text" autocomplete="name" required aria-describedby="q-name-error">
+      <p class="field__error" id="q-name-error" data-error></p>
+    </div>
+    <div class="field">
+      <label class="field__label" for="q-company">Company</label>
+      <input class="field__input" id="q-company" name="company" type="text" autocomplete="organization">
+    </div>
+    <div class="field field--half">
+      <label class="field__label" for="q-phone">Phone <span aria-hidden="true">*</span></label>
+      <input class="field__input" id="q-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required aria-describedby="q-phone-error">
+      <p class="field__error" id="q-phone-error" data-error></p>
+    </div>
+    <div class="field field--half">
+      <label class="field__label" for="q-email">Email <span aria-hidden="true">*</span></label>
+      <input class="field__input" id="q-email" name="email" type="email" autocomplete="email" required aria-describedby="q-email-error">
+      <p class="field__error" id="q-email-error" data-error></p>
+    </div>
+    <fieldset class="field field--choice">
+      <legend class="field__label">Delivery or pickup <span aria-hidden="true">*</span></legend>
+      <div class="choice">
+        <label class="choice__option"><input type="radio" id="q-handoff" name="handoff" value="Delivery" required aria-describedby="q-handoff-error"><span>Delivery, free on Nantucket</span></label>
+        <label class="choice__option"><input type="radio" name="handoff" value="Pickup"><span>Pickup at 1 Polpis Road</span></label>
+      </div>
+      <p class="field__error" id="q-handoff-error" data-error></p>
+    </fieldset>
+    <div class="field">
+      <label class="field__label" for="q-site">Job-site address on Nantucket</label>
+      <input class="field__input" id="q-site" name="site_address" type="text" autocomplete="street-address" aria-describedby="q-site-hint q-site-error">
+      <p class="field__hint" id="q-site-hint">Needed for delivery.</p>
+      <p class="field__error" id="q-site-error" data-error></p>
+    </div>
+    <div class="field field--half">
+      <label class="field__label" for="q-date">Needed by</label>
+      <input class="field__input" id="q-date" name="needed_by" type="date" aria-describedby="q-date-error">
+      <p class="field__error" id="q-date-error" data-error></p>
+    </div>
+    <div class="field">
+      <label class="field__label" for="q-list">Materials list <span aria-hidden="true">*</span></label>
+      <textarea class="field__input field__input--area" id="q-list" name="materials" rows="7" aria-describedby="q-list-hint q-list-error" placeholder="One item per line: quantity, size, length, material."></textarea>
+      <p class="field__hint" id="q-list-hint">Or attach your list below.</p>
+      <p class="field__error" id="q-list-error" data-error></p>
+    </div>
+    <div class="field">
+      <label class="field__label" for="q-file">Attach a list or plan <span class="field__optional">PDF or JPG, up to 10 MB</span></label>
+      <input class="field__file" id="q-file" name="attachment" type="file" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg" aria-describedby="q-file-error">
+      <p class="field__error" id="q-file-error" data-error></p>
+    </div>
+  </div>
+
+  <div class="quote__foot">
+    <button class="btn btn--primary" type="submit" data-magnetic><span>Send to the lumber desk</span>{{ icon('arrow') }}</button>
+    <p class="small muted">Goes to {{ site.quoteEmail }}.</p>
+  </div>
+  {% if not live %}
+  <p class="todo todo--block">{{ site.formEndpoint }}</p>
+  {% endif %}
+
+  <div class="quote__status" role="status" aria-live="polite" data-form-status></div>
+
+  <div class="quote__success" data-form-success tabindex="-1" hidden>
+    <div class="quote__stamp" data-stamp>{{ seal('chest') }}</div>
+    <{{ hq }} class="h3" data-success-title>Sent to the lumber desk.</{{ hq }}>
+    <p data-success-body>If you need it sooner, call <a class="mono" href="tel:{{ site.phone.tel }}">{{ site.phone.dashed }}</a>.</p>
+    <button class="link-arrow" type="button" data-form-reset><span>Send another list</span>{{ icon('arrow') }}</button>
+  </div>
+</form>

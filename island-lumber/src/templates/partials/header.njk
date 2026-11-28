@@ -1,0 +1,63 @@
+{% set home = page.key == 'home' %}
+{% set nav = [
+  { label: 'Products', href: '#products' if home else '/products/', current: page.key == 'products' },
+  { label: 'Pro Desk', href: '#pro' if home else '/pro/', current: page.key == 'pro' },
+  { label: 'Delivery', href: '#delivery' if home else '/#delivery', current: false },
+  { label: 'About', href: '#about' if home else '/#about', current: false },
+  { label: 'Visit', href: '#visit' if home else '/#visit', current: false }
+] %}
+<header class="site-header" data-header>
+  <div class="site-header__inner wrap">
+    <a class="brand" href="/"{% if home %} aria-current="page"{% endif %}>
+      <span class="brand__seal">{{ seal('chest') }}</span>
+      <span class="brand__name">Island Lumber Co.</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <ul role="list">
+        {% for item in nav %}
+        <li><a class="site-nav__link" href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+    <div class="site-header__actions">
+      <p class="status" data-status>
+        <span class="status__dots" aria-hidden="true"><span class="status__dot status__dot--open"></span><span class="status__dot status__dot--closed"></span></span>
+        <span class="status__text" data-status-text>Mon–Fri 7:30–4:30</span>
+      </p>
+      <a class="btn btn--primary btn--sm site-header__call" href="tel:{{ site.phone.tel }}" data-magnetic>{{ icon('phone') }}<span>Call<span class="site-header__number"> {{ site.phone.display }}</span></span></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="menu" data-menu-open>
+        <span class="menu-toggle__label">Menu</span>{{ icon('menu') }}
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" data-menu hidden>
+  <div class="menu__panel" data-menu-panel>
+    <div class="menu__top wrap">
+      <a class="brand" href="/">
+        <span class="brand__seal">{{ seal('chest') }}</span>
+        <span class="brand__name">Island Lumber Co.</span>
+      </a>
+      <button class="menu-toggle" type="button" data-menu-close>
+        <span class="menu-toggle__label">Close</span>{{ icon('close') }}
+      </button>
+    </div>
+    <nav class="menu__nav wrap" aria-label="Menu">
+      <ul role="list">
+        {% for item in nav %}
+        <li><a class="menu__link" href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %} data-menu-link>{{ item.label }}</a></li>
+        {% endfor %}
+        <li><a class="menu__link" href="/careers/"{% if page.key == 'careers' %} aria-current="page"{% endif %} data-menu-link>Careers</a></li>
+      </ul>
+    </nav>
+    <div class="menu__foot wrap" data-menu-link>
+      <p class="status status--menu" data-status>
+        <span class="status__dots" aria-hidden="true"><span class="status__dot status__dot--open"></span><span class="status__dot status__dot--closed"></span></span>
+        <span class="status__text" data-status-text>Mon–Fri 7:30–4:30</span>
+      </p>
+      <a class="btn btn--primary" href="tel:{{ site.phone.tel }}">{{ icon('phone') }}<span>Call {{ site.phone.display }}</span></a>
+      <p class="menu__address">{{ site.address.street }}, {{ site.address.city }}, {{ site.address.state }} {{ site.address.zip }}</p>
+    </div>
+  </div>
+</div>

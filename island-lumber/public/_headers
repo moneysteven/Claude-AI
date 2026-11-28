@@ -1,0 +1,9 @@
+# Netlify cache rules (other hosts: set the same Cache-Control on these paths).
+# File names under /media and /assets carry a content hash, so they never change.
+/media/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# Font names are stable rather than hashed: cache for 30 days.
+/fonts/*
+  Cache-Control: public, max-age=2592000

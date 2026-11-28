@@ -1,0 +1,36 @@
+{# Pro Desk. Used on the home page (#pro) and as the body of /pro/, where its heading becomes the H1. #}
+{% set onPage = page.key == 'pro' %}
+<section class="pro section" id="pro" aria-labelledby="{{ 'page-title' if onPage else 'pro-title' }}">
+  <div class="wrap pro__grid">
+    <div class="pro__intro">
+      <p class="kicker"><span class="kicker__num">{{ secnum('pro') }}</span>Pro Desk</p>
+      {% if onPage %}
+      <h1 class="h1 page-title" id="page-title">For builders and landscapers.</h1>
+      {% else %}
+      <h2 class="h2" id="pro-title" data-reveal>For builders and landscapers.</h2>
+      {% endif %}
+      <p class="lede pro__lede" data-reveal>Send the lumber desk your list. If it isn’t in the yard, we’ll have it ordered within 24 hours, and delivery to the job site is free.</p>
+      <p class="todo">[Owner to confirm: quoting process and turnaround]</p>
+
+      {% include "partials/contact-card.njk" %}
+
+      <p class="todo todo--block">[Owner to fill in: contractor charge accounts and terms, delivery cut-off time, minimums, boom/forklift unloading, quote turnaround]</p>
+
+      {% if site.showPeople %}
+      <div class="pro__photos">
+        <figure class="figure pro__photo pro__photo--a" data-reveal>
+          <div class="frame">{{ picture('people/ilco-kevin-helping-customer.jpg', { sizes: '(min-width: 900px) 22vw, 46vw', pos: '62% 32%' }) }}</div>
+          <figcaption>Kevin Huyser, Lumber Manager.</figcaption>
+        </figure>
+        <figure class="figure pro__photo pro__photo--b" data-reveal>
+          <div class="frame">{{ picture('people/ilco-forklift-yard-crew.jpg', { sizes: '(min-width: 900px) 22vw, 46vw', pos: '50% 34%' }) }}</div>
+          <figcaption>The yard crew.</figcaption>
+        </figure>
+      </div>
+      {% endif %}
+    </div>
+    <div class="pro__form">
+      {% include "partials/quote-form.njk" %}
+    </div>
+  </div>
+</section>

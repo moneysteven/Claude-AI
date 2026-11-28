@@ -1,0 +1,46 @@
+<footer class="site-footer on-dark">
+  <div class="wrap site-footer__grid">
+    <div class="site-footer__mark">
+      <img class="site-footer__seal" src="/src/brand/seal-cream.svg" alt="" width="220" height="165" loading="lazy" decoding="async" data-footer-seal>
+    </div>
+    <div class="site-footer__col">
+      <h2 class="label site-footer__label">The yard</h2>
+      <address>
+        {{ site.address.street }}<br>
+        {{ site.address.city }}, {{ site.address.state }} {{ site.address.zip }}
+      </address>
+      <p class="site-footer__small">Mailing: {{ site.mailing }}</p>
+    </div>
+    <div class="site-footer__col">
+      <h2 class="label site-footer__label">Phone</h2>
+      <ul role="list" class="site-footer__lines">
+        <li><span class="k">Lumber &amp; Hardware</span><a class="mono" href="tel:{{ site.phone.tel }}">{{ site.phone.dashed }}</a></li>
+        <li><span class="k">Lawn &amp; Garden</span><a class="mono" href="tel:{{ site.phoneGarden.tel }}">{{ site.phoneGarden.dashed }}</a></li>
+        <li><span class="k">Fax</span><span class="mono">{{ site.fax.dashed }}</span></li>
+        <li><a href="mailto:{{ site.email }}">{{ site.email }}</a></li>
+      </ul>
+    </div>
+    <div class="site-footer__col">
+      <h2 class="label site-footer__label">Hours</h2>
+      <ul role="list" class="site-footer__lines mono">
+        <li>Mon–Fri 7:30 am–4:30 pm</li>
+        <li>Sat 7:30 am–12:00 pm</li>
+        <li>Sun closed</li>
+      </ul>
+    </div>
+    <div class="site-footer__col">
+      <h2 class="label site-footer__label">More</h2>
+      <ul role="list" class="site-footer__lines">
+        <li><a href="/products/">Products</a></li>
+        <li><a href="/pro/">Pro Desk</a></li>
+        <li><a href="/careers/">Careers</a></li>
+        <li><span class="k">Instagram</span><a href="{{ site.instagram.url }}" rel="noopener">{{ site.instagram.handle }}</a></li>
+        <li><a href="{{ site.facebook.url }}" rel="noopener">Facebook</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap site-footer__base">
+    <p>© {{ site.year }} Island Lumber Company, Inc.</p>
+    <p class="site-footer__credit">Site by Steven Scale Solutions</p>
+  </div>
+</footer>

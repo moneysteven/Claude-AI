@@ -1,0 +1,51 @@
+<section class="visit section section--paper" id="visit" aria-labelledby="visit-title">
+  <div class="visit__map" data-reveal>
+    {{ svg('island-map') }}
+  </div>
+  <div class="wrap visit__grid">
+    <div class="visit__address">
+      <p class="kicker"><span class="kicker__num">{{ secnum('visit') }}</span>Visit</p>
+      <h2 class="visit__title" id="visit-title">
+        <span class="visit__street">{{ site.address.street }},</span>
+        <span>{{ site.address.city }}, {{ site.address.state }} {{ site.address.zip }}</span>
+      </h2>
+      <p class="visit__mailing">Mailing: {{ site.mailing }}</p>
+      <p class="visit__coords mono">{{ site.coordinates.dms }}</p>
+      <div class="visit__maps">
+        <a class="btn btn--primary" href="{{ site.maps.google }}" rel="noopener" data-magnetic>{{ icon('pin') }}<span>Open in Google Maps</span></a>
+        <a class="btn btn--ghost" href="{{ site.maps.apple }}" rel="noopener"><span>Open in Apple Maps</span>{{ icon('external') }}</a>
+      </div>
+      <div class="visit__interactive" data-map-embed data-src="{{ site.maps.embed }}">
+        <button class="link-arrow" type="button" data-map-load><span>Show interactive map</span>{{ icon('plus') }}</button>
+      </div>
+    </div>
+
+    <div class="visit__details">
+      <div class="visit__block">
+        <h3 class="label visit__label">Hours</h3>
+        <table class="hours mono" data-hours>
+          <caption class="sr-only">Store hours</caption>
+          <tbody>
+            <tr data-days="1,2,3,4,5"><th scope="row">Monday–Friday</th><td>7:30 am–4:30 pm</td></tr>
+            <tr data-days="6"><th scope="row">Saturday</th><td>7:30 am–12:00 pm</td></tr>
+            <tr data-days="0"><th scope="row">Sunday</th><td>Closed</td></tr>
+          </tbody>
+        </table>
+        <p class="todo">[Owner to confirm Sunday and holiday hours]</p>
+      </div>
+      <div class="visit__block">
+        <h3 class="label visit__label">Phone</h3>
+        <ul role="list" class="visit__lines">
+          <li><span>Lumber &amp; Hardware</span> <a class="mono" href="tel:{{ site.phone.tel }}">{{ site.phone.dashed }}</a></li>
+          <li><span>Lawn &amp; Garden</span> <a class="mono" href="tel:{{ site.phoneGarden.tel }}">{{ site.phoneGarden.dashed }}</a></li>
+          <li><span>Fax</span> <span class="mono">{{ site.fax.dashed }}</span></li>
+        </ul>
+      </div>
+      <div class="visit__block">
+        <h3 class="label visit__label">Email</h3>
+        <p><a href="mailto:{{ site.email }}">{{ site.email }}</a></p>
+        <p class="small muted">{{ site.emailNote }}</p>
+      </div>
+    </div>
+  </div>
+</section>

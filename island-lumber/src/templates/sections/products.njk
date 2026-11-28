@@ -1,0 +1,44 @@
+{% from "partials/product-list.njk" import productList %}
+<section class="products section" id="products" aria-labelledby="products-title">
+  <div class="wrap products__grid">
+    <header class="products__head">
+      <p class="kicker"><span class="kicker__num">{{ secnum('products') }}</span>Products</p>
+      <h2 class="h2" id="products-title" data-reveal>What’s in the yard.</h2>
+      <p class="lede products__intro" data-reveal>From fasteners to custom-ordered lumber. If you don’t see it, ask. We’ll order it.</p>
+      <a class="link-arrow" href="/products/"><span>Every list on one page</span>{{ icon('arrow') }}</a>
+    </header>
+
+    <ol role="list" class="index">
+      {% for p in products %}
+      <li class="index__item" data-reveal>
+        <span class="index__num mono" aria-hidden="true">{{ p.n }}</span>
+        <div class="index__main">
+          <h3 class="index__name">{{ p.name }}</h3>
+          <p class="index__line">{{ p.line }}</p>
+          <details class="disclosure" data-disclosure>
+            <summary class="disclosure__summary"><span>See the list</span><span class="sr-only"> for {{ p.name }}</span>{{ icon('chevron', 'disclosure__chev') }}</summary>
+            <div class="disclosure__panel">
+              {{ productList(p, site, 4) }}
+            </div>
+          </details>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+
+    <div class="triptych" aria-label="Inside the store">
+      <figure class="figure triptych__item triptych__item--1" data-reveal>
+        <div class="frame triptych__frame">{{ picture('photos/ilco-store-aisle-pine-ceiling.jpg', { sizes: '(min-width: 900px) 25vw, 64vw', pos: '50% 58%' }) }}</div>
+        <figcaption><span class="caption-index">A</span>The hardware aisles.</figcaption>
+      </figure>
+      <figure class="figure triptych__item triptych__item--2" data-reveal>
+        <div class="frame triptych__frame">{{ picture('photos/ilco-store-diablo-wall.jpg', { sizes: '(min-width: 900px) 25vw, 64vw', pos: '50% 45%' }) }}</div>
+        <figcaption><span class="caption-index">B</span>The blade wall.</figcaption>
+      </figure>
+      <figure class="figure triptych__item triptych__item--3" data-reveal>
+        <div class="frame triptych__frame">{{ picture('photos/ilco-oak-barrels.jpg', { sizes: '(min-width: 900px) 25vw, 64vw', pos: '50% 40%' }) }}</div>
+        <figcaption><span class="caption-index">C</span>Aged oak barrels, while they last.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
