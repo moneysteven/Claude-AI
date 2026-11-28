@@ -4,3 +4,4 @@ _source/*.mp4
 _source/*.MOV
 # QA screenshots
 qa/
+walkthrough*

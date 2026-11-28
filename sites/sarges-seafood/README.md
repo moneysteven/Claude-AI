@@ -68,6 +68,12 @@ Skip intro button and Esc skip it. It never plays with reduced motion, data save
 `node tools/qa.js . qa` serves the site, scrolls it at 375 / 768 / 1440 px, saves screenshots to `qa/`
 and fails on console errors, missing files, broken images, images without alt, broken #links or sideways scrolling.
 
+## Walkthrough video
+
+`node tools/record_walkthrough.js . walkthrough desktop` records the site from start to finish (intro, every section,
+a few clicks) and saves `walkthrough-desktop.mp4` at 1920x1080. Use `phone` instead of `desktop` for a 1080x1920
+vertical version for Instagram / WhatsApp status. Needs Playwright and ffmpeg. Takes about 2 minutes.
+
 ## Deploy
 
 - **Netlify Drop:** drag this folder onto https://app.netlify.com/drop
