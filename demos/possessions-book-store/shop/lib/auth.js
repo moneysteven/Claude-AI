@@ -25,7 +25,7 @@ const passwordProblem = (pw) => (String(pw || '').length < 10 ? 'Use at least 10
 // ---- users
 const getUser = (db, id) => db.prepare('SELECT * FROM users WHERE id = ?').get(Number(id));
 const findUser = (db, username) => db.prepare('SELECT * FROM users WHERE username = ?').get(String(username || '').trim());
-const listUsers = (db) => db.prepare('SELECT id, username, name, role, active, created_at, staff_no, duty, pin_hash <> \'\' AS has_pin FROM users ORDER BY role DESC, name').all();
+const listUsers = (db) => db.prepare('SELECT id, username, name, role, active, created_at, staff_no, duty, phone, email, can_return, started_on, pin_hash <> \'\' AS has_pin FROM users ORDER BY role DESC, name').all();
 
 function createUser(db, { username, name, role, password }, by = '') {
   username = clean(username, 40).toLowerCase();
@@ -103,6 +103,13 @@ function loadUser(db) {
 function startSession(req, user) {
   req.session = { uid: user.id, pv: user.pass_hash.slice(-12), csrf: crypto.randomBytes(24).toString('base64url'), at: Date.now() };
 }
+// a permission from lib/roles.js (the owner has them all)
+const requirePerm = (...perms) => (req, res, next) => {
+  if (!req.user) return res.redirect(`/staff/clock?next=${encodeURIComponent(req.originalUrl)}`);
+  const roles = require('./roles');
+  if (!perms.some((p) => roles.can(req.user, p))) return res.status(403).render('message', { title: 'Not part of your work', message: 'This page isn’t part of your role. If you need it, ask the owner or manager.', back: roles.landing(req.user) });
+  next();
+};
 const requireRole = (...roles) => (req, res, next) => {
   // staff come in through the clock-in kiosk (the owner can still use the password sign-in)
   if (!req.user) return res.redirect(`/staff/clock?next=${encodeURIComponent(req.originalUrl)}`);
@@ -125,5 +132,5 @@ function csrf(req, res, next) {
 
 module.exports = {
   hashPassword, verifyPassword, passwordProblem, getUser, findUser, listUsers, createUser, setPassword, setActive,
-  ensureOwner, loginBlocked, noteFailure, clearFailures, loadUser, startSession, requireRole, csrf,
+  ensureOwner, loginBlocked, noteFailure, clearFailures, loadUser, startSession, requireRole, requirePerm, csrf,
 };

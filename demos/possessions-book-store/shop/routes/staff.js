@@ -10,7 +10,6 @@ const { normalizeCode, waLink, clock } = require('../lib/util');
 const { logEvent } = require('../lib/db');
 const staff = require('../lib/staff');
 const announce = require('../lib/announce');
-const metrics = require('../lib/metrics');
 const bus = require('../lib/bus');
 
 const router = express.Router();
@@ -20,7 +19,7 @@ const safeNext = (n) => (typeof n === 'string' && /^\/(staff|owner)(\/|$|\?)/.te
 
 // ---- sign in / out
 router.get('/login', (req, res) => {
-  if (req.user) return res.redirect('/staff/home');
+  if (req.user) return res.redirect(require('../lib/roles').landing(req.user));
   res.render('staff/login', { title: 'Staff sign in', error: '', username: '', next: safeNext(req.query.next) });
 });
 
@@ -39,7 +38,7 @@ router.post('/login', (req, res) => {
   auth.clearFailures(key);
   auth.startSession(req, u);
   logEvent(db, { type: 'user.login', user: u.name });
-  res.redirect(303, next || '/staff/home');
+  res.redirect(303, next || require('../lib/roles').landing(u));
 });
 
 router.post('/logout', (req, res) => {
@@ -86,7 +85,7 @@ router.post('/clock', (req, res) => {
 router.use(auth.requireRole('staff', 'owner'));
 
 // where each person starts: their own home
-const homeFor = () => '/staff/home';
+const homeFor = (u) => require('../lib/roles').landing(u);
 
 // ---- welcome moment after the PIN, then into the dashboard
 router.get('/welcome', (req, res) => {
@@ -97,25 +96,72 @@ router.get('/welcome', (req, res) => {
 
 // ---- home: the greeting and this person's own cards
 router.get('/home', (req, res) => {
+  const roles = require('../lib/roles');
+  const land = roles.landing(req.user);
+  if (land !== '/staff/home') return res.redirect(land); // the cashier starts at the checkout, fulfillment at the orders
   const { db, cfg } = req.app.locals;
   orders.expireStale(db, cfg);
-  const cats = (req.app.locals.siteCategories || []).map((c) => c.label);
-  const isOwner = req.user.role === 'owner';
+  const ws = require('../lib/workspace');
+  const stockLib = require('../lib/stock');
+  const finance = require('../lib/finance');
+  const purchasing = require('../lib/purchasing');
+  const role = roles.roleOf(req.user);
+  const { jmToday, addDays, jmDayStartIso } = require('../lib/util');
+  const today = jmToday();
+  const has = (r) => r.includes(role);
   res.render('staff/home', {
-    title: 'Home',
-    m: isOwner ? metrics.ownerHome(db, cats) : null,
-    clockList: isOwner ? staff.onTheClock(db) : [],
-    b: orders.board(db),
+    title: 'Home', role,
+    tasks: ws.tasks(db, cfg, req.user),
+    numbers: ws.numbers(db, cfg, req.user),
+    chart: has(['owner', 'finance']) ? require('../lib/chart').dailyChart(finance.series(db, addDays(today, -29), today)) : null,
+    ledger: has(['owner', 'finance']) ? ws.recentLedger(db, 8) : [],
+    low: has(['owner', 'manager', 'inventory', 'purchasing']) ? purchasing.reorder(db, cfg).slice(0, 6) : [],
+    kinds: has(['owner']) ? finance.byCategory(db, today.slice(0, 8) + '01', today) : [],
+    month: has(['owner']) ? finance.summary(db, today.slice(0, 8) + '01', today) : null,
+    team: has(['owner', 'manager', 'hr']) ? ws.staffToday(db) : null,
+    moves: has(['inventory']) ? stockLib.recent(db, { limit: 8 }).rows : [],
+    losses: has(['inventory']) ? stockLib.lossesSince(db, jmDayStartIso(today.slice(0, 8) + '01')) : null,
+    pos: has(['purchasing']) ? purchasing.listPos(db, { status: 'open', limit: 6 }).rows : [],
+    cases: has(['service']) ? require('../lib/cases').list(db, { status: 'active', limit: 6 }).rows : [],
+    recentCustomers: has(['service']) ? db.prepare('SELECT * FROM customers ORDER BY updated_at DESC LIMIT 6').all() : [],
+    returnsRecent: has(['service', 'manager']) ? require('../lib/returns').list(db, { limit: 5 }).rows : [],
+    leaveSoon: has(['hr']) ? require('../lib/people').listLeave(db, { status: 'upcoming', limit: 6 }) : [],
+    bills: has(['finance']) ? finance.listInvoices(db, { status: 'unpaid', limit: 5 }).rows : [],
     mine: staff.myShift(db, req.user),
     notes: announce.list(db, req.user.id).slice(0, 3),
     unread: announce.unreadCount(db, req.user.id),
+    PO_STATUS: purchasing.STATUS, PO_BADGE: purchasing.BADGE, CASE_STATUS: require('../lib/cases').STATUS,
   });
+});
+
+// ---- search across what this person may see
+router.get('/search', (req, res) => {
+  const { db } = req.app.locals;
+  const roles = require('../lib/roles');
+  const q = String(req.query.q || '').trim().slice(0, 60);
+  const can = (p) => roles.can(req.user, p);
+  const r = {};
+  if (q) {
+    if (can('find')) r.orders = orders.listOrders(db, { q, limit: 8 });
+    if (can('customers')) r.customers = require('../lib/customers').lookup(db, q, 8);
+    if (can('inventory') || can('checkout')) r.items = require('../lib/stock').search(db, q, { limit: 8 });
+    if (can('purchasing')) r.suppliers = require('../lib/purchasing').listSuppliers(db, { q }).slice(0, 6);
+    if (can('people')) r.staff = require('../lib/people').directory(db, { q }).slice(0, 6);
+    // one exact hit on an order number goes straight to it
+    if (r.orders && r.orders.length === 1 && /^#?\d{4,}$/.test(q) && !(r.items || []).length) return res.redirect(`/staff/orders/${r.orders[0].id}`);
+  }
+  res.render('staff/search', { title: q ? `Search: ${q}` : 'Search', q, r, total: Object.values(r).reduce((a, x) => a + x.length, 0) });
 });
 
 // ---- my shift: clock in/out and breaks
 router.get('/shift', (req, res) => {
   const { db, cfg } = req.app.locals;
-  res.render('staff/shift', { title: 'My shift', mine: staff.myShift(db, req.user), shiftHours: cfg.shiftHours });
+  const people = require('../lib/people');
+  res.render('staff/shift', {
+    title: 'My shift', mine: staff.myShift(db, req.user), shiftHours: cfg.shiftHours,
+    schedule: people.mySchedule(db, req.user.id, require('../lib/util').jmToday()), fmtTime: people.fmtTime,
+    myLeave: people.listLeave(db, { userId: req.user.id, limit: 10 }), LEAVE_KINDS: people.LEAVE_KINDS, LEAVE_STATUS: people.LEAVE_STATUS,
+  });
 });
 router.post('/shift', (req, res) => {
   const { db } = req.app.locals;
@@ -136,15 +182,26 @@ router.post('/shift', (req, res) => {
   res.redirect(303, req.body.back && safeNext(req.body.back) ? req.body.back : '/staff/shift');
 });
 
+router.post('/shift/leave', (req, res) => {
+  const { db } = req.app.locals;
+  try { require('../lib/people').requestLeave(db, req.user, req.body); flash(req, 'ok', 'Request sent. You’ll see the answer here.'); } catch (err) { flash(req, 'error', err.message); }
+  res.redirect(303, '/staff/shift#leave');
+});
+router.post('/shift/leave/:id/cancel', (req, res) => {
+  const { db } = req.app.locals;
+  try { require('../lib/people').cancelLeave(db, req.params.id, req.user); flash(req, 'ok', 'Request withdrawn.'); } catch (err) { flash(req, 'error', err.message); }
+  res.redirect(303, '/staff/shift#leave');
+});
+
 // ---- announcements: everyone reads; the owner writes, edits and deletes
 router.get('/announcements', (req, res) => {
   const { db } = req.app.locals;
   const notes = announce.list(db, req.user.id);
   announce.markAllRead(db, req.user.id); // shown now, so read (the dots show on this visit)
-  const edit = req.user.role === 'owner' && req.query.edit ? notes.find((n) => String(n.id) === String(req.query.edit)) : null;
+  const edit = require('../lib/roles').can(req.user, 'announce.write') && req.query.edit ? notes.find((n) => String(n.id) === String(req.query.edit)) : null;
   res.render('staff/announcements', { title: 'Announcements', notes, edit, error: '' });
 });
-const ownerOnly = (req, res, next) => (req.user.role === 'owner' ? next() : res.status(403).render('message', { title: 'Not allowed', message: 'Only the owner can change announcements.', back: '/staff/announcements' }));
+const ownerOnly = auth.requirePerm('announce.write');
 router.post('/announcements', ownerOnly, (req, res) => {
   const { db } = req.app.locals;
   try { announce.create(db, req.body, req.user.name); flash(req, 'ok', 'Announcement posted.'); } catch (err) { flash(req, 'error', err.message); }
@@ -162,10 +219,10 @@ router.post('/announcements/:id/delete', ownerOnly, (req, res) => {
   res.redirect(303, '/staff/announcements');
 });
 
-router.get('/more', (req, res) => res.render('staff/more', { title: 'More' }));
+router.get('/more', (req, res) => res.redirect(require('../lib/roles').landing(req.user))); // the old phone menu page
 
 // ---- live updates: a paid website order reaches the Orders screen at once (Server-Sent Events)
-router.get('/stream', (req, res) => {
+router.get('/stream', auth.requirePerm('orders', 'pickup'), (req, res) => {
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.flushHeaders();
   res.write('retry: 3000\n\n');
@@ -186,7 +243,7 @@ function boardSignature(b) {
   return crypto.createHash('sha1').update(parts.join('|')).digest('hex').slice(0, 16);
 }
 
-router.get('/', (req, res) => {
+router.get('/', auth.requirePerm('orders'), (req, res) => {
   const { db, cfg } = req.app.locals;
   orders.expireStale(db, cfg);
   const b = orders.board(db);
@@ -195,7 +252,7 @@ router.get('/', (req, res) => {
   res.render('staff/board', { title: 'Orders', b, sig: boardSignature(b), openId: String(req.query.open || '').slice(0, 64) });
 });
 
-router.get('/board.json', (req, res) => {
+router.get('/board.json', auth.requirePerm('orders', 'pickup'), (req, res) => {
   const { db, cfg } = req.app.locals;
   orders.expireStale(db, cfg);
   const b = orders.board(db);
@@ -203,7 +260,7 @@ router.get('/board.json', (req, res) => {
 });
 
 // ---- pickup: type the code or scan the QR on the customer's receipt
-router.get('/pickup', (req, res) => {
+router.get('/pickup', auth.requirePerm('pickup'), (req, res) => {
   const { db } = req.app.locals;
   const raw = String(req.query.code || '').slice(0, 20);
   // just handed over from this screen
@@ -222,7 +279,7 @@ router.get('/pickup', (req, res) => {
 });
 
 // ---- find an order by number, name, phone or code
-router.get('/find', (req, res) => {
+router.get('/find', auth.requirePerm('find'), (req, res) => {
   const { db } = req.app.locals;
   const q = String(req.query.q || '').trim().slice(0, 60);
   const list = q ? orders.listOrders(db, { q, limit: 50 }) : [];
@@ -239,7 +296,8 @@ function loadOrder(req, res) {
   return o;
 }
 
-router.get('/orders/:id', (req, res) => {
+const SEE_ORDERS = ['orders', 'pickup', 'find', 'customers', 'returns', 'finance'];
+router.get('/orders/:id', auth.requirePerm(...SEE_ORDERS), (req, res) => {
   const { db, cfg } = req.app.locals;
   const o = loadOrder(req, res);
   if (!o) return;
@@ -265,7 +323,7 @@ function afterAction(req, o, fallback) {
 }
 
 // Bagged: every item must be ticked
-router.post('/orders/:id/ready', async (req, res) => {
+router.post('/orders/:id/ready', auth.requirePerm('orders'), async (req, res) => {
   const { db, cfg } = req.app.locals;
   const o = loadOrder(req, res);
   if (!o) return;
@@ -289,7 +347,7 @@ router.post('/orders/:id/ready', async (req, res) => {
 });
 
 // Hand-over: right code + every item checked + receipt given
-router.post('/orders/:id/collect', (req, res) => {
+router.post('/orders/:id/collect', auth.requirePerm('pickup'), (req, res) => {
   const { db } = req.app.locals;
   const o = loadOrder(req, res);
   if (!o) return;
@@ -318,14 +376,14 @@ router.post('/orders/:id/collect', (req, res) => {
 });
 
 // ---- printing: receipt for the customer, label for the bag
-router.get('/orders/:id/receipt', (req, res) => {
+router.get('/orders/:id/receipt', auth.requirePerm(...SEE_ORDERS, 'checkout'), (req, res) => {
   const { db, cfg } = req.app.locals;
   const o = loadOrder(req, res);
   if (!o) return;
   if (o.status === 'pending') return res.status(409).render('message', { title: 'Not paid', message: 'This order hasn’t been paid, so there is no receipt.', back: `/staff/orders/${o.id}` });
   res.render('print/receipt', { title: `Receipt #${o.number}`, order: o, items: orders.getItems(db, o.id), qr: '', cfg });
 });
-router.get('/orders/:id/receipt.pdf', async (req, res) => {
+router.get('/orders/:id/receipt.pdf', auth.requirePerm(...SEE_ORDERS, 'checkout'), async (req, res) => {
   const { db, cfg } = req.app.locals;
   const o = loadOrder(req, res);
   if (!o) return;
@@ -333,7 +391,7 @@ router.get('/orders/:id/receipt.pdf', async (req, res) => {
   const pdf = await receiptPdf(cfg, o, orders.getItems(db, o.id));
   res.type('pdf').set('Content-Disposition', `inline; filename="receipt-${o.number}.pdf"`).send(pdf);
 });
-router.get('/orders/:id/label', (req, res) => {
+router.get('/orders/:id/label', auth.requirePerm('orders', 'pickup'), (req, res) => {
   const { db } = req.app.locals;
   const o = loadOrder(req, res);
   if (!o) return;
@@ -341,16 +399,18 @@ router.get('/orders/:id/label', (req, res) => {
 });
 
 // ---- stock count
-router.get('/stock', (req, res) => {
+router.get('/stock', auth.requirePerm('stock.edit'), (req, res) => {
   const { db, cfg } = req.app.locals;
   orders.expireStale(db, cfg);
   const held = orders.heldOnShelf(db);
   let rows = catalog.listProducts(db).map((p) => ({ ...p, held: held.get(p.id) || 0, status: catalog.stockStatus(p.qty, cfg.lowStockThreshold) }));
   // the owner sees the lowest counts first (items not counted yet go last)
   if (req.user.role === 'owner') rows = rows.slice().sort((a, b) => (b.counted - a.counted) || (a.qty - b.qty) || a.name.localeCompare(b.name));
-  res.render('staff/stock', { title: 'Stock count', rows, q: String(req.query.q || '').slice(0, 60) });
+  const { tabs } = require('./_util');
+  res.render('staff/stock', { title: 'Stock count', rows, q: String(req.query.q || '').slice(0, 60),
+    tabs: tabs(req, [['/staff/inventory', 'Items'], ['/staff/inventory/receive', 'Receive'], ['/staff/stock', 'Count'], ['/staff/inventory/adjust', 'Adjust'], ['/staff/inventory/losses', 'Damaged & missing']]) });
 });
-router.post('/stock/:id', (req, res) => {
+router.post('/stock/:id', auth.requirePerm('stock.edit'), (req, res) => {
   const { db } = req.app.locals;
   const held = orders.heldOnShelf(db).get(req.params.id) || 0;
   const counted = Number(String(req.body.counted || '').trim());

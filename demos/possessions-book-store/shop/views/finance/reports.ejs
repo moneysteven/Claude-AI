@@ -1,0 +1,43 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Finance', lede: 'Summaries for the period, each with a spreadsheet to download.', tabs: tabs }) %>
+<%- include('../partials/period') %>
+<% const csv = (r) => csvLink(path, query, { report: r }); %>
+<div class="grid grid--2">
+  <section class="panel" aria-labelledby="h-sum">
+    <div class="panel__head"><h2 class="panel__title" id="h-sum">Summary</h2><a href="<%= csv('summary') %>"><%- icon('download') %> CSV</a></div>
+    <dl class="kv">
+      <dt>Sales at the counter</dt><dd class="num"><%= money(sum.store.cents) %> (<%= pl(sum.store.n, 'sale') %>)</dd>
+      <dt>Sales online</dt><dd class="num"><%= money(sum.online.cents) %> (<%= pl(sum.online.n, 'order') %>)</dd>
+      <dt>Refunds and returns</dt><dd class="num">−<%= money(sum.moneyBack) %></dd>
+      <dt>Expenses</dt><dd class="num">−<%= money(sum.expenses.cents) %></dd>
+      <dt><b>Net</b></dt><dd class="num"><b><%= money(sum.net) %></b></dd>
+    </dl>
+  </section>
+  <section class="panel" aria-labelledby="h-val">
+    <div class="panel__head"><h2 class="panel__title" id="h-val">Stock on hand, today</h2></div>
+    <dl class="kv">
+      <dt>Units counted</dt><dd class="num"><%= stockValue.units %></dd>
+      <dt>At selling price</dt><dd class="num"><%= money(stockValue.at_price) %></dd>
+      <dt>At cost</dt><dd class="num"><%= money(stockValue.at_cost) %><% if (stockValue.no_cost) { %> <span class="meta">(<%= pl(stockValue.no_cost, 'item') %> without a known cost)</span><% } %></dd>
+    </dl>
+    <p class="meta" style="margin-top:10px">Costs come from deliveries received against purchase orders.</p>
+  </section>
+  <section class="panel panel--flush" aria-labelledby="h-items">
+    <div class="panel__head"><h2 class="panel__title" id="h-items">Best sellers</h2><a href="<%= csv('items') %>"><%- icon('download') %> CSV</a></div>
+    <% if (!items.length) { %><p class="empty">No sales in this period.</p><% } else { %>
+    <table class="t"><thead><tr><th scope="col">Item</th><th scope="col" class="r">Units</th><th scope="col" class="r">Sales</th></tr></thead><tbody>
+      <% items.forEach(function (i) { %><tr><td><%= i.name %><small><%= i.level %></small></td><td class="r num"><%= i.qty %></td><td class="r num"><%= money(i.cents) %></td></tr><% }) %>
+    </tbody></table>
+    <% } %>
+  </section>
+  <section class="panel" aria-labelledby="h-kinds">
+    <div class="panel__head"><h2 class="panel__title" id="h-kinds">Sales by kind</h2><a href="<%= csv('kinds') %>"><%- icon('download') %> CSV</a></div>
+    <% if (!kinds.length) { %><p class="meta">No sales in this period.</p><% } else { const mx = kinds[0].cents; %>
+    <ul class="hbars"><% kinds.forEach(function (k) { %><li><span><%= k.category %><small><%= pl(k.qty, 'unit') %></small></span><span class="track"><span class="fill" style="width:<%= Math.max(2, k.cents / mx * 70).toFixed(1) %>%"></span><span class="v"><%= money(k.cents) %></span></span></li><% }) %></ul>
+    <% } %>
+    <hr>
+    <div class="spread"><h3>Sales by day</h3><a href="<%= csv('daily') %>"><%- icon('download') %> CSV</a></div>
+    <div class="spread" style="margin-top:12px"><h3>Expenses by category</h3><a href="<%= csv('expenses') %>"><%- icon('download') %> CSV</a></div>
+  </section>
+</div>
+<%- include('../partials/bottom') %>

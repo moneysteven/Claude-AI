@@ -38,14 +38,15 @@
   </div>
   <hr>
   <div class="c">
-    <h1 style="font-weight:500;font-size:15px;margin:0">Receipt · Order #<%= order.number %></h1>
-    <div class="stamp"><%= order.status === 'collected' ? 'Paid · Collected' : order.status === 'refunded' ? 'Refunded' : ['paid','ready'].includes(order.status) ? 'Paid' : STATUS_LABEL[order.status] %></div>
+    <h1 style="font-weight:500;font-size:15px;margin:0">Receipt · <%= order.channel === 'store' ? 'Sale' : 'Order' %> #<%= order.number %></h1>
+    <div class="stamp"><%= order.channel === 'store' ? 'Paid' : order.status === 'collected' ? 'Paid · Collected' : order.status === 'refunded' ? 'Refunded' : ['paid','ready'].includes(order.status) ? 'Paid' : STATUS_LABEL[order.status] %></div>
   </div>
   <table class="small">
-    <tr><td>Customer</td><td class="r"><%= order.customer_name %></td></tr>
+    <% if (order.channel !== 'store' || order.customer_id) { %><tr><td>Customer</td><td class="r"><%= order.customer_name %></td></tr><% } %>
     <tr><td>Paid</td><td class="r"><%= when(order.paid_at) %></td></tr>
+    <% if (order.channel === 'store') { %><tr><td>Paid by</td><td class="r"><%= order.payment_method %></td></tr><% } %>
     <% if (order.provider_ref) { %><tr><td>Payment ref.</td><td class="r"><%= order.provider_ref %></td></tr><% } %>
-    <% if (order.collected_at) { %><tr><td>Collected</td><td class="r"><%= when(order.collected_at) %></td></tr><% } %>
+    <% if (order.collected_at && order.channel !== 'store') { %><tr><td>Collected</td><td class="r"><%= when(order.collected_at) %></td></tr><% } %>
     <% if (order.collected_by) { %><tr><td>Served by</td><td class="r"><%= order.collected_by %></td></tr><% } %>
   </table>
   <hr>
@@ -55,8 +56,9 @@
     <% }) %>
     <tr><td colspan="2"><hr></td></tr>
     <tr class="tot"><td>Total paid</td><td class="r"><%= money(order.total_cents) %></td></tr>
+    <% if (order.tendered_cents != null) { %><tr class="small"><td>Cash given</td><td class="r"><%= money(order.tendered_cents) %></td></tr><tr class="small"><td>Change</td><td class="r"><%= money(order.tendered_cents - order.total_cents) %></td></tr><% } %>
   </table>
-  <% if (order.provider === 'test') { %><p class="small c"><strong>Test order: no real money was taken.</strong></p><% } %>
+  <% if (order.provider === 'test' && order.channel !== 'store') { %><p class="small c"><strong>Test order: no real money was taken.</strong></p><% } %>
   <hr>
   <p class="small c" style="margin:0">Thank you for shopping with us.<br><%= shop.directions %>.</p>
 </main>

@@ -1,0 +1,36 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: po ? 'Edit PO ' + po.number : 'New purchase order', lede: 'Save it as a draft, or send it for approval when it’s ready.', back: po ? { href: '/staff/purchasing/' + po.id, label: 'PO ' + po.number } : { href: '/staff/purchasing', label: 'Purchasing' } }) %>
+<% if (error) { %><div class="alert alert--danger" role="alert"><%- icon('alert') %><p><%= error %></p></div><% } %>
+<% if (po && po.decision_note) { %><div class="alert alert--warn"><%- icon('info') %><p>Note from <%= po.approved_by || 'the approver' %>: <%= po.decision_note %></p></div><% } %>
+<form class="stack" method="post" action="<%= po ? '/staff/purchasing/' + po.id : '/staff/purchasing' %>" data-validate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <section class="panel">
+    <div class="form-grid">
+      <div class="field"><label for="supplier_id">Supplier</label><select id="supplier_id" name="supplier_id" required><option value="">Choose…</option><% suppliers.forEach(function (s) { %><option value="<%= s.id %>" <%= String(form.supplier_id) === String(s.id) ? 'selected' : '' %>><%= s.name %></option><% }) %></select><% if (!suppliers.length) { %><p class="hint">No suppliers yet. <a href="/staff/purchasing/suppliers/new">Add one first</a>.</p><% } %></div>
+      <div class="field"><label for="expected_on">Expected delivery<span class="hint">Optional</span></label><input id="expected_on" name="expected_on" type="date" value="<%= form.expected_on || '' %>"></div>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="panel__head"><h2 class="panel__title">Items</h2></div>
+    <%- include('../partials/picker', { mode: 'lines', id: 'po-pick', label: 'Add an item', lines: '#po-lines', template: '#po-tpl' }) %>
+    <div class="tablewrap picker-lines" style="margin-top:12px">
+      <table class="t">
+        <thead><tr><th scope="col">Item</th><th scope="col">How many</th><th scope="col">Cost each (J$)</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody id="po-lines">
+          <% lines.forEach(function (l, i) { %>
+          <tr data-id="<%= l.product_id %>"><td><input type="hidden" name="product_id" value="<%= l.product_id %>"><b data-f="name" style="font-weight:500"><%= l.name %></b><small data-f="meta"><%= l.level || '' %></small></td><td><label class="sr-only" for="pq<%= i %>">How many <%= l.name %></label><input class="qty-in" id="pq<%= i %>" name="qty" type="number" min="1" max="99999" step="1" required inputmode="numeric" value="<%= l.qty %>"></td><td><label class="sr-only" for="pc<%= i %>">Cost each</label><input class="money-in" id="pc<%= i %>" name="cost" type="text" inputmode="decimal" placeholder="Optional" value="<%= l.unit_cost_cents ? (l.unit_cost_cents / 100).toFixed(2) : '' %>"></td><td class="actions"><button class="btn btn--text btn--sm" type="button" data-remove>Remove</button></td></tr>
+          <% }) %>
+        </tbody>
+      </table>
+      <p class="empty" data-empty <%= lines.length ? 'hidden' : '' %>>No items yet. Scan or search above, or start from <a href="/staff/purchasing/reorder">Reorder</a>.</p>
+    </div>
+    <template id="po-tpl"><tr><td><input type="hidden" name="product_id"><b data-f="name" style="font-weight:500"></b><small data-f="meta"></small></td><td><input class="qty-in" name="qty" type="number" min="1" max="99999" step="1" required inputmode="numeric" value="1" aria-label="How many"></td><td><input class="money-in" name="cost" type="text" inputmode="decimal" placeholder="Optional" aria-label="Cost each"></td><td class="actions"><button class="btn btn--text btn--sm" type="button" data-remove>Remove</button></td></tr></template>
+  </section>
+  <div class="field narrow"><label for="note">Note for the supplier or approver<span class="hint">Optional</span></label><textarea id="note" name="note" maxlength="500"><%= form.note || '' %></textarea></div>
+  <div class="form-actions">
+    <button class="btn" type="submit" name="then" value="submit"><%- icon('check') %><%= can(user, 'purchasing.approve') ? 'Save and approve' : 'Send for approval' %></button>
+    <button class="btn btn--secondary" type="submit" name="then" value="draft">Save draft</button>
+    <a class="btn btn--text" href="<%= po ? '/staff/purchasing/' + po.id : '/staff/purchasing' %>">Cancel</a>
+  </div>
+</form>
+<%- include('../partials/bottom', { scripts: ['picker.js'] }) %>

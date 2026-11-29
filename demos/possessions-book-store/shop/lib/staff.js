@@ -7,7 +7,7 @@ const { now, jmDay, jmToday, jmDayStartIso, addDays } = require('./util');
 
 const firstName = (name) => String(name || '').replace(/\s*\(demo\)\s*$/i, '').trim().split(/\s+/)[0] || '';
 const initials = (name) => String(name || '').replace(/\s*\(demo\)\s*$/i, '').trim().split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase();
-const DUTIES = ['counter', 'stock'];
+const DUTIES = require('./roles').STAFF_ROLES; // the staff jobs (lib/roles.js)
 
 // ---- kiosk accounts
 const kioskStaff = (db) => db.prepare(`SELECT id, name, role, duty, staff_no FROM users WHERE active = 1 AND staff_no IS NOT NULL AND pin_hash <> '' ORDER BY role = 'owner' DESC, staff_no`).all();

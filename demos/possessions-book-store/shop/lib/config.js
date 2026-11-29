@@ -35,6 +35,8 @@ const config = {
   maxQtyPerItem: int(env.MAX_QTY_PER_ITEM, 20),
   // [Owner to fill in: shift length] in hours, for the "today" ring on My shift (0 = not set)
   shiftHours: Number(env.SHIFT_HOURS) > 0 ? Number(env.SHIFT_HOURS) : 0,
+  // [Owner to fill in: the ways customers can pay at the counter] (comma separated)
+  storePaymentMethods: (env.STORE_PAYMENT_METHODS || 'Cash,Card').split(',').map((m) => m.trim()).filter(Boolean),
 
   owner: { username: env.OWNER_USERNAME || '', password: env.OWNER_PASSWORD || '', name: env.OWNER_NAME || 'Owner' },
 

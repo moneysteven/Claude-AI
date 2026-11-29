@@ -1,0 +1,27 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Returns', lede: 'Items customers bring back, the refund given, and whether they went back on the shelf.', tabs: tabs,
+  actions: '<a class="btn" href="/staff/returns/new">' + icon('undo') + 'Start a return</a>' }) %>
+<% if (waiting && can(user, 'returns.process')) { %><div class="alert alert--warn"><%- icon('alert') %><p><b><%= pl(waiting, 'return') %></b> <%= waiting === 1 ? 'is' : 'are' %> waiting for your approval. <a href="/staff/returns?status=requested">Review <%= waiting === 1 ? 'it' : 'them' %></a></p></div><% } %>
+<div class="spread" style="margin-bottom:16px">
+  <nav class="seg" aria-label="Show"><% [['', 'All'], ['requested', 'Waiting for approval'], ['done', 'Refunded'], ['declined', 'Declined']].forEach(function (x) { %><a href="/staff/returns<%= x[0] ? '?status=' + x[0] : '' %>" aria-current="<%= status === x[0] %>"><%= x[1] %><%= x[0] === 'requested' && waiting ? ' · ' + waiting : '' %></a><% }) %></nav>
+</div>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Returns">
+  <table class="t t--cards">
+    <thead><tr><th scope="col">Return</th><th scope="col">Sale</th><th scope="col">Reason</th><th scope="col">Status</th><th scope="col" class="r">Refund</th><th scope="col">When</th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr class="empty-row"><td colspan="6"><b>No returns here.</b> When a customer brings something back, start a return and it shows in this list.</td></tr><% } %>
+      <% rows.forEach(function (r) { %>
+      <tr>
+        <td class="t-link num"><a href="/staff/returns/<%= r.id %>">Return <%= r.number %></a><small><%= r.requested_by %></small></td>
+        <td data-label="Sale"><span class="num">#<%= r.order_number %></span> · <%= r.channel === 'store' ? 'Counter' : 'Online' %><small><%= r.customer_name %></small></td>
+        <td data-label="Reason"><%= r.reason %></td>
+        <td data-label="Status"><span class="badge badge--<%= r.status === 'requested' ? 'warn' : r.status === 'done' ? 'ok' : 'plain' %>"><%= STATUS[r.status] %></span></td>
+        <td class="r num" data-label="Refund"><%= money(r.total_cents) %><small><%= r.refund_method %></small></td>
+        <td data-label="When"><%= rel(r.requested_at) %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/pager', { p: p }) %>
+<%- include('../partials/bottom') %>

@@ -1,3 +1,3 @@
 <% if (flash) { %>
-<p class="note note--<%= flash.type === 'ok' ? 'ok' : 'error' %>" role="<%= flash.type === 'ok' ? 'status' : 'alert' %>"><%= flash.text %></p>
+<div class="alert alert--<%= flash.type === 'ok' ? 'ok' : 'danger' %>" role="<%= flash.type === 'ok' ? 'status' : 'alert' %>"><%- icon(flash.type === 'ok' ? 'check-circle' : 'alert') %><p><%= flash.text %></p></div>
 <% } %>

@@ -1,0 +1,44 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Inventory', lede: 'Every item, what is on the shelf, and what needs attention.', tabs: tabs,
+  actions: can(user, 'stock.edit') ? '<a class="btn btn--secondary" href="/staff/inventory/adjust">' + icon('edit') + 'Adjust stock</a><a class="btn" href="/staff/inventory/receive">' + icon('truck') + 'Receive a delivery</a>' : '' }) %>
+<div class="kpis" style="margin-bottom:24px">
+  <a class="kpi" href="/staff/inventory"><p class="kpi__label">Items</p><p class="kpi__value num"><%= sum.items %></p><p class="kpi__sub"><span class="num"><%= sum.units %></span> units counted on the shelves</p></a>
+  <a class="kpi <%= sum.low ? 'is-attn' : '' %>" href="/staff/inventory?show=low"><p class="kpi__label">Running low</p><p class="kpi__value num"><%= sum.low %></p><p class="kpi__sub">At or below their reorder level</p></a>
+  <a class="kpi <%= sum.out ? 'is-attn' : '' %>" href="/staff/inventory?show=out"><p class="kpi__label">Out of stock</p><p class="kpi__value num"><%= sum.out %></p><p class="kpi__sub">None left on the shelf</p></a>
+  <a class="kpi" href="/staff/inventory?show=uncounted"><p class="kpi__label">Not counted yet</p><p class="kpi__value num"><%= sum.notCounted %></p><p class="kpi__sub">The website says “Ask us”</p></a>
+</div>
+<form class="table-tools" method="get" action="/staff/inventory" role="search" aria-label="Find items">
+  <div class="field"><label for="q">Search or scan</label><input id="q" name="q" type="search" value="<%= q %>" placeholder="Title, ISBN or barcode" autocomplete="off"></div>
+  <div class="field field--narrow"><label for="category">Category</label><select id="category" name="category" data-autosubmit><option value="">All categories</option><% CATEGORIES.forEach(function (c) { %><option <%= cat === c ? 'selected' : '' %>><%= c %></option><% }) %></select></div>
+  <div class="field field--narrow"><label for="show">Show</label><select id="show" name="show" data-autosubmit><option value="">All items</option><option value="low" <%= show === 'low' ? 'selected' : '' %>>Running low</option><option value="out" <%= show === 'out' ? 'selected' : '' %>>Out of stock</option><option value="uncounted" <%= show === 'uncounted' ? 'selected' : '' %>>Not counted yet</option><option value="hidden" <%= show === 'hidden' ? 'selected' : '' %>>Hidden from the website</option></select></div>
+  <input type="hidden" name="sort" value="<%= sort.raw %>">
+  <button class="btn btn--secondary" type="submit"><%- icon('search') %>Search</button>
+  <% if (q || cat || show) { %><a class="btn btn--text" href="/staff/inventory">Clear</a><% } %>
+</form>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Items">
+  <table class="t t--cards">
+    <thead><tr>
+      <%- include('../partials/th', { spec: sort, key: 'name', label: 'Item' }) %>
+      <%- include('../partials/th', { spec: sort, key: 'category', label: 'Category' }) %>
+      <%- include('../partials/th', { spec: sort, key: 'qty', label: 'On shelf' }) %>
+      <th scope="col" class="r">Sold, 30 days</th>
+      <%- include('../partials/th', { spec: sort, key: 'price', label: 'Price', cls: 'r' }) %>
+      <th scope="col"><span class="sr-only">Open</span></th>
+    </tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr class="empty-row"><td colspan="6"><b>No items match.</b> Try fewer words, or clear the filters.</td></tr><% } %>
+      <% rows.forEach(function (r) { %>
+      <tr>
+        <td class="t-link"><div class="cell-title"><%- include('../partials/thumb', { it: r }) %><span><a href="/staff/inventory/item/<%= encodeURIComponent(r.id) %>"><%= r.name %></a><small><%= lvl(r.level) %><%= r.active ? '' : ' · Hidden from the website' %></small></span></div></td>
+        <td data-label="Category"><%= r.category %></td>
+        <td data-label="On shelf"><%- include('../partials/stockbadge', { p: r, level: r.level_ }) %><% if (r.held) { %><small><%= r.held %> set aside for orders</small><% } %></td>
+        <td class="r num" data-label="Sold, 30 days"><%= r.sold30 || '–' %></td>
+        <td class="r num" data-label="Price"><%= r.price_cents ? money(r.price_cents) : 'No price' %></td>
+        <td class="actions"><a class="btn btn--secondary btn--sm" href="/staff/inventory/item/<%= encodeURIComponent(r.id) %>">View<span class="sr-only"> <%= r.name %></span></a></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/pager', { p: p }) %>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,20 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: slot ? 'Change a shift' : 'Plan a shift', back: { href: '/staff/people/schedule?week=' + (form.day || ''), label: 'Schedule' } }) %>
+<% if (error) { %><div class="alert alert--danger" role="alert"><%- icon('alert') %><p><%= error %></p></div><% } %>
+<form class="panel narrow" method="post" action="<%= slot ? '/staff/people/schedule/' + slot.id : '/staff/people/schedule' %>" data-validate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="form-grid">
+    <div class="field full"><label for="user_id">Who</label><select id="user_id" name="user_id" required><option value="">Choose…</option><% staffList.forEach(function (u) { %><option value="<%= u.id %>" <%= String(form.user_id) === String(u.id) ? 'selected' : '' %>><%= u.name %></option><% }) %></select></div>
+    <div class="field full"><label for="day">Day</label><input id="day" name="day" type="date" required value="<%= form.day || '' %>"></div>
+    <div class="field"><label for="start_time">Starts</label><input id="start_time" name="start_time" type="time" required value="<%= form.start_time || '' %>"></div>
+    <div class="field"><label for="end_time">Ends</label><input id="end_time" name="end_time" type="time" required value="<%= form.end_time || '' %>"></div>
+    <div class="field full"><label for="note">Note<span class="hint">Optional. For example “Counter” or “Stock delivery”.</span></label><input id="note" name="note" type="text" maxlength="120" value="<%= form.note || '' %>"></div>
+  </div>
+  <div class="form-actions"><button class="btn" type="submit"><%= slot ? 'Save shift' : 'Plan shift' %></button><a class="btn btn--text" href="/staff/people/schedule?week=<%= form.day || '' %>">Cancel</a></div>
+</form>
+<% if (slot) { %>
+<form method="post" action="/staff/people/schedule/<%= slot.id %>" class="narrow" style="margin-top:16px" data-confirm="The shift is taken off the schedule." data-confirm-title="Remove this shift?" data-confirm-ok="Remove shift">
+  <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="remove" value="1"><button class="btn btn--danger" type="submit"><%- icon('trash') %>Remove shift</button>
+</form>
+<% } %>
+<%- include('../partials/bottom') %>

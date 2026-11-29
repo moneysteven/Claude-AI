@@ -1,25 +1,11 @@
 <%
-  // which chrome: the glass dashboard, the bare glass screens (kiosk, welcome, password sign-in), or the shop's customer pages
+  // which chrome: the staff app (sidebar), the bare screens (kiosk, welcome, password sign-in), or the shop's customer pages
   const signed = typeof user !== 'undefined' && user;
   const bareGlass = typeof bare !== 'undefined' && bare;
   const glass = bareGlass || (signed && /^\/(staff|owner)/.test(path));
-  const isOwner = signed && user.role === 'owner';
-  const duty = signed ? (user.duty || 'counter') : '';
   // day 6:00 AM to 5:59 PM Jamaica time, evening otherwise (the toggle saves a choice per person)
-  const jmHour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Jamaica', hour: 'numeric', hour12: false }).format(new Date())) % 24;
-  const autoMode = jmHour >= 6 && jmHour < 18 ? 'day' : 'evening';
-  const greetWord = jmHour < 12 ? 'Good morning' : jmHour < 17 ? 'Good afternoon' : 'Good evening';
-  const navItems = !signed ? [] : isOwner ? [
-    ['/staff/home', 'home', 'Home'], ['/staff', 'bag', 'Orders'], ['/staff/pickup', 'hand', 'Pickup'], ['/staff/find', 'search', 'Find'],
-    ['/staff/stock', 'box', 'Stock', 1], ['/staff/shift', 'clock', 'My shift', 1], ['/owner/timesheets', 'table', 'Timesheets', 1], ['/staff/announcements', 'megaphone', 'Announcements', 1],
-    ['/owner', 'coins', 'Money', 1], ['/owner/products', 'tag', 'Prices', 1], ['/owner/staff', 'users', 'Staff accounts', 1], ['/owner/activity', 'activity', 'Activity', 1],
-  ] : duty === 'stock' ? [
-    ['/staff/home', 'home', 'Home'], ['/staff/stock', 'box', 'Stock count'], ['/staff/find', 'search', 'Find'], ['/staff/shift', 'clock', 'My shift'], ['/staff/announcements', 'megaphone', 'Announcements'],
-  ] : [
-    ['/staff/home', 'home', 'Home'], ['/staff', 'bag', 'Orders'], ['/staff/pickup', 'hand', 'Pickup'], ['/staff/find', 'search', 'Find'], ['/staff/shift', 'clock', 'My shift'], ['/staff/announcements', 'megaphone', 'Announcements'],
-  ];
-  const isHere = (href) => href === '/staff' ? (path === '/staff' || path.startsWith('/staff/orders')) : href === '/owner' ? (path === '/owner' || path.startsWith('/owner/orders')) : (path === href || path.startsWith(href + '/'));
-  const hasExtras = navItems.some((n) => n[3]);
+  const autoMode = 'day'; // light unless the person chose dark
+  const wide = typeof wideContent !== 'undefined' && wideContent;
 %><!doctype html>
 <html lang="en-JM" class="no-js">
 <head>
@@ -29,14 +15,18 @@
 <title><%= title %> · <%= shop.name %></title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <% if (glass) { %>
-<meta name="theme-color" content="#0C2219">
-<link rel="stylesheet" href="/shop-assets/glass.css">
+<meta name="theme-color" content="#F6F4EF">
+<link rel="preload" href="/shop-assets/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/shop-assets/ui.css">
 <script>
-  // pick day or evening before the first paint: the person's saved choice, else the time of day
+  // before the first paint: light or dark (each person's choice), and the sidebar narrow or wide
   (function () {
     var d = document.documentElement; d.className = 'js';
     var key = 'pbs-mode-<%= signed ? user.id : 'kiosk' %>', mode = '<%= autoMode %>';
-    try { var saved = localStorage.getItem(key); if (saved === 'day' || saved === 'evening') mode = saved; } catch (e) {}
+    try {
+      var saved = localStorage.getItem(key); if (saved === 'day' || saved === 'evening') mode = saved;
+      if (localStorage.getItem('pbs-side') === 'min' || (localStorage.getItem('pbs-side') === null && innerWidth < 1200 && innerWidth >= 900)) d.classList.add('side-min');
+    } catch (e) {}
     d.setAttribute('data-mode-key', key);
     d.setAttribute('data-mode', mode);
   })();
@@ -49,44 +39,65 @@
 <% } %>
 </head>
 <% if (glass) { %>
-<body class="g" data-mode="<%= autoMode %>">
-<script>document.body.setAttribute('data-mode', document.documentElement.getAttribute('data-mode'));</script>
+<body class="g">
 <a class="skip" href="#main">Skip to content</a>
-<div class="stage" aria-hidden="true"><i class="bg-day"></i><i class="bg-evening"></i></div>
 <% if (bareGlass) { %>
 <main id="main" tabindex="-1">
-<% } else { %>
-<div class="frame" data-frame>
-  <nav class="rail" aria-label="Dashboard" data-rail>
-    <span class="rail__dot" aria-hidden="true" data-rail-dot></span>
-    <% navItems.forEach(function (n) { const here = isHere(n[0]); %>
-    <a href="<%= n[0] %>" aria-label="<%= n[2] %>" class="<%= n[3] ? 'rail__extra' : '' %>" <%- here ? 'aria-current="page"' : '' %>><%- icon(n[1]) %><span class="tip-r" aria-hidden="true"><%= n[2] %></span><% if (n[1] === 'megaphone' && me && me.unread) { %><span class="new" aria-hidden="true"></span><% } %></a>
-    <% }) %>
-    <% if (hasExtras) { %><a href="/staff/more" aria-label="More" class="rail__more" <%- path === '/staff/more' || (navItems.some(function (n) { return n[3] && isHere(n[0]); })) ? 'aria-current="page"' : '' %>><%- icon('more') %></a><% } %>
-  </nav>
-  <div class="frame__main">
-    <header class="hdr">
-      <div class="hdr__left">
-        <a href="/staff/home" aria-label="Possessions, home" style="color:inherit"><%- include('wordmark') %></a>
-        <p class="greet"><%= greetWord %>, <%= me.first %></p>
+<% } else {
+  const nav = navFor(user);
+  const here = navKeyFor(path);
+  const badge = (k) => (navBadges && navBadges[k]) || null;
+  const tabs = tabsFor(user);
+%>
+<div class="app">
+  <aside class="side" id="side" aria-label="Main menu">
+    <div class="side__brand">
+      <a href="<%= landing(user) %>" aria-label="Possessions, start page"><span class="wordmark-full"><%- include('wordmark') %></span><span class="wordmark-mono" aria-hidden="true">P</span></a>
+      <button class="icon-btn side__close" type="button" data-nav-close aria-label="Close the menu"><%- icon('close') %></button>
+    </div>
+    <nav class="side__nav" aria-label="Sections">
+      <% nav.forEach(function (g) { %>
+      <div class="nav-group">
+        <% if (g.group) { %><p class="nav-group__label"><%= g.group %></p><% } %>
+        <% g.items.forEach(function (it) { const b = badge(it.key); %>
+        <a class="nav-link" href="<%= it.href %>" <%- here === it.key ? 'aria-current="page"' : '' %>><%- icon(it.icon) %><span><%= it.label %></span><% if (b && b.n) { %><span class="count <%= b.attn ? 'is-attn' : '' %>" aria-label="<%= b.label %>"><%= b.n %></span><% } else if (b && b.dot) { %><span class="dot" aria-label="<%= b.label %>"></span><% } %><span class="tip" aria-hidden="true"><%= it.label %></span></a>
+        <% }) %>
       </div>
-      <div class="hdr__right">
-        <a class="icon-btn" href="/staff/find" aria-label="Find an order"><%- icon('search') %></a>
-        <button class="icon-btn mode-btn" type="button" data-mode-toggle aria-label="Switch between day and evening look"><span class="sun"><%- icon('sun') %></span><span class="moon"><%- icon('moon') %></span></button>
-        <a class="site-link" href="/" target="_blank" rel="noopener"><%- icon('external') %><span>View website</span><span class="sr-only"> (opens in a new tab)</span></a>
-        <% if (testMode) { %><span class="testmode" tabindex="0" aria-describedby="tm-tip"><i aria-hidden="true"></i>Test mode<span role="tooltip" id="tm-tip">Payments are practice only. No real money is taken.</span></span><% } %>
+      <% }) %>
+    </nav>
+    <div class="side__foot">
+      <button class="side__toggle" type="button" data-side-toggle aria-expanded="true" aria-controls="side"><%- icon('sidebar') %><span>Collapse menu</span></button>
+    </div>
+  </aside>
+  <div class="side-scrim" data-nav-close></div>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn topbar__menu" type="button" data-nav-open aria-label="Open the menu" aria-controls="side" aria-expanded="false"><%- icon('menu') %></button>
+      <a class="topbar__brand" href="<%= landing(user) %>" aria-label="Possessions, start page"><%- include('wordmark') %></a>
+      <form class="topbar__search" method="get" action="/staff/search" role="search" aria-label="Search everything">
+        <%- icon('search') %>
+        <label class="sr-only" for="top-q">Search</label>
+        <input id="top-q" name="q" type="search" placeholder="<%= searchHint(user) %>" autocomplete="off" value="<%= path === '/staff/search' ? (query.q || '') : '' %>">
+      </form>
+      <div class="topbar__right">
+        <% if (testMode) { %><span class="testmode" tabindex="0" aria-describedby="tm-tip"><i aria-hidden="true"></i><span class="tm-word">Test mode</span><span role="tooltip" id="tm-tip">Online payments are practice only. No real money is taken.</span></span><% } %>
+        <a class="icon-btn topbar__search-btn" href="/staff/search" aria-label="Search"><%- icon('search') %></a>
+        <a class="site-link" href="/" target="_blank" rel="noopener"><%- icon('external') %><span>Website</span><span class="sr-only"> (opens in a new tab)</span></a>
+        <button class="icon-btn mode-btn" type="button" data-mode-toggle aria-label="Switch between the light and dark look"><span class="sun"><%- icon('sun') %></span><span class="moon"><%- icon('moon') %></span></button>
         <details class="menu">
-          <summary aria-label="Your account: <%= user.name %>"><span class="avatar" aria-hidden="true"><%= me.initials %></span></summary>
+          <summary><span class="avatar" aria-hidden="true"><%= me.initials %></span><span class="menu__name"><b><%= me.first %></b> <span><%= roleLabel(user) %></span><span class="sr-only"> account menu</span></span></summary>
           <div class="menu__list">
-            <div class="menu__who"><b><%= user.name %></b><span class="meta"><%= me.shift ? 'On shift since ' + clock(me.shift.clock_in) : 'Not clocked in' %></span></div>
-            <a href="/staff/account">My account</a>
-            <form method="post" action="/staff/shift"><input type="hidden" name="_csrf" value="<%= csrf %>"><% if (me.shift) { %><input type="hidden" name="action" value="out"><button type="submit">Clock out</button><% } else { %><input type="hidden" name="action" value="in"><input type="hidden" name="back" value="<%= path %>"><button type="submit">Clock in</button><% } %></form>
-            <form method="post" action="/staff/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit">Sign out</button></form>
+            <div class="menu__who"><b><%= user.name %></b><span class="meta"><%= roleLabel(user) %> · <%= me.shift ? 'On shift since ' + clock(me.shift.clock_in) : 'Not clocked in' %></span></div>
+            <a href="/staff/shift"><%- icon('clock') %>My shift and time off</a>
+            <a href="/staff/account"><%- icon('user') %>My account</a>
+            <button type="button" data-keys-open><%- icon('info') %>Keyboard shortcuts</button>
+            <form method="post" action="/staff/shift"><input type="hidden" name="_csrf" value="<%= csrf %>"><% if (me.shift) { %><input type="hidden" name="action" value="out"><button type="submit"><%- icon('logout') %>Clock out</button><% } else { %><input type="hidden" name="action" value="in"><input type="hidden" name="back" value="<%= path %>"><button type="submit"><%- icon('clock') %>Clock in</button><% } %></form>
+            <form method="post" action="/staff/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit"><%- icon('logout') %>Sign out</button></form>
           </div>
         </details>
       </div>
     </header>
-    <main id="main" tabindex="-1" class="scroll" data-view>
+    <main id="main" tabindex="-1" class="content<%= wide ? ' content--wide' : '' %>">
 <% } %>
 <% } else { %>
 <body class="is-pub">

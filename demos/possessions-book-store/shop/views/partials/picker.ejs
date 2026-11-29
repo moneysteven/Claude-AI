@@ -1,0 +1,10 @@
+<%# Find an item by scanning or typing. mode "lines" adds a row to a table; "single" picks one item. %>
+<div class="field picker" data-picker data-mode="<%= mode %>" <% if (mode === 'lines') { %>data-lines="<%= lines %>" data-template="<%= template %>"<% } %>>
+  <label for="<%= id %>"><%= label %><span class="hint"><%= typeof hint !== 'undefined' ? hint : 'Scan the barcode or ISBN, or type part of the title.' %></span></label>
+  <input id="<%= id %>" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="<%= id %>-list" autocomplete="off" spellcheck="false" placeholder="Scan or type a title" <%= typeof required !== 'undefined' && required && !(typeof item !== 'undefined' && item) ? 'data-required' : '' %>>
+  <div class="suggest" id="<%= id %>-list" role="listbox" aria-label="Matching items" hidden></div>
+  <% if (mode === 'single') { const it = typeof item !== 'undefined' ? item : null; %>
+  <input type="hidden" name="product_id" value="<%= it ? it.id : '' %>" data-picked>
+  <div class="cust-pick"><div class="chosen" data-chosen <%= it ? '' : 'hidden' %>><span><b data-chosen-name><%= it ? it.name : '' %></b><span class="meta" data-chosen-meta style="display:block"><%= it ? it.level + ' · ' + (it.counted === 1 ? it.qty + ' on record' : 'not counted yet') : '' %></span></span><button class="btn btn--text btn--sm" type="button" data-unpick>Change</button></div></div>
+  <% } %>
+</div>

@@ -1,15 +1,12 @@
 <%- include('../partials/top') %>
-<div class="page__head" data-rise>
-  <div><h1>Stock count</h1><p class="lede">Count what is on the open shelf and save it. Leave out bags already packed for customers. Items set aside for orders that aren’t bagged yet are still on the shelf, so count them too.</p></div>
-</div>
-<%- include('../partials/flash') %>
-<div class="filterbar" data-rise><div class="field"><label for="filter">Filter</label><input id="filter" type="search" data-filter="#stock-rows tr" placeholder="Title, subject or level" value="<%= q %>"></div><% if (user.role === 'owner') { %><p class="meta">Lowest counts first.</p><% } %></div>
-<div class="tablewrap" data-rise tabindex="0" role="region" aria-label="Stock count">
+<%- include('../partials/pagehead', { h: 'Inventory', lede: 'Count what is on the open shelf and save each item. Leave out bags already packed for customers. Items set aside for orders that aren’t bagged yet are still on the shelf, so count them too.', tabs: tabs }) %>
+<div class="filterbar"><div class="field"><label for="filter">Find on this list</label><input id="filter" type="search" data-filter="#stock-rows tr" data-count-out="#stock-count" placeholder="Title, ISBN, subject or level" value="<%= q %>"></div><p class="table-tools__count" id="stock-count" aria-live="polite"></p><% if (user.role === 'owner') { %><p class="meta">Lowest counts first.</p><% } %></div>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Stock count">
   <table class="t t--cards">
     <thead><tr><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Level</th><th scope="col" class="r">Should be on shelf</th><th scope="col" class="r">Count</th></tr></thead>
     <tbody id="stock-rows">
     <% rows.forEach(function (p) { %>
-      <tr id="p-<%= p.id %>" data-text="<%= (p.name + ' ' + p.author + ' ' + p.subject + ' ' + p.level + ' ' + p.category).toLowerCase() %>">
+      <tr id="p-<%= p.id %>" data-text="<%= (p.name + ' ' + p.author + ' ' + p.subject + ' ' + p.level + ' ' + p.category + ' ' + p.isbn.replace(/[^0-9xX]/g, '') + ' ' + p.barcode).toLowerCase() %>">
         <td><div class="cell-title"><%- include('../partials/thumb', { it: p }) %><span><%= p.name %><% if (p.counted !== 1) { %><small>Not counted yet</small><% } %></span></div></td>
         <td data-label="Category"><%= p.category %></td>
         <td data-label="Level"><%= lvl(p.level) %></td>

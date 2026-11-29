@@ -1,0 +1,32 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Purchasing', lede: 'Items at or below their reorder level, after counting what is already on order.', tabs: tabs }) %>
+<% if (!rows.length) { %>
+<div class="panel empty"><b>Nothing needs reordering.</b>Items show here when they run low. Set each item’s reorder level on its page in Inventory.</div>
+<% } else { %>
+<form method="post" action="/staff/purchasing/reorder" class="stack">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="tablewrap" tabindex="0" role="region" aria-label="Items to reorder">
+    <table class="t t--cards picker-lines">
+      <thead><tr><th scope="col"><span class="sr-only">Pick</span></th><th scope="col">Item</th><th scope="col" class="r">For sale</th><th scope="col" class="r">On order</th><th scope="col" class="r">Sold, 30 days</th><th scope="col">Usual supplier</th><th scope="col">Order</th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (r, i) { %>
+        <tr>
+          <td><label class="sr-only" for="pk<%= i %>">Order <%= r.name %></label><input id="pk<%= i %>" type="checkbox" name="pick" value="<%= r.id %>" style="width:20px;height:20px;accent-color:var(--accent)"></td>
+          <td class="t-link"><a href="/staff/inventory/item/<%= encodeURIComponent(r.id) %>"><%= r.name %></a><small><%= lvl(r.level) %> · reorder at <%= r.level %></small></td>
+          <td class="r" data-label="For sale"><%- include('../partials/stockbadge', { p: r, level: r.level }) %></td>
+          <td class="r num" data-label="On order"><%= r.onOrder || '–' %></td>
+          <td class="r num" data-label="Sold, 30 days"><%= r.sold30 || '–' %></td>
+          <td data-label="Usual supplier"><%= r.supplier_name || 'Not set' %></td>
+          <td data-label="Order"><label class="sr-only" for="rq<%= i %>">How many <%= r.name %></label><input class="qty-in" id="rq<%= i %>" name="qty_<%= r.id %>" type="number" min="1" max="99999" step="1" inputmode="numeric" value="<%= r.reorder_qty || '' %>" placeholder="How many"></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <div class="row-actions">
+    <div class="field" style="min-width:240px"><label for="supplier_id">Order from</label><select id="supplier_id" name="supplier_id"><option value="">Choose on the next page</option><% suppliers.forEach(function (s) { %><option value="<%= s.id %>"><%= s.name %></option><% }) %></select></div>
+    <button class="btn" type="submit" style="align-self:flex-end"><%- icon('plus') %>Start a purchase order with the ticked items</button>
+  </div>
+</form>
+<% } %>
+<%- include('../partials/bottom') %>

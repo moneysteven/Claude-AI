@@ -14,7 +14,7 @@
   <% if (match) { const o = match; const first = o.customer_name.split(' ')[0]; %>
   <section class="card" style="margin-top:var(--gap)" aria-labelledby="match-h" data-rise>
     <p class="meta">Order <span class="num">#<%= o.number %></span> · <%- include('../partials/status', { s: o.status }) %></p>
-    <h2 id="match-h" style="font:500 28px/36px var(--serif);margin-top:4px"><%= o.customer_name %></h2>
+    <h2 id="match-h" style="font:600 22px/28px var(--sans);margin-top:4px"><%= o.customer_name %></h2>
     <p class="meta num"><%= displayPhone(o.customer_phone) %></p>
     <% if (o.attention && (o.status === 'paid' || o.status === 'ready')) { %>
       <p class="order__state is-stop">The owner needs to check this order before it is handed over.</p>

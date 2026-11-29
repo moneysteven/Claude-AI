@@ -1,0 +1,15 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: s ? 'Edit supplier' : 'New supplier', back: s ? { href: '/staff/purchasing/suppliers/' + s.id, label: s.name } : { href: '/staff/purchasing/suppliers', label: 'Suppliers' } }) %>
+<form class="panel narrow" method="post" action="<%= s ? '/staff/purchasing/suppliers/' + s.id : '/staff/purchasing/suppliers' %>" data-validate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="field <%= errors.name ? 'is-invalid' : '' %>"><label for="name">Company name</label><input id="name" name="name" type="text" maxlength="100" required value="<%= form.name || '' %>"><p class="field__error"><%= errors.name || '' %></p></div>
+  <div class="form-grid" style="margin-top:16px">
+    <div class="field"><label for="contact">Contact person<span class="hint">Optional</span></label><input id="contact" name="contact" type="text" maxlength="80" value="<%= form.contact || '' %>"></div>
+    <div class="field"><label for="phone">Phone<span class="hint">Optional</span></label><input id="phone" name="phone" type="tel" maxlength="30" value="<%= form.phone && form.phone.length === 11 ? displayPhone(form.phone) : form.phone || '' %>"></div>
+    <div class="field <%= errors.email ? 'is-invalid' : '' %>"><label for="email">Email<span class="hint">Optional</span></label><input id="email" name="email" type="email" maxlength="120" value="<%= form.email || '' %>"><p class="field__error"><%= errors.email || '' %></p></div>
+    <div class="field"><label for="address">Address<span class="hint">Optional</span></label><input id="address" name="address" type="text" maxlength="200" value="<%= form.address || '' %>"></div>
+  </div>
+  <div class="field" style="margin-top:16px"><label for="notes">Notes<span class="hint">For example how they like orders sent, or payment terms.</span></label><textarea id="notes" name="notes" maxlength="1000"><%= form.notes || '' %></textarea></div>
+  <div class="form-actions"><button class="btn" type="submit"><%= s ? 'Save' : 'Add supplier' %></button><a class="btn btn--secondary" href="<%= s ? '/staff/purchasing/suppliers/' + s.id : '/staff/purchasing/suppliers' %>">Cancel</a></div>
+</form>
+<%- include('../partials/bottom') %>

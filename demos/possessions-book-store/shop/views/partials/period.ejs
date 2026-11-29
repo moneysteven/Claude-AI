@@ -1,0 +1,12 @@
+<%# Period picker: preset periods, or custom dates %>
+<div class="spread" style="margin-bottom:20px;align-items:flex-end">
+  <nav class="seg" aria-label="Period"><% PERIODS.forEach(function (x) { %><a href="<%= qsWith(path, query, { period: x[0], from: '', to: '', page: '' }) %>" aria-current="<%= per.period === x[0] %>"><%= x[1] %></a><% }) %></nav>
+  <form class="row" method="get" action="<%= path %>" aria-label="Custom dates">
+    <% Object.keys(query).filter(function (k) { return !['period', 'from', 'to', 'page'].includes(k); }).forEach(function (k) { %><input type="hidden" name="<%= k %>" value="<%= query[k] %>"><% }) %>
+    <input type="hidden" name="period" value="custom">
+    <label class="sr-only" for="pf">From</label><input id="pf" name="from" type="date" value="<%= per.from %>" style="width:auto">
+    <span class="meta">to</span>
+    <label class="sr-only" for="pt">To</label><input id="pt" name="to" type="date" value="<%= per.to %>" style="width:auto">
+    <button class="btn btn--secondary" type="submit">Show</button>
+  </form>
+</div>

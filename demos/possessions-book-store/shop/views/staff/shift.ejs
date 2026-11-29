@@ -7,10 +7,9 @@
   const weekMax = Math.max(shiftHours || 0, ...mine.week.map(function (w) { return w.hours; }), 1);
   const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 %>
-<div class="page__head" data-rise><div><h1>My shift</h1><p class="lede">Clock in and out, and take breaks. Every time is saved in Jamaica time.</p></div></div>
-<%- include('../partials/flash') %>
+<%- include('../partials/pagehead', { h: 'My shift', lede: 'Clock in and out, take breaks, see your schedule and ask for time off. Times are Jamaica time.' }) %>
 <div class="grid grid--main">
-  <section class="card" aria-labelledby="h-today" data-rise>
+  <section class="card" aria-labelledby="h-today">
     <h2 class="card__title" id="h-today">Today</h2>
     <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin-top:16px">
       <div class="ring-wrap">
@@ -34,7 +33,7 @@
       </div>
     </div>
   </section>
-  <section class="card" aria-labelledby="h-week" data-rise>
+  <section class="card" aria-labelledby="h-week">
     <div class="card__head"><h2 class="card__title" id="h-week">This week</h2><span class="meta num"><%= hrs(mine.week.reduce(function (a, w) { return a + w.hours; }, 0)) %></span></div>
     <ul class="bars" aria-label="Hours worked each day this week">
       <% mine.week.forEach(function (w, i) { %>
@@ -47,7 +46,31 @@
     </ul>
   </section>
 </div>
-<section class="card" style="margin-top:var(--gap)" aria-labelledby="h-recent" data-rise>
+<div class="grid grid--2" style="margin-top:var(--gap)">
+  <section class="card" aria-labelledby="h-sched">
+    <div class="card__head"><h2 class="card__title" id="h-sched">My schedule, next two weeks</h2></div>
+    <% if (!schedule.length) { %><p class="meta">No shifts planned for you yet. The manager plans them in People › Schedule.</p><% } else { %>
+    <ul class="tasks"><% schedule.forEach(function (s) { %><li class="task"><span class="task__icon"><%- icon('calendar') %></span><span class="task__body"><span class="task__title"><%= when(s.day + 'T17:00:00Z').split(',')[0] %></span><span class="task__meta"><%= fmtTime(s.start_time) %> to <%= fmtTime(s.end_time) %><%= s.note ? ' · ' + s.note : '' %></span></span></li><% }) %></ul>
+    <% } %>
+  </section>
+  <section class="card" aria-labelledby="h-leave" id="leave">
+    <div class="card__head"><h2 class="card__title" id="h-leave">Time off</h2></div>
+    <form method="post" action="/staff/shift/leave" data-validate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-grid">
+        <div class="field"><label for="lk">Kind</label><select id="lk" name="kind" required><% Object.keys(LEAVE_KINDS).forEach(function (k) { %><option value="<%= k %>"><%= LEAVE_KINDS[k] %></option><% }) %></select></div>
+        <div class="field"><label for="lnote">Note<span class="hint">Optional</span></label><input id="lnote" name="note" type="text" maxlength="300"></div>
+        <div class="field"><label for="lfrom">First day off</label><input id="lfrom" name="from_day" type="date" required></div>
+        <div class="field"><label for="lto">Last day off</label><input id="lto" name="to_day" type="date"></div>
+      </div>
+      <div class="form-actions" style="margin-top:12px"><button class="btn btn--secondary" type="submit">Ask for time off</button></div>
+    </form>
+    <% if (myLeave.length) { %>
+    <ul class="tasks" style="margin-top:16px;border-top:1px solid var(--border);padding-top:4px"><% myLeave.forEach(function (l) { %><li class="task"><span class="task__body"><span class="task__title"><%= LEAVE_KINDS[l.kind] %>: <%= l.from_day %><%= l.to_day !== l.from_day ? ' to ' + l.to_day : '' %></span><span class="task__meta"><%= l.decision_note ? l.decision_note : '' %></span></span><span class="task__end"><span class="badge badge--<%= l.status === 'approved' ? 'ok' : l.status === 'pending' ? 'warn' : 'plain' %>"><%= LEAVE_STATUS[l.status] %></span><% if (l.status === 'pending') { %><form method="post" action="/staff/shift/leave/<%= l.id %>/cancel"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--text btn--sm" type="submit">Withdraw</button></form><% } %></span></li><% }) %></ul>
+    <% } %>
+  </section>
+</div>
+<section class="card" style="margin-top:var(--gap)" aria-labelledby="h-recent">
   <h2 class="card__title" id="h-recent">Recent shifts</h2>
   <% if (!mine.recent.length) { %><p class="meta" style="margin-top:8px">No shifts yet.</p><% } else { %>
   <table class="t" style="margin-top:8px">

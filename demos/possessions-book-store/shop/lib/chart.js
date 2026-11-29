@@ -32,15 +32,17 @@ function dailyChart(daily) {
   const maxIdx = max > 0 ? daily.findIndex((d) => d.cents === max) : -1;
   const cols = daily.map((d, i) => ({
     ...d,
-    label: dayLabel(d.day),
+    label: d.label || dayLabel(d.day),
     pct: top ? (d.cents / top) * 100 : 0,
+    storePct: top && d.store != null ? (d.store / top) * 100 : 0,
+    onlinePct: top && d.online != null ? (d.online / top) * 100 : 0,
     isMax: i === maxIdx,
     isToday: d.day === today,
-    short: shortDay(d.day),
-    // a date under every 7th column (counting back from today); every 14th on phones
-    x: (daily.length - 1 - i) % 14 === 0 ? 'all' : (daily.length - 1 - i) % 7 === 0 ? 'wide' : '',
+    short: d.short || shortDay(d.day),
+    // a date under every 7th column (counting back from the end); every 14th on phones. Months: every one (every 2nd on phones)
+    x: d.month ? ((daily.length - 1 - i) % 2 === 0 ? 'all' : 'wide') : daily.length <= 8 ? 'all' : (daily.length - 1 - i) % 14 === 0 ? 'all' : (daily.length - 1 - i) % 7 === 0 ? 'wide' : '',
   }));
-  return { ticks, cols, max };
+  return { ticks, cols, max, top };
 }
 
 module.exports = { dailyChart, axisMoney };

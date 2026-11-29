@@ -1,0 +1,32 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: k.subject, lede: KINDS[k.kind] + ' ' + k.number + ' · opened ' + rel(k.created_at).toLowerCase() + ' by ' + k.created_by, back: { href: '/staff/inquiries', label: 'Inquiries' } }) %>
+<div class="grid grid--side">
+  <section class="panel" aria-labelledby="h-notes">
+    <div class="panel__head"><h2 class="panel__title" id="h-notes">Notes</h2><span class="badge badge--<%= k.status === 'open' ? 'warn' : k.status === 'waiting' ? 'info' : 'ok' %>"><%= STATUS[k.status] %></span></div>
+    <% if (!notes.length) { %><p class="empty--small">No notes yet.</p><% } %>
+    <ol class="timeline"><% notes.forEach(function (n) { %><li><time datetime="<%= n.at %>"><%= when(n.at) %> · <%= n.by_name %></time><span style="white-space:pre-line;font-size:14px;line-height:20px;color:var(--ink)"><%= n.body %></span></li><% }) %></ol>
+    <form method="post" action="/staff/inquiries/<%= k.id %>/note" style="margin-top:16px" data-validate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="field"><label for="body">Add a note<span class="hint">For example what you told the customer, or what you’re waiting for.</span></label><textarea id="body" name="body" required minlength="2" maxlength="2000"></textarea></div>
+      <div class="form-actions" style="margin-top:12px"><button class="btn btn--secondary" type="submit">Add note</button></div>
+    </form>
+  </section>
+  <div class="stack">
+    <section class="panel" aria-labelledby="h-st">
+      <div class="panel__head"><h2 class="panel__title" id="h-st">Status</h2></div>
+      <form method="post" action="/staff/inquiries/<%= k.id %>">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field"><label for="status">Status</label><select id="status" name="status"><% Object.keys(STATUS).forEach(function (s) { %><option value="<%= s %>" <%= k.status === s ? 'selected' : '' %>><%= STATUS[s] %></option><% }) %></select></div>
+        <div class="field"><label for="assigned_to">Who’s handling it</label><select id="assigned_to" name="assigned_to"><option value="">Nobody yet</option><% staffList.forEach(function (u) { %><option value="<%= u.id %>" <%= k.assigned_to === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %></select></div>
+        <div class="field"><label for="resolution">How it was resolved<span class="hint">Needed when you mark it resolved.</span></label><textarea id="resolution" name="resolution" maxlength="1000"><%= k.resolution %></textarea></div>
+        <div class="form-actions" style="margin-top:12px"><button class="btn" type="submit">Save</button></div>
+      </form>
+    </section>
+    <section class="panel" aria-labelledby="h-who">
+      <div class="panel__head"><h2 class="panel__title" id="h-who">Customer</h2></div>
+      <% if (k.customer_id) { %><p><a href="/staff/customers/<%= k.customer_id %>"><%= k.customer_name %></a><% if (k.customer_phone) { %><br><span class="num meta"><%= displayPhone(k.customer_phone) %></span><% } %></p><% } else { %><p class="meta">Not linked to a customer.</p><% } %>
+      <% if (k.order_id) { %><p style="margin-top:8px">Sale <a class="num" href="/staff/orders/<%= k.order_id %>">#<%= k.order_number %></a></p><% } %>
+    </section>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

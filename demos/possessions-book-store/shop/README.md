@@ -1,4 +1,4 @@
-# Possessions Book Store: online orders, staff and owner dashboards
+# Possessions Book Store: the website, online orders and the staff app
 
 This runs the website (`../dist`) with live stock and adds:
 
@@ -48,14 +48,15 @@ npm run seed:demo -- --orders
 npm start
 ```
 
-Open http://localhost:3000 for the website, and http://localhost:3000/staff to sign in:
+Open http://localhost:3000 for the website, and http://localhost:3000/staff/clock to sign in:
 
-- Staff clock in at http://localhost:3000/staff/clock with a kiosk ID and PIN: Owner 1000/1000, Keisha (demo) 1001/1111, Andre (demo) 1002/2222, Tanisha (demo) 1003/3333. See `README-DASHBOARD.md`.
+- Staff clock in with a kiosk ID and PIN, for example Owner 1000/1000, Keisha (demo, cashier)
+  1001/1111 or Manager (demo) 1004/4444. All nine demo accounts are listed in `README-DASHBOARD.md`.
 - Owner password sign-in: `owner` / `change-me-now-please` (created on first run in development only)
 
 Demo orders use common Jamaican names with 876-555 numbers, which are fictional. Demo
-prices on the confirmed titles are marked "Sample" in the owner dashboard and "Sample
-price" on the website.
+prices on the confirmed titles are marked "Demo price" in the staff app and "Sample
+price" on the website. Demo suppliers, invoices, expenses and inquiries are marked "(demo)".
 
 **Real use:**
 
@@ -114,29 +115,18 @@ four marked places against Fygaro's developer documentation:
 Then set `PAYMENT_PROVIDER=fygaro`, `FYGARO_API_BASE_URL`, `FYGARO_API_KEY` and
 `FYGARO_WEBHOOK_SECRET`. Try one real small order and refund it before announcing it.
 Money from card payments goes from Fygaro to the shop's bank account. Use
-**Owner → Money → Every order and payment** (or its spreadsheet) to match each payout to its orders.
+**Finance → Cash-up & payouts** to match each payout to the payments it covers.
 
-## Staff dashboard at a glance
+## Staff app at a glance
 
-The glass dashboard, clock-in kiosk, shifts, timesheets and announcements are described in
-**`README-DASHBOARD.md`**.
-
-
-| Screen | What it's for |
-| --- | --- |
-| Orders | To prepare, then Bagged, then Handed over today. Click an order to open it in a side panel (a bottom sheet on phones). New paid orders appear by themselves within a second, with a 15-second check as a backup. They slide into place with a soft highlight, and nothing covers the list. |
-| Pickup | Type or scan the customer's code. The order shows right there with "Hand over to [name]". |
-| Find | Search by order number, name or the last 4 digits of the phone, as you type. |
-| Stock count | Count what is on the shelf. Use + and − on phones. "Saved" appears beside the row. |
-| My account | Change your own password, or sign out. |
-
-Keyboard: `/` Find, `P` Pickup, `J`/`K` move between orders, `Enter` opens one,
-`B` marks the open order as bagged, `Esc` closes, `?` shows the list.
+Roles, tools and the design system are in **`README-DASHBOARD.md`**. Keyboard: `/` search,
+`N` new sale, `P` pickup, `J`/`K` move between online orders, `[` collapse the menu, `?` all
+shortcuts.
 
 ## Owner to fill in
 
-- Real prices and shelf counts (Owner → Prices, or Stock count)
-- Staff accounts (Owner → Staff accounts)
+- Real prices and shelf counts (Products & prices, or Inventory → Count)
+- Staff accounts and roles (Staff accounts), and the rest of the list in `README-DASHBOARD.md`
 - The payment account (Fygaro, or another provider; adding one is a single file in `lib/payments/`)
 - Opening hours and pickup times, if you'd like them shown to customers
 - Which researched items marked likely or unverified the shop really carries (website `?review=1`)
@@ -144,11 +134,17 @@ Keyboard: `/` Find, `P` Pickup, `J`/`K` move between orders, `Enter` opens one,
 ## Code map
 
 - `server.js`: app setup, security headers, sessions, CSRF
-- `lib/`: `db` (schema), `orders` (every money and hand-over rule), `catalog` (products
-  and stock), `auth`, `metrics` (owner numbers), `receipts` (PDF and QR), `mail`, `payments/`
-- `routes/`: `public` (website, checkout, order pages), `staff`, `owner`, `webhooks`
-- `views/`: EJS templates (`staff/_order.ejs` is shared by the panel and the order page)
-- `public/`: `glass.css` and `glass.js` (dashboards), `app.css` (customer pages), small scripts,
-  backgrounds and fonts (Jost and Cormorant Garamond, SIL Open Font License)
-- `scripts/seed-demo.js`: inventory import and demo data
-- `test/`: `node:test` tests for the order rules and the full HTTP flow
+- `lib/`: `db` (schema and migrations), `roles` (who may open what, the menu), `orders`
+  (online orders: every money and hand-over rule), `pos` (counter sales), `returns`,
+  `stock` (every shelf change with a reason), `catalog`, `customers`, `cases` (inquiries),
+  `purchasing`, `finance`, `people`, `staff` (kiosk, shifts), `workspace` (each role's home),
+  `auth`, `receipts` (PDF and QR), `mail`, `payments/`
+- `routes/`: `public` (website, checkout, order pages), `staff` (home, online orders, pickup,
+  shift, search), `sales` (checkout, returns), `customers`, `inventory`, `purchasing`,
+  `finance`, `people`, `owner` (prices, accounts, activity), `webhooks`
+- `views/`: EJS templates by section; `partials/` holds the shared page head, tables and
+  pager, status badges and the app shell
+- `public/`: `ui.css` and `ui.js` (the staff app), `app.css` (customer pages), small scripts
+  (`pos.js`, `picker.js`, `board.js`, …), fonts (Jost and Cormorant Garamond, SIL Open Font License)
+- `scripts/seed-demo.js` and `seed-ops.js`: inventory import and demo data
+- `test/`: `node:test` tests for the order rules, store operations, roles and the HTTP flows

@@ -1,0 +1,25 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Purchasing', lede: 'Who the shop buys from.', tabs: tabs, actions: '<a class="btn" href="/staff/purchasing/suppliers/new">' + icon('plus') + 'New supplier</a>' }) %>
+<form class="table-tools" method="get" action="/staff/purchasing/suppliers" role="search">
+  <div class="field"><label for="q">Search suppliers</label><input id="q" name="q" type="search" value="<%= q %>" autocomplete="off"></div>
+  <label class="check" style="min-height:40px;padding:8px 12px;align-self:flex-end"><input type="checkbox" name="archived" value="1" <%= archived ? 'checked' : '' %> data-autosubmit><span>Include archived</span></label>
+  <button class="btn btn--secondary" type="submit"><%- icon('search') %>Search</button>
+</form>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Suppliers">
+  <table class="t t--cards">
+    <thead><tr><th scope="col">Supplier</th><th scope="col">Contact</th><th scope="col" class="r">Items</th><th scope="col" class="r">Open orders</th><th scope="col">Last order</th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr class="empty-row"><td colspan="5"><b>No suppliers yet.</b> Add the companies the shop buys stock from.</td></tr><% } %>
+      <% rows.forEach(function (s) { %>
+      <tr>
+        <td class="t-link"><a href="/staff/purchasing/suppliers/<%= s.id %>"><%= s.name %></a><% if (!s.active) { %> <span class="badge badge--plain">Archived</span><% } %></td>
+        <td data-label="Contact"><%= s.contact || '–' %><% if (s.phone || s.email) { %><small><%= [s.phone && s.phone.length === 11 ? displayPhone(s.phone) : s.phone, s.email].filter(Boolean).join(' · ') %></small><% } %></td>
+        <td class="r num" data-label="Items"><%= s.items %></td>
+        <td class="r num" data-label="Open orders"><%= s.open_pos %></td>
+        <td data-label="Last order"><%= s.last_po ? rel(s.last_po) : '–' %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/bottom') %>

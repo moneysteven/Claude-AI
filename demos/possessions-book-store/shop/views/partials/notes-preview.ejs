@@ -1,8 +1,0 @@
-<section class="card is-lift" aria-labelledby="h-notes" data-rise>
-  <div class="card__head"><h2 class="card__title" id="h-notes">Announcements<% if (unread) { %> <span class="sr-only">(<%= pl(unread, 'unread') %>)</span><% } %></h2><a class="btn--quiet" href="/staff/announcements">See all</a></div>
-  <% if (!notes.length) { %><p class="meta">Nothing from the owner yet.</p><% } else { %>
-  <ul class="notes">
-    <% notes.forEach(function (n) { %><li><p style="display:flex;align-items:center;gap:8px;font-weight:500"><% if (!n.seen) { %><span class="unread" aria-hidden="true"></span><span class="sr-only">New: </span><% } %><%= n.title %></p><p class="meta"><%= rel(n.created_at) %> · <%= n.created_by %></p></li><% }) %>
-  </ul>
-  <% } %>
-</section>

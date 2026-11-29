@@ -1,0 +1,31 @@
+<%- include('../partials/top', { wideContent: true }) %>
+<%- include('../partials/pagehead', { h: 'People', lede: 'Who is working when. Approved time off shows in the grid.', tabs: tabs }) %>
+<div class="spread" style="margin-bottom:16px;align-items:center">
+  <nav class="seg" aria-label="Week"><a href="?week=<%= prev %>"><%- icon('chevron-left') %> Previous</a><a href="?week=<%= today %>" aria-current="<%= w.days.includes(today) %>">This week</a><a href="?week=<%= next %>">Next <%- icon('chevron-right') %></a></nav>
+  <p class="meta">Week of <%= when(week + 'T17:00:00Z').split(',')[0] %> · <span class="num"><%= w.hours.toFixed(1) %></span> planned hours</p>
+  <% if (canEdit) { %><div class="row-actions">
+    <form method="post" action="/staff/people/schedule/copy" data-confirm="Last week’s shifts are copied into this week, except on days people have approved time off." data-confirm-title="Copy last week?" data-confirm-ok="Copy" data-confirm-safe><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="week" value="<%= week %>"><button class="btn btn--secondary" type="submit">Copy last week</button></form>
+    <a class="btn" href="/staff/people/schedule/new?day=<%= w.days.includes(today) ? today : week %>"><%- icon('plus') %>Plan a shift</a>
+  </div><% } %>
+</div>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Schedule for the week">
+  <table class="t week-t">
+    <caption class="sr-only">Planned shifts by person and day</caption>
+    <thead><tr><th scope="col">Person</th><% w.days.forEach(function (d) { %><th scope="col" class="<%= d === today ? 'is-today' : '' %>"><%= when(d + 'T17:00:00Z').split(' ').slice(0, 3).join(' ') %><%= d === today ? ' · today' : '' %></th><% }) %></tr></thead>
+    <tbody>
+    <% w.rows.forEach(function (r) { %>
+      <tr>
+        <th scope="row" style="position:static;background:none;font:500 14px/20px var(--sans);color:var(--ink);white-space:normal;text-align:left"><%= r.name %><small style="font-weight:400"><%= r.roleLabel %></small></th>
+        <% r.cells.forEach(function (c) { %>
+        <td class="<%= c.day === today ? 'is-today-col' : '' %>">
+          <% if (c.leave) { %><span class="slot is-leave"><%= LEAVE_KINDS[c.leave.kind] %> leave</span><% } %>
+          <% c.slots.forEach(function (s) { %><% if (canEdit) { %><a class="slot" href="/staff/people/schedule/<%= s.id %>"><%= fmtTime(s.start_time) %>–<%= fmtTime(s.end_time) %><% if (s.note) { %><small><%= s.note %></small><% } %><span class="sr-only">, change <%= r.name %>’s shift</span></a><% } else { %><span class="slot"><%= fmtTime(s.start_time) %>–<%= fmtTime(s.end_time) %></span><% } %><% }) %>
+          <% if (canEdit && !c.leave) { %><a class="add" href="/staff/people/schedule/new?user=<%= r.id %>&day=<%= c.day %>"><span aria-hidden="true">+ Add</span><span class="sr-only">Plan a shift for <%= r.name %> on <%= c.day %></span></a><% } %>
+        </td>
+        <% }) %>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,39 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Finance', lede: 'Bills from suppliers: what’s owed, when it’s due, and what’s been paid.', tabs: tabs, actions: '<a class="btn" href="/staff/finance/invoices/new">' + icon('plus') + 'Add an invoice</a>' }) %>
+<div class="kpis kpis--3" style="margin-bottom:20px">
+  <a class="kpi" href="/staff/finance/invoices?status=unpaid"><p class="kpi__label">Unpaid</p><p class="kpi__value num"><%= money(totals.unpaid.cents) %></p><p class="kpi__sub"><%= pl(totals.unpaid.n, 'invoice') %></p></a>
+  <a class="kpi <%= totals.overdue.n ? 'is-attn' : '' %>" href="/staff/finance/invoices?status=overdue"><p class="kpi__label">Overdue</p><p class="kpi__value num"><%= money(totals.overdue.cents) %></p><p class="kpi__sub"><%= pl(totals.overdue.n, 'invoice') %> past the due date</p></a>
+  <div class="kpi"><p class="kpi__label">Due in 7 days</p><p class="kpi__value num"><%= money(totals.dueSoon.cents) %></p><p class="kpi__sub"><%= pl(totals.dueSoon.n, 'invoice') %></p></div>
+</div>
+<div class="spread" style="margin-bottom:12px">
+  <nav class="seg" aria-label="Show"><% [['unpaid', 'Unpaid'], ['overdue', 'Overdue'], ['paid', 'Paid'], ['all', 'All']].forEach(function (x) { %><a href="?status=<%= x[0] %>" aria-current="<%= status === x[0] %>"><%= x[1] %></a><% }) %></nav>
+  <form method="get" class="row" role="search"><input type="hidden" name="status" value="<%= status %>"><label class="sr-only" for="q">Search invoices</label><input id="q" name="q" type="search" value="<%= q %>" placeholder="Supplier or invoice number" style="width:240px"><button class="btn btn--secondary" type="submit"><%- icon('search') %><span class="sr-only">Search</span></button></form>
+</div>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Supplier invoices">
+  <table class="t t--cards">
+    <thead><tr><th scope="col">Invoice</th><th scope="col">Supplier</th><th scope="col">Due</th><th scope="col" class="r">Amount</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Pay</span></th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr class="empty-row"><td colspan="6"><b>No invoices here.</b> Add each supplier bill when it arrives, so nothing is paid late or twice.</td></tr><% } %>
+      <% rows.forEach(function (i) { const late = i.status === 'unpaid' && i.due_on && i.due_on < today; %>
+      <tr>
+        <td class="num"><%= i.ref %><small>Dated <%= i.issued_on %><%= i.po_number ? ' · PO ' + i.po_number : '' %></small></td>
+        <td data-label="Supplier"><a href="/staff/purchasing/suppliers/<%= i.supplier_id %>"><%= i.supplier_name %></a></td>
+        <td data-label="Due"><%= i.due_on || 'Not set' %></td>
+        <td class="r num" data-label="Amount"><%= money(i.amount_cents) %></td>
+        <td data-label="Status"><span class="badge badge--<%= i.status === 'paid' ? 'ok' : late ? 'danger' : 'warn' %>"><%= i.status === 'paid' ? 'Paid ' + i.paid_on : late ? 'Overdue' : 'Unpaid' %></span></td>
+        <td class="actions"><% if (i.status === 'unpaid') { %>
+          <details class="more" style="margin:0"><summary>Mark as paid</summary>
+            <form method="post" action="/staff/finance/invoices/<%= i.id %>/pay" class="stack-sm" style="min-width:220px;text-align:left" data-validate>
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="status" value="<%= status %>">
+              <div class="field"><label for="po-<%= i.id %>">Paid on</label><input id="po-<%= i.id %>" name="paid_on" type="date" max="<%= today %>" value="<%= today %>" required></div>
+              <div class="field"><label for="pm-<%= i.id %>">How</label><select id="pm-<%= i.id %>" name="method"><% methods.forEach(function (m) { %><option><%= m %></option><% }) %></select></div>
+              <button class="btn btn--sm" type="submit">Save payment</button>
+            </form>
+          </details><% } %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/pager', { p: p }) %>
+<%- include('../partials/bottom') %>

@@ -1,5 +1,5 @@
 // Products: what's on the shelves, prices and quantities.
-const { tx, logEvent } = require('./db');
+const { tx, logEvent, logMove } = require('./db');
 const { now, clean, slug, parseMoney, money } = require('./util');
 
 // same names and order as the website's inventory (src/data/possessions-inventory.json)
@@ -110,6 +110,7 @@ function setShelfCount(db, id, counted, held, user) {
     const qty = counted - held;
     if (p.qty === qty && p.counted === 1) return false;
     db.prepare('UPDATE products SET qty = ?, counted = 1, updated_at = ? WHERE id = ?').run(qty, now(), id);
+    logMove(db, id, qty - p.qty, 'counted', { user, note: `Shelf count ${counted}${held ? `, ${held} held for orders` : ''}` });
     logEvent(db, { type: 'stock.counted', user, detail: `${p.name} (${p.level}): shelf count ${counted}${held ? `, ${held} held for orders` : ''}; available ${p.qty} → ${qty}` });
     return true;
   });

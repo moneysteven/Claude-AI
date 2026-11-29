@@ -1,0 +1,61 @@
+<%- include('../partials/top') %>
+<% if (po) { %>
+<%- include('../partials/pagehead', { h: 'Receive PO ' + po.number, lede: po.supplier_name + '. Enter how many of each item arrived. Leave a line blank if nothing came.', back: { href: '/staff/purchasing/' + po.id, label: 'PO ' + po.number } }) %>
+<form class="stack" method="post" action="/staff/inventory/receive" data-validate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <input type="hidden" name="po_id" value="<%= po.id %>">
+  <div class="tablewrap" tabindex="0" role="region" aria-label="Items on this order">
+    <table class="t t--cards picker-lines">
+      <thead><tr><th scope="col">Item</th><th scope="col" class="r">Ordered</th><th scope="col" class="r">Already in</th><th scope="col" class="r">Arrived now</th><th scope="col" class="r">Cost each</th></tr></thead>
+      <tbody>
+      <% lines.forEach(function (l, i) { const left = Math.max(0, l.qty - l.received); %>
+        <tr>
+          <td><div class="cell-title"><%- include('../partials/thumb', { it: l }) %><span><%= l.name %><small><%= lvl(l.level || '') %></small></span></div></td>
+          <td class="r num" data-label="Ordered"><%= l.qty %></td>
+          <td class="r num" data-label="Already in"><%= l.received %></td>
+          <td class="r" data-label="Arrived now"><input type="hidden" name="product_id" value="<%= l.product_id %>"><input type="hidden" name="po_line" value="<%= l.id %>"><input type="hidden" name="cost" value="<%= (l.unit_cost_cents / 100).toFixed(2) %>"><label class="sr-only" for="rq-<%= i %>">Arrived now: <%= l.name %></label><input class="qty-in" id="rq-<%= i %>" name="qty" type="number" min="0" max="99999" step="1" inputmode="numeric" value="<%= left || '' %>" <%= left ? '' : 'disabled' %>></td>
+          <td class="r num" data-label="Cost each"><%= l.unit_cost_cents ? money(l.unit_cost_cents) : '–' %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <div class="field narrow"><label for="note">Note<span class="hint">Optional. For example the delivery note number.</span></label><input id="note" name="note" type="text" maxlength="200"></div>
+  <div class="form-actions"><button class="btn" type="submit"><%- icon('check') %>Save delivery</button><a class="btn btn--secondary" href="/staff/purchasing/<%= po.id %>">Cancel</a></div>
+</form>
+<% } else { %>
+<%- include('../partials/pagehead', { h: 'Inventory', lede: 'Receive a delivery: against a purchase order, or on its own.', tabs: tabs }) %>
+<div class="grid grid--main">
+  <section class="panel" aria-labelledby="h-free">
+    <div class="panel__head"><h2 class="panel__title" id="h-free">Delivery without a purchase order</h2></div>
+    <form method="post" action="/staff/inventory/receive" data-validate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <%- include('../partials/picker', { mode: 'lines', id: 'rcv-pick', label: 'Add the items that arrived', lines: '#rcv-lines', template: '#rcv-tpl' }) %>
+      <div class="tablewrap picker-lines" style="margin-top:12px">
+        <table class="t">
+          <thead><tr><th scope="col">Item</th><th scope="col">How many</th><th scope="col">Cost each (J$)</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+          <tbody id="rcv-lines"><% if (item) { %><tr data-id="<%= item.id %>"><td><input type="hidden" name="product_id" value="<%= item.id %>"><b data-f="name" style="font-weight:500"><%= item.name %></b><small data-f="meta"><%= item.level %></small></td><td><label class="sr-only" for="q0">How many</label><input class="qty-in" id="q0" name="qty" type="number" min="1" max="99999" step="1" required inputmode="numeric" value="1"></td><td><label class="sr-only" for="c0">Cost each</label><input class="money-in" id="c0" name="cost" type="text" inputmode="decimal" placeholder="Optional" value="<%= item.cost_cents != null ? (item.cost_cents / 100).toFixed(2) : '' %>"></td><td class="actions"><button class="btn btn--text btn--sm" type="button" data-remove>Remove</button></td></tr><% } %></tbody>
+        </table>
+        <p class="empty" data-empty <%= item ? 'hidden' : '' %>>No items yet. Scan or search above to add them.</p>
+      </div>
+      <template id="rcv-tpl"><tr><td><input type="hidden" name="product_id"><b data-f="name" style="font-weight:500"></b><small data-f="meta"></small></td><td><input class="qty-in" name="qty" type="number" min="1" max="99999" step="1" required inputmode="numeric" value="1" aria-label="How many"></td><td><input class="money-in" name="cost" type="text" inputmode="decimal" placeholder="Optional" aria-label="Cost each"></td><td class="actions"><button class="btn btn--text btn--sm" type="button" data-remove>Remove</button></td></tr></template>
+      <div class="form-grid" style="margin-top:16px">
+        <div class="field"><label for="supplier_id">Supplier<span class="hint">Optional</span></label><select id="supplier_id" name="supplier_id"><option value="">Not recorded</option><% suppliers.forEach(function (s) { %><option value="<%= s.id %>"><%= s.name %></option><% }) %></select></div>
+        <div class="field"><label for="note">Note<span class="hint">Optional. For example the delivery note number.</span></label><input id="note" name="note" type="text" maxlength="200"></div>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit"><%- icon('check') %>Save delivery</button></div>
+    </form>
+  </section>
+  <section class="panel panel--flush" aria-labelledby="h-exp">
+    <div class="panel__head"><h2 class="panel__title" id="h-exp">Expected deliveries</h2><% if (can(user, 'purchasing')) { %><a href="/staff/purchasing">Purchase orders</a><% } %></div>
+    <% if (!expected.length) { %><p class="empty"><b>Nothing expected.</b> Approved purchase orders show here, ready to receive.</p><% } else { %>
+    <ul class="tasks">
+      <% expected.forEach(function (o) { %>
+      <li class="task"><span class="task__icon is-info"><%- icon('truck') %></span><span class="task__body"><span class="task__title">PO <%= o.number %> · <%= o.supplier_name %></span><span class="task__meta"><%= o.received_units %> of <%= o.units %> units in<%= o.expected_on ? ' · expected ' + o.expected_on : '' %></span></span><span class="task__end"><a class="btn btn--secondary btn--sm" href="/staff/inventory/receive?po=<%= o.id %>">Receive<span class="sr-only"> PO <%= o.number %></span></a></span></li>
+      <% }) %>
+    </ul>
+    <% } %>
+  </section>
+</div>
+<% } %>
+<%- include('../partials/bottom', { scripts: ['picker.js'] }) %>

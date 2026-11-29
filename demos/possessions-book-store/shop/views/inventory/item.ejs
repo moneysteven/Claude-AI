@@ -1,0 +1,58 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: item.name, lede: [lvl(item.level), item.category, item.isbn ? 'ISBN ' + item.isbn.replace(/\s*\(.*$/, '') : '', item.barcode ? 'Barcode ' + item.barcode : ''].filter(Boolean).join(' · '),
+  back: { href: '/staff/inventory', label: 'Inventory' },
+  actions: (can(user, 'stock.edit') ? '<a class="btn btn--secondary" href="/staff/inventory/adjust?item=' + encodeURIComponent(item.id) + '">' + icon('edit') + 'Adjust</a><a class="btn btn--secondary" href="/staff/inventory/receive?item=' + encodeURIComponent(item.id) + '">' + icon('truck') + 'Receive</a>' : '') + (can(user, 'products') ? '<a class="btn" href="/owner/products/' + encodeURIComponent(item.id) + '">' + icon('tag') + 'Price and details</a>' : '') }) %>
+<div class="kpis" style="margin-bottom:24px">
+  <div class="kpi <%= item.counted === 1 && item.qty <= level ? 'is-attn' : '' %>"><p class="kpi__label">On the shelf</p><p class="kpi__value num"><%= item.counted === 1 ? item.qty + held : '–' %></p><p class="kpi__sub"><%= item.counted === 1 ? (held ? held + ' of them set aside for online orders' : 'Counted') : 'Not counted yet' %></p></div>
+  <div class="kpi"><p class="kpi__label">For sale</p><p class="kpi__value num"><%= item.counted === 1 ? item.qty : '–' %></p><p class="kpi__sub">Reorder at <span class="num"><%= level %></span> or fewer</p></div>
+  <div class="kpi"><p class="kpi__label">Sold, last 30 days</p><p class="kpi__value num"><%= sold30 %></p><p class="kpi__sub">Online and at the counter</p></div>
+  <div class="kpi"><p class="kpi__label">On order</p><p class="kpi__value num"><%= onOrder %></p><p class="kpi__sub">On open purchase orders</p></div>
+</div>
+<div class="grid grid--side">
+  <section class="panel panel--flush" aria-labelledby="h-hist">
+    <div class="panel__head"><h2 class="panel__title" id="h-hist">Stock history</h2><span class="meta">Newest first</span></div>
+    <div class="tablewrap" style="border:0;border-radius:0" tabindex="0" role="region" aria-label="Stock history table">
+      <table class="t t--cards">
+        <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col" class="r">Change</th><th scope="col" class="r">After</th><th scope="col">By</th></tr></thead>
+        <tbody>
+          <% if (!moves.length) { %><tr class="empty-row"><td colspan="5"><b>No changes recorded yet.</b> Deliveries, sales, counts and adjustments will show here.</td></tr><% } %>
+          <% moves.forEach(function (m) { %>
+          <tr>
+            <td><time datetime="<%= m.at %>"><%= rel(m.at) %></time></td>
+            <td data-label="What"><%= ({ received: 'Delivery received', adjusted: 'Adjusted', counted: 'Counted', sold: 'Sold at the counter', online: 'Online order', returned: 'Returned to shelf', 'returned-damaged': 'Returned damaged', 'online-back': 'Online order released' })[m.kind] || m.kind %><% if (m.reason) { %> · <%= ({ damaged: 'Damaged', missing: 'Missing', found: 'Found', correction: 'Count correction', other: 'Other' })[m.reason] %><% } %><% if (m.ref || m.note) { %><small><%= [m.ref, m.note].filter(Boolean).join(' · ') %></small><% } %></td>
+            <td class="r num" data-label="Change"><%= m.change > 0 ? '+' + m.change : m.change === 0 ? '0' : '−' + Math.abs(m.change) %></td>
+            <td class="r num" data-label="After"><%= m.qty_after == null ? '–' : m.qty_after %></td>
+            <td data-label="By"><%= m.user_name || 'Website' %></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <div class="stack">
+    <section class="panel" aria-labelledby="h-reorder">
+      <div class="panel__head"><h2 class="panel__title" id="h-reorder">Reordering</h2></div>
+      <% if (can(user, 'reorder.edit')) { %>
+      <form method="post" action="/staff/inventory/item/<%= encodeURIComponent(item.id) %>/reorder" data-validate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field"><label for="rp">Reorder when this many are left<span class="hint">Blank uses the shop-wide number (<%= cfg.lowStockThreshold %>).</span></label><input id="rp" name="reorder_point" type="number" min="0" max="99999" step="1" inputmode="numeric" value="<%= item.reorder_point == null ? '' : item.reorder_point %>"></div>
+        <div class="field"><label for="rq">Usual order quantity</label><input id="rq" name="reorder_qty" type="number" min="0" max="99999" step="1" inputmode="numeric" value="<%= item.reorder_qty == null ? '' : item.reorder_qty %>"></div>
+        <div class="field"><label for="sup">Usual supplier</label><select id="sup" name="supplier_id"><option value="">Not set</option><% suppliers.forEach(function (s) { %><option value="<%= s.id %>" <%= item.supplier_id === s.id ? 'selected' : '' %>><%= s.name %></option><% }) %></select></div>
+        <div class="form-actions"><button class="btn" type="submit">Save</button></div>
+      </form>
+      <% } else { %>
+      <dl class="kv"><dt>Reorder at</dt><dd class="num"><%= level %></dd><dt>Order quantity</dt><dd class="num"><%= item.reorder_qty == null ? 'Not set' : item.reorder_qty %></dd><dt>Supplier</dt><dd><%= supplier ? supplier.name : 'Not set' %></dd></dl>
+      <% } %>
+    </section>
+    <section class="panel" aria-labelledby="h-det">
+      <div class="panel__head"><h2 class="panel__title" id="h-det">Details</h2></div>
+      <dl class="kv">
+        <dt>Price</dt><dd class="num"><%= item.price_cents ? money(item.price_cents) : 'Not set' %><%= item.sample ? ' (demo price)' : '' %></dd>
+        <dt>Last cost</dt><dd class="num"><%= item.cost_cents != null ? money(item.cost_cents) : 'Not known yet' %></dd>
+        <dt>Website</dt><dd><%= item.active ? (item.counted === 1 ? 'Shown' : 'Shown as “Ask us”') : 'Hidden' %></dd>
+        <% if (item.author) { %><dt>Author</dt><dd><%= item.author %></dd><% } %>
+      </dl>
+    </section>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

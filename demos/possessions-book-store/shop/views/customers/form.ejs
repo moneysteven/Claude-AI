@@ -1,0 +1,13 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: c ? 'Edit customer' : 'New customer', back: c ? { href: '/staff/customers/' + c.id, label: c.name } : { href: '/staff/customers', label: 'Customers' } }) %>
+<form class="panel narrow" method="post" action="<%= c ? '/staff/customers/' + c.id : '/staff/customers' %>" data-validate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="field <%= errors.name ? 'is-invalid' : '' %>"><label for="name">Name</label><input id="name" name="name" type="text" maxlength="80" required value="<%= form.name || '' %>" <%- errors.name ? 'aria-invalid="true" aria-describedby="name-err"' : '' %>><p class="field__error" id="name-err"><%= errors.name || '' %></p></div>
+  <div class="form-grid" style="margin-top:16px">
+    <div class="field <%= errors.phone ? 'is-invalid' : '' %>"><label for="phone">Phone<span class="hint">Optional. Used to find them again.</span></label><input id="phone" name="phone" type="tel" maxlength="30" value="<%= form.phone || '' %>" <%- errors.phone ? 'aria-invalid="true" aria-describedby="phone-err"' : '' %>><p class="field__error" id="phone-err"><%= errors.phone || '' %></p></div>
+    <div class="field <%= errors.email ? 'is-invalid' : '' %>"><label for="email">Email<span class="hint">Optional</span></label><input id="email" name="email" type="email" maxlength="120" value="<%= form.email || '' %>" <%- errors.email ? 'aria-invalid="true" aria-describedby="email-err"' : '' %>><p class="field__error" id="email-err"><%= errors.email || '' %></p></div>
+  </div>
+  <div class="field" style="margin-top:16px"><label for="notes">Notes<span class="hint">Only staff see these. For example which school or grade.</span></label><textarea id="notes" name="notes" maxlength="1000"><%= form.notes || '' %></textarea></div>
+  <div class="form-actions"><button class="btn" type="submit"><%= c ? 'Save' : 'Create customer' %></button><a class="btn btn--secondary" href="<%= c ? '/staff/customers/' + c.id : '/staff/customers' %>">Cancel</a></div>
+</form>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,68 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Finance', lede: 'Count the cash drawer at the end of the day, and match card payouts to the sales they cover.', tabs: tabs }) %>
+<div class="grid grid--main">
+  <section class="panel" aria-labelledby="h-cash">
+    <div class="panel__head"><h2 class="panel__title" id="h-cash">Cash-up for <%= day === today ? 'today' : day %></h2>
+      <form method="get" class="row"><label class="sr-only" for="dday">Day</label><input id="dday" name="day" type="date" max="<%= today %>" value="<%= day %>" style="width:auto" data-autosubmit><noscript><button class="btn btn--secondary btn--sm">Show</button></noscript></form></div>
+    <dl class="kv" style="margin-bottom:16px">
+      <dt>Cash sales</dt><dd class="num"><%= money(cash.sales.cents) %> <span class="meta">(<%= pl(cash.sales.n, 'sale') %>)</span></dd>
+      <dt>Cash refunds</dt><dd class="num">−<%= money(cash.back.cents) %> <span class="meta">(<%= pl(cash.back.n, 'return') %>)</span></dd>
+      <dt>Cash taken</dt><dd class="num"><b><%= money(cash.net) %></b></dd>
+    </dl>
+    <% if (cash.saved) { const diff = cash.saved.counted_cents - cash.saved.expected_cents; %>
+    <div class="alert alert--<%= diff === 0 ? 'ok' : 'warn' %>"><%- icon(diff === 0 ? 'check-circle' : 'alert') %><p>Counted by <%= cash.saved.by_name %> at <%= clock(cash.saved.at) %>: <b class="num"><%= money(cash.saved.counted_cents) %></b> against <span class="num"><%= money(cash.saved.expected_cents) %></span> expected. <%= diff === 0 ? 'Exact.' : (diff > 0 ? 'Over by ' : 'Short by ') + money(Math.abs(diff)) + '.' %><%= cash.saved.note ? ' Note: ' + cash.saved.note : '' %></p></div>
+    <% } %>
+    <form method="post" action="/staff/finance/cash" data-validate <%- cash.saved ? 'data-confirm="This replaces the cash-up already saved for this day." data-confirm-title="Count again?" data-confirm-ok="Replace" data-confirm-safe' : '' %>>
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="day" value="<%= day %>">
+      <div class="form-grid">
+        <div class="field"><label for="float">Starting float (J$)<span class="hint">Cash in the drawer before the first sale. [Owner to fill in: the usual float]</span></label><input id="float" name="float" type="text" inputmode="decimal" required value="<%= cash.saved ? (cash.saved.float_cents / 100).toFixed(2) : '' %>"></div>
+        <div class="field"><label for="counted">Cash counted now (J$)</label><input id="counted" name="counted" type="text" inputmode="decimal" required value=""></div>
+        <div class="field full"><label for="cnote">Note<span class="hint">Optional. For example cash paid out for an expense.</span></label><input id="cnote" name="note" type="text" maxlength="300"></div>
+      </div>
+      <p class="meta" style="margin-top:12px">Expected in the drawer: the float plus <span class="num"><%= money(cash.net) %></span>.</p>
+      <div class="form-actions"><button class="btn" type="submit"><%= cash.saved ? 'Count again' : 'Save cash-up' %></button></div>
+    </form>
+  </section>
+  <section class="panel panel--flush" aria-labelledby="h-recent">
+    <div class="panel__head"><h2 class="panel__title" id="h-recent">Recent cash-ups</h2></div>
+    <% if (!recent.length) { %><p class="empty">No cash-ups yet.</p><% } else { %>
+    <ul class="tasks"><% recent.forEach(function (c) { const d = c.counted_cents - c.expected_cents; %><li class="task"><span class="task__icon <%= d === 0 ? 'is-ok' : 'is-warn' %>"><%- icon(d === 0 ? 'check' : 'alert') %></span><span class="task__body"><span class="task__title"><a href="?day=<%= c.day %>"><%= c.day %></a></span><span class="task__meta"><%= c.by_name %> · counted <span class="num"><%= money(c.counted_cents) %></span></span></span><span class="task__end num" style="<%= d ? 'color:var(--warn)' : '' %>"><%= d === 0 ? 'Exact' : (d > 0 ? '+' : '−') + money(Math.abs(d)) %></span></li><% }) %></ul>
+    <% } %>
+  </section>
+</div>
+<% if (canPayouts) { %>
+<section class="section" id="payouts" style="margin-top:32px" aria-labelledby="h-pay">
+  <div class="section__head"><h2 id="h-pay">Card payouts</h2></div>
+  <p class="meta" style="margin:-4px 0 16px;max-width:70ch">When card money reaches the bank, record the payout and tick the payments it covers. The difference is usually the provider’s fees.</p>
+  <div class="grid grid--main">
+    <form class="panel panel--flush" method="post" action="/staff/finance/payouts" data-validate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="panel__head"><h3 class="panel__title">Card payments not matched yet</h3><span class="meta"><%= unmatched.length %></span></div>
+      <% if (!unmatched.length) { %><p class="empty">Every card payment is matched.</p><% } else { %>
+      <div class="tablewrap" style="border:0;border-radius:0;max-height:360px;overflow:auto"><table class="t">
+        <thead><tr><th scope="col"><span class="sr-only">Covered</span></th><th scope="col">Sale</th><th scope="col">Paid</th><th scope="col" class="r">Amount</th></tr></thead>
+        <tbody><% unmatched.forEach(function (o, i) { %><tr><td><input id="pm<%= i %>" type="checkbox" name="order" value="<%= o.id %>" data-amt="<%= o.total_cents %>" style="width:20px;height:20px;accent-color:var(--accent)"></td><td><label for="pm<%= i %>" style="margin:0;font-weight:400"><span class="num">#<%= o.number %></span> · <%= o.channel === 'store' ? 'Counter card' : 'Online' %></label></td><td><%= when(o.paid_at) %></td><td class="r num"><%= money(o.total_cents) %></td></tr><% }) %></tbody>
+      </table></div>
+      <div class="panel__foot">
+        <p style="margin-bottom:12px">Ticked: <b class="num" data-ticked>J$0.00</b></p>
+        <div class="form-grid">
+          <div class="field"><label for="received_on">Reached the bank on</label><input id="received_on" name="received_on" type="date" max="<%= today %>" value="<%= today %>" required></div>
+          <div class="field"><label for="pamount">Amount received (J$)</label><input id="pamount" name="amount" type="text" inputmode="decimal" required></div>
+          <div class="field"><label for="preference">Bank reference<span class="hint">Optional</span></label><input id="preference" name="reference" type="text" maxlength="80"></div>
+          <div class="field"><label for="pnote">Note<span class="hint">Optional</span></label><input id="pnote" name="note" type="text" maxlength="300"></div>
+        </div>
+        <div class="form-actions" style="margin-top:16px"><button class="btn" type="submit">Save payout</button></div>
+      </div>
+      <script>(function () { var f = document.currentScript.closest('form'), out = f.querySelector('[data-ticked]'); f.addEventListener('change', function () { var t = 0; f.querySelectorAll('input[name=order]:checked').forEach(function (b) { t += Number(b.getAttribute('data-amt')); }); out.textContent = 'J$' + (t / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }); }); })();</script>
+      <% } %>
+    </form>
+    <section class="panel panel--flush" aria-labelledby="h-payouts">
+      <div class="panel__head"><h3 class="panel__title" id="h-payouts">Recent payouts</h3></div>
+      <% if (!payouts.length) { %><p class="empty">No payouts recorded yet.</p><% } else { %>
+      <ul class="tasks"><% payouts.forEach(function (p) { %><li class="task"><span class="task__body"><span class="task__title num"><%= money(p.amount_cents) %> on <%= p.received_on %></span><span class="task__meta"><%= pl(p.payments, 'payment') %> worth <span class="num"><%= money(p.covered) %></span> · fees <span class="num"><%= money(p.covered - p.amount_cents) %></span><%= p.reference ? ' · ' + p.reference : '' %></span></span></li><% }) %></ul>
+      <% } %>
+    </section>
+  </div>
+</section>
+<% } %>
+<%- include('../partials/bottom') %>

@@ -55,10 +55,16 @@ console.log(`Products: added ${added} of ${real.length} researched items${demo ?
 // ---- demo staff for the clock-in kiosk (development only)
 // [Owner to fill in: staff names, roles, IDs and PINs]. These are DEMO accounts, labelled
 // "(demo)". PINs are stored hashed (scrypt) on the server and are never sent to the browser.
+// The role accounts are named after their job, not invented people.
 const DEMO_STAFF = [
-  { username: 'keisha', name: 'Keisha (demo)', duty: 'counter', no: 1001, pin: '1111' },
-  { username: 'andre', name: 'Andre (demo)', duty: 'counter', no: 1002, pin: '2222' },
-  { username: 'tanisha', name: 'Tanisha (demo)', duty: 'stock', no: 1003, pin: '3333' },
+  { username: 'keisha', name: 'Keisha (demo)', duty: 'cashier', no: 1001, pin: '1111' },
+  { username: 'andre', name: 'Andre (demo)', duty: 'fulfillment', no: 1002, pin: '2222' },
+  { username: 'tanisha', name: 'Tanisha (demo)', duty: 'inventory', no: 1003, pin: '3333' },
+  { username: 'manager', name: 'Manager (demo)', duty: 'manager', no: 1004, pin: '4444' },
+  { username: 'buyer', name: 'Buyer (demo)', duty: 'purchasing', no: 1005, pin: '5555' },
+  { username: 'support', name: 'Support (demo)', duty: 'service', no: 1006, pin: '6666' },
+  { username: 'accounts', name: 'Accounts (demo)', duty: 'finance', no: 1007, pin: '7777' },
+  { username: 'hrdesk', name: 'HR (demo)', duty: 'hr', no: 1008, pin: '8888' },
 ];
 const staff = require('../lib/staff');
 if (demo) {
@@ -70,7 +76,7 @@ if (demo) {
     db.prepare('UPDATE users SET duty = ? WHERE id = ?').run(d.duty, u.id);
     if (!u.staff_no) staff.setPin(db, u.id, d.pin, d.no, 'setup');
   }
-  console.log('Demo kiosk logins: Owner 1000/1000, Keisha 1001/1111, Andre 1002/2222, Tanisha 1003/3333 (password sign-in: keisha / staff-demo-pass)');
+  console.log('Demo kiosk logins (ID/PIN): Owner 1000/1000, Keisha cashier 1001/1111, Andre fulfillment 1002/2222, Tanisha inventory 1003/3333, Manager 1004/4444, Buyer 1005/5555, Support 1006/6666, Accounts 1007/7777, HR 1008/8888 (password sign-in: the username, e.g. keisha / staff-demo-pass)');
 }
 const STAFF_NAME = 'Keisha (demo)';
 
@@ -124,6 +130,8 @@ if (args.includes('--orders')) {
         db.prepare('UPDATE orders SET collected_at = ? WHERE id = ?').run(at(paid + (3 + rnd() * 40) * H), o.id);
       }
     }
+    const ops = require('./seed-ops');
+    ops.storeSales(db, cfg, { rnd, pick, products, staffName: STAFF_NAME });
     // events get the same (backdated) times as their orders
     db.exec(`UPDATE events SET at = (SELECT CASE events.type
         WHEN 'order.created' THEN o.created_at WHEN 'order.paid' THEN o.paid_at WHEN 'order.ready' THEN o.ready_at
@@ -141,7 +149,7 @@ if (args.includes('--orders')) {
     // demo shifts this week (Monday to yesterday) so Timesheets and My shift have something to show
     const { jmToday, jmDayStartIso } = require('../lib/util');
     const days = staff.weekDays(jmToday()).filter((d) => d < jmToday());
-    const people = DEMO_STAFF.map((d) => auth.findUser(db, d.username));
+    const people = DEMO_STAFF.slice(0, 5).map((d) => auth.findUser(db, d.username));
     days.forEach((d, k) => people.forEach((u, j) => {
       if ((k + j) % 4 === 3) return; // a day off now and then
       const base = Date.parse(jmDayStartIso(d));
@@ -161,6 +169,7 @@ if (args.includes('--orders')) {
         .run('Welcome to the new staff screen (demo)', 'This is a demo announcement. The owner can post notes for the team here, and edit or delete them. [Owner to fill in: your first message to the team]', 'Owner', t, t);
     }
     console.log('Added demo shifts for this week and one demo announcement.');
+    ops.everythingElse(db, cfg, { DEMO_STAFF });
   }
 }
 console.log(`Database: ${cfg.dbPath}`);

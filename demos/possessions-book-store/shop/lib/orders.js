@@ -7,12 +7,13 @@
 // - "paid" can arrive more than once (redirect + webhook); only the first one counts
 // - goods are handed over only when the secret pickup code matches
 const crypto = require('node:crypto');
-const { tx: rawTx, logEvent } = require('./db');
+const { tx: rawTx, logEvent, logMove } = require('./db');
 const bus = require('./bus');
 // every change to orders is announced to the live staff screens (after it is saved)
 function tx(db, fn) { const r = rawTx(db, fn); setImmediate(() => bus.emit('orders')); return r; }
 const { now, newPickupCode, normalizeCode, randomToken, jmToday, jmDayStartIso, money } = require('./util');
 const { getProduct } = require('./catalog');
+const customers = require('./customers');
 
 class OrderError extends Error {
   constructor(message, details) { super(message); this.details = details; }
@@ -65,6 +66,8 @@ function createOrder(db, cfg, { lines, customer }) {
       const r = db.prepare('UPDATE products SET qty = qty - ?, updated_at = ? WHERE id = ? AND qty >= ?').run(i.qty, now(), i.product.id, i.qty);
       if (r.changes !== 1) throw new OrderError('Some items are not available in that quantity.', [{ id: i.product.id, name: i.product.name, reason: 'just sold out' }]);
     }
+    const holdRef = `#${(db.prepare('SELECT MAX(number) AS n FROM orders').get().n || 1000) + 1}`;
+    for (const i of items) logMove(db, i.product.id, -i.qty, 'online', { ref: holdRef });
     const id = crypto.randomUUID();
     const number = (db.prepare('SELECT MAX(number) AS n FROM orders').get().n || 1000) + 1;
     let code = newPickupCode();
@@ -74,13 +77,18 @@ function createOrder(db, cfg, { lines, customer }) {
       .run(id, number, code, randomToken(), customer.name, customer.phone, customer.email || '', total, cfg.currency, cfg.paymentProvider, now());
     const ins = db.prepare('INSERT INTO order_items (order_id, product_id, name, category, level, unit_cents, qty, line_cents) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
     for (const i of items) ins.run(id, i.product.id, i.product.name, i.product.category, i.product.level, i.unit, i.qty, i.line);
+    if (customer.phone) db.prepare('UPDATE orders SET customer_id = ? WHERE id = ?').run(customers.upsert(db, customer), id);
     logEvent(db, { type: 'order.created', orderId: id, user: customer.name, detail: `#${number}, ${money(total, cfg.currency)}` });
     return getOrder(db, id);
   });
 }
 
 function restock(db, orderId) {
-  for (const i of getItems(db, orderId)) db.prepare('UPDATE products SET qty = qty + ?, updated_at = ? WHERE id = ?').run(i.qty, now(), i.product_id);
+  const o = getOrder(db, orderId);
+  for (const i of getItems(db, orderId)) {
+    db.prepare('UPDATE products SET qty = qty + ?, updated_at = ? WHERE id = ?').run(i.qty, now(), i.product_id);
+    logMove(db, i.product_id, i.qty, 'online-back', { ref: o ? `#${o.number}` : '' });
+  }
 }
 
 // Unpaid orders older than the hold time give their stock back.
@@ -129,7 +137,7 @@ function markPaid(db, orderId, { providerRef = '', amountCents = null, source = 
       if (short.length) {
         attention = [attention, `Paid after the order expired. Not enough stock now for: ${short.map((i) => i.name).join(', ')}. Contact the customer.`].filter(Boolean).join(' ');
       } else {
-        for (const i of items) db.prepare('UPDATE products SET qty = qty - ?, updated_at = ? WHERE id = ?').run(i.qty, now(), i.product_id);
+        for (const i of items) { db.prepare('UPDATE products SET qty = qty - ?, updated_at = ? WHERE id = ?').run(i.qty, now(), i.product_id); logMove(db, i.product_id, -i.qty, 'online', { ref: `#${o.number}` }); }
         reserved = 1;
       }
     }
@@ -203,7 +211,7 @@ function clearAttention(db, orderId, user, note) {
       const items = getItems(db, orderId);
       const short = items.filter((i) => { const p = getProduct(db, i.product_id); return !p || p.qty < i.qty; });
       if (short.length) throw new OrderError(`Still not enough stock for: ${short.map((i) => i.name).join(', ')}. Update the stock count first, or refund the order.`);
-      for (const i of items) db.prepare('UPDATE products SET qty = qty - ?, updated_at = ? WHERE id = ?').run(i.qty, now(), i.product_id);
+      for (const i of items) { db.prepare('UPDATE products SET qty = qty - ?, updated_at = ? WHERE id = ?').run(i.qty, now(), i.product_id); logMove(db, i.product_id, -i.qty, 'online', { ref: `#${o.number}`, user }); }
       reserved = 1;
     }
     db.prepare("UPDATE orders SET attention = '', stock_reserved = ?, note = ? WHERE id = ?").run(reserved, note, orderId);
@@ -227,7 +235,7 @@ function board(db) {
   return {
     toPrepare: withItems(db.prepare("SELECT * FROM orders WHERE status = 'paid' ORDER BY paid_at").all()),
     ready: withItems(db.prepare("SELECT * FROM orders WHERE status = 'ready' ORDER BY ready_at").all()),
-    collected: db.prepare("SELECT * FROM orders WHERE status = 'collected' AND collected_at >= ? ORDER BY collected_at DESC").all(todayStartIso),
+    collected: db.prepare("SELECT * FROM orders WHERE status = 'collected' AND channel = 'online' AND collected_at >= ? ORDER BY collected_at DESC").all(todayStartIso),
     awaitingPayment: db.prepare("SELECT COUNT(*) AS n FROM orders WHERE status = 'pending'").get().n,
     pending: db.prepare("SELECT * FROM orders WHERE status = 'pending' ORDER BY created_at").all(),
   };

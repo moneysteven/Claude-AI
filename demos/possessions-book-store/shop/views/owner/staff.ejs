@@ -1,65 +1,67 @@
 <%- include('../partials/top') %>
-<div class="wrap">
-  <%- include('../partials/flash') %>
-  <div class="head"><div><h1>Staff accounts</h1><p>Everyone signs in with their own account, so the history shows who did what.</p></div></div>
-  <div class="grid grid--main">
-    <div class="tablewrap" tabindex="0" role="region" aria-label="Staff accounts">
-      <table class="t">
-        <thead><tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Kiosk ID</th><th scope="col">Status</th><th scope="col">Change</th></tr></thead>
-        <tbody>
-        <% users.forEach(function (u) { %>
-          <tr>
-            <td><strong><%= u.name %></strong><% if (u.id === user.id) { %> <small class="muted">(you)</small><% } %></td>
-            <td class="num"><%= u.username %></td>
-            <td><%= u.role === 'owner' ? 'Owner' : (u.duty === 'stock' ? 'Stock' : 'Counter and pickup') %></td>
-            <td class="num"><%= u.staff_no ? u.staff_no + (u.has_pin ? '' : ' (no PIN)') : '–' %></td>
-            <td><span class="pill pill--<%= u.active ? 'in' : 'off' %>"><%= u.active ? 'Can sign in' : 'Switched off' %></span></td>
-            <td>
-              <details class="more"><summary>Options</summary>
-                <form method="post" action="/owner/staff/<%= u.id %>/password" class="stack" style="min-width:220px">
+<%- include('../partials/pagehead', { h: 'Staff accounts', lede: 'Everyone signs in as themselves, so the history shows who did what. Each role sees only its own tools.' }) %>
+<div class="grid grid--side">
+  <div class="tablewrap" tabindex="0" role="region" aria-label="Staff accounts">
+    <table class="t t--cards">
+      <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Signs in with</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Change</span></th></tr></thead>
+      <tbody>
+      <% users.forEach(function (u) { %>
+        <tr>
+          <td><b style="font-weight:500"><%= u.name %></b><% if (u.id === user.id) { %> <span class="meta">(you)</span><% } %><small class="num"><%= u.username %></small></td>
+          <td data-label="Role"><%= roleLabel(u) %><% if (u.role !== 'owner' && u.can_return) { %><small>Can process returns</small><% } %></td>
+          <td data-label="Signs in with"><%= u.staff_no ? 'Kiosk ID ' + u.staff_no + (u.has_pin ? '' : ' (no PIN yet)') : 'Password only' %></td>
+          <td data-label="Status"><span class="badge badge--<%= u.active ? 'ok' : 'plain' %>"><%= u.active ? 'Can sign in' : 'Switched off' %></span></td>
+          <td class="actions">
+            <details class="more" style="margin:0"><summary>Change</summary>
+              <div class="stack" style="min-width:240px;text-align:left;padding:8px 0">
+                <% if (u.role !== 'owner') { %>
+                <form method="post" action="/owner/staff/<%= u.id %>/role" class="stack-sm">
                   <input type="hidden" name="_csrf" value="<%= csrf %>">
-                  <label for="pw-<%= u.id %>">New password</label>
-                  <input id="pw-<%= u.id %>" name="password" type="password" minlength="10" autocomplete="new-password" required>
-                  <button class="btn btn--sm" type="submit">Set password</button>
+                  <div class="field"><label for="jb-<%= u.id %>">Role</label><select id="jb-<%= u.id %>" name="job"><% ROLES.filter(function (r) { return r.key !== 'owner'; }).forEach(function (r) { %><option value="<%= r.key %>" <%= roleOf(u) === r.key ? 'selected' : '' %>><%= r.label %></option><% }) %></select></div>
+                  <label class="check"><input type="checkbox" name="can_return" value="1" <%= u.can_return ? 'checked' : '' %>><span>Can refund returns without the manager</span></label>
+                  <button class="btn btn--sm" type="submit">Save role</button>
                 </form>
-                <form method="post" action="/owner/staff/<%= u.id %>/kiosk" class="stack" style="min-width:220px;margin-top:12px">
+                <% } %>
+                <form method="post" action="/owner/staff/<%= u.id %>/kiosk" class="stack-sm" data-validate>
                   <input type="hidden" name="_csrf" value="<%= csrf %>">
-                  <label for="no-<%= u.id %>">Kiosk staff ID</label>
-                  <input id="no-<%= u.id %>" name="staff_no" type="text" inputmode="numeric" maxlength="5" required value="<%= u.staff_no || '' %>">
-                  <label for="kp-<%= u.id %>">New 4-number PIN</label>
-                  <input id="kp-<%= u.id %>" name="pin" type="password" inputmode="numeric" maxlength="4" minlength="4" autocomplete="off" required>
-                  <% if (u.role !== 'owner') { %><label for="dt-<%= u.id %>">Work</label><select id="dt-<%= u.id %>" name="duty"><option value="counter" <%= u.duty !== 'stock' ? 'selected' : '' %>>Counter and pickup</option><option value="stock" <%= u.duty === 'stock' ? 'selected' : '' %>>Stock</option></select><% } %>
-                  <button class="btn btn--sm" type="submit">Save kiosk ID and PIN</button>
+                  <div class="field"><label for="no-<%= u.id %>">Kiosk staff ID</label><input id="no-<%= u.id %>" name="staff_no" type="text" inputmode="numeric" maxlength="5" required value="<%= u.staff_no || '' %>"></div>
+                  <div class="field"><label for="kp-<%= u.id %>">New 4-number PIN</label><input id="kp-<%= u.id %>" name="pin" type="password" inputmode="numeric" maxlength="4" minlength="4" pattern="\d{4}" data-pattern-msg="The PIN is 4 numbers." autocomplete="off" required></div>
+                  <button class="btn btn--sm btn--secondary" type="submit">Save kiosk ID and PIN</button>
+                </form>
+                <form method="post" action="/owner/staff/<%= u.id %>/password" class="stack-sm" data-validate>
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <div class="field"><label for="pw-<%= u.id %>">New password</label><input id="pw-<%= u.id %>" name="password" type="password" minlength="10" autocomplete="new-password" required></div>
+                  <button class="btn btn--sm btn--secondary" type="submit">Set password</button>
                 </form>
                 <% if (u.id !== user.id) { %>
-                <form method="post" action="/owner/staff/<%= u.id %>/active" style="margin-top:10px">
+                <form method="post" action="/owner/staff/<%= u.id %>/active" <% if (u.active) { %>data-confirm="<%= u.name %> is signed out and can’t sign in or clock in until you switch the account back on." data-confirm-title="Switch off this account?" data-confirm-ok="Switch off"<% } %>>
                   <input type="hidden" name="_csrf" value="<%= csrf %>">
                   <input type="hidden" name="active" value="<%= u.active ? '0' : '1' %>">
                   <button class="btn btn--sm <%= u.active ? 'btn--danger' : '' %>" type="submit"><%= u.active ? 'Switch off' : 'Switch on' %></button>
                 </form>
                 <% } %>
-              </details>
-            </td>
-          </tr>
-        <% }) %>
-        </tbody>
-      </table>
-    </div>
-    <form class="card stack" method="post" action="/owner/staff">
-      <input type="hidden" name="_csrf" value="<%= csrf %>">
-      <h2>Add someone</h2>
-      <% if (error) { %><div class="note note--error" role="alert"><%- icon('alert') %><p><%= error %></p></div><% } %>
-      <div class="field"><label for="name">Their name</label><input id="name" name="name" type="text" maxlength="60" required value="<%= form.name || '' %>"></div>
-      <div class="field"><label for="username">Username<span class="hint">Letters and numbers, for example kerry</span></label><input id="username" name="username" type="text" autocapitalize="none" spellcheck="false" maxlength="40" required value="<%= form.username || '' %>"></div>
-      <div class="field"><label for="password">Starting password<span class="hint">At least 10 characters. They can change it under My account.</span></label><input id="password" name="password" type="password" minlength="10" autocomplete="new-password" required></div>
-      <div class="field"><label for="role">Role<span class="hint">Staff: orders, pickup and stock count. Owner: everything, including money, prices and accounts.</span></label>
-        <select id="role" name="role"><option value="staff">Staff</option><option value="owner" <%= form.role === 'owner' ? 'selected' : '' %>>Owner</option></select>
-      </div>
-      <div class="field"><label for="duty">Work</label><select id="duty" name="duty"><option value="counter">Counter and pickup</option><option value="stock" <%= form.duty === 'stock' ? 'selected' : '' %>>Stock</option></select></div>
-      <div class="field"><label for="staff_no">Kiosk staff ID<span class="hint">A number they type on the clock-in screen, for example 1004.</span></label><input id="staff_no" name="staff_no" type="text" inputmode="numeric" maxlength="5" value="<%= form.staff_no || '' %>"></div>
-      <div class="field"><label for="pin">Kiosk PIN<span class="hint">4 numbers. Stored scrambled; nobody can read it back.</span></label><input id="pin" name="pin" type="password" inputmode="numeric" maxlength="4" minlength="4" autocomplete="off"></div>
-      <button class="btn" type="submit"><%- icon('plus') %>Create account</button>
-    </form>
+              </div>
+            </details>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
   </div>
+  <form class="panel" method="post" action="/owner/staff" data-validate>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h2 class="panel__title" style="margin-bottom:16px">Add someone</h2>
+    <% if (error) { %><div class="alert alert--danger" role="alert"><%- icon('alert') %><p><%= error %></p></div><% } %>
+    <div class="field"><label for="name">Their name</label><input id="name" name="name" type="text" maxlength="60" required value="<%= form.name || '' %>"></div>
+    <div class="field"><label for="job">Role<span class="hint">What they see. You can change it later.</span></label><select id="job" name="job" required><option value="">Choose…</option><% ROLES.forEach(function (r) { %><option value="<%= r.key %>" <%= form.job === r.key ? 'selected' : '' %>><%= r.label %>: <%= r.blurb.toLowerCase() %></option><% }) %></select></div>
+    <label class="check" style="margin-top:12px"><input type="checkbox" name="can_return" value="1" <%= form.can_return ? 'checked' : '' %>><span>Can refund returns without the manager</span></label>
+    <div class="field"><label for="username">Username<span class="hint">Letters and numbers, for example kerry</span></label><input id="username" name="username" type="text" autocapitalize="none" spellcheck="false" maxlength="40" required pattern="[A-Za-z0-9._\-]{3,40}" data-pattern-msg="Use 3 to 40 letters, numbers, dots, dashes or underscores." value="<%= form.username || '' %>"></div>
+    <div class="field"><label for="password">Starting password<span class="hint">At least 10 characters. They can change it under My account.</span></label><input id="password" name="password" type="password" minlength="10" autocomplete="new-password" required></div>
+    <div class="form-grid" style="margin-top:16px">
+      <div class="field"><label for="staff_no">Kiosk staff ID<span class="hint">For example 1004</span></label><input id="staff_no" name="staff_no" type="text" inputmode="numeric" maxlength="5" value="<%= form.staff_no || '' %>"></div>
+      <div class="field"><label for="pin">Kiosk PIN<span class="hint">4 numbers</span></label><input id="pin" name="pin" type="password" inputmode="numeric" maxlength="4" minlength="4" pattern="\d{4}" data-pattern-msg="The PIN is 4 numbers." autocomplete="off"></div>
+    </div>
+    <div class="form-actions"><button class="btn" type="submit"><%- icon('plus') %>Create account</button></div>
+  </form>
 </div>
 <%- include('../partials/bottom') %>

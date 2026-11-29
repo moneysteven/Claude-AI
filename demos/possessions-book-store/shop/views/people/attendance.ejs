@@ -1,0 +1,32 @@
+<%- include('../partials/top', { wideContent: true }) %>
+<%- include('../partials/pagehead', { h: 'People', lede: 'Planned shifts against when people clocked in and out. Breaks are taken off the hours.', tabs: tabs,
+  actions: '<a class="btn btn--secondary" href="/staff/people/attendance?week=' + week + '&format=csv">' + icon('download') + 'Timesheet (CSV)</a>' }) %>
+<div class="spread" style="margin-bottom:16px;align-items:center">
+  <nav class="seg" aria-label="Week"><a href="?week=<%= prev %>"><%- icon('chevron-left') %> Previous</a><a href="?week=" aria-current="<%= isThisWeek %>">This week</a><a href="?week=<%= next %>">Next <%- icon('chevron-right') %></a></nav>
+  <p class="meta">Week of <%= when(week + 'T17:00:00Z').split(',')[0] %> · <span class="num"><%= a.ts.total.toFixed(2) %></span> hours worked</p>
+</div>
+<% if (!a.people.length) { %><div class="panel empty"><b>No shifts planned or worked this week.</b>Plan shifts in Schedule; hours appear when people clock in at the kiosk.</div><% } else { %>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Attendance">
+  <table class="t">
+    <thead><tr><th scope="col">Person</th><% a.days.forEach(function (d) { %><th scope="col"><%= when(d + 'T17:00:00Z').split(' ').slice(0, 3).join(' ') %></th><% }) %><th scope="col" class="r">Hours</th></tr></thead>
+    <tbody>
+      <% a.people.forEach(function (p) { %>
+      <tr>
+        <th scope="row" style="font:500 14px/20px var(--sans);color:var(--ink);position:static;background:none;text-align:left;white-space:normal"><%= p.name %><small style="font-weight:400"><%= p.roleLabel %></small></th>
+        <% p.days.forEach(function (c) { %>
+        <td style="vertical-align:top;font-size:13px;line-height:18px;min-width:120px">
+          <% if (c.leave) { %><span class="badge badge--warn"><%= LEAVE_KINDS[c.leave.kind] %></span><% } %>
+          <% if (c.planned.length) { %><span class="meta" style="display:block">Planned <%= fmtTime(c.planned[0].start_time) %>–<%= fmtTime(c.planned[c.planned.length - 1].end_time) %></span><% } %>
+          <% if (c.inAt) { %><span style="display:block">In <%= c.inAt %><%= c.outAt ? ' · out ' + c.outAt : '' %></span><span class="num" style="display:block;font-weight:600"><%= c.hours.toFixed(2) %> h</span><% } %>
+          <% if (c.note) { %><span style="display:block;color:var(--warn)"><%= c.note %></span><% } %>
+          <% if (!c.leave && !c.planned.length && !c.inAt) { %><span class="meta">–</span><% } %>
+        </td>
+        <% }) %>
+        <td class="r num"><b><%= p.total.toFixed(2) %></b><small><%= p.planned.toFixed(1) %> planned</small></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } %>
+<%- include('../partials/bottom') %>

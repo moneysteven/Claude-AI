@@ -1,0 +1,38 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Finance', lede: 'What the shop spends, with a reference for each payment.', tabs: tabs,
+  actions: '<a class="btn btn--secondary" href="' + csvLink(path, query) + '">' + icon('download') + 'CSV</a><a class="btn" href="/staff/finance/expenses/new">' + icon('plus') + 'Add an expense</a>' }) %>
+<%- include('../partials/period') %>
+<form class="table-tools" method="get" action="/staff/finance/expenses" role="search">
+  <input type="hidden" name="period" value="<%= per.period %>"><% if (per.period === 'custom') { %><input type="hidden" name="from" value="<%= per.from %>"><input type="hidden" name="to" value="<%= per.to %>"><% } %>
+  <div class="field"><label for="q">Search</label><input id="q" name="q" type="search" value="<%= q %>" placeholder="Description, paid to or reference"></div>
+  <div class="field field--narrow"><label for="category">Category</label><select id="category" name="category" data-autosubmit><option value="">All</option><% categories.forEach(function (c) { %><option <%= category === c ? 'selected' : '' %>><%= c %></option><% }) %></select></div>
+  <button class="btn btn--secondary" type="submit"><%- icon('search') %>Search</button>
+  <p class="table-tools__count">Total: <b class="num" style="color:var(--ink)"><%= money(totalCents) %></b></p>
+</form>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Expenses">
+  <table class="t t--cards">
+    <thead><tr>
+      <%- include('../partials/th', { spec: sort, key: 'date', label: 'Date', desc: true }) %>
+      <th scope="col">What for</th>
+      <%- include('../partials/th', { spec: sort, key: 'category', label: 'Category' }) %>
+      <th scope="col">Paid</th>
+      <%- include('../partials/th', { spec: sort, key: 'amount', label: 'Amount', cls: 'r', desc: true }) %>
+      <th scope="col"><span class="sr-only">Actions</span></th>
+    </tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr class="empty-row"><td colspan="6"><b>No expenses in this period.</b> Add rent, bills, transport and other spending with Add an expense.</td></tr><% } %>
+      <% rows.forEach(function (e) { %>
+      <tr>
+        <td class="num"><%= e.spent_on %></td>
+        <td data-label="What for"><%= e.description %><% if (e.paid_to || e.ref) { %><small><%= [e.paid_to, e.ref].filter(Boolean).join(' · ') %></small><% } %></td>
+        <td data-label="Category"><%= e.category %></td>
+        <td data-label="Paid"><%= e.method %><small><%= e.created_by %></small></td>
+        <td class="r num" data-label="Amount"><%= money(e.amount_cents) %></td>
+        <td class="actions"><a class="btn btn--text btn--sm" href="/staff/finance/expenses/<%= e.id %>/edit">Edit<span class="sr-only"> <%= e.description %></span></a></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/pager', { p: p }) %>
+<%- include('../partials/bottom') %>

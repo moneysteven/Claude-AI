@@ -1,0 +1,17 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Add a supplier invoice', back: { href: '/staff/finance/invoices', label: 'Invoices' } }) %>
+<% const fe = (k) => errors[k] ? 'is-invalid' : ''; %>
+<form class="panel narrow" method="post" action="/staff/finance/invoices" data-validate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="form-grid">
+    <div class="field full <%= fe('supplier_id') %>"><label for="supplier_id">Supplier</label><select id="supplier_id" name="supplier_id" required><option value="">Choose…</option><% suppliers.forEach(function (s) { %><option value="<%= s.id %>" <%= String(form.supplier_id) === String(s.id) ? 'selected' : '' %>><%= s.name %></option><% }) %></select><p class="field__error"><%= errors.supplier_id || '' %></p></div>
+    <div class="field <%= fe('ref') %>"><label for="ref">Their invoice number</label><input id="ref" name="ref" type="text" maxlength="60" required value="<%= form.ref || '' %>"><p class="field__error"><%= errors.ref || '' %></p></div>
+    <div class="field <%= fe('amount') %>"><label for="amount">Amount (J$)</label><input id="amount" name="amount" type="text" inputmode="decimal" required value="<%= form.amount || '' %>"><p class="field__error"><%= errors.amount || '' %></p></div>
+    <div class="field <%= fe('issued_on') %>"><label for="issued_on">Invoice date</label><input id="issued_on" name="issued_on" type="date" required value="<%= form.issued_on || '' %>"><p class="field__error"><%= errors.issued_on || '' %></p></div>
+    <div class="field <%= fe('due_on') %>"><label for="due_on">Due date<span class="hint">From the invoice. Optional.</span></label><input id="due_on" name="due_on" type="date" value="<%= form.due_on || '' %>"><p class="field__error"><%= errors.due_on || '' %></p></div>
+    <div class="field <%= fe('po') %>"><label for="po">Purchase order number<span class="hint">Optional</span></label><input id="po" name="po" type="text" inputmode="numeric" maxlength="10" value="<%= form.po || '' %>"><p class="field__error"><%= errors.po || '' %></p></div>
+    <div class="field"><label for="note">Note<span class="hint">Optional</span></label><input id="note" name="note" type="text" maxlength="300" value="<%= form.note || '' %>"></div>
+  </div>
+  <div class="form-actions"><button class="btn" type="submit">Save invoice</button><a class="btn btn--text" href="/staff/finance/invoices">Cancel</a></div>
+</form>
+<%- include('../partials/bottom') %>

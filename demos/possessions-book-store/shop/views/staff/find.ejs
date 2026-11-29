@@ -1,5 +1,5 @@
 <%- include('../partials/top') %>
-<div class="page__head" data-rise><div><h1>Find</h1><p class="lede">Search by order number, customer name or phone number.</p></div></div>
+<%- include('../partials/pagehead', { h: 'Find an order', lede: 'Search online orders and counter sales by number, customer name or phone number.' }) %>
 <form class="card narrow" method="get" action="/staff/find" role="search" data-find data-rise>
   <label for="q">Order number, name or phone</label>
   <input id="q" name="q" type="search" value="<%= q %>" autocomplete="off" autofocus>

@@ -1,0 +1,51 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Inventory', lede: 'Adjust stock when something is damaged, goes missing or turns up. Every change keeps its reason.', tabs: tabs }) %>
+<div class="grid grid--main">
+  <section class="panel" aria-labelledby="h-adj">
+    <div class="panel__head"><h2 class="panel__title" id="h-adj">Make an adjustment</h2></div>
+    <form method="post" action="/staff/inventory/adjust" data-validate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <%- include('../partials/picker', { mode: 'single', id: 'adj-pick', label: 'Item', item: item, required: true }) %>
+      <fieldset class="field" style="margin-top:16px"><legend style="font:500 14px/20px var(--sans);margin-bottom:6px">Reason</legend>
+        <div class="choice">
+          <% Object.keys(REASONS).forEach(function (k, i) { %><label><input type="radio" name="reason" value="<%= k %>" required <%= i === 0 ? 'data-after-pick' : '' %>><span><%= REASONS[k] %></span></label><% }) %>
+        </div>
+      </fieldset>
+      <div class="form-grid" style="margin-top:16px">
+        <div class="field"><label for="change">How many<span class="hint">Damaged and Missing take items off; Found adds them. For a correction, use − to take off, for example −2.</span></label><input id="change" name="change" type="number" step="1" min="-99999" max="99999" required inputmode="numeric"></div>
+        <div class="field"><label for="anote">What happened<span class="hint">Needed for Other. Helps everyone later.</span></label><input id="anote" name="note" type="text" maxlength="200"></div>
+      </div>
+      <div class="form-actions"><button class="btn" type="submit">Save adjustment</button></div>
+    </form>
+  </section>
+  <section class="panel" aria-labelledby="h-tip">
+    <div class="panel__head"><h2 class="panel__title" id="h-tip">When to use what</h2></div>
+    <dl class="kv" style="grid-template-columns:1fr">
+      <dt>Counting the whole shelf?</dt><dd>Use <a href="/staff/stock">Count</a>. It sets the number straight.</dd>
+      <dt>A delivery came in?</dt><dd>Use <a href="/staff/inventory/receive">Receive</a>, so it matches the purchase order.</dd>
+      <dt>A customer brought something back?</dt><dd>Use <a href="/staff/returns">Returns</a>, so the refund is recorded too.</dd>
+    </dl>
+  </section>
+</div>
+<section class="section" aria-labelledby="h-recent" style="margin-top:32px">
+  <div class="section__head"><h2 id="h-recent">Recent adjustments</h2><a href="/staff/inventory/losses">Damaged and missing</a></div>
+  <div class="tablewrap" tabindex="0" role="region" aria-label="Recent adjustments table">
+    <table class="t t--cards">
+      <thead><tr><th scope="col">Item</th><th scope="col">Reason</th><th scope="col" class="r">Change</th><th scope="col">When</th><th scope="col">By</th></tr></thead>
+      <tbody>
+        <% if (!recent.length) { %><tr class="empty-row"><td colspan="5"><b>No adjustments yet.</b> They show here with who made them and why.</td></tr><% } %>
+        <% recent.forEach(function (m) { %>
+        <tr>
+          <td class="t-link"><a href="/staff/inventory/item/<%= encodeURIComponent(m.product_id) %>"><%= m.name || m.product_id %></a><small><%= m.level || '' %></small></td>
+          <td data-label="Reason"><%= REASONS[m.reason] || m.reason %><% if (m.note) { %><small><%= m.note %></small><% } %></td>
+          <td class="r num" data-label="Change"><%= m.change > 0 ? '+' + m.change : '−' + Math.abs(m.change) %></td>
+          <td data-label="When"><%= rel(m.at) %></td>
+          <td data-label="By"><%= m.user_name %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <%- include('../partials/pager', { p: p }) %>
+</section>
+<%- include('../partials/bottom', { scripts: ['picker.js'] }) %>

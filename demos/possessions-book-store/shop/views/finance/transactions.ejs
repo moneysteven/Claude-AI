@@ -1,0 +1,36 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Finance', lede: 'Every sale, refund, return and expense in the period.', tabs: tabs,
+  actions: '<a class="btn btn--secondary" href="' + csvLink(path, query) + '">' + icon('download') + 'Spreadsheet (CSV)</a>' }) %>
+<%- include('../partials/period') %>
+<form class="table-tools" method="get" action="/staff/finance/transactions" role="search">
+  <input type="hidden" name="period" value="<%= per.period %>"><% if (per.period === 'custom') { %><input type="hidden" name="from" value="<%= per.from %>"><input type="hidden" name="to" value="<%= per.to %>"><% } %>
+  <div class="field"><label for="q">Name or number</label><input id="q" name="q" type="search" value="<%= q %>" autocomplete="off"></div>
+  <div class="field field--narrow"><label for="type">Show</label><select id="type" name="type" data-autosubmit><option value="">Everything</option><option value="sale" <%= type === 'sale' ? 'selected' : '' %>>All sales</option><option value="store" <%= type === 'store' ? 'selected' : '' %>>Counter sales</option><option value="online" <%= type === 'online' ? 'selected' : '' %>>Online sales</option><option value="return" <%= type === 'return' ? 'selected' : '' %>>Returns</option><option value="refund" <%= type === 'refund' ? 'selected' : '' %>>Online refunds</option><option value="expense" <%= type === 'expense' ? 'selected' : '' %>>Expenses</option></select></div>
+  <button class="btn btn--secondary" type="submit"><%- icon('search') %>Search</button>
+  <p class="table-tools__count">Net for these: <b class="num" style="color:var(--ink)"><%= money(net) %></b></p>
+</form>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Transactions">
+  <table class="t t--cards">
+    <thead><tr>
+      <%- include('../partials/th', { spec: sort, key: 'at', label: 'When', desc: true }) %>
+      <th scope="col">What</th>
+      <%- include('../partials/th', { spec: sort, key: 'who', label: 'Who' }) %>
+      <th scope="col">How</th>
+      <%- include('../partials/th', { spec: sort, key: 'amount', label: 'Amount', cls: 'r', desc: true }) %>
+    </tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr class="empty-row"><td colspan="5"><b>No transactions in this period.</b> Try a longer period.</td></tr><% } %>
+      <% rows.forEach(function (r) { const lab = { sale: r.channel === 'store' ? 'Counter sale' : 'Online sale', refund: 'Online refund', return: 'Return', expense: 'Expense' }[r.type]; %>
+      <tr>
+        <td><%= r.type === 'expense' ? when(r.at).split(',')[0] : when(r.at) %></td>
+        <td data-label="What"><% if (r.type === 'expense') { %><a href="/staff/finance/expenses/<%= r.ref_id %>/edit"><%= lab %></a><% } else if (r.type === 'return') { %><%= lab %> <span class="num"><%= r.number %></span><% } else { %><a href="/staff/orders/<%= r.ref_id %>"><%= lab %> <span class="num">#<%= r.number %></span></a><% } %></td>
+        <td data-label="Who"><%= r.who %></td>
+        <td data-label="How"><%= r.type === 'expense' ? r.payment_method : r.channel === 'store' || r.type === 'return' ? r.payment_method : r.provider === 'test' ? 'Online (test)' : 'Online card' %></td>
+        <td class="r num" data-label="Amount" style="<%= r.amount < 0 ? 'color:var(--danger)' : '' %>"><%= money(r.amount) %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/pager', { p: p }) %>
+<%- include('../partials/bottom') %>

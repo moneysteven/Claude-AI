@@ -7,11 +7,8 @@
   const rangeText = f.range === 'all' ? 'All time' : f.from === f.to ? when(f.from + 'T17:00:00Z').split(',')[0] : f.from + ' to ' + f.to;
 %>
 <div class="wrap">
-  <%- include('../partials/flash') %>
-  <div class="head">
-    <div><h1>Orders &amp; money</h1><p><%= rangeText %>. Jamaica time.</p></div>
-    <a class="btn btn--sm" href="/owner/orders?<%= qs({ format: 'csv' }) %>"><%- icon('download') %>Download spreadsheet (CSV)</a>
-  </div>
+  <%- include('../partials/pagehead', { h: 'Finance', lede: 'Every online order and counter sale, with its status and payment reference. ' + rangeText + ', Jamaica time.', tabs: tabs,
+    actions: '<a class="btn btn--secondary" href="/owner/orders?' + qs({ format: 'csv' }) + '">' + icon('download') + 'Spreadsheet (CSV)</a>' }) %>
 
   <form class="filters" method="get" action="/owner/orders" aria-label="Filter orders">
     <nav class="seg" aria-label="Dates">

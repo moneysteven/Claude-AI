@@ -1,0 +1,12 @@
+<%# Page heading: title, one line of help, actions; optional back link and section tabs %>
+<% if (typeof back !== 'undefined' && back) { %><a class="crumb" href="<%= back.href %>"><%- icon('chevron-left') %><%= back.label %></a><% } %>
+<div class="page-head">
+  <div><h1><%= h %></h1><% if (typeof lede !== 'undefined' && lede) { %><p class="lede"><%= lede %></p><% } %></div>
+  <% if (typeof actions !== 'undefined' && actions) { %><div class="page-head__actions"><%- actions %></div><% } %>
+</div>
+<% if (typeof tabs !== 'undefined' && tabs && tabs.length > 1) { %>
+<nav class="tabs" aria-label="<%= h %>">
+  <% tabs.forEach(function (t) { %><a href="<%= t.href %>" <%- t.here ? 'aria-current="page"' : '' %>><%= t.label %><% if (t.count) { %><span class="count"><%= t.count %></span><% } %></a><% }) %>
+</nav>
+<% } %>
+<%- include('flash') %>

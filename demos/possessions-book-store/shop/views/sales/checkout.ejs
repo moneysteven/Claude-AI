@@ -1,0 +1,79 @@
+<%- include('../partials/top') %>
+<% if (done) { const o = done.order; const change = o.tendered_cents != null ? o.tendered_cents - o.total_cents : null; %>
+<%- include('../partials/pagehead', { h: 'Checkout', lede: 'Sale complete.' }) %>
+<div class="grid grid--main" data-done>
+  <section class="panel paid-box" aria-labelledby="done-h">
+    <span class="task__icon is-ok" style="margin:0 auto;width:48px;height:48px"><%- icon('check') %></span>
+    <h2 id="done-h" style="margin-top:12px">Sale #<%= o.number %> is paid</h2>
+    <p class="big"><%= money(o.total_cents) %></p>
+    <p class="meta"><%= o.payment_method %><%= o.customer_id ? ' · ' + o.customer_name : '' %> · <%= clock(o.paid_at) %></p>
+    <% if (change !== null) { %><div class="alert alert--ok" style="justify-content:center;margin:16px 0 0"><p>Give <b class="num"><%= money(change) %></b> change from <span class="num"><%= money(o.tendered_cents) %></span>.</p></div><% } %>
+    <div class="row-actions" style="justify-content:center;margin-top:20px">
+      <a class="btn btn--lg" href="/staff/checkout" autofocus data-new-sale><%- icon('cart') %>New sale</a>
+      <a class="btn btn--secondary btn--lg" href="/staff/orders/<%= o.id %>/receipt" target="_blank" rel="noopener"><%- icon('printer') %>Receipt</a>
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="items-h">
+    <div class="panel__head"><h2 class="panel__title" id="items-h">Items</h2><span class="meta"><%= pl(done.items.reduce(function (a, i) { return a + i.qty; }, 0), 'item') %></span></div>
+    <table class="lines"><tbody><% done.items.forEach(function (i) { %><tr><td class="qty"><%= i.qty %></td><td><%= i.name %><small><%= lvl(i.level) %></small></td><td class="num" style="text-align:right"><%= money(i.line_cents) %></td></tr><% }) %></tbody></table>
+  </section>
+</div>
+<% } else { %>
+<%- include('../partials/pagehead', { h: 'Checkout', lede: 'Scan or search for each item, then take payment.',
+  actions: (pickups && can(user, 'pickup') ? '<a class="btn btn--secondary" href="/staff/pickup">' + icon('hand') + 'Pickups waiting <span class="badge badge--warn" style="margin-left:4px">' + pickups + '</span></a>' : '') + (can(user, 'returns') ? '<a class="btn btn--secondary" href="/staff/returns/new">' + icon('undo') + 'Return</a>' : '') }) %>
+<div class="pos" data-pos>
+  <section aria-labelledby="find-h">
+    <h2 class="sr-only" id="find-h">Find items</h2>
+    <form class="scanbar" data-scan role="search" onsubmit="return false">
+      <div class="field"><%- icon('scan') %><label class="sr-only" for="scan">Scan a barcode, or type a title</label><input id="scan" type="search" autocomplete="off" spellcheck="false" placeholder="Scan a barcode, or type a title" autofocus></div>
+      <button class="btn btn--secondary btn--lg" type="button" data-camera hidden><%- icon('camera') %><span>Camera</span></button>
+    </form>
+    <p class="meta" data-scan-msg aria-live="polite" style="min-height:18px;margin-top:6px"></p>
+    <div class="camera" data-camera-box hidden><video playsinline muted></video><div class="row-actions" style="position:absolute;right:8px;bottom:8px"><button class="btn btn--secondary btn--sm" type="button" data-camera-stop>Stop camera</button></div></div>
+    <div class="results" data-results role="group" aria-label="Matching items"></div>
+    <div class="empty panel" data-results-empty style="margin-top:12px"><b>Scan a barcode or type a title.</b>Matching items appear here. Tap one to add it to the sale.</div>
+    <section class="section" style="margin-top:32px" aria-labelledby="mine-h">
+      <div class="section__head"><h2 id="mine-h">Your sales today</h2></div>
+      <% if (!mine.length) { %><p class="empty--small">None yet. Each sale you complete is listed here, with its receipt.</p><% } else { %>
+      <div class="tablewrap"><table class="t t--cards"><thead><tr><th scope="col">Sale</th><th scope="col">Time</th><th scope="col">Paid by</th><th scope="col" class="r">Total</th><th scope="col"><span class="sr-only">Receipt</span></th></tr></thead><tbody>
+        <% mine.forEach(function (o) { %><tr><td class="num">#<%= o.number %><small><%= o.customer_id ? o.customer_name : 'Walk-in' %></small></td><td data-label="Time"><%= clock(o.paid_at) %></td><td data-label="Paid by"><%= o.payment_method %></td><td class="r num" data-label="Total"><%= money(o.total_cents) %></td><td class="actions"><a class="btn btn--text btn--sm" href="/staff/orders/<%= o.id %>/receipt" target="_blank" rel="noopener">Receipt<span class="sr-only"> for sale <%= o.number %></span></a></td></tr><% }) %>
+      </tbody></table></div>
+      <% } %>
+    </section>
+  </section>
+  <a class="cart-peek" href="#cart-h" data-peek hidden><span><b data-peek-count></b><span class="num" data-peek-total></span></span><span>Review and pay <%- icon('chevron-right') %></span></a>
+  <aside class="panel cart" aria-labelledby="cart-h">
+    <div class="cart__head"><h2 class="panel__title" id="cart-h" tabindex="-1">Sale <span class="meta" data-count></span></h2><button class="btn btn--text btn--sm" type="button" data-clear hidden>Clear</button></div>
+    <ul class="cart__lines" data-lines aria-live="polite" aria-label="Items in this sale"></ul>
+    <p class="cart__empty" data-empty>Nothing in the sale yet.</p>
+    <form class="cart__foot" method="post" action="/staff/checkout" data-sale-form>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="cart" value="[]">
+      <input type="hidden" name="customer_id" value="">
+      <div class="cust-pick" data-cust style="margin:0 0 12px">
+        <button class="btn btn--text btn--sm" type="button" data-cust-open style="padding:0"><%- icon('user') %>Add a customer (optional)</button>
+        <div data-cust-find hidden>
+          <label for="cust-q" style="font-size:13px">Customer<span class="hint">Name or phone number. Leave it for a walk-in.</span></label>
+          <input id="cust-q" type="search" autocomplete="off" placeholder="Name or phone">
+          <div class="suggest" data-cust-list hidden></div>
+        </div>
+        <div data-cust-new hidden style="margin-top:8px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface)">
+          <div class="field"><label for="nc-name" style="font-size:13px">Name</label><input id="nc-name" type="text" maxlength="80" autocomplete="off"></div>
+          <div class="field"><label for="nc-phone" style="font-size:13px">Phone<span class="hint">Optional</span></label><input id="nc-phone" type="tel" maxlength="30" autocomplete="off"></div>
+          <p class="inline-error" data-nc-err hidden></p>
+          <div class="row-actions" style="margin-top:10px"><button class="btn btn--sm" type="button" data-nc-save>Save customer</button><button class="btn btn--text btn--sm" type="button" data-nc-cancel>Cancel</button></div>
+        </div>
+        <div class="chosen" data-cust-chosen hidden><span><b data-cust-name></b><span class="meta" data-cust-phone style="display:block"></span></span><button class="btn btn--text btn--sm" type="button" data-cust-clear>Remove</button></div>
+      </div>
+      <div class="cart__total"><span>Total</span><span class="num" data-total>J$0.00</span></div>
+      <fieldset style="margin-top:14px"><legend style="font:500 14px/20px var(--sans);margin-bottom:6px">Paid by</legend>
+        <div class="choice"><% methods.forEach(function (m, i) { %><label><input type="radio" name="method" value="<%= m %>" required <%= i === 0 ? 'checked' : '' %>><span><%- icon(/card/i.test(m) ? 'card' : 'wallet') %><%= m %></span></label><% }) %></div>
+      </fieldset>
+      <div class="field" data-cash style="margin-top:12px"><label for="tendered">Cash given<span class="hint">Optional. Shows the change.</span></label><input id="tendered" name="tendered" type="text" inputmode="decimal" autocomplete="off" placeholder="For example 5000"></div>
+      <div class="cart__row" data-change-row hidden><span>Change</span><b class="num" data-change></b></div>
+      <button class="btn btn--lg btn--block" type="submit" style="margin-top:14px" data-pay disabled><%- icon('check') %>Complete sale</button>
+    </form>
+  </aside>
+</div>
+<% } %>
+<%- include('../partials/bottom', { scripts: ['pos.js'] }) %>

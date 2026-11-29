@@ -1,0 +1,42 @@
+<%- include('../partials/top') %>
+<% const c = customer; %>
+<%- include('../partials/pagehead', { h: c.name, lede: [c.phone ? displayPhone(c.phone) : 'No phone on file', c.email].filter(Boolean).join(' · '), back: { href: '/staff/customers', label: 'Customers' },
+  actions: (c.phone ? '<a class="btn btn--secondary" href="https://wa.me/' + c.phone + '" target="_blank" rel="noopener">' + icon('whatsapp') + 'WhatsApp</a>' : '') + (can(user, 'customers.edit') ? '<a class="btn btn--secondary" href="/staff/customers/' + c.id + '/edit">' + icon('edit') + 'Edit</a>' : '') + (can(user, 'cases') ? '<a class="btn" href="/staff/inquiries/new?customer=' + c.id + '">' + icon('inbox') + 'New inquiry</a>' : '') }) %>
+<div class="kpis" style="margin-bottom:24px">
+  <div class="kpi"><p class="kpi__label">Purchases</p><p class="kpi__value num"><%= c.orders %></p><p class="kpi__sub">Online and at the counter</p></div>
+  <div class="kpi"><p class="kpi__label">Spent</p><p class="kpi__value num"><%= money(c.spent) %></p><p class="kpi__sub">Before any returns</p></div>
+  <div class="kpi"><p class="kpi__label">Last purchase</p><p class="kpi__value" style="font-size:18px"><%= c.last_at ? rel(c.last_at) : 'None yet' %></p><p class="kpi__sub">Customer since <%= when(c.created_at).split(',')[0] %></p></div>
+  <div class="kpi <%= c.open_cases ? 'is-attn' : '' %>"><p class="kpi__label">Open inquiries</p><p class="kpi__value num"><%= c.open_cases %></p><p class="kpi__sub"><%= pl(cases.length, 'in total', 'in total') %></p></div>
+</div>
+<div class="grid grid--side">
+  <div class="stack">
+    <section class="panel panel--flush" aria-labelledby="h-orders">
+      <div class="panel__head"><h2 class="panel__title" id="h-orders">Purchases</h2></div>
+      <div class="tablewrap" style="border:0;border-radius:0"><table class="t t--cards">
+        <thead><tr><th scope="col">Sale</th><th scope="col">Where</th><th scope="col">Status</th><th scope="col" class="r">Total</th><th scope="col">When</th></tr></thead>
+        <tbody>
+          <% if (!orders.length) { %><tr class="empty-row"><td colspan="5">No purchases yet.</td></tr><% } %>
+          <% orders.forEach(function (o) { %><tr><td class="t-link num"><a href="/staff/orders/<%= o.id %>">#<%= o.number %></a></td><td data-label="Where"><%= o.channel === 'store' ? 'Counter · ' + o.payment_method : 'Online' %></td><td data-label="Status"><%- include('../partials/status', { s: o.status }) %></td><td class="r num" data-label="Total"><%= money(o.total_cents) %></td><td data-label="When"><%= rel(o.created_at) %></td></tr><% }) %>
+        </tbody></table></div>
+    </section>
+    <% if (returns.length) { %>
+    <section class="panel panel--flush" aria-labelledby="h-ret">
+      <div class="panel__head"><h2 class="panel__title" id="h-ret">Returns</h2></div>
+      <ul class="tasks"><% returns.forEach(function (r) { %><li class="task"><span class="task__icon"><%- icon('undo') %></span><span class="task__body"><span class="task__title"><a href="/staff/returns/<%= r.id %>">Return <%= r.number %></a> from #<%= r.order_number %></span><span class="task__meta"><%= r.reason %> · <%= money(r.total_cents) %> · <%= rel(r.requested_at) %></span></span></li><% }) %></ul>
+    </section>
+    <% } %>
+  </div>
+  <div class="stack">
+    <section class="panel" aria-labelledby="h-notes">
+      <div class="panel__head"><h2 class="panel__title" id="h-notes">Notes</h2><% if (can(user, 'customers.edit')) { %><a href="/staff/customers/<%= c.id %>/edit">Edit</a><% } %></div>
+      <p style="white-space:pre-line;color:var(--ink-2)"><%= c.notes || 'No notes yet.' %></p>
+    </section>
+    <section class="panel panel--flush" aria-labelledby="h-cases">
+      <div class="panel__head"><h2 class="panel__title" id="h-cases">Inquiries</h2></div>
+      <% if (!cases.length) { %><p class="empty--small" style="padding:16px 20px">No inquiries from this customer.</p><% } else { %>
+      <ul class="tasks"><% cases.forEach(function (k) { %><li class="task"><span class="task__icon <%= k.status === 'resolved' ? 'is-ok' : 'is-warn' %>"><%- icon('inbox') %></span><span class="task__body"><span class="task__title"><a href="/staff/inquiries/<%= k.id %>"><%= k.subject %></a></span><span class="task__meta"><%= KINDS[k.kind] %> · <%= CSTATUS[k.status] %> · <%= rel(k.updated_at) %></span></span></li><% }) %></ul>
+      <% } %>
+    </section>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

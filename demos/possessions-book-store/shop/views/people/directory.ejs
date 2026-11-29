@@ -1,0 +1,40 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'People', lede: 'Everyone who works here, how to reach them, and who is in today.', tabs: tabs,
+  actions: can(user, 'accounts') ? '<a class="btn btn--secondary" href="/owner/staff">' + icon('key') + 'Logins and PINs</a>' : '' }) %>
+<% if (tasks.length) { %>
+<section class="panel panel--flush" style="margin-bottom:24px" aria-labelledby="h-tasks">
+  <div class="panel__head"><h2 class="panel__title" id="h-tasks">To sort out</h2></div>
+  <ul class="tasks"><% tasks.filter(function (t) { return !t.ownerOnly || can(user, 'accounts'); }).forEach(function (t) { %><li class="task"><span class="task__icon is-<%= t.tone %>"><%- icon(t.icon) %></span><span class="task__body"><span class="task__title"><%= t.title %></span><% if (t.meta) { %><span class="task__meta"><%= t.meta %></span><% } %></span><span class="task__end"><a class="btn btn--secondary btn--sm" href="<%= t.href %>"><%= t.action %></a></span></li><% }) %></ul>
+</section>
+<% } %>
+<form class="table-tools" method="get" action="/staff/people" role="search">
+  <div class="field"><label for="q">Search</label><input id="q" name="q" type="search" value="<%= q %>" placeholder="Name, role or phone"></div>
+  <label class="check" style="min-height:40px;padding:8px 12px;align-self:flex-end"><input type="checkbox" name="off" value="1" <%= off ? 'checked' : '' %> data-autosubmit><span>Include switched-off accounts</span></label>
+  <button class="btn btn--secondary" type="submit"><%- icon('search') %>Search</button>
+</form>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Staff directory">
+  <table class="t t--cards">
+    <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Phone and email</th><th scope="col">Today</th><th scope="col">Next shift</th><% if (can(user, 'people.edit')) { %><th scope="col"><span class="sr-only">Edit</span></th><% } %></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr class="empty-row"><td colspan="6">Nobody matches.</td></tr><% } %>
+      <% rows.forEach(function (u) { %>
+      <tr>
+        <td><div class="cell-title"><span class="avatar" aria-hidden="true"><%= u.name.replace(/\s*\(demo\)\s*$/i, '').split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase() %></span><span><b style="font-weight:500"><%= u.name %></b><small><%= u.staff_no ? 'Staff ID ' + u.staff_no : 'No staff ID' %><%= u.started_on ? ' · since ' + u.started_on : '' %><%= u.active ? '' : ' · switched off' %></small></span></div></td>
+        <td data-label="Role"><%= u.roleLabel %><%= u.can_return && u.role !== 'owner' ? '' : '' %></td>
+        <td data-label="Contact"><% if (u.phone) { %><a class="num" href="tel:+<%= u.phone %>"><%= displayPhone(u.phone) %></a><% } else { %><span class="meta">No phone</span><% } %><% if (u.email) { %><small><%= u.email %></small><% } %></td>
+        <td data-label="Today"><% if (u.away) { %><span class="badge badge--warn"><%= LEAVE_KINDS[u.away.kind] %> leave</span><% } else if (u.shift) { %><span class="badge badge--ok">In since <%= clock(u.shift.clock_in) %></span><% } else { %><span class="meta">Not in</span><% } %></td>
+        <td data-label="Next shift"><%= u.next ? u.next.day + ', ' + fmtTime(u.next.start_time) + '–' + fmtTime(u.next.end_time) : '–' %></td>
+        <% if (can(user, 'people.edit')) { %><td class="actions"><details class="more" style="margin:0"><summary>Contact details</summary>
+          <form method="post" action="/staff/people/<%= u.id %>/contact" class="stack-sm" style="min-width:240px;text-align:left" data-validate>
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="field"><label for="ph-<%= u.id %>">Phone</label><input id="ph-<%= u.id %>" name="phone" type="tel" maxlength="30" value="<%= u.phone ? displayPhone(u.phone) : '' %>"></div>
+            <div class="field"><label for="em-<%= u.id %>">Email</label><input id="em-<%= u.id %>" name="email" type="email" maxlength="120" value="<%= u.email %>"></div>
+            <div class="field"><label for="st-<%= u.id %>">Started on</label><input id="st-<%= u.id %>" name="started_on" type="date" value="<%= u.started_on %>"></div>
+            <button class="btn btn--sm" type="submit">Save</button>
+          </form></details></td><% } %>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/bottom') %>

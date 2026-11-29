@@ -1,0 +1,34 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Return ' + r.number, lede: 'From ' + (r.channel === 'store' ? 'counter sale' : 'online order') + ' #' + r.order_number + ' · ' + r.customer_name, back: { href: '/staff/returns', label: 'Returns' } }) %>
+<div class="grid grid--main">
+  <section class="panel" aria-labelledby="h-items">
+    <div class="panel__head"><h2 class="panel__title" id="h-items">Items</h2><span class="badge badge--<%= r.status === 'requested' ? 'warn' : r.status === 'done' ? 'ok' : 'plain' %>"><%= STATUS[r.status] %></span></div>
+    <table class="lines"><tbody>
+      <% items.forEach(function (i) { %><tr><td class="qty"><%= i.qty %></td><td><%= i.name %><small><%= i.restock ? 'Good: back on the shelf' : 'Damaged: not resold' %></small></td><td class="num" style="text-align:right"><%= money(i.qty * i.unit_cents) %></td></tr><% }) %>
+    </tbody></table>
+    <p class="cart__total" style="margin-top:12px"><span>Refund</span><span class="num"><%= money(r.total_cents) %></span></p>
+  </section>
+  <section class="panel" aria-labelledby="h-det">
+    <div class="panel__head"><h2 class="panel__title" id="h-det">Details</h2></div>
+    <dl class="kv">
+      <dt>Reason</dt><dd><%= r.reason %></dd>
+      <dt>Refund by</dt><dd><%= r.refund_method %></dd>
+      <dt>Started by</dt><dd><%= r.requested_by %>, <%= when(r.requested_at) %></dd>
+      <% if (r.decided_by) { %><dt><%= r.status === 'declined' ? 'Declined by' : 'Approved by' %></dt><dd><%= r.decided_by %>, <%= when(r.decided_at) %></dd><% } %>
+      <% if (r.decision_note) { %><dt>Note</dt><dd><%= r.decision_note %></dd><% } %>
+    </dl>
+    <div class="row-actions" style="margin-top:16px"><a class="btn btn--secondary btn--sm" href="/staff/orders/<%= r.order_id %>/receipt" target="_blank" rel="noopener"><%- icon('receipt') %>Original receipt</a></div>
+    <% if (r.status === 'requested' && canProcess) { %>
+    <hr>
+    <h3>Approve or decline</h3>
+    <form method="post" action="/staff/returns/<%= r.id %>/decide" style="margin-top:12px" data-confirm="This refunds <%= money(r.total_cents) %> by <%= r.refund_method.toLowerCase() %> and puts good items back on the shelf." data-confirm-title="Approve this return?" data-confirm-ok="Approve" data-confirm-safe>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="field"><label for="note">Note<span class="hint">Needed when you decline.</span></label><input id="note" name="note" type="text" maxlength="300"></div>
+      <div class="form-actions"><button class="btn" name="decision" value="approve" type="submit">Approve and refund</button><button class="btn btn--danger" name="decision" value="decline" type="submit" formnovalidate>Decline</button></div>
+    </form>
+    <% } else if (r.status === 'requested') { %>
+    <p class="alert alert--warn" style="margin:16px 0 0">Waiting for the manager. Don’t give any money back yet.</p>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/bottom') %>

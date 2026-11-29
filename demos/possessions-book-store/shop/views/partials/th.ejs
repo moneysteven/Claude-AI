@@ -1,0 +1,1 @@
+<% const sh = sortHead(path, query, spec, key, typeof desc !== 'undefined' && desc); %><th scope="col" class="<%= typeof cls !== 'undefined' ? cls : '' %>" aria-sort="<%= sh.aria %>"><a href="<%= sh.href %>"><%= label %><%- icon(sh.active ? (sh.desc ? 'arrow-down' : 'arrow-up') : 'sort') %></a></th>

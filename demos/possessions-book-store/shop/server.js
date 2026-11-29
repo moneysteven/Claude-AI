@@ -12,6 +12,9 @@ const util = require('./lib/util');
 const { STATUS_LINE } = require('./lib/receipts');
 const { icon, STATUS_ICON } = require('./lib/icons');
 const covers = require('./lib/covers');
+const roles = require('./lib/roles');
+const list = require('./lib/list');
+const { navBadges } = require('./lib/badges');
 
 const STATUS_LABEL = {
   pending: 'Not paid yet', paid: 'To prepare', ready: 'Bagged', collected: 'Handed over',
@@ -76,13 +79,16 @@ function createApp({ db, cfg = defaultCfg }) {
   app.use(auth.loadUser(db));
   app.use((req, res, next) => {
     // the signed-in person's first name, initials, shift and unread notes (for the header and nav)
+    res.locals.navBadges = null;
     if (req.user) {
       const staffLib = require('./lib/staff');
+      const unread = require('./lib/announce').unreadCount(db, req.user.id);
       res.locals.me = {
-        first: staffLib.firstName(req.user.name), initials: staffLib.initials(req.user.name), duty: req.user.duty || 'counter',
+        first: staffLib.firstName(req.user.name), initials: staffLib.initials(req.user.name), role: roles.roleOf(req.user),
         shift: staffLib.openShift(db, req.user.id) || null,
-        unread: require('./lib/announce').unreadCount(db, req.user.id),
+        unread,
       };
+      if (/^\/(staff|owner)/.test(req.path) && req.method === 'GET') res.locals.navBadges = navBadges(db, req.user, unread);
     } else res.locals.me = null;
     Object.assign(res.locals, {
       cfg, shop: cfg.shop, money: (c) => util.money(c, cfg.currency), when: util.when, ago: util.ago, rel: util.rel, relLower: util.relLower, clock: util.clock, pl: util.pl,
@@ -90,6 +96,10 @@ function createApp({ db, cfg = defaultCfg }) {
       // "Primary (Grades 1–6)": the bracket never breaks across lines
       lvl: (l) => String(l || '').replace(/\(([^)]*)\)/, (m) => m.replace(/ /g, '\u00a0').replace(/[–-]/g, '$&\u2060')),
       testMode: cfg.paymentProvider === 'test', path: req.path, query: req.query,
+      can: roles.can, roleOf: roles.roleOf, roleLabel: roles.roleLabel, landing: roles.landing, navFor: roles.navFor, navKeyFor: roles.navKeyFor, tabsFor: roles.tabsFor, ROLES: roles.ROLES,
+      qsWith: list.qsWith, sortHead: list.sortHead,
+      csvLink: (p, q, over = {}) => { const u = list.qsWith(p, q, over); return u + (u.includes('?') ? '&' : '?') + 'format=csv'; },
+      searchHint: (u) => [roles.can(u, 'find') && 'orders', roles.can(u, 'customers') && 'customers', (roles.can(u, 'inventory') || roles.can(u, 'checkout')) && 'books', roles.can(u, 'purchasing') && 'suppliers', roles.can(u, 'people') && 'staff'].filter(Boolean).reduce((a, w, i, all) => a + (i === 0 ? '' : i === all.length - 1 ? ' or ' : ', ') + w, 'Search ') || 'Search',
     });
     next();
   });
@@ -108,6 +118,16 @@ function createApp({ db, cfg = defaultCfg }) {
   app.use(express.static(cfg.siteDir, { index: false, maxAge: cfg.production ? '1d' : 0 }));
 
   app.use('/', require('./routes/public'));
+  app.use('/staff/inventory', require('./routes/inventory'));
+  const sales = require('./routes/sales');
+  app.use('/staff/checkout', sales.checkout);
+  app.use('/staff/returns', sales.returns);
+  const cs = require('./routes/customers');
+  app.use('/staff/customers', cs.customers);
+  app.use('/staff/inquiries', cs.inquiries);
+  app.use('/staff/purchasing', require('./routes/purchasing'));
+  app.use('/staff/finance', require('./routes/finance'));
+  app.use('/staff/people', require('./routes/people'));
   app.use('/staff', require('./routes/staff'));
   app.use('/owner', require('./routes/owner'));
 

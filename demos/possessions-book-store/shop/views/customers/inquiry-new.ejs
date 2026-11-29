@@ -1,0 +1,21 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'New inquiry', back: { href: '/staff/inquiries', label: 'Inquiries' } }) %>
+<form class="panel narrow" method="post" action="/staff/inquiries" data-validate>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <fieldset class="field <%= errors.kind ? 'is-invalid' : '' %>"><legend style="font:500 14px/20px var(--sans);margin-bottom:6px">Kind</legend>
+    <div class="choice"><% Object.keys(KINDS).forEach(function (k) { %><label><input type="radio" name="kind" value="<%= k %>" required <%= form.kind === k ? 'checked' : '' %>><span><%= KINDS[k] %></span></label><% }) %></div>
+    <p class="field__error"><%= errors.kind || '' %></p>
+  </fieldset>
+  <div class="field <%= errors.subject ? 'is-invalid' : '' %>" style="margin-top:16px"><label for="subject">Subject</label><input id="subject" name="subject" type="text" maxlength="120" required minlength="3" value="<%= form.subject || '' %>" placeholder="For example: Grade 4 maths book not in stock"><p class="field__error"><%= errors.subject || '' %></p></div>
+  <div class="field" style="margin-top:16px"><label for="details">Details<span class="hint">What the customer said, and anything promised.</span></label><textarea id="details" name="details" maxlength="2000"><%= form.details || '' %></textarea></div>
+  <div class="form-grid" style="margin-top:16px">
+    <div class="field">
+      <% if (customer) { %><label>Customer</label><input type="hidden" name="customer_id" value="<%= customer.id %>"><p class="chosen" style="padding:8px 12px;border:1px solid var(--border);border-radius:8px"><b><%= customer.name %></b><% if (customer.phone) { %> · <%= displayPhone(customer.phone) %><% } %></p>
+      <% } else { %><label for="custq">Customer<span class="hint">Optional. Find them on <a href="/staff/customers">Customers</a> and use New inquiry there to link them.</span></label><input id="custq" type="text" disabled value="Not linked"><% } %>
+    </div>
+    <div class="field <%= errors.order ? 'is-invalid' : '' %>"><label for="order">Sale or order number<span class="hint">Optional</span></label><input id="order" name="order" type="text" inputmode="numeric" maxlength="10" value="<%= form.order || '' %>"><p class="field__error"><%= errors.order || '' %></p></div>
+  </div>
+  <div class="field" style="margin-top:16px"><label for="assigned_to">Who’s handling it</label><select id="assigned_to" name="assigned_to"><option value="">Nobody yet</option><% staffList.forEach(function (u) { %><option value="<%= u.id %>" <%= String(form.assigned_to) === String(u.id) ? 'selected' : '' %>><%= u.name %></option><% }) %></select></div>
+  <div class="form-actions"><button class="btn" type="submit">Save inquiry</button><a class="btn btn--secondary" href="/staff/inquiries">Cancel</a></div>
+</form>
+<%- include('../partials/bottom') %>

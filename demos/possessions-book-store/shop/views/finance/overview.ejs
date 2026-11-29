@@ -1,0 +1,43 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Finance', lede: 'Money in and out for the period you choose. Jamaica time.', tabs: tabs,
+  actions: '<a class="btn btn--secondary" href="/staff/finance/reports' + (query.period ? '?period=' + query.period : '') + '">' + icon('chart') + 'Reports</a><a class="btn" href="/staff/finance/expenses/new">' + icon('plus') + 'Add an expense</a>' }) %>
+<%- include('../partials/period') %>
+<% const pct = (a, b) => b > 0 ? Math.round(((a - b) / b) * 100) : null; const dSales = pct(sum.sales.cents, prev.sales.cents); %>
+<div class="kpis" style="margin-bottom:24px">
+  <div class="kpi"><p class="kpi__label">Sales</p><p class="kpi__value num"><%= money(sum.sales.cents) %></p><p class="kpi__sub"><%= pl(sum.sales.n, 'sale') %><% if (dSales !== null) { %> · <span class="delta delta--<%= dSales > 0 ? 'up' : dSales < 0 ? 'down' : '' %>"><%= dSales > 0 ? '+' : '' %><%= dSales %>% on the period before</span><% } %></p></div>
+  <div class="kpi"><p class="kpi__label">Refunds and returns</p><p class="kpi__value num"><%= money(sum.moneyBack) %></p><p class="kpi__sub"><%= pl(sum.refunds.n + sum.returns.n, 'refund') %></p></div>
+  <a class="kpi" href="/staff/finance/expenses?period=<%= per.period %>&from=<%= per.from %>&to=<%= per.to %>"><p class="kpi__label">Expenses</p><p class="kpi__value num"><%= money(sum.expenses.cents) %></p><p class="kpi__sub"><%= pl(sum.expenses.n, 'expense') %> recorded</p></a>
+  <div class="kpi"><p class="kpi__label">Sales less refunds and expenses</p><p class="kpi__value num" style="<%= sum.net < 0 ? 'color:var(--danger)' : '' %>"><%= money(sum.net) %></p><p class="kpi__sub">Stock bought is in invoices, not here</p></div>
+</div>
+<div class="grid grid--main">
+  <section class="panel" aria-labelledby="h-chart">
+    <div class="panel__head"><h2 class="panel__title" id="h-chart">Sales, <%= per.from === per.to ? when(per.from + 'T17:00:00Z').split(',')[0] : 'by ' + (chart.cols[0] && chart.cols[0].month ? 'month' : 'day') %></h2><span class="meta"><%= money(sum.store.cents) %> counter · <%= money(sum.online.cents) %> online</span></div>
+    <%- include('../partials/saleschart', { chart: chart }) %>
+    <% if (testMode) { %><p class="meta" style="margin-top:10px">Online payments are in test mode: practice payments, no real money.</p><% } %>
+  </section>
+  <div class="stack">
+    <section class="panel panel--flush" aria-labelledby="h-todo">
+      <div class="panel__head"><h2 class="panel__title" id="h-todo">Needs attention</h2></div>
+      <ul class="tasks">
+        <% if (bills.overdue.n) { %><li class="task"><span class="task__icon is-danger"><%- icon('file') %></span><span class="task__body"><span class="task__title"><%= pl(bills.overdue.n, 'supplier invoice') %> overdue</span><span class="task__meta num"><%= money(bills.overdue.cents) %></span></span><span class="task__end"><a class="btn btn--secondary btn--sm" href="/staff/finance/invoices?status=overdue">Pay</a></span></li><% } %>
+        <% if (bills.dueSoon.n) { %><li class="task"><span class="task__icon is-warn"><%- icon('calendar') %></span><span class="task__body"><span class="task__title"><%= pl(bills.dueSoon.n, 'invoice') %> due in the next 7 days</span><span class="task__meta num"><%= money(bills.dueSoon.cents) %></span></span><span class="task__end"><a class="btn btn--secondary btn--sm" href="/staff/finance/invoices">View</a></span></li><% } %>
+        <% if (!cashToday.saved && cashToday.sales.n) { %><li class="task"><span class="task__icon is-info"><%- icon('wallet') %></span><span class="task__body"><span class="task__title">Today’s cash-up not done yet</span><span class="task__meta"><%= pl(cashToday.sales.n, 'cash sale') %> today</span></span><span class="task__end"><a class="btn btn--secondary btn--sm" href="/staff/finance/cash">Cash up</a></span></li><% } %>
+        <% if (unmatched) { %><li class="task"><span class="task__icon is-info"><%- icon('card') %></span><span class="task__body"><span class="task__title"><%= pl(unmatched, 'card payment') %> not matched to a payout</span><span class="task__meta">Match them when the money reaches the bank</span></span><span class="task__end"><a class="btn btn--secondary btn--sm" href="/staff/finance/cash#payouts">Match</a></span></li><% } %>
+        <% if (!bills.overdue.n && !bills.dueSoon.n && (cashToday.saved || !cashToday.sales.n) && !unmatched) { %><li class="task task--done"><span class="task__icon is-ok"><%- icon('check') %></span><span class="task__body"><span class="task__title">Nothing waiting</span><span class="task__meta">Bills, cash-up and payouts are up to date.</span></span></li><% } %>
+      </ul>
+    </section>
+    <section class="panel" aria-labelledby="h-method">
+      <div class="panel__head"><h2 class="panel__title" id="h-method">How customers paid</h2></div>
+      <% if (!sum.byMethod.length) { %><p class="meta">No sales in this period.</p><% } else { const mx = Math.max.apply(null, sum.byMethod.map(function (m) { return m.cents; })); %>
+      <ul class="hbars"><% sum.byMethod.forEach(function (m) { %><li><span><%= m.method === 'Online' ? 'Online' : 'Counter · ' + m.method %><small><%= pl(m.n, 'sale') %></small></span><span class="track"><span class="fill" style="width:<%= Math.max(2, m.cents / mx * 70).toFixed(1) %>%"></span><span class="v"><%= money(m.cents) %></span></span></li><% }) %></ul>
+      <% } %>
+    </section>
+    <section class="panel" aria-labelledby="h-exp">
+      <div class="panel__head"><h2 class="panel__title" id="h-exp">Expenses by category</h2><a href="/staff/finance/expenses">All expenses</a></div>
+      <% if (!sum.expByCat.length) { %><p class="meta">No expenses recorded in this period.</p><% } else { const mx = sum.expByCat[0].cents; %>
+      <ul class="hbars"><% sum.expByCat.slice(0, 6).forEach(function (e) { %><li><span><%= e.category %></span><span class="track"><span class="fill" style="width:<%= Math.max(2, e.cents / mx * 70).toFixed(1) %>%;background:var(--chart-2)"></span><span class="v"><%= money(e.cents) %></span></span></li><% }) %></ul>
+      <% } %>
+    </section>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

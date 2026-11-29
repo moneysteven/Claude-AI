@@ -1,0 +1,27 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Purchasing', lede: 'Orders to suppliers, from draft to delivery.', tabs: tabs, actions: '<a class="btn" href="/staff/purchasing/new">' + icon('plus') + 'New purchase order</a>' }) %>
+<% if (counts.submitted && can(user, 'purchasing.approve')) { %><div class="alert alert--warn"><%- icon('alert') %><p><b><%= pl(counts.submitted, 'purchase order') %></b> <%= counts.submitted === 1 ? 'is' : 'are' %> waiting for your approval. <a href="/staff/purchasing?status=submitted">Review</a></p></div><% } %>
+<div class="spread" style="margin-bottom:12px">
+  <nav class="seg" aria-label="Show"><% [['open', 'Open', (counts.submitted || 0) + (counts.approved || 0) + (counts.sent || 0) + (counts.partial || 0)], ['submitted', 'Waiting for approval', counts.submitted], ['draft', 'Drafts', counts.draft], ['history', 'History'], ['all', 'All']].forEach(function (x) { %><a href="<%= qsWith('/staff/purchasing', query, { status: x[0], page: '' }) %>" aria-current="<%= status === x[0] %>"><%= x[1] %><%= x[2] ? ' · ' + x[2] : '' %></a><% }) %></nav>
+  <form method="get" action="/staff/purchasing" role="search" class="row"><input type="hidden" name="status" value="<%= status %>"><label class="sr-only" for="q">Search purchase orders</label><input id="q" name="q" type="search" value="<%= q %>" placeholder="Supplier or PO number" style="width:240px"><button class="btn btn--secondary" type="submit"><%- icon('search') %><span class="sr-only">Search</span></button></form>
+</div>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Purchase orders">
+  <table class="t t--cards">
+    <thead><tr><th scope="col">Order</th><th scope="col">Supplier</th><th scope="col">Status</th><th scope="col" class="r">Units</th><th scope="col" class="r">Value</th><th scope="col">Expected</th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr class="empty-row"><td colspan="6"><b>No purchase orders here.</b> Start one with New purchase order, or from Reorder.</td></tr><% } %>
+      <% rows.forEach(function (o) { %>
+      <tr>
+        <td class="t-link num"><a href="/staff/purchasing/<%= o.id %>">PO <%= o.number %></a><small><%= o.created_by %>, <%= rel(o.created_at) %></small></td>
+        <td data-label="Supplier"><%= o.supplier_name %></td>
+        <td data-label="Status"><span class="badge badge--<%= BADGE[o.status] %>"><%= STATUS[o.status] %></span></td>
+        <td class="r num" data-label="Units"><%= o.status === 'partial' || o.status === 'received' ? o.received_units + ' of ' + o.units : o.units %></td>
+        <td class="r num" data-label="Value"><%= o.total_cents ? money(o.total_cents) : '–' %></td>
+        <td data-label="Expected"><%= o.expected_on || '–' %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/pager', { p: p }) %>
+<%- include('../partials/bottom') %>

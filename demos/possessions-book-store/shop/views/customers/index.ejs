@@ -1,0 +1,34 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Customers', lede: 'Everyone who has bought online or been added at the counter.',
+  actions: (can(user, 'customers.edit') ? '<a class="btn" href="/staff/customers/new">' + icon('plus') + 'New customer</a>' : '') }) %>
+<form class="table-tools" method="get" action="/staff/customers" role="search">
+  <div class="field"><label for="q">Name, phone or email</label><input id="q" name="q" type="search" value="<%= q %>" autocomplete="off" placeholder="For example Brown or 0142"></div>
+  <input type="hidden" name="sort" value="<%= sort.raw %>">
+  <button class="btn btn--secondary" type="submit"><%- icon('search') %>Search</button>
+  <% if (q) { %><a class="btn btn--text" href="/staff/customers">Clear</a><% } %>
+</form>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Customers">
+  <table class="t t--cards">
+    <thead><tr>
+      <%- include('../partials/th', { spec: sort, key: 'name', label: 'Customer' }) %>
+      <th scope="col">Phone</th>
+      <%- include('../partials/th', { spec: sort, key: 'orders', label: 'Purchases', cls: 'r', desc: true }) %>
+      <%- include('../partials/th', { spec: sort, key: 'spent', label: 'Spent', cls: 'r', desc: true }) %>
+      <%- include('../partials/th', { spec: sort, key: 'last', label: 'Last purchase', desc: true }) %>
+    </tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr class="empty-row"><td colspan="5"><b><%= q ? 'No customer matches “' + q + '”.' : 'No customers yet.' %></b><%= q ? ' Try part of the name, or the last 4 digits of the phone.' : ' They appear here after their first online order or counter sale.' %></td></tr><% } %>
+      <% rows.forEach(function (c) { %>
+      <tr>
+        <td class="t-link"><a href="/staff/customers/<%= c.id %>"><%= c.name %></a><% if (c.open_cases) { %> <span class="badge badge--warn"><%= pl(c.open_cases, 'open inquiry', 'open inquiries') %></span><% } %><% if (c.email) { %><small><%= c.email %></small><% } %></td>
+        <td class="num" data-label="Phone"><%= c.phone ? displayPhone(c.phone) : '–' %></td>
+        <td class="r num" data-label="Purchases"><%= c.orders %></td>
+        <td class="r num" data-label="Spent"><%= money(c.spent) %></td>
+        <td data-label="Last purchase"><%= c.last_at ? rel(c.last_at) : '–' %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/pager', { p: p }) %>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,29 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: s.name, lede: [s.contact, s.phone && s.phone.length === 11 ? displayPhone(s.phone) : s.phone, s.email].filter(Boolean).join(' · ') || 'No contact details yet', back: { href: '/staff/purchasing/suppliers', label: 'Suppliers' },
+  actions: '<a class="btn btn--secondary" href="/staff/purchasing/suppliers/' + s.id + '/edit">' + icon('edit') + 'Edit</a><a class="btn" href="/staff/purchasing/new?supplier=' + s.id + '">' + icon('plus') + 'New purchase order</a>' }) %>
+<% if (!s.active) { %><div class="alert alert--info"><%- icon('info') %><p>This supplier is archived.</p></div><% } %>
+<div class="grid grid--side">
+  <div class="stack">
+    <section class="panel panel--flush" aria-labelledby="h-pos">
+      <div class="panel__head"><h2 class="panel__title" id="h-pos">Purchase orders</h2></div>
+      <% if (!pos.length) { %><p class="empty--small" style="padding:16px 20px">No purchase orders yet.</p><% } else { %>
+      <ul class="tasks"><% pos.forEach(function (o) { %><li class="task"><span class="task__body"><span class="task__title"><a class="num" href="/staff/purchasing/<%= o.id %>">PO <%= o.number %></a></span><span class="task__meta"><%= rel(o.created_at) %> · <span class="num"><%= money(o.total_cents) %></span></span></span><span class="task__end"><span class="badge badge--<%= BADGE[o.status] %>"><%= STATUS[o.status] %></span></span></li><% }) %></ul>
+      <% } %>
+    </section>
+    <section class="panel panel--flush" aria-labelledby="h-items">
+      <div class="panel__head"><h2 class="panel__title" id="h-items">Items usually bought here</h2><span class="meta"><%= items.length %></span></div>
+      <% if (!items.length) { %><p class="empty--small" style="padding:16px 20px">Set the usual supplier on an item’s page in Inventory, or receive a delivery from this supplier.</p><% } else { %>
+      <ul class="tasks"><% items.forEach(function (p) { %><li class="task"><%- include('../partials/thumb', { it: p }) %><span class="task__body"><span class="task__title"><a href="/staff/inventory/item/<%= encodeURIComponent(p.id) %>"><%= p.name %></a></span><span class="task__meta"><%= p.level %></span></span><span class="task__end"><%- include('../partials/stockbadge', { p: p }) %></span></li><% }) %></ul>
+      <% } %>
+    </section>
+  </div>
+  <div class="stack">
+    <section class="panel" aria-labelledby="h-det">
+      <div class="panel__head"><h2 class="panel__title" id="h-det">Details</h2></div>
+      <dl class="kv"><dt>Address</dt><dd><%= s.address || '–' %></dd><dt>Notes</dt><dd style="white-space:pre-line"><%= s.notes || '–' %></dd></dl>
+    </section>
+    <% if (invoices.length) { %><section class="panel" aria-labelledby="h-inv"><div class="panel__head"><h2 class="panel__title" id="h-inv">Unpaid invoices</h2></div><% invoices.forEach(function (i) { %><p><%= i.ref %> · <span class="num"><%= money(i.amount_cents) %></span><%= i.due_on ? ' · due ' + i.due_on : '' %></p><% }) %></section><% } %>
+    <form method="post" action="/staff/purchasing/suppliers/<%= s.id %>/active" <%- s.active ? 'data-confirm="Archived suppliers are hidden from lists. Their orders and invoices stay." data-confirm-title="Archive this supplier?" data-confirm-ok="Archive"' : '' %>><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="active" value="<%= s.active ? '0' : '1' %>"><button class="btn btn--text" type="submit"><%= s.active ? 'Archive supplier' : 'Restore supplier' %></button></form>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

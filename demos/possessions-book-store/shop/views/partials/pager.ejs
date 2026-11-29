@@ -1,0 +1,12 @@
+<%# Page links under a table: "Showing 26–50 of 140", Previous, Next %>
+<% if (p.total > 0) { %>
+<nav class="pager" aria-label="Pages">
+  <span>Showing <span class="num"><%= p.from %>–<%= p.to %></span> of <span class="num"><%= p.total %></span></span>
+  <% if (p.pages > 1) { %>
+  <span class="pager__links">
+    <% if (p.page > 1) { %><a href="<%= qsWith(path, query, { page: p.page - 1 }) %>" rel="prev"><%- icon('chevron-left') %>Previous</a><% } else { %><span class="is-off"><%- icon('chevron-left') %>Previous</span><% } %>
+    <% if (p.page < p.pages) { %><a href="<%= qsWith(path, query, { page: p.page + 1 }) %>" rel="next">Next<%- icon('chevron-right') %></a><% } else { %><span class="is-off">Next<%- icon('chevron-right') %></span><% } %>
+  </span>
+  <% } %>
+</nav>
+<% } %>

@@ -3,21 +3,30 @@
   const bareB = typeof bare !== 'undefined' && bare;
   const glassB = bareB || (signedB && /^\/(staff|owner)/.test(path));
 %>
-<% if (glassB && !bareB) { %>
+<% if (glassB && !bareB) { const tabsB = tabsFor(user); const hereB = navKeyFor(path); %>
     </main>
   </div>
 </div>
-<dialog class="keys card" id="keys" aria-labelledby="keys-h">
-  <div class="spread"><h2 id="keys-h">Keyboard shortcuts</h2><button class="icon-btn" type="button" data-close aria-label="Close"><%- icon('close') %></button></div>
-  <dl class="kv" style="margin-top:12px">
-    <dt><kbd>/</kbd></dt><dd>Find an order</dd>
-    <dt><kbd>P</kbd></dt><dd>Pickup</dd>
-    <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Next or previous order</dd>
-    <dt><kbd>Enter</kbd></dt><dd>Open the order</dd>
-    <dt><kbd>B</kbd></dt><dd>Mark the open order as bagged</dd>
-    <dt><kbd>Esc</kbd></dt><dd>Close</dd>
-    <dt><kbd>?</kbd></dt><dd>This list</dd>
-  </dl>
+<nav class="tabbar" aria-label="Main places">
+  <% tabsB.forEach(function (it) { const b = navBadges && navBadges[it.key]; %>
+  <a href="<%= it.href %>" <%- hereB === it.key ? 'aria-current="page"' : '' %>><%- icon(it.icon) %><span><%= it.label.replace('Online orders', 'Orders').replace('Products & prices', 'Prices') %></span><% if (b && (b.n || b.dot)) { %><span class="dot" aria-label="<%= b.label %>"></span><% } %></a>
+  <% }) %>
+  <button type="button" data-nav-open aria-controls="side" aria-expanded="false"><%- icon('menu') %><span>Menu</span></button>
+</nav>
+<dialog class="dialog keys" id="keys" aria-labelledby="keys-h">
+  <div class="dialog__body">
+    <div class="spread"><h2 id="keys-h">Keyboard shortcuts</h2><button class="icon-btn" type="button" data-close aria-label="Close"><%- icon('close') %></button></div>
+    <dl class="kv">
+      <dt><kbd>/</kbd></dt><dd>Search</dd>
+      <% if (can(user, 'checkout')) { %><dt><kbd>N</kbd></dt><dd>New sale (checkout)</dd><% } %>
+      <% if (can(user, 'pickup')) { %><dt><kbd>P</kbd></dt><dd>Pickup</dd><% } %>
+      <% if (can(user, 'orders')) { %><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Next or previous online order</dd><dt><kbd>Enter</kbd></dt><dd>Open the order</dd><% } %>
+      <dt><kbd>[</kbd></dt><dd>Collapse or expand the menu</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close</dd>
+      <dt><kbd>?</kbd></dt><dd>This list</dd>
+    </dl>
+  </div>
+  <div class="dialog__actions"></div>
 </dialog>
 <% } else if (glassB) { %>
 </main>
@@ -28,7 +37,15 @@
   <a href="tel:<%= shop.phoneTel %>"><%= shop.phone %></a> · <a href="<%= shop.whatsappLink %>">WhatsApp <%= shop.whatsapp %></a>
 </footer>
 <% } %>
-<% if (glassB) { %><script src="/shop-assets/glass.js" defer></script><% } %>
-<% if (typeof scripts !== 'undefined') { scripts.filter(function (s) { return s !== 'dash.js' && s !== 'glass.js'; }).forEach(function (s) { %><script src="/shop-assets/<%= s %>" defer></script><% }) } %>
+<% if (glassB) { %>
+<dialog class="dialog" id="confirm" aria-labelledby="confirm-h" aria-describedby="confirm-p">
+  <form method="dialog">
+    <div class="dialog__body"><h2 id="confirm-h">Are you sure?</h2><p id="confirm-p"></p></div>
+    <div class="dialog__actions"><button class="btn btn--secondary" value="cancel" data-confirm-cancel>Cancel</button><button class="btn btn--danger-solid" value="ok" data-confirm-ok>Yes</button></div>
+  </form>
+</dialog>
+<script src="/shop-assets/ui.js" defer></script>
+<% } %>
+<% if (typeof scripts !== 'undefined') { scripts.filter(function (s) { return !/^(dash|glass|ui)\.js$/.test(s); }).forEach(function (s) { %><script src="/shop-assets/<%= s %>" defer></script><% }) } %>
 </body>
 </html>

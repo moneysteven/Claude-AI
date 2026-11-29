@@ -1,0 +1,35 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Search', lede: q ? (total ? pl(total, 'result') + ' for “' + q + '”' : 'Nothing found for “' + q + '”') : 'Find ' + searchHint(user).replace(/^Search /, '') + '.' }) %>
+<form class="scanbar" method="get" action="/staff/search" role="search" style="margin-bottom:24px;max-width:720px">
+  <div class="field"><%- icon('search') %><label class="sr-only" for="q">Search</label><input id="q" name="q" type="search" value="<%= q %>" autocomplete="off" autofocus placeholder="<%= searchHint(user) %>"></div>
+  <button class="btn btn--lg" type="submit">Search</button>
+</form>
+<% if (q && !total) { %><div class="panel empty"><b>No matches.</b>Try fewer letters, the last 4 digits of a phone number, or a sale number.</div><% } %>
+<div class="grid grid--2">
+  <% if (r.orders && r.orders.length) { %>
+  <section class="panel panel--flush" aria-labelledby="h-o"><div class="panel__head"><h2 class="panel__title" id="h-o">Sales and orders</h2></div>
+    <ul class="tasks"><% r.orders.forEach(function (o) { %><li class="task"><span class="task__icon"><%- icon(o.channel === 'store' ? 'cart' : 'bag') %></span><span class="task__body"><span class="task__title"><a href="/staff/orders/<%= o.id %>">#<%= o.number %> · <%= o.customer_name %></a></span><span class="task__meta"><%= o.channel === 'store' ? 'Counter sale' : 'Online' %> · <%= rel(o.created_at) %> · <%= money(o.total_cents) %></span></span><span class="task__end"><%- include('../partials/status', { s: o.status }) %></span></li><% }) %></ul>
+  </section>
+  <% } %>
+  <% if (r.customers && r.customers.length) { %>
+  <section class="panel panel--flush" aria-labelledby="h-c"><div class="panel__head"><h2 class="panel__title" id="h-c">Customers</h2></div>
+    <ul class="tasks"><% r.customers.forEach(function (c) { %><li class="task"><span class="task__icon"><%- icon('user') %></span><span class="task__body"><span class="task__title"><a href="/staff/customers/<%= c.id %>"><%= c.name %></a></span><span class="task__meta"><%= c.phone ? displayPhone(c.phone) : 'No phone' %><%= c.email ? ' · ' + c.email : '' %></span></span></li><% }) %></ul>
+  </section>
+  <% } %>
+  <% if (r.items && r.items.length) { %>
+  <section class="panel panel--flush" aria-labelledby="h-i"><div class="panel__head"><h2 class="panel__title" id="h-i">Books and items</h2></div>
+    <ul class="tasks"><% r.items.forEach(function (p) { %><li class="task"><%- include('../partials/thumb', { it: p }) %><span class="task__body"><span class="task__title"><% if (can(user, 'inventory')) { %><a href="/staff/inventory/item/<%= encodeURIComponent(p.id) %>"><%= p.name %></a><% } else { %><%= p.name %><% } %></span><span class="task__meta"><%= lvl(p.level) %> · <%= p.price_cents ? money(p.price_cents) : 'No price' %></span></span><span class="task__end"><%- include('../partials/stockbadge', { p: p }) %></span></li><% }) %></ul>
+  </section>
+  <% } %>
+  <% if (r.suppliers && r.suppliers.length) { %>
+  <section class="panel panel--flush" aria-labelledby="h-s"><div class="panel__head"><h2 class="panel__title" id="h-s">Suppliers</h2></div>
+    <ul class="tasks"><% r.suppliers.forEach(function (s) { %><li class="task"><span class="task__icon"><%- icon('building') %></span><span class="task__body"><span class="task__title"><a href="/staff/purchasing/suppliers/<%= s.id %>"><%= s.name %></a></span><span class="task__meta"><%= s.contact || 'No contact person' %></span></span></li><% }) %></ul>
+  </section>
+  <% } %>
+  <% if (r.staff && r.staff.length) { %>
+  <section class="panel panel--flush" aria-labelledby="h-p"><div class="panel__head"><h2 class="panel__title" id="h-p">Staff</h2></div>
+    <ul class="tasks"><% r.staff.forEach(function (u) { %><li class="task"><span class="task__icon"><%- icon('id') %></span><span class="task__body"><span class="task__title"><a href="/staff/people?q=<%= encodeURIComponent(u.name) %>"><%= u.name %></a></span><span class="task__meta"><%= u.roleLabel %><%= u.phone ? ' · ' + displayPhone(u.phone) : '' %></span></span></li><% }) %></ul>
+  </section>
+  <% } %>
+</div>
+<%- include('../partials/bottom') %>

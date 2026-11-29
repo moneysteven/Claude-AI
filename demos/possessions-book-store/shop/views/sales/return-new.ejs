@@ -1,0 +1,59 @@
+<%- include('../partials/top') %>
+<% if (!info) { %>
+<%- include('../partials/pagehead', { h: 'Returns', lede: 'Find the sale on the customer’s receipt: the sale or order number, or their phone number.', tabs: tabs }) %>
+<form class="table-tools" method="get" action="/staff/returns/new" role="search">
+  <div class="field" style="max-width:480px"><label for="q">Sale number, name or phone</label><input id="q" name="q" type="search" value="<%= q %>" placeholder="For example 1046" autofocus autocomplete="off"></div>
+  <button class="btn" type="submit"><%- icon('search') %>Find the sale</button>
+</form>
+<% if (q) { %>
+<div class="panel panel--flush">
+  <% if (!found.length) { %><p class="empty"><b>No sale matches “<%= q %>”.</b> Check the number on the receipt, or search by the customer’s phone.</p><% } else { %>
+  <ul class="tasks">
+    <% found.forEach(function (o) { %>
+    <li class="task"><span class="task__icon"><%- icon(o.channel === 'store' ? 'cart' : 'bag') %></span><span class="task__body"><span class="task__title num">#<%= o.number %> · <%= o.customer_name %></span><span class="task__meta"><%= o.channel === 'store' ? 'Counter sale' : 'Online order' %> · <%= when(o.paid_at) %> · <%= money(o.total_cents) %></span></span>
+      <span class="task__end"><% if (o.status === 'collected') { %><a class="btn btn--secondary btn--sm" href="/staff/returns/new?order=<%= o.id %>">Choose<span class="sr-only"> sale <%= o.number %></span></a><% } else { %><span class="meta">Not handed over yet</span><% } %></span></li>
+    <% }) %>
+  </ul>
+  <% } %>
+</div>
+<% } %>
+<% } else { const o = info.order; const any = info.lines.some(function (l) { return l.left > 0; }); %>
+<%- include('../partials/pagehead', { h: 'Return from #' + o.number, lede: (o.channel === 'store' ? 'Counter sale' : 'Online order') + ' · ' + o.customer_name + ' · paid ' + when(o.paid_at) + (o.channel === 'store' ? ' by ' + o.payment_method.toLowerCase() : ''), back: { href: '/staff/returns/new', label: 'Find another sale' } }) %>
+<% if (!canProcess) { %><div class="alert alert--info"><%- icon('info') %><p>The manager approves this return before any money goes back. Tell the customer it’s being checked.</p></div><% } %>
+<% if (!any) { %><div class="panel empty"><b>Everything from this sale has already been returned.</b></div><% } else { %>
+<form class="stack" method="post" action="/staff/returns" data-validate data-confirm="<%= canProcess ? 'This records the refund and, for items in good condition, puts them back on the shelf.' : 'This sends the return to the manager for approval.' %>" data-confirm-title="<%= canProcess ? 'Record this return?' : 'Send for approval?' %>" data-confirm-ok="<%= canProcess ? 'Record return' : 'Send for approval' %>" data-confirm-safe>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <input type="hidden" name="order_id" value="<%= o.id %>">
+  <div class="tablewrap" tabindex="0" role="region" aria-label="Items on this sale">
+    <table class="t t--cards picker-lines">
+      <thead><tr><th scope="col">Item</th><th scope="col" class="r">Price</th><th scope="col" class="r">Can return</th><th scope="col">Coming back</th><th scope="col">Condition</th></tr></thead>
+      <tbody>
+      <% info.lines.forEach(function (l) { %>
+        <tr>
+          <td><%= l.name %><small><%= lvl(l.level) %><%= l.returned ? ' · ' + l.returned + ' already returned' : '' %></small></td>
+          <td class="r num" data-label="Price"><%= money(l.unit_cents) %></td>
+          <td class="r num" data-label="Can return"><%= l.left %> of <%= l.qty %></td>
+          <td data-label="Coming back"><input type="hidden" name="line" value="<%= l.line %>"><label class="sr-only" for="rq-<%= l.line %>">How many <%= l.name %> are coming back</label><input class="qty-in" id="rq-<%= l.line %>" name="qty" type="number" min="0" max="<%= l.left %>" step="1" inputmode="numeric" value="0" <%= l.left ? '' : 'disabled' %> data-price="<%= l.unit_cents %>"></td>
+          <td data-label="Condition"><label class="sr-only" for="rc-<%= l.line %>">Condition of <%= l.name %></label><select id="rc-<%= l.line %>" name="restock" <%= l.left ? '' : 'disabled' %>><option value="1">Good: back on the shelf</option><option value="0">Damaged: don’t resell</option></select></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <div class="form-grid">
+    <div class="field"><label for="reason">Why is it coming back?<span class="hint">For example “Wrong grade” or “Pages missing”.</span></label><input id="reason" name="reason" type="text" required minlength="3" maxlength="300"></div>
+    <fieldset class="field"><legend style="font:500 14px/20px var(--sans);margin-bottom:6px">Refund by</legend><div class="choice"><% methods.forEach(function (m, i) { %><label><input type="radio" name="method" value="<%= m %>" required <%= i === 0 ? 'checked' : '' %>><span><%= m %></span></label><% }) %></div></fieldset>
+  </div>
+  <p class="cart__total" style="max-width:420px"><span>Refund</span><span class="num" data-refund>J$0.00</span></p>
+  <div class="form-actions"><button class="btn btn--lg" type="submit"><%- icon('undo') %><%= canProcess ? 'Record return and refund' : 'Send for approval' %></button><a class="btn btn--secondary btn--lg" href="/staff/returns">Cancel</a></div>
+</form>
+<script>
+  (function () {
+    var f = document.currentScript.previousElementSibling, out = f.querySelector('[data-refund]');
+    function sum() { var t = 0; f.querySelectorAll('input[name=qty]').forEach(function (i) { t += (Number(i.value) || 0) * Number(i.getAttribute('data-price')); }); out.textContent = 'J$' + (t / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }); }
+    f.addEventListener('input', sum); sum();
+  })();
+</script>
+<% } %>
+<% } %>
+<%- include('../partials/bottom') %>

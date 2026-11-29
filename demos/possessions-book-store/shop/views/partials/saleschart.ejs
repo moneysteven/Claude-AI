@@ -1,0 +1,23 @@
+<%# Sales per day (or month), counter and online stacked. chart = dailyChart(series) %>
+<div class="chart" data-chart>
+  <div class="chart__plot">
+    <% chart.ticks.forEach(function (t) { %><div class="chart__grid" style="bottom:<%= t.pct %>%"><span><%= t.label %></span></div><% }) %>
+    <div class="chart__bars">
+      <% chart.cols.forEach(function (c, ci) { %>
+      <div class="chart__col" tabindex="0" role="img" aria-label="<%= c.label %>: <%= money(c.cents) %> (counter <%= money(c.store) %>, online <%= money(c.online) %>)" data-tip-title="<%= c.label %><%= c.isToday ? ' (today)' : '' %>" data-tip-value="<%= money(c.cents) %>" data-tip-sub="Counter <%= money(c.store).replace('.00', '') %> · Online <%= money(c.online).replace('.00', '') %>">
+        <% if (c.cents > 0) { %><div class="chart__stack" style="height:<%= c.pct.toFixed(2) %>%"><% if (c.store) { %><div class="chart__bar is-2" style="height:<%= (c.store / c.cents * 100).toFixed(2) %>%"></div><% } %><% if (c.online) { %><div class="chart__bar" style="height:<%= (c.online / c.cents * 100).toFixed(2) %>%"></div><% } %></div><% } %>
+        <% if (c.isMax) { %><span class="chart__val <%= ci >= chart.cols.length - 4 ? 'is-end' : ci < 3 ? 'is-start' : '' %>" style="bottom:<%= c.pct.toFixed(2) %>%"><%= money(c.cents).replace('.00', '') %></span><% } %>
+      </div>
+      <% }) %>
+    </div>
+  </div>
+  <div class="chart__x" aria-hidden="true"><% chart.cols.forEach(function (c) { %><span><% if (c.x) { %><b class="<%= c.x === 'wide' ? 'wide' : '' %>"><%= c.isToday ? 'Today' : c.short %></b><% } %></span><% }) %></div>
+  <div class="tip" role="presentation"><strong></strong><span></span></div>
+</div>
+<div class="spread" style="margin-top:12px"><p class="legend-inline"><span><i class="is-2"></i>At the counter</span><span><i></i>Online</span></p>
+<details class="more" style="margin:0"><summary>Show as a table</summary>
+  <div class="tablewrap" style="max-height:320px;overflow:auto;margin-top:8px" tabindex="0" role="region" aria-label="Sales as a table">
+    <table class="t"><thead><tr><th scope="col">Day</th><th scope="col" class="r">Counter</th><th scope="col" class="r">Online</th><th scope="col" class="r">Total</th></tr></thead>
+    <tbody><% chart.cols.slice().reverse().forEach(function (c) { %><tr><td><%= c.label %></td><td class="r"><%= money(c.store) %></td><td class="r"><%= money(c.online) %></td><td class="r"><%= money(c.cents) %></td></tr><% }) %></tbody></table>
+  </div>
+</details></div>

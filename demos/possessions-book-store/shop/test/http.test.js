@@ -110,8 +110,10 @@ test('order online, pay, bag, hand over', async (t) => {
   const owner = client(base);
   login = await owner.go('/staff/login');
   await owner.post('/staff/login', { _csrf: owner.csrfFrom(await login.text()), username: 'owner', password: 'owner-password-1' });
-  const overview = await (await owner.go('/owner')).text();
+  assert.equal((await owner.go('/owner')).headers.get('location'), '/staff/finance'); // the money overview now lives in Finance
+  const overview = await (await owner.go('/staff/finance')).text();
   assert.match(overview, /J\$5,000\.00/);
+  assert.equal((await staff.go('/staff/finance')).status, 403);
   const csv = await (await owner.go('/owner/orders?range=30&format=csv')).text();
   assert.match(csv, /Tamara Brown/);
   assert.match(csv, /5000\.00/);

@@ -1,0 +1,31 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Inquiries', lede: 'Questions, complaints and book requests, until each one is resolved.', actions: '<a class="btn" href="/staff/inquiries/new">' + icon('plus') + 'New inquiry</a>' }) %>
+<div class="spread" style="margin-bottom:12px">
+  <nav class="seg" aria-label="Status"><% [['active', 'Open and waiting'], ['open', 'Open'], ['waiting', 'Waiting on customer'], ['resolved', 'Resolved'], ['all', 'All']].forEach(function (x) { %><a href="<%= qsWith('/staff/inquiries', query, { status: x[0], page: '' }) %>" aria-current="<%= status === x[0] %>"><%= x[1] %></a><% }) %></nav>
+</div>
+<form class="table-tools" method="get" action="/staff/inquiries" role="search">
+  <input type="hidden" name="status" value="<%= status %>">
+  <div class="field"><label for="q">Search</label><input id="q" name="q" type="search" value="<%= q %>" placeholder="Subject, customer or number" autocomplete="off"></div>
+  <div class="field field--narrow"><label for="kind">Kind</label><select id="kind" name="kind" data-autosubmit><option value="">All kinds</option><% Object.keys(KINDS).forEach(function (k) { %><option value="<%= k %>" <%= kind === k ? 'selected' : '' %>><%= KINDS[k] %></option><% }) %></select></div>
+  <label class="check" style="min-height:40px;padding:8px 12px;align-self:flex-end"><input type="checkbox" name="mine" value="1" <%= mine ? 'checked' : '' %> data-autosubmit><span>Mine and unassigned</span></label>
+  <button class="btn btn--secondary" type="submit"><%- icon('search') %>Search</button>
+</form>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Inquiries">
+  <table class="t t--cards">
+    <thead><tr><th scope="col">Subject</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">With</th><th scope="col">Updated</th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %><tr class="empty-row"><td colspan="5"><b>Nothing here.</b> When a customer calls, messages or asks at the counter, add it with New inquiry.</td></tr><% } %>
+      <% rows.forEach(function (k) { %>
+      <tr>
+        <td class="t-link"><a href="/staff/inquiries/<%= k.id %>"><%= k.subject %></a><small><%= KINDS[k.kind] %> <%= k.number %><%= k.order_number ? ' · sale #' + k.order_number : '' %></small></td>
+        <td data-label="Customer"><%= k.customer_name || '–' %></td>
+        <td data-label="Status"><span class="badge badge--<%= k.status === 'open' ? 'warn' : k.status === 'waiting' ? 'info' : 'ok' %>"><%= STATUS[k.status] %></span></td>
+        <td data-label="With"><%= k.assignee || 'Nobody yet' %></td>
+        <td data-label="Updated"><%= rel(k.updated_at) %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/pager', { p: p }) %>
+<%- include('../partials/bottom') %>
