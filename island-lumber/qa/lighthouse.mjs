@@ -30,8 +30,10 @@ for (const [name, url] of PAGES) {
       fs.writeFileSync(path.join(OUT, `${name}-${formFactor}.html`), report);
       const a = lhr.audits;
       const score = (k) => Math.round((lhr.categories[k]?.score ?? 0) * 100);
-      const lcpEl = a['largest-contentful-paint-element']?.details?.items?.[0]?.items?.[0]?.node?.snippet
-        || a['largest-contentful-paint-element']?.details?.items?.[0]?.node?.snippet || '';
+      // Lighthouse 13 reports the LCP element in the LCP breakdown insight (older versions: its own audit).
+      const lcpNode = (a['lcp-breakdown-insight']?.details?.items || []).find((x) => x.type === 'node');
+      const lcpEl = lcpNode?.selector || lcpNode?.snippet
+        || a['largest-contentful-paint-element']?.details?.items?.[0]?.items?.[0]?.node?.snippet || '';
       rows.push({
         name, formFactor,
         performance: score('performance'), accessibility: score('accessibility'), bestPractices: score('best-practices'), seo: score('seo'),
@@ -98,6 +100,7 @@ const notes = rows.filter((r) => r.failing.length).map((r) => `- ${r.name} ${r.f
 fs.writeFileSync(path.join(OUT, 'summary.md'), `# Lighthouse results
 
 Production build served by \`vite preview\`; Lighthouse ${lighthouse.version ?? '13'} in headless Chromium without a GPU.
+Without a GPU the site starts in its lite tier here (static rings image, no WebGL), so on desktop the rings image is the LCP element; on a device with a GPU the rings are drawn by WebGL and the hero H1 is. On phones the four-line sub-line is larger than the two short H1 lines (both hero text, same first frame).
 Mobile = Lighthouse default (Moto G Power, simulated slow 4G, 4x CPU slowdown). Desktop = Lighthouse desktop preset.
 
 ${table}

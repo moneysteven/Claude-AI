@@ -60,7 +60,40 @@ verified fields only (6).
 
 ## Scores
 
-The final run is in progress; the numbers are added here when it finishes (and in `qa/lighthouse/summary.md`).
+Lighthouse 13 on the production build (`vite preview`), in headless Chromium **without a GPU**: the
+site detects that at start-up and runs its lite tier there (static rings image, no WebGL), so these
+numbers are for that path. Full table: `qa/lighthouse/summary.md`.
+
+| Page | Mobile: Performance / Accessibility / Best practices / SEO | Desktop: same four |
+|---|---|---|
+| Home | 98 / 100 / 100 / 100 | 97 / 100 / 100 / 100 |
+| /products/ | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| /pro/ | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| /careers/ | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+
+| Budget (section 5) | Target | Measured |
+|---|---|---|
+| LCP, mobile | under 2.5 s, hero text | 1.04 s on the home page (the hero sub-line, see deviation 7); 0.79–0.84 s on the other pages |
+| CLS | 0 | 0.000 on every page, mobile and desktop |
+| INP | under 200 ms | 91 ms (mobile run on the home page: menu open and close, lightbox open, next, close, sound on and off) |
+| TBT | under 200 ms | 28 ms at most (home, mobile) |
+| Lighthouse mobile | 85 or more, aim 90+ | 98 to 100 |
+| Accessibility, Best practices, SEO | 100 | 100 on every page |
+| JavaScript | 160 KB gzipped in total | 73 KB on first load; 98 KB with every lazy chunk (drag rail 16, WebGL 5, lightbox 2, form 1) |
+| CSS | under 35 KB gzipped | 10 KB, inlined in each page |
+
+Desktop home LCP is 1.21 s because, without a GPU, the static rings image is the largest element;
+with a GPU the rings are drawn by WebGL and the H1 is the LCP element.
+
+**Not verifiable here: 55 fps on real hardware.** This lab renders WebGL in software (SwiftShader),
+so frame rates at 4x CPU throttle on a real GPU could not be measured. The fps watchdog is in place:
+if the median frame time over 2 s exceeds 24 ms twice in a row, the page drops to the lite tier on
+its own.
+
+Other checks: Vitest 25 of 25 passed; the copy and media audit passed every check (148 copy strings
+found verbatim in the brief); no horizontal overflow on any page at 360, 390, 768, 1024, 1440 and
+1920 px; the screenshot runs (normal, reduced motion, WebGL off; desktop and mobile) logged no
+console errors.
 
 ## QA files
 
