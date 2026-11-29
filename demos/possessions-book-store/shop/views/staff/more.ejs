@@ -1,0 +1,8 @@
+<%- include('../partials/top') %>
+<div class="page__head" data-rise><h1>More</h1></div>
+<div class="grid grid--2">
+  <% [['/staff/stock', 'box', 'Stock count', 'Count what is on the shelf'], ['/staff/shift', 'clock', 'My shift', 'Clock in and out, breaks'], ['/owner/timesheets', 'table', 'Timesheets', 'Hours by person and day'], ['/staff/announcements', 'megaphone', 'Announcements', 'Notes for the team'], ['/owner', 'coins', 'Money', 'Sales, payments and refunds'], ['/owner/products', 'tag', 'Prices', 'Products, prices and counts'], ['/owner/staff', 'users', 'Staff accounts', 'Logins, kiosk IDs and PINs'], ['/owner/activity', 'activity', 'Activity', 'Everything that happened']].forEach(function (x) { %>
+  <a class="card is-lift" href="<%= x[0] %>" data-rise style="display:flex;gap:16px;align-items:center"><span class="icon-btn" aria-hidden="true" style="background:var(--card)"><%- icon(x[1]) %></span><span><b style="font-weight:600;display:block"><%= x[2] %></b><span class="meta"><%= x[3] %></span></span></a>
+  <% }) %>
+</div>
+<%- include('../partials/bottom') %>

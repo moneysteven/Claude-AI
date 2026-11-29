@@ -50,8 +50,8 @@ npm start
 
 Open http://localhost:3000 for the website, and http://localhost:3000/staff to sign in:
 
-- Owner: `owner` / `change-me-now-please` (created on first run in development only)
-- Staff: `andrea` / `staff-demo-pass`
+- Staff clock in at http://localhost:3000/staff/clock with a kiosk ID and PIN: Owner 1000/1000, Keisha (demo) 1001/1111, Andre (demo) 1002/2222, Tanisha (demo) 1003/3333. See `README-DASHBOARD.md`.
+- Owner password sign-in: `owner` / `change-me-now-please` (created on first run in development only)
 
 Demo orders use common Jamaican names with 876-555 numbers, which are fictional. Demo
 prices on the confirmed titles are marked "Sample" in the owner dashboard and "Sample
@@ -117,6 +117,10 @@ Money from card payments goes from Fygaro to the shop's bank account. Use
 **Owner → Money → Download spreadsheet** to match each payout to its orders.
 
 ## Staff dashboard at a glance
+
+The glass dashboard, clock-in kiosk, shifts, timesheets and announcements are described in
+**`README-DASHBOARD.md`**.
+
 
 | Screen | What it's for |
 | --- | --- |

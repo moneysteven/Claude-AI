@@ -1,0 +1,9 @@
+<%- include('../partials/top', { bare: true }) %>
+<div class="welcome">
+  <section class="welcome__panel" data-welcome data-to="<%= to %>" aria-live="polite">
+    <h1 class="welcome__hi">Welcome, <%= first %></h1>
+    <p class="welcome__sub"><%= since ? (back ? 'On shift since ' + since : 'Clocked in ' + since) : '' %></p>
+    <p style="margin-top:32px"><a class="btn" href="<%= to %>" data-go>Go to my dashboard</a></p>
+  </section>
+</div>
+<%- include('../partials/bottom', { bare: true, scripts: ['kiosk.js'] }) %>

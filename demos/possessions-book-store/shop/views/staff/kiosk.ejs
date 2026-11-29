@@ -1,0 +1,56 @@
+<%- include('../partials/top', { bare: true }) %>
+<%
+  const nowIso = new Date().toISOString();
+  const hm = clock(nowIso).split(' ');
+  const dateText = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Jamaica', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace(',', '');
+%>
+<div class="kiosk">
+  <section class="kiosk__panel" data-kiosk aria-labelledby="kiosk-h">
+    <h1 class="sr-only" id="kiosk-h">Staff clock-in</h1>
+    <%- include('../partials/wordmark') %>
+    <p class="clock num" aria-label="Time now"><span data-hm><%= hm[0] %></span><small data-ampm><%= hm[1] %></small></p>
+    <p class="clock-date" data-date><%= dateText %></p>
+    <% if (bye) { %><p class="note note--ok kiosk__msg" role="status"><%= bye %></p><% } %>
+    <% if (error) { %><p class="note note--error kiosk__msg" role="alert"><%= error %></p><% } %>
+
+    <div data-step="choose">
+      <% if (tiles.length) { %>
+      <ul class="tiles-staff" aria-label="Choose your name">
+        <% tiles.forEach(function (t) { %>
+        <li><button class="tile-staff" type="button" data-no="<%= t.staff_no %>" data-first="<%= t.first %>">
+          <span class="avatar" aria-hidden="true"><%= t.initials %></span>
+          <span><b><%= t.first %></b><% if (t.demo) { %><small>Demo</small><% } %><small><%= t.since ? 'On shift since ' + t.since : 'Tap to clock in' %></small></span>
+        </button></li>
+        <% }) %>
+      </ul>
+      <p class="kiosk__or">or type your staff ID and PIN</p>
+      <% } %>
+      <form class="idform" method="post" action="/staff/clock" data-idform>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div><label class="sr-only" for="staff_no">Staff ID</label><input id="staff_no" name="staff_no" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Staff ID" required></div>
+        <div><label class="sr-only" for="pin">PIN</label><input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="4" minlength="4" placeholder="PIN" required style="width:120px"></div>
+        <button class="btn" type="submit" style="grid-column:1/-1">Clock in</button>
+      </form>
+    </div>
+
+    <div class="pinpad" data-step="pin" hidden>
+      <p class="pin-who" data-who></p>
+      <p class="meta">Enter your 4-number PIN</p>
+      <div class="pin-dots" data-dots aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <p class="pin-msg" data-msg role="alert" aria-live="assertive"></p>
+      <div class="keys-grid" role="group" aria-label="PIN keypad">
+        <% ['1','2','3','4','5','6','7','8','9'].forEach(function (k) { %><button class="key" type="button" data-key="<%= k %>"><%= k %></button><% }) %>
+        <button class="key key--text" type="button" data-back>Back</button>
+        <button class="key" type="button" data-key="0">0</button>
+        <button class="key key--text" type="button" data-del aria-label="Delete the last number">Delete</button>
+      </div>
+    </div>
+
+    <div class="kiosk__links">
+      <a class="btn--quiet" href="/staff/login<%= next ? '?next=' + encodeURIComponent(next) : '' %>">Owner sign-in with a password</a>
+      <a class="btn--quiet" href="/" target="_blank" rel="noopener">View website<span class="sr-only"> (opens in a new tab)</span></a>
+    </div>
+  </section>
+</div>
+<script>window.__csrf = '<%= csrf %>';</script>
+<%- include('../partials/bottom', { bare: true, scripts: ['kiosk.js'] }) %>

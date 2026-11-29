@@ -39,7 +39,7 @@
   </div>
 
   <% if (!list.length) { %><p class="empty">No orders for these dates.</p><% } else { %>
-  <div class="tablewrap">
+  <div class="tablewrap" tabindex="0" role="region" aria-label="Orders">
     <table class="t">
       <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">Paid</th><th scope="col">Payment ref.</th><th scope="col">Handed over by</th><th scope="col" class="r">Total</th></tr></thead>
       <tbody>

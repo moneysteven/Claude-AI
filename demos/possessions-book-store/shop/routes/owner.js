@@ -5,6 +5,7 @@ const orders = require('../lib/orders');
 const catalog = require('../lib/catalog');
 const metrics = require('../lib/metrics');
 const { dailyChart } = require('../lib/chart');
+const staffLib = require('../lib/staff');
 const { jmToday, jmDayStartIso, addDays, when, displayPhone } = require('../lib/util');
 
 const router = express.Router();
@@ -164,6 +165,9 @@ router.post('/staff', (req, res) => {
   const { db } = req.app.locals;
   try {
     auth.createUser(db, { username: req.body.username, name: req.body.name, role: req.body.role === 'owner' ? 'owner' : 'staff', password: req.body.password }, req.user.name);
+    const u = auth.findUser(db, req.body.username);
+    db.prepare('UPDATE users SET duty = ? WHERE id = ?').run(staffLib.DUTIES.includes(req.body.duty) ? req.body.duty : 'counter', u.id);
+    if (req.body.staff_no || req.body.pin) staffLib.setPin(db, u.id, req.body.pin, req.body.staff_no, req.user.name);
   } catch (err) {
     return res.status(400).render('owner/staff', { title: 'Staff accounts', users: auth.listUsers(db), form: req.body, error: err.message });
   }
@@ -181,6 +185,17 @@ router.post('/staff/:uid/password', (req, res) => {
   }
   res.redirect(303, '/owner/staff');
 });
+router.post('/staff/:uid/kiosk', (req, res) => {
+  const { db } = req.app.locals;
+  try {
+    staffLib.setPin(db, req.params.uid, req.body.pin, req.body.staff_no, req.user.name);
+    if (staffLib.DUTIES.includes(req.body.duty)) db.prepare('UPDATE users SET duty = ? WHERE id = ?').run(req.body.duty, Number(req.params.uid));
+    flash(req, 'ok', 'Kiosk ID and PIN saved. Give the PIN to that person in private.');
+  } catch (err) {
+    flash(req, 'error', err.message);
+  }
+  res.redirect(303, '/owner/staff');
+});
 router.post('/staff/:uid/active', (req, res) => {
   const { db } = req.app.locals;
   try {
@@ -191,6 +206,23 @@ router.post('/staff/:uid/active', (req, res) => {
     flash(req, 'error', err.message);
   }
   res.redirect(303, '/owner/staff');
+});
+
+// ---- timesheets: hours per person per day for one week, with a spreadsheet
+router.get('/timesheets', (req, res) => {
+  const { db } = req.app.locals;
+  const week = DAY.test(req.query.week || '') ? req.query.week : jmToday();
+  const ts = staffLib.timesheet(db, week);
+  if (req.query.format === 'csv') {
+    const h = (x) => x.toFixed(2);
+    const head = ['Staff', 'Staff ID', ...ts.days, 'Total hours'];
+    const rows = ts.rows.map((r) => [r.name, r.staff_no || '', ...r.hours.map(h), h(r.total)]);
+    const shiftsHead = ['', '', '', '', '', '', '', '', '', ''];
+    const detail = [['Staff', 'Clocked in (Jamaica time)', 'Clocked out (Jamaica time)', 'Breaks']].concat(ts.rows.flatMap((r) => r.shifts.map((s) => [r.name, when(s.clock_in), s.clock_out ? when(s.clock_out) : 'On shift', s.breaks.map((b) => `${when(b.start_at)} to ${b.end_at ? when(b.end_at) : 'now'}`).join('; ')])));
+    const csv = '\ufeff' + [head, ...rows, shiftsHead, ...detail].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+    return res.type('text/csv').set('Content-Disposition', `attachment; filename="possessions-timesheet-${ts.days[0]}.csv"`).send(csv);
+  }
+  res.render('owner/timesheets', { title: 'Timesheets', ts, week, prev: addDays(ts.days[0], -7), next: addDays(ts.days[0], 7), isThisWeek: ts.days.includes(jmToday()) });
 });
 
 // ---- activity log: who did what, when

@@ -51,3 +51,32 @@ function overview(db, cfg) {
 }
 
 module.exports = { overview, revenueBetween };
+
+// ---- the owner's home cards (all from real order data, nothing estimated)
+function ownerHome(db, categories = []) {
+  const { jmToday: today0, jmDayStartIso: start, addDays: add } = require('./util');
+  const today = today0();
+  const t0 = start(today), t1 = start(add(today, 1));
+  const one = (sql, ...a) => db.prepare(sql).get(...a);
+  const paidToday = one(`SELECT COUNT(*) AS n, COALESCE(SUM(total_cents), 0) AS cents FROM orders WHERE status IN ('paid','ready','collected') AND paid_at >= ? AND paid_at < ?`, t0, t1);
+  const days = [];
+  for (let i = 13; i >= 0; i--) days.push(add(today, -i));
+  const rows = db.prepare(`SELECT paid_at FROM orders WHERE status IN ('paid','ready','collected','refunded') AND paid_at >= ?`).all(start(days[0]));
+  const count = new Map(days.map((d) => [d, 0]));
+  const { jmDay } = require('./util');
+  rows.forEach((r) => { const d = jmDay(r.paid_at); if (count.has(d)) count.set(d, count.get(d) + 1); });
+  const byCat = db.prepare(`SELECT i.category, SUM(i.qty) AS qty FROM order_items i JOIN orders o ON o.id = i.order_id
+    WHERE o.status IN ('paid','ready','collected') AND o.paid_at >= ? GROUP BY i.category`).all(start(add(today, -29)));
+  const order = categories.length ? categories : byCat.map((c) => c.category);
+  return {
+    ordersToday: paidToday.n,
+    paidTodayCents: paidToday.cents,
+    waiting: one("SELECT COUNT(*) AS n FROM orders WHERE status = 'ready'").n,
+    toPrepare: one("SELECT COUNT(*) AS n FROM orders WHERE status = 'paid'").n,
+    handedToday: one("SELECT COUNT(*) AS n FROM orders WHERE status = 'collected' AND collected_at >= ? AND collected_at < ?", t0, t1).n,
+    days: days.map((d) => ({ day: d, n: count.get(d) })),
+    byCategory: order.map((c) => ({ category: c, qty: (byCat.find((x) => x.category === c) || {}).qty || 0 })).filter((c) => c.qty > 0),
+    lowStock: db.prepare('SELECT * FROM products WHERE active = 1 AND counted = 1 ORDER BY qty, name LIMIT 6').all(),
+  };
+}
+module.exports.ownerHome = ownerHome;

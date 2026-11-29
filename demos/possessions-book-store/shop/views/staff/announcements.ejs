@@ -1,0 +1,34 @@
+<%- include('../partials/top') %>
+<% const isOwner = user.role === 'owner'; %>
+<div class="page__head" data-rise><div><h1>Announcements</h1><p class="lede"><%= isOwner ? 'Notes for the team, newest first. Edit or delete them at any time.' : 'Notes from the owner, newest first.' %></p></div></div>
+<%- include('../partials/flash') %>
+<div class="grid grid--main">
+  <div class="notes">
+    <% if (!notes.length) { %><p class="empty card">Nothing here yet.</p><% } %>
+    <% notes.forEach(function (n) { %>
+    <article class="card note-card" data-rise>
+      <div class="note-card__head">
+        <h2 class="card__title"><% if (!n.seen) { %><span class="unread" aria-hidden="true"></span><span class="sr-only">New: </span><% } %><%= n.title %></h2>
+        <span class="meta"><%= rel(n.created_at) %> · <%= n.created_by %><%= n.updated_at !== n.created_at ? ' · edited' : '' %></span>
+      </div>
+      <% if (n.body) { %><p class="body"><%= n.body %></p><% } %>
+      <% if (isOwner) { %>
+      <div class="row-actions" style="margin-top:12px">
+        <a class="btn--quiet" href="/staff/announcements?edit=<%= n.id %>">Edit</a>
+        <form method="post" action="/staff/announcements/<%= n.id %>/delete"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn--quiet" type="submit" style="color:var(--err)">Delete<span class="sr-only">: <%= n.title %></span></button></form>
+      </div>
+      <% } %>
+    </article>
+    <% }) %>
+  </div>
+  <% if (isOwner) { %>
+  <form class="card" method="post" action="<%= edit ? '/staff/announcements/' + edit.id : '/staff/announcements' %>" data-rise>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h2 class="card__title"><%= edit ? 'Edit announcement' : 'New announcement' %></h2>
+    <div class="field" style="margin-top:16px"><label for="title">Title</label><input id="title" name="title" type="text" maxlength="120" required value="<%= edit ? edit.title : '' %>"></div>
+    <div class="field"><label for="body">Message</label><textarea id="body" name="body" maxlength="2000"><%= edit ? edit.body : '' %></textarea></div>
+    <div class="row-actions" style="margin-top:20px"><button class="btn" type="submit"><%= edit ? 'Save changes' : 'Post announcement' %></button><% if (edit) { %><a class="btn--quiet" href="/staff/announcements">Cancel</a><% } %></div>
+  </form>
+  <% } %>
+</div>
+<%- include('../partials/bottom') %>

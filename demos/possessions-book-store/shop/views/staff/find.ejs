@@ -1,11 +1,9 @@
 <%- include('../partials/top') %>
-<div class="page">
-  <div class="page__head"><h1>Find</h1><p class="lede">Search by order number, customer name or phone number.</p></div>
-  <form method="get" action="/staff/find" role="search" class="narrow" data-find>
-    <label for="q">Order number, name or phone</label>
-    <input id="q" name="q" type="search" value="<%= q %>" autocomplete="off" autofocus>
-    <noscript><button class="btn" type="submit" style="margin-top:16px">Search</button></noscript>
-  </form>
-  <div class="results narrow" data-results aria-live="polite"><%- include('_results') %></div>
-</div>
+<div class="page__head" data-rise><div><h1>Find</h1><p class="lede">Search by order number, customer name or phone number.</p></div></div>
+<form class="card narrow" method="get" action="/staff/find" role="search" data-find data-rise>
+  <label for="q">Order number, name or phone</label>
+  <input id="q" name="q" type="search" value="<%= q %>" autocomplete="off" autofocus>
+  <noscript><button class="btn" type="submit" style="margin-top:16px">Search</button></noscript>
+</form>
+<div class="results" data-results aria-live="polite"><%- include('_results') %></div>
 <%- include('../partials/bottom', { scripts: ['find.js'] }) %>

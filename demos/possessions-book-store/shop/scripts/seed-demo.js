@@ -52,11 +52,27 @@ tx(db, () => {
 });
 console.log(`Products: added ${added} of ${real.length} researched items${demo ? ' (confirmed ones with SAMPLE prices and counts)' : ' (no prices, not counted yet)'}.`);
 
-// ---- demo staff login (development only)
-if (demo && !auth.findUser(db, 'andrea')) {
-  auth.createUser(db, { username: 'andrea', name: 'Andrea', role: 'staff', password: 'staff-demo-pass' }, 'setup');
-  console.log('Demo staff login: andrea / staff-demo-pass');
+// ---- demo staff for the clock-in kiosk (development only)
+// [Owner to fill in: staff names, roles, IDs and PINs]. These are DEMO accounts, labelled
+// "(demo)". PINs are stored hashed (scrypt) on the server and are never sent to the browser.
+const DEMO_STAFF = [
+  { username: 'keisha', name: 'Keisha (demo)', duty: 'counter', no: 1001, pin: '1111' },
+  { username: 'andre', name: 'Andre (demo)', duty: 'counter', no: 1002, pin: '2222' },
+  { username: 'tanisha', name: 'Tanisha (demo)', duty: 'stock', no: 1003, pin: '3333' },
+];
+const staff = require('../lib/staff');
+if (demo) {
+  const owner = db.prepare("SELECT * FROM users WHERE role = 'owner' ORDER BY id LIMIT 1").get();
+  if (owner && !owner.staff_no) staff.setPin(db, owner.id, '1000', 1000, 'setup');
+  for (const d of DEMO_STAFF) {
+    if (!auth.findUser(db, d.username)) auth.createUser(db, { username: d.username, name: d.name, role: 'staff', password: 'staff-demo-pass' }, 'setup');
+    const u = auth.findUser(db, d.username);
+    db.prepare('UPDATE users SET duty = ? WHERE id = ?').run(d.duty, u.id);
+    if (!u.staff_no) staff.setPin(db, u.id, d.pin, d.no, 'setup');
+  }
+  console.log('Demo kiosk logins: Owner 1000/1000, Keisha 1001/1111, Andre 1002/2222, Tanisha 1003/3333 (password sign-in: keisha / staff-demo-pass)');
 }
+const STAFF_NAME = 'Keisha (demo)';
 
 // ---- fictional orders (development only)
 if (args.includes('--orders')) {
@@ -101,10 +117,10 @@ if (args.includes('--orders')) {
       db.prepare('UPDATE orders SET created_at = ?, paid_at = ?, provider = ? WHERE id = ?').run(at(created), at(paid), 'demo', o.id);
       if (status === 'refunded') { orders.markRefunded(db, o.id, 'Owner', 'Customer changed their mind (demo)'); db.prepare('UPDATE orders SET closed_at = ? WHERE id = ?').run(at(paid + 26 * H), o.id); continue; }
       if (status === 'paid') continue;
-      orders.markReady(db, o.id, 'Andrea');
+      orders.markReady(db, o.id, STAFF_NAME);
       db.prepare('UPDATE orders SET ready_at = ? WHERE id = ?').run(at(paid + 40 * 60000), o.id);
       if (status === 'collected') {
-        orders.collect(db, o.id, o.code, 'Andrea');
+        orders.collect(db, o.id, o.code, i % 3 ? STAFF_NAME : 'Andre (demo)');
         db.prepare('UPDATE orders SET collected_at = ? WHERE id = ?').run(at(paid + (3 + rnd() * 40) * H), o.id);
       }
     }
@@ -121,6 +137,30 @@ if (args.includes('--orders')) {
       db.prepare('UPDATE products SET qty = ? WHERE id = ?').run(q, p.id);
     }
     console.log(`Added ${plan.length} fictional demo orders.`);
+
+    // demo shifts this week (Monday to yesterday) so Timesheets and My shift have something to show
+    const { jmToday, jmDayStartIso } = require('../lib/util');
+    const days = staff.weekDays(jmToday()).filter((d) => d < jmToday());
+    const people = DEMO_STAFF.map((d) => auth.findUser(db, d.username));
+    days.forEach((d, k) => people.forEach((u, j) => {
+      if ((k + j) % 4 === 3) return; // a day off now and then
+      const base = Date.parse(jmDayStartIso(d));
+      const inAt = base + (8 * 60 + 2 + j * 11 + k * 3) * 60000;
+      const outAt = inAt + (7.5 + ((j + k) % 3) * 0.5) * 3600000;
+      const r = db.prepare('INSERT INTO shifts (user_id, clock_in, clock_out) VALUES (?, ?, ?)').run(u.id, new Date(inAt).toISOString(), new Date(outAt).toISOString());
+      const br = inAt + 4 * 3600000;
+      db.prepare('INSERT INTO breaks (shift_id, start_at, end_at) VALUES (?, ?, ?)').run(r.lastInsertRowid, new Date(br).toISOString(), new Date(br + 45 * 60000).toISOString());
+    }));
+    // Keisha (demo) is on shift now, since this morning
+    const k = people[0];
+    if (!staff.openShift(db, k.id)) db.prepare('INSERT INTO shifts (user_id, clock_in) VALUES (?, ?)').run(k.id, new Date(Date.parse(jmDayStartIso(jmToday())) + (8 * 60 + 2) * 60000 < Date.now() ? Date.parse(jmDayStartIso(jmToday())) + (8 * 60 + 2) * 60000 : Date.now() - 3600000).toISOString());
+    // one demo announcement (no invented shop policy in it)
+    if (!db.prepare('SELECT COUNT(*) AS n FROM announcements').get().n) {
+      const t = new Date().toISOString();
+      db.prepare('INSERT INTO announcements (title, body, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
+        .run('Welcome to the new staff screen (demo)', 'This is a demo announcement. The owner can post notes for the team here, and edit or delete them. [Owner to fill in: your first message to the team]', 'Owner', t, t);
+    }
+    console.log('Added demo shifts for this week and one demo announcement.');
   }
 }
 console.log(`Database: ${cfg.dbPath}`);

@@ -1,17 +1,26 @@
 <%
   const units = o.items ? o.items.reduce(function (a, i) { return a + i.qty; }, 0) : 0;
-  const first = o.items && o.items[0];
-  const what = !o.items ? '' : o.items.length === 1 ? (first.qty > 1 ? first.qty + ' × ' : '') + first.name : pl(units, 'item') + ': ' + first.name + ' and ' + pl(o.items.length - 1, 'more title', 'more titles');
-  // in Find, handed-over orders can be from any day, so they say which
   const when0 = kind === 'done' || kind === 'handed' ? o.collected_at : kind === 'ready' ? o.ready_at : kind === 'pending' ? o.created_at : o.paid_at;
   const soft = relLower(when0);
-  const age = kind === 'done' ? clock(o.collected_at) : kind === 'handed' ? 'Handed over ' + soft : kind === 'closed' ? (STATUS_LABEL[o.status] + ' ' + relLower(o.closed_at || o.created_at)) : kind === 'ready' ? 'Bagged ' + soft : kind === 'pending' ? 'Started ' + soft : 'Paid ' + soft;
+  const age = kind === 'done' ? 'Handed over ' + clock(o.collected_at) : kind === 'handed' ? 'Handed over ' + soft : kind === 'ready' ? 'Bagged ' + soft : kind === 'pending' ? 'Started ' + soft : kind === 'closed' ? STATUS_LABEL[o.status] + ' ' + relLower(o.closed_at || o.created_at) : 'Paid ' + soft;
+  const shown = o.items ? o.items.slice(0, 3) : [];
+  const flagged = o.attention && (o.status === 'paid' || o.status === 'ready');
+  const next = o.status === 'paid' ? 'Mark as bagged' : o.status === 'ready' ? 'Hand over' : '';
 %>
-<a class="orow" href="/staff/orders/<%= o.id %>" data-id="<%= o.id %>" data-order>
-  <span class="orow__title"><span class="sr-only">Order </span><span class="num">#<%= o.number %></span><%= o.customer_name %><span class="sr-only">,</span></span>
-  <span class="orow__age"><%= age %><span class="sr-only">.</span></span>
-  <% if (what) { %><span class="orow__meta"><%= what %></span><% } %>
-  <% if (o.attention && (o.status === 'paid' || o.status === 'ready')) { %><span class="orow__extra flag">The owner needs to check this order before it is handed over</span>
-  <% } else if (kind === 'ready') { %><span class="orow__extra">Bagged by <%= o.ready_by %> · <span class="num"><%= displayPhone(o.customer_phone) %></span></span>
-  <% } else if ((kind === 'done' || kind === 'handed') && o.collected_by) { %><span class="orow__extra">Handed over by <%= o.collected_by %></span><% } %>
-</a>
+<article class="ocard" data-id="<%= o.id %>" data-number="<%= o.number %>" data-name="<%= o.customer_name %>">
+  <div class="ocard__top">
+    <a class="ocard__no" href="/staff/orders/<%= o.id %>" data-order><span class="sr-only">Order </span>#<%= o.number %><span class="sr-only">, <%= o.customer_name %>, <%= pl(units, 'item') %>, <%= age.toLowerCase() %></span></a>
+    <span class="ocard__age" aria-hidden="true"><%= age %></span>
+  </div>
+  <p class="ocard__who" aria-hidden="true"><%= o.customer_name %></p>
+  <% if (shown.length) { %>
+  <ul class="ocard__items">
+    <% shown.forEach(function (it) { %><li><%- include('../partials/thumb', { it: it }) %><span><%= it.qty > 1 ? it.qty + ' × ' : '' %><%= it.name %></span></li><% }) %>
+    <% if (o.items.length > 3) { %><li class="more"><%= pl(o.items.length - 3, 'more title') %></li><% } %>
+  </ul>
+  <% } %>
+  <% if (flagged) { %><p class="ocard__extra flag">The owner needs to check this order before it is handed over</p>
+  <% } else if (kind === 'ready') { %><p class="ocard__extra">Bagged by <%= o.ready_by %> · <span class="num"><%= displayPhone(o.customer_phone) %></span></p>
+  <% } else if ((kind === 'done' || kind === 'handed') && o.collected_by) { %><p class="ocard__extra">By <%= o.collected_by %></p><% } %>
+  <% if (next && !flagged) { %><div class="ocard__act"><a class="btn" href="/staff/orders/<%= o.id %>" data-open><%= next %><span class="sr-only">: order <%= o.number %></span></a></div><% } %>
+</article>

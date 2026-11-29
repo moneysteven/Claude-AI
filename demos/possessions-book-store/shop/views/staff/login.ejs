@@ -1,16 +1,17 @@
-<%- include('../partials/top') %>
-<div class="page">
-  <div class="center">
-    <p class="wm" style="margin-bottom:48px"><b>Possessions</b><span>Staff</span></p>
-    <div class="page__head"><h1>Sign in</h1><p class="lede">For <%= shop.name %> staff and the owner.</p></div>
-    <% if (error) { %><p class="inline-error" role="alert" style="margin-bottom:24px"><%= error %></p><% } %>
-    <form method="post" action="/staff/login">
+<%- include('../partials/top', { bare: true }) %>
+<div class="kiosk">
+  <section class="kiosk__panel" style="max-width:480px;text-align:left">
+    <div style="text-align:center"><%- include('../partials/wordmark') %></div>
+    <h1 style="margin-top:32px">Sign in with a password</h1>
+    <p class="meta" style="margin-top:4px">For the owner’s account and settings. Staff clock in on the <a href="/staff/clock">kiosk</a>.</p>
+    <% if (error) { %><p class="note note--error" role="alert" style="margin-top:20px"><%= error %></p><% } %>
+    <form method="post" action="/staff/login" style="margin-top:24px">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <input type="hidden" name="next" value="<%= next %>">
       <div class="field"><label for="username">Username</label><input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required value="<%= username %>" <%= username ? '' : 'autofocus' %>></div>
       <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required <%= username ? 'autofocus' : '' %>></div>
-      <button class="btn btn--big" type="submit" style="margin-top:32px">Sign in</button>
+      <button class="btn btn--big" type="submit" style="margin-top:24px">Sign in</button>
     </form>
-  </div>
+  </section>
 </div>
-<%- include('../partials/bottom') %>
+<%- include('../partials/bottom', { bare: true }) %>

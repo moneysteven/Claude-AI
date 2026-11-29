@@ -324,7 +324,7 @@ export function initStock({ reduce = false, html = document.documentElement } = 
     // every card has a price line; until the shop sets prices it says so plainly
     const priced = typeof it.price === 'number' && it.price > 0;
     const price = el('p', 'ccard__price' + (priced ? '' : ' is-soon'), priced ? fmtMoney(it.price) : 'Price coming soon');
-    if (priced && it.price_sample) price.append(el('small', null, 'Sample price'));
+    if (priced && it.price_sample) price.append(el('small', null, 'Demo price'));
 
     const body = el('div', 'ccard__body');
     // word joiner after dashes so "(Ages 3–5)" never breaks as "3–" / "5)"
@@ -733,6 +733,8 @@ export function initStock({ reduce = false, html = document.documentElement } = 
   // When the ordering system serves the page (data.shop), the list can be paid for
   // online and collected in store with a pickup code.
   const shop = data.shop === true;
+  // links that only work when the shop's server runs the site (the staff kiosk)
+  if (shop) d.querySelectorAll('[data-shop-only]').forEach((n) => { n.hidden = false; });
   const orderable = (it) => shop && typeof it.price === 'number' && it.price > 0 && it.status !== 'out' && it.status !== 'ask';
   let shopBox = null, shopTotal = null, shopNote = null, shopLink = null;
   if (shop) {

@@ -1,24 +1,24 @@
 <%- include('../partials/top') %>
-<div class="page">
-  <div class="narrow">
-    <div class="page__head"><h1>My account</h1></div>
+<div class="narrow">
+  <div class="page__head" data-rise><h1>My account</h1></div>
+  <%- include('../partials/flash') %>
+  <section class="card" data-rise>
     <dl class="kv">
       <dt>Name</dt><dd><%= user.name %></dd>
       <dt>Username</dt><dd><%= user.username %></dd>
-      <dt>Role</dt><dd><%= user.role === 'owner' ? 'Owner' : 'Staff' %></dd>
+      <dt>Role</dt><dd><%= user.role === 'owner' ? 'Owner' : (user.duty === 'stock' ? 'Stock' : 'Counter and pickup') %></dd>
+      <% if (user.staff_no) { %><dt>Staff ID</dt><dd class="num"><%= user.staff_no %></dd><% } %>
     </dl>
-    <hr>
-    <h2>Change my password</h2>
+  </section>
+  <form class="card" method="post" action="/staff/account" style="margin-top:var(--gap)" data-rise>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h2 class="card__title">Change my password</h2>
     <% if (error) { %><p class="inline-error" role="alert"><%= error %></p><% } %>
-    <form method="post" action="/staff/account" style="margin-top:24px">
-      <input type="hidden" name="_csrf" value="<%= csrf %>">
-      <div class="field"><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password" required></div>
-      <div class="field"><label for="password">New password<span class="hint">At least 10 characters. A short sentence works well.</span></label><input id="password" name="password" type="password" autocomplete="new-password" minlength="10" required></div>
-      <div class="field"><label for="password2">New password again</label><input id="password2" name="password2" type="password" autocomplete="new-password" minlength="10" required></div>
-      <div class="row-actions" style="margin-top:24px"><button class="btn" type="submit">Save new password</button></div>
-    </form>
-    <hr>
-    <form method="post" action="/staff/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--secondary" type="submit">Sign out</button></form>
-  </div>
+    <div class="field" style="margin-top:16px"><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="password">New password<span class="hint">At least 10 characters. A short sentence works well.</span></label><input id="password" name="password" type="password" autocomplete="new-password" minlength="10" required></div>
+    <div class="field"><label for="password2">New password again</label><input id="password2" name="password2" type="password" autocomplete="new-password" minlength="10" required></div>
+    <div class="row-actions" style="margin-top:20px"><button class="btn" type="submit">Save new password</button></div>
+  </form>
+  <form method="post" action="/staff/logout" style="margin-top:var(--gap)"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--secondary" type="submit">Sign out</button></form>
 </div>
 <%- include('../partials/bottom') %>

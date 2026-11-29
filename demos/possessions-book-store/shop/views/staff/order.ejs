@@ -1,7 +1,5 @@
 <%- include('../partials/top') %>
-<div class="page">
-  <p class="meta" style="margin-bottom:16px"><a href="/staff">Orders</a></p>
-  <%- include('../partials/flash') %>
-  <div class="narrow" style="max-width:640px"><%- include('_order') %></div>
-</div>
+<p class="meta" style="margin:8px 0 16px"><a href="/staff">Orders</a></p>
+<%- include('../partials/flash') %>
+<div class="card" style="max-width:720px" data-rise><%- include('_order') %></div>
 <%- include('../partials/bottom') %>

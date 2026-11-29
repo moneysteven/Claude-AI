@@ -1,64 +1,102 @@
 <%
-  const dash = typeof user !== 'undefined' && user && /^\/(staff|owner)/.test(path) && path !== '/staff/login';
-  const isOwner = dash && user.role === 'owner';
-  const here = (p, exact) => (exact ? path === p : path === p || path.startsWith(p + '/')) ? 'aria-current="page"' : '';
+  // which chrome: the glass dashboard, the bare glass screens (kiosk, welcome, password sign-in), or the shop's customer pages
+  const signed = typeof user !== 'undefined' && user;
+  const bareGlass = typeof bare !== 'undefined' && bare;
+  const glass = bareGlass || (signed && /^\/(staff|owner)/.test(path));
+  const isOwner = signed && user.role === 'owner';
+  const duty = signed ? (user.duty || 'counter') : '';
+  // day 6:00 AM to 5:59 PM Jamaica time, evening otherwise (the toggle saves a choice per person)
+  const jmHour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Jamaica', hour: 'numeric', hour12: false }).format(new Date())) % 24;
+  const autoMode = jmHour >= 6 && jmHour < 18 ? 'day' : 'evening';
+  const greetWord = jmHour < 12 ? 'Good morning' : jmHour < 17 ? 'Good afternoon' : 'Good evening';
+  const navItems = !signed ? [] : isOwner ? [
+    ['/staff/home', 'home', 'Home'], ['/staff', 'bag', 'Orders'], ['/staff/pickup', 'hand', 'Pickup'], ['/staff/find', 'search', 'Find'],
+    ['/staff/stock', 'box', 'Stock', 1], ['/staff/shift', 'clock', 'My shift', 1], ['/owner/timesheets', 'table', 'Timesheets', 1], ['/staff/announcements', 'megaphone', 'Announcements', 1],
+    ['/owner', 'coins', 'Money', 1], ['/owner/products', 'tag', 'Prices', 1], ['/owner/staff', 'users', 'Staff accounts', 1], ['/owner/activity', 'activity', 'Activity', 1],
+  ] : duty === 'stock' ? [
+    ['/staff/home', 'home', 'Home'], ['/staff/stock', 'box', 'Stock count'], ['/staff/find', 'search', 'Find'], ['/staff/shift', 'clock', 'My shift'], ['/staff/announcements', 'megaphone', 'Announcements'],
+  ] : [
+    ['/staff/home', 'home', 'Home'], ['/staff', 'bag', 'Orders'], ['/staff/pickup', 'hand', 'Pickup'], ['/staff/find', 'search', 'Find'], ['/staff/shift', 'clock', 'My shift'], ['/staff/announcements', 'megaphone', 'Announcements'],
+  ];
+  const isHere = (href) => href === '/staff' ? (path === '/staff' || path.startsWith('/staff/orders')) : href === '/owner' ? path === '/owner' : (path === href || path.startsWith(href + '/'));
+  const hasExtras = navItems.some((n) => n[3]);
 %><!doctype html>
 <html lang="en-JM" class="no-js">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="<%= dash ? '#F6F3ED' : '#0c2219' %>">
 <title><%= title %> · <%= shop.name %></title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<% if (dash || path === '/staff/login') { %>
-<link rel="stylesheet" href="/shop-assets/dash.css">
+<% if (glass) { %>
+<meta name="theme-color" content="#0C2219">
+<link rel="stylesheet" href="/shop-assets/glass.css">
+<script>
+  // pick day or evening before the first paint: the person's saved choice, else the time of day
+  (function () {
+    var d = document.documentElement; d.className = 'js';
+    var key = 'pbs-mode-<%= signed ? user.id : 'kiosk' %>', mode = '<%= autoMode %>';
+    try { var saved = localStorage.getItem(key); if (saved === 'day' || saved === 'evening') mode = saved; } catch (e) {}
+    d.setAttribute('data-mode-key', key);
+    d.setAttribute('data-mode', mode);
+  })();
+</script>
 <% } else { %>
+<meta name="theme-color" content="#0c2219">
 <link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/shop-assets/app.css">
-<% } %>
 <script>document.documentElement.className = 'js';</script>
+<% } %>
 </head>
-<body class="<%= dash ? 'is-dash' : 'is-pub' %>">
+<% if (glass) { %>
+<body class="g" data-mode="<%= autoMode %>">
+<script>document.body.setAttribute('data-mode', document.documentElement.getAttribute('data-mode'));</script>
 <a class="skip" href="#main">Skip to content</a>
-<% if (dash) { %>
-<header class="top">
-  <div class="shell top__in">
-    <a class="wm" href="<%= isOwner ? '/owner' : '/staff' %>"><b>Possessions</b><span><%= isOwner ? 'Owner' : 'Staff' %></span></a>
-    <nav class="tabs" aria-label="Dashboard">
-      <% if (isOwner) { %><a href="/owner" <%- here('/owner', true) %>>Overview</a><% } %>
-      <a href="/staff" <%- path === '/staff' || path.startsWith('/staff/orders') ? 'aria-current="page"' : '' %>>Orders</a>
-      <a href="/staff/pickup" <%- here('/staff/pickup') %>>Pickup</a>
-      <a href="/staff/find" <%- here('/staff/find') %>>Find</a>
-      <a href="/staff/stock" <%- here('/staff/stock') %>>Stock count</a>
-      <% if (isOwner) { %>
-      <a href="/owner/orders" <%- here('/owner/orders') %>>Money</a>
-      <a href="/owner/products" <%- here('/owner/products') %>>Prices</a>
-      <% } %>
-    </nav>
-    <div class="top__end">
-      <% if (testMode) { %><span class="testmode" tabindex="0" aria-describedby="tm-tip"><i aria-hidden="true"></i>Test mode<span role="tooltip" id="tm-tip">Payments are practice only. No real money is taken.</span></span><% } %>
-      <details class="menu">
-        <summary><span><%= user.name %></span><%- icon('chevron-down') %></summary>
-        <div class="menu__list">
-          <% if (isOwner) { %><a href="/owner/staff">Staff accounts</a><a href="/owner/activity">Activity</a><hr><% } %>
-          <a href="/staff/account">My account</a>
-          <form method="post" action="/staff/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit">Sign out</button></form>
-        </div>
-      </details>
-    </div>
-  </div>
-</header>
-<main id="main" tabindex="-1" class="shell">
+<div class="stage" aria-hidden="true"><i class="bg-day"></i><i class="bg-evening"></i></div>
+<% if (bareGlass) { %>
+<main id="main" tabindex="-1">
 <% } else { %>
-<% if (testMode && path !== '/staff/login') { %><aside class="testband" aria-label="Test mode">Test mode: no real money is taken. Payments here are practice only.</aside><% } %>
-<% if (path !== '/staff/login') { %>
+<div class="frame" data-frame>
+  <nav class="rail" aria-label="Dashboard" data-rail>
+    <span class="rail__dot" aria-hidden="true" data-rail-dot></span>
+    <% navItems.forEach(function (n) { const here = isHere(n[0]); %>
+    <a href="<%= n[0] %>" aria-label="<%= n[2] %>" class="<%= n[3] ? 'rail__extra' : '' %>" <%- here ? 'aria-current="page"' : '' %>><%- icon(n[1]) %><span class="tip-r" aria-hidden="true"><%= n[2] %></span><% if (n[1] === 'megaphone' && me && me.unread) { %><span class="new" aria-hidden="true"></span><% } %></a>
+    <% }) %>
+    <% if (hasExtras) { %><a href="/staff/more" aria-label="More" class="rail__more" <%- path === '/staff/more' || (navItems.some(function (n) { return n[3] && isHere(n[0]); })) ? 'aria-current="page"' : '' %>><%- icon('more') %></a><% } %>
+  </nav>
+  <div class="frame__main">
+    <header class="hdr">
+      <div class="hdr__left">
+        <a href="/staff/home" aria-label="Possessions, home" style="color:inherit"><%- include('wordmark') %></a>
+        <p class="greet"><%= greetWord %>, <%= me.first %></p>
+      </div>
+      <div class="hdr__right">
+        <a class="icon-btn" href="/staff/find" aria-label="Find an order"><%- icon('search') %></a>
+        <button class="icon-btn mode-btn" type="button" data-mode-toggle aria-label="Switch between day and evening look"><span class="sun"><%- icon('sun') %></span><span class="moon"><%- icon('moon') %></span></button>
+        <a class="site-link" href="/" target="_blank" rel="noopener"><%- icon('external') %><span>View website</span><span class="sr-only"> (opens in a new tab)</span></a>
+        <% if (testMode) { %><span class="testmode" tabindex="0" aria-describedby="tm-tip"><i aria-hidden="true"></i>Test mode<span role="tooltip" id="tm-tip">Payments are practice only. No real money is taken.</span></span><% } %>
+        <details class="menu">
+          <summary aria-label="Your account: <%= user.name %>"><span class="avatar" aria-hidden="true"><%= me.initials %></span></summary>
+          <div class="menu__list">
+            <div class="menu__who"><b><%= user.name %></b><span class="meta"><%= me.shift ? 'On shift since ' + clock(me.shift.clock_in) : 'Not clocked in' %></span></div>
+            <a href="/staff/account">My account</a>
+            <form method="post" action="/staff/shift"><input type="hidden" name="_csrf" value="<%= csrf %>"><% if (me.shift) { %><input type="hidden" name="action" value="out"><button type="submit">Clock out</button><% } else { %><input type="hidden" name="action" value="in"><input type="hidden" name="back" value="<%= path %>"><button type="submit">Clock in</button><% } %></form>
+            <form method="post" action="/staff/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit">Sign out</button></form>
+          </div>
+        </details>
+      </div>
+    </header>
+    <main id="main" tabindex="-1" class="scroll" data-view>
+<% } %>
+<% } else { %>
+<body class="is-pub">
+<a class="skip" href="#main">Skip to content</a>
+<% if (testMode) { %><aside class="testband" aria-label="Test mode">Test mode: no real money is taken. Payments here are practice only.</aside><% } %>
 <header class="bar pub-bar">
   <div class="bar__in">
     <a class="brand" href="/"><b>POSSESSIONS</b><i>Book Store</i></a>
     <a class="back" href="/#in-stock"><%- icon('back') %>Back to the stock list</a>
   </div>
 </header>
-<% } %>
-<main id="main" tabindex="-1"<%- path === '/staff/login' ? ' class="shell"' : '' %>>
+<main id="main" tabindex="-1">
 <% } %>

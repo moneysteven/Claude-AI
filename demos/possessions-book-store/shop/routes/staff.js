@@ -8,6 +8,10 @@ const mail = require('../lib/mail');
 const { receiptPdf } = require('../lib/receipts');
 const { normalizeCode, waLink, clock } = require('../lib/util');
 const { logEvent } = require('../lib/db');
+const staff = require('../lib/staff');
+const announce = require('../lib/announce');
+const metrics = require('../lib/metrics');
+const bus = require('../lib/bus');
 
 const router = express.Router();
 const asArray = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
@@ -16,7 +20,7 @@ const safeNext = (n) => (typeof n === 'string' && /^\/(staff|owner)(\/|$|\?)/.te
 
 // ---- sign in / out
 router.get('/login', (req, res) => {
-  if (req.user) return res.redirect(req.user.role === 'owner' ? '/owner' : '/staff');
+  if (req.user) return res.redirect('/staff/home');
   res.render('staff/login', { title: 'Staff sign in', error: '', username: '', next: safeNext(req.query.next) });
 });
 
@@ -35,16 +39,145 @@ router.post('/login', (req, res) => {
   auth.clearFailures(key);
   auth.startSession(req, u);
   logEvent(db, { type: 'user.login', user: u.name });
-  res.redirect(303, next || (u.role === 'owner' ? '/owner' : '/staff'));
+  res.redirect(303, next || '/staff/home');
 });
 
 router.post('/logout', (req, res) => {
   req.session = null;
-  res.redirect(303, '/staff/login');
+  res.redirect(303, '/staff/clock');
+});
+
+// ---- the clock-in kiosk: the staff entry point (the owner's password sign-in stays at /staff/login)
+function kioskTiles(db) {
+  return staff.kioskStaff(db).map((u) => {
+    const sh = staff.openShift(db, u.id);
+    return { staff_no: u.staff_no, name: u.name, first: staff.firstName(u.name), initials: staff.initials(u.name), demo: /\(demo\)/i.test(u.name), since: sh ? clock(sh.clock_in) : '' };
+  });
+}
+router.get('/clock', (req, res) => {
+  const { db } = req.app.locals;
+  const out = req.query.out ? auth.getUser(db, req.query.out) : null;
+  const last = out ? db.prepare('SELECT * FROM shifts WHERE user_id = ? AND clock_out IS NOT NULL ORDER BY id DESC LIMIT 1').get(out.id) : null;
+  res.render('staff/kiosk', {
+    title: 'Clock in', tiles: kioskTiles(db), next: safeNext(req.query.next), error: '',
+    bye: out && last ? `Clocked out, ${staff.firstName(out.name)}, at ${clock(last.clock_out)}. See you next time.` : '',
+  });
+});
+router.post('/clock', (req, res) => {
+  const { db } = req.app.locals;
+  const json = /json/.test(req.get('accept') || '');
+  const no = String(req.body.staff_no || '').replace(/\D/g, '').slice(0, 6);
+  const r = staff.checkPin(db, no, String(req.body.pin || '').slice(0, 8));
+  if (!r.user) {
+    const msg = r.error === 'locked' ? `Too many wrong PINs. Try again in ${r.wait} seconds.` : 'That PIN didn’t match. Try again.';
+    // the kiosk's own script reads the answer (no error status, so the browser console stays clean)
+    if (json) return res.json({ ok: false, error: r.error, message: msg, wait: r.wait || 0 });
+    return res.status(401).render('staff/kiosk', { title: 'Clock in', tiles: kioskTiles(db), next: '', error: msg, bye: '' });
+  }
+  auth.startSession(req, r.user);
+  const { already } = staff.clockIn(db, r.user);
+  logEvent(db, { type: 'user.login', user: r.user.name, detail: 'kiosk' });
+  const to = `/staff/welcome${already ? '?back=1' : ''}`;
+  if (json) return res.json({ ok: true, redirect: to });
+  res.redirect(303, to);
 });
 
 // everything below needs a signed-in staff member or owner
 router.use(auth.requireRole('staff', 'owner'));
+
+// where each person starts: their own home
+const homeFor = () => '/staff/home';
+
+// ---- welcome moment after the PIN, then into the dashboard
+router.get('/welcome', (req, res) => {
+  const { db } = req.app.locals;
+  const sh = staff.openShift(db, req.user.id);
+  res.render('staff/welcome', { title: 'Welcome', first: staff.firstName(req.user.name), since: sh ? clock(sh.clock_in) : '', back: req.query.back === '1', to: homeFor(req.user) });
+});
+
+// ---- home: the greeting and this person's own cards
+router.get('/home', (req, res) => {
+  const { db, cfg } = req.app.locals;
+  orders.expireStale(db, cfg);
+  const cats = (req.app.locals.siteCategories || []).map((c) => c.label);
+  const isOwner = req.user.role === 'owner';
+  res.render('staff/home', {
+    title: 'Home',
+    m: isOwner ? metrics.ownerHome(db, cats) : null,
+    clockList: isOwner ? staff.onTheClock(db) : [],
+    b: orders.board(db),
+    mine: staff.myShift(db, req.user),
+    notes: announce.list(db, req.user.id).slice(0, 3),
+    unread: announce.unreadCount(db, req.user.id),
+  });
+});
+
+// ---- my shift: clock in/out and breaks
+router.get('/shift', (req, res) => {
+  const { db, cfg } = req.app.locals;
+  res.render('staff/shift', { title: 'My shift', mine: staff.myShift(db, req.user), shiftHours: cfg.shiftHours });
+});
+router.post('/shift', (req, res) => {
+  const { db } = req.app.locals;
+  try {
+    const a = req.body.action;
+    if (a === 'in') { staff.clockIn(db, req.user); flash(req, 'ok', `Clocked in at ${clock(new Date().toISOString())}.`); }
+    else if (a === 'break') { staff.startBreak(db, req.user); flash(req, 'ok', `Break started at ${clock(new Date().toISOString())}.`); }
+    else if (a === 'back') { staff.endBreak(db, req.user); flash(req, 'ok', `Welcome back. Break ended at ${clock(new Date().toISOString())}.`); }
+    else if (a === 'out') {
+      staff.clockOut(db, req.user);
+      const id = req.user.id;
+      req.session = null; // clocking out also signs out of this device
+      return res.redirect(303, `/staff/clock?out=${id}`);
+    }
+  } catch (err) {
+    flash(req, 'error', err.message);
+  }
+  res.redirect(303, req.body.back && safeNext(req.body.back) ? req.body.back : '/staff/shift');
+});
+
+// ---- announcements: everyone reads; the owner writes, edits and deletes
+router.get('/announcements', (req, res) => {
+  const { db } = req.app.locals;
+  const notes = announce.list(db, req.user.id);
+  announce.markAllRead(db, req.user.id); // shown now, so read (the dots show on this visit)
+  const edit = req.user.role === 'owner' && req.query.edit ? notes.find((n) => String(n.id) === String(req.query.edit)) : null;
+  res.render('staff/announcements', { title: 'Announcements', notes, edit, error: '' });
+});
+const ownerOnly = (req, res, next) => (req.user.role === 'owner' ? next() : res.status(403).render('message', { title: 'Not allowed', message: 'Only the owner can change announcements.', back: '/staff/announcements' }));
+router.post('/announcements', ownerOnly, (req, res) => {
+  const { db } = req.app.locals;
+  try { announce.create(db, req.body, req.user.name); flash(req, 'ok', 'Announcement posted.'); } catch (err) { flash(req, 'error', err.message); }
+  res.redirect(303, '/staff/announcements');
+});
+router.post('/announcements/:id', ownerOnly, (req, res) => {
+  const { db } = req.app.locals;
+  try { announce.update(db, req.params.id, req.body, req.user.name); flash(req, 'ok', 'Announcement saved. It shows as new again.'); } catch (err) { flash(req, 'error', err.message); }
+  res.redirect(303, '/staff/announcements');
+});
+router.post('/announcements/:id/delete', ownerOnly, (req, res) => {
+  const { db } = req.app.locals;
+  announce.remove(db, req.params.id, req.user.name);
+  flash(req, 'ok', 'Announcement deleted.');
+  res.redirect(303, '/staff/announcements');
+});
+
+router.get('/more', (req, res) => res.render('staff/more', { title: 'More' }));
+
+// ---- live updates: a paid website order reaches the Orders screen at once (Server-Sent Events)
+router.get('/stream', (req, res) => {
+  res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+  res.flushHeaders();
+  res.write('retry: 3000\n\n');
+  let pending = null;
+  const send = () => {
+    if (pending) return; // several changes at once become one message
+    pending = setTimeout(() => { pending = null; res.write(`event: orders\ndata: ${Date.now()}\n\n`); }, 150);
+  };
+  bus.on('orders', send);
+  const beat = setInterval(() => res.write(': still here\n\n'), 25000);
+  req.on('close', () => { bus.off('orders', send); clearInterval(beat); clearTimeout(pending); });
+});
 
 // ---- the board
 function boardSignature(b) {
@@ -212,7 +345,9 @@ router.get('/stock', (req, res) => {
   const { db, cfg } = req.app.locals;
   orders.expireStale(db, cfg);
   const held = orders.heldOnShelf(db);
-  const rows = catalog.listProducts(db).map((p) => ({ ...p, held: held.get(p.id) || 0, status: catalog.stockStatus(p.qty, cfg.lowStockThreshold) }));
+  let rows = catalog.listProducts(db).map((p) => ({ ...p, held: held.get(p.id) || 0, status: catalog.stockStatus(p.qty, cfg.lowStockThreshold) }));
+  // the owner sees the lowest counts first (items not counted yet go last)
+  if (req.user.role === 'owner') rows = rows.slice().sort((a, b) => (b.counted - a.counted) || (a.qty - b.qty) || a.name.localeCompare(b.name));
   res.render('staff/stock', { title: 'Stock count', rows, q: String(req.query.q || '').slice(0, 60) });
 });
 router.post('/stock/:id', (req, res) => {
@@ -247,7 +382,7 @@ router.post('/account', (req, res) => {
   }
   auth.startSession(req, auth.getUser(db, req.user.id));
   flash(req, 'ok', 'Password changed.');
-  res.redirect(303, '/staff');
+  res.redirect(303, '/staff/account');
 });
 
 module.exports = router;

@@ -1,36 +1,33 @@
 <%- include('../partials/top') %>
-<div class="page">
-  <div class="page__head">
-    <h1>Stock count</h1>
-    <p class="lede">Count what is on the open shelf and save it. Leave out bags already packed for customers. Items set aside for orders that aren’t bagged yet are still on the shelf, so count them too.</p>
-  </div>
-  <%- include('../partials/flash') %>
-  <div class="filterbar"><div class="field"><label for="filter">Filter</label><input id="filter" type="search" data-filter="#stock-rows tr" placeholder="Title, subject or level" value="<%= q %>"></div></div>
-  <div class="tablewrap">
-    <table class="t t--cards">
-      <thead><tr><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Level</th><th scope="col" class="r">Should be on shelf</th><th scope="col" class="r">Count</th></tr></thead>
-      <tbody id="stock-rows">
-      <% rows.forEach(function (p) { %>
-        <tr id="p-<%= p.id %>" data-text="<%= (p.name + ' ' + p.author + ' ' + p.subject + ' ' + p.level + ' ' + p.category).toLowerCase() %>">
-          <td><%= p.name %><% if (p.counted !== 1) { %><small>Not counted yet</small><% } %></td>
-          <td data-label="Category"><%= p.category %></td>
-          <td data-label="Level"><%= p.level %></td>
-          <td class="r" data-label="Should be on shelf"><span class="num"><%= p.counted === 1 ? p.qty + p.held : '–' %></span><% if (p.held) { %><small><%= p.held %> set aside</small><% } %></td>
-          <td class="r full">
-            <form class="countform" method="post" action="/staff/stock/<%= encodeURIComponent(p.id) %>" data-count>
-              <input type="hidden" name="_csrf" value="<%= csrf %>">
-              <button class="stepper" type="button" data-step="-1" aria-label="One less <%= p.name %>">−</button>
-              <label class="sr-only" for="c-<%= p.id %>">Count for <%= p.name %>, <%= p.level %></label>
-              <input id="c-<%= p.id %>" name="counted" type="number" inputmode="numeric" min="0" max="99999" step="1" required value="<%= p.counted === 1 ? p.qty + p.held : '' %>">
-              <button class="stepper" type="button" data-step="1" aria-label="One more <%= p.name %>">+</button>
-              <button class="btn btn--secondary" type="submit">Save</button>
-              <span class="saved" data-saved aria-live="polite"></span>
-            </form>
-          </td>
-        </tr>
-      <% }) %>
-      </tbody>
-    </table>
-  </div>
+<div class="page__head" data-rise>
+  <div><h1>Stock count</h1><p class="lede">Count what is on the open shelf and save it. Leave out bags already packed for customers. Items set aside for orders that aren’t bagged yet are still on the shelf, so count them too.</p></div>
+</div>
+<%- include('../partials/flash') %>
+<div class="filterbar" data-rise><div class="field"><label for="filter">Filter</label><input id="filter" type="search" data-filter="#stock-rows tr" placeholder="Title, subject or level" value="<%= q %>"></div><% if (user.role === 'owner') { %><p class="meta">Lowest counts first.</p><% } %></div>
+<div class="tablewrap" data-rise tabindex="0" role="region" aria-label="Stock count">
+  <table class="t t--cards">
+    <thead><tr><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Level</th><th scope="col" class="r">Should be on shelf</th><th scope="col" class="r">Count</th></tr></thead>
+    <tbody id="stock-rows">
+    <% rows.forEach(function (p) { %>
+      <tr id="p-<%= p.id %>" data-text="<%= (p.name + ' ' + p.author + ' ' + p.subject + ' ' + p.level + ' ' + p.category).toLowerCase() %>">
+        <td><div class="cell-title"><%- include('../partials/thumb', { it: p }) %><span><%= p.name %><% if (p.counted !== 1) { %><small>Not counted yet</small><% } %></span></div></td>
+        <td data-label="Category"><%= p.category %></td>
+        <td data-label="Level"><%= lvl(p.level) %></td>
+        <td class="r" data-label="Should be on shelf"><span class="num"><%= p.counted === 1 ? p.qty + p.held : '–' %></span><% if (p.held) { %><small><%= p.held %> set aside</small><% } %></td>
+        <td class="r full">
+          <form class="countform" method="post" action="/staff/stock/<%= encodeURIComponent(p.id) %>" data-count>
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <button class="stepper" type="button" data-step="-1" aria-label="One less <%= p.name %>">−</button>
+            <label class="sr-only" for="c-<%= p.id %>">Count for <%= p.name %>, <%= lvl(p.level) %></label>
+            <input id="c-<%= p.id %>" name="counted" type="number" inputmode="numeric" min="0" max="99999" step="1" required value="<%= p.counted === 1 ? p.qty + p.held : '' %>">
+            <button class="stepper" type="button" data-step="1" aria-label="One more <%= p.name %>">+</button>
+            <button class="btn btn--secondary" type="submit">Save</button>
+            <span class="saved" data-saved aria-live="polite"></span>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
 </div>
 <%- include('../partials/bottom', { scripts: ['count.js'] }) %>

@@ -1,15 +1,15 @@
-</main>
-<% const dashPage = typeof user !== 'undefined' && user && /^\/(staff|owner)/.test(path); %>
-<% if (!dashPage && path !== '/staff/login') { %>
-<footer class="footer">
-  <%= shop.name %> · <%= shop.directions %><br>
-  <a href="tel:<%= shop.phoneTel %>"><%= shop.phone %></a> · <a href="<%= shop.whatsappLink %>">WhatsApp <%= shop.whatsapp %></a>
-</footer>
-<% } %>
-<% if (dashPage) { %>
-<dialog class="keys" id="keys" aria-labelledby="keys-h">
-  <div class="spread"><h2 id="keys-h">Keyboard shortcuts</h2><button class="panel__close" type="button" data-close aria-label="Close"><%- icon('close') %></button></div>
-  <dl>
+<%
+  const signedB = typeof user !== 'undefined' && user;
+  const bareB = typeof bare !== 'undefined' && bare;
+  const glassB = bareB || (signedB && /^\/(staff|owner)/.test(path));
+%>
+<% if (glassB && !bareB) { %>
+    </main>
+  </div>
+</div>
+<dialog class="keys card" id="keys" aria-labelledby="keys-h">
+  <div class="spread"><h2 id="keys-h">Keyboard shortcuts</h2><button class="icon-btn" type="button" data-close aria-label="Close"><%- icon('close') %></button></div>
+  <dl class="kv" style="margin-top:12px">
     <dt><kbd>/</kbd></dt><dd>Find an order</dd>
     <dt><kbd>P</kbd></dt><dd>Pickup</dd>
     <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Next or previous order</dd>
@@ -19,8 +19,16 @@
     <dt><kbd>?</kbd></dt><dd>This list</dd>
   </dl>
 </dialog>
-<script src="/shop-assets/dash.js" defer></script>
+<% } else if (glassB) { %>
+</main>
+<% } else { %>
+</main>
+<footer class="footer">
+  <%= shop.name %> · <%= shop.directions %><br>
+  <a href="tel:<%= shop.phoneTel %>"><%= shop.phone %></a> · <a href="<%= shop.whatsappLink %>">WhatsApp <%= shop.whatsapp %></a>
+</footer>
 <% } %>
-<% if (typeof scripts !== 'undefined') { scripts.filter(function (s) { return s !== 'dash.js'; }).forEach(function (s) { %><script src="/shop-assets/<%= s %>" defer></script><% }) } %>
+<% if (glassB) { %><script src="/shop-assets/glass.js" defer></script><% } %>
+<% if (typeof scripts !== 'undefined') { scripts.filter(function (s) { return s !== 'dash.js' && s !== 'glass.js'; }).forEach(function (s) { %><script src="/shop-assets/<%= s %>" defer></script><% }) } %>
 </body>
 </html>

@@ -1,0 +1,59 @@
+<%- include('../partials/top') %>
+<%
+  const cur = mine.current;
+  const hrs = (h) => { const m = Math.round(h * 60); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
+  const R = 72, C = 2 * Math.PI * R;
+  const frac = shiftHours ? Math.min(1, mine.todayHours / shiftHours) : 0;
+  const weekMax = Math.max(shiftHours || 0, ...mine.week.map(function (w) { return w.hours; }), 1);
+  const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+%>
+<div class="page__head" data-rise><div><h1>My shift</h1><p class="lede">Clock in and out, and take breaks. Every time is saved in Jamaica time.</p></div></div>
+<%- include('../partials/flash') %>
+<div class="grid grid--main">
+  <section class="card" aria-labelledby="h-today" data-rise>
+    <h2 class="card__title" id="h-today">Today</h2>
+    <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin-top:16px">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 168 168" role="img" aria-label="Worked today: <%= hrs(mine.todayHours) %><%= shiftHours ? ' of a ' + shiftHours + ' hour shift' : '' %>">
+          <circle class="track" cx="84" cy="84" r="<%= R %>"/>
+          <% if (frac > 0) { %><circle class="val" cx="84" cy="84" r="<%= R %>" stroke-dasharray="<%= (C * frac).toFixed(2) %> <%= C.toFixed(2) %>" transform="rotate(-90 84 84)" data-sweep="<%= C.toFixed(2) %>"/><% } %>
+        </svg>
+        <div class="ring-text" aria-hidden="true"><b><%= mine.todayHours.toFixed(1) %></b><span class="meta">hours</span></div>
+      </div>
+      <div style="flex:1;min-width:200px">
+        <p style="font-weight:500"><%= cur ? (mine.onBreak ? 'On a break since ' + clock(mine.onBreak.start_at) : 'On shift since ' + clock(cur.clock_in)) : 'Not clocked in' %></p>
+        <p class="meta" style="margin-top:4px">Worked today: <span class="num"><%= hrs(mine.todayHours) %></span><br>Shift length: <%= shiftHours ? shiftHours + ' hours' : '[Owner to fill in: shift length]' %></p>
+        <form method="post" action="/staff/shift" class="row-actions" style="margin-top:16px">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <% if (!cur) { %><button class="btn" name="action" value="in">Clock in</button>
+          <% } else { %>
+            <% if (mine.onBreak) { %><button class="btn" name="action" value="back">End break</button><% } else { %><button class="btn btn--secondary" name="action" value="break">Start break</button><% } %>
+            <button class="btn btn--secondary" name="action" value="out">Clock out</button>
+          <% } %>
+        </form>
+      </div>
+    </div>
+  </section>
+  <section class="card" aria-labelledby="h-week" data-rise>
+    <div class="card__head"><h2 class="card__title" id="h-week">This week</h2><span class="meta num"><%= hrs(mine.week.reduce(function (a, w) { return a + w.hours; }, 0)) %></span></div>
+    <ul class="bars" aria-label="Hours worked each day this week">
+      <% mine.week.forEach(function (w, i) { %>
+      <li class="<%= w.isToday ? 'is-today' : '' %>">
+        <span class="bar-box"><span class="bar" data-grow style="height:<%= Math.max(1, (w.hours / weekMax) * 100).toFixed(1) %>%"></span></span>
+        <span class="v"><%= w.future ? '–' : w.hours.toFixed(1) %></span>
+        <span class="d"><%= w.isToday ? 'Today' : DOW[i] %></span>
+      </li>
+      <% }) %>
+    </ul>
+  </section>
+</div>
+<section class="card" style="margin-top:var(--gap)" aria-labelledby="h-recent" data-rise>
+  <h2 class="card__title" id="h-recent">Recent shifts</h2>
+  <% if (!mine.recent.length) { %><p class="meta" style="margin-top:8px">No shifts yet.</p><% } else { %>
+  <table class="t" style="margin-top:8px">
+    <thead><tr><th scope="col">Clocked in</th><th scope="col">Clocked out</th><th scope="col">Breaks</th><th scope="col" class="r">Hours</th></tr></thead>
+    <tbody><% mine.recent.forEach(function (s) { %><tr><td><%= when(s.clock_in) %></td><td><%= s.clock_out ? when(s.clock_out) : 'On shift' %></td><td><%= s.breaks.length ? s.breaks.map(function (b) { return clock(b.start_at) + ' to ' + (b.end_at ? clock(b.end_at) : 'now'); }).join(', ') : 'None' %></td><td class="r"><%= s.hours.toFixed(2) %></td></tr><% }) %></tbody>
+  </table>
+  <% } %>
+</section>
+<%- include('../partials/bottom') %>

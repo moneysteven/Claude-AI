@@ -30,7 +30,7 @@
     <<%= hx %> class="label">Bag the order</<%= hx %>>
     <div class="picklist">
       <% items.forEach(function (i, n) { %>
-      <label class="check"><input type="checkbox" name="packed" value="<%= n %>" required><b><%= i.qty %> ×</b><span><%= i.name %><span class="hint"><%= i.level %></span></span></label>
+      <label class="check"><input type="checkbox" name="packed" value="<%= n %>" required><%- include('../partials/thumb', { it: i }) %><b><%= i.qty %> ×</b><span><%= i.name %><span class="hint"><%= lvl(i.level) %></span></span></label>
       <% }) %>
     </div>
     <p class="tickcount" data-tickcount aria-live="polite"></p>
@@ -56,7 +56,7 @@
       <span class="field-label">Check each item with <%= firstName %></span>
       <div class="picklist">
         <% items.forEach(function (i, n) { %>
-        <label class="check"><input type="checkbox" name="check" value="<%= n %>" required><b><%= i.qty %> ×</b><span><%= i.name %><span class="hint"><%= i.level %></span></span></label>
+        <label class="check"><input type="checkbox" name="check" value="<%= n %>" required><%- include('../partials/thumb', { it: i }) %><b><%= i.qty %> ×</b><span><%= i.name %><span class="hint"><%= lvl(i.level) %></span></span></label>
         <% }) %>
         <label class="check"><input type="checkbox" name="receipt" value="yes" required><b></b><span>Receipt given <span class="hint"><a href="/staff/orders/<%= o.id %>/receipt" target="_blank" rel="noopener">Print the receipt</a></span></span></label>
       </div>
@@ -70,7 +70,7 @@
   <section class="order__section">
     <<%= hx %> class="label">Items</<%= hx %>>
     <table class="lines">
-      <tbody><% items.forEach(function (i) { %><tr><td class="qty"><%= i.qty %></td><td><%= i.name %><small><%= i.level %></small></td></tr><% }) %></tbody>
+      <tbody><% items.forEach(function (i) { %><tr><td class="qty"><%= i.qty %></td><td><div class="cell-title"><%- include('../partials/thumb', { it: i }) %><span><%= i.name %><small><%= lvl(i.level) %></small></span></div></td></tr><% }) %></tbody>
     </table>
   </section>
   <% } %>

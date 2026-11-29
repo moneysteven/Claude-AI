@@ -1,0 +1,18 @@
+<%
+  const cur = mine.current;
+  const hrs = (h) => { const m = Math.round(h * 60); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
+%>
+<section class="card is-lift" aria-labelledby="h-myshift" data-rise>
+  <div class="card__head"><h2 class="card__title" id="h-myshift">My shift</h2><a class="btn--quiet" href="/staff/shift">Details</a></div>
+  <p><%= cur ? (mine.onBreak ? 'On a break since ' + clock(mine.onBreak.start_at) : 'On shift since ' + clock(cur.clock_in)) : 'Not clocked in' %></p>
+  <p class="meta">Today: <span class="num"><%= hrs(mine.todayHours) %></span></p>
+  <form method="post" action="/staff/shift" class="row-actions" style="margin-top:16px">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="back" value="<%= path %>">
+    <% if (!cur) { %><button class="btn" name="action" value="in">Clock in</button>
+    <% } else { %>
+      <% if (mine.onBreak) { %><button class="btn" name="action" value="back">End break</button><% } else { %><button class="btn btn--secondary" name="action" value="break">Start break</button><% } %>
+      <button class="btn btn--secondary" name="action" value="out">Clock out</button>
+    <% } %>
+  </form>
+</section>

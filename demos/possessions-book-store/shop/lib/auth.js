@@ -25,7 +25,7 @@ const passwordProblem = (pw) => (String(pw || '').length < 10 ? 'Use at least 10
 // ---- users
 const getUser = (db, id) => db.prepare('SELECT * FROM users WHERE id = ?').get(Number(id));
 const findUser = (db, username) => db.prepare('SELECT * FROM users WHERE username = ?').get(String(username || '').trim());
-const listUsers = (db) => db.prepare('SELECT id, username, name, role, active, created_at FROM users ORDER BY role DESC, name').all();
+const listUsers = (db) => db.prepare('SELECT id, username, name, role, active, created_at, staff_no, duty, pin_hash <> \'\' AS has_pin FROM users ORDER BY role DESC, name').all();
 
 function createUser(db, { username, name, role, password }, by = '') {
   username = clean(username, 40).toLowerCase();
@@ -104,7 +104,8 @@ function startSession(req, user) {
   req.session = { uid: user.id, pv: user.pass_hash.slice(-12), csrf: crypto.randomBytes(24).toString('base64url'), at: Date.now() };
 }
 const requireRole = (...roles) => (req, res, next) => {
-  if (!req.user) return res.redirect(`/staff/login?next=${encodeURIComponent(req.originalUrl)}`);
+  // staff come in through the clock-in kiosk (the owner can still use the password sign-in)
+  if (!req.user) return res.redirect(`/staff/clock?next=${encodeURIComponent(req.originalUrl)}`);
   if (!roles.includes(req.user.role)) return res.status(403).render('message', { title: 'Not allowed', message: 'Your account can’t open this page.', back: '/staff' });
   next();
 };

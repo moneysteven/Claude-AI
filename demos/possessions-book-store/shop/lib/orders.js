@@ -7,7 +7,10 @@
 // - "paid" can arrive more than once (redirect + webhook); only the first one counts
 // - goods are handed over only when the secret pickup code matches
 const crypto = require('node:crypto');
-const { tx, logEvent } = require('./db');
+const { tx: rawTx, logEvent } = require('./db');
+const bus = require('./bus');
+// every change to orders is announced to the live staff screens (after it is saved)
+function tx(db, fn) { const r = rawTx(db, fn); setImmediate(() => bus.emit('orders')); return r; }
 const { now, newPickupCode, normalizeCode, randomToken, jmToday, jmDayStartIso, money } = require('./util');
 const { getProduct } = require('./catalog');
 
@@ -19,7 +22,8 @@ const OPEN = ['paid', 'ready'];
 const REVENUE = ['paid', 'ready', 'collected'];
 
 const getOrder = (db, id) => db.prepare('SELECT * FROM orders WHERE id = ?').get(String(id));
-const getItems = (db, id) => db.prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY rowid').all(String(id));
+const getItems = (db, id) => db.prepare(`SELECT i.*, COALESCE(p.image, '') AS image, COALESCE(p.image_match, 'none') AS image_match, COALESCE(p.subject, '') AS subject
+  FROM order_items i LEFT JOIN products p ON p.id = i.product_id WHERE i.order_id = ? ORDER BY i.rowid`).all(String(id));
 const findByCode = (db, code) => {
   const c = normalizeCode(code);
   return c ? db.prepare('SELECT * FROM orders WHERE code = ?').get(c) : undefined;

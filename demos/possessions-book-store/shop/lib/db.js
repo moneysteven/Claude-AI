@@ -90,6 +90,43 @@ const PRODUCT_COLUMNS = {
   counted: 'INTEGER NOT NULL DEFAULT 1', // 0 = nobody has counted it yet: the website says "Ask us" and it can't be ordered online
 };
 
+// staff clock-in, breaks and owner announcements (added with the staff kiosk)
+const SCHEMA_2 = `
+CREATE TABLE IF NOT EXISTS shifts (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id   INTEGER NOT NULL REFERENCES users(id),
+  clock_in  TEXT NOT NULL,
+  clock_out TEXT
+);
+CREATE INDEX IF NOT EXISTS shifts_user ON shifts(user_id, clock_in);
+CREATE TABLE IF NOT EXISTS breaks (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  shift_id  INTEGER NOT NULL REFERENCES shifts(id),
+  start_at  TEXT NOT NULL,
+  end_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS breaks_shift ON breaks(shift_id);
+CREATE TABLE IF NOT EXISTS announcements (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  title      TEXT NOT NULL,
+  body       TEXT NOT NULL DEFAULT '',
+  created_by TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS announcement_reads (
+  announcement_id INTEGER NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
+  user_id         INTEGER NOT NULL REFERENCES users(id),
+  read_at         TEXT NOT NULL,
+  PRIMARY KEY (announcement_id, user_id)
+);
+`;
+const USER_COLUMNS = {
+  staff_no: 'INTEGER', // the number staff type on the kiosk (unique when set)
+  pin_hash: "TEXT NOT NULL DEFAULT ''",
+  duty: "TEXT NOT NULL DEFAULT 'counter'", // counter (orders and pickup) or stock
+};
+
 function openDb(file) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
@@ -97,6 +134,10 @@ function openDb(file) {
   db.exec(SCHEMA);
   const have = new Set(db.prepare('PRAGMA table_info(products)').all().map((c) => c.name));
   for (const [col, def] of Object.entries(PRODUCT_COLUMNS)) if (!have.has(col)) db.exec(`ALTER TABLE products ADD COLUMN ${col} ${def}`);
+  const haveU = new Set(db.prepare('PRAGMA table_info(users)').all().map((c) => c.name));
+  for (const [col, def] of Object.entries(USER_COLUMNS)) if (!haveU.has(col)) db.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_staff_no ON users(staff_no) WHERE staff_no IS NOT NULL');
+  db.exec(SCHEMA_2);
   return db;
 }
 

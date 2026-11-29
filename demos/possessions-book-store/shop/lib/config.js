@@ -33,6 +33,8 @@ const config = {
   reservationMinutes: int(env.RESERVATION_MINUTES, 30),
   lowStockThreshold: int(env.LOW_STOCK_THRESHOLD, 3),
   maxQtyPerItem: int(env.MAX_QTY_PER_ITEM, 20),
+  // [Owner to fill in: shift length] in hours, for the "today" ring on My shift (0 = not set)
+  shiftHours: Number(env.SHIFT_HOURS) > 0 ? Number(env.SHIFT_HOURS) : 0,
 
   owner: { username: env.OWNER_USERNAME || '', password: env.OWNER_PASSWORD || '', name: env.OWNER_NAME || 'Owner' },
 

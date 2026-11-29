@@ -1,0 +1,113 @@
+<%- include('../partials/top') %>
+<%
+  const isOwner = user.role === 'owner';
+  const duty = user.duty || 'counter';
+  const initialsOf = (n) => String(n || '').replace(/\s*\(demo\)\s*$/i, '').trim().split(/\s+/).map(function (w) { return w[0] || ''; }).join('').slice(0, 2).toUpperCase();
+%>
+<h1 class="sr-only">Home</h1>
+<% if (isOwner) {
+  const max = Math.max(1, ...m.days.map(function (x) { return x.n; }));
+  const W = 560, H = 180, P = 8;
+  const pts = m.days.map(function (x, i) { return [P + i * (W - 2 * P) / (m.days.length - 1), H - 24 - (x.n / max) * (H - 48)]; });
+  // a smooth line that never overshoots the data (monotone cubic, Fritsch–Carlson)
+  const n = pts.length, dx = [], dy = [], ms = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = pts[i + 1][0] - pts[i][0]; dy[i] = pts[i + 1][1] - pts[i][1]; ms[i] = dy[i] / dx[i]; }
+  t[0] = ms[0]; t[n - 1] = ms[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = ms[i - 1] * ms[i] <= 0 ? 0 : (ms[i - 1] + ms[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (ms[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+    const a = t[i] / ms[i], b = t[i + 1] / ms[i], h = a * a + b * b;
+    if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * ms[i]; t[i + 1] = k * b * ms[i]; }
+  }
+  let dPath = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+  for (let i = 0; i < n - 1; i++) {
+    const h3 = dx[i] / 3;
+    dPath += ' C' + (pts[i][0] + h3).toFixed(1) + ' ' + (pts[i][1] + t[i] * h3).toFixed(1) + ' ' + (pts[i + 1][0] - h3).toFixed(1) + ' ' + (pts[i + 1][1] - t[i + 1] * h3).toFixed(1) + ' ' + pts[i + 1][0].toFixed(1) + ' ' + pts[i + 1][1].toFixed(1);
+  }
+  const area = dPath + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + (H - 24) + ' L' + pts[0][0].toFixed(1) + ' ' + (H - 24) + ' Z';
+  // four fixed groups (validated colours, each always on the same group): the three main kinds of book, then everything else
+  const MAIN = ['School Textbooks', 'Workbooks', 'Literature & Set Texts'];
+  const groups = MAIN.map(function (c) { const x = m.byCategory.find(function (y) { return y.category === c; }); return { category: c, qty: x ? x.qty : 0 }; })
+    .concat([{ category: 'Everything else', qty: m.byCategory.filter(function (y) { return MAIN.indexOf(y.category) === -1; }).reduce(function (a, y) { return a + y.qty; }, 0) }]);
+  const total = groups.reduce(function (a, c) { return a + c.qty; }, 0);
+  const COLORS = ['#2A8C5A', '#D08A12', '#B8452E', '#3F7CC4'];
+  const R = 60, C = 2 * Math.PI * R;
+  let acc = 0;
+  const short = (d) => { const p = d.split('-'); return Number(p[2]) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(p[1]) - 1]; };
+%>
+<div class="stats">
+  <a class="card is-lift" href="/staff" data-rise><p class="stat__label">Orders today</p><p class="stat__value" data-countup="<%= m.ordersToday %>" data-key="ord"><%= m.ordersToday %></p><p class="stat__sub"><%= m.toPrepare ? pl(m.toPrepare, 'order') + ' to prepare' : 'Paid online today' %></p></a>
+  <a class="card is-lift" href="/staff" data-rise><p class="stat__label">Waiting for pickup</p><p class="stat__value" data-countup="<%= m.waiting %>" data-key="wait"><%= m.waiting %></p><p class="stat__sub">Bagged and paid</p></a>
+  <a class="card is-lift" href="/staff" data-rise><p class="stat__label">Handed over today</p><p class="stat__value" data-countup="<%= m.handedToday %>" data-key="hand"><%= m.handedToday %></p><p class="stat__sub">With the pickup code</p></a>
+  <a class="card is-lift" href="/owner" data-rise><p class="stat__label">Paid online today</p><p class="stat__value" data-countup="<%= m.paidTodayCents %>" data-format="money" data-key="paid"><%= money(m.paidTodayCents).replace(/\.\d\d$/, '') %></p><p class="stat__sub"><%= testMode ? 'Test payments, no real money' : 'Before payment fees' %></p></a>
+</div>
+<div class="grid grid--main" style="margin-top:var(--gap)">
+  <section class="card" aria-labelledby="h-spline" data-rise>
+    <div class="card__head"><h2 class="card__title" id="h-spline">Orders, last 14 days</h2><span class="meta"><%= pl(m.days.reduce(function (a, x) { return a + x.n; }, 0), 'paid order') %></span></div>
+    <svg class="spline" viewBox="0 0 <%= W %> <%= H %>" role="img" aria-label="Paid orders per day for the last 14 days. <%= m.days.map(function (x) { return short(x.day) + ': ' + x.n; }).join(', ') %>">
+      <line class="grid-l" x1="0" x2="<%= W %>" y1="<%= H - 24 %>" y2="<%= H - 24 %>"/>
+      <line class="grid-l" x1="0" x2="<%= W %>" y1="24" y2="24"/>
+      <text x="0" y="16"><%= max %></text>
+      <path class="area" d="<%= area %>"/>
+      <path class="line" d="<%= dPath %>" data-draw/>
+      <circle class="dot" cx="<%= pts[pts.length - 1][0].toFixed(1) %>" cy="<%= pts[pts.length - 1][1].toFixed(1) %>" r="5"/>
+      <text x="<%= P %>" y="<%= H - 4 %>"><%= short(m.days[0].day) %></text>
+      <text x="<%= W - P %>" y="<%= H - 4 %>" text-anchor="end">Today · <%= m.days[m.days.length - 1].n %></text>
+    </svg>
+  </section>
+  <section class="card" aria-labelledby="h-donut" data-rise>
+    <div class="card__head"><h2 class="card__title" id="h-donut">Items sold by kind, 30 days</h2></div>
+    <% if (!total) { %><p class="meta">No paid orders yet.</p><% } else { %>
+    <div class="donut-wrap">
+      <svg class="donut" viewBox="0 0 160 160" role="img" aria-label="<%= groups.map(function (c) { return c.category + ': ' + c.qty; }).join(', ') %>">
+        <circle cx="80" cy="80" r="<%= R %>" fill="none" stroke="var(--line)" stroke-width="18"/>
+        <% groups.forEach(function (c, i) { if (!c.qty) return; const len = C * c.qty / total; const gap = 2; %>
+        <circle class="seg" cx="80" cy="80" r="<%= R %>" stroke="<%= COLORS[i % COLORS.length] %>" stroke-dasharray="<%= Math.max(0.5, len - gap).toFixed(2) %> <%= (C - Math.max(0.5, len - gap)).toFixed(2) %>" stroke-dashoffset="<%= (-acc).toFixed(2) %>" transform="rotate(-90 80 80)" data-sweep="<%= C.toFixed(2) %>"/>
+        <% acc += len; }) %>
+        <text x="80" y="78" text-anchor="middle" style="font:600 24px var(--sans);fill:var(--ink)"><%= total %></text>
+        <text x="80" y="98" text-anchor="middle">items</text>
+      </svg>
+      <ul class="legend"><% groups.forEach(function (c, i) { %><li><i style="background:<%= COLORS[i] %>"></i><span><%= c.category %></span><b><%= c.qty %></b></li><% }) %></ul>
+    </div>
+    <% } %>
+  </section>
+</div>
+<div class="grid grid--3" style="margin-top:var(--gap)">
+  <section class="card is-lift" aria-labelledby="h-clock" data-rise>
+    <div class="card__head"><h2 class="card__title" id="h-clock">Staff on the clock</h2><a class="btn--quiet" href="/owner/timesheets">Timesheets</a></div>
+    <% if (!clockList.length) { %><p class="meta">Nobody is clocked in right now.</p><% } else { %>
+    <ul class="people"><% clockList.forEach(function (p) { %><li class="person"><span class="avatar" aria-hidden="true"><%= initialsOf(p.name) %></span><span><b style="font-weight:500"><%= p.name %></b><span class="meta" style="display:block"><%= p.on_break ? 'On a break' : 'Since ' + clock(p.clock_in) %></span></span></li><% }) %></ul>
+    <% } %>
+  </section>
+  <section class="card is-lift" aria-labelledby="h-low" data-rise>
+    <div class="card__head"><h2 class="card__title" id="h-low">Stock, lowest first</h2><a class="btn--quiet" href="/staff/stock">Stock count</a></div>
+    <% if (!m.lowStock.length) { %><p class="meta">Nothing has been counted yet.</p><% } else { %>
+    <ul class="people"><% m.lowStock.forEach(function (p) { %><li class="person"><%- include('../partials/thumb', { it: p }) %><span style="flex:1;min-width:0"><%= p.name %><span class="meta" style="display:block"><%= p.level %></span></span><span class="pill pill--<%= p.qty <= 0 ? 'out' : p.qty <= cfg.lowStockThreshold ? 'low' : 'in' %> num"><%= p.qty <= 0 ? 'None left' : pl(p.qty, 'left', 'left') %></span></li><% }) %></ul>
+    <% } %>
+  </section>
+  <%- include('../partials/notes-preview') %>
+</div>
+<% } else { %>
+<div class="grid grid--3">
+  <% if (duty !== 'stock') { %>
+  <a class="card is-lift" href="/staff" data-rise><p class="stat__label">To prepare</p><p class="stat__value" data-countup="<%= b.toPrepare.length %>" data-key="prep"><%= b.toPrepare.length %></p><p class="stat__sub"><%= b.toPrepare.length ? 'Paid and waiting to be bagged' : 'All caught up' %></p></a>
+  <a class="card is-lift" href="/staff" data-rise><p class="stat__label">Waiting for pickup</p><p class="stat__value" data-countup="<%= b.ready.length %>" data-key="ready"><%= b.ready.length %></p><p class="stat__sub">Bagged and paid</p></a>
+  <% } else { %>
+  <a class="card is-lift" href="/staff/stock" data-rise><p class="stat__label">Stock count</p><p class="stat__value">Count</p><p class="stat__sub">Count what is on the shelf and save each item</p></a>
+  <a class="card is-lift" href="/staff/find" data-rise><p class="stat__label">Find</p><p class="stat__value">Search</p><p class="stat__sub">Look up an order by number, name or phone</p></a>
+  <% } %>
+  <%- include('../partials/shiftcard') %>
+</div>
+<div class="grid grid--2" style="margin-top:var(--gap)">
+  <%- include('../partials/notes-preview') %>
+  <% if (duty !== 'stock') { %>
+  <section class="card" aria-labelledby="h-next" data-rise>
+    <div class="card__head"><h2 class="card__title" id="h-next">Next to bag</h2><a class="btn--quiet" href="/staff">All orders</a></div>
+    <% if (!b.toPrepare.length) { %><p class="empty--small" style="padding:0">All caught up. New orders will appear here.</p><% } else { %>
+    <div class="col__list"><% b.toPrepare.slice(0, 2).forEach(function (o) { %><%- include('_row', { o: o, kind: 'prep' }) %><% }) %></div>
+    <% } %>
+  </section>
+  <% } %>
+</div>
+<% } %>
+<%- include('../partials/bottom') %>

@@ -11,6 +11,7 @@ const orders = require('./lib/orders');
 const util = require('./lib/util');
 const { STATUS_LINE } = require('./lib/receipts');
 const { icon, STATUS_ICON } = require('./lib/icons');
+const covers = require('./lib/covers');
 
 const STATUS_LABEL = {
   pending: 'Not paid yet', paid: 'To prepare', ready: 'Bagged', collected: 'Handed over',
@@ -30,12 +31,20 @@ const EVENT_LABEL = {
   'pickup.unknown_code': 'Unknown pickup code entered', 'stock.counted': 'Stock counted', 'product.created': 'Product added',
   'product.updated': 'Product changed', 'user.created': 'Account created', 'user.password': 'Password changed',
   'user.enabled': 'Account switched on', 'user.disabled': 'Account switched off', 'user.login': 'Signed in',
+  'user.pin': 'Kiosk PIN set', 'kiosk.locked': 'Kiosk locked after wrong PINs', 'shift.in': 'Clocked in', 'shift.out': 'Clocked out',
+  'break.start': 'Break started', 'break.end': 'Break ended', 'note.created': 'Announcement posted', 'note.updated': 'Announcement edited', 'note.deleted': 'Announcement deleted',
 };
 
 function createApp({ db, cfg = defaultCfg }) {
   const app = express();
   app.locals.db = db;
   app.locals.cfg = cfg;
+  // the website's category list (for the owner's donut), read once from the built page
+  try {
+    const html = fs.readFileSync(path.join(cfg.siteDir, 'index.html'), 'utf8');
+    const m = /<script type="application\/json" id="stock-data">([\s\S]*?)<\/script>/.exec(html);
+    app.locals.siteCategories = m ? (JSON.parse(m[1]).categories || []) : [];
+  } catch { app.locals.siteCategories = []; }
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
   app.disable('x-powered-by');
@@ -66,9 +75,20 @@ function createApp({ db, cfg = defaultCfg }) {
   }));
   app.use(auth.loadUser(db));
   app.use((req, res, next) => {
+    // the signed-in person's first name, initials, shift and unread notes (for the header and nav)
+    if (req.user) {
+      const staffLib = require('./lib/staff');
+      res.locals.me = {
+        first: staffLib.firstName(req.user.name), initials: staffLib.initials(req.user.name), duty: req.user.duty || 'counter',
+        shift: staffLib.openShift(db, req.user.id) || null,
+        unread: require('./lib/announce').unreadCount(db, req.user.id),
+      };
+    } else res.locals.me = null;
     Object.assign(res.locals, {
       cfg, shop: cfg.shop, money: (c) => util.money(c, cfg.currency), when: util.when, ago: util.ago, rel: util.rel, relLower: util.relLower, clock: util.clock, pl: util.pl,
-      displayPhone: util.displayPhone, STATUS_LABEL, CUSTOMER_STATUS, STATUS_LINE, EVENT_LABEL, icon, STATUS_ICON,
+      displayPhone: util.displayPhone, STATUS_LABEL, CUSTOMER_STATUS, STATUS_LINE, EVENT_LABEL, icon, STATUS_ICON, coverSrc: covers.coverSrc, coverThumb: covers.thumb,
+      // "Primary (Grades 1–6)": the bracket never breaks across lines
+      lvl: (l) => String(l || '').replace(/\(([^)]*)\)/, (m) => m.replace(/ /g, '\u00a0').replace(/[–-]/g, '$&\u2060')),
       testMode: cfg.paymentProvider === 'test', path: req.path, query: req.query,
     });
     next();
