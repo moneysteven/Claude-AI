@@ -1,172 +1,172 @@
-// Self-review checks from the brief (sections 0, 2 and 8) against the source and the built site.
-//   npm run build && node qa/audit.mjs
-// Exits non-zero if any check fails. Writes qa/audit.txt.
+// Copy and media audit (7.1, 7.2) on the built pages, in a browser (reduced motion, so every
+// piece of copy is laid out statically). Writes qa/audit.txt; exits non-zero on any failure.
+//   npm run build && npm run preview &   then   node qa/audit.mjs [baseURL] [path/to/brief.txt]
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import * as content from '../src/data/content.js';
+import { site } from '../site.config.js';
 
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const DIST = path.join(ROOT, 'dist');
-const lines = [];
+const BASE = process.argv[2] || 'http://localhost:4173';
+const BRIEF = process.argv[3] || process.env.BRIEF || '';
+const PAGES = ['/', '/products/', '/pro/', '/careers/', '/404.html'];
+const out = [];
 let failures = 0;
-const pass = (msg) => lines.push(`PASS  ${msg}`);
-const fail = (msg) => { failures++; lines.push(`FAIL  ${msg}`); };
-const read = (p) => fs.readFileSync(p, 'utf8');
-function walk(dir, filter) {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
-    const p = path.join(dir, d.name);
-    if (d.isDirectory()) return ['node_modules', 'dist', '.git', 'media', 'media-source', 'screenshots', 'lighthouse'].includes(d.name) ? [] : walk(p, filter);
-    return filter(p) ? [p] : [];
-  });
-}
+const ok = (name, pass, detail = '') => {
+  if (!pass) failures++;
+  out.push(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? `\n      ${detail}` : ''}`);
+};
+const norm = (s) => s.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
 
-/* 1. Banned words (the list is stored ROT13 so this file passes its own check). */
-const rot13 = (s) => s.replace(/[a-z]/gi, (c) => String.fromCharCode((c <= 'Z' ? 90 : 122) >= (c = c.charCodeAt(0) + 13) ? c : c - 26));
-const BANNED = ['ryringr', 'hayrnfu', 'haybpx', 'frnzyrff', 'phengrq', 'wbhearl', 'qvfpbire gur zntvp', 'arfgyrq', 'grfgnzrag',
-  'ybbx ab shegure', 'bar-fgbc fubc', 'tnzr-punatre', 'jbeyq-pynff', 'phggvat-rqtr', "va gbqnl'f jbeyq", 'va gbqnl’f jbeyq'].map(rot13);
-const sourceFiles = walk(ROOT, (p) => /\.(html|njk|css|js|mjs|cjs|json|md|py|txt)$/.test(p) && !p.endsWith(path.join('qa', 'audit.mjs')) && !p.includes('package-lock'));
-const distHtml = walk(DIST, (p) => p.endsWith('.html'));
-const hits = [];
-for (const file of [...sourceFiles, ...distHtml]) {
-  const text = read(file).toLowerCase();
-  for (const word of BANNED) {
-    const re = new RegExp(`\\b${word.replace(/[-’']/g, '.')}`, 'i');
-    if (re.test(text)) hits.push(`${path.relative(ROOT, file)}: "${word}"`);
-  }
-}
-hits.length ? fail(`banned words found: ${hits.join('; ')}`) : pass(`no banned words in ${sourceFiles.length} source files and ${distHtml.length} built pages`);
+// Every string the site may show: the copy (content.js), the facts (site.config.js).
+const allowed = [];
+const collect = (v) => {
+  if (typeof v === 'string') allowed.push(norm(v));
+  else if (Array.isArray(v)) v.forEach(collect);
+  else if (v && typeof v === 'object') Object.values(v).forEach(collect);
+};
+collect(content);
+collect(site);
+// Numbers the odometer reels and counters print one digit at a time.
+allowed.push('0123456789', '1965', '2026', ...Array.from({ length: 62 }, (_, i) => String(1965 + i)));
+for (const ph of content.visit.phones) allowed.push(norm(`${ph.label} ${ph.display}`));
+const DYNAMIC = [/^\d{2}\/\d{2}$/, /^\d{1,2}:\d{2} (AM|PM)$/]; // yard counter, the yard's-day clock
+const isAllowed = (t) => {
+  const s = t.replace(/^["']+|["']+$/g, '').trim(); // typographic quote marks around the reviews
+  return !s || DYNAMIC.some((re) => re.test(s)) || allowed.some((a) => a.includes(s));
+};
 
-/* 2. Em dashes: at most one on the whole site (visible text of the built pages). */
-const visible = (html) => html
-  .replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ')
-  .replace(/<svg[\s\S]*?<\/svg>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ')
-  .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
+const BANNED = ['elevate', 'unleash', 'unlock', 'seamless', 'curated', 'journey', 'nestled', 'testament', 'discover', 'immerse',
+  'crafted with love', 'world-class', 'cutting-edge', 'one-stop shop', 'look no further'];
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
 let emDashes = 0;
-for (const f of distHtml) emDashes += (visible(read(f)).match(/—|&mdash;|&#8212;/g) || []).length;
-emDashes <= 1 ? pass(`em dashes in visible text across the site: ${emDashes} (max 1)`) : fail(`em dashes: ${emDashes} (max 1)`);
-
-/* 3. Image URLs: only processed media, generated brand assets, or inline data. */
-const allowed = /^(\/media\/|\/assets\/|\/images\/|\/fonts\/|data:|\/favicon\.|\/apple-touch-icon\.png|\/icon-|\/og-image\.jpg|https:\/\/www\.islandlumber\.net\/(og-image\.jpg|images\/))/;
-const bad = new Set();
-let urlCount = 0;
-for (const f of distHtml) {
-  const html = read(f);
-  const urls = [
-    ...[...html.matchAll(/\s(?:src|poster|data-src)="([^"]+)"/g)].map((m) => m[1]),
-    ...[...html.matchAll(/\ssrcset="([^"]+)"/g)].flatMap((m) => m[1].split(',').map((s) => s.trim().split(/\s+/)[0])),
-    ...[...html.matchAll(/<meta[^>]+(?:og:image|twitter:image)"[^>]+content="([^"]+)"/g)].map((m) => m[1]),
-    ...[...html.matchAll(/url\((["']?)([^)"']+)\1\)/g)].map((m) => m[2]).filter((u) => !u.startsWith('%23')), // %23 = #id refs inside inline SVG
-    ...[...html.matchAll(/"(?:logo|image)":\s*"([^"]+)"/g)].map((m) => m[1]),
-  ].filter((u) => !/\.(js|mp4)$/.test(u) && !u.startsWith('https://www.openstreetmap.org'));
-  urlCount += urls.length;
-  for (const u of urls) if (!allowed.test(u)) bad.add(`${path.relative(DIST, f)}: ${u}`);
-}
-const media = walk(path.join(DIST, 'media'), () => true);
-bad.size ? fail(`unexpected image URLs: ${[...bad].join('; ')}`) : pass(`${urlCount} image URLs checked: all from /src/media (served as /media), generated brand files, or inline SVG`);
-const stock = /unsplash\.com|images\.unsplash|pexels\.com|picsum\.photos|placehold\.(co|it)|placeholder\.com|loremflickr|higgsfield\.ai|midjourney\.com/i;
-const stockHits = [...sourceFiles, ...distHtml].filter((f) => stock.test(read(f)));
-stockHits.length ? fail(`stock or AI image services referenced in: ${stockHits.join(', ')}`) : pass('no stock, AI or placeholder image services referenced');
-
-/* 4. Every image has alt text; decorative ones are empty on purpose. */
-let imgs = 0;
-const noAlt = [];
-for (const f of distHtml) {
-  for (const m of read(f).matchAll(/<img\b[^>]*>/g)) {
-    imgs++;
-    if (!/\salt="/.test(m[0])) noAlt.push(`${path.relative(DIST, f)}: ${m[0].slice(0, 80)}`);
+const unknownText = new Set();
+const banned = new Set();
+for (const p of PAGES) {
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}${p}`, { waitUntil: 'load' });
+  await page.waitForTimeout(900);
+  const d = await page.evaluate(() => {
+    const texts = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement.closest('script, style, svg, template, noscript') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.textContent.trim()) texts.push(n.textContent);
+    const imgs = [...document.querySelectorAll('img')].map((i) => ({ src: i.getAttribute('src'), srcset: i.getAttribute('srcset') || '', alt: i.getAttribute('alt'), cls: i.closest('[class]')?.className || '' }));
+    const sources = [...document.querySelectorAll('source')].map((s) => s.getAttribute('srcset'));
+    const headings = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter((h) => h.getClientRects().length || h.closest('.season__v')).map((h) => Number(h.tagName[1]));
+    const h1s = document.querySelectorAll('h1').length;
+    const comments = [];
+    const cw = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_COMMENT);
+    for (let n = cw.nextNode(); n; n = cw.nextNode()) comments.push(n.textContent.trim());
+    const ld = [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent);
+    return {
+      texts, imgs, sources, headings, h1s, comments, ld,
+      title: document.title, description: document.querySelector('meta[name="description"]')?.content || '',
+      ariaLabels: [...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')),
+      owners: document.querySelectorAll('[data-owner]').length,
+    };
+  });
+  // Visible text: every fragment is part of the copy or the facts.
+  for (const t of d.texts) {
+    for (const part of t.split('·').map(norm).filter((x) => x && !/^[→←·,.]+$/.test(x))) {
+      if (!isAllowed(part)) unknownText.add(`${p}: "${part.slice(0, 80)}"`);
+    }
   }
-}
-noAlt.length ? fail(`images without alt: ${noAlt.join('; ')}`) : pass(`${imgs} <img> elements, all with alt attributes`);
-
-/* 5. Page structure and SEO basics. */
-const titles = new Set();
-const descriptions = new Set();
-for (const f of distHtml) {
-  const html = read(f);
-  const name = path.relative(DIST, f);
-  const h1 = (html.match(/<h1\b/g) || []).length;
-  const levels = [...html.matchAll(/<h([1-6])\b/g)].map((m) => Number(m[1]));
-  const skips = levels.filter((l, i) => i > 0 && l > levels[i - 1] + 1);
-  const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
-  const desc = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
-  const checks = [
-    [h1 === 1, `one h1 (${h1})`],
-    [skips.length === 0, `heading levels never skip (${levels.join(' ')})`],
-    [/<html lang="en-US"/.test(html), 'lang attribute'],
-    [/<a class="skip-link" href="#main">/.test(html), 'skip link'],
-    [title && !titles.has(title), 'unique title'],
-    [desc && !descriptions.has(desc), 'unique meta description'],
-    [/<meta property="og:image" content="https:\/\//.test(html) && /twitter:card/.test(html), 'Open Graph and Twitter card'],
-    [name === '404.html' ? /noindex/.test(html) : /<link rel="canonical" href="https:\/\/www\.islandlumber\.net\//.test(html), name === '404.html' ? 'noindex on 404' : 'canonical URL'],
-  ];
-  titles.add(title);
-  descriptions.add(desc);
-  const failed = checks.filter(([ok]) => !ok).map(([, label]) => label);
-  failed.length ? fail(`${name}: ${failed.join(', ')}`) : pass(`${name}: ${checks.map(([, l]) => l.replace(/ \(.*\)/, '')).join(', ')}`);
-}
-
-/* 6. JSON-LD: valid, verified fields only, no ratings or price range. */
-const home = read(path.join(DIST, 'index.html'));
-try {
-  const data = JSON.parse(home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-  const required = ['name', 'alternateName', 'url', 'logo', 'image', 'telephone', 'faxNumber', 'email', 'foundingDate', 'founder', 'address', 'geo', 'openingHoursSpecification', 'areaServed', 'sameAs'];
-  const missing = required.filter((k) => !(k in data));
-  const forbidden = ['aggregateRating', 'review', 'priceRange'].filter((k) => k in data);
-  missing.length || forbidden.length ? fail(`JSON-LD missing ${missing} / forbidden ${forbidden}`)
-    : pass(`JSON-LD parses; ${required.length} verified fields; no rating, review or priceRange`);
-  for (const k of ['logo', 'image']) {
-    const file = path.join(DIST, new URL(data[k]).pathname);
-    fs.existsSync(file) ? pass(`JSON-LD ${k} exists: ${new URL(data[k]).pathname}`) : fail(`JSON-LD ${k} file missing`);
+  const visible = [d.title, d.description, ...d.texts, ...d.imgs.map((i) => i.alt || ''), ...d.ariaLabels].join('\n');
+  emDashes += (visible.match(/—/g) || []).length;
+  for (const w of BANNED) if (new RegExp(`\\b${w}\\b`, 'i').test(visible)) banned.add(`${p}: ${w}`);
+  if (/\bexperience\b/i.test(visible)) banned.add(`${p}: experience (check the use)`);
+  ok(`${p}  no "[Owner" text visible`, !/\[Owner/.test(d.texts.join(' ')));
+  ok(`${p}  owner notes kept as HTML comments`, d.comments.filter((c) => c.includes('[Owner')).length > 0 || p === '/404.html', `${d.comments.filter((c) => c.includes('[Owner')).length} comments, ${d.owners} elements marked for ?review=1`);
+  ok(`${p}  one H1`, d.h1s === 1, `found ${d.h1s}`);
+  const skips = [];
+  d.headings.forEach((lv, i) => { if (i && lv > d.headings[i - 1] + 1) skips.push(`h${d.headings[i - 1]}->h${lv}`); });
+  ok(`${p}  no skipped heading levels`, !skips.length, skips.join(', '));
+  const badAlt = d.imgs.filter((i) => i.alt === null);
+  ok(`${p}  every image has alt text (decorative ones empty)`, !badAlt.length, badAlt.map((i) => i.src).join(', '));
+  const urls = [...d.imgs.flatMap((i) => [i.src, ...i.srcset.split(',').map((s) => s.trim().split(/\s+/)[0])]), ...d.sources.flatMap((s) => s.split(',').map((x) => x.trim().split(/\s+/)[0]))].filter(Boolean);
+  const foreign = urls.filter((u) => !/^\/(media\/(img|seq)\/|brand\/)/.test(u));
+  ok(`${p}  every image comes from the graded media (or the seal)`, !foreign.length, foreign.slice(0, 5).join(', '));
+  if (p === '/') {
+    let j = null;
+    try { j = JSON.parse(d.ld[0]); } catch { /* reported below */ }
+    const want = {
+      '@type': 'HardwareStore,HomeAndConstructionBusiness', name: 'Island Lumber Company, Inc.', alternateName: 'Island Lumber Co.',
+      telephone: '+1-508-228-2600', faxNumber: '+1-508-228-3477', email: 'ilcack@islandlumber.net', foundingDate: '1965',
+    };
+    const bad = j ? Object.entries(want).filter(([k, v]) => String(j[k]) !== v).map(([k]) => k) : ['unparseable'];
+    if (j) {
+      if (j.founder?.name !== 'Charles W. Fisher') bad.push('founder');
+      if (j.address?.streetAddress !== '1 Polpis Road' || j.address?.postalCode !== '02554' || j.address?.addressLocality !== 'Nantucket') bad.push('address');
+      if (j.geo?.latitude !== 41.270935 || j.geo?.longitude !== -70.082773) bad.push('geo');
+      const hours = JSON.stringify(j.openingHoursSpecification);
+      if (!/Monday.*Friday.*07:30.*16:30/.test(hours) || !/Saturday.*07:30.*12:00/.test(hours)) bad.push('openingHours');
+      if (j.areaServed?.name !== 'Nantucket, Massachusetts') bad.push('areaServed');
+      if (!(j.sameAs || []).includes(site.instagram) || !(j.sameAs || []).includes(site.facebook)) bad.push('sameAs');
+      if ('aggregateRating' in j || 'priceRange' in j || 'review' in j) bad.push('rating/price present');
+    }
+    ok('/  JSON-LD: verified fields only, exact values, no rating or price', !bad.length, bad.join(', '));
   }
-} catch (e) {
-  fail(`JSON-LD did not parse: ${e.message}`);
+  await page.close();
 }
-for (const f of ['robots.txt', 'sitemap.xml', 'og-image.jpg', 'favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'site.webmanifest']) {
-  fs.existsSync(path.join(DIST, f)) ? pass(`${f} present`) : fail(`${f} missing`);
+await browser.close();
+
+ok('visible text is all from section 4 copy, the site facts or interface labels', !unknownText.size, [...unknownText].slice(0, 12).join('\n      '));
+ok('no banned words', !banned.size, [...banned].join(', '));
+ok('at most one em dash on the site', emDashes <= 1, `found ${emDashes}`);
+
+// The copy itself is in the brief (quotes and apostrophes normalised).
+if (BRIEF && fs.existsSync(BRIEF)) {
+  const brief = norm(fs.readFileSync(BRIEF, 'utf8'));
+  const skip = new Set([...Object.values(content.ui).flatMap((v) => (typeof v === 'string' ? [norm(v)] : Object.values(v).map(norm))),
+    ...Object.values(content.media).map((m) => norm(m.alt)), ...Object.values(content.meta).flatMap((m) => [norm(m.title), norm(m.description)])]);
+  const strings = [];
+  const walk = (v, key = '') => {
+    if (typeof v === 'string') { if (!skip.has(norm(v)) && !/^(#|[a-z0-9-]+$|https?:)/.test(v) && !['owner', 'ownerEndpoint', 'id', 'key', 'swatch', 'hero', 'detail', 'photo', 'photoNoPeople', 'href', 'num', 'tel', 'alt'].includes(key)) strings.push(norm(v)); }
+    else if (Array.isArray(v)) v.forEach((x) => walk(x, key));
+    else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => walk(x, k));
+  };
+  const { media, meta, ui, nav, ...copy } = content;
+  walk(copy);
+  const missing = strings.filter((s) => !brief.includes(s.replace(/^"|"$/g, '')));
+  ok(`every copy string appears in the brief verbatim (${strings.length} strings; curly quotes normalised)`, !missing.length, missing.slice(0, 10).join('\n      '));
+} else {
+  out.push('SKIP  copy-vs-brief check (pass the brief path as the second argument)');
 }
 
-/* 7. Contrast of every text/background pair the CSS uses (WCAG 2.2 AA). */
-const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-const lum = (h) => { const [r, g, b] = hex(h).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-const T = Object.fromEntries([...read(path.join(ROOT, 'src/css/tokens.css')).matchAll(/--([a-z-]+):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => [m[1], m[2]]));
-const pairs = [
-  ['ink', 'cream', 'body text'], ['ink-soft', 'cream', 'secondary text'], ['harbor', 'cream', 'links'], ['cedar', 'cream', 'labels, numerals'],
-  ['ink', 'paper', 'text on paper sections'], ['ink-soft', 'paper', 'secondary text on paper'], ['cedar', 'paper', 'labels on paper'], ['harbor', 'paper', 'links on paper'],
-  ['error', 'paper', 'form errors'], ['error', 'cream', 'form errors'], ['cream', 'ink', 'primary buttons'], ['cream', 'forest', 'footer and Christmas banner'],
-  ['pine', 'forest', 'labels on forest'], ['ink', 'sky', 'Heritage Seal card'], ['ink', 'sky-wash', "today's hours row, chips"], ['cream', 'cedar', 'never used as text, listed for reference'],
-];
-for (const [fg, bg, use] of pairs) {
-  const r = ratio(T[fg], T[bg]);
-  if (use.startsWith('never')) continue;
-  r >= 4.5 ? pass(`contrast ${fg} on ${bg} ${r.toFixed(2)}:1 (${use})`) : fail(`contrast ${fg} on ${bg} ${r.toFixed(2)}:1 (${use})`);
-}
-const css = walk(path.join(ROOT, 'src/css'), (p) => p.endsWith('.css')).map(read).join('\n');
-// --sky / --pine text is only allowed on dark grounds (forest footer and banner, lightbox).
-const lightText = [...css.matchAll(/([^{}]+)\{[^}]*(?:^|[;{\s])color:\s*var\(--(sky|pine)\)/gm)]
-  .map((m) => m[1].trim()).filter((sel) => !/on-dark|site-footer|\.lb/.test(sel));
-lightText.length ? fail(`--sky or --pine text on a light background: ${lightText.join(' | ')}`) : pass('--sky and --pine never used as text on cream or paper (only on forest and the dark lightbox)');
+// Media: every photo went through the LUT (grade manifest), sequences copied as supplied.
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/media/manifest.json'), 'utf8'));
+const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/grade.config.json'), 'utf8'));
+const photos = ['photos', 'people'].flatMap((g) => fs.readdirSync(path.join(ROOT, 'media-source', g)).filter((f) => /\.(jpe?g|png)$/i.test(f)).map((f) => f.replace(/\.[^.]+$/, '')));
+const ungraded = photos.filter((k) => !manifest.images[k]?.graded);
+ok(`all ${photos.length} photos graded through ${config.lut}`, !ungraded.length, ungraded.join(', '));
+ok('both video posters graded', ['ilco-store-aisle-loop-720-poster', 'ilco-christmas-trees-loop-720-poster'].every((k) => manifest.images[k]));
 
-/* 8. Rope motif: at most three uses per page. */
-for (const f of distHtml) {
-  const html = read(f);
-  const uses = (html.match(/class="proof__item"/g) || []).length;
-  const rope = Math.max(0, uses - 1); // drawn between proof items only
-  rope <= 3 ? pass(`${path.relative(DIST, f)}: rope motif used ${rope} times`) : fail(`${path.relative(DIST, f)}: rope motif ${rope} times`);
-}
+// Contrast for every theme's text colours (WCAG 2.2 AA: 4.5:1 for text).
+const lum = (hex) => {
+  const c = hex.replace('#', '').match(/../g).map((x) => parseInt(x, 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const { THEMES } = await import('../src/js/themes.js').catch(() => ({ THEMES: null }));
+const themes = THEMES || {
+  cream: { bg: '#F6F2EA', fg: '#1E2B45', fg2: '#5B6475', label: '#8A5530' }, paper: { bg: '#EFE9DE', fg: '#1E2B45', fg2: '#5B6475', label: '#8A5530' },
+  ink: { bg: '#1E2B45', fg: '#F6F2EA', fg2: '#B9BFCB', label: '#B9BFCB' }, forest: { bg: '#2F4537', fg: '#F6F2EA', fg2: '#BCC6BC', label: '#BCC6BC' },
+  dusk: { bg: '#EFE2CF', fg: '#1E2B45', fg2: '#5B6475', label: '#8A5530' }, night: { bg: '#141B2B', fg: '#F6F2EA', fg2: '#B9BFCB', label: '#B9BFCB' },
+};
+const pairs = Object.entries(themes).flatMap(([n, t]) => ['fg', 'fg2', 'label'].map((k) => [`${n} ${k}`, ratio(t[k], t.bg)]));
+pairs.push(['harbor link/focus on cream', ratio('#295DA3', '#F6F2EA')], ['cedar error text on cream', ratio('#8A5530', '#F6F2EA')], ['ink headline on the rings (lightest wood)', ratio('#1E2B45', '#EFE6D2')], ['ink on the rings (latewood mix)', ratio('#1E2B45', '#DCC6A3')]);
+const low = pairs.filter(([, r]) => r < 4.5);
+ok('text contrast meets WCAG AA (4.5:1) on every ground', !low.length, pairs.map(([n, r]) => `${n} ${r.toFixed(2)}`).join(' · '));
 
-/* 9. Placeholders left for the owner (listed in PLACEHOLDERS.md). */
-const todo = new Map();
-for (const f of distHtml) {
-  for (const m of visible(read(f)).matchAll(/\[Owner to[^\]]+\]/g)) {
-    const key = m[0].replace(/\s+/g, ' ');
-    todo.set(key, (todo.get(key) || new Set()).add(path.relative(DIST, f)));
-  }
-}
-pass(`${todo.size} distinct owner placeholders visible on the site:`);
-for (const [k, pages] of todo) lines.push(`        ${k}  (${[...pages].join(', ')})`);
-
-fs.writeFileSync(path.join(ROOT, 'qa', 'audit.txt'), `${lines.join('\n')}\n`);
-console.log(lines.join('\n'));
-console.log(failures ? `\n${failures} check(s) failed` : '\nAll audit checks passed');
+const report = `${out.join('\n')}\n\n${failures ? `${failures} check(s) failed` : 'All audit checks passed'}\n`;
+fs.writeFileSync(path.join(ROOT, 'qa/audit.txt'), report);
+console.log(report);
 process.exit(failures ? 1 : 0);

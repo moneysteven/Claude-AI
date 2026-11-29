@@ -1,0 +1,23 @@
+{# The walk in (3.4): a scroll-scrubbed sequence in a clip-path window, "Come in." behind it. #}
+{% set seq = data.seq['aisle-walk'] %}
+<section class="walk" id="walk-in" data-theme="forest" aria-labelledby="walk-title" data-walk>
+  <div class="walk__stage" data-walk-stage>
+    <h2 class="walk__big display" id="walk-title" data-walk-big>{{ walk.big }}</h2>
+    <canvas class="walk__canvas seq-canvas" role="img" aria-label="{{ walk.alt }}" data-seq="aisle-walk"></canvas>
+    <ol class="walk__captions" role="list">
+      {% for c in walk.captions %}<li class="seq-caption mono" data-at="{{ c.at }}"><span>{{ c.text }}</span></li>{% endfor %}
+    </ol>
+    <div class="walk__end" data-walk-end>
+      <div class="walk__slot" data-walk-slot aria-hidden="true"></div>
+      <div class="walk__text">
+        {% for p in walk.paragraphs %}<p>{{ p }}</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="stills" data-stills>
+    {% for c in walk.captions %}
+    {% set n = [1, 37, 74][loop.index0] %}
+    <figure class="still"><img src="{{ seq.desktop.base }}{{ n | pad(3) }}.webp" alt="{{ walk.alt }}" width="{{ seq.desktop.width }}" height="{{ seq.desktop.height }}" loading="lazy" decoding="async"><figcaption class="mono">{{ c.text }}</figcaption></figure>
+    {% endfor %}
+  </div>
+</section>

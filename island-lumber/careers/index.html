@@ -1,44 +1,13 @@
-{% extends "layouts/base.njk" %}
-
+{% extends 'layouts/base.njk' %}
 {% block main %}
-<section class="page-head" aria-labelledby="page-title">
-  <div class="wrap page-head__grid">
-    <div class="page-head__copy">
-      <p class="kicker"><span class="kicker__num">{{ secnum('careers') }}</span>Careers</p>
-      <h1 class="h1 page-title" id="page-title">Join the ILCO team.</h1>
-      <p class="lede">Full-time positions include health, dental and life insurance, a 401(k), an employee discount, and paid vacation and holidays.</p>
-    </div>
-    {% if site.showPeople %}
-    <figure class="figure page-head__figure">
-      <div class="frame frame--arch page-head__frame">{{ picture('people/ilco-forklift-yard-crew.jpg', { sizes: '(min-width: 900px) 30vw, 72vw', loading: 'eager', fetchpriority: 'high', pos: '50% 30%' }) }}</div>
-      <figcaption>The yard crew.</figcaption>
-    </figure>
-    {% endif %}
+{% set parts = careers.body.split(careers.email) %}
+<section class="careers careers--page" data-theme="cream" aria-labelledby="page-title" {{ ownerAttr(careers.owner) }}>
+  {{ owner(careers.owner) }}
+  <h1 class="display careers__title" id="page-title" data-lines>{{ careers.headline }}</h1>
+  <div class="careers__cols">
+    <p class="lede">{{ parts[0] }}<a href="mailto:{{ careers.email }}">{{ careers.email }}</a>{{ parts[1] }}</p>
+    <p class="careers__small mono">{{ careers.small }}</p>
   </div>
 </section>
-
-<section class="careers section section--paper" aria-labelledby="benefits-title">
-  <div class="wrap careers__grid">
-    <div class="careers__benefits">
-      <h2 class="h3" id="benefits-title">Full-time benefits</h2>
-      <ul role="list" class="benefits">
-        {% for b in benefits %}<li class="benefits__item"><span class="mono benefits__num">{{ loop.index | pad }}</span>{{ b }}</li>{% endfor %}
-      </ul>
-    </div>
-    <div class="careers__apply">
-      <h2 class="h3">How to apply</h2>
-      <p>Contact Alexander at <a href="mailto:{{ site.careersEmail }}">{{ site.careersEmail }}</a>.</p>
-      <p class="careers__application">
-        {% if isPlaceholder(site.applicationPdfUrl) %}
-        <span class="link-arrow link-arrow--static"><span>Employment application (PDF)</span></span>
-        <span class="todo">{{ site.applicationPdfUrl }}</span>
-        {% else %}
-        <a class="link-arrow" href="{{ site.applicationPdfUrl }}"><span>Employment application (PDF)</span>{{ icon('arrow') }}</a>
-        {% endif %}
-      </p>
-      <p class="todo todo--block">[Owner to fill in: current openings]</p>
-      <p class="careers__eoe small muted">Island Lumber Co., Inc. is an Equal Opportunity Employer.</p>
-    </div>
-  </div>
-</section>
+{% include 'sections/visit.njk' %}
 {% endblock %}

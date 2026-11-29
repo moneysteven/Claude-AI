@@ -1,0 +1,2 @@
+{# Live status (3.11): plain mono text and a 6 px dot, filled in by status.js (America/New_York). #}
+{% macro status(cls='') %}<p class="status {{ cls }}" data-status aria-live="polite"><span class="status__dot" aria-hidden="true"></span><span class="status__text mono" data-status-text></span></p>{% endmacro %}

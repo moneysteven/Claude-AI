@@ -5,43 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{ page.title }}</title>
 <meta name="description" content="{{ page.description }}">
-<link rel="preload" href="/fonts/newsreader-roman.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-{% block preload %}{% endblock %}
-<!--boot-->
-<link rel="stylesheet" href="/src/css/main.css">
-<script type="module" src="/src/js/main.js"></script>
 {% if page.noindex %}<meta name="robots" content="noindex">
-{% else %}<link rel="canonical" href="{{ site.origin }}{{ page.path }}">
 {% endif %}
+<link rel="canonical" href="{{ site.origin }}{{ page.path }}">{{ owner('Owner to confirm domain') }}
 <meta name="theme-color" content="#F6F2EA">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{{ site.name }}">
-<meta property="og:locale" content="en_US">
 <meta property="og:title" content="{{ page.title }}">
 <meta property="og:description" content="{{ page.description }}">
 <meta property="og:url" content="{{ site.origin }}{{ page.path }}">
 <meta property="og:image" content="{{ site.origin }}/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Island Lumber Co. seal and name beside the company’s navy flatbed delivery truck.">
+<meta property="og:image:alt" content="{{ media['ilco-delivery-truck'].alt }}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{{ page.title }}">
-<meta name="twitter:description" content="{{ page.description }}">
-<meta name="twitter:image" content="{{ site.origin }}/og-image.jpg">
-<meta name="twitter:image:alt" content="Island Lumber Co. seal and name beside the company’s navy flatbed delivery truck.">
-<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-{% block head %}{% endblock %}
+<link rel="preload" href="/fonts/newsreader-roman.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/ibm-plex-mono-500.woff2" as="font" type="font/woff2" crossorigin>
+<!--boot-->
+<link rel="stylesheet" href="/src/css/main.css">
+<script type="module" src="/src/js/main.js"></script>
+{% if page.key == 'home' %}{% include 'partials/jsonld.njk' %}{% endif %}
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to content</a>
-{% include "partials/header.njk" %}
+<a class="skip" href="#main">{{ ui.skip }}</a>
+{% block preloader %}{% endblock %}
+{% include 'partials/header.njk' %}
+{% include 'partials/menu.njk' %}
 <main id="main" tabindex="-1">
 {% block main %}{% endblock %}
 </main>
-{% include "partials/footer.njk" %}
+{% include 'partials/footer.njk' %}
+{% include 'partials/fixed.njk' %}
+<script type="application/json" id="ilco-data">{{ data | json }}</script>
 </body>
 </html>

@@ -1,0 +1,8 @@
+{# Fixed layers: time-of-day light (2.5), light leaks (3.15), clock, sound (3.14), cursor (3.13),
+   and the kerf line used by page transitions. #}
+<div class="tint" aria-hidden="true" data-tint></div>
+<div class="leaks" aria-hidden="true" data-leaks><i class="leak leak--warm"></i><i class="leak leak--cream"></i></div>
+<div class="clock" aria-hidden="true" data-clock><span class="clock__label label">{{ ui.clockLabel }}</span><span class="clock__time mono" data-clock-time>7:30 AM</span></div>
+<button class="sound label" type="button" aria-pressed="false" data-sound hidden><span class="sound__eq" aria-hidden="true"><i></i><i></i><i></i></span><span data-sound-label>{{ ui.soundOff }}</span></button>
+<div class="cursor" aria-hidden="true" data-cursor-el><i class="cursor__ring"><span class="cursor__label" data-cursor-label></span></i><i class="cursor__dot"></i></div>
+<i class="vt-kerf" aria-hidden="true"></i>

@@ -1,27 +1,20 @@
-<section class="people section" id="people" aria-labelledby="people-title">
-  <div class="wrap">
-    <header class="people__head">
-      <p class="kicker"><span class="kicker__num">{{ secnum('people') }}</span>People</p>
-      <h2 class="h2" id="people-title" data-reveal>The faces behind the counter.</h2>
-    </header>
-    <div class="people__grid">
-      {% for p in staffCards %}
-      <article class="person person--{{ loop.index }}" data-reveal>
-        <div class="frame person__frame">{{ picture(p.image, { sizes: '(min-width: 900px) 30vw, 100vw', pos: p.pos }) }}</div>
-        <p class="label person__role">{{ p.role }}</p>
-        <h3 class="h3 person__name">{{ p.name }}</h3>
-        <p class="person__line">{{ p.line }}{% if p.email %} <a href="mailto:{{ p.email }}">{{ p.email }}</a>{% endif %}</p>
-      </article>
-      {% endfor %}
-      <div class="people__list" data-reveal>
-        <h3 class="label people__list-title">Also at the yard</h3>
-        <dl class="roster">
-          {% for s in staffList %}
-          <div class="roster__row"><dt class="roster__role">{{ s.role }}</dt><dd class="roster__name">{{ s.name }}</dd></div>
-          {% endfor %}
-        </dl>
-        <p class="todo todo--block">[Owner to fill in: consent for each person, updated staff list]</p>
-      </div>
-    </div>
+{% if showPeople %}
+<section class="people" id="people" data-theme="cream" aria-labelledby="people-title" {{ ownerAttr(people.owner) }}>
+  {{ owner(people.owner) }}
+  <p class="section-label label">{{ people.label }}</p>
+  <h2 class="display people__title" id="people-title" data-lines>{{ people.headline[0] }}<br>{{ people.headline[1] }}</h2>
+  <div class="people__pair">
+    {% for p in people.portraits %}
+    <figure class="portrait portrait--{{ loop.index }}">
+      <div class="frame">{{ picture(p.key, { gl: true, sizes: '(max-width: 899px) 86vw, 36vw' }) }}</div>
+      <figcaption class="mono">{{ p.caption }}</figcaption>
+    </figure>
+    {% endfor %}
   </div>
+  <p class="people__roster mono">{{ people.roster }}</p>
+  <figure class="people__wide">
+    <div class="frame frame--wide">{{ picture(people.wide.key, { gl: true, sizes: '100vw' }) }}</div>
+    <figcaption class="mono">{{ people.wide.caption }}</figcaption>
+  </figure>
 </section>
+{% endif %}

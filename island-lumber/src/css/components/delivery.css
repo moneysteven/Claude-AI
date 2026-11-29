@@ -1,0 +1,18 @@
+/* Delivery (3.8): "Free." at 34vw slides out from behind the truck frame. */
+.delivery__title { margin-bottom: clamp(48px, 8vw, 140px); }
+.delivery__stage { position: relative; display: grid; align-items: center; min-height: 78vh; margin-inline: calc(-1 * var(--margin)); }
+.delivery__free {
+  grid-area: 1 / 1; justify-self: end; margin: 0; padding-right: var(--margin); max-width: none;
+  font-family: var(--font-display); font-weight: 340; font-size: 34vw; line-height: 0.8; letter-spacing: -0.045em; color: var(--ink);
+  font-variation-settings: normal; clip-path: inset(0 0 0 0); will-change: clip-path;
+}
+.delivery__truck { grid-area: 1 / 1; justify-self: start; position: relative; z-index: 2; width: 62vh; margin: 0 0 0 var(--margin); will-change: transform; }
+.frame--square { aspect-ratio: 1; }
+.delivery__body { margin-top: clamp(40px, 6vw, 96px); margin-left: calc(6 * var(--col) + 6 * var(--gap)); }
+@media (max-width: 899px) {
+  .delivery__stage { min-height: 0; padding-block: 24px; }
+  .delivery__truck { width: 92vw; margin-left: 4vw; align-self: start; display: flex; flex-direction: column-reverse; }
+  .delivery__truck figcaption { margin: 0 0 10px; }
+  .delivery__free { font-size: 44vw; align-self: end; margin-top: 84vw; }
+  .delivery__body { margin-left: 0; }
+}

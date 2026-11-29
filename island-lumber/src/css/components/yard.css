@@ -1,0 +1,42 @@
+/* The yard (3.6): a horizontal index on forest. Pinned track on desktop; a snap scroller on touch. */
+.yard { color: var(--fg); }
+.yard__pin { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+.yard__viewport { height: 100%; }
+.yard__track { display: flex; height: 100%; width: max-content; will-change: transform; }
+.panel { position: relative; flex: none; height: 100%; margin: 0; padding: calc(var(--header-h) + 7vh) 3vw 16vh; }
+.panel--intro { width: 70vw; display: flex; flex-direction: column; justify-content: flex-end; padding-left: var(--margin); }
+.panel__headline { white-space: nowrap; }
+.panel__intro { margin-top: 28px; font-size: clamp(19px, 1.6vw, 24px); }
+.panel--cat { width: 46vw; display: flex; flex-direction: column; justify-content: flex-end; }
+.panel--cat::before { content: ""; position: absolute; left: 0; top: calc(var(--header-h) + 7vh); bottom: 16vh; width: 1px; background: color-mix(in srgb, var(--fg) 16%, transparent); }
+.panel__num { position: absolute; left: 2.4vw; top: calc(var(--header-h) + 2vh); font-family: var(--font-display); font-weight: 300; font-size: 26vw; line-height: 0.78;
+  letter-spacing: -0.04em; color: var(--fg); opacity: 0.08; pointer-events: none; font-variant-numeric: lining-nums; will-change: transform; }
+.panel__name { position: relative; font-family: var(--font-display); font-weight: 340; font-size: 5.2vw; line-height: 0.95; letter-spacing: -0.025em; font-variation-settings: normal; }
+.panel__lead { position: relative; margin-top: 0.9em; font-size: clamp(19px, 1.45vw, 22px); color: var(--fg2); }
+.panel__list { position: relative; margin-top: clamp(22px, 3.4vh, 40px); columns: 2; column-gap: 2.2vw;
+  font-family: var(--font-label); font-size: 13px; font-weight: 520; font-stretch: 112%; letter-spacing: 0.12em; line-height: 1.55; text-transform: uppercase; }
+.panel__list li { break-inside: avoid; }
+.panel--photo { width: 34vw; display: flex; flex-direction: column; justify-content: center; padding-top: calc(var(--header-h) + 4vh); }
+.panel--photo .frame { height: 64vh; }
+.panel--photo figcaption { color: var(--fg2); }
+.panel--end { width: 42vw; display: flex; align-items: center; padding-right: var(--margin); }
+.yard__link { font-family: var(--font-display); font-weight: 340; font-size: clamp(40px, 4.4vw, 84px); line-height: 1; letter-spacing: -0.025em; text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat; padding-bottom: 0.12em; font-variation-settings: normal; }
+.yard__progress { position: absolute; left: var(--margin); right: var(--margin); bottom: calc(max(5vh, 64px) + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 20px; pointer-events: none; }
+.yard__bar { flex: 1; height: 1px; background: color-mix(in srgb, var(--fg) 20%, transparent); }
+.yard__bar i { display: block; height: 100%; background: var(--fg); transform: scaleX(0); transform-origin: 0 50%; }
+
+/* Touch and narrow screens: native horizontal scroller with snap and a peek of the next panel. */
+.yard--native .yard__pin { height: auto; overflow: visible; padding-bottom: 116px; }
+.yard--native .yard__viewport { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; }
+.yard--native .yard__viewport::-webkit-scrollbar { display: none; }
+.yard--native .yard__track { height: auto; transform: none !important; padding-right: 8vw; }
+.yard--native .panel { width: 84vw; height: auto; min-height: 84svh; scroll-snap-align: start; padding: calc(var(--header-h) + 18px) 6vw 40px; }
+.yard--native .panel--intro { width: 92vw; padding-left: var(--margin); }
+.yard--native .panel__headline { white-space: normal; }
+.yard--native .panel__num { font-size: 40vw; left: 4vw; }
+.yard--native .panel__name { font-size: clamp(40px, 11vw, 64px); }
+.yard--native .panel__list { columns: 1; }
+.yard--native .panel--photo .frame { height: 62svh; }
+.yard--native .panel--end { width: 84vw; }
+.yard--native .yard__progress { bottom: calc(68px + env(safe-area-inset-bottom)); }

@@ -1,0 +1,70 @@
+/* Modes (2.6). MODE.reduced and no-JS: all content, no pinning or scrubbing, stills for the
+   sequences, vertical yard and rail, no cursor, clock, tint or sound. MODE.lite keeps the
+   choreography without WebGL (static rings, CSS grain). */
+[data-mode="reduced"] .walk__stage, [data-mode="reduced"] .trees__stage,
+html:not(.js) .walk__stage, html:not(.js) .trees__stage { display: none; }
+[data-mode="reduced"] .stills, html:not(.js) .stills {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); padding: var(--section) var(--margin) 0;
+}
+.still { margin: 0; }
+.still img { width: 100%; height: auto; }
+.still figcaption { margin-top: 12px; color: var(--fg2); }
+[data-mode="reduced"] .walk__end, html:not(.js) .walk__end { position: static; display: block; padding: 48px var(--margin) var(--section); }
+[data-mode="reduced"] .walk__text, html:not(.js) .walk__text { opacity: 1; }
+[data-mode="reduced"] .walk__big, html:not(.js) .walk__big { position: static; transform: none; white-space: normal; font-size: var(--display); padding: var(--section) var(--margin) 0; }
+[data-mode="reduced"] .trees__big, html:not(.js) .trees__big { position: static; transform: none; white-space: normal; font-size: var(--display); padding: var(--section) var(--margin) 0; color: var(--fg); }
+
+/* Odometer becomes a list. */
+[data-mode="reduced"] .years__stage, html:not(.js) .years__stage { height: auto; padding: var(--section) var(--margin); display: grid; gap: 48px; }
+[data-mode="reduced"] .years__label, html:not(.js) .years__label { position: static; }
+[data-mode="reduced"] .years__rule, [data-mode="reduced"] .years__odo, html:not(.js) .years__rule, html:not(.js) .years__odo { display: none; }
+[data-mode="reduced"] .years__stops, html:not(.js) .years__stops { position: static; transform: none; width: auto; text-align: left; display: grid; gap: 40px; }
+[data-mode="reduced"] .years__stop, html:not(.js) .years__stop { position: static; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--gap); align-items: baseline; }
+[data-mode="reduced"] .years__stop-year, html:not(.js) .years__stop-year { position: static; width: auto; height: auto; overflow: visible; clip-path: none;
+  font-family: var(--font-display); font-weight: 300; font-size: clamp(64px, 12vw, 200px); line-height: 0.85; letter-spacing: -0.03em; }
+[data-mode="reduced"] .years__founder, html:not(.js) .years__founder { position: static; transform: none; opacity: 1; }
+[data-mode="reduced"] .years__quote, html:not(.js) .years__quote { position: static; visibility: visible; padding: 48px 0 0; }
+[data-mode="reduced"] .years__quote blockquote p, html:not(.js) .years__quote blockquote p { font-size: clamp(30px, 4.2vw, 64px); }
+[data-mode="reduced"] .years__quote figcaption, html:not(.js) .years__quote figcaption { opacity: 1; }
+[data-mode="reduced"] .years__quote .word { opacity: 1; }
+
+/* Horizontal sections become vertical. */
+[data-mode="reduced"] .yard__pin, html:not(.js) .yard__pin { height: auto; overflow: visible; }
+[data-mode="reduced"] .yard__track, html:not(.js) .yard__track { display: block; width: auto; transform: none !important; }
+[data-mode="reduced"] .panel, html:not(.js) .panel { width: auto; height: auto; padding: 56px var(--margin); }
+[data-mode="reduced"] .panel__headline, html:not(.js) .panel__headline { white-space: normal; }
+[data-mode="reduced"] .panel--photo .frame, html:not(.js) .panel--photo .frame { height: auto; aspect-ratio: 4 / 5; max-width: 520px; }
+[data-mode="reduced"] .panel__name, html:not(.js) .panel__name { font-size: clamp(44px, 6vw, 96px); }
+[data-mode="reduced"] .panel__num, html:not(.js) .panel__num { font-size: 20vw; }
+[data-mode="reduced"] .yard__progress, html:not(.js) .yard__progress { display: none; }
+[data-mode="reduced"] .rail__track, html:not(.js) .rail__track { display: grid; width: auto; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+[data-mode="reduced"] .card, html:not(.js) .card { width: auto; }
+[data-mode="reduced"] .reviews__stage, html:not(.js) .reviews__stage { height: auto; padding: var(--section) var(--margin); }
+[data-mode="reduced"] .reviews__stage > .section-label, html:not(.js) .reviews__stage > .section-label { position: static; margin-bottom: 48px; }
+[data-mode="reduced"] .reviews__list, html:not(.js) .reviews__list { gap: 72px; }
+[data-mode="reduced"] .review, html:not(.js) .review { grid-area: auto; }
+[data-mode="reduced"] .review blockquote p, html:not(.js) .review blockquote p { font-size: clamp(28px, 3.4vw, 56px); }
+[data-mode="reduced"] .reviews__ticks, html:not(.js) .reviews__ticks { display: none; }
+[data-mode="reduced"] .delivery__free, html:not(.js) .delivery__free { clip-path: none; }
+
+[data-mode="reduced"] .clock, [data-mode="reduced"] .tint, [data-mode="reduced"] .leaks, [data-mode="reduced"] .sound, [data-mode="reduced"] .cursor,
+html:not(.js) .clock, html:not(.js) .tint, html:not(.js) .leaks { display: none !important; }
+[data-mode="reduced"] .frame::before { animation: none; }
+[data-mode="reduced"] .hero__scroll i { animation: none; transform: none; }
+
+@media (max-width: 899px) {
+  [data-mode="reduced"] .stills, html:not(.js) .stills { grid-template-columns: minmax(0, 1fr); }
+  [data-mode="reduced"] .years__stop, html:not(.js) .years__stop { grid-template-columns: 1fr; gap: 8px; }
+}
+
+/* Page transitions (4.16): cross-document View Transitions with the header seal shared and a
+   0.6 s kerf-line wipe; browsers without support just navigate. */
+@view-transition { navigation: auto; }
+.hd__seal { view-transition-name: site-seal; }
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: vt-wipe 0.6s cubic-bezier(0.87, 0, 0.13, 1) both; }
+::view-transition-new(kerf) { animation: vt-kerf 0.6s cubic-bezier(0.87, 0, 0.13, 1) both; }
+::view-transition-old(kerf) { display: none; }
+@keyframes vt-wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes vt-kerf { from { transform: translateY(0); } to { transform: translateY(100vh); } }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }

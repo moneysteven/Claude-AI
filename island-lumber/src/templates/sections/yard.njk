@@ -1,0 +1,35 @@
+{# The yard (3.6): a pinned horizontal track on desktop, a native snap scroller on touch. #}
+<section class="yard" id="yard" data-theme="forest" aria-labelledby="yard-title" data-yard>
+  <div class="yard__pin" data-yard-pin>
+    <div class="yard__viewport" data-yard-viewport>
+      <div class="yard__track" data-yard-track data-cursor="drag" data-gl-live>
+        <div class="panel panel--intro">
+          <h2 class="panel__headline display" id="yard-title">{{ yard.headline[0] }}<br>{{ yard.headline[1] }}</h2>
+          <p class="panel__intro">{{ yard.line }}</p>
+        </div>
+        {% for c in yard.categories %}
+        <article class="panel panel--cat" id="yard-{{ c.id }}" aria-labelledby="cat-{{ c.id }}" data-cat="{{ loop.index }}"{% if c.owner %} {{ ownerAttr(c.owner) }}{% endif %}>
+          {% if c.owner %}{{ owner(c.owner) }}{% endif %}
+          <span class="panel__num" aria-hidden="true" data-num>{{ c.num }}</span>
+          <h3 class="panel__name" id="cat-{{ c.id }}">{{ c.name }}</h3>
+          <p class="panel__lead">{{ c.lead }}</p>
+          <ul class="panel__list" role="list">{% for item in c.list | items %}<li>{{ item }}</li>{% endfor %}</ul>
+        </article>
+        {% for ph in yard.photos %}{% if ph.after == c.num %}
+        <figure class="panel panel--photo">
+          <div class="frame">{{ picture(ph.key, { gl: true, sizes: '(max-width: 899px) 84vw, 34vw' }) }}</div>
+          <figcaption class="mono">{{ ph.caption }}</figcaption>
+        </figure>
+        {% endif %}{% endfor %}
+        {% endfor %}
+        <div class="panel panel--end">
+          <a class="yard__link" href="/products/" data-magnetic>{{ yard.link }} <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
+    <div class="yard__progress" aria-hidden="true">
+      <span class="yard__count mono" data-yard-count>01/09</span>
+      <span class="yard__bar"><i data-yard-fill></i></span>
+    </div>
+  </div>
+</section>

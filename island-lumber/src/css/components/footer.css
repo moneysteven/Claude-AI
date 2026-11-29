@@ -1,0 +1,11 @@
+/* Footer (4.15): night, the cream seal turning with scroll. */
+.ft { position: relative; z-index: var(--z-content); padding: 22vh var(--margin) calc(96px + env(safe-area-inset-bottom)); color: var(--cream); display: grid; gap: 14px; justify-items: start;
+  background: linear-gradient(rgb(20 27 43 / 0) 0, var(--night) 18vh); }
+.ft__seal { width: 220px; color: var(--cream); margin-bottom: 40px; will-change: transform; }
+.ft__seal img { width: 100%; height: auto; }
+.ft p { margin: 0; max-width: none; }
+.ft a { color: var(--cream); text-decoration-color: rgb(246 242 234 / 0.4); }
+.ft__line { font-size: 19px; }
+.ft__small, .ft__credit { color: var(--cream-2); }
+.ft__credit { margin-top: 18px !important; font-size: 11px; }
+html:not(.themes-live) .ft { background: var(--night); }

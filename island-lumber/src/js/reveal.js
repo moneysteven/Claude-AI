@@ -1,50 +1,35 @@
-// Scroll reveals for [data-reveal]: opacity 0 -> 1 and translateY 24px -> 0, once.
-// Where CSS scroll-driven animations exist (animation-timeline: view()), motion.css does the work
-// and this module only flags support. Elsewhere motion's inView (amount 0.2) runs them on
-// spring.soft, staggered 60 ms between siblings that enter together (max 8).
-// Reduced motion: a 150 ms opacity fade, no movement.
-import { inView } from 'motion';
-import { animate } from 'motion/mini';
-import { spring, stagger, waapi } from './motion-tokens.js';
+// Headline line reveals (3.7: they begin while the colour is still changing) and the headline
+// drift (3.15: up to 1.5 % with scroll). Body text never moves.
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { MODE, $$, viewport } from './util.js';
 
-export const supportsScrollTimeline = () =>
-  typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline: view()');
+function prepare(el) {
+  const split = SplitText.create(el, { type: 'lines', mask: 'lines', aria: 'none' });
+  gsap.set(split.lines, { yPercent: 110, visibility: 'hidden' });
+  ScrollTrigger.create({
+    trigger: el, start: 'top 88%', once: true, refreshPriority: -1,
+    onEnter: () => gsap.to(split.lines, { yPercent: 0, visibility: 'visible', duration: 1.15, ease: 'expo.out', stagger: 0.08 }),
+  });
+}
 
-export function initReveal() {
-  const root = document.documentElement;
-  const motionOk = root.classList.contains('motion-ok');
-  if (supportsScrollTimeline()) root.classList.add('sda');
-  if (motionOk && supportsScrollTimeline()) return;
-
-  const els = [...document.querySelectorAll('[data-reveal]')];
-  const vh = window.innerHeight;
-  const pending = new Set();
-  for (const el of els) {
-    const r = el.getBoundingClientRect();
-    if (r.top < vh && r.bottom > 0) continue; // already on screen: leave it alone
-    el.style.opacity = '0';
-    if (motionOk) el.style.transform = 'translateY(24px)';
-    pending.add(el);
-  }
-
-  let batch = [];
-  let scheduled = false;
-  const flush = () => {
-    scheduled = false;
-    batch.forEach((el, i) => {
-      if (motionOk) {
-        animate(el, { opacity: 1, transform: 'translateY(0px)' },
-          { ...waapi(spring.soft), delay: Math.min(i, stagger.max - 1) * stagger.step });
-      } else {
-        animate(el, { opacity: 1 }, { duration: 0.15, ease: 'linear' });
-      }
+export function initReveals() {
+  if (MODE.reduced) return;
+  // Split each headline when it comes within a screen and a half (line splitting measures layout).
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      io.unobserve(e.target);
+      prepare(e.target);
+    }
+  }, { rootMargin: '150% 0px 150% 0px' });
+  for (const el of $$('[data-lines]')) {
+    if (!el.getClientRects().length) continue;
+    io.observe(el);
+    gsap.fromTo(el, { y: () => viewport.h * 0.0075 }, {
+      y: () => -viewport.h * 0.0075, ease: 'none',
+      scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true, refreshPriority: -1, invalidateOnRefresh: true },
     });
-    batch = [];
-  };
-
-  inView([...pending], (el) => {
-    if (!pending.delete(el)) return;
-    batch.push(el);
-    if (!scheduled) { scheduled = true; queueMicrotask(flush); }
-  }, { amount: 0.2 });
+  }
 }

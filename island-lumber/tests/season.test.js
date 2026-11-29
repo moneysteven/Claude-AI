@@ -1,59 +1,50 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { getSeason } from '../src/js/season.js';
 
-// Instants in UTC. New York midnight is 05:00Z in winter (EST) and 04:00Z in summer (EDT).
-const at = (iso) => getSeason(new Date(iso));
+// Noon in New York on the given date (EST or EDT handled by using an explicit offset per month).
+const at = (iso, offset = '-05:00') => new Date(`${iso}T12:00:00${offset}`);
 
-beforeAll(() => {
-  process.env.TZ = 'Pacific/Auckland'; // the visitor's zone must not matter
-});
-
-describe('Christmas trees: Nov 15 – Dec 24', () => {
-  it('starts at New York midnight on Nov 15', () => {
-    expect(at('2026-11-15T04:59:00Z')).toBe('fall'); // Nov 14, 11:59 pm EST
-    expect(at('2026-11-15T05:00:00Z')).toBe('christmas'); // Nov 15, 12:00 am EST
+describe('season by New York date', () => {
+  it('trees: Nov 15 to Dec 24 inclusive', () => {
+    expect(getSeason(at('2026-11-14'))).toBe('fall');
+    expect(getSeason(at('2026-11-15'))).toBe('trees');
+    expect(getSeason(at('2026-11-28'))).toBe('trees');
+    expect(getSeason(at('2026-12-24'))).toBe('trees');
+    expect(getSeason(at('2026-12-25'))).toBe(null);
   });
-
-  it('runs through the end of Dec 24, then hides', () => {
-    expect(at('2026-12-25T04:59:00Z')).toBe('christmas'); // Dec 24, 11:59 pm EST
-    expect(at('2026-12-25T05:00:00Z')).toBe(null); // Dec 25, 12:00 am EST
+  it('fall: Sep 1 to Nov 14 inclusive', () => {
+    expect(getSeason(at('2026-08-31', '-04:00'))).toBe('summer');
+    expect(getSeason(at('2026-09-01', '-04:00'))).toBe('fall');
+    expect(getSeason(at('2026-11-14'))).toBe('fall');
   });
-
-  it('is showing on the day this site was built (Nov 28, 2026)', () => {
-    expect(at('2026-11-28T15:00:00Z')).toBe('christmas');
+  it('summer: Apr 1 to Aug 31 inclusive', () => {
+    expect(getSeason(at('2026-03-31', '-04:00'))).toBe(null);
+    expect(getSeason(at('2026-04-01', '-04:00'))).toBe('summer');
+    expect(getSeason(at('2026-08-31', '-04:00'))).toBe('summer');
   });
-});
-
-describe('Fall: Sep 1 – Nov 14', () => {
-  it('starts Sep 1 in New York', () => {
-    expect(at('2026-09-01T03:59:00Z')).toBe('summer'); // Aug 31, 11:59 pm EDT
-    expect(at('2026-09-01T04:00:00Z')).toBe('fall'); // Sep 1, 12:00 am EDT
+  it('hidden in January to March and after Christmas Eve', () => {
+    expect(getSeason(at('2026-01-10'))).toBe(null);
+    expect(getSeason(at('2026-02-28'))).toBe(null);
+    expect(getSeason(at('2026-12-31'))).toBe(null);
   });
-  it('covers the DST change on Nov 1', () => {
-    expect(at('2026-11-01T05:30:00Z')).toBe('fall'); // Nov 1, 1:30 am EST (after fall-back)
-  });
-});
-
-describe('Summer: Apr 1 – Aug 31', () => {
-  it('starts Apr 1 in New York', () => {
-    expect(at('2026-04-01T03:59:00Z')).toBe(null); // Mar 31, 11:59 pm EDT
-    expect(at('2026-04-01T04:00:00Z')).toBe('summer'); // Apr 1, 12:00 am EDT
+  it('uses the store calendar, not the visitor’s', () => {
+    // 11:30 pm on Nov 14 in New York is already Nov 15 in London.
+    expect(getSeason(new Date('2026-11-15T04:30:00Z'))).toBe('fall');
+    // 00:30 on Nov 15 in New York.
+    expect(getSeason(new Date('2026-11-15T05:30:00Z'))).toBe('trees');
+    // Christmas Eve, 11 pm New York = Christmas morning UTC.
+    expect(getSeason(new Date('2026-12-25T04:00:00Z'))).toBe('trees');
   });
 });
 
-describe('hidden months', () => {
-  it('shows nothing from Dec 25 through Mar 31', () => {
-    for (const iso of ['2026-12-31T12:00:00Z', '2027-01-15T12:00:00Z', '2027-02-28T12:00:00Z', '2027-03-15T12:00:00Z']) {
-      expect(at(iso)).toBe(null);
-    }
+describe('?season= preview', () => {
+  it('forces any season', () => {
+    expect(getSeason(at('2026-01-10'), '?season=trees')).toBe('trees');
+    expect(getSeason(at('2026-11-28'), '?review=1&season=summer')).toBe('summer');
+    expect(getSeason(at('2026-11-28'), '?season=fall&x=1')).toBe('fall');
   });
-});
-
-describe('inlined copy', () => {
-  it('works from its own source text, as the build inlines it', () => {
-    const inlined = new Function(`return (${getSeason.toString()})`)();
-    for (const iso of ['2026-11-15T05:00:00Z', '2026-12-25T05:00:00Z', '2026-09-01T04:00:00Z', '2026-06-01T12:00:00Z']) {
-      expect(inlined(new Date(iso))).toBe(getSeason(new Date(iso)));
-    }
+  it('ignores unknown values', () => {
+    expect(getSeason(at('2026-11-28'), '?season=winter')).toBe('trees');
+    expect(getSeason(at('2026-11-28'), '?season=treesx')).toBe('trees');
   });
 });

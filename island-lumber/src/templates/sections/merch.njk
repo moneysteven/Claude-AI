@@ -1,40 +1,38 @@
-<section class="merch section section--paper" id="merch" aria-labelledby="merch-title">
-  <div class="wrap merch__head">
-    <div>
-      <p class="kicker"><span class="kicker__num">{{ secnum('merch') }}</span>Merch</p>
-      <h2 class="h2" id="merch-title" data-reveal>Wear the yard.</h2>
-    </div>
-    <div class="merch__copy" data-reveal>
-      <p class="lede">Our seal, redrawn. New pieces for the crew and the island.</p>
-      <p class="todo todo--block">[Owner to fill in: prices, sizes, where to buy (counter / online), launch date]</p>
-      <p class="merch__cta"><a class="btn btn--ghost" href="{{ '#visit' if page.key == 'home' else '/#visit' }}"><span>Ask at the counter</span>{{ icon('arrow') }}</a></p>
-    </div>
-  </div>
-  <div class="rail" data-rail data-lenis-prevent-wheel>
-    <ul role="list" class="rail__track wrap" data-rail-track tabindex="0" aria-label="Merch concepts, scroll sideways">
-      {% if site.showPeople %}
-      <li class="rail__item rail__item--photo">
-        <figure class="figure merch-card merch-card--photo">
-          <div class="frame merch-card__frame">{{ picture('people/ilco-staff-light-blue-hoodie-tree-lot.jpg', { sizes: '(min-width: 900px) 360px, 72vw', pos: '50% 36%' }) }}</div>
-          <figcaption><span class="label merch-card__kicker">Now</span>The current light-blue hoodie, in real life.</figcaption>
-        </figure>
-      </li>
-      {% endif %}
-      {% for m in merch %}
-      <li class="rail__item">
-        <article class="merch-card merch-card--{{ m.swatch }}">
-          <div class="merch-card__face" aria-hidden="true">
-            {% if m.name == 'Heritage Seal' %}<span class="merch-card__seal">{{ seal('chest') }}</span>{% endif %}
-            <span class="merch-card__index mono">{{ loop.index | pad }}</span>
-            <span class="merch-card__big">{{ m.name }}</span>
-          </div>
-          <p class="label merch-card__kicker">{{ m.piece }}</p>
-          <h3 class="h4 merch-card__name">{{ m.name }}</h3>
-          <p class="merch-card__line">{{ m.line }}</p>
-          <p class="merch-card__colour"><span class="swatch swatch--{{ m.swatch }}" aria-hidden="true"></span>{% if m.colour %}{{ m.colour }}{% else %}<span class="todo">[Owner to fill in: colour]</span>{% endif %}</p>
-        </article>
+{# Wear the yard (3.9): a drag rail of four concepts. Until the mockups arrive (brief part 3),
+   each card is a typographic face in its garment colour; the rail, drag and keys work the same. #}
+<section class="merch" id="merch" data-theme="cream" aria-labelledby="merch-title" {{ ownerAttr(merch.owner) }}>
+  {{ owner(merch.owner) }}
+  <p class="section-label label">{{ merch.label }}</p>
+  <h2 class="display merch__title" id="merch-title" data-lines>{{ merch.headline[0] }}<br>{{ merch.headline[1] }}</h2>
+  <div class="rail" data-rail>
+    <ul class="rail__track" role="list" data-rail-track data-gl-live>
+      {% for c in merch.cards %}
+      <li class="card card--{{ c.swatch }}" data-card tabindex="0" aria-labelledby="card-{{ c.id }}" data-cursor="{{ 'view' if merchMockups else 'drag' }}">
+        <div class="card__face">
+          {% if merchMockups %}
+          {{ picture(c.hero, { gl: true, sizes: '(max-width: 899px) 78vw, 30vw', class: 'card__hero' }) }}
+          {{ picture(c.detail, { sizes: '(max-width: 899px) 78vw, 30vw', class: 'card__detail' }) }}
+          {% else %}
+          <span class="card__no mono" aria-hidden="true">{{ loop.index | pad }}</span>
+          <span class="card__mark" aria-hidden="true">{{ c.name }}</span>
+          {% endif %}
+        </div>
+        <div class="card__text">
+          <h3 class="card__name" id="card-{{ c.id }}">{{ c.name }}</h3>
+          <p class="card__line">{{ c.line }}</p>
+          <p class="card__garment mono">{{ c.garment }}</p>
+        </div>
       </li>
       {% endfor %}
     </ul>
+  </div>
+  <div class="merch__foot">
+    {% if merchMockups %}<p class="merch__small mono">{{ merch.small }}</p>{% endif %}
+    {% if showPeople %}
+    <figure class="merch__hoodie">
+      <div class="frame frame--tall">{{ picture(merch.hoodie.key, { gl: true, sizes: '(max-width: 899px) 60vw, 22vw' }) }}</div>
+      <figcaption class="mono">{{ merch.hoodie.caption }}</figcaption>
+    </figure>
+    {% endif %}
   </div>
 </section>

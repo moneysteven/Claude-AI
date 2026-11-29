@@ -1,8 +1,9 @@
-<section class="careers-band section--tight" id="careers" aria-labelledby="careers-title">
-  <div class="wrap careers-band__grid">
-    <p class="kicker"><span class="kicker__num">{{ secnum('careers') }}</span>Careers</p>
-    <h2 class="h3 careers-band__title" id="careers-title" data-reveal>Join the ILCO team.</h2>
-    <p class="careers-band__text" data-reveal>Full-time positions include health, dental and life insurance, a 401(k), an employee discount, and paid vacation and holidays.</p>
-    <a class="btn btn--ghost careers-band__cta" href="/careers/"><span>Work at the yard</span>{{ icon('arrow') }}</a>
+{% set parts = careers.body.split(careers.email) %}
+<section class="careers" id="careers" data-theme="cream" aria-labelledby="careers-title" {{ ownerAttr(careers.owner) }}>
+  {{ owner(careers.owner) }}
+  <h2 class="display careers__title" id="careers-title" data-lines>{% if page.key == 'careers' %}{{ careers.headline }}{% else %}<a href="/careers/" data-magnetic>{{ careers.headline }}</a>{% endif %}</h2>
+  <div class="careers__cols">
+    <p class="lede">{{ parts[0] }}<a href="mailto:{{ careers.email }}">{{ careers.email }}</a>{{ parts[1] }}</p>
+    <p class="careers__small mono">{{ careers.small }}</p>
   </div>
 </section>

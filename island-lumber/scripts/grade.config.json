@@ -1,0 +1,40 @@
+{
+  "about": "House colour grade (brief 2.4). Every photo, people photo and video poster goes through the LUT; the tweaks below run before it. Sequence frames are already graded and are copied as they are. Merch mockups and the seal are never graded.",
+  "lut": "media-source/grade/ilco-polpis-light.cube",
+  "formats": {
+    "avif": { "quality": 55, "effort": 5 },
+    "webp": { "quality": 72 },
+    "jpeg": { "quality": 78, "mozjpeg": true },
+    "png": { "compressionLevel": 9 }
+  },
+  "widths": [480, 768, 1080],
+  "largeWidths": [1600, 2400],
+  "largeWidthsFor": ["people/ilco-yard-crew-forklift-site.jpg"],
+  "photos": {
+    "photos/ilco-delivery-truck.jpg": { "pre": "eq=gamma=0.96", "why": "hot sky" },
+    "photos/ilco-christmas-trees-lot.jpg": { "pre": "eq=gamma=0.96", "why": "hot sky (tree lot)" },
+    "photos/ilco-christmas-trees-shingled-cottage.jpg": { "pre": "eq=gamma=0.96", "why": "hot sky (tree lot)" },
+    "photos/ilco-christmas-tree-blue-sky.jpg": { "pre": "eq=gamma=0.96", "why": "hot sky (tree lot)" },
+    "photos/ilco-christmas-trees-fence-row.jpg": { "pre": "eq=gamma=0.96", "why": "hot sky (tree lot)" },
+    "photos/ilco-christmas-tree-in-pickup.jpg": { "pre": "eq=gamma=0.96", "why": "hot sky (tree lot)" },
+    "people/ilco-staff-light-blue-hoodie-tree-lot.jpg": {
+      "pre": "eq=gamma=0.96",
+      "trim": 20,
+      "why": "hot sky (tree lot); the file is a phone screenshot with black rounded corners, so 20 px come off each side"
+    }
+  },
+  "video": {
+    "scale": "scale=720:-2",
+    "why": "Both loops are portrait 720x1280. The brief's scale=-2:720 would shrink them to 406 px wide, so the short side is held at 720 instead.",
+    "mp4": ["-c:v", "libx264", "-crf", "24", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an"],
+    "webm": ["-c:v", "libvpx-vp9", "-crf", "34", "-b:v", "0", "-row-mt", "1", "-deadline", "good", "-cpu-used", "2", "-pix_fmt", "yuv420p", "-an"]
+  },
+  "sequences": {
+    "aisle-walk": { "first": 1, "last": 74 },
+    "tree-lot-to-sky": { "first": 13, "last": 53, "why": "the camera-holder's shadow is on the grass in frames 001 to 012" }
+  },
+  "rings": {
+    "why": "Static end-grain image for MODE.lite and MODE.reduced, rendered from the live shader by scripts/render-rings.mjs, then graded like the photos.",
+    "widths": { "rings-desktop": [1080, 1600, 2048], "rings-mobile": [540, 768, 1152] }
+  }
+}

@@ -1,0 +1,24 @@
+{# Pro Desk form (4.6). Labels exact. While FORM_ENDPOINT is empty, sending opens an email to the
+   lumber desk with the fields in the body. Error messages come from the browser's own validation. #}
+{% macro quoteForm() %}
+{{ owner(pro.ownerEndpoint) }}
+<form class="qf" id="form" action="{{ site.formEndpoint if site.formEndpoint else 'mailto:' + site.lumberEmail }}" method="post" enctype="{{ 'multipart/form-data' if site.formEndpoint else 'text/plain' }}" data-quote-form data-endpoint="{{ site.formEndpoint }}" data-email="{{ site.lumberEmail }}" {{ ownerAttr(pro.ownerEndpoint) }}>
+  <div class="qf__grid">
+    <div class="qf__field"><label for="qf-name">{{ pro.fields.name }}</label><input id="qf-name" name="name" type="text" autocomplete="name" required aria-describedby="qf-name-error"><span class="qf__error mono" id="qf-name-error" data-error></span></div>
+    <div class="qf__field"><label for="qf-company">{{ pro.fields.company }}</label><input id="qf-company" name="company" type="text" autocomplete="organization"></div>
+    <div class="qf__field"><label for="qf-phone">{{ pro.fields.phone }}</label><input id="qf-phone" name="phone" type="tel" autocomplete="tel" required aria-describedby="qf-phone-error"><span class="qf__error mono" id="qf-phone-error" data-error></span></div>
+    <div class="qf__field"><label for="qf-email">{{ pro.fields.email }}</label><input id="qf-email" name="email" type="email" autocomplete="email" aria-describedby="qf-email-error"><span class="qf__error mono" id="qf-email-error" data-error></span></div>
+    <div class="qf__field qf__field--wide"><label for="qf-site">{{ pro.fields.site }}</label><input id="qf-site" name="site" type="text" autocomplete="street-address"></div>
+    <div class="qf__field"><label for="qf-needed">{{ pro.fields.needed }}</label><input id="qf-needed" name="needed_by" type="date"></div>
+    <fieldset class="qf__field qf__choice"><legend>{{ pro.fields.handoff }}</legend>
+      {% for opt in ui.handoffOptions %}<label class="qf__option"><input type="radio" name="handoff" value="{{ opt }}"{% if loop.first %} checked{% endif %}><span>{{ opt }}</span></label>{% endfor %}
+    </fieldset>
+    <div class="qf__field qf__field--wide"><label for="qf-list">{{ pro.fields.list }}</label><textarea id="qf-list" name="list" rows="7" required aria-describedby="qf-list-error"></textarea><span class="qf__error mono" id="qf-list-error" data-error></span></div>
+    <div class="qf__field qf__field--wide"><label for="qf-file">{{ pro.fields.attachment }}</label><input id="qf-file" name="attachment" type="file" accept=".pdf,.jpg,.jpeg,application/pdf,image/jpeg" aria-describedby="qf-file-error" data-max-bytes="10485760"><span class="qf__error mono" id="qf-file-error" data-error></span></div>
+  </div>
+  <div class="qf__actions">
+    <button class="btn" type="submit" data-magnetic>{{ pro.button }}</button>
+    <p class="qf__status" role="status" aria-live="polite" data-form-status data-success="{{ pro.success }}" data-fail="{{ pro.error }}"></p>
+  </div>
+</form>
+{% endmacro %}

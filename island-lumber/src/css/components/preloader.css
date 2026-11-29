@@ -1,0 +1,25 @@
+/* Preloader (3.1). Two full-viewport cream halves; the seal is centred across both. */
+.pl { position: fixed; inset: 0; z-index: var(--z-preloader); pointer-events: none; color: var(--ink);
+  animation: pl-failsafe 0.4s 8s forwards; }
+.pl.is-js { animation: none; }
+@keyframes pl-failsafe { to { opacity: 0; visibility: hidden; } }
+html:not(.js) .pl { display: none; }
+.pl__defs { position: absolute; width: 0; height: 0; }
+.pl__half { position: absolute; inset: 0; background: var(--cream); will-change: transform; }
+.pl__top { clip-path: inset(0 0 50% 0); }
+.pl__bot { clip-path: inset(50% 0 0 0); }
+.pl__seal { position: absolute; left: 50%; top: 50%; width: 38vmin; transform: translate(-50%, -50%); }
+.coarse .pl__seal { width: 62vmin; }
+.pl__seal svg { width: 100%; height: auto; overflow: visible; }
+.pl__label { position: absolute; left: var(--margin); bottom: calc(24px + env(safe-area-inset-bottom)); color: var(--ink); }
+.pl__count { position: absolute; right: var(--margin); bottom: calc(24px + env(safe-area-inset-bottom)); font-size: 13px; color: var(--ink); }
+.pl__kerf { position: absolute; left: 0; top: 50%; width: 100%; height: 1px; margin-top: -0.5px; background: var(--ink);
+  transform: scaleX(0); transform-origin: 0 50%; }
+.pl__dust { position: absolute; inset: 0; }
+.pl__dust i { position: absolute; top: 50%; width: 3px; height: 3px; background: var(--pine); opacity: 0.8; }
+/* Before the script draws it: hidden on a first visit (repeat visits and reduced motion show the
+   finished seal). The mask ellipse reveals the fills along the rope. */
+html.js:not(.seen):not([data-mode="reduced"]) .pl .seal-rule,
+html.js:not(.seen):not([data-mode="reduced"]) .pl .seal-island path,
+html.js:not(.seen):not([data-mode="reduced"]) .pl [data-pl-mask] { stroke-dasharray: 0 100000; }
+html.js:not(.seen):not([data-mode="reduced"]) .pl .seal-star { opacity: 0; }

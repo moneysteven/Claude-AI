@@ -1,0 +1,26 @@
+{% from 'partials/status.njk' import status %}
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="{{ ui.menu }}" data-menu hidden>
+  <div class="menu__bar">
+    <span class="label">{{ ui.brand }}</span>
+    <button class="menu__close label" type="button" data-menu-close>{{ ui.close }}</button>
+  </div>
+  <nav class="menu__nav" aria-label="{{ ui.menu }}">
+    <ul class="menu__list" role="list">
+      {% for item in nav %}
+      {% set photo = item.photo if (showPeople or not media[item.photo].person) else item.photoNoPeople %}
+      <li class="menu__item"><a class="menu__link" href="{{ '' if page.key == 'home' else '/' }}{{ item.href }}" data-menu-link data-preview="{{ loop.index0 }}"><span class="menu__line">{{ item.label }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  <div class="menu__foot">
+    {{ status('menu__status') }}
+    <a class="mono" href="tel:{{ site.phone.tel }}">{{ site.phone.display }}</a>
+    <span class="mono">{{ hero.coordinates }}</span>
+  </div>
+  <div class="menu__preview" aria-hidden="true" data-menu-preview>
+    {% for item in nav %}
+    {% set photo = item.photo if (showPeople or not media[item.photo].person) else item.photoNoPeople %}
+    <div class="menu__shot" data-shot="{{ loop.index0 }}">{{ picture(photo, { sizes: '280px', alt: '' }) }}</div>
+    {% endfor %}
+  </div>
+</div>

@@ -1,0 +1,14 @@
+/* In their words (4.11): one quote at a time, crossfading by scroll. */
+.reviews__stage { position: relative; height: 100vh; height: 100svh; display: grid; align-content: center; padding: var(--header-h) var(--margin); }
+.reviews__stage > .section-label { position: absolute; left: var(--margin); top: calc(var(--header-h) + 24px); margin: 0; }
+.reviews__list { display: grid; }
+.review { grid-area: 1 / 1; margin: 0; }
+.review blockquote p { font-family: var(--font-italic); font-style: normal; font-weight: 340; font-size: 3.4vw; line-height: 1.18; letter-spacing: -0.012em;
+  max-width: 24em; text-wrap: balance; font-variation-settings: normal; }
+.has-italic .review blockquote p, html:not(.js) .review blockquote p { font-style: italic; }
+.hang { margin-left: -0.42em; }
+.review figcaption { margin-top: 28px; color: var(--fg2); }
+.reviews__ticks { position: absolute; left: var(--margin); bottom: 8vh; display: flex; gap: 10px; }
+.reviews__ticks i { width: 28px; height: 1px; background: color-mix(in srgb, var(--fg) 25%, transparent); }
+.reviews__ticks i.is-on { background: var(--fg); }
+@media (max-width: 899px) { .review blockquote p { font-size: 7vw; } }

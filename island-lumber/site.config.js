@@ -1,50 +1,33 @@
-// Build-time settings for the templates. Values in [square brackets] are placeholders
-// listed in PLACEHOLDERS.md; the templates render them as visible owner notes.
-import { FORM_ENDPOINT, QUOTE_EMAIL, INSTAGRAM_URL, isLive } from './src/js/config.js';
+// Site-wide settings and verified facts (brief sections 4 and 6). Nothing here is invented:
+// anything still unknown is marked [Owner to ...] and listed in PLACEHOLDERS.md.
 
-/**
- * SHOW_PEOPLE: one switch for every photo of a person (staff, crew, founder memorial).
- * Default true for the pitch. Build without them:  SHOW_PEOPLE=false npm run build
- * Written consent is still needed for each person before launch (see PLACEHOLDERS.md).
- */
+/** Photos of people (and the founder roundel) need each person's consent before launch. */
 export const SHOW_PEOPLE = process.env.SHOW_PEOPLE ? process.env.SHOW_PEOPLE !== 'false' : true;
 
 export const site = {
   showPeople: SHOW_PEOPLE,
+  origin: 'https://www.islandlumber.net', // [Owner to confirm domain]
   name: 'Island Lumber Company, Inc.',
+  alternateName: 'Island Lumber Co.',
   shortName: 'Island Lumber Co.',
-  // [Owner to confirm domain]. Used for canonical URLs, sitemap, Open Graph and JSON-LD.
-  origin: 'https://www.islandlumber.net',
-  domainNote: '[Owner to confirm domain]',
-  year: 2026,
-
-  formEndpoint: FORM_ENDPOINT,
-  formEndpointLive: isLive(FORM_ENDPOINT),
-  quoteEmail: QUOTE_EMAIL,
-  googleReviewsUrl: '[Owner to fill in: Google Business Profile URL]',
-  applicationPdfUrl: '[Owner to fill in: application PDF URL]',
-
-  phone: { display: '508 228 2600', dashed: '508-228-2600', tel: '+15082282600' },
-  phoneGarden: { display: '508 228 2670', dashed: '508-228-2670', tel: '+15082282670' },
-  fax: { dashed: '508-228-3477' },
+  foundingDate: '1965',
+  founder: 'Charles W. Fisher',
+  phone: { display: '508-228-2600', tel: '+15082282600', schema: '+1-508-228-2600' },
+  lawnGarden: { display: '508-228-2670', tel: '+15082282670' },
+  fax: { display: '508-228-3477', schema: '+1-508-228-3477' },
   email: 'ilcack@islandlumber.net',
-  emailNote: 'Please allow up to 2 business days for a reply.',
+  lumberEmail: 'kevin@islandlumber.net',
   careersEmail: 'alexander@islandlumber.net',
-
-  address: { street: '1 Polpis Road', city: 'Nantucket', state: 'MA', zip: '02554' },
-  mailing: 'P.O. Box 716, Nantucket, MA 02554-0716',
-  coordinates: { dms: '41°16\'15"N 70°04\'58"W', lat: 41.270935, lon: -70.082773 },
-
-  instagram: { url: INSTAGRAM_URL, handle: '@islandlumbercompany' },
-  facebook: { url: 'https://www.facebook.com/pages/Island-Lumber/223909781141137' },
-
+  address: { street: '1 Polpis Road', city: 'Nantucket', region: 'MA', postal: '02554', country: 'US' },
+  mail: 'P.O. Box 716, Nantucket, MA 02554-0716',
+  geo: { lat: 41.270935, lng: -70.082773 },
+  coordinates: '41°16′15″N 70°04′58″W',
   maps: {
-    directions: 'https://www.google.com/maps/dir/?api=1&destination=Island%20Lumber%20Company%2C%201%20Polpis%20Rd%2C%20Nantucket%2C%20MA%2002554',
-    google: 'https://www.google.com/maps/search/?api=1&query=Island%20Lumber%20Company%2C%201%20Polpis%20Rd%2C%20Nantucket%2C%20MA%2002554',
-    apple: 'https://maps.apple.com/?q=Island%20Lumber%20Company&address=1%20Polpis%20Rd%2C%20Nantucket%2C%20MA%2002554&ll=41.270935%2C-70.082773',
-    // Loaded only after a click on "Show interactive map".
-    embed: 'https://www.openstreetmap.org/export/embed.html?bbox=-70.0928%2C41.2659%2C-70.0728%2C41.2759&layer=mapnik&marker=41.270935%2C-70.082773',
+    google: 'https://www.google.com/maps/dir/?api=1&destination=Island+Lumber+Company,+1+Polpis+Rd,+Nantucket,+MA+02554',
+    apple: 'https://maps.apple.com/?daddr=1+Polpis+Rd,+Nantucket,+MA+02554',
   },
+  instagram: 'https://www.instagram.com/islandlumbercompany/',
+  facebook: 'https://www.facebook.com/pages/Island-Lumber/223909781141137',
+  // Form endpoint (Formspree / Netlify Forms). Empty: the form opens an email to the lumber desk.
+  formEndpoint: '', // [Owner to fill in: form endpoint]
 };
-
-export const isPlaceholder = (value) => typeof value === 'string' && value.startsWith('[');

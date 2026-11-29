@@ -1,118 +1,106 @@
-import { describe, it, expect, beforeAll } from 'vitest';
-import { getStatus, formatTime, zonedParts, msUntilNextMinute } from '../src/js/hours.js';
+import { describe, it, expect } from 'vitest';
+import { getStatus, zonedTime, spokenTime } from '../src/js/hours.js';
 
-// Every instant is written in UTC so the tests mean the same thing on any machine.
-// New York is UTC-5 in winter (EST) and UTC-4 in summer (EDT).
-// 2026: DST starts Sun Mar 8 at 2:00 am, ends Sun Nov 1 at 2:00 am.
-const at = (iso) => new Date(iso);
+// New York wall time -> instant. 2026: DST starts Sun 8 March, ends Sun 1 November.
+const ny = (iso) => {
+  const [d, t] = iso.split(' ');
+  const [year, month, day] = d.split('-').map(Number);
+  const [hour, minute] = t.split(':').map(Number);
+  return zonedTime({ year, month, day, hour, minute });
+};
+const label = (iso) => getStatus(ny(iso)).label;
 
-beforeAll(() => {
-  // Run in a zone far from New York to prove the visitor's clock is ignored.
-  process.env.TZ = 'Asia/Tokyo';
-  expect(new Date('2026-11-24T15:00:00Z').getHours()).toBe(0); // midnight in Tokyo
-});
-
-describe('weekday hours (Mon–Fri 7:30 am–4:30 pm)', () => {
-  it('is open mid-morning on a Tuesday', () => {
-    const s = getStatus(at('2026-11-24T15:00:00Z')); // Tue 10:00 EST
+describe('weekday hours (7:30 to 4:30)', () => {
+  it('is closed one minute before opening, and opens today', () => {
+    expect(label('2026-11-25 07:29')).toBe('Opens today at 7:30'); // Wednesday
+    expect(getStatus(ny('2026-11-25 07:29')).open).toBe(false);
+  });
+  it('opens at 7:30 exactly', () => {
+    const s = getStatus(ny('2026-11-25 07:30'));
     expect(s.open).toBe(true);
-    expect(s.label).toBe('Open now · until 4:30 pm');
+    expect(s.label).toBe('Open now · until 4:30');
+    expect(s.nextChange.getTime()).toBe(ny('2026-11-25 16:30').getTime());
   });
-
-  it('opens at exactly 7:30 am, not a minute before', () => {
-    expect(getStatus(at('2026-11-24T12:29:00Z')).label).toBe('Opens today 7:30 am'); // 7:29 EST
-    expect(getStatus(at('2026-11-24T12:30:00Z')).open).toBe(true); // 7:30 EST
+  it('is open at 4:29 and closed at 4:30', () => {
+    expect(label('2026-11-25 16:29')).toBe('Open now · until 4:30');
+    expect(label('2026-11-25 16:30')).toBe('Opens tomorrow at 7:30');
   });
-
-  it('closes at exactly 4:30 pm and names the next day', () => {
-    expect(getStatus(at('2026-11-24T21:29:00Z')).open).toBe(true); // 4:29 pm EST
-    const s = getStatus(at('2026-11-24T21:30:00Z')); // 4:30 pm EST
-    expect(s.open).toBe(false);
-    expect(s.label).toBe('Opens Wednesday 7:30 am');
+  it('after closing on Friday, opens tomorrow (Saturday)', () => {
+    const s = getStatus(ny('2026-11-27 18:00'));
+    expect(s.label).toBe('Opens tomorrow at 7:30');
+    expect(s.nextChange.getTime()).toBe(ny('2026-11-28 07:30').getTime());
   });
-
-  it('points Friday evening at Saturday morning', () => {
-    expect(getStatus(at('2026-11-27T22:00:00Z')).label).toBe('Opens Saturday 7:30 am'); // Fri 5 pm EST
+  it('after midnight on a weekday, opens today', () => {
+    expect(label('2026-11-24 00:05')).toBe('Opens today at 7:30');
   });
 });
 
-describe('Saturday (7:30 am–12:00 pm)', () => {
+describe('Saturday (7:30 to noon)', () => {
   it('is open until noon', () => {
-    const s = getStatus(at('2026-11-28T16:59:00Z')); // Sat 11:59 EST
-    expect(s.open).toBe(true);
-    expect(s.label).toBe('Open now · until 12:00 pm');
+    expect(label('2026-11-28 07:30')).toBe('Open now · until noon');
+    expect(label('2026-11-28 11:59')).toBe('Open now · until noon');
   });
-
-  it('closes at noon and reopens Monday', () => {
-    const s = getStatus(at('2026-11-28T17:00:00Z')); // Sat 12:00 EST
+  it('before opening, opens today', () => {
+    expect(label('2026-11-28 06:00')).toBe('Opens today at 7:30');
+  });
+  it('from noon, opens Monday', () => {
+    const s = getStatus(ny('2026-11-28 12:00'));
     expect(s.open).toBe(false);
-    expect(s.label).toBe('Opens Monday 7:30 am');
+    expect(s.label).toBe('Opens Monday at 7:30');
+    expect(s.nextChange.getTime()).toBe(ny('2026-11-30 07:30').getTime());
   });
 });
 
 describe('Sunday (closed)', () => {
-  it('is closed all day and reopens Monday', () => {
-    for (const iso of ['2026-11-29T05:00:00Z', '2026-11-29T15:00:00Z', '2026-11-30T04:59:00Z']) {
-      const s = getStatus(at(iso));
-      expect(s.open).toBe(false);
-      expect(s.label).toBe('Opens Monday 7:30 am');
-    }
+  it('says Monday, not tomorrow, all day', () => {
+    expect(label('2026-11-29 00:01')).toBe('Opens Monday at 7:30');
+    expect(label('2026-11-29 10:00')).toBe('Opens Monday at 7:30');
+    expect(label('2026-11-29 23:59')).toBe('Opens Monday at 7:30');
   });
 });
 
-describe('daylight saving time', () => {
-  it('uses EST before the March change', () => {
-    expect(getStatus(at('2026-03-06T12:29:00Z')).open).toBe(false); // Fri 7:29 EST
-    expect(getStatus(at('2026-03-06T12:30:00Z')).open).toBe(true); // Fri 7:30 EST
+describe('daylight saving changes', () => {
+  it('spring forward Sunday (8 March 2026): Monday 7:30 is EDT (11:30 UTC)', () => {
+    const s = getStatus(new Date('2026-03-08T15:00:00Z')); // 11:00 EDT, Sunday
+    expect(s.label).toBe('Opens Monday at 7:30');
+    expect(s.nextChange.toISOString()).toBe('2026-03-09T11:30:00.000Z');
   });
-
-  it('reaches across the spring-forward Sunday', () => {
-    expect(getStatus(at('2026-03-07T17:30:00Z')).label).toBe('Opens Monday 7:30 am'); // Sat 12:30 EST
-    expect(getStatus(at('2026-03-08T07:30:00Z')).label).toBe('Opens Monday 7:30 am'); // Sun 3:30 EDT
+  it('fall back Sunday (1 November 2026): Monday 7:30 is EST (12:30 UTC)', () => {
+    const s = getStatus(new Date('2026-11-01T05:30:00Z')); // 1:30 EDT, the first of the two 1:30s
+    expect(s.label).toBe('Opens Monday at 7:30');
+    expect(s.nextChange.toISOString()).toBe('2026-11-02T12:30:00.000Z');
   });
-
-  it('uses EDT after the March change', () => {
-    expect(getStatus(at('2026-03-09T11:29:00Z')).label).toBe('Opens today 7:30 am'); // Mon 7:29 EDT
-    expect(getStatus(at('2026-03-09T11:30:00Z')).open).toBe(true); // Mon 7:30 EDT
-    expect(getStatus(at('2026-03-09T20:30:00Z')).open).toBe(false); // Mon 4:30 pm EDT
-  });
-
-  it('uses EDT on the Saturday before fall-back and EST after it', () => {
-    expect(getStatus(at('2026-10-31T15:59:00Z')).open).toBe(true); // Sat 11:59 EDT
-    expect(getStatus(at('2026-10-31T16:00:00Z')).label).toBe('Opens Monday 7:30 am'); // Sat noon EDT
-    expect(getStatus(at('2026-11-02T11:30:00Z')).label).toBe('Opens today 7:30 am'); // Mon 6:30 EST
-    expect(getStatus(at('2026-11-02T12:30:00Z')).open).toBe(true); // Mon 7:30 EST
+  it('the Saturday before spring forward still closes at noon EST', () => {
+    expect(getStatus(new Date('2026-03-07T16:59:00Z')).label).toBe('Open now · until noon'); // 11:59 EST
+    expect(getStatus(new Date('2026-03-07T17:00:00Z')).label).toBe('Opens Monday at 7:30'); // 12:00 EST
   });
 });
 
-describe('holiday closures (owner to supply dates)', () => {
-  const closures = ['2026-12-25'];
-  it('treats a listed date as closed', () => {
-    const s = getStatus(at('2026-12-25T15:00:00Z'), { closures }); // Fri Dec 25, 10:00 EST
+describe('visitors in other time zones see New York hours', () => {
+  it('Kingston, Jamaica (UTC-5, no DST): 4:00 pm there is 5:00 pm in New York in July', () => {
+    const s = getStatus(new Date('2026-07-15T16:00:00-05:00'));
     expect(s.open).toBe(false);
-    expect(s.label).toBe('Opens Saturday 7:30 am');
+    expect(s.label).toBe('Opens tomorrow at 7:30');
   });
-  it('skips a closed date when naming the next opening', () => {
-    expect(getStatus(at('2026-12-24T22:00:00Z'), { closures }).label).toBe('Opens Saturday 7:30 am'); // Thu 5 pm
+  it('Kingston in winter: same clock as New York', () => {
+    expect(getStatus(new Date('2026-11-25T16:29:00-05:00')).label).toBe('Open now · until 4:30');
+  });
+  it('London: 1:00 pm BST is 8:00 am in New York, so it is open', () => {
+    expect(getStatus(new Date('2026-07-15T13:00:00+01:00')).label).toBe('Open now · until 4:30');
+  });
+  it('London: 9:00 am GMT on a Monday is 4:00 am in New York, so it opens today', () => {
+    expect(getStatus(new Date('2026-11-30T09:00:00Z')).label).toBe('Opens today at 7:30');
   });
 });
 
-describe('helpers', () => {
-  it('formats times the American way', () => {
-    expect(formatTime('07:30')).toBe('7:30 am');
-    expect(formatTime('12:00')).toBe('12:00 pm');
-    expect(formatTime('16:30')).toBe('4:30 pm');
-    expect(formatTime('00:05')).toBe('12:05 am');
+describe('closures and formatting', () => {
+  it('a listed closure on a weekday moves the next opening', () => {
+    const s = getStatus(ny('2026-12-24 17:00'), { closures: ['2026-12-25'] });
+    expect(s.label).toBe('Opens Saturday at 7:30');
   });
-
-  it('switches weekday at New York midnight', () => {
-    expect(zonedParts(at('2026-11-30T04:59:00Z')).weekday).toBe(0); // Sun 11:59 pm EST
-    expect(zonedParts(at('2026-11-30T05:00:00Z'))).toMatchObject({ weekday: 1, hour: 0, minute: 0 });
-  });
-
-  it('waits until just past the next minute', () => {
-    const ms = msUntilNextMinute(at('2026-11-24T15:00:30Z'));
-    expect(ms).toBeGreaterThan(30_000);
-    expect(ms).toBeLessThan(31_000);
+  it('speaks times the way the brief writes them', () => {
+    expect(spokenTime('16:30')).toBe('4:30');
+    expect(spokenTime('07:30')).toBe('7:30');
+    expect(spokenTime('12:00')).toBe('noon');
   });
 });

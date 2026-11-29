@@ -1,13 +1,16 @@
-# Island Lumber Company, Inc. · website
+# Island Lumber Company, Inc. · website (v3)
 
 Marketing site for Island Lumber Company, the family-run lumber yard at 1 Polpis Road, Nantucket,
-founded 1965. A pitch from Steven Scale Solutions to the owner.
+founded 1965. A pitch from Steven Scale Solutions to the owner, built to the v3 "prestige" brief.
 
-Static, fast and accessible: plain HTML from templates, modern CSS, about 27 KB of JavaScript
-(gzipped), and only the real photos and videos supplied for the project.
+Five static pages, built with Vite from Nunjucks templates. GSAP (ScrollTrigger, SplitText,
+DrawSVG, CustomEase, Draggable, Inertia) and Lenis drive the motion, and one shared WebGL2 canvas
+draws the end-grain rings and the photo planes. The lightbox does its FLIP measurement itself. Only the real photos, the two image sequences and the
+media supplied for the project are used, every photo graded through the house LUT.
 
-**Before launch, read [PLACEHOLDERS.md](PLACEHOLDERS.md):** files missing from the upload, the 15
-owner notes still on the pages, consent for photos of people, and every fact to confirm.
+**Before launch, read [PLACEHOLDERS.md](PLACEHOLDERS.md):** the owner checklist, consent for every
+photo of a person, and the files from part 3 of the brief that have not arrived yet (the seal SVGs and
+the merch renderings; the site uses stand-ins until then).
 
 ---
 
@@ -15,11 +18,11 @@ owner notes still on the pages, consent for photos of people, and every fact to 
 
 | URL | What's there |
 |---|---|
-| `/` | Hero with the seal drawing itself and the aisle video, proof strip, About and timeline, the nine-category product index, services, Pro Desk with the quote form, delivery, the pinned "Inside the store" scene, the seasonal banner, people, gallery with lightbox, merch rail, reviews, careers, visit (hours, phones, map) |
-| `/products/` | All nine categories with full lists and brands |
-| `/pro/` | Contractor desk: contact card and quote request form |
-| `/careers/` | Benefits, how to apply, Equal Opportunity statement |
-| `/404.html` | Not-found page (served automatically by Netlify, Vercel and most static hosts) |
+| `/` | Preloader (the seal draws, the yard is sawn open), hero on the 61 rings, the walk-in, Our Years (odometer), The Yard (horizontal index), Pro Desk with the quote form, Delivery ("Free."), the people, the seasonal block, Wear the yard (drag rail), reviews, careers, Visit (the island map) and the last line |
+| `/products/` | "Every list, on one page." All nine categories with the full lists |
+| `/pro/` | The Pro Desk at full length, with the quote form |
+| `/careers/` | Careers |
+| `/404.html` | "This board isn't in the yard." (served automatically by Netlify, Vercel and Cloudflare Pages) |
 
 ## Run it
 
@@ -33,8 +36,8 @@ npm install
 npm run dev
 ```
 
-The first `npm run dev` or `npm run build` processes the images (about 2 minutes for AVIF); later runs
-skip files that are already done. Open http://localhost:5173.
+Opens on http://localhost:5173. The first `npm run dev` or `npm run build` grades and encodes the
+media (a few minutes: AVIF is slow); later runs skip anything already done.
 
 ```bash
 npm run build
@@ -51,165 +54,132 @@ npm run preview
 npm run standalone
 ```
 
-Writes `standalone/island-lumber.html`: the four pages in one self-contained file. Links between
-pages switch views in place (back and forward work), and every photo, font, video and script is
-embedded, so it opens straight from disk or an email attachment. Use it to show the pitch; deploy
-`dist/` for the real site (the single file carries one image size each and is about 10 MB).
+Run it after `npm run build` (it uses the graded media). Writes `standalone/island-lumber-home.html`:
+the home page as one self-contained file (about 13 MB)
+that opens straight from disk or an email attachment, with no server. Script, fonts, photos, the
+sequence frames and the sound are all inside it; links to the other pages go to the same content on
+the home page. Use it to show the site; deploy `dist/` for the real thing (the single file carries one
+size of each image and the 540 x 960 sequence frames).
 
 ```bash
 npm test
 ```
 
-Vitest: opening hours (weekday, Saturday noon close, Sunday, both DST changes, holiday closures),
-the seasonal banner (Nov 15 and Dec 24 boundaries, all in America/New_York), the quote form rules,
-and a check that the CSS motion tokens match the JS ones. 38 tests.
+Vitest: the opening hours and live status (`src/js/hours.js`: weekdays, the Saturday noon close,
+Sunday, both daylight-saving changes, visitors in other time zones, holiday closures) and the season
+switch (`src/js/season.js`: every boundary date and the `?season=` override). 25 tests.
 
-## Deploy
+## Deploy (static)
 
-Any static host. Upload `dist/`, or connect the repository and use:
+Any static host serves `dist/` as it is. Either upload the folder (Netlify drag-and-drop,
+`npx wrangler pages deploy dist`, `npx vercel deploy dist`), or connect the repository and use:
 
-| Setting | Value |
+| Setting | Netlify | Vercel | Cloudflare Pages |
+|---|---|---|---|
+| Root / base directory | `island-lumber` | `island-lumber` | `island-lumber` |
+| Build command | `npm run build` | `npm run build` | `npm run build` |
+| Output / publish directory | `dist` | `dist` | `dist` |
+| Node version | 22 (`NODE_VERSION=22`) | 22.x | 22 (`NODE_VERSION=22`) |
+
+The build needs no browser: it grades the photos with `ffmpeg-static` and `sharp`, both installed by
+`npm install`. To build without any photos of people (until consent is in), set the environment
+variable `SHOW_PEOPLE=false` on the host.
+
+**Caching.** File names under `/assets` and `/media` carry a content hash. `public/_headers` gives them
+a one-year immutable cache on Netlify and Cloudflare Pages. On Vercel, add the same rule in
+`vercel.json` (`Cache-Control: public, max-age=31536000, immutable` for `/assets/(.*)` and
+`/media/(.*)`).
+
+**Domain.** Point `islandlumber.net` at the host. If the final domain differs, change `origin` in
+`site.config.js` and rebuild (canonical links, sitemap, Open Graph and JSON-LD use it).
+
+## Switches
+
+| Switch | What it does |
 |---|---|
-| Base directory | `island-lumber` |
-| Build command | `npm run build` |
-| Publish directory | `island-lumber/dist` |
-| Node version | 22 |
+| `SHOW_PEOPLE=false npm run build` | Removes every photo of a person from the pages and from `dist/` (default: on, for the pitch) |
+| `?review=1` | Marks every element still waiting for the owner with a small rust dot. For our review only |
+| `?season=trees`, `?season=fall`, `?season=summer` | Shows that seasonal block regardless of the date. Without it: trees Nov 15 to Dec 24, fall Sep 1 to Nov 14, summer Apr 1 to Aug 31, nothing the rest of the year |
+| `?mode=full`, `touch`, `lite`, `reduced` | Forces a motion tier (for testing; the fps watchdog stays off) |
+| `?qa-hold=1000` | Freezes every animation 1000 ms into the preloader (used for the QA screenshots) |
 
-`public/_headers` sets long cache lifetimes on Netlify for the hashed files in `/media` and `/assets`.
-On other hosts, set `Cache-Control: public, max-age=31536000, immutable` for those two paths.
-Then point `islandlumber.net` at the host and update `origin` in `site.config.js` if the domain differs.
+**Motion tiers**, chosen before the first paint:
 
-To deploy without any photos of people (until consent is in): `SHOW_PEOPLE=false npm run build`.
-That removes them from the pages and from `dist/` entirely.
+- `full`: pointer devices with a GPU. Lenis smooth scroll, WebGL rings and photo planes, cursor, pins.
+- `touch`: phones and tablets. Native scroll, WebGL at a lower pixel ratio, native horizontal scrollers.
+- `lite`: no usable GPU (checked at start-up), Save-Data or a slow connection, few cores, or the fps
+  watchdog saw the median frame over 24 ms for two windows. Static rings image, CSS grain, no cursor.
+- `reduced`: `prefers-reduced-motion`. No preloader animation, no smooth scroll, pins or scrubbing; the
+  sequences become three stills with captions; all content stays.
 
 ## Configure
 
 | What | Where |
 |---|---|
-| Photos of people on or off | `SHOW_PEOPLE` in `site.config.js` (default `true`), or the `SHOW_PEOPLE` environment variable |
-| Quote form destination | `FORM_ENDPOINT` in `src/js/config.js`. A Formspree or Netlify Forms URL makes the form post there (with the file). Until then it opens an email to kevin@islandlumber.net. |
-| Domain, phones, emails, map links, reviews and application links | `site.config.js` |
+| Copy, captions, alt text, product lists, reviews, staff | `src/data/content.js` (the brief's section 4, verbatim) |
+| Domain, phones, emails, address, map links, social links, form endpoint | `site.config.js` |
+| Quote form destination | `formEndpoint` in `site.config.js`. Empty: the form opens an email to kevin@islandlumber.net with every field |
 | Opening hours and holiday closures | `HOURS` and `CLOSURES` in `src/js/hours.js` |
-| Seasonal banner dates | `src/js/season.js` |
-| Product lists, services, reviews, staff, captions, alt text | `src/data/content.js` |
-| Page titles and descriptions | `PAGES` in `vite.config.js` |
+| Season dates | `src/js/season.js` |
+| Colour grade | `media-source/grade/ilco-polpis-light.cube`, with per-photo tweaks in `scripts/grade.config.json` |
 
 ## How it is built
 
 ```
 island-lumber/
-├─ index.html, products/, pro/, careers/, 404.html   page entries (Nunjucks templates)
-├─ site.config.js        SHOW_PEOPLE and site-wide settings
-├─ vite.config.js        multi-page build; template, media and CSS-inlining plugins
+├─ index.html, products/, pro/, careers/, 404.html   page entries (Nunjucks)
+├─ site.config.js         SHOW_PEOPLE and the site facts
+├─ vite.config.js         multi-page build: templates, media, the inline boot script and CSS
+├─ media-source/          the supplied photos, people, videos, sequences, LUT, audio, map; rendered rings
+├─ scripts/
+│  ├─ grade.mjs           LUT grade and encode (photos, posters, rings, videos, sequences, audio)
+│  ├─ build-brand.mjs     seal (stand-in until part 3), island map, favicons, OG image, robots, sitemap
+│  ├─ render-rings.mjs    renders the rings shader to media-source/rings (only after shader changes)
+│  └─ build-fonts.py      instances the variable fonts to the axes used
 ├─ src/
-│  ├─ media-source/      the supplied photos/, people/, video/ (posters: frame 0 of each clip)
-│  ├─ media/             processed output (generated, not committed)
-│  ├─ brand/             seal SVGs, island map, rope divider (generated)
-│  ├─ data/              content.js, nantucket-coast.json (GSHHG shoreline)
-│  ├─ templates/         layouts/, partials/, sections/, icons.js
-│  ├─ css/               tokens, fonts, base, layout, motion, components/
-│  └─ js/                main, motion-tokens, lenis, reveal, seal, lightbox, hours, season, form, ...
-├─ public/               fonts, favicons, og-image.jpg, JSON-LD images, robots.txt, sitemap.xml
-├─ scripts/              build-media.mjs, build-brand.mjs, build-fonts.py, extract-coastline.py
-├─ tests/                Vitest
-└─ qa/                   screenshots, Lighthouse, interaction tests, audit
+│  ├─ data/content.js     all copy
+│  ├─ templates/          layouts, partials, sections
+│  ├─ css/                tokens, fonts, base, layout, modes, components/
+│  ├─ js/                 main.js and one module per moment; gl/ holds the WebGL layer
+│  └─ media/              graded output (generated, not committed)
+├─ public/                fonts, favicons, og-image.jpg, _headers, robots.txt, sitemap.xml
+├─ tests/                 Vitest (hours, season)
+└─ qa/                    audit, overflow, screenshots, videos, Lighthouse (scripts and results)
 ```
 
-**Images.** `scripts/build-media.mjs` (sharp) turns every source into AVIF, WebP and JPEG at 480, 768 and
-1080 px (1600 and 2400 only for the 4928 px yard photo; never upscaled), strips EXIF/GPS/ICC metadata,
-converts to sRGB and applies no filters. File names carry a content hash. Templates write `<picture>`
-elements with width, height, real alt text and `loading="lazy"`, except the one LCP image per page,
-which gets `fetchpriority="high"`. The hoodie photo was a phone screenshot with black rounded corners,
-so 20 px is trimmed from each side; nothing else is cropped in the files.
+**Colour grade.** `scripts/grade.mjs` normalises each photo with sharp (sRGB, orientation, metadata
+stripped), applies the 33-point LUT with ffmpeg's `lut3d` (plus the per-photo tweaks), then encodes
+AVIF, WebP and JPEG at 480, 768 and 1080 px (1600 and 2400 for the one 4928 px photo; never
+upscaled). Both video loops are re-encoded through the same LUT (H.264 and VP9), and their posters are
+frame 0, graded. The sequence frames arrived graded and are copied as they are.
 
-**Video.** The two loops ship as supplied (H.264, silent, already streaming-ready). They play only on
-screen, never with Save-Data, a slow connection or reduced motion (then they wait on the poster with
-a play button), and each has a pause control. Only the hero video loads metadata up front; the others
-use a lazy `<picture>` poster and `preload="none"`.
+**WebGL.** One fixed canvas behind the page, on GSAP's ticker, drawing only when something changes.
+The rings shader follows the brief's formula (61 rings, warped toward a seven-lobed pith); the plane
+shader mirrors every `<img data-gl>` (each image keeps its DOM box) with the velocity bend, the liquid
+lens, the end-grain reveal, the time-of-day warmth, grain and vignette. It is raw WebGL2 rather than
+three.js: three's renderer alone is 114 KB gzipped, and with GSAP's plugins that breaks the 160 KB
+JavaScript budget before any site code. The canvas is `aria-hidden` and every image it draws is also
+in the DOM.
 
-**Seal.** The supplied seal SVGs were not in the upload, so `scripts/build-brand.mjs` draws a stand-in
-from the brief's description and real coastline data. See PLACEHOLDERS.md, section 1. Drop in the real
-files and rebuild; the script picks them up. The same script makes the favicon set, the
-apple-touch-icon, the 1200 x 630 Open Graph image (delivery-truck photo, seal and name), the JSON-LD
-images, `robots.txt` and `sitemap.xml`.
-
-**Type.** Newsreader (headlines and text, optical size axis), Archivo (labels, nav, buttons, expanded
-width), IBM Plex Mono (hours, phones, numbers). Self-hosted Google Fonts files (latin), instanced by
-`scripts/build-fonts.py` to the axis ranges the design uses: Newsreader 54 KB (weight 400, opsz 12-72),
-Archivo 36 KB (weight 500-600, width 112-118 %), Plex Mono 15 KB. Two files are preloaded. Each has a
-metric-matched local fallback (`size-adjust` and ascent/descent overrides computed from the real
-fonts), so the swap moves nothing. To rebuild: `pip install fonttools brotli`, then `npm run fonts`.
-
-**Motion.** Tokens live in `src/js/motion-tokens.js` and are mirrored in `src/css/tokens.css` (springs
-become CSS `linear()` curves; a test keeps the two in sync). Scroll reveals, parallax, the timeline
-line, the pinned store scene, the delivery photo settle and the footer seal use CSS scroll-driven
-animations, with a `motion` `scroll()`/`inView()` fallback for browsers without them. Lenis smooths
-the wheel on desktop only. Lightbox, menu sheet, disclosures, magnetic buttons and the seal draw-on use
-`motion/mini` (WAAPI) springs on motion's single frame loop. Only `transform`, `opacity`,
-`stroke-dashoffset` and (for the product lists, as the brief asks) `height` animate. With
-`prefers-reduced-motion: reduce` there is no smooth scrolling, parallax, pinning, magnetism or
-draw-on; reveals become a 150 ms fade.
-
-**CSS and JS weight.** All CSS is inlined in each page (12.7 KB gzipped). JavaScript: 20.7 KB for
-the page, plus the lightbox (3.7 KB) and the form (2.4 KB), each loaded only when needed.
+**Weight.** JavaScript: 71 KB gzipped on first load, plus the drag rail (15 KB), the WebGL layer
+(5 KB), the lightbox (2 KB) and the form (1 KB), each loaded when needed. CSS: 10 KB gzipped, inlined
+in each page. Fonts: Newsreader roman and IBM Plex Mono preloaded; Newsreader italic loads after the
+first paint.
 
 ## Quality checks
 
-Run against the production build (`npm run build && npm run preview`, then in a second terminal):
+Run against the production build (`npm run build`, then `npm run preview` in a second terminal). The
+browser checks use Playwright with its Chromium (`npm i -D playwright`, then
+`npx playwright install chromium`; not needed for building).
 
-```bash
-npm run qa:audit
-```
+| Command | Output |
+|---|---|
+| `npm run qa:audit -- http://localhost:4173 path/to/brief.txt` | `qa/audit.txt`: copy against the brief's section 4, banned words, em dashes, owner notes, headings, alt text, graded media, contrast |
+| `npm run qa:overflow` | `qa/overflow.txt`: no horizontal overflow at 360, 390, 768, 1024, 1440 and 1920 px; 44 px touch targets |
+| `npm run qa:shots` | `qa/screenshots/{normal,reduced,nogl}/`: the moments listed in the brief at 1440 x 900 and 390 x 844 |
+| `npm run qa:video` | `qa/video/`: full scroll-throughs, desktop 1440 x 900 and mobile 390 x 844 |
+| `npm run qa:lighthouse` | `qa/lighthouse/summary.md` and one report per page and form factor, plus an interaction run for INP |
 
-```bash
-npm run qa:interactions
-```
-
-```bash
-npm run qa:screens
-```
-
-```bash
-npm run qa:lighthouse
-```
-
-- **Audit** (`qa/audit.txt`): no banned words, 0 em dashes, every image URL from the processed media,
-  alt text on every image, one H1 and no skipped heading levels per page, unique titles and
-  descriptions, canonical/Open Graph tags, valid JSON-LD without ratings or prices, WCAG AA contrast for
-  every colour pair in use, rope motif three times, and the live list of owner notes.
-- **Interactions** (32 checks in Chromium): live status pill, today's row, seal draw-on, video gating,
-  seasonal banner, header rule, disclosures, lightbox (open, arrow keys, focus trap, Esc, focus
-  return, click beside the photo), form validation and success, interactive map on click only, mobile
-  menu sheet (inert page, Esc, focus return, anchor landing), and reduced motion.
-- **Screenshots** (`qa/screenshots/`): above-the-fold and full-page for every page at 390, 768 and 1440,
-  above-the-fold at 1920 and at 200 % zoom, a reduced-motion run, and the store scene, lightbox and menu
-  states. Every capture also asserts no horizontal scroll, one H1, 44 px touch targets and no console
-  errors (`qa/screenshots/checks.txt`). Full-page captures pin scroll reveals to their end state.
-- **Lighthouse** (`qa/lighthouse/summary.md`): see below.
-
-Lighthouse 13 on the production build. Mobile is Lighthouse's default (Moto G Power, simulated slow 4G,
-4x CPU slowdown). Budgets from the brief: Performance 90+, LCP under 2.5 s, CLS 0, TBT under 150 ms,
-INP under 200 ms.
-
-| Page | Mobile: Perf / A11y / Best / SEO | Mobile LCP | Mobile TBT | Desktop: Perf / A11y / Best / SEO | Desktop LCP | CLS |
-|---|---|---|---|---|---|---|
-| Home | 99 / 100 / 100 / 100 | 1.08 s | 115 ms | 100 / 100 / 100 / 100 | 0.62 s | 0.000 |
-| Products | 99 / 100 / 100 / 100 | 2.25 s | 29 ms | 100 / 100 / 100 / 100 | 0.49 s | 0.000 |
-| Pro Desk | 100 / 100 / 100 / 100 | 0.83 s | 0 ms | 100 / 100 / 100 / 100 | 0.22 s | 0.000 |
-| Careers | 99 / 100 / 100 / 100 | 2.18 s | 0 ms | 100 / 100 / 100 / 100 | 0.49 s | 0.000 |
-
-INP, measured in a Lighthouse timespan with real taps on the home page (menu, product list, lightbox):
-**120 ms**. Lab numbers move a little between runs (home mobile TBT has ranged from 20 to 115 ms).
-Full table: `qa/lighthouse/summary.md`; reports for the home page are in `qa/lighthouse/`.
-
-Not testable in this environment: VoiceOver and real iOS Safari or Android devices (the checks above
-use Chromium with mobile emulation and the accessibility tree). Please give the menu, lightbox and
-form a VoiceOver pass on an iPhone before launch.
-
-## Credits
-
-- Photos and video: Island Lumber Company.
-- Fonts: Newsreader, Archivo, IBM Plex Mono (SIL Open Font License 1.1, licences in `public/fonts/`).
-- Shoreline: GSHHG (Wessel and Smith, NOAA/SOEST), LGPL, via `basemap-data-hires` 2.0.0; extraction in `scripts/extract-coastline.py`.
-- Libraries: Motion (MIT), Lenis (MIT), Vite, Vitest, sharp, Nunjucks, opentype.js.
-- Site by Steven Scale Solutions.
+The screenshots and videos show overlay scrollbars (as on macOS and phones). The page reserves the
+scrollbar's space (`scrollbar-gutter: stable`) so locking the scroll never shifts the layout; headless
+Chromium hides the scrollbar but would leave that strip empty, so the QA scripts switch it off.

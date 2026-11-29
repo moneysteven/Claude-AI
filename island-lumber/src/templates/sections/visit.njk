@@ -1,51 +1,24 @@
-<section class="visit section section--paper" id="visit" aria-labelledby="visit-title">
-  <div class="visit__map" data-reveal>
-    {{ svg('island-map') }}
-  </div>
-  <div class="wrap visit__grid">
-    <div class="visit__address">
-      <p class="kicker"><span class="kicker__num">{{ secnum('visit') }}</span>Visit</p>
-      <h2 class="visit__title" id="visit-title">
-        <span class="visit__street">{{ site.address.street }},</span>
-        <span>{{ site.address.city }}, {{ site.address.state }} {{ site.address.zip }}</span>
-      </h2>
-      <p class="visit__mailing">Mailing: {{ site.mailing }}</p>
-      <p class="visit__coords mono">{{ site.coordinates.dms }}</p>
-      <div class="visit__maps">
-        <a class="btn btn--primary" href="{{ site.maps.google }}" rel="noopener" data-magnetic>{{ icon('pin') }}<span>Open in Google Maps</span></a>
-        <a class="btn btn--ghost" href="{{ site.maps.apple }}" rel="noopener"><span>Open in Apple Maps</span>{{ icon('external') }}</a>
-      </div>
-      <div class="visit__interactive" data-map-embed data-src="{{ site.maps.embed }}">
-        <button class="link-arrow" type="button" data-map-load><span>Show interactive map</span>{{ icon('plus') }}</button>
-      </div>
+{% from 'partials/status.njk' import status %}
+<section class="visit" id="visit" data-theme="dusk" aria-labelledby="visit-title" {{ ownerAttr(visit.owner) }}>
+  {{ owner(visit.owner) }}
+  <p class="section-label label">{{ visit.label }}</p>
+  <h2 class="display visit__title" id="visit-title" data-lines>{{ visit.headline }}</h2>
+  <div class="visit__grid">
+    <div class="visit__info">
+      <p class="visit__town">{{ visit.town }}</p>
+      <p class="visit__hours">{{ visit.hours }}</p>
+      {{ status('visit__status') }}
+      <p class="visit__phones mono">{% for ph in visit.phones %}{{ ph.label }} {% if ph.tel %}<a href="tel:{{ ph.tel }}" data-cursor="call">{{ ph.display }}</a>{% else %}{{ ph.display }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+      <p class="visit__email"><a href="mailto:{{ visit.email }}">{{ visit.email }}</a> · {{ visit.emailNote }}</p>
+      <p class="visit__mail">{{ visit.mail }}</p>
+      <p class="visit__dirs"><a class="textlink" href="{{ site.maps.google }}" rel="noopener" data-cursor="open" data-magnetic>{{ visit.google }}</a> <a class="textlink" href="{{ site.maps.apple }}" rel="noopener" data-cursor="open" data-magnetic>{{ visit.apple }}</a></p>
     </div>
-
-    <div class="visit__details">
-      <div class="visit__block">
-        <h3 class="label visit__label">Hours</h3>
-        <table class="hours mono" data-hours>
-          <caption class="sr-only">Store hours</caption>
-          <tbody>
-            <tr data-days="1,2,3,4,5"><th scope="row">Monday–Friday</th><td>7:30 am–4:30 pm</td></tr>
-            <tr data-days="6"><th scope="row">Saturday</th><td>7:30 am–12:00 pm</td></tr>
-            <tr data-days="0"><th scope="row">Sunday</th><td>Closed</td></tr>
-          </tbody>
-        </table>
-        <p class="todo">[Owner to confirm Sunday and holiday hours]</p>
-      </div>
-      <div class="visit__block">
-        <h3 class="label visit__label">Phone</h3>
-        <ul role="list" class="visit__lines">
-          <li><span>Lumber &amp; Hardware</span> <a class="mono" href="tel:{{ site.phone.tel }}">{{ site.phone.dashed }}</a></li>
-          <li><span>Lawn &amp; Garden</span> <a class="mono" href="tel:{{ site.phoneGarden.tel }}">{{ site.phoneGarden.dashed }}</a></li>
-          <li><span>Fax</span> <span class="mono">{{ site.fax.dashed }}</span></li>
-        </ul>
-      </div>
-      <div class="visit__block">
-        <h3 class="label visit__label">Email</h3>
-        <p><a href="mailto:{{ site.email }}">{{ site.email }}</a></p>
-        <p class="small muted">{{ site.emailNote }}</p>
-      </div>
-    </div>
+    <figure class="visit__map" data-map>
+      {{ brand('island-map.svg') }}
+      <figcaption class="visit__coords mono" data-typed="{{ visit.coordinates }}">{{ visit.coordinates }}</figcaption>
+    </figure>
   </div>
+</section>
+<section class="last" data-theme="night" aria-label="{{ lastLine }}">
+  <p class="last__line display" data-lines>{{ lastLine }}</p>
 </section>

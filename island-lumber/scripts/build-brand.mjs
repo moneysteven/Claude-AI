@@ -1,8 +1,8 @@
-// Brand assets: seal SVGs, island map, rope divider, favicons, Open Graph image, JSON-LD images,
-// robots.txt and sitemap.xml.
+// Brand assets: seal SVGs, the island map (from the supplied OSM outlines), favicons, the Open
+// Graph image (graded truck + seal), robots.txt and sitemap.xml. Run after scripts/grade.mjs.
 //
-// THE SEAL. The brief supplies the seal as merch/svg/01-heritage-seal-{back-navy,chest-navy,back-cream}.svg.
-// Those files were not in the upload. If they are present in src/media-source/merch/svg/ they are used
+// THE SEAL. The brief supplies the seal as merch/svg/01-heritage-seal-{back-navy,chest-navy,back-cream}.svg
+// in part 3. Those files were not in the upload. If they are present in media-source/merch/svg/ they are used
 // as-is (normalised for inline use). Otherwise this script draws a STAND-IN that follows the brief's
 // description of the seal: an oval, a twisted-rope border, "Island Lumber Company, Inc." on top,
 // "Nantucket, Massachusetts" below, and a line map of Nantucket, Tuckernuck and Muskeget. The stand-in
@@ -19,7 +19,8 @@ import { site } from '../site.config.js';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const BRAND = path.join(ROOT, 'src/brand');
 const PUBLIC = path.join(ROOT, 'public');
-const MERCH_SVG = path.join(ROOT, 'src/media-source/merch/svg');
+const MERCH_SVG = path.join(ROOT, 'media-source/merch/svg');
+const MAP_SVG = path.join(ROOT, 'media-source/map/ilco-island-map.svg');
 const FONTS = path.join(ROOT, 'scripts/assets/fonts');
 
 const INK = '#1E2B45';
@@ -267,16 +268,19 @@ function standInDetailed() {
   });
   const midR = [(SEAL.ropeIn[0] + SEAL.inner[0]) / 2, (SEAL.ropeIn[1] + SEAL.inner[1]) / 2];
   const dots = star(CX - midR[0], CY, 5.2, 2.2) + star(CX + midR[0], CY, 5.2, 2.2);
+  // Four stroked <ellipse> rules (drawn on by the preloader), then the outlined fills (rope,
+  // lettering) in one group so a mask can reveal them along the rope, then the island strokes.
+  const rule = ([rx, ry], w) => `<ellipse class="seal-rule" cx="${CX}" cy="${CY}" rx="${rx}" ry="${ry}" stroke-width="${w}"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" class="seal seal--detailed" aria-hidden="true" focusable="false">
-<g fill="none" stroke="currentColor" stroke-linejoin="round">
-<path class="seal-rule" pathLength="1" stroke-width="3" d="${ellipsePath(...SEAL.outer)}"/>
-<path class="seal-rule" pathLength="1" stroke-width="1.6" d="${ellipsePath(...SEAL.ropeIn)}"/>
-<path class="seal-rule" pathLength="1" stroke-width="1.6" d="${ellipsePath(...SEAL.inner)}"/>
+<g class="seal-rules" fill="none" stroke="currentColor">
+${rule([236, 176], 1)}
+${rule(SEAL.outer, 3)}
+${rule(SEAL.ropeIn, 1.6)}
+${rule(SEAL.inner, 1.6)}
 </g>
-<g class="seal-rope" fill="currentColor"><path d="${ropeRing(...SEAL.ropeC)}"/></g>
-<g class="seal-text" fill="currentColor"><path d="${top}"/><path d="${bottom}"/><path d="${dots}"/></g>
+<g class="seal-fills" fill="currentColor"><path class="seal-rope" d="${ropeRing(...SEAL.ropeC)}"/><path class="seal-text" d="${top}${bottom}${dots}"/></g>
 <g class="seal-island" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
-${rings.map((r) => `<path pathLength="1" d="${smoothPath(r)}"/>`).join('\n')}
+${rings.map((r) => `<path d="${smoothPath(r)}"/>`).join('\n')}
 </g>
 <path class="seal-star" fill="currentColor" d="${star(yard[0], yard[1], 8, 3.4)}"/>
 </svg>`;
@@ -290,48 +294,36 @@ function standInChest() {
 </svg>`;
 }
 
-/** Normalise a supplied seal SVG for inline use and tag its parts for the draw-on animation. */
+/** Normalise a supplied seal SVG for inline use and tag its parts for the preloader draw. */
 function normaliseSupplied(svg, variant) {
   let s = svg.replace(/<\?xml[^>]*>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<!DOCTYPE[^>]*>/gi, '').trim();
   s = s.replace(/<svg\b([^>]*)>/, (m, attrs) => {
     const a = attrs.replace(/\s(width|height|class|id)="[^"]*"/g, '');
     return `<svg${a} class="seal seal--${variant} seal--supplied" aria-hidden="true" focusable="false">`;
   });
-  // Strokes draw on; fills (outlined text, rope) wipe in.
+  // Stroked ellipses are the rules (drawn on); other strokes are the island; fills are revealed.
   s = s.replace(/<(path|ellipse|circle|polyline|polygon|line)\b([^>]*?)(\/?)>/g, (m, tag, attrs, close) => {
     const stroked = /stroke="(?!none)/.test(attrs) && /fill="none"/.test(attrs);
-    const cls = stroked ? 'seal-rule' : 'seal-fill';
-    return `<${tag}${attrs} class="${cls}"${stroked ? ' pathLength="1"' : ''}${close}>`;
+    const cls = stroked ? (tag === 'ellipse' ? 'seal-rule' : 'seal-island-path') : 'seal-fill';
+    return `<${tag}${attrs} class="${cls}"${close}>`;
   });
   return s;
 }
 
 /* -------------------------------------------------------- island map */
+// media-source/map/ilco-island-map.svg: Nantucket, Tuckernuck and Muskeget as stroked paths and the
+// yard (#yard) at 41.270935 N, 70.082773 W. Outlines (c) OpenStreetMap contributors, ODbL (credited
+// in the footer). Strokes follow the text colour, and three glow rings sit under the yard pin.
 function islandMap() {
-  const W = 1200;
-  const H = 720;
-  const { rings, yard } = fitIslands({ box: { x: 40, y: 40, w: W - 80, h: H - 80 }, tol: 0.9 });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="island-map" role="img" aria-labelledby="island-map-title">
-<title id="island-map-title">Line map of Nantucket, Tuckernuck and Muskeget, with a star at Island Lumber, 1 Polpis Road</title>
-<desc>Shoreline: GSHHG full resolution (Wessel and Smith, NOAA), LGPL.</desc>
-<g class="island-map__land" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke">
-${rings.map((r) => `<path vector-effect="non-scaling-stroke" d="${smoothPath(r)}"/>`).join('\n')}
-</g>
-<g class="island-map__yard" transform="translate(${f2(yard[0])} ${f2(yard[1])})">
-<circle class="island-map__ring" r="22" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/>
-<path class="island-map__star" d="${star(0, 0, 11, 4.6)}"/>
-<text class="island-map__label" x="34" y="6">1 Polpis Road</text>
-</g>
-</svg>`;
-}
-
-/* ----------------------------------------------------- rope divider */
-function ropeDivider() {
-  const W = 56;
-  const H = 12;
-  let d = '';
-  for (let x = 6; x <= W - 6; x += 4.4) d += strand([x, H / 2], [1, 0], [0, 1], { width: 9, lean: 4.6, thick: 2.5 });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="rope" aria-hidden="true" focusable="false"><path fill="currentColor" d="${d}"/></svg>`;
+  let s = readFileSync(MAP_SVG, 'utf8').replace(/<\?xml[^>]*>/g, '').trim();
+  const yard = /<circle id="yard" cx="([\d.]+)" cy="([\d.]+)"/.exec(s);
+  if (!yard) throw new Error('island map: #yard circle not found');
+  const [cx, cy] = [yard[1], yard[2]];
+  s = s.replace(/<svg\b([^>]*)>/, (m, attrs) => `<svg${attrs.replace(/\sstroke="#1E2B45"/, ' stroke="currentColor"')} class="island-map" role="img" aria-label="Map of Nantucket, Tuckernuck and Muskeget, with the yard at 1 Polpis Road" focusable="false">`);
+  const glow = [0, 1, 2].map(() => `<circle class="map-glow" cx="${cx}" cy="${cy}" r="5" fill="none" stroke="#B4522E" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('');
+  s = s.replace(/<circle id="yard"/, `<g class="map-glows">${glow}</g><circle id="yard"`);
+  s = s.replace(/<path id="(nantucket|tuckernuck|muskeget)"/g, '<path id="$1" vector-effect="non-scaling-stroke"');
+  return s;
 }
 
 /* --------------------------------------------------------- raster */
@@ -369,29 +361,26 @@ function ico(pngs) {
 async function ogImage(detailed) {
   const W = 1200;
   const H = 630;
-  const photo = await sharp(path.join(ROOT, 'src/media-source/photos/ilco-delivery-truck.jpg'))
-    .resize(630, 630, { fit: 'cover' }).jpeg({ quality: 90 }).toBuffer();
-  const sealPng = await sharp(Buffer.from(colour(detailed, INK)), { density: 400 }).resize({ width: 236 }).png().toBuffer();
+  const manifest = JSON.parse(readFileSync(path.join(ROOT, 'src/media/manifest.json'), 'utf8'));
+  const graded = path.join(ROOT, manifest.images['ilco-delivery-truck'].graded);
+  const photo = await sharp(graded).resize(630, 630, { fit: 'cover' }).jpeg({ quality: 90 }).toBuffer();
+  const sealPng = await sharp(Buffer.from(colour(detailed, INK)), { density: 400 }).resize({ width: 300 }).png().toBuffer();
   const left = 72;
-  let titleSize = 66;
-  let title = textLine(NEWS_DISPLAY, 'Island Lumber Co.', { size: titleSize });
-  if (title.width > 440) titleSize = Math.floor((titleSize * 440) / title.width);
-  title = textLine(NEWS_DISPLAY, 'Island Lumber Co.', { size: titleSize, x: left, y: 392 });
-  const sub = textLine(ARCHIVO, 'NANTUCKET, MASSACHUSETTS', { size: 15, tracking: 0.2, x: left, y: 436 });
-  const est = textLine(ARCHIVO, 'EST. 1965', { size: 15, tracking: 0.2, x: left, y: 462 });
-  const phone = textLine(MONO, '508 228 2600', { size: 22, x: left, y: 554 });
-  const addr = textLine(MONO, '1 POLPIS ROAD', { size: 15, tracking: 0.08, x: left, y: 580 });
+  let titleSize = 58;
+  let title = textLine(NEWS_DISPLAY, 'Island Lumber Company', { size: titleSize });
+  if (title.width > 456) titleSize = Math.floor((titleSize * 456) / title.width);
+  title = textLine(NEWS_DISPLAY, 'Island Lumber Company', { size: titleSize, x: left, y: 446 });
+  const sub = textLine(ARCHIVO, 'NANTUCKET’S LUMBER YARD SINCE 1965', { size: 13.5, tracking: 0.18, x: left, y: 488 });
+  const addr = textLine(MONO, '1 POLPIS ROAD · 508-228-2600', { size: 15, tracking: 0.04, x: left, y: 560 });
   const overlay = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
 <path fill="${INK}" d="${title.d}"/>
-<path fill="${CEDAR}" d="${sub.d}${est.d}"/>
-<rect x="${left}" y="506" width="56" height="1.5" fill="${CEDAR}"/>
-<path fill="${INK}" d="${phone.d}"/>
-<path fill="${INK}" fill-opacity="0.72" d="${addr.d}"/>
+<path fill="${CEDAR}" d="${sub.d}"/>
+<path fill="${INK}" fill-opacity="0.78" d="${addr.d}"/>
 </svg>`;
   return sharp({ create: { width: W, height: H, channels: 3, background: CREAM } })
     .composite([
       { input: photo, left: W - 630, top: 0 },
-      { input: sealPng, left: left - 6, top: 84 },
+      { input: sealPng, left: left - 10, top: 64 },
       { input: Buffer.from(overlay), left: 0, top: 0 },
     ])
     .jpeg({ quality: 86, mozjpeg: true })
@@ -400,7 +389,6 @@ async function ogImage(detailed) {
 
 /* -------------------------------------------------------------- main */
 await fs.mkdir(BRAND, { recursive: true });
-await fs.mkdir(path.join(PUBLIC, 'images'), { recursive: true });
 
 const supplied = {
   detailed: path.join(MERCH_SVG, '01-heritage-seal-back-navy.svg'),
@@ -418,14 +406,16 @@ if (usingSupplied) {
 } else {
   detailed = standInDetailed();
   chest = standInChest();
-  // Cream version is used as an <img> on dark backgrounds, so its colour is baked in.
-  cream = colour(detailed.replace('seal--detailed', 'seal--cream'), CREAM);
+  // The footer seal is inlined and coloured by CSS (currentColor).
+  cream = detailed.replace('seal--detailed', 'seal--cream');
 }
 await fs.writeFile(path.join(BRAND, 'seal-detailed.svg'), detailed);
 await fs.writeFile(path.join(BRAND, 'seal-chest.svg'), chest);
 await fs.writeFile(path.join(BRAND, 'seal-cream.svg'), cream);
+await fs.mkdir(path.join(PUBLIC, 'brand'), { recursive: true });
+await fs.writeFile(path.join(PUBLIC, 'brand', 'seal-cream.svg'), colour(cream, CREAM).replace(/\s(aria-hidden|focusable)="[^"]*"/g, ''));
 await fs.writeFile(path.join(BRAND, 'island-map.svg'), islandMap());
-await fs.writeFile(path.join(BRAND, 'rope.svg'), ropeDivider());
+await fs.rm(path.join(BRAND, 'rope.svg'), { force: true });
 
 // Favicons from the chest seal.
 const chestInk = colour(chest, INK);
@@ -457,12 +447,8 @@ await fs.writeFile(path.join(PUBLIC, 'site.webmanifest'), JSON.stringify({
   ],
 }, null, 2));
 
-// Open Graph image and the two JSON-LD images (stable public URLs).
+// Open Graph image (1200 x 630): the graded truck photo with the seal.
 await fs.writeFile(path.join(PUBLIC, 'og-image.jpg'), await ogImage(detailed));
-await sharp(path.join(ROOT, 'src/media-source/photos/ilco-delivery-truck.jpg'))
-  .jpeg({ quality: 82, mozjpeg: true }).toFile(path.join(PUBLIC, 'images/island-lumber-delivery-truck.jpg'));
-await sharp(Buffer.from(colour(detailed, INK)), { density: 600 }).resize({ width: 600 }).png()
-  .toFile(path.join(PUBLIC, 'images/island-lumber-seal.png'));
 
 // robots.txt + sitemap.xml
 const pages = ['/', '/products/', '/pro/', '/careers/'];

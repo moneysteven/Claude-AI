@@ -1,0 +1,29 @@
+/* Scroll-scrubbed sequences (3.4, 4.9): a full-viewport canvas revealed through a clip-path
+   window, the big line behind it (the window genuinely covers it). */
+.walk__stage, .trees__stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+.seq-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; clip-path: inset(50% 50% 50% 50%); }
+.walk__big, .trees__big {
+  position: absolute; left: 0; top: 50%; z-index: 1; margin: 0; white-space: nowrap; color: var(--cream);
+  font-size: 24vw; line-height: 0.8; letter-spacing: -0.04em; transform: translate(30vw, -50%); will-change: transform;
+}
+.trees__big { color: var(--ink); font-size: 16vw; }
+.walk__captions, .trees__captions { position: absolute; left: 0; right: 0; bottom: calc(30px + env(safe-area-inset-bottom)); z-index: 3;
+  display: grid; justify-items: center; pointer-events: none; }
+.seq-caption { grid-area: 1 / 1; overflow: hidden; color: var(--cream); font-size: 12px; padding: 2px 0; }
+.seq-caption span { display: block; transform: translateY(110%); }
+.trees .seq-caption { color: var(--cream); text-shadow: 0 1px 12px rgb(20 27 43 / 0.45); }
+.walk__end { position: absolute; inset: 0; z-index: 3; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap);
+  align-items: center; padding: var(--header-h) var(--margin) 0; pointer-events: none; }
+.walk__slot { grid-column: 2 / span 4; height: 74vh; aspect-ratio: 9 / 16; justify-self: center; }
+.walk__text { grid-column: 7 / span 5; color: var(--cream); opacity: 0; }
+.walk__text p + p { margin-top: 1em; }
+.walk__text p:first-child { font-size: clamp(24px, 2.2vw, 34px); line-height: 1.3; font-variation-settings: "opsz" 36; }
+.stills { display: none; }
+
+@media (max-width: 899px) {
+  .walk__captions, .trees__captions { bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .walk__end { grid-template-columns: minmax(0, 1fr); align-content: start; row-gap: 22px; padding: calc(var(--header-h) + 8px) var(--margin) 0; }
+  .walk__slot { grid-column: 1; height: auto; width: min(46vw, 30svh); aspect-ratio: 9 / 16; justify-self: start; }
+  .walk__text { grid-column: 1; }
+  .walk__text p:first-child { font-size: 21px; }
+}

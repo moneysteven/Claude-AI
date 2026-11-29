@@ -1,0 +1,17 @@
+/* Behind the counter (4.8). Focal points keep every head in frame. */
+.people__title { margin-bottom: clamp(56px, 8vw, 140px); }
+.people__pair { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 64px; align-items: start; }
+.portrait { margin: 0; }
+.portrait .frame { aspect-ratio: 4 / 5; }
+.portrait--1 { grid-column: 1 / span 5; }
+.portrait--2 { grid-column: 7 / span 5; margin-top: 18vh; }
+.people__roster { margin-top: clamp(56px, 7vw, 112px); max-width: 60em; color: var(--fg2); line-height: 1.9; }
+.people__wide { margin: clamp(80px, 12vw, 200px) calc(-1 * var(--margin)) -12vh; position: relative; z-index: 1; }
+.frame--wide { height: 82vh; }
+.people__wide figcaption { padding-inline: var(--margin); }
+@media (max-width: 899px) {
+  .portrait--1, .portrait--2 { grid-column: 1 / -1; margin-top: 0; }
+  .portrait--2 { width: 82%; justify-self: end; }
+  .frame--wide { height: auto; aspect-ratio: 3 / 2; }
+  .people__wide { margin-bottom: 0; }
+}

@@ -1,0 +1,23 @@
+{# Sixty-one years (3.5): odometer reels (0-9 twice per digit), captions per stop, the quote. #}
+<section class="years" id="years" data-theme="ink" aria-labelledby="years-title" data-years>
+  {{ owner(years.owner) }}
+  <div class="years__stage" data-years-stage {{ ownerAttr(years.owner) }}>
+    <h2 class="years__label label" id="years-title">{{ years.label }}</h2>
+    <div class="years__rule" aria-hidden="true"><i data-years-rule></i></div>
+    <div class="years__odo" aria-hidden="true" data-odo>
+      {% for digit in [1, 9, 6, 5] %}<span class="reel" data-reel="{{ loop.index0 }}" data-start="{{ digit }}"><span class="reel__col">{% for k in range(20) %}<span>{{ k % 10 }}</span>{% endfor %}</span></span>{% endfor %}
+    </div>
+    <ol class="years__stops" role="list">
+      {% for s in years.stops %}
+      <li class="years__stop" data-stop="{{ s.year }}"{% if s.owner %} {{ ownerAttr(s.owner) }}{% endif %}>{% if s.owner %}{{ owner(s.owner) }}{% endif %}<span class="years__stop-year">{{ s.year }}</span> <span class="years__caption">{{ s.text }}</span></li>
+      {% endfor %}
+    </ol>
+    {% if showPeople %}
+    <figure class="years__founder" data-founder>{{ picture('founder-charles-warren-fisher-memorial', { sizes: '160px' }) }}<figcaption class="mono">{{ years.founderCaption }}</figcaption></figure>
+    {% endif %}
+    <figure class="years__quote" data-years-quote>
+      <blockquote><p data-quote-words>{{ years.quote }}</p></blockquote>
+      <figcaption class="mono">{{ years.attribution }}</figcaption>
+    </figure>
+  </div>
+</section>

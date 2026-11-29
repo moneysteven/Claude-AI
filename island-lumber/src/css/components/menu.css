@@ -1,0 +1,30 @@
+/* Menu (3.16): a full-screen night sheet, clip-path wipe from the top, links at viewport scale. */
+.menu {
+  position: fixed; inset: 0; z-index: var(--z-menu); background: var(--night); color: var(--cream);
+  display: grid; grid-template-rows: auto 1fr auto; padding: env(safe-area-inset-top) var(--margin) calc(24px + env(safe-area-inset-bottom));
+  overflow: hidden auto; overscroll-behavior: contain;
+}
+.menu[hidden] { display: none; }
+.menu__bar { display: flex; align-items: center; justify-content: space-between; height: var(--header-h); }
+.menu__close { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: flex-end; }
+.menu__nav { align-self: center; }
+.menu__list { display: grid; gap: 0.02em; }
+.menu__link {
+  display: block; text-decoration: none; overflow: hidden;
+  font-family: var(--font-display); font-weight: 340; font-size: clamp(44px, 9vw, 150px); line-height: 1.02; letter-spacing: -0.03em;
+  font-variation-settings: normal;
+}
+.menu__line { display: inline-block; }
+.has-italic .menu__link:hover .menu__line, .has-italic .menu__link:focus-visible .menu__line { font-style: italic; font-family: var(--font-italic); }
+.menu__foot { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; color: var(--cream-2); }
+.menu__foot a { color: var(--cream); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.menu .status__dot { box-shadow: 0 0 0 1px rgb(246 242 234 / 0.4); }
+.menu__preview { position: fixed; left: 0; top: 0; width: 220px; aspect-ratio: 3 / 4; pointer-events: none; z-index: 2;
+  opacity: 0; overflow: hidden; }
+.menu__shot { position: absolute; inset: 0; opacity: 0; }
+.menu__shot.is-on { opacity: 1; }
+.menu__shot img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 899px) {
+  .menu__link { font-size: 14vw; }
+  .menu__preview { display: none; }
+}

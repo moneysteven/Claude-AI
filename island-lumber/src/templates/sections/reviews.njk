@@ -1,22 +1,13 @@
-<section class="reviews section" id="reviews" aria-labelledby="reviews-title">
-  <div class="wrap reviews__grid">
-    <header class="reviews__head">
-      <p class="kicker"><span class="kicker__num">{{ secnum('reviews') }}</span>Reviews</p>
-      <h2 class="h2" id="reviews-title" data-reveal>What islanders say.</h2>
-      <p class="reviews__more">
-        {% if isPlaceholder(site.googleReviewsUrl) %}
-        <span class="link-arrow link-arrow--static"><span>Read reviews on Google</span></span>
-        <span class="todo">{{ site.googleReviewsUrl }}</span>
-        {% else %}
-        <a class="link-arrow" href="{{ site.googleReviewsUrl }}" rel="noopener"><span>Read reviews on Google</span>{{ icon('external') }}</a>
-        {% endif %}
-      </p>
-    </header>
-    {% for r in reviews %}
-    <figure class="review review--{{ loop.index }}" data-reveal>
-      <blockquote class="review__quote"><p>“{{ r.quote }}”</p></blockquote>
-      <figcaption class="review__source"><span class="label">{{ r.source }}</span> <time class="mono" datetime="{{ r.datetime }}">{{ r.date }}</time></figcaption>
-    </figure>
-    {% endfor %}
+{# In their words (4.11): one quote at a time, crossfading with scroll. Quoted exactly. #}
+<section class="reviews" id="reviews" data-theme="paper" aria-labelledby="reviews-title" {{ ownerAttr(reviews.owner) }}>
+  {{ owner(reviews.owner) }}
+  <div class="reviews__stage" data-reviews>
+    <h2 class="section-label label" id="reviews-title">{{ reviews.label }}</h2>
+    <ol class="reviews__list" role="list">
+      {% for r in reviews.items %}
+      <li class="review" data-review><figure><blockquote><p><span class="hang">“</span>{{ r.quote }}”</p></blockquote><figcaption class="mono">{{ r.source }}</figcaption></figure></li>
+      {% endfor %}
+    </ol>
+    <div class="reviews__ticks" aria-hidden="true">{% for r in reviews.items %}<i data-review-tick></i>{% endfor %}</div>
   </div>
 </section>

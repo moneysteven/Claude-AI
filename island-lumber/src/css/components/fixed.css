@@ -1,0 +1,59 @@
+/* Fixed layers. */
+.gl-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: var(--z-gl); pointer-events: none; }
+
+/* Time of day (2.5): a soft-light tint over everything, keyed to scroll progress. */
+.tint { position: fixed; inset: 0; z-index: var(--z-tint); pointer-events: none; mix-blend-mode: soft-light; background: transparent; }
+
+/* Light leaks (3.15): barely visible light at the screen edges, hero and dusk only. */
+.leaks { position: fixed; inset: 0; z-index: var(--z-leaks); pointer-events: none; mix-blend-mode: screen; opacity: 0; }
+.leak { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; will-change: transform; }
+.leak--warm { left: -42vmax; top: -38vmax; background: radial-gradient(closest-side, rgb(243 201 139 / 1), rgb(243 201 139 / 0)); opacity: 0.12; }
+.leak--cream { right: -44vmax; bottom: -46vmax; background: radial-gradient(closest-side, rgb(246 242 234 / 1), rgb(246 242 234 / 0)); opacity: 0.09; }
+
+/* Clock (2.5) and sound (3.14). */
+.clock { position: fixed; right: var(--margin); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: var(--z-fixed);
+  display: grid; justify-items: end; gap: 2px; color: var(--fg); pointer-events: none; }
+html.js:not(.fonts-ready) .clock { visibility: hidden; opacity: 0; }
+.clock { transition: opacity 0.6s ease, color 0.3s ease; }
+.sound { transition: color 0.3s ease; }
+.ui-night .clock, .ui-night .sound { color: var(--cream); }
+.ui-night .clock__label { color: var(--cream-2); }
+/* Each fixed label sits on a small feathered patch of the page colour, so text or a photo passing
+   underneath never tangles with it. */
+.clock::before, .sound::before { content: ""; position: absolute; z-index: -1; pointer-events: none; border-radius: 8px;
+  background: var(--bg); box-shadow: 0 0 10px 6px var(--bg); }
+.clock::before { inset: -2px -6px; }
+.sound::before { inset: 13px -6px; }
+.ui-night .clock::before, .ui-night .sound::before { background: var(--night); box-shadow: 0 0 10px 6px var(--night); }
+.clock__label { font-size: 10px; color: var(--fg2); letter-spacing: 0.16em; }
+.clock__time { font-size: 12px; min-width: 8ch; text-align: right; }
+.sound { position: fixed; left: var(--margin); bottom: calc(12px + env(safe-area-inset-bottom)); z-index: var(--z-fixed);
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 11px; color: var(--fg); }
+.sound[hidden] { display: none; }
+.sound__eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
+.sound__eq i { width: 2px; height: 100%; background: currentColor; transform-origin: 50% 100%; transform: scaleY(0.3); }
+.sound[aria-pressed="true"] .sound__eq i { animation: eq 0.9s ease-in-out infinite alternate; }
+.sound[aria-pressed="true"] .sound__eq i:nth-child(2) { animation-duration: 0.62s; animation-delay: -0.3s; }
+.sound[aria-pressed="true"] .sound__eq i:nth-child(3) { animation-duration: 0.77s; animation-delay: -0.5s; }
+@keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+
+/* Cursor (3.13): MODE.full only. */
+.cursor { position: fixed; left: 0; top: 0; z-index: var(--z-cursor); pointer-events: none; display: none; }
+.has-cursor .cursor { display: block; }
+.has-cursor, .has-cursor a, .has-cursor button, .has-cursor [data-cursor] { cursor: none; }
+.has-cursor input, .has-cursor textarea, .has-cursor select, .has-cursor label { cursor: auto; }
+.cursor__dot, .cursor__ring { position: absolute; left: 0; top: 0; border-radius: 50%; will-change: transform; }
+.cursor__dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--c-fg, var(--ink)); }
+.cursor__ring { width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 1px solid var(--c-fg, var(--ink));
+  display: grid; place-items: center; transition: width 0.45s var(--expo-out), height 0.45s var(--expo-out), margin 0.45s var(--expo-out), background-color 0.3s; }
+.cursor__label { font: 600 11px/1 var(--font-label); font-stretch: 118%; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--c-bg, var(--cream)); opacity: 0; transition: opacity 0.2s; }
+.cursor.is-label .cursor__ring { width: 88px; height: 88px; margin: -44px 0 0 -44px; background: color-mix(in srgb, var(--c-fg, var(--ink)) 92%, transparent); }
+.cursor.is-label .cursor__label { opacity: 1; }
+.cursor.is-label .cursor__dot { opacity: 0; }
+.cursor.is-dark { --c-fg: var(--cream); --c-bg: var(--ink); }
+.cursor.is-hidden { opacity: 0; }
+
+/* Kerf line for page transitions (4.16). */
+.vt-kerf { position: fixed; left: 0; top: 0; width: 100%; height: 1px; background: var(--ink); z-index: var(--z-preloader); pointer-events: none;
+  transform: translateY(-2px); view-transition-name: kerf; }

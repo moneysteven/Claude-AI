@@ -1,0 +1,17 @@
+{# Preloader (3.1): two cream halves; the detailed seal is defined once and used in each half, so it
+   splits cleanly and one animation draws both. Fills are revealed through #pl-fill-mask, a thick
+   ellipse drawn along the rope. #}
+{% set sp = sealParts('detailed') %}
+<div class="pl" id="preloader" aria-hidden="true" data-preloader>
+  <svg class="pl__defs" width="0" height="0" focusable="false"><defs>
+    <mask id="pl-fill-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="480" height="360"><ellipse data-pl-mask cx="240" cy="180" rx="196" ry="136" fill="none" stroke="#fff" stroke-width="86"/></mask>
+    <symbol id="pl-seal" viewBox="{{ sp.viewBox }}">{{ sp.inner | replace('class="seal-fills"', 'class="seal-fills" mask="url(#pl-fill-mask)"') | replace('class="seal-fill"', 'class="seal-fill" mask="url(#pl-fill-mask)"') | safe }}</symbol>
+  </defs></svg>
+  <div class="pl__half pl__top"><div class="pl__seal"><svg class="seal" viewBox="{{ sp.viewBox }}" focusable="false"><use href="#pl-seal"/></svg></div></div>
+  <div class="pl__half pl__bot"><div class="pl__seal"><svg class="seal" viewBox="{{ sp.viewBox }}" focusable="false"><use href="#pl-seal"/></svg></div>
+    <p class="pl__label label">{{ ui.preloaderLabel }}</p>
+    <p class="pl__count mono" data-pl-count>1965</p>
+  </div>
+  <i class="pl__kerf" data-pl-kerf></i>
+  <div class="pl__dust" data-pl-dust></div>
+</div>

@@ -1,0 +1,37 @@
+/* Sixty-one years (3.5): an odometer at 30vw, captions masked in, a cedar rule for progress. */
+.years__stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; color: var(--fg); }
+.years__label { position: absolute; left: var(--margin); top: calc(var(--header-h) + 24px); margin: 0; color: var(--label); }
+.years__rule { position: absolute; left: var(--margin); right: var(--margin); top: calc(50% - 21vw); height: 1px; background: color-mix(in srgb, var(--fg) 18%, transparent); }
+.years__rule i { display: block; height: 100%; background: var(--cedar); transform: scaleX(0); transform-origin: 0 50%; }
+[data-theme="ink"] .years__rule i { background: var(--pine); }
+.years__odo {
+  position: absolute; left: 50%; top: 50%; display: flex; transform: translate(-50%, -60%);
+  font-family: var(--font-display); font-weight: 300; font-size: 30vw; line-height: 1; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums; font-variation-settings: normal; color: var(--fg);
+}
+.reel { display: block; height: 1.2em; overflow: hidden; }
+.reel__col { display: flex; flex-direction: column; will-change: transform; }
+.reel__col span { display: block; height: 1.2em; line-height: 1.2; text-align: center; }
+.years__stops { position: absolute; left: 50%; top: calc(50% + 10vw); width: min(30em, 84vw); transform: translateX(-50%); text-align: center; }
+.years__stop { position: absolute; left: 0; right: 0; top: 0; }
+.years__stop-year { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.years__caption { display: block; font-size: clamp(19px, 1.7vw, 26px); line-height: 1.35; text-wrap: balance; }
+.years__caption .line-mask { overflow: hidden; display: block; }
+.years__founder { position: absolute; left: var(--margin); top: 50%; width: 160px; transform: translateY(-50%); opacity: 0; margin: 0; }
+.years__founder img { width: 100%; height: auto; }
+.years__founder figcaption { margin-top: 12px; color: var(--fg2); }
+.years__quote { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 28px; padding: var(--header-h) var(--margin); margin: 0; pointer-events: none; }
+.years__quote blockquote p { font-family: var(--font-italic); font-style: normal; font-weight: 340; font-size: 4.2vw; line-height: 1.12; letter-spacing: -0.015em;
+  max-width: 19em; text-align: center; text-wrap: balance; font-variation-settings: normal; }
+.years__quote figcaption { color: var(--fg2); opacity: 0; }
+.has-italic .years__quote blockquote p, html:not(.js) .years__quote blockquote p { font-style: italic; }
+.years__quote .word { opacity: 0.18; }
+.js .years__quote { visibility: hidden; }
+
+@media (max-width: 899px) {
+  .years__odo { font-size: 34vw; transform: translate(-50%, -75%); }
+  .years__rule { top: calc(50% - 32vw); }
+  .years__stops { top: calc(50% + 4vw); }
+  .years__founder { left: 50%; top: auto; bottom: 8svh; transform: translateX(-50%); width: 120px; text-align: center; }
+  .years__quote blockquote p { font-size: 7.4vw; }
+}

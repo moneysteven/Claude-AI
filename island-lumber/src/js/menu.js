@@ -1,67 +1,88 @@
-// Mobile menu: a full-height sheet that slides from the top on spring.soft, links stagger in
-// 40 ms apart, page scroll is locked, Esc closes, focus is trapped and returned.
-import { animate } from 'motion/mini';
-import { spring, ease, waapi } from './motion-tokens.js';
-import { lockScroll, releaseScroll } from './lenis.js';
-import { trapTab, inertOutside, prefersReducedMotion } from './a11y.js';
+// Menu (3.16): a full-screen night sheet. Opens with a vertical clip-path wipe from the top
+// (inset 0 0 100% 0 -> 0, 0.9 s expo.inOut); links reveal line by line (stagger 0.06). Hovering a
+// link shows its photo in a small frame that follows the cursor. Esc closes; focus is trapped.
+import gsap from 'gsap';
+import { MODE, $, $$, trapTab, inertOutside } from './util.js';
+import { lockScroll, releaseScroll, scrollToEl } from './scroll.js';
+import { headerState } from './header.js';
 
 export function initMenu() {
-  const menu = document.querySelector('[data-menu]');
-  const openBtn = document.querySelector('[data-menu-open]');
+  const menu = $('[data-menu]');
+  const openBtn = $('[data-menu-open]');
   if (!menu || !openBtn) return;
-  const panel = menu.querySelector('[data-menu-panel]');
-  const closeBtn = menu.querySelector('[data-menu-close]');
-  const items = [...menu.querySelectorAll('[data-menu-link]')];
-  let isOpen = false;
-  let running = [];
+  const closeBtn = $('[data-menu-close]', menu);
+  const lines = $$('.menu__line', menu);
+  const foot = $('.menu__foot', menu);
+  const preview = $('[data-menu-preview]', menu);
+  const shots = $$('[data-shot]', menu);
+  let open = false;
+  let tl = null;
 
-  const stopAll = () => { running.forEach((a) => a.stop()); running = []; };
-
-  function open() {
-    if (isOpen) return;
-    isOpen = true;
+  const quick = MODE.reduced;
+  function show() {
+    if (open) return;
+    open = true;
+    headerState.locked = true;
     menu.hidden = false;
     openBtn.setAttribute('aria-expanded', 'true');
     lockScroll();
     inertOutside(menu, true);
+    // Load the preview photos now (they are lazy until the menu is first opened).
+    for (const img of $$('img', menu)) img.loading = 'eager';
+    tl?.kill();
+    if (quick) {
+      gsap.set(menu, { clipPath: 'inset(0 0 0% 0)' });
+      gsap.set(lines, { yPercent: 0 });
+    } else {
+      tl = gsap.timeline()
+        .fromTo(menu, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.9, ease: 'expo.inOut' })
+        .fromTo(lines, { yPercent: 105 }, { yPercent: 0, duration: 0.9, ease: 'expo.out', stagger: 0.06 }, 0.42)
+        .fromTo(foot, { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.7);
+    }
     closeBtn.focus({ preventScroll: true });
-    if (prefersReducedMotion()) return;
-    stopAll();
-    running.push(animate(panel, { transform: ['translateY(-100%)', 'translateY(0%)'] }, waapi(spring.soft)));
-    items.forEach((el, i) => {
-      running.push(animate(el, { opacity: [0, 1], transform: ['translateY(-14px)', 'translateY(0px)'] },
-        { ...waapi(spring.soft), delay: 0.1 + i * 0.04 }));
-    });
   }
-
-  function close({ restoreFocus = true } = {}) {
-    if (!isOpen) return;
-    isOpen = false;
+  function hide({ restore = true, then } = {}) {
+    if (!open) return;
+    open = false;
     openBtn.setAttribute('aria-expanded', 'false');
-    // Release first so an in-page link can scroll the page while the sheet slides away.
-    releaseScroll();
     inertOutside(menu, false);
-    if (restoreFocus) openBtn.focus({ preventScroll: true });
-    if (prefersReducedMotion()) { menu.hidden = true; return; }
-    stopAll();
-    const out = animate(panel, { transform: 'translateY(-100%)' }, { duration: 0.32, ease: ease.inOut });
-    running.push(out);
-    out.then(() => {
-      if (!isOpen) {
-        menu.hidden = true;
-        items.forEach((el) => { el.style.opacity = ''; el.style.transform = ''; });
-      }
-    });
+    releaseScroll();
+    headerState.locked = false;
+    if (restore) openBtn.focus({ preventScroll: true });
+    tl?.kill();
+    const done = () => { menu.hidden = true; then?.(); };
+    if (quick) return done();
+    tl = gsap.timeline({ onComplete: done })
+      .to(menu, { clipPath: 'inset(0 0 100% 0)', duration: 0.7, ease: 'expo.inOut' });
   }
 
-  openBtn.addEventListener('click', open);
-  closeBtn.addEventListener('click', () => close());
-  menu.addEventListener('click', (event) => {
-    if (event.target.closest('a[href]')) close({ restoreFocus: false });
+  openBtn.addEventListener('click', show);
+  closeBtn.addEventListener('click', () => hide());
+  menu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); hide(); }
+    trapTab(e, menu);
   });
-  menu.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') { event.preventDefault(); close(); }
-    trapTab(event, menu);
-  });
-  matchMedia('(min-width: 960px)').addEventListener('change', (e) => { if (e.matches) close({ restoreFocus: false }); });
+  // Section links: close the sheet, then glide to the section.
+  for (const link of $$('[data-menu-link]', menu)) {
+    link.addEventListener('click', (e) => {
+      const url = new URL(link.href, location.href);
+      const target = url.pathname === location.pathname && url.hash ? document.getElementById(url.hash.slice(1)) : null;
+      if (!target) { hide({ restore: false }); return; }
+      e.preventDefault();
+      hide({ restore: false, then: () => { scrollToEl(target); history.pushState(null, '', url.hash); target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); } });
+    });
+    // Photo preview follows the cursor (pointer devices).
+    link.addEventListener('pointerenter', () => {
+      if (!preview || !matchMedia('(hover: hover)').matches) return;
+      const i = Number(link.dataset.preview);
+      shots.forEach((s, k) => s.classList.toggle('is-on', k === i));
+      gsap.to(preview, { opacity: 1, duration: 0.3 });
+    });
+    link.addEventListener('pointerleave', () => preview && gsap.to(preview, { opacity: 0, duration: 0.3 }));
+  }
+  if (preview) {
+    const xTo = gsap.quickTo(preview, 'x', { duration: 0.6, ease: 'power3.out' });
+    const yTo = gsap.quickTo(preview, 'y', { duration: 0.6, ease: 'power3.out' });
+    menu.addEventListener('pointermove', (e) => { xTo(e.clientX + 32); yTo(e.clientY - 140); });
+  }
 }

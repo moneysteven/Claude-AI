@@ -1,18 +1,17 @@
-{% extends "layouts/base.njk" %}
-
+{% extends 'layouts/base.njk' %}
+{% from 'partials/form.njk' import quoteForm with context %}
 {% block main %}
-{% include "sections/pro.njk" %}
-
-<section class="pro-extra section section--paper" aria-labelledby="pro-extra-title">
-  <div class="wrap pro-extra__grid">
-    <h2 class="h3" id="pro-extra-title">Why builders use the yard</h2>
-    <ul role="list" class="pro-extra__list">
-      <li><span class="label">Ordering</span><p>Not in stock? We’ll have it ordered within 24 hours.</p></li>
-      <li><span class="label">Delivery</span><p>Free to any house, office or job site on Nantucket.</p></li>
-      <li><span class="label">Measuring</span><p>Window and door measurement, handled in-house.</p></li>
-      <li><span class="label">Lawn &amp; Garden</span><p>Soils, mulch bagged and bulk, and organic fertilizers. Call <a class="mono" href="tel:{{ site.phoneGarden.tel }}">{{ site.phoneGarden.dashed }}</a>.</p></li>
-    </ul>
-    <a class="link-arrow" href="/products/"><span>See everything in the yard</span>{{ icon('arrow') }}</a>
+<section class="pro pro--page" data-theme="cream" aria-labelledby="page-title" {{ ownerAttr(pro.owner) }}>
+  {{ owner(pro.owner) }}
+  <p class="section-label label">{{ pro.label }}</p>
+  <h1 class="display pro__title" id="page-title" data-lines>{{ pro.headline[0] }}<br>{{ pro.headline[1] }}</h1>
+  <div class="pro__cols">
+    <p class="lede">{{ pro.body }}</p>
+    <div class="pro__side">
+      <p class="pro__contact mono">{{ pro.contact.name }} · <a href="mailto:{{ pro.contact.email }}">{{ pro.contact.email }}</a> · <a href="tel:{{ site.phone.tel }}" data-cursor="call">{{ pro.contact.phone }}</a></p>
+    </div>
   </div>
+  {{ quoteForm() }}
 </section>
+{% include 'sections/visit.njk' %}
 {% endblock %}

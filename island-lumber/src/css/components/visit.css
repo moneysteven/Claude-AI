@@ -1,0 +1,25 @@
+/* Visit (3.10, 4.12): dusk; the island draws itself, the yard glows. */
+.visit__title { margin-bottom: clamp(40px, 6vw, 96px); white-space: nowrap; }
+.visit__grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); row-gap: 56px; }
+.visit__info { grid-column: 1 / span 5; display: grid; gap: 14px; align-content: start; }
+.visit__info p { margin: 0; }
+.visit__town { font-size: clamp(24px, 2vw, 32px); line-height: 1.25; font-variation-settings: "opsz" 36; }
+.visit__phones, .visit__mail, .visit__email { color: var(--fg2); }
+.visit__phones a, .visit__email a { color: var(--fg); }
+.visit__phones a { white-space: nowrap; }
+.visit__dirs { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 8px !important; }
+.visit__map { grid-column: 1 / -1; position: relative; width: 86vw; margin: 0 0 0 calc(50% - 43vw); }
+.island-map { width: 100%; height: auto; overflow: visible; }
+.island-map #yard { transform-box: fill-box; transform-origin: 50% 50%; }
+.map-glow { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; }
+.visit__coords { position: absolute; left: calc(649.6 / 1024 * 100% + 2.4%); top: calc(463.4 / 609 * 100% - 0.6em); margin: 0; color: var(--fg); white-space: nowrap; }
+.last { padding: 30vh var(--margin) 22vh; background: linear-gradient(rgb(20 27 43 / 0) 0, var(--night) 26vh); }
+.last__line { font-size: 14vw; line-height: 0.9; color: var(--cream); max-width: none; text-wrap: balance; }
+html:not(.themes-live) .last__line { color: var(--cream); }
+@media (max-width: 899px) {
+  .visit__title { white-space: normal; }
+  .visit__info { grid-column: 1 / -1; }
+  .visit__map { width: 120vw; margin-left: -10vw; overflow: hidden; }
+  .visit__coords { left: auto; right: 14vw; top: calc(463.4 / 609 * 100% + 1.4em); }
+  .last__line { white-space: normal; font-size: 16vw; }
+}
