@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-JM">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Receipt #<%= order.number %> · <%= shop.name %></title>
+<style>
+  @font-face { font-family: "Jost"; font-weight: 400; src: url(/fonts/jost-400.woff2) format("woff2"); }
+  @font-face { font-family: "Jost"; font-weight: 500; src: url(/fonts/jost-500.woff2) format("woff2"); }
+  @font-face { font-family: "Cormorant Garamond"; font-weight: 500; src: url(/fonts/cormorant-garamond-500.woff2) format("woff2"); }
+  @font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 500; src: url(/fonts/cormorant-garamond-500-italic.woff2) format("woff2"); }
+  @page { margin: 6mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ece6d8; color: #1f1712; font: 400 13px/1.45 "Jost", system-ui, sans-serif; }
+  .paper { width: 100%; max-width: 80mm; margin: 16px auto; background: #fff; padding: 16px 14px 20px; box-shadow: 0 10px 30px -18px rgba(0,0,0,.5); }
+  .c { text-align: center; }
+  .brand { font: 500 22px/1 "Cormorant Garamond", Georgia, serif; letter-spacing: .16em; }
+  .brand i { display: block; font-style: italic; letter-spacing: .02em; font-size: 16px; margin-top: 2px; }
+  .small { font-size: 11px; color: #4a3f36; }
+  hr { border: 0; border-top: 1px dashed #8a7e70; margin: 10px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 3px 0; vertical-align: top; }
+  td.r { text-align: right; white-space: nowrap; padding-left: 8px; }
+  .tot td { font-weight: 500; font-size: 16px; padding-top: 6px; }
+  .stamp { display: inline-block; border: 2px solid #1f1712; padding: 3px 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; margin: 6px 0; }
+  .tools { max-width: 80mm; margin: 0 auto 30px; display: flex; gap: 8px; }
+  .tools button, .tools a { flex: 1; min-height: 44px; border-radius: 10px; border: 0; background: #133426; color: #fbf7ee; font: 500 15px "Jost", sans-serif; cursor: pointer; display: grid; place-items: center; text-decoration: none; }
+  .tools a { background: #fff; color: #133426; border: 1.5px solid #133426; }
+  @media print { body { background: #fff; } .paper { box-shadow: none; margin: 0 auto; } .tools { display: none; } }
+</style>
+</head>
+<body>
+<main class="paper">
+  <div class="c">
+    <div class="brand">POSSESSIONS<i>Book Store</i></div>
+    <div class="small" style="margin-top:8px"><%= shop.address %><br><%= shop.phone %> · WhatsApp <%= shop.whatsapp %><br><%= shop.email %></div>
+  </div>
+  <hr>
+  <div class="c">
+    <h1 style="font-weight:500;font-size:15px;margin:0">Receipt · Order #<%= order.number %></h1>
+    <div class="stamp"><%= order.status === 'collected' ? 'Paid · Collected' : order.status === 'refunded' ? 'Refunded' : ['paid','ready'].includes(order.status) ? 'Paid' : STATUS_LABEL[order.status] %></div>
+  </div>
+  <table class="small">
+    <tr><td>Customer</td><td class="r"><%= order.customer_name %></td></tr>
+    <tr><td>Paid</td><td class="r"><%= when(order.paid_at) %></td></tr>
+    <% if (order.provider_ref) { %><tr><td>Payment ref.</td><td class="r"><%= order.provider_ref %></td></tr><% } %>
+    <% if (order.collected_at) { %><tr><td>Collected</td><td class="r"><%= when(order.collected_at) %></td></tr><% } %>
+    <% if (order.collected_by) { %><tr><td>Served by</td><td class="r"><%= order.collected_by %></td></tr><% } %>
+  </table>
+  <hr>
+  <table>
+    <% items.forEach(function (i) { %>
+    <tr><td><%= i.qty %> × <%= i.name %><div class="small"><%= i.level %> · <%= money(i.unit_cents) %> each</div></td><td class="r"><%= money(i.line_cents) %></td></tr>
+    <% }) %>
+    <tr><td colspan="2"><hr></td></tr>
+    <tr class="tot"><td>Total paid</td><td class="r"><%= money(order.total_cents) %></td></tr>
+  </table>
+  <% if (order.provider === 'test') { %><p class="small c"><strong>Test order: no real money was taken.</strong></p><% } %>
+  <hr>
+  <p class="small c" style="margin:0">Thank you for shopping with us.<br><%= shop.directions %>.</p>
+</main>
+<nav class="tools" aria-label="Print">
+  <button type="button" onclick="window.print()">Print</button>
+  <a href="/staff/orders/<%= order.id %>/receipt.pdf">PDF</a>
+</nav>
+<script>if (location.hash === '#print') window.addEventListener('load', function () { window.print(); });</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+</main>
+<% if (!(typeof user !== 'undefined' && user && /^\/(staff|owner)/.test(path))) { %>
+<footer class="footer">
+  <%= shop.name %> · <%= shop.directions %><br>
+  <a href="tel:<%= shop.phoneTel %>"><%= shop.phone %></a> · <a href="<%= shop.whatsappLink %>">WhatsApp <%= shop.whatsapp %></a>
+</footer>
+<% } %>
+<% if (typeof scripts !== 'undefined') { scripts.forEach(function (s) { %><script src="/shop-assets/<%= s %>" defer></script><% }) } %>
+</body>
+</html>

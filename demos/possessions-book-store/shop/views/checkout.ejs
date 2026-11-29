@@ -1,0 +1,65 @@
+<%- include('partials/top') %>
+<% const orderable = rows.filter(function (r) { return r.priced && r.max > 0; }); %>
+<div class="wrap wrap--narrow">
+  <ol class="steps" aria-label="Steps">
+    <li aria-current="step"><b>1</b>Check your list</li><li><b>2</b>Pay online</li><li><b>3</b>Collect in store</li>
+  </ol>
+  <h1>Order &amp; pay online</h1>
+  <p class="muted">Pay now, then collect at the counter. Show your pickup code and the staff hand you your bag and receipt.</p>
+
+  <% if (errors.length) { %><div class="note note--error" role="alert"><%- icon('alert') %><div><p><strong>Please check:</strong></p><ul><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul></div></div><% } %>
+
+  <% if (!rows.length) { %>
+    <div class="card"><p>Your list is empty. Add books and supplies from the stock list first.</p><a class="btn" href="/#stock"><%- icon('back') %>Go to the stock list</a></div>
+  <% } else { %>
+  <form method="post" action="/checkout" class="stack" data-checkout>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <section class="card" aria-labelledby="h-items">
+      <h2 id="h-items">Your items</h2>
+      <ul class="cart">
+        <% rows.forEach(function (r) { %>
+        <li data-line data-unit="<%= r.p.price_cents %>">
+          <div><div class="name"><%= r.p.name %></div><div class="sub"><%= r.p.level %> · <%= r.p.category %><%= r.p.sample ? ' · sample price' : '' %></div></div>
+          <div class="line-total" data-line-total><%= r.priced ? money(r.p.price_cents * r.qty) : '' %></div>
+          <div class="qtyline">
+            <input type="hidden" name="id" value="<%= r.p.id %>">
+            <% if (!r.priced) { %>
+              <input type="hidden" name="qty" value="0"><span class="muted">Price not online yet. Ask in store.</span>
+            <% } else if (r.max === 0) { %>
+              <input type="hidden" name="qty" value="0"><span class="pill pill--out">Sold out</span>
+            <% } else { %>
+              <span class="sub"><%= money(r.p.price_cents) %> each<%= r.max <= 3 ? ' · only ' + r.max + ' left' : '' %></span>
+              <span class="qtybox">
+                <button type="button" data-step="-1" aria-label="One less <%= r.p.name %>">−</button>
+                <input type="number" name="qty" value="<%= r.qty %>" min="0" max="<%= r.max %>" step="1" inputmode="numeric" aria-label="How many: <%= r.p.name %>, <%= r.p.level %>">
+                <button type="button" data-step="1" aria-label="One more <%= r.p.name %>">+</button>
+              </span>
+            <% } %>
+          </div>
+        </li>
+        <% }) %>
+      </ul>
+      <div class="sumrow"><span>Total</span><span class="num" data-total><%= money(orderable.reduce(function (a, r) { return a + r.p.price_cents * r.qty; }, 0)) %></span></div>
+      <p class="muted" style="font-size:14px;margin:6px 0 0">Set a number to 0 to leave an item out.</p>
+    </section>
+
+    <% if (orderable.length) { %>
+    <section class="card" aria-labelledby="h-you">
+      <h2 id="h-you">Your details</h2>
+      <div class="field"><label for="name">Name for collection<span class="hint">The person collecting may be asked for this name.</span></label><input id="name" name="name" type="text" autocomplete="name" maxlength="60" required value="<%= form.name || '' %>"></div>
+      <div class="field"><label for="phone">Phone or WhatsApp number<span class="hint">We message you here when your order is ready.</span></label><input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" required placeholder="876 555 1234" value="<%= form.phone || '' %>"></div>
+      <div class="field"><label for="email">Email (optional)<span class="hint">For a copy of your receipt.</span></label><input id="email" name="email" type="email" autocomplete="email" maxlength="120" value="<%= form.email || '' %>"></div>
+    </section>
+
+    <section class="card card--flat" aria-labelledby="h-pick">
+      <h3 id="h-pick">Collecting your order</h3>
+      <p style="margin:0"><%= shop.directions %>, <%= shop.address.replace('In-Thing Plaza, ', '') %>. After paying you get a pickup code. Show it at the counter and the staff hand over your items with your receipt. Your items are held for <%= cfg.reservationMinutes %> minutes while you pay.</p>
+    </section>
+
+    <button class="btn btn--big btn--gold" type="submit" data-pay><%- icon(testMode ? 'card' : 'lock') %><span data-pay-label><%= testMode ? 'Continue to test payment' : 'Continue to secure payment' %></span></button>
+    <p class="muted" style="text-align:center;font-size:14px"><%= testMode ? 'Test mode: you won’t be charged.' : 'You pay by card on the payment page. We never see your card number.' %></p>
+    <% } %>
+  </form>
+  <% } %>
+</div>
+<%- include('partials/bottom', { scripts: ['checkout.js'] }) %>

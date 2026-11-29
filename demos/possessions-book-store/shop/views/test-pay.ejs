@@ -1,0 +1,21 @@
+<%- include('partials/top') %>
+<div class="wrap wrap--tiny">
+  <ol class="steps" aria-label="Steps"><li><b>1</b>Check your list</li><li aria-current="step"><b>2</b>Pay online</li><li><b>3</b>Collect in store</li></ol>
+  <h1 style="font-size:30px">Pay for order #<%= order.number %></h1>
+  <div class="card">
+    <div class="note note--warn"><%- icon('info') %><p><strong>Practice payment page.</strong> No card is needed and no money moves. When the shop goes live, customers pay on the card payment provider’s page instead.</p></div>
+    <div class="fakecard" aria-hidden="true"><small>TEST CARD</small><div class="fakecard__n">4242 4242 4242 4242</div><div class="spread"><small><%= order.customer_name %></small><small>12/30</small></div></div>
+    <dl class="kv" style="margin-bottom:16px">
+      <dt>Order</dt><dd>#<%= order.number %></dd>
+      <dt>Items</dt><dd><%= items.reduce(function (a, i) { return a + i.qty; }, 0) %></dd>
+      <dt>Amount</dt><dd style="font-size:22px;font-weight:500"><%= money(order.total_cents) %></dd>
+    </dl>
+    <form method="post" action="/pay/test/<%= order.id %>" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="t" value="<%= order.token %>">
+      <button class="btn btn--big" type="submit" name="action" value="pay"><%- icon('lock') %>Pay <%= money(order.total_cents) %> (test)</button>
+      <button class="btn btn--ghost" style="width:100%" type="submit" name="action" value="cancel" formnovalidate>Cancel and go back</button>
+    </form>
+  </div>
+</div>
+<%- include('partials/bottom') %>

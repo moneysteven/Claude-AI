@@ -1,0 +1,121 @@
+// Possessions Book Store: website + online ordering + staff and owner dashboards.
+const fs = require('node:fs');
+const path = require('node:path');
+const express = require('express');
+const cookieSession = require('cookie-session');
+
+const defaultCfg = require('./lib/config');
+const { openDb } = require('./lib/db');
+const auth = require('./lib/auth');
+const orders = require('./lib/orders');
+const util = require('./lib/util');
+const { STATUS_LINE } = require('./lib/receipts');
+const { icon, STATUS_ICON } = require('./lib/icons');
+
+const STATUS_LABEL = {
+  pending: 'Awaiting payment', paid: 'To prepare', ready: 'Ready for pickup', collected: 'Collected',
+  cancelled: 'Cancelled', expired: 'Expired (unpaid)', refunded: 'Refunded',
+};
+
+// what customers see (staff wording like "To prepare" means nothing to them)
+const CUSTOMER_STATUS = {
+  pending: 'Waiting for payment', paid: 'Paid · being packed', ready: 'Ready to collect', collected: 'Collected',
+  cancelled: 'Cancelled', expired: 'Not paid', refunded: 'Refunded',
+};
+
+const EVENT_LABEL = {
+  'order.created': 'Order placed online', 'order.paid': 'Payment received', 'order.ready': 'Bagged and ready',
+  'order.collected': 'Handed over', 'order.cancelled': 'Cancelled', 'order.expired': 'Expired, not paid',
+  'order.refunded': 'Refund recorded', 'order.cleared': 'Warning cleared', 'pickup.wrong_code': 'Wrong pickup code entered',
+  'pickup.unknown_code': 'Unknown pickup code entered', 'stock.counted': 'Stock counted', 'product.created': 'Product added',
+  'product.updated': 'Product changed', 'user.created': 'Account created', 'user.password': 'Password changed',
+  'user.enabled': 'Account switched on', 'user.disabled': 'Account switched off', 'user.login': 'Signed in',
+};
+
+function createApp({ db, cfg = defaultCfg }) {
+  const app = express();
+  app.locals.db = db;
+  app.locals.cfg = cfg;
+  app.set('view engine', 'ejs');
+  app.set('views', path.join(__dirname, 'views'));
+  app.disable('x-powered-by');
+  if (cfg.trustProxy) app.set('trust proxy', 1);
+
+  // security headers (the website itself embeds a Google map, dashboards embed nothing)
+  app.use((req, res, next) => {
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (/^\/(staff|owner|checkout|pay|order)/.test(req.path)) {
+      res.set('X-Frame-Options', 'DENY');
+      res.set('Cache-Control', 'no-store');
+    }
+    next();
+  });
+
+  // payment notifications need the raw body to check signatures, so they come first
+  app.use('/webhooks', express.raw({ type: '*/*', limit: '100kb' }), require('./routes/webhooks'));
+
+  app.use(express.urlencoded({ extended: false, limit: '64kb', parameterLimit: 400 }));
+  app.use(cookieSession({
+    name: 'pbs_session',
+    keys: [cfg.sessionSecret],
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: cfg.production,
+    maxAge: 12 * 60 * 60 * 1000,
+  }));
+  app.use(auth.loadUser(db));
+  app.use((req, res, next) => {
+    Object.assign(res.locals, {
+      cfg, shop: cfg.shop, money: (c) => util.money(c, cfg.currency), when: util.when, ago: util.ago,
+      displayPhone: util.displayPhone, STATUS_LABEL, CUSTOMER_STATUS, STATUS_LINE, EVENT_LABEL, icon, STATUS_ICON,
+      testMode: cfg.paymentProvider === 'test', path: req.path, query: req.query,
+    });
+    next();
+  });
+  app.use(auth.csrf);
+  // one-time messages after a form ("Saved", "Order #1042 handed over")
+  app.use((req, res, next) => {
+    res.locals.flash = req.session && req.session.flash ? req.session.flash : null;
+    if (res.locals.flash) delete req.session.flash;
+    next();
+  });
+
+  // dashboard styles/scripts, then the website's own files (fonts, images, 3D bundle)
+  app.use('/shop-assets', express.static(path.join(__dirname, 'public'), { maxAge: cfg.production ? '1h' : 0 }));
+  // the home page is served with live stock by routes/public.js, never as the raw file
+  app.get('/index.html', (req, res) => res.redirect(301, '/'));
+  app.use(express.static(cfg.siteDir, { index: false, maxAge: cfg.production ? '1d' : 0 }));
+
+  app.use('/', require('./routes/public'));
+  app.use('/staff', require('./routes/staff'));
+  app.use('/owner', require('./routes/owner'));
+
+  app.use((req, res) => res.status(404).render('message', { title: 'Page not found', message: 'That page doesn’t exist.', back: '/' }));
+  // eslint-disable-next-line no-unused-vars
+  app.use((err, req, res, next) => {
+    console.error('[error]', req.method, req.originalUrl, err);
+    res.status(500).render('message', { title: 'Something went wrong', message: 'Please try again. If it keeps happening, call the shop.', back: '/' });
+  });
+  return app;
+}
+
+if (require.main === module) {
+  const cfg = defaultCfg;
+  if (!fs.existsSync(path.join(cfg.siteDir, 'index.html'))) {
+    console.error(`[start] Website files not found in ${cfg.siteDir}. Build the site first (npm run build in the folder above).`);
+    process.exit(1);
+  }
+  const db = openDb(cfg.dbPath);
+  auth.ensureOwner(db, cfg);
+  const app = createApp({ db, cfg });
+  // give unpaid orders' stock back on time even when nobody is browsing
+  setInterval(() => { try { orders.expireStale(db, cfg); } catch (e) { console.error('[expire]', e); } }, 60 * 1000).unref();
+  app.listen(cfg.port, () => {
+    console.log(`Possessions shop running at ${cfg.siteUrl}`);
+    console.log(`Payments: ${cfg.paymentProvider}${cfg.paymentProvider === 'test' ? ' (TEST MODE, no real money)' : ''}`);
+    console.log(`Staff: ${cfg.siteUrl}/staff   Owner: ${cfg.siteUrl}/owner`);
+  });
+}
+
+module.exports = { createApp, STATUS_LABEL };

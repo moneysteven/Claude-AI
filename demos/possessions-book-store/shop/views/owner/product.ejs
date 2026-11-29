@@ -1,0 +1,31 @@
+<%- include('../partials/top') %>
+<div class="wrap wrap--narrow">
+  <a href="/owner/products" class="muted" style="text-decoration:none">← Products &amp; prices</a>
+  <h1><%= product ? 'Edit product' : 'Add a product' %></h1>
+  <% if (errors.length) { %><div class="note note--error" role="alert"><%- icon('alert') %><div><p>Please fix:</p><ul><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul></div></div><% } %>
+  <form class="card stack" method="post" action="<%= product ? '/owner/products/' + encodeURIComponent(product.id) : '/owner/products' %>">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" maxlength="80" required value="<%= form.name || '' %>"></div>
+    <div class="grid grid--2">
+      <div class="field"><label for="category">Kind</label>
+        <select id="category" name="category" required>
+          <option value="">Choose…</option>
+          <% CATEGORIES.forEach(function (c) { %><option <%= form.category === c ? 'selected' : '' %>><%= c %></option><% }) %>
+        </select>
+      </div>
+      <div class="field"><label for="level">Level</label>
+        <select id="level" name="level">
+          <% LEVELS.forEach(function (l) { %><option <%= (form.level || 'All levels') === l ? 'selected' : '' %>><%= l %></option><% }) %>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label for="subject">Subject<span class="hint">For example Mathematics, English, Art supplies. Helps parents search.</span></label><input id="subject" name="subject" type="text" maxlength="60" value="<%= form.subject || '' %>"></div>
+    <div class="grid grid--2">
+      <div class="field"><label for="price">Price (J$)<span class="hint">What customers pay online, for example 2500</span></label><input id="price" name="price" type="text" inputmode="decimal" required value="<%= form.price || '' %>"></div>
+      <div class="field"><label for="qty">How many for sale<span class="hint">Not counting ones already set aside for orders</span></label><input id="qty" name="qty" type="number" min="0" max="99999" step="1" required value="<%= form.qty != null ? form.qty : 0 %>"></div>
+    </div>
+    <label class="check"><input type="checkbox" name="active" value="on" <%= String(form.active) === '1' || form.active === 'on' || form.active === 1 ? 'checked' : '' %>><span>Show on the website<span class="hint">Untick to hide it without deleting it.</span></span></label>
+    <div class="row"><button class="btn" type="submit"><%- icon('check') %>Save</button><a class="btn btn--ghost" href="/owner/products">Cancel</a></div>
+  </form>
+</div>
+<%- include('../partials/bottom') %>

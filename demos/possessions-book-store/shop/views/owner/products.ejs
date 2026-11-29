@@ -1,0 +1,32 @@
+<%- include('../partials/top') %>
+<div class="wrap">
+  <%- include('../partials/flash') %>
+  <div class="head">
+    <div><h1>Products &amp; prices</h1><p>What the website shows and sells. Prices are what customers pay online.</p></div>
+    <a class="btn" href="/owner/products/new"><%- icon('plus') %>Add a product</a>
+  </div>
+  <% if (rows.some(function (r) { return r.sample; })) { %>
+  <div class="note note--warn"><%- icon('info') %><p>Items marked <span class="pill pill--sample">Sample</span> have made-up demo prices and counts. Open each one, set the real price and quantity, and save. The mark goes away once saved.</p></div>
+  <% } %>
+  <div class="filters"><div class="field" style="flex:1;min-width:220px"><label for="filter">Filter the list</label><input id="filter" type="search" data-filter="#prod-rows tr" placeholder="Type a title, subject or level"></div></div>
+  <div class="tablewrap">
+    <table class="t">
+      <thead><tr><th scope="col">Item</th><th scope="col">Kind</th><th scope="col">Level</th><th scope="col" class="r">Price</th><th scope="col" class="r">For sale</th><th scope="col" class="r">Set aside</th><th scope="col">On website</th><th scope="col"><span class="sr-only">Edit</span></th></tr></thead>
+      <tbody id="prod-rows">
+      <% rows.forEach(function (p) { %>
+        <tr data-text="<%= (p.name + ' ' + p.subject + ' ' + p.level + ' ' + p.category).toLowerCase() %>">
+          <td><strong><%= p.name %></strong><% if (p.sample) { %> <span class="pill pill--sample">Sample</span><% } %><br><small class="muted"><%= p.subject %></small></td>
+          <td><%= p.category %></td>
+          <td><%= p.level %></td>
+          <td class="r"><%= p.price_cents > 0 ? money(p.price_cents) : 'No price' %></td>
+          <td class="r"><span class="pill pill--<%= p.status %>"><%= p.qty %></span></td>
+          <td class="r"><%= p.held || '–' %></td>
+          <td><%= p.active ? (p.price_cents > 0 ? 'Shown, can order' : 'Shown, no price') : 'Hidden' %></td>
+          <td><a href="/owner/products/<%= encodeURIComponent(p.id) %>">Edit</a></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('../partials/bottom', { scripts: ['dash.js'] }) %>

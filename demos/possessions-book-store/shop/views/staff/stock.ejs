@@ -1,0 +1,37 @@
+<%- include('../partials/top') %>
+<div class="wrap">
+  <%- include('../partials/flash') %>
+  <div class="head">
+    <div>
+      <h1>Stock count</h1>
+      <p>Count what is on the open shelf and save it. Don’t count bags that are already packed for customers.</p>
+    </div>
+  </div>
+  <div class="note note--info"><%- icon('info') %><p>“Set aside” items belong to orders that aren’t bagged yet. They are still on the shelf, so include them in your count. The website then sells only what’s left.</p></div>
+  <div class="filters"><div class="field" style="flex:1;min-width:220px"><label for="filter">Filter the list</label><input id="filter" type="search" data-filter="#stock-rows tr" placeholder="Type a title or subject" value="<%= q %>"></div></div>
+  <div class="tablewrap tablewrap--cards">
+    <table class="t t--cards">
+      <thead><tr><th scope="col">Item</th><th scope="col">Level</th><th scope="col" class="r">For sale online</th><th scope="col" class="r">Set aside</th><th scope="col" class="r">Should be on shelf</th><th scope="col" class="r">Your count</th></tr></thead>
+      <tbody id="stock-rows">
+      <% rows.forEach(function (p) { %>
+        <tr id="p-<%= p.id %>" data-text="<%= (p.name + ' ' + p.subject + ' ' + p.level + ' ' + p.category).toLowerCase() %>">
+          <td><strong><%= p.name %></strong><br><small class="muted"><%= p.category %></small></td>
+          <td class="full" data-label="Level"><%= p.level %></td>
+          <td class="r" data-label="For sale online"><span class="pill pill--<%= p.status %>"><%= p.qty %></span></td>
+          <td class="r" data-label="Set aside"><%= p.held || '–' %></td>
+          <td class="r" data-label="Should be on shelf"><strong><%= p.qty + p.held %></strong></td>
+          <td class="r full">
+            <form class="countform" method="post" action="/staff/stock/<%= encodeURIComponent(p.id) %>">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <label class="sr-only" for="c-<%= p.id %>">Count for <%= p.name %>, <%= p.level %></label>
+              <input id="c-<%= p.id %>" name="counted" type="number" inputmode="numeric" min="0" max="99999" step="1" required>
+              <button class="btn btn--sm" type="submit">Save</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<%- include('../partials/bottom', { scripts: ['dash.js'] }) %>

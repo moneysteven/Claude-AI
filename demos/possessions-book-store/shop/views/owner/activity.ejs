@@ -1,0 +1,19 @@
+<%- include('../partials/top') %>
+<div class="wrap">
+  <div class="head"><div><h1>Activity</h1><p>Everything that happened, newest first. Nothing here can be edited or deleted.</p></div></div>
+  <div class="tablewrap">
+    <table class="t">
+      <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Who</th><th scope="col">Details</th></tr></thead>
+      <tbody>
+      <% events.forEach(function (e) { %>
+        <tr><td class="nowrap"><%= when(e.at) %></td><td><%= EVENT_LABEL[e.type] || e.type %><% if (e.number) { %> · <a href="/staff/orders/<%= e.order_id %>">#<%= e.number %></a><% } %></td><td><%= e.user_name || '–' %></td><td><%= e.detail %></td></tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <% if (page > 1) { %><a class="btn btn--ghost btn--sm" href="/owner/activity?page=<%= page - 1 %>">Newer</a><% } %>
+    <% if (more) { %><a class="btn btn--ghost btn--sm" href="/owner/activity?page=<%= page + 1 %>">Older</a><% } %>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

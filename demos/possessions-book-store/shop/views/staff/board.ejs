@@ -1,0 +1,83 @@
+<%- include('../partials/top') %>
+<div class="wrap" data-board data-sig="<%= sig %>">
+  <%- include('../partials/flash') %>
+  <div class="head">
+    <div>
+      <h1>Online orders</h1>
+      <p>Paid orders appear here by themselves. Oldest first. Bag them, then hand them over with the customer’s pickup code.</p>
+    </div>
+    <p class="muted" id="board-live" aria-live="polite">Updated <span data-updated>just now</span></p>
+  </div>
+
+  <div class="quick">
+    <form class="card card--flat" method="get" action="/staff/pickup" role="search" aria-label="Customer pickup">
+      <label class="sr-only" for="code">Pickup code</label>
+      <input id="code" class="codein" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="Pickup code" required>
+      <button class="btn" type="submit"><%- icon('hand') %>Pickup</button>
+    </form>
+    <form class="card card--flat" style="margin:0" method="get" action="/staff/find" role="search" aria-label="Find an order">
+      <label class="sr-only" for="q">Order number, name or phone</label>
+      <input id="q" name="q" type="search" placeholder="Find an order">
+      <button class="btn btn--ghost" type="submit"><%- icon('search') %><span class="sr-only">Find</span></button>
+    </form>
+  </div>
+
+  <div class="lanes">
+    <section aria-labelledby="h-prep">
+      <div class="lane__head">
+        <span class="count <%= b.toPrepare.length ? 'count--paid' : 'count--zero' %>"><%= b.toPrepare.length %></span>
+        <h2 id="h-prep">To prepare</h2>
+      </div>
+      <% if (!b.toPrepare.length) { %>
+        <p class="empty">Nothing to bag right now. New paid orders show up here.</p>
+      <% } else { %>
+      <ul class="tickets">
+        <% b.toPrepare.forEach(function (o) { %>
+        <li><a class="ticket <%= o.attention ? 'ticket--flag' : '' %>" href="/staff/orders/<%= o.id %>">
+          <div class="ticket__top"><span class="ticket__no">#<%= o.number %></span><span class="ticket__meta">Paid <%= ago(o.paid_at) %></span></div>
+          <div class="ticket__who"><%= o.customer_name %></div>
+          <ul class="ticket__items">
+            <% o.items.forEach(function (i) { %><li><b><%= i.qty %> ×</b><span><%= i.name %> <small class="muted nowrap">· <%= i.level %></small></span></li><% }) %>
+          </ul>
+          <% if (o.attention) { %><div class="ticket__flag"><%- icon('alert') %>Owner must check this order</div><% } %>
+        </a></li>
+        <% }) %>
+      </ul>
+      <% } %>
+    </section>
+
+    <section aria-labelledby="h-ready">
+      <div class="lane__head">
+        <span class="count <%= b.ready.length ? 'count--ready' : 'count--zero' %>"><%= b.ready.length %></span>
+        <h2 id="h-ready">Bagged, waiting for the customer</h2>
+      </div>
+      <% if (!b.ready.length) { %>
+        <p class="empty">No bags waiting.</p>
+      <% } else { %>
+      <ul class="tickets">
+        <% b.ready.forEach(function (o) { %>
+        <li><a class="ticket ticket--ready <%= o.attention ? 'ticket--flag' : '' %>" href="/staff/orders/<%= o.id %>">
+          <div class="ticket__top"><span class="ticket__no">#<%= o.number %></span><span class="ticket__meta">Ready <%= ago(o.ready_at) %></span></div>
+          <div class="ticket__who"><%= o.customer_name %> <small class="muted">· <%= displayPhone(o.customer_phone) %></small></div>
+          <div class="ticket__meta"><%= o.items.reduce(function (a, i) { return a + i.qty; }, 0) %> item(s) · bagged by <%= o.ready_by %></div>
+          <% if (o.attention) { %><div class="ticket__flag"><%- icon('alert') %>Owner must check this order</div><% } %>
+        </a></li>
+        <% }) %>
+      </ul>
+      <% } %>
+
+      <div class="card card--flat" style="margin-top:18px">
+        <h3>Handed over today (<%= b.collected.length %>)</h3>
+        <% if (!b.collected.length) { %><p class="muted" style="margin:0">None yet today.</p><% } else { %>
+        <ul class="done-list">
+          <% b.collected.forEach(function (o) { %><li><a href="/staff/orders/<%= o.id %>">#<%= o.number %> · <%= o.customer_name %></a><span class="muted nowrap"><%= when(o.collected_at).split(', ').pop() %> · <%= o.collected_by %></span></li><% }) %>
+        </ul>
+        <% } %>
+      </div>
+      <% if (b.awaitingPayment) { %><p class="muted" style="margin-top:12px"><%= b.awaitingPayment %> order(s) started online but not paid yet. They only appear above once paid; do not prepare them.</p><% } %>
+    </section>
+  </div>
+
+  <button class="btn btn--gold newbar" type="button" data-newbar hidden><%- icon('bell') %><span>New order — show it</span></button>
+</div>
+<%- include('../partials/bottom', { scripts: ['board.js'] }) %>

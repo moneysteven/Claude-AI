@@ -1,0 +1,22 @@
+<%- include('../partials/top') %>
+<div class="login">
+  <div class="card">
+    <h1>Staff sign in</h1>
+    <p class="muted">For <%= shop.name %> staff and the owner.</p>
+    <% if (error) { %><div class="note note--error" role="alert"><%- icon('alert') %><p><%= error %></p></div><% } %>
+    <form method="post" action="/staff/login" class="stack">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="next" value="<%= next %>">
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required value="<%= username %>" <%= username ? '' : 'autofocus' %>>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required <%= username ? 'autofocus' : '' %>>
+      </div>
+      <button class="btn btn--big" type="submit"><%- icon('lock') %>Sign in</button>
+    </form>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,63 @@
+<%- include('../partials/top') %>
+<%
+  const qs = function (over) {
+    const p = Object.assign({ range: f.range, from: f.range === 'custom' ? f.from : '', to: f.range === 'custom' ? f.to : '', status: f.status, q: f.q }, over);
+    return Object.keys(p).filter(function (k) { return p[k]; }).map(function (k) { return k + '=' + encodeURIComponent(p[k]); }).join('&');
+  };
+  const rangeText = f.range === 'all' ? 'All time' : f.from === f.to ? when(f.from + 'T17:00:00Z').split(',')[0] : f.from + ' to ' + f.to;
+%>
+<div class="wrap">
+  <%- include('../partials/flash') %>
+  <div class="head">
+    <div><h1>Orders &amp; money</h1><p><%= rangeText %>. Jamaica time.</p></div>
+    <a class="btn btn--sm" href="/owner/orders?<%= qs({ format: 'csv' }) %>"><%- icon('download') %>Download spreadsheet (CSV)</a>
+  </div>
+
+  <form class="filters" method="get" action="/owner/orders" aria-label="Filter orders">
+    <nav class="seg" aria-label="Dates">
+      <% [['today','Today'],['7','7 days'],['30','30 days'],['all','All time']].forEach(function (r) { %><a href="/owner/orders?<%= qs({ range: r[0], from: '', to: '' }) %>" aria-current="<%= f.range === r[0] %>"><%= r[1] %></a><% }) %>
+    </nav>
+    <input type="hidden" name="range" value="custom">
+    <div class="field"><label for="from">From</label><input id="from" name="from" type="date" value="<%= f.from %>"></div>
+    <div class="field"><label for="to">To</label><input id="to" name="to" type="date" value="<%= f.to %>"></div>
+    <div class="field"><label for="status">Show</label>
+      <select id="status" name="status">
+        <option value="">Every order</option>
+        <option value="money" <%= f.status === 'money' ? 'selected' : '' %>>Paid (money received)</option>
+        <% STATUSES.forEach(function (s) { %><option value="<%= s %>" <%= f.status === s ? 'selected' : '' %>><%= STATUS_LABEL[s] %></option><% }) %>
+      </select>
+    </div>
+    <div class="field" style="flex:1;min-width:180px"><label for="q">Search</label><input id="q" name="q" type="search" value="<%= f.q %>" placeholder="Order #, name, phone"></div>
+    <button class="btn btn--ghost" type="submit">Apply</button>
+  </form>
+
+  <div class="tiles" style="margin-bottom:16px">
+    <div class="tile"><div class="tile__label">Money received</div><div class="tile__value"><%= money(totals.received.cents) %></div><div class="tile__sub"><%= totals.received.n %> paid order(s)</div></div>
+    <div class="tile"><div class="tile__label">Paid, not yet collected</div><div class="tile__value"><%= money(totals.waiting.cents) %></div><div class="tile__sub"><%= totals.waiting.n %> order(s) to hand over</div></div>
+    <div class="tile"><div class="tile__label">Refunded</div><div class="tile__value"><%= money(totals.refunded.cents) %></div><div class="tile__sub"><%= totals.refunded.n %> order(s)</div></div>
+    <div class="tile"><div class="tile__label">Started, never paid</div><div class="tile__value"><%= totals.unpaid.n %></div><div class="tile__sub">No money taken</div></div>
+  </div>
+
+  <% if (!list.length) { %><p class="empty">No orders for these dates.</p><% } else { %>
+  <div class="tablewrap">
+    <table class="t">
+      <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">Paid</th><th scope="col">Payment ref.</th><th scope="col">Handed over by</th><th scope="col" class="r">Total</th></tr></thead>
+      <tbody>
+      <% list.forEach(function (o) { %>
+        <tr>
+          <td><a href="/staff/orders/<%= o.id %>">#<%= o.number %></a><% if (o.attention) { %> <span class="pill pill--out">Check</span><% } %></td>
+          <td><%= o.customer_name %><br><small class="muted"><%= displayPhone(o.customer_phone) %></small></td>
+          <td><%- include('../partials/status', { s: o.status }) %></td>
+          <td class="nowrap"><%= o.paid_at ? when(o.paid_at) : '–' %></td>
+          <td class="num"><%= o.provider_ref || '–' %></td>
+          <td><%= o.collected_by || '–' %></td>
+          <td class="r"><%= money(o.total_cents) %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% if (more) { %><p class="muted" style="margin-top:10px">Showing the newest 500. The spreadsheet has every order.</p><% } %>
+  <% } %>
+</div>
+<%- include('../partials/bottom') %>

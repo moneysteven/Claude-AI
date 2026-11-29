@@ -1,0 +1,140 @@
+<%- include('../partials/top') %>
+<%
+  const delta = m.prevMonth.cents > 0 ? Math.round(((m.month.cents - m.prevMonth.cents) / m.prevMonth.cents) * 100) : null;
+  const catMax = Math.max(1, ...m.byCategory.map(function (c) { return c.cents; }));
+%>
+<div class="wrap">
+  <%- include('../partials/flash') %>
+  <div class="head">
+    <div>
+      <h1>Overview</h1>
+      <p>Online sales, paid orders and what needs you. Jamaica time.</p>
+    </div>
+    <a class="btn btn--ghost btn--sm" href="/owner/orders?range=30&format=csv"><%- icon('download') %>Spreadsheet, last 30 days</a>
+  </div>
+
+  <% if (m.attention.length || m.oldUncollected.length) { %>
+  <div class="stack" style="margin-bottom:16px">
+    <% if (m.attention.length) { %>
+    <div class="note note--error" role="alert"><%- icon('alert') %><div><p><strong><%= m.attention.length %> paid order(s) need you to check them</strong> before staff can hand them over.</p>
+      <ul><% m.attention.forEach(function (o) { %><li><a href="/staff/orders/<%= o.id %>">#<%= o.number %> · <%= o.customer_name %></a>: <%= o.attention %></li><% }) %></ul></div></div>
+    <% } %>
+    <% if (m.oldUncollected.length) { %>
+    <div class="note note--warn"><%- icon('clock') %><div><p><strong><%= m.oldUncollected.length %> paid order(s) not collected after 7 days.</strong> Worth a call or WhatsApp.</p>
+      <ul><% m.oldUncollected.forEach(function (o) { %><li><a href="/staff/orders/<%= o.id %>">#<%= o.number %> · <%= o.customer_name %></a>, paid <%= ago(o.paid_at) %></li><% }) %></ul></div></div>
+    <% } %>
+  </div>
+  <% } %>
+
+  <div class="hero-fig">
+    <section class="card" aria-labelledby="h-money">
+      <h2 class="kicker" id="h-money">Money received, last 30 days</h2>
+      <div class="hero-num"><%= money(m.month.cents) %></div>
+      <% if (delta === null) { %>
+        <span class="delta delta--flat">No online sales in the 30 days before</span>
+      <% } else { %>
+        <span class="delta delta--<%= delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat' %>"><%- delta > 0 ? icon('up') : delta < 0 ? icon('down') : '' %><%= delta > 0 ? '+' : '' %><%= delta %>% vs the 30 days before (<%= money(m.prevMonth.cents) %>)</span>
+      <% } %>
+      <hr>
+      <dl class="kv">
+        <dt>Paid orders</dt><dd><%= m.month.orders %></dd>
+        <dt>Average order</dt><dd><%= money(m.avgOrder) %></dd>
+        <dt>Refunded</dt><dd><%= m.refunded30.n ? money(m.refunded30.cents) + ' (' + m.refunded30.n + ')' : 'None' %></dd>
+      </dl>
+      <p class="muted" style="margin:14px 0 0;font-size:14px"><%= cfg.paymentProvider === 'test' ? 'Test mode: these are practice payments, no real money.' : 'Card payments are paid out by your payment provider to the shop’s bank account. Use the spreadsheet to match each payout.' %></p>
+    </section>
+
+    <section class="card" aria-labelledby="h-daily">
+      <div class="spread"><h2 class="kicker" id="h-daily" style="margin:0">Money received each day</h2><span class="muted" style="font-size:14px">Last 30 days</span></div>
+      <div class="chart" data-chart>
+        <div class="chart__plot">
+          <% chart.ticks.forEach(function (t, i) { %><div class="chart__grid <%= i === 0 ? 'chart__grid--zero' : '' %>" style="bottom:<%= t.pct %>%"><span><%= t.label %></span></div><% }) %>
+          <div class="chart__bars">
+            <% chart.cols.forEach(function (c) { %>
+            <div class="chart__col" tabindex="0" role="img" aria-label="<%= c.label %>: <%= money(c.cents) %> from <%= c.orders %> order<%= c.orders === 1 ? '' : 's' %>" data-tip-title="<%= c.label %><%= c.isToday ? ' (today)' : '' %>" data-tip-value="<%= money(c.cents) %>" data-tip-sub="<%= c.orders %> order<%= c.orders === 1 ? '' : 's' %>">
+              <% if (c.cents > 0) { %><div class="chart__bar" style="height:<%= c.pct.toFixed(2) %>%"></div><% } %>
+              <% if (c.isMax) { %><span class="chart__val" style="bottom:<%= c.pct.toFixed(2) %>%"><%= money(c.cents).replace('.00', '') %></span><% } %>
+            </div>
+            <% }) %>
+          </div>
+        </div>
+        <div class="chart__x" aria-hidden="true">
+          <% chart.cols.forEach(function (c) { %><span><% if (c.x) { %><b class="<%= c.x === 'wide' ? 'wide' : '' %>"><%= c.isToday ? 'Today' : c.short %></b><% } %></span><% }) %>
+        </div>
+        <div class="tip" role="presentation"><strong></strong><span></span></div>
+      </div>
+      <details class="more" style="margin-top:10px">
+        <summary>Show as a table</summary>
+        <div class="tablewrap" style="max-height:320px;overflow:auto" tabindex="0" role="region" aria-label="Money received each day, as a table">
+          <table class="t">
+            <thead><tr><th scope="col">Day</th><th scope="col" class="r">Orders</th><th scope="col" class="r">Money received</th></tr></thead>
+            <tbody><% chart.cols.slice().reverse().forEach(function (c) { %><tr><td><%= c.label %></td><td class="r"><%= c.orders %></td><td class="r"><%= money(c.cents) %></td></tr><% }) %></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <div class="tiles" style="margin-top:16px">
+    <div class="tile">
+      <div class="tile__label">Today</div>
+      <div class="tile__value"><%= money(m.today.cents) %></div>
+      <div class="tile__sub"><%= m.today.orders %> paid order(s) · <%= m.collectedToday %> handed over</div>
+    </div>
+    <div class="tile">
+      <div class="tile__label">Last 7 days</div>
+      <div class="tile__value"><%= money(m.week.cents) %></div>
+      <div class="tile__sub"><%= m.week.orders %> paid order(s)</div>
+    </div>
+    <div class="tile <%= m.toPrepare.n ? 'tile--alert' : '' %>">
+      <div class="tile__label">Paid, waiting to be bagged</div>
+      <div class="tile__value"><%= m.toPrepare.n %></div>
+      <div class="tile__sub"><%= money(m.toPrepare.cents) %> · <a href="/staff">open orders</a></div>
+    </div>
+    <div class="tile">
+      <div class="tile__label">Bagged, waiting for customer</div>
+      <div class="tile__value"><%= m.ready.n %></div>
+      <div class="tile__sub"><%= money(m.ready.cents) %> already paid</div>
+    </div>
+  </div>
+
+  <div class="grid grid--2" style="margin-top:16px">
+    <section class="card" aria-labelledby="h-cat">
+      <h2 class="kicker" id="h-cat">Sales by kind, last 30 days</h2>
+      <% if (!m.byCategory.length) { %><p class="muted">No sales yet.</p><% } else { %>
+      <ul class="hbars">
+        <% m.byCategory.forEach(function (c) { %>
+        <li><span><%= c.category %><br><small class="muted"><%= c.qty %> item(s)</small></span><span class="track"><span class="fill" style="width:<%= Math.max(1, (c.cents / catMax) * 82).toFixed(1) %>%"></span><span class="v"><%= money(c.cents) %></span></span></li>
+        <% }) %>
+      </ul>
+      <% } %>
+    </section>
+    <section class="card" aria-labelledby="h-top">
+      <h2 class="kicker" id="h-top">Best sellers, last 30 days</h2>
+      <% if (!m.topItems.length) { %><p class="muted">No sales yet.</p><% } else { %>
+      <table class="t">
+        <thead><tr><th scope="col">Item</th><th scope="col" class="r">Sold</th><th scope="col" class="r">Money</th></tr></thead>
+        <tbody><% m.topItems.forEach(function (i) { %><tr><td><%= i.name %><br><small class="muted"><%= i.level %></small></td><td class="r"><%= i.qty %></td><td class="r"><%= money(i.cents) %></td></tr><% }) %></tbody>
+      </table>
+      <% } %>
+    </section>
+  </div>
+
+  <div class="grid grid--2" style="margin-top:16px">
+    <section class="card" aria-labelledby="h-low">
+      <div class="spread"><h2 class="kicker" id="h-low" style="margin:0">Running low (<%= cfg.lowStockThreshold %> or fewer for sale)</h2><a href="/owner/products">Prices &amp; stock</a></div>
+      <% if (!m.lowStock.length) { %><p class="muted" style="margin-top:10px">Nothing is running low.</p><% } else { %>
+      <table class="t" style="margin-top:8px">
+        <tbody><% m.lowStock.forEach(function (p) { %><tr><td><%= p.name %><br><small class="muted"><%= p.level %></small></td><td class="r"><span class="pill pill--<%= p.qty <= 0 ? 'out' : 'low' %>"><%= p.qty <= 0 ? 'Sold out' : p.qty + ' left' %></span></td></tr><% }) %></tbody>
+      </table>
+      <% } %>
+    </section>
+    <section class="card" aria-labelledby="h-act">
+      <div class="spread"><h2 class="kicker" id="h-act" style="margin:0">Latest activity</h2><a href="/owner/activity">See all</a></div>
+      <ol class="timeline" style="margin-top:10px">
+        <% m.activity.forEach(function (e) { %><li><time datetime="<%= e.at %>"><%= when(e.at) %></time><%= EVENT_LABEL[e.type] || e.type %><% if (e.user_name) { %> · <%= e.user_name %><% } %><br><small class="muted"><%= e.detail %></small></li><% }) %>
+      </ol>
+    </section>
+  </div>
+</div>
+<%- include('../partials/bottom', { scripts: ['dash.js'] }) %>

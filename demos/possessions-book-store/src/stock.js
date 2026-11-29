@@ -402,6 +402,22 @@ export function initStock({ reduce = false, html = document.documentElement } = 
   ping.setAttribute('aria-hidden', 'true');
   fab.appendChild(ping);
 
+  // When the ordering system serves the page (data.shop), the list can be paid for
+  // online and collected in store with a pickup code.
+  const shop = data.shop === true;
+  const orderable = (it) => shop && typeof it.price === 'number' && it.price > 0 && it.status !== 'out';
+  let shopBox = null, shopTotal = null, shopNote = null, shopLink = null;
+  if (shop) {
+    dlg.querySelector('.mylist__sub').textContent = 'The items you picked from the stock list. Pay online and collect in store, or send the list to the shop.';
+    shopBox = el('div', 'mylist__shop');
+    shopTotal = el('p', 'mylist__total');
+    shopLink = el('a', 'btn btn--gold mylist__order');
+    shopLink.append(icon('list', 18), el('span', null, 'Order & pay online'));
+    shopNote = el('p', 'mylist__note');
+    shopBox.append(shopTotal, shopLink, shopNote);
+    actions.before(shopBox);
+  }
+
   const lines = () =>
     [...picked].map((id, k) => {
       const it = byId.get(id);
@@ -429,7 +445,8 @@ export function initStock({ reduce = false, html = document.documentElement } = 
         const it = byId.get(id);
         const li = el('li');
         const name = el('span', 'mylist__name', it.item);
-        name.append(el('small', null, `${it.subject} · ${it.level}`));
+        const extra = shop ? (it.status === 'out' ? ' · sold out' : orderable(it) ? ` · ${fmtMoney(it.price)}` : ' · ask in store for price') : '';
+        name.append(el('small', null, `${it.subject} · ${it.level}${extra}`));
         const rm = el('button', 'mylist__rm');
         rm.type = 'button';
         rm.dataset.id = id;
@@ -441,6 +458,17 @@ export function initStock({ reduce = false, html = document.documentElement } = 
     );
     dEmpty.hidden = n > 0;
     actions.hidden = n === 0;
+    if (shopBox) {
+      const ok = [...picked].map((id) => byId.get(id)).filter(orderable);
+      const total = ok.reduce((a, it) => a + it.price, 0);
+      shopBox.hidden = n === 0;
+      shopTotal.replaceChildren('Total ', el('strong', null, fmtMoney(total)), el('small', null, `${plural(ok.length, 'item')}, one of each`));
+      shopLink.hidden = ok.length === 0;
+      shopLink.href = `/checkout?items=${ok.map((it) => encodeURIComponent(it.id)).join(',')}`;
+      shopNote.textContent = ok.length
+        ? `Choose how many on the next page. Pay now, then collect at the counter with your pickup code.${ok.length < n ? ' Items without a price or out of stock stay on your list but aren’t included.' : ''}`
+        : 'None of these can be ordered online right now. Send the list to the shop instead.';
+    }
     clearBtn.hidden = n === 0;
     const body = `Hello Possessions Book Store,\n\nI am looking for these items:\n\n${lines().join('\n')}\n\nThank you.`;
     mail.href = `mailto:${SHOP_EMAIL}?subject=${encodeURIComponent('My booklist')}&body=${encodeURIComponent(body)}`;

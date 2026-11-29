@@ -1,0 +1,59 @@
+<%- include('partials/top') %>
+<%
+  const o = order;
+  const units = items.reduce(function (a, i) { return a + i.qty; }, 0);
+  const link = cfg.siteUrl + '/order/' + o.id + '?t=' + o.token;
+  const share = 'https://wa.me/?text=' + encodeURIComponent('My Possessions Book Store order #' + o.number + ' (pickup code ' + o.code + '): ' + link);
+  const again = '/checkout?items=' + items.map(function (i) { return encodeURIComponent(i.product_id); }).join(',');
+  const holdUntil = new Date(Date.parse(o.created_at) + cfg.reservationMinutes * 60000).toISOString();
+%>
+<div class="wrap wrap--narrow">
+  <ol class="steps" aria-label="Steps">
+    <li><b>1</b>Check your list</li><li <%- o.status === 'pending' ? 'aria-current="step"' : '' %>><b>2</b>Pay online</li><li <%- o.status !== 'pending' ? 'aria-current="step"' : '' %>><b>3</b>Collect in store</li>
+  </ol>
+
+  <% if (o.status === 'paid' || o.status === 'ready') { %>
+    <div class="big-status big-status--ready" role="status"><%- icon('check-circle') %><div><%= o.status === 'ready' ? 'Your order is packed and ready to collect' : 'Payment received. Thank you!' %><small><%= o.status === 'ready' ? 'Come to the counter with your pickup code.' : 'We are packing your order. We’ll message you on WhatsApp or by phone when it’s ready.' %></small></div></div>
+    <section class="codebox" aria-labelledby="h-code">
+      <div class="codebox__label" id="h-code">Your pickup code</div>
+      <div class="codebox__code"><%= o.code %></div>
+      <div class="codebox__qr" role="img" aria-label="QR code for pickup"><%- qr %></div>
+      <p style="margin:0">Show this code (or the QR) at the counter. Keep it private: whoever has it can collect the order.</p>
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <a class="btn" href="/order/<%= o.id %>/receipt.pdf?t=<%= o.token %>"><%- icon('download') %>Save receipt (PDF)</a>
+        <a class="btn btn--wa" href="<%= share %>" target="_blank" rel="noopener"><%- icon('whatsapp') %>Send to my WhatsApp</a>
+      </div>
+    </section>
+  <% } else if (o.status === 'pending') { %>
+    <div class="big-status big-status--pending" role="status"><%- icon('clock') %><div>Waiting for your payment<small>This page updates by itself. Nothing is charged until you pay.</small></div></div>
+    <% if (o.provider === 'test' && testMode) { %><a class="btn btn--big" href="/pay/test/<%= o.id %>?t=<%= o.token %>"><%- icon('card') %>Go to payment</a><% } %>
+    <p class="muted" style="margin-top:12px">Items held until <%= when(holdUntil).split(', ').pop() %>. Paid but still seeing this? Wait a minute, or call <a href="tel:<%= shop.phoneTel %>"><%= shop.phone %></a> with order number #<%= o.number %>.</p>
+  <% } else if (o.status === 'collected') { %>
+    <div class="big-status big-status--collected" role="status"><%- icon('hand') %><div>Collected. Enjoy your books!<small>Collected <%= when(o.collected_at) %>.</small></div></div>
+    <a class="btn" href="/order/<%= o.id %>/receipt.pdf?t=<%= o.token %>"><%- icon('download') %>Receipt (PDF)</a>
+  <% } else if (o.status === 'refunded') { %>
+    <div class="big-status big-status--collected" role="status"><%- icon('undo') %><div>This order was refunded<small>The money was returned to your card. Questions? Call <%= shop.phone %>.</small></div></div>
+  <% } else { %>
+    <div class="big-status big-status--stop" role="status"><%- icon('stop') %><div>This order wasn’t paid<small>Nothing was charged and the items went back on the shelf.</small></div></div>
+    <a class="btn" href="<%= again %>">Try again</a>
+  <% } %>
+
+  <section class="card" style="margin-top:18px" aria-labelledby="h-sum">
+    <div class="spread"><h2 id="h-sum" style="margin:0">Order #<%= o.number %></h2><span class="st st--<%= o.status %>"><%- icon(STATUS_ICON[o.status] || 'info') %><%= CUSTOMER_STATUS[o.status] %></span></div>
+    <p class="muted" style="margin:4px 0 12px">For <%= o.customer_name %> · <%= displayPhone(o.customer_phone) %></p>
+    <table class="lines">
+      <thead><tr><th scope="col">Qty</th><th scope="col">Item</th><th scope="col" class="r">Amount</th></tr></thead>
+      <tbody><% items.forEach(function (i) { %><tr><td class="qty"><%= i.qty %></td><td><%= i.name %><small class="muted"><%= i.level %> · <%= money(i.unit_cents) %> each</small></td><td class="r num"><%= money(i.line_cents) %></td></tr><% }) %></tbody>
+      <tfoot><tr><td></td><td><%= units %> item(s) · <%= ['paid','ready','collected'].includes(o.status) ? 'paid' : 'total' %></td><td class="r num"><%= money(o.total_cents) %></td></tr></tfoot>
+    </table>
+  </section>
+
+  <% if (o.status === 'paid' || o.status === 'ready') { %>
+  <section class="card card--flat" aria-labelledby="h-where">
+    <h3 id="h-where">Where to collect</h3>
+    <p style="margin:0"><strong><%= shop.name %></strong><br><%= shop.directions %>.<br><%= shop.address %></p>
+    <p style="margin:10px 0 0">Questions: <a href="tel:<%= shop.phoneTel %>"><%= shop.phone %></a> or <a href="<%= shop.whatsappLink %>">WhatsApp <%= shop.whatsapp %></a>.</p>
+  </section>
+  <% } %>
+</div>
+<%- include('partials/bottom') %>

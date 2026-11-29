@@ -1,0 +1,5 @@
+<% if (flash) { %>
+<div class="note note--<%= flash.type === 'ok' ? 'ok' : 'error' %>" role="<%= flash.type === 'ok' ? 'status' : 'alert' %>">
+  <%- icon(flash.type === 'ok' ? 'check-circle' : 'alert') %><p><%= flash.text %></p>
+</div>
+<% } %>

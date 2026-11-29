@@ -1,0 +1,9 @@
+<%- include('partials/top') %>
+<div class="wrap wrap--tiny">
+  <div class="card" style="margin-top:28px">
+    <h1><%= title %></h1>
+    <p><%= message %></p>
+    <% if (typeof back !== 'undefined' && back) { %><a class="btn" href="<%= back %>"><%- icon('back') %>Go back</a><% } %>
+  </div>
+</div>
+<%- include('partials/bottom') %>

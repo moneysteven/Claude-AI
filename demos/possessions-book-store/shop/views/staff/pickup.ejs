@@ -1,0 +1,20 @@
+<%- include('../partials/top') %>
+<div class="wrap wrap--narrow">
+  <%- include('../partials/flash') %>
+  <h1>Customer pickup</h1>
+  <p class="muted">Scan the QR code on the customer’s receipt with this device’s camera, or type the 6-character code.</p>
+  <% if (error) { %><div class="note note--error" role="alert"><%- icon('alert') %><p><%= error %></p></div><% } %>
+  <form class="card" method="get" action="/staff/pickup">
+    <label for="code">Pickup code</label>
+    <div class="row">
+      <input id="code" class="codein" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABC-123" required value="<%= code %>" autofocus style="flex:1 1 210px;min-width:0;font-size:30px !important;min-height:64px">
+      <button class="btn btn--big" style="flex:1 1 auto;width:auto" type="submit"><%- icon('search') %>Find</button>
+    </div>
+    <p class="hint" style="margin-top:10px">Codes never use 0, O, 1, I or L, so there’s no mix-up between look-alike letters.</p>
+  </form>
+  <div class="card card--flat">
+    <h2 class="kicker">No code?</h2>
+    <p style="margin:0">Search by <a href="/staff/find">order number, name or phone</a>. You can send the customer their receipt on WhatsApp from the order page. Only the owner can hand over without a code.</p>
+  </div>
+</div>
+<%- include('../partials/bottom') %>
