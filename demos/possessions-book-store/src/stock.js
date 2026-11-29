@@ -318,15 +318,18 @@ export function initStock({ reduce = false, html = document.documentElement } = 
 
     const left = el('div', 'ccard__stat');
     left.append(status);
-    if (typeof it.price === 'number' && it.price > 0) left.append(el('span', 'ccard__price', fmtMoney(it.price)));
     if (REVIEW && pic && it.image_match === 'edition-unverified') left.append(el('span', 'ccard__note', 'Cover: edition not checked'));
     const foot = el('div', 'ccard__foot');
     foot.append(left, acts);
+    // every card has a price line; until the shop sets prices it says so plainly
+    const priced = typeof it.price === 'number' && it.price > 0;
+    const price = el('p', 'ccard__price' + (priced ? '' : ' is-soon'), priced ? fmtMoney(it.price) : 'Price coming soon');
+    if (priced && it.price_sample) price.append(el('small', null, 'Sample price'));
 
     const body = el('div', 'ccard__body');
     // word joiner after dashes so "(Ages 3–5)" never breaks as "3–" / "5)"
     const meta = el('p', 'ccard__meta', `${it.author ? it.author + ' · ' : ''}${it.subject} · ${it.level.replace(/[–-]/g, '$&⁠')}`);
-    body.append(head, markedTitle(it.item), meta);
+    body.append(head, markedTitle(it.item), meta, price);
     if (REVIEW) {
       const keys = String(it.source || '').split(';').filter((k) => sources[k]);
       if (keys.length) {
