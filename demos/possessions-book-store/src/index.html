@@ -84,12 +84,36 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
         <li><a href="#in-stock">In Stock</a></li>
       </ul>
     </nav>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu">
-      <span class="nav__toggle-label">Menu</span>
-      <span class="nav__burger" aria-hidden="true"><i></i><i></i></span>
-    </button>
+    <div class="nav__end">
+      <button class="nav__search" id="find-open" type="button" aria-haspopup="dialog" aria-controls="find">
+        <svg width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg><span class="nav__search-label">Search</span><span class="sr-only"> the stock list</span>
+      </button>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu">
+        <span class="nav__toggle-label">Menu</span>
+        <span class="nav__burger" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
   </div>
 </header>
+
+<dialog class="find" id="find" aria-labelledby="find-h">
+  <div class="find__paper">
+    <div class="find__head">
+      <h2 class="find__title" id="find-h">Find a book</h2>
+      <button class="find__close" id="find-close" type="button" aria-label="Close search"><svg width="22" height="22" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <form class="search" role="search" aria-label="Search the stock list" id="find-form">
+      <label class="sr-only" for="find-q">Search by title, author, subject or level</label>
+      <svg class="search__icon" width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg>
+      <input class="search__input" id="find-q" type="search" placeholder="Title, author or subject" autocomplete="off" enterkeyhint="search">
+      <div class="suggest" id="find-suggest" hidden>
+        <ul class="suggest__list" id="find-suggest-list" role="listbox" aria-label="Matching items"></ul>
+        <button class="suggest__all" id="find-suggest-all" type="button" hidden></button>
+      </div>
+    </form>
+    <p class="find__hint">Tap a book to see it on the shelf, then ask if it’s in.</p>
+  </div>
+</dialog>
 
 <div class="menu" id="menu" inert>
   <nav class="menu__nav" aria-label="Menu">

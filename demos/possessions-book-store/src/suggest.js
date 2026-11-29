@@ -7,7 +7,7 @@
 const LIMIT = 6;
 const STATUS = { in: 'In stock', low: 'Few left', out: 'Out of stock', ask: 'Ask us' };
 
-export function initSuggest({ input, box, list, allBtn, items, norm, has, cover, money, reduce, onPick, onShowAll }) {
+export function initSuggest({ input, box, list, allBtn, items, norm, has, cover, money, reduce, onPick, onShowAll, prefix = 'sg', allText, photo }) {
   const d = document;
   let open = false;
   let active = -1;
@@ -67,16 +67,26 @@ export function initSuggest({ input, box, list, allBtn, items, norm, has, cover,
   function option(it, i, query) {
     const li = d.createElement('li');
     li.className = 'suggest__opt';
-    li.id = `sg-${it.id}`;
+    li.id = `${prefix}-${it.id}`;
     li.setAttribute('role', 'option');
     li.setAttribute('aria-selected', 'false');
     li.dataset.i = String(i);
     li.style.setProperty('--i', String(i));
     const [color, , mod] = cover(it);
     const sw = d.createElement('span');
-    sw.className = 'suggest__swatch' + (mod ? ' ' + mod : '');
+    const pic = photo ? photo(it) : null;
+    sw.className = 'suggest__swatch' + (pic ? ' is-photo' : mod ? ' ' + mod : '');
     sw.style.setProperty('--cv', color);
     sw.setAttribute('aria-hidden', 'true');
+    if (pic) {
+      const img = d.createElement('img');
+      img.src = pic;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.addEventListener('error', () => { img.remove(); sw.className = 'suggest__swatch' + (mod ? ' ' + mod : ''); }, { once: true });
+      sw.append(img);
+    }
     const txt = d.createElement('span');
     txt.className = 'suggest__txt';
     const name = d.createElement('span');
@@ -141,9 +151,9 @@ export function initSuggest({ input, box, list, allBtn, items, norm, has, cover,
     const prevId = active >= 0 && list.children[active] ? list.children[active].id : '';
     list.replaceChildren(...(shown.length ? shown.map((it, i) => option(it, i, query)) : [emptyRow(query)]));
     allBtn.hidden = all.length <= shown.length || !all.length;
-    allBtn.textContent = `Show all ${all.length} matches in the list`;
+    allBtn.textContent = allText ? allText(all.length) : `Show all ${all.length} matches in the list`;
     active = -1;
-    if (prevId) { const k = shown.findIndex((it) => `sg-${it.id}` === prevId); if (k >= 0) setActive(k); }
+    if (prevId) { const k = shown.findIndex((it) => `${prefix}-${it.id}` === prevId); if (k >= 0) setActive(k); }
     show();
   }
   function emptyRow(query) {

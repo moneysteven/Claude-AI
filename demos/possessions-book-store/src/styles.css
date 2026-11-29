@@ -1539,3 +1539,49 @@ p .link::after { transform: scaleX(1); opacity: .5; }
 .ccard__photo { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-width: 0; }
 .ccard__photo img { width: auto; height: auto; max-width: 100%; max-height: 192px; }
 @media (max-width: 559px) { .ccard__photo img { max-height: 160px; } }
+
+/* ------------------------------------------------------------- SEARCH FROM THE MENU BAR */
+.nav__end { display: flex; align-items: center; gap: 6px; flex: none; }
+.nav__search {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 999px;
+  background: none; color: var(--cream-100); cursor: pointer;
+  font: 500 .68rem/1 var(--sans); letter-spacing: .2em; text-transform: uppercase;
+  transition: background-color .3s ease, border-color .3s ease;
+}
+.nav__search svg { flex: none; color: var(--gold-400); }
+@media (hover: hover) { .nav__search:hover { background: rgba(245, 237, 220, .07); } }
+.nav__search:focus-visible { outline: 2px solid var(--gold-400); outline-offset: 2px; }
+.nav__search-label { display: none; }
+@media (min-width: 960px) {
+  .nav__search { padding: 0 18px 0 14px; border: 1px solid rgba(226, 194, 122, .38); }
+  .nav__search-label { display: inline; }
+}
+/* tiny phones: a little less space around the search icon so "Menu" still fits */
+@media (max-width: 380px) { .nav .nav__end { gap: 0; } .nav .nav__search { padding: 0 6px; } }
+
+.find { width: min(640px, calc(100% - 24px)); margin: 76px auto auto; padding: 0; border: 0; overflow: visible; background: transparent; color: var(--cream-50); }
+.find::backdrop { background: rgba(4, 12, 8, .72); }
+.find__paper {
+  position: relative; padding: 20px 20px 18px; border-radius: 18px;
+  border: 1px solid rgba(226, 194, 122, .35);
+  background: var(--grain), linear-gradient(180deg, #123224, #0c2219);
+  background-size: 192px 192px, auto;
+  box-shadow: 0 40px 70px -30px rgba(0, 0, 0, .9);
+}
+.find[open] .find__paper { animation: find-in .32s var(--ease-out) both; }
+@keyframes find-in { from { opacity: 0; transform: translate3d(0, -10px, 0); } to { opacity: 1; transform: none; } }
+.find__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px 4px; }
+.find__title { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 1.6rem; line-height: 1.1; color: var(--cream-50); }
+.find__close { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--gold-300); cursor: pointer; }
+@media (hover: hover) { .find__close:hover { background: rgba(245, 237, 220, .08); } }
+.find__close:focus-visible { outline: 2px solid var(--gold-400); outline-offset: 2px; }
+.find .search { z-index: 2; }
+.find .suggest { position: relative; top: auto; margin-top: 10px; }
+.find__hint { margin: 12px 4px 0; font-size: .86rem; line-height: 1.5; color: rgba(245, 237, 220, .72); }
+@media (max-width: 599px) { .find { width: calc(100% - 16px); margin-top: 8px; } .find__paper { padding: 16px 14px 14px; } }
+@media (prefers-reduced-motion: reduce) { .find[open] .find__paper { animation: none; } }
+.find .search__icon { top: 28px; }
+/* a real cover in the suggestion list when the book has a checked one */
+.suggest__swatch.is-photo { background: #f1e6cc; box-shadow: 0 1px 2px rgba(60, 40, 20, .35); overflow: hidden; }
+.suggest__swatch.is-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }

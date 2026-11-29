@@ -249,7 +249,7 @@ export function initStock({ reduce = false, html = document.documentElement } = 
   function markedTitle(text) {
     const h = el('h4', 'ccard__title');
     const low = norm(text);
-    if (!state.words.length || low.length !== text.length) { h.textContent = text; return h; }
+    if (!state.words.length || state.picked || low.length !== text.length) { h.textContent = text; return h; }
     const marks = new Array(text.length).fill(false);
     state.words.forEach((w) => {
       const stem = w.length > 3 && w.endsWith('s') && !low.includes(w) ? w.slice(0, -1) : w;
@@ -472,6 +472,7 @@ export function initStock({ reduce = false, html = document.documentElement } = 
     q.blur();
   });
   q.addEventListener('input', () => {
+    state.picked = false;
     state.words = norm(q.value).split(/[^a-z0-9-]+/).filter(Boolean);
     refilter();
   });
@@ -617,6 +618,25 @@ export function initStock({ reduce = false, html = document.documentElement } = 
 
   // ---- suggestions as you type (whole stock list, whatever filters are on)
   const cabinet = root.querySelector('.cabinet');
+  // bring one item's card into view, whatever filters were on, and ring it briefly
+  function showItem(it) {
+    if (state.cat && state.cat !== it.category) { state.cat = ''; press(chipEls, chipEls[0]); }
+    if (state.level && state.level !== it.level && it.level !== ALL) { state.level = ''; press(tabEls, tabEls[0]); }
+    if (state.avail && it.status === 'out') { state.avail = avail.checked = false; }
+    q.value = it.item;
+    state.words = norm(it.item).split(/[^a-z0-9-]+/).filter(Boolean);
+    state.picked = true; // one chosen book: no need to underline every word of its title
+    state.all = true;
+    firstPaint = true; // the card must exist right now to scroll to it
+    render();
+    const target = list.querySelector(`.ccard[data-id="${CSS.escape(it.id)}"]`);
+    if (!target) return;
+    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    target.classList.remove('is-found');
+    requestAnimationFrame(() => requestAnimationFrame(() => target.classList.add('is-found')));
+    const btn = target.querySelector('.ccard__ask') || target.querySelector('.ccard__add');
+    if (btn) btn.focus({ preventScroll: true });
+  }
   initSuggest({
     input: q,
     box: $('stock-suggest'),
@@ -626,30 +646,66 @@ export function initStock({ reduce = false, html = document.documentElement } = 
     norm,
     has,
     cover: coverFor,
+    photo: coverSrc,
     money: fmtMoney,
     reduce,
-    onPick(it) {
-      // make sure nothing hides the chosen item, then bring its card into view
-      if (state.cat && state.cat !== it.category) { state.cat = ''; press(chipEls, chipEls[0]); }
-      if (state.level && state.level !== it.level && it.level !== ALL) { state.level = ''; press(tabEls, tabEls[0]); }
-      if (state.avail && it.status === 'out') { state.avail = avail.checked = false; }
-      q.value = it.item;
-      state.words = norm(it.item).split(/[^a-z0-9-]+/).filter(Boolean);
-      state.all = true;
-      firstPaint = true; // the card must exist right now to scroll to it
-      render();
-      const target = list.querySelector(`.ccard[data-id="${CSS.escape(it.id)}"]`);
-      if (!target) return;
-      target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
-      target.classList.remove('is-found');
-      requestAnimationFrame(() => requestAnimationFrame(() => target.classList.add('is-found')));
-      const btn = target.querySelector('.ccard__add');
-      if (btn) btn.focus({ preventScroll: true });
-    },
+    onPick: showItem,
     onShowAll() {
       cabinet.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     },
   });
+
+  // ---- search from the menu bar: type, pick a book, land on its card on the shelf
+  const findDlg = $('find');
+  const findQ = $('find-q');
+  const findBtn = $('find-open');
+  if (findDlg && findQ && findBtn) {
+    const closeFind = () => (typeof findDlg.close === 'function' ? findDlg.close() : findDlg.removeAttribute('open'));
+    findBtn.addEventListener('click', () => {
+      if (typeof findDlg.showModal === 'function') findDlg.showModal();
+      else findDlg.setAttribute('open', '');
+      html.classList.add('dialog-open');
+      findQ.focus();
+    });
+    $('find-close').addEventListener('click', closeFind);
+    findDlg.addEventListener('click', (e) => { if (e.target === findDlg) closeFind(); });
+    findDlg.addEventListener('close', () => {
+      html.classList.remove('dialog-open');
+      if (!findDlg.dataset.picked) findBtn.focus({ preventScroll: true });
+      delete findDlg.dataset.picked;
+    });
+    const showAllFromFind = () => {
+      const text = findQ.value.trim();
+      findDlg.dataset.picked = '1';
+      closeFind();
+      q.value = text;
+      q.dispatchEvent(new Event('input'));
+      cabinet.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    };
+    $('find-form').addEventListener('submit', (e) => { e.preventDefault(); if (findQ.value.trim()) showAllFromFind(); });
+    initSuggest({
+      input: findQ,
+      box: $('find-suggest'),
+      list: $('find-suggest-list'),
+      allBtn: $('find-suggest-all'),
+      items,
+      norm,
+      has,
+      cover: coverFor,
+      photo: coverSrc,
+      money: fmtMoney,
+      reduce,
+      prefix: 'fd',
+      allText: (n) => `See all ${n} matches on the shelves`,
+      onPick(it) {
+        findDlg.dataset.picked = '1';
+        closeFind();
+        findQ.value = '';
+        showItem(it);
+      },
+      onShowAll: showAllFromFind,
+    });
+  }
 
   // ---- my booklist: floating button + dialog
   const fab = $('mylist-open');
@@ -668,7 +724,7 @@ export function initStock({ reduce = false, html = document.documentElement } = 
 
   // "/" jumps to the search box (desktop habit)
   d.addEventListener('keydown', (e) => {
-    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || dlg.open || askDlg.open) return;
+    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || dlg.open || askDlg.open || (findDlg && findDlg.open)) return;
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
     e.preventDefault();
     q.focus();
