@@ -79,11 +79,24 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS events_order ON events(order_id);
 `;
 
+// columns added after the first version: added to older databases on start
+const PRODUCT_COLUMNS = {
+  author: "TEXT NOT NULL DEFAULT ''",
+  isbn: "TEXT NOT NULL DEFAULT ''",
+  image: "TEXT NOT NULL DEFAULT ''",
+  image_match: "TEXT NOT NULL DEFAULT 'none'",
+  confidence: "TEXT NOT NULL DEFAULT 'confirmed'", // from the inventory research: confirmed / likely / unverified
+  source: "TEXT NOT NULL DEFAULT ''",
+  counted: 'INTEGER NOT NULL DEFAULT 1', // 0 = nobody has counted it yet: the website says "Ask us" and it can't be ordered online
+};
+
 function openDb(file) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
   db.exec(SCHEMA);
+  const have = new Set(db.prepare('PRAGMA table_info(products)').all().map((c) => c.name));
+  for (const [col, def] of Object.entries(PRODUCT_COLUMNS)) if (!have.has(col)) db.exec(`ALTER TABLE products ADD COLUMN ${col} ${def}`);
   return db;
 }
 

@@ -3,49 +3,62 @@
   const isOwner = dash && user.role === 'owner';
   const here = (p, exact) => (exact ? path === p : path === p || path.startsWith(p + '/')) ? 'aria-current="page"' : '';
 %><!doctype html>
-<html lang="en-JM">
+<html lang="en-JM" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0c2219">
+<meta name="theme-color" content="<%= dash ? '#F6F3ED' : '#0c2219' %>">
 <title><%= title %> · <%= shop.name %></title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<% if (dash || path === '/staff/login') { %>
+<link rel="stylesheet" href="/shop-assets/dash.css">
+<% } else { %>
 <link rel="preload" href="/fonts/jost-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/shop-assets/app.css">
+<% } %>
+<script>document.documentElement.className = 'js';</script>
 </head>
 <body class="<%= dash ? 'is-dash' : 'is-pub' %>">
 <a class="skip" href="#main">Skip to content</a>
-<% if (testMode) { %><aside class="testband" aria-label="Test mode">Test mode: no real money is taken. Payments here are practice only.</aside><% } %>
 <% if (dash) { %>
-<header class="bar <%= isOwner ? 'bar--many' : '' %>">
-  <div class="bar__in">
-    <a class="brand" href="<%= isOwner ? '/owner' : '/staff' %>"><b>POSSESSIONS</b><i>Book Store</i></a>
-    <span class="bar__role"><%= isOwner ? 'Owner' : 'Staff' %> · <%= user.name %></span>
+<header class="top">
+  <div class="shell top__in">
+    <a class="wm" href="<%= isOwner ? '/owner' : '/staff' %>"><b>Possessions</b><span><%= isOwner ? 'Owner' : 'Staff' %></span></a>
     <nav class="tabs" aria-label="Dashboard">
-      <% if (isOwner) { %><a href="/owner" <%- here('/owner', true) %>><%- icon('chart') %>Overview</a><% } %>
-      <a href="/staff" <%- path === '/staff' || path.startsWith('/staff/orders') ? 'aria-current="page"' : '' %>><%- icon('bag') %>Orders</a>
-      <a href="/staff/pickup" <%- here('/staff/pickup') %>><%- icon('qr') %>Pickup</a>
-      <a href="/staff/find" <%- here('/staff/find') %>><%- icon('search') %>Find</a>
-      <a href="/staff/stock" <%- here('/staff/stock') %>><%- icon('box') %>Stock count</a>
+      <% if (isOwner) { %><a href="/owner" <%- here('/owner', true) %>>Overview</a><% } %>
+      <a href="/staff" <%- path === '/staff' || path.startsWith('/staff/orders') ? 'aria-current="page"' : '' %>>Orders</a>
+      <a href="/staff/pickup" <%- here('/staff/pickup') %>>Pickup</a>
+      <a href="/staff/find" <%- here('/staff/find') %>>Find</a>
+      <a href="/staff/stock" <%- here('/staff/stock') %>>Stock count</a>
       <% if (isOwner) { %>
-      <a href="/owner/orders" <%- here('/owner/orders') %>><%- icon('receipt') %>Money</a>
-      <a href="/owner/products" <%- here('/owner/products') %>><%- icon('tag') %>Prices</a>
-      <a href="/owner/staff" <%- here('/owner/staff') %>><%- icon('users') %>Staff</a>
-      <a href="/owner/activity" <%- here('/owner/activity') %>><%- icon('activity') %>Activity</a>
-      <% } else { %>
-      <a href="/staff/account" <%- here('/staff/account') %>><%- icon('lock') %>My account</a>
+      <a href="/owner/orders" <%- here('/owner/orders') %>>Money</a>
+      <a href="/owner/products" <%- here('/owner/products') %>>Prices</a>
       <% } %>
     </nav>
-    <form class="bar__out" method="post" action="/staff/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="linkbtn" type="submit">Sign out</button></form>
+    <div class="top__end">
+      <% if (testMode) { %><span class="testmode" tabindex="0" aria-describedby="tm-tip"><i aria-hidden="true"></i>Test mode<span role="tooltip" id="tm-tip">Payments are practice only. No real money is taken.</span></span><% } %>
+      <details class="menu">
+        <summary><span><%= user.name %></span><%- icon('chevron-down') %></summary>
+        <div class="menu__list">
+          <% if (isOwner) { %><a href="/owner/staff">Staff accounts</a><a href="/owner/activity">Activity</a><hr><% } %>
+          <a href="/staff/account">My account</a>
+          <form method="post" action="/staff/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit">Sign out</button></form>
+        </div>
+      </details>
+    </div>
   </div>
 </header>
+<main id="main" tabindex="-1" class="shell">
 <% } else { %>
+<% if (testMode && path !== '/staff/login') { %><aside class="testband" aria-label="Test mode">Test mode: no real money is taken. Payments here are practice only.</aside><% } %>
+<% if (path !== '/staff/login') { %>
 <header class="bar pub-bar">
   <div class="bar__in">
     <a class="brand" href="/"><b>POSSESSIONS</b><i>Book Store</i></a>
-    <a class="back" href="/#stock"><%- icon('back') %>Back to the stock list</a>
+    <a class="back" href="/#in-stock"><%- icon('back') %>Back to the stock list</a>
   </div>
 </header>
 <% } %>
-<main id="main" tabindex="-1">
+<main id="main" tabindex="-1"<%- path === '/staff/login' ? ' class="shell"' : '' %>>
+<% } %>

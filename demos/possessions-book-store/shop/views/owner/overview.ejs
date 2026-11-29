@@ -16,11 +16,11 @@
   <% if (m.attention.length || m.oldUncollected.length) { %>
   <div class="stack" style="margin-bottom:16px">
     <% if (m.attention.length) { %>
-    <div class="note note--error" role="alert"><%- icon('alert') %><div><p><strong><%= m.attention.length %> paid order(s) need you to check them</strong> before staff can hand them over.</p>
+    <div class="note note--error" role="alert"><%- icon('alert') %><div><p><strong><%= pl(m.attention.length, 'paid order') %> <%= m.attention.length === 1 ? 'needs' : 'need' %> you to check <%= m.attention.length === 1 ? 'it' : 'them' %></strong> before staff can hand them over.</p>
       <ul><% m.attention.forEach(function (o) { %><li><a href="/staff/orders/<%= o.id %>">#<%= o.number %> · <%= o.customer_name %></a>: <%= o.attention %></li><% }) %></ul></div></div>
     <% } %>
     <% if (m.oldUncollected.length) { %>
-    <div class="note note--warn"><%- icon('clock') %><div><p><strong><%= m.oldUncollected.length %> paid order(s) not collected after 7 days.</strong> Worth a call or WhatsApp.</p>
+    <div class="note note--warn"><%- icon('clock') %><div><p><strong><%= pl(m.oldUncollected.length, 'paid order') %> not collected after 7 days.</strong> Worth a call or WhatsApp.</p>
       <ul><% m.oldUncollected.forEach(function (o) { %><li><a href="/staff/orders/<%= o.id %>">#<%= o.number %> · <%= o.customer_name %></a>, paid <%= ago(o.paid_at) %></li><% }) %></ul></div></div>
     <% } %>
   </div>
@@ -50,10 +50,10 @@
         <div class="chart__plot">
           <% chart.ticks.forEach(function (t, i) { %><div class="chart__grid <%= i === 0 ? 'chart__grid--zero' : '' %>" style="bottom:<%= t.pct %>%"><span><%= t.label %></span></div><% }) %>
           <div class="chart__bars">
-            <% chart.cols.forEach(function (c) { %>
+            <% chart.cols.forEach(function (c, ci) { %>
             <div class="chart__col" tabindex="0" role="img" aria-label="<%= c.label %>: <%= money(c.cents) %> from <%= c.orders %> order<%= c.orders === 1 ? '' : 's' %>" data-tip-title="<%= c.label %><%= c.isToday ? ' (today)' : '' %>" data-tip-value="<%= money(c.cents) %>" data-tip-sub="<%= c.orders %> order<%= c.orders === 1 ? '' : 's' %>">
               <% if (c.cents > 0) { %><div class="chart__bar" style="height:<%= c.pct.toFixed(2) %>%"></div><% } %>
-              <% if (c.isMax) { %><span class="chart__val" style="bottom:<%= c.pct.toFixed(2) %>%"><%= money(c.cents).replace('.00', '') %></span><% } %>
+              <% if (c.isMax) { %><span class="chart__val <%= ci >= chart.cols.length - 4 ? 'is-end' : ci < 3 ? 'is-start' : '' %>" style="bottom:<%= c.pct.toFixed(2) %>%"><%= money(c.cents).replace('.00', '') %></span><% } %>
             </div>
             <% }) %>
           </div>
@@ -79,12 +79,12 @@
     <div class="tile">
       <div class="tile__label">Today</div>
       <div class="tile__value"><%= money(m.today.cents) %></div>
-      <div class="tile__sub"><%= m.today.orders %> paid order(s) · <%= m.collectedToday %> handed over</div>
+      <div class="tile__sub"><%= pl(m.today.orders, 'paid order') %> · <%= m.collectedToday %> handed over</div>
     </div>
     <div class="tile">
       <div class="tile__label">Last 7 days</div>
       <div class="tile__value"><%= money(m.week.cents) %></div>
-      <div class="tile__sub"><%= m.week.orders %> paid order(s)</div>
+      <div class="tile__sub"><%= pl(m.week.orders, 'paid order') %></div>
     </div>
     <div class="tile <%= m.toPrepare.n ? 'tile--alert' : '' %>">
       <div class="tile__label">Paid, waiting to be bagged</div>
@@ -104,7 +104,7 @@
       <% if (!m.byCategory.length) { %><p class="muted">No sales yet.</p><% } else { %>
       <ul class="hbars">
         <% m.byCategory.forEach(function (c) { %>
-        <li><span><%= c.category %><br><small class="muted"><%= c.qty %> item(s)</small></span><span class="track"><span class="fill" style="width:<%= Math.max(1, (c.cents / catMax) * 82).toFixed(1) %>%"></span><span class="v"><%= money(c.cents) %></span></span></li>
+        <li><span><%= c.category %><br><small class="muted"><%= pl(c.qty, 'item') %></small></span><span class="track"><span class="fill" style="width:<%= Math.max(1, (c.cents / catMax) * 82).toFixed(1) %>%"></span><span class="v"><%= money(c.cents) %></span></span></li>
         <% }) %>
       </ul>
       <% } %>

@@ -1,10 +1,26 @@
 </main>
-<% if (!(typeof user !== 'undefined' && user && /^\/(staff|owner)/.test(path))) { %>
+<% const dashPage = typeof user !== 'undefined' && user && /^\/(staff|owner)/.test(path); %>
+<% if (!dashPage && path !== '/staff/login') { %>
 <footer class="footer">
   <%= shop.name %> · <%= shop.directions %><br>
   <a href="tel:<%= shop.phoneTel %>"><%= shop.phone %></a> · <a href="<%= shop.whatsappLink %>">WhatsApp <%= shop.whatsapp %></a>
 </footer>
 <% } %>
-<% if (typeof scripts !== 'undefined') { scripts.forEach(function (s) { %><script src="/shop-assets/<%= s %>" defer></script><% }) } %>
+<% if (dashPage) { %>
+<dialog class="keys" id="keys" aria-labelledby="keys-h">
+  <div class="spread"><h2 id="keys-h">Keyboard shortcuts</h2><button class="panel__close" type="button" data-close aria-label="Close"><%- icon('close') %></button></div>
+  <dl>
+    <dt><kbd>/</kbd></dt><dd>Find an order</dd>
+    <dt><kbd>P</kbd></dt><dd>Pickup</dd>
+    <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Next or previous order</dd>
+    <dt><kbd>Enter</kbd></dt><dd>Open the order</dd>
+    <dt><kbd>B</kbd></dt><dd>Mark the open order as bagged</dd>
+    <dt><kbd>Esc</kbd></dt><dd>Close</dd>
+    <dt><kbd>?</kbd></dt><dd>This list</dd>
+  </dl>
+</dialog>
+<script src="/shop-assets/dash.js" defer></script>
+<% } %>
+<% if (typeof scripts !== 'undefined') { scripts.filter(function (s) { return s !== 'dash.js'; }).forEach(function (s) { %><script src="/shop-assets/<%= s %>" defer></script><% }) } %>
 </body>
 </html>

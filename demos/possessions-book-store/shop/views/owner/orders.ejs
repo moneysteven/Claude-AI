@@ -32,9 +32,9 @@
   </form>
 
   <div class="tiles" style="margin-bottom:16px">
-    <div class="tile"><div class="tile__label">Money received</div><div class="tile__value"><%= money(totals.received.cents) %></div><div class="tile__sub"><%= totals.received.n %> paid order(s)</div></div>
-    <div class="tile"><div class="tile__label">Paid, not yet collected</div><div class="tile__value"><%= money(totals.waiting.cents) %></div><div class="tile__sub"><%= totals.waiting.n %> order(s) to hand over</div></div>
-    <div class="tile"><div class="tile__label">Refunded</div><div class="tile__value"><%= money(totals.refunded.cents) %></div><div class="tile__sub"><%= totals.refunded.n %> order(s)</div></div>
+    <div class="tile"><div class="tile__label">Money received</div><div class="tile__value"><%= money(totals.received.cents) %></div><div class="tile__sub"><%= pl(totals.received.n, 'paid order') %></div></div>
+    <div class="tile"><div class="tile__label">Paid, not yet collected</div><div class="tile__value"><%= money(totals.waiting.cents) %></div><div class="tile__sub"><%= pl(totals.waiting.n, 'order') %> to hand over</div></div>
+    <div class="tile"><div class="tile__label">Refunded</div><div class="tile__value"><%= money(totals.refunded.cents) %></div><div class="tile__sub"><%= pl(totals.refunded.n, 'order') %></div></div>
     <div class="tile"><div class="tile__label">Started, never paid</div><div class="tile__value"><%= totals.unpaid.n %></div><div class="tile__sub">No money taken</div></div>
   </div>
 

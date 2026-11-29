@@ -6,7 +6,7 @@ const orders = require('../lib/orders');
 const catalog = require('../lib/catalog');
 const mail = require('../lib/mail');
 const { receiptPdf } = require('../lib/receipts');
-const { normalizeCode, waLink } = require('../lib/util');
+const { normalizeCode, waLink, clock } = require('../lib/util');
 const { logEvent } = require('../lib/db');
 
 const router = express.Router();
@@ -57,31 +57,35 @@ router.get('/', (req, res) => {
   const { db, cfg } = req.app.locals;
   orders.expireStale(db, cfg);
   const b = orders.board(db);
-  res.render('staff/board', { title: 'Orders', b, sig: boardSignature(b) });
+  // ?partial=lists: just the three lists, for the live refresh
+  if (req.query.partial === 'lists') return res.set('Cache-Control', 'no-store').render('staff/_lists', { b, sig: boardSignature(b) });
+  res.render('staff/board', { title: 'Orders', b, sig: boardSignature(b), openId: String(req.query.open || '').slice(0, 64) });
 });
 
 router.get('/board.json', (req, res) => {
   const { db, cfg } = req.app.locals;
   orders.expireStale(db, cfg);
   const b = orders.board(db);
-  res.set('Cache-Control', 'no-store').json({ sig: boardSignature(b), toPrepare: b.toPrepare.length, ready: b.ready.length, newest: b.toPrepare.length ? b.toPrepare[b.toPrepare.length - 1].number : null });
+  res.set('Cache-Control', 'no-store').json({ sig: boardSignature(b), toPrepare: b.toPrepare.length, ready: b.ready.length, collected: b.collected.length, newest: b.toPrepare.length ? b.toPrepare[b.toPrepare.length - 1].number : null, at: new Date().toISOString() });
 });
 
 // ---- pickup: type the code or scan the QR on the customer's receipt
 router.get('/pickup', (req, res) => {
   const { db } = req.app.locals;
   const raw = String(req.query.code || '').slice(0, 20);
-  if (!raw) return res.render('staff/pickup', { title: 'Pickup', code: '', error: '' });
+  // just handed over from this screen
+  const done = req.query.done ? orders.getOrder(db, req.query.done) : null;
+  if (!raw) return res.render('staff/pickup', { title: 'Pickup', code: '', error: '', match: null, items: [], done: done && done.status === 'collected' ? done : null });
   const code = normalizeCode(raw);
   const o = code ? orders.findByCode(db, code) : null;
   if (!o) {
     logEvent(db, { type: 'pickup.unknown_code', user: req.user.name, detail: `code entered: ${raw}` });
-    return res.status(404).render('staff/pickup', {
-      title: 'Pickup', code: raw,
-      error: code ? 'No order has that pickup code. Check each letter with the customer, or search by their name or phone number.' : 'A pickup code is 6 letters and numbers, like ABC-123.',
+    return res.render('staff/pickup', {
+      title: 'Pickup', code: raw, match: null, items: [], done: null,
+      error: code ? 'No order has that code. Check it with the customer and try again.' : 'A pickup code is 6 letters and numbers, like ABC-123.',
     });
   }
-  res.redirect(303, `/staff/orders/${o.id}?code=${encodeURIComponent(code)}`);
+  res.render('staff/pickup', { title: 'Pickup', code, error: '', match: o, items: orders.getItems(db, o.id), done: null });
 });
 
 // ---- find an order by number, name, phone or code
@@ -89,7 +93,9 @@ router.get('/find', (req, res) => {
   const { db } = req.app.locals;
   const q = String(req.query.q || '').trim().slice(0, 60);
   const list = q ? orders.listOrders(db, { q, limit: 50 }) : [];
-  res.render('staff/find', { title: 'Find an order', q, list });
+  // search as you type swaps just the results
+  if (req.query.partial === '1') return res.set('Cache-Control', 'no-store').render('staff/_results', { q, list });
+  res.render('staff/find', { title: 'Find', q, list });
 });
 
 // ---- one order
@@ -107,14 +113,23 @@ router.get('/orders/:id', (req, res) => {
   const code = normalizeCode(req.query.code);
   const items = orders.getItems(db, o.id);
   const readyText = `Hello ${o.customer_name}, your order #${o.number} from ${cfg.shop.name} is packed and ready for pickup. Please bring your pickup code (it is on your receipt): ${mail.receiptLink(cfg, o)}\n${cfg.shop.directions}.`;
-  res.render('staff/order', {
-    title: `Order #${o.number}`, order: o, items, events: orders.eventsFor(db, o.id),
+  // ?panel=1: the order on its own, for the slide-in panel on the Orders screen
+  res.render(req.query.panel === '1' ? 'staff/_order' : 'staff/order', {
+    title: `Order #${o.number}`, order: o, items, events: orders.eventsFor(db, o.id), panel: req.query.panel === '1',
     // a code that came from the QR / pickup screen and matches this order
     verifiedCode: code && code === o.code ? code : '',
     waReady: waLink(o.customer_phone, readyText),
     waCall: waLink(o.customer_phone, `Hello ${o.customer_name}, this is ${cfg.shop.name} about your order #${o.number}.`),
   });
 });
+
+// After an action, go back to where it was started: the Orders board (panel open),
+// the Pickup screen, or the order page.
+function afterAction(req, o, fallback) {
+  if (req.body.from === 'board') return `/staff?open=${encodeURIComponent(o.id)}`;
+  if (req.body.from === 'pickup') return `/staff/pickup?code=${encodeURIComponent(o.code)}`;
+  return fallback;
+}
 
 // Bagged: every item must be ticked
 router.post('/orders/:id/ready', async (req, res) => {
@@ -124,14 +139,14 @@ router.post('/orders/:id/ready', async (req, res) => {
   const items = orders.getItems(db, o.id);
   const ticked = new Set(asArray(req.body.packed).map(String));
   // keep a scanned pickup code on the page so the hand-over can follow straight away
-  const back = `/staff/orders/${o.id}${normalizeCode(req.body.code) === o.code ? `?code=${encodeURIComponent(o.code)}` : ''}`;
+  const back = afterAction(req, o, `/staff/orders/${o.id}${normalizeCode(req.body.code) === o.code ? `?code=${encodeURIComponent(o.code)}` : ''}`);
   if (items.some((_, i) => !ticked.has(String(i)))) {
-    flash(req, 'error', 'Tick every item as you put it in the bag, then press “Bagged and ready”.');
+    flash(req, 'error', 'Tick every item as it goes in the bag, then mark the order as bagged.');
     return res.redirect(303, back);
   }
   try {
     const updated = orders.markReady(db, o.id, req.user.name);
-    flash(req, 'ok', `Order #${o.number} is ready. Print the bag label, then let the customer know.`);
+    flash(req, 'ok', `Order ${o.number} is bagged. Print the bag label, then let ${o.customer_name.split(' ')[0]} know.`);
     mail.sendReady(cfg, updated).catch((e) => console.error('[mail] ready:', e.message));
   } catch (err) {
     if (!(err instanceof orders.OrderError)) throw err;
@@ -148,7 +163,7 @@ router.post('/orders/:id/collect', (req, res) => {
   const items = orders.getItems(db, o.id);
   const ticked = new Set(asArray(req.body.check).map(String));
   const code = String(req.body.code || '').slice(0, 20);
-  const back = `/staff/orders/${o.id}${normalizeCode(code) === o.code ? `?code=${encodeURIComponent(o.code)}` : ''}`;
+  const back = afterAction(req, o, `/staff/orders/${o.id}${normalizeCode(code) === o.code ? `?code=${encodeURIComponent(o.code)}` : ''}`);
   if (items.some((_, i) => !ticked.has(String(i)))) {
     flash(req, 'error', 'Check every item with the customer before handing over.');
     return res.redirect(303, back);
@@ -158,9 +173,10 @@ router.post('/orders/:id/collect', (req, res) => {
     return res.redirect(303, back);
   }
   try {
-    orders.collect(db, o.id, code, req.user.name);
-    flash(req, 'ok', `Order #${o.number} handed over to ${o.customer_name}. All done.`);
-    res.redirect(303, `/staff/orders/${o.id}`);
+    const done = orders.collect(db, o.id, code, req.user.name);
+    if (req.body.from === 'pickup') return res.redirect(303, `/staff/pickup?done=${encodeURIComponent(o.id)}`);
+    flash(req, 'ok', `Handed over to ${o.customer_name.split(' ')[0]} at ${clock(done.collected_at)}.`);
+    res.redirect(303, req.body.from === 'board' ? `/staff?open=${encodeURIComponent(o.id)}` : `/staff/orders/${o.id}`);
   } catch (err) {
     if (!(err instanceof orders.OrderError)) throw err;
     flash(req, 'error', err.message);
@@ -203,11 +219,15 @@ router.post('/stock/:id', (req, res) => {
   const { db } = req.app.locals;
   const held = orders.heldOnShelf(db).get(req.params.id) || 0;
   const counted = Number(String(req.body.counted || '').trim());
+  const wantsJson = /json/.test(req.get('accept') || '');
   try {
     const p = catalog.getProduct(db, req.params.id);
     const changed = catalog.setShelfCount(db, req.params.id, counted, held, req.user.name);
-    flash(req, 'ok', changed ? `Saved: ${p.name} — ${counted} on the shelf.` : `No change for ${p.name}.`);
+    const after = catalog.getProduct(db, req.params.id);
+    if (wantsJson) return res.json({ ok: true, changed, qty: after.qty, held });
+    flash(req, 'ok', changed ? `Saved: ${p.name}, ${counted} on the shelf.` : `No change for ${p.name}.`);
   } catch (err) {
+    if (wantsJson) return res.status(400).json({ ok: false, error: err.message });
     flash(req, 'error', err.message);
   }
   res.redirect(303, `/staff/stock#p-${encodeURIComponent(req.params.id)}`);

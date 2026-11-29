@@ -94,10 +94,13 @@ test('order online, pay, bag, hand over', async (t) => {
   assert.equal(orders.getOrder(db, order.id).status, 'ready', 'receipt not ticked');
   await staff.post(`/staff/orders/${order.id}/collect`, { _csrf: st, code: order.code, receipt: 'yes' });
   assert.equal(orders.getOrder(db, order.id).status, 'ready', 'items not checked');
+  // the pickup screen finds the order by its code (typed any way) and shows it in place
   r = await staff.go(`/staff/pickup?code=${order.code.replace('-', '').toLowerCase()}`);
-  assert.equal(r.status, 303);
-  assert.match(r.headers.get('location'), new RegExp(`/staff/orders/${order.id}\\?code=`));
-  await staff.post(`/staff/orders/${order.id}/collect`, { _csrf: st, code: order.code, check: '0', receipt: 'yes' });
+  assert.equal(r.status, 200);
+  assert.match(await r.text(), /Hand over to Tamara/);
+  r = await staff.post(`/staff/orders/${order.id}/collect`, { _csrf: st, code: order.code, check: '0', receipt: 'yes', from: 'pickup' });
+  assert.equal(r.headers.get('location'), `/staff/pickup?done=${order.id}`);
+  assert.match(await (await staff.go(r.headers.get('location'))).text(), /Handed over to Tamara at \d/);
   const done = orders.getOrder(db, order.id);
   assert.equal(done.status, 'collected');
   assert.equal(done.collected_by, 'Kerry');

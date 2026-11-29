@@ -27,7 +27,7 @@
   <div class="small">POSSESSIONS BOOK STORE · ONLINE ORDER</div>
   <h1 class="no" style="margin:0">#<%= order.number %></h1>
   <div class="who"><%= order.customer_name %></div>
-  <div class="small">Phone ending <%= order.customer_phone.slice(-4) %> · <%= items.reduce(function (a, i) { return a + i.qty; }, 0) %> item(s)</div>
+  <div class="small">Phone ending <%= order.customer_phone.slice(-4) %> · <%= pl(items.reduce(function (a, i) { return a + i.qty; }, 0), 'item') %></div>
   <div class="paid">PAID</div>
   <ul>
     <% items.forEach(function (i) { %><li><%= i.qty %> × <%= i.name %> (<%= i.level %>)</li><% }) %>

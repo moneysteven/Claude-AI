@@ -1,0 +1,17 @@
+<%
+  const units = o.items ? o.items.reduce(function (a, i) { return a + i.qty; }, 0) : 0;
+  const first = o.items && o.items[0];
+  const what = !o.items ? '' : o.items.length === 1 ? (first.qty > 1 ? first.qty + ' × ' : '') + first.name : pl(units, 'item') + ': ' + first.name + ' and ' + pl(o.items.length - 1, 'more title', 'more titles');
+  // in Find, handed-over orders can be from any day, so they say which
+  const when0 = kind === 'done' || kind === 'handed' ? o.collected_at : kind === 'ready' ? o.ready_at : kind === 'pending' ? o.created_at : o.paid_at;
+  const soft = relLower(when0);
+  const age = kind === 'done' ? clock(o.collected_at) : kind === 'handed' ? 'Handed over ' + soft : kind === 'closed' ? (STATUS_LABEL[o.status] + ' ' + relLower(o.closed_at || o.created_at)) : kind === 'ready' ? 'Bagged ' + soft : kind === 'pending' ? 'Started ' + soft : 'Paid ' + soft;
+%>
+<a class="orow" href="/staff/orders/<%= o.id %>" data-id="<%= o.id %>" data-order>
+  <span class="orow__title"><span class="sr-only">Order </span><span class="num">#<%= o.number %></span><%= o.customer_name %><span class="sr-only">,</span></span>
+  <span class="orow__age"><%= age %><span class="sr-only">.</span></span>
+  <% if (what) { %><span class="orow__meta"><%= what %></span><% } %>
+  <% if (o.attention && (o.status === 'paid' || o.status === 'ready')) { %><span class="orow__extra flag">The owner needs to check this order before it is handed over</span>
+  <% } else if (kind === 'ready') { %><span class="orow__extra">Bagged by <%= o.ready_by %> · <span class="num"><%= displayPhone(o.customer_phone) %></span></span>
+  <% } else if ((kind === 'done' || kind === 'handed') && o.collected_by) { %><span class="orow__extra">Handed over by <%= o.collected_by %></span><% } %>
+</a>

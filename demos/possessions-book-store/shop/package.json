@@ -9,8 +9,9 @@
   },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server.js",
-    "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+    "seed:demo": "node --disable-warning=ExperimentalWarning scripts/seed-demo.js --demo",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "import:inventory": "node --disable-warning=ExperimentalWarning scripts/seed-demo.js"
   },
   "license": "UNLICENSED",
   "dependencies": {

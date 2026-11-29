@@ -36,7 +36,7 @@ function overview(db, cfg) {
     WHERE o.status IN (${inList}) AND o.paid_at >= ? GROUP BY i.category ORDER BY cents DESC`).all(...REVENUE, from30);
   const topItems = db.prepare(`SELECT i.name, i.level, SUM(i.qty) AS qty, SUM(i.line_cents) AS cents FROM order_items i JOIN orders o ON o.id = i.order_id
     WHERE o.status IN (${inList}) AND o.paid_at >= ? GROUP BY i.product_id ORDER BY qty DESC, cents DESC LIMIT 8`).all(...REVENUE, from30);
-  const lowStock = db.prepare('SELECT * FROM products WHERE active = 1 AND qty <= ? ORDER BY qty, name LIMIT 20').all(cfg.lowStockThreshold);
+  const lowStock = db.prepare('SELECT * FROM products WHERE active = 1 AND counted = 1 AND qty <= ? ORDER BY qty, name LIMIT 20').all(cfg.lowStockThreshold);
   const oldUncollected = db.prepare("SELECT * FROM orders WHERE status IN ('paid','ready') AND paid_at < ? ORDER BY paid_at LIMIT 20")
     .all(new Date(Date.now() - 7 * 86400000).toISOString());
   const attention = db.prepare("SELECT * FROM orders WHERE attention <> '' AND status IN ('paid','ready') ORDER BY paid_at").all();

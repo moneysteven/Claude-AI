@@ -1,0 +1,34 @@
+<div class="board" data-lists data-sig="<%= sig %>" data-counts="<%= b.toPrepare.length %>,<%= b.ready.length %>,<%= b.collected.length %>">
+  <section class="lane" data-pane="prep" aria-labelledby="h-prep">
+    <div class="lane__head"><h2 id="h-prep">To prepare <span class="count num">· <%= b.toPrepare.length %></span></h2><button class="btn--quiet newer" type="button" data-newer hidden></button></div>
+    <div class="rows" aria-live="polite">
+      <% if (!b.toPrepare.length) { %><p class="empty">All caught up. New paid orders will appear here.</p><% } %>
+      <% b.toPrepare.forEach(function (o) { %><%- include('_row', { o: o, kind: 'prep' }) %><% }) %>
+    </div>
+    <% if (b.pending.length) { %>
+    <details class="quiet-details">
+      <summary><%- icon('chevron-right') %><%= pl(b.pending.length, 'order') %> <%= b.pending.length === 1 ? 'was' : 'were' %> started online but not paid yet</summary>
+      <p class="explain">Don’t prepare these. Each one moves to To prepare by itself once it is paid.</p>
+      <div class="rows"><% b.pending.forEach(function (o) { %><%- include('_row', { o: o, kind: 'pending' }) %><% }) %></div>
+    </details>
+    <% } %>
+  </section>
+  <div>
+    <section class="lane" data-pane="ready" aria-labelledby="h-ready">
+      <div class="lane__head"><h2 id="h-ready">Bagged, waiting for pickup <span class="count num">· <%= b.ready.length %></span></h2></div>
+      <div class="rows">
+        <% if (!b.ready.length) { %><p class="empty empty--small">No bags waiting.</p><% } %>
+        <% b.ready.forEach(function (o) { %><%- include('_row', { o: o, kind: 'ready' }) %><% }) %>
+      </div>
+    </section>
+    <section class="lane lane-sub" data-pane="done" aria-labelledby="h-done">
+      <details class="quiet-details" <%= b.collected.length ? 'open' : '' %>>
+        <summary><%- icon('chevron-right') %><span id="h-done">Handed over today <span class="num">· <%= b.collected.length %></span></span></summary>
+        <div class="rows">
+          <% if (!b.collected.length) { %><p class="empty empty--small">Nothing handed over yet today.</p><% } %>
+          <% b.collected.forEach(function (o) { %><%- include('_row', { o: o, kind: 'done' }) %><% }) %>
+        </div>
+      </details>
+    </section>
+  </div>
+</div>

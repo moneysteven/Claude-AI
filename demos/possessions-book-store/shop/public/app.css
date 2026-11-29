@@ -358,3 +358,8 @@ table.t { width: 100%; border-collapse: collapse; font-size: 15px; }
 /* login */
 .login { min-height: calc(100vh - 60px); display: grid; place-items: center; padding: 24px 16px; }
 .login .card { width: 100%; max-width: 420px; padding: 28px; }
+
+/* the top value label never runs off the chart at either end */
+.chart__val.is-end { left: auto; right: 0; transform: translate(0, -100%); }
+.chart__val.is-start { left: 0; transform: translate(0, -100%); }
+h2.h-small { font: 500 15px/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }

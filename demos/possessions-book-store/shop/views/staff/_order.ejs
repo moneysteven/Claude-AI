@@ -1,0 +1,160 @@
+<%
+  const o = order;
+  const isOwner = user.role === 'owner';
+  const units = items.reduce(function (a, i) { return a + i.qty; }, 0);
+  const open = o.status === 'paid' || o.status === 'ready';
+  const firstName = o.customer_name.split(' ')[0];
+  const from = typeof panel !== 'undefined' && panel ? 'board' : '';
+  const hx = from ? 'h3' : 'h2';
+  let state;
+  if (o.attention && open) state = { cls: 'is-stop', text: 'Stop. The owner needs to check this order before anything is handed over: ' + o.attention };
+  else if (o.status === 'pending') state = { cls: 'is-wait', text: 'Not paid yet. Don’t bag it and don’t hand anything over. It moves to To prepare by itself once paid.' };
+  else if (o.status === 'paid') state = { cls: 'is-wait', text: units === 1 ? 'Paid. Bag this item and tick it as it goes in.' : 'Paid. Bag these ' + units + ' items, ticking each one as it goes in.' };
+  else if (o.status === 'ready') state = { cls: 'is-ready', text: 'Paid and bagged by ' + o.ready_by + ', ' + relLower(o.ready_at) + '. Hand it over when ' + firstName + ' gives the pickup code.' };
+  else if (o.status === 'collected') state = { cls: '', text: 'Handed over ' + when(o.collected_at) + (o.collected_by ? ' by ' + o.collected_by : '') + '. Don’t hand it over again.' };
+  else state = { cls: 'is-stop', text: STATUS_LABEL[o.status] + '. Don’t hand anything over.' + (o.status === 'refunded' ? ' The money was given back.' : ' This order was never paid.') };
+%>
+<div class="order" data-order-view data-id="<%= o.id %>" data-number="<%= o.number %>" data-status="<%= o.status %>">
+  <div class="order__head">
+    <<%= from ? 'h2' : 'h1' %> id="order-h" class="title">Order <span class="num">#<%= o.number %></span></<%= from ? 'h2' : 'h1' %>>
+    <%- include('../partials/status', { s: o.status }) %>
+  </div>
+  <p class="meta"><%= o.customer_name %> · <span class="num"><%= displayPhone(o.customer_phone) %></span> · Placed <%= relLower(o.created_at) %></p>
+  <p class="order__state <%= state.cls %>"><%= state.text %></p>
+
+  <% if (o.status === 'paid') { %>
+  <form class="order__section" method="post" action="/staff/orders/<%= o.id %>/ready" data-allticks data-bag-form>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="code" value="<%= verifiedCode %>">
+    <input type="hidden" name="from" value="<%= from %>">
+    <<%= hx %> class="label">Bag the order</<%= hx %>>
+    <div class="picklist">
+      <% items.forEach(function (i, n) { %>
+      <label class="check"><input type="checkbox" name="packed" value="<%= n %>" required><b><%= i.qty %> ×</b><span><%= i.name %><span class="hint"><%= i.level %></span></span></label>
+      <% }) %>
+    </div>
+    <p class="tickcount" data-tickcount aria-live="polite"></p>
+    <div class="order__primary"><button class="btn" type="submit">Mark as bagged</button></div>
+  </form>
+  <% } %>
+
+  <% if (o.status === 'ready') { %>
+  <form class="order__section" method="post" action="/staff/orders/<%= o.id %>/collect" data-allticks>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="from" value="<%= from %>">
+    <<%= hx %> class="label">Hand over</<%= hx %>>
+    <div class="field">
+      <% if (verifiedCode) { %>
+        <input type="hidden" name="code" value="<%= verifiedCode %>">
+        <p class="order__state is-ready">Pickup code checked. It matches this order.</p>
+      <% } else { %>
+        <label for="hcode-<%= o.id %>">Pickup code<span class="hint">Ask <%= firstName %> to show it. Don’t read it out.</span></label>
+        <input id="hcode-<%= o.id %>" class="code-input" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" required placeholder="ABC-123">
+      <% } %>
+    </div>
+    <div class="field">
+      <span class="field-label">Check each item with <%= firstName %></span>
+      <div class="picklist">
+        <% items.forEach(function (i, n) { %>
+        <label class="check"><input type="checkbox" name="check" value="<%= n %>" required><b><%= i.qty %> ×</b><span><%= i.name %><span class="hint"><%= i.level %></span></span></label>
+        <% }) %>
+        <label class="check"><input type="checkbox" name="receipt" value="yes" required><b></b><span>Receipt given <span class="hint"><a href="/staff/orders/<%= o.id %>/receipt" target="_blank" rel="noopener">Print the receipt</a></span></span></label>
+      </div>
+    </div>
+    <p class="tickcount" data-tickcount aria-live="polite"></p>
+    <div class="order__primary"><button class="btn" type="submit" <%= o.attention ? 'disabled' : '' %>>Hand over to <%= firstName %></button></div>
+  </form>
+  <% } %>
+
+  <% if (!open) { %>
+  <section class="order__section">
+    <<%= hx %> class="label">Items</<%= hx %>>
+    <table class="lines">
+      <tbody><% items.forEach(function (i) { %><tr><td class="qty"><%= i.qty %></td><td><%= i.name %><small><%= i.level %></small></td></tr><% }) %></tbody>
+    </table>
+  </section>
+  <% } %>
+
+  <section class="order__section">
+    <<%= hx %> class="label">Customer</<%= hx %>>
+    <p><%= o.customer_name %><br><a class="num" href="tel:+<%= o.customer_phone %>"><%= displayPhone(o.customer_phone) %></a><% if (o.customer_email) { %><br><span class="meta"><%= o.customer_email %></span><% } %></p>
+    <div class="row-actions" style="margin-top:8px">
+      <% if (o.status === 'ready') { %><a class="btn btn--secondary" href="<%= waReady %>" target="_blank" rel="noopener">Tell <%= firstName %> it’s ready</a><% } %>
+      <a class="btn--quiet" href="<%= waCall %>" target="_blank" rel="noopener">Message on WhatsApp</a>
+    </div>
+  </section>
+
+  <section class="order__section">
+    <<%= hx %> class="label">Payment</<%= hx %>>
+    <dl class="kv">
+      <dt>Amount</dt><dd class="num"><%= money(o.total_cents) %></dd>
+      <dt>Paid</dt><dd><%= o.paid_at ? when(o.paid_at) : 'Not paid' %></dd>
+      <dt>By</dt><dd><%= o.provider === 'test' ? 'Test payment, no real money' : o.provider === 'demo' ? 'Demo payment' : 'Card, online' %></dd>
+      <% if (o.provider_ref) { %><dt>Reference</dt><dd class="num"><%= o.provider_ref %></dd><% } %>
+    </dl>
+    <% if (o.status !== 'pending' && o.status !== 'cancelled' && o.status !== 'expired') { %>
+    <div class="row-actions" style="margin-top:8px">
+      <a class="btn--quiet" href="/staff/orders/<%= o.id %>/receipt" target="_blank" rel="noopener">Receipt</a>
+      <% if (open) { %><a class="btn--quiet" href="/staff/orders/<%= o.id %>/label" target="_blank" rel="noopener">Bag label</a><% } %>
+      <% if (from) { %><a class="btn--quiet" href="/staff/orders/<%= o.id %>">Open full page</a><% } %>
+    </div>
+    <% } %>
+  </section>
+
+  <% if (isOwner) { %>
+  <section class="order__section">
+    <<%= hx %> class="label">Owner</<%= hx %>>
+    <% if (o.attention && open) { %>
+    <details class="more" open>
+      <summary>Clear the warning</summary>
+      <form method="post" action="/owner/orders/<%= o.id %>/clear">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label for="cnote-<%= o.id %>">What you checked<span class="hint">For example the payment in your payment account.</span></label>
+        <textarea id="cnote-<%= o.id %>" name="note" required minlength="3" maxlength="300"></textarea>
+        <button class="btn btn--secondary" type="submit">Clear warning</button>
+      </form>
+    </details>
+    <% } %>
+    <% if (open && !o.attention) { %>
+    <details class="more">
+      <summary>Customer lost their pickup code</summary>
+      <form method="post" action="/owner/orders/<%= o.id %>/handover">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <p class="meta">First try sending <%= firstName %> their receipt on WhatsApp. Otherwise check their ID matches <%= o.customer_name %>.</p>
+        <label for="hnote-<%= o.id %>">How you checked<span class="hint">Saved with the order.</span></label>
+        <textarea id="hnote-<%= o.id %>" name="note" required minlength="5" maxlength="300"></textarea>
+        <button class="btn btn--secondary" type="submit">Hand over without the code</button>
+      </form>
+    </details>
+    <% } %>
+    <% if (open) { %>
+    <details class="more">
+      <summary>Record a refund</summary>
+      <form method="post" action="/owner/orders/<%= o.id %>/refund">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <p class="meta">Refund the money in your payment account first. This records it and puts the items back in stock.</p>
+        <label for="rnote-<%= o.id %>">Reason and refund reference</label>
+        <textarea id="rnote-<%= o.id %>" name="note" required minlength="3" maxlength="300"></textarea>
+        <label class="check"><input type="checkbox" name="confirm" value="yes" required><span>I have refunded <%= money(o.total_cents) %> to <%= firstName %></span></label>
+        <button class="btn btn--danger" type="submit">Record refund</button>
+      </form>
+    </details>
+    <% } %>
+    <% if (o.status === 'pending') { %>
+    <form method="post" action="/owner/orders/<%= o.id %>/cancel">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <p class="meta">Unpaid orders cancel themselves after a while. Cancel it now to free the stock.</p>
+      <button class="btn btn--secondary" type="submit" style="margin-top:8px">Cancel unpaid order</button>
+    </form>
+    <% } %>
+    <% if (o.note) { %><p class="meta" style="margin-top:8px">Note: <%= o.note %></p><% } %>
+  </section>
+  <% } %>
+
+  <details class="more order__section">
+    <summary>History</summary>
+    <ol class="timeline">
+      <% events.forEach(function (e) { %><li><time datetime="<%= e.at %>"><%= when(e.at) %></time><%= EVENT_LABEL[e.type] || e.type %><% if (e.user_name && e.type !== 'order.created') { %> · <%= e.user_name %><% } %></li><% }) %>
+    </ol>
+  </details>
+</div>

@@ -1,22 +1,11 @@
 <%- include('../partials/top') %>
-<div class="wrap">
-  <h1>Find an order</h1>
-  <form class="filters" method="get" action="/staff/find" role="search">
-    <div class="field" style="flex:1;min-width:220px"><label for="q">Order number, customer name, phone or pickup code</label><input id="q" name="q" type="search" value="<%= q %>" autofocus></div>
-    <button class="btn" type="submit"><%- icon('search') %>Search</button>
+<div class="page">
+  <div class="page__head"><h1>Find</h1><p class="lede">Search by order number, customer name or phone number.</p></div>
+  <form method="get" action="/staff/find" role="search" class="narrow" data-find>
+    <label for="q">Order number, name or phone</label>
+    <input id="q" name="q" type="search" value="<%= q %>" autocomplete="off" autofocus>
+    <noscript><button class="btn" type="submit" style="margin-top:16px">Search</button></noscript>
   </form>
-  <% if (q && !list.length) { %><p class="empty">No orders match “<%= q %>”.</p><% } %>
-  <% if (list.length) { %>
-  <div class="tablewrap">
-    <table class="t">
-      <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">Placed</th><th scope="col" class="r">Total</th></tr></thead>
-      <tbody>
-      <% list.forEach(function (o) { %>
-        <tr><td><a href="/staff/orders/<%= o.id %>">#<%= o.number %></a></td><td><%= o.customer_name %><br><small class="muted"><%= displayPhone(o.customer_phone) %></small></td><td><%- include('../partials/status', { s: o.status }) %></td><td class="nowrap"><%= when(o.created_at) %></td><td class="r"><%= money(o.total_cents) %></td></tr>
-      <% }) %>
-      </tbody>
-    </table>
-  </div>
-  <% } %>
+  <div class="results narrow" data-results aria-live="polite"><%- include('_results') %></div>
 </div>
-<%- include('../partials/bottom') %>
+<%- include('../partials/bottom', { scripts: ['find.js'] }) %>

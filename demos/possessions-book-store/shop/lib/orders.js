@@ -44,6 +44,7 @@ function priceLines(db, lines, cfg) {
     const p = getProduct(db, id);
     if (!p || !p.active) { problems.push({ id, reason: 'not available' }); continue; }
     if (p.price_cents <= 0) { problems.push({ id, name: p.name, reason: 'not priced yet' }); continue; }
+    if (p.counted !== 1) { problems.push({ id, name: p.name, reason: 'not available online yet (ask in store)' }); continue; }
     if (qty > p.qty) { problems.push({ id, name: p.name, reason: p.qty > 0 ? `only ${p.qty} left` : 'out of stock', available: p.qty }); }
     items.push({ product: p, qty, unit: p.price_cents, line: p.price_cents * qty });
   }
@@ -224,6 +225,7 @@ function board(db) {
     ready: withItems(db.prepare("SELECT * FROM orders WHERE status = 'ready' ORDER BY ready_at").all()),
     collected: db.prepare("SELECT * FROM orders WHERE status = 'collected' AND collected_at >= ? ORDER BY collected_at DESC").all(todayStartIso),
     awaitingPayment: db.prepare("SELECT COUNT(*) AS n FROM orders WHERE status = 'pending'").get().n,
+    pending: db.prepare("SELECT * FROM orders WHERE status = 'pending' ORDER BY created_at").all(),
   };
 }
 

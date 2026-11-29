@@ -1,0 +1,11 @@
+<% if (q && !list.length) { %>
+  <p class="empty-line">Nothing matches “<%= q %>”. Try the order number or the last 4 digits of the phone.</p>
+<% } else if (list.length) {
+  const order = ['paid', 'ready', 'pending', 'collected', 'refunded', 'cancelled', 'expired'];
+  const kind = { paid: 'prep', ready: 'ready', collected: 'handed', pending: 'pending' };
+  order.forEach(function (st) {
+    const group = list.filter(function (o) { return o.status === st; });
+    if (!group.length) return; %>
+  <h2 class="label"><%= STATUS_LABEL[st] %> <span class="num">· <%= group.length %></span></h2>
+  <div class="rows"><% group.forEach(function (o) { %><%- include('_row', { o: o, kind: kind[st] || 'closed' }) %><% }) %></div>
+<% }) } %>

@@ -1,20 +1,53 @@
 <%- include('../partials/top') %>
-<div class="wrap wrap--narrow">
-  <%- include('../partials/flash') %>
-  <h1>Customer pickup</h1>
-  <p class="muted">Scan the QR code on the customer’s receipt with this device’s camera, or type the 6-character code.</p>
-  <% if (error) { %><div class="note note--error" role="alert"><%- icon('alert') %><p><%= error %></p></div><% } %>
-  <form class="card" method="get" action="/staff/pickup">
-    <label for="code">Pickup code</label>
-    <div class="row">
-      <input id="code" class="codein" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABC-123" required value="<%= code %>" autofocus style="flex:1 1 210px;min-width:0;font-size:30px !important;min-height:64px">
-      <button class="btn btn--big" style="flex:1 1 auto;width:auto" type="submit"><%- icon('search') %>Find</button>
+<div class="page">
+  <div class="center">
+    <div class="page__head">
+      <h1>Pickup</h1>
+      <p class="lede">Type the code from the customer’s receipt, or scan its QR code with this device’s camera.</p>
     </div>
-    <p class="hint" style="margin-top:10px">Codes never use 0, O, 1, I or L, so there’s no mix-up between look-alike letters.</p>
-  </form>
-  <div class="card card--flat">
-    <h2 class="kicker">No code?</h2>
-    <p style="margin:0">Search by <a href="/staff/find">order number, name or phone</a>. You can send the customer their receipt on WhatsApp from the order page. Only the owner can hand over without a code.</p>
+    <%- include('../partials/flash') %>
+    <% if (done) { %><p class="note note--ok" role="status">Handed over to <%= done.customer_name.split(' ')[0] %> at <%= clock(done.collected_at) %>.</p><% } %>
+    <form class="pickup-form" method="get" action="/staff/pickup" role="search" aria-label="Pickup code">
+      <label for="code">Pickup code</label>
+      <input id="code" class="code-input" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABC-123" required value="<%= match ? '' : code %>" <%- error ? 'aria-invalid="true" aria-describedby="code-err"' : '' %> <%= match ? '' : 'autofocus' %>>
+      <% if (error) { %><p class="inline-error" id="code-err"><%= error %></p><% } %>
+      <div class="row-actions"><button class="btn" type="submit">Find order</button><a class="btn--quiet" href="/staff/find">Search by name or phone instead</a></div>
+    </form>
+
+    <% if (match) { const o = match; const first = o.customer_name.split(' ')[0]; %>
+    <section class="match" aria-labelledby="match-h">
+      <p class="meta">Order <span class="num">#<%= o.number %></span> · <%- include('../partials/status', { s: o.status }) %></p>
+      <h2 class="match__who" id="match-h"><%= o.customer_name %></h2>
+      <p class="meta num"><%= displayPhone(o.customer_phone) %></p>
+      <% if (o.attention && (o.status === 'paid' || o.status === 'ready')) { %>
+        <p class="order__state is-stop">The owner needs to check this order before it is handed over.</p>
+        <p><a class="btn--quiet" href="/staff/orders/<%= o.id %>">Open order</a></p>
+      <% } else if (o.status === 'ready') { %>
+        <form method="post" action="/staff/orders/<%= o.id %>/collect" data-allticks style="margin-top:24px">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="code" value="<%= o.code %>">
+          <input type="hidden" name="from" value="pickup">
+          <span class="field-label">Check each item with <%= first %></span>
+          <div class="picklist">
+            <% items.forEach(function (i, n) { %><label class="check"><input type="checkbox" name="check" value="<%= n %>" required><b><%= i.qty %> ×</b><span><%= i.name %><span class="hint"><%= i.level %></span></span></label><% }) %>
+            <label class="check"><input type="checkbox" name="receipt" value="yes" required><b></b><span>Receipt given <span class="hint"><a href="/staff/orders/<%= o.id %>/receipt" target="_blank" rel="noopener">Print the receipt</a></span></span></label>
+          </div>
+          <p class="tickcount" data-tickcount aria-live="polite"></p>
+          <button class="btn btn--big" type="submit">Hand over to <%= first %></button>
+        </form>
+      <% } else if (o.status === 'paid') { %>
+        <p class="order__state is-wait">This order hasn’t been bagged yet.</p>
+        <p><a class="btn--quiet" href="/staff/orders/<%= o.id %>?code=<%= encodeURIComponent(o.code) %>">Open order</a></p>
+      <% } else if (o.status === 'collected') { %>
+        <p class="order__state is-stop">Already handed over <%= when(o.collected_at) %><%= o.collected_by ? ' by ' + o.collected_by : '' %>. Don’t hand it over again.</p>
+      <% } else { %>
+        <p class="order__state is-stop"><%= STATUS_LABEL[o.status] %>. Don’t hand anything over.</p>
+      <% } %>
+      <% if (o.status !== 'ready') { %>
+      <table class="lines" style="margin-top:16px"><tbody><% items.forEach(function (i) { %><tr><td class="qty"><%= i.qty %></td><td><%= i.name %><small><%= i.level %></small></td></tr><% }) %></tbody></table>
+      <% } %>
+    </section>
+    <% } %>
   </div>
 </div>
 <%- include('../partials/bottom') %>

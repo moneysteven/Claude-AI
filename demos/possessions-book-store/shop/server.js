@@ -13,8 +13,8 @@ const { STATUS_LINE } = require('./lib/receipts');
 const { icon, STATUS_ICON } = require('./lib/icons');
 
 const STATUS_LABEL = {
-  pending: 'Awaiting payment', paid: 'To prepare', ready: 'Ready for pickup', collected: 'Collected',
-  cancelled: 'Cancelled', expired: 'Expired (unpaid)', refunded: 'Refunded',
+  pending: 'Not paid yet', paid: 'To prepare', ready: 'Bagged', collected: 'Handed over',
+  cancelled: 'Cancelled', expired: 'Expired, not paid', refunded: 'Refunded',
 };
 
 // what customers see (staff wording like "To prepare" means nothing to them)
@@ -67,7 +67,7 @@ function createApp({ db, cfg = defaultCfg }) {
   app.use(auth.loadUser(db));
   app.use((req, res, next) => {
     Object.assign(res.locals, {
-      cfg, shop: cfg.shop, money: (c) => util.money(c, cfg.currency), when: util.when, ago: util.ago,
+      cfg, shop: cfg.shop, money: (c) => util.money(c, cfg.currency), when: util.when, ago: util.ago, rel: util.rel, relLower: util.relLower, clock: util.clock, pl: util.pl,
       displayPhone: util.displayPhone, STATUS_LABEL, CUSTOMER_STATUS, STATUS_LINE, EVENT_LABEL, icon, STATUS_ICON,
       testMode: cfg.paymentProvider === 'test', path: req.path, query: req.query,
     });

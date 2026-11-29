@@ -23,10 +23,33 @@ const jmToday = () => jmDay(now());
 // UTC instant at which a Jamaica calendar day ("YYYY-MM-DD") starts
 const jmDayStartIso = (day) => new Date(Date.parse(day + 'T00:00:00.000Z') - JM_OFFSET_MS).toISOString();
 const addDays = (day, n) => new Date(Date.parse(day + 'T00:00:00.000Z') + n * 86400000).toISOString().slice(0, 10);
-const fmt = new Intl.DateTimeFormat('en-JM', { timeZone: 'America/Jamaica', dateStyle: 'medium', timeStyle: 'short' });
+const fmtDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Jamaica', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const fmtDay = new Intl.DateTimeFormat('en-JM', { timeZone: 'America/Jamaica', weekday: 'short', day: 'numeric', month: 'short' });
-const when = (iso) => (iso ? fmt.format(new Date(iso)) : '');
+// "Sat 28 Nov 2026, 7:21 AM" (Jamaica time), defined below once the clock format exists
+const when = (iso) => (iso ? `${fmtDate.format(new Date(iso)).replace(',', '')}, ${clock(iso)}` : '');
 const dayLabel = (day) => fmtDay.format(new Date(day + 'T12:00:00.000Z'));
+// "10:42 AM" in Jamaica time
+const fmtClock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Jamaica', hour: 'numeric', minute: '2-digit' });
+const fmtShort = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Jamaica', weekday: 'short', day: 'numeric', month: 'short' });
+const clock = (iso) => (iso ? fmtClock.format(new Date(iso)) : '');
+// "just now", "12 minutes ago", "5 hours ago", "Yesterday, 3:15 PM", "Thu 26 Nov, 3:15 PM"
+function rel(iso) {
+  if (!iso) return '';
+  const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
+  if (s < 60) return 'just now';
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} minute${m === 1 ? '' : 's'} ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} hour${h === 1 ? '' : 's'} ago`;
+  const day = jmDay(iso);
+  if (day === addDays(jmToday(), -1)) return `Yesterday, ${clock(iso)}`;
+  return `${fmtShort.format(new Date(iso)).replace(',', '')}, ${clock(iso)}`;
+}
+// the same, for use mid-sentence ("placed yesterday, 3:15 PM")
+const relLower = (iso) => { const r = rel(iso); return /^(Yesterday|Just)/.test(r) ? r[0].toLowerCase() + r.slice(1) : r; };
+// "1 item", "3 items"
+const pl = (n, word, many) => `${n} ${n === 1 ? word : many || word + 's'}`;
+
 function ago(iso) {
   if (!iso) return '';
   const s = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
@@ -70,6 +93,6 @@ const clean = (s, max = 200) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g
 const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
 module.exports = {
-  money, parseMoney, now, jmDay, jmToday, jmDayStartIso, addDays, when, dayLabel, ago,
+  money, parseMoney, now, jmDay, jmToday, jmDayStartIso, addDays, when, dayLabel, ago, rel, relLower, clock, pl,
   newPickupCode, normalizeCode, randomToken, normalizePhone, displayPhone, waLink, validEmail, clean, slug,
 };

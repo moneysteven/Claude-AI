@@ -39,18 +39,18 @@
   <% } %>
 
   <section class="card" style="margin-top:18px" aria-labelledby="h-sum">
-    <div class="spread"><h2 id="h-sum" style="margin:0">Order #<%= o.number %></h2><span class="st st--<%= o.status %>"><%- icon(STATUS_ICON[o.status] || 'info') %><%= CUSTOMER_STATUS[o.status] %></span></div>
+    <div class="spread"><h1 id="h-sum" style="margin:0;font-size:24px">Order #<%= o.number %></h1><span class="st st--<%= o.status %>"><%- icon(STATUS_ICON[o.status] || 'info') %><%= CUSTOMER_STATUS[o.status] %></span></div>
     <p class="muted" style="margin:4px 0 12px">For <%= o.customer_name %> · <%= displayPhone(o.customer_phone) %></p>
     <table class="lines">
       <thead><tr><th scope="col">Qty</th><th scope="col">Item</th><th scope="col" class="r">Amount</th></tr></thead>
       <tbody><% items.forEach(function (i) { %><tr><td class="qty"><%= i.qty %></td><td><%= i.name %><small class="muted"><%= i.level %> · <%= money(i.unit_cents) %> each</small></td><td class="r num"><%= money(i.line_cents) %></td></tr><% }) %></tbody>
-      <tfoot><tr><td></td><td><%= units %> item(s) · <%= ['paid','ready','collected'].includes(o.status) ? 'paid' : 'total' %></td><td class="r num"><%= money(o.total_cents) %></td></tr></tfoot>
+      <tfoot><tr><td></td><td><%= pl(units, 'item') %> · <%= ['paid','ready','collected'].includes(o.status) ? 'paid' : 'total' %></td><td class="r num"><%= money(o.total_cents) %></td></tr></tfoot>
     </table>
   </section>
 
   <% if (o.status === 'paid' || o.status === 'ready') { %>
   <section class="card card--flat" aria-labelledby="h-where">
-    <h3 id="h-where">Where to collect</h3>
+    <h2 id="h-where" class="h-small">Where to collect</h2>
     <p style="margin:0"><strong><%= shop.name %></strong><br><%= shop.directions %>.<br><%= shop.address %></p>
     <p style="margin:10px 0 0">Questions: <a href="tel:<%= shop.phoneTel %>"><%= shop.phone %></a> or <a href="<%= shop.whatsappLink %>">WhatsApp <%= shop.whatsapp %></a>.</p>
   </section>

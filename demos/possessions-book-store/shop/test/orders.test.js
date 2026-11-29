@@ -145,3 +145,16 @@ test('helpers: codes, phones, money', () => {
   assert.equal(parseMoney('abc'), null);
   assert.equal(money(125050), 'J$1,250.50');
 });
+
+test('items nobody has counted yet say "Ask us" and cannot be ordered online', () => {
+  const { db, maths } = fresh();
+  db.prepare('UPDATE products SET counted = 0 WHERE id = ?').run(maths.id);
+  const site = catalog.siteStock(db, cfg, { categories: [] });
+  const row = site.items.find((i) => i.id === maths.id);
+  assert.equal(row.status, 'ask');
+  assert.equal(row.price, 0, 'no price shown until counted');
+  assert.throws(() => orders.createOrder(db, cfg, { lines: [{ id: maths.id, qty: 1 }], customer }), orders.OrderError);
+  catalog.setShelfCount(db, maths.id, 5, 0, 'Andrea'); // counting it makes it orderable
+  assert.equal(catalog.siteStock(db, cfg).items.find((i) => i.id === maths.id).status, 'in');
+  assert.equal(orders.createOrder(db, cfg, { lines: [{ id: maths.id, qty: 1 }], customer }).status, 'pending');
+});

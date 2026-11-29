@@ -13,24 +13,35 @@ const { normalizePhone, validEmail, clean } = require('../lib/util');
 const router = express.Router();
 
 // ---- the website, with the live stock list (and prices) swapped into the page
+const DATA_RE = /(<script type="application\/json" id="stock-data">)([\s\S]*?)(<\/script>)/;
 let siteHtml = null;
+let siteBase = {};
 let siteMtime = 0;
 function sitePage(cfg) {
   const file = path.join(cfg.siteDir, 'index.html');
   const m = fs.statSync(file).mtimeMs;
-  if (!siteHtml || m !== siteMtime) { siteHtml = fs.readFileSync(file, 'utf8'); siteMtime = m; }
+  if (!siteHtml || m !== siteMtime) {
+    siteHtml = fs.readFileSync(file, 'utf8');
+    siteMtime = m;
+    // categories, services, sources and levels come from the built page; items come from the database
+    try {
+      const { items, ...rest } = JSON.parse((DATA_RE.exec(siteHtml) || [])[2] || '{}');
+      siteBase = rest;
+    } catch { siteBase = {}; }
+  }
   return siteHtml;
 }
 router.get(['/', '/index.html'], (req, res) => {
   if (req.path === '/index.html') return res.redirect(301, '/');
   const { db, cfg } = req.app.locals;
-  const json = JSON.stringify(catalog.siteStock(db, cfg)).replace(/</g, '\\u003c');
-  const html = sitePage(cfg).replace(/(<script type="application\/json" id="stock-data">)[\s\S]*?(<\/script>)/, (m, a, b) => a + json + b);
-  res.set('Cache-Control', 'no-store').type('html').send(html);
+  const html = sitePage(cfg);
+  const json = JSON.stringify(catalog.siteStock(db, cfg, siteBase)).replace(/</g, '\\u003c');
+  res.set('Cache-Control', 'no-store').type('html').send(html.replace(DATA_RE, (m, a, b, c) => a + json + c));
 });
 router.get('/api/stock', (req, res) => {
   const { db, cfg } = req.app.locals;
-  res.set('Cache-Control', 'no-store').json(catalog.siteStock(db, cfg));
+  sitePage(cfg);
+  res.set('Cache-Control', 'no-store').json(catalog.siteStock(db, cfg, siteBase));
 });
 
 // ---- checkout
