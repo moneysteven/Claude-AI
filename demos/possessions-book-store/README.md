@@ -38,7 +38,7 @@ tilt, the objects still drift and follow a finger or mouse.
 | 3D header | Three.js. Every object is built in code: book stack, open book with a turning page, pencil, fountain pen, reading glasses, ruler, loose pages and dust motes, all in warm "library lamp" lighting. No model or photo downloads. |
 | Wordmark | "POSSESSIONS" (Playfair Display) and "Book Store" (Pinyon Script) are outlined to SVG paths with a gold-foil gradient, an emboss filter, extrusion and a passing sheen. They stay crisp at any resolution and cause no font flash. |
 | Sections | About, What We Sell (3D book spines), Back to School (booklist call to action), In Stock (searchable stock list), Visit (Google Map), Contact, Footer. Elements reveal as you scroll using IntersectionObserver. |
-| In Stock | A card-catalogue cabinet: school-level index tabs on a mahogany drawer, category chips with live counts, search ("maths", "CSEC", "exercise books"), sorting and "in stock only". Results sit on labelled shelves per level, each item on a catalogue card with a book cover coloured by subject and an In stock / Few left / Out of stock status. Code: `src/stock.js`. |
+| In Stock | A card-catalogue cabinet: school-level index tabs on a mahogany drawer, category chips with live counts, search by title, author, subject, level or ISBN (with suggestions as you type), sorting and "hide out of stock". Results sit on labelled shelves per level. Each card shows the book cover big (or an illustrated cover), the title, author and level, a price line and "Ask if it's in". Code: `src/stock.js`, `src/suggest.js`. |
 | My Booklist | Parents tap "Add to list" on any item. A "My booklist" button then opens their list, which they can email to the shop (it pre-fills an email) or copy. The list is kept only in that person's browser (localStorage). It is an invitation to get in touch, not an order or reservation. |
 
 ### Content rules followed
@@ -52,31 +52,41 @@ opening times, shop number, social links,
 prices, reviews, owner names, founding year, logo or photos of the shop.
 Anything not verified is neutral demo copy that makes no factual claims.
 
-The stock list currently holds **sample entries only**. They are generic
-items (for example "Mathematics textbook · CSEC"), not real titles. Each card
-is tagged "Sample", and a notice above the list says these are not the
-shop's actual stock.
+The stock list is the shop's real range from the inventory research
+(`src/data/possessions-inventory.json`): 153 items, each tagged with a
+`confidence` (confirmed / likely / unverified) and a `source`. The live page
+shows only the **74 confirmed** titles. Real items never claim stock: they say
+"Ask us", every card has an "Ask if it's in" panel (call, WhatsApp, email with
+the title filled in) and a price line that reads "Price coming soon" until the
+ordering system supplies real prices. No survey prices are used anywhere.
+
+Add `?review=1` to the address (for example `http://localhost:4173/?review=1`)
+to see everything, including the 52 likely and 27 unverified items, the 18 old
+sample entries and the services still to confirm. Each one has a dashed border,
+a tag and a link to its source, so the owner can check them. Nothing from review
+mode is in the normal page.
 
 ## Updating the stock list
 
-The stock list lives in `src/data/stock.json`. Edit it, then run
-`npm run build`. Each item looks like this:
+Edit `src/data/possessions-inventory.json`, then run `npm run build`. An item:
 
 ```json
-{ "item": "Mathematics textbook", "category": "School Textbooks", "subject": "Mathematics", "level": "CSEC (Grades 10–11)", "status": "in" }
+{ "id": "sunsong-1-978-0582765559", "item": "Sunsong 1", "author": "Pamela Mordecai, Edited by Grace Walker Gordon", "isbn": "978-0582765559",
+  "category": "Literature & Set Texts", "subject": "English Literature", "level": "Secondary (Grades 7–11)",
+  "status": "ask", "confidence": "confirmed", "source": "cac-2025", "sample": false,
+  "image": "product-images/sunsong-1.webp", "image_match": "exact" }
 ```
 
-- `category` must be one of `School Textbooks`, `Workbooks`, `Stationery`
-  or `Gifts`, to match the filter buttons.
-- `level` should be one of the values in the `levels` list at the top of the
-  file. That list fills the level filter. Items with `All levels` show under
-  every level.
-- `status` is `in` (In stock), `low` (Few left) or `out` (Out of stock).
-- When the list holds the shop's real stock, set `"sample": false`. That
-  removes the demo notice and the "Sample" tags.
+- To show an item on the live page, set `"confidence": "confirmed"`.
+- `category` and `level` must match the `categories` and `levels` lists in the
+  file (they fill the chips and tabs).
+- Covers live in `src/static/product-images/`. Only `"image_match": "exact"`
+  covers show on the live page. After changing any cover, run
+  `node scripts/check-images.mjs`. It checks every cover against the mapping
+  table in `src/data/image-map.md` and prints PASS or FAIL.
 
-Search also covers subject and level, so "maths" finds Mathematics and
-"CXC" finds CSEC items.
+With the ordering system (`shop/`), the shop's database replaces the items, and
+the owner sets prices and counts in the dashboard instead.
 
 ### Performance notes
 

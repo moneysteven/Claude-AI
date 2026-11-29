@@ -1531,3 +1531,11 @@ p .link::after { transform: scaleX(1); opacity: .5; }
   .ccard__title { font-size: .98rem; }
   .ccard__acts .ccard__ask, .ccard__acts .ccard__add { padding: 0 6px; letter-spacing: .06em; font-size: .6rem; }
 }
+/* covers can never spill: fixed pixel limits (no percentage heights for any browser to
+   resolve differently), each card and cover box clips its own contents */
+.catalog > li { min-width: 0; }
+.ccard { min-width: 0; overflow: hidden; }
+.ccard__cover { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; }
+.ccard__photo { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-width: 0; }
+.ccard__photo img { width: auto; height: auto; max-width: 100%; max-height: 192px; }
+@media (max-width: 559px) { .ccard__photo img { max-height: 160px; } }
