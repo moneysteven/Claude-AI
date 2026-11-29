@@ -6,3 +6,4 @@ qa/lighthouse/*.html
 .DS_Store
 *.log
 standalone/
+qa/video/.tmp-*/
