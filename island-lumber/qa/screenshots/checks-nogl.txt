@@ -1,0 +1,28 @@
+nogl    desktop 01-preloader-draw (held at 1000 ms)
+nogl    desktop 02-kerf-split    (held at 2600 ms)
+nogl    desktop 03-hero-year     scrollWidth=1440/1440
+nogl    desktop 04-walk-p10      scrollWidth=1440/1440
+nogl    desktop 04-walk-p50      scrollWidth=1440/1440
+nogl    desktop 04-walk-p90      scrollWidth=1440/1440
+nogl    desktop 05-odometer-1975 scrollWidth=1440/1440
+nogl    desktop 05-odometer-2026 scrollWidth=1440/1440
+nogl    desktop 06-yard-midway   scrollWidth=1440/1440
+nogl    desktop 07-free          scrollWidth=1440/1440
+nogl    desktop 08-rail-drag     scrollWidth=1440/1440
+nogl    desktop 09-map-glow      scrollWidth=1440/1440
+nogl    desktop 10-footer        scrollWidth=1440/1440
+nogl    desktop mode=full console errors: none
+nogl    mobile  01-preloader-draw (held at 1000 ms)
+nogl    mobile  02-kerf-split    (held at 2600 ms)
+nogl    mobile  03-hero-year     scrollWidth=390/390
+nogl    mobile  04-walk-p10      scrollWidth=390/390
+nogl    mobile  04-walk-p50      scrollWidth=390/390
+nogl    mobile  04-walk-p90      scrollWidth=390/390
+nogl    mobile  05-odometer-1975 scrollWidth=390/390
+nogl    mobile  05-odometer-2026 scrollWidth=390/390
+nogl    mobile  06-yard-midway   scrollWidth=390/390
+nogl    mobile  07-free          scrollWidth=390/390
+nogl    mobile  08-rail-drag     scrollWidth=390/390
+nogl    mobile  09-map-glow      scrollWidth=390/390
+nogl    mobile  10-footer        scrollWidth=390/390
+nogl    mobile  mode=touch console errors: none

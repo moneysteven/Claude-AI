@@ -1,0 +1,22 @@
+reduced desktop 01-preloader-draw (held at 1000 ms)
+reduced desktop 02-kerf-split    (held at 2600 ms)
+reduced desktop 03-hero-year     scrollWidth=1440/1440
+reduced desktop 04-walk-stills   scrollWidth=1440/1440
+reduced desktop 05-years-list    scrollWidth=1440/1440
+reduced desktop 06-yard-midway   scrollWidth=1440/1440
+reduced desktop 07-free          scrollWidth=1440/1440
+reduced desktop 08-rail-drag     scrollWidth=1440/1440
+reduced desktop 09-map-glow      scrollWidth=1440/1440
+reduced desktop 10-footer        scrollWidth=1440/1440
+reduced desktop mode=reduced console errors: none
+reduced mobile  01-preloader-draw (held at 1000 ms)
+reduced mobile  02-kerf-split    (held at 2600 ms)
+reduced mobile  03-hero-year     scrollWidth=390/390
+reduced mobile  04-walk-stills   scrollWidth=390/390
+reduced mobile  05-years-list    scrollWidth=390/390
+reduced mobile  06-yard-midway   scrollWidth=390/390
+reduced mobile  07-free          scrollWidth=390/390
+reduced mobile  08-rail-drag     scrollWidth=390/390
+reduced mobile  09-map-glow      scrollWidth=390/390
+reduced mobile  10-footer        scrollWidth=390/390
+reduced mobile  mode=reduced console errors: none

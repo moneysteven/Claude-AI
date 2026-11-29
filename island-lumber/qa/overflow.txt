@@ -1,0 +1,32 @@
+PASS   360  /            scrollWidth=360 layout=360
+PASS   360  /products/   scrollWidth=360 layout=360
+PASS   360  /pro/        scrollWidth=360 layout=360
+PASS   360  /careers/    scrollWidth=360 layout=360
+PASS   360  /404.html    scrollWidth=360 layout=360
+PASS   390  /            scrollWidth=390 layout=390
+PASS   390  /products/   scrollWidth=390 layout=390
+PASS   390  /pro/        scrollWidth=390 layout=390
+PASS   390  /careers/    scrollWidth=390 layout=390
+PASS   390  /404.html    scrollWidth=390 layout=390
+PASS   768  /            scrollWidth=768 layout=768
+PASS   768  /products/   scrollWidth=768 layout=768
+PASS   768  /pro/        scrollWidth=768 layout=768
+PASS   768  /careers/    scrollWidth=768 layout=768
+PASS   768  /404.html    scrollWidth=768 layout=768
+PASS  1024  /            scrollWidth=1009 layout=1009
+PASS  1024  /products/   scrollWidth=1009 layout=1009
+PASS  1024  /pro/        scrollWidth=1009 layout=1009
+PASS  1024  /careers/    scrollWidth=1009 layout=1009
+PASS  1024  /404.html    scrollWidth=1009 layout=1009
+PASS  1440  /            scrollWidth=1425 layout=1425
+PASS  1440  /products/   scrollWidth=1425 layout=1425
+PASS  1440  /pro/        scrollWidth=1425 layout=1425
+PASS  1440  /careers/    scrollWidth=1425 layout=1425
+PASS  1440  /404.html    scrollWidth=1425 layout=1425
+PASS  1920  /            scrollWidth=1905 layout=1905
+PASS  1920  /products/   scrollWidth=1905 layout=1905
+PASS  1920  /pro/        scrollWidth=1905 layout=1905
+PASS  1920  /careers/    scrollWidth=1905 layout=1905
+PASS  1920  /404.html    scrollWidth=1905 layout=1905
+
+All widths pass: no horizontal overflow, 44 px targets on phones.

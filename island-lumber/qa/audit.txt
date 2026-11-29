@@ -1,0 +1,52 @@
+PASS  /  no "[Owner" text visible
+PASS  /  owner notes kept as HTML comments
+      12 comments, 11 elements marked for ?review=1
+PASS  /  one H1
+      found 1
+PASS  /  no skipped heading levels
+PASS  /  every image has alt text (decorative ones empty)
+PASS  /  every image comes from the graded media (or the seal)
+PASS  /  JSON-LD: verified fields only, exact values, no rating or price
+PASS  /products/  no "[Owner" text visible
+PASS  /products/  owner notes kept as HTML comments
+      4 comments, 3 elements marked for ?review=1
+PASS  /products/  one H1
+      found 1
+PASS  /products/  no skipped heading levels
+PASS  /products/  every image has alt text (decorative ones empty)
+PASS  /products/  every image comes from the graded media (or the seal)
+PASS  /pro/  no "[Owner" text visible
+PASS  /pro/  owner notes kept as HTML comments
+      4 comments, 3 elements marked for ?review=1
+PASS  /pro/  one H1
+      found 1
+PASS  /pro/  no skipped heading levels
+PASS  /pro/  every image has alt text (decorative ones empty)
+PASS  /pro/  every image comes from the graded media (or the seal)
+PASS  /careers/  no "[Owner" text visible
+PASS  /careers/  owner notes kept as HTML comments
+      3 comments, 2 elements marked for ?review=1
+PASS  /careers/  one H1
+      found 1
+PASS  /careers/  no skipped heading levels
+PASS  /careers/  every image has alt text (decorative ones empty)
+PASS  /careers/  every image comes from the graded media (or the seal)
+PASS  /404.html  no "[Owner" text visible
+PASS  /404.html  owner notes kept as HTML comments
+      1 comments, 0 elements marked for ?review=1
+PASS  /404.html  one H1
+      found 1
+PASS  /404.html  no skipped heading levels
+PASS  /404.html  every image has alt text (decorative ones empty)
+PASS  /404.html  every image comes from the graded media (or the seal)
+PASS  visible text is all from section 4 copy, the site facts or interface labels
+PASS  no banned words
+PASS  at most one em dash on the site
+      found 0
+PASS  every copy string appears in the brief verbatim (148 strings; curly quotes normalised)
+PASS  all 16 photos graded through media-source/grade/ilco-polpis-light.cube
+PASS  both video posters graded
+PASS  text contrast meets WCAG AA (4.5:1) on every ground
+      cream fg 12.65 · cream fg2 5.34 · cream label 5.49 · paper fg 11.69 · paper fg2 4.93 · paper label 5.08 · ink fg 12.65 · ink fg2 7.65 · ink label 7.65 · forest fg 9.28 · forest fg2 5.89 · forest label 5.89 · dusk fg 11.06 · dusk fg2 4.67 · dusk label 4.81 · night fg 15.40 · night fg2 9.32 · night label 9.32 · harbor link/focus on cream 5.90 · cedar error text on cream 5.49 · ink headline on the rings (lightest wood) 11.38 · ink on the rings (latewood mix) 8.51
+
+All audit checks passed
