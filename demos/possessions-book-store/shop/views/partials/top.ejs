@@ -18,7 +18,7 @@
   ] : [
     ['/staff/home', 'home', 'Home'], ['/staff', 'bag', 'Orders'], ['/staff/pickup', 'hand', 'Pickup'], ['/staff/find', 'search', 'Find'], ['/staff/shift', 'clock', 'My shift'], ['/staff/announcements', 'megaphone', 'Announcements'],
   ];
-  const isHere = (href) => href === '/staff' ? (path === '/staff' || path.startsWith('/staff/orders')) : href === '/owner' ? path === '/owner' : (path === href || path.startsWith(href + '/'));
+  const isHere = (href) => href === '/staff' ? (path === '/staff' || path.startsWith('/staff/orders')) : href === '/owner' ? (path === '/owner' || path.startsWith('/owner/orders')) : (path === href || path.startsWith(href + '/'));
   const hasExtras = navItems.some((n) => n[3]);
 %><!doctype html>
 <html lang="en-JM" class="no-js">

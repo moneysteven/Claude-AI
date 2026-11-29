@@ -64,7 +64,8 @@
     var href = a.getAttribute('href');
     if (a.target || a.hasAttribute('download') || !/^\/(staff|owner)(\/|$|\?)/.test(href) || /format=csv|\.pdf|\/receipt|\/label/.test(href) || a.hasAttribute('data-order')) return;
     e.preventDefault();
-    var go = function () { location.href = href; };
+    var went = false;
+    var go = function () { if (went) return; went = true; location.href = href; };
     var anim = view.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
     anim.onfinish = go;
     setTimeout(go, 400);

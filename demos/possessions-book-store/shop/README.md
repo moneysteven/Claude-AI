@@ -114,7 +114,7 @@ four marked places against Fygaro's developer documentation:
 Then set `PAYMENT_PROVIDER=fygaro`, `FYGARO_API_BASE_URL`, `FYGARO_API_KEY` and
 `FYGARO_WEBHOOK_SECRET`. Try one real small order and refund it before announcing it.
 Money from card payments goes from Fygaro to the shop's bank account. Use
-**Owner → Money → Download spreadsheet** to match each payout to its orders.
+**Owner → Money → Every order and payment** (or its spreadsheet) to match each payout to its orders.
 
 ## Staff dashboard at a glance
 
@@ -124,7 +124,7 @@ The glass dashboard, clock-in kiosk, shifts, timesheets and announcements are de
 
 | Screen | What it's for |
 | --- | --- |
-| Orders | To prepare, then Bagged, then Handed over today. Click an order to open it in a side panel (a bottom sheet on phones). Checks for new orders every 15 seconds. New ones slide into place with a soft highlight, and nothing covers the list. |
+| Orders | To prepare, then Bagged, then Handed over today. Click an order to open it in a side panel (a bottom sheet on phones). New paid orders appear by themselves within a second, with a 15-second check as a backup. They slide into place with a soft highlight, and nothing covers the list. |
 | Pickup | Type or scan the customer's code. The order shows right there with "Hand over to [name]". |
 | Find | Search by order number, name or the last 4 digits of the phone, as you type. |
 | Stock count | Count what is on the shelf. Use + and − on phones. "Saved" appears beside the row. |
@@ -148,7 +148,7 @@ Keyboard: `/` Find, `P` Pickup, `J`/`K` move between orders, `Enter` opens one,
   and stock), `auth`, `metrics` (owner numbers), `receipts` (PDF and QR), `mail`, `payments/`
 - `routes/`: `public` (website, checkout, order pages), `staff`, `owner`, `webhooks`
 - `views/`: EJS templates (`staff/_order.ejs` is shared by the panel and the order page)
-- `public/`: `dash.css` (dashboards), `app.css` (customer pages), small scripts, fonts
-  (Newsreader and Source Sans 3, SIL Open Font License)
+- `public/`: `glass.css` and `glass.js` (dashboards), `app.css` (customer pages), small scripts,
+  backgrounds and fonts (Jost and Cormorant Garamond, SIL Open Font License)
 - `scripts/seed-demo.js`: inventory import and demo data
 - `test/`: `node:test` tests for the order rules and the full HTTP flow

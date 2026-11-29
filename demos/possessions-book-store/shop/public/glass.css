@@ -107,6 +107,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
 .card--sm { border-radius: var(--r-card-sm); }
 .card--flat { background: transparent; border-color: transparent; padding: 0; }
 .card + .card { margin-top: var(--gap); }
+:is(.grid, .stats, .hero-fig, .tiles) > :is(.card, .field) + :is(.card, .field) { margin-top: 0; } /* side by side in a grid: the gap already spaces them */
 .card > h2, .card > .card__head { margin-bottom: 16px; }
 .card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .card__title, .card > h2 { font: 600 16px/24px var(--sans); color: var(--ink); }
@@ -269,6 +270,7 @@ select option { color: #0C2219; background: #FFF9E4; }
 .code-input::placeholder { letter-spacing: .12em; }
 .checks, .picklist { display: grid; gap: 8px; }
 .check { display: flex; gap: 12px; align-items: flex-start; min-height: 52px; padding: 14px 16px; margin: 0; border-radius: 16px; background: var(--field); font-weight: 400; cursor: pointer; transition: background-color 200ms ease; }
+.stack > * + .check { margin-top: 16px; } /* a tick row inside a form keeps the form's spacing */
 .check:has(input:checked) { background: var(--card-strong); }
 .check input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--green-700); }
 .g[data-mode="evening"] .check input { accent-color: var(--gold-300); }

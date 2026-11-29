@@ -10,7 +10,10 @@
       <h1>Overview</h1>
       <p>Online sales, paid orders and what needs you. Jamaica time.</p>
     </div>
-    <a class="btn btn--ghost btn--sm" href="/owner/orders?range=30&format=csv"><%- icon('download') %>Spreadsheet, last 30 days</a>
+    <div class="row-actions">
+      <a class="btn btn--sm" href="/owner/orders?range=30"><%- icon('table') %>Every order and payment</a>
+      <a class="btn btn--ghost btn--sm" href="/owner/orders?range=30&format=csv"><%- icon('download') %>Spreadsheet, last 30 days</a>
+    </div>
   </div>
 
   <% if (m.attention.length || m.oldUncollected.length) { %>
