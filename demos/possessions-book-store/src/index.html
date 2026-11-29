@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Possessions Book Store · Savanna-la-Mar, Jamaica — Demo preview</title>
-<meta name="description" content="Possessions Book Store, upstairs in In-Thing Plaza, 44 Beckford Street, Savanna-la-Mar, Westmoreland, Jamaica. School textbooks (including CSEC / CXC titles), workbooks, stationery and gifts, plus printing and laminating, with binding coming soon. Call (876) 918-1433.">
+<meta name="description" content="Possessions Book Store, upstairs in In-Thing Plaza, 44 Beckford Street, Savanna-la-Mar, Westmoreland, Jamaica. School textbooks (including CSEC / CXC titles), workbooks, literature set texts, dictionaries and atlases, stationery, art and craft supplies and gifts, plus printing and laminating, with binding coming soon. Call (876) 918-1433.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0c2219">
 <meta name="color-scheme" content="light">
@@ -19,7 +19,7 @@ try{if(/[?&]intro\b/.test(location.search)||location.hash==='#intro')sessionStor
 h.className=c+(play?' intro-on':' intro-off');})(document);
 </script>
 <style>@@CSS@@</style>
-<link rel="preload" href="img/wm-mask.svg" as="image" type="image/svg+xml" fetchpriority="high">
+<link rel="preload" href="img/wm-mask.svg" as="image" type="image/svg+xml" crossorigin fetchpriority="high">
 <script defer src="@@SCENE_SRC@@" fetchpriority="high"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BookStore","name":"Possessions Book Store","telephone":["+1-876-918-1433","+1-658-213-0349"],"email":"possessionsbookshop@gmail.com","address":{"@type":"PostalAddress","streetAddress":"In-Thing Plaza, 44 Beckford Street","addressLocality":"Savanna-la-Mar","addressRegion":"Westmoreland","addressCountry":"JM"}}</script>
 </head>
@@ -184,61 +184,114 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
     <div class="sell__copy">
       <p class="eyebrow eyebrow--gold rv">Chapter II <span aria-hidden="true">·</span> What We Sell</p>
       <h2 class="h2 h2--light rv" id="sell-h" style="--d:.08s">On our <em>shelves</em></h2>
-      <p class="sell__lede rv" style="--d:.16s">Textbooks, workbooks, stationery and gifts, all under one roof, upstairs in In-Thing Plaza.</p>
+      <p class="sell__lede rv" style="--d:.16s">School textbooks and workbooks, literature set texts, dictionaries and atlases, stationery, art and craft supplies, and gifts, all under one roof, upstairs in In-Thing Plaza.</p>
     </div>
 
     <ol class="stack">
-      <li class="spine spine--mahog rv rv--from-l" style="--d:.05s;--w:96%;--x:1%;--z:4">
-        <div class="spine__box">
-          <span class="spine__top" aria-hidden="true"></span>
-          <div class="spine__face">
-            <svg class="spine__icon" width="30" height="30" aria-hidden="true"><use href="#i-book"/></svg>
-            <div class="spine__txt">
-              <h3 class="spine__title">School Textbooks</h3>
-              <p class="spine__sub">Including CSEC / CXC titles</p>
+      <li class="spine spine--mahog rv rv--from-l" style="--d:0.05s;--w:96%;--x:1%;--z:7">
+        <a class="spine__link" href="#in-stock" data-cat="School Textbooks">
+          <div class="spine__box">
+            <span class="spine__top" aria-hidden="true"></span>
+            <div class="spine__face">
+              <svg class="spine__icon" width="30" height="30" aria-hidden="true"><use href="#i-book"/></svg>
+              <div class="spine__txt">
+                <h3 class="spine__title">School Textbooks</h3>
+                <p class="spine__sub">Including CSEC / CXC titles</p>
+              </div>
+              <span class="spine__vol" aria-hidden="true">Vol. I</span>
             </div>
-            <span class="spine__vol" aria-hidden="true">Vol. I</span>
           </div>
-        </div>
+        </a>
       </li>
-      <li class="spine spine--green rv rv--from-r" style="--d:.15s;--w:90%;--x:5%;--z:3">
-        <div class="spine__box">
-          <span class="spine__top" aria-hidden="true"></span>
-          <div class="spine__face">
-            <svg class="spine__icon" width="30" height="30" aria-hidden="true"><use href="#i-workbook"/></svg>
-            <div class="spine__txt">
-              <h3 class="spine__title">Workbooks</h3>
-              <p class="spine__sub">For practice &amp; revision</p>
+      <li class="spine spine--green rv rv--from-r" style="--d:0.15s;--w:90%;--x:5%;--z:6">
+        <a class="spine__link" href="#in-stock" data-cat="Workbooks">
+          <div class="spine__box">
+            <span class="spine__top" aria-hidden="true"></span>
+            <div class="spine__face">
+              <svg class="spine__icon" width="30" height="30" aria-hidden="true"><use href="#i-workbook"/></svg>
+              <div class="spine__txt">
+                <h3 class="spine__title">Workbooks</h3>
+                <p class="spine__sub">Infant, primary and PEP practice</p>
+              </div>
+              <span class="spine__vol" aria-hidden="true">Vol. II</span>
             </div>
-            <span class="spine__vol" aria-hidden="true">Vol. II</span>
           </div>
-        </div>
+        </a>
       </li>
-      <li class="spine spine--cream rv rv--from-l" style="--d:.25s;--w:98%;--x:0%;--z:2">
-        <div class="spine__box">
-          <span class="spine__top" aria-hidden="true"></span>
-          <div class="spine__face">
-            <svg class="spine__icon" width="30" height="30" aria-hidden="true"><use href="#i-pencil"/></svg>
-            <div class="spine__txt">
-              <h3 class="spine__title">Stationery</h3>
-              <p class="spine__sub">The everyday essentials</p>
+      <li class="spine spine--oxb rv rv--from-l" style="--d:0.25s;--w:94%;--x:2%;--z:5">
+        <a class="spine__link" href="#in-stock" data-cat="Literature &amp; Set Texts">
+          <div class="spine__box">
+            <span class="spine__top" aria-hidden="true"></span>
+            <div class="spine__face">
+              <svg class="spine__icon" width="30" height="30" aria-hidden="true"><use href="#i-book"/></svg>
+              <div class="spine__txt">
+                <h3 class="spine__title">Literature &amp; Set Texts</h3>
+                <p class="spine__sub">Novels, plays and poetry on school lists</p>
+              </div>
+              <span class="spine__vol" aria-hidden="true">Vol. III</span>
             </div>
-            <span class="spine__vol" aria-hidden="true">Vol. III</span>
           </div>
-        </div>
+        </a>
       </li>
-      <li class="spine spine--oxb rv rv--from-r" style="--d:.35s;--w:93%;--x:3%;--z:1">
-        <div class="spine__box">
-          <span class="spine__top" aria-hidden="true"></span>
-          <div class="spine__face">
-            <svg class="spine__icon" width="30" height="30" aria-hidden="true"><use href="#i-gift"/></svg>
-            <div class="spine__txt">
-              <h3 class="spine__title">Gifts</h3>
-              <p class="spine__sub">Something thoughtful to give</p>
+      <li class="spine spine--green rv rv--from-r" style="--d:0.35s;--w:98%;--x:0%;--z:4">
+        <a class="spine__link" href="#in-stock" data-cat="Dictionaries &amp; Atlases">
+          <div class="spine__box">
+            <span class="spine__top" aria-hidden="true"></span>
+            <div class="spine__face">
+              <svg class="spine__icon" width="30" height="30" aria-hidden="true"><use href="#i-book"/></svg>
+              <div class="spine__txt">
+                <h3 class="spine__title">Dictionaries &amp; Atlases</h3>
+                <p class="spine__sub">English &amp; French dictionaries, the Caribbean School Atlas</p>
+              </div>
+              <span class="spine__vol" aria-hidden="true">Vol. IV</span>
             </div>
-            <span class="spine__vol" aria-hidden="true">Vol. IV</span>
           </div>
-        </div>
+        </a>
+      </li>
+      <li class="spine spine--cream rv rv--from-l" style="--d:0.45s;--w:92%;--x:3%;--z:3">
+        <a class="spine__link" href="#in-stock" data-cat="Stationery">
+          <div class="spine__box">
+            <span class="spine__top" aria-hidden="true"></span>
+            <div class="spine__face">
+              <svg class="spine__icon" width="30" height="30" aria-hidden="true"><use href="#i-pencil"/></svg>
+              <div class="spine__txt">
+                <h3 class="spine__title">Stationery</h3>
+                <p class="spine__sub">The everyday essentials</p>
+              </div>
+              <span class="spine__vol" aria-hidden="true">Vol. V</span>
+            </div>
+          </div>
+        </a>
+      </li>
+      <li class="spine spine--teal rv rv--from-r" style="--d:0.55s;--w:97%;--x:1%;--z:2">
+        <a class="spine__link" href="#in-stock" data-cat="Art &amp; Craft Supplies">
+          <div class="spine__box">
+            <span class="spine__top" aria-hidden="true"></span>
+            <div class="spine__face">
+              <svg class="spine__icon" width="30" height="30" aria-hidden="true"><use href="#i-brush"/></svg>
+              <div class="spine__txt">
+                <h3 class="spine__title">Art &amp; Craft Supplies</h3>
+                <p class="spine__sub">Brushes, tape and craft materials for school projects</p>
+              </div>
+              <span class="spine__vol" aria-hidden="true">Vol. VI</span>
+            </div>
+          </div>
+        </a>
+      </li>
+      <li class="spine spine--oxb rv rv--from-l" style="--d:0.65s;--w:93%;--x:3%;--z:1">
+        <a class="spine__link" href="#contact" data-cat="Gifts">
+          <div class="spine__box">
+            <span class="spine__top" aria-hidden="true"></span>
+            <div class="spine__face">
+              <svg class="spine__icon" width="30" height="30" aria-hidden="true"><use href="#i-gift"/></svg>
+              <div class="spine__txt">
+                <h3 class="spine__title">Gifts</h3>
+                <p class="spine__sub">Something thoughtful to give</p>
+              </div>
+              <span class="spine__vol" aria-hidden="true">Vol. VII</span>
+            </div>
+          </div>
+        </a>
       </li>
     </ol>
 
@@ -254,7 +307,7 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
                 <h4 class="spine__title">Printing</h4>
                 <p class="spine__sub">Ask us about your printing</p>
               </div>
-              <span class="spine__vol" aria-hidden="true">Vol. V</span>
+              <span class="spine__vol" aria-hidden="true">Vol. VIII</span>
             </div>
           </div>
         </li>
@@ -267,7 +320,7 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
                 <h4 class="spine__title">Laminating</h4>
                 <p class="spine__sub">Ask us about laminating</p>
               </div>
-              <span class="spine__vol" aria-hidden="true">Vol. VI</span>
+              <span class="spine__vol" aria-hidden="true">Vol. IX</span>
             </div>
           </div>
         </li>
@@ -285,6 +338,13 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
           </div>
         </li>
       </ol>
+    </div>
+
+    <div class="counter">
+      <h3 class="sell__label rv">Also at the counter</h3>
+      <ul class="counter__list rv" id="counter-list">
+        <li class="counter__item"><h4 class="counter__name">Booklist help</h4><p class="counter__desc">Bring or send your school booklist and we will help you find what is on it.</p></li>
+      </ul>
     </div>
 
     <div class="sell__foot rv" style="--d:.1s">
@@ -334,9 +394,10 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
       <div class="stock__intro">
         <p class="eyebrow eyebrow--gold rv">Chapter IV <span aria-hidden="true">·</span> In Stock</p>
         <h2 class="h2 h2--light rv" id="stock-h" style="--d:.08s">Check what's <em>in stock</em></h2>
-        <p class="stock__lede rv" style="--d:.14s">Search the stock list by subject, level or item. Stock can change, so please call to confirm before you visit.</p>
+        <p class="stock__lede rv" style="--d:.14s">Search by title, author, subject or level.</p>
+        <p class="stock__note rv" style="--d:.18s">These are titles and supplies Possessions has carried. Stock changes from term to term, so call, WhatsApp or email to check before you come.</p>
       </div>
-      <p class="stock__notice rv" style="--d:.2s" data-sample-only><svg width="20" height="20" aria-hidden="true"><use href="#i-info"/></svg><span><strong>Demo preview.</strong> The items below are sample entries that show how the stock list will work. They are not the shop's actual stock.</span></p>
+      <p class="stock__notice rv" style="--d:.2s" data-sample-only><svg width="20" height="20" aria-hidden="true"><use href="#i-info"/></svg><span><strong>Review mode.</strong> Items with a dashed border are not confirmed yet. Live visitors only see confirmed titles.</span></p>
     </div>
 
     <form class="stock__tools rv" style="--d:.1s" role="search" aria-label="Stock list">
@@ -351,11 +412,12 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
         </div>
       </div>
       <p class="stock__try"><span>Try</span>
-        <button class="try" type="button" data-q="maths">maths</button>
-        <button class="try" type="button" data-q="english">english</button>
-        <button class="try" type="button" data-q="science">science</button>
-        <button class="try" type="button" data-q="CSEC">CSEC</button>
-        <button class="try" type="button" data-q="exercise books">exercise books</button>
+        <button class="try" type="button" data-q="PEP">PEP</button>
+        <button class="try" type="button" data-q="infant">infant</button>
+        <button class="try" type="button" data-q="Animal Farm">Animal Farm</button>
+        <button class="try" type="button" data-q="dictionary">dictionary</button>
+        <button class="try" type="button" data-q="atlas">atlas</button>
+        <button class="try" type="button" data-q="paint brushes">paint brushes</button>
       </p>
       <div class="stock__bar">
         <div class="chips" id="stock-cats" role="group" aria-label="Category"></div>
@@ -366,7 +428,7 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
             <option value="az">A to Z</option>
             <option value="avail">Available first</option>
           </select>
-          <label class="switch" for="stock-avail"><input id="stock-avail" name="avail" type="checkbox"><span class="switch__track" aria-hidden="true"><i></i></span><span>In stock only</span></label>
+          <label class="switch" for="stock-avail"><input id="stock-avail" name="avail" type="checkbox"><span class="switch__track" aria-hidden="true"><i></i></span><span>Hide out of stock</span></label>
         </div>
       </div>
     </form>
@@ -378,8 +440,8 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
         <div class="shelves" id="stock-list"></div>
         <div class="stock__empty" id="stock-empty" hidden>
           <svg width="40" height="40" aria-hidden="true"><use href="#i-search"/></svg>
-          <p class="stock__empty-h">Nothing matches that search.</p>
-          <p>Try another word or level, or call us on <a href="tel:+18769181433">(876) 918-1433</a> and we will be glad to help.</p>
+          <p class="stock__empty-h">Nothing matches that search. We may still have it, so ask us.</p>
+          <div class="ask-row" id="stock-empty-ask"></div>
           <button class="btn btn--ghost" id="stock-reset" type="button">Clear search and filters</button>
         </div>
         <button class="btn btn--ghost stock__more" id="stock-more" type="button" hidden></button>
@@ -411,6 +473,17 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
     </div>
     <p class="mylist__contact">Email <strong>possessionsbookshop@gmail.com</strong><br>call <a href="tel:+18769181433">(876) 918-1433</a> or WhatsApp <a href="https://wa.me/16582130349" target="_blank" rel="noopener">(658) 213-0349</a></p>
     <button class="mylist__clear" id="mylist-clear" type="button">Clear list</button>
+  </div>
+</dialog>
+
+<dialog class="ask" id="ask" aria-labelledby="ask-h">
+  <div class="ask__paper">
+    <button class="mylist__close" id="ask-close" type="button" aria-label="Close"><svg width="22" height="22" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <h3 class="ask__title" id="ask-h">Ask if it’s in</h3>
+    <p class="ask__item" id="ask-item"></p>
+    <p class="ask__level" id="ask-level"></p>
+    <p class="ask__sub">Stock changes from term to term. Call, WhatsApp or email and we will tell you.</p>
+    <div class="ask__links" id="ask-links"></div>
   </div>
 </dialog>
 

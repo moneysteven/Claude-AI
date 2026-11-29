@@ -108,6 +108,10 @@ const icons = {
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   book: '<path d="M12 6.8C10.2 5.4 7.4 4.8 3.8 5v13c3.6-.2 6.4.4 8.2 1.8 1.8-1.4 4.6-2 8.2-1.8V5c-3.6-.2-6.4.4-8.2 1.8Z"/><path d="M12 6.8v13"/>',
   workbook: '<rect x="5" y="3.5" width="14" height="17" rx="1.4"/><path d="M8.5 3.5v17M11.5 8h4.5M11.5 11h4.5M11.5 14h3"/>',
+  // paint brush on a diagonal: handle, ferrule band, rounded bristle tip
+  brush: '<path d="M20.5 3.5 12.6 11.4"/><path d="m10.4 11.2 2.4 2.4"/><path d="m11.6 10 2.4 2.4"/><path d="M10.4 11.2c-1.7-.4-3.4.2-4.3 1.6-.9 1.4-.6 3.2-1.9 4.6-.5.5-1 .8-1.7 1 2 1.3 5.4 1.3 7.4-.6 1.3-1.3 1.6-3 .9-4.6"/>',
+  // speech bubble with a question mark: "ask if it's in"
+  ask: '<path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5Z"/><path d="M10 9a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.3M12 14.3v.2"/>',
   pencil: '<path d="m14.5 5.5 4 4L8 20H4v-4L14.5 5.5Z"/><path d="m12.5 7.5 4 4"/>',
   gift: '<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18v-.5M12 9v11M12 9c-1.5-3.5-5.5-4-5.5-1.5S10 9 12 9Zm0 0c1.5-3.5 5.5-4 5.5-1.5S14 9 12 9Z"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',

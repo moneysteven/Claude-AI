@@ -5,7 +5,7 @@
 // Animation: opacity/transform only; none with reduced motion.
 
 const LIMIT = 6;
-const STATUS = { in: 'In stock', low: 'Few left', out: 'Out of stock' };
+const STATUS = { in: 'In stock', low: 'Few left', out: 'Out of stock', ask: 'Ask us' };
 
 export function initSuggest({ input, box, list, allBtn, items, norm, has, cover, money, reduce, onPick, onShowAll }) {
   const d = document;

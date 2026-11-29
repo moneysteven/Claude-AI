@@ -1352,3 +1352,136 @@ p .link::after { transform: scaleX(1); opacity: .5; }
   .ccard, .mylist[open] .mylist__paper { animation: none !important; opacity: 1 !important; }
   .ccard__book, .tab, .mylist-fab, .ccard__add::before, .search__kbd { transition: none !important; }
 }
+
+/* ------------------------------------------------------------- FULL RANGE (inventory)
+   Spines link to their shelf; real titles with checked covers; "Ask if it's in";
+   review mode (?review=1) marks anything not confirmed. Transform/opacity motion only. */
+.spine__link { display: block; color: inherit; text-decoration: none; border-radius: 10px; }
+.spine__link:focus-visible { outline: 2px solid var(--gold-400); outline-offset: 4px; }
+.spine__link:focus-visible .spine__box { transform: translate3d(16px, -2px, 0); }
+.spine__face { transition: box-shadow .5s var(--ease-out); }
+@media (hover: hover) { .spine__link:hover .spine__face { box-shadow: 0 1px 0 rgba(0, 0, 0, .35), 0 0 0 1px rgba(240, 217, 156, .35), 0 10px 26px -14px rgba(240, 217, 156, .55); } }
+.spine--teal { --c: #1d4a4c; --c2: #12312f; }
+@media (max-width: 639px) {
+  /* seven volumes now: a little less padding keeps the stack compact (text size unchanged) */
+  .spine__face { min-height: 84px; padding-top: 12px; padding-bottom: 12px; }
+  .stack { padding-top: 24px; }
+}
+.spine--review .spine__face { outline: 1px dashed var(--gold-600); outline-offset: -5px; opacity: .86; }
+
+/* also at the counter */
+.counter { display: grid; gap: 4px; min-width: 0; }
+.counter__list { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 14px; }
+.counter__item {
+  padding: 20px 20px 22px; border-radius: 3px; color: var(--ink);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(70, 110, 150, .09) 27px 28px) 0 50px / 100% 100%,
+    linear-gradient(170deg, #fdf8ec, #f1e6cc);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 10px 18px -12px rgba(0, 0, 0, .7);
+}
+.counter__item.is-unconfirmed { outline: 1px dashed var(--gold-600); outline-offset: -6px; opacity: .86; }
+.counter__name { font-family: var(--serif); font-weight: 500; font-size: 1.45rem; line-height: 1.15; color: var(--green-900); }
+.counter__desc { margin: 6px 0 0; font-size: .9rem; line-height: 1.5; color: var(--ink-soft); max-width: 60ch; }
+.counter__item .ask-row { margin-top: 14px; justify-content: flex-start; }
+
+/* the quiet line under the stock lede */
+.stock__note { margin-top: 12px; font-size: .95rem; line-height: 1.6; color: rgba(245, 237, 220, .74); max-width: 52ch; }
+
+/* cards: a little wider cover column for real covers */
+.ccard { grid-template-columns: 58px minmax(0, 1fr); --cx: 88px; }
+.ccard__cover { display: grid; justify-items: center; align-content: start; }
+.ccard__photo {
+  display: block; width: 58px; height: 80px; border-radius: 2px 5px 5px 2px; overflow: hidden;
+  background: #f1e6cc;
+  box-shadow: inset 0 0 0 1px rgba(122, 91, 34, .35), 3px 3px 0 -1px #efe3c8, 3px 3px 0 0 rgba(60, 40, 20, .25), 6px 10px 14px -6px rgba(0, 0, 0, .45);
+}
+.ccard__photo img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+/* things that aren't books: a cream object tag with a punched hole */
+.ccard__book.is-tag {
+  background: #f1e6cc; color: var(--mahog-700);
+  box-shadow: inset 0 0 0 1px var(--gold-700), 4px 6px 12px -6px rgba(0, 0, 0, .45);
+  border-radius: 6px;
+}
+.ccard__book.is-tag::after { content: ""; position: absolute; top: 6px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: #2f1209; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6), 0 0 0 1px rgba(122, 91, 34, .45); }
+.ccard__book.is-tag svg { margin-top: -2px; }
+.ccard__book.is-tag b { left: 6px; right: 6px; }
+.suggest__swatch.is-tag { background: #f1e6cc; box-shadow: inset 0 0 0 1px var(--gold-700); border-radius: 4px; }
+
+/* "Ask us": nobody has confirmed live stock for real titles */
+.ccard[data-status="ask"] .ccard__status { color: var(--gold-700); }
+.suggest__status.is-ask { color: var(--gold-700); }
+.ccard__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ccard__ask {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px 0 10px;
+  border: 1px solid rgba(90, 34, 21, .35); border-radius: 999px; background: transparent; cursor: pointer;
+  font: 500 .66rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--mahog-700);
+  transition: background-color .3s ease, border-color .3s ease;
+}
+@media (hover: hover) { .ccard__ask:hover { background: rgba(90, 34, 21, .06); border-color: rgba(90, 34, 21, .6); } }
+.ccard__ask:focus-visible { outline: 2px solid var(--green-800); outline-offset: 2px; }
+.ccard__title mark.hit { background: none; color: inherit; box-shadow: inset 0 -.35em rgba(226, 194, 122, .45); }
+.ccard__note { font: 500 .6rem/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--mahog-700); }
+.ccard__src { margin: -8px 0 12px; font-size: .74rem; line-height: 1.4; color: var(--ink-soft); }
+.ccard__src a { color: var(--green-800); text-underline-offset: 2px; overflow-wrap: anywhere; }
+
+/* review mode marks */
+.ccard.is-unconfirmed { outline: 1px dashed var(--gold-600); outline-offset: -5px; opacity: .86; }
+.chip.is-unconfirmed { border-style: dashed; }
+.review-pill {
+  position: fixed; z-index: 300; left: max(12px, env(safe-area-inset-left)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 44px);
+  min-height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  border: 1px dashed var(--gold-500); background: rgba(7, 22, 15, .88); color: var(--gold-300);
+  font: 500 .62rem/1 var(--sans); letter-spacing: .16em; text-transform: uppercase;
+}
+.review-pill[aria-pressed="true"] { background: var(--gold-400); color: var(--green-950); border-style: solid; }
+
+/* ask buttons: on dark wood/green by default, on paper inside the dialog */
+.ask-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.ask-link {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid rgba(226, 194, 122, .5); color: var(--cream-50); text-decoration: none;
+  font: 500 .72rem/1 var(--sans); letter-spacing: .12em; text-transform: uppercase;
+  transition: background-color .3s ease, border-color .3s ease;
+}
+@media (hover: hover) { .ask-link:hover { background: rgba(245, 237, 220, .08); border-color: var(--gold-300); } }
+.ask-link svg { flex: none; color: var(--gold-300); }
+.counter__item .ask-link, .ask .ask-link { border-color: rgba(90, 34, 21, .35); color: var(--green-900); }
+.counter__item .ask-link svg, .ask .ask-link svg { color: var(--mahog-700); }
+@media (hover: hover) { .counter__item .ask-link:hover, .ask .ask-link:hover { background: rgba(90, 34, 21, .06); border-color: rgba(90, 34, 21, .6); } }
+.ask-link--todo { border-style: dashed; color: var(--mahog-700); }
+
+/* the "Ask if it's in" dialog: a small page that turns open (a bottom sheet on phones) */
+.ask { width: min(440px, calc(100% - 28px)); margin: auto; padding: 0; border: 0; overflow: visible; background: transparent; color: var(--ink); }
+.ask::backdrop { background: rgba(4, 12, 8, .7); }
+.ask__paper {
+  position: relative; padding: 30px 24px 26px;
+  border-radius: 4px;
+  background: var(--grain), linear-gradient(170deg, #fbf5e6, #efe3c7);
+  background-size: 192px 192px, auto;
+  box-shadow: 0 40px 70px -30px rgba(0, 0, 0, .85);
+  transform-origin: 0 50%;
+}
+.ask[open] .ask__paper { animation: ask-turn .28s var(--ease-out) both; }
+@keyframes ask-turn { from { opacity: 0; transform: perspective(900px) rotateY(-14deg); } to { opacity: 1; transform: none; } }
+.ask__title { margin: 0 40px 12px 0; font-family: var(--script); font-weight: 400; font-size: 2.4rem; line-height: 1; color: var(--mahog-700); }
+.ask__item { font-family: var(--serif); font-weight: 500; font-size: 1.35rem; line-height: 1.2; color: var(--green-900); }
+.ask__level { margin-top: 4px; font-size: .84rem; color: var(--ink-soft); }
+.ask__sub { margin: 14px 0 16px; font-size: .9rem; line-height: 1.55; color: var(--ink-soft); }
+.ask__links { display: grid; gap: 8px; }
+.ask__links .ask-link { justify-content: flex-start; }
+@media (max-width: 599px) {
+  .ask { width: 100%; max-width: none; margin: auto 0 0; }
+  .ask__paper { border-radius: 14px 14px 0 0; padding-bottom: max(26px, env(safe-area-inset-bottom)); }
+  .ask[open] .ask__paper { animation: ask-up .32s var(--ease-out) both; }
+}
+@keyframes ask-up { from { opacity: 0; transform: translate3d(0, 40px, 0); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ask[open] .ask__paper { animation: none; }
+  .spine__face { transition: none; }
+}
+@media (max-width: 719px) { .try { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; } }
+/* "Ask if it's in" and "Add to list" sit side by side on one line */
+.ccard__acts { gap: 6px; }
+.ccard__acts .ccard__ask, .ccard__acts .ccard__add { padding: 0 10px 0 9px; gap: 5px; letter-spacing: .1em; }
+.ccard__title { overflow-wrap: break-word; hyphens: auto; }
+@media (max-width: 359px) { .ccard__title { font-size: 1.32rem; } }

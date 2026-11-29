@@ -41,6 +41,8 @@ for (const f of await fs.readdir(path.join(src, 'static/img'))) {
   await fs.copyFile(path.join(src, 'static/img', f), path.join(dist, 'img', f));
 }
 await fs.copyFile(path.join(src, 'static/favicon.svg'), path.join(dist, 'favicon.svg'));
+// product covers (named after each book; mapping checked by scripts/check-images.mjs)
+await fs.cp(path.join(src, 'static/product-images'), path.join(dist, 'product-images'), { recursive: true });
 
 // css
 const css = (await esbuild.transform(await read('styles.css'), { loader: 'css', minify: true, target: ['chrome90', 'safari15', 'firefox90'] })).code.trim();
@@ -74,8 +76,8 @@ const swap = {
   '@@RING@@': (await read('generated/ring.html')).trim(),
   // small wordmarks get a little room on every side so no letter edge can be shaved off
   '@@CAPS_VB@@': `-8 -8 ${(meta.capsW + 16).toFixed(1)} ${(meta.capsH + 16).toFixed(1)}`,
-  // stock list: src/data/stock.json, embedded so the page needs no extra request
-  '@@STOCK@@': JSON.stringify(JSON.parse(await read('data/stock.json'))).replace(/</g, '\\u003c'),
+  // stock list: src/data/possessions-inventory.json, embedded so the page works from disk too
+  '@@STOCK@@': JSON.stringify(JSON.parse(await read('data/possessions-inventory.json'))).replace(/</g, '\\u003c'),
 };
 for (const [k, v] of Object.entries(swap)) html = html.split(k).join(v);
 if (/@@[A-Z_]+@@/.test(html)) throw new Error('unreplaced token: ' + html.match(/@@[A-Z_]+@@/)[0]);
@@ -92,6 +94,8 @@ await fs.writeFile(path.join(dist, '_headers'), `/*
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 /img/*
+  Cache-Control: public, max-age=604800
+/product-images/*
   Cache-Control: public, max-age=604800
 `);
 await fs.writeFile(path.join(dist, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
