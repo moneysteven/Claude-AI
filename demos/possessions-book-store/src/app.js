@@ -148,6 +148,37 @@ import { initStock } from "./stock.js";
     links.forEach((_, id) => { const s = d.getElementById(id); if (s) io.observe(s); });
   }
 
+  // ------------------------------------------------------------ menu bar hides on scroll down, returns on scroll up
+  // One passive listener, batched to one check per frame; the bar only slides (transform).
+  {
+    let lastY = w.scrollY;
+    let ticking = false;
+    let hiddenNav = false;
+    const TOP = 140;
+    const setHidden = (on) => {
+      if (on === hiddenNav) return;
+      hiddenNav = on;
+      nav.classList.toggle('is-hidden', on);
+    };
+    const keyboardInNav = () => {
+      const a = d.activeElement;
+      return !!(a && nav.contains(a) && a.matches(':focus-visible'));
+    };
+    const check = () => {
+      ticking = false;
+      const y = w.scrollY;
+      const dy = y - lastY;
+      if (y <= TOP || html.classList.contains('menu-open')) { setHidden(false); lastY = y; return; }
+      if (Math.abs(dy) < 6) return; // ignore tiny jitters, keep measuring from here
+      setHidden(dy > 0 && !keyboardInNav());
+      lastY = y;
+    };
+    w.addEventListener('scroll', () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(check); }
+    }, { passive: true });
+    nav.addEventListener('focusin', () => setHidden(false));
+  }
+
   // ------------------------------------------------------------ mobile menu
   const toggle = $('.nav__toggle');
   const menu = $('#menu');

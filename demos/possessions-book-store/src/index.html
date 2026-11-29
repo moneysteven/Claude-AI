@@ -54,7 +54,7 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
             <div class="ibook__cover">
               <div class="ibook__front">
                 <span class="ibook__frame"></span>
-                <svg class="ibook__title" viewBox="0 0 @@CAPS_VB@@"><use href="#wm-caps" fill="url(#gold-flat)"/></svg>
+                <svg class="ibook__title" viewBox="@@CAPS_VB@@"><use href="#wm-caps" fill="url(#gold-flat)"/></svg>
                 <span class="ibook__orn"></span>
               </div>
               <div class="ibook__inside"></div>
@@ -74,7 +74,7 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
   <div class="nav__inner">
     <div class="nav__left">
       <a class="nav__loc" href="#top">Savanna-la-Mar <span aria-hidden="true">·</span> Jamaica</a>
-      <a class="nav__brand nav__brand--sm" href="#top" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 @@CAPS_VB@@"><use href="#wm-caps" fill="url(#gold-flat)"/></svg></a>
+      <a class="nav__brand nav__brand--sm" href="#top" tabindex="-1" aria-hidden="true"><svg viewBox="@@CAPS_VB@@"><use href="#wm-caps" fill="url(#gold-flat)"/></svg></a>
     </div>
     <nav class="nav__links" aria-label="Main">
       <ul>
@@ -343,8 +343,12 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
       <div class="search">
         <label class="sr-only" for="stock-q">Search the stock list</label>
         <svg class="search__icon" width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg>
-        <input class="search__input" id="stock-q" name="q" type="search" placeholder="Search by subject, level or item" autocomplete="off" enterkeyhint="search">
+        <input class="search__input" id="stock-q" name="q" type="search" placeholder="Search the stock list" autocomplete="off" enterkeyhint="search">
         <kbd class="search__kbd" aria-hidden="true">/</kbd>
+        <div class="suggest" id="stock-suggest" hidden>
+          <ul class="suggest__list" id="stock-suggest-list" role="listbox" aria-label="Matching items"></ul>
+          <button class="suggest__all" id="stock-suggest-all" type="button" hidden></button>
+        </div>
       </div>
       <p class="stock__try"><span>Try</span>
         <button class="try" type="button" data-q="maths">maths</button>
@@ -370,10 +374,7 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
     <div class="cabinet rv" style="--d:.12s">
       <div class="tabs" id="stock-levels" role="group" aria-label="School level"></div>
       <div class="drawer">
-        <div class="drawer__top">
-          <p class="drawer__plate" aria-hidden="true"><span>Stock list</span></p>
-          <p class="ledger" id="stock-count" aria-live="polite"></p>
-        </div>
+        <p class="sr-only" id="stock-count" aria-live="polite"></p>
         <div class="shelves" id="stock-list"></div>
         <div class="stock__empty" id="stock-empty" hidden>
           <svg width="40" height="40" aria-hidden="true"><use href="#i-search"/></svg>
@@ -492,7 +493,7 @@ h.className=c+(play?' intro-on':' intro-off');})(document);
 <footer class="footer">
   <div class="wrap footer__grid">
     <div class="footer__brand">
-      <svg class="footer__wm" viewBox="0 0 @@CAPS_VB@@" aria-hidden="true"><use href="#wm-caps" fill="url(#gold-flat)"/></svg>
+      <svg class="footer__wm" viewBox="@@CAPS_VB@@" aria-hidden="true"><use href="#wm-caps" fill="url(#gold-flat)"/></svg>
       <p class="footer__script" aria-hidden="true">Book Store</p>
       <p class="sr-only">Possessions Book Store</p>
     </div>

@@ -2,6 +2,7 @@
 // per-visitor "My Booklist" that parents fill while browsing and then email
 // or copy for the shop. Data comes from src/data/stock.json (embedded at build).
 // No timers: rendering is batched with requestAnimationFrame, feedback uses WAAPI.
+import { initSuggest } from './suggest.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const STATUS = { in: 'In stock', low: 'Few left', out: 'Out of stock' };
@@ -16,6 +17,9 @@ const ALL = 'All levels';
 const CAP = 24; // cards shown before "Show all"
 const KEY = 'pbs-booklist';
 const SHOP_EMAIL = 'possessionsbookshop@gmail.com';
+
+// J$1,250.00 (amounts arrive as cents)
+const fmtMoney = (c) => 'J$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // Book-cover colour and icon: by subject for books, by category otherwise.
 const SUBJECT_COVER = {
@@ -32,6 +36,10 @@ const CATEGORY_COVER = {
   Stationery: ['#e6d5ae', 'pencil', 'is-light'],
   Gifts: ['#a8782c', 'gift', 'is-gift'],
 };
+const coverFor = (it) =>
+  it.category === 'Stationery' || it.category === 'Gifts'
+    ? CATEGORY_COVER[it.category]
+    : SUBJECT_COVER[it.subject] || CATEGORY_COVER[it.category] || ['#4e1c10', 'book'];
 
 const norm = (s) =>
   String(s || '')
@@ -158,12 +166,10 @@ export function initStock({ reduce = false, html = document.documentElement } = 
   function card(it, n) {
     const li = el('li', 'ccard');
     li.dataset.status = it.status;
+    li.dataset.id = it.id;
     li.style.setProperty('--n', String(Math.min(n, 10)));
 
-    const [cv, ic, mod] =
-      it.category === 'Stationery' || it.category === 'Gifts'
-        ? CATEGORY_COVER[it.category]
-        : SUBJECT_COVER[it.subject] || CATEGORY_COVER[it.category] || ['#4e1c10', 'book'];
+    const [cv, ic, mod] = coverFor(it);
     const cover = el('div', 'ccard__cover');
     cover.setAttribute('aria-hidden', 'true');
     const book = el('span', 'ccard__book' + (mod ? ' ' + mod : ''));
@@ -188,7 +194,15 @@ export function initStock({ reduce = false, html = document.documentElement } = 
     // spoken name starts with the visible words, then says which item
     add.append(off, on, el('span', 'sr-only', `: ${it.item}, ${it.level}`));
     const foot = el('div', 'ccard__foot');
-    foot.append(status, add);
+    if (typeof it.price === 'number' && it.price > 0) {
+      // prices only exist when the ordering system serves the page
+      const pr = el('span', 'ccard__price', fmtMoney(it.price));
+      const left = el('div', 'ccard__stat');
+      left.append(status, pr);
+      foot.append(left, add);
+    } else {
+      foot.append(status, add);
+    }
 
     const body = el('div', 'ccard__body');
     body.append(head, el('h4', 'ccard__title', it.item), el('p', 'ccard__meta', `${it.subject} · ${it.level}`), foot);
@@ -330,6 +344,41 @@ export function initStock({ reduce = false, html = document.documentElement } = 
       next.focus({ preventScroll: true });
     }
   });
+  // ---- suggestions as you type (whole stock list, whatever filters are on)
+  const cabinet = root.querySelector('.cabinet');
+  initSuggest({
+    input: q,
+    box: $('stock-suggest'),
+    list: $('stock-suggest-list'),
+    allBtn: $('stock-suggest-all'),
+    items,
+    norm,
+    has,
+    cover: coverFor,
+    money: fmtMoney,
+    reduce,
+    onPick(it) {
+      // make sure nothing hides the chosen item, then bring its card into view
+      if (state.cat && state.cat !== it.category) { state.cat = ''; press(chipEls, chipEls[0]); }
+      if (state.level && state.level !== it.level && it.level !== ALL) { state.level = ''; press(tabEls, tabEls[0]); }
+      if (state.avail && it.status === 'out') { state.avail = avail.checked = false; }
+      q.value = it.item;
+      state.words = norm(it.item).split(/[^a-z0-9-]+/).filter(Boolean);
+      state.all = true;
+      render();
+      const target = list.querySelector(`.ccard[data-id="${CSS.escape(it.id)}"]`);
+      if (!target) return;
+      target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      target.classList.remove('is-found');
+      requestAnimationFrame(() => requestAnimationFrame(() => target.classList.add('is-found')));
+      const btn = target.querySelector('.ccard__add');
+      if (btn) btn.focus({ preventScroll: true });
+    },
+    onShowAll() {
+      cabinet.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    },
+  });
+
   // "/" jumps to the search box (desktop habit)
   d.addEventListener('keydown', (e) => {
     if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || dlg.open) return;

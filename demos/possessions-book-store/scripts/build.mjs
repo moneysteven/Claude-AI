@@ -72,7 +72,8 @@ const swap = {
   '@@SPRITE@@': (await read('generated/sprite.html')).trim(),
   '@@WORDMARK@@': (await read('generated/wordmark.html')).trim(),
   '@@RING@@': (await read('generated/ring.html')).trim(),
-  '@@CAPS_VB@@': `${meta.capsW} ${meta.capsH}`,
+  // small wordmarks get a little room on every side so no letter edge can be shaved off
+  '@@CAPS_VB@@': `-8 -8 ${(meta.capsW + 16).toFixed(1)} ${(meta.capsH + 16).toFixed(1)}`,
   // stock list: src/data/stock.json, embedded so the page needs no extra request
   '@@STOCK@@': JSON.stringify(JSON.parse(await read('data/stock.json'))).replace(/</g, '\\u003c'),
 };

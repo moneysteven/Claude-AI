@@ -217,7 +217,11 @@ p .link::after { transform: scaleX(1); opacity: .5; }
   height: calc(var(--nav-h) + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top);
   color: var(--cream-100);
+  transition: transform .5s var(--ease-out);
 }
+/* slides out of view while scrolling down, back in on scroll up (see app.js) */
+.nav.is-hidden { transform: translate3d(0, -110%, 0); }
+@media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
 .nav::before {
   content: ""; position: absolute; inset: 0;
   background: rgba(9, 27, 19, .9);
@@ -250,6 +254,21 @@ p .link::after { transform: scaleX(1); opacity: .5; }
 .nav__loc span { color: var(--gold-400); }
 .nav__brand { display: block; color: var(--gold-400); }
 .nav__brand svg { width: 100%; height: auto; }
+.nav__brand svg, .footer__wm, .ibook__title { overflow: visible; }
+/* very small phones (320–380px): header buttons stack and the bottom line tightens so nothing runs off */
+@media (max-width: 380px) {
+  .hero .hero__ctas { flex-wrap: wrap; }
+  .hero .hero__ctas .btn { flex: 1 1 100%; }
+  .hero .hero__bar { gap: 8px; font-size: .56rem; letter-spacing: .12em; }
+  /* level tabs: four across still fit with every word inside its tab */
+  .cabinet .tabs { gap: 4px; padding: 0 4px; }
+  .cabinet .tab { padding: 10px 6px 16px; }
+  .cabinet .tab__t { font-size: .92rem; }
+  .cabinet .tab__n { font-size: .54rem; letter-spacing: .02em; }
+  /* keep "Savanna-la-Mar · Jamaica" clear of the Menu button */
+  .nav .nav__loc { font-size: .58rem; letter-spacing: .14em; }
+  .nav .nav__toggle { gap: 8px; padding-left: 8px; letter-spacing: .16em; }
+}
 .nav__brand--sm { width: 140px; opacity: 0; transform: translate3d(0, 8px, 0); pointer-events: none; transition: opacity .45s ease, transform .6s var(--ease-out); }
 .nav.show-brand .nav__loc { opacity: 0; transform: translate3d(0, -8px, 0); pointer-events: none; }
 .nav.show-brand .nav__brand--sm { opacity: 1; transform: none; pointer-events: auto; }
@@ -859,6 +878,69 @@ p .link::after { transform: scaleX(1); opacity: .5; }
   .drawer { padding: 30px 28px 32px; }
 }
 
+/* ------------------------------------------------------------- IN STOCK: suggestions as you type */
+.search { z-index: 5; }
+.suggest {
+  position: absolute; left: 0; right: 0; top: calc(100% + 10px); z-index: 30;
+  overflow: hidden; border-radius: 16px;
+  border: 1px solid rgba(201, 164, 90, .55);
+  background: linear-gradient(180deg, #fdf8ec, #f3e8cf);
+  box-shadow: 0 30px 60px -28px rgba(0, 0, 0, .8), 0 0 0 1px rgba(0, 0, 0, .12);
+  opacity: 0; transform: translate3d(0, -8px, 0); transform-origin: 50% 0;
+  transition: opacity .22s ease, transform .34s var(--ease-out);
+}
+.suggest.is-open { opacity: 1; transform: none; }
+.suggest__list { list-style: none; margin: 0; padding: 6px; max-height: min(60vh, 440px); overflow-y: auto; overscroll-behavior: contain; }
+.suggest__opt {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  padding: 10px 12px; border-radius: 10px; cursor: pointer; color: var(--ink);
+  animation: sg-in .34s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 32ms);
+}
+.suggest__opt[aria-selected="true"] { background: rgba(201, 164, 90, .24); }
+@keyframes sg-in { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
+.suggest__swatch {
+  width: 26px; height: 34px; border-radius: 2px 4px 4px 2px;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .35) 0 3px, transparent 3px), var(--cv, #4e1c10);
+  box-shadow: inset 0 0 0 2px var(--cv, #4e1c10), inset 0 0 0 3px rgba(226, 194, 122, .65), 2px 2px 0 -1px #efe3c8, 2px 2px 0 0 rgba(60, 40, 20, .25);
+}
+.suggest__swatch.is-light { box-shadow: inset 0 0 0 2px var(--cv), inset 0 0 0 3px rgba(122, 91, 34, .55), 2px 2px 0 -1px #efe3c8, 2px 2px 0 0 rgba(60, 40, 20, .25); }
+.suggest__txt { display: grid; gap: 2px; min-width: 0; }
+.suggest__name { font: 500 1.12rem/1.2 var(--serif); color: var(--green-900); overflow-wrap: anywhere; }
+.suggest__name mark { background: rgba(226, 194, 122, .55); color: inherit; border-radius: 2px; padding: 0 1px; }
+.suggest__meta { font-size: .78rem; line-height: 1.35; color: var(--ink-soft); }
+.suggest__side { display: grid; justify-items: end; gap: 5px; text-align: right; }
+.suggest__status { font: 500 .58rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+.suggest__status.is-in { color: #1a5a3c; }
+.suggest__status.is-low { color: var(--gold-700); }
+.suggest__status.is-out { color: #8a2a1c; }
+.suggest__price { font: 500 1rem/1 var(--serif); color: var(--green-900); white-space: nowrap; }
+.suggest__empty { padding: 16px 14px; font-family: var(--serif); font-style: italic; font-size: 1.05rem; line-height: 1.4; color: var(--ink-soft); }
+.suggest__all {
+  display: block; width: 100%; padding: 13px 16px; border: 0; border-top: 1px solid rgba(122, 91, 34, .2);
+  background: rgba(255, 255, 255, .4); color: var(--mahog-700); cursor: pointer; text-align: center;
+  font: 500 .64rem/1.2 var(--sans); letter-spacing: .18em; text-transform: uppercase;
+}
+@media (hover: hover) { .suggest__all:hover { background: rgba(201, 164, 90, .18); } }
+@media (max-width: 639px) {
+  .suggest__opt { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; padding: 10px 8px; }
+  .suggest__swatch { width: 22px; height: 30px; }
+  .suggest__meta { font-size: .72rem; }
+}
+/* a card picked from the suggestions gets a brief gold ring */
+.ccard.is-found::before {
+  content: ""; position: absolute; inset: -5px; border-radius: 7px; pointer-events: none;
+  border: 2px solid var(--gold-400); box-shadow: 0 0 0 6px rgba(226, 194, 122, .22);
+  animation: found 2s ease-out both;
+}
+@keyframes found { 0% { opacity: 0; transform: scale(1.04); } 18% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; } }
+/* prices appear only when the ordering system serves the page */
+.ccard__stat { display: grid; gap: 7px; }
+.ccard__price { font: 500 1.2rem/1 var(--serif); color: var(--green-900); }
+@media (prefers-reduced-motion: reduce) {
+  .suggest, .suggest__opt { transition: none !important; animation: none !important; }
+  .ccard.is-found::before { animation: none; opacity: 1; }
+}
+
 /* ------------------------------------------------------------- IN STOCK: breathing room
    Layout and spacing only; every control, label and item is unchanged.
    - the search tools sit together in one calm panel, separated from the drawer
@@ -909,15 +991,10 @@ p .link::after { transform: scaleX(1); opacity: .5; }
 .stock__help { margin: 48px auto 0; max-width: 62ch; text-align: center; }
 
 @media (max-width: 639px) {
-  /* one swipeable row each instead of three wrapped rows */
-  .stock__try, .chips {
-    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-    margin-inline: -18px; padding: 3px 18px;
-    -webkit-mask: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 30px), transparent);
-            mask: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 30px), transparent);
-  }
-  .stock__try::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
-  .stock__try > *, .chip { flex: none; }
+  /* compact chips that wrap, so every word is shown in full (no half-hidden words at the edge) */
+  .chips { gap: 8px; }
+  .chip { min-height: 40px; padding: 0 14px; gap: 7px; font-size: .64rem; letter-spacing: .14em; }
+  .stock__try { gap: 6px 16px; }
   .search__kbd { display: none; }
   .stock__opts { justify-content: space-between; flex-wrap: nowrap; gap: 12px; }
   .stock__opts .select { padding: 0 36px 0 14px; font-size: .68rem; letter-spacing: .1em; background-position: right 14px center; }
