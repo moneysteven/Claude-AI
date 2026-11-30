@@ -21,7 +21,7 @@ A one-page site for an auto parts shop (engine parts, headlights, suspension). P
 - **Colours:** change `--brand` (safety orange), `--gold` (yellow) and `--steel` in `css/styles.css`.
 - **Photos:** drop new files in a folder and run `python3 tools/optimize_images.py <folder> assets/img`, then update the `<picture>` paths in `index.html`.
 - **Hero video:** replace `assets/video/hero.mp4` and `.webm` and `assets/img/hero-poster.jpg` (see stage 5B of the master prompt for the ffmpeg commands).
-- **Opening intro:** edit `SHOTS` in `tools/make_intro.py` and run `python3 tools/make_intro.py` from this folder. To turn the intro off, delete the small `<script>` that adds `opener-on` in `<head>`.
+- **Opening intro:** plays every time the page is opened or reloaded (skipped only for visitors with reduced motion or data saver turned on; add `?nointro` to the URL to skip it while testing). To change it, edit `SHOTS` in `tools/make_intro.py` and run `python3 tools/make_intro.py` from this folder. To turn the intro off, delete the small `<script>` that adds `opener-on` in `<head>`.
 
 ## Media
 No client photos were supplied, so every image and video is **free stock footage from Mixkit** (Mixkit Free License, commercial use allowed); see `content/media.json`. Replace it with real photos of the shop, counter and stock when you have them. Originals sit in `_source/` (git-ignored, not linked).

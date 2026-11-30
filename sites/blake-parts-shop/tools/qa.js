@@ -22,7 +22,7 @@ const server = http.createServer((req, res) => {
     page.on('console', m => { if (m.type() === 'error') problems.push(`[${w}] console: ${m.text()}`); });
     page.on('pageerror', e => problems.push(`[${w}] js error: ${e.message}`));
     page.on('response', r => { if (r.status() >= 400 && r.url().startsWith(base)) problems.push(`[${w}] ${r.status()} ${r.url().replace(base, '/')}`); });
-    await page.goto(base, { waitUntil: 'networkidle' });
+    await page.goto(base + '?nointro', { waitUntil: 'networkidle' });
     const total = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let y = 0; y < total; y += h / 2) { await page.evaluate(v => window.scrollTo(0, v), y); await page.waitForTimeout(120); }
     await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(400);
