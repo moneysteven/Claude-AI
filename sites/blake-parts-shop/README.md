@@ -10,7 +10,7 @@ A one-page site for an auto parts shop (engine parts, headlights, suspension). P
 | `js/main.js` | **`BIZ` data block at the top: name, phone, WhatsApp, email, address, hours, socials, catalog.** Everything else reads from it |
 | `assets/img/` | Photos (WebP at 480 and 960 px, plus a JPG fallback), posters, favicon, OG image |
 | `assets/video/` | `hero.*` (header video), `intro*.*` (opening intro), `loop-*.mp4` (gallery tiles) |
-| `assets/fonts/` | Oswald and Inter, self-hosted |
+| `assets/fonts/` | Archivo (expanded, for headings) and Manrope (body), self-hosted |
 | `content/` | `business.json` (facts and the list of what's missing), `media.json` (where each clip came from) |
 | `tools/` | `optimize_images.py`, `make_intro.py`, `qa.js`, `intro_test.js` |
 

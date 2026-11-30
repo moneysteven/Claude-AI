@@ -13,15 +13,15 @@ const BIZ = {
   mapQuery: '',                       // TODO: usually the business name + address
   hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },   // TODO
   socials: { instagram: '', facebook: '', tiktok: '' },                       // TODO
-  // Catalog: a starter list of common part types in the 3 confirmed departments. No prices (ask for a quote).
-  // TODO: confirm with the client what they stock and add any other departments.
+  // Catalog: a starter list of common part types, grouped by department. No prices (ask for a quote).
+  // TODO: confirm with the client what they stock. Add `price: 'JMD $...'` to show a price instead of the Ask button.
   catalog: [
     { name: 'Spark Plugs & Ignition Coils', desc: 'Ignition parts for a clean, reliable start.', category: 'Engine' },
     { name: 'Timing Belts & Chains', desc: 'Keep your engine in time.', category: 'Engine' },
     { name: 'Gaskets & Seals', desc: 'Head gaskets, valve cover gaskets and oil seals.', category: 'Engine' },
-    { name: 'Water Pumps & Thermostats', desc: 'Cooling system parts to keep temperatures in check.', category: 'Engine' },
-    { name: 'Oil, Air & Fuel Filters', desc: 'Filters for regular servicing.', category: 'Engine', tag: 'Service' },
+    { name: 'Water Pumps & Thermostats', desc: 'Cooling parts that keep temperatures in check.', category: 'Engine' },
     { name: 'Engine Mounts', desc: 'Cut vibration and keep the engine steady.', category: 'Engine' },
+    { name: 'Serpentine & Drive Belts', desc: 'Belts that run the alternator, A/C and more.', category: 'Engine' },
     { name: 'Headlight Assemblies', desc: 'Complete housings for a clear, bright beam.', category: 'Lighting' },
     { name: 'Headlight Bulbs', desc: 'Replacement bulbs for low and high beam.', category: 'Lighting' },
     { name: 'Tail Lights', desc: 'Rear light housings and lenses.', category: 'Lighting' },
@@ -33,6 +33,27 @@ const BIZ = {
     { name: 'Ball Joints & Tie Rod Ends', desc: 'Steering and suspension joints.', category: 'Suspension' },
     { name: 'Sway Bar Links', desc: 'Less body roll through the corners.', category: 'Suspension' },
     { name: 'Wheel Bearings & Hubs', desc: 'Quiet, smooth-rolling wheels.', category: 'Suspension' },
+    { name: 'Brake Pads & Shoes', desc: 'Stopping power for front and rear.', category: 'Brakes', tag: 'Popular' },
+    { name: 'Rotors & Drums', desc: 'Smooth, even braking surfaces.', category: 'Brakes' },
+    { name: 'Calipers', desc: 'Calipers and caliper parts.', category: 'Brakes' },
+    { name: 'Brake Hoses & Lines', desc: 'Keep brake fluid where it belongs.', category: 'Brakes' },
+    { name: 'Car Batteries', desc: 'Reliable starts, every morning.', category: 'Electrical', tag: 'Popular' },
+    { name: 'Alternators & Starters', desc: 'Charging and starting system parts.', category: 'Electrical' },
+    { name: 'Sensors', desc: 'Oxygen, ABS, temperature and other sensors.', category: 'Electrical' },
+    { name: 'Fuses, Relays & Switches', desc: 'Small parts that keep circuits running.', category: 'Electrical' },
+    { name: 'Engine Oil', desc: 'Oil for regular services and top-ups.', category: 'Oils & Fluids' },
+    { name: 'Oil, Air & Fuel Filters', desc: 'Filters for regular servicing.', category: 'Oils & Fluids', tag: 'Service' },
+    { name: 'Coolant & Antifreeze', desc: 'Keep your engine cool.', category: 'Oils & Fluids' },
+    { name: 'Brake, Transmission & Steering Fluid', desc: 'The right fluid for each system.', category: 'Oils & Fluids' },
+    { name: 'Radiators & Hoses', desc: 'Cooling system parts and hoses.', category: 'Cooling & Exhaust' },
+    { name: 'Cooling Fans', desc: 'Radiator and condenser fans.', category: 'Cooling & Exhaust' },
+    { name: 'Mufflers & Exhaust Pipes', desc: 'Exhaust parts and pipes.', category: 'Cooling & Exhaust' },
+    { name: 'Side Mirrors', desc: 'Replacement mirrors and glass.', category: 'Body & Exterior' },
+    { name: 'Bumpers & Grilles', desc: 'Front and rear body parts.', category: 'Body & Exterior' },
+    { name: 'Wiper Blades', desc: 'Clear view in the rain.', category: 'Body & Exterior' },
+    { name: 'Floor Mats & Seat Covers', desc: 'Protect your interior.', category: 'Accessories' },
+    { name: 'Car Care', desc: 'Wash, wax, polish and cleaning supplies.', category: 'Accessories' },
+    { name: 'Phone Mounts & Chargers', desc: 'Handy extras for the road.', category: 'Accessories' },
   ],
 };
 
@@ -157,12 +178,18 @@ form.addEventListener('submit', e => {
 /* ---------- catalog ---------- */
 const list = $('#cat-list'), chipsEl = $('#cat-chips'), search = $('#cat-search'), count = $('#cat-count'), empty = $('#cat-empty');
 const cats = ['All', ...new Set(BIZ.catalog.map(i => i.category))];
-let cat = 'All';
+let cat = 'All', showAll = false;
+const more = $('#cat-more');
+more.addEventListener('click', () => { showAll = true; renderCat(); list.children[12]?.querySelector('button')?.focus(); });
+// All view mixes departments so the first rows show the range
+const mix = arr => { const by = {}; arr.forEach(i => (by[i.category] = by[i.category] || []).push(i)); const out = []; for (let k = 0; out.length < arr.length; k++) Object.values(by).forEach(g => g[k] && out.push(g[k])); return out; };
 chipsEl.innerHTML = cats.map(c => `<button type="button" class="chip" aria-pressed="${c === 'All'}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
 function renderCat() {
   const q = search.value.trim().toLowerCase();
   const items = BIZ.catalog.filter(i => (cat === 'All' || i.category === cat) && (!q || `${i.name} ${i.desc} ${i.category}`.toLowerCase().includes(q)));
-  list.innerHTML = items.map(i => `<li class="item"><div class="item__top"><h3>${esc(i.name)}</h3><span class="item__dots" aria-hidden="true"></span>
+  const all = cat === 'All', ordered = all && !q ? mix(items) : items, shown = all && !q && !showAll ? ordered.slice(0, 12) : ordered;
+  more.hidden = shown.length === ordered.length;
+  list.innerHTML = shown.map(i => `<li class="item">${all ? `<span class="item__cat">${esc(i.category)}</span>` : ''}<div class="item__top"><h3>${esc(i.name)}</h3><span class="item__dots" aria-hidden="true"></span>
     <button type="button" class="item__ask" data-action data-part="${esc(i.name)}" aria-label="Ask for price: ${esc(i.name)}">${i.price ? esc(i.price) : 'Ask'}</button></div>
     <p>${esc(i.desc)}</p>${i.tag ? `<span class="tag">${esc(i.tag)}</span>` : ''}</li>`).join('');
   count.textContent = `${items.length} part type${items.length === 1 ? '' : 's'}${cat !== 'All' ? ' in ' + cat : ''}`;

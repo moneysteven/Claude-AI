@@ -8,7 +8,7 @@
   "hours": { "mon": [], "tue": [], "wed": [], "thu": [], "fri": [], "sat": [], "sun": [] },
   "actions": { "primary": "quote", "order_links": [], "booking_url": "", "quote_form": true },
   "socials": { "instagram": "", "facebook": "", "tiktok": "", "youtube": "", "google": "" },
-  "catalog": "see js/main.js (BIZ.catalog): generic part types under the 3 confirmed departments, no prices",
+  "catalog": "see js/main.js (BIZ.catalog): common part types in 9 departments (engine, lighting, suspension confirmed; brakes, electrical, oils & fluids, cooling & exhaust, body, accessories added as \"and more\"), no prices",
   "highlights": ["ENGINE PARTS", "HEADLIGHTS", "SUSPENSION"],
   "colors_from_brand": [], "logo": "assets/img/logo.svg (designed by SSS)", "currency": "",
   "missing": ["Phone / WhatsApp number", "Email", "Address or service area (and Google Maps link)", "Opening hours", "Full list of departments and stock (the catalog is a starter list of common part types)", "Prices (none shown)", "Social links", "Real photos of the shop, counter and stock (stock footage is used for now)", "Website domain (for canonical URL and Open Graph)", "DONE BY credit image (done-by-sss.jpg) was not in the repo or uploads: text credit used"]
