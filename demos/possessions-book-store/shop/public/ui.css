@@ -260,6 +260,11 @@ a.kpi:hover { background: var(--surface-2); }
   .kpi:nth-child(n+3), .stats > .card:nth-child(n+3), .tiles > .tile:nth-child(n+3) { border-top: 1px solid var(--border); }
   .kpis--3 .kpi:nth-child(3) { grid-column: 1 / -1; }
 }
+@media (max-width: 599px) {
+  /* Two figures side by side on a phone: smaller numbers so J$ amounts stay inside their box */
+  .kpi, .stats > .card, .tiles > .tile { padding: 14px 16px; }
+  .kpi__value, .stat__value, .tile__value { font-size: clamp(18px, 5.2vw, 24px); line-height: 28px; overflow-wrap: anywhere; }
+}
 @media (max-width: 379px) {
   .kpis, .stats, .tiles { grid-template-columns: minmax(0, 1fr); }
   .kpi + .kpi, .stats > .card + .card, .tiles > .tile + .tile { border-left: 0; border-top: 1px solid var(--border); }
@@ -387,7 +392,7 @@ legend { padding: 0; margin-bottom: 12px; font: 600 15px/22px var(--sans); }
 .table-tools .field--narrow { flex: 0 1 180px; }
 .table-tools label, .filters label, .filterbar label { font-size: 13px; color: var(--muted); font-weight: 500; }
 .table-tools__count { margin-left: auto; font-size: 13px; color: var(--muted); align-self: center; }
-.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); }
+.tablewrap { position: relative; overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); }
 .tablewrap:focus-visible { outline-offset: 2px; }
 table.t { width: 100%; border-collapse: collapse; }
 .t th { position: sticky; top: 0; z-index: 2; text-align: left; font: 600 12px/16px var(--sans); letter-spacing: .02em; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); white-space: nowrap; }
