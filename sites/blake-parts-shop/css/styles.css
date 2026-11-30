@@ -311,6 +311,33 @@ a.opt:hover{border-color:var(--brand);transform:translateX(4px)}
 .opt--off{opacity:.6}
 .modal__addr{margin-top:18px;color:var(--muted);font-size:.9rem}
 
+
+/* ---------- Blake backdrop: fixed behind every section below the hero ---------- */
+.backdrop{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--ink)}
+.backdrop picture,.backdrop img{width:100%;height:100%}
+.backdrop img{object-fit:cover;object-position:42% 28%}
+.backdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,14,16,.2),rgba(13,14,16,.5))}
+@media (min-width:901px){
+  .backdrop{left:auto;width:min(62vw,1040px)}
+  .backdrop::after{background:linear-gradient(90deg,var(--ink) 0%,rgba(13,14,16,.6) 18%,rgba(13,14,16,.08) 45%,rgba(13,14,16,.3) 100%),linear-gradient(0deg,rgba(13,14,16,.45),transparent 30%)}
+}
+.intro{background:transparent;color:var(--text);min-height:100vh;min-height:100svh;display:grid;align-items:center}
+.intro__grid{grid-template-columns:minmax(0,580px)}
+.intro__text>p:not(.eyebrow){color:rgba(255,255,255,.86)}
+.intro h2 .accent{color:var(--brand)}
+.dark{background:rgba(13,14,16,.82)}
+#featured,.spot{background:rgba(21,23,26,.84)}
+.promo{min-height:clamp(520px,92vh,860px)}
+.promo__shade{background:linear-gradient(90deg,rgba(13,14,16,.9) 0%,rgba(13,14,16,.55) 38%,transparent 62%)}
+.footer{background:rgba(6,6,7,.95)}
+@media (max-width:900px){
+  .backdrop{top:26vh}
+  .backdrop::after{background:linear-gradient(180deg,var(--ink) 0%,rgba(13,14,16,0) 22%,rgba(13,14,16,.25) 70%,rgba(13,14,16,.6) 100%)}
+  .intro{align-items:start;min-height:125svh;background:linear-gradient(180deg,rgba(13,14,16,.94) 0%,rgba(13,14,16,.85) 30%,rgba(13,14,16,0) 42%)}
+  .promo{align-items:start;padding-top:72px}
+  .promo__shade{background:linear-gradient(180deg,rgba(13,14,16,.92) 0%,rgba(13,14,16,.7) 38%,transparent 55%)}
+}
+
 /* ---------- responsive ---------- */
 @media (max-width:1000px){
   .cards{grid-template-columns:repeat(2,1fr)}
