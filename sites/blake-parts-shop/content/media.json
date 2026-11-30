@@ -1,0 +1,26 @@
+{
+  "note": "No client media was supplied. All footage is free stock video from Mixkit (Mixkit Free License, commercial use allowed). Stills are frames from these clips. Swap in real shop photos when available.",
+  "sources": {
+    "_source/headlight-red-car.mp4": "https://mixkit.co/free-stock-video/closeup-of-red-sports-car-49/",
+    "_source/engine-closeup.mp4": "https://mixkit.co/free-stock-video/closeup-of-sports-car-engine-65/",
+    "_source/sparks-grinder.mp4": "https://mixkit.co/free-stock-video/sparks-flying-off-of-an-angle-grinder-cutting-a-piece-46082/",
+    "_source/suspension-underside.mp4": "https://mixkit.co/free-stock-video/mechanic-working-in-the-bottom-of-a-car-13260/",
+    "_source/headlight-gt.mp4": "https://mixkit.co/free-stock-video/headlights-of-a-modern-car-24822/",
+    "_source/mechanic-engine.mp4": "https://mixkit.co/free-stock-video/mechanic-working-under-the-hood-of-a-car-13179/",
+    "_source/oil-check.mp4": "https://mixkit.co/free-stock-video/checking-the-oil-level-in-an-engine-15056/",
+    "_source/oil-pour.mp4": "https://mixkit.co/free-stock-video/mechanic-pouring-oil-into-an-engine-41937/",
+    "_source/engine-bay.mp4": "https://mixkit.co/free-stock-video/mechanic-repairing-a-car-engine-4716/",
+    "_source/offroad-wheel.mp4": "https://mixkit.co/free-stock-video/close-up-of-a-four-wheel-drive-going-off-road-through-47836/",
+    "_source/diagnostics.mp4": "https://mixkit.co/free-stock-video/mechanic-checking-a-car-motor-24193/",
+    "_source/under-hood.mp4": "https://mixkit.co/free-stock-video/mechanic-in-overalls-working-under-the-hood-of-a-car-13270/"
+  },
+  "roles": {
+    "hero": ["headlight-red-car 2.6-6.8s", "engine-closeup 1.8-6s", "suspension-underside 4.6-8.8s", "sparks-grinder 3-7.2s"],
+    "intro": "9 beats from mechanic-engine, oil-check, offroad-wheel, headlight-gt, oil-pour, suspension-underside, engine-bay, engine-closeup, sparks-grinder",
+    "team/owner": ["owner-blake (supplied by client)"],
+    "product": ["dept-engine", "dept-headlights", "dept-suspension", "headlight-bulb", "engine-bay", "shocks-struts", "oil-pour", "oil-check"],
+    "action": ["mechanic-engine", "diagnostics", "under-hood", "promo-sparks"],
+    "gallery_loops": ["loop-headlight", "loop-oil", "loop-wheel"]
+  },
+  "rejected": ["truck on potholes (dull)", "jeep tire portrait clip (too dark)", "defocused city lights (off-topic)", "CGI sports car (not parts)", "dashboard rev clip", "tool drawer clip (low light)"]
+}

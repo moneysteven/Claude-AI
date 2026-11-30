@@ -1,0 +1,291 @@
+/* ==========================================================================
+   DATA: edit the business details here (everything else reads from this).
+   Phone: show the local format in `phone`, digits only (country code first) in `tel` / `whatsapp`.
+   Hours: 24h "HH:MM" pairs per day, e.g. mon: [['08:00','17:00']]. Empty [] = closed. Leave all empty to hide hours.
+   ========================================================================== */
+const BIZ = {
+  name: 'Blake Parts Shop',
+  tz: 'America/Jamaica',              // TODO: confirm the business's time zone
+  phone: '', tel: '',                 // TODO: e.g. phone: '(876) 555-1234', tel: '18765551234'
+  whatsapp: '',                       // TODO: digits only, e.g. '18765551234'
+  email: '',                          // TODO
+  address: '',                        // TODO: street, town, parish
+  mapQuery: '',                       // TODO: usually the business name + address
+  hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },   // TODO
+  socials: { instagram: '', facebook: '', tiktok: '' },                       // TODO
+  // Catalog: a starter list of common part types in the 3 confirmed departments. No prices (ask for a quote).
+  // TODO: confirm with the client what they stock and add any other departments.
+  catalog: [
+    { name: 'Spark Plugs & Ignition Coils', desc: 'Ignition parts for a clean, reliable start.', category: 'Engine' },
+    { name: 'Timing Belts & Chains', desc: 'Keep your engine in time.', category: 'Engine' },
+    { name: 'Gaskets & Seals', desc: 'Head gaskets, valve cover gaskets and oil seals.', category: 'Engine' },
+    { name: 'Water Pumps & Thermostats', desc: 'Cooling system parts to keep temperatures in check.', category: 'Engine' },
+    { name: 'Oil, Air & Fuel Filters', desc: 'Filters for regular servicing.', category: 'Engine', tag: 'Service' },
+    { name: 'Engine Mounts', desc: 'Cut vibration and keep the engine steady.', category: 'Engine' },
+    { name: 'Headlight Assemblies', desc: 'Complete housings for a clear, bright beam.', category: 'Lighting' },
+    { name: 'Headlight Bulbs', desc: 'Replacement bulbs for low and high beam.', category: 'Lighting' },
+    { name: 'Tail Lights', desc: 'Rear light housings and lenses.', category: 'Lighting' },
+    { name: 'Fog Lights', desc: 'Extra light for rain and low visibility.', category: 'Lighting' },
+    { name: 'Signal & Indicator Bulbs', desc: 'Small bulbs for signals, brake lights and more.', category: 'Lighting' },
+    { name: 'Shock Absorbers & Struts', desc: 'Ride control for a smoother, safer drive.', category: 'Suspension', tag: 'Popular' },
+    { name: 'Coil Springs', desc: 'Restore ride height and support.', category: 'Suspension' },
+    { name: 'Control Arms & Bushings', desc: 'Keep your wheels aligned and the ride tight.', category: 'Suspension' },
+    { name: 'Ball Joints & Tie Rod Ends', desc: 'Steering and suspension joints.', category: 'Suspension' },
+    { name: 'Sway Bar Links', desc: 'Less body roll through the corners.', category: 'Suspension' },
+    { name: 'Wheel Bearings & Hubs', desc: 'Quiet, smooth-rolling wheels.', category: 'Suspension' },
+  ],
+};
+
+/* ---------- opening intro ---------- */
+const op = document.getElementById('opener'), R = document.documentElement;
+if (op && R.classList.contains('opener-on')) {
+  const v = op.querySelector('video'); let stage = 0;
+  const reveal = () => {
+    if (stage === 2) return; stage = 2;
+    try { sessionStorage.setItem('opener-seen', '1'); } catch (e) {}
+    op.classList.add('is-out'); R.classList.remove('opener-on');
+    setTimeout(() => { v.pause(); op.remove(); }, 1100);
+  };
+  const logo = () => { if (stage) return; stage = 1; op.classList.add('is-logo'); setTimeout(reveal, 1250); };
+  const started = () => { op.classList.add('is-playing'); v.classList.add('is-playing'); };
+  if (!v.paused && v.readyState > 2) started(); else v.addEventListener('playing', started, { once: true });
+  v.addEventListener('timeupdate', () => { if (v.duration && v.currentTime > v.duration - .45) logo(); });
+  v.addEventListener('ended', logo);
+  v.addEventListener('error', logo, true);
+  setTimeout(() => { if (!op.classList.contains('is-playing')) logo(); }, 2200);
+  setTimeout(logo, Math.max(0, 6500 - performance.now()));
+  op.querySelector('[data-opener-skip]').addEventListener('click', reveal);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && stage < 2) reveal(); });
+}
+
+/* ---------- helpers ---------- */
+const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const saveData = !!(navigator.connection && navigator.connection.saveData);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const IC = {
+  wa: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4a.5.5 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3Z"/></svg>',
+  tel: '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z"/></svg>',
+  mail: '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>',
+  pin: '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M12 22s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+};
+const waLink = msg => BIZ.whatsapp ? `https://wa.me/${BIZ.whatsapp}?text=${encodeURIComponent(msg)}` : '';
+const dirLink = () => BIZ.address ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(BIZ.mapQuery || BIZ.address)}` : '';
+
+/* focus trap: one handler, current container */
+let trapEl = null, lastFocus = null;
+const focusables = el => $$('a[href],button:not([disabled]),input,select,textarea,video[controls],[tabindex]:not([tabindex="-1"])', el).filter(x => x.offsetParent !== null || x === document.activeElement);
+document.addEventListener('keydown', e => {
+  if (!trapEl || e.key !== 'Tab') return;
+  const f = focusables(trapEl); if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+function openLayer(el, focusEl) {
+  lastFocus = document.activeElement; el.hidden = false; R.classList.add('is-locked'); trapEl = el;
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-open')));
+  setTimeout(() => (focusEl || focusables(el)[0])?.focus(), 60);
+}
+function closeLayer(el) {
+  el.classList.remove('is-open'); trapEl = null; R.classList.remove('is-locked');
+  setTimeout(() => { el.hidden = true; }, reduce ? 0 : 320);
+  lastFocus && lastFocus.focus && lastFocus.focus();
+}
+
+/* ---------- reveals ---------- */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { threshold: .15 });
+$$('[data-reveal], .hero').forEach(el => io.observe(el));
+
+/* ---------- nav ---------- */
+const nav = $('.nav'), fab = $('#fab'), hero = $('.hero');
+const onScroll = () => {
+  nav.classList.toggle('is-scrolled', scrollY > 80);
+  const past = scrollY > hero.offsetHeight * .8;
+  if (past && fab.hidden) { fab.hidden = false; requestAnimationFrame(() => fab.classList.add('is-on')); }
+  else if (!past && !fab.hidden) { fab.classList.remove('is-on'); fab.hidden = true; }
+};
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+const links = $$('.nav__links a');
+const secIO = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) links.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === '#' + e.target.id));
+}), { rootMargin: '-45% 0px -50% 0px' });
+['home', 'featured', 'departments', 'gallery', 'visit'].forEach(id => { const s = document.getElementById(id); s && secIO.observe(s); });
+
+/* drawer */
+const drawer = $('#drawer'), burger = $('.burger');
+const closeDrawer = () => { if (drawer.hidden) return; burger.setAttribute('aria-expanded', 'false'); closeLayer(drawer); };
+burger.addEventListener('click', () => { burger.setAttribute('aria-expanded', 'true'); openLayer(drawer); });
+$$('[data-close-drawer], .drawer nav a', drawer).forEach(el => el.addEventListener('click', closeDrawer));
+
+/* ---------- hero video ---------- */
+const hv = $('.hero__video');
+if (hv && (reduce || saveData)) { hv.removeAttribute('autoplay'); hv.pause(); hv.preload = 'none'; }
+
+/* ---------- action modal ---------- */
+const modal = $('#modal'), form = $('#quote-form'), note = $('#quote-note'), send = $('#quote-send');
+function renderModal() {
+  const opts = [];
+  const opt = (href, ic, title, sub, ext) => href
+    ? `<a class="opt" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}><span class="opt__ic">${IC[ic]}</span><span><b>${title}</b><small>${esc(sub)}</small></span></a>`
+    : `<div class="opt opt--off"><span class="opt__ic">${IC[ic]}</span><span><b>${title}</b><small>${esc(sub)}</small></span></div>`;
+  opts.push(opt(waLink(`Hi ${BIZ.name}, I'm looking for a part.`), 'wa', 'Chat on WhatsApp', BIZ.whatsapp ? 'Send us a message' : 'WhatsApp number coming soon', true));
+  opts.push(opt(BIZ.tel && 'tel:+' + BIZ.tel, 'tel', `Call ${esc(BIZ.name)}`, BIZ.phone || 'Phone number coming soon'));
+  if (BIZ.email) opts.push(opt('mailto:' + BIZ.email, 'mail', 'Email us', BIZ.email));
+  $('#modal-opts').innerHTML = opts.join('');
+  $('#modal-addr').textContent = BIZ.address ? BIZ.address : '';
+  if (!BIZ.whatsapp && !BIZ.email) { send.disabled = true; note.textContent = 'Online requests open as soon as our contact details are added.'; }
+}
+renderModal();
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-action]'); if (!t) return;
+  e.preventDefault(); closeDrawer();
+  const part = t.dataset.part || '';
+  $('#quote-part').value = part;
+  openLayer(modal, part ? form.vehicle : form.vehicle);
+});
+$$('[data-close-modal]', modal).forEach(b => b.addEventListener('click', () => closeLayer(modal)));
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const v = form.vehicle.value.trim(), y = form.year.value.trim(), p = form.part.value.trim();
+  if (!p) { note.textContent = 'Tell us which part you need.'; form.part.focus(); return; }
+  const msg = `Hi ${BIZ.name}, I'm looking for: ${p}${v ? `\nVehicle: ${v}` : ''}${y ? ` (${y})` : ''}\nCan you check price and availability?`;
+  const url = waLink(msg) || (BIZ.email ? `mailto:${BIZ.email}?subject=${encodeURIComponent('Part request: ' + p)}&body=${encodeURIComponent(msg)}` : '');
+  if (url) { window.open(url, '_blank', 'noopener'); note.textContent = 'Opening your message…'; }
+});
+
+/* ---------- catalog ---------- */
+const list = $('#cat-list'), chipsEl = $('#cat-chips'), search = $('#cat-search'), count = $('#cat-count'), empty = $('#cat-empty');
+const cats = ['All', ...new Set(BIZ.catalog.map(i => i.category))];
+let cat = 'All';
+chipsEl.innerHTML = cats.map(c => `<button type="button" class="chip" aria-pressed="${c === 'All'}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+function renderCat() {
+  const q = search.value.trim().toLowerCase();
+  const items = BIZ.catalog.filter(i => (cat === 'All' || i.category === cat) && (!q || `${i.name} ${i.desc} ${i.category}`.toLowerCase().includes(q)));
+  list.innerHTML = items.map(i => `<li class="item"><div class="item__top"><h3>${esc(i.name)}</h3><span class="item__dots" aria-hidden="true"></span>
+    <button type="button" class="item__ask" data-action data-part="${esc(i.name)}" aria-label="Ask for price: ${esc(i.name)}">${i.price ? esc(i.price) : 'Ask'}</button></div>
+    <p>${esc(i.desc)}</p>${i.tag ? `<span class="tag">${esc(i.tag)}</span>` : ''}</li>`).join('');
+  count.textContent = `${items.length} part type${items.length === 1 ? '' : 's'}${cat !== 'All' ? ' in ' + cat : ''}`;
+  empty.hidden = !!items.length;
+}
+chipsEl.addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  cat = b.dataset.cat; $$('.chip', chipsEl).forEach(c => c.setAttribute('aria-pressed', c === b)); renderCat();
+});
+search.addEventListener('input', renderCat);
+renderCat();
+
+/* ---------- spotlight tabs ---------- */
+const tabs = $$('[role="tab"]');
+function selectTab(t, focus) {
+  tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; });
+  const k = t.id.replace('tab-', '');
+  $$('.spot__img').forEach(i => i.classList.toggle('is-active', i.dataset.img === k));
+  focus && t.focus();
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => selectTab(t));
+  t.addEventListener('keydown', e => {
+    const n = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (n) { e.preventDefault(); selectTab(tabs[(i + n + tabs.length) % tabs.length], true); }
+    if (e.key === 'Home') { e.preventDefault(); selectTab(tabs[0], true); }
+    if (e.key === 'End') { e.preventDefault(); selectTab(tabs[tabs.length - 1], true); }
+  });
+});
+
+/* ---------- gallery + lightbox ---------- */
+const tiles = $$('.g__btn'), lb = $('#lightbox'), lbMedia = $('#lb-media');
+let cur = 0;
+function showLb(i) {
+  cur = (i + tiles.length) % tiles.length;
+  const t = tiles[cur], img = $('img', t);
+  lbMedia.innerHTML = t.dataset.video
+    ? `<video src="${t.dataset.video}" poster="${t.dataset.poster}" controls autoplay muted loop playsinline aria-label="${esc(img.alt)}"></video>`
+    : `<img src="${t.dataset.src}" alt="${esc(img.alt)}" width="1280" height="720">`;
+  $('#lb-cap').textContent = t.dataset.caption; $('#lb-count').textContent = `${cur + 1} / ${tiles.length}`;
+}
+tiles.forEach((t, i) => t.addEventListener('click', () => { showLb(i); openLayer(lb, $('.lb__close', lb)); }));
+lb.addEventListener('click', e => {
+  const b = e.target.closest('[data-lb]');
+  if (b) ({ close: () => { lbMedia.innerHTML = ''; closeLayer(lb); }, prev: () => showLb(cur - 1), next: () => showLb(cur + 1) })[b.dataset.lb]();
+  else if (e.target === lb || e.target.classList.contains('lightbox__panel')) { lbMedia.innerHTML = ''; closeLayer(lb); }
+});
+let sx = null;
+lb.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+lb.addEventListener('touchend', e => { if (sx === null) return; const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) showLb(cur + (d < 0 ? 1 : -1)); sx = null; });
+document.addEventListener('keydown', e => {
+  if (!lb.hidden) {
+    if (e.key === 'ArrowRight') showLb(cur + 1);
+    if (e.key === 'ArrowLeft') showLb(cur - 1);
+    if (e.key === 'Escape') { lbMedia.innerHTML = ''; closeLayer(lb); }
+  } else if (e.key === 'Escape') {
+    if (!modal.hidden) closeLayer(modal); else closeDrawer();
+  }
+});
+// video tiles play while on screen
+if (!reduce && !saveData) {
+  const vio = new IntersectionObserver(es => es.forEach(e => {
+    const v = e.target, b = v.parentElement;
+    if (e.isIntersecting) { v.play().then(() => b.classList.add('is-playing')).catch(() => {}); } else { v.pause(); }
+  }), { threshold: .3 });
+  $$('video[data-loop]').forEach(v => vio.observe(v));
+}
+
+/* ---------- parallax ---------- */
+const px = $('[data-parallax]');
+if (px && !reduce) {
+  let tick = false;
+  addEventListener('scroll', () => {
+    if (tick) return; tick = true;
+    requestAnimationFrame(() => { const r = px.parentElement.getBoundingClientRect(); px.style.transform = `translate3d(0,${(r.top * -0.15).toFixed(1)}px,0)`; tick = false; });
+  }, { passive: true });
+}
+
+/* ---------- visit, hours, footer ---------- */
+const DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
+const hasHours = DAYS.some(([k]) => (BIZ.hours[k] || []).length);
+const fmt = t => { let [h, m] = t.split(':').map(Number); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap}`; };
+const range = k => (BIZ.hours[k] || []).map(([a, b]) => `${fmt(a)} – ${fmt(b)}`).join(', ') || 'Closed';
+function nowParts() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: BIZ.tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+    .formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { day: p.weekday.toLowerCase().slice(0, 3), now: `${p.hour.replace('24', '00')}:${p.minute}` };
+}
+function openNow() { const { day, now } = nowParts(); return (BIZ.hours[day] || []).some(([a, b]) => now >= a && now < b); }
+const soon = t => `<span class="soon">${t}</span>`;
+$('#visit-list').innerHTML = [
+  ['Address', BIZ.address ? esc(BIZ.address) : soon('Address coming soon')],
+  ['Phone', BIZ.tel ? `<a href="tel:+${esc(BIZ.tel)}">${esc(BIZ.phone)}</a>` : soon('Coming soon')],
+  ['WhatsApp', BIZ.whatsapp ? `<a href="${esc(waLink(`Hi ${BIZ.name}, I'm looking for a part.`))}" target="_blank" rel="noopener">Chat with us</a>` : soon('Coming soon')],
+  ['Email', BIZ.email ? `<a href="mailto:${esc(BIZ.email)}">${esc(BIZ.email)}</a>` : soon('Coming soon')],
+].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+const tbody = $('#hours-table tbody');
+if (hasHours) {
+  const { day } = nowParts();
+  tbody.innerHTML = DAYS.map(([k, n]) => `<tr${k === day ? ' class="is-today"' : ''}><td>${n}${k === day ? ' (today)' : ''}</td><td>${range(k)}</td></tr>`).join('');
+  const b = $('#open-badge'), o = openNow(); b.hidden = false; b.textContent = o ? 'Open now' : 'Closed'; b.classList.add(o ? 'is-open' : 'is-closed');
+  $('#footer-hours').innerHTML = DAYS.map(([k, n]) => `<li>${n.slice(0, 3)}: ${range(k)}</li>`).join('');
+} else {
+  tbody.innerHTML = `<tr><td colspan="2">${soon('Opening hours coming soon')}</td></tr>`;
+  $('#footer-hours').innerHTML = `<li>${soon('Coming soon')}</li>`;
+}
+const ctas = [];
+if (dirLink()) ctas.push(`<a class="btn btn--solid" href="${esc(dirLink())}" target="_blank" rel="noopener">Get directions <span class="arrow" aria-hidden="true">→</span></a>`);
+if (BIZ.tel) ctas.push(`<a class="btn btn--outline" href="tel:+${esc(BIZ.tel)}">Call now</a>`);
+if (!ctas.length) ctas.push(`<button class="btn btn--solid" type="button" data-action>Get a quote <span class="arrow" aria-hidden="true">→</span></button>`);
+$('#visit-ctas').innerHTML = ctas.join('');
+if (BIZ.mapQuery || BIZ.address) {
+  $('#visit-map').innerHTML = `<iframe title="Map to ${esc(BIZ.name)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(BIZ.mapQuery || BIZ.address)}&output=embed"></iframe>`;
+}
+const fc = [];
+if (BIZ.tel) fc.push(`<li><a href="tel:+${esc(BIZ.tel)}">${esc(BIZ.phone)}</a></li>`);
+if (BIZ.whatsapp) fc.push(`<li><a href="${esc(waLink(`Hi ${BIZ.name}!`))}" target="_blank" rel="noopener">WhatsApp</a></li>`);
+if (BIZ.email) fc.push(`<li><a href="mailto:${esc(BIZ.email)}">${esc(BIZ.email)}</a></li>`);
+if (BIZ.address) fc.push(`<li>${esc(BIZ.address)}</li>`);
+Object.entries(BIZ.socials).forEach(([k, u]) => u && fc.push(`<li><a href="${esc(u)}" target="_blank" rel="noopener">${k[0].toUpperCase() + k.slice(1)}</a></li>`));
+fc.push(`<li><button type="button" class="link" data-action>Ask for a quote</button></li>`);
+$('#footer-contact').innerHTML = fc.join('');
+$('#year').textContent = new Date().getFullYear();
+// FAB: WhatsApp or call when available, otherwise opens the quote modal
+if (BIZ.whatsapp) { fab.href = waLink(`Hi ${BIZ.name}, I'm looking for a part.`); fab.removeAttribute('data-action'); fab.target = '_blank'; fab.rel = 'noopener'; fab.setAttribute('aria-label', 'Chat on WhatsApp'); fab.innerHTML = IC.wa; }
+else if (BIZ.tel) { fab.href = 'tel:+' + BIZ.tel; fab.removeAttribute('data-action'); fab.setAttribute('aria-label', 'Call now'); fab.innerHTML = IC.tel; }
