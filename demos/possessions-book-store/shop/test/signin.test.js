@@ -218,7 +218,8 @@ test('Switch person signs out without clocking out; signing back in says Welcome
   await c.signIn('keisha-demo');
   const shift = staff.openShift(db, keisha.id);
   const r = await c.form('/staff/shift', '/staff/switch', {});
-  assert.equal(r.headers.get('location'), '/staff/signin');
+  assert.equal(r.headers.get('location'), '/staff/signin?switched=1', 'back to Sign in (a quiet 150ms fade, no Welcome)');
+  assert.match(await (await c.go('/staff/signin?switched=1')).text(), /class="kiosk__panel signin is-quiet"/);
   assert.equal((await c.go('/staff/home')).status, 302, 'signed out of this device');
   assert.equal(staff.openShift(db, keisha.id).id, shift.id, 'still on shift');
   assert.equal((await c.signIn('keisha-demo')).headers.get('location'), '/staff/welcome?back=1');

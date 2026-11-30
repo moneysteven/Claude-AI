@@ -102,7 +102,8 @@
   </form>
 </dialog>
 <script src="/shop-assets/ui.js" defer></script>
+<script src="/shop-assets/motion.js" defer></script>
 <% } %>
-<% if (typeof scripts !== 'undefined') { scripts.filter(function (s) { return !/^(dash|glass|ui)\.js$/.test(s); }).forEach(function (s) { %><script src="/shop-assets/<%= s %>" defer></script><% }) } %>
+<% if (typeof scripts !== 'undefined') { scripts.filter(function (s) { return !/^(dash|glass|ui|motion)\.js$/.test(s); }).forEach(function (s) { %><script src="/shop-assets/<%= s %>" defer></script><% }) } %>
 </body>
 </html>

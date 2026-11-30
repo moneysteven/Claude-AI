@@ -1,0 +1,155 @@
+/* Motion: the only place the staff app moves.
+   Tokens are exactly the motion add-on's; nothing else is invented. Movement is opt-in: it lives
+   inside (prefers-reduced-motion: no-preference). With reduced motion, things only change opacity
+   or colour, in 120ms (the add-on's own figure), and numbers are set at once.
+   Only transform and opacity move (plus colour for a state change). No loops, no bounce. */
+:root {
+  --motion-ease-out: cubic-bezier(.22, 1, .36, 1);
+  --motion-ease-exit: cubic-bezier(.40, 0, 1, 1);
+  --motion-ease-hover: ease-out;
+  --motion-fast: 150ms;
+  --motion-mid: 200ms;
+  --motion-base: 240ms;
+  --motion-slow: 320ms;
+  --motion-hero: 480ms;
+  --motion-number: 600ms;
+  --motion-stagger: 40ms;
+  --motion-press-scale: 0.97;
+  --motion-enter-y: 8px;
+}
+
+/* ---------- keyframes (opacity ones run in every mode; the moving ones are used only under no-preference) */
+@keyframes m-fade-in { from { opacity: 0; } }
+@keyframes m-fade-out { to { opacity: 0; } }
+@keyframes m-rise { from { opacity: 0; transform: translateY(var(--motion-enter-y)); } }
+@keyframes m-drop { from { opacity: 0; transform: translateY(calc(-1 * var(--motion-enter-y))); } }
+@keyframes m-lift { from { opacity: 0; transform: translateY(calc(var(--motion-enter-y) / 2)); } }
+@keyframes m-pop { from { opacity: 0; transform: scale(.98); } }
+@keyframes m-nudge { 50% { transform: translateX(calc(var(--motion-enter-y) / 4)); } }
+@keyframes m-shake {
+  0%, 100% { transform: none; }
+  12.5%, 62.5% { transform: translateX(calc(var(--motion-enter-y) / -2)); }
+  37.5%, 87.5% { transform: translateX(calc(var(--motion-enter-y) / 2)); }
+}
+/* a new online order: the gold-soft wash holds 3s, then fades back over 1.2s (the main prompt's figures) */
+@keyframes m-wash { from { background-color: var(--gold-soft); box-shadow: -12px 0 0 var(--gold-soft), 12px 0 0 var(--gold-soft); } to { background-color: transparent; box-shadow: -12px 0 0 transparent, 12px 0 0 transparent; } }
+
+/* ---------- state changes: colour and opacity (every mode; under reduced motion they take 120ms) */
+.icon-btn, .rail a, .check, .result, .searchbtn, .site-link, .menu__list a, .menu__list button, .switcher button, .stepper, .pager a,
+.t tbody tr td, a.kpi, .key, .tile-staff { transition: background-color var(--motion-fast) var(--motion-ease-hover), color var(--motion-fast) var(--motion-ease-hover); }
+.testmode [role="tooltip"], .tip, .countform .saved, .inline-saved { transition: opacity var(--motion-fast) var(--motion-ease-hover); }
+.btn--quiet { transition: text-decoration-color var(--motion-fast) var(--motion-ease-hover); }
+input[type="text"], input[type="tel"], input[type="email"], input[type="password"], input[type="number"], input[type="search"], input[type="date"], input[type="time"], select, textarea {
+  transition: border-color var(--motion-fast) var(--motion-ease-hover), background-color var(--motion-fast) var(--motion-ease-hover), outline-color var(--motion-fast) var(--motion-ease-hover);
+}
+/* a button turning on ("Ready for pickup" once every book is ticked) is a colour and opacity change */
+.btn { transition: background-color var(--motion-fast) var(--motion-ease-hover), opacity var(--motion-fast) var(--motion-ease-hover); }
+
+/* ---------- press, hover and the icon nudge: movement, so only without reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .result, .tile-staff, .key { transition: background-color var(--motion-fast) var(--motion-ease-hover), opacity var(--motion-fast) var(--motion-ease-hover), transform var(--motion-fast) var(--motion-ease-hover); }
+  .btn:active, .btn.is-pressed, .result:active, .result.is-pressed, .tile-staff:active, .key:active { transform: scale(var(--motion-press-scale)); }
+  .btn[disabled]:active, .btn[aria-disabled="true"]:active, .btn[aria-disabled="true"].is-pressed { transform: none; }
+  .quiet-line > summary svg { transition: transform var(--motion-fast) var(--motion-ease-hover); }
+  /* hover only where there is a pointer that hovers (never on phones) */
+  @media (hover: hover) and (pointer: fine) {
+    a.card, .card.is-lift, .tile-staff { transition: transform var(--motion-fast) var(--motion-ease-hover); }
+    a.card:hover, .card.is-lift:hover, .tile-staff:hover { transform: translateY(-1px); }
+    /* the primary button's icon nudges 2px toward where it goes, once per hover, never looped */
+    .btn:not(.btn--secondary):not(.btn--ghost):not(.btn--text):not(.btn--danger):hover svg { animation: m-nudge var(--motion-slow) var(--motion-ease-out) 1; }
+  }
+}
+
+/* ---------- page and card enters
+   Reduced motion (the default here): a 120ms fade only. No preference: opacity plus an 8px rise in
+   240ms, siblings 40ms apart, at most 6 steps (the rest arrive with the 6th). */
+.content > *, .hello > *, .cards > .card, .welcome__hi, .welcome__sub, .welcome__go, .bye__panel > *, .m-empty,
+[data-step], .m-enter, .m-fade, .cards .tasks > .task, .cards .best > li { animation: m-fade-in 120ms linear backwards; }
+.content > .hello, .content > .cards, .kiosk__panel > form { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .content > *, .hello > *, .cards > .card, .m-empty, .cards .tasks > .task, .cards .best > li { animation: m-rise var(--motion-base) var(--motion-ease-out) backwards; }
+  .content > .hello, .content > .cards { animation: none; }
+  .content > :nth-child(2) { animation-delay: var(--motion-stagger); }
+  .content > :nth-child(3) { animation-delay: calc(2 * var(--motion-stagger)); }
+  .content > :nth-child(4) { animation-delay: calc(3 * var(--motion-stagger)); }
+  .content > :nth-child(5) { animation-delay: calc(4 * var(--motion-stagger)); }
+  .content > :nth-child(n+6) { animation-delay: calc(5 * var(--motion-stagger)); }
+  /* Home: the greeting, then the date and shift line, then at most three cards */
+  .hello > :nth-child(2) { animation-delay: var(--motion-stagger); }
+  .cards > .card:nth-child(1) { animation-delay: calc(2 * var(--motion-stagger)); }
+  .cards > .card:nth-child(2) { animation-delay: calc(3 * var(--motion-stagger)); }
+  .cards > .card:nth-child(3) { animation-delay: calc(4 * var(--motion-stagger)); }
+  .cards > .card:nth-child(n+4) { animation: none; }
+  /* rows inside a Home card (Needs you, Running low, Best-sellers): 40ms apart, at most 6 */
+  .cards .tasks > .task:nth-child(2), .cards .best > li:nth-child(2) { animation-delay: calc(3 * var(--motion-stagger)); }
+  .cards .tasks > .task:nth-child(3), .cards .best > li:nth-child(3) { animation-delay: calc(4 * var(--motion-stagger)); }
+  .cards .tasks > .task:nth-child(4), .cards .best > li:nth-child(4) { animation-delay: calc(5 * var(--motion-stagger)); }
+  .cards .tasks > .task:nth-child(5), .cards .best > li:nth-child(5) { animation-delay: calc(6 * var(--motion-stagger)); }
+  .cards .tasks > .task:nth-child(n+6), .cards .best > li:nth-child(n+6) { animation-delay: calc(7 * var(--motion-stagger)); }
+  .cards .tasks > .task:first-child, .cards .best > li:first-child { animation-delay: calc(2 * var(--motion-stagger)); }
+
+  /* Sign in and first-time setup: wordmark, clock and date, heading, lead, fields, then the rest (6 steps) */
+  [data-step] { animation: m-rise var(--motion-base) var(--motion-ease-out) backwards; animation-delay: calc(var(--step, 0) * var(--motion-stagger)); }
+  [data-step].m-wordmark { animation-name: m-fade-in; }
+
+  /* rows a script adds (a quick-sale line, look-up results): --i is their place in the list */
+  .m-enter { animation: m-rise var(--motion-mid) var(--motion-ease-out) backwards; animation-delay: calc(min(var(--i, 0), 5) * var(--motion-stagger)); }
+  .m-fade { animation: m-fade-in var(--motion-fast) var(--motion-ease-out) backwards; }
+
+  /* Welcome and the clock-out thanks: the name arrives (480ms), the line under it 80ms later */
+  .welcome__hi, .bye__panel h1 { animation: m-rise var(--motion-hero) var(--motion-ease-out) backwards; }
+  .welcome__sub, .welcome__go { animation: m-rise var(--motion-slow) var(--motion-ease-out) backwards; animation-delay: calc(2 * var(--motion-stagger)); }
+  .bye__panel > :not(h1) { animation: m-rise var(--motion-slow) var(--motion-ease-out) backwards; animation-delay: calc(2 * var(--motion-stagger)); }
+}
+/* after Switch person or the 5-minute sign-out: a 150ms fade to Sign in, nothing rises */
+.signin.is-quiet [data-step] { animation: m-fade-in var(--motion-fast) linear backwards !important; animation-delay: 0ms !important; }
+@media (prefers-reduced-motion: reduce) { .signin.is-quiet [data-step] { animation-duration: 120ms !important; } }
+/* loading rows: soft placeholders, one fade in, no shimmer, never looping */
+.placeholder { animation: m-fade-in var(--motion-mid) linear backwards; }
+
+/* ---------- messages: an error line fades in; a wrong password nudges the field (no preference only) */
+.m-msg-in { animation: m-fade-in var(--motion-fast) linear backwards; }
+@media (prefers-reduced-motion: reduce) { .m-msg-in { animation-duration: 120ms; } }
+@media (prefers-reduced-motion: no-preference) {
+  .m-shake { animation: m-shake var(--motion-mid) linear 1; }
+}
+
+/* ---------- a new online order slides into New, holds the gold-soft wash for 3s, then fades back over 1.2s */
+.ocard.is-new { animation: m-fade-in 120ms linear backwards, m-wash 1.2s linear 3s backwards; }
+@media (prefers-reduced-motion: no-preference) {
+  .ocard.is-new { animation: m-drop var(--motion-slow) var(--motion-ease-out) backwards, m-wash 1.2s linear 3s backwards; }
+}
+
+/* ---------- dialogs and sheets (search, shortcuts, clock-out, confirm, the order sheet), with exits */
+.dialog, .sheet, .dialog::backdrop, .sheet::backdrop {
+  transition: opacity 120ms linear, overlay 120ms linear allow-discrete, display 120ms linear allow-discrete;
+}
+.dialog, .sheet, .dialog::backdrop, .sheet::backdrop { opacity: 0; }
+.dialog[open], .sheet[open], .dialog[open]::backdrop, .sheet[open]::backdrop { opacity: 1; }
+@starting-style { .dialog[open], .sheet[open], .dialog[open]::backdrop, .sheet[open]::backdrop { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  /* leaving: 150ms, starting fast */
+  .dialog, .sheet, .dialog::backdrop, .sheet::backdrop {
+    transition: opacity var(--motion-fast) var(--motion-ease-exit), transform var(--motion-fast) var(--motion-ease-exit),
+      overlay var(--motion-fast) var(--motion-ease-exit) allow-discrete, display var(--motion-fast) var(--motion-ease-exit) allow-discrete;
+  }
+  .dialog, .sheet { transform: translateY(var(--motion-enter-y)); }
+  .dialog[open], .sheet[open] { transform: none; }
+  @starting-style { .dialog[open], .sheet[open] { transform: translateY(var(--motion-enter-y)); } }
+  /* arriving: 240ms, settling */
+  .dialog[open], .sheet[open], .dialog[open]::backdrop, .sheet[open]::backdrop { transition-duration: var(--motion-base); transition-timing-function: var(--motion-ease-out); }
+  /* search: 200ms, a whisper of scale from the top centre */
+  .dialog.search { transform: scale(.98); transform-origin: top center; }
+  .dialog.search[open] { transform: none; transition-duration: var(--motion-mid); }
+  @starting-style { .dialog.search[open] { transform: scale(.98); } }
+  /* the account menu: 150ms, a 4px rise from the avatar */
+  .menu[open] > .menu__list { transform-origin: top right; animation: m-lift var(--motion-fast) var(--motion-ease-out) backwards; }
+}
+@media (prefers-reduced-motion: reduce) { .menu[open] > .menu__list { animation: m-fade-in 120ms linear backwards; } }
+
+/* ---------- moving between pages: the main content rises in (above); the top bar and the menu stay.
+   View Transitions were measured and left out: at 1440 in the self-check (Chromium), the full-screen
+   snapshot and cross-fade dropped page changes and board moves to 24–40fps, while the content enter
+   and the card FLIP (motion.js) held 60fps at 1440 and 390. */
+
+@media print { *, *::before, *::after { animation: none !important; transition: none !important; } }

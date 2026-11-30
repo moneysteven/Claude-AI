@@ -94,9 +94,46 @@ field checks as you go, and keyboard shortcuts (`?` lists them).
   the bottom on phones (four places, then More).
 - One primary button per screen; everything else is a quiet button or a link.
 - Text is never under 15px; body text is 17px. Every tap target is at least 48 by 48.
-- Gentle motion: pages rise 8px as they appear, a new online order slides in and holds a gold
-  wash for 3 seconds. With reduced motion there are only 120ms fades.
+- Gentle motion (below). With reduced motion there are only 120ms fades.
 - Checked with axe on every screen, day and evening, at 1440 and 390 wide: no issues.
+
+### Motion
+
+All motion lives in `public/motion.css` (the tokens and every transition and animation) and
+`public/motion.js` (count-ups, card moves, message fades). Plain CSS and the Web Animations API:
+no animation library. Durations and curves come only from the tokens:
+
+| Token | Value | Used for |
+| --- | --- | --- |
+| `--motion-ease-out` | `cubic-bezier(.22, 1, .36, 1)` | enters, card moves, settling |
+| `--motion-ease-exit` | `cubic-bezier(.40, 0, 1, 1)` | leaving (shorter than entering) |
+| `--motion-ease-hover` | `ease-out` | colour, lift and press |
+| `--motion-fast` · `--motion-mid` · `--motion-base` · `--motion-slow` | 150 · 200 · 240 · 320ms | press and errors · search and added rows · page and card enters · an order card moving or arriving |
+| `--motion-hero` · `--motion-number` | 480 · 600ms | "Welcome, Keisha" and "Thanks, Keisha" · a count-up |
+| `--motion-stagger` · `--motion-press-scale` · `--motion-enter-y` | 40ms · 0.97 · 8px | siblings (at most 6) · button press · the rise |
+
+- **Sign in and setup:** six steps 40ms apart (wordmark, clock and date, heading, lead, fields,
+  button). A wrong password fades its line in (150ms) and nudges the field 4px twice (200ms),
+  in place. After Switch person, Sign in only fades in (150ms).
+- **Welcome and thanks:** the name arrives in 480ms, the line under it 80ms later; Welcome holds
+  1.5s, the thanks 2s, then a 240ms fade. "Tap to continue" never waits.
+- **Home:** the greeting, its date line 40ms later, then at most three cards 40ms apart. The top
+  bar and the menu never move.
+- **Orders:** a new order slides into New from 8px above (320ms) and holds a gold-soft wash for 3s,
+  fading over 1.2s. Start preparing, Ready for pickup and Hand over happen in place; the card
+  travels to its next column in 320ms (a FLIP with the Web Animations API, measured once), its
+  neighbours settle with it, and a handed-over card fades out (240ms) to Done today. The order
+  sheet rises 8px in 240ms and leaves in 150ms.
+- **Numbers:** Today's figures and Team hours count up once (600ms); after that they count from the
+  old value only when it changes. The Quick sale total counts to its new amount.
+- **Look up:** the first results rise 40ms apart (at most 6); later searches fade in once, 150ms
+  after typing stops. Loading rows appear only after 300ms and then stay at least 300ms.
+- **Left still:** the live clock, the wordmark after it arrives, the rail and top bar, steppers,
+  the New / Preparing / Ready tabs, covers, scrolling. Nothing loops, bounces or shimmers.
+- **Reduced motion:** opacity and colour only, 120ms; no movement, no shake, numbers set at once.
+- **View Transitions** were tried for page changes and card moves and left out: in the self-check
+  at 1440 they dropped to 24–40 frames a second (a full-screen snapshot each time), while the
+  content enter and the card FLIP held 60 at 1440 and 390.
 
 Keyboard: ⌘K or Ctrl K search · in Orders N (New), P (Preparing), R (Ready), J and K to move,
 Enter to open, Esc to close · each role's quick actions have one letter (shown in search) ·

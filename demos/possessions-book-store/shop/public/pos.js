@@ -20,7 +20,11 @@
   function save() { try { sessionStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
   function total() { return cart.reduce(function (a, l) { return a + l.price * l.qty; }, 0); }
   function say(t) { msg.textContent = t; }
+  var M = window.PBSMotion, shownIds = null, lastTotal = null, rendered = false;
   function render() {
+    // a line just added slides in (200ms); lines already there stay still
+    var had = shownIds || {};
+    shownIds = {};
     linesEl.innerHTML = '';
     cart.forEach(function (l, i) {
       var li = d.createElement('li');
@@ -41,12 +45,18 @@
       li.querySelector('[data-inc]').onclick = function () { l.qty++; changed(); };
       li.querySelector('[data-del]').onclick = function () { remove(i); };
       linesEl.appendChild(li);
+      if (M && rendered && !had[l.id]) { li.style.setProperty('--i', 0); li.classList.add('m-enter'); }
+      shownIds[l.id] = true;
     });
+    rendered = true;
     var units = cart.reduce(function (a, l) { return a + l.qty; }, 0);
     emptyEl.hidden = cart.length > 0;
     clearBtn.hidden = !cart.length;
     countEl.textContent = units ? '· ' + units + (units === 1 ? ' item' : ' items') : '';
+    // the total counts to its new value (600ms) only when the amount changes
     totalEl.textContent = fmt(total());
+    if (M && lastTotal !== null && lastTotal !== total()) M.countUp(totalEl, fmt(lastTotal));
+    lastTotal = total();
     if (quick) { pay.setAttribute('aria-disabled', String(!cart.length)); pay.lastChild.textContent = cart.length ? 'Take payment · ' + fmt(total()) : 'Take payment'; }
     else {
       pay.disabled = !cart.length;

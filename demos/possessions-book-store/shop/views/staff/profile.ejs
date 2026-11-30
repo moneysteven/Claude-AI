@@ -28,7 +28,7 @@
       <legend>This device</legend>
       <label class="check"><input type="checkbox" name="shared" value="1" <%= sharedNow ? 'checked' : '' %>><span>This is the shared counter tablet<span class="hint">Signs out after 5 minutes without use and shows “Switch person” at the top. Your password is never saved on it.</span></span></label>
     </fieldset>
-    <div class="form-actions"><button class="btn btn--main" type="submit">Save</button></div>
+    <div class="form-actions"><button class="btn btn--main" type="submit">Save</button><span class="inline-saved" data-saved role="status" aria-live="polite"></span></div>
   </form>
 </div>
 <%- include('../partials/bottom', { scripts: ['signin.js'] }) %>

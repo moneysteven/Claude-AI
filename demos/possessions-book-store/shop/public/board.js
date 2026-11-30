@@ -6,6 +6,7 @@
   var root = d.querySelector('[data-board]');
   if (!root) return;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var M = window.PBSMotion;
   var from = root.getAttribute('data-from') || 'board';
   var host = root.querySelector('[data-lists-host]');
   var status = root.querySelector('[data-status]');
@@ -46,34 +47,27 @@
     var card = host.querySelector('.ocard[data-id="' + CSS.escape(id) + '"]');
     if (card) card.setAttribute('aria-current', 'true');
     body.innerHTML = '';
-    var slow = setTimeout(function () { body.innerHTML = '<div class="placeholder" aria-hidden="true"><i></i><i></i><i></i></div>'; }, 300);
-    if (!sheet.open) {
-      sheet.showModal();
-      if (sheet.animate) sheet.animate(reduce ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: matchMedia('(max-width: 699px)').matches ? 'translateY(8px)' : 'translateX(8px)' }, { opacity: 1, transform: 'none' }], { duration: reduce ? 120 : 240, easing: 'cubic-bezier(.22,1,.36,1)' });
-    }
+    // loading rows only after 300ms, and then for at least 300ms (motion.js)
+    var settle = M ? M.loading(body, '<div class="placeholder" aria-hidden="true"><i></i><i></i><i></i></div>') : function (fn) { fn(); };
+    if (!sheet.open) sheet.showModal(); // the sheet's enter (240ms) and exit (150ms) are in motion.css
     fetch('/staff/orders/' + encodeURIComponent(id) + '?panel=1&from=' + from, { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-      .then(function (html) {
-        clearTimeout(slow);
+      .then(function (html) { settle(function () { fill(html); }); })
+      .catch(function () {
+        settle(function () { body.innerHTML = '<p class="note note--error">Couldn’t load this. Check the connection and try again. <a href="/staff/orders/' + encodeURIComponent(id) + '">Open the order page</a></p>'; });
+      });
+    function fill(html) {
         body.innerHTML = html;
         var v = body.querySelector('[data-order-view]');
         if (v) crumb.textContent = 'Order #' + v.getAttribute('data-number');
         if (window.__wireTicks) window.__wireTicks(body);
         wireHandover(body);
+        wireReady(body, id);
         var h = body.querySelector('#order-h');
         if (h) { h.tabIndex = -1; h.focus(); }
-      })
-      .catch(function () {
-        clearTimeout(slow);
-        body.innerHTML = '<p class="note note--error">Couldn’t load this. Check the connection and try again. <a href="/staff/orders/' + encodeURIComponent(id) + '">Open the order page</a></p>';
-      });
+    }
   }
-  function closeSheet() {
-    if (!sheet.open) return;
-    if (!sheet.animate) { sheet.close(); return; }
-    var a = sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduce ? 120 : 180, easing: 'ease-in' });
-    a.onfinish = function () { sheet.close(); };
-  }
+  function closeSheet() { if (sheet.open) sheet.close(); }
   sheet.addEventListener('cancel', function (e) { e.preventDefault(); closeSheet(); });
   sheet.addEventListener('close', function () {
     host.querySelectorAll('.ocard[aria-current]').forEach(function (c) { c.removeAttribute('aria-current'); });
@@ -131,7 +125,46 @@
     check.addEventListener('click', run);
     input.addEventListener('input', function () { if (ok) set(false, ''); });
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !ok) { e.preventDefault(); run(); } });
-    f.addEventListener('submit', function (e) { if (!ok) { e.preventDefault(); run(); } });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!ok) { run(); return; }
+      if (go.getAttribute('aria-busy') === 'true') return;
+      go.setAttribute('aria-busy', 'true');
+      send(f).then(function (res) {
+        go.removeAttribute('aria-busy');
+        if (!res.ok) { set(false, res.error); return; }
+        // the confirmation replaces the form, in place (no covering toast)
+        var done = d.createElement('p');
+        done.className = 'order__state is-ready m-fade';
+        done.setAttribute('role', 'status');
+        done.textContent = res.message;
+        f.replaceWith(done);
+        refresh();
+      }).catch(function () { f.submit(); });
+    });
+  }
+  // "Ready for pickup": sent in place, then the card travels to Ready and the sheet shows the hand-over
+  function wireReady(scope, id) {
+    var f = scope.querySelector('form[data-bag-form]');
+    if (!f) return;
+    f.addEventListener('submit', function (e) {
+      if (e.defaultPrevented) return; // the tick check said not yet
+      e.preventDefault();
+      var btn = f.querySelector('button[type=submit]');
+      if (btn.getAttribute('aria-busy') === 'true') return;
+      btn.setAttribute('aria-busy', 'true');
+      send(f).then(function (res) {
+        btn.removeAttribute('aria-busy');
+        if (!res.ok) { announce.textContent = res.error; return; }
+        announce.textContent = res.message;
+        refresh();
+        openSheet(id, opener);
+      }).catch(function () { f.submit(); });
+    });
+  }
+  function send(f) {
+    return fetch(f.action, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' }, body: new URLSearchParams(new FormData(f)) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
 
   // ---- live refresh
@@ -150,14 +183,21 @@
     tmp.innerHTML = html;
     var next = tmp.querySelector('[data-lists]');
     if (!next) return;
-    host.replaceChildren(next);
-    if (doneOpen) host.querySelector('.done-today').open = true;
-    showPane(shown);
-    setCounts();
     var fresh = [];
-    host.querySelectorAll('[data-pane="new"] > .col__list > .ocard').forEach(function (c) {
-      if (before.indexOf(c.getAttribute('data-id')) === -1 && all.indexOf(c.getAttribute('data-id')) === -1) { c.classList.add('is-new'); fresh.push(c); }
-    });
+    var emptyBefore = M ? M.emptyTexts(host) : [];
+    var update = function () {
+      host.replaceChildren(next);
+      if (M) M.emptyIn(host, emptyBefore);
+      if (doneOpen) host.querySelector('.done-today').open = true;
+      showPane(shown);
+      setCounts();
+      host.querySelectorAll('[data-pane="new"] > .col__list > .ocard').forEach(function (c) {
+        if (before.indexOf(c.getAttribute('data-id')) === -1 && all.indexOf(c.getAttribute('data-id')) === -1) { c.classList.add('is-new'); fresh.push(c); }
+      });
+      after();
+    };
+    if (M) M.move(host, update); else update();
+    function after() {
     fresh.forEach(function (c) { setTimeout(function () { c.classList.remove('is-new'); }, 4300); });
     if (fresh.length) announce.textContent = fresh.map(function (c) { return 'New order ' + c.getAttribute('data-number') + ' from ' + c.getAttribute('data-name'); }).join('. ');
     if (focusId) { var again = host.querySelector('.ocard[data-id="' + CSS.escape(focusId) + '"] [data-order]'); if (again) again.focus({ preventScroll: true }); }
@@ -168,6 +208,7 @@
       btn.textContent = off.length === 1 ? '1 new order' : off.length + ' new orders';
       btn.hidden = false;
       btn.onclick = function () { off[0].scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); var l = off[0].querySelector('[data-order]'); if (l) l.focus({ preventScroll: true }); btn.hidden = true; };
+    }
     }
   }
   var busy = false, again = false;

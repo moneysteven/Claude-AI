@@ -44,9 +44,13 @@ const MSG = {
   inUse: 'Please choose a different password.',
   mismatch: 'Those passwords didn’t match. Please try again.',
 };
+const wantsJson = (req) => /application\/json/.test(req.get('accept') || '');
 function renderSignin(req, res, { msg = '', email, wait = 0, note = '' } = {}) {
+  if (req.method === 'POST' && wantsJson(req)) return res.json({ ok: false, msg, wait: Math.ceil(wait / 1000) });
   const remembered = auth.readCookie(req, 'pbs_email') || '';
+  const quiet = req.method === 'GET' && (req.query.switched === '1' || req.query.out === 'idle');
   res.render('staff/signin', {
+    quiet,
     title: 'Sign in', msg, note, wait: Math.ceil(wait / 1000),
     email: email != null ? email : remembered, remember: !!remembered,
     // never offer to save the password on the shared counter tablet (only on a device marked personal)
@@ -92,7 +96,9 @@ router.post('/signin', async (req, res) => {
   if (next) req.session.next = next;
   const { already } = staff.clockIn(db, u);
   logEvent(db, { type: 'user.login', user: u.name, userId: u.id });
-  res.redirect(303, `/staff/welcome${already ? '?back=1' : ''}`);
+  const to = `/staff/welcome${already ? '?back=1' : ''}`;
+  if (wantsJson(req)) return res.json({ ok: true, to });
+  res.redirect(303, to);
 });
 
 // Retired sign-in screens (the name-tile kiosk with staff ID and PIN, and the username sign-in).
@@ -110,7 +116,7 @@ function signOut(req, res, reason) {
     logEvent(db, { type: reason === 'idle' ? 'session.idle' : 'session.switch', user: req.user.name, userId: req.user.id, detail: reason === 'idle' ? 'Signed out after 5 minutes without use (still on shift)' : 'Switched person (still on shift)' });
   }
   req.session = null;
-  res.redirect(303, reason === 'idle' ? '/staff/signin?out=idle' : '/staff/signin');
+  res.redirect(303, reason === 'idle' ? '/staff/signin?out=idle' : '/staff/signin?switched=1');
 }
 router.post('/switch', (req, res) => signOut(req, res, req.body.reason === 'idle' ? 'idle' : 'switch'));
 router.post('/logout', (req, res) => signOut(req, res, 'switch'));
@@ -118,6 +124,7 @@ router.post('/logout', (req, res) => signOut(req, res, 'switch'));
 // ---- first-time setup (and after a reset): a one-time link or code from the owner
 function renderSetup(req, res, mode, extra = {}) {
   const { db } = req.app.locals;
+  if (req.method === 'POST' && wantsJson(req)) return res.json({ ok: false, msg: extra.msg || '', field: extra.field || '', expired: mode === 'expired' });
   res.render('staff/setup', { title: 'Set up your sign-in', mode, msg: '', code: '', name: '', field: '', signinEmail: auth.signinEmail(db), ...extra });
 }
 // the setup the person is in the middle of (kept in their session after the code or link checked out)
@@ -180,7 +187,9 @@ router.post('/setup', async (req, res) => {
   auth.startSession(req, u);
   const { already } = staff.clockIn(db, u);
   logEvent(db, { type: 'user.login', user: u.name, userId: u.id, detail: 'first-time setup' });
-  res.redirect(303, `/staff/welcome${already ? '?back=1' : ''}`);
+  const to = `/staff/welcome${already ? '?back=1' : ''}`;
+  if (wantsJson(req)) return res.json({ ok: true, to });
+  res.redirect(303, to);
 });
 
 // the goodbye after clocking out (the session is already closed; it only carries their name)
@@ -497,16 +506,22 @@ router.post('/orders/:id/ready', auth.requirePerm('orders'), async (req, res) =>
   const ticked = new Set(asArray(req.body.packed).map(String));
   // keep a scanned pickup code on the page so the hand-over can follow straight away
   const back = afterAction(req, o, `/staff/orders/${o.id}${normalizeCode(req.body.code) === o.code ? `?code=${encodeURIComponent(o.code)}` : ''}`);
+  const json = wantsJsonReq(req);
   if (items.some((_, i) => !ticked.has(String(i)))) {
-    flash(req, 'error', 'Tick every item as it goes in the bag, then mark the order as bagged.');
+    const m = 'Tick every item as it goes in the bag, then mark the order as bagged.';
+    if (json) return res.json({ ok: false, error: m });
+    flash(req, 'error', m);
     return res.redirect(303, back);
   }
   try {
     const updated = orders.markReady(db, o.id, req.user.name);
-    flash(req, 'ok', `Order ${o.number} is ready for pickup. ${o.customer_name.split(' ')[0]} gets a message if email is set up.`);
+    const m = `Order ${o.number} is ready for pickup. ${o.customer_name.split(' ')[0]} gets a message if email is set up.`;
     mail.sendReady(cfg, updated).catch((e) => console.error('[mail] ready:', e.message));
+    if (json) return res.json({ ok: true, message: m });
+    flash(req, 'ok', m);
   } catch (err) {
     if (!(err instanceof orders.OrderError)) throw err;
+    if (json) return res.json({ ok: false, error: err.message });
     flash(req, 'error', err.message);
   }
   res.redirect(303, back);
@@ -521,11 +536,13 @@ router.post('/orders/:id/collect', auth.requirePerm('pickup'), (req, res) => {
   const back = afterAction(req, o, `/staff/orders/${o.id}`);
   try {
     const done = orders.collect(db, o.id, code, req.user.name);
+    if (wantsJsonReq(req)) return res.json({ ok: true, message: `Handed over at ${clock(done.collected_at)}.` });
     if (req.body.from === 'pickup') return res.redirect(303, `/staff/pickup?done=${encodeURIComponent(o.id)}`);
     flash(req, 'ok', `Handed over at ${clock(done.collected_at)}.`);
     res.redirect(303, req.body.from === 'board' ? '/staff' : req.body.from === 'home' ? '/staff/home' : `/staff/orders/${o.id}`);
   } catch (err) {
     if (!(err instanceof orders.OrderError)) throw err;
+    if (wantsJsonReq(req)) return res.json({ ok: false, error: err.message });
     flash(req, 'error', err.message);
     res.redirect(303, back);
   }
@@ -590,10 +607,10 @@ router.post('/stock/:id', auth.requirePerm('stock.edit'), (req, res) => {
 // ---- My profile: the name they are called, their own password, and this device (was My account)
 router.get('/account', (req, res) => res.redirect(301, '/staff/profile'));
 router.post('/account', (req, res) => res.redirect(303, '/staff/profile'));
-const renderProfile = (req, res, extra = {}) => res.render('staff/profile', {
+const renderProfile = (req, res, extra = {}) => (req.method === 'POST' && wantsJson(req) ? res.json({ ok: false, msg: extra.msg || '', field: extra.field || '' }) : res.render('staff/profile', {
   title: 'My profile', msg: '', field: '', name: req.user.name, signinEmail: auth.signinEmail(req.app.locals.db),
   sharedCookie: auth.readCookie(req, 'pbs_shared'), ...extra,
-});
+}));
 router.get('/profile', (req, res) => renderProfile(req, res));
 router.post('/profile', async (req, res) => {
   const { db } = req.app.locals;
@@ -618,6 +635,10 @@ router.post('/profile', async (req, res) => {
   // this device: the shared counter tablet (signs out after 5 minutes without use) or a personal device
   const want = req.body.shared === '1' ? '1' : '0';
   if (auth.readCookie(req, 'pbs_shared') !== want) res.cookie('pbs_shared', want, cookieOpts(req));
+  if (wantsJson(req)) {
+    const u = auth.getUser(db, req.user.id);
+    return res.json({ ok: true, saved: changing ? 'Saved. Use your new password from now on.' : 'Saved', name: u.name, first: staff.callName(u.name), initials: staff.initials(u.name), shared: want === '1' });
+  }
   flash(req, 'ok', changing ? 'Saved. Use your new password from now on.' : 'Saved.');
   res.redirect(303, '/staff/profile');
 });

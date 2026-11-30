@@ -6,9 +6,9 @@
   <section class="card" aria-labelledby="today-h">
     <div class="card__head"><h2 class="card__title" id="today-h">Today</h2></div>
     <div class="today">
-      <div><p class="meta">Sales today<%- dm %></p><p class="big"><%= money(t.sales.sales.cents) %></p><p class="meta">Counter <%= money(t.sales.store.cents) %> · Online <%= money(t.sales.online.cents) %></p></div>
-      <div><p class="meta">Online orders waiting</p><p class="big"><%= t.waiting.total %></p><p class="meta"><%= t.waiting.fresh %> new · <%= t.waiting.preparing %> preparing · <%= t.waiting.ready %> ready</p></div>
-      <div><p class="meta">Staff on shift</p><p class="big"><%= t.team.length %></p>
+      <div><p class="meta">Sales today<%- dm %></p><p class="big" data-count="today-sales"><%= money(t.sales.sales.cents) %></p><p class="meta">Counter <%= money(t.sales.store.cents) %> · Online <%= money(t.sales.online.cents) %></p></div>
+      <div><p class="meta">Online orders waiting</p><p class="big" data-count="today-waiting"><%= t.waiting.total %></p><p class="meta"><%= t.waiting.fresh %> new · <%= t.waiting.preparing %> preparing · <%= t.waiting.ready %> ready</p></div>
+      <div><p class="meta">Staff on shift</p><p class="big" data-count="today-staff"><%= t.team.length %></p>
         <% if (!t.team.length) { %><p class="meta">Nobody is clocked in.</p><% } else { %>
         <ul class="faces"><% t.team.slice(0, 4).forEach(function (p) { %><li><span class="avatar avatar--sm" aria-hidden="true"><%= p.initials %></span><span><%= p.first %> · since <%= p.since %><%= p.on_break ? ' · on a break' : '' %></span></li><% }) %><% if (t.team.length > 4) { %><li><a href="/staff/team"><%= t.team.length - 4 %> more</a></li><% } %></ul>
         <% } %>
@@ -21,9 +21,9 @@
   <section class="card" aria-labelledby="today-h">
     <div class="card__head"><h2 class="card__title" id="today-h">Today</h2><a href="/staff/finance">Money</a></div>
     <div class="today">
-      <div><p class="meta">Sales today<%- dm %></p><p class="big"><%= money(h.today.sales.sales.cents) %></p><p class="meta">Counter <%= money(h.today.sales.store.cents) %> · Online <%= money(h.today.sales.online.cents) %></p></div>
-      <div><p class="meta">Sales this month<%- dm %></p><p class="big"><%= money(h.month.sales.cents) %></p><p class="meta">Expenses <%= money(h.month.expenses.cents) %></p></div>
-      <div><p class="meta">Unpaid supplier invoices</p><p class="big <%= h.bills.overdue.n ? 'big--clay' : '' %>"><%= money(h.bills.unpaid.cents) %></p><p class="meta"><%= h.bills.overdue.n ? pl(h.bills.overdue.n, 'invoice') + ' overdue' : 'None overdue' %></p></div>
+      <div><p class="meta">Sales today<%- dm %></p><p class="big" data-count="finance-today"><%= money(h.today.sales.sales.cents) %></p><p class="meta">Counter <%= money(h.today.sales.store.cents) %> · Online <%= money(h.today.sales.online.cents) %></p></div>
+      <div><p class="meta">Sales this month<%- dm %></p><p class="big" data-count="finance-month"><%= money(h.month.sales.cents) %></p><p class="meta">Expenses <%= money(h.month.expenses.cents) %></p></div>
+      <div><p class="meta">Unpaid supplier invoices</p><p class="big <%= h.bills.overdue.n ? 'big--clay' : '' %>" data-count="finance-unpaid"><%= money(h.bills.unpaid.cents) %></p><p class="meta"><%= h.bills.overdue.n ? pl(h.bills.overdue.n, 'invoice') + ' overdue' : 'None overdue' %></p></div>
     </div>
   </section>
   <%- include('_needs', { needsList: h.needs }) %>

@@ -11,7 +11,7 @@
     <section class="card" aria-labelledby="hrs-h">
       <div class="card__head"><h2 class="card__title" id="hrs-h">This week’s hours</h2><a href="/staff/people/attendance">Attendance and timesheets</a></div>
       <% if (!ts.rows.length) { %><p class="empty--small">No hours yet this week.</p><% } else { %>
-      <ul class="hours"><% ts.rows.forEach(function (r) { %><li><span><%= r.name %></span><span class="num"><%= duration(r.total * 3600000) %></span></li><% }) %></ul>
+      <ul class="hours"><% ts.rows.forEach(function (r) { %><li><span><%= r.name %></span><span class="num" data-count="team-hours-<%= r.id %>"><%= duration(r.total * 3600000) %></span></li><% }) %></ul>
       <p class="meta" style="margin-top:8px">All together: <%= duration(ts.total * 3600000) %></p>
       <% } %>
     </section>

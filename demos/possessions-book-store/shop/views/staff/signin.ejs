@@ -5,31 +5,31 @@
   const dateText = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Jamaica', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace(',', '');
 %>
 <div class="kiosk">
-  <section class="kiosk__panel signin" aria-labelledby="signin-h">
-    <%- include('../partials/wordmark') %>
-    <p class="clock num"><span class="sr-only">The time is </span><span data-hm><%= hm[0] %></span><small data-ampm><%= hm[1] %></small></p>
-    <p class="clock-date" data-date><%= dateText %></p>
-    <h1 class="kiosk__h" id="signin-h">Sign in</h1>
-    <p class="signin__lede">Use the shop email and your own password.</p>
-    <% if (note) { %><p class="note signin__note"><%= note %></p><% } %>
+  <section class="kiosk__panel signin<%= quiet ? ' is-quiet' : '' %>" aria-labelledby="signin-h">
+    <div class="m-wordmark" data-step style="--step:0"><%- include('../partials/wordmark') %></div>
+    <p class="clock num" data-step style="--step:1"><span class="sr-only">The time is </span><span data-hm><%= hm[0] %></span><small data-ampm><%= hm[1] %></small></p>
+    <p class="clock-date" data-date data-step style="--step:1"><%= dateText %></p>
+    <h1 class="kiosk__h" id="signin-h" data-step style="--step:2">Sign in</h1>
+    <p class="signin__lede" data-step style="--step:3">Use the shop email and your own password.</p>
+    <% if (note) { %><p class="note signin__note" data-step style="--step:3"><%= note %></p><% } %>
     <form class="signin__form" method="post" action="/staff/signin" novalidate data-signin data-wait="<%= wait %>">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <input type="hidden" name="next" value="<%= next %>">
       <p class="note note--error signin__msg" id="signin-msg" data-msg role="alert" <%= msg ? '' : 'hidden' %>><%= msg %></p>
-      <div class="field">
+      <div class="field" data-step style="--step:4">
         <label for="email">Shop email</label>
         <input class="input--tall" id="email" name="email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="120"
           autocomplete="<%= personal ? 'username' : 'off' %>" value="<%= email %>" <%- msg ? 'aria-describedby="signin-msg"' : '' %> <%= email ? '' : 'autofocus' %>>
       </div>
-      <label class="check signin__remember"><input type="checkbox" name="remember" value="1" <%= remember ? 'checked' : '' %>><span>Remember this email on this device</span></label>
-      <div class="field">
+      <label class="check signin__remember" data-step style="--step:5"><input type="checkbox" name="remember" value="1" <%= remember ? 'checked' : '' %>><span>Remember this email on this device</span></label>
+      <div class="field" data-step style="--step:5">
         <label for="password">Password</label>
         <input class="input--tall" id="password" name="password" type="password" maxlength="200"
           autocomplete="<%= personal ? 'current-password' : 'off' %>" <%- msg ? 'aria-describedby="signin-msg"' : '' %> <%= email ? 'autofocus' : '' %>>
       </div>
-      <button class="btn btn--main btn--block" type="submit" data-signin-btn <%= wait ? 'disabled' : '' %>>Sign in</button>
+      <button class="btn btn--main btn--block" type="submit" data-step style="--step:5" data-signin-btn <%= wait ? 'disabled' : '' %>>Sign in</button>
     </form>
-    <div class="kiosk__links">
+    <div class="kiosk__links" data-step style="--step:5">
       <a class="btn--quiet" href="/staff/setup">First time here? Use your setup code</a>
       <a class="btn--quiet" href="/" target="_blank" rel="noopener">Website ↗<span class="sr-only"> (opens in a new tab)</span></a>
     </div>
