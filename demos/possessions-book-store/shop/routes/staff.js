@@ -453,8 +453,11 @@ router.get('/stock', auth.requirePerm('stock.edit'), (req, res) => {
   let rows = catalog.listProducts(db).map((p) => ({ ...p, held: held.get(p.id) || 0, status: catalog.stockStatus(p.qty, cfg.lowStockThreshold) }));
   // the owner sees the lowest counts first (items not counted yet go last)
   if (req.user.role === 'owner') rows = rows.slice().sort((a, b) => (b.counted - a.counted) || (a.qty - b.qty) || a.name.localeCompare(b.name));
+  // ?show=low: only what is at or below its reorder level, lowest first (from Home's "See all")
+  const low = req.query.show === 'low';
+  if (low) rows = rows.filter((p) => p.counted === 1 && p.qty <= require('../lib/stock').lowLine(p, cfg)).sort((a, b) => (a.qty - b.qty) || a.name.localeCompare(b.name));
   const { tabs } = require('./_util');
-  res.render('staff/stock', { title: 'Stock count', rows, q: String(req.query.q || '').slice(0, 60),
+  res.render('staff/stock', { title: 'Stock count', rows, low, q: String(req.query.q || '').slice(0, 60),
     tabs: tabs(req, [['/staff/stock', 'Count'], ['/staff/inventory', 'All items'], ['/staff/inventory/receive', 'Receive'], ['/staff/inventory/adjust', 'Adjust'], ['/staff/inventory/losses', 'Damaged & missing']]) });
 });
 router.post('/stock/:id', auth.requirePerm('stock.edit'), (req, res) => {

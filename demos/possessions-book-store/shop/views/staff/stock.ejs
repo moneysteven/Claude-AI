@@ -4,6 +4,7 @@
   const levels = [...new Set(rows.map(function (p) { return p.level; }))].sort();
 %>
 <%- include('../partials/pagehead', { h: 'Stock', lede: 'Count what’s on the open shelf. Each count saves on its own. Leave out bags already packed for customers.', tabs: tabs }) %>
+<% if (low) { %><p class="quiet quiet--top"><span><b>Running low:</b> <%= pl(rows.length, 'item') %> at or below the reorder level, lowest first.</span><a href="/staff/stock">Show everything</a></p><% } %>
 <div class="filterbar" data-stockfilter>
   <div class="field"><label for="filter">Find</label><input id="filter" type="search" placeholder="Title, ISBN or subject" value="<%= q %>" data-f-text></div>
   <div class="field field--narrow"><label for="f-cat">Category</label><select id="f-cat" data-f-cat><option value="">All categories</option><% cats.forEach(function (c) { %><option><%= c %></option><% }) %></select></div>

@@ -6,7 +6,7 @@
 %>
 <div class="cards">
   <section class="card" aria-labelledby="low-h">
-    <div class="card__head"><h2 class="card__title" id="low-h">Running low</h2><a href="/staff/inventory/reorder">See all</a></div>
+    <div class="card__head"><h2 class="card__title" id="low-h">Running low</h2><a href="/staff/stock?show=low">See all</a></div>
     <% if (!h.low.length) { %><p class="empty--small">Shelves look good. Nothing is running low.</p><% } else { %>
     <ul class="tasks">
       <% h.low.forEach(function (p) { %>
@@ -48,7 +48,7 @@
     <% if (!lines) { %><p class="empty--small">Nothing on the reorder list. Add items from Running low.</p><% } else { %>
     <% h.list.forEach(function (po) { %>
     <h3 style="margin-top:8px"><%= po.supplier_name %></h3>
-    <ul class="hours"><% po.lines.forEach(function (l) { %><li><span><%= l.name %></span><span class="num"><%= l.qty %></span></li><% }) %></ul>
+    <ul class="hours"><% po.lines.forEach(function (l) { %><li><span><%= l.name %></span><span class="num"><%= l.qty %> to order</span></li><% }) %></ul>
     <% }) %>
     <form method="post" action="/staff/inventory/reorder/send" style="margin-top:24px">
       <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="home">
