@@ -1,0 +1,8 @@
+<%- include('../partials/top', { bare: true }) %>
+<div class="bye">
+  <section class="bye__panel" data-bye aria-live="polite">
+    <h1><%= first ? 'Thanks, ' + first + '.' : 'Thanks.' %> See you next time.</h1>
+    <p class="welcome__go"><a class="btn--quiet" href="/staff/clock" data-go>Back to clock-in</a></p>
+  </section>
+</div>
+<%- include('../partials/bottom', { bare: true, scripts: ['kiosk.js'] }) %>

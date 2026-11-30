@@ -1,0 +1,30 @@
+<%- include('../partials/top') %>
+<%- include('_hello') %>
+<div class="cards">
+  <section class="card" data-board data-from="home" data-open-id="<%= openId %>" aria-labelledby="orders-h">
+    <div class="card__head"><h2 class="card__title" id="orders-h">Online orders</h2><p class="status" data-status aria-live="polite">Live · updated <%= clock(new Date().toISOString()) %></p></div>
+    <p class="note note--error" data-error hidden role="alert">Couldn’t load this. Check the connection and try again. <button class="linkbtn" type="button" data-retry>Try again</button></p>
+    <p class="sr-only" aria-live="polite" data-announce></p>
+    <%- include('_switcher', { b: h.board }) %>
+    <div data-lists-host><%- include('_lists', { b: h.board, sig: sig, from: 'home', hlevel: 'h3' }) %></div>
+    <%- include('_sheet') %>
+  </section>
+  <% if (can(user, 'checkout')) { %>
+  <section class="card quick" data-pos data-quick aria-labelledby="sale-h">
+    <div class="card__head"><h2 class="card__title" id="sale-h">Quick sale</h2><a href="/staff/checkout">Open Sell</a></div>
+    <form class="scanbar" data-scan role="search" onsubmit="return false">
+      <div class="field"><%- icon('scan') %><label class="sr-only" for="scan">Scan or search a book</label><input id="scan" type="search" autocomplete="off" spellcheck="false" placeholder="Scan or search a book"></div>
+    </form>
+    <p class="meta" data-scan-msg aria-live="polite" style="min-height:22px;margin-top:8px"></p>
+    <div class="results" data-results role="group" aria-label="Matching items"></div>
+    <div data-results-empty hidden></div>
+    <ul class="cart__lines" data-lines aria-label="Items in this sale"></ul>
+    <p class="cart__empty" data-empty hidden>Nothing in the sale yet.</p>
+    <div class="cart__total"><span>Total <span class="meta" data-count></span></span><span class="num" data-total>J$0</span></div>
+    <div class="card__foot"><a class="btn btn--secondary" href="/staff/checkout" data-pay aria-disabled="true"><%- icon('cart') %>Take payment</a><button class="btn--quiet" type="button" data-clear hidden>Clear</button></div>
+  </section>
+  <% } %>
+  <%- include('_lookupcard') %>
+</div>
+<%- include('_quiet') %>
+<%- include('../partials/bottom', { scripts: ['board.js', 'pos.js', 'lookup.js'] }) %>

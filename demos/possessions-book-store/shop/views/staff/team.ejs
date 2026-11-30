@@ -1,0 +1,47 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Team', lede: 'Who’s in, this week’s hours, time off and notes from the last shifts.', tabs: tabs }) %>
+<div class="grid grid--main">
+  <div class="cards">
+    <section class="card" aria-labelledby="in-h">
+      <div class="card__head"><h2 class="card__title" id="in-h">On shift now</h2><span class="meta"><%= pl(team.length, 'person', 'people') %></span></div>
+      <% if (!team.length) { %><p class="empty--small">Nobody is clocked in.</p><% } else { %>
+      <ul class="tasks"><% team.forEach(function (p) { %><li class="task"><span class="avatar avatar--sm" aria-hidden="true"><%= p.initials %></span><span class="task__body"><span class="task__title"><%= p.name %></span><span class="task__meta">Since <%= p.since %><%= p.on_break ? ' · on a break' : '' %></span></span></li><% }) %></ul>
+      <% } %>
+    </section>
+    <section class="card" aria-labelledby="hrs-h">
+      <div class="card__head"><h2 class="card__title" id="hrs-h">This week’s hours</h2><a href="/staff/people/attendance">Attendance and timesheets</a></div>
+      <% if (!ts.rows.length) { %><p class="empty--small">No hours yet this week.</p><% } else { %>
+      <ul class="hours"><% ts.rows.forEach(function (r) { %><li><span><%= r.name %></span><span class="num"><%= duration(r.total * 3600000) %></span></li><% }) %></ul>
+      <p class="meta" style="margin-top:8px">All together: <%= duration(ts.total * 3600000) %></p>
+      <% } %>
+    </section>
+    <section class="card" aria-labelledby="off-h">
+      <div class="card__head"><h2 class="card__title" id="off-h">Time-off requests</h2><a href="/staff/people/leave">All time off</a></div>
+      <% if (!leave.length) { %><p class="empty--small">No requests waiting.</p><% } else { %>
+      <ul class="tasks"><% leave.forEach(function (l) { %>
+        <li class="task"><span class="task__body"><span class="task__title"><%= l.name %> · <%= LEAVE_KINDS[l.kind] || l.kind %></span><span class="task__meta"><%= dayLabel(l.from_day) %><%= l.to_day !== l.from_day ? ' to ' + dayLabel(l.to_day) : '' %> · <%= pl(daysOff(l), 'day') %><%= l.note ? ' · ' + l.note : '' %></span></span>
+          <span class="task__end"><% if (can(user, 'leave.approve')) { %><form method="post" action="/staff/people/leave/<%= l.id %>" class="row"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="team"><button class="btn btn--secondary" type="submit" name="decision" value="approve">Approve<span class="sr-only"> <%= l.name %></span></button><a class="btn--quiet" href="/staff/people/leave">Decline…<span class="sr-only"> <%= l.name %></span></a></form><% } %></span></li>
+      <% }) %></ul>
+      <% } %>
+    </section>
+  </div>
+  <div class="cards">
+    <% if (can(user, 'announce.write')) { %>
+    <section class="card" id="announce" aria-labelledby="ann-h">
+      <div class="card__head"><h2 class="card__title" id="ann-h">Write an announcement</h2><a href="/staff/announcements">All announcements</a></div>
+      <form method="post" action="/staff/announcements" data-validate>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field"><label for="ann-body">Message to the team<span class="hint">The first line is the heading everyone sees.</span></label><textarea id="ann-body" name="body" required maxlength="2000"></textarea></div>
+        <div class="form-actions" style="margin-top:16px"><button class="btn btn--main" type="submit"><%- icon('megaphone') %>Post to team</button></div>
+      </form>
+    </section>
+    <% } %>
+    <section class="card" aria-labelledby="notes-h">
+      <div class="card__head"><h2 class="card__title" id="notes-h">Notes from the last shifts</h2></div>
+      <% if (!notes.length) { %><p class="empty--small">No handover notes in the last 3 days.</p><% } else { %>
+      <ul class="tasks"><% notes.forEach(function (n) { %><li class="task"><span class="task__body"><span class="task__title"><%= n.handover_note || 'No note' %></span><span class="task__meta"><%= n.name %> · clocked out <%= rel(n.clock_out).replace(/^./, function (c) { return c.toLowerCase(); }) %><%= n.drawer_cents != null ? ' · drawer counted ' + money(n.drawer_cents) : '' %></span></span></li><% }) %></ul>
+      <% } %>
+    </section>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

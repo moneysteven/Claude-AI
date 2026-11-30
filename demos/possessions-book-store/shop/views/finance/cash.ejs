@@ -51,7 +51,7 @@
           <div class="field"><label for="preference">Bank reference<span class="hint">Optional</span></label><input id="preference" name="reference" type="text" maxlength="80"></div>
           <div class="field"><label for="pnote">Note<span class="hint">Optional</span></label><input id="pnote" name="note" type="text" maxlength="300"></div>
         </div>
-        <div class="form-actions" style="margin-top:16px"><button class="btn" type="submit">Save payout</button></div>
+        <div class="form-actions" style="margin-top:16px"><button class="btn btn--secondary" type="submit">Save payout</button></div>
       </div>
       <script>(function () { var f = document.currentScript.closest('form'), out = f.querySelector('[data-ticked]'); f.addEventListener('change', function () { var t = 0; f.querySelectorAll('input[name=order]:checked').forEach(function (b) { t += Number(b.getAttribute('data-amt')); }); out.textContent = 'J$' + (t / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }); }); })();</script>
       <% } %>

@@ -1,0 +1,21 @@
+<%
+  const list = typeof needsList !== 'undefined' ? needsList : [];
+  const top = list.slice(0, 3), rest = list.slice(3, 8);
+  const row = function (t, i) { return t; };
+%>
+<section class="card" aria-labelledby="needs-h">
+  <div class="card__head"><h2 class="card__title" id="needs-h"><%= typeof needsTitle !== 'undefined' ? needsTitle : 'Needs you' %></h2><% if (list.length) { %><span class="meta"><%= pl(list.length, 'thing') %></span><% } %></div>
+  <% if (!list.length) { %><p class="empty--small">Nothing needs you right now.</p><% } else { %>
+  <ul class="tasks">
+    <% top.forEach(function (t, i) { %>
+    <li class="task"><span class="task__body"><span class="task__title"><%= t.title %></span><% if (t.meta) { %><span class="task__meta"><%= t.meta %></span><% } %></span><span class="task__end"><a class="btn <%= i === 0 && (typeof firstPrimary === 'undefined' || firstPrimary) ? 'btn--main' : 'btn--secondary' %>" href="<%= t.href %>"><%= t.action %><span class="sr-only">: <%= t.title %></span></a></span></li>
+    <% }) %>
+  </ul>
+  <% if (rest.length) { %>
+  <details class="fold">
+    <summary>Show <%= rest.length %> more</summary>
+    <ul class="tasks"><% rest.forEach(function (t) { %><li class="task"><span class="task__body"><span class="task__title"><%= t.title %></span><% if (t.meta) { %><span class="task__meta"><%= t.meta %></span><% } %></span><span class="task__end"><a class="btn btn--secondary" href="<%= t.href %>"><%= t.action %><span class="sr-only">: <%= t.title %></span></a></span></li><% }) %></ul>
+  </details>
+  <% } %>
+  <% } %>
+</section>

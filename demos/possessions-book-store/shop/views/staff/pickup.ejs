@@ -1,42 +1,39 @@
 <%- include('../partials/top') %>
 <div class="center">
-  <div class="page__head" data-rise><div><h1>Pickup</h1><p class="lede">Type the code from the customer’s receipt, or scan its QR with this device’s camera.</p></div></div>
+  <div class="page-head"><div><h1>Hand over</h1><p class="lede">Type the pickup code from the customer’s receipt, or scan its QR code.</p></div></div>
   <%- include('../partials/flash') %>
-  <% if (done) { %><p class="note note--ok" role="status">Handed over to <%= done.customer_name.split(' ')[0] %> at <%= clock(done.collected_at) %>.</p><% } %>
-  <form class="card" method="get" action="/staff/pickup" role="search" aria-label="Pickup code" data-rise>
-    <label for="code" class="label">Pickup code</label>
+  <% if (done) { %><p class="note note--ok" role="status">Handed over at <%= clock(done.collected_at) %>.</p><% } %>
+  <form class="card" method="get" action="/staff/pickup" role="search" aria-label="Pickup code">
+    <label for="code">Pickup code</label>
     <input id="code" class="code-input" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABC-123" required value="<%= match ? '' : code %>" <%- error ? 'aria-invalid="true" aria-describedby="code-err"' : '' %> <%= match ? '' : 'autofocus' %>>
     <% if (error) { %><p class="inline-error" id="code-err"><%= error %></p><% } %>
-    <button class="btn btn--big" type="submit" style="margin-top:16px">Find order</button>
+    <button class="btn <%= match ? 'btn--secondary' : 'btn--main' %> btn--block" type="submit" style="margin-top:16px">Check code</button>
     <p style="text-align:center;margin-top:8px"><a class="btn--quiet" href="/staff/find">Search by name or phone instead</a></p>
   </form>
 
   <% if (match) { const o = match; const first = o.customer_name.split(' ')[0]; %>
-  <section class="card" style="margin-top:var(--gap)" aria-labelledby="match-h" data-rise>
-    <p class="meta">Order <span class="num">#<%= o.number %></span> · <%- include('../partials/status', { s: o.status }) %></p>
-    <h2 id="match-h" style="font:600 22px/28px var(--sans);margin-top:4px"><%= o.customer_name %></h2>
-    <p class="meta num"><%= displayPhone(o.customer_phone) %></p>
+  <section class="card" style="margin-top:var(--gap)" aria-labelledby="match-h">
+    <p class="meta">Order <span class="num">#<%= o.number %></span> · <%- include('../partials/status', { s: statusKey(o) }) %></p>
+    <h2 id="match-h" style="margin-top:4px"><%= o.customer_name %></h2>
+    <p class="meta"><a class="num" href="tel:+<%= o.customer_phone %>"><%= displayPhone(o.customer_phone) %><span class="sr-only"> (call)</span></a></p>
     <% if (o.attention && (o.status === 'paid' || o.status === 'ready')) { %>
       <p class="order__state is-stop">The owner needs to check this order before it is handed over.</p>
       <p><a class="btn--quiet" href="/staff/orders/<%= o.id %>">Open order</a></p>
     <% } else if (o.status === 'ready') { %>
-      <form method="post" action="/staff/orders/<%= o.id %>/collect" data-allticks style="margin-top:16px">
+      <p class="order__state is-ready">The code matches this order.</p>
+      <ul class="picklist" style="margin-top:16px"><% items.forEach(function (i) { %><li class="check" style="cursor:default"><%- include('../partials/thumb', { it: i }) %><b><%= i.qty %> ×</b><span><%= i.name %><span class="hint"><%= lvl(i.level) %></span></span></li><% }) %></ul>
+      <form method="post" action="/staff/orders/<%= o.id %>/collect" style="margin-top:24px">
         <input type="hidden" name="_csrf" value="<%= csrf %>">
         <input type="hidden" name="code" value="<%= o.code %>">
         <input type="hidden" name="from" value="pickup">
-        <span class="field-label">Check each item with <%= first %></span>
-        <div class="picklist">
-          <% items.forEach(function (i, n) { %><label class="check"><input type="checkbox" name="check" value="<%= n %>" required><%- include('../partials/thumb', { it: i }) %><b><%= i.qty %> ×</b><span><%= i.name %><span class="hint"><%= lvl(i.level) %></span></span></label><% }) %>
-          <label class="check"><input type="checkbox" name="receipt" value="yes" required><span>Receipt given <span class="hint"><a href="/staff/orders/<%= o.id %>/receipt" target="_blank" rel="noopener">Print the receipt</a></span></span></label>
-        </div>
-        <p class="tickcount" data-tickcount aria-live="polite"></p>
-        <button class="btn btn--big" type="submit">Hand over to <%= first %></button>
+        <button class="btn btn--main btn--block" type="submit">Hand over to <%= first %></button>
       </form>
+      <p style="margin-top:8px"><a class="btn--quiet" href="/staff/orders/<%= o.id %>/receipt" target="_blank" rel="noopener">Print the receipt</a></p>
     <% } else if (o.status === 'paid') { %>
-      <p class="order__state is-wait">This order hasn’t been bagged yet.</p>
+      <p class="order__state is-wait">This order isn’t ready for pickup yet.</p>
       <p><a class="btn--quiet" href="/staff/orders/<%= o.id %>?code=<%= encodeURIComponent(o.code) %>">Open order</a></p>
     <% } else if (o.status === 'collected') { %>
-      <p class="order__state is-stop">Already handed over <%= when(o.collected_at) %><%= o.collected_by ? ' by ' + o.collected_by : '' %>. Don’t hand it over again.</p>
+      <p class="order__state is-stop">Already handed over at <%= clock(o.collected_at) %>, <%= rel(o.collected_at).replace(/ ago$/, ' ago') %><%= o.collected_by ? ' by ' + o.collected_by.replace(/\s*\(demo\)$/, '') : '' %>. Don’t hand it over again.</p>
     <% } else { %>
       <p class="order__state is-stop"><%= STATUS_LABEL[o.status] %>. Don’t hand anything over.</p>
     <% } %>

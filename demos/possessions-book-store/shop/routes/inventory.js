@@ -15,10 +15,9 @@ const router = express.Router();
 router.use(auth.requirePerm('inventory', 'stock.edit', 'checkout', 'purchasing'));
 const edit = auth.requirePerm('stock.edit');
 
-const invTabs = (req) => tabs(req, [
-  ['/staff/inventory', 'Items'],
-  ...(roles.can(req.user, 'stock.edit') ? [['/staff/inventory/receive', 'Receive'], ['/staff/stock', 'Count'], ['/staff/inventory/adjust', 'Adjust'], ['/staff/inventory/losses', 'Damaged & missing']] : []),
-]);
+const invTabs = (req) => tabs(req, roles.can(req.user, 'stock.edit')
+  ? [['/staff/stock', 'Count'], ['/staff/inventory', 'All items'], ['/staff/inventory/receive', 'Receive'], ['/staff/inventory/adjust', 'Adjust'], ['/staff/inventory/losses', 'Damaged & missing']]
+  : [['/staff/inventory', 'All items']]);
 
 // ---- item search for the checkout, purchase orders and adjustments (JSON)
 router.get('/search.json', (req, res) => {
@@ -107,11 +106,54 @@ router.post('/receive', edit, (req, res) => {
     });
     const n = stock.receive(db, { lines, poId: req.body.po_id || null, supplierId: req.body.supplier_id || null, note: req.body.note, user: req.user.name });
     flash(req, 'ok', `Delivery saved: ${n} ${n === 1 ? 'unit' : 'units'} added to the shelf count.`);
-    return res.redirect(303, req.body.po_id ? `/staff/purchasing/${encodeURIComponent(req.body.po_id)}` : '/staff/inventory/receive');
+    const back = req.body.po_id && roles.can(req.user, 'purchasing') ? `/staff/purchasing/${encodeURIComponent(req.body.po_id)}` : roles.homeKind(req.user) === 'stock' ? '/staff/home' : '/staff/inventory/receive';
+    return res.redirect(303, back);
   } catch (err) {
     flash(req, 'error', err.message);
     return res.redirect(303, req.body.po_id ? `/staff/inventory/receive?po=${encodeURIComponent(req.body.po_id)}` : '/staff/inventory/receive');
   }
+});
+
+// ---- the reorder list: running low, what's on the list, and sending it to the owner
+const reorderPerm = auth.requirePerm('reorder.request');
+router.get('/reorder', reorderPerm, (req, res) => {
+  const { db, cfg } = req.app.locals;
+  const home = require('../lib/home');
+  res.render('inventory/reorder', {
+    title: 'Reorder', low: home.running(db, cfg), list: home.reorderList(db), suppliers: purchasing.listSuppliers(db),
+  });
+});
+router.post('/reorder/add', reorderPerm, (req, res) => {
+  const { db } = req.app.locals;
+  try {
+    const r = purchasing.addToReorder(db, { productId: req.body.product_id, supplierId: req.body.supplier_id, qty: req.body.qty }, req.user.name);
+    const msg = r.already ? `${r.name} is already on the reorder list.` : `Added to the reorder list: ${r.qty} × ${r.name}.`;
+    if (wantsJson(req)) return res.json({ ok: true, message: msg });
+    flash(req, 'ok', msg);
+  } catch (err) {
+    if (wantsJson(req)) return res.json({ ok: false, error: err.message });
+    flash(req, 'error', err.message);
+  }
+  res.redirect(303, req.body.back === 'home' ? '/staff/home' : '/staff/inventory/reorder');
+});
+router.post('/reorder/line/:id', reorderPerm, (req, res) => {
+  const { db } = req.app.locals;
+  try {
+    if (req.body.remove === '1') { purchasing.removeFromReorder(db, req.params.id, req.user.name); flash(req, 'ok', 'Taken off the reorder list.'); }
+    else { const n = purchasing.setReorderQty(db, req.params.id, req.body.qty, req.user.name); if (wantsJson(req)) return res.json({ ok: true, qty: n }); flash(req, 'ok', 'Saved.'); }
+  } catch (err) {
+    if (wantsJson(req)) return res.json({ ok: false, error: err.message });
+    flash(req, 'error', err.message);
+  }
+  res.redirect(303, '/staff/inventory/reorder');
+});
+router.post('/reorder/send', reorderPerm, (req, res) => {
+  const { db } = req.app.locals;
+  try {
+    const n = purchasing.sendReorder(db, req.user);
+    flash(req, 'ok', roles.can(req.user, 'purchasing.approve') ? `Approved: ${n === 1 ? 'the order' : n + ' orders'} can go to the supplier.` : `Sent to the owner for approval: ${n === 1 ? '1 order' : n + ' orders'}.`);
+  } catch (err) { flash(req, 'error', err.message); }
+  res.redirect(303, req.body.back === 'home' ? '/staff/home' : '/staff/inventory/reorder');
 });
 
 // ---- adjustments

@@ -53,20 +53,20 @@
       <div class="cust-pick" data-cust style="margin:0 0 12px">
         <button class="btn btn--text btn--sm" type="button" data-cust-open style="padding:0"><%- icon('user') %>Add a customer (optional)</button>
         <div data-cust-find hidden>
-          <label for="cust-q" style="font-size:13px">Customer<span class="hint">Name or phone number. Leave it for a walk-in.</span></label>
+          <label for="cust-q" style="font-size:15px">Customer<span class="hint">Name or phone number. Leave it for a walk-in.</span></label>
           <input id="cust-q" type="search" autocomplete="off" placeholder="Name or phone">
           <div class="suggest" data-cust-list hidden></div>
         </div>
         <div data-cust-new hidden style="margin-top:8px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface)">
-          <div class="field"><label for="nc-name" style="font-size:13px">Name</label><input id="nc-name" type="text" maxlength="80" autocomplete="off"></div>
-          <div class="field"><label for="nc-phone" style="font-size:13px">Phone<span class="hint">Optional</span></label><input id="nc-phone" type="tel" maxlength="30" autocomplete="off"></div>
+          <div class="field"><label for="nc-name" style="font-size:15px">Name</label><input id="nc-name" type="text" maxlength="80" autocomplete="off"></div>
+          <div class="field"><label for="nc-phone" style="font-size:15px">Phone<span class="hint">Optional</span></label><input id="nc-phone" type="tel" maxlength="30" autocomplete="off"></div>
           <p class="inline-error" data-nc-err hidden></p>
           <div class="row-actions" style="margin-top:10px"><button class="btn btn--sm" type="button" data-nc-save>Save customer</button><button class="btn btn--text btn--sm" type="button" data-nc-cancel>Cancel</button></div>
         </div>
         <div class="chosen" data-cust-chosen hidden><span><b data-cust-name></b><span class="meta" data-cust-phone style="display:block"></span></span><button class="btn btn--text btn--sm" type="button" data-cust-clear>Remove</button></div>
       </div>
       <div class="cart__total"><span>Total</span><span class="num" data-total>J$0.00</span></div>
-      <fieldset style="margin-top:14px"><legend style="font:500 14px/20px var(--sans);margin-bottom:6px">Paid by</legend>
+      <fieldset style="margin-top:14px"><legend style="font:500 17px/24px var(--sans);margin-bottom:6px">Paid by</legend>
         <div class="choice"><% methods.forEach(function (m, i) { %><label><input type="radio" name="method" value="<%= m %>" required <%= i === 0 ? 'checked' : '' %>><span><%- icon(/card/i.test(m) ? 'card' : 'wallet') %><%= m %></span></label><% }) %></div>
       </fieldset>
       <div class="field" data-cash style="margin-top:12px"><label for="tendered">Cash given<span class="hint">Optional. Shows the change.</span></label><input id="tendered" name="tendered" type="text" inputmode="decimal" autocomplete="off" placeholder="For example 5000"></div>

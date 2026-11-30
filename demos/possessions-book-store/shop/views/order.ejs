@@ -56,4 +56,11 @@
   </section>
   <% } %>
 </div>
+<% if (o.status === 'paid' && o.paid_at && Date.now() - Date.parse(o.paid_at) < 10 * 60000) { %>
+<script>
+  // a staff tab open on this same computer hears about the new order at once (the server also pushes it)
+  try { new BroadcastChannel('possessions-orders').postMessage({ paid: <%= Number(o.number) %> }); } catch (e) {}
+  try { localStorage.setItem('possessions-orders', String(Date.now())); } catch (e) {}
+</script>
+<% } %>
 <%- include('partials/bottom') %>

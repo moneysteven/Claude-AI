@@ -22,13 +22,13 @@ function tasks(db, cfg, user) {
   const add = (perm, cond, task) => { if ((!perm || can(perm)) && cond) out.push(task); };
 
   const flagged = db.prepare("SELECT * FROM orders WHERE attention <> '' AND status IN ('paid','ready') ORDER BY paid_at").all();
-  add('products', flagged.length, { tone: 'danger', icon: 'alert', title: `${flagged.length === 1 ? 'An online order needs' : flagged.length + ' online orders need'} you to check ${flagged.length === 1 ? 'it' : 'them'}`, meta: flagged.map((o) => `#${o.number} ${o.customer_name}`).join(', '), href: `/staff/orders/${flagged[0] && flagged[0].id}`, action: 'Check' });
+  add('products', flagged.length, { decision: true, tone: 'danger', icon: 'alert', title: `${flagged.length === 1 ? 'An online order needs' : flagged.length + ' online orders need'} you to check ${flagged.length === 1 ? 'it' : 'them'}`, meta: flagged.map((o) => `#${o.number} ${o.customer_name}`).join(', '), href: `/staff/orders/${flagged[0] && flagged[0].id}`, action: 'Check' });
   const poWait = n(db, "SELECT COUNT(*) AS n FROM purchase_orders WHERE status = 'submitted'");
-  add('purchasing.approve', poWait, { tone: 'warn', icon: 'truck', title: `${poWait} purchase ${poWait === 1 ? 'order' : 'orders'} to approve`, href: '/staff/purchasing?status=submitted', action: 'Review' });
+  add('purchasing.approve', poWait, { decision: true, tone: 'warn', icon: 'truck', title: `${poWait} purchase ${poWait === 1 ? 'order' : 'orders'} to approve`, href: '/staff/purchasing?status=submitted', action: 'Review' });
   const retWait = n(db, "SELECT COUNT(*) AS n FROM returns WHERE status = 'requested'");
-  add('returns.process', retWait, { tone: 'warn', icon: 'undo', title: `${retWait} ${retWait === 1 ? 'return' : 'returns'} waiting for approval`, meta: 'The customer is waiting for their refund', href: '/staff/returns?status=requested', action: 'Review' });
+  add('returns.process', retWait, { decision: true, tone: 'warn', icon: 'undo', title: `${retWait} ${retWait === 1 ? 'return' : 'returns'} waiting for approval`, meta: 'The customer is waiting for their refund', href: '/staff/returns?status=requested', action: 'Review' });
   const leaveWait = n(db, "SELECT COUNT(*) AS n FROM leave_requests WHERE status = 'pending'");
-  add('leave.approve', leaveWait, { tone: 'warn', icon: 'calendar', title: `${leaveWait} time-off ${leaveWait === 1 ? 'request' : 'requests'} to answer`, href: '/staff/people/leave', action: 'Answer' });
+  add('leave.approve', leaveWait, { decision: true, tone: 'warn', icon: 'calendar', title: `${leaveWait} time-off ${leaveWait === 1 ? 'request' : 'requests'} to answer`, href: '/staff/people/leave', action: 'Answer' });
   const prep = db.prepare("SELECT * FROM orders WHERE status = 'paid' ORDER BY paid_at").all();
   add('orders', prep.length && role !== 'fulfillment', { tone: 'info', icon: 'bag', title: `${prep.length} online ${prep.length === 1 ? 'order' : 'orders'} to bag`, meta: `Oldest paid ${require('./util').relLower(prep[0] && prep[0].paid_at)}`, href: '/staff', action: 'Open orders' });
   const oldReady = n(db, "SELECT COUNT(*) AS n FROM orders WHERE status = 'ready' AND ready_at < ?", new Date(Date.now() - 3 * 86400000).toISOString());
@@ -38,7 +38,7 @@ function tasks(db, cfg, user) {
   const expected = db.prepare("SELECT p.*, s.name AS supplier_name FROM purchase_orders p JOIN suppliers s ON s.id = p.supplier_id WHERE p.status IN ('sent','partial') ORDER BY COALESCE(p.expected_on, '9999')").all();
   add('stock.edit', expected.length && role === 'inventory', { tone: 'info', icon: 'truck', title: `${expected.length} ${expected.length === 1 ? 'delivery' : 'deliveries'} expected`, meta: expected.slice(0, 3).map((p) => `PO ${p.number} ${p.supplier_name}${p.expected_on ? ' (' + p.expected_on + ')' : ''}`).join(', '), href: '/staff/inventory/receive', action: 'Receive' });
   const late = expected.filter((p) => p.expected_on && p.expected_on < today);
-  add('purchasing', late.length, { tone: 'warn', icon: 'truck', title: `${late.length} ${late.length === 1 ? 'delivery is' : 'deliveries are'} late`, meta: late.map((p) => `PO ${p.number} ${p.supplier_name}, due ${p.expected_on}`).join('; '), href: `/staff/purchasing/${late[0] && late[0].id}`, action: 'Chase' });
+  add('purchasing', late.length, { decision: true, tone: 'warn', icon: 'truck', title: `${late.length} ${late.length === 1 ? 'delivery is' : 'deliveries are'} late`, meta: late.map((p) => `PO ${p.number} ${p.supplier_name}, due ${p.expected_on}`).join('; '), href: `/staff/purchasing/${late[0] && late[0].id}`, action: 'Chase' });
   const back = n(db, "SELECT COUNT(*) AS n FROM purchase_orders WHERE status = 'draft' AND decision_note <> ''");
   add('purchasing', back && role === 'purchasing', { tone: 'warn', icon: 'edit', title: `${back} purchase ${back === 1 ? 'order was' : 'orders were'} sent back for changes`, href: '/staff/purchasing?status=draft', action: 'Fix' });
   const approved = n(db, "SELECT COUNT(*) AS n FROM purchase_orders WHERE status = 'approved'");
@@ -48,12 +48,12 @@ function tasks(db, cfg, user) {
   const myCases = n(db, "SELECT COUNT(*) AS n FROM cases WHERE status = 'open' AND (assigned_to = ? OR assigned_to IS NULL)", user.id);
   add('cases', myCases && ['service', 'manager'].includes(role), { tone: 'info', icon: 'inbox', title: `${myCases} open ${myCases === 1 ? 'inquiry' : 'inquiries'} for you or nobody yet`, href: '/staff/inquiries?mine=1', action: 'Open' });
   const bills = finance.invoiceTotals(db);
-  add('finance', bills.overdue.n, { tone: 'danger', icon: 'file', title: `${bills.overdue.n} supplier ${bills.overdue.n === 1 ? 'invoice is' : 'invoices are'} overdue`, meta: money(bills.overdue.cents), href: '/staff/finance/invoices?status=overdue', action: 'Pay' });
+  add('finance', bills.overdue.n, { decision: true, tone: 'danger', icon: 'file', title: `${bills.overdue.n} supplier ${bills.overdue.n === 1 ? 'invoice is' : 'invoices are'} overdue`, meta: money(bills.overdue.cents), href: '/staff/finance/invoices?status=overdue', action: 'Pay' });
   add('finance', bills.dueSoon.n && role === 'finance', { tone: 'warn', icon: 'calendar', title: `${bills.dueSoon.n} ${bills.dueSoon.n === 1 ? 'invoice' : 'invoices'} due within 7 days`, meta: money(bills.dueSoon.cents), href: '/staff/finance/invoices', action: 'View' });
   const cash = finance.cashFor(db, today);
   add('cashup', cash.sales.n && !cash.saved && ['manager', 'finance', 'owner'].includes(role), { tone: 'info', icon: 'wallet', title: 'Cash up the drawer at closing', meta: `${cash.sales.n} cash ${cash.sales.n === 1 ? 'sale' : 'sales'} today`, href: '/staff/finance/cash', action: 'Cash up' });
   const off = db.prepare('SELECT * FROM cash_ups WHERE day >= ? AND counted_cents <> expected_cents ORDER BY day DESC').all(addDays(today, -6));
-  add('finance', off.length, { tone: 'warn', icon: 'wallet', title: `The cash drawer didn’t match on ${off.length} ${off.length === 1 ? 'day' : 'days'} this week`, meta: off.map((c) => `${c.day}: ${c.counted_cents > c.expected_cents ? 'over' : 'short'} ${money(Math.abs(c.counted_cents - c.expected_cents))}`).join(', '), href: `/staff/finance/cash?day=${off[0] && off[0].day}`, action: 'See' });
+  add('finance', off.length, { decision: true, tone: 'warn', icon: 'wallet', title: `The cash drawer didn’t match on ${off.length} ${off.length === 1 ? 'day' : 'days'} this week`, meta: off.map((c) => `${c.day}: ${c.counted_cents > c.expected_cents ? 'over' : 'short'} ${money(Math.abs(c.counted_cents - c.expected_cents))}`).join(', '), href: `/staff/finance/cash?day=${off[0] && off[0].day}`, action: 'See' });
   if (role === 'hr') for (const t of people.hrTasks(db)) if (!t.ownerOnly && !/time-off/.test(t.title)) out.push(t);
   return out;
 }

@@ -15,7 +15,7 @@
     <tbody>
     <% w.rows.forEach(function (r) { %>
       <tr>
-        <th scope="row" style="position:static;background:none;font:500 14px/20px var(--sans);color:var(--ink);white-space:normal;text-align:left"><%= r.name %><small style="font-weight:400"><%= r.roleLabel %></small></th>
+        <th scope="row" style="position:static;background:none;font:500 17px/24px var(--sans);color:var(--ink);white-space:normal;text-align:left"><%= r.name %><small style="font-weight:400"><%= r.roleLabel %></small></th>
         <% r.cells.forEach(function (c) { %>
         <td class="<%= c.day === today ? 'is-today-col' : '' %>">
           <% if (c.leave) { %><span class="slot is-leave"><%= LEAVE_KINDS[c.leave.kind] %> leave</span><% } %>

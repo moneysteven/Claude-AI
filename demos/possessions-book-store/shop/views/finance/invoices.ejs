@@ -27,7 +27,7 @@
               <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="status" value="<%= status %>">
               <div class="field"><label for="po-<%= i.id %>">Paid on</label><input id="po-<%= i.id %>" name="paid_on" type="date" max="<%= today %>" value="<%= today %>" required></div>
               <div class="field"><label for="pm-<%= i.id %>">How</label><select id="pm-<%= i.id %>" name="method"><% methods.forEach(function (m) { %><option><%= m %></option><% }) %></select></div>
-              <button class="btn btn--sm" type="submit">Save payment</button>
+              <button class="btn btn--secondary" type="submit">Save payment</button>
             </form>
           </details><% } %></td>
       </tr>

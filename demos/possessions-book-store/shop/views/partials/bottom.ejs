@@ -3,31 +3,74 @@
   const bareB = typeof bare !== 'undefined' && bare;
   const glassB = bareB || (signedB && /^\/(staff|owner)/.test(path));
 %>
-<% if (glassB && !bareB) { const tabsB = tabsFor(user); const hereB = navKeyFor(path); %>
+<% if (glassB && !bareB) {
+  const tabsB = tabsFor(user);
+  const hereB = navHere;
+  const ordersB = navBadges && navBadges.orders ? navBadges.orders.n : 0;
+  const quick = quickFor(user);
+  const kindB = homeKind(user);
+%>
     </main>
-  </div>
 </div>
-<nav class="tabbar" aria-label="Main places">
-  <% tabsB.forEach(function (it) { const b = navBadges && navBadges[it.key]; %>
-  <a href="<%= it.href %>" <%- hereB === it.key ? 'aria-current="page"' : '' %>><%- icon(it.icon) %><span><%= it.label.replace('Online orders', 'Orders').replace('Products & prices', 'Prices') %></span><% if (b && (b.n || b.dot)) { %><span class="dot" aria-label="<%= b.label %>"></span><% } %></a>
+<nav class="tabbar" aria-label="Main menu, phone">
+  <% tabsB.forEach(function (it) { const n = it.key === 'orders' ? ordersB : 0; %>
+  <a href="<%= it.href %>" <%- hereB === it.key ? 'aria-current="page"' : '' %>><%- icon(it.icon) %><span><%= it.label.replace('Purchase orders', 'Orders') %><% if (n) { %> <span class="num"><%= n %></span><span class="sr-only"> waiting</span><% } %></span></a>
   <% }) %>
-  <button type="button" data-nav-open aria-controls="side" aria-expanded="false"><%- icon('menu') %><span>Menu</span></button>
+  <a href="/staff/more" <%- hereB === 'more' ? 'aria-current="page"' : '' %>><%- icon('more') %><span>More</span></a>
 </nav>
+<dialog class="dialog search" id="search" aria-labelledby="search-h">
+  <h2 class="sr-only" id="search-h">Search</h2>
+  <form class="search__field" role="search" method="get" action="/staff/search" data-search-form>
+    <%- icon('search') %>
+    <label class="sr-only" for="sq">Search books, orders or customers</label>
+    <input id="sq" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search books, orders or customers…">
+  </form>
+  <div class="search__body" data-search-body>
+    <div class="search__group" data-quick>
+      <h3>Quick actions</h3>
+      <% quick.forEach(function (q) { %><a class="search__item" href="<%= q.href %>" data-quick-key="<%= q.key %>"><%- icon('chevron-right') %><span><%= q.label %></span><kbd><%= q.key %></kbd></a><% }) %>
+    </div>
+    <div data-results aria-live="polite"></div>
+  </div>
+</dialog>
 <dialog class="dialog keys" id="keys" aria-labelledby="keys-h">
   <div class="dialog__body">
     <div class="spread"><h2 id="keys-h">Keyboard shortcuts</h2><button class="icon-btn" type="button" data-close aria-label="Close"><%- icon('close') %></button></div>
     <dl class="kv">
-      <dt><kbd>/</kbd></dt><dd>Search</dd>
-      <% if (can(user, 'checkout')) { %><dt><kbd>N</kbd></dt><dd>New sale (checkout)</dd><% } %>
-      <% if (can(user, 'pickup')) { %><dt><kbd>P</kbd></dt><dd>Pickup</dd><% } %>
-      <% if (can(user, 'orders')) { %><dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Next or previous online order</dd><dt><kbd>Enter</kbd></dt><dd>Open the order</dd><% } %>
-      <dt><kbd>[</kbd></dt><dd>Collapse or expand the menu</dd>
+      <dt><kbd data-kbd>Ctrl K</kbd></dt><dd>Search</dd>
+      <% quick.forEach(function (q) { %><dt><kbd><%= q.key %></kbd></dt><dd><%= q.label %></dd><% }) %>
+      <% if (can(user, 'orders')) { %>
+      <dt><kbd>N</kbd> <kbd>P</kbd> <kbd>R</kbd></dt><dd>In Orders: New, Preparing, Ready</dd>
+      <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>Next or previous order</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Open the order</dd>
+      <% } %>
       <dt><kbd>Esc</kbd></dt><dd>Close</dd>
       <dt><kbd>?</kbd></dt><dd>This list</dd>
     </dl>
+    <p class="meta" style="margin-top:16px">Shortcuts don’t work while you’re typing in a box.</p>
   </div>
   <div class="dialog__actions"></div>
 </dialog>
+<% if (me && me.shift) { const t = me.today || { workedMs: 0, breaks: 0, breakMs: 0 }; %>
+<dialog class="dialog finish" id="finish" aria-labelledby="finish-h">
+  <form method="post" action="/staff/shift" data-validate>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="action" value="out">
+    <div class="dialog__body">
+      <h2 id="finish-h">Ready to finish?</h2>
+      <div class="facts">
+        <p><span class="meta">Today</span><b class="num"><%= duration(t.workedMs) %></b></p>
+        <p><span class="meta">Breaks</span><b class="num"><%= t.breaks ? (t.breaks === 1 ? '1 break' : t.breaks + ' breaks') : 'None' %></b><% if (t.breaks) { %><span class="meta"><%= duration(t.breakMs) %></span><% } %></p>
+      </div>
+      <% if (kindB === 'counter' && can(user, 'checkout')) { %>
+      <div class="field" style="margin-top:16px"><label for="drawer">Cash up the drawer<span class="hint">The cash you counted, if you are closing the till. Optional.</span></label><input id="drawer" name="drawer" type="text" inputmode="decimal" autocomplete="off" placeholder="For example 12500"></div>
+      <% } %>
+      <div class="field" style="margin-top:16px"><label for="handover">Anything to hand over?<span class="hint">A note for the next shift or the owner. Optional.</span></label><textarea id="handover" name="note" maxlength="500"></textarea></div>
+    </div>
+    <div class="dialog__actions"><button class="btn btn--secondary" type="button" data-close>Not yet</button><button class="btn btn--main" type="submit"><%- icon('logout') %>Clock out</button></div>
+  </form>
+</dialog>
+<% } %>
 <% } else if (glassB) { %>
 </main>
 <% } else { %>

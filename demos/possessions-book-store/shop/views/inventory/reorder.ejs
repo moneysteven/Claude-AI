@@ -1,0 +1,59 @@
+<%- include('../partials/top') %>
+<% const lines = list.reduce(function (a, po) { return a + po.lines.length; }, 0); %>
+<%- include('../partials/pagehead', { h: 'Reorder', lede: 'Add what’s running low, check the amounts, then send the list to the owner for approval.' }) %>
+<div class="grid grid--main">
+  <section class="card" aria-labelledby="low-h">
+    <div class="card__head"><h2 class="card__title" id="low-h">Running low</h2><span class="meta"><%= pl(low.length, 'item') %></span></div>
+    <% if (!low.length) { %><p class="empty--small">Shelves look good. Nothing is running low.</p><% } else { %>
+    <ul class="tasks">
+      <% low.forEach(function (p) { %>
+      <li class="task">
+        <%- include('../partials/thumb', { it: p }) %>
+        <span class="task__body"><span class="task__title"><%= p.name %></span><span class="task__meta"><%= p.qty %> left · <%= p.sold30 %> sold in 30 days<%= p.onOrder ? ' · ' + p.onOrder + ' on order' : '' %><%= p.supplier_name ? ' · ' + p.supplier_name : '' %></span></span>
+        <span class="task__end">
+          <% if (p.listed) { %><span class="meta">On the list</span><% } else { %>
+          <form method="post" action="/staff/inventory/reorder/add" class="row">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="product_id" value="<%= p.id %>">
+            <% if (!p.supplier_id) { %><label class="sr-only" for="sup-<%= p.id %>">Supplier for <%= p.name %></label><select id="sup-<%= p.id %>" name="supplier_id" required style="width:auto;max-width:220px"><option value="">Choose supplier</option><% suppliers.forEach(function (s) { %><option value="<%= s.id %>"><%= s.name %></option><% }) %></select><% } %>
+            <button class="btn btn--secondary" type="submit">Add to reorder<span class="sr-only">: <%= p.name %></span></button>
+          </form>
+          <% } %>
+        </span>
+      </li>
+      <% }) %>
+    </ul>
+    <% } %>
+    <% if (!suppliers.length) { %><p class="note note--warn" style="margin:16px 0 0">No suppliers yet: [Owner to fill in: suppliers]. <% if (can(user, 'purchasing')) { %><a href="/staff/purchasing/suppliers/new">Add a supplier</a><% } %></p><% } %>
+  </section>
+  <section class="card" aria-labelledby="list-h">
+    <div class="card__head"><h2 class="card__title" id="list-h">Reorder list</h2><span class="meta"><%= pl(lines, 'item') %></span></div>
+    <% if (!lines) { %><p class="empty--small">Nothing on the list yet.</p><% } else { %>
+    <% list.forEach(function (po) { %>
+      <h3 style="margin-top:16px"><%= po.supplier_name %></h3>
+      <ul class="tasks">
+        <% po.lines.forEach(function (l) { %>
+        <li class="task">
+          <span class="task__body"><span class="task__title"><%= l.name %></span><span class="task__meta"><%= l.on_shelf != null ? l.on_shelf + ' on the shelf' : '' %></span></span>
+          <span class="task__end">
+            <form method="post" action="/staff/inventory/reorder/line/<%= l.id %>" class="stepbox" data-qtyform>
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="stepper" type="button" data-step="-1" aria-label="One less <%= l.name %>">−</button>
+              <label class="sr-only" for="rq-<%= l.id %>">How many <%= l.name %></label>
+              <input id="rq-<%= l.id %>" name="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" required value="<%= l.qty %>">
+              <button class="stepper" type="button" data-step="1" aria-label="One more <%= l.name %>">+</button>
+              <button class="btn btn--secondary" type="submit">Save<span class="sr-only"> <%= l.name %></span></button>
+              <button class="btn--quiet" type="submit" name="remove" value="1" formnovalidate>Remove<span class="sr-only"> <%= l.name %></span></button>
+            </form>
+          </span>
+        </li>
+        <% }) %>
+      </ul>
+    <% }) %>
+    <form method="post" action="/staff/inventory/reorder/send" style="margin-top:24px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn--main btn--block" type="submit"><%- icon('check') %><%= can(user, 'purchasing.approve') ? 'Approve the reorder' : 'Send to owner for approval' %></button>
+    </form>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/bottom', { scripts: ['count.js'] }) %>

@@ -4,65 +4,70 @@
   const units = items.reduce(function (a, i) { return a + i.qty; }, 0);
   const open = o.status === 'paid' || o.status === 'ready';
   const firstName = o.customer_name.split(' ')[0];
-  const from = typeof panel !== 'undefined' && panel ? 'board' : '';
+  const from = typeof fromCtx !== 'undefined' && fromCtx ? fromCtx : '';
   const hx = from ? 'h3' : 'h2';
+  const key = statusKey(o);
+  const allBooks = items.every(function (i) { return coverThumb(i).cls === 'is-book'; });
+  const word = allBooks ? 'book' : 'item';
   let state;
   if (o.attention && open) state = { cls: 'is-stop', text: 'Stop. The owner needs to check this order before anything is handed over: ' + o.attention };
-  else if (o.status === 'pending') state = { cls: 'is-wait', text: 'Not paid yet. Don’t bag it and don’t hand anything over. It moves to To prepare by itself once paid.' };
-  else if (o.status === 'paid') state = { cls: 'is-wait', text: units === 1 ? 'Paid. Bag this item and tick it as it goes in.' : 'Paid. Bag these ' + units + ' items, ticking each one as it goes in.' };
-  else if (o.status === 'ready') state = { cls: 'is-ready', text: 'Paid and bagged by ' + o.ready_by + ', ' + relLower(o.ready_at) + '. Hand it over when ' + firstName + ' gives the pickup code.' };
-  else if (o.status === 'collected') state = { cls: '', text: 'Handed over ' + when(o.collected_at) + (o.collected_by ? ' by ' + o.collected_by : '') + '. Don’t hand it over again.' };
+  else if (o.status === 'pending') state = { cls: 'is-wait', text: 'Not paid yet. Don’t prepare it and don’t hand anything over. It moves to New by itself once paid.' };
+  else if (key === 'paid') state = { cls: 'is-wait', text: 'Paid ' + relLower(o.paid_at) + '. Start preparing when you pick up the ' + pl(units, word, word + 's').replace(/^\d+ /, '') + '.' };
+  else if (key === 'preparing') state = { cls: 'is-wait', text: 'Being prepared' + (o.preparing_by ? ' by ' + o.preparing_by.replace(/\s*\(demo\)$/, '') : '') + ', started ' + relLower(o.preparing_at) + '.' };
+  else if (o.status === 'ready') state = { cls: 'is-ready', text: 'Ready for pickup since ' + clock(o.ready_at) + '. Ask ' + firstName + ' for the pickup code on their receipt.' };
+  else if (o.status === 'collected') state = { cls: '', text: 'Handed over at ' + clock(o.collected_at) + ' ' + (rel(o.collected_at).indexOf('ago') > -1 || rel(o.collected_at) === 'Just now' ? 'today' : rel(o.collected_at)) + (o.collected_by ? ' by ' + o.collected_by.replace(/\s*\(demo\)$/, '') : '') + '. Don’t hand it over again.' };
   else state = { cls: 'is-stop', text: STATUS_LABEL[o.status] + '. Don’t hand anything over.' + (o.status === 'refunded' ? ' The money was given back.' : ' This order was never paid.') };
 %>
-<div class="order" data-order-view data-id="<%= o.id %>" data-number="<%= o.number %>" data-status="<%= o.status %>">
+<div class="order" data-order-view data-id="<%= o.id %>" data-number="<%= o.number %>" data-status="<%= key %>">
   <div class="order__head">
     <<%= from ? 'h2' : 'h1' %> id="order-h" class="title">Order <span class="num">#<%= o.number %></span></<%= from ? 'h2' : 'h1' %>>
-    <%- include('../partials/status', { s: o.status }) %>
+    <%- include('../partials/status', { s: key }) %>
   </div>
-  <p class="meta"><%= o.customer_name %> · <span class="num"><%= displayPhone(o.customer_phone) %></span> · Placed <%= relLower(o.created_at) %></p>
+  <p class="meta"><%= o.customer_name %> · <a class="num" href="tel:+<%= o.customer_phone %>"><%= displayPhone(o.customer_phone) %><span class="sr-only"> (call)</span></a> · <%= o.channel === 'store' ? 'Counter sale' : 'Placed ' + relLower(o.created_at) %></p>
   <p class="order__state <%= state.cls %>"><%= state.text %></p>
 
-  <% if (o.status === 'paid') { %>
+  <% if (key === 'paid' && !o.attention) { %>
+  <section class="order__section">
+    <<%= hx %> class="label">What’s in it</<%= hx %>>
+    <ul class="picklist"><% items.forEach(function (i) { %><li class="check" style="cursor:default"><%- include('../partials/thumb', { it: i }) %><b><%= i.qty %> ×</b><span><%= i.name %><span class="hint"><%= lvl(i.level) %></span></span></li><% }) %></ul>
+    <form class="order__primary" method="post" action="/staff/orders/<%= o.id %>/prepare">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="from" value="<%= from %>">
+      <button class="btn btn--main" type="submit">Start preparing</button>
+    </form>
+  </section>
+  <% } %>
+
+  <% if (key === 'preparing' && !o.attention) { %>
   <form class="order__section" method="post" action="/staff/orders/<%= o.id %>/ready" data-allticks data-bag-form>
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="code" value="<%= verifiedCode %>">
     <input type="hidden" name="from" value="<%= from %>">
-    <<%= hx %> class="label">Bag the order</<%= hx %>>
+    <<%= hx %> class="label">Tick each <%= word %> as you bag it</<%= hx %>>
     <div class="picklist">
       <% items.forEach(function (i, n) { %>
       <label class="check"><input type="checkbox" name="packed" value="<%= n %>" required><%- include('../partials/thumb', { it: i }) %><b><%= i.qty %> ×</b><span><%= i.name %><span class="hint"><%= lvl(i.level) %></span></span></label>
       <% }) %>
     </div>
     <p class="tickcount" data-tickcount aria-live="polite"></p>
-    <div class="order__primary"><button class="btn" type="submit">Mark as bagged</button></div>
+    <div class="order__primary"><button class="btn btn--main" type="submit">Ready for pickup</button></div>
   </form>
   <% } %>
 
   <% if (o.status === 'ready') { %>
-  <form class="order__section" method="post" action="/staff/orders/<%= o.id %>/collect" data-allticks>
+  <form class="order__section" method="post" action="/staff/orders/<%= o.id %>/collect" data-handover>
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <input type="hidden" name="from" value="<%= from %>">
     <<%= hx %> class="label">Hand over</<%= hx %>>
     <div class="field">
-      <% if (verifiedCode) { %>
-        <input type="hidden" name="code" value="<%= verifiedCode %>">
-        <p class="order__state is-ready">Pickup code checked. It matches this order.</p>
-      <% } else { %>
-        <label for="hcode-<%= o.id %>">Pickup code<span class="hint">Ask <%= firstName %> to show it. Don’t read it out.</span></label>
-        <input id="hcode-<%= o.id %>" class="code-input" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" required placeholder="ABC-123">
-      <% } %>
-    </div>
-    <div class="field">
-      <span class="field-label">Check each item with <%= firstName %></span>
-      <div class="picklist">
-        <% items.forEach(function (i, n) { %>
-        <label class="check"><input type="checkbox" name="check" value="<%= n %>" required><%- include('../partials/thumb', { it: i }) %><b><%= i.qty %> ×</b><span><%= i.name %><span class="hint"><%= lvl(i.level) %></span></span></label>
-        <% }) %>
-        <label class="check"><input type="checkbox" name="receipt" value="yes" required><b></b><span>Receipt given <span class="hint"><a href="/staff/orders/<%= o.id %>/receipt" target="_blank" rel="noopener">Print the receipt</a></span></span></label>
+      <label for="hcode-<%= o.id %>">Customer’s pickup code<span class="hint">Ask <%= firstName %> to show it from their receipt.</span></label>
+      <div class="codecheck">
+        <input id="hcode-<%= o.id %>" class="code-input" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" required placeholder="ABC-123" value="<%= verifiedCode %>">
+        <button class="btn btn--secondary" type="button" data-check-code>Check code</button>
       </div>
+      <p class="tickcount" data-code-msg aria-live="polite"></p>
     </div>
-    <p class="tickcount" data-tickcount aria-live="polite"></p>
-    <div class="order__primary"><button class="btn" type="submit" <%= o.attention ? 'disabled' : '' %>>Hand over to <%= firstName %></button></div>
+    <ul class="picklist" style="margin-top:16px"><% items.forEach(function (i) { %><li class="check" style="cursor:default"><%- include('../partials/thumb', { it: i }) %><b><%= i.qty %> ×</b><span><%= i.name %></span></li><% }) %></ul>
+    <div class="order__primary"><button class="btn btn--main" type="submit" data-handover-btn <%= o.attention ? 'disabled' : '' %>>Hand over to <%= firstName %></button></div>
   </form>
   <% } %>
 
@@ -79,7 +84,7 @@
     <<%= hx %> class="label">Customer</<%= hx %>>
     <p><%= o.customer_name %><br><a class="num" href="tel:+<%= o.customer_phone %>"><%= displayPhone(o.customer_phone) %></a><% if (o.customer_email) { %><br><span class="meta"><%= o.customer_email %></span><% } %></p>
     <div class="row-actions" style="margin-top:8px">
-      <% if (o.status === 'ready') { %><a class="btn btn--secondary" href="<%= waReady %>" target="_blank" rel="noopener">Tell <%= firstName %> it’s ready</a><% } %>
+      <% if (o.status === 'ready') { %><a class="btn--quiet" href="<%= waReady %>" target="_blank" rel="noopener">Tell <%= firstName %> it’s ready on WhatsApp</a><% } %>
       <a class="btn--quiet" href="<%= waCall %>" target="_blank" rel="noopener">Message on WhatsApp</a>
     </div>
   </section>

@@ -45,4 +45,18 @@ function dailyChart(daily) {
   return { ticks, cols, max, top };
 }
 
-module.exports = { dailyChart, axisMoney };
+// One calm line for the last 7 days (an SVG drawn on the server). Values are integer cents.
+const WEEKDAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short' });
+function weekLine(days, { w = 560, h = 160, padX = 16, padTop = 24, padBottom = 28 } = {}) {
+  const max = Math.max(0, ...days.map((d) => d.cents));
+  const top = max > 0 ? niceStep(max, 2) * Math.ceil(max / niceStep(max, 2)) : 100000;
+  const n = days.length;
+  const x = (i) => padX + (n <= 1 ? 0 : (i * (w - padX * 2)) / (n - 1));
+  const y = (c) => padTop + (h - padTop - padBottom) * (1 - c / top);
+  const pts = days.map((d, i) => ({ ...d, x: +x(i).toFixed(1), y: +y(d.cents).toFixed(1), wd: WEEKDAY.format(new Date(d.day + 'T12:00:00Z')), isToday: d.day === jmToday() }));
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ');
+  const area = `${line} L${pts[pts.length - 1].x} ${h - padBottom} L${pts[0].x} ${h - padBottom} Z`;
+  return { w, h, pts, line, area, base: h - padBottom, total: days.reduce((a, d) => a + d.cents, 0), best: max > 0 ? pts.find((p) => p.cents === max) : null };
+}
+
+module.exports = { dailyChart, axisMoney, weekLine };

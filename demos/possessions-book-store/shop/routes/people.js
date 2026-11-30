@@ -99,7 +99,7 @@ router.post('/leave/:id', auth.requirePerm('leave.approve'), (req, res) => {
     const removed = people.decideLeave(db, req.params.id, req.body.decision === 'approve', req.body.note, req.user.name);
     flash(req, 'ok', req.body.decision === 'approve' ? `Approved.${removed ? ` ${removed} planned ${removed === 1 ? 'shift was' : 'shifts were'} taken off the schedule.` : ''}` : 'Declined. They see your reason on My shift.');
   } catch (err) { flash(req, 'error', err.message); }
-  res.redirect(303, '/staff/people/leave');
+  res.redirect(303, req.body.back === 'team' ? '/staff/team' : '/staff/people/leave');
 });
 
 module.exports = router;

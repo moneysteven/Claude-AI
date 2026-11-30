@@ -1,0 +1,2 @@
+<% if (h.unread) { %><p class="quiet"><span><b>New from <%= h.unread.created_by.replace(/\s*\(demo\)$/, '') %>:</b> <%= h.unread.title %></span><a href="/staff/announcements">Read</a></p><% } %>
+<% if (h.note) { %><p class="quiet"><span><b>Note from <%= h.note.name.replace(/\s*\(demo\)$/, '').split(' ')[0] %></b> (<%= rel(h.note.clock_out).replace(/^./, function (c) { return c.toLowerCase(); }) %>): <%= h.note.handover_note %></span></p><% } %>

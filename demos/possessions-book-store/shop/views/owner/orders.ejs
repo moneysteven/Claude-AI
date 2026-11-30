@@ -44,7 +44,7 @@
         <tr>
           <td><a href="/staff/orders/<%= o.id %>">#<%= o.number %></a><% if (o.attention) { %> <span class="pill pill--out">Check</span><% } %></td>
           <td><%= o.customer_name %><br><small class="muted"><%= displayPhone(o.customer_phone) %></small></td>
-          <td><%- include('../partials/status', { s: o.status }) %></td>
+          <td><%- include('../partials/status', { s: statusKey(o) }) %></td>
           <td class="nowrap"><%= o.paid_at ? when(o.paid_at) : '–' %></td>
           <td class="num"><%= o.provider_ref || '–' %></td>
           <td><%= o.collected_by || '–' %></td>

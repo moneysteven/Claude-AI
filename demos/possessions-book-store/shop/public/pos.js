@@ -1,12 +1,15 @@
-// Checkout: scan or search, a cart that survives a page reload, customer lookup, cash and change.
-// The server prices everything again; the browser only sends ids and quantities.
+// Selling at the counter: scan or search, a cart that survives a page reload, customer lookup,
+// cash and change. The Counter's Home has a smaller "Quick sale" with the same cart: its
+// "Take payment" opens Sell with the cart. The server prices everything again; the browser
+// only sends ids and quantities.
 (function () {
   var d = document;
   if (d.querySelector('[data-done]')) { try { sessionStorage.removeItem('pbs-cart'); } catch (e) {} var n = d.querySelector('[data-new-sale]'); if (n) n.focus(); return; }
   var root = d.querySelector('[data-pos]');
   if (!root) return;
   var KEY = 'pbs-cart';
-  var fmt = function (c) { return 'J$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  var quick = root.hasAttribute('data-quick');
+  var fmt = function (c) { var whole = c % 100 === 0; return (c < 0 ? '-' : '') + 'J$' + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 }); };
   var cart = [];
   try { cart = JSON.parse(sessionStorage.getItem(KEY) || '[]').filter(function (l) { return l && l.id && l.qty > 0; }); } catch (e) { cart = []; }
   var scan = d.getElementById('scan'), msg = root.querySelector('[data-scan-msg]'), results = root.querySelector('[data-results]'), resultsEmpty = root.querySelector('[data-results-empty]');
@@ -44,14 +47,18 @@
     clearBtn.hidden = !cart.length;
     countEl.textContent = units ? '· ' + units + (units === 1 ? ' item' : ' items') : '';
     totalEl.textContent = fmt(total());
-    pay.disabled = !cart.length;
-    pay.lastChild.textContent = cart.length ? 'Complete sale · ' + fmt(total()) : 'Complete sale';
-    form.cart.value = JSON.stringify(cart.map(function (l) { return { id: l.id, qty: l.qty }; }));
+    if (quick) { pay.setAttribute('aria-disabled', String(!cart.length)); pay.lastChild.textContent = cart.length ? 'Take payment · ' + fmt(total()) : 'Take payment'; }
+    else {
+      pay.disabled = !cart.length;
+      pay.lastChild.textContent = cart.length ? 'Complete sale · ' + fmt(total()) : 'Complete sale';
+      form.cart.value = JSON.stringify(cart.map(function (l) { return { id: l.id, qty: l.qty }; }));
+    }
     var peek = root.querySelector('[data-peek]');
     if (peek) { peek.hidden = !cart.length; peek.querySelector('[data-peek-count]').textContent = units + (units === 1 ? ' item' : ' items'); peek.querySelector('[data-peek-total]').textContent = fmt(total()); }
-    updateChange();
+    if (!quick) updateChange();
   }
   function changed() { save(); render(); }
+  if (quick) pay.addEventListener('click', function (e) { if (!cart.length) { e.preventDefault(); say('Scan or search a book first.'); scan.focus(); } });
   function remove(i) { var l = cart[i]; cart.splice(i, 1); changed(); say('Removed ' + l.name + '.'); scan.focus(); }
   function add(it) {
     if (!it.price) { say(it.name + ' has no price yet. Ask the owner to set it in Products & prices.'); return; }
@@ -118,7 +125,7 @@
 
   // ---- camera scanning, where the browser can read barcodes
   var camBtn = root.querySelector('[data-camera]'), camBox = root.querySelector('[data-camera-box]'), stream = null, looking = false;
-  if ('BarcodeDetector' in window && navigator.mediaDevices) {
+  if (camBtn && 'BarcodeDetector' in window && navigator.mediaDevices) {
     camBtn.hidden = false;
     var detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
     var video = camBox.querySelector('video');
@@ -138,6 +145,8 @@
     };
     camBox.querySelector('[data-camera-stop]').onclick = stop;
   }
+
+  if (quick) { render(); if (cart.length) say('The unfinished sale was kept: ' + cart.length + (cart.length === 1 ? ' line.' : ' lines.')); return; }
 
   // ---- customer (optional)
   var cust = root.querySelector('[data-cust]'), cq = d.getElementById('cust-q'), clist = cust.querySelector('[data-cust-list]');

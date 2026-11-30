@@ -30,7 +30,7 @@
             <div class="field"><label for="ph-<%= u.id %>">Phone</label><input id="ph-<%= u.id %>" name="phone" type="tel" maxlength="30" value="<%= u.phone ? displayPhone(u.phone) : '' %>"></div>
             <div class="field"><label for="em-<%= u.id %>">Email</label><input id="em-<%= u.id %>" name="email" type="email" maxlength="120" value="<%= u.email %>"></div>
             <div class="field"><label for="st-<%= u.id %>">Started on</label><input id="st-<%= u.id %>" name="started_on" type="date" value="<%= u.started_on %>"></div>
-            <button class="btn btn--sm" type="submit">Save</button>
+            <button class="btn btn--secondary" type="submit">Save</button>
           </form></details></td><% } %>
       </tr>
       <% }) %>

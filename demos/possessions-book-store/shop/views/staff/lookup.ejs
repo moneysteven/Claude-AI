@@ -1,0 +1,16 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'Look up a book', lede: 'Search by title, author or ISBN. You can also scan a barcode.' }) %>
+<section class="card" data-lookup aria-label="Look up a book">
+  <form method="get" action="/staff/lookup" role="search" aria-label="Look up a book">
+    <label class="sr-only" for="lq">Title, author or ISBN</label>
+    <input id="lq" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Title, author or ISBN" value="<%= q %>" data-lookup-input autofocus>
+  </form>
+  <div class="finds" data-lookup-list aria-live="polite">
+    <% if (q && !rows.length) { %><p class="empty--small">Nothing matches “<%= q %>”. Try part of the title, the author or the ISBN.</p><% } %>
+    <% rows.forEach(function (b) { %>
+    <div class="find-row"><span class="thumb <%= b.img ? '' : b.cls %>" style="--cv:<%= b.color %>" aria-hidden="true"><% if (b.img) { %><img src="<%= b.img %>" alt="" width="32" height="44" loading="lazy" onerror="this.parentNode.classList.add('<%= b.cls %>');this.remove()"><% } %></span><span><b><%= b.name %></b><span class="meta"><%= b.level %><%= b.author ? ' · ' + b.author : '' %></span></span><% if (!b.counted) { %><span class="stock-n">Not counted yet</span><% } else if (b.qty > 0) { %><span class="stock-n">In stock: <%= b.qty %></span><% } else { %><span class="stock-n is-out">Out of stock</span><% } %></div>
+    <% }) %>
+  </div>
+  <p class="meta" style="margin-top:8px">Shelf locations: [Owner to fill in: shelf locations]</p>
+</section>
+<%- include('../partials/bottom', { scripts: ['lookup.js'] }) %>

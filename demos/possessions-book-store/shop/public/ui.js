@@ -1,6 +1,6 @@
-// Staff app behaviours: light/dark, the menu (narrow, wide, phone drawer), confirmations for
-// things that can't be undone, field checks as you go, tick-every-item forms, quick filters,
-// chart tooltips and keyboard shortcuts. Everything still works as plain forms without it.
+// Staff app behaviours: day/evening, search (⌘K) with quick actions, the clock-out sheet,
+// confirmations for things that can't be undone, field checks as you go, tick-every-item forms,
+// quick filters, chart tooltips and keyboard shortcuts. Everything still works without it.
 (function () {
   var d = document, html = d.documentElement;
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -22,47 +22,6 @@
       html.setAttribute('data-mode', next);
       local.set(key, next);
       label();
-    });
-  }
-
-  // ---- the sidebar: narrow or wide on big screens, a drawer on phones
-  var side = d.getElementById('side');
-  var sideBtn = d.querySelector('[data-side-toggle]');
-  function syncSide() {
-    if (!sideBtn) return;
-    var min = html.classList.contains('side-min');
-    sideBtn.setAttribute('aria-expanded', String(!min));
-    sideBtn.querySelector('span').textContent = min ? 'Expand menu' : 'Collapse menu';
-    sideBtn.setAttribute('aria-label', min ? 'Expand menu' : 'Collapse menu');
-  }
-  function flipSide() { html.classList.toggle('side-min'); local.set('pbs-side', html.classList.contains('side-min') ? 'min' : 'wide'); syncSide(); }
-  if (sideBtn) { sideBtn.addEventListener('click', flipSide); syncSide(); }
-  var opener = null;
-  function openNav(from) {
-    opener = from || null;
-    html.classList.add('nav-open');
-    d.querySelectorAll('[data-nav-open]').forEach(function (b) { b.setAttribute('aria-expanded', 'true'); });
-    var first = side && side.querySelector('[data-nav-close], a');
-    if (first) first.focus();
-  }
-  function closeNav() {
-    if (!html.classList.contains('nav-open')) return;
-    html.classList.remove('nav-open');
-    d.querySelectorAll('[data-nav-open]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
-    if (opener) opener.focus();
-  }
-  d.querySelectorAll('[data-nav-open]').forEach(function (b) { b.addEventListener('click', function () { openNav(b); }); });
-  d.querySelectorAll('[data-nav-close]').forEach(function (b) { b.addEventListener('click', closeNav); });
-  if (side) {
-    side.addEventListener('keydown', function (e) {
-      if (!html.classList.contains('nav-open')) return;
-      if (e.key === 'Escape') { e.preventDefault(); closeNav(); return; }
-      if (e.key !== 'Tab') return;
-      // keep the keyboard inside the open drawer
-      var f = Array.prototype.filter.call(side.querySelectorAll('a, button'), function (x) { return x.offsetParent !== null; });
-      if (!f.length) return;
-      if (e.shiftKey && d.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && d.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     });
   }
 
@@ -221,54 +180,94 @@
     d.addEventListener('click', function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
     menu.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
   }
+  // dialogs: a close button, a click on the backdrop, and focus back where it came from
+  function wireDialog(dlg) {
+    if (!dlg) return;
+    dlg.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { dlg.close(); }); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+  }
+  function openDialog(dlg, from) {
+    if (!dlg || dlg.open) return;
+    if (menu) menu.open = false;
+    dlg.__from = from || d.activeElement;
+    dlg.showModal();
+    dlg.addEventListener('close', function back() { dlg.removeEventListener('close', back); var f = dlg.__from; if (f && f.isConnected && f.focus) f.focus({ preventScroll: true }); });
+  }
   var keys = d.getElementById('keys');
-  if (keys) {
-    keys.querySelector('[data-close]').addEventListener('click', function () { keys.close(); });
-    keys.addEventListener('click', function (e) { if (e.target === keys) keys.close(); });
-    d.querySelectorAll('[data-keys-open]').forEach(function (b) { b.addEventListener('click', function () { if (menu) menu.open = false; keys.showModal(); }); });
+  wireDialog(keys);
+  d.querySelectorAll('[data-keys-open]').forEach(function (b) { b.addEventListener('click', function () { openDialog(keys, menu && menu.querySelector('summary')); }); });
+  // ⌘K on a Mac, Ctrl K elsewhere
+  var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  if (mac) d.querySelectorAll('[data-kbd]').forEach(function (k) { k.textContent = '⌘K'; });
+
+  // ---- clock out: "Ready to finish?"
+  var finish = d.getElementById('finish');
+  wireDialog(finish);
+  d.querySelectorAll('[data-finish-open]').forEach(function (b) { b.addEventListener('click', function (e) { if (!finish) return; e.preventDefault(); openDialog(finish, menu && menu.querySelector('summary')); }); });
+
+  // ---- search: books, orders and customers, plus this person's quick actions
+  var search = d.getElementById('search');
+  if (search) {
+    wireDialog(search);
+    var sq = search.querySelector('#sq'), body = search.querySelector('[data-results]'), quick = search.querySelector('[data-quick]');
+    var seq = 0, timer = null, slow = null;
+    var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var STATUS = { pending: 'Not paid yet', paid: 'New', preparing: 'Preparing', ready: 'Ready for pickup', collected: 'Handed over', cancelled: 'Cancelled', expired: 'Not paid', refunded: 'Refunded' };
+    function cover(b) { return '<span class="thumb ' + (b.img ? '' : b.cls) + '" style="--cv:' + esc(b.color) + '" aria-hidden="true">' + (b.img ? '<img src="' + esc(b.img) + '" alt="" width="32" height="44" onerror="this.parentNode.classList.add(\'' + esc(b.cls) + '\');this.remove()">' : '') + '</span>'; }
+    function group(title, html) { return html ? '<div class="search__group"><h3>' + title + '</h3>' + html + '</div>' : ''; }
+    function render(r) {
+      var books = r.books.map(function (b) { return '<a class="search__item" href="/staff/lookup?q=' + encodeURIComponent(b.name) + '">' + cover(b) + '<span>' + esc(b.name) + '<small>' + esc(b.level) + ' · ' + (b.counted ? (b.qty > 0 ? 'In stock: ' + b.qty : 'Out of stock') : 'Not counted yet') + '</small></span></a>'; }).join('');
+      var ords = r.orders.map(function (o) { return '<a class="search__item" href="/staff/orders/' + encodeURIComponent(o.id) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span>#' + esc(o.number) + ' · ' + esc(o.name) + '<small>' + esc(STATUS[o.preparing && o.status === 'paid' ? 'preparing' : o.status] || o.status) + (o.channel === 'store' ? ' · counter sale' : '') + ' · ' + esc(o.when) + '</small></span></a>'; }).join('');
+      var cust = r.customers.map(function (c) { return '<a class="search__item" href="/staff/customers/' + encodeURIComponent(c.id) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>' + esc(c.name) + '<small>' + esc(c.phone || 'No phone on file') + '</small></span></a>'; }).join('');
+      var html = group('Books', books) + group('Orders', ords) + group('Customers', cust);
+      body.innerHTML = html || '<p class="search__empty">Nothing matches “' + esc(r.q) + '”. Try a title, an order number or a phone number.</p>';
+    }
+    function run() {
+      var q = sq.value.trim();
+      quick.hidden = !!q;
+      clearTimeout(slow);
+      if (!q) { body.innerHTML = ''; return; }
+      var my = ++seq;
+      slow = setTimeout(function () { if (my === seq) body.innerHTML = '<div class="placeholder" aria-hidden="true" style="padding:8px"><i></i><i></i><i></i></div>'; }, 300);
+      fetch('/staff/search.json?q=' + encodeURIComponent(q), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (r) { if (my !== seq) return; clearTimeout(slow); render(r); })
+        .catch(function () { if (my !== seq) return; clearTimeout(slow); body.innerHTML = '<p class="search__empty">Couldn’t load this. Check the connection and try again. <button class="linkbtn" type="button" data-again>Try again</button></p>'; var a = body.querySelector('[data-again]'); if (a) a.onclick = run; });
+    }
+    sq.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 150); });
+    // Esc always closes (a search box would otherwise only clear itself)
+    search.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); search.close(); } });
+    var items = function () { return Array.prototype.filter.call(search.querySelectorAll('.search__item'), function (a) { return a.offsetParent; }); };
+    search.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      var list = items(); if (!list.length) return;
+      e.preventDefault();
+      var i = list.indexOf(d.activeElement);
+      if (e.key === 'ArrowDown') list[Math.min(list.length - 1, i + 1)].focus();
+      else if (i <= 0) sq.focus(); else list[i - 1].focus();
+    });
+    var openSearch = function (from) { sq.value = ''; quick.hidden = false; body.innerHTML = ''; openDialog(search, from); sq.focus(); };
+    d.querySelectorAll('[data-search-open]').forEach(function (b) { b.addEventListener('click', function () { openSearch(b); }); });
+    window.__openSearch = openSearch;
   }
 
-  // "Mark as bagged" from the keyboard: tick every item and submit (after a confirmation)
-  window.__bagOpenOrder = function (scope) {
-    var form = (scope || d).querySelector('form[data-bag-form]');
-    if (!form) return false;
-    form.querySelectorAll('input[name=packed]').forEach(function (b) { b.checked = true; });
-    form.dispatchEvent(new Event('change'));
-    form.setAttribute('data-confirm', 'All items will be marked as in the bag. Only do this if you have checked each one.');
-    form.setAttribute('data-confirm-title', 'Mark as bagged?');
-    form.setAttribute('data-confirm-ok', 'Mark as bagged');
-    form.setAttribute('data-confirm-safe', '');
-    if (form.requestSubmit) form.requestSubmit(); else form.submit();
-    return true;
-  };
-
-  // ---- keyboard: / search · N new sale · P pickup · J/K orders · B bag · [ menu · ? shortcuts (never while typing)
+  // ---- keyboard: ⌘K/Ctrl K search · quick-action letters · ? shortcuts (never while typing)
+  var quickKeys = {};
+  d.querySelectorAll('[data-quick-key]').forEach(function (a) { quickKeys[a.getAttribute('data-quick-key').toLowerCase()] = a.getAttribute('href'); });
   d.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
+      if (window.__openSearch) { e.preventDefault(); if (search.open) search.close(); else window.__openSearch(d.activeElement); }
+      return;
+    }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     var t = e.target;
     if (t && t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
     var open = d.querySelector('dialog[open]');
-    if (e.key === '?') { e.preventDefault(); if (keys && !keys.open) keys.showModal(); return; }
-    if (open && open.id !== 'sheet') return;
-    var nav = function (href) { var a = d.querySelector('.nav-link[href="' + href + '"]'); if (a) location.href = href; };
-    if (e.key === '/') {
-      var q = d.getElementById('q') || d.getElementById('top-q');
-      if (q && q.offsetParent) { e.preventDefault(); q.focus(); q.select(); } else { e.preventDefault(); location.href = '/staff/search'; }
-    } else if (e.key === '[') { if (sideBtn && innerWidth >= 900) { e.preventDefault(); flipSide(); } }
-    else if (e.key === 'n' || e.key === 'N') { if (location.pathname !== '/staff/checkout') nav('/staff/checkout'); }
-    else if (e.key === 'p' || e.key === 'P') {
-      var code = d.getElementById('code');
-      if (code && location.pathname === '/staff/pickup') { e.preventDefault(); code.focus(); } else nav('/staff/pickup');
-    } else if (e.key === 'j' || e.key === 'k') {
-      var rows = Array.prototype.filter.call(d.querySelectorAll('[data-order]'), function (r) { return r.offsetParent; });
-      if (!rows.length) return;
-      e.preventDefault();
-      var i = rows.indexOf(d.activeElement);
-      var next = rows[e.key === 'j' ? Math.min(rows.length - 1, i + 1) : Math.max(0, i < 0 ? 0 : i - 1)];
-      next.focus();
-      next.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
-    } else if (e.key === 'b' || e.key === 'B') {
-      if (window.__bagOpenOrder(open || d)) e.preventDefault();
-    }
+    if (e.key === '?') { e.preventDefault(); if (keys && !keys.open) { if (open) open.close(); openDialog(keys); } return; }
+    if (open) return;
+    if (e.key === '/' && window.__openSearch) { e.preventDefault(); window.__openSearch(d.activeElement); return; }
+    if (d.querySelector('[data-board]') && /^[nprjkNPRJK]$/.test(e.key)) return; // the Orders keys (board.js)
+    var href = quickKeys[e.key.toLowerCase()];
+    if (href && e.key.length === 1) { e.preventDefault(); location.href = href; }
   });
 })();

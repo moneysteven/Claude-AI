@@ -1,5 +1,6 @@
 <%- include('../partials/top') %>
 <%- include('../partials/pagehead', { h: 'Staff accounts', lede: 'Everyone signs in as themselves, so the history shows who did what. Each role sees only its own tools.' }) %>
+<p class="note note--warn">[Owner to fill in: real staff names, roles, IDs and PINs]. The people marked (demo) are examples for trying the app.</p>
 <div class="grid grid--side">
   <div class="tablewrap" tabindex="0" role="region" aria-label="Staff accounts">
     <table class="t t--cards">
@@ -19,7 +20,7 @@
                   <input type="hidden" name="_csrf" value="<%= csrf %>">
                   <div class="field"><label for="jb-<%= u.id %>">Role</label><select id="jb-<%= u.id %>" name="job"><% ROLES.filter(function (r) { return r.key !== 'owner'; }).forEach(function (r) { %><option value="<%= r.key %>" <%= roleOf(u) === r.key ? 'selected' : '' %>><%= r.label %></option><% }) %></select></div>
                   <label class="check"><input type="checkbox" name="can_return" value="1" <%= u.can_return ? 'checked' : '' %>><span>Can refund returns without the manager</span></label>
-                  <button class="btn btn--sm" type="submit">Save role</button>
+                  <button class="btn btn--secondary" type="submit">Save role</button>
                 </form>
                 <% } %>
                 <form method="post" action="/owner/staff/<%= u.id %>/kiosk" class="stack-sm" data-validate>
@@ -37,7 +38,7 @@
                 <form method="post" action="/owner/staff/<%= u.id %>/active" <% if (u.active) { %>data-confirm="<%= u.name %> is signed out and can’t sign in or clock in until you switch the account back on." data-confirm-title="Switch off this account?" data-confirm-ok="Switch off"<% } %>>
                   <input type="hidden" name="_csrf" value="<%= csrf %>">
                   <input type="hidden" name="active" value="<%= u.active ? '0' : '1' %>">
-                  <button class="btn btn--sm <%= u.active ? 'btn--danger' : '' %>" type="submit"><%= u.active ? 'Switch off' : 'Switch on' %></button>
+                  <button class="btn <%= u.active ? 'btn--danger' : 'btn--secondary' %>" type="submit"><%= u.active ? 'Switch off' : 'Switch on' %></button>
                 </form>
                 <% } %>
               </div>

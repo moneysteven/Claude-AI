@@ -8,7 +8,7 @@
 <div class="grid grid--2">
   <% if (r.orders && r.orders.length) { %>
   <section class="panel panel--flush" aria-labelledby="h-o"><div class="panel__head"><h2 class="panel__title" id="h-o">Sales and orders</h2></div>
-    <ul class="tasks"><% r.orders.forEach(function (o) { %><li class="task"><span class="task__icon"><%- icon(o.channel === 'store' ? 'cart' : 'bag') %></span><span class="task__body"><span class="task__title"><a href="/staff/orders/<%= o.id %>">#<%= o.number %> · <%= o.customer_name %></a></span><span class="task__meta"><%= o.channel === 'store' ? 'Counter sale' : 'Online' %> · <%= rel(o.created_at) %> · <%= money(o.total_cents) %></span></span><span class="task__end"><%- include('../partials/status', { s: o.status }) %></span></li><% }) %></ul>
+    <ul class="tasks"><% r.orders.forEach(function (o) { %><li class="task"><span class="task__icon"><%- icon(o.channel === 'store' ? 'cart' : 'bag') %></span><span class="task__body"><span class="task__title"><a href="/staff/orders/<%= o.id %>">#<%= o.number %> · <%= o.customer_name %></a></span><span class="task__meta"><%= o.channel === 'store' ? 'Counter sale' : 'Online' %> · <%= rel(o.created_at) %> · <%= money(o.total_cents) %></span></span><span class="task__end"><%- include('../partials/status', { s: statusKey(o) }) %></span></li><% }) %></ul>
   </section>
   <% } %>
   <% if (r.customers && r.customers.length) { %>

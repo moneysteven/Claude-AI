@@ -324,6 +324,13 @@ const ORDER_COLUMNS = {
   customer_id: 'INTEGER',
   tendered_cents: 'INTEGER', // cash handed over, for the change on the receipt
   payout_id: 'INTEGER', // the card payout this payment arrived in
+  preparing_at: 'TEXT', // someone started bagging it (still status 'paid'; older orders without it count as New)
+  preparing_by: 'TEXT',
+};
+// the end of a shift: a note for the next shift or the owner, and the cash counted in the drawer
+const SHIFT_COLUMNS = {
+  handover_note: "TEXT NOT NULL DEFAULT ''",
+  drawer_cents: 'INTEGER',
 };
 const PRODUCT_COLUMNS_3 = {
   barcode: "TEXT NOT NULL DEFAULT ''", // a barcode that isn't an ISBN (stationery, gifts)
@@ -379,6 +386,7 @@ function openDb(file) {
   addColumns(db, 'orders', ORDER_COLUMNS);
   addColumns(db, 'products', PRODUCT_COLUMNS_3);
   addColumns(db, 'users', USER_COLUMNS_3);
+  addColumns(db, 'shifts', SHIFT_COLUMNS);
   db.exec('CREATE INDEX IF NOT EXISTS orders_channel ON orders(channel, paid_at)');
   db.exec('CREATE INDEX IF NOT EXISTS orders_customer ON orders(customer_id)');
   migrate3(db);

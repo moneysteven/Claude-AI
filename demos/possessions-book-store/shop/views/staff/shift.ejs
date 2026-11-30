@@ -1,48 +1,28 @@
 <%- include('../partials/top') %>
 <%
   const cur = mine.current;
-  const hrs = (h) => { const m = Math.round(h * 60); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') + ' min'; };
-  const R = 72, C = 2 * Math.PI * R;
-  const frac = shiftHours ? Math.min(1, mine.todayHours / shiftHours) : 0;
-  const weekMax = Math.max(shiftHours || 0, ...mine.week.map(function (w) { return w.hours; }), 1);
   const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const weekMs = mine.week.reduce(function (a, w) { return a + w.hours; }, 0) * 3600000;
 %>
-<%- include('../partials/pagehead', { h: 'My shift', lede: 'Clock in and out, take breaks, see your schedule and ask for time off. Times are Jamaica time.' }) %>
+<%- include('../partials/pagehead', { h: 'My shift', lede: 'Breaks, your hours, your schedule and time off. Times are Jamaica time.' }) %>
 <div class="grid grid--main">
   <section class="card" aria-labelledby="h-today">
     <h2 class="card__title" id="h-today">Today</h2>
-    <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin-top:16px">
-      <div class="ring-wrap">
-        <svg class="ring" viewBox="0 0 168 168" role="img" aria-label="Worked today: <%= hrs(mine.todayHours) %><%= shiftHours ? ' of a ' + shiftHours + ' hour shift' : '' %>">
-          <circle class="track" cx="84" cy="84" r="<%= R %>"/>
-          <% if (frac > 0) { %><circle class="val" cx="84" cy="84" r="<%= R %>" stroke-dasharray="<%= (C * frac).toFixed(2) %> <%= C.toFixed(2) %>" transform="rotate(-90 84 84)" data-sweep="<%= C.toFixed(2) %>"/><% } %>
-        </svg>
-        <div class="ring-text" aria-hidden="true"><b><%= mine.todayHours.toFixed(1) %></b><span class="meta">hours</span></div>
-      </div>
-      <div style="flex:1;min-width:200px">
-        <p style="font-weight:500"><%= cur ? (mine.onBreak ? 'On a break since ' + clock(mine.onBreak.start_at) : 'On shift since ' + clock(cur.clock_in)) : 'Not clocked in' %></p>
-        <p class="meta" style="margin-top:4px">Worked today: <span class="num"><%= hrs(mine.todayHours) %></span><br>Shift length: <%= shiftHours ? shiftHours + ' hours' : '[Owner to fill in: shift length]' %></p>
-        <form method="post" action="/staff/shift" class="row-actions" style="margin-top:16px">
-          <input type="hidden" name="_csrf" value="<%= csrf %>">
-          <% if (!cur) { %><button class="btn" name="action" value="in">Clock in</button>
-          <% } else { %>
-            <% if (mine.onBreak) { %><button class="btn" name="action" value="back">End break</button><% } else { %><button class="btn btn--secondary" name="action" value="break">Start break</button><% } %>
-            <button class="btn btn--secondary" name="action" value="out">Clock out</button>
-          <% } %>
-        </form>
-      </div>
-    </div>
+    <p class="big"><%= duration(mine.todayHours * 3600000) %></p>
+    <p class="meta"><%= cur ? (mine.onBreak ? 'On a break since ' + clock(mine.onBreak.start_at) : 'On shift since ' + clock(cur.clock_in)) : 'Not clocked in' %> · Shift length: <%= shiftHours ? shiftHours + ' hours' : '[Owner to fill in: shift length]' %></p>
+    <form method="post" action="/staff/shift" class="row-actions" style="margin-top:24px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (!cur) { %><button class="btn btn--main" name="action" value="in">Clock in</button>
+      <% } else { %>
+        <% if (mine.onBreak) { %><button class="btn btn--main" name="action" value="back">End break</button><% } else { %><button class="btn btn--main" name="action" value="break">Start break</button><% } %>
+        <button class="btn btn--secondary" name="action" value="out" data-finish-open>Clock out</button>
+      <% } %>
+    </form>
   </section>
   <section class="card" aria-labelledby="h-week">
-    <div class="card__head"><h2 class="card__title" id="h-week">This week</h2><span class="meta num"><%= hrs(mine.week.reduce(function (a, w) { return a + w.hours; }, 0)) %></span></div>
-    <ul class="bars" aria-label="Hours worked each day this week">
-      <% mine.week.forEach(function (w, i) { %>
-      <li class="<%= w.isToday ? 'is-today' : '' %>">
-        <span class="bar-box"><span class="bar" data-grow style="height:<%= Math.max(1, (w.hours / weekMax) * 100).toFixed(1) %>%"></span></span>
-        <span class="v"><%= w.future ? '–' : w.hours.toFixed(1) %></span>
-        <span class="d"><%= w.isToday ? 'Today' : DOW[i] %></span>
-      </li>
-      <% }) %>
+    <div class="card__head"><h2 class="card__title" id="h-week">This week</h2><span class="meta num"><%= duration(weekMs) %></span></div>
+    <ul class="hours">
+      <% mine.week.forEach(function (w, i) { %><li class="<%= w.isToday ? 'is-today' : '' %>"><span><%= w.isToday ? 'Today' : DOW[i] %></span><span class="num"><%= w.future ? '' : duration(w.hours * 3600000) %></span></li><% }) %>
     </ul>
   </section>
 </div>
@@ -50,7 +30,7 @@
   <section class="card" aria-labelledby="h-sched">
     <div class="card__head"><h2 class="card__title" id="h-sched">My schedule, next two weeks</h2></div>
     <% if (!schedule.length) { %><p class="meta">No shifts planned for you yet. The manager plans them in People › Schedule.</p><% } else { %>
-    <ul class="tasks"><% schedule.forEach(function (s) { %><li class="task"><span class="task__icon"><%- icon('calendar') %></span><span class="task__body"><span class="task__title"><%= when(s.day + 'T17:00:00Z').split(',')[0] %></span><span class="task__meta"><%= fmtTime(s.start_time) %> to <%= fmtTime(s.end_time) %><%= s.note ? ' · ' + s.note : '' %></span></span></li><% }) %></ul>
+    <ul class="tasks"><% schedule.forEach(function (s) { %><li class="task"><span class="task__body"><span class="task__title"><%= dayLabel(s.day) %></span><span class="task__meta"><%= fmtTime(s.start_time) %> to <%= fmtTime(s.end_time) %><%= s.note ? ' · ' + s.note : '' %></span></span></li><% }) %></ul>
     <% } %>
   </section>
   <section class="card" aria-labelledby="h-leave" id="leave">
@@ -66,17 +46,17 @@
       <div class="form-actions" style="margin-top:12px"><button class="btn btn--secondary" type="submit">Ask for time off</button></div>
     </form>
     <% if (myLeave.length) { %>
-    <ul class="tasks" style="margin-top:16px;border-top:1px solid var(--border);padding-top:4px"><% myLeave.forEach(function (l) { %><li class="task"><span class="task__body"><span class="task__title"><%= LEAVE_KINDS[l.kind] %>: <%= l.from_day %><%= l.to_day !== l.from_day ? ' to ' + l.to_day : '' %></span><span class="task__meta"><%= l.decision_note ? l.decision_note : '' %></span></span><span class="task__end"><span class="badge badge--<%= l.status === 'approved' ? 'ok' : l.status === 'pending' ? 'warn' : 'plain' %>"><%= LEAVE_STATUS[l.status] %></span><% if (l.status === 'pending') { %><form method="post" action="/staff/shift/leave/<%= l.id %>/cancel"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--text btn--sm" type="submit">Withdraw</button></form><% } %></span></li><% }) %></ul>
+    <ul class="tasks" style="margin-top:24px;border-top:1px solid var(--line);padding-top:16px"><% myLeave.forEach(function (l) { %><li class="task"><span class="task__body"><span class="task__title"><%= LEAVE_KINDS[l.kind] %>: <%= dayLabel(l.from_day) %><%= l.to_day !== l.from_day ? ' to ' + dayLabel(l.to_day) : '' %></span><span class="task__meta"><%= l.decision_note ? l.decision_note : '' %></span></span><span class="task__end"><span class="badge badge--<%= l.status === 'approved' ? 'ok' : l.status === 'pending' ? 'warn' : 'plain' %>"><%= LEAVE_STATUS[l.status] %></span><% if (l.status === 'pending') { %><form method="post" action="/staff/shift/leave/<%= l.id %>/cancel"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn--quiet" type="submit">Withdraw</button></form><% } %></span></li><% }) %></ul>
     <% } %>
   </section>
 </div>
 <section class="card" style="margin-top:var(--gap)" aria-labelledby="h-recent">
   <h2 class="card__title" id="h-recent">Recent shifts</h2>
   <% if (!mine.recent.length) { %><p class="meta" style="margin-top:8px">No shifts yet.</p><% } else { %>
-  <table class="t" style="margin-top:8px">
+  <div class="tablewrap" tabindex="0" role="region" aria-label="Recent shifts table" style="margin-top:8px;box-shadow:none"><table class="t t--cards">
     <thead><tr><th scope="col">Clocked in</th><th scope="col">Clocked out</th><th scope="col">Breaks</th><th scope="col" class="r">Hours</th></tr></thead>
-    <tbody><% mine.recent.forEach(function (s) { %><tr><td><%= when(s.clock_in) %></td><td><%= s.clock_out ? when(s.clock_out) : 'On shift' %></td><td><%= s.breaks.length ? s.breaks.map(function (b) { return clock(b.start_at) + ' to ' + (b.end_at ? clock(b.end_at) : 'now'); }).join(', ') : 'None' %></td><td class="r"><%= s.hours.toFixed(2) %></td></tr><% }) %></tbody>
-  </table>
+    <tbody><% mine.recent.forEach(function (s) { %><tr><td><%= when(s.clock_in) %></td><td data-label="Clocked out"><%= s.clock_out ? when(s.clock_out) : 'On shift' %></td><td data-label="Breaks"><%= s.breaks.length ? s.breaks.map(function (b) { return clock(b.start_at) + ' to ' + (b.end_at ? clock(b.end_at) : 'now'); }).join(', ') : 'None' %></td><td class="r" data-label="Hours"><%= duration(s.hours * 3600000) %></td></tr><% }) %></tbody>
+  </table></div>
   <% } %>
 </section>
 <%- include('../partials/bottom') %>

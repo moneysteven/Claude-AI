@@ -12,10 +12,17 @@ function markAllRead(db, userId) {
   db.prepare(`INSERT OR IGNORE INTO announcement_reads (announcement_id, user_id, read_at) SELECT id, ?, ? FROM announcements`).run(Number(userId), now());
 }
 function readForm(body) {
-  const title = clean(body.title, 120);
   const text = String(body.body || '').replace(/\r\n/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 2000);
-  if (!title) throw new Error('Give the announcement a short title.');
-  return { title, body: text };
+  // one box is enough: without a title, the first line (or its first words) becomes the title
+  let title = clean(body.title, 120);
+  let rest = text;
+  if (!title && text) {
+    const [first, ...more] = text.split('\n');
+    if (first.length <= 80) { title = clean(first, 120); rest = more.join('\n').trim(); }
+    else title = first.slice(0, 80).replace(/\s+\S*$/, '') + '…';
+  }
+  if (!title) throw new Error('Write the announcement first.');
+  return { title, body: rest };
 }
 function create(db, body, by) {
   const a = readForm(body);

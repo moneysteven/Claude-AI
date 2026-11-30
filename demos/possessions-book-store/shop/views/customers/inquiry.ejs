@@ -4,7 +4,7 @@
   <section class="panel" aria-labelledby="h-notes">
     <div class="panel__head"><h2 class="panel__title" id="h-notes">Notes</h2><span class="badge badge--<%= k.status === 'open' ? 'warn' : k.status === 'waiting' ? 'info' : 'ok' %>"><%= STATUS[k.status] %></span></div>
     <% if (!notes.length) { %><p class="empty--small">No notes yet.</p><% } %>
-    <ol class="timeline"><% notes.forEach(function (n) { %><li><time datetime="<%= n.at %>"><%= when(n.at) %> · <%= n.by_name %></time><span style="white-space:pre-line;font-size:14px;line-height:20px;color:var(--ink)"><%= n.body %></span></li><% }) %></ol>
+    <ol class="timeline"><% notes.forEach(function (n) { %><li><time datetime="<%= n.at %>"><%= when(n.at) %> · <%= n.by_name %></time><span style="white-space:pre-line;font-size:15px;line-height:20px;color:var(--ink)"><%= n.body %></span></li><% }) %></ol>
     <form method="post" action="/staff/inquiries/<%= k.id %>/note" style="margin-top:16px" data-validate>
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <div class="field"><label for="body">Add a note<span class="hint">For example what you told the customer, or what you’re waiting for.</span></label><textarea id="body" name="body" required minlength="2" maxlength="2000"></textarea></div>

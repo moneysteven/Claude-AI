@@ -41,8 +41,12 @@ test('roles: each role sees only its own tools; the owner sees everything', () =
   assert.ok(roles.can(user('mgr'), 'purchasing.approve'));
   assert.ok(!roles.can(user('buy'), 'purchasing.approve'));
   assert.ok(roles.can(user('owner'), 'accounts'));
-  assert.equal(roles.landing(user('cash')), '/staff/checkout');
-  assert.ok(roles.navFor(user('cash')).flatMap((g) => g.items).every((i) => !['finance', 'people', 'purchasing', 'accounts'].includes(i.key)));
+  assert.equal(roles.landing(user('cash')), '/staff/home');
+  assert.deepEqual(roles.navFor(user('cash')).map((i) => i.label), ['Orders', 'Sell', 'Look up', 'My shift'], 'the counter menu');
+  assert.ok(roles.navFor(user('cash')).every((i) => !['finance', 'people', 'purchasing', 'accounts', 'money', 'team'].includes(i.key)));
+  assert.ok(roles.moreFor(user('cash')).every((i) => !['/staff/finance', '/staff/people', '/owner/staff'].includes(i.href)), 'More holds only what the counter may open');
+  // every role: at most 5 places in the menu
+  for (const u of ['owner', 'mgr', 'cash', 'buy']) assert.ok(roles.navFor(user(u)).length <= 5, u);
   assert.equal(roles.roleOf({ role: 'staff', duty: 'counter' }), 'fulfillment'); // older accounts keep what they could do
 });
 
@@ -181,4 +185,62 @@ test('customers and inquiries', () => {
   cases.update(db, k, { status: 'resolved', resolution: 'Ordered from the supplier, customer called' }, 'SVC');
   assert.equal(cases.get(db, k).status, 'resolved');
   assert.equal(cases.notes(db, k).length, 2);
+});
+
+test('calm redesign: New, Preparing, Ready; the reorder list; the end of a shift', () => {
+  const { db, id, user } = setup();
+  const util = require('../lib/util');
+  const staff = require('../lib/staff');
+  const announce = require('../lib/announce');
+  const home = require('../lib/home');
+  // money and time read the calm way
+  assert.equal(util.money(120000), 'J$1,200');
+  assert.equal(util.money(125050), 'J$1,250.50');
+  assert.equal(util.rel(new Date(Date.now() - 25 * 60000).toISOString()), '25 min ago');
+  assert.equal(util.duration(7 * 3600000 + 48 * 60000), '7 h 48 min');
+
+  // an online order: New until someone starts preparing it; older orders without the field stay New
+  const o = orders.createOrder(db, cfg, { lines: [{ id, qty: 1 }], customer: { name: 'Natalee Francis', phone: '18765550190', email: '' } });
+  orders.markPaid(db, o.id, { source: 'test' });
+  let b = orders.board(db);
+  assert.equal(b.fresh.length, 1);
+  assert.equal(b.preparing.length, 0);
+  orders.startPreparing(db, o.id, 'CASH');
+  orders.startPreparing(db, o.id, 'MGR'); // a second press changes nothing
+  b = orders.board(db);
+  assert.equal(b.fresh.length, 0);
+  assert.equal(b.preparing.length, 1);
+  assert.equal(b.preparing[0].preparing_by, 'CASH');
+  orders.markReady(db, o.id, 'CASH');
+  assert.equal(orders.board(db).ready.length, 1);
+  assert.throws(() => orders.startPreparing(db, o.id, 'CASH'), /already ready/);
+
+  // the reorder list: one draft per supplier, no doubles, then off to the owner
+  const sup = purchasing.saveSupplier(db, null, purchasing.readSupplier({ name: 'Demo supplier: test' }).data, 'test');
+  assert.throws(() => purchasing.addToReorder(db, { productId: id }, 'BUY'), /Choose who supplies/);
+  const r1 = purchasing.addToReorder(db, { productId: id, supplierId: sup, qty: 4 }, 'BUY');
+  assert.equal(r1.already, false);
+  assert.equal(purchasing.addToReorder(db, { productId: id, supplierId: sup }, 'BUY').already, true);
+  const list = home.reorderList(db);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].lines[0].qty, 4);
+  purchasing.setReorderQty(db, list[0].lines[0].id, 6, 'BUY');
+  assert.equal(purchasing.sendReorder(db, user('buy')), 1);
+  assert.equal(purchasing.getPo(db, list[0].id).status, 'submitted', 'purchasing sends; the owner or manager approves');
+  assert.equal(home.reorderList(db).length, 0);
+
+  // clock out with a note and the drawer count; the next shift sees the note
+  const cash = user('cash');
+  staff.clockIn(db, cash);
+  staff.clockOut(db, cash, { note: 'Till roll is running low', drawerCents: 1250000 });
+  const notes = staff.handovers(db, new Date(Date.now() - 3600000).toISOString());
+  assert.equal(notes[0].handover_note, 'Till roll is running low');
+  assert.equal(notes[0].drawer_cents, 1250000);
+  assert.equal(staff.openShift(db, cash.id), undefined);
+
+  // an announcement can be one box: the first line becomes its heading
+  announce.create(db, { body: 'Stocktake on Friday\nPlease stay 30 minutes after closing.' }, 'Owner');
+  const a = announce.list(db, cash.id)[0];
+  assert.equal(a.title, 'Stocktake on Friday');
+  assert.equal(a.body, 'Please stay 30 minutes after closing.');
 });

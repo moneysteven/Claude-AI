@@ -1,11 +1,12 @@
-// Orders board: live updates (Server-Sent Events, with a 15-second check as a backup), the
-// order side sheet, the phone switcher, and new orders arriving in place with a gold glow.
+// Online orders (on the Orders page and the Counter's Home): live updates (Server-Sent Events,
+// plus a BroadcastChannel / storage ping from a tab on this computer, plus a 15-second check),
+// the order sheet, the phone tabs, New / Preparing / Ready keys, and the pickup-code check.
 (function () {
   var d = document;
   var root = d.querySelector('[data-board]');
   if (!root) return;
-  var g = window.__glass || {};
-  var reduce = g.reduce, SPRING = g.SPRING || 'ease-out', SPRING_MS = g.SPRING_MS || 800;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var from = root.getAttribute('data-from') || 'board';
   var host = root.querySelector('[data-lists-host]');
   var status = root.querySelector('[data-status]');
   var errorLine = root.querySelector('[data-error]');
@@ -19,37 +20,38 @@
   var lists = function () { return host.querySelector('[data-lists]'); };
   var idsIn = function (pane) { return Array.prototype.map.call(host.querySelectorAll('[data-pane="' + pane + '"] > .col__list > .ocard'), function (c) { return c.getAttribute('data-id'); }); };
 
-  // ---- phone: one column at a time
+  // ---- phone: one column at a time, chosen with text tabs
   var tabs = root.querySelectorAll('.switcher [data-show]');
-  var shown = 'prep';
+  var shown = 'new';
   function showPane(name) {
     shown = name;
     tabs.forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-show') === name)); });
     host.querySelectorAll('[data-pane]').forEach(function (p) { p.classList.toggle('is-shown', p.getAttribute('data-pane') === name); });
   }
   tabs.forEach(function (b) { b.addEventListener('click', function () { showPane(b.getAttribute('data-show')); }); });
-  showPane('prep');
+  showPane('new');
   function setCounts() {
-    var c = (lists().getAttribute('data-counts') || '0,0,0').split(',');
+    var c = (lists().getAttribute('data-counts') || '0,0,0,0').split(',');
     root.querySelectorAll('.switcher [data-n]').forEach(function (n) { n.textContent = c[Number(n.getAttribute('data-n'))]; });
-    d.title = (Number(c[0]) ? '(' + c[0] + ') ' : '') + baseTitle;
+    var waiting = Number(c[0]) + Number(c[1]);
+    d.title = (waiting ? '(' + waiting + ') ' : '') + baseTitle;
   }
   setCounts();
 
-  // ---- the side sheet with one order
+  // ---- the order sheet
   var opener = null;
-  function openSheet(id, from) {
-    opener = from || null;
+  function openSheet(id, fromEl) {
+    opener = fromEl || null;
     host.querySelectorAll('.ocard[aria-current]').forEach(function (c) { c.removeAttribute('aria-current'); });
     var card = host.querySelector('.ocard[data-id="' + CSS.escape(id) + '"]');
     if (card) card.setAttribute('aria-current', 'true');
     body.innerHTML = '';
-    var slow = setTimeout(function () { body.innerHTML = '<div class="card card--sm" style="height:88px"></div><div class="card card--sm" style="height:88px;margin-top:12px"></div>'; }, 300);
+    var slow = setTimeout(function () { body.innerHTML = '<div class="placeholder" aria-hidden="true"><i></i><i></i><i></i></div>'; }, 300);
     if (!sheet.open) {
       sheet.showModal();
-      if (!reduce && sheet.animate) sheet.animate([{ opacity: 0, transform: matchMedia('(max-width: 699px)').matches ? 'translateY(24px)' : 'translateX(24px)' }, { opacity: 1, transform: 'none' }], { duration: SPRING_MS, easing: SPRING });
+      if (sheet.animate) sheet.animate(reduce ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: matchMedia('(max-width: 699px)').matches ? 'translateY(8px)' : 'translateX(8px)' }, { opacity: 1, transform: 'none' }], { duration: reduce ? 120 : 240, easing: 'cubic-bezier(.22,1,.36,1)' });
     }
-    fetch('/staff/orders/' + encodeURIComponent(id) + '?panel=1', { credentials: 'same-origin', cache: 'no-store' })
+    fetch('/staff/orders/' + encodeURIComponent(id) + '?panel=1&from=' + from, { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
       .then(function (html) {
         clearTimeout(slow);
@@ -57,79 +59,115 @@
         var v = body.querySelector('[data-order-view]');
         if (v) crumb.textContent = 'Order #' + v.getAttribute('data-number');
         if (window.__wireTicks) window.__wireTicks(body);
+        wireHandover(body);
         var h = body.querySelector('#order-h');
         if (h) { h.tabIndex = -1; h.focus(); }
       })
       .catch(function () {
         clearTimeout(slow);
-        body.innerHTML = '<p class="note note--error">Couldn’t load this order. Check the connection. <a href="/staff/orders/' + encodeURIComponent(id) + '">Open the order page</a></p>';
+        body.innerHTML = '<p class="note note--error">Couldn’t load this. Check the connection and try again. <a href="/staff/orders/' + encodeURIComponent(id) + '">Open the order page</a></p>';
       });
   }
   function closeSheet() {
     if (!sheet.open) return;
-    if (reduce || !sheet.animate) { sheet.close(); return; }
-    var a = sheet.animate([{ opacity: 1 }, { opacity: 0, transform: matchMedia('(max-width: 699px)').matches ? 'translateY(24px)' : 'translateX(24px)' }], { duration: 220, easing: 'ease-in' });
+    if (!sheet.animate) { sheet.close(); return; }
+    var a = sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduce ? 120 : 180, easing: 'ease-in' });
     a.onfinish = function () { sheet.close(); };
   }
   sheet.addEventListener('cancel', function (e) { e.preventDefault(); closeSheet(); });
   sheet.addEventListener('close', function () {
     host.querySelectorAll('.ocard[aria-current]').forEach(function (c) { c.removeAttribute('aria-current'); });
     if (opener && opener.isConnected) opener.focus({ preventScroll: true });
-    if (history.replaceState && /[?&]open=/.test(location.search)) history.replaceState(null, '', '/staff');
+    if (history.replaceState && /[?&]open=/.test(location.search)) history.replaceState(null, '', location.pathname);
   });
   sheet.querySelector('[data-close]').addEventListener('click', closeSheet);
   sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
   host.addEventListener('click', function (e) {
-    var a = e.target.closest('[data-order], [data-open]');
+    var a = e.target.closest('.ocard [data-order], .ocard [data-open]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
     e.preventDefault();
-    var card = a.closest('.ocard');
-    openSheet(card.getAttribute('data-id'), a);
+    openSheet(a.closest('.ocard').getAttribute('data-id'), a);
   });
-  var wantOpen = root.getAttribute('data-open');
+  // "Start preparing" from a row: save it, then open the order to tick the books
+  host.addEventListener('submit', function (e) {
+    var f = e.target.closest('form[data-prepare]');
+    if (!f) return;
+    e.preventDefault();
+    var id = f.closest('.ocard').getAttribute('data-id');
+    var btn = f.querySelector('button');
+    btn.disabled = true;
+    fetch(f.action, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' }, body: new URLSearchParams(new FormData(f)) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res.ok) { btn.disabled = false; announce.textContent = res.error; return; }
+        refresh();
+        openSheet(id, null);
+      })
+      .catch(function () { f.submit(); });
+  });
+  var wantOpen = root.getAttribute('data-open-id');
   if (wantOpen) {
     var c0 = host.querySelector('.ocard[data-id="' + CSS.escape(wantOpen) + '"]');
     if (c0) { var pane = c0.closest('[data-pane]'); if (pane) showPane(pane.getAttribute('data-pane')); }
     openSheet(wantOpen, c0 && c0.querySelector('[data-order]'));
   }
 
+  // ---- hand over: "Check code" first, then the button turns on
+  function wireHandover(scope) {
+    var f = scope.querySelector('form[data-handover]');
+    if (!f) return;
+    var input = f.querySelector('input[name=code]'), check = f.querySelector('[data-check-code]'), msg = f.querySelector('[data-code-msg]'), go = f.querySelector('[data-handover-btn]');
+    var id = scope.querySelector('[data-order-view]').getAttribute('data-id');
+    var ok = false;
+    var set = function (v, text, good) { ok = v; go.setAttribute('aria-disabled', String(!v)); msg.textContent = text || ''; msg.style.color = text ? (good ? 'var(--green)' : 'var(--error)') : ''; };
+    set(false, '');
+    function run() {
+      if (!input.value.trim()) { set(false, 'Type the code the customer shows you.'); input.focus(); return; }
+      fetch('/staff/orders/' + encodeURIComponent(id) + '/check.json?code=' + encodeURIComponent(input.value), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (res) { if (res.ok) { input.value = res.code; set(true, 'Code matches.', true); go.focus(); } else set(false, res.error); })
+        .catch(function () { set(false, 'Couldn’t load this. Check the connection and try again.'); });
+    }
+    check.addEventListener('click', run);
+    input.addEventListener('input', function () { if (ok) set(false, ''); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !ok) { e.preventDefault(); run(); } });
+    f.addEventListener('submit', function (e) { if (!ok) { e.preventDefault(); run(); } });
+  }
+
   // ---- live refresh
   function stamp() {
+    if (!status) return;
     status.classList.toggle('is-offline', !navigator.onLine);
     status.textContent = navigator.onLine ? 'Live · updated ' + clockFmt.format(lastGood) : 'Offline · showing orders from ' + clockFmt.format(lastGood);
   }
   function swapIn(html) {
-    var before = idsIn('prep');
+    var before = idsIn('new');
     var all = Array.prototype.map.call(host.querySelectorAll('.ocard'), function (c) { return c.getAttribute('data-id'); });
     var focused = d.activeElement && d.activeElement.closest && d.activeElement.closest('.ocard');
     var focusId = focused && focused.getAttribute('data-id');
+    var doneOpen = host.querySelector('.done-today') && host.querySelector('.done-today').open;
     var tmp = d.createElement('div');
     tmp.innerHTML = html;
     var next = tmp.querySelector('[data-lists]');
     if (!next) return;
     host.replaceChildren(next);
+    if (doneOpen) host.querySelector('.done-today').open = true;
     showPane(shown);
     setCounts();
     var fresh = [];
-    host.querySelectorAll('[data-pane="prep"] > .col__list > .ocard').forEach(function (c) {
-      if (before.indexOf(c.getAttribute('data-id')) === -1) { c.classList.add('is-new'); fresh.push(c); }
+    host.querySelectorAll('[data-pane="new"] > .col__list > .ocard').forEach(function (c) {
+      if (before.indexOf(c.getAttribute('data-id')) === -1 && all.indexOf(c.getAttribute('data-id')) === -1) { c.classList.add('is-new'); fresh.push(c); }
     });
-    host.querySelectorAll('.ocard').forEach(function (c) { if (all.indexOf(c.getAttribute('data-id')) === -1 && !c.classList.contains('is-new')) c.classList.add('is-new'); });
-    if (fresh.length) {
-      announce.textContent = fresh.map(function (c) { return 'New order ' + c.getAttribute('data-number') + ' from ' + c.getAttribute('data-name'); }).join('. ');
-    }
+    fresh.forEach(function (c) { setTimeout(function () { c.classList.remove('is-new'); }, 4300); });
+    if (fresh.length) announce.textContent = fresh.map(function (c) { return 'New order ' + c.getAttribute('data-number') + ' from ' + c.getAttribute('data-name'); }).join('. ');
     if (focusId) { var again = host.querySelector('.ocard[data-id="' + CSS.escape(focusId) + '"] [data-order]'); if (again) again.focus({ preventScroll: true }); }
-    // landed out of sight? a small glass link at the top of the list, never over it
-    var scroller = d.querySelector('.scroll') || d.documentElement;
+    // landed out of sight? a quiet button at the top of the list, never over it
     var off = fresh.filter(function (c) { var r = c.getBoundingClientRect(); return r.top > innerHeight || r.bottom < 0; });
     var btn = host.querySelector('[data-newer]');
     if (off.length && btn) {
-      var up = off[0].getBoundingClientRect().bottom < 0;
-      btn.textContent = (off.length === 1 ? '1 new order' : off.length + ' new orders') + (up ? ' ↑' : ' ↓');
+      btn.textContent = off.length === 1 ? '1 new order' : off.length + ' new orders';
       btn.hidden = false;
       btn.onclick = function () { off[0].scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); var l = off[0].querySelector('[data-order]'); if (l) l.focus({ preventScroll: true }); btn.hidden = true; };
-      var io = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { btn.hidden = true; io.disconnect(); } }, { root: scroller === d.documentElement ? null : scroller });
-      io.observe(off[0]);
     }
   }
   var busy = false, again = false;
@@ -137,19 +175,19 @@
     if (busy) { again = true; return; }
     if (!navigator.onLine) { stamp(); return; }
     busy = true;
-    fetch('/staff?partial=lists', { credentials: 'same-origin', cache: 'no-store' })
+    fetch('/staff?partial=lists&from=' + from, { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { if (r.redirected || r.status === 401) { location.reload(); throw 0; } if (!r.ok) throw new Error(r.status); return r.text(); })
       .then(function (html) {
-        var tmp = html.match(/data-sig="([^"]+)"/);
-        if (!tmp || tmp[1] !== lists().getAttribute('data-sig')) swapIn(html);
+        var m = html.match(/data-sig="([^"]+)"/);
+        if (!m || m[1] !== lists().getAttribute('data-sig')) swapIn(html);
         lastGood = new Date();
-        errorLine.hidden = true;
+        if (errorLine) errorLine.hidden = true;
         stamp();
       })
-      .catch(function (e) { if (e !== 0) errorLine.hidden = false; stamp(); })
+      .catch(function (e) { if (e !== 0 && errorLine) errorLine.hidden = false; stamp(); })
       .then(function () { busy = false; if (again) { again = false; refresh(); } });
   }
-  errorLine.querySelector('[data-retry]').addEventListener('click', refresh);
+  if (errorLine) errorLine.querySelector('[data-retry]').addEventListener('click', refresh);
   // pushed from the server the moment an order changes
   if (window.EventSource) {
     var es = new EventSource('/staff/stream');
@@ -157,8 +195,42 @@
     es.onerror = function () { stamp(); };
     addEventListener('pagehide', function () { es.close(); });
   }
+  // a website tab on this same computer says an order was just paid
+  try { var bc = new BroadcastChannel('possessions-orders'); bc.onmessage = refresh; addEventListener('pagehide', function () { bc.close(); }); } catch (e) {}
+  addEventListener('storage', function (e) { if (e.key === 'possessions-orders') refresh(); });
   setInterval(function () { if (!d.hidden) refresh(); }, 15000);
   addEventListener('online', refresh);
   addEventListener('offline', stamp);
   d.addEventListener('visibilitychange', function () { if (!d.hidden) refresh(); });
+
+  // ---- keys: N New · P Preparing · R Ready · J/K move · Enter opens (never while typing)
+  d.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var t = e.target;
+    if (t && t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
+    if (d.querySelector('dialog[open]')) return;
+    var k = e.key.toLowerCase();
+    var col = { n: 'new', p: 'preparing', r: 'ready' }[k];
+    if (col) {
+      e.preventDefault();
+      showPane(col);
+      var pane = host.querySelector('[data-pane="' + col + '"]');
+      var target = pane.querySelector('[data-order]');
+      if (!target) { target = pane.querySelector('.col__head > :first-child'); target.tabIndex = -1; }
+      target.focus();
+      pane.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+      return;
+    }
+    if (k === 'j' || k === 'k') {
+      var rows = Array.prototype.filter.call(host.querySelectorAll('[data-order]'), function (r) { return r.offsetParent; });
+      if (!rows.length) return;
+      e.preventDefault();
+      var i = rows.indexOf(d.activeElement);
+      var nx = rows[k === 'j' ? Math.min(rows.length - 1, i + 1) : Math.max(0, i < 0 ? 0 : i - 1)];
+      var p = nx.closest('[data-pane]');
+      if (p) showPane(p.getAttribute('data-pane'));
+      nx.focus();
+      nx.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+    }
+  });
 })();

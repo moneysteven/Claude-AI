@@ -170,6 +170,9 @@ if (args.includes('--orders')) {
     }
     console.log('Added demo shifts for this week and one demo announcement.');
     ops.everythingElse(db, cfg, { DEMO_STAFF });
+    // one paid order already being prepared, so all three order columns have something in them
+    const prep = db.prepare("SELECT id FROM orders WHERE status = 'paid' AND channel = 'online' ORDER BY paid_at LIMIT 1").get();
+    if (prep) db.prepare("UPDATE orders SET preparing_at = ?, preparing_by = 'Andre (demo)' WHERE id = ?").run(new Date(Date.now() - 6 * 60000).toISOString(), prep.id);
   }
 }
 console.log(`Database: ${cfg.dbPath}`);

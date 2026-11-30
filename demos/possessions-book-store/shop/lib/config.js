@@ -35,6 +35,8 @@ const config = {
   maxQtyPerItem: int(env.MAX_QTY_PER_ITEM, 20),
   // [Owner to fill in: shift length] in hours, for the "today" ring on My shift (0 = not set)
   shiftHours: Number(env.SHIFT_HOURS) > 0 ? Number(env.SHIFT_HOURS) : 0,
+  // [Owner to fill in: closing time] as HH:MM, 24-hour Jamaica time (blank: no closing-time reminder)
+  closingTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(env.CLOSING_TIME || '') ? env.CLOSING_TIME : '',
   // [Owner to fill in: the ways customers can pay at the counter] (comma separated)
   storePaymentMethods: (env.STORE_PAYMENT_METHODS || 'Cash,Card').split(',').map((m) => m.trim()).filter(Boolean),
 

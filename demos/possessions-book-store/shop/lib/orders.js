@@ -148,6 +148,19 @@ function markPaid(db, orderId, { providerRef = '', amountCents = null, source = 
   });
 }
 
+// Someone has started bagging it: the order moves from New to Preparing (status stays 'paid').
+function startPreparing(db, orderId, user) {
+  return tx(db, () => {
+    const o = getOrder(db, orderId);
+    if (!o) throw new OrderError('Unknown order');
+    if (o.status !== 'paid') throw new OrderError(o.status === 'ready' ? 'This order is already ready for pickup.' : `This order is ${o.status}, so it can't be prepared.`);
+    if (o.preparing_at) return o;
+    db.prepare('UPDATE orders SET preparing_at = ?, preparing_by = ? WHERE id = ?').run(now(), user, orderId);
+    logEvent(db, { type: 'order.preparing', orderId, user, detail: `#${o.number}` });
+    return getOrder(db, orderId);
+  });
+}
+
 function markReady(db, orderId, user) {
   return tx(db, () => {
     const o = getOrder(db, orderId);
@@ -232,8 +245,11 @@ function heldOnShelf(db) {
 function board(db) {
   const withItems = (list) => list.map((o) => ({ ...o, items: getItems(db, o.id) }));
   const todayStartIso = jmDayStartIso(jmToday());
+  const toPrepare = withItems(db.prepare("SELECT * FROM orders WHERE status = 'paid' ORDER BY paid_at").all());
   return {
-    toPrepare: withItems(db.prepare("SELECT * FROM orders WHERE status = 'paid' ORDER BY paid_at").all()),
+    toPrepare,
+    fresh: toPrepare.filter((o) => !o.preparing_at), // New
+    preparing: toPrepare.filter((o) => o.preparing_at),
     ready: withItems(db.prepare("SELECT * FROM orders WHERE status = 'ready' ORDER BY ready_at").all()),
     collected: db.prepare("SELECT * FROM orders WHERE status = 'collected' AND channel = 'online' AND collected_at >= ? ORDER BY collected_at DESC").all(todayStartIso),
     awaitingPayment: db.prepare("SELECT COUNT(*) AS n FROM orders WHERE status = 'pending'").get().n,
@@ -274,5 +290,5 @@ const eventsFor = (db, orderId) => db.prepare('SELECT * FROM events WHERE order_
 
 module.exports = {
   OrderError, OPEN, REVENUE, getOrder, getItems, findByCode, findByNumber, priceLines, createOrder, expireStale,
-  cancelUnpaid, markPaid, markReady, collect, ownerHandover, clearAttention, markRefunded, listOrders, eventsFor, heldOnShelf, board,
+  cancelUnpaid, markPaid, startPreparing, markReady, collect, ownerHandover, clearAttention, markRefunded, listOrders, eventsFor, heldOnShelf, board,
 };

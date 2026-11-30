@@ -55,12 +55,7 @@ function kioskTiles(db) {
 }
 router.get('/clock', (req, res) => {
   const { db } = req.app.locals;
-  const out = req.query.out ? auth.getUser(db, req.query.out) : null;
-  const last = out ? db.prepare('SELECT * FROM shifts WHERE user_id = ? AND clock_out IS NOT NULL ORDER BY id DESC LIMIT 1').get(out.id) : null;
-  res.render('staff/kiosk', {
-    title: 'Clock in', tiles: kioskTiles(db), next: safeNext(req.query.next), error: '',
-    bye: out && last ? `Clocked out, ${staff.firstName(out.name)}, at ${clock(last.clock_out)}. See you next time.` : '',
-  });
+  res.render('staff/kiosk', { title: 'Clock in', tiles: kioskTiles(db), next: safeNext(req.query.next), error: '', bye: '' });
 });
 router.post('/clock', (req, res) => {
   const { db } = req.app.locals;
@@ -68,7 +63,7 @@ router.post('/clock', (req, res) => {
   const no = String(req.body.staff_no || '').replace(/\D/g, '').slice(0, 6);
   const r = staff.checkPin(db, no, String(req.body.pin || '').slice(0, 8));
   if (!r.user) {
-    const msg = r.error === 'locked' ? `Too many wrong PINs. Try again in ${r.wait} seconds.` : 'That PIN didn’t match. Try again.';
+    const msg = r.error === 'locked' ? 'Too many tries. Please wait 1 minute.' : 'That PIN didn’t match. Please try again.';
     // the kiosk's own script reads the answer (no error status, so the browser console stays clean)
     if (json) return res.json({ ok: false, error: r.error, message: msg, wait: r.wait || 0 });
     return res.status(401).render('staff/kiosk', { title: 'Clock in', tiles: kioskTiles(db), next: '', error: msg, bye: '' });
@@ -79,6 +74,13 @@ router.post('/clock', (req, res) => {
   const to = `/staff/welcome${already ? '?back=1' : ''}`;
   if (json) return res.json({ ok: true, redirect: to });
   res.redirect(303, to);
+});
+
+// the goodbye after clocking out (the session is already closed; it only carries the first name)
+router.get('/bye', (req, res) => {
+  const first = (req.session && req.session.bye) || '';
+  req.session = null;
+  res.render('staff/bye', { title: 'See you next time', first });
 });
 
 // everything below needs a signed-in staff member or owner
@@ -94,45 +96,64 @@ router.get('/welcome', (req, res) => {
   res.render('staff/welcome', { title: 'Welcome', first: staff.firstName(req.user.name), since: sh ? clock(sh.clock_in) : '', back: req.query.back === '1', to: homeFor(req.user) });
 });
 
-// ---- home: the greeting and this person's own cards
+// ---- home: the greeting and this person's own cards (at most three)
 router.get('/home', (req, res) => {
-  const roles = require('../lib/roles');
-  const land = roles.landing(req.user);
-  if (land !== '/staff/home') return res.redirect(land); // the cashier starts at the checkout, fulfillment at the orders
   const { db, cfg } = req.app.locals;
-  orders.expireStale(db, cfg);
-  const ws = require('../lib/workspace');
-  const stockLib = require('../lib/stock');
-  const finance = require('../lib/finance');
-  const purchasing = require('../lib/purchasing');
-  const role = roles.roleOf(req.user);
-  const { jmToday, addDays, jmDayStartIso } = require('../lib/util');
-  const today = jmToday();
-  const has = (r) => r.includes(role);
-  res.render('staff/home', {
-    title: 'Home', role,
-    tasks: ws.tasks(db, cfg, req.user),
-    numbers: ws.numbers(db, cfg, req.user),
-    chart: has(['owner', 'finance']) ? require('../lib/chart').dailyChart(finance.series(db, addDays(today, -29), today)) : null,
-    ledger: has(['owner', 'finance']) ? ws.recentLedger(db, 8) : [],
-    low: has(['owner', 'manager', 'inventory', 'purchasing']) ? purchasing.reorder(db, cfg).slice(0, 6) : [],
-    kinds: has(['owner']) ? finance.byCategory(db, today.slice(0, 8) + '01', today) : [],
-    month: has(['owner']) ? finance.summary(db, today.slice(0, 8) + '01', today) : null,
-    team: has(['owner', 'manager', 'hr']) ? ws.staffToday(db) : null,
-    moves: has(['inventory']) ? stockLib.recent(db, { limit: 8 }).rows : [],
-    losses: has(['inventory']) ? stockLib.lossesSince(db, jmDayStartIso(today.slice(0, 8) + '01')) : null,
-    pos: has(['purchasing']) ? purchasing.listPos(db, { status: 'open', limit: 6 }).rows : [],
-    cases: has(['service']) ? require('../lib/cases').list(db, { status: 'active', limit: 6 }).rows : [],
-    recentCustomers: has(['service']) ? db.prepare('SELECT * FROM customers ORDER BY updated_at DESC LIMIT 6').all() : [],
-    returnsRecent: has(['service', 'manager']) ? require('../lib/returns').list(db, { limit: 5 }).rows : [],
-    leaveSoon: has(['hr']) ? require('../lib/people').listLeave(db, { status: 'upcoming', limit: 6 }) : [],
-    bills: has(['finance']) ? finance.listInvoices(db, { status: 'unpaid', limit: 5 }).rows : [],
-    mine: staff.myShift(db, req.user),
-    notes: announce.list(db, req.user.id).slice(0, 3),
-    unread: announce.unreadCount(db, req.user.id),
-    PO_STATUS: purchasing.STATUS, PO_BADGE: purchasing.BADGE, CASE_STATUS: require('../lib/cases').STATUS,
+  const h = require('../lib/home').forUser(db, cfg, req.user);
+  const view = { counter: 'staff/home-counter', stock: 'staff/home-stock' }[h.kind] || 'staff/home';
+  const demo = !!db.prepare("SELECT 1 FROM products WHERE sample = 1 LIMIT 1").get();
+  res.render(view, { title: h.kind === 'owner' || h.kind === 'manager' ? 'Today' : 'Home', h, demo, sig: h.board ? boardSignature(h.board) : '', openId: String(req.query.open || '').slice(0, 64), methods: cfg.storePaymentMethods });
+});
+
+// ---- look up a book: cover, level, how many are in, where it lives (everyone)
+const lookupRows = (db, q, limit = 20) => {
+  const covers = require('../lib/covers');
+  const held = orders.heldOnShelf(db);
+  return require('../lib/stock').search(db, q, { limit, activeOnly: true }).map((p) => ({
+    id: p.id, name: p.name, author: p.author, level: p.level, category: p.category, isbn: p.isbn, counted: p.counted === 1,
+    qty: Math.max(0, p.qty + (held.get(p.id) || 0)), img: covers.coverSrc(p) || '', color: covers.thumb(p).color, cls: covers.thumb(p).cls, shelf: '',
+  }));
+};
+router.get('/lookup', auth.requirePerm('lookup'), (req, res) => {
+  const { db } = req.app.locals;
+  const q = String(req.query.q || '').trim().slice(0, 60);
+  res.render('staff/lookup', { title: 'Look up', q, rows: q ? lookupRows(db, q, 30) : [] });
+});
+router.get('/lookup.json', auth.requirePerm('lookup'), (req, res) => {
+  const { db } = req.app.locals;
+  const q = String(req.query.q || '').trim().slice(0, 60);
+  res.set('Cache-Control', 'no-store').json(q ? lookupRows(db, q, 8) : []);
+});
+
+// ---- the search dialog (⌘K): books, orders and customers this person may see
+router.get('/search.json', (req, res) => {
+  const { db } = req.app.locals;
+  const roles = require('../lib/roles');
+  const q = String(req.query.q || '').trim().slice(0, 60);
+  const out = { q, books: [], orders: [], customers: [] };
+  if (q) {
+    if (roles.can(req.user, 'lookup')) out.books = lookupRows(db, q, 5);
+    if (roles.can(req.user, 'find')) out.orders = orders.listOrders(db, { q, limit: 5 }).map((o) => ({ id: o.id, number: o.number, name: o.customer_name, status: o.status, preparing: !!o.preparing_at, channel: o.channel, when: require('../lib/util').rel(o.paid_at || o.created_at) }));
+    if (roles.can(req.user, 'customers')) out.customers = require('../lib/customers').lookup(db, q, 5).map((c) => ({ id: c.id, name: c.name, phone: require('../lib/util').displayPhone(c.phone) }));
+  }
+  res.set('Cache-Control', 'no-store').json(out);
+});
+
+// ---- Team: who's in, this week's hours, time off, notes from the last shifts, a note to everyone
+router.get('/team', auth.requirePerm('people'), (req, res) => {
+  const { db, cfg } = req.app.locals;
+  const people = require('../lib/people');
+  const { tabs } = require('./_util');
+  res.render('staff/team', {
+    title: 'Team', team: require('../lib/home').today(db, cfg).team, ts: staff.timesheet(db),
+    leave: people.listLeave(db, { status: 'pending', limit: 20 }), daysOff: people.daysOff, LEAVE_KINDS: people.LEAVE_KINDS,
+    notes: staff.handovers(db, new Date(Date.now() - 3 * 86400000).toISOString(), 6),
+    tabs: tabs(req, [['/staff/team', 'Team'], ['/staff/people/schedule', 'Schedule'], ['/staff/people/attendance', 'Attendance'], ['/staff/people/leave', 'Time off'], ['/staff/people', 'Directory']]),
   });
 });
+
+// ---- More: everything this person may open that isn't in their menu
+router.get('/more', (req, res) => res.render('staff/more', { title: 'More', places: require('../lib/roles').moreFor(req.user) }));
 
 // ---- search across what this person may see
 router.get('/search', (req, res) => {
@@ -171,10 +192,14 @@ router.post('/shift', (req, res) => {
     else if (a === 'break') { staff.startBreak(db, req.user); flash(req, 'ok', `Break started at ${clock(new Date().toISOString())}.`); }
     else if (a === 'back') { staff.endBreak(db, req.user); flash(req, 'ok', `Welcome back. Break ended at ${clock(new Date().toISOString())}.`); }
     else if (a === 'out') {
-      staff.clockOut(db, req.user);
-      const id = req.user.id;
-      req.session = null; // clocking out also signs out of this device
-      return res.redirect(303, `/staff/clock?out=${id}`);
+      const { parseMoney } = require('../lib/util');
+      const raw = String(req.body.drawer || '').trim();
+      const drawer = raw === '' ? null : parseMoney(raw);
+      if (raw !== '' && drawer === null) throw new Error('Check the cash counted (for example 12500).');
+      staff.clockOut(db, req.user, { note: req.body.note, drawerCents: drawer });
+      const first = staff.firstName(req.user.name);
+      req.session = { bye: first }; // clocking out also signs out of this device
+      return res.redirect(303, '/staff/bye');
     }
   } catch (err) {
     flash(req, 'error', err.message);
@@ -219,7 +244,6 @@ router.post('/announcements/:id/delete', ownerOnly, (req, res) => {
   res.redirect(303, '/staff/announcements');
 });
 
-router.get('/more', (req, res) => res.redirect(require('../lib/roles').landing(req.user))); // the old phone menu page
 
 // ---- live updates: a paid website order reaches the Orders screen at once (Server-Sent Events)
 router.get('/stream', auth.requirePerm('orders', 'pickup'), (req, res) => {
@@ -238,7 +262,7 @@ router.get('/stream', auth.requirePerm('orders', 'pickup'), (req, res) => {
 
 // ---- the board
 function boardSignature(b) {
-  const parts = [...b.toPrepare, ...b.ready].map((o) => `${o.id}:${o.status}:${o.attention ? 1 : 0}`);
+  const parts = [...b.toPrepare, ...b.ready].map((o) => `${o.id}:${o.status}:${o.preparing_at ? 1 : 0}:${o.attention ? 1 : 0}`);
   parts.push(`c${b.collected.length}`);
   return crypto.createHash('sha1').update(parts.join('|')).digest('hex').slice(0, 16);
 }
@@ -248,8 +272,8 @@ router.get('/', auth.requirePerm('orders'), (req, res) => {
   orders.expireStale(db, cfg);
   const b = orders.board(db);
   // ?partial=lists: just the three lists, for the live refresh
-  if (req.query.partial === 'lists') return res.set('Cache-Control', 'no-store').render('staff/_lists', { b, sig: boardSignature(b) });
-  res.render('staff/board', { title: 'Orders', b, sig: boardSignature(b), openId: String(req.query.open || '').slice(0, 64) });
+  if (req.query.partial === 'lists') return res.set('Cache-Control', 'no-store').render('staff/_lists', { b, sig: boardSignature(b), from: req.query.from === 'home' ? 'home' : 'board', hlevel: req.query.from === 'home' ? 'h3' : 'h2' });
+  res.render('staff/board', { title: 'Orders', b, sig: boardSignature(b), openId: String(req.query.open || '').slice(0, 64), from: 'board' });
 });
 
 router.get('/board.json', auth.requirePerm('orders', 'pickup'), (req, res) => {
@@ -307,6 +331,7 @@ router.get('/orders/:id', auth.requirePerm(...SEE_ORDERS), (req, res) => {
   // ?panel=1: the order on its own, for the slide-in panel on the Orders screen
   res.render(req.query.panel === '1' ? 'staff/_order' : 'staff/order', {
     title: `Order #${o.number}`, order: o, items, events: orders.eventsFor(db, o.id), panel: req.query.panel === '1',
+    fromCtx: req.query.panel === '1' ? (req.query.from === 'home' ? 'home' : 'board') : '',
     // a code that came from the QR / pickup screen and matches this order
     verifiedCode: code && code === o.code ? code : '',
     waReady: waLink(o.customer_phone, readyText),
@@ -316,11 +341,43 @@ router.get('/orders/:id', auth.requirePerm(...SEE_ORDERS), (req, res) => {
 
 // After an action, go back to where it was started: the Orders board (panel open),
 // the Pickup screen, or the order page.
+const wantsJsonReq = (req) => /json/.test(req.get('accept') || '');
 function afterAction(req, o, fallback) {
   if (req.body.from === 'board') return `/staff?open=${encodeURIComponent(o.id)}`;
+  if (req.body.from === 'home') return `/staff/home?open=${encodeURIComponent(o.id)}`;
   if (req.body.from === 'pickup') return `/staff/pickup?code=${encodeURIComponent(o.code)}`;
   return fallback;
 }
+
+// New -> Preparing: someone has started bagging it
+router.post('/orders/:id/prepare', auth.requirePerm('orders'), (req, res) => {
+  const { db } = req.app.locals;
+  const o = loadOrder(req, res);
+  if (!o) return;
+  try { orders.startPreparing(db, o.id, req.user.name); } catch (err) {
+    if (!(err instanceof orders.OrderError)) throw err;
+    if (wantsJsonReq(req)) return res.json({ ok: false, error: err.message });
+    flash(req, 'error', err.message);
+  }
+  if (wantsJsonReq(req)) return res.json({ ok: true });
+  res.redirect(303, afterAction(req, o, `/staff/orders/${o.id}`));
+});
+
+// "Check code": does the code the customer shows match this order? (nothing changes yet)
+router.get('/orders/:id/check.json', auth.requirePerm('pickup'), (req, res) => {
+  const { db } = req.app.locals;
+  const o = orders.getOrder(db, req.params.id);
+  const code = normalizeCode(req.query.code);
+  if (!o) return res.json({ ok: false, error: 'That order no longer exists.' });
+  if (!code) return res.json({ ok: false, error: 'A pickup code is 6 letters and numbers, like ABC-123.' });
+  if (o.attention) return res.json({ ok: false, error: 'This order is flagged for the owner to check. Don’t hand it over yet.' });
+  if (o.status !== 'ready' && o.status !== 'paid') return res.json({ ok: false, error: o.status === 'collected' ? 'Already handed over. Don’t hand it over again.' : `This order is ${o.status}. Don’t hand anything over.` });
+  if (code !== o.code) {
+    logEvent(db, { type: 'pickup.wrong_code', orderId: o.id, user: req.user.name, detail: `#${o.number} code entered: ${String(req.query.code).slice(0, 12)}` });
+    return res.json({ ok: false, error: 'That code doesn’t match this order. Ask the customer to show the code from their receipt.' });
+  }
+  res.json({ ok: true, code });
+});
 
 // Bagged: every item must be ticked
 router.post('/orders/:id/ready', auth.requirePerm('orders'), async (req, res) => {
@@ -337,7 +394,7 @@ router.post('/orders/:id/ready', auth.requirePerm('orders'), async (req, res) =>
   }
   try {
     const updated = orders.markReady(db, o.id, req.user.name);
-    flash(req, 'ok', `Order ${o.number} is bagged. Print the bag label, then let ${o.customer_name.split(' ')[0]} know.`);
+    flash(req, 'ok', `Order ${o.number} is ready for pickup. ${o.customer_name.split(' ')[0]} gets a message if email is set up.`);
     mail.sendReady(cfg, updated).catch((e) => console.error('[mail] ready:', e.message));
   } catch (err) {
     if (!(err instanceof orders.OrderError)) throw err;
@@ -346,28 +403,18 @@ router.post('/orders/:id/ready', auth.requirePerm('orders'), async (req, res) =>
   res.redirect(303, back);
 });
 
-// Hand-over: right code + every item checked + receipt given
+// Hand-over: only with the customer's pickup code (each item was ticked when it was bagged)
 router.post('/orders/:id/collect', auth.requirePerm('pickup'), (req, res) => {
   const { db } = req.app.locals;
   const o = loadOrder(req, res);
   if (!o) return;
-  const items = orders.getItems(db, o.id);
-  const ticked = new Set(asArray(req.body.check).map(String));
   const code = String(req.body.code || '').slice(0, 20);
-  const back = afterAction(req, o, `/staff/orders/${o.id}${normalizeCode(code) === o.code ? `?code=${encodeURIComponent(o.code)}` : ''}`);
-  if (items.some((_, i) => !ticked.has(String(i)))) {
-    flash(req, 'error', 'Check every item with the customer before handing over.');
-    return res.redirect(303, back);
-  }
-  if (req.body.receipt !== 'yes') {
-    flash(req, 'error', 'Give the customer their receipt and tick “Receipt given”.');
-    return res.redirect(303, back);
-  }
+  const back = afterAction(req, o, `/staff/orders/${o.id}`);
   try {
     const done = orders.collect(db, o.id, code, req.user.name);
     if (req.body.from === 'pickup') return res.redirect(303, `/staff/pickup?done=${encodeURIComponent(o.id)}`);
-    flash(req, 'ok', `Handed over to ${o.customer_name.split(' ')[0]} at ${clock(done.collected_at)}.`);
-    res.redirect(303, req.body.from === 'board' ? `/staff?open=${encodeURIComponent(o.id)}` : `/staff/orders/${o.id}`);
+    flash(req, 'ok', `Handed over at ${clock(done.collected_at)}.`);
+    res.redirect(303, req.body.from === 'board' ? '/staff' : req.body.from === 'home' ? '/staff/home' : `/staff/orders/${o.id}`);
   } catch (err) {
     if (!(err instanceof orders.OrderError)) throw err;
     flash(req, 'error', err.message);
@@ -408,7 +455,7 @@ router.get('/stock', auth.requirePerm('stock.edit'), (req, res) => {
   if (req.user.role === 'owner') rows = rows.slice().sort((a, b) => (b.counted - a.counted) || (a.qty - b.qty) || a.name.localeCompare(b.name));
   const { tabs } = require('./_util');
   res.render('staff/stock', { title: 'Stock count', rows, q: String(req.query.q || '').slice(0, 60),
-    tabs: tabs(req, [['/staff/inventory', 'Items'], ['/staff/inventory/receive', 'Receive'], ['/staff/stock', 'Count'], ['/staff/inventory/adjust', 'Adjust'], ['/staff/inventory/losses', 'Damaged & missing']]) });
+    tabs: tabs(req, [['/staff/stock', 'Count'], ['/staff/inventory', 'All items'], ['/staff/inventory/receive', 'Receive'], ['/staff/inventory/adjust', 'Adjust'], ['/staff/inventory/losses', 'Damaged & missing']]) });
 });
 router.post('/stock/:id', auth.requirePerm('stock.edit'), (req, res) => {
   const { db } = req.app.locals;

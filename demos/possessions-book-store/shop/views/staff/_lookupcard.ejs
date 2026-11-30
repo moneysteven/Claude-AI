@@ -1,0 +1,9 @@
+<section class="card" data-lookup aria-labelledby="look-h">
+  <div class="card__head"><h2 class="card__title" id="look-h">Look up a book</h2></div>
+  <form method="get" action="/staff/lookup" role="search" aria-label="Look up a book">
+    <label class="sr-only" for="lq">Title, author or ISBN</label>
+    <input id="lq" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Title, author or ISBN" data-lookup-input>
+  </form>
+  <div class="finds" data-lookup-list aria-live="polite"></div>
+  <p class="meta" style="margin-top:8px">Shelf locations: [Owner to fill in: shelf locations]</p>
+</section>

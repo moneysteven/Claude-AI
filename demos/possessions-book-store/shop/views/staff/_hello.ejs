@@ -1,0 +1,6 @@
+<div class="hello">
+  <h1><%= h.hello %>, <%= me.first %></h1>
+  <p><%= h.date %><%= h.since ? ' · On shift since ' + h.since : '' %></p>
+</div>
+<% if (h.closing) { %><p class="note note--warn" role="status">It’s closing time. Clock out when you’re done.</p><% } %>
+<%- include('../partials/flash') %>

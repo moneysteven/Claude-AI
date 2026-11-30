@@ -182,4 +182,55 @@ function setReorder(db, productId, { point, qty, supplierId }, user) {
   logEvent(db, { type: 'product.reorder', user, detail: `${p.name}: reorder at ${point_ ?? 'shop default'}, order ${qty_ ?? 'not set'}` });
 }
 
-module.exports = { STATUS, BADGE, getSupplier, readSupplier, saveSupplier, setSupplierActive, listSuppliers, getPo, linesOf, totalOf, readLines, savePo, transition, listPos, counts, reorder, setReorder };
+// ---- the reorder list: one draft purchase order per supplier, marked with this note
+const REORDER_NOTE = 'Reorder list';
+function addToReorder(db, { productId, supplierId, qty }, userName) {
+  const p = db.prepare('SELECT * FROM products WHERE id = ?').get(String(productId));
+  if (!p) throw new Error('That item no longer exists.');
+  const sup = Number(supplierId || p.supplier_id || 0);
+  if (!sup || !getSupplier(db, sup)) throw new Error(`Choose who supplies ${p.name}.`);
+  const n = Number(qty || p.reorder_qty || 1);
+  if (!Number.isInteger(n) || n < 1 || n > 9999) throw new Error('Order a whole number, from 1 to 9999.');
+  return tx(db, () => {
+    const on = db.prepare(`SELECT l.id FROM po_lines l JOIN purchase_orders o ON o.id = l.po_id WHERE o.status = 'draft' AND o.note = ? AND l.product_id = ?`).get(REORDER_NOTE, p.id);
+    if (on) return { already: true, name: p.name };
+    let po = db.prepare("SELECT * FROM purchase_orders WHERE status = 'draft' AND note = ? AND supplier_id = ? ORDER BY id LIMIT 1").get(REORDER_NOTE, sup);
+    if (!po) {
+      const number = (db.prepare('SELECT MAX(number) AS n FROM purchase_orders').get().n || 1000) + 1;
+      const r = db.prepare(`INSERT INTO purchase_orders (number, supplier_id, status, note, created_by, created_at) VALUES (?, ?, 'draft', ?, ?, ?)`).run(number, sup, REORDER_NOTE, userName, now());
+      po = { id: Number(r.lastInsertRowid), number };
+      logEvent(db, { type: 'po.created', user: userName, detail: `PO ${number} (reorder list)` });
+    }
+    db.prepare('INSERT INTO po_lines (po_id, product_id, name, qty, unit_cost_cents) VALUES (?, ?, ?, ?, ?)').run(po.id, p.id, p.name, n, p.cost_cents || 0);
+    if (!p.supplier_id) db.prepare('UPDATE products SET supplier_id = ? WHERE id = ?').run(sup, p.id);
+    logEvent(db, { type: 'reorder.added', user: userName, detail: `${n} × ${p.name} on PO ${po.number}` });
+    return { already: false, name: p.name, qty: n };
+  });
+}
+const reorderLine = (db, lineId) => db.prepare(`SELECT l.*, o.status, o.note, o.number FROM po_lines l JOIN purchase_orders o ON o.id = l.po_id WHERE l.id = ?`).get(Number(lineId));
+function setReorderQty(db, lineId, qty, userName) {
+  const l = reorderLine(db, lineId);
+  if (!l || l.status !== 'draft' || l.note !== REORDER_NOTE) throw new Error('That line is no longer on the reorder list.');
+  const n = Number(qty);
+  if (!Number.isInteger(n) || n < 1 || n > 9999) throw new Error('Order a whole number, from 1 to 9999.');
+  db.prepare('UPDATE po_lines SET qty = ? WHERE id = ?').run(n, l.id);
+  return n;
+}
+function removeFromReorder(db, lineId, userName) {
+  const l = reorderLine(db, lineId);
+  if (!l || l.status !== 'draft' || l.note !== REORDER_NOTE) return;
+  return tx(db, () => {
+    db.prepare('DELETE FROM po_lines WHERE id = ?').run(l.id);
+    if (!db.prepare('SELECT 1 FROM po_lines WHERE po_id = ?').get(l.po_id)) db.prepare("UPDATE purchase_orders SET status = 'cancelled', closed_at = ?, decision_note = 'Emptied from the reorder list' WHERE id = ?").run(now(), l.po_id);
+    logEvent(db, { type: 'reorder.removed', user: userName, detail: `${l.name} off PO ${l.number}` });
+  });
+}
+// send every reorder-list draft to the owner (the owner's and manager's own are approved at once)
+function sendReorder(db, user) {
+  const drafts = db.prepare("SELECT id FROM purchase_orders WHERE status = 'draft' AND note = ? ORDER BY id").all(REORDER_NOTE);
+  if (!drafts.length) throw new Error('The reorder list is empty.');
+  for (const d of drafts) transition(db, d.id, 'submit', user);
+  return drafts.length;
+}
+
+module.exports = { REORDER_NOTE, addToReorder, setReorderQty, removeFromReorder, sendReorder, STATUS, BADGE, getSupplier, readSupplier, saveSupplier, setSupplierActive, listSuppliers, getPo, linesOf, totalOf, readLines, savePo, transition, listPos, counts, reorder, setReorder };

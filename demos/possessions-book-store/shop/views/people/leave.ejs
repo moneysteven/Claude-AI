@@ -11,7 +11,7 @@
       <% if (canDecide) { %>
         <form method="post" action="/staff/people/leave/<%= l.id %>" class="row" style="margin-top:10px;align-items:flex-end">
           <input type="hidden" name="_csrf" value="<%= csrf %>">
-          <div class="field" style="flex:1;min-width:200px"><label for="ln-<%= l.id %>" style="font-size:13px">Note<span class="hint">Needed when you decline.</span></label><input id="ln-<%= l.id %>" name="note" type="text" maxlength="300"></div>
+          <div class="field" style="flex:1;min-width:200px"><label for="ln-<%= l.id %>" style="font-size:15px">Note<span class="hint">Needed when you decline.</span></label><input id="ln-<%= l.id %>" name="note" type="text" maxlength="300"></div>
           <button class="btn btn--sm" name="decision" value="approve">Approve</button>
           <button class="btn btn--secondary btn--sm" name="decision" value="decline">Decline</button>
         </form>

@@ -119,9 +119,10 @@ Money from card payments goes from Fygaro to the shop's bank account. Use
 
 ## Staff app at a glance
 
-Roles, tools and the design system are in **`README-DASHBOARD.md`**. Keyboard: `/` search,
-`N` new sale, `P` pickup, `J`/`K` move between online orders, `[` collapse the menu, `?` all
-shortcuts.
+Roles, tools and the design system are in **`README-DASHBOARD.md`**; who sees what, how a
+website order reaches the app, and the later path to Supabase are in **`README-STAFF-APP.md`**.
+Keyboard: ⌘K or Ctrl K search, in Orders `N`/`P`/`R` (New, Preparing, Ready) and `J`/`K` to move,
+`?` all shortcuts.
 
 ## Owner to fill in
 

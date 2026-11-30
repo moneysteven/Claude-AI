@@ -6,7 +6,7 @@
     <form method="post" action="/staff/inventory/adjust" data-validate>
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <%- include('../partials/picker', { mode: 'single', id: 'adj-pick', label: 'Item', item: item, required: true }) %>
-      <fieldset class="field" style="margin-top:16px"><legend style="font:500 14px/20px var(--sans);margin-bottom:6px">Reason</legend>
+      <fieldset class="field" style="margin-top:16px"><legend style="font:500 17px/24px var(--sans);margin-bottom:6px">Reason</legend>
         <div class="choice">
           <% Object.keys(REASONS).forEach(function (k, i) { %><label><input type="radio" name="reason" value="<%= k %>" required <%= i === 0 ? 'data-after-pick' : '' %>><span><%= REASONS[k] %></span></label><% }) %>
         </div>

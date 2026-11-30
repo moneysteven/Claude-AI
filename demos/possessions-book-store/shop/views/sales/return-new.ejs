@@ -42,7 +42,7 @@
   </div>
   <div class="form-grid">
     <div class="field"><label for="reason">Why is it coming back?<span class="hint">For example “Wrong grade” or “Pages missing”.</span></label><input id="reason" name="reason" type="text" required minlength="3" maxlength="300"></div>
-    <fieldset class="field"><legend style="font:500 14px/20px var(--sans);margin-bottom:6px">Refund by</legend><div class="choice"><% methods.forEach(function (m, i) { %><label><input type="radio" name="method" value="<%= m %>" required <%= i === 0 ? 'checked' : '' %>><span><%= m %></span></label><% }) %></div></fieldset>
+    <fieldset class="field"><legend style="font:500 17px/24px var(--sans);margin-bottom:6px">Refund by</legend><div class="choice"><% methods.forEach(function (m, i) { %><label><input type="radio" name="method" value="<%= m %>" required <%= i === 0 ? 'checked' : '' %>><span><%= m %></span></label><% }) %></div></fieldset>
   </div>
   <p class="cart__total" style="max-width:420px"><span>Refund</span><span class="num" data-refund>J$0.00</span></p>
   <div class="form-actions"><button class="btn btn--lg" type="submit"><%- icon('undo') %><%= canProcess ? 'Record return and refund' : 'Send for approval' %></button><a class="btn btn--secondary btn--lg" href="/staff/returns">Cancel</a></div>

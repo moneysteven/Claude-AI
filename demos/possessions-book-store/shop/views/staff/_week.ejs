@@ -1,0 +1,24 @@
+<% const c = h.week.chart; %>
+<section class="card" aria-labelledby="week-h">
+  <div class="card__head"><h2 class="card__title" id="week-h">This week</h2><a href="/staff/finance/reports">Open reports</a></div>
+  <div class="week">
+    <div>
+      <p class="meta">Sales, last 7 days<%= demo ? ' (demo)' : '' %></p>
+      <p class="big"><%= money(c.total) %></p>
+      <svg class="weekline" viewBox="0 0 <%= c.w %> <%= c.h %>" role="img" aria-labelledby="wl-t"><title id="wl-t">Daily sales for the last 7 days, <%= money(c.total) %> in all<%= c.best ? ', best on ' + c.best.wd + ' with ' + money(c.best.cents) : '' %></title>
+        <line class="base" x1="0" x2="<%= c.w %>" y1="<%= c.base %>" y2="<%= c.base %>"/>
+        <path class="area" d="<%= c.area %>"/>
+        <path class="line" d="<%= c.line %>"/>
+        <% c.pts.forEach(function (p) { %><circle class="pt <%= p.isToday ? 'is-today' : '' %>" cx="<%= p.x %>" cy="<%= p.y %>" r="4"/><text x="<%= p.x %>" y="<%= c.h - 4 %>" text-anchor="middle"><%= p.isToday ? 'Today' : p.wd %></text><% }) %>
+        <% if (c.best) { %><text x="<%= Math.min(c.w - 40, Math.max(40, c.best.x)) %>" y="<%= c.best.y - 10 %>" text-anchor="middle"><%= money(c.best.cents) %></text><% } %>
+      </svg>
+      <table class="sr-only"><caption>Daily sales</caption><thead><tr><th scope="col">Day</th><th scope="col">Sales</th></tr></thead><tbody><% c.pts.forEach(function (p) { %><tr><td><%= dayLabel(p.day) %></td><td><%= money(p.cents) %></td></tr><% }) %></tbody></table>
+    </div>
+    <div>
+      <h3>Best-sellers this week</h3>
+      <% if (!h.week.best.length) { %><p class="empty--small">Nothing sold yet this week.</p><% } else { %>
+      <ol class="best" style="margin-top:8px"><% h.week.best.forEach(function (b) { %><li><%- include('../partials/thumb', { it: b }) %><span><%= b.name %></span><b class="num"><%= pl(b.qty, 'sold', 'sold') %></b></li><% }) %></ol>
+      <% } %>
+    </div>
+  </div>
+</section>

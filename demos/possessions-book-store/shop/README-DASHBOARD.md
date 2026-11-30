@@ -5,35 +5,40 @@ The staff app runs inside the shop's own Node app (`server.js`, SQLite). Everyth
 
 ## Roles
 
-Each person has one role. They see only their own tools, and their menu shows only those.
-The owner sees everything.
+Each person has one role. Their menu holds at most five places, in the order the work happens;
+everything else they may open is under **More**. Home shows at most three cards, with one clear
+next step. `README-STAFF-APP.md` has the full map of who sees what.
 
-| Role | Starts on | Tools |
+| Role | Menu | Home |
 | --- | --- | --- |
-| Owner | Home: sales, trends, stock, alerts, team | Everything, plus prices, staff accounts and the activity log |
-| Store manager | Home: today's operations and approvals | Checkout, online orders, pickup, returns (and approving them), customers, inquiries, inventory, purchasing (and approving orders), cash-up, people, activity log |
-| Cashier | Checkout | Checkout, pickup, returns, customer lookup |
-| Order fulfillment | Online orders | Online orders (bagging), pickup |
-| Inventory | Home: stock alerts and deliveries | Inventory, receiving, counts, adjustments, damaged and missing |
-| Purchasing | Home: open orders and reorders | Purchase orders, suppliers, reorder suggestions, inventory (view) |
-| Customer service | Home: open inquiries | Customers, inquiries, returns |
-| Finance | Home: money, bills, reconciliation | Finance: transactions, orders, expenses, invoices, cash-up and payouts, reports |
-| HR | Home: people tasks | People: directory, schedule, attendance, time off |
+| Owner | Today · Orders · Stock · Team · More | Today (sales, orders waiting, staff on shift) · Needs you (decisions only) · This week (one line chart and best-sellers) |
+| Store manager | Today · Orders · Sell · Stock · Team · More | The same as the owner |
+| Counter (cashier, and online orders) | Orders · Sell · Look up · My shift · More | Online orders (New, Preparing, Ready for pickup) · Quick sale · Look up a book |
+| Stock | Stock · Receive · Reorder · Look up · My shift · More | Running low · Deliveries to receive · Reorder list |
+| Purchasing | Home · Purchase orders · Reorder · Suppliers · Look up · More | Needs you · Running low · Open purchase orders |
+| Customer service | Home · Inquiries · Customers · Returns · Look up · More | Needs you · Inquiries · Look up a customer |
+| Finance | Home · Money · Invoices · Cash-up · Reports · More | Today · Needs you · This week |
+| HR | Home · Team · Schedule · Time off · My shift · More | Needs you · On shift now · This week’s hours |
 
-Everyone also has **My shift** (clock in and out, breaks, their schedule, time off) and
-**Announcements** (the owner, manager and HR can post).
+Everyone also has **My shift** (breaks, hours, schedule, time off), **Clock out** in the
+account menu, **Announcements** (one quiet line on Home when there is a new one) and search
+(⌘K or Ctrl K).
 
-**Returns:** cashiers and customer service can start a return. A manager or the owner
+**Returns:** the counter and customer service can start a return. A manager or the owner
 approves it before any money goes back, unless the owner ticks "Can refund returns without
 the manager" for that person in Staff accounts.
 
-**Older accounts:** accounts from before roles keep what they could do ("counter" becomes
-Order fulfillment, "stock" becomes Inventory). The owner can change anyone's role in
-**Staff accounts**.
+**Older accounts:** accounts from before roles keep working ("counter" becomes Counter,
+"stock" becomes Stock). The owner can change anyone's role in **Staff accounts**.
 
 ## What each tool does
 
-- **Checkout.** Scan a barcode or ISBN (a USB scanner types the code and Enter), or type a
+- **Online orders.** New (paid, nobody on it yet), Preparing (someone pressed "Start
+  preparing"), Ready for pickup, and Done today (folded). Each row has one button. The order
+  sheet is a tick list: "Ready for pickup" turns on once every book is ticked. The hand-over
+  asks for the customer's pickup code ("Check code"), then "Hand over". A paid website order
+  shows up in New by itself, usually in well under a second.
+- **Sell (checkout).** Scan a barcode or ISBN (a USB scanner types the code and Enter), or type a
   title. Change quantities, add a customer if they want one (optional), choose how they paid,
   enter the cash given to see the change, and complete the sale. Stock comes off the shelf
   count, and the receipt is ready to print. On phones that can read barcodes, the camera
@@ -46,6 +51,13 @@ Order fulfillment, "stock" becomes Inventory). The owner can change anyone's rol
   counter sales, with purchases, returns, inquiries and staff notes.
 - **Inquiries.** Questions, complaints and book requests, with who is handling each, notes,
   and how it was resolved.
+- **Look up.** Title, author or ISBN: cover, level and how many are in.
+  [Owner to fill in: shelf locations].
+- **Reorder.** "Add to reorder" from Running low puts the item on a draft purchase order for
+  its supplier (one per supplier). Change the amounts, then "Send to owner for approval".
+- **Clock out.** "Ready to finish?" shows today's hours and breaks; the counter can enter the
+  cash counted in the drawer, and anyone can leave a note for the next shift or the owner.
+  Notes show on the owner's Team page and as one quiet line on the next person's Home.
 - **Inventory.** Every item with filters, sorting and pages; an item page with its full stock
   history (deliveries, sales, returns, counts, adjustments) and reorder settings. **Receive**
   a delivery against a purchase order or on its own; **Count** the shelf; **Adjust** with a
@@ -70,19 +82,25 @@ Every change is in the activity log with who and when.
 
 ## Design
 
-`public/ui.css` holds the design system: colours (light and dark), type, spacing, radii and
-every component. `public/ui.js` runs the shared behaviour: the menu (narrow, wide, or a
-drawer on phones), light and dark, confirmations for things that can't be undone, field
-checks as you go, and keyboard shortcuts (`?` lists them).
+`public/ui.css` holds the design system as CSS custom properties: the day and evening colours
+(every text pair checked for WCAG AA), Jost for everything and Cormorant Garamond for the
+wordmark and greetings, an 8pt spacing scale, radius 16 for cards and 12 for buttons and
+inputs, borderless cards with one soft shadow. `public/ui.js` runs the shared behaviour:
+day/evening, search (⌘K), the clock-out sheet, confirmations for things that can't be undone,
+field checks as you go, and keyboard shortcuts (`?` lists them).
 
-- The sidebar groups places by department. On phones a tab bar holds the four main places
-  for that role, and Menu opens the rest.
-- Every page has the same heading, tabs, tables (search, filters, sorting, pages), forms,
-  messages and status badges. Messages stay in the page; nothing covers the work.
-- Motion is kept to what explains a change (a new online order is highlighted). With
-  reduced motion there is none.
-- Checked with axe on every page, light and dark, at desktop and phone width: no issues,
-  including colour contrast.
+- A 64px top bar (wordmark, Search ⌘K, day/evening, Website ↗, test-mode dot, your initials).
+  The menu is a 232px rail on desktop, a 76px icon rail with names on tablets, and a bar at
+  the bottom on phones (four places, then More).
+- One primary button per screen; everything else is a quiet button or a link.
+- Text is never under 15px; body text is 17px. Every tap target is at least 48 by 48.
+- Gentle motion: pages rise 8px as they appear, a new online order slides in and holds a gold
+  wash for 3 seconds. With reduced motion there are only 120ms fades.
+- Checked with axe on every screen, day and evening, at 1440 and 390 wide: no issues.
+
+Keyboard: ⌘K or Ctrl K search · in Orders N (New), P (Preparing), R (Ready), J and K to move,
+Enter to open, Esc to close · each role's quick actions have one letter (shown in search) ·
+? lists them all. Shortcuts never fire while you are typing.
 
 ## Demo
 
@@ -121,3 +139,6 @@ in development, and `staff-demo-pass` for the demo staff usernames above.
 - The shop's real suppliers, their contacts and terms
 - Reorder levels and order quantities for the items that matter most
 - Shift length (`SHIFT_HOURS`), opening hours and staff policies, if they should appear
+- Closing time (`CLOSING_TIME`, for example `18:00`): after it, anyone still on shift sees
+  "It's closing time. Clock out when you're done." on Home
+- Shelf locations, if Look up should say where each book lives

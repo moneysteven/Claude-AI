@@ -17,7 +17,7 @@ const list = require('./lib/list');
 const { navBadges } = require('./lib/badges');
 
 const STATUS_LABEL = {
-  pending: 'Not paid yet', paid: 'To prepare', ready: 'Bagged', collected: 'Handed over',
+  pending: 'Not paid yet', paid: 'New', preparing: 'Preparing', ready: 'Ready for pickup', collected: 'Handed over',
   cancelled: 'Cancelled', expired: 'Expired, not paid', refunded: 'Refunded',
 };
 
@@ -28,7 +28,8 @@ const CUSTOMER_STATUS = {
 };
 
 const EVENT_LABEL = {
-  'order.created': 'Order placed online', 'order.paid': 'Payment received', 'order.ready': 'Bagged and ready',
+  'order.created': 'Order placed online', 'order.paid': 'Payment received', 'order.preparing': 'Started preparing', 'order.ready': 'Ready for pickup',
+  'reorder.added': 'Added to the reorder list', 'reorder.removed': 'Taken off the reorder list',
   'order.collected': 'Handed over', 'order.cancelled': 'Cancelled', 'order.expired': 'Expired, not paid',
   'order.refunded': 'Refund recorded', 'order.cleared': 'Warning cleared', 'pickup.wrong_code': 'Wrong pickup code entered',
   'pickup.unknown_code': 'Unknown pickup code entered', 'stock.counted': 'Stock counted', 'product.created': 'Product added',
@@ -88,15 +89,20 @@ function createApp({ db, cfg = defaultCfg }) {
         shift: staffLib.openShift(db, req.user.id) || null,
         unread,
       };
+      // for the clock-out sheet: today's hours and breaks so far
+      if (res.locals.me.shift && req.method === 'GET') res.locals.me.today = staffLib.todaySoFar(db, req.user);
       if (/^\/(staff|owner)/.test(req.path) && req.method === 'GET') res.locals.navBadges = navBadges(db, req.user, unread);
     } else res.locals.me = null;
     Object.assign(res.locals, {
-      cfg, shop: cfg.shop, money: (c) => util.money(c, cfg.currency), when: util.when, ago: util.ago, rel: util.rel, relLower: util.relLower, clock: util.clock, pl: util.pl,
+      cfg, shop: cfg.shop, money: (c) => util.money(c, cfg.currency), dayLabel: util.dayLabel, when: util.when, ago: util.ago, rel: util.rel, relLower: util.relLower, clock: util.clock, pl: util.pl,
       displayPhone: util.displayPhone, STATUS_LABEL, CUSTOMER_STATUS, STATUS_LINE, EVENT_LABEL, icon, STATUS_ICON, coverSrc: covers.coverSrc, coverThumb: covers.thumb,
       // "Primary (Grades 1–6)": the bracket never breaks across lines
       lvl: (l) => String(l || '').replace(/\(([^)]*)\)/, (m) => m.replace(/ /g, '\u00a0').replace(/[–-]/g, '$&\u2060')),
       testMode: cfg.paymentProvider === 'test', path: req.path, query: req.query,
-      can: roles.can, roleOf: roles.roleOf, roleLabel: roles.roleLabel, landing: roles.landing, navFor: roles.navFor, navKeyFor: roles.navKeyFor, tabsFor: roles.tabsFor, ROLES: roles.ROLES,
+      can: roles.can, roleOf: roles.roleOf, roleLabel: roles.roleLabel, homeKind: roles.homeKind, landing: roles.landing, navFor: roles.navFor, moreFor: roles.moreFor, quickFor: roles.quickFor, navKeyFor: roles.navKeyFor, tabsFor: roles.tabsFor, ROLES: roles.ROLES,
+      navHere: req.user ? roles.navKeyFor(req.path.replace(/(.)\/+$/, '$1'), req.user) : '',
+      statusKey: (o) => (o.status === 'paid' && o.preparing_at ? 'preparing' : o.status),
+      duration: util.duration, isDemo: (p) => p && p.sample === 1,
       qsWith: list.qsWith, sortHead: list.sortHead,
       csvLink: (p, q, over = {}) => { const u = list.qsWith(p, q, over); return u + (u.includes('?') ? '&' : '?') + 'format=csv'; },
       searchHint: (u) => [roles.can(u, 'find') && 'orders', roles.can(u, 'customers') && 'customers', (roles.can(u, 'inventory') || roles.can(u, 'checkout')) && 'books', roles.can(u, 'purchasing') && 'suppliers', roles.can(u, 'people') && 'staff'].filter(Boolean).reduce((a, w, i, all) => a + (i === 0 ? '' : i === all.length - 1 ? ' or ' : ', ') + w, 'Search ') || 'Search',

@@ -1,0 +1,61 @@
+<%- include('../partials/top') %>
+<%- include('_hello') %>
+<%
+  const lines = h.list.reduce(function (a, po) { return a + po.lines.length; }, 0);
+  const primaryDelivery = !lines && h.deliveries.length ? h.deliveries[0].id : null;
+%>
+<div class="cards">
+  <section class="card" aria-labelledby="low-h">
+    <div class="card__head"><h2 class="card__title" id="low-h">Running low</h2><a href="/staff/inventory/reorder">See all</a></div>
+    <% if (!h.low.length) { %><p class="empty--small">Shelves look good. Nothing is running low.</p><% } else { %>
+    <ul class="tasks">
+      <% h.low.forEach(function (p) { %>
+      <li class="task">
+        <%- include('../partials/thumb', { it: p }) %>
+        <span class="task__body"><span class="task__title"><%= p.name %></span><span class="task__meta"><%= p.qty %> left · <%= p.sold30 %> sold in 30 days<%= p.onOrder ? ' · ' + p.onOrder + ' on order' : '' %></span></span>
+        <span class="task__end">
+          <% if (p.listed) { %><span class="meta">On the reorder list</span>
+          <% } else if (can(user, 'reorder.request')) { %>
+          <form method="post" action="/staff/inventory/reorder/add" class="row">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="product_id" value="<%= p.id %>"><input type="hidden" name="back" value="home">
+            <% if (!p.supplier_id) { %><label class="sr-only" for="sup-<%= p.id %>">Supplier for <%= p.name %></label><select id="sup-<%= p.id %>" name="supplier_id" required style="width:auto;max-width:220px"><option value="">Choose supplier</option><% (h.suppliers || []).forEach(function (s) { %><option value="<%= s.id %>"><%= s.name %></option><% }) %></select><% } %>
+            <button class="btn btn--secondary" type="submit">Add to reorder<span class="sr-only">: <%= p.name %></span></button>
+          </form>
+          <% } %>
+        </span>
+      </li>
+      <% }) %>
+    </ul>
+    <% } %>
+  </section>
+
+  <section class="card" aria-labelledby="del-h">
+    <div class="card__head"><h2 class="card__title" id="del-h">Deliveries to receive</h2><a href="/staff/inventory/receive">Receive without an order</a></div>
+    <% if (!h.deliveries.length) { %><p class="empty--small">No deliveries due. Approved orders show here when they’re on the way.</p><% } else { %>
+    <ul class="tasks">
+      <% h.deliveries.forEach(function (o) { %>
+      <li class="task">
+        <span class="task__body"><span class="task__title">PO <%= o.number %> · <%= o.supplier_name %></span><span class="task__meta <%= o.late ? 'flag' : '' %>"><%= o.late ? 'Late · was due ' + dayLabel(o.expected_on) : o.dueToday ? 'Due today' : o.expected_on ? 'Due ' + dayLabel(o.expected_on) : 'No date given' %> · <%= pl(o.units - o.received_units, 'unit') %> to come</span></span>
+        <span class="task__end"><a class="btn <%= o.id === primaryDelivery ? 'btn--main' : 'btn--secondary' %>" href="/staff/inventory/receive?po=<%= o.id %>">Receive delivery<span class="sr-only">: PO <%= o.number %></span></a></span>
+      </li>
+      <% }) %>
+    </ul>
+    <% } %>
+  </section>
+
+  <section class="card" aria-labelledby="re-h">
+    <div class="card__head"><h2 class="card__title" id="re-h">Reorder list</h2><a href="/staff/inventory/reorder">Change quantities</a></div>
+    <% if (!lines) { %><p class="empty--small">Nothing on the reorder list. Add items from Running low.</p><% } else { %>
+    <% h.list.forEach(function (po) { %>
+    <h3 style="margin-top:8px"><%= po.supplier_name %></h3>
+    <ul class="hours"><% po.lines.forEach(function (l) { %><li><span><%= l.name %></span><span class="num"><%= l.qty %></span></li><% }) %></ul>
+    <% }) %>
+    <form method="post" action="/staff/inventory/reorder/send" style="margin-top:24px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="home">
+      <button class="btn btn--main btn--block" type="submit"><%- icon('check') %><%= can(user, 'purchasing.approve') ? 'Approve the reorder' : 'Send to owner for approval' %></button>
+    </form>
+    <% } %>
+  </section>
+</div>
+<%- include('_quiet') %>
+<%- include('../partials/bottom') %>

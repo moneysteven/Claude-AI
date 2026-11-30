@@ -1,22 +1,16 @@
 <%- include('../partials/top') %>
-<div data-board data-open="<%= openId %>">
-  <div class="page__head" data-rise>
-    <div><h1>Orders</h1><p class="lede">Oldest first. Bag each one, then hand it over when the customer gives their pickup code.</p></div>
-    <p class="status" data-status aria-live="polite">Live · updated <span data-updated><%= clock(new Date().toISOString()) %></span></p>
+<div data-board data-open-id="<%= openId %>" data-from="board">
+  <div class="page-head">
+    <div><h1>Orders</h1><p class="lede">Online orders, oldest first.</p></div>
+    <p class="status" data-status aria-live="polite">Live · updated <%= clock(new Date().toISOString()) %></p>
   </div>
   <%- include('../partials/flash') %>
-  <p class="note note--error" data-error hidden role="alert">Couldn’t load orders. Check the connection. <button class="linkbtn" type="button" data-retry>Try again</button></p>
+  <p class="note note--error" data-error hidden role="alert">Couldn’t load this. Check the connection and try again. <button class="linkbtn" type="button" data-retry>Try again</button></p>
   <p class="sr-only" aria-live="polite" data-announce></p>
-  <div class="switcher" role="tablist" aria-label="Order lists">
-    <button type="button" role="tab" aria-selected="true" data-show="prep">To prepare<span class="num" data-n="0"><%= b.toPrepare.length %></span></button>
-    <button type="button" role="tab" aria-selected="false" data-show="ready">Bagged<span class="num" data-n="1"><%= b.ready.length %></span></button>
-    <button type="button" role="tab" aria-selected="false" data-show="done">Handed over<span class="num" data-n="2"><%= b.collected.length %></span></button>
-  </div>
-  <div data-lists-host data-rise><%- include('_lists', { b: b, sig: sig }) %></div>
+  <section class="card">
+    <%- include('_switcher', { b: b }) %>
+    <div data-lists-host><%- include('_lists', { b: b, sig: sig, from: 'board', hlevel: 'h2' }) %></div>
+  </section>
+  <%- include('_sheet') %>
 </div>
-<dialog class="sheet" id="sheet" aria-labelledby="order-h">
-  <div class="sheet__handle" aria-hidden="true"></div>
-  <div class="sheet__bar"><span class="meta" data-sheet-crumb>Order</span><button class="icon-btn" type="button" data-close aria-label="Close the order"><%- icon('close') %></button></div>
-  <div class="sheet__body" data-sheet-body></div>
-</dialog>
 <%- include('../partials/bottom', { scripts: ['board.js'] }) %>

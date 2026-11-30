@@ -52,14 +52,16 @@ async function setup(t) {
 
 test('each role starts on its own tool and is kept out of other departments', async (t) => {
   const { base } = await setup(t);
-  const landing = { owner: '/staff/home', manager: '/staff/home', cashier: '/staff/checkout', fulfillment: '/staff', inventory: '/staff/home', purchasing: '/staff/home', service: '/staff/home', finance: '/staff/home', hr: '/staff/home' };
+  const landing = { owner: '/staff/home', manager: '/staff/home', cashier: '/staff/home', fulfillment: '/staff/home', inventory: '/staff/home', purchasing: '/staff/home', service: '/staff/home', finance: '/staff/home', hr: '/staff/home' };
   // [page, roles allowed in] (the owner is allowed everywhere)
   const pages = [
-    ['/staff/checkout', ['manager', 'cashier']],
-    ['/staff', ['manager', 'fulfillment']],
+    ['/staff/checkout', ['manager', 'cashier', 'fulfillment']],
+    ['/staff', ['manager', 'cashier', 'fulfillment']],
+    ['/staff/inventory/reorder', ['manager', 'inventory', 'purchasing']],
+    ['/staff/team', ['manager', 'hr']],
     ['/staff/inventory/adjust', ['manager', 'inventory']],
     ['/staff/purchasing', ['manager', 'purchasing']],
-    ['/staff/inquiries', ['manager', 'service']],
+    ['/staff/inquiries', ['manager', 'service', 'cashier', 'fulfillment']],
     ['/staff/finance', ['finance']],
     ['/staff/people', ['manager', 'hr']],
     ['/owner/staff', []],
@@ -73,9 +75,8 @@ test('each role starts on its own tool and is kept out of other departments', as
       const st = (await c.go(page)).status;
       assert.equal(st, who === 'owner' || ok.includes(who) ? 200 : 403, `${who} → ${page}`);
     }
-    // everyone has their own shift page and the search
-    assert.equal((await c.go('/staff/shift')).status, 200);
-    assert.equal((await c.go('/staff/search?q=sun')).status, 200);
+    // everyone has their own Home, shift page, More, Look up and the search
+    for (const own of ['/staff/home', '/staff/shift', '/staff/more', '/staff/lookup?q=sun', '/staff/search?q=sun', '/staff/search.json?q=sun']) assert.equal((await c.go(own)).status, 200, `${who} → ${own}`);
   }
   // signed out: sent to the clock-in kiosk
   const anon = client(base);
@@ -101,7 +102,7 @@ test('a counter sale and a return over HTTP', async (t) => {
   assert.equal(sale.total_cents, 300000);
   assert.equal(sale.tendered_cents, 500000);
   assert.equal(catalog.getProduct(db, book.id).qty, 4);
-  assert.match(await (await cashier.go(`/staff/checkout?done=${id}`)).text(), /Give <b class="num">J\$2,000\.00<\/b> change/);
+  assert.match(await (await cashier.go(`/staff/checkout?done=${id}`)).text(), /Give <b class="num">J\$2,000<\/b> change/);
   assert.match(await (await cashier.go(`/staff/orders/${id}/receipt`)).text(), /Change/);
   // the cashier can't refund on their own: the return waits for the manager
   r = await cashier.post('/staff/returns', { _csrf: token, order_id: id, line: '0', qty: '1', restock: '1', reason: 'Wrong grade', method: 'Cash' });

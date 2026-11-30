@@ -72,7 +72,7 @@ test('order online, pay, bag, hand over', async (t) => {
   assert.match(orderPage, /Payment received/);
   assert.equal((await parent.go(`/order/${order.id}`)).status, 404, 'no token, no order');
 
-  // ---- staff: board, bagging needs every tick, hand-over needs code + ticks + receipt
+  // ---- staff: New -> Preparing -> Ready (every item ticked) -> hand over with the pickup code
   const staff = client(base);
   let login = await staff.go('/staff/login');
   r = await staff.post('/staff/login', { _csrf: staff.csrfFrom(await login.text()), username: 'kerry', password: 'wrong' });
@@ -80,30 +80,38 @@ test('order online, pay, bag, hand over', async (t) => {
   login = await staff.go('/staff/login');
   r = await staff.post('/staff/login', { _csrf: staff.csrfFrom(await login.text()), username: 'kerry', password: 'staff-password-1' });
   assert.equal(r.status, 303);
+  assert.equal(r.headers.get('location'), '/staff/home', 'everyone starts on their own Home');
   const board = await (await staff.go('/staff')).text();
-  assert.match(board, /Tamara Brown/);
+  assert.match(board, /Tamara B\./, 'first name and last initial on the board');
+  assert.match(board, /Start preparing/);
   const st = staff.csrfFrom(board);
+  r = await staff.post(`/staff/orders/${order.id}/prepare`, { _csrf: st, from: 'board' });
+  assert.equal(r.status, 303);
+  assert.ok(orders.getOrder(db, order.id).preparing_at, 'now Preparing');
+  assert.equal(orders.getOrder(db, order.id).status, 'paid', 'still paid while it is prepared');
   await staff.post(`/staff/orders/${order.id}/ready`, { _csrf: st });
   assert.equal(orders.getOrder(db, order.id).status, 'paid', 'not ready without ticks');
   await staff.post(`/staff/orders/${order.id}/ready`, { _csrf: st, packed: '0' });
   assert.equal(orders.getOrder(db, order.id).status, 'ready');
 
-  await staff.post(`/staff/orders/${order.id}/collect`, { _csrf: st, code: 'AAA-AAA', check: '0', receipt: 'yes' });
+  // "Check code" says yes or no and changes nothing; the hand-over checks the code again
+  assert.equal((await (await staff.go(`/staff/orders/${order.id}/check.json?code=AAA-AAA`)).json()).ok, false);
+  assert.equal((await (await staff.go(`/staff/orders/${order.id}/check.json?code=${order.code.toLowerCase()}`)).json()).ok, true);
+  assert.equal(orders.getOrder(db, order.id).status, 'ready', 'checking a code hands nothing over');
+  await staff.post(`/staff/orders/${order.id}/collect`, { _csrf: st, code: 'AAA-AAA' });
   assert.equal(orders.getOrder(db, order.id).status, 'ready', 'wrong code');
-  await staff.post(`/staff/orders/${order.id}/collect`, { _csrf: st, code: order.code, check: '0' });
-  assert.equal(orders.getOrder(db, order.id).status, 'ready', 'receipt not ticked');
-  await staff.post(`/staff/orders/${order.id}/collect`, { _csrf: st, code: order.code, receipt: 'yes' });
-  assert.equal(orders.getOrder(db, order.id).status, 'ready', 'items not checked');
   // the pickup screen finds the order by its code (typed any way) and shows it in place
   r = await staff.go(`/staff/pickup?code=${order.code.replace('-', '').toLowerCase()}`);
   assert.equal(r.status, 200);
   assert.match(await r.text(), /Hand over to Tamara/);
-  r = await staff.post(`/staff/orders/${order.id}/collect`, { _csrf: st, code: order.code, check: '0', receipt: 'yes', from: 'pickup' });
+  r = await staff.post(`/staff/orders/${order.id}/collect`, { _csrf: st, code: order.code, from: 'pickup' });
   assert.equal(r.headers.get('location'), `/staff/pickup?done=${order.id}`);
-  assert.match(await (await staff.go(r.headers.get('location'))).text(), /Handed over to Tamara at \d/);
+  assert.match(await (await staff.go(r.headers.get('location'))).text(), /Handed over at \d/);
   const done = orders.getOrder(db, order.id);
   assert.equal(done.status, 'collected');
   assert.equal(done.collected_by, 'Kerry');
+  r = await staff.post(`/staff/orders/${order.id}/collect`, { _csrf: st, code: order.code });
+  assert.equal(orders.getOrder(db, order.id).collected_at, done.collected_at, 'never handed over twice');
 
   // ---- staff can't open owner pages; the owner can, and gets a spreadsheet
   assert.equal((await staff.go('/owner')).status, 403);
@@ -112,7 +120,7 @@ test('order online, pay, bag, hand over', async (t) => {
   await owner.post('/staff/login', { _csrf: owner.csrfFrom(await login.text()), username: 'owner', password: 'owner-password-1' });
   assert.equal((await owner.go('/owner')).headers.get('location'), '/staff/finance'); // the money overview now lives in Finance
   const overview = await (await owner.go('/staff/finance')).text();
-  assert.match(overview, /J\$5,000\.00/);
+  assert.match(overview, /J\$5,000(?![.\d])/);
   assert.equal((await staff.go('/staff/finance')).status, 403);
   const csv = await (await owner.go('/owner/orders?range=30&format=csv')).text();
   assert.match(csv, /Tamara Brown/);

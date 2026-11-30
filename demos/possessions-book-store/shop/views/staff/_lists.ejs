@@ -1,30 +1,38 @@
-<div class="cols" data-lists data-sig="<%= sig %>" data-counts="<%= b.toPrepare.length %>,<%= b.ready.length %>,<%= b.collected.length %>">
-  <section data-pane="prep" aria-labelledby="h-prep">
-    <div class="col__head"><h2 id="h-prep">To prepare <span class="num">· <%= b.toPrepare.length %></span></h2><button class="newer" type="button" data-newer hidden></button></div>
-    <div class="col__list">
-      <% if (!b.toPrepare.length) { %><p class="empty card card--sm">All caught up. New orders will appear here.</p><% } %>
-      <% b.toPrepare.forEach(function (o) { %><%- include('_row', { o: o, kind: 'prep' }) %><% }) %>
-    </div>
-    <% if (b.pending.length) { %>
-    <details class="quiet-line">
-      <summary><%- icon('chevron-right') %><%= pl(b.pending.length, 'order') %> <%= b.pending.length === 1 ? 'was' : 'were' %> started online but not paid yet</summary>
-      <p class="explain">Don’t prepare these. Each one moves to To prepare by itself once it is paid.</p>
-      <div class="col__list"><% b.pending.forEach(function (o) { %><%- include('_row', { o: o, kind: 'pending' }) %><% }) %></div>
-    </details>
+<%
+  const hx = typeof hlevel !== 'undefined' ? hlevel : 'h3';
+  const src = typeof from !== 'undefined' && from ? from : 'board';
+  // the one clear next step: the oldest order that is waiting on us
+  const next = (b.fresh.find(function (o) { return !o.attention; }) || b.preparing.find(function (o) { return !o.attention; }) || b.ready.find(function (o) { return !o.attention; }) || {}).id;
+  const cols = [
+    { key: 'new', title: 'New', list: b.fresh, empty: 'All caught up. New online orders will show up here.' },
+    { key: 'preparing', title: 'Preparing', list: b.preparing, empty: 'Nothing being prepared.' },
+    { key: 'ready', title: 'Ready for pickup', list: b.ready, empty: 'No bags waiting for pickup.' },
+  ];
+%>
+<div data-lists data-sig="<%= sig %>" data-counts="<%= b.fresh.length %>,<%= b.preparing.length %>,<%= b.ready.length %>,<%= b.collected.length %>">
+  <div class="cols">
+    <% cols.forEach(function (c, ci) { %>
+    <section data-pane="<%= c.key %>" aria-labelledby="h-<%= c.key %>">
+      <div class="col__head"><<%= hx %> id="h-<%= c.key %>"><%= c.title %></<%= hx %>><span class="num"><%= c.list.length %></span></div>
+      <% if (ci === 0) { %><button class="newer" type="button" data-newer hidden></button><% } %>
+      <div class="col__list">
+        <% if (!c.list.length) { %><p class="empty--small"><%= c.empty %></p><% } %>
+        <% c.list.forEach(function (o, i) { %><%- include('_row', { o: o, kind: c.key, from: src, first: o.id === next }) %><% }) %>
+      </div>
+      <% if (c.key === 'new' && b.pending.length) { %>
+      <details class="quiet-line">
+        <summary><%- icon('chevron-right') %><%= pl(b.pending.length, 'order') %> started online but not paid yet</summary>
+        <p class="explain">Don’t prepare these. Each one moves to New by itself once it is paid.</p>
+        <div class="col__list"><% b.pending.forEach(function (o) { %><%- include('_row', { o: o, kind: 'pending', from: src, first: false }) %><% }) %></div>
+      </details>
+      <% } %>
+    </section>
+    <% }) %>
+  </div>
+  <details class="done-today">
+    <summary>Done today <span class="num">· <%= b.collected.length %></span></summary>
+    <% if (!b.collected.length) { %><p class="empty--small">Nothing handed over yet today.</p><% } else { %>
+    <ul><% b.collected.forEach(function (o) { const parts = o.customer_name.trim().split(/\s+/); %><li><span>#<%= o.number %> · <%= parts[0] %><%= parts.length > 1 ? ' ' + parts[parts.length - 1][0] + '.' : '' %></span><span>Handed over at <%= clock(o.collected_at) %><%= o.collected_by ? ' by ' + o.collected_by.replace(/\s*\(demo\)$/, '') : '' %></span></li><% }) %></ul>
     <% } %>
-  </section>
-  <section data-pane="ready" aria-labelledby="h-ready">
-    <div class="col__head"><h2 id="h-ready">Bagged <span class="num">· <%= b.ready.length %></span></h2></div>
-    <div class="col__list">
-      <% if (!b.ready.length) { %><p class="empty--small card card--sm">No bags waiting for pickup.</p><% } %>
-      <% b.ready.forEach(function (o) { %><%- include('_row', { o: o, kind: 'ready' }) %><% }) %>
-    </div>
-  </section>
-  <section data-pane="done" aria-labelledby="h-done">
-    <div class="col__head"><h2 id="h-done">Handed over today <span class="num">· <%= b.collected.length %></span></h2></div>
-    <div class="col__list">
-      <% if (!b.collected.length) { %><p class="empty--small card card--sm">Nothing handed over yet today.</p><% } %>
-      <% b.collected.forEach(function (o) { %><%- include('_row', { o: o, kind: 'done' }) %><% }) %>
-    </div>
-  </section>
+  </details>
 </div>

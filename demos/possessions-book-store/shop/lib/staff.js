@@ -65,15 +65,17 @@ function clockIn(db, user) {
     return { shift: db.prepare('SELECT * FROM shifts WHERE id = ?').get(r.lastInsertRowid), already: false };
   });
 }
-function clockOut(db, user) {
+// the end of a shift, with an optional note for the next shift or the owner and the cash counted in the drawer
+function clockOut(db, user, { note = '', drawerCents = null } = {}) {
+  note = String(note || '').replace(/\r\n/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, 500);
   return tx(db, () => {
     const cur = openShift(db, user.id);
     if (!cur) return null;
     const b = openBreak(db, cur.id);
     const t = now();
     if (b) db.prepare('UPDATE breaks SET end_at = ? WHERE id = ?').run(t, b.id);
-    db.prepare('UPDATE shifts SET clock_out = ? WHERE id = ?').run(t, cur.id);
-    logEvent(db, { type: 'shift.out', user: user.name });
+    db.prepare('UPDATE shifts SET clock_out = ?, handover_note = ?, drawer_cents = ? WHERE id = ?').run(t, note, drawerCents, cur.id);
+    logEvent(db, { type: 'shift.out', user: user.name, detail: [note && `Note: ${note.slice(0, 120)}`, drawerCents != null && `Drawer counted: ${require('./util').money(drawerCents)}`].filter(Boolean).join(' · ') });
     return db.prepare('SELECT * FROM shifts WHERE id = ?').get(cur.id);
   });
 }
@@ -137,6 +139,20 @@ function myShift(db, user) {
   };
 }
 
+// today so far, for the clock-out sheet: hours worked and breaks taken (Jamaica day)
+function todaySoFar(db, user) {
+  const cur = openShift(db, user.id);
+  const today = jmToday();
+  const from = jmDayStartIso(today);
+  const brs = db.prepare('SELECT b.* FROM breaks b JOIN shifts s ON s.id = b.shift_id WHERE s.user_id = ? AND b.start_at >= ? ORDER BY b.id').all(Number(user.id), from);
+  const breakMs = brs.reduce((a, b) => a + (Date.parse(b.end_at || now()) - Date.parse(b.start_at)), 0);
+  return { current: cur || null, workedMs: hoursOnDay(db, user.id, today) * 3600000, breaks: brs.length, breakMs };
+}
+
+// the latest notes left at clock-out (for the owner's Team page and the next shift's Home)
+const handovers = (db, sinceIso, limit = 10) => db.prepare(`SELECT s.*, u.name FROM shifts s JOIN users u ON u.id = s.user_id
+  WHERE s.clock_out IS NOT NULL AND s.clock_out >= ? AND (s.handover_note <> '' OR s.drawer_cents IS NOT NULL) ORDER BY s.clock_out DESC LIMIT ?`).all(sinceIso, limit);
+
 // who is on the clock right now
 const onTheClock = (db) => db.prepare(`SELECT s.*, u.name, u.role, u.duty,
     (SELECT COUNT(*) FROM breaks b WHERE b.shift_id = s.id AND b.end_at IS NULL) AS on_break
@@ -159,5 +175,5 @@ function timesheet(db, weekOf = jmToday()) {
 
 module.exports = {
   DUTIES, firstName, initials, kioskStaff, byStaffNo, setPin, checkPin, lockedFor,
-  openShift, openBreak, clockIn, clockOut, startBreak, endBreak, myShift, onTheClock, timesheet, weekDays, hoursOnDay, jmDay,
+  openShift, openBreak, clockIn, clockOut, startBreak, endBreak, myShift, todaySoFar, handovers, onTheClock, timesheet, weekDays, hoursOnDay, jmDay,
 };

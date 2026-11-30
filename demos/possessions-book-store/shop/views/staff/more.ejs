@@ -1,0 +1,8 @@
+<%- include('../partials/top') %>
+<%- include('../partials/pagehead', { h: 'More', lede: 'Everything else you can open.' }) %>
+<section class="card panel--flush" aria-label="More places">
+  <ul class="tasks">
+    <% places.forEach(function (p) { %><li class="task"><span class="task__icon"><%- icon(p.icon) %></span><span class="task__body"><a class="task__title" href="<%= p.href %>" style="color:var(--ink);text-decoration:none;font-weight:500"><%= p.label %></a></span><span class="task__icon" aria-hidden="true"><%- icon('chevron-right') %></span></li><% }) %>
+  </ul>
+</section>
+<%- include('../partials/bottom') %>
