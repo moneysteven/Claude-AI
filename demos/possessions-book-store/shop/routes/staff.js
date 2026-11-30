@@ -15,68 +15,175 @@ const bus = require('../lib/bus');
 const router = express.Router();
 const asArray = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const flash = (req, type, text) => { req.session.flash = { type, text }; };
+// where each person starts: their own home
+const homeFor = (u) => require('../lib/roles').landing(u);
 const safeNext = (n) => (typeof n === 'string' && /^\/(staff|owner)(\/|$|\?)/.test(n) && !n.startsWith('//') ? n : '');
 
-// ---- sign in / out
-router.get('/login', (req, res) => {
-  if (req.user) return res.redirect(require('../lib/roles').landing(req.user));
-  res.render('staff/login', { title: 'Staff sign in', error: '', username: '', next: safeNext(req.query.next) });
-});
-
-router.post('/login', (req, res) => {
-  const { db } = req.app.locals;
-  const username = String(req.body.username || '').trim().toLowerCase().slice(0, 40);
-  const next = safeNext(req.body.next);
-  const key = `${req.ip}|${username}`;
-  const fail = (msg) => res.status(401).render('staff/login', { title: 'Staff sign in', error: msg, username, next });
-  if (auth.loginBlocked(key)) return fail('Too many tries. Wait 15 minutes, or ask the owner to reset your password.');
-  const u = auth.findUser(db, username);
-  if (!u || !u.active || !auth.verifyPassword(req.body.password, u.pass_hash)) {
-    auth.noteFailure(key);
-    return fail('That username and password don’t match.');
+// ---- Sign in: the shop's one shared email plus each person's own password. The password says who
+// it is; signing in also clocks in. (Form problems re-show the page with status 200, so the browser
+// console stays clean; the wording says what went wrong.)
+const YEAR = 365 * 24 * 3600 * 1000;
+const cookieOpts = (req, maxAge = YEAR) => ({ httpOnly: true, sameSite: 'lax', secure: !!req.app.locals.cfg.production, maxAge, path: '/' });
+// this device's id, for the 5-try lockout (made on the first visit to Sign in)
+function deviceId(req, res) {
+  let id = auth.readCookie(req, 'pbs_dev');
+  if (!id || !/^[A-Za-z0-9_-]{16,40}$/.test(id)) {
+    id = crypto.randomBytes(16).toString('base64url');
+    res.cookie('pbs_dev', id, cookieOpts(req));
   }
-  auth.clearFailures(key);
-  auth.startSession(req, u);
-  logEvent(db, { type: 'user.login', user: u.name });
-  res.redirect(303, next || require('../lib/roles').landing(u));
-});
-
-router.post('/logout', (req, res) => {
-  req.session = null;
-  res.redirect(303, '/staff/clock');
-});
-
-// ---- the clock-in kiosk: the staff entry point (the owner's password sign-in stays at /staff/login)
-function kioskTiles(db) {
-  return staff.kioskStaff(db).map((u) => {
-    const sh = staff.openShift(db, u.id);
-    return { staff_no: u.staff_no, name: u.name, first: staff.firstName(u.name), initials: staff.initials(u.name), demo: /\(demo\)/i.test(u.name), since: sh ? clock(sh.clock_in) : '' };
+  return id;
+}
+const MSG = {
+  empty: 'Enter the shop email and your password.',
+  wrong: 'That password didn’t match. Please try again.',
+  email: 'That isn’t the shop email. Please check it and try again.',
+  locked: 'Too many tries. Please wait 5 minutes.',
+  twice: 'Please ask the owner to reset your sign-in.',
+  expired: 'This setup link has expired. Please ask the owner for a new one.',
+  short: 'Use at least 8 characters.',
+  inUse: 'Please choose a different password.',
+  mismatch: 'Those passwords didn’t match. Please try again.',
+};
+function renderSignin(req, res, { msg = '', email, wait = 0, note = '' } = {}) {
+  const remembered = auth.readCookie(req, 'pbs_email') || '';
+  res.render('staff/signin', {
+    title: 'Sign in', msg, note, wait: Math.ceil(wait / 1000),
+    email: email != null ? email : remembered, remember: !!remembered,
+    // never offer to save the password on the shared counter tablet (only on a device marked personal)
+    personal: auth.readCookie(req, 'pbs_shared') === '0',
+    next: safeNext(req.query.next || req.body && req.body.next),
   });
 }
-router.get('/clock', (req, res) => {
-  const { db } = req.app.locals;
-  res.render('staff/kiosk', { title: 'Clock in', tiles: kioskTiles(db), next: safeNext(req.query.next), error: '', bye: '' });
+router.get('/signin', (req, res) => {
+  if (req.user) return res.redirect(homeFor(req.user));
+  const wait = auth.lockLeft(auth.tryKeys(deviceId(req, res), req.ip));
+  const note = req.query.out === 'idle' ? 'Signed out after 5 minutes without use. Sign in again to carry on.' : '';
+  renderSignin(req, res, { wait, msg: wait ? MSG.locked : '', note });
 });
-router.post('/clock', (req, res) => {
+router.post('/signin', async (req, res) => {
   const { db } = req.app.locals;
-  const json = /json/.test(req.get('accept') || '');
-  const no = String(req.body.staff_no || '').replace(/\D/g, '').slice(0, 6);
-  const r = staff.checkPin(db, no, String(req.body.pin || '').slice(0, 8));
-  if (!r.user) {
-    const msg = r.error === 'locked' ? 'Too many tries. Please wait 1 minute.' : 'That PIN didn’t match. Please try again.';
-    // the kiosk's own script reads the answer (no error status, so the browser console stays clean)
-    if (json) return res.json({ ok: false, error: r.error, message: msg, wait: r.wait || 0 });
-    return res.status(401).render('staff/kiosk', { title: 'Clock in', tiles: kioskTiles(db), next: '', error: msg, bye: '' });
+  const email = String(req.body.email || '').trim().toLowerCase().slice(0, 120);
+  const password = String(req.body.password || '').slice(0, 200);
+  const keys = auth.tryKeys(deviceId(req, res), req.ip);
+  const again = (msg, wait = 0) => renderSignin(req, res, { msg, email, wait });
+  if (!email || !password) return again(MSG.empty); // no lookup
+  const left = auth.lockLeft(keys);
+  if (left) return again(MSG.locked, left);
+  const miss = (msg) => { const locked = auth.noteWrong(keys); return locked ? again(MSG.locked, locked) : again(msg); };
+  if (email !== auth.signinEmail(db)) return miss(MSG.email);
+  const hits = await auth.findByPassword(db, password); // every active hash is tested
+  if (!hits.length) return miss(MSG.wrong);
+  if (hits.length > 1) {
+    logEvent(db, { type: 'signin.duplicate', detail: `One password matched ${hits.length} people (${hits.map((u) => u.name).join(', ')}). Nobody was signed in.` });
+    return again(MSG.twice);
   }
-  auth.startSession(req, r.user);
-  const { already } = staff.clockIn(db, r.user);
-  logEvent(db, { type: 'user.login', user: r.user.name, detail: 'kiosk' });
-  const to = `/staff/welcome${already ? '?back=1' : ''}`;
-  if (json) return res.json({ ok: true, redirect: to });
-  res.redirect(303, to);
+  auth.clearWrong(keys);
+  let u = hits[0];
+  if (auth.isLegacyHash(u.pass_hash)) { // an older scrypt hash: keep the same password, stored as bcrypt from now on
+    db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(auth.hashPassword(password), u.id);
+    u = auth.getUser(db, u.id);
+  }
+  if (req.body.remember === '1') res.cookie('pbs_email', email, cookieOpts(req));
+  else res.clearCookie('pbs_email', { path: '/' });
+  // the first counter person to sign in on an unmarked device makes it the shared counter tablet
+  if (auth.readCookie(req, 'pbs_shared') == null && require('../lib/roles').homeKind(u) === 'counter') res.cookie('pbs_shared', '1', cookieOpts(req));
+  const next = safeNext(req.body.next);
+  auth.startSession(req, u);
+  if (next) req.session.next = next;
+  const { already } = staff.clockIn(db, u);
+  logEvent(db, { type: 'user.login', user: u.name, userId: u.id });
+  res.redirect(303, `/staff/welcome${already ? '?back=1' : ''}`);
 });
 
-// the goodbye after clocking out (the session is already closed; it only carries the first name)
+// Retired sign-in screens (the name-tile kiosk with staff ID and PIN, and the username sign-in).
+// Their data (users.staff_no, users.pin_hash, users.username) is kept; the screens now lead to Sign in.
+const toSignin = (req) => `/staff/signin${safeNext(req.query.next) ? '?next=' + encodeURIComponent(safeNext(req.query.next)) : ''}`;
+router.get('/clock', (req, res) => res.redirect(toSignin(req)));
+router.get('/login', (req, res) => res.redirect(toSignin(req)));
+router.post('/clock', (req, res) => (/json/.test(req.get('accept') || '') ? res.json({ ok: false, retired: true, redirect: '/staff/signin' }) : res.redirect(303, '/staff/signin')));
+router.post('/login', (req, res) => res.redirect(303, '/staff/signin'));
+
+// Switch person: signs this person out of the device at once, without clocking out
+function signOut(req, res, reason) {
+  const { db } = req.app.locals;
+  if (req.user) {
+    logEvent(db, { type: reason === 'idle' ? 'session.idle' : 'session.switch', user: req.user.name, userId: req.user.id, detail: reason === 'idle' ? 'Signed out after 5 minutes without use (still on shift)' : 'Switched person (still on shift)' });
+  }
+  req.session = null;
+  res.redirect(303, reason === 'idle' ? '/staff/signin?out=idle' : '/staff/signin');
+}
+router.post('/switch', (req, res) => signOut(req, res, req.body.reason === 'idle' ? 'idle' : 'switch'));
+router.post('/logout', (req, res) => signOut(req, res, 'switch'));
+
+// ---- first-time setup (and after a reset): a one-time link or code from the owner
+function renderSetup(req, res, mode, extra = {}) {
+  const { db } = req.app.locals;
+  res.render('staff/setup', { title: 'Set up your sign-in', mode, msg: '', code: '', name: '', field: '', signinEmail: auth.signinEmail(db), ...extra });
+}
+// the setup the person is in the middle of (kept in their session after the code or link checked out)
+function currentSetup(req) {
+  const id = req.session && req.session.setup;
+  if (!id) return null;
+  const found = auth.findSetup(req.app.locals.db, { id });
+  return found && found.row ? found : null;
+}
+router.get('/setup', (req, res) => {
+  deviceId(req, res);
+  const found = currentSetup(req);
+  if (found) return renderSetup(req, res, 'form', { name: found.user.name });
+  renderSetup(req, res, 'code');
+});
+router.get('/setup/:token', (req, res) => {
+  const { db } = req.app.locals;
+  deviceId(req, res);
+  const found = auth.findSetup(db, { token: req.params.token });
+  if (!found || found.expired) return renderSetup(req, res, 'expired', { msg: MSG.expired });
+  req.session = { setup: found.row.id };
+  res.redirect(303, '/staff/setup');
+});
+router.post('/setup/code', (req, res) => {
+  const { db } = req.app.locals;
+  const keys = auth.tryKeys(deviceId(req, res), req.ip);
+  const code = String(req.body.code || '').slice(0, 20);
+  const left = auth.lockLeft(keys);
+  if (left) return renderSetup(req, res, 'code', { msg: MSG.locked, code });
+  if (!auth.normCode(code)) return renderSetup(req, res, 'code', { msg: 'Enter the setup code the owner gave you.', code });
+  const found = auth.findSetup(db, { code });
+  if (!found) {
+    const locked = auth.noteWrong(keys);
+    return renderSetup(req, res, 'code', { msg: locked ? MSG.locked : 'That code didn’t match. Please check it and try again.', code });
+  }
+  if (found.expired) return renderSetup(req, res, 'expired', { msg: MSG.expired });
+  auth.clearWrong(keys);
+  req.session = { setup: found.row.id };
+  res.redirect(303, '/staff/setup');
+});
+router.post('/setup', async (req, res) => {
+  const { db } = req.app.locals;
+  const found = currentSetup(req);
+  if (!found) return renderSetup(req, res, 'expired', { msg: MSG.expired });
+  const name = String(req.body.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const password = String(req.body.password || '');
+  const again = (msg, field) => renderSetup(req, res, 'form', { msg, field, name });
+  if (!name) return again('Enter the name you want to be called.', 'name');
+  const prob = auth.passwordProblem(password);
+  if (prob) return again(prob, 'password');
+  if (password !== String(req.body.password2 || '')) return again(MSG.mismatch, 'password2');
+  if (await auth.passwordInUse(db, password, found.user.id)) return again(MSG.inUse, 'password'); // neutral: never says whose
+  let u;
+  try {
+    u = auth.completeSetup(db, found.row.id, { name, password });
+  } catch (err) {
+    if (err.expired) return renderSetup(req, res, 'expired', { msg: MSG.expired });
+    throw err;
+  }
+  auth.startSession(req, u);
+  const { already } = staff.clockIn(db, u);
+  logEvent(db, { type: 'user.login', user: u.name, userId: u.id, detail: 'first-time setup' });
+  res.redirect(303, `/staff/welcome${already ? '?back=1' : ''}`);
+});
+
+// the goodbye after clocking out (the session is already closed; it only carries their name)
 router.get('/bye', (req, res) => {
   const first = (req.session && req.session.bye) || '';
   req.session = null;
@@ -86,15 +193,17 @@ router.get('/bye', (req, res) => {
 // everything below needs a signed-in staff member or owner
 router.use(auth.requireRole('staff', 'owner'));
 
-// where each person starts: their own home
-const homeFor = (u) => require('../lib/roles').landing(u);
 
-// ---- welcome moment after the PIN, then into the dashboard
+// ---- the welcome moment after signing in, then into their Home (or the page they asked for)
 router.get('/welcome', (req, res) => {
   const { db } = req.app.locals;
   const sh = staff.openShift(db, req.user.id);
-  res.render('staff/welcome', { title: 'Welcome', first: staff.firstName(req.user.name), since: sh ? clock(sh.clock_in) : '', back: req.query.back === '1', to: homeFor(req.user) });
+  const to = safeNext(req.session.next) || homeFor(req.user);
+  delete req.session.next;
+  res.render('staff/welcome', { title: 'Welcome', first: staff.callName(req.user.name), since: sh ? clock(sh.clock_in) : '', back: req.query.back === '1', to });
 });
+// keeps a shared-tablet session alive while a sale is in progress (see ui.js)
+router.get('/ping', (req, res) => res.status(204).end());
 
 // ---- home: the greeting and this person's own cards (at most three)
 router.get('/home', (req, res) => {
@@ -197,7 +306,7 @@ router.post('/shift', (req, res) => {
       const drawer = raw === '' ? null : parseMoney(raw);
       if (raw !== '' && drawer === null) throw new Error('Check the cash counted (for example 12500).');
       staff.clockOut(db, req.user, { note: req.body.note, drawerCents: drawer });
-      const first = staff.firstName(req.user.name);
+      const first = staff.callName(req.user.name);
       req.session = { bye: first }; // clocking out also signs out of this device
       return res.redirect(303, '/staff/bye');
     }
@@ -478,21 +587,39 @@ router.post('/stock/:id', auth.requirePerm('stock.edit'), (req, res) => {
   res.redirect(303, `/staff/stock#p-${encodeURIComponent(req.params.id)}`);
 });
 
-// ---- my account
-router.get('/account', (req, res) => res.render('staff/account', { title: 'My account', error: '' }));
-router.post('/account', (req, res) => {
+// ---- My profile: the name they are called, their own password, and this device (was My account)
+router.get('/account', (req, res) => res.redirect(301, '/staff/profile'));
+router.post('/account', (req, res) => res.redirect(303, '/staff/profile'));
+const renderProfile = (req, res, extra = {}) => res.render('staff/profile', {
+  title: 'My profile', msg: '', field: '', name: req.user.name, signinEmail: auth.signinEmail(req.app.locals.db),
+  sharedCookie: auth.readCookie(req, 'pbs_shared'), ...extra,
+});
+router.get('/profile', (req, res) => renderProfile(req, res));
+router.post('/profile', async (req, res) => {
   const { db } = req.app.locals;
-  const fail = (m) => res.status(400).render('staff/account', { title: 'My account', error: m });
-  if (!auth.verifyPassword(req.body.current, req.user.pass_hash)) return fail('Your current password isn’t right.');
-  if (req.body.password !== req.body.password2) return fail('The two new passwords don’t match.');
-  try {
-    auth.setPassword(db, req.user.id, req.body.password, req.user.name);
-  } catch (err) {
-    return fail(err.message);
+  const name = String(req.body.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const current = String(req.body.current || ''), password = String(req.body.password || ''), password2 = String(req.body.password2 || '');
+  const again = (msg, field) => renderProfile(req, res, { msg, field, name });
+  if (!name) return again('Enter the name you want to be called.', 'name');
+  const changing = current || password || password2;
+  if (changing) {
+    if (!current) return again('Enter your current password to change it.', 'current');
+    if (!(await auth.verifyPasswordAsync(current, req.user.pass_hash))) return again('Your current password didn’t match. Please try again.', 'current');
+    const prob = auth.passwordProblem(password);
+    if (prob) return again(prob, 'password');
+    if (password !== password2) return again(MSG.mismatch, 'password2');
+    if (await auth.passwordInUse(db, password, req.user.id)) return again(MSG.inUse, 'password');
   }
-  auth.startSession(req, auth.getUser(db, req.user.id));
-  flash(req, 'ok', 'Password changed.');
-  res.redirect(303, '/staff/account');
+  auth.setName(db, req.user.id, name, name);
+  if (changing) {
+    auth.setPassword(db, req.user.id, password, name);
+    auth.startSession(req, auth.getUser(db, req.user.id)); // stay signed in here; other devices are signed out
+  }
+  // this device: the shared counter tablet (signs out after 5 minutes without use) or a personal device
+  const want = req.body.shared === '1' ? '1' : '0';
+  if (auth.readCookie(req, 'pbs_shared') !== want) res.cookie('pbs_shared', want, cookieOpts(req));
+  flash(req, 'ok', changing ? 'Saved. Use your new password from now on.' : 'Saved.');
+  res.redirect(303, '/staff/profile');
 });
 
 module.exports = router;

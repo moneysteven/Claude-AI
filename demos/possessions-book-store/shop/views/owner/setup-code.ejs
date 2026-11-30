@@ -1,0 +1,16 @@
+<%- include('../partials/top') %>
+<%# shown once, right after the code is made: only its hash is stored, so it can't be shown again %>
+<%- include('../partials/pagehead', { h: 'Setup code for ' + person, back: { href: '/owner/staff', label: 'Staff' } }) %>
+<div class="narrow">
+  <section class="card" aria-labelledby="h-code">
+    <h2 class="card__title" id="h-code"><%= reset ? 'Their old password no longer works.' : person + ' is on the staff list.' %> Give them this code</h2>
+    <p class="setup-code num" aria-label="Setup code <%= code.split('').join(' ') %>"><%= code %></p>
+    <p class="meta">Works once, until <%= when(expiresAt) %> (48 hours). Read it out or show this screen to <%= person %>. On Sign in they tap “First time here? Use your setup code”, then choose the name they want to be called and their own password. You won’t see their password, and this code isn’t shown again.</p>
+    <div class="field" style="margin-top:24px">
+      <label for="setup-link">Or send them this one-time link<span class="hint">It works once, like the code.</span></label>
+      <input id="setup-link" type="text" readonly value="<%= link %>" data-select-all>
+    </div>
+    <div class="form-actions"><button class="btn btn--secondary" type="button" data-copy="#setup-link">Copy link</button><span class="meta" data-copy-msg role="status"></span><a class="btn btn--main" href="/owner/staff">Done</a></div>
+  </section>
+</div>
+<%- include('../partials/bottom') %>

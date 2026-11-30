@@ -1,5 +1,6 @@
 // The whole journey over HTTP: checkout, test payment, staff bag and hand over, owner-only pages.
 process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-secret-test-secret-test-secret';
+process.env.BCRYPT_ROUNDS = process.env.BCRYPT_ROUNDS || '4'; // quick hashes for tests
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const baseCfg = require('../lib/config');
@@ -26,11 +27,17 @@ function client(base) {
   };
   const csrfFrom = (html) => (html.match(/name="_csrf" value="([^"]+)"/) || [])[1];
   const post = (path, fields) => go(path, { method: 'POST', body: new URLSearchParams(fields), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
-  return { go, post, csrfFrom };
+  // the shop email and this person's own password
+  const signIn = async (password, email = 'shop@example.com') => {
+    const page = await (await go('/staff/signin')).text();
+    return post('/staff/signin', { _csrf: csrfFrom(page), email, password });
+  };
+  return { go, post, csrfFrom, signIn };
 }
 
 test('order online, pay, bag, hand over', async (t) => {
   const db = openDb(':memory:');
+  auth.setSetting(db, 'signin_email', 'shop@example.com');
   auth.createUser(db, { username: 'owner', name: 'Owner', role: 'owner', password: 'owner-password-1' });
   auth.createUser(db, { username: 'kerry', name: 'Kerry', role: 'staff', password: 'staff-password-1' });
   catalog.createProduct(db, { name: 'Maths textbook', category: 'School Textbooks', subject: 'Mathematics', level: 'Grades 7–9', price_cents: 250000, qty: 5, active: 1 }, 'test');
@@ -74,13 +81,12 @@ test('order online, pay, bag, hand over', async (t) => {
 
   // ---- staff: New -> Preparing -> Ready (every item ticked) -> hand over with the pickup code
   const staff = client(base);
-  let login = await staff.go('/staff/login');
-  r = await staff.post('/staff/login', { _csrf: staff.csrfFrom(await login.text()), username: 'kerry', password: 'wrong' });
-  assert.equal(r.status, 401);
-  login = await staff.go('/staff/login');
-  r = await staff.post('/staff/login', { _csrf: staff.csrfFrom(await login.text()), username: 'kerry', password: 'staff-password-1' });
+  r = await staff.signIn('wrong-password');
+  assert.match(await r.text(), /That password didn’t match\. Please try again\./);
+  r = await staff.signIn('staff-password-1');
   assert.equal(r.status, 303);
-  assert.equal(r.headers.get('location'), '/staff/home', 'everyone starts on their own Home');
+  assert.equal(r.headers.get('location'), '/staff/welcome', 'signing in clocks in and says welcome');
+  assert.match(await (await staff.go('/staff/welcome')).text(), /Welcome, Kerry[\s\S]*data-to="\/staff\/home"|data-to="\/staff\/home"[\s\S]*Welcome, Kerry/, 'then everyone starts on their own Home');
   const board = await (await staff.go('/staff')).text();
   assert.match(board, /Tamara B\./, 'first name and last initial on the board');
   assert.match(board, /Start preparing/);
@@ -116,8 +122,7 @@ test('order online, pay, bag, hand over', async (t) => {
   // ---- staff can't open owner pages; the owner can, and gets a spreadsheet
   assert.equal((await staff.go('/owner')).status, 403);
   const owner = client(base);
-  login = await owner.go('/staff/login');
-  await owner.post('/staff/login', { _csrf: owner.csrfFrom(await login.text()), username: 'owner', password: 'owner-password-1' });
+  await owner.signIn('owner-password-1');
   assert.equal((await owner.go('/owner')).headers.get('location'), '/staff/finance'); // the money overview now lives in Finance
   const overview = await (await owner.go('/staff/finance')).text();
   assert.match(overview, /J\$5,000(?![.\d])/);
@@ -130,6 +135,7 @@ test('order online, pay, bag, hand over', async (t) => {
 
 test('spreadsheet cells can’t smuggle in formulas', async (t) => {
   const db = openDb(':memory:');
+  auth.setSetting(db, 'signin_email', 'shop@example.com');
   auth.createUser(db, { username: 'owner', name: 'Owner', role: 'owner', password: 'owner-password-1' });
   catalog.createProduct(db, { name: 'Pen', category: 'Stationery', subject: '', level: 'All levels', price_cents: 5000, qty: 5, active: 1 }, 'test');
   const [pen] = catalog.listProducts(db);
@@ -138,8 +144,7 @@ test('spreadsheet cells can’t smuggle in formulas', async (t) => {
   const server = app.listen(0);
   t.after(() => server.close());
   const owner = client(`http://127.0.0.1:${server.address().port}`);
-  const login = await owner.go('/staff/login');
-  await owner.post('/staff/login', { _csrf: owner.csrfFrom(await login.text()), username: 'owner', password: 'owner-password-1' });
+  await owner.signIn('owner-password-1');
   const csv = await (await owner.go('/owner/orders?range=all&format=csv')).text();
   assert.match(csv, /"'=HYPERLINK\(""x""\)"/);
 });

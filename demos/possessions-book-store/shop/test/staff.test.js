@@ -1,4 +1,5 @@
-// Clock-in kiosk: PINs (hashed, with a lockout), shifts, breaks and timesheets.
+// Shifts, breaks and timesheets, and the retired kiosk PIN code (kept, unused by any screen).
+process.env.BCRYPT_ROUNDS = process.env.BCRYPT_ROUNDS || '4';
 process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-secret-test-secret-test-secret';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,10 +15,10 @@ function fresh() {
   return { db, u: auth.findUser(db, 'keisha') };
 }
 
-test('PINs are stored hashed and checked on the server', () => {
+test('retired kiosk code: PINs are stored hashed and checked on the server', () => {
   const { db, u } = fresh();
   assert.notEqual(u.pin_hash, '1111');
-  assert.match(u.pin_hash, /^scrypt\$/);
+  assert.match(u.pin_hash, /^\$2[aby]\$/, 'bcrypt, like passwords');
   assert.equal(staff.checkPin(db, 1001, '1111').user.id, u.id);
   assert.equal(staff.checkPin(db, 1001, '2222').error, 'wrong');
   assert.throws(() => staff.setPin(db, u.id, '12', 1001), /4 numbers/);

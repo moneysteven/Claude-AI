@@ -255,6 +255,7 @@
   var quickKeys = {};
   d.querySelectorAll('[data-quick-key]').forEach(function (a) { quickKeys[a.getAttribute('data-quick-key').toLowerCase()] = a.getAttribute('href'); });
   d.addEventListener('keydown', function (e) {
+    if (e.target && e.target.type === 'password') return; // no shortcut ever fires from a password field
     if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
       if (window.__openSearch) { e.preventDefault(); if (search.open) search.close(); else window.__openSearch(d.activeElement); }
       return;
@@ -270,4 +271,51 @@
     var href = quickKeys[e.key.toLowerCase()];
     if (href && e.key.length === 1) { e.preventDefault(); location.href = href; }
   });
+
+  // ---- copy a setup link (More > Staff)
+  d.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var src = d.querySelector(b.getAttribute('data-copy')), msg = d.querySelector('[data-copy-msg]');
+      if (!src) return;
+      var done = function () { if (msg) msg.textContent = 'Link copied.'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(src.value).then(done, function () { src.select(); });
+      else { src.select(); }
+    });
+  });
+  d.querySelectorAll('[data-select-all]').forEach(function (el) { el.addEventListener('focus', function () { el.select(); }); });
+
+  // ---- the shared counter tablet: sign out after 5 minutes without use (never in the middle of a sale)
+  if (d.body.hasAttribute('data-shared')) {
+    var IDLE = 5 * 60 * 1000, lastUse = Date.now(), lastPing = Date.now(), leaving = false;
+    var idleBox = d.getElementById('idle'), idleForm = d.querySelector('[data-idle-form]');
+    var ping = function () { lastPing = Date.now(); fetch('/staff/ping', { credentials: 'same-origin', cache: 'no-store' }).catch(function () {}); };
+    var used = function () {
+      lastUse = Date.now();
+      // the server signs a quiet tablet out too, so keep it told while someone is working here
+      if (Date.now() - lastPing > 60000) ping();
+    };
+    ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart'].forEach(function (ev) { d.addEventListener(ev, used, { capture: true, passive: true }); });
+    var saleInProgress = function () {
+      try { var c = JSON.parse(sessionStorage.getItem('pbs-cart') || '[]'); if (Array.isArray(c) && c.some(function (l) { return l && l.qty > 0; })) return true; } catch (e) {}
+      return false;
+    };
+    var check = function () {
+      if (leaving || Date.now() - lastUse < IDLE) return;
+      if (saleInProgress()) {
+        // warn, and stay signed in until they answer or finish the sale
+        if (idleBox && !idleBox.open) { var open = d.querySelector('dialog[open]'); if (open) open.close(); idleBox.showModal(); }
+        if (Date.now() - lastPing > 60000) ping();
+        return;
+      }
+      leaving = true;
+      if (idleForm) idleForm.submit(); else location.href = '/staff/signin';
+    };
+    setInterval(check, 10000);
+    d.addEventListener('visibilitychange', function () { if (!d.hidden) check(); });
+    if (idleBox) {
+      var stay = idleBox.querySelector('[data-idle-stay]');
+      if (stay) stay.addEventListener('click', function () { used(); idleBox.close(); });
+      idleBox.addEventListener('cancel', function () { used(); });
+    }
+  }
 })();

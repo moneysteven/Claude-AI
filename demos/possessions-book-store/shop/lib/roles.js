@@ -106,9 +106,9 @@ const PLACES = {
   attendance: { href: '/staff/people/attendance', icon: 'clock', label: 'Attendance and timesheets', perm: 'people' },
   announcements: { href: '/staff/announcements', icon: 'megaphone', label: 'Announcements' },
   products: { href: '/owner/products', icon: 'tag', label: 'Products & prices', perm: 'products' },
-  accounts: { href: '/owner/staff', icon: 'key', label: 'Staff accounts', perm: 'accounts' },
+  accounts: { href: '/owner/staff', icon: 'key', label: 'Staff', perm: 'accounts' },
   activity: { href: '/owner/activity', icon: 'activity', label: 'Activity log', perm: 'activity' },
-  account: { href: '/staff/account', icon: 'user', label: 'My account' },
+  account: { href: '/staff/profile', icon: 'user', label: 'My profile' },
 };
 
 // each role's main menu (at most 5) and what sits under More, in the order the work happens

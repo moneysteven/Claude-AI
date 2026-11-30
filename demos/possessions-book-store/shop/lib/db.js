@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
+const { AsyncLocalStorage } = require('node:async_hooks');
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS products (
@@ -345,6 +346,32 @@ const USER_COLUMNS_3 = {
   can_return: 'INTEGER NOT NULL DEFAULT 0', // may refund returns without a manager
   started_on: "TEXT NOT NULL DEFAULT ''",
 };
+// sign-in (one shop email, each person's own password): one-time setup codes and shop settings.
+// Codes and link tokens are stored only as SHA-256 hashes; each works once and expires.
+const SCHEMA_SIGNIN = `
+CREATE TABLE IF NOT EXISTS setup_codes (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id),
+  code_hash  TEXT NOT NULL,
+  token_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  created_by TEXT NOT NULL DEFAULT '',
+  expires_at TEXT NOT NULL,
+  used_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS setup_codes_code ON setup_codes(code_hash);
+CREATE INDEX IF NOT EXISTS setup_codes_token ON setup_codes(token_hash);
+CREATE INDEX IF NOT EXISTS setup_codes_user ON setup_codes(user_id);
+CREATE TABLE IF NOT EXISTS settings (
+  key        TEXT PRIMARY KEY,
+  value      TEXT NOT NULL DEFAULT '',
+  updated_at TEXT,
+  updated_by TEXT NOT NULL DEFAULT ''
+);
+`;
+// every logged action keeps the stable staff id (the name can change later)
+const EVENT_COLUMNS = { user_id: 'INTEGER' };
+
 const addColumns = (db, table, cols) => {
   const have = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
   for (const [col, def] of Object.entries(cols)) if (!have.has(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
@@ -387,6 +414,9 @@ function openDb(file) {
   addColumns(db, 'products', PRODUCT_COLUMNS_3);
   addColumns(db, 'users', USER_COLUMNS_3);
   addColumns(db, 'shifts', SHIFT_COLUMNS);
+  db.exec(SCHEMA_SIGNIN);
+  addColumns(db, 'events', EVENT_COLUMNS);
+  db.exec('CREATE INDEX IF NOT EXISTS events_user ON events(user_id)');
   db.exec('CREATE INDEX IF NOT EXISTS orders_channel ON orders(channel, paid_at)');
   db.exec('CREATE INDEX IF NOT EXISTS orders_customer ON orders(customer_id)');
   migrate3(db);
@@ -406,9 +436,13 @@ function tx(db, fn) {
   }
 }
 
-function logEvent(db, { type, orderId = null, user = '', detail = '' }) {
-  db.prepare('INSERT INTO events (at, user_name, order_id, type, detail) VALUES (?, ?, ?, ?, ?)')
-    .run(new Date().toISOString(), user, orderId, type, detail);
+// who is acting in this request (set once the person is signed in), so every event carries their id
+const actor = new AsyncLocalStorage();
+function logEvent(db, { type, orderId = null, user = '', detail = '', userId }) {
+  const store = actor.getStore();
+  const uid = userId !== undefined ? userId : store && store.uid ? store.uid : null;
+  db.prepare('INSERT INTO events (at, user_name, order_id, type, detail, user_id) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(new Date().toISOString(), user, orderId, type, detail, uid == null ? null : Number(uid));
 }
 
 // a stock move that has already been applied to products.qty (for the item's history)
@@ -418,4 +452,4 @@ function logMove(db, productId, change, kind, { ref = '', user = '', note = '', 
     .run(new Date().toISOString(), String(productId), change, kind, reason, note, ref, user, p ? p.qty : null);
 }
 
-module.exports = { openDb, tx, logEvent, logMove };
+module.exports = { openDb, tx, logEvent, logMove, actor };

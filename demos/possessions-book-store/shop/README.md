@@ -48,11 +48,13 @@ npm run seed:demo -- --orders
 npm start
 ```
 
-Open http://localhost:3000 for the website, and http://localhost:3000/staff/clock to sign in:
+Open http://localhost:3000 for the website, and http://localhost:3000/staff/signin to sign in.
+Everyone uses the shop email (in the demo, `shop@example.com`) and **their own** password:
 
-- Staff clock in with a kiosk ID and PIN, for example Owner 1000/1000, Keisha (demo, cashier)
-  1001/1111 or Manager (demo) 1004/4444. All nine demo accounts are listed in `README-DASHBOARD.md`.
-- Owner password sign-in: `owner` / `change-me-now-please` (created on first run in development only)
+- Owner `owner-demo`, Keisha (demo, counter) `keisha-demo`, Andre (demo, counter) `andre-demo`,
+  Tanisha (demo, stock) `tanisha-demo`. All nine demo people are listed in `README-DASHBOARD.md`.
+- These demo passwords are for trying the app only. Real people get a one-time setup code from
+  **More › Staff** and choose their own name and password.
 
 Demo orders use common Jamaican names with 876-555 numbers, which are fictional. Demo
 prices on the confirmed titles are marked "Demo price" in the staff app and "Sample
@@ -93,8 +95,13 @@ npm test
 2. **Settings** (in `.env` or the host's settings):
    - `NODE_ENV=production`, `SITE_URL=https://your-domain`, `TRUST_PROXY=1`
    - `SESSION_SECRET`: a long random string
-   - `OWNER_USERNAME`, `OWNER_PASSWORD`, `OWNER_NAME`: used once, to create the
-     owner login
+   - `STAFF_SIGNIN_EMAIL`: [Owner to fill in: bookstore email], the one shop email every
+     staff member signs in with (it doesn't have to be the public contact email). The owner
+     can change it later under **More › Staff**.
+   - `OWNER_PASSWORD` (and `OWNER_NAME`): used once, to create the owner. Change that
+     password on **My profile** after the first sign-in.
+   - `TRUST_PROXY=1` behind a host's proxy, so the 5-try sign-in lock counts each device's
+     own address rather than the proxy's.
    - Email is optional. If you set `SMTP_*` and `MAIL_FROM`, customers get their
      receipt by email and `ORDERS_EMAIL` gets a copy of every paid order.
 3. **Payments.** Leave `PAYMENT_PROVIDER=test` until the payment account is ready.
@@ -127,7 +134,8 @@ Keyboard: ⌘K or Ctrl K search, in Orders `N`/`P`/`R` (New, Preparing, Ready) a
 ## Owner to fill in
 
 - Real prices and shelf counts (Products & prices, or Inventory → Count)
-- Staff accounts and roles (Staff accounts), and the rest of the list in `README-DASHBOARD.md`
+- The bookstore sign-in email, real staff names and roles (**More › Staff**), and the rest of the
+  list in `README-DASHBOARD.md`
 - The payment account (Fygaro, or another provider; adding one is a single file in `lib/payments/`)
 - Opening hours and pickup times, if you'd like them shown to customers
 - Which researched items marked likely or unverified the shop really carries (website `?review=1`)
@@ -138,7 +146,7 @@ Keyboard: ⌘K or Ctrl K search, in Orders `N`/`P`/`R` (New, Preparing, Ready) a
 - `lib/`: `db` (schema and migrations), `roles` (who may open what, the menu), `orders`
   (online orders: every money and hand-over rule), `pos` (counter sales), `returns`,
   `stock` (every shelf change with a reason), `catalog`, `customers`, `cases` (inquiries),
-  `purchasing`, `finance`, `people`, `staff` (kiosk, shifts), `workspace` (each role's home),
+  `purchasing`, `finance`, `people`, `staff` (shifts, breaks; the retired kiosk PIN code), `auth` (sign-in, setup codes), `workspace` (each role's home),
   `auth`, `receipts` (PDF and QR), `mail`, `payments/`
 - `routes/`: `public` (website, checkout, order pages), `staff` (home, online orders, pickup,
   shift, search), `sales` (checkout, returns), `customers`, `inventory`, `purchasing`,

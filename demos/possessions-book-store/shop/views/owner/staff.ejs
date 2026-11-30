@@ -1,19 +1,25 @@
 <%- include('../partials/top') %>
-<%- include('../partials/pagehead', { h: 'Staff accounts', lede: 'Everyone signs in as themselves, so the history shows who did what. Each role sees only its own tools.' }) %>
-<p class="note note--warn">[Owner to fill in: real staff names, roles, IDs and PINs]. The people marked (demo) are examples for trying the app.</p>
+<%# More > Staff (was Staff accounts): the owner adds people by name and role and gives each a one-time
+    setup code. Each person chooses their own display name and password; the owner never sees it. %>
+<%- include('../partials/pagehead', { h: 'Staff', lede: 'Everyone signs in with the shop email and their own password. Add a person with their name and role, then give them their one-time setup code.' }) %>
+<p class="note note--warn">[Owner to fill in: bookstore email, real staff names and roles]. Each real person sets their own display name and password. Replace the demo people and demo passwords before the shop uses this with customers.</p>
 <div class="grid grid--side">
-  <div class="tablewrap" tabindex="0" role="region" aria-label="Staff accounts">
+  <div class="tablewrap" tabindex="0" role="region" aria-label="Staff">
     <table class="t t--cards">
-      <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Signs in with</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Change</span></th></tr></thead>
+      <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Sign-in</th><th scope="col"><span class="sr-only">Change</span></th></tr></thead>
       <tbody>
-      <% users.forEach(function (u) { %>
+      <% users.forEach(function (u) {
+           const signin = !u.active ? 'Deactivated. Their password no longer signs in.'
+             : u.has_password ? 'Own password set'
+             : u.setup_until ? 'Waiting for setup. The code works until ' + when(u.setup_until) + '.'
+             : 'No password yet. Give them a setup code.';
+      %>
         <tr>
-          <td><b style="font-weight:500"><%= u.name %></b><% if (u.id === user.id) { %> <span class="meta">(you)</span><% } %><small class="num"><%= u.username %></small></td>
-          <td data-label="Role"><%= roleLabel(u) %><% if (u.role !== 'owner' && u.can_return) { %><small>Can process returns</small><% } %></td>
-          <td data-label="Signs in with"><%= u.staff_no ? 'Kiosk ID ' + u.staff_no + (u.has_pin ? '' : ' (no PIN yet)') : 'Password only' %></td>
-          <td data-label="Status"><span class="badge badge--<%= u.active ? 'ok' : 'plain' %>"><%= u.active ? 'Can sign in' : 'Switched off' %></span></td>
+          <td><b style="font-weight:500"><%= u.name %></b><% if (u.id === user.id) { %> <span class="meta">(you)</span><% } %></td>
+          <td data-label="Role"><%= roleLabel(u) %><% if (u.role !== 'owner' && u.can_return) { %><small>Can refund returns</small><% } %></td>
+          <td data-label="Sign-in"><span class="<%= u.active && !u.has_password ? 'flag' : '' %>"><%= signin %></span></td>
           <td class="actions">
-            <details class="more" style="margin:0"><summary>Change</summary>
+            <details class="more" style="margin:0"><summary>Change<span class="sr-only">, <%= u.name %></span></summary>
               <div class="stack" style="min-width:240px;text-align:left;padding:8px 0">
                 <% if (u.role !== 'owner') { %>
                 <form method="post" action="/owner/staff/<%= u.id %>/role" class="stack-sm">
@@ -23,22 +29,25 @@
                   <button class="btn btn--secondary" type="submit">Save role</button>
                 </form>
                 <% } %>
-                <form method="post" action="/owner/staff/<%= u.id %>/kiosk" class="stack-sm" data-validate>
+                <% if (u.active && u.id !== user.id) { %>
+                <% if (u.has_password) { %>
+                <form method="post" action="/owner/staff/<%= u.id %>/reset" data-confirm="<%= u.name %>’s password stops working straight away. You get a new one-time setup code to give them, and they choose a new password." data-confirm-title="Reset their sign-in?" data-confirm-ok="Reset sign-in">
                   <input type="hidden" name="_csrf" value="<%= csrf %>">
-                  <div class="field"><label for="no-<%= u.id %>">Kiosk staff ID</label><input id="no-<%= u.id %>" name="staff_no" type="text" inputmode="numeric" maxlength="5" required value="<%= u.staff_no || '' %>"></div>
-                  <div class="field"><label for="kp-<%= u.id %>">New 4-number PIN</label><input id="kp-<%= u.id %>" name="pin" type="password" inputmode="numeric" maxlength="4" minlength="4" pattern="\d{4}" data-pattern-msg="The PIN is 4 numbers." autocomplete="off" required></div>
-                  <button class="btn btn--sm btn--secondary" type="submit">Save kiosk ID and PIN</button>
+                  <button class="btn btn--secondary" type="submit">Reset sign-in</button>
                 </form>
-                <form method="post" action="/owner/staff/<%= u.id %>/password" class="stack-sm" data-validate>
+                <% } else { %>
+                <form method="post" action="/owner/staff/<%= u.id %>/setup">
                   <input type="hidden" name="_csrf" value="<%= csrf %>">
-                  <div class="field"><label for="pw-<%= u.id %>">New password</label><input id="pw-<%= u.id %>" name="password" type="password" minlength="10" autocomplete="new-password" required></div>
-                  <button class="btn btn--sm btn--secondary" type="submit">Set password</button>
+                  <button class="btn btn--secondary" type="submit">Give a new setup code</button>
                 </form>
+                <% } %>
+                <% } %>
+                <% if (u.id === user.id) { %><p class="meta">Change your own name and password on <a href="/staff/profile">My profile</a>.</p><% } %>
                 <% if (u.id !== user.id) { %>
-                <form method="post" action="/owner/staff/<%= u.id %>/active" <% if (u.active) { %>data-confirm="<%= u.name %> is signed out and can’t sign in or clock in until you switch the account back on." data-confirm-title="Switch off this account?" data-confirm-ok="Switch off"<% } %>>
+                <form method="post" action="/owner/staff/<%= u.id %>/active" <% if (u.active) { %>data-confirm="<%= u.name %>’s password stops signing in. Their past clock-ins and actions stay in the log. You can switch them back on later." data-confirm-title="Deactivate <%= u.name %>?" data-confirm-ok="Deactivate"<% } %>>
                   <input type="hidden" name="_csrf" value="<%= csrf %>">
                   <input type="hidden" name="active" value="<%= u.active ? '0' : '1' %>">
-                  <button class="btn <%= u.active ? 'btn--danger' : 'btn--secondary' %>" type="submit"><%= u.active ? 'Switch off' : 'Switch on' %></button>
+                  <button class="btn <%= u.active ? 'btn--danger' : 'btn--secondary' %>" type="submit"><%= u.active ? 'Deactivate' : 'Switch back on' %></button>
                 </form>
                 <% } %>
               </div>
@@ -49,20 +58,22 @@
       </tbody>
     </table>
   </div>
-  <form class="panel" method="post" action="/owner/staff" data-validate>
-    <input type="hidden" name="_csrf" value="<%= csrf %>">
-    <h2 class="panel__title" style="margin-bottom:16px">Add someone</h2>
-    <% if (error) { %><div class="alert alert--danger" role="alert"><%- icon('alert') %><p><%= error %></p></div><% } %>
-    <div class="field"><label for="name">Their name</label><input id="name" name="name" type="text" maxlength="60" required value="<%= form.name || '' %>"></div>
-    <div class="field"><label for="job">Role<span class="hint">What they see. You can change it later.</span></label><select id="job" name="job" required><option value="">Choose…</option><% ROLES.forEach(function (r) { %><option value="<%= r.key %>" <%= form.job === r.key ? 'selected' : '' %>><%= r.label %>: <%= r.blurb.toLowerCase() %></option><% }) %></select></div>
-    <label class="check" style="margin-top:12px"><input type="checkbox" name="can_return" value="1" <%= form.can_return ? 'checked' : '' %>><span>Can refund returns without the manager</span></label>
-    <div class="field"><label for="username">Username<span class="hint">Letters and numbers, for example kerry</span></label><input id="username" name="username" type="text" autocapitalize="none" spellcheck="false" maxlength="40" required pattern="[A-Za-z0-9._\-]{3,40}" data-pattern-msg="Use 3 to 40 letters, numbers, dots, dashes or underscores." value="<%= form.username || '' %>"></div>
-    <div class="field"><label for="password">Starting password<span class="hint">At least 10 characters. They can change it under My account.</span></label><input id="password" name="password" type="password" minlength="10" autocomplete="new-password" required></div>
-    <div class="form-grid" style="margin-top:16px">
-      <div class="field"><label for="staff_no">Kiosk staff ID<span class="hint">For example 1004</span></label><input id="staff_no" name="staff_no" type="text" inputmode="numeric" maxlength="5" value="<%= form.staff_no || '' %>"></div>
-      <div class="field"><label for="pin">Kiosk PIN<span class="hint">4 numbers</span></label><input id="pin" name="pin" type="password" inputmode="numeric" maxlength="4" minlength="4" pattern="\d{4}" data-pattern-msg="The PIN is 4 numbers." autocomplete="off"></div>
-    </div>
-    <div class="form-actions"><button class="btn" type="submit"><%- icon('plus') %>Create account</button></div>
-  </form>
+  <div class="stack">
+    <form class="panel" method="post" action="/owner/staff" data-validate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h2 class="panel__title" style="margin-bottom:16px">Add a person</h2>
+      <% if (error) { %><div class="alert alert--danger" role="alert"><%- icon('alert') %><p><%= error %></p></div><% } %>
+      <div class="field"><label for="name">Their name<span class="hint">They can change it when they set up their sign-in.</span></label><input id="name" name="name" type="text" maxlength="60" required value="<%= form.name || '' %>"></div>
+      <div class="field"><label for="job">Role<span class="hint">What they see. You can change it later.</span></label><select id="job" name="job" required><option value="">Choose…</option><% ROLES.forEach(function (r) { %><option value="<%= r.key %>" <%= form.job === r.key ? 'selected' : '' %>><%= r.label %>: <%= r.blurb.toLowerCase() %></option><% }) %></select></div>
+      <label class="check" style="margin-top:16px"><input type="checkbox" name="can_return" value="1" <%= form.can_return ? 'checked' : '' %>><span>Can refund returns without the manager</span></label>
+      <div class="form-actions"><button class="btn btn--main" type="submit"><%- icon('plus') %>Add and get a setup code</button></div>
+    </form>
+    <form class="panel" method="post" action="/owner/staff/email" data-validate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h2 class="panel__title" style="margin-bottom:16px">Shop sign-in email</h2>
+      <div class="field"><label for="signin_email">The one email everyone signs in with<span class="hint">[Owner to fill in: bookstore email]. It doesn’t have to be the public contact email. Changing it signs nobody out.</span></label><input id="signin_email" name="email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" required value="<%= signinEmail %>"></div>
+      <div class="form-actions"><button class="btn btn--secondary" type="submit">Save email</button></div>
+    </form>
+  </div>
 </div>
 <%- include('../partials/bottom') %>

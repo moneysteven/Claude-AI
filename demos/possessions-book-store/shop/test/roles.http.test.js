@@ -1,6 +1,7 @@
 // Over HTTP: each role lands on its own tool, can't open other departments' pages, and the
 // counter sale and return flows work end to end with the CSRF check in place.
 process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-secret-test-secret-test-secret';
+process.env.BCRYPT_ROUNDS = process.env.BCRYPT_ROUNDS || '4'; // quick hashes for tests
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const baseCfg = require('../lib/config');
@@ -26,21 +27,24 @@ function client(base) {
   };
   const csrfFrom = (html) => (html.match(/name="_csrf" value="([^"]+)"/) || [])[1];
   const post = (path, fields) => go(path, { method: 'POST', body: new URLSearchParams(fields), headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+  // everyone signs in with the shop email and their own password
   const login = async (username) => {
-    const page = await (await go('/staff/login')).text();
-    return post('/staff/login', { _csrf: csrfFrom(page), username, password: 'pass-word-123' });
+    const page = await (await go('/staff/signin')).text();
+    return post('/staff/signin', { _csrf: csrfFrom(page), email: 'shop@example.com', password: pw(username) });
   };
   return { go, post, csrfFrom, login };
 }
 
 const JOBS = ['manager', 'cashier', 'inventory', 'purchasing', 'service', 'fulfillment', 'finance', 'hr'];
 const uname = (j) => (j === 'hr' ? 'hrdesk' : j); // usernames are at least 3 characters
+const pw = (username) => `pass-word-${username}`; // passwords are unique: the password says who it is
 
 async function setup(t) {
   const db = openDb(':memory:');
-  auth.createUser(db, { username: 'owner', name: 'Owner', role: 'owner', password: 'pass-word-123' });
+  auth.setSetting(db, 'signin_email', 'shop@example.com');
+  auth.createUser(db, { username: 'owner', name: 'Owner', role: 'owner', password: pw('owner') });
   for (const j of JOBS) {
-    auth.createUser(db, { username: uname(j), name: j.toUpperCase(), role: 'staff', password: 'pass-word-123' });
+    auth.createUser(db, { username: uname(j), name: j.toUpperCase(), role: 'staff', password: pw(uname(j)) });
     db.prepare('UPDATE users SET duty = ? WHERE username = ?').run(j, uname(j));
   }
   catalog.createProduct(db, { name: 'Sunsong 1', category: 'Literature & Set Texts', subject: 'English', level: 'Grades 7–9', isbn: '9780175664114', price_cents: 150000, qty: 6, active: 1 }, 'test');
@@ -70,7 +74,8 @@ test('each role starts on its own tool and is kept out of other departments', as
   for (const who of ['owner', ...JOBS]) {
     const c = client(base);
     const r = await c.login(uname(who));
-    assert.equal(r.headers.get('location'), landing[who], `${who} lands on ${landing[who]}`);
+    assert.match(r.headers.get('location'), /^\/staff\/welcome/, `${who} is welcomed`);
+    assert.match(await (await c.go(r.headers.get('location'))).text(), new RegExp(`data-to="${landing[who]}"`), `${who} then lands on ${landing[who]}`);
     for (const [page, ok] of pages) {
       const st = (await c.go(page)).status;
       assert.equal(st, who === 'owner' || ok.includes(who) ? 200 : 403, `${who} → ${page}`);
@@ -78,10 +83,10 @@ test('each role starts on its own tool and is kept out of other departments', as
     // everyone has their own Home, shift page, More, Look up and the search
     for (const own of ['/staff/home', '/staff/shift', '/staff/more', '/staff/lookup?q=sun', '/staff/search?q=sun', '/staff/search.json?q=sun']) assert.equal((await c.go(own)).status, 200, `${who} → ${own}`);
   }
-  // signed out: sent to the clock-in kiosk
+  // signed out: sent to Sign in
   const anon = client(base);
   for (const page of ['/staff/checkout', '/staff/finance', '/staff/inventory/search.json?q=a', '/staff/checkout/customers.json?q=a']) {
-    assert.match((await anon.go(page)).headers.get('location') || '', /^\/staff\/clock\?next=/, page);
+    assert.match((await anon.go(page)).headers.get('location') || '', /^\/staff\/signin\?next=/, page);
   }
 });
 

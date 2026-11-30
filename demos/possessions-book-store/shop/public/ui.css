@@ -144,6 +144,7 @@ kbd { display: inline-block; min-width: 24px; font: 500 15px/20px var(--sans); p
   .site-link { width: 48px; padding: 0; justify-content: center; }
   .site-link svg { display: block; }
   .site-link .site-link__text { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .topbar .switchbtn { display: none; } /* on a phone, Switch person lives in the account menu and on My shift (the tablet shows it in the top bar) */
   .testmode .tm-word { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .content { padding: 24px var(--pad-page) calc(104px + env(safe-area-inset-bottom)); }
   .tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
@@ -356,7 +357,10 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 @media (max-width: 639px) { .form-grid { grid-template-columns: minmax(0, 1fr); } }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 fieldset + fieldset { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--line); }
-legend { padding: 0; margin-bottom: 12px; font: 500 17px/24px var(--sans); }
+legend { float: left; width: 100%; padding: 0; margin-bottom: 12px; font: 500 17px/24px var(--sans); }
+legend + * { clear: both; }
+.setup-code { margin: 16px 0 8px; font: 500 36px/40px var(--sans); letter-spacing: .08em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.fs { margin-top: 32px; padding-top: 32px; border-top: 1px solid var(--line); }
 .form-actions { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 32px; }
 .code-input { min-height: 64px !important; font: 500 28px/36px var(--sans) !important; letter-spacing: .14em !important; text-transform: uppercase; font-variant-numeric: tabular-nums; text-align: center; }
 .code-input::placeholder { letter-spacing: .14em; }
@@ -776,7 +780,20 @@ a.slot:hover { text-decoration: underline; }
 .stepbox { display: inline-flex; align-items: center; gap: 8px; }
 .stepbox input { width: 88px; text-align: center; }
 
-/* ---------- clock-in kiosk, PIN, welcome and goodbye: the plain page, nothing else */
+/* ---------- Sign in, first-time setup, welcome and goodbye: the plain page, nothing else.
+   (The name-tile kiosk and PIN pad styles below are retired: no page uses them any more.) */
+.signin { width: min(440px, 100%); }
+.signin__lede { margin-top: 8px; font: 400 15px/22px var(--sans); color: var(--muted); }
+.signin__note { margin: 24px 0 0; text-align: left; }
+.signin__form { margin-top: 32px; display: grid; gap: 24px; text-align: left; }
+.signin__form .field + .field { margin-top: 0; }
+.signin__msg { margin: 0; }
+.signin .kiosk__links { margin-top: 24px; }
+input.input--tall { min-height: 56px; }
+.switchbtn { display: contents; }
+.switchbtn .btn { min-height: 48px; padding: 0 12px; font-size: 15px; }
+.shift-end { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+legend .hint { margin-top: 2px; }
 .kiosk { min-height: 100dvh; display: grid; place-items: start center; padding: 48px 24px; text-align: center; }
 @media (max-width: 699px) { .kiosk { padding: 32px 16px; } }
 .kiosk__panel { width: min(760px, 100%); }

@@ -152,32 +152,37 @@ router.post('/products/:id', ownerOnly, (req, res) => {
   res.redirect(303, '/owner/products');
 });
 
-// ---- staff accounts
-router.get('/staff', ownerOnly, (req, res) => {
-  const { db } = req.app.locals;
-  res.render('owner/staff', { title: 'Staff accounts', users: auth.listUsers(db), form: {}, error: '' });
+// ---- More > Staff (was Staff accounts): add a person (name and role) with a one-time setup code,
+// reset a sign-in, deactivate, and the shop sign-in email. The owner never chooses or sees a password.
+const renderStaff = (req, res, extra = {}, status = 200) => res.status(status).render('owner/staff', {
+  title: 'Staff', users: auth.listUsers(req.app.locals.db), signinEmail: auth.signinEmail(req.app.locals.db), form: {}, error: '', ...extra,
 });
+// the code and link, shown once (only their hashes are stored)
+const showCode = (req, res, s, reset = false) => res.render('owner/setup-code', {
+  title: 'Setup code', person: staffLib.callName(s.user.name), code: s.code, expiresAt: s.expiresAt, reset,
+  link: `${req.app.locals.cfg.siteUrl}/staff/setup/${s.token}`,
+});
+router.get('/staff', ownerOnly, (req, res) => renderStaff(req, res));
 router.post('/staff', ownerOnly, (req, res) => {
   const { db } = req.app.locals;
   const job = req.body.job === 'owner' || staffLib.DUTIES.includes(req.body.job) ? req.body.job : '';
+  let s;
   try {
     if (!job) throw new Error('Choose their role.');
-    auth.createUser(db, { username: req.body.username, name: req.body.name, role: job === 'owner' ? 'owner' : 'staff', password: req.body.password }, req.user.name);
-    const u = auth.findUser(db, req.body.username);
-    db.prepare('UPDATE users SET duty = ?, can_return = ? WHERE id = ?').run(job === 'owner' ? 'manager' : job, req.body.can_return === '1' ? 1 : 0, u.id);
-    if (req.body.staff_no || req.body.pin) staffLib.setPin(db, u.id, req.body.pin, req.body.staff_no, req.user.name);
+    const u = auth.createUser(db, { name: req.body.name, role: job === 'owner' ? 'owner' : 'staff', duty: job === 'owner' ? 'manager' : job }, req.user.name);
+    db.prepare('UPDATE users SET can_return = ? WHERE id = ?').run(req.body.can_return === '1' ? 1 : 0, u.id);
+    s = auth.issueSetup(db, u.id, req.user.name);
   } catch (err) {
-    return res.status(400).render('owner/staff', { title: 'Staff accounts', users: auth.listUsers(db), form: req.body, error: err.message });
+    return renderStaff(req, res, { form: req.body, error: err.message }, 400);
   }
-  flash(req, 'ok', `Account created for ${req.body.name}. Give them their username and password, or their kiosk ID and PIN, in person.`);
-  res.redirect(303, '/owner/staff');
+  showCode(req, res, s);
 });
 // role and returns permission
 router.post('/staff/:uid/role', ownerOnly, (req, res) => {
   const { db } = req.app.locals;
   try {
     const u = auth.getUser(db, req.params.uid);
-    if (!u) throw new Error('That account no longer exists.');
+    if (!u) throw new Error('That person is no longer on the list.');
     if (u.role === 'owner') throw new Error('Owner accounts always have every permission.');
     if (!staffLib.DUTIES.includes(req.body.job)) throw new Error('Choose a role.');
     db.prepare('UPDATE users SET duty = ?, can_return = ? WHERE id = ?').run(req.body.job, req.body.can_return === '1' ? 1 : 0, u.id);
@@ -186,36 +191,41 @@ router.post('/staff/:uid/role', ownerOnly, (req, res) => {
   } catch (err) { flash(req, 'error', err.message); }
   res.redirect(303, '/owner/staff');
 });
-router.post('/staff/:uid/password', ownerOnly, (req, res) => {
-  const { db } = req.app.locals;
-  try {
-    auth.setPassword(db, req.params.uid, req.body.password, req.user.name);
-    if (Number(req.params.uid) === req.user.id) auth.startSession(req, auth.getUser(db, req.user.id));
-    flash(req, 'ok', 'Password changed. They are signed out everywhere and use the new password from now on.');
-  } catch (err) {
-    flash(req, 'error', err.message);
-  }
-  res.redirect(303, '/owner/staff');
+// a new one-time setup code (someone who hasn't set up yet, or whose code ran out)
+router.post('/staff/:uid/setup', ownerOnly, (req, res) => {
+  try { showCode(req, res, auth.issueSetup(req.app.locals.db, req.params.uid, req.user.name)); } catch (err) { flash(req, 'error', err.message); res.redirect(303, '/owner/staff'); }
 });
-router.post('/staff/:uid/kiosk', ownerOnly, (req, res) => {
-  const { db } = req.app.locals;
+// reset: their password stops working now, and they choose a new one with a new setup code
+function resetRoute(req, res) {
   try {
-    staffLib.setPin(db, req.params.uid, req.body.pin, req.body.staff_no, req.user.name);
-    flash(req, 'ok', 'Kiosk ID and PIN saved. Give the PIN to that person in private.');
-  } catch (err) {
-    flash(req, 'error', err.message);
-  }
+    if (Number(req.params.uid) === req.user.id) throw new Error('Change your own password on My profile.');
+    showCode(req, res, auth.resetSignin(req.app.locals.db, req.params.uid, req.user.name), true);
+  } catch (err) { flash(req, 'error', err.message); res.redirect(303, '/owner/staff'); }
+}
+router.post('/staff/:uid/reset', ownerOnly, resetRoute);
+// retired: the owner used to type a password for someone; now that is a reset with a setup code
+router.post('/staff/:uid/password', ownerOnly, resetRoute);
+// retired: kiosk staff IDs and PINs (the data stays; nothing signs in with it)
+router.post('/staff/:uid/kiosk', ownerOnly, (req, res) => {
+  flash(req, 'error', 'PINs are retired. Everyone signs in with the shop email and their own password.');
   res.redirect(303, '/owner/staff');
 });
 router.post('/staff/:uid/active', ownerOnly, (req, res) => {
   const { db } = req.app.locals;
   try {
-    if (Number(req.params.uid) === req.user.id) throw new Error('You can’t switch off your own account.');
+    if (Number(req.params.uid) === req.user.id) throw new Error('You can’t deactivate yourself.');
     auth.setActive(db, req.params.uid, req.body.active === '1', req.user.name);
-    flash(req, 'ok', req.body.active === '1' ? 'Account switched on.' : 'Account switched off. That person is signed out and can’t sign in.');
+    flash(req, 'ok', req.body.active === '1' ? 'Switched back on. Their own password works again.' : 'Deactivated. Their password no longer signs in. Their past clock-ins and actions stay in the log.');
   } catch (err) {
     flash(req, 'error', err.message);
   }
+  res.redirect(303, '/owner/staff');
+});
+router.post('/staff/email', ownerOnly, (req, res) => {
+  try {
+    auth.setSigninEmail(req.app.locals.db, req.body.email, req.user.name);
+    flash(req, 'ok', 'Sign-in email saved. Everyone uses it from their next sign-in.');
+  } catch (err) { flash(req, 'error', err.message); }
   res.redirect(303, '/owner/staff');
 });
 
@@ -227,7 +237,8 @@ router.get('/activity', auth.requirePerm('activity'), (req, res) => {
   const { db } = req.app.locals;
   const page = Math.max(1, Math.min(500, Number(req.query.page) || 1));
   const per = 60;
-  const events = db.prepare(`SELECT e.*, o.number FROM events e LEFT JOIN orders o ON o.id = e.order_id ORDER BY e.id DESC LIMIT ${per + 1} OFFSET ${(page - 1) * per}`).all();
+  // "who" is the person's current display name (by their stable id), or the name saved at the time
+  const events = db.prepare(`SELECT e.*, o.number, u.name AS who_now FROM events e LEFT JOIN orders o ON o.id = e.order_id LEFT JOIN users u ON u.id = e.user_id ORDER BY e.id DESC LIMIT ${per + 1} OFFSET ${(page - 1) * per}`).all();
   res.render('owner/activity', { title: 'Activity', events: events.slice(0, per), page, more: events.length > per });
 });
 

@@ -1,3 +1,4 @@
+// RETIRED: the name-tile kiosk and PIN pad. No page loads this script any more (Sign in uses signin.js).
 // Clock-in kiosk: live clock, name tiles, the PIN pad (physical number keys too), the welcome
 // moment and the goodbye. The PIN is checked on the server; the browser never sees a PIN.
 (function () {

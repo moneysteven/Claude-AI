@@ -34,8 +34,11 @@ const EVENT_LABEL = {
   'order.refunded': 'Refund recorded', 'order.cleared': 'Warning cleared', 'pickup.wrong_code': 'Wrong pickup code entered',
   'pickup.unknown_code': 'Unknown pickup code entered', 'stock.counted': 'Stock counted', 'product.created': 'Product added',
   'product.updated': 'Product changed', 'user.created': 'Account created', 'user.password': 'Password changed',
-  'user.enabled': 'Account switched on', 'user.disabled': 'Account switched off', 'user.login': 'Signed in',
+  'user.enabled': 'Switched on', 'user.disabled': 'Deactivated', 'user.login': 'Signed in',
   'user.pin': 'Kiosk PIN set', 'kiosk.locked': 'Kiosk locked after wrong PINs', 'shift.in': 'Clocked in', 'shift.out': 'Clocked out',
+  'user.setup_code': 'Setup code given', 'user.reset': 'Sign-in reset', 'user.setup_done': 'Set up their sign-in', 'user.renamed': 'Changed their name', 'user.role': 'Role changed',
+  'session.switch': 'Switched person', 'session.idle': 'Signed out after 5 minutes without use', 'signin.duplicate': 'Sign-in refused: the password matched two people',
+  'settings.signin_email': 'Sign-in email changed',
   'break.start': 'Break started', 'break.end': 'Break ended', 'note.created': 'Announcement posted', 'note.updated': 'Announcement edited', 'note.deleted': 'Announcement deleted',
 };
 
@@ -85,7 +88,7 @@ function createApp({ db, cfg = defaultCfg }) {
       const staffLib = require('./lib/staff');
       const unread = require('./lib/announce').unreadCount(db, req.user.id);
       res.locals.me = {
-        first: staffLib.firstName(req.user.name), initials: staffLib.initials(req.user.name), role: roles.roleOf(req.user),
+        first: staffLib.callName(req.user.name), initials: staffLib.initials(req.user.name), role: roles.roleOf(req.user),
         shift: staffLib.openShift(db, req.user.id) || null,
         unread,
       };

@@ -15,7 +15,6 @@
       <% if (!cur) { %><button class="btn btn--main" name="action" value="in">Clock in</button>
       <% } else { %>
         <% if (mine.onBreak) { %><button class="btn btn--main" name="action" value="back">End break</button><% } else { %><button class="btn btn--main" name="action" value="break">Start break</button><% } %>
-        <button class="btn btn--secondary" name="action" value="out" data-finish-open>Clock out</button>
       <% } %>
     </form>
   </section>
@@ -58,5 +57,13 @@
     <tbody><% mine.recent.forEach(function (s) { %><tr><td><%= when(s.clock_in) %></td><td data-label="Clocked out"><%= s.clock_out ? when(s.clock_out) : 'On shift' %></td><td data-label="Breaks"><%= s.breaks.length ? s.breaks.map(function (b) { return clock(b.start_at) + ' to ' + (b.end_at ? clock(b.end_at) : 'now'); }).join(', ') : 'None' %></td><td class="r" data-label="Hours"><%= duration(s.hours * 3600000) %></td></tr><% }) %></tbody>
   </table></div>
   <% } %>
+</section>
+<%# the end of the shift and handing the device to the next person: two different things %>
+<section class="shift-end" aria-label="Finish or hand over this device">
+  <div class="row-actions">
+    <% if (cur) { %><form method="post" action="/staff/shift"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--secondary" name="action" value="out" data-finish-open>Clock out</button></form><% } %>
+    <form method="post" action="/staff/switch"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--secondary" type="submit">Switch person</button></form>
+  </div>
+  <p class="meta">Switch person signs you out of this device so someone else can sign in. You stay on shift. Clock out when your shift is over.</p>
 </section>
 <%- include('../partials/bottom') %>

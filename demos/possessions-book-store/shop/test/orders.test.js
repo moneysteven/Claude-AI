@@ -1,4 +1,5 @@
 // The rules that keep money, stock and hand-overs right.
+process.env.BCRYPT_ROUNDS = process.env.BCRYPT_ROUNDS || '4'; // quick hashes for tests
 process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-secret-test-secret-test-secret';
 const test = require('node:test');
 const assert = require('node:assert/strict');

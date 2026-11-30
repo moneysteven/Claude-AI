@@ -4,8 +4,8 @@
 //                                     The website says "Ask us" for each one until the owner
 //                                     sets a price and a count (Owner → Prices, or Stock count).
 //   npm run seed:demo                 demo only: the same items, with SAMPLE prices and counts on
-//                                     the confirmed ones (marked "Sample" for the owner), and a
-//                                     demo staff login.
+//                                     the confirmed ones (marked "(demo)" for the owner), and
+//                                     demo staff, each with their own demo password.
 //   npm run seed:demo -- --orders     demo only: also about 40 fictional orders over 30 days.
 //
 // It never overwrites products that already exist. Demo prices and orders are refused in production.
@@ -13,6 +13,7 @@ const path = require('node:path');
 const cfg = require('../lib/config');
 const { openDb, tx } = require('../lib/db');
 const auth = require('../lib/auth');
+const staff = require('../lib/staff');
 const orders = require('../lib/orders');
 const { now } = require('../lib/util');
 
@@ -52,31 +53,36 @@ tx(db, () => {
 });
 console.log(`Products: added ${added} of ${real.length} researched items${demo ? ' (confirmed ones with SAMPLE prices and counts)' : ' (no prices, not counted yet)'}.`);
 
-// ---- demo staff for the clock-in kiosk (development only)
-// [Owner to fill in: staff names, roles, IDs and PINs]. These are DEMO accounts, labelled
-// "(demo)". PINs are stored hashed (scrypt) on the server and are never sent to the browser.
+// ---- demo staff (development only)
+// [Owner to fill in: bookstore email, real staff names and roles]. These are DEMO people, labelled
+// "(demo)", each with their own demo password for trying the app (stored only as bcrypt hashes).
+// Everyone signs in with the shop email and their own password; the greeting drops "(demo)".
+// Real people get a one-time setup code from More > Staff and choose their own name and password.
 // The role accounts are named after their job, not invented people.
 const DEMO_STAFF = [
-  { username: 'keisha', name: 'Keisha (demo)', duty: 'cashier', no: 1001, pin: '1111' },
-  { username: 'andre', name: 'Andre (demo)', duty: 'fulfillment', no: 1002, pin: '2222' },
-  { username: 'tanisha', name: 'Tanisha (demo)', duty: 'inventory', no: 1003, pin: '3333' },
-  { username: 'manager', name: 'Manager (demo)', duty: 'manager', no: 1004, pin: '4444' },
-  { username: 'buyer', name: 'Buyer (demo)', duty: 'purchasing', no: 1005, pin: '5555' },
-  { username: 'support', name: 'Support (demo)', duty: 'service', no: 1006, pin: '6666' },
-  { username: 'accounts', name: 'Accounts (demo)', duty: 'finance', no: 1007, pin: '7777' },
-  { username: 'hrdesk', name: 'HR (demo)', duty: 'hr', no: 1008, pin: '8888' },
+  { username: 'keisha', name: 'Keisha (demo)', duty: 'cashier', password: 'keisha-demo' },
+  { username: 'andre', name: 'Andre (demo)', duty: 'fulfillment', password: 'andre-demo' },
+  { username: 'tanisha', name: 'Tanisha (demo)', duty: 'inventory', password: 'tanisha-demo' },
+  { username: 'manager', name: 'Manager (demo)', duty: 'manager', password: 'manager-demo' },
+  { username: 'buyer', name: 'Buyer (demo)', duty: 'purchasing', password: 'buyer-demo' },
+  { username: 'support', name: 'Support (demo)', duty: 'service', password: 'support-demo' },
+  { username: 'accounts', name: 'Accounts (demo)', duty: 'finance', password: 'accounts-demo' },
+  { username: 'hrdesk', name: 'HR (demo)', duty: 'hr', password: 'hrdesk-demo' },
 ];
-const staff = require('../lib/staff');
+// older demo databases: everyone shared one password, and the owner had the development one
+const OLD_SHARED = ['staff-demo-pass', 'change-me-now-please'];
+const needsDemoPassword = (u) => !u.pass_hash || OLD_SHARED.some((pw) => auth.verifyPassword(pw, u.pass_hash));
 if (demo) {
+  if (!auth.signinEmail(db)) auth.setSetting(db, 'signin_email', cfg.staffSigninEmail || auth.DEMO_EMAIL, 'setup');
   const owner = db.prepare("SELECT * FROM users WHERE role = 'owner' ORDER BY id LIMIT 1").get();
-  if (owner && !owner.staff_no) staff.setPin(db, owner.id, '1000', 1000, 'setup');
+  if (owner && needsDemoPassword(owner)) db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(auth.hashPassword('owner-demo'), owner.id);
   for (const d of DEMO_STAFF) {
-    if (!auth.findUser(db, d.username)) auth.createUser(db, { username: d.username, name: d.name, role: 'staff', password: 'staff-demo-pass' }, 'setup');
+    if (!auth.findUser(db, d.username)) auth.createUser(db, { username: d.username, name: d.name, role: 'staff', duty: d.duty, password: d.password }, 'setup');
     const u = auth.findUser(db, d.username);
     db.prepare('UPDATE users SET duty = ? WHERE id = ?').run(d.duty, u.id);
-    if (!u.staff_no) staff.setPin(db, u.id, d.pin, d.no, 'setup');
+    if (needsDemoPassword(u)) db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(auth.hashPassword(d.password), u.id);
   }
-  console.log('Demo kiosk logins (ID/PIN): Owner 1000/1000, Keisha cashier 1001/1111, Andre fulfillment 1002/2222, Tanisha inventory 1003/3333, Manager 1004/4444, Buyer 1005/5555, Support 1006/6666, Accounts 1007/7777, HR 1008/8888 (password sign-in: the username, e.g. keisha / staff-demo-pass)');
+  console.log(`Demo sign-in: shop email ${auth.signinEmail(db)}, with each person's own demo password: owner-demo, keisha-demo (counter), andre-demo (counter), tanisha-demo (stock), manager-demo, buyer-demo, support-demo, accounts-demo, hrdesk-demo.`);
 }
 const STAFF_NAME = 'Keisha (demo)';
 

@@ -1,4 +1,5 @@
 // Store operations: counter sales, returns, stock, purchasing, money, people, inquiries.
+process.env.BCRYPT_ROUNDS = process.env.BCRYPT_ROUNDS || '4'; // quick hashes for tests
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const baseCfg = require('../lib/config');

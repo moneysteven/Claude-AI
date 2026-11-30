@@ -1,0 +1,47 @@
+<%- include('../partials/top', { bare: true }) %>
+<%# Screen 2, first-time setup: opened by a one-time link or code from the owner (also after a reset) %>
+<div class="kiosk">
+  <section class="kiosk__panel signin" aria-labelledby="setup-h">
+    <%- include('../partials/wordmark') %>
+    <h1 class="kiosk__h" id="setup-h">Set up your sign-in</h1>
+    <% if (mode === 'expired') { %>
+    <p class="note note--error signin__msg" role="alert"><%= msg %></p>
+    <div class="kiosk__links">
+      <a class="btn--quiet" href="/staff/setup">Enter a new code</a>
+      <a class="btn--quiet" href="/staff/signin">Back to Sign in</a>
+    </div>
+    <% } else if (mode === 'code') { %>
+    <p class="signin__lede">Enter the one-time code the owner gave you.</p>
+    <form class="signin__form" method="post" action="/staff/setup/code" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <p class="note note--error signin__msg" id="setup-msg" role="alert" <%= msg ? '' : 'hidden' %>><%= msg %></p>
+      <div class="field">
+        <label for="code">Setup code<span class="hint">8 letters and numbers, for example ABCD-2345</span></label>
+        <input class="input--tall code-input" id="code" name="code" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" value="<%= code %>" autofocus <%- msg ? 'aria-describedby="setup-msg" aria-invalid="true"' : '' %>>
+      </div>
+      <button class="btn btn--main btn--block" type="submit">Continue</button>
+    </form>
+    <div class="kiosk__links"><a class="btn--quiet" href="/staff/signin">Back to Sign in</a></div>
+    <% } else { %>
+    <p class="signin__lede">Choose the name you want to be called and your own password. Nobody else sees your password, not even the owner. From now on you sign in with the shop email<% if (signinEmail) { %>, <span class="nowrap"><%= signinEmail %></span>,<% } %> and this password.</p>
+    <form class="signin__form" method="post" action="/staff/setup" novalidate data-setup>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <p class="note note--error signin__msg" id="setup-msg" data-msg role="alert" <%= msg ? '' : 'hidden' %>><%= msg %></p>
+      <div class="field">
+        <label for="name">Your name<span class="hint">The name the app greets you with. You can change it later on My profile.</span></label>
+        <input class="input--tall" id="name" name="name" type="text" autocomplete="off" maxlength="60" value="<%= name %>" <%- field === 'name' ? 'aria-invalid="true" aria-describedby="setup-msg" autofocus' : '' %>>
+      </div>
+      <div class="field">
+        <label for="password">Password<span class="hint">At least 8 characters. A short sentence works well.</span></label>
+        <input class="input--tall" id="password" name="password" type="password" autocomplete="new-password" maxlength="72" <%- field === 'password' ? 'aria-invalid="true" aria-describedby="setup-msg" autofocus' : '' %> <%= field ? '' : 'autofocus' %>>
+      </div>
+      <div class="field">
+        <label for="password2">Confirm password</label>
+        <input class="input--tall" id="password2" name="password2" type="password" autocomplete="new-password" maxlength="72" <%- field === 'password2' ? 'aria-invalid="true" aria-describedby="setup-msg" autofocus' : '' %>>
+      </div>
+      <button class="btn btn--main btn--block" type="submit">Save and sign in</button>
+    </form>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/bottom', { bare: true, scripts: ['signin.js'] }) %>

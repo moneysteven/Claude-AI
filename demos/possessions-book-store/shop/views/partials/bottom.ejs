@@ -71,6 +71,20 @@
   </form>
 </dialog>
 <% } %>
+<% if (sharedDevice) { %>
+<%# the shared counter tablet: the warning before signing out in the middle of a sale (ui.js) %>
+<dialog class="dialog" id="idle" aria-labelledby="idle-h" aria-describedby="idle-p">
+  <div class="dialog__body">
+    <h2 id="idle-h">Still there?</h2>
+    <p id="idle-p">This tablet signs out after 5 minutes without use. A sale is in progress, so you are still signed in. Finish the sale, or sign out so the next person can sign in. The sale is kept.</p>
+  </div>
+  <div class="dialog__actions">
+    <form method="post" action="/staff/switch"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="reason" value="idle"><button class="btn btn--secondary" type="submit">Sign out now</button></form>
+    <button class="btn btn--main" type="button" data-idle-stay>Keep working</button>
+  </div>
+</dialog>
+<form method="post" action="/staff/switch" data-idle-form hidden><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="reason" value="idle"></form>
+<% } %>
 <% } else if (glassB) { %>
 </main>
 <% } else { %>

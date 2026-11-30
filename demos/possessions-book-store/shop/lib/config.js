@@ -41,6 +41,9 @@ const config = {
   storePaymentMethods: (env.STORE_PAYMENT_METHODS || 'Cash,Card').split(',').map((m) => m.trim()).filter(Boolean),
 
   owner: { username: env.OWNER_USERNAME || '', password: env.OWNER_PASSWORD || '', name: env.OWNER_NAME || 'Owner' },
+  // [Owner to fill in: bookstore email] the one shop email every staff member signs in with
+  // (not automatically the public contact email). The owner can change it later under More > Staff.
+  staffSigninEmail: String(env.STAFF_SIGNIN_EMAIL || '').trim().toLowerCase(),
 
   shop: {
     name: 'Possessions Book Store',

@@ -59,7 +59,7 @@ function today(db, cfg) {
   const t0 = jmDayStartIso(jmToday());
   const s = finance.summary(db, jmToday(), jmToday());
   const b = orders.board(db);
-  const team = staffLib.onTheClock(db).map((x) => ({ ...x, first: staffLib.firstName(x.name), initials: staffLib.initials(x.name), since: clock(x.clock_in) }));
+  const team = staffLib.onTheClock(db).map((x) => ({ ...x, first: staffLib.callName(x.name), initials: staffLib.initials(x.name), since: clock(x.clock_in) }));
   return { sales: s, t0, waiting: { fresh: b.fresh.length, preparing: b.preparing.length, ready: b.ready.length, total: b.toPrepare.length + b.ready.length }, team };
 }
 function week(db) {

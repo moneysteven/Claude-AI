@@ -36,7 +36,7 @@
 <% } %>
 </head>
 <% if (glass) { %>
-<body class="g">
+<body class="g"<%- signed && !bareGlass && sharedDevice ? ' data-shared' : '' %>>
 <a class="skip" href="#main">Skip to content</a>
 <% if (bareGlass) { %>
 <main id="main" tabindex="-1">
@@ -51,16 +51,17 @@
     <button class="searchbtn" type="button" data-search-open aria-keyshortcuts="Control+K Meta+K"><%- icon('search') %><span class="searchbtn__text">Search</span><kbd data-kbd aria-hidden="true">Ctrl K</kbd></button>
     <button class="icon-btn mode-btn" type="button" data-mode-toggle aria-label="Switch between day and evening"><span class="sun"><%- icon('sun') %></span><span class="moon"><%- icon('moon') %></span></button>
     <a class="site-link" href="/" target="_blank" rel="noopener"><%- icon('external') %><span class="site-link__text">Website ↗</span><span class="sr-only"> (opens in a new tab)</span></a>
+    <% if (sharedDevice) { %><form class="switchbtn" method="post" action="/staff/switch"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn--text" type="submit">Switch person</button></form><% } %>
     <% if (testMode) { %><span class="testmode" tabindex="0" aria-describedby="tm-tip"><i aria-hidden="true"></i><span class="tm-word">Test mode</span><span role="tooltip" id="tm-tip">Online payments are practice only. No real money is taken.</span></span><% } %>
     <details class="menu">
       <summary aria-label="Account menu, <%= me.first %>"><span class="avatar" aria-hidden="true"><%= me.initials %></span></summary>
       <div class="menu__list">
         <div class="menu__who"><b><%= user.name %></b><span class="meta"><%= roleLabel(user) %> · <%= me.shift ? 'On shift since ' + clock(me.shift.clock_in) : 'Not clocked in' %></span></div>
         <a href="/staff/shift"><%- icon('clock') %>My shift</a>
-        <a href="/staff/account"><%- icon('user') %>My account</a>
+        <a href="/staff/profile"><%- icon('user') %>My profile</a>
         <button type="button" data-keys-open><%- icon('info') %>Keyboard shortcuts</button>
         <% if (me.shift) { %><button type="button" data-finish-open><%- icon('logout') %>Clock out</button><% } else { %><form method="post" action="/staff/shift"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="action" value="in"><input type="hidden" name="back" value="<%= path %>"><button type="submit"><%- icon('clock') %>Clock in</button></form><% } %>
-        <form method="post" action="/staff/logout"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit"><%- icon('lock') %>Sign out</button></form>
+        <form method="post" action="/staff/switch"><input type="hidden" name="_csrf" value="<%= csrf %>"><button type="submit"><%- icon('lock') %>Switch person</button></form>
       </div>
     </details>
   </div>

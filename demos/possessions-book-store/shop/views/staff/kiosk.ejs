@@ -1,3 +1,5 @@
+<%# RETIRED: the name-tile clock-in kiosk (staff ID and PIN pad). Nothing renders this view any more:
+    /staff/clock forwards to Sign in. Kept so the code is not lost; staff_no and pin_hash stay in the database. %>
 <%- include('../partials/top', { bare: true }) %>
 <%
   const nowIso = new Date().toISOString();

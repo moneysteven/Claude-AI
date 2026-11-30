@@ -20,16 +20,16 @@ next step. `README-STAFF-APP.md` has the full map of who sees what.
 | Finance | Home · Money · Invoices · Cash-up · Reports · More | Today · Needs you · This week |
 | HR | Home · Team · Schedule · Time off · My shift · More | Needs you · On shift now · This week’s hours |
 
-Everyone also has **My shift** (breaks, hours, schedule, time off), **Clock out** in the
-account menu, **Announcements** (one quiet line on Home when there is a new one) and search
+Everyone also has **My shift** (breaks, hours, schedule, time off, Clock out and Switch
+person), **My profile**, **Clock out** and **Switch person** in the account menu, **Announcements** (one quiet line on Home when there is a new one) and search
 (⌘K or Ctrl K).
 
 **Returns:** the counter and customer service can start a return. A manager or the owner
 approves it before any money goes back, unless the owner ticks "Can refund returns without
-the manager" for that person in Staff accounts.
+the manager" for that person under More › Staff.
 
 **Older accounts:** accounts from before roles keep working ("counter" becomes Counter,
-"stock" becomes Stock). The owner can change anyone's role in **Staff accounts**.
+"stock" becomes Stock). The owner can change anyone's role in **More › Staff**.
 
 ## What each tool does
 
@@ -112,27 +112,54 @@ npm run seed:demo -- --orders
 npm start
 ```
 
-Open http://localhost:3000/staff/clock. All demo data is fictional and marked "(demo)";
-supplier names start with "Demo supplier".
+Open http://localhost:3000/staff/signin. All demo data is fictional and marked "(demo)";
+supplier names start with "Demo supplier". Everyone signs in with the shop email
+(`shop@example.com` in the demo, a reserved example address) and their own password:
 
-| Demo account | Kiosk ID | PIN | Role |
-| --- | --- | --- | --- |
-| Owner | 1000 | 1000 | Owner |
-| Keisha (demo) | 1001 | 1111 | Cashier |
-| Andre (demo) | 1002 | 2222 | Order fulfillment |
-| Tanisha (demo) | 1003 | 3333 | Inventory |
-| Manager (demo) | 1004 | 4444 | Store manager |
-| Buyer (demo) | 1005 | 5555 | Purchasing |
-| Support (demo) | 1006 | 6666 | Customer service |
-| Accounts (demo) | 1007 | 7777 | Finance |
-| HR (demo) | 1008 | 8888 | HR |
+| Demo person | Password (demo only) | Role |
+| --- | --- | --- |
+| Owner | `owner-demo` | Owner |
+| Keisha (demo) | `keisha-demo` | Counter (cashier) |
+| Andre (demo) | `andre-demo` | Counter (online orders) |
+| Tanisha (demo) | `tanisha-demo` | Stock |
+| Manager (demo) | `manager-demo` | Store manager |
+| Buyer (demo) | `buyer-demo` | Purchasing |
+| Support (demo) | `support-demo` | Customer service |
+| Accounts (demo) | `accounts-demo` | Finance |
+| HR (demo) | `hrdesk-demo` | HR |
 
-Password sign-in (for the owner's settings) is unchanged: `owner` / `change-me-now-please`
-in development, and `staff-demo-pass` for the demo staff usernames above.
+Greetings drop "(demo)": Keisha sees "Welcome, Keisha". Replace the demo people and demo
+passwords before the shop uses this with customers.
+
+## Signing in
+
+- **Sign in** (`/staff/signin`): the shop email and your own password. The password says who
+  you are, so passwords are unique among active staff. It is checked against every active
+  person's bcrypt hash, always all of them; if two ever matched, nobody is signed in and the
+  screen says "Please ask the owner to reset your sign-in." Signing in clocks you in, then
+  Welcome ("Welcome back" if you were already on shift) holds 1.5 seconds and opens your Home.
+- **5 wrong tries** on one device lock its Sign-in button for 5 minutes. A device is the
+  `pbs_dev` cookie; a looser limit per network address stops someone clearing cookies.
+- **First-time setup**: the owner adds a person under **More › Staff** with their name and
+  role, and gets a one-time code (and link) to read out or show. It works once and expires after
+  48 hours. The person chooses the name they want to be called and their own password.
+- **Reset** gives a new code and stops the old password at once. **Deactivate** stops the
+  password signing in; past clock-ins and actions stay in the log.
+- **My profile** (account menu): your name, your own password, and whether this device is the
+  shared counter tablet.
+- **The shared counter tablet** shows "Switch person" in the top bar and signs out after 5
+  minutes without use (it warns first, and waits, if a sale is in progress). A device becomes
+  the counter tablet the first time a counter person signs in on it, or when ticked on My
+  profile. Switch person never clocks anyone out; Clock out is separate.
+- Retired: the name-tile kiosk, the staff ID field, the PIN pad and the username sign-in.
+  `/staff/clock` and `/staff/login` lead to Sign in; `users.staff_no` and `users.pin_hash` stay
+  in the database, unused. Older scrypt password hashes still work and become bcrypt at the
+  next sign-in.
 
 ## Owner to fill in
 
-- Staff names, roles, kiosk IDs and PINs (Staff accounts)
+- The bookstore sign-in email, and real staff names and roles (**More › Staff**). Each real
+  person sets their own display name and password with their setup code
 - Who may refund returns without the manager
 - The ways customers can pay at the counter: `STORE_PAYMENT_METHODS` (default `Cash,Card`)
 - The usual cash float (entered at each cash-up)

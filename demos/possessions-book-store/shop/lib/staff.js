@@ -1,10 +1,12 @@
-// Staff kiosk: staff numbers and PINs, clock in/out, breaks, hours and timesheets.
-// PINs are hashed on the server (scrypt, like passwords). The browser never sees them:
-// it sends the number and PIN once and gets a normal signed-in session back.
+// Clock in/out, breaks, hours and timesheets. Signing in (shop email and own password) clocks in.
+// Retired: the kiosk's staff numbers and PINs (kioskStaff, setPin, checkPin). Their data stays in
+// users.staff_no and users.pin_hash, unused; nothing signs in with them any more.
 const { tx, logEvent } = require('./db');
 const { hashPassword, verifyPassword } = require('./auth');
 const { now, jmDay, jmToday, jmDayStartIso, addDays } = require('./util');
 
+// the name a person chose to be called (their display name), without the "(demo)" mark
+const callName = (name) => String(name || '').replace(/\s*\(demo\)\s*$/i, '').trim();
 const firstName = (name) => String(name || '').replace(/\s*\(demo\)\s*$/i, '').trim().split(/\s+/)[0] || '';
 const initials = (name) => String(name || '').replace(/\s*\(demo\)\s*$/i, '').trim().split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase();
 const DUTIES = require('./roles').STAFF_ROLES; // the staff jobs (lib/roles.js)
@@ -61,7 +63,7 @@ function clockIn(db, user) {
     const cur = openShift(db, user.id);
     if (cur) return { shift: cur, already: true };
     const r = db.prepare('INSERT INTO shifts (user_id, clock_in) VALUES (?, ?)').run(user.id, now());
-    logEvent(db, { type: 'shift.in', user: user.name });
+    logEvent(db, { type: 'shift.in', user: user.name, userId: user.id });
     return { shift: db.prepare('SELECT * FROM shifts WHERE id = ?').get(r.lastInsertRowid), already: false };
   });
 }
@@ -75,7 +77,7 @@ function clockOut(db, user, { note = '', drawerCents = null } = {}) {
     const t = now();
     if (b) db.prepare('UPDATE breaks SET end_at = ? WHERE id = ?').run(t, b.id);
     db.prepare('UPDATE shifts SET clock_out = ?, handover_note = ?, drawer_cents = ? WHERE id = ?').run(t, note, drawerCents, cur.id);
-    logEvent(db, { type: 'shift.out', user: user.name, detail: [note && `Note: ${note.slice(0, 120)}`, drawerCents != null && `Drawer counted: ${require('./util').money(drawerCents)}`].filter(Boolean).join(' · ') });
+    logEvent(db, { type: 'shift.out', user: user.name, userId: user.id, detail: [note && `Note: ${note.slice(0, 120)}`, drawerCents != null && `Drawer counted: ${require('./util').money(drawerCents)}`].filter(Boolean).join(' · ') });
     return db.prepare('SELECT * FROM shifts WHERE id = ?').get(cur.id);
   });
 }
@@ -85,7 +87,7 @@ function startBreak(db, user) {
     if (!cur) throw new Error('Clock in first.');
     if (openBreak(db, cur.id)) return;
     db.prepare('INSERT INTO breaks (shift_id, start_at) VALUES (?, ?)').run(cur.id, now());
-    logEvent(db, { type: 'break.start', user: user.name });
+    logEvent(db, { type: 'break.start', user: user.name, userId: user.id });
   });
 }
 function endBreak(db, user) {
@@ -94,7 +96,7 @@ function endBreak(db, user) {
     const b = cur && openBreak(db, cur.id);
     if (!b) return;
     db.prepare('UPDATE breaks SET end_at = ? WHERE id = ?').run(now(), b.id);
-    logEvent(db, { type: 'break.end', user: user.name });
+    logEvent(db, { type: 'break.end', user: user.name, userId: user.id });
   });
 }
 
@@ -174,6 +176,6 @@ function timesheet(db, weekOf = jmToday()) {
 }
 
 module.exports = {
-  DUTIES, firstName, initials, kioskStaff, byStaffNo, setPin, checkPin, lockedFor,
+  DUTIES, callName, firstName, initials, kioskStaff, byStaffNo, setPin, checkPin, lockedFor,
   openShift, openBreak, clockIn, clockOut, startBreak, endBreak, myShift, todaySoFar, handovers, onTheClock, timesheet, weekDays, hoursOnDay, jmDay,
 };
