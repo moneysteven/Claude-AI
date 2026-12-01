@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react'
 
-const S = (p: SVGProps<SVGSVGElement>) => ({ width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true, ...p })
+const S = (p: SVGProps<SVGSVGElement>) => ({ width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true, ...p })
 
 export const IToday = (p: SVGProps<SVGSVGElement>) => <svg {...S(p)}><path d="M4 13a8 8 0 1 1 16 0" /><path d="M12 13l4-4" /><path d="M4 17h16" /></svg>
 export const ISell = (p: SVGProps<SVGSVGElement>) => <svg {...S(p)}><path d="M4 5h2l2.2 10.2a2 2 0 0 0 2 1.6h6.6a2 2 0 0 0 2-1.5L20 9H7" /><circle cx="10" cy="20" r="1.2" /><circle cx="17" cy="20" r="1.2" /></svg>
@@ -27,3 +27,7 @@ export const IPrinter = (p: SVGProps<SVGSVGElement>) => <svg {...S(p)}><path d="
 export const ISpark = (p: SVGProps<SVGSVGElement>) => <svg {...S(p)}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" /></svg>
 export const IUser = (p: SVGProps<SVGSVGElement>) => <svg {...S(p)}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
 export const IBarcode = (p: SVGProps<SVGSVGElement>) => <svg {...S(p)}><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12" /></svg>
+export const IGlobe = (p: SVGProps<SVGSVGElement>) => <svg {...S(p)}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+export const IArrowUpRight = (p: SVGProps<SVGSVGElement>) => <svg {...S(p)}><path d="M7 17 17 7M8 7h9v9" /></svg>
+export const IPin = (p: SVGProps<SVGSVGElement>) => <svg {...S(p)}><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+export const IBox = (p: SVGProps<SVGSVGElement>) => <svg {...S(p)}><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5Z" /><path d="m3 7.5 9 4.5 9-4.5M12 12v9" /></svg>

@@ -1,7 +1,7 @@
 # Negril Auto Control Centre (dashboard)
 
 Owner and staff dashboard for the Negril Auto website: live quotes, point of sale, stock, customers and reports.
-React 19 + Vite 8 + TypeScript + Tailwind 4 + Supabase JS + Motion + Recharts. Installable PWA. Free tools only.
+React 19 + Vite 8 + TypeScript + Tailwind 4 + Supabase JS + Motion + Recharts. Type: Geist (SIL Open Font License, `public/fonts`). Installable PWA. Free tools only.
 
 ## Connection
 `.env` (copy of `.env.example`) holds the **publishable** key only:

@@ -3,13 +3,13 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { useApp } from '../lib/store'
 import { jmd } from '../lib/format'
-import { IX } from './icons'
+import { IArrowUpRight, IX } from './icons'
 
 export const EASE = [0.22, 1, 0.36, 1] as const
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** money and counts roll up from the previous value over 600 ms */
-export function CountUp({ value, money = false, className = '' }: { value: number; money?: boolean; className?: string }) {
+export function CountUp({ value, money = false, className = '' }: { value: number; money?: boolean; className?: string }) {  // proportional figures: these stand alone, they don't sit in columns
   const [shown, setShown] = useState(value)
   const from = useRef(value)
   useEffect(() => {
@@ -20,21 +20,25 @@ export function CountUp({ value, money = false, className = '' }: { value: numbe
     raf = requestAnimationFrame(tick)
     return () => { cancelAnimationFrame(raf); from.current = end }
   }, [value])
-  return <span className={`num ${className}`}>{money ? jmd(shown) : Math.round(shown).toLocaleString('en-US')}</span>
+  if (!money) return <span className={className}>{Math.round(shown).toLocaleString('en-US')}</span>
+  const m = jmd(shown), dot = m.lastIndexOf('.')
+  return <span className={className}>{dot > 0 ? <>{m.slice(0, dot)}<span className="opacity-40">{m.slice(dot)}</span></> : m}</span>
 }
 
-export function Tile({ label, children, hint, tone, pulseKey, onClick, span = 'col-span-6 lg:col-span-4 xl:col-span-3', index = 0 }:
-  { label: string; children: ReactNode; hint?: ReactNode; tone?: 'warn' | 'bad'; pulseKey?: number; onClick?: () => void; span?: string; index?: number }) {  // spans follow lg (content width), since the sidebar takes 240px from md up
+export function Tile({ label, children, hint, tone, pulseKey, onClick, icon, span = 'col-span-6 lg:col-span-4 xl:col-span-3', index = 0 }:
+  { label: string; children: ReactNode; hint?: ReactNode; tone?: 'warn' | 'bad'; pulseKey?: number; onClick?: () => void; icon?: ReactNode; span?: string; index?: number }) {  // spans follow lg (content width), since the sidebar takes 240px from md up
   const [pulse, setPulse] = useState(false)
   const first = useRef(true)
   useEffect(() => { if (first.current) { first.current = false; return } if (pulseKey) { setPulse(true); const t = setTimeout(() => setPulse(false), 950); return () => clearTimeout(t) } }, [pulseKey])
   const Comp = onClick ? motion.button : motion.div
   return (
-    <Comp type={onClick ? 'button' : undefined} onClick={onClick} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .32, ease: EASE, delay: Math.min(index, 5) * .04 }}
-      className={`card ${span} p-4 sm:p-5 text-left ${onClick ? 'cursor-pointer hover:border-white/15 hover:bg-white/[.04] transition-colors' : ''} ${pulse ? 'pulse-ring' : ''}`}>
-      <div className="text-[.68rem] font-extrabold tracking-[.16em] uppercase text-muted">{label}</div>
-      <div className={`mt-2 display text-[1.35rem] sm:text-[1.6rem] xl:text-[1.75rem] whitespace-nowrap ${tone === 'warn' ? 'text-amber' : tone === 'bad' ? 'text-brand-hi' : ''}`}>{children}</div>
-      {hint && <div className="mt-1.5 text-[.8rem] text-muted">{hint}</div>}
+    <Comp type={onClick ? 'button' : undefined} onClick={onClick} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .36, ease: EASE, delay: Math.min(index, 6) * .045 }}
+      className={`group card ${span} p-4 sm:p-5 text-left flex flex-col min-h-[124px] ${onClick ? 'cursor-pointer transition-colors hover:border-white/[.14]' : ''} ${pulse ? 'pulse-ring' : ''}`}>
+      {(icon || onClick) && <span className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 w-8 h-8 rounded-[10px] grid place-items-center bg-white/[.04] text-faint ring-1 ring-inset ring-white/[.06] transition-colors group-hover:text-text" aria-hidden="true">
+        {onClick ? <IArrowUpRight width={16} height={16} className="transition-transform duration-200 group-hover:translate-x-px group-hover:-translate-y-px" /> : icon}</span>}
+      <div className="text-[.8125rem] font-medium text-muted pr-10">{label}</div>
+      <div className={`mt-auto pt-4 display text-[1.75rem] sm:text-[2rem] whitespace-nowrap ${tone === 'warn' ? 'text-amber' : tone === 'bad' ? 'text-brand-hi' : ''}`}>{children}</div>
+      {hint && <div className="mt-1.5 text-[.8rem] text-faint">{hint}</div>}
     </Comp>
   )
 }
@@ -91,12 +95,12 @@ export function ErrorNote({ error, retry }: { error: string; retry?: () => void 
 
 export function PageHeader({ title, crumbs = [], action, children }: { title: string; crumbs?: string[]; action?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-x-6 gap-y-3 mb-6">
+    <header className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-x-6 gap-y-4 mb-7 sm:mb-8">
       <div className="min-w-0 flex-1">
-        <nav aria-label="Breadcrumb" className="text-[.72rem] text-faint font-semibold tracking-wide mb-1.5">
+        <nav aria-label="Breadcrumb" className="text-[.78rem] text-faint font-medium mb-2">
           <ol className="flex flex-wrap gap-1.5"><li>Negril Auto</li>{crumbs.map(c => <li key={c} className="flex gap-1.5"><span aria-hidden="true">/</span>{c}</li>)}<li className="flex gap-1.5 text-muted"><span aria-hidden="true">/</span>{title}</li></ol>
         </nav>
-        <h1 className="display text-[1.45rem] sm:text-[2.1rem] break-words">{title}</h1>
+        <h1 className="display text-[2rem] sm:text-[2.75rem] tracking-[-.045em] break-words bg-gradient-to-b from-white from-40% to-white/60 bg-clip-text text-transparent pb-1">{title}</h1>
         {children}
       </div>
       {action && <div className="flex gap-2 flex-wrap">{action}</div>}
@@ -163,3 +167,52 @@ export function Toasts() {
 
 export const StockBadge = ({ qty, reorder }: { qty: number; reorder: number }) =>
   qty <= 0 ? <span className="badge badge-bad">Out</span> : qty <= reorder ? <span className="badge badge-warn">Low · {qty}</span> : <span className="badge badge-ok">In stock · {qty}</span>
+
+/** One whole split into parts (payment methods): a tall segmented bar, share printed inside when it fits, legend with amounts below.
+ *  Colours follow the method, never its rank; validated for colour-blind separation on the dark surface. */
+export const PAY_COLOR: Record<string, string> = { cash: '#E5484D', card_terminal: '#338CED', bank_transfer: '#D28E05', lynk: '#00A888', mixed: '#9887EF' }
+const PAY_ORDER = ['cash', 'card_terminal', 'bank_transfer', 'lynk', 'mixed']
+export function SegmentBar({ data, label }: { data: { key: string; label: string; value: number }[]; label: string }) {
+  const rank = (k: string) => { const i = PAY_ORDER.indexOf(k); return i < 0 ? 99 : i }
+  const rows = [...data].filter(d => d.value > 0).sort((a, b) => rank(a.key) - rank(b.key))
+  const total = rows.reduce((a, d) => a + d.value, 0) || 1
+  const pct = (v: number) => Math.round((v / total) * 100)
+  return (
+    <div>
+      <div role="img" aria-label={`${label}: ${rows.map(d => `${d.label} ${jmd(d.value)} (${pct(d.value)}%)`).join(', ')}`} className="flex h-7 gap-[2px]">
+        {rows.map(d => <div key={d.key} title={`${d.label}: ${jmd(d.value)} (${pct(d.value)}%)`} style={{ flexGrow: d.value, flexBasis: 0, background: PAY_COLOR[d.key] || '#8A8A91' }}
+          className={`min-w-[3px] rounded-[4px] flex items-center px-2 text-[.72rem] font-semibold whitespace-nowrap ${d.key === 'bank_transfer' ? 'text-[#0B0B0B]' : 'text-white'}`}>{pct(d.value) >= 14 ? `${pct(d.value)}%` : ''}</div>)}
+      </div>
+      <ul className="mt-4 grid gap-2 text-sm">{rows.map(d => <li key={d.key} className="flex items-center gap-2.5">
+        <span className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: PAY_COLOR[d.key] || '#8A8A91' }} aria-hidden="true" />
+        <span className="flex-1">{d.label}</span><span className="text-faint num">{pct(d.value)}%</span><span className="num w-28 text-right">{jmd(d.value)}</span></li>)}</ul>
+    </div>
+  )
+}
+
+/** Column chart for one series (today's sales by hour), plain HTML so the first screen never waits for a chart library.
+ *  One colour, columns capped at 24px with 4px rounded tops on a hairline baseline, clean compact ticks, hover tooltip per column. */
+const niceMax = (v: number) => { if (v <= 0) return 1000; const raw = v / 4, mag = 10 ** Math.floor(Math.log10(raw)), n = raw / mag; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag * 4 }
+const compactNum = (v: number) => (v >= 1_000_000 ? `${+(v / 1_000_000).toFixed(1)}M` : v >= 1000 ? `${+(v / 1000).toFixed(1)}K` : String(Math.round(v)))
+export function HourBars({ data, height = 230, label = 'Sales by hour' }: { data: { label: string; value: number }[]; height?: number; label?: string }) {
+  const max = niceMax(Math.max(0, ...data.map(d => d.value))), ticks = [0, .25, .5, .75, 1].map(k => k * max)
+  const animate = !reducedMotion()
+  return (
+    <div role="img" aria-label={`${label}: ${data.filter(d => d.value).map(d => `${d.label} ${jmd(d.value)}`).join(', ') || 'no sales yet'}`} className="relative select-none" style={{ height }}>
+      <div className="absolute left-10 right-0 top-2 bottom-7">
+        {ticks.map(t => <div key={t} className="absolute inset-x-0 border-t border-white/[.06]" style={{ bottom: `${(t / max) * 100}%` }} aria-hidden="true">
+          <span className="absolute -left-10 w-8 text-right -translate-y-1/2 text-[11px] text-faint num">{compactNum(t)}</span></div>)}
+        <div className="absolute inset-0 flex items-end" aria-hidden="true">
+          {data.map((d, i) => { const pct = (d.value / max) * 100
+            return <div key={d.label} className="group relative flex-1 h-full flex items-end justify-center px-[3px]">
+              <span className="absolute inset-x-0.5 inset-y-0 rounded-md bg-white/0 group-hover:bg-white/[.04] transition-colors" />
+              <span className="relative w-full max-w-6 rounded-t-[4px] bg-[#E5484D] origin-bottom" style={{ height: `${pct}%`, animation: animate && d.value ? `grow .7s cubic-bezier(.22,1,.36,1) ${i * 35}ms both` : undefined }} />
+              <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-10 whitespace-nowrap rounded-[10px] px-2.5 py-1.5 text-xs bg-[#1a1b1e]/95 ring-1 ring-white/10 shadow-xl opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-[opacity,transform] duration-150"
+                style={{ bottom: `calc(${pct}% + 8px)` }}><span className="text-muted">{d.label}</span> <span className="font-semibold">{jmd(d.value)}</span></span>
+            </div> })}
+        </div>
+      </div>
+      <div className="absolute left-10 right-0 bottom-0 h-5 flex" aria-hidden="true">{data.map((d, i) => <span key={d.label} className="flex-1 text-center text-[11px] text-faint">{i % 2 === 0 || data.length <= 8 ? d.label : ''}</span>)}</div>
+    </div>
+  )
+}

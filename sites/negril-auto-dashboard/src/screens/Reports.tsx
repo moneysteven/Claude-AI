@@ -5,11 +5,10 @@ import { navigate, useRoute } from '../lib/router'
 import { addDays, download, errInfo, fmtDateTime, jmd, PAY_LABEL, round2, startOfDayJM, toCsv, uuid, ymdJM } from '../lib/format'
 import { printReceipt } from '../lib/receipt'
 import type { CashSession, Part, Payment, Quote, Sale, SaleItem, SiteEvent, Staff } from '../lib/types'
-import { CountUp, ErrorNote, PageHeader, Sheet, Skeleton, Tacho, Tile, WhenVisible } from '../components/ui'
+import { CountUp, ErrorNote, PageHeader, SegmentBar, Sheet, Skeleton, Tacho, Tile, WhenVisible } from '../components/ui'
 import { IDownload, IPrinter } from '../components/icons'
 
 const MoneyBars = lazy(() => import('../components/Charts').then(m => ({ default: m.MoneyBars })))
-const SplitPie = lazy(() => import('../components/Charts').then(m => ({ default: m.SplitPie })))
 
 interface Data { sales: Sale[]; items: SaleItem[]; costs: Record<string, number | null> | null; payments: Payment[]; quotes: Quote[]; events: SiteEvent[]; drawers: CashSession[]; staff: Staff[]; parts: Part[] }
 const PRESETS = [['today', 'Today'], ['yesterday', 'Yesterday'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['month', 'This month']] as const
@@ -60,7 +59,7 @@ export default function Reports() {
     const ev = d.data.events, sess = (types: string[]) => new Set(ev.filter(e => types.includes(e.event_type)).map(e => e.session_id || 'x' + e.id)).size
     const funnel = [['Website visits', sess(['page_view'])], ['Looked at parts', sess(['part_opened', 'search', 'department_filter'])], ['Sent a quote request', ev.filter(e => e.event_type === 'quote_sent').length],
       ['Quote won (sale)', qs.filter(q => q.source === 'website' && q.status === 'won' && inRange(q.closed_at || q.status_changed_at)).length]] as [string, number][]
-    return { sales, items, total, profit, costMissing, days, best: [...best.values()].sort((a, b) => b.qty - a.qty).slice(0, 10), slow, pay: [...pay.entries()].map(([k, v]) => ({ label: PAY_LABEL[k] || k, value: round2(v) })),
+    return { sales, items, total, profit, costMissing, days, best: [...best.values()].sort((a, b) => b.qty - a.qty).slice(0, 10), slow, pay: [...pay.entries()].map(([k, v]) => ({ key: k, label: PAY_LABEL[k] || k, value: round2(v) })),
       byStaff: [...byStaff.entries()].map(([id, v]) => ({ name: d.data!.staff.find(s => s.id === id)?.name || 'Staff', ...v })).sort((a, b) => b.total - a.total), newQ: newQ.length, closed: closed.length, wonQ, funnel }
   }, [d.data, from, to, fromIso, toIso, settings?.sample_data_enabled])
 
@@ -100,8 +99,7 @@ export default function Reports() {
         <div className="grid grid-cols-12 gap-4 mt-4">
           <section className="card col-span-12 xl:col-span-8 p-5"><h2 className="label mb-2">Sales by day</h2><WhenVisible height={220}><Suspense fallback={<Skeleton className="h-[220px]" />}><MoneyBars id={`rep-days-${from}-${to}`} data={r.days} /></Suspense></WhenVisible></section>
           <section className="card col-span-12 xl:col-span-4 p-5"><h2 className="label mb-2">Payment methods</h2>
-            {r.pay.length ? <><WhenVisible height={200}><Suspense fallback={<Skeleton className="h-[200px]" />}><SplitPie id={`rep-pay-${from}-${to}`} data={r.pay} /></Suspense></WhenVisible>
-              <ul className="grid gap-1 text-sm mt-2">{r.pay.map(p => <li key={p.label} className="flex justify-between"><span>{p.label}</span><span className="num">{jmd(p.value)}</span></li>)}</ul></> : <p className="text-sm text-muted">No payments in this range.</p>}</section>
+            {r.pay.length ? <SegmentBar data={r.pay} label="Payment methods" /> : <p className="text-sm text-muted">No payments in this range.</p>}</section>
           <List title="Best-selling parts" empty="No sales in this range." rows={r.best.map(b => [`${b.name}`, `${b.qty} sold · ${jmd(b.revenue)}`])} />
           <List title="Slow movers (in stock, not sold in this range)" empty="Everything in stock sold at least once." rows={r.slow.map(p => [p.name, `${p.stock_qty} in stock`])} />
           <List title="Sales by staff" empty="No sales in this range." rows={r.byStaff.map(s => [s.name, `${s.n} · ${jmd(s.total)}`])} />
@@ -111,11 +109,11 @@ export default function Reports() {
               <div className="h-2 rounded-full bg-white/5 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.max(2, (n / max) * 100)}%`, background: i === 3 ? '#5FE08A' : '#D21F26', opacity: 1 - i * .12 }} /></div></li> })}</ol></section>
           <section className="card col-span-12 p-5"><h2 className="label mb-3">Sales in this range</h2>
             {d.data!.sales.length === 0 ? <p className="text-sm text-muted">No sales in this range.</p> : <div className="scroll-x relative max-h-[420px] overflow-y-auto"><table className="w-full text-sm min-w-[640px]">
-              <thead className="text-left text-xs text-muted uppercase tracking-wider sticky top-0 bg-[#1A1C20]"><tr><th className="py-2">Receipt</th><th>When</th><th>Paid by</th><th className="text-right">Total</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <thead className="text-left text-xs text-muted uppercase tracking-wider sticky top-0 bg-[#111214]"><tr><th className="py-2">Receipt</th><th>When</th><th>Paid by</th><th className="text-right">Total</th><th className="pl-5">Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>{d.data!.sales.filter(s => settings?.sample_data_enabled !== false || !s.is_sample).map(s => <tr key={s.id} className="border-t border-line">
                 <td className="py-2 num">#{s.receipt_no}{s.is_sample && <span className="badge badge-warn ml-1.5">Sample</span>}</td><td>{fmtDateTime(s.sold_at)}</td><td>{PAY_LABEL[s.payment_method]}</td>
                 <td className="text-right num font-semibold">{jmd(s.total)}</td>
-                <td>{s.status === 'paid' ? <span className="badge badge-ok">Paid</span> : <span className="badge badge-bad">{s.status.replace('_', ' ')}</span>}</td>
+                <td className="pl-5">{s.status === 'paid' ? <span className="badge badge-ok">Paid</span> : <span className="badge badge-bad">{s.status.replace('_', ' ')}</span>}</td>
                 <td className="text-right whitespace-nowrap">{can.voidRefund && s.status === 'paid' && <><button className="btn btn-quiet btn-sm" onClick={() => setAct({ sale: s, kind: 'refund' })}>Refund</button>
                   <button className="btn btn-quiet btn-sm ml-1" onClick={() => setAct({ sale: s, kind: 'void' })}>Void</button></>}</td></tr>)}</tbody></table></div>}</section>
           <section className="card col-span-12 p-5"><h2 className="label mb-3">Cash drawer</h2>

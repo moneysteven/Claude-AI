@@ -10,7 +10,7 @@ function Brand() {
   return (
     <div className="grid justify-items-center gap-3 mb-8">
       <div className="sweep rounded-lg px-2 py-1"><img src="./brand/logo-white.png" width={220} height={93} alt="Negril Auto Sales and Rentals Ltd" /></div>
-      <div className="label">Control Centre</div>
+      <div className="eyebrow">Control Centre</div>
     </div>
   )
 }
