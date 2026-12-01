@@ -1,4 +1,4 @@
-# Blake Parts Shop: website
+# Negril Auto: website
 
 A one-page site for an auto parts shop (engine parts, headlights, suspension). Plain HTML, CSS and JS with no build step: open `index.html` or upload the folder to any static host.
 
@@ -16,7 +16,7 @@ A one-page site for an auto parts shop (engine parts, headlights, suspension). P
 
 ## Common edits
 - **Contact details and hours:** fill in `BIZ` at the top of `js/main.js`. The modal, the visit card, the footer, the floating button, the Open now / Closed badge and the Google Map all switch on automatically. For example: `phone: '(876) 555-1234', tel: '18765551234', whatsapp: '18765551234'`, `hours: { mon: [['08:00','17:00']], ... }`.
-- **Business name:** replace "Blake Parts Shop" in `index.html` (title, meta, logo, headings, footer) and in `BIZ.name`.
+- **Business name:** replace "Negril Auto" in `index.html` (title, meta, logo, headings, footer) and in `BIZ.name`.
 - **Catalog:** edit `BIZ.catalog`. Each item is `{ name, desc, category, tag?, price? }`. Categories become the filter chips. If you add a `price`, it replaces the "Ask" button.
 - **Colours:** change `--brand` (safety orange), `--gold` (yellow) and `--steel` in `css/styles.css`.
 - **Photos:** drop new files in a folder and run `python3 tools/optimize_images.py <folder> assets/img`, then update the `<picture>` paths in `index.html`.

@@ -15,12 +15,45 @@
     "_source/under-hood.mp4": "https://mixkit.co/free-stock-video/mechanic-in-overalls-working-under-the-hood-of-a-car-13270/"
   },
   "roles": {
-    "hero": ["headlight-red-car 2.6-6.8s", "engine-closeup 1.8-6s", "suspension-underside 4.6-8.8s", "sparks-grinder 3-7.2s"],
+    "hero": [
+      "headlight-red-car 2.6-6.8s",
+      "engine-closeup 1.8-6s",
+      "suspension-underside 4.6-8.8s",
+      "sparks-grinder 3-7.2s"
+    ],
     "intro": "9 beats from mechanic-engine, oil-check, offroad-wheel, headlight-gt, oil-pour, suspension-underside, engine-bay, engine-closeup, sparks-grinder",
-    "team/owner": ["owner-blake (supplied by client)"],
-    "product": ["dept-engine", "dept-headlights", "dept-suspension", "headlight-bulb", "engine-bay", "shocks-struts", "oil-pour", "oil-check"],
-    "action": ["mechanic-engine", "diagnostics", "under-hood", "promo-sparks"],
-    "gallery_loops": ["loop-headlight", "loop-oil", "loop-wheel"]
+    "product": [
+      "dept-engine",
+      "dept-headlights",
+      "dept-suspension",
+      "headlight-bulb",
+      "engine-bay",
+      "shocks-struts",
+      "oil-pour",
+      "oil-check"
+    ],
+    "action": [
+      "mechanic-engine",
+      "diagnostics",
+      "under-hood",
+      "promo-sparks"
+    ],
+    "gallery_loops": [
+      "loop-headlight",
+      "loop-oil",
+      "loop-wheel"
+    ],
+    "background": "dept-headlights (fixed backdrop behind sections below the hero)"
   },
-  "rejected": ["truck on potholes (dull)", "jeep tire portrait clip (too dark)", "defocused city lights (off-topic)", "CGI sports car (not parts)", "dashboard rev clip", "tool drawer clip (low light)"]
+  "rejected": [
+    "truck on potholes (dull)",
+    "jeep tire portrait clip (too dark)",
+    "defocused city lights (off-topic)",
+    "CGI sports car (not parts)",
+    "dashboard rev clip",
+    "tool drawer clip (low light)"
+  ],
+  "removed": [
+    "Photo of Blake (removed at the client's request: the business is Negril Auto)"
+  ]
 }

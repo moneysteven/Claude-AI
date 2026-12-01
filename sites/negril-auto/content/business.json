@@ -1,0 +1,80 @@
+{
+  "name": "Negril Auto",
+  "slug": "negril-auto",
+  "type": "retail",
+  "tagline": [
+    "KEEP IT",
+    "RUNNING."
+  ],
+  "one_liner": "Auto parts: engine, headlights, suspension and more.",
+  "city": "Little London",
+  "region": "Westmoreland",
+  "country": "Jamaica",
+  "timezone": "America/Jamaica",
+  "address": "Bay Road, Little London, Westmoreland, Jamaica",
+  "map_query": "Negril Auto, Bay Road, Little London, Jamaica",
+  "phone": "(876) 955-7861",
+  "phone2": "(876) 542-3007",
+  "whatsapp": "",
+  "email": "",
+  "hours": {
+    "mon": [
+      [
+        "09:00",
+        "17:00"
+      ]
+    ],
+    "tue": [
+      [
+        "09:00",
+        "17:00"
+      ]
+    ],
+    "wed": [
+      [
+        "09:00",
+        "17:00"
+      ]
+    ],
+    "thu": [
+      [
+        "09:00",
+        "17:00"
+      ]
+    ],
+    "fri": [
+      [
+        "09:00",
+        "17:00"
+      ]
+    ],
+    "sat": "Call to confirm",
+    "sun": []
+  },
+  "actions": {
+    "primary": "call",
+    "quote_form": "turns on when WhatsApp or email is added"
+  },
+  "socials": {
+    "facebook": "https://www.facebook.com/negrilauto/"
+  },
+  "sources": [
+    "negrilauto.com/contact-us (search listing; the site now returns 404)",
+    "facebook.com/negrilauto (search listing)",
+    "Bizexposed / Cybo directory listings"
+  ],
+  "catalog": "see js/main.js (BIZ.catalog): common part types in 9 departments, no prices",
+  "currency": "JMD",
+  "logo": "assets/img/logo-mark.svg, logo.png (designed by SSS)",
+  "missing": [
+    "Confirm Saturday hours (sources differ)",
+    "WhatsApp number",
+    "Email",
+    "Confirm what they stock (catalog is a starter list)",
+    "Prices (none shown)",
+    "Real photos of the shop and stock (stock footage used)",
+    "Their real logo, if they have one",
+    "Website domain (negrilauto.com currently shows 'page does not exist')",
+    "DONE BY credit image (done-by-sss.jpg) not in repo: text credit used"
+  ]
+}

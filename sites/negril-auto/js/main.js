@@ -4,15 +4,18 @@
    Hours: 24h "HH:MM" pairs per day, e.g. mon: [['08:00','17:00']]. Empty [] = closed. Leave all empty to hide hours.
    ========================================================================== */
 const BIZ = {
-  name: 'Blake Parts Shop',
-  tz: 'America/Jamaica',              // TODO: confirm the business's time zone
-  phone: '', tel: '',                 // TODO: e.g. phone: '(876) 555-1234', tel: '18765551234'
-  whatsapp: '',                       // TODO: digits only, e.g. '18765551234'
+  // Source: Negril Auto's own website listing and Facebook page (Dec 2026). Saturday hours differ between sources.
+  name: 'Negril Auto',
+  tz: 'America/Jamaica',
+  phone: '(876) 955-7861', tel: '18769557861',
+  phone2: '(876) 542-3007', tel2: '18765423007',
+  whatsapp: '',                       // TODO: digits only, e.g. '18765551234' (turns on WhatsApp buttons and the quote form)
   email: '',                          // TODO
-  address: '',                        // TODO: street, town, parish
-  mapQuery: '',                       // TODO: usually the business name + address
-  hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] },   // TODO
-  socials: { instagram: '', facebook: '', tiktok: '' },                       // TODO
+  address: 'Bay Road, Little London, Westmoreland, Jamaica',
+  mapQuery: 'Negril Auto, Bay Road, Little London, Jamaica',
+  hours: { mon: [['09:00', '17:00']], tue: [['09:00', '17:00']], wed: [['09:00', '17:00']], thu: [['09:00', '17:00']], fri: [['09:00', '17:00']],
+           sat: 'Call to confirm', sun: [] },   // TODO: confirm Saturday (their website says weekdays, a directory says Mon-Sat 9-5)
+  socials: { instagram: '', facebook: 'https://www.facebook.com/negrilauto/', tiktok: '' },
   // Catalog: a starter list of common part types, grouped by department. No prices (ask for a quote).
   // TODO: confirm with the client what they stock. Add `price: 'JMD $...'` to show a price instead of the Ask button.
   catalog: [
@@ -150,12 +153,13 @@ function renderModal() {
   const opt = (href, ic, title, sub, ext) => href
     ? `<a class="opt" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}><span class="opt__ic">${IC[ic]}</span><span><b>${title}</b><small>${esc(sub)}</small></span></a>`
     : `<div class="opt opt--off"><span class="opt__ic">${IC[ic]}</span><span><b>${title}</b><small>${esc(sub)}</small></span></div>`;
-  opts.push(opt(waLink(`Hi ${BIZ.name}, I'm looking for a part.`), 'wa', 'Chat on WhatsApp', BIZ.whatsapp ? 'Send us a message' : 'WhatsApp number coming soon', true));
+  if (BIZ.whatsapp) opts.push(opt(waLink(`Hi ${BIZ.name}, I'm looking for a part.`), 'wa', 'Chat on WhatsApp', 'Send us a message', true));
   opts.push(opt(BIZ.tel && 'tel:+' + BIZ.tel, 'tel', `Call ${esc(BIZ.name)}`, BIZ.phone || 'Phone number coming soon'));
+  if (BIZ.tel2) opts.push(opt('tel:+' + BIZ.tel2, 'tel', 'Call our second line', BIZ.phone2));
   if (BIZ.email) opts.push(opt('mailto:' + BIZ.email, 'mail', 'Email us', BIZ.email));
   $('#modal-opts').innerHTML = opts.join('');
   $('#modal-addr').textContent = BIZ.address ? BIZ.address : '';
-  if (!BIZ.whatsapp && !BIZ.email) { send.disabled = true; note.textContent = 'Online requests open as soon as our contact details are added.'; }
+  if (!BIZ.whatsapp && !BIZ.email) { form.hidden = true; opts.unshift('<p class="modal__lead">Call us with your make, model, year and the part you need.</p>'); $('#modal-opts').innerHTML = opts.join(''); }
 }
 renderModal();
 document.addEventListener('click', e => {
@@ -163,7 +167,7 @@ document.addEventListener('click', e => {
   e.preventDefault(); closeDrawer();
   const part = t.dataset.part || '';
   $('#quote-part').value = part;
-  openLayer(modal, part ? form.vehicle : form.vehicle);
+  openLayer(modal, form.hidden ? null : form.vehicle);
 });
 $$('[data-close-modal]', modal).forEach(b => b.addEventListener('click', () => closeLayer(modal)));
 form.addEventListener('submit', e => {
@@ -272,20 +276,21 @@ if (px && !reduce) {
 const DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
 const hasHours = DAYS.some(([k]) => (BIZ.hours[k] || []).length);
 const fmt = t => { let [h, m] = t.split(':').map(Number); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap}`; };
-const range = k => (BIZ.hours[k] || []).map(([a, b]) => `${fmt(a)} – ${fmt(b)}`).join(', ') || 'Closed';
+const range = k => typeof BIZ.hours[k] === 'string' ? BIZ.hours[k] : (BIZ.hours[k] || []).map(([a, b]) => `${fmt(a)} – ${fmt(b)}`).join(', ') || 'Closed';
 function nowParts() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: BIZ.tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
     .formatToParts(new Date()).map(x => [x.type, x.value]));
   return { day: p.weekday.toLowerCase().slice(0, 3), now: `${p.hour.replace('24', '00')}:${p.minute}` };
 }
-function openNow() { const { day, now } = nowParts(); return (BIZ.hours[day] || []).some(([a, b]) => now >= a && now < b); }
+function openNow() { const { day, now } = nowParts(); const v = BIZ.hours[day]; return Array.isArray(v) && v.some(([a, b]) => now >= a && now < b); }
 const soon = t => `<span class="soon">${t}</span>`;
 $('#visit-list').innerHTML = [
   ['Address', BIZ.address ? esc(BIZ.address) : soon('Address coming soon')],
-  ['Phone', BIZ.tel ? `<a href="tel:+${esc(BIZ.tel)}">${esc(BIZ.phone)}</a>` : soon('Coming soon')],
-  ['WhatsApp', BIZ.whatsapp ? `<a href="${esc(waLink(`Hi ${BIZ.name}, I'm looking for a part.`))}" target="_blank" rel="noopener">Chat with us</a>` : soon('Coming soon')],
-  ['Email', BIZ.email ? `<a href="mailto:${esc(BIZ.email)}">${esc(BIZ.email)}</a>` : soon('Coming soon')],
-].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  ['Phone', BIZ.tel ? `<a href="tel:+${esc(BIZ.tel)}">${esc(BIZ.phone)}</a>${BIZ.tel2 ? `<br><a href="tel:+${esc(BIZ.tel2)}">${esc(BIZ.phone2)}</a>` : ''}` : soon('Coming soon')],
+  BIZ.whatsapp && ['WhatsApp', `<a href="${esc(waLink(`Hi ${BIZ.name}, I'm looking for a part.`))}" target="_blank" rel="noopener">Chat with us</a>`],
+  BIZ.email && ['Email', `<a href="mailto:${esc(BIZ.email)}">${esc(BIZ.email)}</a>`],
+  BIZ.socials.facebook && ['Facebook', `<a href="${esc(BIZ.socials.facebook)}" target="_blank" rel="noopener">facebook.com/negrilauto</a>`],
+].filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 const tbody = $('#hours-table tbody');
 if (hasHours) {
   const { day } = nowParts();
@@ -301,11 +306,14 @@ if (dirLink()) ctas.push(`<a class="btn btn--solid" href="${esc(dirLink())}" tar
 if (BIZ.tel) ctas.push(`<a class="btn btn--outline" href="tel:+${esc(BIZ.tel)}">Call now</a>`);
 if (!ctas.length) ctas.push(`<button class="btn btn--solid" type="button" data-action>Get a quote <span class="arrow" aria-hidden="true">→</span></button>`);
 $('#visit-ctas').innerHTML = ctas.join('');
-if (BIZ.mapQuery || BIZ.address) {
+if ((BIZ.mapQuery || BIZ.address) && window.NO_MAP) {
+  $('#map-note').innerHTML = `<p class="eyebrow">Map</p><p>${esc(BIZ.address)}</p><p><a class="link" href="${esc(dirLink())}" target="_blank" rel="noopener">Open in Google Maps</a></p>`;
+} else if (BIZ.mapQuery || BIZ.address) {
   $('#visit-map').innerHTML = `<iframe title="Map to ${esc(BIZ.name)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(BIZ.mapQuery || BIZ.address)}&output=embed"></iframe>`;
 }
 const fc = [];
 if (BIZ.tel) fc.push(`<li><a href="tel:+${esc(BIZ.tel)}">${esc(BIZ.phone)}</a></li>`);
+if (BIZ.tel2) fc.push(`<li><a href="tel:+${esc(BIZ.tel2)}">${esc(BIZ.phone2)}</a></li>`);
 if (BIZ.whatsapp) fc.push(`<li><a href="${esc(waLink(`Hi ${BIZ.name}!`))}" target="_blank" rel="noopener">WhatsApp</a></li>`);
 if (BIZ.email) fc.push(`<li><a href="mailto:${esc(BIZ.email)}">${esc(BIZ.email)}</a></li>`);
 if (BIZ.address) fc.push(`<li>${esc(BIZ.address)}</li>`);
