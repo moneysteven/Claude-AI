@@ -491,5 +491,89 @@
    "webp1600": "assets/img/yard-trucks-1600.webp",
    "fallback": "assets/img/yard-trucks.jpg"
   }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage2/stock-engine-bay.jpg",
+  "name": "stock-engine-bay",
+  "w": 960,
+  "h": 540,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-engine-bay-480.webp",
+   "webp960": "assets/img/stock-engine-bay-960.webp",
+   "fallback": "assets/img/stock-engine-bay.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage2/stock-engine.jpg",
+  "name": "stock-engine",
+  "w": 960,
+  "h": 540,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-engine-480.webp",
+   "webp960": "assets/img/stock-engine-960.webp",
+   "fallback": "assets/img/stock-engine.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage2/stock-headlight-bulb.jpg",
+  "name": "stock-headlight-bulb",
+  "w": 960,
+  "h": 540,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-headlight-bulb-480.webp",
+   "webp960": "assets/img/stock-headlight-bulb-960.webp",
+   "fallback": "assets/img/stock-headlight-bulb.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage2/stock-headlight.jpg",
+  "name": "stock-headlight",
+  "w": 960,
+  "h": 540,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-headlight-480.webp",
+   "webp960": "assets/img/stock-headlight-960.webp",
+   "fallback": "assets/img/stock-headlight.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage2/stock-oil.jpg",
+  "name": "stock-oil",
+  "w": 960,
+  "h": 540,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-oil-480.webp",
+   "webp960": "assets/img/stock-oil-960.webp",
+   "fallback": "assets/img/stock-oil.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage2/stock-sparks.jpg",
+  "name": "stock-sparks",
+  "w": 960,
+  "h": 540,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-sparks-480.webp",
+   "webp960": "assets/img/stock-sparks-960.webp",
+   "fallback": "assets/img/stock-sparks.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage2/stock-under-hood.jpg",
+  "name": "stock-under-hood",
+  "w": 960,
+  "h": 540,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-under-hood-480.webp",
+   "webp960": "assets/img/stock-under-hood-960.webp",
+   "fallback": "assets/img/stock-under-hood.jpg"
+  }
  }
 ]

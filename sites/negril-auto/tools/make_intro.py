@@ -7,14 +7,14 @@
 # Landscape footage or photos -> one 16:9 montage. Phones always get a 9:16 version.
 import subprocess, os, json
 SHOTS = [
-    ("_source/negril/vehicles/2015-toyota-hiace-commuter-01.webp",),
-    ("_source/negril/vehicles/2012-isuzu-elf-01.webp",),
+    ("_source/engine-closeup.mp4", 6.0, 8.0),
     ("_source/negril/parts/4hl1-alternator-01.webp",),
-    ("_source/negril/vehicles/2016-toyota-wish-01.webp",),
-    ("_source/negril/vehicles/2012-mazda-titan-tipper-01.webp",),
-    ("_source/negril/parts/hino-ranger-power-steering-pump-03.webp",),
-    ("_source/negril/vehicles/2015-toyota-hiace-commuter-07.webp",),
+    ("_source/headlight-gt.mp4", 2.0, 4.5),
+    ("_source/negril/parts/hino-ranger-power-steering-pump-01.webp",),
+    ("_source/oil-pour.mp4", 3.0, 5.5),
     ("_source/negril/parts/hino-ranger-gearbox-01.webp",),
+    ("_source/engine-bay.mp4", 5.0, 7.5),
+    ("_source/sparks-grinder.mp4", 6.0, 9.0),
     ("_source/negril/website/truck-cover.jpg",),
 ]
 PRECROP = {}          # optional per file, e.g. {"_source/promo.mp4": "crop=372:754:6:58"} to cut screen-recording borders

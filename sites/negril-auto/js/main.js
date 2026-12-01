@@ -16,9 +16,16 @@ const BIZ = {
   hours: { mon: [['09:00', '17:00']], tue: [['09:00', '17:00']], wed: [['09:00', '17:00']], thu: [['09:00', '17:00']], fri: [['09:00', '17:00']],
            sat: [['09:00', '17:00']], sun: [] },
   socials: { instagram: 'https://www.instagram.com/negrilauto/', facebook: 'https://www.facebook.com/negrilauto', tiktok: '' },
-  // Catalog: a starter list of common part types, grouped by department. No prices (ask for a quote).
+  // Catalog: a starter list of common parts and accessories, grouped by department, plus their recent listings. No prices (ask for a quote).
   // TODO: confirm with the client what they stock. Add `price: 'JMD $...'` to show a price instead of the Ask button.
   catalog: [
+    { name: 'Seat Covers', desc: 'Protect and refresh your seats.', category: 'Accessories', tag: 'Popular' },
+    { name: 'Floor Mats', desc: 'Keep mud and water off your carpet.', category: 'Accessories' },
+    { name: 'Steering Wheel Covers', desc: 'Better grip and a fresh look.', category: 'Accessories' },
+    { name: 'LED Bulbs & Light Bars', desc: 'Brighter lighting upgrades.', category: 'Accessories' },
+    { name: 'Phone Mounts & Chargers', desc: 'Handy extras for the road.', category: 'Accessories' },
+    { name: 'Car Care', desc: 'Wash, wax, polish and cleaning supplies.', category: 'Accessories' },
+    { name: 'Air Fresheners', desc: 'Keep the cabin smelling fresh.', category: 'Accessories' },
     { name: 'Spark Plugs & Ignition Coils', desc: 'Ignition parts for a clean, reliable start.', category: 'Engine' },
     { name: 'Timing Belts & Chains', desc: 'Keep your engine in time.', category: 'Engine' },
     { name: 'Gaskets & Seals', desc: 'Head gaskets, valve cover gaskets and oil seals.', category: 'Engine' },
@@ -60,9 +67,6 @@ const BIZ = {
     { name: 'Side Mirrors', desc: 'Replacement mirrors and glass.', category: 'Body & Exterior' },
     { name: 'Bumpers & Grilles', desc: 'Front and rear body parts.', category: 'Body & Exterior' },
     { name: 'Wiper Blades', desc: 'Clear view in the rain.', category: 'Body & Exterior' },
-    { name: 'Floor Mats & Seat Covers', desc: 'Protect your interior.', category: 'Accessories' },
-    { name: 'Car Care', desc: 'Wash, wax, polish and cleaning supplies.', category: 'Accessories' },
-    { name: 'Phone Mounts & Chargers', desc: 'Handy extras for the road.', category: 'Accessories' },
   ],
 };
 
@@ -140,7 +144,7 @@ const links = $$('.nav__links a');
 const secIO = new IntersectionObserver(es => es.forEach(e => {
   if (e.isIntersecting) links.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === '#' + e.target.id));
 }), { rootMargin: '-45% 0px -50% 0px' });
-['home', 'vehicles', 'departments', 'gallery', 'visit'].forEach(id => { const s = document.getElementById(id); s && secIO.observe(s); });
+['home', 'carry', 'departments', 'gallery', 'visit'].forEach(id => { const s = document.getElementById(id); s && secIO.observe(s); });
 
 /* drawer */
 const drawer = $('#drawer'), burger = $('.burger');

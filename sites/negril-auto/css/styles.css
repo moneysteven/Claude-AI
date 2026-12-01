@@ -389,3 +389,4 @@ a.opt:hover{border-color:var(--brand);transform:translateX(4px)}
   .opener{display:none!important} html.opener-on{overflow:auto}
 }
 .visit__grid>*{min-width:0} .visit__list dd{min-width:0;overflow-wrap:anywhere}
+.tab--accessories[aria-selected="true"]{color:#fff}
