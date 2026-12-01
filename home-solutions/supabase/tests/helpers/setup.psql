@@ -12,7 +12,8 @@ from (values
   ('a0000000-0000-0000-0000-000000000006'::uuid, 'installer1@test.local', 'Test Installer 1'),
   ('a0000000-0000-0000-0000-000000000007'::uuid, 'inactive@test.local', 'Test Inactive'),
   ('a0000000-0000-0000-0000-000000000008'::uuid, 'installer2@test.local', 'Test Installer 2')
-) u(id, email, name);
+) u(id, email, name)
+on conflict (id) do nothing;  -- tests roll back; tolerate a database where these users were left behind
 
 update public.staff s set role = v.role::public.staff_role, active = true,
        branch_id = (select b.id from public.branches b where b.slug = v.branch)

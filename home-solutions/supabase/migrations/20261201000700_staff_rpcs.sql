@@ -8,7 +8,8 @@
 --                          the only way (with record_counter_sale) a payment row is written
 --   * void_payment(), refund_payment(), void_sale(), void_invoice()  (owner / manager / branch manager; never deletes)
 --   * record_counter_sale() idempotent offline counter sale (same client_id twice = one sale)
---   * adjust_stock(), stock_take(), receive_purchase_order(), close_cash_drawer(), expire_quotes()
+--   * adjust_stock(), stock_take(), receive_purchase_order(), expire_quotes()
+--   * open_cash_drawer(), close_cash_drawer() (the only way a drawer session is written)
 --   * measurements_to_quote() installer measurements -> quote lines
 --   * whoami(), set_my_pin(), verify_my_pin() (5 wrong tries = 5-minute lock)
 -- Functions in "public" that need to bypass RLS are thin SECURITY INVOKER wrappers around
@@ -265,6 +266,8 @@ declare
   v_quotes uuid[];
   v_branch uuid;
   v_customer uuid;
+  v_total numeric(12,2);
+  v_paid numeric(12,2);
 begin
   if me.id is null then raise exception 'Your account is waiting for the owner to activate it.' using errcode = '42501'; end if;
   if jsonb_typeof(p_payload) is distinct from 'object' then raise exception 'Payment details are missing.' using errcode = '22023'; end if;
@@ -339,6 +342,24 @@ begin
   v_branch := v_branches[1];
   v_customer := v_customers[1];
   if not app.can_access_branch(v_branch) then raise exception 'You can only take payments at your own branch.' using errcode = '42501'; end if;
+
+  -- No more than the balance owing (invoice total, else job contract total, else quote total,
+  -- else sale total, minus what is already paid net of refunds). Owner / manager and the
+  -- branch's manager may take more (e.g. an agreed extra); a sales rep may not.
+  if not app.can_void_at(v_branch) then
+    v_total := coalesce(v_inv.total, v_job.contract_total, v_quote.total, v_sale.total);
+    if v_total is null then
+      raise exception 'Price the quote before taking a payment, or ask a manager.' using errcode = '22023';
+    end if;
+    select coalesce(sum(case when p.is_refund then -p.amount else p.amount end), 0) into v_paid
+    from public.payments p
+    where p.voided_at is null
+      and ((v_quotes[1] is not null and p.quote_id = v_quotes[1]) or (v_job.id is not null and p.job_id = v_job.id)
+           or (v_inv.id is not null and p.invoice_id = v_inv.id) or (v_sale.id is not null and p.sale_id = v_sale.id));
+    if v_amount > v_total - v_paid then
+      raise exception 'That is more than the balance owing (%). Ask a manager.', greatest(v_total - v_paid, 0) using errcode = '22023';
+    end if;
+  end if;
 
   insert into public.payments (branch_id, kind, method, amount, quote_id, job_id, invoice_id, sale_id, customer_id,
                                reference, tendered, change_given, client_id, received_by, received_at, notes, is_sample)
@@ -460,6 +481,7 @@ declare
   v_existing_name text;
   v_sold_at timestamptz;
   v_max numeric;
+  v_cust_branch uuid;
 begin
   if me.id is null then raise exception 'Your account is waiting for the owner to activate it.' using errcode = '42501'; end if;
   begin
@@ -531,16 +553,30 @@ begin
     raise exception 'Payments (%) must add up to the total (%).', v_paid, v_total using errcode = '22023';
   end if;
 
+  -- sold_at is when the sale happened on the device (an offline sale syncs later). It is kept on
+  -- the sale only; the payments are dated when they reach the database, so the cash always
+  -- lands in the drawer session that is open now. More than 7 days back needs a manager.
   v_sold_at := coalesce(nullif(p_payload ->> 'sold_at', '')::timestamptz, now());
   if v_sold_at > now() + interval '10 minutes' then v_sold_at := now(); end if;
+  if v_sold_at < now() - interval '7 days' and not app.can_void_at(v_branch) then
+    raise exception 'This sale is dated more than 7 days ago. Ask a manager to record it.' using errcode = '42501';
+  end if;
 
   if jsonb_typeof(p_payload -> 'customer') = 'object' and nullif(p_payload #>> '{customer,phone}', '') is not null then
     v_phone := app.normalise_phone(p_payload #>> '{customer,phone}');
     if v_phone is null then raise exception 'Enter a phone number we can call.' using errcode = '22023'; end if;
     v_name := nullif(btrim(coalesce(p_payload #>> '{customer,name}', '')), '');
-    select c.id, c.name into v_cust, v_existing_name from public.customers c where c.phone = v_phone;
+    -- An existing customer is linked only if they belong to this branch (or to none) or the
+    -- seller works at every branch: linking would show them to this branch. Otherwise the sale
+    -- keeps just the name and phone typed at the counter.
+    select c.id, c.name, c.branch_id into v_cust, v_existing_name, v_cust_branch from public.customers c where c.phone = v_phone;
     if v_cust is not null then
-      v_name := coalesce(v_name, v_existing_name);
+      if v_cust_branch is not null and v_cust_branch <> v_branch and not app.is_all_branch() then
+        v_cust := null;
+        if v_name is null then raise exception 'Enter the customer''s name.' using errcode = '22023'; end if;
+      else
+        v_name := coalesce(v_name, v_existing_name);
+      end if;
     else
       if v_name is null then raise exception 'Enter the customer''s name.' using errcode = '22023'; end if;
       insert into public.customers (phone, name, branch_id) values (v_phone, left(v_name, 120), v_branch)
@@ -569,7 +605,7 @@ begin
          nullif(x ->> 'reference', ''), round((x ->> 'tendered')::numeric, 2),
          case when x ->> 'method' = 'cash' and (x ->> 'tendered') is not null
               then greatest(round((x ->> 'tendered')::numeric, 2) - round((x ->> 'amount')::numeric, 2), 0) end,
-         me.id, v_sold_at
+         me.id, now()
   from jsonb_array_elements(p_payload -> 'payments') x
   where round((x ->> 'amount')::numeric, 2) > 0;
 
@@ -607,23 +643,32 @@ begin
 end $$;
 
 -- lines: [{"line_id": uuid, "quantity": 10}]
-create or replace function public.receive_purchase_order(p_po_id uuid, p_lines jsonb)
-returns public.purchase_orders language plpgsql security invoker set search_path = '' as $$
-declare po public.purchase_orders; x jsonb; ln public.purchase_order_lines;
+-- SECURITY DEFINER: staff cannot write quantity_received or the received statuses themselves
+-- (column grant + app.guard_purchase_orders), so stock is received once per delivered unit.
+-- Owner / manager anywhere, branch manager at their own branch.
+create or replace function app.receive_purchase_order(p_po_id uuid, p_lines jsonb)
+returns public.purchase_orders language plpgsql security definer set search_path = '' as $$
+declare po public.purchase_orders; x jsonb; ln public.purchase_order_lines; v_qty numeric;
 begin
   select * into po from public.purchase_orders where id = p_po_id for update;
-  if not found then raise exception 'Purchase order not found.' using errcode = 'P0002'; end if;
+  if not found or not app.can_void_at(po.branch_id) then raise exception 'Purchase order not found.' using errcode = 'P0002'; end if;
   if po.status in ('received', 'cancelled') then raise exception 'This purchase order is %.', po.status using errcode = '22023'; end if;
+  if jsonb_typeof(p_lines) is distinct from 'array' or jsonb_array_length(p_lines) = 0 then
+    raise exception 'Enter the quantities received.' using errcode = '22023';
+  end if;
   for x in select e from jsonb_array_elements(p_lines) e
             left join public.purchase_order_lines pl on pl.id = (e ->> 'line_id')::uuid
             order by pl.stock_item_id loop
-    update public.purchase_order_lines set quantity_received = quantity_received + (x ->> 'quantity')::numeric
+    v_qty := (x ->> 'quantity')::numeric;
+    if v_qty is null or v_qty < 0 then raise exception 'Check the quantities received.' using errcode = '22023'; end if;
+    ln := null;
+    update public.purchase_order_lines set quantity_received = quantity_received + v_qty
      where id = (x ->> 'line_id')::uuid and purchase_order_id = po.id
     returning * into ln;
     if ln.id is null then raise exception 'Purchase order line not found.' using errcode = 'P0002'; end if;
-    if ln.stock_item_id is not null and (x ->> 'quantity')::numeric > 0 then
+    if ln.stock_item_id is not null and v_qty > 0 then
       insert into public.stock_movements (stock_item_id, branch_id, delta, reason, purchase_order_id, created_by)
-      values (ln.stock_item_id, po.branch_id, (x ->> 'quantity')::numeric, 'receive', po.id, app.active_uid());
+      values (ln.stock_item_id, po.branch_id, v_qty, 'receive', po.id, app.active_uid());
     end if;
   end loop;
   update public.purchase_orders set status = case
@@ -633,20 +678,47 @@ begin
   return po;
 end $$;
 
--- Close the open cash drawer: expected = float + cash taken - cash refunds since it opened.
-create or replace function public.close_cash_drawer(p_session_id uuid, p_counted_cash numeric, p_notes text default null)
-returns public.cash_drawer_sessions language plpgsql security invoker set search_path = '' as $$
-declare d public.cash_drawer_sessions; v_cash numeric;
+-- Cash drawer. SECURITY DEFINER: staff cannot write drawer sessions directly (only their notes),
+-- so the float, who opened / closed it, when, and the expected cash are set here.
+-- Open: one open drawer per branch; branch staff at their branch, owner / manager anywhere.
+create or replace function app.open_cash_drawer(p_branch_id uuid, p_opening_float numeric, p_notes text default null)
+returns public.cash_drawer_sessions language plpgsql security definer set search_path = '' as $$
+declare me public.staff := app.current_staff(); d public.cash_drawer_sessions; v_branch uuid;
 begin
+  if me.id is null then raise exception 'Your account is waiting for the owner to activate it.' using errcode = '42501'; end if;
+  v_branch := coalesce(p_branch_id, me.branch_id);
+  if v_branch is null or not app.can_access_branch(v_branch) then
+    raise exception 'You can only open the drawer at your own branch.' using errcode = '42501';
+  end if;
+  if p_opening_float is null or p_opening_float < 0 then raise exception 'Enter the opening float.' using errcode = '22023'; end if;
+  begin
+    insert into public.cash_drawer_sessions (branch_id, opened_by, opened_at, opening_float, notes)
+    values (v_branch, me.id, now(), round(p_opening_float, 2), nullif(btrim(coalesce(p_notes, '')), ''))
+    returning * into d;
+  exception when unique_violation then
+    raise exception 'The drawer at this branch is already open. Close it first.' using errcode = '22023';
+  end;
+  return d;
+end $$;
+
+-- Close: expected = float + cash taken - cash refunds since it opened (payments are dated when
+-- they reach the database, see record_counter_sale). A closed drawer stays closed.
+create or replace function app.close_cash_drawer(p_session_id uuid, p_counted_cash numeric, p_notes text default null)
+returns public.cash_drawer_sessions language plpgsql security definer set search_path = '' as $$
+declare me uuid := app.active_uid(); d public.cash_drawer_sessions; v_cash numeric;
+begin
+  if me is null then raise exception 'Your account is waiting for the owner to activate it.' using errcode = '42501'; end if;
   select * into d from public.cash_drawer_sessions where id = p_session_id for update;
-  if not found then raise exception 'Cash drawer session not found.' using errcode = 'P0002'; end if;
+  if not found or not app.can_access_branch(d.branch_id) then raise exception 'Cash drawer session not found.' using errcode = 'P0002'; end if;
   if d.closed_at is not null then raise exception 'This drawer is already closed.' using errcode = '22023'; end if;
+  if p_counted_cash is null or p_counted_cash < 0 then raise exception 'Enter the cash counted.' using errcode = '22023'; end if;
   select coalesce(sum(case when p.is_refund then -p.amount else p.amount end), 0) into v_cash
   from public.payments p
-  where p.branch_id = d.branch_id and p.method = 'cash' and p.voided_at is null and p.received_at >= d.opened_at and p.received_at <= now();
+  where p.branch_id = d.branch_id and p.method = 'cash' and p.voided_at is null
+    and p.created_at >= d.opened_at and p.created_at <= now() and p.is_sample = d.is_sample;
   update public.cash_drawer_sessions
-     set closed_at = now(), closed_by = app.active_uid(), expected_cash = d.opening_float + v_cash,
-         counted_cash = round(p_counted_cash, 2), notes = coalesce(p_notes, notes)
+     set closed_at = now(), closed_by = me, expected_cash = d.opening_float + v_cash,
+         counted_cash = round(p_counted_cash, 2), notes = coalesce(nullif(btrim(coalesce(p_notes, '')), ''), notes)
    where id = d.id returning * into d;
   return d;
 end $$;
@@ -763,6 +835,12 @@ create or replace function public.convert_quote_to_job(p_quote_id uuid, p_assign
   language sql security invoker set search_path = '' as $$ select app.convert_quote_to_job(p_quote_id, p_assigned_installer, p_install_date) $$;
 create or replace function public.record_payment(p_payload jsonb) returns jsonb language sql security invoker set search_path = '' as $$ select app.record_payment(p_payload) $$;
 create or replace function public.void_invoice(p_invoice_id uuid, p_reason text) returns jsonb language sql security invoker set search_path = '' as $$ select app.void_invoice(p_invoice_id, p_reason) $$;
+create or replace function public.receive_purchase_order(p_po_id uuid, p_lines jsonb) returns public.purchase_orders
+  language sql security invoker set search_path = '' as $$ select app.receive_purchase_order(p_po_id, p_lines) $$;
+create or replace function public.open_cash_drawer(p_branch_id uuid, p_opening_float numeric, p_notes text default null) returns public.cash_drawer_sessions
+  language sql security invoker set search_path = '' as $$ select app.open_cash_drawer(p_branch_id, p_opening_float, p_notes) $$;
+create or replace function public.close_cash_drawer(p_session_id uuid, p_counted_cash numeric, p_notes text default null) returns public.cash_drawer_sessions
+  language sql security invoker set search_path = '' as $$ select app.close_cash_drawer(p_session_id, p_counted_cash, p_notes) $$;
 
 -- ---------------------------------------------------------------------------
 -- Execute rights: signed-in users only (each function checks the role itself / RLS applies).
@@ -773,11 +851,13 @@ grant execute on function
   public.void_invoice(uuid, text), public.record_counter_sale(jsonb), public.measurements_to_quote(uuid),
   public.price_quote(uuid, jsonb), public.convert_quote_to_job(uuid, uuid, date), public.record_payment(jsonb),
   public.adjust_stock(uuid, uuid, numeric, public.stock_reason, text), public.stock_take(uuid, jsonb, text),
-  public.receive_purchase_order(uuid, jsonb), public.close_cash_drawer(uuid, numeric, text), public.expire_quotes()
+  public.receive_purchase_order(uuid, jsonb), public.open_cash_drawer(uuid, numeric, text),
+  public.close_cash_drawer(uuid, numeric, text), public.expire_quotes()
 to authenticated, service_role;
 grant execute on function
   app.whoami(), app.set_my_pin(text), app.verify_my_pin(text),
   app.void_payment(uuid, text), app.refund_payment(uuid, numeric, text, public.payment_method), app.void_sale(uuid, text),
   app.record_counter_sale(jsonb), app.measurements_to_quote(uuid), app.can_void_at(uuid), app.quote_snapshot(uuid),
-  app.save_quote_version(uuid), app.convert_quote_to_job(uuid, uuid, date), app.record_payment(jsonb), app.void_invoice(uuid, text)
+  app.save_quote_version(uuid), app.convert_quote_to_job(uuid, uuid, date), app.record_payment(jsonb), app.void_invoice(uuid, text),
+  app.receive_purchase_order(uuid, jsonb), app.open_cash_drawer(uuid, numeric, text), app.close_cash_drawer(uuid, numeric, text)
 to authenticated, service_role;

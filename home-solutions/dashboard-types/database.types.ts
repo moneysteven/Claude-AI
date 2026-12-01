@@ -1124,6 +1124,29 @@ isOneToOne: false
 "measurements_to_quote":
 { Args: { "p_site_visit_id": string }; Returns: Json
                            },
+"open_cash_drawer":
+{ Args: { "p_branch_id": string,"p_notes"?: string,"p_opening_float": number }; Returns: {
+              "branch_id": string,
+"closed_at": string | null,
+"closed_by": string | null,
+"counted_cash": number | null,
+"created_at": string,
+"expected_cash": number | null,
+"id": string,
+"is_sample": boolean,
+"notes": string | null,
+"opened_at": string,
+"opened_by": string | null,
+"opening_float": number,
+"updated_at": string,
+"variance": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "cash_drawer_sessions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "price_quote":
 { Args: { "p_payload": Json,"p_quote_id": string }; Returns: Json
                            },

@@ -33,10 +33,9 @@ select ok((select count(*) from public.audit_log where table_name = 'stock_level
 -- Cash drawer: float 5000 + cash payments since opening
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');
 set local role authenticated;
-insert into public.cash_drawer_sessions (id, branch_id, opened_by, opening_float) values
-  ('80000000-0000-0000-0000-000000000001', (select id from public.branches where slug = 'negril'), 'a0000000-0000-0000-0000-000000000004', 5000);
+create temp table drawer as select (public.open_cash_drawer((select id from public.branches where slug = 'negril'), 5000)).id;
 select public.record_counter_sale('{"client_id":"99999999-9999-4999-8999-999999999999","branch":"negril","items":[{"stock_item_id":"e0000000-0000-0000-0000-000000000021","quantity":2}],"payments":[{"method":"cash","amount":1600,"tendered":2000}]}');
-select results_eq($$select expected_cash, counted_cash, variance from public.close_cash_drawer('80000000-0000-0000-0000-000000000001', 6500)$$,
+select results_eq(format($$select expected_cash, counted_cash, variance from public.close_cash_drawer(%L, 6500)$$, (select id from drawer)),
   $$values (6600.00::numeric(12,2), 6500.00::numeric(12,2), -100.00::numeric(12,2))$$, 'drawer close: expected, counted, variance');
 reset role;
 

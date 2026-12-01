@@ -387,6 +387,11 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+# Hourly clean-up of abandoned website photo uploads, called by pg_cron (no key needed: it only
+# removes quote-photos/incoming/ files older than 24 hours that no quote uses).
+[functions.cleanup-quote-photos]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

@@ -5,7 +5,8 @@
 --     event, branch and detail (product / category / finish / step / path) and the raw rows
 --     are deleted. Reports keep their funnel and "top products & finishes" for every day.
 --   * scheduled jobs (pg_cron, free, built into Supabase): expire sent quotes past their
---     valid-until date every night, roll up old website events, prune rate-limit hits.
+--     valid-until date every night, roll up old website events, prune rate-limit hits, and
+--     every hour remove abandoned website photo uploads (cleanup-quote-photos Edge Function).
 --     If pg_cron is not available the migration carries on; turn it on in Dashboard >
 --     Database > Extensions and re-run the block at the end of this file, or call
 --     public.expire_quotes() when the dashboard loads (it is safe to call any time).
@@ -63,4 +64,23 @@ begin
   perform cron.schedule('hs-expire-quotes', '5 5 * * *', 'select public.expire_quotes()');
   perform cron.schedule('hs-rollup-site-events', '20 5 * * *', 'select app.rollup_site_events(90)');
   perform cron.schedule('hs-prune-rate-hits', '35 * * * *', $job$delete from app.rate_hits where at < now() - interval '1 day'$job$);
+
+  -- Hourly: delete website photo uploads (quote-photos/incoming/) older than 24 hours that no
+  -- quote uses, through the cleanup-quote-photos Edge Function (files must be deleted with the
+  -- storage API, not from SQL). Needs pg_net and one Vault secret, project_url (your project's
+  -- https://<ref>.supabase.co address, not a key; see supabase/README.md). Until it exists the
+  -- job does nothing.
+  begin
+    create extension if not exists pg_net with schema extensions;
+  exception when others then
+    raise notice 'pg_net not available (%): photo cleanup not scheduled.', sqlerrm;
+    return;
+  end;
+  perform cron.schedule('hs-cleanup-quote-photos', '50 * * * *', $job$
+    select net.http_post(
+      url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/cleanup-quote-photos',
+      headers := '{"Content-Type": "application/json"}'::jsonb,
+      body := '{}'::jsonb)
+    where exists (select 1 from vault.decrypted_secrets where name = 'project_url')
+  $job$);
 end $$;

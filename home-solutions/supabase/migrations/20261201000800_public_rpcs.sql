@@ -14,12 +14,21 @@
 -- Rate limits (one script must not be able to block real customers):
 --   * 5 website quotes / 5 visit requests per phone number per hour
 --   * 10 per visitor per hour, keyed by a salted, daily-rotating hash of the visitor's IP
---     address as passed by the API gateway (the IP itself is never stored; hits are kept
---     for one day). Skipped when the gateway passes no address (e.g. local development).
---   * a burst of more than 30 in 10 minutes is still SAVED but marked bulk_flagged so staff
---     check it before calling; only above 300 in an hour (a flood no single visitor can
---     cause) are requests refused, to protect the free-tier database size.
+--     address (the IP itself is never stored; hits are kept for one day). The address is
+--     taken ONLY from cf-connecting-ip, which the hosted Supabase gateway (Cloudflare) sets
+--     and a visitor cannot forge; x-forwarded-for / x-real-ip are never used (their first hop
+--     is whatever the caller sends). IPv6 visitors are keyed by their /64 network, since one
+--     household or phone gets a whole /64. Locally there is no gateway: the header is
+--     whatever the caller sends (or nothing), so this limit has NO effect in local development.
+--   * a burst of more than 30 in 10 minutes, or more than 300 in an hour, is still SAVED but
+--     marked bulk_flagged so staff check it before calling. Nobody with a gateway address is
+--     refused because of other people's traffic. Above 300 in an hour, only requests that
+--     arrive WITHOUT a gateway address (which cannot be limited per visitor) are refused.
 -- Each check takes an advisory lock first, so simultaneous requests cannot slip past a limit.
+-- An existing customer (same phone) is linked to the new request only if they belong to the
+-- chosen branch or to no branch; otherwise the request keeps the name and phone as typed and
+-- the owner / a manager links it on purpose. (Linking would show another branch's customer,
+-- with their email, notes and addresses, to whoever knows their phone number.)
 
 -- Safe parsers (bad input -> NULL instead of an error)
 create or replace function app.try_numeric(t text) returns numeric
@@ -64,14 +73,41 @@ create index rate_hits_bucket_key_at_idx on app.rate_hits (bucket, key, at desc)
 create index rate_hits_at_idx on app.rate_hits (at);
 revoke all on app.rate_hits from public, anon, authenticated;
 
--- Anonymous key for this request's visitor: HMAC-SHA256(secret salt, Jamaica date + IP). NULL if unknown.
+-- Anonymous key for this request's visitor: HMAC-SHA256(secret salt, Jamaica date + IP, or
+-- the /64 network for IPv6). Only the gateway-set cf-connecting-ip is trusted. NULL if unknown.
 create or replace function app.client_key() returns text
-language sql stable security definer set search_path = '' as $$
-  select case when y.ip is null then null
-              else encode(extensions.hmac(convert_to(app.jm_today()::text || '|' || y.ip, 'UTF8'), (select s.salt from app.instance_secret s where s.id = 1), 'sha256'), 'hex') end
-  from (select nullif(btrim(coalesce(h ->> 'cf-connecting-ip', h ->> 'x-real-ip', split_part(h ->> 'x-forwarded-for', ',', 1), '')), '') as ip
-        from (select coalesce(nullif(current_setting('request.headers', true), ''), '{}')::jsonb as h) x) y
-$$;
+language plpgsql stable security definer set search_path = '' as $$
+declare h jsonb; v_ip inet; v_id text;
+begin
+  begin
+    h := coalesce(nullif(current_setting('request.headers', true), ''), '{}')::jsonb;
+    v_ip := nullif(btrim(h ->> 'cf-connecting-ip'), '')::inet;
+  exception when others then
+    return null;
+  end;
+  if v_ip is null then return null; end if;
+  v_id := case when family(v_ip) = 6 then host(network(set_masklen(v_ip, 64))) || '/64' else host(v_ip) end;
+  return encode(extensions.hmac(convert_to(app.jm_today()::text || '|' || v_id, 'UTF8'),
+                                (select s.salt from app.instance_secret s where s.id = 1), 'sha256'), 'hex');
+end $$;
+
+-- The customer to link a website request to: the existing one with this phone number if they
+-- belong to p_branch or to no branch (their email is filled in if it was missing), a new
+-- customer at p_branch if there is none, or NULL if the number belongs to another branch's
+-- customer (the request then keeps only the name and phone as typed).
+create or replace function app.website_customer(p_phone text, p_name text, p_email text, p_branch uuid) returns uuid
+language plpgsql volatile security definer set search_path = '' as $$
+declare v_id uuid; v_branch uuid;
+begin
+  insert into public.customers (phone, name, email, branch_id) values (p_phone, p_name, p_email, p_branch)
+  on conflict (phone) do nothing
+  returning id into v_id;
+  if v_id is not null then return v_id; end if;
+  select c.id, c.branch_id into v_id, v_branch from public.customers c where c.phone = p_phone for update;
+  if v_branch is not null and v_branch <> p_branch then return null; end if;
+  update public.customers c set email = coalesce(c.email, p_email), updated_at = now() where c.id = v_id;
+  return v_id;
+end $$;
 
 -- true = this visitor already made p_limit requests of this kind within p_window (refuse);
 -- false = allowed, and the request is counted (the count rolls back if the request fails).
@@ -112,6 +148,7 @@ declare
   v_cust uuid;
   q public.quotes;
   v_bulk boolean;
+  v_hour bigint;
 begin
   if jsonb_typeof(payload) is distinct from 'object' then perform app.reject('Something went wrong. Please try again.'); end if;
 
@@ -156,10 +193,12 @@ begin
     perform app.reject('You have sent several quote requests in the last hour. Please call your branch instead.');
   end if;
   perform pg_advisory_xact_lock(hashtextextended('rl:quote:global', 0));
-  if (select count(*) from public.quotes x where x.source = 'website' and x.created_at > now() - interval '1 hour') >= 300 then
+  v_hour := (select count(*) from public.quotes x where x.source = 'website' and x.created_at > now() - interval '1 hour');
+  if v_hour >= 300 and app.client_key() is null then
     perform app.reject('We are receiving a lot of requests right now. Please try again in a few minutes or call your branch.');
   end if;
-  v_bulk := (select count(*) from public.quotes x where x.source = 'website' and x.created_at > now() - interval '10 minutes') >= 30;
+  v_bulk := v_hour >= 300
+            or (select count(*) from public.quotes x where x.source = 'website' and x.created_at > now() - interval '10 minutes') >= 30;
 
   -- Lines: product, material, size and price come from the DATABASE, never from the browser.
   for l in select * from jsonb_array_elements(v_lines) loop
@@ -229,10 +268,7 @@ begin
     end if;
   end if;
 
-  insert into public.customers as c (phone, name, email, branch_id)
-  values (v_phone, v_name, v_email, v_branch.id)
-  on conflict (phone) do update set email = coalesce(c.email, excluded.email), updated_at = now()
-  returning c.id into v_cust;
+  v_cust := app.website_customer(v_phone, v_name, v_email, v_branch.id);
 
   insert into public.quotes (branch_id, customer_id, status, source, customer_name, customer_phone, customer_email, notes, photo_path, bulk_flagged)
   values (v_branch.id, v_cust, 'new', 'website', v_name, v_phone, v_email, v_notes, v_photo, v_bulk)
@@ -263,6 +299,7 @@ declare
   v_notes text;
   v_cust uuid;
   v_bulk boolean;
+  v_hour bigint;
   k_days constant text[] := array['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
   k_names constant text[] := array['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 begin
@@ -319,15 +356,14 @@ begin
     perform app.reject('You have sent several visit requests in the last hour. Please call your branch instead.');
   end if;
   perform pg_advisory_xact_lock(hashtextextended('rl:visit:global', 0));
-  if (select count(*) from public.site_visit_requests r where r.source = 'website' and r.created_at > now() - interval '1 hour') >= 300 then
+  v_hour := (select count(*) from public.site_visit_requests r where r.source = 'website' and r.created_at > now() - interval '1 hour');
+  if v_hour >= 300 and app.client_key() is null then
     perform app.reject('We are receiving a lot of requests right now. Please try again in a few minutes or call your branch.');
   end if;
-  v_bulk := (select count(*) from public.site_visit_requests r where r.source = 'website' and r.created_at > now() - interval '10 minutes') >= 30;
+  v_bulk := v_hour >= 300
+            or (select count(*) from public.site_visit_requests r where r.source = 'website' and r.created_at > now() - interval '10 minutes') >= 30;
 
-  insert into public.customers as c (phone, name, branch_id)
-  values (v_phone, v_name, v_branch.id)
-  on conflict (phone) do update set updated_at = now()
-  returning c.id into v_cust;
+  v_cust := app.website_customer(v_phone, v_name, null, v_branch.id);
 
   insert into public.site_visit_requests (branch_id, customer_id, name, phone, preferred_date, slot, needs, notes, status, source, bulk_flagged)
   values (v_branch.id, v_cust, v_name, v_phone, v_date, v_slot, v_needs, v_notes, 'new', 'website', v_bulk);
@@ -366,7 +402,9 @@ begin
       if jsonb_typeof(r.value) = 'string' then
         continue when length(r.value #>> '{}') > 120
                    or (r.value #>> '{}') ~ '@'
-                   or regexp_replace(r.value #>> '{}', '[^0-9]', '', 'g') ~ '^[0-9]{7,}$' and (r.value #>> '{}') ~ '^[0-9 +().-]+$';
+                   -- a phone number anywhere in the text (7+ digits once spaces, dots, dashes,
+                   -- brackets and plus signs are removed), e.g. 'call 876 555 1234'
+                   or regexp_replace(r.value #>> '{}', '[\s().+-]', '', 'g') ~ '[0-9]{7,}';
       end if;
       v_props := v_props || jsonb_build_object(r.key, r.value);
       n := n + 1;
@@ -460,3 +498,5 @@ grant execute on function
   app.public_products(), app.public_branches(), app.public_settings(),
   app.try_numeric(text), app.try_date(text), app.reject(text), app.client_key(), app.client_over_limit(text, int, interval)
 to anon, authenticated, service_role;
+-- only called from inside the definer functions above
+revoke execute on function app.website_customer(text, text, text, uuid) from public, anon, authenticated;

@@ -91,10 +91,20 @@ movements.
 Money tables are read-only to staff: counter sales, sale items and payments are written only by
 `record_counter_sale` / `record_payment` / `refund_payment` / `void_payment`; invoices only by
 `convert_quote_to_job`, the payments trigger and `void_invoice` (staff may set an invoice's due
-date). These functions check the branch, the role, catalogue prices, discount limits and that
+date); cash-drawer sessions only by `open_cash_drawer` / `close_cash_drawer` (staff may add a
+note), so the float, the expected cash and the variance cannot be typed in; a purchase order's
+received quantities and its "partly received" / "received" status only by
+`receive_purchase_order`, and a received order cannot be reopened (so its stock cannot be
+received twice). These functions check the branch, the role, catalogue prices, discount limits and that
 payments add up, and they record who took the money and when. Quote versions are written only
 by `price_quote`, so the re-price history cannot be faked, and the lines of an accepted, lost or
 expired quote are locked (owner / manager excepted).
+
+Customers belong to a branch. Staff of other branches see a customer only when a quote, visit
+request or sale at their branch is linked to them, and even then cannot edit them; only the
+owner or a manager moves a customer to another branch. The website and the counter never link
+a request to another branch's customer just because the phone number matches (see the public
+RPCs below).
 
 Column guards (triggers) decide what each role may change inside the rows it can reach:
 installers only update a visit's status and notes, and mark a job installed / snagging with
@@ -102,8 +112,13 @@ notes and the customer's signature; branch staff cannot move a job or visit to a
 or change a job's customer, quote or contract total; nobody can point a quote, visit or job at a
 customer, property or quote they cannot already see, or assign work to staff of another
 branch; only the website sets a quote's photo; an accepted quote can only be reopened by the
-owner or a manager; a quote's subtotal is always the sum of its lines; a sales rep cannot change
-the price of a catalogue item (made-to-measure lines are theirs to price); real records can
+owner or a manager; a quote's subtotal is always the sum of its lines; a quote's number, source,
+author, creation time and status times (first response, sent, accepted, lost) are set by the
+database, never typed in, and only the website makes website quotes (so response-time and
+website-funnel reports cannot be skewed); a sales rep cannot change the price of a catalogue
+item, whether by editing the price, clearing or swapping the product, or adding it by slug or by
+its exact name (made-to-measure lines and free-text items are theirs to price), and cannot change
+a quote's GCT rate except to the rate in Settings; real records can
 never be flagged as sample data. Stock transfers keep their two branches once created; the
 sending branch manager sends or cancels, the receiving branch manager receives.
 
@@ -116,10 +131,11 @@ a discount until you set their limit in Settings. Marking a quote lost needs a r
 it records the time and fills in the valid-until date once you set the validity days. Actions:
 `price_quote` (each re-price saves a version), `convert_quote_to_job` (job + invoice, safe to
 press twice), `record_payment` (deposit or balance, safe to resend; the job, invoice, quote and
-sale must belong together and to your branch), `void_payment`, `refund_payment`, `void_sale`,
+sale must belong together and to your branch; a sales rep cannot take more than the balance
+owing, the owner, a manager or the branch manager can), `void_payment`, `refund_payment`, `void_sale`,
 `void_invoice` (owner, manager, or that branch's manager only),
 `record_counter_sale` (offline-safe), `adjust_stock`, `stock_take`, `receive_purchase_order`,
-`close_cash_drawer`, `expire_quotes`, `measurements_to_quote` (installer measurements become
+`open_cash_drawer`, `close_cash_drawer`, `expire_quotes`, `measurements_to_quote` (installer measurements become
 quote lines), `whoami`, and the counter PIN (`set_my_pin`, `verify_my_pin`: 5 wrong tries lock
 it for 5 minutes).
 
@@ -129,9 +145,20 @@ it for 5 minutes).
 browser); a hidden honeypot field makes spam bots think they succeeded while nothing is saved;
 Jamaican phone numbers are normalised. Limits: a phone number can send at most 5 quotes and 5
 visit requests per hour, and one visitor at most 10 of each per hour (keyed by an anonymous,
-salted, daily-changing hash of their IP address; the IP itself is never stored). A burst of
-more than 30 in 10 minutes is still saved but flagged for a check, so a script cannot block
-real customers; only a flood of over 300 in an hour is refused, to protect the free database. The read functions only return active
+salted, daily-changing hash of their IP address; the IP itself is never stored). The visitor's
+address is taken only from `cf-connecting-ip`, which the hosted Supabase gateway sets and a
+visitor cannot fake; `x-forwarded-for` and `x-real-ip` are ignored because a caller can write
+anything in them. IPv6 visitors are counted per /64 network (one home or phone). **Locally there
+is no gateway, so the per-visitor limit has no effect in local development** (the header is
+whatever the caller sends). A burst of more than 30 in 10 minutes, or more than 300 in an hour,
+is still saved but flagged for a check, so a script cannot block real customers; in a flood of
+over 300 in an hour only requests that arrive without a gateway address are refused.
+
+A website request is linked to an existing customer (same phone number) only if that customer
+belongs to the chosen branch or to no branch. Otherwise it is saved with the name and phone as
+typed and no customer link, so nobody can read another branch's customer (email, notes,
+addresses) by sending a quote with their phone number; the owner or a manager can link it to the
+customer on purpose. Counter sales follow the same rule. The read functions only return active
 products shown on the website, branch details and public business details, never costs.
 
 **`20261201000900_storage.sql` – private file storage.** Three private buckets:
@@ -140,7 +167,11 @@ website can only upload `incoming/<name>.jpg|jpeg|png|webp|heic|heif` and can ne
 list), `visit-photos` (installer photos, same types) and `job-signatures` (customer sign-off,
 PNG/JPEG/WebP, 2 MB). No bucket accepts SVG. Staff can read a file only if they can see the
 quote, visit or job it belongs to (owner and manager: all), and those records cannot be pointed
-at other files.
+at other files. Staff can upload (or move their own file) into `visit-photos/<visit id>/` and
+`job-signatures/<job id>/` only for a visit or job they can see. Website uploads in
+`quote-photos/incoming/` that never became part of a quote are deleted after 24 hours by the
+`cleanup-quote-photos` Edge Function (`supabase/functions/cleanup-quote-photos`), which uses
+the storage API (deleting rows from SQL would leave the files behind).
 
 **`20261201001000_realtime.sql` – live dashboard.** Publishes quotes, quote lines, visit
 requests, site visits, jobs, payments, sales and website events to Supabase Realtime so new
@@ -155,9 +186,25 @@ flagged and named "Sample data · ...", use the real catalogue, and are removed 
 rolled up into `site_event_daily` (one row per day, event, branch and product / category /
 finish / step / path) and the raw rows removed, so reports keep their history without filling
 the free 500 MB database. Scheduled with pg_cron (free, built in): `expire_quotes()` every night
-at 00:05 Jamaica time, the event roll-up at 00:20, and rate-limit pruning hourly. If pg_cron is
-not enabled the migration still applies; enable it in Database > Extensions and re-run the
-last block of the file. The audit log is never pruned.
+at 00:05 Jamaica time, the event roll-up at 00:20, rate-limit pruning hourly, and the
+abandoned-photo clean-up hourly (pg_net calls the `cleanup-quote-photos` Edge Function). If
+pg_cron is not enabled the migration still applies; enable it in Database > Extensions and
+re-run the last block of the file. The audit log is never pruned.
+
+To switch on the photo clean-up on your project (free; no key or token needed):
+
+```sh
+supabase functions deploy cleanup-quote-photos   # verify_jwt is off for it in config.toml
+```
+
+then, once, in the SQL editor (your project's URL from Settings > API, not a key):
+
+```sql
+select vault.create_secret('https://YOUR-PROJECT-REF.supabase.co', 'project_url');
+```
+
+Until that secret exists the hourly job does nothing. Calling the function by hand or more often
+is harmless: it only removes `incoming/` files older than 24 hours that no quote uses.
 
 `seed.sql` is generated by `node scripts/gen-seed.mjs` from `src/config.js` (do not edit it by
 hand): settings and hours, 9 branches, 36 products (10 priced), and one empty price-rule row for
@@ -210,10 +257,13 @@ Errors come back as a normal Supabase error whose `message` is ready to show to 
   send its path.
 - `honeypot`: a hidden input real people leave empty. If it has any value the reply is a normal
   looking success (with the next quote number) and nothing is stored.
-- Limits: 5 website quotes per phone per hour; 10 per visitor per hour; above 30 in 10 minutes
-  overall the quote is saved with `bulk_flagged = true`; above 300 in an hour overall:
-  `We are receiving a lot of requests right now. Please try again in a few minutes or call your
-  branch.`
+- Limits: 5 website quotes per phone per hour; 10 per visitor per hour (hosted only, keyed by
+  the gateway's `cf-connecting-ip`); above 30 in 10 minutes or 300 in an hour overall the quote
+  is saved with `bulk_flagged = true`. Only when over 300 in an hour AND the request carries no
+  gateway address: `We are receiving a lot of requests right now. Please try again in a few
+  minutes or call your branch.`
+- If the phone number belongs to another branch's customer, the quote is saved without a
+  customer link (name, phone and email as typed); staff see it as a new enquiry.
 - Messages: `Your quote is empty. Add at least one item first.`, `Choose your nearest branch.`,
   `Enter your name.`, `Enter a phone number we can call.`, `Check your email address, or leave it
   blank.`, `Enter a quantity between 1 and 99.`, `Enter a width between 12 and 240 inches.`,
@@ -264,7 +314,8 @@ Errors come back as a normal Supabase error whose `message` is ready to show to 
   `call_tapped`, `directions_tapped`, `use_my_location`, `whatsapp_tapped`, `instagram_tapped`.
 - `props`: flat object, up to 20 keys, values string (≤120 chars) / number / boolean. Keys that
   look personal (name, phone, email, address, note, message, location, lat/lng, …) and values
-  that look like an email or phone number are removed. `branch` (a branch slug) is also stored
+  that contain an `@` or a phone number anywhere in the text (7 or more digits once spaces,
+  dots, dashes, brackets and `+` are removed, e.g. `call 876 555 1234`) are removed. `branch` (a branch slug) is also stored
   in its own column; `sid` (random per-tab UUID, not personal) is used for the website funnel.
   Typical props: `{"product": "alu-picture"}`, `{"category": "windows"}`, `{"finish": "White"}`,
   `{"step": 3}`, `{"path": "/"}`.
@@ -296,13 +347,27 @@ Errors come back as a normal Supabase error whose `message` is ready to show to 
 - `record_payment(p_payload jsonb)` – `{"client_id":"<uuid, optional>","kind":"deposit","method":"bank_transfer","amount":30000,"job_id":"<uuid>","reference":"TRX-1","tendered":null,"notes":null}`
   (or `invoice_id` / `quote_id` / `sale_id`) → the payment row plus `"duplicate": true|false`.
   Everything linked must be at one branch you work at and for one customer; "received by" is
-  you and "received at" is now.
+  you and "received at" is now. A sales rep cannot take more than the balance owing (invoice
+  total, else job contract total, else quote total, else sale total, minus payments net of
+  refunds; an unpriced quote takes no payment from a rep): `That is more than the balance owing
+  (<amount>). Ask a manager.` The owner, a manager and the branch's manager can.
 - `record_counter_sale(p_payload jsonb)` – `{"client_id":"<uuid>","branch":"negril","sold_at":"2026-12-01T15:04:05Z","customer":{"phone":"876 555 0101","name":"..."},"items":[{"stock_item_id":"<uuid>","quantity":3}],"discount":0,"payments":[{"method":"cash","amount":4500,"tendered":5000}],"notes":null}`
-  → `{"sale_id","receipt_no","branch_id","total","duplicate"}`.
+  → `{"sale_id","receipt_no","branch_id","total","duplicate"}`. `sold_at` (when the sale was
+  made on the device) is kept on the sale; its payments are dated when they reach the database,
+  so cash always counts in the drawer that is open when the sale syncs. A `sold_at` more than 7
+  days ago needs the owner, a manager or the branch manager. An existing customer with that
+  phone is linked only if they belong to this branch (or none); otherwise only the name and
+  phone are kept on the sale.
+- `open_cash_drawer(p_branch_id uuid, p_opening_float numeric, p_notes text default null)` →
+  the session row (branch NULL = your own branch; one open drawer per branch).
+  `close_cash_drawer(p_session_id uuid, p_counted_cash numeric, p_notes text default null)` →
+  the session row with `expected_cash` (float + cash payments − cash refunds since it opened),
+  `counted_cash` and `variance`; a closed drawer cannot be closed again. Staff cannot write
+  drawer rows directly (only `notes`).
 - `void_payment(id, reason)`, `refund_payment(id, amount, reason, method default null)`,
   `void_sale(id, reason)`, `void_invoice(id, reason)` (only once its payments are refunded or voided), `adjust_stock(item, branch, delta, reason, note)`,
   `stock_take(branch, [{"stock_item_id","counted"}], note)`,
-  `receive_purchase_order(po, [{"line_id","quantity"}])`, `close_cash_drawer(session, counted, notes)`,
+  `receive_purchase_order(po, [{"line_id","quantity"}])` (owner, manager or that branch's manager),
   `expire_quotes()`, `measurements_to_quote(site_visit_id)`, `whoami()`, `set_my_pin(pin)`,
   `verify_my_pin(pin)` → `{"ok":true}` or `{"ok":false,"reason":"wrong_pin|locked|no_pin","attempts_left","locked_until"}`,
   `load_sample_data()`, `clear_sample_data()` (owner only).
@@ -317,11 +382,18 @@ File paths staff upload: visit photos `visit-photos/<site_visit_id>/<file>`, job
 
 ```sh
 supabase db reset        # applies every migration + seed.sql
-supabase test db         # pgTAP tests in supabase/tests: 8 files, 262 tests (seed, RLS per role,
+supabase test db         # pgTAP tests in supabase/tests: 9 files, 331 tests (seed, RLS per role,
                          # website RPCs, counter, jobs/payments, sample data/PIN, stock/visits,
-                         # and 08_security_fixes for every money, column and storage guard)
+                         # 08_security_fixes for every money, column and storage guard, and
+                         # 09_review_fixes: customer takeover, cash drawer, backdated sales,
+                         # quote-line prices / GCT, visitor key, quote bookkeeping, storage
+                         # folders, payment ceiling, purchase orders, event text)
 psql "$DB_URL" -f splinter.sql   # Supabase Security & Performance Advisor lints
 ```
+
+Run the tests on a local database nobody else is using at the same time: every test file runs in
+one transaction and rolls back, but another `supabase db reset` mid-run, or extra rows left in
+the database (for example test users committed to `auth.users`), make counts in `01_seed` fail.
 
 The advisors report no warnings for this schema. The only remaining items are INFO-level
 "unused index" notes, which are expected on a new database (the indexes cover foreign keys and

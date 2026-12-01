@@ -154,6 +154,14 @@ revoke insert, update, delete on public.sales from authenticated;
 revoke insert, update, delete on public.sale_items from authenticated;
 revoke insert, update, delete on public.invoices from authenticated;
 grant update (due_date) on public.invoices to authenticated;      -- the only hand-editable invoice field
+-- Cash drawers: open_cash_drawer() / close_cash_drawer() set the float, times, people and the
+-- expected cash; staff can only add notes by hand (so a shortage cannot be typed away).
+revoke insert, update, delete on public.cash_drawer_sessions from authenticated;
+grant update (notes) on public.cash_drawer_sessions to authenticated;
+-- Purchase-order lines: quantity received changes only through receive_purchase_order().
+revoke insert, update on public.purchase_order_lines from authenticated;
+grant insert (id, purchase_order_id, stock_item_id, description, quantity, unit_cost),
+      update (stock_item_id, description, quantity, unit_cost) on public.purchase_order_lines to authenticated;
 -- Every re-price is kept: versions are written only by price_quote (app.save_quote_version).
 revoke insert, update, delete on public.quote_versions from authenticated;
 revoke insert, delete on public.settings from authenticated;
@@ -258,11 +266,13 @@ create policy customers_select on public.customers for select to authenticated u
 );
 create policy customers_insert on public.customers for insert to authenticated
   with check ((select app.is_all_branch()) or branch_id = (select app.scoped_branch()));
+-- Only the customer's own branch edits it (owner / manager: any). A quote or visit request at
+-- another branch shows the customer there (above) but never lets that branch change them, and
+-- app.guard_customers stops anyone but the owner / a manager moving a customer between branches.
+-- The website RPCs never link a request to another branch's customer (see submit_quote).
 create policy customers_update on public.customers for update to authenticated
-  using ((select app.is_all_branch()) or branch_id = (select app.scoped_branch())
-         or exists (select 1 from public.quotes q where q.customer_id = customers.id and q.branch_id = (select app.scoped_branch())))
-  with check ((select app.is_all_branch()) or branch_id = (select app.scoped_branch())
-         or exists (select 1 from public.quotes q where q.customer_id = customers.id and q.branch_id = (select app.scoped_branch())));
+  using ((select app.is_all_branch()) or branch_id = (select app.scoped_branch()))
+  with check ((select app.is_all_branch()) or branch_id = (select app.scoped_branch()));
 create policy customers_delete on public.customers for delete to authenticated using ((select app.is_owner()));
 
 -- properties: whoever can see the customer
@@ -398,8 +408,8 @@ create policy expenses_delete on public.expenses for delete to authenticated usi
 -- cash drawer sessions: branch scope
 create policy cash_drawer_sessions_select on public.cash_drawer_sessions for select to authenticated
   using ((select app.is_all_branch()) or branch_id = (select app.scoped_branch()));
-create policy cash_drawer_sessions_insert on public.cash_drawer_sessions for insert to authenticated
-  with check ((select app.is_all_branch()) or branch_id = (select app.scoped_branch()));
+-- Opened and closed only by open_cash_drawer() / close_cash_drawer(), which set who, when and
+-- the expected cash themselves; by hand staff may only edit the notes (column grant above).
 create policy cash_drawer_sessions_update on public.cash_drawer_sessions for update to authenticated
   using ((select app.is_all_branch()) or branch_id = (select app.scoped_branch()))
   with check ((select app.is_all_branch()) or branch_id = (select app.scoped_branch()));
@@ -540,10 +550,28 @@ begin
 end $$;
 grant execute on function app.require_visible(text, uuid, text) to authenticated, service_role;
 
+-- customers: only the owner / a manager moves a customer to another branch (a branch cannot
+-- take over, or hand away, a customer record).
+create or replace function app.guard_customers() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if current_user = 'authenticated' and new.branch_id is distinct from old.branch_id and not app.is_all_branch() then
+    raise exception 'Only the owner or a manager can move a customer to another branch.' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger customers_guard before update on public.customers for each row execute function app.guard_customers();
+
 -- quotes: the customer's photo is attached only by the website (submit_quote); links must be
--- visible; an accepted quote stays accepted (owner / manager can reopen it).
+-- visible; an accepted quote stays accepted (owner / manager can reopen it). The bookkeeping
+-- columns (number, source, who made it, when, and the status times that feed the response-time
+-- and website-funnel reports) are set by the database, never typed in. A sales rep cannot
+-- change the GCT rate except to the rate in Settings.
+-- Runs AFTER quotes_before_write (trigger names fire in alphabetical order), so it has the
+-- final say over the status times.
 create or replace function app.guard_quotes() returns trigger
 language plpgsql set search_path = '' as $$
+declare v_gct numeric; v_last text;
 begin
   if current_user <> 'authenticated' or app.is_all_branch() then return new; end if;
   if (tg_op = 'INSERT' and new.photo_path is not null) or (tg_op = 'UPDATE' and new.photo_path is distinct from old.photo_path) then
@@ -558,21 +586,92 @@ begin
   if tg_op = 'UPDATE' and old.status = 'accepted' and new.status is distinct from old.status then
     raise exception 'Only the owner or a manager can reopen an accepted quote.' using errcode = '42501';
   end if;
+
+  if app.staff_role() = 'sales_rep' then
+    select s.gct_rate into v_gct from public.settings s where s.id = 1;
+    if tg_op = 'INSERT' then
+      new.gct_rate := v_gct;
+    elsif new.gct_rate is distinct from old.gct_rate and new.gct_rate is distinct from v_gct then
+      raise exception 'Only a manager can change the GCT rate on a quote.' using errcode = '42501';
+    end if;
+  end if;
+
+  if tg_op = 'INSERT' then
+    if new.source = 'website' then
+      raise exception 'Website quotes come only from the website quote form.' using errcode = '42501';
+    end if;
+    -- the number must be the one the sequence just gave this row (not typed in)
+    begin
+      v_last := app.doc_number('HS-Q-', currval('public.quote_number_seq'));
+    exception when object_not_in_prerequisite_state then
+      v_last := null;
+    end;
+    if new.number is distinct from v_last then
+      new.number := app.doc_number('HS-Q-', nextval('public.quote_number_seq'));
+    end if;
+    new.created_by := app.active_uid();
+    new.created_at := now();
+    new.first_response_at := case when new.status <> 'new' then now() end;
+    new.sent_at := case when new.status = 'sent' then now() end;
+    new.accepted_at := case when new.status = 'accepted' then now() end;
+    new.lost_at := case when new.status = 'lost' then now() end;
+  else
+    new.number := old.number;
+    new.source := old.source;
+    new.created_by := old.created_by;
+    new.created_at := old.created_at;
+    if new.status is distinct from old.status then
+      new.first_response_at := case when old.first_response_at is null and old.status = 'new' then now() else old.first_response_at end;
+      new.sent_at := case when new.status = 'sent' then now() else old.sent_at end;
+      new.accepted_at := case when new.status = 'accepted' then now() else old.accepted_at end;
+      new.lost_at := case when new.status = 'lost' then now() else old.lost_at end;
+    else
+      new.first_response_at := old.first_response_at;
+      new.sent_at := old.sent_at;
+      new.accepted_at := old.accepted_at;
+      new.lost_at := old.lost_at;
+    end if;
+  end if;
   return new;
 end $$;
 create trigger quotes_guard before insert or update on public.quotes for each row execute function app.guard_quotes();
 
 -- quote lines: a sales rep cannot change a catalogue price (same rule as record_counter_sale).
--- Made-to-measure / "Price on request" lines (sell_price NULL) are priced freely.
+-- Made-to-measure / "Price on request" lines (sell_price NULL) are priced freely. The product
+-- is found by id, else by slug, else by exact name, so clearing product_id (or leaving it out)
+-- does not turn a catalogue item into a free-priced line; nor can a rep swap a priced line's
+-- product for another one.
 create or replace function app.guard_quote_line_price() returns trigger
 language plpgsql set search_path = '' as $$
-declare v_price numeric(12,2); v_name text;
+declare v_pid uuid; v_price numeric(12,2); v_name text; v_old_price numeric(12,2);
 begin
-  if new.product_id is null or app.staff_role() is distinct from 'sales_rep' then return new; end if;
-  if tg_op = 'UPDATE' and new.unit_price is not distinct from old.unit_price and new.product_id is not distinct from old.product_id then
+  if app.staff_role() is distinct from 'sales_rep' then return new; end if;
+  if tg_op = 'UPDATE' and new.unit_price is not distinct from old.unit_price and new.product_id is not distinct from old.product_id
+     and new.product_slug is not distinct from old.product_slug and new.product_name is not distinct from old.product_name then
     return new;
   end if;
-  select p.sell_price, p.name into v_price, v_name from public.products p where p.id = new.product_id;
+  if tg_op = 'UPDATE' and old.product_id is not null and new.product_id is distinct from old.product_id then
+    select p.sell_price, p.name into v_old_price, v_name from public.products p where p.id = old.product_id;
+    if v_old_price is not null then
+      raise exception 'Only a manager can change the product on a % line.', v_name using errcode = '42501';
+    end if;
+  end if;
+  -- which catalogue product is this line?
+  v_pid := new.product_id;
+  if v_pid is null and new.product_slug is not null then
+    select p.id into v_pid from public.products p where p.slug = new.product_slug;
+  end if;
+  if v_pid is null and new.product_name is not null then
+    select p.id into v_pid from public.products p
+     where lower(p.name) = lower(btrim(new.product_name)) and p.sell_price is not null
+     order by p.sort_order limit 1;
+  end if;
+  if v_pid is null then return new; end if;
+  if new.product_id is null then new.product_id := v_pid; end if;
+  select p.sell_price, p.name into v_price, v_name from public.products p where p.id = v_pid;
+  if new.product_slug is not null and new.product_slug is distinct from (select p.slug from public.products p where p.id = new.product_id) then
+    raise exception 'The product on this line does not match %.', new.product_slug using errcode = '22023';
+  end if;
   if v_price is not null and new.unit_price is distinct from v_price then
     raise exception 'Only a manager can change the price of %.', v_name using errcode = '42501';
   end if;
@@ -677,3 +776,31 @@ begin
   return new;
 end $$;
 create trigger stock_transfers_guard before update on public.stock_transfers for each row execute function app.guard_stock_transfers();
+
+-- purchase orders: "partly received" and "received" are set only by receive_purchase_order(),
+-- and a received order cannot be reopened (so its stock cannot be received twice).
+create or replace function app.guard_purchase_orders() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if current_user <> 'authenticated' then return new; end if;
+  if tg_op = 'INSERT' then
+    if new.status in ('partly_received', 'received') then
+      raise exception 'Stock is received with Receive on the purchase order.' using errcode = '42501';
+    end if;
+    return new;
+  end if;
+  if new.status is distinct from old.status then
+    if old.status = 'received' then
+      raise exception 'A received purchase order cannot be reopened.' using errcode = '42501';
+    elsif new.status in ('partly_received', 'received') then
+      raise exception 'Stock is received with Receive on the purchase order.' using errcode = '42501';
+    elsif old.status = 'partly_received' and new.status <> 'cancelled' then
+      raise exception 'A partly received purchase order can only be received or cancelled.' using errcode = '42501';
+    end if;
+  end if;
+  if new.branch_id is distinct from old.branch_id and not app.is_all_branch() then
+    raise exception 'Only the owner or a manager can move a purchase order to another branch.' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger purchase_orders_guard before insert or update on public.purchase_orders for each row execute function app.guard_purchase_orders();
