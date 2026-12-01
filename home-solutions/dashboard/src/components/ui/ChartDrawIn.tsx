@@ -7,21 +7,28 @@ import { EASE_CSS, prefersReducedMotion } from "@/lib/motion";
  * Turn the chart library's own animation off to avoid double animation.
  */
 export function ChartDrawIn({ children, className, label }: { children: ReactNode; className?: string; label?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
+  // Observe the unclipped outer box and animate the inner one: a fully clipped element never
+  // reports as intersecting in Chromium, so observing it directly left charts hidden forever.
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
   const [done, setDone] = useState(false);
   useEffect(() => {
-    const el = ref.current;
-    if (!el || done) return;
+    const el = outer.current, target = inner.current;
+    if (!el || !target || done) return;
     const io = new IntersectionObserver(([e]) => {
       if (!e?.isIntersecting) return;
       io.disconnect();
       const anim = prefersReducedMotion()
-        ? el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, fill: "both" })
-        : el.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], { duration: 600, easing: EASE_CSS, fill: "both" });
-      anim.onfinish = () => setDone(true);
-    }, { threshold: 0.25 });
+        ? target.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, fill: "both" })
+        : target.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)" }], { duration: 600, easing: EASE_CSS, fill: "both" });
+      anim.onfinish = () => { setDone(true); anim.cancel(); };
+    }, { threshold: 0.2 });
     io.observe(el);
     return () => io.disconnect();
   }, [done]);
-  return <div ref={ref} className={className} role={label ? "img" : undefined} aria-label={label} style={done ? undefined : { clipPath: "inset(0 100% 0 0)" }}>{children}</div>;
+  return (
+    <div ref={outer} className={className} role={label ? "img" : undefined} aria-label={label}>
+      <div ref={inner} style={done ? undefined : prefersReducedMotion() ? { opacity: 0 } : { clipPath: "inset(0 100% 0 0)" }}>{children}</div>
+    </div>
+  );
 }

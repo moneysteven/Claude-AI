@@ -32,6 +32,7 @@ export default function VisitDetailPage() {
   const quoteNo = useQuoteNumber(visit?.quote_id);
   const m = useMeasurements(visit?.id);
   const { send, busy } = useSendToQuote(visit);
+  const [formOpen, setFormOpen] = useState(false);
 
   if (visitQ.isPending) {
     return (
@@ -61,13 +62,13 @@ export default function VisitDetailPage() {
           <span className="text-muted">{who ? `with ${staffName(who)}` : "not assigned yet"}</span></span>}
         actions={visit.quote_id && quoteNo.data ? <ButtonLink to={`/quotes/${visit.quote_id}`} icon={FileText}>Open quote {quoteNo.data}</ButtonLink> : undefined}
         primary={canManage ? (
-          <Button variant="primary" icon={Send} loading={busy} disabled={!m.data?.length} onClick={() => void send()}
-            title={m.data?.length ? undefined : "Measure at least one opening first"}>Send measurements to quote</Button>
+          <Button variant="primary" icon={Send} loading={busy} disabled={!m.data?.length || formOpen} onClick={() => void send()}
+            title={formOpen ? "Save or cancel the opening you are measuring first" : m.data?.length ? undefined : "Measure at least one opening first"}>Send measurements to quote</Button>
         ) : undefined} />
 
       <div className="grid grid-cols-tiles gap-4 md:gap-6">
         <div className="col-span-12 min-w-0 lg:col-span-8" style={vtName("visit", visit.id)}>
-          <VisitWork visit={visit} uid={staff?.id ?? null} editable={canManage} />
+          <VisitWork visit={visit} uid={staff?.id ?? null} editable={canManage} onEditingChange={setFormOpen} />
         </div>
         <div className="col-span-12 grid content-start gap-4 lg:col-span-4">
           <Card as="section" aria-labelledby="vd-contact">

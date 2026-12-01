@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PenLine } from "lucide-react";
 import { Button, Card, CardHeader, Checkbox, DateTime, Field, Input, Skeleton, Textarea, useToast } from "@/components/ui";
 import { errText, signOff, stageIndex, useSignedUrl, type JobDetail } from "./api";
+import { useReducedMotion } from "@/lib/motion";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 
 /**
@@ -10,7 +11,13 @@ import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
  * job-signatures bucket at <job id>/<file> (storage RLS: only staff who can see the job), and the job is
  * marked Installed (or Snagging if something still needs fixing). The audit log records signature_path + stage.
  */
-export function SignOffCard({ detail, editable }: { detail: JobDetail; editable: boolean }) {
+export function SignOffCard({ detail, editable, openSignal = 0, onInstallWithout }: {
+  detail: JobDetail; editable: boolean;
+  /** Bump to unfold the pad, scroll the card into view and focus the name box (a move to Installed asked for a signature). */
+  openSignal?: number;
+  /** Customer not there: mark installed anyway (warning toast with Undo). */
+  onInstallWithout?: () => void;
+}) {
   const { job, customer } = detail;
   const qc = useQueryClient();
   const toast = useToast();
@@ -23,6 +30,19 @@ export function SignOffCard({ detail, editable }: { detail: JobDetail; editable:
   const sig = useSignedUrl("job-signatures", job.signature_path);
   const early = stageIndex(job.stage) < stageIndex("install_scheduled");
   const [show, setShow] = useState(!early);
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (!openSignal) return;
+    setShow(true);
+    const t = window.setTimeout(() => {
+      const el = document.getElementById("sign-off");
+      el?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+      el?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+    }, 60);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openSignal]);
+  const canSkip = editable && !job.signature_path && stageIndex(job.stage) < stageIndex("installed") && Boolean(onInstallWithout);
 
   const save = async () => {
     const blob = await pad.current?.toBlob();
@@ -38,7 +58,7 @@ export function SignOffCard({ detail, editable }: { detail: JobDetail; editable:
   };
 
   return (
-    <Card as="section" aria-labelledby="job-sign">
+    <Card as="section" aria-labelledby="job-sign" id="sign-off" className="scroll-mt-24">
       <CardHeader id="job-sign" eyebrow="Sign-off" title="Customer signature" />
       <div className="grid gap-3 px-5 pb-5">
         {job.signature_path ? (
@@ -69,6 +89,12 @@ export function SignOffCard({ detail, editable }: { detail: JobDetail; editable:
             </div>
           </>
         )}
+        {canSkip ? (
+          <button type="button" onClick={onInstallWithout}
+            className="justify-self-start text-[13.5px] font-semibold text-sky-ink underline-offset-2 hover:underline dark:text-sky-hover min-h-9 [@media(pointer:coarse)]:min-h-touch">
+            Customer not here? Mark installed without a signature
+          </button>
+        ) : null}
       </div>
     </Card>
   );

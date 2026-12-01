@@ -23,7 +23,8 @@ export function PaymentDrawer({ open, onClose, detail, branchName }: { open: boo
   const clientId = useRef(newClientId());
   const defaultKind: "deposit" | "balance" = depositPaid > 0 || ["installed", "snagging", "closed"].includes(job.stage) ? "balance" : "deposit";
   const suggested = (k: "deposit" | "balance") => {
-    if (k === "deposit" && job.deposit_due !== null) return Math.min(Number(job.deposit_due), balance ?? Number(job.deposit_due));
+    // Deposit policy unknown (deposit_due null) → leave the amount empty; the OwnerFill note explains why.
+    if (k === "deposit") return job.deposit_due !== null ? Math.min(Number(job.deposit_due), balance ?? Number(job.deposit_due)) : null;
     return balance !== null && balance > 0 ? balance : null;
   };
   const [kind, setKind] = useState<"deposit" | "balance">(defaultKind);
@@ -36,6 +37,10 @@ export function PaymentDrawer({ open, onClose, detail, branchName }: { open: boo
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<RecordedPayment | null>(null);
   const [showReceipt, setShowReceipt] = useState(false);
+  // Balance as it was when Save was pressed: the live `balance` is refetched with this payment already counted.
+  const balanceAtSave = useRef<number | null>(null);
+  // Guards against a second save (double Enter) while the first record_payment call is still running.
+  const inFlight = useRef(false);
 
   useEffect(() => {
     if (!open) return;
@@ -44,6 +49,7 @@ export function PaymentDrawer({ open, onClose, detail, branchName }: { open: boo
     const s = suggested(k);
     setKind(k); setMethod("cash"); setAmount(s !== null ? s.toFixed(2) : ""); setTendered(""); setReference(""); setNotes("");
     setError(null); setDone(null); setShowReceipt(false);
+    balanceAtSave.current = null; inFlight.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -55,24 +61,33 @@ export function PaymentDrawer({ open, onClose, detail, branchName }: { open: boo
   const invalid = !(amt > 0) || (method === "cash" && tend !== null && tend < amt);
 
   const save = async () => {
+    if (inFlight.current || done) return;
     if (invalid) { setError(!(amt > 0) ? "Enter an amount greater than zero." : "Cash handed over is less than the amount."); return; }
+    inFlight.current = true;
+    balanceAtSave.current = balance;
     setBusy(true); setError(null);
     try {
       const p = await recordPayment({
         client_id: clientId.current, job_id: job.id, kind, method, amount: Math.round(amt * 100) / 100,
         reference: reference.trim() || null, tendered: method === "cash" ? tend : null, notes: notes.trim() || null
       });
-      setDone(p);
+      // inFlight allows one request at a time, so this is the only reply; a later duplicate can't overwrite it.
+      setDone((prev) => prev ?? p);
       window.setTimeout(() => setShowReceipt(true), reduced ? 120 : DUR_MS.checkmark);
       void qc.invalidateQueries({ queryKey: ["jobs"] });
       void qc.invalidateQueries({ queryKey: ["customers"] });
       void qc.invalidateQueries({ queryKey: ["stats"] });
     } catch (e) {
       setError(errText(e));
-    } finally { setBusy(false); }
+    } finally { inFlight.current = false; setBusy(false); }
   };
 
-  const newBalance = useMemo(() => (done && balance !== null ? Math.round((balance - Number(done.amount)) * 100) / 100 : null), [done, balance]);
+  const newBalance = useMemo(() => {
+    const before = balanceAtSave.current;
+    if (!done || before === null) return null;
+    // A duplicate reply means the payment was already counted in the balance we saw before saving.
+    return Math.round((before - (done.duplicate ? 0 : Number(done.amount))) * 100) / 100;
+  }, [done]);
   const receiptText = done ? [
     `Home Solutions · ${branchName}`,
     `Receipt for ${job.number}${customer?.name ? ` · ${customer.name}` : ""}`,

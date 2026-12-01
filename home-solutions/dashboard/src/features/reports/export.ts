@@ -2,7 +2,7 @@
 // screen; nothing is uploaded or sent. Money is "JMD $25,650.00" in the PDF and a plain number in
 // the CSV (so spreadsheets can add it up). Unknowns stay unknown ("—", "TBC").
 import { BUSINESS } from "@website/config";
-import { formatJMD } from "@/lib/format";
+import { formatJMD, jamaicaDateKey } from "@/lib/format";
 import { hex, PdfDoc } from "@/features/quotes/pdf/pdfWriter";
 import { LOGO_DOOR, LOGO_H, LOGO_HOUSE, LOGO_ME, LOGO_SOL } from "@/features/quotes/pdf/logoPaths";
 import type { DayClose, ReportSummary } from "./api";
@@ -103,7 +103,7 @@ export function reportPdf({ summary: s, dayClose, scopeName, sample }: ExportInp
   logo();
   doc.text("REPORT", R, 44, { size: 20, font: "bold", color: NAVY, align: "right" });
   doc.text(`${scopeName} · ${rangeLabel(s.from, s.to)}`, R, 60, { size: 9.5, color: BODY, align: "right" });
-  doc.text(`Printed ${keyLabel(new Date().toISOString().slice(0, 10))} · Jamaica time · JMD`, R, 72, { size: 8.5, color: MUTED, align: "right" });
+  doc.text(`Printed ${keyLabel(jamaicaDateKey())} · Jamaica time · JMD`, R, 72, { size: 8.5, color: MUTED, align: "right" });
   doc.rect(M, 84, R - M, 2, SKY);
   y = 104;
   if (sample) { doc.text("SAMPLE DATA: some figures include clearly-labelled sample data (Settings > Sample data).", M, y, { size: 8.5, font: "bold", color: WARN }); y += 16; }

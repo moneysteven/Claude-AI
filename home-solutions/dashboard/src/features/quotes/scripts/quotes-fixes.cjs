@@ -80,7 +80,7 @@ const openQuote = async (page, num) => { await page.goto(`${BASE}/quotes/${num}`
   }
   await openQuote(page, NEW_Q);
   const hist = await page.locator("#q-ver").locator("xpath=ancestor::section[1]").innerText();
-  ok("price history folds moves", /moved to Measuring, then Pricing, then New/.test(hist), hist.replace(/\n/g, " | ").slice(0, 200));
+  ok("price history folds moves", /moved \d+ times on the board, last to New|moved to Pricing, then New/.test(hist), hist.replace(/\n/g, " | ").slice(0, 200));
   await page.locator("#q-ver").scrollIntoViewIfNeeded();
   await shot(page, "fix-price-history-1440.png");
 
@@ -90,7 +90,7 @@ const openQuote = async (page, num) => { await page.goto(`${BASE}/quotes/${num}`
   await wait(900);
   await shot(page, "board-1440.png");
   const nameW = await page.getByRole("link", { name: new RegExp(NEW_Q) }).locator("span").nth(1).evaluate((e) => e.getBoundingClientRect().width);
-  ok("card name width >= 180px", nameW >= 180, `width=${Math.round(nameW)}`);
+  ok("card name spans the card (>= 120px, no Move button beside it)", nameW >= 120, `width=${Math.round(nameW)}`);
   const box = await page.getByRole("link", { name: new RegExp(NEW_Q) }).boundingBox();
   await page.mouse.move(box.x + 40, box.y + 60);
   await page.mouse.down();

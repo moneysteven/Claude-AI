@@ -4,3 +4,5 @@ dist/
 demo-dist/
 dist-demo/
 demo-live/
+.env.local
+.env.*.local

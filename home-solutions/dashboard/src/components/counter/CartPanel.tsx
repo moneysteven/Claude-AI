@@ -1,3 +1,4 @@
+import { unitText } from "@/features/counter/types";
 import { AnimatePresence, motion } from "motion/react";
 import { Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { EmptyState, IconButton, Money } from "@/components/ui";
@@ -30,7 +31,7 @@ export function CartPanel({ cart, setQty, remove, clear }: {
                 className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 px-5 py-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-ink">{l.item.name}</p>
-                  <p className="text-[13px] text-muted"><Money value={l.item.sell_price} /> per {l.item.unit}</p>
+                  <p className="text-[13px] text-muted"><Money value={l.item.sell_price} /> {unitText(l.item.unit)}</p>
                 </div>
                 <Money value={Math.round(l.qty * (l.item.sell_price ?? 0) * 100) / 100} className="pt-0.5 text-right font-semibold text-ink" />
                 <div className="col-span-2 flex items-center justify-between gap-2">

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { ClipboardCheck, Search } from "lucide-react";
-import { Card, EmptyState, Field, Input, Select, Table, TBody, TableSkeleton, Td, Th, THead, Tr } from "@/components/ui";
+import { Card, EmptyState, Field, Input, SampleDataLabel, Select, Table, TBody, TableSkeleton, Td, Th, THead, Tr } from "@/components/ui";
 import { isBranchId, useBranch } from "@/lib/branches";
 import { parseAmount, qtyText, stockCategoryLabel, type StockItem, type StockLevel } from "../api";
 import { Chips } from "../bits";
@@ -44,7 +44,7 @@ export function StockTakeTab({ items, levels, loading, take, setTake, branchLock
       {!take.branch ? (
         <Card><EmptyState icon={ClipboardCheck} title="Choose the branch you are counting">Then type what is on the shelf for each item. Leave an item blank to skip it.</EmptyState></Card>
       ) : (
-        <Card>
+        <Card className="min-w-0">
           <div className="grid gap-3 border-b border-line p-4">
             <div className="relative w-full max-w-sm">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-muted" aria-hidden />
@@ -59,7 +59,7 @@ export function StockTakeTab({ items, levels, loading, take, setTake, branchLock
             <EmptyState icon={Search} title="No items match">Try another word or category.</EmptyState>
           ) : (
             <Table caption={`Stock-take at ${byId(take.branch)?.name ?? "branch"}`}>
-              <THead><tr><Th>Item</Th><Th className="hidden sm:table-cell">Category</Th><Th numeric>Expected</Th><Th numeric>Counted</Th><Th numeric>Difference</Th></tr></THead>
+              <THead><tr><Th>Item</Th><Th className="hidden md:table-cell">Category</Th><Th numeric>Expected</Th><Th numeric>Counted</Th><Th numeric>Difference</Th></tr></THead>
               <TBody>
                 {list.map((i) => {
                   const v = take.counts[i.id] ?? "";
@@ -68,13 +68,13 @@ export function StockTakeTab({ items, levels, loading, take, setTake, branchLock
                   const d = n === null || Number.isNaN(n) ? null : n - exp;
                   return (
                     <Tr key={i.id} className={d ? "bg-warning-bg/50 dark:bg-[#9A5B00]/10" : undefined}>
-                      <Td><span className="grid"><span className="font-semibold text-ink">{i.name}</span><span className="font-mono text-[12.5px] text-muted">{i.sku} · {i.unit}</span></span></Td>
-                      <Td className="hidden sm:table-cell">{stockCategoryLabel(i.category)}</Td>
+                      <Td><span className="grid"><span className="font-semibold text-ink">{i.name}</span><span className="font-mono text-[12.5px] text-muted">{i.sku} · {i.unit}</span>{i.is_sample ? <SampleDataLabel className="mt-1 w-fit" /> : null}</span></Td>
+                      <Td className="hidden md:table-cell">{stockCategoryLabel(i.category)}</Td>
                       <Td numeric>{qtyText(exp)}</Td>
                       <Td numeric>
-                        <Input aria-label={`Counted ${i.name}`} inputMode="decimal" value={v} className="ml-auto w-24 text-right tnum"
+                        <div className="ml-auto w-24 shrink-0"><Input aria-label={`Counted ${i.name}`} inputMode="decimal" value={v} className="text-right tnum"
                           aria-invalid={n !== null && (Number.isNaN(n) || n < 0) ? true : undefined}
-                          onChange={(e) => { const val = e.target.value; setTake((s) => ({ ...s, counts: { ...s.counts, [i.id]: val } })); }} />
+                          onChange={(e) => { const val = e.target.value; setTake((s) => ({ ...s, counts: { ...s.counts, [i.id]: val } })); }} /></div>
                       </Td>
                       <Td numeric className={d ? (d < 0 ? "font-semibold text-error dark:text-[#F2877E]" : "font-semibold text-success-ink dark:text-[#5BC48A]") : "text-muted"}>
                         {d === null ? "—" : `${d > 0 ? "+" : ""}${qtyText(d)}`}

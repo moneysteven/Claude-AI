@@ -32,7 +32,7 @@ select is((select count(*) from information_schema.role_table_grants where grant
 select is((select count(*) from pg_policies where schemaname = 'public' and 'anon' = any(roles)), 0::bigint, 'no policies for anon on tables');
 
 select is((select array_agg(tablename::text order by tablename) from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'),
-  array['jobs','payments','quote_lines','quotes','sales','site_events','site_visit_requests','site_visits'], 'realtime publishes the live tables');
+  array['cash_drawer_sessions','jobs','payments','quote_lines','quotes','sales','site_events','site_visit_requests','site_visits','stock_items','stock_levels'], 'realtime publishes the live tables');
 
 -- anon ----------------------------------------------------------------------------
 set local role anon;

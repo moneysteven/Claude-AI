@@ -93,7 +93,7 @@ export function StaffSection() {
   return (
     <>
       <SectionHeader />
-      <div className="grid gap-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
         <Card as="section" aria-labelledby="wait-h">
           <CardHeader id="wait-h" title="Waiting for activation" eyebrow={`${waiting.length} new ${waiting.length === 1 ? "sign-up" : "sign-ups"}`} />
           <CardBody>
@@ -127,7 +127,7 @@ export function StaffSection() {
               : q.isPending ? <TableSkeleton rows={4} cols={5} />
               : !others.length ? <EmptyState compact icon={Users} title="No active staff yet">Activate a sign-up above to add them to the team.</EmptyState>
               : (
-                <Table caption="Staff" className="-mx-5 !w-[calc(100%+40px)] max-w-none">
+                <Table caption="Staff" className="relative -mx-5 !w-[calc(100%+40px)] max-w-none">
                   <THead><Tr><Th>Person</Th><Th>Role</Th><Th>Home branch</Th><Th>Status</Th><Th><span className="sr-only">Actions</span></Th></Tr></THead>
                   <TBody>
                     {others.map((s) => (
@@ -162,7 +162,7 @@ export function StaffSection() {
       <Drawer open={Boolean(edit)} onClose={() => setEdit(null)} title={edit ? (rows.find((s) => s.id === edit.id)?.active ? "Edit staff member" : "Activate account") : ""}
         footer={<><Button variant="ghost" onClick={() => setEdit(null)}>Cancel</Button><Button variant="secondary" icon={UserCheck} loading={saving} onClick={save}>{edit && !rows.find((s) => s.id === edit.id)?.active && edit.active ? "Activate" : "Save"}</Button></>}>
         {edit ? (
-          <div className="grid gap-4">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
             <p className="text-[14px] text-muted">{rows.find((s) => s.id === edit.id)?.email}</p>
             <Field label="Name" optional hint="As it should appear on quotes, receipts and the visit calendar.">
               <Input value={edit.name} placeholder="[Owner to fill in: staff name]" onChange={(e) => setEdit({ ...edit, name: e.target.value })} />

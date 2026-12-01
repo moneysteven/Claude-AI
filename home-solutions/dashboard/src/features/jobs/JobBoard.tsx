@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LayoutGroup } from "motion/react";
-import { AnimatedNumber, Money } from "@/components/ui";
+import { AnimatedNumber, Money, useToast } from "@/components/ui";
 import { useBranch } from "@/lib/branches";
 import { cn } from "@/lib/cn";
 import { STAGES, type BoardJob, type JobStage } from "./api";
 import { JobCard } from "./JobCard";
+import { useNavigate } from "react-router-dom";
 import { useMoveJob } from "./useMoveJob";
 
 const finePointer = () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: fine)").matches);
@@ -12,7 +13,15 @@ const finePointer = () => typeof window !== "undefined" && Boolean(window.matchM
 /** Pipeline Deposit → Production/ordering → Ready → Install scheduled → Installed → Snagging → Closed. Columns scroll sideways. */
 export function JobBoard({ jobs, canMove, focusId }: { jobs: BoardJob[]; canMove: boolean; focusId: string | null }) {
   const { byId } = useBranch();
-  const move = useMoveJob();
+  const navigate = useNavigate();
+  const toast = useToast();
+  // Installed needs the customer's signature: open the job's sign-off card instead of moving silently.
+  const move = useMoveJob({
+    onNeedsSignature: (t) => {
+      toast.show({ title: `Take the customer's signature to mark ${t.number} installed`, description: "Hand the screen to the customer, or mark it installed without one from the sign-off card.", tone: "info" });
+      navigate(`/jobs/${t.id}#sign-off`);
+    }
+  });
   const [over, setOver] = useState<JobStage | null>(null);
   const [draggable, setDraggable] = useState(finePointer);
   useEffect(() => {
@@ -53,7 +62,7 @@ export function JobBoard({ jobs, canMove, focusId }: { jobs: BoardJob[]; canMove
   }, []);
   const raf = useRef(0);
 
-  const go = (j: BoardJob, to: JobStage) => void move({ id: j.id, number: j.number, from: j.stage, to, stamps: { ready_at: j.ready_at, installed_at: j.installed_at, closed_at: j.closed_at } });
+  const go = (j: BoardJob, to: JobStage) => void move({ id: j.id, number: j.number, from: j.stage, to, stamps: { ready_at: j.ready_at, installed_at: j.installed_at, closed_at: j.closed_at }, signed: Boolean(j.signed_at) });
 
   return (
     <LayoutGroup>

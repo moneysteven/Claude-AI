@@ -1,4 +1,4 @@
--- Reports + Settings RPCs (migration 2026120209_reports_settings.sql): report_summary and
+-- Reports + Settings RPCs (migration 20261202000900_reports_settings.sql): report_summary and
 -- report_day_close are SECURITY INVOKER (RLS per role, profit only for owner/manager, sales reps
 -- and installers refused, anon has no grant); reset_staff_pin is owner-only.
 -- Counts are compared as deltas against what is already in the database, so the test also passes

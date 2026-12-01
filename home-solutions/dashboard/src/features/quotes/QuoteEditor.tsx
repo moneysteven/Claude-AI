@@ -356,7 +356,7 @@ function Editor({ live }: { live: QuoteDetail }) {
                         <span><strong className="text-ink">v{v.version}</strong> <span className="text-muted">· <RelativeTime value={v.created_at} />{v.created_by && names[v.created_by] ? ` · ${names[v.created_by]}` : ""} · {statusOf(v.snapshot)}</span></span>
                         <Money value={v.total} empty="tbc" className="text-[13.5px]" />
                       </span>
-                      {moves.length ? <span className="text-[12.5px] text-muted">Then moved to {moves.join(", then ")} (price unchanged)</span> : null}
+                      {moves.length ? <span className="text-[12.5px] text-muted">{moves.length <= 3 ? `Then moved to ${moves.join(", then ")}` : `Then moved ${moves.length} times on the board, last to ${moves[moves.length - 1]}`} (price unchanged)</span> : null}
                     </li>
                   ))}
                 </ol>

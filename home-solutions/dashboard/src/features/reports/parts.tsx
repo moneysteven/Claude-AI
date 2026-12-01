@@ -81,7 +81,7 @@ export function BranchesTable({ rows, loading }: { rows: BranchRow[] | undefined
   if (!rows?.length) return <EmptyState compact title="No branches to compare">Pick “All branches” at the top left to compare branches.</EmptyState>;
   const total = rows.reduce((a, r) => ({ quotes: a.quotes + r.quotes, accepted: a.accepted + r.accepted, deposits: a.deposits + r.deposits, counter: a.counter + r.counter_sales }), { quotes: 0, accepted: 0, deposits: 0, counter: 0 });
   return (
-    <Table caption="Figures by branch for the chosen dates" className="-mx-5 !w-[calc(100%+40px)] max-w-none">
+    <Table caption="Figures by branch for the chosen dates" className="relative -mx-5 !w-[calc(100%+40px)] max-w-none">
       <THead><Tr><Th>Branch</Th><Th numeric>Quotes</Th><Th numeric>Conversion</Th><Th numeric>Avg response</Th><Th numeric>Accepted value</Th><Th numeric>Deposits</Th><Th numeric>Counter sales</Th></Tr></THead>
       <TBody>
         {rows.map((r) => (
@@ -118,7 +118,7 @@ export function InstallersTable({ rows, loading }: { rows: InstallerRow[] | unde
     );
   }
   return (
-    <Table caption="Installer productivity for the chosen dates" className="-mx-5 !w-[calc(100%+40px)] max-w-none">
+    <Table caption="Installer productivity for the chosen dates" className="relative -mx-5 !w-[calc(100%+40px)] max-w-none">
       <THead><Tr><Th>Installer</Th><Th numeric>Visits done</Th><Th numeric>Openings measured</Th><Th numeric>Installs</Th><Th numeric>No-shows</Th><Th numeric>Snagging now</Th></Tr></THead>
       <TBody>
         {rows.map((r) => (
@@ -148,7 +148,7 @@ export function DayCloseCard({ data, loading, error, day, onDay, maxDay, canClos
         : loading && !data ? <TableSkeleton rows={4} cols={8} />
         : !data?.branches.length ? <EmptyState compact icon={CalendarCheck} title="No branch to show">Pick a branch at the top left.</EmptyState>
         : (
-          <Table caption="End-of-day close per branch" className="-mx-5 !w-[calc(100%+40px)] max-w-none">
+          <Table caption="End-of-day close per branch" className="relative -mx-5 !w-[calc(100%+40px)] max-w-none">
             <THead>
               <Tr><Th>Branch</Th><Th numeric>Sales</Th><Th numeric>Deposits</Th><Th numeric>Balances</Th><Th numeric>Refunds</Th>
                 <Th>Money in by method</Th>
@@ -171,12 +171,13 @@ export function DayCloseCard({ data, loading, error, day, onDay, maxDay, canClos
                         </ul>
                       ) : <span className="text-muted">No payments</span>}
                     </Td>
-                    <Td className="whitespace-nowrap">
+                    <Td className="min-w-[200px]">
                       {!dr ? <span className="text-muted">Not opened</span>
                         : dr.closed_at ? (
                           <span className="grid gap-0.5 text-[13.5px]">
                             <span>Closed {formatTime(dr.closed_at)} {dr.is_sample ? <SampleDataLabel className="ml-1" /> : null}</span>
-                            <span className="tnum text-muted">Expected <Money value={dr.expected_cash} empty="dash" /> · Counted <Money value={dr.counted_cash} empty="dash" /></span>
+                            <span className="tnum text-muted">Expected <Money value={dr.expected_cash} empty="dash" /></span>
+                            <span className="tnum text-muted">Counted <Money value={dr.counted_cash} empty="dash" /></span>
                             <span className={cn("tnum font-semibold", (dr.variance ?? 0) === 0 ? "text-success-ink dark:text-[#5BC48A]" : "text-warning dark:text-[#F0B44C]")}>
                               Variance <Money value={dr.variance} empty="dash" />
                             </span>

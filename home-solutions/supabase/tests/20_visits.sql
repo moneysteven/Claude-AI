@@ -1,8 +1,11 @@
--- Site visits (migration 2026120204_visits.sql): scheduling a website request at the right
--- branch, contact details per role (installers: own visits only), and sending installer
--- measurements into the quote without duplicating lines when pressed twice.
+-- Site visits (migration 20261202000400_visits.sql): scheduling a website request at the right
+-- branch, the website's date rules (also on a direct UPDATE), contact details per role
+-- (installers: own visits only), phone bookings in one transaction, and sending installer
+-- measurements into the quote: one line per measurement (identical openings both arrive),
+-- never duplicated when pressed twice, re-measured openings update their unpriced line, and a
+-- priced line is reported instead of changed.
 begin;
-select plan(22);
+select plan(35);
 \ir helpers/setup.psql
 
 -- A website booking for Negril, exactly as the website form sends it.
@@ -67,6 +70,56 @@ select is((select count(*) from public.quote_lines l join public.site_visits v o
   where v.id = (select id from t_ids where k = 'visit')), 2::bigint, 'quote has exactly two lines');
 select is((select q.status::text || ' ' || q.customer_name from public.quotes q join public.site_visits v on v.quote_id = q.id
   where v.id = (select id from t_ids where k = 'visit')), 'pricing Visit Sched Test', 'quote waits for a price, with the customer''s name');
+
+
+-- Two identical openings measured and sent one at a time both reach the quote.
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000006');
+set local role authenticated;
+insert into public.visit_measurements (site_visit_id, position, label, width_in, height_in, quantity, product_id, finish)
+values ((select id from t_ids where k = 'visit'), 3, 'Bedroom window', 36, 48, 1, (select id from public.products where slug = 'upvc-casement'), 'White');
+select is((public.send_visit_measurements((select id from t_ids where k = 'visit')) ->> 'lines_added')::int, 1, 'first bedroom window sent');
+insert into public.visit_measurements (site_visit_id, position, label, width_in, height_in, quantity, product_id, finish)
+values ((select id from t_ids where k = 'visit'), 4, 'Bedroom window', 36, 48, 1, (select id from public.products where slug = 'upvc-casement'), 'White');
+select is((public.send_visit_measurements((select id from t_ids where k = 'visit')) - 'quote_id' - 'quote_number' - 'changed_after_pricing'),
+  '{"lines_added": 1, "lines_updated": 0, "already_sent": 3}'::jsonb, 'identical second bedroom window is added, not skipped');
+-- Re-measured before pricing: its own line is updated, no stale line left behind.
+update public.visit_measurements set width_in = 40 where site_visit_id = (select id from t_ids where k = 'visit') and position = 4;
+select is((public.send_visit_measurements((select id from t_ids where k = 'visit')) ->> 'lines_updated')::int, 1, 're-measured opening updates its line');
+reset role;
+select is((select count(*) from public.quote_lines l join public.site_visits v on v.quote_id = l.quote_id
+  where v.id = (select id from t_ids where k = 'visit')), 4::bigint, 'four openings, four lines');
+select is((select string_agg(l.width_in::int::text, ',' order by l.position) from public.quote_lines l join public.site_visits v on v.quote_id = l.quote_id
+  where v.id = (select id from t_ids where k = 'visit') and l.price_note = 'Measured: Bedroom window'), '36,40', 'bedroom windows are 36 and 40 wide');
+select is((select count(*) from public.quote_lines l join public.visit_measurements m on m.id = l.visit_measurement_id
+  where m.site_visit_id = (select id from t_ids where k = 'visit')), 4::bigint, 'every line is linked to its measurement');
+-- Once the office prices it, a re-measure is reported, not applied.
+update public.quote_lines set unit_price = 25000 where visit_measurement_id =
+  (select id from public.visit_measurements where site_visit_id = (select id from t_ids where k = 'visit') and position = 4);
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000006');
+set local role authenticated;
+update public.visit_measurements set width_in = 42 where site_visit_id = (select id from t_ids where k = 'visit') and position = 4;
+select is((public.send_visit_measurements((select id from t_ids where k = 'visit')) -> 'changed_after_pricing' -> 0 ->> 'label'), 'Bedroom window',
+  'priced line is reported in changed_after_pricing');
+reset role;
+select is((select width_in::int from public.quote_lines where visit_measurement_id =
+  (select id from public.visit_measurements where site_visit_id = (select id from t_ids where k = 'visit') and position = 4)), 40, 'priced line keeps its size');
+
+-- Moving a visit directly: same website date rules in the database.
+select pg_temp.as_user('a0000000-0000-0000-0000-000000000004');
+set local role authenticated;
+select throws_ok($$ update public.site_visits set scheduled_date = app.jm_today() + (7 - extract(isodow from app.jm_today())::int)
+  + case when extract(isodow from app.jm_today()) = 7 then 7 else 0 end where id = (select id from t_ids where k = 'visit') $$,
+  '22023', 'We don''t do visits on Sundays, please pick another day.', 'direct move to a Sunday refused');
+select throws_ok($$ update public.site_visits set scheduled_date = app.jm_today() - 1 where id = (select id from t_ids where k = 'visit') $$,
+  '22023', 'Please choose today or a later date.', 'direct move to the past refused');
+select throws_ok($$ select public.schedule_visit_request((select id from t_ids where k = 'req'), (app.jm_today() + interval '7 months')::date, 'morning') $$,
+  '22023', 'Please choose a date in the next 6 months.', 'more than 6 months ahead refused');
+-- Phone booking is one transaction: a bad assignee leaves no orphan request.
+select throws_ok($$ select public.book_visit_for_caller((select id from t_ids where k = 'negril'), 'Book Fail Test', '+18765557302',
+  app.jm_today() + 1 + case when extract(isodow from app.jm_today() + 1) = 7 then 1 else 0 end, 'morning', '{}', null, 'phone', gen_random_uuid()) $$,
+  null, null, 'booking with a bad assignee fails');
+reset role;
+select is((select count(*) from public.site_visit_requests where name = 'Book Fail Test'), 0::bigint, 'and leaves no request behind');
 
 select pg_temp.as_user('a0000000-0000-0000-0000-000000000008');
 set local role authenticated;

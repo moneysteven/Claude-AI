@@ -82,7 +82,7 @@ export function QuoteCard({ q, branch, now, hours, canMove, draggable, onMove, o
     </CardContent>
   );
 
-  const cardClass = "relative rounded-card border border-line bg-surface p-3.5 shadow-card";
+  const cardClass = "rounded-card border border-line bg-surface p-3.5";
 
   return (
     <motion.li layout layoutId={`qcard-${q.id}`} transition={reduced ? { duration: 0.12 } : SPRING} className="list-none">
@@ -96,7 +96,7 @@ export function QuoteCard({ q, branch, now, hours, canMove, draggable, onMove, o
         onPointerDownCapture={() => { moved.current = false; }}
         onDrag={(_, info) => onDragOver(info.point.x - window.scrollX, info.point.y - window.scrollY)}
         onDragEnd={end}
-        className={cn(cardClass, "transition-shadow duration-150",
+        className={cn(cardClass, "relative shadow-card transition-shadow duration-150",
           lift ? "cursor-grabbing" : draggable && movable ? "cursor-grab hover:border-line-strong" : "hover:border-line-strong")}
         // While lifted, the visible card is the portal copy below (so the board's scroll box cannot clip it);
         // this one keeps the drag offset so it settles back with the spring from where it was dropped.

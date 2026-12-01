@@ -223,6 +223,9 @@ export function useJobDetail(idOrNumber: string | undefined) {
   const refresh = () => { void qc.invalidateQueries({ queryKey: key }); if (jid) void qc.invalidateQueries({ queryKey: jobKeys.audit(jid) }); };
   useRealtime("jobs", { filter: jid ? `id=eq.${jid}` : undefined, enabled: Boolean(jid) }, refresh);
   useRealtime("payments", { filter: jid ? `job_id=eq.${jid}` : undefined, enabled: Boolean(jid) }, refresh);
+  // Deposits taken at the Counter against the quote (before conversion) carry only quote_id.
+  const qid = query.data?.job.quote_id;
+  useRealtime("payments", { filter: qid ? `quote_id=eq.${qid}` : undefined, enabled: Boolean(qid) }, refresh);
   return query;
 }
 

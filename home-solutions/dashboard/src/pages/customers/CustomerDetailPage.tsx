@@ -19,6 +19,7 @@ import { customerKeys, deleteCustomer, errText, isUuid, totalsOf, useCustomerDet
 import { HistoryPanel, historyCounts, type HistoryTab } from "@/features/customers/History";
 import { EditCustomerDrawer, NotesCard, PropertiesCard, ReceiptDrawer } from "@/features/customers/SideCards";
 import { displayPhone, telLink, waLink } from "@/features/customers/phone";
+import { TextTile } from "@/features/customers/TextTile";
 
 /** Contact shortcuts: quiet chips (one-tap Call / WhatsApp), so the screen keeps ONE primary button. */
 const chip = "inline-flex min-h-touch items-center gap-2 rounded-pill border border-line bg-surface px-3.5 text-[14.5px] font-semibold text-ink no-underline transition-colors hover:bg-surface-2";
@@ -33,7 +34,7 @@ export default function CustomerDetailPage() {
   const { customerId = "" } = useParams();
   const id = decodeURIComponent(customerId);
   const q = useCustomerDetail(id);
-  useCustomerLive(id);
+  useCustomerLive(id, q.data?.customer.phone);
   const { byId, locked } = useBranch();
   const { role, staff } = useStaff();
   const reduced = useReducedMotion();
@@ -116,12 +117,16 @@ export default function CustomerDetailPage() {
     }
   };
 
-  const tiles = [
-    { label: "Total spent", value: t.spent, format: "money" as const, icon: Wallet, hint: scopeHint ?? "Payments received, minus refunds" },
-    { label: "Balance owing", value: t.owing, format: "money" as const, icon: HandCoins, hint: t.owing === null ? "No invoice yet" : "On open invoices" },
-    { label: "Open quote value", value: d.quotes.some((x) => ["new", "measuring", "pricing", "sent"].includes(x.status) && x.total !== null) ? t.quoteValueOpen : null, format: "money" as const, icon: FileText,
-      hint: d.quotes.some((x) => ["new", "measuring", "pricing", "sent"].includes(x.status) && x.total === null) ? "Some quotes still TBC" : "New, measuring, pricing or sent" },
-    { label: "Quotes · jobs", value: d.quotes.length, format: "count" as const, icon: Hammer, hint: `${d.jobs.length} ${d.jobs.length === 1 ? "job" : "jobs"} · ${d.visits.length + d.requests.length} site ${d.visits.length + d.requests.length === 1 ? "visit" : "visits"}` }
+  const live = ["new", "measuring", "pricing", "sent"];
+  const openQuotes = d.quotes.filter((x) => live.includes(x.status));
+  const openPriced = openQuotes.filter((x) => x.total !== null).length;
+  const openTbc = openQuotes.length - openPriced;
+  const tiles: { label: string; value: number | null; text?: string; format: "money" | "count"; icon: typeof Wallet; hint: string }[] = [
+    { label: "Total spent", value: t.spent, format: "money", icon: Wallet, hint: scopeHint ?? "Payments received, minus refunds" },
+    { label: "Balance owing", value: t.owing, format: "money", icon: HandCoins, hint: t.owing === null ? "No invoice yet" : "On open invoices" },
+    { label: "Open quote value", value: openPriced ? t.quoteValueOpen : null, text: openQuotes.length && !openPriced ? "TBC" : undefined, format: "money", icon: FileText,
+      hint: !openQuotes.length ? "No open quotes" : openTbc ? `${openTbc} ${openTbc === 1 ? "quote" : "quotes"} still TBC` : "New, measuring, pricing or sent" },
+    { label: "Quotes", value: d.quotes.length, format: "count", icon: Hammer, hint: `${d.jobs.length} ${d.jobs.length === 1 ? "job" : "jobs"} · ${d.visits.length + d.requests.length} site ${d.visits.length + d.requests.length === 1 ? "visit" : "visits"}` }
   ];
 
   return (
@@ -157,7 +162,8 @@ export default function CustomerDetailPage() {
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-4">
         {tiles.map((x, i) => (
           <motion.div key={x.label} variants={riseIn(reduced)} initial="hidden" animate="show" custom={i}>
-            <StatTile label={x.label} value={x.value} format={x.format} icon={x.icon} hint={x.hint} />
+            {x.text ? <TextTile label={x.label} text={x.text} icon={x.icon} hint={x.hint} />
+              : <StatTile label={x.label} value={x.value} format={x.format} icon={x.icon} hint={x.hint} />}
           </motion.div>
         ))}
       </div>

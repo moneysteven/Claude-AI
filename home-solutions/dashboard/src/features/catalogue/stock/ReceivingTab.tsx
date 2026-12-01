@@ -19,8 +19,8 @@ const refreshAll = (qc: ReturnType<typeof useQueryClient>) => Promise.all([
 ]);
 
 /** Receiving: purchase orders per branch; receive what arrived (receive_purchase_order adds it to stock). */
-export function ReceivingTab({ pos, loading, error, items, suppliers, canStock, onNew }: {
-  pos: PoWithLines[]; loading: boolean; error: string | null; items: StockItem[]; suppliers: Supplier[]; canStock: boolean; onNew: () => void;
+export function ReceivingTab({ pos, loading, error, items, suppliers, canStock, canCost, onNew }: {
+  pos: PoWithLines[]; loading: boolean; error: string | null; items: StockItem[]; suppliers: Supplier[]; canStock: boolean; canCost: boolean; onNew: () => void;
 }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -87,7 +87,7 @@ export function ReceivingTab({ pos, loading, error, items, suppliers, canStock, 
                   <p className="text-[13.5px] text-muted">
                     {po.purchase_order_lines.length} line{po.purchase_order_lines.length === 1 ? "" : "s"} · received {qtyText(received)} of {qtyText(ordered)}
                     {po.expected_date ? <> · expected <DateTime value={`${po.expected_date}T12:00:00-05:00`} format="date" /></> : null}
-                    {" · "}<Money value={po.total} empty="dash" />
+                    {canCost ? <>{" · "}<Money value={po.total} empty="dash" /></> : null}
                   </p>
                   <p className="truncate text-[13px] text-muted">{po.purchase_order_lines.map((l) => `${qtyText(Number(l.quantity))}× ${l.description}`).join(" · ")}</p>
                 </div>
@@ -155,8 +155,8 @@ function ReceiveDrawer({ po, items, onClose }: { po: PoWithLines | null; items: 
 }
 
 /** New purchase order (draft or ordered), with lines, in one call. */
-export function PoDrawer({ open, onClose, scope, items, suppliers, branchLocked }: {
-  open: boolean; onClose: () => void; scope: BranchScope; items: StockItem[]; suppliers: Supplier[]; branchLocked: boolean;
+export function PoDrawer({ open, onClose, scope, items, suppliers, branchLocked, canCost }: {
+  open: boolean; onClose: () => void; scope: BranchScope; items: StockItem[]; suppliers: Supplier[]; branchLocked: boolean; canCost: boolean;
 }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -215,7 +215,7 @@ export function PoDrawer({ open, onClose, scope, items, suppliers, branchLocked 
         </div>
         <fieldset className="grid gap-2">
           <legend className="mb-1 text-[14px] font-semibold text-ink">What you are ordering</legend>
-          <LinesEditor lines={lines} setLines={setLines} items={items} withCost freeText unitOf={(id) => items.find((i) => i.id === id)?.unit ?? ""} />
+          <LinesEditor lines={lines} setLines={setLines} items={items} withCost={canCost} freeText unitOf={(id) => items.find((i) => i.id === id)?.unit ?? ""} />
         </fieldset>
         <Field label="Notes" optional><Textarea rows={2} value={f.notes} onChange={(e) => setF((s) => ({ ...s, notes: e.target.value }))} maxLength={500} /></Field>
         {err ? <p role="alert" className="text-[14px] font-medium text-error dark:text-[#F2877E]">{err}</p> : null}

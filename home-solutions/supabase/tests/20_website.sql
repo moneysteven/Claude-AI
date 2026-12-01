@@ -1,4 +1,4 @@
--- Website batch events (migration 2026120201_website.sql): log_site_events(jsonb) stores a
+-- Website batch events (migration 20261202000100_website.sql): log_site_events(jsonb) stores a
 -- batch through app.log_site_event, keeps its whitelist and PII stripping, caps at 20, and
 -- anon can call it but cannot read site_events.
 begin;

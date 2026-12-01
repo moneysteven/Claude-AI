@@ -20,6 +20,8 @@ function toReceipt(s: TodaySale, b: Branch): ReceiptData {
   };
 }
 
+const paidBy = (s: TodaySale) => [...new Set(s.payments.filter((p) => !p.is_refund).map((p) => METHOD_LABEL[p.method]))].join(" + ") || "—";
+
 /** Today's counter sales at the branch (live), reprint, and void for managers (real confirmation). */
 export function TodaySales({ branch, canVoid, settings }: { branch: Branch; canVoid: boolean; settings: ReceiptSettings | undefined }) {
   const { data, isLoading, error } = useTodaySales(branch.id);
@@ -37,7 +39,7 @@ export function TodaySales({ branch, canVoid, settings }: { branch: Branch; canV
     const { error: e } = await supabase.rpc("void_sale", { p_sale_id: voiding.id, p_reason: reason.trim() });
     setBusy(false);
     if (e) { toast.show({ title: "Sale not voided", description: e.message, tone: "error" }); return; }
-    toast.show({ title: `Receipt #${voiding.receipt_no} voided`, description: "Stock went back on the shelf. Refund the customer's payment from the payment record." });
+    toast.show({ title: `Receipt #${voiding.receipt_no} voided`, description: "Stock went back on the shelf and its payments were voided. Give the customer their money back from the drawer." });
     setVoiding(null); setView(null); setReason("");
     void qc.invalidateQueries({ queryKey: ["counter-sales"] });
     void qc.invalidateQueries({ queryKey: ["counter-items"] });
@@ -49,7 +51,27 @@ export function TodaySales({ branch, canVoid, settings }: { branch: Branch; canV
 
   return (
     <>
-      <div className="card overflow-hidden">
+      {/* Phone: a stacked list, so the total and the Receipt button are always in reach. */}
+      <div className="card md:hidden">
+        <h2 className="sr-only">Counter sales today at {branch.shortName}</h2>
+        <ul className="divide-y divide-line" data-testid="today-list">
+          {data.map((s) => (
+            <li key={s.id} className="flex items-center gap-3 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-center gap-1.5 font-semibold tnum text-ink">
+                  #{s.receipt_no}
+                  {s.status === "voided" ? <Badge tone="error">Voided</Badge> : null}
+                  {s.is_sample ? <SampleDataLabel /> : null}
+                </p>
+                <p className="truncate text-[13.5px] text-muted"><span className="tnum">{formatTime(s.sold_at)}</span> · {s.customer_name ?? "Walk-in"} · {paidBy(s)}</p>
+              </div>
+              <Money value={s.total} className={s.status === "voided" ? "line-through tnum" : "font-semibold text-ink tnum"} />
+              <Button size="sm" variant="ghost" icon={ReceiptIcon} onClick={() => setView(s)} aria-label={`Receipt #${s.receipt_no}`}>Receipt</Button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="card hidden overflow-x-auto md:block">
         <Table caption={`Counter sales today at ${branch.shortName}`}>
           <THead><Tr><Th>Receipt</Th><Th>Time</Th><Th>Customer</Th><Th>Paid by</Th><Th numeric>Total</Th><Th><span className="sr-only">Actions</span></Th></Tr></THead>
           <TBody>
@@ -58,7 +80,7 @@ export function TodaySales({ branch, canVoid, settings }: { branch: Branch; canV
                 <Td className="font-semibold tnum text-ink">#{s.receipt_no} {s.status === "voided" ? <Badge tone="error" className="ml-1">Voided</Badge> : null} {s.is_sample ? <SampleDataLabel className="ml-1" /> : null}</Td>
                 <Td className="tnum">{formatTime(s.sold_at)}</Td>
                 <Td>{s.customer_name ?? <span className="text-muted">Walk-in</span>}{s.customer_phone ? <span className="block text-[13px] text-muted">{formatPhone(s.customer_phone)}</span> : null}</Td>
-                <Td>{[...new Set(s.payments.filter((p) => !p.is_refund).map((p) => METHOD_LABEL[p.method]))].join(" + ") || "—"}</Td>
+                <Td>{paidBy(s)}</Td>
                 <Td numeric><Money value={s.total} className={s.status === "voided" ? "line-through" : "font-semibold text-ink"} /></Td>
                 <Td className="text-right"><Button size="sm" variant="ghost" icon={ReceiptIcon} onClick={() => setView(s)}>Receipt</Button></Td>
               </Tr>
@@ -76,7 +98,7 @@ export function TodaySales({ branch, canVoid, settings }: { branch: Branch; canV
       <ConfirmDialog open={Boolean(voiding)} onCancel={() => setVoiding(null)} busy={busy} onConfirm={() => void doVoid()} confirmLabel="Void sale"
         title={`Void receipt #${voiding?.receipt_no ?? ""}?`}
         description={<div className="grid gap-3">
-          <p>The sale stays on record as voided and its items go back into stock at {branch.shortName}. This cannot be undone.</p>
+          <p>The sale stays on record as voided, its items go back into stock at {branch.shortName} and its payments are voided. Give the customer their money back from the drawer. This cannot be undone.</p>
           <Field label="Reason" required><Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
         </div>} />
     </>

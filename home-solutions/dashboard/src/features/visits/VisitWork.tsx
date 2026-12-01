@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileInput, PenLine, Plus, Ruler } from "lucide-react";
 import { Button, Card, CardHeader, EmptyState, Field, Input, ListSkeleton, useToast } from "@/components/ui";
@@ -10,24 +10,40 @@ import {
 
 export const SIGNATURE_CAPTION = "Customer signature";
 
+export type SendResult = Awaited<ReturnType<typeof sendMeasurements>>;
+
+/** "Back door (36 × 48 on the quote, now 40 × 48)" for the re-measured openings the office already priced. */
+export function changedAfterPricingText(r: SendResult): string | null {
+  const list = r.changed_after_pricing ?? [];
+  if (!list.length) return null;
+  const items = list.map((c) => (c.line_size && c.measured_size && c.line_size !== c.measured_size ? `${c.label} (${c.line_size} on the quote, now ${c.measured_size})` : c.label));
+  return `Already priced, so not changed on ${r.quote_number}: ${items.join(", ")}. Tell the office about the new measurement${list.length > 1 ? "s" : ""}.`;
+}
+
+/** Toast copy for a send: what was added / updated, and a warning for priced lines that were left alone. */
+function sendSummary(r: SendResult): { title: string; description: string } {
+  const parts: string[] = [];
+  if (r.lines_added) parts.push(`${r.lines_added} opening${r.lines_added > 1 ? "s" : ""} added`);
+  if (r.lines_updated) parts.push(`${r.lines_updated} updated`);
+  const title = parts.length ? `${parts.join(", ")} on ${r.quote_number}` : `${r.quote_number} already has these openings`;
+  return { title, description: parts.length ? "The office can price them now." : "Nothing new to send." };
+}
+
 /** Send this visit's openings to its quote (creates one at the visit's branch if needed). Safe to press twice. */
 export function useSendToQuote(visit: Visit | null | undefined) {
   const toast = useToast();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const run = async (opts: { quiet?: boolean } = {}) => {
+  const run = async (opts: { quiet?: boolean } = {}): Promise<SendResult | null> => {
     if (!visit) return null;
     setBusy(true);
     try {
       const r = await sendMeasurements(visit.id);
       void qc.invalidateQueries({ queryKey: ["visits"] });
       void qc.invalidateQueries({ queryKey: ["quotes"] });
-      if (!opts.quiet) {
-        toast.show({
-          title: r.lines_added ? `${r.lines_added} opening${r.lines_added > 1 ? "s" : ""} added to ${r.quote_number}` : `${r.quote_number} already has these openings`,
-          description: r.lines_added ? "The office can price them now." : "Nothing new to send."
-        });
-      }
+      const warn = changedAfterPricingText(r);
+      if (warn) toast.show({ tone: "warning", title: "Some openings changed after pricing", description: warn });
+      if (!opts.quiet) toast.show(sendSummary(r));
       return r;
     } catch (e) {
       toast.show({ tone: "error", title: "Could not send to the quote", description: errorText(e) });
@@ -38,11 +54,19 @@ export function useSendToQuote(visit: Visit | null | undefined) {
 }
 
 /** Openings (measure / edit / delete), photos and the optional customer sign-off for one visit. */
-export function VisitWork({ visit, uid, editable }: { visit: Visit; uid: string | null; editable: boolean }) {
+export function VisitWork({ visit, uid, editable, onEditingChange }: {
+  visit: Visit; uid: string | null; editable: boolean;
+  /** Told when a measure form opens or closes, so the page can hold "Mark done" / "Send to quote" until it is saved. */
+  onEditingChange?: (open: boolean) => void;
+}) {
   const m = useMeasurements(visit.id);
   const photos = usePhotos(visit.id);
   const products = useProducts();
-  const [editing, setEditing] = useState<Measurement | "new" | null>(null);
+  const [editing, setEditingState] = useState<Measurement | "new" | null>(null);
+  const onEditingRef = useRef(onEditingChange);
+  onEditingRef.current = onEditingChange;
+  const setEditing = (x: Measurement | "new" | null) => { setEditingState(x); onEditingRef.current?.(x !== null); };
+  useEffect(() => () => onEditingRef.current?.(false), []);
   const items = m.data ?? [];
   const pics = photos.data ?? [];
   const loose = pics.filter((p) => !p.measurement_id && p.caption !== SIGNATURE_CAPTION && !p.caption?.startsWith(`${SIGNATURE_CAPTION} ·`));

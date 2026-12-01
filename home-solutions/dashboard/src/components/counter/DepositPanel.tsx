@@ -54,10 +54,10 @@ export function DepositPanel({ scope, branch, cashier, settings }: { scope: Bran
           </label>
         </div>
         {term.length < 2 ? (
-          <EmptyState icon={FileText} title="Type a quote or job number" compact>Or the customer's phone number. Quotes that are sent or accepted, and open jobs, at {branch.shortName} are listed.</EmptyState>
+          <EmptyState icon={FileText} title="Type a quote or job number" compact>Or the customer's name or phone number. Quotes that are sent or accepted, and open jobs, at {branch.shortName} are listed.</EmptyState>
         ) : res.isLoading ? <div className="p-4"><ListSkeleton rows={3} /></div>
           : res.error ? <EmptyState icon={Search} title="Search didn't work" compact>{(res.error as Error).message}</EmptyState>
-          : !res.data?.length ? <EmptyState icon={Search} title={`No quote or job matches “${term}”`} compact>Check the number, or search by the customer's phone. A quote must be sent or accepted to take a deposit.</EmptyState>
+          : !res.data?.length ? <EmptyState icon={Search} title={`No quote or job matches “${term}”`} compact>Check the number, or search by the customer's name or phone. A quote must be sent or accepted to take a deposit.</EmptyState>
           : (
             <ul className="divide-y divide-line">
               {res.data.map((a) => (

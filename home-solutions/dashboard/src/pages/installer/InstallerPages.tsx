@@ -206,6 +206,7 @@ export function InstallerVisitPage() {
   const m = useMeasurements(visit?.id);
   const { send, busy: sending } = useSendToQuote(visit);
   const [busy, setBusy] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
 
   if (visitQ.isPending || !uid) return <><Skeleton className="h-8 w-56" /><Skeleton className="mt-4 h-48 w-full" /></>;
   if (!visit) {
@@ -220,17 +221,23 @@ export function InstallerVisitPage() {
   }
 
   const mark = async (status: "done" | "no_show") => {
+    if (formOpen) return; // the buttons are disabled too: an open, unsaved opening must not be lost
+    const measured = m.data?.length ?? 0;
     setBusy(status);
     const before = { status: visit.status, completed_at: visit.completed_at };
     try {
       let sent: Awaited<ReturnType<typeof send>> = null;
-      if (status === "done" && (m.data?.length ?? 0) > 0) sent = await send({ quiet: true });
+      if (status === "done" && measured > 0) {
+        sent = await send({ quiet: true });
+        // send() already showed why; keep the visit open so the measurements are not stranded
+        if (!sent) return;
+      }
       await updateVisit(visit.id, { status, completed_at: status === "done" ? new Date().toISOString() : null });
       void qc.invalidateQueries({ queryKey: ["visits"] });
       void qc.invalidateQueries({ queryKey: visitKeys.detail(visit.id) });
       toast.show({
         title: status === "done" ? "Visit marked done" : "Marked as no-show",
-        description: status === "done" ? (sent ? `Measurements are on ${sent.quote_number}.` : "No openings were measured.") : "The office will call the customer to rebook.",
+        description: status === "done" ? (sent ? `Measurements are on ${sent.quote_number}.` : measured === 0 ? "No openings were measured." : undefined) : "The office will call the customer to rebook.",
         action: { label: "Undo", onClick: () => { void updateVisit(visit.id, before).then(() => qc.invalidateQueries({ queryKey: ["visits"] })).catch((e) => toast.show({ tone: "error", title: errorText(e) })); } }
       });
     } catch (e) {
@@ -251,23 +258,25 @@ export function InstallerVisitPage() {
         <ContactActions name={contact?.name} phone={contact?.phone} address={contact?.address} lat={contact?.lat} lng={contact?.lng} className="mt-3" />
       </Card>
 
-      <VisitWork visit={visit} uid={staff?.id ?? null} editable={visit.status !== "cancelled"} />
+      <VisitWork visit={visit} uid={staff?.id ?? null} editable={visit.status !== "cancelled"} onEditingChange={setFormOpen} />
 
       <Card className="mt-4 grid gap-2 p-4">
         {active ? (
           <>
-            <Button variant="primary" size="lg" icon={CheckCircle2} loading={busy === "done"} disabled={!!busy} onClick={() => void mark("done")}>
+            {formOpen ? <p className="text-[14px] font-medium text-body" role="status">Save or cancel the opening you are measuring first.</p> : null}
+            <Button variant="primary" size="lg" icon={CheckCircle2} loading={busy === "done"} disabled={!!busy || formOpen || m.isPending || sending} onClick={() => void mark("done")}>
               {(m.data?.length ?? 0) > 0 ? "Mark done and send to quote" : "Mark done"}
             </Button>
             <div className="grid grid-cols-2 gap-2">
-              <Button icon={Send} loading={sending} disabled={!m.data?.length || !!busy} onClick={() => void send()}>Send to quote</Button>
-              <Button variant="ghost" icon={UserX} loading={busy === "no_show"} disabled={!!busy} onClick={() => void mark("no_show")}>No-show</Button>
+              <Button icon={Send} loading={sending && !busy} disabled={!m.data?.length || !!busy || formOpen || sending} onClick={() => void send()}>Send to quote</Button>
+              <Button variant="ghost" icon={UserX} loading={busy === "no_show"} disabled={!!busy || formOpen} onClick={() => void mark("no_show")}>No-show</Button>
             </div>
           </>
         ) : (
           <>
             <p className="text-[14.5px] text-body">This visit is <strong>{visit.status === "no_show" ? "a no-show" : visit.status}</strong>. Added more openings? Send them to the quote.</p>
-            <Button icon={Send} loading={sending} disabled={!m.data?.length} onClick={() => void send()}>Send to quote</Button>
+            {formOpen ? <p className="text-[14px] font-medium text-body" role="status">Save or cancel the opening you are measuring first.</p> : null}
+            <Button icon={Send} loading={sending} disabled={!m.data?.length || formOpen} onClick={() => void send()}>Send to quote</Button>
           </>
         )}
       </Card>

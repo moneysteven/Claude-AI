@@ -61,7 +61,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: gate("screen.quotes", page(() => import("@/pages/quotes/QuotesPage"))) },
           { path: "new", handle: h("New quote"), element: gate("quote.create", page(() => import("@/pages/quotes/QuoteNewPage"))) },
-          { path: ":quoteId", handle: { title: (p) => `Quote ${p.quoteId}`, crumb: (p) => ({ label: p.quoteId ?? "Quote" }) } satisfies RouteHandle,
+          { path: ":quoteId", handle: { title: () => "Quote", crumb: (p) => ({ label: /^HS-/i.test(p.quoteId ?? "") ? p.quoteId! : "Quote" }) } satisfies RouteHandle,
             element: gate("screen.quotes", page(() => import("@/pages/quotes/QuoteDetailPage"))) }
         ]
       },

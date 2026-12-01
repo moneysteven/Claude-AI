@@ -223,9 +223,9 @@ export default function ReportsPage() {
             {loading ? <Skeleton className="h-[240px] w-full" /> : !s?.topProducts.length ? (
               <EmptyState compact title="No website requests in this range">When customers add products to a quote on the website, the most requested show here.</EmptyState>
             ) : (
-              <BarList label="Top products" data={s.topProducts.map((p) => ({
-                key: p.slug || p.name, label: p.name, text: p.name, value: p.quoted_qty + p.add_to_quote,
-                display: `${formatNumber(p.quoted_qty)} requested`, sub: `${formatNumber(p.quoted_lines)} quote ${p.quoted_lines === 1 ? "line" : "lines"} · ${formatNumber(p.add_to_quote)} Add to quote ${p.add_to_quote === 1 ? "tap" : "taps"}`
+              <BarList label="Top products" data={s.topProducts.map((p) => ({ p, total: p.quoted_qty + p.add_to_quote })).sort((a, b) => b.total - a.total || b.p.quoted_qty - a.p.quoted_qty).map(({ p, total }) => ({
+                key: p.slug || p.name, label: p.name, text: p.name, value: total,
+                display: `${formatNumber(total)} ${total === 1 ? "request" : "requests"}`, sub: `${formatNumber(p.quoted_qty)} in website quotes (${formatNumber(p.quoted_lines)} ${p.quoted_lines === 1 ? "line" : "lines"}) · ${formatNumber(p.add_to_quote)} Add to quote ${p.add_to_quote === 1 ? "tap" : "taps"}`
               }))} />
             )}
           </Section>
@@ -236,15 +236,15 @@ export default function ReportsPage() {
             {loading ? <Skeleton className="h-[200px] w-full" /> : !s?.topFinishes.length ? (
               <EmptyState compact title="No finishes picked yet">Finishes customers pick in the website estimator and finish picker show here.</EmptyState>
             ) : (
-              <BarList label="Top finishes" data={s.topFinishes.map((f) => ({
-                key: f.finish, label: f.finish, text: f.finish, value: f.quoted_qty + f.picked, swatch: SWATCH[f.finish],
-                display: `${formatNumber(f.quoted_qty)} requested`, sub: `${formatNumber(f.picked)} ${f.picked === 1 ? "pick" : "picks"} on the website`
+              <BarList label="Top finishes" data={s.topFinishes.map((f) => ({ f, total: f.quoted_qty + f.picked })).sort((a, b) => b.total - a.total || b.f.quoted_qty - a.f.quoted_qty).map(({ f, total }) => ({
+                key: f.finish, label: f.finish, text: f.finish, value: total, swatch: SWATCH[f.finish],
+                display: `${formatNumber(total)} ${total === 1 ? "request" : "requests"}`, sub: `${formatNumber(f.quoted_qty)} in website quotes · ${formatNumber(f.picked)} ${f.picked === 1 ? "pick" : "picks"} on the website`
               }))} />
             )}
           </Section>
         </motion.div>
 
-        <motion.div className="col-span-12 xl:col-span-5" variants={v} initial="hidden" animate="show" custom={5}>
+        <motion.div className="col-span-12" variants={v} initial="hidden" animate="show" custom={5}>
           <Section id="lost-h" title="Why quotes were lost" eyebrow="Lost in this range">
             {loading ? <Skeleton className="h-[200px] w-full" /> : !s?.lostReasons.length ? (
               <EmptyState compact title="No lost quotes in this range">When a quote is marked Lost, the reason given is counted here.</EmptyState>
@@ -256,7 +256,7 @@ export default function ReportsPage() {
           </Section>
         </motion.div>
 
-        <motion.div className="col-span-12 xl:col-span-7" variants={v} initial="hidden" animate="show" custom={5}>
+        <motion.div className="col-span-12" variants={v} initial="hidden" animate="show" custom={5}>
           <Section id="inst-h" title="Installer productivity" eyebrow="Visits done, openings measured, installs">
             <InstallersTable rows={s?.installers} loading={loading} />
           </Section>

@@ -33,7 +33,8 @@ export interface SalePayload {
   branch_id: string;
   sold_at: string;
   customer?: { phone: string; name?: string };
-  items: { stock_item_id: string; quantity: number }[];
+  /** unit_price is only sent when a manager records a parked offline sale at the price actually charged. */
+  items: { stock_item_id: string; quantity: number; unit_price?: number }[];
   discount: number;
   payments: PaymentPart[];
   notes?: string | null;
@@ -75,3 +76,9 @@ export interface QueuedSale {
 }
 
 export interface SyncedSale { client_id: string; receipt_no: number; sale_id: string; duplicate: boolean; synced_at: string; receipt: ReceiptData }
+
+/** "each" for the plain unit, otherwise "per box", "per m²"… */
+export const unitText = (unit: string) => (!unit || unit === "each" ? "each" : `per ${unit}`);
+
+/** The database refused a sale because the cart's prices no longer match the current prices. */
+export const isPriceMismatch = (message: string | null | undefined) => /must add up to the total/i.test(message ?? "");

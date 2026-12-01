@@ -89,6 +89,8 @@ export function useCounterItems(branchId: string | null) {
   });
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["counter-items"] }); };
   useRealtime("stock_levels", { filter: enabled ? `branch_id=eq.${branchId}` : undefined, enabled }, refresh);
+  // A price, name or barcode change reaches the cart straight away (the cart re-reads its items from this list).
+  useRealtime("stock_items", { enabled }, refresh);
   return q;
 }
 

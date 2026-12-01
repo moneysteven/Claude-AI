@@ -88,7 +88,7 @@ export function PriceRulesSection() {
       ) : !draft || !rates ? (
         <Card><CardBody className="grid gap-4 pt-5">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</CardBody></Card>
       ) : (
-        <form id="settings-form" onSubmit={onSubmit} noValidate className="grid gap-4">
+        <form id="settings-form" onSubmit={onSubmit} noValidate className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <Card as="section" aria-labelledby="rates-h">
             <CardHeader id="rates-h" title="Installation, delivery and discounts" eyebrow="Used on every quote" />
             <CardBody className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -119,7 +119,7 @@ export function PriceRulesSection() {
               {!rules.data?.length ? (
                 <EmptyState compact title="No price rules yet">The database creates one empty rule per made-to-measure category and material. Ask whoever set up the database to run the seed.</EmptyState>
               ) : (
-                <Table caption="Price rules" className="-mx-5 w-[calc(100%+40px)]">
+                <Table caption="Price rules" className="relative -mx-5 w-[calc(100%+40px)]">
                   <THead><Tr><Th>Product type</Th><Th numeric>Rate / sq ft</Th><Th numeric>Finish surcharge / sq ft</Th><Th numeric>Installation / opening</Th><Th>Notes</Th></Tr></THead>
                   <TBody>
                     {rules.data.map((r) => {

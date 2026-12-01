@@ -5,7 +5,9 @@ import { OwnerFill, PageHeader } from "@/components/ui";
 import { riseIn, useReducedMotion } from "@/lib/motion";
 import { SETTINGS_SECTIONS } from "./sections";
 
-/** Owner-only. Section editors are placeholders until the Settings builder fills them. */
+/** Owner-only. Overview of every Settings section (business, branches, price rules, GCT, quote terms,
+ *  receipts, WhatsApp, staff and roles, reviews, sample data, backups); each card opens its editor at
+ *  /settings/:section, which saves to the database with an audit entry and Undo. */
 export default function SettingsPage() {
   const reduced = useReducedMotion();
   const v = riseIn(reduced);

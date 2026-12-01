@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Boxes, Search, X } from "lucide-react";
 import { Button, Card, EmptyState, Input, Money, SampleDataLabel, Select, Table, TableSkeleton, TBody, Td, Th, THead, Tr } from "@/components/ui";
 import { ALL_BRANCHES, isBranchId, useBranch, type BranchScope } from "@/lib/branches";
-import { STOCK_CATEGORIES, levelState, qtyText, stockCategoryLabel, type StockCategory, type StockItem, type StockItemCost, type StockLevel } from "../api";
+import { IS_OUT, NEEDS_REORDER, STOCK_CATEGORIES, qtyText, stockRows, stockCategoryLabel, type StockCategory, type StockItem, type StockItemCost, type StockLevel } from "../api";
 import { Chips, LevelBadge } from "../bits";
 
 export type LevelFilter = "all" | "low" | "out" | "inactive";
@@ -16,18 +16,10 @@ export function LevelsTab({ items, levels, costs, scope, loading, error, canCost
   const { branches } = useBranch();
   const all = scope === ALL_BRANCHES;
   const costBy = useMemo(() => new Map((costs ?? []).map((c) => [c.stock_item_id, c])), [costs]);
-  const rows = useMemo(() => items.map((it) => {
-    const ls = levels.filter((l) => l.stock_item_id === it.id);
-    const qty = ls.reduce((a, l) => a + Number(l.qty), 0);
-    const one = all ? undefined : ls[0];
-    const reorder = one?.reorder_level === null || one?.reorder_level === undefined ? null : Number(one.reorder_level);
-    const lowAt = ls.filter((l) => { const s = levelState(Number(l.qty), l.reorder_level === null ? null : Number(l.reorder_level)); return s === "low" || s === "out" || s === "negative"; });
-    const state = all ? (ls.length === 0 ? "out" as const : lowAt.length ? "low" as const : levelState(qty, null)) : levelState(qty, reorder);
-    return { it, qty, reorder, state, lowAt: lowAt.length, stocked: ls.length };
-  }), [items, levels, all]);
+  const rows = useMemo(() => stockRows(items, levels, all), [items, levels, all]);
   const t = q.trim().toLowerCase();
   const list = rows.filter((r) => (cat === "all" || r.it.category === cat)
-    && (filter === "inactive" ? !r.it.active : filter === "all" ? r.it.active : r.it.active && (filter === "low" ? ["low", "out", "negative"].includes(r.state) : ["out", "negative"].includes(r.state)))
+    && (filter === "inactive" ? !r.it.active : filter === "all" ? r.it.active : r.it.active && (filter === "low" ? NEEDS_REORDER.includes(r.state) : IS_OUT.includes(r.state)))
     && (!t || [r.it.name, r.it.sku, r.it.barcode ?? ""].some((s) => s.toLowerCase().includes(t))));
   const counts = Object.fromEntries(STOCK_CATEGORIES.map((c) => [c.id, items.filter((i) => i.category === c.id).length]));
   const anyFilter = cat !== "all" || filter !== "all" || q;

@@ -65,6 +65,15 @@ function applyProducts(B, rows, quote) {
       if (!specEl) { specEl = document.createElement("p"); specEl.className = "cat-card__spec"; nameEl?.after(specEl); }
       specEl.textContent = p.spec;
     } else specEl?.remove();
+    // A photo uploaded in the dashboard (public product-photos URL) replaces the built-in image.
+    if (r.image_path && /^https?:\/\//.test(r.image_path)) {
+      const img = card.querySelector(".cat-card__img");
+      if (img && img.getAttribute("src") !== r.image_path) {
+        img.closest("picture")?.querySelectorAll("source").forEach((s) => s.remove());
+        img.removeAttribute("srcset");
+        img.src = r.image_path;
+      }
+    }
   }
   // Basket lines show the current price (the database prices every line anyway).
   // Lines whose product was hidden or deactivated are flagged (the estimator shows

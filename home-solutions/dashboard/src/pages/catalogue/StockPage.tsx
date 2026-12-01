@@ -12,7 +12,7 @@ import { useRegisterCommands } from "@/lib/commands";
 import { entranceDelay } from "@/lib/entrance";
 import { riseIn, useReducedMotion } from "@/lib/motion";
 import {
-  errText, levelState, parseAmount, stockTake, usePurchaseOrders, useStockCosts, useStockItems, useStockLevels, useSuppliers, useTransfers,
+  errText, IS_OUT, NEEDS_REORDER, parseAmount, stockRows, stockTake, usePurchaseOrders, useStockCosts, useStockItems, useStockLevels, useSuppliers, useTransfers,
   type StockCategory
 } from "@/features/catalogue/api";
 import { CatalogueNav } from "@/features/catalogue/bits";
@@ -76,13 +76,10 @@ export default function StockPage() {
 
   const stats = useMemo(() => {
     if (!items.data || !levels.data) return null;
-    const active = itemList.filter((i) => i.active);
-    const ids = new Set(active.map((i) => i.id));
-    const ls = levelList.filter((l) => ids.has(l.stock_item_id));
-    const low = ls.filter((l) => levelState(Number(l.qty), l.reorder_level === null ? null : Number(l.reorder_level)) === "low").length;
-    const out = scope === ALL_BRANCHES
-      ? active.filter((i) => ls.filter((l) => l.stock_item_id === i.id).reduce((a, l) => a + Number(l.qty), 0) <= 0).length
-      : active.filter((i) => Number(ls.find((l) => l.stock_item_id === i.id)?.qty ?? 0) <= 0).length;
+    // Same rows and predicates as the Stock levels list (?lv=low / ?lv=out), so a tile always matches the list it opens.
+    const active = stockRows(itemList.filter((i) => i.active), levelList, scope === ALL_BRANCHES);
+    const low = active.filter((r) => NEEDS_REORDER.includes(r.state)).length;
+    const out = active.filter((r) => IS_OUT.includes(r.state)).length;
     const incoming = (transfers.data ?? []).filter((t) => t.status === "sent" && (scope === ALL_BRANCHES || t.to_branch_id === scope)).length
       + (pos.data ?? []).filter((p) => p.status === "ordered" || p.status === "partly_received").length;
     return { items: active.length, low, out, incoming };
@@ -192,7 +189,7 @@ export default function StockPage() {
             onFilter={(p) => setP(p)} onOpen={(id) => setItemDrawer({ open: true, id })} onAdd={() => setItemDrawer({ open: true, id: null })} />
         ) : current === "receiving" ? (
           <ReceivingTab pos={pos.data ?? []} loading={pos.isPending} error={pos.error ? errText(pos.error) : null} items={itemList} suppliers={supplierList}
-            canStock={canStock} onNew={() => setPoOpen(true)} />
+            canStock={canStock} canCost={canCost} onNew={() => setPoOpen(true)} />
         ) : current === "stocktake" ? (
           <StockTakeTab items={itemList} levels={levelList} loading={items.isPending || levels.isPending} take={take} setTake={setTake} branchLocked={locked} />
         ) : current === "transfers" ? (
@@ -207,7 +204,7 @@ export default function StockPage() {
       <ItemDrawer open={itemDrawer.open && (itemDrawer.id === null || Boolean(editItem))} item={editItem} levels={levelList}
         cost={editItem ? costs.data?.find((c) => c.stock_item_id === editItem.id) : undefined} suppliers={supplierList} scope={scope}
         canItems={canItems} canStock={canStock} canCost={canCost} onClose={closeItem} />
-      {canStock ? <PoDrawer open={poOpen} onClose={() => setPoOpen(false)} scope={scope} items={itemList} suppliers={supplierList} branchLocked={locked} /> : null}
+      {canStock ? <PoDrawer open={poOpen} onClose={() => setPoOpen(false)} scope={scope} items={itemList} suppliers={supplierList} branchLocked={locked} canCost={canCost} /> : null}
       {canTransfer ? <TransferDrawer open={trOpen} onClose={() => setTrOpen(false)} scope={scope} items={itemList} levels={levelList} branchLocked={locked} /> : null}
       {canStock ? <SupplierDrawer open={supplier.open} supplier={editSupplier} canStock={canStock} canDelete={role === "owner"} onClose={() => setSupplier({ open: false, id: null })} /> : null}
       {canItems || canStock ? <StockImportDrawer open={importOpen} onClose={() => setImportOpen(false)} items={itemList} levels={levelList} suppliers={supplierList}

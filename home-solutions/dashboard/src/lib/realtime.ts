@@ -35,6 +35,7 @@ export function useRealtime<T extends Record<string, unknown> = Record<string, u
         (payload: RealtimePostgresChangesPayload<T>) => cb.current(payload)
       )
       .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    // removeChannel() in realtime-js 2.11 can drop every channel; unsubscribe() removes only this topic.
+    return () => { void channel.unsubscribe(); };
   }, [table, filter, event, schema, enabled]);
 }

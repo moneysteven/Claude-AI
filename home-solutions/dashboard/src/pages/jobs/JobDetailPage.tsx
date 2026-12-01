@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { motion } from "motion/react";
 import { ArrowRight, FileText, HandCoins, Hammer, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Button, ButtonLink, Card, CardHeader, EmptyState, PageHeader, SampleDataLabel, Skeleton, StatusPill } from "@/components/ui";
@@ -30,7 +30,10 @@ export default function JobDetailPage() {
   const { role, staff } = useStaff();
   const names = useStaffNames().data ?? {};
   const people = useAssignable(q.data?.job.branch_id).data ?? [];
-  const move = useMoveJob();
+  // A move to Installed (stepper, header button, palette) without the customer's signature opens the sign-off pad instead.
+  const [signReq, setSignReq] = useState(0);
+  const move = useMoveJob({ onNeedsSignature: () => setSignReq((n) => n + 1) });
+  const { hash } = useLocation();
   const reduced = useReducedMotion();
   const [paying, setPaying] = useState(false);
   const d = q.data;
@@ -40,7 +43,13 @@ export default function JobDetailPage() {
   const seesAudit = can(role, "branch.viewAll"); // owner + manager (audit_log RLS matches)
 
   const next = d ? nextStage(d.job.stage) : null;
-  const goStage = (to: NonNullable<typeof next>) => d && void move({ id: d.job.id, number: d.job.number, from: d.job.stage, to, stamps: { ready_at: d.job.ready_at, installed_at: d.job.installed_at, closed_at: d.job.closed_at } });
+  const goStage = (to: NonNullable<typeof next>, withoutSignature = false) => d && void move({
+    id: d.job.id, number: d.job.number, from: d.job.stage, to, withoutSignature,
+    stamps: { ready_at: d.job.ready_at, installed_at: d.job.installed_at, closed_at: d.job.closed_at }, signed: Boolean(d.job.signature_path)
+  });
+  // The board sends "Move to Installed" here as /jobs/<id>#sign-off.
+  const loaded = Boolean(d);
+  useEffect(() => { if (loaded && hash === "#sign-off") setSignReq((n) => n + 1); }, [loaded, hash]);
 
   useJobCommands(d ? [
     ...(canTake ? [{ id: "jobs.current.pay", label: `Take a payment on ${d.job.number}`, group: "This job", icon: HandCoins, keywords: ["deposit", "balance", "payment", "pay"], perform: () => setPaying(true) }] : []),
@@ -87,7 +96,7 @@ export default function JobDetailPage() {
     photos: <PhotosCard detail={d} />,
     audit: seesAudit ? <AuditCard detail={d} names={names} /> : null,
     details: <DetailsCard detail={d} staff={people} editable={canManage} />,
-    sign: <SignOffCard detail={d} editable={canManage} />
+    sign: <SignOffCard detail={d} editable={canManage} openSignal={signReq} onInstallWithout={() => goStage("installed", true)} />
   };
   const customerCard = (hid: string) => (
             <Card as="section" aria-labelledby={hid}>

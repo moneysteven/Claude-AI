@@ -43,7 +43,8 @@ export default function CustomerNewPage() {
     setErrors(errs);
     setFormError(null);
     if (Object.keys(errs).length) {
-      document.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+      // focus after React has rendered the error state (aria-invalid is not on the inputs yet here)
+      requestAnimationFrame(() => document.querySelector<HTMLElement>("form#new-customer [aria-invalid=true]")?.focus());
       return;
     }
     setBusy(true);

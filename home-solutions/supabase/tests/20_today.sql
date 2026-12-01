@@ -1,4 +1,4 @@
--- Today screen RPCs (migration 2026120202_today.sql): tiles, league and activity feed are
+-- Today screen RPCs (migration 20261202000200_today.sql): tiles, league and activity feed are
 -- SECURITY INVOKER and follow Row Level Security per role; anon cannot call them.
 begin;
 select plan(20);

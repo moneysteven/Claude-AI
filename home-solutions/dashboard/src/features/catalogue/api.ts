@@ -295,3 +295,21 @@ export function levelState(qty: number, reorder: number | null): LevelState {
   if (reorder === null) return "unset";
   return qty <= reorder ? "low" : "ok";
 }
+
+export const NEEDS_REORDER: readonly LevelState[] = ["low", "out", "negative"];
+export const IS_OUT: readonly LevelState[] = ["out", "negative"];
+export type StockRow = { it: StockItem; qty: number; reorder: number | null; state: LevelState; lowAt: number; stocked: number };
+
+/** One row per item for the current scope. Used by the Stock levels list AND the page tiles, so they always agree.
+ *  All branches: state is from the total (negative / out), else "low" when any stocked branch needs reordering. */
+export function stockRows(items: StockItem[], levels: StockLevel[], all: boolean): StockRow[] {
+  return items.map((it) => {
+    const ls = levels.filter((l) => l.stock_item_id === it.id);
+    const qty = ls.reduce((a, l) => a + Number(l.qty), 0);
+    const one = all ? undefined : ls[0];
+    const reorder = one?.reorder_level === null || one?.reorder_level === undefined ? null : Number(one.reorder_level);
+    const lowAt = ls.filter((l) => NEEDS_REORDER.includes(levelState(Number(l.qty), l.reorder_level === null ? null : Number(l.reorder_level)))).length;
+    const state: LevelState = all ? (qty < 0 ? "negative" : qty <= 0 ? "out" : lowAt ? "low" : levelState(qty, null)) : levelState(qty, reorder);
+    return { it, qty, reorder, state, lowAt, stocked: ls.length };
+  });
+}

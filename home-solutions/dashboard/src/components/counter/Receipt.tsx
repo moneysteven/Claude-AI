@@ -24,7 +24,7 @@ export function receiptText(r: ReceiptData, s: ReceiptSettings | undefined): str
   if (r.branch_phones.length) out.push(`Tel ${r.branch_phones.map(formatPhone).join(" / ")}`);
   out.push("");
   out.push(`${receiptTitle(r)} · ${formatDateTime(r.at)}`);
-  if (r.kind === "sale" && r.receipt_no === null) out.push("Saved offline; the receipt number is given when it syncs.");
+  if (r.kind === "sale" && r.receipt_no === null) out.push("Not synced yet; the receipt number is given when it syncs.");
   if (r.against) out.push(`${r.against.kind === "deposit" ? "Deposit" : "Balance"} on ${r.against.label}`);
   out.push("");
   for (const l of r.lines) out.push(`${qtyText(l.qty)} × ${l.name} @ ${money(l.price)} = ${money(Math.round(l.qty * l.price * 100) / 100)}`);
@@ -52,7 +52,7 @@ export function ReceiptPaper({ r, settings, className, screen }: { r: ReceiptDat
       <p className="tnum">{formatDateTime(r.at)}</p>
       {r.cashier ? <p>Served by {r.cashier}</p> : null}
       {r.customer_name || r.customer_phone ? <p>Customer: {[r.customer_name, r.customer_phone ? formatPhone(r.customer_phone) : null].filter(Boolean).join(" · ")}</p> : null}
-      {r.kind === "sale" && r.receipt_no === null ? <p className="mt-1 font-semibold">Saved offline. Receipt number given when it syncs.</p> : null}
+      {r.kind === "sale" && r.receipt_no === null ? <p className="mt-1 font-semibold">Not synced yet. Receipt number given when it syncs.</p> : null}
       {r.against ? <p className="mt-1 font-semibold">{r.against.kind === "deposit" ? "Deposit" : "Balance"} on {r.against.label}</p> : null}
       <Rule />
       <table className="w-full border-collapse tnum">
@@ -61,7 +61,7 @@ export function ReceiptPaper({ r, settings, className, screen }: { r: ReceiptDat
             <tr key={i} className="align-top">
               <td className="py-0.5 pr-2">
                 <span className="block">{l.name}</span>
-                <span className="block text-[11.5px]">{qtyText(l.qty)} {l.unit} × {money(l.price)}</span>
+                <span className="block text-[11.5px]">{qtyText(l.qty)}{l.unit && l.unit !== "each" ? ` ${l.unit}` : ""} × {money(l.price)}</span>
               </td>
               <td className="whitespace-nowrap py-0.5 text-right">{money(Math.round(l.qty * l.price * 100) / 100)}</td>
             </tr>

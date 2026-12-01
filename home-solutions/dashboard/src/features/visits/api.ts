@@ -1,10 +1,11 @@
 // Data for the Site visits calendar, the visit detail and the installer phone view.
 // Reads: React Query + supabase (RLS is the guard; branch scope only through branchFilter()).
 // Writes: plain row updates where RLS + the site_visits column guard allow them (reschedule,
-// assign, status, measurements, photos), and three RPCs from migration 2026120204_visits.sql:
+// assign, status, measurements, photos), and four RPCs from migration 2026120204_visits.sql:
 //   schedule_visit_request   request -> confirmed visit at the request's branch (one transaction)
 //   visit_contacts           name / phone / address for visits the caller can see (installers: own)
-//   send_visit_measurements  measurements -> the linked quote's lines (safe to press twice)
+//   send_visit_measurements  measurements -> the linked quote's lines, one per measurement (safe to press twice)
+//   book_visit_for_caller    phone booking: request + confirmed visit in one transaction
 // Until the integrator regenerates database.types.ts these RPCs are called through UntypedRpc.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
@@ -243,7 +244,11 @@ export async function scheduleRequest(args: { requestId: string; date: string; s
 }
 
 export async function sendMeasurements(visitId: string) {
-  return check(await rpc("send_visit_measurements", { p_site_visit_id: visitId })) as { quote_id: string; quote_number: string; lines_added: number; already_sent: number };
+  return check(await rpc("send_visit_measurements", { p_site_visit_id: visitId })) as {
+    quote_id: string; quote_number: string; lines_added: number; lines_updated: number; already_sent: number;
+    /** Re-measured openings whose quote line was already priced (left unchanged): the office must re-check them. */
+    changed_after_pricing: Array<{ measurement_id: string; line_id: string; label: string; line_size: string | null; measured_size: string | null }>;
+  };
 }
 
 export async function saveMeasurement(m: Partial<Measurement> & { site_visit_id: string; label: string }) {
@@ -318,9 +323,11 @@ export async function bookForCaller(args: {
     const made = await supabase.from("customers").insert({ phone: e164, name: args.name.trim(), branch_id: args.branchId }).select("id").single();
     if (!made.error) customerId = made.data.id; // a phone that belongs to another branch's customer: keep name + phone on the request only
   }
-  const req = check(await supabase.from("site_visit_requests").insert({
-    branch_id: args.branchId, customer_id: customerId, name: args.name.trim(), phone: e164, preferred_date: args.date, slot: args.slot,
-    needs: args.needs, notes: args.notes, source: args.source, status: "new"
-  }).select("*").single()) as VisitRequest;
-  return scheduleRequest({ requestId: req.id, date: args.date, slot: args.slot, assignedTo: args.assignedTo, address: args.address, notes: args.notes });
+  // Request + confirmed visit in ONE database transaction: if scheduling fails (e.g. a bad assignee),
+  // no orphan "new" request is left behind and retrying the form cannot create a duplicate.
+  return check(await rpc("book_visit_for_caller", {
+    p_branch_id: args.branchId, p_name: args.name.trim(), p_phone: e164, p_date: args.date, p_slot: args.slot,
+    p_needs: args.needs, p_notes: args.notes, p_source: args.source, p_assigned_to: args.assignedTo, p_address: args.address,
+    p_customer_id: customerId
+  })) as Visit;
 }

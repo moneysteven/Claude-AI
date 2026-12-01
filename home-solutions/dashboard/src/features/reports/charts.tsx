@@ -3,7 +3,7 @@
 // (sky) so colour never carries identity; values and labels use text inks; every chart has a hover /
 // focus tooltip and a screen-reader table.
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { DrawIn as ChartDrawIn } from "./DrawIn";
+import { ChartDrawIn } from "@/components/ui/ChartDrawIn";
 import { cn } from "@/lib/cn";
 
 /* ---------------------------------------------------------------- column chart (time series) */

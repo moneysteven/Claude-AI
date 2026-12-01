@@ -1,4 +1,4 @@
--- Catalogue & stock (migration 2026120207_catalogue.sql): product-photo bucket rules, product
+-- Catalogue & stock (migration 20261202000700_catalogue.sql): product-photo bucket rules, product
 -- edits reaching the website (public_products), and transfers / purchase orders created with their
 -- lines in one call, scoped by role.
 begin;

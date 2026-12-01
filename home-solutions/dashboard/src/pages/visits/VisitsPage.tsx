@@ -9,7 +9,7 @@ import { can } from "@/lib/permissions";
 import { useRegisterCommands } from "@/lib/commands";
 import { cn } from "@/lib/cn";
 import {
-  addDays, businessDay, dayLabel, isDateKey, isPast, isSunday, longDayLabel, SLOT_LABEL, todayKey, weekDays, weekLabel, type Slot
+  addDays, businessDay, dateProblem, dayLabel, isDateKey, isPast, isSunday, longDayLabel, SLOT_LABEL, todayKey, weekDays, weekLabel, type Slot
 } from "@/features/visits/dates";
 import { DayLanes, decodeDrop, DragProvider, findConflicts, WeekGrid, type GridData } from "@/features/visits/Calendar";
 import { RequestsPanel, ScheduleDrawer } from "@/features/visits/Requests";
@@ -78,7 +78,7 @@ export default function VisitsPage() {
     const slot = (t.slot ?? v.slot) as Slot;
     const assignee = t.assignee === undefined ? v.assigned_to : t.assignee;
     if (t.date === v.scheduled_date && slot === v.slot && assignee === v.assigned_to) return;
-    if (isPast(t.date)) { toast.show({ tone: "error", title: "Please choose today or a later date." }); return; }
+    { const dp = dateProblem(t.date); if (dp) { toast.show({ tone: "error", title: dp }); return; } }
     if (assignee && !assignableFor(staffQ.data, v.branch_id).some((s) => s.id === assignee)) {
       toast.show({ tone: "error", title: `${staffName(staffById.get(assignee))} works at another branch`, description: "Choose someone at this visit's branch." });
       return;

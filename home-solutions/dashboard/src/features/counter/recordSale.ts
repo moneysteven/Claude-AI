@@ -1,6 +1,9 @@
 import { decrementCatalog, discardQueued, enqueueSale, syncQueue } from "./queue";
 import type { CartLine, PaymentPart, ReceiptData, SalePayload } from "./types";
 import type { Branch } from "@/lib/branches";
+import { supabase } from "@/lib/supabase";
+import { formatJMD } from "@/lib/format";
+import { isPriceMismatch } from "./types";
 
 /** RFC 4122 v4; crypto.randomUUID needs a secure context, so fall back to getRandomValues. */
 export function newClientId(): string {
@@ -24,8 +27,31 @@ export interface SaleInput {
 
 export type SaleOutcome =
   | { status: "synced"; receipt: ReceiptData; duplicate: boolean }
-  | { status: "queued"; receipt: ReceiptData }
-  | { status: "rejected"; message: string };
+  /** unreachable: the device is online but the server could not be reached (or its reply was lost). */
+  | { status: "queued"; receipt: ReceiptData; unreachable: boolean }
+  /** priceChanged: a price changed since the item went into the cart; reload the item list. */
+  | { status: "rejected"; message: string; priceChanged: boolean };
+
+/** Say which cart items changed price, in words staff can act on (instead of the raw total mismatch). */
+export async function describePriceChange(lines: { stock_item_id: string; name: string; price: number }[]): Promise<string> {
+  const generic = "A price changed since these items went into the cart. The cart now shows the current prices: check it and take payment again.";
+  try {
+    const { data, error } = await supabase.from("stock_items").select("id, name, sell_price").in("id", lines.map((l) => l.stock_item_id));
+    if (error || !data) return generic;
+    const now = new Map(data.map((d) => [d.id, d]));
+    const changed = lines.flatMap((l) => {
+      const d = now.get(l.stock_item_id);
+      if (!d) return [];
+      const p = d.sell_price === null ? null : Number(d.sell_price);
+      if (p !== null && Math.round(p * 100) === Math.round(l.price * 100)) return [];
+      return [p === null ? `${d.name} no longer has a price` : `The price of ${d.name} changed to ${formatJMD(p)}`];
+    });
+    if (!changed.length) return generic;
+    return `${changed.join(". ")}. Check the cart and take payment again.`;
+  } catch {
+    return generic;
+  }
+}
 
 /**
  * Record a counter sale. The sale is written to the device queue FIRST, then sent; if the network is down
@@ -56,7 +82,7 @@ export async function recordSale(input: SaleInput): Promise<SaleOutcome> {
 
   await enqueueSale(payload, receipt);
   await decrementCatalog(input.branch.id, payload.items).catch(() => undefined);
-  if (!navigator.onLine) return { status: "queued", receipt };
+  if (!navigator.onLine) return { status: "queued", receipt, unreachable: false };
 
   const out = await syncQueue();
   const ok = out.synced.find((s) => s.client_id === client_id);
@@ -64,7 +90,11 @@ export async function recordSale(input: SaleInput): Promise<SaleOutcome> {
   const bad = out.failed.find((f) => f.client_id === client_id);
   if (bad) {
     await discardQueued(client_id);
-    return { status: "rejected", message: bad.message };
+    if (isPriceMismatch(bad.message)) {
+      const message = await describePriceChange(input.cart.map((l) => ({ stock_item_id: l.item.id, name: l.item.name, price: l.item.sell_price ?? 0 })));
+      return { status: "rejected", message, priceChanged: true };
+    }
+    return { status: "rejected", message: bad.message, priceChanged: false };
   }
-  return { status: "queued", receipt };
+  return { status: "queued", receipt, unreachable: navigator.onLine };
 }

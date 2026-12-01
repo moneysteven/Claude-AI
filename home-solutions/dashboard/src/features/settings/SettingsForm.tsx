@@ -72,7 +72,7 @@ export function SettingsForm<K extends keyof SettingsRow>({ keys, children, norm
       ) : !draft ? (
         <Card><CardBody className="grid gap-4 pt-5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}</CardBody></Card>
       ) : (
-        <form id="settings-form" onSubmit={onSubmit} noValidate className="grid gap-4">
+        <form id="settings-form" onSubmit={onSubmit} noValidate className="grid grid-cols-[minmax(0,1fr)] gap-4">
           {intro}
           {children(draft, set, errors)}
           {dirty ? <p className="text-[13.5px] text-muted" role="status">You have unsaved changes. Press <strong className="text-ink">Save changes</strong> at the top.</p> : null}

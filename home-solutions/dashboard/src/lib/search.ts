@@ -1,9 +1,6 @@
 // Global search (top bar + command palette): customers by name/phone, quotes by number (HS-Q-0001).
 // Providers plug in with registerSearchProvider(); results are merged and grouped.
-// STUB: the database provider below is a placeholder until the customers/quotes tables exist.
-// TODO(db): replace `databaseProvider` with a call to a search RPC, e.g.
-//   supabase.rpc("staff_search", { q, branch: scope === "all" ? null : scope })
-// returning { kind, id, title, subtitle, href } rows (RLS-scoped to the user's branch).
+// The "database" provider lives in src/features/customers/search.ts.
 import { normalizeJamaicanPhone } from "./format";
 import type { BranchScope } from "./branches";
 
@@ -48,9 +45,7 @@ export function classify(q: string, scope: BranchScope): SearchQuery {
   return { q: q.trim(), scope, quoteNumber, phone, intent: quoteNumber ? "quoteNumber" : phone ? "phone" : "text" };
 }
 
-// Placeholder DB provider: returns nothing until wired. Keep the signature.
-const databaseProvider: SearchProvider = async () => [];
-registerSearchProvider("database", databaseProvider);
+// The "database" provider is registered by src/features/customers/search.ts (imported in App.tsx).
 
 export async function globalSearch(q: string, scope: BranchScope, signal: AbortSignal): Promise<SearchResult[]> {
   if (q.trim().length < 2) return [];

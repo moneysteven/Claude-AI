@@ -37,6 +37,11 @@ export function QuoteBoard({ quotes, hours, canMove }: { quotes: BoardQuote[]; h
       const s = (el as HTMLElement).dataset?.column;
       if (s) return s as QuoteStatus;
     }
+    // Below a short column still counts as that column, so a drop is never lost under the board.
+    for (const el of document.querySelectorAll<HTMLElement>("section[data-column]")) {
+      const r = el.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top) return el.dataset.column as QuoteStatus;
+    }
     return null;
   }, []);
   const raf = useRef(0);

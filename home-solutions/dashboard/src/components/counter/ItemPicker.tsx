@@ -1,3 +1,4 @@
+import { unitText } from "@/features/counter/types";
 import { useMemo, useState, type KeyboardEvent, type RefObject } from "react";
 import { PackageSearch, Plus, ScanBarcode, Search } from "lucide-react";
 import { Badge, ButtonLink, EmptyState, IconButton, ListSkeleton, Money, SampleDataLabel } from "@/components/ui";
@@ -88,7 +89,7 @@ export function ItemPicker({ items, loading, error, cachedAt, onAdd, onScan, onU
                     </div>
                     <div className="shrink-0 text-right">
                       <Money value={i.sell_price} className={priced ? "font-semibold text-ink" : "text-[13px]"} />
-                      {priced ? <p className="text-[12px] text-muted">per {i.unit}</p> : null}
+                      {priced ? <p className="text-[12px] text-muted">{unitText(i.unit)}</p> : null}
                     </div>
                     <IconButton icon={Plus} label={priced ? `Add ${i.name}` : `${i.name} has no price yet`} disabled={!priced} onClick={() => onAdd(i)}
                       className="border border-line bg-surface hover:border-sky hover:bg-accent-tint" />

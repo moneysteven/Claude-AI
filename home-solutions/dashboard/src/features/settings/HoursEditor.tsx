@@ -12,13 +12,13 @@ export function HoursEditor({ value, onChange, disabled, error, legend = "Openin
   const id = useId();
   const setDay = (d: Day, v: [string, string] | null) => onChange({ ...value, [d]: v });
   return (
-    <fieldset className="grid gap-1" disabled={disabled} aria-describedby={error ? `${id}-err` : undefined}>
+    <fieldset className="grid min-w-0 gap-1" disabled={disabled} aria-describedby={error ? `${id}-err` : undefined}>
       <legend className="mb-2 text-[14px] font-semibold text-ink">{legend}</legend>
       <div className="grid divide-y divide-line rounded-[10px] border border-line">
         {DAYS.map((d) => {
           const v = value[d];
           return (
-            <div key={d} data-day={d} className={cn("grid grid-cols-[minmax(92px,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2 sm:grid-cols-[130px_110px_minmax(0,1fr)]", disabled && "opacity-60")}>
+            <div key={d} data-day={d} className={cn("grid grid-cols-[minmax(92px,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2 md:grid-cols-[130px_110px_minmax(0,1fr)]", disabled && "opacity-60")}>
               <span className="font-semibold text-ink">{DAY_LABEL[d]}</span>
               <label className="flex min-h-touch cursor-pointer items-center gap-2 text-[14.5px]">
                 <input type="checkbox" className="size-5 accent-[#0E6F9C]" checked={Boolean(v)}
@@ -26,17 +26,17 @@ export function HoursEditor({ value, onChange, disabled, error, legend = "Openin
                 {v ? "Open" : <span className="text-muted">Closed</span>}
               </label>
               {v ? (
-                <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1">
+                <div className="col-span-full flex flex-wrap items-center gap-2 md:col-span-1">
                   <label className="sr-only" htmlFor={`${id}-${d}-o`}>{DAY_LABEL[d]} opens</label>
                   <input id={`${id}-${d}-o`} type="time" step={900} value={v[0]} onChange={(e) => setDay(d, [e.target.value, v[1]])}
-                    className="min-h-touch rounded-[10px] border border-line-strong bg-surface px-3 text-[15px] text-ink focus:border-sky focus:outline-none" />
+                    className="min-h-touch w-[8rem] rounded-[10px] border border-line-strong bg-surface px-2 text-[15px] text-ink focus:border-sky focus:outline-none" />
                   <span className="text-muted" aria-hidden>to</span>
                   <label className="sr-only" htmlFor={`${id}-${d}-c`}>{DAY_LABEL[d]} closes</label>
                   <input id={`${id}-${d}-c`} type="time" step={900} value={v[1]} onChange={(e) => setDay(d, [v[0], e.target.value])}
-                    className="min-h-touch rounded-[10px] border border-line-strong bg-surface px-3 text-[15px] text-ink focus:border-sky focus:outline-none" />
+                    className="min-h-touch w-[8rem] rounded-[10px] border border-line-strong bg-surface px-2 text-[15px] text-ink focus:border-sky focus:outline-none" />
                   <span className="hidden text-[13px] text-muted lg:inline">{time12(v[0])} – {time12(v[1])}</span>
                 </div>
-              ) : <span className="hidden sm:block" />}
+              ) : <span className="hidden md:block" />}
             </div>
           );
         })}

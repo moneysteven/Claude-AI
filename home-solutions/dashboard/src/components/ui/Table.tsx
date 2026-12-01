@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 /** Responsive table: scrolls horizontally inside its card on narrow screens. Money cells: <Td numeric>. */
 export function Table({ caption, children, className }: { caption?: string; children: ReactNode; className?: string }) {
   return (
-    <div className={cn("w-full overflow-x-auto scroll-thin", className)}>
+    <div className={cn("relative w-full overflow-x-auto scroll-thin", className)}>
       <table className="w-full border-collapse text-left text-[14.5px]">
         {caption ? <caption className="visually-hidden">{caption}</caption> : null}
         {children}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { UserRound } from "lucide-react";
 import { Button, Drawer, Field, Input, Money } from "@/components/ui";
 import { formatJMD, formatPhone, normalizeJamaicanPhone } from "@/lib/format";
@@ -10,7 +11,7 @@ import { CashChange, MethodPicker, SplitRows, buildPayments, type SplitRow } fro
 import { ReceiptDone } from "./ReceiptActions";
 import { navyButton } from "./styles";
 
-type Done = { receipt: ReceiptData; queued: boolean };
+type Done = { receipt: ReceiptData; queued: boolean; unreachable?: boolean };
 
 /**
  * Checkout: method (cash with change / card terminal / bank transfer / Lynk / split), optional customer by phone,
@@ -21,6 +22,7 @@ export function PaymentSheet({ open, onClose, onRecorded, cart, branch, cashier,
   cart: CartLine[]; branch: Branch; cashier: string | null; settings: ReceiptSettings | undefined;
 }) {
   const online = useOnline();
+  const qc = useQueryClient();
   const due = cartTotal(cart);
   const [method, setMethod] = useState<PayMethod | "split">("cash");
   const [tendered, setTendered] = useState("");
@@ -64,8 +66,13 @@ export function PaymentSheet({ open, onClose, onRecorded, cart, branch, cashier,
         branch, cart, payments: p.payments, change: p.change, cashier,
         customer: digits ? { phone: `+1${digits}`, name: name.trim() || found?.name || "" } : null
       });
-      if (out.status === "rejected") { setError(out.message); return; }
-      const d = { receipt: out.receipt, queued: out.status === "queued" };
+      if (out.status === "rejected") {
+        // A price changed: reload the item list so the cart (and this sheet's total) shows the current prices.
+        if (out.priceChanged) void qc.invalidateQueries({ queryKey: ["counter-items"] });
+        setError(out.message);
+        return;
+      }
+      const d: Done = { receipt: out.receipt, queued: out.status === "queued", unreachable: out.status === "queued" && out.unreachable };
       setDone(d);
       onRecorded(d);
     } catch (e) {
@@ -88,7 +95,9 @@ export function PaymentSheet({ open, onClose, onRecorded, cart, branch, cashier,
       {done ? (
         <ReceiptDone r={done.receipt} settings={settings}
           title={done.queued ? "Sale saved on this device" : `Receipt #${done.receipt.receipt_no}`}
-          note={done.queued ? "No connection right now. It syncs by itself, once, when you're back online, and stock comes off at this branch then." : `Stock taken off at ${branch.shortName}.`} />
+          note={!done.queued ? `Stock taken off at ${branch.shortName}.`
+            : done.unreachable ? "Couldn't reach the server. It will sync by itself, once, and stock comes off at this branch then."
+            : "No connection right now. It syncs by itself, once, when you're back online, and stock comes off at this branch then."} />
       ) : (
         <div className="grid gap-5">
           <div className="flex items-baseline justify-between rounded-card bg-accent-tint px-4 py-3">

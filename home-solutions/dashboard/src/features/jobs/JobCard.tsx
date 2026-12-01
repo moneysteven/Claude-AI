@@ -104,7 +104,7 @@ export function JobCard({ job, branch, canMove, draggable, morph: morphIn, onMov
           {job.signed_at ? <p className="flex items-center gap-1.5 text-success-ink dark:text-[#5BC48A]"><PenLine className="size-4 shrink-0" aria-hidden />Customer signed</p> : null}
         </div>
 
-        <div className="mt-2.5 flex items-baseline justify-between gap-2 border-t border-line pt-2.5">
+        <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-t border-line pt-2.5">
           {job.balance === null ? (
             <span className="text-[13px] text-muted">Balance <Money value={null} empty="tbc" /></span>
           ) : job.balance <= 0 ? (

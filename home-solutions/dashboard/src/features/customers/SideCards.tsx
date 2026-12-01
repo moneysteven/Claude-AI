@@ -51,8 +51,8 @@ export function NotesCard({ customer, canEdit }: { customer: CustomerRow; canEdi
             <Textarea id="cust-notes-text" value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={2000}
               placeholder="Best time to call, gate code, what they're planning next…" />
             <div className="flex justify-end gap-2">
-              {dirty ? <Button variant="ghost" size="sm" onClick={() => setText(customer.notes ?? "")}>Discard</Button> : null}
-              <Button type="submit" size="sm" disabled={!dirty} loading={busy}>Save notes</Button>
+              {dirty ? <Button variant="ghost" onClick={() => setText(customer.notes ?? "")}>Discard</Button> : null}
+              <Button type="submit" disabled={!dirty} loading={busy}>Save notes</Button>
             </div>
           </form>
         ) : customer.notes ? (
@@ -72,7 +72,7 @@ export function PropertiesCard({ customer, properties, canEdit, canDelete }: { c
   return (
     <Card as="section" aria-labelledby="cust-props">
       <CardHeader id="cust-props" title="Properties & sites" eyebrow={`${properties.length} ${properties.length === 1 ? "address" : "addresses"}`}
-        actions={canEdit ? <Button size="sm" icon={Plus} onClick={() => setEditing("new")}>Add</Button> : undefined} />
+        actions={canEdit ? <Button icon={Plus} onClick={() => setEditing("new")}>Add</Button> : undefined} />
       {properties.length ? (
         <ul className="divide-y divide-line border-t border-line">
           {properties.map((p) => (
@@ -191,7 +191,10 @@ export function EditCustomerDrawer({ open, onClose, customer, canMoveBranch }: {
     e.preventDefault();
     const errs = validateCustomer(v, canMoveBranch);
     setErrors(errs);
-    if (Object.keys(errs).length) return;
+    if (Object.keys(errs).length) {
+      requestAnimationFrame(() => document.querySelector<HTMLElement>("form#edit-customer [aria-invalid=true]")?.focus());
+      return;
+    }
     setBusy(true); setError(null);
     const before = fromRow(customer);
     try {

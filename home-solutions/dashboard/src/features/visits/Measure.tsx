@@ -36,6 +36,8 @@ export function MeasureForm({ visitId, products, existing, nextPosition, uid, on
   const [files, setFiles] = useState<File[]>([]);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  /** Clear a field's error as soon as it is edited (as VisitNewPage's set() does). */
+  const clearErr = (...keys: string[]) => setErrs((e) => (keys.some((k) => k in e) ? Object.fromEntries(Object.entries(e).filter(([k]) => !keys.includes(k))) : e));
   const fileInput = useRef<HTMLInputElement>(null);
 
   const product = useMemo(() => products.find((p) => p.id === productId) ?? null, [products, productId]);
@@ -96,7 +98,7 @@ export function MeasureForm({ visitId, products, existing, nextPosition, uid, on
     <form className="grid gap-4" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }} aria-label={existing ? `Edit ${existing.label}` : "Measure an opening"}>
       <OpeningDrawing product={product} finish={finish || null} w={toConfirm ? null : wn} h={toConfirm ? null : hn} />
       <Field label="Opening" required error={errs.label} hint="Where it is, so the office knows which one.">
-        <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Kitchen window" maxLength={80} autoFocus={!existing} />
+        <Input value={label} onChange={(e) => { setLabel(e.target.value); clearErr("label"); }} placeholder="Kitchen window" maxLength={80} autoFocus={!existing} />
       </Field>
       <Field label="Product" optional>
         <Select value={productId} onChange={(e) => setProductId(e.target.value)}>
@@ -115,7 +117,7 @@ export function MeasureForm({ visitId, products, existing, nextPosition, uid, on
               {finishes.map((f) => (
                 <label key={f} className={cn("flex min-h-touch cursor-pointer items-center gap-2 rounded-pill border px-3 text-[14.5px] font-semibold",
                   finish === f ? "border-sky bg-accent-tint text-ink" : "border-line-strong text-ink")}>
-                  <input type="radio" name={`finish-${existing?.id ?? "new"}`} value={f} checked={finish === f} onChange={() => setFinish(f)} className="sr-only" />
+                  <input type="radio" name={`finish-${existing?.id ?? "new"}`} value={f} checked={finish === f} onChange={() => { setFinish(f); clearErr("finish"); }} className="sr-only" />
                   <span className="size-5 rounded-full border border-[rgba(24,35,51,.35)]" style={{ background: SWATCHES[f] ?? "#B9BEC4" }} aria-hidden />
                   {f}
                 </label>
@@ -128,23 +130,23 @@ export function MeasureForm({ visitId, products, existing, nextPosition, uid, on
       <div className="grid grid-cols-2 gap-3">
         <Field label="Width (inches)" required={!toConfirm} error={errs.w}>
           <Input type="number" inputMode="decimal" step="0.25" min={LIMITS.w[0]} max={LIMITS.w[1]} value={w} readOnly={fixed} disabled={toConfirm}
-            onChange={(e) => setW(e.target.value)} className="tnum" />
+            onChange={(e) => { setW(e.target.value); clearErr("w"); }} className="tnum" />
         </Field>
         <Field label="Height (inches)" required={!toConfirm} error={errs.h}>
           <Input type="number" inputMode="decimal" step="0.25" min={LIMITS.h[0]} max={LIMITS.h[1]} value={h} readOnly={fixed} disabled={toConfirm}
-            onChange={(e) => setH(e.target.value)} className="tnum" />
+            onChange={(e) => { setH(e.target.value); clearErr("h"); }} className="tnum" />
         </Field>
       </div>
       <p className="-mt-2 text-[13px] text-muted">
         {fixed ? `${product?.name} comes in this listed size.` : `Measure the opening. ${LIMITS.w[0]}–${LIMITS.w[1]} in wide, ${LIMITS.h[0]}–${LIMITS.h[1]} in high.`}
       </p>
-      {!fixed ? <Checkbox label="Size to confirm" hint="Could not measure it today: the office will see “Size to confirm”." checked={toConfirm} onChange={(e) => setToConfirm(e.target.checked)} /> : null}
+      {!fixed ? <Checkbox label="Size to confirm" hint="Could not measure it today: the office will see “Size to confirm”." checked={toConfirm} onChange={(e) => { setToConfirm(e.target.checked); clearErr("w", "h"); }} /> : null}
       <div className="grid gap-1.5">
         <span className="text-[14px] font-semibold text-ink" id={`qty-${existing?.id ?? "new"}`}>How many</span>
         <div className="flex items-center gap-2" role="group" aria-labelledby={`qty-${existing?.id ?? "new"}`}>
           <IconButton icon={Minus} label="One fewer" className="border border-line-strong" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} />
           <Input type="number" inputMode="numeric" min={1} max={99} value={qty} aria-label="Quantity" className="w-20 text-center tnum"
-            onChange={(e) => setQty(Math.round(Number(e.target.value) || 1))} />
+            onChange={(e) => { setQty(Math.round(Number(e.target.value) || 1)); clearErr("qty"); }} />
           <IconButton icon={Plus} label="One more" className="border border-line-strong" onClick={() => setQty((q) => Math.min(99, q + 1))} disabled={qty >= 99} />
         </div>
         {errs.qty ? <p role="alert" className="text-[13.5px] font-medium text-error">{errs.qty}</p> : null}
@@ -203,16 +205,16 @@ export function MeasurementList({ items, products, photos, editable, visitId, ui
             const pics = photos.filter((x) => x.measurement_id === m.id);
             return (
               <motion.li key={m.id} layout={!reduced} variants={riseIn(reduced)} initial="hidden" animate="show" exit={{ opacity: 0 }} custom={i}
-                className="grid grid-cols-[112px_1fr] gap-3 rounded-[12px] border border-line bg-surface p-3 sm:grid-cols-[140px_1fr]">
+                className="grid grid-cols-[88px_1fr] gap-3 rounded-[12px] border border-line bg-surface p-3 min-[480px]:grid-cols-[112px_1fr] md:grid-cols-[140px_1fr]">
                 <OpeningDrawing product={p} finish={m.finish} w={m.width_in} h={m.height_in} caption={false} />
                 <div className="min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-semibold text-ink"><span className="mr-1.5 text-muted tnum">{i + 1}.</span>{m.label}</p>
+                      <p className="font-semibold text-ink [overflow-wrap:anywhere]"><span className="mr-1.5 text-muted tnum">{i + 1}.</span>{m.label}</p>
                       <p className="text-[14px] text-body">{p ? displayName(p) : "Product not chosen"}</p>
                     </div>
                     {editable ? (
-                      <div className="-mr-2 -mt-2 flex">
+                      <div className="-mr-2 -mt-2 flex shrink-0">
                         <IconButton icon={Pencil} label={`Edit ${m.label}`} onClick={() => onEdit(m)} />
                         <IconButton icon={Trash2} label={`Delete ${m.label}`} onClick={() => setDel(m)} />
                       </div>

@@ -471,14 +471,14 @@ isOneToOne: false
                   ]
                 },"quote_lines": {
                   Row: {
-                    "category": Database["public"]['Enums']["product_category"] | null,"created_at": string,"finish": string | null,"height_in": number | null,"id": string,"line_total": number | null,"material": string | null,"model": string | null,"position": number,"price_note": string | null,"product_id": string | null,"product_name": string,"product_slug": string | null,"quantity": number,"quote_id": string,"size_to_confirm": boolean,"unit_price": number | null,"updated_at": string,"width_in": number | null
+                    "category": Database["public"]['Enums']["product_category"] | null,"created_at": string,"finish": string | null,"height_in": number | null,"id": string,"line_total": number | null,"material": string | null,"model": string | null,"position": number,"price_note": string | null,"product_id": string | null,"product_name": string,"product_slug": string | null,"quantity": number,"quote_id": string,"size_to_confirm": boolean,"unit_price": number | null,"updated_at": string,"visit_measurement_id": string | null,"width_in": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "category"?: Database["public"]['Enums']["product_category"] | null,"created_at"?: string,"finish"?: string | null,"height_in"?: number | null,"id"?: string,"line_total"?: never,"material"?: string | null,"model"?: string | null,"position"?: number,"price_note"?: string | null,"product_id"?: string | null,"product_name": string,"product_slug"?: string | null,"quantity"?: number,"quote_id": string,"size_to_confirm"?: boolean,"unit_price"?: number | null,"updated_at"?: string,"width_in"?: number | null
+                    "category"?: Database["public"]['Enums']["product_category"] | null,"created_at"?: string,"finish"?: string | null,"height_in"?: number | null,"id"?: string,"line_total"?: never,"material"?: string | null,"model"?: string | null,"position"?: number,"price_note"?: string | null,"product_id"?: string | null,"product_name": string,"product_slug"?: string | null,"quantity"?: number,"quote_id": string,"size_to_confirm"?: boolean,"unit_price"?: number | null,"updated_at"?: string,"visit_measurement_id"?: string | null,"width_in"?: number | null
                   }
                   Update: {
-                    "category"?: Database["public"]['Enums']["product_category"] | null,"created_at"?: string,"finish"?: string | null,"height_in"?: number | null,"id"?: string,"line_total"?: never,"material"?: string | null,"model"?: string | null,"position"?: number,"price_note"?: string | null,"product_id"?: string | null,"product_name"?: string,"product_slug"?: string | null,"quantity"?: number,"quote_id"?: string,"size_to_confirm"?: boolean,"unit_price"?: number | null,"updated_at"?: string,"width_in"?: number | null
+                    "category"?: Database["public"]['Enums']["product_category"] | null,"created_at"?: string,"finish"?: string | null,"height_in"?: number | null,"id"?: string,"line_total"?: never,"material"?: string | null,"model"?: string | null,"position"?: number,"price_note"?: string | null,"product_id"?: string | null,"product_name"?: string,"product_slug"?: string | null,"quantity"?: number,"quote_id"?: string,"size_to_confirm"?: boolean,"unit_price"?: number | null,"updated_at"?: string,"visit_measurement_id"?: string | null,"width_in"?: number | null
                   }
                   Relationships: [
                     {
@@ -492,6 +492,12 @@ isOneToOne: false
       columns: ["quote_id"]
 isOneToOne: false
       referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quote_lines_visit_measurement_id_fkey"
+      columns: ["visit_measurement_id"]
+isOneToOne: false
+      referencedRelation: "visit_measurements"
       referencedColumns: ["id"]
     }
                   ]
@@ -1083,6 +1089,32 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"book_visit_for_caller":
+{ Args: { "p_address"?: string,"p_assigned_to"?: string,"p_branch_id": string,"p_customer_id"?: string,"p_date": string,"p_name": string,"p_needs"?: (string)[],"p_notes"?: string,"p_phone": string,"p_slot": Database["public"]['Enums']["visit_slot"],"p_source"?: Database["public"]['Enums']["quote_source"] }; Returns: {
+              "address": string | null,
+"assigned_to": string | null,
+"branch_id": string,
+"completed_at": string | null,
+"created_at": string,
+"created_by": string | null,
+"customer_id": string | null,
+"id": string,
+"is_sample": boolean,
+"notes": string | null,
+"property_id": string | null,
+"quote_id": string | null,
+"request_id": string | null,
+"scheduled_date": string,
+"slot": Database["public"]['Enums']["visit_slot"],
+"status": Database["public"]['Enums']["site_visit_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "site_visits"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "clear_sample_data":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1112,6 +1144,50 @@ isOneToOne: false
 "convert_quote_to_job":
 { Args: { "p_assigned_installer"?: string,"p_install_date"?: string,"p_quote_id": string }; Returns: Json
                            },
+"create_purchase_order":
+{ Args: { "p_payload": Json }; Returns: {
+              "branch_id": string,
+"created_at": string,
+"created_by": string | null,
+"expected_date": string | null,
+"id": string,
+"is_sample": boolean,
+"notes": string | null,
+"number": string,
+"ordered_at": string | null,
+"status": Database["public"]['Enums']["po_status"],
+"supplier_id": string | null,
+"total": number | null,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "purchase_orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"create_stock_transfer":
+{ Args: { "p_payload": Json }; Returns: {
+              "created_at": string,
+"created_by": string | null,
+"from_branch_id": string,
+"id": string,
+"is_sample": boolean,
+"notes": string | null,
+"number": string,
+"received_at": string | null,
+"received_by": string | null,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["transfer_status"],
+"to_branch_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "stock_transfers"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "expire_quotes":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1120,6 +1196,9 @@ isOneToOne: false
                            },
 "log_site_event":
 { Args: { "name": string,"props"?: Json }; Returns: boolean
+                           },
+"log_site_events":
+{ Args: { "events": Json }; Returns: number
                            },
 "measurements_to_quote":
 { Args: { "p_site_visit_id": string }; Returns: Json
@@ -1194,6 +1273,44 @@ isOneToOne: false
 "refund_payment":
 { Args: { "p_amount": number,"p_method"?: Database["public"]['Enums']["payment_method"],"p_payment_id": string,"p_reason": string }; Returns: Json
                            },
+"report_day_close":
+{ Args: { "p_branch"?: string,"p_day"?: string }; Returns: Json
+                           },
+"report_summary":
+{ Args: { "p_branch"?: string,"p_from": string,"p_to": string }; Returns: Json
+                           },
+"reset_staff_pin":
+{ Args: { "p_staff_id": string }; Returns: boolean
+                           },
+"schedule_visit_request":
+{ Args: { "p_address"?: string,"p_assigned_to"?: string,"p_date": string,"p_notes"?: string,"p_request_id": string,"p_slot": Database["public"]['Enums']["visit_slot"] }; Returns: {
+              "address": string | null,
+"assigned_to": string | null,
+"branch_id": string,
+"completed_at": string | null,
+"created_at": string,
+"created_by": string | null,
+"customer_id": string | null,
+"id": string,
+"is_sample": boolean,
+"notes": string | null,
+"property_id": string | null,
+"quote_id": string | null,
+"request_id": string | null,
+"scheduled_date": string,
+"slot": Database["public"]['Enums']["visit_slot"],
+"status": Database["public"]['Enums']["site_visit_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "site_visits"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"send_visit_measurements":
+{ Args: { "p_site_visit_id": string }; Returns: Json
+                           },
 "set_my_pin":
 { Args: { "p_pin": string }; Returns: boolean
                            },
@@ -1206,8 +1323,21 @@ isOneToOne: false
 "submit_site_visit":
 { Args: { "payload": Json }; Returns: Json
                            },
+"today_activity":
+{ Args: { "p_branch"?: string,"p_limit"?: number }; Returns: {
+              "amount": number,"at": string,"branch_id": string,"detail": Json,"id": string,"is_sample": boolean,"kind": string,"line_count": number,"lines": Json,"ref": string,"ref_id": string,"source": string,"status": string,"who": string
+            }[]
+                           },
+"today_summary":
+{ Args: { "p_branch"?: string }; Returns: Json
+                           },
 "verify_my_pin":
 { Args: { "p_pin": string }; Returns: Json
+                           },
+"visit_contacts":
+{ Args: { "p_ids": (string)[] }; Returns: {
+              "address": string,"lat": number,"lng": number,"name": string,"needs": (string)[],"phone": string,"request_notes": string,"site_visit_id": string
+            }[]
                            },
 "void_invoice":
 { Args: { "p_invoice_id": string,"p_reason": string }; Returns: Json

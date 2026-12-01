@@ -94,7 +94,7 @@ export function BackupsSection() {
 
   async function fullBackup() {
     setAll({ busy: true, done: 0 });
-    const out: Record<string, unknown> = { exported_at: new Date().toISOString(), timezone: "America/Jamaica", note: "Home Solutions backup: every table the owner can read. Counter PIN hashes are never exported.", tables: {} };
+    const out: Record<string, unknown> = { exported_at_utc: new Date().toISOString(), exported_on_jamaica_date: jamaicaDateKey(), exported_at_jamaica: new Date().toLocaleString("en-JM", { timeZone: "America/Jamaica", dateStyle: "medium", timeStyle: "short" }), note: "Home Solutions backup: every table the owner can read. Counter PIN hashes are never exported.", tables: {} };
     const tables = out.tables as Record<string, unknown>;
     const failed: string[] = [];
     let i = 0;
@@ -134,7 +134,7 @@ export function BackupsSection() {
     <>
       <SectionHeader primary={<Button variant="primary" icon={FileJson} loading={all.busy} onClick={fullBackup}>
         {all.busy ? `Reading ${all.done + 1} of ${BACKUP_TABLES.length}…` : "Download full backup"}</Button>} />
-      <div className="grid gap-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
         <Card as="section" aria-labelledby="bk-h">
           <CardHeader id="bk-h" title="What a backup contains" eyebrow="Free · stays on your computer" />
           <CardBody className="grid gap-2 text-[14.5px]">
@@ -147,7 +147,7 @@ export function BackupsSection() {
           <CardHeader id="bt-h" title="Tables" eyebrow="Download one at a time as CSV" />
           <CardBody>
             {!BACKUP_TABLES.length ? <EmptyState compact icon={DatabaseBackup} title="No tables" /> : (
-              <Table caption="Tables you can download" className="-mx-5 w-[calc(100%+40px)]">
+              <Table caption="Tables you can download" className="relative -mx-5 w-[calc(100%+40px)]">
                 <THead><Tr><Th>Table</Th><Th numeric>Rows</Th><Th><span className="sr-only">Download</span></Th></Tr></THead>
                 <TBody>
                   {BACKUP_TABLES.map((t) => {

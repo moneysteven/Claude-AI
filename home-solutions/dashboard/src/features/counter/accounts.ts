@@ -41,24 +41,27 @@ export async function searchAccounts(raw: string, scope: BranchScope): Promise<A
   const q = clean(raw);
   if (q.length < 2) return [];
   const phone = normalizeJamaicanPhone(q);
+  // Customers this search could mean: by phone, or (for a name) by name. Jobs only carry customer_id,
+  // so a name search finds jobs through these ids; quotes also keep their own customer_name.
   const custIds: string[] = [];
-  if (phone) {
-    const { data } = await supabase.from("customers").select("id").eq("phone", `+1${phone}`);
+  {
+    const base = supabase.from("customers").select("id");
+    const { data } = await (phone ? base.eq("phone", `+1${phone}`) : base.ilike("name", `%${q}%`).limit(25));
     custIds.push(...(data ?? []).map((c) => c.id));
   }
   const ids = custIds.length ? custIds.join(",") : "00000000-0000-0000-0000-000000000000";
 
   let quotes = branchFilter(supabase.from("quotes")
     .select(`id, number, status, total, customer_name, customer_phone, is_sample, customer:customers(name, phone), jobs!jobs_quote_id_fkey(number), ${PAY}`), scope)
-    .in("status", ["sent", "accepted", "pricing"]);
+    .in("status", ["sent", "accepted"]);
   quotes = phone
     ? quotes.or(`customer_phone.eq.+1${phone},customer_id.in.(${ids})`)
-    : quotes.or(`number.ilike.%${q}%,customer_name.ilike.%${q}%`);
+    : quotes.or(`number.ilike.%${q}%,customer_name.ilike.%${q}%,customer_id.in.(${ids})`);
 
   let jobs = branchFilter(supabase.from("jobs")
     .select(`id, number, stage, contract_total, deposit_due, is_sample, customer:customers(name, phone), quote:quotes!jobs_quote_id_fkey(number, ${PAY}), invoices(total, status), ${PAY}`), scope)
     .neq("stage", "closed");
-  jobs = phone ? jobs.in("customer_id", custIds.length ? custIds : ["00000000-0000-0000-0000-000000000000"]) : jobs.ilike("number", `%${q}%`);
+  jobs = phone ? jobs.in("customer_id", custIds.length ? custIds : ["00000000-0000-0000-0000-000000000000"]) : jobs.or(`number.ilike.%${q}%,customer_id.in.(${ids})`);
 
   const [qr, jr] = await Promise.all([quotes.order("created_at", { ascending: false }).limit(10), jobs.order("created_at", { ascending: false }).limit(10)]);
   if (qr.error) throw qr.error;

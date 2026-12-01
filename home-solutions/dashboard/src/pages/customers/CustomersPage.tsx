@@ -7,7 +7,7 @@ import { ChevronRight, FileText, Search, UserPlus, Users, X } from "lucide-react
 import {
   Avatar, Button, ButtonLink, Card, EmptyState, IconButton, Money, PageHeader, SampleDataLabel, Select, Table, TableSkeleton, TBody, Td, Th, THead
 } from "@/components/ui";
-import { scopeLabel, useBranch } from "@/lib/branches";
+import { ALL_BRANCHES, scopeLabel, useBranch } from "@/lib/branches";
 import { useStaff } from "@/lib/session";
 import { can } from "@/lib/permissions";
 import { formatDate, formatNumber } from "@/lib/format";
@@ -25,7 +25,7 @@ export default function CustomersPage() {
   const sort: ListSort = params.get("sort") === "name" ? "name" : "recent";
   const [text, setText] = useState(urlQ);
   const [limit, setLimit] = useState(PAGE);
-  const { scope, branches, byId } = useBranch();
+  const { scope, branches, byId, locked } = useBranch();
   const { role } = useStaff();
   const reduced = useReducedMotion();
   const go = useTransitionNavigate();
@@ -51,6 +51,12 @@ export default function CustomersPage() {
   const where = scopeLabel(scope, branches);
   const canAdd = can(role, "customer.manage");
   const hasQuery = intent.kind !== "none";
+  // placeholderData keeps the previous results on screen while the new search runs. Never label them as
+  // matching the new query: "stale" = the rows on screen were fetched for a different search or sort.
+  const offline = list.fetchStatus === "paused";
+  const stale = !!data && list.isPlaceholderData && (data.forQ !== urlQ.trim() || data.forSort !== sort);
+  const busyRows = stale || (list.isPlaceholderData && offline);
+  const otherBranchHint = locked ? " If it belongs to another branch, ask the owner or a manager." : scope !== ALL_BRANCHES ? " Or switch to All branches if it belongs to another branch." : "";
 
   const intentHint = intent.kind === "quote" ? `quote ${intent.number}` : intent.kind === "phone" ? `phone numbers containing ${intent.digits}` : intent.kind === "text" ? `“${intent.text}”` : "";
   const newHref = intent.kind === "phone" ? `/customers/new?phone=${encodeURIComponent(urlQ)}` : intent.kind === "text" ? `/customers/new?name=${encodeURIComponent(urlQ)}` : "/customers/new";
@@ -80,13 +86,14 @@ export default function CustomersPage() {
           </div>
         </form>
         <p className="mt-2.5 text-[13.5px] text-muted" aria-live="polite">
-          {list.isPending ? "Loading customers…" : data ? (
+          {offline && (stale || list.isPending || list.isPlaceholderData) ? "No connection. Showing the last results; search will run when you're back online."
+            : list.isPending ? "Loading customers…" : stale ? "Searching…" : data ? (
             <>{formatNumber(data.total)} {data.total === 1 ? "customer" : "customers"}{hasQuery ? <> matching {intentHint}</> : null} · {where}</>
           ) : null}
         </p>
       </Card>
 
-      {data?.unlinkedQuotes.length ? (
+      {data?.unlinkedQuotes.length && !stale ? (
         <Card className="mb-4 flex flex-wrap items-center gap-3 border-sky/40 bg-accent-tint p-4">
           <FileText className="size-5 text-sky-ink dark:text-sky-hover" aria-hidden />
           <p className="min-w-0 flex-1 text-[14.5px] text-ink">
@@ -96,8 +103,11 @@ export default function CustomersPage() {
         </Card>
       ) : null}
 
-      <Card className="overflow-hidden">
-        {list.isPending ? (
+      <Card className={busyRows ? "overflow-hidden opacity-60 transition-opacity" : "overflow-hidden transition-opacity"} aria-busy={busyRows || undefined}>
+        {list.isPending || (stale && !rows.length) ? (
+          offline ? (
+            <EmptyState icon={Search} title="No connection">Search will run when you're back online.</EmptyState>
+          ) :
           <div aria-busy="true" aria-label="Loading customers"><TableSkeleton rows={8} cols={6} /></div>
         ) : list.isError ? (
           <EmptyState icon={Users} title="Customers could not load" action={<Button onClick={() => void list.refetch()}>Try again</Button>}>
@@ -110,7 +120,7 @@ export default function CustomersPage() {
                 <Button variant="secondary" onClick={() => setText("")}>Clear search</Button>
                 {canAdd && intent.kind !== "quote" ? <ButtonLink to={newHref} variant="secondary" icon={UserPlus}>Add as a new customer</ButtonLink> : null}
               </>}>
-              {intent.kind === "quote" ? "Check the number on the quote (HS-Q-0012), or switch to All branches if it belongs to another branch." : `Check the spelling or try their phone number. You are looking in ${where}.`}
+              {intent.kind === "quote" ? `Check the number on the quote (HS-Q-0012).${otherBranchHint}` : `Check the spelling or try their phone number. You are looking in ${where}.`}
             </EmptyState>
           ) : (
             <EmptyState icon={Users} title={`No customers in ${where} yet`}>

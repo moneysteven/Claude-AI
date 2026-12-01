@@ -58,10 +58,23 @@ export const SLOTS = ["morning", "afternoon"] as const;
 export type Slot = (typeof SLOTS)[number];
 export const SLOT_LABEL: Record<Slot, string> = { morning: "Morning", afternoon: "Afternoon" };
 
-/** Same messages the website uses (and the database repeats). */
+/** key + n calendar months (Postgres semantics: 31 Aug + 6 months = 28/29 Feb). */
+export function addMonths(key: string, n: number): string {
+  const d = toUTC(key);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, last));
+  return fromUTC(d);
+}
+
+/** Same messages the website uses. The database repeats these rules (app.visit_date_problem) and also
+ *  refuses any day the branch is closed by its opening hours, with "We don't do visits on <Day>s…". */
 export function dateProblem(key: string | null | undefined): string | null {
   if (!isDateKey(key)) return "Please fill in a preferred date.";
   if (isPast(key)) return "Please choose today or a later date.";
+  if (key > addMonths(todayKey(), 6)) return "Please choose a date in the next 6 months.";
   if (isSunday(key)) return "We don't do visits on Sundays, please pick another day.";
   return null;
 }

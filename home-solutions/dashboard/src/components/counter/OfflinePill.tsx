@@ -3,8 +3,8 @@ import { AlertTriangle, CloudUpload, RefreshCw, WifiOff } from "lucide-react";
 import { Badge, Button, Card, CardBody, CardHeader, ConfirmDialog, Money, RelativeTime, useToast } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useOnline, useQueue } from "@/features/counter/data";
-import { discardQueued, retryQueued } from "@/features/counter/queue";
-import type { QueuedSale } from "@/features/counter/types";
+import { discardQueued, retryAtChargedPrice, retryQueued } from "@/features/counter/queue";
+import { isPriceMismatch, type QueuedSale } from "@/features/counter/types";
 
 const plural = (n: number) => `${n} ${n === 1 ? "sale" : "sales"}`;
 
@@ -17,7 +17,7 @@ export function OfflinePill({ className }: { className?: string }) {
   const text = !online
     ? `Offline – ${n === 0 ? "sales will wait on this device" : `${plural(n)} waiting to sync`}`
     : n > 0 ? `${syncing ? "Syncing" : "Online –"} ${plural(n)} waiting to sync`
-    : `${plural(parked.length)} need attention`;
+    : `${plural(parked.length)} ${parked.length === 1 ? "needs" : "need"} attention`;
   const tone = !online ? "bg-warning-bg text-warning border-[#E8C77A] dark:bg-[#9A5B00]/25 dark:text-[#F0B44C] dark:border-[#9A5B00]"
     : parked.length && !n ? "bg-error-bg text-error border-[#F3B8B2] dark:bg-[#B42318]/25 dark:text-[#F2877E] dark:border-[#B42318]"
     : "bg-sky-tint text-sky-ink border-[#B9E2F5] dark:bg-accent-tint dark:text-sky-hover dark:border-[#0E6F9C]";
@@ -31,8 +31,16 @@ export function OfflinePill({ className }: { className?: string }) {
   );
 }
 
+/** A price changed while the sale waited offline: the money was taken at the old price, so it must be recorded at it. */
+function errorText(s: QueuedSale, canSetPrice: boolean) {
+  if (!isPriceMismatch(s.last_error)) return s.last_error;
+  return canSetPrice
+    ? "A price changed while this sale waited offline. Record it at the price the customer paid."
+    : "A price changed while this sale waited offline. Ask a manager to record it at the price the customer paid; don't remove it.";
+}
+
 /** The sales waiting on this device, with Sync now and (for refused ones) Retry / Remove. */
-export function QueueCard({ branchId }: { branchId: string }) {
+export function QueueCard({ branchId, canSetPrice = false }: { branchId: string; canSetPrice?: boolean }) {
   const online = useOnline();
   const toast = useToast();
   const { list, pending, syncing, syncNow } = useQueue();
@@ -54,11 +62,13 @@ export function QueueCard({ branchId }: { branchId: string }) {
             <li key={s.client_id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
               <div className="min-w-0">
                 <p className="font-semibold text-ink"><Money value={s.receipt.total} /> · {s.receipt.lines.length} {s.receipt.lines.length === 1 ? "item" : "items"}</p>
-                <p className="text-[13px] text-muted">Made <RelativeTime value={s.created_at} />{s.last_error ? <> · <span className="text-error dark:text-[#F2877E]">{s.last_error}</span></> : null}</p>
+                <p className="text-[13px] text-muted">Made <RelativeTime value={s.created_at} />{s.last_error ? <> · <span className="text-error dark:text-[#F2877E]">{errorText(s, canSetPrice)}</span></> : null}</p>
               </div>
               {s.status === "error" ? (
-                <div className="flex gap-1.5">
-                  <Button size="sm" variant="secondary" onClick={() => void retryQueued(s.client_id).then(() => syncNow())}>Retry</Button>
+                <div className="flex flex-wrap gap-1.5">
+                  {isPriceMismatch(s.last_error) && canSetPrice
+                    ? <Button size="sm" variant="secondary" onClick={() => void retryAtChargedPrice(s.client_id).then(() => syncNow())}>Record at price charged</Button>
+                    : <Button size="sm" variant="secondary" onClick={() => void retryQueued(s.client_id).then(() => syncNow())}>Retry</Button>}
                   <Button size="sm" variant="ghost" onClick={() => setRemoving(s)}>Remove</Button>
                 </div>
               ) : <Badge tone="warning" dot>Waiting</Badge>}
@@ -68,7 +78,7 @@ export function QueueCard({ branchId }: { branchId: string }) {
         <p className="text-[13px] text-muted">Each sale has its own id, so it is recorded once even if it is sent twice.</p>
       </CardBody>
       <ConfirmDialog open={Boolean(removing)} onCancel={() => setRemoving(null)} title="Remove this sale from the device?"
-        description={<>The database refused it ({removing?.last_error}). Removing it means it will <strong>not</strong> be recorded. Give back any money taken for it.</>}
+        description={<>The database refused it ({removing ? errorText(removing, canSetPrice) : ""}). Removing it means it will <strong>not</strong> be recorded. Give back any money taken for it.</>}
         confirmLabel="Remove sale" onConfirm={() => { if (removing) void discardQueued(removing.client_id); setRemoving(null); }} />
     </Card>
   );

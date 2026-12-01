@@ -154,18 +154,18 @@ function CounterBody({ branch, tab, setTab, cart, setCart, scanOpen, setScanOpen
   ];
 
   return (
-    <div className="grid gap-5">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
       <Tabs items={tabs} value={tab} onChange={(t) => setTab(t as Tab)} label="Counter" />
       {tab === "sale" ? (
-        <div role="tabpanel" aria-label="Sale" className="grid gap-4 lg:grid-cols-12 lg:gap-6">
-          <div className="lg:col-span-7 xl:col-span-8">
+        <div role="tabpanel" aria-label="Sale" className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-12 lg:gap-6">
+          <div className="min-w-0 lg:col-span-7 xl:col-span-8">
             <ItemPicker items={list} loading={items.isLoading} error={items.error ? (items.error as Error).message : null} cachedAt={items.data?.cachedAt ?? null}
               onAdd={(i) => add(i)} onScan={() => setScanOpen(true)} inputRef={search} canManageStock={canStock}
               onUnknownCode={(c) => toast.show({ title: `No item with code ${c}`, description: "Check the code, or search by name.", tone: "warning" })} />
           </div>
-          <div className="grid content-start gap-4 lg:col-span-5 xl:col-span-4">
+          <div className="grid min-w-0 content-start gap-4 lg:col-span-5 xl:col-span-4">
             <CartPanel cart={cart} setQty={setQty} remove={remove} clear={clear} />
-            <QueueCard branchId={branch.id} />
+            <QueueCard branchId={branch.id} canSetPrice={canVoid} />
             <DrawerCard branchId={branch.id} canClose={canClose} />
           </div>
           {cart.length ? (
@@ -179,10 +179,10 @@ function CounterBody({ branch, tab, setTab, cart, setCart, scanOpen, setScanOpen
           ) : null}
         </div>
       ) : tab === "deposit" && canDeposit ? (
-        <div role="tabpanel" aria-label="Deposit or balance"><DepositPanel scope={scope} branch={branch} cashier={staff?.name ?? null} settings={settings.data} /></div>
+        <div role="tabpanel" aria-label="Deposit or balance" className="min-w-0"><DepositPanel scope={scope} branch={branch} cashier={staff?.name ?? null} settings={settings.data} /></div>
       ) : (
-        <div role="tabpanel" aria-label="Today's sales" className="grid gap-4">
-          <QueueCard branchId={branch.id} />
+        <div role="tabpanel" aria-label="Today's sales" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+          <QueueCard branchId={branch.id} canSetPrice={canVoid} />
           <TodaySales branch={branch} canVoid={canVoid} settings={settings.data} />
         </div>
       )}

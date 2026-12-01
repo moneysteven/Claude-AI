@@ -1,10 +1,15 @@
 import { Package } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-// The website's own product photos (../public/img/productb-<slug>-640.webp), the same files the site shows.
-// Only URLs are bundled (Vite emits the 640px WebP renditions as assets; no image data in the JS).
-const SITE_PHOTOS = import.meta.glob("../../../../public/img/productb-*-640.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
-const byName = new Map(Object.entries(SITE_PHOTOS).map(([k, v]) => [k.split("/").pop()!.replace(/-640\.webp$/, ""), v]));
+// The website's own product photos (../public/img/productb-<slug>-{640,300}.webp), the same files the site shows.
+// Some products only have a 300px rendition, so prefer 640 and fall back to 300.
+// Only URLs are bundled (Vite emits the WebP renditions as assets; no image data in the JS).
+const SITE_PHOTOS = import.meta.glob("../../../../public/img/productb-*-{640,300}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const byName = new Map<string, string>();
+for (const [k, v] of Object.entries(SITE_PHOTOS).sort(([a], [b]) => (a.endsWith("-640.webp") ? 0 : 1) - (b.endsWith("-640.webp") ? 0 : 1))) {
+  const name = k.split("/").pop()!.replace(/-(640|300)\.webp$/, "");
+  if (!byName.has(name)) byName.set(name, v);
+}
 
 /** products.image_path is either an uploaded photo (https URL in the product-photos bucket) or the website path
  *  "/assets/own/productb-x.jpg" (shown from the website's own optimised copy). null when there is no photo. */

@@ -220,11 +220,11 @@ function BranchLevel({ item, branchId, branchName, level, canStock }: { item: St
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="min-w-24 font-semibold text-ink">{branchName}</span>
         <span className="tnum text-[17px] font-bold text-ink">{qtyText(qty)} <span className="text-[13px] font-normal text-muted">{item.unit}</span></span>
-        <LevelBadge state={levelState(qty, reorder)} />
+        {level ? <LevelBadge state={levelState(qty, reorder)} /> : <Badge>Not stocked here yet</Badge>}
         <span className="ml-auto flex items-center gap-2">
-          <label className="text-[13px] text-muted" htmlFor={`rl-${item.id}-${branchId}`}>Reorder at</label>
-          <Input id={`rl-${item.id}-${branchId}`} inputMode="decimal" value={rl} disabled={!canStock} onChange={(e) => setRl(e.target.value)}
-            onBlur={() => void saveReorder()} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className="w-24 tnum" placeholder="—" />
+          <label className="whitespace-nowrap text-[13px] text-muted" htmlFor={`rl-${item.id}-${branchId}`}>Reorder at</label>
+          <div className="w-24 shrink-0"><Input id={`rl-${item.id}-${branchId}`} inputMode="decimal" value={rl} disabled={!canStock} onChange={(e) => setRl(e.target.value)}
+            onBlur={() => void saveReorder()} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className="tnum" placeholder="—" /></div>
           {canStock ? <Button size="sm" onClick={() => setAdj((a) => ({ ...a, open: !a.open }))} aria-expanded={adj.open}>Adjust</Button> : null}
         </span>
       </div>
@@ -242,7 +242,6 @@ function BranchLevel({ item, branchId, branchName, level, canStock }: { item: St
           <Button loading={busy} onClick={() => void doAdjust()}>Save adjustment</Button>
         </div>
       ) : null}
-      {level ? null : <Badge className="w-fit">Not stocked here yet</Badge>}
     </li>
   );
 }

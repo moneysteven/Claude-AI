@@ -84,7 +84,7 @@ export interface CustomerListItem {
   is_sample: boolean; created_at: string; quoteCount: number; jobCount: number; spent: number;
 }
 export interface UnlinkedQuote { id: string; number: string; customer_name: string | null; customer_phone: string | null; branch_id: string }
-export interface CustomerList { rows: CustomerListItem[]; total: number; unlinkedQuotes: UnlinkedQuote[] }
+export interface CustomerList { rows: CustomerListItem[]; total: number; unlinkedQuotes: UnlinkedQuote[]; forQ: string; forSort: ListSort }
 
 const LIST_COLS = "id, name, phone, email, parish, branch_id, is_sample, created_at, quotes(count), jobs(count)";
 type ListRaw = Omit<CustomerListItem, "quoteCount" | "jobCount" | "spent"> & { quotes: { count: number }[]; jobs: { count: number }[] };
@@ -118,7 +118,7 @@ async function fetchList(scope: BranchScope, q: string, sort: ListSort, limit: n
   const rows = raw.map(({ quotes, jobs, ...c }) => ({
     ...c, quoteCount: quotes?.[0]?.count ?? 0, jobCount: jobs?.[0]?.count ?? 0, spent: netPaid(spentBy.get(c.id) ?? [])
   }));
-  return { rows, total: res.count ?? rows.length, unlinkedQuotes };
+  return { rows, total: res.count ?? rows.length, unlinkedQuotes, forQ: q.trim(), forSort: sort };
 }
 
 export function useCustomerList(scope: BranchScope, q: string, sort: ListSort, limit: number) {
@@ -238,7 +238,7 @@ export function useCustomerDetail(id: string) {
 }
 
 /** Keep the profile live: anything new for this customer appears without a refresh (RLS applies). */
-export function useCustomerLive(id: string) {
+export function useCustomerLive(id: string, phone?: string | null) {
   const qc = useQueryClient();
   const enabled = isUuid(id);
   const filter = `customer_id=eq.${id}`;
@@ -249,6 +249,11 @@ export function useCustomerLive(id: string) {
   useRealtime("site_visits", { filter, enabled }, bump);
   useRealtime("site_visit_requests", { filter, enabled }, bump);
   useRealtime("sales", { filter, enabled }, bump);
+  // records saved under the same phone with no customer link ("Not linked · same phone") are shown too
+  const byPhone = enabled && !!phone;
+  useRealtime("site_visit_requests", { filter: `phone=eq.${phone ?? ""}`, enabled: byPhone }, bump);
+  useRealtime("quotes", { filter: `customer_phone=eq.${phone ?? ""}`, enabled: byPhone }, bump);
+  useRealtime("sales", { filter: `customer_phone=eq.${phone ?? ""}`, enabled: byPhone }, bump);
 }
 
 export interface CustomerTotals {

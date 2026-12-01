@@ -64,6 +64,20 @@ export async function retryQueued(clientId: string) {
   const q = await d.get("queue", clientId);
   if (q) { await d.put("queue", { ...q, status: "pending", last_error: null }); changed(); }
 }
+/**
+ * Manager only (the database refuses a different price from a sales rep): send a parked sale again at the
+ * prices actually charged on the device, for a sale refused because a price changed while it was offline.
+ */
+export async function retryAtChargedPrice(clientId: string) {
+  const d = await db();
+  const q = await d.get("queue", clientId);
+  if (!q) return;
+  const price = new Map<string, number>();
+  q.payload.items.forEach((it, k) => { const l = q.receipt.lines[k]; if (l) price.set(it.stock_item_id, l.price); });
+  const items = q.payload.items.map((it) => (price.has(it.stock_item_id) ? { ...it, unit_price: price.get(it.stock_item_id)! } : it));
+  await d.put("queue", { ...q, payload: { ...q.payload, items }, status: "pending", last_error: null });
+  changed();
+}
 export async function listSynced(limit = 30): Promise<SyncedSale[]> {
   const all = await (await db()).getAllFromIndex("synced", "by_synced");
   return all.reverse().slice(0, limit);
