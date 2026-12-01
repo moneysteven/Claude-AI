@@ -1,0 +1,40 @@
+---
+/** Floating WhatsApp button. Hidden entirely while no WhatsApp number is configured. */
+import { whatsappLink, whatsappMessageFor } from '../lib/site';
+import Icon from './Icon.astro';
+
+interface Props {
+  message?: string;
+}
+const href = whatsappLink(Astro.props.message ?? whatsappMessageFor());
+---
+{href && (
+  <a class="wa-fab" href={href} rel="noopener">
+    <Icon name="whatsapp" />
+    <span class="wa-fab__text">WhatsApp us</span>
+  </a>
+)}
+
+<style>
+  .wa-fab {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 0 18px 0 16px;
+    border-radius: 999px;
+    background: var(--whatsapp);
+    color: #fff;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: var(--shadow-lg);
+    transition: background-color 0.15s, transform 0.15s;
+  }
+  .wa-fab:hover { background: var(--whatsapp-strong); transform: translateY(-1px); }
+  .wa-fab:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .wa-fab :global(svg) { width: 26px; height: 26px; }
+</style>

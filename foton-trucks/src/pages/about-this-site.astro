@@ -1,0 +1,78 @@
+---
+import Base from '../layouts/Base.astro';
+import AuthorisationPanel from '../components/AuthorisationPanel.astro';
+import { trucks, publisherOf } from '../lib/catalog';
+import { imageMeta } from '../data/image-meta';
+
+const sources = trucks.map((t) => ({
+  name: t.name,
+  id: t.id,
+  publisher: publisherOf(t.source_url),
+  url: t.source_url,
+  extra: [...(t.brochure_urls ?? []), ...(t.related_urls ?? [])],
+}));
+
+const imageFiles = [...new Set(trucks.flatMap((t) => t.images))];
+---
+<Base
+  title="About this site: brand use, sources and credits"
+  description="How this independent Foton truck sales site works: brand authorisation status, the official Jamaica Foton distributors, specification sources and image credits."
+>
+  <section class="section section--tight theme-dark page-head">
+    <div class="container">
+      <p class="kicker">About this site</p>
+      <h1>Brand use, sources and credits</h1>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container stack">
+      <AuthorisationPanel headingId="auth-title" showLink={false} />
+
+      <div class="prose">
+        <h2>Where the specifications come from</h2>
+        <p>
+          Every specification on this site is copied from an official Foton regional website or official Foton brochure.
+          Fields that were not published are left out, never estimated. Specifications vary by market, so the
+          specification of a truck you order is confirmed in your quote and sales contract.
+        </p>
+        <ul>
+          {sources.map((s) => (
+            <li>
+              <a href={`/trucks/${s.id}/`}>{s.name}</a>: <a href={s.url} rel="noopener">{s.publisher}</a>
+              {s.extra.length > 0 && <> (plus {s.extra.length === 1 ? 'one related official document' : `${s.extra.length} related official documents`})</>}
+            </li>
+          ))}
+        </ul>
+
+        <h2>Prices</h2>
+        <p>
+          Foton does not publish retail prices for these trucks. Where a price is shown, it is set by this business. Where
+          no price is set, the site says <strong>Price on request</strong>.
+        </p>
+
+        <h2>Images</h2>
+        <p>
+          Product photos are official Foton or Foton distributor images and remain their owners' copyright. Some brochure
+          images have been cropped to remove brochure text and QR codes. Models without an official photo show a plain
+          placeholder rather than a photo of a different truck.
+        </p>
+        <ul class="small">
+          {imageFiles.map((f) => <li>{imageMeta[f]?.caption ?? f}</li>)}
+        </ul>
+
+        <h2>Jamaica dealer sources</h2>
+        <ul>
+          <li><a href="https://www.atlautomotive.com/atl-automotive-welcomes-foton/" rel="noopener">ATL Automotive: “ATL Automotive Welcomes Foton”</a></li>
+          <li><a href="https://www.atlautomotive.com/atl-automotive-welcomes-foton-press-release/" rel="noopener">ATL Automotive press release, 24 June 2024</a></li>
+          <li><a href="https://www.jamaicaobserver.com/2024/06/28/atl-automotive-adds-foton/" rel="noopener">Jamaica Observer, 28 June 2024</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-head h1 { margin-bottom: 0; }
+  .stack { display: grid; gap: 40px; }
+</style>

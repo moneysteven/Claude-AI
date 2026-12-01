@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  updated?: string;
+}
+const { title, description } = Astro.props;
+const links = [
+  { href: '/legal/terms/', label: 'Terms of sale' },
+  { href: '/legal/deposits-and-refunds/', label: 'Deposits, refunds and cancellations' },
+  { href: '/legal/privacy/', label: 'Privacy policy' },
+];
+---
+<Base title={title} description={description}>
+  <section class="section">
+    <div class="container legal">
+      <p class="notice notice--legal" role="note">
+        Placeholder for legal review — have a Jamaican attorney review before the site goes live.
+      </p>
+      <nav class="legal-nav" aria-label="Legal pages">
+        <ul>
+          {links.map((l) => <li><a href={l.href} aria-current={Astro.url.pathname === l.href ? 'page' : undefined}>{l.label}</a></li>)}
+        </ul>
+      </nav>
+      <article class="prose">
+        <h1>{title}</h1>
+        <slot />
+      </article>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .legal { display: grid; gap: 24px; }
+  .notice--legal { max-width: 46rem; margin: 0; }
+  .legal-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  .legal-nav a { font-weight: 600; }
+  .legal-nav a[aria-current='page'] { color: var(--ink); text-decoration: none; box-shadow: inset 0 -3px 0 var(--accent); }
+  .legal h1 { font-size: clamp(2.25rem, 4vw, 3rem); }
+</style>

@@ -1,0 +1,116 @@
+---
+import { categories, trucks, trucksIn, type Category } from '../lib/catalog';
+import TruckCard from './TruckCard.astro';
+
+interface Props {
+  active?: Category;
+}
+const { active } = Astro.props;
+
+const groups = (active ? [active] : categories).map((c) => {
+  const list = trucksIn(c.name);
+  const heavy = list.filter((t) => !t.chassis_class);
+  const light = list.filter((t) => t.chassis_class);
+  return { category: c, heavy, light };
+});
+---
+<nav class="filters" aria-label="Filter by category">
+  <ul role="list">
+    <li><a href="/trucks/" aria-current={!active ? 'page' : undefined}>All <span class="count">{trucks.length}</span></a></li>
+    {categories.map((c) => (
+      <li>
+        <a href={`/trucks/${c.slug}/`} aria-current={active?.slug === c.slug ? 'page' : undefined}>
+          {c.name} <span class="count">{trucksIn(c.name).length}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+{groups.map(({ category, heavy, light }) => (
+  <section class="group" aria-labelledby={`g-${category.slug}`}>
+    {active ? (
+      <h2 id={`g-${category.slug}`} class="visually-hidden">{category.name}</h2>
+    ) : (
+      <div class="group__head">
+        <h2 id={`g-${category.slug}`}><a href={`/trucks/${category.slug}/`}>{category.name}</a></h2>
+        <p>{category.blurb}</p>
+      </div>
+    )}
+    {heavy.length > 0 && (
+      <div class="grid grid--cards">
+        {heavy.map((t) => <TruckCard truck={t} />)}
+      </div>
+    )}
+    {light.length > 0 && (
+      <div class="light">
+        <h3 class="light__title">
+          <span class="badge badge--light">Light &amp; medium refrigerated</span>
+        </h3>
+        <p class="light__note">
+          Lighter Aumark S chassis, listed for cold-chain buyers who need a smaller truck. It is not a heavy-duty truck.
+        </p>
+        <div class="grid grid--cards">
+          {light.map((t) => <TruckCard truck={t} />)}
+        </div>
+      </div>
+    )}
+  </section>
+))}
+
+<style>
+  .filters { margin-bottom: clamp(28px, 4vw, 44px); }
+  .filters ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .filters a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1.5px solid var(--steel-200);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .filters a:hover { border-color: var(--ink); }
+  .filters a[aria-current='page'] { background: var(--ink); border-color: var(--ink); color: var(--white); }
+  .count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--steel-100);
+    color: var(--ink);
+    font-size: 0.8125rem;
+  }
+  .filters a[aria-current='page'] .count { background: var(--accent); color: var(--accent-ink); }
+
+  .group + .group { margin-top: clamp(40px, 6vw, 72px); }
+  .group__head { margin-bottom: 20px; }
+  .group__head h2 { font-size: clamp(1.75rem, 2.5vw + 0.75rem, 2.25rem); margin-bottom: 4px; }
+  .group__head h2 a { color: var(--ink); text-decoration: none; }
+  .group__head h2 a:hover { text-decoration: underline; }
+  .group__head p { color: var(--ink-muted); margin: 0; }
+
+  .light {
+    margin-top: 28px;
+    padding: 20px;
+    border: 1.5px dashed #9cc3ec;
+    border-radius: var(--radius-lg);
+    background: #f5f9fe;
+  }
+  .light__title { margin: 0 0 6px; }
+  .light__title .badge { font-size: 0.9375rem; }
+  .light__note { color: var(--ink-muted); margin: 0 0 16px; font-size: 0.9375rem; }
+</style>

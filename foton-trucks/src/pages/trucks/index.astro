@@ -1,0 +1,32 @@
+---
+import Base from '../../layouts/Base.astro';
+import Catalogue from '../../components/Catalogue.astro';
+import { trucks, currencyNote } from '../../lib/catalog';
+---
+<Base
+  title="All Foton trucks for sale"
+  description={`Browse ${trucks.length} Foton heavy trucks for sale in Jamaica: tippers, refrigerated trucks, tractor heads, cargo and mixer trucks, with official published specifications.`}
+>
+  <section class="section section--tight theme-dark page-head">
+    <div class="container">
+      <p class="kicker">Inventory</p>
+      <h1>Foton trucks for sale</h1>
+      <p class="lede">
+        {trucks.length} models from the Foton Auman and Aumark ranges. Each listing shows only the specifications Foton
+        publishes, with the source linked.
+      </p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <Catalogue />
+      <p class="small muted note">{currencyNote.split('.')[0]}. Prices are confirmed per order.</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .page-head h1 { margin-bottom: 0.3em; }
+  .page-head .lede { margin: 0; }
+  .note { margin-top: 40px; }
+</style>

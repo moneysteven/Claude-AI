@@ -1,0 +1,116 @@
+---
+/**
+ * One route for both kinds of /trucks/<slug>/ page:
+ *   /trucks/tippers/          category listing
+ *   /trucks/auman-r-bj4269/   model detail page (one per truck in trucks.json)
+ * Category slugs and truck ids never overlap (checked below).
+ */
+import { getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Catalogue from '../../components/Catalogue.astro';
+import ModelDetail from '../../components/ModelDetail.astro';
+import { categories, trucks, trucksIn, getTruck, type Category, type Truck, publisherOf, shortName, labelFor, clip } from '../../lib/catalog';
+import { truckImages, primaryImage } from '../../lib/images';
+import { pricingFor } from '../../lib/pricing';
+import { siteUrl, whatsappMessageFor } from '../../lib/site';
+import { site } from '../../data/site.config';
+
+export function getStaticPaths() {
+  const ids = new Set(trucks.map((t) => t.id));
+  for (const c of categories) {
+    if (ids.has(c.slug)) throw new Error(`Category slug "${c.slug}" clashes with a truck id`);
+  }
+  return [
+    ...categories.map((c) => ({ params: { slug: c.slug }, props: { kind: 'category' as const, category: c } })),
+    ...trucks.map((t) => ({ params: { slug: t.id }, props: { kind: 'model' as const, truckId: t.id } })),
+  ];
+}
+
+type Props = { kind: 'category'; category: Category } | { kind: 'model'; truckId: string };
+const props = Astro.props as Props;
+
+let truck: Truck | undefined;
+let jsonLd: Record<string, unknown>[] = [];
+if (props.kind === 'model') {
+  truck = getTruck(props.truckId)!;
+  const images = truckImages(truck);
+  const imageUrls = siteUrl
+    ? await Promise.all(images.map(async (i) => siteUrl + (await getImage({ src: i.src, width: Math.min(1600, i.src.width), format: 'jpg', background: '#ffffff' })).src))
+    : [];
+  const pricing = pricingFor(truck);
+  const offerCurrency = pricing.price[site.currencyPrimary] !== null ? site.currencyPrimary : site.currencySecondary;
+  const offerPrice = pricing.price[offerCurrency];
+  const s = truck.specs;
+  const vehicle: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Vehicle',
+    name: truck.name,
+    model: shortName(truck),
+    description: truck.summary,
+    category: truck.category,
+    brand: { '@type': 'Brand', name: 'Foton' },
+    manufacturer: { '@type': 'Organization', name: 'Foton' },
+    sku: truck.id,
+  };
+  if (siteUrl) vehicle.url = `${siteUrl}/trucks/${truck.id}/`;
+  if (imageUrls.length) vehicle.image = imageUrls;
+  if (s.drive_config) vehicle.vehicleConfiguration = s.drive_config;
+  if (s.fuel) vehicle.fuelType = s.fuel;
+  if (s.engine) vehicle.vehicleEngine = { '@type': 'EngineSpecification', name: s.engine };
+  if (s.transmission) vehicle.vehicleTransmission = s.transmission;
+  if (s.seats && /^\d+$/.test(s.seats)) vehicle.seatingCapacity = Number(s.seats);
+  vehicle.additionalProperty = Object.entries(s).map(([key, value]) => ({ '@type': 'PropertyValue', name: labelFor(key), value }));
+  vehicle.subjectOf = { '@type': 'WebPage', url: truck.source_url, publisher: { '@type': 'Organization', name: publisherOf(truck.source_url) } };
+  if (offerPrice !== null) {
+    vehicle.offers = {
+      '@type': 'Offer',
+      price: offerPrice,
+      priceCurrency: offerCurrency,
+      ...(siteUrl ? { url: `${siteUrl}/trucks/${truck.id}/` } : {}),
+      ...(site.businessName ? { seller: { '@type': 'Organization', name: site.businessName } } : {}),
+    };
+  }
+  jsonLd = [vehicle];
+}
+
+const category = props.kind === 'category' ? props.category : undefined;
+const listed = category ? trucksIn(category.name) : [];
+---
+{truck ? (
+  <Base
+    title={`${truck.name}: specifications and price`}
+    description={clip(truck.summary)}
+    image={primaryImage(truck)}
+    jsonLd={jsonLd}
+    whatsappMessage={whatsappMessageFor(truck.name)}
+    ogType="product"
+  >
+    <ModelDetail truck={truck} />
+  </Base>
+) : category && (
+  <Base
+    title={`Foton ${category.plural} for sale`}
+    description={`${category.blurb} ${listed.length} Foton ${listed.length === 1 ? 'model' : 'models'} with official published specifications, for sale in Jamaica.`}
+    image={listed.map(primaryImage).find(Boolean)}
+  >
+    <section class="section section--tight theme-dark page-head">
+      <div class="container">
+        <p class="kicker"><a href="/trucks/">Inventory</a></p>
+        <h1>{category.name}</h1>
+        <p class="lede">{category.blurb}</p>
+      </div>
+    </section>
+    <section class="section">
+      <div class="container">
+        <Catalogue active={category} />
+      </div>
+    </section>
+  </Base>
+)}
+
+<style>
+  .page-head h1 { margin-bottom: 0.3em; }
+  .page-head .lede { margin: 0; }
+  .page-head .kicker a { color: inherit !important; text-decoration: none; }
+  .page-head .kicker a:hover { text-decoration: underline; }
+</style>

@@ -1,0 +1,38 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { whatsappLink, whatsappMessageFor } from '../../lib/site';
+
+const wa = whatsappLink(whatsappMessageFor());
+---
+<Base title="Payment not completed" description="Your payment was not completed." noindex>
+  <section class="section">
+    <div class="container">
+      <div class="box">
+        <h1>Payment not completed</h1>
+        <p class="lede">
+          The payment was cancelled or did not go through. If you're not sure whether a charge was made, check with your
+          bank or contact us before trying again.
+        </p>
+        <div class="btn-row">
+          <a class="btn" href="/trucks/">Back to trucks</a>
+          <a class="btn btn--ghost" href="/quote/">Request a quote instead</a>
+          {wa && <a class="btn btn--whatsapp" href={wa} rel="noopener"><Icon name="whatsapp" /> Ask on WhatsApp</a>}
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .box {
+    max-width: 44rem;
+    margin-inline: auto;
+    background: var(--white);
+    border: 1px solid var(--steel-200);
+    border-top: 6px solid var(--accent);
+    border-radius: var(--radius-lg);
+    padding: clamp(24px, 5vw, 48px);
+    box-shadow: var(--shadow);
+  }
+</style>

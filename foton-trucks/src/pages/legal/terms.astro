@@ -1,0 +1,88 @@
+---
+import LegalPage from '../../components/LegalPage.astro';
+import Fill from '../../components/Fill.astro';
+import { site } from '../../data/site.config';
+
+const seller = site.legalEntityName || site.businessName;
+const provider = site.paymentProvider === 'stripe' ? 'Stripe' : 'Fygaro';
+---
+<LegalPage
+  title="Terms of sale"
+  description="Plain-language terms for buying a truck through this website: listings, prices, deposits, payment, delivery, import duties and warranty. Placeholder pending legal review."
+>
+  <p>
+    These terms explain how buying a truck through this website works. The binding terms of any purchase are in the
+    written <strong>sales contract</strong> you sign with us. If anything here differs from your sales contract, the sales
+    contract applies.
+  </p>
+
+  <h2>1. Who we are</h2>
+  <p>
+    Trucks on this website are sold by <Fill value={seller} placeholder="Legal entity name" />, of
+    <Fill value={site.legalAddress} placeholder="Registered address" />.
+  </p>
+  <p>
+    This is an independent sales website. It is not the official Foton storefront and not the Key Motors storefront.
+    Foton is the manufacturer of the trucks; it is not a party to your purchase from us unless your sales contract says otherwise.
+  </p>
+
+  <h2>2. Listings and specifications</h2>
+  <ul>
+    <li>Specifications on this website are copied from official Foton regional websites and brochures, which are named on each listing.</li>
+    <li>Specifications vary by market. The exact specification of the truck you buy is the one written in your quote and sales contract.</li>
+    <li>Photos are official manufacturer images and may show bodies, trailers or equipment that are not part of the listing. Captions say where this is the case.</li>
+  </ul>
+
+  <h2>3. Prices and quotes</h2>
+  <ul>
+    <li>Foton does not publish retail prices. Where we show a price, we set it; otherwise the listing says “Price on request”.</li>
+    <li>Prices may be shown in Jamaican dollars (JMD) and US dollars (USD). Your quote states the currency you pay in.</li>
+    <li>Your quote states whether the price includes General Consumption Tax (GCT), import duties, registration, licensing, insurance, delivery and any body or equipment. If it is not listed, ask us before paying.</li>
+    <li>A quote is valid for <Fill placeholder="number of days" /> unless it says otherwise.</li>
+  </ul>
+
+  <h2>4. Reservation deposits</h2>
+  <p>
+    A reservation deposit asks us to hold a truck for you while the sales contract is prepared. How deposits work, and when
+    they are refunded, is set out in our <a href="/legal/deposits-and-refunds/">deposit, refund and cancellation policy</a> and
+    in your sales contract. A deposit is not a promise of a delivery date.
+  </p>
+
+  <h2>5. Paying online</h2>
+  <ul>
+    <li>Online payments are taken on {provider}'s hosted payment page. Your card details are entered there and are never seen or stored by this website.</li>
+    <li>We confirm every online payment personally before treating a truck as reserved or sold.</li>
+    <li>A payment is not accepted until we confirm it to you in writing.</li>
+  </ul>
+
+  <h2>6. Delivery</h2>
+  <p>
+    No delivery date is promised on this website. Delivery timing depends on stock, shipping, customs clearance and
+    registration, and is agreed in your sales contract.
+  </p>
+
+  <h2>7. Import duties, taxes and registration</h2>
+  <p>
+    Import duties, taxes, port charges, licensing and registration costs, and who pays them, are set out in your quote and
+    sales contract.
+  </p>
+
+  <h2>8. Warranty</h2>
+  <p>
+    Warranty is provided as set out in your sales contract. <strong>Official Foton new-vehicle warranty terms vary by market
+    and must be confirmed in writing.</strong> Where a listing shows a warranty figure, it is quoted as published for that
+    market (for example New Zealand) and does not automatically apply in Jamaica.
+  </p>
+
+  <h2>9. Our responsibility to you</h2>
+  <p><Fill placeholder="Limitation of liability and consumer-rights wording to be drafted by your attorney" /></p>
+
+  <h2>10. Governing law</h2>
+  <p>These terms and your sales contract are governed by the laws of Jamaica. <Fill placeholder="Confirm courts / dispute resolution" /></p>
+
+  <h2>11. Contact</h2>
+  <p>
+    Questions about these terms: <Fill value={site.email} placeholder="Email address" />
+    {site.phone && <> or {site.phone}</>}.
+  </p>
+</LegalPage>

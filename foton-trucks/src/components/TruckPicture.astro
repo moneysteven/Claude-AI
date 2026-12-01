@@ -1,0 +1,49 @@
+---
+/**
+ * Responsive <picture> for an official image (AVIF + WebP, several widths).
+ * Studio cut-outs are shown whole on white; scene photos fill the frame.
+ */
+import { Picture } from 'astro:assets';
+import type { SiteImage } from '../lib/images';
+
+interface Props {
+  image: SiteImage;
+  sizes: string;
+  widths?: number[];
+  eager?: boolean;
+  /** "fill" crops scene photos to the frame; "whole" always shows the full image. */
+  mode?: 'fill' | 'whole';
+  class?: string;
+}
+
+const { image, sizes, eager = false, mode = 'fill', class: cls } = Astro.props;
+const max = image.src.width;
+const requested = Astro.props.widths ?? [400, 640, 960, 1280, 1600];
+// Never upscale: drop widths larger than the source and use the source width instead.
+const widths = requested.filter((w) => w < max);
+if (requested.some((w) => w >= max)) widths.push(max);
+const fit = image.kind === 'cutout' || mode === 'whole' ? 'contain' : 'cover';
+const fallbackFormat = image.src.format === 'jpg' || image.src.format === 'jpeg' ? 'jpg' : 'webp';
+---
+<Picture
+  src={image.src}
+  width={Math.max(...widths)}
+  alt={image.alt}
+  widths={[...new Set(widths)]}
+  sizes={sizes}
+  formats={['avif', 'webp']}
+  fallbackFormat={fallbackFormat}
+  quality={78}
+  loading={eager ? 'eager' : 'lazy'}
+  decoding={eager ? 'sync' : 'async'}
+  fetchpriority={eager ? 'high' : undefined}
+  class:list={['tp', `tp--${fit}`, cls]}
+  style={fit === 'cover' && image.position ? `object-position: ${image.position}` : undefined}
+  data-kind={image.kind}
+/>
+
+<style>
+  .tp { width: 100%; height: 100%; }
+  .tp--contain { object-fit: contain; }
+  .tp--cover { object-fit: cover; }
+</style>

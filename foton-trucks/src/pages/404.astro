@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import { categories } from '../lib/catalog';
+---
+<Base title="Page not found" description="The page you were looking for could not be found." noindex>
+  <section class="section">
+    <div class="container nf">
+      <p class="kicker">Error 404</p>
+      <h1>We can't find that page</h1>
+      <p class="lede">The link may be out of date, or the truck may have been renamed. Try one of these instead:</p>
+      <div class="btn-row">
+        <a class="btn" href="/trucks/">Browse all trucks</a>
+        <a class="btn btn--ghost" href="/quote/">Request a quote</a>
+        <a class="btn btn--ghost" href="/">Home</a>
+      </div>
+      <h2 class="nf__sub">Truck categories</h2>
+      <ul class="nf__cats">
+        {categories.map((c) => <li><a href={`/trucks/${c.slug}/`}>{c.name}</a></li>)}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf { max-width: 48rem; }
+  .nf__sub { font-size: 1.4rem; margin-top: 40px; }
+  .nf__cats { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 0; list-style: none; font-weight: 600; }
+</style>

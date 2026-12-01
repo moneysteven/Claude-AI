@@ -1,0 +1,86 @@
+---
+/**
+ * Return page after a hosted payment. Set this URL as the "return" /
+ * "after payment" redirect in Fygaro or Stripe (see PAYMENTS.md).
+ * A static site cannot verify payments itself, so the wording stays
+ * careful: the team confirms the reservation after matching the payment.
+ */
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { trucks } from '../../lib/catalog';
+import { whatsappLink, whatsappMessageFor, phoneHref } from '../../lib/site';
+import { site } from '../../data/site.config';
+
+const names = Object.fromEntries(trucks.map((t) => [t.id, t.name]));
+const wa = whatsappLink('Hello, I have just made a payment on your website and would like to confirm my reservation.');
+---
+<Base title="Thank you" description="Thank you for your payment. A member of our team will confirm your reservation." noindex whatsappMessage={whatsappMessageFor()}>
+  <section class="section">
+    <div class="container">
+      <div class="thanks" data-thanks data-names={JSON.stringify(names)}>
+        <Icon name="check" class="thanks__icon" />
+        <h1>Thank you</h1>
+        <p class="lede" data-line>
+          We'll match your payment and a member of our team will contact you to confirm your reservation and the next steps.
+        </p>
+        <p class="ref" data-ref hidden>Payment reference: <code data-ref-value></code></p>
+        <ul class="facts">
+          <li>Please keep the receipt from the payment page. It is your proof of payment.</li>
+          <li>No delivery date is confirmed online. Delivery, import duties, registration and warranty are set out in your sales contract.</li>
+          <li>Your deposit is handled under our <a href="/legal/deposits-and-refunds/">deposit, refund and cancellation policy</a>.</li>
+        </ul>
+        <div class="btn-row">
+          {wa && <a class="btn btn--whatsapp" href={wa} rel="noopener"><Icon name="whatsapp" /> Message us on WhatsApp</a>}
+          {site.phone && phoneHref && <a class="btn btn--ghost" href={phoneHref}><Icon name="phone" /> {site.phone}</a>}
+          <a class="btn btn--ghost" href="/trucks/">Back to trucks</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-thanks]');
+  if (root) {
+    const names = JSON.parse(root.dataset.names || '{}') as Record<string, string>;
+    const params = new URLSearchParams(location.search);
+    let saved: { truck?: string; type?: string } = {};
+    try {
+      saved = JSON.parse(sessionStorage.getItem('checkout') || '{}');
+    } catch {
+      /* ignore */
+    }
+    const truck = params.get('truck') || saved.truck || '';
+    const type = params.get('type') || saved.type || '';
+    const name = names[truck];
+    if (name) {
+      const what = type === 'full' ? 'purchase' : 'reservation';
+      root.querySelector('[data-line]')!.textContent =
+        `We'll match your payment for the ${name} and a member of our team will contact you to confirm your ${what} and the next steps.`;
+    }
+    // Fygaro can append its payment id as "reference"; Stripe can append "session_id" if you add it to the redirect URL.
+    const ref = params.get('reference') || params.get('session_id');
+    if (ref && /^[\w-]{1,120}$/.test(ref)) {
+      root.querySelector('[data-ref-value]')!.textContent = ref;
+      root.querySelector<HTMLElement>('[data-ref]')!.hidden = false;
+    }
+  }
+</script>
+
+<style>
+  .thanks {
+    max-width: 44rem;
+    margin-inline: auto;
+    background: var(--white);
+    border: 1px solid var(--steel-200);
+    border-top: 6px solid var(--whatsapp);
+    border-radius: var(--radius-lg);
+    padding: clamp(24px, 5vw, 48px);
+    box-shadow: var(--shadow);
+  }
+  .thanks :global(.thanks__icon) { width: 52px; height: 52px; color: var(--whatsapp); margin-bottom: 8px; }
+  .thanks h1 { font-size: clamp(2.25rem, 5vw, 3.25rem); }
+  .facts { padding-left: 1.2rem; color: var(--ink-muted); margin: 0 0 24px; }
+  .facts li { margin-bottom: 8px; }
+  code { background: var(--paper); padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+</style>

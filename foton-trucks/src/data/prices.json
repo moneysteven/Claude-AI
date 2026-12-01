@@ -1,0 +1,132 @@
+{
+  "_how_to_edit": [
+    "One record per truck id. Numbers only, no currency symbols (commas are fine): \"12500000\" or \"12,500,000\".",
+    "Blank price or deposit = the site shows 'Price on request' and does not start a payment.",
+    "deposit_* left blank = the standard deposit from site.config.ts is used (if that is set).",
+    "fygaro_*_link / stripe_*_link: optional hosted payment links for this truck (see PAYMENTS.md).",
+    "Do not add or remove ids here; they must match src/data/trucks.json."
+  ],
+  "prices": [
+    {
+      "id": "auman-gtl-8x4-dump",
+      "price_jmd": "",
+      "price_usd": "",
+      "deposit_jmd": "",
+      "deposit_usd": "",
+      "fygaro_deposit_link": "",
+      "fygaro_full_link": "",
+      "stripe_deposit_link": "",
+      "stripe_full_link": ""
+    },
+    {
+      "id": "auman-6056-8x4-tolva",
+      "price_jmd": "",
+      "price_usd": "",
+      "deposit_jmd": "",
+      "deposit_usd": "",
+      "fygaro_deposit_link": "",
+      "fygaro_full_link": "",
+      "stripe_deposit_link": "",
+      "stripe_full_link": ""
+    },
+    {
+      "id": "auman-3546-6x4-tolva-16",
+      "price_jmd": "",
+      "price_usd": "",
+      "deposit_jmd": "",
+      "deposit_usd": "",
+      "fygaro_deposit_link": "",
+      "fygaro_full_link": "",
+      "stripe_deposit_link": "",
+      "stripe_full_link": ""
+    },
+    {
+      "id": "auman-3640-8x4-mixer-8",
+      "price_jmd": "",
+      "price_usd": "",
+      "deposit_jmd": "",
+      "deposit_usd": "",
+      "fygaro_deposit_link": "",
+      "fygaro_full_link": "",
+      "stripe_deposit_link": "",
+      "stripe_full_link": ""
+    },
+    {
+      "id": "auman-r-bj4269",
+      "price_jmd": "",
+      "price_usd": "",
+      "deposit_jmd": "",
+      "deposit_usd": "",
+      "fygaro_deposit_link": "",
+      "fygaro_full_link": "",
+      "stripe_deposit_link": "",
+      "stripe_full_link": ""
+    },
+    {
+      "id": "auman-galaxy-6x4",
+      "price_jmd": "",
+      "price_usd": "",
+      "deposit_jmd": "",
+      "deposit_usd": "",
+      "fygaro_deposit_link": "",
+      "fygaro_full_link": "",
+      "stripe_deposit_link": "",
+      "stripe_full_link": ""
+    },
+    {
+      "id": "auman-est-a-6x4",
+      "price_jmd": "",
+      "price_usd": "",
+      "deposit_jmd": "",
+      "deposit_usd": "",
+      "fygaro_deposit_link": "",
+      "fygaro_full_link": "",
+      "stripe_deposit_link": "",
+      "stripe_full_link": ""
+    },
+    {
+      "id": "auman-r-460-amt-6x4",
+      "price_jmd": "",
+      "price_usd": "",
+      "deposit_jmd": "",
+      "deposit_usd": "",
+      "fygaro_deposit_link": "",
+      "fygaro_full_link": "",
+      "stripe_deposit_link": "",
+      "stripe_full_link": ""
+    },
+    {
+      "id": "auman-c-heavy-duty",
+      "price_jmd": "",
+      "price_usd": "",
+      "deposit_jmd": "",
+      "deposit_usd": "",
+      "fygaro_deposit_link": "",
+      "fygaro_full_link": "",
+      "stripe_deposit_link": "",
+      "stripe_full_link": ""
+    },
+    {
+      "id": "auman-d-bj1186-refrigerated",
+      "price_jmd": "",
+      "price_usd": "",
+      "deposit_jmd": "",
+      "deposit_usd": "",
+      "fygaro_deposit_link": "",
+      "fygaro_full_link": "",
+      "stripe_deposit_link": "",
+      "stripe_full_link": ""
+    },
+    {
+      "id": "aumark-s-job-ready-refrigerated",
+      "price_jmd": "",
+      "price_usd": "",
+      "deposit_jmd": "",
+      "deposit_usd": "",
+      "fygaro_deposit_link": "",
+      "fygaro_full_link": "",
+      "stripe_deposit_link": "",
+      "stripe_full_link": ""
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "foton-heavy-trucks-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Static sales website for Foton heavy trucks in Jamaica: catalogue, model pages, compare, quote form, hosted-payment checkout.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "images": "node scripts/crop-images.mjs"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource/barlow": "5.3.0",
+    "@fontsource/barlow-condensed": "5.3.0",
+    "astro": "7.4.13"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "devDependencies": {
+    "sharp": "0.35.6"
+  }
+}

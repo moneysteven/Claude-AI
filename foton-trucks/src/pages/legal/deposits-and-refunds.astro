@@ -1,0 +1,61 @@
+---
+import LegalPage from '../../components/LegalPage.astro';
+import Fill from '../../components/Fill.astro';
+import { site } from '../../data/site.config';
+
+const seller = site.legalEntityName || site.businessName;
+const provider = site.paymentProvider === 'stripe' ? 'Stripe' : 'Fygaro';
+---
+<LegalPage
+  title="Deposits, refunds and cancellations"
+  description="How reservation deposits, full payments, refunds and cancellations work when you buy a truck through this website. Placeholder pending legal review."
+>
+  <p>
+    This page explains, in plain language, how deposits and refunds work. <strong>Deposits, refunds, delivery, import duties
+    and warranty all follow your written sales contract.</strong> If this page and your sales contract differ, the sales
+    contract applies.
+  </p>
+
+  <h2>Reservation deposits</h2>
+  <ul>
+    <li>A deposit asks <Fill value={seller} placeholder="Legal entity name" /> to hold a specific truck for you while your sales contract is prepared.</li>
+    <li>The deposit amount is shown before you pay. It is paid on {provider}'s hosted payment page; card details are never entered on this website.</li>
+    <li>The truck is reserved only once we have matched your payment and confirmed the reservation to you in writing.</li>
+    <li>The deposit is deducted from the full price of the truck in your sales contract.</li>
+    <li>A deposit holds the truck for <Fill placeholder="number of days" /> unless your sales contract says otherwise.</li>
+  </ul>
+
+  <h2>When a deposit is refunded</h2>
+  <ul>
+    <li>If we cannot supply the truck you reserved: <Fill placeholder="refund terms, e.g. full refund within X business days" />.</li>
+    <li>If the agreed price or specification changes before you sign the sales contract and you decide not to go ahead: <Fill placeholder="refund terms" />.</li>
+    <li>If you change your mind before signing the sales contract: <Fill placeholder="refundable / partly refundable / non-refundable, and any admin fee" />.</li>
+    <li>After you sign the sales contract: as set out in the sales contract.</li>
+  </ul>
+
+  <h2>Full payments</h2>
+  <p>
+    Paying the full amount online does not by itself complete the sale. We confirm the payment, the sales contract, and
+    the delivery, import and registration steps with you in writing. Cancellations after a full payment follow your sales contract.
+  </p>
+
+  <h2>How refunds are paid</h2>
+  <ul>
+    <li>Refunds are made to the original payment method through {provider} where possible, in the currency you paid.</li>
+    <li>Card refunds can take several business days to appear, depending on your bank.</li>
+    <li>Exchange-rate differences and bank or card fees on refunds: <Fill placeholder="who bears them" />.</li>
+  </ul>
+
+  <h2>Delivery, import duties and warranty</h2>
+  <ul>
+    <li>No delivery date is promised online. Timing is agreed in your sales contract.</li>
+    <li>Import duties, taxes, port charges and registration follow your quote and sales contract.</li>
+    <li>Official Foton new-vehicle warranty terms vary by market and must be confirmed in writing.</li>
+  </ul>
+
+  <h2>How to cancel or ask about a refund</h2>
+  <p>
+    Contact us as soon as possible with your name, the truck and the payment reference from your receipt:
+    <Fill value={site.email} placeholder="Email address" />{site.phone && <> or {site.phone}</>}.
+  </p>
+</LegalPage>
