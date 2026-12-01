@@ -1,0 +1,82 @@
+---
+import '@fontsource/barlow/latin-400.css';
+import '@fontsource/barlow/latin-500.css';
+import '@fontsource/barlow/latin-600.css';
+import '@fontsource/barlow/latin-700.css';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-700.css';
+import '../styles/global.css';
+import { getImage } from 'astro:assets';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import WhatsAppFab from '../components/WhatsAppFab.astro';
+import { siteImage, type SiteImage } from '../lib/images';
+import { organizationJsonLd, siteUrl, titleSuffix, warnBlankConfig, displayName } from '../lib/site';
+
+interface Props {
+  /** Page-specific title; the business name (or a neutral label) is appended. */
+  title: string;
+  description: string;
+  /** Social-share image; defaults to the Galaxy highway photo. */
+  image?: SiteImage;
+  noindex?: boolean;
+  /** Extra JSON-LD objects for this page. */
+  jsonLd?: Record<string, unknown>[];
+  /** Pre-filled WhatsApp message for the floating button on this page. */
+  whatsappMessage?: string;
+  /** Use the full title as-is (home page). */
+  rawTitle?: boolean;
+  ogType?: 'website' | 'product';
+}
+
+const { title, description, image, noindex = false, jsonLd = [], whatsappMessage, rawTitle = false, ogType = 'website' } = Astro.props;
+
+warnBlankConfig();
+
+const fullTitle = rawTitle ? title : `${title} | ${titleSuffix}`;
+const canonical = siteUrl ? siteUrl + Astro.url.pathname : undefined;
+const share = image ?? siteImage('auman-galaxy-6x4-highway-trailer.jpg');
+// Transparent studio cut-outs are flattened onto white for JPEG share images.
+const og = await getImage({ src: share.src, width: Math.min(1200, share.src.width), format: 'jpg', quality: 80, background: '#ffffff' });
+const ogImage = siteUrl ? siteUrl + og.src : undefined;
+
+const org = organizationJsonLd();
+const structured = [...(Object.keys(org).length > 2 ? [org] : []), ...jsonLd];
+---
+<!doctype html>
+<html lang="en-JM">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta name="theme-color" content="#0b0e11" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap.xml" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {displayName && <meta property="og:site_name" content={displayName} />}
+    {canonical && <meta property="og:url" content={canonical} />}
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    {ogImage && <meta property="og:image:alt" content={share.alt} />}
+    <meta property="og:locale" content="en_JM" />
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+
+    {structured.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj)} />)}
+
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+    <WhatsAppFab message={whatsappMessage} />
+  </body>
+</html>

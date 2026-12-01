@@ -1,0 +1,250 @@
+---
+import type { Truck } from '../lib/catalog';
+import { categoryOf, classLabel, publisherOf, specSections, shortName } from '../lib/catalog';
+import { pricingFor, moneyLines, paymentOption, hasAmount } from '../lib/pricing';
+import { whatsappLink, whatsappMessageFor } from '../lib/site';
+import Gallery from './Gallery.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  truck: Truck;
+}
+const { truck } = Astro.props;
+const category = categoryOf(truck);
+const cls = classLabel(truck);
+const publisher = publisherOf(truck.source_url);
+const sections = specSections(truck);
+const pricing = pricingFor(truck);
+const price = moneyLines(pricing.price);
+const deposit = moneyLines(pricing.deposit);
+const depositPay = paymentOption(truck, 'deposit');
+const fullPay = paymentOption(truck, 'full');
+const wa = whatsappLink(whatsappMessageFor(truck.name));
+
+const firstSentence = (s: string) => s.split(/(?<=\.)\s+/)[0];
+const chassisNote = truck.chassis_class ? firstSentence(truck.chassis_class) : truck.chassis_notes ? firstSentence(truck.chassis_notes) : undefined;
+
+const facts = [
+  ['Drive', truck.specs.drive_config],
+  ['Engine', truck.specs.engine?.split(/\s*\(/)[0]],
+  ['Power', truck.specs.power?.split(/\s*\(page/)[0]],
+  ['Emissions', truck.specs.emission_standard],
+].filter(([, v]) => v) as [string, string][];
+
+const relatedDocs = [...(truck.brochure_urls ?? []), ...(truck.related_urls ?? [])];
+const quoteHref = `/quote/?truck=${truck.id}`;
+---
+<nav class="crumbs container" aria-label="Breadcrumb">
+  <ol>
+    <li><a href="/trucks/">Trucks</a></li>
+    <li><a href={`/trucks/${category.slug}/`}>{category.name}</a></li>
+    <li><span aria-current="page">{shortName(truck)}</span></li>
+  </ol>
+</nav>
+
+<section class="detail container" aria-labelledby="model-title">
+  <div class="detail__gallery">
+    <Gallery truck={truck} />
+  </div>
+
+  <div class="detail__info">
+    <p class="kicker">
+      {category.name}
+      {cls && <span class="badge badge--light">{cls}</span>}
+    </p>
+    <h1 id="model-title">{truck.name}</h1>
+    <p class="summary">{truck.summary}</p>
+
+    {chassisNote && (
+      <p class="chassis-note"><Icon name="info" /><span>{chassisNote}</span></p>
+    )}
+
+    <dl class="facts">
+      {facts.map(([k, v]) => (
+        <div><dt>{k}</dt><dd>{v}</dd></div>
+      ))}
+    </dl>
+
+    <div class="price-box" aria-labelledby="price-title">
+      <h2 id="price-title" class="price-box__label">Price</h2>
+      {price.length ? (
+        <p class="price-box__value">
+          <span class="price-box__main">{price[0].text}</span>
+          {price[1] && <span class="price-box__alt">{price[1].text}</span>}
+        </p>
+      ) : (
+        <>
+          <p class="price-box__value"><span class="price-box__main">Price on request</span></p>
+          <p class="small muted">Request a quote and we'll reply with a price for this truck.</p>
+        </>
+      )}
+      {hasAmount(pricing.deposit) && (
+        <p class="price-box__deposit">
+          Reservation deposit: <strong>{deposit.map((d) => d.text).join(' · ')}</strong>
+        </p>
+      )}
+
+      <div class="actions">
+        <a class="btn btn--block" href={quoteHref}>Request a quote</a>
+        {depositPay.available ? (
+          <a class="btn btn--dark btn--block" href={`/checkout/${truck.id}/deposit/`}><Icon name="lock" /> Reserve with a deposit</a>
+        ) : (
+          <a class="btn btn--ghost btn--block" href={`${quoteHref}&request=deposit`}>Reserve with a deposit</a>
+        )}
+        {fullPay.available && (
+          <a class="btn btn--ghost btn--block" href={`/checkout/${truck.id}/full/`}><Icon name="lock" /> Pay in full</a>
+        )}
+        {wa && <a class="btn btn--whatsapp btn--block" href={wa} rel="noopener"><Icon name="whatsapp" /> WhatsApp about this truck</a>}
+      </div>
+      {!depositPay.available && (
+        <p class="small muted actions__note">
+          Online reservation for this truck isn't open yet. Choose “Reserve with a deposit” and we'll reply with the deposit
+          amount and how to pay it.
+        </p>
+      )}
+      <a class="text-link compare-link" href={`/compare/?ids=${truck.id}`}><Icon name="compare" /> Compare with other models</a>
+    </div>
+  </div>
+</section>
+
+<section class="section section--white specs" aria-labelledby="specs-title">
+  <div class="container specs__inner">
+    <div class="specs__head">
+      <p class="kicker">Specifications</p>
+      <h2 id="specs-title">Published specifications</h2>
+      <p class="source">
+        Specifications as published by <a href={truck.source_url} rel="noopener">{publisher}</a>, and may vary by market.
+        Fields Foton did not publish are left out.
+      </p>
+    </div>
+
+    <div class="specs__tables">
+      {sections.map((s) => (
+        <div class="spec-group">
+          <h3>{s.title}</h3>
+          <div class="table-scroll">
+            <table class="spec-table">
+              <tbody>
+                {s.rows.map((r) => (
+                  <tr><th scope="row">{r.label}</th><td>{r.value}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+
+      <details class="source-details">
+        <summary>Source details</summary>
+        <p>{truck.source_label}</p>
+        <ul>
+          <li><a href={truck.source_url} rel="noopener">{truck.source_url}</a></li>
+          {relatedDocs.map((u) => <li><a href={u} rel="noopener">{u}</a></li>)}
+        </ul>
+      </details>
+    </div>
+  </div>
+</section>
+
+<style>
+  .crumbs { padding-top: 20px; }
+  .crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; font-size: 0.9375rem; }
+  .crumbs li { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-muted); }
+  .crumbs li + li::before { content: '/'; color: var(--steel-400); margin-right: 2px; }
+
+  .detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 56px);
+    padding-top: 16px;
+    padding-bottom: clamp(40px, 6vw, 72px);
+  }
+  @media (min-width: 1024px) {
+    .detail { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
+    .detail__gallery { position: sticky; top: 132px; }
+  }
+  .detail__info .kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .detail__info .kicker .badge { text-transform: none; letter-spacing: 0.01em; font-family: var(--font-body); }
+  .detail__info h1 { font-size: clamp(2rem, 3vw + 1rem, 3rem); }
+  .summary { font-size: 1.125rem; color: var(--ink-muted); }
+
+  .chassis-note {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    background: #f5f9fe;
+    border: 1px solid #9cc3ec;
+    border-radius: var(--radius);
+    color: #0b3d74;
+    font-weight: 600;
+  }
+  .chassis-note :global(svg) { width: 20px; height: 20px; flex: none; margin-top: 3px; }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    margin: 0 0 24px;
+    background: var(--steel-100);
+    border: 1px solid var(--steel-100);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .facts div { background: var(--white); padding: 12px 14px; }
+  .facts dt { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+  .facts dd { margin: 2px 0 0; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+
+  .price-box {
+    padding: 22px;
+    background: var(--white);
+    border: 1px solid var(--steel-200);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+  }
+  .price-box__label {
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin: 0 0 4px;
+  }
+  .price-box__value { display: grid; margin: 0 0 6px; }
+  .price-box__main { font-family: var(--font-display); font-weight: 700; font-size: 2.125rem; line-height: 1.1; }
+  .price-box__alt { color: var(--ink-muted); font-weight: 600; }
+  .price-box__deposit { margin: 8px 0 0; font-size: 0.9375rem; }
+  .actions { display: grid; gap: 10px; margin-top: 18px; }
+  .actions__note { margin: 12px 0 0; }
+  .compare-link { margin-top: 16px; }
+  .compare-link :global(svg) { width: 18px; height: 18px; }
+
+  .specs__inner { display: grid; gap: 28px; }
+  @media (min-width: 1024px) {
+    .specs__inner { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 56px; }
+    .specs__head { position: sticky; top: 132px; align-self: start; }
+  }
+  .source { color: var(--ink-muted); }
+  .spec-group + .spec-group { margin-top: 28px; }
+  .spec-group h3 {
+    font-size: 1.125rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--ink);
+    margin-bottom: 0;
+  }
+  .source-details {
+    margin-top: 32px;
+    padding: 14px 16px;
+    border: 1px solid var(--steel-200);
+    border-radius: var(--radius);
+    background: var(--paper);
+    font-size: 0.9375rem;
+  }
+  .source-details summary { cursor: pointer; font-weight: 600; }
+  .source-details p { margin: 10px 0; color: var(--ink-muted); }
+  .source-details ul { margin: 0; padding-left: 1.1rem; }
+  .source-details a { overflow-wrap: anywhere; }
+</style>

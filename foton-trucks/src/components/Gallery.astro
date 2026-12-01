@@ -1,0 +1,218 @@
+---
+/**
+ * Model gallery: only the images listed for this model in trucks.json.
+ * Without JavaScript every photo shows stacked with its caption; with
+ * JavaScript it becomes a one-at-a-time viewer with thumbnails and a
+ * full-screen dialog.
+ */
+import { getImage, Picture } from 'astro:assets';
+import type { Truck } from '../lib/catalog';
+import { truckImages } from '../lib/images';
+import TruckPicture from './TruckPicture.astro';
+import PhotoPlaceholder from './PhotoPlaceholder.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  truck: Truck;
+}
+const { truck } = Astro.props;
+const images = truckImages(truck);
+const slides = await Promise.all(
+  images.map(async (img) => {
+    const full = await getImage({ src: img.src, width: Math.min(img.src.width, 2400), format: 'webp', quality: 82 });
+    return { img, full: full.src };
+  }),
+);
+---
+{images.length === 0 ? (
+  <div class="gallery gallery--empty">
+    <div class="frame frame--placeholder">
+      <PhotoPlaceholder truck={truck} size="large" />
+    </div>
+    <p class="caption">No official photo of this exact model was available. We show a placeholder rather than a photo of a different truck.</p>
+  </div>
+) : (
+  <div class="gallery" data-gallery>
+    <div class="slides">
+      {slides.map(({ img, full }, i) => (
+        <figure class:list={['slide', i === 0 && 'is-active']} data-slide data-full={full} data-alt={img.alt}>
+          <div class:list={['frame', `frame--${img.kind}`]}>
+            <TruckPicture image={img} mode="whole" eager={i === 0} sizes="(min-width: 1024px) 680px, 100vw" widths={[480, 720, 960, 1360, 1800]} />
+            <button type="button" class="zoom" data-zoom aria-label={`View photo ${i + 1} larger`}>
+              <Icon name="zoom" />
+            </button>
+          </div>
+          {img.caption && <figcaption class="caption">{img.caption}</figcaption>}
+        </figure>
+      ))}
+    </div>
+
+    {slides.length > 1 && (
+      <div class="thumbs" role="group" aria-label="Choose a photo">
+        {slides.map(({ img }, i) => (
+          <button type="button" class:list={['thumb', `thumb--${img.kind}`]} data-thumb={i} aria-label={`Show photo ${i + 1} of ${slides.length}`} aria-pressed={i === 0 ? 'true' : 'false'}>
+            <Picture src={img.src} alt="" width={192} widths={[96, 192]} sizes="96px" formats={['webp']} fallbackFormat="webp" loading="lazy" class="thumb__img" />
+          </button>
+        ))}
+      </div>
+    )}
+
+    <dialog class="viewer" aria-label={`${truck.name} photos`}>
+      <div class="viewer__bar">
+        <p class="viewer__count" aria-live="polite"></p>
+        <button type="button" class="viewer__btn" data-close aria-label="Close"><Icon name="close" /></button>
+      </div>
+      <div class="viewer__stage">
+        {slides.length > 1 && <button type="button" class="viewer__btn viewer__nav" data-prev aria-label="Previous photo"><Icon name="chevron-left" /></button>}
+        <img class="viewer__img" alt="" />
+        {slides.length > 1 && <button type="button" class="viewer__btn viewer__nav" data-next aria-label="Next photo"><Icon name="chevron-right" /></button>}
+      </div>
+    </dialog>
+  </div>
+)}
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-gallery]')) {
+    root.classList.add('is-enhanced');
+    const slides = [...root.querySelectorAll<HTMLElement>('[data-slide]')];
+    const thumbs = [...root.querySelectorAll<HTMLButtonElement>('[data-thumb]')];
+    const dialog = root.querySelector<HTMLDialogElement>('dialog')!;
+    const big = dialog.querySelector<HTMLImageElement>('.viewer__img')!;
+    const count = dialog.querySelector<HTMLElement>('.viewer__count')!;
+    let current = 0;
+
+    const show = (i: number) => {
+      current = (i + slides.length) % slides.length;
+      slides.forEach((s, n) => s.classList.toggle('is-active', n === current));
+      thumbs.forEach((t, n) => t.setAttribute('aria-pressed', String(n === current)));
+      if (dialog.open) fillViewer();
+    };
+    const fillViewer = () => {
+      const s = slides[current];
+      big.src = s.dataset.full!;
+      big.alt = s.dataset.alt!;
+      count.textContent = `Photo ${current + 1} of ${slides.length}`;
+    };
+
+    thumbs.forEach((t) => t.addEventListener('click', () => show(Number(t.dataset.thumb))));
+    root.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach((b, i) =>
+      b.addEventListener('click', () => {
+        show(i);
+        fillViewer();
+        dialog.showModal();
+      }),
+    );
+    dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-prev]')?.addEventListener('click', () => show(current - 1));
+    dialog.querySelector('[data-next]')?.addEventListener('click', () => show(current + 1));
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(current - 1);
+      if (e.key === 'ArrowRight') show(current + 1);
+    });
+  }
+</script>
+
+<style>
+  .frame {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--steel-100);
+  }
+  .frame > :global(picture) { display: block; width: 100%; height: 100%; }
+  .frame--cutout { background: var(--white); padding: clamp(12px, 3vw, 32px); }
+  .frame--photo { background: var(--steel-950); }
+  .frame--placeholder { border: 0; }
+  .caption { font-size: 0.875rem; color: var(--ink-muted); margin: 10px 2px 0; }
+  .slide { margin: 0; }
+  .slide + .slide { margin-top: 24px; }
+
+  .zoom {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(16 22 28 / 78%);
+    color: #fff;
+    cursor: zoom-in;
+  }
+  .zoom :global(svg) { width: 22px; height: 22px; }
+
+  .is-enhanced .slide { display: none; }
+  .is-enhanced .slide.is-active { display: block; }
+  .is-enhanced .slide + .slide { margin-top: 0; }
+  .is-enhanced .zoom { display: grid; }
+  .thumbs { display: none; }
+  .is-enhanced .thumbs {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    overflow-x: auto;
+    padding: 4px 2px;
+  }
+  .thumb {
+    flex: none;
+    width: 84px;
+    height: 64px;
+    padding: 4px;
+    border: 2px solid var(--steel-200);
+    border-radius: var(--radius);
+    background: var(--white);
+    cursor: pointer;
+  }
+  .thumb--photo { background: var(--steel-950); padding: 0; overflow: hidden; }
+  .thumb[aria-pressed='true'] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .thumb > :global(picture) { display: block; width: 100%; height: 100%; }
+  .thumb :global(.thumb__img) { width: 100%; height: 100%; object-fit: contain; }
+  .thumb--photo :global(.thumb__img) { object-fit: cover; }
+
+  .viewer {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgb(8 10 12 / 96%);
+    color: #fff;
+  }
+  .viewer::backdrop { background: rgb(0 0 0 / 70%); }
+  .viewer[open] { display: grid; grid-template-rows: auto 1fr; }
+  .viewer__bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px 0 18px; }
+  .viewer__count { margin: 0; font-size: 0.9375rem; color: var(--on-dark-muted); }
+  .viewer__stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    min-height: 0;
+  }
+  .viewer__img { grid-column: 2; max-width: 100%; max-height: calc(100dvh - 96px); margin: auto; object-fit: contain; }
+  .viewer__btn {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid rgb(255 255 255 / 25%);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 8%);
+    color: #fff;
+    cursor: pointer;
+    --focus: var(--accent-strong);
+  }
+  .viewer__btn :global(svg) { width: 24px; height: 24px; }
+  .viewer__nav[data-prev] { grid-column: 1; }
+  .viewer__nav[data-next] { grid-column: 3; }
+</style>

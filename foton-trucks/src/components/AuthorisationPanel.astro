@@ -1,0 +1,55 @@
+---
+/**
+ * Plain-language brand notice. While the owner has not confirmed written
+ * authorisation in site.config.ts, it says clearly that this is an
+ * independent site and names the authorised Jamaica distributors.
+ */
+import { authorisedStatement } from '../lib/site';
+import Icon from './Icon.astro';
+
+interface Props {
+  headingId: string;
+  showLink?: boolean;
+}
+const { headingId, showLink = true } = Astro.props;
+---
+<div class="auth" role="note" aria-labelledby={headingId}>
+  <Icon name="info" class="auth__icon" />
+  <div>
+    <h2 id={headingId} class="auth__title">About this site</h2>
+    {authorisedStatement ? (
+      <p>{authorisedStatement}</p>
+    ) : (
+      <>
+        <p>
+          <strong>This is an independent sales site.</strong> It is not the official Foton storefront and not the
+          Key Motors storefront. Use of the Foton name, logo and official product images is subject to written
+          authorisation from Foton and/or its authorised Jamaica distributors.
+        </p>
+        <p class="small">
+          ATL Automotive Group is the Regional Master Dealer for Foton in Jamaica and several Caribbean territories.
+          Key Motors Ltd, 29 Hagley Park Road, Kingston 10, is the local Jamaican dealer for Foton medium- and
+          heavy-duty commercial vehicles (source: ATL Automotive, June 2024).
+        </p>
+      </>
+    )}
+    {showLink && <a class="text-link small" href="/about-this-site/">Brand use, sources and image credits <Icon name="arrow-right" /></a>}
+  </div>
+</div>
+
+<style>
+  .auth {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 16px;
+    padding: clamp(20px, 3vw, 32px);
+    background: var(--white);
+    border: 1px solid var(--steel-200);
+    border-left: 6px solid var(--accent);
+    border-radius: var(--radius-lg);
+  }
+  .auth :global(.auth__icon) { width: 28px; height: 28px; color: var(--ink-muted); margin-top: 2px; }
+  .auth__title { font-size: 1.5rem; margin-bottom: 8px; }
+  .auth p { max-width: 60rem; }
+  .auth p:last-of-type { margin-bottom: 12px; }
+</style>

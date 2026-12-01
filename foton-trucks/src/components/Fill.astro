@@ -1,0 +1,9 @@
+---
+/** Shows a config value, or a highlighted placeholder for the attorney/owner to complete. */
+interface Props {
+  value?: string;
+  placeholder: string;
+}
+const { value, placeholder } = Astro.props;
+---
+{value?.trim() ? <>{value}</> : <span class="placeholder-field">[{placeholder}]</span>}

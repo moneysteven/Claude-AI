@@ -1,0 +1,205 @@
+---
+/**
+ * /checkout/<truck-id>/deposit/  and  /checkout/<truck-id>/full/
+ *
+ * Hands the buyer to the provider's HOSTED payment page (Fygaro by default,
+ * or Stripe Payment Links). No card fields exist on this site. If the amount
+ * or payment link is not configured, no payment is started: the page says
+ * "Price on request" and points to the quote form / WhatsApp instead.
+ */
+import Base from '../../../layouts/Base.astro';
+import TruckPicture from '../../../components/TruckPicture.astro';
+import PhotoPlaceholder from '../../../components/PhotoPlaceholder.astro';
+import Icon from '../../../components/Icon.astro';
+import { trucks, getTruck, classLabel } from '../../../lib/catalog';
+import { primaryImage } from '../../../lib/images';
+import { paymentOption, moneyLines, formatMoney, pricingFor, type PayKind } from '../../../lib/pricing';
+import { whatsappLink, whatsappMessageFor } from '../../../lib/site';
+
+export function getStaticPaths() {
+  return trucks.flatMap((t) =>
+    (['deposit', 'full'] as const).map((type) => ({ params: { id: t.id, type }, props: { id: t.id, type } })),
+  );
+}
+
+const { id, type } = Astro.props as { id: string; type: PayKind };
+const truck = getTruck(id)!;
+const option = paymentOption(truck, type);
+const image = primaryImage(truck);
+const lines = moneyLines(option.amounts);
+const cls = classLabel(truck);
+const isDeposit = type === 'deposit';
+const wa = whatsappLink(whatsappMessageFor(truck.name));
+const price = moneyLines(pricingFor(truck).price);
+const heading = isDeposit ? `Reserve with a deposit` : `Pay in full`;
+---
+<Base
+  title={`${heading}: ${truck.name}`}
+  description={`${heading} for the ${truck.name} on a secure hosted payment page.`}
+  noindex
+  image={image}
+  whatsappMessage={whatsappMessageFor(truck.name)}
+>
+  <section class="section section--tight theme-dark page-head">
+    <div class="container">
+      <p class="kicker"><Icon name="lock" class="kicker-icon" /> Secure checkout</p>
+      <h1>{heading}</h1>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container checkout">
+      <article class="summary" aria-labelledby="sum-title">
+        <div class:list={['summary__media', image ? `summary__media--${image.kind}` : 'summary__media--none']}>
+          {image ? <TruckPicture image={image} sizes="(min-width: 1024px) 420px, 100vw" widths={[420, 640, 840]} eager /> : <PhotoPlaceholder truck={truck} />}
+        </div>
+        <div class="summary__body">
+          <p class="kicker">{truck.category}{cls && <> · <span class="badge badge--light">{cls}</span></>}</p>
+          <h2 id="sum-title"><a href={`/trucks/${truck.id}/`}>{truck.name}</a></h2>
+          <dl class="lines">
+            {price.length > 0 && (
+              <div><dt>Truck price</dt><dd>{price.map((p) => p.text).join(' · ')}</dd></div>
+            )}
+            <div class="lines__total">
+              <dt>{isDeposit ? 'Reservation deposit' : 'Amount to pay'}</dt>
+              <dd>{lines.length ? lines.map((l) => <span>{l.text}</span>) : <span>Price on request</span>}</dd>
+            </div>
+          </dl>
+        </div>
+      </article>
+
+      <div class="pay">
+        {option.available ? (
+          <div class="pay-box" data-pay data-truck={truck.id} data-type={type} data-name={truck.name}>
+            <h2>How payment works</h2>
+            <ol class="pay-steps">
+              <li>Check the truck and amount on this page.</li>
+              <li>
+                Continue to <strong>{option.providerLabel}'s secure payment page</strong>. Your card details are entered
+                there, never on this website.
+              </li>
+              <li>
+                After paying you return to a confirmation page. A member of our team then confirms your
+                {isDeposit ? ' reservation' : ' purchase'} and the sales contract with you.
+              </li>
+            </ol>
+
+            {option.charge && (
+              <p class="notice">
+                {option.providerLabel} will show the amount as <strong>{formatMoney(option.charge.amount, option.charge.currency)}</strong>.
+                Please don't change it on the payment page.
+              </p>
+            )}
+            <p class="small muted">Payment reference: <code>{option.reference}</code></p>
+
+            <label class="check">
+              <input type="checkbox" data-agree />
+              <span>
+                I have read the <a href="/legal/terms/">terms of sale</a> and the
+                <a href="/legal/deposits-and-refunds/">deposit, refund and cancellation policy</a>.
+              </span>
+            </label>
+            <p class="error-text" data-agree-err hidden>Please confirm you've read the terms and the deposit policy.</p>
+
+            <a class="btn btn--block btn--pay" href={option.url} data-go rel="noopener">
+              <Icon name="lock" /> Continue to secure payment
+            </a>
+            <p class="small muted center">No delivery date is promised at checkout. Delivery, import duties and registration are set out in your sales contract.</p>
+          </div>
+        ) : (
+          <div class="pay-box pay-box--off">
+            <h2>Online payment isn't open for this truck yet</h2>
+            <p>
+              <strong>Price on request.</strong> We confirm prices per order. Ask for a quote and we'll reply with the
+              {isDeposit ? ' deposit amount' : ' price'} and how to pay. Nothing has been charged.
+            </p>
+            <div class="btn-row">
+              <a class="btn" href={`/quote/?truck=${truck.id}${isDeposit ? '&request=deposit' : ''}`}>Request a quote</a>
+              {wa && <a class="btn btn--whatsapp" href={wa} rel="noopener"><Icon name="whatsapp" /> WhatsApp us</a>}
+            </div>
+          </div>
+        )}
+        <p class="back"><a href={`/trucks/${truck.id}/`}>← Back to the {truck.name}</a></p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-pay]');
+  if (box) {
+    const agree = box.querySelector<HTMLInputElement>('[data-agree]')!;
+    const err = box.querySelector<HTMLElement>('[data-agree-err]')!;
+    const go = box.querySelector<HTMLAnchorElement>('[data-go]')!;
+    go.addEventListener('click', (e) => {
+      if (!agree.checked) {
+        e.preventDefault();
+        err.hidden = false;
+        agree.setAttribute('aria-invalid', 'true');
+        agree.focus();
+        return;
+      }
+      // Remember the truck so the thank-you page can name it after the provider redirects back.
+      try {
+        sessionStorage.setItem('checkout', JSON.stringify({ truck: box.dataset.truck, name: box.dataset.name, type: box.dataset.type }));
+      } catch {
+        /* storage unavailable: the thank-you page still works without it */
+      }
+    });
+    agree.addEventListener('change', () => {
+      if (agree.checked) {
+        err.hidden = true;
+        agree.removeAttribute('aria-invalid');
+      }
+    });
+  }
+</script>
+
+<style>
+  .page-head h1 { margin-bottom: 0; }
+  .page-head :global(.kicker-icon) { display: inline; width: 16px; height: 16px; vertical-align: -2px; }
+  .checkout { display: grid; gap: 32px; }
+  @media (min-width: 1024px) {
+    .checkout { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: start; }
+  }
+  .summary {
+    background: var(--white);
+    border: 1px solid var(--steel-200);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .summary__media { aspect-ratio: 4 / 3; background: var(--white); border-bottom: 1px solid var(--steel-100); }
+  .summary__media--cutout { padding: 16px; }
+  .summary__media > :global(picture) { display: block; width: 100%; height: 100%; }
+  .summary__body { padding: 20px 22px 22px; }
+  .summary__body .kicker .badge { font-family: var(--font-body); text-transform: none; letter-spacing: 0.01em; }
+  .summary h2 { font-size: 1.6rem; }
+  .summary h2 a { color: var(--ink); text-decoration: none; }
+  .summary h2 a:hover { text-decoration: underline; }
+  .lines { margin: 0; }
+  .lines div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--steel-100); }
+  .lines dt { color: var(--ink-muted); font-weight: 600; }
+  .lines dd { margin: 0; text-align: right; font-weight: 600; }
+  .lines__total dd { display: grid; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.2; }
+  .lines__total dd span + span { font-family: var(--font-body); font-size: 1rem; color: var(--ink-muted); }
+
+  .pay-box {
+    background: var(--white);
+    border: 1px solid var(--steel-200);
+    border-radius: var(--radius-lg);
+    padding: clamp(20px, 4vw, 32px);
+    box-shadow: var(--shadow);
+  }
+  .pay-box h2 { font-size: 1.75rem; }
+  .pay-box--off { border-left: 6px solid var(--accent); }
+  .pay-steps { padding-left: 1.2rem; margin: 0 0 20px; }
+  .pay-steps li { margin-bottom: 8px; }
+  .pay-box .notice { margin-bottom: 12px; }
+  code { font-size: 0.9em; background: var(--paper); padding: 1px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0 8px; cursor: pointer; }
+  .check input { width: 20px; height: 20px; margin-top: 3px; flex: none; accent-color: var(--ink); }
+  .btn--pay { margin-top: 12px; min-height: 56px; font-size: 1.0625rem; }
+  .center { text-align: center; margin-top: 12px; }
+  .back { margin-top: 20px; }
+</style>

@@ -1,0 +1,186 @@
+---
+import { site } from '../data/site.config';
+import { headerLabel, authorisedStatement, independentNotice, displayName } from '../lib/site';
+import Icon from './Icon.astro';
+
+const path = Astro.url.pathname;
+const nav = [
+  { href: '/trucks/', label: 'Trucks' },
+  { href: '/compare/', label: 'Compare' },
+  { href: '/#how-buying-works', label: 'How buying works' },
+];
+const isCurrent = (href: string) => (href === '/trucks/' ? path.startsWith('/trucks/') : path === href);
+---
+<header class="site-header theme-dark">
+  <div class="notice-bar" role="note" aria-label="About this website">
+    <div class="container notice-bar__inner">
+      {authorisedStatement ? (
+        <p>{authorisedStatement}</p>
+      ) : (
+        <p>
+          <Icon name="info" class="notice-bar__icon" />
+          <span>{independentNotice}</span>
+          <a href="/about-this-site/">Details</a>
+        </p>
+      )}
+    </div>
+  </div>
+
+  <div class="container bar">
+    <a class="brand" href="/">
+      {site.logoPath ? (
+        <img class="brand__logo" src={site.logoPath} alt={displayName || 'Company logo'} height="40" />
+      ) : (
+        <span class="brand__name">{headerLabel}</span>
+      )}
+      {site.fotonLogoPath && (
+        <span class="brand__maker">
+          <span class="brand__maker-label">Manufacturer</span>
+          <img src={site.fotonLogoPath} alt="Foton" width="78" height="25" />
+        </span>
+      )}
+    </a>
+
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+      <Icon name="menu" class="menu-toggle__open" />
+      <Icon name="close" class="menu-toggle__close" />
+      <span class="visually-hidden">Menu</span>
+    </button>
+
+    <nav id="site-nav" class="nav" aria-label="Main">
+      <ul>
+        {nav.map((item) => (
+          <li><a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>{item.label}</a></li>
+        ))}
+      </ul>
+      <a class="btn nav__cta" href="/quote/">Request a quote</a>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
+  const nav = document.getElementById('site-nav');
+  if (toggle && nav) {
+    const set = (open: boolean) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      nav.classList.toggle('is-open', open);
+    };
+    toggle.addEventListener('click', () => set(toggle.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        set(false);
+        toggle.focus();
+      }
+    });
+    nav.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => set(false)));
+  }
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    border-bottom: 1px solid var(--steel-800);
+  }
+  .notice-bar {
+    background: var(--steel-850);
+    border-bottom: 1px solid var(--steel-800);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--on-dark-muted);
+  }
+  .notice-bar__inner { padding-block: 7px; }
+  .notice-bar p { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+  .notice-bar :global(.notice-bar__icon) { width: 14px; height: 14px; flex: none; align-self: flex-start; margin-top: 2px; color: var(--accent); }
+  .notice-bar span { flex: 1 1 16rem; }
+  .notice-bar a { font-weight: 600; white-space: nowrap; }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 68px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--on-dark) !important;
+    text-decoration: none;
+    min-width: 0;
+  }
+  .brand__name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.375rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.1;
+  }
+  .brand__logo { height: 40px; width: auto; }
+  .brand__maker {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 14px;
+    border-left: 1px solid var(--steel-700);
+  }
+  .brand__maker-label {
+    font-size: 0.625rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--on-dark-muted);
+  }
+
+  .menu-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--steel-700);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--on-dark);
+    cursor: pointer;
+  }
+  .menu-toggle :global(svg) { width: 24px; height: 24px; grid-area: 1 / 1; }
+  .menu-toggle :global(.menu-toggle__close) { display: none; }
+  .menu-toggle[aria-expanded='true'] :global(.menu-toggle__open) { display: none; }
+  .menu-toggle[aria-expanded='true'] :global(.menu-toggle__close) { display: block; }
+  :global(html:not(.js)) .menu-toggle { display: none; }
+
+  .nav ul { list-style: none; margin: 0; padding: 0; }
+  .nav a:not(.btn) {
+    display: block;
+    color: var(--on-dark) !important;
+    text-decoration: none;
+    font-weight: 500;
+    padding: 12px 4px;
+  }
+  .nav a:not(.btn):hover { color: var(--accent-strong) !important; }
+  .nav a[aria-current='page'] { box-shadow: inset 0 -3px 0 var(--accent); }
+
+  /* Mobile: collapsible panel under the bar */
+  @media (max-width: 859px) {
+    .bar { flex-wrap: wrap; }
+    :global(html.js) .nav { display: none; }
+    .nav {
+      flex-basis: 100%;
+      padding-bottom: 16px;
+    }
+    .nav.is-open { display: block !important; }
+    .nav li + li { border-top: 1px solid var(--steel-800); }
+    .nav__cta { width: 100%; margin-top: 12px; }
+    :global(html:not(.js)) .nav ul { display: flex; flex-wrap: wrap; gap: 0 16px; }
+    :global(html:not(.js)) .nav li + li { border-top: 0; }
+  }
+  @media (min-width: 860px) {
+    .menu-toggle { display: none !important; }
+    .nav { display: flex; align-items: center; gap: 28px; }
+    .nav ul { display: flex; gap: 24px; }
+    .nav a:not(.btn) { padding: 22px 2px; }
+  }
+</style>

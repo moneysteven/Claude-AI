@@ -1,0 +1,266 @@
+---
+import { getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { categories, trucks, trucksIn, specOrder, formatSpecValue, labelFor, shortName, classLabel } from '../lib/catalog';
+import { primaryImage } from '../lib/images';
+import { pricingFor, moneyLines } from '../lib/pricing';
+
+const known = new Set(specOrder.map((s) => s.key));
+const extraKeys = [...new Set(trucks.flatMap((t) => Object.keys(t.specs)))].filter((k) => !known.has(k));
+const rows = [
+  ...specOrder.filter((s) => trucks.some((t) => t.specs[s.key])),
+  ...extraKeys.map((key) => ({ key, label: labelFor(key), group: 'Other published details' })),
+];
+
+const data = {
+  rows,
+  trucks: await Promise.all(
+    trucks.map(async (t) => {
+      const img = primaryImage(t);
+      const thumb = img ? await getImage({ src: img.src, width: 320, format: 'webp', quality: 72 }) : null;
+      const price = moneyLines(pricingFor(t).price);
+      return {
+        id: t.id,
+        name: t.name,
+        short: shortName(t),
+        category: t.category,
+        cls: classLabel(t) ?? null,
+        href: `/trucks/${t.id}/`,
+        price: price.length ? price.map((p) => p.text).join(' · ') : 'Price on request',
+        img: img && thumb ? { src: thumb.src, alt: img.alt, kind: img.kind } : null,
+        specs: Object.fromEntries(Object.entries(t.specs).map(([k, v]) => [k, formatSpecValue(v)])),
+      };
+    }),
+  ),
+};
+const slots = [1, 2, 3];
+---
+<Base
+  title="Compare Foton trucks side by side"
+  description="Compare up to three Foton heavy trucks side by side using the specifications Foton publishes: engine, power, torque, weights, dimensions and more."
+>
+  <section class="section section--tight theme-dark page-head">
+    <div class="container">
+      <p class="kicker">Compare</p>
+      <h1>Compare trucks side by side</h1>
+      <p class="lede">Pick two or three models. Only published figures are shown. Where a source didn't publish a field, the cell says so.</p>
+    </div>
+  </section>
+
+  <section class="section compare" data-compare>
+    <div class="container">
+      <div class="pickers" role="group" aria-label="Choose trucks to compare">
+        {slots.map((n) => (
+          <div class="field">
+            <label for={`pick-${n}`}>Truck {n}{n === 3 && <span class="optional"> (optional)</span>}</label>
+            <select id={`pick-${n}`} data-pick>
+              <option value="">Choose a truck…</option>
+              {categories.map((c) => (
+                <optgroup label={c.name}>
+                  {trucksIn(c.name).map((t) => (
+                    <option value={t.id}>{shortName(t)}{t.chassis_class ? ' (light/medium)' : ''}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+        ))}
+        <label class="only-common">
+          <input type="checkbox" data-common />
+          Only show rows published for every selected truck
+        </label>
+      </div>
+
+      <p class="status" data-status role="status" aria-live="polite">Choose at least two trucks to compare.</p>
+      <div class="table-scroll compare-scroll" data-table-wrap hidden>
+        <table class="compare-table" data-table>
+          <caption class="visually-hidden">Published specifications of the selected trucks</caption>
+        </table>
+      </div>
+      <p class="small muted disclaimer">
+        Figures come from different official Foton regional websites and brochures, which do not always measure or describe
+        a field the same way (for example GVM vs GVW). This page lines up what was published; it does not rank the trucks.
+      </p>
+
+      <noscript>
+        <p class="notice">The comparison table needs JavaScript. Every model's full specification is on its own page under <a href="/trucks/">Trucks</a>.</p>
+      </noscript>
+    </div>
+  </section>
+
+  <script type="application/json" id="compare-data" set:html={JSON.stringify(data)} />
+</Base>
+
+<script>
+  type Row = { key: string; label: string; group: string };
+  type T = {
+    id: string; name: string; short: string; category: string; cls: string | null; href: string; price: string;
+    img: { src: string; alt: string; kind: string } | null; specs: Record<string, string>;
+  };
+  const root = document.querySelector<HTMLElement>('[data-compare]');
+  const raw = document.getElementById('compare-data');
+  if (root && raw) {
+    const data = JSON.parse(raw.textContent || '{}') as { rows: Row[]; trucks: T[] };
+    const picks = [...root.querySelectorAll<HTMLSelectElement>('[data-pick]')];
+    const common = root.querySelector<HTMLInputElement>('[data-common]')!;
+    const table = root.querySelector<HTMLTableElement>('[data-table]')!;
+    const wrap = root.querySelector<HTMLElement>('[data-table-wrap]')!;
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    const byId = new Map(data.trucks.map((t) => [t.id, t]));
+
+    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+    // Pre-select from ?ids=a,b,c
+    const initial = (new URLSearchParams(location.search).get('ids') || '').split(',').filter((id) => byId.has(id)).slice(0, 3);
+    initial.forEach((id, i) => (picks[i].value = id));
+
+    const selected = () => [...new Set(picks.map((p) => p.value).filter(Boolean))];
+
+    const syncOptions = () => {
+      const chosen = picks.map((p) => p.value);
+      picks.forEach((p, i) => {
+        for (const opt of p.options) {
+          if (!opt.value) continue;
+          opt.disabled = chosen.some((v, j) => j !== i && v === opt.value);
+        }
+      });
+    };
+
+    const render = () => {
+      syncOptions();
+      const ids = selected();
+      const url = new URL(location.href);
+      if (ids.length) url.searchParams.set('ids', ids.join(','));
+      else url.searchParams.delete('ids');
+      history.replaceState(null, '', url);
+
+      if (ids.length < 2) {
+        wrap.hidden = true;
+        status.textContent = ids.length === 1 ? 'Choose one or two more trucks to compare.' : 'Choose at least two trucks to compare.';
+        return;
+      }
+      const list = ids.map((id) => byId.get(id)!);
+      let rows = data.rows.filter((r) => list.some((t) => t.specs[r.key]));
+      if (common.checked) rows = rows.filter((r) => list.every((t) => t.specs[r.key]));
+
+      const head = `<thead><tr><th scope="col" class="corner"><span class="visually-hidden">Specification</span></th>${list
+        .map(
+          (t) => `<th scope="col" class="truck-col">
+            <div class="tc-media tc-media--${t.img ? esc(t.img.kind) : 'none'}">${
+              t.img ? `<img src="${esc(t.img.src)}" alt="${esc(t.img.alt)}" loading="lazy" width="320" height="240">` : `<span class="tc-ph">${esc(t.specs.drive_config?.split(' ')[0] || '')}<small>Photo to follow</small></span>`
+            }</div>
+            <a href="${esc(t.href)}" class="tc-name">${esc(t.short)}</a>
+            <span class="tc-meta">${esc(t.category)}${t.cls ? ` · <span class="badge badge--light">${esc(t.cls)}</span>` : ''}</span>
+            <span class="tc-price">${esc(t.price)}</span>
+          </th>`,
+        )
+        .join('')}</tr></thead>`;
+
+      let body = '';
+      let group = '';
+      for (const r of rows) {
+        if (r.group !== group) {
+          group = r.group;
+          body += `<tr class="group-row"><th scope="rowgroup" colspan="${list.length + 1}">${esc(group)}</th></tr>`;
+        }
+        body += `<tr><th scope="row">${esc(r.label)}</th>${list
+          .map((t) => (t.specs[r.key] ? `<td>${esc(t.specs[r.key])}</td>` : `<td class="np">Not published</td>`))
+          .join('')}</tr>`;
+      }
+      table.style.minWidth = `${150 + list.length * 185}px`;
+      table.innerHTML = `<caption class="visually-hidden">Published specifications: ${list.map((t) => esc(t.short)).join(', ')}</caption>${head}<tbody>${body}</tbody>`;
+      wrap.hidden = false;
+      status.textContent = `Comparing ${list.length} trucks, ${rows.length} published fields.`;
+    };
+
+    picks.forEach((p) => p.addEventListener('change', render));
+    common.addEventListener('change', render);
+    render();
+  }
+</script>
+
+<style>
+  .page-head h1 { margin-bottom: 0.3em; }
+  .page-head .lede { margin: 0; }
+  .pickers {
+    display: grid;
+    gap: 0 16px;
+    grid-template-columns: 1fr;
+    margin-bottom: 8px;
+  }
+  @media (min-width: 720px) {
+    .pickers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .only-common { grid-column: 1 / -1; }
+  }
+  .only-common { display: flex; gap: 10px; align-items: center; font-weight: 500; margin-bottom: 16px; }
+  .only-common input { width: 20px; height: 20px; accent-color: var(--ink); }
+  .status { font-weight: 600; margin: 8px 0 16px; }
+  .disclaimer { margin-top: 20px; max-width: 60rem; }
+
+  .compare-scroll {
+    background: var(--white);
+    border: 1px solid var(--steel-200);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+  }
+  .compare-table { table-layout: fixed; }
+  .compare-table :global(th),
+  .compare-table :global(td) {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--steel-100);
+    text-align: left;
+    vertical-align: top;
+    font-variant-numeric: tabular-nums;
+  }
+  .compare-table :global(tbody th[scope='row']) {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--white);
+    font-weight: 600;
+    color: var(--ink-muted);
+    width: 150px;
+    box-shadow: 1px 0 0 var(--steel-100);
+  }
+  .compare-table :global(.corner) { position: sticky; left: 0; z-index: 2; background: var(--white); width: 150px; }
+  @media (min-width: 900px) {
+    .compare-table :global(.corner), .compare-table :global(tbody th[scope='row']) { width: 26%; }
+  }
+  .compare-table :global(.np) { color: #5f6a75; font-style: italic; }
+  .compare-table :global(.group-row th) {
+    position: static;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .compare-table :global(.truck-col) { vertical-align: bottom; }
+  .compare-table :global(.tc-media) {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 10px;
+    background: var(--white);
+    border: 1px solid var(--steel-100);
+  }
+  .compare-table :global(.tc-media img) { width: 100%; height: 100%; object-fit: contain; }
+  .compare-table :global(.tc-media--photo img) { object-fit: cover; }
+  .compare-table :global(.tc-media--none) { background: var(--steel-900); border-color: var(--steel-900); }
+  .compare-table :global(.tc-ph) {
+    display: grid;
+    place-content: center;
+    height: 100%;
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 2rem;
+    color: var(--accent);
+    line-height: 1.1;
+  }
+  .compare-table :global(.tc-ph small) { font-family: var(--font-body); font-size: 0.75rem; font-weight: 500; color: var(--on-dark-muted); }
+  .compare-table :global(.tc-name) { display: block; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; line-height: 1.15; color: var(--ink); }
+  .compare-table :global(.tc-meta) { display: block; font-size: 0.8125rem; color: var(--ink-muted); margin-top: 4px; font-weight: 500; }
+  .compare-table :global(.tc-price) { display: block; font-size: 0.9375rem; margin-top: 6px; color: var(--ink); }
+</style>
