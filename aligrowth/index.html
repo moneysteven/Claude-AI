@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aligrowth | Hair &amp; Scalp Oil</title>
+<title>Aligrowth by Alisaundra Lewis | Hair &amp; Scalp Oil</title>
 <meta name="description" content="Aligrowth Hair &amp; Scalp Oil: nourishes the scalp for longer, stronger-looking hair. Order online and pay by bank transfer or PayPal.">
 <meta name="theme-color" content="#F7F2EC">
 <link rel="canonical" href="./">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Aligrowth | Hair &amp; Scalp Oil">
+<meta property="og:title" content="Aligrowth by Alisaundra Lewis | Hair &amp; Scalp Oil">
 <meta property="og:description" content="Nourishes the scalp for longer, stronger-looking hair. Order online.">
 <meta property="og:image" content="assets/img/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -164,15 +164,37 @@ button{cursor:pointer}
 .js .settle.in img{transform:none}
 
 /* ---------------------------------------------------------------- loader */
-#loader{position:fixed;inset:0;z-index:300;background:var(--night);display:grid;place-content:center;justify-items:center;gap:18px;color:var(--ivory);transition:opacity .8s var(--ease),visibility .8s}
+#loader{position:fixed;inset:0;z-index:310;background:var(--night);display:grid;place-content:center;justify-items:center;gap:18px;color:var(--ivory);transition:opacity .8s var(--ease),visibility .8s}
 #loader.out{opacity:0;visibility:hidden}
 .no-js #loader{display:none}
 .ld-mark{display:flex;align-items:baseline;gap:6px}
 .ld-word{font:800 clamp(3rem,9vw,5.2rem)/1 var(--sans);letter-spacing:-.06em}
 .ld-tail{font:400 italic clamp(1.6rem,4vw,2.4rem)/1 var(--serif);color:var(--champagne)}
 .ld-line{width:min(220px,50vw);height:1px;background:rgba(200,176,138,.25);position:relative;overflow:hidden}
+.ld-by{font:600 .62rem/1 var(--sans);letter-spacing:.26em;text-transform:uppercase;color:rgba(247,242,236,.7)}
 .ld-line::after{content:"";position:absolute;inset:0;background:var(--champagne);transform-origin:left;animation:ld 1.6s var(--ease) forwards}
 @keyframes ld{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+
+/* ---------------------------------------------------------------- intro video (plays until her hair fills the camera, then blends into the site) */
+.intro{position:fixed;inset:0;z-index:300;display:grid;place-items:center;overflow:hidden;background:radial-gradient(60% 70% at 50% 50%,#2a1f18 0%,var(--night) 72%);transition:opacity 1.15s var(--ease)}
+.no-js .intro{display:none}
+.intro-frame{position:relative;height:100%;aspect-ratio:9/16;max-width:100%;opacity:0;transition:opacity .7s var(--ease),transform 1.3s cubic-bezier(.45,0,.2,1);will-change:transform,opacity}
+@media (max-aspect-ratio:3/4){.intro-frame{width:100%;aspect-ratio:auto}}
+.intro-frame video{width:100%;height:100%;object-fit:cover}
+.intro.playing .intro-frame{opacity:1}
+.intro-ui{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:90px var(--gutr) calc(26px + env(safe-area-inset-bottom,0px)) var(--gut);background:linear-gradient(transparent,rgba(13,10,8,.6));color:var(--ivory);transition:opacity .5s var(--ease)}
+@media (min-width:760px){.intro-ui{padding-left:max(40px,env(safe-area-inset-left,0px));padding-right:max(40px,env(safe-area-inset-right,0px));padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}}
+.intro-mark{display:grid;gap:10px;justify-items:start}
+.intro-mark .ld-word{font-size:clamp(2rem,5vw,2.8rem)}
+.intro-mark .ld-tail{font-size:clamp(1.2rem,3vw,1.6rem)}
+.intro-line{display:block;width:120px;height:1px;background:rgba(200,176,138,.3)}
+.intro-line i{display:block;height:100%;background:var(--champagne);transform-origin:left;transform:scaleX(var(--ip,0))}
+.intro-skip{color:var(--ivory);background:rgba(247,242,236,.12);box-shadow:inset 0 0 0 1px rgba(247,242,236,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.intro-skip:focus-visible{outline-color:var(--champagne)}
+.intro.out{opacity:0;pointer-events:none}
+.intro.out .intro-frame{transform:scale(var(--zoom,1.3))}
+.intro.out .intro-ui{opacity:0}
 
 /* ---------------------------------------------------------------- preview banner */
 .pv{position:fixed;left:50%;transform:translateX(-50%);top:calc(74px + env(safe-area-inset-top,0px));z-index:120;max-width:calc(100% - 32px);padding:9px 16px;border-radius:999px;background:rgba(59,42,32,.88);color:var(--ivory);font:600 .58rem/1.35 var(--sans);letter-spacing:.16em;text-transform:uppercase;text-align:center;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -230,6 +252,8 @@ button{cursor:pointer}
 .hero-photo picture,.hero-photo img{width:100%;height:100%}
 .hero-photo img{object-fit:cover;object-position:50% 22%;animation:slowzoom 26s linear forwards}
 @keyframes slowzoom{from{transform:scale(1.02)}to{transform:scale(1.12)}}
+.hero-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 28%;opacity:0;transition:opacity .9s var(--ease)}
+.hero-vid.on{opacity:1}
 .hero-photo::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(transparent,rgba(239,230,218,.55))}
 .hero-3d{z-index:2;touch-action:pan-y;opacity:0;transition:opacity 1.2s var(--ease)}
 .hero-3d.ready{opacity:1}
@@ -250,6 +274,9 @@ button{cursor:pointer}
 .hero-pills{display:flex;justify-content:space-between;gap:10px;margin-top:22px;flex-wrap:wrap}
 .hero-pills .chip{background:rgba(255,255,255,.4);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);text-decoration:none}
 .scrollcue{display:inline-flex;gap:10px;align-items:center}
+.pgroup{display:inline-flex;gap:10px}
+button.chip{border:0;cursor:pointer;min-height:36px}
+.vidtoggle svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .scrollcue i{width:1px;height:20px;background:var(--line-strong);position:relative;overflow:hidden}
 .scrollcue i::after{content:"";position:absolute;inset:0;background:var(--espresso);animation:cue 2.2s var(--ease) infinite}
 @keyframes cue{0%{transform:translateY(-100%)}60%,100%{transform:translateY(100%)}}
@@ -268,7 +295,9 @@ button{cursor:pointer}
   .hm-word{font-size:min(60vw,32vh,20rem);margin-left:-.04em}
   .hm-tail{align-self:flex-end;margin:-.32em .2em 0 0;font-size:clamp(2.2rem,11vw,4rem)}
   .hero-bottom{align-self:end}
-  .hero-photo::after{height:48%;background:linear-gradient(transparent,rgba(239,230,218,.92) 70%)}
+  .hero-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 28%;opacity:0;transition:opacity .9s var(--ease)}
+.hero-vid.on{opacity:1}
+.hero-photo::after{height:48%;background:linear-gradient(transparent,rgba(239,230,218,.92) 70%)}
   .hero-bottom{text-align:center;justify-items:center}
   .hero-tag{margin-inline:auto}
   .hero-ctas{flex-direction:column;width:100%}
@@ -279,7 +308,9 @@ button{cursor:pointer}
 }
 .no-webgl .hero-photo,.reduced .hero-photo{width:100%;-webkit-mask-image:none;mask-image:none}
 .no-webgl .hero-photo img,.reduced .hero-photo img{object-position:right 30%;animation:none}
-.no-webgl .hero-photo::after,.reduced .hero-photo::after{height:62%;background:linear-gradient(transparent,rgba(247,242,236,.94))}
+.no-webgl .hero-photo::after,.reduced .hero-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 28%;opacity:0;transition:opacity .9s var(--ease)}
+.hero-vid.on{opacity:1}
+.hero-photo::after{height:62%;background:linear-gradient(transparent,rgba(247,242,236,.94))}
 .no-webgl .hero-satin,.reduced .hero-satin,.no-webgl .hero-3d,.reduced .hero-3d,.no-webgl .dragchip,.reduced .dragchip{display:none}
 /* entrance */
 .js .hero .enter{opacity:0;transform:translateY(26px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
@@ -573,7 +604,14 @@ button{cursor:pointer}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div id="loader" aria-hidden="true"><div class="ld-mark"><span class="ld-word">ALI</span><span class="ld-tail">growth</span></div><span class="ld-line"></span></div>
+<div id="loader" aria-hidden="true"><div class="ld-mark"><span class="ld-word">ALI</span><span class="ld-tail">growth</span></div><span class="ld-line"></span><span class="ld-by">by <span data-f="FIRST">Alisaundra</span></span></div>
+<div class="intro" id="intro" hidden>
+  <div class="intro-frame" id="introFrame"><video id="introVid" muted playsinline preload="auto" aria-hidden="true"></video></div>
+  <div class="intro-ui">
+    <div class="intro-mark" aria-hidden="true"><div class="ld-mark"><span class="ld-word">ALI</span><span class="ld-tail">growth</span></div><span class="intro-line"><i></i></span><span class="ld-by">by <span data-f="FIRST">Alisaundra</span></span></div>
+    <button class="btn btn-sm intro-skip" id="introSkip" type="button">Skip intro</button>
+  </div>
+</div>
 <div class="pv" id="pv" hidden>Preview · sample prices · nothing is saved · <a href="owner/index.html?preview=1">Owner dashboard →</a></div>
 
 <header class="hdr" id="hdr">
@@ -613,11 +651,11 @@ button{cursor:pointer}
 <!-- ================================================================ S1 HERO -->
 <section class="hero" id="hero" aria-label="Aligrowth hair and scalp oil">
   <canvas class="hero-satin" id="satin" aria-hidden="true"></canvas>
-  <div class="hero-photo"><picture><source type="image/avif" srcset="assets/img/hero-640.avif 640w, assets/img/hero-1080.avif 1080w, assets/img/hero-1600.avif 1600w" sizes="(max-width:899px) 100vw, 68vw"><source type="image/webp" srcset="assets/img/hero-640.webp 640w, assets/img/hero-1080.webp 1080w, assets/img/hero-1600.webp 1600w" sizes="(max-width:899px) 100vw, 68vw"><img src="assets/img/hero-1080.jpg" srcset="assets/img/hero-640.jpg 640w, assets/img/hero-1080.jpg 1080w, assets/img/hero-1600.jpg 1600w" sizes="(max-width:899px) 100vw, 68vw" width="1600" height="2133" alt="Portrait of the Aligrowth model with her full, natural hair" fetchpriority="high" decoding="async"></picture></div>
+  <div class="hero-photo"><picture><source type="image/avif" srcset="assets/img/hero-640.avif 640w, assets/img/hero-1080.avif 1080w, assets/img/hero-1600.avif 1600w" sizes="(max-width:899px) 100vw, 68vw"><source type="image/webp" srcset="assets/img/hero-640.webp 640w, assets/img/hero-1080.webp 1080w, assets/img/hero-1600.webp 1600w" sizes="(max-width:899px) 100vw, 68vw"><img src="assets/img/hero-1080.jpg" srcset="assets/img/hero-640.jpg 640w, assets/img/hero-1080.jpg 1080w, assets/img/hero-1600.jpg 1600w" sizes="(max-width:899px) 100vw, 68vw" width="1600" height="2133" alt="Alisaundra Lewis with her full, natural hair" fetchpriority="high" decoding="async"></picture><video class="hero-vid" id="heroVid" muted loop playsinline preload="none" aria-hidden="true"></video></div>
   <canvas class="hero-3d" id="hero3d" role="img" aria-label="The Aligrowth Hair and Scalp Oil bottle, turning slowly. Drag sideways to spin it." data-cursor="DRAG"></canvas>
   <picture><source type="image/webp" srcset="assets/img/bottle-still.webp"><img class="hero-still" id="heroStill" src="assets/img/bottle-still.png" width="210" height="610" alt="" hidden></picture>
   <div class="hero-inner">
-    <p class="eyebrow hero-eyebrow enter"><span data-f="MODEL">[Owner to fill in: model's name]</span> · <span data-f="COUNTRY">[country]</span></p>
+    <p class="eyebrow hero-eyebrow enter"><span data-f="MODEL">Alisaundra Lewis</span> · <span data-f="COUNTRY">[country]</span></p>
     <h1 class="hero-mark"><span class="hm-word enter" id="hmWord">ALI</span><span class="hm-tail enter" id="hmTail">growth</span><span class="sr-only"> — hair &amp; scalp oil</span></h1>
     <div class="hero-bottom">
       <p class="hero-tag enter" data-f="TAGLINE" data-rich>[Owner to fill in: tagline]</p>
@@ -628,7 +666,7 @@ button{cursor:pointer}
     </div>
     <div class="hero-pills enter">
       <a class="chip chip-glass" data-social="INSTAGRAM" href="#about"><span data-f="INSTAGRAM" data-pre="@">[instagram]</span>&nbsp;on Instagram</a>
-      <span class="chip chip-glass scrollcue"><i></i>Scroll</span>
+      <span class="pgroup"><button class="chip chip-glass vidtoggle" id="heroVidBtn" type="button" aria-label="Pause the video" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg><span>Pause</span></button><span class="chip chip-glass scrollcue"><i></i>Scroll</span></span>
       <span class="chip chip-glass">Ships&nbsp;<span data-f="AREA">[delivery area]</span></span>
     </div>
   </div>
@@ -645,8 +683,8 @@ button{cursor:pointer}
       <div class="zrow f" data-dir="-1">hair &amp; scalp oil · aligrowth · hair &amp; scalp oil ·</div>
     </div>
     <div class="zframe" id="zframe">
-      <div class="img before"><picture><source type="image/avif" srcset="assets/img/roots-640.avif 640w, assets/img/roots-1080.avif 1080w, assets/img/roots-1600.avif 1600w" sizes="100vw"><source type="image/webp" srcset="assets/img/roots-640.webp 640w, assets/img/roots-1080.webp 1080w, assets/img/roots-1600.webp 1600w" sizes="100vw"><img src="assets/img/roots-1080.jpg" srcset="assets/img/roots-640.jpg 640w, assets/img/roots-1080.jpg 1080w, assets/img/roots-1600.jpg 1600w" sizes="100vw" width="1600" height="2133" alt="The model holding her hair at the roots, hair falling over her face" loading="lazy" decoding="async"></picture></div>
-      <div class="img after"><picture><source type="image/avif" srcset="assets/img/ends-640.avif 640w, assets/img/ends-1080.avif 1080w, assets/img/ends-1600.avif 1600w" sizes="100vw"><source type="image/webp" srcset="assets/img/ends-640.webp 640w, assets/img/ends-1080.webp 1080w, assets/img/ends-1600.webp 1600w" sizes="100vw"><img src="assets/img/ends-1080.jpg" srcset="assets/img/ends-640.jpg 640w, assets/img/ends-1080.jpg 1080w, assets/img/ends-1600.jpg 1600w" sizes="100vw" width="1600" height="2133" alt="The model in profile showing the full length and volume of her hair" loading="lazy" decoding="async"></picture></div>
+      <div class="img before"><picture><source type="image/avif" srcset="assets/img/roots-640.avif 640w, assets/img/roots-1080.avif 1080w, assets/img/roots-1600.avif 1600w" sizes="100vw"><source type="image/webp" srcset="assets/img/roots-640.webp 640w, assets/img/roots-1080.webp 1080w, assets/img/roots-1600.webp 1600w" sizes="100vw"><img src="assets/img/roots-1080.jpg" srcset="assets/img/roots-640.jpg 640w, assets/img/roots-1080.jpg 1080w, assets/img/roots-1600.jpg 1600w" sizes="100vw" width="1600" height="2133" alt="Alisaundra holding her hair at the roots, hair falling over her face" loading="lazy" decoding="async"></picture></div>
+      <div class="img after"><picture><source type="image/avif" srcset="assets/img/ends-640.avif 640w, assets/img/ends-1080.avif 1080w, assets/img/ends-1600.avif 1600w" sizes="100vw"><source type="image/webp" srcset="assets/img/ends-640.webp 640w, assets/img/ends-1080.webp 1080w, assets/img/ends-1600.webp 1600w" sizes="100vw"><img src="assets/img/ends-1080.jpg" srcset="assets/img/ends-640.jpg 640w, assets/img/ends-1080.jpg 1080w, assets/img/ends-1600.jpg 1600w" sizes="100vw" width="1600" height="2133" alt="Alisaundra in profile showing the full length and volume of her hair" loading="lazy" decoding="async"></picture></div>
       <span class="wline" aria-hidden="true"></span>
       <svg class="zbadge" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="circ" d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0"/></defs><text><textPath href="#circ">ALIGROWTH • HAIR &amp; SCALP OIL • ROOTS TO ENDS •</textPath></text></svg>
       <div class="zprogress" aria-hidden="true">Roots <span class="bar"><i id="zbar"></i></span> Ends</div>
@@ -715,7 +753,7 @@ button{cursor:pointer}
       </div>
     </div>
     <div class="arch-wrap rv">
-      <figure class="arch" data-par="-0.05" style="margin:0"><picture><source type="image/avif" srcset="assets/img/hand-ritual-600.avif 600w, assets/img/hand-ritual-900.avif 900w, assets/img/hand-ritual-1200.avif 1200w" sizes="(min-width:960px) 520px, 90vw"><source type="image/webp" srcset="assets/img/hand-ritual-600.webp 600w, assets/img/hand-ritual-900.webp 900w, assets/img/hand-ritual-1200.webp 1200w" sizes="(min-width:960px) 520px, 90vw"><img src="assets/img/hand-ritual-900.jpg" srcset="assets/img/hand-ritual-600.jpg 600w, assets/img/hand-ritual-900.jpg 900w, assets/img/hand-ritual-1200.jpg 1200w" sizes="(min-width:960px) 520px, 90vw" width="1200" height="1615" alt="The model applying the oil to her roots with the bottle's applicator tip" loading="lazy" decoding="async"></picture>
+      <figure class="arch" data-par="-0.05" style="margin:0"><picture><source type="image/avif" srcset="assets/img/hand-ritual-600.avif 600w, assets/img/hand-ritual-900.avif 900w, assets/img/hand-ritual-1200.avif 1200w" sizes="(min-width:960px) 520px, 90vw"><source type="image/webp" srcset="assets/img/hand-ritual-600.webp 600w, assets/img/hand-ritual-900.webp 900w, assets/img/hand-ritual-1200.webp 1200w" sizes="(min-width:960px) 520px, 90vw"><img src="assets/img/hand-ritual-900.jpg" srcset="assets/img/hand-ritual-600.jpg 600w, assets/img/hand-ritual-900.jpg 900w, assets/img/hand-ritual-1200.jpg 1200w" sizes="(min-width:960px) 520px, 90vw" width="1200" height="1615" alt="Alisaundra applying the oil to her roots with the bottle's applicator tip" loading="lazy" decoding="async"></picture>
         <figcaption><span>The ritual</span><small>Hair &amp; Scalp Oil</small></figcaption></figure>
       <div class="rsmall" data-par="0.07"><picture><source type="image/avif" srcset="assets/img/product-close-480.avif 480w, assets/img/product-close-800.avif 800w, assets/img/product-close-1200.avif 1200w" sizes="(min-width:960px) 230px, 46vw"><source type="image/webp" srcset="assets/img/product-close-480.webp 480w, assets/img/product-close-800.webp 800w, assets/img/product-close-1200.webp 1200w" sizes="(min-width:960px) 230px, 46vw"><img src="assets/img/product-close-800.jpg" srcset="assets/img/product-close-480.jpg 480w, assets/img/product-close-800.jpg 800w, assets/img/product-close-1200.jpg 1200w" sizes="(min-width:960px) 230px, 46vw" width="1200" height="1200" alt="Close-up of the Aligrowth Hair and Scalp Oil bottle with its applicator tip" loading="lazy" decoding="async"></picture></div>
     </div>
@@ -770,16 +808,14 @@ button{cursor:pointer}
 <section class="sec" id="about" aria-labelledby="aboutTitle">
   <div class="wrap about-grid">
     <div class="about-media rv">
-      <div class="about-card" data-cursor="VIEW"><picture><source type="image/avif" srcset="assets/img/about-600.avif 600w, assets/img/about-1000.avif 1000w, assets/img/about-1400.avif 1400w" sizes="(min-width:1000px) 540px, 92vw"><source type="image/webp" srcset="assets/img/about-600.webp 600w, assets/img/about-1000.webp 1000w, assets/img/about-1400.webp 1400w" sizes="(min-width:1000px) 540px, 92vw"><img src="assets/img/about-1000.jpg" srcset="assets/img/about-600.jpg 600w, assets/img/about-1000.jpg 1000w, assets/img/about-1400.jpg 1400w" sizes="(min-width:1000px) 540px, 92vw" width="1400" height="1867" alt="Smiling portrait of the Aligrowth model with her natural hair" loading="lazy" decoding="async"></picture>
-        <video id="aboutVid" muted loop playsinline preload="none" poster="assets/img/video-poster-540.jpg" aria-label="Short video of the model moving her hair" hidden><source src="assets/video/hair-motion.mp4" type="video/mp4"></video>
-        <button class="btn btn-glass btn-sm vidbtn" type="button" id="vidBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Watch</span></button></div>
+      <div class="about-card" data-cursor="VIEW"><picture><source type="image/avif" srcset="assets/img/about-600.avif 600w, assets/img/about-1000.avif 1000w, assets/img/about-1400.avif 1400w" sizes="(min-width:1000px) 540px, 92vw"><source type="image/webp" srcset="assets/img/about-600.webp 600w, assets/img/about-1000.webp 1000w, assets/img/about-1400.webp 1400w" sizes="(min-width:1000px) 540px, 92vw"><img src="assets/img/about-1000.jpg" srcset="assets/img/about-600.jpg 600w, assets/img/about-1000.jpg 1000w, assets/img/about-1400.jpg 1400w" sizes="(min-width:1000px) 540px, 92vw" width="1400" height="1867" alt="Smiling portrait of Alisaundra Lewis with her natural hair" loading="lazy" decoding="async"></picture></div>
       <canvas id="aboutCanvas" aria-hidden="true"></canvas>
     </div>
     <div class="rv">
-      <p class="eyebrow">About <span data-f="FIRST">[first name]</span></p>
-      <h2 class="display" id="aboutTitle">Meet <em class="it-late" data-f="FIRST">[first name]</em></h2>
-      <p class="lead" data-f="ABOUT_LEAD">[Owner to fill in: one true sentence about her]</p>
-      <div class="story"><p data-f="ABOUT_STORY">[Owner to fill in: the rest of her story, 2–3 true sentences]</p></div>
+      <p class="eyebrow">About <span data-f="FIRST">Alisaundra</span></p>
+      <h2 class="display" id="aboutTitle">Meet <em class="it-late" data-f="FIRST">Alisaundra</em></h2>
+      <p class="lead" data-f="ABOUT_LEAD">Alisaundra Lewis has used Aligrowth consistently to keep her hair natural and beautiful.</p>
+      <div class="story"><p data-f="ABOUT_STORY">It’s the oil in her own routine, and the same bottle she now shares with you: for a scalp that feels nourished and natural hair that looks healthy and full.</p></div>
       <div class="linkrow">
         <div><span class="caps">Instagram</span><a data-social="INSTAGRAM" href="#about"><span data-f="INSTAGRAM" data-pre="@">[handle]</span></a></div>
         <div><span class="caps" data-f="SOCIAL2_LABEL">TikTok / YouTube</span><a data-social="SOCIAL2" href="#about"><span data-f="SOCIAL2" data-pre="@">[handle]</span></a></div>
@@ -818,7 +854,7 @@ button{cursor:pointer}
       <div><h3>Shop</h3><ul><li><a href="#shop">Shop now</a></li><li><a href="#collection">The collection</a></li><li id="fWholesale" hidden><a href="#collection">Wholesale</a></li></ul></div>
       <div><h3>Help</h3><ul><li><a href="#shipping">Shipping &amp; Returns</a></li><li><a href="#faq">Questions</a></li><li><a data-wa data-msg="Hi, where's my order? My order reference is: " href="#shop">Where’s my order?</a></li></ul></div>
       <div><h3>Contact</h3><ul><li><a data-f="PHONE" data-href="tel">[phone]</a></li><li><a data-f="EMAIL" data-href="mailto">[email]</a></li><li><span data-f="PICKUP">[pickup address]</span></li><li id="fMaps" hidden><a id="fApple" href="#" target="_blank" rel="noopener">Apple Maps</a> · <a id="fGoogle" href="#" target="_blank" rel="noopener">Google Maps</a></li></ul></div>
-      <div><h3>The model</h3><ul><li><span data-f="MODEL">[model's name]</span></li><li><span data-f="MODEL_TITLE">[one-line title]</span></li></ul></div>
+      <div><h3>The model</h3><ul><li><span data-f="MODEL">Alisaundra Lewis</span></li><li><span data-f="MODEL_TITLE">[one-line title]</span></li></ul></div>
     </div>
     <div class="fbottom">
       <div class="legal-links"><a href="#privacy">Privacy Policy</a><a href="#terms">Terms of Sale</a><a href="#shipping">Shipping &amp; Returns</a></div>
@@ -847,7 +883,7 @@ button{cursor:pointer}
   <article>
     <p class="eyebrow">Legal</p><h2 class="display" id="legalTitle">Privacy <em>Policy</em></h2>
     <p class="small">Last updated: <span data-f="LEGAL_UPDATED">[date]</span></p>
-    <p>This policy explains what Aligrowth (“we”, “us”), the hair-care brand of <span data-f="MODEL">[model's name]</span>, collects through this website, why, and the choices you have. It is written for the data-protection law of <span data-f="COUNTRY">[country]</span> (in Jamaica, the Data Protection Act, 2020).</p>
+    <p>This policy explains what Aligrowth (“we”, “us”), the hair-care brand of <span data-f="MODEL">Alisaundra Lewis</span>, collects through this website, why, and the choices you have. It is written for the data-protection law of <span data-f="COUNTRY">[country]</span> (in Jamaica, the Data Protection Act, 2020).</p>
     <h3>Who we are and how to reach us</h3>
     <p>Aligrowth, <span data-f="CITY">[city]</span>, <span data-f="COUNTRY">[country]</span>. Email <span data-f="EMAIL">[email]</span> or call / WhatsApp <span data-f="PHONE">[phone]</span>.</p>
     <h3>What we collect and why</h3>
@@ -869,7 +905,7 @@ button{cursor:pointer}
     <h3>Under 18</h3>
     <p>If you’re under 18, a parent or legal guardian should order or join the Club for you.</p>
     <h3>Photos</h3>
-    <p>Photos on this site are of <span data-f="MODEL">[model's name]</span>, used with her permission. We only show a customer’s photo or review with their written permission.</p>
+    <p>Photos on this site are of <span data-f="MODEL">Alisaundra Lewis</span>, used with her permission. We only show a customer’s photo or review with their written permission.</p>
     <h3>Security</h3>
     <p>Our database only lets the shop owner see orders and Club details, and payment receipts are kept in private storage. No system is perfect; if something goes wrong that affects your information, we’ll tell you and the regulator as the law requires.</p>
     <h3>Changes</h3>
@@ -883,7 +919,7 @@ button{cursor:pointer}
     <p class="eyebrow">Legal</p><h2 class="display" id="legalTitle">Terms of <em>Sale</em></h2>
     <p class="small">Last updated: <span data-f="LEGAL_UPDATED">[date]</span></p>
     <h3>Who we are</h3>
-    <p>Aligrowth, the hair-care brand of <span data-f="MODEL">[model's name]</span>, <span data-f="CITY">[city]</span>, <span data-f="COUNTRY">[country]</span>. Contact: <span data-f="EMAIL">[email]</span> · <span data-f="PHONE">[phone]</span>.</p>
+    <p>Aligrowth, the hair-care brand of <span data-f="MODEL">Alisaundra Lewis</span>, <span data-f="CITY">[city]</span>, <span data-f="COUNTRY">[country]</span>. Contact: <span data-f="EMAIL">[email]</span> · <span data-f="PHONE">[phone]</span>.</p>
     <h3>Prices</h3>
     <p>Prices are shown in <span class="cur-fill">[currency]</span> and include <span class="ph">[Owner to confirm: taxes, if any]</span>. Delivery is added at checkout.</p>
     <h3>When your order is confirmed</h3>
@@ -936,8 +972,8 @@ document.addEventListener('DOMContentLoaded',function(){
    ===================================================================================== */
 const SITE = {
   BRAND: 'Aligrowth',
-  MODEL: null,            // her full name
-  FIRST: null,            // her first name
+  MODEL: 'Alisaundra Lewis',  // her full name
+  FIRST: 'Alisaundra',        // her first name
   TAGLINE: null,          // one line under the wordmark; wrap one word in *stars* to set it in italic serif
   CITY: null, COUNTRY: null,
   AREA: null,             // e.g. 'island-wide'
@@ -952,7 +988,9 @@ const SITE = {
   PICKUP_MAPS_QUERY: null,// address text for the Apple / Google Maps links
   REPLY_HOURS: null,      // e.g. 'Mon–Sat, 9am–6pm'
   OVERSEAS: null,         // e.g. 'Yes, quoted on WhatsApp' or 'No'
-  ABOUT_LEAD: null, ABOUT_STORY: null, MODEL_TITLE: null,
+  ABOUT_LEAD: 'Alisaundra Lewis has used Aligrowth consistently to keep her hair natural and beautiful.',
+  ABOUT_STORY: 'It’s the oil in her own routine, and the same bottle she now shares with you: for a scalp that feels nourished and natural hair that looks healthy and full.',
+  MODEL_TITLE: null,
   RESTOCK_WEEKS: null,    // e.g. 6
   WHOLESALE: false,       // true shows the "Salons & wholesale" card
   RETURN_DAYS: null, DAMAGE_WINDOW: null, REFUND_DAYS: null, RETURN_POSTAGE: null, OPENED_POLICY: null,
@@ -1342,11 +1380,11 @@ const IMG = { /* responsive widths generated for each image */
     const tiles = [['hand-chin', 'The oil, <em>in hand</em>', 'Hair & Scalp Oil, held up to the camera'], ['hand-present', 'Roots to <em>ends</em>', 'Hair & Scalp Oil, presented in her open hand'], ['hand-dryer', 'Part of the <em>routine</em>', 'Hair & Scalp Oil beside her hair dryer']];
     for (let i = state.products.length; i < 3 && i - state.products.length < tiles.length; i++) {
       const t = tiles[i - state.products.length];
-      html.push(`<figure class="card ptile rv" data-cursor="VIEW"><div class="ph-wrap settle">${picture(t[0], '(min-width:1000px) 30vw, (min-width:700px) 46vw, 92vw', 'The Aligrowth model holding the Hair and Scalp Oil bottle')}</div><figcaption><b>${t[1]}</b>${esc(t[2])}</figcaption></figure>`);
+      html.push(`<figure class="card ptile rv" data-cursor="VIEW"><div class="ph-wrap settle">${picture(t[0], '(min-width:1000px) 30vw, (min-width:700px) 46vw, 92vw', 'Alisaundra holding the Hair and Scalp Oil bottle')}</div><figcaption><b>${t[1]}</b>${esc(t[2])}</figcaption></figure>`);
     }
     if (SITE.WHOLESALE) {
       const msg = `Hi ${SITE.FIRST || ''}, I'm interested in wholesale. Business name: ___. Location: ___. Products and quantities: ___.`.replace('Hi ,', 'Hi,');
-      html.push(`<article class="card lift pcard rv"><div class="ph-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;background:none">${picture('hand-dryer', '15vw', 'The model holding the Hair & Scalp Oil beside her hair dryer')}${picture('product-close', '15vw', 'Hair & Scalp Oil bottle')}</div>
+      html.push(`<article class="card lift pcard rv"><div class="ph-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;background:none">${picture('hand-dryer', '15vw', 'Alisaundra holding the Hair & Scalp Oil beside her hair dryer')}${picture('product-close', '15vw', 'Hair & Scalp Oil bottle')}</div>
         <div class="pc-body"><h3 class="h3">Salons &amp; <em>wholesale</em></h3><p class="pc-sub">Priced on request. Every salon is different.</p>
         <div class="details"><div class="btns"><a class="btn btn-dark" data-wa data-msg="${esc(msg)}" href="#shop">Get a quote on WhatsApp</a><a class="btn btn-glass" data-mail data-subject="Wholesale enquiry" data-body="${esc(msg)}" href="#shop">Get a quote by email</a></div></div></div></article>`);
     }
@@ -1657,18 +1695,93 @@ const IMG = { /* responsive widths generated for each image */
     $('#faqList').addEventListener('click', e => { const b = e.target.closest('.q'); if (!b) return; const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(open)); doc.getElementById(b.getAttribute('aria-controls')).classList.toggle('open', open); });
   })();
 
-  /* ================================================================== ABOUT VIDEO */
-  (function () {
-    const v = $('#aboutVid'), btn = $('#vidBtn'), lab = $('span', btn);
-    const saveData = navigator.connection && navigator.connection.saveData;
-    let userPaused = false;
-    function play() { v.hidden = false; const p = v.play(); if (p && p.catch) p.catch(() => {}); btn.setAttribute('aria-pressed', 'true'); lab.textContent = 'Pause'; btn.querySelector('path').setAttribute('d', 'M8 5v14M16 5v14'); }
-    function pause() { v.pause(); btn.setAttribute('aria-pressed', 'false'); lab.textContent = 'Watch'; btn.querySelector('path').setAttribute('d', 'M8 5v14l11-7z'); }
-    btn.addEventListener('click', () => { if (v.paused) { userPaused = false; v.preload = 'auto'; play(); } else { userPaused = true; pause(); } });
-    if (!reduced && !saveData && 'IntersectionObserver' in window) {
-      new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting && !userPaused) { v.preload = 'auto'; play(); } else if (!en.isIntersecting && !v.paused) pause(); }), { threshold: .35 }).observe(v.parentElement);
+  /* ================================================================== INTRO + HERO VIDEO
+     The intro plays her selfie video until she turns and her hair fills the camera (BLEND_AT seconds),
+     then zooms through the hair and fades into the site. The hero video starts on that same frame and loops. */
+  const BLEND_AT = 4.72;
+  const conn = navigator.connection || {};
+  const lowData = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
+  const heroVid = $('#heroVid'), vidBtn = $('#heroVidBtn'), intro = $('#intro'), introVid = $('#introVid');
+  const canVideo = !reduced && !lowData && !!heroVid;
+  const vidSize = () => (Math.min(innerWidth, innerHeight * 1.2) < 700 ? 540 : 720);
+  let introRunning = false, heroVidLoaded = false, heroVidUserPaused = false, heroInView = true;
+  function loadHeroVid() { if (!canVideo || heroVidLoaded) return; heroVidLoaded = true; heroVid.preload = 'auto'; heroVid.src = `assets/video/hero-${vidSize()}.mp4`; }
+  function playHeroVid() {
+    if (!canVideo || heroVidUserPaused || !heroInView || doc.hidden) return;
+    loadHeroVid(); const p = heroVid.play(); if (p && p.catch) p.catch(() => heroVid.classList.remove('on'));
+  }
+  if (canVideo) {
+    heroVid.addEventListener('playing', () => { heroVid.classList.add('on'); vidBtn.hidden = false; });
+    heroVid.addEventListener('error', () => { heroVid.classList.remove('on'); vidBtn.hidden = true; });
+    vidBtn.addEventListener('click', () => {
+      heroVidUserPaused = !heroVid.paused;
+      if (heroVidUserPaused) heroVid.pause(); else playHeroVid();
+      vidBtn.setAttribute('aria-label', heroVidUserPaused ? 'Play the video' : 'Pause the video');
+      $('span', vidBtn).textContent = heroVidUserPaused ? 'Play' : 'Pause';
+      $('path', vidBtn).setAttribute('d', heroVidUserPaused ? 'M8 5v14l11-7z' : 'M9 6v12M15 6v12');
+    });
+    doc.addEventListener('visibilitychange', () => { if (!doc.hidden) playHeroVid(); });
+  }
+  function watchHeroVid() {
+    if (!canVideo) return;
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { heroInView = es[0].isIntersecting; if (heroInView) playHeroVid(); else heroVid.pause(); }, { threshold: .05 }).observe(hero);
+    playHeroVid();
+  }
+  function wantIntro() {
+    if (!canVideo || !intro) return false;
+    if (/[?&]intro=1\b/.test(location.search)) return true;
+    if (location.hash.length > 1 || window.scrollY > 40) return false;
+    try { if (sessionStorage.getItem('ag_intro')) return false; } catch (e) {}
+    return true;
+  }
+  function runIntro() {
+    const ilog = window.__agIntroLog = [['start', Math.round(performance.now())]];
+    introRunning = true; intro.hidden = false; root.classList.add('intro-on'); doc.body.classList.add('locked');
+    try { history.scrollRestoration = 'manual'; } catch (e) {}
+    window.scrollTo(0, 0);
+    let started = false, done = false, raf = 0, stallT = 0;
+    const startT = setTimeout(() => finish(true), 4500); // never wait long for the first frame
+    const skipKeys = e => { if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return; if (e.key === ' ' || e.key.indexOf('Arrow') === 0) e.preventDefault(); finish(false); };
+    const skipScroll = () => finish(false);
+    doc.addEventListener('keydown', skipKeys);
+    window.addEventListener('wheel', skipScroll, { passive: true });
+    window.addEventListener('touchmove', skipScroll, { passive: true });
+    $('#introSkip').addEventListener('click', () => finish(false));
+    introVid.addEventListener('playing', () => {
+      clearTimeout(stallT); if (started) return; started = true; clearTimeout(startT); ilog.push(['playing', Math.round(performance.now())]); doc.dispatchEvent(new Event('ag:intro-playing'));
+      intro.classList.add('playing'); $('#loader').classList.add('out');
+      setTimeout(loadHeroVid, 700); // fetch the hero clip once the intro is flowing
+      const tick = () => {
+        const t = introVid.currentTime; intro.style.setProperty('--ip', Math.min(1, t / BLEND_AT).toFixed(3));
+        if (t >= BLEND_AT) finish(false); else raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    });
+    introVid.addEventListener('waiting', () => { if (!started) return; clearTimeout(stallT); stallT = setTimeout(() => finish(false), 2500); });
+    introVid.addEventListener('ended', () => finish(false));
+    introVid.addEventListener('error', () => finish(true));
+    introVid.src = `assets/video/intro-${vidSize()}.mp4`;
+    const p = introVid.play(); if (p && p.catch) p.catch(() => finish(true)); // autoplay blocked (e.g. iPhone Low Power Mode)
+    function finish(instant) {
+      if (done) return; done = true; cancelAnimationFrame(raf); clearTimeout(startT); clearTimeout(stallT);
+      ilog.push([instant ? 'skipped' : 'blend', Math.round(performance.now()), +introVid.currentTime.toFixed(2)]);
+      doc.removeEventListener('keydown', skipKeys);
+      window.removeEventListener('wheel', skipScroll);
+      window.removeEventListener('touchmove', skipScroll);
+      try { sessionStorage.setItem('ag_intro', '1'); } catch (e) {}
+      const fr = $('#introFrame').getBoundingClientRect();
+      intro.style.setProperty('--zoom', (Math.max(innerWidth / Math.max(1, fr.width), innerHeight / Math.max(1, fr.height)) * 1.22).toFixed(3));
+      introRunning = false; root.classList.remove('intro-on'); doc.body.classList.remove('locked'); doc.dispatchEvent(new Event('ag:intro-done'));
+      $('#loader').classList.add('out');
+      // keep the hand-off seamless: the hero clip begins at 4.85s of the original video
+      const off = started ? Math.max(0, introVid.currentTime - 4.85) : 0;
+      if (off > .05 && heroVid) { const seek = () => { try { heroVid.currentTime = off; } catch (e) {} };
+        if (heroVid.readyState >= 1) seek(); else heroVid.addEventListener('loadedmetadata', seek, { once: true }); }
+      if (instant || !started) intro.hidden = true; else intro.classList.add('out');
+      enter();
+      setTimeout(() => { intro.hidden = true; introVid.pause(); }, instant ? 0 : 1300);
     }
-  })();
+  }
 
   /* ================================================================== BOOT */
   async function boot() {
@@ -1687,11 +1800,13 @@ const IMG = { /* responsive widths generated for each image */
   onHash();
   onScrollUI(); frame();
 
-  /* loader → hero entrance (never longer than 2.5s) */
+  /* loader (or intro) → hero entrance. Without the intro the loader never stays longer than 2.5s. */
   let entered = false;
-  function enter() { if (entered) return; entered = true; $('#loader').classList.add('out'); hero.classList.add('go');
-    $$('.hero .enter').forEach((el, i) => { el.style.transitionDelay = (el.classList.contains('hm-word') ? 0 : 380 + i * 80) + 'ms'; }); }
+  function enter() { if (entered || introRunning) return; entered = true; $('#loader').classList.add('out'); hero.classList.add('go');
+    $$('.hero .enter').forEach((el, i) => { el.style.transitionDelay = (el.classList.contains('hm-word') ? 0 : 380 + i * 80) + 'ms'; });
+    watchHeroVid(); }
   window.__agEnter = enter;
+  if (wantIntro()) runIntro();
   setTimeout(enter, 2500);
   window.addEventListener('load', () => setTimeout(enter, window.__ag3d ? 1600 : 200));
   if (reduced) enter();
@@ -1717,6 +1832,13 @@ document.addEventListener('DOMContentLoaded',function(){
   const still = $('#heroStill');
   if (reduced || !T || !AB || !webglOK()) { root.classList.add('no-webgl'); if (still) still.hidden = false; return; }
   root.classList.add('webgl'); window.__ag3d = true;
+  // While the intro video is starting, hold the heavy 3D setup so the video gets the device first.
+  const gate = root.classList.contains('intro-on') ? new Promise(res => {
+    let t = setTimeout(res, 7000);
+    doc.addEventListener('ag:intro-playing', () => { clearTimeout(t); t = setTimeout(res, 900); }, { once: true });
+    doc.addEventListener('ag:intro-done', () => { clearTimeout(t); res(); }, { once: true });
+  }) : null;
+  const whenReady = fn => (gate ? gate.then(fn) : fn());
   const DPR = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2);
   const C = hex => new T.Color(hex).convertSRGBToLinear();
 
@@ -1725,8 +1847,8 @@ document.addEventListener('DOMContentLoaded',function(){
   let rafId = 0, lastT = performance.now();
   function loop(now) {
     rafId = 0; const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
-    let any = false;
-    for (const s of scenes) if (s.active) { s.tick(now / 1000, dt); any = true; }
+    let any = false; const hold = root.classList.contains('intro-on'); // during the intro: draw each scene once, then wait
+    for (const s of scenes) if (s.active) { any = true; if (hold && s.drawn) continue; s.tick(now / 1000, dt); s.drawn = true; }
     if (any && !doc.hidden) rafId = requestAnimationFrame(loop);
   }
   const kick = () => { if (!rafId && !doc.hidden) { lastT = performance.now(); rafId = requestAnimationFrame(loop); } };
@@ -1754,7 +1876,7 @@ document.addEventListener('DOMContentLoaded',function(){
   const fontsReady = (doc.fonts && doc.fonts.load) ? Promise.all([doc.fonts.load('800 40px "Hanken Grotesk"'), doc.fonts.load('600 40px "Hanken Grotesk"'), doc.fonts.load('italic 40px "Bodoni Moda"')]).catch(() => {}) : Promise.resolve();
 
   /* ================================================================ HERO SATIN (background shader) */
-  (function satin() {
+  whenReady(function satin() {
     const canvas = $('#satin'); if (!canvas) return;
     const r = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power' });
     r.setPixelRatio(Math.min(DPR, 1.25));
@@ -1778,10 +1900,10 @@ document.addEventListener('DOMContentLoaded',function(){
     resize(); window.addEventListener('resize', resize, { passive: true });
     register(canvas, { tick(t) { pointer.sx += (pointer.x - pointer.sx) * .04; pointer.sy += (pointer.y - pointer.sy) * .04;
       u.uT.value = t; u.uP.value.set(pointer.sx * 1.2, pointer.sy * .8); r.render(scene, cam); } });
-  })();
+  });
 
   /* ================================================================ HERO 3D (wordmark, bottle, ring text, pearls) */
-  (function hero3d() {
+  whenReady(function hero3d() {
     const canvas = $('#hero3d'), heroEl = $('#hero'), word = $('#hmWord'), chip = $('#dragChip'); if (!canvas) return;
     const r = renderer(canvas);
     const scene = new T.Scene(); scene.environment = AB.studioEnv(T, r);
@@ -1874,6 +1996,7 @@ document.addEventListener('DOMContentLoaded',function(){
 
     let t0 = null; const onEnter = () => { if (t0 == null) t0 = performance.now() / 1000; };
     const heroObs = new MutationObserver(() => { if (heroEl.classList.contains('go')) { onEnter(); heroObs.disconnect(); } }); heroObs.observe(heroEl, { attributes: true, attributeFilter: ['class'] });
+    if (heroEl.classList.contains('go')) { onEnter(); heroObs.disconnect(); }
     let first = true;
     register(canvas, {
       tick(t, dt) {
@@ -1898,10 +2021,10 @@ document.addEventListener('DOMContentLoaded',function(){
         r.render(scene, cam);
       }
     });
-  })();
+  });
 
   /* ================================================================ CLUB pearl ring */
-  (function club() {
+  whenReady(function club() {
     const canvas = $('#clubCanvas'), wrap = $('#clubScene'); if (!canvas) return;
     let built = false, r, scene, cam, grp;
     function build() {
@@ -1919,10 +2042,10 @@ document.addEventListener('DOMContentLoaded',function(){
     register(wrap, { tick(t, dt) { if (!built) build();
       grp.rotation.z += dt * .12; grp.rotation.x += ((.5 + pointer.sy * .25) - grp.rotation.x) * .04; grp.rotation.y += ((-.35 + pointer.sx * .35) - grp.rotation.y) * .04;
       r.render(scene, cam); } });
-  })();
+  });
 
   /* ================================================================ ABOUT floating pearls */
-  (function about() {
+  whenReady(function about() {
     const canvas = $('#aboutCanvas'); if (!canvas) return;
     let built = false, r, scene, cam, items = [];
     function build() {
@@ -1938,10 +2061,10 @@ document.addEventListener('DOMContentLoaded',function(){
       const rect = canvas.getBoundingClientRect(), c = (rect.top + rect.height / 2 - innerHeight / 2) / innerHeight;
       items.forEach(m => { const u = m.userData; m.position.y = u.b.y + Math.sin(t * .6 + u.ph) * .2 - c * u.d * .6; m.position.x = u.b.x + pointer.sx * u.d * .12; if (u.ring) { m.rotation.z += dt * .15; } });
       r.render(scene, cam); } });
-  })();
+  });
 
   /* ================================================================ FOOTER liquid chrome wordmark */
-  (function chrome() {
+  whenReady(function chrome() {
     const canvas = $('#chromeCanvas'), wrap = $('#chrome'); if (!canvas) return;
     let built = false, r, scene, cam, u, tex, blurTex;
     function textCanvases(w, h) {
@@ -1993,7 +2116,7 @@ document.addEventListener('DOMContentLoaded',function(){
       fontsReady.then(rs); let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(rs, 200); }, { passive: true });
     }
     register(wrap, { tick(t) { if (!built) build(); if (!u.uM.value) return; u.uT.value = t; u.uP.value.set(pointer.sx, pointer.sy); r.render(scene, cam); } });
-  })();
+  });
 })();
 
 });

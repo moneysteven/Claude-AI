@@ -74,6 +74,20 @@ Optional `.htaccess` lines for a friendly 404: `ErrorDocument 404 /404.html`.
 
 The site never collects card numbers, CVVs, banking passwords, PINs or one-time codes.
 
+## Intro video and top-of-page video
+- `assets/video/intro-540.mp4` / `intro-720.mp4`: Alisaundra's selfie video up to her 360° turn. It plays
+  full-screen when the site opens (in a portrait frame on laptops). When her hair fills the camera (4.72s) it zooms
+  through the hair and the website fades in.
+- `assets/video/hero-540.mp4` / `hero-720.mp4`: the same video from that moment to the end. It starts on the same
+  frame, so the hand-off is seamless, then loops at the top of the page. A "Pause" button sits under the buttons.
+- Phones get the 540p files and larger screens the 720p ones. The original iPhone HDR footage was converted to normal
+  colour so her skin tones match the photos.
+- The intro plays once per visit (reloading in the same tab skips it), and can be skipped with the "Skip intro"
+  button, any key, or by scrolling. It doesn't play for visitors who chose reduced motion or Data Saver, when the page
+  is opened at a section link (e.g. `#shop`), or if the video can't start within 4.5 seconds. Those visitors see her
+  photo instead. Add `?intro=1` to the address to see it again.
+- To change the blend moment, edit `BLEND_AT` in `_src/app.js` and rebuild.
+
 ## Preview mode
 Add `?preview=1` to the address (or set `PREVIEW: true` in `assets/js/config.js`) to click through the whole
 shop and dashboard with sample data. Nothing is saved or sent. Keep it off on the live site.

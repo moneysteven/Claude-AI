@@ -6,8 +6,8 @@
    ===================================================================================== */
 const SITE = {
   BRAND: 'Aligrowth',
-  MODEL: null,            // her full name
-  FIRST: null,            // her first name
+  MODEL: 'Alisaundra Lewis',  // her full name
+  FIRST: 'Alisaundra',        // her first name
   TAGLINE: null,          // one line under the wordmark; wrap one word in *stars* to set it in italic serif
   CITY: null, COUNTRY: null,
   AREA: null,             // e.g. 'island-wide'
@@ -22,7 +22,9 @@ const SITE = {
   PICKUP_MAPS_QUERY: null,// address text for the Apple / Google Maps links
   REPLY_HOURS: null,      // e.g. 'Mon–Sat, 9am–6pm'
   OVERSEAS: null,         // e.g. 'Yes, quoted on WhatsApp' or 'No'
-  ABOUT_LEAD: null, ABOUT_STORY: null, MODEL_TITLE: null,
+  ABOUT_LEAD: 'Alisaundra Lewis has used Aligrowth consistently to keep her hair natural and beautiful.',
+  ABOUT_STORY: 'It’s the oil in her own routine, and the same bottle she now shares with you: for a scalp that feels nourished and natural hair that looks healthy and full.',
+  MODEL_TITLE: null,
   RESTOCK_WEEKS: null,    // e.g. 6
   WHOLESALE: false,       // true shows the "Salons & wholesale" card
   RETURN_DAYS: null, DAMAGE_WINDOW: null, REFUND_DAYS: null, RETURN_POSTAGE: null, OPENED_POLICY: null,
@@ -412,11 +414,11 @@ const IMG = { /* responsive widths generated for each image */
     const tiles = [['hand-chin', 'The oil, <em>in hand</em>', 'Hair & Scalp Oil, held up to the camera'], ['hand-present', 'Roots to <em>ends</em>', 'Hair & Scalp Oil, presented in her open hand'], ['hand-dryer', 'Part of the <em>routine</em>', 'Hair & Scalp Oil beside her hair dryer']];
     for (let i = state.products.length; i < 3 && i - state.products.length < tiles.length; i++) {
       const t = tiles[i - state.products.length];
-      html.push(`<figure class="card ptile rv" data-cursor="VIEW"><div class="ph-wrap settle">${picture(t[0], '(min-width:1000px) 30vw, (min-width:700px) 46vw, 92vw', 'The Aligrowth model holding the Hair and Scalp Oil bottle')}</div><figcaption><b>${t[1]}</b>${esc(t[2])}</figcaption></figure>`);
+      html.push(`<figure class="card ptile rv" data-cursor="VIEW"><div class="ph-wrap settle">${picture(t[0], '(min-width:1000px) 30vw, (min-width:700px) 46vw, 92vw', 'Alisaundra holding the Hair and Scalp Oil bottle')}</div><figcaption><b>${t[1]}</b>${esc(t[2])}</figcaption></figure>`);
     }
     if (SITE.WHOLESALE) {
       const msg = `Hi ${SITE.FIRST || ''}, I'm interested in wholesale. Business name: ___. Location: ___. Products and quantities: ___.`.replace('Hi ,', 'Hi,');
-      html.push(`<article class="card lift pcard rv"><div class="ph-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;background:none">${picture('hand-dryer', '15vw', 'The model holding the Hair & Scalp Oil beside her hair dryer')}${picture('product-close', '15vw', 'Hair & Scalp Oil bottle')}</div>
+      html.push(`<article class="card lift pcard rv"><div class="ph-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;background:none">${picture('hand-dryer', '15vw', 'Alisaundra holding the Hair & Scalp Oil beside her hair dryer')}${picture('product-close', '15vw', 'Hair & Scalp Oil bottle')}</div>
         <div class="pc-body"><h3 class="h3">Salons &amp; <em>wholesale</em></h3><p class="pc-sub">Priced on request. Every salon is different.</p>
         <div class="details"><div class="btns"><a class="btn btn-dark" data-wa data-msg="${esc(msg)}" href="#shop">Get a quote on WhatsApp</a><a class="btn btn-glass" data-mail data-subject="Wholesale enquiry" data-body="${esc(msg)}" href="#shop">Get a quote by email</a></div></div></div></article>`);
     }
@@ -727,18 +729,93 @@ const IMG = { /* responsive widths generated for each image */
     $('#faqList').addEventListener('click', e => { const b = e.target.closest('.q'); if (!b) return; const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', String(open)); doc.getElementById(b.getAttribute('aria-controls')).classList.toggle('open', open); });
   })();
 
-  /* ================================================================== ABOUT VIDEO */
-  (function () {
-    const v = $('#aboutVid'), btn = $('#vidBtn'), lab = $('span', btn);
-    const saveData = navigator.connection && navigator.connection.saveData;
-    let userPaused = false;
-    function play() { v.hidden = false; const p = v.play(); if (p && p.catch) p.catch(() => {}); btn.setAttribute('aria-pressed', 'true'); lab.textContent = 'Pause'; btn.querySelector('path').setAttribute('d', 'M8 5v14M16 5v14'); }
-    function pause() { v.pause(); btn.setAttribute('aria-pressed', 'false'); lab.textContent = 'Watch'; btn.querySelector('path').setAttribute('d', 'M8 5v14l11-7z'); }
-    btn.addEventListener('click', () => { if (v.paused) { userPaused = false; v.preload = 'auto'; play(); } else { userPaused = true; pause(); } });
-    if (!reduced && !saveData && 'IntersectionObserver' in window) {
-      new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting && !userPaused) { v.preload = 'auto'; play(); } else if (!en.isIntersecting && !v.paused) pause(); }), { threshold: .35 }).observe(v.parentElement);
+  /* ================================================================== INTRO + HERO VIDEO
+     The intro plays her selfie video until she turns and her hair fills the camera (BLEND_AT seconds),
+     then zooms through the hair and fades into the site. The hero video starts on that same frame and loops. */
+  const BLEND_AT = 4.72;
+  const conn = navigator.connection || {};
+  const lowData = !!conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
+  const heroVid = $('#heroVid'), vidBtn = $('#heroVidBtn'), intro = $('#intro'), introVid = $('#introVid');
+  const canVideo = !reduced && !lowData && !!heroVid;
+  const vidSize = () => (Math.min(innerWidth, innerHeight * 1.2) < 700 ? 540 : 720);
+  let introRunning = false, heroVidLoaded = false, heroVidUserPaused = false, heroInView = true;
+  function loadHeroVid() { if (!canVideo || heroVidLoaded) return; heroVidLoaded = true; heroVid.preload = 'auto'; heroVid.src = `assets/video/hero-${vidSize()}.mp4`; }
+  function playHeroVid() {
+    if (!canVideo || heroVidUserPaused || !heroInView || doc.hidden) return;
+    loadHeroVid(); const p = heroVid.play(); if (p && p.catch) p.catch(() => heroVid.classList.remove('on'));
+  }
+  if (canVideo) {
+    heroVid.addEventListener('playing', () => { heroVid.classList.add('on'); vidBtn.hidden = false; });
+    heroVid.addEventListener('error', () => { heroVid.classList.remove('on'); vidBtn.hidden = true; });
+    vidBtn.addEventListener('click', () => {
+      heroVidUserPaused = !heroVid.paused;
+      if (heroVidUserPaused) heroVid.pause(); else playHeroVid();
+      vidBtn.setAttribute('aria-label', heroVidUserPaused ? 'Play the video' : 'Pause the video');
+      $('span', vidBtn).textContent = heroVidUserPaused ? 'Play' : 'Pause';
+      $('path', vidBtn).setAttribute('d', heroVidUserPaused ? 'M8 5v14l11-7z' : 'M9 6v12M15 6v12');
+    });
+    doc.addEventListener('visibilitychange', () => { if (!doc.hidden) playHeroVid(); });
+  }
+  function watchHeroVid() {
+    if (!canVideo) return;
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { heroInView = es[0].isIntersecting; if (heroInView) playHeroVid(); else heroVid.pause(); }, { threshold: .05 }).observe(hero);
+    playHeroVid();
+  }
+  function wantIntro() {
+    if (!canVideo || !intro) return false;
+    if (/[?&]intro=1\b/.test(location.search)) return true;
+    if (location.hash.length > 1 || window.scrollY > 40) return false;
+    try { if (sessionStorage.getItem('ag_intro')) return false; } catch (e) {}
+    return true;
+  }
+  function runIntro() {
+    const ilog = window.__agIntroLog = [['start', Math.round(performance.now())]];
+    introRunning = true; intro.hidden = false; root.classList.add('intro-on'); doc.body.classList.add('locked');
+    try { history.scrollRestoration = 'manual'; } catch (e) {}
+    window.scrollTo(0, 0);
+    let started = false, done = false, raf = 0, stallT = 0;
+    const startT = setTimeout(() => finish(true), 4500); // never wait long for the first frame
+    const skipKeys = e => { if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return; if (e.key === ' ' || e.key.indexOf('Arrow') === 0) e.preventDefault(); finish(false); };
+    const skipScroll = () => finish(false);
+    doc.addEventListener('keydown', skipKeys);
+    window.addEventListener('wheel', skipScroll, { passive: true });
+    window.addEventListener('touchmove', skipScroll, { passive: true });
+    $('#introSkip').addEventListener('click', () => finish(false));
+    introVid.addEventListener('playing', () => {
+      clearTimeout(stallT); if (started) return; started = true; clearTimeout(startT); ilog.push(['playing', Math.round(performance.now())]); doc.dispatchEvent(new Event('ag:intro-playing'));
+      intro.classList.add('playing'); $('#loader').classList.add('out');
+      setTimeout(loadHeroVid, 700); // fetch the hero clip once the intro is flowing
+      const tick = () => {
+        const t = introVid.currentTime; intro.style.setProperty('--ip', Math.min(1, t / BLEND_AT).toFixed(3));
+        if (t >= BLEND_AT) finish(false); else raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    });
+    introVid.addEventListener('waiting', () => { if (!started) return; clearTimeout(stallT); stallT = setTimeout(() => finish(false), 2500); });
+    introVid.addEventListener('ended', () => finish(false));
+    introVid.addEventListener('error', () => finish(true));
+    introVid.src = `assets/video/intro-${vidSize()}.mp4`;
+    const p = introVid.play(); if (p && p.catch) p.catch(() => finish(true)); // autoplay blocked (e.g. iPhone Low Power Mode)
+    function finish(instant) {
+      if (done) return; done = true; cancelAnimationFrame(raf); clearTimeout(startT); clearTimeout(stallT);
+      ilog.push([instant ? 'skipped' : 'blend', Math.round(performance.now()), +introVid.currentTime.toFixed(2)]);
+      doc.removeEventListener('keydown', skipKeys);
+      window.removeEventListener('wheel', skipScroll);
+      window.removeEventListener('touchmove', skipScroll);
+      try { sessionStorage.setItem('ag_intro', '1'); } catch (e) {}
+      const fr = $('#introFrame').getBoundingClientRect();
+      intro.style.setProperty('--zoom', (Math.max(innerWidth / Math.max(1, fr.width), innerHeight / Math.max(1, fr.height)) * 1.22).toFixed(3));
+      introRunning = false; root.classList.remove('intro-on'); doc.body.classList.remove('locked'); doc.dispatchEvent(new Event('ag:intro-done'));
+      $('#loader').classList.add('out');
+      // keep the hand-off seamless: the hero clip begins at 4.85s of the original video
+      const off = started ? Math.max(0, introVid.currentTime - 4.85) : 0;
+      if (off > .05 && heroVid) { const seek = () => { try { heroVid.currentTime = off; } catch (e) {} };
+        if (heroVid.readyState >= 1) seek(); else heroVid.addEventListener('loadedmetadata', seek, { once: true }); }
+      if (instant || !started) intro.hidden = true; else intro.classList.add('out');
+      enter();
+      setTimeout(() => { intro.hidden = true; introVid.pause(); }, instant ? 0 : 1300);
     }
-  })();
+  }
 
   /* ================================================================== BOOT */
   async function boot() {
@@ -757,11 +834,13 @@ const IMG = { /* responsive widths generated for each image */
   onHash();
   onScrollUI(); frame();
 
-  /* loader → hero entrance (never longer than 2.5s) */
+  /* loader (or intro) → hero entrance. Without the intro the loader never stays longer than 2.5s. */
   let entered = false;
-  function enter() { if (entered) return; entered = true; $('#loader').classList.add('out'); hero.classList.add('go');
-    $$('.hero .enter').forEach((el, i) => { el.style.transitionDelay = (el.classList.contains('hm-word') ? 0 : 380 + i * 80) + 'ms'; }); }
+  function enter() { if (entered || introRunning) return; entered = true; $('#loader').classList.add('out'); hero.classList.add('go');
+    $$('.hero .enter').forEach((el, i) => { el.style.transitionDelay = (el.classList.contains('hm-word') ? 0 : 380 + i * 80) + 'ms'; });
+    watchHeroVid(); }
   window.__agEnter = enter;
+  if (wantIntro()) runIntro();
   setTimeout(enter, 2500);
   window.addEventListener('load', () => setTimeout(enter, window.__ag3d ? 1600 : 200));
   if (reduced) enter();

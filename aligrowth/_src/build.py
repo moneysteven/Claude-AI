@@ -46,7 +46,7 @@ def inline_font(m):
     return 'url(data:font/woff2;base64,' + base64.b64encode(open(path, 'rb').read()).decode() + ') format("woff2")'
 pcss = re.sub(r'url\((assets/fonts/[^)]+\.woff2)\) format\("woff2"\)', inline_font, css)
 phead = re.sub(r'<meta charset[^>]*>\n|<meta name="viewport"[^>]*>\n|<link rel="preload" as="font"[^>]*>\n|<link rel="canonical"[^>]*>\n', '', head)
-phead = phead.replace('<title>Aligrowth | Hair &amp; Scalp Oil</title>', '<title>Aligrowth Website</title>\n<meta name="claude:viewport-fit-sides" content="cover">')
+phead = phead.replace('<title>Aligrowth by Alisaundra Lewis | Hair &amp; Scalp Oil</title>', '<title>Aligrowth Website</title>\n<meta name="claude:viewport-fit-sides" content="cover">')
 os.makedirs(os.path.join(ROOT, '_preview'), exist_ok=True)
 frag = (phead + '<script>window.ALIGROWTH_CONFIG={SUPABASE_URL:"",SUPABASE_ANON_KEY:"",PREVIEW:true};</script>\n' +
         ''.join(f'<script src="{l}"></script>\n' for l in libs if 'supabase' not in l) + '<style>\n' + pcss + '\n</style>\n' + body +

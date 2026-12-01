@@ -13,6 +13,13 @@
   const still = $('#heroStill');
   if (reduced || !T || !AB || !webglOK()) { root.classList.add('no-webgl'); if (still) still.hidden = false; return; }
   root.classList.add('webgl'); window.__ag3d = true;
+  // While the intro video is starting, hold the heavy 3D setup so the video gets the device first.
+  const gate = root.classList.contains('intro-on') ? new Promise(res => {
+    let t = setTimeout(res, 7000);
+    doc.addEventListener('ag:intro-playing', () => { clearTimeout(t); t = setTimeout(res, 900); }, { once: true });
+    doc.addEventListener('ag:intro-done', () => { clearTimeout(t); res(); }, { once: true });
+  }) : null;
+  const whenReady = fn => (gate ? gate.then(fn) : fn());
   const DPR = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2);
   const C = hex => new T.Color(hex).convertSRGBToLinear();
 
@@ -21,8 +28,8 @@
   let rafId = 0, lastT = performance.now();
   function loop(now) {
     rafId = 0; const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
-    let any = false;
-    for (const s of scenes) if (s.active) { s.tick(now / 1000, dt); any = true; }
+    let any = false; const hold = root.classList.contains('intro-on'); // during the intro: draw each scene once, then wait
+    for (const s of scenes) if (s.active) { any = true; if (hold && s.drawn) continue; s.tick(now / 1000, dt); s.drawn = true; }
     if (any && !doc.hidden) rafId = requestAnimationFrame(loop);
   }
   const kick = () => { if (!rafId && !doc.hidden) { lastT = performance.now(); rafId = requestAnimationFrame(loop); } };
@@ -50,7 +57,7 @@
   const fontsReady = (doc.fonts && doc.fonts.load) ? Promise.all([doc.fonts.load('800 40px "Hanken Grotesk"'), doc.fonts.load('600 40px "Hanken Grotesk"'), doc.fonts.load('italic 40px "Bodoni Moda"')]).catch(() => {}) : Promise.resolve();
 
   /* ================================================================ HERO SATIN (background shader) */
-  (function satin() {
+  whenReady(function satin() {
     const canvas = $('#satin'); if (!canvas) return;
     const r = new T.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'low-power' });
     r.setPixelRatio(Math.min(DPR, 1.25));
@@ -74,10 +81,10 @@
     resize(); window.addEventListener('resize', resize, { passive: true });
     register(canvas, { tick(t) { pointer.sx += (pointer.x - pointer.sx) * .04; pointer.sy += (pointer.y - pointer.sy) * .04;
       u.uT.value = t; u.uP.value.set(pointer.sx * 1.2, pointer.sy * .8); r.render(scene, cam); } });
-  })();
+  });
 
   /* ================================================================ HERO 3D (wordmark, bottle, ring text, pearls) */
-  (function hero3d() {
+  whenReady(function hero3d() {
     const canvas = $('#hero3d'), heroEl = $('#hero'), word = $('#hmWord'), chip = $('#dragChip'); if (!canvas) return;
     const r = renderer(canvas);
     const scene = new T.Scene(); scene.environment = AB.studioEnv(T, r);
@@ -170,6 +177,7 @@
 
     let t0 = null; const onEnter = () => { if (t0 == null) t0 = performance.now() / 1000; };
     const heroObs = new MutationObserver(() => { if (heroEl.classList.contains('go')) { onEnter(); heroObs.disconnect(); } }); heroObs.observe(heroEl, { attributes: true, attributeFilter: ['class'] });
+    if (heroEl.classList.contains('go')) { onEnter(); heroObs.disconnect(); }
     let first = true;
     register(canvas, {
       tick(t, dt) {
@@ -194,10 +202,10 @@
         r.render(scene, cam);
       }
     });
-  })();
+  });
 
   /* ================================================================ CLUB pearl ring */
-  (function club() {
+  whenReady(function club() {
     const canvas = $('#clubCanvas'), wrap = $('#clubScene'); if (!canvas) return;
     let built = false, r, scene, cam, grp;
     function build() {
@@ -215,10 +223,10 @@
     register(wrap, { tick(t, dt) { if (!built) build();
       grp.rotation.z += dt * .12; grp.rotation.x += ((.5 + pointer.sy * .25) - grp.rotation.x) * .04; grp.rotation.y += ((-.35 + pointer.sx * .35) - grp.rotation.y) * .04;
       r.render(scene, cam); } });
-  })();
+  });
 
   /* ================================================================ ABOUT floating pearls */
-  (function about() {
+  whenReady(function about() {
     const canvas = $('#aboutCanvas'); if (!canvas) return;
     let built = false, r, scene, cam, items = [];
     function build() {
@@ -234,10 +242,10 @@
       const rect = canvas.getBoundingClientRect(), c = (rect.top + rect.height / 2 - innerHeight / 2) / innerHeight;
       items.forEach(m => { const u = m.userData; m.position.y = u.b.y + Math.sin(t * .6 + u.ph) * .2 - c * u.d * .6; m.position.x = u.b.x + pointer.sx * u.d * .12; if (u.ring) { m.rotation.z += dt * .15; } });
       r.render(scene, cam); } });
-  })();
+  });
 
   /* ================================================================ FOOTER liquid chrome wordmark */
-  (function chrome() {
+  whenReady(function chrome() {
     const canvas = $('#chromeCanvas'), wrap = $('#chrome'); if (!canvas) return;
     let built = false, r, scene, cam, u, tex, blurTex;
     function textCanvases(w, h) {
@@ -289,5 +297,5 @@
       fontsReady.then(rs); let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(rs, 200); }, { passive: true });
     }
     register(wrap, { tick(t) { if (!built) build(); if (!u.uM.value) return; u.uT.value = t; u.uP.value.set(pointer.sx, pointer.sy); r.render(scene, cam); } });
-  })();
+  });
 })();
