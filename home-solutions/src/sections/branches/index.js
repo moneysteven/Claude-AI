@@ -39,6 +39,7 @@ export default function init(ctx) {
     }
   }
   tick();
+  window.addEventListener("site:data", tick); // hours from the dashboard's database
   setTimeout(() => { tick(); setInterval(tick, 60000); }, 60000 - (Date.now() % 60000) + 200);
 
   root.querySelectorAll("[data-br-show]").forEach((b) => { b.hidden = false; });

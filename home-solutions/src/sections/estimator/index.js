@@ -6,6 +6,7 @@
 import { productIcon, iconTypeFor } from "../../lib/icons.js";
 import { esc, moneyJMD, priceLabel, phoneDisplay } from "../../lib/format.js";
 import { submitForm, waLink, whatsappEnabled, formspreeEndpoint } from "../../lib/contact.js";
+import { enabled as backendOn, rpc, uploadQuotePhoto, track } from "../../lib/backend.js";
 import { groupProducts, finishesFor, fixedSize, defaultSize, displayName, lineText, previewColour, drawPreview, LIMITS } from "./model.js";
 
 const STEP_NAMES = ["Choose a product", "Material and finish", "Size and quantity", "Your details"];
@@ -30,6 +31,11 @@ export default function init(ctx) {
   const D = (s) => (reduced ? 0 : s);
 
   const S = { step: 1, group: null, material: null, product: null, finish: null, prefFinish: null, w: 36, h: 48, qty: 1, sizeFor: null };
+  // Furthest step reached (anonymous funnel events) and whether a request went out.
+  let reached = 1, started = false, sentOnce = false;
+  addEventListener("pagehide", () => {
+    if (started && !sentOnce) { sentOnce = true; track("estimator_abandoned", { step: reached }); }
+  });
 
   const announce = (msg) => { live.textContent = ""; requestAnimationFrame(() => { live.textContent = msg; }); };
   const err = (n, msg = "") => { const e = $(`[data-est-err="${n}"]`); if (e) e.textContent = msg; };
@@ -62,6 +68,7 @@ export default function init(ctx) {
     if (!reduced) gsap.fromTo(to, { opacity: 0, x: 24 * dir }, { opacity: 1, x: 0, duration: 0.45, ease: EASE.out, clearProps: "opacity,transform" });
     paintSteps();
     announce(`Step ${n} of ${STEP_NAMES.length}: ${STEP_NAMES[n - 1]}`);
+    if (n > reached) { reached = n; track("estimator_step", { step: n }); }
     if (focus) {
       const card = form.getBoundingClientRect();
       if (card.top < 0) {
@@ -118,6 +125,7 @@ export default function init(ctx) {
   const typeCards = $$(".est-type");
   function filterCat(cat) {
     chips.forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.estCat === cat)));
+    track("category_filter", { category: cat, where: "estimator" });
     const show = typeCards.filter((c) => cat === "all" || c.dataset.cat === cat);
     typeCards.forEach((c) => { c.hidden = !show.includes(c); });
     if (!reduced) gsap.fromTo(show, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: EASE.ui, stagger: 0.03, clearProps: "opacity,transform" });
@@ -125,10 +133,11 @@ export default function init(ctx) {
   }
   form.addEventListener("change", (e) => {
     const t = e.target;
+    started = true;
     if (t.name === "est-type") selectGroup(t.value);
     else if (t.name === "est-mat") selectMaterial(t.value);
     else if (t.name === "est-model") selectProduct(t.value);
-    else if (t.name === "est-finish") { S.finish = t.value; err(2); renderPreview(false); }
+    else if (t.name === "est-finish") { S.finish = t.value; err(2); renderPreview(false); track("finish_picked", { finish: t.value, product: S.product?.id, where: "estimator" }); }
   });
 
   // ---------------------------------------------------------------- step 2
@@ -277,6 +286,8 @@ export default function init(ctx) {
     if (S.finish) line.finish = S.finish;
     if (typeof p.priceJMD === "number") line.priceJMD = p.priceJMD;
     quote.add(line);
+    started = true;
+    track("add_to_quote", { product: p.id, where: "estimator" });
     announce(`Added ${lineText(line).slice(2)}. ${plural(quote.count(), "item")} in your quote.`);
     const sum = $(".est-summary");
     if (!reduced) gsap.fromTo(sum, { scale: 0.985 }, { scale: 1, duration: 0.5, ease: "back.out(3)", clearProps: "transform" });
@@ -286,7 +297,7 @@ export default function init(ctx) {
 
   // ---------------------------------------------------------------- summary
   const linesEl = $("[data-est-lines]"), totalEl = $("[data-est-total]");
-  const src = String(B.priceSource).replace(/\.\s*$/, "");
+  const src = () => String(B.priceSource).replace(/\.\s*$/, "");
 
   function renderSummary(items = quote.getItems()) {
     const active = document.activeElement;
@@ -313,7 +324,7 @@ export default function init(ctx) {
     }).join("");
     totalEl.hidden = !items.length;
     totalEl.innerHTML = sub !== null
-      ? `<p class="est-total__row"><span>Supply subtotal</span><strong class="tnum">${esc(moneyJMD(sub))}</strong></p><p class="est-total__note">Supply price from ${esc(src)}. Installation, delivery and GCT quoted separately.</p>`
+      ? `<p class="est-total__row"><span>Supply subtotal</span><strong class="tnum">${esc(moneyJMD(sub))}</strong></p><p class="est-total__note">Supply price from ${esc(src())}. Installation, delivery and GCT quoted separately.</p>`
       : `<p class="est-total__tbc"><strong>Estimate: TBC. We'll send your exact price</strong></p>`;
     if (restore) {
       const el = linesEl.querySelector(`[data-key="${CSS.escape(restore.key || "")}"][data-line="${restore.act}"]`);
@@ -348,6 +359,19 @@ export default function init(ctx) {
       estimate: sub !== null ? `${moneyJMD(sub)} supply subtotal (installation, delivery and GCT quoted separately)` : "TBC",
     };
     const file = photo.files?.[0];
+    // Every basket line exactly as held (the database re-prices it from the catalogue).
+    const payload = {
+      name: fields.name, phone: fields.phone, email: fields.email, branch: branch?.id || "", notes: fields.notes,
+      honeypot: f.website?.value || "",
+      lines: items.map((it) => {
+        const sized = !!(Number(it.w) && Number(it.h));
+        return {
+          product: it.productId, material: it.material || null, model: it.name || null, finish: it.finish || null,
+          width_in: sized ? Number(it.w) : null, height_in: sized ? Number(it.h) : null, quantity: Number(it.qty) || 1,
+          unit_price: typeof it.priceJMD === "number" ? it.priceJMD : null, size_to_confirm: !sized,
+        };
+      }),
+    };
     const text = [
       `Hi ${B.name}, quote request:`,
       fields.items,
@@ -358,7 +382,7 @@ export default function init(ctx) {
       fields.email ? `Email: ${fields.email}` : "",
       fields.notes ? `Notes: ${fields.notes}` : "",
     ].filter((l, i, a) => l || (i > 0 && a[i - 1])).join("\n").trimEnd();
-    return { fields, text, file };
+    return { fields, text, file, payload };
   }
 
   function validateDetails() {
@@ -380,7 +404,32 @@ export default function init(ctx) {
     return true;
   }
 
-  async function send({ fields, text, file }) {
+  /** Backend first: photo to private storage, then submit_quote. null = unreachable (fall back). */
+  async function sendBackend({ file, payload }) {
+    let photoFailed = false;
+    if (file) {
+      try { payload.photo_path = await uploadQuotePhoto(file); }
+      catch (ex) {
+        if (ex.user) throw ex;
+        if (!["network", "timeout"].includes(ex.message)) photoFailed = true; // storage refused it: send the quote without it
+        else return null;
+      }
+    }
+    try {
+      const r = await rpc("submit_quote", { payload });
+      return { method: "backend", ok: true, number: r?.quote_number, photoFailed };
+    } catch (ex) {
+      if (ex.user) throw ex;
+      return null;
+    }
+  }
+
+  async function send(data) {
+    const { fields, text, file } = data;
+    if (backendOn) {
+      const res = await sendBackend(data);
+      if (res) return res;
+    }
     const subject = `Quote request: ${fields.name} (${fields.branch})`;
     const endpoint = formspreeEndpoint(B);
     if (endpoint && file) {
@@ -405,10 +454,30 @@ export default function init(ctx) {
     const data = collect();
     const b = $("[data-est-submit]");
     b.disabled = true;
-    const res = await send(data);
+    b.setAttribute("aria-busy", "true");
+    let res;
+    try { res = await send(data); }
+    catch (ex) {
+      // Database validation / rate-limit message: show it on the form, nothing was saved.
+      b.disabled = false;
+      b.removeAttribute("aria-busy");
+      return serverError(ex.message);
+    }
     b.disabled = false;
+    b.removeAttribute("aria-busy");
+    sentOnce = true;
+    track("quote_sent", { branch: data.payload.branch, lines: data.payload.lines.length, method: res.method, photo: !!data.file });
     done(res, data);
   });
+
+  function serverError(msg) {
+    const f = form.elements;
+    const el = /photo/i.test(msg) ? photo : /branch/i.test(msg) ? f.branch : /email/i.test(msg) ? f.email
+      : /phone|call/i.test(msg) && !/quote requests/i.test(msg) ? f.phone : /your name/i.test(msg) ? f.name : null;
+    el?.setAttribute("aria-invalid", "true");
+    err(4, msg);
+    el?.focus();
+  }
 
   function sendWhatsApp() {
     if (!whatsappEnabled(B) || !validateDetails()) return;
@@ -421,11 +490,17 @@ export default function init(ctx) {
     const branch = B.branches.find((b) => b.name === fields.branch);
     const call = branch?.phones?.[0] ? ` You can also call ${branch.name} on ${phoneDisplay(branch.phones[0])}.` : "";
     const title = $("[data-est-donetitle]"), txt = $("[data-est-donetext]"), mail = $("[data-est-mail]");
-    if (res.method === "formspree") {
+    if (res.method === "backend") {
+      title.textContent = "Request sent";
+      txt.textContent = `Thanks, ${fields.name}. ${fields.branch} will contact you on ${fields.phone} with your price.` +
+        (res.photoFailed ? ` We couldn't attach your photo, so please email it to ${B.email} with your name.` : "");
+      mail.hidden = true;
+      form.elements.notes.value = "";
+      photo.value = "";
+    } else if (res.method === "formspree") {
       title.textContent = "Request sent";
       txt.textContent = `Thanks, ${fields.name}. ${fields.branch} will contact you on ${fields.phone} with your price.${call}`;
       mail.hidden = true;
-      quote.clear();
     } else if (res.method === "whatsapp") {
       title.textContent = "Request ready";
       txt.textContent = `Thanks, ${fields.name}. Press send in WhatsApp to share your quote request.${call}`;
@@ -439,6 +514,8 @@ export default function init(ctx) {
     $("[data-est-body]").hidden = true;
     const box = $("[data-est-done]");
     box.hidden = false;
+    // Sent for real: empty the basket only now, so the empty-basket reset doesn't hide this message.
+    if (res.method === "backend" || res.method === "formspree") quote.clear();
     title.focus({ preventScroll: true });
     if (!reduced) gsap.fromTo(box.querySelector(".est-done__ring"), { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(2)" });
     announce(title.textContent);
@@ -448,6 +525,21 @@ export default function init(ctx) {
     $("[data-est-done]").hidden = true;
     $("[data-est-body]").hidden = false;
   }
+
+  // ---------------------------------------------------------------- live data
+  // lib/live.js updated BUSINESS from the database: drop products hidden from
+  // the website, hide product types left empty, re-render the open step.
+  window.addEventListener("site:data", () => {
+    for (const g of groups) {
+      g.products = g.products.filter((p) => !p.off);
+      g.materials = [...new Set(g.products.map((p) => p.material || ""))];
+      const card = typeCards.find((c) => c.querySelector("input")?.value === g.key);
+      if (card && !g.products.length) { card.remove(); typeCards.splice(typeCards.indexOf(card), 1); }
+    }
+    if (S.group && !S.group.products.length) { S.group = S.product = null; if (S.step > 1 && S.step < 4) goTo(1, { focus: false }); }
+    else if (S.group) selectMaterial(S.group.materials.includes(S.material) ? S.material : S.group.materials[0], { productId: S.product?.id });
+    renderSummary();
+  });
 
   // ---------------------------------------------------------------- boot
   renderSummary();

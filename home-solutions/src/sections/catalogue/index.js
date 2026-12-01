@@ -1,6 +1,8 @@
 // Section 02 Catalogue behaviour: filter pills with a sliding sky thumb (Flip),
 // Flip-animated grid reflow, "See all / Show less" expansion (grid-rows 0fr→1fr
 // container + staggered cards), category tile shortcuts, Add-to-quote.
+import { track } from "../../lib/backend.js";
+
 export default function init(ctx) {
   const root = document.getElementById("products");
   if (!root) return;
@@ -13,7 +15,7 @@ export default function init(ctx) {
   const status = $(".cat-status"), live = $("[data-cat-live]"), filters = $("#cat-filters");
   const pills = [...root.querySelectorAll(".cat-pill")];
   const thumb = $(".cat-thumb");
-  const cards = [...root.querySelectorAll(".cat-card")]; // B.products order
+  let cards = [...root.querySelectorAll(".cat-card")]; // B.products order
   const byId = new Map(B.products.map((p) => [p.id, p]));
   const labelOf = (id) => pills.find((p) => p.dataset.filter === id)?.querySelector(".cat-pill__label").textContent || "";
 
@@ -91,7 +93,7 @@ export default function init(ctx) {
     if (!pill) return;
     pills.forEach((p) => p.setAttribute("aria-pressed", String(p === pill)));
     moveThumb(pill);
-    if (f !== filter) update({ filter: f, expanded: false });
+    if (f !== filter) { update({ filter: f, expanded: false }); track("category_filter", { category: f, where: "catalogue" }); }
   }
 
   pills.forEach((p) => p.addEventListener("click", () => setFilter(p.dataset.filter)));
@@ -118,6 +120,7 @@ export default function init(ctx) {
     const p = byId.get(b.dataset.add);
     if (!p) return;
     quote.add({ productId: p.id, name: p.name, material: p.material || "", cat: p.cat, priceJMD: p.priceJMD, qty: 1 });
+    track("add_to_quote", { product: p.id, where: "catalogue" });
     const n = quote.count();
     announce(`${p.name} added to your quote. ${n} item${n === 1 ? "" : "s"} in your quote.`);
     const label = b.querySelector(".cat-add__label");
@@ -131,6 +134,45 @@ export default function init(ctx) {
 
   // Initial enhanced state: 8 cards, toggle visible, status count.
   layout();
+
+  // Anonymous "product viewed": a card at least half on screen for a second, once per product.
+  if ("IntersectionObserver" in window) {
+    const seen = new Set(), timers = new Map();
+    const io = new IntersectionObserver((es) => {
+      for (const e of es) {
+        const id = e.target.dataset.id;
+        if (e.isIntersecting && !seen.has(id)) {
+          timers.set(id, setTimeout(() => { seen.add(id); io.unobserve(e.target); track("product_viewed", { product: id }); }, 1000));
+        } else { clearTimeout(timers.get(id)); timers.delete(id); }
+      }
+    }, { threshold: 0.5 });
+    cards.forEach((c) => io.observe(c));
+  }
+
+  // Live data (lib/live.js): drop products hidden from the website and recount.
+  window.addEventListener("site:data", () => {
+    const off = cards.filter((c) => byId.get(c.dataset.id)?.off);
+    if (!off.length) return;
+    finish();
+    off.forEach((c) => c.remove());
+    cards = cards.filter((c) => !off.includes(c));
+    const n = (id) => cards.filter((c) => id === "all" || c.dataset.cat === id).length;
+    const plural = (k) => `${k} product${k === 1 ? "" : "s"}`;
+    pills.forEach((p) => {
+      const k = n(p.dataset.filter);
+      p.querySelector(".cat-pill__count").textContent = k;
+      const vh = p.querySelector(".visually-hidden");
+      if (vh) vh.textContent = `, ${plural(k)}`;
+      p.hidden = k === 0 && p.dataset.filter !== "all";
+    });
+    root.querySelectorAll("[data-cat-tile]").forEach((a) => {
+      const k = n(a.dataset.catTile);
+      a.querySelector(".cat-tile__count").textContent = plural(k);
+      a.closest("li").hidden = k === 0;
+    });
+    if (filter !== "all" && !n(filter)) setFilter("all"); else layout();
+    refresh();
+  });
 
   // Scrubbed parallax (±6%) on tile photos and the band video.
   if (!reduced) {

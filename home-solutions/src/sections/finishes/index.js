@@ -2,6 +2,8 @@
 // crossfade Wood grain / Anodised gradient layers, slide the highlight ring
 // (Flip). Native radios give arrow-key navigation inside the radiogroup.
 // "Quote in this finish" tells the estimator via 'estimator:prefill'.
+import { track } from "../../lib/backend.js";
+
 export default function init({ gsap, Flip, reduced }) {
   const root = document.getElementById("finishes");
   if (!root) return;
@@ -35,7 +37,11 @@ export default function init({ gsap, Flip, reduced }) {
 
   gsap.set(stage, { "--frame": current().dataset.color });
   apply(current(), false);
-  radios.forEach((r) => r.addEventListener("change", () => r.checked && apply(r, true)));
+  radios.forEach((r) => r.addEventListener("change", () => {
+    if (!r.checked) return;
+    apply(r, true);
+    track("finish_picked", { finish: r.value, where: "finishes" });
+  }));
 
   root.querySelector("[data-fin-quote]")?.addEventListener("click", () => {
     window.dispatchEvent(new CustomEvent("estimator:prefill", { detail: { finish: current().value } }));

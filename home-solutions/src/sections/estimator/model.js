@@ -28,6 +28,8 @@ export function groupProducts(products) {
 // TODO(business): confirm which finishes apply per product/material (e.g. Tube Swing Door spec lists clear/bronze anodised + white,
 // but the residential list has no Anodised; is Wood offered on uPVC as well as aluminium?).
 export function finishesFor(p, B) {
+  // Finishes from the dashboard's database (lib/live.js) win over the built-in rule.
+  if (p && Array.isArray(p.finishes)) return { kind: p.finishes.length ? p.finishKind || "" : "", list: p.finishes };
   if (!p || !/aluminium|upvc/i.test(p.material || "")) return { kind: "", list: [] };
   if (p.cat === "commercial") return { kind: "Commercial & curtain wall", list: B.finishes.commercial };
   if (p.cat === "windows" || p.cat === "doors") return { kind: "Residential", list: B.finishes.residential };

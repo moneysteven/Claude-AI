@@ -15,6 +15,10 @@ export const SECTIONS = [
   "gallery", "showers", "reviews", "branches", "faq", "cta", "footer", "booking", "mobilebar", "jsonld",
 ];
 
+// Set from the resolved Vite env (respects envPrefix, so the Artifact demo
+// build, which uses another prefix, always renders the backend-off copy).
+let backendOn = false;
+
 async function renderSections() {
   const bust = `?t=${Date.now()}`;
   const { BUSINESS } = await import(pathToFileURL(path.resolve("src/config.js")).href + bust);
@@ -24,7 +28,7 @@ async function renderSections() {
   const hours = await import(pathToFileURL(path.resolve("src/lib/hours.js")).href);
   const contact = await import(pathToFileURL(path.resolve("src/lib/contact.js")).href);
   const icons = await import(pathToFileURL(path.resolve("src/lib/icons.js")).href + bust);
-  const ctx = { B: BUSINESS, ...media, ...ui, fmt, hours, contact, icons, year: new Date().getFullYear() };
+  const ctx = { B: BUSINESS, ...media, ...ui, fmt, hours, contact, icons, year: new Date().getFullYear(), backend: backendOn };
   const out = { header: "", main: "", after: "" };
   for (const name of SECTIONS) {
     const file = path.resolve("src/sections", name, "markup.js");
@@ -39,6 +43,9 @@ async function renderSections() {
 
 const sectionsPlugin = () => ({
   name: "hs-sections",
+  configResolved(config) {
+    backendOn = !!(config.env?.VITE_SUPABASE_URL && config.env?.VITE_SUPABASE_ANON_KEY);
+  },
   async transformIndexHtml(html) {
     const s = await renderSections();
     return html.replace("<!--@header-->", s.header).replace("<!--@main-->", s.main).replace("<!--@after-->", s.after);

@@ -9,13 +9,13 @@ const MINUS = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true
 
 export const STEPS = ["Product", "Material & finish", "Size & quantity", "Your details"];
 
-export default function estimator({ B, sectionHead, btn, fmt, icons, contact, picture }) {
+export default function estimator({ B, sectionHead, btn, fmt, icons, contact, picture, backend }) {
   const { esc } = fmt;
   const groups = groupProducts(B.products);
   const cats = fmt.CATEGORIES.filter((c) => groups.some((g) => g.cat === c.id));
   const catLabel = Object.fromEntries(fmt.CATEGORIES.map((c) => [c.id, c.label]));
   const ho = B.branches.find((b) => /head office/i.test(b.name)) || B.branches[0];
-  const viaEmail = !contact.formspreeEndpoint(B);
+  const viaEmail = !backend && !contact.formspreeEndpoint(B);
   const wa = contact.whatsappEnabled(B);
   const branchOptions = B.branches.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("");
 
@@ -49,7 +49,7 @@ export default function estimator({ B, sectionHead, btn, fmt, icons, contact, pi
   // until then requests go by prefilled email and the customer attaches the photo themselves.
   const photoHint = viaEmail
     ? "Optional. Photos can't be sent from this form yet: when your email opens, attach the photo before you press send."
-    : "Optional. A photo of the opening helps us quote. JPG or PNG, up to 10 MB.";
+    : "Optional. A photo of the opening helps us quote: it is sent with your request. JPG or PNG, up to 10 MB.";
 
   return `<section id="quote" class="section section--light est" aria-labelledby="est-title">
   <div class="container">
@@ -180,6 +180,10 @@ export default function estimator({ B, sectionHead, btn, fmt, icons, contact, pi
               <label class="field"><span>Phone</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required minlength="7" maxlength="20" data-est-req></label>
               <label class="field est-wide"><span>Email <span class="est-opt">(optional)</span></span><input name="email" type="email" autocomplete="email" maxlength="120" data-est-req></label>
               <label class="field est-wide"><span>Notes <span class="est-opt">(optional)</span></span><textarea name="notes" rows="3" maxlength="1000"></textarea></label>
+              <div class="hp-field" aria-hidden="true">
+                <label for="est-website">Leave this field empty</label>
+                <input id="est-website" name="website" type="text" tabindex="-1" autocomplete="off">
+              </div>
               <div class="field est-wide">
                 <label for="est-photo">Photo of the opening <span class="est-opt">(optional)</span></label>
                 <input id="est-photo" class="est-file" name="photo" type="file" accept="image/*" aria-describedby="est-photo-hint" data-est-photo>
