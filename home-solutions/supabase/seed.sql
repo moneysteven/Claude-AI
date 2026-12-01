@@ -145,3 +145,34 @@ on conflict (slug) do nothing;
 insert into public.products (slug, category, material, name, spec, finishes_allowed, finish_kind, size_mode, fixed_width_in, fixed_height_in, sell_price, price_source_note, image_path, active, show_on_website, sort_order)
 values ('curtain-wall', 'commercial', 'Aluminium + glass', 'Curtain Wall Systems', null, array['White','Black','Bronze','Anodised']::text[], 'Commercial & curtain wall', 'made_to_measure', null, null, null, null, '/assets/own/productb-curtain-wall.jpg', true, true, 36)
 on conflict (slug) do nothing;
+
+insert into public.price_rules (category, material, finish, rate_per_sq_ft, finish_surcharge_per_sq_ft, installation_per_opening, notes)
+values ('windows', 'Aluminium', null, null, null, null, '[Owner to fill in: rates]')
+on conflict on constraint price_rules_scope_unique do nothing;
+insert into public.price_rules (category, material, finish, rate_per_sq_ft, finish_surcharge_per_sq_ft, installation_per_opening, notes)
+values ('windows', 'uPVC', null, null, null, null, '[Owner to fill in: rates]')
+on conflict on constraint price_rules_scope_unique do nothing;
+insert into public.price_rules (category, material, finish, rate_per_sq_ft, finish_surcharge_per_sq_ft, installation_per_opening, notes)
+values ('doors', 'Aluminium', null, null, null, null, '[Owner to fill in: rates]')
+on conflict on constraint price_rules_scope_unique do nothing;
+insert into public.price_rules (category, material, finish, rate_per_sq_ft, finish_surcharge_per_sq_ft, installation_per_opening, notes)
+values ('doors', 'uPVC', null, null, null, null, '[Owner to fill in: rates]')
+on conflict on constraint price_rules_scope_unique do nothing;
+insert into public.price_rules (category, material, finish, rate_per_sq_ft, finish_surcharge_per_sq_ft, installation_per_opening, notes)
+values ('showers', 'Glass', null, null, null, null, '[Owner to fill in: rates]')
+on conflict on constraint price_rules_scope_unique do nothing;
+insert into public.price_rules (category, material, finish, rate_per_sq_ft, finish_surcharge_per_sq_ft, installation_per_opening, notes)
+values ('showers', 'uPVC', null, null, null, null, '[Owner to fill in: rates]')
+on conflict on constraint price_rules_scope_unique do nothing;
+insert into public.price_rules (category, material, finish, rate_per_sq_ft, finish_surcharge_per_sq_ft, installation_per_opening, notes)
+values ('railings', 'Glass + 316 stainless', null, null, null, null, '[Owner to fill in: rates]')
+on conflict on constraint price_rules_scope_unique do nothing;
+insert into public.price_rules (category, material, finish, rate_per_sq_ft, finish_surcharge_per_sq_ft, installation_per_opening, notes)
+values ('blinds', null, null, null, null, null, '[Owner to fill in: rates]')
+on conflict on constraint price_rules_scope_unique do nothing;
+insert into public.price_rules (category, material, finish, rate_per_sq_ft, finish_surcharge_per_sq_ft, installation_per_opening, notes)
+values ('commercial', 'Aluminium', null, null, null, null, '[Owner to fill in: rates]')
+on conflict on constraint price_rules_scope_unique do nothing;
+insert into public.price_rules (category, material, finish, rate_per_sq_ft, finish_surcharge_per_sq_ft, installation_per_opening, notes)
+values ('commercial', 'Aluminium + glass', null, null, null, null, '[Owner to fill in: rates]')
+on conflict on constraint price_rules_scope_unique do nothing;

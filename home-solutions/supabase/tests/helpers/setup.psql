@@ -1,0 +1,35 @@
+-- Shared test fixtures (included with \ir): staff users for every role across two branches.
+-- Users: owner, manager, branch manager (Negril), sales reps (Negril, Montego Bay),
+-- two installers, and one account that is not activated yet.
+insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authenticated', u.email, jsonb_build_object('name', u.name), now(), now()
+from (values
+  ('a0000000-0000-0000-0000-000000000001'::uuid, 'owner@test.local', 'Test Owner'),
+  ('a0000000-0000-0000-0000-000000000002'::uuid, 'manager@test.local', 'Test Manager'),
+  ('a0000000-0000-0000-0000-000000000003'::uuid, 'bm.negril@test.local', 'Test BM Negril'),
+  ('a0000000-0000-0000-0000-000000000004'::uuid, 'rep.negril@test.local', 'Test Rep Negril'),
+  ('a0000000-0000-0000-0000-000000000005'::uuid, 'rep.mobay@test.local', 'Test Rep MoBay'),
+  ('a0000000-0000-0000-0000-000000000006'::uuid, 'installer1@test.local', 'Test Installer 1'),
+  ('a0000000-0000-0000-0000-000000000007'::uuid, 'inactive@test.local', 'Test Inactive'),
+  ('a0000000-0000-0000-0000-000000000008'::uuid, 'installer2@test.local', 'Test Installer 2')
+) u(id, email, name);
+
+update public.staff s set role = v.role::public.staff_role, active = true,
+       branch_id = (select b.id from public.branches b where b.slug = v.branch)
+from (values
+  ('a0000000-0000-0000-0000-000000000001'::uuid, 'owner', null),
+  ('a0000000-0000-0000-0000-000000000002'::uuid, 'manager', null),
+  ('a0000000-0000-0000-0000-000000000003'::uuid, 'branch_manager', 'negril'),
+  ('a0000000-0000-0000-0000-000000000004'::uuid, 'sales_rep', 'negril'),
+  ('a0000000-0000-0000-0000-000000000005'::uuid, 'sales_rep', 'mobay'),
+  ('a0000000-0000-0000-0000-000000000006'::uuid, 'installer', 'negril'),
+  ('a0000000-0000-0000-0000-000000000008'::uuid, 'installer', 'negril')
+) v(id, role, branch)
+where s.id = v.id;
+
+-- Switch the session to a user (claims as PostgREST would set them). Call, then `set local role authenticated`.
+create or replace function pg_temp.as_user(p uuid) returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true);
+  select set_config('request.jwt.claim.sub', p::text, true);
+$$;
+grant execute on all functions in schema pg_temp to anon, authenticated;

@@ -37,5 +37,16 @@ values (${q(p.id)}, ${q(p.cat)}, ${q(p.material || null)}, ${q(p.name)}, ${q(p.s
 on conflict (slug) do nothing;\n`;
 });
 
+// Price rules: one row per made-to-measure category + material, every amount NULL
+// ([Owner to fill in]) so the dashboard can show exactly what still needs a rate.
+const scopes = new Map();
+B.products.forEach((p) => { if (!fixedSize(p)) scopes.set(`${p.cat}|${p.material || ""}`, [p.cat, p.material || null]); });
+out += "\n";
+for (const [cat, mat] of scopes.values()) {
+  out += `insert into public.price_rules (category, material, finish, rate_per_sq_ft, finish_surcharge_per_sq_ft, installation_per_opening, notes)
+values (${q(cat)}, ${q(mat)}, null, null, null, null, '[Owner to fill in: rates]')
+on conflict on constraint price_rules_scope_unique do nothing;\n`;
+}
+
 fs.writeFileSync(new URL("../supabase/seed.sql", import.meta.url), out);
-console.log(`seed.sql: ${B.branches.length} branches, ${B.products.length} products (${B.products.filter((p) => typeof p.priceJMD === "number").length} priced)`);
+console.log(`seed.sql: ${B.branches.length} branches, ${B.products.length} products, ${scopes.size} price-rule scopes (${B.products.filter((p) => typeof p.priceJMD === "number").length} priced)`);
