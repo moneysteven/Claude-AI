@@ -5,6 +5,8 @@ import "./styles/sections-entry.js";
 import { BUSINESS } from "./config.js";
 import * as motion from "./lib/motion.js";
 import * as quote from "./lib/quote.js";
+import * as backend from "./lib/backend.js";
+import { initAnalytics } from "./lib/analytics.js";
 
 const inits = import.meta.glob("./sections/*/index.js", { eager: true });
 
@@ -13,6 +15,14 @@ const ORDER = ["intro", "header", "hero", "catalogue", "finishes", "estimator", 
 const ctx = { B: BUSINESS, ...motion, quote };
 
 function boot() {
+  // Live data (prices, hours, branches) from the dashboard's database; the
+  // static build stays as rendered when the backend is off or unreachable.
+  if (backend.enabled) {
+    import("./lib/live.js")
+      .then((m) => m.load(BUSINESS, quote))
+      .then((applied) => { if (applied) requestAnimationFrame(() => motion.ScrollTrigger.refresh()); })
+      .catch((err) => console.warn("[live] using the built-in details", err));
+  }
   motion.initMotion();
   motion.initCursorLight(document);
   for (const name of ORDER) {
@@ -21,6 +31,7 @@ function boot() {
     try { mod.default(ctx); } catch (err) { console.error(`[${name}] init failed`, err); }
   }
   motion.ScrollTrigger.refresh();
+  initAnalytics(BUSINESS);
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

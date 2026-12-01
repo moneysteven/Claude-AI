@@ -13,10 +13,10 @@ const DAY = { sun: "Sunday", mon: "Monday", tue: "Tuesday", wed: "Wednesday", th
 /** "Nonpariel Road, Negril, Westmoreland" -> "Westmoreland" */
 const parish = (b) => b.address.split(",").pop().trim();
 
-export default function booking({ B, fmt, contact }) {
+export default function booking({ B, fmt, contact, backend }) {
   const closed = Object.keys(DAY).filter((k) => !B.hours[k]).map((k) => DAY[k]);
   const wa = contact.whatsappEnabled(B);
-  const viaEmail = !contact.formspreeEndpoint(B);
+  const viaEmail = !backend && !contact.formspreeEndpoint(B);
 
   return `<dialog class="bk" id="booking" aria-labelledby="bk-title" data-lenis-prevent>
   <div class="bk__panel">
@@ -71,6 +71,10 @@ export default function booking({ B, fmt, contact }) {
         </div>
       </div>
 
+      <div class="hp-field" aria-hidden="true">
+        <label for="bk-website">Leave this field empty</label>
+        <input id="bk-website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
       <p class="form-error" data-bk-error aria-live="assertive"></p>
       <div class="bk__actions">
         <button type="submit" class="btn btn--primary bk__submit"><span class="btn__label">Request site visit</span></button>

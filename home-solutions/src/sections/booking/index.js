@@ -2,6 +2,7 @@
 import { modal } from "../header/dialog.js";
 import { submitForm, waLink, whatsappEnabled } from "../../lib/contact.js";
 import { phoneDisplay } from "../../lib/format.js";
+import { enabled as backendOn, rpc, track } from "../../lib/backend.js";
 
 const KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -15,7 +16,14 @@ export default function initBooking(ctx) {
   const err = dlg.querySelector("[data-bk-error]");
   const date = form.elements.date;
   const dateErr = dlg.querySelector("#bk-date-err");
-  const closedDays = KEYS.map((k, i) => (B.hours[k] ? -1 : i)).filter((i) => i >= 0);
+  // Read B.hours each time: the live data (lib/live.js) may update them after load.
+  const closedDays = () => KEYS.map((k, i) => (B.hours[k] ? -1 : i)).filter((i) => i >= 0);
+  window.addEventListener("site:data", () => {
+    const hint = dlg.querySelector("#bk-date-hint");
+    const names = closedDays().map((i) => DAY[i] + "s");
+    if (hint) hint.textContent = names.length ? `We're closed on ${names.join(" and ")}.` : "";
+    if (date.value) checkDate();
+  });
 
   // Today in Jamaica time as YYYY-MM-DD (en-CA formats ISO-like).
   const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: B.hours.tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -51,7 +59,7 @@ export default function initBooking(ctx) {
     if (date.value) {
       const d = new Date(date.value + "T12:00:00Z");
       if (date.min && date.value < date.min) msg = "Please choose today or a later date.";
-      else if (closedDays.includes(d.getUTCDay())) msg = `We don't do visits on ${DAY[d.getUTCDay()]}s, please pick another day.`;
+      else if (closedDays().includes(d.getUTCDay())) msg = `We don't do visits on ${DAY[d.getUTCDay()]}s, please pick another day.`;
     }
     date.setCustomValidity(msg);
     dateErr.textContent = msg;
@@ -79,6 +87,11 @@ export default function initBooking(ctx) {
       name: f.name.value.trim(), phone: f.phone.value.trim(), branch: branch?.name || "",
       date: date.value, time: f.slot.value, needs: needs.join(", "), notes: f.notes.value.trim(),
     };
+    const payload = {
+      name: fields.name, phone: fields.phone, branch: branch?.id || "", preferred_date: date.value,
+      slot: String(fields.time).toLowerCase(), notes: fields.notes, honeypot: f.website?.value || "",
+      needs: [...form.querySelectorAll("input[name=needs]:checked")].map((c) => c.value),
+    };
     const text = [
       `Hi ${B.name}, I'd like to book a free site visit.`,
       "",
@@ -89,7 +102,7 @@ export default function initBooking(ctx) {
       needs.length ? `I need: ${fields.needs}` : "",
       fields.notes ? `Notes: ${fields.notes}` : "",
     ].filter((l, i) => l || i === 1).join("\n");
-    return { fields, text };
+    return { fields, text, payload };
   }
 
   function validate() {
@@ -108,13 +121,41 @@ export default function initBooking(ctx) {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!validate()) return;
-    const { fields, text } = collect();
+    const { fields, text, payload } = collect();
     const btn = form.querySelector(".bk__submit");
     btn.disabled = true;
-    const res = await submitForm(B, { subject: `Site visit request: ${fields.name} (${fields.branch})`, fields, text });
+    btn.setAttribute("aria-busy", "true");
+    let res = null;
+    if (backendOn) {
+      try {
+        await rpc("submit_site_visit", { payload });
+        res = { method: "backend", ok: true };
+      } catch (ex) {
+        if (ex.user) {
+          // Validation / rate-limit message from the database, ready to show.
+          btn.disabled = false;
+          btn.removeAttribute("aria-busy");
+          return serverError(ex.message);
+        }
+        // Unreachable: fall back to the prefilled email below.
+      }
+    }
+    if (!res) res = await submitForm(B, { subject: `Site visit request: ${fields.name} (${fields.branch})`, fields, text });
     btn.disabled = false;
+    btn.removeAttribute("aria-busy");
+    track("visit_booked", { branch: payload.branch, method: res.method });
     success(res, fields);
   });
+
+  /** Show a database message on the form and focus the field it is about. */
+  function serverError(msg) {
+    const f = form.elements;
+    const field = /date|day|month|sunday|visits on/i.test(msg) ? date : /name/i.test(msg) && !/phone/i.test(msg) ? f.name : /phone/i.test(msg) ? f.phone : /branch/i.test(msg) ? f.branch : null;
+    if (field === date) { dateErr.textContent = msg; date.setAttribute("aria-invalid", "true"); }
+    else if (field) field.setAttribute("aria-invalid", "true");
+    err.textContent = msg;
+    field?.focus();
+  }
 
   const waBtn = dlg.querySelector("[data-bk-wa]");
   if (waBtn && whatsappEnabled(B)) waBtn.addEventListener("click", () => {
@@ -129,7 +170,7 @@ export default function initBooking(ctx) {
     const phone = branch?.phones[0] ? ` or call ${branch.name} on ${phoneDisplay(branch.phones[0])}` : "";
     const textEl = dlg.querySelector("[data-bk-done-text]");
     const mail = dlg.querySelector("[data-bk-mail]");
-    if (res.method === "formspree") {
+    if (res.method === "formspree" || res.method === "backend") {
       dlg.querySelector("[data-bk-done-title]").textContent = "Request sent";
       textEl.textContent = `Thanks, ${fields.name}. We'll contact you on ${fields.phone} to confirm your visit.`;
       mail.hidden = true;
