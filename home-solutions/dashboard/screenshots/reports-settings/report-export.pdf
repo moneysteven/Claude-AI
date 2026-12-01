@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 20208 >>
+<< /Length 20207 >>
 stream
 0.09 0.14 0.2 rg
 41.4 785.89 m
@@ -327,10 +327,10 @@ BT 0.05 0.44 0.61 rg /F2 9 Tf 40 729.89 Td (KEY FIGURES) Tj ET
 BT 1 1 1 rg /F2 7.5 Tf 46 709.89 Td (MEASURE) Tj ET
 BT 1 1 1 rg /F2 7.5 Tf 524.42 709.89 Td (VALUE) Tj ET
 BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 692.89 Td (Quotes created) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 692.89 Td (0) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 692.89 Td (2) Tj ET
 0.95 0.96 0.97 rg 40 671.89 515.28 16 re f
 BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 676.89 Td (Quote conversion \(accepted of quotes created\)) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 511.49 676.89 Td (\227 \(0 of 0\)) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 507.71 676.89 Td (0% \(0 of 2\)) Tj ET
 BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 660.89 Td (Average first response) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 540.78 660.89 Td (\227) Tj ET
 0.95 0.96 0.97 rg 40 639.89 515.28 16 re f
@@ -414,7 +414,7 @@ BT 0.23 0.27 0.33 rg /F1 8.5 Tf 430.89 324.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 508.18 324.89 Td (JMD $0.00) Tj ET
 0.95 0.96 0.97 rg 40 303.89 515.28 16 re f
 BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 308.89 Td (Falmouth) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 199.32 308.89 Td (0) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 199.32 308.89 Td (2) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 240.54 308.89 Td (0) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 303.75 308.89 Td (\227) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 377.7 308.89 Td (TBC) Tj ET
@@ -450,9 +450,9 @@ BT 1 1 1 rg /F2 7.5 Tf 285.73 221.89 Td (QUOTES) Tj ET
 BT 1 1 1 rg /F2 7.5 Tf 447.13 221.89 Td (VALUE) Tj ET
 BT 1 1 1 rg /F2 7.5 Tf 533.87 221.89 Td (TBC) Tj ET
 BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 204.89 Td (New) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 312.68 204.89 Td (0) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 312.68 204.89 Td (2) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 454.99 204.89 Td (TBC) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 204.89 Td (0) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 204.89 Td (2) Tj ET
 0.95 0.96 0.97 rg 40 183.89 515.28 16 re f
 BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 188.89 Td (Measuring) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 312.68 188.89 Td (0) Tj ET
@@ -473,12 +473,12 @@ BT 0.05 0.44 0.61 rg /F2 9 Tf 40 137.89 Td (WEBSITE FUNNEL \(VISITS ARE SITE-WID
 BT 1 1 1 rg /F2 7.5 Tf 46 117.89 Td (MEASURE) Tj ET
 BT 1 1 1 rg /F2 7.5 Tf 524.42 117.89 Td (VALUE) Tj ET
 BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 100.89 Td (Visits \(browser sessions\)) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 100.89 Td (8) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 539.83 100.89 Td (23) Tj ET
 0.95 0.96 0.97 rg 40 79.89 515.28 16 re f
 BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 84.89 Td (Added to quote) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 84.89 Td (4) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 84.89 Td (7) Tj ET
 BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 68.89 Td (Quote sent) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 68.89 Td (0) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 68.89 Td (2) Tj ET
 0.86 0.88 0.9 RG 0.5 w 40 40 m 555.28 40 l S
 BT 0.36 0.39 0.45 rg /F1 7.5 Tf 40 26 Td (Home Solutions & Hardware Ltd \267 info@homesolutionsjm.com) Tj ET
 BT 0.36 0.39 0.45 rg /F1 7.5 Tf 516.92 26 Td (Page 1 of 2) Tj ET
@@ -488,7 +488,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 7510 >>
+<< /Length 7720 >>
 stream
 0.09 0.14 0.2 rg 40 773.89 515.28 18 re f
 BT 1 1 1 rg /F2 7.5 Tf 46 779.89 Td (MEASURE) Tj ET
@@ -497,7 +497,7 @@ BT 1 1 1 rg /F2 7.5 Tf 524.42 779.89 Td (VALUE) Tj ET
 BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 762.89 Td (Accepted) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 762.89 Td (0) Tj ET
 BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 746.89 Td (Visits booked) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 746.89 Td (0) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 746.89 Td (2) Tj ET
 0.95 0.96 0.97 rg 40 725.89 515.28 16 re f
 BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 730.89 Td (Call / WhatsApp / Directions taps) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 520.93 730.89 Td (4 / 0 / 0) Tj ET
@@ -507,108 +507,111 @@ BT 0.05 0.44 0.61 rg /F2 9 Tf 40 711.89 Td (TOP PRODUCTS REQUESTED ON THE WEBSIT
 BT 1 1 1 rg /F2 7.5 Tf 46 691.89 Td (PRODUCT) Tj ET
 BT 1 1 1 rg /F2 7.5 Tf 356.29 691.89 Td (QTY REQUESTED) Tj ET
 BT 1 1 1 rg /F2 7.5 Tf 491.92 691.89 Td (ADD TO QUOTE) Tj ET
-BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 674.89 Td (6-Panel Steel Door 36"\32780" \(Bronze\)) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 415.73 674.89 Td (0) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 674.89 Td (4) Tj ET
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 674.89 Td (Friction Casement) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 415.73 674.89 Td (2) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 674.89 Td (7) Tj ET
 0.95 0.96 0.97 rg 40 653.89 515.28 16 re f
-BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 658.89 Td (Friction Casement) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 415.73 658.89 Td (0) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 658.89 Td (4) Tj ET
-0.86 0.88 0.9 RG 0.5 w 40 653.89 m 555.28 653.89 l S
-BT 0.05 0.44 0.61 rg /F2 9 Tf 40 639.89 Td (TOP FINISHES) Tj ET
-0.09 0.14 0.2 rg 40 613.89 515.28 18 re f
-BT 1 1 1 rg /F2 7.5 Tf 46 619.89 Td (FINISH) Tj ET
-BT 1 1 1 rg /F2 7.5 Tf 356.29 619.89 Td (QTY REQUESTED) Tj ET
-BT 1 1 1 rg /F2 7.5 Tf 499.69 619.89 Td (FINISH PICKS) Tj ET
-BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 602.89 Td (Bronze) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 415.73 602.89 Td (0) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 602.89 Td (4) Tj ET
-0.86 0.88 0.9 RG 0.5 w 40 597.89 m 555.28 597.89 l S
-BT 0.05 0.44 0.61 rg /F2 9 Tf 40 583.89 Td (LOST REASONS) Tj ET
-0.09 0.14 0.2 rg 40 557.89 515.28 18 re f
-BT 1 1 1 rg /F2 7.5 Tf 46 563.89 Td (REASON) Tj ET
-BT 1 1 1 rg /F2 7.5 Tf 517.61 563.89 Td (QUOTES) Tj ET
-BT 0.36 0.39 0.45 rg /F1 8.5 Tf 46 545.89 Td (Nothing recorded in this range.) Tj ET
-BT 0.05 0.44 0.61 rg /F2 9 Tf 40 529.89 Td (INSTALLER PRODUCTIVITY) Tj ET
-0.09 0.14 0.2 rg 40 503.89 515.28 18 re f
-BT 1 1 1 rg /F2 7.5 Tf 46 509.89 Td (INSTALLER) Tj ET
-BT 1 1 1 rg /F2 7.5 Tf 254.44 509.89 Td (VISITS DONE) Tj ET
-BT 1 1 1 rg /F2 7.5 Tf 341.47 509.89 Td (MEASURED) Tj ET
-BT 1 1 1 rg /F2 7.5 Tf 430.73 509.89 Td (INSTALLS) Tj ET
-BT 1 1 1 rg /F2 7.5 Tf 507.2 509.89 Td (NO-SHOWS) Tj ET
-BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 492.89 Td (Foundation Test Installer) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 297.22 492.89 Td (0) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 379.66 492.89 Td (0) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 462.11 492.89 Td (0) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 492.89 Td (0) Tj ET
-0.86 0.88 0.9 RG 0.5 w 40 487.89 m 555.28 487.89 l S
-BT 0.05 0.44 0.61 rg /F2 9 Tf 40 473.89 Td (END-OF-DAY CLOSE \267 1 DEC 2026) Tj ET
-0.09 0.14 0.2 rg 40 447.89 515.28 18 re f
-BT 1 1 1 rg /F2 7.5 Tf 46 453.89 Td (BRANCH) Tj ET
-BT 1 1 1 rg /F2 7.5 Tf 204.8 453.89 Td (SALES) Tj ET
-BT 1 1 1 rg /F2 7.5 Tf 269.17 453.89 Td (DEPOSITS) Tj ET
-BT 1 1 1 rg /F2 7.5 Tf 337.83 453.89 Td (REFUNDS) Tj ET
-BT 1 1 1 rg /F2 7.5 Tf 397.92 453.89 Td (EXPECTED CASH) Tj ET
-BT 1 1 1 rg /F2 7.5 Tf 510.67 453.89 Td (VARIANCE) Tj ET
-BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 436.89 Td (Negril \(Head Office\)) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 167.43 436.89 Td (JMD $12,800.00) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 266 436.89 Td (JMD $0.00) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 332.98 436.89 Td (JMD $0.00) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 399.31 436.89 Td (JMD $17,800.00) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 488.8 436.89 Td (-JMD $6,500.00) Tj ET
-0.95 0.96 0.97 rg 40 415.89 515.28 16 re f
-BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 420.89 Td (Savanna-la-Mar) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 188.71 420.89 Td (JMD $0.00) Tj ET
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 658.89 Td (6-Panel Steel Door 32"\32780" \(White\)) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 415.73 658.89 Td (2) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 658.89 Td (2) Tj ET
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 642.89 Td (6-Panel Steel Door 36"\32780" \(Bronze\)) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 415.73 642.89 Td (0) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 642.89 Td (4) Tj ET
+0.86 0.88 0.9 RG 0.5 w 40 637.89 m 555.28 637.89 l S
+BT 0.05 0.44 0.61 rg /F2 9 Tf 40 623.89 Td (TOP FINISHES) Tj ET
+0.09 0.14 0.2 rg 40 597.89 515.28 18 re f
+BT 1 1 1 rg /F2 7.5 Tf 46 603.89 Td (FINISH) Tj ET
+BT 1 1 1 rg /F2 7.5 Tf 356.29 603.89 Td (QTY REQUESTED) Tj ET
+BT 1 1 1 rg /F2 7.5 Tf 499.69 603.89 Td (FINISH PICKS) Tj ET
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 586.89 Td (Bronze) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 415.73 586.89 Td (2) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 586.89 Td (7) Tj ET
+0.86 0.88 0.9 RG 0.5 w 40 581.89 m 555.28 581.89 l S
+BT 0.05 0.44 0.61 rg /F2 9 Tf 40 567.89 Td (LOST REASONS) Tj ET
+0.09 0.14 0.2 rg 40 541.89 515.28 18 re f
+BT 1 1 1 rg /F2 7.5 Tf 46 547.89 Td (REASON) Tj ET
+BT 1 1 1 rg /F2 7.5 Tf 517.61 547.89 Td (QUOTES) Tj ET
+BT 0.36 0.39 0.45 rg /F1 8.5 Tf 46 529.89 Td (Nothing recorded in this range.) Tj ET
+BT 0.05 0.44 0.61 rg /F2 9 Tf 40 513.89 Td (INSTALLER PRODUCTIVITY) Tj ET
+0.09 0.14 0.2 rg 40 487.89 515.28 18 re f
+BT 1 1 1 rg /F2 7.5 Tf 46 493.89 Td (INSTALLER) Tj ET
+BT 1 1 1 rg /F2 7.5 Tf 254.44 493.89 Td (VISITS DONE) Tj ET
+BT 1 1 1 rg /F2 7.5 Tf 341.47 493.89 Td (MEASURED) Tj ET
+BT 1 1 1 rg /F2 7.5 Tf 430.73 493.89 Td (INSTALLS) Tj ET
+BT 1 1 1 rg /F2 7.5 Tf 507.2 493.89 Td (NO-SHOWS) Tj ET
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 476.89 Td (Foundation Test Installer) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 297.22 476.89 Td (0) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 379.66 476.89 Td (0) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 462.11 476.89 Td (0) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 544.55 476.89 Td (0) Tj ET
+0.86 0.88 0.9 RG 0.5 w 40 471.89 m 555.28 471.89 l S
+BT 0.05 0.44 0.61 rg /F2 9 Tf 40 457.89 Td (END-OF-DAY CLOSE \267 1 DEC 2026) Tj ET
+0.09 0.14 0.2 rg 40 431.89 515.28 18 re f
+BT 1 1 1 rg /F2 7.5 Tf 46 437.89 Td (BRANCH) Tj ET
+BT 1 1 1 rg /F2 7.5 Tf 204.8 437.89 Td (SALES) Tj ET
+BT 1 1 1 rg /F2 7.5 Tf 269.17 437.89 Td (DEPOSITS) Tj ET
+BT 1 1 1 rg /F2 7.5 Tf 337.83 437.89 Td (REFUNDS) Tj ET
+BT 1 1 1 rg /F2 7.5 Tf 397.92 437.89 Td (EXPECTED CASH) Tj ET
+BT 1 1 1 rg /F2 7.5 Tf 510.67 437.89 Td (VARIANCE) Tj ET
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 420.89 Td (Negril \(Head Office\)) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 167.43 420.89 Td (JMD $12,800.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 266 420.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 332.98 420.89 Td (JMD $0.00) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 422.47 420.89 Td (No drawer) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 540.78 420.89 Td (\227) Tj ET
-BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 404.89 Td (Montego Bay) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 167.43 404.89 Td (JMD $44,000.00) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 399.31 420.89 Td (JMD $17,800.00) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 488.8 420.89 Td (-JMD $6,500.00) Tj ET
+0.95 0.96 0.97 rg 40 399.89 515.28 16 re f
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 404.89 Td (Savanna-la-Mar) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 188.71 404.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 266 404.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 332.98 404.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 422.47 404.89 Td (No drawer) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 540.78 404.89 Td (\227) Tj ET
-0.95 0.96 0.97 rg 40 383.89 515.28 16 re f
-BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 388.89 Td (Lucea) Tj ET
-BT 0.23 0.27 0.33 rg /F1 8.5 Tf 188.71 388.89 Td (JMD $0.00) Tj ET
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 388.89 Td (Montego Bay) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 167.43 388.89 Td (JMD $44,000.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 266 388.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 332.98 388.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 422.47 388.89 Td (No drawer) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 540.78 388.89 Td (\227) Tj ET
-BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 372.89 Td (Green Island) Tj ET
+0.95 0.96 0.97 rg 40 367.89 515.28 16 re f
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 372.89 Td (Lucea) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 188.71 372.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 266 372.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 332.98 372.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 422.47 372.89 Td (No drawer) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 540.78 372.89 Td (\227) Tj ET
-0.95 0.96 0.97 rg 40 351.89 515.28 16 re f
-BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 356.89 Td (Falmouth) Tj ET
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 356.89 Td (Green Island) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 188.71 356.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 266 356.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 332.98 356.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 422.47 356.89 Td (No drawer) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 540.78 356.89 Td (\227) Tj ET
-BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 340.89 Td (Ocho Rios) Tj ET
+0.95 0.96 0.97 rg 40 335.89 515.28 16 re f
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 340.89 Td (Falmouth) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 188.71 340.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 266 340.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 332.98 340.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 422.47 340.89 Td (No drawer) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 540.78 340.89 Td (\227) Tj ET
-0.95 0.96 0.97 rg 40 319.89 515.28 16 re f
-BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 324.89 Td (Mandeville) Tj ET
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 324.89 Td (Ocho Rios) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 188.71 324.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 266 324.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 332.98 324.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 422.47 324.89 Td (No drawer) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 540.78 324.89 Td (\227) Tj ET
-BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 308.89 Td (Santa Cruz) Tj ET
+0.95 0.96 0.97 rg 40 303.89 515.28 16 re f
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 308.89 Td (Mandeville) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 188.71 308.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 266 308.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 332.98 308.89 Td (JMD $0.00) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 422.47 308.89 Td (No drawer) Tj ET
 BT 0.23 0.27 0.33 rg /F1 8.5 Tf 540.78 308.89 Td (\227) Tj ET
-0.86 0.88 0.9 RG 0.5 w 40 303.89 m 555.28 303.89 l S
+BT 0.09 0.14 0.2 rg /F2 8.5 Tf 46 292.89 Td (Santa Cruz) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 188.71 292.89 Td (JMD $0.00) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 266 292.89 Td (JMD $0.00) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 332.98 292.89 Td (JMD $0.00) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 422.47 292.89 Td (No drawer) Tj ET
+BT 0.23 0.27 0.33 rg /F1 8.5 Tf 540.78 292.89 Td (\227) Tj ET
+0.86 0.88 0.9 RG 0.5 w 40 287.89 m 555.28 287.89 l S
 0.86 0.88 0.9 RG 0.5 w 40 40 m 555.28 40 l S
 BT 0.36 0.39 0.45 rg /F1 7.5 Tf 40 26 Td (Home Solutions & Hardware Ltd \267 info@homesolutionsjm.com) Tj ET
 BT 0.36 0.39 0.45 rg /F1 7.5 Tf 516.92 26 Td (Page 2 of 2) Tj ET
@@ -628,12 +631,12 @@ xref
 0000000127 00000 n 
 0000000224 00000 n 
 0000000326 00000 n 
-0000020587 00000 n 
-0000020729 00000 n 
-0000028291 00000 n 
-0000028433 00000 n 
+0000020586 00000 n 
+0000020728 00000 n 
+0000028500 00000 n 
+0000028642 00000 n 
 trailer
 << /Size 10 /Root 1 0 R /Info 9 0 R >>
 startxref
-28577
+28786
 %%EOF

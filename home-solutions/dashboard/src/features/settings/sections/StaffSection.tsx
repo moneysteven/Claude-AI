@@ -127,7 +127,7 @@ export function StaffSection() {
               : q.isPending ? <TableSkeleton rows={4} cols={5} />
               : !others.length ? <EmptyState compact icon={Users} title="No active staff yet">Activate a sign-up above to add them to the team.</EmptyState>
               : (
-                <Table caption="Staff" className="-mx-5 w-[calc(100%+40px)]">
+                <Table caption="Staff" className="-mx-5 !w-[calc(100%+40px)] max-w-none">
                   <THead><Tr><Th>Person</Th><Th>Role</Th><Th>Home branch</Th><Th>Status</Th><Th><span className="sr-only">Actions</span></Th></Tr></THead>
                   <TBody>
                     {others.map((s) => (

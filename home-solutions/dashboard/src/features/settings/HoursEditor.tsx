@@ -18,7 +18,7 @@ export function HoursEditor({ value, onChange, disabled, error, legend = "Openin
         {DAYS.map((d) => {
           const v = value[d];
           return (
-            <div key={d} className={cn("grid grid-cols-[minmax(92px,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2 sm:grid-cols-[130px_110px_minmax(0,1fr)]", disabled && "opacity-60")}>
+            <div key={d} data-day={d} className={cn("grid grid-cols-[minmax(92px,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-2 sm:grid-cols-[130px_110px_minmax(0,1fr)]", disabled && "opacity-60")}>
               <span className="font-semibold text-ink">{DAY_LABEL[d]}</span>
               <label className="flex min-h-touch cursor-pointer items-center gap-2 text-[14.5px]">
                 <input type="checkbox" className="size-5 accent-[#0E6F9C]" checked={Boolean(v)}

@@ -81,7 +81,7 @@ export function BranchesTable({ rows, loading }: { rows: BranchRow[] | undefined
   if (!rows?.length) return <EmptyState compact title="No branches to compare">Pick “All branches” at the top left to compare branches.</EmptyState>;
   const total = rows.reduce((a, r) => ({ quotes: a.quotes + r.quotes, accepted: a.accepted + r.accepted, deposits: a.deposits + r.deposits, counter: a.counter + r.counter_sales }), { quotes: 0, accepted: 0, deposits: 0, counter: 0 });
   return (
-    <Table caption="Figures by branch for the chosen dates" className="-mx-5 w-[calc(100%+40px)]">
+    <Table caption="Figures by branch for the chosen dates" className="-mx-5 !w-[calc(100%+40px)] max-w-none">
       <THead><Tr><Th>Branch</Th><Th numeric>Quotes</Th><Th numeric>Conversion</Th><Th numeric>Avg response</Th><Th numeric>Accepted value</Th><Th numeric>Deposits</Th><Th numeric>Counter sales</Th></Tr></THead>
       <TBody>
         {rows.map((r) => (
@@ -118,7 +118,7 @@ export function InstallersTable({ rows, loading }: { rows: InstallerRow[] | unde
     );
   }
   return (
-    <Table caption="Installer productivity for the chosen dates" className="-mx-5 w-[calc(100%+40px)]">
+    <Table caption="Installer productivity for the chosen dates" className="-mx-5 !w-[calc(100%+40px)] max-w-none">
       <THead><Tr><Th>Installer</Th><Th numeric>Visits done</Th><Th numeric>Openings measured</Th><Th numeric>Installs</Th><Th numeric>No-shows</Th><Th numeric>Snagging now</Th></Tr></THead>
       <TBody>
         {rows.map((r) => (
@@ -148,7 +148,7 @@ export function DayCloseCard({ data, loading, error, day, onDay, maxDay, canClos
         : loading && !data ? <TableSkeleton rows={4} cols={8} />
         : !data?.branches.length ? <EmptyState compact icon={CalendarCheck} title="No branch to show">Pick a branch at the top left.</EmptyState>
         : (
-          <Table caption="End-of-day close per branch" className="-mx-5 w-[calc(100%+40px)]">
+          <Table caption="End-of-day close per branch" className="-mx-5 !w-[calc(100%+40px)] max-w-none">
             <THead>
               <Tr><Th>Branch</Th><Th numeric>Sales</Th><Th numeric>Deposits</Th><Th numeric>Balances</Th><Th numeric>Refunds</Th>
                 <Th>Money in by method</Th>

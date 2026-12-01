@@ -90,7 +90,7 @@ async function shot(page, name, full = true) {
     const dayName = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" }[dow];
     const site = await ctx.newPage();
     const badge = async () => {
-      await site.goto(`${SITE}/#branches`); await site.waitForLoadState("networkidle"); await wait(2500);
+      await site.goto(`${SITE}/#branches`); await site.reload(); await site.waitForLoadState("networkidle"); await wait(2500);
       return site.locator('[data-br-card="lucea"] [data-br-status]').first().textContent();
     };
     const before = await badge();
@@ -110,14 +110,13 @@ async function shot(page, name, full = true) {
     const closed = await setLucea(async () => {
       const own = page.getByLabel("This branch has its own hours");
       if (!(await own.isChecked())) await own.check();
-      const box = page.locator("fieldset", { hasText: "Lucea hours" }).locator("div", { hasText: dayName }).locator('input[type="checkbox"]').first();
+      const box = page.locator(`fieldset [data-day="${dow}"] input[type="checkbox"]`);
       if (await box.isChecked()) await box.uncheck();
       await shot(page, "settings-branches-edit-1440.png", false);
     }, "today closed");
     // 2) Today open 00:00 – 23:45.
     const open = await setLucea(async () => {
-      const row = page.locator("fieldset", { hasText: "Lucea hours" }).locator("div", { hasText: dayName }).first();
-      await row.locator('input[type="checkbox"]').first().check();
+      await page.locator(`fieldset [data-day="${dow}"] input[type="checkbox"]`).check();
       await page.getByLabel(`${dayName} opens`).fill("00:00");
       await page.getByLabel(`${dayName} closes`).fill("23:45");
     }, "today open 00:00-23:45");

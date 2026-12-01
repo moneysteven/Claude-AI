@@ -1,14 +1,14 @@
 ﻿Home Solutions report,All branches,2026-11-02,2026-12-01,All money in JMD
 
 Measure,Value
-Quotes created,0
-Website quotes,0
+Quotes created,2
+Website quotes,2
 Accepted (of quotes created),0
 Lost (of quotes created),0
-Quote conversion %,
+Quote conversion %,0.0
 Average response (minutes),
 Median response (minutes),
-Waiting for a first reply,0
+Waiting for a first reply,2
 Accepted in range (count),0
 Accepted value,
 Deposits,0
@@ -51,10 +51,10 @@ Day,Quotes created,Accepted value,Deposits,Counter sales
 2026-11-28,0,0,0,0
 2026-11-29,0,0,0,0
 2026-11-30,0,0,0,0
-2026-12-01,0,0,0,56800
+2026-12-01,2,0,0,56800
 
 Open pipeline status,Quotes,Value,Unpriced (TBC)
-New,0,,0
+New,2,,2
 Measuring,0,,0
 Pricing,0,,0
 Sent,0,,0
@@ -65,27 +65,28 @@ Savanna-la-Mar,0,0,,,0,0
 Montego Bay,0,0,,,0,44000
 Lucea,0,0,,,0,0
 Green Island,0,0,,,0,0
-Falmouth,0,0,,,0,0
+Falmouth,2,0,,,0,0
 Ocho Rios,0,0,,,0,0
 Mandeville,0,0,,,0,0
 Santa Cruz,0,0,,,0,0
 
 Website funnel (site-wide visits),Count
-Visits (browser sessions),8
-Added to quote,4
-Quote sent,0
+Visits (browser sessions),23
+Added to quote,7
+Quote sent,2
 Accepted,0
-Visits booked,0
+Visits booked,2
 Call taps,4
 WhatsApp taps,0
 Directions taps,0
 
 Top products (website),Quantity requested,Quote lines,Add to quote taps
+Friction Casement,2,2,7
+6-Panel Steel Door 32″×80″ (White),2,2,2
 6-Panel Steel Door 36″×80″ (Bronze),0,0,4
-Friction Casement,0,0,4
 
 Top finishes (website),Quantity requested,Finish picks
-Bronze,0,4
+Bronze,2,7
 
 Lost reason,Quotes
 
