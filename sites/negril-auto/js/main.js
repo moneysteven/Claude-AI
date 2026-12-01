@@ -4,18 +4,18 @@
    Hours: 24h "HH:MM" pairs per day, e.g. mon: [['08:00','17:00']]. Empty [] = closed. Leave all empty to hide hours.
    ========================================================================== */
 const BIZ = {
-  // Source: Negril Auto's own website listing and Facebook page (Dec 2026). Saturday hours differ between sources.
+  // Source: credits.md supplied with the client's media (their archived website, Google listing, Trade Board list), Dec 2026.
   name: 'Negril Auto',
   tz: 'America/Jamaica',
   phone: '(876) 955-7861', tel: '18769557861',
-  phone2: '(876) 542-3007', tel2: '18765423007',
-  whatsapp: '',                       // TODO: digits only, e.g. '18765551234' (turns on WhatsApp buttons and the quote form)
-  email: '',                          // TODO
+  phone2: '', tel2: '',               // 876-542-3007 appeared only on third-party ads, so it is not shown
+  whatsapp: '',                       // TODO: digits only, e.g. '18765551234' (adds WhatsApp buttons)
+  email: 'info@negrilauto.com',
   address: 'Bay Road, Little London, Westmoreland, Jamaica',
-  mapQuery: 'Negril Auto, Bay Road, Little London, Jamaica',
+  mapQuery: '18.237612,-78.198419',   // Google plus code 6RQ2+2JW
   hours: { mon: [['09:00', '17:00']], tue: [['09:00', '17:00']], wed: [['09:00', '17:00']], thu: [['09:00', '17:00']], fri: [['09:00', '17:00']],
-           sat: 'Call to confirm', sun: [] },   // TODO: confirm Saturday (their website says weekdays, a directory says Mon-Sat 9-5)
-  socials: { instagram: '', facebook: 'https://www.facebook.com/negrilauto/', tiktok: '' },
+           sat: [['09:00', '17:00']], sun: [] },
+  socials: { instagram: 'https://www.instagram.com/negrilauto/', facebook: 'https://www.facebook.com/negrilauto', tiktok: '' },
   // Catalog: a starter list of common part types, grouped by department. No prices (ask for a quote).
   // TODO: confirm with the client what they stock. Add `price: 'JMD $...'` to show a price instead of the Ask button.
   catalog: [
@@ -30,17 +30,21 @@ const BIZ = {
     { name: 'Tail Lights', desc: 'Rear light housings and lenses.', category: 'Lighting' },
     { name: 'Fog Lights', desc: 'Extra light for rain and low visibility.', category: 'Lighting' },
     { name: 'Signal & Indicator Bulbs', desc: 'Small bulbs for signals, brake lights and more.', category: 'Lighting' },
-    { name: 'Shock Absorbers & Struts', desc: 'Ride control for a smoother, safer drive.', category: 'Suspension', tag: 'Popular' },
-    { name: 'Coil Springs', desc: 'Restore ride height and support.', category: 'Suspension' },
-    { name: 'Control Arms & Bushings', desc: 'Keep your wheels aligned and the ride tight.', category: 'Suspension' },
-    { name: 'Ball Joints & Tie Rod Ends', desc: 'Steering and suspension joints.', category: 'Suspension' },
-    { name: 'Sway Bar Links', desc: 'Less body roll through the corners.', category: 'Suspension' },
-    { name: 'Wheel Bearings & Hubs', desc: 'Quiet, smooth-rolling wheels.', category: 'Suspension' },
+    { name: 'Hino Ranger Power Steering Pump', desc: 'Power steering pump for the Hino Ranger. Photos above.', category: 'Steering & Suspension', tag: 'Recently listed' },
+    { name: 'Shock Absorbers & Struts', desc: 'Ride control for a smoother, safer drive.', category: 'Steering & Suspension', tag: 'Popular' },
+    { name: 'Coil Springs', desc: 'Restore ride height and support.', category: 'Steering & Suspension' },
+    { name: 'Control Arms & Bushings', desc: 'Keep your wheels aligned and the ride tight.', category: 'Steering & Suspension' },
+    { name: 'Ball Joints & Tie Rod Ends', desc: 'Steering and suspension joints.', category: 'Steering & Suspension' },
+    { name: 'Sway Bar Links', desc: 'Less body roll through the corners.', category: 'Steering & Suspension' },
+    { name: 'Wheel Bearings & Hubs', desc: 'Quiet, smooth-rolling wheels.', category: 'Steering & Suspension' },
+    { name: 'Hino Ranger Gearbox', desc: 'Listed as J05D / J07E. Photo above.', category: 'Drivetrain', tag: 'Recently listed' },
+    { name: 'Gearboxes', desc: 'Gearboxes for cars, vans and trucks. Ask for your model.', category: 'Drivetrain' },
     { name: 'Brake Pads & Shoes', desc: 'Stopping power for front and rear.', category: 'Brakes', tag: 'Popular' },
     { name: 'Rotors & Drums', desc: 'Smooth, even braking surfaces.', category: 'Brakes' },
     { name: 'Calipers', desc: 'Calipers and caliper parts.', category: 'Brakes' },
     { name: 'Brake Hoses & Lines', desc: 'Keep brake fluid where it belongs.', category: 'Brakes' },
     { name: 'Car Batteries', desc: 'Reliable starts, every morning.', category: 'Electrical', tag: 'Popular' },
+    { name: '4HL1 Alternator', desc: 'Alternator for the 4HL1 engine. Photos above.', category: 'Electrical', tag: 'Recently listed' },
     { name: 'Alternators & Starters', desc: 'Charging and starting system parts.', category: 'Electrical' },
     { name: 'Sensors', desc: 'Oxygen, ABS, temperature and other sensors.', category: 'Electrical' },
     { name: 'Fuses, Relays & Switches', desc: 'Small parts that keep circuits running.', category: 'Electrical' },
@@ -51,6 +55,8 @@ const BIZ = {
     { name: 'Radiators & Hoses', desc: 'Cooling system parts and hoses.', category: 'Cooling & Exhaust' },
     { name: 'Cooling Fans', desc: 'Radiator and condenser fans.', category: 'Cooling & Exhaust' },
     { name: 'Mufflers & Exhaust Pipes', desc: 'Exhaust parts and pipes.', category: 'Cooling & Exhaust' },
+    { name: 'Nose Cuts', desc: 'Complete front-end sections, for example for the Toyota Hiace.', category: 'Body & Exterior' },
+    { name: 'Bonnets & Bumpers', desc: 'Front-end body panels.', category: 'Body & Exterior' },
     { name: 'Side Mirrors', desc: 'Replacement mirrors and glass.', category: 'Body & Exterior' },
     { name: 'Bumpers & Grilles', desc: 'Front and rear body parts.', category: 'Body & Exterior' },
     { name: 'Wiper Blades', desc: 'Clear view in the rain.', category: 'Body & Exterior' },
@@ -134,7 +140,7 @@ const links = $$('.nav__links a');
 const secIO = new IntersectionObserver(es => es.forEach(e => {
   if (e.isIntersecting) links.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === '#' + e.target.id));
 }), { rootMargin: '-45% 0px -50% 0px' });
-['home', 'featured', 'departments', 'gallery', 'visit'].forEach(id => { const s = document.getElementById(id); s && secIO.observe(s); });
+['home', 'vehicles', 'departments', 'gallery', 'visit'].forEach(id => { const s = document.getElementById(id); s && secIO.observe(s); });
 
 /* drawer */
 const drawer = $('#drawer'), burger = $('.burger');
@@ -159,6 +165,7 @@ function renderModal() {
   if (BIZ.email) opts.push(opt('mailto:' + BIZ.email, 'mail', 'Email us', BIZ.email));
   $('#modal-opts').innerHTML = opts.join('');
   $('#modal-addr').textContent = BIZ.address ? BIZ.address : '';
+  send.innerHTML = (BIZ.whatsapp ? 'Send on WhatsApp' : 'Send by email') + ' <span class="arrow" aria-hidden="true">→</span>';
   if (!BIZ.whatsapp && !BIZ.email) { form.hidden = true; opts.unshift('<p class="modal__lead">Call us with your make, model, year and the part you need.</p>'); $('#modal-opts').innerHTML = opts.join(''); }
 }
 renderModal();
@@ -224,18 +231,23 @@ tabs.forEach((t, i) => {
   });
 });
 
-/* ---------- gallery + lightbox ---------- */
+/* ---------- gallery + lightbox (gallery tiles and per-vehicle / per-part photo sets) ---------- */
 const tiles = $$('.g__btn'), lb = $('#lightbox'), lbMedia = $('#lb-media');
-let cur = 0;
+let items = [], cur = 0, SETS = {};
+try { SETS = JSON.parse($('#photo-sets').textContent); } catch (e) {}
+const galleryItems = tiles.map(t => ({ src: t.dataset.src, alt: $('img', t).alt, caption: t.dataset.caption }));
 function showLb(i) {
-  cur = (i + tiles.length) % tiles.length;
-  const t = tiles[cur], img = $('img', t);
-  lbMedia.innerHTML = t.dataset.video
-    ? `<video src="${t.dataset.video}" poster="${t.dataset.poster}" controls autoplay muted loop playsinline aria-label="${esc(img.alt)}"></video>`
-    : `<img src="${t.dataset.src}" alt="${esc(img.alt)}" width="1280" height="720">`;
-  $('#lb-cap').textContent = t.dataset.caption; $('#lb-count').textContent = `${cur + 1} / ${tiles.length}`;
+  cur = (i + items.length) % items.length; const it = items[cur];
+  lbMedia.innerHTML = `<img src="${esc(it.src)}" alt="${esc(it.alt)}">`;
+  $('#lb-cap').textContent = it.caption || ''; $('#lb-count').textContent = `${cur + 1} / ${items.length}`;
+  $('.lb__prev', lb).hidden = $('.lb__next', lb).hidden = items.length < 2;
 }
-tiles.forEach((t, i) => t.addEventListener('click', () => { showLb(i); openLayer(lb, $('.lb__close', lb)); }));
+const openLb = (list, i) => { items = list; showLb(i); openLayer(lb, $('.lb__close', lb)); };
+tiles.forEach((t, i) => t.addEventListener('click', () => openLb(galleryItems, i)));
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-set]'); if (!b || !SETS[b.dataset.set]) return;
+  openLb(SETS[b.dataset.set].map(x => ({ ...x, caption: b.dataset.title })), 0);
+});
 lb.addEventListener('click', e => {
   const b = e.target.closest('[data-lb]');
   if (b) ({ close: () => { lbMedia.innerHTML = ''; closeLayer(lb); }, prev: () => showLb(cur - 1), next: () => showLb(cur + 1) })[b.dataset.lb]();
@@ -290,6 +302,7 @@ $('#visit-list').innerHTML = [
   BIZ.whatsapp && ['WhatsApp', `<a href="${esc(waLink(`Hi ${BIZ.name}, I'm looking for a part.`))}" target="_blank" rel="noopener">Chat with us</a>`],
   BIZ.email && ['Email', `<a href="mailto:${esc(BIZ.email)}">${esc(BIZ.email)}</a>`],
   BIZ.socials.facebook && ['Facebook', `<a href="${esc(BIZ.socials.facebook)}" target="_blank" rel="noopener">facebook.com/negrilauto</a>`],
+  BIZ.socials.instagram && ['Instagram', `<a href="${esc(BIZ.socials.instagram)}" target="_blank" rel="noopener">@negrilauto</a>`],
 ].filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 const tbody = $('#hours-table tbody');
 if (hasHours) {

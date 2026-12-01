@@ -1,6 +1,6 @@
 # Negril Auto: website
 
-A one-page site for an auto parts shop (engine parts, headlights, suspension). Plain HTML, CSS and JS with no build step: open `index.html` or upload the folder to any static host.
+A one-page site for Negril Auto Sales & Rentals (used vehicles, auto parts, servicing). Plain HTML, CSS and JS with no build step: open `index.html` or upload the folder to any static host.
 
 ## What's where
 | Path | What |
@@ -24,7 +24,7 @@ A one-page site for an auto parts shop (engine parts, headlights, suspension). P
 - **Opening intro:** plays every time the page is opened or reloaded (skipped only for visitors with reduced motion or data saver turned on; add `?nointro` to the URL to skip it while testing). To change it, edit `SHOTS` in `tools/make_intro.py` and run `python3 tools/make_intro.py` from this folder. To turn the intro off, delete the small `<script>` that adds `opener-on` in `<head>`.
 
 ## Media
-No client photos were supplied, so every image and video is **free stock footage from Mixkit** (Mixkit Free License, commercial use allowed); see `content/media.json`. Replace it with real photos of the shop, counter and stock when you have them. Originals sit in `_source/` (git-ignored, not linked).
+All photos are Negril Auto's own (vehicles, parts and the yard), from the zip the client supplied; originals and their credits are in `_source/negril/` (git-ignored). The hero and intro videos are built from those photos. To rebuild the intro, edit `SHOTS` in `tools/make_intro.py`. The site's HTML was generated once from these photos; edit `index.html` directly now.
 
 ## QA
 `node tools/qa.js . qa` (screenshots at 375, 768 and 1440 px, plus checks for errors, broken images, alt text, anchors and overflow) and `node tools/intro_test.js qa` (intro timing, skip, Esc, reduced motion, blocked video).

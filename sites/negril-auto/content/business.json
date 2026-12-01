@@ -1,80 +1,47 @@
 {
   "name": "Negril Auto",
+  "legal_name": "Negril Auto Sales & Rentals Limited",
   "slug": "negril-auto",
-  "type": "retail",
+  "type": "auto dealer + parts + service",
   "tagline": [
-    "KEEP IT",
-    "RUNNING."
+    "BUY WITH",
+    "CONFIDENCE."
   ],
-  "one_liner": "Auto parts: engine, headlights, suspension and more.",
+  "founded": "1992 (their About page)",
+  "trade_board": "Certified used-car dealership, first certified 23 June 1997",
   "city": "Little London",
   "region": "Westmoreland",
   "country": "Jamaica",
   "timezone": "America/Jamaica",
   "address": "Bay Road, Little London, Westmoreland, Jamaica",
-  "map_query": "Negril Auto, Bay Road, Little London, Jamaica",
+  "geo": [
+    18.237612,
+    -78.198419
+  ],
+  "plus_code": "6RQ2+2JW",
   "phone": "(876) 955-7861",
-  "phone2": "(876) 542-3007",
+  "email": "info@negrilauto.com",
   "whatsapp": "",
-  "email": "",
   "hours": {
-    "mon": [
-      [
-        "09:00",
-        "17:00"
-      ]
-    ],
-    "tue": [
-      [
-        "09:00",
-        "17:00"
-      ]
-    ],
-    "wed": [
-      [
-        "09:00",
-        "17:00"
-      ]
-    ],
-    "thu": [
-      [
-        "09:00",
-        "17:00"
-      ]
-    ],
-    "fri": [
-      [
-        "09:00",
-        "17:00"
-      ]
-    ],
-    "sat": "Call to confirm",
-    "sun": []
-  },
-  "actions": {
-    "primary": "call",
-    "quote_form": "turns on when WhatsApp or email is added"
+    "mon-sat": "09:00-17:00",
+    "sun": "closed"
   },
   "socials": {
-    "facebook": "https://www.facebook.com/negrilauto/"
+    "facebook": "https://www.facebook.com/negrilauto",
+    "instagram": "https://www.instagram.com/negrilauto/"
   },
-  "sources": [
-    "negrilauto.com/contact-us (search listing; the site now returns 404)",
-    "facebook.com/negrilauto (search listing)",
-    "Bizexposed / Cybo directory listings"
-  ],
-  "catalog": "see js/main.js (BIZ.catalog): common part types in 9 departments, no prices",
-  "currency": "JMD",
-  "logo": "assets/img/logo-mark.svg, logo.png (designed by SSS)",
+  "other_locations": "St. Elizabeth and Montego Bay (About page, archived Oct 2025)",
+  "sources": "_source/negril/credits.md (supplied with the client's media)",
   "missing": [
-    "Confirm Saturday hours (sources differ)",
     "WhatsApp number",
-    "Email",
-    "Confirm what they stock (catalog is a starter list)",
-    "Prices (none shown)",
-    "Real photos of the shop and stock (stock footage used)",
-    "Their real logo, if they have one",
-    "Website domain (negrilauto.com currently shows 'page does not exist')",
+    "Confirm info@negrilauto.com still works (the domain's website is down)",
+    "Confirm the St. Elizabeth and Montego Bay locations and their addresses",
+    "Prices for vehicles and parts (none shown)",
+    "Which vehicles are still available (listings change)",
+    "Confirm the parts catalog (starter list plus their recent listings)",
+    "Photos of the shop front, counter and staff",
+    "A higher-resolution logo file (the white logo is 400x169)",
+    "Domain: negrilauto.com currently shows a Hostinger 'page does not exist' error",
     "DONE BY credit image (done-by-sss.jpg) not in repo: text credit used"
   ]
 }

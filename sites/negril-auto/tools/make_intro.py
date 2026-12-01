@@ -7,15 +7,15 @@
 # Landscape footage or photos -> one 16:9 montage. Phones always get a 9:16 version.
 import subprocess, os, json
 SHOTS = [
-    ("_source/mechanic-engine.mp4", 1.0, 3.0),
-    ("_source/oil-check.mp4", 12.0, 14.0),
-    ("_source/offroad-wheel.mp4", 5.0, 7.5),
-    ("_source/headlight-gt.mp4", 2.0, 4.5),
-    ("_source/oil-pour.mp4", 3.0, 5.5),
-    ("_source/suspension-underside.mp4", 1.0, 3.5),
-    ("_source/engine-bay.mp4", 5.0, 7.5),
-    ("_source/engine-closeup.mp4", 6.0, 8.0),
-    ("_source/sparks-grinder.mp4", 6.0, 9.0),
+    ("_source/negril/vehicles/2015-toyota-hiace-commuter-01.webp",),
+    ("_source/negril/vehicles/2012-isuzu-elf-01.webp",),
+    ("_source/negril/parts/4hl1-alternator-01.webp",),
+    ("_source/negril/vehicles/2016-toyota-wish-01.webp",),
+    ("_source/negril/vehicles/2012-mazda-titan-tipper-01.webp",),
+    ("_source/negril/parts/hino-ranger-power-steering-pump-03.webp",),
+    ("_source/negril/vehicles/2015-toyota-hiace-commuter-07.webp",),
+    ("_source/negril/parts/hino-ranger-gearbox-01.webp",),
+    ("_source/negril/website/truck-cover.jpg",),
 ]
 PRECROP = {}          # optional per file, e.g. {"_source/promo.mp4": "crop=372:754:6:58"} to cut screen-recording borders
 DUR, N, FPS = 4.2, 9, 30
@@ -72,5 +72,5 @@ if h > w:   # portrait footage or photos: 3 panels (8 px black gutters) for wide
     fc += ";[p0]pad=412:720:0:0:black[q0];[p1]pad=412:720:0:0:black[q1];[q0][q1][p2]hstack=3[wide]"
 else:       # landscape: one 16:9 montage
     fc = montage(first9, 1280, 720, "wide")
-encode(fc, "wide", "intro", 27)
-encode(montage(first9, 540, 960, "ph"), "ph", "intro-mobile", 29)
+encode(fc, "wide", "intro", 29)
+encode(montage(first9, 540, 960, "ph"), "ph", "intro-mobile", 30)

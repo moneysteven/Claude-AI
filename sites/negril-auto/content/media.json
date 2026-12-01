@@ -1,59 +1,17 @@
 {
-  "note": "No client media was supplied. All footage is free stock video from Mixkit (Mixkit Free License, commercial use allowed). Stills are frames from these clips. Swap in real shop photos when available.",
-  "sources": {
-    "_source/headlight-red-car.mp4": "https://mixkit.co/free-stock-video/closeup-of-red-sports-car-49/",
-    "_source/engine-closeup.mp4": "https://mixkit.co/free-stock-video/closeup-of-sports-car-engine-65/",
-    "_source/sparks-grinder.mp4": "https://mixkit.co/free-stock-video/sparks-flying-off-of-an-angle-grinder-cutting-a-piece-46082/",
-    "_source/suspension-underside.mp4": "https://mixkit.co/free-stock-video/mechanic-working-in-the-bottom-of-a-car-13260/",
-    "_source/headlight-gt.mp4": "https://mixkit.co/free-stock-video/headlights-of-a-modern-car-24822/",
-    "_source/mechanic-engine.mp4": "https://mixkit.co/free-stock-video/mechanic-working-under-the-hood-of-a-car-13179/",
-    "_source/oil-check.mp4": "https://mixkit.co/free-stock-video/checking-the-oil-level-in-an-engine-15056/",
-    "_source/oil-pour.mp4": "https://mixkit.co/free-stock-video/mechanic-pouring-oil-into-an-engine-41937/",
-    "_source/engine-bay.mp4": "https://mixkit.co/free-stock-video/mechanic-repairing-a-car-engine-4716/",
-    "_source/offroad-wheel.mp4": "https://mixkit.co/free-stock-video/close-up-of-a-four-wheel-drive-going-off-road-through-47836/",
-    "_source/diagnostics.mp4": "https://mixkit.co/free-stock-video/mechanic-checking-a-car-motor-24193/",
-    "_source/under-hood.mp4": "https://mixkit.co/free-stock-video/mechanic-in-overalls-working-under-the-hood-of-a-car-13270/"
-  },
-  "roles": {
-    "hero": [
-      "headlight-red-car 2.6-6.8s",
-      "engine-closeup 1.8-6s",
-      "suspension-underside 4.6-8.8s",
-      "sparks-grinder 3-7.2s"
-    ],
-    "intro": "9 beats from mechanic-engine, oil-check, offroad-wheel, headlight-gt, oil-pour, suspension-underside, engine-bay, engine-closeup, sparks-grinder",
-    "product": [
-      "dept-engine",
-      "dept-headlights",
-      "dept-suspension",
-      "headlight-bulb",
-      "engine-bay",
-      "shocks-struts",
-      "oil-pour",
-      "oil-check"
-    ],
-    "action": [
-      "mechanic-engine",
-      "diagnostics",
-      "under-hood",
-      "promo-sparks"
-    ],
-    "gallery_loops": [
-      "loop-headlight",
-      "loop-oil",
-      "loop-wheel"
-    ],
-    "background": "dept-headlights (fixed backdrop behind sections below the hero)"
-  },
-  "rejected": [
-    "truck on potholes (dull)",
-    "jeep tire portrait clip (too dark)",
-    "defocused city lights (off-topic)",
-    "CGI sports car (not parts)",
-    "dashboard rev clip",
-    "tool drawer clip (low light)"
-  ],
-  "removed": [
-    "Photo of Blake (removed at the client's request: the business is Negril Auto)"
-  ]
+  "note": "All site photos are Negril Auto's own (supplied zip). Stock footage has been removed.",
+  "source": "_source/negril/ (originals) with credits in _source/negril/credits.md",
+  "hero": "assets/video/hero.* built from yard-trucks, 2016-toyota-wish-06, international-9200-water-truck-01, 2015-toyota-hiace-commuter-02",
+  "intro": "9 photos: hiace-01, isuzu-elf-01, alternator-01, wish-01, mazda-titan-01, ps-pump-03, hiace-07, gearbox-01, truck-cover",
+  "backdrop": "yard-trucks (website/truck-cover.jpg)",
+  "logo": "logo-white.png (logo-red-swoosh.png), logo-on-light.png (logo-negril-auto.png), favicon/apple-touch from the Facebook profile logo",
+  "used": "all 35 vehicle photos and 9 parts photos (vehicle/part photo viewers), truck-cover",
+  "not_used": {
+    "website/about-buy-new-used-cars.jpg": "text banner over catalog cars",
+    "website/car-background.jpg": "catalog cutout, not their stock",
+    "website/cover-image-negril-auto-website*.png": "catalog cutouts, not their stock",
+    "website/page-header-background.jpg": "catalog image",
+    "website/reviews-background.jpg": "catalog image",
+    "website/slider-image-2157a2d157867c8.png": "catalog cutout"
+  }
 }

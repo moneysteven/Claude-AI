@@ -1,0 +1,495 @@
+[
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2003-nissan-atlas-01.jpg",
+  "name": "2003-nissan-atlas-01",
+  "w": 960,
+  "h": 1706,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2003-nissan-atlas-01-480.webp",
+   "webp960": "assets/img/2003-nissan-atlas-01-960.webp",
+   "fallback": "assets/img/2003-nissan-atlas-01.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2003-nissan-atlas-02.jpg",
+  "name": "2003-nissan-atlas-02",
+  "w": 960,
+  "h": 1706,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2003-nissan-atlas-02-480.webp",
+   "webp960": "assets/img/2003-nissan-atlas-02-960.webp",
+   "fallback": "assets/img/2003-nissan-atlas-02.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2003-nissan-atlas-03.jpg",
+  "name": "2003-nissan-atlas-03",
+  "w": 960,
+  "h": 1706,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2003-nissan-atlas-03-480.webp",
+   "webp960": "assets/img/2003-nissan-atlas-03-960.webp",
+   "fallback": "assets/img/2003-nissan-atlas-03.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2003-nissan-atlas-04.jpg",
+  "name": "2003-nissan-atlas-04",
+  "w": 960,
+  "h": 1706,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2003-nissan-atlas-04-480.webp",
+   "webp960": "assets/img/2003-nissan-atlas-04-960.webp",
+   "fallback": "assets/img/2003-nissan-atlas-04.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2012-isuzu-elf-01.jpg",
+  "name": "2012-isuzu-elf-01",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2012-isuzu-elf-01-480.webp",
+   "webp960": "assets/img/2012-isuzu-elf-01-960.webp",
+   "fallback": "assets/img/2012-isuzu-elf-01.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2012-isuzu-elf-02.jpg",
+  "name": "2012-isuzu-elf-02",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2012-isuzu-elf-02-480.webp",
+   "webp960": "assets/img/2012-isuzu-elf-02-960.webp",
+   "fallback": "assets/img/2012-isuzu-elf-02.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2012-isuzu-elf-03.jpg",
+  "name": "2012-isuzu-elf-03",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2012-isuzu-elf-03-480.webp",
+   "webp960": "assets/img/2012-isuzu-elf-03-960.webp",
+   "fallback": "assets/img/2012-isuzu-elf-03.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2012-isuzu-elf-04.jpg",
+  "name": "2012-isuzu-elf-04",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2012-isuzu-elf-04-480.webp",
+   "webp960": "assets/img/2012-isuzu-elf-04-960.webp",
+   "fallback": "assets/img/2012-isuzu-elf-04.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2012-mazda-titan-tipper-01.jpg",
+  "name": "2012-mazda-titan-tipper-01",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2012-mazda-titan-tipper-01-480.webp",
+   "webp960": "assets/img/2012-mazda-titan-tipper-01-960.webp",
+   "fallback": "assets/img/2012-mazda-titan-tipper-01.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2012-mazda-titan-tipper-02.jpg",
+  "name": "2012-mazda-titan-tipper-02",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2012-mazda-titan-tipper-02-480.webp",
+   "webp960": "assets/img/2012-mazda-titan-tipper-02-960.webp",
+   "fallback": "assets/img/2012-mazda-titan-tipper-02.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2015-toyota-hiace-commuter-01.jpg",
+  "name": "2015-toyota-hiace-commuter-01",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2015-toyota-hiace-commuter-01-480.webp",
+   "webp960": "assets/img/2015-toyota-hiace-commuter-01-960.webp",
+   "fallback": "assets/img/2015-toyota-hiace-commuter-01.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2015-toyota-hiace-commuter-02.jpg",
+  "name": "2015-toyota-hiace-commuter-02",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2015-toyota-hiace-commuter-02-480.webp",
+   "webp960": "assets/img/2015-toyota-hiace-commuter-02-960.webp",
+   "fallback": "assets/img/2015-toyota-hiace-commuter-02.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2015-toyota-hiace-commuter-03.jpg",
+  "name": "2015-toyota-hiace-commuter-03",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2015-toyota-hiace-commuter-03-480.webp",
+   "webp960": "assets/img/2015-toyota-hiace-commuter-03-960.webp",
+   "fallback": "assets/img/2015-toyota-hiace-commuter-03.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2015-toyota-hiace-commuter-04.jpg",
+  "name": "2015-toyota-hiace-commuter-04",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2015-toyota-hiace-commuter-04-480.webp",
+   "webp960": "assets/img/2015-toyota-hiace-commuter-04-960.webp",
+   "fallback": "assets/img/2015-toyota-hiace-commuter-04.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2015-toyota-hiace-commuter-05.jpg",
+  "name": "2015-toyota-hiace-commuter-05",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2015-toyota-hiace-commuter-05-480.webp",
+   "webp960": "assets/img/2015-toyota-hiace-commuter-05-960.webp",
+   "fallback": "assets/img/2015-toyota-hiace-commuter-05.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2015-toyota-hiace-commuter-06.jpg",
+  "name": "2015-toyota-hiace-commuter-06",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2015-toyota-hiace-commuter-06-480.webp",
+   "webp960": "assets/img/2015-toyota-hiace-commuter-06-960.webp",
+   "fallback": "assets/img/2015-toyota-hiace-commuter-06.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2015-toyota-hiace-commuter-07.jpg",
+  "name": "2015-toyota-hiace-commuter-07",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2015-toyota-hiace-commuter-07-480.webp",
+   "webp960": "assets/img/2015-toyota-hiace-commuter-07-960.webp",
+   "fallback": "assets/img/2015-toyota-hiace-commuter-07.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2015-toyota-hiace-commuter-08.jpg",
+  "name": "2015-toyota-hiace-commuter-08",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2015-toyota-hiace-commuter-08-480.webp",
+   "webp960": "assets/img/2015-toyota-hiace-commuter-08-960.webp",
+   "fallback": "assets/img/2015-toyota-hiace-commuter-08.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2016-toyota-wish-01.jpg",
+  "name": "2016-toyota-wish-01",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2016-toyota-wish-01-480.webp",
+   "webp960": "assets/img/2016-toyota-wish-01-960.webp",
+   "fallback": "assets/img/2016-toyota-wish-01.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2016-toyota-wish-02.jpg",
+  "name": "2016-toyota-wish-02",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2016-toyota-wish-02-480.webp",
+   "webp960": "assets/img/2016-toyota-wish-02-960.webp",
+   "fallback": "assets/img/2016-toyota-wish-02.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2016-toyota-wish-03.jpg",
+  "name": "2016-toyota-wish-03",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2016-toyota-wish-03-480.webp",
+   "webp960": "assets/img/2016-toyota-wish-03-960.webp",
+   "fallback": "assets/img/2016-toyota-wish-03.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2016-toyota-wish-04.jpg",
+  "name": "2016-toyota-wish-04",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2016-toyota-wish-04-480.webp",
+   "webp960": "assets/img/2016-toyota-wish-04-960.webp",
+   "fallback": "assets/img/2016-toyota-wish-04.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2016-toyota-wish-05.jpg",
+  "name": "2016-toyota-wish-05",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2016-toyota-wish-05-480.webp",
+   "webp960": "assets/img/2016-toyota-wish-05-960.webp",
+   "fallback": "assets/img/2016-toyota-wish-05.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2016-toyota-wish-06.jpg",
+  "name": "2016-toyota-wish-06",
+  "w": 960,
+  "h": 720,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2016-toyota-wish-06-480.webp",
+   "webp960": "assets/img/2016-toyota-wish-06-960.webp",
+   "fallback": "assets/img/2016-toyota-wish-06.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2016-toyota-wish-07.jpg",
+  "name": "2016-toyota-wish-07",
+  "w": 960,
+  "h": 720,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2016-toyota-wish-07-480.webp",
+   "webp960": "assets/img/2016-toyota-wish-07-960.webp",
+   "fallback": "assets/img/2016-toyota-wish-07.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2016-toyota-wish-08.jpg",
+  "name": "2016-toyota-wish-08",
+  "w": 960,
+  "h": 720,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2016-toyota-wish-08-480.webp",
+   "webp960": "assets/img/2016-toyota-wish-08-960.webp",
+   "fallback": "assets/img/2016-toyota-wish-08.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/2016-toyota-wish-09.jpg",
+  "name": "2016-toyota-wish-09",
+  "w": 960,
+  "h": 720,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/2016-toyota-wish-09-480.webp",
+   "webp960": "assets/img/2016-toyota-wish-09-960.webp",
+   "fallback": "assets/img/2016-toyota-wish-09.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/4hl1-alternator-01.jpg",
+  "name": "4hl1-alternator-01",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/4hl1-alternator-01-480.webp",
+   "webp960": "assets/img/4hl1-alternator-01-960.webp",
+   "fallback": "assets/img/4hl1-alternator-01.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/4hl1-alternator-02.jpg",
+  "name": "4hl1-alternator-02",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/4hl1-alternator-02-480.webp",
+   "webp960": "assets/img/4hl1-alternator-02-960.webp",
+   "fallback": "assets/img/4hl1-alternator-02.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/4hl1-alternator-03.jpg",
+  "name": "4hl1-alternator-03",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/4hl1-alternator-03-480.webp",
+   "webp960": "assets/img/4hl1-alternator-03-960.webp",
+   "fallback": "assets/img/4hl1-alternator-03.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/4hl1-alternator-04.jpg",
+  "name": "4hl1-alternator-04",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/4hl1-alternator-04-480.webp",
+   "webp960": "assets/img/4hl1-alternator-04-960.webp",
+   "fallback": "assets/img/4hl1-alternator-04.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/hino-ranger-gearbox-01.jpg",
+  "name": "hino-ranger-gearbox-01",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/hino-ranger-gearbox-01-480.webp",
+   "webp960": "assets/img/hino-ranger-gearbox-01-960.webp",
+   "fallback": "assets/img/hino-ranger-gearbox-01.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/hino-ranger-power-steering-pump-01.jpg",
+  "name": "hino-ranger-power-steering-pump-01",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/hino-ranger-power-steering-pump-01-480.webp",
+   "webp960": "assets/img/hino-ranger-power-steering-pump-01-960.webp",
+   "fallback": "assets/img/hino-ranger-power-steering-pump-01.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/hino-ranger-power-steering-pump-02.jpg",
+  "name": "hino-ranger-power-steering-pump-02",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/hino-ranger-power-steering-pump-02-480.webp",
+   "webp960": "assets/img/hino-ranger-power-steering-pump-02-960.webp",
+   "fallback": "assets/img/hino-ranger-power-steering-pump-02.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/hino-ranger-power-steering-pump-03.jpg",
+  "name": "hino-ranger-power-steering-pump-03",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/hino-ranger-power-steering-pump-03-480.webp",
+   "webp960": "assets/img/hino-ranger-power-steering-pump-03-960.webp",
+   "fallback": "assets/img/hino-ranger-power-steering-pump-03.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/hino-ranger-power-steering-pump-04.jpg",
+  "name": "hino-ranger-power-steering-pump-04",
+  "w": 960,
+  "h": 1280,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/hino-ranger-power-steering-pump-04-480.webp",
+   "webp960": "assets/img/hino-ranger-power-steering-pump-04-960.webp",
+   "fallback": "assets/img/hino-ranger-power-steering-pump-04.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/international-9200-water-truck-01.jpg",
+  "name": "international-9200-water-truck-01",
+  "w": 960,
+  "h": 720,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/international-9200-water-truck-01-480.webp",
+   "webp960": "assets/img/international-9200-water-truck-01-960.webp",
+   "fallback": "assets/img/international-9200-water-truck-01.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/international-9200-water-truck-02.jpg",
+  "name": "international-9200-water-truck-02",
+  "w": 960,
+  "h": 720,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/international-9200-water-truck-02-480.webp",
+   "webp960": "assets/img/international-9200-water-truck-02-960.webp",
+   "fallback": "assets/img/international-9200-water-truck-02.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/international-9200-water-truck-03.jpg",
+  "name": "international-9200-water-truck-03",
+  "w": 960,
+  "h": 720,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/international-9200-water-truck-03-480.webp",
+   "webp960": "assets/img/international-9200-water-truck-03-960.webp",
+   "fallback": "assets/img/international-9200-water-truck-03.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/international-9200-water-truck-04.jpg",
+  "name": "international-9200-water-truck-04",
+  "w": 960,
+  "h": 720,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/international-9200-water-truck-04-480.webp",
+   "webp960": "assets/img/international-9200-water-truck-04-960.webp",
+   "fallback": "assets/img/international-9200-water-truck-04.jpg"
+  }
+ },
+ {
+  "src": "/tmp/claude-0/-home-user-Claude-AI/4f625e42-8360-5e6e-aca5-ee9698fc07cc/scratchpad/stage/yard-trucks.jpg",
+  "name": "yard-trucks",
+  "w": 1600,
+  "h": 672,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/yard-trucks-480.webp",
+   "webp960": "assets/img/yard-trucks-960.webp",
+   "webp1600": "assets/img/yard-trucks-1600.webp",
+   "fallback": "assets/img/yard-trucks.jpg"
+  }
+ }
+]
