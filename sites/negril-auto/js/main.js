@@ -364,10 +364,9 @@ tabs.forEach((t, i) => {
 });
 
 /* ---------- gallery + lightbox (gallery tiles and per-vehicle / per-part photo sets) ---------- */
-const tiles = $$('.g__btn'), lb = $('#lightbox'), lbMedia = $('#lb-media');
+const lb = $('#lightbox'), lbMedia = $('#lb-media');
 let items = [], cur = 0, SETS = {};
 try { SETS = JSON.parse($('#photo-sets').textContent); } catch (e) {}
-const galleryItems = tiles.map(t => ({ src: t.dataset.src, alt: $('img', t).alt, caption: t.dataset.caption }));
 function showLb(i) {
   cur = (i + items.length) % items.length; const it = items[cur];
   lbMedia.innerHTML = `<img src="${esc(it.src)}" alt="${esc(it.alt)}">`;
@@ -375,7 +374,10 @@ function showLb(i) {
   $('.lb__prev', lb).hidden = $('.lb__next', lb).hidden = items.length < 2;
 }
 const openLb = (list, i) => { items = list; showLb(i); openLayer(lb, $('.lb__close', lb)); };
-tiles.forEach((t, i) => t.addEventListener('click', () => openLb(galleryItems, i)));
+document.addEventListener('click', e => {
+  const t = e.target.closest('.g__btn'); if (!t) return;
+  const all = $$('.g__btn'); openLb(all.map(x => ({ src: x.dataset.src, alt: $('img', x).alt, caption: x.dataset.caption })), all.indexOf(t));
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-set]'); if (!b || !SETS[b.dataset.set]) return;
   openLb(SETS[b.dataset.set].map(x => ({ ...x, caption: b.dataset.title })), 0);
@@ -513,6 +515,14 @@ function renderRecent(rows) {
       ${n ? `<button class="link" type="button" data-set="${key}" data-title="${name}" data-part-id="${esc(r.id)}">View ${ph}</button>` : ''}${reserveOn && r.can_reserve ? `<button class="link" type="button" data-reserve="${esc(r.id)}">Reserve for pickup</button>` : ''}</div></div></article>`;
   }).join('');
 }
+function renderGalleryPhotos(rows) {
+  const ul = $('.gallery'); if (!ul) return;
+  $$('li[data-db]', ul).forEach(li => ul.removeChild(li));
+  const photos = [...rows].sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))
+    .flatMap(r => (r.photos || []).slice(0, 2).map(p => ({ src: photoUrl(p), name: r.name }))).slice(0, 8);
+  ul.insertAdjacentHTML('afterbegin', photos.map(p => `<li class="g" data-db><button type="button" class="g__btn" data-src="${esc(p.src)}" data-caption="${esc(p.name)}" aria-label="Open photo: ${esc(p.name)}">`
+    + `<img src="${esc(p.src)}" alt="${esc(p.name)}" loading="lazy" decoding="async" width="960" height="720"></button></li>`).join(''));
+}
 async function loadLive() {
   if (!LIVE) return;
   const [s, parts, depts] = await Promise.allSettled([rpc('public_settings'), fetchParts(), rpc('public_part_departments')]);
@@ -522,7 +532,7 @@ async function loadLive() {
     BIZ.catalog = parts.value.map(r => ({ id: r.id, name: r.name, desc: r.description || '', category: r.department, price: r.sell_price != null ? jmd(r.sell_price) : '',
       priceNum: r.sell_price, canReserve: !!r.can_reserve, inStock: !!r.in_stock, fits: r.fits || [] }));
     if (depts.status === 'fulfilled' && Array.isArray(depts.value)) deptCounts = Object.fromEntries(depts.value.map(d => [d.department, d.part_count]));
-    renderChips(); renderRecent(parts.value);
+    renderChips(); renderRecent(parts.value); renderGalleryPhotos(parts.value);
   }
   renderCat();
 }

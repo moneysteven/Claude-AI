@@ -24,6 +24,7 @@ async function newPage(b, { mockParts = null, reserve = false } = {}) {
     r.fulfill({ status: 200, contentType: 'application/json', body: '{"Key":"quote-photos/x"}' }); });
   await page.route('**/rest/v1/rpc/submit_reservation', r => { log.reservations.push(JSON.parse(r.request().postData() || '{}'));
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, reservation_no: 1001 }) }); });
+  await page.route('**/storage/v1/object/public/part-photos/**', r => r.fulfill({ status: 200, contentType: 'image/jpeg', body: JPG }));
   if (mockParts) await page.route('**/rest/v1/rpc/public_parts', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(mockParts) }));
   if (reserve) await page.route('**/rest/v1/rpc/public_settings', async r => { const res = await r.fetch(); const j = await res.json(); j.online_reserve_enabled = true;
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(j) }); });
@@ -94,13 +95,17 @@ async function newPage(b, { mockParts = null, reserve = false } = {}) {
 
   // ---------- 2. parts from the database + reserve for pickup (mocked rows, nothing stored) ----------
   const rows = [
-    { id: '11111111-1111-4111-8111-111111111111', sku: 'T1', name: 'Mock Part With Price', department: 'Electrical', description: 'Test row', fits: ['4HL1'], sell_price: 12500, photos: [], in_stock: true, can_reserve: true, created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z' },
+    { id: '11111111-1111-4111-8111-111111111111', sku: 'T1', name: 'Mock Part With Price', department: 'Electrical', description: 'Test row', fits: ['4HL1'], sell_price: 12500, photos: ['parts/test/photo-1.jpg'], in_stock: true, can_reserve: true, created_at: '2026-12-01T10:00:00Z', updated_at: '2026-12-01T10:00:00Z' },
     { id: '22222222-2222-4222-8222-222222222222', sku: 'T2', name: 'Mock Part Ask Price', department: 'Brakes', description: 'Test row 2', fits: [], sell_price: null, photos: [], in_stock: false, can_reserve: false, created_at: '2026-11-30T10:00:00Z', updated_at: '2026-11-30T10:00:00Z' }];
   ({ page, ctx, log } = await newPage(b, { mockParts: rows, reserve: true }));
   await page.waitForFunction(() => /2 parts/.test(document.querySelector('#cat-count').textContent), null, { timeout: 15000 }).catch(() => {});
   check('database parts replace the starter list', /2 parts/.test(await page.textContent('#cat-count')), await page.textContent('#cat-count'));
   check('price shown as J$12,500.00, ASK when no price', await page.evaluate(() => [...document.querySelectorAll('.item__ask')].map(b => b.textContent).sort().join('|') === 'Ask|J$12,500.00'));
   check('Recently listed comes from the database (newest first)', await page.evaluate(() => document.querySelector('.vgrid--parts .vcard h3').textContent === 'Mock Part With Price'));
+  check('dashboard part photos appear first in the website gallery', await page.evaluate(() => { const li = document.querySelector('.gallery li[data-db] .g__btn'); return !!li && /part-photos\/parts\/test\/photo-1\.jpg$/.test(li.dataset.src) }));
+  await page.evaluate(() => document.querySelector('#gallery').scrollIntoView()); await page.click('.gallery li[data-db] .g__btn'); await wait(400)
+  check('a gallery photo from the parts table opens in the viewer', /Mock Part With Price/.test(await page.textContent('#lb-cap')) && /1 \/ \d+/.test(await page.textContent('#lb-count')))
+  await page.keyboard.press('Escape'); await wait(300)
   await page.evaluate(() => document.querySelector('#departments').scrollIntoView());
   await page.click('.item__res'); await wait(300);
   check('reserve adds to the list', await page.evaluate(() => !document.querySelector('#cart-pill').hidden && document.querySelector('#cart-n').textContent === '1'));

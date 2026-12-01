@@ -1,0 +1,49 @@
+name,department,description,sell_price,stock_qty,reorder_level,show_on_website,price_on_website,active
+Seat Covers,Accessories,Protect and refresh your seats.,,0,2,yes,no,yes
+Floor Mats,Accessories,Keep mud and water off your carpet.,,0,2,yes,no,yes
+Steering Wheel Covers,Accessories,Better grip and a fresh look.,,0,2,yes,no,yes
+LED Bulbs & Light Bars,Accessories,Brighter lighting upgrades.,,0,2,yes,no,yes
+Phone Mounts & Chargers,Accessories,Handy extras for the road.,,0,2,yes,no,yes
+Car Care,Accessories,"Wash, wax, polish and cleaning supplies.",,0,2,yes,no,yes
+Air Fresheners,Accessories,Keep the cabin smelling fresh.,,0,2,yes,no,yes
+Spark Plugs & Ignition Coils,Engine,"Ignition parts for a clean, reliable start.",,0,2,yes,no,yes
+Timing Belts & Chains,Engine,Keep your engine in time.,,0,2,yes,no,yes
+Gaskets & Seals,Engine,"Head gaskets, valve cover gaskets and oil seals.",,0,2,yes,no,yes
+Water Pumps & Thermostats,Engine,Cooling parts that keep temperatures in check.,,0,2,yes,no,yes
+Engine Mounts,Engine,Cut vibration and keep the engine steady.,,0,2,yes,no,yes
+Serpentine & Drive Belts,Engine,"Belts that run the alternator, A/C and more.",,0,2,yes,no,yes
+Headlight Assemblies,Lighting,"Complete housings for a clear, bright beam.",,0,2,yes,no,yes
+Headlight Bulbs,Lighting,Replacement bulbs for low and high beam.,,0,2,yes,no,yes
+Tail Lights,Lighting,Rear light housings and lenses.,,0,2,yes,no,yes
+Fog Lights,Lighting,Extra light for rain and low visibility.,,0,2,yes,no,yes
+Signal & Indicator Bulbs,Lighting,"Small bulbs for signals, brake lights and more.",,0,2,yes,no,yes
+Hino Ranger Power Steering Pump,Steering & Suspension,Power steering pump for the Hino Ranger. Photos above.,,0,2,yes,no,yes
+Shock Absorbers & Struts,Steering & Suspension,"Ride control for a smoother, safer drive.",,0,2,yes,no,yes
+Coil Springs,Steering & Suspension,Restore ride height and support.,,0,2,yes,no,yes
+Control Arms & Bushings,Steering & Suspension,Keep your wheels aligned and the ride tight.,,0,2,yes,no,yes
+Ball Joints & Tie Rod Ends,Steering & Suspension,Steering and suspension joints.,,0,2,yes,no,yes
+Sway Bar Links,Steering & Suspension,Less body roll through the corners.,,0,2,yes,no,yes
+Wheel Bearings & Hubs,Steering & Suspension,"Quiet, smooth-rolling wheels.",,0,2,yes,no,yes
+Hino Ranger Gearbox,Drivetrain,Listed as J05D / J07E. Photo above.,,0,2,yes,no,yes
+Gearboxes,Drivetrain,"Gearboxes for cars, vans and trucks. Ask for your model.",,0,2,yes,no,yes
+Brake Pads & Shoes,Brakes,Stopping power for front and rear.,,0,2,yes,no,yes
+Rotors & Drums,Brakes,"Smooth, even braking surfaces.",,0,2,yes,no,yes
+Calipers,Brakes,Calipers and caliper parts.,,0,2,yes,no,yes
+Brake Hoses & Lines,Brakes,Keep brake fluid where it belongs.,,0,2,yes,no,yes
+Car Batteries,Electrical,"Reliable starts, every morning.",,0,2,yes,no,yes
+4HL1 Alternator,Electrical,Alternator for the 4HL1 engine. Photos above.,,0,2,yes,no,yes
+Alternators & Starters,Electrical,Charging and starting system parts.,,0,2,yes,no,yes
+Sensors,Electrical,"Oxygen, ABS, temperature and other sensors.",,0,2,yes,no,yes
+"Fuses, Relays & Switches",Electrical,Small parts that keep circuits running.,,0,2,yes,no,yes
+Engine Oil,Oils & Fluids,Oil for regular services and top-ups.,,0,2,yes,no,yes
+"Oil, Air & Fuel Filters",Oils & Fluids,Filters for regular servicing.,,0,2,yes,no,yes
+Coolant & Antifreeze,Oils & Fluids,Keep your engine cool.,,0,2,yes,no,yes
+"Brake, Transmission & Steering Fluid",Oils & Fluids,The right fluid for each system.,,0,2,yes,no,yes
+Radiators & Hoses,Cooling & Exhaust,Cooling system parts and hoses.,,0,2,yes,no,yes
+Cooling Fans,Cooling & Exhaust,Radiator and condenser fans.,,0,2,yes,no,yes
+Mufflers & Exhaust Pipes,Cooling & Exhaust,Exhaust parts and pipes.,,0,2,yes,no,yes
+Nose Cuts,Body & Exterior,"Complete front-end sections, for example for the Toyota Hiace.",,0,2,yes,no,yes
+Bonnets & Bumpers,Body & Exterior,Front-end body panels.,,0,2,yes,no,yes
+Side Mirrors,Body & Exterior,Replacement mirrors and glass.,,0,2,yes,no,yes
+Bumpers & Grilles,Body & Exterior,Front and rear body parts.,,0,2,yes,no,yes
+Wiper Blades,Body & Exterior,Clear view in the rain.,,0,2,yes,no,yes
