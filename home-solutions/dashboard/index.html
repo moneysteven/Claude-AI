@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en-JM" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Home Solutions Command Centre</title>
+    <meta name="description" content="Staff and owner dashboard for Home Solutions &amp; Hardware Ltd." />
+    <meta name="theme-color" content="#182333" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <script>
+      // Apply the saved theme before first paint (default: light, like the website).
+      try { var t = localStorage.getItem("hs:theme"); if (t === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

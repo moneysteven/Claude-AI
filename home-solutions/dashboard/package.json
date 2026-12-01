@@ -1,0 +1,42 @@
+{
+  "name": "home-solutions-command-centre",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Home Solutions Command Centre: staff and owner dashboard (React + Vite + Supabase)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "lint": "eslint .",
+    "preview": "vite preview --port 4174"
+  },
+  "dependencies": {
+    "@fontsource/dm-sans": "5.2.6",
+    "@fontsource/great-vibes": "5.2.5",
+    "@fontsource/manrope": "5.2.6",
+    "@supabase/supabase-js": "2.50.0",
+    "@tanstack/react-query": "5.80.7",
+    "lucide-react": "0.515.0",
+    "motion": "12.18.1",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-router-dom": "7.6.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.29.0",
+    "@types/react": "19.1.8",
+    "@types/react-dom": "19.1.6",
+    "@vitejs/plugin-react": "4.5.2",
+    "autoprefixer": "10.4.21",
+    "eslint": "9.29.0",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "globals": "16.2.0",
+    "postcss": "8.5.6",
+    "tailwindcss": "3.4.17",
+    "typescript": "5.8.3",
+    "typescript-eslint": "8.34.1",
+    "vite": "6.3.5",
+    "vite-plugin-pwa": "1.0.0"
+  }
+}

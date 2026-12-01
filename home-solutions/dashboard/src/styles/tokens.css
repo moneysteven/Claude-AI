@@ -1,0 +1,54 @@
+/* Design tokens: DASHBOARD-BRIEF §5, copied from the website (../src/styles/tokens.css).
+   Brand values are fixed; the --c-* semantic set swaps for the navy dark mode.
+   Do not add colours here without the brief. */
+:root{
+  /* brand */
+  --navy:#182333; --sky:#26A8E0; --sky-pressed:#1C8FC2; --sky-hover:#4DB8E8;
+  --sky-ink:#0E6F9C;               /* readable sky text: #26A8E0 fails AA for small text on white */
+  --sky-tint:#E8F6FC; --light:#F2F4F8; --text:#3A4555; --muted:#5B6472; --grey:#8D9297; --white:#FFFFFF;
+  --success:#1F8A4C; --success-bg:#E6F5EC; --success-ink:#18753F; /* derived: #1F8A4C is 3.9:1 on its tint, too low for small text */
+  --warning:#9A5B00; --warning-bg:#FFF4D6; --error:#B42318; --star:#F5B301;
+  /* aluminium: surfaces, and the gradient for the sidebar edge + headers ONLY */
+  --alu-100:#F5F6F8; --alu-300:#DCE0E5; --alu-500:#C9CED6; --alu-700:#9AA1AB;
+  --alu-gradient:linear-gradient(135deg,#F7F8FA 0%,#D9DEE4 38%,#FFFFFF 52%,#C9CED6 70%,#EEF0F3 100%);
+  --alu-gradient-v:linear-gradient(180deg,#F7F8FA 0%,#D9DEE4 38%,#FFFFFF 52%,#C9CED6 70%,#EEF0F3 100%);
+  /* finish swatches (exactly as on the site) */
+  --finish-white:#F4F5F2; --finish-black:#1E2124; --finish-bronze:#5A4636; --finish-wood:#8A5A3B; --finish-anodised:#B9BEC4;
+
+  /* type */
+  --font-head:"Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-body:"DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-script:"Great Vibes", "Brush Script MT", cursive;
+
+  /* proportions */
+  --radius-card:12px; --border:1px solid var(--c-line);
+  --shadow-card:0 1px 2px rgba(24,35,51,.06);
+  --sidebar-w:248px; --sidebar-w-collapsed:76px; --topbar-h:64px; --tabbar-h:64px;
+  --content-max:1440px; --gutter:24px; --touch:44px;
+
+  /* motion (mirrors src/lib/motion) */
+  --ease-out:cubic-bezier(.22,1,.36,1);
+  --dur-fast:150ms; --dur-ui:220ms; --dur-slow:320ms; --dur-hero:600ms;
+
+  /* semantic: light (default, matches the website) */
+  --c-page:#F2F4F8; --c-surface:#FFFFFF; --c-surface-2:#F5F6F8; --c-sunken:#F2F4F8;
+  --c-line:#DCE0E5; --c-line-strong:#C9CED6;
+  --c-ink:#182333; --c-text:#3A4555; --c-muted:#5B6472; --c-link:#0E6F9C;
+  --c-accent-tint:#E8F6FC; --c-focus:#0E6F9C; /* readable sky: 5.3:1 on white, 4.8:1 on #F2F4F8 (WCAG 1.4.11) */
+  --c-sidebar:#182333; --c-sidebar-text:#C8D1DC; --c-sidebar-active:rgba(38,168,224,.16);
+  color-scheme:light;
+}
+
+/* navy dark mode */
+:root[data-theme="dark"]{
+  --c-page:#121B29; --c-surface:#182333; --c-surface-2:#1F2C40; --c-sunken:#0F1722;
+  --c-line:#2A3A52; --c-line-strong:#3A4D68;
+  --c-ink:#F2F4F8; --c-text:#D3DAE3; --c-muted:#A3AEBD; --c-link:#4DB8E8;
+  --c-accent-tint:rgba(38,168,224,.14); --c-focus:#4DB8E8;
+  --c-sidebar:#0F1722; --c-sidebar-text:#C8D1DC; --c-sidebar-active:rgba(38,168,224,.18);
+  --shadow-card:0 1px 2px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+
+/* Navy surfaces (sidebar, installer header, sign-in panel) keep the light sky ring: #4DB8E8 on #182333 is about 7:1. */
+.on-navy{--c-focus:#4DB8E8}
