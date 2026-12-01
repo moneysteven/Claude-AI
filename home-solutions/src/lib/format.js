@@ -3,8 +3,8 @@
 export const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-/** 25650 -> "JMD $25,650" */
-export const moneyJMD = (n) => "JMD $" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+/** 25650 -> "JMD $25,650.00", 12345.5 -> "JMD $12,345.50" (always two decimals, per the brief). */
+export const moneyJMD = (n) => "JMD $" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Price label for a product: real JMD price if known, else "Price on request" (never invent a number). */
 export const priceLabel = (p) => (typeof p.priceJMD === "number" ? moneyJMD(p.priceJMD) : "Price on request");

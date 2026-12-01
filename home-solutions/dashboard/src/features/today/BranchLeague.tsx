@@ -1,4 +1,5 @@
 import { motion } from "motion/react";
+import { TONE } from "./tone";
 import { Trophy } from "lucide-react";
 import { EmptyState, Money, Table, TBody, Td, Th, THead, Tr, TableSkeleton } from "@/components/ui";
 import { DUR, EASE, useReducedMotion } from "@/lib/motion";
@@ -54,7 +55,7 @@ export function BranchLeague({ rows, loading, error, shortName, selected }: {
   const resp = (r: LeagueRow) => (
     <span className="tnum">
       <span className={cn(r.response_mins === null ? "text-muted" : "font-semibold text-ink")}>{formatMinutes(r.response_mins)}</span>
-      {r.awaiting_response ? <span className="block text-[12.5px] text-warning dark:text-[#F0B44C]">{r.awaiting_response} not answered yet</span> : null}
+      {r.awaiting_response ? <span className={`block text-[12.5px] ${TONE.warning}`}>{r.awaiting_response} not answered yet</span> : null}
     </span>
   );
 
@@ -91,7 +92,7 @@ export function BranchLeague({ rows, loading, error, shortName, selected }: {
           <TBody>
             {list.map((r, i) => (
               <Tr key={r.branch_id} className={cn(selected === r.branch_id && "bg-accent-tint")}>
-                <Td className="tnum text-muted">{i === 0 && r.sales > 0 ? <Trophy className="size-4 text-warning dark:text-[#F0B44C]" aria-label="1st" /> : i + 1}</Td>
+                <Td className="tnum text-muted">{i === 0 && r.sales > 0 ? <Trophy className={`size-4 ${TONE.warning}`} aria-label="1st" /> : i + 1}</Td>
                 <Td className="font-semibold text-ink">{shortName(r.branch_id, r.name)}</Td>
                 <Td numeric><Money value={r.sales} strong />{bar(r)}</Td>
                 <Td>{conv(r)}</Td>

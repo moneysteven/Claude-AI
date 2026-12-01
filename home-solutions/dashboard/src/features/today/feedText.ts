@@ -6,10 +6,14 @@ export const firstName = (who: string | null | undefined) => (who ?? "").trim().
 
 /** "2× uPVC Friction Casement 36″ × 48″ White" — exactly what the basket held (size or "Size to confirm"). */
 export function lineText(l: ActivityLine): string {
-  const size = l.stc || l.w === null || l.h === null ? "Size to confirm" : sizeInches(l.w, l.h);
   // Material first, as on the website ("uPVC Friction Casement"), unless the name already says it.
-  const name = l.material && !l.name.toLowerCase().includes(l.material.toLowerCase()) ? `${l.material} ${l.name}` : l.name;
-  return [`${l.qty}× ${name}`, size, l.finish].filter(Boolean).join(" ");
+  const has = (part: string) => l.name.toLowerCase().includes(part.toLowerCase());
+  const name = l.material && !has(l.material) ? `${l.material} ${l.name}` : l.name;
+  // Stock items carry their size and finish in the name ("6-Panel Steel Door 32″×80″ (White)"): don't repeat them.
+  const nameHasSize = /\d+(\.\d+)?\s*(″|"|in)\s*[×x]\s*\d+(\.\d+)?\s*(″|"|in)/i.test(l.name);
+  const size = nameHasSize ? null : l.stc || l.w === null || l.h === null ? "Size to confirm" : sizeInches(l.w, l.h);
+  const finish = l.finish && !has(l.finish) ? l.finish : null;
+  return [`${l.qty}× ${name}`, size, finish].filter(Boolean).join(" ");
 }
 
 export function linesText(row: ActivityRow): string | null {

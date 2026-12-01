@@ -14,6 +14,10 @@ const KEY = String(import.meta.env?.VITE_SUPABASE_ANON_KEY || "");
 
 export const enabled = !!(URL_ && KEY);
 
+// Set after the first network failure: analytics stop for the rest of the page
+// (no stream of connection errors when the backend is unreachable).
+let down = false;
+
 const headers = (extra) => {
   const h = { apikey: KEY, ...extra };
   // Legacy anon keys are JWTs and go in Authorization too; new publishable keys (sb_publishable_…) are not JWTs.
@@ -34,7 +38,9 @@ async function request(path, init, timeout) {
   try {
     res = await fetch(URL_ + path, { ...init, signal: ctl?.signal });
   } catch (err) {
-    throw new BackendError(err?.name === "AbortError" ? "timeout" : "network");
+    const timeout = err?.name === "AbortError";
+    if (!timeout) down = true;
+    throw new BackendError(timeout ? "timeout" : "network");
   } finally { clearTimeout(t); }
   let body = null;
   try { body = await res.json(); } catch { /* empty body */ }
@@ -97,7 +103,9 @@ export async function uploadQuotePhoto(file) {
 }
 
 // ------------------------------------------------------------ site events
-// Anonymous, fire-and-forget, batched. Only event names and non-personal props
+// Anonymous, fire-and-forget, batched: ONE log_site_events request per flush
+// (up to 20 events). If that RPC is missing (older database) the page falls
+// back to one log_site_event call per event. Only event names and non-personal props
 // (product slug, category, finish, step, branch slug, path). Never blocks UI.
 let sid = "";
 try { sid = sessionStorage.getItem("hs-sid") || ""; if (!sid) { sid = uuid(); sessionStorage.setItem("hs-sid", sid); } } catch { sid = sid || (enabled ? uuid() : ""); }
@@ -106,17 +114,25 @@ const queue = [];
 let timer = 0, sent = 0;
 const CAP = 50; // per page load; the database also rate-limits (60 / session / minute)
 
+let batchRpc = true;
+const BATCH = 20; // log_site_events stores at most 20 per call
+
 function flush(keepalive = false) {
   clearTimeout(timer); timer = 0;
+  if (down) { queue.length = 0; return; }
   while (queue.length) {
-    const [name, props] = queue.shift();
-    rpc("log_site_event", { name, props }, { timeout: 8000, keepalive }).catch(() => { /* analytics never matter more than the page */ });
+    const batch = queue.splice(0, BATCH);
+    const one = () => batch.forEach(([name, props]) =>
+      rpc("log_site_event", { name, props }, { timeout: 8000, keepalive }).catch(() => {}));
+    if (!batchRpc) { one(); continue; }
+    rpc("log_site_events", { events: batch.map(([name, props]) => ({ name, props })) }, { timeout: 8000, keepalive })
+      .catch((ex) => { if (ex.status === 404) { batchRpc = false; one(); } }); // analytics never matter more than the page
   }
 }
 
 /** Queue an event; flushed after a short idle or when the page is hidden. */
 export function track(name, props = {}) {
-  if (!enabled || sent >= CAP) return;
+  if (!enabled || down || sent >= CAP) return;
   sent++;
   queue.push([name, { ...props, sid }]);
   if (!timer) timer = setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(() => flush(), { timeout: 2000 }) : flush()), 1500);

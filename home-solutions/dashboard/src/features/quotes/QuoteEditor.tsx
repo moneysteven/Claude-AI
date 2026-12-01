@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Briefcase, CheckCircle2, Download, FileText, History, Image as ImageIcon, Mail, MessageCircle, Phone, Plus, Save, XCircle } from "lucide-react";
+import { AlertTriangle, Briefcase, RefreshCw, CheckCircle2, Download, FileText, History, Image as ImageIcon, Mail, MessageCircle, Phone, Plus, Save, XCircle } from "lucide-react";
 import {
   Badge, Button, ButtonLink, Card, CardBody, CardHeader, Field, Input, Money, OwnerFill, PageHeader, SampleDataLabel, Select,
   StatusPill, Textarea, useToast, DateTime, RelativeTime, Skeleton, EmptyState
@@ -39,10 +39,16 @@ export function QuoteEditor({ idOrNumber }: { idOrNumber: string }) {
       </EmptyState>
     );
   }
-  return <Editor key={q.data.quote.id + q.data.quote.updated_at} detail={q.data} />;
+  // Keyed on the id only: a realtime refresh must never remount the editor and throw away unsaved edits.
+  return <Editor key={q.data.quote.id} live={q.data} />;
 }
 
-function Editor({ detail }: { detail: QuoteDetail }) {
+/** Signature of what the editor shows from the database: changes when the quote or any of its lines change. */
+const detailSig = (d: QuoteDetail) => `${d.quote.updated_at}|${d.quote.status}|${d.lines.map((l) => `${l.id}:${l.updated_at}`).join(",")}|${d.job?.id ?? ""}`;
+
+function Editor({ live }: { live: QuoteDetail }) {
+  // `detail` is the version the draft was started from; `live` is what the database says now (realtime).
+  const [detail, setDetail] = useState<QuoteDetail>(live);
   const { quote, lines: rows, customer, job } = detail;
   const qc = useQueryClient();
   const toast = useToast();
@@ -58,16 +64,19 @@ function Editor({ detail }: { detail: QuoteDetail }) {
   const photo = useQuotePhoto(quote.photo_path);
   const { move, drawer } = useMoveQuote();
 
-  const managerish = role === "owner" || role === "manager";
-  const editable = can(role, "quote.edit") && (!CLOSED.includes(quote.status) || managerish);
+  // Closed quotes (accepted / lost / expired) are read-only for everyone: price_quote refuses to re-price them.
+  // To reopen one, owner / manager move it back on the board (that sends a status).
+  const editable = can(role, "quote.edit") && !CLOSED.includes(quote.status);
   const canCatalogue = role !== "sales_rep";
 
   const [lines, setLines] = useState<DraftLine[]>(() => rows.map(fromRow));
   const [removed, setRemoved] = useState<string[]>([]);
   const [discount, setDiscount] = useState<number>(Number(quote.discount ?? 0));
-  const initialGct = quote.gct_rate ?? settings?.gct_rate ?? null;
-  const [gct, setGct] = useState<number | null>(initialGct === null ? null : Number(initialGct));
-  useEffect(() => { if (quote.gct_rate === null && settings?.gct_rate != null) setGct((g) => g ?? Number(settings.gct_rate)); }, [settings?.gct_rate, quote.gct_rate]);
+  const savedGct = quote.gct_rate === null ? null : Number(quote.gct_rate);
+  // A quote with no GCT rate yet (website and new quotes) picks up the rate in Settings, but only as an
+  // unsaved change: PDF, Send and Accepted stay off until Save price writes it, so they never show a total without GCT.
+  const [gct, setGct] = useState<number | null>(savedGct);
+  useEffect(() => { if (editable && quote.gct_rate === null && settings?.gct_rate != null) setGct((g) => g ?? Number(settings.gct_rate)); }, [settings?.gct_rate, quote.gct_rate, editable]);
   const [validUntil, setValidUntil] = useState(quote.valid_until ?? "");
   const [notes, setNotes] = useState(quote.notes ?? "");
   const [saving, setSaving] = useState(false);
@@ -81,9 +90,35 @@ function Editor({ detail }: { detail: QuoteDetail }) {
     ? (role === "sales_rep" ? `Your limit is ${formatJMD(maxDisc)} (${settings?.sales_rep_max_discount_pct}% of the subtotal).` : "The discount cannot be more than the subtotal.")
     : null;
 
-  const dirty = !sameDraft(lines, rows) || removed.length > 0 || discount !== Number(quote.discount ?? 0)
-    || (gct ?? null) !== (quote.gct_rate === null ? (initialGct === null ? null : Number(initialGct)) : Number(quote.gct_rate))
+  const editedByUser = !sameDraft(lines, rows) || removed.length > 0 || discount !== Number(quote.discount ?? 0)
     || validUntil !== (quote.valid_until ?? "") || notes !== (quote.notes ?? "");
+  const autoGct = savedGct === null && gct !== null && settings?.gct_rate != null && gct === Number(settings.gct_rate);
+  const gctChanged = (gct ?? null) !== savedGct;
+  const dirty = editedByUser || gctChanged;
+
+  // Realtime: when the quote changes in the database (someone else, a trigger, a board move), re-seed the
+  // editor if nothing is unsaved; otherwise keep the draft and offer Reload.
+  const [stale, setStale] = useState(false);
+  const selfSaved = useRef(false);
+  const reseed = (d: QuoteDetail) => {
+    setDetail(d);
+    setLines(d.lines.map(fromRow));
+    setRemoved([]);
+    setDiscount(Number(d.quote.discount ?? 0));
+    const g = d.quote.gct_rate === null ? null : Number(d.quote.gct_rate);
+    setGct(g === null && !CLOSED.includes(d.quote.status) && can(role, "quote.edit") && settings?.gct_rate != null ? Number(settings.gct_rate) : g);
+    setValidUntil(d.quote.valid_until ?? "");
+    setNotes(d.quote.notes ?? "");
+    setStale(false);
+  };
+  const liveSig = detailSig(live);
+  const baseSig = useMemo(() => detailSig(detail), [detail]);
+  useEffect(() => {
+    if (liveSig === baseSig) { setStale(false); return; }
+    if (!(editedByUser || (gctChanged && !autoGct)) || selfSaved.current) { selfSaved.current = false; reseed(live); }
+    else setStale(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveSig]);
 
   const patch = (key: string, p: Partial<DraftLine>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...p } : l)));
   const removeLine = (l: DraftLine) => {
@@ -116,6 +151,7 @@ function Editor({ detail }: { detail: QuoteDetail }) {
         notes: notes || null
       };
       const r = await priceQuote(quote.id, payload);
+      selfSaved.current = true;
       toast.show({ title: `Saved · version ${r.version}`, description: r.total === null ? "Total stays TBC until every line has a price." : `Total ${formatJMD(r.total)}`, tone: "success" });
       await qc.invalidateQueries({ queryKey: ["quotes"] });
     } catch (e) {
@@ -192,6 +228,13 @@ function Editor({ detail }: { detail: QuoteDetail }) {
         description={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1"><StatusPill status={quote.status} /> {branch?.name ?? "Branch"} · received <DateTime value={quote.created_at} /> {dirty ? <Badge tone="warning">Unsaved changes</Badge> : null}</span>}
         actions={<Button variant="secondary" icon={Download} onClick={downloadPdf} disabled={dirty} title={dirty ? "Save your changes first" : undefined}>PDF</Button>}
         primary={primary} />
+
+      {stale ? (
+        <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-warning/40 bg-warning-bg px-4 py-3 text-[14px] text-warning dark:bg-[#9A5B00]/20 dark:text-[#F0B44C]">
+          <span className="flex items-start gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> This quote was changed by someone else. Your unsaved changes are still here; Reload shows the latest version and drops them.</span>
+          <Button size="sm" icon={RefreshCw} onClick={() => reseed(live)}>Reload</Button>
+        </div>
+      ) : null}
 
       {quote.bulk_flagged ? (
         <p className="mb-4 flex items-start gap-2 rounded-card border border-warning/40 bg-warning-bg px-4 py-3 text-[14px] text-warning dark:bg-[#9A5B00]/20 dark:text-[#F0B44C]">
@@ -290,10 +333,11 @@ function Editor({ detail }: { detail: QuoteDetail }) {
               {!CLOSED.includes(quote.status) && can(role, "quote.edit") ? (
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <Button icon={CheckCircle2} onClick={() => move({ id: quote.id, number: quote.number, from: quote.status, to: "accepted" })} disabled={dirty}>Accepted</Button>
-                  <Button icon={XCircle} onClick={() => move({ id: quote.id, number: quote.number, from: quote.status, to: "lost" })}>Lost</Button>
+                  <Button icon={XCircle} onClick={() => move({ id: quote.id, number: quote.number, from: quote.status, to: "lost" })} disabled={dirty} title={dirty ? "Save your changes first" : undefined}>Lost</Button>
                 </div>
               ) : null}
               {quote.status === "lost" && quote.lost_reason ? <p className="text-[14px]"><span className="text-muted">Lost reason:</span> {quote.lost_reason}</p> : null}
+              {CLOSED.includes(quote.status) && !job && quote.gct_rate === null && settings?.gct_rate != null ? <p className="text-[13px] text-warning dark:text-[#F0B44C]">This quote was closed without GCT. To add GCT at {Number(settings.gct_rate)}%, move it back to Pricing on the board, save the price and accept it again.</p> : null}
               {quote.status === "accepted" && !job && quote.total === null ? <p className="text-[13px] text-warning dark:text-[#F0B44C]">Price every line before converting this quote to a job.</p> : null}
             </CardBody>
           </Card>
@@ -301,14 +345,18 @@ function Editor({ detail }: { detail: QuoteDetail }) {
           <Card as="section" aria-labelledby="q-ver">
             <CardHeader id="q-ver" title="Price history" eyebrow={<span className="inline-flex items-center gap-1"><History className="size-3.5" aria-hidden /> Versions</span>} />
             <CardBody>
+              {autoGct && !editedByUser ? <p className="mb-2 text-[13px] text-warning dark:text-[#F0B44C]">GCT at {gct}% from Settings is not on this quote yet. Press Save price to add it.</p> : null}
               {versions.isPending ? <Skeleton className="h-16 w-full" /> : (versions.data ?? []).length === 0 ? (
                 <p className="text-[14px] text-muted">No versions yet. Each time you press Save price a copy is kept here.</p>
               ) : (
                 <ol className="grid gap-2">
-                  {(versions.data ?? []).slice(0, 8).map((v) => (
-                    <li key={v.id} className={cn("flex items-center justify-between gap-3 rounded-[10px] border border-line px-3 py-2 text-[13.5px]")}>
-                      <span><strong className="text-ink">v{v.version}</strong> <span className="text-muted">· <RelativeTime value={v.created_at} />{v.created_by && names[v.created_by] ? ` · ${names[v.created_by]}` : ""} · {statusOf(v.snapshot)}</span></span>
-                      <Money value={v.total} empty="tbc" className="text-[13.5px]" />
+                  {priceHistory(versions.data ?? []).slice(0, 8).map(({ v, moves }) => (
+                    <li key={v.id} className={cn("grid gap-1 rounded-[10px] border border-line px-3 py-2 text-[13.5px]")}>
+                      <span className="flex items-center justify-between gap-3">
+                        <span><strong className="text-ink">v{v.version}</strong> <span className="text-muted">· <RelativeTime value={v.created_at} />{v.created_by && names[v.created_by] ? ` · ${names[v.created_by]}` : ""} · {statusOf(v.snapshot)}</span></span>
+                        <Money value={v.total} empty="tbc" className="text-[13.5px]" />
+                      </span>
+                      {moves.length ? <span className="text-[12.5px] text-muted">Then moved to {moves.join(", then ")} (price unchanged)</span> : null}
                     </li>
                   ))}
                 </ol>
@@ -330,6 +378,28 @@ const statusOf = (snap: unknown) => {
   const s = (snap as { status?: string } | null)?.status;
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
 };
+
+type VersionRow = { id: string; version: number; total: number | null; subtotal: number | null; created_at: string; created_by: string | null; snapshot: unknown };
+/** What a version's price depends on; versions that only differ in status are board moves, not re-prices. */
+const priceSig = (snap: unknown) => {
+  const s = (snap ?? {}) as Record<string, unknown>;
+  const lines = Array.isArray(s.lines) ? (s.lines as Array<Record<string, unknown>>) : [];
+  return JSON.stringify([s.subtotal, s.discount, s.gct_rate, s.total,
+    lines.map((l) => [l.id, l.unit_price, l.quantity, l.width_in, l.height_in, l.finish, l.model, l.size_to_confirm, l.price_note])]);
+};
+/** Price versions newest first; status-only snapshots (board moves) are folded into the price version before them. */
+function priceHistory(rows: VersionRow[]): Array<{ v: VersionRow; moves: string[] }> {
+  const asc = [...rows].sort((a, b) => a.version - b.version);
+  const out: Array<{ v: VersionRow; moves: string[] }> = [];
+  for (const v of asc) {
+    const last = out[out.length - 1];
+    if (last && priceSig(last.v.snapshot) === priceSig(v.snapshot)) {
+      const st = statusOf(v.snapshot);
+      if (st && st !== (last.moves[last.moves.length - 1] ?? statusOf(last.v.snapshot))) last.moves.push(st);
+    } else out.push({ v, moves: [] });
+  }
+  return out.reverse();
+}
 
 const CAT: Record<string, string> = { windows: "Windows", doors: "Doors", showers: "Showers", railings: "Railings", blinds: "Blinds", commercial: "Commercial" };
 function groupBy<T extends { category: string }>(ps: T[]): [string, T[]][] {

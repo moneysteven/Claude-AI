@@ -128,10 +128,12 @@ export default function initBooking(ctx) {
     let res = null;
     if (backendOn) {
       try {
-        await rpc("submit_site_visit", { payload });
+        await rpc("submit_site_visit", { payload }, { timeout: 20000 });
         res = { method: "backend", ok: true };
       } catch (ex) {
-        if (ex.user) {
+        // No answer in time: it may already be saved, so don't open a second (email) request.
+        if (ex.message === "timeout") res = { method: "uncertain" };
+        else if (ex.user) {
           // Validation / rate-limit message from the database, ready to show.
           btn.disabled = false;
           btn.removeAttribute("aria-busy");
@@ -173,6 +175,10 @@ export default function initBooking(ctx) {
     if (res.method === "formspree" || res.method === "backend") {
       dlg.querySelector("[data-bk-done-title]").textContent = "Request sent";
       textEl.textContent = `Thanks, ${fields.name}. We'll contact you on ${fields.phone} to confirm your visit.`;
+      mail.hidden = true;
+    } else if (res.method === "uncertain") {
+      dlg.querySelector("[data-bk-done-title]").textContent = "We may have your request";
+      textEl.textContent = `Thanks, ${fields.name}. The connection was slow, so we may have received your request. If you don't hear from us, please call ${branch?.phones[0] ? `${branch.name} on ${phoneDisplay(branch.phones[0]).replace(/-/g, "\u2011")}` : branch?.name || "your branch"} rather than sending it again.`;
       mail.hidden = true;
     } else if (res.method === "whatsapp") {
       dlg.querySelector("[data-bk-done-title]").textContent = "Request ready";

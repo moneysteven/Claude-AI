@@ -13,6 +13,8 @@ import { useTodayLive, type LiveStatus } from "@/features/today/useTodayLive";
 import { ActivityFeed } from "@/features/today/ActivityFeed";
 import { BranchLeague } from "@/features/today/BranchLeague";
 import { JamaicaMap, type MapBranch } from "@/features/today/JamaicaMap";
+import { TONE } from "@/features/today/tone";
+import { cn } from "@/lib/cn";
 
 /**
  * TODAY (DASHBOARD-BRIEF §4 + §6). Live tiles, live activity feed, Jamaica map with branch pins and
@@ -25,7 +27,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)}
 const TILES: Array<{
   key: TileKey; label: string; icon: typeof FileText; href: string; money?: boolean; hint: (t: TodayTiles) => string;
 }> = [
-  { key: "new_quotes", label: "New quote requests", icon: FileText, href: "/quotes", hint: (t) => (t.new_quotes_today ? `${plural(t.new_quotes_today, "arrived", "arrived")} today` : "Not answered yet") },
+  { key: "new_quotes", label: "New quote requests", icon: FileText, href: "/quotes", hint: (t) => (!t.new_quotes ? "None waiting" : t.new_quotes_today ? `${plural(t.new_quotes_today, "arrived", "arrived")} today` : "Not answered yet") },
   { key: "visit_requests", label: "Site visits requested", icon: CalendarClock, href: "/visits", hint: () => "Waiting to be confirmed" },
   { key: "visits_today", label: "Visits today", icon: CalendarCheck, href: "/visits", hint: () => "Booked for today" },
   { key: "awaiting_price", label: "Quotes waiting for a price", icon: ClipboardList, href: "/quotes", hint: () => "In the Pricing column" },
@@ -39,16 +41,24 @@ const TILES: Array<{
 const SCREEN_FOR: Array<[string, Action]> = [["/quotes", "screen.quotes"], ["/visits", "screen.visits"], ["/jobs", "screen.jobs"], ["/counter", "screen.counter"]];
 
 function LivePill({ status }: { status: LiveStatus }) {
+  const pill = "inline-flex min-h-9 items-center gap-2 rounded-pill border border-line bg-surface px-3 text-[13.5px] font-semibold";
   if (status === "live") {
     return (
-      <span className="inline-flex min-h-9 items-center gap-2 rounded-pill border border-line bg-surface px-3 text-[13.5px] font-semibold text-success-ink dark:text-[#5BC48A]" role="status">
+      <span className={cn(pill, TONE.success)} role="status">
         <span aria-hidden className="size-2 rounded-full bg-success" style={{ animation: "hs-breathe 2.4s ease-in-out infinite" }} /> Live
       </span>
     );
   }
+  if (status === "offline") {
+    return (
+      <span className={cn(pill, TONE.warning)} role="status" title="No internet connection. Today updates by itself once you are back online.">
+        <WifiOff className="size-4" aria-hidden /> Offline
+      </span>
+    );
+  }
   return (
-    <span className="inline-flex min-h-9 items-center gap-2 rounded-pill border border-line bg-surface px-3 text-[13.5px] font-semibold text-muted" role="status">
-      {status === "offline" ? <><WifiOff className="size-4 text-warning" aria-hidden /> Reconnecting…</> : <><span aria-hidden className="size-2 rounded-full bg-[#8D9297]" /> Connecting…</>}
+    <span className={cn(pill, "text-muted")} role="status">
+      <span aria-hidden className="size-2 rounded-full bg-grey" /> {status === "reconnecting" ? "Reconnecting…" : "Connecting…"}
     </span>
   );
 }
@@ -107,7 +117,7 @@ export default function TodayPage() {
         primary={can(role, "quote.create") ? <ButtonLink to="/quotes/new" variant="primary" icon={FileText}>New quote</ButtonLink> : null} />
 
       {summary.isError ? (
-        <p role="alert" className="mb-4 rounded-card border border-warning/40 bg-warning-bg px-4 py-3 text-[14.5px] text-warning dark:text-[#F0B44C]">
+        <p role="alert" className={`mb-4 rounded-card border border-warning/40 bg-warning-bg px-4 py-3 text-[14.5px] ${TONE.warning}`}>
           Today's numbers could not load. Check your internet connection; they update by themselves once the connection is back.
         </p>
       ) : null}

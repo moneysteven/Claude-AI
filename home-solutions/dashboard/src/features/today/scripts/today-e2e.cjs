@@ -90,18 +90,50 @@ const shot = async (p, name, full = true) => { await p.screenshot({ path: path.j
     await wait(2200);
     console.log(`  highlight after 2s: ${await row.getAttribute("data-fresh")}`);
 
-    // 3. Branch scope: owner picks Montego Bay on the map.
-    await p.locator('[data-branch-pin="montegobay"]').click();
-    await wait(1200);
+    // 3. Realtime must survive branch-scope changes, navigation and offline/online (test quotes: "Ztd<N> Tester").
+    let n = 0;
+    const live = (pg) => pg.getByRole("status").filter({ hasText: /^\s*Live\s*$/ }).waitFor({ timeout: 8000 });
+    async function expectQuote(pg, label, branch, product, shouldShow = true) {
+      const first = `Ztd${++n}${Date.now() % 1000}`;
+      const t0 = Date.now();
+      await submitQuote(`${first} Tester`, branch, [product]);
+      const row = pg.locator("[data-feed-id]").filter({ hasText: `Quote from ${first}` }).first();
+      const shown = await row.waitFor({ timeout: shouldShow ? 5000 : 2500 }).then(() => true, () => false);
+      const ms = Date.now() - t0;
+      const ok = shown === shouldShow && (!shown || ms <= 2000);
+      console.log(`  ${label}: ${shown ? `SEEN in ${ms} ms` : "not seen"} -> ${ok ? "OK" : "FAIL"}${shown ? ` | "${(await row.innerText()).replace(/\s+/g, " ")}"` : ""}`);
+      if (!ok) errors.push(`realtime: ${label}`);
+    }
+    const door = { product: "steel-6p-32w", quantity: 1 };
+    const win = { product: "upvc-casement", material: "uPVC", finish: "White", width_in: 36, height_in: 48, quantity: 1, size_to_confirm: false };
+
+    await p.locator('[data-branch-pin="montegobay"]').click(); await live(p);
+    await wait(600);
     await shot(p, "03-owner-scope-montegobay-1440.png");
-    // A Negril quote must NOT appear while scoped to Montego Bay.
-    await submitQuote("Negril Scopecheck", "negril", [{ product: "steel-6p-32w", quantity: 1 }]);
-    await wait(2000);
-    const leaked = await p.locator("[data-feed-id]").filter({ hasText: "Quote from Negril" }).count();
-    console.log(`  scope check: Negril quote visible while scoped to Montego Bay? ${leaked ? "YES (bug)" : "no"}`);
-    if (leaked) errors.push("scope leak");
-    await p.getByRole("button", { name: "Show all branches" }).click();
-    await wait(800);
+    await expectQuote(p, "scoped MoBay, MoBay quote", "mobay", win);
+    await expectQuote(p, "scoped MoBay, Negril quote (must NOT show)", "negril", door, false);
+    await p.locator('[data-branch-pin="lucea"]').click(); await live(p);
+    await expectQuote(p, "scoped Lucea, Lucea quote", "lucea", door);
+    await p.getByRole("button", { name: "Show all branches" }).click(); await live(p);
+    await expectQuote(p, "back on All branches, Negril quote (steel door text)", "negril", door);
+    // quick toggle without waiting for the join
+    await p.locator('[data-branch-pin="falmouth"]').click(); await wait(60);
+    await p.getByRole("button", { name: "Show all branches" }).click(); await live(p);
+    await expectQuote(p, "after quick toggle", "falmouth", win);
+    // Today -> Quotes -> Today (SPA navigation)
+    await p.locator('nav a[href="/quotes"]').first().click(); await p.waitForURL(/\/quotes/); await wait(800);
+    await p.locator('nav a[href="/today"]').first().click(); await p.waitForURL(/\/today/); await live(p);
+    await expectQuote(p, "after Today -> Quotes -> Today", "ochorios", win);
+    // offline / online
+    await ctx.setOffline(true); await wait(500);
+    const pillOff = (await p.getByRole("status").filter({ hasText: /Offline|Reconnecting|Connecting|Live/ }).first().innerText()).trim();
+    console.log(`  offline pill: "${pillOff}" -> ${pillOff === "Offline" ? "OK" : "FAIL"}`);
+    if (pillOff !== "Offline") errors.push("pill not Offline");
+    await shot(p, "09-owner-offline-pill-1440.png", false);
+    await ctx.setOffline(false);
+    const tBack = Date.now(); await live(p); console.log(`  back online: Live after ${Date.now() - tBack} ms`);
+    await expectQuote(p, "after offline -> online", "mobay", win);
+    await wait(2400);
 
     // dark mode
     await p.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));

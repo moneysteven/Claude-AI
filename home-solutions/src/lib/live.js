@@ -67,11 +67,16 @@ function applyProducts(B, rows, quote) {
     } else specEl?.remove();
   }
   // Basket lines show the current price (the database prices every line anyway).
+  // Lines whose product was hidden or deactivated are flagged (the estimator shows
+  // "No longer available" on them and blocks sending until they are removed).
   for (const it of quote.getItems()) {
     const p = B.products.find((x) => x.id === it.productId);
-    if (!p || p.off) continue;
+    if (!p || p.off) {
+      if (!it.unavailable) quote.update(it.key, { unavailable: true });
+      continue;
+    }
     const want = typeof p.priceJMD === "number" ? p.priceJMD : undefined;
-    if (it.priceJMD !== want) quote.update(it.key, { priceJMD: want });
+    if (it.priceJMD !== want || it.unavailable) quote.update(it.key, { priceJMD: want, unavailable: false });
   }
 }
 

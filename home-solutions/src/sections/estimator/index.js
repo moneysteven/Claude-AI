@@ -310,6 +310,11 @@ export default function init(ctx) {
     linesEl.innerHTML = items.map((it) => {
       const nm = displayName(it);
       const meta = [it.w && it.h ? `${it.w}″ × ${it.h}″` : "Size to confirm", it.finish].filter(Boolean).join(" · ");
+      if (it.unavailable) return `<li class="est-line est-line--off">
+        <span class="est-line__icon">${productIcon(iconTypeFor({ name: it.name, id: it.productId, cat: it.cat }), { size: 44 })}</span>
+        <span class="est-line__text"><span class="est-line__name">${esc(nm)}</span><span class="est-line__meta">${esc(meta)}</span><span class="est-line__off">No longer available, please remove</span></span>
+        <button type="button" class="est-mini est-mini--rm" data-line="rm" data-key="${esc(it.key)}" aria-label="Remove ${esc(nm)} (no longer available) from quote"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      </li>`;
       return `<li class="est-line">
         <span class="est-line__icon">${productIcon(iconTypeFor({ name: it.name, id: it.productId, cat: it.cat }), { size: 44 })}</span>
         <span class="est-line__text"><span class="est-line__name">${esc(nm)}</span><span class="est-line__meta">${esc(meta)}</span></span>
@@ -388,6 +393,12 @@ export default function init(ctx) {
   function validateDetails() {
     err(4);
     if (!quote.count()) { err(4, "Your quote is empty. Add at least one item first."); return false; }
+    const off = quote.getItems().filter((i) => i.unavailable);
+    if (off.length) {
+      err(4, `${off.length === 1 ? `${displayName(off[0])} is` : `${off.length} items are`} no longer available. Please remove ${off.length === 1 ? "it" : "them"} from your quote, then send.`);
+      linesEl.querySelector(`.est-line--off [data-line="rm"]`)?.focus();
+      return false;
+    }
     const f = form.elements;
     const checks = [
       [f.branch, () => !!f.branch.value, "Choose your nearest branch."],
@@ -416,10 +427,13 @@ export default function init(ctx) {
       }
     }
     try {
-      const r = await rpc("submit_quote", { payload });
+      const r = await rpc("submit_quote", { payload }, { timeout: 20000 });
       return { method: "backend", ok: true, number: r?.quote_number, photoFailed };
     } catch (ex) {
       if (ex.user) throw ex;
+      // No answer in time: the database may already have saved it, so don't open
+      // a second (email) request; tell the customer to call if they hear nothing.
+      if (ex.message === "timeout") return { method: "uncertain" };
       return null;
     }
   }
@@ -497,6 +511,10 @@ export default function init(ctx) {
       mail.hidden = true;
       form.elements.notes.value = "";
       photo.value = "";
+    } else if (res.method === "uncertain") {
+      title.textContent = "We may have your request";
+      txt.textContent = `Thanks, ${fields.name}. The connection was slow, so we may have received your quote request. If you don't hear from us, please call ${branch?.phones?.[0] ? `${branch.name} on ${phoneDisplay(branch.phones[0]).replace(/-/g, "\u2011")}` : branch?.name || "your branch"} rather than sending it again.`;
+      mail.hidden = true;
     } else if (res.method === "formspree") {
       title.textContent = "Request sent";
       txt.textContent = `Thanks, ${fields.name}. ${fields.branch} will contact you on ${fields.phone} with your price.${call}`;
@@ -531,6 +549,8 @@ export default function init(ctx) {
   // lib/live.js updated BUSINESS from the database: drop products hidden from
   // the website, hide product types left empty, re-render the open step.
   window.addEventListener("site:data", () => {
+    const off = quote.getItems().filter((i) => i.unavailable);
+    if (off.length) announce(`${off.length === 1 ? `${displayName(off[0])} is` : `${off.length} items in your quote are`} no longer available. Please remove ${off.length === 1 ? "it" : "them"}.`);
     for (const g of groups) {
       g.products = g.products.filter((p) => !p.off);
       g.materials = [...new Set(g.products.map((p) => p.material || ""))];

@@ -121,9 +121,10 @@ export function buildQuotePdf(input: QuotePdfInput): Blob {
   const subtotal = quote.subtotal ?? t.subtotal, total = quote.total ?? t.total, gct = quote.gct_amount ?? t.gctAmount;
   const rows: Array<[string, string, boolean?]> = [["Subtotal", money(subtotal)]];
   if (Number(quote.discount) > 0) rows.push(["Discount", `-${money(quote.discount)}`]);
-  const gctRate = quote.gct_rate ?? settings?.gct_rate ?? null;
-  if (gctRate !== null) rows.push([`GCT (${Number(gctRate)}%)`, money(gct)]);
-  else rows.push(["GCT", owner("GCT registered / rate"), true]);
+  // Label GCT only from the rate saved on the quote, so the label always matches the amount and total printed.
+  if (quote.gct_rate !== null) rows.push([`GCT (${Number(quote.gct_rate)}%)`, money(gct)]);
+  else if (settings?.gct_rate == null) rows.push(["GCT", owner("GCT registered / rate"), true]);
+  else rows.push(["GCT", "Not included"]);
   if (y + 30 + rows.length * 16 > BOTTOM) { doc.addPage(); y = 50; }
   y += 18;
   const lx = 330;

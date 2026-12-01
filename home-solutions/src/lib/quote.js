@@ -1,7 +1,9 @@
 // Quote basket shared by the catalogue (+ buttons), the estimator and the
 // header badge. Persisted in localStorage; broadcasts "quote:change".
 //
-// Item: { key, productId, name, material, cat, finish, w, h, qty, priceJMD? }
+// Item: { key, productId, name, material, cat, finish, w, h, qty, priceJMD?, unavailable? }
+// `unavailable` is set by lib/live.js when the dashboard hid or deactivated the
+// product after it was added; the estimator flags the line and blocks sending.
 
 const KEY = "hs-quote-v1";
 let items = [];
@@ -34,8 +36,9 @@ export function update(key, patch) {
 export function remove(key) { items = items.filter((i) => i.key !== key); save(); }
 export function clear() { items = []; save(); }
 
-/** JMD subtotal if EVERY line has a known price, else null ("Estimate: TBC"). */
+/** JMD subtotal if EVERY available line has a known price, else null ("Estimate: TBC"). */
 export function subtotal(list = items) {
+  list = list.filter((i) => !i.unavailable);
   if (!list.length || !list.every((i) => typeof i.priceJMD === "number")) return null;
   return list.reduce((s, i) => s + i.priceJMD * (Number(i.qty) || 0), 0);
 }

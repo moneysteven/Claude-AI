@@ -4,6 +4,19 @@ begin;
 select plan(20);
 \ir helpers/setup.psql
 
+-- Hermetic: the shared dev DB holds other quotes/sales. Clear the operational tables inside this
+-- transaction (rolled back at the end) so every count below is exact. Payments/sales forbid DELETE by
+-- trigger, so triggers are paused (replica mode) for these deletes only.
+set local session_replication_role = replica;
+delete from public.payments;
+delete from public.sales;
+delete from public.site_visits;
+delete from public.jobs;
+delete from public.site_visit_requests;
+delete from public.quote_lines;
+delete from public.quotes;
+set local session_replication_role = origin;
+
 -- Two website quotes (Negril and Montego Bay) and one visit request, exactly as the website sends them.
 set local role anon;
 select is((public.submit_quote('{"name":"Marsha Test","phone":"876-555-7101","branch":"mobay","honeypot":"",
