@@ -1425,7 +1425,7 @@
   function openMemberMessage(m, trigger) {
     const templateId = memberBirthday(m) ? 'birthday' : memberDue(m) ? 'restock' : m.interest ? 'interest' : 'note';
     openSheet('Message', 'member', body => composeMessage(body, {
-      to: { name: m.name, phone: m.contact_method === 'email' ? m.phone : m.phone, email: m.email },
+      to: { name: m.name, phone: m.phone, email: m.email },
       channel: m.contact_method,
       templates: memberTemplates(m),
       templateId,
@@ -1506,6 +1506,10 @@
   }
 
   /* ================================================================== 13. stats (all numbers from admin_stats()) */
+  function tileMoney(n, cur, showZero) {
+    if (!Number(n) && !showZero) return '—';
+    return [h('span', { class: 'cur' }, cur), (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })];
+  }
   function tile(label, value, sub, cls, extra) {
     return h('div', { class: 'card tile' + (cls ? ' ' + cls : '') },
       h('p', { class: 'sec-label' }, label), h('p', { class: 'tile-value' }, value), sub && h('p', { class: 'muted small' }, sub), extra);
@@ -1557,12 +1561,11 @@
     } }, 'Check now') : null;
 
     const tiles = h('div', { class: 'tiles' },
-      tile('This month', money(tm.money, cur), tm.orders + ' paid ' + plural(tm.orders, 'order') + '. ' + compareLine(tm, lm, cur), 'tile-wide'),
-      tile('Last month', money(lm.money, cur), lm.orders + ' paid ' + plural(lm.orders, 'order')),
-      tile('Average order', Number(s.average_order) ? money(s.average_order, cur) : '—', Number(s.average_order) ? 'Across all paid orders' : 'No paid orders yet'),
+      tile('This month', tileMoney(tm.money, cur, true), tm.orders + ' paid ' + plural(tm.orders, 'order') + '. ' + compareLine(tm, lm, cur), 'tile-wide'),
+      tile('Payments to check', String(toCheck), toCheck ? 'Waiting for you to confirm' : 'All caught up', toCheck ? 'tile-alert' : '', checkBtn),
+      tile('Average order', tileMoney(s.average_order, cur), Number(s.average_order) ? 'Across all paid orders' : 'No paid orders yet'),
       tile('Repeat customers', String(s.repeat_customers || 0), 'Ordered and paid more than once'),
-      tile('Club members', String(s.club_members || 0), 'People in the club'),
-      tile('Payments to check', String(toCheck), toCheck ? 'Waiting for you to confirm' : 'All caught up', toCheck ? 'tile-alert' : '', checkBtn));
+      tile('Club members', String(s.club_members || 0), 'People in the club'));
 
     const months = lastSixMonths();
     const map = {};
