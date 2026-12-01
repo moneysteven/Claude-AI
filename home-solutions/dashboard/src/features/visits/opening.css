@@ -1,0 +1,21 @@
+/* To-scale opening drawing: same look as the website estimator's .est-pv-* (src/sections/estimator/style.css).
+   Ids are per-instance, so the gradients / patterns come in through --pv-* variables set on .pv-win. */
+.pv-svg{width:100%;height:auto;aspect-ratio:120/96;border-radius:12px;background:linear-gradient(180deg,#fff,#F5F6F8);border:1px solid #C9CED6;display:block}
+.pv-win{--frame:#F4F5F2}
+.pv-frame,.pv-leaf{fill:var(--frame);fill-rule:evenodd;stroke:rgba(24,35,51,.5);stroke-width:1;vector-effect:non-scaling-stroke;transition:fill 200ms cubic-bezier(.22,1,.36,1)}
+.pv-win[data-tex="wood"] .pv-frame,.pv-win[data-tex="wood"] .pv-leaf{fill:var(--pv-wood)}
+.pv-win[data-tex="alu"] .pv-frame,.pv-win[data-tex="alu"] .pv-leaf{fill:var(--pv-alu)}
+.pv-glass{fill:var(--pv-glass);stroke:#9AA1AB;stroke-width:1;vector-effect:non-scaling-stroke}
+.pv-glass--shower{fill-opacity:.8}
+.pv-panel{fill:none;stroke:rgba(24,35,51,.3);stroke-width:1;vector-effect:non-scaling-stroke}
+.pv-shade{fill:#F5F6F8;stroke:#C9CED6;stroke-width:1;vector-effect:non-scaling-stroke}
+.pv-line{fill:none;stroke:#9AA1AB;stroke-width:1.25;vector-effect:non-scaling-stroke}
+.pv-line--metal{stroke:#8D9297;stroke-width:2.5;stroke-linecap:round}
+.pv-dash{fill:none;stroke:#8D9297;stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.pv-mullion{fill:none;stroke:var(--frame);stroke-width:3;vector-effect:non-scaling-stroke;paint-order:stroke}
+.pv-knob{fill:#2A3038}
+.pv-ground{stroke:#9AA1AB;stroke-width:1.5;vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){.pv-frame,.pv-leaf{transition:fill 120ms linear}}
+
+/* Signature pad */
+.sig-pad{touch-action:none;background:#fff;border:1px dashed #9AA1AB;border-radius:12px;display:block;width:100%;height:200px;cursor:crosshair}

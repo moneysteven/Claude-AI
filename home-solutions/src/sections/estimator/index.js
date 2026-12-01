@@ -133,7 +133,7 @@ export default function init(ctx) {
   }
   form.addEventListener("change", (e) => {
     const t = e.target;
-    started = true;
+    if (!started) { started = true; track("estimator_step", { step: 1 }); }
     if (t.name === "est-type") selectGroup(t.value);
     else if (t.name === "est-mat") selectMaterial(t.value);
     else if (t.name === "est-model") selectProduct(t.value);
@@ -514,6 +514,7 @@ export default function init(ctx) {
     $("[data-est-body]").hidden = true;
     const box = $("[data-est-done]");
     box.hidden = false;
+    $("[data-est-clear]").hidden = res.method === "backend" || res.method === "formspree"; // basket already emptied
     // Sent for real: empty the basket only now, so the empty-basket reset doesn't hide this message.
     if (res.method === "backend" || res.method === "formspree") quote.clear();
     title.focus({ preventScroll: true });

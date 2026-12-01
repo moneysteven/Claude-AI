@@ -1,0 +1,19 @@
+/* To-scale preview, same look as the website estimator (src/sections/estimator/style.css .est-pv-*).
+   Pattern/gradient fills come through CSS variables so every drawing on a page uses its own <defs>. */
+.qd-pv{width:100%;height:auto;aspect-ratio:120/96;border-radius:12px;background:linear-gradient(180deg,#fff,#F5F6F8);border:1px solid #DCE0E5;display:block}
+.qd-pv .est-pv-win{--est-frame:#F4F5F2}
+.qd-pv .est-pv-frame,.qd-pv .est-pv-leaf{fill:var(--est-frame);fill-rule:evenodd;stroke:rgba(24,35,51,.5);stroke-width:1;vector-effect:non-scaling-stroke}
+.qd-pv .est-pv-win[data-tex="wood"] .est-pv-frame,.qd-pv .est-pv-win[data-tex="wood"] .est-pv-leaf{fill:var(--est-wood)}
+.qd-pv .est-pv-win[data-tex="alu"] .est-pv-frame,.qd-pv .est-pv-win[data-tex="alu"] .est-pv-leaf{fill:var(--est-alu)}
+.qd-pv .est-pv-glass{fill:var(--est-glass);stroke:#9AA1AB;stroke-width:1;vector-effect:non-scaling-stroke}
+.qd-pv .est-pv-glass--shower{fill-opacity:.8}
+.qd-pv .est-pv-panel{fill:none;stroke:rgba(24,35,51,.3);stroke-width:1;vector-effect:non-scaling-stroke}
+.qd-pv .est-pv-shade{fill:#F5F6F8;stroke:#C9CED6;stroke-width:1;vector-effect:non-scaling-stroke}
+.qd-pv .est-pv-line{fill:none;stroke:#9AA1AB;stroke-width:1.25;vector-effect:non-scaling-stroke}
+.qd-pv .est-pv-line--metal{stroke:#8D9297;stroke-width:2.5;stroke-linecap:round}
+.qd-pv .est-pv-dash{fill:none;stroke:#8D9297;stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.qd-pv .est-pv-mullion{fill:none;stroke:var(--est-frame);stroke-width:3;vector-effect:non-scaling-stroke;paint-order:stroke}
+.qd-pv .est-pv-knob{fill:#2A3038}
+.qd-pv .est-pv-ground{stroke:#9AA1AB;stroke-width:1.5;vector-effect:non-scaling-stroke}
+/* The drawing keeps the website's light "paper" in the navy dark mode (it is a picture of the product). */
+[data-theme="dark"] .qd-pv{border-color:#2B3A4F}

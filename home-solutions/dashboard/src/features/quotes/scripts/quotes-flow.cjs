@@ -1,0 +1,33 @@
+// Flow check on SAMPLE quotes: price a line -> Save (version) -> Accepted -> Convert to job (morph to /jobs).
+const { chromium } = require("playwright");
+const path = require("path");
+const BASE = process.env.BASE_URL || "http://localhost:4403";
+const OUT = path.join(__dirname, "..", "..", "..", "..", "screenshots", "quotes");
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  const b = await chromium.launch();
+  const page = await (await b.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })).newPage();
+  const errs = []; page.on("console", (m) => m.type() === "error" && errs.push(m.text())); page.on("pageerror", (e) => errs.push(e.message));
+  await page.goto(`${BASE}/sign-in`);
+  await page.getByLabel("Work email").fill("foundation-owner@test.local");
+  await page.locator('input[type="password"]').fill("Foundation-Test-2026");
+  await page.getByRole("button", { name: /^Sign in$/ }).click();
+  await page.waitForURL(/\/today/); await wait(800);
+  await page.goto(`${BASE}/quotes/HS-QS-0017`);
+  await page.getByRole("heading", { name: /HS-QS-0017/ }).waitFor(); await wait(800);
+  await page.getByLabel("Unit price (JMD)").nth(1).fill("41000");
+  await page.getByLabel("Price note").nth(1).fill("Sample data · manual price for testing");
+  await page.getByRole("button", { name: "Save price" }).click();
+  await page.getByText(/Saved · version/).waitFor({ timeout: 10000 });
+  await wait(1200);
+  await page.screenshot({ path: path.join(OUT, "flow-saved-1440.png"), fullPage: true });
+  await page.getByRole("button", { name: "Accepted" }).click();
+  await page.getByText(/moved to Accepted/).waitFor({ timeout: 10000 }); await wait(1500);
+  await page.screenshot({ path: path.join(OUT, "flow-accepted-1440.png") });
+  await page.getByRole("button", { name: "Convert to job" }).click();
+  await page.waitForURL(/\/jobs\?job=/, { timeout: 15000 }); await wait(1000);
+  await page.screenshot({ path: path.join(OUT, "flow-converted-1440.png") });
+  console.log("url", page.url());
+  console.log(errs.length ? "ERRORS\n" + errs.join("\n") : "no console errors");
+  await b.close();
+})().catch((e) => { console.error(e); process.exit(1); });

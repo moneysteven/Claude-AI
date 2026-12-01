@@ -24,7 +24,9 @@ function swap(from, to, root = document.body, attrs = ["href", "aria-label", "ti
   });
   for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue.includes(from)) n.nodeValue = n.nodeValue.split(from).join(to);
   for (const a of attrs) {
-    root.querySelectorAll(`[${a}]`).forEach((el) => {
+    const els = [...root.querySelectorAll(`[${a}]`)];
+    if (root.hasAttribute?.(a)) els.push(root);
+    els.forEach((el) => {
       const v = el.getAttribute(a);
       if (v.includes(from)) el.setAttribute(a, v.split(from).join(to));
     });

@@ -144,7 +144,7 @@ export default function TodayPage() {
           <Card as="section" aria-labelledby="league-h">
             <CardHeader id="league-h" title="Branch league table"
               eyebrow={locked ? "Your branch" : "All branches · ranked by sales this week"}
-              actions={<Badge tone="neutral" className="hidden sm:inline-flex">Sales = counter sales + deposits + balances</Badge>} />
+              actions={<span className="hidden md:block"><Badge tone="neutral">Sales = counter sales + deposits + balances</Badge></span>} />
             <CardBody className="md:px-0 md:pb-2">
               <BranchLeague rows={league.data?.league} loading={league.isPending && ready} error={league.isError} shortName={shortName} selected={selected} />
             </CardBody>

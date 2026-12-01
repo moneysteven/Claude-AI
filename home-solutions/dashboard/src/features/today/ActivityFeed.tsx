@@ -94,7 +94,7 @@ export function ActivityFeed({ rows, loading, error, branchName, canOpen, onFres
                 </span>
               </span>
               {r.kind === "quote" ? (
-                <span className="hidden shrink-0 text-right text-[14px] sm:block"><Money value={r.amount} empty="tbc" /></span>
+                <span className="hidden shrink-0 text-right text-[14px] md:block"><Money value={r.amount} empty="tbc" /></span>
               ) : null}
             </>
           );

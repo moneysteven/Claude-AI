@@ -1,0 +1,104 @@
+﻿Home Solutions report,All branches,2026-11-02,2026-12-01,All money in JMD
+
+Measure,Value
+Quotes created,0
+Website quotes,0
+Accepted (of quotes created),0
+Lost (of quotes created),0
+Quote conversion %,
+Average response (minutes),
+Median response (minutes),
+Waiting for a first reply,0
+Accepted in range (count),0
+Accepted value,
+Deposits,0
+Balances,0
+Counter sales,56800
+Counter sales (count),8
+Counter gross profit (items with a cost price),
+Counter lines without a cost price,12
+Job gross profit (lines with a cost price),
+Job lines without a cost price,0
+Expenses,0
+
+Day,Quotes created,Accepted value,Deposits,Counter sales
+2026-11-02,0,0,0,0
+2026-11-03,0,0,0,0
+2026-11-04,0,0,0,0
+2026-11-05,0,0,0,0
+2026-11-06,0,0,0,0
+2026-11-07,0,0,0,0
+2026-11-08,0,0,0,0
+2026-11-09,0,0,0,0
+2026-11-10,0,0,0,0
+2026-11-11,0,0,0,0
+2026-11-12,0,0,0,0
+2026-11-13,0,0,0,0
+2026-11-14,0,0,0,0
+2026-11-15,0,0,0,0
+2026-11-16,0,0,0,0
+2026-11-17,0,0,0,0
+2026-11-18,0,0,0,0
+2026-11-19,0,0,0,0
+2026-11-20,0,0,0,0
+2026-11-21,0,0,0,0
+2026-11-22,0,0,0,0
+2026-11-23,0,0,0,0
+2026-11-24,0,0,0,0
+2026-11-25,0,0,0,0
+2026-11-26,0,0,0,0
+2026-11-27,0,0,0,0
+2026-11-28,0,0,0,0
+2026-11-29,0,0,0,0
+2026-11-30,0,0,0,0
+2026-12-01,0,0,0,56800
+
+Open pipeline status,Quotes,Value,Unpriced (TBC)
+New,0,,0
+Measuring,0,,0
+Pricing,0,,0
+Sent,0,,0
+
+Branch,Quotes,Accepted,Avg response (minutes),Accepted value,Deposits,Counter sales
+Negril (Head Office),0,0,,,0,12800
+Savanna-la-Mar,0,0,,,0,0
+Montego Bay,0,0,,,0,44000
+Lucea,0,0,,,0,0
+Green Island,0,0,,,0,0
+Falmouth,0,0,,,0,0
+Ocho Rios,0,0,,,0,0
+Mandeville,0,0,,,0,0
+Santa Cruz,0,0,,,0,0
+
+Website funnel (site-wide visits),Count
+Visits (browser sessions),8
+Added to quote,4
+Quote sent,0
+Accepted,0
+Visits booked,0
+Call taps,4
+WhatsApp taps,0
+Directions taps,0
+
+Top products (website),Quantity requested,Quote lines,Add to quote taps
+6-Panel Steel Door 36″×80″ (Bronze),0,0,4
+Friction Casement,0,0,4
+
+Top finishes (website),Quantity requested,Finish picks
+Bronze,0,4
+
+Lost reason,Quotes
+
+Installer,Visits done,Openings measured,Installs,No-shows,Snagging now
+Foundation Test Installer,0,0,0,0,0
+
+End-of-day close 2026-12-01,Sales,Sales total,Deposits,Balances,Refunds,Cash,Card terminal,Bank transfer,Lynk,Cheque,Drawer expected,Drawer counted,Variance
+Negril (Head Office),2,12800,0,0,0,12800,0,0,0,0,17800,11300,-6500
+Savanna-la-Mar,0,0,0,0,0,0,0,0,0,0,,,
+Montego Bay,6,44000,0,0,0,33400,10600,0,0,0,,,
+Lucea,0,0,0,0,0,0,0,0,0,0,,,
+Green Island,0,0,0,0,0,0,0,0,0,0,,,
+Falmouth,0,0,0,0,0,0,0,0,0,0,,,
+Ocho Rios,0,0,0,0,0,0,0,0,0,0,,,
+Mandeville,0,0,0,0,0,0,0,0,0,0,,,
+Santa Cruz,0,0,0,0,0,0,0,0,0,0,,,

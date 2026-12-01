@@ -1,0 +1,353 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { Link } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, Briefcase, CheckCircle2, Download, FileText, History, Image as ImageIcon, Mail, MessageCircle, Phone, Plus, Save, XCircle } from "lucide-react";
+import {
+  Badge, Button, ButtonLink, Card, CardBody, CardHeader, Field, Input, Money, OwnerFill, PageHeader, SampleDataLabel, Select,
+  StatusPill, Textarea, useToast, DateTime, RelativeTime, Skeleton, EmptyState
+} from "@/components/ui";
+import { useBranch } from "@/lib/branches";
+import { useStaff } from "@/lib/session";
+import { can } from "@/lib/permissions";
+import { formatJMD, formatPhone, telHref, whatsappHref } from "@/lib/format";
+import { useTransitionNavigate, vtName } from "@/lib/motion/viewTransition";
+import { cn } from "@/lib/cn";
+import {
+  convertToJob, errText, priceQuote, SOURCE_LABEL, useProducts, usePriceRules, useQuote, useQuotePhoto, useQuoteVersions, useSettings, useStaffNames,
+  type QuoteDetail, type QuoteStatus
+} from "./api";
+import { fromProduct, fromRow, linePayload, sameDraft, type DraftLine } from "./draft";
+import { LineEditor } from "./LineEditor";
+import { maxDiscount, quoteTotals } from "./pricing";
+import { useMoveQuote } from "./useMoveQuote";
+import { buildQuotePdf, downloadBlob, validityText } from "./pdf/quotePdf";
+import { mailtoLink, quoteMessage, whatsappLink } from "./send";
+import { displayName } from "./drawing";
+import { useQuoteCommands } from "./commands";
+
+const CLOSED: QuoteStatus[] = ["accepted", "lost", "expired"];
+
+export function QuoteEditor({ idOrNumber }: { idOrNumber: string }) {
+  const q = useQuote(idOrNumber);
+  if (q.isPending) return <EditorSkeleton />;
+  if (q.isError) return <EmptyState icon={FileText} title="This quote could not load">{(q.error as Error).message}. Reload the page to try again.</EmptyState>;
+  if (!q.data) {
+    return (
+      <EmptyState icon={FileText} title="Quote not found" action={<ButtonLink to="/quotes" variant="secondary">Back to Quotes</ButtonLink>}>
+        It may belong to another branch, or the link is wrong. Search the Quotes board by name, phone or quote number.
+      </EmptyState>
+    );
+  }
+  return <Editor key={q.data.quote.id + q.data.quote.updated_at} detail={q.data} />;
+}
+
+function Editor({ detail }: { detail: QuoteDetail }) {
+  const { quote, lines: rows, customer, job } = detail;
+  const qc = useQueryClient();
+  const toast = useToast();
+  const go = useTransitionNavigate();
+  const { role } = useStaff();
+  const { byId } = useBranch();
+  const branch = byId(quote.branch_id);
+  const products = useProducts().data ?? [];
+  const rules = usePriceRules().data ?? [];
+  const settings = useSettings().data ?? null;
+  const versions = useQuoteVersions(quote.id);
+  const names = useStaffNames().data ?? {};
+  const photo = useQuotePhoto(quote.photo_path);
+  const { move, drawer } = useMoveQuote();
+
+  const managerish = role === "owner" || role === "manager";
+  const editable = can(role, "quote.edit") && (!CLOSED.includes(quote.status) || managerish);
+  const canCatalogue = role !== "sales_rep";
+
+  const [lines, setLines] = useState<DraftLine[]>(() => rows.map(fromRow));
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [discount, setDiscount] = useState<number>(Number(quote.discount ?? 0));
+  const initialGct = quote.gct_rate ?? settings?.gct_rate ?? null;
+  const [gct, setGct] = useState<number | null>(initialGct === null ? null : Number(initialGct));
+  useEffect(() => { if (quote.gct_rate === null && settings?.gct_rate != null) setGct((g) => g ?? Number(settings.gct_rate)); }, [settings?.gct_rate, quote.gct_rate]);
+  const [validUntil, setValidUntil] = useState(quote.valid_until ?? "");
+  const [notes, setNotes] = useState(quote.notes ?? "");
+  const [saving, setSaving] = useState(false);
+  const [converting, setConverting] = useState(false);
+  const [morphTo, setMorphTo] = useState<string | null>(null);
+  const [addSlug, setAddSlug] = useState("");
+
+  const totals = quoteTotals(lines, discount, gct);
+  const maxDisc = maxDiscount(role, totals.subtotal, settings);
+  const discErr = discount < 0 ? "A discount cannot be negative." : maxDisc !== null && discount > maxDisc
+    ? (role === "sales_rep" ? `Your limit is ${formatJMD(maxDisc)} (${settings?.sales_rep_max_discount_pct}% of the subtotal).` : "The discount cannot be more than the subtotal.")
+    : null;
+
+  const dirty = !sameDraft(lines, rows) || removed.length > 0 || discount !== Number(quote.discount ?? 0)
+    || (gct ?? null) !== (quote.gct_rate === null ? (initialGct === null ? null : Number(initialGct)) : Number(quote.gct_rate))
+    || validUntil !== (quote.valid_until ?? "") || notes !== (quote.notes ?? "");
+
+  const patch = (key: string, p: Partial<DraftLine>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...p } : l)));
+  const removeLine = (l: DraftLine) => {
+    const at = lines.indexOf(l);
+    setLines((ls) => ls.filter((x) => x.key !== l.key));
+    if (l.id) setRemoved((r) => [...r, l.id!]);
+    toast.show({
+      title: `${displayName({ name: l.product_name, material: l.material })} removed`, description: "Press Save price to keep the change.",
+      action: { label: "Undo", onClick: () => { setLines((ls) => { const c = [...ls]; c.splice(at, 0, l); return c; }); if (l.id) setRemoved((r) => r.filter((x) => x !== l.id)); } }
+    });
+  };
+  const addLine = () => {
+    const p = products.find((x) => x.slug === addSlug);
+    if (!p) return;
+    setLines((ls) => [...ls, fromProduct(p)]);
+    setAddSlug("");
+  };
+
+  const save = async () => {
+    if (discErr) return;
+    if (lines.length === 0) { toast.show({ title: "Add at least one item first", tone: "warning" }); return; }
+    setSaving(true);
+    try {
+      const payload = {
+        lines: lines.map((l) => linePayload(l, rows.find((r) => r.id === l.id))).filter((x): x is NonNullable<typeof x> => x !== null),
+        remove_line_ids: removed,
+        discount,
+        ...((gct ?? null) !== (quote.gct_rate === null ? null : Number(quote.gct_rate)) ? { gct_rate: gct } : {}),
+        valid_until: validUntil || null,
+        notes: notes || null
+      };
+      const r = await priceQuote(quote.id, payload);
+      toast.show({ title: `Saved · version ${r.version}`, description: r.total === null ? "Total stays TBC until every line has a price." : `Total ${formatJMD(r.total)}`, tone: "success" });
+      await qc.invalidateQueries({ queryKey: ["quotes"] });
+    } catch (e) {
+      toast.show({ title: "Could not save the price", description: errText(e), tone: "error" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const productOf = (l: DraftLine) => products.find((p) => p.id === l.product_id || (l.product_slug && p.slug === l.product_slug));
+  const custName = customer?.name || quote.customer_name;
+  const custPhone = customer?.phone || quote.customer_phone;
+  const custEmail = customer?.email || quote.customer_email;
+
+  const pdf = () => buildQuotePdf({ quote, lines: rows, branch, settings, products, customer: { name: custName, phone: custPhone, email: custEmail } });
+  const downloadPdf = () => {
+    try { downloadBlob(pdf(), `${quote.number}.pdf`); toast.show({ title: `${quote.number}.pdf saved`, description: "Attach it to your WhatsApp or email.", tone: "success" }); }
+    catch (e) { toast.show({ title: "Could not make the PDF", description: errText(e), tone: "error" }); }
+  };
+  const message = quoteMessage(quote, rows, branch, settings, custName);
+  const markSent = () => { if (["new", "measuring", "pricing"].includes(quote.status)) move({ id: quote.id, number: quote.number, from: quote.status, to: "sent" }); };
+  const sendWhatsApp = () => {
+    const href = whatsappLink(custPhone, message);
+    if (!href) return;
+    downloadPdf();
+    window.open(href, "_blank", "noopener");
+    markSent();
+  };
+  const sendEmail = () => {
+    const href = mailtoLink(custEmail, quote, message);
+    if (!href) return;
+    downloadPdf();
+    window.location.href = href;
+    markSent();
+  };
+
+  const convert = async () => {
+    setConverting(true);
+    try {
+      const r = await convertToJob(quote.id);
+      toast.show({ title: r.created ? `Job ${r.job_number} created` : `Job ${r.job_number} already exists`, tone: "success" });
+      await qc.invalidateQueries({ queryKey: ["quotes"] });
+      void qc.invalidateQueries({ queryKey: ["jobs"] });
+      // shared-element morph: the editor becomes the new job's card in the jobs pipeline
+      flushSync(() => setMorphTo(r.job_id));
+      go(`/jobs?job=${encodeURIComponent(r.job_id)}`);
+    } catch (e) {
+      toast.show({ title: "Could not convert to a job", description: errText(e), tone: "error" });
+    } finally {
+      setConverting(false);
+    }
+  };
+
+  useQuoteCommands([
+    { id: "quote.current.pdf", label: `Download PDF for ${quote.number}`, group: "This quote", icon: Download, requires: "screen.quotes", keywords: ["pdf", "print"], perform: () => downloadPdf() },
+    ...(custPhone ? [{ id: "quote.current.wa", label: `Send ${quote.number} via WhatsApp`, group: "This quote", icon: MessageCircle, requires: "quote.send" as const, keywords: ["whatsapp", "send"], perform: () => sendWhatsApp() }] : []),
+    ...(quote.status === "accepted" && !job && can(role, "quote.convertToJob") ? [{ id: "quote.current.job", label: `Convert ${quote.number} to a job`, group: "This quote", icon: Briefcase, keywords: ["job", "convert"], perform: () => void convert() }] : [])
+  ], [quote.id, quote.updated_at, custPhone, job?.id, rows]);
+
+  const primary = job
+    ? <ButtonLink to={`/jobs?job=${encodeURIComponent(job.id)}`} variant="primary" icon={Briefcase}>Open job {job.number}</ButtonLink>
+    : quote.status === "accepted" && can(role, "quote.convertToJob")
+      ? <Button variant="primary" icon={Briefcase} loading={converting} onClick={convert} disabled={quote.total === null} title={quote.total === null ? "Price every line first" : undefined}>Convert to job</Button>
+      : editable ? <Button variant="primary" icon={Save} loading={saving} onClick={save} disabled={!dirty || Boolean(discErr)}>Save price</Button> : undefined;
+
+  const valid = validityText(quote, settings);
+  const gctLocked = role === "sales_rep" || !editable;
+
+  return (
+    <section style={morphTo ? vtName("job", morphTo) : vtName("quote", quote.id)} aria-label={`Quote ${quote.number}`}>
+      <PageHeader
+        eyebrow={<span className="inline-flex flex-wrap items-center gap-2">Quote · {SOURCE_LABEL[quote.source]} {quote.is_sample ? <SampleDataLabel /> : null}</span>}
+        title={`${quote.number} · ${custName || "Customer"}`}
+        description={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1"><StatusPill status={quote.status} /> {branch?.name ?? "Branch"} · received <DateTime value={quote.created_at} /> {dirty ? <Badge tone="warning">Unsaved changes</Badge> : null}</span>}
+        actions={<Button variant="secondary" icon={Download} onClick={downloadPdf} disabled={dirty} title={dirty ? "Save your changes first" : undefined}>PDF</Button>}
+        primary={primary} />
+
+      {quote.bulk_flagged ? (
+        <p className="mb-4 flex items-start gap-2 rounded-card border border-warning/40 bg-warning-bg px-4 py-3 text-[14px] text-warning dark:bg-[#9A5B00]/20 dark:text-[#F0B44C]">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> This request arrived during an unusual burst of website traffic. Check it is genuine before calling.
+        </p>
+      ) : null}
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid content-start gap-4">
+          {lines.length === 0 ? (
+            <div className="card"><EmptyState compact icon={Plus} title="No items on this quote yet">Pick a product below and press Add item, then enter its width and height in inches.</EmptyState></div>
+          ) : lines.map((l, i) => (
+            <LineEditor key={l.key} line={l} index={i} product={productOf(l)} rules={rules} settings={settings} editable={editable} canEditCatalogue={canCatalogue}
+              onChange={(p) => patch(l.key, p)} onRemove={() => removeLine(l)} />
+          ))}
+          {editable ? (
+            <div className="card flex flex-wrap items-end gap-3 p-4">
+              <Field label="Add an item" className="min-w-[240px] flex-1">
+                <Select value={addSlug} onChange={(e) => setAddSlug(e.target.value)}>
+                  <option value="">Choose a product…</option>
+                  {groupBy(products).map(([cat, ps]) => (
+                    <optgroup key={cat} label={cat}>
+                      {ps.map((p) => <option key={p.id} value={p.slug}>{displayName(p)}{p.sell_price !== null ? ` · ${formatJMD(p.sell_price)}` : ""}</option>)}
+                    </optgroup>
+                  ))}
+                </Select>
+              </Field>
+              <Button icon={Plus} onClick={addLine} disabled={!addSlug}>Add item</Button>
+            </div>
+          ) : null}
+        </div>
+
+        <aside className="grid content-start gap-4" aria-label="Price, customer and actions">
+          <Card as="section" aria-labelledby="q-sum">
+            <CardHeader id="q-sum" title="Price" eyebrow={`${lines.length} line${lines.length === 1 ? "" : "s"}`} />
+            <CardBody className="grid gap-3">
+              <Row label="Subtotal"><Money value={totals.subtotal} empty="tbc" /></Row>
+              <Field label="Discount (JMD)" error={discErr}
+                hint={role === "sales_rep" ? (settings?.sales_rep_max_discount_pct == null ? undefined : `Up to ${settings.sales_rep_max_discount_pct}% of the subtotal`) : undefined}>
+                <Input type="number" inputMode="decimal" min={0} step={0.01} value={discount || ""} placeholder="0.00" className="tnum"
+                  readOnly={!editable || (role === "sales_rep" && settings?.sales_rep_max_discount_pct == null)}
+                  onChange={(e) => setDiscount(e.target.value === "" ? 0 : Number(e.target.value))} />
+              </Field>
+              {role === "sales_rep" && settings?.sales_rep_max_discount_pct == null ? <OwnerFill>sales rep discount limit</OwnerFill> : null}
+              <Field label="GCT rate (%)" hint={gctLocked ? "Set in Settings" : undefined}>
+                <Input type="number" inputMode="decimal" min={0} max={100} step={0.01} value={gct ?? ""} placeholder="Not set" readOnly={gctLocked} className="tnum"
+                  onChange={(e) => setGct(e.target.value === "" ? null : Number(e.target.value))} />
+              </Field>
+              {gct === null ? <OwnerFill>GCT registered / rate</OwnerFill> : <Row label={`GCT (${gct}%)`}><Money value={totals.gctAmount} empty="tbc" /></Row>}
+              <div className="flex items-baseline justify-between rounded-[10px] bg-accent-tint px-3 py-2.5">
+                <span className="font-bold text-ink">Total</span>
+                <Money value={totals.total} empty="tbc" strong className="font-head text-[22px] font-extrabold" />
+              </div>
+              <Field label="Valid until" optional hint={!validUntil && settings?.quote_validity_days ? `Filled in when sent (${settings.quote_validity_days} days)` : undefined}>
+                <Input type="date" value={validUntil} readOnly={!editable} onChange={(e) => setValidUntil(e.target.value)} />
+              </Field>
+              {!validUntil && valid.placeholder ? <OwnerFill>quote validity (days)</OwnerFill> : null}
+              <Field label="Notes on the quote" optional>
+                <Textarea rows={3} value={notes} readOnly={!editable} onChange={(e) => setNotes(e.target.value)} />
+              </Field>
+              {settings && !settings.quote_terms ? <p className="text-[13px] text-muted">PDF terms: <OwnerFill>quote terms</OwnerFill></p> : null}
+            </CardBody>
+          </Card>
+
+          <Card as="section" aria-labelledby="q-cust">
+            <CardHeader id="q-cust" title="Customer" />
+            <CardBody className="grid gap-2 text-[14.5px]">
+              <p className="font-semibold text-ink">{customer ? <Link className="text-link underline-offset-2 hover:underline" to={`/customers/${customer.id}`}>{custName}</Link> : custName || "No name given"}</p>
+              {custPhone ? (
+                <div className="flex flex-wrap gap-2">
+                  <a className="inline-flex min-h-touch items-center gap-2 rounded-pill border border-line px-3 text-[14px] font-semibold hover:bg-surface-2" href={telHref(custPhone)}><Phone className="size-4" aria-hidden /> {formatPhone(custPhone)}</a>
+                  {whatsappHref(custPhone) ? <a className="inline-flex min-h-touch items-center gap-2 rounded-pill border border-line px-3 text-[14px] font-semibold hover:bg-surface-2" href={whatsappHref(custPhone)!} target="_blank" rel="noopener noreferrer"><MessageCircle className="size-4" aria-hidden /> WhatsApp</a> : null}
+                </div>
+              ) : null}
+              {custEmail ? <a className="text-link break-all" href={`mailto:${custEmail}`}>{custEmail}</a> : null}
+              {quote.photo_path ? (
+                <div className="mt-2">
+                  <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-ink"><ImageIcon className="size-4" aria-hidden /> Photo of the opening <span className="font-normal text-muted">(staff only)</span></p>
+                  {photo.data ? (
+                    <a href={photo.data} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-[10px] border border-line">
+                      <img src={photo.data} alt={`Photo of the opening sent with ${quote.number}`} className="max-h-64 w-full object-cover" />
+                    </a>
+                  ) : photo.isError ? <p className="text-[13px] text-error">The photo could not be opened: {(photo.error as Error).message}</p> : <Skeleton className="h-40 w-full" />}
+                </div>
+              ) : null}
+            </CardBody>
+          </Card>
+
+          <Card as="section" aria-labelledby="q-send">
+            <CardHeader id="q-send" title="Send and decide" />
+            <CardBody className="grid gap-2">
+              {dirty ? <p className="text-[13px] text-warning dark:text-[#F0B44C]">Save price first, so the customer gets the latest version.</p> : null}
+              <Button icon={MessageCircle} onClick={sendWhatsApp} disabled={dirty || !custPhone || !can(role, "quote.send")} className="justify-start">Send via WhatsApp</Button>
+              <Button icon={Mail} onClick={sendEmail} disabled={dirty || !custEmail || !can(role, "quote.send")} className="justify-start">Send by email</Button>
+              <p className="text-[12.5px] text-muted">Saves the PDF and opens {custPhone ? "WhatsApp" : "the app"} with the message filled in: attach the PDF and press send. Nothing is sent automatically.</p>
+              {!CLOSED.includes(quote.status) && can(role, "quote.edit") ? (
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <Button icon={CheckCircle2} onClick={() => move({ id: quote.id, number: quote.number, from: quote.status, to: "accepted" })} disabled={dirty}>Accepted</Button>
+                  <Button icon={XCircle} onClick={() => move({ id: quote.id, number: quote.number, from: quote.status, to: "lost" })}>Lost</Button>
+                </div>
+              ) : null}
+              {quote.status === "lost" && quote.lost_reason ? <p className="text-[14px]"><span className="text-muted">Lost reason:</span> {quote.lost_reason}</p> : null}
+              {quote.status === "accepted" && !job && quote.total === null ? <p className="text-[13px] text-warning dark:text-[#F0B44C]">Price every line before converting this quote to a job.</p> : null}
+            </CardBody>
+          </Card>
+
+          <Card as="section" aria-labelledby="q-ver">
+            <CardHeader id="q-ver" title="Price history" eyebrow={<span className="inline-flex items-center gap-1"><History className="size-3.5" aria-hidden /> Versions</span>} />
+            <CardBody>
+              {versions.isPending ? <Skeleton className="h-16 w-full" /> : (versions.data ?? []).length === 0 ? (
+                <p className="text-[14px] text-muted">No versions yet. Each time you press Save price a copy is kept here.</p>
+              ) : (
+                <ol className="grid gap-2">
+                  {(versions.data ?? []).slice(0, 8).map((v) => (
+                    <li key={v.id} className={cn("flex items-center justify-between gap-3 rounded-[10px] border border-line px-3 py-2 text-[13.5px]")}>
+                      <span><strong className="text-ink">v{v.version}</strong> <span className="text-muted">· <RelativeTime value={v.created_at} />{v.created_by && names[v.created_by] ? ` · ${names[v.created_by]}` : ""} · {statusOf(v.snapshot)}</span></span>
+                      <Money value={v.total} empty="tbc" className="text-[13.5px]" />
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </CardBody>
+          </Card>
+        </aside>
+      </div>
+      {drawer}
+    </section>
+  );
+}
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return <div className="flex items-baseline justify-between gap-3 text-[15px]"><span className="text-muted">{label}</span>{children}</div>;
+}
+
+const statusOf = (snap: unknown) => {
+  const s = (snap as { status?: string } | null)?.status;
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+};
+
+const CAT: Record<string, string> = { windows: "Windows", doors: "Doors", showers: "Showers", railings: "Railings", blinds: "Blinds", commercial: "Commercial" };
+function groupBy<T extends { category: string }>(ps: T[]): [string, T[]][] {
+  const m = new Map<string, T[]>();
+  for (const p of ps) { const k = CAT[p.category] ?? p.category; m.set(k, [...(m.get(k) ?? []), p]); }
+  return [...m.entries()];
+}
+
+function EditorSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading quote">
+      <Skeleton className="h-4 w-28" />
+      <Skeleton className="mt-2 h-8 w-72 max-w-full" />
+      <Skeleton className="mt-2 h-4 w-96 max-w-full" />
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid gap-4">{[0, 1].map((i) => <div key={i} className="card grid gap-4 p-5 md:grid-cols-[260px_1fr]"><Skeleton className="aspect-[120/96] w-full" /><div className="grid gap-3"><Skeleton className="h-11 w-full" /><Skeleton className="h-11 w-2/3" /><Skeleton className="h-24 w-full" /></div></div>)}</div>
+        <div className="grid content-start gap-4"><Skeleton className="h-72 w-full rounded-card" /><Skeleton className="h-40 w-full rounded-card" /></div>
+      </div>
+    </div>
+  );
+}
