@@ -2,7 +2,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer,
 import { jmd } from '../lib/format'
 
 const axis = { stroke: 'rgba(255,255,255,.35)', fontSize: 11, tickLine: false, axisLine: false }
-const tip = { contentStyle: { background: '#1C1F23', border: '1px solid rgba(255,255,255,.1)', borderRadius: 10, color: '#F4F4F2' }, cursor: { fill: 'rgba(255,255,255,.04)' } }
+const tip = { contentStyle: { background: 'rgba(34,36,41,.82)', backdropFilter: 'blur(18px) saturate(180%)', WebkitBackdropFilter: 'blur(18px) saturate(180%)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 14, color: '#F4F4F2', boxShadow: '0 16px 40px -16px rgba(0,0,0,.8)' }, cursor: { fill: 'rgba(255,255,255,.04)' } }
 let drawn = new Set<string>()   // charts draw in once, on first view only
 
 export function MoneyBars({ data, id, height = 220 }: { data: { label: string; value: number }[]; id: string; height?: number }) {

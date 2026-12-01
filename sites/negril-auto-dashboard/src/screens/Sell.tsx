@@ -170,8 +170,8 @@ export default function Sell() {
       </div>
 
       {/* phone / tablet: cart summary bar */}
-      {lines.length > 0 && !receipt && <div className="lg:hidden fixed inset-x-3 z-30 bottom-[calc(70px+env(safe-area-inset-bottom,0px))] md:bottom-4">
-        <button className="w-full card-raised shadow-2xl min-h-14 px-4 flex items-center gap-3" onClick={() => setCartOpen(true)}>
+      {lines.length > 0 && !receipt && <div className="lg:hidden fixed inset-x-3 z-30 bottom-[calc(90px+env(safe-area-inset-bottom,0px))] md:bottom-4">
+        <button className="w-full glass !rounded-full min-h-14 pl-3 pr-5 flex items-center gap-3" onClick={() => setCartOpen(true)}>
           <span className="badge badge-muted num">{lines.reduce((a, l) => a + l.qty, 0)}</span><span className="flex-1 text-left font-bold">Current sale</span><span className="num font-extrabold">{jmd(total)}</span></button></div>}
       <Sheet open={cartOpen} onClose={() => setCartOpen(false)} title="Current sale">{cart}</Sheet>
 
@@ -303,8 +303,8 @@ function ReceiptSheet({ data, onNew }: { data: ReceiptData | null; onNew: () => 
   const html = receiptHtml(data, settings)
   const phone = data.phone && String(data.phone).replace(/\D/g, '').length >= 7 ? data.phone : null
   return (
-    <div className="fixed inset-0 z-50 grid place-items-end sm:place-items-center bg-black/70 p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="done-h">
-      <motion.div initial={{ y: 48, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: .32, ease: EASE }} className="w-full sm:max-w-md card-raised rounded-b-none sm:rounded-[12px] p-6 grid gap-4 justify-items-center text-center safe-b">
+    <div className="fixed inset-0 z-50 grid place-items-end sm:place-items-center bg-black/55 p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="done-h">
+      <motion.div initial={{ y: 48, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: .32, ease: EASE }} className="w-full sm:max-w-md glass rounded-t-[28px] rounded-b-none sm:rounded-[28px] p-6 grid gap-4 justify-items-center text-center safe-b">
         <svg className="check-draw" width="64" height="64" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="rgba(52,199,89,.35)" strokeWidth="2" /><path d="M15 27l7 7 15-15" fill="none" stroke="#5FE08A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /></svg>
         <h2 id="done-h" className="display text-xl">{data.result.pending ? 'Saved offline.' : 'Paid.'}</h2>
         <p className="text-muted text-sm">{data.result.pending ? 'Receipt number comes when it syncs.' : `Receipt #${data.result.receipt_no}`} · {fmtDateTime(data.at)}</p>

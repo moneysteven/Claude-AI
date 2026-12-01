@@ -69,7 +69,7 @@ export default function Quotes() {
         <div className="grid grid-flow-col auto-cols-[minmax(272px,1fr)] gap-3 min-w-max xl:min-w-0 xl:grid-flow-row xl:grid-cols-5">
           {QUOTE_STATUSES.map(s => (
             <section key={s} data-col={s} aria-label={`${STATUS_LABEL[s]} quotes`}
-              className={`rounded-[12px] border p-2.5 min-h-[50svh] transition-colors ${over === s ? 'border-amber/60 bg-amber/[.04]' : 'border-line bg-surface/60'}`}>
+              className={`rounded-[24px] border p-2.5 min-h-[50svh] transition-colors ${over === s ? 'border-amber/60 bg-amber/[.06]' : 'border-white/[.06] bg-white/[.025]'}`}>
               <h2 className="flex items-center gap-2 px-1.5 pb-2.5"><span className={`w-2 h-2 rounded-full ${COL_TONE[s]}`} aria-hidden="true" /><span className="label !text-text flex-1">{STATUS_LABEL[s]}</span>
                 <span className="badge badge-muted"><CountUp value={cols[s].length} /></span></h2>
               {list.loading ? <div className="grid gap-2">{[0, 1].map(i => <Skeleton key={i} className="h-32" />)}</div> :
@@ -105,7 +105,7 @@ function QuoteCard({ quote: x, now, dragging, onDragStart, onDragMove, onDragEnd
       whileDrag={{ scale: 1.02, boxShadow: '0 24px 48px rgba(0,0,0,.55)' }} onDragStart={() => onDragStart(x.id)} onDrag={(_, i) => onDragMove(i.point)} onDragEnd={(_, i) => onDragEnd(i.point)}
       className={`card-raised p-3 grid gap-2 ${dragging ? 'ring-1 ring-white/15 pointer-events-none' : ''}`}>
       <span role="button" tabIndex={-1} aria-hidden="true" title="Drag to another column" onPointerDown={e => controls.start(e)} data-grip
-        className="absolute top-2 right-2 w-8 h-8 grid place-items-center rounded-md text-faint hover:text-text cursor-grab active:cursor-grabbing touch-none select-none">⋮⋮</span>
+        className="absolute top-2 right-2 w-8 h-8 grid place-items-center rounded-[10px] text-faint hover:text-text cursor-grab active:cursor-grabbing touch-none select-none">⋮⋮</span>
       <button className="text-left grid gap-1 pr-7" onClick={onOpen}>
         <span className="flex items-start gap-2"><span className="font-bold flex-1 leading-tight">{x.customer_name}{x.is_sample && <span className="badge badge-warn ml-1.5">Sample</span>}</span>
           <span className={`text-xs num whitespace-nowrap ${tone}`} title={fmtDateTime(x.created_at)}>{open(x.status) ? ago(x.created_at, now) : ago(x.closed_at || x.status_changed_at, now)}</span></span>

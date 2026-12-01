@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { useApp } from '../lib/store'
 import { jmd } from '../lib/format'
@@ -30,7 +31,7 @@ export function Tile({ label, children, hint, tone, pulseKey, onClick, span = 'c
   const Comp = onClick ? motion.button : motion.div
   return (
     <Comp type={onClick ? 'button' : undefined} onClick={onClick} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .32, ease: EASE, delay: Math.min(index, 5) * .04 }}
-      className={`card ${span} p-4 sm:p-5 text-left ${onClick ? 'cursor-pointer hover:border-white/15 transition-colors' : ''} ${pulse ? 'pulse-ring' : ''}`}>
+      className={`card ${span} p-4 sm:p-5 text-left ${onClick ? 'cursor-pointer hover:border-white/15 hover:bg-white/[.04] transition-colors' : ''} ${pulse ? 'pulse-ring' : ''}`}>
       <div className="text-[.68rem] font-extrabold tracking-[.16em] uppercase text-muted">{label}</div>
       <div className={`mt-2 display text-[1.35rem] sm:text-[1.6rem] xl:text-[1.75rem] whitespace-nowrap ${tone === 'warn' ? 'text-amber' : tone === 'bad' ? 'text-brand-hi' : ''}`}>{children}</div>
       {hint && <div className="mt-1.5 text-[.8rem] text-muted">{hint}</div>}
@@ -57,11 +58,12 @@ export function WhenVisible({ children, height }: { children: ReactNode; height:
   const [seen, setSeen] = useState(false)
   useEffect(() => {
     const el = ref.current; if (!el || seen) return
-    let idle = 0
+    // wait a beat after the numbers have painted, then for an idle moment, so the chart library never delays the headline figures
+    let idle = 0, wait = 0
     const hasIdle = typeof requestIdleCallback === 'function'
-    const later = (f: () => void) => (hasIdle ? requestIdleCallback(f, { timeout: 2500 }) : window.setTimeout(f, 600))
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); idle = later(() => setSeen(true)) } }, { rootMargin: '80px' })
-    io.observe(el); return () => { io.disconnect(); if (hasIdle) cancelIdleCallback(idle); else clearTimeout(idle) }
+    const later = (f: () => void) => { wait = window.setTimeout(() => { idle = hasIdle ? requestIdleCallback(f, { timeout: 2000 }) : window.setTimeout(f, 0) }, 700) }
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); later(() => setSeen(true)) } }, { rootMargin: '80px' })
+    io.observe(el); return () => { io.disconnect(); clearTimeout(wait); if (hasIdle) cancelIdleCallback(idle); else clearTimeout(idle) }
   }, [seen])
   return <div ref={ref} style={{ minHeight: height }}>{seen ? children : <div className="skeleton" style={{ height }} aria-hidden="true" />}</div>
 }
@@ -121,31 +123,34 @@ export function Sheet({ open, onClose, title, children, wide = false, labelledBy
     return () => { document.removeEventListener('keydown', key, true); (last.current as HTMLElement | null)?.focus?.() }
   }, [open, onClose])
   const id = labelledBy || `sheet-${title.replace(/\W+/g, '-').toLowerCase()}`
-  return (
+  // portalled to <body> so a sheet opened from inside another panel is never trapped by that panel's blur or transform
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 grid place-items-end sm:place-items-center p-0 sm:p-4">
-          <motion.div className="absolute inset-0 bg-black/70" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .18 }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-black/55" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .18 }} onClick={onClose} />
           <motion.div ref={ref} role="dialog" aria-modal="true" aria-labelledby={id} initial={{ opacity: 0, scale: .96, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: .98 }}
-            transition={{ duration: .22, ease: EASE }} className={`relative w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'} max-h-[92svh] overflow-y-auto card-raised rounded-b-none sm:rounded-[12px] p-5 sm:p-6 safe-b`}>
-            <div className="flex items-start gap-3 mb-4"><h2 id={id} className="display text-xl flex-1">{title}</h2>
-              <button className="btn btn-quiet w-11 px-0" onClick={onClose} aria-label="Close"><IX /></button></div>
-            {children}
+            transition={{ duration: .22, ease: EASE }} className={`relative w-full ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'} max-h-[92svh] flex flex-col overflow-hidden glass rounded-t-[28px] rounded-b-none sm:rounded-[28px]`}>
+            <div className="min-h-0 overflow-y-auto overscroll-contain p-5 sm:p-6 safe-b">
+              <div className="sm:hidden mx-auto -mt-2 mb-3 w-10 h-[5px] rounded-full bg-white/25" aria-hidden="true" />
+              <div className="flex items-start gap-3 mb-4"><h2 id={id} className="display text-xl flex-1">{title}</h2>
+                <button className="btn btn-quiet w-11 px-0" onClick={onClose} aria-label="Close"><IX /></button></div>
+              {children}
+            </div>
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
-  )
+    </AnimatePresence>, document.body)
 }
 
 export function Toasts() {
   const { toasts, dismiss } = useApp()
   return (
-    <div className="fixed z-[70] bottom-[calc(84px+env(safe-area-inset-bottom,0px))] md:bottom-6 left-1/2 -translate-x-1/2 grid gap-2 w-[min(92vw,420px)]" aria-live="polite">
+    <div className="fixed z-[70] bottom-[calc(92px+env(safe-area-inset-bottom,0px))] md:bottom-6 left-1/2 -translate-x-1/2 grid gap-2 w-[min(92vw,420px)]" aria-live="polite">
       <AnimatePresence>
         {toasts.map(t => (
           <motion.div key={t.id} layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: .2, ease: EASE }}
-            className={`card-raised px-4 py-3 flex items-center gap-3 shadow-2xl ${t.tone === 'bad' ? 'border-brand/50' : ''}`}>
+            className={`glass !rounded-[20px] px-4 py-3 flex items-center gap-3 ${t.tone === 'bad' ? 'border-brand/50' : ''}`}>
             <span className={`w-2 h-2 rounded-full ${t.tone === 'bad' ? 'bg-brand' : 'bg-ok'}`} aria-hidden="true" />
             <span className="text-sm flex-1">{t.text}</span>
             {t.undo && <button className="btn btn-quiet btn-sm" onClick={() => { t.undo?.(); dismiss(t.id) }}>Undo</button>}

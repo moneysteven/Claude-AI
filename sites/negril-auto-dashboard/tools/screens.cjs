@@ -14,7 +14,9 @@ const SCREENS = ['today', 'sell', 'quotes', 'inventory', 'customers', 'reports',
     for (const s of SCREENS) {
       await p.evaluate(h => { location.hash = h }, '#/' + s); await p.waitForTimeout(s === 'reports' || s === 'today' ? 1600 : 900)
       if (s === 'customers') { const first = p.locator('section[aria-label="Customer list"] li button').first(); if (await first.count()) { await first.click(); await p.waitForTimeout(700) } }
-      await p.screenshot({ path: `${out}/${tag}-${s}.png`, fullPage: tag === '1440' })
+      if (tag === '1440') { const h = await p.evaluate(() => document.documentElement.scrollHeight); await p.setViewportSize({ width: 1440, height: Math.max(900, h) }); await p.waitForTimeout(250) }
+      await p.screenshot({ path: `${out}/${tag}-${s}.png` })
+      if (tag === '1440') await p.setViewportSize({ width: 1440, height: 900 })
     }
     await ctx.close()
   }

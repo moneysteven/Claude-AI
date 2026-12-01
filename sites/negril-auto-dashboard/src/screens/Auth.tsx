@@ -15,7 +15,7 @@ function Brand() {
   )
 }
 const Shell = ({ children }: { children: React.ReactNode }) => (
-  <div className="min-h-svh grid place-items-center px-4 py-10" style={{ background: 'radial-gradient(ellipse 60% 45% at 50% 30%, rgba(210,31,38,.16), transparent 70%), #0D0E10' }}>
+  <div className="min-h-svh grid place-items-center px-4 py-10" style={{ background: 'radial-gradient(ellipse 60% 45% at 50% 30%, rgba(210,31,38,.16), transparent 70%)' }}>
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .32, ease: EASE }} className="w-full max-w-sm">{children}</motion.div>
   </div>
 )
@@ -95,7 +95,7 @@ export function LockScreen() {
   }
   const press = (d: string) => setPin(p => (d === '⌫' ? p.slice(0, -1) : p.length < 6 ? p + d : p))
   return (
-    <div className="fixed inset-0 z-[80] grid place-items-center bg-ink/95 backdrop-blur px-4" role="dialog" aria-modal="true" aria-label="Screen locked">
+    <div className="fixed inset-0 z-[80] grid place-items-center bg-black/60 backdrop-blur-[40px] backdrop-saturate-150 px-4" role="dialog" aria-modal="true" aria-label="Screen locked">
       <form onSubmit={go} className="w-full max-w-xs grid gap-4 justify-items-center text-center">
         <img src="./brand/logo-white.png" width={150} height={63} alt="Negril Auto" />
         <div className="grid gap-1"><ILock className="mx-auto text-muted" /><h1 className="display text-lg">Locked</h1><p className="text-muted text-sm">{me?.name}</p></div>

@@ -111,7 +111,7 @@ export default function Reports() {
               <div className="h-2 rounded-full bg-white/5 overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.max(2, (n / max) * 100)}%`, background: i === 3 ? '#5FE08A' : '#D21F26', opacity: 1 - i * .12 }} /></div></li> })}</ol></section>
           <section className="card col-span-12 p-5"><h2 className="label mb-3">Sales in this range</h2>
             {d.data!.sales.length === 0 ? <p className="text-sm text-muted">No sales in this range.</p> : <div className="scroll-x relative max-h-[420px] overflow-y-auto"><table className="w-full text-sm min-w-[640px]">
-              <thead className="text-left text-xs text-muted uppercase tracking-wider sticky top-0 bg-surface"><tr><th className="py-2">Receipt</th><th>When</th><th>Paid by</th><th className="text-right">Total</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <thead className="text-left text-xs text-muted uppercase tracking-wider sticky top-0 bg-[#1A1C20]"><tr><th className="py-2">Receipt</th><th>When</th><th>Paid by</th><th className="text-right">Total</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>{d.data!.sales.filter(s => settings?.sample_data_enabled !== false || !s.is_sample).map(s => <tr key={s.id} className="border-t border-line">
                 <td className="py-2 num">#{s.receipt_no}{s.is_sample && <span className="badge badge-warn ml-1.5">Sample</span>}</td><td>{fmtDateTime(s.sold_at)}</td><td>{PAY_LABEL[s.payment_method]}</td>
                 <td className="text-right num font-semibold">{jmd(s.total)}</td>

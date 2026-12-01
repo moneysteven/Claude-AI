@@ -28,29 +28,29 @@ export function Layout({ children, onPalette }: { children: ReactNode; onPalette
     <div className="min-h-svh md:flex">
       {/* sidebar: 240px, 72px collapsed */}
       <motion.aside initial={{ x: -24, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: .24, ease: EASE }}
-        className={`hidden md:flex flex-col shrink-0 sticky top-0 h-svh border-r border-line bg-surface ${collapsed ? 'w-[72px]' : 'w-[240px]'}`} style={{ transition: 'width .24s cubic-bezier(.22,1,.36,1)' }}>
-        <div className={`h-[72px] flex items-center ${collapsed ? 'justify-center' : 'px-5'} border-b border-line`}>
+        className={`hidden md:flex flex-col shrink-0 sticky top-3 h-[calc(100svh-24px)] my-3 ml-3 glass !rounded-[26px] overflow-hidden ${collapsed ? 'w-[72px]' : 'w-[240px]'}`} style={{ transition: 'width .24s cubic-bezier(.22,1,.36,1)' }}>
+        <div className={`h-[72px] shrink-0 flex items-center ${collapsed ? 'justify-center' : 'px-5'} border-b border-white/[.06]`}>
           {collapsed ? <img src="./favicon.png" width={28} height={28} alt="Negril Auto" className="rounded" /> : <img src="./brand/logo-white.png" width={120} height={51} alt="Negril Auto Sales and Rentals Ltd" />}
         </div>
         <nav aria-label="Main" className="flex-1 p-3 grid content-start gap-1">
           {screens.map(s => { const N = NAV[s]; const on = route.screen === s
             return <a key={s} href={`#/${s}`} onClick={e => { e.preventDefault(); navigate(s) }} aria-current={on ? 'page' : undefined} title={collapsed ? N.label : undefined}
-              className={`relative flex items-center gap-3 min-h-11 rounded-[10px] ${collapsed ? 'justify-center' : 'px-3'} font-semibold text-[.92rem] transition-colors ${on ? 'bg-white/[.06] text-text' : 'text-muted hover:text-text hover:bg-white/[.03]'}`}>
-              {on && <motion.span layoutId="nav-on" className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-brand" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
-              <N.icon /><span className={collapsed ? 'sr-only' : ''}>{N.label}</span></a> })}
+              className={`relative flex items-center gap-3 min-h-11 rounded-[14px] ${collapsed ? 'justify-center' : 'px-3'} font-semibold text-[.92rem] transition-colors ${on ? 'text-text' : 'text-muted hover:text-text hover:bg-white/[.05]'}`}>
+              {on && <motion.span layoutId="nav-on" className="absolute inset-0 rounded-[14px] glass-pill" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
+              <N.icon className={`relative ${on ? 'text-brand-hi' : ''}`} /><span className={collapsed ? 'sr-only' : 'relative'}>{N.label}</span></a> })}
         </nav>
-        <div className="p-3 border-t border-line grid gap-1">
-          <button className={`flex items-center gap-3 min-h-11 rounded-[10px] ${collapsed ? 'justify-center' : 'px-3'} text-muted hover:text-text text-left`} onClick={() => navigate('profile')}>
+        <div className="p-3 border-t border-white/[.06] grid gap-1">
+          <button className={`flex items-center gap-3 min-h-11 rounded-[14px] ${collapsed ? 'justify-center' : 'px-3'} text-muted hover:text-text text-left`} onClick={() => navigate('profile')}>
             <IUser /><span className={collapsed ? 'sr-only' : 'min-w-0'}><span className="block text-text font-semibold truncate">{me?.name || 'Me'}</span><span className="block text-xs">{me ? ROLE_LABEL[me.role] : ''}</span></span></button>
-          <button className={`flex items-center gap-3 min-h-11 rounded-[10px] ${collapsed ? 'justify-center' : 'px-3'} text-muted hover:text-text`} onClick={lock}><ILock /><span className={collapsed ? 'sr-only' : ''}>Lock screen</span></button>
-          <button className={`flex items-center gap-3 min-h-11 rounded-[10px] ${collapsed ? 'justify-center' : 'px-3'} text-muted hover:text-text`} onClick={() => setCollapsed(c => !c)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+          <button className={`flex items-center gap-3 min-h-11 rounded-[14px] ${collapsed ? 'justify-center' : 'px-3'} text-muted hover:text-text`} onClick={lock}><ILock /><span className={collapsed ? 'sr-only' : ''}>Lock screen</span></button>
+          <button className={`flex items-center gap-3 min-h-11 rounded-[14px] ${collapsed ? 'justify-center' : 'px-3'} text-muted hover:text-text`} onClick={() => setCollapsed(c => !c)} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
             <ICollapse style={{ transform: collapsed ? 'scaleX(-1)' : undefined }} /><span className={collapsed ? 'sr-only' : ''}>Collapse</span></button>
         </div>
       </motion.aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <div className="sticky top-0 z-30 bg-ink/90 backdrop-blur border-b border-line">
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center gap-2 min-w-0">
+        <div className="sticky top-0 z-30 px-3 sm:px-4 pt-3">
+          <div className="glass !rounded-[22px] max-w-[1440px] mx-auto pl-4 pr-2 sm:pr-2.5 h-14 flex items-center gap-2 min-w-0">
             <img src="./brand/logo-white.png" width={72} height={30} alt="Negril Auto" className="md:hidden shrink-0" />
             <div className="flex-1" />
             {IS_DEMO && <DemoBar onRole={async r => { demo?.setRole(r); await refreshMe() }} />}
@@ -62,24 +62,29 @@ export function Layout({ children, onPalette }: { children: ReactNode; onPalette
             <button className="btn btn-quiet w-11 px-0 sm:hidden" onClick={onPalette} aria-label="Search and commands"><ISearch /></button>
           </div>
         </div>
-        <main id="main" className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 pt-6 pb-[calc(96px+env(safe-area-inset-bottom,0px))] md:pb-10">{children}</main>
+        <main id="main" className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 pt-6 pb-[calc(104px+env(safe-area-inset-bottom,0px))] md:pb-10">{children}</main>
       </div>
 
-      {/* phone: bottom tab bar */}
-      <nav aria-label="Main" className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/95 backdrop-blur border-t border-line safe-b">
+      {/* phone: floating glass tab bar, the active tab is a glass pill that slides */}
+      <nav aria-label="Main" className="md:hidden fixed z-40 inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom,0px))] glass !rounded-[30px] p-1.5">
         <div className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length + (overflow.length ? 1 : 0)}, 1fr)` }}>
           {tabs.map(s => { const N = NAV[s]; const on = route.screen === s
-            return <a key={s} href={`#/${s}`} onClick={e => { e.preventDefault(); navigate(s) }} aria-current={on ? 'page' : undefined}
-              className={`min-h-[60px] grid place-items-center content-center gap-1 text-[.68rem] font-bold ${on ? 'text-text' : 'text-muted'}`}><N.icon className={on ? 'text-brand-hi' : ''} />{N.label}</a> })}
-          {overflow.length > 0 && <button className={`min-h-[60px] grid place-items-center content-center gap-1 text-[.68rem] font-bold ${overflow.includes(route.screen as Screen) ? 'text-text' : 'text-muted'}`} onClick={() => setMore(m => !m)} aria-expanded={more}>
-            <span className="text-lg leading-none" aria-hidden="true">•••</span>More</button>}
+            return <a key={s} href={`#/${s}`} onClick={e => { e.preventDefault(); setMore(false); navigate(s) }} aria-current={on ? 'page' : undefined}
+              className={`relative min-h-[54px] rounded-[24px] grid place-items-center content-center gap-0.5 text-[.66rem] font-bold ${on ? 'text-text' : 'text-muted'}`}>
+              {on && <motion.span layoutId="tab-on" className="absolute inset-0 rounded-[24px] glass-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+              <N.icon className={`relative ${on ? 'text-brand-hi' : ''}`} /><span className="relative">{N.label}</span></a> })}
+          {overflow.length > 0 && <button className={`relative min-h-[54px] rounded-[24px] grid place-items-center content-center gap-0.5 text-[.66rem] font-bold ${overflow.includes(route.screen as Screen) || more ? 'text-text' : 'text-muted'}`} onClick={() => setMore(m => !m)} aria-expanded={more} aria-controls="more-menu">
+            {overflow.includes(route.screen as Screen) && <motion.span layoutId="tab-on" className="absolute inset-0 rounded-[24px] glass-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+            <span className="relative text-lg leading-none" aria-hidden="true">•••</span><span className="relative">More</span></button>}
         </div>
-        {more && <div className="absolute bottom-full right-2 mb-2 card-raised p-2 grid gap-1 w-56 shadow-2xl">
-          {[...overflow, 'profile' as const].map(s => <button key={s} className="flex items-center gap-3 min-h-11 px-3 rounded-lg hover:bg-white/5 text-left" onClick={() => { setMore(false); navigate(s) }}>
-            {s === 'profile' ? <><IUser />My profile</> : (() => { const N = NAV[s]; return <><N.icon />{N.label}</> })()}</button>)}
-          <button className="flex items-center gap-3 min-h-11 px-3 rounded-lg hover:bg-white/5" onClick={() => { setMore(false); lock() }}><ILock />Lock screen</button>
-        </div>}
       </nav>
+      {/* outside the tab bar so its own frosted blur sees the page (nested backdrop filters can't) */}
+      {more && <motion.div id="more-menu" initial={{ opacity: 0, y: 8, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: .18, ease: EASE }}
+        className="md:hidden fixed z-40 right-3 bottom-[calc(90px+env(safe-area-inset-bottom,0px))] glass !rounded-[22px] p-2 grid gap-1 w-56 origin-bottom-right">
+        {[...overflow, 'profile' as const].map(s => <button key={s} className="flex items-center gap-3 min-h-11 px-3 rounded-[14px] hover:bg-white/[.07] text-left" onClick={() => { setMore(false); navigate(s) }}>
+          {s === 'profile' ? <><IUser />My profile</> : (() => { const N = NAV[s]; return <><N.icon />{N.label}</> })()}</button>)}
+        <button className="flex items-center gap-3 min-h-11 px-3 rounded-[14px] hover:bg-white/[.07]" onClick={() => { setMore(false); lock() }}><ILock />Lock screen</button>
+      </motion.div>}
     </div>
   )
 }

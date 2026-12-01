@@ -45,17 +45,17 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           if (e.key === 'ArrowUp') { e.preventDefault(); setSel(s => Math.max(0, s - 1)) }
           if (e.key === 'Enter') { e.preventDefault(); cmds[sel]?.run() }
         }}>
-          <motion.div className="absolute inset-0 bg-black/60" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div className="absolute inset-0 bg-black/45" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div role="dialog" aria-modal="true" aria-label="Command palette" initial={{ opacity: 0, y: -8, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: .18, ease: EASE }} className="relative w-full max-w-xl card-raised shadow-2xl overflow-hidden">
-            <div className="flex items-center gap-3 px-4 border-b border-line"><ISearch className="text-muted" />
+            transition={{ duration: .18, ease: EASE }} className="relative w-full max-w-xl glass !rounded-[24px] overflow-hidden">
+            <div className="flex items-center gap-3 px-4 border-b border-white/[.07]"><ISearch className="text-muted" />
               <input ref={input} value={q} onChange={e => setQ(e.target.value)} placeholder='Try "sell alternator", "new quote", "low stock"' aria-label="Command"
                 className="flex-1 bg-transparent h-14 outline-none placeholder:text-faint" role="combobox" aria-expanded="true" aria-controls="cmd-list" aria-activedescendant={cmds[sel] ? 'cmd-' + cmds[sel].id : undefined} /></div>
             <ul id="cmd-list" role="listbox" className="max-h-[50vh] overflow-y-auto p-2">
               {cmds.length === 0 && <li className="p-4 text-muted text-sm">Nothing matches. Try a part name or a screen.</li>}
               {cmds.map((c, i) => (
                 <li key={c.id} id={'cmd-' + c.id} role="option" aria-selected={i === sel} onMouseEnter={() => setSel(i)} onClick={c.run}
-                  className={`flex items-center gap-3 min-h-11 px-3 rounded-lg cursor-pointer ${i === sel ? 'bg-white/[.07]' : ''}`}><span className="flex-1">{c.label}</span>{c.hint && <span className="num text-muted text-sm">{c.hint}</span>}</li>))}
+                  className={`flex items-center gap-3 min-h-11 px-3 rounded-[14px] cursor-pointer ${i === sel ? 'glass-pill' : ''}`}><span className="flex-1">{c.label}</span>{c.hint && <span className="num text-muted text-sm">{c.hint}</span>}</li>))}
             </ul>
           </motion.div>
         </div>

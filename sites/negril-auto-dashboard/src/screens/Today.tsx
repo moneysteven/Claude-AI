@@ -115,8 +115,8 @@ export default function Today() {
               <AnimatePresence initial={false}>
                 {feed.map(f => (
                   <motion.li key={f.id} layout initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                    className="relative flex items-start gap-3 rounded-[10px] px-3 py-2.5">
-                    {f.fresh && <motion.span aria-hidden="true" className="absolute inset-0 rounded-[10px] bg-brand/15" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 2, ease: 'easeOut' }} />}
+                    className="relative flex items-start gap-3 rounded-[14px] px-3 py-2.5">
+                    {f.fresh && <motion.span aria-hidden="true" className="absolute inset-0 rounded-[14px] bg-brand/15" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 2, ease: 'easeOut' }} />}
                     <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${f.kind === 'sale' ? 'bg-ok' : f.kind === 'quote' ? 'bg-brand' : f.kind === 'reserve' ? 'bg-amber' : 'bg-faint'}`} aria-hidden="true" />
                     <span className="relative flex-1 min-w-0 text-[.92rem]">{f.text}<span className="block text-xs text-faint">{ago(f.at, now)}</span></span>
                   </motion.li>))}
