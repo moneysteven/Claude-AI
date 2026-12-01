@@ -1,0 +1,25 @@
+---
+import { groupedSpecs } from '../data/spec-labels';
+
+interface Props {
+  specs: Record<string, string>;
+}
+const groups = groupedSpecs(Astro.props.specs);
+---
+{
+  groups.map((group) => (
+    <section class="spec-group" aria-labelledby={`spec-${group.title.toLowerCase().replace(/[^a-z]+/g, '-')}`}>
+      <h3 id={`spec-${group.title.toLowerCase().replace(/[^a-z]+/g, '-')}`}>{group.title}</h3>
+      <table class="spec-table">
+        <tbody>
+          {group.rows.map((row) => (
+            <tr>
+              <th scope="row">{row.label}</th>
+              <td>{row.value}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  ))
+}

@@ -1,0 +1,186 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import TruckImage from '../../components/TruckImage.astro';
+import Placeholder from '../../components/Placeholder.astro';
+import Icon from '../../components/Icon.astro';
+import {
+  trucks,
+  truckImages,
+  getPricing,
+  moneyLines,
+  paymentProviderName,
+  whatsappLink,
+  truckWhatsAppMessage,
+  quotePath,
+  truckPath,
+  notesFor,
+} from '../../lib/site';
+import type { Truck } from '../../lib/types';
+
+/**
+ * Checkout for one truck: reservation deposit and/or full payment.
+ * No card fields here — the buyer is sent to the provider's hosted page
+ * (Fygaro by default, or Stripe Payment Links). A charge button only appears
+ * when both the amount and the payment link are set. See PAYMENTS.md.
+ */
+export function getStaticPaths() {
+  return trucks.map((truck) => ({ params: { id: truck.id }, props: { truck } }));
+}
+
+const { truck } = Astro.props as { truck: Truck };
+const image = truckImages(truck)[0];
+const pricing = getPricing(truck.id);
+const price = moneyLines(pricing.price);
+const deposit = moneyLines(pricing.deposit);
+const wa = whatsappLink(truckWhatsAppMessage(truck));
+const notes = notesFor(truck);
+
+const options = [
+  {
+    id: 'deposit',
+    title: 'Reserve with a deposit',
+    amount: deposit,
+    link: pricing.depositLink,
+    hasAmount: pricing.hasDeposit,
+    blurb: 'Hold this truck while the sales contract is prepared. How the deposit is applied or refunded is set out in the deposit policy and your contract.',
+    unavailable: pricing.hasDeposit
+      ? 'Online deposit payment isn’t set up for this truck yet. Ask us for a payment link or invoice.'
+      : 'The deposit for this truck is set on request.',
+    quoteType: 'deposit' as const,
+  },
+  {
+    id: 'full',
+    title: 'Pay in full',
+    amount: price,
+    link: pricing.fullLink,
+    hasAmount: pricing.hasPrice,
+    blurb: 'Pay the full selling price online. A member of the team will contact you to confirm the sale and the paperwork.',
+    unavailable: pricing.hasPrice
+      ? 'Online full payment isn’t set up for this truck yet. Ask us for a payment link or invoice.'
+      : 'Price on request. Ask for a written quote first.',
+    quoteType: 'full' as const,
+  },
+];
+---
+<BaseLayout
+  title={`Checkout — ${truck.name}`}
+  description={`Reserve the ${truck.name} with a deposit or pay in full on a secure hosted payment page.`}
+  image={image ?? 'placeholder'}
+  noindex
+  whatsappMessage={truckWhatsAppMessage(truck)}
+>
+  <Breadcrumbs
+    items={[
+      { label: 'Home', href: '/' },
+      { label: 'Trucks', href: '/trucks/' },
+      { label: truck.name.replace(/^FOTON /, ''), href: truckPath(truck) },
+      { label: 'Checkout' },
+    ]}
+  />
+  <div class="container">
+    <header class="page-head" style="padding-bottom:24px">
+      <p class="eyebrow">Checkout</p>
+      <h1>Reserve or buy online</h1>
+    </header>
+
+    <div class="panel checkout-truck" style="margin-bottom:24px">
+      {image ? <TruckImage image={image} sizes="120px" widths={[120, 240]} alt="" /> : <Placeholder truck={truck} compact />}
+      <div>
+        <p class="truck-card-cat mb-0">{truck.category}{notes.badge ? ` · ${notes.badge}` : ''}</p>
+        <h2 style="font-size:1.6rem;margin:2px 0 4px"><a href={truckPath(truck)} style="color:inherit">{truck.name}</a></h2>
+        <p class="small muted mb-0">{truck.summary}</p>
+      </div>
+    </div>
+
+    <div class="pay-options">
+      {
+        options.map((opt) => (
+          <section class="panel pay-option" id={opt.id} aria-labelledby={`${opt.id}-title`}>
+            <h2 id={`${opt.id}-title`}>{opt.title}</h2>
+            <div class="pay-amount">
+              {opt.amount.length ? (
+                <>
+                  <strong>{opt.amount[0].text}</strong>
+                  {opt.amount[1] && <span>{opt.amount[1].text}</span>}
+                </>
+              ) : (
+                <strong>{opt.id === 'deposit' ? 'Amount on request' : 'Price on request'}</strong>
+              )}
+            </div>
+            <p class="mb-0 muted">{opt.blurb}</p>
+
+            {opt.link ? (
+              <form class="stack" data-pay-form data-href={opt.link} action={opt.link} method="get">
+                <label class="check">
+                  <input type="checkbox" required data-terms />
+                  <span>
+                    I have read the <a href="/legal/terms/">terms of sale</a> and the{' '}
+                    <a href="/legal/deposits-refunds/">deposit, refund & cancellation policy</a>.
+                  </span>
+                </label>
+                <p class="field-error" data-terms-error hidden>Please tick the box to continue.</p>
+                <a class="btn btn-primary btn-block" href={opt.link} data-pay rel="noopener">
+                  <Icon name="lock" /> Continue to secure payment
+                </a>
+                <p class="secure-note mb-0">
+                  <Icon name="check" />
+                  <span>
+                    You’ll pay on {paymentProviderName}’s secure page, which shows the exact amount and currency before you
+                    confirm. Card details are never entered on or stored by this site.
+                  </span>
+                </p>
+              </form>
+            ) : (
+              <div class="stack">
+                <div class="callout">
+                  <Icon name="info" />
+                  <p>{opt.unavailable}</p>
+                </div>
+                <div class="btn-row">
+                  <a class="btn btn-primary" href={quotePath(truck.id, opt.quoteType)}>Request a quote</a>
+                  {wa && <a class="btn btn-wa" href={wa} target="_blank" rel="noopener"><Icon name="whatsapp" /> WhatsApp</a>}
+                </div>
+              </div>
+            )}
+          </section>
+        ))
+      }
+    </div>
+
+    <div class="callout" style="margin-top:24px">
+      <Icon name="info" />
+      <p>
+        Paying a deposit reserves the truck subject to confirmation by our team; it is not a delivery date. Deposits,
+        refunds, delivery, import duties and warranty follow your written sales contract.
+      </p>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  // Require the terms box before leaving for the payment page.
+  document.querySelectorAll<HTMLFormElement>('[data-pay-form]').forEach((form) => {
+    const box = form.querySelector<HTMLInputElement>('[data-terms]')!;
+    const error = form.querySelector<HTMLElement>('[data-terms-error]')!;
+    const pay = form.querySelector<HTMLAnchorElement>('[data-pay]')!;
+    const href = form.dataset.href!;
+    const sync = () => pay.setAttribute('aria-disabled', String(!box.checked));
+    sync();
+    box.addEventListener('change', () => {
+      sync();
+      if (box.checked) error.hidden = true;
+    });
+    const go = (e: Event) => {
+      e.preventDefault();
+      if (!box.checked) {
+        error.hidden = false;
+        box.focus();
+        return;
+      }
+      window.location.href = href;
+    };
+    pay.addEventListener('click', go);
+    form.addEventListener('submit', go);
+  });
+</script>

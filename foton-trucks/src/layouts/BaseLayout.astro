@@ -1,0 +1,83 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/barlow-condensed/700.css';
+import '../styles/global.css';
+
+import { getImage } from 'astro:assets';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import WhatsAppFloat from '../components/WhatsAppFloat.astro';
+import { absoluteUrl, displayName, getSiteImage, type SiteImage } from '../lib/site';
+import ogPlaceholder from '../assets/og-placeholder.png';
+
+interface Props {
+  title: string;
+  description: string;
+  /**
+   * Image used for social-share previews. 'placeholder' = a neutral typographic
+   * card, for models without an official photo (never another model's photo).
+   */
+  image?: SiteImage | 'placeholder';
+  noindex?: boolean;
+  /** Pre-filled WhatsApp message for the floating button. */
+  whatsappMessage?: string;
+  /** JSON-LD objects for this page. */
+  jsonLd?: Record<string, unknown>[];
+  ogType?: 'website' | 'product';
+}
+
+const { title, description, image, noindex = false, whatsappMessage, jsonLd = [], ogType = 'website' } = Astro.props;
+
+const fullTitle = displayName && !title.includes(displayName) ? `${title} | ${displayName}` : title;
+const canonical = absoluteUrl(Astro.url.pathname);
+const shareImage =
+  image === 'placeholder'
+    ? { src: ogPlaceholder, alt: 'Official photo not yet available' }
+    : (image ?? getSiteImage('auman-galaxy-6x4-highway-trailer.jpg'));
+const og = await getImage({ src: shareImage.src, width: 1200, format: 'jpeg', quality: 80 });
+const ogImage = absoluteUrl(og.src) ?? og.src;
+
+const ldJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, '\\u003c');
+---
+<!doctype html>
+<html lang="en-JM">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta name="theme-color" content="#0b0e11" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap.xml" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:alt" content={shareImage.alt} />
+    <meta property="og:locale" content="en_JM" />
+    {displayName && <meta property="og:site_name" content={displayName} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    {jsonLd.map((obj) => <script type="application/ld+json" set:html={ldJson(obj)} />)}
+
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+    <WhatsAppFloat message={whatsappMessage} />
+  </body>
+</html>

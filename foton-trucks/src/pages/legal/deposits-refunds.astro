@@ -1,0 +1,68 @@
+---
+import LegalLayout from '../../layouts/LegalLayout.astro';
+import { site, paymentProviderName } from '../../lib/site';
+---
+<LegalLayout
+  title="Deposits, refunds & cancellations"
+  description="How reservation deposits, full payments, cancellations and refunds work for trucks reserved or bought through this site."
+>
+  <h2>In plain language</h2>
+  <ul>
+    <li>A deposit <strong>reserves</strong> a truck. The reservation is confirmed only when our team contacts you.</li>
+    <li>A deposit is <strong>not</strong> a promise of a delivery date.</li>
+    <li>Deposits, refunds, delivery, import duties and warranty follow your <strong>written sales contract</strong>.</li>
+    <li>Official Foton new-vehicle warranty terms vary by market and must be confirmed in writing.</li>
+  </ul>
+
+  <h2>1. Reservation deposits</h2>
+  <p>
+    The deposit amount for each truck is shown on its checkout page before you pay, and on {paymentProviderName}’s payment
+    page. <span class="fill-in">[Explain how the deposit is applied, e.g. deducted from the price on signing the sales contract.]</span>
+  </p>
+  <p>
+    How long a reservation is held: <span class="fill-in">[e.g. number of days, and what happens if the sales contract isn’t signed in that time.]</span>
+  </p>
+
+  <h2>2. If we can’t confirm your reservation</h2>
+  <p>
+    If the truck is no longer available or we can’t confirm the reservation, <span class="fill-in">[state the refund you give, e.g. a full refund of the deposit, and the timeframe].</span>
+  </p>
+
+  <h2>3. If you cancel</h2>
+  <ul>
+    <li>Before the sales contract is signed: <span class="fill-in">[refundable in full / in part / non-refundable — and any conditions].</span></li>
+    <li>After the sales contract is signed: as set out in the contract. <span class="fill-in">[Summarise, e.g. costs already incurred for body fitment, import or registration.]</span></li>
+  </ul>
+
+  <h2>4. Full payments</h2>
+  <p>
+    If you pay the full price online, cancellations and refunds follow your sales contract.
+    <span class="fill-in">[State any cancellation window and charges.]</span>
+  </p>
+
+  <h2>5. How refunds are paid</h2>
+  <p>
+    Refunds for online payments are normally returned through {paymentProviderName} to the card or account you paid
+    with. How long a refund takes to reach you depends on the payment provider and your bank.
+    <span class="fill-in">[Confirm your refund method and the timeframe you commit to.]</span>
+  </p>
+
+  <h2>6. Import duties, registration and delivery</h2>
+  <p>
+    Charges for import duties, registration, licensing and delivery — and whether they can be refunded once incurred — are
+    set out in your quote and sales contract.
+  </p>
+
+  <h2>7. Warranty</h2>
+  <p>
+    Official Foton new-vehicle warranty terms vary by market and must be confirmed in writing in your sales contract. A
+    warranty published for another country does not automatically apply in Jamaica.
+  </p>
+
+  <h2>8. Questions</h2>
+  <p>
+    Contact us before you pay if anything is unclear:
+    {site.email ? <a href={`mailto:${site.email}`}>{site.email}</a> : <span class="fill-in">[email]</span>}
+    {site.phone ? <> · {site.phone}</> : null}.
+  </p>
+</LegalLayout>

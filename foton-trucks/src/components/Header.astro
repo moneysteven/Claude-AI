@@ -1,0 +1,78 @@
+---
+import Icon from './Icon.astro';
+import Notice from './Notice.astro';
+import { site, displayName, authorisation } from '../lib/site';
+
+const path = Astro.url.pathname;
+const nav = [
+  { href: '/trucks/', label: 'Trucks', match: (p: string) => p.startsWith('/trucks/') },
+  { href: '/compare/', label: 'Compare', match: (p: string) => p.startsWith('/compare/') },
+  { href: '/about/', label: 'About & sources', match: (p: string) => p.startsWith('/about/') },
+];
+const authorised = authorisation.brandUseAuthorised;
+---
+<aside class:list={['notice-bar', { 'is-authorised': authorised }]} aria-label="Brand authorisation notice">
+  <div class="container">
+    <Icon name={authorised ? 'check' : 'info'} />
+    <Notice variant="bar" />
+  </div>
+</aside>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="/" aria-label={displayName ? `${displayName} — home` : 'Home'}>
+      {
+        site.logoPath ? (
+          <img src={site.logoPath} alt={displayName || 'Home'} height="40" />
+        ) : displayName ? (
+          <span class="brand-name">{displayName}</span>
+        ) : (
+          <>
+            <span class="brand-icon"><Icon name="truck" /></span>
+            <span class="brand-generic">
+              <strong>Heavy Trucks</strong>
+              <span>Sales · Jamaica</span>
+            </span>
+          </>
+        )
+      }
+    </a>
+
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+      <Icon name="menu" />
+      <span>Menu</span>
+    </button>
+
+    <nav class="site-nav" id="site-nav" aria-label="Main">
+      <ul>
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href} aria-current={item.match(path) ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+        <li><a class="btn btn-primary btn-sm" href="/quote/" aria-current={path.startsWith('/quote/') ? 'page' : undefined}>Request a quote</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.nav-toggle');
+  const nav = document.getElementById('site-nav');
+  if (toggle && nav) {
+    const set = (open: boolean) => {
+      toggle.setAttribute('aria-expanded', String(open));
+      nav.dataset.open = String(open);
+    };
+    toggle.addEventListener('click', () => set(toggle.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        set(false);
+        toggle.focus();
+      }
+    });
+  }
+</script>

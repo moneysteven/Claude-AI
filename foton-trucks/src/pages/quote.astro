@@ -1,0 +1,331 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import HowItWorks from '../components/HowItWorks.astro';
+import Icon from '../components/Icon.astro';
+import { site, trucks, CATEGORIES, notesFor, hasWhatsApp, whatsappLink, telHref, DEFAULT_WHATSAPP_MESSAGE } from '../lib/site';
+
+const endpoint = /^https:\/\//.test(site.quoteFormEndpoint) ? site.quoteFormEndpoint : '';
+const email = site.email;
+const waDigits = hasWhatsApp ? site.whatsappNumber.replace(/\D/g, '') : '';
+const canSubmit = Boolean(endpoint || email || waDigits);
+// Without JavaScript the form posts straight to the endpoint, or falls back to a mailto: form.
+const noJsAction = endpoint || (email ? `mailto:${email}` : undefined);
+const wa = whatsappLink(DEFAULT_WHATSAPP_MESSAGE);
+---
+<BaseLayout
+  title="Request a quote or reserve a Foton truck"
+  description="Ask for a written quote on a Foton heavy truck, or ask to reserve one with a deposit. Tell us the truck, the job and how you'd like us to contact you."
+>
+  <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Request a quote' }]} />
+  <div class="container">
+    <header class="page-head" style="padding-bottom:28px">
+      <p class="eyebrow">Quote & finance enquiry</p>
+      <h1>Request a quote</h1>
+      <p class="lead">
+        Tell us which truck and what it’s for. Ask for a full written quote, or say you’d like to reserve with a deposit.
+        Prefer to chat? Use WhatsApp.
+      </p>
+    </header>
+
+    <div class="two-col">
+      <div class="panel">
+        <form
+          id="quote-form"
+          class="form"
+          novalidate
+          method="post"
+          action={noJsAction}
+          enctype={!endpoint && email ? 'text/plain' : undefined}
+          data-endpoint={endpoint}
+          data-email={email}
+          data-wa={waDigits}
+        >
+          <input type="hidden" name="_subject" value="Truck quote request" />
+          <div class="hp" aria-hidden="true">
+            <label for="f-gotcha">Leave this empty</label>
+            <input type="text" id="f-gotcha" name="_gotcha" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="f-name">Full name <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-name" name="name" type="text" autocomplete="name" required aria-describedby="f-name-err" />
+              <p class="field-error" id="f-name-err" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-company">Company <span class="muted">(optional)</span></label>
+              <input id="f-company" name="company" type="text" autocomplete="organization" />
+            </div>
+            <div class="field">
+              <label for="f-phone">Phone <span class="req" aria-hidden="true">*</span></label>
+              <input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required aria-describedby="f-phone-hint f-phone-err" />
+              <p class="hint" id="f-phone-hint">Include the area code, e.g. 876.</p>
+              <p class="field-error" id="f-phone-err" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-whatsapp">WhatsApp number <span class="muted">(optional)</span></label>
+              <input id="f-whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="off" aria-describedby="f-wa-hint" />
+              <p class="hint" id="f-wa-hint">Only if different from your phone number.</p>
+            </div>
+            <div class="field span-2">
+              <label for="f-email">Email <span class="muted">(optional)</span></label>
+              <input id="f-email" name="email" type="email" autocomplete="email" aria-describedby="f-email-err" />
+              <p class="field-error" id="f-email-err" hidden></p>
+            </div>
+            <div class="field span-2">
+              <label for="f-model">Truck you’re interested in <span class="req" aria-hidden="true">*</span></label>
+              <select id="f-model" name="model" required aria-describedby="f-model-err">
+                <option value="">— Choose a truck —</option>
+                {
+                  CATEGORIES.map((c) => (
+                    <optgroup label={c.name}>
+                      {trucks
+                        .filter((t) => t.category === c.name)
+                        .map((t) => (
+                          <option value={t.id} data-name={t.name}>
+                            {t.name.replace(/^FOTON /, '')}{notesFor(t).badge ? ` (${notesFor(t).badge})` : ''}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))
+                }
+                <option value="not-sure" data-name="Not sure yet">Not sure yet — please advise</option>
+              </select>
+              <p class="field-error" id="f-model-err" hidden></p>
+            </div>
+            <fieldset class="field span-2">
+              <legend>What would you like? <span class="req" aria-hidden="true">*</span></legend>
+              <div class="options">
+                <label class="option"><input type="radio" name="request_type" value="Full written quote" checked /> A full written quote</label>
+                <label class="option"><input type="radio" name="request_type" value="Reservation deposit" /> To reserve with a deposit</label>
+              </div>
+            </fieldset>
+            <div class="field span-2">
+              <label for="f-use">Intended use</label>
+              <input id="f-use" name="intended_use" type="text" list="use-ideas" aria-describedby="f-use-hint" />
+              <datalist id="use-ideas">
+                <option value="Quarry / aggregate haulage"></option>
+                <option value="Construction site work"></option>
+                <option value="Container haulage"></option>
+                <option value="General freight / logistics"></option>
+                <option value="Cold-chain distribution"></option>
+                <option value="Concrete delivery"></option>
+              </datalist>
+              <p class="hint" id="f-use-hint">What will it carry, and where? e.g. aggregate from a quarry in St. Catherine.</p>
+            </div>
+            <fieldset class="field span-2">
+              <legend>How should we contact you? <span class="req" aria-hidden="true">*</span></legend>
+              <div class="options">
+                <label class="option"><input type="radio" name="preferred_contact" value="WhatsApp" checked /> WhatsApp</label>
+                <label class="option"><input type="radio" name="preferred_contact" value="Phone call" /> Phone call</label>
+                <label class="option"><input type="radio" name="preferred_contact" value="Email" /> Email</label>
+              </div>
+            </fieldset>
+            <div class="field span-2">
+              <label for="f-message">Message</label>
+              <textarea id="f-message" name="message" rows="5" aria-describedby="f-message-hint"></textarea>
+              <p class="hint" id="f-message-hint">Body type, quantity, timing, trade-in — anything that helps us quote.</p>
+            </div>
+            <div class="field span-2">
+              <label class="check">
+                <input type="checkbox" name="financing" value="Yes" />
+                <span>I’d like to ask about financing.</span>
+              </label>
+            </div>
+            <div class="field span-2">
+              <label class="check">
+                <input type="checkbox" name="consent" value="Yes" required aria-describedby="f-consent-err" id="f-consent" />
+                <span>You may contact me about this enquiry. I’ve read the <a href="/legal/privacy/">privacy policy</a>. <span class="req" aria-hidden="true">*</span></span>
+              </label>
+              <p class="field-error" id="f-consent-err" hidden></p>
+            </div>
+          </div>
+
+          <p class="small muted mb-0"><span class="req" aria-hidden="true">*</span> Required. Please don’t enter card or bank details on this form — we will never ask for them here.</p>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" type="submit" disabled={!canSubmit}>Send enquiry <Icon name="arrow" /></button>
+            {waDigits && <button class="btn btn-wa" type="button" id="send-wa"><Icon name="whatsapp" /> Send via WhatsApp</button>}
+          </div>
+          <div id="form-status" class="form-status" role="status" aria-live="polite" tabindex="-1"></div>
+          {
+            !canSubmit && (
+              <div class="callout callout-warn">
+                <Icon name="alert" />
+                <p>
+                  Online enquiries aren’t connected yet. (Site owner: set <code>quoteFormEndpoint</code>, <code>email</code>
+                  or <code>whatsappNumber</code> in <code>src/data/site.config.ts</code>.)
+                </p>
+              </div>
+            )
+          }
+        </form>
+      </div>
+
+      <aside class="aside-stack" aria-label="Other ways to reach us">
+        <div class="panel stack-sm">
+          <h2 style="font-size:1.5rem">Other ways to reach us</h2>
+          {wa && <a class="btn btn-wa btn-block" href={wa} target="_blank" rel="noopener"><Icon name="whatsapp" /> Chat on WhatsApp</a>}
+          {telHref && <a class="btn btn-secondary btn-block" href={telHref}><Icon name="phone" /> {site.phone}</a>}
+          {email && <a class="btn btn-secondary btn-block" href={`mailto:${email}`}><Icon name="mail" /> {email}</a>}
+          {site.hoursText && <p class="small muted mb-0"><Icon name="clock" class="inline-icon" /> {site.hoursText}</p>}
+          {!wa && !telHref && !email && <p class="muted mb-0">Contact details coming soon.</p>}
+        </div>
+        <div class="callout">
+          <Icon name="lock" />
+          <p>
+            Reserving online? Deposits are paid on a secure hosted payment page, never on this form. You’ll find the
+            “Reserve with a deposit” button on each truck’s page.
+          </p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="section-tight" aria-labelledby="how-title" style="padding-bottom:0">
+      <h2 id="how-title">How buying works</h2>
+      <HowItWorks />
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  const form = document.getElementById('quote-form') as HTMLFormElement | null;
+  if (form) {
+    const statusBox = document.getElementById('form-status')!;
+    const endpoint = form.dataset.endpoint ?? '';
+    const email = form.dataset.email ?? '';
+    const wa = form.dataset.wa ?? '';
+    const modelSelect = form.elements.namedItem('model') as HTMLSelectElement;
+
+    // Pre-fill from links like /quote/?model=auman-r-bj4269&type=deposit
+    const params = new URLSearchParams(location.search);
+    const model = params.get('model');
+    if (model && [...modelSelect.options].some((o) => o.value === model)) modelSelect.value = model;
+    if (params.get('type') === 'deposit') {
+      (form.querySelector('input[name="request_type"][value="Reservation deposit"]') as HTMLInputElement).checked = true;
+    }
+    if (params.get('type') === 'full') {
+      const msg = form.elements.namedItem('message') as HTMLTextAreaElement;
+      if (!msg.value) msg.value = 'I would like to pay the full price. Please send me a written quote and invoice.';
+    }
+
+    const value = (name: string) => {
+      const el = form.elements.namedItem(name);
+      if (el instanceof RadioNodeList) return el.value;
+      if (el instanceof HTMLInputElement && el.type === 'checkbox') return el.checked ? 'Yes' : 'No';
+      return (el as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null)?.value.trim() ?? '';
+    };
+    const modelName = () => modelSelect.selectedOptions[0]?.dataset.name ?? '';
+
+    function summary() {
+      return [
+        `Truck: ${modelName() || '—'}`,
+        `Request: ${value('request_type')}`,
+        `Name: ${value('name')}`,
+        value('company') && `Company: ${value('company')}`,
+        `Phone: ${value('phone')}`,
+        value('whatsapp') && `WhatsApp: ${value('whatsapp')}`,
+        value('email') && `Email: ${value('email')}`,
+        value('intended_use') && `Intended use: ${value('intended_use')}`,
+        `Preferred contact: ${value('preferred_contact')}`,
+        value('financing') === 'Yes' && 'Would like to ask about financing',
+        value('message') && `\nMessage:\n${value('message')}`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+    }
+
+    function setError(id: string, input: HTMLElement, message: string) {
+      const err = document.getElementById(id);
+      if (!err) return;
+      err.textContent = message;
+      err.hidden = !message;
+      if (message) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    }
+
+    function validate(): boolean {
+      const checks: [string, string, (el: HTMLInputElement) => string][] = [
+        ['name', 'f-name-err', (el) => (el.value.trim() ? '' : 'Please enter your name.')],
+        ['phone', 'f-phone-err', (el) => (el.value.replace(/\D/g, '').length >= 7 ? '' : 'Please enter a phone number we can reach you on.')],
+        ['email', 'f-email-err', (el) => (!el.value.trim() || el.validity.valid ? '' : 'Please check the email address.')],
+        ['model', 'f-model-err', (el) => (el.value ? '' : 'Please choose a truck, or “Not sure yet”.')],
+        ['consent', 'f-consent-err', (el) => (el.checked ? '' : 'Please tick the box so we can contact you.')],
+      ];
+      let first: HTMLElement | null = null;
+      for (const [name, errId, check] of checks) {
+        const el = form!.elements.namedItem(name) as HTMLInputElement;
+        const message = check(el);
+        setError(errId, el, message);
+        if (message && !first) first = el;
+      }
+      if (value('preferred_contact') === 'Email' && !value('email')) {
+        const el = form!.elements.namedItem('email') as HTMLInputElement;
+        setError('f-email-err', el, 'Add your email address, or choose another way for us to contact you.');
+        first ??= el;
+      }
+      first?.focus();
+      return !first;
+    }
+
+    function showStatus(kind: 'ok' | 'warn', html: string) {
+      statusBox.className = `form-status callout ${kind === 'ok' ? 'callout-ok' : 'callout-warn'}`;
+      statusBox.innerHTML = html;
+      statusBox.focus();
+    }
+
+    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    const waUrl = () => (wa ? `https://wa.me/${wa}?text=${encodeURIComponent(`Hello, I'd like a quote.\n\n${summary()}`)}` : '');
+    const mailUrl = () =>
+      email
+        ? `mailto:${email}?subject=${encodeURIComponent(`Quote request: ${modelName() || 'Foton truck'}`)}&body=${encodeURIComponent(summary())}`
+        : '';
+    const fallbackLinks = () =>
+      [wa && `<a href="${esc(waUrl())}" target="_blank" rel="noopener">send it on WhatsApp</a>`, email && `<a href="${esc(mailUrl())}">email it to us</a>`]
+        .filter(Boolean)
+        .join(' or ');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (value('_gotcha')) return; // bot
+      if (!validate()) return;
+      const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+
+      if (endpoint) {
+        button.disabled = true;
+        button.textContent = 'Sending…';
+        try {
+          const data = new FormData(form);
+          data.set('model_name', modelName());
+          data.set('_subject', `Quote request: ${modelName() || 'Foton truck'}`);
+          const res = await fetch(endpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
+          if (!res.ok) throw new Error(String(res.status));
+          form.reset();
+          showStatus('ok', '<p><strong>Thank you — your enquiry has been sent.</strong> A member of the team will contact you using your preferred method.</p>');
+        } catch {
+          const alt = fallbackLinks();
+          showStatus('warn', `<p><strong>Sorry, your enquiry couldn’t be sent.</strong> Please try again${alt ? `, or ${alt}` : ''}.</p>`);
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Send enquiry';
+        }
+        return;
+      }
+      if (email) {
+        window.location.href = mailUrl();
+        showStatus('ok', `<p><strong>Your email app should open with your enquiry ready to send.</strong> If nothing happened, email us at <a href="mailto:${esc(email)}">${esc(email)}</a>${wa ? ` or <a href="${esc(waUrl())}" target="_blank" rel="noopener">send it on WhatsApp</a>` : ''}.</p>`);
+        return;
+      }
+      if (wa) {
+        window.open(waUrl(), '_blank', 'noopener');
+        showStatus('ok', '<p><strong>WhatsApp should open with your enquiry ready to send.</strong></p>');
+      }
+    });
+
+    document.getElementById('send-wa')?.addEventListener('click', () => {
+      if (!validate()) return;
+      window.open(waUrl(), '_blank', 'noopener');
+    });
+  }
+</script>

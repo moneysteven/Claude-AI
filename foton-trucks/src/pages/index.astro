@@ -1,0 +1,180 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TruckImage from '../components/TruckImage.astro';
+import TruckCard from '../components/TruckCard.astro';
+import HowItWorks from '../components/HowItWorks.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Notice from '../components/Notice.astro';
+import Icon from '../components/Icon.astro';
+import {
+  site,
+  trucks,
+  CATEGORIES,
+  trucksIn,
+  getTruck,
+  getSiteImage,
+  displayName,
+  paymentProviderName,
+  truckPath,
+  authorisation,
+} from '../lib/site';
+import { organizationLd, websiteLd } from '../lib/seo';
+
+const hero = getSiteImage('auman-galaxy-6x4-highway-trailer.jpg');
+const spotlight = getSiteImage('auman-galaxy-6x4-head-on-road.jpg');
+const galaxy = getTruck('auman-galaxy-6x4')!;
+
+const tileArt: Record<string, { image?: string; caption?: string }> = {
+  Tippers: { image: 'auman-gtl-8x4-dump-truck-green-front.webp', caption: 'Pictured: Auman GTL 8×4' },
+  Refrigerated: { image: 'auman-d-bj1186-hero.webp', caption: 'Pictured: Auman D BJ1186 cab-chassis' },
+  'Tractor Heads': { image: 'auman-r-bj4269-hero.webp', caption: 'Pictured: Auman R BJ4269' },
+  Cargo: { image: 'auman-d-standard-heavy-cargo.webp', caption: 'Illustrative photo: Auman D series' },
+  Mixers: {},
+};
+
+const featured = ['auman-gtl-8x4-dump', 'auman-r-bj4269', 'auman-d-bj1186-refrigerated', 'aumark-s-job-ready-refrigerated']
+  .map((id) => getTruck(id))
+  .filter((t) => t !== undefined);
+
+const jsonLd = [organizationLd(), websiteLd()].filter((x) => x !== null);
+const title = displayName ? `Foton heavy trucks in Jamaica — ${displayName}` : 'Foton heavy trucks for sale in Jamaica';
+---
+<BaseLayout
+  title={title}
+  description="Foton heavy trucks for Jamaica: tippers, tractor heads, cargo trucks, mixers and refrigerated trucks. Published specifications, quotes in JMD and USD, and online reservation deposits."
+  image={hero}
+  jsonLd={jsonLd}
+>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-media">
+      <TruckImage image={hero} sizes="100vw" widths={[640, 960, 1280, 1600, 2000, 2400]} priority look="photo" position={false} />
+    </div>
+    <div class="container">
+      <div class="hero-content">
+        <p class="eyebrow maker-mark">
+          {site.fotonLogoPath && <img src={site.fotonLogoPath} alt="FOTON" width="70" height="22" />}
+          <span>Heavy trucks · Jamaica</span>
+        </p>
+        <h1 id="hero-title">Foton heavy trucks, ready to quote in Jamaica</h1>
+        <p class="lead">
+          Tippers, tractor heads, cargo trucks, mixers and refrigerated trucks. Compare the specifications Foton publishes,
+          ask for a written quote, or reserve a truck with a deposit.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href="/trucks/">Browse trucks <Icon name="arrow" /></a>
+          <a class="btn btn-secondary" href="/quote/">Request a quote</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight" aria-label="At a glance">
+    <div class="container">
+      <dl class="stats">
+        <div><dt>Models listed</dt><dd>{trucks.length}</dd></div>
+        <div><dt>Categories</dt><dd>{CATEGORIES.length}</dd></div>
+        <div><dt>Specifications</dt><dd>Official Foton sources</dd></div>
+        <div><dt>Payments</dt><dd>{paymentProviderName} hosted checkout</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="cats-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Shop by category</p>
+          <h2 id="cats-title">What are you hauling?</h2>
+        </div>
+        <a class="text-link" href="/trucks/">All {trucks.length} trucks <Icon name="arrow" /></a>
+      </div>
+      <div class="tiles">
+        {
+          CATEGORIES.map((cat) => {
+            const art = tileArt[cat.name];
+            const count = trucksIn(cat.name).length;
+            const sample = trucksIn(cat.name)[0];
+            return (
+              <a class="tile" href={`/trucks/category/${cat.slug}/`}>
+                {art.image ? (
+                  <TruckImage image={getSiteImage(art.image)} sizes="(min-width: 900px) 230px, 50vw" widths={[320, 480, 640]} alt="" />
+                ) : (
+                  <div class="placeholder" aria-hidden="true">
+                    <div class="placeholder-inner">
+                      <span class="placeholder-config">{(sample?.specs.drive_config ?? '').split(' ')[0]}</span>
+                      <span class="placeholder-note">Official photo not yet available</span>
+                    </div>
+                  </div>
+                )}
+                <span class="tile-body">
+                  <span class="tile-title">{cat.name}</span>
+                  <span class="tile-count">{count} {count === 1 ? 'model' : 'models'}</span>
+                </span>
+                {art.caption && <span class="tile-caption">{art.caption}</span>}
+              </a>
+            );
+          })
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" aria-labelledby="featured-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Featured</p>
+          <h2 id="featured-title">Featured models</h2>
+          <p>A heavy tipper, a tractor head, and both refrigerated trucks: the medium-heavy Auman D and the light/medium Aumark S.</p>
+        </div>
+        <a class="text-link" href="/compare/">Compare models <Icon name="arrow" /></a>
+      </div>
+      <div class="grid grid-cards">
+        {featured.map((truck) => <TruckCard truck={truck} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="spotlight-title">
+    <div class="container">
+      <div class="spotlight">
+        <TruckImage image={spotlight} sizes="(min-width: 1240px) 1180px, 100vw" widths={[640, 960, 1280, 1600, 2000]} />
+        <div class="spotlight-body">
+          <p class="eyebrow">Flagship tractor</p>
+          <h2 id="spotlight-title">{galaxy.name.replace(/^FOTON /, '')}</h2>
+          <p class="lead">{galaxy.summary}</p>
+          <ul class="spec-points">
+            <li><strong>552 hp</strong><span>Cummins X13EVID560</span></li>
+            <li><strong>12-speed</strong><span>ZF Traxon automated</span></li>
+            <li><strong>75,000 kg</strong><span>Combined gross weight</span></li>
+          </ul>
+          <p class="small muted">Figures as published by Foton Mexico.</p>
+          <a class="btn btn-primary" href={truckPath(galaxy)}>See the Galaxy <Icon name="arrow" /></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" aria-labelledby="how-title">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">How buying works</p>
+          <h2 id="how-title">Four steps, no surprises</h2>
+          <p>Deposits, refunds, delivery, import duties and warranty all follow your written sales contract.</p>
+        </div>
+      </div>
+      <HowItWorks />
+    </div>
+  </section>
+
+  <section class="section" aria-label="Get in touch">
+    <div class="container stack">
+      <CtaBand />
+      <div class:list={['callout', { 'callout-warn': !authorisation.brandUseAuthorised }]} id="authorisation-note">
+        <Icon name="info" />
+        <p><Notice /></p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

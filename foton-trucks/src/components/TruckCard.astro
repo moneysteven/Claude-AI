@@ -1,0 +1,50 @@
+---
+import TruckImage from './TruckImage.astro';
+import Placeholder from './Placeholder.astro';
+import type { Truck } from '../lib/types';
+import { truckImages, keySpecLine, getPricing, moneyLines, notesFor, truckPath } from '../lib/site';
+
+interface Props {
+  truck: Truck;
+  headingLevel?: 'h2' | 'h3';
+  priority?: boolean;
+  /** false = text-only card (used on model pages, which show only that model's photos). */
+  showImage?: boolean;
+}
+const { truck, headingLevel = 'h3', priority = false, showImage = true } = Astro.props;
+const image = truckImages(truck)[0];
+const pricing = getPricing(truck.id);
+const price = moneyLines(pricing.price);
+const notes = notesFor(truck);
+const Heading = headingLevel;
+---
+<article class:list={['truck-card', { 'truck-card--text': !showImage }]}>
+  {
+    !showImage ? null : image ? (
+      <TruckImage image={image} sizes="(min-width: 1240px) 380px, (min-width: 640px) 45vw, 100vw" widths={[360, 560, 760, 960]} priority={priority} alt="" />
+    ) : (
+      <Placeholder truck={truck} compact />
+    )
+  }
+  <div class="truck-card-body">
+    <div class="truck-card-meta">
+      <span class="truck-card-cat">{truck.category}</span>
+      {notes.badge && <span class:list={['badge', notes.badge.startsWith('Light') ? 'badge-light' : 'badge-class']}>{notes.badge}</span>}
+    </div>
+    <Heading><a href={truckPath(truck)}>{truck.name}</a></Heading>
+    <p class="truck-card-spec">{keySpecLine(truck)}</p>
+    <div class="truck-card-price">
+      {
+        price.length ? (
+          <span>
+            <strong>{price[0].text}</strong>
+            {price[1] && <span class="muted small"> · {price[1].text}</span>}
+          </span>
+        ) : (
+          <span class="por">Price on request</span>
+        )
+      }
+      <span class="arrow" aria-hidden="true">View specs →</span>
+    </div>
+  </div>
+</article>

@@ -1,0 +1,59 @@
+{
+  "_readme": "Customer-facing wording for each model, written from the research notes in trucks.json. source_name is used in the line 'Specifications as published by …'. Keep these factual.",
+  "models": {
+    "auman-gtl-8x4-dump": {
+      "source_name": "Foton International (fotonintl.com)",
+      "photo_note": "The cab in Foton’s official photos for this model is badged AUMAN C.",
+      "data_note": "Figures are taken from the specification table on the source page. Other text on that page quotes different figures, so ask us to confirm the specification of the exact truck you are buying."
+    },
+    "auman-6056-8x4-tolva": {
+      "source_name": "Foton Chile (foton.cl)",
+      "photo_note": "The truck in Foton Chile’s photo is marked 5056 on the bumper.",
+      "data_note": "Foton Chile’s page published only the fields below. Body and chassis dimensions were not listed."
+    },
+    "auman-3546-6x4-tolva-16": {
+      "source_name": "Foton Chile (foton.cl)",
+      "photo_note": "No official photo of this exact model was available.",
+      "data_note": "Only the fields published in Foton Chile’s heavy-truck catalogue are listed."
+    },
+    "auman-3640-8x4-mixer-8": {
+      "source_name": "Foton Chile (foton.cl)",
+      "photo_note": "No official photo of this mixer was available.",
+      "data_note": "Only the fields published in Foton Chile’s heavy-truck catalogue are listed."
+    },
+    "auman-r-bj4269": {
+      "source_name": "Foton New Zealand (foton.co.nz)",
+      "data_note": "The warranty shown is as published by Foton New Zealand for that market. Warranty terms for a truck bought in Jamaica must be confirmed in writing in your sales contract."
+    },
+    "auman-galaxy-6x4": {
+      "source_name": "Foton Mexico (foton.mx)",
+      "data_note": "Figures are from Foton Mexico’s product page and its 2026 Galaxy Euro VI technical sheet. Some labels are kept in the source’s wording."
+    },
+    "auman-est-a-6x4": {
+      "source_name": "Foton Mexico (foton.mx)",
+      "photo_note": "No official photo of the EST-A was available.",
+      "data_note": "Figures are from Foton Mexico’s EST-A page and its October 2024 technical sheet."
+    },
+    "auman-r-460-amt-6x4": {
+      "source_name": "Foton South Africa (fotonmotor.co.za)",
+      "data_note": "‘Permissible’ masses and road speed are as published for South Africa and may not apply in Jamaica."
+    },
+    "auman-c-heavy-duty": {
+      "source_name": "Foton International (fotonintl.com)",
+      "photo_note": "Foton’s page describes the Auman C as a heavy-duty commercial truck for container, bulk, tanker and logistics work. Its official photos show a dump-body example."
+    },
+    "auman-d-bj1186-refrigerated": {
+      "source_name": "Foton New Zealand (foton.co.nz)",
+      "badge": "Medium-heavy rigid",
+      "class_note": "A medium-heavy 4×2 rigid, not a light truck.",
+      "photo_note": "No official photo of the BJ1186 with its refrigerated body fitted was available, so the photos show the cab-chassis.",
+      "data_note": "Refrigerated-body figures are from Foton New Zealand’s Job Ready Refrigerated page."
+    },
+    "aumark-s-job-ready-refrigerated": {
+      "source_name": "Foton New Zealand (foton.co.nz)",
+      "badge": "Light & medium",
+      "class_note": "Light/medium chassis — not a heavy-duty truck. It is listed because Foton’s published refrigerated models include light/medium chassis as well as the heavier Auman D BJ1186.",
+      "data_note": "Detailed figures are from Foton New Zealand’s Aumark S BJ1078 and Job Ready Refrigerated pages."
+    }
+  }
+}

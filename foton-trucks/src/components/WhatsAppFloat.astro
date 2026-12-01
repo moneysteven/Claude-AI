@@ -1,0 +1,20 @@
+---
+import Icon from './Icon.astro';
+import { whatsappLink, DEFAULT_WHATSAPP_MESSAGE } from '../lib/site';
+
+/** Floating WhatsApp button. Renders nothing while `whatsappNumber` is blank. */
+interface Props {
+  message?: string;
+}
+const href = whatsappLink(Astro.props.message || DEFAULT_WHATSAPP_MESSAGE);
+---
+{
+  href && (
+    <aside aria-label="WhatsApp chat">
+      <a class="wa-float" href={href} target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp (opens WhatsApp)">
+        <Icon name="whatsapp" />
+        <span class="wa-label" aria-hidden="true">WhatsApp</span>
+      </a>
+    </aside>
+  )
+}

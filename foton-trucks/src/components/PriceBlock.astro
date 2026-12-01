@@ -1,0 +1,45 @@
+---
+import { getPricing, moneyLines } from '../lib/site';
+
+interface Props {
+  truckId: string;
+}
+const pricing = getPricing(Astro.props.truckId);
+const price = moneyLines(pricing.price);
+const deposit = moneyLines(pricing.deposit);
+---
+<div class="price-block" aria-label="Price">
+  <div class="price-row">
+    <span class="price-label">Price</span>
+    <span class="price-value">
+      {
+        price.length ? (
+          <>
+            <strong>{price[0].text}</strong>
+            {price[1] && <span>{price[1].text}</span>}
+          </>
+        ) : (
+          <span class="por">Price on request</span>
+        )
+      }
+    </span>
+  </div>
+  {
+    deposit.length > 0 && (
+      <div class="price-row">
+        <span class="price-label">Reservation deposit</span>
+        <span class="price-value">
+          <strong style="font-size:1.4rem">{deposit[0].text}</strong>
+          {deposit[1] && <span>{deposit[1].text}</span>}
+        </span>
+      </div>
+    )
+  }
+  <p class="price-note">
+    {
+      price.length
+        ? 'Import duties, registration, body fitment and delivery are confirmed in your written quote and sales contract.'
+        : 'Foton does not publish retail prices for this model. Ask for a written quote.'
+    }
+  </p>
+</div>

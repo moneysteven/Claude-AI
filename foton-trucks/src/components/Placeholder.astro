@@ -1,0 +1,26 @@
+---
+import type { Truck } from '../lib/types';
+
+/**
+ * Dignified typographic placeholder for models with no official photo.
+ * Never substitute a photo of a different model.
+ */
+interface Props {
+  truck: Truck;
+  compact?: boolean;
+  class?: string;
+}
+const { truck, compact = false, class: className } = Astro.props;
+const config = (truck.specs.drive_config ?? '').split(' ')[0];
+---
+<div
+  class:list={['placeholder', { 'placeholder--compact': compact }, className]}
+  role="img"
+  aria-label={`${truck.name}. No official photo available yet.`}
+>
+  <div class="placeholder-inner" aria-hidden="true">
+    {config && <span class="placeholder-config">{config}</span>}
+    <span class="placeholder-name">{truck.name.replace(/^FOTON\s+/, '')}</span>
+    <span class="placeholder-note">Official photo not yet available</span>
+  </div>
+</div>

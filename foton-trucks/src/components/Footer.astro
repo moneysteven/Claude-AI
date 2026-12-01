@@ -1,0 +1,96 @@
+---
+import Notice from './Notice.astro';
+import {
+  site,
+  displayName,
+  addressLines,
+  telHref,
+  whatsappLink,
+  hasWhatsApp,
+  DEFAULT_WHATSAPP_MESSAGE,
+  socialLinks,
+  CATEGORIES,
+  trucksIn,
+} from '../lib/site';
+
+const year = new Date().getFullYear();
+const owner = site.legalEntityName || site.businessName;
+const wa = whatsappLink(DEFAULT_WHATSAPP_MESSAGE);
+const hasContact = site.phone || hasWhatsApp || site.email || addressLines.length || site.hoursText;
+const socialLabel: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', linkedin: 'LinkedIn' };
+---
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-contact">
+        <h2>{displayName || 'Contact'}</h2>
+        {site.tagline && <p class="mb-0">{site.tagline}</p>}
+        {
+          hasContact ? (
+            <>
+              {addressLines.length > 0 && <address>{addressLines.map((l) => <>{l}<br /></>)}</address>}
+              {site.hoursText && <span>{site.hoursText}</span>}
+              {telHref && <a href={telHref}>{site.phone}</a>}
+              {wa && <a href={wa} rel="noopener" target="_blank">WhatsApp us</a>}
+              {site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}
+            </>
+          ) : (
+            <p class="muted mb-0">Contact details coming soon. Use the <a href="/quote/">quote form</a> in the meantime.</p>
+          )
+        }
+        {
+          socialLinks.length > 0 && (
+            <ul aria-label="Social media">
+              {socialLinks.map(([key, url]) => (
+                <li><a href={url} rel="noopener" target="_blank">{socialLabel[key] ?? key}</a></li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+
+      <nav aria-label="Trucks">
+        <h2>Trucks</h2>
+        <ul>
+          <li><a href="/trucks/">All trucks</a></li>
+          {CATEGORIES.filter((c) => trucksIn(c.name).length).map((c) => <li><a href={`/trucks/category/${c.slug}/`}>{c.name}</a></li>)}
+        </ul>
+      </nav>
+
+      <nav aria-label="Buying">
+        <h2>Buying</h2>
+        <ul>
+          <li><a href="/quote/">Request a quote</a></li>
+          <li><a href="/compare/">Compare trucks</a></li>
+          <li><a href="/about/">About & sources</a></li>
+          <li><a href="/about/#credits">Image credits</a></li>
+        </ul>
+      </nav>
+
+      <nav aria-label="Legal">
+        <h2>Legal</h2>
+        <ul>
+          <li><a href="/legal/terms/">Terms of sale</a></li>
+          <li><a href="/legal/privacy/">Privacy policy</a></li>
+          <li><a href="/legal/deposits-refunds/">Deposits, refunds & cancellations</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <div class="footer-bottom">
+      <p class="footer-maker">
+        {site.fotonLogoPath && <img src={site.fotonLogoPath} alt="FOTON" width="52" height="16" loading="lazy" />}
+        <Notice />
+      </p>
+      <p>
+        Specifications are as published by the Foton sources named on each model page and may vary by market. Prices,
+        where shown, are set by the seller.
+      </p>
+      <p>
+        Cookies: this site sets no tracking or advertising cookies. Foton, Auman and Aumark are trademarks of their
+        respective owners.
+      </p>
+      <p>© {year}{owner ? ` ${owner}` : ''}. All rights reserved.</p>
+    </div>
+  </div>
+</footer>

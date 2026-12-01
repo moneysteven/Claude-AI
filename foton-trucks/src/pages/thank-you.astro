@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { trucks, truckPath, paymentProviderName, whatsappLink, telHref, site, DEFAULT_WHATSAPP_MESSAGE } from '../lib/site';
+
+/**
+ * Return page after a hosted payment. Set it as the success / return URL in
+ * Fygaro or Stripe, e.g. https://your-site/thank-you/?truck=<id>&type=deposit
+ * (see PAYMENTS.md). Landing here does not prove a payment succeeded — the
+ * team confirms every payment in the provider dashboard.
+ */
+const names = Object.fromEntries(trucks.map((t) => [t.id, { name: t.name, href: truckPath(t) }]));
+const wa = whatsappLink(DEFAULT_WHATSAPP_MESSAGE);
+---
+<BaseLayout title="Thank you" description="Thank you for your payment. A member of the team will contact you to confirm your reservation." noindex>
+  <div class="container" style="max-width:820px">
+    <header class="page-head">
+      <p class="eyebrow"><Icon name="check" class="inline-icon" /> Payment submitted</p>
+      <h1>Thank you</h1>
+      <p class="lead">
+        If your payment went through, {paymentProviderName} will email you a receipt. A member of our team will contact you
+        to confirm your reservation.
+      </p>
+    </header>
+
+    <div class="panel stack" id="ty-details" hidden>
+      <dl class="key-facts" style="margin:0" id="ty-list"></dl>
+      <p class="small muted mb-0">Please keep the payment reference for your records.</p>
+    </div>
+
+    <div class="stack" style="margin-top:24px">
+      <div class="callout">
+        <Icon name="info" />
+        <p>
+          Your reservation is confirmed only when our team contacts you. Delivery timing, import duties, registration and
+          warranty are agreed in your written sales contract — we don’t promise a delivery date at this stage.
+        </p>
+      </div>
+      <div class="callout callout-warn">
+        <Icon name="alert" />
+        <p>
+          Payment didn’t go through, or you closed the payment page? Nothing has been reserved. You can try again from the
+          truck’s page, or contact us.
+        </p>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="/trucks/">Back to the trucks</a>
+        {wa && <a class="btn btn-wa" href={wa} target="_blank" rel="noopener"><Icon name="whatsapp" /> WhatsApp us</a>}
+        {telHref && <a class="btn btn-secondary" href={telHref}><Icon name="phone" /> {site.phone}</a>}
+      </div>
+    </div>
+  </div>
+  <script type="application/json" id="ty-trucks" set:html={JSON.stringify(names).replace(/</g, '\\u003c')} />
+</BaseLayout>
+
+<script>
+  const names = JSON.parse(document.getElementById('ty-trucks')?.textContent ?? '{}') as Record<string, { name: string; href: string }>;
+  const p = new URLSearchParams(location.search);
+  // Fygaro returns `reference` (its payment id) and `custom_reference`; Stripe can return `session_id`.
+  const customRef = p.get('custom_reference') ?? p.get('client_reference') ?? '';
+  const refMatch = customRef.match(/^(.*)-(deposit|full)$/);
+  const truckId = p.get('truck') ?? refMatch?.[1] ?? '';
+  const type = p.get('type') ?? refMatch?.[2] ?? '';
+  const reference = p.get('reference') ?? p.get('session_id') ?? '';
+  const rows: [string, Node | string][] = [];
+  const truck = names[truckId];
+  if (truck) {
+    const a = document.createElement('a');
+    a.href = truck.href;
+    a.textContent = truck.name;
+    rows.push(['Truck', a]);
+  }
+  if (type === 'deposit' || type === 'full') rows.push(['Payment', type === 'deposit' ? 'Reservation deposit' : 'Full payment']);
+  if (reference) rows.push(['Payment reference', reference.slice(0, 120)]);
+  if (rows.length) {
+    const list = document.getElementById('ty-list')!;
+    rows.forEach(([label, value]) => {
+      const div = document.createElement('div');
+      const dt = document.createElement('dt');
+      const dd = document.createElement('dd');
+      dt.textContent = label;
+      dd.append(value);
+      div.append(dt, dd);
+      list.append(div);
+    });
+    document.getElementById('ty-details')!.hidden = false;
+  }
+</script>

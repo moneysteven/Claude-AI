@@ -1,0 +1,165 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import TruckImage from '../components/TruckImage.astro';
+import Notice from '../components/Notice.astro';
+import Icon from '../components/Icon.astro';
+import { trucks, getSiteImage, notesFor, truckPath, truckImages, authorisation, displayName, site } from '../lib/site';
+
+const range = getSiteImage('auman-galaxy-fotonintl-gallery.jpg');
+const { brandUseAuthorised, authorisedBy, officialFotonDealer } = authorisation;
+---
+<BaseLayout
+  title="About this site, Foton in Jamaica, and our sources"
+  description="Who sells on this site, Foton's authorised distributors in Jamaica, and the official Foton sources behind every specification and photo."
+>
+  <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'About & sources' }]} />
+  <div class="container">
+    <header class="page-head">
+      <p class="eyebrow">About</p>
+      <h1>About this site</h1>
+      <p class="lead">
+        {displayName ? `${displayName} sells` : 'This site sells'} Foton heavy trucks in Jamaica. Here is who we are — and
+        who we are not — plus the sources behind every figure and photo.
+      </p>
+    </header>
+
+    <div class="prose">
+      <h2 id="authorisation">Brand authorisation</h2>
+      <div class:list={['callout', { 'callout-warn': !brandUseAuthorised, 'callout-ok': brandUseAuthorised }]}>
+        <Icon name={brandUseAuthorised ? 'check' : 'alert'} />
+        <div>
+          <p><Notice /></p>
+          {
+            brandUseAuthorised && authorisedBy && (
+              <p>
+                Authorisation held from: <strong>{authorisedBy}</strong>.
+              </p>
+            )
+          }
+        </div>
+      </div>
+      {
+        !officialFotonDealer && (
+          <p>
+            We are not presented as “the official Foton dealer”. Foton, Auman and Aumark are trademarks of their respective
+            owners. Product photos are official Foton photography; see the credits below.
+          </p>
+        )
+      }
+
+      <h2 id="foton-in-jamaica">Foton in Jamaica</h2>
+      <p>
+        <strong>ATL Automotive Group</strong> is the Regional Master Dealer for Foton in Jamaica and several Caribbean
+        territories, and sells Foton light commercial and passenger vehicles. <strong>Key Motors Ltd</strong>, 29 Hagley
+        Park Road, Kingston 10, is the local Jamaican dealer for Foton medium- and heavy-duty commercial vehicles.
+      </p>
+      <p class="small">
+        Source: ATL Automotive, June 2024 —{' '}
+        <a href="https://www.atlautomotive.com/atl-automotive-welcomes-foton/" rel="noopener nofollow" target="_blank">ATL Automotive welcomes Foton</a>,{' '}
+        <a href="https://www.atlautomotive.com/atl-automotive-welcomes-foton-press-release/" rel="noopener nofollow" target="_blank">press release (24 June 2024)</a>; and the{' '}
+        <a href="https://www.jamaicaobserver.com/2024/06/28/atl-automotive-adds-foton/" rel="noopener nofollow" target="_blank">Jamaica Observer, 28 June 2024</a>.
+      </p>
+      {
+        !officialFotonDealer && (
+          <p>
+            {displayName || 'This business'} is not ATL Automotive Group or Key Motors Ltd. For an official Foton dealership,
+            contact them directly.
+          </p>
+        )
+      }
+
+      <h2 id="range">The Foton range</h2>
+      <p>
+        Foton builds everything from vans and pickups to buses and heavy trucks. This site lists {trucks.length} heavy and
+        refrigerated models (Auman heavy trucks plus one light/medium Aumark S refrigerated truck).
+      </p>
+    </div>
+
+    <figure style="margin:24px 0 0;max-width:1000px">
+      <TruckImage image={range} sizes="(min-width: 1060px) 1000px, 100vw" widths={[640, 960, 1280, 1600]} class="frame--rounded" />
+      <figcaption class="small muted" style="margin-top:8px">{range.caption}</figcaption>
+    </figure>
+
+    <div class="prose">
+      <h2 id="sources">Where the specifications come from</h2>
+      <p>
+        Every figure on this site was copied from an official Foton product page or official Foton PDF for the market
+        named. Nothing was estimated, and fields a source didn’t publish are left out. Where a source contradicts itself,
+        we use its structured specification table and say so on the model page. Specifications may vary by market —
+        always confirm the exact truck in your written quote.
+      </p>
+    </div>
+
+    <div class="table-scroll" style="margin-top:16px" tabindex="0" role="region" aria-label="Specification sources (scrolls sideways on small screens)">
+      <table class="credits-table" style="min-width:640px">
+        <caption class="visually-hidden">Specification sources by model</caption>
+        <thead>
+          <tr><th scope="col" style="padding-left:16px">Model</th><th scope="col">Published by</th><th scope="col">Official documents</th></tr>
+        </thead>
+        <tbody>
+          {
+            trucks.map((t) => (
+              <tr>
+                <td style="padding-left:16px"><a href={truckPath(t)}>{t.name}</a></td>
+                <td>{notesFor(t).source_name}</td>
+                <td>
+                  <a href={t.source_url} rel="noopener nofollow" target="_blank">Product page</a>
+                  {(t.brochure_urls ?? []).map((u, i) => <>{' · '}<a href={u} rel="noopener nofollow" target="_blank">PDF {i + 1}</a></>)}
+                  {(t.related_urls ?? []).map((u, i) => <>{' · '}<a href={u} rel="noopener nofollow" target="_blank">Related page {i + 1}</a></>)}
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="prose">
+      <h2 id="credits">Image credits</h2>
+      <p>
+        All product photos were downloaded from official Foton corporate or national-distributor websites, or taken from
+        official Foton brochures, and remain the copyright of Foton or the relevant distributor. Brochure stills have been
+        cropped to remove brochure text and QR codes. Where no official photo of a model was available, we show a plain
+        placeholder rather than a photo of a different truck.
+      </p>
+    </div>
+    <div class="table-scroll" style="margin-top:16px" tabindex="0" role="region" aria-label="Photo credits (scrolls sideways on small screens)">
+      <table class="credits-table" style="min-width:640px">
+        <caption class="visually-hidden">Photo credits by model</caption>
+        <thead>
+          <tr><th scope="col" style="padding-left:16px">Model</th><th scope="col">Photos</th></tr>
+        </thead>
+        <tbody>
+          {
+            trucks.map((t) => {
+              const imgs = truckImages(t);
+              return (
+                <tr>
+                  <td style="padding-left:16px">{t.name}</td>
+                  <td>{imgs.length ? [...new Set(imgs.map((i) => i.caption))].join(' ') : 'No official photo available — placeholder shown.'}</td>
+                </tr>
+              );
+            })
+          }
+          <tr>
+            <td style="padding-left:16px">Home page “Cargo” tile</td>
+            <td>{getSiteImage('auman-d-standard-heavy-cargo.webp').caption}</td>
+          </tr>
+          <tr>
+            <td style="padding-left:16px">Range image (this page)</td>
+            <td>{range.caption}</td>
+          </tr>
+          {
+            site.fotonLogoPath && (
+              <tr>
+                <td style="padding-left:16px">Foton logo</td>
+                <td>Official Foton New Zealand website logo, used only as a manufacturer mark.</td>
+              </tr>
+            )
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</BaseLayout>

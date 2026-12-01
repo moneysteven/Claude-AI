@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import Catalogue from '../../../components/Catalogue.astro';
+import CtaBand from '../../../components/CtaBand.astro';
+import { CATEGORIES, trucksIn, truckImages } from '../../../lib/site';
+import { breadcrumbLd } from '../../../lib/seo';
+
+export function getStaticPaths() {
+  return CATEGORIES.map((c) => ({ params: { category: c.slug } }));
+}
+
+const { category: slug } = Astro.params;
+const category = CATEGORIES.find((c) => c.slug === slug)!;
+const list = trucksIn(category.name);
+const shareImage = list.map((t) => truckImages(t)[0]).find(Boolean);
+const path = `/trucks/category/${category.slug}/`;
+const jsonLd = [
+  breadcrumbLd([
+    { label: 'Home', href: '/' },
+    { label: 'Trucks', href: '/trucks/' },
+    { label: category.name, href: path },
+  ]),
+].filter((x) => x !== null);
+---
+<BaseLayout
+  title={`Foton ${category.name.toLowerCase()} for sale in Jamaica`}
+  description={`${category.blurb} ${list.length} Foton ${list.length === 1 ? 'model' : 'models'} with published specifications: ${list.map((t) => t.name.replace(/^FOTON /, '')).join('; ')}.`}
+  image={shareImage ?? 'placeholder'}
+  jsonLd={jsonLd}
+>
+  <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Trucks', href: '/trucks/' }, { label: category.name }]} />
+  <div class="container">
+    <header class="page-head" style="padding-bottom:24px">
+      <p class="eyebrow">Catalogue</p>
+      <h1>{category.name}</h1>
+      <p class="lead">{category.blurb}</p>
+    </header>
+    <Catalogue active={category.name} />
+    <CtaBand />
+  </div>
+</BaseLayout>

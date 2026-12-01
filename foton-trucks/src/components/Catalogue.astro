@@ -1,0 +1,61 @@
+---
+import TruckCard from './TruckCard.astro';
+import { CATEGORIES, trucks, trucksIn } from '../lib/site';
+import type { Category } from '../lib/types';
+
+/**
+ * Catalogue with category filters. Each filter is a real page
+ * (/trucks/category/<slug>/), so filtering works without JavaScript and
+ * every category has its own URL.
+ */
+interface Props {
+  active?: Category;
+}
+const { active } = Astro.props;
+const groups = active ? CATEGORIES.filter((c) => c.name === active) : CATEGORIES.filter((c) => trucksIn(c.name).length);
+---
+<nav aria-label="Filter by category" class="section-tight" style="padding-top:0">
+  <ul class="chips">
+    <li>
+      <a class="chip" href="/trucks/" aria-current={!active ? 'page' : undefined}>
+        All <span class="count">({trucks.length})</span>
+      </a>
+    </li>
+    {
+      CATEGORIES.map((c) => (
+        <li>
+          <a class="chip" href={`/trucks/category/${c.slug}/`} aria-current={active === c.name ? 'page' : undefined}>
+            {c.name} <span class="count">({trucksIn(c.name).length})</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+{
+  groups.map((group, gi) => (
+    <section class="stack" style="margin-bottom:56px" aria-labelledby={`cat-${group.slug}`}>
+      <div class="section-head" style="margin-bottom:20px">
+        <div>
+          {active ? (
+            <h2 id={`cat-${group.slug}`} class="visually-hidden">{group.name}</h2>
+          ) : (
+            <h2 id={`cat-${group.slug}`}>
+              <a href={`/trucks/category/${group.slug}/`} style="color:inherit;text-decoration:none">{group.name}</a>
+            </h2>
+          )}
+          {!active && <p>{group.blurb}</p>}
+        </div>
+      </div>
+      {group.name === 'Refrigerated' && (
+        <p class="small muted" style="margin-top:-8px">
+          Includes one light/medium model (Aumark S), labelled “Light & medium”. It is not a heavy-duty truck.
+        </p>
+      )}
+      <div class="grid grid-cards">
+        {trucksIn(group.name).map((truck, i) => <TruckCard truck={truck} priority={gi === 0 && i < 2} />)}
+      </div>
+    </section>
+  ))
+}

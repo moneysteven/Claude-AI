@@ -1,0 +1,43 @@
+---
+import { Image } from 'astro:assets';
+import type { SiteImage } from '../lib/site';
+
+interface Props {
+  image: SiteImage;
+  /** CSS sizes attribute. */
+  sizes: string;
+  widths?: number[];
+  loading?: 'lazy' | 'eager';
+  priority?: boolean;
+  /** Force a look (e.g. treat a studio photo as full-bleed). */
+  look?: 'studio' | 'photo';
+  class?: string;
+  /** Override the alt text (e.g. '' for purely decorative thumbnails next to a text link). */
+  alt?: string;
+  /** Set false to leave object-position to the page's CSS (e.g. responsive hero art). */
+  position?: string | false;
+}
+
+const { image, sizes, widths = [360, 640, 960, 1280, 1600], loading = 'lazy', priority = false, look, class: className, alt, position } = Astro.props;
+// Never upscale: use the requested widths that are smaller than the source,
+// plus the source width itself when it is within the requested range.
+const maxWidth = image.src.width;
+const usable = widths.filter((w) => w < maxWidth);
+if (maxWidth <= widths[widths.length - 1]) usable.push(maxWidth);
+const finalLook = look ?? image.look;
+const objectPosition = position === false ? undefined : (position ?? (finalLook === 'photo' ? image.position : undefined));
+---
+<div class:list={['frame', `frame--${finalLook}`, className]}>
+  <Image
+    src={image.src}
+    alt={alt ?? image.alt}
+    widths={usable}
+    sizes={sizes}
+    format="webp"
+    quality={78}
+    loading={priority ? 'eager' : loading}
+    fetchpriority={priority ? 'high' : undefined}
+    decoding={priority ? 'sync' : 'async'}
+    style={objectPosition ? `object-position:${objectPosition}` : undefined}
+  />
+</div>

@@ -1,0 +1,65 @@
+---
+import LegalLayout from '../../layouts/LegalLayout.astro';
+import { site, paymentProviderName } from '../../lib/site';
+
+const entity = site.legalEntityName || site.businessName;
+let formHost = '';
+try {
+  formHost = site.quoteFormEndpoint ? new URL(site.quoteFormEndpoint).hostname : '';
+} catch {
+  formHost = '';
+}
+---
+<LegalLayout
+  title="Privacy policy"
+  description="How this site handles the personal information you send through the quote form, WhatsApp and online payments."
+>
+  <h2>1. Who is responsible for your information</h2>
+  <p>
+    {entity ? <strong>{entity}</strong> : <span class="fill-in">[legal entity name]</span>},
+    {site.legalAddress ? ` ${site.legalAddress}` : <> <span class="fill-in">[registered address]</span></>}.
+    Contact: {site.email ? <a href={`mailto:${site.email}`}>{site.email}</a> : <span class="fill-in">[privacy contact email]</span>}.
+  </p>
+
+  <h2>2. What we collect</h2>
+  <ul>
+    <li><strong>Quote and enquiry details</strong> you type into the form: name, phone, WhatsApp number, email, company, the truck you’re interested in, intended use, how you’d like to be contacted and your message.</li>
+    <li><strong>Messages</strong> you send us by WhatsApp, phone or email.</li>
+    <li><strong>Payment confirmations.</strong> Card payments are made on {paymentProviderName}’s hosted page. We receive confirmation details such as your name, email, amount and payment reference — not your full card number. We never ask for card or bank details on this website.</li>
+  </ul>
+
+  <h2>3. How we use it</h2>
+  <ul>
+    <li>To answer your enquiry and prepare quotes, reservations and sales contracts.</li>
+    <li>To confirm payments and keep business and tax records.</li>
+    <li>To meet legal obligations.</li>
+  </ul>
+  <p>We do not sell your information. <span class="fill-in">[State whether you send marketing messages, and how people opt in and out.]</span></p>
+
+  <h2>4. Who else handles it</h2>
+  <ul>
+    {formHost && <li>Our form service ({formHost}), which delivers quote-form messages to us.</li>}
+    <li>{paymentProviderName}, which processes online payments under its own privacy policy.</li>
+    <li>WhatsApp (Meta), if you choose to message us there.</li>
+    <li>Our website host. <span class="fill-in">[Name your hosting provider.]</span></li>
+    <li>Professional advisers and authorities, where the law requires.</li>
+  </ul>
+
+  <h2>5. Cookies</h2>
+  <p>
+    This site does not use tracking or advertising cookies and loads no analytics. Payment providers may set their own
+    cookies on their payment pages. <span class="fill-in">[Update this section if you add analytics or a chat widget.]</span>
+  </p>
+
+  <h2>6. How long we keep it</h2>
+  <p><span class="fill-in">[Set retention periods, e.g. enquiries that don’t lead to a sale, and sales and tax records.]</span></p>
+
+  <h2>7. Your rights</h2>
+  <p>
+    You can ask to see, correct or delete the personal information we hold about you, subject to the law. Contact us using
+    the details above. <span class="fill-in">[Attorney to confirm obligations under Jamaica’s Data Protection Act, 2020, including any registration with the Information Commissioner.]</span>
+  </p>
+
+  <h2>8. Changes</h2>
+  <p>We will post any changes on this page. <span class="fill-in">[Last updated: date.]</span></p>
+</LegalLayout>

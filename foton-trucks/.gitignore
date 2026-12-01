@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+# Generated from images/ by `npm run images` (runs automatically before dev/build)
+src/assets/trucks/
+.env
+.DS_Store
+*.log

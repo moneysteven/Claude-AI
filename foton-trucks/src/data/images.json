@@ -1,0 +1,184 @@
+{
+  "_readme": "Alt text, captions and display hints for every official photo in /images. `crop` (fractions 0-1 of the original) is applied by `npm run images` to remove brochure text, logos and QR codes. `look: studio` = photo on a white/light background (shown 'contain' on a light panel); `look: photo` = full-bleed scene (shown 'cover'). `position` is the CSS object-position used when a photo is cropped to fit a frame. `duplicateOf` marks a file that is the same picture as another one, so galleries show it once. `siteArt` lists photos used on pages other than a model's own gallery (home hero, category tiles, About page); only these plus each model's listed photos are prepared and published.",
+  "siteArt": [
+    "auman-galaxy-6x4-highway-trailer.jpg",
+    "auman-galaxy-6x4-head-on-road.jpg",
+    "auman-gtl-8x4-dump-truck-green-front.webp",
+    "auman-d-bj1186-hero.webp",
+    "auman-r-bj4269-hero.webp",
+    "auman-d-standard-heavy-cargo.webp",
+    "auman-galaxy-fotonintl-gallery.jpg"
+  ],
+  "images": {
+    "auman-gtl-8x4-dump-truck-green-front.webp": {
+      "alt": "Green FOTON Auman GTL 8×4 dump truck, three-quarter front view",
+      "caption": "Official Foton International product photo.",
+      "look": "studio"
+    },
+    "auman-gtl-8x4-dump-truck-green-angle.webp": {
+      "alt": "Green FOTON Auman GTL 8×4 dump truck, head-on front view",
+      "caption": "Official Foton International product photo.",
+      "look": "studio"
+    },
+    "auman-6056-8x4-tolva-e6.webp": {
+      "alt": "Grey and orange FOTON Auman 8×4 tipper, three-quarter front view",
+      "caption": "Official Foton Chile product photo.",
+      "look": "studio"
+    },
+    "auman-r-bj4269.webp": {
+      "alt": "Silver FOTON Auman R BJ4269 6×4 tractor head, three-quarter front view",
+      "caption": "Official Foton New Zealand product photo.",
+      "look": "studio"
+    },
+    "auman-r-bj4269-hero.webp": {
+      "alt": "FOTON Auman R BJ4269 tractor head parked on a wet salt flat under a stormy sky",
+      "caption": "Official Foton New Zealand product photo.",
+      "look": "photo",
+      "position": "88% 62%"
+    },
+    "auman-galaxy-6x4-catalog-hero.jpg": {
+      "alt": "White FOTON Auman Galaxy 6×4 tractor on a highway at sunset, coupled to a flatbed trailer",
+      "caption": "Still from Foton Mexico’s Galaxy brochure. The trailer is shown for context and is not part of the listing.",
+      "look": "photo",
+      "position": "35% 55%",
+      "crop": {
+        "left": 0,
+        "top": 0.33,
+        "width": 1,
+        "height": 0.6
+      }
+    },
+    "auman-galaxy-6x4-highway-trailer.jpg": {
+      "alt": "White FOTON Auman Galaxy 6×4 tractor pulling a box trailer along a highway at sunrise",
+      "caption": "Still from Foton Mexico’s Galaxy brochure. The trailer is shown for context and is not part of the listing.",
+      "look": "photo",
+      "position": "72% 50%",
+      "crop": {
+        "left": 0,
+        "top": 0.12,
+        "width": 1,
+        "height": 0.67
+      }
+    },
+    "auman-galaxy-6x4-head-on-road.jpg": {
+      "alt": "FOTON Auman Galaxy tractor, head-on with headlights on, on a desert road at dusk",
+      "caption": "Still from Foton Mexico’s Galaxy brochure.",
+      "look": "photo",
+      "position": "56% 50%",
+      "crop": {
+        "left": 0.3,
+        "top": 0.015,
+        "width": 0.5,
+        "height": 0.93
+      }
+    },
+    "auman-galaxy-6x4-studio-angles.jpg": {
+      "alt": "FOTON Auman Galaxy 6×4 tractor in a studio, shown from the front and from a three-quarter angle",
+      "caption": "Studio views from Foton Mexico’s Galaxy brochure.",
+      "look": "studio",
+      "crop": {
+        "left": 0.513,
+        "top": 0,
+        "width": 0.487,
+        "height": 0.635
+      }
+    },
+    "auman-galaxy-cabin-interior.jpg": {
+      "alt": "Inside the FOTON Auman Galaxy cab: dashboard, digital instrument cluster and quilted seats",
+      "caption": "Cab interior from Foton Mexico’s Galaxy brochure.",
+      "look": "photo",
+      "crop": {
+        "left": 0.252,
+        "top": 0.015,
+        "width": 0.256,
+        "height": 0.63
+      }
+    },
+    "auman-r-460-amt-6x4-tractor-hero.jpg": {
+      "alt": "White FOTON Auman 460 6×4 AMT tractor on a coastal mountain road",
+      "caption": "Cover photo from Foton South Africa’s Auman 460 6×4 AMT Tractor brochure.",
+      "look": "photo",
+      "position": "50% 45%",
+      "crop": {
+        "left": 0,
+        "top": 0.12,
+        "width": 1,
+        "height": 0.7
+      }
+    },
+    "auman-c-heavy-duty-truck.webp": {
+      "alt": "Orange FOTON Auman C 6×4 truck fitted with a dump body, three-quarter front view",
+      "caption": "Official Auman C product photography (dump-body example).",
+      "look": "studio"
+    },
+    "auman-c-series.png": {
+      "alt": "Orange FOTON Auman C 6×4 truck fitted with a dump body, three-quarter front view",
+      "caption": "Official Auman C product photography (dump-body example).",
+      "look": "studio",
+      "duplicateOf": "auman-c-heavy-duty-truck.webp"
+    },
+    "auman-d-bj1186.webp": {
+      "alt": "White FOTON Auman D BJ1186 4×2 cab-chassis, three-quarter front view",
+      "caption": "Official Foton New Zealand cab-chassis photo.",
+      "look": "studio"
+    },
+    "auman-d-bj1186-hero.webp": {
+      "alt": "FOTON Auman D BJ1186 cab-chassis on an open salt flat under a dark sky",
+      "caption": "Official Foton New Zealand photo (cab-chassis, no body fitted).",
+      "look": "photo",
+      "position": "80% 62%"
+    },
+    "auman-job-ready-refrigerated-chiller.webp": {
+      "alt": "White FOTON Aumark S refrigerated truck with a Thermo King unit and its side door open",
+      "caption": "Official Foton New Zealand Job Ready photo: Aumark S with a Thermo King SV-400 unit.",
+      "look": "studio"
+    },
+    "auman-job-ready-refrigerated-fridgeT.webp": {
+      "alt": "White FOTON Aumark S refrigerated truck with a Thermo King unit, three-quarter front view",
+      "caption": "Official Foton New Zealand Job Ready photo: Aumark S with a Thermo King SV-400 unit.",
+      "look": "studio"
+    },
+    "auman-d-standard-heavy-cargo.webp": {
+      "alt": "White FOTON Auman D box truck, three-quarter front view",
+      "caption": "Illustrative: Foton Auman D series box body. Not one of the models listed for sale.",
+      "look": "studio"
+    },
+    "auman-d-series.png": {
+      "alt": "White FOTON Auman D box truck, three-quarter front view",
+      "caption": "Illustrative: Foton Auman D series box body. Not one of the models listed for sale.",
+      "look": "studio",
+      "duplicateOf": "auman-d-standard-heavy-cargo.webp"
+    },
+    "auman-galaxy-fotonintl-gallery.jpg": {
+      "alt": "Foton’s vehicle range, from vans and pickups to buses and heavy trucks, lined up in front of a curved white building",
+      "caption": "Official Foton International range image. It includes vans, buses and pickups that this site does not sell.",
+      "look": "photo"
+    },
+    "auman-r-fotonintl-main.png": {
+      "alt": "Silver FOTON Auman R tractor head, three-quarter front view",
+      "caption": "General Auman R marketing image from Foton International.",
+      "look": "studio"
+    },
+    "auman-galaxus-6x4-brochure-cover.jpg": {
+      "alt": "Grey FOTON Galaxus tractor on a country highway under a cloudy sky",
+      "caption": "Foton Mexico Galaxus brochure cover. Galaxus is not one of the models listed for sale.",
+      "look": "photo",
+      "crop": {
+        "left": 0,
+        "top": 0.15,
+        "width": 0.88,
+        "height": 0.65
+      }
+    },
+    "foton-job-ready-tipper.webp": {
+      "alt": "White FOTON Aumark S light tipper with the body raised",
+      "caption": "Light Aumark S Job Ready tipper. Not used on heavy tipper pages.",
+      "look": "studio"
+    },
+    "auman-job-ready-box-body.webp": {
+      "alt": "White FOTON light truck with a box body",
+      "caption": "Light/medium Job Ready box body. Not used as a heavy cargo photo.",
+      "look": "studio"
+    }
+  }
+}

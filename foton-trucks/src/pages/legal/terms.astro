@@ -1,0 +1,93 @@
+---
+import LegalLayout from '../../layouts/LegalLayout.astro';
+import { site, displayName, paymentProviderName } from '../../lib/site';
+
+const entity = site.legalEntityName || site.businessName;
+const address = site.legalAddress;
+---
+<LegalLayout
+  title="Terms of sale"
+  description="Terms of sale for Foton trucks sold through this site: quotes, prices, specifications, deposits, payment, delivery, import duties and warranty."
+>
+  <h2>1. Who we are</h2>
+  <p>
+    These terms apply to trucks sold by
+    {entity ? <strong>{entity}</strong> : <span class="fill-in">[legal entity name]</span>}
+    {displayName && displayName !== entity ? <> (trading as {displayName})</> : null},
+    of {address ? address : <span class="fill-in">[registered address]</span>} (“we”, “us”).
+  </p>
+  <p>
+    We are an independent seller. We are not Foton, and we are not ATL Automotive Group or Key Motors Ltd, Foton’s
+    authorised distributors in Jamaica, unless our <a href="/about/#authorisation">About page</a> says otherwise.
+  </p>
+
+  <h2>2. The sales contract comes first</h2>
+  <p>
+    This website helps you choose a truck and ask for a quote. <strong>Your purchase is governed by the written sales
+    contract you sign with us.</strong> Deposits, refunds, delivery, import duties and warranty all follow that contract.
+    If anything on this website differs from your signed contract, the contract applies.
+  </p>
+
+  <h2>3. Prices and quotes</h2>
+  <ul>
+    <li>Foton does not publish retail prices for these trucks. Where we show a price, we set it; otherwise the truck is “Price on request”.</li>
+    <li>Prices may be shown in Jamaican dollars (JMD) with a US dollar (USD) figure for reference. <span class="fill-in">[State which currency you invoice in and how exchange rates are applied.]</span></li>
+    <li>A price on the website is not an offer to sell. A sale is agreed only when we accept your order in writing.</li>
+    <li>Your written quote states what is included — for example body fitment, registration, licensing, insurance, applicable taxes such as GCT, import duties and delivery. <span class="fill-in">[Confirm what your standard quote includes.]</span></li>
+  </ul>
+
+  <h2>4. Specifications and photos</h2>
+  <p>
+    Specifications are copied from the official Foton source named on each model page and may vary by market. Photos are
+    official Foton photography and may show bodies, trailers or equipment that are not included. The specification and
+    equipment of your truck are those stated in your quote and sales contract.
+  </p>
+
+  <h2>5. Reservations and deposits</h2>
+  <p>
+    You can reserve some trucks online with a deposit. A reservation is confirmed only when our team contacts you. How a
+    deposit is applied, refunded or forfeited is set out in our <a href="/legal/deposits-refunds/">deposit, refund &
+    cancellation policy</a> and your sales contract.
+  </p>
+
+  <h2>6. Payment</h2>
+  <p>
+    Online payments are processed by {paymentProviderName} on its own secure, hosted page. We never ask for, see or store
+    your full card details on this website. <span class="fill-in">[List other accepted payment methods, e.g. bank transfer or manager’s cheque.]</span>
+  </p>
+
+  <h2>7. Delivery and collection</h2>
+  <p>
+    We do not promise a delivery date on this website. Delivery or collection timing, place and cost are agreed in writing
+    in your sales contract. <span class="fill-in">[Describe your delivery / collection arrangements and when risk and ownership pass.]</span>
+  </p>
+
+  <h2>8. Import duties, registration and taxes</h2>
+  <p>
+    Import duties, taxes, registration, fitness, licensing and insurance are handled as set out in your quote and sales
+    contract. <span class="fill-in">[State who is responsible for each.]</span>
+  </p>
+
+  <h2>9. Warranty</h2>
+  <p>
+    Official Foton new-vehicle warranty terms vary by market and must be confirmed in writing. A warranty published for
+    another country (for example, the New Zealand warranty shown on one model page) does not automatically apply to a
+    truck bought in Jamaica. Any warranty we, Foton or a distributor provide is set out in writing in your sales contract.
+    <span class="fill-in">[Describe the warranty you offer or arrange, who provides it, and where service is carried out.]</span>
+  </p>
+
+  <h2>10. Your statutory rights</h2>
+  <p>
+    Nothing in these terms limits rights you have under Jamaican law. <span class="fill-in">[Attorney to confirm consumer-protection and business-to-business wording.]</span>
+  </p>
+
+  <h2>11. Governing law</h2>
+  <p>These terms are governed by the laws of Jamaica. <span class="fill-in">[Attorney to confirm.]</span></p>
+
+  <h2>12. Contact</h2>
+  <p>
+    Questions about these terms:
+    {site.email ? <a href={`mailto:${site.email}`}>{site.email}</a> : <span class="fill-in">[email]</span>}
+    {site.phone ? <> · {site.phone}</> : null}.
+  </p>
+</LegalLayout>

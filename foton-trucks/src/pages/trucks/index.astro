@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Catalogue from '../../components/Catalogue.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import { trucks, CATEGORIES, absoluteUrl, truckPath } from '../../lib/site';
+import { breadcrumbLd } from '../../lib/seo';
+
+const itemList = absoluteUrl('/trucks/')
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      itemListElement: trucks.map((t, i) => ({ '@type': 'ListItem', position: i + 1, url: absoluteUrl(truckPath(t)), name: t.name })),
+    }
+  : null;
+const jsonLd = [breadcrumbLd([{ label: 'Home', href: '/' }, { label: 'Trucks', href: '/trucks/' }]), itemList].filter((x) => x !== null);
+---
+<BaseLayout
+  title="Foton trucks for sale — catalogue"
+  description={`All ${trucks.length} Foton trucks listed: ${CATEGORIES.map((c) => c.name.toLowerCase()).join(', ')}. Official photos, published specifications and prices in JMD and USD (or price on request).`}
+  jsonLd={jsonLd}
+>
+  <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Trucks' }]} />
+  <div class="container">
+    <header class="page-head" style="padding-bottom:24px">
+      <p class="eyebrow">Catalogue</p>
+      <h1>Foton trucks</h1>
+      <p class="lead">
+        {trucks.length} models across {CATEGORIES.length} categories. Prices are shown where the seller has set them;
+        otherwise ask for a quote.
+      </p>
+    </header>
+    <Catalogue />
+    <CtaBand title="Not sure which truck fits?" text="Tell us the job — load, route and terrain — and ask for a recommendation and a written quote." />
+  </div>
+</BaseLayout>

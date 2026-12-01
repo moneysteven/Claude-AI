@@ -1,0 +1,217 @@
+---
+import { getImage } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+import { trucks, CATEGORIES, truckImages, getPricing, moneyLines, notesFor, truckPath } from '../lib/site';
+import { SPEC_GROUPS, specLabel, formatSpecValue } from '../data/spec-labels';
+
+// Everything the compare widget needs, prepared at build time.
+const known = new Set(SPEC_GROUPS.flatMap((g) => g.keys.map(([k]) => k)));
+const otherKeys = [...new Set(trucks.flatMap((t) => Object.keys(t.specs)))].filter((k) => !known.has(k));
+const groups = [
+  ...SPEC_GROUPS.map((g) => ({ title: g.title, keys: g.keys.map(([key, label]) => ({ key, label })) })),
+  ...(otherKeys.length ? [{ title: 'Other', keys: otherKeys.map((key) => ({ key, label: specLabel(key) })) }] : []),
+];
+
+const data = await Promise.all(
+  trucks.map(async (t) => {
+    const img = truckImages(t)[0];
+    const thumb = img ? await getImage({ src: img.src, width: Math.min(480, img.src.width), format: 'webp', quality: 75 }) : null;
+    const price = moneyLines(getPricing(t.id).price);
+    const notes = notesFor(t);
+    return {
+      id: t.id,
+      name: t.name,
+      category: t.category,
+      badge: notes.badge ?? '',
+      href: truckPath(t),
+      price: price.length ? price.map((p) => p.text).join(' · ') : 'Price on request',
+      source: notes.source_name,
+      sourceUrl: t.source_url,
+      thumb: thumb ? { src: thumb.src, look: img!.look, position: img!.position ?? '' } : null,
+      config: (t.specs.drive_config ?? '').split(' ')[0],
+      specs: Object.fromEntries(Object.entries(t.specs).map(([k, v]) => [k, formatSpecValue(v)])),
+    };
+  }),
+);
+---
+<BaseLayout
+  title="Compare Foton trucks side by side"
+  description="Pick two or three Foton trucks and compare their published specifications side by side: engine, power, transmission, weights, dimensions and more."
+>
+  <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Compare' }]} />
+  <div class="container">
+    <header class="page-head" style="padding-bottom:24px">
+      <p class="eyebrow">Compare</p>
+      <h1>Compare trucks side by side</h1>
+      <p class="lead">
+        Choose two or three trucks. Each figure is shown exactly as its source published it; “Not published” means the
+        source didn’t list that figure.
+      </p>
+    </header>
+
+    <div class="callout" style="margin-bottom:24px">
+      <Icon name="info" />
+      <p>
+        Figures come from different Foton markets and documents, so the same measure may be labelled differently (for
+        example GVM vs. GVW) or measured to a different standard. We don’t rank trucks or pick a winner — ask us which
+        one suits your job.
+      </p>
+    </div>
+
+    <form class="panel" id="compare-form" style="margin-bottom:24px" aria-label="Choose trucks to compare">
+      <div class="compare-pickers">
+        {
+          [1, 2, 3].map((n) => (
+            <div class="field">
+              <label for={`pick-${n}`}>Truck {n}{n === 3 && <span class="muted"> (optional)</span>}</label>
+              <select id={`pick-${n}`} name={`pick-${n}`} data-pick>
+                <option value="">— Choose a truck —</option>
+                {CATEGORIES.map((c) => (
+                  <optgroup label={c.name}>
+                    {trucks
+                      .filter((t) => t.category === c.name)
+                      .map((t) => (
+                        <option value={t.id}>{t.name.replace(/^FOTON /, '')}{notesFor(t).badge ? ` (${notesFor(t).badge})` : ''}</option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+          ))
+        }
+      </div>
+      <div class="compare-tools">
+        <label class="check">
+          <input type="checkbox" id="only-shared" />
+          <span>Only show figures published for every selected truck</span>
+        </label>
+      </div>
+    </form>
+
+    <p id="compare-status" class="muted" role="status" aria-live="polite"></p>
+    <div id="compare-output"></div>
+
+    <noscript>
+      <div class="callout callout-warn">
+        <p>
+          The comparison table needs JavaScript. Each truck’s full specification table is on its own page in the
+          <a href="/trucks/">catalogue</a>.
+        </p>
+      </div>
+    </noscript>
+  </div>
+
+  <script type="application/json" id="compare-data" set:html={JSON.stringify({ trucks: data, groups }).replace(/</g, '\\u003c')} />
+</BaseLayout>
+
+<script>
+  type CompareTruck = {
+    id: string; name: string; category: string; badge: string; href: string; price: string;
+    source: string; sourceUrl: string; config: string;
+    thumb: { src: string; look: 'studio' | 'photo'; position: string } | null;
+    specs: Record<string, string>;
+  };
+  type Group = { title: string; keys: { key: string; label: string }[] };
+
+  const raw = document.getElementById('compare-data')?.textContent ?? '{}';
+  const { trucks, groups } = JSON.parse(raw) as { trucks: CompareTruck[]; groups: Group[] };
+  const byId = new Map(trucks.map((t) => [t.id, t]));
+  const pickers = [...document.querySelectorAll<HTMLSelectElement>('[data-pick]')];
+  const onlyShared = document.getElementById('only-shared') as HTMLInputElement;
+  const output = document.getElementById('compare-output')!;
+  const status = document.getElementById('compare-status')!;
+  const form = document.getElementById('compare-form')!;
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...children: (Node | string)[]) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    node.append(...children);
+    return node;
+  }
+
+  function head(t: CompareTruck) {
+    let media: HTMLElement;
+    if (t.thumb) {
+      const img = el('img', { src: t.thumb.src, alt: '', loading: 'lazy', decoding: 'async' });
+      if (t.thumb.position && t.thumb.look === 'photo') img.style.objectPosition = t.thumb.position;
+      media = el('div', { class: `frame frame--${t.thumb.look}` }, img);
+    } else {
+      media = el('div', { class: 'placeholder', 'aria-hidden': 'true' }, el('div', { class: 'placeholder-inner' }, el('span', { class: 'placeholder-config' }, t.config)));
+    }
+    const meta = el('span', { class: 'truck-card-cat' }, t.category);
+    const wrap = el('div', { class: 'compare-head' }, media, meta, el('a', { href: t.href }, t.name.replace(/^FOTON /, '')));
+    if (t.badge) wrap.append(el('span', { class: `badge ${t.badge.startsWith('Light') ? 'badge-light' : 'badge-class'}` }, t.badge));
+    wrap.append(el('span', { class: 'small' }, t.price));
+    return wrap;
+  }
+
+  function selectedIds() {
+    const ids: string[] = [];
+    pickers.forEach((p) => { if (p.value && byId.has(p.value) && !ids.includes(p.value)) ids.push(p.value); });
+    return ids;
+  }
+
+  function render() {
+    const ids = selectedIds();
+    const url = new URL(location.href);
+    if (ids.length) url.searchParams.set('ids', ids.join(','));
+    else url.searchParams.delete('ids');
+    history.replaceState(null, '', url);
+
+    // Stop the same truck being picked twice.
+    pickers.forEach((p) => {
+      [...p.options].forEach((o) => {
+        o.disabled = Boolean(o.value) && o.value !== p.value && pickers.some((q) => q !== p && q.value === o.value);
+      });
+    });
+
+    output.replaceChildren();
+    if (ids.length < 2) {
+      status.textContent = ids.length === 1 ? 'Choose at least one more truck to compare.' : 'Choose two or three trucks to compare.';
+      return;
+    }
+    const chosen = ids.map((id) => byId.get(id)!);
+    const table = el('table', { class: 'compare-table' });
+    table.append(el('caption', { class: 'visually-hidden' }, `Published specifications: ${chosen.map((t) => t.name).join(' vs ')}`));
+    const headRow = el('tr', {}, el('th', { scope: 'col' }, 'Specification'));
+    chosen.forEach((t) => headRow.append(el('th', { scope: 'col' }, head(t))));
+    table.append(el('thead', {}, headRow));
+
+    const body = el('tbody');
+    let rowCount = 0;
+    for (const group of groups) {
+      const rows = group.keys.filter(({ key }) => {
+        const has = chosen.map((t) => Boolean(t.specs[key]));
+        return onlyShared.checked ? has.every(Boolean) : has.some(Boolean);
+      });
+      if (!rows.length) continue;
+      body.append(el('tr', { class: 'group-row' }, el('th', { colspan: String(chosen.length + 1), scope: 'colgroup' }, group.title)));
+      for (const { key, label } of rows) {
+        const tr = el('tr', {}, el('th', { scope: 'row' }, label));
+        chosen.forEach((t) => {
+          const v = t.specs[key];
+          tr.append(v ? el('td', {}, v) : el('td', { class: 'np' }, 'Not published'));
+        });
+        body.append(tr);
+        rowCount++;
+      }
+    }
+    const sourceRow = el('tr', {}, el('th', { scope: 'row' }, 'Source'));
+    chosen.forEach((t) => sourceRow.append(el('td', {}, el('a', { href: t.sourceUrl, target: '_blank', rel: 'noopener nofollow' }, t.source))));
+    body.append(sourceRow);
+    table.append(body);
+
+    output.append(el('div', { class: 'table-scroll', tabindex: '0', role: 'region', 'aria-label': 'Comparison table (scrolls sideways on small screens)' }, table));
+    status.textContent = `Comparing ${chosen.length} trucks · ${rowCount} published ${rowCount === 1 ? 'figure' : 'figures'}${onlyShared.checked ? ' shared by all' : ''}.`;
+  }
+
+  // Pre-select from ?ids=a,b,c (e.g. the “Compare” button on a model page).
+  const initial = (new URL(location.href).searchParams.get('ids') ?? '').split(',').filter((id) => byId.has(id)).slice(0, 3);
+  initial.forEach((id, i) => { pickers[i].value = id; });
+  pickers.forEach((p) => p.addEventListener('change', render));
+  onlyShared.addEventListener('change', render);
+  form.addEventListener('submit', (e) => { e.preventDefault(); render(); });
+  render();
+</script>

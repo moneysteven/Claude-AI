@@ -1,0 +1,39 @@
+---
+/**
+ * The brand-authorisation notice. While `authorisation.brandUseAuthorised`
+ * is false in site.config.ts, it says plainly that this is an independent
+ * sales site. Shown in the top bar and footer of every page.
+ */
+import { authorisation } from '../lib/site';
+
+interface Props {
+  variant?: 'bar' | 'inline';
+}
+const { variant = 'inline' } = Astro.props;
+const { brandUseAuthorised, authorisedBy, officialFotonDealer } = authorisation;
+---
+{
+  officialFotonDealer && brandUseAuthorised ? (
+    <span>
+      Authorised Foton dealer{authorisedBy ? `, appointed by ${authorisedBy}` : ''}.{' '}
+      <a href="/about/#authorisation">Details</a>
+    </span>
+  ) : brandUseAuthorised ? (
+    <span>
+      Independent seller. Foton’s name, logo and photos are used with written authorisation
+      {authorisedBy ? ` from ${authorisedBy}` : ''}. This is not the official Foton or Key Motors storefront.{' '}
+      <a href="/about/#authorisation">Details</a>
+    </span>
+  ) : variant === 'bar' ? (
+    <span>
+      <strong>Independent sales site</strong> — not the official Foton or Key Motors storefront. Foton brand use is subject
+      to authorisation. <a href="/about/#authorisation">Details</a>
+    </span>
+  ) : (
+    <span>
+      This is an independent sales site. It is not the official Foton storefront and not the storefront of Key Motors Ltd
+      or ATL Automotive Group, Foton’s authorised distributors in Jamaica. Use of Foton’s name, logo and product photos is
+      subject to authorisation. <a href="/about/#authorisation">Details</a>
+    </span>
+  )
+}

@@ -1,0 +1,28 @@
+---
+import Icon from './Icon.astro';
+import { whatsappLink, DEFAULT_WHATSAPP_MESSAGE } from '../lib/site';
+
+interface Props {
+  title?: string;
+  text?: string;
+  quoteHref?: string;
+  whatsappMessage?: string;
+}
+const {
+  title = 'Ready to talk trucks?',
+  text = 'Tell us what you haul and where, and ask for a written quote in JMD or USD.',
+  quoteHref = '/quote/',
+  whatsappMessage = DEFAULT_WHATSAPP_MESSAGE,
+} = Astro.props;
+const wa = whatsappLink(whatsappMessage);
+---
+<div class="cta-band">
+  <div>
+    <h2>{title}</h2>
+    <p>{text}</p>
+  </div>
+  <div class="btn-row">
+    <a class="btn btn-primary" href={quoteHref}>Request a quote <Icon name="arrow" /></a>
+    {wa && <a class="btn btn-wa" href={wa} target="_blank" rel="noopener"><Icon name="whatsapp" /> WhatsApp</a>}
+  </div>
+</div>

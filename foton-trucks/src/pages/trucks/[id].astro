@@ -1,0 +1,193 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Gallery from '../../components/Gallery.astro';
+import PriceBlock from '../../components/PriceBlock.astro';
+import SpecTable from '../../components/SpecTable.astro';
+import TruckCard from '../../components/TruckCard.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import Icon from '../../components/Icon.astro';
+import {
+  trucks,
+  categoryOf,
+  trucksIn,
+  truckImages,
+  notesFor,
+  getPricing,
+  moneyLines,
+  whatsappLink,
+  truckWhatsAppMessage,
+  quotePath,
+  checkoutPath,
+  comparePath,
+  truckPath,
+} from '../../lib/site';
+import { truckLd, breadcrumbLd } from '../../lib/seo';
+import type { Truck } from '../../lib/types';
+
+export function getStaticPaths() {
+  return trucks.map((truck) => ({ params: { id: truck.id }, props: { truck } }));
+}
+
+const { truck } = Astro.props as { truck: Truck };
+const category = categoryOf(truck);
+const notes = notesFor(truck);
+const images = truckImages(truck);
+const pricing = getPricing(truck.id);
+const deposit = moneyLines(pricing.deposit);
+const wa = whatsappLink(truckWhatsAppMessage(truck));
+const related = trucksIn(truck.category).filter((t) => t.id !== truck.id);
+const s = truck.specs;
+
+const keyFacts = [
+  ['Drive', s.drive_config],
+  ['Engine', s.engine],
+  ['Power', s.power],
+  ['Emissions', s.emission_standard],
+].filter((f): f is [string, string] => Boolean(f[1]));
+
+const crumbs = [
+  { label: 'Home', href: '/' },
+  { label: 'Trucks', href: '/trucks/' },
+  { label: category.name, href: `/trucks/category/${category.slug}/` },
+  { label: truck.name.replace(/^FOTON /, ''), href: truckPath(truck) },
+];
+const jsonLd = [await truckLd(truck), breadcrumbLd(crumbs)].filter((x) => x !== null);
+
+const depositHref = pricing.hasDeposit ? checkoutPath(truck.id, 'deposit') : quotePath(truck.id, 'deposit');
+const extraLinks = [
+  ...(truck.brochure_urls ?? []).map((url) => ({ url, label: /ficha|catalog|brochure|\.pdf/i.test(url) ? 'Official brochure / technical sheet (PDF)' : 'Official document' })),
+  ...(truck.related_urls ?? []).map((url) => ({ url, label: `Related official page (${new URL(url).hostname.replace(/^www\./, '')})` })),
+];
+---
+<BaseLayout
+  title={`${truck.name} — specs & price`}
+  description={`${truck.summary} Published specifications, official photos and ${pricing.hasPrice ? 'price' : 'price on request'}.`}
+  image={images[0] ?? 'placeholder'}
+  whatsappMessage={truckWhatsAppMessage(truck)}
+  jsonLd={jsonLd}
+  ogType="product"
+>
+  <Breadcrumbs items={crumbs.map((c, i) => (i === crumbs.length - 1 ? { label: c.label } : c))} />
+
+  <div class="container">
+    <div class="model-top">
+      <div class="stack">
+        <Gallery truck={truck} />
+        {
+          (notes.class_note || notes.photo_note) && (
+            <div class="callout">
+              <Icon name="info" />
+              <div>
+                {notes.class_note && <p><strong>{notes.class_note}</strong></p>}
+                {notes.photo_note && <p>{notes.photo_note}</p>}
+              </div>
+            </div>
+          )
+        }
+      </div>
+
+      <div class="model-info">
+        <div class="truck-card-meta" style="margin-bottom:10px">
+          <a class="eyebrow" style="margin:0;text-decoration:none" href={`/trucks/category/${category.slug}/`}>{category.name}</a>
+          {notes.badge && <span class:list={['badge', notes.badge.startsWith('Light') ? 'badge-light' : 'badge-class']}>{notes.badge}</span>}
+        </div>
+        <h1>{truck.name}</h1>
+        <p class="lead">{truck.summary}</p>
+
+        {
+          keyFacts.length > 0 && (
+            <dl class="key-facts">
+              {keyFacts.map(([label, value]) => (
+                <div>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )
+        }
+
+        <PriceBlock truckId={truck.id} />
+
+        <div class="actions">
+          <a class="btn btn-primary" href={quotePath(truck.id, 'quote')}>Request a quote <Icon name="arrow" /></a>
+          <a class="btn btn-secondary" href={depositHref}>
+            <span class="stack-sm" style="text-align:center">
+              Reserve with a deposit
+              <span class="action-hint">{deposit.length ? `Deposit ${deposit[0].text}` : 'Deposit amount on request'}</span>
+            </span>
+          </a>
+          {pricing.hasPrice && <a class="btn btn-secondary" href={checkoutPath(truck.id, 'full')}>Pay in full</a>}
+          {
+            wa && (
+              <a class="btn btn-wa" href={wa} target="_blank" rel="noopener">
+                <Icon name="whatsapp" /> WhatsApp about this truck
+              </a>
+            )
+          }
+          <a class="btn btn-secondary" href={comparePath(truck.id)}><Icon name="compare" /> Compare with other trucks</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="section section-alt" aria-labelledby="specs-title">
+    <div class="container">
+      <div class="spec-layout">
+        <div>
+          <h2 id="specs-title">Published specifications</h2>
+          <p class="source-line">
+            Specifications as published by <a href={truck.source_url} rel="noopener nofollow" target="_blank">{notes.source_name}</a>, and may vary by market.
+          </p>
+          <SpecTable specs={truck.specs} />
+        </div>
+        <aside class="aside-stack" aria-label="About these figures">
+          <div class="source-box">
+            <h3>Source</h3>
+            <p class="mb-0">{notes.source_name}</p>
+            {notes.data_note && <p class="small muted" style="margin-top:10px">{notes.data_note}</p>}
+            <ul class="small">
+              <li><a href={truck.source_url} rel="noopener nofollow" target="_blank">Official product page <span class="visually-hidden">(opens in a new tab)</span></a></li>
+              {extraLinks.map((l) => <li><a href={l.url} rel="noopener nofollow" target="_blank">{l.label} <span class="visually-hidden">(opens in a new tab)</span></a></li>)}
+            </ul>
+          </div>
+          <div class="callout callout-warn">
+            <Icon name="alert" />
+            <p>
+              Only fields the source published are listed — nothing is estimated. Confirm the exact specification,
+              equipment and warranty of the truck you buy in your written quote and sales contract.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  {
+    related.length > 0 && (
+      <section class="section" aria-labelledby="related-title">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">More {category.name.toLowerCase()}</p>
+              <h2 id="related-title">Other {category.name.toLowerCase()}</h2>
+            </div>
+            <a class="text-link" href={comparePath(truck.id, ...related.slice(0, 2).map((t) => t.id))}>Compare these <Icon name="arrow" /></a>
+          </div>
+          {/* Text-only cards: a model page shows no other model's photos. */}
+          <div class="grid grid-cards">{related.map((t) => <TruckCard truck={t} showImage={false} />)}</div>
+        </div>
+      </section>
+    )
+  }
+
+  <div class="container" style={related.length ? '' : 'margin-top:64px'}>
+    <CtaBand
+      title={`Interested in the ${truck.name.replace(/^FOTON /, '')}?`}
+      text="Ask for a written quote, or message us with your questions."
+      quoteHref={quotePath(truck.id, 'quote')}
+      whatsappMessage={truckWhatsAppMessage(truck)}
+    />
+  </div>
+</BaseLayout>

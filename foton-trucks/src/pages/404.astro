@@ -1,0 +1,24 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { CATEGORIES } from '../lib/site';
+---
+<BaseLayout title="Page not found" description="The page you were looking for isn't here." noindex>
+  <div class="container" style="max-width:820px">
+    <header class="page-head">
+      <p class="eyebrow">Error 404</p>
+      <h1>Wrong turn</h1>
+      <p class="lead">We couldn’t find that page. It may have moved, or the link may be mistyped.</p>
+    </header>
+    <div class="btn-row" style="margin-bottom:32px">
+      <a class="btn btn-primary" href="/trucks/">Browse all trucks <Icon name="arrow" /></a>
+      <a class="btn btn-secondary" href="/">Home</a>
+      <a class="btn btn-secondary" href="/quote/">Request a quote</a>
+    </div>
+    <nav aria-label="Categories">
+      <ul class="chips">
+        {CATEGORIES.map((c) => <li><a class="chip" href={`/trucks/category/${c.slug}/`}>{c.name}</a></li>)}
+      </ul>
+    </nav>
+  </div>
+</BaseLayout>

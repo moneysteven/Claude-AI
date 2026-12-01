@@ -1,0 +1,31 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Icon from '../components/Icon.astro';
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+---
+<BaseLayout title={title} description={description}>
+  <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Legal' }, { label: title }]} />
+  <div class="container">
+    <header class="page-head" style="padding-bottom:20px">
+      <p class="eyebrow">Legal</p>
+      <h1>{title}</h1>
+    </header>
+    <div class="prose">
+      <p class="legal-flag" role="note">
+        <Icon name="alert" />
+        <span>Placeholder for legal review — have a Jamaican attorney review before the site goes live.</span>
+      </p>
+      <slot />
+      <p class="small muted" style="margin-top:2em">
+        Highlighted text in <span class="fill-in">[brackets]</span> must be completed or confirmed by the business and its
+        attorney.
+      </p>
+    </div>
+  </div>
+</BaseLayout>
