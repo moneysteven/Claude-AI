@@ -6,9 +6,8 @@ import { ROLE_LABEL } from '../lib/roles'
 import type { Role, Settings as S } from '../lib/types'
 import { ErrorNote, PageHeader, Skeleton, Tacho } from '../components/ui'
 import { IDownload } from '../components/icons'
+import { HoursStudio, type HoursMap } from '../components/HoursStudio'
 
-const DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']] as const
-type Hours = Record<string, { open: string; close: string } | null>
 
 export default function Settings() {
   const { settings, refreshSettings, toast } = useApp()
@@ -18,8 +17,7 @@ export default function Settings() {
   useEffect(() => { setF(settings) }, [settings])
   if (!f) return <div className="grid gap-3"><Skeleton className="h-10 w-48" /><Skeleton className="h-64" /></div>
   const set = <K extends keyof S>(k: K, v: S[K]) => setF(x => (x ? { ...x, [k]: v } : x))
-  const hours = (f.hours || {}) as Hours
-  const setDay = (k: string, v: { open: string; close: string } | null) => set('hours', { ...hours, [k]: v } as S['hours'])
+  const hours = (f.hours || {}) as HoursMap
   async function save(patch: Partial<S>, label = 'Saved') {
     setBusy(true); setErr('')
     try { await api.saveSettings(patch); await refreshSettings(); toast(label) } catch (e) { setErr(errInfo(e).message) } finally { setBusy(false) }
@@ -34,13 +32,9 @@ export default function Settings() {
           {text('phone', 'Phone', '(876) 955-7861')}{text('whatsapp', 'WhatsApp number', '[Owner to fill in] e.g. 876-555-1234')}{text('email', 'Email')}</div>
         <button className="btn btn-primary justify-self-start" disabled={busy} onClick={() => save({ business_name: f.business_name, legal_name: f.legal_name, address_line: f.address_line, town: f.town, parish: f.parish, country: f.country, phone: f.phone, whatsapp: f.whatsapp, email: f.email })}>{busy ? <Tacho size={20} /> : 'Save details'}</button></section>
 
-      <section className="card p-5 grid gap-3" aria-labelledby="hrs-h"><h2 id="hrs-h" className="label">Opening hours (feeds the website's OPEN NOW badge)</h2>
-        <div className="grid gap-2">{DAYS.map(([k, n]) => { const v = hours[k]; return <div key={k} className="flex flex-wrap items-center gap-3">
-          <span className="w-28 font-semibold">{n}</span>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!v} onChange={e => setDay(k, e.target.checked ? null : { open: '09:00', close: '17:00' })} /> Closed</label>
-          {v && <><label className="sr-only" htmlFor={`o-${k}`}>{n} opens</label><input id={`o-${k}`} className="input !w-32" type="time" value={v.open} onChange={e => setDay(k, { ...v, open: e.target.value })} />
-            <span className="text-muted">to</span><label className="sr-only" htmlFor={`c-${k}`}>{n} closes</label><input id={`c-${k}`} className="input !w-32" type="time" value={v.close} onChange={e => setDay(k, { ...v, close: e.target.value })} /></>}</div> })}</div>
-        <button className="btn btn-primary justify-self-start" disabled={busy} onClick={() => save({ hours: f.hours }, 'Hours saved. The website updates on its next load.')}>Save hours</button></section>
+      <section className="card hero-card p-5 sm:p-7" aria-labelledby="hrs-h">
+        <HoursStudio hours={hours} saved={(settings?.hours || {}) as HoursMap} onChange={h => set('hours', h as S['hours'])} busy={busy}
+          onSave={() => save({ hours: f.hours }, 'Hours saved. The website updates on its next load.')} /></section>
 
       <section className="card p-5 grid gap-3" aria-labelledby="money-h"><h2 id="money-h" className="label">GCT, receipts and discounts</h2>
         <div className="grid sm:grid-cols-2 gap-3">

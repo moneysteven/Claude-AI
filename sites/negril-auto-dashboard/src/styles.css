@@ -136,6 +136,10 @@ select.input option { background: #16171A; color: #F5F5F4; }
 /* column grows up from the baseline */
 @keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
+/* store clock: the now-dot breathes */
+.hrs-ping { transform-box: fill-box; transform-origin: center; animation: hrsping 2.2s cubic-bezier(0, 0, .2, 1) infinite; }
+@keyframes hrsping { 0% { transform: scale(1); opacity: .35; } 100% { transform: scale(2.6); opacity: 0; } }
+
 /* live dot: a soft ping */
 .ping { position: relative; display: inline-block; width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
 .ping::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; animation: ping 2s cubic-bezier(0, 0, .2, 1) infinite; }
@@ -169,6 +173,6 @@ select.input option { background: #16171A; color: #F5F5F4; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 120ms !important; animation-iteration-count: 1 !important; transition-duration: 120ms !important; transition-property: opacity !important; scroll-behavior: auto !important; }
-  .sweep::after, .tacho, .skeleton, .ping::after { animation: none !important; }
+  .sweep::after, .tacho, .skeleton, .ping::after, .hrs-ping { animation: none !important; }
   .check-draw path { stroke-dashoffset: 0; }
 }
