@@ -45,14 +45,17 @@ export function CommandPalette() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, setOpen]);
 
-  useEffect(() => { if (open) { setQ(""); setActive(0); } }, [open]);
+  // Start every opening with an empty query: reset on close AND on open (a palette command that navigates
+  // closes the palette in the same tick as the route change, so relying on one edge alone left the old query behind).
+  useEffect(() => { setQ(""); setActive(0); }, [open]);
 
-  const { results } = useGlobalSearch(open ? q : "", scope);
+  // "find Marsha" searches for "Marsha": the hits show right here, above the "Find…" command.
+  const { results } = useGlobalSearch(open ? q.replace(/^\s*(?:find|search)\s+/i, "") : "", scope);
 
   const rows = useMemo<Row[]>(() => {
     const ctx = (arg?: string) => ({ navigate, role, setScope, arg });
     const allowed = commands.filter((c) => !c.requires || can(role, c.requires));
-    const run = (c: Command, arg?: string) => () => { close(); void c.perform(ctx(arg)); };
+    const run = (c: Command, arg?: string) => () => { close(); setQ(""); void c.perform(ctx(arg)); };
     const param: Row[] = [];
     for (const c of allowed) {
       if (!c.match) continue;
@@ -64,8 +67,9 @@ export function CommandPalette() {
       .sort((a, b) => (q ? b.s - a.s : 0))
       .slice(0, q ? 12 : 40)
       .map(({ c }) => ({ key: c.id, group: c.group, label: c.label, icon: c.icon, hint: c.shortcut, run: run(c) }));
-    const hits: Row[] = results.map((r) => ({ key: `${r.kind}:${r.id}`, group: SEARCH_KIND_LABEL[r.kind], label: r.subtitle ? `${r.title} · ${r.subtitle}` : r.title, run: () => { close(); navigate(r.href); } }));
-    return [...hits, ...param, ...plain];
+    const hits: Row[] = results.map((r) => ({ key: `${r.kind}:${r.id}`, group: SEARCH_KIND_LABEL[r.kind], label: r.subtitle ? `${r.title} · ${r.subtitle}` : r.title, run: () => { close(); setQ(""); navigate(r.href); } }));
+    // "find Marsha": the "Find…" row (all matches) first, then each hit to open directly.
+    return param.length ? [...param, ...hits, ...plain] : [...hits, ...plain];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [commands, q, role, results, navigate, setScope]);
 

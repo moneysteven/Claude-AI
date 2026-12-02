@@ -101,29 +101,40 @@ export interface QuoteDetail {
   job: { id: string; number: string } | null;
 }
 
+/** One quote with its lines, customer and job (the editor's data). */
+async function fetchQuoteDetail(id: string): Promise<QuoteDetail | null> {
+  const byNumber = /^HS-QS?-\d+$/i.test(id);
+  const q = supabase.from("quotes").select("*");
+  const { data: quote, error } = await (byNumber ? q.eq("number", id.toUpperCase()) : q.eq("id", isUuid(id) ? id : NIL)).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!quote) return null;
+  const [lines, customer, job] = await Promise.all([
+    supabase.from("quote_lines").select("*").eq("quote_id", quote.id).order("position").order("created_at"),
+    quote.customer_id ? supabase.from("customers").select("id, name, phone, email").eq("id", quote.customer_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    supabase.from("jobs").select("id, number").eq("quote_id", quote.id).maybeSingle()
+  ]);
+  if (lines.error) throw new Error(lines.error.message);
+  return {
+    quote, lines: lines.data ?? [],
+    customer: (customer.data as QuoteDetail["customer"]) ?? null,
+    job: job.error ? null : ((job.data as QuoteDetail["job"]) ?? null)
+  };
+}
+
+/**
+ * Warm the editor's data before a card opens it, so the View Transition morphs the card into the real
+ * editor (not a skeleton). Called on hover / focus / press of a board card; a no-op when already cached.
+ */
+export function prefetchQuote(qc: ReturnType<typeof useQueryClient>, id: string) {
+  return qc.prefetchQuery({ queryKey: quoteKeys.detail(id), queryFn: () => fetchQuoteDetail(id), staleTime: 15_000 });
+}
+
 export function useQuote(id: string | undefined) {
   const qc = useQueryClient();
   const query = useQuery({
     queryKey: quoteKeys.detail(id ?? "none"),
     enabled: Boolean(id),
-    queryFn: async (): Promise<QuoteDetail | null> => {
-      const byNumber = /^HS-QS?-\d+$/i.test(id!);
-      const q = supabase.from("quotes").select("*");
-      const { data: quote, error } = await (byNumber ? q.eq("number", id!.toUpperCase()) : q.eq("id", isUuid(id!) ? id! : NIL)).maybeSingle();
-      if (error) throw new Error(error.message);
-      if (!quote) return null;
-      const [lines, customer, job] = await Promise.all([
-        supabase.from("quote_lines").select("*").eq("quote_id", quote.id).order("position").order("created_at"),
-        quote.customer_id ? supabase.from("customers").select("id, name, phone, email").eq("id", quote.customer_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
-        supabase.from("jobs").select("id, number").eq("quote_id", quote.id).maybeSingle()
-      ]);
-      if (lines.error) throw new Error(lines.error.message);
-      return {
-        quote, lines: lines.data ?? [],
-        customer: (customer.data as QuoteDetail["customer"]) ?? null,
-        job: job.error ? null : ((job.data as QuoteDetail["job"]) ?? null)
-      };
-    }
+    queryFn: () => fetchQuoteDetail(id!)
   });
   const qid = query.data?.quote.id;
   useRealtime("quotes", { filter: qid ? `id=eq.${qid}` : undefined, enabled: Boolean(qid) }, () => void qc.invalidateQueries({ queryKey: quoteKeys.detail(id ?? "none") }));

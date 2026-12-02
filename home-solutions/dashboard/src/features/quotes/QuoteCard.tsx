@@ -14,6 +14,8 @@ import { AgeChip } from "./AgeChip";
 import type { Hours } from "./workingHours";
 import { canLeaveAccepted } from "./useMoveQuote";
 import { useStaff } from "@/lib/session";
+import { useQueryClient } from "@tanstack/react-query";
+import { prefetchQuote } from "./api";
 
 /**
  * One Kanban card. Desktop: drag it to another column (lifts scale 1.02 + shadow, settles with the spring).
@@ -28,6 +30,9 @@ export function QuoteCard({ q, branch, now, hours, canMove, draggable, onMove, o
 }) {
   const reduced = useReducedMotion();
   const { role } = useStaff();
+  const qc = useQueryClient();
+  // Warm the editor's data on hover / focus / press so the card morphs into the loaded editor.
+  const warm = () => { void prefetchQuote(qc, q.id).catch(() => undefined); };
   const [lift, setLift] = useState<DOMRect | null>(null);
   const [morph, setMorph] = useState(false);
   const moved = useRef(false);
@@ -58,6 +63,7 @@ export function QuoteCard({ q, branch, now, hours, canMove, draggable, onMove, o
       {interactive ? (
         <Link to={`/quotes/${q.id}`} viewTransition={supportsViewTransitions() && !prefersReducedMotion()}
           draggable={false}
+          onPointerEnter={warm} onFocus={warm} onPointerDown={warm}
           onClick={(e) => { if (moved.current) { e.preventDefault(); return; } flushSync(() => setMorph(true)); }}
           onKeyDown={onKey}
           aria-keyshortcuts={movable ? "Alt+ArrowLeft Alt+ArrowRight" : undefined}

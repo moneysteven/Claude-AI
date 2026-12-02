@@ -1,5 +1,6 @@
-// A tiny, dependency-free PDF 1.4 writer (free, no network): A4 pages, the two standard Helvetica
-// fonts (WinAnsi), filled rectangles, lines, text and SVG-path vector shapes (for the exact website logo).
+// A tiny, dependency-free PDF 1.4 writer (free, no network). The quote PDF now uses pdf-lib (quotePdf.ts);
+// this writer is kept because the Reports export (src/features/reports/export.ts) still imports it. Draws
+// A4 pages, the two standard Helvetica fonts (WinAnsi), filled rectangles, lines, text and SVG-path vector shapes (for the exact website logo).
 // Enough for a branded quote; no images, no font embedding. Coordinates are in points, origin TOP-left
 // (converted to PDF's bottom-left internally).
 

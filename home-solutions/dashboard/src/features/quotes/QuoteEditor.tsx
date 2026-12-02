@@ -14,7 +14,7 @@ import { formatJMD, formatPhone, telHref, whatsappHref } from "@/lib/format";
 import { useTransitionNavigate, vtName } from "@/lib/motion/viewTransition";
 import { cn } from "@/lib/cn";
 import {
-  convertToJob, errText, priceQuote, SOURCE_LABEL, useProducts, usePriceRules, useQuote, useQuotePhoto, useQuoteVersions, useSettings, useStaffNames,
+  convertToJob, errText, isUuid, priceQuote, SOURCE_LABEL, useProducts, usePriceRules, useQuote, useQuotePhoto, useQuoteVersions, useSettings, useStaffNames,
   type QuoteDetail, type QuoteStatus
 } from "./api";
 import { fromProduct, fromRow, linePayload, sameDraft, type DraftLine } from "./draft";
@@ -25,12 +25,14 @@ import { buildQuotePdf, downloadBlob, validityText } from "./pdf/quotePdf";
 import { mailtoLink, quoteMessage, whatsappLink } from "./send";
 import { displayName } from "./drawing";
 import { useQuoteCommands } from "./commands";
+import { loadJobBoard } from "@/features/jobs/api";
 
 const CLOSED: QuoteStatus[] = ["accepted", "lost", "expired"];
 
 export function QuoteEditor({ idOrNumber }: { idOrNumber: string }) {
   const q = useQuote(idOrNumber);
-  if (q.isPending) return <EditorSkeleton />;
+  // The skeleton carries the card's shared-element name too, so the card → editor morph always has a target.
+  if (q.isPending) return <EditorSkeleton vt={isUuid(idOrNumber) ? idOrNumber : null} />;
   if (q.isError) return <EmptyState icon={FileText} title="This quote could not load">{(q.error as Error).message}. Reload the page to try again.</EmptyState>;
   if (!q.data) {
     return (
@@ -54,7 +56,7 @@ function Editor({ live }: { live: QuoteDetail }) {
   const toast = useToast();
   const go = useTransitionNavigate();
   const { role } = useStaff();
-  const { byId } = useBranch();
+  const { byId, scope } = useBranch();
   const branch = byId(quote.branch_id);
   const products = useProducts().data ?? [];
   const rules = usePriceRules().data ?? [];
@@ -167,8 +169,9 @@ function Editor({ live }: { live: QuoteDetail }) {
   const custEmail = customer?.email || quote.customer_email;
 
   const pdf = () => buildQuotePdf({ quote, lines: rows, branch, settings, products, customer: { name: custName, phone: custPhone, email: custEmail } });
-  const downloadPdf = () => {
-    try { downloadBlob(pdf(), `${quote.number}.pdf`); toast.show({ title: `${quote.number}.pdf saved`, description: "Attach it to your WhatsApp or email.", tone: "success" }); }
+  // pdf-lib loads on demand the first time (its own chunk); WhatsApp / email open straight away meanwhile.
+  const downloadPdf = async () => {
+    try { downloadBlob(await pdf(), `${quote.number}.pdf`); toast.show({ title: `${quote.number}.pdf saved`, description: "Attach it to your WhatsApp or email.", tone: "success" }); }
     catch (e) { toast.show({ title: "Could not make the PDF", description: errText(e), tone: "error" }); }
   };
   const message = quoteMessage(quote, rows, branch, settings, custName);
@@ -176,14 +179,14 @@ function Editor({ live }: { live: QuoteDetail }) {
   const sendWhatsApp = () => {
     const href = whatsappLink(custPhone, message);
     if (!href) return;
-    downloadPdf();
+    void downloadPdf();
     window.open(href, "_blank", "noopener");
     markSent();
   };
   const sendEmail = () => {
     const href = mailtoLink(custEmail, quote, message);
     if (!href) return;
-    downloadPdf();
+    void downloadPdf();
     window.location.href = href;
     markSent();
   };
@@ -195,7 +198,9 @@ function Editor({ live }: { live: QuoteDetail }) {
       toast.show({ title: r.created ? `Job ${r.job_number} created` : `Job ${r.job_number} already exists`, tone: "success" });
       await qc.invalidateQueries({ queryKey: ["quotes"] });
       void qc.invalidateQueries({ queryKey: ["jobs"] });
-      // shared-element morph: the editor becomes the new job's card in the jobs pipeline
+      // shared-element morph: the editor becomes the new job's card in the jobs pipeline. Load the pipeline
+      // first so the new card is on the page when the transition snapshots it (else it only cross-fades).
+      await loadJobBoard(qc, scope).catch(() => undefined);
       flushSync(() => setMorphTo(r.job_id));
       go(`/jobs?job=${encodeURIComponent(r.job_id)}`);
     } catch (e) {
@@ -206,7 +211,7 @@ function Editor({ live }: { live: QuoteDetail }) {
   };
 
   useQuoteCommands([
-    { id: "quote.current.pdf", label: `Download PDF for ${quote.number}`, group: "This quote", icon: Download, requires: "screen.quotes", keywords: ["pdf", "print"], perform: () => downloadPdf() },
+    { id: "quote.current.pdf", label: `Download PDF for ${quote.number}`, group: "This quote", icon: Download, requires: "screen.quotes", keywords: ["pdf", "print"], perform: () => void downloadPdf() },
     ...(custPhone ? [{ id: "quote.current.wa", label: `Send ${quote.number} via WhatsApp`, group: "This quote", icon: MessageCircle, requires: "quote.send" as const, keywords: ["whatsapp", "send"], perform: () => sendWhatsApp() }] : []),
     ...(quote.status === "accepted" && !job && can(role, "quote.convertToJob") ? [{ id: "quote.current.job", label: `Convert ${quote.number} to a job`, group: "This quote", icon: Briefcase, keywords: ["job", "convert"], perform: () => void convert() }] : [])
   ], [quote.id, quote.updated_at, custPhone, job?.id, rows]);
@@ -226,7 +231,7 @@ function Editor({ live }: { live: QuoteDetail }) {
         eyebrow={<span className="inline-flex flex-wrap items-center gap-2">Quote · {SOURCE_LABEL[quote.source]} {quote.is_sample ? <SampleDataLabel /> : null}</span>}
         title={`${quote.number} · ${custName || "Customer"}`}
         description={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1"><StatusPill status={quote.status} /> {branch?.name ?? "Branch"} · received <DateTime value={quote.created_at} /> {dirty ? <Badge tone="warning">Unsaved changes</Badge> : null}</span>}
-        actions={<Button variant="secondary" icon={Download} onClick={downloadPdf} disabled={dirty} title={dirty ? "Save your changes first" : undefined}>PDF</Button>}
+        actions={<Button variant="secondary" icon={Download} onClick={() => void downloadPdf()} disabled={dirty} title={dirty ? "Save your changes first" : undefined}>PDF</Button>}
         primary={primary} />
 
       {stale ? (
@@ -408,9 +413,9 @@ function groupBy<T extends { category: string }>(ps: T[]): [string, T[]][] {
   return [...m.entries()];
 }
 
-function EditorSkeleton() {
+function EditorSkeleton({ vt }: { vt: string | null }) {
   return (
-    <div aria-busy="true" aria-label="Loading quote">
+    <div aria-busy="true" aria-label="Loading quote" style={vt ? vtName("quote", vt) : undefined}>
       <Skeleton className="h-4 w-28" />
       <Skeleton className="mt-2 h-8 w-72 max-w-full" />
       <Skeleton className="mt-2 h-4 w-96 max-w-full" />

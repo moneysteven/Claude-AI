@@ -125,17 +125,27 @@ type RawBoard = Omit<BoardJob, "quote_number" | "total" | "paid" | "balance" | "
   job_tasks: { done_at: string | null }[] | null;
 };
 
+async function fetchJobBoard(scope: BranchScope): Promise<BoardJob[]> {
+  const since = new Date(Date.now() - CLOSED_DAYS * 86_400_000).toISOString();
+  const q = supabase.from("jobs").select(BOARD_COLS).or(`stage.neq.closed,updated_at.gte.${since}`).order("created_at", { ascending: false }).limit(500);
+  const { data, error } = await branchFilter(q, scope);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as unknown as RawBoard[]).map(toBoardJob);
+}
+
+/**
+ * Load the jobs pipeline (fresh) before "Convert to job" navigates there, so the new job's card is on the
+ * page when the View Transition snapshots it and the editor can morph into it.
+ */
+export function loadJobBoard(qc: ReturnType<typeof useQueryClient>, scope: BranchScope) {
+  return qc.fetchQuery({ queryKey: jobKeys.board(scope), queryFn: () => fetchJobBoard(scope), staleTime: 0 });
+}
+
 export function useJobBoard(scope: BranchScope) {
   const qc = useQueryClient();
   const query = useQuery({
     queryKey: jobKeys.board(scope),
-    queryFn: async (): Promise<BoardJob[]> => {
-      const since = new Date(Date.now() - CLOSED_DAYS * 86_400_000).toISOString();
-      const q = supabase.from("jobs").select(BOARD_COLS).or(`stage.neq.closed,updated_at.gte.${since}`).order("created_at", { ascending: false }).limit(500);
-      const { data, error } = await branchFilter(q, scope);
-      if (error) throw new Error(error.message);
-      return ((data ?? []) as unknown as RawBoard[]).map(toBoardJob);
-    }
+    queryFn: () => fetchJobBoard(scope)
   });
   const refresh = () => void qc.invalidateQueries({ queryKey: ["jobs"] });
   useRealtime("jobs", { filter: branchRealtimeFilter(scope) }, refresh);

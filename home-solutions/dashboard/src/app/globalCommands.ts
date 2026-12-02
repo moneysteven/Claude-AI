@@ -5,6 +5,7 @@ import { ALL_BRANCHES, useBranch } from "@/lib/branches";
 import { setTheme } from "@/lib/theme";
 import { signOut } from "@/lib/session";
 import { jamaicaDateKey } from "@/lib/format";
+import { parseQuoteNumber } from "@/lib/search";
 
 export { registerCommands };
 
@@ -36,7 +37,10 @@ export function useGlobalCommands({ toggleSidebar }: { toggleSidebar: () => void
       // "find Marsha" / "find 876-555-…" / "find HS-Q-0012"
       { id: "find", label: "Find…", group: "Search", icon: Search, keywords: ["find", "search"],
         match: (q) => { const m = q.match(/^\s*(?:find|search)\s+(.+)$/i); return m ? { label: `Find “${m[1]!.trim()}” in customers, phones and quotes`, arg: m[1]!.trim() } : null; },
-        perform: ({ navigate, arg }) => navigate(`/customers?q=${encodeURIComponent(arg ?? "")}`) },
+        perform: ({ navigate, arg }) => {
+          const qn = parseQuoteNumber(arg ?? "");
+          navigate(qn ? `/quotes?q=${encodeURIComponent(qn)}` : `/customers?q=${encodeURIComponent(arg ?? "")}`);
+        } },
       { id: "theme.toggle", label: "Toggle dark mode", group: "Settings", icon: Moon, keywords: ["theme", "night", "light", "navy"],
         perform: () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark") },
       { id: "sidebar.toggle", label: "Collapse / expand sidebar", group: "Settings", icon: PanelLeft, keywords: ["menu", "navigation"], perform: () => toggleSidebar() },

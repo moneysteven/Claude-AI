@@ -82,6 +82,8 @@ export function PaymentDrawer({ open, onClose, detail, branchName }: { open: boo
     } finally { inFlight.current = false; setBusy(false); }
   };
 
+  // Stable variants: a refetch re-rendering the drawer mid-entrance must not restart the receipt's slide.
+  const receiptRise = useMemo(() => riseIn(reduced), [reduced]);
   const newBalance = useMemo(() => {
     const before = balanceAtSave.current;
     if (!done || before === null) return null;
@@ -108,7 +110,7 @@ export function PaymentDrawer({ open, onClose, detail, branchName }: { open: boo
           <CheckmarkDraw size={76} label={`${formatJMD(done.amount)} recorded`} />
           {done.duplicate ? <p className="text-[13.5px] text-muted">This payment was already saved, so it was not recorded twice.</p> : null}
           {showReceipt ? (
-            <motion.section variants={riseIn(reduced)} initial="hidden" animate="show" aria-label="Receipt" id="job-receipt"
+            <motion.section variants={receiptRise} initial="hidden" animate="show" aria-label="Receipt" id="job-receipt"
               className="w-full rounded-card border border-line bg-surface p-4 text-left shadow-card">
               <p className="eyebrow">Receipt</p>
               <p className="mt-1 font-head text-[17px] font-bold text-ink">Home Solutions · {branchName}</p>

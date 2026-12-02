@@ -189,7 +189,7 @@ export default function ReportsPage() {
               <BarList label="Open quotes by status" data={(s?.pipeline ?? []).map((p) => ({
                 key: p.status, label: STATUS_LABEL[p.status] ?? p.status, text: STATUS_LABEL[p.status] ?? p.status, value: p.count,
                 display: `${p.count} ${p.count === 1 ? "quote" : "quotes"}`,
-                sub: p.count ? <>{p.value === null ? "Value TBC" : moneyFmt(p.value)}{p.unpriced && p.value !== null ? ` · ${p.unpriced} TBC` : ""}</> : undefined
+                sub: p.count ? `${p.value === null ? "Value TBC" : moneyFmt(p.value)}${p.unpriced && p.value !== null ? ` · ${p.unpriced} TBC` : ""}` : undefined
               }))} />
             )}
           </Section>
