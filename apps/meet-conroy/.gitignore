@@ -1,0 +1,4 @@
+qa/
+_preview/
+*.zip
+node_modules/
