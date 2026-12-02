@@ -1,0 +1,40 @@
+// Meet Conroy · service worker. Caches the app shell for offline use.
+// HTML: network first (fresh app when online, cached shell when not). Everything else: cache first, refreshed in the background.
+// Registered by js/app.js only on https, not framed (claude.ai Artifact previews block it) and not on localhost.
+const VERSION = 'mc-v1';
+const SHELL = [
+  './', 'index.html', 'manifest.webmanifest',
+  'css/tokens.css', 'css/base.css', 'css/components.css',
+  ...['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'autopost', 'notes', 'purchases', 'health', 'account', 'my-data']
+    .flatMap(v => [`css/views/${v}.css`, `js/views/${v}.js`]),
+  'js/app.js', 'js/ui.js', 'js/orb.js', 'js/launch.js', 'js/downloads.js', 'js/data.js', 'js/icons.js',
+  'assets/brand/emblem-256.webp', 'assets/brand/emblem-512.webp', 'assets/brand/wordmark-name.webp', 'assets/brand/wordmark-tag.webp',
+  'assets/icons/icon-192.png', 'assets/icons/favicon.png', 'assets/icons/apple-touch-icon.png',
+];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) {           // Google Fonts: cache what we get, use it offline
+    if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) e.respondWith(cacheFirst(req));
+    return;
+  }
+  if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
+    e.respondWith(fetch(req).then(res => { const copy = res.clone(); caches.open(VERSION).then(c => c.put('index.html', copy)); return res; })
+      .catch(() => caches.match('index.html')));
+    return;
+  }
+  e.respondWith(cacheFirst(req));
+});
+async function cacheFirst(req) {
+  const cache = await caches.open(VERSION);
+  const hit = await cache.match(req);
+  const net = fetch(req).then(res => { if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()); return res; }).catch(() => null);
+  return hit || (await net) || new Response('', { status: 504, statusText: 'Offline' });
+}

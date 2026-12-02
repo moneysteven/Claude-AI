@@ -1,0 +1,52 @@
+{
+  "app": "Meet Conroy",
+  "tagline": "Your AI business best friend",
+  "design_language": "GOLD CIRCUIT (from the owner's logo: metallic gold C, blue-to-violet neural brain, dark ground)",
+  "status": "Prototype with demo data. Every number, client and file is sample data for a made-up business.",
+  "fixed_terms": {
+    "seller_fee": "8% (unchanged)",
+    "minimum_product_price": "US$9 (unchanged)"
+  },
+  "tabs": ["home", "conroy", "create", "library", "tools"],
+  "screens": [
+    { "route": "#welcome", "title": "Welcome", "what": "3-step first open: meet Conroy, pick your business type, Conroy's promises" },
+    { "route": "#home", "title": "Home", "what": "Greeting in Jamaica time, Daily Target, Ask Conroy, Monday report (3 bottlenecks + Download PDF), health check, made this week" },
+    { "route": "#conroy", "title": "Conroy", "what": "Chat with Conroy (plain words or Patois). Real replies inside the claude.ai preview when the viewer allows it; labelled demo replies otherwise. Download chat as TXT or PDF" },
+    { "route": "#create", "title": "Create", "what": "Image / Video / 3D / Edit clip results with the universal Download sheet", "plan_items": ["140"] },
+    { "route": "#library", "title": "Library", "what": "Everything you've made: search, filters, select mode, Download as ZIP", "plan_items": ["140"] },
+    { "route": "#tools", "title": "Tools", "what": "Free business tools: Business Card, Client List, Quotes & Invoices, Expense & Sales Log, Daily Target, QR Codes" },
+    { "route": "#invoice", "title": "Quotes & Invoices", "what": "Invoice preview and a real PDF made on the phone" },
+    { "route": "#card", "title": "Business Card", "what": "Card themes; downloads as vCard and PNG" },
+    { "route": "#qr", "title": "QR Codes", "what": "QR maker; downloads as PNG, SVG and PDF" },
+    { "route": "#autopost", "title": "Auto Post", "what": "This week's scheduled posts, drafts (including captions sent from Conroy), download caption + media" },
+    { "route": "#notes", "title": "Smart Notes", "what": "Voice note, transcript, Conroy's summary; downloads as TXT, Markdown, audio and PDF" },
+    { "route": "#purchases", "title": "Purchases", "what": "Buyer view: a confirmed e-book with downloads, and one waiting for payment confirmation (locked)" },
+    { "route": "#health", "title": "Business health check", "what": "Scan, score and a report you can download as PDF" },
+    { "route": "#account", "title": "Account", "what": "Profile, theme (Night / Day), privacy, About" },
+    { "route": "#my-data", "title": "Download all my data", "what": "Choose what to include, prepare one ZIP, download it. Delete my account is separate and calm", "plan_items": ["140"] }
+  ],
+  "demo_business": {
+    "name": "Tasha's Beauty Salon (sample)",
+    "services": ["Silk Press", "Wash & Set", "Braids", "Treatments"],
+    "sunday_hours": "10am to 4pm (sample)",
+    "money_format": "J$4,500 for JMD, US$9 for USD",
+    "time_zone": "America/Jamaica",
+    "edit_in": "js/data.js (buildDemo)"
+  },
+  "missing": [
+    "Meet Conroy plan names and prices",
+    "Plan usage numbers (messages, voice minutes, edit minutes, image/video allowance, credits)",
+    "Download limits per purchase",
+    "Export link lifetime for \"Download all my data\" (plan says short-lived)",
+    "How long chats are kept and who can see them",
+    "A link to the full Privacy Notice",
+    "What happens after \"Delete my account\" (for example a waiting period)",
+    "Tasha's surname for the demo (or keep first name only)",
+    "Delivery method for purchases (Whop delivery or signed link) once the Whop sandbox is tested",
+    "Keep or remove the \"Made with Meet Conroy\" line on paid storefronts",
+    "A transparent PNG or vector version of the logo (sharper small icons)",
+    "done-by-sss.jpg credit image for Account > About",
+    "The Master Sales video and the orientation film (until then: coming soon)",
+    "The Meet Conroy build plan file, so items 140 and 141 can be applied to it"
+  ]
+}

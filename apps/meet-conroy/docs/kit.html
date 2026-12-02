@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Component kit · Meet Conroy</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0C0D13">
+<!-- Living reference for builders: every shared component, real behaviour. Not linked from the app. Open via any static server: /docs/kit.html -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/components.css">
+<style>
+  .kit{max-width:var(--max);margin:0 auto;padding:32px var(--pad) 120px;display:flex;flex-direction:column;gap:56px}
+  .kit section{display:flex;flex-direction:column;gap:18px}
+  .kit h2.k{font:800 .8125rem/1 var(--font-body);letter-spacing:.3em;text-transform:uppercase;color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .kit .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .kit .marks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+  .kit .marks figure{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0}
+  .kit figcaption{font-size:var(--small);color:var(--muted)}
+  .kit .hero{position:relative;isolation:isolate;padding:40px 0 10px}
+</style>
+</head>
+<body>
+<main class="kit" id="view">
+  <section class="hero">
+    <div class="ambient" aria-hidden="true"></div>
+    <p class="eyebrow eyebrow--gold eyebrow--diamond">Gold circuit</p>
+    <h1 class="display">Component <span class="gold">kit.</span></h1>
+    <p class="lede">Every shared piece of Meet Conroy, live. Copy the markup from docs/VIEW-CONTRACT.md.</p>
+    <div class="row"><button class="btn btn--ghost btn--sm" type="button" id="theme">Switch Day / Night</button></div>
+  </section>
+
+  <section>
+    <h2 class="k">Type</h2>
+    <p class="eyebrow">Muted eyebrow</p><p class="eyebrow eyebrow--gold eyebrow--rule">Gold eyebrow with rule</p><p class="eyebrow eyebrow--neural">Neural eyebrow</p>
+    <h2 class="display display--h2">Let's get <span class="gold">paid.</span></h2>
+    <h3 class="display display--h3">Section head <span class="gold">caps.</span></h3>
+    <h2>Everyday heading in Manrope</h2>
+    <p class="lede">A lede paragraph in muted Manrope. Two sentences at most on hero moments.</p>
+    <p>Body text, 17px. Plain words a 12-year-old can follow. <a class="link" href="#">An inline link</a>.</p>
+    <p class="num" id="kit-num">J$0</p>
+  </section>
+
+  <section>
+    <h2 class="k">Buttons</h2>
+    <div class="row">
+      <button class="btn btn--gold" type="button">Make another</button>
+      <button class="btn btn--solid" type="button">Save</button>
+      <button class="btn btn--ghost" type="button">Send to Auto Post</button>
+      <button class="btn btn--neural" type="button"><span class="neural-text">Ask Conroy</span></button>
+      <button class="btn btn--quiet" type="button">Copy</button>
+      <button class="btn btn--danger" type="button">Delete my account</button>
+      <button class="btn btn--icon" type="button" aria-label="More"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/></svg></button>
+    </div>
+    <div class="row">
+      <button class="btn btn--gold btn--lg" type="button">Ask Conroy</button>
+      <button class="btn btn--ghost btn--sm" type="button">Small</button>
+      <button class="btn btn--gold btn--caps" type="button">Download PDF</button>
+    </div>
+    <h2 class="k">Download (item 140)</h2>
+    <div class="row" id="dl-row"></div>
+    <p class="trust" id="trust"></p>
+  </section>
+
+  <section>
+    <h2 class="k">Chips · pills · tabs · toggles</h2>
+    <div class="chips" id="chips">
+      <button class="chip" type="button" aria-pressed="true">All <span class="count">12</span></button>
+      <button class="chip" type="button" aria-pressed="false">Images</button>
+      <button class="chip" type="button" aria-pressed="false">Videos</button>
+      <button class="chip chip--neural" type="button" id="neural-chip">Make a promo</button>
+    </div>
+    <div class="row">
+      <span class="pill">Neutral</span><span class="pill pill--gold">Sample</span><span class="pill pill--success">Paid</span>
+      <span class="pill pill--warn">Waiting</span><span class="pill pill--danger">Overdue</span><span class="pill pill--neural pill--live"><span class="pill__dot"></span>Listening</span>
+      <span class="pill pill--caps pill--gold">Demo</span>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Create type" id="kit-tabs">
+      <button class="tab" role="tab" id="kt1" aria-controls="kp1" aria-selected="true" style="--accent:var(--tab-image)">Image</button>
+      <button class="tab" role="tab" id="kt2" aria-controls="kp2" aria-selected="false" tabindex="-1" style="--accent:var(--tab-video)">Video</button>
+      <button class="tab" role="tab" id="kt3" aria-controls="kp3" aria-selected="false" tabindex="-1" style="--accent:var(--tab-3d)">3D</button>
+      <button class="tab" role="tab" id="kt4" aria-controls="kp4" aria-selected="false" tabindex="-1" style="--accent:var(--tab-clip)">Edit clip</button>
+    </div>
+    <div class="tab-panel card card--flat" role="tabpanel" id="kp1" aria-labelledby="kt1" tabindex="0">Image panel</div>
+    <div class="tab-panel card card--flat" role="tabpanel" id="kp2" aria-labelledby="kt2" tabindex="0" hidden>Video panel</div>
+    <div class="tab-panel card card--flat" role="tabpanel" id="kp3" aria-labelledby="kt3" tabindex="0" hidden>3D panel</div>
+    <div class="tab-panel card card--flat" role="tabpanel" id="kp4" aria-labelledby="kt4" tabindex="0" hidden>Edit clip panel</div>
+    <div class="seg" role="group" aria-label="Theme" style="max-width:320px"><button type="button" aria-pressed="true">Night</button><button type="button" aria-pressed="false">Day</button></div>
+    <div class="toggle-row" style="max-width:420px"><span id="sw-l">Build mode</span><button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="sw-l" id="sw"><span class="switch__track"></span></button></div>
+  </section>
+
+  <section>
+    <h2 class="k">Cards</h2>
+    <div class="grid">
+      <div class="card"><p class="eyebrow">Card</p><p class="card__title" style="margin-top:8px">Standard card</p><p class="card__meta">Surface, sheen, hairline.</p></div>
+      <div class="card card--raised"><p class="eyebrow">Raised</p><p class="card__title" style="margin-top:8px">Raised card</p><p class="card__meta">For things above the page.</p></div>
+      <div class="card card--gold circuit"><p class="eyebrow eyebrow--gold">Monday edition</p><p class="card__title" style="margin-top:8px">Gold-edge card</p><p class="card__meta">Premium moments only.</p></div>
+      <div class="card card--neural"><p class="eyebrow eyebrow--neural">Conroy</p><p class="card__title" style="margin-top:8px">Neural card</p><p class="card__meta">Conroy's own suggestions and drafts.</p></div>
+    </div>
+    <div class="rail" id="rail"></div>
+    <ul class="list" role="list" id="list"></ul>
+    <div class="card"><dl class="kv"><dt>Subtotal</dt><dd>J$11,500</dd><dt>Discount</dt><dd>J$0</dd><dt class="total">Total</dt><dd class="total">J$11,500</dd></dl></div>
+  </section>
+
+  <section>
+    <h2 class="k">Inputs</h2>
+    <div class="grid--2 grid">
+      <div class="field"><label class="label" for="i1">Client name</label><input class="input" id="i1" placeholder="Kerry-Ann M."><span class="hint">As it shows on the invoice.</span></div>
+      <div class="field"><label class="label" for="i2">Search everything</label><div class="input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input class="input input--pill" id="i2" type="search" placeholder="Search"></div></div>
+      <div class="field"><label class="label" for="i3">Service</label><select class="select" id="i3"><option>Silk Press</option><option>Braids</option></select></div>
+      <div class="field"><label class="label" for="i4">Note</label><textarea class="textarea" id="i4" placeholder="Type a note"></textarea></div>
+    </div>
+    <a class="ask-bar" href="#" id="askbar"><conroy-mark size="46"></conroy-mark><span class="ask-bar__text">Ask Conroy anything, in plain words or Patois</span><span class="ask-bar__go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></span></a>
+  </section>
+
+  <section>
+    <h2 class="k">Conroy mark · states</h2>
+    <div class="marks" id="marks"></div>
+  </section>
+
+  <section>
+    <h2 class="k">Ring · bar · skeleton · marquee</h2>
+    <div class="row" id="rings"></div>
+    <div class="bar" style="--v:.7;max-width:420px"><span></span></div>
+    <div class="stack stack--sm" style="max-width:420px"><div class="skel skel--title"></div><div class="skel skel--text"></div><div class="skel skel--text" style="--w:70%"></div></div>
+    <div id="mq"></div>
+  </section>
+
+  <section>
+    <h2 class="k">Sheets · toasts</h2>
+    <div class="row">
+      <button class="btn btn--gold" type="button" id="open-dl">Download sheet (PNG / JPG)</button>
+      <button class="btn btn--solid" type="button" id="open-pdf">Download sheet (PDF)</button>
+      <button class="btn btn--ghost" type="button" id="open-sheet">Plain sheet</button>
+      <button class="btn btn--ghost" type="button" id="toast">Toast</button>
+    </div>
+  </section>
+</main>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div id="sheet-root"></div>
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><defs>
+  <linearGradient id="g-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D58C"/><stop offset=".38" stop-color="#E2B85E"/><stop offset=".72" stop-color="#9C6B34"/><stop offset="1" stop-color="#E2B85E"/></linearGradient>
+  <linearGradient id="g-neural" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4FB4FF"/><stop offset="1" stop-color="#B98CFF"/></linearGradient>
+</defs></svg>
+<script type="module">
+  import * as ui from '../js/ui.js';
+  import * as dl from '../js/downloads.js';
+  import { DEMO, jmd, invoiceTotal, relDay } from '../js/data.js';
+  import { icon } from '../js/icons.js';
+  import { createMark } from '../js/orb.js';
+  const $ = s => document.querySelector(s);
+  ui.installPress();
+  $('#theme').onclick = () => ui.setTheme(ui.getTheme() === 'day' ? 'night' : 'day');
+  ui.countUp($('#kit-num'), 17500, { format: jmd });
+
+  // Download buttons in each state + a live one
+  $('#dl-row').innerHTML = ui.dlButton({ label: 'Download PDF', variant: 'gold' }) + ui.dlButton({ label: 'Download PDF', variant: 'ghost' }) +
+    ui.dlButton({ label: 'Download CSV', format: 'CSV', variant: 'solid' }) + ui.dlButton({ variant: 'icon', name: 'Client list', format: 'CSV' });
+  const [b1, b2, b3, b4] = document.querySelectorAll('#dl-row .dl');
+  ui.setDlState(b2, 'preparing', { label: 'Getting it ready…', progress: .55 });
+  ui.setDlState(b4, 'saved');
+  ui.bindDownload(b3, async () => ({ filename: 'client-list.csv', data: dl.csv(DEMO.clients.map(c => ({ Name: c.name, Phone: c.phone, 'Last visit': c.last, Service: c.service }))) }), { name: 'Client list' });
+  ui.bindDownload(b1, async () => ({ filename: 'monday-report.pdf', data: await dl.makePDF({ eyebrow: 'Monday Bottleneck report', title: 'Your top 3 this week', subtitle: "Tasha's Beauty Salon", blocks: DEMO.bottlenecks.items.map(b => ({ rank: b.rank, title: b.title, body: b.fix, items: b.evidence })) }) }), { name: 'Monday report' });
+  $('#trust').innerHTML = `${icon('shield')}<span>Original quality · No watermark · Doesn't use your plan</span>`;
+
+  document.querySelectorAll('#chips .chip:not(.chip--neural)').forEach(c => c.onclick = () => document.querySelectorAll('#chips .chip:not(.chip--neural)').forEach(x => x.setAttribute('aria-pressed', x === c)));
+  $('#neural-chip').insertAdjacentHTML('afterbegin', icon('sparkle'));
+  ui.wireTabs($('#kit-tabs'));
+  $('#sw').onclick = e => { const s = e.currentTarget; s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true'); };
+
+  // rail + list
+  $('#rail').innerHTML = DEMO.library.filter(i => i.thumb || i.poster).map(i => `
+    <article class="media-card">
+      <div class="media-card__media" style="--ar:4/5"><span class="sample-tag"><span class="pill pill--caps">Sample</span></span><span class="type-badge">${icon(i.type === 'video' ? 'video' : 'image')}${i.format}</span>
+        <img src="../${i.thumb ? i.thumb.w480 : i.poster}" alt="${ui.esc(i.title)}" width="480" height="600" loading="lazy"></div>
+      <div class="media-card__body"><div class="media-card__text"><p class="media-card__title">${ui.esc(i.title)}</p><p class="media-card__meta">${relDay(i.made)}</p></div>
+        ${ui.dlButton({ variant: 'icon', name: i.title, format: i.format })}</div>
+    </article>`).join('');
+  $('#list').innerHTML = DEMO.invoices.slice(0, 3).map(inv => `<li><a class="list-row" href="#"><span class="icon-tile">${icon('receipt')}</span>
+    <span class="list-row__body"><span class="list-row__title">${inv.id} · ${ui.esc(inv.client)}</span><span class="list-row__sub tnum">${jmd(invoiceTotal(inv))} · ${relDay(inv.issued)}</span></span>
+    <span class="list-row__trail"><span class="pill ${inv.status === 'paid' ? 'pill--success' : inv.status === 'overdue' ? 'pill--danger' : 'pill--warn'}">${inv.status}</span>${icon('chevron-right', { cls: 'list-row__chev' })}</span></a></li>`).join('');
+
+  // marks
+  ['idle', 'listening', 'thinking', 'speaking', 'success'].forEach(s => {
+    const f = document.createElement('figure'); const m = createMark({ size: 130, state: s }); f.append(m);
+    f.insertAdjacentHTML('beforeend', `<figcaption>${s}</figcaption>`); $('#marks').append(f);
+    if (s === 'success') setInterval(() => m.success(), 2600);
+  });
+  $('#rings').innerHTML = ui.ring({ value: .7, size: 150, label: '<span class="num num--sm">70%</span><span class="small muted">of target</span>', title: '70% of today\'s target' }) +
+    ui.ring({ value: .72, size: 110, stroke: 8, neural: true, label: '<span class="num num--sm">72</span>' });
+  $('#mq').innerHTML = ui.marquee(['Invoices', 'Promo images', 'Video clips', 'Business cards', 'QR codes', 'Smart notes', 'Auto Post'], { band: true });
+
+  const poster = DEMO.library[0];
+  $('#open-dl').onclick = () => ui.openDownloadSheet({ title: poster.title, subtitle: 'Sample · made yesterday', thumb: '../' + poster.thumb.w480,
+    formats: [{ id: 'png', label: 'PNG', ext: 'png', mime: 'image/png', url: '../' + poster.src, sizeHint: poster.bytes }, { id: 'jpg', label: 'JPG', ext: 'jpg', mime: 'image/jpeg', url: '../' + poster.thumb.jpg }] });
+  $('#open-pdf').onclick = () => ui.openDownloadSheet({ title: 'Invoice INV-0042', thumb: { icon: 'pdf' },
+    formats: [{ id: 'pdf', label: 'PDF', ext: 'pdf', sizeHint: 'about 30 KB', make: () => {
+      const inv = DEMO.invoices[0];
+      return dl.makePDF({ eyebrow: 'Invoice', title: inv.id, subtitle: `${DEMO.business.name} · for ${inv.client}`, blocks: [
+        { table: { head: ['Item', 'Qty', 'Price', 'Total'], align: ['left', 'right', 'right', 'right'], widths: [4, 1, 1.4, 1.4], rows: inv.items.map(it => [it.desc, it.qty, jmd(it.price), jmd(it.qty * it.price)]) } },
+        { kv: [['Subtotal', jmd(invoiceTotal(inv))], ['Total', jmd(invoiceTotal(inv))]], strong: true }, { note: 'Made on your phone. Send it from your phone through WhatsApp or email.' }] });
+    } }] });
+  $('#open-sheet').onclick = () => ui.openSheet({ title: 'Privacy', eyebrow: 'Conroy', body: '<p>Your chats and files are yours. Plain sheet body.</p>', foot: '<button class="btn btn--gold btn--block" data-sheet-close type="button">Got it</button>' });
+  $('#toast').onclick = () => ui.toast('Saved to this device', { tone: 'success' });
+  ui.reveal();
+</script>
+</body>
+</html>

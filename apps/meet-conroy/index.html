@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>Meet Conroy</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Meet Conroy: your AI business best friend. App prototype with demo data (Tasha's Beauty Salon, sample).">
+<meta name="theme-color" content="#0C0D13">
+<meta name="color-scheme" content="dark light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Conroy">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="48x48" href="assets/icons/favicon.png">
+<!-- pre-paint: decides the launch (once per session, never with reduced motion or data saver) and preloads its emblem only then,
+     preloads the first screen's stylesheet (the router loads css/views/<id>.css with each view), and sets the theme -->
+<script>(function(r){r.classList.add('js');var s=false;try{s=!!sessionStorage.getItem('mc-launch-seen')}catch(e){}
+var m=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,d=navigator.connection&&navigator.connection.saveData;
+if(!s&&!m&&!d){r.classList.add('launch-on');var l=document.createElement('link');l.rel='preload';l.as='image';l.type='image/webp';
+l.setAttribute('imagesrcset','assets/brand/emblem-512.webp 512w, assets/brand/emblem-1024.webp 1024w');l.setAttribute('imagesizes','(min-width: 600px) 380px, 64vw');
+l.href='assets/brand/emblem-512.webp';document.head.appendChild(l)}
+var V=' welcome home conroy create library tools invoice card qr autopost notes purchases health account my-data ',h=((location.hash.match(/^#\/?([\w-]+)/)||[])[1]||'').toLowerCase(),w=false;
+try{w=!!localStorage.getItem('mc-welcomed')}catch(e){}if(V.indexOf(' '+h+' ')<0||(h=='home'&&!w))h=w?'home':'welcome';
+var c=document.createElement('link');c.rel='preload';c.as='style';c.href='css/views/'+h+'.css';document.head.appendChild(c);try{if(localStorage.getItem('mc-theme')==='"day"')r.classList.add('theme-day')}catch(e){}})(document.documentElement)</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/orb.js">
+<link rel="modulepreload" href="js/launch.js">
+<link rel="modulepreload" href="js/data.js">
+</head>
+<body>
+<script>if(document.documentElement.classList.contains('theme-day'))document.body.classList.add('day')</script>
+
+<!-- ============ CINEMATIC LAUNCH (js/launch.js). First Tab stop is Skip. ============ -->
+<div class="launch" id="launch">
+  <button class="launch__skip" type="button" data-launch-skip>Skip<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15"/><path d="m13.5 6 6 6-6 6"/></svg></button>
+  <p class="sr-only">Meet Conroy is opening.</p>
+  <div class="launch__stage" aria-hidden="true">
+    <div class="launch__emblem">
+      <img class="launch__img" src="assets/brand/emblem-512.webp" srcset="assets/brand/emblem-512.webp 512w, assets/brand/emblem-1024.webp 1024w" sizes="(min-width: 600px) 380px, 64vw" width="512" height="512" alt="" decoding="async" fetchpriority="high" loading="lazy">
+      <canvas class="launch__canvas"></canvas>
+    </div>
+    <div class="launch__words">
+      <span class="mask launch__name"><span><img src="assets/brand/wordmark-name.webp" width="856" height="108" alt="" loading="lazy"></span></span>
+      <img class="launch__tag" src="assets/brand/wordmark-tag.webp" width="856" height="54" alt="" loading="lazy">
+    </div>
+  </div>
+  <div class="launch__bar" aria-hidden="true"><span></span></div>
+</div>
+
+<a class="skip-link" href="#view" data-skip-link>Skip to content</a>
+
+<!-- ============ APP SHELL ============ -->
+<div class="app" id="app">
+  <!-- computers (>= 1024px): left sidebar -->
+  <div class="sidebar" id="sidebar">
+    <a class="sidebar__brand" href="#home" aria-label="Meet Conroy, go to Home">
+      <img class="emblem" src="assets/brand/emblem-256.webp" width="48" height="48" alt="">
+      <img class="wordmark" src="assets/brand/wordmark-name.webp" width="856" height="108" alt="">
+    </a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a class="sidebar__link" href="#home" data-nav="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-fill" d="M5.5 9.5 12 4.2l6.5 5.3v10a1 1 0 0 1-1 1H14v-6h-4v6H6.5a1 1 0 0 1-1-1Z" fill="currentColor" fill-opacity=".22" stroke="none"/><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></svg>Home</a></li>
+        <li><a class="sidebar__link" href="#conroy" data-nav="conroy"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-fill" d="M9 3.5h6c3.6 0 5.5 1.9 5.5 5.5v2.5c0 3.6-1.9 5.5-5.5 5.5H9.5l-3.9 3.2c-.5.4-1.2 0-1.1-.6l.6-3.2C3.9 15.3 3.5 13.7 3.5 11.5V9c0-3.6 1.9-5.5 5.5-5.5Z" fill="currentColor" fill-opacity=".22" stroke="none"/><path d="M9 3.5h6c3.6 0 5.5 1.9 5.5 5.5v2.5c0 3.6-1.9 5.5-5.5 5.5H9.5l-3.9 3.2c-.5.4-1.2 0-1.1-.6l.6-3.2C3.9 15.3 3.5 13.7 3.5 11.5V9c0-3.6 1.9-5.5 5.5-5.5Z"/><path d="M12 7.2c.3 1.6 1.1 2.4 2.7 2.7-1.6.3-2.4 1.1-2.7 2.7-.3-1.6-1.1-2.4-2.7-2.7 1.6-.3 2.4-1.1 2.7-2.7Z" fill="currentColor" stroke-width="1.2"/></svg>Conroy</a></li>
+        <li><a class="sidebar__link" href="#create" data-nav="create"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-fill" d="M11 4c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z" fill="currentColor" fill-opacity=".22" stroke="none"/><path d="M11 4c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z"/><path d="M19 3v4M17 5h4"/></svg>Create</a></li>
+        <li><a class="sidebar__link" href="#library" data-nav="library"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="i-fill" x="3.5" y="7.5" width="13" height="13" rx="2.5" fill="currentColor" fill-opacity=".22" stroke="none"/><rect x="3.5" y="7.5" width="13" height="13" rx="2.5"/><path d="M7.5 3.5H18a2.5 2.5 0 0 1 2.5 2.5v10.5"/></svg>Library</a></li>
+        <li><a class="sidebar__link" href="#tools" data-nav="tools"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="i-fill" x="3" y="7.5" width="18" height="12.5" rx="2.5" fill="currentColor" fill-opacity=".22" stroke="none"/><rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/><path d="M3 13h18"/><path d="M10 13v2h4v-2"/></svg>Tools</a></li>
+      </ul>
+      <p class="sidebar__label" id="sidebar-more">More</p>
+      <ul aria-labelledby="sidebar-more">
+        <li><a class="sidebar__link" href="#autopost" data-nav="autopost"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m10 13.5 4 2-4 2Z" fill="currentColor"/></svg>Auto Post</a></li>
+        <li><a class="sidebar__link" href="#notes" data-nav="notes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1.5 1.5 0 0 1 1.5 1.5v9.5l-6 6H6.5A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5Z"/><path d="M13 20.5v-4.5a1.5 1.5 0 0 1 1.5-1.5H19"/><path d="M8.5 8h7M8.5 11.5h4"/></svg>Smart Notes</a></li>
+        <li><a class="sidebar__link" href="#purchases" data-nav="purchases"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8.5h14l-1.2 11a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3Z"/><path d="M8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5"/></svg>Purchases</a></li>
+        <li><a class="sidebar__link" href="#health" data-nav="health"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12.5h4l2.5-6 4.5 12 2.5-6H21"/></svg>Health check</a></li>
+      </ul>
+    </nav>
+    <div class="sidebar__foot">
+      <a class="sidebar__ask" href="#conroy?voice=1">
+        <conroy-mark size="46"></conroy-mark>
+        <span><strong>Talk to Conroy</strong><span class="sidebar__sub">Plain words or Patois</span></span>
+      </a>
+      <a class="sidebar__me" href="#account" data-nav="account">
+        <span class="avatar" aria-hidden="true">T</span>
+        <span><strong>Tasha</strong><span class="sidebar__sub">Tasha's Beauty Salon · Demo</span></span>
+      </a>
+    </div>
+  </div>
+
+  <div class="app__col">
+    <header class="topbar" id="topbar">
+      <div class="topbar__lead">
+        <a class="topbar__brand" id="topbar-brand" href="#home" aria-label="Meet Conroy, go to Home"><img src="assets/brand/emblem-256.webp" width="40" height="40" alt=""></a>
+        <a class="topbar__back" id="topbar-back" href="#home" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span>Back</span></a>
+      </div>
+      <div class="topbar__trail">
+        <span class="pill pill--warn offline-pill" id="offline-pill" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5l17 17"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M5 12.5a10 10 0 0 1 4-2.4M19 12.5a10 10 0 0 0-3.2-2.1"/><path d="M2 9a15 15 0 0 1 4.3-2.8M22 9a15 15 0 0 0-9-3.4"/></svg>Offline · your work is safe</span>
+        <button class="demo-badge" type="button" id="demo-badge" aria-label="Demo. What does this mean?"><span>DEMO</span></button>
+        <a class="avatar" href="#account" id="topbar-avatar" aria-label="Account, Tasha">T</a>
+      </div>
+    </header>
+
+    <main id="view" tabindex="-1" aria-live="off"></main>
+  </div>
+</div>
+
+<!-- phones + tablets: bottom tab bar -->
+<nav class="tabbar" id="tabbar" aria-label="Main">
+  <span class="tabbar__pill" aria-hidden="true"></span>
+  <a class="tabbar__item" href="#home" data-tab="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-fill" d="M5.5 9.5 12 4.2l6.5 5.3v10a1 1 0 0 1-1 1H14v-6h-4v6H6.5a1 1 0 0 1-1-1Z" fill="currentColor" fill-opacity=".22" stroke="none"/><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></svg><span>Home</span></a>
+  <a class="tabbar__item" href="#conroy" data-tab="conroy"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-fill" d="M9 3.5h6c3.6 0 5.5 1.9 5.5 5.5v2.5c0 3.6-1.9 5.5-5.5 5.5H9.5l-3.9 3.2c-.5.4-1.2 0-1.1-.6l.6-3.2C3.9 15.3 3.5 13.7 3.5 11.5V9c0-3.6 1.9-5.5 5.5-5.5Z" fill="currentColor" fill-opacity=".22" stroke="none"/><path d="M9 3.5h6c3.6 0 5.5 1.9 5.5 5.5v2.5c0 3.6-1.9 5.5-5.5 5.5H9.5l-3.9 3.2c-.5.4-1.2 0-1.1-.6l.6-3.2C3.9 15.3 3.5 13.7 3.5 11.5V9c0-3.6 1.9-5.5 5.5-5.5Z"/><path d="M12 7.2c.3 1.6 1.1 2.4 2.7 2.7-1.6.3-2.4 1.1-2.7 2.7-.3-1.6-1.1-2.4-2.7-2.7 1.6-.3 2.4-1.1 2.7-2.7Z" fill="currentColor" stroke-width="1.2"/></svg><span>Conroy</span></a>
+  <a class="tabbar__item" href="#create" data-tab="create"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-fill" d="M11 4c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z" fill="currentColor" fill-opacity=".22" stroke="none"/><path d="M11 4c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7Z"/><path d="M19 3v4M17 5h4"/></svg><span>Create</span></a>
+  <a class="tabbar__item" href="#library" data-tab="library"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="i-fill" x="3.5" y="7.5" width="13" height="13" rx="2.5" fill="currentColor" fill-opacity=".22" stroke="none"/><rect x="3.5" y="7.5" width="13" height="13" rx="2.5"/><path d="M7.5 3.5H18a2.5 2.5 0 0 1 2.5 2.5v10.5"/></svg><span>Library</span></a>
+  <a class="tabbar__item" href="#tools" data-tab="tools"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="i-fill" x="3" y="7.5" width="18" height="12.5" rx="2.5" fill="currentColor" fill-opacity=".22" stroke="none"/><rect x="3" y="7.5" width="18" height="12.5" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/><path d="M3 13h18"/><path d="M10 13v2h4v-2"/></svg><span>Tools</span></a>
+</nav>
+
+<!-- floating Talk-to-Conroy mic (views opt in with meta.fab) -->
+<a class="fab-mic" id="fab-mic" href="#conroy?voice=1" aria-label="Talk to Conroy">
+  <span class="fab-mic__inner"><conroy-mark size="52"></conroy-mark><span class="fab-mic__badge" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg></span></span>
+  <span class="fab-mic__label" aria-hidden="true">Talk to Conroy</span>
+</a>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div id="sheet-root"></div>
+
+<!-- shared SVG paint servers: stroke="url(#g-metal)" / "url(#g-neural)" -->
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <defs>
+    <linearGradient id="g-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D58C"/><stop offset=".38" stop-color="#E2B85E"/><stop offset=".72" stop-color="#9C6B34"/><stop offset="1" stop-color="#E2B85E"/></linearGradient>
+    <linearGradient id="g-neural" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4FB4FF"/><stop offset="1" stop-color="#B98CFF"/></linearGradient>
+  </defs>
+</svg>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Salon Pricing Playbook (sample e-book cover)</title>
+<!-- Rendered by tools/render_samples.js at 1200x1800. A sample seller's e-book, bought by the demo salon (Purchases). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1200px;height:1800px;overflow:hidden;background:#0D2426}
+  body{font-family:Manrope,sans-serif;color:#F4EEE2;-webkit-font-smoothing:antialiased}
+  .cover{position:relative;width:1200px;height:1800px;overflow:hidden;
+    background:radial-gradient(70% 45% at 50% 30%,rgba(64,140,128,.35),transparent 70%),
+               radial-gradient(80% 50% at 50% 115%,rgba(226,184,94,.20),transparent 70%),
+               linear-gradient(180deg,#123234 0%,#0D2426 55%,#081819 100%)}
+  .spine{position:absolute;left:0;top:0;bottom:0;width:46px;background:linear-gradient(90deg,rgba(0,0,0,.45),rgba(0,0,0,0))}
+  .foil{position:absolute;inset:70px;border:2px solid rgba(243,213,140,.55);border-radius:6px}
+  .foil::after{content:"";position:absolute;inset:14px;border:1px solid rgba(243,213,140,.28);border-radius:3px}
+  svg.art{position:absolute;left:50%;top:250px;transform:translateX(-50%)}
+  .kicker{position:absolute;top:170px;left:0;right:0;text-align:center;font:800 26px/1 Manrope;letter-spacing:.5em;text-transform:uppercase;color:#E9C97E}
+  .title{position:absolute;left:0;right:0;top:880px;text-align:center}
+  .title small{display:block;font:700 64px/1 Cinzel,serif;letter-spacing:.3em;color:#F4EEE2;margin-bottom:22px}
+  .title strong{display:block;font:800 150px/.95 Cinzel,serif;letter-spacing:.02em;color:#F4EEE2}
+  .title em{display:block;font:800 150px/.95 Cinzel,serif;font-style:normal;letter-spacing:.02em;
+    background:linear-gradient(100deg,#FFF1C9 0%,#F3D58C 20%,#E2B85E 45%,#9C6B34 70%,#F3D58C 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{position:absolute;left:150px;right:150px;top:1290px;text-align:center;font:600 40px/1.4 Manrope;color:rgba(244,238,226,.86)}
+  .rule{position:absolute;left:50%;top:1250px;width:180px;height:2px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#E2B85E,transparent)}
+  .by{position:absolute;left:0;right:0;bottom:170px;text-align:center;font:800 28px/1 Manrope;letter-spacing:.42em;text-transform:uppercase;color:#E9C97E}
+  .badge{position:absolute;right:120px;top:120px;padding:14px 22px;border:1.5px solid rgba(243,213,140,.6);border-radius:999px;font:800 20px/1 Manrope;letter-spacing:.3em;color:#F3D58C}
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="spine"></div>
+  <div class="foil"></div>
+  <p class="kicker">A practical guide</p>
+  <svg class="art" width="560" height="560" viewBox="0 0 560 560" aria-hidden="true">
+    <defs>
+      <linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D58C"/><stop offset=".45" stop-color="#E2B85E"/><stop offset="1" stop-color="#9C6B34"/></linearGradient>
+    </defs>
+    <g fill="none" stroke="url(#gm)" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="280" cy="280" r="250" stroke-width="1.5" opacity=".45"/>
+      <circle cx="280" cy="280" r="210" stroke-width="1" opacity=".3" stroke-dasharray="2 10"/>
+      <!-- price tag -->
+      <path d="M190 150h150l90 130-90 130H190a24 24 0 0 1-24-24V174a24 24 0 0 1 24-24Z" stroke-width="6"/>
+      <circle cx="350" cy="280" r="20" stroke-width="6"/>
+      <path d="M370 280c60-6 110 20 140 70" stroke-width="3" opacity=".7"/>
+      <!-- rising bars -->
+      <path d="M215 360v-40M255 360v-70M295 360v-105" stroke-width="10"/>
+      <path d="M210 230l45-30 40 18 50-40" stroke-width="4" opacity=".9"/>
+    </g>
+  </svg>
+  <span class="badge">SAMPLE</span>
+  <div class="title"><small>Salon</small><strong>Pricing</strong><em>Playbook.</em></div>
+  <div class="rule"></div>
+  <p class="sub">Set prices that pay you properly, and say them with confidence.</p>
+  <p class="by">Sample seller</p>
+</div>
+</body>
+</html>

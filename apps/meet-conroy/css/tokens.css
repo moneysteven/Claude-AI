@@ -1,105 +1,93 @@
 /* =========================================================================
-   Meet Conroy · NIGHT SHIFT design tokens
-   The first two blocks are the master prompt's tokens, verbatim (section 6).
-   Everything after "EXTENDED" is added on top for the shared components;
-   both themes define every extended token so components never hard-code colour.
+   Meet Conroy · GOLD CIRCUIT design tokens
+   Block 1 is the master prompt's section 6, verbatim. It wins.
+   Block 2 ("EXTENDED") adds the tokens the shared components need.
+   Both themes define every extended token, so components never hard-code colour.
+   Day theme = body.day (chosen in Account). Re-check any new colour pair for AA.
    ========================================================================= */
 :root{
-  /* Night (default) */
-  --ink:#0B0910; --char:#14101B; --char-2:#1D1727; --char-3:#2A2236; --line:rgba(255,255,255,.09);
-  --text:#F7F3FB; --muted:#B2A8BF; --violet:#B98CFF; --brand:#7B2CBF; --brand-deep:#4A1170;
-  --gold:#F5B800; --on-gold:#0B0910; --success:#3DDC97; --danger:#FF6B6B;
-  --tab-image:#F5B800; --tab-video:#B98CFF; --tab-3d:#5CE1E6; --tab-clip:#FF8A65;
-  --font-display:"Archivo",Impact,"Arial Narrow",system-ui,sans-serif;      /* wdth 112–125, wght 800–900, CAPS */
-  --font-body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  /* Night (default), sampled from the logo ground */
+  --ink:#0C0D13; --char:#13151E; --char-2:#1A1D29; --char-3:#252838; --line:rgba(255,255,255,.09);
+  --text:#F5F3EE; --muted:#ABA7B8;
+  --gold:#E2B85E; --gold-hi:#F3D58C; --gold-deep:#9C6B34; --on-gold:#0C0D13;     /* metallic: use the 3 as a gradient on
+                                                                                    the wordmark, the C ring and the main button only */
+  --electric:#4FB4FF; --violet:#B98CFF; --spark:#FFF6E0;                        /* the brain: blue → violet, white-gold spark */
+  --success:#3DDC97; --danger:#FF6B6B;
+  --tab-image:#E2B85E; --tab-video:#B98CFF; --tab-3d:#4FB4FF; --tab-clip:#FF8A65;
+  --font-display:"Cinzel",Trajan,"Times New Roman",serif;    /* matches the logo's MEETCONROY; caps, 600–800, hero moments only */
+  --font-body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;   /* all UI, and big numbers (800, tabular) */
   --h1:clamp(2.6rem,9vw,5.6rem); --h2:clamp(1.9rem,5.6vw,3.4rem); --h3:clamp(1.25rem,3vw,1.6rem);
   --eyebrow:.78rem; --body:1.0625rem; --small:.875rem;                       /* 17px body; nothing under 13px */
   --pad:clamp(16px,4.5vw,40px); --max:1180px; --gap:clamp(12px,2.4vw,24px);
   --radius:22px; --radius-sm:14px; --radius-pill:999px;
-  --shadow:0 24px 60px rgba(0,0,0,.45); --glow-violet:0 0 40px rgba(185,140,255,.35); --glow-gold:0 0 36px rgba(245,184,0,.45);
+  --shadow:0 24px 60px rgba(0,0,0,.5); --glow-brain:0 0 44px rgba(79,180,255,.30),0 0 80px rgba(185,140,255,.22);
+  --glow-gold:0 0 36px rgba(226,184,94,.40);
+  --metal:linear-gradient(135deg,#F3D58C 0%,#E2B85E 38%,#9C6B34 72%,#E2B85E 100%);
   --ease:cubic-bezier(.2,.7,.2,1); --spring:cubic-bezier(.34,1.56,.64,1); --fast:.2s; --med:.45s; --slow:.9s;
   color-scheme:dark;
 }
 body.day{ /* Day theme, chosen in Account */
-  --ink:#F6F3F9; --char:#FFFFFF; --char-2:#FFFFFF; --char-3:#EFE9F5; --line:rgba(20,16,24,.10);
-  --text:#141018; --muted:#5E5468; --violet:#6A1B9A; --brand:#6A1B9A; --brand-deep:#4A1170;
-  --gold:#F5B800; --on-gold:#141018; color-scheme:light;
+  --ink:#F7F5F0; --char:#FFFFFF; --char-2:#FFFFFF; --char-3:#EEEAE2; --line:rgba(22,21,28,.10);
+  --text:#16151C; --muted:#5C586A; --gold:#8A5F2E; --gold-hi:#C9A04E; --gold-deep:#7A5226; --on-gold:#16151C;
+  --electric:#1C6FB8; --violet:#6A1B9A; color-scheme:light;   /* Day keeps metallic gold fills; gold TEXT uses #8A5F2E */
 }
 
-/* =========================================================================
-   EXTENDED tokens (shared components use these; views may use them too)
-   ========================================================================= */
+/* ------------------------------------------------------------------ EXTENDED (both themes) */
 :root{
-  /* text-safe accents: gold as TEXT (gold fills keep --gold) */
-  --gold-ink:#F5B800; --success-ink:#3DDC97; --danger-ink:#FF6B6B; --violet-ink:#B98CFF;
-  --gold-hi:#FFD34D; --gold-lo:#E0A100;
-  --on-brand:#FFFFFF;
-
-  /* translucent fills: insets, idle chips, hovers */
-  --fill-1:rgba(255,255,255,.035); --fill-2:rgba(255,255,255,.06); --fill-3:rgba(255,255,255,.1);
-  --line-strong:rgba(255,255,255,.16); --hair-hi:rgba(255,255,255,.12);
-  --violet-soft:rgba(185,140,255,.14); --violet-line:rgba(185,140,255,.38);
-  --gold-soft:rgba(245,184,0,.13); --gold-line:rgba(245,184,0,.45);
-  --success-soft:rgba(61,220,151,.13); --danger-soft:rgba(255,107,107,.13);
-
-  /* surfaces */
-  --surface:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012) 55%),var(--char);
-  --surface-2:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02)),var(--char-2);
-  --surface-feature:radial-gradient(120% 90% at 100% 0%,rgba(245,184,0,.16),transparent 55%),
-                    radial-gradient(90% 80% at 0% 100%,rgba(185,140,255,.22),transparent 60%),
-                    linear-gradient(160deg,#3A0F5C 0%,#24093A 45%,#140A1E 100%);
-  --brand-grad:linear-gradient(180deg,#9247D8 0%,#7B2CBF 52%,#6A22A8 100%);
-  --gold-grad:linear-gradient(180deg,#FFD650 0%,#F5B800 58%,#E3A400 100%);
-  --orb-grad:radial-gradient(circle at 38% 32%,#E9D6FF 0%,#B98CFF 22%,#7B2CBF 52%,#3B0C5E 78%,#1A0628 100%);
-
-  /* glass (tab bar + sheets only) */
-  --glass:rgba(24,18,33,.72); --glass-strong:rgba(26,20,36,.9); --glass-line:rgba(255,255,255,.1);
-  --glass-blur:blur(22px) saturate(170%);
-  --scrim:rgba(4,2,8,.66);
-
-  /* depth */
-  --shadow-sm:0 2px 10px rgba(0,0,0,.35);
-  --shadow-card:inset 0 1px 0 rgba(255,255,255,.05),0 22px 44px -22px rgba(0,0,0,.85);
-  --shadow-lift:inset 0 1px 0 rgba(255,255,255,.07),0 30px 60px -24px rgba(0,0,0,.9),0 0 0 1px rgba(185,140,255,.14);
-  --shadow-dock:inset 0 1px 0 rgba(255,255,255,.09),0 22px 44px -12px rgba(0,0,0,.75),0 0 0 .5px rgba(0,0,0,.6);
-  --glow-brand:0 12px 34px -10px rgba(123,44,191,.85);
-  --ring-focus:0 0 0 3px rgba(185,140,255,.35);
-
+  /* surfaces + lines */
+  --line-strong:rgba(255,255,255,.16);
+  --hi:rgba(255,255,255,.06);                     /* inset top highlight on raised surfaces */
+  --sheen:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,0) 46%);
+  --glass:rgba(17,19,28,.72);                     /* tab bar + sheets only (performance) */
+  --glass-line:rgba(255,255,255,.12);
+  --scrim:rgba(4,5,9,.66);
+  --shadow-sm:0 8px 24px rgba(0,0,0,.32);
+  --shadow-lg:0 40px 90px rgba(0,0,0,.6);
+  /* gold family */
+  --gold-text:var(--gold);                         /* gold words on surfaces (AA in both themes) */
+  --gold-soft:rgba(226,184,94,.13);
+  --gold-line:rgba(226,184,94,.42);
+  --metal-text:linear-gradient(100deg,#FFF1C9 0%,#F3D58C 18%,#E2B85E 42%,#B98443 66%,#F3D58C 88%,#FFF1C9 100%);
+  --metal-ring:conic-gradient(from 210deg,#F3D58C,#E2B85E 18%,#9C6B34 38%,#E2B85E 55%,#F3D58C 70%,#9C6B34 86%,#F3D58C);
+  /* neural family (Conroy only) */
+  --neural:linear-gradient(120deg,var(--electric),var(--violet));
+  --electric-soft:rgba(79,180,255,.14);
+  --violet-soft:rgba(185,140,255,.15);
+  /* states */
+  --success-soft:rgba(61,220,151,.13);
+  --warn:#F2C46B; --warn-soft:rgba(242,196,107,.13);
+  --danger-soft:rgba(255,107,107,.13);
+  --focus:#F3D58C;
   /* shell geometry */
-  --top-h:60px;                                   /* top bar height (plus safe-area top) */
-  --tab-h:68px;                                   /* tab bar height */
-  --dock-gap:10px;                                /* tab bar distance from the bottom edge */
-  --dock-h:calc(var(--tab-h) + var(--dock-gap) + env(safe-area-inset-bottom,0px)); /* space the tab bar takes */
-  --side-w:0px;                                   /* sidebar width; 272px at >=1024px */
-  --content-max:var(--max);
-  --radius-lg:28px; --radius-xs:10px;
-
-  /* layering */
-  --z-top:40; --z-dock:50; --z-fab:55; --z-sheet:80; --z-toast:90; --z-launch:100; --z-grain:110;
-
-  /* text sizes beyond the master tokens (13px floor) */
-  --caption:.8125rem; --lead:1.1875rem; --title:1.125rem; --title-lg:1.4rem;
-  --num-xl:clamp(2.8rem,10vw,4.6rem);
+  --topbar-h:60px; --tabbar-h:68px; --sidebar-w:268px;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
+  --tabbar-space:calc(var(--tabbar-h) + 28px + var(--safe-b));   /* bottom room a phone view must leave */
+  /* layers */
+  --z-view:1; --z-topbar:40; --z-fab:50; --z-tabbar:60; --z-sheet:200; --z-toast:300; --z-grain:400; --z-launch:900;
+  /* type */
+  --display-track:.02em; --lh-tight:1.08; --lh:1.55;
 }
 body.day{
-  --gold-ink:#8A5A00; --success-ink:#137A4B; --danger-ink:#B42318; --violet-ink:#6A1B9A;
-  --on-brand:#FFFFFF;
-  --fill-1:rgba(20,16,24,.035); --fill-2:rgba(20,16,24,.06); --fill-3:rgba(20,16,24,.09);
-  --line-strong:rgba(20,16,24,.16); --hair-hi:rgba(255,255,255,.9);
-  --violet-soft:rgba(106,27,154,.08); --violet-line:rgba(106,27,154,.3);
-  --gold-soft:rgba(245,184,0,.16); --gold-line:rgba(190,130,0,.5);
-  --success-soft:rgba(19,122,75,.1); --danger-soft:rgba(180,35,24,.08);
-  --surface:#FFFFFF; --surface-2:#FFFFFF;
-  --brand-grad:linear-gradient(180deg,#7E2FB5 0%,#6A1B9A 55%,#5A1585 100%);
-  --glass:rgba(255,255,255,.78); --glass-strong:rgba(255,255,255,.94); --glass-line:rgba(20,16,24,.08);
-  --scrim:rgba(20,16,24,.38);
-  --shadow-sm:0 1px 3px rgba(20,16,24,.08);
-  --shadow-card:0 1px 2px rgba(20,16,24,.05),0 14px 34px -16px rgba(74,17,112,.22);
-  --shadow-lift:0 2px 4px rgba(20,16,24,.06),0 26px 50px -22px rgba(74,17,112,.32),0 0 0 1px rgba(106,27,154,.12);
-  --shadow-dock:0 1px 0 rgba(255,255,255,.9) inset,0 18px 40px -12px rgba(74,17,112,.28),0 0 0 .5px rgba(20,16,24,.12);
-  --glow-brand:0 12px 30px -12px rgba(106,27,154,.55);
-  --ring-focus:0 0 0 3px rgba(106,27,154,.22);
-}
-@media (min-width:1024px){
-  :root{ --side-w:272px; --dock-h:0px; --top-h:68px; }
+  --line-strong:rgba(22,21,28,.18);
+  --hi:rgba(255,255,255,.9);
+  --sheen:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0) 46%);
+  --glass:rgba(255,255,255,.78);
+  --glass-line:rgba(22,21,28,.10);
+  --scrim:rgba(22,21,28,.42);
+  --shadow:0 24px 60px rgba(40,32,20,.16);
+  --shadow-sm:0 6px 18px rgba(40,32,20,.08);
+  --shadow-lg:0 40px 90px rgba(40,32,20,.22);
+  --glow-brain:0 0 40px rgba(28,111,184,.18),0 0 70px rgba(106,27,154,.12);
+  --glow-gold:0 0 30px rgba(201,160,78,.35);
+  --gold-text:#8A5F2E;
+  --gold-soft:rgba(201,160,78,.16);
+  --gold-line:rgba(138,95,46,.45);
+  --neural:linear-gradient(120deg,#1C6FB8,#6A1B9A);   /* re-declared: var() resolves where it is declared */
+  --electric-soft:rgba(28,111,184,.10);
+  --violet-soft:rgba(106,27,154,.09);
+  --success:#0F6B41; --success-soft:rgba(15,107,65,.10);   /* 5.2:1 on the Day ground #F7F5F0 (AA for 13px text) */
+  --warn:#8A5300; --warn-soft:rgba(242,169,59,.16);
+  --danger:#B42318; --danger-soft:rgba(180,35,24,.09);
+  --focus:#8A5F2E;
 }

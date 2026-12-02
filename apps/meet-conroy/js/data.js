@@ -1,0 +1,294 @@
+// Meet Conroy · demo data + date/money helpers.
+// EVERYTHING HERE IS SAMPLE DATA for the clearly labelled demo business "Tasha's Beauty Salon".
+// It is made up. Never show it as real, and never add real customers, reviews, plan prices or usage numbers.
+// Dates are RELATIVE to today in America/Jamaica, so the demo always looks current.
+
+export const TZ = 'America/Jamaica';
+
+/* =====================================================================================
+   ONE EDITABLE BLOCK. Change the demo here. Amounts are JMD unless a field says USD.
+   Dates: daysAgo(n) / daysAhead(n) give 'YYYY-MM-DD' strings in Jamaica time.
+   (DEMO itself is exported at the bottom of this file, after the helpers it uses.)
+   ===================================================================================== */
+function buildDemo() {
+  const today = jaToday();
+  const monday = mondayOf(today);
+  return {
+    sample: true,
+
+    business: {
+      name: "Tasha's Beauty Salon",
+      owner: 'Tasha',
+      ownerFull: 'Tasha [Owner to fill in: surname]',
+      type: 'Beauty salon',
+      tagline: 'Silk presses, braids and treatments in Kingston',
+      area: 'Half Way Tree, Kingston',            // sample location
+      address: 'Shop 4, [Sample] Plaza, Half Way Tree, Kingston',
+      phone: '876-555-0142',                        // 555 = sample number
+      whatsapp: '18765550142',
+      email: 'hello@tashas-salon.example',
+      website: 'https://tashas-salon.example',
+      currency: 'JMD',
+    },
+
+    // Sample opening hours (24h "HH:MM"). Sunday hours exist (the Silk Press Sunday promo).
+    hours: {
+      sun: [['10:00', '16:00']],
+      mon: [],
+      tue: [['09:00', '18:00']],
+      wed: [['09:00', '18:00']],
+      thu: [['09:00', '19:00']],
+      fri: [['09:00', '19:00']],
+      sat: [['08:00', '18:00']],
+    },
+
+    // Sample prices (JMD). Shown with a "Sample" label in the UI.
+    services: [
+      { id: 'silk-press', name: 'Silk Press', price: 4500, mins: 90, note: 'Wash, blow-dry and press' },
+      { id: 'wash-set', name: 'Wash & Set', price: 3000, mins: 60, note: 'Roller set or wrap' },
+      { id: 'braids', name: 'Braids (knotless, medium)', price: 9000, mins: 240, note: 'Hair not included' },
+      { id: 'treatment', name: 'Deep Treatment', price: 2500, mins: 45, note: 'Steam and protein' },
+      { id: 'trim', name: 'Trim', price: 1500, mins: 30, note: 'Dusting or shape-up' },
+    ],
+
+    clients: [
+      { id: 'c1', name: 'Shanique B.', phone: '876-555-0101', last: daysAgo(2, today), service: 'Silk Press', visits: 9, note: 'Prefers Sunday mornings' },
+      { id: 'c2', name: 'Kerry-Ann M.', phone: '876-555-0102', last: daysAgo(5, today), service: 'Braids', visits: 4, note: 'Bring own hair' },
+      { id: 'c3', name: 'Simone W.', phone: '876-555-0103', last: daysAgo(1, today), service: 'Wash & Set', visits: 12, note: '' },
+      { id: 'c4', name: 'Tanya R.', phone: '876-555-0104', last: daysAgo(16, today), service: 'Deep Treatment', visits: 3, note: 'Sensitive scalp' },
+      { id: 'c5', name: 'Natalie G.', phone: '876-555-0105', last: daysAgo(9, today), service: 'Silk Press', visits: 6, note: '' },
+      { id: 'c6', name: 'Jodi-Ann P.', phone: '876-555-0106', last: daysAgo(23, today), service: 'Trim', visits: 2, note: '' },
+      { id: 'c7', name: 'Shelly-Ann T.', phone: '876-555-0107', last: daysAgo(4, today), service: 'Silk Press', visits: 7, note: 'Pays by bank transfer' },
+      { id: 'c8', name: 'Alicia H.', phone: '876-555-0108', last: daysAgo(30, today), service: 'Braids', visits: 1, note: 'New client' },
+    ],
+
+    invoices: [
+      { id: 'INV-0042', client: 'Kerry-Ann M.', issued: daysAgo(5, today), due: daysAhead(2, today), status: 'sent',
+        items: [{ desc: 'Braids (knotless, medium)', qty: 1, price: 9000 }, { desc: 'Deep Treatment', qty: 1, price: 2500 }] },
+      { id: 'INV-0041', client: 'Shanique B.', issued: daysAgo(2, today), due: daysAgo(2, today), status: 'paid',
+        items: [{ desc: 'Silk Press', qty: 1, price: 4500 }, { desc: 'Trim', qty: 1, price: 1500 }] },
+      { id: 'INV-0040', client: 'Natalie G.', issued: daysAgo(9, today), due: daysAgo(2, today), status: 'overdue',
+        items: [{ desc: 'Silk Press', qty: 1, price: 4500 }] },
+      { id: 'INV-0038', client: 'Tanya R.', issued: daysAgo(16, today), due: daysAgo(9, today), status: 'overdue',
+        items: [{ desc: 'Deep Treatment', qty: 1, price: 2500 }, { desc: 'Wash & Set', qty: 1, price: 3000 }] },
+      { id: 'QUO-0007', client: 'Alicia H.', issued: daysAgo(1, today), due: daysAhead(13, today), status: 'quote',
+        items: [{ desc: 'Braids (knotless, medium)', qty: 1, price: 9000 }] },
+    ],
+
+    // Daily Target (sample)
+    target: { goal: 25000, sofar: 17500, bookings: 4, label: "Today's target" },
+
+    // The Monday Bottleneck report: top 3, ranked, each with its evidence (sample).
+    bottlenecks: {
+      week: monday,                                  // the Monday this report is for
+      items: [
+        { rank: 1, title: 'Sunday afternoons turn people away',
+          impact: 'About J$13,500 in bookings missed',
+          evidence: ['7 Sunday booking requests came in after 2pm (sample).', '5 of them got no reply until Monday.', 'Every Sunday chair was full by 1pm.'],
+          fix: 'Turn on an auto-reply with your open Sunday times, or add one more chair from 2pm to 4pm.' },
+        { rank: 2, title: 'Three invoices are waiting on payment',
+          impact: 'J$21,500 still owed',
+          evidence: ['INV-0038, INV-0040 and INV-0042 are not paid yet (sample).', 'The oldest is 16 days old.'],
+          fix: 'Send a friendly reminder today. I can draft it for you.' },
+        { rank: 3, title: 'People ask the price, then go quiet',
+          impact: '8 conversations with no booking',
+          evidence: ['11 of 19 Instagram messages last week asked "how much?" (sample).', '8 of those 11 did not book.'],
+          fix: 'Put the price in your posts and pin a price list to your profile.' },
+      ],
+    },
+
+    // Business health check (sample report)
+    health: {
+      score: 72,
+      ran: today,
+      sections: [
+        { id: 'money', name: 'Money', score: 78 },
+        { id: 'customers', name: 'Customers', score: 81 },
+        { id: 'marketing', name: 'Marketing', score: 58 },
+        { id: 'time', name: 'Time', score: 70 },
+      ],
+      findings: [
+        { tone: 'good', title: 'Your regulars keep coming back', detail: '6 of your last 10 clients booked again within six weeks (sample).' },
+        { tone: 'fix', title: 'Prices are hard to find', detail: 'Your posts never show a price, so people have to ask (sample).' },
+        { tone: 'fix', title: 'Money comes in late', detail: 'Invoices take about 9 days to get paid (sample). A reminder on day 3 would help.' },
+      ],
+    },
+
+    // Things Tasha made. Files are real local media, so their downloads really work.
+    library: [
+      { id: 'promo-silk-press', type: 'image', title: 'Silk Press Sunday promo', made: daysAgo(1, today), format: 'PNG', w: 1080, h: 1350,
+        src: 'assets/img/promo-silk-press.png', bytes: 2027716, mime: 'image/png',
+        thumb: { w480: 'assets/img/promo-silk-press-480.webp', w960: 'assets/img/promo-silk-press-960.webp', jpg: 'assets/img/promo-silk-press.jpg' } },
+      { id: 'promo-silk-press-square', type: 'image', title: 'Silk Press Sunday, square', made: daysAgo(1, today), format: 'PNG', w: 1080, h: 1080,
+        src: 'assets/img/promo-silk-press-square.png', bytes: 1596646, mime: 'image/png',
+        thumb: { w480: 'assets/img/promo-silk-press-square-480.webp', w960: 'assets/img/promo-silk-press-square-960.webp', jpg: 'assets/img/promo-silk-press-square.jpg' } },
+      { id: 'promo-clip', type: 'video', title: 'Silk Press Sunday clip', made: daysAgo(1, today), format: 'MP4', w: 1080, h: 1350, secs: 9,
+        src: 'assets/video/promo-clip.mp4', bytes: 1323128, mime: 'video/mp4', poster: 'assets/img/promo-clip-poster.jpg' },
+      { id: 'card-png', type: 'image', title: 'Business card', made: daysAgo(3, today), format: 'PNG', make: 'card:png' },
+      { id: 'inv-0042', type: 'document', title: 'Invoice INV-0042', made: daysAgo(5, today), format: 'PDF', make: 'invoice:INV-0042' },
+      { id: 'inv-0041', type: 'document', title: 'Invoice INV-0041', made: daysAgo(2, today), format: 'PDF', make: 'invoice:INV-0041' },
+      { id: 'report-monday', type: 'document', title: 'Monday Bottleneck report', made: monday, format: 'PDF', make: 'report:bottlenecks' },
+      { id: 'report-health', type: 'document', title: 'Business health check', made: daysAgo(6, today), format: 'PDF', make: 'report:health' },
+      { id: 'clients-csv', type: 'document', title: 'Client list', made: daysAgo(3, today), format: 'CSV', make: 'clients:csv' },
+      { id: 'note-supplier', type: 'note', title: 'Supplier call: edge control', made: daysAgo(2, today), format: 'TXT', make: 'note:n1' },
+      { id: 'note-sunday', type: 'note', title: 'Sunday ideas', made: daysAgo(4, today), format: 'MD', make: 'note:n2' },
+      { id: 'chat-sunday', type: 'chat', title: 'Chat: Sunday post', made: daysAgo(1, today), format: 'TXT', make: 'chat:seed' },
+    ],
+
+    // Auto Post (platform names are text only; no other brands' logos)
+    posts: [
+      { id: 'p1', date: daysAhead(1, today), time: '10:00', platform: 'Instagram', media: 'promo-silk-press', status: 'scheduled',
+        caption: 'Silk Press Sunday is here. Sleek, shiny, swing-ready hair, every Sunday 10am to 4pm. Book your chair on WhatsApp.' },
+      { id: 'p2', date: daysAhead(2, today), time: '12:30', platform: 'Facebook', media: 'promo-silk-press-square', status: 'scheduled',
+        caption: 'Sunday chairs are filling up. Message us on WhatsApp to book your silk press.' },
+      { id: 'p3', date: daysAhead(4, today), time: '08:00', platform: 'WhatsApp Status', media: 'promo-clip', status: 'scheduled',
+        caption: 'Open today 10am to 4pm. Walk-ins welcome while chairs last.' },
+      { id: 'p4', date: null, time: null, platform: 'Instagram', media: 'promo-silk-press', status: 'draft',
+        caption: 'Treatment Tuesday: give your hair a drink. Deep treatment with steam, [YOUR PRICE].' },
+    ],
+
+    notes: [
+      { id: 'n1', title: 'Supplier call: edge control', made: daysAgo(2, today), hasAudio: false, duration: 102,
+        transcript: 'Called the supplier about the edge control. They have the big tubs again next week. Price went up a little. Ask for the bulk price if I take twelve. Remember the Sunday promo needs more heat protectant too.',
+        summary: ['Big tubs of edge control are back next week.', 'Ask for the bulk price on twelve.', 'Buy more heat protectant for Sundays.'],
+        backup: 'Saved · encrypted backup' },
+      { id: 'n2', title: 'Sunday ideas', made: daysAgo(4, today), hasAudio: false, duration: 70,
+        transcript: 'Sunday: two chairs 10 to 2, add a third chair 2 to 4 if bookings come. Post the promo Thursday and Saturday. Ask Shanique if she wants the 10am slot every week.',
+        summary: ['Add a third chair 2pm to 4pm if bookings come.', 'Post the promo Thursday and Saturday.', 'Offer Shanique a weekly 10am slot.'],
+        backup: 'Saved · encrypted backup' },
+    ],
+
+    // Purchases (buyer side). Unlock only when payment is confirmed on the server (item 125).
+    purchases: [
+      { id: 'pu1', title: 'Salon Pricing Playbook', seller: 'Sample seller', kind: 'E-book', priceUSD: 12, status: 'confirmed',
+        bought: daysAgo(8, today), cover: { w480: 'assets/img/ebook-salon-pricing-480.webp', w960: 'assets/img/ebook-salon-pricing-960.webp', jpg: 'assets/img/ebook-salon-pricing.jpg' },
+        format: 'PDF', make: 'purchase:pu1' },
+      { id: 'pu2', title: 'Client Retention Workbook', seller: 'Sample seller', kind: 'E-book', priceUSD: 15, status: 'waiting',
+        bought: today, format: 'PDF' },
+    ],
+    downloadLimits: '[Owner to fill in: download limits per purchase]',
+
+    // Conroy chat seed (Tasha writes in Patois; Conroy understands and answers warmly)
+    chat: [
+      { from: 'tasha', text: 'Conroy, mi need a post fi tell people seh wi open Sunday now.' },
+      { from: 'conroy', text: "Got you, Tasha. Here's a Sunday post you can use." ,
+        draft: { caption: 'Silk Press Sunday is here. Sleek, shiny, swing-ready hair, every Sunday 10am to 4pm. Book your chair on WhatsApp. [YOUR PRICE]', media: 'promo-silk-press' } },
+      { from: 'tasha', text: 'Nice! How much fi put fi di silk press?' },
+      { from: 'conroy', text: 'Your price list says J$4,500 for a silk press (sample). Want me to put that in the post?' },
+    ],
+
+    // Account (no plan prices or usage numbers: placeholders only)
+    account: { name: 'Tasha', email: 'tasha@tashas-salon.example', plan: '[PLAN NAME]', usage: '[x of y left]', since: daysAgo(120, today) },
+  };
+}
+
+// Everything the plan leaves open. Shown as [Owner to fill in: …] and listed in the final message.
+export const MISSING = [
+  'Meet Conroy plan names and prices',
+  'Plan usage numbers (messages, voice minutes, edit minutes, image/video allowance, credits)',
+  'Download limits per purchase',
+  'Export link lifetime for "Download all my data" (plan says short-lived)',
+  'Delivery method for purchases (Whop delivery or signed link) once the Whop sandbox is tested',
+  'Keep or remove the "Made with Meet Conroy" line on paid storefronts',
+  'A transparent PNG or vector version of the logo (sharper small icons)',
+  'done-by-sss.jpg credit image for Account > About',
+  'The Master Sales video and the orientation film (until then: coming soon)',
+];
+
+// Real local media used by the shell and views (sizes in bytes, measured from the files).
+export const MEDIA = {
+  emblem: { w256: 'assets/brand/emblem-256.webp', w512: 'assets/brand/emblem-512.webp', w1024: 'assets/brand/emblem-1024.webp', png512: 'assets/brand/emblem-512.png' },
+  logo: { w960: 'assets/brand/logo-full-960.webp', w1600: 'assets/brand/logo-full-1600.webp', jpg: 'assets/brand/logo-full-960.jpg', w: 1024, h: 1024 },
+  wordmark: { band: 'assets/brand/wordmark.webp', name: 'assets/brand/wordmark-name.webp', tag: 'assets/brand/wordmark-tag.webp' },
+  capabilities: ['Invoices', 'Promo images', 'Video clips', 'Business cards', 'QR codes', 'Smart notes', 'Auto Post', 'Health check', 'Patois understood', 'Works offline'],
+};
+
+/* =====================================================================================
+   Date helpers (America/Jamaica, UTC-5 all year). Calendar dates are 'YYYY-MM-DD' strings.
+   ===================================================================================== */
+const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
+/** Parts of a moment in Jamaica time. */
+export function jaParts(date = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short',
+  }).formatToParts(date).map(x => [x.type, x.value]));
+  const hh = Number(p.hour) % 24, mm = Number(p.minute);
+  const iso = `${p.year}-${p.month}-${p.day}`;
+  return { iso, y: Number(p.year), m: Number(p.month), d: Number(p.day), hh, mm, wd: DAY_KEYS.indexOf(p.weekday.toLowerCase().slice(0, 3)), time: `${String(hh).padStart(2, '0')}:${p.minute}` };
+}
+export const jaToday = () => jaParts().iso;
+const toUTC = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, 12)); };
+const fromUTC = dt => dt.toISOString().slice(0, 10);
+export function addDays(iso, n) { const dt = toUTC(iso); dt.setUTCDate(dt.getUTCDate() + n); return fromUTC(dt); }
+export function daysAgo(n, from = jaToday()) { return addDays(from, -n); }
+export function daysAhead(n, from = jaToday()) { return addDays(from, n); }
+export function weekday(iso) { return toUTC(iso).getUTCDay(); }               // 0 = Sunday
+export function mondayOf(iso = jaToday()) { const wd = weekday(iso); return addDays(iso, wd === 0 ? -6 : 1 - wd); }
+export function weekDays(iso = jaToday()) { const mon = mondayOf(iso); return Array.from({ length: 7 }, (_, i) => addDays(mon, i)); }
+export function daysBetween(a, b) { return Math.round((toUTC(b) - toUTC(a)) / 864e5); }
+
+/** fmtDate('2026-12-02') → "Wed 2 Dec"; pass Intl options to change it. */
+export function fmtDate(iso, opts = { weekday: 'short', day: 'numeric', month: 'short' }) {
+  if (!iso) return '';
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...opts }).format(toUTC(iso));
+}
+/** "WEDNESDAY · 2 DECEMBER" for hero eyebrows (today in Jamaica by default). */
+export function eyebrowDate(iso = jaToday()) {
+  const d = toUTC(iso);
+  const wd = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long' }).format(d);
+  const dm = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(d);
+  return `${wd} · ${dm}`.toUpperCase();
+}
+/** "Today", "Yesterday", "3 days ago", or a date. */
+export function relDay(iso, today = jaToday()) {
+  const n = daysBetween(iso, today);
+  if (n === 0) return 'Today'; if (n === 1) return 'Yesterday'; if (n === -1) return 'Tomorrow';
+  if (n > 1 && n < 7) return `${n} days ago`;
+  return fmtDate(iso);
+}
+/** Time of day in Jamaica → greeting for the Home hero: { part, word }.  word is Conroy's warm form. */
+export function greeting(date = new Date()) {
+  const h = jaParts(date).hh;
+  if (h < 12) return { part: 'morning', word: "Mornin'" };
+  if (h < 17) return { part: 'afternoon', word: 'Afternoon' };
+  return { part: 'evening', word: "Evenin'" };
+}
+/** "14:00" → "2pm", "09:30" → "9:30am". */
+export function fmtTime(hhmm) {
+  if (!hhmm) return '';
+  const [h, m] = hhmm.split(':').map(Number), ap = h >= 12 ? 'pm' : 'am', h12 = h % 12 || 12;
+  return m ? `${h12}:${String(m).padStart(2, '0')}${ap}` : `${h12}${ap}`;
+}
+/** Open now? From weekly hours like DEMO.hours, in Jamaica time.
+ *  → { open, label, todayKey }   e.g. { open:true, label:'Open now · closes 6pm' } */
+export function openNow(hours = DEMO.hours, date = new Date()) {
+  const p = jaParts(date), key = DAY_KEYS[p.wd], now = p.time;
+  const slot = (hours[key] || []).find(([a, b]) => now >= a && now < b);
+  if (slot) return { open: true, label: `Open now · closes ${fmtTime(slot[1])}`, todayKey: key };
+  const later = (hours[key] || []).find(([a]) => now < a);
+  if (later) return { open: false, label: `Closed · opens ${fmtTime(later[0])}`, todayKey: key };
+  for (let i = 1; i <= 7; i++) {
+    const k = DAY_KEYS[(p.wd + i) % 7], s = (hours[k] || [])[0];
+    if (s) { const name = i === 1 ? 'tomorrow' : k[0].toUpperCase() + k.slice(1); return { open: false, label: `Closed · opens ${name} ${fmtTime(s[0])}`, todayKey: key }; }
+  }
+  return { open: false, label: 'Closed', todayKey: key };
+}
+export const DAY_NAMES = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
+export const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+
+/* =====================================================================================
+   Money: "J$4,500" for JMD (no decimals unless needed), "US$9" for USD. Use .tnum in the UI.
+   ===================================================================================== */
+const fmtN = (n, dp) => new Intl.NumberFormat('en-JM', { minimumFractionDigits: dp, maximumFractionDigits: dp }).format(n);
+export function jmd(n) { const dp = Math.round(n) === n ? 0 : 2; return `J$${fmtN(n, dp)}`; }
+export function usd(n) { const dp = Math.round(n) === n ? 0 : 2; return `US$${fmtN(n, dp)}`; }
+export function money(n, cur = 'JMD') { return cur === 'USD' ? usd(n) : jmd(n); }
+export function lineTotal(item) { return (Number(item.qty) || 0) * (Number(item.price) || 0); }
+export function invoiceTotal(inv) { return (inv.items || []).reduce((s, it) => s + lineTotal(it), 0); }
+export const findInvoice = id => DEMO.invoices.find(i => i.id === id);
+export const findLibrary = id => DEMO.library.find(i => i.id === id);
+export const findService = id => DEMO.services.find(s => s.id === id);
+
+// Built last: buildDemo() uses the helpers above.
+export const DEMO = buildDemo();

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Silk Press Sunday (sample promo, Tasha's Beauty Salon)</title>
+<!-- Rendered by tools/render_samples.js at 1080x1350 (?square=1 gives 1080x1080). Sample output Conroy "made" for the demo salon. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--w:1080px;--h:1350px;--champagne:#F6E3C4;--rose:#E7A98E;--gold-hi:#F7DC9C;--gold:#E2B85E;--gold-deep:#9C6B34;--plum:#1B0D15;--text:#FBF3EA}
+  html,body{width:var(--w);height:var(--h);background:var(--plum);overflow:hidden}
+  body{font-family:Manrope,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased}
+  .poster{position:relative;width:var(--w);height:var(--h);overflow:hidden;
+    background:
+      radial-gradient(60% 45% at 78% 22%,rgba(231,169,142,.42),transparent 70%),
+      radial-gradient(55% 40% at 12% 62%,rgba(156,107,52,.32),transparent 70%),
+      radial-gradient(90% 60% at 50% 110%,rgba(110,32,64,.55),transparent 70%),
+      linear-gradient(170deg,#2A1220 0%,#1B0D15 48%,#120910 100%)}
+  svg.silk{position:absolute;inset:0;width:100%;height:100%}
+  .orb{position:absolute;border-radius:50%;filter:blur(2px)}
+  .grain{position:absolute;inset:0;opacity:.07;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .frame{position:absolute;inset:34px;border:1.5px solid rgba(247,220,156,.28);border-radius:28px;pointer-events:none}
+  .top{position:absolute;left:84px;right:84px;top:86px;display:flex;align-items:center;gap:22px}
+  .top .rule{flex:1;height:1.5px;background:linear-gradient(90deg,rgba(247,220,156,.7),rgba(247,220,156,0))}
+  .salon{font:700 25px/1 Manrope;letter-spacing:.42em;text-transform:uppercase;color:var(--champagne)}
+  .copy{position:absolute;left:84px;right:84px;bottom:118px}
+  .eyebrow{font:800 24px/1 Manrope;letter-spacing:.38em;text-transform:uppercase;color:var(--rose);margin-bottom:34px;display:flex;align-items:center;gap:18px}
+  .eyebrow i{display:block;width:56px;height:2px;background:var(--rose)}
+  h1{font:800 172px/.9 Cinzel,serif;letter-spacing:-.005em;text-transform:uppercase;color:var(--text);
+    text-shadow:0 10px 40px rgba(0,0,0,.45)}
+  h1 span{display:block}
+  .gold{background:linear-gradient(100deg,#FFF1C9 0%,var(--gold-hi) 18%,var(--gold) 42%,var(--gold-deep) 68%,var(--gold-hi) 88%,#FFF1C9 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 8px 26px rgba(226,184,94,.35))}
+  .line{margin-top:40px;font:600 34px/1.35 Manrope;color:rgba(251,243,234,.88);max-width:640px}
+  .meta{margin-top:44px;display:flex;align-items:center;gap:26px;font:700 26px/1 Manrope;letter-spacing:.06em;color:var(--champagne)}
+  .meta .dot{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+  .tag{position:absolute;right:84px;top:250px;width:250px;height:250px;border-radius:50%;display:grid;place-items:center;text-align:center;
+    background:radial-gradient(circle at 34% 28%,#FFF4D6 0%,#F3D58C 30%,#E2B85E 56%,#9C6B34 100%);color:#1B0D15;transform:rotate(-10deg);
+    box-shadow:0 26px 60px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.6),inset 0 -6px 14px rgba(90,50,20,.35)}
+  .tag::before{content:"";position:absolute;inset:12px;border-radius:50%;border:2px dashed rgba(27,13,21,.38)}
+  .tag small{display:block;font:800 17px/1 Manrope;letter-spacing:.3em;text-transform:uppercase;margin-bottom:12px}
+  .tag b{display:block;font:800 36px/1.05 Cinzel,serif;letter-spacing:.02em}
+  .foot{position:absolute;left:84px;right:84px;bottom:66px;display:flex;justify-content:space-between;align-items:center;font:600 20px/1 Manrope;letter-spacing:.16em;text-transform:uppercase;color:rgba(246,227,196,.62)}
+  /* square */
+  body.square{--h:1080px}
+  body.square .top{top:76px}
+  body.square h1{font-size:150px}
+  body.square .copy{bottom:104px}
+  body.square .eyebrow{margin-bottom:26px}
+  body.square .line{margin-top:30px;font-size:30px;max-width:560px}
+  body.square .meta{display:none}
+  body.square .tag{right:78px;top:150px;width:220px;height:220px}
+  body.square .tag b{font-size:32px}
+  body.square .foot{bottom:58px}
+</style>
+</head>
+<body>
+<div class="poster">
+  <div class="orb" style="width:340px;height:340px;right:-60px;top:120px;background:radial-gradient(circle,rgba(255,236,206,.30),transparent 70%)"></div>
+  <div class="orb" style="width:220px;height:220px;left:120px;top:300px;background:radial-gradient(circle,rgba(231,169,142,.22),transparent 70%)"></div>
+  <svg class="silk" id="silk" viewBox="0 0 1080 1350" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="grain"></div>
+  <div class="frame"></div>
+
+  <div class="top"><span class="salon">Tasha's Beauty Salon</span><span class="rule"></span></div>
+
+  <div class="tag"><div><small>From</small><b>[YOUR<br>PRICE]</b></div></div>
+
+  <div class="copy">
+    <p class="eyebrow"><i></i>Sundays are for you</p>
+    <h1><span>Silk</span><span class="gold l2">Press</span> <span>Sunday.</span></h1>
+    <p class="line">Sleek, shiny, swing-ready hair. Book your Sunday chair.</p>
+    <p class="meta"><span>Sundays 10am to 4pm</span><span class="dot"></span><span>Book on WhatsApp</span></p>
+  </div>
+  <div class="foot"><span>Kingston</span><span>Sample promo</span></div>
+</div>
+<script>
+  // Silk: two satin ribbons made of many thin curves whose control points drift together.
+  const square = new URLSearchParams(location.search).has('square');
+  if (square) { document.body.classList.add('square'); document.getElementById('silk').setAttribute('viewBox', '0 0 1080 1080'); }
+  const H = square ? 1080 : 1350, svg = document.getElementById('silk'), NS = 'http://www.w3.org/2000/svg';
+  const defs = document.createElementNS(NS, 'defs');
+  defs.innerHTML = `
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#9C6B34" stop-opacity="0"/><stop offset=".25" stop-color="#E7A98E"/>
+      <stop offset=".55" stop-color="#FFF1D6"/><stop offset=".8" stop-color="#E2B85E"/><stop offset="1" stop-color="#9C6B34" stop-opacity="0"/></linearGradient>
+    <linearGradient id="g2" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#6E2040" stop-opacity="0"/><stop offset=".35" stop-color="#C77E86"/>
+      <stop offset=".65" stop-color="#F6E3C4"/><stop offset="1" stop-color="#E2B85E" stop-opacity="0"/></linearGradient>`;
+  svg.appendChild(defs);
+  function ribbon(n, f, grad, width, op) {
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1), p = f(t), path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', `M${p[0]} ${p[1]} C${p[2]} ${p[3]} ${p[4]} ${p[5]} ${p[6]} ${p[7]}`);
+      path.setAttribute('fill', 'none'); path.setAttribute('stroke', `url(#${grad})`);
+      path.setAttribute('stroke-width', width); path.setAttribute('opacity', (op * (0.35 + 0.65 * Math.sin(Math.PI * t))).toFixed(3));
+      svg.appendChild(path);
+    }
+  }
+  const k = H / 1350;
+  ribbon(90, t => [-120, (250 + 120 * t) * k, 260, (40 + 520 * t) * k, 720, (820 - 560 * t) * k, 1220, (180 + 260 * t) * k], 'g1', 1.4, .85);
+  ribbon(70, t => [-80, (700 + 90 * t) * k, 300, (380 + 300 * t) * k, 640, (940 - 260 * t) * k, 1180, (520 - 140 * t) * k], 'g2', 1.1, .55);
+</script>
+</body>
+</html>

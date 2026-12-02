@@ -1,0 +1,92 @@
+/* #qr · QR Codes. Owned by the tools builder. Every rule is scoped under .v-qr.
+   A lit gold viewfinder holds the live code (a scan beam resolves it on entry and sweeps on each change);
+   controls: ARIA tabs (WhatsApp · Link · Text), colour, caption; Download (PNG · SVG · PDF sign). */
+
+/* ---------------------------------------------------------------- hero */
+.v-qr .qr-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:12px;container-type:inline-size;
+  padding:clamp(6px,2.6vw,24px) 0 clamp(10px,2.4vw,22px)}
+.v-qr .qr-hero__glow{position:absolute;z-index:-1;top:calc(-1 * (var(--topbar-h) + 8px));left:calc(var(--pad) * -1);right:calc(var(--pad) * -1);height:520px;pointer-events:none;overflow:hidden}
+.v-qr .qr-hero__glow .ambient{inset:0 -10% auto;height:100%}
+.v-qr .qr-hero__eyes{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.v-qr .qr-title{--em:10;--hmax:3.4rem;font-size:min(var(--hmax),calc(100cqi / var(--em)));line-height:1.03;white-space:nowrap}
+.v-qr .qr-title .mask{padding-bottom:.08em;margin-bottom:-.08em}
+.v-qr .qr-title .gold{filter:none}
+.v-qr .qr-hero.is-in .qr-title .mask>span{transform:none}
+.v-qr .qr-hero.is-in .qr-title .mask+.mask>span{transition-delay:.12s}
+.v-qr .qr-lede{max-width:50ch;color:var(--muted);font-size:1.0625rem;line-height:1.55;opacity:0;transform:translate3d(0,8px,0);
+  transition:opacity .6s var(--ease) .28s,transform .7s var(--ease) .28s}
+.v-qr .qr-hero.is-in .qr-lede{opacity:1;transform:none}
+@media (min-width:1024px){.v-qr .qr-title{--hmax:4.1rem}.v-qr .qr-lede{font-size:1.1875rem}}
+
+/* ---------------------------------------------------------------- layout */
+.v-qr .qr-layout{display:flex;flex-direction:column;gap:clamp(18px,3vw,26px)}
+.v-qr .qr-controls{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (min-width:1024px){
+  .v-qr .qr-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"ctl stage";align-items:start;gap:clamp(28px,3.4vw,52px)}
+  .v-qr .qr-controls{grid-area:ctl}
+  .v-qr .qr-stagecol{grid-area:stage;position:sticky;top:calc(var(--topbar-h) + var(--safe-t) + 8px)}
+}
+
+/* ---------------------------------------------------------------- the viewfinder (inks are sample artwork colours) */
+.v-qr .qp{--qr-light:#FFFFFF;position:relative;isolation:isolate;margin:0;display:flex;flex-direction:column;align-items:center;gap:16px;padding:8px 0 4px}
+.v-qr .qp[data-ink="gold"]{--qr-light:#FFF8E8}
+.v-qr .qp::before{content:"";position:absolute;inset:-8% -14% 6%;z-index:-1;pointer-events:none;
+  background:radial-gradient(42% 40% at 50% 44%,rgba(226,184,94,.28),transparent 70%),radial-gradient(24% 22% at 50% 44%,rgba(255,246,224,.12),transparent 70%)}
+body.day .v-qr .qp::before{background:radial-gradient(42% 40% at 50% 44%,rgba(201,160,78,.3),transparent 70%)}
+.v-qr .qp__frame{position:relative;width:min(80vw,330px);aspect-ratio:1;padding:20px}
+@media (min-width:1024px){.v-qr .qp__frame{width:min(100%,420px);padding:24px}}
+.v-qr .qp__plate{position:relative;width:100%;height:100%;padding:8%;border-radius:24px;background:var(--qr-light);
+  box-shadow:0 34px 70px -28px rgba(0,0,0,.8),0 0 0 1px rgba(226,184,94,.4),0 0 70px -16px rgba(226,184,94,.45);
+  transition:opacity .6s var(--ease),transform .8s var(--spring),background-color var(--med)}
+body.day .v-qr .qp__plate{box-shadow:0 30px 60px -28px rgba(40,32,20,.45),0 0 0 1px rgba(138,95,46,.35),0 0 60px -18px rgba(201,160,78,.5)}
+.v-qr .qp__code{width:100%;height:100%;transition:opacity var(--med),filter var(--med)}
+.v-qr .qp__code svg{display:block;width:100%;height:100%}
+.v-qr .qp__corner{position:absolute;width:20%;aspect-ratio:1;border:3px solid var(--gold-hi);pointer-events:none;
+  filter:drop-shadow(0 0 8px rgba(226,184,94,.6));transition:transform .8s var(--spring),opacity .5s var(--ease)}
+body.day .v-qr .qp__corner{border-color:var(--gold-text);filter:none}
+.v-qr .qp__corner--tl{left:0;top:0;border-right:0;border-bottom:0;border-top-left-radius:22px}
+.v-qr .qp__corner--tr{right:0;top:0;border-left:0;border-bottom:0;border-top-right-radius:22px}
+.v-qr .qp__corner--bl{left:0;bottom:0;border-right:0;border-top:0;border-bottom-left-radius:22px}
+.v-qr .qp__corner--br{right:0;bottom:0;border-left:0;border-top:0;border-bottom-right-radius:22px}
+.v-qr .qp__beam{position:absolute;left:12px;right:12px;top:20px;height:3px;border-radius:3px;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,transparent,#F3D58C 15%,#FFF6E0 50%,#F3D58C 85%,transparent);box-shadow:0 0 24px 6px rgba(243,213,140,.5)}
+.v-qr .qp__err{position:absolute;inset:8%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#16151C;font-weight:700}
+.v-qr .qp__err svg{width:30px;height:30px;color:#8A5F2E}
+.v-qr .qp.is-error .qp__code{opacity:.08;filter:blur(3px)}
+.v-qr .qp__cap{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:min(100%,420px);text-align:center;transition:opacity .6s var(--ease),transform .7s var(--ease)}
+.v-qr .qp__label{font:700 clamp(1.05rem,3.6vw,1.35rem)/1.2 var(--font-display);letter-spacing:.1em;text-transform:uppercase;color:var(--gold-hi);text-wrap:balance}
+body.day .v-qr .qp__label{color:var(--gold-text)}
+.v-qr .qp__opens{min-height:1.5em;font-size:var(--small);color:var(--muted);overflow-wrap:anywhere}
+
+/* the one orchestrated moment: the viewfinder opens, the beam sweeps down and the code resolves under it */
+.v-qr .qp.is-pre .qp__corner{opacity:0}
+.v-qr .qp.is-pre .qp__corner--tl{transform:translate(-16px,-16px) scale(.7)}
+.v-qr .qp.is-pre .qp__corner--tr{transform:translate(16px,-16px) scale(.7)}
+.v-qr .qp.is-pre .qp__corner--bl{transform:translate(-16px,16px) scale(.7)}
+.v-qr .qp.is-pre .qp__corner--br{transform:translate(16px,16px) scale(.7)}
+.v-qr .qp.is-pre .qp__plate{opacity:0;transform:scale(.9)}
+.v-qr .qp.is-pre .qp__code{clip-path:inset(0 0 100% 0)}
+.v-qr .qp.is-pre .qp__cap{opacity:0;transform:translate3d(0,10px,0)}
+.v-qr .qp.is-in .qp__code{animation:qrReveal 1.15s cubic-bezier(.45,0,.2,1) .4s both}
+.v-qr .qp.is-in .qp__beam{animation:qrBeam 1.15s cubic-bezier(.45,0,.2,1) .4s both}
+.v-qr .qp.is-in .qp__cap{transition-delay:1.05s}
+@keyframes qrReveal{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes qrBeam{0%{top:24px;opacity:0}12%{opacity:1}85%{opacity:1}100%{top:calc(100% - 26px);opacity:0}}
+/* every change: a quick beam pass and the code settles */
+.v-qr .qp.is-swap .qp__code{animation:qrSwap .5s var(--ease) both}
+.v-qr .qp.is-swap .qp__beam{animation:qrBeam .7s var(--ease) both}
+@keyframes qrSwap{from{opacity:.35;transform:scale(.985)}to{opacity:1;transform:none}}
+
+/* ---------------------------------------------------------------- controls */
+.v-qr .qr-make,.v-qr .qr-look{display:flex;flex-direction:column;gap:18px}
+.v-qr .qr-h{font:800 1.125rem/1.25 var(--font-body)}
+.v-qr .qr-tabs .tab{flex:1 1 0}
+.v-qr .qr-panel{display:flex;flex-direction:column;gap:16px}
+.v-qr .qr-panel .label .muted{font-weight:600}
+.v-qr .qr-swatch{width:20px;height:20px;flex:none;border-radius:50%;background:linear-gradient(135deg,var(--d) 0 50%,var(--l) 50% 100%);
+  box-shadow:0 0 0 1px var(--line-strong)}
+.v-qr .qr-actions{display:grid;gap:10px}
+.v-qr .qr-dl .dl__tag{background:rgba(12,13,19,.14)}
+@media (min-width:640px){.v-qr .qr-actions{grid-template-columns:1.25fr 1fr}}
+@media (max-width:380px){.v-qr .qr-dl .dl__tag{display:none}}
+@media (max-width:480px){.v-qr .qr-look .chips{gap:6px}.v-qr .qr-look .chip{padding:0 12px;gap:8px}}

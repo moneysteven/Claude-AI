@@ -1,0 +1,184 @@
+/* #autopost · Auto Post. Owned by the autopost builder. Every rule is scoped under .v-autopost
+   (the New post sheet carries .v-autopost too, so its rules stay scoped).
+   Look: a week strip of day tiles with gold dots, a gold "circuit" timeline (a trace with a node per day, like the
+   engraving on the logo's C), drafts as raised cards, and Conroy's idea in a neural card. */
+
+/* ---------------------------------------------------------------- header */
+.v-autopost .ap-head{position:relative;isolation:isolate;display:grid;gap:22px;padding:clamp(10px,3vw,28px) 0 clamp(22px,3.4vw,34px)}
+.v-autopost .ap-head .ambient{inset:-40% -25% auto;height:460px}
+.v-autopost .ap-head__copy{display:flex;flex-direction:column;gap:14px;min-width:0}
+.v-autopost .ap-title{font-size:clamp(2.3rem,8.4vw,4.4rem);line-height:.98}
+.v-autopost .ap-lede{color:var(--muted);max-width:46ch;font-size:clamp(1rem,1.5vw,1.125rem)}
+.v-autopost .ap-head__side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.v-autopost .ap-stats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.v-autopost .ap-stat{display:flex;flex-direction:column;gap:6px;padding:14px 14px 12px;border-radius:18px;background:var(--sheen),var(--char);border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 var(--hi),var(--shadow-sm)}
+.v-autopost .ap-stat .num{font-size:clamp(1.75rem,5vw,2.25rem);color:var(--text)}
+.v-autopost .ap-stat:first-child .num{color:var(--gold-hi)}
+body.day .v-autopost .ap-stat:first-child .num{color:var(--gold-text)}
+.v-autopost .ap-stat--idea .num{color:var(--electric)}
+.v-autopost .ap-stat__l{font:700 .8125rem/1.2 var(--font-body);color:var(--muted)}
+.v-autopost .ap-new--top{display:none}
+@media (min-width:1024px){
+  .v-autopost .ap-head{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:40px}
+  .v-autopost .ap-head__side{align-items:stretch;width:420px}
+  .v-autopost .ap-new--top{display:inline-flex}
+}
+
+/* ---------------------------------------------------------------- week strip */
+.v-autopost .ap-weekwrap{display:flex;flex-direction:column;gap:12px;margin-bottom:clamp(26px,4.4vw,44px)}
+.v-autopost .ap-weekhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.v-autopost .ap-legend{display:flex;gap:14px;font:700 .8125rem/1 var(--font-body);color:var(--muted)}
+.v-autopost .ap-legend span{display:inline-flex;align-items:center;gap:6px}
+.v-autopost .ap-week{display:grid;grid-template-columns:repeat(7,minmax(44px,1fr));gap:5px;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--pad) * -1);padding:2px var(--pad) 10px}
+.v-autopost .ap-week::-webkit-scrollbar{display:none}
+.v-autopost .ap-day{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;min-height:86px;padding:11px 2px 10px;border-radius:16px;
+  background:var(--sheen),var(--char);border:1px solid var(--line);color:var(--text);box-shadow:inset 0 1px 0 var(--hi);
+  transition:transform var(--med) var(--spring),border-color var(--fast),background-color var(--fast),box-shadow var(--med) var(--ease)}
+.v-autopost .ap-day:hover{border-color:var(--gold-line);transform:translateY(-2px)}
+.v-autopost .ap-day:active,.v-autopost .ap-day.is-pressed{transform:scale(.97)}
+.v-autopost .ap-day:focus-visible{border-radius:16px}
+.v-autopost .ap-day__name{font:800 .8125rem/1 var(--font-body);color:var(--muted);letter-spacing:.02em;white-space:nowrap}
+.v-autopost .ap-day__num{font:800 1.375rem/1 var(--font-body);letter-spacing:-.02em}
+.v-autopost .ap-day__dots{display:flex;align-items:center;justify-content:center;gap:4px;min-height:8px}
+.v-autopost .ap-dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;background:var(--metal);box-shadow:0 0 8px rgba(226,184,94,.6)}
+.v-autopost .ap-dot--idea{background:transparent;box-shadow:inset 0 0 0 1.6px var(--electric),0 0 9px rgba(79,180,255,.55)}
+.v-autopost .ap-dash{display:inline-block;width:10px;height:2px;border-radius:2px;background:var(--line-strong)}
+.v-autopost .ap-day.is-today{border-color:var(--gold-line)}
+.v-autopost .ap-day.is-today .ap-day__name{color:var(--gold-text)}
+.v-autopost .ap-day.is-closed{background:transparent;box-shadow:none;border-style:dashed}
+.v-autopost .ap-day.is-closed .ap-day__num{color:var(--muted)}
+.v-autopost .ap-day[aria-pressed="true"]{border-color:var(--gold);background:linear-gradient(180deg,rgba(243,213,140,.18),rgba(226,184,94,.05)),var(--char-2);
+  box-shadow:inset 0 1px 0 var(--hi),0 12px 28px -12px rgba(226,184,94,.7)}
+.v-autopost .ap-day[aria-pressed="true"]::after{content:"";position:absolute;left:50%;bottom:-6px;width:24px;height:3px;border-radius:3px;transform:translateX(-50%);
+  background:var(--metal);box-shadow:var(--glow-gold)}
+.v-autopost .ap-day__list{display:none}
+@media (min-width:768px){
+  .v-autopost .ap-week{gap:10px;margin-inline:0;padding-inline:0;overflow:visible}
+  .v-autopost .ap-day{align-items:flex-start;gap:8px;min-height:128px;padding:14px 14px 12px;border-radius:18px;text-align:left}
+  .v-autopost .ap-day__num{font-size:1.75rem}
+  .v-autopost .ap-day__dots{position:absolute;right:14px;top:16px}
+  .v-autopost .ap-day__list{display:flex;flex-direction:column;gap:5px;margin-top:auto;font:700 .8125rem/1.3 var(--font-body);color:var(--text)}
+  .v-autopost .ap-day__list>span:not(.ap-day__none){display:flex;flex-direction:column;gap:2px;padding:5px 8px;border-radius:9px;background:var(--gold-soft);color:var(--text);font-weight:600;line-height:1.25}
+  .v-autopost .ap-day__list b{color:var(--gold-hi);font-weight:800}
+  body.day .v-autopost .ap-day__list b{color:var(--gold-text)}
+  .v-autopost .ap-day__none{color:var(--muted)}
+}
+
+/* ---------------------------------------------------------------- layout */
+.v-autopost .ap-grid{display:grid;gap:clamp(30px,4.4vw,44px)}
+.v-autopost .ap-main,.v-autopost .ap-aside{min-width:0}
+.v-autopost .ap-aside{display:flex;flex-direction:column;gap:clamp(30px,4vw,36px)}
+.v-autopost .ap-aside>[data-idea]:empty{display:none}
+@media (min-width:1024px){
+  .v-autopost .ap-grid{grid-template-columns:minmax(0,1.3fr) minmax(330px,.92fr);align-items:start;gap:40px}
+}
+
+/* ---------------------------------------------------------------- the circuit timeline */
+.v-autopost .ap-tl{position:relative;list-style:none;margin:0;padding:0 0 0 30px;display:flex;flex-direction:column;gap:26px}
+.v-autopost .ap-tl::before{content:"";position:absolute;left:9px;top:10px;bottom:24px;width:2px;border-radius:2px;transform-origin:top;
+  background:linear-gradient(var(--gold-hi),var(--gold) 40%,var(--gold-deep) 80%,transparent)}
+.v-autopost .ap-tl__group{position:relative}
+.v-autopost .ap-tl__date{position:relative;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 12px;font:800 1.125rem/1.2 var(--font-body);letter-spacing:-.01em}
+.v-autopost .ap-tl__node{position:absolute;left:-28px;top:1px;width:18px;height:18px;border-radius:50%;background:var(--ink);
+  box-shadow:inset 0 0 0 2px var(--gold),0 0 0 4px var(--ink),0 0 16px rgba(226,184,94,.55)}
+.v-autopost .ap-tl__node::after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--metal)}
+.v-autopost .ap-tl__sub{font:700 .875rem/1.2 var(--font-body);color:var(--muted)}
+.v-autopost .ap-tl__posts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+
+/* post card */
+.v-autopost .ap-post{position:relative;display:flex;gap:14px;padding:12px;border-radius:20px;background:var(--sheen),var(--char);border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 var(--hi),var(--shadow-sm);transition:border-color var(--fast),transform var(--med) var(--ease)}
+.v-autopost .ap-post:hover{border-color:var(--gold-line)}
+.v-autopost .ap-post::before{content:"";position:absolute;left:-21px;top:38px;width:20px;height:2px;background:linear-gradient(90deg,var(--gold),var(--gold-line))}
+.v-autopost .ap-post::after{content:"";position:absolute;left:-23px;top:35px;width:8px;height:8px;border-radius:50%;background:var(--ink);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.v-autopost .ap-media{position:relative;flex:none;align-self:flex-start;width:78px;aspect-ratio:var(--ar,4/5);border-radius:12px;overflow:hidden;background:var(--char-3);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 10px 24px -12px rgba(0,0,0,.7)}
+.v-autopost .ap-media img{width:100%;height:100%;object-fit:cover}
+.v-autopost .ap-media--lg{width:100px}
+.v-autopost .ap-media__badge{position:absolute;left:5px;bottom:5px;display:inline-flex;align-items:center;gap:3px;padding:4px 7px 4px 5px;border-radius:var(--radius-pill);
+  background:rgba(12,13,19,.8);color:#F5F3EE;font:800 .8125rem/1 var(--font-body)}
+.v-autopost .ap-media__badge svg{width:13px;height:13px}
+.v-autopost .ap-post__body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.v-autopost .ap-post__meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.v-autopost .ap-post__time{font:800 1.0625rem/1 var(--font-body);color:var(--text)}
+.v-autopost .ap-plat{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:var(--radius-pill);background:var(--char-3);border:1px solid var(--line);
+  font:700 .8125rem/1 var(--font-body);color:var(--text);white-space:nowrap}
+.v-autopost .ap-post__cap{font-size:.9375rem;line-height:1.45;color:var(--text);display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.v-autopost .ap-post__acts{display:flex;justify-content:flex-end;gap:2px;margin:2px -4px -4px 0}
+.v-autopost .ap-post__acts .btn--quiet{color:var(--muted)}
+.v-autopost .ap-post__acts .btn--quiet:hover{color:var(--text);background:var(--char-3)}
+.v-autopost .ap-dl{color:var(--gold-text);background:var(--gold-soft);border-color:var(--gold-line)}
+.v-autopost .ap-ph{padding:0 4px;border-radius:6px;background:var(--gold-soft);color:var(--gold-hi);font-weight:700}
+body.day .v-autopost .ap-ph{color:var(--gold-text)}
+@media (min-width:640px){.v-autopost .ap-post{padding:14px 14px 12px}.v-autopost .ap-media{width:92px}.v-autopost .ap-media--lg{width:112px}}
+
+/* empty states */
+.v-autopost .ap-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 20px;text-align:center;color:var(--muted)}
+.v-autopost .ap-empty .display{color:var(--text)}
+.v-autopost .ap-empty p{max-width:40ch}
+.v-autopost .ap-empty--sm{padding:20px}
+
+/* ---------------------------------------------------------------- Conroy's idea */
+.v-autopost .ap-idea{display:flex;flex-direction:column;gap:14px}
+.v-autopost .ap-idea__head{display:flex;align-items:center;gap:14px}
+.v-autopost .ap-idea__head conroy-mark{margin:4px}
+.v-autopost .ap-idea__title{margin-top:6px;font:800 1.375rem/1.2 var(--font-body);letter-spacing:-.01em}
+.v-autopost .ap-idea__text{color:var(--muted);line-height:1.5}
+.v-autopost .ap-idea__acts{display:flex;flex-wrap:wrap;gap:8px}
+.v-autopost .ap-idea.is-done .ap-idea__title{color:var(--text)}
+.v-autopost .ap-idea [aria-disabled="true"]{opacity:.6;cursor:progress}
+
+/* ---------------------------------------------------------------- drafts */
+.v-autopost .ap-drafts .section-head{margin-bottom:14px}
+.v-autopost .ap-drafts__list{display:flex;flex-direction:column;gap:14px}
+.v-autopost .ap-draft{position:relative;display:flex;flex-direction:column;gap:14px;padding:16px}
+.v-autopost .ap-draft__row{display:flex;gap:14px}
+.v-autopost .ap-draft__body{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.v-autopost .ap-draft__tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-right:40px}
+.v-autopost .ap-draft__cap{font-size:.9688rem;line-height:1.5}
+.v-autopost .ap-draft__when{display:flex;align-items:center;gap:6px;font:700 .875rem/1.3 var(--font-body);color:var(--muted)}
+.v-autopost .ap-draft__when svg{color:var(--gold-text);flex:none}
+.v-autopost .ap-draft__acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.v-autopost .ap-draft__acts .btn{flex:1 1 auto}
+.v-autopost .ap-draft__copy{position:absolute;top:8px;right:8px;color:var(--muted)}
+.v-autopost .ap-draft__copy:hover{color:var(--text);background:var(--char-3)}
+
+/* a new or changed post: a gold glint */
+.v-autopost .is-new{animation:apGlint 2.4s var(--ease) both}
+@keyframes apGlint{0%{box-shadow:0 0 0 0 rgba(226,184,94,0)}18%{box-shadow:0 0 0 2px rgba(243,213,140,.9),0 0 40px rgba(226,184,94,.45)}100%{box-shadow:inset 0 1px 0 var(--hi),var(--shadow-sm)}}
+
+/* ---------------------------------------------------------------- phone dock: New post in thumb reach */
+.v-autopost .ap-dock{position:sticky;z-index:5;bottom:calc(var(--tabbar-h) + 22px + var(--safe-b));margin-top:30px}
+.v-autopost .ap-dock .btn{box-shadow:inset 0 1px 0 rgba(255,250,232,.75),inset 0 -3px 8px rgba(92,56,18,.35),0 18px 40px -12px rgba(0,0,0,.8),0 14px 34px -14px rgba(226,184,94,.75)}
+@media (min-width:1024px){.v-autopost .ap-dock{display:none}}
+
+/* ---------------------------------------------------------------- the New post sheet (scoped: the sheet has .v-autopost) */
+.v-autopost.apc-sheet .apc-media{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px}
+.v-autopost.apc-sheet .apc-opt{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:44px;padding:8px 8px 10px;border-radius:16px;background:var(--char);
+  border:1px solid var(--line-strong);color:var(--text);font:700 .8125rem/1.2 var(--font-body);text-align:center;transition:border-color var(--fast),background-color var(--fast),transform var(--fast)}
+body.day .v-autopost.apc-sheet .apc-opt{background:var(--char-3)}
+.v-autopost.apc-sheet .apc-opt img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;background:var(--char-3)}
+.v-autopost.apc-sheet .apc-opt:hover{border-color:var(--gold-line)}
+.v-autopost.apc-sheet .apc-opt:focus-visible{border-radius:16px}
+.v-autopost.apc-sheet .apc-opt[aria-checked="true"]{border-color:var(--gold);background:var(--gold-soft);box-shadow:0 0 0 1px var(--gold),0 10px 24px -12px rgba(226,184,94,.7)}
+.v-autopost.apc-sheet .apc-caphead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.v-autopost.apc-sheet .apc-when{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.v-autopost.apc-sheet .textarea[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 4px var(--danger-soft)}
+.v-autopost.apc-sheet .small svg{display:inline-block;vertical-align:-3px;margin-right:4px;color:var(--gold-text)}
+
+/* ---------------------------------------------------------------- the entrance (one orchestrated moment) */
+html.js .v-autopost:not(.is-live) .ap-day,html.js .v-autopost:not(.is-live) .ap-stat{opacity:0}
+.v-autopost.is-live:not(.is-settled) .ap-day{animation:apRise .6s var(--ease) both;animation-delay:calc(var(--i,0) * 40ms)}
+.v-autopost.is-live:not(.is-settled) .ap-stat{animation:apRise .6s var(--ease) both}
+.v-autopost.is-live:not(.is-settled) .ap-stat:nth-child(2){animation-delay:.04s}
+.v-autopost.is-live:not(.is-settled) .ap-stat:nth-child(3){animation-delay:.08s}
+.v-autopost.is-live:not(.is-settled) .ap-day .ap-dot{animation:apPop .5s var(--spring) both;animation-delay:calc(.32s + var(--i,0) * 40ms + var(--k,0) * 70ms)}
+.v-autopost.is-live:not(.is-settled) .ap-tl::before{animation:apDraw 1.2s var(--ease) .2s both}
+.v-autopost.is-live:not(.is-settled) .ap-tl__node{animation:apPop .55s var(--spring) both}
+.v-autopost.is-live:not(.is-settled) .ap-tl__group:nth-child(2) .ap-tl__node{animation-delay:.45s}
+.v-autopost.is-live:not(.is-settled) .ap-tl__group:nth-child(3) .ap-tl__node{animation-delay:.7s}
+.v-autopost.is-live:not(.is-settled) .ap-tl__group:nth-child(n+4) .ap-tl__node{animation-delay:.9s}
+@keyframes apRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes apPop{0%{transform:scale(0)}100%{transform:scale(1)}}
+@keyframes apDraw{from{transform:scaleY(0)}to{transform:scaleY(1)}}

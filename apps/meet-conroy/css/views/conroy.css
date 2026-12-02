@@ -1,0 +1,317 @@
+/* #conroy · Conroy chat. Owned by the conroy builder. Every rule is scoped under .v-conroy.
+   Gold = Tasha's side and the one main action (the round Talk / Send button). Blue → violet = Conroy (thinking, listening, drafts).
+   Phones: hero on top of the thread, sticky bar, full-bleed composer dock at the bottom edge (meta.tabbar:false).
+   Computers (>= 1024): Conroy's presence panel sticks on the left, the conversation scrolls on the right. */
+
+.v-conroy{padding-bottom:0}
+.v-conroy .cx{position:relative;display:flex;flex-direction:column;min-height:calc(100svh - var(--topbar-h) - var(--safe-t) - 8px)}
+
+/* ================================================================ HERO (phones: cover at the top of the thread) */
+.v-conroy .cx-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:0 0 22px}
+.v-conroy .cx-hero .ambient{inset:-14% -30% auto;height:120%}
+.v-conroy .cx-hero__stage{--m:140px;position:relative;display:grid;place-items:center;width:calc(var(--m) * 1.44);height:calc(var(--m) * 1.44);flex:none}
+.v-conroy .cx-hero__mark{position:relative;z-index:1}
+.v-conroy .cx-hero__words{display:flex;flex-direction:column;align-items:center;gap:12px}
+
+/* the C-ring orbit around the mark: gold hairlines + circuit pads; neural while Conroy thinks or listens */
+.v-conroy .cx-orbit{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;animation:cxSpin 70s linear infinite}
+.v-conroy .cx-orbit circle{fill:none;transition:stroke .6s var(--ease),opacity .6s var(--ease)}
+.v-conroy .cx-orbit__r1{stroke:var(--gold-line);stroke-width:.7;stroke-dasharray:1 4.2}
+.v-conroy .cx-orbit__r2{stroke:url(#g-metal);stroke-width:1.1;stroke-dasharray:18 4 2 4 34 6 3 29;opacity:.6}
+.v-conroy .cx-orbit__pads circle{fill:var(--gold-hi);stroke:none}
+.v-conroy .cx[data-presence="thinking"] .cx-orbit,.v-conroy .cx[data-presence="speaking"] .cx-orbit{animation-duration:9s}
+.v-conroy .cx[data-presence="thinking"] .cx-orbit__r2,.v-conroy .cx[data-presence="listening"] .cx-orbit__r2,.v-conroy .cx[data-presence="speaking"] .cx-orbit__r2{stroke:url(#g-neural);opacity:.95}
+.v-conroy .cx[data-presence="listening"] .cx-orbit__r1,.v-conroy .cx[data-presence="thinking"] .cx-orbit__r1{stroke:rgba(79,180,255,.55)}
+.v-conroy .cx[data-presence="thinking"] .cx-orbit__pads circle,.v-conroy .cx[data-presence="listening"] .cx-orbit__pads circle{fill:var(--electric)}
+@keyframes cxSpin{to{transform:rotate(360deg)}}
+
+/* presence: a small live pill tucked under the mark */
+.v-conroy .cx-presence{position:absolute;z-index:2;left:50%;bottom:2px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;min-height:30px;padding:0 14px;
+  border-radius:var(--radius-pill);background:var(--char);border:1px solid rgba(79,180,255,.32);color:var(--electric);
+  font:800 .8125rem/1 var(--font-body);letter-spacing:.02em;white-space:nowrap;box-shadow:0 8px 22px -10px rgba(0,0,0,.7)}
+.v-conroy .cx-presence__dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none;animation:livedot 1.6s var(--ease) infinite}
+.v-conroy .cx[data-presence="thinking"] .cx-presence,.v-conroy .cx[data-presence="speaking"] .cx-presence{color:var(--violet);border-color:rgba(185,140,255,.4)}
+body.day .v-conroy .cx-presence{border-color:rgba(28,111,184,.3)}
+
+.v-conroy .cx-hero__eyebrow{letter-spacing:.26em}
+.v-conroy .cx-title{font-size:clamp(2.1rem,9.4vw,3rem);line-height:1.02;letter-spacing:.015em}
+.v-conroy .cx-hero__lede{max-width:34ch;color:var(--muted);font-size:1rem;line-height:1.55}
+.v-conroy .cx-side{display:none}
+
+/* ================================================================ MAIN COLUMN */
+.v-conroy .cx-main{position:relative;display:flex;flex-direction:column;flex:1;min-width:0}
+
+/* sticky bar: "Conversation" + usage pill + menu; shows Conroy's face once the hero mark scrolls away */
+.v-conroy .cx-bar{position:sticky;top:calc(var(--topbar-h) + var(--safe-t));z-index:8;display:flex;align-items:center;gap:10px;min-height:60px;
+  margin-inline:calc(var(--pad) * -1);padding:6px var(--pad);background:transparent;transition:background-color var(--med),box-shadow var(--med)}
+.v-conroy .cx-bar.is-compact{background:var(--ink);box-shadow:0 1px 0 var(--line),0 16px 26px -22px rgba(0,0,0,.8)}
+.v-conroy .cx-bar__label{flex:1;min-width:0}
+.v-conroy .cx-bar__id{display:none;align-items:center;gap:10px;flex:1;min-width:0}
+.v-conroy .cx-bar.is-compact .cx-bar__id{display:flex;animation:cxIdIn .55s var(--spring) both}
+.v-conroy .cx-bar.is-compact .cx-bar__label{display:none}
+.v-conroy .cx-bar__who{display:flex;flex-direction:column;gap:3px;min-width:0}
+.v-conroy .cx-bar__name{font:700 1rem/1 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
+.v-conroy .cx-bar__status{font:700 .8125rem/1.1 var(--font-body);color:var(--electric);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v-conroy .cx[data-presence="thinking"] .cx-bar__status,.v-conroy .cx[data-presence="speaking"] .cx-bar__status{color:var(--violet)}
+@keyframes cxIdIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+.v-conroy .cx-usage{flex:none}
+@media (max-width:359px){.v-conroy .cx-bar.is-compact .cx-usage{display:none}}
+.v-conroy .cx-usage.is-pop{animation:cxPop .6s var(--spring) both}
+
+/* the chat menu (role="menu") */
+.v-conroy .cx-menu-wrap{position:relative;flex:none;margin-right:-8px}
+.v-conroy .cx-menu-btn[aria-expanded="true"]{background:var(--char-2);color:var(--gold-hi)}
+body.day .v-conroy .cx-menu-btn[aria-expanded="true"]{color:var(--gold-text)}
+.v-conroy .cx-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;display:flex;flex-direction:column;gap:2px;width:max-content;min-width:256px;max-width:calc(100vw - 32px);
+  padding:8px;border-radius:22px;background:var(--sheen),var(--char-2);border:1px solid var(--line-strong);box-shadow:inset 0 1px 0 var(--hi),var(--shadow-lg);
+  transform-origin:top right;animation:cxMenuIn .34s var(--spring) both}
+.v-conroy .cx-menu[hidden]{display:none}
+.v-conroy .cx-menu [role="menuitem"]{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:14px;
+  color:var(--text);font:700 .9688rem/1.2 var(--font-body);text-align:left;transition:background-color var(--fast)}
+.v-conroy .cx-menu [role="menuitem"] svg{width:20px;height:20px;flex:none;color:var(--gold-text)}
+.v-conroy .cx-menu [role="menuitem"]:hover{background:var(--gold-soft)}
+.v-conroy .cx-menu [role="menuitem"]:focus-visible{background:var(--gold-soft);outline:2px solid var(--focus);outline-offset:-2px;border-radius:14px}
+.v-conroy .cx-menu__fmt{display:inline-flex;align-items:center;min-height:22px;margin-left:6px;padding:0 7px;border-radius:7px;background:var(--gold-soft);color:var(--gold-text);
+  font:800 .8125rem/1 var(--font-body);letter-spacing:.06em;vertical-align:1px}
+.v-conroy .cx-menu__rule{height:1px;border:0;margin:6px 10px;background:var(--line)}
+@keyframes cxMenuIn{from{opacity:0;transform:translateY(-6px) scale(.94)}to{opacity:1;transform:none}}
+
+/* ================================================================ THREAD */
+.v-conroy .cx-thread{flex:1;list-style:none;margin:0;padding:6px 0 30px;display:flex;flex-direction:column;gap:22px}
+.v-conroy .cx-day{display:flex;align-items:center;gap:14px;margin:4px 0 -6px;color:var(--muted);
+  font:800 var(--eyebrow)/1.2 var(--font-body);letter-spacing:.26em;text-transform:uppercase;text-align:center}
+.v-conroy .cx-day::before,.v-conroy .cx-day::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong))}
+.v-conroy .cx-day::after{background:linear-gradient(270deg,transparent,var(--line-strong))}
+
+/* Tasha: warm gold-tinted bubbles on the right */
+.v-conroy .cx-msg--tasha{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:min(86%,540px)}
+.v-conroy .cx-bubble{padding:12px 18px;border-radius:24px 24px 8px 24px;color:var(--text);font-size:var(--body);line-height:1.5;overflow-wrap:anywhere;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 21%,var(--char-3)) 0%,color-mix(in srgb,var(--gold) 8%,var(--char-2)) 100%);
+  border:1px solid color-mix(in srgb,var(--gold) 34%,transparent);box-shadow:inset 0 1px 0 rgba(255,240,200,.08),0 14px 30px -18px rgba(0,0,0,.7)}
+body.day .v-conroy .cx-bubble{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 10px 24px -16px rgba(40,32,20,.35)}
+.v-conroy .cx-bubble p+p{margin-top:8px}
+.v-conroy .cx-msg__time{display:flex;align-items:center;gap:4px;padding-right:6px;font-size:.8125rem;color:var(--muted)}
+.v-conroy .cx-msg__time svg{width:13px;height:13px;color:var(--gold-text)}
+
+/* Conroy: plain text with the mark and name, like a person talking */
+.v-conroy .cx-msg--conroy{align-self:stretch;display:flex;flex-direction:column;gap:10px;max-width:700px}
+.v-conroy .cx-msg__head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-height:32px}
+.v-conroy .cx-msg__name{font:700 .9375rem/1 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
+.v-conroy .cx-msg__when{font-size:.8125rem;color:var(--muted)}
+.v-conroy .cx-tag{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);
+  color:var(--muted);font:700 .8125rem/1 var(--font-body);letter-spacing:.02em}
+.v-conroy .cx-tag--live{color:var(--success);border-color:color-mix(in srgb,var(--success) 40%,transparent)}
+.v-conroy .cx-msg__body{display:flex;flex-direction:column;gap:12px;font-size:var(--body);line-height:1.6;color:var(--text);overflow-wrap:anywhere}
+.v-conroy .cx-msg__body ul,.v-conroy .cx-msg__body ol{display:flex;flex-direction:column;gap:4px;margin:0;padding-left:1.25em}
+.v-conroy .cx-msg__body li::marker{color:var(--gold-text);font-weight:800}
+.v-conroy .cx-muted{color:var(--muted);font-size:.9375rem}
+.v-conroy .cx-links{display:flex;flex-wrap:wrap;gap:8px}
+.v-conroy .cx-links .btn svg{color:var(--gold-text)}
+.v-conroy .cx-quick{gap:8px}
+.v-conroy .cx-quick .chip{font-weight:700}
+.v-conroy .cx-quick a.chip svg{color:var(--electric)}
+
+/* thinking: the brain's nodes light up along a little circuit, the word shimmers blue → violet → spark */
+.v-conroy .cx-think{display:inline-flex;align-items:center;gap:12px;min-height:34px}
+.v-conroy .cx-think__net{width:72px;height:24px;overflow:visible;flex:none}
+.v-conroy .cx-think__net path{fill:none;stroke:url(#g-neural);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:3 4;opacity:.75;animation:cxDash 1.1s linear infinite}
+.v-conroy .cx-think__net circle{fill:var(--electric);transform-box:fill-box;transform-origin:center;animation:cxNode 1.35s var(--ease) infinite;animation-delay:calc(var(--i) * .13s)}
+.v-conroy .cx-think__net circle:nth-of-type(n+4){fill:var(--violet)}
+.v-conroy .cx-think__txt{font-weight:800;font-size:1rem;letter-spacing:.01em;
+  background:linear-gradient(90deg,var(--electric),var(--violet) 35%,var(--spark) 50%,var(--violet) 65%,var(--electric));background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:cxShimmer 2s linear infinite}
+body.day .v-conroy .cx-think__txt{background-image:linear-gradient(90deg,var(--electric),var(--violet) 50%,var(--electric))}
+@keyframes cxDash{to{stroke-dashoffset:-14}}
+@keyframes cxNode{0%,100%{opacity:.3;transform:scale(.7)}40%{opacity:1;transform:scale(1.4)}}
+@keyframes cxShimmer{from{background-position:100% 0}to{background-position:-150% 0}}
+
+/* streaming caret */
+.v-conroy .cx-caret{display:inline-block;width:3px;height:1.05em;margin-left:3px;vertical-align:-.16em;border-radius:2px;background:var(--neural);
+  box-shadow:0 0 10px rgba(79,180,255,.55);animation:cxBlink 1s steps(2,jump-none) infinite}
+@keyframes cxBlink{50%{opacity:0}}
+
+/* ================================================================ DRAFT CARDS (Copy · Send to Auto Post · Download) */
+.v-conroy .cx-drafts{display:grid;gap:14px}
+.v-conroy .cx-draft{container-type:inline-size;display:flex;flex-direction:column;gap:12px;padding:16px 16px 14px;border-radius:24px}
+.v-conroy .cx-draft__head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:26px}
+.v-conroy .cx-draft__head .eyebrow{gap:8px;letter-spacing:.2em}
+.v-conroy .cx-draft__head .eyebrow svg{width:14px;height:14px;flex:none}
+.v-conroy .cx-draft__body{display:flex;align-items:flex-start;gap:14px}
+.v-conroy .cx-draft__media{flex:none;width:84px;aspect-ratio:4/5;margin:0;border-radius:14px;overflow:hidden;background:var(--char-3);
+  box-shadow:0 0 0 1px var(--gold-line),0 12px 26px -12px rgba(0,0,0,.7)}
+.v-conroy .cx-draft__media img{width:100%;height:100%;object-fit:cover}
+.v-conroy .cx-draft__text{flex:1;min-width:0;font-size:1.0625rem;line-height:1.55;font-weight:600;color:var(--text);overflow-wrap:anywhere}
+.v-conroy .cx-draft__meta{font-size:.8125rem;color:var(--muted)}
+.v-conroy .cx-draft__acts{display:grid;grid-template-columns:auto 1fr;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.v-conroy .cx-draft__acts .btn{min-width:0;padding:0 14px}
+.v-conroy .cx-draft__acts>:nth-child(3){grid-column:1/-1}
+.v-conroy .cx-draft__acts>:only-child,.v-conroy .cx-draft__acts>:nth-child(2):last-child{justify-self:stretch}
+.v-conroy .cx-draft__acts .is-done{color:var(--gold-hi);border-color:var(--gold-line);background:var(--gold-soft)}
+body.day .v-conroy .cx-draft__acts .is-done{color:var(--gold-text)}
+.v-conroy .cx-draft__acts .cx-draft__dl svg{color:var(--gold-text)}
+@container (max-width:290px){.v-conroy .cx-draft__acts [data-act="autopost"] svg{display:none}.v-conroy .cx-draft__media{width:64px}}
+@container (min-width:470px){
+  .v-conroy .cx-draft__acts{display:flex;justify-content:flex-end;flex-wrap:wrap}
+  .v-conroy .cx-draft__acts>:first-child{margin-right:auto}
+}
+.v-conroy .cx-draft.is-writing{opacity:.92}
+.v-conroy .is-pop{animation:cxPop .62s var(--spring) both;animation-delay:calc(var(--i,0) * 80ms)}
+@keyframes cxPop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+
+/* empty (after "Start a new chat") */
+.v-conroy .cx-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 0 8px;text-align:center}
+.v-conroy .cx-empty__title{font:800 var(--h3)/1.1 var(--font-display);letter-spacing:.04em;text-transform:uppercase;color:var(--text)}
+.v-conroy .cx-empty__sub{color:var(--muted);max-width:34ch}
+.v-conroy .cx-empty .cx-quick{justify-content:center}
+
+/* new messages rise in */
+.v-conroy .cx-msg.is-new{animation:cxRise .5s var(--ease) both}
+.v-conroy .cx-msg--tasha.is-new{transform-origin:100% 100%;animation:cxBubble .5s var(--spring) both}
+@keyframes cxRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes cxBubble{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+
+/* ================================================================ COMPOSER DOCK */
+.v-conroy .cx-dock{position:sticky;bottom:var(--kb,0px);z-index:9;margin-inline:calc(var(--pad) * -1);
+  padding:10px var(--pad) calc(12px + var(--safe-b));background:var(--ink);border-top:1px solid var(--line)}
+.v-conroy .cx-dock__card{display:flex;flex-direction:column;gap:10px}
+.v-conroy .cx-dock::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% + 1px);height:30px;pointer-events:none;
+  background:linear-gradient(color-mix(in srgb,var(--ink) 0%,transparent),var(--ink))}
+
+/* Build mode row */
+.v-conroy .cx-mode{display:flex;align-items:center;gap:12px;min-height:44px}
+.v-conroy .cx-mode__text{display:flex;flex-direction:column;gap:2px;min-width:0;line-height:1.25}
+.v-conroy .cx-mode__label{font:800 .9375rem/1.2 var(--font-body);color:var(--text)}
+.v-conroy .cx-mode__desc{font:600 .8125rem/1.3 var(--font-body);color:var(--muted)}
+.v-conroy .cx.is-build .cx-mode__desc{color:var(--gold-text)}
+
+/* the input pill: neural edge while you type (Conroy is listening for your words) */
+.v-conroy .cx-field{position:relative;display:flex;align-items:flex-end;gap:8px;padding:5px 5px 5px 20px;border-radius:30px;border:1px solid transparent;
+  background:linear-gradient(var(--char-2),var(--char-2)) padding-box,linear-gradient(var(--line-strong),var(--line-strong)) border-box;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.22);transition:box-shadow var(--med) var(--ease)}
+.v-conroy .cx-field:focus-within{background:linear-gradient(var(--char-2),var(--char-2)) padding-box,var(--neural) border-box;box-shadow:inset 0 2px 8px rgba(0,0,0,.22),var(--glow-brain)}
+body.day .v-conroy .cx-field{box-shadow:inset 0 1px 3px rgba(22,21,28,.06)}
+.v-conroy .cx-input{flex:1;min-width:0;min-height:48px;max-height:168px;padding:12px 0;border:0;background:transparent;color:var(--text);
+  font:500 1.0625rem/1.4 var(--font-body);resize:none;overflow-y:auto}
+.v-conroy .cx-input::placeholder{color:var(--muted);opacity:1}
+.v-conroy .cx-input:focus-visible{outline:none}
+
+/* "Draft saved" notch on the pill's top edge */
+.v-conroy .cx-saved{position:absolute;right:66px;top:0;z-index:1;display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:0 10px;border-radius:var(--radius-pill);
+  background:var(--ink);border:1px solid var(--line-strong);color:var(--muted);font:700 .8125rem/1 var(--font-body);white-space:nowrap;
+  opacity:0;transform:translateY(-50%);pointer-events:none}
+.v-conroy .cx-saved svg{width:14px;height:14px;color:var(--success)}
+.v-conroy .cx-saved.is-on{animation:cxSaved 2.8s var(--ease) both}
+@keyframes cxSaved{0%{opacity:0;transform:translateY(-20%)}12%,80%{opacity:1;transform:translateY(-50%)}100%{opacity:0;transform:translateY(-50%)}}
+@media (prefers-reduced-motion:reduce){.v-conroy .cx-saved.is-on{animation:none;opacity:1}}
+
+/* the ONE gold button: mic → send → stop → close, icons morph with a spring */
+.v-conroy .cx-go{--btn-h:48px;width:48px;flex:none;color:var(--on-gold);border-color:rgba(255,236,190,.5);
+  background:linear-gradient(180deg,rgba(255,252,240,.42) 0%,rgba(255,252,240,.08) 48%,rgba(80,46,12,0) 52%,rgba(80,46,12,.12) 100%),var(--metal)}
+.v-conroy .cx-go:hover{color:var(--on-gold);border-color:rgba(255,236,190,.7)}   /* .btn--icon (shared) would repaint it dark */
+.v-conroy .cx-go .cx-go__i{position:absolute;inset:0;margin:auto;width:22px;height:22px;opacity:0;transform:scale(.4) rotate(-40deg);
+  transition:opacity .18s var(--ease),transform .5s var(--spring)}
+.v-conroy .cx-go[data-mode="mic"] [data-i="mic"],.v-conroy .cx-go[data-mode="send"] [data-i="send"],
+.v-conroy .cx-go[data-mode="stop"] [data-i="stop"],.v-conroy .cx-go[data-mode="close"] [data-i="close"]{opacity:1;transform:none}
+.v-conroy .cx-go::before{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;opacity:0}
+.v-conroy .cx-go[data-mode="mic"]::before{border:1.5px solid rgba(79,180,255,.5);animation:cxPing 4s var(--ease) 2s infinite}
+.v-conroy .cx-go[data-mode="stop"]::before,.v-conroy .cx-go[data-mode="close"]::before{opacity:1;inset:-4px;
+  background:conic-gradient(from 0deg,var(--electric),var(--violet),transparent 72%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 2px));
+  animation:spin 1.1s linear infinite}
+@keyframes cxPing{0%{opacity:.9;transform:scale(.9)}60%,100%{opacity:0;transform:scale(1.3)}}
+
+/* listening (simulated: no real mic in the preview) */
+.v-conroy .cx-listen{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0 2px;text-align:center;animation:cxRise .45s var(--spring) both}
+.v-conroy .cx-listen[hidden]{display:none}
+.v-conroy .cx-dock.is-listening .cx-mode{display:none}
+.v-conroy .cx-wave{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;max-width:340px;height:52px}
+.v-conroy .cx-wave span{flex:none;width:4px;height:calc(var(--h,.5) * 100%);border-radius:4px;background:linear-gradient(180deg,var(--electric),var(--violet));
+  transform:scaleY(.18);animation:cxWave 1.15s var(--ease) infinite;animation-delay:calc(var(--i) * -71ms)}
+.v-conroy .cx-dock.is-hearing .cx-wave span{animation-name:cxWaveLoud;animation-duration:.46s;box-shadow:0 0 12px rgba(79,180,255,.45)}
+@keyframes cxWave{0%,100%{transform:scaleY(.14)}50%{transform:scaleY(.42)}}
+@keyframes cxWaveLoud{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.v-conroy .cx-wave span{transform:scaleY(.4)}}
+.v-conroy .cx-listen__title{font:800 1.125rem/1.2 var(--font-body)}
+.v-conroy .cx-listen__note{max-width:40ch;font-size:.875rem;line-height:1.45;color:var(--muted)}
+.v-conroy .cx-listen__say{width:calc(100% + var(--pad) * 2)}
+.v-conroy .cx-listen__say>:first-child{margin-left:auto}
+.v-conroy .cx-listen__say>:last-child{margin-right:auto}
+
+/* privacy check before a message with private details goes out (8.23) */
+.v-conroy .cx-privacy{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;padding:14px;border-radius:22px;
+  background:linear-gradient(var(--char-2),var(--char-2)) padding-box,var(--neural) border-box;border:1px solid transparent;animation:cxRise .4s var(--spring) both}
+.v-conroy .cx-privacy[hidden]{display:none}
+.v-conroy .cx-privacy__title{font-weight:800;line-height:1.3}
+.v-conroy .cx-privacy__sub{font-size:.875rem;line-height:1.45;color:var(--muted)}
+.v-conroy .cx-privacy__acts{grid-column:1/-1;display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.v-conroy .cx-dock.has-privacy .cx-mode{display:none}
+
+/* sheets opened from this view (privacy, copy fallback) */
+.cx-pv{display:flex;flex-direction:column;gap:14px}
+.cx-pv ul.cx-pv__list{list-style:none;margin:0;padding:4px 16px;border-radius:18px;background:var(--char);border:1px solid var(--line)}
+body.day .cx-pv__list{background:var(--char-3)}
+.cx-pv__list li{display:flex;align-items:flex-start;gap:12px;padding:14px 0;line-height:1.45}
+.cx-pv__list li+li{border-top:1px solid var(--line)}
+.cx-pv__list svg{flex:none;width:20px;height:20px;margin-top:2px;color:var(--gold-text)}
+.cx-pv__list span{color:var(--muted)}
+.cx-pv__list strong{color:var(--text)}
+.cx-pv__open{font-size:var(--small);font-weight:700;color:var(--gold-text)}
+.cx-copybox{padding:14px 16px;border-radius:14px;background:var(--char);border:1px solid var(--line);user-select:all;-webkit-user-select:all;line-height:1.5}
+.cx-sheet-p{color:var(--muted);line-height:1.55}
+
+/* ================================================================ THE ONE ORCHESTRATED MOMENT (after the launch)
+   Conroy wakes: the mark blooms in its orbit, the headline rises through its masks, the conversation staggers in. */
+.v-conroy .cx-hero__stage{transition:opacity .9s var(--ease),transform 1.25s var(--spring),filter .9s var(--ease)}
+.v-conroy .cx-hero .ambient{transition:opacity 1.4s var(--ease)}
+.v-conroy .cx-hero__eyebrow,.v-conroy .cx-hero__lede,.v-conroy .cx-side,.v-conroy .cx-bar{transition:opacity .7s var(--ease),transform .8s var(--ease)}
+.v-conroy .cx-hero__eyebrow{transition-delay:.12s}
+.v-conroy .cx-hero__lede{transition-delay:.42s}
+.v-conroy .cx-side,.v-conroy .cx-bar{transition-delay:.5s}
+.v-conroy .cx.is-in .cx-thread>li{transition:opacity .6s var(--ease),transform .7s var(--ease);transition-delay:calc(.55s + var(--i,0) * 40ms)}
+.v-conroy .cx-dock{transition:opacity .6s var(--ease) .35s,transform .8s var(--spring) .35s}
+.v-conroy .cx.is-pre .cx-hero__stage{opacity:0;transform:scale(.8);filter:blur(10px)}
+.v-conroy .cx.is-pre .cx-hero .ambient{opacity:0}
+.v-conroy .cx.is-pre .cx-hero__eyebrow,.v-conroy .cx.is-pre .cx-hero__lede,.v-conroy .cx.is-pre .cx-side{opacity:0;transform:translateY(14px)}
+.v-conroy .cx.is-pre .cx-bar{opacity:0}
+.v-conroy .cx.is-pre .cx-thread>li{opacity:0;transform:translateY(18px)}
+.v-conroy .cx.is-pre .cx-dock{opacity:0;transform:translateY(40px)}
+
+/* ================================================================ TABLET + COMPUTER */
+@media (min-width:640px){
+  .v-conroy .cx-msg--conroy>:not(.cx-msg__head){padding-left:40px}
+  .v-conroy .cx-draft{padding:18px 20px 16px}
+  .v-conroy .cx-draft__media{width:96px}
+}
+@media (min-width:768px){
+  .v-conroy .cx-hero{padding-bottom:30px}
+  /* the dock becomes an opaque backplate (fade on top) holding a floating composer card */
+  .v-conroy .cx-dock{bottom:var(--kb,0px);padding:0 var(--pad) 16px;border-top:0;background:var(--ink)}
+  .v-conroy .cx-dock::before{bottom:100%;height:34px}
+  .v-conroy .cx-dock__card{padding:12px 14px;border:1px solid var(--line-strong);border-radius:30px;background:var(--sheen),var(--char);box-shadow:inset 0 1px 0 var(--hi),var(--shadow-lg)}
+  .v-conroy .cx-field{background:linear-gradient(var(--ink),var(--ink)) padding-box,linear-gradient(var(--line-strong),var(--line-strong)) border-box}
+  .v-conroy .cx-field:focus-within{background:linear-gradient(var(--ink),var(--ink)) padding-box,var(--neural) border-box}
+  .v-conroy .cx-saved{background:var(--char)}
+  .v-conroy .cx-listen__say{width:100%}
+}
+@media (min-width:1024px){
+  .v-conroy .cx{display:grid;grid-template-columns:clamp(272px,30%,350px) minmax(0,1fr);gap:clamp(32px,4.5vw,64px);align-items:start}
+  .v-conroy .cx-hero{position:sticky;top:calc(var(--topbar-h) + 4px);align-items:flex-start;text-align:left;gap:14px;padding:4px 0 24px}
+  .v-conroy .cx-hero .ambient{inset:-12% -8% auto -50%;height:80%}
+  .v-conroy .cx-hero__stage{margin-left:-10px}
+  .v-conroy .cx-hero__words{align-items:flex-start}
+  .v-conroy .cx-title{font-size:clamp(2.2rem,3.1vw,2.9rem)}
+  .v-conroy .cx-side{display:flex;flex-direction:column;gap:10px;width:100%;padding-top:6px}
+  .v-conroy .cx-side__starters{display:flex;flex-wrap:wrap;gap:8px}
+  .v-conroy .cx-side__starters .chip{font-weight:700}
+  .v-conroy .cx-side__dl-eyebrow{margin-top:12px}
+  .v-conroy .cx-side__dl{display:flex;flex-wrap:wrap;gap:8px}
+  .v-conroy .cx-side__dl .btn{padding:0 14px;gap:8px}
+  .v-conroy .cx-side__dl .btn svg{color:var(--gold-text)}
+  .v-conroy .cx-main{min-height:calc(100svh - var(--topbar-h) - 8px)}
+  .v-conroy .cx-bar{margin-inline:0;padding-inline:0;background:var(--ink)}
+  .v-conroy .cx-bar::after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;background:linear-gradient(var(--ink),color-mix(in srgb,var(--ink) 0%,transparent))}
+  .v-conroy .cx-bar.is-compact{box-shadow:none}
+}
+@media (min-width:1024px) and (max-height:820px){
+  .v-conroy .cx-hero__lede{display:none}
+}
