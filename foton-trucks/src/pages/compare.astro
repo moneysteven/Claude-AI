@@ -158,7 +158,11 @@ const data = await Promise.all(
     const url = new URL(location.href);
     if (ids.length) url.searchParams.set('ids', ids.join(','));
     else url.searchParams.delete('ids');
-    history.replaceState(null, '', url);
+    try {
+      history.replaceState(null, '', url);
+    } catch {
+      /* Some embedded/sandboxed views refuse URL updates; the table still works. */
+    }
 
     // Stop the same truck being picked twice.
     pickers.forEach((p) => {
