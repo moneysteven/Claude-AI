@@ -19,6 +19,27 @@ export function addDays(key: string, n: number): string {
 export const isoDow = (key: string) => ((toUTC(key).getUTCDay() + 6) % 7) + 1;
 export const isSunday = (key: string) => isoDow(key) === 7;
 export const isPast = (key: string) => key < todayKey();
+
+/** Minutes since midnight, Jamaica time. */
+export function jamaicaMinutes(now: Date = new Date()): number {
+  const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/Jamaica", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+  const get = (t: string) => Number(p.find((x) => x.type === t)?.value ?? 0);
+  return get("hour") * 60 + get("minute");
+}
+const toMin = (hhmm: string) => { const [h = 0, m = 0] = hhmm.split(":").map(Number); return h * 60 + m; };
+/** The morning slot ends at noon; the afternoon slot (and a whole day) at closing time. */
+export const MORNING_ENDS = "12:00";
+
+/**
+ * True when a calendar slot can no longer take a visit: any earlier day, or today once that slot is
+ * over (morning after 12:00, afternoon / whole day after `closes`, the day's closing time, default 17:00).
+ */
+export function isSlotOver(key: string, slot: Slot | null, closes: string | null = "17:00", now: Date = new Date()): boolean {
+  const today = jamaicaDateKey(now);
+  if (key !== today) return key < today;
+  const end = slot === "morning" ? MORNING_ENDS : closes ?? "17:00";
+  return jamaicaMinutes(now) >= toMin(end);
+}
 /** Monday of the key's week (a Sunday belongs to the week that just ended, so its Monday is 6 days back). */
 export const weekStart = (key: string) => addDays(key, 1 - isoDow(key));
 /** Mon–Sat of the key's week (visits are never on Sundays). */

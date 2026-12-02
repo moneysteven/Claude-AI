@@ -18,7 +18,8 @@ export default function intro({ B, fmt }) {
     <div class="intro__brand">
       ${logoSVG({ className: "intro__logo", tone: "white" })}
     </div>
-    <p class="intro__script" aria-label="${fmt.esc(`${tag1} ${tag2}`)}">
+    <p class="intro__script">
+      <span class="visually-hidden">${fmt.esc(`${tag1} ${tag2}`)}</span>
       <span class="intro__line" data-intro-line aria-hidden="true">${fmt.esc(tag1)}</span>
       <span class="intro__line intro__line--2" data-intro-line aria-hidden="true">${fmt.esc(tag2)}</span>
       <span class="intro__nib" aria-hidden="true"></span>
@@ -26,7 +27,7 @@ export default function intro({ B, fmt }) {
     <p class="intro__tag">${fmt.esc(B.strapline.split("·").slice(0, 3).map((s) => s.trim()).join(" · "))}</p>
   </div>
   <div class="intro__frame" data-intro-frame>
-    <video class="intro__video" muted playsinline preload="auto" poster="/video/intro-poster.webp" disablepictureinpicture>
+    <video class="intro__video" muted playsinline preload="none" data-poster="/video/intro-poster.webp" disablepictureinpicture>
       <source src="/video/intro.webm" type="video/webm">
       <source src="/video/intro.mp4" type="video/mp4">
     </video>

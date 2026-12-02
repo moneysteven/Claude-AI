@@ -55,8 +55,33 @@ const sectionsPlugin = () => ({
   },
 });
 
+// Production build: the app script (~90 kB gzipped, mostly GSAP) is requested once the page has
+// loaded and painted instead of in parallel with the first paint, so on phones the first paint
+// (FCP/LCP: the hero text and the reel's still) never waits behind it. Everything the first frame
+// needs is HTML + CSS; the intro's inline script covers the page meanwhile. A 1.5 s timer starts it
+// anyway on a slow connection or in a hidden tab (no animation frames there). The Artifact demo build (envPrefix HS_DEMO_) inlines its own script.
+const deferEntryPlugin = () => {
+  let skip = false;
+  return {
+    name: "hs-defer-entry",
+    apply: "build",
+    enforce: "post",
+    configResolved(config) { skip = [].concat(config.envPrefix || []).includes("HS_DEMO_"); },
+    transformIndexHtml: {
+      order: "post",
+      handler(html) {
+        if (skip) return html;
+        return html.replace(/<script type="module" crossorigin src="(\/assets\/[^"]+\.js)"><\/script>/, (_m, src) =>
+          `<script>(function(){var done=false;function go(){if(done)return;done=true;var s=document.createElement("script");s.type="module";s.crossOrigin="";s.src=${JSON.stringify(src)};document.head.appendChild(s)}` +
+          `function soon(){requestAnimationFrame(function(){setTimeout(go,0)})}` +
+          `if(document.readyState==="complete")soon();else addEventListener("load",soon);setTimeout(go,1500)})()</script>`);
+      },
+    },
+  };
+};
+
 export default defineConfig({
-  plugins: [sectionsPlugin()],
+  plugins: [sectionsPlugin(), deferEntryPlugin()],
   build: { target: "es2020", cssCodeSplit: false, assetsInlineLimit: 0, chunkSizeWarningLimit: 600 },
   server: { host: true },
 });

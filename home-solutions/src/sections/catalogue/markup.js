@@ -35,7 +35,7 @@ export default function catalogue(ctx) {
     const name = imgName(p);
     if (name && imageInfo(name)) {
       // 300×300 originals: shown at ≤300px CSS on a white studio tile, never upscaled.
-      return picture(name, { alt: `${p.name}, product photo`, sizes: "(min-width: 640px) 300px, 112px", className: "cat-card__pic", imgClass: "cat-card__img" });
+      return picture(name, { alt: `${p.name}, product photo`, sizes: "(min-width: 640px) 300px, 112px", className: "cat-card__pic", imgClass: "cat-card__img", deferred: true });
     }
     return icons.productIcon(icons.iconTypeFor(p), { size: 120, className: "cat-card__icon" });
   };
@@ -61,7 +61,7 @@ export default function catalogue(ctx) {
 
   const tile = (c) => `<li class="cat-tile">
   <a class="cat-tile__link" href="#cat-filters" data-cat-tile="${c.id}">
-    <span class="cat-tile__media">${picture(TILE_PHOTOS[c.id], { alt: "", sizes: "(min-width: 1200px) 220px, (min-width: 768px) 33vw, 50vw", imgClass: "cat-tile__img" })}</span>
+    <span class="cat-tile__media">${picture(TILE_PHOTOS[c.id], { alt: "", sizes: "(min-width: 1200px) 220px, (min-width: 768px) 33vw, 50vw", imgClass: "cat-tile__img", deferred: true })}</span>
     <span class="cat-tile__text"><span class="cat-tile__label">${esc(c.label)}</span><span class="cat-tile__count">${plural(countOf(c.id))}</span></span>
     <span class="cat-tile__go" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16"><path d="M4 10h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
   </a>

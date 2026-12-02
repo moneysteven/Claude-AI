@@ -1,5 +1,5 @@
 // Converts every raster in /assets to responsive WebP (+ AVIF where smaller)
-// at 640/1024/1600/2400 widths (never upscaled) and writes
+// at 400/640/1024/1600/2400 widths (never upscaled) and writes
 // public/img/manifest.json: { "<name>": { w, h, widths:[...], avif:[...] } }.
 // Product thumbnails (300x300) are emitted at native size only.
 import sharp from "sharp";
@@ -8,7 +8,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const OUT = path.join(ROOT, "public", "img");
-const WIDTHS = [640, 1024, 1600, 2400];
+const WIDTHS = [400, 640, 1024, 1600, 2400]; // 400: phone tiles (2 columns at ~200 CSS px)
 const SKIP = /^oldsite-banner-/; // baked-in text: never used (BRIEF §7)
 
 await fs.mkdir(OUT, { recursive: true });

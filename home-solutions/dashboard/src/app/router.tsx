@@ -7,6 +7,10 @@ import { Skeleton, StatTileSkeleton } from "@/components/ui";
 import type { Action } from "@/lib/permissions";
 import { useRouteLoadingMarker } from "@/lib/entrance";
 import type { RouteHandle } from "./routeMeta";
+// Sign-in is the first screen most visits see, so it is NOT lazy: a lazy route shows its Suspense
+// fallback first and React then holds the reveal back for ~300 ms (Suspense throttling), which
+// delayed the first paint of the sign-in screen (Lighthouse FCP/LCP on phones).
+import SignInPage from "@/pages/auth/SignInPage";
 
 /**
  * ROUTES (DASHBOARD-BRIEF §4). Each screen is lazy-loaded and lives in src/pages/<screen>/.
@@ -36,7 +40,7 @@ const gate = (action: Action, el: ReactNode) => <RequirePermission action={actio
 const h = (title: string, label = title, to?: string): RouteHandle => ({ title, crumb: { label, to } });
 
 export const router = createBrowserRouter([
-  { path: "/sign-in", handle: { title: "Sign in" }, element: <Suspense fallback={null}>{page(() => import("@/pages/auth/SignInPage"))}</Suspense> },
+  { path: "/sign-in", handle: { title: "Sign in" }, element: <SignInPage /> },
   {
     path: "/installer",
     element: <RequireStaff><RequirePermission action="screen.installer" outsideShell><InstallerShell /></RequirePermission></RequireStaff>,

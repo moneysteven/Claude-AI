@@ -1,4 +1,5 @@
-// Great Vibes is loaded ONLY here (sign-in tagline), so it never ships with the rest of the app.
+// Great Vibes is used ONLY here (sign-in tagline): its @font-face is declared in the shared CSS, but the
+// font file is downloaded only when this screen renders the tagline.
 import "@fontsource/great-vibes/latin-400.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";

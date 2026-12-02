@@ -45,6 +45,9 @@ html.intro-on .hero *{animation-play-state:paused!important}
   text-shadow:0 0 18px rgba(38,168,224,.35),0 2px 14px rgba(0,0,0,.45)}
 .intro__line{display:block;white-space:nowrap;padding:0 .12em .12em;clip-path:inset(-20% 100% -30% -5%)}
 .intro__line--2{margin-top:-.05em}
+/* The script font is requested only once the intro starts (index.js adds .is-armed after the first
+   frame), so it never competes with the page's first paint; the lines are fully clipped until then. */
+.intro:not(.is-armed) .intro__script{font-family:"Brush Script MT",cursive}
 .intro__nib{position:absolute;left:0;top:0;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;opacity:0;pointer-events:none;
   background:radial-gradient(circle,#fff 0 30%,rgba(255,244,214,.85) 45%,rgba(38,168,224,.35) 70%,transparent 72%);
   box-shadow:0 0 18px 6px rgba(255,236,190,.55)}

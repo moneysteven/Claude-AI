@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { motion, type PanInfo } from "motion/react";
 import { AlertTriangle, GripVertical, Inbox } from "lucide-react";
@@ -7,7 +7,9 @@ import { DRAG_LIFT, SPRING, riseIn, useReducedMotion } from "@/lib/motion";
 import { vtName } from "@/lib/motion/viewTransition";
 import { cn } from "@/lib/cn";
 import { ALL_BRANCHES, type Branch, type BranchScope } from "@/lib/branches";
-import { dayNum, dowLabel, isPast, SLOT_LABEL, SLOTS, todayKey, type Slot } from "./dates";
+import { dayNum, dowLabel, isoDow, isSlotOver, SLOT_LABEL, SLOTS, todayKey, type Slot } from "./dates";
+import { useSettings } from "@/features/quotes/api";
+import { DAYS, parseHours } from "@/features/settings/api";
 import { NeedsChips, ContactActions } from "./bits";
 import { staffName, type Contact, type StaffLite, type Visit, type VisitRequest } from "./api";
 
@@ -24,8 +26,25 @@ export function decodeDrop(s: string): DropTarget {
   return { date, slot: (slot || null) as Slot | null, assignee: a === "~" ? undefined : a === "none" ? null : a };
 }
 
-interface DragCtx { hover: string | null; setHover: (k: string | null) => void; dragging: string | null; setDragging: (id: string | null) => void }
-const Ctx = createContext<DragCtx>({ hover: null, setHover: () => {}, dragging: null, setDragging: () => {} });
+type SlotOver = (date: string, slot: Slot | null) => boolean;
+interface DragCtx { hover: string | null; setHover: (k: string | null) => void; dragging: string | null; setDragging: (id: string | null) => void; slotOver: SlotOver }
+const Ctx = createContext<DragCtx>({ hover: null, setHover: () => {}, dragging: null, setDragging: () => {}, slotOver: (d, s) => isSlotOver(d, s) });
+
+/**
+ * Whether a slot is over (earlier day, or today's morning after 12:00 / afternoon after closing time from
+ * the business hours in Settings, 17:00 if unknown). Re-checked every minute so a slot closes on time.
+ */
+export function useSlotOver(): SlotOver {
+  const hoursRaw = useSettings().data?.hours;
+  const hours = useMemo(() => parseHours(hoursRaw), [hoursRaw]);
+  const [minute, setMinute] = useState(0);
+  useEffect(() => { const t = setInterval(() => setMinute((n) => n + 1), 60_000); return () => clearInterval(t); }, []);
+  return useCallback((date: string, slot: Slot | null) => {
+    void minute;
+    const h = hours?.[DAYS[isoDow(date) - 1]!];
+    return isSlotOver(date, slot, h ? h[1] : "17:00");
+  }, [hours, minute]);
+}
 
 function targetAt(point: { x: number; y: number }): string | null {
   const els = document.elementsFromPoint(point.x - window.scrollX, point.y - window.scrollY);
@@ -143,14 +162,15 @@ export function RequestGhost({ request, onDrop, onOpen, showBranch, branch, canD
 export function DragProvider({ children }: { children: ReactNode }) {
   const [hover, setHover] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
-  const value = useMemo(() => ({ hover, setHover, dragging, setDragging }), [hover, dragging]);
+  const slotOver = useSlotOver();
+  const value = useMemo(() => ({ hover, setHover, dragging, setDragging, slotOver }), [hover, dragging, slotOver]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 function Cell({ target, label, children, empty, className }: { target: DropTarget; label: string; children: ReactNode; empty: boolean; className?: string }) {
-  const { hover, dragging } = useContext(Ctx);
+  const { hover, dragging, slotOver } = useContext(Ctx);
   const key = encodeDrop(target);
-  const past = isPast(target.date);
+  const past = slotOver(target.date, target.slot);
   const over = hover === key;
   return (
     <div data-drop={past ? undefined : key} aria-label={label} role="group"

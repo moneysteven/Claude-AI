@@ -66,12 +66,20 @@ export function initReveals(root) {
 
 /**
  * <video data-lazy> elements: sources live in data-src until the video nears
- * the viewport; they pause when off-screen. Reduced motion / Save-Data keep
- * the poster only.
+ * the viewport; they pause when off-screen. Posters (data-poster) are set when
+ * the video comes within 800px. Reduced motion / Save-Data keep the poster only.
  */
 export function initLazyVideos(root) {
   const vids = [...root.querySelectorAll("video[data-lazy]")];
-  if (reduced || saveData || !("IntersectionObserver" in window)) return;
+  // Posters (data-poster) load as they near the viewport, in every mode (reduced motion and
+  // Save-Data keep the poster only).
+  const setPoster = (v) => { if (v.dataset.poster && !v.getAttribute("poster")) v.setAttribute("poster", v.dataset.poster); };
+  if (!("IntersectionObserver" in window)) { vids.forEach(setPoster); return; }
+  const pio = new IntersectionObserver((entries) => {
+    for (const { target: v, isIntersecting } of entries) if (isIntersecting) { setPoster(v); pio.unobserve(v); }
+  }, { rootMargin: "800px 0px" });
+  vids.forEach((v) => pio.observe(v));
+  if (reduced || saveData) return;
   const io = new IntersectionObserver((entries) => {
     for (const { target: v, isIntersecting } of entries) {
       if (isIntersecting) {

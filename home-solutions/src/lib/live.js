@@ -2,14 +2,15 @@
 // Reads public_products / public_branches / public_settings and updates the
 // already-rendered static page IN PLACE: prices ("Price on request"), product
 // names/specs, products hidden from the website, branch phones / addresses /
-// faxes / pins / hours, the hours tables, e-mail, and the review permission.
+// faxes / pins / hours, the hours tables (+ per-branch hours on the cards and
+// under the footer/FAQ tables), e-mail, and the review permission.
 // BUSINESS (src/config.js) is mutated so every later render (estimator, open
 // badges, booking closed days, mailto text) uses the database values, then
 // 'site:data' is dispatched for sections that keep their own state.
 // If any read fails the static build stays as it is.
 import { rpc } from "./backend.js";
 import { esc, priceLabel, phoneDisplay, telHref } from "./format.js";
-import { hoursTable } from "./hours.js";
+import { hoursTable, hoursSummary, sameHours } from "./hours.js";
 import { directionsUrl } from "../sections/branches/util.js";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -129,7 +130,23 @@ function applyBranches(B, rows) {
     b.approx = !!r.location_approximate;
     const dirNew = directionsUrl(b);
     if (dirOld !== dirNew) document.querySelectorAll(`a[href="${CSS.escape(dirOld)}"]`).forEach((a) => a.setAttribute("href", dirNew));
-    if (isHours(r.hours)) b.hours = normHours(r.hours, B.hours.tz);
+    // NULL hours = the branch uses the business hours (settings.hours).
+    if (isHours(r.hours)) b.hours = normHours(r.hours, B.hours.tz); else delete b.hours;
+  }
+}
+
+/** Branches whose own hours differ from the business hours. */
+const ownHoursBranches = (B) => B.branches.filter((b) => b.hours && !sameHours(b.hours, B.hours));
+const summaryHtml = (h) => hoursSummary(h).map((g) => `<span class="br-card__hours-g">${esc(g.days)} <span class="tnum">${esc(g.text)}</span></span>`).join(" · ");
+
+/** The "Hours at this branch" line on each branch card (hidden while it uses the business hours). */
+function applyBranchCardHours(B) {
+  for (const b of B.branches) {
+    document.querySelectorAll(`[data-br-card="${CSS.escape(b.id)}"] [data-br-hours]`).forEach((el) => {
+      const own = b.hours && !sameHours(b.hours, B.hours);
+      el.innerHTML = own ? `<span class="br-card__hours-h">Hours at this branch:</span> ${summaryHtml(b.hours)}` : "";
+      el.hidden = !own;
+    });
   }
 }
 
@@ -137,6 +154,13 @@ function applyHoursTables(B) {
   const rows = hoursTable(B.hours);
   const html = rows.map((r) => `<tr><th scope="row">${esc(r.day)}</th><td class="tnum">${esc(r.text)}</td></tr>`).join("");
   document.querySelectorAll(".ft-hours tbody, .faq-hours tbody").forEach((tb) => { tb.innerHTML = html; });
+  // Branches with their own hours are listed under the business-hours tables.
+  const own = ownHoursBranches(B);
+  const note = own.length
+    ? `<h4>Branches with different hours</h4><ul role="list">${own.map((b) => `<li><strong>${esc(b.name)}:</strong> ${summaryHtml(b.hours)}</li>`).join("")}</ul>`
+    : "";
+  document.querySelectorAll("[data-branch-hours]").forEach((el) => { el.innerHTML = note; el.hidden = !own.length; });
+  applyBranchCardHours(B);
 }
 
 // ------------------------------------------------------------ settings
@@ -173,7 +197,7 @@ export async function load(B, quote) {
   const run = (name, fn) => { try { fn(); any = true; } catch (err) { console.warn(`[live] ${name} not applied`, err); } };
   // Settings first: branch hours fall back to the business hours.
   if (settings.status === "fulfilled") run("settings", () => applySettings(B, settings.value));
-  if (branches.status === "fulfilled" && Array.isArray(branches.value)) run("branches", () => applyBranches(B, branches.value));
+  if (branches.status === "fulfilled" && Array.isArray(branches.value)) run("branches", () => { applyBranches(B, branches.value); applyHoursTables(B); });
   if (products.status === "fulfilled" && Array.isArray(products.value) && products.value.length) run("products", () => applyProducts(B, products.value, quote));
   if (any) window.dispatchEvent(new CustomEvent("site:data", { detail: { B } }));
   return any;

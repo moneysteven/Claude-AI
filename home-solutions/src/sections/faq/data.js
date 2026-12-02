@@ -52,7 +52,7 @@ export function faqItems(B) {
   const rows = hoursTable(B.hours);
   const hoursText = `${rows.map((r) => `${r.day}: ${r.text}`).join(". ")}. Times are Jamaica time.`;
   const hoursHtml = `<table class="faq-hours"><caption class="visually-hidden">Opening hours</caption><tbody>${rows
-    .map((r) => `<tr><th scope="row">${esc(r.day)}</th><td class="tnum">${esc(r.text)}</td></tr>`).join("")}</tbody></table><p class="faq-note">Times are Jamaica time.</p>`;
+    .map((r) => `<tr><th scope="row">${esc(r.day)}</th><td class="tnum">${esc(r.text)}</td></tr>`).join("")}</tbody></table><div class="faq-hours-other" data-branch-hours hidden></div><p class="faq-note">Times are Jamaica time.</p>`;
 
   // 7. Also stocks.
   const stock = B.alsoStocks.map(lower);

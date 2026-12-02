@@ -1,3 +1,4 @@
+import { cn } from "@/lib/cn";
 import { LogOut, Moon, Sun, Building2, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Avatar, Popover, MenuItem } from "@/components/ui";
@@ -18,9 +19,12 @@ export function UserMenu({ compact }: { compact?: boolean }) {
   return (
     <Popover label="Account" panelRole="menu" className="w-[280px]"
       trigger={({ open, toggle: t, id, ref }) => (
-        <button ref={ref} type="button" onClick={t} aria-haspopup="menu" aria-expanded={open} aria-controls={id} aria-label={`Account: ${name}`}
+        <button ref={ref} type="button" onClick={t} aria-haspopup="menu" aria-expanded={open} aria-controls={id}
           className="flex min-h-touch items-center gap-2.5 rounded-pill pl-1 pr-1 hover:bg-surface-2 xl:pr-3">
+          {/* Accessible name = "Account:" + the name shown (no aria-label, so it always contains the visible text). */}
+          <span className="sr-only">Account: </span>
           <Avatar name={name} size={34} />
+          <span className={cn("sr-only", !compact && "xl:hidden")}>{name}</span>
           {!compact ? (
             <span className="hidden text-left leading-tight xl:grid">
               <span className="max-w-[140px] truncate text-[14px] font-semibold text-ink">{name}</span>

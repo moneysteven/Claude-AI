@@ -134,7 +134,9 @@ function runIntro(ctx, el, onDone) {
     lenis?.start();
     ctx.ScrollTrigger?.refresh();
     const reel = document.querySelector("#top .hero__reel-video");
-    if (reel) { if (reel.dataset.deferred) { reel.preload = "auto"; reel.autoplay = true; } reel.play?.().catch(() => {}); }
+    // Reduced motion / Save-Data: the reel stays on its poster frame (no autoplay, no loop).
+    const still = ctx.reduced || navigator.connection?.saveData || !reel?.querySelector("source");
+    if (reel && !still) { if (reel.dataset.deferred) { reel.preload = "auto"; reel.autoplay = true; } reel.play?.().catch(() => {}); }
   }
 
   function leave() {
@@ -256,9 +258,19 @@ function runIntro(ctx, el, onDone) {
   video.muted = true;
   video.setAttribute("muted", "");
   video.playsInline = true;
-  let attempt;
-  try { attempt = video.play(); } catch (e) { useAnimatedFallback("play threw " + e.name); }
-  if (attempt?.then) attempt.then(() => dbg("video.play() resolved"), (e) => useAnimatedFallback("play rejected " + (e?.name || "")));
-  setTimeout(() => { if (!started) useAnimatedFallback("not started after 1.2s"); }, 1200);
+  // The clip (preload="none" in the markup) is requested only after the page's first frame has
+  // painted, so its 2 MB download never competes with the hero's first paint (LCP).
+  // Its poster (data-poster) and the Great Vibes tagline font wait for the same moment.
+  const kick = () => {
+    if (leaving) return;
+    if (video.dataset.poster && !video.getAttribute("poster")) video.setAttribute("poster", video.dataset.poster);
+    el.classList.add("is-armed");
+    video.preload = "auto";
+    let attempt;
+    try { attempt = video.play(); } catch (e) { useAnimatedFallback("play threw " + e.name); }
+    if (attempt?.then) attempt.then(() => dbg("video.play() resolved"), (e) => useAnimatedFallback("play rejected " + (e?.name || "")));
+    setTimeout(() => { if (!started) useAnimatedFallback("not started after 1.2s"); }, 1200);
+  };
+  requestAnimationFrame(() => setTimeout(kick, 0));
   setTimeout(() => { if (!started && !leaving) leave(); }, 12000);
 }

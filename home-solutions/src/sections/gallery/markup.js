@@ -34,7 +34,7 @@ const INSPO = [
 export default function gallery(ctx) {
   const { B, picture, imgSrc, imageInfo, sectionHead, btn, fmt } = ctx;
   const { esc } = fmt;
-  const sizes = "(min-width: 1024px) 400px, (min-width: 600px) 50vw, 100vw";
+  const sizes = "(min-width: 1024px) 400px, (min-width: 360px) 50vw, 100vw"; // matches .gal-grid columns
 
   // Interleave own work with inspiration so the masonry reads naturally,
   // keeping our own photos first in each pair.

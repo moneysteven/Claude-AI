@@ -19,9 +19,10 @@ export function TopBar({ crumbs }: { crumbs: Crumb[] }) {
         <div className="min-w-0 flex-1 md:hidden"><BranchSwitcher tone="default" /></div>
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <IconButton icon={Search} label="Search and commands" className="md:hidden" onClick={() => setPaletteOpen(true)} />
-          <button type="button" onClick={() => setPaletteOpen(true)} aria-label={`Open command palette (${modKey()}+K)`}
+          {/* No aria-label: the name is built from the text shown (plus a hidden lead-in), so it always contains it. */}
+          <button type="button" onClick={() => setPaletteOpen(true)}
             className="hidden min-h-touch items-center gap-2 rounded-pill px-3 text-[14px] font-medium text-muted hover:bg-surface-2 hover:text-ink lg:flex">
-            <Command className="size-4" aria-hidden /> <span className="hidden xl:inline">Commands</span> <Kbd>{modKey()}</Kbd><Kbd>K</Kbd>
+            <Command className="size-4" aria-hidden /> <span className="sr-only">Open command palette:</span> <span className="hidden xl:inline">Commands</span> <Kbd>{modKey()}</Kbd><Kbd>K</Kbd>
           </button>
           <Popover label="Notifications" className="w-[320px]"
             trigger={({ open, toggle, id, ref }) => <IconButton ref={ref} icon={Bell} label="Notifications" onClick={toggle} aria-expanded={open} aria-controls={id} />}>

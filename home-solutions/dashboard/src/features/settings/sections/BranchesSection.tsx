@@ -1,6 +1,8 @@
 // Branches: hours (own or the business hours), phones, fax, email, address and map pin with its
 // "approximate" flag. The website reads these through public_branches(): after a reload its branch
-// cards, hours tables and OPEN NOW / Closed badges use the new values (no code change).
+// cards and OPEN NOW / Closed badges use the new values (no code change). A branch with its own hours
+// lists them on its card ("Hours at this branch") and under the footer/FAQ hours tables ("Branches
+// with different hours"); those tables themselves show the business hours.
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, MapPin, Save } from "lucide-react";

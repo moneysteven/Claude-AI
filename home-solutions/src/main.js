@@ -14,7 +14,19 @@ const ORDER = ["intro", "header", "hero", "catalogue", "finishes", "estimator", 
 
 const ctx = { B: BUSINESS, ...motion, quote };
 
+// Catalogue images held back until now (media.js picture({ deferred:true })): never fetched before
+// the first paint; loading="lazy" still applies once their real sources are in.
+function releaseDeferredImages() {
+  document.querySelectorAll("picture[data-defer]").forEach((pic) => {
+    pic.querySelectorAll("source[data-srcset]").forEach((s) => { s.srcset = s.dataset.srcset; s.removeAttribute("data-srcset"); });
+    const img = pic.querySelector("img[data-src]");
+    if (img) { img.src = img.dataset.src; img.removeAttribute("data-src"); }
+    pic.removeAttribute("data-defer");
+  });
+}
+
 function boot() {
+  releaseDeferredImages();
   // Live data (prices, hours, branches) from the dashboard's database; the
   // static build stays as rendered when the backend is off or unreachable.
   if (backend.enabled) {

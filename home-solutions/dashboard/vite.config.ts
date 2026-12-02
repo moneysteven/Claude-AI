@@ -1,16 +1,48 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { fileURLToPath, URL } from "node:url";
 
 // The dashboard lives inside the website repo and reads business facts (branches)
 // from the website's single source of truth, ../src/config.js.
+// Production build, /sign-in only: index.html paints a static copy of the sign-in brand panel
+// (window.__hsShell), and the app's script + its preloads are requested once that first paint is on
+// screen (load event + one frame; 1.5 s at the latest) instead of competing with it. Every other
+// URL loads the app straight away, as before.
+function deferEntryOnShell(): Plugin {
+  return {
+    name: "hs-defer-entry-on-shell",
+    apply: "build",
+    enforce: "post",
+    transformIndexHtml: {
+      order: "post",
+      handler(html) {
+        const entry = html.match(/<script type="module" crossorigin src="([^"]+)"><\/script>\s*/);
+        if (!entry) return html;
+        const preloads = [...html.matchAll(/<link rel="modulepreload" crossorigin href="([^"]+)">\s*/g)];
+        let out = html.replace(entry[0], "");
+        for (const m of preloads) out = out.replace(m[0], "");
+        const loader =
+          `<script>(function(){var done=false,pre=${JSON.stringify(preloads.map((m) => m[1]))};` +
+          `function go(){if(done)return;done=true;pre.forEach(function(h){var l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="";l.href=h;document.head.appendChild(l)});` +
+          `var s=document.createElement("script");s.type="module";s.crossOrigin="";s.src=${JSON.stringify(entry[1])};document.head.appendChild(s)}` +
+          `if(!window.__hsShell){go();return}function soon(){requestAnimationFrame(function(){setTimeout(go,0)})}` +
+          `if(document.readyState==="complete")soon();else addEventListener("load",soon);setTimeout(go,1500)})()</script>`;
+        return out.replace("</body>", `  ${loader}\n  </body>`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
+    deferEntryOnShell(),
     VitePWA({
       registerType: "autoUpdate",
-      injectRegister: "auto",
+      // Deferred service-worker registration: the default <script src="/registerSW.js"> in <head> is
+      // render-blocking and delayed the first paint of /sign-in.
+      injectRegister: "script-defer",
       includeAssets: ["favicon.svg", "icons/apple-touch-icon.png"],
       manifest: {
         id: "/",

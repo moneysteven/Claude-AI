@@ -53,6 +53,7 @@ export default function footer(ctx) {
           ${hours.hoursTable(B.hours).map((r) => `<tr><th scope="row">${esc(r.day)}</th><td class="tnum">${esc(r.text)}</td></tr>`).join("\n          ")}
           </tbody>
         </table>
+        <div class="ft-hours-other" data-branch-hours hidden></div>
         <!-- TODO(business): hours sources conflict (see config.js); confirm before launch -->
       </div>
     </div>

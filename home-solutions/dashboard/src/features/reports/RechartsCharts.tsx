@@ -215,15 +215,33 @@ export function RechartsBarList({ data, label, max, className }: BarListProps) {
   return <RowChart rows={rows} label={label} max={max} layout={BAR_LIST_LAYOUT(hasSub)} className={className} columns={["Item", "Count", hasSub ? "Details" : undefined]} />;
 }
 
+/**
+ * Step-to-step text. The steps come from different sources (browser sessions from site_events, quote rows,
+ * accepted quotes), so a step can be LARGER than the one above it (several quotes from one visit, or quotes
+ * sent without an "Add to quote" event). A conversion rate over 100% would be meaningless, so it is only
+ * shown when the step is not larger than the one above.
+ */
+function funnelStepText(prev: { label: string; value: number }, value: number): { pre: string; tip: string } {
+  if (prev.value <= 0) {
+    return value > 0
+      ? { pre: "Counted separately (none at the step above)", tip: `none at ${prev.label.toLowerCase()}` }
+      : { pre: "No rate: none at the step above", tip: `none at ${prev.label.toLowerCase()}` };
+  }
+  if (value > prev.value) {
+    return { pre: `More than the step above (counted separately)`, tip: `more than ${prev.label.toLowerCase()} (counted separately)` };
+  }
+  const pct = `${Math.round((value / prev.value) * 1000) / 10}%`;
+  return { pre: `↓ ${pct} went on to this step`, tip: `${pct} of ${prev.label.toLowerCase()}` };
+}
+
 export function RechartsFunnel({ steps, label }: FunnelProps) {
-  const rate = (a: number, b: number) => (a > 0 ? `${Math.round((b / a) * 1000) / 10}%` : "—");
   const rows: Row[] = steps.map((s, i) => {
     const prev = i > 0 ? steps[i - 1]! : null;
-    const pre = prev ? `↓ ${rate(prev.value, s.value)} went on to this step` : undefined;
+    const t = prev ? funnelStepText(prev, s.value) : null;
     const display = s.value.toLocaleString("en-JM");
     return {
-      key: s.key, label: s.label, display, value: s.value, sub: s.note, pre, opacity: 1 - i * 0.12,
-      tipTitle: s.label, tipLines: [display, ...(prev ? [`${rate(prev.value, s.value)} of ${prev.label.toLowerCase()}`] : []), ...(s.note ? [s.note] : [])]
+      key: s.key, label: s.label, display, value: s.value, sub: s.note, pre: t?.pre, opacity: 1 - i * 0.12,
+      tipTitle: s.label, tipLines: [display, ...(t ? [t.tip] : []), ...(s.note ? [s.note] : [])]
     };
   });
   return <RowChart rows={rows} label={label} layout={FUNNEL_LAYOUT} columns={["Step", "Count", "Notes"]} />;

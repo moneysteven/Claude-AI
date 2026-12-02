@@ -2,7 +2,7 @@
 // form field is focused (never covers inputs). Owns the call sheet
 // ('callsheet:open' event or [data-callsheet-open] clicks).
 import { modal } from "../header/dialog.js";
-import { openStatus } from "../../lib/hours.js";
+import { openStatus, sameHours } from "../../lib/hours.js";
 
 export default function initMobilebar(ctx) {
   const bar = document.querySelector("[data-mbar]");
@@ -36,9 +36,10 @@ export default function initMobilebar(ctx) {
     panel: dlg.querySelector(".csheet__panel"),
     from: { y: 60 },
     onOpen: () => {
-      // TODO(business): hours are one set for all branches until per-branch hours are confirmed.
+      // Business hours; branches with their own hours (Settings → Branches) are named after it.
       const s = openStatus(ctx.B.hours);
-      status.textContent = s.label;
+      const own = ctx.B.branches.filter((b) => b.hours && !sameHours(b.hours, ctx.B.hours));
+      status.textContent = [s.label, ...own.map((b) => `${b.name}: ${openStatus(b.hours).label}`)].join(" · ");
       status.classList.toggle("is-open", s.open);
     },
   });

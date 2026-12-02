@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import {
   addDays, businessDay, dateProblem, dayLabel, isDateKey, isPast, isSunday, longDayLabel, SLOT_LABEL, todayKey, weekDays, weekLabel, type Slot
 } from "@/features/visits/dates";
-import { DayLanes, decodeDrop, DragProvider, findConflicts, WeekGrid, type GridData } from "@/features/visits/Calendar";
+import { DayLanes, decodeDrop, DragProvider, findConflicts, useSlotOver, WeekGrid, type GridData } from "@/features/visits/Calendar";
 import { RequestsPanel, ScheduleDrawer } from "@/features/visits/Requests";
 import {
   assignableFor, errorText, staffName, updateVisit, useContacts, useOpenRequests, useStaffList, useVisitsLive, useVisitsRange, visitKeys,
@@ -73,12 +73,15 @@ export default function VisitsPage() {
 
   const [scheduling, setScheduling] = useState<{ r: VisitRequest; pre?: { date?: string; slot?: Slot; assignee?: string | null } } | null>(null);
 
+  const slotOver = useSlotOver();
+  const SLOT_OVER = "That slot is already over today. Please choose a later slot or day.";
   const moveVisit = async (v: Visit, key: string) => {
     const t = decodeDrop(key);
     const slot = (t.slot ?? v.slot) as Slot;
     const assignee = t.assignee === undefined ? v.assigned_to : t.assignee;
     if (t.date === v.scheduled_date && slot === v.slot && assignee === v.assigned_to) return;
     { const dp = dateProblem(t.date); if (dp) { toast.show({ tone: "error", title: dp }); return; } }
+    if (slotOver(t.date, slot)) { toast.show({ tone: "error", title: SLOT_OVER }); return; }
     if (assignee && !assignableFor(staffQ.data, v.branch_id).some((s) => s.id === assignee)) {
       toast.show({ tone: "error", title: `${staffName(staffById.get(assignee))} works at another branch`, description: "Choose someone at this visit's branch." });
       return;
@@ -110,6 +113,7 @@ export default function VisitsPage() {
   const dropRequest = (r: VisitRequest, key: string) => {
     const t = decodeDrop(key);
     if (isPast(t.date)) { toast.show({ tone: "error", title: "Please choose today or a later date." }); return; }
+    if (slotOver(t.date, t.slot ?? (r.slot as Slot))) { toast.show({ tone: "error", title: SLOT_OVER }); return; }
     setScheduling({ r, pre: { date: t.date, slot: t.slot ?? (r.slot as Slot), assignee: t.assignee ?? null } });
   };
 

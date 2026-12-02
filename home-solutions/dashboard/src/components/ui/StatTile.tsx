@@ -32,11 +32,18 @@ export function StatTile({ label, value, format = "count", icon: Icon, hint, hre
         {Icon ? <span className="hidden size-9 shrink-0 place-items-center rounded-[10px] bg-accent-tint text-sky-ink md:grid dark:text-sky-hover"><Icon className="size-[18px]" aria-hidden /></span> : null}
       </div>
       <div className={cn("mt-auto flex h-10 items-center pt-2 text-ink num", format === "money" ? "text-[19px] md:text-[22px] xl:text-[24px]" : "text-[26px] md:text-[30px]")} aria-live="polite">
-        {loading ? <span className="skeleton inline-block h-8 w-24 align-middle" /> : value === null ? <span className="text-muted">—</span> : <AnimatedNumber value={value} format={fmt} />}
+        {loading ? <span className="skeleton inline-block h-8 w-24 align-middle" /> : value === null ? <span className="text-muted">—<span className="sr-only">not available</span></span> : (
+          <>
+            {/* The rolling digits are visual only; screen readers get the final value. */}
+            <AnimatedNumber value={value} format={fmt} aria-hidden />
+            <span className="sr-only">{fmt(value)}</span>
+          </>
+        )}
       </div>
       {hint ? <p className="mt-1 hidden text-[13px] text-muted md:block">{hint}</p> : null}
     </>
   );
   const cls = cn("card relative flex h-full flex-col p-4 md:min-h-[136px]", href && "no-underline transition-shadow duration-200 ease-out hover:shadow-lift", className);
-  return href ? <Link to={href} className={cls} aria-label={`${label}: ${value === null ? "not available" : fmt(value)}`}>{body}</Link> : <div className={cls}>{body}</div>;
+  // No aria-label: the link's name is its own text (label, value, hint), so it always matches what is shown.
+  return href ? <Link to={href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }

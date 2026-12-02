@@ -12,8 +12,19 @@ const LOC = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" 
 
 
 export default function branches(ctx) {
-  const { B, picture, sectionHead, fmt } = ctx;
+  const { B, picture, sectionHead, fmt, hours } = ctx;
   const { esc, telHref, phoneDisplay } = fmt;
+
+  // A branch with its own hours (set in the dashboard: Settings → Branches) lists them on
+  // its card. live.js fills/refreshes [data-br-hours] from the database; it stays hidden
+  // while the branch uses the business hours shown in the footer and FAQ.
+  const ownHours = (b) => {
+    const own = b.hours && hours && !hours.sameHours(b.hours, B.hours);
+    const body = own ? hoursLine(hours.hoursSummary(b.hours)) : "";
+    return `<p class="br-card__hours" data-br-hours${own ? "" : " hidden"}>${body}</p>`;
+  };
+  const hoursLine = (groups) => `<span class="br-card__hours-h">Hours at this branch:</span> ${groups
+    .map((g) => `<span class="br-card__hours-g">${esc(g.days)} <span class="tnum">${esc(g.text)}</span></span>`).join(" · ")}`;
 
   // TODO(business): branches with approx:true have town-level pins only; confirm exact locations.
   const card = (b) => `<li class="br-card alu-card" data-br-card="${esc(b.id)}" data-light>
@@ -26,6 +37,7 @@ export default function branches(ctx) {
           ${b.phones.map((p) => `<a class="br-tel" href="${telHref(p)}" aria-label="Call ${esc(b.name)}, ${phoneDisplay(p)}">${PHONE}<span class="tnum">${phoneDisplay(p)}</span></a>`).join("\n          ")}
         </div>
         ${b.fax ? `<p class="br-card__fax">Fax <span class="tnum">${esc(b.fax)}</span></p>` : ""}
+        ${ownHours(b)}
         <div class="br-card__actions">
           <a class="br-link" href="${esc(directionsUrl(b))}" target="_blank" rel="noopener">${NAV}<span>Directions<span class="visually-hidden"> to ${esc(b.name)} (opens Google Maps)</span></span></a>
           <button type="button" class="br-link br-show" data-br-show aria-pressed="false" aria-describedby="br-name-${esc(b.id)}" hidden>${PIN}<span>Show on map</span></button>

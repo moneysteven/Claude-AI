@@ -16,6 +16,26 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // First paint of /sign-in without waiting for the app's JavaScript (Lighthouse FCP/LCP on
+      // phones): a static copy of the sign-in screen's navy brand panel (SignInPage.tsx, same classes
+      // and text; an empty box holds the logo's place). React replaces it on mount, so nothing moves.
+      // In the production build the app script is then requested after this first paint (vite.config.ts).
+      if (/^\/sign-in\/?$/.test(location.pathname)) {
+        document.getElementById("root").innerHTML =
+          '<div class="grid min-h-dvh bg-page lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">' +
+          '<section aria-label="Home Solutions" class="on-navy relative isolate flex flex-col justify-between overflow-hidden bg-navy px-6 pb-7 pt-7 text-white sm:px-10 lg:min-h-dvh lg:px-14 lg:py-12">' +
+          '<div aria-hidden="true" class="absolute inset-0 -z-10" style="background:radial-gradient(120% 70% at 30% 35%,rgba(38,168,224,.16),transparent 60%),linear-gradient(180deg,#1a2638,#121b29 70%,#0e1520)"></div>' +
+          '<span aria-hidden="true" class="alu-edge absolute inset-y-0 right-0 hidden w-[6px] opacity-70 lg:block"></span>' +
+          '<span aria-hidden="true" class="alu-edge absolute bottom-0 left-0 right-0 h-[4px] opacity-70 lg:hidden" style="background:var(--alu-gradient)"></span>' +
+          '<span aria-hidden="true" class="block h-auto w-[200px] sm:w-[230px]" style="aspect-ratio:311/31.5"></span>' +
+          '<div class="mb-2 mt-6 lg:my-0"><p class="font-script text-[38px] leading-[1.08] text-white md:text-[56px] lg:text-[68px]" style="text-shadow:0 0 18px rgba(38,168,224,.35),0 2px 14px rgba(0,0,0,.45)">Everything your home needs in one place</p>' +
+          '<p class="mt-5 text-[12px] font-semibold uppercase tracking-[.24em] text-white/80">Command Centre · Staff sign-in</p></div>' +
+          '<p class="hidden text-[13px] text-white/70 lg:block">Windows · Doors · Glass · 9 branches across Jamaica</p>' +
+          '</section><main class="flex flex-col items-center justify-center px-4 py-8 sm:px-8 lg:py-10"></main></div>';
+        window.__hsShell = true;
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

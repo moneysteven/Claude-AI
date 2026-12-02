@@ -10,8 +10,24 @@ const manifest = JSON.parse(fs.readFileSync(new URL("../../public/img/manifest.j
  *  - alt is REQUIRED (pass "" for decorative images).
  *  - width/height attributes come from the manifest (prevents CLS).
  *  - lazy by default; `eager:true` for above-the-fold, `priority:true` adds fetchpriority=high.
+ *  - `deferred:true` (lazy images just below the hero, e.g. the catalogue): the real srcset/src sit in
+ *    data-srcset/data-src and main.js swaps them in at start-up, so they cannot be requested before the
+ *    page's first paint (Lighthouse LCP/FCP on phones). A <noscript> copy keeps them without JS.
  */
-export function picture(name, { alt, sizes = "100vw", className = "", imgClass = "", eager = false, priority = false, attrs = "" } = {}) {
+export function picture(name, opts = {}) {
+  if (opts.deferred) {
+    const plain = picture(name, { ...opts, deferred: false });
+    const held = plain
+      .replace("<picture", "<picture data-defer")
+      .replace(/ srcset="/g, ' data-srcset="')
+      .replace(/<img src="/, `<img src="${BLANK}" data-src="`);
+    return `${held}<noscript>${plain}</noscript>`;
+  }
+  return pictureTag(name, opts);
+}
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+function pictureTag(name, { alt, sizes = "100vw", className = "", imgClass = "", eager = false, priority = false, attrs = "" } = {}) {
   const m = manifest[name];
   if (!m) throw new Error(`picture(): unknown image "${name}"`);
   if (alt === undefined) throw new Error(`picture(): alt text required for "${name}"`);
@@ -42,8 +58,12 @@ export const imageInfo = (name) => manifest[name];
  * inline, decorative (aria-hidden). The poster shows for reduced motion / Save-Data / no JS.
  */
 export function sectionVideo(base, { poster, className = "" } = {}) {
+  // The poster sits in data-poster (browsers fetch a poster="" eagerly, even far below the fold);
+  // motion.initLazyVideos sets it as the video nears the viewport. Without JS the same image shows
+  // as a CSS background (html:not(.js) .bg-video in base.css), fetched only in that case.
+  const p = poster ? imgSrc(poster, 1024) : "";
   return `<video class="${className}" data-lazy muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"` +
-    `${poster ? ` poster="${imgSrc(poster, 1024)}"` : ""}>` +
+    `${p ? ` data-poster="${p}" style="--poster:url('${p}')"` : ""}>` +
     `<source data-src="/video/${base}.webm" type="video/webm">` +
     `<source data-src="/video/${base}.mp4" type="video/mp4"></video>`;
 }

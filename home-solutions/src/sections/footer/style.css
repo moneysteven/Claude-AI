@@ -26,6 +26,10 @@
 .ft-hours th,.ft-hours td{padding:6px 0;border-bottom:1px solid var(--ft-line);text-align:left;font-weight:500}
 .ft-hours th{color:#fff;padding-right:var(--s4)}
 .ft-hours td{text-align:right;color:var(--ft-muted)}
+.ft-hours-other{max-width:340px;margin-top:var(--s3);font-size:15px;color:var(--ft-muted)}
+.ft-hours-other h4{margin:0 0 4px;font-size:15px;font-weight:600;color:#fff}
+.ft-hours-other ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ft-hours-other strong{color:#fff;font-weight:600}
 .ft-branches{padding-block:var(--s6);border-bottom:1px solid var(--ft-line)}
 .ft-branch-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--s3) var(--s5)}
 @media (min-width:600px){.ft-branch-list{grid-template-columns:repeat(2,minmax(0,1fr))}}

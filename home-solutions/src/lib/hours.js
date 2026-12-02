@@ -57,3 +57,29 @@ export function openingHoursSpec(hours) {
     "@type": "OpeningHoursSpecification", dayOfWeek: map[k], opens: hours[k][0], closes: hours[k][1],
   }));
 }
+
+/**
+ * Compact schedule with consecutive equal days grouped, Monday first:
+ * [{ days:"Mon–Fri", text:"9:00 AM – 5:00 PM" }, { days:"Sun", text:"Closed" }]
+ */
+export function hoursSummary(hours) {
+  const order = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+  const text = (k) => (hours[k] ? `${fmt12(hours[k][0])} – ${fmt12(hours[k][1])}` : "Closed");
+  const out = [];
+  for (const k of order) {
+    const t = text(k);
+    const last = out[out.length - 1];
+    if (last && last.text === t) last.to = k;
+    else out.push({ from: k, to: k, text: t });
+  }
+  return out.map((g) => ({ days: g.from === g.to ? SHORT[g.from] : `${SHORT[g.from]}–${SHORT[g.to]}`, text: g.text }));
+}
+
+/** True when two hours objects have the same open/close times every day. */
+export function sameHours(a, b) {
+  return ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].every((k) => {
+    const x = a?.[k], y = b?.[k];
+    if (!x || !y) return !x && !y;
+    return x[0] === y[0] && x[1] === y[1];
+  });
+}

@@ -4,7 +4,8 @@ import { DAY_LABEL, DAYS, time12, type Day, type Hours } from "./api";
 
 /**
  * Weekly opening hours, the exact shape the website reads ({"mon":["09:00","17:00"], …, "sun":null}).
- * The website's footer/FAQ hours tables and the OPEN NOW / Closed badges are worked out from it.
+ * Business hours fill the website's footer/FAQ hours tables; a branch's own hours show on its card and
+ * in a "Branches with different hours" list under those tables. OPEN NOW / Closed badges use whichever applies.
  */
 export function HoursEditor({ value, onChange, disabled, error, legend = "Opening hours" }: {
   value: Hours; onChange: (h: Hours) => void; disabled?: boolean; error?: string; legend?: string;
