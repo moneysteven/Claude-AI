@@ -6,19 +6,19 @@ const SITE = { "tz":"America/Jamaica", "email":"chappasales@gmail.com", "wholesa
  { "id":"river-bay-road", "label":"River Bay Road", "kind":"Retail Only", "printed":[ "Western Lubricants", "River Bay Road,", "Montego Bay", "St. James, Jamaica" ], "whatsapp":[ "876-504-6730" ], "landline":[ "876-971-6650" ], "hoursPrinted":"8:30pm – 5:00pm", "hours":null },
  { "id":"barnett-lane", "label":"Barnett Lane", "kind":"Wholesale Only", "printed":[ "Barnett Lane", "Montego Bay,", "St. James, Jamaica" ], "whatsapp":[ "876-633-5253" ], "landline":[ "876-289-8824" ], "hoursPrinted":"8:30pm – 5:00pm", "hours":null },
  { "id":"molynes-road", "label":"Molynes Road", "kind":"Retail & Wholesale", "printed":[ "48 Molynes Road", "Kingston, Jamaica" ], "whatsapp":[ "876-462-9870" ], "landline":[ "876-622-3917" ], "hoursPrinted":"8:30pm – 5:00pm", "hours":null } ], "catalog":[
- { "name":"BMK Disc Pads", "category":"Brakes", "desc":"A wide variety of BMK disc pads. BMK says its pads are engineered to meet or exceed OEM standards.", "tag":"BMK" },
- { "name":"BMK Brake Shoes", "category":"Brakes", "desc":"BMK brake shoes in a wide variety. Ask any branch for the right shoe for your vehicle.", "tag":"BMK" },
- { "name":"Power King", "category":"Brands", "desc":"Power King distributor of Jamaica. Product details to be confirmed by the owner.", "tag":"To confirm", "tbc":true },
- { "name":"iLink Tyres", "category":"Tyres", "desc":"Reliable performance, durability and value, with traction, stability and fuel efficiency for drivers and fleets.", "tag":"iLink" },
- { "name":"Aoteli Tyres", "category":"Tyres", "desc":"Affordable, dependable tyres with advanced tread for grip and wear resistance on Jamaica's roads.", "tag":"Aoteli" },
- { "name":"Shell Helix HX5 SN 10W-30 · 1 L", "category":"Shell Lubricants", "desc":"Shell Helix premium motor oil for gasoline and diesel engines.", "tag":"Helix" },
- { "name":"Shell Helix HX5 SN 20W-50 · 4 L", "category":"Shell Lubricants", "desc":"Shell Helix premium motor oil: engine protection and fuel efficiency.", "tag":"Helix" },
- { "name":"Shell Helix HX7 10W-30 · 4 L", "category":"Shell Lubricants", "desc":"Shell Helix motor oil for gasoline and diesel engines.", "tag":"Helix" },
- { "name":"Shell Rimula R4 X 15W-40 · 4 L", "category":"Shell Lubricants", "desc":"Heavy-duty engine oil for commercial vehicles and long-haul work.", "tag":"Rimula" },
- { "name":"Shell Omala S2 G", "category":"Shell Lubricants", "desc":"Industrial gear oil for extreme operating conditions.", "tag":"Omala" },
- { "name":"Shell lubricants in bulk drums", "category":"Shell Lubricants", "desc":"Bulk Shell drums for garages, fleets and industry. Ask which grades come in drums.", "tag":"Drum" },
- { "name":"Shell marine, hydraulic & transmission oils", "category":"Shell Lubricants", "desc":"More Shell products for marine, hydraulic, transmission and industrial use. Ask for the range.", "tag":"Shell" },
- { "name":"Auto accessories", "category":"Brands", "desc":"Accessories are part of the range. An itemised list is to be confirmed by the owner.", "tag":"To confirm", "tbc":true } ]
+ { "name":"BMK Disc Pads", "category":"Brakes", "desc":"A wide variety of BMK disc pads. BMK says its pads are engineered to meet or exceed OEM standards.", "tag":"BMK", "price":"Est. from JMD $3,500" },
+ { "name":"BMK Brake Shoes", "category":"Brakes", "desc":"BMK brake shoes in a wide variety. Ask any branch for the right shoe for your vehicle.", "tag":"BMK", "price":"Est. from JMD $3,500" },
+ { "name":"Power King", "category":"Brands", "desc":"Power King distributor of Jamaica. Product details to be confirmed by the owner.", "tag":"To confirm", "price":"Ask for price", "tbc":true },
+ { "name":"iLink Tyres", "category":"Tyres", "desc":"Reliable performance, durability and value, with traction, stability and fuel efficiency for drivers and fleets.", "tag":"iLink", "price":"Est. from JMD $9,000" },
+ { "name":"Aoteli Tyres", "category":"Tyres", "desc":"Affordable, dependable tyres with advanced tread for grip and wear resistance on Jamaica's roads.", "tag":"Aoteli", "price":"Est. from JMD $8,500" },
+ { "name":"Shell Helix HX5 SN 10W-30 · 1 L", "category":"Shell Lubricants", "desc":"Shell Helix premium motor oil for gasoline and diesel engines.", "tag":"Helix", "price":"Est. JMD $1,700" },
+ { "name":"Shell Helix HX5 SN 20W-50 · 4 L", "category":"Shell Lubricants", "desc":"Shell Helix premium motor oil: engine protection and fuel efficiency.", "tag":"Helix", "price":"Est. JMD $6,000" },
+ { "name":"Shell Helix HX7 10W-30 · 4 L", "category":"Shell Lubricants", "desc":"Shell Helix motor oil for gasoline and diesel engines.", "tag":"Helix", "price":"Est. JMD $7,800" },
+ { "name":"Shell Rimula R4 X 15W-40 · 4 L", "category":"Shell Lubricants", "desc":"Heavy-duty engine oil for commercial vehicles and long-haul work.", "tag":"Rimula", "price":"Est. JMD $6,800" },
+ { "name":"Shell Omala S2 G", "category":"Shell Lubricants", "desc":"Industrial gear oil for extreme operating conditions.", "tag":"Omala", "price":"Est. from JMD $30,000" },
+ { "name":"Shell lubricants in bulk drums", "category":"Shell Lubricants", "desc":"Bulk Shell drums for garages, fleets and industry. Ask which grades come in drums.", "tag":"Drum", "price":"Est. from JMD $150,000" },
+ { "name":"Shell marine, hydraulic & transmission oils", "category":"Shell Lubricants", "desc":"More Shell products for marine, hydraulic, transmission and industrial use. Ask for the range.", "tag":"Shell", "price":"Ask for price" },
+ { "name":"Auto accessories", "category":"Brands", "desc":"Accessories are part of the range. An itemised list is to be confirmed by the owner.", "tag":"To confirm", "price":"Ask for price", "tbc":true } ]
 };
 
 /* opening intro */
@@ -112,19 +112,9 @@ if (tracked.length) {
   tracked.forEach(([, s]) => so.observe(s));
 }
 
-/* reveals, hero video, parallax */
+/* reveals (hero and promo photos stay fixed with CSS) */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { threshold: .15 });
 $$('[data-reveal], .hero').forEach(el => io.observe(el));
-const hv = $('.hero video');
-if (hv) {
-  if (reduce || saveData) { hv.removeAttribute('autoplay'); hv.pause(); }
-  else { hv.muted = true; const p = hv.play(); p && p.catch(() => {}); }
-}
-const px = $('[data-parallax]');
-if (px && !reduce) addEventListener('scroll', () => requestAnimationFrame(() => {
-  const r = px.parentElement.getBoundingClientRect(), lim = r.height * .1, y = Math.max(-lim, Math.min(lim, (r.top + r.height / 2 - innerHeight / 2) * -0.15));
-  px.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
-}), { passive: true });
 
 /* hours + open now */
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -178,7 +168,7 @@ if (cl) {
   const chips = $('#cat-chips'), q = $('#cat-q'), count = $('#cat-count'), empty = $('#cat-empty'); let cat = 'All';
   const cats = ['All', ...new Set(SITE.catalog.map(i => i.category))];
   chips.innerHTML = cats.map(c => `<button type="button" class="chip" aria-pressed="${c === 'All'}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
-  cl.innerHTML = SITE.catalog.map((it, i) => `<li class="cat-item" data-i="${i}" style="--i:${i}"><div class="cat-item__row"><span class="cat-item__name">${esc(it.name)}</span><span class="cat-item__dots" aria-hidden="true"></span>${it.price ? `<span class="cat-item__price">${esc(it.price)}</span>` : ''}<a class="cat-item__ask" href="locations.html" data-action="quote" data-item="${esc(it.name)}">Ask ↗<span class="sr-only"> for a quote on ${esc(it.name)}</span></a></div><p>${esc(it.desc)}</p><span class="tag${it.tbc ? ' tag--tbc' : ''}">${esc(it.tag)}</span></li>`).join('');
+  cl.innerHTML = SITE.catalog.map((it, i) => `<li class="cat-item" data-i="${i}" style="--i:${i}"><div class="cat-item__row"><span class="cat-item__name">${esc(it.name)}</span><span class="cat-item__dots" aria-hidden="true"></span>${it.price ? `<span class="cat-item__price">${esc(it.price)}</span>` : ''}</div><p>${esc(it.desc)}</p><div class="cat-item__foot"><span class="tag${it.tbc ? ' tag--tbc' : ''}">${esc(it.tag)}</span><a class="cat-item__ask" href="locations.html" data-action="quote" data-item="${esc(it.name)}">Get a quote ↗<span class="sr-only"> on ${esc(it.name)}</span></a></div></li>`).join('');
   const run = () => {
     const t = q.value.trim().toLowerCase(); let n = 0;
     $$('.cat-item', cl).forEach(li => {

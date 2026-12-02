@@ -334,5 +334,18 @@
    "webp960": "assets/img/welcome-trio-960.webp",
    "fallback": "assets/img/welcome-trio.png"
   }
+ },
+ {
+  "src": "client photo IMG_1780.jpeg (cleaned + upscaled, see content/media.json)",
+  "name": "store-building",
+  "w": 2000,
+  "h": 2005,
+  "alpha": false,
+  "files": {
+   "webp640": "assets/img/store-building-640.webp",
+   "webp1200": "assets/img/store-building-1200.webp",
+   "webp2000": "assets/img/store-building-2000.webp",
+   "fallback": "assets/img/store-building.jpg"
+  }
  }
 ]

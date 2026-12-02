@@ -8,6 +8,14 @@
  },
  "images": [
   {
+   "file": "client photo IMG_1780.jpeg",
+   "w": 1320,
+   "h": 1323,
+   "role": "exterior",
+   "status": "used",
+   "note": "Chappa Auto building (branch not stated). Cleaned for the site: people, tents, tables, balloons, red carpet, rope, 'NOW OPEN' banner and phone-viewer buttons removed (LaMa inpainting); upscaled with Real-ESRGAN; the sign lettering, which the upscaler garbled, was replaced with the official Chappa Auto logo and the Shell Lubricants Distributor descriptor. Home hero (fixed while scrolling), home promo band, About header."
+  },
+  {
    "file": "_source/photos/1693317037mitsubishi-logo-png-black-e1759842436201.png",
    "w": 2000,
    "h": 1804,

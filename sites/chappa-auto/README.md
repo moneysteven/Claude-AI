@@ -35,7 +35,7 @@ lubricants and wholesale, with five published branches in Jamaica. Built from th
   live **Open now / Closed** badge appear automatically. Then add the hours to `content/business.json` as well.
 - **Colours:** change the tokens at the top of `css/styles.css`. The brand red is `--brand` (#CC2721, from the current
   site's CSS), navy is `--navy` (#041165), yellow is `--gold` (#FCD21A).
-- **Prices:** none were published, so the catalog has "Ask ↗" buttons instead. Add `"price":"JMD $…"` to a catalog item
+- **Prices:** the site shows ESTIMATED prices (labelled "Est.") with a Get a quote button under each product. They were not supplied by Chappa Auto: they are worked out from international prices plus import costs and GCT, and live in `content/business.json` → `estimated_prices` (cards) and each catalog item's `"price"`. Confirm or replace every figure before launch. Earlier note: Add `"price":"JMD $…"` to a catalog item
   in `js/main.js` and it will show after the dotted leader.
 
 ## Photos and video
