@@ -1,0 +1,200 @@
+[
+ {
+  "src": "_source/roles/cargo-auman-c.webp",
+  "name": "cargo-auman-c",
+  "w": 1280,
+  "h": 720,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/cargo-auman-c-480.webp",
+   "webp960": "assets/img/cargo-auman-c-960.webp",
+   "fallback": "assets/img/cargo-auman-c.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/reefer-aumark-open.webp",
+  "name": "reefer-aumark-open",
+  "w": 2560,
+  "h": 1932,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/reefer-aumark-open-480.webp",
+   "webp960": "assets/img/reefer-aumark-open-960.webp",
+   "webp1600": "assets/img/reefer-aumark-open-1600.webp",
+   "fallback": "assets/img/reefer-aumark-open.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/reefer-aumark.webp",
+  "name": "reefer-aumark",
+  "w": 2560,
+  "h": 1707,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/reefer-aumark-480.webp",
+   "webp960": "assets/img/reefer-aumark-960.webp",
+   "webp1600": "assets/img/reefer-aumark-1600.webp",
+   "fallback": "assets/img/reefer-aumark.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/reefer-bj1186-saltflat.webp",
+  "name": "reefer-bj1186-saltflat",
+  "w": 2000,
+  "h": 500,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/reefer-bj1186-saltflat-480.webp",
+   "webp960": "assets/img/reefer-bj1186-saltflat-960.webp",
+   "webp1600": "assets/img/reefer-bj1186-saltflat-1600.webp",
+   "fallback": "assets/img/reefer-bj1186-saltflat.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/reefer-bj1186.webp",
+  "name": "reefer-bj1186",
+  "w": 1240,
+  "h": 945,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/reefer-bj1186-480.webp",
+   "webp960": "assets/img/reefer-bj1186-960.webp",
+   "fallback": "assets/img/reefer-bj1186.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/tipper-6056-8x4.webp",
+  "name": "tipper-6056-8x4",
+  "w": 520,
+  "h": 385,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/tipper-6056-8x4-480.webp",
+   "fallback": "assets/img/tipper-6056-8x4.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/tipper-gtl-8x4-3q.webp",
+  "name": "tipper-gtl-8x4-3q",
+  "w": 990,
+  "h": 573,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/tipper-gtl-8x4-3q-480.webp",
+   "webp960": "assets/img/tipper-gtl-8x4-3q-960.webp",
+   "fallback": "assets/img/tipper-gtl-8x4-3q.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/tipper-gtl-8x4-front.webp",
+  "name": "tipper-gtl-8x4-front",
+  "w": 624,
+  "h": 728,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/tipper-gtl-8x4-front-480.webp",
+   "fallback": "assets/img/tipper-gtl-8x4-front.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/tractor-460-amt-road.jpg",
+  "name": "tractor-460-amt-road",
+  "w": 1075,
+  "h": 1064,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/tractor-460-amt-road-480.webp",
+   "webp960": "assets/img/tractor-460-amt-road-960.webp",
+   "fallback": "assets/img/tractor-460-amt-road.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/tractor-bj4269-saltflat.webp",
+  "name": "tractor-bj4269-saltflat",
+  "w": 2000,
+  "h": 500,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/tractor-bj4269-saltflat-480.webp",
+   "webp960": "assets/img/tractor-bj4269-saltflat-960.webp",
+   "webp1600": "assets/img/tractor-bj4269-saltflat-1600.webp",
+   "fallback": "assets/img/tractor-bj4269-saltflat.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/tractor-bj4269.webp",
+  "name": "tractor-bj4269",
+  "w": 1240,
+  "h": 945,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/tractor-bj4269-480.webp",
+   "webp960": "assets/img/tractor-bj4269-960.webp",
+   "fallback": "assets/img/tractor-bj4269.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/tractor-galaxy-cab.jpg",
+  "name": "tractor-galaxy-cab",
+  "w": 1502,
+  "h": 1039,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/tractor-galaxy-cab-480.webp",
+   "webp960": "assets/img/tractor-galaxy-cab-960.webp",
+   "fallback": "assets/img/tractor-galaxy-cab.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/tractor-galaxy-headon.jpg",
+  "name": "tractor-galaxy-headon",
+  "w": 2934,
+  "h": 1534,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/tractor-galaxy-headon-480.webp",
+   "webp960": "assets/img/tractor-galaxy-headon-960.webp",
+   "webp1600": "assets/img/tractor-galaxy-headon-1600.webp",
+   "fallback": "assets/img/tractor-galaxy-headon.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/tractor-galaxy-highway.jpg",
+  "name": "tractor-galaxy-highway",
+  "w": 2934,
+  "h": 1106,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/tractor-galaxy-highway-480.webp",
+   "webp960": "assets/img/tractor-galaxy-highway-960.webp",
+   "webp1600": "assets/img/tractor-galaxy-highway-1600.webp",
+   "fallback": "assets/img/tractor-galaxy-highway.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/tractor-galaxy-studio.jpg",
+  "name": "tractor-galaxy-studio",
+  "w": 2857,
+  "h": 1048,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/tractor-galaxy-studio-480.webp",
+   "webp960": "assets/img/tractor-galaxy-studio-960.webp",
+   "webp1600": "assets/img/tractor-galaxy-studio-1600.webp",
+   "fallback": "assets/img/tractor-galaxy-studio.jpg"
+  }
+ },
+ {
+  "src": "_source/roles/tractor-galaxy-sunset.jpg",
+  "name": "tractor-galaxy-sunset",
+  "w": 2506,
+  "h": 2108,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/tractor-galaxy-sunset-480.webp",
+   "webp960": "assets/img/tractor-galaxy-sunset-960.webp",
+   "webp1600": "assets/img/tractor-galaxy-sunset-1600.webp",
+   "fallback": "assets/img/tractor-galaxy-sunset.jpg"
+  }
+ }
+]

@@ -1,0 +1,144 @@
+{
+  "photos": [
+    {
+      "file": "tipper-gtl-8x4-3q",
+      "role": "product",
+      "truck": "auman-gtl-8x4-dump",
+      "alt": "Green Auman GTL 8×4 dump truck, three-quarter front view",
+      "caption": "Auman GTL 8×4 Dump Truck"
+    },
+    {
+      "file": "tipper-gtl-8x4-front",
+      "role": "product",
+      "truck": "auman-gtl-8x4-dump",
+      "alt": "Green Auman GTL 8×4 dump truck seen head-on",
+      "caption": "Auman GTL 8×4 Dump Truck, front"
+    },
+    {
+      "file": "tipper-6056-8x4",
+      "role": "product",
+      "truck": "auman-6056-8x4-tolva",
+      "alt": "Grey and orange Auman 8×4 tipper, three-quarter front view",
+      "caption": "Auman 6056 8×4 Tipper E6"
+    },
+    {
+      "file": "tractor-bj4269",
+      "role": "product",
+      "truck": "auman-r-bj4269",
+      "alt": "Silver Auman R BJ4269 6×4 tractor head, three-quarter front view",
+      "caption": "Auman R BJ4269 6×4 Tractor"
+    },
+    {
+      "file": "tractor-bj4269-saltflat",
+      "role": "action",
+      "truck": "auman-r-bj4269",
+      "alt": "Auman R BJ4269 tractor head on a wet salt flat under a stormy sky",
+      "caption": "Auman R BJ4269 on the salt flats"
+    },
+    {
+      "file": "tractor-galaxy-highway",
+      "role": "action",
+      "truck": "auman-galaxy-6x4",
+      "alt": "White Auman Galaxy 6×4 tractor pulling a box trailer along a highway at sunrise",
+      "caption": "Auman Galaxy 6×4 Tractor (trailer shown for context)"
+    },
+    {
+      "file": "tractor-galaxy-headon",
+      "role": "action",
+      "truck": "auman-galaxy-6x4",
+      "alt": "Auman Galaxy tractor head-on with its headlights on, on a desert road at dusk",
+      "caption": "Auman Galaxy 6×4 Tractor"
+    },
+    {
+      "file": "tractor-galaxy-sunset",
+      "role": "action",
+      "truck": "auman-galaxy-6x4",
+      "alt": "White Auman Galaxy 6×4 tractor with a flatbed trailer on a highway at sunset",
+      "caption": "Auman Galaxy 6×4 Tractor (trailer shown for context)"
+    },
+    {
+      "file": "tractor-galaxy-studio",
+      "role": "product",
+      "truck": "auman-galaxy-6x4",
+      "alt": "Auman Galaxy 6×4 tractor in a studio, from the front and from a three-quarter angle",
+      "caption": "Auman Galaxy 6×4 Tractor, studio views"
+    },
+    {
+      "file": "tractor-galaxy-cab",
+      "role": "interior",
+      "truck": "auman-galaxy-6x4",
+      "alt": "Inside the Auman Galaxy cab: dashboard, digital instruments and quilted seats",
+      "caption": "Auman Galaxy cab interior"
+    },
+    {
+      "file": "tractor-460-amt-road",
+      "role": "action",
+      "truck": "auman-r-460-amt-6x4",
+      "alt": "White Auman R 460 AMT 6×4 tractor on a coastal mountain road",
+      "caption": "Auman R 460 AMT 6×4 Tractor"
+    },
+    {
+      "file": "cargo-auman-c",
+      "role": "product",
+      "truck": "auman-c-heavy-duty",
+      "alt": "Orange Auman C 6×4 truck fitted with a dump body, three-quarter front view",
+      "caption": "Auman C Heavy-Duty Truck (dump-body example)"
+    },
+    {
+      "file": "reefer-bj1186",
+      "role": "product",
+      "truck": "auman-d-bj1186-refrigerated",
+      "alt": "White Auman D BJ1186 4×2 cab-chassis, three-quarter front view",
+      "caption": "Auman D BJ1186 (cab-chassis)"
+    },
+    {
+      "file": "reefer-bj1186-saltflat",
+      "role": "action",
+      "truck": "auman-d-bj1186-refrigerated",
+      "alt": "Auman D BJ1186 cab-chassis on an open salt flat under a dark sky",
+      "caption": "Auman D BJ1186 (cab-chassis)"
+    },
+    {
+      "file": "reefer-aumark-open",
+      "role": "product",
+      "truck": "aumark-s-job-ready-refrigerated",
+      "alt": "White Aumark S refrigerated truck with a Thermo King unit and its side door open",
+      "caption": "Aumark S Refrigerated (light & medium)"
+    },
+    {
+      "file": "reefer-aumark",
+      "role": "product",
+      "truck": "aumark-s-job-ready-refrigerated",
+      "alt": "White Aumark S refrigerated truck with a Thermo King unit, three-quarter front view",
+      "caption": "Aumark S Refrigerated (light & medium)"
+    }
+  ],
+  "videos": [],
+  "rejected": {
+    "foton-logo.webp": "Maker's logo: the site must not carry the maker's name or logo.",
+    "auman-galaxus-6x4-brochure-cover.jpg": "Galaxus is not one of the listed trucks.",
+    "auman-galaxy-fotonintl-gallery.jpg": "Range photo that includes vans, buses and pickups, with the maker's branding.",
+    "foton-job-ready-tipper.webp": "Light tipper, not one of the listed trucks.",
+    "auman-job-ready-box-body.webp": "Light box-body truck, not one of the listed trucks.",
+    "auman-d-series.png": "Auman D box truck, not one of the listed trucks (duplicate of the next file).",
+    "auman-d-standard-heavy-cargo.webp": "Auman D box truck, not one of the listed trucks.",
+    "auman-c-series.png": "Duplicate of auman-c-heavy-duty-truck.webp.",
+    "auman-r-fotonintl-main.png": "General marketing image, not tied to a listed model."
+  },
+  "hero": [
+    "tractor-galaxy-highway",
+    "tractor-galaxy-headon",
+    "tractor-galaxy-sunset"
+  ],
+  "intro": [
+    "tipper-gtl-8x4-3q",
+    "tractor-bj4269",
+    "tipper-6056-8x4",
+    "reefer-aumark",
+    "cargo-auman-c",
+    "reefer-bj1186",
+    "tractor-galaxy-cab",
+    "tractor-galaxy-studio",
+    "tractor-460-amt-road"
+  ]
+}
