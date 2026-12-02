@@ -1159,16 +1159,23 @@ const DATA = {
   const lbImg = document.createElement('img'), lbCap = $('[data-lb-cap]', lb), lbCount = $('[data-lb-count]', lb);
   lbImg.decoding = 'async';
   let lbMounted = false;
-  let lbIndex = 0, lbOpener = null, releaseLb = null;
+  let lbIndex = 0, lbOpener = null, releaseLb = null, lbToken = 0;
+  const preload = (k) => { const p = new Image(); p.src = shots[(k + shots.length) % shots.length].dataset.full; return p; };
   const show = (i) => {
     lbIndex = (i + shots.length) % shots.length;
-    const b = shots[lbIndex];
+    const b = shots[lbIndex], token = ++lbToken;
     if (!lbMounted) { $('[data-lb-slot]', lb).replaceWith(lbImg); lbMounted = true; }
+    lbCount.textContent = `${lbIndex + 1} / ${shots.length}`;
     lbImg.classList.add('is-loading');
-    lbImg.onload = () => lbImg.classList.remove('is-loading');
-    lbImg.src = b.dataset.full; lbImg.alt = b.dataset.alt;
-    if (lbImg.complete && lbImg.naturalWidth) lbImg.classList.remove('is-loading');
-    lbCap.textContent = b.dataset.caption; lbCount.textContent = `${lbIndex + 1} / ${shots.length}`;
+    // Decode the next photo first, then swap photo and caption together.
+    const next = preload(lbIndex);
+    const swap = () => {
+      if (token !== lbToken) return;
+      lbImg.src = b.dataset.full; lbImg.alt = b.dataset.alt; lbCap.textContent = b.dataset.caption;
+      lbImg.classList.remove('is-loading');
+    };
+    (next.decode ? next.decode() : Promise.resolve()).then(swap, swap);
+    preload(lbIndex + 1); preload(lbIndex - 1);
   };
   const openLb = (i, opener) => { lbOpener = opener; show(i); lb.hidden = false; lock(true); releaseLb = trap(lb); };
   const closeLb = () => { if (lb.hidden) return; lb.hidden = true; lock(false); if (releaseLb) releaseLb(); if (lbOpener) lbOpener.focus(); };
