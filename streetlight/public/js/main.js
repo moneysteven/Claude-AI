@@ -568,7 +568,7 @@
           (email ? "\nEmail: " + email : "") + (booking.occasion ? "\nOccasion: " + booking.occasion : "") +
           (booking.notes ? "\nNotes: " + booking.notes : "");
         var url = "https://wa.me/" + String(C.whatsapp || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(msg);
-        window.open(url, "_blank", "noopener");
+        try { window.open(url, "_blank", "noopener"); } catch (e3) { /* pop-up blocked: the button below still works */ }
         done("whatsapp", booking, when, party, url);
       }
     });
@@ -583,8 +583,8 @@
         $("#booked-wa").hidden = true;
       } else {
         $("#booked-title").textContent = "Almost there.";
-        $("#booked-next").textContent = "We’ve opened WhatsApp with your booking written out. Press send and we’ll confirm shortly.";
-        var wa = $("#booked-wa"); wa.href = waUrl; wa.hidden = false; wa.textContent = "Open WhatsApp again";
+        $("#booked-next").textContent = "Your booking is written out in WhatsApp. Press send there and we’ll confirm shortly. If WhatsApp didn’t open, use the button below.";
+        var wa = $("#booked-wa"); wa.href = waUrl; wa.hidden = false; wa.textContent = "Send on WhatsApp";
       }
       box.hidden = false;
       box.focus({ preventScroll: true });
@@ -614,9 +614,11 @@
           .then(function (r) { if (!r.ok) throw new Error(); msg.textContent = "You’re on the list. See you Monday."; f.reset(); })
           .catch(function () { msg.textContent = "That didn’t go through. Please try again in a moment."; });
       } else {
-        location.href = "mailto:" + (C.email || "") + "?subject=" + encodeURIComponent("Add me to the Monday specials email") +
-          "&body=" + encodeURIComponent("Please add " + email + " to the weekly specials list.");
-        msg.textContent = "Your email app should open. Press send and you’re on the list.";
+        try {
+          location.href = "mailto:" + (C.email || "") + "?subject=" + encodeURIComponent("Add me to the Monday specials email") +
+            "&body=" + encodeURIComponent("Please add " + email + " to the weekly specials list.");
+        } catch (e2) { /* some browsers block mail links; the message below covers it */ }
+        msg.textContent = "Your email app should open with the request written out. If it doesn’t, email " + (C.email || "us") + " and we’ll add you.";
       }
     });
   });
