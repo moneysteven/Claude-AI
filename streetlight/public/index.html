@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>StreetLight Bar &amp; Grill</title>
-  <meta name="description" content="Fire-grilled food and a long rum bar in Kingston. Pimento-smoked jerk, dry-aged steaks, a different special every night and a kitchen open late. Book a table online.">
+  <meta name="description" content="Fire-grilled food and a long rum bar in Jamaica. Pimento-smoked jerk, dry-aged steaks, a different special every night and a kitchen open late. Book a table online.">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="website">
   <meta property="og:title" content="StreetLight Bar &amp; Grill">
-  <meta property="og:description" content="Fire-grilled food and a long rum bar in Kingston, lit every night.">
+  <meta property="og:description" content="Fire-grilled food and a long rum bar in Jamaica, lit every night.">
   <meta property="og:image" content="assets/og.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&amp;display=swap">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/boot.js"></script>
   <script type="application/ld+json">
@@ -24,12 +24,10 @@
     "servesCuisine": ["Jamaican", "Grill", "Bar"],
     "priceRange": "$$$",
     "acceptsReservations": "True",
-    "telephone": "+1-876-555-0142",
+    "telephone": "+1-876-337-4170",
+    "hasMap": "https://maps.app.goo.gl/tMXCCMd1xwTPrwyx8",
     "address": {
       "@type": "PostalAddress",
-      "streetAddress": "12 Lamplight Avenue",
-      "addressLocality": "Kingston",
-      "addressRegion": "Kingston 10",
       "addressCountry": "JM"
     },
     "openingHoursSpecification": [
@@ -105,13 +103,14 @@
 
     <!-- Hero: one lamp, on black, lit like a product -->
     <section class="hero" id="top" aria-label="Welcome">
+      <div class="festoon" id="hero-festoon" aria-hidden="true"></div>
       <div class="hero-copy">
         <h1 class="hero-title">
           <span class="sr-only">StreetLight Bar &amp; Grill</span>
           <span class="wm" aria-hidden="true">StreetL<span class="wm-i">ı</span>ght</span>
         </h1>
         <p class="hero-tag">Fire, rum and a light left on.</p>
-        <p class="hero-sub">Bar &amp; Grill in Kingston. Open every night, until 2am at the weekend.</p>
+        <p class="hero-sub">Fire-grilled food and a long rum bar. Open every night, until 2am at the weekend.</p>
         <div class="hero-ctas">
           <a class="pill" href="#book">Book a table</a>
           <a class="chev" href="#menu">See the menu</a>
@@ -142,6 +141,28 @@
       </div>
     </section>
 
+    <!-- Christmas: shown from 1 December to 6 January, or as set in the dashboard -->
+    <section class="sec xmas" id="christmas" aria-labelledby="xmas-title" hidden>
+      <div class="festoon" id="xmas-festoon" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="xmas-top">
+          <div class="xmas-copy">
+            <h2 id="xmas-title" data-reveal>Christmas at StreetLight.</h2>
+            <p class="lede" id="xmas-text" data-reveal></p>
+            <div class="ctas" data-reveal>
+              <a class="pill" href="#book">Book a table</a>
+              <button class="chev" type="button" id="xmas-party">Plan an office party</button>
+            </div>
+          </div>
+          <div class="xmas-art" data-reveal>
+            <div class="wreath-big" id="wreath-big" aria-hidden="true"></div>
+            <p class="xmas-count" id="xmas-count" hidden><span class="n" id="xmas-n"></span><span id="xmas-label"></span></p>
+          </div>
+        </div>
+        <ol class="xmas-dates" id="xmas-dates"></ol>
+      </div>
+    </section>
+
     <!-- Story, lit word by word as you scroll -->
     <section class="sec sec-dark story" aria-label="About StreetLight">
       <div class="wrap">
@@ -157,6 +178,7 @@
         </div>
         <div class="bento">
           <figure class="tile tile-photo t-a" data-reveal>
+            <canvas class="embers" aria-hidden="true"></canvas>
             <img src="assets/img/ribs-1600.webp" srcset="assets/img/ribs-800.webp 800w, assets/img/ribs-1600.webp 1600w" sizes="(max-width: 734px) 92vw, 46vw" width="1600" height="2133" alt="A rack of smoked ribs, charred and glazed, on a board" loading="lazy" decoding="async">
             <figcaption><strong>Six hours over pimento.</strong> Ribs, pork belly and jerk, smoked low and slow every morning.</figcaption>
           </figure>
@@ -171,7 +193,7 @@
           </figure>
           <div class="tile tile-stat t-d" data-reveal>
             <p class="tile-k">Ribeye, dry-aged for</p>
-            <p class="big">28</p>
+            <p class="big" data-count="28">28</p>
             <p class="tile-v">days, then cut in house.</p>
           </div>
           <figure class="tile tile-photo t-e" data-reveal style="--d:.08s">
@@ -180,7 +202,7 @@
           </figure>
           <div class="tile tile-stat t-f" data-reveal style="--d:.16s">
             <p class="tile-k">Room for</p>
-            <p class="big">90</p>
+            <p class="big" data-count="90">90</p>
             <p class="tile-v">inside, at the bar and out on the terrace.</p>
           </div>
         </div>
@@ -198,7 +220,7 @@
           <div class="seg" id="menu-seg" role="tablist" aria-label="Menu sections"><span class="seg-thumb" aria-hidden="true"></span></div>
         </div>
         <div class="menu-panels" id="menu-panels" data-reveal>
-          <noscript><p class="center">Our menu needs JavaScript to display. Call (876) 555-0142 and we’ll read you tonight’s menu.</p></noscript>
+          <noscript><p class="center">Our menu needs JavaScript to display. Call (876) 337-4170 and we’ll read you tonight’s menu.</p></noscript>
         </div>
         <div class="menu-foot" data-reveal>
           <p><span class="fav-dot" aria-hidden="true"></span>House favourite <span class="k">V</span> Vegetarian <span class="k">VG</span> Vegan <span class="k">GF</span> Gluten-free <span class="k">H</span> Scotch bonnet heat</p>
@@ -244,9 +266,9 @@
           <h2 id="events-title" data-reveal>Make it a night to remember.</h2>
           <p class="lede" data-reveal>Take the back room, the terrace or the whole place for birthdays, launches and rehearsal dinners. We’ll build a menu around your budget and look after the rest.</p>
           <dl class="spaces" data-reveal>
-            <div><dt>24</dt><dd>seated in the back room</dd></div>
-            <div><dt>80</dt><dd>standing on the terrace</dd></div>
-            <div><dt>160</dt><dd>with the whole place</dd></div>
+            <div><dt data-count="24">24</dt><dd>seated in the back room</dd></div>
+            <div><dt data-count="80">80</dt><dd>standing on the terrace</dd></div>
+            <div><dt data-count="160">160</dt><dd>with the whole place</dd></div>
           </dl>
           <div class="ctas" data-reveal>
             <button class="pill" type="button" id="plan-event">Plan an event</button>
@@ -351,12 +373,24 @@
       <div class="wrap visit-grid">
         <div class="visit-copy">
           <h2 id="visit-title" data-reveal>Find us.</h2>
-          <address class="addr" data-reveal><span data-contact="street"></span><br><span data-contact="area"></span>, <span data-contact="country"></span></address>
+          <a class="map-card" id="map-card" href="#" target="_blank" rel="noopener" data-reveal>
+            <svg class="map-streets" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+              <g fill="none" stroke-linecap="round">
+                <path class="road-s" d="M-20 46C70 56 150 28 250 40S370 64 430 52M-20 186C70 176 130 202 220 192S350 164 430 178M70 -20C82 60 58 150 84 260M330 -20C312 70 342 160 322 260M-20 84C40 96 90 70 140 96"/>
+                <path class="road" d="M-20 132C70 112 140 128 200 120S330 104 430 118M194 -20C204 40 190 92 200 120S212 196 196 260"/>
+              </g>
+            </svg>
+            <span class="map-pin" aria-hidden="true"><span class="map-ring"></span><span class="map-dot"></span></span>
+            <span class="map-label">
+              <strong>StreetLight Bar &amp; Grill</strong>
+              <span id="map-addr">Open the map for our exact spot</span>
+            </span>
+          </a>
           <div class="ctas" data-reveal>
             <a class="pill" id="directions" href="#" target="_blank" rel="noopener">Get directions</a>
             <a class="chev" data-contact-link="whatsapp" href="#" target="_blank" rel="noopener">Message us on WhatsApp</a>
           </div>
-          <p class="parking" data-contact="parking" data-reveal></p>
+          <p class="parking" data-contact="parking" data-reveal hidden></p>
         </div>
         <div class="visit-lists">
           <div class="group" data-reveal>
@@ -404,7 +438,7 @@
       </div>
       <div class="foot-base">
         <p>© <span id="year">2026</span> StreetLight Bar &amp; Grill. Please drink responsibly. We serve alcohol to guests aged 18 and over.</p>
-        <p>Sample menu, prices and contact details.</p>
+        <p>Menu, prices, events and emails shown are samples.</p>
       </div>
     </div>
   </footer>

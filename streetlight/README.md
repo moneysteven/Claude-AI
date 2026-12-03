@@ -46,7 +46,7 @@ Run it on any host that runs Node, such as Render, Railway, Fly.io or a small VP
 The `public/` folder also works as a plain static site, on any host that serves files. With no server:
 
 - The booking form opens WhatsApp with the booking already written out.
-- The newsletter form opens an email.
+- The newsletter form opens an email, and shows the address in case it doesn't open.
 - Content comes from `public/js/site-data.js`, so edit that file by hand. The dashboard needs the server.
 
 ## Changing content
@@ -54,7 +54,19 @@ The `public/` folder also works as a plain static site, on any host that serves 
 - **With the server**: use the dashboard. The first time it starts, it copies everything from `public/js/site-data.js` into `data/content.json`. After that, the dashboard is the source.
 - **Before launch**: edit `public/js/site-data.js` to replace the sample details. Then delete `data/content.json` so the server copies the new version.
 
-**Everything in the sample is placeholder**: the phone number, address, email, social links, prices and dishes. Replace all of it before launch. The site assumes Kingston, Jamaica: prices in JMD with GCT included, and the time zone set to `America/Jamaica`.
+**Real details**: the phone number, (876) 337-4170, which is also used for WhatsApp, and the Google Maps link for the exact location. "Get directions" opens that link.
+
+**Still placeholder**: the email addresses, social links, dishes, prices, specials and Christmas events. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
+
+## Christmas
+
+From 1 December to 6 January the site switches to its Christmas look on its own:
+
+- The lights strung across the top change from warm white to red, white and green.
+- The lamps wear wreaths, and snow falls in the lamplight.
+- A Christmas section appears with a countdown and a card for each date. Seasonal dishes such as the sorrel-glazed ham appear on the menu.
+
+In the dashboard, under Specials, set it to Auto, On or Off, and edit the heading, text and dates.
 
 Hours, closed dates, booking times and "open now" are all worked out in the restaurant's own time zone. A closing time after midnight is handled, so a Friday 2am close still counts as Friday night.
 

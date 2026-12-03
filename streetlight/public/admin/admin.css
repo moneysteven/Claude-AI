@@ -265,6 +265,9 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .28); -webkit-backdrop-filter
   @keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
   .toast { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
   .hide-sm { display: none !important; }
+  .row.fd { flex-wrap: wrap; }
+  .row.fd .inp { flex: 1 1 100%; max-width: none !important; }
+  .row.fd .inp[type="date"] { flex: 1 1 auto; }
   .hours-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; align-items: center; }
   .hours-row .day { grid-area: 1 / 1; width: auto; }
   .hours-row .switch { grid-area: 1 / 2; }

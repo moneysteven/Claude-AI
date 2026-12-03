@@ -85,6 +85,8 @@
     c.contact = c.contact || {};
     c.contact.social = c.contact.social || [];
     c.booking = c.booking || { slotMinutes: 30, lastSlot: "22:00", maxGuests: 10, daysAhead: 60 };
+    c.festive = c.festive || { mode: "auto", title: "", text: "", dates: [] };
+    c.festive.dates = c.festive.dates || [];
     return c;
   }
   var nowV = function () { return H.venueNow((C && C.timeZone) || "America/Jamaica"); };
@@ -412,8 +414,27 @@
           '<div class="time">' + H.SHORT[d] + (d === sd.wd ? "<small>Tonight</small>" : "") + "</div>" +
           '<div class="grow"><div class="t">' + esc(sp.dish || "Not set") + '</div><div class="s">' + esc(sp.night || sp.desc || "") + "</div></div>" +
           '<span class="v">' + (sp.price ? money(sp.price) : "") + '</span><span class="chev"></span></div>';
-      }).join(""), { foot: "Specials show on the website as seven cards, starting with tonight." });
+      }).join(""), { foot: "Specials show on the website as seven cards, starting with tonight." }) +
+      christmasGroup();
   };
+
+  function christmasGroup() {
+    var f = C.festive, today = nowV().date, on = H.festiveOn(C, nowV());
+    var M = { auto: "Auto", on: "On", off: "Off" };
+    return group("Christmas",
+      '<div class="row frow"><span class="lbl">Christmas look</span><div class="seg end" role="group" aria-label="Christmas look">' +
+      Object.keys(M).map(function (m) { return '<button type="button" data-act="festive-mode" data-m="' + m + '" aria-pressed="' + (f.mode === m) + '">' + M[m] + "</button>"; }).join("") + "</div></div>" +
+      frow("Heading", '<input class="inp-r" id="{id}" data-bind="festive.title" value="' + esc(f.title) + '" maxlength="80" placeholder="Christmas at StreetLight.">') +
+      frow("Text", '<textarea class="inp-r" id="{id}" data-bind="festive.text" maxlength="300" rows="3">' + esc(f.text) + "</textarea>"),
+      { right: on ? "Showing now" : "Not showing", foot: "Auto shows the lights, snow, wreaths and Christmas section from 1 December to 6 January." }) +
+      group("Christmas dates", f.dates.map(function (d, i) {
+        return '<div class="row fd' + (d.date && d.date < today ? " off" : "") + '"><input type="date" class="inp" data-bind="festive-date" data-i="' + i + '" data-k="date" value="' + esc(d.date) + '" aria-label="Date" style="max-width:170px">' +
+          '<input class="inp" data-bind="festive-date" data-i="' + i + '" data-k="title" value="' + esc(d.title) + '" maxlength="60" placeholder="Name, for example Christmas Eve" aria-label="Name" style="max-width:220px">' +
+          '<input class="inp" data-bind="festive-date" data-i="' + i + '" data-k="text" value="' + esc(d.text) + '" maxlength="160" placeholder="One line about the night" aria-label="Details">' +
+          '<button class="btn btn-sm btn-danger" type="button" data-act="festive-del" data-i="' + i + '">Remove</button></div>';
+      }).join("") + addRow("Add a date", "festive-add"),
+        { foot: "Each date shows as a card, with a countdown to the next one. Past dates hide by themselves." });
+  }
 
   VIEWS.hours = function () {
     var today = nowV().date, nt = C.notice;
@@ -454,7 +475,9 @@
       return frow(label, '<input class="inp-r" id="{id}" type="' + (type || "text") + '" data-bind="contact.' + key + '" value="' + esc(c[key] || "") + '" placeholder="' + esc(ph || "") + '">');
     };
     return head("Settings", "Contact details and booking rules used across the website.", saveState()) +
-      group("Address", f("Street", "street") + f("Area", "area") + f("Country", "country") + f("Map search", "mapsQuery", "What to search for in Google Maps")) +
+      group("Address", f("Street", "street", "Optional") + f("Area", "area", "Optional") + f("Country", "country") +
+        f("Map link", "mapsUrl", "https://maps.app.goo.gl/…", "url") + f("Map search", "mapsQuery", "Used only without a map link"),
+        { foot: "Paste the share link from Google Maps. Get directions on the website opens it at your exact spot." }) +
       group("Contact", f("Phone to dial", "phone", "+18765550142", "tel") + f("Phone as shown", "phoneDisplay", "(876) 555-0142") + f("WhatsApp number", "whatsapp", "18765550142", "tel") +
         f("Email", "email", "", "email") + f("Events email", "eventsEmail", "", "email") + f("Parking", "parking")) +
       group("Social links", c.social.map(function (s, i) {
@@ -734,7 +757,10 @@
     },
     "social-add": function () { C.contact.social.push({ label: "", url: "https://" }); render(); },
     "social-del": function (el) { C.contact.social.splice(+el.getAttribute("data-i"), 1); save("contact"); render(); },
-    slot: function (el) { C.booking.slotMinutes = +el.getAttribute("data-m"); save("booking"); render(); }
+    slot: function (el) { C.booking.slotMinutes = +el.getAttribute("data-m"); save("booking"); render(); },
+    "festive-mode": function (el) { C.festive.mode = el.getAttribute("data-m"); save("festive"); render(); },
+    "festive-add": function () { C.festive.dates.push({ date: "", title: "", text: "" }); render(); },
+    "festive-del": function (el) { C.festive.dates.splice(+el.getAttribute("data-i"), 1); save("festive"); render(); }
   };
 
   document.addEventListener("click", function (e) {
@@ -782,6 +808,10 @@
       var h = C.hours[+el.getAttribute("data-d")];
       if (h && el.value) { h[el.getAttribute("data-k")] = el.value; save("hours"); }
       return;
+    }
+    if (bind === "festive-date") {
+      C.festive.dates[+el.getAttribute("data-i")][el.getAttribute("data-k")] = el.value.trim();
+      return save("festive");
     }
     if (bind === "social") {
       C.contact.social[+el.getAttribute("data-i")][el.getAttribute("data-k")] = el.value.trim();

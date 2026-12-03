@@ -36,6 +36,15 @@ function seedContent() {
 
 let content = read("content.json", null);
 if (!content) { content = seedContent(); write("content.json", content); }
+else {
+  // Sections added in a later version of the site start from the sample content.
+  const missing = SECTIONS.filter((s) => content[s] === undefined);
+  if (missing.length) {
+    const seed = seedContent();
+    missing.forEach((s) => { content[s] = seed[s]; });
+    write("content.json", content);
+  }
+}
 let bookings = read("bookings.json", []);
 let subscribers = read("subscribers.json", []);
 

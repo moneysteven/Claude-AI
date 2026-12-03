@@ -6,7 +6,7 @@
 
 const TAGS = ["V", "VG", "GF", "H"];
 const OCCASIONS = ["", "Birthday", "Anniversary", "Date night", "Business", "Private event"];
-const SECTIONS = ["menu", "bar", "week", "hours", "closedDates", "notice", "goldenHour", "contact", "booking"];
+const SECTIONS = ["menu", "bar", "week", "hours", "closedDates", "notice", "goldenHour", "contact", "booking", "festive"];
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const str = (v, max = 300) =>
@@ -121,6 +121,7 @@ const sanitizers = {
         street: str(v.street, 80),
         area: str(v.area, 80),
         country: str(v.country, 60),
+        mapsUrl: url(v.mapsUrl),
         mapsQuery: str(v.mapsQuery, 160),
         phone: str(v.phone, 25).replace(/[^\d+]/g, ""),
         phoneDisplay: str(v.phoneDisplay, 30),
@@ -129,6 +130,25 @@ const sanitizers = {
         eventsEmail: email(v.eventsEmail),
         parking: str(v.parking, 200),
         social: list(v.social, 8, (s) => (isObj(s) && str(s.label, 30) && url(s.url) ? { label: str(s.label, 30), url: url(s.url) } : null))
+      }
+    };
+  },
+  festive(v) {
+    v = isObj(v) ? v : {};
+    const seen = new Set();
+    const dates = list(v.dates, 12, (d) => {
+      if (!isObj(d)) return null;
+      const day = date(d.date), title = str(d.title, 60);
+      if (!day || !title || seen.has(day)) return null;
+      seen.add(day);
+      return { date: day, title, text: str(d.text, 160) };
+    }).sort((a, b) => a.date.localeCompare(b.date));
+    return {
+      value: {
+        mode: ["auto", "on", "off"].includes(v.mode) ? v.mode : "auto",
+        title: str(v.title, 80),
+        text: str(v.text, 300),
+        dates
       }
     };
   },

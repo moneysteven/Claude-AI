@@ -182,7 +182,7 @@ button { font: inherit; color: inherit; }
 
 /* Bento */
 .bento { margin-top: 48px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 300px; gap: 20px; }
-.tile { position: relative; overflow: hidden; border-radius: 28px; background: var(--white); }
+.tile { position: relative; overflow: hidden; border-radius: 28px; background: var(--white); clip-path: inset(0 round 28px); }
 .t-a { grid-column: 1 / 3; grid-row: 1 / 3; }
 .t-b { grid-column: 3 / 5; grid-row: 1; }
 .t-c { grid-column: 3; grid-row: 2; }
@@ -405,4 +405,194 @@ button { font: inherit; color: inherit; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .js [data-reveal], .js .hero-copy > * { opacity: 1; transform: none; }
   .bar-hero img { transform: none; }
+}
+
+/* ==========================================================
+   Life and the season: festoon lights, the Christmas section,
+   embers, counters, the map card and a pointer-led glow.
+   ========================================================== */
+
+/* Festoon lights */
+.festoon { position: absolute; left: 0; right: 0; top: 0; z-index: 2; pointer-events: none; }
+.festoon svg { display: block; width: 100%; overflow: visible; }
+.festoon .wire { fill: none; stroke: #3A3A3C; stroke-width: 1.2; }
+.festoon .sock { fill: #2C2C2E; }
+.festoon .b { opacity: .2; --lo: .8; }
+.festoon .glow { opacity: 0; }
+.festoon .c-w .glass { fill: #FFE7C2; }
+.festoon .c-r { --lo: .5; } .festoon .c-r .glass { fill: #FF6A5F; }
+.festoon .c-g { --lo: .5; } .festoon .c-g .glass { fill: #5BE08A; }
+.festoon.on .b { animation: bulb-on .5s var(--dl) both, twinkle var(--tw) ease-in-out calc(var(--dl) + .5s + var(--td)) infinite alternate; }
+.festoon.on .glow { animation: bulb-on .5s var(--dl) both; }
+@keyframes bulb-on { from { opacity: .2; } to { opacity: 1; } }
+@keyframes twinkle { from { opacity: 1; } to { opacity: var(--lo); } }
+.hero .festoon { opacity: 0; transition: opacity 1s var(--ease); }
+.hero.ready .festoon { opacity: 1; }
+
+/* Status dot breathes while open */
+.status.open .status-dot { animation: breathe 2.8s ease-in-out infinite; }
+@keyframes breathe { 50% { box-shadow: 0 0 0 6px rgba(255, 159, 10, 0), 0 0 18px rgba(255, 159, 10, 1); } }
+
+/* Christmas */
+.xmas { position: relative; overflow: hidden; padding-top: clamp(104px, 11vw, 140px); background: radial-gradient(110% 80% at 85% 0%, #3A0B13 0%, #16050A 48%, #000 100%); color: #F5F5F7; }
+.xmas-top { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 56px; align-items: center; }
+.xmas h2 { font-size: clamp(40px, 5.6vw, 64px); font-weight: 600; line-height: 1.06; letter-spacing: -.03em; text-wrap: balance; }
+.xmas .lede { color: #A1A1A6; }
+.xmas .ctas { margin-top: 30px; }
+.xmas .chev { color: var(--orange-hi); }
+.xmas-art { position: relative; width: min(100%, 440px); aspect-ratio: 1; justify-self: center; }
+.xmas-art::before { content: ""; position: absolute; inset: -12%; background: radial-gradient(closest-side, rgba(255, 159, 10, .2), rgba(255, 59, 48, .06) 55%, transparent); }
+.wreath-big { position: absolute; inset: 0; transform-origin: 50% 2%; animation: hang 7s ease-in-out infinite alternate; }
+.wreath-big svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.wreath-big svg.w { filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .55)); will-change: transform; }
+.wreath-big .fl { animation: twinkle var(--tw) ease-in-out var(--td) infinite alternate; --lo: .2; }
+@keyframes hang { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
+.xmas-count { position: absolute; inset: 0; display: grid; place-content: center; padding-top: 5%; text-align: center; }
+.xmas-count .n { display: block; font-size: clamp(52px, 6.4vw, 80px); font-weight: 700; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; text-shadow: 0 0 30px rgba(255, 159, 10, .35); }
+.xmas-count .n.word { font-size: clamp(26px, 3vw, 34px); letter-spacing: -.03em; }
+.xmas-count span:last-child { display: block; margin: 6px auto 0; max-width: 12ch; font-size: 14px; line-height: 1.3; color: #D2D2D7; }
+.xmas-dates { margin: clamp(56px, 7vw, 88px) 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+.xd { display: flex; flex-direction: column; align-items: flex-start; padding: 24px 24px 26px; border-radius: 22px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.xd.next { border-color: rgba(255, 105, 97, .45); box-shadow: 0 24px 60px -28px rgba(255, 59, 48, .5); }
+.xd-date { display: flex; align-items: flex-end; gap: 10px; }
+.xd-day { font-size: 54px; font-weight: 700; line-height: .86; letter-spacing: -.05em; }
+.xd-mon { padding-bottom: 2px; font-size: 13px; line-height: 1.25; color: #A1A1A6; }
+.xd.closed .xd-day { color: #6E6E73; }
+.xd h3 { margin-top: 18px; font-size: 21px; font-weight: 600; letter-spacing: -.02em; }
+.xd-t { margin-top: 6px; font-size: 15px; line-height: 1.45; color: #A1A1A6; }
+.xd .chev { margin-top: auto; padding-top: 16px; font-size: 15px; }
+.xmas-chip { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 980px; background: #FCE9EA; color: #B3122B; font-size: 12px; font-weight: 600; letter-spacing: 0; line-height: 1.5; vertical-align: 2px; }
+.bar .xmas-chip { background: rgba(255, 69, 58, .16); color: #FF7B72; }
+
+/* Menu: dishes rise in, one after another */
+.menu-panel.enter .dish { animation: panel-in .6s var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+
+/* Counters keep their width while they count */
+.big, .spaces dt { font-variant-numeric: tabular-nums; }
+
+/* Embers over the grill photo */
+.embers { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+.tile-photo figcaption { z-index: 2; }
+
+/* Map card */
+.map-card { position: relative; display: block; max-width: 480px; height: 236px; margin: 24px 0 30px; border-radius: 24px; overflow: hidden; background: #1C1C1E; color: #F5F5F7; text-decoration: none; isolation: isolate; box-shadow: 0 30px 60px -34px rgba(0, 0, 0, .55); transition: transform .5s var(--ease), box-shadow .5s var(--ease); }
+.map-card:hover { transform: translateY(-3px); box-shadow: 0 40px 70px -34px rgba(0, 0, 0, .6); }
+.map-card:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+.map-card::before { content: ""; position: absolute; inset: 0; z-index: 1; background: radial-gradient(160px circle at 50% 50%, rgba(255, 159, 10, .28), transparent 70%); }
+.map-card::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(rgba(0, 0, 0, 0) 52%, rgba(0, 0, 0, .7)); }
+.map-streets { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map-streets .road { stroke: #3A3A3C; stroke-width: 15; }
+.map-streets .road-s { stroke: #2A2A2C; stroke-width: 7; }
+.map-pin { position: absolute; left: 50%; top: 50%; z-index: 3; }
+.map-ring { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; background: rgba(255, 159, 10, .3); animation: ping 2.6s var(--ease) infinite; }
+.map-dot { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--orange); border: 3px solid #FFF; box-shadow: 0 3px 10px rgba(0, 0, 0, .45), 0 0 26px rgba(255, 159, 10, .8); }
+@keyframes ping { 0% { transform: scale(.3); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
+.map-label { position: absolute; left: 20px; right: 20px; bottom: 16px; z-index: 3; display: grid; gap: 1px; font-size: 14px; color: #A1A1A6; }
+.map-label strong { font-size: 17px; font-weight: 600; letter-spacing: -.015em; color: #FFF; }
+
+/* A warm light that follows the pointer across dark sections */
+.glow { isolation: isolate; }
+.glow::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .8s var(--ease); background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 159, 10, .09), transparent 65%); }
+.glow.glowing::before { opacity: 1; }
+.story, .bar, .week { position: relative; }
+
+@media (max-width: 734px) {
+  .xmas-top { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .xmas-art { grid-row: 1; width: min(84%, 340px); }
+  .xd-day { font-size: 46px; }
+  .map-card { height: 210px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .festoon .b, .festoon .glow { opacity: 1; }
+  .wreath-big { animation: none; }
+}
+
+/* ==========================================================
+   Refinement: one rhythm, quieter type details, considered
+   hover states and slow background light. Everything moves
+   with transform or opacity so it stays smooth and cheap.
+   ========================================================== */
+:root { --gap-head: clamp(40px, 5vw, 56px); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* Typography */
+body { font-kerning: normal; text-rendering: optimizeLegibility; }
+h1, h2, h3, .hero-tag, .sec-head p, .lede { text-wrap: balance; }
+p, dd, li { text-wrap: pretty; }
+.sec-head h2, .events-copy h2, .visit-copy h2, .xmas h2 { letter-spacing: -.035em; }
+.dish-price, .drink-list .p, .xd-day, .golden-time { font-variant-numeric: tabular-nums; }
+
+/* One gap between every section heading and what follows it */
+.carousel { margin-top: calc(var(--gap-head) - 12px); }
+.cards { padding-block: 12px; }
+.menu-panels, .bar-hero { margin-top: var(--gap-head); }
+
+/* Headings come into focus as they arrive */
+.js .sec-head[data-reveal], .js h2[data-reveal] { filter: blur(10px); transition: opacity 1.1s var(--ease) var(--d, 0s), transform 1.1s var(--ease) var(--d, 0s), filter 1.1s var(--ease) var(--d, 0s); }
+.js .sec-head[data-reveal].in, .js h2[data-reveal].in { filter: none; }
+
+/* The nights deal in one after another */
+.js .carousel.in .card { animation: card-in .9s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 70ms + .15s); }
+@keyframes card-in { from { opacity: 0; transform: translateX(40px); } }
+
+/* Photos fade in once they've loaded, instead of popping */
+.js .tile-photo img, .js .events-photo img { opacity: 0; transition: opacity .9s var(--ease), transform 1.4s var(--ease); }
+.js .bar-hero img { opacity: 0; transition: opacity .9s var(--ease); }
+.js .tile-photo img.loaded, .js .events-photo img.loaded, .js .bar-hero img.loaded { opacity: 1; }
+
+/* Navigation */
+.gnav { transition: background .4s var(--ease), box-shadow .4s var(--ease); }
+.gnav.scrolled { background: rgba(22, 22, 23, .9); box-shadow: 0 12px 32px -16px rgba(0, 0, 0, .55); }
+.gnav-links a { position: relative; }
+.gnav-links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 1px; height: 1.5px; border-radius: 1px; background: var(--orange); transform: scaleX(0); transition: transform .35s var(--ease); }
+.gnav-links a:hover::after, .gnav-links a.active::after { transform: scaleX(1); }
+.brand .wm-i::after { transition: box-shadow .4s var(--ease); }
+.brand:hover .wm-i::after { box-shadow: 0 0 .1em .04em rgba(255, 214, 150, 1), 0 0 .5em rgba(255, 159, 10, 1), 0 0 1.2em rgba(255, 159, 10, .6); }
+
+/* Buttons: a small lift and a single sweep of light */
+.pill { position: relative; overflow: hidden; isolation: isolate; }
+.pill::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .5) 50%, transparent 70%); transform: translateX(-120%); transition: transform .9s var(--ease); }
+.pill:hover::before { transform: translateX(120%); }
+.pill:hover { transform: translateY(-1px); }
+.pill:active { transform: translateY(0) scale(.97); }
+.pill:focus-visible, .chev:focus-visible, .round:focus-visible, .gnav a:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 6px; }
+.pill:focus-visible { border-radius: 980px; }
+.chev:hover { text-decoration: none; }
+.chev::after { transition: transform .3s var(--ease); }
+.chev:hover::after { transform: translateX(3px) rotate(45deg); }
+.round:hover { transform: scale(1.06); }
+.round:active { transform: scale(.94); }
+
+/* Cards and photos */
+.card { transition: transform .6s var(--ease), box-shadow .6s var(--ease); }
+.card:not(.closed):hover { transform: translateY(-6px); box-shadow: inset 0 0 0 1px rgba(255, 159, 10, .28); }
+/* Revealed elements keep their entrance transition and add a quick one for hover,
+   using the separate translate property so the two never fight. */
+.xd, .golden, .tile { transition: translate .5s var(--ease), background .5s var(--ease), border-color .5s var(--ease), box-shadow .6s var(--ease); }
+.js .xd[data-reveal].in, .js .golden[data-reveal].in, .js .tile[data-reveal].in {
+  transition: opacity 1.1s var(--ease) var(--d, 0s), transform 1.1s var(--ease) var(--d, 0s), translate .5s var(--ease), background .5s var(--ease), border-color .5s var(--ease), box-shadow .6s var(--ease);
+}
+.xd:hover { translate: 0 -4px; background: rgba(255, 255, 255, .075); border-color: rgba(255, 255, 255, .16); }
+.tile:hover { box-shadow: 0 30px 60px -36px rgba(0, 0, 0, .35); }
+.events-photo:hover img { transform: scale(1.03); }
+.golden:hover { translate: 0 -3px; }
+.dish-name, .drink-list .n { transition: color .25s var(--ease); }
+.dish:not(.sold):hover .dish-name { color: var(--tint); }
+.drink-list li:hover .n { color: var(--orange-hi); }
+.tile-opt span { transition: border-color .2s, box-shadow .2s, background .2s, transform .2s var(--ease); }
+.tile-opt input:not(:disabled):hover + span { transform: translateY(-1px); }
+.foot-cols a { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .35s var(--ease), color .2s; }
+.foot-cols a:hover { text-decoration: none; color: var(--ink); background-size: 100% 1px; }
+
+/* Slow light drifting behind the dark sections */
+.story, .bar, .xmas { isolation: isolate; overflow: clip; }
+.story::after, .bar::after, .xmas::after { content: ""; position: absolute; inset: -25%; z-index: -2; pointer-events: none; animation: drift 30s ease-in-out infinite alternate; }
+.story::after { background: radial-gradient(30% 26% at 28% 42%, rgba(255, 159, 10, .09), transparent 70%), radial-gradient(26% 22% at 74% 62%, rgba(255, 99, 51, .06), transparent 70%); }
+.bar::after { background: radial-gradient(28% 20% at 80% 16%, rgba(255, 159, 10, .08), transparent 70%), radial-gradient(24% 18% at 16% 74%, rgba(255, 120, 40, .05), transparent 70%); animation-duration: 36s; }
+.xmas::after { background: radial-gradient(26% 22% at 22% 30%, rgba(255, 59, 48, .08), transparent 70%), radial-gradient(24% 20% at 70% 70%, rgba(255, 179, 64, .06), transparent 70%); animation-duration: 26s; }
+@keyframes drift { from { transform: translate3d(-3%, -2%, 0) scale(1); } to { transform: translate3d(3%, 3%, 0) scale(1.08); } }
+
+@media (hover: none) {
+  .card:not(.closed):hover, .pill:hover, .round:hover { transform: none; }
+  .xd:hover, .golden:hover { translate: none; }
 }

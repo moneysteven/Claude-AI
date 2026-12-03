@@ -139,10 +139,20 @@
     return !item || !item.season || !item.season.length || item.season.indexOf(month) !== -1;
   }
 
+  // The Christmas look: forced on or off from the dashboard, or automatic
+  // from 1 December to 6 January (Old Christmas) in the venue's time zone.
+  function festiveOn(site, now) {
+    var f = (site && site.festive) || {};
+    if (f.mode === "on") return true;
+    if (f.mode === "off") return false;
+    var day = Number(String(now.date).slice(8, 10));
+    return now.month === 12 || (now.month === 1 && day <= 6);
+  }
+
   var api = {
     DAYS: DAYS, SHORT: SHORT, pad: pad, toMin: toMin, hm: hm, minToHHMM: minToHHMM,
     windowFor: windowFor, venueNow: venueNow, dowOf: dowOf, addDays: addDays, longDate: longDate,
-    serviceDay: serviceDay, closedOn: closedOn, status: status, slotsFor: slotsFor, inSeason: inSeason
+    serviceDay: serviceDay, closedOn: closedOn, status: status, slotsFor: slotsFor, inSeason: inSeason, festiveOn: festiveOn
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -4,9 +4,9 @@
   This is the one file to edit when the menu, prices, specials, hours or
   contact details change. The page reads everything from here.
 
-  Everything below is SAMPLE content written for the design. Replace the
-  address, phone numbers, emails, social links, dishes and prices with the
-  real ones before the site goes live.
+  The phone number and map link are StreetLight's own. Everything else
+  (emails, social links, dishes, prices and events) is SAMPLE content
+  written for the design. Replace it before the site goes live.
 */
 window.SITE = {
   name: "StreetLight Bar & Grill",
@@ -16,20 +16,35 @@ window.SITE = {
   timeZone: "America/Jamaica",
 
   contact: {
-    street: "12 Lamplight Avenue",
-    area: "Kingston 10",
+    street: "",               // e.g. "12 Main Street". Leave empty to show the map pin only.
+    area: "",                 // e.g. "Kingston 10"
     country: "Jamaica",
-    mapsQuery: "StreetLight Bar & Grill, Kingston, Jamaica",
-    phone: "+18765550142",
-    phoneDisplay: "(876) 555-0142",
-    whatsapp: "18765550142", // digits only, with country code
+    mapsUrl: "https://maps.app.goo.gl/tMXCCMd1xwTPrwyx8", // the Google Maps share link: opens the exact spot
+    mapsQuery: "StreetLight Bar & Grill, Jamaica",       // used only if there is no mapsUrl
+    phone: "+18763374170",
+    phoneDisplay: "(876) 337-4170",
+    whatsapp: "18763374170", // digits only, with country code
     email: "hello@streetlightja.com",
     eventsEmail: "events@streetlightja.com",
-    parking: "Free parking behind the building after 6pm. Ask the guard at the gate.",
+    parking: "",
     social: [
       { label: "Instagram", url: "https://instagram.com/streetlightja" },
       { label: "Facebook", url: "https://facebook.com/streetlightja" },
       { label: "TikTok", url: "https://tiktok.com/@streetlightja" }
+    ]
+  },
+
+  // Christmas. "auto" shows the festive look from 1 December to 6 January;
+  // "on" and "off" force it. Dates show as cards in the Christmas section.
+  festive: {
+    mode: "auto",
+    title: "Christmas at StreetLight.",
+    text: "Sorrel-glazed ham, rum-soaked Christmas cake and the Sorrel Spritz are on until the New Year. Bring the office, the family or the whole crew.",
+    dates: [
+      { date: "2026-12-24", title: "Christmas Eve", text: "Grand Market night, with a DJ on the terrace until late." },
+      { date: "2026-12-25", title: "Christmas Day", text: "Closed, so the team can be with their families." },
+      { date: "2026-12-26", title: "Boxing Day", text: "Open from noon. Ham, sorrel and football on the big screen." },
+      { date: "2026-12-31", title: "Old Year’s Night", text: "Countdown on the terrace. Tables go fast, so book early." }
     ]
   },
 
@@ -169,7 +184,8 @@ window.SITE = {
         { name: "Braised oxtail", desc: "Butter beans, allspice and thyme, rice and peas.", price: 4600, tags: ["GF"] },
         { name: "Curry goat", desc: "Bone-in and slow-cooked, with roti on the side.", price: 3800, tags: ["H"] },
         { name: "Jerk pork tacos", desc: "Three corn tortillas, pineapple salsa, lime crema.", price: 2600, tags: ["GF"] },
-        { name: "Ital stew", desc: "Pumpkin, chocho and red peas in coconut milk, brown rice.", price: 2200, tags: ["VG", "GF"] }
+        { name: "Ital stew", desc: "Pumpkin, chocho and red peas in coconut milk, brown rice.", price: 2200, tags: ["VG", "GF"] },
+        { name: "Sorrel-glazed ham", desc: "Bone-in ham, sorrel and pimento glaze, roast pumpkin, rice and peas.", price: 4200, tags: ["GF"], season: [12] }
       ]
     },
     {
@@ -192,7 +208,8 @@ window.SITE = {
         { name: "Rum and raisin bread pudding", desc: "Served warm with Appleton caramel and vanilla ice cream.", price: 1400, tags: ["V"], fav: true },
         { name: "Coconut toto", desc: "Spiced coconut cake, brown butter, lime cream.", price: 1200, tags: ["V"] },
         { name: "Grilled pineapple", desc: "Rum syrup, lime zest, coconut sorbet.", price: 1100, tags: ["VG", "GF"] },
-        { name: "Blue Mountain affogato", desc: "Vanilla ice cream under a shot of Blue Mountain espresso.", price: 1300, tags: ["V", "GF"] }
+        { name: "Blue Mountain affogato", desc: "Vanilla ice cream under a shot of Blue Mountain espresso.", price: 1300, tags: ["V", "GF"] },
+        { name: "Christmas cake", desc: "Dark fruit cake soaked in red label wine and overproof rum, with rum cream.", price: 1300, tags: ["V"], season: [12, 1] }
       ]
     }
   ],

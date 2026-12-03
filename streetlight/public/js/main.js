@@ -22,6 +22,112 @@
   var now = H.venueNow(S.timeZone || "America/Jamaica");
   var TAGS = { V: "Vegetarian", VG: "Vegan", GF: "Gluten-free", H: "Made with scotch bonnet" };
 
+  /* ---------- Christmas ---------- */
+  var FESTIVE = false;
+  try { FESTIVE = H.festiveOn(S, now); } catch (e) { FESTIVE = false; }
+  if (FESTIVE) document.documentElement.classList.add("festive");
+
+  // A small seeded random, so a wreath looks the same on every visit.
+  function seeded(seed) {
+    return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  }
+  var f1 = function (n) { return n.toFixed(1); };
+
+  // A pine wreath drawn needle by needle, lit from above, with berries and a red bow.
+  function wreathSVG(o) {
+    var rnd = seeded(o.seed || 7), cx = o.cx, cy = o.cy, r = o.r, w = o.w;
+    var greens = ["#0F3A1E", "#154628", "#1C5531", "#25653B", "#327548", "#468957"];
+    var needles = "";
+    for (var i = 0; i < o.n; i++) {
+      var a = rnd() * Math.PI * 2, rr = r + (rnd() - 0.5) * w * 0.95;
+      var x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+      var t = a + Math.PI / 2 + (rnd() - 0.5) * 1.7, L = w * (0.24 + rnd() * 0.28);
+      var dx = Math.cos(t) * L / 2, dy = Math.sin(t) * L / 2;
+      var lit = 1 - (y - (cy - r - w / 2)) / (2 * r + w);
+      var shade = Math.max(0, Math.min(5, Math.round(lit * 4 + rnd() * 1.6)));
+      needles += '<path stroke="' + greens[shade] + '" d="M' + f1(x - dx) + " " + f1(y - dy) + "L" + f1(x + dx) + " " + f1(y + dy) + '"/>';
+    }
+    var berries = "", nb = o.berries || 8;
+    for (var k = 0; k < nb; k++) {
+      var ba = -Math.PI / 2 + (k + 0.5) * (Math.PI * 2 / nb) + (rnd() - 0.5) * 0.3;
+      if (Math.abs(Math.sin(ba) + 1) < 0.08) continue;
+      for (var j = 0; j < 3; j++) {
+        var bx = cx + Math.cos(ba) * (r + (rnd() - 0.5) * w * 0.5) + (rnd() - 0.5) * w * 0.28;
+        var by = cy + Math.sin(ba) * (r + (rnd() - 0.5) * w * 0.5) + (rnd() - 0.5) * w * 0.28;
+        var br = w * (0.085 + rnd() * 0.04);
+        berries += '<circle cx="' + f1(bx) + '" cy="' + f1(by) + '" r="' + f1(br) + '" fill="#B3122B"/>' +
+          '<circle cx="' + f1(bx - br * 0.35) + '" cy="' + f1(by - br * 0.35) + '" r="' + f1(br * 0.32) + '" fill="#FF8C8C" opacity=".75"/>';
+      }
+    }
+    var bx0 = cx, by0 = cy - r - w * 0.15, s = w * 1.05;
+    var loop = function (dir, k, fill) {
+      return '<path fill="' + fill + '" d="M' + bx0 + " " + f1(by0) + "C" + f1(bx0 + dir * s * 1.25 * k) + " " + f1(by0 - s * 0.95 * k) + " " +
+        f1(bx0 + dir * s * 1.45 * k) + " " + f1(by0 + s * 0.45 * k) + " " + bx0 + " " + f1(by0) + 'Z"/>';
+    };
+    var tail = function (dir) {
+      return '<path fill="#A50E25" d="M' + bx0 + " " + f1(by0) + "L" + f1(bx0 + dir * s * 0.78) + " " + f1(by0 + s * 0.95) + "L" + f1(bx0 + dir * s * 0.42) + " " + f1(by0 + s * 0.88) + 'Z"/>';
+    };
+    var bow = tail(-1) + tail(1) + loop(-1, 1, "#C8102E") + loop(1, 1, "#C8102E") + loop(-1, 0.55, "#8E0C20") + loop(1, 0.55, "#8E0C20") +
+      '<circle cx="' + bx0 + '" cy="' + f1(by0) + '" r="' + f1(s * 0.24) + '" fill="#E0283F"/>';
+    return '<g class="wreath"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#0F3219" stroke-width="' + f1(w * 0.78) + '"/>' +
+      '<g fill="none" stroke-linecap="round" stroke-width="' + f1(w * 0.07) + '">' + needles + "</g>" + berries + bow + "</g>";
+  }
+  // Fairy lights woven through a wreath. Drawn on their own layer so their
+  // twinkle doesn't make the browser repaint every needle.
+  function wreathLights(o) {
+    var rnd = seeded(o.seed || 3), out = '<defs><radialGradient id="fl-glow"><stop offset="0" stop-color="#FFD58A" stop-opacity=".9"/><stop offset=".4" stop-color="#FFB24D" stop-opacity=".3"/><stop offset="1" stop-color="#FFB24D" stop-opacity="0"/></radialGradient></defs>';
+    for (var q = 0; q < o.n; q++) {
+      var la = rnd() * Math.PI * 2, lr = o.r + (rnd() - 0.5) * o.w * 0.7;
+      var x = f1(o.cx + Math.cos(la) * lr), y = f1(o.cy + Math.sin(la) * lr);
+      out += '<g class="fl" style="--td:' + (rnd() * 3).toFixed(2) + "s;--tw:" + (1.4 + rnd() * 2.4).toFixed(2) + 's">' +
+        '<circle cx="' + x + '" cy="' + y + '" r="' + f1(o.w * 0.24) + '" fill="url(#fl-glow)"/>' +
+        '<circle cx="' + x + '" cy="' + y + '" r="' + f1(o.w * 0.055) + '" fill="#FFF1D6"/></g>';
+    }
+    return out;
+  }
+
+  // Festoon lights strung in swags across the top of a section.
+  // Warm white all year; red, warm and green at Christmas.
+  function festoon(el) {
+    if (!el) return null;
+    var id = "fz" + Math.random().toString(36).slice(2, 7), built = 0;
+    function build() {
+      var W = el.clientWidth || window.innerWidth;
+      if (Math.abs(W - built) < 2) return;
+      built = W;
+      var rnd = seeded(31), swags = Math.max(2, Math.round(W / 460)), span = W / swags;
+      var sag = Math.min(62, span * 0.15), cols = FESTIVE ? ["r", "w", "g", "w"] : ["w"];
+      var wire = "", bulbs = "", k = 0;
+      for (var sg = 0; sg < swags; sg++) {
+        var x0 = sg * span, x1 = x0 + span, y0 = -2, cx = x0 + span / 2, cy = y0 + 2 * sag;
+        wire += "M" + f1(x0) + " " + y0 + "Q" + f1(cx) + " " + f1(cy) + " " + f1(x1) + " " + y0;
+        var n = Math.max(4, Math.round(span / 48));
+        for (var i = 0; i < n; i++) {
+          var t = (i + 0.5) / n, u = 1 - t;
+          var x = u * u * x0 + 2 * u * t * cx + t * t * x1, y = u * u * y0 + 2 * u * t * cy + t * t * y0;
+          var c = cols[k % cols.length];
+          bulbs += '<rect class="sock" x="' + f1(x - 2.2) + '" y="' + f1(y - 1) + '" width="4.4" height="5.5" rx="1"/>' +
+            '<g class="b c-' + c + '" style="--dl:' + (k * 55) + "ms;--tw:" + (2.4 + rnd() * 3.2).toFixed(2) + "s;--td:" + (rnd() * 2.5).toFixed(2) + 's">' +
+            '<circle class="glow" cx="' + f1(x) + '" cy="' + f1(y + 10) + '" r="17" fill="url(#' + id + "-" + c + ')"/>' +
+            '<ellipse class="glass" cx="' + f1(x) + '" cy="' + f1(y + 10) + '" rx="3.6" ry="4.8"/></g>';
+          k++;
+        }
+      }
+      var grad = function (c, col) {
+        return '<radialGradient id="' + id + "-" + c + '"><stop offset="0" stop-color="' + col + '" stop-opacity=".6"/><stop offset=".35" stop-color="' + col + '" stop-opacity=".22"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></radialGradient>';
+      };
+      el.innerHTML = '<svg viewBox="0 0 ' + f1(W) + " " + f1(sag + 34) + '" height="' + f1(sag + 34) + '" aria-hidden="true" focusable="false"><defs>' +
+        grad("w", "#FFB65C") + grad("r", "#FF3B30") + grad("g", "#30D158") + '</defs><path class="wire" d="' + wire + '"/>' + bulbs + "</svg>";
+    }
+    build();
+    var q = false;
+    window.addEventListener("resize", function () {
+      if (q) return; q = true;
+      setTimeout(function () { q = false; build(); }, 150);
+    });
+    return { on: function () { el.classList.add("on"); } };
+  }
+
   /* ---------- One scroll loop for everything scroll-linked ---------- */
   var scrollFns = [], queued = false;
   function onScroll(fn) { scrollFns.push(fn); fn(window.scrollY); }
@@ -51,11 +157,17 @@
     '<g class="wash"><path d="M38 129.5H82M20 67.5H100M14 204.5H106" stroke="#FFC07A" stroke-width="1.2" fill="none"/>' +
     '<path d="M55 183H65L69 498H51Z" fill="url(#sl-wash)"/></g></svg>';
 
+  // At Christmas the post wears a wreath, hung from the collar on a red ribbon.
+  // It sits in the lamp's "wash" layer, so it only shows once the lamp is lit.
+  var LAMP_XMAS = FESTIVE ? LAMP.replace("</svg>",
+    '<g class="wash"><path d="M60 227V246" stroke="#A50E25" stroke-width="2.4"/>' +
+    wreathSVG({ cx: 60, cy: 263, r: 15.5, w: 8.5, n: 150, seed: 5, berries: 7 }) + "</g></svg>") : LAMP;
+
   function lampHTML(opts) {
     opts = opts || {};
     return '<span class="light ambient"></span><span class="light cone"></span><span class="light halo"></span>' +
       (opts.ground ? '<span class="light pool"></span><span class="light streak"></span>' : "") +
-      LAMP + (opts.reflect ? '<div class="reflection">' + LAMP + "</div>" : "");
+      LAMP_XMAS + (opts.reflect ? '<div class="reflection">' + LAMP_XMAS + "</div>" : "");
   }
 
   function light(post, on, quick) {
@@ -74,10 +186,12 @@
   safe("hero", function () {
     var hero = $(".hero"), post = $(".post-main"), copy = $(".hero-copy");
     post.innerHTML = lampHTML({ ground: true, reflect: true });
+    var lights = festoon($("#hero-festoon"));
 
     var go = function () {
       hero.classList.add("ready");
       setTimeout(function () { light(post, true); hero.classList.add("lit"); }, reduce ? 0 : 950);
+      setTimeout(function () { if (lights) lights.on(); }, reduce ? 0 : 1900);
       if (!reduce) setTimeout(function () { startRain(); }, 1500);
     };
     var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
@@ -102,7 +216,7 @@
     });
   });
 
-  /* ---------- Drizzle, visible only inside the light ---------- */
+  /* ---------- Drizzle (snow at Christmas), visible only inside the light ---------- */
   safe("rain", function () {
     var scene = $(".scene"), cv = $(".rain"), post = $(".post-main");
     if (!cv || !cv.getContext || reduce) return;
@@ -118,12 +232,14 @@
       groundY = pr.bottom - sr.top;
       haloR = pr.width * 2.4;
     }
+    var SNOW = FESTIVE;
     function spawn(init) {
       var z = 0.35 + Math.random() * 0.65;
       return {
         x: Math.random() * (W + 240) - 120,
-        y: init ? Math.random() * Hh : -30 - Math.random() * Hh * 0.4,
-        z: z, len: 8 + 16 * z, v: 560 + 640 * z,
+        y: init ? Math.random() * Hh : -30 - Math.random() * Hh * (SNOW ? 0.1 : 0.4),
+        z: z, len: 8 + 16 * z, v: SNOW ? 22 + 50 * z : 560 + 640 * z,
+        r: 0.6 + 2.3 * z * z, ph: Math.random() * 6.283, sw: 0.5 + Math.random() * 1.1,
         land: groundY + (Hh - groundY) * Math.pow(Math.random(), 1.6)
       };
     }
@@ -133,7 +249,7 @@
       cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       geom();
-      var n = Math.round(Math.min(240, (W * Hh) / 7000));
+      var n = Math.round(SNOW ? Math.min(320, (W * Hh) / 4200) : Math.min(240, (W * Hh) / 7000));
       drops = []; for (var i = 0; i < n; i++) drops.push(spawn(true));
     }
     function lightAt(x, y) {
@@ -152,6 +268,7 @@
       level = Math.min(1, level + dt * 0.8);
       wind += (windTarget - wind) * 0.02;
       ctx.clearRect(0, 0, W, Hh);
+      if (SNOW) { snowFrame(t, dt); return; }
       ctx.lineCap = "round";
       for (var i = 0; i < drops.length; i++) {
         var d = drops[i];
@@ -176,6 +293,23 @@
         ctx.strokeStyle = "rgba(255,206,150," + s.a.toFixed(3) + ")";
         ctx.lineWidth = 0.8;
         ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r * 1.7 * s.z, s.r * 0.38 * s.z, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    // Slow flakes that drift on the breeze, catch the lamp and melt on the wet street.
+    function snowFrame(t, dt) {
+      var tt = t / 1000;
+      for (var i = 0; i < drops.length; i++) {
+        var d = drops[i];
+        d.y += d.v * dt;
+        d.x += (Math.sin(tt * d.sw + d.ph) * 18 * d.z + wind * 110 * d.z) * dt;
+        if (d.y >= d.land) { drops[i] = spawn(false); continue; }
+        var li = lightAt(d.x, d.y);
+        var a = (0.05 + li * 0.9 * (0.35 + 0.65 * d.z)) * Math.min(1, Math.max(0, (d.y - 10) / 120)) * Math.min(1, (d.land - d.y) / 26);
+        if (a < 0.01) continue;
+        ctx.fillStyle = li > 0.04
+          ? "rgba(255," + (226 + li * 22 | 0) + "," + (190 + li * 50 | 0) + "," + a.toFixed(3) + ")"
+          : "rgba(235,235,245," + a.toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.283); ctx.fill();
       }
     }
     function play() { if (!running && visible && document.visibilityState === "visible") { running = true; last = 0; raf = requestAnimationFrame(frame); } }
@@ -214,15 +348,23 @@
   });
 
   safe("contact", function () {
-    $$("[data-contact]").forEach(function (el) { el.textContent = C[el.getAttribute("data-contact")] || ""; });
+    $$("[data-contact]").forEach(function (el) {
+      el.textContent = C[el.getAttribute("data-contact")] || "";
+      if (el.hasAttribute("hidden") || !el.textContent) el.hidden = !el.textContent;
+    });
     $$("[data-contact-link]").forEach(function (a) {
       var k = a.getAttribute("data-contact-link");
       if (k === "phone") { a.href = "tel:" + (C.phone || ""); if (!a.textContent.trim()) a.textContent = C.phoneDisplay || C.phone || ""; }
       else if (k === "whatsapp") { a.href = "https://wa.me/" + String(C.whatsapp || "").replace(/\D/g, ""); }
       else { a.href = "mailto:" + (C[k] || ""); if (!a.textContent.trim()) a.textContent = C[k] || ""; }
     });
-    var q = C.mapsQuery || [C.street, C.area, C.country].join(", ");
-    $("#directions").href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+    var q = C.mapsQuery || [C.street, C.area, C.country].filter(Boolean).join(", ");
+    var map = C.mapsUrl || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+    $("#directions").href = map;
+    var card = $("#map-card"), place = [C.street, C.area].filter(Boolean).join(", ");
+    card.href = map;
+    card.setAttribute("aria-label", "Open " + (S.name || "StreetLight") + " in Google Maps" + (place ? ", " + place : ""));
+    if (place) $("#map-addr").textContent = place;
     var social = C.social || [];
     $("#social-list").innerHTML = social.map(function (s) {
       return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.label) + "</a></li>";
@@ -250,7 +392,7 @@
       var closed = H.closedOn(S, ds) || !H.windowFor(S.hours, wd);
       var label = i === 0 ? "Tonight" : i === 1 ? "Tomorrow" : "";
       var golden = !closed && (g.days || []).indexOf(wd) !== -1;
-      html += '<li class="card' + (closed ? " closed" : "") + '" data-date="' + ds + '">' +
+      html += '<li class="card' + (closed ? " closed" : "") + '" data-date="' + ds + '" style="--i:' + i + '">' +
         '<div class="card-lamp" aria-hidden="true"><div class="post' + (i === 0 && !closed ? " on" : "") + '">' + lampHTML() + "</div></div>" +
         '<p class="card-day">' + (label ? '<span class="badge' + (i ? " badge-quiet" : "") + '">' + label + "</span>" : "") + H.DAYS[wd] + "</p>" +
         (closed
@@ -292,6 +434,53 @@
       var b = e.target.closest("[data-book-date]");
       if (b) bookFor(b.getAttribute("data-book-date"));
     });
+  });
+
+  /* ---------- Christmas section ---------- */
+  safe("christmas", function () {
+    var sec = $("#christmas");
+    if (!sec || !FESTIVE) return;
+    var f = S.festive || {};
+    sec.hidden = false;
+    if (f.title) $("#xmas-title").textContent = f.title;
+    $("#xmas-text").textContent = f.text || "";
+    $("#xmas-text").hidden = !f.text;
+    var ring = { cx: 150, cy: 158, r: 94, w: 46 };
+    $("#wreath-big").innerHTML =
+      '<svg class="w" viewBox="0 0 300 300" focusable="false">' + wreathSVG({ cx: ring.cx, cy: ring.cy, r: ring.r, w: ring.w, n: 1500, seed: 11, berries: 13 }) + "</svg>" +
+      '<svg class="l" viewBox="0 0 300 300" focusable="false">' + wreathLights({ cx: ring.cx, cy: ring.cy, r: ring.r, w: ring.w, n: 24, seed: 4 }) + "</svg>";
+
+    var last = H.addDays(now.date, ((S.booking || {}).daysAhead || 60));
+    var dates = (f.dates || []).filter(function (d) { return d && d.date && d.date >= now.date; });
+    var next = dates[0];
+    if (next) {
+      var days = Math.round((Date.parse(next.date) - Date.parse(now.date)) / 864e5);
+      var n = $("#xmas-n");
+      n.textContent = days === 0 ? "Tonight" : days === 1 ? "Tomorrow" : String(days);
+      n.classList.toggle("word", days < 2);
+      $("#xmas-label").textContent = days < 2 ? next.title : (days === 1 ? "day" : "days") + " to " + next.title;
+      $("#xmas-count").hidden = false;
+    }
+    $("#xmas-dates").innerHTML = dates.map(function (d, i) {
+      var closed = H.closedOn(S, d.date) || !H.windowFor(S.hours, H.dowOf(d.date));
+      var bookable = !closed && d.date <= last && H.slotsFor(S, d.date, now).length;
+      var parts = H.longDate(d.date, { weekday: "short", month: "short" }).split(" ");
+      return '<li class="xd' + (closed ? " closed" : "") + (i === 0 ? " next" : "") + '" data-reveal style="--d:' + (i * 0.08).toFixed(2) + 's">' +
+        '<p class="xd-date"><span class="xd-day">' + esc(String(Number(d.date.slice(8, 10)))) + '</span><span class="xd-mon">' + esc(parts[0]) + "<br>" + esc(parts[parts.length - 1]) + "</span></p>" +
+        "<h3>" + esc(d.title) + "</h3>" + (d.text ? '<p class="xd-t">' + esc(d.text) + "</p>" : "") +
+        (bookable ? '<button class="chev" type="button" data-book-date="' + esc(d.date) + '">Book this night</button>' : "") + "</li>";
+    }).join("");
+    $("#xmas-dates").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-book-date]");
+      if (b) bookFor(b.getAttribute("data-book-date"));
+    });
+    $("#xmas-party").addEventListener("click", function () { bookEvent(); });
+
+    var lights = festoon($("#xmas-festoon"));
+    var io = new IntersectionObserver(function (es) {
+      if (es[0].isIntersecting) { lights.on(); io.disconnect(); }
+    }, { threshold: 0.15 });
+    io.observe(sec);
   });
 
   /* ---------- Story: words light up as they scroll into the light ---------- */
@@ -336,19 +525,26 @@
     }).join("");
   }
 
+  // Seasonal dishes with no "back in..." note simply leave the menu out of season.
+  function listed(it) { return it && (!it.season || it.offSeasonNote || H.inSeason(it, now.month)); }
+  function xmasChip(it) {
+    var sz = it.season || [];
+    return FESTIVE && sz.length && sz.length <= 2 && sz.indexOf(12) !== -1 ? '<span class="xmas-chip">Christmas</span>' : "";
+  }
+
   safe("menu", function () {
     var seg = $("#menu-seg"), panels = $("#menu-panels"), thumb = $(".seg-thumb", seg);
-    var cats = (S.menu || []).filter(function (c) { return c && (c.items || []).length; });
+    var cats = (S.menu || []).filter(function (c) { return c && (c.items || []).filter(listed).length; });
     seg.insertAdjacentHTML("beforeend", cats.map(function (c, i) {
       return '<button type="button" role="tab" id="mt' + i + '" aria-controls="mp' + i + '" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '">' + esc(c.title) + "</button>";
     }).join(""));
     panels.innerHTML = cats.map(function (c, i) {
       return '<div class="menu-panel" id="mp' + i + '" role="tabpanel" aria-labelledby="mt' + i + '"' + (i ? " hidden" : "") + ">" +
         (c.note ? '<p class="menu-note">' + esc(c.note) + "</p>" : "") +
-        c.items.map(function (it) {
+        c.items.filter(listed).map(function (it, k) {
           var p = itemPrice(it);
-          return '<div class="dish' + (p.sold ? " sold" : "") + '"><h3 class="dish-name">' + esc(it.name) +
-            (it.fav ? '<span class="fav-dot" title="House favourite"></span>' : "") + tagsHTML(it.tags) + "</h3>" +
+          return '<div class="dish' + (p.sold ? " sold" : "") + '" style="--i:' + k + '"><h3 class="dish-name">' + esc(it.name) +
+            (it.fav ? '<span class="fav-dot" title="House favourite"></span>' : "") + tagsHTML(it.tags) + xmasChip(it) + "</h3>" +
             '<p class="dish-price">' + esc(p.text) + "</p>" +
             (it.desc ? '<p class="dish-desc">' + esc(it.desc) + "</p>" : "") + "</div>";
         }).join("") + "</div>";
@@ -390,7 +586,7 @@
     var b = S.bar || {};
     var row = function (it, full) {
       var p = itemPrice(it);
-      return "<li><span class=\"n\">" + esc(it.name) + (it.fav ? '<span class="fav-dot" title="House favourite"></span>' : "") + "</span>" +
+      return "<li><span class=\"n\">" + esc(it.name) + (it.fav ? '<span class="fav-dot" title="House favourite"></span>' : "") + xmasChip(it) + "</span>" +
         '<span class="p' + (p.sold ? " sold" : "") + '">' + esc(p.text) + "</span>" +
         (full && it.desc ? '<span class="d">' + esc(it.desc) + "</span>" : "") + "</li>";
     };
@@ -648,6 +844,105 @@
   });
 
   /* ---------- Reveal on scroll ---------- */
+  /* ---------- Photos fade in once loaded; the bar firms up after the hero ---------- */
+  safe("images", function () {
+    var imgs = $$(".tile-photo img, .bar-hero img, .events-photo img");
+    imgs.forEach(function (img) {
+      var done = function () { img.classList.add("loaded"); };
+      if (img.complete && img.naturalWidth) done();
+      else { img.addEventListener("load", done); img.addEventListener("error", done); }
+    });
+    setTimeout(function () { imgs.forEach(function (img) { img.classList.add("loaded"); }); }, 6000);
+  });
+  safe("nav-scrolled", function () {
+    var nav = $(".gnav");
+    onScroll(function (y) { nav.classList.toggle("scrolled", y > 24); });
+  });
+
+  /* ---------- Numbers count up as they come into view ---------- */
+  safe("count", function () {
+    if (reduce || !("IntersectionObserver" in window)) return;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        io.unobserve(en.target);
+        var el = en.target, to = Number(el.getAttribute("data-count")), t0 = 0;
+        requestAnimationFrame(function step(t) {
+          if (!t0) t0 = t;
+          var p = Math.min(1, (t - t0) / 1500), e = 1 - Math.pow(1 - p, 4);
+          el.textContent = String(Math.round(to * e));
+          if (p < 1) requestAnimationFrame(step);
+        });
+      });
+    }, { threshold: 0.6 });
+    $$("[data-count]").forEach(function (el) {
+      if (el.getBoundingClientRect().top > window.innerHeight) el.textContent = "0";
+      io.observe(el);
+    });
+  });
+
+  /* ---------- Embers rising off the grill ---------- */
+  safe("embers", function () {
+    var cv = $(".embers");
+    if (!cv || !cv.getContext || reduce) return;
+    var ctx = cv.getContext("2d"), fig = cv.parentNode, W = 0, Hh = 0, ps = [], raf = 0, running = false, last = 0;
+    function spawn(init) {
+      return {
+        x: W * (0.12 + Math.random() * 0.76), y: init ? Hh * (0.3 + Math.random() * 0.7) : Hh + 8,
+        v: 16 + Math.random() * 46, r: 0.9 + Math.random() * 1.9, life: init ? Math.random() * 2 : 0,
+        max: 2.4 + Math.random() * 3.6, ph: Math.random() * 6.283, f: 1 + Math.random() * 2.6
+      };
+    }
+    function size() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = fig.clientWidth; Hh = fig.clientHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ps = []; for (var i = 0; i < 60; i++) ps.push(spawn(true));
+    }
+    function frame(t) {
+      raf = requestAnimationFrame(frame);
+      var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
+      ctx.clearRect(0, 0, W, Hh);
+      ctx.globalCompositeOperation = "lighter";
+      for (var i = 0; i < ps.length; i++) {
+        var p = ps[i];
+        p.life += dt; p.y -= p.v * dt; p.x += Math.sin(p.life * p.f + p.ph) * 14 * dt;
+        var k = p.life / p.max;
+        if (k >= 1 || p.y < -10) { ps[i] = spawn(false); continue; }
+        var a = Math.sin(Math.PI * k) * (0.6 + 0.4 * Math.sin(p.life * 13 + p.ph));
+        var g = 170 - 120 * k | 0, b = 60 - 50 * k | 0;
+        ctx.fillStyle = "rgba(255," + g + "," + b + "," + (a * 0.24).toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4.5, 0, 6.283); ctx.fill();
+        ctx.fillStyle = "rgba(255," + (g + 60) + "," + (b + 60) + "," + a.toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+      }
+    }
+    var io = new IntersectionObserver(function (es) {
+      if (es[0].isIntersecting && document.visibilityState === "visible") {
+        if (!W) size();
+        if (!running) { running = true; last = 0; raf = requestAnimationFrame(frame); }
+      } else { running = false; cancelAnimationFrame(raf); }
+    });
+    io.observe(fig);
+    window.addEventListener("resize", function () { if (W) size(); });
+  });
+
+  /* ---------- On dark sections, a warm light follows the pointer ---------- */
+  safe("glow", function () {
+    if (reduce || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    $$(".week, .story, .bar, .xmas").forEach(function (sec) {
+      sec.classList.add("glow");
+      sec.addEventListener("pointermove", function (e) {
+        var r = sec.getBoundingClientRect();
+        sec.style.setProperty("--mx", (e.clientX - r.left).toFixed(0) + "px");
+        sec.style.setProperty("--my", (e.clientY - r.top).toFixed(0) + "px");
+        sec.classList.add("glowing");
+      }, { passive: true });
+      sec.addEventListener("pointerleave", function () { sec.classList.remove("glowing"); });
+    });
+  });
+
   safe("reveal", function () {
     var items = $$("[data-reveal]");
     if (reduce || !("IntersectionObserver" in window)) { items.forEach(function (el) { el.classList.add("in"); }); return; }
