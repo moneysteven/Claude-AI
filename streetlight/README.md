@@ -1,0 +1,106 @@
+# StreetLight Bar & Grill
+
+The website and the staff dashboard for StreetLight Bar & Grill.
+
+- **Website**: one page covering tonight's special, the menu, the bar, events, table booking, and hours and directions.
+- **Dashboard** at `/admin`: confirm bookings, mark dishes sold out, and change the menu, specials, hours and contact details. Changes show on the website straight away.
+
+## Run it
+
+You need Node.js 18 or newer.
+
+```bash
+cd streetlight
+npm install
+cp .env.example .env
+```
+
+Open `.env`, then set `ADMIN_PASSWORD` to the dashboard password and `SESSION_SECRET` to a long random string. One way to get one:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Then start it:
+
+```bash
+npm start
+```
+
+- Website: http://localhost:4000
+- Dashboard: http://localhost:4000/admin
+
+If `ADMIN_PASSWORD` is not set, the server prints a temporary password each time it starts.
+
+## Going live
+
+Run it on any host that runs Node, such as Render, Railway, Fly.io or a small VPS:
+
+1. Set `NODE_ENV=production`, `ADMIN_PASSWORD` and `SESSION_SECRET` in the host's settings.
+2. Serve it over HTTPS. In production, the sign-in cookie only travels over HTTPS.
+3. Keep the `data/` folder on a persistent disk. Bookings, sign-ups and your edits live there as JSON files.
+4. To get an email for each booking request, fill in the `SMTP_` settings and `NOTIFY_EMAIL`. Every booking still appears in the dashboard either way.
+
+## Without a server
+
+The `public/` folder also works as a plain static site, on any host that serves files. With no server:
+
+- The booking form opens WhatsApp with the booking already written out.
+- The newsletter form opens an email.
+- Content comes from `public/js/site-data.js`, so edit that file by hand. The dashboard needs the server.
+
+## Changing content
+
+- **With the server**: use the dashboard. The first time it starts, it copies everything from `public/js/site-data.js` into `data/content.json`. After that, the dashboard is the source.
+- **Before launch**: edit `public/js/site-data.js` to replace the sample details. Then delete `data/content.json` so the server copies the new version.
+
+**Everything in the sample is placeholder**: the phone number, address, email, social links, prices and dishes. Replace all of it before launch. The site assumes Kingston, Jamaica: prices in JMD with GCT included, and the time zone set to `America/Jamaica`.
+
+Hours, closed dates, booking times and "open now" are all worked out in the restaurant's own time zone. A closing time after midnight is handled, so a Friday 2am close still counts as Friday night.
+
+## Photos
+
+The photos in `public/assets/img` are stock placeholders from Unsplash. Replace them with photos of the real food and room before launch. Keep the file names, or update them in `public/index.html`.
+
+Each photo needs two sizes: `-1600.webp` and `-800.webp`.
+
+| File | Unsplash photo |
+| --- | --- |
+| bar-room | photo-1514933651103-005eec06c04b |
+| pour | photo-1470337458703-46ad1756a187 |
+| cocktail | photo-1536935338788-846bb9981813 |
+| ribs | photo-1529193591184-b1d58069ecdd |
+| steak | photo-1558030006-450675393462 |
+| dessert | photo-1551024506-0bccd828d307 |
+| bulbs | photo-1543007630-9710e4a00a20 |
+| bottles | photo-1525268323446-0505b6fe7778 |
+| carve | photo-1529692236671-f1f6cf9683ba |
+| dining-room | photo-1578474846511-04ba529f0b88 |
+| counter | photo-1572116469696-31de0f17cc34 |
+
+To find a photo, open `https://images.unsplash.com/<id>`, where `<id>` is the value in the table.
+
+`public/assets/og.jpg` is the picture shown when the site link is shared, at 1200 × 630.
+
+## What's where
+
+```
+server.js            Website, booking API and dashboard API
+lib/content.js       Checks and cleans everything the dashboard saves
+lib/store.js         Saves to data/*.json
+lib/notify.js        Optional booking emails
+public/index.html    The website
+public/css/style.css
+public/js/main.js    Website behaviour: the lamp, rain, menu tabs, booking
+public/js/hours.js   Opening-hours logic shared by the website, server and dashboard
+public/js/site-data.js   Starting content
+public/admin/        The dashboard
+```
+
+## Security
+
+- The dashboard password is checked on the server, and attempts are rate limited.
+- Sessions are signed, HTTP-only, same-site cookies.
+- Booking and sign-up forms are rate limited, and have a hidden field that catches bots.
+- Everything is cleaned before saving and escaped before display.
+- A strict Content Security Policy only allows the site's own scripts.

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>StreetLight Dashboard</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1C1C1E" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <div class="boot" id="boot" aria-label="Loading"><span class="spinner"></span></div>
+
+  <div class="login" id="login" hidden>
+    <form class="login-card" id="login-form">
+      <img class="app-icon" src="../assets/favicon.svg" alt="" width="76" height="76">
+      <h1>StreetLight</h1>
+      <p>Sign in to manage your restaurant.</p>
+      <div class="pw-wrap">
+        <label class="sr-only" for="pw">Password</label>
+        <input type="password" id="pw" name="password" autocomplete="current-password" placeholder="Password" required>
+        <button type="submit" class="pw-go" aria-label="Sign in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+      </div>
+      <p class="login-err" id="login-err" role="alert"></p>
+    </form>
+  </div>
+
+  <div class="app" id="app" hidden>
+    <aside class="sidebar">
+      <a class="sb-brand" href="#tonight"><span class="wm">StreetL<span class="wm-i">ı</span>ght</span></a>
+      <nav class="sb-nav" id="sb-nav" aria-label="Dashboard"></nav>
+      <div class="sb-foot" id="sb-foot"></div>
+    </aside>
+    <main class="main" id="view" tabindex="-1"></main>
+    <nav class="tabbar" id="tabbar" aria-label="Dashboard"></nav>
+  </div>
+
+  <dialog class="sheet" id="sheet" aria-labelledby="sheet-title"></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="../js/hours.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>StreetLight Bar &amp; Grill</title>
+  <meta name="description" content="Fire-grilled food and a long rum bar in Kingston. Pimento-smoked jerk, dry-aged steaks, a different special every night and a kitchen open late. Book a table online.">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="StreetLight Bar &amp; Grill">
+  <meta property="og:description" content="Fire-grilled food and a long rum bar in Kingston, lit every night.">
+  <meta property="og:image" content="assets/og.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/boot.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Restaurant",
+    "name": "StreetLight Bar & Grill",
+    "servesCuisine": ["Jamaican", "Grill", "Bar"],
+    "priceRange": "$$$",
+    "acceptsReservations": "True",
+    "telephone": "+1-876-555-0142",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "12 Lamplight Avenue",
+      "addressLocality": "Kingston",
+      "addressRegion": "Kingston 10",
+      "addressCountry": "JM"
+    },
+    "openingHoursSpecification": [
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday"], "opens": "12:00", "closes": "00:00" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday", "Saturday"], "opens": "12:00", "closes": "02:00" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "13:00", "closes": "23:00" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="sl-metal" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#020202"/>
+        <stop offset=".3" stop-color="#26262A"/>
+        <stop offset=".46" stop-color="#55555B"/>
+        <stop offset=".6" stop-color="#1E1E21"/>
+        <stop offset="1" stop-color="#000"/>
+      </linearGradient>
+      <radialGradient id="sl-glass-lit" cx=".5" cy=".42" r=".72">
+        <stop offset="0" stop-color="#FFF6E5"/>
+        <stop offset=".34" stop-color="#FFD08F"/>
+        <stop offset=".74" stop-color="#FFA23A"/>
+        <stop offset="1" stop-color="#E06A12"/>
+      </radialGradient>
+      <linearGradient id="sl-glass-off" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#2C2C2E"/>
+        <stop offset=".5" stop-color="#1A1A1C"/>
+        <stop offset="1" stop-color="#0E0E10"/>
+      </linearGradient>
+      <linearGradient id="sl-wash" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFB25E" stop-opacity=".6"/>
+        <stop offset=".4" stop-color="#FF9F0A" stop-opacity=".14"/>
+        <stop offset="1" stop-color="#FF9F0A" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="gnav" id="gnav">
+    <div class="gnav-inner">
+      <a class="brand" href="#top" aria-label="StreetLight Bar and Grill, back to top"><span class="wm" aria-hidden="true">StreetL<span class="wm-i">ı</span>ght</span></a>
+      <nav aria-label="Main">
+        <ul class="gnav-links">
+          <li><a href="#tonight">Tonight</a></li>
+          <li><a href="#menu">Menu</a></li>
+          <li><a href="#bar">Bar</a></li>
+          <li><a href="#events">Events</a></li>
+          <li><a href="#visit">Visit</a></li>
+        </ul>
+      </nav>
+      <a class="pill pill-sm gnav-cta" href="#book">Book</a>
+      <button class="gnav-toggle" id="gnav-toggle" type="button" aria-expanded="false" aria-controls="sheet-nav">
+        <span class="sr-only">Menu</span><span class="bars" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+    <div class="sheet-nav" id="sheet-nav" hidden>
+      <nav aria-label="Mobile">
+        <a href="#tonight">Tonight</a>
+        <a href="#menu">Menu</a>
+        <a href="#bar">Bar</a>
+        <a href="#events">Events</a>
+        <a href="#visit">Visit</a>
+        <a href="#book">Book a table</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="ribbon" id="notice" hidden><p id="notice-text"></p></div>
+
+    <!-- Hero: one lamp, on black, lit like a product -->
+    <section class="hero" id="top" aria-label="Welcome">
+      <div class="hero-copy">
+        <h1 class="hero-title">
+          <span class="sr-only">StreetLight Bar &amp; Grill</span>
+          <span class="wm" aria-hidden="true">StreetL<span class="wm-i">ı</span>ght</span>
+        </h1>
+        <p class="hero-tag">Fire, rum and a light left on.</p>
+        <p class="hero-sub">Bar &amp; Grill in Kingston. Open every night, until 2am at the weekend.</p>
+        <div class="hero-ctas">
+          <a class="pill" href="#book">Book a table</a>
+          <a class="chev" href="#menu">See the menu</a>
+        </div>
+        <p class="status" id="status"><span class="status-dot" aria-hidden="true"></span><span id="status-text">Open every day from noon.</span></p>
+      </div>
+      <div class="scene" aria-hidden="true">
+        <div class="floor"></div>
+        <div class="post post-main" data-lamp data-reflect></div>
+        <canvas class="rain"></canvas>
+      </div>
+    </section>
+
+    <!-- The week -->
+    <section class="sec sec-dark week" id="tonight" aria-labelledby="week-title">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <h2 id="week-title">Tonight, and every night.</h2>
+          <p>A different special each night of the week, from 5pm until it’s gone.</p>
+        </div>
+      </div>
+      <div class="carousel" data-reveal>
+        <ul class="cards" id="week-cards" aria-label="Specials this week"></ul>
+      </div>
+      <div class="wrap carousel-nav">
+        <button class="round" type="button" id="week-prev" aria-label="Previous night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+        <button class="round" type="button" id="week-next" aria-label="Next night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+      </div>
+    </section>
+
+    <!-- Story, lit word by word as you scroll -->
+    <section class="sec sec-dark story" aria-label="About StreetLight">
+      <div class="wrap">
+        <p class="lit-text" id="lit-text">Everything that can go over fire does, on <em>pimento wood</em> and lump charcoal. The rum is Jamaican, poured by the ounce or by the flight. The music stays low enough to talk over. Until late, when it doesn’t.</p>
+      </div>
+    </section>
+
+    <!-- Highlights -->
+    <section class="sec sec-light" aria-labelledby="bento-title">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <h2 id="bento-title">Made for long nights.</h2>
+        </div>
+        <div class="bento">
+          <figure class="tile tile-photo t-a" data-reveal>
+            <img src="assets/img/ribs-1600.webp" srcset="assets/img/ribs-800.webp 800w, assets/img/ribs-1600.webp 1600w" sizes="(max-width: 734px) 92vw, 46vw" width="1600" height="2133" alt="A rack of smoked ribs, charred and glazed, on a board" loading="lazy" decoding="async">
+            <figcaption><strong>Six hours over pimento.</strong> Ribs, pork belly and jerk, smoked low and slow every morning.</figcaption>
+          </figure>
+          <div class="tile tile-stat t-b" data-reveal style="--d:.08s">
+            <p class="tile-k">Kitchen open until</p>
+            <p class="big grad">1am</p>
+            <p class="tile-v">on Friday and Saturday nights.</p>
+          </div>
+          <figure class="tile tile-photo t-c" data-reveal style="--d:.16s">
+            <img src="assets/img/bulbs-800.webp" srcset="assets/img/bulbs-800.webp 800w, assets/img/bulbs-1600.webp 1600w" sizes="(max-width: 734px) 92vw, 23vw" width="800" height="1067" alt="Warm filament bulbs hanging over the bar" loading="lazy" decoding="async">
+            <figcaption><strong>Live jazz.</strong> Every Thursday from 8pm.</figcaption>
+          </figure>
+          <div class="tile tile-stat t-d" data-reveal>
+            <p class="tile-k">Ribeye, dry-aged for</p>
+            <p class="big">28</p>
+            <p class="tile-v">days, then cut in house.</p>
+          </div>
+          <figure class="tile tile-photo t-e" data-reveal style="--d:.08s">
+            <img src="assets/img/dessert-800.webp" srcset="assets/img/dessert-800.webp 800w, assets/img/dessert-1600.webp 1600w" sizes="(max-width: 734px) 92vw, 23vw" width="800" height="1000" alt="Caramel poured over ice cream and a warm pudding" loading="lazy" decoding="async">
+            <figcaption><strong>Rum caramel.</strong> Poured at the table.</figcaption>
+          </figure>
+          <div class="tile tile-stat t-f" data-reveal style="--d:.16s">
+            <p class="tile-k">Room for</p>
+            <p class="big">90</p>
+            <p class="tile-v">inside, at the bar and out on the terrace.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Menu -->
+    <section class="sec sec-white menu" id="menu" aria-labelledby="menu-title">
+      <div class="wrap">
+        <div class="sec-head center" data-reveal>
+          <h2 id="menu-title">The menu.</h2>
+          <p>Cooked over pimento wood and lump charcoal. Prices in Jamaican dollars, GCT included.</p>
+        </div>
+        <div class="seg-wrap" data-reveal>
+          <div class="seg" id="menu-seg" role="tablist" aria-label="Menu sections"><span class="seg-thumb" aria-hidden="true"></span></div>
+        </div>
+        <div class="menu-panels" id="menu-panels" data-reveal>
+          <noscript><p class="center">Our menu needs JavaScript to display. Call (876) 555-0142 and we’ll read you tonight’s menu.</p></noscript>
+        </div>
+        <div class="menu-foot" data-reveal>
+          <p><span class="fav-dot" aria-hidden="true"></span>House favourite <span class="k">V</span> Vegetarian <span class="k">VG</span> Vegan <span class="k">GF</span> Gluten-free <span class="k">H</span> Scotch bonnet heat</p>
+          <p>Tell your server about any allergies before you order. A 10% service charge is added for parties of six or more.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bar -->
+    <section class="sec sec-dark bar" id="bar" aria-labelledby="bar-title">
+      <div class="wrap">
+        <div class="sec-head center" data-reveal>
+          <h2 id="bar-title">The bar.</h2>
+          <p>A long counter and a deep shelf of Jamaican rum, poured by the ounce or the flight.</p>
+        </div>
+        <figure class="bar-hero" data-reveal>
+          <img src="assets/img/pour-1600.webp" srcset="assets/img/pour-800.webp 800w, assets/img/pour-1600.webp 1600w" sizes="(max-width: 1068px) 92vw, 980px" width="1600" height="1069" alt="Aged rum poured over a single large ice cube at the bar" loading="lazy" decoding="async">
+        </figure>
+        <div class="bar-grid">
+          <div class="bar-col" data-reveal>
+            <h3>Cocktails</h3>
+            <ul class="drink-list" id="cocktails"></ul>
+          </div>
+          <div class="bar-col" data-reveal style="--d:.08s">
+            <h3>Rum shelf <span>per ounce</span></h3>
+            <ul class="drink-list compact" id="rum-list"></ul>
+            <h3 class="mt">Beer and more</h3>
+            <ul class="drink-list compact" id="more-list"></ul>
+          </div>
+          <aside class="golden" data-reveal style="--d:.16s">
+            <p class="tile-k">Golden hour</p>
+            <p class="golden-time">5 to 7pm</p>
+            <p id="golden-text"></p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Events -->
+    <section class="sec sec-light events" id="events" aria-labelledby="events-title">
+      <div class="wrap events-grid">
+        <div class="events-copy">
+          <h2 id="events-title" data-reveal>Make it a night to remember.</h2>
+          <p class="lede" data-reveal>Take the back room, the terrace or the whole place for birthdays, launches and rehearsal dinners. We’ll build a menu around your budget and look after the rest.</p>
+          <dl class="spaces" data-reveal>
+            <div><dt>24</dt><dd>seated in the back room</dd></div>
+            <div><dt>80</dt><dd>standing on the terrace</dd></div>
+            <div><dt>160</dt><dd>with the whole place</dd></div>
+          </dl>
+          <div class="ctas" data-reveal>
+            <button class="pill" type="button" id="plan-event">Plan an event</button>
+            <a class="chev" data-contact-link="eventsEmail" href="#">Email the events team</a>
+          </div>
+        </div>
+        <figure class="events-photo" data-reveal>
+          <img src="assets/img/dining-room-1600.webp" srcset="assets/img/dining-room-800.webp 800w, assets/img/dining-room-1600.webp 1600w" sizes="(max-width: 1068px) 92vw, 480px" width="1600" height="2400" alt="The back room set for a private dinner, low lights and dark panelled walls" loading="lazy" decoding="async">
+        </figure>
+      </div>
+    </section>
+
+    <!-- Booking, in the spirit of a product configurator -->
+    <section class="sec sec-white book" id="book" aria-labelledby="book-title">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <h2 id="book-title">Book a table.</h2>
+          <p>Three choices and your name. We confirm every booking by WhatsApp or text, usually within the hour.</p>
+        </div>
+        <form class="config" id="booking" autocomplete="on" novalidate>
+          <div class="config-steps">
+            <fieldset class="step" data-reveal>
+              <legend>How many guests?</legend>
+              <div class="tiles tiles-guests" id="guest-tiles"></div>
+              <p class="step-note">For eleven or more, choose 11+ and our events team will call you.</p>
+            </fieldset>
+            <fieldset class="step" data-reveal>
+              <legend>Which day?</legend>
+              <div class="day-strip" id="day-tiles"></div>
+              <div class="other-date">
+                <label for="res-date">Another date</label>
+                <input type="date" id="res-date">
+              </div>
+            </fieldset>
+            <fieldset class="step" data-reveal>
+              <legend>What time?</legend>
+              <div class="tiles tiles-time" id="time-tiles"></div>
+              <p class="step-note" id="time-note" aria-live="polite"></p>
+            </fieldset>
+            <fieldset class="step" data-reveal>
+              <legend>Your details</legend>
+              <div class="fields">
+                <div class="field">
+                  <input type="text" id="res-name" name="name" autocomplete="name" required maxlength="80" placeholder=" ">
+                  <label for="res-name">Name</label>
+                </div>
+                <div class="field">
+                  <input type="tel" id="res-phone" name="phone" autocomplete="tel" required inputmode="tel" maxlength="25" placeholder=" ">
+                  <label for="res-phone">Mobile or WhatsApp</label>
+                </div>
+                <div class="field">
+                  <input type="email" id="res-email" name="email" autocomplete="email" maxlength="120" placeholder=" ">
+                  <label for="res-email">Email (optional)</label>
+                </div>
+                <div class="field">
+                  <select id="res-occasion" name="occasion">
+                    <option value="">No occasion</option>
+                    <option>Birthday</option>
+                    <option>Anniversary</option>
+                    <option>Date night</option>
+                    <option>Business</option>
+                    <option>Private event</option>
+                  </select>
+                  <label for="res-occasion" class="static">Occasion</label>
+                </div>
+                <div class="field field-wide">
+                  <textarea id="res-notes" name="notes" rows="3" maxlength="500" placeholder=" "></textarea>
+                  <label for="res-notes">Allergies, a high chair, a table outside (optional)</label>
+                </div>
+              </div>
+              <div class="hp" aria-hidden="true"><label for="res-company">Company</label><input type="text" id="res-company" name="company" tabindex="-1" autocomplete="off"></div>
+            </fieldset>
+          </div>
+
+          <aside class="summary" id="summary" aria-live="polite">
+            <div class="summary-card">
+              <p class="tile-k">Your table</p>
+              <p class="summary-main" id="sum-main">Choose a day and time</p>
+              <p class="summary-sub" id="sum-sub">Guests, day and time</p>
+              <button class="pill pill-block" type="submit" id="res-submit">Request this table</button>
+              <p class="form-error" id="res-error" role="alert"></p>
+              <p class="summary-fine">Tables are held for 15 minutes. Free to cancel by WhatsApp or phone.</p>
+            </div>
+          </aside>
+        </form>
+
+        <div class="booked" id="booked" hidden tabindex="-1">
+          <span class="booked-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7.5"/></svg></span>
+          <h3 id="booked-title">Your table is requested.</h3>
+          <p class="booked-summary" id="booked-summary"></p>
+          <p id="booked-next"></p>
+          <div class="ctas">
+            <a class="pill" id="booked-wa" href="#" target="_blank" rel="noopener" hidden>Send on WhatsApp</a>
+            <button class="chev" type="button" id="booked-again">Make another booking</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visit -->
+    <section class="sec sec-light visit" id="visit" aria-labelledby="visit-title">
+      <div class="wrap visit-grid">
+        <div class="visit-copy">
+          <h2 id="visit-title" data-reveal>Find us.</h2>
+          <address class="addr" data-reveal><span data-contact="street"></span><br><span data-contact="area"></span>, <span data-contact="country"></span></address>
+          <div class="ctas" data-reveal>
+            <a class="pill" id="directions" href="#" target="_blank" rel="noopener">Get directions</a>
+            <a class="chev" data-contact-link="whatsapp" href="#" target="_blank" rel="noopener">Message us on WhatsApp</a>
+          </div>
+          <p class="parking" data-contact="parking" data-reveal></p>
+        </div>
+        <div class="visit-lists">
+          <div class="group" data-reveal>
+            <p class="group-title">Opening hours</p>
+            <ul class="group-list" id="hours-list"></ul>
+          </div>
+          <div class="group" data-reveal>
+            <p class="group-title">Contact</p>
+            <ul class="group-list">
+              <li><span>Phone</span><a data-contact-link="phone" href="#"></a></li>
+              <li><span>Email</span><a data-contact-link="email" href="#"></a></li>
+              <li><span>Events</span><a data-contact-link="eventsEmail" href="#"></a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-top">
+        <form class="signup" id="signup">
+          <label for="signup-email">Get the week’s specials every Monday morning.</label>
+          <div class="signup-row">
+            <input type="email" id="signup-email" name="email" required placeholder="Email address" autocomplete="email">
+            <button class="pill pill-sm" type="submit">Sign up</button>
+          </div>
+          <p class="signup-msg" id="signup-msg" aria-live="polite"></p>
+        </form>
+        <nav class="foot-cols" aria-label="Footer">
+          <div>
+            <p class="foot-h">Eat and drink</p>
+            <ul><li><a href="#tonight">Tonight’s special</a></li><li><a href="#menu">Menu</a></li><li><a href="#bar">Bar</a></li></ul>
+          </div>
+          <div>
+            <p class="foot-h">Visit</p>
+            <ul><li><a href="#book">Book a table</a></li><li><a href="#events">Private events</a></li><li><a href="#visit">Hours and directions</a></li></ul>
+          </div>
+          <div>
+            <p class="foot-h">Follow</p>
+            <ul id="social-list"></ul>
+          </div>
+        </nav>
+      </div>
+      <div class="foot-base">
+        <p>© <span id="year">2026</span> StreetLight Bar &amp; Grill. Please drink responsibly. We serve alcohol to guests aged 18 and over.</p>
+        <p>Sample menu, prices and contact details.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/site-data.js"></script>
+  <script src="js/hours.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
