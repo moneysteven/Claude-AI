@@ -1,4 +1,5 @@
-// Meet Conroy · app shell: hash router (lazy views), transitions, focus, tab/sidebar state, first run, theme,
+// Meet Conroy · app shell: hash router (lazy views, prefetched while idle), cross-fade, focus, tab/sidebar state,
+// first run, theme, ground, language, active business (sidebar card + phone chip + switcher), the lock screen,
 // offline banner, launch, service worker. Views live in js/views/<id>.js — see docs/VIEW-CONTRACT.md.
 import * as data from './data.js';
 import * as ui from './ui.js';
@@ -6,11 +7,16 @@ import * as downloads from './downloads.js';
 import { icon } from './icons.js';
 import './orb.js';
 import { runLaunch } from './launch.js';
+import * as business from './business.js';
+import { applyGround } from './ground.js';
+import { initI18n, setTitle, t, getLang } from './i18n.js';
+import { showLock, isEnabled as unlockOn } from './unlock.js';
 
 /* ------------------------------------------------------------------ routes
    tab: which bottom tab lights up (phones) · nav: which sidebar link lights up (computers)
    back: the top bar shows a back link to this route · fab: floating Talk-to-Conroy mic · chrome: 'none' hides the shell
-   A view module can override any of these with `export const meta = {...}`. */
+   A view module can override any of these with `export const meta = {...}`; also meta.remountOnBusiness: false
+   (the view handles a business switch itself instead of being re-mounted) and meta.remountOnLang: false (same, language). */
 export const ROUTES = {
   welcome: { title: 'Welcome', chrome: 'none', tab: null, nav: null },
   home: { title: 'Home', tab: 'home', nav: 'home', fab: true },
@@ -24,12 +30,14 @@ export const ROUTES = {
   autopost: { title: 'Auto Post', tab: 'create', nav: 'autopost', back: 'create' },
   notes: { title: 'Smart Notes', tab: 'library', nav: 'notes', back: 'library' },
   purchases: { title: 'Purchases', tab: 'library', nav: 'purchases', back: 'library' },
+  store: { title: 'Storefront', tab: 'library', nav: 'store', back: 'library' },
   health: { title: 'Business health check', tab: 'home', nav: 'health', back: 'home' },
   account: { title: 'Account', tab: null, nav: 'account', back: 'home' },
   'my-data': { title: 'Download all my data', tab: null, nav: 'account', back: 'account' },
 };
 const TAB_ORDER = ['home', 'conroy', 'create', 'library', 'tools'];
 const DEFAULT = 'home';
+const FADE = 160;                                // cross-fade between screens (ms, CHANGES 0.2: ≤ 180)
 
 const R = document.documentElement;
 const viewHost = document.getElementById('view');
@@ -40,9 +48,12 @@ const brand = document.getElementById('topbar-brand');
 
 /* ------------------------------------------------------------------ boot */
 ui.setTheme(ui.getTheme());
+applyGround();                                   // recompute + refresh the cached ground the <head> script applied
+const langReady = initI18n();
 ui.installPress(document);
 downloads.capability();                          // warm the Artifact downloads capability (no-op elsewhere)
 const launched = runLaunch();
+if (unlockOn()) showLock({ launch: launched });  // once per session, after the launch, before the app
 
 function parse(hash = location.hash) {
   const raw = decodeURIComponent((hash || '').replace(/^#\/?/, ''));
@@ -52,32 +63,35 @@ function parse(hash = location.hash) {
 }
 
 /* ------------------------------------------------------------------ router */
-let current = null;                              // { id, raw, el, cleanups, abort }
+let current = null;                              // { id, raw, el, meta, cleanups, abort }
 let token = 0;
 const scrolls = new Map();                       // raw hash → scrollY, restored on Back
 const historyStack = [];
 let firstRender = true;
+let firstMounted; const firstMountedP = new Promise(r => { firstMounted = r; });
 
-async function route() {
+async function route({ force = false } = {}) {
   const p = parse();
   if (!p.id) { location.replace('#' + (firstRun() ? 'welcome' : DEFAULT)); return; }
   if (!ROUTES[p.id]) { location.replace('#' + DEFAULT); return; }
   if (firstRender && p.id === DEFAULT && firstRun()) { location.replace('#welcome'); return; }
-  if (current && current.raw === p.raw) return;
+  if (!force && current && current.raw === p.raw) return;
 
   const my = ++token;
   // remember where we were; decide whether this is "Back" (restore scroll) or new (top)
-  if (current) scrolls.set(current.raw, window.scrollY);
-  const isBack = historyStack.length > 1 && historyStack[historyStack.length - 2] === p.raw;
-  if (isBack) historyStack.pop(); else historyStack.push(p.raw);
+  const same = force && current && current.raw === p.raw;
+  if (current && !same) scrolls.set(current.raw, window.scrollY);
+  const isBack = !same && historyStack.length > 1 && historyStack[historyStack.length - 2] === p.raw;
+  if (!same) { if (isBack) historyStack.pop(); else historyStack.push(p.raw); }
   if (historyStack.length > 50) historyStack.shift();
 
   const base = ROUTES[p.id];
   setShellState(p.id, base);                     // tab pill + sidebar move right away (live, not snapshotted)
 
-  let skelTimer = setTimeout(() => { if (my === token && current) showSkeleton(); }, 140);
+  const skelTimer = setTimeout(() => { if (my === token && current) showSkeleton(); }, 140);
   let mod;
   const css = viewCSS(p.id);                     // the view's stylesheet loads alongside its module, and is in before it mounts
+  if (firstRender && getLang() !== 'en') await Promise.race([langReady, new Promise(r => setTimeout(r, 1200))]);
   try { mod = await import(`./views/${p.id}.js`); }
   catch (e) { console.error(e); mod = { mount: errorView(p.id) }; }
   await css;
@@ -86,47 +100,57 @@ async function route() {
 
   const meta = { ...base, ...(mod.meta || {}) };
   setShellState(p.id, meta);
-  const swap = async () => {
-    unmount();
-    const el = document.createElement('section');
-    el.className = `view v-${p.id}`;
-    el.dataset.view = p.id;
-    el.setAttribute('aria-busy', 'true');
-    viewHost.replaceChildren(el);
-    const abort = new AbortController();
-    const cleanups = [];
-    current = { id: p.id, raw: p.raw, el, cleanups, abort };
-    const ctx = makeCtx(p, meta, el, cleanups, abort);
-    try {
-      const ret = await mod.mount(el, ctx);
-      if (typeof ret === 'function') cleanups.push(ret);
-    } catch (e) {
-      console.error(`[view ${p.id}] mount failed`, e);
-      el.innerHTML = `<div class="empty"><h1 class="display display--h3">Something went wrong.</h1><p>This screen didn't load. Try again, or go Home.</p><a class="btn btn--solid" href="#home">Go Home</a></div>`;
-    }
-    el.removeAttribute('aria-busy');
-    cleanups.push(ui.reveal(el));
-    window.scrollTo(0, isBack ? scrolls.get(p.raw) || 0 : 0);
-  };
-
   const animate = !firstRender && !ui.reduceMotion() && !R.classList.contains('launch-on');
-  if (animate && document.startViewTransition) {
-    try { await document.startViewTransition(swap).updateCallbackDone; } catch (e) { await swap(); }
-  } else {
-    await swap();
-    if (animate) { current.el.classList.add('view-enter'); }
+
+  // the old screen fades out over the new one (a ghost: ids and data-view removed, inert), then goes
+  const old = current && current.el && current.el.isConnected ? current.el : null;
+  const y0 = window.scrollY;
+  unmount();
+  const el = document.createElement('section');
+  el.className = `view v-${p.id}`;
+  el.dataset.view = p.id;
+  el.setAttribute('aria-busy', 'true');
+  let ghost = null;
+  if (animate && old) {
+    ghost = old;
+    const h = old.offsetHeight;
+    old.removeAttribute('data-view'); old.setAttribute('aria-hidden', 'true'); old.inert = true;
+    old.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    old.classList.remove('view-enter'); old.classList.add('view-ghost'); old.style.top = '0px';
+    viewHost.style.minHeight = `${h}px`;                  // the page keeps its height (and scroll) while the new screen mounts
+    viewHost.replaceChildren(old, el);
+    setTimeout(() => { old.remove(); if (my === token) viewHost.style.minHeight = ''; }, FADE + 20);
+  } else { viewHost.style.minHeight = ''; viewHost.replaceChildren(el); }
+  if (animate) el.classList.add('view-enter');
+  const abort = new AbortController();
+  const cleanups = [];
+  current = { id: p.id, raw: p.raw, el, meta, cleanups, abort };
+  const ctx = makeCtx(p, meta, el, cleanups, abort);
+  try {
+    const ret = await mod.mount(el, ctx);
+    if (typeof ret === 'function') cleanups.push(ret);
+  } catch (e) {
+    console.error(`[view ${p.id}] mount failed`, e);
+    el.innerHTML = `<div class="empty"><h1 class="display display--h3">Something went wrong.</h1><p>This screen didn't load. Try again, or go Home.</p><a class="btn btn--solid" href="#home">Go Home</a></div>`;
   }
   if (my !== token) return;
+  el.removeAttribute('aria-busy');
+  window.scrollTo(0, same ? y0 : isBack ? scrolls.get(p.raw) || 0 : 0);
+  if (ghost && ghost.isConnected) ghost.style.top = `${window.scrollY - y0}px`;   // the ghost stays where the eye left it
+  cleanups.push(ui.reveal(el));                    // after the scroll, so "above the fold" is measured where the eye is
 
-  document.title = `${meta.title} · Meet Conroy`;
+  setTitle(`${meta.title} · Meet Conroy`);
   if (p.id === 'welcome') ui.store.set('welcomed', true);
   focusView(!firstRender);
+  const wasFirst = firstRender;
   firstRender = false;
   R.dataset.view = p.id;
   document.dispatchEvent(new CustomEvent('mc:view', { detail: { id: p.id } }));
+  if (wasFirst) firstMounted();
 }
 
-/* each view's stylesheet (css/views/<id>.css) loads the first time the route opens, after the shared CSS in the cascade */
+/* each view's stylesheet (css/views/<id>.css) loads the first time the route opens, or earlier while idle (prefetch).
+   Every rule in a view stylesheet is scoped to its own .v-<id> / own class names, so having them all in is harmless. */
 const cssLoads = new Map();
 function viewCSS(id) {
   if (!cssLoads.has(id)) cssLoads.set(id, new Promise(resolve => {
@@ -140,6 +164,19 @@ function viewCSS(id) {
   return cssLoads.get(id);
 }
 
+/* prefetch every view module + stylesheet while the app is idle, after the first screen (and the launch), so no tap
+   ever waits on the network (CHANGES 0.2) */
+function prefetchAll() {
+  const idle = window.requestIdleCallback ? (fn => requestIdleCallback(fn, { timeout: 1200 })) : (fn => setTimeout(fn, 60));
+  const queue = Object.keys(ROUTES).filter(id => id !== current?.id);
+  const step = () => idle(() => {
+    const id = queue.shift(); if (!id) return;
+    Promise.all([viewCSS(id), import(`./views/${id}.js`).catch(() => {})]).finally(step);
+  });
+  step();
+}
+Promise.all([launched, firstMountedP]).then(() => setTimeout(prefetchAll, 120));
+
 function unmount() {
   if (!current) return;
   current.abort.abort();
@@ -151,6 +188,8 @@ function makeCtx(p, meta, el, cleanups, abort) {
   return {
     id: p.id, params: p.params, sub: p.sub, meta, root: el,
     data, DEMO: data.DEMO, ui, downloads, icon, esc: ui.esc,
+    business, biz: business.active(),          // the module, and the active profile (sample or the person's own)
+    t, lang: getLang(),                          // translate a built string; the language in use
     navigate: hash => { location.hash = hash.replace(/^#?/, '#'); },
     onCleanup: fn => cleanups.push(fn),
     signal: abort.signal,
@@ -163,9 +202,10 @@ function makeCtx(p, meta, el, cleanups, abort) {
 }
 
 function focusView(move) {
-  const h1 = viewHost.querySelector('h1');
+  const h1 = current?.el?.querySelector('h1');
   if (!h1) { if (move) viewHost.focus({ preventScroll: true }); return; }
   if (!h1.hasAttribute('tabindex')) h1.setAttribute('tabindex', '-1');
+  if (document.getElementById('lock')) return;   // the lock screen keeps focus until it opens
   if (move || document.activeElement === document.body) h1.focus({ preventScroll: true });
 }
 
@@ -193,6 +233,7 @@ function setShellState(id, meta) {
   R.classList.toggle('no-chrome', meta.chrome === 'none');
   R.classList.toggle('no-tabbar', meta.tabbar === false);
   R.classList.toggle('has-fab', !!meta.fab);
+  R.classList.toggle('has-back', !!(meta.back && ROUTES[meta.back]));
   R.classList.remove('fab-off');                   // views may hide it for a moment with ui.setFab(false)
   R.style.removeProperty('--toast-lift');          // …or lift toasts over their own bottom bar: ui.setShell({ toastLift })
   // back link
@@ -204,15 +245,41 @@ function setShellState(id, meta) {
   } else { back.hidden = true; brand.hidden = false; }
 }
 
+/* ------------------------------------------------------------------ the active business in the shell */
+function paintBusiness() {
+  const p = business.active();
+  const mono = p.blank ? 'M' : (p.sample && p.owner ? p.owner[0] : business.monogram(p.name));
+  document.querySelectorAll('[data-biz-name]').forEach(n => { n.textContent = p.blank ? 'Add your business' : p.name; });
+  document.querySelectorAll('[data-biz-mono]').forEach(n => { n.textContent = mono.slice(0, 2); });
+  const sub = document.querySelector('[data-biz-sub]');
+  if (sub) sub.textContent = p.blank ? 'Tap to start' : p.sample ? 'Sample business' : business.stageLabel(p.stage);
+  R.style.setProperty('--biz-brand', p.colors?.brand || '#E2B85E');
+  R.classList.toggle('biz-sample', !!p.sample);
+}
+paintBusiness();
+document.getElementById('biz-chip')?.addEventListener('click', () => business.openBusinessSwitcher());
+document.getElementById('sidebar-biz')?.addEventListener('click', () => business.openBusinessSwitcher());
+document.addEventListener('mc:business', e => {
+  paintBusiness();
+  const d = e.detail || {};
+  if (d.activeChanged && current && current.meta?.remountOnBusiness !== false && !firstRender) route({ force: true });
+});
+// a new language: the DOM translator swaps the words already on screen; re-mounting rebuilds what views made with t()
+// (and their number / date formats). A view that keeps state on screen (Welcome's steps) opts out: meta.remountOnLang: false
+document.addEventListener('mc:lang', e => {
+  if (current && current.meta?.remountOnLang !== false && !firstRender && e.detail?.lang !== e.detail?.previous) route({ force: true });
+  if (current) setTitle(`${current.meta.title} · Meet Conroy`);
+});
+
 /* ------------------------------------------------------------------ first run */
 function firstRun() { return !ui.store.get('welcomed', false); }
 
 /* ------------------------------------------------------------------ global listeners */
-addEventListener('hashchange', route);
+addEventListener('hashchange', () => route());
 // the skip link and in-page anchors must not change the route
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href="#view"],[data-skip-link]');
-  if (a) { e.preventDefault(); const h = viewHost.querySelector('h1') || viewHost; if (h === viewHost || h.hasAttribute('tabindex')) h.focus(); else { h.setAttribute('tabindex', '-1'); h.focus(); } return; }
+  if (a) { e.preventDefault(); const h = current?.el?.querySelector('h1') || viewHost; if (h === viewHost || h.hasAttribute('tabindex')) h.focus(); else { h.setAttribute('tabindex', '-1'); h.focus(); } return; }
   const tabLink = e.target.closest('.tabbar__item,.sidebar__link');
   if (tabLink && tabLink.getAttribute('href') === location.hash) { e.preventDefault(); window.scrollTo({ top: 0, behavior: ui.reduceMotion() ? 'auto' : 'smooth' }); }
 });
@@ -224,7 +291,9 @@ addEventListener('scroll', () => {
 }, { passive: true });
 // demo badge
 document.getElementById('demo-badge')?.addEventListener('click', () => {
-  ui.toast(`Demo: ${data.DEMO.business.name} and all its numbers are sample data, not a real business.`, { icon: 'info', duration: 5200 });
+  const p = business.active();
+  ui.toast(p.sample ? t('Demo: {name} and all its numbers are sample data, not a real business.', { name: data.DEMO.business.name })
+    : t('Demo: this is a prototype. What you type stays in this browser on this device.'), { icon: 'info', duration: 5200 });
 });
 // offline banner
 const offlinePill = document.getElementById('offline-pill');

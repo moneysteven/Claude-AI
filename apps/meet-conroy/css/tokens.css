@@ -14,8 +14,9 @@
   --electric:#4FB4FF; --violet:#B98CFF; --spark:#FFF6E0;                        /* the brain: blue → violet, white-gold spark */
   --success:#3DDC97; --danger:#FF6B6B;
   --tab-image:#E2B85E; --tab-video:#B98CFF; --tab-3d:#4FB4FF; --tab-clip:#FF8A65;
-  --font-display:"Cinzel",Trajan,"Times New Roman",serif;    /* matches the logo's MEETCONROY; caps, 600–800, hero moments only */
-  --font-body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;   /* all UI, and big numbers (800, tabular) */
+  --font-display:"Cinzel",Trajan,"Times New Roman","Noto Serif","Noto Naskh Arabic","Noto Serif Devanagari","Noto Serif SC","Songti SC","Hiragino Mincho ProN","Yu Mincho",serif;    /* matches the logo's MEETCONROY; caps, 600–800, hero moments only */
+  /* --font-display / --font-body end in system faces for Arabic, Devanagari, Chinese, Japanese and Korean (no downloads) */
+  --font-body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Arabic","Noto Sans Devanagari","Noto Sans SC","Noto Sans JP","Noto Sans KR","PingFang SC","Hiragino Sans","Microsoft YaHei","Apple SD Gothic Neo","Malgun Gothic","Nirmala UI","Geeza Pro",sans-serif;   /* all UI, and big numbers (800, tabular) */
   --h1:clamp(2.6rem,9vw,5.6rem); --h2:clamp(1.9rem,5.6vw,3.4rem); --h3:clamp(1.25rem,3vw,1.6rem);
   --eyebrow:.78rem; --body:1.0625rem; --small:.875rem;                       /* 17px body; nothing under 13px */
   --pad:clamp(16px,4.5vw,40px); --max:1180px; --gap:clamp(12px,2.4vw,24px);
@@ -64,7 +65,10 @@ body.day{ /* Day theme, chosen in Account */
   --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px);
   --tabbar-space:calc(var(--tabbar-h) + 28px + var(--safe-b));   /* bottom room a phone view must leave */
   /* layers */
-  --z-view:1; --z-topbar:40; --z-fab:50; --z-tabbar:60; --z-sheet:200; --z-toast:300; --z-grain:400; --z-launch:900;
+  --z-view:1; --z-topbar:40; --z-fab:50; --z-tabbar:60; --z-sheet:200; --z-toast:300; --z-pop:320; --z-pop-bloom:330; --z-grain:400;
+  --z-lock:800; --z-launch:900;
+  /* the ground (ground.js overrides these four + glass/scrim from the person's colour; --day-ink is the Day page) */
+  --day-ink:#F7F5F0; --biz-brand:#E2B85E;
   /* type */
   --display-track:.02em; --lh-tight:1.08; --lh:1.55;
 }

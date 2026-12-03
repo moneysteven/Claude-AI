@@ -6,7 +6,10 @@ screen with **`node tools/shot.js <route>`**.
 
 ---
 
-## 0. The one rule: you edit only your own two files
+## 0. The one rule: you edit only your own files
+
+> **Round 2:** who owns which files is in **§14.9**. Read all of §14 before you start: the new shared modules,
+> the starter-state rule, the colour circle, languages, speed and the word rule.
 
 | You own | You never edit |
 |---|---|
@@ -43,6 +46,9 @@ own sheet/overlay class).
 | `health` | Business health check | Home | Home | – | |
 | `account` | Account | – | Home | – | |
 | `my-data` | Download all my data | – | Account | – | |
+| `store` | Storefront | Library | Library | – | Whop seller side (CHANGES §7). Sidebar: More › Storefront. |
+
+`#welcome?add=1` opens Welcome to add another business (the route stays `welcome`; read `ctx.params.get('add')`).
 
 **Never** use these hash names anywhere (links, ids you navigate to): `settings`, `sidebar`, `customize`, `upgrade`,
 `downloads`, `comment-*`. Unknown hashes fall back to `#home`. Query params are fine: `#invoice?id=INV-0042`,
@@ -63,7 +69,7 @@ export async function mount(root, ctx) {          // may be sync or async
   root.innerHTML = `
     <header class="v-home__hero" data-launch="hero">
       <p class="eyebrow eyebrow--gold">${data.eyebrowDate()}</p>
-      <h1 class="display"><span class="mask"><span>${data.greeting().word.toUpperCase()}, ${esc(DEMO.business.owner.toUpperCase())}.</span></span><span class="mask"><span class="gold">LET'S GET PAID.</span></span></h1>
+      <h1 class="display"><span class="mask"><span>${data.greeting().word.toUpperCase()}, <span translate="no">${esc((ctx.biz.owner || ctx.biz.name).toUpperCase())}</span>.</span></span><span class="mask"><span class="gold">LET'S GET PAID.</span></span></h1>
     </header>`;
   const t = setInterval(tick, 1000);
   ctx.onCleanup(() => clearInterval(t));            // or: return () => clearInterval(t);
@@ -89,6 +95,8 @@ to `"<title> · Meet Conroy"`, runs `ui.reveal(root)` for your `[data-reveal]` e
 | `reduceMotion`, `isDesktop()` | booleans/helpers |
 | `launch` | Promise: resolves when the cinematic launch is over (at once if there was none). Start your one orchestrated moment after it. |
 | `toast`, `openSheet`, `openDownloadSheet`, `store`, `setTheme`, `getTheme` | shortcuts |
+| `business`, `biz` | round 2: `js/business.js` (the module) and the ACTIVE business profile (§14.2). Read `ctx.biz`, never `DEMO.business`, for names. |
+| `t(str, named)`, `lang` | round 2: translate a string you build in code (toasts, aria text) · the language code in use (§14.4) |
 
 Rules: **exactly one `<h1>` per view.** Build your DOM with template strings and `esc()` any data you insert.
 Long work → show skeletons (`ui.skeleton('card', 2)`), never a blank spinner. Clean up everything you start.
@@ -193,10 +201,11 @@ openDownloadSheet({
 //                    { id:'csv', label:'CSV', ext:'csv', make: () => csv(rows) }   (make may return a Blob or a string)
 // thumb: url string | { src, alt } | { icon: 'pdf' }
 ```
-- The sheet already says, once: **Original quality · Free — doesn't use your plan · Works offline for things saved on
-  this phone.** Don't repeat it. Under a big result-screen Download you may add the trust line:
+- The sheet already says, once: **Original quality · Included · doesn't use your plan · Works offline for things saved
+  on this phone.** Don't repeat it. Under a big result-screen Download you may add the trust line:
   `<p class="trust">${icon('shield')}<span>Original quality · No watermark · Doesn't use your plan</span></p>`
-  (free tools: "Made on your phone · Works offline"; free taste: "Includes a small "Made with Meet Conroy — meetconroy.si" line").
+  (tools: "Made on your phone · Works offline"; the taste plan: "Includes a small "Made with Meet Conroy" line"
+  `[Owner to fill in: keep or remove on paid storefronts]`). Never the word "free" (§14).
 - Saved messages come from `downloads.save()` and never claim a place the app can't confirm.
 - `getFile` may return `{ filename, mime, data, prefer: 'share', title }`: on phones that opens the share sheet
   (e.g. "Send on WhatsApp"), and computers fall back to a normal download.
@@ -388,8 +397,9 @@ Need more demo rows? Derive them in your view from `DEMO`, and request a data ch
   the hero media wrapper (settles from 1.08 scale) and `data-launch="stagger"` on a parent whose children should
   stagger in. Start your own entrance after `await ctx.launch`.
 - Press: `.btn`, `.chip`, `.card--interactive`, `.list-row`, `[data-press]` scale to .97 with a light haptic on the gold
-  button (global). View changes use the View Transitions API (fade-and-rise fallback). Sheets use the spring.
-- Easing: `var(--ease)`, `var(--spring)`; durations `--fast .2s`, `--med .45s`, `--slow .9s`.
+  button (global). View changes are a 160 ms cross-fade (the old screen fades out as an inert ghost). Sheets use the spring.
+- Easing: `var(--ease)`, `var(--spring)`; durations `--fast .2s`, `--med .45s`, `--slow .9s`. Reveals are 320–420 ms with a
+  30 ms stagger, and anything above the fold starts on the first frame (round 2 speed rules: §14.7).
 - **`prefers-reduced-motion`**: base.css collapses CSS animations/transitions to their end state. In JS check
   `ctx.reduceMotion` and skip rAF loops, parallax, tilt, count-ups (use `ui.countUp`, it handles it), autoplay.
 - Canvas/rAF: pause when off-screen (IntersectionObserver) and when `document.hidden`; clean up in `onCleanup`.
@@ -408,8 +418,10 @@ every `<img>` (empty `alt=""` when decorative) · live results/counts in an `ari
 ## 11. Storage
 
 `ui.store.get('key', fallback)` / `.set('key', value)` / `.remove()` (localStorage, JSON, keys auto-prefixed `mc-`,
-never throws) and `ui.session` (sessionStorage). Taken: `mc-theme`, `mc-welcomed`, `mc-launch-seen`. Prefix yours with
-your view id: `ui.store.set('conroy-draft', text)`.
+never throws) and `ui.session` (sessionStorage). Taken: `mc-theme`, `mc-welcomed`, `mc-launch-seen`, and in round 2
+`mc-ground`, `mc-lang`, `mc-businesses`, `mc-made` (+ IndexedDB `meet-conroy`), `mc-unlock`, session `mc-unlocked`.
+Prefix yours with your view id: `ui.store.set('conroy-draft', text)`. Anything that belongs to one business is stored
+per business: `ui.store.set(`invoice-draft-${ctx.biz.id}`, …)`.
 
 ## 12. Copy
 
@@ -423,7 +435,267 @@ Save to this device). Money `J$4,500` / `US$9`, tabular numerals (`.tnum`). Time
 node tools/shot.js <route>                 # 375 + 1440 full-page shots → qa/shots/<route>-<w>.png, prints console errors
 node tools/shot.js <route> 375,768,1440    # more widths;  --day for Day theme;  --viewport for the first screen only
 node tools/shot.js docs/kit.html           # the component kit
+node tools/shot.js home 375 --biz=starting # a realistic non-sample business: --biz=running|starting|exploring
+node tools/shot.js home 375 --lang=ar      # a language (ar = right to left);  --ground=190,.8 a ground colour;  --theme=day
+node tools/qa.js --only=<route>            # the full QA for your route (lists your "free" to-dos; --strict counts them)
+node tools/navbench.js --width=375         # tab-to-tab speed (median ms)
 ```
 **Read your PNGs** and fix anything cramped, overlapping, clipped, low-contrast, empty or plain. The console must be
 clean. Test every Download you add actually produces a non-empty file. Then hand back: files changed (only your two),
 screenshots, and any Shared change requests.
+
+---
+
+## 14. Round 2 shared modules (CHANGES-2026-12-03.md)
+
+Everything here is built, wired into the shell and frozen for builders. `docs/kit.html` shows the colour circle,
+language sheet, business switcher, Studio style sheet and the unlock check live. Import from your view with
+`../<module>.js`. Three rules come first, for every builder:
+
+- **The word rule (0.1).** Never write the word "free" (nor "for free", "free of charge", "no cost", "at no cost",
+  "no extra cost") in anything a person sees or hears: text, aria-labels, toasts, file contents, PDFs. Say what it is:
+  "Included", "doesn't use your plan", "yours to keep". `node tools/qa.js` lists every one it finds in your screen.
+- **No artificial waits (0.2).** Never put a `wait()` / `setTimeout` in front of something the person asked for
+  (a save, a download, a reply, a step). Show progress while real work runs; never invent work to show.
+- **`translate="no"` (0.3)** on what must never be translated: what the person typed, the business name, people's
+  names, brand and product names (Meet Conroy, Whop, WhatsApp, Instagram…), file names, hex codes, codes like INV-0042.
+
+### 14.1 The active business: `js/business.js` (CHANGES 0.6) — `ctx.business`, `ctx.biz`
+
+```js
+ctx.biz                          // the ACTIVE profile (never null). Read names from here, never from DEMO.business
+ctx.business.isSample(ctx.biz)   // true only for the built-in sample salon (all of DEMO belongs to it)
+ctx.business.list() · get(id) · active() · activeId() · setActive(id)
+const p = ctx.business.add({ name, stage, does, industry, about, owner, area, ai, colors })   // → stored profile, becomes active
+ctx.business.update(p.id, { colors: { brand: '#0F6B5E' } })        // deep-merges ai / colors / contact (the sample too)
+const undo = ctx.business.remove(p.id);  …  undo();                  // put Undo in your toast
+ctx.business.restoreSample({ activate: true })
+ctx.business.openBusinessSwitcher()                                  // the shell's sheet (Add another business → #welcome?add=1)
+ctx.business.STAGES · stageLabel(stage, short) · monogram(name) · BLANK · onChange(fn) → off
+document.addEventListener('mc:business', e => e.detail, { signal: ctx.signal })   // { type, id, active, previous, activeChanged }
+```
+
+Profile: `{ id, name, stage: 'running'|'starting'|'exploring', does, industry, about, owner?, area?, currency,
+ai: { summary, focus[], firstSteps[], matches: [{ name, why, firstStep }] }, colors: { brand }, contact: {}, createdAt,
+sample? }`. With every business removed, `active()` is `BLANK` (`blank: true`, name "Your business").
+
+**Starter-state rule (CHANGES §8).** Every main screen reads `ctx.biz`. When `!ctx.business.isSample(ctx.biz)` show
+the starter state for THAT business (its name, its `ai.summary` / `focus` / `firstSteps` / `matches`, empty lists with
+one clear first action) and never the salon's sample numbers, clients, files or chats. Sample data stays labelled
+sample. Home's starter greeting says **"I'm here for you."** Test with `node tools/shot.js <route> 375 --biz=starting`
+(also `running`, `exploring`).
+
+**Switching re-mounts your screen.** When the active business changes, the router mounts the current view again with
+the new `ctx.biz` (Back history and scroll are kept). A view that handles the switch itself exports
+`meta = { remountOnBusiness: false }` (Welcome and Account do) and listens to `mc:business`. Store anything per
+business: `ui.store.set(`quote-draft-${ctx.biz.id}`, …)`.
+
+### 14.2 What the person made: `js/made.js`
+
+```js
+import { addMade, listMade, getMadeBlob, removeMade, thumbFrom } from '../made.js';
+const rec = await addMade({ businessId: ctx.biz.id, kind: 'image', title: 'Opening day promo', ext: 'png',
+                            mime: 'image/png', thumb: await thumbFrom(canvas) }, blob);
+listMade(ctx.biz.id)       // → [{ id, businessId, kind, title, ext, mime, thumb, bytes, createdAt, stored }] newest first (sync)
+await getMadeBlob(rec.id)  // → Blob | null   e.g. Download sheet: formats: [{ id: 'png', label: 'PNG', ext: 'png', make: () => getMadeBlob(rec.id) }]
+await removeMade(rec.id)
+document.addEventListener('mc:made', e => e.detail, { signal: ctx.signal })   // { type: 'add'|'remove', id, businessId }
+```
+
+`kind`: `image | video | 3d | clip | doc | note | caption | card | qr`. Thumbnails: `thumbFrom(canvas | img | blob |
+url, { size: 240 })` → a small JPEG data URL. Create, Tools, QR, Card, Invoice and Notes call `addMade` for every
+file a person makes; Library shows `listMade(ctx.biz.id)` ("Made on this device") above or instead of the sample items.
+
+### 14.3 The ground: `js/ground.js` (CHANGES 0.4)
+
+The person picks the app's background colour. Only the ground changes (`--ink --char --char-2 --char-3`, glass and
+scrim): gold, text and the neural colours stay, and AA holds for every hue × richness (proved by
+`contrastReport()`, run by `tools/qa.js`: 22,176 pairs, worst 4.59:1). It is applied before first paint (no flash).
+
+```js
+import { getGround, setGround, resetGround, applyGround, groundHex, groundColors, isCustom } from '../ground.js';
+getGround()                              // → { h: 0..359, c: 0..1 } (c 0 = the logo black)
+setGround({ h, c }, { persist: false })  // preview while the finger moves;  setGround({ h, c }) saves;  resetGround()
+document.addEventListener('mc:ground', e => e.detail)   // { h, c, hex }
+```
+
+Never hard-code `#0C0D13` / `#F7F5F0` for page or surface colours in view CSS: use `var(--ink)`, `var(--char)`,
+`var(--char-2)`, `var(--char-3)` so the ground reaches your screen.
+
+### 14.4 The colour circle: `js/color-wheel.js` (CHANGES 0.5) — the ONE way to pick a colour
+
+Never a grid of swatches, never `<input type="color">`.
+
+```js
+import { colorWheel, wheelColor } from '../color-wheel.js';
+const cw = colorWheel({
+  label: 'Brand colour',                 // shown and spoken: "Brand colour, Rich teal"
+  mode: 'any',                           // 'ground' (app background) | 'ink' (dark: QR, text) | 'paper' (light) | 'any' (+ lightness)
+  value: ctx.biz.colors.brand,           // ground: { h, c }; others: '#RRGGBB'
+  onInput: hex => preview(hex),          // every frame while the finger / thumb moves
+  onChange: (hex, d) => ctx.business.update(ctx.biz.id, { colors: { brand: hex } }),   // chosen
+  constrain: hex => ensureContrast(hex, '#FFFFFF', 4.5),  // optional (import { ensureContrast } from '../color.js')
+  resetTo: '#E2B85E',                    // optional
+  compact: false,                        // true: the 52 px swatch only (label kept for screen readers)
+});
+host.append(cw);   // cw.value → hex · cw.detail → { hex, h, c, l, name, mode } · cw.setValue(v) · cw.open() · cw.close() · cw.destroy()
+ctx.onCleanup(() => cw.destroy());
+wheelColor('any')  // a tasteful random pick ("Surprise me")
+```
+
+Tap: a popover (wheel, Lightness for `any`, Hex, Reset, Done; arrow keys change hue / richness, Enter or Esc closes,
+focus returns). Press, hold and move: the wheel blooms under the finger with a live preview and the colour's name;
+lift to choose. Where: Account › Appearance (`ground`, preview with `setGround(…, { persist: false })` on input, save
+on change), Create brand colour (`any`), invoice accent (`any`), QR ink (`ink`) and background (`paper`), card colours,
+Storefront accent. Colour helpers: `js/color.js` (`colorName`, `ensureContrast`, `textOn`, `contrast`, `mix`,
+`hexToOklch`, `oklchToHex`, `COLOR_NAMES`).
+
+### 14.5 Languages: `js/i18n.js` (CHANGES 0.3)
+
+```js
+import { LANGS, getLang, setLang, t, openLanguageSheet, langInfo, isRTL } from '../i18n.js';
+await openLanguageSheet({ eyebrow: 'Step 1 of 3' })    // the searchable sheet (20 languages, native names) → code | null
+await setLang('es')                                    // persists, sets <html lang dir>, translates, fires 'mc:lang'
+t('Switched to {name}', { name: ctx.biz.name })        // code-built text; named values are never translated
+ctx.t, ctx.lang                                        // the same, on ctx
+```
+
+How it works: while a language other than English is on, the shell translates every text node and `aria-label`,
+`placeholder`, `title`, `alt` on the page by exact match (trimmed; numbers, money, dates and hex become `{0}` `{1}`),
+from `js/i18n/<code>.js`, and restores English when switched back. The strings come from
+`node tools/extract_strings.js` → `content/strings.en.json` (it crawls every route with the sample and the starter
+businesses, plus the shared sheets). So, builders:
+
+1. **Write UI strings as plain English in your markup.** No string tables, no keys. Keep a sentence in one element
+   (a `<strong>` number inside is fine: numbers become placeholders).
+2. **`translate="no"`** on names, the business name, typed text, file names, brand names, hex and codes (see top of §14).
+3. A sentence with a name or other typed value inside it: build it with `t('Evenin’, {name}.', { name })`, never by
+   concatenating, and put `translate="no"` on the element only if the whole element is the person's own text.
+4. The language changes → your view is re-mounted (so `t()` text and `Intl` formats follow). A view holding on-screen
+   state opts out with `meta.remountOnLang: false` and listens to `mc:lang` (Welcome does).
+5. Right to left (Arabic): the shell mirrors. In your CSS use logical properties (`margin-inline-start`,
+   `padding-inline`, `inset-inline-end`, `text-align: start`), and flip directional arrows with `[data-mirror]`
+   (`scale: -1 1` in RTL). Check: `node tools/shot.js <route> 375 --lang=ar`.
+6. Conroy answers in the picked language: `js/ai.js` adds it to every request for you.
+
+Fonts fall back to the system's Arabic, Devanagari, Chinese, Japanese and Korean faces; Cinzel falls back to a serif.
+
+### 14.6 AI and the Studio style: `js/ai.js` (0.7) + `js/house-style.js` (0.8)
+
+```js
+import { ask, available, lastError } from '../ai.js';
+const text = await ask({ system: 'You are Conroy…', input: 'Write a caption for…', onText: s => (out.textContent = s), signal });
+if (text == null) useLocalFallback(lastError().code);    // unavailable | not_granted | rate_limited | cancelled | timeout | bad_json | empty | error
+const spec = await ask({ ...artDirectorPrompt(userText, ctx.biz, { aspect: '4:5' }) });   // json: true → { headline, subline, cta, palette[], layout, mood, imagePrompt }
+
+import { imagePrompt, videoPrompt, model3DPrompt, clipPrompt, copyPrompt, artDirectorPrompt, localDesign, docStyle,
+         palette, LAYOUTS, DESIGN_SCHEMA, STUDIO_PROMPT, openStudioStyleSheet } from '../house-style.js';
+imagePrompt(text, biz, { aspect: '4:5', text: 'SUNDAY SPECIAL', purpose: 'promo' })  // → { prompt, negative, aspect }
+videoPrompt(text, biz, { aspect: '9:16', seconds: 8 })   // → { prompt, negative, aspect, seconds }
+model3DPrompt(text, biz, { style: 'realistic' })          // → { prompt, negative }
+clipPrompt(text, biz, { seconds: 20, aspect: '9:16' })    // → { prompt, negative }
+copyPrompt(task, biz, { kind: 'caption'|'post'|'message'|'product'|'reminder'|'bio', platform, tone })  // → { system, input } for ask()
+localDesign(text, biz, { aspect })                         // the same shape as an art-director answer, made locally (the fallback)
+docStyle(biz)   // → { name, colors{brand,onBrand,brandDeep,brandSoft,brandLight,ink,muted,line,paper,gold,goldText,accentText},
+                //     type{family,display,css,cssDisplay,pt{…},px{…},weight,lineHeight,tracking}, space{mm{…},px{…}}, radius, stage }
+palette(biz)    // → { brand, deep, light, gold, accent, onBrand, list, names }
+```
+
+Rules: AI is never called on load, only when a person asks (`available()` too). Every AI moment has a good local
+fallback and labels demo output as sample. The Studio style is applied silently to every generation; generating
+screens show **"Studio style on · What's this?"** → `openStudioStyleSheet()`. Documents (PDF quotes, reports, cards,
+QR exports) take their colours, type and spacing from `docStyle(ctx.biz)`. The prompt words live in
+`content/house-style.md` (`node tools/build_house_style.js` regenerates the module).
+
+### 14.7 Speed (CHANGES 0.2) — measured with `node tools/navbench.js`
+
+The router prefetches every view module and stylesheet while the app is idle (after the first screen and the launch),
+cross-fades screens in 160 ms, and reveals above-the-fold content on the first frame. Builders:
+- `mount()` paints something real at once: build the first screen synchronously, then fill slow parts (skeleton →
+  content). Never `await` a network call or a timer before the first paint.
+- No `wait()` in front of a user action (see the top of §14). Fake progress only while real work runs.
+- Heavy work (canvas, PDF fonts, big lists) after first paint: `requestIdleCallback` or `await ctx.launch`.
+- Reveals: `data-reveal` (≤ 420 ms, 30 ms stagger). Don't add your own long entrance animations to above-the-fold content.
+- Targets are `touch-action: manipulation` globally (no double-tap delay). Never set `touch-action: none` except on a
+  drag surface.
+
+### 14.8 Unlock and QR scanning: `js/unlock.js` (0.9) · `js/qr-loader.js`
+
+```js
+import { support, enable, disable, isEnabled, unlock, deviceLabel } from '../unlock.js';
+const s = await support();   // → { available, label: 'Face ID'|'Touch ID'|'fingerprint or face unlock'|'Windows Hello'|'screen lock',
+                             //     reason: null|'frame'|'insecure'|'unsupported'|'no-authenticator', message }
+if (!s.available) note.textContent = s.message;      // in the claude.ai preview: "Works in the installed app on your phone."
+const r = await enable();    // → { ok: true, label } | { ok: false, code: 'cancelled'|'frame'|'unsupported'|'exists'|'error', message }
+isEnabled() · disable() · await unlock()            // unlock(): { ok } — the shell's lock screen uses it for you
+document.addEventListener('mc:unlock', e => e.detail)  // { enabled, label? }
+
+import { loadJsQR, scanQR } from '../qr-loader.js';  // jsQR (vendor/jsqr.min.js, Apache-2.0), loaded on first use
+const text = await scanQR(canvas);                    // → the decoded text or null ("Hard to scan")
+```
+
+Offered at the end of Welcome and in Account › Security ("Unlock with Face ID", label from `support()`). When on, the
+shell shows the lock once per app session, after the launch: "Welcome back", one gold "Unlock with …", "Use another
+way" (an honest demo fallback). It never blocks the launch; Esc does not get past it. Tested by
+`node tools/unlock_test.js` (Chromium virtual authenticator).
+
+### 14.9 Who owns what (round 2)
+
+| builder | owns (edit only these) |
+|---|---|
+| welcome | `js/views/welcome.js`, `css/views/welcome.css` |
+| account | `js/views/account.js`, `css/views/account.css`, `js/views/my-data.js`, `css/views/my-data.css` |
+| tools | `js/views/tools.js`, `css/views/tools.css`, `js/views/qr.js`, `css/views/qr.css`, `js/views/card.js`, `css/views/card.css`, NEW `js/qr-art.js` |
+| create | `js/views/create.js`, `css/views/create.css` |
+| documents | `js/downloads.js` (keep every existing export and its signature), `js/views/invoice.js`, `css/views/invoice.css`, `js/views/health.js`, `css/views/health.css` |
+| store | `js/views/store.js`, `css/views/store.css` (a stub is there), `js/views/purchases.js`, `css/views/purchases.css` |
+| home | `js/views/home.js`, `css/views/home.css`, `js/views/autopost.js`, `css/views/autopost.css`, `js/views/notes.js`, `css/views/notes.css` |
+| conroy | `js/views/conroy.js`, `css/views/conroy.css`, `js/views/library.js`, `css/views/library.css` |
+
+**Frozen for builders (the lead's):** `index.html`, `js/app.js`, `js/ui.js`, `js/data.js`, `js/icons.js`, `js/orb.js`,
+`js/launch.js`, `css/tokens.css`, `css/base.css`, `css/components.css`, `js/i18n.js`, `js/ground.js`, `js/color.js`,
+`js/color-wheel.js`, `js/business.js`, `js/made.js`, `js/ai.js`, `js/house-style.js`, `content/house-style.md`,
+`js/unlock.js`, `js/qr-loader.js`, `vendor/`, `tools/`, `sw.js`, `manifest.webmanifest`, `content/`. Need something
+there? `// SHARED-REQUEST:` at the top of your file (§0). Views that import from another view (Welcome imports
+`dialSVG` from home.js; Library imports from notes.js) must keep those exports working.
+
+### 14.10 Found by the lead in your files (fix in round 2)
+
+- **"free"** (0.1): account.js (Download section), conroy.js (chat TXT/PDF footer and the "It's yours to keep" line),
+  create.js (Download facts + trust line), library.js (hero lede), my-data.js (pack footer, twice), tools.js + tools.css
+  ("Free business tools", "ALL FREE.", "Free to use", "Free tool" sheet eyebrows, file comments), welcome.js
+  (promise "Everything you make is yours").
+- **Waits in front of actions** (0.2): autopost.js (typing effect `wait(12)` per 3 characters, `wait(1500)`),
+  conroy.js (`wait(150–260)`, `wait(520)` before replies), create.js (`wait(380/620/400/420)` steps), my-data.js
+  (`ui.wait(left)`, `ui.wait(260)`), purchases.js (`ui.wait(650)` beside the PDF). Show real progress instead.
+- **Conroy (0.10):** the presence line reads "Here for you"; it must say **"I'm here for you"** (header and presence).
+- **Starter states (§8):** every view still reads `DEMO.business` for names; switch to `ctx.biz` + the starter rule.
+- **Shell pieces now shared:** the sidebar card and the phone top-bar chip show the active business and open the
+  switcher; the Download sheet's row now reads "Included · doesn't use your plan".
+
+### 14.x Owner follow-ups (added by the lead after the foundation): Conroy's Brain and keep-or-delete removal
+
+Read `docs/CHANGES-2026-12-03.md` sections 9 and 10. Both shared pieces exist and are frozen for builders:
+
+```js
+import * as brain from '../brain.js';            // Conroy's Brain (CHANGES 10): what Conroy remembers per business
+brain.TOPICS                                     // [{ id, title, hint, icon }] the titled sections, in order
+brain.byTopic(ctx.biz.id)                        // [{ topic, title, icon, hint, items }] (only topics with memories)
+brain.list(ctx.biz.id, { topic, q }) · brain.count(id) · brain.isOn() · brain.setOn(bool)
+brain.remember({ businessId, topic, title, text, source: { kind: 'chat'|'onboarding'|'note'|'manual', label } })
+brain.update(id, { title, text, topic, pinned }) · const undo = brain.forget(id) · brain.forgetBusiness(businessId)
+brain.contextFor(ctx.biz.id)                     // text block to add to an AI system prompt
+await brain.learnFrom({ businessId, userText, conroyText, source })   // → saved records (AI, else the local reader)
+brain.exportMarkdown(ctx.biz.id, ctx.biz.name)   // for TXT / MD / PDF downloads
+document.addEventListener('mc:brain', e => e.detail)  // { type, id, businessId }
+
+// "Remove business" (CHANGES 9): never "Delete business"; ask keep everything / delete everything
+const undo = ctx.business.remove(id, { keep: true });   // Keep everything → ctx.business.archived(), bringBack(id)
+const undo2 = ctx.business.remove(id);                  // Delete everything → after the Undo window, the caller erases
+                                                        // made items (made.js) and brain.forgetBusiness(id)
+ctx.business.eraseArchived(id)                          // a kept business, erased for good (caller purges data too)
+```
+
+Ownership: Smart Notes' Brain section → home builder (`js/views/notes.js`, `css/views/notes.css`). Chat learning, the
+"Saved to Conroy's Brain" chip and `contextFor` in the system prompt → conroy builder (`js/views/conroy.js`).
+Account's keep/delete sheet and Kept businesses → account builder. Welcome's onboarding memories → welcome builder.

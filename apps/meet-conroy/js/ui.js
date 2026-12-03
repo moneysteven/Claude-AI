@@ -2,6 +2,7 @@
 //   import { openSheet, openDownloadSheet, toast, countUp, reveal, wireTabs, bindDownload, dlButton } from '../ui.js';
 import { icon } from './icons.js';
 import * as dl from './downloads.js';
+import { themeColor } from './ground.js';
 
 /* ------------------------------------------------------------------ basics */
 export const $ = (s, r = document) => r.querySelector(s);
@@ -47,7 +48,7 @@ export function setTheme(t) {
   document.body.classList.toggle('day', day);
   document.documentElement.classList.toggle('theme-day', day);
   store.set('theme', day ? 'day' : 'night');
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = day ? '#F7F5F0' : '#0C0D13';
+  themeColor();                                  // the browser bar follows the ground (ground.js), Night or Day
   document.dispatchEvent(new CustomEvent('mc:theme', { detail: { theme: day ? 'day' : 'night' } }));
 }
 
@@ -312,7 +313,7 @@ export function openDownloadSheet({ title, subtitle = '', thumb, formats = [], d
       `<button type="button" class="chip" role="radio" data-fmt="${esc(f.id)}" aria-checked="${f === fmt}" tabindex="${f === fmt ? 0 : -1}">${esc(f.label)}</button>`).join('')}</div></div>` : ''}
     <ul class="dls__facts">
       <li>${icon('sparkle')}<span>Original quality</span></li>
-      <li>${icon('shield')}<span>Free — doesn't use your plan</span></li>
+      <li>${icon('shield')}<span>Included · doesn't use your plan</span></li>
       <li>${icon('cloud')}<span>Works offline for things saved on this ${dl.platform() === 'desktop' ? 'computer' : 'phone'}</span></li>
     </ul>
     ${note ? `<p class="small muted">${esc(note)}</p>` : ''}
@@ -367,7 +368,6 @@ export function openDownloadSheet({ title, subtitle = '', thumb, formats = [], d
     const stop = fakeProgress(btn);
     try {
       const file = await make();
-      await wait(reduceMotion() ? 0 : 350);
       const r = await dl.save({ ...file, prefer });
       stop();
       if (r.ok) {
@@ -415,8 +415,13 @@ export function reveal(root = document) {
   $$('[data-stagger]', root).forEach(p => [...p.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 5))));
   const els = $$('[data-reveal]', root);
   if (reduceMotion() || !('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('is-in')); return () => {}; }
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { threshold: .12, rootMargin: '0px 0px -6% 0px' });
-  els.forEach(e => io.observe(e));
+  // above the fold never waits for the observer: those start on the very next frame (CHANGES 0.2)
+  const fold = window.innerHeight || 800, now = [], later = [];
+  els.forEach(e => { const r = e.getBoundingClientRect(); ((r.top < fold && r.bottom > 0) ? now : later).push(e); });
+  if (now.length) requestAnimationFrame(() => now.forEach(e => e.classList.add('is-in')));
+  if (!later.length) return () => {};
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } }), { threshold: .12, rootMargin: '0px 0px -4% 0px' });
+  later.forEach(e => io.observe(e));
   return () => io.disconnect();
 }
 /** Press feedback for touch (iOS needs it): adds .is-pressed + a light haptic on the gold button. Installed once by app.js. */

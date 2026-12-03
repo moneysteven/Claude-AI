@@ -6,7 +6,9 @@
 *{margin:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--ink);color:var(--text);
   -webkit-tap-highlight-color:transparent;scroll-padding-top:calc(var(--topbar-h) + var(--safe-t) + 16px)}
-html:has(body.day){background:#F7F5F0}
+html.theme-day,html:has(body.day){background:var(--day-ink)}   /* --day-ink follows the ground (ground.js) */
+/* every tap answers at once: no double-tap-zoom delay on anything you can press (CHANGES 0.2) */
+:where(a,button,input,select,textarea,label,summary,[role="button"],[role="tab"],[role="radio"],[role="switch"],[tabindex]){touch-action:manipulation}
 body{min-height:100vh;min-height:100svh;background:var(--ink);color:var(--text);font:500 var(--body)/var(--lh) var(--font-body);
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;overflow-x:hidden;
   font-feature-settings:"ss01" on,"cv11" on}
@@ -48,6 +50,14 @@ strong,b{font-weight:800}
 body.day .gold{background:none;-webkit-text-fill-color:currentColor;color:var(--gold-text);filter:none}
 .gold-text{color:var(--gold-text)}
 .neural-text{background:var(--neural);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+/* other scripts (CHANGES 0.3): Arabic letters must join (no tracking); Devanagari and Arabic need taller lines so the
+   .mask reveal never clips them; Chinese, Japanese and Korean have no capitals and want lighter tracking */
+:lang(ar) :is(.display,.eyebrow,.sidebar__label,.pill--caps,.marquee__item){letter-spacing:0}
+:lang(ar) .display,:lang(hi) .display{line-height:1.3}
+:lang(ar) .mask,:lang(hi) .mask{padding-block:.14em;margin-block:-.14em}
+:is(:lang(zh),:lang(ja),:lang(ko)) .display{letter-spacing:.04em;line-height:1.15}
+:is(:lang(zh),:lang(ja),:lang(ko),:lang(hi)) :is(.eyebrow,.sidebar__label){letter-spacing:.1em}
 
 /* Every section gets a small letter-spaced eyebrow. */
 .eyebrow{display:inline-flex;align-items:center;gap:.7em;font:800 var(--eyebrow)/1.2 var(--font-body);letter-spacing:.32em;
@@ -110,14 +120,15 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
 .hr{height:1px;border:0;background:var(--line)}
 
 /* ---------------------------------------------------------------- reveals (ui.reveal) */
-[data-reveal]{opacity:0;transform:translate3d(0,22px,0);transition:opacity var(--med) var(--ease),transform .7s var(--ease);
-  transition-delay:calc(var(--i,0) * 40ms)}
+/* quick and calm (CHANGES 0.2): ≤ 420ms, a 30ms stagger capped at 5 steps, nothing above the fold waits */
+[data-reveal]{opacity:0;transform:translate3d(0,14px,0);transition:opacity .32s var(--ease),transform .42s var(--ease);
+  transition-delay:calc(var(--i,0) * 30ms)}
 [data-reveal].is-in{opacity:1;transform:none}
 html:not(.js) [data-reveal]{opacity:1;transform:none}
 .mask{display:block;overflow:hidden;padding-bottom:.06em;margin-bottom:-.06em}
-.mask>span{display:block;transform:translateY(110%);transition:transform var(--slow) var(--ease)}
+.mask>span{display:block;transform:translateY(110%);transition:transform .42s var(--ease)}
 .is-in .mask>span,.mask.is-in>span{transform:none}
-.is-in .mask+.mask>span{transition-delay:.12s}
+.is-in .mask+.mask>span{transition-delay:.04s}
 /* the gold drop-shadow would be cut by the mask's overflow:hidden and leave a faint dark box behind the word */
 .mask .gold{filter:none}
 

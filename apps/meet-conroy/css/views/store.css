@@ -1,0 +1,3 @@
+/* #store · Storefront (Whop). Owned by the Storefront builder. Every rule is scoped to .v-store. (Stub from the lead.) */
+.v-store{display:flex;flex-direction:column;gap:clamp(24px,4vw,40px);padding-top:clamp(16px,3vw,32px)}
+.v-store .st-facts{display:flex;flex-direction:column;gap:16px;max-width:640px}

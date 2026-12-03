@@ -18,6 +18,13 @@
 // downloads (a download event with a non-empty file of the right type) for Create PNG (Download sheet), Invoice PDF, Library ZIP (select mode),
 // Card vCard, QR SVG (Download sheet), My-data ZIP; Library search (live count, empty state) and select-to-ZIP;
 // and a sweep that presses every visible Download button on every route (1440) and expects a real file.
+// Round 2 (CHANGES 0.1 – 0.9): the word rule (never "free" / "no cost" in anything a person sees: the shell and shared
+// sheets always count; text inside a view is listed as that builder's to-do, and counts with --strict), the ground's
+// AA contrast proof (ground.js contrastReport over every hue × richness), house-style.js in sync with
+// content/house-style.md, no empty dictionary files, and the shared pieces at 375 and 1440: the business switcher
+// (switching re-mounts the screen; a starter business), the language sheet (20 languages, search), the colour circle
+// (popover: keyboard, Esc, focus back; press-hold-move bloom), and right to left (Arabic) keeping the shell intact.
+//   --strict    view text with "free" counts as a problem (the final round)
 // Exit code 1 when anything is wrong.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -25,7 +32,9 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'qa');
 const DL_DIR = path.join(OUT, 'downloads');
-const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'autopost', 'notes', 'purchases', 'health', 'account', 'my-data'];
+const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'autopost', 'notes', 'purchases', 'store', 'health', 'account', 'my-data'];
+/** CHANGES 0.1: never in anything a person sees or hears */
+const BANNED_WORDS = /\bfree\b|\bno[- ]cost\b|\bfree of charge\b/i;
 const FORBIDDEN_HASH = /^(settings|sidebar|customize|upgrade|downloads|comment-)/;
 
 const args = process.argv.slice(2);
@@ -33,7 +42,8 @@ const opt = k => { const a = args.find(x => x.startsWith(`--${k}=`)); return a ?
 const has = k => args.includes(`--${k}`);
 const ONLY = opt('only') ? opt('only').split(',').map(s => s.replace(/^#/, '')) : ROUTES;
 const WIDTHS = (opt('widths') || '375,768,1440').split(',').map(Number).filter(Boolean);
-const FLOWS = !has('no-flows'), SWEEP = !has('no-sweep');
+const FLOWS = !has('no-flows'), SWEEP = !has('no-sweep'), STRICT = has('strict');
+const todos = [];                                                    // builder to-dos (view text), counted only with --strict
 
 /* ------------------------------------------------------------------ static server (GET + HEAD, like any static host) */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
@@ -92,7 +102,7 @@ const viewReady = (page, id, timeout = 12000) => page.waitForFunction(i => {
 
 /* ------------------------------------------------------------------ the in-page audit */
 function audit() {
-  const W = innerWidth, out = { overflow: [], noAlt: [], noName: [], small: [], h1: 0, dupIds: [], badHash: [], sw: document.documentElement.scrollWidth };
+  const W = innerWidth, out = { overflow: [], noAlt: [], noName: [], small: [], h1: 0, dupIds: [], badHash: [], sw: document.documentElement.scrollWidth, words: [] };
   const view = document.getElementById('view');
   const shown = el => el.checkVisibility ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
   const live = el => !el.closest('[inert],[aria-hidden="true"],[hidden]') && shown(el);
@@ -155,6 +165,18 @@ function audit() {
   });
   scrollTo(0, scrollY0);
 
+  // the word rule (CHANGES 0.1): text nodes + aria-label / placeholder / title / alt, anywhere in the page
+  {
+    const RX = BANNED_RX;
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => (n.nodeType === 1 && /^(SCRIPT|STYLE|TEMPLATE)$/.test(n.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    for (let n = tw.currentNode; n; n = tw.nextNode()) {
+      const texts = n.nodeType === 3 ? [n.nodeValue] : ['aria-label', 'placeholder', 'title', 'alt'].map(a => n.getAttribute(a)).filter(Boolean);
+      for (const t of texts) if (RX.test(t)) {
+        const el = n.nodeType === 3 ? n.parentElement : n;
+        out.words.push({ inView: !!(view && view.contains(el)), text: t.replace(/\s+/g, ' ').trim().slice(0, 90) });
+      }
+    }
+  }
   // one h1 per view
   out.h1 = view ? view.querySelectorAll('h1').length : 0;
   // duplicate ids
@@ -223,6 +245,27 @@ async function closeSheets(page) {
   const browser = await chromium.launch();
   const t0 = Date.now();
 
+  /* ============ 0. round 2 static checks */
+  {
+    const where = 'round 2 · static';
+    console.log(`\n# ${where}`);
+    const { pathToFileURL } = require('url');
+    const ground = await import(pathToFileURL(path.join(ROOT, 'js', 'ground.js')).href);
+    const rep = ground.contrastReport();
+    check(rep.ok, where, rep.ok ? `ground: AA everywhere (${rep.checked} pairs, worst ${rep.worst.ratio.toFixed(2)}:1)` : `ground: ${rep.failures.length} pairs under 4.5:1, e.g. ${JSON.stringify(rep.failures[0])}`);
+    const hs = require('child_process').spawnSync(process.execPath, [path.join(ROOT, 'tools', 'build_house_style.js'), '--check'], { encoding: 'utf8' });
+    check(hs.status === 0, where, hs.status === 0 ? 'js/house-style.js is in sync with content/house-style.md' : `house style out of sync: ${(hs.stdout + hs.stderr).trim()}`);
+    const dictDir = path.join(ROOT, 'js', 'i18n');
+    const dicts = fs.existsSync(dictDir) ? fs.readdirSync(dictDir).filter(f => /\.js$/.test(f)) : [];
+    const empty = dicts.filter(f => { const t = fs.readFileSync(path.join(dictDir, f), 'utf8'); return !/:\s*['"`]/.test(t); });
+    check(!empty.length, where, empty.length ? `empty dictionary files: ${empty.join(', ')}` : `no empty dictionary files (${dicts.length} shipped)`);
+    const shared = ['index.html', 'manifest.webmanifest', 'content/app.json', 'content/house-style.md', ...fs.readdirSync(path.join(ROOT, 'js')).filter(f => /\.js$/.test(f)).map(f => 'js/' + f)]
+      .filter(f => fs.existsSync(path.join(ROOT, f)));
+    const hits = [];
+    for (const f of shared) fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((l, i) => { if (BANNED_WORDS.test(l)) hits.push(`${f}:${i + 1}`); });
+    check(!hits.length, where, hits.length ? `banned word in shared files: ${hits.join(', ')}` : `no banned words in ${shared.length} shared files`);
+  }
+
   /* ============ 1. every route × width */
   for (const w of WIDTHS) {
     const dir = path.join(OUT, String(w)); fs.mkdirSync(dir, { recursive: true });
@@ -242,7 +285,13 @@ async function closeSheets(page) {
       for (let y = 0; y < total; y += H * .6) { await page.evaluate(v => window.scrollTo(0, v), y); await page.waitForTimeout(80); }
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.waitForTimeout(700);
-      const a = await page.evaluate(`(${audit.toString().replace('FORBIDDEN.test', `${FORBIDDEN_HASH}.test`)})()`);
+      const a = await page.evaluate(`(${audit.toString().replace('FORBIDDEN.test', `${FORBIDDEN_HASH}.test`).replace('BANNED_RX', String(BANNED_WORDS))})()`);
+      const shellWords = a.words.filter(x => !x.inView), viewWords = a.words.filter(x => x.inView);
+      check(!shellWords.length, where, shellWords.length ? `banned word in the shell: ${shellWords.map(x => '"' + x.text + '"').join(' | ')}` : 'no banned words in the shell');
+      if (viewWords.length) {
+        const msg = `banned word in the view (builder to-do): ${[...new Set(viewWords.map(x => '"' + x.text + '"'))].join(' | ')}`;
+        if (STRICT) problem(where, msg); else { todos.push(`[${where}] ${msg}`); console.log(`  ! ${msg}`); }
+      }
       check(a.sw <= w + 1, where, a.sw <= w + 1 ? 'no horizontal page scroll' : `horizontal page scroll: page is ${a.sw}px wide`);
       check(!a.overflow.length, where, a.overflow.length ? `content cut off at the right edge: ${a.overflow.join(' | ')}` : 'nothing cut off at the right edge');
       check(!a.noAlt.length, where, a.noAlt.length ? `images without alt: ${a.noAlt.join(', ')}` : 'every image has alt');
@@ -330,6 +379,95 @@ async function closeSheets(page) {
       await page.waitForTimeout(3500);                  // long enough for Chromium's "preload not used" warnings
       const caught = drain();
       check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean on first run');
+      await ctx.close();
+    }
+
+    /* ============ 2c. round 2 shared pieces: business switcher, language sheet, colour circle, right to left */
+    for (const w of [375, 1440]) {
+      const where = `shared pieces @${w}`;
+      console.log(`\n# ${where}`);
+      const ctx = await newContext(browser, w);
+      const page = await ctx.newPage();
+      const drain = watch(page, base);
+      const auditNow = async label => {
+        const a = await page.evaluate(`(${audit.toString().replace('FORBIDDEN.test', `${FORBIDDEN_HASH}.test`).replace('BANNED_RX', String(BANNED_WORDS))})()`);
+        check(!a.noName.length, where, a.noName.length ? `${label}: controls without a name: ${a.noName.join(' | ')}` : `${label}: every control has a name`);
+        check(!a.small.length, where, a.small.length ? `${label}: tap targets under 44px: ${a.small.join(' | ')}` : `${label}: tap targets ≥ 44px`);
+        check(!a.words.length, where, a.words.length ? `${label}: banned word: ${a.words.map(x => x.text).join(' | ')}` : `${label}: no banned words`);
+        check(a.sw <= w + 1, where, a.sw <= w + 1 ? `${label}: no sideways scroll` : `${label}: page is ${a.sw}px wide`);
+      };
+      await page.goto(url('home'), { waitUntil: 'networkidle' }); await viewReady(page, 'home');
+
+      // the business switcher (phone chip / sidebar card) → switch to a starter business → the screen re-mounts
+      const opener = w < 1024 ? '#biz-chip' : '#sidebar-biz';
+      check(await page.$eval(opener, e => e.checkVisibility() && /Tasha/.test(e.textContent)), where, `the active business shows in the ${w < 1024 ? 'top-bar chip' : 'sidebar card'}`);
+      await page.click(opener); await openSheet(page);
+      check(await page.$$eval('.bizs__row', r => r.length >= 1 && r.some(x => x.getAttribute('aria-pressed') === 'true')), where, 'the switcher lists the businesses, the active one marked');
+      await auditNow('business switcher');
+      await page.screenshot({ path: path.join(OUT, `shared-switcher-${w}.png`) });
+      await closeSheets(page);
+      const before = await page.$eval('#view > [data-view="home"]', e => e.dataset.mountId || (e.dataset.mountId = String(Math.random())));
+      await page.evaluate(async () => { const b = await import('/js/business.js'); b.add({ name: 'QA Starter Bakery', stage: 'starting', does: 'Bread and buns', industry: 'Food' }); });
+      const remounted = await page.waitForFunction(id => { const v = document.querySelector('#view > [data-view="home"]'); return v && !v.hasAttribute('aria-busy') && v.dataset.mountId !== id; }, before, { timeout: 8000 }).then(() => true, () => false);
+      check(remounted, where, 'adding / switching business re-mounts the screen');
+      check(await page.$eval(opener, e => /QA Starter Bakery/.test(e.textContent)), where, 'the shell shows the new active business');
+      await page.waitForTimeout(300);                    // the old screen fades out (160ms) and is gone
+      check(await page.evaluate(() => document.querySelectorAll('#view h1').length === 1), where, 'one h1 after the re-mount (the faded-out screen is gone)');
+      await page.evaluate(async () => { const b = await import('/js/business.js'); const id = b.list().find(p => p.name === 'QA Starter Bakery').id; b.setActive('sample'); b.remove(id); });
+      await page.waitForTimeout(500);
+
+      // the language sheet
+      await page.evaluate(async () => { (await import('/js/i18n.js')).openLanguageSheet(); });
+      await openSheet(page);
+      check(await page.$$eval('.langs__row', r => r.length) === 20, where, 'the language sheet lists 20 languages');
+      check(await page.$eval('.langs__row[aria-pressed="true"]', e => e.dataset.lang === 'en' && e.contains(document.activeElement) || e === document.activeElement), where, 'the current language is marked and focused');
+      await auditNow('language sheet');
+      await page.fill('#langs-q', 'swah'); await page.waitForTimeout(200);
+      check(await page.$$eval('.langs__row', r => r.filter(x => !x.parentElement.hidden).map(x => x.dataset.lang).join()) === 'sw', where, 'search finds Kiswahili by its English name');
+      await page.screenshot({ path: path.join(OUT, `shared-languages-${w}.png`) });
+      await closeSheets(page);
+
+      // the colour circle: popover (keyboard, Esc, focus back) and the press-hold-move bloom
+      await page.evaluate(async () => {
+        const { colorWheel } = await import('/js/color-wheel.js');
+        const cw = colorWheel({ label: 'Background colour', mode: 'ground', value: { h: 190, c: .6 }, onChange: hex => { window.__cwChanged = hex; } });
+        cw.id = 'qa-cw'; cw.style.margin = '16px'; document.querySelector('#view h1').after(cw);
+      });
+      await page.click('#qa-cw .cw__btn'); await page.waitForTimeout(350);
+      check(await page.evaluate(() => !!document.querySelector('.cw-pop-layer.is-open') && document.activeElement?.matches('.cw-wheel[role="slider"]')), where, 'tap opens the colour popover with the wheel focused');
+      await auditNow('colour popover');
+      const v0 = await page.$eval('.cw-pop .cw-wheel', e => e.getAttribute('aria-valuetext'));
+      await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowUp');
+      const v1 = await page.$eval('.cw-pop .cw-wheel', e => e.getAttribute('aria-valuetext'));
+      check(v1 && v1 !== v0 && /#[0-9A-F]{6}$/.test(v1), where, `arrow keys change the colour (${v0} → ${v1})`);
+      await page.screenshot({ path: path.join(OUT, `shared-colour-${w}.png`) });
+      await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+      check(await page.evaluate(() => !document.querySelector('.cw-pop-layer') && document.activeElement?.matches('#qa-cw .cw__btn') && !!window.__cwChanged), where, 'Esc closes it, focus returns, onChange fired');
+      const box = await page.$eval('#qa-cw .cw__btn', e => { const r = e.getBoundingClientRect(); return { x: r.left + 30, y: r.top + r.height / 2 }; });
+      await page.mouse.move(box.x, box.y); await page.mouse.down(); await page.waitForTimeout(240);
+      await page.mouse.move(box.x + 40, box.y + 10, { steps: 6 }); await page.waitForTimeout(120);
+      check(await page.evaluate(() => !!document.querySelector('.cw-wheel--bloom.is-open')), where, 'press, hold and move blooms the wheel');
+      await page.mouse.up(); await page.waitForTimeout(350);
+      check(await page.evaluate(() => !document.querySelector('.cw-wheel--bloom') && !document.querySelector('.cw-pop-layer')), where, 'lifting chooses and the wheel goes (no popover)');
+      await page.evaluate(() => document.getElementById('qa-cw')?.remove());
+
+      // right to left: the shell mirrors and nothing spills sideways
+      await page.evaluate(async () => { await (await import('/js/i18n.js')).setLang('ar'); });
+      await page.waitForTimeout(400);
+      check(await page.evaluate(() => document.documentElement.dir === 'rtl' && document.documentElement.lang === 'ar'), where, 'Arabic sets <html dir="rtl" lang="ar">');
+      const rtl = await page.evaluate(w => {
+        const r = s => document.querySelector(s)?.getBoundingClientRect();
+        if (w >= 1024) { const sb = r('#sidebar'); return { ok: sb && sb.right >= innerWidth - 1 && sb.left > innerWidth / 2, what: 'the sidebar sits on the right' }; }
+        const pill = r('.tabbar__pill'), home = r('.tabbar__item[data-tab="home"]');
+        return { ok: pill && home && Math.abs(pill.left - home.left) < 12 && home.left > innerWidth / 2, what: 'Home is the rightmost tab and the pill sits on it' };
+      }, w);
+      check(rtl.ok, where, `right to left: ${rtl.what}`);
+      await auditNow('right to left');
+      await page.screenshot({ path: path.join(OUT, `shared-rtl-${w}.png`) });
+      await page.evaluate(async () => { await (await import('/js/i18n.js')).setLang('en'); });
+      check(await page.evaluate(() => document.documentElement.dir === 'ltr' && document.documentElement.lang === 'en'), where, 'back to English: ltr');
+      const caught = drain();
+      check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
       await ctx.close();
     }
 
@@ -482,6 +620,7 @@ async function closeSheets(page) {
 
   await browser.close(); server.close();
   console.log(`\n${'='.repeat(72)}\nScreenshots: qa/<width>/<route>.png · launch: qa/launch/ · files: qa/downloads/ · ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+  if (todos.length) console.log(`\n${todos.length} builder to-do${todos.length > 1 ? 's' : ''} (counted with --strict):\n- ${todos.join('\n- ')}`);
   if (problems.length) {
     console.log(`\n${problems.length} problem${problems.length > 1 ? 's' : ''}:\n- ${problems.join('\n- ')}\n\nQA: ${problems.length} problem${problems.length > 1 ? 's' : ''} found`);
     process.exit(1);

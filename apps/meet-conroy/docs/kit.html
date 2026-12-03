@@ -130,6 +130,24 @@
   </section>
 
   <section>
+    <h2 class="k">Colour circle (round 2) · the one colour picker</h2>
+    <p class="small muted">Tap: popover with the wheel, Hex, Reset, Done (arrow keys work). Press, hold and move: the wheel blooms under your finger and the colour previews live; lift to choose. The ground circle repaints this page as you move (not saved from the kit).</p>
+    <div class="row" id="cw-row"></div>
+    <p class="small muted" id="cw-out" role="status" aria-live="polite">Pick a colour.</p>
+  </section>
+
+  <section>
+    <h2 class="k">Language · businesses · Studio style · unlock (round 2)</h2>
+    <div class="row">
+      <button class="btn btn--ghost" type="button" id="open-langs">Language sheet</button>
+      <button class="btn btn--ghost" type="button" id="open-bizs">Business switcher</button>
+      <button class="btn btn--ghost" type="button" id="open-studio">Studio style sheet</button>
+      <button class="btn btn--ghost" type="button" id="unlock-support">Can this device unlock?</button>
+    </div>
+    <p class="small muted" id="r2-out" role="status" aria-live="polite"></p>
+  </section>
+
+  <section>
     <h2 class="k">Sheets · toasts</h2>
     <div class="row">
       <button class="btn btn--gold" type="button" id="open-dl">Download sheet (PNG / JPG)</button>
@@ -205,6 +223,26 @@
     } }] });
   $('#open-sheet').onclick = () => ui.openSheet({ title: 'Privacy', eyebrow: 'Conroy', body: '<p>Your chats and files are yours. Plain sheet body.</p>', foot: '<button class="btn btn--gold btn--block" data-sheet-close type="button">Got it</button>' });
   $('#toast').onclick = () => ui.toast('Saved to this device', { tone: 'success' });
+
+  // round 2: the colour circle in its four modes, the ground live, the shared sheets
+  const { colorWheel } = await import('../js/color-wheel.js');
+  const { setGround, applyGround, getGround } = await import('../js/ground.js');
+  const { ensureContrast } = await import('../js/color.js');
+  applyGround();
+  const out = $('#cw-out');
+  const say = (label, hex, d) => { out.textContent = `${label}: ${d.name} ${hex}`; };
+  $('#cw-row').append(
+    colorWheel({ label: 'Background colour', mode: 'ground', value: getGround(),
+      onInput: (hex, d) => setGround({ h: d.h, c: d.c }, { persist: false }), onChange: (hex, d) => say('Ground', hex, d) }),
+    colorWheel({ label: 'Brand colour', mode: 'any', value: '#0F6B5E', constrain: hex => ensureContrast(hex, '#FFFFFF', 4.5), onChange: (hex, d) => say('Brand (AA on white)', hex, d) }),
+    colorWheel({ label: 'QR ink', mode: 'ink', value: '#16151C', onChange: (hex, d) => say('Ink', hex, d) }),
+    colorWheel({ label: 'Card paper', mode: 'paper', value: '#FFFFFF', onChange: (hex, d) => say('Paper', hex, d) }),
+    colorWheel({ label: 'Accent', mode: 'any', value: '#E2B85E', compact: true, onChange: (hex, d) => say('Compact', hex, d) }),
+  );
+  $('#open-langs').onclick = async () => { const c = await (await import('../js/i18n.js')).openLanguageSheet(); $('#r2-out').textContent = c ? `Picked ${c}` : 'Closed'; };
+  $('#open-bizs').onclick = async () => { await (await import('../js/business.js')).openBusinessSwitcher(); };
+  $('#open-studio').onclick = async () => { await (await import('../js/house-style.js')).openStudioStyleSheet(); };
+  $('#unlock-support').onclick = async () => { const r = await (await import('../js/unlock.js')).support(); $('#r2-out').textContent = r.available ? `Yes: ${r.label}` : `Not here (${r.reason}): ${r.message}`; };
   ui.reveal();
 </script>
 </body>

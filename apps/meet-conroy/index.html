@@ -15,15 +15,18 @@
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="48x48" href="assets/icons/favicon.png">
 <!-- pre-paint: decides the launch (once per session, never with reduced motion or data saver) and preloads its emblem only then,
-     preloads the first screen's stylesheet (the router loads css/views/<id>.css with each view), and sets the theme -->
+     preloads the first screen's stylesheet (the router loads css/views/<id>.css with each view), sets the theme, the
+     person's background colour (js/ground.js caches its CSS in 'mc-ground') and the language + direction ('mc-lang') -->
 <script>(function(r){r.classList.add('js');var s=false;try{s=!!sessionStorage.getItem('mc-launch-seen')}catch(e){}
 var m=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,d=navigator.connection&&navigator.connection.saveData;
 if(!s&&!m&&!d){r.classList.add('launch-on');var l=document.createElement('link');l.rel='preload';l.as='image';l.type='image/webp';
 l.setAttribute('imagesrcset','assets/brand/emblem-512.webp 512w, assets/brand/emblem-1024.webp 1024w');l.setAttribute('imagesizes','(min-width: 600px) 380px, 64vw');
 l.href='assets/brand/emblem-512.webp';document.head.appendChild(l)}
-var V=' welcome home conroy create library tools invoice card qr autopost notes purchases health account my-data ',h=((location.hash.match(/^#\/?([\w-]+)/)||[])[1]||'').toLowerCase(),w=false;
+var V=' welcome home conroy create library tools invoice card qr autopost notes purchases store health account my-data ',h=((location.hash.match(/^#\/?([\w-]+)/)||[])[1]||'').toLowerCase(),w=false;
 try{w=!!localStorage.getItem('mc-welcomed')}catch(e){}if(V.indexOf(' '+h+' ')<0||(h=='home'&&!w))h=w?'home':'welcome';
-var c=document.createElement('link');c.rel='preload';c.as='style';c.href='css/views/'+h+'.css';document.head.appendChild(c);try{if(localStorage.getItem('mc-theme')==='"day"')r.classList.add('theme-day')}catch(e){}})(document.documentElement)</script>
+var c=document.createElement('link');c.rel='preload';c.as='style';c.href='css/views/'+h+'.css';document.head.appendChild(c);var day=false;try{day=localStorage.getItem('mc-theme')==='"day"';if(day)r.classList.add('theme-day')}catch(e){}
+try{var g=JSON.parse(localStorage.getItem('mc-ground')||'null');if(g&&g.v===1&&g.css){var st=document.createElement('style');st.id='mc-ground';st.textContent=g.css;document.head.appendChild(st);var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.content=day?g.dayInk:g.ink}}catch(e){}
+try{var L=JSON.parse(localStorage.getItem('mc-lang')||'null'),T={zh:'zh-Hans'};if(typeof L=='string'&&/^[a-z]{2,3}$/.test(L)&&L!='en'){r.lang=T[L]||L;r.dir=L=='ar'?'rtl':'ltr'}}catch(e){}})(document.documentElement)</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap">
@@ -79,6 +82,7 @@ var c=document.createElement('link');c.rel='preload';c.as='style';c.href='css/vi
         <li><a class="sidebar__link" href="#autopost" data-nav="autopost"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m10 13.5 4 2-4 2Z" fill="currentColor"/></svg>Auto Post</a></li>
         <li><a class="sidebar__link" href="#notes" data-nav="notes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h11a1.5 1.5 0 0 1 1.5 1.5v9.5l-6 6H6.5A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5Z"/><path d="M13 20.5v-4.5a1.5 1.5 0 0 1 1.5-1.5H19"/><path d="M8.5 8h7M8.5 11.5h4"/></svg>Smart Notes</a></li>
         <li><a class="sidebar__link" href="#purchases" data-nav="purchases"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8.5h14l-1.2 11a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3Z"/><path d="M8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5"/></svg>Purchases</a></li>
+        <li><a class="sidebar__link" href="#store" data-nav="store"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 11.5v8.5h13v-8.5"/><path d="M10 20v-5h4v5"/></svg>Storefront</a></li>
         <li><a class="sidebar__link" href="#health" data-nav="health"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12.5h4l2.5-6 4.5 12 2.5-6H21"/></svg>Health check</a></li>
       </ul>
     </nav>
@@ -87,10 +91,11 @@ var c=document.createElement('link');c.rel='preload';c.as='style';c.href='css/vi
         <conroy-mark size="46"></conroy-mark>
         <span><strong>Talk to Conroy</strong><span class="sidebar__sub">Plain words or Patois</span></span>
       </a>
-      <a class="sidebar__me" href="#account" data-nav="account">
-        <span class="avatar" aria-hidden="true">T</span>
-        <span><strong>Tasha</strong><span class="sidebar__sub">Tasha's Beauty Salon · Demo</span></span>
-      </a>
+      <button class="sidebar__me" type="button" id="sidebar-biz" aria-haspopup="dialog">
+        <span class="avatar" aria-hidden="true" data-biz-mono translate="no">T</span>
+        <span class="sidebar__me-text"><span class="sr-only">Switch business. Now: </span><strong data-biz-name translate="no">Tasha's Beauty Salon</strong><span class="sidebar__sub" data-biz-sub>Sample business</span></span>
+        <svg class="sidebar__me-chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 9.5 4-4 4 4M8 14.5l4 4 4-4"/></svg>
+      </button>
     </div>
   </div>
 
@@ -99,11 +104,12 @@ var c=document.createElement('link');c.rel='preload';c.as='style';c.href='css/vi
       <div class="topbar__lead">
         <a class="topbar__brand" id="topbar-brand" href="#home" aria-label="Meet Conroy, go to Home"><img src="assets/brand/emblem-256.webp" width="40" height="40" alt=""></a>
         <a class="topbar__back" id="topbar-back" href="#home" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span>Back</span></a>
+        <button class="biz-chip" type="button" id="biz-chip" aria-haspopup="dialog"><span class="biz-chip__dot" aria-hidden="true"></span><span class="sr-only">Switch business. Now: </span><span class="biz-chip__name" data-biz-name translate="no">Tasha's Beauty Salon</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       </div>
       <div class="topbar__trail">
         <span class="pill pill--warn offline-pill" id="offline-pill" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5l17 17"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M5 12.5a10 10 0 0 1 4-2.4M19 12.5a10 10 0 0 0-3.2-2.1"/><path d="M2 9a15 15 0 0 1 4.3-2.8M22 9a15 15 0 0 0-9-3.4"/></svg>Offline · your work is safe</span>
         <button class="demo-badge" type="button" id="demo-badge" aria-label="Demo. What does this mean?"><span>DEMO</span></button>
-        <a class="avatar" href="#account" id="topbar-avatar" aria-label="Account, Tasha">T</a>
+        <a class="avatar" href="#account" id="topbar-avatar" aria-label="Account"><span data-biz-mono translate="no" aria-hidden="true">T</span></a>
       </div>
     </header>
 

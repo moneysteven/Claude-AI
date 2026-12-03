@@ -1,5 +1,5 @@
 // Meet Conroy · navigation timing (CHANGES 0.2: median tab-to-tab < 120 ms once warmed, first visit < 300 ms locally).
-//   node tools/navbench.js [--width=375] [--rounds=4] [--idle=1500]
+//   node tools/navbench.js [--width=375] [--rounds=4] [--idle=1500] [--reduce]   (--reduce: prefers-reduced-motion)
 // Serves the app, opens #home (launch + welcome marked as seen), waits --idle ms (so the idle prefetch can run),
 // then taps the tab bar (phones) or sidebar (computers) through every tab, several rounds. Each sample is the time from
 // the tap to the new view being mounted (its section exists, aria-busy is gone) and painted (next animation frame).
@@ -27,7 +27,7 @@ const median = a => { const s = [...a].sort((x, y) => x - y); const m = s.length
   const base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
   const phone = W < 1024;
-  const ctx = await browser.newContext({ viewport: { width: W, height: phone ? 812 : 900 }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone });
+  const ctx = await browser.newContext({ viewport: { width: W, height: phone ? 812 : 900 }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone, reducedMotion: args.includes('--reduce') ? 'reduce' : 'no-preference' });
   await ctx.addInitScript(() => { try { sessionStorage.setItem('mc-launch-seen', '1'); localStorage.setItem('mc-welcomed', 'true'); } catch (e) {} });
   const page = await ctx.newPage();
   const errors = [];
