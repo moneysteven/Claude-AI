@@ -29,6 +29,7 @@ import { ask, lastError } from '../ai.js';
 import * as brain from '../brain.js';
 import { t } from '../i18n.js';
 import { hasOwnName } from '../business.js';
+import { BLOCKS } from '../house-style.js';
 
 export const meta = { title: 'Conroy', tabbar: false, back: 'home' };
 
@@ -42,6 +43,7 @@ const VT_NAME = 'conroy-brain';
 /* ------------------------------------------------------------------ small helpers */
 const timeFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
 const hhmm = ms => timeFmt.format(new Date(ms)).replace(/[\s ]*([AP])M$/i, (m, a) => a.toLowerCase() + 'm');
+const hhmmUI = ms => data.timeIn(data.jaParts(new Date(ms)).time);   // on screen: "10:02am", "10:02", "오전 10:02" by language
 const dayOf = ms => data.jaParts(new Date(ms)).iso;
 const dayLabel = iso => data.relDay(iso);
 const shortDay = at => data.fmtDate(dayOf(Date.parse(at) || Date.now()), { day: 'numeric', month: 'short' });
@@ -511,7 +513,7 @@ export function mount(root, ctx) {
   go.querySelectorAll('svg').forEach((s, i) => { s.classList.add('cx-go__i'); if (!s.dataset.i) s.dataset.i = iconOrder[i]; });
 
   /* ---------------------------------------------------------------- presence (marks + status text) */
-  const PRESENCE_TEXT = { idle: "I'm here for you", reading: 'Reading…', remembering: 'Remembering…', thinking: 'Thinking…', speaking: 'Writing…', listening: 'Listening…' };
+  const PRESENCE_TEXT = { idle: "I'm here for you", reading: t('Reading…'), remembering: t('Remembering…'), thinking: t('Thinking…'), speaking: t('Writing…'), listening: t('Listening…') };
   const MARK_STATE = { reading: 'thinking', remembering: 'thinking' };
   function setPresence(p) {
     S.presence = p;
@@ -606,7 +608,7 @@ export function mount(root, ctx) {
         ${lib ? `<figure class="cx-draft__media"><img src="${esc(lib.thumb?.w480 || lib.src)}" width="480" height="600" alt="${esc(lib.title)}, sample image" loading="lazy" decoding="async"></figure>` : ''}
         <p class="cx-draft__text" translate="no">${esc(d.caption)}${d.partial ? '<span class="cx-caret" aria-hidden="true"></span>' : ''}</p>
       </div>
-      ${d.partial ? '' : `<p class="cx-draft__meta tnum">${d.label ? `<span translate="no">${esc(d.label)}</span> · ` : ''}<span>${d.caption.length} characters</span>${lib ? ' · <span>image attached</span>' : ''}</p>
+      ${d.partial ? '' : `<p class="cx-draft__meta tnum">${d.label ? `<span translate="no">${esc(d.day && d.label === data.DAY_NAMES[d.day] ? data.dayName(d.day, { cap: true }) : d.label)}</span> · ` : ''}<span>${d.caption.length} characters</span>${lib ? ' · <span>image attached</span>' : ''}</p>
       <div class="cx-draft__acts">
         <button type="button" class="btn btn--ghost btn--sm" data-act="copy" data-mid="${m.id}" data-di="${i}">${icon('copy')}<span>Copy</span></button>
         ${isCap ? (sent ? `<a class="btn btn--ghost btn--sm is-done" href="#autopost">${icon('check')}<span>In Auto Post · Open</span></a>`
@@ -660,7 +662,7 @@ export function mount(root, ctx) {
       return `<li class="cx-msg cx-msg--owner" data-id="${m.id}">
         <p class="sr-only">You said:</p>
         <div class="cx-bubble" translate="no">${formatText(m.text)}</div>
-        <p class="cx-msg__time tnum"><time datetime="${new Date(m.at).toISOString()}">${hhmm(m.at)}</time>${m.voice ? ` · ${icon('mic', { size: 13 })}<span>said</span>` : ''}</p>
+        <p class="cx-msg__time tnum"><time datetime="${new Date(m.at).toISOString()}">${hhmmUI(m.at)}</time>${m.voice ? ` · ${icon('mic', { size: 13 })}<span>said</span>` : ''}</p>
       </li>`;
     }
     const chips = isLast && m.status === 'done' && m.chips?.length
@@ -671,7 +673,7 @@ export function mount(root, ctx) {
       <div class="cx-msg__head">
         <conroy-mark size="30" static></conroy-mark>
         <span class="cx-msg__name" translate="no">Conroy</span>
-        <time class="cx-msg__when tnum" datetime="${new Date(m.at).toISOString()}">${hhmm(m.at)}</time>
+        <time class="cx-msg__when tnum" datetime="${new Date(m.at).toISOString()}">${hhmmUI(m.at)}</time>
         ${tagFor(m)}
       </div>
       <div class="cx-msg__body"${m.status !== 'done' ? ' aria-busy="true"' : ''}>${conroyBody(m)}</div>
@@ -867,6 +869,8 @@ export function mount(root, ctx) {
         : 'MODE: Lowest usage mode. Keep answers under 70 words. One caption draft at most.',
       'FACTS: Only use the business data and memories given here. Never make up stats, reviews or results. Never quote Meet Conroy plan prices or usage numbers. The Meet Conroy seller fee is 8% and the smallest product price on a storefront is US$9. Money looks like J$4,500 (JMD) or US$9.',
       'CAPTIONS: when they ask for a social media post, caption or promo, write each ready-to-post caption between a line [[CAPTION]] and a line [[/CAPTION]]. Under 280 characters, no emoji, at most 2 hashtags. If a price is unknown write [YOUR PRICE]. Put a one-line intro before the caption.',
+      // the Studio style (CHANGES 0.8): every caption Conroy writes follows the house style's words block, silently
+      `STUDIO STYLE for every caption, post or message you draft: ${String(BLOCKS.copy || '').replace(/^##[^\n]*\n+/, '').replace(/\s*\n\s*/g, ' ').trim()}`,
       'APP: Things they can open in the app: Quotes & Invoices (makes a PDF on the phone to send on WhatsApp), Auto Post (schedules posts), Create (promos, videos, 3D), Business health check, Business Card, QR codes, Smart Notes, Storefront (sell on Whop), Library, and Conroy\'s Brain (what you remember). Everything they make can be downloaded, and downloading never uses their plan.',
       `TODAY: ${data.eyebrowDate().toLowerCase()} in Jamaica (America/Jamaica time).`,
     ];
@@ -917,7 +921,7 @@ export function mount(root, ctx) {
     S.thread.push(msg); V().append(msg);
     requestAnimationFrame(() => V().toEnd());
     const ctl = new AbortController(); S.ctl = ctl;
-    const run = brain.startRun({ businessId: biz.id, kind: 'chat', label: `Answering "${clip(text, 40)}"` });
+    const run = brain.startRun({ businessId: biz.id, kind: 'chat', label: t('Answering "{q}"', { q: clip(text, 40) }) });
     S.runId = run; V().syncBrain();
     const stage = p => { msg.stage = p; V().presence(p); if (msg.status === 'thinking') V().update(msg); };
     let failed = false;
@@ -930,9 +934,9 @@ export function mount(root, ctx) {
       stage('remembering');
       const on = brain.isOn();
       const g = brain.gather(biz.id, { query: text, thread: threadId });
-      brain.step(run, { stage: 'recall', detail: !on ? 'Memory is off, so I did not look back' : g.past.length ? `Found ${plural(g.past.length, 'past message', 'past messages')}` : 'Nothing earlier on this',
-        items: g.past.map(p => ({ title: `${shortDay(p.at)} · ${p.role === 'owner' ? 'You' : 'Conroy'}`, text: p.text, at: p.at })) });
-      brain.step(run, { stage: 'brain', detail: !on ? 'Memory is off' : g.relevant.length ? `Using ${plural(g.relevant.length, 'thing', 'things')} I remember` : 'Nothing I remember is about this yet',
+      brain.step(run, { stage: 'recall', detail: !on ? 'Memory is off, so I did not look back' : g.past.length === 1 ? t('Found 1 past message') : g.past.length ? t('Found {n} past messages', { n: g.past.length }) : 'Nothing earlier on this',
+        items: g.past.map(p => ({ title: `${shortDay(p.at)} · ${p.role === 'owner' ? t('You') : 'Conroy'}`, text: p.text, at: p.at })) });
+      brain.step(run, { stage: 'brain', detail: !on ? 'Memory is off' : g.relevant.length === 1 ? t('Using 1 thing I remember') : g.relevant.length ? t('Using {n} things I remember', { n: g.relevant.length }) : 'Nothing I remember is about this yet',
         items: g.relevant.map(r => ({ title: `${brain.topicInfo(r.topic).title} · ${r.title}`, text: r.text, href: '#brain' })) });
       // 4. think: the AI call (with the language, the business and the memories)
       stage('thinking');
@@ -981,7 +985,9 @@ export function mount(root, ctx) {
       v.syncGo();
       if (msg.drafts?.length) v.glint(); else v.presence('idle');
       if (pin) requestAnimationFrame(() => V().toEnd());
-      v.announce(`Conroy${msg.demo ? ', demo reply' : ''}: ${msg.text}${msg.drafts?.length ? ` Plus ${msg.drafts.length === 1 ? 'a draft' : msg.drafts.length + ' drafts'} with Copy, Send to Auto Post and Download.` : ''}`);
+      const nd = msg.drafts?.length || 0;
+      v.announce([msg.demo ? t('Conroy, demo reply: {text}', { text: msg.text }) : t('Conroy: {text}', { text: msg.text }),
+        nd === 1 ? t('Plus a draft with Copy, Send to Auto Post and Download.') : nd ? t('Plus {n} drafts with Copy, Send to Auto Post and Download.', { n: nd }) : ''].filter(Boolean).join(' '));
     } catch (e) { console.error(e); }
     saveThread();
     const said = [msg.text, ...(msg.drafts || []).map(d => d.caption)].filter(Boolean).join('\n\n');
@@ -998,7 +1004,7 @@ export function mount(root, ctx) {
         const slow = setTimeout(() => { if (S.runId === run && !S.busy && !S.listening) V().presence('remembering'); }, 160);
         const got = await brain.learnFrom({ businessId: biz.id, userText, conroyText: msg.text, source: { kind: 'chat', label: 'From our chat' } }).finally(() => clearTimeout(slow));
         const fresh = got.filter(r => !r.merged), merged = got.filter(r => r.merged);
-        brain.step(run, { stage: 'learn', detail: got.length ? `Saved ${got.length} to my Brain` : 'Nothing new to save', items: got.map(r => ({ title: `${brain.topicInfo(r.topic).title} · ${r.title}`, text: r.text, href: '#brain' })) });
+        brain.step(run, { stage: 'learn', detail: got.length ? t('Saved {n} to my Brain', { n: got.length }) : 'Nothing new to save', items: got.map(r => ({ title: `${brain.topicInfo(r.topic).title} · ${r.title}`, text: r.text, href: '#brain' })) });
         if (got.length) {
           // kept on the message even when the chat is closed, so the "Saved to Conroy's Brain" chip is there on return
           msg.saved = fresh.map(r => ({ id: r.id, topic: r.topic, title: r.title }));
@@ -1262,12 +1268,12 @@ export function mount(root, ctx) {
     let lastCount = 0;
     const getRun = () => brain.runs(biz.id, { max: 10 }).find(r => r.id === runId) || null;
     function paint() {
-      const run = getRun(); if (!run) { view.innerHTML = '<p class="cx-proc__empty">Nothing running right now.</p>'; return; }
+      const run = getRun(); if (!run) { view.innerHTML = `<p class="cx-proc__empty">${t('Nothing running right now.')}</p>`; return; }
       view.innerHTML = processingHTML(run, open);
       const steps = run.steps || [];
       if (steps.length !== lastCount || run.status !== 'running') {
         const s = steps[steps.length - 1];
-        live.textContent = run.status === 'running' ? `${s ? s.label : 'Starting'}${s?.detail ? '. ' + s.detail : ''}` : run.status === 'done' ? 'Done.' : run.status === 'cancelled' ? 'Stopped.' : 'Something went wrong.';
+        live.textContent = run.status === 'running' ? `${t(s ? s.label : 'Starting')}${s?.detail ? '. ' + t(s.detail) : ''}` : run.status === 'done' ? t('Done.') : run.status === 'cancelled' ? t('Stopped.') : t('Something went wrong.');
         lastCount = steps.length;
       }
     }
@@ -1313,9 +1319,9 @@ export function mount(root, ctx) {
       const msgs = brain.messages(biz.id, c.thread);
       return `<button type="button" class="btn btn--quiet btn--sm cx-past__back" data-back>${icon('chevron-left')}<span>All conversations</span></button>
         <p class="cx-past__title" translate="no">${esc(clip(c.title, 90))}</p>
-        <p class="cx-past__meta tnum">${esc(data.fmtDate(dayOf(Date.parse(c.startedAt)), { weekday: 'long', day: 'numeric', month: 'long' }))} · ${plural(msgs.length, 'message', 'messages')}${/^t-sample/.test(c.thread) ? ' · Sample' : ''}</p>
+        <p class="cx-past__meta tnum"><span>${esc(data.fmtDate(dayOf(Date.parse(c.startedAt)), { weekday: 'long', day: 'numeric', month: 'long' }))}</span> · <span>${plural(msgs.length, 'message', 'messages')}</span>${/^t-sample/.test(c.thread) ? ' · <span>Sample</span>' : ''}</p>
         <ol class="cx-past__msgs" aria-label="Messages">${msgs.map(m => `<li class="cx-past__m cx-past__m--${m.role === 'owner' ? 'owner' : 'conroy'}">
-          <p class="cx-past__who"><span>${m.role === 'owner' ? 'You' : 'Conroy'}</span> · <time class="tnum" datetime="${esc(m.at)}">${esc(hhmm(Date.parse(m.at)))}</time></p>
+          <p class="cx-past__who"><span>${m.role === 'owner' ? 'You' : 'Conroy'}</span> · <time class="tnum" datetime="${esc(m.at)}">${esc(hhmmUI(Date.parse(m.at)))}</time></p>
           <p class="cx-past__text" translate="no">${esc(m.text)}</p></li>`).join('')}</ol>
         <div class="cx-past__dl">${dlButton({ label: 'Download TXT', variant: 'ghost', attrs: 'data-pdl="txt"' })}${dlButton({ label: 'Download PDF', variant: 'solid', attrs: 'data-pdl="pdf"' })}</div>`;
     }
@@ -1588,6 +1594,13 @@ export function mount(root, ctx) {
   });
 }
 
+/** "Goals and plans · Sunday special": the first part is the app's words (the dictionary translates it), the rest is
+ *  the person's own words, kept as written. */
+function itemTitle(title) {
+  const s = String(title || ''), i = s.indexOf(' · ');
+  return i < 0 ? esc(s) : `<span>${esc(s.slice(0, i))}</span> · <span translate="no">${esc(s.slice(i + 3))}</span>`;
+}
+
 /** The timeline of one run (steps, what was used and saved). Also usable by other screens. */
 export function processingHTML(run, open = new Set()) {
   const steps = run.steps || [];
@@ -1595,8 +1608,8 @@ export function processingHTML(run, open = new Set()) {
   const items = (s, k) => {
     if (!s.items?.length) return '';
     const isOpen = open.has(k);
-    return `<button type="button" class="cx-step__more" data-step="${k}" aria-expanded="${isOpen}" aria-controls="cx-step-${k}">${icon('chevron-down', { size: 16 })}<span>${s.stage === 'learn' ? (isOpen ? `Hide what I saved (${s.items.length})` : `Show what I saved (${s.items.length})`) : (isOpen ? `Hide what I used (${s.items.length})` : `Show what I used (${s.items.length})`)}</span></button>
-      <ul class="cx-step__items" id="cx-step-${k}"${isOpen ? '' : ' hidden'}>${s.items.map(it => `<li><p class="cx-step__it-t">${esc(it.title || '')}</p>${it.text ? `<p class="cx-step__it-x" translate="no">${esc(it.text)}</p>` : ''}</li>`).join('')}</ul>`;
+    return `<button type="button" class="cx-step__more" data-step="${k}" aria-expanded="${isOpen}" aria-controls="cx-step-${k}">${icon('chevron-down', { size: 16 })}<span>${s.stage === 'learn' ? (isOpen ? t('Hide what I saved ({n})', { n: s.items.length }) : t('Show what I saved ({n})', { n: s.items.length })) : (isOpen ? t('Hide what I used ({n})', { n: s.items.length }) : t('Show what I used ({n})', { n: s.items.length }))}</span></button>
+      <ul class="cx-step__items" id="cx-step-${k}"${isOpen ? '' : ' hidden'}>${s.items.map(it => `<li><p class="cx-step__it-t">${itemTitle(it.title)}</p>${it.text ? `<p class="cx-step__it-x" translate="no">${esc(it.text)}</p>` : ''}</li>`).join('')}</ul>`;
   };
   const STG = brain.STAGES;
   const end = !running ? `<li class="cx-step is-done cx-step--end${run.status === 'done' ? '' : ' is-off'}">
@@ -1610,7 +1623,7 @@ export function processingHTML(run, open = new Set()) {
       return `<li class="cx-step ${now ? 'is-now' : 'is-done'}">
         <span class="cx-step__dot" aria-hidden="true">${now ? icon(ic, { size: 16 }) : icon('check', { size: 16 })}</span>
         <div class="cx-step__main">
-          <p class="cx-step__label">${esc(s.label)}${now ? '<span class="sr-only"> (now)</span>' : ''}</p>
+          <p class="cx-step__label">${esc(s.label)}${now ? `<span class="sr-only"> ${t('(now)')}</span>` : ''}</p>
           ${s.detail ? `<p class="cx-step__detail"${s.stage === 'read' ? ' translate="no"' : ''}>${esc(s.detail)}</p>` : ''}
           ${items(s, i)}
         </div>

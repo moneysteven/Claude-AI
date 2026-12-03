@@ -27,7 +27,13 @@ export async function mount(root, ctx) {
   const ready = list.filter(p => p.status === 'confirmed');
   const waiting = list.filter(p => p.status !== 'confirmed');
   const longDate = iso => data.fmtDate(iso, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-  const when = iso => { const r = data.relDay(iso); return /^(Today|Yesterday|\d)/.test(r) ? r.toLowerCase() : `on ${longDate(iso)}`; };
+  const bought = iso => {   // "bought today", "bought 3 days ago", "bought on Wed 2 Dec 2026", in the app's language
+    const r = data.relDay(iso);
+    if (!/^(Today|Yesterday|\d+ days ago)$/.test(r)) return t('bought on {date}', { date: longDate(iso) });
+    const tr = t(r);
+    return t('bought {when}', { when: tr.charAt(0).toLocaleLowerCase() + tr.slice(1) });
+  };
+  const by = s => (s === 'Sample seller' ? t('by Sample seller') : t('by {seller}', { seller: s }));
   const limits = String(DEMO.downloadLimits || '[Owner to fill in: download limits per purchase]');
 
   root.innerHTML = `
@@ -110,7 +116,7 @@ export async function mount(root, ctx) {
           </div>
           <div class="pu-book__head">
             <h3 class="pu-book__title" id="pu-${esc(p.id)}-t" translate="no">${esc(p.title)}</h3>
-            <p class="pu-book__by">by ${esc(p.seller)}</p>
+            <p class="pu-book__by">${esc(by(p.seller))}</p>
           </div>
           <dl class="pu-book__facts">
             <div><dt>Bought</dt><dd><time datetime="${esc(p.bought)}">${esc(data.fmtDate(p.bought, { day: 'numeric', month: 'short' }))}</time></dd></div>
@@ -141,7 +147,7 @@ export async function mount(root, ctx) {
             <span class="pill">${esc(p.kind)} · ${esc(p.format)}</span>
           </div>
           <h3 class="pu-book__title" id="pu-${esc(p.id)}-t" translate="no">${esc(p.title)}</h3>
-          <p class="pu-book__by">by ${esc(p.seller)} · bought ${esc(when(p.bought))} · <span class="tnum">${esc(data.usd(p.priceUSD))}</span></p>
+          <p class="pu-book__by"><span>${esc(by(p.seller))}</span> · <span>${esc(bought(p.bought))}</span> · <span class="tnum">${esc(data.usd(p.priceUSD))}</span></p>
         </div>
         <p class="pu-lock__msg">Your file unlocks the moment your payment is confirmed. You don't need to do anything else.</p>
         <div class="pu-lock__row">
@@ -250,7 +256,7 @@ export async function mount(root, ctx) {
     let n = 0;
     btn.addEventListener('click', () => {
       n += 1;
-      const time = data.fmtTime(data.jaParts().time);
+      const time = data.timeIn(data.jaParts().time);
       card.classList.remove('is-checked', 'is-scanning'); void card.offsetWidth;
       card.classList.add('is-checked', 'is-scanning');
       status.textContent = n > 2 ? t('Still waiting · checked {time}. Some payments take a little while.', { time })

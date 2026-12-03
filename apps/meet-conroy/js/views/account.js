@@ -64,7 +64,6 @@ export async function mount(root, ctx) {
       </div>
       <ul class="acc-bizs__list" role="list" data-bizs></ul>
       <div class="acc-kept" data-kept hidden></div>
-      <p class="acc-q">${icon('info')}<span class="acc-owner">[Owner to fill in: your message was cut off after "…and also when rem…". Tell us the rest, for example what should happen when someone removes a business or deletes their account.]</span></p>
     </section>
 
     <section class="card acc-look" aria-labelledby="acc-look-h">
@@ -473,7 +472,9 @@ export async function mount(root, ctx) {
       </div>
       <div class="acc-rm__copy">
         <div data-dl>${dlButton({ label: 'Download its files first', variant: 'ghost', block: true })}</div>
-        <p class="acc-sub">One ZIP with its profile${made ? ', everything made for it' : ''}${mem ? ' and what Conroy remembers' : ''}. Yours to keep.</p>
+        <p class="acc-sub">${made && mem ? 'One ZIP with its profile, everything made for it and what Conroy remembers. Yours to keep.'
+    : made ? 'One ZIP with its profile and everything made for it. Yours to keep.'
+      : mem ? 'One ZIP with its profile and what Conroy remembers. Yours to keep.' : 'One ZIP with its profile. Yours to keep.'}</p>
       </div>
       ${next ? `<p class="acc-sub acc-rm__next">${icon('arrow-right', { cls: 'arrow' })}<span>${tKeep('You\'ll switch to {name}.', { name: next.name }, esc)}</span></p>` : ''}`;
     const foot = `<button class="btn btn--ghost btn--block acc-rm__keep" type="button" data-sheet-close>Cancel</button>`;

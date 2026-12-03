@@ -53,7 +53,8 @@ export function mount(root, ctx) {
   // the sample salon's hours are known (sample); a new business's are not, so every day counts as open
   const openOn = iso => (sample ? (DEMO.hours[dayKey(iso)] || []).length > 0 : true);
   const hoursOn = iso => (sample ? (DEMO.hours[dayKey(iso)] || [])[0] : null);
-  const dayName = iso => data.DAY_NAMES[dayKey(iso)];
+  const enDay = iso => data.DAY_NAMES[dayKey(iso)];                       // English on purpose: sample captions, the AI brief
+  const dayName = (iso, cap) => data.dayName(dayKey(iso), { cap });       // on screen: in the app's language
   const shortDay = (iso, i) => (i === 0 ? 'Today' : data.fmtDate(iso, { weekday: 'short' }));
   const fullDate = iso => data.fmtDate(iso, { weekday: 'long', day: 'numeric', month: 'long' });
   const relWord = iso => { const n = data.daysBetween(today, iso); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : ''; };
@@ -98,7 +99,7 @@ export function mount(root, ctx) {
     if (!sample) return starterCaption(day);
     if (day) {
       const h = hoursOn(day);
-      return `${dayName(day)} chairs are open ${h ? `${data.fmtTime(h[0])} to ${data.fmtTime(h[1])}` : 'all day'}. Wash & Set, braids or a fresh silk press. Book your chair on WhatsApp.`;
+      return `${enDay(day)} chairs are open ${h ? `${data.fmtTime(h[0])} to ${data.fmtTime(h[1])}` : 'all day'}. Wash & Set, braids or a fresh silk press. Book your chair on WhatsApp.`;
     }
     if (mediaKey === 'promo-silk-press-square') return 'Sunday chairs are filling up. Message us on WhatsApp to book your silk press.';
     if (mediaKey === 'promo-clip') return `Silk Press Sunday${sunHours ? `, ${sunHours}` : ''}. Sleek, shiny, swing-ready hair. Book your chair on WhatsApp.`;
@@ -107,7 +108,7 @@ export function mount(root, ctx) {
   }
   function starterCaption(day) {
     const does = String(biz.does || biz.industry || '').trim().replace(/[.!?]+$/, '');
-    const when = day ? dayName(day) : '';
+    const when = day ? enDay(day) : '';
     if (biz.blank || biz.stage === 'exploring') return `Something new is on the way${does ? `: ${lowerFirst(does)}` : ''}. I would love your ideas before I start. Message me and tell me what you would want.`;
     if (biz.stage === 'starting') return `Say hello to ${biz.name}${does ? `: ${lowerFirst(does)}` : ''}. We are getting ready for our first customers${when ? `, and ${when} is a good day to say hi` : ''}. Message us to be first in line. Prices from [YOUR PRICE].`;
     return `${biz.name}${does ? `: ${lowerFirst(does)}` : ''}.${when ? ` Treat yourself this ${when}.` : ''} Message us to order or book. Prices from [YOUR PRICE].`;
@@ -118,7 +119,7 @@ export function mount(root, ctx) {
     const m = media(mediaKey), h = day ? hoursOn(day) : null;
     return [
       draft.trim() ? `Improve this caption, keeping its meaning and any prices or placeholders exactly: "${draft.trim().slice(0, 600)}"` : `A ${platform || 'social'} post for ${biz.blank ? 'a new business' : biz.name}.`,
-      day ? `It goes out on ${dayName(day)}${h ? `, when they are open ${data.fmtTime(h[0])} to ${data.fmtTime(h[1])}` : ''}${day && quietDays().includes(day) ? ', a quiet day they want to fill' : ''}.` : '',
+      day ? `It goes out on ${enDay(day)}${h ? `, when they are open ${data.fmtTime(h[0])} to ${data.fmtTime(h[1])}` : ''}${day && quietDays().includes(day) ? ', a quiet day they want to fill' : ''}.` : '',
       m.kind !== 'text' ? `It goes with this ${m.kind === 'video' ? 'video' : 'picture'}: ${m.title}.` : 'It is words only, no picture.',
       sample ? 'Use only facts given here; book on WhatsApp.' : 'If you need a price, write [YOUR PRICE]. Never invent prices, phone numbers, addresses or offers.',
       'Under 60 words. No hashtags. No emoji.',
@@ -179,12 +180,12 @@ export function mount(root, ctx) {
     const badge = m.kind === 'video' ? `<span class="ap-media__badge">${icon('play', { size: 14 })}${secs ? `<span class="tnum">${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}</span>` : 'Video'}</span>` : String(post.media).startsWith('box3d') ? `<span class="ap-media__badge">${icon('cube', { size: 14 })}3D</span>` : '';
     return `<span class="ap-media ${cls}" style="--ar:${m.w}/${m.h}">${img}${badge}</span>`;
   }
-  const postLabel = p => p.status === 'draft' ? t('draft for {platform}', { platform: p.platform }) : t('{platform} post, {date} at {time}', { platform: p.platform, date: fullDate(p.date), time: data.fmtTime(p.time) });
+  const postLabel = p => p.status === 'draft' ? t('draft for {platform}', { platform: p.platform }) : t('{platform} post, {date} at {time}', { platform: p.platform, date: fullDate(p.date), time: data.timeIn(p.time) });
   function postCard(p) {
     return `<li><article class="ap-post${S.highlight === p.id ? ' is-new' : ''}" data-id="${esc(p.id)}">
       ${thumb(p)}
       <div class="ap-post__body">
-        <p class="ap-post__meta"><span class="ap-post__time tnum">${esc(data.fmtTime(p.time))}</span><span class="ap-plat" translate="no">${esc(p.platform)}</span></p>
+        <p class="ap-post__meta"><span class="ap-post__time tnum">${esc(data.timeIn(p.time))}</span><span class="ap-plat" translate="no">${esc(p.platform)}</span></p>
         <p class="ap-post__cap" translate="no">${capHTML(p.caption)}</p>
         <div class="ap-post__acts">
           <button class="btn btn--icon btn--quiet" type="button" data-act="edit" aria-label="${esc(t('Edit the {what}', { what: postLabel(p) }))}">${icon('edit')}</button>
@@ -285,7 +286,7 @@ export function mount(root, ctx) {
         <span class="ap-day__name">${esc(shortDay(d, i))}</span>
         <span class="ap-day__num tnum">${esc(data.fmtDate(d, { day: 'numeric' }))}</span>
         <span class="ap-day__dots" aria-hidden="true">${ps.map((_, k) => `<i class="ap-dot" style="--k:${k}"></i>`).join('')}${!ps.length && isIdea ? '<i class="ap-dot ap-dot--idea"></i>' : ''}${!open ? '<i class="ap-dash"></i>' : ''}</span>
-        <span class="ap-day__list" aria-hidden="true">${ps.slice(0, 2).map(p => `<span><b class="tnum">${esc(data.fmtTime(p.time))}</b><span translate="no">${esc(p.platform)}</span></span>`).join('')}${!ps.length ? `<span class="ap-day__none">${open ? (isIdea ? (sample ? 'Quiet · idea' : 'Conroy’s pick') : (sample ? 'Quiet' : 'Open')) : 'Closed'}</span>` : ''}</span>
+        <span class="ap-day__list" aria-hidden="true">${ps.slice(0, 2).map(p => `<span><b class="tnum">${esc(data.timeIn(p.time))}</b><span translate="no">${esc(p.platform)}</span></span>`).join('')}${!ps.length ? `<span class="ap-day__none">${open ? (isIdea ? (sample ? 'Quiet · idea' : 'Conroy’s pick') : (sample ? 'Quiet' : 'Open')) : 'Closed'}</span>` : ''}</span>
       </button>`;
     }).join('');
   }
@@ -293,7 +294,7 @@ export function mount(root, ctx) {
     const list = scheduled().filter(p => !S.day || p.date === S.day);
     const groups = [];
     list.forEach(p => { let g = groups.find(x => x.date === p.date); if (!g) groups.push(g = { date: p.date, posts: [] }); g.posts.push(p); });
-    $('[data-sched-h]').textContent = S.day ? `${dayName(S.day)}, ${data.fmtDate(S.day, { day: 'numeric', month: 'short' })}` : 'Going out this week';
+    $('[data-sched-h]').textContent = S.day ? `${dayName(S.day, true)}, ${data.fmtDate(S.day, { day: 'numeric', month: 'short' })}` : 'Going out this week';
     $('[data-all]').hidden = !S.day;
     const host = $('[data-tl]');
     if (!groups.length) {
@@ -302,14 +303,14 @@ export function mount(root, ctx) {
       host.innerHTML = `<div class="ap-empty card card--flat${empty ? ' ap-empty--week' : ''}">
         ${empty ? `<span class="ap-empty__week" aria-hidden="true">${days.map((d, i) => `<i style="--i:${i}"${d === ideaDay() ? ' class="is-pick"' : ''}></i>`).join('')}</span>` : `<span class="icon-tile icon-tile--lg">${icon('calendar')}</span>`}
         <h3 class="display display--h3">${S.day ? (open ? 'A quiet day.' : 'You’re closed.') : sample ? 'Nothing yet.' : drafts().length ? 'Nothing going out <span class="gold">yet.</span>' : 'A clean <span class="gold">slate.</span>'}</h3>
-        <p>${S.day ? (open ? esc(t('Nothing is scheduled for {day}. Plan one now, or let Conroy draft it.', { day: dayName(S.day) })) : esc(t('{day} is a closed day in your sample hours. A post can still go out.', { day: dayName(S.day) })))
+        <p>${S.day ? (open ? esc(t('Nothing is scheduled for {day}. Plan one now, or let Conroy draft it.', { day: dayName(S.day) })) : esc(t('{day} is a closed day in your sample hours. A post can still go out.', { day: dayName(S.day, true) })))
           : sample ? 'Plan your first post and Conroy will send it at the time you pick.' : drafts().length ? 'Your drafts are ready. Tap Schedule on one to pick its day and time.' : 'Seven open days. One good post this week is a great start, and Conroy can write it with you.'}</p>
         <button class="btn btn--solid" type="button" data-plan="${esc(S.day || '')}">${icon('plus')}<span>${S.day ? esc(t('Plan a post for {day}', { day: dayName(S.day) })) : 'Plan a post'}</span></button>
       </div>`;
     } else {
       host.innerHTML = `<ol class="ap-tl" role="list">${groups.map(g => `
         <li class="ap-tl__group">
-          <h3 class="ap-tl__date"><span class="ap-tl__node" aria-hidden="true"></span><span class="ap-tl__day">${esc(dayName(g.date))}</span><span class="ap-tl__sub">${esc(data.fmtDate(g.date, { day: 'numeric', month: 'short' }))}${relWord(g.date) ? ` · ${relWord(g.date)}` : ''}</span></h3>
+          <h3 class="ap-tl__date"><span class="ap-tl__node" aria-hidden="true"></span><span class="ap-tl__day">${esc(dayName(g.date, true))}</span><span class="ap-tl__sub"><span>${esc(data.fmtDate(g.date, { day: 'numeric', month: 'short' }))}</span>${relWord(g.date) ? ` · <span>${relWord(g.date)}</span>` : ''}</span></h3>
           <ul class="ap-tl__posts" role="list">${g.posts.map(postCard).join('')}</ul>
         </li>`).join('')}</ol>`;
     }
@@ -320,8 +321,8 @@ export function mount(root, ctx) {
     if (S.ideaBusy) return;
     if (!d) { host.innerHTML = ''; return; }
     const h = hoursOn(d), first = isEmptyWeek();
-    const title = sample ? t('{day} looks quiet.', { day: dayName(d) }) : first ? 'Your week is wide open.' : t('{day} is still open.', { day: dayName(d) });
-    const text = sample ? `${esc(t('Want me to draft a post for it?'))} ${h ? esc(t('You’re open {from} to {to} that day (sample hours).', { from: data.fmtTime(h[0]), to: data.fmtTime(h[1]) })) : ''}`
+    const title = sample ? t('{day} looks quiet.', { day: dayName(d, true) }) : first ? 'Your week is wide open.' : t('{day} is still open.', { day: dayName(d, true) });
+    const text = sample ? `${esc(t('Want me to draft a post for it?'))} ${h ? esc(t('You’re open {from} to {to} that day (sample hours).', { from: data.timeIn(h[0]), to: data.timeIn(h[1]) })) : ''}`
       : first ? withName('Want me to write the first post for {name}? I’ll draft it for {day}, you check it, then pick a time.', { day: dayName(d) })
       : esc(t('Want me to draft a post for {day}? You check it, then pick a time.', { day: dayName(d) }));
     host.innerHTML = `<section class="card card--neural ap-idea${first ? ' ap-idea--first' : ''}" aria-labelledby="ap-idea-h" data-idea-card>
@@ -398,7 +399,7 @@ export function mount(root, ctx) {
   async function openPostDownload(p) {
     const m = media(p.media);
     const base = slug(p.status === 'draft' ? `draft-${p.platform}` : `post-${p.platform}-${p.date}`);
-    const title = p.status === 'draft' ? t('Draft for {platform}', { platform: p.platform }) : `${p.platform} post · ${data.fmtDate(p.date)}, ${data.fmtTime(p.time)}`;
+    const title = p.status === 'draft' ? t('Draft for {platform}', { platform: p.platform }) : t('{platform} post · {date}, {time}', { platform: p.platform, date: data.fmtDate(p.date), time: data.timeIn(p.time) });
     const txt = { id: 'txt', label: 'Caption · TXT', ext: 'txt', mime: 'text/plain;charset=utf-8', make: () => captionFile(p), filename: `${base}-caption.txt` };
     if (m.kind === 'text') {
       const formats = canCard() ? [
@@ -466,7 +467,7 @@ export function mount(root, ctx) {
       </div>
       <div class="apc-when">
         <div class="field"><label class="label" for="apc-day">Day</label>
-          <select class="select" id="apc-day">${days.map((d, i) => `<option value="${d}"${d === defDay ? ' selected' : ''}>${esc(i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : data.fmtDate(d))}${openOn(d) ? '' : ' · closed'}</option>`).join('')}</select></div>
+          <select class="select" id="apc-day">${days.map((d, i) => `<option value="${d}"${d === defDay ? ' selected' : ''}>${esc(i === 0 ? t('Today') : i === 1 ? t('Tomorrow') : data.fmtDate(d))}${openOn(d) ? '' : ` · ${esc(t('closed'))}`}</option>`).join('')}</select></div>
         <div class="field"><label class="label" for="apc-time">Time</label><input class="input" id="apc-time" type="time" value="${esc((post && post.time) || '10:00')}" step="300"></div>
       </div>
       <p class="small muted">${icon('info', { size: 16 })} Demo: nothing is really posted. Times are Jamaica time.</p>`;
@@ -540,8 +541,8 @@ export function mount(root, ctx) {
       s.close();
       S.day = null; renderAll();
       flash(np.id);
-      ui.toast(status === 'scheduled' ? t('Scheduled for {date}, {time}', { date: data.fmtDate(date), time: data.fmtTime(time) }) : 'Saved as a draft', { tone: 'success', icon: 'check' });
-      ui.announce(status === 'scheduled' ? t('Scheduled for {date} at {time}', { date: fullDate(date), time: data.fmtTime(time) }) : 'Saved as a draft');
+      ui.toast(status === 'scheduled' ? t('Scheduled for {date}, {time}', { date: data.fmtDate(date), time: data.timeIn(time) }) : 'Saved as a draft', { tone: 'success', icon: 'check' });
+      ui.announce(status === 'scheduled' ? t('Scheduled for {date} at {time}', { date: fullDate(date), time: data.timeIn(time) }) : 'Saved as a draft');
     };
     s.foot.querySelector('[data-submit]').addEventListener('click', () => finish('scheduled'));
     s.foot.querySelector('[data-draft]')?.addEventListener('click', () => finish('draft'));

@@ -262,3 +262,6 @@ body.day .v-notes .nt-note__learned{color:var(--violet)}
   .v-notes .nt-wave rect{transform:none}
   .v-notes .nt-tab__eq i{animation:none}
 }
+
+/* other languages: note titles may take a third line */
+:root:not([lang="en"]) .v-notes .nt-tab__t{-webkit-line-clamp:3;hyphens:auto}

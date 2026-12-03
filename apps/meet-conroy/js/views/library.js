@@ -235,8 +235,9 @@ export async function mount(root, ctx) {
   }
 
   function openSheetFor(it) {
-    const rel = data.relDay(it.made, today).toLowerCase();
-    const subtitle = it.sample ? `Sample · made ${rel}` : it.origin === 'chat' ? `Chat with Conroy · ${rel}` : `Made on this device · ${rel}`;
+    const r = data.relDay(it.made, today), tr = t(r);
+    const rel = /^(Today|Yesterday|Tomorrow|\d+ days ago)$/.test(r) ? tr.charAt(0).toLocaleLowerCase() + tr.slice(1) : tr;
+    const subtitle = it.sample ? t('Sample · made {when}', { when: rel }) : it.origin === 'chat' ? t('Chat with Conroy · {when}', { when: rel }) : t('Made on this device · {when}', { when: rel });
     const thumb = it.origin === 'made' ? (it.thumbURL ? { src: it.thumbURL, alt: '' } : { icon: KIND_ICON[it.kind] || 'file' })
       : it.origin === 'chat' ? { icon: 'chat' }
       : it.type === 'image' && it.thumb ? { src: it.thumb.w480, alt: '' } : it.type === 'video' ? { src: it.poster, alt: '' }
@@ -508,7 +509,7 @@ export async function mount(root, ctx) {
       const inv = it.inv, paid = inv.status === 'paid';
       const stamp = paid ? '<span class="lib-paper__stamp lib-paper__stamp--paid">Paid</span>'
         : inv.status === 'overdue' ? '<span class="lib-paper__stamp lib-paper__stamp--due">Overdue</span>'
-        : `<span class="lib-paper__stamp lib-paper__stamp--sent">Due ${esc(data.fmtDate(inv.due, { day: 'numeric', month: 'short' }))}</span>`;
+        : `<span class="lib-paper__stamp lib-paper__stamp--sent">${esc(t('Due {date}', { date: data.fmtDate(inv.due, { day: 'numeric', month: 'short' }) }))}</span>`;
       return `<div class="lib-art lib-art--invoice" aria-hidden="true"><div class="lib-paper">
         <div class="lib-paper__band"><span>${esc(curly(B.name))}</span></div>
         <p class="lib-paper__kick">Invoice</p><p class="lib-paper__id">${esc(inv.id)}</p>

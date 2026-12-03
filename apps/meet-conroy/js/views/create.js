@@ -586,6 +586,7 @@ export function localSpec(text, biz, { aspect = '4:5' } = {}) {
     ...base, headline: head, subline: sub, cta: ctaFor(text, biz), layout: templateFor(text),
     detail: [when, area].filter(Boolean).join(' · '), area,
     alt: `${head}: ${aOrAn(TPL[templateFor(text)].name.toLowerCase())} design for ${biz?.name || 'the business'}. ${sub}`,
+    altParts: { head, style: TPL[templateFor(text)].name, name: biz?.name || '', sub },   // the same words, for the app's language
   };
 }
 /** Merge an art-director answer over the local spec (anything missing or malformed falls back). */
@@ -599,6 +600,7 @@ function normSpec(raw, local) {
     headline: str(s.headline, 64) || local.headline, subline: str(s.subline, 120) || local.subline, cta: str(s.cta, 30) || local.cta,
     layout: LAYOUTS.includes(s.layout) ? s.layout : local.layout, palette: pal.length >= 2 ? pal : local.palette,
     mood: str(s.mood, 80) || local.mood, imagePrompt: str(s.imagePrompt, 2400) || local.imagePrompt, alt: str(s.alt, 240) || local.alt, source: 'ai',
+    altParts: str(s.alt, 240) || str(s.headline, 64) || str(s.subline, 120) ? null : local.altParts,
   };
 }
 /** Prompt ideas for THIS business (the composer's chips). */
@@ -1101,7 +1103,8 @@ export async function mount(root, ctx) {
     const o = optsFor(d); if (brand) o.brand = brand;
     renderDesign(d.spec, { ...o, canvas: cv });
     artImg.hidden = true; cv.hidden = false; art.classList.remove('is-loading');
-    cv.setAttribute('aria-label', d.spec.alt || d.spec.headline);
+    const A = document.documentElement.lang !== 'en' && d.spec.altParts;   // English keeps "…: an editorial design for …"
+    cv.setAttribute('aria-label', A ? tr('{head}: {style} design for {name}. {sub}', { head: A.head, style: tr(A.style), name: A.name || tr('your business'), sub: A.sub }) : d.spec.alt || d.spec.headline);
     art.style.setProperty('--ar', `${o.w}/${o.h}`); art.dataset.shape = o.w === o.h ? 'square' : 'tall';
     $('[data-art-glow]').src = smallURL(cv, 120, .7);
     $('[data-art-fmt]').textContent = `PNG · ${d.aspect}`;

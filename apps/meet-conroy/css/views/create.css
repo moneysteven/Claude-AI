@@ -452,3 +452,7 @@ body.day .cr-psheet .cr-ps__pal li{background:var(--char-3);border-color:transpa
 .cr-psheet .cr-ps__hex{font:700 .8125rem/1.3 var(--font-body);color:var(--muted);font-variant-numeric:tabular-nums;text-transform:uppercase}
 .cr-psheet .cr-ps__acts{display:flex;flex-wrap:wrap;gap:10px}
 .cr-psheet .cr-ps__acts svg{width:18px;height:18px}
+
+/* other languages: a long tab name breaks inside the narrow tab instead of running past it */
+:root:not([lang="en"]) .v-create .cr-tab{letter-spacing:.02em}
+:root:not([lang="en"]) .v-create .cr-tab>span{max-width:100%;overflow-wrap:anywhere;hyphens:auto}

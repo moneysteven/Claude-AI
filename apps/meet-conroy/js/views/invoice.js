@@ -75,7 +75,7 @@ function sampleDraft() {
   const c = recentClient(), today = jaToday();
   const svc = DEMO.services.find(s => s.name === c.service) || DEMO.services.find(s => s.name.startsWith(c.service)) || DEMO.services[0];
   return { id: nextId('invoice', business.get('sample') || { sample: true, id: 'sample' }), type: 'invoice', client: c.name, issued: today, due: addDays(today, 7), status: 'draft',
-    items: [{ desc: svc.name, qty: 1, price: svc.price }], note: SAMPLE_NOTE, isNew: true };
+    items: [{ desc: svc.name, qty: 1, price: svc.price }], note: t(SAMPLE_NOTE), isNew: true };
 }
 function blankDraft(biz) {
   const today = jaToday();
@@ -100,7 +100,7 @@ export function invoiceState(id = '', biz = business.active()) {
     const inv = DEMO.invoices.find(i => i.id === String(id).toUpperCase());
     if (!inv) return restoreSample(sampleDraft());
     return restoreSample({ id: inv.id, type: inv.status === 'quote' ? 'quote' : 'invoice', client: inv.client, issued: inv.issued, due: inv.due,
-      status: inv.status, items: inv.items.map(x => ({ desc: x.desc, qty: x.qty, price: x.price })), note: SAMPLE_NOTE, isNew: false });
+      status: inv.status, items: inv.items.map(x => ({ desc: x.desc, qty: x.qty, price: x.price })), note: t(SAMPLE_NOTE), isNew: false });
   }
   const list = ownInvoices(biz);
   if (id) { const s = list.find(x => x.id === String(id).toUpperCase()); if (s) return { ...s, isNew: false, own: true }; }
@@ -156,7 +156,7 @@ export function docModel(st, biz = business.active()) {
     rows: items.map(it => [it.desc || 'Item', String(it.qty), fmt(it.price), fmt(lineTotal(it))]),
     subtotal: fmt(sum),
     total: { label: quote ? 'Quote total' : status === 'paid' ? 'Total paid' : 'Total due', value: fmt(sum),
-      sub: quote ? `Valid until ${longDate(st.due)}` : status === 'paid' ? 'Paid. Thank you!' : st.due === st.issued ? 'Due on receipt' : `Due ${longDate(st.due)}` },
+      sub: quote ? t('Valid until {date}', { date: longDate(st.due) }) : status === 'paid' ? 'Paid. Thank you!' : st.due === st.issued ? 'Due on receipt' : t('Due {date}', { date: longDate(st.due) }) },
     payment,
     note: st.note.trim(),
     footer: cb.web ? `${cb.web} · Made with Meet Conroy` : 'Made with Meet Conroy · meetconroy.si',
@@ -437,7 +437,7 @@ export async function mount(root, ctx) {
         </div>
         <ul class="list iv-rec" role="list">${DEMO.invoices.map(inv => {
           const s = inv.id === st.id ? st : invoiceState(inv.id, biz), [w, c] = STATUS[statusOf(s)] || STATUS.draft, on = inv.id === st.id;
-          return recRow(inv.id, s.client, `${inv.id} · ${fmt(total(s.items))} · ${ago(inv.issued)}`, w, c, on, inv.status === 'quote');
+          return recRow(inv.id, s.client, [inv.id, fmt(total(s.items)), ago(inv.issued)], w, c, on, inv.status === 'quote');
         }).join('')}</ul>`;
     } else {
       const list = ownInvoices(biz);
@@ -448,7 +448,7 @@ export async function mount(root, ctx) {
         </div>
         ${list.length ? `<ul class="list iv-rec" role="list">${list.map(s => {
           const [w, c] = STATUS[statusOf(s)] || STATUS.draft;
-          return recRow(s.id, s.client || 'No client yet', `${s.id} · ${fmt(total(s.items))} · ${ago(s.issued)}`, w, c, s.id === st.id, s.type === 'quote');
+          return recRow(s.id, s.client || 'No client yet', [s.id, fmt(total(s.items)), ago(s.issued)], w, c, s.id === st.id, s.type === 'quote');
         }).join('')}</ul>`
         : `<div class="iv-first">
             <span class="iv-first__ic" aria-hidden="true">${icon('receipt')}</span>
@@ -467,7 +467,7 @@ export async function mount(root, ctx) {
       <a class="list-row" href="#invoice?id=${esc(id)}"${on ? ' aria-current="page"' : ''}>
         <span class="icon-tile">${icon(quote ? 'file' : 'receipt')}</span>
         <span class="list-row__body"><span class="list-row__title" translate="no">${esc(client)}</span>
-          <span class="list-row__sub tnum">${esc(sub)}</span></span>
+          <span class="list-row__sub tnum">${sub.map(x => `<span>${esc(x)}</span>`).join(' · ')}</span></span>
         <span class="list-row__trail"><span class="pill ${c}">${w}</span></span>
       </a>
       <span class="iv-rec__dl" data-rec="${esc(id)}">${dlButton({ variant: 'icon', name: `${quote ? 'Quote' : 'Invoice'} ${id}`, format: 'PDF' })}</span>

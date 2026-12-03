@@ -241,7 +241,7 @@ body.day .pill--neural{border-color:rgba(28,111,184,.28)}
 .pill--live .pill__dot{animation:livedot 1.6s var(--ease) infinite}
 @keyframes livedot{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 55%,transparent)}60%{box-shadow:0 0 0 6px transparent}}
 /* the DEMO badge: a 44px button around a small gold-outlined caps pill */
-.demo-badge{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+.demo-badge{display:inline-flex;align-items:center;flex:none;min-height:44px;padding:0 4px;white-space:nowrap}
 .demo-badge span{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:var(--radius-pill);
   border:1px solid var(--gold-line);color:var(--gold-hi);font:800 .8125rem/1 var(--font-body);letter-spacing:.2em;background:var(--gold-soft)}
 body.day .demo-badge span{color:var(--gold-text)}
@@ -811,3 +811,17 @@ body.day .cx-step__items{background:var(--char-3)}
 .cx-step__it-x{font-size:.9375rem;line-height:1.45;color:var(--text);overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.cx-step.is-now .cx-step__label{animation:none;background:none;-webkit-text-fill-color:currentColor;color:var(--electric)}.cx-step.is-now .cx-step__dot::after,.cx-proc__dot{animation:none}}
 .cx-proc-sheet .sheet__foot .btn svg:last-child{margin-left:auto}
+
+/* ---------------- other languages (CHANGES 0.3). English never matches these rules, so it keeps exactly the designed look.
+   Every other language runs longer ("Entfernen", "Сохранить всё", "Biashara yako"): a label wraps onto a second, balanced line
+   (hyphenated where the language allows, via <html lang>) instead of spilling out of its button, chip, tab or card. */
+:root:not([lang="en"]) :is(.btn,.chip){white-space:normal;text-wrap:balance;overflow-wrap:break-word;hyphens:auto;text-align:center}
+:root:not([lang="en"]) .btn{padding-block:6px}
+:root:not([lang="en"]) .chip{padding-block:6px;max-width:100%}
+:root:not([lang="en"]) .chips--scroll .chip{white-space:nowrap;max-width:none}
+:root:not([lang="en"]) :is(.btn,.chip)>span{min-width:0}
+:root:not([lang="en"]) :is(h1,h2,h3,h4,p,li,dt,dd,label,.label,.eyebrow,.pill,.list-row__title,.list-row__sub){overflow-wrap:break-word}
+:root:not([lang="en"]) :is(h2,h3,h4,.eyebrow,.label,.pill,.list-row__title){hyphens:auto}
+:root:not([lang="en"]) .eyebrow{letter-spacing:.2em}   /* MONTAGSBERICHT, ИНСТРУМЕНТЫ: long capitals keep to one line */
+:root:not([lang="en"]) .ask-bar__text{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+:root:not([lang="en"]) .media-card__title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;hyphens:auto}

@@ -430,3 +430,8 @@ body.day .lib-viewer__media{box-shadow:0 40px 90px -30px rgba(40,32,20,.45),0 0 
 /* the sample business card, drawn by the Business Card screen's own renderer (front only, QR on it) */
 :is(.v-library,.lib-viewer) .lib-art.lib-art--bcard-img{--rot:0deg;padding:0}
 :is(.v-library,.lib-viewer) .lib-art--bcard-img>img{width:100%;height:100%;object-fit:contain;display:block}
+
+/* other languages: shelf names and card titles may take one more line (English keeps its clamp) */
+:root:not([lang="en"]) .v-library .lib-shelf__t{white-space:normal;overflow-wrap:break-word;hyphens:auto}
+:root:not([lang="en"]) .v-library .lib-shelf__s{-webkit-line-clamp:3}
+:root:not([lang="en"]) .v-library .lib-card__title{-webkit-line-clamp:3;hyphens:auto}

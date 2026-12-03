@@ -53,11 +53,20 @@ body.day .gold{background:none;-webkit-text-fill-color:currentColor;color:var(--
 
 /* other scripts (CHANGES 0.3): Arabic letters must join (no tracking); Devanagari and Arabic need taller lines so the
    .mask reveal never clips them; Chinese, Japanese and Korean have no capitals and want lighter tracking */
-:lang(ar) :is(.display,.eyebrow,.sidebar__label,.pill--caps,.marquee__item){letter-spacing:0}
+/* joined scripts (Arabic letters, the Devanagari head-stroke) break apart when tracked: no letter-spacing, whatever a view sets */
+:root:is(:lang(ar),:lang(hi)) body :not([translate="no"],[translate="no"] *){letter-spacing:0 !important}
 :lang(ar) .display,:lang(hi) .display{line-height:1.3}
 :lang(ar) .mask,:lang(hi) .mask{padding-block:.14em;margin-block:-.14em}
 :is(:lang(zh),:lang(ja),:lang(ko)) .display{letter-spacing:.04em;line-height:1.15}
-:is(:lang(zh),:lang(ja),:lang(ko),:lang(hi)) :is(.eyebrow,.sidebar__label){letter-spacing:.1em}
+/* other languages: a little more room under each headline line (a fitted size can land larger than English's), and
+   taller glyphs (CJK, Devanagari, Arabic) get more room above and below, whatever a view sets; layout is unchanged */
+:root:not([lang="en"]) .display .mask{padding-bottom:.12em;margin-bottom:-.12em}
+:root:is(:lang(zh),:lang(ja),:lang(ko),:lang(ar),:lang(hi)) .display .mask{padding-block:.2em;margin-block:-.2em}
+:is(:lang(zh),:lang(ja),:lang(ko)) :is(.eyebrow,.sidebar__label){letter-spacing:.1em}
+/* Chinese and Japanese: never start a line with a small kana or closing mark (っ, ー, 。); Japanese headings and
+   buttons break between phrases, not inside a word */
+:root:is(:lang(zh),:lang(ja)){line-break:strict}
+:root:lang(ja) :is(h1,h2,h3,.display,.btn,.chip,.eyebrow,.pill){word-break:auto-phrase}
 
 /* Every section gets a small letter-spaced eyebrow. */
 .eyebrow{display:inline-flex;align-items:center;gap:.7em;font:800 var(--eyebrow)/1.2 var(--font-body);letter-spacing:.32em;

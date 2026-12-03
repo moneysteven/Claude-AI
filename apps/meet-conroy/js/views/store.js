@@ -28,6 +28,7 @@ import { copyPrompt } from '../house-style.js';
 import { ask } from '../ai.js';
 import { BOOKS, bookPDF } from './purchases.js';
 import { WHOP } from '../data.js';
+import { t } from '../i18n.js';   // for module-level labels (mount() uses ctx.t)
 
 export const meta = { title: 'Storefront' };
 
@@ -113,6 +114,8 @@ function tones(accent) {
 const ON_LIGHT = '#F5F3EE', ON_DARK = '#16151C';   // the two text colours textOn() picks from
 const buttonSafe = hex => (contrast(hex, ON_LIGHT) >= 4.5 || contrast(hex, ON_DARK) >= 4.5 ? hex : ensureContrast(hex, ON_LIGHT, 4.5));
 const kickFor = kind => (KINDS.find(k => k.id === kind) || KINDS[4]).kick;
+/** The kind's name on screen, in the language in use (the stored id stays English). */
+const kindLabel = id => ({ 'E-book': t('E-book'), Guide: t('Guide'), Template: t('Template'), Course: t('Course'), Other: t('Other') })[id] || id;
 const firstSentence = s => { const m = String(s || '').trim().match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(s || '')).trim(); };
 const uid = () => 'p-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -818,7 +821,7 @@ export async function mount(root, ctx) {
       </div>
       <div class="field">
         <span class="label" id="stf-kind-l">What is it?</span>
-        <div class="chips" role="radiogroup" aria-labelledby="stf-kind-l">${KINDS.map(k => `<button class="chip" type="button" role="radio" data-kind="${k.id}" aria-checked="${k.id === st.kind}" tabindex="${k.id === st.kind ? 0 : -1}">${k.id}</button>`).join('')}</div>
+        <div class="chips" role="radiogroup" aria-labelledby="stf-kind-l">${KINDS.map(k => `<button class="chip" type="button" role="radio" data-kind="${k.id}" aria-checked="${k.id === st.kind}" tabindex="${k.id === st.kind ? 0 : -1}">${kindLabel(k.id)}</button>`).join('')}</div>
       </div>
       <div class="field">
         <div class="st-form__row"><label class="label" for="stf-desc">Description</label>
@@ -902,7 +905,7 @@ export async function mount(root, ctx) {
       fileEl.innerHTML = f ? `<span class="icon-tile">${icon(/^image/.test(f.mime || '') ? 'image' : /^video/.test(f.mime || '') ? 'video' : /pdf/.test(f.mime || '') ? 'pdf' : 'file')}</span>
         <span class="st-file__body"><span class="st-file__name" translate="no">${esc(f.name)}</span><span class="st-file__meta">${esc((f.ext || '').toUpperCase())}${f.bytes ? ` · ${esc(fmtBytes(f.bytes))}` : ''}${f.source === 'gen' ? ` · ${esc(t('made for this sample'))}` : ''}</span></span>
         <button class="btn btn--icon btn--quiet" type="button" data-file-clear aria-label="Remove this file">${icon('close')}</button>`
-        : `<span class="st-file__empty">${icon('file')}<span>No file yet. You can add it later; the product stays a draft until then.</span></span>`;
+        : `<span class="st-file__empty">${icon('file')}<span>No file yet. You can add it later. Until then, the product stays a draft.</span></span>`;
       fileEl.classList.toggle('has-file', !!f);
       fileEl.querySelector('[data-file-clear]')?.addEventListener('click', () => { st.pending = null; st.file = null; fileRow(); });
     };

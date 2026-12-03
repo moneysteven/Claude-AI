@@ -193,7 +193,7 @@ export const MISSING = [
   'A transparent PNG or vector version of the logo (sharper small icons)',
   'done-by-sss.jpg credit image for Account > About',
   'The Master Sales video and the orientation film (until then: coming soon)',
-  "The owner's message was cut off after '…and also when rem…'. What else should happen when someone removes a business or deletes their account?",
+  'What happens after "Delete my account" (for example a waiting period). Removing a business is settled: keep everything or delete everything, with Undo',
   "Whop's own processing fee on each sale (shown as [Owner to fill in] in the Storefront)",
   'Whop payout schedule for sellers',
   'Whop sign-in (OAuth) for real storefront connections',
@@ -247,17 +247,49 @@ export function mondayOf(iso = jaToday()) { const wd = weekday(iso); return addD
 export function weekDays(iso = jaToday()) { const mon = mondayOf(iso); return Array.from({ length: 7 }, (_, i) => addDays(mon, i)); }
 export function daysBetween(a, b) { return Math.round((toUTC(b) - toUTC(a)) / 864e5); }
 
-/** fmtDate('2026-12-02') → "Wed 2 Dec"; pass Intl options to change it. */
+/* Dates in the app's language (CHANGES 0.3): English and Patwa keep the en-GB style ("Wed 2 Dec"); every other language
+   gets its own day and month names from Intl ("Mi., 2. Dez.", "12月2日周三"), read from <html lang> at the moment of
+   formatting (js/i18n.js sets it), so a date is never left in English inside a translated screen. The browser has no
+   calendar names for Haitian Creole and Yoruba: those use the names below, in the en-GB order. */
+const CAL = {
+  ht: { day: ['dimanch', 'lendi', 'madi', 'mèkredi', 'jedi', 'vandredi', 'samdi'], dayS: ['dim', 'len', 'mad', 'mèk', 'jed', 'van', 'sam'],
+    month: ['janvye', 'fevriye', 'mas', 'avril', 'me', 'jen', 'jiyè', 'out', 'septanm', 'oktòb', 'novanm', 'desanm'],
+    monthS: ['jan', 'fev', 'mas', 'avr', 'me', 'jen', 'jiy', 'out', 'sep', 'okt', 'nov', 'des'] },
+  yo: { day: ['Ọjọ́ Àìkú', 'Ọjọ́ Ajé', 'Ọjọ́ Ìṣẹ́gun', 'Ọjọ́rú', 'Ọjọ́bọ̀', 'Ọjọ́ Ẹtì', 'Ọjọ́ Àbámẹ́ta'], dayS: ['Àìkú', 'Ajé', 'Ìṣẹ́gun', 'Ọjọ́rú', 'Ọjọ́bọ̀', 'Ẹtì', 'Àbámẹ́ta'],
+    month: ['Ṣẹ́rẹ́', 'Èrèlè', 'Ẹrẹ̀nà', 'Ìgbé', 'Ẹ̀bibi', 'Òkúdu', 'Agẹmọ', 'Ògún', 'Owewe', 'Ọ̀wàrà', 'Bélú', 'Ọ̀pẹ'] },
+};
+const uiLang = () => (typeof document !== 'undefined' && document.documentElement.lang) || 'en';
+const englishDates = l => /^(en|jam)\b/.test(l);
+function fmtIn(d, opts) {
+  const l = uiLang(), o = { timeZone: 'UTC', numberingSystem: 'latn', ...opts };   // the app's numbers are 0-9 everywhere
+  if (englishDates(l)) return new Intl.DateTimeFormat('en-GB', o).format(d);
+  const cal = CAL[l.split('-')[0]];
+  if (!cal) { try { return new Intl.DateTimeFormat(l, o).format(d); } catch (e) { return new Intl.DateTimeFormat('en-GB', o).format(d); } }
+  return new Intl.DateTimeFormat('en-GB', o).formatToParts(d).map(p =>
+    p.type === 'weekday' ? (opts.weekday === 'long' ? cal.day : cal.dayS)[d.getUTCDay()]
+      : p.type === 'month' && /^(long|short|narrow)$/.test(opts.month) ? (opts.month === 'long' ? cal.month : cal.monthS || cal.month)[d.getUTCMonth()]
+        : p.value).join('');
+}
+const upperIn = s => { try { return s.toLocaleUpperCase(uiLang()); } catch (e) { return s.toUpperCase(); } };
+
+/** fmtDate('2026-12-02') → "Wed 2 Dec" (in the app's language); pass Intl options to change it. */
 export function fmtDate(iso, opts = { weekday: 'short', day: 'numeric', month: 'short' }) {
   if (!iso) return '';
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...opts }).format(toUTC(iso));
+  return fmtIn(toUTC(iso), opts);
 }
-/** "WEDNESDAY · 2 DECEMBER" for hero eyebrows (today in Jamaica by default). */
+/** "WEDNESDAY · 2 DECEMBER" for hero eyebrows (today in Jamaica by default), in the app's language. */
 export function eyebrowDate(iso = jaToday()) {
   const d = toUTC(iso);
-  const wd = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long' }).format(d);
-  const dm = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(d);
-  return `${wd} · ${dm}`.toUpperCase();
+  return upperIn(`${fmtIn(d, { weekday: 'long' })} · ${fmtIn(d, { day: 'numeric', month: 'long' })}`);
+}
+/** dayName('fri') → "Friday" in the app's language ("Freitag", "vendredi"); for words on screen. Text that is written
+ *  in English on purpose (a sample caption, the AI's instructions) keeps DAY_NAMES. */
+export function dayName(key, { cap = false } = {}) {
+  const i = DAY_KEYS.indexOf(key);
+  if (i < 0) return '';
+  if (englishDates(uiLang())) return DAY_NAMES[key];
+  const s = fmtIn(new Date(Date.UTC(2026, 10, 1 + i, 12)), { weekday: 'long' });   // 1 Nov 2026 is a Sunday
+  return cap ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s;
 }
 /** "Today", "Yesterday", "3 days ago", or a date. */
 export function relDay(iso, today = jaToday()) {
@@ -279,17 +311,27 @@ export function fmtTime(hhmm) {
   const [h, m] = hhmm.split(':').map(Number), ap = h >= 12 ? 'pm' : 'am', h12 = h % 12 || 12;
   return m ? `${h12}:${String(m).padStart(2, '0')}${ap}` : `${h12}${ap}`;
 }
+/** A time of day on screen, the way the app's language writes it: "2pm" (English, Patois, Yoruba), "14:00" (de, fr, …),
+ *  "오후 2:00" (ko). Text written in English on purpose (a sample caption, the AI's instructions, a .txt file) keeps fmtTime. */
+export function timeIn(hhmm) {
+  if (!hhmm) return '';
+  const l = uiLang();
+  if (/^(en|jam|yo)\b/.test(l)) return fmtTime(hhmm);
+  const [h, m] = hhmm.split(':').map(Number), d = new Date(Date.UTC(2026, 0, 1, h, m || 0));
+  const o = { hour: 'numeric', minute: '2-digit', timeZone: 'UTC', numberingSystem: 'latn' };
+  try { return new Intl.DateTimeFormat(CAL[l.split('-')[0]] ? 'en-GB' : l, o).format(d); } catch (e) { return new Intl.DateTimeFormat('en-GB', o).format(d); }
+}
 /** Open now? From weekly hours like DEMO.hours, in Jamaica time.
  *  → { open, label, todayKey }   e.g. { open:true, label:'Open now · closes 6pm' } */
 export function openNow(hours = DEMO.hours, date = new Date()) {
   const p = jaParts(date), key = DAY_KEYS[p.wd], now = p.time;
   const slot = (hours[key] || []).find(([a, b]) => now >= a && now < b);
-  if (slot) return { open: true, label: `Open now · closes ${fmtTime(slot[1])}`, todayKey: key };
+  if (slot) return { open: true, label: `Open now · closes ${fmtTime(slot[1])}`, todayKey: key, at: slot[1] };
   const later = (hours[key] || []).find(([a]) => now < a);
-  if (later) return { open: false, label: `Closed · opens ${fmtTime(later[0])}`, todayKey: key };
+  if (later) return { open: false, label: `Closed · opens ${fmtTime(later[0])}`, todayKey: key, at: later[0] };
   for (let i = 1; i <= 7; i++) {
     const k = DAY_KEYS[(p.wd + i) % 7], s = (hours[k] || [])[0];
-    if (s) { const name = i === 1 ? 'tomorrow' : k[0].toUpperCase() + k.slice(1); return { open: false, label: `Closed · opens ${name} ${fmtTime(s[0])}`, todayKey: key }; }
+    if (s) { const name = i === 1 ? 'tomorrow' : k[0].toUpperCase() + k.slice(1); return { open: false, label: `Closed · opens ${name} ${fmtTime(s[0])}`, todayKey: key, at: s[0], next: i === 1 ? 'tomorrow' : k }; }
   }
   return { open: false, label: 'Closed', todayKey: key };
 }

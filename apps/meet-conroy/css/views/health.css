@@ -218,3 +218,6 @@
   .v-health .hc-ring__ticks,.v-health .hc-scan__sweep,.v-health .hq__stage{animation:none!important}
   .v-health .hc-in,.v-health .hc-step,.v-health .hc__lede{opacity:1!important;transform:none!important}
 }
+
+/* other languages: the eyebrow beside the Sample pill wraps with lighter tracking instead of pushing past the edge */
+:root:not([lang="en"]) .v-health .hc__eyes .eyebrow{white-space:normal;letter-spacing:.14em;min-width:0;hyphens:auto;overflow-wrap:break-word}

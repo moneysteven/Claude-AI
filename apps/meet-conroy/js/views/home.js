@@ -236,7 +236,7 @@ function mountSample(root, ctx) {
         <span class="pill pill--caps">Sample</span>
       </div>
       <h2 class="display display--h3 hm-report__title" id="bn-h">Three things slowing you <span class="gold">down.</span></h2>
-      <p class="hm-report__sub">Week of ${esc(data.fmtDate(B.week, { day: 'numeric', month: 'long' }))}. One easy fix for each.</p>
+      <p class="hm-report__sub">${esc(ctx.t('Week of {date}. One easy fix for each.', { date: data.fmtDate(B.week, { day: 'numeric', month: 'long' }) }))}</p>
       <ol class="bn-list" role="list">
         ${B.items.map((b, i) => `
         <li class="bn${i === 0 ? ' is-open' : ''}">
@@ -389,7 +389,8 @@ function mountSample(root, ctx) {
   const clientsCSV = () => csv(DEMO.clients.map(c => ({ Name: c.name, Phone: c.phone, 'Last visit': c.last, 'Last service': c.service, Visits: c.visits, Note: c.note })));
 
   function openItem(it) {
-    const subtitle = `Sample · made ${data.relDay(it.made, today).toLowerCase()}`;
+    const r = data.relDay(it.made, today), tr = ctx.t(r);
+    const subtitle = ctx.t('Sample · made {when}', { when: /^(Today|Yesterday|Tomorrow|\d+ days ago)$/.test(r) ? tr.charAt(0).toLocaleLowerCase() + tr.slice(1) : tr });
     if (it.type === 'image') return ui.openDownloadSheet({
       title: it.title, subtitle, thumb: { src: it.thumb.w480, alt: '' },
       formats: [
@@ -750,7 +751,7 @@ function mountStarter(root, ctx) {
           </a>
           <div class="hm-card__body">
             <p class="media-card__title" translate="no">${esc(r.title)}</p>
-            <p class="media-card__meta">${esc(KIND_WORD[r.kind] || 'File')} · ${esc(data.relDay(String(r.createdAt || '').slice(0, 10) || today, today))}${r.bytes ? ` · <span class="tnum">${ui.fmtBytes(r.bytes)}</span>` : ''}</p>
+            <p class="media-card__meta"><span>${esc(KIND_WORD[r.kind] || 'File')}</span> · <span>${esc(data.relDay(String(r.createdAt || '').slice(0, 10) || today, today))}</span>${r.bytes ? ` · <span class="tnum">${ui.fmtBytes(r.bytes)}</span>` : ''}</p>
           </div>
           <button class="btn btn--quiet btn--sm hm-card__dl" type="button" data-mine="${esc(r.id)}">${icon('download')}<span>Download ${esc(String(r.ext || '').toUpperCase())}</span></button>
         </article>`).join('')}

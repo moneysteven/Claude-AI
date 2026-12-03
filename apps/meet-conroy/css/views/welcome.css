@@ -291,3 +291,9 @@ body.day .v-welcome .wl-match__said{color:var(--gold-text)}
   .v-welcome .wl__name>span{transform:none!important}
   .v-welcome .dial__c{stroke-dashoffset:0!important}
 }
+
+/* other languages: "Überspringen", "Пропустить" stay on one line (the progress dashes give way instead), and a long
+   language name ("Patwa (Jamaican)") fits its two lines on a phone. English keeps the designed sizes. */
+:root:not([lang="en"]) .v-welcome .wl__skip{white-space:nowrap}
+:root:not([lang="en"]) .v-welcome .wl__progress{min-width:0}
+@media (max-width:479px){:root:not([lang="en"]) .v-welcome .wl-lang__name{font-size:.875rem}}

@@ -20,7 +20,7 @@ import { openSheet, toast, announce, esc } from './ui.js';
 import { icon } from './icons.js';
 
 /** Codes that have a dictionary file in js/i18n/ (the translation step adds them here). */
-const AVAILABLE = new Set(['es', 'jam', 'fr']);
+const AVAILABLE = new Set(['jam', 'es', 'fr', 'ht', 'pt', 'nl', 'de', 'it', 'tr', 'zh', 'hi', 'ar', 'ja', 'ko', 'ru', 'fil', 'sw', 'yo', 'vi']);
 
 /** The twenty languages: code, native name (shown), English name (searchable), BCP 47 tag for <html lang>, direction. */
 export const LANGS = [
@@ -57,7 +57,7 @@ const LETTER = /\p{L}/u;
  * key is '' when there is nothing to translate (no letters once numbers are taken out).
  */
 export function normalize(str) {
-  const s = String(str ?? '');
+  const s = String(str ?? '').replace(/[\u200E\u200F]/g, '');   // bidi marks (see ltrEnd) are not part of the words
   const lead = s.match(/^\s*/)[0], trail = s.slice(lead.length).match(/\s*$/)[0];
   const args = [];
   const key = s.replace(/\s+/g, ' ').trim().replace(TOKEN, m => `{${args.push(m) - 1}}`);
@@ -166,11 +166,21 @@ function lookup(src) {
   const tr = dict[n.key];
   return tr == null || tr === '' ? null : n.lead + fill(tr, n.args) + n.trail;
 }
+// Right-to-left languages: a line that stays in Latin letters ("CONROY.", a sample name "Abigail S.", an
+// "[Owner to fill in: …]" note) would show its brackets and full stop on the wrong side (".CONROY", "]…["); invisible
+// left-to-right marks around it keep them where they belong. Lines with any Arabic or Hebrew letter are left alone.
+const RTL_CHARS = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+const ltrEnd = s => {
+  if (s == null || !isRTL() || RTL_CHARS.test(s) || !/[A-Za-z]/.test(s)) return s;
+  const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2];
+  if (!/^[^A-Za-z0-9]|[^A-Za-z0-9]$/.test(core)) return s;   // starts and ends with a letter or digit: nothing to move
+  return `${m[1]}\u200E${core}\u200E${m[3]}`;
+};
 function doText(node) {
   const rec = textRec.get(node), cur = node.nodeValue;
   const mine = rec && cur === rec.out;
   const src = mine ? rec.src : cur;
-  const out = lang === 'en' ? null : lookup(src);
+  const out = lang === 'en' ? null : ltrEnd(lookup(src));
   if (out == null) { if (mine) node.nodeValue = src; textRec.delete(node); return; }
   if (out !== cur) node.nodeValue = out;
   textRec.set(node, { src, out });
@@ -204,13 +214,43 @@ function walk(root) {
     else for (const a of ATTRS) if (n.hasAttribute(a)) doAttr(n, a);
   }
 }
+/* ------------------------------------------------------------------ long lines in other languages: caps headlines fit */
+// A caps headline (.display) is set for English: often one line per .mask (white-space: nowrap) at a size tuned to the
+// English words. Translated, a line or a word can run longer ("WIRK PROFESSIONELL.", "NITAKUMBUKA.") and the .mask would
+// cut it off. Outside English every headline is watched (ResizeObserver: shown, resized, new words) and, when a line or a
+// word runs wider than its box, gets a smaller font-size so it fits. English is never touched.
+const FIT = 'data-i18n-fit';
+const fitRO = typeof ResizeObserver === 'function' ? new ResizeObserver(es => es.forEach(e => fitHeadline(e.target))) : null;
+function fitHeadline(h) {
+  if (!h.isConnected) { fitRO?.unobserve(h); return; }
+  if (h.hasAttribute(FIT)) { h.style.removeProperty('font-size'); h.removeAttribute(FIT); }
+  if (lang === 'en' || !h.clientWidth) return;
+  const boxes = [...h.querySelectorAll('.mask, .line')];
+  if (!boxes.length) boxes.push(h);
+  let ratio = 1;
+  for (const b of boxes) if (b.clientWidth) ratio = Math.max(ratio, b.scrollWidth / b.clientWidth);
+  if (ratio <= 1.01) return;
+  const px = parseFloat(getComputedStyle(h).fontSize);
+  h.style.fontSize = `${Math.max(px * .5, px / ratio * .98).toFixed(2)}px`;
+  h.setAttribute(FIT, '');
+}
+function watchHeadlines(root) {
+  if (!fitRO || lang === 'en') return;
+  const el = root.nodeType === 1 ? root : root.parentElement;
+  if (!el) return;
+  const own = el.closest?.('.display');
+  if (own) { fitRO.observe(own); fitHeadline(own); }
+  el.querySelectorAll?.('.display').forEach(h => fitRO.observe(h));
+}
+if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', () => { if (lang !== 'en') document.querySelectorAll('.display').forEach(fitHeadline); });
+
 function onMutations(list) {
   for (const m of list) {
-    if (m.type === 'childList') m.addedNodes.forEach(n => { if (n.isConnected) walk(n); });
+    if (m.type === 'childList') m.addedNodes.forEach(n => { if (n.isConnected) { walk(n); watchHeadlines(n); } });
     else if (m.type === 'characterData') {
       const rec = textRec.get(m.target);
       if (rec && m.target.nodeValue === rec.out) continue;          // our own write
-      if (!skipped(m.target)) doText(m.target);
+      if (!skipped(m.target)) { doText(m.target); watchHeadlines(m.target); }
     } else if (m.type === 'attributes') {
       const rec = attrRec.get(m.target)?.[m.attributeName];
       if (rec && m.target.getAttribute(m.attributeName) === rec.out) continue;
@@ -222,6 +262,8 @@ function retranslate() {
   if (typeof document === 'undefined' || !document.body) return;
   observer?.disconnect();
   walk(document.body);                 // translates, or (English / no dictionary) restores the originals
+  if (lang === 'en') { fitRO?.disconnect(); document.querySelectorAll(`[${FIT}]`).forEach(fitHeadline); }
+  else watchHeadlines(document.body);
   if (lang !== 'en' && dict && Object.keys(dict).length) {
     observer = observer || new MutationObserver(onMutations);
     observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });

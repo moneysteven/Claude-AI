@@ -331,7 +331,7 @@ export function openDownloadSheet({ title, subtitle = '', thumb, formats = [], d
   const body = document.createElement('div');
   body.className = 'dls';
   body.innerHTML = `
-    <div class="dls__hero">${thumbHTML}<div><p class="dls__name">${esc(title)}</p><p class="dls__size" data-size></p>${subtitle ? `<p class="dls__size">${esc(subtitle)}</p>` : ''}</div></div>
+    <div class="dls__hero">${thumbHTML}<div><p class="dls__name">${esc(title)}</p><p class="dls__size" data-size></p>${subtitle ? `<p class="dls__size">${String(subtitle).split(' · ').map(x => `<span>${esc(x)}</span>`).join(' · ')}</p>` : ''}</div></div>
     ${formats.length > 1 ? `<div><p class="label" id="dls-fmt-l" style="margin-bottom:10px">Format</p><div class="chips" role="radiogroup" aria-labelledby="dls-fmt-l">${formats.map(f =>
       `<button type="button" class="chip" role="radio" data-fmt="${esc(f.id)}" aria-checked="${f === fmt}" tabindex="${f === fmt ? 0 : -1}">${esc(f.label)}</button>`).join('')}</div></div>` : ''}
     <ul class="dls__facts">

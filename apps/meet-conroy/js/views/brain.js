@@ -38,11 +38,11 @@ export function mount(root, ctx) {
     const ms = Date.now() - Date.parse(iso);
     if (!isFinite(ms)) return '';
     const m = Math.round(ms / 60e3);
-    if (m < 1) return 'just now';
-    if (m < 60) return `${m} min ago`;
+    if (m < 1) return t('just now');
+    if (m < 60) return t('{n} min ago', { n: m });
     const h = Math.round(m / 60);
-    if (h < 24) return `${h} h ago`;
-    if (h < 48) return 'yesterday';
+    if (h < 24) return t('{n} h ago', { n: h });
+    if (h < 48) return t('yesterday');
     return day(iso);
   };
   const srcHTML = r => {
@@ -53,7 +53,7 @@ export function mount(root, ctx) {
     else if (s.kind === 'manual') from = 'You added this';
     else if (/^home$/i.test(lab)) from = 'From your Home screen';
     else from = 'From our chat';
-    return [from, esc(day(r.updatedAt || r.createdAt)), r.sample ? 'Sample' : ''].filter(Boolean).join(' · ');
+    return [from, esc(day(r.updatedAt || r.createdAt)), r.sample ? 'Sample' : ''].filter(Boolean).map(x => `<span>${x}</span>`).join(' · ');   // one text per part, so each is translated on its own
   };
 
   root.innerHTML = `
@@ -73,7 +73,7 @@ export function mount(root, ctx) {
             <p class="br-ctrl__s" id="br-on-s" data-on-sub></p></div>
           <button type="button" class="switch" role="switch" aria-checked="${brain.isOn()}" aria-labelledby="br-on-l" aria-describedby="br-on-s" data-on><span class="switch__track"></span></button>
         </div>
-        <button type="button" class="btn btn--ghost btn--block br-ctrl__dl" data-dl>${icon('download')}<span>Download my Brain</span><span class="tag">PDF · TXT · MD</span></button>
+        <button type="button" class="btn btn--ghost btn--block br-ctrl__dl" data-dl>${icon('download')}<span>Download my Brain</span> <span class="tag">PDF · TXT · MD</span></button>
       </section>
     </aside>
 
@@ -107,7 +107,9 @@ export function mount(root, ctx) {
   /* ---------------------------------------------------------------- counters + switch */
   function paintCount() {
     const n = brain.count(biz.id), m = brain.conversations(biz.id).length;
-    $('[data-count]').innerHTML = `<span>${plural(n, 'thing I remember', 'things I remember')} · ${plural(m, 'past conversation', 'past conversations')}</span>
+    const things = n === 1 ? t('1 thing I remember') : t('{n} things I remember', { n: n.toLocaleString('en') });
+    const talks = m === 1 ? t('1 past conversation') : t('{n} past conversations', { n: m.toLocaleString('en') });
+    $('[data-count]').innerHTML = `<span>${esc(things)} · ${esc(talks)}</span>
       <a class="br-count__past" href="#conroy?past=1">Past conversations${icon('chevron-right', { size: 16 })}</a>`;
   }
   function paintSwitch() {
@@ -156,7 +158,7 @@ export function mount(root, ctx) {
         <ul class="br-earlier__list" id="br-earlier-l" role="list"${S.earlier ? '' : ' hidden'}>${others.map(r => `<li><button type="button" class="br-earlier__row" data-run="${esc(r.id)}">
           <span class="br-earlier__dot is-${esc(r.status)}" aria-hidden="true"></span>
           <span class="br-earlier__t" translate="no">${esc(r.label || 'A run')}</span>
-          <span class="br-earlier__w tnum">${esc(r.status === 'running' ? 'now' : ago(r.endedAt || r.startedAt))}</span></button></li>`).join('')}</ul>
+          <span class="br-earlier__w tnum">${esc(r.status === 'running' ? t('now') : ago(r.endedAt || r.startedAt))}</span></button></li>`).join('')}</ul>
       </div>` : ''}`;
   }
 
@@ -249,7 +251,7 @@ export function mount(root, ctx) {
       sh.close();
       if (!rec) return;
       S.closed.delete(rec.topic);
-      ui.toast(rec.merged ? 'I already knew that. I updated it.' : `Saved to ${brain.topicInfo(rec.topic).title}`, { icon: 'brain', tone: 'neural' });
+      ui.toast(rec.merged ? 'I already knew that. I updated it.' : t('Saved to {section}', { section: t(brain.topicInfo(rec.topic).title) }), { icon: 'brain', tone: 'neural' });
       requestAnimationFrame(() => root.querySelector(`.br-mem[data-id="${CSS.escape(rec.id)}"]`)?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }));
     };
     body.addEventListener('submit', e => { e.preventDefault(); save(); });

@@ -431,3 +431,7 @@ body.day .cx-past__m--conroy .cx-past__who span{color:var(--violet)}
 .cx-past__note svg{flex:none;color:var(--gold-text)}
 /* right to left: the arrows point the way the page reads */
 [dir="rtl"] .cx-proc-sheet .sheet__foot .btn svg:last-child,[dir="rtl"] .cx-past__back svg{scale:-1 1}
+
+/* what a person typed and a caption draft keep their own reading direction: English or Patois words in an Arabic
+   screen read left to right with "?" and "." on the right, Arabic words right to left (no effect in English) */
+.v-conroy :is(.cx-bubble,.cx-draft__text) :is(p,li),.v-conroy .cx-draft__text{unicode-bidi:plaintext}

@@ -227,3 +227,6 @@ html.js .v-autopost:not(.is-live) .ap-day,html.js .v-autopost:not(.is-live) .ap-
   .v-autopost .ap-empty__week i{animation:none!important}
   .v-autopost .ap-samplelink .arrow{transition:none}
 }
+
+/* other languages: "Heute", "Сегодня", "Aujourd’hui" in a narrow day column wrap and shrink a little (English unchanged) */
+:root:not([lang="en"]) .v-autopost .ap-day__name{white-space:normal;overflow-wrap:anywhere;hyphens:auto;font-size:.75rem;line-height:1.1;letter-spacing:0;text-align:center;max-width:100%}

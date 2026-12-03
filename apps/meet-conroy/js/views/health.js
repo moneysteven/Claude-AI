@@ -136,7 +136,7 @@ export async function healthPDF(report, biz = business.active()) {
   return makePDF({
     business: biz, sample, kind: 'Business health check', date: fmtDate(report.ran || jaToday(), { day: 'numeric', month: 'short', year: 'numeric' }),
     title: head.sentence,
-    subtitle: `${biz.name} · checked ${fmtDate(report.ran || jaToday(), { weekday: 'long', day: 'numeric', month: 'long' })}`,
+    subtitle: `${biz.name} · ${t('checked {date}', { date: fmtDate(report.ran || jaToday(), { weekday: 'long', day: 'numeric', month: 'long' }) })}`,
     meta: sample ? ['Sample data', 'Made by Conroy'] : ['From your answers', 'Made by Conroy'],
     blocks: [
       { score: { value: report.score, of: 100, label: 'Your score', verdict: sample ? 'Good, with room to grow' : head.verdict,
@@ -411,7 +411,7 @@ export async function mount(root, ctx) {
             <div class="hc-score__text">
               <h2 class="eyebrow eyebrow--gold" id="hc-score-h">Your score</h2>
               <p class="hc-score__verdict">${esc(hd.verdict)}</p>
-              <p class="small muted">Checked ${esc(fmtLong(ran))}. ${sample ? 'A sample score from demo data.' : 'From your answers.'}</p>
+              <p class="small muted">${esc(sample ? t('Checked {date}. A sample score from demo data.', { date: fmtLong(ran) }) : t('Checked {date}. From your answers.', { date: fmtLong(ran) }))}</p>
               <ul class="hc-score__facts" role="list">
                 <li><span class="pill pill--success">${icon('check', { stroke: 2.6 })}Strongest</span><span>${esc(strongest.name)} <b class="tnum">${strongest.score}</b></span></li>
                 <li><span class="pill pill--warn">${icon('target')}Start here</span><span>${esc(lowest.name)} <b class="tnum">${lowest.score}</b></span></li>
@@ -460,7 +460,7 @@ export async function mount(root, ctx) {
         </section>
         ${R.answers ? `
         <details class="card hc-told hc-in" style="--i:3">
-          <summary class="hc-told__sum"><span class="icon-tile">${icon('chat')}</span><span class="hc-told__t"><strong>What you told me</strong><span class="small muted">${R.answers.length} answers · ${esc(fmtLong(ran))}</span></span>${icon('chevron-down', { cls: 'hc-told__chev' })}</summary>
+          <summary class="hc-told__sum"><span class="icon-tile">${icon('chat')}</span><span class="hc-told__t"><strong>What you told me</strong><span class="small muted"><span>${R.answers.length} answers</span> · <span>${esc(fmtLong(ran))}</span></span></span>${icon('chevron-down', { cls: 'hc-told__chev' })}</summary>
           <ul class="hc-told__list" role="list">${R.answers.map(a => `<li><span class="hc-told__q">${esc(a.q)}</span><span class="hc-told__a${a.points < 50 ? ' is-low' : a.points === 100 ? ' is-top' : ''}">${esc(a.a)}</span></li>`).join('')}</ul>
         </details>` : ''}
       </div>`;

@@ -4,8 +4,10 @@ A working, installable web app (PWA) prototype of Meet Conroy, built from `MASTE
 Plain HTML, CSS and JavaScript modules. No build step, no framework, no CDN: everything it needs is in this folder
 (Google Fonts is the one outside request).
 
-**Everything in it is demo data** for a made-up business, Tasha's Beauty Salon. Every number, client and file is
-labelled sample. The 8% seller fee and the US$9 minimum product price are not changed anywhere.
+**The built-in business is demo data**: a made-up salon, Tasha's Beauty Salon. Every number, client and file of it is
+labelled sample. A person can also add their own business in Welcome (or Account › Add another business); its screens
+start empty and fill with what they make, on this device only. The 8% seller fee and the US$9 minimum product price are
+not changed anywhere.
 
 ## Run it
 
@@ -26,8 +28,8 @@ Tabs: **Home · Conroy · Create · Library · Tools** (a sidebar on screens 102
 Every route is listed in `content/app.json` and `js/app.js` (`ROUTES`).
 
 Every Download button makes a real file on the device: PNG, JPG, MP4, PDF, CSV, vCard, SVG, TXT, Markdown and ZIP.
-PDFs (jsPDF), ZIPs (JSZip) and QR codes (qrcode-generator) are made on the phone; those libraries are in `vendor/`
-and load only when first needed.
+PDFs (jsPDF), ZIPs (JSZip) and QR codes (qrcode-generator, drawn in any style by `js/qr-art.js` and read back with
+jsQR to check they scan) are made on the phone; those libraries are in `vendor/` and load only when first needed.
 
 ## Change things
 
@@ -41,6 +43,12 @@ and load only when first needed.
 | The Conroy mark (living logo) | `js/orb.js` |
 | The launch | `js/launch.js` and the `.launch` block in `index.html` |
 | File making and saving | `js/downloads.js` |
+| The businesses (the sample salon, the person's own, Remove business: keep or delete everything) | `js/business.js` |
+| Conroy's Brain (what Conroy remembers, past conversations, what it is processing) | `js/brain.js`; screen `js/views/brain.js` |
+| The Studio style prompt behind every generation | `content/house-style.md`, then `node tools/build_house_style.js` (writes `js/house-style.js`) |
+| Languages (20) | `js/i18n.js`; one dictionary per language in `js/i18n/<code>.js` (see "Check it") |
+| The background colour a person picks | `js/ground.js` (with the colour circle, `js/color-wheel.js`) |
+| Face ID / fingerprint unlock | `js/unlock.js` |
 
 ### Swap the media
 
@@ -57,8 +65,19 @@ node tools/qa.js          # every route at 375, 768 and 1440 px; must end with "
 node tools/shot.js home   # one screenshot
 ```
 
-QA checks the console, sideways scroll, alt text, button names, 44 px tap targets, the launch, and that every
-Download button gives a real, non-empty file. Screenshots go to `qa/` (not committed).
+QA checks the console, sideways scroll, alt text, button names, 44 px tap targets, the launch, that every
+Download button gives a real, non-empty file, the word rule (never "free"), tap-to-screen speed, the background
+colours' contrast, onboarding, Account, Arabic (right to left), Face ID / fingerprint, QR codes that scan, the
+Business Card, the Storefront and the dictionaries. A full run takes about 15 minutes. Screenshots go to `qa/`
+(not committed).
+
+After changing any words on screen:
+
+```bash
+node tools/extract_strings.js            # every English string → content/strings.en.json
+node tools/dict_chunks.js <code> <dir>   # the new strings for one language, in chunks to translate (then --build)
+node tools/build_dict.js --all --check   # every language covers every string, keeps {placeholders}, never "free"
+```
 
 ## Deploy
 
@@ -85,12 +104,15 @@ the manifest or the service worker) and prints the `files` map. Publish it as a 
 ```
 index.html  manifest.webmanifest  sw.js
 css/        tokens, base, components, views/<route>.css
-js/         app (router), ui, orb, launch, downloads, data, icons, views/<route>.js
-vendor/     jspdf, jszip, qrcode-generator (with licences)
+js/         app (router), ui, orb, launch, downloads, data, icons, business, brain, ai, house-style, i18n (+ i18n/<code>.js),
+            ground, color, color-wheel, made, purge, qr-art, qr-loader, unlock, views/<route>.js
+vendor/     jspdf, jszip, qrcode-generator, jsqr (with licences)
 assets/     brand/, icons/, img/, video/
-content/    app.json
-docs/       VIEW-CONTRACT.md, kit.html
-tools/      qa.js, shot.js, build_preview.py, make_brand.py, make_media.sh, render_samples.js, optimize_images.py
+content/    app.json, house-style.md (the Studio style prompt), strings.en.json (every English UI string)
+docs/       VIEW-CONTRACT.md, CHANGES-2026-12-03.md, kit.html
+tools/      qa.js, shot.js, navbench.js, unlock_test.js, extract_strings.js, dict_chunks.js, build_dict.js,
+            build_house_style.js, fixtures.js, build_preview.py, make_brand.py, make_media.sh, render_samples.js,
+            optimize_images.py
 brand/      the owner's logo (original copy)
 _source/    the logo and the sources for the sample media (not shipped)
 ```

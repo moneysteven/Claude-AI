@@ -259,7 +259,7 @@ export async function mount(root, ctx) {
       <ul class="list tls__list" role="list">
         ${L.rows.map(r => `<li class="list-row tls__row">
           <span class="icon-tile tls__ic${r.type === 'Expense' ? ' is-out' : ''}">${icon(r.type === 'Expense' ? 'bag' : 'money')}</span>
-          <span class="list-row__body"><span class="list-row__title">${esc(r.what)}</span><span class="list-row__sub">${esc(relDay(r.date))}${r.who ? ` · ${esc(r.who)}` : ''} · ${esc(r.pay)}</span></span>
+          <span class="list-row__body"><span class="list-row__title">${esc(r.what)}</span><span class="list-row__sub"><span>${esc(relDay(r.date))}</span>${r.who ? ` · <span>${esc(r.who)}</span>` : ''} · <span>${esc(r.pay)}</span></span></span>
           <span class="list-row__trail tls__amt tnum${r.type === 'Expense' ? ' is-out' : ''}">${r.type === 'Expense' ? '−' : '+'}${jmd(r.amount)}</span></li>`).join('')}
       </ul>
       <p class="small muted">Receipt photos download with the log once you add them. There are none in this demo.</p>`;

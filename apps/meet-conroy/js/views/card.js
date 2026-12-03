@@ -6,7 +6,7 @@
 // 2100 × 1200 px = 3.5 × 2 in at 600 dpi), a print PDF and a vCard. The sample salon also shows its live opening hours.
 // The one orchestrated moment: the card rises onto its plinth, tilts in, and a gold glint sweeps across it.
 // Exports cardDetails(biz), cardDesign(biz), renderCard(opts), cardPNG(opts), cardVCF(details) for the Tools grid.
-import { DEMO, openNow, jaParts, fmtTime, DAY_NAMES, DAY_ORDER } from '../data.js';
+import { DEMO, openNow, jaParts, timeIn, dayName, DAY_NAMES, DAY_ORDER } from '../data.js';
 import { vcard, canvasToBlob, slug, loadJsPDF, qrSVG } from '../downloads.js';
 import { store, esc, icon, dlButton, bindDownload, openDownloadSheet, toast, haptic, fitDisplay, isDesktop } from '../ui.js';
 import { colorWheel } from '../color-wheel.js';
@@ -319,7 +319,7 @@ export async function mount(root, ctx) {
   let design = cardDesign(biz);
   const artReady = loadArt();
   const todayKey = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][jaParts().wd];
-  const hoursTxt = k => ((DEMO.hours[k] || []).length ? DEMO.hours[k].map(([a, b]) => `${fmtTime(a)} – ${fmtTime(b)}`).join(', ') : 'Closed');
+  const hoursTxt = k => ((DEMO.hours[k] || []).length ? DEMO.hours[k].map(([a, b]) => `${timeIn(a)} – ${timeIn(b)}`).join(', ') : 'Closed');
   const layoutGlyph = id => ({
     editorial: '<svg viewBox="0 0 56 32" width="56" height="32" aria-hidden="true" focusable="false"><rect x="1" y="1" width="54" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="36" y="1" width="19" height="30" rx="0" fill="currentColor" opacity=".28"/><rect x="40.5" y="9" width="10" height="10" rx="1.5" fill="currentColor"/><rect x="6" y="8" width="22" height="4" rx="1" fill="currentColor"/><rect x="6" y="15" width="14" height="2" rx="1" fill="currentColor" opacity=".6"/><rect x="6" y="23" width="18" height="2" rx="1" fill="currentColor" opacity=".6"/></svg>',
     bold: '<svg viewBox="0 0 56 32" width="56" height="32" aria-hidden="true" focusable="false"><rect x="1" y="1" width="54" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1 19h54v9a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3Z" fill="currentColor" opacity=".45"/><rect x="6" y="6" width="28" height="5.5" rx="1" fill="currentColor"/><rect x="6" y="13" width="20" height="3" rx="1" fill="currentColor" opacity=".7"/><rect x="40" y="12" width="11" height="11" rx="1.5" fill="currentColor"/><rect x="6" y="23" width="16" height="2" rx="1" fill="currentColor" opacity=".9"/></svg>',
@@ -406,8 +406,13 @@ export async function mount(root, ctx) {
     const tick = () => {
       const s = openNow(DEMO.hours), p = jaParts();
       live.className = `pill ${s.open ? 'pill--success pill--live' : 'pill--quiet bc-closed'}`;
-      if (liveT.textContent !== s.label) liveT.textContent = s.label;
-      clock.textContent = fmtTime(p.time);
+      const label = s.open ? t('Open now · closes {time}', { time: timeIn(s.at) })
+        : !s.at ? t('Closed')
+          : s.next === 'tomorrow' ? t('Closed · opens tomorrow {time}', { time: timeIn(s.at) })
+            : s.next ? t('Closed · opens {day} {time}', { day: dayName(s.next), time: timeIn(s.at) })
+              : t('Closed · opens {time}', { time: timeIn(s.at) });
+      if (liveT.textContent !== label) liveT.textContent = label;
+      clock.textContent = timeIn(p.time);
     };
     tick(); const tm = setInterval(tick, 20000); ctx.onCleanup(() => clearInterval(tm));
   }

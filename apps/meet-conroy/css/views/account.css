@@ -360,3 +360,6 @@ body.day .acc-sheet .acc-rm__choice{background:var(--char-3)}
 .v-account .acc-biz--kept{background:transparent;border:1.5px dashed var(--line-strong);box-shadow:none}
 .v-account .acc-biz--kept .acc-biz__mono{box-shadow:inset 0 0 0 2px var(--line-strong);background:var(--char-2);color:var(--muted)}
 .v-account .acc-biz--kept .acc-biz__acts{border-top-style:dashed}
+
+/* other languages: the business summary runs longer than English; give it room before it is cut */
+:root:not([lang="en"]) .v-account .acc-biz__sum{-webkit-line-clamp:4}
