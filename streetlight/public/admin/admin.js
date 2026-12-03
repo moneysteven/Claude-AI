@@ -455,26 +455,48 @@
         { foot: "Each date shows as a card, with a countdown to the next one. Past dates hide by themselves." });
   }
 
+  /* ---------- The week at a glance: each day drawn on a line from 6am to 6am ---------- */
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+  function daySummary(d) {
+    var w = H.windowFor(C.hours, d);
+    if (!w) return "Closed";
+    return cap(H.hm(w.o) + " to " + H.hm(w.c)) + (w.k < w.c ? '<span class="hk">, kitchen until ' + H.hm(w.k) + "</span>" : "");
+  }
+  function dayBar(d) {
+    var w = H.windowFor(C.hours, d);
+    var pct = function (m) { return Math.max(0, Math.min(100, (m - 360) / 14.4)); };
+    var span = function (cls, a, b) { return '<span class="' + cls + '" style="left:' + a.toFixed(2) + "%;width:" + Math.max(0, b - a).toFixed(2) + '%"></span>'; };
+    return '<div class="hbar" aria-hidden="true">' + (w ? span("hb-open", pct(w.o), pct(w.c)) + span("hb-kit", pct(w.o), pct(w.k)) : "") + "</div>";
+  }
+  function dayRow(d) {
+    var h = C.hours[d], today = H.serviceDay(C, nowV()).wd === d;
+    return '<div class="row hrow' + (h ? "" : " off") + '" data-day="' + d + '">' +
+      '<div class="hday"><div class="t">' + H.DAYS[d] + (today ? ' <span class="htoday">Today</span>' : "") + '</div><div class="s hsum">' + daySummary(d) + "</div></div>" +
+      dayBar(d) +
+      (h ? '<div class="hchips">' + [["open", "Opens"], ["close", "Closes"], ["kitchen", "Kitchen"]].map(function (k) {
+        return '<label class="tp"><span>' + k[1] + '</span><input type="time" class="tchip" data-bind="hours" data-d="' + d + '" data-k="' + k[0] + '" value="' + esc(h[k[0]]) + '" aria-label="' + H.DAYS[d] + " " + (k[0] === "kitchen" ? "kitchen closes" : k[1].toLowerCase()) + '"></label>';
+      }).join("") + "</div>" : '<div class="hchips hclosed">Closed all day</div>') +
+      '<span class="switch"><input type="checkbox" data-act="day-open" data-d="' + d + '"' + (h ? " checked" : "") + ' aria-label="Open on ' + H.DAYS[d] + '"><span></span></span></div>';
+  }
+
   VIEWS.hours = function () {
     var today = nowV().date, nt = C.notice;
+    var axis = '<div class="row haxis" aria-hidden="true"><span></span><div class="hax"><span>6am</span><span>Noon</span><span>6pm</span><span>Midnight</span><span>6am</span></div></div>';
+    var legend = '<span class="hlegend"><i class="hl-k"></i>Kitchen open<i class="hl-o"></i>Bar only</span>';
     return head("Hours", "Opening times, closures and the notice across the top of the website.", saveState()) +
-      group("Every week", [1, 2, 3, 4, 5, 6, 0].map(function (d) {
-        var h = C.hours[d];
-        return '<div class="row hours-row"><div class="day">' + H.DAYS[d] + "</div>" +
-          (h ? '<div class="times">' + [["open", "Opens"], ["close", "Closes"], ["kitchen", "Kitchen closes"]].map(function (k) {
-            return "<label>" + k[1] + ' <input type="time" class="inp inp-time" data-bind="hours" data-d="' + d + '" data-k="' + k[0] + '" value="' + esc(h[k[0]]) + '"></label>';
-          }).join("") + "</div>" : '<div class="closed">Closed all day</div>') +
-          '<span class="switch"><input type="checkbox" data-act="day-open" data-d="' + d + '"' + (h ? " checked" : "") + ' aria-label="Open on ' + H.DAYS[d] + '"><span></span></span></div>';
-      }).join(""), { foot: "A closing time earlier than the opening time means after midnight. Online booking stops an hour before the kitchen closes." }) +
+      group("Every week", axis + [1, 2, 3, 4, 5, 6, 0].map(dayRow).join(""),
+        { right: legend, foot: "A closing time earlier than the opening time means after midnight. Online booking stops an hour before the kitchen closes." }) +
       group("Closed dates", C.closedDates.map(function (c) {
-        return '<div class="row' + (c.date < today ? " off" : "") + '"><div class="grow"><div class="t">' + esc(H.longDate(c.date)) + (c.date < today ? " (past)" : "") + '</div><div class="s">' + esc(c.note || "No reason given") + "</div></div>" +
+        var p = c.date.split("-");
+        return '<div class="row' + (c.date < today ? " off" : "") + '"><span class="cal" aria-hidden="true"><span>' + MONTHS[+p[1] - 1] + "</span><b>" + (+p[2]) + "</b></span>" + '<div class="grow"><div class="t">' + esc(H.longDate(c.date)) + (c.date < today ? " (past)" : "") + '</div><div class="s">' + esc(c.note || "No reason given") + "</div></div>" +
           '<button class="btn btn-sm btn-danger" type="button" data-act="closed-del" data-date="' + esc(c.date) + '">Remove</button></div>';
       }).join("") +
-        '<div class="row"><input type="date" class="inp" id="cd-date" min="' + today + '" aria-label="Date to close" style="max-width:170px"><input class="inp" id="cd-note" placeholder="Reason, for example Christmas Day" maxlength="80" aria-label="Reason"><button class="btn btn-sm btn-primary" type="button" data-act="closed-add">Add</button></div>',
+        '<div class="row cd-add"><input type="date" class="tchip tdate" id="cd-date" min="' + today + '" aria-label="Date to close"><input class="inp inp-soft" id="cd-note" placeholder="Reason, for example Christmas Day" maxlength="80" aria-label="Reason"><button class="btn btn-sm btn-primary" type="button" data-act="closed-add">Add</button></div>',
         { foot: "Guests can’t book on these dates, and the website shows you as closed." }) +
       group("Notice banner",
         frow("Message", '<input class="inp-r" id="{id}" data-bind="notice.text" value="' + esc(nt.text) + '" maxlength="200" placeholder="Nothing showing">') +
-        frow("Show until", '<input type="date" class="inp-r" id="{id}" data-bind="notice.until" value="' + esc(nt.until) + '">'),
+        frow("Show until", '<input type="date" class="tchip tdate end" id="{id}" data-bind="notice.until" value="' + esc(nt.until) + '">'),
         { foot: '<span class="ribbon-preview" id="notice-preview" style="display:block">' + esc(nt.text || "No notice is showing on the website.") + "</span>" });
   };
 
@@ -833,8 +855,11 @@
     }
     if (bind === "menu-note") { C.menu[ui.menuCat].note = el.value; return save("menu"); }
     if (bind === "hours") {
-      var h = C.hours[+el.getAttribute("data-d")];
-      if (h && el.value) { h[el.getAttribute("data-k")] = el.value; save("hours"); }
+      var hd = +el.getAttribute("data-d"), h = C.hours[hd], hr = el.closest(".hrow");
+      if (h && el.value) {
+        h[el.getAttribute("data-k")] = el.value; save("hours");
+        if (hr) { $(".hsum", hr).innerHTML = daySummary(hd); $(".hbar", hr).outerHTML = dayBar(hd); }
+      }
       return;
     }
     if (bind === "festive-date") {
