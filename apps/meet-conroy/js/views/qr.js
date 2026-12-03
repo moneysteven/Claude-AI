@@ -1,9 +1,12 @@
 // #qr · the QR studio (CHANGES 3). Owned by the tools builder. Contract: docs/VIEW-CONTRACT.md. CSS: css/views/qr.css (.v-qr).
 // "Make any QR you can imagine": eight things a code can open (WhatsApp, link, contact card, Wi-Fi, phone, email, text,
 // payment link), then shapes, colours (every one through the colour circle, kept scannable), a logo, a frame with words.
-// After each change the code is decoded with jsQR: "Scans well", or "Hard to scan…" with a one-tap "Make it scan".
-// "Surprise me" rolls a fresh Studio-style look (and only keeps one that scans). Real downloads: PNG 512–4096 px, SVG,
-// and a printable PDF sign. The design is kept per business (js/qr-art.js), so the Business Card and Tools use it too.
+// After each change the code is decoded with jsQR straight on (at full size and at 640 px): "Scans well", or "Hard to
+// scan…" with a one-tap "Make it scan" (the nearest design that does scan), and Download waits until it scans. Every
+// file is decoded again just before it is saved (the PNG, the SVG and the picture on the PDF sign). Eye centres that do
+// not scan inside the chosen eye frame are greyed out (art.EYE_COMPAT). "Surprise me" shows a fresh Studio-style look
+// at once, checks it after it is on screen, and swaps in the next one only if it would not scan. Real downloads: PNG
+// 512–4096 px, SVG, and a printable PDF sign. The design is kept per business (js/qr-art.js), so the Business Card and Tools use it too.
 // The one orchestrated moment: the gold viewfinder opens, a scan beam sweeps down and the code resolves under it.
 // Exports loadState(biz) and qrValue(st) for the Tools grid.
 import { DEMO } from '../data.js';
@@ -66,8 +69,6 @@ export function qrValue(st) {
   });
 }
 
-/* eye frames and centres that read well together (the "Make it scan" fix keeps the person's frame) */
-const PAIRS = { square: ['square', 'rounded'], rounded: ['rounded', 'circle', 'square', 'leaf'], circle: ['circle', 'rounded', 'diamond', 'leaf'], leaf: ['leaf', 'rounded', 'circle'], bevel: ['rounded', 'circle', 'leaf', 'diamond'] };
 const behindOf = s => (s.transparent ? (s.look === 'light' ? '#0C0D13' : '#FFFFFF') : s.bg);
 const host = v => String(v || '').replace(/^https?:\/\//i, '').replace(/\/$/, '');
 
@@ -109,7 +110,7 @@ export async function mount(root, ctx) {
       + `<a class="qr-store" href="#store">${icon('store')}<span>Make a payment link in your Storefront</span>${icon('arrow-right')}</a>`,
   };
 
-  const tiles = (g, list, cur, glyph) => list.map(o => `<button type="button" class="qr-tile" role="radio" data-g="${g}" data-v="${o.id}" aria-checked="${o.id === cur}" tabindex="${o.id === cur ? 0 : -1}"><span class="qr-tile__g">${glyph(o.id)}</span><span class="qr-tile__l">${o.label}</span></button>`).join('');
+  const tiles = (g, list, cur, glyph, off = () => false) => list.map(o => `<button type="button" class="qr-tile" role="radio" data-g="${g}" data-v="${o.id}" aria-checked="${o.id === cur}" tabindex="${o.id === cur ? 0 : -1}"${off(o.id) ? ' aria-disabled="true"' : ''}><span class="qr-tile__g">${glyph(o.id)}</span><span class="qr-tile__l">${o.label}</span></button>`).join('');
   const logoGlyph = id => ({
     none: '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 22.5 22.5 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     monogram: `<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false" translate="no"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="16" y="16.5" text-anchor="middle" dominant-baseline="central" font-family="Cinzel, Georgia, serif" font-weight="800" font-size="${mono.length > 1 ? 10.5 : 13}" fill="currentColor">${esc(mono)}</text></svg>`,
@@ -172,7 +173,8 @@ export async function mount(root, ctx) {
         <div class="tab-panel qr-dp" role="tabpanel" id="qr-dp-shapes" aria-labelledby="qr-dt-shapes" tabindex="0">
           <div class="qr-opt"><span class="label" id="qr-dots-l">Dots</span><div class="qr-tiles" role="radiogroup" aria-labelledby="qr-dots-l">${tiles('dots', art.DOT_SHAPES, style.dots, id => art.glyph('dots', id))}</div></div>
           <div class="qr-opt"><span class="label" id="qr-ef-l">Eye frames</span><div class="qr-tiles" role="radiogroup" aria-labelledby="qr-ef-l">${tiles('eyeFrame', art.EYE_FRAMES, style.eyeFrame, id => art.glyph('eyeFrame', id))}</div></div>
-          <div class="qr-opt"><span class="label" id="qr-eb-l">Eye centres</span><div class="qr-tiles" role="radiogroup" aria-labelledby="qr-eb-l">${tiles('eyeBall', art.EYE_BALLS, style.eyeBall, id => art.glyph('eyeBall', id))}</div></div>
+          <div class="qr-opt"><span class="label" id="qr-eb-l">Eye centres</span><div class="qr-tiles" role="radiogroup" aria-labelledby="qr-eb-l" aria-describedby="qr-eb-s" data-balls>${tiles('eyeBall', art.EYE_BALLS, style.eyeBall, id => art.glyph('eyeBall', id, style.eyeFrame), id => !art.ballFits(style.eyeFrame, id))}</div>
+            <p class="hint qr-hint" id="qr-eb-s" data-ball-hint>Each eye frame has the centres that scan inside it. The others are greyed out.</p></div>
           ${range('corner', 'Rounded corners', 0, 100, 1, Math.round(style.corner * 100))}
           ${range('margin', 'Clear border', 0, 8, 1, style.margin)}
           <p class="hint qr-hint">Scanners need a clear border around the code. 3 or more is safest.</p>
@@ -192,7 +194,7 @@ export async function mount(root, ctx) {
           <div class="qr-opt"><span class="label" id="qr-lg-l">In the middle</span><div class="qr-tiles qr-tiles--logo" role="radiogroup" aria-labelledby="qr-lg-l">${tiles('logo', art.LOGOS, style.logo.kind, logoGlyph)}</div></div>
           <input type="file" accept="image/*" data-file hidden aria-label="Choose a picture">
           <div class="field" data-when="monogram"><label class="label" for="qr-mono">Letters</label>
-            <input class="input qr-mono" id="qr-mono" data-logo-text maxlength="3" autocomplete="off" spellcheck="false" value="${esc(style.logo.text)}" placeholder="${esc(mono)}" translate="no">
+            <span class="qr-mono-keep" translate="no"><input class="input qr-mono" id="qr-mono" data-logo-text maxlength="3" autocomplete="off" spellcheck="false" value="${esc(style.logo.text)}" placeholder="${esc(mono)}"></span>
             <span class="hint">Up to 3 letters. Empty uses your business initials.</span></div>
           <div class="qr-pick" data-when="image"><button class="btn btn--ghost btn--sm" type="button" data-choose>${icon('image')}<span>Choose a picture</span></button><span class="hint">Your picture stays on this phone.</span></div>
           <div data-when="any">
@@ -219,9 +221,10 @@ export async function mount(root, ctx) {
           ${seg('size', 'Picture size', art.SIZES.map(n => ({ id: String(n), label: `${n} px` })), String(st.size)).replace('aria-label="Picture size"', 'aria-labelledby="qr-size-l"')}
           <span class="hint" data-size-hint></span></div>
         <div class="qr-actions">
-          <button class="btn btn--gold btn--lg btn--block qr-dl" type="button">${icon('download')}<span>Download</span><span class="dl__tag">PNG · SVG · PDF</span></button>
+          <button class="btn btn--gold btn--lg btn--block qr-dl" type="button" aria-describedby="qr-dl-s">${icon('download')}<span>Download</span><span class="dl__tag">PNG · SVG · PDF</span></button>
           <button class="btn btn--ghost btn--lg qr-copy" type="button">${icon('copy')}<span>Copy what it opens</span></button>
         </div>
+        <p class="hint qr-dl-s" id="qr-dl-s" data-dl-hint hidden>Make it scan first, then download. Every file is checked before it is saved.</p>
         <p class="trust">${icon('shield')}<span>Made on your phone · Works offline · Test it with your camera</span></p>
       </section>
     </div>
@@ -236,13 +239,18 @@ export async function mount(root, ctx) {
   fitDisplay($('.qr-title'));
 
   /* ---------------------------------------------------------------- radio groups (tiles, segments, types): arrows move + select */
-  function radios(group, pick) {
+  function radios(group, pick, blocked) {
     const list = [...group.querySelectorAll('[role="radio"]')];
+    const off = r => r.getAttribute('aria-disabled') === 'true';
     list.forEach((r, i) => {
-      on(r, 'click', () => pick(r));
+      on(r, 'click', () => (off(r) ? blocked?.(r) : pick(r)));
       on(r, 'keydown', e => {
-        const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
-        e.preventDefault(); const n = list[(i + (document.dir === 'rtl' && /Left|Right/.test(e.key) ? -d : d) + list.length) % list.length]; n.focus(); pick(n);
+        const d0 = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d0) return;
+        e.preventDefault();
+        const d = document.dir === 'rtl' && /Left|Right/.test(e.key) ? -d0 : d0;
+        let j = i, n = null;
+        for (let k = 0; k < list.length; k++) { j = (j + d + list.length) % list.length; if (!off(list[j])) { n = list[j]; break; } }
+        if (n) { n.focus(); pick(n); }
       });
     });
   }
@@ -302,17 +310,24 @@ export async function mount(root, ctx) {
     scanEl.querySelector('.qr-scan__ic').innerHTML = state === 'ok' ? icon('check', { size: 16, stroke: 2.6 }) : state === 'bad' ? icon('alert', { size: 16 }) : '';
     fixBtn.hidden = state !== 'bad';
     mini.dataset.state = state;
+    const bad = state === 'bad';
+    if (bad) dlBtn.setAttribute('aria-disabled', 'true'); else dlBtn.removeAttribute('aria-disabled');
+    $('[data-dl-hint]').hidden = !bad;
   }
   function scheduleScan() { clearTimeout(scanT); scanEl.classList.add('is-busy'); scanT = setTimeout(runScan, 240); }
+  /** strict: the code as it is saved (1024 px), read straight on at full size and at 640 px, must give back the exact text */
   async function scans(text, s, lab) {
-    const c = await art.renderQR({ text, style: s, size: 600, format: 'canvas', label: lab });
+    const c = await art.renderQR({ text, style: s, size: 1024, format: 'canvas', label: lab });
     return (await art.scanCheck(c, { expect: text, background: behindOf(s) })).ok;
   }
+  const labelOf = s => s.frame.text.trim() || art.cta(st.kind);
+  const afterPaint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
   async function runScan() {
-    const my = ++scanSeq, snap = current; if (!snap) return;
+    const my = ++scanSeq, snap = current; if (!snap) return false;
     let ok = false; try { ok = await scans(snap.value, snap.style, snap.label); } catch (e) { ok = false; }
-    if (my !== scanSeq || snap !== current) return;
+    if (my !== scanSeq || snap !== current) return null;
     setScan(ok ? 'ok' : 'bad');
+    return ok;
   }
 
   /* ---------------------------------------------------------------- applying a design (from a control, a look, Surprise, the fix) */
@@ -322,7 +337,20 @@ export async function mount(root, ctx) {
     persistStyle();
     if (sync) syncControls({ wheels: true, rebuild: lookBefore !== style.look });
     else syncVisibility();
-    if (now) { clearTimeout(renderT); render({ scan, swap }); } else soon({ scan, swap });
+    syncBalls();
+    if (now) { clearTimeout(renderT); return render({ scan, swap }); }
+    soon({ scan, swap }); return Promise.resolve();
+  }
+  /* eye centres: only the ones that scan inside the chosen eye frame can be picked; their pictures follow the frame */
+  let ballsFrame = style.eyeFrame;
+  function syncBalls() {
+    const g = $('[data-balls]'); if (!g) return;
+    const redraw = ballsFrame !== style.eyeFrame; ballsFrame = style.eyeFrame;
+    g.querySelectorAll('[data-v]').forEach(b => {
+      const id = b.dataset.v;
+      if (art.ballFits(style.eyeFrame, id)) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true');
+      if (redraw) b.querySelector('.qr-tile__g').innerHTML = art.glyph('eyeBall', id, style.eyeFrame);
+    });
   }
   const patch = (p, o) => setStyle({ ...style, ...p }, o);
 
@@ -341,13 +369,20 @@ export async function mount(root, ctx) {
 
   /* ---------------------------------------------------------------- design tabs + controls */
   wireTabs($('.qr-dtabs'));
+  const ballName = id => t(art.EYE_BALLS.find(o => o.id === id)?.label || id);
   $$('.qr-tiles').forEach(g => radios(g, r => {
     const k = r.dataset.g, v = r.dataset.v;
     if (k === 'logo') return pickLogo(v);
     if (k === 'frame') return setStyle({ ...style, frame: { ...style.frame, kind: v } }, { now: true }), check(g, v);
     check(g, v); haptic(5);
-    if (k === 'eyeFrame' && PAIRS[v] && !PAIRS[v].includes(style.eyeBall)) { /* keep their centre: the scan check says if it is risky */ }
+    const ballBefore = style.eyeBall;
     patch({ [k]: v }, { now: true });
+    if (k === 'eyeFrame' && style.eyeBall !== ballBefore) {
+      check($('[data-balls]'), style.eyeBall);
+      toast(t('Eye centres changed to {shape}, so it still scans.', { shape: ballName(style.eyeBall) }), { icon: 'info' });
+    }
+  }, () => {
+    toast(t('That centre does not scan inside this eye frame. Pick another eye frame to use it.'), { icon: 'info' });
   }));
   const OUT = {
     corner: v => `${v}%`, margin: v => String(v), logo: v => `${v}%`, angle: v => `${v}°`,
@@ -500,15 +535,23 @@ export async function mount(root, ctx) {
     surpriseBtn.dataset.busy = '1'; haptic(8);
     if (!ctx.reduceMotion) { qp.classList.remove('is-shuffle'); void qp.offsetWidth; qp.classList.add('is-shuffle'); }
     try {
-      const o = qrValue(st); let pick = null;
-      for (let i = 0; i < 6; i++) {
-        const cand = art.surprise(style, biz);
-        pick = pick || cand;
-        if (o.error) break;
-        let ok = false; try { ok = await scans(o.value, cand, cand.frame.text.trim() || art.cta(st.kind)); } catch (e) {}
-        if (ok) { pick = cand; break; }
+      // show the new look straight away; check it once it is on screen; swap in another only if it would not scan
+      const shown = art.surprise(style, biz);
+      setScan('checking');
+      await setStyle(shown, { now: true, sync: true, scan: false });
+      if (!current) return;
+      await afterPaint();
+      const ok = await runScan();
+      if (ok !== false || !root.isConnected) return;
+      const o = qrValue(st), tries = [];
+      for (let i = 0; i < 8; i++) tries.push(art.surprise(shown, biz));
+      tries.push(...art.scanFixes(shown));
+      for (const cand of tries) {
+        const c = art.normalizeStyle(cand);
+        let good = false; try { good = await scans(o.value, c, labelOf(c)); } catch (e) {}
+        if (!root.isConnected) return;
+        if (good) { await setStyle(c, { now: true, sync: true, scan: false, swap: false }); scanSeq++; setScan('ok'); return; }
       }
-      setStyle(pick, { now: true, sync: true });
     } finally { delete surpriseBtn.dataset.busy; }
   });
   on($('[data-studio]'), 'click', () => openStudioStyleSheet());
@@ -516,16 +559,15 @@ export async function mount(root, ctx) {
   on(fixBtn, 'click', async () => {
     if (!current || fixBtn.dataset.busy) return;
     fixBtn.dataset.busy = '1';
-    const s0 = art.normalizeStyle(style), text = current.value, lab = current.label;
-    const a = art.keepScannable(s0, 7); a.margin = Math.max(3, a.margin);
-    if (a.logo.kind !== 'none') a.logo = { ...a.logo, size: Math.min(a.logo.size, 0.16) };
-    if (PAIRS[a.eyeFrame] && !PAIRS[a.eyeFrame].includes(a.eyeBall)) a.eyeBall = PAIRS[a.eyeFrame][0];
-    const b = { ...a, gradient: { ...a.gradient, type: 'none' }, dots: ['stars', 'diamond', 'bars'].includes(a.dots) ? 'rounded' : a.dots, eyeBall: PAIRS[a.eyeFrame]?.[0] || 'rounded' };
-    const c = { ...art.applyPreset(b, looks[0].style), logo: { ...b.logo, size: Math.min(b.logo.size, 0.14) } };
+    const text = current.value, lab = current.label;
+    // the nearest designs that keep the most of theirs: contrast + room, then plainer dots, then rounded eyes, then classic
+    const fixes = art.scanFixes(style);
     let done = null;
-    for (const cand of [a, b, c]) { let ok = false; try { ok = await scans(text, cand, lab); } catch (e) {} if (ok) { done = cand; break; } }
+    for (const cand of fixes) { let ok = false; try { ok = await scans(text, art.normalizeStyle(cand), lab); } catch (e) {} if (ok) { done = cand; break; } }
     delete fixBtn.dataset.busy;
-    setStyle(done || c, { now: true, sync: true });
+    if (!root.isConnected) return;
+    await setStyle(done || fixes[fixes.length - 1], { now: true, sync: true, scan: !done });
+    if (done) { scanSeq++; setScan('ok'); }
     toast(done ? t('Fixed. It scans well now.') : t('Still hard to scan. Try fewer words or a plainer look.'), { tone: done ? 'success' : 'default', icon: done ? undefined : 'info' });
   });
 
@@ -543,15 +585,29 @@ export async function mount(root, ctx) {
   };
   on(dlBtn, 'click', () => {
     if (!current) return;
-    const snap = current, size = st.size, kindLabel = t(TYPES.find(k => k.id === st.kind).label), name = `${slug(biz.name || 'meet-conroy')}-qr-${st.kind}`;
+    if (scanState === 'bad') {
+      toast(t('Make it scan first. Tap "Make it scan" and then download.'), { icon: 'alert' });
+      fixBtn.focus({ preventScroll: true }); fixBtn.scrollIntoView({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
+      return;
+    }
+    const snap = current, size = st.size, behind = behindOf(snap.style), kindLabel = t(TYPES.find(k => k.id === st.kind).label), name = `${slug(biz.name || 'meet-conroy')}-qr-${st.kind}`;
     const made = {};
     const pdfOpts = { name: biz.name, headline: snap.label, opens: snap.opens, contact: contactLine(), sample, business: biz };
     openDownloadSheet({
       title: `${t('QR code')} · ${kindLabel}`, subtitle: snap.opens,
       thumb: { src: svgURL(snap.svg), alt: t('Your QR code'), fit: 'contain' },
       formats: [
-        { id: 'png', label: `PNG · ${size} px`, ext: 'png', mime: 'image/png', filename: `${name}-${size}.png`, make: async () => (made.png = await art.renderQR({ text: snap.value, style: snap.style, size, format: 'png', label: snap.label })) },
-        { id: 'svg', label: 'SVG', ext: 'svg', mime: 'image/svg+xml', filename: `${name}.svg`, make: async () => (made.svg = new Blob([await art.renderQR({ text: snap.value, style: snap.style, size: 1024, format: 'svg', label: snap.label })], { type: 'image/svg+xml' })) },
+        // every file is decoded again before it is handed over (the PDF sign checks its own picture in art.renderQR)
+        { id: 'png', label: `PNG · ${size} px`, ext: 'png', mime: 'image/png', filename: `${name}-${size}.png`, make: async () => {
+          const blob = await art.renderQR({ text: snap.value, style: snap.style, size, format: 'png', label: snap.label });
+          await art.assertScans(blob, { expect: snap.value, background: behind, sizes: [Math.min(size, 2048), 640] });
+          return (made.png = blob);
+        } },
+        { id: 'svg', label: 'SVG', ext: 'svg', mime: 'image/svg+xml', filename: `${name}.svg`, make: async () => {
+          const svg = await art.renderQR({ text: snap.value, style: snap.style, size: 1024, format: 'svg', label: snap.label });
+          await art.assertScans(svg, { expect: snap.value, background: behind, sizes: [1024, 640] });
+          return (made.svg = new Blob([svg], { type: 'image/svg+xml' }));
+        } },
         { id: 'pdf', label: 'PDF sign', ext: 'pdf', mime: 'application/pdf', filename: `${name}-sign.pdf`, make: async () => (made.pdf = await art.renderQR({ text: snap.value, style: snap.style, format: 'pdf', label: snap.label, pdf: pdfOpts })) },
       ], defaultFormat: 'png',
       note: t('PNG for WhatsApp and posts. SVG stays sharp at any size. The PDF is a sign you can print.'),
@@ -594,7 +650,9 @@ export async function mount(root, ctx) {
   /* ---------------------------------------------------------------- first paint + the one orchestrated moment */
   buildWheels(); syncControls();
   await render();
-  presetThumbs();
+  // the look thumbnails sit below the fold: draw them when the phone is idle, after the code is on screen
+  const idle = window.requestIdleCallback ? (fn => requestIdleCallback(fn, { timeout: 900 })) : (fn => setTimeout(fn, 120));
+  idle(() => { if (root.isConnected) presetThumbs(); });
   if (ctx.reduceMotion) qp.classList.remove('is-pre');
   await ctx.launch;
   if (!root.isConnected) return;

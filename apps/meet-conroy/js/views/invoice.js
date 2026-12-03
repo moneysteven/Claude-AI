@@ -9,7 +9,7 @@
 // "Send on WhatsApp". Exports invoiceState(), invoicePDF() and invoiceFilename() for Tools and Library.
 import { DEMO, jaToday, addDays, daysBetween, fmtDate, money, lineTotal } from '../data.js';
 import { makePDF, docTheme, slug } from '../downloads.js';
-import { store, esc, icon, dlButton, bindDownload, openSheet, toast, announce, reduceMotion } from '../ui.js';
+import { store, esc, icon, dlButton, bindDownload, openSheet, toast, announce, reduceMotion, keepAsWritten } from '../ui.js';
 import * as business from '../business.js';
 import { docStyle, GOLD } from '../house-style.js';
 import { colorWheel } from '../color-wheel.js';
@@ -219,7 +219,7 @@ export async function mount(root, ctx) {
   const late = statusOf(st) === 'overdue' ? daysBetween(st.due, today) : 0;
   const nudge = sample
     ? (st.isNew
-      ? `<div class="iv-nudge"><conroy-mark size="38" static></conroy-mark><p>I started this from <strong translate="no">${esc(from.name)}</strong>${curly("'s")} visit ${ago(from.last)} (sample). Change anything you like.</p></div>`
+      ? `<div class="iv-nudge"><conroy-mark size="38" static></conroy-mark><p>${keepAsWritten(t('I started this from {name}’s visit {when} (sample). Change anything you like.', { name: from.name, when: t(ago(from.last)) }), [from.name])}</p></div>`
       : late > 0
         ? `<div class="iv-nudge"><conroy-mark size="38" static></conroy-mark><p>This one is <strong class="tnum">${late} day${late === 1 ? '' : 's'}</strong> past due. Want me to draft a friendly reminder?</p><a class="btn btn--neural btn--sm iv-nudge__go" href="#conroy"><span class="neural-text">Ask Conroy</span></a></div>`
         : '')
@@ -420,8 +420,8 @@ export async function mount(root, ctx) {
   }
   function renderPaper(flash = -1) {
     paper.innerHTML = paperHTML(flash);
-    const word = st.type === 'quote' ? 'quote' : 'invoice';
-    paper.setAttribute('aria-label', t('Preview of {word} {id} for {who}: {n} items, total {sum}.', { word, id: st.id, who: st.client.trim() || 'your client', n: st.items.length, sum: fmt(total(st.items)) }));
+    const word = st.type === 'quote' ? t('quote') : t('invoice');
+    paper.setAttribute('aria-label', t('Preview of {word} {id} for {who}: {n} items, total {sum}.', { word, id: st.id, who: st.client.trim() || t('your client'), n: st.items.length, sum: fmt(total(st.items)) }));
   }
   function renderCount() {
     const n = st.items.length;
@@ -665,7 +665,7 @@ export async function mount(root, ctx) {
       <ol class="ivs__steps" role="list">
         <li><span class="ivs__n">1</span><div><strong>Tap Share the PDF.</strong><span>Your phone makes the PDF right here.</span></div></li>
         <li><span class="ivs__n">2</span><div><strong>Pick WhatsApp</strong><span>in your phone${curly("'s")} share sheet.</span></div></li>
-        <li><span class="ivs__n">3</span><div><strong>Choose <span translate="no">${esc(who)}</span> and send.</strong><span>It goes from your phone, like a photo.</span></div></li>
+        <li><span class="ivs__n">3</span><div><strong>${st.client.trim() ? keepAsWritten(t('Choose {name} and send.', { name: who }), [who]) : 'Choose your client and send.'}</strong><span>It goes from your phone, like a photo.</span></div></li>
       </ol>
       <div class="ivs__msg">
         <p class="label" id="ivs-msg-l">A message to send with it</p>

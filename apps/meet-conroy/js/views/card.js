@@ -8,7 +8,7 @@
 // Exports cardDetails(biz), cardDesign(biz), renderCard(opts), cardPNG(opts), cardVCF(details) for the Tools grid.
 import { DEMO, openNow, jaParts, fmtTime, DAY_NAMES, DAY_ORDER } from '../data.js';
 import { vcard, canvasToBlob, slug, loadJsPDF, qrSVG } from '../downloads.js';
-import { store, esc, icon, dlButton, bindDownload, openDownloadSheet, toast, haptic, fitDisplay } from '../ui.js';
+import { store, esc, icon, dlButton, bindDownload, openDownloadSheet, toast, haptic, fitDisplay, isDesktop } from '../ui.js';
 import { colorWheel } from '../color-wheel.js';
 import { ensureContrast, mix, textOn, luminance, normHex } from '../color.js';
 import * as business from '../business.js';
@@ -392,7 +392,8 @@ export async function mount(root, ctx) {
         <p class="small muted">The badge above the card follows these hours by itself, in Jamaica time.</p>
       </section>` : ''}
     </div>
-  </div>`;
+  </div>
+  <button class="bc-mini" type="button" hidden aria-label="Back to your card"><canvas class="bc-mini__cv" aria-hidden="true"></canvas></button>`;
 
   const $ = s => root.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
   const on = (el, ev, fn) => el && el.addEventListener(ev, fn, { signal: ctx.signal });
@@ -425,6 +426,7 @@ export async function mount(root, ctx) {
       g.scale(cv.width / W, cv.width / W);
       drawCard(g, d, design, qrInfo.value ? qr : null, qrInfo.label);
       cv.setAttribute('aria-label', describe());
+      if (miniOn) copyMini();
     });
   }
   function describe() {
@@ -565,6 +567,34 @@ export async function mount(root, ctx) {
     }
   });
   ctx.onCleanup(bindDownload($('.bc-vcf .dl'), async () => ({ filename: `${base()}.vcf`, mime: 'text/vcard;charset=utf-8', data: cardVCF(d, biz) }), { name: t('Contact card') }));
+
+  /* ---------------------------------------------------------------- phone: the card follows you down to its colour circles */
+  // While "Make it yours" is on screen and the card itself has scrolled away, a small live copy of the card sits under
+  // the top bar, so pressing and moving on a colour circle shows the card changing (gap card-wheel-no-preview).
+  let miniOn = false, miniTm = 0;
+  const mini = $('.bc-mini'), miniCv = $('.bc-mini__cv');
+  mini.style.aspectRatio = `${W} / ${H}`;
+  function copyMini() {
+    const w = Math.round((mini.clientWidth || 188) * Math.min(2, window.devicePixelRatio || 1)); if (!w) return;
+    if (miniCv.width !== w) { miniCv.width = w; miniCv.height = Math.round(w * H / W); }
+    const g = miniCv.getContext('2d'); g.clearRect(0, 0, miniCv.width, miniCv.height); g.drawImage(cv, 0, 0, miniCv.width, miniCv.height);
+  }
+  const showMini = v => {
+    if (v === miniOn) return; miniOn = v; clearTimeout(miniTm);
+    if (v) { mini.hidden = false; copyMini(); requestAnimationFrame(() => mini.classList.add('is-on')); }
+    else { mini.classList.remove('is-on'); miniTm = setTimeout(() => { if (!miniOn) mini.hidden = true; }, ctx.reduceMotion ? 0 : 220); }
+  };
+  ctx.onCleanup(() => clearTimeout(miniTm));
+  if ('IntersectionObserver' in window) {
+    let stageAway = false, toolsIn = false;
+    const io = new IntersectionObserver(es => {
+      es.forEach(e => { if (e.target === stage) stageAway = !e.isIntersecting && e.boundingClientRect.top < 0; else toolsIn = e.isIntersecting; });
+      showMini(!isDesktop() && stageAway && toolsIn);
+    }, { threshold: 0, rootMargin: '-60px 0px 0px 0px' });
+    io.observe(stage); io.observe($('.bs'));
+    ctx.onCleanup(() => io.disconnect());
+  }
+  on(mini, 'click', () => stage.scrollIntoView({ behavior: ctx.reduceMotion ? 'auto' : 'smooth', block: 'center' }));
 
   /* ---------------------------------------------------------------- first paint + the one orchestrated moment */
   size(); paint();

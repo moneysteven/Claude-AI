@@ -13,6 +13,8 @@
 //   brain.update(id, { title, text, topic, pinned })
 //   const undo = brain.forget(id); … undo()
 //   brain.forgetBusiness(businessId)      → removes every memory of that business (used by "Delete everything")
+//   brain.businessIds()                   → every business id with memories, conversations or runs here (orphan sweep)
+//   brain.reseedSample()                  → the sample salon was brought back: its demo Brain is seeded again
 //   brain.contextFor(businessId, { query, thread }) → text for AI system prompts: the facts + the most relevant
 //                                           messages from EVERY earlier conversation (recall)
 //   brain.logMessage / conversations / messages / recall / forgetConversations / newThreadId  (see "every conversation")
@@ -136,7 +138,29 @@ export function forgetBusiness(businessId) {
   if (businessId === 'sample') s.seeded = true;     // do not re-seed after the owner cleared it
   if (s.items.length !== before) { write(); emit({ type: 'clear', businessId }); }
   forgetConversations(businessId);
-  const r = readRuns(), n = r.runs.length; r.runs = r.runs.filter(x => x.businessId !== businessId); if (r.runs.length !== n) writeRuns();
+  const r = readRuns(), n = r.runs.length; r.runs = r.runs.filter(x => x.businessId !== businessId);
+  if (businessId === 'sample' && !r.seeded) { r.seeded = true; writeRuns(); } else if (r.runs.length !== n) writeRuns();
+}
+/** Every business id that has something in the Brain on this device (memories, conversations or runs). */
+export function businessIds() {
+  const ids = new Set();
+  read().items.forEach(r => ids.add(r.businessId));
+  readLog().msgs.forEach(m => m.businessId && ids.add(m.businessId));
+  readRuns().runs.forEach(x => x.businessId && ids.add(x.businessId));
+  return [...ids];
+}
+/**
+ * The sample salon was brought back (business.restoreSample / bringBack after "Delete everything"): seed its demo Brain
+ * again (memories, the two sample conversations and the sample run), so the restored sample is the whole demo. Parts
+ * that are still there (e.g. after "Keep everything") are left as they are, never doubled.
+ */
+export function reseedSample() {
+  const s = read(), l = readLog(), R = readRuns();
+  if (!s.items.some(r => r.businessId === 'sample')) s.seeded = false;
+  if (!l.msgs.some(m => m.businessId === 'sample')) l.seeded = false;
+  if (!R.runs.some(x => x.businessId === 'sample')) R.seeded = false;
+  seedSample(); seedSampleLog(); seedSampleRuns();
+  emit({ type: 'sync', businessId: 'sample' });
 }
 
 /* ------------------------------------------------------------------ every conversation (recall) */
@@ -292,6 +316,7 @@ const actEmit = detail => { if (typeof document !== 'undefined') document.dispat
 const slim = it => ({ title: clean(it.title, 80), text: clean(it.text, 240), at: it.at || null, href: it.href || null });
 export function startRun({ businessId, kind = 'chat', label = '' } = {}) {
   if (!businessId) return null;
+  seedSampleRuns();                                  // seed BEFORE pushing, so the sample run never lands after a real one
   const run = { id: 'r-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), businessId, kind, label: clean(label, 120),
     status: 'running', startedAt: new Date().toISOString(), endedAt: null, steps: [] };
   readRuns().runs.push(run); writeRuns();
@@ -319,9 +344,11 @@ export function runs(businessId, { max = 10 } = {}) {
   // a run left "running" by a closed tab is shown as stopped
   const stale = Date.now() - 10 * 60e3;
   r.runs.forEach(x => { if (x.status === 'running' && Date.parse(x.startedAt) < stale) { x.status = 'cancelled'; x.endedAt = x.endedAt || x.startedAt; } });
-  return r.runs.filter(x => x.businessId === businessId).slice(-max).reverse().map(x => JSON.parse(JSON.stringify(x)));
+  // newest first by start time (never by insertion order: a seeded sample run must not count as the "last" one)
+  const at = x => Date.parse(x.startedAt) || 0;
+  return r.runs.filter(x => x.businessId === businessId).sort((a, b) => at(b) - at(a)).slice(0, max).map(x => JSON.parse(JSON.stringify(x)));
 }
-export const currentRun = businessId => runs(businessId, { max: 5 }).find(r => r.status === 'running') || null;
+export const currentRun = businessId => { seedSampleRuns(); return runs(businessId, { max: 5 }).find(r => r.status === 'running') || null; };
 
 /* ------------------------------------------------------------------ learning */
 export const EXTRACT_PROMPT = `You are the memory of Conroy, an AI business partner. Read the latest exchange between the owner and Conroy and pull out ONLY facts worth remembering for later conversations: goals and plans, customers and what they like, products/services and prices, money and numbers, suppliers and partners, dates, hours and deadlines, ideas, decisions, and how the owner likes things done. Skip small talk, questions with no answer, and anything Conroy only suggested that the owner did not agree to. Keep each fact short, specific and in the owner's own terms (keep names, prices, currencies and numbers exactly). Never invent anything.

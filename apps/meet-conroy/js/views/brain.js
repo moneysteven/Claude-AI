@@ -25,7 +25,15 @@ export function mount(root, ctx) {
   const S = { q: '', closed: new Set(), editing: null, runShown: null, earlier: false, open: new Set(), fresh: new Set() };
 
   const plural = (n, one, many) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
-  const day = iso => { try { return data.fmtDate(iso, { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
+  // records and runs carry full ISO timestamps ("2026-12-03T15:04:05.000Z"): the day is the Jamaica day of that moment
+  const day = iso => {
+    if (!iso) return '';
+    try {
+      const s = String(iso);
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : data.jaParts(new Date(s)).iso;
+      return data.fmtDate(d, { day: 'numeric', month: 'short' });
+    } catch (e) { return ''; }
+  };
   const ago = iso => {
     const ms = Date.now() - Date.parse(iso);
     if (!isFinite(ms)) return '';
@@ -40,12 +48,12 @@ export function mount(root, ctx) {
   const srcHTML = r => {
     const s = r.source || {}, lab = String(s.label || '');
     let from;
-    if (s.kind === 'note') from = lab.startsWith('Note: ') ? `From your note <span translate="no">${esc(lab.slice(6))}</span>` : 'From your notes';
+    if (s.kind === 'note') from = lab.startsWith('Note: ') ? ui.keepAsWritten(t('From your note {title}', { title: lab.slice(6) }), [lab.slice(6)]) : 'From your notes';
     else if (s.kind === 'onboarding') from = 'From when we first met';
     else if (s.kind === 'manual') from = 'You added this';
     else if (/^home$/i.test(lab)) from = 'From your Home screen';
     else from = 'From our chat';
-    return `${from} · ${esc(day(r.updatedAt))}${r.sample ? ' · Sample' : ''}`;
+    return [from, esc(day(r.updatedAt || r.createdAt)), r.sample ? 'Sample' : ''].filter(Boolean).join(' · ');
   };
 
   root.innerHTML = `
@@ -74,7 +82,7 @@ export function mount(root, ctx) {
 
       <section class="br-mind" aria-labelledby="br-mind-h">
         <div class="br-mind__head">
-          <h2 id="br-mind-h" class="br-mind__h">What I know about <span translate="no">${esc(biz.name || 'your business')}</span></h2>
+          <h2 id="br-mind-h" class="br-mind__h">${biz.name ? ui.keepAsWritten(t('What I know about {name}', { name: biz.name }), [biz.name]) : 'What I know about your business'}</h2>
           <button type="button" class="btn btn--gold btn--sm br-add" data-add>${icon('plus')}<span>Add something for me to remember</span></button>
         </div>
         <div class="input-wrap br-search">${icon('search')}
@@ -112,6 +120,7 @@ export function mount(root, ctx) {
   /* ---------------------------------------------------------------- Right now / Last thing I processed */
   function paintNow() {
     const box = $('[data-now]');
+    delete box.dataset.state;
     if (!brain.isOn()) {
       box.innerHTML = `<div class="br-now__head"><span class="icon-tile icon-tile--neural">${icon('brain')}</span><div><p class="eyebrow eyebrow--neural">Right now</p>
         <h2 class="br-now__h" id="br-now-h">I'm not saving anything right now</h2></div></div>
@@ -124,10 +133,12 @@ export function mount(root, ctx) {
     const shown = (S.runShown && all.find(r => r.id === S.runShown)) || live || all[0] || null;
     mark?.setAttribute('state', live ? 'thinking' : 'idle');
     if (!shown) {
+      // with nothing remembered yet, the one "Talk to Conroy" lives in the empty memories block below
+      box.dataset.state = 'nothing';
       box.innerHTML = `<div class="br-now__head"><span class="icon-tile icon-tile--neural">${icon('brain')}</span><div><p class="eyebrow eyebrow--neural">Last thing I processed</p>
         <h2 class="br-now__h" id="br-now-h">Nothing yet</h2></div></div>
         <p class="br-now__off">When you ask me something, you'll see each real step I take here: what I read, what I remembered and what I saved.</p>
-        <a class="btn btn--neural btn--sm" href="#conroy">${icon('chat')}<span>Talk to Conroy</span></a>`;
+        ${brain.count(biz.id) ? `<a class="btn btn--neural btn--sm" href="#conroy">${icon('chat')}<span>Talk to Conroy</span></a>` : ''}`;
       return;
     }
     const isLive = shown.status === 'running';
@@ -186,14 +197,14 @@ export function mount(root, ctx) {
       secs.innerHTML = `<div class="br-empty">
         <span class="icon-tile icon-tile--lg icon-tile--neural">${icon('brain')}</span>
         <p class="br-empty__h">Nothing here yet, and that's fine.</p>
-        <p class="br-empty__s">Tell me about <span translate="no">${esc(biz.name || 'your business')}</span> in a chat and I'll keep the important things here: your goals, your prices, your customers. You can also add something yourself.</p>
+        <p class="br-empty__s">${biz.name ? ui.keepAsWritten(t("Tell me about {name} in a chat and I'll keep the important things here: your goals, your prices, your customers. You can also add something yourself.", { name: biz.name }), [biz.name]) : "Tell me about your business in a chat and I'll keep the important things here: your goals, your prices, your customers. You can also add something yourself."}</p>
         <a class="btn btn--neural" href="#conroy">${icon('chat')}<span>Talk to Conroy</span></a>
       </div>`;
       return;
     }
     if (!gs.length) {
       found.textContent = 'Nothing found.';
-      secs.innerHTML = `<p class="br-none">I don't remember anything about “<span translate="no">${esc(S.q.trim())}</span>”. Try another word, or add it.</p>`;
+      secs.innerHTML = `<p class="br-none">${ui.keepAsWritten(t("I don't remember anything about “{q}”. Try another word, or add it.", { q: S.q.trim() }), [S.q.trim()])}</p>`;
       return;
     }
     found.textContent = S.q.trim() ? `${plural(gs.reduce((n, g) => n + g.items.length, 0), 'thing found', 'things found')}` : '';
@@ -371,6 +382,7 @@ export function mount(root, ctx) {
     if ((d.type === 'add' || d.type === 'merge' || d.type === 'restore') && d.id && !reduce) S.fresh.add(d.id);
     paintCount();
     if (!S.editing) paintSecs();
+    if ($('[data-now]').dataset.state === 'nothing') paintNow();
   };
   const onAct = e => { const d = e.detail || {}; if (d.type === 'sync' || d.businessId === biz.id) { paintNow(); paintCount(); } };
   document.addEventListener('mc:brain', onBrain);

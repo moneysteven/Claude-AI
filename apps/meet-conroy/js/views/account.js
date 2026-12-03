@@ -20,8 +20,9 @@ import { colorWheel } from '../color-wheel.js';
 import { normHex } from '../color.js';
 import { getGround, setGround, applyGround, resetGround, groundColors, isCustom } from '../ground.js';
 import { getLang, langInfo, openLanguageSheet, t } from '../i18n.js';
-import { support, enable, disable, isEnabled, deviceLabel } from '../unlock.js';
-import { listMade, removeMade } from '../made.js';
+import { support, enable, disable, isEnabled, friendlyLabel, labelText } from '../unlock.js';
+import { listMade } from '../made.js';
+import { schedulePurge, cancelPurge, purgeNow, sweepOrphans, runDuePurges } from '../purge.js';
 import { ask, lastError } from '../ai.js';
 import { dlButton, bindDownload } from '../ui.js';
 import { slug } from '../downloads.js';
@@ -34,30 +35,10 @@ const CREDIT_URL = 'https://stevenscalesolutions.com';
 const GOLD = '#E2B85E';
 const UNDO_MS = 10000;                      // how long the Undo toast stays (CHANGES 9: about 10 s)
 const PURGE_MS = UNDO_MS + 1500;            // "Delete everything": its files and memories are erased once Undo has passed
-const pendingPurge = new Map();             // business id → timer (module scope: survives leaving the screen)
 const hexOr = (h, d = GOLD) => normHex(h) || d;
-
-/** Clear what was made for businesses that are no longer on this device (a removal whose clean-up never ran). */
-function sweepOrphans(business) {
-  const ids = new Set([...business.list(), ...business.archived()].map(p => p.id));   // kept businesses keep their files
-  listMade().forEach(r => {
-    if (ids.has(r.businessId) || pendingPurge.has(r.businessId) || !/^(b-|sample$)/.test(r.businessId)) return;
-    removeMade(r.id).catch(() => {});
-  });
-}
-/** Erase everything a business left on this device: what was made for it, and Conroy's memories and chats about it. */
-function purgeNow(id) {
-  listMade(id).forEach(r => removeMade(r.id).catch(() => {}));
-  try { brain.forgetBusiness(id); } catch (e) {}
-}
-function schedulePurge(business, id) {
-  clearTimeout(pendingPurge.get(id));
-  pendingPurge.set(id, setTimeout(() => {
-    pendingPurge.delete(id);
-    if (business.get(id) || business.archived().some(p => p.id === id)) return;   // it came back (Undo), or it was kept
-    purgeNow(id);
-  }, PURGE_MS));
-}
+// The purge itself lives in js/purge.js: it is stored ('mc-purge'), so closing or reloading the app inside the Undo window
+// still erases the business's files, memories, conversations and runs (the app runs due purges at start, and so does
+// this screen). sweepOrphans() also clears Brain data left by businesses that are gone.
 
 export async function mount(root, ctx) {
   const { DEMO, data, ui, icon, esc, business } = ctx;
@@ -179,7 +160,7 @@ export async function mount(root, ctx) {
   fitCaps(root.querySelector('.acc-hero__title'));
   const acc = root.querySelector('.acc');
   ctx.launch.then(() => { if (root.isConnected) requestAnimationFrame(() => acc.classList.add('is-in')); });
-  sweepOrphans(business);
+  runDuePurges(); sweepOrphans();
 
   /* ================================================================ you (the profile card) */
   const profileEl = root.querySelector('[data-profile]');
@@ -226,7 +207,7 @@ export async function mount(root, ctx) {
         : `<button class="acc-biz__main" type="button" data-switch aria-label="${esc(t('Switch to {name}', { name: p.name }))}">${inner}</button>`}
       <div class="acc-biz__acts">
         <button class="btn btn--quiet btn--sm" type="button" data-edit aria-describedby="${nid(p.id)}">${icon('edit')}<span>Edit details</span></button>
-        <button class="btn btn--quiet btn--sm acc-biz__rm" type="button" data-remove aria-describedby="${nid(p.id)}">${icon('trash')}<span>Remove</span></button>
+        <button class="btn btn--quiet btn--sm acc-biz__rm" type="button" data-remove aria-describedby="${nid(p.id)}">${icon('trash')}<span>Remove business</span></button>
       </div>
     </li>`;
   }
@@ -507,12 +488,12 @@ export async function mount(root, ctx) {
   function remove(p, { keep = false } = {}) {
     const undo = business.remove(p.id, { keep });                 // fires mc:business → render
     let undone = false;
-    if (!keep) schedulePurge(business, p.id);                     // erased only once the Undo window has passed
+    if (!keep) schedulePurge(p.id, PURGE_MS);                     // erased only once the Undo window has passed (stored: survives a reload)
     ui.toast(keep ? t('{name} is kept. Bring it back any time.', { name: p.name }) : t('Removed {name} and everything in it', { name: p.name }), {
       icon: keep ? 'shield' : 'trash', duration: UNDO_MS, keep: [p.name],
       action: { label: t('Undo'), onClick: () => {
         if (undone) return; undone = true;
-        clearTimeout(pendingPurge.get(p.id)); pendingPurge.delete(p.id);
+        cancelPurge(p.id);
         undo();
         ui.toast(t('{name} is back', { name: p.name }), { tone: 'success', icon: 'check', keep: [p.name] });
       } },
@@ -586,9 +567,9 @@ export async function mount(root, ctx) {
 
   /* ================================================================ security: Face ID / fingerprint */
   const secEl = root.querySelector('[data-sec]');
-  const dl = deviceLabel(), label = dl === 'screen lock' ? 'Face ID or fingerprint' : dl;
-  const how = { 'Face ID': 'Open Meet Conroy with a glance.', 'Touch ID': 'Open Meet Conroy with a touch.', 'fingerprint or face unlock': 'Open Meet Conroy with a touch or a glance.',
-    'Windows Hello': 'Open Meet Conroy with your face, fingerprint or PIN.' }[label] || 'Open Meet Conroy with your device\'s own lock.';
+  const label = friendlyLabel();                    // the same words as Welcome step 3 (js/unlock.js)
+  const how = { 'Face ID': t('Open Meet Conroy with a glance.'), 'Touch ID': t('Open Meet Conroy with a touch.'), 'fingerprint or face unlock': t('Open Meet Conroy with a touch or a glance.'),
+    'Windows Hello': t('Open Meet Conroy with your face, fingerprint or PIN.') }[label] || t('Open Meet Conroy with your device\'s own lock.');
   secEl.innerHTML = `
     <div class="acc-sec-head">
       <p class="eyebrow">Security</p>
@@ -596,10 +577,10 @@ export async function mount(root, ctx) {
     </div>
     <div class="acc-unlock">
       <span class="icon-tile icon-tile--gold acc-unlock__ic">${icon(label === 'Face ID' ? 'face-id' : 'fingerprint')}</span>
-      <span class="acc-unlock__t" id="acc-unlock-t">${esc(t('Unlock with {label}', { label: t(label) }))}</span>
+      <span class="acc-unlock__t" id="acc-unlock-t">${esc(t('Unlock with {label}', { label: labelText(label) }))}</span>
       <button class="switch" type="button" role="switch" aria-checked="${isEnabled()}" aria-labelledby="acc-unlock-t" aria-describedby="acc-unlock-s" data-unlock><span class="switch__track"></span></button>
     </div>
-    <p class="acc-sub acc-unlock__s" id="acc-unlock-s" data-unlock-sub>${how}</p>
+    <p class="acc-sub acc-unlock__s" id="acc-unlock-s" data-unlock-sub>${esc(how)}</p>
     <p class="acc-unlock__msg" role="status" aria-live="polite" data-unlock-msg></p>
     <p class="acc-honest">${icon('info')}<span>Prototype: your passkey is checked on this device only. The real app checks it on the server, and the iPhone and Android apps use the phone's own Face ID or fingerprint.</span></p>`;
   const sw = secEl.querySelector('[data-unlock]'), msg = secEl.querySelector('[data-unlock-msg]'), subEl = secEl.querySelector('[data-unlock-sub]');
@@ -610,7 +591,7 @@ export async function mount(root, ctx) {
     const blocked = sup && !sup.available && !on;
     sw.setAttribute('aria-disabled', blocked ? 'true' : 'false');
     secEl.classList.toggle('is-blocked', !!blocked);
-    subEl.textContent = blocked ? t(sup.message) : on ? t('On. You\'ll see it each time you open the app.') : t(how);
+    subEl.textContent = blocked ? t(sup.message) : on ? t('On. You\'ll see it each time you open the app.') : how;
   };
   support().then(r => { sup = r; if (root.isConnected) paintUnlock(); }).catch(() => {});
   document.addEventListener('mc:unlock', paintUnlock, { signal: ctx.signal });

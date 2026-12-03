@@ -177,6 +177,12 @@ function prefetchAll() {
   step();
 }
 Promise.all([launched, firstMountedP]).then(() => setTimeout(prefetchAll, 120));
+/* "Delete everything" survives a reload (CHANGES 9): erase purges that fell due while the app was closed, keep timers for
+   the waiting ones, sweep data of businesses that are gone, and re-seed the sample's demo Brain when it is brought back */
+firstMountedP.then(() => {
+  const idle = window.requestIdleCallback ? (fn => requestIdleCallback(fn, { timeout: 2000 })) : (fn => setTimeout(fn, 200));
+  idle(() => import('./purge.js').then(m => m.installPurge()).catch(e => console.error('[purge]', e)));
+});
 
 function unmount() {
   if (!current) return;
@@ -270,7 +276,31 @@ document.addEventListener('mc:business', e => {
 document.addEventListener('mc:lang', e => {
   if (current && current.meta?.remountOnLang !== false && !firstRender && e.detail?.lang !== e.detail?.previous) route({ force: true });
   if (current) setTitle(`${current.meta.title} · Meet Conroy`);
+  fitTabs();
 });
+
+// tab labels: a long label in another language ("Herramientas", "Инструменты") shrinks to fit its tab (down to
+// 9.5px, a touch tighter) instead of running into the next one; a label of two words ("Mga Kasangkapan") may take
+// two lines first. Past that it ends in "…". English never needs it.
+function fitTabs() {
+  if (!tabbar || getComputedStyle(tabbar).display === 'none') return;
+  for (const s of tabbar.querySelectorAll('.tabbar__item > span')) {
+    s.classList.remove('is-fit', 'is-wrap'); s.style.fontSize = '';
+    const room = s.parentElement.clientWidth - 2;
+    if (room <= 0 || s.scrollWidth <= room) continue;
+    s.classList.add('is-fit');
+    if (/\s/.test(s.textContent.trim())) s.classList.add('is-wrap');
+    const need = s.scrollWidth;
+    if (need > room) {
+      const px = parseFloat(getComputedStyle(s).fontSize);
+      s.style.fontSize = Math.max(9.5, Math.floor(px * room / need * 4) / 4) + 'px';
+    }
+  }
+}
+langReady.then(() => requestAnimationFrame(fitTabs));
+document.fonts?.ready.then(() => requestAnimationFrame(fitTabs));
+let fitT = 0;
+addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitTabs, 150); }, { passive: true });
 
 /* ------------------------------------------------------------------ first run */
 function firstRun() { return !ui.store.get('welcomed', false); }

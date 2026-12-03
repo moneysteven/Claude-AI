@@ -12,11 +12,87 @@
 //     - Made by you (made.js), Health check, "Conroy remembers {n} things ›", a quiet "See a busy week in the sample salon"
 // Sample data is labelled Sample; a starter Home never shows the salon's numbers, clients or files.
 import { makePDF, csv, slug } from '../downloads.js';
-import { fitDisplay } from '../ui.js';
+import { fitDisplay, store } from '../ui.js';
 import { listMade, getMadeBlob } from '../made.js';
 import * as brain from '../brain.js';
+import { DEMO, fmtDate, jaToday, jmd, money as moneyIn } from '../data.js';
 
 export const meta = { title: 'Home' };
+
+/**
+ * The sample salon's Monday Bottleneck report as a PDF. The one builder for Home and Library, so the same document
+ * looks the same wherever it is downloaded. → Promise<Blob>. mondayReportFilename() → "monday-report-2026-11-30.pdf".
+ */
+export function mondayReportPDF(biz) {
+  const B = DEMO.bottlenecks;
+  const week = fmtDate(B.week, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return makePDF({
+    business: biz, eyebrow: 'Monday Bottleneck report', title: 'Three things slowing you down',
+    subtitle: `${biz?.name || DEMO.business.name} · week of ${week}`,
+    meta: ['Sample data', 'Made by Conroy'],
+    blocks: [
+      { p: 'Here are the three biggest things holding the business back this week, with what I saw and one easy fix for each.' },
+      ...B.items.map(b => ({ rank: b.rank, title: b.title, body: `${b.impact}. My fix: ${b.fix}`, items: b.evidence })),
+      { note: 'Want help with any of these? Ask me in chat. I can draft the reminder, the auto-reply or the price post for you.' },
+    ],
+  });
+}
+export const mondayReportFilename = () => `monday-report-${DEMO.bottlenecks.week}.pdf`;
+
+/**
+ * Today's target for a business, as Home and Tools both see it. The sample salon: its sample target. Any other business:
+ * what is saved on this device (target-<id> { goal, sofar, date } is shared with Tools; home-target-<id> keeps today's
+ * sale list). → { goal, sofar, sales: [{ amt, note, at }], bookings: number|null, extra }
+ */
+export function readTarget(biz) {
+  if (!biz || biz.sample) return { goal: DEMO.target.goal, sofar: DEMO.target.sofar, bookings: DEMO.target.bookings ?? null, sales: [], extra: 0 };
+  const today = jaToday(), id = biz.id;
+  const v = store.get(`home-target-${id}`, null) || {}, sh = store.get(`target-${id}`, null) || {};
+  const goal = Number(sh.goal) > 0 ? Number(sh.goal) : Number(v.goal) > 0 ? Number(v.goal) : null;
+  const sales = v.day === today && Array.isArray(v.sales) ? v.sales.filter(x => x && Number(x.amt) > 0) : [];
+  const listed = sales.reduce((a, x) => a + Number(x.amt), 0);
+  const shared = sh.date === today ? Math.max(0, Number(sh.sofar) || 0) : 0;   // counts as 0 on another day
+  const extra = Math.max(0, shared - listed);                                  // what was added in Tools
+  return { goal, sofar: listed + extra, sales, bookings: null, extra };
+}
+/** "daily-target-tashas-beauty-salon-2026-12-03.pdf" (one name for the same file from Home and Tools) */
+export const dailyTargetFilename = biz => `daily-target-${slug(biz?.sample ? DEMO.business.name : biz?.name || 'business')}-${jaToday()}.pdf`;
+/**
+ * The Daily Target PDF. The one builder for Home (sample and starter) and Tools, so the same target makes the same
+ * document wherever it is downloaded. → Promise<Blob>.
+ *   dailyTargetPDF(biz)                     reads the target with readTarget(biz)
+ *   dailyTargetPDF(biz, { goal, sofar })    Tools' sheet passes what it shows (a sale list that no longer adds up is left out)
+ */
+export function dailyTargetPDF(biz, over = {}) {
+  const sample = !!biz?.sample, today = jaToday();
+  const st = { ...readTarget(biz), ...Object.fromEntries(Object.entries(over).filter(([, v]) => v != null)) };
+  const cur = sample ? 'JMD' : (biz?.currency === 'USD' ? 'USD' : 'JMD');
+  const fmt = n => (sample ? jmd(n) : moneyIn(Math.round(n * 100) / 100, cur));
+  const goal = Number(st.goal) || 0, sofar = Math.max(0, Number(st.sofar) || 0), left = Math.max(0, goal - sofar);
+  const pct = goal ? Math.round(Math.min(1, sofar / goal) * 100) : 0;
+  const listed = (st.sales || []).reduce((a, x) => a + Number(x.amt), 0);
+  const sales = listed <= sofar + 0.001 ? (st.sales || []) : [];
+  const time = at => { try { return new Intl.DateTimeFormat('en-JM', { timeZone: 'America/Jamaica', hour: 'numeric', minute: '2-digit' }).format(new Date(at)); } catch (e) { return ''; } };
+  const name = sample ? (biz?.name || DEMO.business.name) : (biz?.name || '');
+  return makePDF({
+    business: biz, eyebrow: 'Daily Target', title: "Today's target",
+    subtitle: `${name} · ${fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`,
+    meta: sample ? ['Sample data', 'Amounts in JMD'] : [`Amounts in ${cur}`, 'Made on this device'],
+    blocks: [
+      { kv: [['Target for today', fmt(goal)], ['Made so far', fmt(sofar)],
+        ...(st.bookings != null ? [['Bookings so far', String(st.bookings)]] : []),
+        ...(sample ? [] : [['Sales logged', String(sales.length)]]),
+        ['Still to go', fmt(left)]], strong: true },
+      { h: 'Where you are' },
+      { p: left ? `You have made ${pct}% of today's target. ${fmt(left)} to go.` : 'You reached today’s target.' },
+      ...(sales.length ? [{ h: 'Sales today' }, { table: { head: ['Time', 'What', 'Amount'], align: ['left', 'left', 'right'], widths: [1.1, 3, 1.4],
+        rows: sales.map(x => [time(x.at), x.note || 'Sale', fmt(Number(x.amt))]) } }]
+        : sample || sofar > 0 ? [] : [{ p: 'No sales logged yet today. Every sale you log in Meet Conroy shows up here.' }]),
+      { note: sample ? 'Tip from Conroy: send a reminder for the invoices still waiting on payment. That money counts toward your week.'
+        : !left && goal ? 'Target hit. Proud of you. Same time tomorrow?' : 'Tip from Conroy: one message to a past customer is often the quickest sale of the day.' },
+    ],
+  });
+}
 
 const curly = s => String(s).replace(/'/g, '’');
 const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -60,7 +136,7 @@ function heroHTML(ctx, { eyebrow, lines, lede }) {
       <p class="hh__lede" style="--i:2" data-lede>${lede}</p>
       <a class="ask-bar hh__ask" href="#conroy" style="--i:3">
         <conroy-mark size="46" static></conroy-mark>
-        <span class="ask-bar__text">Ask Conroy anything<span class="hh__ask-more">, in plain words or Patois</span></span>
+        <span class="ask-bar__text">Ask Conroy anything<span class="hh__ask-more"> about your business</span></span>
         <span class="ask-bar__go" aria-hidden="true">${icon('mic')}</span>
       </a>
       <div class="chips hh__chips" role="group" aria-label="Quick actions" style="--i:4">
@@ -299,27 +375,9 @@ function mountSample(root, ctx) {
   /* ---------------------------------------------------------------- downloads (item 140): real files */
   const fmtLong = iso => data.fmtDate(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-  const targetPDF = () => makePDF({
-    eyebrow: 'Daily Target', title: "Today's target", subtitle: `${biz.name} · ${fmtLong(today)}`,
-    meta: ['Sample data', 'Amounts in JMD'],
-    blocks: [
-      { kv: [['Target for today', data.jmd(T.goal)], ['Made so far', data.jmd(T.sofar)], ['Bookings so far', String(T.bookings)], ['Still to go', data.jmd(toGo)]], strong: true },
-      { h: 'Where you are' },
-      { p: `You have made ${Math.round(pct * 100)}% of today's target. ${data.jmd(toGo)} to go.` },
-      { note: 'Tip from Conroy: send a reminder for the invoices still waiting on payment. That money counts toward your week.' },
-    ],
-  });
+  const targetPDF = () => dailyTargetPDF(biz);            // the same document Tools makes
 
-  const reportPDF = () => makePDF({
-    eyebrow: 'Monday Bottleneck report', title: 'Three things slowing you down',
-    subtitle: `${biz.name} · week of ${fmtLong(B.week)}`,
-    meta: ['Sample data', 'Made by Conroy'],
-    blocks: [
-      { p: 'Here are the three biggest things holding the business back this week, with what I saw and one easy fix for each.' },
-      ...B.items.map(b => ({ rank: b.rank, title: b.title, body: `${b.impact}. My fix: ${b.fix}`, items: b.evidence })),
-      { note: 'Want help with any of these? Ask me in chat. I can draft the reminder, the auto-reply or the price post for you.' },
-    ],
-  });
+  const reportPDF = () => mondayReportPDF(biz);
 
   // the invoice comes from the Quotes & Invoices screen's own generator, so every copy matches the screen
   const invoicePDF = async inv => { const m = await import('./invoice.js'); return m.invoicePDF(m.invoiceState(inv.id, biz), { business: biz }); };
@@ -364,12 +422,12 @@ function mountSample(root, ctx) {
   const tslot = root.querySelector('[data-slot="target-dl"]');
   tslot.outerHTML = ui.dlButton({ label: 'Download PDF', variant: 'ghost', size: 'sm' });
   const tBtn = root.querySelector('.hm-target__foot .dl');
-  ctx.onCleanup(ui.bindDownload(tBtn, async () => ({ filename: `daily-target-${today}.pdf`, mime: 'application/pdf', data: await targetPDF() }), { name: "Today's target" }));
+  ctx.onCleanup(ui.bindDownload(tBtn, async () => ({ filename: dailyTargetFilename(biz), mime: 'application/pdf', data: await targetPDF() }), { name: "Today's target" }));
 
   const rslot = root.querySelector('[data-slot="report-dl"]');
   rslot.outerHTML = ui.dlButton({ label: 'Download PDF', variant: 'gold', size: 'lg' });
   const rBtn = root.querySelector('.hm-report__foot .dl');
-  ctx.onCleanup(ui.bindDownload(rBtn, async () => ({ filename: `monday-report-${B.week}.pdf`, mime: 'application/pdf', data: await reportPDF() }), { name: 'Monday Bottleneck report' }));
+  ctx.onCleanup(ui.bindDownload(rBtn, async () => ({ filename: mondayReportFilename(), mime: 'application/pdf', data: await reportPDF() }), { name: 'Monday Bottleneck report' }));
 
   root.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', () => {
     const it = data.findLibrary(b.dataset.dl); if (it) openItem(it);
@@ -434,27 +492,32 @@ function mountStarter(root, ctx) {
   // target-<id> { goal, sofar, date } is shared with #tools (Daily Target tile); home-target-<id> keeps today's sale list
   const K = { plan: `home-plan-${id}`, target: `home-target-${id}`, shared: `target-${id}` };
   const firstName = s => String(s || '').trim().split(/\s+/)[0];
-  const who = () => (biz.blank ? '' : (firstName(biz.owner) || biz.name));
+  // the greeting says the owner's first name, or the business name only when the person gave it (never "My new business")
+  const own = () => (business.hasOwnName ? business.hasOwnName(biz) : true);
+  const from = () => (business.nameSource ? business.nameSource(biz) : 'owner');
+  const who = () => (biz.blank ? '' : (firstName(biz.owner) || (own() ? biz.name : '')));
   /** a translated sentence with the business name in bold (the name itself is never translated) */
   const withName = (s, name = biz.name) => esc(t(s, { name: '\u0007' })).replace('\u0007', `<strong translate="no">${esc(name)}</strong>`);
+  /** a working name inside a sentence: "Candle business" → "candle business" (keeps "DJ…", "iPhone…") */
+  const lower = s => (/^\p{Lu}\p{Ll}/u.test(s) ? s[0].toLocaleLowerCase() + s.slice(1) : s);
   const isAI = s => !Object.values(STARTER_PLAN).flat().concat(AFTER_MATCH).includes(s);   // AI-written steps keep their language
 
   function ledeHTML() {
     if (biz.blank) return 'Tell me about your business, or the one you want to start, and we’ll make a plan together.';
     if (biz.stage === 'exploring') return 'Let’s find the business that fits you. I picked three to start with.';
-    if (biz.stage === 'starting') return withName('Let’s get {name} off the ground. Here are your first steps.');
-    return withName('Let’s grow {name}. Here’s where I’ll help first.');
+    const src = from();
+    if (biz.stage === 'starting') {
+      if (src === 'owner') return withName(t('Let’s get {name} off the ground. Here are your first steps.'));
+      if (src === 'idea') return withName(t('Let’s get your {name} off the ground. Here are your first steps.'), lower(biz.name));
+      return 'Let’s get your new business off the ground. Here are your first steps.';
+    }
+    if (src === 'owner') return withName(t('Let’s grow {name}. Here’s where I’ll help first.'));
+    if (src === 'idea') return withName(t('Let’s grow your {name}. Here’s where I’ll help first.'), lower(biz.name));
+    return 'Let’s grow your business. Here’s where I’ll help first.';
   }
 
   /* ---------------------------------------------------------------- state on this device (per business) */
-  const loadTarget = () => {
-    const v = ui.store.get(K.target, null) || {}, sh = ui.store.get(K.shared, null) || {};
-    const goal = Number(sh.goal) > 0 ? Number(sh.goal) : Number(v.goal) > 0 ? Number(v.goal) : null;
-    const sales = v.day === today && Array.isArray(v.sales) ? v.sales.filter(s => s && Number(s.amt) > 0) : [];
-    const listed = sales.reduce((a, s) => a + Number(s.amt), 0);
-    const shared = sh.date === today ? Math.max(0, Number(sh.sofar) || 0) : 0;   // counts as 0 on another day
-    return { goal, day: today, sales, extra: Math.max(0, shared - listed) };   // extra: what was added in Tools
-  };
+  const loadTarget = () => { const r = readTarget(biz); return { goal: r.goal, day: today, sales: r.sales, extra: r.extra }; };
   let TG = loadTarget();
   const sofar = () => TG.sales.reduce((a, s) => a + Number(s.amt), 0) + (TG.extra || 0);
   const saveTarget = () => {
@@ -665,7 +728,7 @@ function mountStarter(root, ctx) {
       <div class="hm-mine__text">
         <p class="eyebrow eyebrow--gold">Made by you</p>
         <h2 class="hm-mine__h" id="mm-h">Your first promo is one tap away.</h2>
-        <p class="small muted">Everything you make for <span translate="no">${esc(biz.name)}</span> lands here, ready to download and share.</p>
+        <p class="small muted">${ui.keepAsWritten(t('Everything you make for {name} lands here, ready to download and share.', { name: biz.name }), [biz.name])}</p>
       </div>
       <a class="btn btn--ghost" href="#create">${icon('sparkle')}<span>Make a promo</span></a>
     </section>`;
@@ -737,7 +800,7 @@ function mountStarter(root, ctx) {
     card.querySelector('[data-tg-log]').addEventListener('click', openLogSale, { signal: ctx.signal });
     const slot = card.querySelector('[data-slot="target-dl"]');
     slot.outerHTML = ui.dlButton({ label: 'Download PDF', variant: 'ghost', size: 'sm' });
-    tgUnbind = ui.bindDownload(card.querySelector('.hm-target__foot .dl'), async () => ({ filename: `daily-target-${slug(biz.name)}-${today}.pdf`, mime: 'application/pdf', data: await targetPDF() }), { name: "Today's target" });
+    tgUnbind = ui.bindDownload(card.querySelector('.hm-target__foot .dl'), async () => ({ filename: dailyTargetFilename(biz), mime: 'application/pdf', data: await targetPDF() }), { name: "Today's target" });
   }
   ctx.onCleanup(() => tgUnbind?.());
 
@@ -801,17 +864,7 @@ function mountStarter(root, ctx) {
     try { navigator.vibrate?.([12, 40, 18]); } catch (e) {}
   }
 
-  const targetPDF = () => makePDF({
-    eyebrow: 'Daily Target', title: "Today's target", subtitle: `${biz.name} · ${fmtLong(today)}`, business: biz,
-    meta: [`Amounts in ${cur()}`, 'Made on this device'],
-    blocks: [
-      { kv: [['Target for today', money(TG.goal)], ['Made so far', money(sofar())], ['Sales logged', String(TG.sales.length)], ['Still to go', money(Math.max(0, TG.goal - sofar()))]], strong: true },
-      ...(TG.sales.length ? [{ h: 'Sales today' }, { table: { head: ['Time', 'What', 'Amount'], align: ['left', 'left', 'right'], widths: [1.1, 3, 1.4],
-        rows: TG.sales.map(s => [new Intl.DateTimeFormat('en-JM', { timeZone: 'America/Jamaica', hour: 'numeric', minute: '2-digit' }).format(new Date(s.at)), s.note || 'Sale', money(s.amt)]) } }]
-        : [{ p: 'No sales logged yet today. Every sale you log in Meet Conroy shows up here.' }]),
-      { note: sofar() >= TG.goal ? 'Target hit. Proud of you. Same time tomorrow?' : 'Tip from Conroy: one message to a past customer is often the quickest sale of the day.' },
-    ],
-  });
+  const targetPDF = () => dailyTargetPDF(biz);            // reads what saveTarget() stored: the same document Tools makes
 
   /* ---- plan steps: tick them off */
   body.addEventListener('click', e => {
@@ -851,11 +904,13 @@ function mountStarter(root, ctx) {
   /* ---- Exploring → Starting */
   function startMatch(i) {
     const m = (biz.ai?.matches || [])[i]; if (!m) return;
-    const prev = { stage: biz.stage, does: biz.does, ai: { firstSteps: [...(biz.ai?.firstSteps || [])] } };
+    const prev = { stage: biz.stage, does: biz.does, name: biz.name, nameFrom: from(), ai: { firstSteps: [...(biz.ai?.firstSteps || [])] } };
+    // a business with no name of its own takes the match's name ("Home hair studio"); a name they typed stays
+    const rename = own() ? {} : { name: m.name, nameFrom: 'idea' };
     let mem = null;
     try { if (brain.isOn()) mem = brain.remember({ businessId: id, topic: 'decisions', title: t('Starting {name}', { name: m.name }), text: [t('Picked {name} from Conroy’s three matches.', { name: m.name }), m.firstStep && t('First step: {step}', { step: m.firstStep })].filter(Boolean).join(' '), source: { kind: 'manual', label: 'Home' } }); } catch (e) {}
     pendingFresh = true;
-    business.update(id, { stage: 'starting', does: biz.does || m.name, ai: { firstSteps: [m.firstStep, ...AFTER_MATCH].filter(Boolean).slice(0, 3) } });
+    business.update(id, { stage: 'starting', does: biz.does || m.name, ...rename, ai: { firstSteps: [m.firstStep, ...AFTER_MATCH].filter(Boolean).slice(0, 3) } });
     ui.toast(t('Let’s start {name}. I’m here for you.', { name: m.name }), { tone: 'neural', icon: 'sparkle', duration: 6000, action: { label: 'Undo', onClick: () => {
       pendingFresh = false;
       try { if (mem?.id) brain.forget(mem.id); } catch (e) {}

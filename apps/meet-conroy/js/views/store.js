@@ -633,7 +633,7 @@ export async function mount(root, ctx) {
         return { filename: `${base}.svg`, mime: 'image/svg+xml', data: new Blob([svg], { type: 'image/svg+xml' }) };
       }
       if (kind === 'pdf' && art) {
-        const blob = await art.renderQR({ text: url, style: styleNow(), format: 'pdf', label, pdf: { name: biz.name, headline: label, opens: `${p.title} · ${data.usd(p.price)} · ${linkText(url)}`, sample: isSample, business: biz } });
+        const blob = await art.renderQR({ text: url, style: styleNow(), format: 'pdf', label, pdf: { name: biz.name, headline: label, opens: [`${p.title} · ${data.usd(p.price)}`, linkText(url)], sample: isSample, business: biz } });
         return { filename: `${base}-sign.pdf`, mime: 'application/pdf', data: blob };
       }
       const png = art ? await art.renderQR({ text: url, style: styleNow(), size: 2048, format: 'png', label }) : await qrPNG(url, { size: 1024 });
@@ -794,6 +794,9 @@ export async function mount(root, ctx) {
       layout: existing?.cover?.type === 'studio' ? existing.cover.layout : existing?.cover?.type === 'image' ? 'image' : LAYOUTS[(products.length + 1) % LAYOUTS.length],
       file: existing?.file || null, pending: null,
     };
+    // the title hint comes from THIS business (never the sample salon's product for anyone else; CHANGES §7 / §8)
+    const titleHint = isSample ? 'For example: Silk Press Aftercare Guide'
+      : t('For example: {title}', { title: (ideas[0] || ideasFor(biz)[0])?.title || t('Your price list as a PDF guide') });
     const body = document.createElement('form');
     body.className = 'st-form'; body.noValidate = true;
     body.innerHTML = `
@@ -810,7 +813,7 @@ export async function mount(root, ctx) {
       </div>
       <div class="field">
         <label class="label" for="stf-title">Title</label>
-        <input class="input" id="stf-title" maxlength="80" autocomplete="off" placeholder="For example: Silk Press Aftercare Guide" aria-describedby="stf-title-e">
+        <input class="input" id="stf-title" maxlength="80" autocomplete="off" placeholder="${esc(titleHint)}" aria-describedby="stf-title-e">
         <p class="st-msg" id="stf-title-e" role="status" aria-live="polite"></p>
       </div>
       <div class="field">

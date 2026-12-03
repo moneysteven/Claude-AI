@@ -39,6 +39,14 @@ export function deviceLabel(ua = navigator.userAgent || '') {
   if (/Windows/i.test(ua)) return 'Windows Hello';
   return 'screen lock';
 }
+/**
+ * The label people see in the app (Welcome step 3 and Account › Security say the same thing): the device's own name for
+ * its unlock, and "Face ID or fingerprint" where the device does not say (the generic 'screen lock').
+ */
+export const friendlyLabel = (label = deviceLabel()) => (label === 'screen lock' || !label ? 'Face ID or fingerprint' : label);
+/** A label in the person's language for the screen: brand names (Face ID, Touch ID, Windows Hello) stay as they are. */
+export const labelText = label => ({ 'Face ID or fingerprint': t('Face ID or fingerprint'), 'fingerprint or face unlock': t('fingerprint or face unlock'),
+  'screen lock': t('screen lock') })[label] || label;
 /** Can this page use passkeys at all? A frame (the claude.ai preview) has to be allowed publickey-credentials. */
 function frameAllows() {
   if (!framed()) return true;
@@ -143,7 +151,7 @@ export function showLock({ launch = Promise.resolve() } = {}) {
       <h2 class="display display--h2 lock__title" id="lock-t"><span class="line">Welcome</span><span class="line gold">back.</span></h2>
       <p class="lock__biz" translate="no">${esc(biz.blank ? 'Meet Conroy' : biz.name)}</p>
       <div class="lock__actions">
-        <button class="btn btn--gold btn--lg btn--block lock__go" type="button">${icon(label === 'Face ID' ? 'face-id' : 'fingerprint')}<span>${esc(label === 'screen lock' ? t('Unlock with your screen lock') : t('Unlock with {label}', { label: t(label) }))}</span></button>
+        <button class="btn btn--gold btn--lg btn--block lock__go" type="button">${icon(label === 'Face ID' ? 'face-id' : 'fingerprint')}<span>${esc(label === 'screen lock' ? t('Unlock with your screen lock') : t('Unlock with {label}', { label: labelText(label) }))}</span></button>
         <button class="btn btn--quiet lock__other" type="button">Use another way</button>
       </div>
       <p class="lock__msg" role="status" aria-live="polite"></p>

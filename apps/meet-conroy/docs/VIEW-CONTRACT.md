@@ -472,12 +472,18 @@ const undo = ctx.business.remove(p.id);  …  undo();                  // put Un
 ctx.business.restoreSample({ activate: true })
 ctx.business.openBusinessSwitcher()                                  // the shell's sheet (Add another business → #welcome?add=1)
 ctx.business.STAGES · stageLabel(stage, short) · monogram(name) · BLANK · onChange(fn) → off
+ctx.business.hasOwnName(ctx.biz)  // true when the person typed the name: only then greet the business by name
+ctx.business.nameSource(ctx.biz)  // 'owner' | 'idea' (a working name from their idea, "Candle business") | 'default' ("My new business")
 document.addEventListener('mc:business', e => e.detail, { signal: ctx.signal })   // { type, id, active, previous, activeChanged }
 ```
 
-Profile: `{ id, name, stage: 'running'|'starting'|'exploring', does, industry, about, owner?, area?, currency,
+Profile: `{ id, name, nameFrom, stage: 'running'|'starting'|'exploring', does, industry, about, owner?, area?, currency,
 ai: { summary, focus[], firstSteps[], matches: [{ name, why, firstStep }] }, colors: { brand }, contact: {}, createdAt,
 sample? }`. With every business removed, `active()` is `BLANK` (`blank: true`, name "Your business").
+A name the business did not get from the person (`nameFrom` 'idea' or 'default') is never a greeting: Home says
+"MORNIN’." and "Let’s get your candle business off the ground.", never "MORNIN’, MY NEW BUSINESS."
+The Daily Target PDF has one builder for Home and Tools: `dailyTargetPDF(biz, { goal, sofar }?)` and
+`dailyTargetFilename(biz)` in `js/views/home.js` (like `mondayReportPDF`).
 
 **Starter-state rule (CHANGES §8).** Every main screen reads `ctx.biz`. When `!ctx.business.isSample(ctx.biz)` show
 the starter state for THAT business (its name, its `ai.summary` / `focus` / `firstSteps` / `matches`, empty lists with
@@ -564,13 +570,22 @@ How it works: while a language other than English is on, the shell translates ev
 `placeholder`, `title`, `alt` on the page by exact match (trimmed; numbers, money, dates and hex become `{0}` `{1}`),
 from `js/i18n/<code>.js`, and restores English when switched back. The strings come from
 `node tools/extract_strings.js` → `content/strings.en.json` (it crawls every route with the sample and the starter
-businesses, plus the shared sheets). So, builders:
+businesses, plus the shared sheets, and it also reads the source: literal `t('…')` calls, English sentences in
+string literals, and whole static text nodes and `aria-label`/`placeholder`/`title`/`alt` values inside template
+literals, so a sheet or empty state the crawl never opens is still covered). So, builders:
 
 1. **Write UI strings as plain English in your markup.** No string tables, no keys. Keep a sentence in one element
    (a `<strong>` number inside is fine: numbers become placeholders).
 2. **`translate="no"`** on names, the business name, typed text, file names, brand names, hex and codes (see top of §14).
+   On an `<input>` / `<textarea>` it keeps the typed value as written, but the field's own placeholder, aria-label and
+   title are still translated (they are UI text). A placeholder that is the person's data (their initials) goes inside
+   a `translate="no"` wrapper (QR studio: `.qr-mono-keep`, `display: contents`).
 3. A sentence with a name or other typed value inside it: build it with `t('Evenin’, {name}.', { name })`, never by
-   concatenating, and put `translate="no"` on the element only if the whole element is the person's own text.
+   concatenating, and put `translate="no"` on the element only if the whole element is the person's own text. To keep
+   just the name as written inside the sentence: `ui.keepAsWritten(t('Everything you make for {name} lands here.',
+   { name }), [name])` (escapes the rest). The t() call must have the literal string as its first argument (write
+   `n > 1 ? t('{n} posts', …) : t('{n} post', …)`, not `t(n > 1 ? …)`), so `tools/extract_strings.js` collects it;
+   `tr()` (create.js), `tKeep()` (my-data.js) and `withName()` (home, autopost) are collected too.
 4. The language changes → your view is re-mounted (so `t()` text and `Intl` formats follow). A view holding on-screen
    state opts out with `meta.remountOnLang: false` and listens to `mc:lang` (Welcome does).
 5. Right to left (Arabic): the shell mirrors. In your CSS use logical properties (`margin-inline-start`,

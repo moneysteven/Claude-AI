@@ -67,7 +67,7 @@
 .v-invoice .iv-qty__b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--gold-text);transition:background-color var(--fast),transform var(--fast) var(--ease)}
 .v-invoice .iv-qty__b svg{width:18px;height:18px}
 .v-invoice .iv-qty__b:hover:not(:disabled){background:var(--gold-soft)}
-.v-invoice .iv-qty__b:active:not(:disabled){transform:scale(.9)}
+.v-invoice .iv-qty__b:active:not(:disabled),.v-invoice .iv-qty__b.is-pressed:not(:disabled){transform:scale(.9)}
 .v-invoice .iv-qty__b:disabled{color:var(--muted);opacity:.45}
 .v-invoice .iv-qty__n{min-width:22px;text-align:center;font-weight:800}
 .v-invoice .iv-line__x{display:none;color:var(--muted)}

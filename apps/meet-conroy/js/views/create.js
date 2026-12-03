@@ -131,6 +131,8 @@ export const TEMPLATES = [
   { id: 'split', name: 'Split' },
 ];
 const TPL = Object.fromEntries(TEMPLATES.map(t => [t.id, t]));
+/** 'an island sunset', 'a bold type' (alt text reads naturally) */
+const aOrAn = w => `${/^[aeiou]/i.test(w) ? 'an' : 'a'} ${w}`;
 const ORDER = TEMPLATES.map(t => t.id);
 const ASPECTS = { '4:5': [1080, 1350], '1:1': [1080, 1080], '9:16': [1080, 1920] };
 const FD = 'Cinzel, "Times New Roman", Georgia, serif';
@@ -502,7 +504,7 @@ export function renderDesign(spec, { canvas, w = 1080, h = 1350, brand = GOLD, t
 const LEAD = /^\s*(?:please\s+)?(?:can you\s+|could you\s+)?(?:make|create|design|do|build|draw|give me|i (?:want|need)|we need|help me (?:make|with))\s+(?:me\s+|us\s+)?/i;
 const MEDIA_W = /\b(?:promo(?:tion)?|post|flyer|poster|ad|advert(?:isement)?|banner|story|stories|reel|image|picture|photo|graphic|design|announcement|carousel|status)\b/i;
 const STYLE_W = /\b(?:classy|gold(?:en)?|bright|modern|bold|clean|minimal|dark|light|colou?rful|elegant|luxur(?:y|ious)|fun|vibrant|simple|neon|sunset|calm|warm|cool|soft|loud|premium|style|vibe|look|feel|editorial|split|night)\b/i;
-const WHEN = /\b(?:(?:every|this|next)\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b(?:,?\s*(?:from\s+)?\d{1,2}(?::\d{2})?\s?(?:am|pm)?(?:\s*(?:to|-|–)\s*\d{1,2}(?::\d{2})?\s?(?:am|pm))?)?|\b\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i;
+const WHEN = /\b(?:(?:every|this|next)\s+)?(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b(?:,?\s*(?:from\s+)?\d{1,2}(?::\d{2})?(?![\d%])\s?(?:am|pm)?(?:\s*(?:to|-|–)\s*\d{1,2}(?::\d{2})?\s?(?:am|pm))?)?|\b\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i;
 const NO_EMOJI = s => String(s || '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}️‍]/gu, '').replace(/\s{2,}/g, ' ').trim();
 const cap1 = s => (s ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s);
 const sentences = t => String(t || '').split(/(?<=[.!?])\s+|\n+/).map(s => s.trim().replace(/[.!?]+$/, '')).filter(Boolean);
@@ -510,21 +512,43 @@ const words = s => String(s).split(/\s+/).filter(Boolean);
 /** The headline and the rest of the first sentence: "Make a Silk Press Sunday promo for Instagram" → "Silk Press Sunday". */
 export function headlineFrom(text, biz) {
   const first = sentences(text)[0] || '';
-  let [head, ...rest] = first.split(/,\s+|\s+[–—-]\s+/);
-  let s = (head || '').replace(LEAD, '').replace(/^(?:a|an|the|some)\s+/i, '');
+  // clause boundaries first: a colon or a spaced dash ("Lunch special: two beef patties…"), else the first comma. What
+  // comes after stays whole for the supporting line (a list like "coffee, sorrel, and sea breeze" is never broken up).
+  let head = first, rest = '';
+  const colon = /^(.*?\S)\s*(?::|\s[–—-])\s+(\S.*)$/.exec(first);
+  if (colon && words(colon[1]).length >= 1) { head = colon[1]; rest = colon[2]; }
+  else { const k = first.search(/,\s+/); if (k > 0) { head = first.slice(0, k); rest = first.slice(k).replace(/^,\s+/, ''); } }
+  let s = head.replace(LEAD, '').replace(/^(?:a|an|the|some)\s+/i, '');
+  s = s.replace(/^(?:we|i)\s*(?:are|am|'re|’re|'m|’m)\s+/i, '');                    // "We are open late…" → "Open late…"
   const m = MEDIA_W.exec(s);
-  if (m && m.index > 1) s = s.slice(0, m.index);
-  else if (m) s = s.slice(m.index + m[0].length).replace(/^\s*(?:for|about|on|of|to)\s+/i, '');
+  if (m) {
+    // "Silk Press Sunday promo for Instagram" → the words before; "Launch post for my first three candle scents" → the subject
+    const before = s.slice(0, m.index).trim(), after = s.slice(m.index + m[0].length).replace(/^\s*(?:for|about|on|of|to|announcing)\s+/i, '').trim();
+    s = words(after).length >= 2 && words(before).length <= 1 ? after : (before || after);
+  }
   s = s.replace(/^(?:my|our)\s+(?:shop|business|store|salon|page|brand|company|place)\b/i, biz?.name || '');
+  s = s.replace(/^(?:my|our)\s+(?=\S+\s+\S)/i, '');                                // "my first three scents" → "first three scents"
   // "… this Saturday in Mandeville": the day and the place go on the detail line, not in the headline
   const cut = (re) => { const k = s.search(re); if (k > 1) s = s.slice(0, k); };
   cut(/\s+(?:on\s+)?(?:this|next|every)\s+(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b/i);
   const area = String(biz?.area || '').split(',').pop().trim();
   if (area) cut(new RegExp(`\\s+(?:in|at|around|across|for)\\s+(?:the\\s+)?${area.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i'));
-  for (let i = 0; i < 3; i++) s = s.replace(/\s+(?:for|on|to|with|about|of|and|in|at|this|next|every|from|by)\s*$/i, '').replace(/[,;:–—-]+$/, '').trim();
+  // still long: cut at the first clause word ("for", "with", a price…) that leaves 2 to 6 words; the rest moves down
+  if (words(s).length > 6) {
+    const re = /\s+(?=(?:for|with|from|at|because|so|when|until|while|that|which|who|[JU]S?\$|\$)\b|[JU]S?\$|\$\d)/gi;
+    let k = -1, mm;
+    while ((mm = re.exec(s))) { const n = words(s.slice(0, mm.index)).length; if (n >= 2 && n <= 6) k = mm.index; if (n > 6) break; }
+    if (k > 0) { rest = [s.slice(k).trim(), rest].filter(Boolean).join(', '); s = s.slice(0, k); }
+    else {                                                            // no clause word: six words, minus a joining word at the end
+      const ws = words(s); let n = 6;
+      while (n > 2 && /^(?:for|on|to|with|about|of|and|or|but|the|a|an|my|our|your|in|at|this|next|every|from|by)$/i.test(ws[n - 1])) n--;
+      rest = [ws.slice(n).join(' '), rest].filter(Boolean).join(', '); s = ws.slice(0, n).join(' ');
+    }
+  }
+  // never end on a joining word ("… two beef patties and")
+  for (let i = 0; i < 4; i++) s = s.replace(/\s+(?:for|on|to|with|about|of|and|or|but|the|a|an|my|our|your|in|at|this|next|every|from|by)\s*$/i, '').replace(/[,;:–—-]+$/, '').trim();
   if (s.length < 2 || /^(?:my|our|me|us|it)$/i.test(s)) s = biz?.name && !biz.blank ? biz.name : 'Open today';
-  const ws = words(s); if (ws.length > 6) s = ws.slice(0, 6).join(' ');
-  return { head: cap1(NO_EMOJI(s)), rest: rest.join(', ') };
+  return { head: cap1(NO_EMOJI(s)), rest: rest.trim() };
 }
 function ctaFor(text, biz) {
   const t = `${text} ${biz?.industry || ''} ${biz?.does || ''}`.toLowerCase(), wa = !!biz?.contact?.whatsapp || /whatsapp/.test(t);
@@ -561,7 +585,7 @@ export function localSpec(text, biz, { aspect = '4:5' } = {}) {
   return {
     ...base, headline: head, subline: sub, cta: ctaFor(text, biz), layout: templateFor(text),
     detail: [when, area].filter(Boolean).join(' · '), area,
-    alt: `${head}: a ${TPL[templateFor(text)].name.toLowerCase()} design for ${biz?.name || 'the business'}. ${sub}`,
+    alt: `${head}: ${aOrAn(TPL[templateFor(text)].name.toLowerCase())} design for ${biz?.name || 'the business'}. ${sub}`,
   };
 }
 /** Merge an art-director answer over the local spec (anything missing or malformed falls back). */
@@ -1095,6 +1119,7 @@ export async function mount(root, ctx) {
   let saveQ = Promise.resolve();
   /** Keep a design with made.js (Library). replace: the made id it supersedes (recoloured / reshaped). */
   function saveDesign(d, { replace = null, quiet = false } = {}) {
+    d.saving = true;                                                     // the pill says "Saving…" until made.js answers
     saveQ = saveQ.then(async () => {
       try {
         await fontsReady();
@@ -1109,6 +1134,9 @@ export async function mount(root, ctx) {
         console.error(e);
         if (!quiet && !ctx.signal.aborted) ui.toast("Couldn't keep that in your Library. Use Download to save a copy.", { tone: 'warn', icon: 'alert' });
         return null;
+      } finally {
+        d.saving = false;
+        if (!ctx.signal.aborted && S.design === d) renderInfo();
       }
     });
     return saveQ;
@@ -1249,7 +1277,8 @@ export async function mount(root, ctx) {
   function info() {
     const t = tabId(), v = S.versions[t];
     const head = S.design?.spec?.headline || headlineFrom(S.prompt, biz).head;
-    const pillFor = () => (isSample ? ['Sample', 'gold'] : isSaved() ? ['Saved', 'success'] : ['Not saved yet', '']);
+    const saving = t === 'image' && !S.showSample && !!S.design?.saving;
+    const pillFor = () => (isSample ? ['Sample', 'gold'] : isSaved() ? ['Saved', 'success'] : saving ? ['Saving…', ''] : ['Not saved yet', '']);
     if (t === 'image') {
       if (S.showSample) {
         const m = poster(), id = POSTERS[S.poster];

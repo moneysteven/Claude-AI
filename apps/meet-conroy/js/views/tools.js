@@ -7,8 +7,8 @@
 // (kept on this phone, per business). The one orchestrated moment: the toolkit assembles (tiles rise, 40 ms apart) and
 // every artwork plays once.
 import { DEMO, jaToday, daysAgo, daysBetween, relDay, fmtDate, jmd, money, openNow, invoiceTotal } from '../data.js';
-import { csv, makePDF, qrSVG, qrPNG, slug } from '../downloads.js';
-import { esc, icon, dlButton, bindDownload, openDownloadSheet, openSheet, ring, countUp, store, toast, haptic, fitDisplay, announce } from '../ui.js';
+import { csv, qrSVG, qrPNG, slug } from '../downloads.js';
+import { esc, icon, dlButton, bindDownload, openDownloadSheet, openSheet, ring, countUp, store, toast, haptic, fitDisplay, announce, keepAsWritten } from '../ui.js';
 import * as business from '../business.js';
 import { mix } from '../color.js';
 import { t } from '../i18n.js';
@@ -160,7 +160,7 @@ export async function mount(root, ctx) {
   <a class="card card--neural card--interactive tl-ask" href="#conroy">
     <conroy-mark size="54" static></conroy-mark>
     <span class="tl-ask__text"><span class="eyebrow eyebrow--neural">Not sure which one?</span>
-      <span class="tl-ask__q">${sample ? `Just tell me. ${'“'}Make an invoice for Kerry-Ann${'”'} works fine.` : `Just tell me. ${'“'}Make a business card for <span translate="no">${esc(bizName)}</span>${'”'} works fine.`}</span></span>
+      <span class="tl-ask__q">${sample ? `Just tell me. ${'“'}Make an invoice for Kerry-Ann${'”'} works fine.` : keepAsWritten(t('Just tell me. “Make a business card for {name}” works fine.', { name: bizName }), [bizName])}</span></span>
     <span class="tl-ask__go" aria-hidden="true">${icon('arrow-right')}</span>
   </a>`;
 
@@ -220,19 +220,16 @@ export async function mount(root, ctx) {
     const dl = e.target.closest('[data-dl] .dl'); if (dl) downloadTool(dl.closest('[data-dl]').dataset.dl);
   }, { signal: ctx.signal });
 
-  const csvFoot = () => `${dlButton({ label: 'Download CSV', variant: 'gold', size: 'lg', block: true })}<p class="trust">${icon('shield')}<span>Opens in Excel or Google Sheets · Made on your phone</span></p>`;
+  const csvFoot = () => `${dlButton({ label: 'Download CSV', variant: 'gold', size: 'lg', block: true })}<p class="trust">${icon('shield')}<span>Opens in Excel or Google Sheets · Made on this device</span></p>`;
   const clientsCSV = () => (sample
     ? csv(DEMO.clients.map(c => ({ Name: c.name, Phone: c.phone, 'Last visit': c.last, Service: c.service, Visits: c.visits, Notes: c.note || '' })), ['Name', 'Phone', 'Last visit', 'Service', 'Visits', 'Notes'])
     : csv(clients.map(c => ({ Name: c.name, Phone: c.phone, Notes: c.note, Added: c.added })), ['Name', 'Phone', 'Notes', 'Added']));
   const ledgerCSV = () => csv(L.rows.map(r => ({ Date: r.date, Type: r.type, Description: r.what, Who: r.who, Category: r.cat, [`Amount (${cur})`]: r.type === 'Expense' ? -r.amount : r.amount, Payment: r.pay })),
     ['Date', 'Type', 'Description', 'Who', 'Category', `Amount (${cur})`, 'Payment']);
-  const targetPDF = () => {
-    const left = Math.max(0, T.goal - T.sofar);
-    return makePDF({ eyebrow: 'Daily target', title: `Today${'’'}s target`, subtitle: `${bizName} · ${fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`,
-      meta: [sample ? 'Sample data' : 'Made on this phone', 'America/Jamaica time'], footer: 'Made on your phone with Meet Conroy',
-      blocks: [{ kv: [['Target', fmt(T.goal)], ['Made so far', fmt(T.sofar)], ...(T.bookings != null ? [['Bookings so far', String(T.bookings)]] : []), ['Still to go', fmt(left)]], strong: true },
-        { note: `${Math.round(pctOf() * 100)}% of today${'’'}s target. ${left ? `${fmt(left)} to go.` : 'Target reached.'}` }] });
-  };
+  // the Daily Target PDF is Home's builder (js/views/home.js), so the same target makes the same document in both places
+  const homeMod = () => import('./home.js');
+  const targetPDF = async () => (await homeMod()).dailyTargetPDF(biz, sample ? {} : { goal: T.goal, sofar: T.sofar });
+  const targetFile = async () => (await homeMod()).dailyTargetFilename(biz);
 
   function openTool(which) {
     if (which === 'clients') return sample ? sampleClientsSheet() : clientsSheet();
@@ -275,7 +272,7 @@ export async function mount(root, ctx) {
     const body = document.createElement('div');
     body.className = 'tls__stack';
     body.innerHTML = `
-      <p class="tls__lede tls__lede--text">For <span translate="no">${esc(bizName)}</span>. Saved on this phone.</p>
+      <p class="tls__lede tls__lede--text">${keepAsWritten(t('For {name}. Saved on this phone.', { name: bizName }), [bizName])}</p>
       <form class="tls__add" data-form novalidate>
         <div class="tls__addgrid">
           <div class="field"><label class="label" for="tls-c-name">Name</label><input class="input" id="tls-c-name" name="name" autocomplete="off" maxlength="60" required></div>
@@ -434,7 +431,7 @@ export async function mount(root, ctx) {
       });
       body.querySelector('[data-zero]').addEventListener('click', () => { T.sofar = 0; save(); draw(); announce(t('Back to zero for today')); });
     }
-    s.closed.then(bindDownload(pdfBtn, async () => ({ filename: `${base}-daily-target-${jaToday()}.pdf`, mime: 'application/pdf', data: await targetPDF() }), { name: 'Daily target' }));
+    s.closed.then(bindDownload(pdfBtn, async () => ({ filename: await targetFile(), mime: 'application/pdf', data: await targetPDF() }), { name: 'Daily target' }));
   }
 
   /* ---------------------------------------------------------------- tile downloads → the shared Download sheet */
@@ -445,7 +442,7 @@ export async function mount(root, ctx) {
     if (which === 'ledger') return openDownloadSheet({ title: 'Expense & sales log', subtitle: `${L.rows.length} entries${note}`, thumb: { icon: 'chart' },
       formats: [{ id: 'csv', label: 'CSV', ext: 'csv', mime: 'text/csv;charset=utf-8', filename: `${base}-expense-and-sales-log.csv`, make: ledgerCSV }] });
     if (which === 'target') return openDownloadSheet({ title: 'Daily target', subtitle: `${fmtDate(today)}${note}`, thumb: { icon: 'target' },
-      formats: [{ id: 'pdf', label: 'PDF', ext: 'pdf', mime: 'application/pdf', filename: `${base}-daily-target-${today}.pdf`, make: targetPDF }] });
+      formats: [{ id: 'pdf', label: 'PDF', ext: 'pdf', mime: 'application/pdf', filename: await targetFile(), make: targetPDF }] });
     if (which === 'invoice' && sample) {
       const m = await import('./invoice.js'), inv = DEMO.invoices[0], st = m.invoiceState(inv.id);
       return openDownloadSheet({ title: `Invoice ${inv.id}`, subtitle: `${st.client} · Sample`, thumb: { icon: 'receipt' },

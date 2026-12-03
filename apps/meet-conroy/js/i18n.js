@@ -12,14 +12,15 @@
 // colours become {0} {1} … on both sides ("J$4,500 owed" ↔ key "{0} owed"). The originals are kept (WeakMap), so
 // switching back to English restores them. Skipped: anything inside [translate="no"] (brand names, the wordmark,
 // what the person typed, file names), <script> <style> <code> <pre> <kbd> <samp> <textarea>, contenteditable, and
-// form fields' typed values (never touched).
+// form fields' typed values (never touched). A text field marked translate="no" (or a <textarea>) keeps what the person
+// types as written, but its own placeholder / aria-label / title are UI text and are translated.
 // Dictionaries: js/i18n/<code>.js → `export default { "English source": "translation", … }`, made from the real UI
 // text that tools/extract_strings.js collects (content/strings.en.json). Add the code to AVAILABLE when its file exists.
 import { openSheet, toast, announce, esc } from './ui.js';
 import { icon } from './icons.js';
 
 /** Codes that have a dictionary file in js/i18n/ (the translation step adds them here). */
-const AVAILABLE = new Set([]);
+const AVAILABLE = new Set(['es', 'jam', 'fr']);
 
 /** The twenty languages: code, native name (shown), English name (searchable), BCP 47 tag for <html lang>, direction. */
 export const LANGS = [
@@ -149,12 +150,16 @@ const attrRec = new WeakMap();       // Element → { [attr]: { src, out } }
 
 const skipEl = el => SKIP.has(el.tagName) || el.isContentEditable || el.getAttribute('translate') === 'no';
 function skipped(node) {
-  for (let el = node.nodeType === 1 ? node : node.parentElement; el; el = el.parentElement) {
+  for (let el = node && (node.nodeType === 1 ? node : node.parentElement); el; el = el.parentElement) {
     if (el === document.body) return false;
     if (skipEl(el)) return true;
   }
   return false;
 }
+/** A text field skipped only for itself (translate="no" on the field, or a <textarea>): its placeholder, aria-label and
+ *  title are still UI text. Its typed value is never touched (values are not among ATTRS). */
+const FIELD = new Set(['INPUT', 'TEXTAREA']);
+const ownField = el => el.nodeType === 1 && FIELD.has(el.tagName) && !el.isContentEditable && !skipped(el.parentElement);
 function lookup(src) {
   if (!dict) return null;
   const n = normalize(src); if (!n.key) return null;
@@ -182,11 +187,17 @@ function doAttr(el, name) {
   if (!recs) attrRec.set(el, recs = {});
   recs[name] = { src, out };
 }
+const fieldAttrs = el => { for (const a of ATTRS) if (el.hasAttribute(a)) doAttr(el, a); };
 function walk(root) {
   if (root.nodeType === 3) { if (!skipped(root)) doText(root); return; }
-  if (root.nodeType !== 1 || skipped(root)) return;
+  if (root.nodeType !== 1) return;
+  if (skipped(root)) { if (ownField(root)) fieldAttrs(root); return; }
   const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-    acceptNode: n => (n.nodeType === 1 && skipEl(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    acceptNode: n => {
+      if (n.nodeType !== 1 || !skipEl(n)) return NodeFilter.FILTER_ACCEPT;
+      if (FIELD.has(n.tagName) && !n.isContentEditable) fieldAttrs(n);      // its ancestors were all accepted
+      return NodeFilter.FILTER_REJECT;
+    },
   });
   for (let n = w.currentNode; n; n = w.nextNode()) {
     if (n.nodeType === 3) doText(n);
@@ -203,7 +214,7 @@ function onMutations(list) {
     } else if (m.type === 'attributes') {
       const rec = attrRec.get(m.target)?.[m.attributeName];
       if (rec && m.target.getAttribute(m.attributeName) === rec.out) continue;
-      if (!skipped(m.target)) doAttr(m.target, m.attributeName);
+      if (!skipped(m.target) || ownField(m.target)) doAttr(m.target, m.attributeName);
     }
   }
 }
@@ -235,15 +246,20 @@ export function setTitle(title) { document.title = titleFor(title); }
 export function collectStrings(root = document.body) {
   const out = new Set();
   const add = s => { const n = normalize(s); if (n.key) out.add(n.key); };
+  const attrs = n => { for (const a of ATTRS) if (n.hasAttribute(a)) {
+    const rec = attrRec.get(n)?.[a]; add(rec && n.getAttribute(a) === rec.out ? rec.src : n.getAttribute(a));
+  } };
   const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-    acceptNode: n => (n.nodeType === 1 && skipEl(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    acceptNode: n => {
+      if (n.nodeType !== 1 || !skipEl(n)) return NodeFilter.FILTER_ACCEPT;
+      if (FIELD.has(n.tagName) && !n.isContentEditable) attrs(n);         // a field's own placeholder / label (see ownField)
+      return NodeFilter.FILTER_REJECT;
+    },
   });
   for (let n = w.currentNode; n; n = w.nextNode()) {
     if (n.nodeType === 3) {
       const rec = textRec.get(n); add(rec && n.nodeValue === rec.out ? rec.src : n.nodeValue);
-    } else for (const a of ATTRS) if (n.hasAttribute(a)) {
-      const rec = attrRec.get(n)?.[a]; add(rec && n.getAttribute(a) === rec.out ? rec.src : n.getAttribute(a));
-    }
+    } else attrs(n);
   }
   return [...out];
 }

@@ -127,7 +127,8 @@ h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
   transition-delay:calc(var(--i,0) * 30ms)}
 [data-reveal].is-in{opacity:1;transform:none}
 html:not(.js) [data-reveal]{opacity:1;transform:none}
-.mask{display:block;overflow:hidden;padding-bottom:.06em;margin-bottom:-.06em}
+/* the room above keeps accented capitals (CÓDIGO, ÉTÉ, TIẾNG) whole while the reveal clips; net layout is unchanged */
+.mask{display:block;overflow:hidden;padding-block:.16em .06em;margin-block:-.16em -.06em}
 .mask>span{display:block;transform:translateY(110%);transition:transform .42s var(--ease)}
 .is-in .mask>span,.mask.is-in>span{transform:none}
 .is-in .mask+.mask>span{transition-delay:.04s}

@@ -35,6 +35,9 @@
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 8%); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
 //   --r2[=nav,colour,onboarding,account,rtl,unlock,qr,card,store,create,pdf,words]   only the static + round 2 checks
+// Round 2 B: a QR stress step (every shape combo + 60 seeded Surprise me looks × 8 kinds of content must read straight
+// on at 1024 and 640 px, and scanCheck must agree; --no-qr-stress skips it), and every language in the picker has a
+// switched-on dictionary covering every source string (tools/build_dict.js --all --check).
 //   --strict    kept for compatibility (the word rule always counts now)
 // Exit code 1 when anything is wrong.
 const { chromium } = require('playwright');
@@ -545,6 +548,65 @@ async function round2Flows(browser, base, url) {
     } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
   }
 
+  /* ---------- QR stress (gap qr-scancheck-false-ok): every dot × eye frame × eye centre the studio offers, and 60 seeded
+     "Surprise me" designs (logos, plates, gradients, frames), each with 8 kinds of content. Every design must read
+     straight on at 1024 and at 640 px, and the app's scanCheck must agree. A few minutes; --no-qr-stress skips it. */
+  if (want('qr') && !has('no-qr-stress')) {
+    const where = 'QR stress';
+    console.log(`\n# ${where}`);
+    try {
+      if (!page.url().includes('#qr')) await go('qr');
+      const t1 = Date.now();
+      const res = await page.evaluate(async () => {
+        const art = await import('/js/qr-art.js');
+        const jsQR = await (await import('/js/qr-loader.js')).loadJsQR();
+        const texts = {
+          link: art.payload('link', { link: 'tashas-salon.example/book' }).value,
+          whatsapp: art.payload('whatsapp', { wa: '876-555-0142', msg: 'Hi Tasha, I want to book a silk press for Sunday at 10am please' }).value,
+          wifi: art.payload('wifi', { ssid: 'Tasha Salon Guest', pass: 'silkpress2026!', sec: 'WPA' }).value,
+          contact: art.payload('contact', { name: 'Tasha Brown', org: "Tasha's Beauty Salon", title: 'Owner', phone: '876-555-0142', email: 'hello@tashas-salon.example', website: 'tashas-salon.example' }).value,
+          text: art.payload('text', { text: 'Silk Press Sunday: J$4,500. Braids from J$8,000. Walk-ins welcome 10am to 4pm. Book on WhatsApp 876-555-0142. Half Way Tree, Kingston.' }).value,
+          email: art.payload('email', { email: 'hello@tashas-salon.example', subject: 'Booking', body: 'Hi, I would like to book.' }).value,
+          phone: art.payload('phone', { phone: '8765550142' }).value,
+          payment: art.payload('payment', { pay: 'whop.com/checkout/plan_sample123' }).value,
+        };
+        const decode = (src, size, bg) => {
+          const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true });
+          g.fillStyle = bg; g.fillRect(0, 0, size, size); g.drawImage(src, 0, 0, size, size);
+          const r = jsQR(g.getImageData(0, 0, size, size).data, size, size, { inversionAttempts: 'attemptBoth' }); return r ? r.data : null;
+        };
+        const designs = [];
+        for (const d of art.DOT_SHAPES) for (const ef of art.EYE_FRAMES) for (const eb of art.EYE_BALLS)
+          designs.push({ tag: `${d.id} dots / ${ef.id} frame / ${eb.id} centre`, style: art.normalizeStyle({ ...art.DEFAULT_STYLE, dots: d.id, eyeFrame: ef.id, eyeBall: eb.id }) });
+        let seed = 12345; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+        let prev = art.DEFAULT_STYLE;
+        for (let i = 0; i < 60; i++) {
+          const lk = ['none', 'monogram', 'emblem', 'none'][i % 4];         // the person's logo goes in, as in the studio
+          const s = art.surprise({ ...prev, logo: { ...prev.logo, kind: lk, size: [0.12, 0.18, 0.24][i % 3], plate: ['circle', 'rounded', 'none'][i % 3] } }, undefined, rnd);
+          designs.push({ tag: `surprise #${i + 1} (${s.look}, ${s.dots}/${s.eyeFrame}/${s.eyeBall}, logo ${lk}, gradient ${s.gradient.type}, frame ${s.frame.kind})`, style: s });
+          prev = s;
+        }
+        const bad = [], lies = []; let n = 0, app = 0;
+        for (const { tag, style } of designs) for (const [k, text] of Object.entries(texts)) {
+          n++;
+          const bg = style.transparent ? (style.look === 'light' ? '#0C0D13' : '#FFFFFF') : '#FFFFFF';
+          let ok = false, said = null;
+          try {
+            const c = await art.renderQR({ text, style, size: 1024, format: 'canvas' });
+            ok = decode(c, 1024, bg) === text && decode(c, 640, bg) === text;
+            said = (await art.scanCheck(c, { expect: text, background: bg })).ok; app++;
+          } catch (e) { bad.push(`${tag} · ${k}: ${e.message}`); continue; }
+          if (!ok) bad.push(`${tag} · ${k}`);
+          if (said !== ok) lies.push(`${tag} · ${k}: scanCheck says ${said ? 'scans' : 'does not scan'}, a straight read says ${ok ? 'it does' : 'it does not'}`);
+        }
+        return { n, app, bad, lies, combos: art.DOT_SHAPES.length * art.EYE_FRAMES.length * art.EYE_BALLS.length };
+      });
+      const secs = ((Date.now() - t1) / 1000).toFixed(0);
+      check(!res.bad.length, where, res.bad.length ? `${res.bad.length} of ${res.n} designs do not read straight on at 1024 and 640 px, e.g. ${res.bad.slice(0, 4).join(' | ')}` : `${res.n} designs (${res.combos} shape combos + 60 Surprise me looks, × 8 kinds of content) all read straight on at 1024 and 640 px (${secs} s)`);
+      check(!res.lies.length, where, res.lies.length ? `scanCheck disagrees with a straight read ${res.lies.length} times, e.g. ${res.lies.slice(0, 3).join(' | ')}` : `scanCheck agrees with a straight read on all ${res.app}`);
+    } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+  }
+
   if (want('card')) {
     const where = 'Business Card @1440';
     console.log(`\n# ${where}`);
@@ -638,6 +700,15 @@ async function round2Flows(browser, base, url) {
       const f = await grab(p2, () => sheetSave(p2), where, `Create · Studio design · PNG (${sub})`, 'png');
       if (f) { const sz = pngSize(f.buf); check(sz && sz[0] === 1080 && sz[1] === 1350, where, `the Studio design PNG is ${sz ? sz.join(' × ') : '?'} px (1080 × 1350)`); }
       await closeSheets(p2);
+      // gap create-not-saved-flash: two makes in a row both end "Saved" (the pill says "Saving…" until made.js answers)
+      const pills = [];
+      for (const prompt of ['Lunch special: two beef patties and a coco bread for J$800, today only', 'We are open late on Friday night']) {
+        await p2.fill('#cr-prompt', prompt); await p2.click('[data-makeit]');
+        await p2.waitForFunction(() => !document.querySelector('[data-makeit]')?.hasAttribute('aria-busy') && /Make it/.test(document.querySelector('[data-makeit-l]')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
+        await p2.waitForFunction(() => /^(Saved|Not saved yet)$/.test(document.querySelector('[data-i-pill]')?.textContent.trim() || ''), null, { timeout: 8000 }).catch(() => {});
+        pills.push(await p2.$eval('[data-i-pill]', e => e.textContent.trim()).catch(() => '?'));
+      }
+      check(pills.every(x => x === 'Saved'), where, `two makes in a row end ${pills.map(x => `"${x}"`).join(' and ')}${pills.every(x => x === 'Saved') ? '' : ' (expected "Saved" both times)'}`);
     } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
     const c2 = d2(); check(!c2.length, where, c2.length ? `console / network: ${[...new Set(c2)].join(' | ')}` : 'console clean');
     await ctx2.close();
@@ -672,6 +743,21 @@ async function round2Flows(browser, base, url) {
     const dicts = fs.existsSync(dictDir) ? fs.readdirSync(dictDir).filter(f => /\.js$/.test(f)) : [];
     const empty = dicts.filter(f => { const t = fs.readFileSync(path.join(dictDir, f), 'utf8'); return !/:\s*['"`]/.test(t); });
     check(!empty.length, where, empty.length ? `empty dictionary files: ${empty.join(', ')}` : `no empty dictionary files (${dicts.length} shipped)`);
+    // gap i18n-no-dictionaries: every language in the picker has a dictionary that covers every source string (with the
+    // same placeholders, brand words and [bracketed] text, and no word for "free" in that language), and is switched on
+    const i18nSrc = fs.readFileSync(path.join(ROOT, 'js', 'i18n.js'), 'utf8');
+    const langCodes = [...i18nSrc.matchAll(/\{ code: '([a-z]+)'/g)].map(m => m[1]).filter(c => c !== 'en');
+    const avail = new Set(((i18nSrc.match(/const AVAILABLE = new Set\(\[([^\]]*)\]\)/) || [])[1] || '').match(/[a-z]+/g) || []);
+    const noDict = langCodes.filter(c => !fs.existsSync(path.join(dictDir, `${c}.js`)));
+    const off = langCodes.filter(c => !avail.has(c));
+    check(langCodes.length === 19 && !noDict.length, where, noDict.length ? `no dictionary for ${noDict.join(', ')} (js/i18n/<code>.js)` : `a dictionary for each of the ${langCodes.length} languages in the picker`);
+    check(!off.length, where, off.length ? `js/i18n.js AVAILABLE is missing ${off.join(', ')}` : 'every language is switched on in js/i18n.js AVAILABLE');
+    const bd = require('child_process').spawnSync(process.execPath, [path.join(ROOT, 'tools', 'build_dict.js'), '--all', '--check'], { encoding: 'utf8' });
+    const bdFails = (bd.stdout || '').split('\n').filter(l => /FAIL|✗/.test(l));
+    check(bd.status === 0, where, bd.status === 0 ? 'every dictionary covers every string in content/strings.en.json (placeholders, brand words, no "free")' : `dictionaries: ${bdFails.slice(0, 6).join(' | ')}`);
+    const enList = fs.readFileSync(path.join(ROOT, 'content', 'strings.en.json'), 'utf8');
+    const enHits = JSON.parse(enList).filter(x => BANNED_WORDS.test(x));
+    check(!enHits.length, where, enHits.length ? `content/strings.en.json still says "free": ${enHits.slice(0, 3).map(x => JSON.stringify(x)).join(', ')}` : 'content/strings.en.json has no "free" / "no cost"');
     const shared = ['index.html', 'manifest.webmanifest', 'content/app.json', 'content/house-style.md', ...fs.readdirSync(path.join(ROOT, 'js')).filter(f => /\.js$/.test(f)).map(f => 'js/' + f)]
       .filter(f => fs.existsSync(path.join(ROOT, f)));
     const hits = [];

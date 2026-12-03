@@ -235,7 +235,7 @@ export async function mount(root, ctx) {
         </div>
       </div>` : ''}
       ${S ? `<div class="md-sec-head md-sec-head--sub"><p class="eyebrow">The sample salon</p>
-          <p class="md-sub"><span translate="no">${esc(S.name)}</span> <span>comes with a demo week. It goes in its own folder, marked sample.</span></p></div>
+          <p class="md-sub">${tKeep('{name} comes with a demo week. It goes in its own folder, marked sample.', { name: S.name }, esc)}</p></div>
         <ul class="md-tiles" role="list">${SAMPLE_KINDS.map((k, i) => tile(k, i + 3)).join('')}</ul>` : ''}
     </section>
 

@@ -8,10 +8,15 @@
 //   art.saveStyle(style, businessId?)                                // → true if it was kept on this device
 //   await art.renderQR({ text, style, size = 1024, format = 'svg' }) // 'svg' → string · 'canvas' → HTMLCanvasElement
 //                                                                    // 'png' → Blob · 'pdf' → Blob (a printable A4 sign)
-//   await art.scanCheck(canvasOrBlob, { expect, background })        // → { ok, text } (jsQR via js/qr-loader.js)
+//   await art.scanCheck(src, { expect, background, sizes, robust })  // → { ok, text, robust } straight-on decode at its own
+//                                                                    //   size (≤ 1024) AND at 640 px (jsQR via js/qr-loader.js)
 //   art.payload(kind, fields)                                        // what a code holds: link, whatsapp, text, phone, email,
 //                                                                    //   wifi, contact, payment → { value, opens, error }
-//   art.surprise(style?, biz?)  art.presets(biz?)  art.normalizeStyle(s)  art.glyph(group, id)  art.cta(kind)
+//   art.surprise(style?, biz?)  art.presets(biz?)  art.normalizeStyle(s)  art.glyph(group, id, frame?)  art.cta(kind)
+//   art.EYE_COMPAT · art.ballFits(frame, ball) · art.fitBall(frame, ball)   which eye centres scan in which eye frame
+//   art.scanFixes(style)                                             "Make it scan": nearest designs to try, nearest first
+//   await art.assertScans(src, { expect, background, sizes })        the exact file about to be saved must scan (throws
+//                                                                    code 'unscannable' with a plain .userMessage)
 //
 // A style: { look: 'dark'|'light', dots, eyeFrame, eyeBall, dotColor, eyeColor, ballColor,
 //   gradient: { type: 'none'|'linear'|'radial', color, angle }, bg, transparent, corner 0..1, margin (quiet zone, modules),
@@ -35,7 +40,7 @@ export const EYE_FRAMES = [
   { id: 'square', label: 'Square' }, { id: 'rounded', label: 'Soft' }, { id: 'circle', label: 'Circle' }, { id: 'leaf', label: 'Leaf' }, { id: 'bevel', label: 'Bevel' },
 ];
 export const EYE_BALLS = [
-  { id: 'square', label: 'Square' }, { id: 'rounded', label: 'Soft' }, { id: 'circle', label: 'Circle' }, { id: 'diamond', label: 'Diamond' },
+  { id: 'square', label: 'Square' }, { id: 'rounded', label: 'Soft' }, { id: 'circle', label: 'Circle' }, { id: 'diamond', label: 'Sparkle' },
   { id: 'leaf', label: 'Leaf' }, { id: 'star', label: 'Star' },
 ];
 export const FRAMES = [
@@ -47,6 +52,24 @@ export const LOGOS = [
 export const PLATES = [{ id: 'circle', label: 'Circle' }, { id: 'rounded', label: 'Rounded' }, { id: 'none', label: 'None' }];
 export const SIZES = [512, 1024, 2048, 4096];
 
+/**
+ * Which eye centres scan inside each eye frame (the first is the frame's own match). A camera checks an eye along the
+ * row, the column and both diagonals through its middle (dark : light : dark : light : dark = 1 : 1 : 3 : 1 : 1), so a
+ * centre has to echo its frame's shape: a circle inside a square frame, or a square inside a circle, reads wrong on the
+ * diagonals. Measured with jsQR over every dot shape × frame × centre × content type (tools/qa.js "QR stress"); the
+ * studio greys out the other centres for a frame, and normalizeStyle() moves any other pair to the frame's own match.
+ */
+export const EYE_COMPAT = Object.freeze({
+  square: Object.freeze(['square', 'rounded', 'diamond']),
+  rounded: Object.freeze(['rounded', 'square', 'diamond', 'leaf']),
+  circle: Object.freeze(['circle', 'rounded', 'star']),
+  leaf: Object.freeze(['leaf', 'rounded']),
+  bevel: Object.freeze(['rounded', 'circle', 'square']),
+});
+/** Does this eye centre scan inside this eye frame? */
+export const ballFits = (frame, ball) => !!EYE_COMPAT[frame]?.includes(ball);
+/** The centre to use with a frame: the one asked for if it fits, else the frame's own match. */
+export const fitBall = (frame, ball) => (ballFits(frame, ball) ? ball : (EYE_COMPAT[frame] || EYE_COMPAT.rounded)[0]);
 const ids = list => new Set(list.map(x => x.id));
 const SET = { dots: ids(DOT_SHAPES), eyeFrame: ids(EYE_FRAMES), eyeBall: ids(EYE_BALLS), frame: ids(FRAMES), logo: ids(LOGOS), plate: ids(PLATES) };
 const INK = '#16151C', GOLD_INK = '#8A5F2E', LOGO_BLACK = '#0C0D13';
@@ -73,7 +96,8 @@ export function normalizeStyle(s = {}) {
   const g = isObj(x.gradient) ? x.gradient : {}, l = isObj(x.logo) ? x.logo : {}, f = isObj(x.frame) ? x.frame : {};
   return {
     v: 1, look: x.look === 'light' ? 'light' : 'dark',
-    dots: SET.dots.has(x.dots) ? x.dots : D.dots, eyeFrame: SET.eyeFrame.has(x.eyeFrame) ? x.eyeFrame : D.eyeFrame, eyeBall: SET.eyeBall.has(x.eyeBall) ? x.eyeBall : D.eyeBall,
+    dots: SET.dots.has(x.dots) ? x.dots : D.dots, eyeFrame: SET.eyeFrame.has(x.eyeFrame) ? x.eyeFrame : D.eyeFrame,
+    eyeBall: fitBall(SET.eyeFrame.has(x.eyeFrame) ? x.eyeFrame : D.eyeFrame, SET.eyeBall.has(x.eyeBall) ? x.eyeBall : D.eyeBall),
     dotColor: hex(x.dotColor, D.dotColor), eyeColor: hex(x.eyeColor, hex(x.dotColor, D.eyeColor)), ballColor: hex(x.ballColor, hex(x.eyeColor, D.ballColor)),
     gradient: { type: ['linear', 'radial'].includes(g.type) ? g.type : 'none', color: hex(g.color, D.gradient.color), angle: clamp(g.angle, 0, 360, 45) },
     bg: hex(x.bg, D.bg), transparent: !!x.transparent, corner: clamp(x.corner, 0, 1, D.corner), margin: Math.round(clamp(x.margin, 0, 8, D.margin)),
@@ -274,7 +298,7 @@ function dotsPath(shape, n, at, skip) {
       case 'classy': d += rrP(c, r, 1, 1, [!t && !l ? 0.5 : 0, 0, !b && !rt ? 0.5 : 0, 0]); break;
       case 'dots': d += circP(c + 0.5, r + 0.5, 0.5); break;
       case 'diamond': d += diamondP(c + 0.5, r + 0.5, 0.62); break;
-      case 'stars': d += starP(c + 0.5, r + 0.5, 0.64, 0.2); break;
+      case 'stars': d += starP(c + 0.5, r + 0.5, 0.7, 0.4); break;
       default: d += rectP(c, r, 1, 1);
     }
   }
@@ -291,15 +315,42 @@ function eyeFramePath(shape, x, y, i) {
     default: return rectP(x, y, 7, 7) + `M${x + 1} ${y + 1}v5h5v-5z`;
   }
 }
-function eyeBallPath(shape, x, y, i) {
-  const cx = x + 3.5, cy = y + 3.5;
-  switch (shape) {
-    case 'rounded': return rrP(x + 2, y + 2, 3, 3, [0.9, 0.9, 0.9, 0.9]);
-    case 'circle': return circP(cx, cy, 1.5);
-    case 'diamond': return diamondP(cx, cy, 1.75);
-    case 'leaf': return rrP(x + 2, y + 2, 3, 3, leaf(i, 1.5, 0.2));
-    case 'star': return starP(cx, cy, 1.95, 0.62);
-    default: return rectP(x + 2, y + 2, 3, 3);
+/*
+ * The eye centre, drawn to echo its frame (see EYE_COMPAT). Along the row and the column it is exactly 3 modules wide
+ * (it never reaches into the light ring); along the diagonals it follows the frame's own inner corner, scaled to 3/5.
+ * Between those lines the shape has its character (soft corners, a sparkle, a leaf, a star).
+ */
+function polyP(cx, cy, pts) { return pts.map(([px, py], k) => `${k ? 'L' : 'M'}${F(cx + px)} ${F(cy + py)}`).join('') + 'Z'; }
+/** a four-point sparkle whose points sit on the diagonals (D from the middle), its sides curving in to A on the axes */
+function sparkleP(cx, cy, D, A) {
+  const p = D / Math.SQRT2, P = [[p, -p], [p, p], [-p, p], [-p, -p]], M = [[A, 0], [0, A], [-A, 0], [0, -A]];
+  let d = `M${F(cx - p)} ${F(cy - p)}`;
+  for (let k = 0; k < 4; k++) {
+    const s = P[(k + 3) % 4], e = P[k], m = M[(k + 3) % 4];
+    d += `Q${F(cx + 2 * m[0] - (s[0] + e[0]) / 2)} ${F(cy + 2 * m[1] - (s[1] + e[1]) / 2)} ${F(cx + e[0])} ${F(cy + e[1])}`;
+  }
+  return d + 'Z';
+}
+/** an eight-lobed star for the circle frame: round tips (radius R) on the row, column and diagonals, a waist between */
+function starRoundP(cx, cy, R = 1.5, waist = 0.62) {
+  const pts = [], N = 128, tip = 7 * Math.PI / 180, step = Math.PI / 4;
+  for (let k = 0; k < N; k++) {
+    const th = k / N * 2 * Math.PI, d = Math.abs(th - Math.round(th / step) * step);
+    const r = d <= tip ? R : R + (R * waist - R) * Math.min(1, (d - tip) / (step / 2 - tip)) ** 1.2;
+    pts.push([r * Math.cos(th), r * Math.sin(th)]);
+  }
+  return polyP(cx, cy, pts);
+}
+const leafBall = (x, y, i, R, r) => rrP(x + 2, y + 2, 3, 3, leaf(i, R, r));
+function eyeBallPath(shape, x, y, i, frame = 'rounded') {
+  const cx = x + 3.5, cy = y + 3.5, b = fitBall(frame, shape);
+  const rr = r => rrP(x + 2, y + 2, 3, 3, [r, r, r, r]);
+  switch (frame) {
+    case 'square': return b === 'rounded' ? rr(0.45) : b === 'diamond' ? sparkleP(cx, cy, 1.9, 1.35) : rectP(x + 2, y + 2, 3, 3);
+    case 'circle': return b === 'rounded' ? rr(0.9) : b === 'star' ? starRoundP(cx, cy) : circP(cx, cy, 1.5);
+    case 'leaf': return b === 'rounded' ? rr(0.78) : leafBall(x, y, i, 1.26, 0.12);
+    case 'bevel': return b === 'circle' ? circP(cx, cy, 1.5) : b === 'square' ? octP(x + 2, y + 2, 3, 0.72) : rr(0.78);
+    default: return b === 'square' ? rr(0.4) : b === 'diamond' ? sparkleP(cx, cy, 1.9, 1.35) : b === 'leaf' ? leafBall(x, y, i, 1.2, 0.45) : rr(0.78);
   }
 }
 
@@ -310,7 +361,7 @@ function alignPath(eye, x, y) {
 }
 
 /** A small option glyph (SVG, currentColor) for a shape picker: group 'dots' | 'eyeFrame' | 'eyeBall' | 'frame' */
-export function glyph(group, id) {
+export function glyph(group, id, frame = 'rounded') {
   if (group === 'dots') {
     const P = [[1, 1, 0, 1, 1], [1, 0, 1, 1, 0], [0, 1, 1, 0, 1], [1, 1, 0, 1, 1], [0, 1, 1, 1, 0]];
     return `<svg viewBox="-0.5 -0.5 6 6" width="28" height="28" aria-hidden="true" focusable="false"><path fill="currentColor" d="${dotsPath(id, 5, (r, c) => P[r][c], () => false)}"/></svg>`;
@@ -318,7 +369,9 @@ export function glyph(group, id) {
   if (group === 'eyeFrame' || group === 'eyeBall') {
     const fr = group === 'eyeFrame' ? id : 'square', bl = group === 'eyeBall' ? id : 'square';
     const dim = group === 'eyeFrame' ? '' : ' opacity=".38"', dimB = group === 'eyeBall' ? '' : ' opacity=".38"';
-    return `<svg viewBox="-0.6 -0.6 8.2 8.2" width="28" height="28" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd"${dim} d="${eyeFramePath(fr, 0, 0, 0)}"/><path fill="currentColor"${dimB} d="${eyeBallPath(bl, 0, 0, 0)}"/></svg>`;
+    // a frame is shown around its own centre; a centre is shown inside the frame it will be drawn in (it echoes that frame)
+    const fr2 = group === 'eyeFrame' ? id : frame, bl2 = group === 'eyeFrame' ? EYE_COMPAT[id][0] : fitBall(fr2, bl);
+    return `<svg viewBox="-0.6 -0.6 8.2 8.2" width="28" height="28" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd"${dim} d="${eyeFramePath(fr2, 0, 0, 0)}"/><path fill="currentColor"${dimB} d="${eyeBallPath(bl2, 0, 0, 0, fr2)}"/></svg>`;
   }
   if (group === 'frame') {
     const q = '<rect x="9" y="6" width="14" height="14" rx="2" fill="currentColor" opacity=".38"/>';
@@ -451,7 +504,7 @@ async function scene({ text, style, size = 1024, label }) {
   const alignD = al.filter(([r, c]) => !inLogo(r, c)).map(([r, c]) => alignPath(st.eyeFrame, c - 2, r - 2)).join('');
   ops.push({ t: 'shape', d: dotsPath(st.dots, n, at, (r, c) => inEye(r, c) || inLogo(r, c) || inAlign(r, c)) + alignD, fill: dotFill, tr });
   ops.push({ t: 'shape', d: eyes.map(([x, y], i) => eyeFramePath(st.eyeFrame, x, y, i)).join(''), fill: st.eyeColor, rule: 'evenodd', tr });
-  ops.push({ t: 'shape', d: eyes.map(([x, y], i) => eyeBallPath(st.eyeBall, x, y, i)).join(''), fill: st.ballColor, tr });
+  ops.push({ t: 'shape', d: eyes.map(([x, y], i) => eyeBallPath(st.eyeBall, x, y, i, st.eyeFrame)).join(''), fill: st.ballColor, tr });
 
   /* the centre logo */
   if (hasLogo) {
@@ -565,6 +618,8 @@ async function toPDF({ text, style, label, pdf = {} }) {
   const st = normalizeStyle(style);
   const flat = { ...st, transparent: false };
   const png = await toCanvas(await scene({ text, style: flat, size: 1600, label }));
+  // the picture that goes on the sign must scan straight on (the PDF is never saved otherwise)
+  if (pdf.verify !== false) await assertScans(png, { expect: text, background: '#FFFFFF', sizes: [1600, 640] });
   const [jsPDF] = await Promise.all([loadJsPDF()]);
   let biz = null; try { biz = pdf.business || business.active(); } catch (e) {}
   const ds = docStyle(biz || undefined), C = ds.colors;
@@ -586,11 +641,13 @@ async function toPDF({ text, style, label, pdf = {} }) {
   doc.addImage(png.toDataURL('image/png'), 'PNG', x0, y0, S, S, undefined, 'FAST');
   doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(...rgb(C.muted));
   doc.text('Point your phone camera at the code.', W / 2, y0 + S + 40, { align: 'center' });
-  if (pdf.opens) doc.text(doc.splitTextToSize(String(pdf.opens), W - 140).slice(0, 2), W / 2, y0 + S + 60, { align: 'center' });
+  // what it opens: one entry per line (e.g. [title · price, the link]), so a separator never dangles at a line end
+  const opens = (Array.isArray(pdf.opens) ? pdf.opens : [pdf.opens]).filter(Boolean).map(String);
+  if (opens.length) doc.text(opens.flatMap(l => doc.splitTextToSize(l, W - 140)).slice(0, 3), W / 2, y0 + S + 60, { align: 'center' });
   if (pdf.contact) { doc.setFont('helvetica', 'bold'); doc.setFontSize(12.5); doc.setTextColor(...rgb(C.ink)); doc.text(String(pdf.contact), W / 2, H - 92, { align: 'center' }); }
   doc.setDrawColor(...rgb(C.line)); doc.setLineWidth(0.6); doc.line(60, H - 64, W - 60, H - 64);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...rgb(C.muted));
-  doc.text(pdf.sample ? 'Sample · demo data' : 'Made on your phone with Meet Conroy', W / 2, H - 44, { align: 'center' });
+  doc.text(pdf.sample ? 'Sample · demo data' : 'Made with Meet Conroy', W / 2, H - 44, { align: 'center' });
   return doc.output('blob');
 }
 
@@ -599,7 +656,8 @@ async function toPDF({ text, style, label, pdf = {} }) {
  * renderQR({ text, style, size = 1024, format = 'svg', label, pdf })
  *   format 'svg' → SVG markup (string) · 'canvas' → HTMLCanvasElement · 'png' → Blob · 'pdf' → Blob (A4 sign)
  *   label: the frame's words when style.frame.text is empty (e.g. the content type's call to action)
- *   pdf:   { name, headline, opens, contact, sample, business, format: 'a4'|'letter' } for the printable sign
+ *   pdf:   { name, headline, opens (a line, or an array of lines), contact, sample, business, format: 'a4'|'letter',
+ *            verify (default true: the picture on the sign is decoded first; an unscannable one throws code 'unscannable') }
  * Throws an Error with code 'too_long' when the text does not fit in one code.
  */
 export async function renderQR({ text, style = DEFAULT_STYLE, size = 1024, format = 'svg', label, pdf } = {}) {
@@ -614,34 +672,65 @@ export async function renderQR({ text, style = DEFAULT_STYLE, size = 1024, forma
 }
 
 /**
- * Decode a rendered code with jsQR, the way a phone camera sees it: straight on first, then a little smaller, a little
- * soft and turned a few degrees (a camera never holds perfectly still). The first clean read wins.
- * → { ok, text }  (ok also needs text === expect when `expect` is given)
+ * Does it scan? Decodes a rendered code with jsQR STRAIGHT ON, with nothing in its favour: at its own size (capped at
+ * 1024 px: a big export is checked as a camera sees it, scaled down) AND at 640 px. Both must give back exactly `expect`.
+ * A code that only reads turned or blurred is not "Scans well" (it is the same picture the person downloads).
+ *   src: a canvas, ImageBitmap, <img>, a PNG Blob, or an SVG string / SVG Blob (rasterised here)
+ *   { robust: true } also tries it a little turned and soft (an extra grade, never the pass condition)
+ * → { ok, text, robust }   (robust is null unless asked)
  */
-export async function scanCheck(src, { expect, background = '#FFFFFF' } = {}) {
+export async function scanCheck(src, { expect, background = '#FFFFFF', sizes, robust = false } = {}) {
   try {
-    let s = src;
-    if (typeof Blob !== 'undefined' && src instanceof Blob) s = await createImageBitmap(src);
-    const first = await scanQR(s, { size: 600, background });
-    if (first != null && (expect == null || first === expect)) return { ok: true, text: first };
-    const jsQR = await loadJsQR();
-    const w0 = s.width || s.naturalWidth, h0 = s.height || s.naturalHeight; if (!w0 || !h0) return { ok: false, text: first };
-    let seen = first;
-    for (const [size, blur, turn] of [[420, 0, 0], [600, 0, 8], [520, 1, 14], [600, 1.2, 0], [360, 0, -10]]) {
-      const c = document.createElement('canvas'); c.width = c.height = size;
-      const g = c.getContext('2d', { willReadFrequently: true });
-      g.fillStyle = background; g.fillRect(0, 0, size, size);
-      if (blur) g.filter = `blur(${blur}px)`;
-      const k = Math.min(size / w0, size / h0) * (turn ? 0.84 : 1);
-      g.translate(size / 2, size / 2); if (turn) g.rotate(turn * Math.PI / 180);
-      g.drawImage(s, -w0 * k / 2, -h0 * k / 2, w0 * k, h0 * k);
-      const d = g.getImageData(0, 0, size, size), r = jsQR(d.data, size, size, { inversionAttempts: 'attemptBoth' });
-      const text = r && typeof r.data === 'string' ? r.data : null;
-      if (text != null) seen = text;
-      if (text != null && (expect == null || text === expect)) return { ok: true, text };
+    const s = await toBitmap(src);
+    const w0 = s.width || s.naturalWidth, h0 = s.height || s.naturalHeight; if (!w0 || !h0) return { ok: false, text: null, robust: null };
+    const list = [...new Set((sizes || [Math.min(Math.max(w0, h0), 1024), 640]).map(n => Math.round(n)))];
+    let text = null;
+    for (const size of list) {
+      const r = await scanQR(s, { size, background });
+      if (r == null || (expect != null && r !== expect)) return { ok: false, text: r ?? text, robust: false };
+      text = r;
     }
-    return { ok: false, text: seen };
-  } catch (e) { return { ok: false, text: null }; }
+    return { ok: true, text, robust: robust ? await robustRead(s, { expect: expect ?? text, background }) : null };
+  } catch (e) { return { ok: false, text: null, robust: null }; }
+}
+async function toBitmap(src) {
+  if (typeof src === 'string' && /^\s*<svg/.test(src)) src = new Blob([src], { type: 'image/svg+xml' });
+  if (typeof Blob !== 'undefined' && src instanceof Blob) {
+    if (/svg/.test(src.type)) {                                 // createImageBitmap cannot read SVG: go through an <img>
+      const u = URL.createObjectURL(src);
+      try { const im = new Image(); im.decoding = 'async'; im.src = u; await im.decode(); return im; } finally { setTimeout(() => URL.revokeObjectURL(u), 0); }
+    }
+    return createImageBitmap(src);
+  }
+  return src;
+}
+/** a little turned, a little soft, a little small: does it still read? (all three) */
+async function robustRead(s, { expect, background }) {
+  const jsQR = await loadJsQR();
+  const w0 = s.width || s.naturalWidth, h0 = s.height || s.naturalHeight;
+  for (const [size, blur, turn] of [[520, 0, 8], [600, 1.2, 0], [360, 0, 0]]) {
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = background; g.fillRect(0, 0, size, size);
+    if (blur) g.filter = `blur(${blur}px)`;
+    const k = Math.min(size / w0, size / h0) * (turn ? 0.84 : 1);
+    g.translate(size / 2, size / 2); if (turn) g.rotate(turn * Math.PI / 180);
+    g.drawImage(s, -w0 * k / 2, -h0 * k / 2, w0 * k, h0 * k);
+    const r = jsQR(g.getImageData(0, 0, size, size).data, size, size, { inversionAttempts: 'attemptBoth' });
+    if (!r || r.data !== expect) return false;
+  }
+  return true;
+}
+/**
+ * Check the exact file a person is about to download. → resolves, or throws an Error with .code 'unscannable' and a
+ * plain .userMessage. png: the PNG Blob · svg: the SVG markup · canvas: the picture placed in a PDF sign.
+ */
+export async function assertScans(src, { expect, background = '#FFFFFF', sizes } = {}) {
+  const r = await scanCheck(src, { expect, background, sizes });
+  if (r.ok) return r;
+  const e = new Error('unscannable'); e.code = 'unscannable';
+  e.userMessage = t('This design does not scan well yet, so it was not saved. Close this and tap "Make it scan".');
+  throw e;
 }
 
 /* ------------------------------------------------------------------ tasteful choices (Studio style) */
@@ -661,16 +750,17 @@ export function fgExtreme(style) {
   const s = normalizeStyle(style), list = [s.dotColor, s.eyeColor, s.ballColor, ...(s.gradient.type !== 'none' ? [s.gradient.color] : [])];
   return list.sort((a, b) => luminance(a) - luminance(b))[s.look === 'light' ? 0 : list.length - 1];
 }
-/** A fresh, tasteful combination from the business palette + gold (the logo, words and quiet zone are kept). */
+/** A fresh, tasteful combination from the business palette + gold (the logo (at most a fifth wide), words and quiet zone are kept). */
 export function surprise(prev = DEFAULT_STYLE, biz, rnd = Math.random) {
   let b = biz; try { b = b || business.active(); } catch (e) { b = null; }
   const p = palette(b || undefined), cur = normalizeStyle(prev);
   const light = rnd() < 0.24;
   const s = { ...cur, look: light ? 'light' : 'dark', ecc: 'auto' };
   s.dots = pick(['rounded', 'rounded', 'dots', 'classy', 'diamond', 'bars', 'square', 'stars'], rnd);
+  // each eye frame with its own, sturdiest centre (the star and the sparkle stay a person's own choice: with a frame
+  // label and a logo they need the studio's scan check, which Surprise cannot know about in advance)
   s.eyeFrame = pick(['rounded', 'circle', 'leaf', 'bevel', 'square'], rnd);
-  s.eyeBall = s.eyeFrame === 'circle' ? pick(['circle', 'circle', 'star', 'diamond'], rnd) : s.eyeFrame === 'leaf' ? pick(['leaf', 'leaf', 'circle'], rnd)
-    : pick(['rounded', 'square', 'diamond', 'circle', 'star'], rnd);
+  s.eyeBall = s.eyeFrame === 'bevel' ? 'square' : EYE_COMPAT[s.eyeFrame][0];   // bevel: its octagon centre
   if (!light) {
     const bg = pick(['#FFFFFF', p.light, '#FBF7EE', mix(p.brand, '#FFFFFF', 0.94)], rnd);
     const deep = ensureContrast(p.deep, bg, 9), brand = ensureContrast(p.brand, bg, 4.5), gold = ensureContrast(GOLD_INK, bg, 4.5);
@@ -694,7 +784,29 @@ export function surprise(prev = DEFAULT_STYLE, biz, rnd = Math.random) {
   s.margin = Math.max(2, cur.margin);
   if (rnd() < 0.4) s.frame = { ...cur.frame, kind: pick(['label', 'bubble', 'outline', 'top'], rnd), color: pick([s.eyeColor, s.dotColor, light ? '#E2B85E' : ensureContrast(p.brand, '#FFFFFF', 3)], rnd) };
   else s.frame = { ...cur.frame, kind: cur.frame.kind === 'none' ? 'none' : pick(['label', 'bubble', 'outline'], rnd) };
+  // a frame with words makes the code itself smaller: then only full dots (the airy ones stay a person's own choice)
+  if (['label', 'bubble', 'top'].includes(s.frame.kind) && ['dots', 'diamond', 'stars'].includes(s.dots)) s.dots = pick(['rounded', 'classy', 'square'], rnd);
+  // their logo stays: at most a fifth wide, on a solid plate (house style: a picture straight on the dots can pass for an eye)
+  if (s.logo.kind !== 'none') s.logo = { ...s.logo, size: Math.min(s.logo.size, 0.2), plate: s.logo.plate === 'none' && s.logo.kind !== 'monogram' ? 'circle' : s.logo.plate };
   return keepScannable(s, 4.5);
+}
+/**
+ * "Make it scan": the nearest designs that should scan, nearest first. The studio decodes each in turn and keeps the
+ * first that reads straight on. Each step changes a little more: stronger colours, a wider quiet zone and a smaller
+ * logo → no gradient and fuller dots → the frame's own eye centre and soft eyes → the classic look (logo kept small).
+ */
+export function scanFixes(style) {
+  const s0 = normalizeStyle(style), out = [];
+  const a = keepScannable(s0, 7); a.margin = Math.max(3, a.margin);
+  if (a.logo.kind !== 'none') a.logo = { ...a.logo, size: Math.min(a.logo.size, 0.16) };
+  out.push(a);
+  const sparse = ['dots', 'stars', 'diamond', 'bars'].includes(a.dots);
+  out.push(normalizeStyle({ ...a, gradient: { ...a.gradient, type: 'none' }, dots: sparse ? (a.dots === 'bars' ? 'rounded' : 'classy') : a.dots }));
+  out.push(normalizeStyle({ ...out[1], dots: 'rounded', eyeFrame: 'rounded', eyeBall: 'rounded', corner: Math.min(a.corner, 0.6) }));
+  out.push(normalizeStyle({ ...keepScannable({ ...s0, dots: 'square', eyeFrame: 'square', eyeBall: 'square', gradient: { ...s0.gradient, type: 'none' },
+    dotColor: s0.look === 'light' ? '#F5F3EE' : INK, eyeColor: s0.look === 'light' ? '#F5F3EE' : INK, ballColor: s0.look === 'light' ? '#F5F3EE' : INK,
+    bg: s0.look === 'light' ? LOGO_BLACK : '#FFFFFF' }, 7), margin: Math.max(4, s0.margin), logo: { ...s0.logo, size: Math.min(s0.logo.size, 0.14) } }));
+  return out;
 }
 /** A few small starting looks (never a wall of swatches). → [{ id, label, style }] */
 export function presets(biz) {

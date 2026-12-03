@@ -124,6 +124,8 @@ body:not(.day) .v-brain .br-mem__acts .btn[aria-pressed="true"]{color:var(--gold
 .v-brain .br-empty__h{font:800 1.1875rem/1.3 var(--font-body)}
 .v-brain .br-empty__s{color:var(--muted);max-width:44ch;line-height:1.55}
 .v-brain .br-none{color:var(--muted);padding:12px 4px;line-height:1.55}
+/* on computers the sections sit in two columns: the empty block and the "nothing found" line span both, never split */
+.v-brain .br-empty,.v-brain .br-none{column-span:all;break-inside:avoid}
 
 /* memory off: the sections stay readable; the card says so */
 .v-brain .br.is-off .br-hero__mark{filter:saturate(.4)}

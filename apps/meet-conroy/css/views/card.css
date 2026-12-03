@@ -84,7 +84,7 @@ body.day .v-card .bc-floor{background:radial-gradient(closest-side,rgba(40,32,20
   background:var(--char);border:1px solid var(--line);color:var(--muted);font:800 .8125rem/1.2 var(--font-body);text-align:center;
   transition:color var(--fast),background-color var(--fast),border-color var(--fast),transform var(--fast) var(--ease)}
 .v-card .bs-layout:hover{border-color:var(--gold-line);color:var(--text)}
-.v-card .bs-layout:active{transform:scale(.97)}
+.v-card .bs-layout:active,.v-card .bs-layout.is-pressed{transform:scale(.97)}
 .v-card .bs-layout__g svg{display:block;width:56px;height:32px}
 .v-card .bs-layout[aria-checked="true"]{color:var(--gold-hi);background:var(--gold-soft);border-color:var(--gold-line)}
 body.day .v-card .bs-layout[aria-checked="true"]{color:var(--gold-text)}
@@ -133,3 +133,14 @@ body.day .v-card .bh__today{color:var(--gold-deep)}
 @media (prefers-reduced-motion:reduce){
   .v-card .bc-stage.is-glint .bc__shine,.v-card .bc-stage.is-deal .bc-tilt>.bc{animation:none}
 }
+
+/* ---------------------------------------------------------------- phone: a small live card under the top bar while the colour circles are in view */
+.v-card .bc-mini{position:fixed;z-index:var(--z-fab);inset-inline-end:max(16px,var(--safe-r));top:calc(var(--topbar-h) + var(--safe-t) + 10px);
+  width:min(176px,46vw);min-height:44px;padding:0;border-radius:12px;overflow:hidden;background:var(--char-2);border:1px solid var(--gold-line);
+  box-shadow:0 18px 40px -12px rgba(0,0,0,.7),0 0 0 4px rgba(12,13,19,.35);opacity:0;transform:translate3d(0,-10px,0) scale(.92);transform-origin:top right;
+  pointer-events:none;transition:opacity .22s var(--ease),transform .32s var(--spring)}
+body.day .v-card .bc-mini{box-shadow:0 16px 34px -12px rgba(40,32,20,.45)}
+.v-card .bc-mini.is-on{opacity:1;transform:none;pointer-events:auto}
+.v-card .bc-mini canvas{display:block;width:100%;height:100%}
+@media (min-width:1024px){.v-card .bc-mini{display:none}}
+@media (prefers-reduced-motion:reduce){.v-card .bc-mini{transition:none;transform:none}}

@@ -225,7 +225,7 @@ export async function mount(root, ctx) {
           </div>
         </section>
         <aside class="card hq__side" aria-label="Your areas">
-          <div class="hq__mark"><conroy-mark size="64" state="listening"></conroy-mark><p class="small muted">${ready ? `Getting <span translate="no">${esc(biz.name)}</span> ready to sell.` : `Checking <span translate="no">${esc(biz.name)}</span>.`}</p></div>
+          <div class="hq__mark"><conroy-mark size="64" state="listening"></conroy-mark><p class="small muted">${ui.keepAsWritten(ready ? t('Getting {name} ready to sell.', { name: biz.name }) : t('Checking {name}.', { name: biz.name }), [biz.name])}</p></div>
           <ol class="hc-steps hq__areas" role="list">
             ${AREAS.map(id => `
             <li class="hc-step" data-state="wait" data-id="${id}">

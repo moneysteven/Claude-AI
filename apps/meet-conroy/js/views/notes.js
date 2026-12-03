@@ -577,7 +577,7 @@ async function mountStarter(root, ctx) {
         <span class="nt-note__ic" aria-hidden="true">${waveBars(n.id, 9, 1)}</span>
         <div class="nt-note__titles">
           <h3 class="nt-note__title" id="nt-n-${esc(n.id)}" translate="no">${esc(n.title)}</h3>
-          <p class="nt-note__meta"><span>${esc(data.relDay(n.made, today))}</span>${n.learned ? `<a href="#brain" class="nt-note__learned">${icon('brain', { size: 14 })}<span>${esc(t(n.learned === 1 ? 'Conroy remembered {n} thing' : 'Conroy remembered {n} things', { n: n.learned }))}</span></a>` : ''}</p>
+          <p class="nt-note__meta"><span>${esc(data.relDay(n.made, today))}</span>${n.learned ? `<a href="#brain" class="nt-note__learned">${icon('brain', { size: 14 })}<span>${esc((n.learned === 1 ? t('Conroy remembered {n} thing', { n: n.learned }) : t('Conroy remembered {n} things', { n: n.learned })))}</span></a>` : ''}</p>
         </div>
       </header>
       <div class="nt-note__sum${busy ? ' is-busy' : ''}" aria-busy="${busy}">

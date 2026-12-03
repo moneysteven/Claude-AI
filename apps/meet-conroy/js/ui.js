@@ -280,8 +280,8 @@ export async function runDownload(btn, getFile, { name = '', idleLabel, onSaved,
     }
     return r;
   } catch (e) {
-    stop(); console.error(e); setDlState(btn, 'idle', { label: idle });
-    toast("Couldn't make that file. Try again.", { tone: 'warn', icon: 'alert' });
+    stop(); if (!e?.userMessage) console.error(e); setDlState(btn, 'idle', { label: idle });
+    toast(e?.userMessage || "Couldn't make that file. Try again.", { tone: 'warn', icon: 'alert' });
     return null;
   }
 }
@@ -407,9 +407,10 @@ export function openDownloadSheet({ title, subtitle = '', thumb, formats = [], d
         status.innerHTML = `<span class="dls__where">${esc(r.where || "Couldn't save that. Try again.")}</span>`;
       }
     } catch (e) {
-      stop(); console.error(e);
+      stop(); if (!e?.userMessage) console.error(e);
       setDlState(btn, 'idle', { label: 'Save to this device' });
-      status.innerHTML = `<span class="dls__where">Couldn't make that file. Check your connection and try again.</span>`;
+      // a maker can say what went wrong in words (e.g. the QR check: "This design does not scan well yet…")
+      status.innerHTML = `<span class="dls__where" role="alert">${esc(e?.userMessage || "Couldn't make that file. Check your connection and try again.")}</span>`;
     }
   };
   btn.addEventListener('click', () => run('auto'));
@@ -449,7 +450,9 @@ export function reveal(root = document) {
 }
 /** Press feedback for touch (iOS needs it): adds .is-pressed + a light haptic on the gold button. Installed once by app.js. */
 export function installPress(root = document) {
-  const SEL = '.btn,.chip,.card--interactive,.list-row,.tabbar__item,[data-press]';
+  // view tiles too (QR, Card, Account, Create, Welcome, Store, Tools, Invoice, the colour circle): iOS Safari shows no :active
+  const SEL = '.btn,.chip,.card--interactive,.list-row,.tabbar__item,[data-press],.qr-type,.qr-look,.qr-tile,.bs-layout,.acc-add,.cr-mine__it,'
+    + '.wl-lang,.cw__btn,.st-idea,.st-prod--add,.tl__link,.iv-qty__b,.ask-bar,.fab-mic,.cx-brain,.lib-slot__a,.nt-tab';
   let cur = null;
   const off = () => { cur?.classList.remove('is-pressed'); cur = null; };
   root.addEventListener('pointerdown', e => { const el = e.target.closest(SEL); if (!el) return; cur = el; el.classList.add('is-pressed'); if (el.classList.contains('btn--gold')) haptic(8); }, { passive: true });

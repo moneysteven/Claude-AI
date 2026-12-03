@@ -115,7 +115,7 @@ body.day .v-qr .qr-scan[data-state="ok"] .qr-scan__ic{color:#fff}
   border-radius:16px;background:var(--char);border:1px solid var(--line);color:var(--muted);font:800 .75rem/1.15 var(--font-body);text-align:center;
   transition:color var(--fast),background-color var(--fast),border-color var(--fast),transform var(--fast) var(--ease)}
 .v-qr .qr-type:hover{border-color:var(--gold-line);color:var(--text)}
-.v-qr .qr-type:active{transform:scale(.97)}
+.v-qr .qr-type:active,.v-qr .qr-type.is-pressed{transform:scale(.97)}
 .v-qr .qr-type__ic{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--char-3);transition:background-color var(--fast),color var(--fast)}
 .v-qr .qr-type__ic svg{width:20px;height:20px}
 .v-qr .qr-type__l{max-width:100%;overflow-wrap:break-word;hyphens:auto}
@@ -147,7 +147,7 @@ body.day .v-qr .qr-type[aria-checked="true"]{color:var(--gold-text)}
   transition:border-color var(--fast),transform var(--fast) var(--ease)}
 .v-qr .qr-look__img img{display:block;width:100%;height:100%;border-radius:10px;object-fit:contain}
 .v-qr .qr-look:hover .qr-look__img{border-color:var(--gold-line)}
-.v-qr .qr-look:active .qr-look__img{transform:scale(.95)}
+.v-qr .qr-look:active .qr-look__img,.v-qr .qr-look.is-pressed .qr-look__img{transform:scale(.95)}
 .v-qr .qr-look.is-pop .qr-look__img{animation:qrPop .5s var(--spring) both;border-color:var(--gold)}
 @keyframes qrPop{0%{transform:scale(.9)}60%{transform:scale(1.06)}100%{transform:none}}
 .v-qr .qr-look__l{max-width:100%;overflow-wrap:anywhere}
@@ -172,7 +172,7 @@ body.day .v-qr .qr-type[aria-checked="true"]{color:var(--gold-text)}
   background:var(--char);border:1px solid var(--line);color:var(--muted);font:700 .75rem/1.15 var(--font-body);text-align:center;
   transition:color var(--fast),background-color var(--fast),border-color var(--fast),transform var(--fast) var(--ease)}
 .v-qr .qr-tile:hover{border-color:var(--gold-line);color:var(--text)}
-.v-qr .qr-tile:active{transform:scale(.96)}
+.v-qr .qr-tile:active,.v-qr .qr-tile.is-pressed{transform:scale(.96)}
 .v-qr .qr-tile__g{display:grid;place-items:center;width:32px;height:32px}
 .v-qr .qr-tile__g svg,.v-qr .qr-tile__g img{width:28px;height:28px;display:block}
 .v-qr .qr-tile__img{border-radius:50%}
@@ -180,6 +180,11 @@ body.day .v-qr .qr-type[aria-checked="true"]{color:var(--gold-text)}
 .v-qr .qr-tile__pic img{width:28px;height:28px;border-radius:8px;object-fit:cover}
 .v-qr .qr-tile[aria-checked="true"]{color:var(--gold-hi);background:var(--gold-soft);border-color:var(--gold-line)}
 body.day .v-qr .qr-tile[aria-checked="true"]{color:var(--gold-text)}
+/* an eye centre that does not scan inside the chosen eye frame (art.EYE_COMPAT): still explained on tap, never picked */
+.v-qr .qr-tile[aria-disabled="true"]{border-style:dashed;cursor:not-allowed}
+.v-qr .qr-tile[aria-disabled="true"]:hover{border-color:var(--line);color:var(--muted)}
+.v-qr .qr-tile[aria-disabled="true"]:active,.v-qr .qr-tile[aria-disabled="true"].is-pressed{transform:none}
+.v-qr .qr-tile[aria-disabled="true"] .qr-tile__g{opacity:.3}
 .v-qr .qr-tiles.qr-tiles--logo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;margin-inline:0;padding:0;-webkit-mask:none;mask:none}
 .v-qr .qr-tiles--logo>.qr-tile{min-width:0}
 .v-qr .qr-range{display:flex;flex-direction:column;gap:2px}
@@ -193,12 +198,17 @@ body.day .v-qr .qr-tile[aria-checked="true"]{color:var(--gold-text)}
 .v-qr .qr-toggle .hint{margin-top:2px}
 .v-qr .qr-grad,.v-qr [data-when-frame]{display:flex;flex-direction:column;gap:16px}
 .v-qr .qr-pick{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px}
+.v-qr .qr-mono-keep{display:contents}   /* its placeholder is the business initials: kept as written */
 .v-qr .qr-mono{max-width:160px;font-family:var(--font-display);font-weight:800;letter-spacing:.14em;text-transform:uppercase}
 
 /* get your code */
 .v-qr .seg>button{display:inline-flex;align-items:center;justify-content:center;text-align:center;padding:0 4px;min-width:0}
 .v-qr .qr-actions{display:grid;gap:10px}
 .v-qr .qr-dl .dl__tag{background:rgba(12,13,19,.14)}
+/* "Hard to scan": Download waits for "Make it scan" (a tap explains why) */
+.v-qr .qr-dl[aria-disabled="true"]{opacity:1;background:var(--char);color:var(--muted);border:1px dashed var(--gold-line);box-shadow:none}
+.v-qr .qr-dl[aria-disabled="true"] .dl__tag{background:transparent;color:var(--muted)}
+.v-qr .qr-dl-s{margin-top:-2px}
 @media (min-width:640px){.v-qr .qr-actions{grid-template-columns:1.25fr 1fr}}
 @media (max-width:380px){.v-qr .qr-dl .dl__tag{display:none}}
 

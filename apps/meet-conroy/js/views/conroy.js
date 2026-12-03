@@ -28,6 +28,7 @@ import { makePDF, makeZip, slug, MIME } from '../downloads.js';
 import { ask, lastError } from '../ai.js';
 import * as brain from '../brain.js';
 import { t } from '../i18n.js';
+import { hasOwnName } from '../business.js';
 
 export const meta = { title: 'Conroy', tabbar: false, back: 'home' };
 
@@ -291,6 +292,63 @@ function sampleReply(raw, S) {
 
   return { text: `Got you. This is a demo, so I only know a few things here: posts, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.`, chips: ['Write a Sunday post', 'How mi a do today?', 'Who owe mi money?'], fallback: true };
 }
+/* ------------------------------------------------------------------ answers outlive the screen (CHANGES 10c) */
+// Leaving the chat while Conroy is answering never cancels the answer: it finishes, is saved to the chat, logged and
+// learned from, and its run ends "done", so #brain shows it live under "Right now". Only Stop and New chat cancel it.
+// While an answer (or the background save to the Brain) is still going, the business's chat state lives here, and
+// the chat screen that is mounted for it (if any) is the one that shows it. bizId → { S, view, n }
+const INFLIGHT = new Map();
+const NOVIEW = Object.freeze({ live: () => false, append() {}, update() {}, memChip: () => null, presence() {}, glint() {}, pulse() {},
+  syncGo() {}, syncBrain() {}, spark() {}, toEnd() {}, nearBottom: () => false, announce() {} });
+
+/* ------------------------------------------------------------------ prices the owner gave (local replies never guess one) */
+const MONEY = /(?:J\$|US\$|JMD ?|USD ?|\$)\s?\d+(?:,\d{3})*(?:\.\d{1,2})?/i;
+const PRICE_WORD = /\b(?:price|prices|priced|pricing|cost|costs|charge|charges|charging|sell|sells|selling|sold|each|per)\b/i;
+const COST_WORD = /\b(?:costs? (?:me|us)|cost to make|to make (?:it|one|them)|it takes me|spend|spent|pay for|my cost|materials?|ingredients?)\b/i;
+const EARN_WORD = /\b(?:made|make|earn|earned|sales|target|profit|owe|owes|owed|owing|paid|spent|budget|saved|save)\b/i;
+const NOT_ITEM = /\b(?:i|me|my|we|us|you|your|it|that|this|what|how|help|tell|want|need|know|so|and|but|if|is|are|was|now|today|target|made|make|week|month|day|post|write|caption|owe|owes|owed|owing|paid|pay|earned|sales|profit)\b/i;
+const ITEM_GLUE = /\s*\b(?:price|prices|priced|cost|costs|is|are|was|now|just|only|at|for|of|to|up|going|go|goes|sell|sells|sold|selling|charge|charges|be|will|would|me|us)$/i;
+function okItem(x) {
+  x = String(x || '').replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim();
+  if (!x || x.length > 36 || x.split(' ').length > 4 || !/^\p{L}[\p{L}'’ -]*$/u.test(x) || NOT_ITEM.test(x)) return '';
+  return /^\p{Lu}\p{Ll}/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x;
+}
+function itemBefore(pre) {
+  let x = pre.trim().replace(/[,:=–-]+$/, '').trim();
+  for (let i = 0; i < 5 && ITEM_GLUE.test(x); i++) x = x.replace(ITEM_GLUE, '').replace(/[,:=–-]+$/, '').trim();
+  x = x.replace(/['’]s$/i, '')
+    .replace(/^.*\b(?:my|our|the|a|an|one|each|di|mi)\s+/i, '')                 // what comes after the last "my", "the", "a" …
+    .replace(/^(?:i|we|mi|wi)\s+(?:sell|charge|do|make|offer|have)\s+/i, '');
+  return okItem(x);
+}
+function itemAfter(post) {
+  const m = post.match(/^\s*(?:for|per|each for|fi)\s+(?:(?:a|an|the|one|each|my|our|di)\s+)?([\p{L}'’-]+(?:\s+[\p{L}'’-]+){0,3})/iu);
+  if (!m) return '';
+  const w = m[1].split(/\s+/), stop = w.findIndex(x => /^(?:and|but|so|because|now|today|this|that|if|to|please|or|with|at|on|in|is|are)$/i.test(x));
+  return okItem((stop < 0 ? w : w.slice(0, stop)).join(' '));
+}
+/**
+ * The price the owner gave in a message: "My lunch box price is J$1,200" → { amount: 'J$1,200', item: 'lunch box', cost: false }.
+ * cost: true when it is what one costs THEM ("Each box costs me J$600 to make"). null when there is none ("I made
+ * J$30,000 this week" is not a price). loose: any amount counts (the owner asked for a post and put a price in it).
+ */
+function priceFact(text, { loose = false } = {}) {
+  for (const sent of String(text || '').replace(/[ \t]+/g, ' ').split(/(?<=[.!?;])\s+|\n+/)) {
+    const m = MONEY.exec(sent); if (!m) continue;
+    const amount = m[0].replace(/\s+/g, '').replace(/^JMD/i, 'J$').replace(/^USD/i, 'US$');
+    const cost = COST_WORD.test(sent);
+    const item = itemBefore(sent.slice(0, m.index)) || itemAfter(sent.slice(m.index + m[0].length));
+    if (!item && !cost && (EARN_WORD.test(sent) || (!loose && !PRICE_WORD.test(sent)))) continue;   // takings, targets, debts: not a price
+    return { amount, item, cost };
+  }
+  return null;
+}
+const priceSay = pr => (pr.item ? `${pr.item} at ${pr.amount}` : pr.amount);
+const doubled = amount => {
+  const v = parseFloat(String(amount).replace(/[^\d.]/g, '')), cur = String(amount).match(/^[^\d]*/)[0];
+  return Number.isFinite(v) && v > 0 ? `${cur}${(v * 2).toLocaleString('en-US', { maximumFractionDigits: 2 })}` : '';
+};
+
 // Quick-reply chips that are really links, not messages
 const CHIP_LINKS = { 'Make an invoice': '#invoice', 'Run a health check': '#health', 'Set up my business': '#welcome?add=1', 'Open your Storefront': '#store' };
 
@@ -302,16 +360,24 @@ export function mount(root, ctx) {
   const owner = firstName(biz.owner);
   const KEY_THREAD = `conroy-thread-${biz.id}`, KEY_DRAFT = `conroy-draft-${biz.id}`;
   const suggestions = sample ? null : suggestionsFor(biz);
-  const S = {
+  // an answer still being made (or saved to the Brain) when the chat was left carries on: coming back picks it up
+  const flying = INFLIGHT.get(biz.id) || null;
+  const S = flying ? flying.S : {
     thread: [], threadId: '',
-    build: store.get(KEY_BUILD, false) === true,
-    busy: false, listening: false, presence: 'idle', ctl: null, runId: null,
+    build: false, busy: false, listening: false, presence: 'idle', ctl: null, runId: null,
   };
-  { const th = loadThread(); S.thread = th.msgs; S.threadId = th.id; }
+  if (!flying) { const th = loadThread(); S.thread = th.msgs; S.threadId = th.id; }
+  S.build = store.get(KEY_BUILD, false) === true;
+  S.listening = false;                                   // listening belongs to the screen, not to the answer
   if (sample) logSeedOnce();
   const timers = new Set();
   const later = (fn, ms) => { const tm = setTimeout(() => { timers.delete(tm); fn(); }, ms); timers.add(tm); return tm; };
-  ctx.onCleanup(() => { timers.forEach(clearTimeout); S.ctl?.abort(); });
+  let view = null;                                       // this screen's way to show an answer (set below)
+  ctx.onCleanup(() => {
+    timers.forEach(clearTimeout);
+    // leaving never cancels the answer: it finishes and is saved without this screen
+    const f = INFLIGHT.get(biz.id); if (f && f.view === view) f.view = null;
+  });
 
   const heroSize = ctx.isDesktop() ? 168 : 140;
   const starters = sample ? ['Write a post for Sunday', 'How mi a do today?', 'Who owe mi money?', "What's slowing me down?"].map(s => ({ label: s, text: s })) : suggestions;
@@ -327,6 +393,7 @@ export function mount(root, ctx) {
     : `<span class="mask"><span>Talk to</span></span><span class="mask"><span class="gold">me.</span></span>`;
   const lede = sample ? 'Ask in plain words or Patois. I keep it short, and anything I make is yours to download.'
     : biz.blank ? "Ask me anything. I keep it short, and anything I make is yours to download."
+    : !hasOwnName(biz) ? 'Ask me anything about your business. I keep it short, and anything I make is yours to download.'
     : t('Ask me anything about {name}. I keep it short, and anything I make is yours to download.', { name: biz.name });
 
   root.innerHTML = `
@@ -559,7 +626,7 @@ export function mount(root, ctx) {
     const sv = m.saved || [], up = m.updated || [];
     if (!sv.length && !up.length) return '';
     const first = sv[0] || up[0];
-    const head = sv.length ? (sv.length === 1 ? "Saved to Conroy's Brain" : `Saved ${sv.length} things to Conroy's Brain`) : "Updated in Conroy's Brain";
+    const head = sv.length ? (sv.length === 1 ? "Saved to Conroy's Brain" : t("Saved {n} things to Conroy's Brain", { n: sv.length })) : "Updated in Conroy's Brain";
     const sec = brain.topicInfo ? brain.topicInfo(first.topic).title : '';
     return `<div class="cx-mem">
       <a class="cx-mem__link" href="#brain"><span class="cx-mem__i" aria-hidden="true">${icon('brain', { size: 18 })}</span><span class="cx-mem__txt"><span class="cx-mem__t">${head}</span>${sec ? `<span class="cx-mem__sec"><span class="sr-only">. </span>${esc(sec)}</span>` : ''}</span></a>
@@ -753,6 +820,26 @@ export function mount(root, ctx) {
   }
   function closePrivacy() { privacy.hidden = true; dock.classList.remove('has-privacy'); pendingPrivate = null; }
 
+  /* ---------------------------------------------------------------- this screen shows the answer (CHANGES 10c) */
+  view = { live: () => root.isConnected, append: appendMessage, update: updateMessage, memChip: updateMemChip, presence: setPresence,
+    glint, pulse: speakPulse, syncGo, syncBrain, spark: sparkInto, toEnd, nearBottom, announce };
+  /** Where an answer shows itself: the chat screen mounted for this business right now, or nowhere (it still finishes). */
+  const V = () => { const f = INFLIGHT.get(biz.id); return (f ? f.view : root.isConnected ? view : null) || NOVIEW; };
+  /** Keep this business's chat state alive until the answer and its save to the Brain are done. → release() */
+  function hold() {
+    let f = INFLIGHT.get(biz.id);
+    if (!f) { f = { S, view: root.isConnected ? view : null, n: 0 }; INFLIGHT.set(biz.id, f); }
+    f.n++;
+    let done = false;
+    return () => { if (done) return; done = true; if (--f.n <= 0 && INFLIGHT.get(biz.id) === f) INFLIGHT.delete(biz.id); };
+  }
+  if (flying) {
+    flying.view = view;
+    // back in the middle of an answer: the mark and the status pick up where it is
+    const cur = S.busy && [...S.thread].reverse().find(m => m.from === 'conroy' && m.status !== 'done');
+    if (cur) setPresence(cur.status === 'streaming' ? 'speaking' : cur.stage || 'thinking');
+  }
+
   /* ---------------------------------------------------------------- send + reply */
   async function send(text, { voice = false, confirmed = false } = {}) {
     text = String(text || '').trim();
@@ -823,24 +910,26 @@ export function mount(root, ctx) {
   }
 
   async function reply(text) {
-    S.busy = true; syncGo();
+    const release = hold();
+    const threadId = S.threadId;                         // the answer belongs to the chat it was asked in
+    S.busy = true; V().syncGo();
     const msg = { id: uid(), from: 'conroy', text: '', at: Date.now(), status: 'thinking', stage: 'reading', drafts: [], chips: [], links: [] };
-    S.thread.push(msg); appendMessage(msg);
-    requestAnimationFrame(() => toEnd());
+    S.thread.push(msg); V().append(msg);
+    requestAnimationFrame(() => V().toEnd());
     const ctl = new AbortController(); S.ctl = ctl;
     const run = brain.startRun({ businessId: biz.id, kind: 'chat', label: `Answering "${clip(text, 40)}"` });
-    S.runId = run; syncBrain();
-    const stage = p => { msg.stage = p; setPresence(p); if (msg.status === 'thinking') updateMessage(msg); };
+    S.runId = run; V().syncBrain();
+    const stage = p => { msg.stage = p; V().presence(p); if (msg.status === 'thinking') V().update(msg); };
     let failed = false;
     try {
       // 1. read
       stage('reading');
       brain.step(run, { stage: 'read', detail: `“${clip(text, 140)}”` });
-      announce('Conroy is thinking');
+      V().announce('Conroy is thinking');
       // 2–3. recall + what I remember
       stage('remembering');
       const on = brain.isOn();
-      const g = brain.gather(biz.id, { query: text, thread: S.threadId });
+      const g = brain.gather(biz.id, { query: text, thread: threadId });
       brain.step(run, { stage: 'recall', detail: !on ? 'Memory is off, so I did not look back' : g.past.length ? `Found ${plural(g.past.length, 'past message', 'past messages')}` : 'Nothing earlier on this',
         items: g.past.map(p => ({ title: `${shortDay(p.at)} · ${p.role === 'owner' ? 'You' : 'Conroy'}`, text: p.text, at: p.at })) });
       brain.step(run, { stage: 'brain', detail: !on ? 'Memory is off' : g.relevant.length ? `Using ${plural(g.relevant.length, 'thing', 'things')} I remember` : 'Nothing I remember is about this yet',
@@ -849,16 +938,16 @@ export function mount(root, ctx) {
       stage('thinking');
       brain.step(run, { stage: 'think' });
       let started = false, streamed = '';
-      const begin = () => { if (started) return; started = true; msg.status = 'streaming'; setPresence('speaking'); brain.step(run, { stage: 'write' }); };
+      const begin = () => { if (started) return; started = true; msg.status = 'streaming'; V().presence('speaking'); brain.step(run, { stage: 'write' }); };
       const answer = await ask({
         system: instructions(g), input: buildTurns(), business: biz, signal: ctl.signal, tier: S.build ? 'default' : 'quick',
         onText: whole => {
           if (ctl.signal.aborted) return;
           streamed = whole; begin();
-          const pin = nearBottom();
+          const v = V(), pin = v.nearBottom();
           const p = parseLive(whole);
           msg.text = p.body; msg.drafts = p.drafts.map(c => ({ kind: 'caption', caption: c })); msg.partialDraft = p.partial; msg.live = true;
-          updateMessage(msg); speakPulse(); if (pin) toEnd(false);
+          v.update(msg); v.pulse(); if (pin) v.toEnd(false);
         },
       });
       if (typeof answer === 'string' && answer.trim()) {
@@ -870,12 +959,12 @@ export function mount(root, ctx) {
         Object.assign(msg, { text: p.body, drafts: p.drafts.map(c => ({ kind: 'caption', caption: c })), partialDraft: null, stopped: true, live: !!p.body });
       } else {
         // 5. no AI here (or it failed): the local reply, at once
-        const r = sample ? sampleReply(text, S) : starterReply(text, S);
+        const r = sample ? sampleReply(text, S) : starterReply(text, S, g);
         const mem = r.plain ? { before: '', after: '', memo: [] } : memoryLines(g);
         const full = [mem.before, r.text, mem.after].filter(Boolean).join('\n\n');
         msg.demo = true; msg.live = false; msg.text = ''; msg.drafts = []; msg.partialDraft = null;
-        begin(); updateMessage(msg);
-        await revealText(full, tx => { const pin = nearBottom(); msg.text = tx; updateMessage(msg); speakPulse(); if (pin) toEnd(false); }, ctl.signal);
+        begin(); V().update(msg);
+        await revealText(full, tx => { const v = V(), pin = v.nearBottom(); msg.text = tx; v.update(msg); v.pulse(); if (pin) v.toEnd(false); }, ctl.signal);
         if (!ctl.signal.aborted) Object.assign(msg, { text: full, drafts: r.drafts || [], chips: r.chips || [], links: r.links || [], ask: r.ask || null, memo: mem.memo, chipText: r.chipText });
         else msg.stopped = true;
       }
@@ -884,17 +973,21 @@ export function mount(root, ctx) {
       if (!msg.text) msg.text = "Sorry, something went wrong on my side. Ask me again?";
     }
     msg.status = 'done'; msg.partialDraft = null; delete msg.stage;
-    const pin = nearBottom();
-    updateMessage(msg, { final: true });
-    S.busy = false; S.ctl = null; syncGo();
-    if (msg.drafts?.length) glint(); else setPresence('idle');
-    if (pin) requestAnimationFrame(() => toEnd());
-    announce(`Conroy${msg.demo ? ', demo reply' : ''}: ${msg.text}${msg.drafts?.length ? ` Plus ${msg.drafts.length === 1 ? 'a draft' : msg.drafts.length + ' drafts'} with Copy, Send to Auto Post and Download.` : ''}`);
+    S.busy = false; S.ctl = null;
+    try {
+      // the screen showing this chat (if any) gets the finished answer; with none, it is simply saved for later
+      const v = V(), pin = v.nearBottom();
+      v.update(msg, { final: true });
+      v.syncGo();
+      if (msg.drafts?.length) v.glint(); else v.presence('idle');
+      if (pin) requestAnimationFrame(() => V().toEnd());
+      v.announce(`Conroy${msg.demo ? ', demo reply' : ''}: ${msg.text}${msg.drafts?.length ? ` Plus ${msg.drafts.length === 1 ? 'a draft' : msg.drafts.length + ' drafts'} with Copy, Send to Auto Post and Download.` : ''}`);
+    } catch (e) { console.error(e); }
     saveThread();
     const said = [msg.text, ...(msg.drafts || []).map(d => d.caption)].filter(Boolean).join('\n\n');
-    if (brain.isOn() && said) brain.logMessage(biz.id, { role: 'conroy', text: said, thread: S.threadId });
+    if (brain.isOn() && said) brain.logMessage(biz.id, { role: 'conroy', text: said, thread: threadId });
     // 6. learn, in the background (never holds the reply back)
-    learn(run, text, msg, { stopped: !!msg.stopped, failed });
+    learn(run, text, msg, { stopped: !!msg.stopped, failed }).finally(release);
   }
 
   async function learn(run, userText, msg, { stopped, failed }) {
@@ -902,24 +995,26 @@ export function mount(root, ctx) {
     try {
       if (!stopped && !failed && brain.isOn()) {
         // "Remembering…" only shows when saving really takes a moment (the AI reader), never as theatre
-        const slow = setTimeout(() => { if (S.runId === run && !S.busy && !S.listening && root.isConnected) setPresence('remembering'); }, 160);
+        const slow = setTimeout(() => { if (S.runId === run && !S.busy && !S.listening) V().presence('remembering'); }, 160);
         const got = await brain.learnFrom({ businessId: biz.id, userText, conroyText: msg.text, source: { kind: 'chat', label: 'From our chat' } }).finally(() => clearTimeout(slow));
         const fresh = got.filter(r => !r.merged), merged = got.filter(r => r.merged);
         brain.step(run, { stage: 'learn', detail: got.length ? `Saved ${got.length} to my Brain` : 'Nothing new to save', items: got.map(r => ({ title: `${brain.topicInfo(r.topic).title} · ${r.title}`, text: r.text, href: '#brain' })) });
-        if (got.length && root.isConnected) {
+        if (got.length) {
+          // kept on the message even when the chat is closed, so the "Saved to Conroy's Brain" chip is there on return
           msg.saved = fresh.map(r => ({ id: r.id, topic: r.topic, title: r.title }));
           msg.updated = merged.map(r => ({ id: r.id, topic: r.topic, title: r.title }));
           saveThread();
-          const chip = updateMemChip(msg);
-          syncBrain({ tick: true });
-          sparkInto(chip);
-          announce(fresh.length ? `Saved to Conroy's Brain: ${fresh.map(r => r.title).join(', ')}` : "Updated in Conroy's Brain");
+          const v = V();
+          const chip = v.memChip(msg);
+          v.syncBrain({ tick: true });
+          v.spark(chip);
+          v.announce(fresh.length ? t("Saved to Conroy's Brain: {list}", { list: fresh.map(r => r.title).join(', ') }) : "Updated in Conroy's Brain");
         }
       }
     } catch (e) { console.error(e); status = 'error'; }
     brain.endRun(run, { status });
-    if (S.runId === run) { S.runId = null; if (!S.busy && !S.listening && root.isConnected && S.presence === 'remembering') setPresence('idle'); }
-    if (root.isConnected) syncBrain();
+    if (S.runId === run) { S.runId = null; if (!S.busy && !S.listening && S.presence === 'remembering') V().presence('idle'); }
+    V().syncBrain();
   }
 
   /** The local reply streams in fast (at most ~360 ms), only for the feel of it: it starts at once. */
@@ -930,7 +1025,7 @@ export function mount(root, ctx) {
     const t0 = performance.now();
     return new Promise(res => {
       const tick = now => {
-        if (signal.aborted || !root.isConnected) return res();
+        if (signal.aborted || !V().live()) return res();          // no chat on screen: the whole answer at once
         const k = Math.min(1, (now - t0) / dur);
         onUpdate(parts.slice(0, Math.max(1, Math.round(parts.length * k))).join(''));
         if (k < 1) requestAnimationFrame(tick); else res();
@@ -963,7 +1058,22 @@ export function mount(root, ctx) {
   }
 
   /* ---------------------------------------------------------------- local replies for a new business (no AI here) */
-  function starterReply(raw, S2) {
+  /**
+   * The price the owner has given, newest first: in this message, earlier in this chat, in what Conroy remembers
+   * (Products, services and prices), then in earlier conversations. Never a guess: null when nobody said one.
+   */
+  function knownPrice(raw, g, thread, { loose = false } = {}) {
+    const now = priceFact(raw, { loose });
+    if (now) return { ...now, from: 'now' };
+    const firm = p => (p && !p.cost ? p : null);
+    for (const m of thread.filter(x => x.from === 'owner' && !x.seed).slice(-12).reverse()) { const p = firm(priceFact(m.text)); if (p) return { ...p, from: 'chat' }; }
+    const mems = brain.isOn() ? [...(g?.relevant || []), ...brain.list(biz.id, { topic: 'offers' })] : [];
+    for (const r of mems) if (r.topic === 'offers') { const p = firm(priceFact(r.text)); if (p) return { ...p, from: 'brain' }; }
+    for (const x of g?.past || []) if (x.role === 'owner') { const p = firm(priceFact(x.text)); if (p) return { ...p, from: 'past' }; }
+    return null;
+  }
+
+  function starterReply(raw, S2, g = null) {
     const tx = ` ${String(raw).toLowerCase().replace(/[’`]/g, "'")} `;
     const ai = biz.ai || {};
     const focus = ai.focus || [], steps = ai.firstSteps || [], matches = (ai.matches || []).filter(m => m.name);
@@ -974,17 +1084,24 @@ export function mount(root, ctx) {
     const verb = service ? 'book' : 'order';
     const theme = (k, q = tx) => k ? `This ${data.DAY_NAMES[k]}` : /lunch special|lunch/.test(q) ? 'Lunch special' : /harvest/.test(q) ? "This week's harvest"
       : /first (sale|post)|launch|opening|now open/.test(q) ? 'Now open' : /weekend/.test(q) ? 'This weekend' : /this week/.test(q) ? 'This week' : '';
-    const caption = (k, q) => {
+    // a price the owner gave goes into the post; without one, the post keeps a [YOUR PRICE] tag to fill in
+    const caption = (k, q, pr = null) => {
       const what = biz.does ? capFirst(biz.does.replace(/[.!]+$/, '')) : '';
       const th = theme(k, q), when = th ? `${th}: ` : '';
-      return what ? `${when}${what}, from ${biz.name}. Made with care, ready for you. Message us on WhatsApp to ${verb}. [YOUR PRICE]`
-        : `${when}Something new is coming from ${biz.name}. Message us on WhatsApp to hear first. [YOUR PRICE]`;
+      const price = pr && !pr.cost ? `${pr.item ? capFirst(pr.item) : 'Price'}: ${pr.amount}. ` : '', tag = price ? '' : ' [YOUR PRICE]';
+      return what ? `${when}${what}, from ${biz.name}. Made with care, ready for you. ${price}Message us on WhatsApp to ${verb}.${tag}`
+        : `${when}Something new is coming from ${biz.name}. ${price}Message us on WhatsApp to hear first.${tag}`;
     };
+    const priceOf = (opts = {}) => { const p = knownPrice(raw, g, S2.thread, opts); return p && !p.cost ? p : null; };
     const planFor = (title, first) => `Here's a simple plan for ${title}:\n\n- This week: ${first ? lowerFirst(first).replace(/[.!]+$/, '') : 'try it once with three people you know'}.\n- Write down what one sale costs you, so you can set a price with profit.\n- Post about it once, and tell me what people said.\n\nCome back and tell me how it went. I'll remember.`;
 
     if (YES.test(tx) && lastC?.ask) {
       const a = lastC.ask;
-      if (a === 'post') return { text: `Here's one you can use. Fill in your price, then copy it or send it to Auto Post.`, drafts: [{ kind: 'caption', label: 'Post', caption: caption(null, ' ') }], chips: ['Make it shorter'] };
+      if (a === 'post') {
+        const pr = priceOf();
+        return { text: pr ? `Here's one you can use, with your price in (${priceSay(pr)}). Copy it or send it to Auto Post.` : `Here's one you can use. Fill in your price, then copy it or send it to Auto Post.`,
+          drafts: [{ kind: 'caption', label: 'Post', caption: caption(null, ' ', pr) }], chips: ['Make it shorter'] };
+      }
       if (a.startsWith('plan:')) { const m = matches.find(x => x.name === a.slice(5)); return { text: planFor(m ? m.name : 'it', m?.firstStep) }; }
     }
     if (NO.test(tx) && lastC?.ask) return { text: `No problem. I'm right here when you need me.`, ...chipsOf(sug.slice(0, 3)), plain: true };
@@ -1005,15 +1122,31 @@ export function mount(root, ctx) {
     // posts
     if (/\b(post|caption|promo|promote|flyer|advert|ad|ads|tell people|instagram|facebook|status|announce|market|special|sale)\b/.test(tx)) {
       if (biz.stage === 'exploring' && !biz.does) return { text: `You don't have a business to post about yet. Pick one of your matches and I'll write its first post.`, chips: matches.slice(0, 3).map(x => t('Tell me more about {name}', { name: x.name })) };
-      const k = dayIn(tx);
+      const k = dayIn(tx), pr = priceOf({ loose: true });
+      if (pr) return { text: `Here's a post you can use, with your price in (${priceSay(pr)}). Copy it, or send it to Auto Post.`, drafts: [{ kind: 'caption', label: theme(k) || 'Post', caption: caption(k, tx, pr) }], chips: ['Make it shorter'] };
       return { text: `Here's a post you can use. I don't know your prices yet, so fill in [YOUR PRICE] before you post it.`, drafts: [{ kind: 'caption', label: theme(k) || 'Post', caption: caption(k) }], chips: ['Make it shorter', 'Help me set my prices'] };
     }
     if (/\b(shorter|short|cut it|too long)\b/.test(tx)) {
       const lastCap = [...S2.thread].reverse().flatMap(x => (x.drafts || []).filter(d => d.kind === 'caption').slice(-1)).find(Boolean);
-      if (lastCap) return { text: 'Shorter, same feel:', drafts: [{ ...lastCap, caption: `${biz.name}. Message us on WhatsApp to ${verb}. [YOUR PRICE]` }], plain: true };
+      const pr = priceOf();
+      if (lastCap) return { text: 'Shorter, same feel:', drafts: [{ ...lastCap, caption: pr ? `${biz.name}. ${pr.item ? capFirst(pr.item) : 'Price'}: ${pr.amount}. Message us on WhatsApp to ${verb}.` : `${biz.name}. Message us on WhatsApp to ${verb}. [YOUR PRICE]` }], plain: true };
     }
     // prices
-    if (/\b(price|prices|pricing|how much|charge|cost|rate|rates|menu)\b/.test(tx)) {
+    if (/\b(price|prices|pricing|how much|charge|cost|costs|rate|rates|menu)\b/.test(tx)) {
+      const pr = knownPrice(raw, g, S2.thread);
+      if (pr?.cost && pr.from === 'now') {
+        const dbl = doubled(pr.amount), cur = x => String(x).match(/^[^\d]*/)[0], val = x => parseFloat(String(x).replace(/[^\d.]/g, '')) || 0;
+        const sold = knownPrice('', g, S2.thread);                              // a selling price they gave before
+        const same = sold && !sold.cost && cur(sold.amount) === cur(pr.amount) && (!sold.item || !pr.item || sold.item === pr.item);
+        const vs = !same ? (dbl ? ` A simple start is to charge at least double that, so at least ${dbl}.` : '')
+          : val(sold.amount) >= 2 * val(pr.amount) ? ` You told me you charge ${sold.amount}, which is at least double what it costs you. That leaves room for profit.`
+          : ` You told me you charge ${sold.amount}. That's less than double what it costs you${dbl ? `, so think about moving toward ${dbl}` : ''}.`;
+        return { text: `Got it: one costs you ${pr.amount}${pr.item ? ` (${pr.item})` : ''}.${vs} Then adjust for your time and what your customers will pay.\n\nHow long does one take you? Tell me and I'll check there's profit in it.`, chips: ['Write a post for this week'] };
+      }
+      if (pr && !pr.cost) {
+        const said = pr.from === 'now' ? `Got it: ${priceSay(pr)}.${brain.isOn() ? " I'll keep that in mind." : ''}` : `Going by the price you gave me: ${priceSay(pr)}.`;
+        return { text: `${said}\n\nTo check there's profit in it, tell me what one costs you to make or do (materials, packaging, travel) and how long it takes. If it costs you more than half of ${pr.amount}, we should look at the price again.\n\nWant a post with that price in it?`, ask: 'post', chips: ['Yes, write the post', 'Not now'] };
+      }
       return { text: `I don't know your prices yet, so I won't guess. Tell me two things:\n\n- what one costs you to make or do (materials, packaging, travel)\n- how long it takes you\n\nThen I'll work out a price with room for profit. A simple start: charge at least double what it costs you, then adjust.`, chips: ['Write a post for this week'] };
     }
     // customers / growth
@@ -1036,9 +1169,9 @@ export function mount(root, ctx) {
     if (/\b(card|business card)\b/.test(tx)) return { text: `Your Business Card is one clean picture with a QR code on the front. Make it once, share it everywhere.`, links: [{ label: 'Make a business card', href: '#card', icon: 'card' }] };
     if (/\b(qr)\b/.test(tx)) return { text: `A QR code can open your WhatsApp, a payment link or your page. Make it as unique as you like.`, links: [{ label: 'Make a QR code', href: '#qr', icon: 'qr' }] };
     if (/\b(hours|open|close|closing)\b/.test(tx)) return { text: `I don't know your hours yet. Tell me, and I'll remember them for your posts.` };
-    if (HELLO.test(tx)) return { text: `${data.greeting().word}${owner ? `, ${owner}` : ''}. I'm here for you. What are we working on for ${biz.blank ? 'the business' : biz.name} today?`, ...chipsOf(sug.slice(0, 3)), plain: true };
+    if (HELLO.test(tx)) return { text: `${data.greeting().word}${owner ? `, ${owner}` : ''}. I'm here for you. What are we working on for ${biz.blank ? 'the business' : hasOwnName(biz) ? biz.name : 'your business'} today?`, ...chipsOf(sug.slice(0, 3)), plain: true };
     if (THANKS.test(tx)) return { text: `Anytime${owner ? `, ${owner}` : ''}. I'm right here.`, ...chipsOf(sug.slice(0, 2)), plain: true };
-    return { text: `Got you. I'm answering from this device right now, so I keep it simple. Here's where I can help${biz.blank ? '' : ` with ${biz.name}`} first:`, ...chipsOf(sug), fallback: true };
+    return { text: `Got you. I'm answering from this device right now, so I keep it simple. Here's where I can help${biz.blank || !hasOwnName(biz) ? '' : ` with ${biz.name}`} first:`, ...chipsOf(sug), fallback: true };
   }
 
   /* ---------------------------------------------------------------- listening (simulated: no real mic in the preview) */
@@ -1226,7 +1359,7 @@ export function mount(root, ctx) {
     const lines = pastLines(c);
     return makePDF({
       business: biz, eyebrow: 'Conversation', title: clip(c.title, 80), subtitle: `${biz.name} · with Conroy`,
-      meta: [data.fmtDate(dayOf(Date.parse(c.startedAt)), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), `${lines.length} messages`],
+      meta: [data.fmtDate(dayOf(Date.parse(c.startedAt)), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), plural(lines.length, 'message', 'messages')],
       blocks: lines.length ? [{ table: { head: ['Who', 'Message'], rows: lines.map(l => [`${l.who}\n${l.when}`, l.text]), align: ['left', 'left'], widths: [1.25, 4] } }] : [{ p: 'This conversation is empty.' }],
       footer: 'Made with Meet Conroy · meetconroy.si',
     });
@@ -1261,7 +1394,7 @@ export function mount(root, ctx) {
     const rows = lines.map(l => [`${l.who}\n${l.when}`, [l.text, ...l.drafts.map(d => `${d.label}:\n${d.text}`)].filter(Boolean).join('\n\n')]);
     return makePDF({
       business: biz, eyebrow: 'Chat transcript', title: 'Chat with Conroy', subtitle: `${biz.name}${sample ? ' · sample chat' : ''}`,
-      meta: [data.fmtDate(stamp(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), `${lines.length} messages`],
+      meta: [data.fmtDate(stamp(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), plural(lines.length, 'message', 'messages')],
       blocks: [
         rows.length ? { table: { head: ['Who', 'Message'], rows, align: ['left', 'left'], widths: [1.25, 4] } } : { p: 'This chat is empty.' },
         { note: "This is a copy for you. Your chat stays in Meet Conroy. Downloading doesn't use your plan." },

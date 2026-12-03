@@ -13,9 +13,12 @@
 //   document.addEventListener('mc:business', e => e.detail)  // { type, id, active, previous, activeChanged }
 //   business.openBusinessSwitcher()   → the sheet: list, switch, Add another business, Manage businesses
 //
-// Profile: { id, name, stage: 'running'|'starting'|'exploring', does, industry, about, owner?, area?, currency,
-//   ai: { summary, focus: [], firstSteps: [], matches: [{ name, why, firstStep }] }, colors: { brand }, contact: {},
-//   createdAt, sample?: true }
+// Profile: { id, name, nameFrom: 'owner'|'idea'|'default', stage: 'running'|'starting'|'exploring', does, industry, about,
+//   owner?, area?, currency, ai: { summary, focus: [], firstSteps: [], matches: [{ name, why, firstStep }] },
+//   colors: { brand }, contact: {}, createdAt, sample?: true }
+// nameFrom: 'owner' = the name the person typed · 'idea' = a working name Conroy made from their idea ("Candle business")
+// · 'default' = no name yet ("My new business"). Screens greet a business by name only when hasOwnName(p).
+// update() with a new, different name marks it 'owner'.
 // The demo "Tasha's Beauty Salon" is the built-in sample (id 'sample', sample: true). All the rich demo content in
 // js/data.js belongs to it. It can be removed and brought back. Stored on this device only: localStorage 'mc-businesses'.
 import { DEMO } from './data.js';
@@ -36,7 +39,7 @@ const DEFAULT_BRAND = '#E2B85E';
 function sampleProfile(patch = {}) {
   const b = DEMO.business;
   const base = {
-    id: 'sample', sample: true, name: b.name, owner: b.owner, stage: 'running',
+    id: 'sample', sample: true, name: b.name, nameFrom: 'owner', owner: b.owner, stage: 'running',
     does: 'Silk presses, braids and treatments', industry: 'Beauty and hair', about: `${b.tagline} (sample).`,
     area: b.area, currency: b.currency || 'JMD',
     contact: { phone: b.phone, whatsapp: b.whatsapp, email: b.email, website: b.website, address: b.address },
@@ -52,7 +55,7 @@ function sampleProfile(patch = {}) {
 }
 /** What active() returns when there is no business at all (everything removed): a quiet starter, never stored. */
 export const BLANK = Object.freeze({
-  id: 'blank', blank: true, name: 'Your business', stage: 'exploring', does: '', industry: '', about: '', currency: 'JMD',
+  id: 'blank', blank: true, name: 'Your business', nameFrom: 'default', stage: 'exploring', does: '', industry: '', about: '', currency: 'JMD',
   ai: { summary: '', focus: [], firstSteps: [], matches: [] }, colors: { brand: DEFAULT_BRAND }, contact: {}, createdAt: null,
 });
 
@@ -82,13 +85,29 @@ function merge(a, b) {
 }
 const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, 400);
 const arr = v => (Array.isArray(v) ? v.filter(Boolean).slice(0, 12) : []);
+/** The names a business gets when it has none yet (per stage). Stored in the language in use; recognised in English too. */
+const DEFAULT_NAMES = { running: 'My business', starting: 'My new business', exploring: 'My next business' };
+const NAME_FROM = new Set(['owner', 'idea', 'default']);
+const isDefaultName = name => { const n = clean(name); return !n || Object.values(DEFAULT_NAMES).some(d => n === d || n === t(d)); };
+/** Where a profile's name came from: 'owner' (typed by the person) · 'idea' (a working name from their idea) · 'default'. */
+export function nameSource(p = active()) {
+  if (!p || p.blank) return 'default';
+  if (p.sample) return 'owner';
+  if (NAME_FROM.has(p.nameFrom)) return p.nameFrom;
+  return isDefaultName(p.name) ? 'default' : 'owner';             // profiles saved before nameFrom existed
+}
+/** True when the person gave this business its name (so a screen may greet it by name). */
+export const hasOwnName = (p = active()) => nameSource(p) === 'owner';
 function normalise(p) {
   const stage = STAGES[p.stage] ? p.stage : 'running';
-  const fallback = { running: 'My business', starting: 'My new business', exploring: 'My next business' }[stage];
+  const fallback = t(DEFAULT_NAMES[stage]);
   const ai = isObj(p.ai) ? p.ai : {};
+  const given = clean(p.name).slice(0, 80);
+  const from = !given ? 'default' : NAME_FROM.has(p.nameFrom) ? p.nameFrom : isDefaultName(given) ? 'default' : 'owner';
   return {
     ...p,
-    name: clean(p.name).slice(0, 80) || fallback,
+    // a default name follows the stage ("My next business" → "My new business" once they start one)
+    name: from === 'default' && isDefaultName(given) ? fallback : given || fallback, nameFrom: from,
     stage, does: clean(p.does), industry: clean(p.industry).slice(0, 80), about: String(p.about ?? '').trim().slice(0, 4000),
     owner: clean(p.owner).slice(0, 60) || undefined, currency: p.currency || 'JMD',
     ai: { summary: clean(ai.summary), focus: arr(ai.focus), firstSteps: arr(ai.firstSteps),
@@ -117,9 +136,16 @@ export function active() {
 /** True when `p` (default: the active business) is the built-in sample. */
 export const isSample = (p = active()) => !!(p && p.sample);
 /** Two-letter monogram: "Tasha's Beauty Salon" → "TB" */
+const MONO_SKIP = /^(?:a|an|the|my|our|your|his|her|their|its|and|of|n|next|new|first|business|company|co|ltd|limited|inc|llc|enterprises?|services?|shop|store)$/i;
+const MONO_WORDS = /^(?:AN|AM|AS|AT|BE|BY|DO|GO|HE|IF|IN|IS|IT|ME|MY|NO|OF|OH|ON|OR|SO|TO|UP|US|WE)$/;
+/** Two letters for a mark: the initials of the name's real words ("Tasha's Beauty Salon" → TB), never a little word
+ *  ("Andre's next business" → A, not "AN"). */
 export function monogram(name = active().name) {
-  const w = String(name).replace(/['’]s\b/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  return ((w[0]?.[0] || 'M') + (w[1]?.[0] || '')).toUpperCase();
+  const all = String(name).replace(/['’]s\b/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const w = all.filter(x => !MONO_SKIP.test(x));
+  const use = w.length ? w : all;
+  const two = ((use[0]?.[0] || 'M') + (use[1]?.[0] || '')).toUpperCase();
+  return MONO_WORDS.test(two) ? two[0] : two;
 }
 
 function fire(s, type, id, previous) {
@@ -155,7 +181,9 @@ export function update(id, patch = {}) {
   if (id === 'sample') s.samplePatch = merge(s.samplePatch, patch);
   else {
     const i = s.list.findIndex(p => p.id === id); if (i < 0) return null;
-    s.list[i] = normalise(merge(s.list[i], { ...patch, id, createdAt: s.list[i].createdAt }));
+    // a new name the person typed (Account › Edit details) is theirs now, unless the caller says where it came from
+    const renamed = 'name' in patch && !('nameFrom' in patch) && clean(patch.name) && clean(patch.name) !== s.list[i].name;
+    s.list[i] = normalise(merge(s.list[i], { ...patch, ...(renamed ? { nameFrom: 'owner' } : {}), id, createdAt: s.list[i].createdAt }));
   }
   fire(s, 'update', id, prev);
   return get(id);

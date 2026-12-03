@@ -17,6 +17,7 @@ import { noteMarkdown, noteText, notePDF, waveBars } from './notes.js';
 import { listMade, getMadeBlob } from '../made.js';
 import * as brain from '../brain.js';
 import { t } from '../i18n.js';
+import { invoiceFilename } from './invoice.js';
 
 export const meta = { title: 'Library' };
 
@@ -167,7 +168,8 @@ export async function mount(root, ctx) {
   }
 
   /* ================================================================ real files for the sample items */
-  const fileBase = it => (it.inv ? `invoice-${it.inv.id}` : slug(it.title));
+  // an invoice keeps the name the Quotes & Invoices screen gives it ("tashas-beauty-salon-inv-0041.pdf")
+  const fileBase = it => (it.inv ? invoiceFilename(it.inv, biz).replace(/\.pdf$/i, '') : slug(it.title));
   function formatsFor(it) {
     const name = ext => `${fileBase(it)}.${ext}`;
     if (it.type === 'image' && it.src) return [
@@ -177,7 +179,7 @@ export async function mount(root, ctx) {
     if (it.type === 'video') return [{ id: 'mp4', label: 'MP4', ext: 'mp4', mime: 'video/mp4', url: it.src, sizeHint: it.bytes, filename: name('mp4') }];
     if (it.make === 'card:png') return [{ id: 'png', label: 'PNG', ext: 'png', mime: 'image/png', make: cardPNG, filename: name('png') }];
     if (it.inv) return [{ id: 'pdf', label: 'PDF', ext: 'pdf', mime: 'application/pdf', make: () => invoicePDF(it.inv), filename: name('pdf') }];
-    if (it.make === 'report:bottlenecks') return [{ id: 'pdf', label: 'PDF', ext: 'pdf', mime: 'application/pdf', make: reportPDF, filename: `monday-report-${DEMO.bottlenecks.week}.pdf` }];
+    if (it.make === 'report:bottlenecks') return [{ id: 'pdf', label: 'PDF', ext: 'pdf', mime: 'application/pdf', make: reportPDF, filename: mondayReportFile }];
     if (it.make === 'report:health') return [{ id: 'pdf', label: 'PDF', ext: 'pdf', mime: 'application/pdf', make: healthPDF, filename: `business-health-check-${DEMO.health.ran}.pdf` }];
     if (it.make === 'clients:csv') { const s = clientsCSV(); return [{ id: 'csv', label: 'CSV', ext: 'csv', make: () => s, sizeHint: new Blob([s]).size, filename: 'client-list.csv' }]; }
     if (it.note) {
@@ -201,14 +203,9 @@ export async function mount(root, ctx) {
 
   // invoices and the health check come from their own screens' generators, so every copy matches the screen
   const invoicePDF = async inv => { const m = await import('./invoice.js'); return m.invoicePDF(m.invoiceState(inv.id, biz), { business: biz }); };
-  const reportPDF = () => makePDF({
-    business: biz, eyebrow: 'Monday Bottleneck report', title: 'Three things slowing you down',
-    subtitle: `${B.name} · week of ${fmtLong(DEMO.bottlenecks.week)}`, meta: ['Sample data', 'Made by Conroy'],
-    blocks: [
-      { p: 'The three biggest things holding the business back this week, with what I saw and one easy fix for each.' },
-      ...DEMO.bottlenecks.items.map(b => ({ rank: b.rank, title: b.title, body: `${b.impact}. My fix: ${b.fix}`, items: b.evidence })),
-    ],
-  });
+  // the Monday report comes from Home's own builder, so the copy here is the same document as the one on Home
+  const reportPDF = async () => (await import('./home.js')).mondayReportPDF(biz);
+  const mondayReportFile = `monday-report-${DEMO.bottlenecks.week}.pdf`;
   const healthPDF = async () => {
     const m = await import('./health.js');
     return m.healthPDF(sample ? { ...DEMO.health, answers: null, sample: true } : m.lastReport(biz), biz);

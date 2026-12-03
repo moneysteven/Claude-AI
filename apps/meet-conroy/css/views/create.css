@@ -410,7 +410,7 @@ body.day .v-create .cr-sends__text{background:var(--char-3);border-color:transpa
   box-shadow:inset 0 0 0 1px var(--line-strong),0 10px 24px -14px rgba(0,0,0,.7);transition:transform var(--fast) var(--ease),box-shadow var(--fast)}
 .v-create .cr-mine__it img{width:100%;height:100%;object-fit:cover}
 .v-create .cr-mine__it:hover{transform:translateY(-3px)}
-.v-create .cr-mine__it:active{transform:scale(.97)}
+.v-create .cr-mine__it:active,.v-create .cr-mine__it.is-pressed{transform:scale(.97)}
 .v-create .cr-mine__it.is-on{box-shadow:0 0 0 2px var(--ink),0 0 0 4px var(--gold),0 12px 26px -12px rgba(226,184,94,.6)}
 .v-create .cr-mine__ph{display:grid;place-items:center;width:100%;height:100%;color:var(--muted)}
 .v-create .cr-mine__ph svg{width:24px;height:24px}

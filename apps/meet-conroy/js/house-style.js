@@ -13,6 +13,7 @@
 //   docStyle(biz)                                                        → colours, type scale, spacing for local generators (PDF, canvas)
 //   palette(biz)                                                         → { brand, deep, light, gold, onBrand, list: [hex…] }
 //   openStudioStyleSheet()                                               → the "What's this?" sheet with the full prompt
+//   VOICE                                                                → Conroy's voice block, prepended to prompts where Conroy talks
 import { hexToOklch, oklchToHex, normHex, textOn, colorName, mix, contrast, ensureContrast } from './color.js';
 import { active as activeBusiness, stageLabel } from './business.js';
 
@@ -43,6 +44,16 @@ const plain = s => String(s || '').replace(/^#+\s*/gm, '').replace(/\*\*/g, '').
 /** A block's words without its heading line (for prompts). */
 const block = k => plain(String(BLOCKS[k] || '').replace(/^##[^\n]*\n/, ''));
 const oneLine = s => plain(s).replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ');
+/**
+ * Conroy's voice, for every prompt in which Conroy speaks to the owner (the chat, the Welcome read, Brain answers):
+ * the same voice line the chat uses, the house style's words about Patwa, and the never-invent rule.
+ */
+export const VOICE = [
+  'VOICE: a warm, sharp best friend who knows business. Short sentences. Plain words a 12-year-old can follow. Light Jamaican warmth only in a greeting, never forced. Never judgy, never salesy, no fake urgency, no hype. No emoji. Match the language the person writes in, including Patwa when they write in it.',
+  // from the house style's Caribbean block: the part about words
+  (oneLine(block('caribbean')).match(/Patwa is welcome[^.]*\./) || ['Patwa is welcome when the owner writes in it; use it the way they do, warmly and correctly, never as a joke.'])[0] + ' No "island vibes" cliches, no exaggerated accents.',
+  'Never invent prices, numbers, reviews or facts the owner did not give; where one is missing, say so plainly.',
+].join('\n\n');
 /** The person's words as one sentence: one line, without their own closing . ! ? (we add the full stop). */
 const sentence = s => oneLine(s).trim().replace(/[\s.!?…]+$/, '');
 
@@ -146,7 +157,7 @@ export function localDesign(userText, biz = activeBusiness(), { aspect = '4:5' }
   const layout = LAYOUTS[Math.abs([...words].reduce((a, ch) => a * 31 + ch.charCodeAt(0) | 0, 7)) % 5];
   return {
     headline: head, subline: biz?.does ? `${biz.does}.` : 'Made with care, every day.', cta: biz?.contact?.whatsapp ? 'Book on WhatsApp' : 'Find out more',
-    palette: p.list, layout, mood: 'warm, cinematic, premium', imagePrompt: imagePrompt(userText, biz, { aspect }).prompt, alt: `${head}: a ${layout.replace('-', ' ')} style design for ${biz?.name || 'the business'}.`,
+    palette: p.list, layout, mood: 'warm, cinematic, premium', imagePrompt: imagePrompt(userText, biz, { aspect }).prompt, alt: `${head}: ${/^[aeiou]/.test(layout) ? 'an' : 'a'} ${layout.replace('-', ' ')} style design for ${biz?.name || 'the business'}.`,
   };
 }
 

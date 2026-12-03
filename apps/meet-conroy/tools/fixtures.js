@@ -18,7 +18,7 @@ const STARTERS = {
     colors: { brand: '#2F7D6D' }, contact: {}, createdAt: '2026-12-02T10:00:00.000Z',
   },
   exploring: {
-    id: 'b-fixture-exploring', name: "Andre's next business", owner: 'Andre', stage: 'exploring',
+    id: 'b-fixture-exploring', name: "Andre's next business", nameFrom: 'default', owner: 'Andre', stage: 'exploring',
     does: '', industry: '', area: 'Mandeville', about: 'Good with cars and people. Has open weekends and a small budget.', currency: 'JMD',
     ai: { summary: 'Looking for a business that fits weekends and a small budget.', focus: [], firstSteps: [],
       matches: [

@@ -103,7 +103,7 @@
   border:1.5px dashed var(--gold-line);background:linear-gradient(135deg,var(--gold-soft),transparent 75%);
   transition:border-color var(--fast),background-color var(--fast),transform var(--fast) var(--ease)}
 .v-account .acc-add:hover{border-style:solid;border-color:var(--gold)}
-.v-account .acc-add:active{transform:scale(.98)}
+.v-account .acc-add:active,.v-account .acc-add.is-pressed{transform:scale(.98)}
 .v-account .acc-add:focus-visible{border-radius:22px}
 .v-account .acc-add__plus{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;color:var(--on-gold);background:var(--metal);
   box-shadow:inset 0 1px 0 rgba(255,250,232,.7),0 12px 26px -12px rgba(226,184,94,.75)}

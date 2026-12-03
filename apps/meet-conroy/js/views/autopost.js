@@ -279,7 +279,7 @@ export function mount(root, ctx) {
     const idea = ideaDay();
     $('[data-week]').innerHTML = days.map((d, i) => {
       const ps = onDay(d), open = openOn(d), isIdea = d === idea;
-      const state = ps.length ? t(ps.length > 1 ? '{n} posts scheduled' : '{n} post scheduled', { n: ps.length }) : open ? (isIdea ? t('nothing scheduled, Conroy’s pick') : t('nothing scheduled, a quiet day')) : t('closed');
+      const state = ps.length ? (ps.length > 1 ? t('{n} posts scheduled', { n: ps.length }) : t('{n} post scheduled', { n: ps.length })) : open ? (isIdea ? t('nothing scheduled, Conroy’s pick') : t('nothing scheduled, a quiet day')) : t('closed');
       const label = `${i === 0 ? t('Today') + ', ' : ''}${fullDate(d)}: ${state}`;
       return `<button class="ap-day${i === 0 ? ' is-today' : ''}${open ? '' : ' is-closed'}${isIdea && !ps.length ? ' is-idea' : ''}" type="button" data-day="${d}" aria-pressed="${S.day === d}" aria-label="${esc(label)}" style="--i:${Math.min(i, 5)}">
         <span class="ap-day__name">${esc(shortDay(d, i))}</span>

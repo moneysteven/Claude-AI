@@ -18,8 +18,9 @@ import { langInfo, openLanguageSheet, t } from '../i18n.js';
 import { colorWheel } from '../color-wheel.js';
 import { getGround, setGround } from '../ground.js';
 import { ask } from '../ai.js';
+import { VOICE } from '../house-style.js';
 import * as brain from '../brain.js';
-import { support as unlockSupport, enable as unlockEnable, disable as unlockDisable, isEnabled as unlockIsOn, deviceLabel } from '../unlock.js';
+import { support as unlockSupport, enable as unlockEnable, disable as unlockDisable, isEnabled as unlockIsOn, deviceLabel, friendlyLabel, labelText } from '../unlock.js';
 
 export const meta = { title: 'Welcome', chrome: 'none', remountOnBusiness: false, remountOnLang: false };
 
@@ -44,7 +45,7 @@ const KINDS = [
   { id: 'food', industry: 'Food and drink', rx: /\b(cook\w*|bak(e|es|ing|er|ery)|cakes?|pastr\w*|patt(y|ies)|food|chef|kitchen|jerk|curry|juices?|smoothies?|cater\w*|lunch\w*|dinners?|meals?|restaurant|cookshop|drinks?|coffee|sauces?|seasoning|snacks?|ice cream|bread|buns?|cookies|desserts?|recipes?)\b/gi,
     focus: ['Take orders ahead on WhatsApp', 'Post today’s menu with prices', 'Sell more in your quiet hours'],
     steps: ['Cost out one dish and set a price that pays you', 'Make a small batch and get honest feedback', 'Post your first menu on WhatsApp'],
-    ideas: [{ when: /bak|cake|pastr|bread|bun|cookie|dessert/i, name: 'Cakes and pastries to order', why: 'Birthdays, church days and holidays need cakes all year.', firstStep: 'Bake one batch, price it, and take three orders from people you know.' },
+    ideas: [{ when: /\b(?:bak|cake|pastr|bread|bun|cookie|dessert)/i, name: 'Cakes and pastries to order', why: 'Birthdays, church days and holidays need cakes all year.', firstStep: 'Bake one batch, price it, and take three orders from people you know.' },
       { name: 'Home kitchen orders', why: 'Good home food has buyers in every community.', firstStep: 'Cook one dish, price it and post it on your WhatsApp status.' },
       { name: 'Lunch-box delivery', why: 'Work and school lunch is a need every single day.', firstStep: 'Ask five workers nearby what they pay for lunch.' }] },
   { id: 'fashion', industry: 'Fashion and sewing', rx: /\b(sew\w*|tailor\w*|dress(es|maker|making)?|fashion|stitch\w*|fabric|crochet\w*|knit\w*|embroider\w*)\b/gi,
@@ -55,41 +56,41 @@ const KINDS = [
   { id: 'crafts', industry: 'Crafts and home goods', rx: /\b(crafts?|crafting|candles?|soaps?|jewel\w*|beads?|handmade|pottery|gifts?|decor|baskets?|resin|art ?work)\b/gi,
     focus: ['Price each piece so it pays you', 'Take photos that sell', 'Open a storefront for your pieces'],
     steps: ['Write down what each piece costs to make', 'Take photos that show the detail', 'Post the first piece with its price'],
-    ideas: [{ when: /candle|soap/i, name: 'Candles and soaps', why: 'Small batches cost little, and happy buyers come back.', firstStep: 'Make one small batch and give three to friends for honest feedback.' },
+    ideas: [{ when: /\b(?:candle|soap)/i, name: 'Candles and soaps', why: 'Small batches cost little, and happy buyers come back.', firstStep: 'Make one small batch and give three to friends for honest feedback.' },
       { name: 'Handmade gifts shop', why: 'Handmade pieces sell well for birthdays and holidays.', firstStep: 'Make five pieces, price them, and post them together.' }] },
   { id: 'trades', industry: 'Trades and repairs', rx: /\b(plumb\w*|electric\w*|carpent\w*|mason\w*|construct\w*|build\w*|repair\w*|fix\w*|weld\w*|til(e|es|ing)|roof\w*|handyman|appliances?|furniture|woodwork\w*|a\/?c units?)\b/gi,
     focus: ['Send clear quotes the same day', 'Get paid faster on finished jobs', 'Show before-and-after photos of your work'],
     steps: ['List the jobs you can do and a price for each', 'Take before-and-after photos on your next job', 'Tell ten people and ask each for one referral'],
     ideas: [{ name: 'Handyman services', why: 'Every home needs small fixes, and good help is hard to find.', firstStep: 'Offer three neighbours a small fix this week and set your price.' },
-      { when: /furniture|wood/i, name: 'Furniture repair and upcycling', why: 'Old pieces become new sales with a little work.', firstStep: 'Fix up one piece and post the before and after.' }] },
+      { when: /\b(?:furniture|wood)/i, name: 'Furniture repair and upcycling', why: 'Old pieces become new sales with a little work.', firstStep: 'Fix up one piece and post the before and after.' }] },
   { id: 'auto', industry: 'Cars and transport', rx: /\b(cars?|vehicles?|auto|mechanic\w*|detail(ing)?|car wash|driv(e|es|ing|er)|taxi|deliver\w*|transport\w*|trucks?|motor ?bikes?|tyres?|tires?|engines?)\b/gi,
     focus: ['Get booked on WhatsApp', 'Show clear prices for every job', 'Keep regular clients coming back'],
     steps: ['Pick your first three services and price them', 'Get the basic tools or supplies you need', 'Tell ten drivers and take your first jobs'],
-    ideas: [{ when: /driv|deliver|taxi|transport/i, name: 'Errand and delivery runs', why: 'People and small shops pay to get things moved on time.', firstStep: 'Offer three shops a delivery run this week.' },
+    ideas: [{ when: /\b(?:driv|deliver|taxi|transport)/i, name: 'Errand and delivery runs', why: 'People and small shops pay to get things moved on time.', firstStep: 'Offer three shops a delivery run this week.' },
       { name: 'Mobile car wash', why: 'It starts small, and people pay for the time it saves them.', firstStep: 'Wash three cars for neighbours this Saturday and set your price.' },
       { name: 'Car detailing', why: 'A full detail earns more per job and brings repeat clients.', firstStep: 'Price a full detail against two local shops.' }] },
   { id: 'creative', industry: 'Creative and media', rx: /\b(photo\w*|camera|videos?|film\w*|edit(ing)?|design\w*|graphics?|draw\w*|art|paint(ing)?|music|dj|sing\w*|instruments?|content|social media|instagram|tiktok|youtube|writ(e|ing)|poetry|logos?)\b/gi,
     focus: ['Package your work into clear prices', 'Post your best work every week', 'Send invoices that get paid on time'],
     steps: ['Pick three pieces that show your best work', 'Set prices for two simple packages', 'Share them and ask five people for a first job'],
-    ideas: [{ when: /photo|camera|video|film/i, name: 'Event photos and video', why: 'Weddings, parties and shops need good pictures all year.', firstStep: 'Shoot one event for a friend and post the best ten photos.' },
-      { when: /music|dj|sing|instrument/i, name: 'Event DJ and music lessons', why: 'Music gets booked for every party, and lessons bring steady pay.', firstStep: 'Make a one-hour mix or lesson plan and share it.' },
-      { when: /design|graphic|draw|art|paint|logo/i, name: 'Design for small businesses', why: 'Every shop needs flyers, logos and posts.', firstStep: 'Make one flyer for a shop you like and show it to them.' },
+    ideas: [{ when: /\b(?:photo|camera|video|film)/i, name: 'Event photos and video', why: 'Weddings, parties and shops need good pictures all year.', firstStep: 'Shoot one event for a friend and post the best ten photos.' },
+      { when: /\b(?:music|dj|sing|instrument)/i, name: 'Event DJ and music lessons', why: 'Music gets booked for every party, and lessons bring steady pay.', firstStep: 'Make a one-hour mix or lesson plan and share it.' },
+      { when: /\b(?:design|graphic|draw|art|paint|logo)/i, name: 'Design for small businesses', why: 'Every shop needs flyers, logos and posts.', firstStep: 'Make one flyer for a shop you like and show it to them.' },
       { name: 'Social media help for local shops', why: 'Many small shops need posts but have no time to make them.', firstStep: 'Offer one shop a week of posts and ask what it is worth to them.' }] },
   { id: 'teach', industry: 'Teaching and care', rx: /\b(teach\w*|tutor\w*|homework|explain\w*|kids|children|child|school|lessons?|classes|mentor\w*|elderly|babysit\w*|nanny|nurs(e|ing)|caregiv\w*|math|maths|reading)\b/gi,
     focus: ['Fill your class spots', 'Keep parents updated each week', 'Get paid on time each month'],
     steps: ['Pick the subject or service and the hours you can offer', 'Set a weekly price', 'Tell five families and book your first two'],
-    ideas: [{ when: /teach|tutor|homework|explain|school|lesson|class|math|reading/i, name: 'After-school tutoring', why: 'Parents pay for help that lifts their child’s grades.', firstStep: 'Run one trial lesson for a friend’s child this week.' },
+    ideas: [{ when: /\b(?:teach|tutor|homework|explain|school|lesson|class|math|reading)/i, name: 'After-school tutoring', why: 'Parents pay for help that lifts their child’s grades.', firstStep: 'Run one trial lesson for a friend’s child this week.' },
       { name: 'Child and elder care', why: 'Families need care they can trust, every week.', firstStep: 'Tell five families nearby the hours you can offer.' }] },
   { id: 'fitness', industry: 'Health and fitness', rx: /\b(gym|fitness|work ?outs?|exercis\w*|train(er|ing)|yoga|running|sports?|football|danc\w*|health\w*|massag\w*|nutrition|wellness)\b/gi,
     focus: ['Fill your class times', 'Keep clients coming back each week', 'Share results in your posts'],
     steps: ['Plan your first class or session', 'Set a price per session and per month', 'Invite ten people to the first one'],
-    ideas: [{ when: /danc/i, name: 'Dance classes', why: 'People pay to learn, and groups bring friends along.', firstStep: 'Run one class in a yard or hall and see who comes back.' },
+    ideas: [{ when: /\b(?:danc)/i, name: 'Dance classes', why: 'People pay to learn, and groups bring friends along.', firstStep: 'Run one class in a yard or hall and see who comes back.' },
       { name: 'Personal training', why: 'People pay for someone who keeps them on track.', firstStep: 'Train two friends for a week and ask what they would pay.' },
       { name: 'Group fitness classes', why: 'One session is paid by many people at once.', firstStep: 'Run one class in a park and count who comes back.' }] },
   { id: 'farming', industry: 'Farming and growing', rx: /\b(farm\w*|garden\w*|plants?|crops?|growing|livestock|rearing|rais(e|ing) (chickens|goats|pigs|animals)|herbs?|vegetables?|fruit trees?|yard|lawns?)\b/gi,
     focus: ['Take orders before harvest', 'Post what is fresh this week with prices', 'Keep track of what sells best'],
     steps: ['Pick what you will grow or raise first', 'Work out your costs and a fair price', 'Line up your first five buyers'],
-    ideas: [{ when: /yard|garden|lawn/i, name: 'Garden and yard care', why: 'Busy families pay to keep their yards neat.', firstStep: 'Offer to clean one yard this weekend and set your price.' },
+    ideas: [{ when: /\b(?:yard|garden|lawn)/i, name: 'Garden and yard care', why: 'Busy families pay to keep their yards neat.', firstStep: 'Offer to clean one yard this weekend and set your price.' },
       { name: 'Fresh produce boxes', why: 'Fresh, local food sells to neighbours every week.', firstStep: 'Put together one box and sell it to a neighbour.' }] },
   { id: 'tourism', industry: 'Tourism and hospitality', rx: /\b(tours?|tourists?|travel\w*|guid(e|ing)|airbnb|guests?|hotels?|villas?|beach\w*|hik(e|ing)|rivers?|culture|history|host(ing)?)\b/gi,
     focus: ['Get booked straight from WhatsApp', 'Show your tours with photos and prices', 'Follow up after every trip'],
@@ -99,7 +100,7 @@ const KINDS = [
   { id: 'tech', industry: 'Tech and phones', rx: /\b(computers?|laptops?|phones?|tech\w*|cod(e|ing)|apps?|websites?|software|gaming|games|networks?|gadgets?)\b/gi,
     focus: ['Price your fixes clearly', 'Post your work and turnaround times', 'Get paid on time for every job'],
     steps: ['List the fixes or builds you can do', 'Set a price for each one', 'Tell ten people and take your first jobs'],
-    ideas: [{ when: /cod|website|app|software/i, name: 'Websites for small businesses', why: 'Many local shops still have no website.', firstStep: 'Build one simple page for a shop you like.' },
+    ideas: [{ when: /\b(?:cod|website|app|software)/i, name: 'Websites for small businesses', why: 'Many local shops still have no website.', firstStep: 'Build one simple page for a shop you like.' },
       { name: 'Phone and laptop repair', why: 'Everybody needs a fix they can trust, fast.', firstStep: 'Fix two devices for friends and set your prices from that.' }] },
   { id: 'events', industry: 'Events and parties', rx: /\b(events?|part(y|ies)|weddings?|decorat\w*|balloons?|planning|organi[sz]\w*)\b/gi,
     focus: ['Show past setups with prices', 'Take deposits to lock dates', 'Follow up with every enquiry'],
@@ -119,7 +120,7 @@ const KINDS = [
   { id: 'retail', industry: 'Shop and retail', rx: /\b(sell\w*|shops?|stores?|boutiques?|retail|resell\w*|clothes|clothing|shoes|bags|accessor\w*|wholesale|grocer\w*|market\w*|vendors?|thrift\w*|products?)\b/gi,
     focus: ['Post new stock with prices', 'Know your best sellers each week', 'Turn first buyers into regulars'],
     steps: ['Pick five products you can buy at a good price', 'Work out your price after costs', 'Post them and take your first orders'],
-    ideas: [{ when: /thrift|clothes|clothing|shoes|bags/i, name: 'Pre-loved fashion', why: 'Good pieces sell fast when the photos are clean.', firstStep: 'Collect ten good pieces and post the best three.' },
+    ideas: [{ when: /\b(?:thrift|clothes|clothing|shoes|bags)/i, name: 'Pre-loved fashion', why: 'Good pieces sell fast when the photos are clean.', firstStep: 'Collect ten good pieces and post the best three.' },
       { name: 'Online reselling shop', why: 'You can start small and grow with what sells.', firstStep: 'Find three items people ask for and check what they cost wholesale.' }] },
 ];
 const GENERIC = {
@@ -151,15 +152,51 @@ function secondPerson(s) {
   return clean(s).replace(/\b(I am|I'm|I’m|we are|we're|we’re)\b/gi, 'you are').replace(/\b(I|we)\b/g, 'you').replace(/^(i|we)\b/i, 'you')
     .replace(/\b(my|our)\b/gi, 'your').replace(/\b(me|us)\b/gi, 'you').replace(/\bmyself\b/gi, 'yourself');
 }
+/* Explicit skills outweigh loose words: "I fix phones" is a skill (tech), while "sell" or "kids" on their own say little.
+   SKILLS: a phrase → the kind it proves (worth 3 words) and the words it uses up (so "fix" in "fix phones" is not also
+   a trades hit). WEAK: words that only hint (worth 0.4, never shown in "What stood out" when a stronger word exists). */
+const SKILLS = [
+  { kind: 'tech', rx: /\b(?:fix(?:es|ing)?|repair(?:s|ing)?|unlock(?:s|ing)?)\s+(?:\S+\s+){0,2}?(?:phones?|laptops?|computers?|screens?|tablets?|gadgets?)\b/gi },
+  { kind: 'auto', rx: /\b(?:fix(?:es|ing)?|repair(?:s|ing)?|wash(?:es|ing)?|detail(?:s|ing)?)\s+(?:\S+\s+){0,2}?(?:cars?|vehicles?|engines?|bikes?|trucks?)\b/gi },
+  { kind: 'trades', rx: /\b(?:fix(?:es|ing)?|repair(?:s|ing)?|build(?:s|ing)?)\s+(?:\S+\s+){0,2}?(?:furniture|roofs?|pipes?|doors?|houses?|appliances?|fridges?)\b/gi },
+  { kind: 'teach', rx: /\b(?:help(?:s|ing)?\s+(?:\S+\s+){0,3}?with\s+(?:their\s+|his\s+|her\s+)?(?<show>homework)|(?<show2>teach(?:es|ing)?|tutor(?:s|ing)?)\s+(?:kids|children|students|math|maths|reading|english|lessons?|classes)\b)/gi },
+  { kind: 'food', rx: /\b(?:people\s+(?:always\s+)?ask\s+me\s+for\s+(?:my\s+)?(?:\S+\s+){0,2}?(?<show>curry|cakes?|food|patt(?:y|ies)|juices?|bread|cooking|jerk|soup)\w*|(?:i|we)\s+(?:really\s+)?(?:love\s+(?:to\s+)?|like\s+(?:to\s+)?)?(?<show2>cook(?:ing)?|bak(?:e|ing)))\b/gi },
+  { kind: 'beauty', rx: /\b(?:do(?:es|ing)?|style|braid)(?:s|ing)?\s+(?:\S+\s+){0,2}?(?:hair|nails|lashes|braids|make-?up)\b/gi },
+];
+const WEAK = new Set(['sell', 'selling', 'sells', 'seller', 'shop', 'shops', 'store', 'stores', 'market', 'markets', 'marketing', 'products', 'product', 'vendor', 'vendors',
+  'kids', 'children', 'child', 'school', 'art', 'content', 'yard', 'guests', 'host', 'hosting', 'build', 'building', 'fix', 'fixing', 'fixes', 'driving', 'drive', 'party',
+  'parties', 'events', 'event', 'planning', 'games', 'gaming', 'apps', 'app', 'health', 'healthy', 'running', 'sports', 'reading', 'writing', 'write', 'history', 'culture', 'travel',
+  'gifts', 'gift', 'animals', 'animal', 'plants', 'food', 'drinks', 'meals']);
 function detect(text) {
-  const hits = [];
+  const src = String(text), hits = new Map(), used = [];
+  // explicit skills first: they score high and keep the phrase to show and quote
+  for (const sk of SKILLS) {
+    sk.rx.lastIndex = 0;
+    for (const m of src.matchAll(sk.rx)) {
+      const k = KINDS.find(x => x.id === sk.kind); if (!k) continue;
+      const h = hits.get(k.id) || { kind: k, n: 0, words: [], phrases: [], at: m.index };
+      h.n += 3; h.phrases.push(clean(m.groups?.show || m.groups?.show2 || m[0]).toLowerCase()); h.at = Math.min(h.at, m.index);
+      hits.set(k.id, h); used.push([m.index, m.index + m[0].length]);
+    }
+  }
+  const inUsed = i => used.some(([a, b]) => i >= a && i < b);
   for (const k of KINDS) {
     k.rx.lastIndex = 0;
-    const found = [...String(text).matchAll(k.rx)].map(m => m[0].toLowerCase());
-    if (found.length) hits.push({ kind: k, n: found.length, words: [...new Set(found)], at: String(text).search(new RegExp(k.rx.source, 'i')) });
+    for (const m of src.matchAll(k.rx)) {
+      const w = m[0].toLowerCase();
+      if (inUsed(m.index) && !(hits.get(k.id)?.phrases.length)) continue;   // that word belongs to a skill of another kind
+      const h = hits.get(k.id) || { kind: k, n: 0, words: [], phrases: [], at: m.index };
+      if (!h.words.includes(w)) h.words.push(w);
+      h.n += WEAK.has(w) ? 0.4 : 1; h.at = Math.min(h.at, m.index);
+      hits.set(k.id, h);
+    }
   }
-  return hits.sort((a, b) => b.n - a.n || a.at - b.at);
+  return [...hits.values()].filter(h => h.n >= 0.8 || h.phrases.length || h.words.some(w => !WEAK.has(w)))
+    .map(h => ({ ...h, words: [...h.words.filter(w => !WEAK.has(w)), ...h.words.filter(w => WEAK.has(w))] }))
+    .sort((a, b) => b.n - a.n || a.at - b.at);
 }
+/** the word or phrase to quote for a hit: the skill phrase they wrote, else their strongest word */
+const cue = h => h.phrases[0] || h.words[0] || '';
 /** the short clause of their text that holds a word: "I love cooking for my family" */
 function quoteAround(text, word) {
   const parts = String(text).split(/(?<=[.!?;\n])\s+|\s+(?:but|because)\s+/i).map(clean).filter(Boolean);
@@ -167,7 +204,8 @@ function quoteAround(text, word) {
   if (!p) return '';
   const w = p.replace(/[.!?;,]+$/, '').split(' ');
   if (w.length <= 12) return w.join(' ');
-  const i = Math.max(0, w.findIndex(x => x.toLowerCase().includes(word)) - 5);
+  const first = word.split(' ')[0];
+  const i = Math.max(0, w.findIndex(x => x.toLowerCase().includes(first)) - 5);
   return (i > 0 ? '…' : '') + w.slice(i, i + 11).join(' ') + '…';
 }
 const listFmt = items => { try { return new Intl.ListFormat(langInfo().tag, { type: 'conjunction' }).format(items); } catch (e) { return items.join(', '); } };
@@ -181,14 +219,15 @@ function localRead(d) {
     const ideas = [];
     const take = (k, idea, word) => { if (ideas.length < 3 && !ideas.some(x => x.name === idea.name)) ideas.push({ name: t(idea.name), why: t(idea.why), firstStep: t(idea.firstStep), industry: t(idea.industry || k?.industry || ''), said: word ? quoteAround(text, word) : '' }); };
     const best = k => k.ideas.find(i => i.when && i.when.test(text)) || k.ideas.find(i => !i.when) || k.ideas[0];
-    hits.forEach(h => take(h.kind, best(h.kind), h.words[0]));
-    hits.forEach(h => h.kind.ideas.forEach(i => { if (!i.when || i.when.test(text)) take(h.kind, i, h.words[0]); }));
+    // one idea per kind first (so three different kinds of business), each quoting the words that brought it up
+    hits.forEach(h => take(h.kind, best(h.kind), cue(h)));
+    hits.forEach(h => h.kind.ideas.forEach(i => { if (!i.when || i.when.test(text)) take(h.kind, i, cue(h)); }));
     GENERIC.ideas.forEach(i => take(null, i, ''));
     const time = TIME.find(([rx]) => rx.test(text));
     if (time && ideas[0]) ideas[0].why = `${ideas[0].why} ${t(time[2])}`;
     if (BUDGET.test(text) && ideas[1]) ideas[1].why = `${ideas[1].why} ${t('It starts with very little money.')}`;
     if (!ideas.some(x => x.said)) { const first = clean(text.split(/(?<=[.!?\n])\s+/)[0]).replace(/[.!?]+$/, ''); if (first && words(first) <= 14) ideas[0].said = first; }
-    const stood = [...new Set(hits.slice(0, 3).map(h => `“${h.words[0]}”`))];
+    const stood = [...new Set(hits.slice(0, 3).map(cue).filter(w => w && !WEAK.has(w)).map(w => `“${w}”`))];
     if (time) stood.push(t(time[1]));
     const summary = stood.length
       ? t('What stood out to me: {list}. Here are three businesses that could fit you.', { list: listFmt(stood) })
@@ -203,7 +242,7 @@ function localRead(d) {
   const steps = (k ? k.steps : GENERIC.steps).map(x => t(x));
   let thing = clean(d.does);
   if (path === 'start') {
-    thing = thing.replace(/^(i|we)\s+(want|would like|wanna|plan|hope|am planning|'d like|’d like)\s+to\s+(start|open|run|have|build|launch|do)\s+/i, '');
+    thing = thing.replace(/^(?:(?:i|we)\s+(?:want|would like|wanna|plan|hope|am planning|'d like|’d like)\s+to\s+)?(?:start|open|run|have|build|launch|do)\s+(?=\S)/i, '');
     const s = secondPerson(thing);
     const th = lcfirst(s).replace(/[.!]+$/, '');
     const summary = /^you\b/i.test(s) ? sentence(s)
@@ -212,11 +251,36 @@ function localRead(d) {
   }
   return { source: 'local', summary: sentence(secondPerson(thing)), industry, focus, firstSteps: [], matches: [] };
 }
+/* A working name from their idea when they gave no name (so Home never greets "My new business"):
+   "I want to start a candle business" → "Candle business" · "phone repair" → "Phone repair business" · a long answer →
+   from the industry ("Beauty and hair business") · nothing usable → '' (the profile keeps a default name). */
+const BIZ_NOUN = /^(?:business|shop|store|salon|studio|services?|company|kitchen|bakery|bar|caf[eé]|restaurant|truck|stall|stand|boutique|agency|farm|spa|gym|clinic|academy|school|tours?|brand|label|market|lounge|parlou?r|barbershop|daycare|garage|workshop|wash)$/i;
+function workingName(text) {
+  let s = clean(text)
+    .replace(/^(?:(?:i|we)\s+(?:want|would like|wanna|plan|hope|am planning|'d like|’d like)\s+to\s+)?(?:start|open|run|have|build|launch|do)\s+(?=\S)/i, '')
+    .replace(/^(?:(?:a|an|the|my|our|some)\s+)+(?:(?:own|little|small|new)\s+)*/i, '')
+    .split(/[.!?;:,()]|\s(?:with|for|from|in|at|on|near|that|which|who|where|so|because|but|to|by)\s/i)[0].trim();
+  const w = s.split(' ');
+  const noun = w.findIndex(x => BIZ_NOUN.test(x));
+  if (noun >= 0 && noun < 4) s = w.slice(0, noun + 1).join(' ');            // "candle business with island scents" → "candle business"
+  if (!s || /^(?:i|we|you|my|our)\b/i.test(s) || /\s(?:and|or|&)\s/i.test(s) || words(s) > 4 || s.length > 36) return '';
+  if (noun >= 0 || (/^\p{L}+ing\b/u.test(s) && words(s) > 1)) return ucfirst(s);   // "Selling candles"
+  return ucfirst(t('{thing} business', { thing: langInfo().code === 'en' ? s.replace(/\S+$/, singular) : s }));
+}
+/** "candles" → "candle" (English only, for "Candle business"): ies → y, (sh|ch|x|ss)es → -es, s → -s, a few kept as they are */
+const KEEP_S = /^(?:clothes|news|goods|sweets|sales|electronics|cosmetics|graphics|logistics|series|species|gas|bus|plus)$/i;
+function singular(w) {
+  if (KEEP_S.test(w) || w.length < 4 || /(?:ss|us|is)$/i.test(w)) return w;
+  if (/ies$/i.test(w)) return w.slice(0, -3) + 'y';
+  if (/(?:sh|ch|x|zz)es$/i.test(w)) return w.slice(0, -2);
+  return /s$/i.test(w) ? w.slice(0, -1) : w;
+}
 /** the focus / first steps that suit a business idea (for a picked match) */
 function kindFor(text) { const h = detect(text)[0]; return h ? h.kind : null; }
 
 /* ------------------------------------------------------------------ the AI read (js/ai.js; null → the local read) */
-const SYSTEM = 'You are Conroy, the warm, sharp business best friend inside the Meet Conroy app, for small-business owners in Jamaica and the Caribbean. '
+const SYSTEM = VOICE + '\n\n'
+  + 'You are Conroy, the warm, sharp business best friend inside the Meet Conroy app, for small-business owners in Jamaica and the Caribbean. '
   + 'A new person just told you about themselves during setup. Read it carefully and show them you understood. Short sentences, plain words a 12-year-old follows. '
   + 'Speak to them as "you". Be specific to what they wrote. Never invent facts they did not give (no prices, numbers, places, names or reviews). '
   + 'No emoji. Never use the words "free" or "no cost". Keep the JSON keys in English.';
@@ -335,7 +399,7 @@ export function mount(root, ctx) {
           <section class="wl__panel" data-panel="where" aria-labelledby="wl-t2"${addMode ? '' : ' hidden'}>
             ${speaker(stepEyebrow('where'))}
             <h2 class="display wl__title wl__title--sm" id="wl-t2" tabindex="-1">
-              ${addMode ? `<span class="mask"><span>ADD A</span></span><span class="mask"><span class="gold">BUSINESS.</span></span>`
+              ${addMode ? `<span class="mask"><span>${t('ADD A')}</span></span><span class="mask"><span class="gold">BUSINESS.</span></span>`
     : `<span class="mask"><span>WHERE ARE YOU</span></span><span class="mask"><span class="gold">RIGHT NOW?</span></span>`}
             </h2>
             <p class="wl__lede wl__in" style="--i:2">${addMode ? 'Where are you with this one? I’ll set it up with you.' : 'Pick the one that sounds like you. I’ll take it from there.'}</p>
@@ -687,8 +751,9 @@ export function mount(root, ctx) {
   let ul = { available: false, label: deviceLabel(), message: '' };
   const ulDefault = () => (ul.available ? t('Open the app faster next time.') : t('Works in the installed app on your phone.'));
   function paintUnlock(msg) {
-    ulTitle.textContent = t('Unlock with {label}', { label: t(ul.label) });
-    ulIc.innerHTML = icon(ul.label === 'Face ID' ? 'face-id' : 'fingerprint');
+    const label = friendlyLabel(ul.label);          // the same words as Account › Security (js/unlock.js)
+    ulTitle.textContent = t('Unlock with {label}', { label: labelText(label) });
+    ulIc.innerHTML = icon(label === 'Face ID' ? 'face-id' : 'fingerprint');
     const on = unlockIsOn();
     ulBtn.setAttribute('aria-checked', String(on));
     ulBtn.setAttribute('aria-disabled', String(!ul.available && !on));
@@ -704,7 +769,7 @@ export function mount(root, ctx) {
     const r = await unlockEnable();
     ulBtn.removeAttribute('aria-busy');
     if (!root.isConnected) return;
-    paintUnlock(r.ok ? t('On. Next time, {label} opens the app.', { label: t(r.label || ul.label) }) : t(r.message));
+    paintUnlock(r.ok ? t('On. Next time, {label} opens the app.', { label: labelText(friendlyLabel(r.label || ul.label)) }) : t(r.message));
   }, { signal: ctx.signal });
 
   /* ---------------------------------------------------------------- finish: the new business becomes active */
@@ -717,15 +782,21 @@ export function mount(root, ctx) {
       if (m) {
         const k = kindFor(`${m.name} ${m.industry}`);
         const steps = [m.firstStep, ...(k ? k.steps : GENERIC.steps).map(x => t(x))].filter(Boolean).slice(0, 3);
-        return { ...base, name: m.name, stage: 'starting', does: m.name, industry: m.industry,
+        return { ...base, name: m.name, nameFrom: 'idea', stage: 'starting', does: m.name, industry: m.industry,
           ai: { summary: m.why, focus: (k ? k.focus : GENERIC.focus).map(x => t(x)), firstSteps: steps, matches: [m, ...r.matches.filter(x => x !== m)].map(({ name, why, firstStep }) => ({ name, why, firstStep })) } };
       }
-      return { ...base, name: owner ? t('{name}’s next business', { name: owner }) : t('My next business'), stage: 'exploring', does: '', industry: '',
+      return { ...base, name: owner ? t('{name}’s next business', { name: owner }) : '', nameFrom: 'default', stage: 'exploring', does: '', industry: '',
         ai: { summary: r.summary, focus: [], firstSteps: [], matches: r.matches.map(({ name, why, firstStep }) => ({ name, why, firstStep })) } };
     }
     const stage = draft.path === 'start' ? 'starting' : 'running';
-    const name = clean(draft.name) || (owner ? t(stage === 'starting' ? '{name}’s new business' : '{name}’s business', { name: owner }) : '');
-    return { ...base, name, stage, does: clean(draft.does), industry: clean(draft.industry) || r.industry,
+    const industry = clean(draft.industry) || r.industry;
+    // no name given: a working name from their idea, else from the industry, else a default one (with their name if we have it)
+    const typed = clean(draft.name);
+    const ind = clean(industry).replace(/[.!]+$/, '');
+    const work = typed ? '' : workingName(draft.does) || (ind && words(ind) <= 4 && ind.length <= 32 ? ucfirst(t('{thing} business', { thing: lcfirst(ind) })) : '');
+    const name = typed || work || (owner ? (stage === 'starting' ? t('{name}’s new business', { name: owner }) : t('{name}’s business', { name: owner })) : '');
+    const nameFrom = typed ? 'owner' : work ? 'idea' : 'default';
+    return { ...base, name, nameFrom, stage, does: clean(draft.does), industry,
       ai: { summary: r.summary, focus: r.focus, firstSteps: stage === 'starting' ? r.firstSteps : [], matches: [] } };
   }
   function goBack() {
@@ -764,8 +835,17 @@ export function mount(root, ctx) {
       } else {
         say('about', draft.path === 'start' ? t('Your idea') : t('What the business does'), draft.does);
         if (clean(draft.industry)) say('about', t('Industry'), draft.industry);
-        if (draft.path === 'start') say('goals', t('Start the business'), clean(draft.name) ? t('You want to start {name}: {idea}', { name: clean(draft.name), idea: clean(draft.does) }) : t('You want to start: {idea}', { idea: clean(draft.does) }));
+        // Conroy's plan from the read-back (what Home and the first chat show) is remembered too
+        const local = localRead(draft), r = draft.read || local;
+        const list = a => (Array.isArray(a) ? a.map(clean).filter(Boolean) : []);
+        // "I want to start a candle business" → "You want to start a candle business." (the same phrasing as the read-back)
+        if (draft.path === 'start') say('goals', t('Start the business'), local.summary);
+        const focus = list(r.focus).length ? list(r.focus) : list(local.focus);
+        if (focus.length) say('goals', t('Where I’ll help first'), focus.join('; '));
+        const steps = list(r.firstSteps).length ? list(r.firstSteps) : list(local.firstSteps);
+        if (draft.path === 'start' && steps.length) say('goals', t('First steps'), steps.join('; '));
       }
+      if (clean(p.name)) say('about', t('Business name'), p.name);
       if (owner) say('preferences', t('Your name'), t('Call you {name}.', { name: owner }));
     } catch (e) {}
   }
