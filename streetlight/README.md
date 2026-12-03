@@ -131,6 +131,7 @@ public/js/main.js    Website behaviour: the hero, embers, menu tabs, booking
 public/js/hours.js   Opening-hours logic shared by the website, server and dashboard
 public/js/site-data.js   Starting content
 public/admin/        The dashboard
+public/admin/picker.js   The glass time and date pickers used across the dashboard
 ```
 
 ## Security

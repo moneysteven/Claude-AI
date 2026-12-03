@@ -243,15 +243,91 @@ select.inp { padding-right: 30px; -webkit-appearance: none; appearance: none; ba
 .hclosed { display: block; color: var(--grey-2); }
 .hrow.off .hday .t { color: var(--grey); }
 .tp { display: grid; gap: 5px; font-size: 12px; color: var(--grey); }
-.tchip { -webkit-appearance: none; appearance: none; position: relative; width: 100%; height: 36px; padding: 0 8px; border: 0; border-radius: 10px; background: var(--seg); color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 36px; text-align: center; cursor: pointer; transition: background .2s, box-shadow .2s; }
+/* A time or date field: a soft pill that opens a glass picker (picker.js) */
+.tchip { -webkit-appearance: none; appearance: none; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 3px; width: 100%; height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--seg); color: var(--ink); font-family: inherit; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .25s, color .25s, box-shadow .3s, transform .4s cubic-bezier(.3, 1.6, .5, 1); }
 .tchip:hover { background: var(--press); }
-.tchip:focus { outline: none; box-shadow: 0 0 0 3px rgba(255, 159, 10, .35); }
-.tchip::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; background: none; opacity: 0; cursor: pointer; }
-.tchip::-webkit-datetime-edit { display: flex; justify-content: center; padding: 0; }
-.tchip::-webkit-datetime-edit-fields-wrapper { padding: 0; }
-.tchip::-webkit-date-and-time-value { text-align: center; }
+.tchip:active { transform: scale(.95); }
+.tchip:focus { outline: none; }
+.tchip:focus-visible { box-shadow: 0 0 0 3px rgba(255, 159, 10, .4); }
+.tchip .ap { margin-left: 1px; color: var(--grey); font-size: .8em; font-weight: 600; letter-spacing: .02em; transition: color .25s; }
+.tchip .ph { color: var(--grey-2); font-weight: 400; }
+.tchip.picking { background: rgba(255, 159, 10, .16); color: var(--tint); box-shadow: 0 0 0 2px rgba(255, 159, 10, .6); }
+.tchip.picking .ap { color: inherit; }
+.ttime.end { width: 128px; }
+
+/* ---------- Glass pickers ---------- */
+:root {
+  --glass: rgba(251, 251, 253, .68);
+  --glass-edge: inset 0 0 0 .5px rgba(255, 255, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .95), 0 0 0 .5px rgba(0, 0, 0, .1);
+  --sheen: rgba(255, 255, 255, .55);
+  --wsel: rgba(118, 118, 128, .14);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --glass: rgba(44, 44, 48, .64);
+    --glass-edge: inset 0 0 0 .5px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 0 .5px rgba(0, 0, 0, .7);
+    --sheen: rgba(255, 255, 255, .1);
+    --wsel: rgba(118, 118, 128, .3);
+  }
+}
+.gp { position: fixed; inset: auto; z-index: 300; width: 268px; height: auto; margin: 0; padding: 0; border: 0; border-radius: 28px; overflow: hidden; color: var(--ink); background: var(--glass); -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%); box-shadow: var(--glass-edge), 0 24px 64px -14px rgba(0, 0, 0, .32), 0 8px 22px -8px rgba(0, 0, 0, .14); font-variant-numeric: tabular-nums; transform-origin: 50% 50%; will-change: transform; }
+.gp::backdrop { background: transparent; }
+/* Light catching the top edge of the glass */
+.gp::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(160deg, var(--sheen), rgba(255, 255, 255, 0) 32%), radial-gradient(130% 60% at 50% -8%, var(--sheen), rgba(255, 255, 255, 0) 62%); opacity: .7; }
+.gp-in { position: relative; padding: 12px 14px 14px; }
+.gp-h { display: flex; align-items: center; justify-content: space-between; min-height: 34px; padding: 0 2px 8px 6px; }
+.gp-t { color: var(--grey); font-size: 13px; font-weight: 600; }
+.gp-done, .gp-link { padding: 6px 8px; border: 0; border-radius: 9px; background: none; color: var(--tint); font-size: 15px; font-weight: 600; cursor: pointer; transition: background .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.gp-done:hover, .gp-link:hover { background: var(--press); }
+.gp-done:active, .gp-link:active { transform: scale(.92); }
+.gp-link:disabled { opacity: .35; cursor: default; }
+.gp-done:focus-visible, .gp-link:focus-visible, .gp-arrow:focus-visible { outline: 2px solid rgba(255, 159, 10, .7); outline-offset: 1px; }
+
+/* Time: three wheels behind one glass lens */
+.wheels { position: relative; display: grid; grid-template-columns: 1fr 12px 1fr 1fr; align-items: center; height: 200px; }
+.wsel { position: absolute; inset: 80px 0 auto; height: 40px; border-radius: 12px; background: var(--wsel); box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .4); pointer-events: none; }
+.wheel { position: relative; height: 200px; overflow-y: scroll; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; perspective: 420px; outline: none; border-radius: 12px; touch-action: pan-y; -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 34%, #000 66%, rgba(0, 0, 0, 0)); mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 34%, #000 66%, rgba(0, 0, 0, 0)); }
+.wheel::-webkit-scrollbar { display: none; }
+.wheel:focus-visible .wi.on { color: var(--tint); }
+.wpad { height: 80px; }
+.wi { height: 40px; color: var(--ink); font-size: 22px; font-weight: 400; line-height: 40px; text-align: center; scroll-snap-align: center; cursor: pointer; user-select: none; -webkit-user-select: none; backface-visibility: hidden; transition: font-weight .15s; }
+.wi.on { font-weight: 600; }
+.wap .wi { font-size: 17px; }
+.wcolon { position: relative; top: -2px; font-size: 22px; font-weight: 600; text-align: center; }
+
+/* Date: a month at a time */
+.gp-date { width: 320px; }
+.gp-date .gp-h { padding-left: 8px; }
+.gp-month { font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+.gp-nav { display: flex; gap: 6px; }
+.gp-arrow { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: var(--wsel); color: var(--tint); cursor: pointer; transition: background .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; }
+.gp-arrow:hover { background: var(--press); }
+.gp-arrow:active { transform: scale(.88); }
+.gp-arrow:disabled { opacity: .3; cursor: default; transform: none; }
+.gp-arrow svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.gp-wd, .gp-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+.gp-wd span { color: var(--grey-2); font-size: 12px; font-weight: 600; line-height: 26px; }
+.gp-grid { row-gap: 2px; }
+.gd { width: 38px; height: 38px; margin: 0 auto; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink); font-size: 16px; font-weight: 400; cursor: pointer; transition: background .2s, color .2s, transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.gd:hover { background: var(--press); }
+.gd:active { transform: scale(.86); }
+.gd:focus-visible { outline: 2px solid rgba(255, 159, 10, .7); outline-offset: 1px; }
+.gd.today { color: var(--tint); font-weight: 600; }
+.gd.on { background: var(--orange); color: #1D1D1F; font-weight: 600; box-shadow: 0 6px 14px -4px rgba(255, 159, 10, .6), inset 0 1px 0 rgba(255, 255, 255, .45); animation: gd-pop .45s cubic-bezier(.3, 1.5, .5, 1); }
+.gd:disabled { color: var(--grey-2); background: none; opacity: .4; cursor: default; transform: none; }
+@keyframes gd-pop { 0% { transform: scale(.55); } 60% { transform: scale(1.12); } 100% { transform: none; } }
+.gp-f { display: flex; justify-content: space-between; padding: 8px 0 0; }
+
+/* On a phone the picker rests at the bottom, within reach of your thumb */
+.gp.as-sheet { top: auto; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 8px; width: auto; border-radius: 34px; }
+.gp.as-sheet::backdrop { background: rgba(0, 0, 0, .16); animation: gp-dim .3s ease-out; }
+.gp.as-sheet .gp-in { padding: 14px 18px 18px; }
+.gp.as-sheet .gd { width: 42px; height: 42px; font-size: 17px; }
+@keyframes gp-dim { from { background: transparent; } }
+
 .hk { display: none; }
 .tdate { flex: none; width: 150px; }
+.row.fd .tdate { width: 160px; }
 .inp-soft { border-color: transparent; border-radius: 10px; background: var(--seg); }
 .inp-soft:focus { background: var(--card); }
 .cd-add { gap: 10px; }
@@ -317,7 +393,7 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .28); -webkit-backdrop-filter
   .hide-sm { display: none !important; }
   .row.fd { flex-wrap: wrap; }
   .row.fd .inp { flex: 1 1 100%; max-width: none !important; }
-  .row.fd .inp[type="date"] { flex: 1 1 auto; }
+  .row.fd .tdate { flex: 1 1 auto; }
   .hrow, .haxis { grid-template-columns: minmax(0, 1fr) 51px; gap: 12px; }
   .hrow { padding-block: 14px 16px; }
   .hrow .hday { grid-area: 1 / 1; }
@@ -327,6 +403,7 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, .28); -webkit-backdrop-filter
   .haxis > span { display: none; }
   .haxis .hax { grid-column: 1 / 3; }
   .tchip { font-size: 14px; padding: 0 4px; }
+  .frow .tchip.end { justify-self: start; }
   .hk { display: inline; }
   .cd-add { flex-wrap: wrap; }
   .cd-add .inp-soft { order: 3; flex-basis: 100%; }

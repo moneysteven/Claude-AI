@@ -90,6 +90,9 @@
     return c;
   }
   var nowV = function () { return H.venueNow((C && C.timeZone) || "America/Jamaica"); };
+  // Time and date fields open the glass pickers in picker.js.
+  var P = window.SLPicker;
+  P.today = function () { return nowV().date; };
 
   /* ---------- Server ---------- */
   function api(method, url, body) {
@@ -206,6 +209,7 @@
   }
   function render(animate) {
     var main = $("#view");
+    P.close();
     main.innerHTML = VIEWS[view]();
     if (animate) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); }
     badges();
@@ -447,7 +451,7 @@
       frow("Text", '<textarea class="inp-r" id="{id}" data-bind="festive.text" maxlength="300" rows="3">' + esc(f.text) + "</textarea>"),
       { right: on ? "Showing now" : "Not showing", foot: "Auto shows the lights, snow, wreaths and Christmas section from 1 December to 6 January." }) +
       group("Christmas dates", f.dates.map(function (d, i) {
-        return '<div class="row fd' + (d.date && d.date < today ? " off" : "") + '"><input type="date" class="inp" data-bind="festive-date" data-i="' + i + '" data-k="date" value="' + esc(d.date) + '" aria-label="Date" style="max-width:170px">' +
+        return '<div class="row fd' + (d.date && d.date < today ? " off" : "") + '">' + P.field("date", d.date, { title: "Christmas date", attrs: ' data-bind="festive-date" data-i="' + i + '" data-k="date"' }) +
           '<input class="inp" data-bind="festive-date" data-i="' + i + '" data-k="title" value="' + esc(d.title) + '" maxlength="60" placeholder="Name, for example Christmas Eve" aria-label="Name" style="max-width:220px">' +
           '<input class="inp" data-bind="festive-date" data-i="' + i + '" data-k="text" value="' + esc(d.text) + '" maxlength="160" placeholder="One line about the night" aria-label="Details">' +
           '<button class="btn btn-sm btn-danger" type="button" data-act="festive-del" data-i="' + i + '">Remove</button></div>';
@@ -475,7 +479,8 @@
       '<div class="hday"><div class="t">' + H.DAYS[d] + (today ? ' <span class="htoday">Today</span>' : "") + '</div><div class="s hsum">' + daySummary(d) + "</div></div>" +
       dayBar(d) +
       (h ? '<div class="hchips">' + [["open", "Opens"], ["close", "Closes"], ["kitchen", "Kitchen"]].map(function (k) {
-        return '<label class="tp"><span>' + k[1] + '</span><input type="time" class="tchip" data-bind="hours" data-d="' + d + '" data-k="' + k[0] + '" value="' + esc(h[k[0]]) + '" aria-label="' + H.DAYS[d] + " " + (k[0] === "kitchen" ? "kitchen closes" : k[1].toLowerCase()) + '"></label>';
+        return '<label class="tp"><span>' + k[1] + "</span>" + P.field("time", h[k[0]], { step: 5, title: H.DAYS[d] + " " + (k[0] === "kitchen" ? "kitchen closes" : k[1].toLowerCase()),
+          attrs: ' data-bind="hours" data-d="' + d + '" data-k="' + k[0] + '"' }) + "</label>";
       }).join("") + "</div>" : '<div class="hchips hclosed">Closed all day</div>') +
       '<span class="switch"><input type="checkbox" data-act="day-open" data-d="' + d + '"' + (h ? " checked" : "") + ' aria-label="Open on ' + H.DAYS[d] + '"><span></span></span></div>';
   }
@@ -492,11 +497,11 @@
         return '<div class="row' + (c.date < today ? " off" : "") + '"><span class="cal" aria-hidden="true"><span>' + MONTHS[+p[1] - 1] + "</span><b>" + (+p[2]) + "</b></span>" + '<div class="grow"><div class="t">' + esc(H.longDate(c.date)) + (c.date < today ? " (past)" : "") + '</div><div class="s">' + esc(c.note || "No reason given") + "</div></div>" +
           '<button class="btn btn-sm btn-danger" type="button" data-act="closed-del" data-date="' + esc(c.date) + '">Remove</button></div>';
       }).join("") +
-        '<div class="row cd-add"><input type="date" class="tchip tdate" id="cd-date" min="' + today + '" aria-label="Date to close"><input class="inp inp-soft" id="cd-note" placeholder="Reason, for example Christmas Day" maxlength="80" aria-label="Reason"><button class="btn btn-sm btn-primary" type="button" data-act="closed-add">Add</button></div>',
+        '<div class="row cd-add">' + P.field("date", "", { min: today, title: "Date to close", attrs: ' id="cd-date"' }) + '<input class="inp inp-soft" id="cd-note" placeholder="Reason, for example Christmas Day" maxlength="80" aria-label="Reason"><button class="btn btn-sm btn-primary" type="button" data-act="closed-add">Add</button></div>',
         { foot: "Guests can’t book on these dates, and the website shows you as closed." }) +
       group("Notice banner",
         frow("Message", '<input class="inp-r" id="{id}" data-bind="notice.text" value="' + esc(nt.text) + '" maxlength="200" placeholder="Nothing showing">') +
-        frow("Show until", '<input type="date" class="tchip tdate end" id="{id}" data-bind="notice.until" value="' + esc(nt.until) + '">'),
+        frow("Show until", P.field("date", nt.until, { cls: "end", clear: true, ph: "No end date", title: "Show until", attrs: ' id="{id}" data-bind="notice.until"' })),
         { foot: '<span class="ribbon-preview" id="notice-preview" style="display:block">' + esc(nt.text || "No notice is showing on the website.") + "</span>" });
   };
 
@@ -530,7 +535,7 @@
         '<div class="row frow"><span class="lbl">Times every</span><div class="seg end" role="group" aria-label="Booking interval">' + [15, 30, 60].map(function (m) {
           return '<button type="button" data-act="slot" data-m="' + m + '" aria-pressed="' + (b.slotMinutes === m) + '">' + m + " min</button>";
         }).join("") + "</div></div>" +
-        frow("Last booking time", '<input class="inp-r" id="{id}" type="time" data-bind="booking.lastSlot" value="' + esc(b.lastSlot) + '">') +
+        frow("Last booking time", P.field("time", b.lastSlot, { cls: "end", step: 15, title: "Last booking time", attrs: ' id="{id}" data-bind="booking.lastSlot"' })) +
         frow("Largest party online", '<input class="inp-r" id="{id}" type="number" min="1" max="30" data-bind="booking.maxGuests" value="' + esc(b.maxGuests) + '">') +
         frow("Book up to (days)", '<input class="inp-r" id="{id}" type="number" min="7" max="365" data-bind="booking.daysAhead" value="' + esc(b.daysAhead) + '">'),
         { foot: "Bigger parties choose the last option on the website and your events team calls them." }) +
@@ -557,15 +562,15 @@
     var first = $(".sheet-body input, .sheet-body textarea", dlg);
     if (o.focus && first) first.focus();
   }
-  function closeSheet() { if (dlg.open) dlg.close(); }
-  dlg.addEventListener("close", function () { sheetCtx = null; });
+  function closeSheet() { P.close(); if (dlg.open) dlg.close(); }
+  dlg.addEventListener("close", function () { sheetCtx = null; P.close(); });
   dlg.addEventListener("click", function (e) { if (e.target === dlg) closeSheet(); });
 
   function detailsForm(b, isNew) {
     var opt = function (list, cur) { return list.map(function (v) { return "<option" + (v === cur ? " selected" : "") + ' value="' + esc(v) + '">' + esc(v || "None") + "</option>"; }).join(""); };
     return group("Details",
-      frow("Date", '<input class="inp-r" id="bk-date" type="date" value="' + esc(b.date) + '">') +
-      frow("Time", '<input class="inp-r" id="bk-time" type="time" step="900" value="' + esc(b.time) + '">') +
+      frow("Date", P.field("date", b.date, { cls: "end", title: "Date", attrs: ' id="bk-date"' })) +
+      frow("Time", P.field("time", b.time, { cls: "end", step: 15, title: "Time", attrs: ' id="bk-time"' })) +
       frow("Guests", '<input class="inp-r" id="bk-guests" inputmode="numeric" value="' + esc(b.guests) + '" placeholder="2">') +
       frow("Name", '<input class="inp-r" id="bk-name" value="' + esc(b.name) + '" maxlength="80" placeholder="Required">') +
       frow("Phone", '<input class="inp-r" id="bk-phone" type="tel" value="' + esc(b.phone) + '" maxlength="25" placeholder="Required">') +
@@ -889,7 +894,7 @@
         badges();
         if (news.length) {
           toast(news.length === 1 ? "New booking request from " + news[0].name + "." : news.length + " new booking requests.", false, { label: "View", href: "#tonight" });
-          var typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+          var typing = P.isOpen() || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
           if ((view === "tonight" || view === "bookings") && !dlg.open && !typing) render();
         }
       }).catch(function () {});
