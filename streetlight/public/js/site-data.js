@@ -4,8 +4,8 @@
   This is the one file to edit when the menu, prices, specials, hours or
   contact details change. The page reads everything from here.
 
-  The phone number and map link are StreetLight's own. Everything else
-  (emails, social links, dishes, prices and events) is SAMPLE content
+  The phone number, map link and Instagram are StreetLight's own. Everything
+  else (emails, dishes, prices and events) is SAMPLE content
   written for the design. Replace it before the site goes live.
 */
 window.SITE = {
@@ -28,9 +28,7 @@ window.SITE = {
     eventsEmail: "events@streetlightja.com",
     parking: "",
     social: [
-      { label: "Instagram", url: "https://instagram.com/streetlightja" },
-      { label: "Facebook", url: "https://facebook.com/streetlightja" },
-      { label: "TikTok", url: "https://tiktok.com/@streetlightja" }
+      { label: "Instagram", url: "https://www.instagram.com/streetlightbarandgrill" }
     ]
   },
 

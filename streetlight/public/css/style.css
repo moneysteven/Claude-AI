@@ -596,3 +596,6 @@ p, dd, li { text-wrap: pretty; }
   .card:not(.closed):hover, .pill:hover, .round:hover { transform: none; }
   .xd:hover, .golden:hover { translate: none; }
 }
+
+/* Instagram link under the nightly specials heading */
+.ig-link { margin-top: 18px; }

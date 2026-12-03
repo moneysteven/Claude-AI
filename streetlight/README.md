@@ -54,9 +54,13 @@ The `public/` folder also works as a plain static site, on any host that serves 
 - **With the server**: use the dashboard. The first time it starts, it copies everything from `public/js/site-data.js` into `data/content.json`. After that, the dashboard is the source.
 - **Before launch**: edit `public/js/site-data.js` to replace the sample details. Then delete `data/content.json` so the server copies the new version.
 
-**Real details**: the phone number, (876) 337-4170, which is also used for WhatsApp, and the Google Maps link for the exact location. "Get directions" opens that link.
+**Real details**:
 
-**Still placeholder**: the email addresses, social links, dishes, prices, specials and Christmas events. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
+- The phone number, (876) 337-4170, which is also used for WhatsApp.
+- The Google Maps link for the exact location. "Get directions" opens that link.
+- The Instagram account, [@streetlightbarandgrill](https://www.instagram.com/streetlightbarandgrill). It's linked in the footer, under the nightly specials, and in the contact list.
+
+**Still placeholder**: the email addresses, dishes, prices, specials and Christmas events. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
 
 ## Christmas
 

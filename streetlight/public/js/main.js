@@ -370,7 +370,12 @@
       return '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.label) + "</a></li>";
     }).join("");
     var ig = social.filter(function (s) { return /instagram/i.test(s.label); })[0];
-    $$('[data-social="Instagram"]').forEach(function (a) { if (ig) a.href = ig.url; });
+    $$('[data-social="Instagram"]').forEach(function (a) {
+      if (!ig) { (a.closest("[data-social-wrap]") || a).hidden = true; return; }
+      a.href = ig.url;
+      var h = $("[data-handle]", a), handle = ig.url.split("?")[0].replace(/\/+$/, "").split("/").pop();
+      if (h && handle) h.textContent = "@" + handle;
+    });
     $("#year").textContent = now.date.slice(0, 4);
   });
 
