@@ -727,8 +727,10 @@ body.day .cw-pop{box-shadow:inset 0 1px 0 #fff,0 30px 70px rgba(40,32,20,.22)}
 .cw-pop__hexin{min-height:44px;font-variant-numeric:tabular-nums;text-transform:uppercase;direction:ltr}
 .cw-pop__actions{display:flex;justify-content:flex-end;gap:8px}
 
-/* ---------------- the lock screen (js/unlock.js): once per app session, after the launch */
+/* ---------------- the lock screen (js/lock.js): the app PIN and/or Face ID, after the launch, before the app (CHANGES 0.9, 0.11) */
 html.is-locked{overflow:hidden}
+html.is-locked :is(#app,#tabbar,#fab-mic){visibility:hidden}   /* the app behind the lock is hidden (and inert), never blurred */
+.lock:focus{outline:none}
 .lock{position:fixed;inset:0;z-index:var(--z-lock);display:grid;place-items:center;overflow-y:auto;isolation:isolate;
   padding:calc(28px + var(--safe-t)) 24px calc(28px + var(--safe-b));background:var(--ink);color:var(--text);animation:lockIn .3s var(--ease) both}
 .lock .ambient{position:absolute;inset:0;height:100%}
@@ -741,6 +743,131 @@ html.is-locked{overflow:hidden}
 .lock__note{max-width:38ch;font-size:var(--small);color:var(--muted)}
 .lock.is-out{opacity:0;transform:scale(1.02);pointer-events:none;transition:opacity .4s var(--ease),transform .4s var(--ease)}
 @keyframes lockIn{from{opacity:0}}
+/* the PIN lock: compact, so the whole pad fits a 375 × 667 phone */
+.lock--pin{padding-block:calc(18px + var(--safe-t)) calc(18px + var(--safe-b))}
+.lock--pin .lock__stage{gap:10px;width:min(400px,100%)}
+.lock__head{display:flex;flex-direction:column;align-items:center;gap:6px}
+.lock__title--row{display:flex;flex-wrap:wrap;justify-content:center;gap:0 .32em;margin:4px 0 0}
+.lock__pad{width:100%}
+.lock__forgot{margin-top:2px}
+.lock--pin .lock__note{max-width:42ch;font-size:.8125rem;line-height:1.45}
+@media (min-height:820px){.lock--pin .lock__stage{gap:14px}.lock--pin conroy-mark{--cm-size:96px!important}}
+/* short phones (375 × 667, 360 × 640): a smaller mark and tighter rows, so the pad, "Forgot PIN?" and the note fit */
+@media (max-height:700px){
+  .lock--pin{padding-block:calc(10px + var(--safe-t)) calc(10px + var(--safe-b))}
+  .lock--pin .lock__stage{gap:6px}
+  .lock--pin .lock__head{gap:2px}
+  .lock--pin conroy-mark{--cm-size:52px!important}
+  .lock--pin .lock__title{font-size:1.25rem}
+  .lock--pin .pin{gap:4px}
+}
+/* 320 × 568: the keys stay 64 px; the mark gets smaller still, so "Forgot PIN?" stays on screen (only the note scrolls) */
+@media (max-height:600px){.lock--pin conroy-mark{--cm-size:36px!important}.lock--pin .lock__forgot{min-height:40px}}
+/* a phone on its side: the words on the left, the pad on the right (the pad's own parts join the lock's grid) */
+@media (orientation:landscape) and (max-height:500px){
+  .lock--pin{padding-block:calc(10px + var(--safe-t)) calc(10px + var(--safe-b))}
+  .lock--pin .lock__stage{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head keys" "label keys" "show keys" "msg keys" "forgot keys" "note keys";
+    align-content:center;column-gap:clamp(24px,5vw,56px);row-gap:4px;width:min(760px,100%)}
+  .lock--pin .lock__pad,.lock--pin .lock__pad>.pin{display:contents}
+  .lock--pin .lock__head{grid-area:head}
+  .lock--pin conroy-mark{--cm-size:44px!important}
+  .lock--pin .pin__label{grid-area:label}
+  .lock--pin .pin__show{grid-area:show}
+  .lock--pin .pin__msg{grid-area:msg;justify-self:center}
+  .lock--pin .pin__keys{grid-area:keys;align-self:center}
+  .lock--pin .lock__forgot{grid-area:forgot;justify-self:center}
+  .lock--pin .lock__note{grid-area:note;justify-self:center}
+}
+
+/* ---------------- the PIN pad (js/lock.js pinPad): the lock, Welcome step 3, Account › Security, "Forgot PIN?" */
+.pin{--key:clamp(64px,17.5vw,76px);--key-gap:clamp(10px,2.6vw,16px);display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.pin--sm{--key:clamp(64px,16vw,66px);--key-gap:10px}
+.pin__label{font:700 var(--body)/1.35 var(--font-body);color:var(--text);text-align:center;text-wrap:balance}
+.pin.is-waiting .pin__label,.pin.is-blocked .pin__label{visibility:hidden}   /* no "Enter your PIN" while the pad can't take one */
+.pin__show{display:grid;place-items:center;min-height:36px}
+.pin__dots{display:flex;gap:16px;padding:8px 4px}
+.pin__dot{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(226,184,94,.72);background:transparent;
+  transition:background-color .12s var(--ease),border-color .12s,transform .16s var(--spring)}
+.pin__dot.is-on{background:var(--metal);border-color:transparent;transform:scale(1.12)}
+.pin__dots.is-wrong{animation:pinShake .44s cubic-bezier(.36,.07,.19,.97)}
+.pin__dots.is-wrong .pin__dot{background:var(--danger);border-color:var(--danger);transform:none}
+@keyframes pinShake{10%,90%{translate:-2px 0}20%,80%{translate:4px 0}30%,50%,70%{translate:-8px 0}40%,60%{translate:8px 0}}
+.pin.is-busy .pin__dot.is-on{animation:pinBusy .7s var(--ease) infinite alternate}
+@keyframes pinBusy{to{opacity:.4;transform:scale(.9)}}
+.pin.is-ok .pin__dot{background:var(--metal);border-color:transparent;box-shadow:var(--glow-gold)}
+.pin.is-waiting .pin__dots{display:none}
+.pin__clock{font:800 1.75rem/1 var(--font-body);font-variant-numeric:tabular-nums;letter-spacing:.04em;color:var(--gold-text);padding:4px 0}
+/* two lines kept for the message, so a longer one (or a translation) never moves the pad */
+.pin__msg{min-height:2.9em;max-width:36ch;font-size:var(--small);line-height:1.45;color:var(--muted);text-align:center;text-wrap:balance}
+.pin__msg[data-tone="bad"]{color:var(--danger-text);font-weight:700}
+.pin__msg[data-tone="wait"]{color:var(--text);font-weight:700}
+.pin__keys{display:grid;grid-template-columns:repeat(3,var(--key));gap:var(--key-gap) calc(var(--key-gap) * 1.7);justify-content:center;margin-top:2px}
+.pin__key{display:grid;place-items:center;width:var(--key);height:var(--key);padding:0;border-radius:50%;border:1.5px solid rgba(226,184,94,.62);
+  background:radial-gradient(circle at 50% 0%,var(--hi),transparent 70%);color:var(--text);cursor:pointer;
+  font:700 calc(var(--key) * .4)/1 var(--font-body);font-variant-numeric:tabular-nums;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  transition:background-color .14s var(--ease),border-color .14s,transform .14s var(--ease),box-shadow .14s}
+@media (hover:hover){.pin__key:not([aria-disabled="true"]):hover{border-color:var(--gold);background-color:var(--gold-soft)}}
+.pin__key.is-pressed:not([aria-disabled="true"]),.pin__key:not([aria-disabled="true"]):active{background-color:var(--gold-soft);border-color:var(--gold-hi);
+  transform:scale(.92);box-shadow:var(--glow-gold);transition-duration:0s}
+.pin__key:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.pin__key--icon{border-color:transparent;background:none;color:var(--gold-text)}
+.pin__key--icon svg{width:calc(var(--key) * .42);height:calc(var(--key) * .42)}
+.pin__key--blank{visibility:hidden}
+.pin__key[aria-disabled="true"]{opacity:.38;cursor:default}
+body.day .pin__key{border-color:rgba(138,95,46,.82);background:var(--char)}
+body.day .pin__key--icon{background:none;border-color:transparent}
+body.day .pin__dot{border-color:rgba(138,95,46,.8)}
+/* Windows High Contrast: a typed digit's dot is filled, so the count still shows */
+@media (forced-colors:active){
+  .pin__dot{border-color:CanvasText}
+  .pin__dot.is-on,.pin.is-ok .pin__dot{background:CanvasText;forced-color-adjust:none}
+  .pin__dots.is-wrong .pin__dot{background:Mark;border-color:Mark;forced-color-adjust:none}
+}
+
+/* ---------------- "Forgot PIN?" and the Account PIN sheets (js/lock.js) */
+.sheet-layer:has(> .sheet.pin-sheet--top){z-index:calc(var(--z-lock) + 2)}   /* over the lock screen it opened from */
+.pin-flow{display:flex;flex-direction:column;align-items:center;gap:14px}
+.pin-flow--form{align-items:stretch;width:100%}
+.pin-flow__forgot{margin-top:-2px}
+.pin-step{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;text-align:center}
+.pin-step__icon{display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:var(--gold-soft);color:var(--gold-text);box-shadow:0 0 0 1px var(--gold-line)}
+.pin-step__lead{font-size:var(--body);line-height:1.5;max-width:34ch;text-wrap:balance}
+.pin-step__lead--center{text-align:center;color:var(--muted);font-size:.9688rem}
+.pin-step__small{font-size:var(--small);color:var(--muted)}
+.pin-step__resend{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+.pin-step__wait{min-width:3ch;font-size:var(--small);font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted)}
+.pin-step .btn.is-busy{opacity:.72;pointer-events:none}           /* "Email me a code" holds its busy look until the next step paints */
+.pin-email{unicode-bidi:isolate;direction:ltr;font-weight:800;white-space:nowrap}
+.pin-code{display:flex;justify-content:center;gap:clamp(6px,2vw,10px)}
+.pin-code__box{width:clamp(42px,11.8vw,52px);height:58px;padding:0;border-radius:var(--radius-sm);border:1.5px solid rgba(255,255,255,.38);background:var(--char-2);
+  color:var(--text);caret-color:var(--gold);text-align:center;font:800 1.5rem/1 var(--font-body);font-variant-numeric:tabular-nums;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.18);transition:border-color var(--fast),box-shadow var(--fast)}
+body.day .pin-code__box{border-color:rgba(22,21,28,.54);box-shadow:inset 0 1px 3px rgba(22,21,28,.06)}
+.pin-code__box:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px var(--gold-soft)}
+.pin-code__box:disabled{opacity:.45}
+.pin-code.is-busy .pin-code__box{opacity:.6}
+.pin-code.is-wrong{animation:pinShake .44s cubic-bezier(.36,.07,.19,.97)}
+.pin-code.is-wrong .pin-code__box{border-color:var(--danger)}
+/* the Preview inbox: the email as it would look (the preview sends no email) */
+.pin-inbox{display:flex;flex-direction:column;gap:10px;width:100%;padding:14px;border-radius:var(--radius);border:1px dashed var(--gold-line);background:var(--gold-soft);text-align:start}
+.pin-inbox__tag{display:flex;align-items:center;gap:8px;font:800 var(--eyebrow)/1.2 var(--font-body);letter-spacing:.2em;text-transform:uppercase;color:var(--gold-text)}
+body.day .pin-inbox__tag{color:var(--gold-deep)}                  /* AA on the gold-soft card over the Day sheet glass */
+body.day .sheet .eyebrow--gold{color:var(--gold-deep)}             /* sheet eyebrows ("Forgot PIN?", "Change PIN") on the Day glass */
+.pin-inbox__mail{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;border-radius:var(--radius-sm);background:var(--char);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.pin-inbox__from{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;width:100%;font-size:var(--small);color:var(--muted)}
+.pin-inbox__from strong{color:var(--text)}
+.pin-inbox__from .pin-email{font-weight:600}
+.pin-inbox__subj{font-weight:800;font-size:1rem;line-height:1.35}
+.pin-inbox__mail p{font-size:.9375rem;line-height:1.5}
+.pin-inbox__code{font:800 2rem/1.1 var(--font-body)!important;letter-spacing:.14em;font-variant-numeric:tabular-nums;color:var(--gold-text);direction:ltr}
+.pin-inbox__go{margin-block:2px}
+.pin-inbox__small{font-size:var(--small)!important;color:var(--muted)}
+.pin-inbox__note{display:flex;align-items:flex-start;gap:8px;font-size:var(--small);line-height:1.45;color:var(--muted)}
+.pin-inbox__note svg{flex:none;margin-top:1px;color:var(--gold-text)}
+.pin-email-field{width:100%;text-align:start}
+.pin-flow--form .pin__msg{min-height:0;max-width:none;text-align:start}
+.pin-flow--form .pin__msg:empty{display:none}
 
 /* ---------------- "Studio style on · What's this?" (js/house-style.js) */
 .studio-style{display:flex;flex-direction:column;gap:18px}

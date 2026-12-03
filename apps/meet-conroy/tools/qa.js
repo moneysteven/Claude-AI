@@ -30,11 +30,17 @@
 // Esc closes); onboarding (all three paths, with the AI unavailable AND with a fake window.claude.use('sample') that
 // answers canned JSON; each ends on a starter Home for the new business); Account (add via #welcome?add=1, switch,
 // remove + Undo, keep + bring back, restore the sample); Arabic on #home at 375 (dir=rtl, nothing spills, back to
-// English restores it); Face ID / fingerprint with a CDP virtual authenticator (enable, reload, lock screen, unlock);
+// English restores it); Face ID / fingerprint with a CDP virtual authenticator (enable, reload, lock screen, unlock;
+// then with the app PIN on too, the Face ID / fingerprint key on the PIN pad opens the same lock); the app PIN
+// (CHANGES 0.11: set in Welcome on the "I have a business" path, a new session shows the lock with the app inert and
+// hidden, Esc stays, the dots read "{n} of 6 digits entered", a wrong PIN says "tries left", the right one opens it,
+// 5 wrong → a wait that survives a reload, 20 wrong → only "Forgot PIN?", which emails a code (Preview inbox), takes a
+// wrong code, the email's "Change my PIN" → a new PIN → in, waits cleared, the code is single use; the keypad stays
+// left to right in Arabic; Account: turning it off needs the PIN; storage never holds the PIN's digits);
 // QR PNGs that decode with jsQR to the right text in three styles (logo + gradient among them); the Business Card is ONE
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 8%); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
-//   --r2[=nav,colour,onboarding,account,rtl,unlock,qr,card,store,create,pdf,words]   only the static + round 2 checks
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,qr,card,store,create,pdf,words]   only the static + round 2 checks
 // Round 2 B: a QR stress step (every shape combo + 60 seeded Surprise me looks × 8 kinds of content must read straight
 // on at 1024 and 640 px, and scanCheck must agree; --no-qr-stress skips it), and every language in the picker has a
 // switched-on dictionary covering every source string (tools/build_dict.js --all --check).
@@ -320,6 +326,28 @@ function fakeClaude(canned) {
   window.claude = { use: async name => (name === 'sample' ? fn : null) };
 }
 
+/**
+ * Welcome step 3, after "here": the app PIN step (CHANGES 0.11). Types the PIN on the pad twice with the keyboard,
+ * the email for resets, then "Let's go". Returns what it saw on the way.
+ */
+async function pinInWelcome(page, pin, email) {
+  await page.waitForSelector('.wl__panel[data-panel="pin"]:not([hidden]) .pin', { timeout: 5000 });
+  const seen = await page.evaluate(() => ({ eyebrow: document.querySelector('.wl__panel[data-panel="pin"] .wl__speaker .eyebrow')?.textContent.trim(), label: document.querySelector('.wl-pin .pin__label')?.textContent.trim() }));
+  const typePin = async v => { for (const d of v) await page.keyboard.press(d); await page.waitForTimeout(120); };
+  await typePin(pin);
+  seen.again = await page.$eval('.wl-pin .pin__label', e => e.textContent.trim()).catch(() => '');
+  await typePin(pin);
+  await page.waitForSelector('.wl-pin__email input', { timeout: 5000 });
+  await page.fill('.wl-pin__email input', email);
+  await page.click('.wl__next');
+  return seen;
+}
+const typeOnPad = async (page, v, root = '#lock') => {
+  for (const d of v) await page.keyboard.press(d);
+  await page.waitForFunction(r => !document.querySelector(`${r} .pin.is-busy`), root, { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(60);
+};
+
 async function round2Flows(browser, base, url) {
   const port = server.address().port;
 
@@ -403,7 +431,8 @@ async function round2Flows(browser, base, url) {
         if (p === 'explore') { if (ai) check(name === CANNED.matches[0].name, where, `three matches from the AI, first "${name}"`); await page.click('[data-pick="0"]'); }
         else await page.click('.wl__next');                              // read → here
         await page.waitForSelector('[data-panel="here"]:not([hidden])', { timeout: 5000 });
-        await page.click('.wl__next');                                   // Let's go → #home
+        await page.click('.wl__next');                                   // Continue → one more thing: the app PIN
+        await pinInWelcome(page, '582039', 'qa-owner@example.com');      // → Let's go → #home
         const home = await viewReady(page, 'home').then(() => true, () => false);
         check(home && /#home$/.test(page.url()), where, `ends on Home (${page.url().replace(base, '/')})`);
         await page.waitForTimeout(600);
@@ -504,8 +533,229 @@ async function round2Flows(browser, base, url) {
         await page.click('.lock__go');
         const gone = await page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 6000 }).then(() => true, () => false);
         check(gone && await page.evaluate(() => !document.getElementById('app').inert), where, `"${label}" unlocks the app`);
+        // the app PIN on too (CHANGES 0.11): one lock, the PIN pad, with the Face ID / fingerprint key as the quick way past it
+        await page.evaluate(async () => (await import('/js/pin.js')).set('582039', { email: 'qa-owner@example.com' }));
+        await page.evaluate(() => { sessionStorage.removeItem('mc-pin-open'); sessionStorage.removeItem('mc-unlocked'); });
+        await page.reload({ waitUntil: 'networkidle' });
+        const both = await page.waitForSelector('#lock .pin [data-bio]', { timeout: 6000 }).then(() => true, () => false);
+        check(both, where, 'PIN + Face ID: the PIN pad shows, with the Face ID / fingerprint key bottom-left');
+        if (both) {
+          const note = await page.$eval('#lock .lock__note', e => e.textContent.trim());
+          check(/PIN and passkey are checked on this device only/.test(note), where, `the honest note names both ("${note.slice(0, 60)}…")`);
+          await page.waitForTimeout(400);
+          for (let i = 0; i < 4; i++) await typeOnPad(page, '000000');
+          const before = await page.evaluate(() => JSON.parse(localStorage.getItem('mc-pin')).fails);
+          await page.click('#lock [data-bio]');
+          const in2 = await page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 6000 }).then(() => true, () => false);
+          check(in2 && await page.evaluate(() => !document.getElementById('app').inert), where, 'the Face ID / fingerprint key opens the PIN lock');
+          const after = await page.evaluate(() => JSON.parse(localStorage.getItem('mc-pin')).fails);
+          check(before === 4 && after === 0, where, `a Face ID / fingerprint unlock clears the wrong-PIN count, like the right PIN (${before} → ${after})`);
+        }
+        await page.evaluate(async () => (await import('/js/pin.js')).turnOff('582039'));
       }
       await page.evaluate(async () => (await import('/js/unlock.js')).disable());
+    } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
+  }
+
+  /* ---------- the app PIN, and "Forgot PIN?" by email (CHANGES 0.11) */
+  if (want('pin')) {
+    const where = 'app PIN @375';
+    console.log(`\n# ${where}`);
+    const PIN = '582039', NEW = '716294', EMAIL = 'qa-owner@example.com';
+    const ctx = await newContext(browser, 375, { welcomed: false }); const page = await ctx.newPage(); const drain = watch(page, base);
+    const storageHolds = digits => page.evaluate(d => {
+      const all = []; for (const s of [localStorage, sessionStorage]) for (let i = 0; i < s.length; i++) all.push(s.getItem(s.key(i)));
+      return all.some(v => (v || '').includes(d));
+    }, digits);
+    const newSession = async () => { await page.evaluate(() => { sessionStorage.removeItem('mc-pin-open'); sessionStorage.removeItem('mc-pin-bg'); }); await page.reload({ waitUntil: 'networkidle' }); };
+    const lockUp = () => page.waitForSelector('#lock .pin', { timeout: 8000 }).then(() => page.waitForTimeout(450)).then(() => true, () => false);
+    const msg = (r = '#lock') => page.$eval(`${r} .pin__msg`, e => e.textContent.trim()).catch(() => '');
+    try {
+      // 1 · Welcome, "I have a business": step 3 → "Continue" → ONE MORE THING: YOUR APP PIN
+      await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+      await page.click('.wl__next'); await page.click('.wl-path[data-path="have"]');
+      await page.fill('#wl-does', 'Fresh juice and smoothies from my stall in the market'); await page.fill('#wl-name', 'QA Juice Stall');
+      await page.click('.wl__next');
+      await page.waitForFunction(() => !!document.querySelector('[data-read] .wl-read__summary'), null, { timeout: 15000 });
+      await page.click('.wl__next');
+      await page.waitForSelector('[data-panel="here"]:not([hidden])', { timeout: 5000 });
+      check(/^Continue$/.test(await page.$eval('.wl__next', b => b.textContent.trim())), where, 'step 3 says "Continue" while the PIN step is still ahead');
+      await page.click('.wl__next');
+      await page.waitForSelector('[data-panel="pin"]:not([hidden]) .pin', { timeout: 5000 });
+      const skipShown = await page.evaluate(() => [...document.querySelectorAll('[data-skip]')].some(n => !n.hidden && n.getClientRects().length > 0));
+      check(!skipShown, where, 'no "Skip" (→ the sample salon) next to the PIN pad: it would throw away the business just described');
+      for (const d of '123456') await page.keyboard.press(d);
+      await page.waitForTimeout(150);
+      check(/easy to guess/.test(await msg('.wl-pin')), where, `a straight run is refused ("${await msg('.wl-pin')}")`);
+      const seen = await pinInWelcome(page, PIN, EMAIL);
+      check(seen.eyebrow === 'Step 3 of 3' && seen.label === 'Create your app PIN' && seen.again === 'Type it again', where, `the PIN step: "${seen.eyebrow}", "${seen.label}" → "${seen.again}"`);
+      check(await viewReady(page, 'home').then(() => true, () => false), where, '"Let\'s go" lands on Home with the PIN on');
+      const rec = await page.evaluate(() => JSON.parse(localStorage.getItem('mc-pin') || 'null'));
+      check(rec && rec.kdf === 'PBKDF2-SHA-256' && rec.iter === 210000 && rec.salt && rec.hash && rec.email === EMAIL, where, 'stored as a PBKDF2-SHA-256 hash (210,000 rounds, salted) with the email for resets');
+      check(!await storageHolds(PIN), where, 'localStorage / sessionStorage never hold the PIN');
+
+      // 2 · a new app session: the lock, before the app
+      await newSession();
+      if (!check(await lockUp(), where, 'a new app session shows the lock')) throw new Error('no lock');
+      const lk = await page.evaluate(() => {
+        const app = document.getElementById('app'), lock = document.getElementById('lock');
+        const hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+        return { inert: app.inert, hidden: getComputedStyle(app).visibility === 'hidden', inside: lock.contains(hit), focus: lock.contains(document.activeElement),
+          title: lock.querySelector('#lock-t').textContent.replace(/\s+/g, ' ').trim(), label: lock.querySelector('.pin__label').textContent.trim(),
+          keys: lock.querySelectorAll('.pin__key[data-k]').length, del: lock.querySelector('[data-del]').getAttribute('aria-label'), dots: lock.querySelector('.pin__dots').getAttribute('aria-label'),
+          forgot: !!lock.querySelector('[data-forgot]'), bio: !!lock.querySelector('[data-bio]') };
+      });
+      check(lk.inert && lk.hidden && lk.inside && lk.focus, where, 'the app behind it is inert and hidden; focus is inside the lock');
+      check(lk.title === 'Welcome back.' && lk.label === 'Enter your PIN' && lk.keys === 10 && lk.del === 'Delete last digit' && lk.forgot && !lk.bio, where, `"${lk.title}", "${lk.label}", 10 digit keys, "${lk.del}", "Forgot PIN?" (no Face ID key: it is off)`);
+      check(lk.dots === '0 of 6 digits entered', where, `the dots read "${lk.dots}"`);
+      await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+      check(!!await page.$('#lock'), where, 'Esc does not get past it');
+      // deep links that open a dialog (past chats, the Library viewer) never open behind the lock, take focus or speak
+      const behind = [];
+      for (const h of ['#conroy?past=1', '#library?item=promo-silk-press', '#conroy?voice=1']) {
+        await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(1300);
+        const leak = await page.evaluate(() => {
+          const lock = document.getElementById('lock'); if (!lock) return { gone: true };
+          const isInert = n => { for (let x = n; x; x = x.parentElement) if (x.inert) return true; return false; };
+          const open = [...document.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])')]
+            .filter(n => !lock.contains(n) && !n.closest('#launch') && !isInert(n) && n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden');
+          const live = [...document.body.children].filter(n => n !== lock && n.matches?.('[aria-live]') && !n.inert && n.textContent.trim()).map(n => n.textContent.trim());
+          return { focus: lock.contains(document.activeElement), open: open.map(n => (n.textContent || n.getAttribute('aria-label') || n.tagName).trim().slice(0, 30)), live };
+        });
+        if (leak.gone || !leak.focus || leak.open.length || leak.live.length) behind.push(`${h}: ${JSON.stringify(leak)}`);
+      }
+      check(!behind.length, where, behind.length ? `behind the lock: ${behind.join(' | ')}` : 'deep links (#conroy?past=1, #library?item=…, #conroy?voice=1) wait until the person is in: focus stays in the lock, nothing behind it can be reached or speaks');
+      await page.evaluate(() => { location.hash = '#home'; }); await page.waitForTimeout(400);
+      await page.keyboard.press('7');
+      const one = await page.$eval('#lock .pin__dots', e => e.getAttribute('aria-label'));
+      await page.keyboard.press('Backspace');
+      const zero = await page.$eval('#lock .pin__dots', e => e.getAttribute('aria-label'));
+      check(one === '1 of 6 digits entered' && zero === '0 of 6 digits entered', where, 'a physical keyboard types digits and Backspace ("1 of 6 digits entered" → "0 of 6")');
+      await typeOnPad(page, '000000');
+      check(/^That PIN doesn.t match\. 4 tries left\.$/.test(await msg()), where, `a wrong PIN: "${await msg()}"`);
+      for (const d of PIN) await page.click(`#lock .pin__key[data-k="${d}"]`);
+      const opened = await page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 8000 }).then(() => true, () => false);
+      check(opened && await page.evaluate(() => !document.getElementById('app').inert && getComputedStyle(document.getElementById('app')).visibility !== 'hidden'), where, 'the right PIN (tapped on the keys) opens the app');
+
+      // the background: a short trip stays open; longer than "Lock after" (1 minute) locks again
+      const vis = v => page.evaluate(x => { Object.defineProperty(document, 'visibilityState', { value: x, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+      await vis('hidden'); await vis('visible'); await page.waitForTimeout(200);
+      const shortTrip = !await page.$('#lock');
+      await vis('hidden'); await page.evaluate(() => sessionStorage.setItem('mc-pin-bg', String(Date.now() - 61000))); await vis('visible');
+      const relocked = await lockUp();
+      check(shortTrip && relocked, where, 'back from the background: a short trip stays open, over 1 minute ("Lock after") locks again');
+      if (relocked) { await typeOnPad(page, PIN); await page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 8000 }).catch(() => {}); }
+      // the phone's date set back while the app was away (the time away reads as negative): it locks, never stays open
+      await vis('hidden'); await page.evaluate(() => sessionStorage.setItem('mc-pin-bg', String(Date.now() + 2 * 3600e3))); await vis('visible');
+      const backClock = await lockUp();
+      check(backClock, where, 'the phone\'s date set back while the app was in the background still locks ("Lock after" fails closed)');
+      if (backClock) { await typeOnPad(page, PIN); await page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 8000 }).catch(() => {}); }
+      await vis('visible');
+
+      // 3 · five wrong PINs → a wait, with a countdown, that survives a reload
+      await newSession(); await lockUp();
+      for (let i = 0; i < 5; i++) await typeOnPad(page, '000000');
+      const w1 = await page.evaluate(() => ({ msg: document.querySelector('#lock .pin__msg').textContent.trim(), clock: !document.querySelector('#lock .pin__clock').hidden && document.querySelector('#lock .pin__clock').textContent.trim(),
+        off: document.querySelector('#lock .pin__key[data-k="1"]').getAttribute('aria-disabled') }));
+      check(/^Too many tries\. Try again in (30|29|28) seconds\.$/.test(w1.msg) && /^0:(30|29|28)$/.test(w1.clock) && w1.off === 'true', where, `after 5 wrong: "${w1.msg}" with a live countdown (${w1.clock})`);
+      await typeOnPad(page, PIN);
+      check(!!await page.$('#lock'), where, 'during the wait the pad takes no PIN (not even the right one)');
+      await newSession(); await lockUp();
+      const w2 = await page.evaluate(() => ({ msg: document.querySelector('#lock .pin__msg').textContent.trim(), waiting: !!document.querySelector('#lock .pin.is-waiting') }));
+      check(w2.waiting && /^Too many tries\. Try again in \d+ seconds\.$/.test(w2.msg), where, `the wait survives a reload ("${w2.msg}")`);
+
+      // 4 · 20 wrong PINs: only "Forgot PIN?" opens the app (the count is set in storage to get there quickly)
+      await page.evaluate(() => { const r = JSON.parse(localStorage.getItem('mc-pin')); localStorage.setItem('mc-pin', JSON.stringify({ ...r, fails: 19, waitUntil: 0 })); });
+      await newSession(); await lockUp();
+      await typeOnPad(page, '000000');
+      const bl = await page.evaluate(() => ({ msg: document.querySelector('#lock .pin__msg').textContent.trim(), blocked: !!document.querySelector('#lock .pin.is-blocked') }));
+      check(bl.blocked && /Forgot PIN\?/.test(bl.msg), where, `after 20 wrong: "${bl.msg}"`);
+      await page.click('#lock [data-forgot]'); await openSheet(page);
+      const ask = await page.evaluate(() => ({ top: !!document.querySelector('.sheet-layer.is-open .pin-sheet--top'), title: document.querySelector('.sheet-layer.is-open .sheet__title').textContent.trim(),
+        lead: document.querySelector('.sheet-layer.is-open .pin-step__lead').textContent.replace(/\s+/g, ' ').trim(), hit: document.querySelector('.sheet-layer.is-open .sheet').contains(document.elementFromPoint(innerWidth / 2, innerHeight - 60)) }));
+      check(ask.top && ask.hit && ask.title === 'Change your PIN by email' && /^We.ll send a code to q•••••@example\.com\.$/.test(ask.lead), where, `"Forgot PIN?" opens over the lock: "${ask.title}" · "${ask.lead}"`);
+      await page.click('.sheet-layer.is-open [data-send]');
+      await page.waitForSelector('.sheet-layer.is-open .pin-code', { timeout: 6000 });
+      const ib = await page.evaluate(() => ({ title: document.querySelector('.sheet-layer.is-open .sheet__title').textContent.trim(), boxes: document.querySelectorAll('.sheet-layer.is-open .pin-code__box').length,
+        code: (document.querySelector('.pin-inbox__code')?.textContent || '').replace(/\D/g, ''), note: document.querySelector('.pin-inbox__note')?.textContent.trim(),
+        go: !!document.querySelector('.pin-inbox [data-change]'), resend: document.querySelector('[data-resend]').disabled, ttl: document.querySelector('.sheet-layer.is-open .pin-step__small')?.textContent.trim() }));
+      check(ib.title === 'Check your email' && ib.boxes === 6 && ib.ttl === 'The code works for 15 minutes.' && ib.resend, where, '"Check your email": 6 code boxes, "The code works for 15 minutes.", "Send it again" waits 30 s');
+      check(/^\d{6}$/.test(ib.code) && ib.go && ib.note === 'Preview: no email is sent. The real app emails this to you.', where, 'a Preview inbox shows the email (the code + "Change my PIN"), labelled honestly');
+      const wrong = String((Number(ib.code) + 1) % 1e6).padStart(6, '0');
+      await page.click('.sheet-layer.is-open .pin-code__box');
+      await page.keyboard.type(wrong);
+      await page.waitForFunction(() => /doesn.t match/.test(document.querySelector('.sheet-layer.is-open .pin__msg')?.textContent || ''), null, { timeout: 6000 }).catch(() => {});
+      check(await msg('.sheet-layer.is-open') === 'That code doesn’t match. Check the newest email.' || await msg('.sheet-layer.is-open') === "That code doesn't match. Check the newest email.", where, `a wrong code: "${await msg('.sheet-layer.is-open')}"`);
+      await page.click('.pin-inbox [data-change]');
+      await page.waitForSelector('.sheet-layer.is-open .pin', { timeout: 6000 });
+      check(await page.$eval('.sheet-layer.is-open .sheet__title', e => e.textContent.trim()) === 'Choose a new PIN', where, 'the email\'s "Change my PIN" goes straight to "Choose a new PIN"');
+      await typeOnPad(page, NEW, '.sheet-layer.is-open');
+      check(await page.$eval('.sheet-layer.is-open .sheet__title', e => e.textContent.trim()) === 'Type it again', where, '→ "Type it again"');
+      await typeOnPad(page, NEW, '.sheet-layer.is-open');
+      const in3 = await page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 8000 }).then(() => true, () => false);
+      const t3 = await page.locator('#toasts .toast').last().textContent().catch(() => '');
+      check(in3 && /PIN changed\. You.re in\./.test(t3), where, `→ "PIN changed. You're in." and the app opens`);
+      const st = await page.evaluate(async () => { const p = await import('/js/pin.js'); return { ...p.state(), used: (await p.checkCode('000000')).code }; });
+      check(st.fails === 0 && !st.waitUntil && !st.blocked, where, 'wrong-try waits are cleared');
+      check(st.used === 'none', where, 'the code is single use (gone after the new PIN)');
+      check(!await storageHolds(NEW) && !await storageHolds(ib.code), where, 'storage never holds the new PIN or the code');
+
+      // 5 · right to left: the keypad and the code boxes stay left to right
+      await page.evaluate(() => localStorage.setItem('mc-lang', '"ar"'));
+      await newSession(); await lockUp();
+      const rtl = await page.evaluate(() => { const k = n => document.querySelector(`#lock .pin__key[data-k="${n}"]`).getBoundingClientRect().left;
+        return { dir: document.documentElement.dir, keys: getComputedStyle(document.querySelector('#lock .pin__keys')).direction, order: k(1) < k(3), over: document.documentElement.scrollWidth - innerWidth }; });
+      check(rtl.dir === 'rtl' && rtl.keys === 'ltr' && rtl.order && rtl.over <= 1, where, 'Arabic: the page is right to left, the keypad stays 1 2 3 left to right, nothing spills');
+      await page.screenshot({ path: path.join(OUT, 'pin-lock-ar-375.png') });
+      await typeOnPad(page, NEW);
+      await page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 8000 }).catch(() => {});
+      await page.evaluate(async () => { await (await import('/js/i18n.js')).setLang('en'); });
+
+      // 6 · Account › Security › App PIN: turning it off needs the current PIN
+      await page.goto(url('account'), { waitUntil: 'networkidle' }); await viewReady(page, 'account');
+      const acc = await page.evaluate(() => ({ on: document.querySelector('[data-pin-switch]')?.getAttribute('aria-checked'), rows: !document.querySelector('[data-pin-more]').hidden,
+        after: [...document.querySelectorAll('[data-pin-after] .chip')].map(c => `${c.textContent.trim()}${c.getAttribute('aria-checked') === 'true' ? '*' : ''}`).join(' · ') }));
+      check(acc.on === 'true' && acc.rows && acc.after === 'Immediately · After 1 minute* · After 5 minutes · After 15 minutes', where, `Account › Security: App PIN on; Lock after: ${acc.after}`);
+      await page.click('[data-pin-switch]'); await openSheet(page);
+      await typeOnPad(page, '000000', '.sheet-layer.is-open');
+      check(/tries left/.test(await msg('.sheet-layer.is-open')) && await page.evaluate(() => !!localStorage.getItem('mc-pin')), where, `switching it off with a wrong PIN: "${await msg('.sheet-layer.is-open')}", still on`);
+      await typeOnPad(page, NEW, '.sheet-layer.is-open');
+      const off = await page.waitForFunction(() => !localStorage.getItem('mc-pin') && document.querySelector('[data-pin-switch]')?.getAttribute('aria-checked') === 'false', null, { timeout: 6000 }).then(() => true, () => false);
+      check(off, where, 'the right PIN switches it off (the stored hash is removed)');
+      await newSession(); await page.waitForTimeout(600);
+      check(!await page.$('#lock'), where, 'with the PIN off, a new session opens straight in');
+      const a = await page.evaluate(auditSrc());
+      check(!a.words.length && !a.noName.length, where, a.words.length || a.noName.length ? `account after the PIN flow: ${[...a.words.map(x => x.text), ...a.noName].join(' | ')}` : 'account after the PIN flow: clean');
+    } catch (e) { if (e.message !== 'no lock') problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
+  }
+
+  /* ---------- the Welcome PIN step on short phones: every key is on screen and takes a finger tap (no bar over it) */
+  if (want('pin')) for (const [w, h] of [[360, 640], [375, 667]]) {
+    const where = `Welcome PIN pad @${w}x${h}`;
+    console.log(`\n# ${where}`);
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    await ctx.addInitScript(() => { try { sessionStorage.setItem('mc-launch-seen', '1'); } catch (e) {} });
+    const page = await ctx.newPage(); const drain = watch(page, base);
+    try {
+      await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+      await page.click('.wl__next'); await page.click('.wl-path[data-path="have"]');
+      await page.fill('#wl-does', 'Fresh juice and smoothies from my stall in the market'); await page.fill('#wl-name', 'QA Juice Stall');
+      await page.click('.wl__next');
+      await page.waitForFunction(() => !!document.querySelector('[data-read] .wl-read__summary'), null, { timeout: 15000 });
+      await page.click('.wl__next'); await page.waitForSelector('[data-panel="here"]:not([hidden])', { timeout: 5000 });
+      await page.click('.wl__next'); await page.waitForSelector('[data-panel="pin"]:not([hidden]) .pin', { timeout: 5000 }); await page.waitForTimeout(700);
+      const bad = await page.evaluate(() => [...document.querySelectorAll('.wl-pin .pin__key:not(.pin__key--blank)')].filter(k => {
+        const r = k.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !hit || !k.contains(hit);
+      }).map(k => k.dataset.k ?? 'Delete'));
+      const c = await page.evaluate(() => { const r = document.querySelector('.wl-pin .pin__key[data-k="7"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      await page.touchscreen.tap(c.x, c.y); await page.waitForTimeout(250);
+      const after = await page.evaluate(() => ({ panel: document.querySelector('.wl')?.dataset.panel, dots: document.querySelector('.wl-pin .pin__dots')?.getAttribute('aria-label') }));
+      check(!bad.length && after.panel === 'pin' && after.dots === '1 of 6 digits entered', where, bad.length || after.panel !== 'pin' ? `keys not tappable: ${bad.join(', ') || '-'}; a tap on 7 → ${JSON.stringify(after)}` : 'every key (1–9, 0, Delete) is on screen and a finger tap on 7 types it');
+      await page.screenshot({ path: path.join(OUT, `pin-welcome-${w}x${h}.png`) });
     } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
     const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
     await ctx.close();

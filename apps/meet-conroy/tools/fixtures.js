@@ -35,4 +35,16 @@ function bizStore(kind) {
   const p = STARTERS[kind]; if (!p) throw new Error(`--biz=${kind}: use sample, running, starting or exploring`);
   return JSON.stringify({ list: [p], active: p.id, sampleRemoved: false, samplePatch: {} });
 }
-module.exports = { STARTERS, bizStore };
+/**
+ * localStorage value for 'mc-pin' (js/pin.js): the app PIN switched on, hashed exactly like the app does it
+ * (PBKDF2-SHA-256, 210,000 rounds, a random 16-byte salt). Test browsers only: the PIN itself is never stored.
+ *   pinRecord('246813', { email: 'owner@example.com', lockAfter: 60000, fails: 0, waitUntil: 0 })
+ */
+function pinRecord(pin, { email = '', lockAfter = 60000, fails = 0, waitUntil = 0 } = {}) {
+  const crypto = require('crypto');
+  const salt = crypto.randomBytes(16);
+  const hash = crypto.pbkdf2Sync(Buffer.from(String(pin), 'utf8'), salt, 210000, 32, 'sha256');
+  return JSON.stringify({ v: 1, kdf: 'PBKDF2-SHA-256', iter: 210000, salt: salt.toString('base64'), hash: hash.toString('base64'),
+    lockAfter, fails, waitUntil, email, setAt: new Date().toISOString() });
+}
+module.exports = { STARTERS, bizStore, pinRecord };

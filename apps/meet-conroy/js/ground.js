@@ -33,8 +33,8 @@ const DAY = {
   char3: { hex: '#EEEAE2', max: 0.030 },
 };
 /* Text that must stay AA (4.5:1) on every surface layer. */
-export const TEXT_NIGHT = { text: '#F5F3EE', muted: '#ABA7B8', 'gold-text': '#E2B85E', 'gold-hi': '#F3D58C' };
-export const TEXT_DAY = { text: '#16151C', muted: '#5C586A', 'gold-text': '#8A5F2E' };
+export const TEXT_NIGHT = { text: '#F5F3EE', muted: '#ABA7B8', 'gold-text': '#E2B85E', 'gold-hi': '#F3D58C', 'danger-text': '#FF9C9C' };
+export const TEXT_DAY = { text: '#16151C', muted: '#5C586A', 'gold-text': '#8A5F2E', 'danger-text': '#B42318' };
 export const AA = 4.5;
 
 const norm = g => {

@@ -1102,10 +1102,11 @@ export async function mount(root, ctx) {
   else ctx.launch.then(() => requestAnimationFrame(enter));
   document.fonts?.ready.then(() => { if (root.isConnected) layout(); });
 
-  // deep link: #library?item=promo-clip opens that file in the viewer (any item: sample, made or chat)
+  // deep link: #library?item=promo-clip opens that file in the viewer (any item: sample, made or chat). Always after
+  // ctx.launch: the launch has played and the person is past the lock (js/lock.js), never behind it
   const deep = ctx.params.get('item');
   if (deep && byId.has(deep) && !starter()) {
     const open = () => { if (root.isConnected && lis.get(deep)) viewer.show(deep, lis.get(deep).querySelector('.lib-card__open')); };
-    if (launching) ctx.launch.then(() => setTimeout(open, 120)); else requestAnimationFrame(() => requestAnimationFrame(open));
+    ctx.launch.then(() => { if (launching) setTimeout(open, 120); else requestAnimationFrame(() => requestAnimationFrame(open)); });
   }
 }

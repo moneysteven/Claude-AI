@@ -8,7 +8,10 @@
 //       tell    the questions for that choice (live industry guess, word count for the long answer)
 //       read    Conroy reads it (js/ai.js; a personal local read when AI is not here) and answers in a card:
 //               what I understood + 3 things first · the first 3 steps · three business matches (Start this one / keep all)
-//   3 · here    I'M HERE / FOR YOU. Three promises, the Face ID / fingerprint row (js/unlock.js), "Let's go"
+//   3 · here    I'M HERE / FOR YOU. Three promises, the Face ID / fingerprint row (js/unlock.js), "Continue"
+//       pin     ONE MORE THING: / YOUR APP PIN. (CHANGES 0.11): "Create your app PIN" → "Type it again" → "Your email,
+//               for PIN resets" → "Let's go" (js/pin.js + the js/lock.js pad). Not on the Skip path, not in "Add a
+//               business", not when a PIN is already on; where this browser can't keep a PIN it says so and goes on.
 //               → business.add() (becomes active) → #home
 // #welcome?add=1 (Account, the business switcher): only where → tell → read, titled "Add a business", then back to
 // where the person came from (or #home) with the new business active.
@@ -21,6 +24,8 @@ import { ask } from '../ai.js';
 import { VOICE } from '../house-style.js';
 import * as brain from '../brain.js';
 import { support as unlockSupport, enable as unlockEnable, disable as unlockDisable, isEnabled as unlockIsOn, deviceLabel, friendlyLabel, labelText } from '../unlock.js';
+import * as pin from '../pin.js';
+import { pinPad, pinChooser, pinEmailField } from '../lock.js';
 
 export const meta = { title: 'Welcome', chrome: 'none', remountOnBusiness: false, remountOnLang: false };
 
@@ -336,8 +341,10 @@ export function mount(root, ctx) {
 
   const lang = langInfo();
   const mono = l => `lang="${esc(l.tag)}" dir="${esc(l.dir)}"`;
-  const NEXT = { hello: 'Get started', tell: 'Continue', read: addMode ? 'Add this business' : 'Looks right', here: 'Let’s go' };
-  const STEP = addMode ? { where: 1, tell: 2, read: 3 } : { hello: 1, where: 2, tell: 2, read: 2, here: 3 };
+  // the app PIN step follows "here" unless a PIN is already on (CHANGES 0.11)
+  const pinStep = () => !addMode && !pin.isSet();
+  const NEXT = { hello: 'Get started', tell: 'Continue', read: addMode ? 'Add this business' : 'Looks right', here: 'Let’s go', pin: 'Let’s go' };
+  const STEP = addMode ? { where: 1, tell: 2, read: 3 } : { hello: 1, where: 2, tell: 2, read: 2, here: 3, pin: 3 };
   const speaker = (eyebrow, extra = '') => `<div class="wl__speaker wl__in" style="--i:0"><conroy-mark class="wl__mini" size="48"></conroy-mark><p class="eyebrow eyebrow--gold"${extra}>${eyebrow}</p></div>`;
   const stepEyebrow = panel => `Step ${STEP[panel] || 3} of 3`;
 
@@ -461,6 +468,17 @@ export function mount(root, ctx) {
               <button class="switch" type="button" role="switch" aria-checked="false" aria-labelledby="wl-ul-t" aria-describedby="wl-ul-s" data-unlock><span class="switch__track"></span></button>
             </div>
           </section>
+
+          <!-- 3 · one more thing: the app PIN (CHANGES 0.11) -->
+          <section class="wl__panel" data-panel="pin" aria-labelledby="wl-t6" hidden>
+            ${speaker(stepEyebrow('pin'))}
+            <h2 class="display wl__title wl__title--sm" id="wl-t6" tabindex="-1">
+              <span class="mask"><span>ONE MORE THING:</span></span>
+              <span class="mask"><span class="gold">YOUR APP PIN.</span></span>
+            </h2>
+            <p class="wl__lede wl__in" style="--i:2">Six digits you type each time you open the app, so your business stays yours.</p>
+            <div class="wl-pin wl__in" style="--i:3" data-pin-host></div>
+          </section>
         </div>
 
         <div class="wl__foot">
@@ -477,9 +495,11 @@ export function mount(root, ctx) {
   const big = root.querySelector('.wl__mark');
   const next = root.querySelector('.wl__next'), nextLabel = next.querySelector('span'), back = root.querySelector('.wl__back'), backLabel = back.querySelector('span');
   const live = root.querySelector('[data-live]');
+  const skip = root.querySelector('[data-skip]');
   const form = root.querySelector('[data-form]');
   const readHost = root.querySelector('[data-read]');
   let cur = addMode ? 'where' : 'hello';
+  let pinAt = 'first';                             // where the app PIN step is (see renderPin)
 
   /* ---------------------------------------------------------------- the living mark: the big one (computers, step 1) + the speaker minis */
   function setMark(state) {
@@ -514,10 +534,13 @@ export function mount(root, ctx) {
     const reading = cur === 'read' && !draft.read;
     back.hidden = cur === 'hello' || (addMode && cur === 'where');
     backLabel.textContent = cur === 'read' ? t('Edit') : t('Back');
-    next.hidden = cur === 'where' || (cur === 'read' && draft.path === 'explore');
-    nextLabel.textContent = t(NEXT[cur] || 'Continue');
+    next.hidden = cur === 'where' || (cur === 'read' && draft.path === 'explore') || (cur === 'pin' && pinAt !== 'email' && pinAt !== 'off');
+    nextLabel.textContent = cur === 'here' && pinStep() ? t('Continue') : t(NEXT[cur] || 'Continue');
     next.disabled = reading;
     wl.classList.toggle('wl--solo', next.hidden);
+    // "Skip" (→ the sample salon) only before the business is described: from Conroy's read-back on, it would throw
+    // away what the person just told Conroy (and next to the PIN pad it reads as "skip the PIN")
+    if (skip) skip.hidden = !addMode && (cur === 'read' || cur === 'here' || cur === 'pin');
   }
 
   /* ---------------------------------------------------------------- 1 · make it yours: language + background */
@@ -772,6 +795,77 @@ export function mount(root, ctx) {
     paintUnlock(r.ok ? t('On. Next time, {label} opens the app.', { label: labelText(friendlyLabel(r.label || ul.label)) }) : t(r.message));
   }, { signal: ctx.signal });
 
+  /* ---------------------------------------------------------------- 3 · one more thing: the app PIN (CHANGES 0.11) */
+  const pinHost = root.querySelector('[data-pin-host]');
+  let pad = null, chooser = null, newPin = '';
+  ctx.onCleanup(() => pad?.destroy());
+  /** 'first' | 'again': the pad · 'email': "Your email, for PIN resets" · 'off': this browser can't keep a PIN */
+  function renderPin(at = 'first') {
+    pad?.destroy(); pad = null; chooser = null;
+    if (!pin.available()) {
+      pinAt = 'off';
+      pinHost.innerHTML = `<p class="wl-pin__note">${icon('info')}<span>${esc(t(pin.UNAVAILABLE_MESSAGE))}</span></p>`;
+      return paintFoot();
+    }
+    if (at === 'email') {
+      pinAt = 'email';
+      pinHost.innerHTML = `<form class="wl-pin__email" novalidate>
+          <p class="wl-pin__ok">${icon('check-circle')}<span>Your PIN matches.</span></p>
+          ${pinEmailField('wl-pin-email')}
+          <p class="pin__msg" role="status" aria-live="polite"></p>
+        </form>`;
+      const f = pinHost.querySelector('form');
+      f.addEventListener('submit', e => { e.preventDefault(); savePin(); });
+      requestAnimationFrame(() => pinHost.querySelector('input')?.focus({ preventScroll: true }));
+      return paintFoot();
+    }
+    pinAt = 'first'; newPin = '';
+    pinHost.innerHTML = '';
+    pad = pinPad({ label: () => t('Create your app PIN') });
+    pinHost.appendChild(pad.el);
+    chooser = pinChooser(pad, {
+      onStep: step => { pinAt = step; paintFoot(); },
+      onDone: v => { newPin = v; pad.success(); setTimeout(() => { if (root.isConnected && cur === 'pin') renderPin('email'); }, ctx.reduceMotion ? 0 : 260); },
+    });
+    paintFoot();
+  }
+  let saving = false;
+  async function savePin() {
+    if (saving) return;
+    const input = pinHost.querySelector('input'), msg = pinHost.querySelector('.pin__msg');
+    if (!newPin) return renderPin('first');
+    if (!pin.validEmail(input?.value)) {
+      msg.textContent = t('Type an email like name@example.com.'); msg.dataset.tone = 'bad';
+      input?.focus(); return;
+    }
+    saving = true; next.setAttribute('aria-busy', 'true');
+    const r = await pin.set(newPin, { email: input.value });
+    saving = false; next.removeAttribute('aria-busy');
+    if (!root.isConnected) return;
+    if (!r.ok) { msg.textContent = t(r.message || "That didn't work. Try again."); msg.dataset.tone = 'bad'; return; }
+    newPin = '';
+    finish({ pinOn: true });
+  }
+  /** The PIN step: on a short phone, scroll so the whole pad (down to 0 and Delete) is on screen, the card's top still in view. */
+  function goPin() {
+    renderPin('first'); show('pin');
+    requestAnimationFrame(() => {
+      if (!root.isConnected || cur !== 'pin') return;
+      const keys = pinHost.querySelector('.pin__keys'); if (!keys) return;
+      const foot = root.querySelector('.wl__foot');
+      const footH = foot && getComputedStyle(foot).position === 'sticky' ? foot.offsetHeight : 0;
+      const over = keys.getBoundingClientRect().bottom + 12 - (innerHeight - footH);
+      const room = pinHost.getBoundingClientRect().top - 8;
+      if (over > 0 && room > 0) window.scrollBy(0, Math.min(over, room));
+    });
+  }
+  // a physical keyboard types the PIN (digits and Backspace), unless the person is typing in a field
+  document.addEventListener('keydown', e => {
+    if (cur !== 'pin' || !pad || pinAt === 'email' || e.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
+    if (document.querySelector('.sheet-layer, #lock')) return;
+    pad.handleKey(e);
+  }, { signal: ctx.signal });
+
   /* ---------------------------------------------------------------- finish: the new business becomes active */
   function profile() {
     const r = draft.read || localRead(draft);
@@ -806,7 +900,7 @@ export function mount(root, ctx) {
       setTimeout(() => { if (location.hash === h0) ctx.navigate(cameFrom); }, 400);      // nothing to go back to: go there instead
     } else ctx.navigate('#home');
   }
-  function finish() {
+  function finish({ pinOn = false } = {}) {
     if (!draft.path) return goSample();
     stopReading();
     const p = business.add(profile());               // stored, and active
@@ -817,7 +911,10 @@ export function mount(root, ctx) {
     if (addMode) {
       ui.toast(t('Added {name}. It’s your active business now.', { name: p.name }), { tone: 'success', icon: 'check' });
       goBack();
-    } else ctx.navigate('#home');
+    } else {
+      if (pinOn) ui.toast(t('Your app PIN is on.'), { tone: 'success', icon: 'lock' });
+      ctx.navigate('#home');
+    }
   }
   /** CHANGES §10: what the person told Conroy here becomes the first things in Conroy's Brain (their own words only). */
   function rememberOnboarding(p) {
@@ -859,15 +956,22 @@ export function mount(root, ctx) {
     if (cur === 'hello') return show('where');
     if (cur === 'tell') return submitTell();
     if (cur === 'read') { if (draft.read) afterRead(); return; }
-    if (cur === 'here') return finish();
+    if (cur === 'here') return pinStep() ? goPin() : finish();
+    if (cur === 'pin') return pinAt === 'email' ? savePin() : finish();
   }, { signal: ctx.signal });
   back.addEventListener('click', () => {
     if (cur === 'read') { stopReading(); renderTell(); return show('tell', { dir: -1 }); }
     if (cur === 'tell') return show('where', { dir: -1 });
     if (cur === 'where') return addMode ? goBack() : show('hello', { dir: -1 });
     if (cur === 'here') { if (draft.read) { renderRead(); return show('read', { dir: -1 }); } return show('tell', { dir: -1 }); }
+    if (cur === 'pin') {
+      if (pinAt === 'again' && chooser?.back()) return;                // "Type it again" → "Create your app PIN"
+      if (pinAt === 'email') return renderPin('first');                // start the PIN again
+      pad?.destroy(); pad = null;
+      return show('here', { dir: -1 });
+    }
   }, { signal: ctx.signal });
-  root.querySelector('[data-skip]')?.addEventListener('click', () => { stopReading(); goSample(); }, { signal: ctx.signal });
+  skip?.addEventListener('click', () => { stopReading(); goSample(); }, { signal: ctx.signal });
   root.querySelector('[data-cancel]')?.addEventListener('click', () => { stopReading(); goBack(); }, { signal: ctx.signal });
   root.querySelector('[data-demo]').addEventListener('click', () => {
     ui.toast(t('Demo: this is a prototype. What you type stays in this browser on this device.'), { icon: 'info', duration: 5200 });
@@ -875,7 +979,7 @@ export function mount(root, ctx) {
 
   /* ---------------------------------------------------------------- a new language: the translator swaps the markup; rebuild what code wrote */
   document.addEventListener('mc:lang', () => {
-    paintLang(); paintFoot(); paintUnlock();
+    paintLang(); paintFoot(); paintUnlock(); chooser?.relabel();
     if (cur === 'tell') { paintChips(); paintCount(); }
     if (cur === 'read' && draft.read && draft.read.source === 'local') { draft.read = localRead(draft); renderRead(); }
   }, { signal: ctx.signal });

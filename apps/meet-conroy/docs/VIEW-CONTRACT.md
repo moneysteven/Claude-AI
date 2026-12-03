@@ -93,7 +93,7 @@ to `"<title> · Meet Conroy"`, runs `ui.reveal(root)` for your `[data-reveal]` e
 | `navigate('#tools')` | go somewhere |
 | `onCleanup(fn)`, `signal` | cleanup on unmount: timers, observers, rAF, audio. Pass `{ signal }` to listeners. |
 | `reduceMotion`, `isDesktop()` | booleans/helpers |
-| `launch` | Promise: resolves when the cinematic launch is over (at once if there was none). Start your one orchestrated moment after it. |
+| `launch` | Promise: resolves when the cinematic launch is over and the person is past the lock screen (at once if there was neither). Start your one orchestrated moment after it, and anything a deep link opens (a sheet, the viewer, listening): never behind the lock. |
 | `toast`, `openSheet`, `openDownloadSheet`, `store`, `setTheme`, `getTheme` | shortcuts |
 | `business`, `biz` | round 2: `js/business.js` (the module) and the ACTIVE business profile (§14.2). Read `ctx.biz`, never `DEMO.business`, for names. |
 | `t(str, named)`, `lang` | round 2: translate a string you build in code (toasts, aria text) · the language code in use (§14.4) |
@@ -419,7 +419,9 @@ every `<img>` (empty `alt=""` when decorative) · live results/counts in an `ari
 
 `ui.store.get('key', fallback)` / `.set('key', value)` / `.remove()` (localStorage, JSON, keys auto-prefixed `mc-`,
 never throws) and `ui.session` (sessionStorage). Taken: `mc-theme`, `mc-welcomed`, `mc-launch-seen`, and in round 2
-`mc-ground`, `mc-lang`, `mc-businesses`, `mc-made` (+ IndexedDB `meet-conroy`), `mc-unlock`, session `mc-unlocked`.
+`mc-ground`, `mc-lang`, `mc-businesses`, `mc-made` (+ IndexedDB `meet-conroy`), `mc-unlock`, session `mc-unlocked`,
+and for the app PIN (CHANGES 0.11) `mc-pin` (a hash, never the PIN; never in "Download all my data"), session
+`mc-pin-open` + `mc-pin-bg`.
 Prefix yours with your view id: `ui.store.set('conroy-draft', text)`. Anything that belongs to one business is stored
 per business: `ui.store.set(`invoice-draft-${ctx.biz.id}`, …)`.
 
@@ -652,7 +654,47 @@ const text = await scanQR(canvas);                    // → the decoded text or
 Offered at the end of Welcome and in Account › Security ("Unlock with Face ID", label from `support()`). When on, the
 shell shows the lock once per app session, after the launch: "Welcome back", one gold "Unlock with …", "Use another
 way" (an honest demo fallback). It never blocks the launch; Esc does not get past it. Tested by
-`node tools/unlock_test.js` (Chromium virtual authenticator).
+`node tools/unlock_test.js` (Chromium virtual authenticator). `unlock.js` also exports `isUnlocked()`,
+`markUnlocked()`, `enabledLabel()` and `APP_MESSAGE` for the lock screen.
+
+### 14.8b The app PIN and the lock screen: `js/pin.js` + `js/lock.js` (CHANGES 0.11)
+
+```js
+import * as pin from '../pin.js';
+pin.available()                     // false where the browser keeps nothing: the PIN can't be switched on (say so: pin.UNAVAILABLE_MESSAGE)
+pin.isSet() · pin.state()           // → { available, on, fails, left, waitUntil, blocked, lockAfter, email, hasEmail }
+pin.weak('123456')                  // → null | 'length' | 'same' | 'run'   ·   pin.weakMessage(code) → the words
+await pin.set('582039', { email })  // → { ok } | { ok: false, code: 'weak'|'storage', message }   (6 digits, not 111111 / 123456 / 654321)
+await pin.verify(p)                 // → { ok } | { ok: false, left, waitUntil, blocked }   5 wrong: 30 s · 10: 5 min · 15: 15 min · 20: only "Forgot PIN?"
+await pin.change(current, next) · await pin.turnOff(current)
+pin.LOCK_AFTER · pin.getLockAfter() · pin.setLockAfter(ms)          // 0 · 60 000 (default) · 300 000 · 900 000
+pin.email() · pin.masked() → 's•••••@gmail.com' · pin.validEmail(e) · pin.accountEmail()
+await pin.sendCode() → { ok, to, expiresAt, resendAt, previewCode }   // 15 minutes, single use, resend after 30 s, 5 wrong → a new code
+await pin.checkCode(code) → { ok } | { ok: false, code: 'wrong'|'expired'|'used'|'none'|'too-many', left }
+await pin.setAfterReset(next)       // after a good code (this page, 15 minutes): the new PIN, wrong-try waits cleared
+pin.clearTries()                    // a Face ID / fingerprint unlock clears the wrong-PIN count and any wait, like the right PIN (the lock does it)
+pin.needsOwnEmail()                 // PIN on, but no reset email, or still the sample's demo address while the person has a business of their own
+pin.needsLock() · pin.markOpen() · pin.closeSession() · pin.watchBackground(onLock)   // the shell does this for you
+document.addEventListener('mc:pin', e => e.detail)  // { on, what: 'set'|'changed'|'reset'|'off'|'fails'|'lockAfter'|'email'|'code' }
+
+import { showLock, pinPad, pinChooser, openForgot, openPinOn, openPinOff, openPinChange, pinEmailField } from '../lock.js';
+const pad = pinPad({ label: () => t('Create your app PIN') });   // six dots + 12 round keys; pad.onFull = v => …; pad.handleKey(e)
+pinChooser(pad, { onStep, onDone: pin => … });                   // "Create your app PIN" → "Type it again" (weak PINs refused)
+await openForgot()                                                // the email-code sheet (Preview inbox) → a new PIN → true
+await openPinOn() · openPinOff() · openPinChange()               // the Account › Security sheets
+```
+
+The shell (`js/app.js`) calls `showLock({ launch })` at boot and again from `pin.watchBackground` when the app comes
+back after "Lock after". One lock for three cases: PIN only, Face ID / fingerprint only (unchanged), both (the PIN pad
+with the Face ID / fingerprint key bottom-left). The app behind it is inert and hidden (`html.is-locked`): every body
+child but the lock, the launch and `#sheet-root` is held inert (and every open sheet but the lock's own "Forgot PIN?"),
+including whatever is added while the lock is up (a viewer, a popover, a live region); focus that lands outside goes
+back to the lock; Esc never gets past it. `ctx.launch` waits for the lock, so a deep link (`#conroy?past=1`,
+`#library?item=…`, `#conroy?voice=1`) acts only once the person is in; after unlocking, focus goes back where it was,
+else to the top open sheet, else the view's h1. "Lock after" fails closed (time running backwards locks); waits are
+never longer than their own step and count down on the steady clock; wrong tries from two tabs are each counted
+(`navigator.locks`). The keypad, dots and code boxes stay left to right in Arabic. A view never shows its own lock. Tested by `node tools/qa.js --r2=pin` (+ `unlock` for PIN + Face ID); `node tools/shot.js home --pin`
+shoots the lock.
 
 ### 14.9 Who owns what (round 2)
 
@@ -670,7 +712,7 @@ way" (an honest demo fallback). It never blocks the launch; Esc does not get pas
 **Frozen for builders (the lead's):** `index.html`, `js/app.js`, `js/ui.js`, `js/data.js`, `js/icons.js`, `js/orb.js`,
 `js/launch.js`, `css/tokens.css`, `css/base.css`, `css/components.css`, `js/i18n.js`, `js/ground.js`, `js/color.js`,
 `js/color-wheel.js`, `js/business.js`, `js/made.js`, `js/ai.js`, `js/house-style.js`, `content/house-style.md`,
-`js/unlock.js`, `js/qr-loader.js`, `vendor/`, `tools/`, `sw.js`, `manifest.webmanifest`, `content/`. Need something
+`js/unlock.js`, `js/pin.js`, `js/lock.js`, `js/qr-loader.js`, `vendor/`, `tools/`, `sw.js`, `manifest.webmanifest`, `content/`. Need something
 there? `// SHARED-REQUEST:` at the top of your file (§0). Views that import from another view (Welcome imports
 `dialSVG` from home.js; Library imports from notes.js) must keep those exports working.
 

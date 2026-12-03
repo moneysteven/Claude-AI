@@ -180,7 +180,17 @@ html.acc-wipe::view-transition-new(root){animation:accWipe .6s cubic-bezier(.6,0
 .v-account .acc-unlock__s{margin-top:6px;max-width:52ch}
 .v-account .acc-unlock__s.is-flash{animation:accFlash 1.1s var(--ease)}
 @keyframes accFlash{0%,40%{color:var(--gold-text)}100%{color:var(--muted)}}
-.v-account .acc-sec.is-blocked .switch{opacity:.45;cursor:not-allowed}
+.v-account :is(.acc-face,.acc-pin).is-blocked .switch{opacity:.45;cursor:not-allowed}
+/* the app PIN (CHANGES 0.11): its rows open js/lock.js sheets; Face ID / fingerprint sits under it */
+.v-account .acc-pin__more{display:flex;flex-direction:column;gap:16px;margin-top:12px}
+.v-account .acc-pin__rows{margin-block:0}
+.v-account .acc-pin__rows .list-row{min-height:64px}
+.v-account .acc-pin__after{display:flex;flex-direction:column;gap:10px}
+.v-account .acc-pin__after .acc-sub{max-width:52ch}
+.v-account .acc-pin__email{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px 16px;border-radius:var(--radius-sm);border:1px solid var(--gold-line);background:var(--gold-soft)}
+.v-account .acc-pin__email .pin__msg{min-height:0;max-width:none;text-align:start}
+.v-account .acc-pin__email .pin__msg:empty{display:none}
+.v-account .acc-face{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
 .v-account .acc-sec .switch[aria-busy="true"]{opacity:.7}
 .v-account .acc-unlock__msg{margin-top:10px;font-size:var(--small);font-weight:700;color:var(--gold-text);line-height:1.45}
 .v-account .acc-unlock__msg:empty{display:none}

@@ -10,7 +10,8 @@ import { runLaunch } from './launch.js';
 import * as business from './business.js';
 import { applyGround } from './ground.js';
 import { initI18n, setTitle, t, getLang } from './i18n.js';
-import { showLock, isEnabled as unlockOn } from './unlock.js';
+import { showLock } from './lock.js';
+import { watchBackground } from './pin.js';
 
 /* ------------------------------------------------------------------ routes
    tab: which bottom tab lights up (phones) · nav: which sidebar link lights up (computers)
@@ -54,7 +55,11 @@ const langReady = initI18n();
 ui.installPress(document);
 downloads.capability();                          // warm the Artifact downloads capability (no-op elsewhere)
 const launched = runLaunch();
-if (unlockOn()) showLock({ launch: launched });  // once per session, after the launch, before the app
+// the app PIN and/or Face ID (js/lock.js): after the launch, before the app; again after the background ("Lock after",
+// CHANGES 0.11). `gate` resolves when the person is in: views get it as part of ctx.launch, so nothing a view does on
+// arrival (a deep link that opens a sheet or the viewer, listening, a glint) happens behind the lock.
+let gate = showLock({ launch: launched });
+watchBackground(() => { gate = showLock(); });
 
 function parse(hash = location.hash) {
   const raw = decodeURIComponent((hash || '').replace(/^#\/?/, ''));
@@ -202,7 +207,7 @@ function makeCtx(p, meta, el, cleanups, abort) {
     signal: abort.signal,
     reduceMotion: ui.reduceMotion(),
     isDesktop: ui.isDesktop,
-    launch: launched,                       // resolves when the launch has finished (or at once if none)
+    launch: Promise.all([launched, gate]).then(() => {}),   // resolves when the launch has finished and the person is past the lock (at once if neither)
     toast: ui.toast, openSheet: ui.openSheet, openDownloadSheet: ui.openDownloadSheet, store: ui.store,
     setTheme: ui.setTheme, getTheme: ui.getTheme,
   };

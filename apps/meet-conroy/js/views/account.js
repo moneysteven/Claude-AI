@@ -1,7 +1,7 @@
-// #account · you, your businesses, appearance (language, background colour, Night/Day), security (Face ID /
+// #account · you, your businesses, appearance (language, background colour, Night/Day), security (app PIN, Face ID /
 // fingerprint), your data (Download all my data, Purchases, Privacy), Delete my account, About. Owned by the Account builder.
 // Contract: docs/VIEW-CONTRACT.md. CSS: css/views/account.css (.v-account; sheets opened here carry .acc-sheet).
-// Spec: docs/CHANGES-2026-12-03.md §2 (+0.4 ground, 0.5 colour circle, 0.6 businesses, 0.9 unlock).
+// Spec: docs/CHANGES-2026-12-03.md §2 (+0.4 ground, 0.5 colour circle, 0.6 businesses, 0.9 unlock, 0.11 app PIN).
 //
 // Your businesses: every profile on this device (js/business.js), the active one marked with a gold edge. Tap a card to
 // switch (the shell's chip and sidebar follow; this view handles the switch itself, meta.remountOnBusiness: false).
@@ -12,7 +12,8 @@
 // Add another business → #welcome?add=1 (the Welcome builder's 3-choice setup).
 // Appearance: Language (the shared sheet), Background (colour circle, ground mode: the whole app ground changes live while
 // the finger moves; only the ground, gold and white stay), Night/Day tiles whose mini previews wear the chosen ground.
-// Security: unlock with Face ID / Touch ID / fingerprint (js/unlock.js), with the honest prototype note.
+// Security: the app PIN (js/pin.js; its sheets are js/lock.js: switch it on / off, Change PIN, Lock after, Forgot PIN?)
+// and unlock with Face ID / Touch ID / fingerprint (js/unlock.js), with the honest prototype note (CHANGES 0.9, 0.11).
 // The one orchestrated moment: About. When it scrolls in, the full logo wakes (the brain glows), the giant MEETCONROY
 // wordmark rises out of the band's edge with a metallic glint, and the Steven Scale Solutions credit settles in.
 // Delete my account: a calm, in-page confirmation (never alert/confirm). It's a demo, so nothing is deleted.
@@ -21,6 +22,8 @@ import { normHex } from '../color.js';
 import { getGround, setGround, applyGround, resetGround, groundColors, isCustom } from '../ground.js';
 import { getLang, langInfo, openLanguageSheet, t } from '../i18n.js';
 import { support, enable, disable, isEnabled, friendlyLabel, labelText } from '../unlock.js';
+import * as pin from '../pin.js';
+import { openPinOn, openPinOff, openPinChange, openForgot, pinEmailField } from '../lock.js';
 import { listMade } from '../made.js';
 import { schedulePurge, cancelPurge, purgeNow, sweepOrphans, runDuePurges } from '../purge.js';
 import { ask, lastError } from '../ai.js';
@@ -566,7 +569,7 @@ export async function mount(root, ctx) {
     }, { signal: ctx.signal });
   });
 
-  /* ================================================================ security: Face ID / fingerprint */
+  /* ================================================================ security: the app PIN + Face ID / fingerprint */
   const secEl = root.querySelector('[data-sec]');
   const label = friendlyLabel();                    // the same words as Welcome step 3 (js/unlock.js)
   const how = { 'Face ID': t('Open Meet Conroy with a glance.'), 'Touch ID': t('Open Meet Conroy with a touch.'), 'fingerprint or face unlock': t('Open Meet Conroy with a touch or a glance.'),
@@ -574,8 +577,39 @@ export async function mount(root, ctx) {
   secEl.innerHTML = `
     <div class="acc-sec-head">
       <p class="eyebrow">Security</p>
-      <h2 id="acc-sec-h">Faster sign-in</h2>
+      <h2 id="acc-sec-h">Your app lock</h2>
     </div>
+    <div class="acc-pin" data-pin-block>
+      <div class="acc-unlock">
+        <span class="icon-tile icon-tile--gold acc-unlock__ic">${icon('lock')}</span>
+        <span class="acc-unlock__t" id="acc-pin-t">App PIN</span>
+        <button class="switch" type="button" role="switch" aria-checked="${pin.isSet()}" aria-labelledby="acc-pin-t" aria-describedby="acc-pin-s" data-pin-switch><span class="switch__track"></span></button>
+      </div>
+      <p class="acc-sub acc-unlock__s" id="acc-pin-s" data-pin-sub></p>
+      <div class="acc-pin__more" data-pin-more hidden>
+        <form class="acc-pin__email" data-pin-email novalidate hidden>
+          ${pinEmailField('acc-pin-email')}
+          <p class="pin__msg" role="status" aria-live="polite"></p>
+          <button class="btn btn--solid" type="submit">Save</button>
+        </form>
+        <ul class="acc-list acc-pin__rows" role="list">
+          <li><button class="list-row" type="button" data-pin-change><span class="icon-tile">${icon('edit')}</span>
+            <span class="list-row__body"><span class="list-row__title">Change PIN</span><span class="list-row__sub">Your current PIN first</span></span>
+            <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button></li>
+          <li><button class="list-row" type="button" data-pin-forgot><span class="icon-tile">${icon('mail')}</span>
+            <span class="list-row__body"><span class="list-row__title">Forgot PIN?</span><span class="list-row__sub" data-pin-mail translate="no"></span></span>
+            <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button></li>
+        </ul>
+        <div class="acc-pin__after">
+          <p class="label" id="acc-pin-after">Lock after</p>
+          <div class="chips" role="radiogroup" aria-labelledby="acc-pin-after" aria-describedby="acc-pin-after-s" data-pin-after>
+            ${pin.LOCK_AFTER.map(o => `<button class="chip" type="button" role="radio" data-ms="${o.ms}" aria-checked="false">${esc({ 0: t('Immediately'), 60000: t('After 1 minute'), 300000: t('After 5 minutes'), 900000: t('After 15 minutes') }[o.ms] || o.label)}</button>`).join('')}
+          </div>
+          <p class="acc-sub" id="acc-pin-after-s">How long the app can sit in the background before it asks for your PIN again.</p>
+        </div>
+      </div>
+    </div>
+    <div class="acc-face" data-face>
     <div class="acc-unlock">
       <span class="icon-tile icon-tile--gold acc-unlock__ic">${icon(label === 'Face ID' ? 'face-id' : 'fingerprint')}</span>
       <span class="acc-unlock__t" id="acc-unlock-t">${esc(t('Unlock with {label}', { label: labelText(label) }))}</span>
@@ -583,7 +617,8 @@ export async function mount(root, ctx) {
     </div>
     <p class="acc-sub acc-unlock__s" id="acc-unlock-s" data-unlock-sub>${esc(how)}</p>
     <p class="acc-unlock__msg" role="status" aria-live="polite" data-unlock-msg></p>
-    <p class="acc-honest">${icon('info')}<span>Prototype: your passkey is checked on this device only. The real app checks it on the server, and the iPhone and Android apps use the phone's own Face ID or fingerprint.</span></p>`;
+    </div>
+    <p class="acc-honest">${icon('info')}<span>Prototype: your PIN and passkey are checked on this device only. The real app checks them on the server, and the iPhone and Android apps use the phone's own Face ID or fingerprint.</span></p>`;
   const sw = secEl.querySelector('[data-unlock]'), msg = secEl.querySelector('[data-unlock-msg]'), subEl = secEl.querySelector('[data-unlock-sub]');
   let sup = null;
   const paintUnlock = () => {
@@ -591,7 +626,7 @@ export async function mount(root, ctx) {
     sw.setAttribute('aria-checked', on);
     const blocked = sup && !sup.available && !on;
     sw.setAttribute('aria-disabled', blocked ? 'true' : 'false');
-    secEl.classList.toggle('is-blocked', !!blocked);
+    secEl.querySelector('[data-face]').classList.toggle('is-blocked', !!blocked);
     subEl.textContent = blocked ? t(sup.message) : on ? t('On. You\'ll see it each time you open the app.') : how;
   };
   support().then(r => { sup = r; if (root.isConnected) paintUnlock(); }).catch(() => {});
@@ -612,6 +647,68 @@ export async function mount(root, ctx) {
     else msg.textContent = t(r.message);
     paintUnlock();
   }, { signal: ctx.signal });
+
+  /* the app PIN (CHANGES 0.11): on / off (off needs the current PIN), Change PIN, Lock after, Forgot PIN? */
+  const pinBlock = secEl.querySelector('[data-pin-block]'), pinSw = secEl.querySelector('[data-pin-switch]'), pinSub = secEl.querySelector('[data-pin-sub]');
+  const pinMore = secEl.querySelector('[data-pin-more]'), pinMail = secEl.querySelector('[data-pin-mail]'), afterChips = [...secEl.querySelectorAll('[data-pin-after] .chip')];
+  const pinEmail = secEl.querySelector('[data-pin-email]');
+  const paintPin = () => {
+    const st = pin.state();
+    pinSw.setAttribute('aria-checked', String(st.on));
+    const blocked = !st.available && !st.on;
+    pinSw.setAttribute('aria-disabled', blocked ? 'true' : 'false');
+    pinBlock.classList.toggle('is-blocked', blocked);
+    pinSub.textContent = blocked ? t(pin.UNAVAILABLE_MESSAGE)
+      : st.on ? t('On. Asked each time the app opens, and after the app has been in the background.') : t('Six digits you type each time you open the app.');
+    pinMore.hidden = !st.on;
+    const m = pin.masked();
+    pinMail.textContent = m ? t('We’ll email a code to {email}', { email: m }) : t('Change it with a code by email');
+    // no email for PIN resets yet, or still the sample's demo address now that the person has their own business: ask
+    pinEmail.hidden = !st.on || !pin.needsOwnEmail();
+    afterChips.forEach(c => { const on = Number(c.dataset.ms) === st.lockAfter; c.setAttribute('aria-checked', String(on)); c.tabIndex = on ? 0 : -1; });
+  };
+  paintPin();
+  document.addEventListener('mc:pin', paintPin, { signal: ctx.signal });
+  document.addEventListener('mc:business', paintPin, { signal: ctx.signal });   // a new own business: ask for the person's email
+  pinSw.addEventListener('click', async () => {
+    if (pinSw.getAttribute('aria-busy') === 'true') return;
+    if (pinSw.getAttribute('aria-disabled') === 'true') {
+      ui.announce(t(pin.UNAVAILABLE_MESSAGE));
+      pinSub.classList.remove('is-flash'); void pinSub.offsetWidth; pinSub.classList.add('is-flash');
+      return;
+    }
+    pinSw.setAttribute('aria-busy', 'true');
+    await (pin.isSet() ? openPinOff() : openPinOn());
+    pinSw.removeAttribute('aria-busy');
+    if (root.isConnected) paintPin();
+  }, { signal: ctx.signal });
+  pinEmail.addEventListener('submit', e => {
+    e.preventDefault();
+    const input = pinEmail.querySelector('input'), m = pinEmail.querySelector('.pin__msg');
+    if (!pin.setEmail(input.value)) { m.textContent = t('Type an email like name@example.com.'); m.dataset.tone = 'bad'; input.focus(); return; }
+    m.textContent = ''; delete m.dataset.tone; input.value = '';
+    paintPin();
+    ui.toast(t('Saved'), { tone: 'success', icon: 'check' });
+    secEl.querySelector('[data-pin-forgot]').focus({ preventScroll: true });   // the row now names where the code goes
+  }, { signal: ctx.signal });
+  secEl.querySelector('[data-pin-change]').addEventListener('click', () => openPinChange().then(() => root.isConnected && paintPin()), { signal: ctx.signal });
+  secEl.querySelector('[data-pin-forgot]').addEventListener('click', async () => {
+    const changed = await openForgot();
+    if (changed) ui.toast(t('PIN changed.'), { tone: 'success', icon: 'lock' });
+  }, { signal: ctx.signal });
+  const pickAfter = c => {
+    // the chip's own state shows it; screen readers hear it (no toast, which would lie over the next sheet's keys)
+    if (pin.setLockAfter(Number(c.dataset.ms))) { paintPin(); ui.announce(t('Lock after: {when}', { when: c.textContent.trim() })); }
+  };
+  afterChips.forEach((c, i) => {
+    c.addEventListener('click', () => pickAfter(c), { signal: ctx.signal });
+    c.addEventListener('keydown', e => {
+      const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!k) return;
+      e.preventDefault();
+      const dir = getComputedStyle(c).direction === 'rtl' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') ? -k : k;
+      const n = afterChips[(i + dir + afterChips.length) % afterChips.length]; n.focus(); pickAfter(n);
+    }, { signal: ctx.signal });
+  });
 
   /* ================================================================ your data */
   const dataEl = root.querySelector('[data-datalist]');

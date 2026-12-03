@@ -58,6 +58,7 @@ body.day{ /* Day theme, chosen in Account */
   --success-soft:rgba(61,220,151,.13);
   --warn:#F2C46B; --warn-soft:rgba(242,196,107,.13);
   --danger-soft:rgba(255,107,107,.13);
+  --danger-text:#FF9C9C;                           /* red words (a wrong PIN): AA on every ground and on the lock's glow */
   --focus:#F3D58C;
   /* shell geometry */
   --topbar-h:60px; --tabbar-h:68px; --sidebar-w:268px;
@@ -92,6 +93,6 @@ body.day{
   --violet-soft:rgba(106,27,154,.09);
   --success:#0F6B41; --success-soft:rgba(15,107,65,.10);   /* 5.2:1 on the Day ground #F7F5F0 (AA for 13px text) */
   --warn:#8A5300; --warn-soft:rgba(242,169,59,.16);
-  --danger:#B42318; --danger-soft:rgba(180,35,24,.09);
+  --danger:#B42318; --danger-soft:rgba(180,35,24,.09); --danger-text:#B42318;
   --focus:#8A5F2E;
 }

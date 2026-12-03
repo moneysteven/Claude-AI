@@ -235,6 +235,17 @@ body.day .v-welcome .wl-match__said{color:var(--gold-text)}
 .v-welcome .wl-unlock .switch[aria-disabled="true"]{cursor:default}
 .v-welcome .wl-unlock .switch[aria-disabled="true"] .switch__track{opacity:.5}
 
+/* ---------------------------------------------------------------- 3 · one more thing: the app PIN (the pad is js/lock.js, css/components.css .pin) */
+.v-welcome .wl-pin{display:flex;flex-direction:column;align-items:center;width:100%;max-width:420px;padding:18px 12px 14px;border-radius:24px;
+  border:1px solid var(--line-strong);background:var(--char-2)}
+.v-welcome .wl-pin__note{display:flex;gap:10px;align-items:flex-start;margin:0;color:var(--muted);font-size:.9688rem;line-height:1.5;text-align:start}
+.v-welcome .wl-pin__note svg{flex:none;margin-top:2px;color:var(--gold-text)}
+.v-welcome .wl-pin__email{display:flex;flex-direction:column;gap:14px;width:100%;padding:4px 6px}
+.v-welcome .wl-pin__ok{display:flex;align-items:center;gap:8px;margin:0;font-weight:800;color:var(--text)}
+.v-welcome .wl-pin__ok svg{flex:none;color:var(--success)}
+.v-welcome .wl-pin__email .pin__msg:empty{display:none}
+.v-welcome .wl-pin__email .pin__msg{min-height:0;text-align:start;max-width:none}
+
 /* ---------------------------------------------------------------- the main action, in thumb reach */
 .v-welcome .wl__foot{position:sticky;bottom:0;z-index:2;display:flex;gap:10px;margin:0 calc(var(--pad) * -1);padding:18px var(--pad) calc(16px + var(--safe-b));
   background:linear-gradient(to bottom,transparent,var(--ink) 34%)}
@@ -244,6 +255,16 @@ body.day .v-welcome .wl-match__said{color:var(--gold-text)}
 .v-welcome .wl--solo .wl__foot{justify-content:flex-start}
 /* keyboard focus and find-in-page never land under the pinned buttons */
 @media (max-width:639px){html:has(.v-welcome .wl){scroll-padding-block-end:calc(112px + var(--safe-b, 0px))}}
+.v-welcome .wl__next[aria-busy="true"]{opacity:.72;pointer-events:none}   /* "Let’s go" while the PIN is saved (the hash takes a moment) */
+/* the PIN pad never sits under a pinned bar: while only "Back" shows, the foot follows the pad instead of floating over it */
+.v-welcome .wl.wl--solo[data-panel="pin"] .wl__foot{position:static;background:none;padding-top:14px}
+/* short phones (360 × 640, 375 × 667): a smaller title, and the sub-line kept for screen readers only, so the whole pad fits */
+@media (max-width:639px) and (max-height:760px){
+  .v-welcome .wl__panel[data-panel="pin"]{gap:10px}
+  .v-welcome .wl__panel[data-panel="pin"] .wl__title--sm{font-size:clamp(1.6rem,7.6vw,2.2rem)}
+  .v-welcome .wl__panel[data-panel="pin"] .wl__lede{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .v-welcome .wl-pin{padding:12px 10px 10px}
+}
 
 /* ---------------------------------------------------------------- tablets: the story sits in the middle of the screen */
 @media (min-width:640px) and (max-width:1023px){

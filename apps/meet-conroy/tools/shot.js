@@ -1,5 +1,5 @@
 // usage: node tools/shot.js <route|page.html> [widths=375,1440] [outDir=qa/shots] [--day] [--launch] [--wait=ms] [--viewport]
-//          [--biz=sample|running|starting|exploring] [--lang=<code>] [--ground=<h>,<c>] [--theme=day|night]
+//          [--biz=sample|running|starting|exploring] [--lang=<code>] [--ground=<h>,<c>] [--theme=day|night] [--pin]
 //   e.g. node tools/shot.js home            node tools/shot.js library 375          node tools/shot.js docs/kit.html
 //        node tools/shot.js home 375 --biz=starting      node tools/shot.js home 375,1440 --lang=ar --ground=190,.8
 // Serves apps/meet-conroy on an open local port, marks the launch + welcome as seen, opens #<route>, waits for fonts
@@ -9,6 +9,8 @@
 //   --biz=…     the active business: the sample salon (default) or a realistic starter (tools/fixtures.js)
 //   --lang=…    the app language (js/i18n.js LANGS; 'ar' is right to left)
 //   --ground=h,c  the ground colour (hue 0-359, richness 0-1; ground.js), applied before first paint like the real app
+//   --pin       the app PIN is on (246813, tools/fixtures.js pinRecord) and this is a new app session: the shot is the lock
+//               screen (CHANGES 0.11); implies --viewport
 // Exit code 1 if the page logged errors. Builders: LOOK at your screenshots (Read the PNGs).
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -28,7 +30,8 @@ const day = flags.has('--day') || opt('--theme') === 'day';
 const bizKind = opt('--biz') || 'sample';
 const lang = opt('--lang') || '';
 const groundArg = opt('--ground') || '';
-const tag = [bizKind !== 'sample' && bizKind, lang && lang !== 'en' && lang, groundArg && 'g' + groundArg.replace(/[^0-9.]+/g, '_'), day && 'day'].filter(Boolean).join('-');
+const pinOn = flags.has('--pin');
+const tag = [bizKind !== 'sample' && bizKind, lang && lang !== 'en' && lang, groundArg && 'g' + groundArg.replace(/[^0-9.]+/g, '_'), day && 'day', pinOn && 'lock'].filter(Boolean).join('-');
 fs.mkdirSync(outDir, { recursive: true });
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
@@ -45,8 +48,10 @@ const server = http.createServer((req, res) => {
 });
 
 (async () => {
-  const { bizStore } = require('./fixtures.js');
+  const { bizStore, pinRecord } = require('./fixtures.js');
   const bizValue = bizStore(bizKind);
+  const pinValue = pinOn ? pinRecord('246813', { email: 'owner@example.com' }) : null;
+  const viewportOnly = flags.has('--viewport') || pinOn;
   let groundValue = null;
   if (groundArg) {
     const [h, c] = groundArg.split(',').map(Number);
@@ -62,14 +67,15 @@ const server = http.createServer((req, res) => {
     const h = w < 768 ? 812 : w < 1200 ? 1024 : 900;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: w < 768 ? 2 : 1, hasTouch: w < 768, isMobile: w < 768 });
     const page = await ctx.newPage();
-    await page.addInitScript(({ launch, day, bizValue, groundValue, langValue }) => {
+    await page.addInitScript(({ launch, day, bizValue, groundValue, langValue, pinValue }) => {
       try {
         if (!launch) sessionStorage.setItem('mc-launch-seen', '1'); localStorage.setItem('mc-welcomed', 'true'); if (day) localStorage.setItem('mc-theme', '"day"');
         if (bizValue) localStorage.setItem('mc-businesses', bizValue);
         if (groundValue) localStorage.setItem('mc-ground', groundValue);
         if (langValue) localStorage.setItem('mc-lang', langValue);
+        if (pinValue) { localStorage.setItem('mc-pin', pinValue); sessionStorage.removeItem('mc-pin-open'); }   // a new app session: the lock
       } catch (e) {}
-    }, { launch: flags.has('--launch'), day, bizValue, groundValue, langValue });
+    }, { launch: flags.has('--launch'), day, bizValue, groundValue, langValue, pinValue });
     page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') problems.push(`[${w}] console.${m.type()}: ${m.text()}`); });
     page.on('pageerror', e => problems.push(`[${w}] js error: ${e.message}`));
     page.on('requestfailed', r => { if (r.url().startsWith(base)) problems.push(`[${w}] failed: ${r.url().replace(base, '/')} ${r.failure()?.errorText || ''}`); });
@@ -78,7 +84,8 @@ const server = http.createServer((req, res) => {
     await page.evaluate(() => document.fonts.ready);
     if (!isPage) await page.waitForFunction(id => { const v = document.querySelector(`#view > [data-view="${id}"]`); return v && !v.hasAttribute('aria-busy'); }, route.split('?')[0].split('/')[0], { timeout: 10000 })
       .catch(() => problems.push(`[${w}] view #${route} did not finish mounting within 10s`));
-    if (!flags.has('--viewport')) {   // trigger scroll reveals, then come back up
+    if (pinOn) await page.waitForSelector('#lock .pin', { timeout: 10000 }).catch(() => problems.push(`[${w}] the lock screen did not show`));
+    if (!viewportOnly) {   // trigger scroll reveals, then come back up
       const total = await page.evaluate(() => document.documentElement.scrollHeight);
       for (let y = 0; y < total; y += h / 2) { await page.evaluate(v => window.scrollTo(0, v), y); await page.waitForTimeout(90); }
       await page.evaluate(() => window.scrollTo(0, 0));
@@ -87,7 +94,7 @@ const server = http.createServer((req, res) => {
     const sw = await page.evaluate(() => document.documentElement.scrollWidth);
     if (sw > w + 1) problems.push(`[${w}] horizontal overflow: page is ${sw}px wide`);
     const file = path.join(outDir, `${shotName}-${w}${tag ? '-' + tag : ''}.png`);
-    await page.screenshot({ path: file, fullPage: !flags.has('--viewport') });
+    await page.screenshot({ path: file, fullPage: !viewportOnly });
     console.log('saved', path.relative(process.cwd(), file));
     await ctx.close();
   }

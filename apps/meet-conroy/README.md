@@ -49,6 +49,7 @@ jsQR to check they scan) are made on the phone; those libraries are in `vendor/`
 | Languages (20) | `js/i18n.js`; one dictionary per language in `js/i18n/<code>.js` (see "Check it") |
 | The background colour a person picks | `js/ground.js` (with the colour circle, `js/color-wheel.js`) |
 | Face ID / fingerprint unlock | `js/unlock.js` |
+| The app PIN (asked each time the app opens; "Forgot PIN?" changes it with a code by email) and the lock screen | `js/pin.js`, `js/lock.js` |
 
 ### Swap the media
 
@@ -63,11 +64,13 @@ jsQR to check they scan) are made on the phone; those libraries are in `vendor/`
 ```bash
 node tools/qa.js          # every route at 375, 768 and 1440 px; must end with "QA: no problems found"
 node tools/shot.js home   # one screenshot
+node tools/shot.js home 375,1440 --pin   # the lock screen (the app PIN on, a new session)
 ```
 
 QA checks the console, sideways scroll, alt text, button names, 44 px tap targets, the launch, that every
 Download button gives a real, non-empty file, the word rule (never "free"), tap-to-screen speed, the background
-colours' contrast, onboarding, Account, Arabic (right to left), Face ID / fingerprint, QR codes that scan, the
+colours' contrast, onboarding, Account, Arabic (right to left), Face ID / fingerprint, the app PIN (the lock,
+wrong tries and waits, "Forgot PIN?" by email), QR codes that scan, the
 Business Card, the Storefront and the dictionaries. A full run takes about 15 minutes. Screenshots go to `qa/`
 (not committed).
 
@@ -105,7 +108,7 @@ the manifest or the service worker) and prints the `files` map. Publish it as a 
 index.html  manifest.webmanifest  sw.js
 css/        tokens, base, components, views/<route>.css
 js/         app (router), ui, orb, launch, downloads, data, icons, business, brain, ai, house-style, i18n (+ i18n/<code>.js),
-            ground, color, color-wheel, made, purge, qr-art, qr-loader, unlock, views/<route>.js
+            ground, color, color-wheel, made, purge, qr-art, qr-loader, unlock, pin, lock, views/<route>.js
 vendor/     jspdf, jszip, qrcode-generator, jsqr (with licences)
 assets/     brand/, icons/, img/, video/
 content/    app.json, house-style.md (the Studio style prompt), strings.en.json (every English UI string)

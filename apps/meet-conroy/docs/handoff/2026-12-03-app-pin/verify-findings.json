@@ -1,0 +1,440 @@
+{
+ "verify:security": {
+  "findings": [
+   {
+    "id": "SEC-1",
+    "severity": "must",
+    "what": "Deep links open a dialog BEHIND the lock that is not inert and takes focus. Keyboard and screen-reader users can then read Conroy's past chats and download business files while the lock is on screen. The PIN, typed into the lock, lands in a hidden search box. Two links do it: #conroy?past=1 opens the 'Past conversations' sheet, and #library?item=<id> opens the Library viewer (inserted into body before #sheet-root). It happens when the hash is changed and also when the app is OPENED on such a link (bookmark, shared link, notification). Related leaks with the same root cause: (a) background announcements reach screen readers through ui.announce's body-level live region; #conroy?voice=1 announces 'Listening. This preview has no microphone…' while locked. (b) After unlocking, the leftover sheets stay open, one per visit, and #app is un-inerted behind them.",
+    "evidence": "Run from /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-security/.\n(1) t1-escape.log at 375 and 1440: after location.hash='#conroy?past=1', focus moves to INPUT.input--pill in the 'Past conversations' sheet (z 200, not inert). Tab cycles through 3 past-chat rows and Close. After '#library?item=promo-silk-press', focus is on lib-viewer__close and Tab reaches 'Download PNG'.\n(2) t1b-deeplink.log, test B: keyboard only, while locked: Tab → 'Download PNG' → Enter opens the 'Save a copy' sheet behind the lock → 'Save to this device' → Enter. The browser saved silk-press-sunday-promo.png, and the lock was still showing: shots/t1b-B-375-after-download.png.\n(3) Test C: Tab to a chat row → Enter. The thread messages ('Conroy, mi need a post fi tell people seh wi open Sunday now.' …, 'Your price list says J$4,500…') are exposed to assistive tech, with 'Download TXT/PDF' buttons: t1b-C-aria.txt.\n(4) Test A at 1440: typing 582739 right after the deep link puts it into the hidden search box (value \"582739\"). The lock dots stay at '0 of 6' and the person cannot unlock by keyboard: shots/t1b-A-1440-after-typing.png.\n(5) t1c-bootlink.log: opening the app directly on #conroy?past=1 or #library?item=promo-silk-press fails the same way, with or without the launch.\n(6) t10-sr.log: the body live region says 'Listening…' while locked.",
+    "fix": "Fix it in three layers.\n1) Gate deep-link side effects on the lock, in js/app.js. Keep the promise showLock returns, e.g. `let gate = showLock({ launch: launched }); watchBackground(() => { gate = showLock(); });`. In makeCtx pass `launch: Promise.all([launched, gate]).then(() => {})`, so views that already wait on ctx.launch (conroy voice/past) wait until the person is in. In js/views/library.js (~line 1108), always defer the deep-link open with `ctx.launch.then(() => requestAnimationFrame(open))`; drop the immediate rAF branch.\n2) Defence in depth in js/lock.js mountLock. While the lock is up:\n- Run hold() on a MutationObserver over document.body and #sheet-root (childList).\n- Widen hold() to every body child except #lock, #launch, #sheet-root and scripts, plus every #sheet-root > .sheet-layer without .pin-sheet--top. That covers .lib-viewer, .cw-pop-layer and the ui.announce live region.\n- Add `document.addEventListener('focusin', e => { if (!el.contains(e.target) && !e.target.closest('.pin-sheet--top') && !R.classList.contains('launch-on')) el.focus({ preventScroll: true }); }, true)`.\n- Remove both in finish().\n3) Route lock.js's own announcement ('PIN changed. You're in.') through the lock's or pad's live region, or call announce after finish(), so it is not lost while the global live region is held. On finish, leave #app inert while any .sheet-layer is still open.\nAdd a qa.js 'pin' check: with the lock up, open #conroy?past=1 and #library?item=…; document.activeElement must stay inside #lock, and nothing outside #lock may be focusable or un-inert.",
+    "files": [
+     "js/app.js",
+     "js/lock.js",
+     "js/views/library.js",
+     "js/views/conroy.js",
+     "js/ui.js",
+     "tools/qa.js"
+    ],
+    "repro": "Open http://localhost:<port>/#home with a PIN set (fixtures.pinRecord) and stay at the lock. Change the URL to #library?item=promo-silk-press, press Tab twice, then Enter, Tab and Enter: a PNG downloads while the lock is up. Or open #conroy?past=1 and use a screen reader or Tab to read the past chats. Scripts: t1b-deeplink.js, t1c-bootlink.js."
+   },
+   {
+    "id": "SEC-2",
+    "severity": "should",
+    "what": "Setting the phone's clock back gets past 'Lock after'. pin.needsLock() locks only when `Date.now() - bg >= lockAfter`. If the device clock is set earlier than the moment the app went to the background, the elapsed time is negative, the app never locks, and watchBackground deletes the background time. Someone holding an unlocked phone can open the app hours later with no PIN by setting the date to yesterday, with no devtools. 'Immediately' is not affected (it locks on hide).",
+    "evidence": "t9-clockbg.log: Lock after 1 minute; unlocked; app hidden; page.clock +2 h; system date set to yesterday; app visible → lock false. Screenshot shots/t9-clock-back-bg.png shows Home fully open. t4c-reload.log (clock-back-in-background) shows the same with the hide time 1 h 'ahead'.",
+    "fix": "In js/pin.js:\n- needsLock(): fail closed when time runs backwards: `const gone = Date.now() - bg; if (bg && (gone >= getLockAfter() || gone < 0)) { closeSession(); return true; }`.\n- watchBackground: keep a monotonic in-page measure as well. On hide, store `hiddenPerf = performance.now()` in a module variable. On show, use `Math.max(Date.now() - bg, performance.now() - hiddenPerf)` while the same document is alive.\nAdd a qa.js case that sets the clock back while hidden.",
+    "files": [
+     "js/pin.js",
+     "tools/qa.js"
+    ],
+    "repro": "t9-clockbg.js, part A."
+   },
+   {
+    "id": "SEC-3",
+    "severity": "should",
+    "what": "A successful Face ID / fingerprint unlock does not clear the wrong-PIN count or the running wait; only a right PIN does. The owner who just proved who they are gets the leftover penalty next time: the lock opens on 'Too many tries. Try again in 30 seconds.' and the count keeps climbing. At 19 wrong, one slip after a Face ID unlock blocks the pad, and only the email reset gets them in.",
+    "evidence": "t6-misc.log (faceid-during-wait, faceid-clears-count), with a virtual WebAuthn authenticator: 5 wrong PINs → 30 s wait → the Face ID key opens the app. Afterwards mc-pin still has fails 5 and waitUntil +29 s. On the next open the lock is still waiting ('Too many tries. Try again in 30 seconds.').",
+    "fix": "Add `export function clearTries()` to js/pin.js: if the record has fails or waitUntil, write fails 0 and waitUntil 0. Call it in js/lock.js pinLock's onBio success path before done(), and in faceLock's done(), so any successful unlock through the same lock resets the count, exactly as verify() does for a right PIN. Keep the rule that Face ID is hidden once blocked (fails ≥ 20).",
+    "files": [
+     "js/pin.js",
+     "js/lock.js"
+    ],
+    "repro": "t6-misc.js, part B."
+   },
+   {
+    "id": "SEC-4",
+    "severity": "should",
+    "what": "A reload in the middle of 'Forgot PIN?', after 'Email me a code', loses the Preview inbox for up to 30 s. lastPreview is page memory. After the reload, 'Email me a code' gets 'too-soon' and the flow lands on 'Check your email' with no inbox card, with 'Send it again' disabled (0:27) and no explanation. In the preview the code exists nowhere else, so the person (often a blocked one) is stuck.",
+    "evidence": "t3-forgot.log (reload-mid-forgot): Forgot reopens on 'Change your PIN by email'. 'Email me a code' then shows 'Check your email', preview inbox shown false, 'Send it again' disabled (0:27). Screenshots: shots/t3-reload-1-ask.png and shots/t3-reload-2-code-no-preview.png.",
+    "fix": "In js/lock.js openForgot code(): when a code is pending (p) but there is no preview on this page, render a preview-labelled note in place of the inbox card. Suggested text: 'Preview: the email shown before the page reloaded can't be shown again. Tap \"Send it again\" for a new one.' Make it a literal in the template so the extractor collects it, and keep the live countdown. Do not keep the code in sessionStorage or localStorage (it must stay hashed). Optionally allow an immediate prototype-only resend in that case, e.g. pin.sendCode({ lostPreview: true }) skipping RESEND_AFTER once.",
+    "files": [
+     "js/lock.js",
+     "js/pin.js"
+    ],
+    "repro": "t3-forgot.js: blocked lock → Forgot PIN? → Email me a code → reload → Forgot PIN? → Email me a code."
+   },
+   {
+    "id": "SEC-5",
+    "severity": "nice",
+    "what": "Waits follow the device's wall clock. Setting the clock back 1 h during the 30 s wait turns it into 'Try again in 61 minutes' (countdown 60:30). In-session, the message keeps saying '30 seconds' while the clock shows 60:30. Setting the clock forward skips the 15-minute wait at once. The 20-try block still caps guesses, so the risk is low, but the back case is a self-inflicted lockout and the screen contradicts itself.",
+    "evidence": "t2b-tries.log: clock-back-30s gives 'Too many tries. Try again in 30 seconds.' with 60:30 on screen, and after reopening 'Try again in 61 minutes.' (wait 3627 s), shots/t2b-clock-back.png. clock-forward-15min: system time +16 min → 'You can try again now.'.",
+    "fix": "In js/pin.js, also store the wait length (or waitStart) with waitUntil. In tries(), clamp the remaining time to the step's own length: if `waitUntil - now > length || now < waitStart`, rewrite `waitUntil = now + length`. In lock.js pad.wait, count down with performance.now() inside the session, so a forward jump while the lock is showing does not end the wait. The honest note already says the real app checks on the server.",
+    "files": [
+     "js/pin.js",
+     "js/lock.js"
+    ],
+    "repro": "t2b-tries.js, parts B and C."
+   },
+   {
+    "id": "SEC-6",
+    "severity": "nice",
+    "what": "Wrong tries made at the same moment in two tabs lose an update. verify() reads, derives with PBKDF2 (~100–200 ms), re-reads and writes. Two tabs that both read fails=4 both write 5, so two wrong PINs count as one. checkCode has the same read-modify-write. Exploiting it needs automation, but the count is meant to be exact.",
+    "evidence": "t4-background.log, two-tabs-simultaneous: two wrong PINs typed at the same moment in two tabs give fails 5 (expected 6). Alternating tabs is correct (fails 4, '1 try left').",
+    "fix": "In js/pin.js, wrap the read-modify-write parts of verify(), checkCode() and sendCode() in `navigator.locks.request('mc-pin', async () => …)` where navigator.locks exists. Fall back to the current code elsewhere.",
+    "files": [
+     "js/pin.js"
+    ],
+    "repro": "t4-background.js, last block."
+   },
+   {
+    "id": "SEC-7",
+    "severity": "nice",
+    "what": "With Lock after = Immediately, if the app goes to the background during the 420 ms unlock fade, no lock is mounted while it is hidden. showLock() returns the still-pending `current`, which then resolves and is cleared. The app switcher can then show the business, which 'Immediately' promises to prevent. The lock does come back on return, because the session flag was cleared.",
+    "evidence": "t4-background.log, fade-race: PIN accepted, then the app hidden during the fade → lock while hidden false, mc-pin-open null; back → lock true. Screenshot shots/t4-race-hidden.png.",
+    "fix": "In js/lock.js showLock: `if (current) return current.then(ok => (pin.isSet() && pin.needsLock() ? showLock() : ok));`. Or have done()/finish() re-check pin.needsLock() after the fade and mount again.",
+    "files": [
+     "js/lock.js"
+    ],
+    "repro": "t4-background.js, Immediately block."
+   },
+   {
+    "id": "SEC-8",
+    "severity": "nice",
+    "what": "If the PIN is switched on while only the sample exists, the sample account's made-up email (tasha@tashas-salon.example) is stored as the reset email. After the person adds their own business, Account and 'Forgot PIN?' still say the code goes to t•••••@tashas-salon.example, and they are never asked for their own email. The spec says the PIN setup asks 'Your email, for PIN resets' when the prototype has no email for the person.",
+    "evidence": "t9-clockbg.log, reset-email-after-own-business: no email was asked, the stored email is 'tasha@tashas-salon.example', and after business.add() Account shows 'We'll email a code to t•••••@tashas-salon.example' while person() is now {name:'Kim', email:'', sample:false}.",
+    "fix": "In js/pin.js set(), do not persist accountEmail() into rec.email. Store only an email the person typed, and let email() fall back to accountEmail() at read time, so it becomes '' once a non-sample business exists. Then show the Account row 'Your email, for PIN resets' (pinEmailField) when pin.isSet() && !pin.email(), and have the lock's Forgot sheet offer it.",
+    "files": [
+     "js/pin.js",
+     "js/views/account.js",
+     "js/lock.js"
+    ],
+    "repro": "t9-clockbg.js, part B."
+   },
+   {
+    "id": "SEC-9",
+    "severity": "nice",
+    "what": "When sessionStorage throws but localStorage works (an unusual browser setting), the app never remembers that the session is open. The PIN lock comes back after every app switch, even a 1-second one, and the launch plays on every load. The person is not locked out.",
+    "evidence": "t6d-ss.log: right PIN opens true; a 1-second trip away → locked again true. t6c-ss.log: launch-on on every load.",
+    "fix": "In js/pin.js, keep an in-memory fallback for OPEN and BG (e.g. `const mem = {}` used by sGet/sSet/sDel when ss() is null or throws).",
+    "files": [
+     "js/pin.js"
+    ],
+    "repro": "t6-misc.js, block A2, with the launch wait from t6d-ss.js."
+   }
+  ],
+  "checked_ok": [
+   "Fresh session (375 and 1440): the lock shows before the app; #app, #tabbar and #fab-mic are inert and visibility:hidden (t1-escape.log)",
+   "Esc ×3 does not dismiss the lock; Tab/Shift-Tab ×40 never leaves it (375, 1440)",
+   "Taps where the tab bar, top bar, avatar and sidebar are all hit the lock; the route does not change",
+   "Browser back/forward, and hash changes to #account, #conroy, #welcome, #welcome?add=1, #my-data and #conroy?voice=1: the lock stays and focus stays inside (deep links that open dialogs are SEC-1)",
+   "Print (print media → PDF) shows only the lock, with no view text; Ctrl+A / Ctrl+C copies only the lock's own text (t8-copyprint.log)",
+   "Rotate/resize while locked in Arabic (375x812, 812x375, 667x375, 1440x900, 320x568): the lock covers the screen, the app stays hidden, the pad and dots stay LTR (1-2-3 left to right), and 'Forgot PIN?' is reachable (the lock scrolls in landscape)",
+   "Reduced motion: a wrong PIN plays no shake (animation none) and shows the message",
+   "Tries count down 4/3/2/1 → 30 s wait with a live 0:30 countdown; 6–9 → 4..1, then 5 min (5:00); 11–14 → 4..1, then 15 min (15:00); 16–19 → 4..1; the 20th → blocked, 'Tap “Forgot PIN?”…'. Keys are aria-disabled during waits and the block (t2-tries.log first part, t2b-tries.log)",
+   "The right PIN is refused during a wait and when blocked, with the count unchanged. Waits and the block survive a reload (and 2 days later). 'Forgot PIN?' still works when blocked. Wrong tries erase nothing (hash and businesses kept)",
+   "12 digits typed with no delay → exactly one check (fails +1). Taps during 'Checking…' are ignored. 'Checking…' shows at once; the PBKDF2 check took ~110 ms",
+   "Weak PINs are refused with the reason in Account on, Change PIN and the Forgot new-PIN step: 111111, 222222, 000000, 123456, 654321, 012345, 901234, 345678, 876543. A mismatch on 'Type it again' restarts",
+   "Forgot: masked email (o•••••@example.com); 6 code boxes; 'Send it again' disabled 0:30, then enabled; a new code kills the old one; 5 wrong codes → 'Too many wrong codes. Send a new one.' with boxes disabled, and the preview's 'Change my PIN' is refused too; pasting '356 935' into box 3 works",
+   "Forgot: single use (a code used, then the sheet closed at 'Choose a new PIN' → reopening needs a new code; checkCode → 'used'); still valid at 14:58, 'That code has run out' at 15:01; the 15-minute window after a good code ends with 'That took too long. Send a new code.'",
+   "Forgot: the reset sets fails 0 and waitUntil 0, removes the reset record, opens the app and shows 'PIN changed. You're in.'",
+   "Account › Security: turning off — Esc keeps it on; a wrong PIN is counted (shared count) and keeps it on; the right PIN turns it off and removes mc-pin",
+   "Account: turning on asks 'Your email, for PIN resets' for an own business and rejects 'not-an-email'. Change PIN needs the current PIN (wrong ones counted); afterwards the old PIN fails and the new one works",
+   "After the whole journey, the PIN digits (old and new) are not in localStorage, sessionStorage, IndexedDB, the console, document outerHTML or any input value (t5-account.log). The SEC-1 hidden-search case is the exception",
+   "Download all my data ZIP (27 files, unzipped): no PIN, no hash, no salt, no 'mc-pin', no 'PBKDF2', no reset email",
+   "Remove business — Keep everything, then Delete everything plus the purge after a reload: mc-pin is byte-identical",
+   "Storage fully blocked (private-mode style): no lock; pin.available() false; set() → 'storage'; the app opens (never locked out)",
+   "Lock after: Immediately mounts the lock while hidden (shots/t4-immediately-while-hidden.png). For 1/5/15 min, coming back 1.5 s before the limit stays open and coming back at the limit locks",
+   "A second tab opened on #account shows the lock. Wrong tries alternated between two tabs share one count",
+   "Face ID key (virtual authenticator): a cancel says 'No problem. Type your PIN, or try again.' and the pad still works; Face ID opens the app during a wait; the key is hidden once blocked and a tap there does nothing",
+   "Welcome Skip (sample) path: no PIN step and no mc-pin. Add-a-business mode never reaches the PIN step (pinStep requires !addMode)",
+   "Reload mid-entry (3 digits) → '0 of 6 digits entered'",
+   "With the colour popover open when the app locked (Immediately), focus stays in the lock and typing the PIN unlocks"
+  ],
+  "notes": "I edited no app code. Test scripts, logs and screenshots are all in /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-security/: the h.js harness serves the app the same way tools/qa.js does, plus t1–t10 scripts, their *.log/*.json, shots/ and dl/.\n\nResults to discard:\n- t2-tries.log after 'clock-back-wait' is wrong because my own clock changes stacked up. t2b-tries.log replaces it.\n- The 'reload after the limit → no lock' FAILs in t4-background.log, t4b-reload.log and t4c (reload-after-bg-realclock) are not a bug. A real reload fires visibilitychange 'hidden' on unload, which rewrites mc-pin-bg to now. A tab the browser discarded fires no events, so it still locks. To get to a reload, the person first has to come back, and coming back already locks.\n- In t8 the 'Marcia/Patty' match is the business name the lock shows by design.\n\nBy design, so not reported as findings:\n- The Preview inbox shows the reset code, so in this prototype anyone holding the phone can tap Forgot PIN? → Email me a code → Change my PIN and get in. Spec §0.11 asks for this, and the inbox is labelled 'Preview: no email is sent.' The lead may want the lock's honest note to say so plainly.\n- The Face-ID-only lock (PIN off) still has 'Use another way → Continue to the app' (spec §0.9).\n\nPossible follow-up: 'Download all my data' leaves out the App PIN setting and the reset email entirely. That is correct for the PIN; including { appPin: { on, lockAfter, resetEmail } } without hash or salt would make the export complete.\n\nSEC-1 has one root cause: the router mounts views and their deep-link side effects behind the lock, and lock.js only inerts what exists when the lock mounts. The fix proposed there closes every variant I found: the Conroy past chats, the Library viewer and its download sheet, PIN digits landing in a hidden input, and screen-reader announcements."
+ },
+ "verify:flows": {
+  "findings": [
+   {
+    "id": "F1-welcome-skip-discards-business-at-pin-step",
+    "severity": "must",
+    "what": "The top-bar \"Skip →\" link stays on Welcome step 3 and on the new \"ONE MORE THING: YOUR APP PIN.\" step. It sits right next to the PIN pad, so a customer who doesn't want a PIN will read it as \"skip the PIN\". It actually runs goSample(): the business they just described is never created, no PIN is set, and they land on Tasha's sample salon. The step's only other controls are the pad and Back, so Skip is the one visible way out.",
+    "evidence": "welcome-flows.js, scenario welcome-skip-at-pin@375: path \"I have a business\" → Rev Juice Stall → read → here → Continue → PIN step. The Skip link is visible (\"Skip / Skip and look around the sample salon\"). After tapping it: {\"active\":\"Tasha's Beauty Salon\",\"list\":[\"Tasha's Beauty Salon\"],\"pin\":false,\"hash\":\"#home\"}. Log: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/welcome-flows.log. Screenshots: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/shots/w-pin-skip-visible-375.png (Skip beside the PIN step) and /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/shots/w-pin-after-skip-375.png (lands on \"AFTERNOON, TASHA.\"). The same link was already on step 3 \"here\", but the new mandatory PIN step makes tapping it far more likely.",
+    "fix": "In js/views/welcome.js show()/paintFoot(), hide the Skip link once the person is past the choice. At least on 'here' and 'pin': `const skip = root.querySelector('[data-skip]'); if (skip) skip.hidden = !addMode && (cur === 'here' || cur === 'pin');` (or hide it as soon as draft.path is set). Spec §1 only needs Skip on the opening steps (\"'Skip' lands on the sample salon\"). Add a tools/qa.js onboarding assertion: no visible [data-skip] while [data-panel=\"pin\"] is shown.",
+    "files": [
+     "js/views/welcome.js",
+     "tools/qa.js"
+    ],
+    "repro": "Fresh context at 375 with mc-welcomed unset → #welcome → Get started → I have a business → fill in → Continue → Looks right → Continue → tap \"Skip\" at the top right. Result: Tasha's salon Home; the new business does not exist."
+   },
+   {
+    "id": "F2-welcome-pin-pad-under-back-bar-on-short-phones",
+    "severity": "must",
+    "what": "On common short phones (360×640 Android, 375×667 iPhone SE/8) the Welcome PIN step opens with the 7·8·9 row half under the fixed Back bar, and the 0 and Delete row hidden below the fold. A finger tap on the centre of \"7\" lands on the Back button and leaves the PIN step. Nothing scrolls the pad into view: show() calls scrollTo(0,0).",
+    "evidence": "small-tap7.js at 360×640: a touchscreen tap at the centre of the \"7\" key gives {panel:'here', dots:'0 of 6 digits entered'}, so it went Back instead of typing 7. On open, the element at the 7-key centre is \"btn btn--ghost btn--lg wl__back\". At 375×667: 0 key at 627–693 px with the foot top at 575 px, and the 7-key centre hits \"wl__foot\". After scrolling 141 px the keys clear the bar. Log: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/small-phones.log. Screenshots: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/shots/small-welcome-pin-360x640.png, /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/shots/small-welcome-pin-375x667.png, /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/shots/small-welcome-pin-scrolled-375x667.png. The lock screen itself fits at 360×640 and 375×667.",
+    "fix": "Make the whole pad clear the foot on short viewports. (1) In css/views/welcome.css, on the PIN panel for @media (max-height: 760px): hide or shorten .wl__lede, shrink the title, and use the compact pad (pinPad({ size: 'sm' }) in renderPin when innerHeight < 760, or a CSS size rule for .wl-pin .pin__key). (2) Give the panel bottom padding equal to the .wl__foot height, so scrolled content can never sit under it. (3) In goPin(), after show('pin'), scroll the pad so its last row ends above the foot, e.g. pinHost.style.scrollMarginBottom = foot height; pinHost.scrollIntoView({ block: 'end' }). Add a tools/qa.js check at 360×640 and 375×667: document.elementFromPoint at each .wl-pin .pin__key centre must return that key.",
+    "files": [
+     "css/views/welcome.css",
+     "js/views/welcome.js",
+     "tools/qa.js"
+    ],
+    "repro": "node /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/small-tap7.js"
+   },
+   {
+    "id": "F3-face-id-unlock-keeps-wrong-pin-count-and-wait",
+    "severity": "should",
+    "what": "With the app PIN and Face ID / fingerprint both on, a successful Face ID unlock does not clear the wrong-PIN count or the wait; only a right PIN does (pin.verify). After 4 mistyped PINs and a Face ID unlock, the next session gives \"Too many tries. Try again in 30 seconds.\" on the first mistype. Face ID used during a 30 s wait opens the app, but the next session is still waiting. A daily Face ID user who sometimes mistypes keeps adding up toward the 5/10/15-minute waits and the 20-try block, which also hides the Face ID key.",
+    "evidence": "face-flows.js with a CDP virtual authenticator on localhost, at 375 and 1440. \"4 wrong PINs (\\\"That PIN doesn't match. 1 try left.\\\") then Face ID opens it: stored fails afterwards = 4\". \"next session, ONE mistyped PIN after a Face ID unlock: \\\"Too many tries. Try again in 30 seconds.\\\"\". \"Face ID during the 30 s wait opens the app (true); the next session still waits? true \\\"Too many tries. Try again in 29 seconds.\\\"\". After 20 wrong the bio key is visibility:hidden (face-blocked@375). Log: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/face-flows.log. Screenshots: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/shots/face-fails-carry-375.png, /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/shots/face-wait-carry-375.png. Code: js/lock.js pinLock() onBio → done() calls pin.markOpen() and unlock.markUnlocked() but never resets fails or waitUntil.",
+    "fix": "Add to js/pin.js: `export function clearTries() { const r = read(); if (r && (r.fails || r.waitUntil)) { write({ ...r, fails: 0, waitUntil: 0 }); emit('fails', { fails: 0 }); } }`. In js/lock.js pinLock onBio, when r.ok, call pin.clearTries() before done(). Keep the 20-try block as it is (only \"Forgot PIN?\"). Add one line to CHANGES §0.11 (\"A Face ID / fingerprint unlock clears the wrong-PIN count, like the right PIN.\") and to VIEW-CONTRACT §14.8b. Extend the tools/qa.js 'unlock' check: 4 wrong → Face ID → mc-pin fails === 0.",
+    "files": [
+     "js/pin.js",
+     "js/lock.js",
+     "docs/CHANGES-2026-12-03.md",
+     "docs/VIEW-CONTRACT.md",
+     "tools/qa.js"
+    ],
+    "repro": "node /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/face-flows.js"
+   },
+   {
+    "id": "F4-lock-forgot-below-fold-320",
+    "severity": "nice",
+    "what": "On a 320×568 phone the PIN lock puts \"Forgot PIN?\" below the fold (bottom 600 px > 568), with nothing showing the lock scrolls. A customer who forgot the PIN sees no way out until they think to scroll. It fits at 360×640 and 375×667.",
+    "evidence": "misc-flows.js small@320x568: {forgotBottom:600, noteBottom:666, vh:568, lockScrollH:684, overflowY:'auto'}. Screenshot: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/shots/small-lock-320x568.png. Log: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/misc-flows.log",
+    "fix": "In css/components.css, add a short-screen rule for the PIN lock, e.g. @media (max-height: 620px): a smaller mark (conroy-mark size via CSS), keys around 56 px, tighter gaps above the dots and between rows. \"Forgot PIN?\" stays on screen and only the prototype note falls below. Check with shot.js at 320×568.",
+    "files": [
+     "css/components.css"
+    ]
+   },
+   {
+    "id": "F5-focus-lost-after-unlock-with-sheet-open",
+    "severity": "nice",
+    "what": "If the app locks while a sheet is open (e.g. Account › Change PIN with \"Lock after: Immediately\" and a trip to the background), unlocking puts focus on <body>. finish() tries #view h1, which is behind the modal sheet. The sheet is usable again, but keyboard users and screen readers lose their place, and typed digits no longer reach the sheet's pad.",
+    "evidence": "lock-flows.js bg: after unlocking, {sheet:true, inert:false, focus:'BODY.'}. Pressing \"7\" then left the Change PIN pad unchanged (\"1 of 6 digits entered\"). Log: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/lock-flows-2.log (lines \"Lock while the Change PIN sheet is open…\" and \"after unlocking, the Change PIN sheet takes typed digits? 1 of 6\").",
+    "fix": "In js/lock.js mountLock(), store `const before = document.activeElement` when the lock mounts. In finish(), focus `before` if it is still connected and not inside an inert node. Otherwise focus the top open .sheet-layer .sheet, and only fall back to #view h1 when no sheet is open.",
+    "files": [
+     "js/lock.js"
+    ]
+   },
+   {
+    "id": "F6-reload-loses-preview-code",
+    "severity": "nice",
+    "what": "If the page reloads within 30 s of \"Email me a code\" (pull-to-refresh, or the app reloaded by the OS), reopening \"Forgot PIN?\" and tapping \"Email me a code\" goes to \"Check your email\" with no Preview inbox and \"Send it again\" disabled (0:27). In the preview the person cannot see any code until the resend wait passes, and nothing says why.",
+    "evidence": "lock-flows.js codes: {first:{t:'Change your PIN by email', send:true}, then:{t:'Check your email', inbox:false, resend:true, wait:'0:27', msg:''}}. Log: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/lock-flows-2.log. Screenshot: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/shots/codes-after-reload-375.png. Cause: lastPreview lives only in page memory, and sendCode() answers 'too-soon'.",
+    "fix": "In js/lock.js code(): when there is a pending code but no preview (preview === ''), show an honest translatable line, e.g. t('Preview: the email with this code was shown before the page reloaded. Tap “Send it again” when it wakes to see a new one.'). Alternatively, in the ask() handler, when r.code === 'too-soon' and lastPreview is null, let the prototype send a new code at once (the real app keeps the email in the inbox).",
+    "files": [
+     "js/lock.js"
+    ]
+   },
+   {
+    "id": "F7-busy-state-unstyled",
+    "severity": "nice",
+    "what": "\"Email me a code\" gets .is-busy and aria-busy, and Welcome's \"Let’s go\" gets aria-busy while PBKDF2 runs, but no CSS rule styles either state. After the press-scale ends on pointerup, the button looks idle until the next screen appears (about 100–200 ms measured, longer on slow phones). The pad's \"Checking…\" on the dots is fine.",
+    "evidence": "grep finds no .btn.is-busy or .btn[aria-busy] rule in css/ (only .pin.is-busy, .pin-code.is-busy and the Account switch). lock-flows.js: the send button shows {busy:'true', cls:'… is-busy'} with opacity 1. slow-cpu.js: 106 ms from tap to the code screen. Log: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/lock-flows-2.log",
+    "fix": "In css/components.css add `.btn.is-busy,.btn[aria-busy=\"true\"]{opacity:.72;pointer-events:none}` (or a small gold spinner), so the button visibly holds its pressed or busy look until the next step paints.",
+    "files": [
+     "css/components.css"
+    ]
+   }
+  ],
+  "checked_ok": [
+   "Required QA passes: `node tools/qa.js --only=welcome,home,account,conroy --strict` → \"QA: no problems found\", exit 0, 542 ✓ (log /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/qa-only.log). `node tools/qa.js --r2=unlock,onboarding,account,pin` → \"QA: no problems found\", exit 0, 118 ✓ (log /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/qa-r2.log). `node tools/unlock_test.js` → UNLOCK: all checks passed.",
+   "Welcome, all three paths at 375 (have, start, explore) plus have at 1440: step 3 says \"Continue\" → \"STEP 3 OF 3\" · \"ONE MORE THING: YOUR APP PIN.\" · lede · \"Create your app PIN\" → \"Type it again\" → \"Your PIN matches.\" + \"Your email, for PIN resets\" (placeholder you@example.com, honest helper line, focus in the field) → \"Let’s go\" → Home of the new business, toast \"Your app PIN is on.\", record stored with the typed email. Same-session reload: no lock. New session: lock with the new business name, and the chosen PIN opens it. No console errors.",
+   "Welcome weak PINs refused with the right reason: 111111 (\"One digit six times…\"), 123456, 654321 and 789012 (\"A straight run like 123456…\"). A mismatched second PIN gives \"Those PINs don't match. Let's start again.\" and returns to \"Create your app PIN\". Back on \"Type it again\" returns to the first step with the dots cleared. Back on the first step returns to \"I'm here for you\". An empty or bad email (with Enter) gives \"Type an email like name@example.com.\" and nothing is saved. Keys show .is-pressed on pointerdown. \"Let’s go\" carries aria-busy while saving (124–217 ms).",
+   "Skip from the first Welcome panel: Tasha's salon Home, no PIN asked, no mc-pin, and no lock in a new session.",
+   "Welcome when a PIN is already on: step 3 says \"Let’s go\" and goes straight to Home (§1).",
+   "Storage blocked (localStorage throws): the Welcome PIN step shows the UNAVAILABLE message and \"Let’s go\" still reaches Home. The Account switch is aria-disabled with the same message, so nobody is locked out.",
+   "Account › Add another business with the PIN on: \"Add this business\" → back on Account, no PIN step, no lock, same mc-pin hash.",
+   "Remove business (Delete everything, past the Undo/purge window) leaves mc-pin byte-identical. A new session still asks for the same PIN. purge.js and my-data.js never touch or export mc-pin.",
+   "Account › Security at 375 and 1440: \"Your app lock\". Off state: \"Six digits you type each time you open the app.\" Switch → \"Create your app PIN\" (000000 refused) → \"Type it again\" / \"The same six digits again.\" → on with no email asked for the sample (stored tasha@tashas-salon.example) → \"On. Asked each time the app opens…\", Forgot row \"We’ll email a code to t•••••@tashas-salon.example\".",
+   "Account on the person's own business (no email): switching on asks \"One more thing\" / \"Your email, for PIN resets\" / \"Save my PIN\". A bad email is refused; a valid one is stored and shown masked.",
+   "Lock after chips: each of the four (Immediately, After 1 minute default, After 5 minutes, After 15 minutes) stores the right ms, sets aria-checked and toasts \"Lock after: …\". Arrow keys move the choice.",
+   "Change PIN: wrong current PIN gives \"That PIN doesn't match. 4 tries left.\". Right one → \"Choose a new PIN\" → \"Type it again\" → toast \"PIN changed.\" + \"See the email\" → Preview inbox with \"Your Meet Conroy PIN was changed. If this wasn't you, reply to this email.\". Fails reset to 0. In a new session the old PIN fails and the new one works.",
+   "Turn off: \"Turn off app PIN\" / \"Type your current PIN to turn it off.\". A wrong PIN says tries left and the PIN stays on. The right one removes mc-pin, toasts \"App PIN is off.\", and the next new session has no lock. Esc on the off sheet keeps the PIN on.",
+   "Forgot PIN? from Account (the row, and the link inside the Change PIN and Turn off sheets): one sheet at a time → \"Change your PIN by email\" / \"We'll send a code to t•••••@tashas-salon.example.\" / \"Email me a code\" → code screen with Preview inbox. Pasting \"Your code: 123 456\" with real clipboard + Ctrl+V into the first box goes straight to \"Choose a new PIN\" → done, toast \"PIN changed.\". The switch works again afterwards.",
+   "Lock screen at 375 and 1440: Conroy mark, \"Welcome back.\", business name, \"Enter your PIN\", six dots, 12 round keys (66 px at 375, 76 px at 1440) with blank/0/Delete as the bottom row, keypad and dots dir=ltr, \"Forgot PIN?\", the honest note. The app behind is inert and visibility:hidden. Tab cycles inside the lock only. Esc and history back keep the lock. \"Checking…\" shows in the same task as the 6th tap (answer in 56–73 ms; 153 ms with the CPU slowed 6×). 4th wrong says \"1 try left.\". The right PIN opens the app, focus goes to the view's h1, fails reset.",
+   "Waits: 5 wrong → \"Too many tries. Try again in 30 seconds.\" with a live 0:30 clock and keys aria-disabled; it really ends after 30 s with \"You can try again now.\" and focus on key 1. 10 → \"…5 minutes.\" (5:00). 15 → \"…15 minutes.\" (15:00). 20 → \"Too many tries. Tap “Forgot PIN?”…\" with focus on Forgot. Each survives a reload, keys are ignored meanwhile, and the record is never erased.",
+   "Forgot PIN? from the lock at 375 and 1440, all the way: sheet over the lock (\"Forgot PIN?\" eyebrow, \"We'll send a code to s•••••@gmail.com.\"). Esc closes only the sheet. \"Email me a code\" is busy at once. \"Check your email\" has 6 LTR boxes, \"The code works for 15 minutes.\", \"Send it again\" 0:30, and the Preview inbox (tag, \"Preview: no email is sent. The real app emails this to you.\", subject \"Change your Meet Conroy PIN\", code, \"Change my PIN\", \"Didn't ask for this?…\"). A wrong code gives \"That code doesn't match. Check the newest email.\" and clears the boxes. \"Change my PIN\" → \"Choose a new PIN\" (123456 refused) → \"Type it again\" → \"PIN changed. You're in.\" + See the email → the second email. The old PIN fails and the new one works.",
+   "Codes: \"Send it again\" wakes after 30 s, sends a new code with \"We sent a new code. Use the newest email.\" and waits again. The old code no longer matches. 5 wrong codes give \"Too many wrong codes. Send a new one.\" with the boxes disabled (the email button gets the same answer). An expired code gives \"That code has run out. Send a new one.\".",
+   "Re-lock after the background for every Lock after (real time moved with page.clock.setSystemTime). Immediately locks while hidden. 1 / 5 / 15 min stay open at limit−5 s and lock at limit+5 s. The PIN opens it again with focus inside. While a sheet is open the lock takes the keys and the sheet is inert.",
+   "Cinematic launch with the PIN on: in 40 samples over 10 s the app is never visible (visibility:hidden from t=241 ms with the lock mounted). After the launch focus is in the lock, and a PIN typed on a physical keyboard opens it.",
+   "Face ID / fingerprint + PIN (CDP virtual authenticator, localhost) at 375 and 1440: one lock with the bio key bottom-left (aria-label \"Unlock with …\") and the note \"your PIN and passkey are checked on this device only…\". The bio key shows \"Checking…\" then opens the app. The PIN still opens the same lock. A not-verified Face ID gives \"No problem. Type your PIN, or try again.\". Re-lock after >1 min shows the bio key and Face ID opens it. Welcome step 3 Face ID switch + PIN step → the next session shows the PIN pad with the bio key. Face ID alone: the old lock, whose \"Use another way\" card adds \"You can also set an app PIN in Account › Security.\", with no re-lock on background (unchanged §0.9).",
+   "Arabic at 375: page dir=rtl, keypad 1-2-3 left to right with Delete bottom-right, Forgot code boxes left to right, email kept LTR, no horizontal spill. Strings show in English until the dictionaries are rebuilt (known, flagged by the builder).",
+   "Reduced motion: a wrong PIN shows the message with no shake animation.",
+   "Small phones: the lock fits at 360×640 and 375×667 (Forgot PIN? visible). The Forgot flow, including the new-PIN pad in the sheet, completes at 320×568, 360×640 and 375×667.",
+   "The CHANGES §0.11 text matches the UI word for word where it quotes it: Create your app PIN, Type it again, Lock after labels with the 1-minute default, Welcome back., Enter your PIN, Forgot PIN?, {n} of 6 digits entered, the tries-left, 30 s / 5 min / 15 min and Forgot-only-after-20 lines, Change your PIN by email, We'll send a code to s•••••@gmail.com., Email me a code, Check your email, The code works for 15 minutes., Send it again, Change my PIN, Choose a new PIN, PIN changed. You're in., the second email, That code doesn't match. Check the newest email., Preview inbox and its note, Your email, for PIN resets. §0.9's \"You can also set an app PIN in Account › Security.\", §1's \"Continue\" / \"ONE MORE THING: / YOUR APP PIN.\" / \"Let’s go\", §2's \"Your app lock\" and the honest note also match. The Prototype (built) paragraph (record fields, Welcome always asks for the email while Account asks only without one, See the email, storage-blocked behaviour) matches what I observed.",
+   "House rules on the new screens: no \"free\" / \"no cost\" (QA word rule clean), the keypad key is \"Delete last digit\", no real person's email in the app (sample tasha@tashas-salon.example, placeholder you@example.com), honest prototype notes present on the lock, in Account and in the Preview inbox.",
+   "I changed no app files (git status shows only the builder's changes). All my scripts, logs and screenshots are in /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/."
+  ],
+  "notes": "Scripts (re-runnable): /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-flows/{lib.js, welcome-flows.js, account-flows.js, lock-flows.js [lock,waits,forgot,codes,bg,ar,rm], face-flows.js, misc-flows.js, forgot-in-sheets.js, small-tap7.js, dbg-small.js, no-storage.js, slow-cpu.js}. Logs are in the same folder (welcome-flows.log, account-flows.log, lock-flows-1.log, lock-flows-2.log, face-flows.log, misc-flows.log, forgot-in-sheets.log, small-phones.log, qa-only.log, qa-r2.log). About 99 screenshots are in its shots/ subfolder.\n\nTwo red results in my own logs were test artefacts, not app bugs: lock-flows-1.log \"keys ignored during the wait … survives a reload\" and \"after 30 s\" for the 5-wrong case. Playwright waited on an aria-disabled key until the 30 s wait had run out. Re-checked with dbg-wait.js and dbg-wait2.js: the wait survives a reload and ends with \"You can try again now.\". The one red in account-flows.log (acc-own \"could not finish\") was my selector for the Remove sheet; after fixing it, that part passed (ONLY_B rerun shown in the session).\n\nOutside my lens, for the lead:\n- The new PIN strings are not in the 19 dictionaries yet (the builder flagged this). In Arabic the untranslated English shows bidi punctuation artefacts (\".The code works for 15 minutes\", \"?FORGOT PIN\"); see shots/ar-forgot-code-375.png. These go away once extract_strings and build_dict are run.\n- The Remove-business sheet (pre-existing, not PIN work) offers a choice labelled \"Delete everything\". The eyebrow says \"Remove business\", but the house rule says never \"delete\" for removing a business. Worth a look by whoever owns Account.\n- Severity calls: I rated F1 and F2 \"must\" because both make a customer lose their place in the mandatory first-run flow: Skip throws away the new business, and on 360×640 a tap on 7 goes Back. Downgrade if the lead sees them differently."
+ },
+ "verify:look": {
+  "findings": [
+   {
+    "id": "L1-lock-error-contrast",
+    "severity": "must",
+    "what": "The red wrong-PIN message and the red 'Too many tries. Tap “Forgot PIN?”…' message fail WCAG AA on the phone lock in Night. Both use --danger #FF6B6B at 14 px / 700, and the lock's ambient glow makes the ground lighter right behind the message.",
+    "evidence": "I measured contrast only at the glyph pixels: one screenshot with the text, one without (glyph.js, glyph2.js). Results for the wrong-PIN message: 375 Night min 3.91 / median 4.69, with the lightest background behind the glyphs at rgb(51,63,68). 320: min 3.82. Ground 210,0.6: 3.88. Ground 150,1: 3.85. The blocked message at 375: median 4.35 / min 3.95. 1440 passes (4.69). Day passes (5.34). The same red on the Forgot sheet passes (6.5). Screenshots: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/wrong-375-night-en.png, …/shots/wrong-320-night-en.png, …/shots/blocked-375-night-en.png. Script: …/verify-look/glyph.js.",
+    "fix": "In Night, give the lock's error message a lighter red. Example: add a token --danger-text (#FF9C9C in Night, #B42318 kept in Day) and use it in `.pin__msg[data-tone=\"bad\"]`. #FF9C9C measures 5.3–5.4:1 on the brightest glow pixel; #FF9090 gives about 4.9. Another option is a backing pill on `.lock .pin__msg[data-tone=bad]`, e.g. background ~ink 80%, 2px 10px padding, pill radius. Also add danger text to ground.js TEXT_NIGHT and contrastReport so the ground proof covers it.",
+    "files": [
+     "css/components.css",
+     "css/tokens.css",
+     "js/ground.js"
+    ],
+    "repro": "node /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/glyph.js"
+   },
+   {
+    "id": "L2-skip-on-pin-step-drops-business",
+    "severity": "must",
+    "what": "On Welcome's 'ONE MORE THING: YOUR APP PIN.' step, the top-right button still says only 'Skip'. Next to the PIN title it reads as 'skip the PIN'. It actually throws away the business the person just described and lands on the sample salon. The 'Continue' button is hidden on this step, so 'Skip' looks like the way to say 'not now'.",
+    "evidence": "skip.js walks the path: 'I have a business' → 'Juice Stall' → step 3 → Continue → PIN step → tap 'Skip' (its aria-label is 'Skip and look around the sample salon'). Result: #home with 'Tasha's Beauty Salon' active, localStorage mc-businesses = null (Juice Stall was never saved), and no PIN set. Screenshot of the step with 'Skip' beside the PIN title: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/wl-pin-375-night-en.png. After: …/shots/skip-from-pin-375.png.",
+    "fix": "Two options. (a) Hide [data-skip] on the 'pin' panel (and the 'here' panel), because the business already exists in the draft by then. (b) If the owner wants the PIN to be optional, turn it into a t('Not now') button that calls finish() with no PIN and toasts 'You can also set an app PIN in Account › Security.' That string already exists. Keep 'Skip' → sample only on steps before the business is described.",
+    "files": [
+     "js/views/welcome.js"
+    ],
+    "repro": "node /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/skip.js"
+   },
+   {
+    "id": "L3-preview-inbox-tag-day-contrast",
+    "severity": "must",
+    "what": "In Day, the 'PREVIEW INBOX' label fails AA. It is gold-text #8A5F2E at 13 px / 800 on the card's gold-soft fill over the sheet glass, and measures about 4.08:1. This label is part of the honesty notice.",
+    "evidence": "contrast.js, which hides the text and compares the computed colour with real background pixels: 375 Day 4.07–4.09:1, ground 210,0.6 Day 4.07, ground 60,1 Day 4.09. All three are under 4.5. Night is 7.8. Screenshot: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/forgot-code-375-day-en.png. Data: …/verify-look/metrics/contrast-*.json.",
+    "fix": "`body.day .pin-inbox__tag{color:var(--gold-deep)}` (#7A5226 = 5.0:1 on the gold-soft card), or drop the gold-soft fill behind the tag row in Day.",
+    "files": [
+     "css/components.css"
+    ],
+    "repro": "node /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/contrast.js '[{\"w\":375,\"theme\":\"day\"}]'"
+   },
+   {
+    "id": "L4-sheet-eyebrow-day-contrast",
+    "severity": "should",
+    "what": "In Day, the gold eyebrows on every PIN sheet ('FORGOT PIN?', 'CHANGE PIN', 'APP PIN') sit just under AA: 4.41–4.49:1. The style is shared (.eyebrow--gold, base.css) and was there before, but every new PIN sheet shows it. The Day sheet glass rgba(255,255,255,.78) over the scrim makes the background about rgb(230,231,230).",
+    "evidence": "contrast.js: 375 Day 4.41, ground 210,0.6 Day 4.43, ground 60,1 Day 4.41. Night passes (9.3). Screenshot: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/forgot-ask-375-day-en.png.",
+    "fix": "`body.day .sheet .eyebrow--gold{color:var(--gold-deep)}` (5.5:1), or make the Day sheet glass more opaque (~.9).",
+    "files": [
+     "css/base.css",
+     "css/components.css"
+    ]
+   },
+   {
+    "id": "L5-non-text-contrast-dots-boxes",
+    "severity": "should",
+    "what": "Several boundaries are under WCAG 1.4.11's 3:1: the ring of an empty PIN dot (which shows how many digits are still needed) and the borders of the 6 code boxes. The key outlines are just as faint, which also makes the pad read less 'metallic gold'.",
+    "evidence": "contrast.js, sampling the ring colour blended over the real pixel next to it. Empty dot ring: Day 1.87:1, Night 2.57–2.72 (default ground and grounds 210,0.6 / 60,1 / 300,1 / 150,1). Key outline: the same values. Code box border (unfocused): Day 1.45, Night 1.59–1.67. In Day the white boxes on the grey glass are faint. Screenshots: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/lock-375-day-en.png and …/shots/forgot-code-375-day-en.png.",
+    "fix": "Empty dots: `.pin__dot{border-color:var(--gold-text)}`. That is 9.4:1 in Night and 4.9:1 in Day; a 0.7-alpha gold gives 5.2:1 in Night and 3.1 at .75 in Day. Code boxes: `border-color:rgba(255,255,255,.38)` in Night and `rgba(22,21,28,.45)` in Day. Optional, and also more premium: give keys a stronger gold ring, e.g. .6 alpha or the --metal-ring conic gradient as the border.",
+    "files": [
+     "css/components.css"
+    ]
+   },
+   {
+    "id": "L6-forced-colors-dots",
+    "severity": "should",
+    "what": "In Windows High Contrast (forced-colors), a filled PIN dot looks exactly like an empty one. The person cannot see how many digits they have typed.",
+    "evidence": "forced.js: emulateMedia({forcedColors:'active'}), then typed 3 digits. Computed style is the same for `.pin__dot.is-on` and an empty dot: bg rgba(255,255,255,0), background-image none, border black. Screenshot showing six identical rings after 3 digits: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/forced-colors-375.png.",
+    "fix": "`@media (forced-colors:active){.pin__dot.is-on,.pin.is-ok .pin__dot{background:CanvasText;forced-color-adjust:none}.pin__dots.is-wrong .pin__dot{background:Mark;forced-color-adjust:none}}`.",
+    "files": [
+     "css/components.css"
+    ]
+   },
+   {
+    "id": "L7-layout-shift-two-line-messages",
+    "severity": "should",
+    "what": "The pad moves when a message wraps to 2 lines, because .pin__msg only reserves 1 line (min-height 1.45em). Translations will make more messages wrap. The wait countdown also nudges the pad by 1–2 px, because the clock (36 px) is taller than .pin__show's min-height of 34 px.",
+    "evidence": "Geometry from matrix.js (metrics/*.json). Lock 'blocked': the message wraps to 2 lines, key '1' moves from y 329.7 to 339.8 and the title moves up 10 px, because the lock is vertically centred. This happens at 320, 375 and 1440 in every language. Welcome weak PIN ('A straight run like 123456…'): the pad moves down 20 px, key '1' y 401 → 421 (welcome.js). Forgot sheet wrong code ('That code doesn't match. Check the newest email.'): everything below moves down 20 px. Wait state: key '1' moves 329.7 → 330.7. Compare /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/wrong-375-night-en.png with …/blocked-375-night-en.png, …/wl-pin-375-night-en.png with …/wl-pin-weak-375-night-en.png, and …/forgot-code-375-night-en.png with …/forgot-wrongcode-375-night-en.png.",
+    "fix": "Reserve 2 lines: `.pin__msg{min-height:2.9em}`, and the same for `.pin-step .pin__msg`. Add `.pin__show{min-height:36px}` (or `.pin__clock{line-height:28px}`). Win back the height elsewhere, e.g. `.lock--pin .lock__stage{gap:8px}`, so 375×667 does not get worse.",
+    "files": [
+     "css/components.css",
+     "css/views/welcome.css"
+    ]
+   },
+   {
+    "id": "L8-keys-under-64px",
+    "severity": "should",
+    "what": "Keys go below the required 64 px. The lock pad is 60 px at 320. The sheet pads (.pin--sm: Choose a new PIN, Change PIN, Turn off app PIN) are 56 px at 320 and 60 px at 375. The Welcome pad is 60 px at 320. Side note: the 6 code boxes are 42–43 px wide at 320/375, under the app's own 44 px rule (they are 58 px tall).",
+    "evidence": "matrix.js keyMin: lock 60 @320 / 65.6 @375 / 76 @1440. Sheets 56 @320 / 60 @375 / 66 @1440. Welcome 60 @320. Spacing is even within each axis: 17 px between columns, 10 px between rows (27/16 at 1440). Screenshots: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/forgot-new-320-night-en.png and …/lock-320-night-en.png. targets.js: code box 42x58 @320.",
+    "fix": "Set `.pin{--key:clamp(64px,17.5vw,76px)}` and `.pin--sm{--key:clamp(64px,16vw,66px)}`. 3×64 + 2×17 = 226 px fits 320 − 48. The sheet's 0 key bottom is already at y 800 of 812 at 375, so trim the sheet's vertical space to fit, e.g. `.pin-flow{gap:8px}` and a smaller `.pin-sheet .sheet__head` padding-bottom, then check 375×667. Code boxes: reduce `.pin-sheet .sheet__body` inline padding to 16px at ≤360px, or accept 42×58.",
+    "files": [
+     "css/components.css"
+    ]
+   },
+   {
+    "id": "L9-toast-covers-pad",
+    "severity": "should",
+    "what": "On phones, a toast sits on top of the PIN sheets and covers the 0 key and Delete. Taps on those keys hit the toast. Toasts are z 300 and sheets z 200.",
+    "evidence": "In a11y.js, in Account I tapped 'After 5 minutes', then 'Change PIN' at once. elementFromPoint at the centre of the '0' key and the Delete key both hit the 'Lock after: After 5 minutes' toast, which lasts 3.4 s. Key 7 was still reachable. The 6.5 s 'PIN changed. You're in.' toast covered the Change PIN and Turn off sheets in the same way. Screenshots: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/toast-over-sheet-375.png, …/acc-change-375-night-en.png, …/acc-off-375-night-en.png.",
+    "fix": "Dismiss visible toasts when a `.pin-sheet` opens. Alternatively, while a sheet is open on phones, lift the toasts above the sheet or move them to the top. Also drop the visual 'Lock after' toast, since the chip state plus ui.announce already say it.",
+    "files": [
+     "js/lock.js",
+     "js/ui.js",
+     "js/views/account.js",
+     "css/components.css"
+    ]
+   },
+   {
+    "id": "L10-welcome-pad-under-footer-667",
+    "severity": "should",
+    "what": "On a 375×667 phone (iPhone SE/8), the Welcome PIN step's bottom row (0 and Delete) and half of 7-8-9 sit under the pinned footer (Back). Typing a PIN that contains 0 needs a scroll, and nothing hints at that.",
+    "evidence": "welcome.js at 375×667: elementFromPoint at the 0 key and the Delete key returns 'wl__foot'. Page height 808 vs 667. Screenshot: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/wl-pin-375-h667-night-en.png. At 375×812 everything fits: …/wl-pin-375-night-en.png.",
+    "fix": "When the pin panel shows, scroll the pad fully into view above the foot: `pinHost.scrollIntoView({block:'end'})`, with scroll-padding-bottom equal to the foot's height. Or compact the step on short screens: `@media (max-height:740px)` hides the sub-line 'Six digits you type…', uses a smaller h2 and `.wl-pin{padding:10px}`.",
+    "files": [
+     "js/views/welcome.js",
+     "css/views/welcome.css"
+    ]
+   },
+   {
+    "id": "L11-choose-pin-opens-scrolled",
+    "severity": "should",
+    "what": "After tapping the email's 'Change my PIN', the 'Choose a new PIN' pad can open scrolled down, with the dots and the 1-2-3 row hidden. Typing then shows no feedback. This happens on short screens: landscape phones and desktop at 200% zoom. openForgot() swaps body.innerHTML but keeps the .sheet__body scrollTop left over from the 'Check your email' step, where the person scrolled down to the inbox button.",
+    "evidence": "landscape.js: at 812×375, sheet__body scrollTop is 147 and the dots' top is −25, outside the body. At 667×375, scrollTop is 174. At 720×450 (≈1440×900 at 200%) the result is the same (matrix.js). Screenshots: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/landscape-choose-812x375.png and …/forgot-new-720-h450-night-en.png.",
+    "fix": "In openForgot's ask(), code() and choose(), reset `s.sheet.querySelector('.sheet__body').scrollTop = 0` after replacing the content. Alternatively, scroll the dots into view in choose().",
+    "files": [
+     "js/lock.js"
+    ],
+    "repro": "node /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/landscape.js"
+   },
+   {
+    "id": "L12-lock-small-and-landscape-fit",
+    "severity": "nice",
+    "what": "The PIN lock overflows short screens. At 375×667 the honest prototype note is cut off (21 px scroll). At 360×640 there are 37 px of scroll. At 320×568, 'Forgot PIN?' (y 550–600) is below the fold. On a landscape phone (812×375) only the 1-2-3 row is visible.",
+    "evidence": "fit.js: lock scrollHeight 688/667, 677/640, 684/568, 752/375. Nothing is lost at the top, and scrolling reaches everything. Screenshots: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/lock-375-h667-night-en.png, …/lock-320-h568-night-en.png, …/landscape-lock-812x375.png.",
+    "fix": "Add `@media (max-height:700px)`: a smaller conroy-mark (~52px), a smaller title and stage gap of 6px; keep the note at 13px or more. Add `@media (orientation:landscape) and (max-height:500px)`: two columns, with the head plus Forgot PIN? on the left and the pad on the right.",
+    "files": [
+     "css/components.css"
+    ]
+   },
+   {
+    "id": "L13-cjk-title",
+    "severity": "nice",
+    "what": "The one-row lock title joins two separately translated strings, 'Welcome' and 'back.'. In Japanese this reads 'ようこそ おかえりなさい。' ('welcome / welcome home'), which is redundant. In Chinese it becomes '欢迎 回来。' with a word gap that CJK does not use.",
+    "evidence": "Lock title in metrics/320-night-ja.json. Screenshot: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/blocked-320-night-ja.png. Dictionaries: ja 'ようこそ' | 'おかえりなさい。', zh '欢迎' | '回来。', ko '환영해요' | '다시 오셨네요.'.",
+    "fix": "Use one string t('Welcome back.') for the PIN lock's row title, keeping the gold on a wrapper or on the whole title. Or set `:lang(ja,zh) .lock__title--row{gap:0}` and fix the ja 'Welcome' entry.",
+    "files": [
+     "js/lock.js",
+     "js/i18n/ja.js"
+    ]
+   },
+   {
+    "id": "L14-a11y-polish",
+    "severity": "nice",
+    "what": "Four small screen-reader and feel issues. (a) After 'Forgot PIN?' from Account, the reader hears 'PIN changed. You're in.' and also the toast 'PIN changed.'. That is two announcements, and 'You're in' is wrong outside the lock. (b) The 12 keys are not grouped or labelled; the label id pin-N-l exists but nothing uses it. (c) During a wait or block, the label still says 'Enter your PIN' while the pad is disabled. (d) On a fast desktop, 'Checking…' flashes for about 36 ms.",
+    "evidence": "(a) announce.js recorded the live regions as \"sr-only: PIN changed. You're in.\" and then \"toasts: PIN changed.\". The source is lock.js line 616, announce(t(\"PIN changed. You're in.\")), together with account.js lines 677-679. (b) ariaSnapshot in metrics/a11y.json lists 12 buttons with no group. (c) Screenshot: /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/shots/wait-375-night-en.png. (d) feel.js measured busy at 36 ms.",
+    "fix": "(a) Announce only when top===true, or say t('PIN changed.') outside the lock. (b) Wrap .pin__keys in role=\"group\" aria-labelledby=\"<id>-l\". (c) While waiting, set the label to the wait message or hide it. (d) Pulse the dots at once, and add the 'Checking…' words only after about 150 ms.",
+    "files": [
+     "js/lock.js",
+     "js/views/account.js"
+    ]
+   }
+  ],
+  "checked_ok": [
+   "No console errors, warnings or 4xx responses in any run. That covers 23 matrix configurations (320/375/1440 × Night/Day × grounds 210,0.6 and 60,1 × en/ar/ja/de, plus 375×667, 320×568 and 720×450), Welcome at 8 configurations, and the a11y, feel, busy, forced-colors, landscape and announce scripts.",
+   "No horizontal page overflow (docOver 0) and nothing clipped at the right edge in any state: lock, typing, busy, wrong, wait 30 s and 5 min, blocked, Forgot ask, Check your email, wrong code, Choose / Type it again, Account section, Change PIN sheet, Turn off sheet, Welcome PIN / weak / again / email. This holds in en, ar, ja and de at 320, 375 and 1440.",
+   "GOLD CIRCUIT look matches the Face ID lock and Welcome. Both locks share the gold ambient, the Conroy mark, the two-tone Cinzel 'WELCOME BACK.', the muted business name and the gold quiet link. Filled dots use the metal gradient and a pressed key glows gold. The Welcome pad sits in a matching card. Compared: shots/facelock-375.png, shots/lock-pin-face-375.png, shots/wl-pin-1440-night-en.png.",
+   "Face ID key appears bottom-left only when unlock is on. Its accessible name is 'Unlock with Face ID'. With no authenticator it says \"Works in the installed app on your phone. Type your PIN for now.\"",
+   "Lock: 65.6 px keys at 375 and 76 px at 1440. Spacing is even per axis (17/10 px; 27/16 at 1440).",
+   "Press feedback is instant. A touch-down (CDP touchStart with no end yet) adds .is-pressed at once: scale .92, gold-soft fill, gold-hi ring, glow, with transition 0s. This holds for digit keys, Delete and the Face ID key in Night and Day. Mouse hover and :active work too. The dot fills on release. A press is never sticky: the key is back to normal 200 ms after a tap. During a slowed PBKDF2 (1.5 s), keys still show the press.",
+   "Calm 'Checking…' state: the dots pulse and the message reads 'Checking…'. Seen with deriveBits delayed 1.5 s (shots/busy-slow-night-375.png). The pad never freezes visually.",
+   "No layout shift when dots fill (key positions identical at 0–6 digits) or when 1-line messages such as 'Checking…' and '{n} tries left' appear.",
+   "Reduced motion: no shake animation runs (getAnimations is empty and animation-duration is 1e-06s). The message 'That PIN doesn't match. 4 tries left.' is shown instead.",
+   "Focus is visible. Digit keys, Delete and Forgot have a 3 px #F3D58C ring with 3 px offset (Day: #8A5F2E). Code boxes get a gold border plus a 4 px ring. Tab order: 1–9, 0, Delete, Forgot PIN?, then it wraps.",
+   "Accessible names: the dialog is named 'Welcome back.', the heading is level 2, the keys are buttons named by their digit, plus 'Delete last digit' and 'Forgot PIN?'. The blank slot is aria-hidden. The dots are role=img with 'n of 6 digits entered'. The code boxes are 'Digit n of 6' inside a group 'Code from the email'. Account's App PIN switch is role=switch with aria-checked. Lock after is a radiogroup with arrow keys (RTL-aware).",
+   "Live regions announce in this order: '1 of 6 digits entered' … '6 of 6', 'Checking…', \"That PIN doesn't match. 4 tries left.\". The wait countdown clock is aria-hidden, so it does not chatter. 'You can try again now.' is announced when the wait ends.",
+   "Physical keyboard: top-row digits, Numpad digits (key '3', code Numpad3) and Backspace all work. Enter and Space on a focused key type that key once. Esc does not get past the lock. Typing works on the Forgot sheet's pad without clicking first. Pasting 'Your code: 123 456' fills all 6 boxes and goes on to 'Choose a new PIN'.",
+   "Arabic: html dir=rtl, but the dots and keypad stay dir=ltr. Keys 1-2-3 sit at x 72/155/237 and dots fill from left to right. Code boxes and the inbox code stay left to right, and the masked email is isolated LTR. The lock title and Account mirror correctly. No overflow. See shots/wrong-375-night-ar.png, shots/forgot-code-375-night-ar.png, shots/account-375-night-ar.png.",
+   "German 'WILLKOMMEN ZURÜCK.' and Japanese titles fit on one row at 320. German and Japanese Account chips and sheets have no overflow.",
+   "Contrast passes AA for everything else measured in Night, Day and all grounds tested (default, 210/.6, 60/1, 300/1, 150/1): business name (6–7:1), 'Enter your PIN', key digits, Forgot PIN?, prototype note (13 px, 6.3–8.3:1), wait clock and message, Forgot lead, 'The code works for 15 minutes.', resend countdown, inbox honest note, inbox to-address, inbox code, small print, 'Change my PIN', and the red wrong-code message on the sheet (6.5:1). Day lock messages also pass.",
+   "Honest prototype notes show on the lock ('…checked on this device only. The real app checks it on the server.'), in the Preview inbox ('Preview: no email is sent. The real app emails this to you.') and in Account.",
+   "The Forgot sheet opens above the lock (z over the lock), with focus on 'Email me a code'. 'Send it again' waits with a 0:30 countdown. The email's 'Change my PIN' goes straight to 'Choose a new PIN', then 'Type it again', then the toast \"PIN changed. You're in.\".",
+   "Reflow at 720×450 (200% zoom): the lock and sheets scroll, and nothing is lost at the top of the centred lock.",
+   "The Welcome PIN step at 375×812 and 1440 fits fully. The weak-PIN reason is shown. The email step 'Your email, for PIN resets' and its validation message render correctly in Night and Day."
+  ],
+  "notes": "I reviewed only, and edited no app code. All scripts, screenshots (deviceScaleFactor 1) and metrics are under /tmp/claude-0/-home-user-Claude-AI/3afce3c9-23e8-5837-96dd-a422a77520cb/scratchpad/wfC/verify-look/: shots/ has about 450 PNGs and metrics/ has the JSON per configuration. The scripts are matrix.js + run-matrix.sh (state walk), welcome.js, a11y.js, contrast.js, glyph.js/glyph2.js (glyph-exact contrast), feel.js, busy.js, press2.js, forced.js, landscape.js, fit.js, targets.js, skip.js and announce.js. They serve the app the same way tools/qa.js does.\n\nLanguage notes, not findings: the new strings are not translated yet, so in Arabic the English fallback text shows flipped punctuation ('.That PIN doesn't match…', '?Forgot PIN'). This will go away once the dictionaries are built. Before that, check after translation that the German wrong and blocked messages still fit, given L7. The German Welcome footer button 'Auf geht's' wraps to 2 lines at 320. That was already true on step 3 and is not PIN-specific.\n\nL1 and L3 are measured WCAG AA failures on new text, not style. L2 is a usability trap: the person's work is lost."
+ }
+}
