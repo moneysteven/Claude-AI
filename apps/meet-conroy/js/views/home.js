@@ -1,14 +1,20 @@
 // #home · the hero of the app. Owned by the Home builder. Contract: docs/VIEW-CONTRACT.md. CSS: css/views/home.css (.v-home).
-//   1. Hero: a living neural field (canvas) + the C-dial + the real Conroy mark, the date eyebrow, the caps greeting
-//      by time of day (America/Jamaica), the Ask-Conroy bar and four quick actions.  ← the one orchestrated moment
-//   2. Daily Target (count-up number + gold ring, Download PDF)
-//   3. The Monday Bottleneck report (ranked 1–3, "See the evidence", the screen's one gold button: Download PDF)
-//   4. Run a Business health check (→ #health?run=1)
-//   5. Made this week: a snap rail of real sample files, each with a gold Download link (the Download sheet)
-//   6. The capability marquee
-// Everything here is SAMPLE data for the demo salon (the shell shows the DEMO badge).
-import { makePDF, csv } from '../downloads.js';
+// Two homes, one hero (CHANGES 0.6, 0.10, 8):
+//   THE SAMPLE SALON (ctx.biz.sample): everything stays as the owner loves it.
+//     1. Hero: a living neural field (canvas) + the C-dial + the real Conroy mark, the date eyebrow, the caps greeting by
+//        time of day (America/Jamaica), the Ask-Conroy bar and five quick actions (Storefront added).  ← the one moment
+//     2. Daily Target (count-up number + gold ring, Download PDF) · 3. The Monday Bottleneck report (gold Download PDF)
+//     4. Run a Business health check · 5. Made this week (real sample files) · 6. The capability marquee
+//   ANY OTHER BUSINESS (the starter Home): the same living hero with their name and "I'M HERE FOR YOU.", then
+//     - Conroy's plan from the onboarding read-back (ai.focus / ai.firstSteps): steps you tick off, each with a way in
+//     - Exploring: Conroy's three matches, each with "Start this one" (→ stage 'starting', Undo)
+//     - Set your daily target → log sales → the gold ring fills (per business, per day, on this device), Download PDF
+//     - Made by you (made.js), Health check, "Conroy remembers {n} things ›", a quiet "See a busy week in the sample salon"
+// Sample data is labelled Sample; a starter Home never shows the salon's numbers, clients or files.
+import { makePDF, csv, slug } from '../downloads.js';
 import { fitDisplay } from '../ui.js';
+import { listMade, getMadeBlob } from '../made.js';
+import * as brain from '../brain.js';
 
 export const meta = { title: 'Home' };
 
@@ -18,17 +24,24 @@ const clamp01 = v => Math.max(0, Math.min(1, v));
 /* ------------------------------------------------------------------ the Made-this-week rail (built from DEMO.library) */
 const RAIL_IDS = ['promo-silk-press', 'promo-clip', 'inv-0041', 'promo-silk-press-square', 'note-sunday', 'clients-csv'];
 
-export async function mount(root, ctx) {
-  const { DEMO, data, ui, icon, esc } = ctx;
-  const today = data.jaToday();
-  const g = data.greeting();
-  const T = DEMO.target, toGo = Math.max(0, T.goal - T.sofar), pct = clamp01(T.sofar / T.goal);
-  const B = DEMO.bottlenecks, H = DEMO.health;
-  const rail = RAIL_IDS.map(id => data.findLibrary(id)).filter(Boolean)
-    .filter(it => data.daysBetween(it.made, today) <= 7);
+/** The quick actions under the Ask bar (both homes). */
+const QUICK = [
+  ['#invoice', 'receipt', 'New invoice'],
+  ['#create', 'sparkle', 'Make a promo'],
+  ['#notes', 'note', 'Smart note'],
+  ['#autopost', 'autopost', 'Schedule a post'],
+  ['#store', 'store', 'Storefront'],
+];
 
-  /* ---------------------------------------------------------------- markup */
-  root.innerHTML = `
+export async function mount(root, ctx) {
+  if (ctx.business && !ctx.business.isSample(ctx.biz)) return mountStarter(root, ctx);
+  return mountSample(root, ctx);
+}
+
+/* ==================================================================== the shared hero */
+function heroHTML(ctx, { eyebrow, lines, lede }) {
+  const { icon, esc } = ctx;
+  return `
   <header class="hh" aria-labelledby="hh-title">
     <div class="hh__bleed" aria-hidden="true">
       <div class="ambient"></div>
@@ -42,25 +55,77 @@ export async function mount(root, ctx) {
     </div>
 
     <div class="hh__copy" data-launch="stagger">
-      <p class="eyebrow eyebrow--gold eyebrow--diamond hh__eyebrow" style="--i:0">${esc(data.eyebrowDate(today))}</p>
-      <h1 class="display hh__title" id="hh-title" style="--i:1">
-        <span class="mask"><span>${esc(curly(g.word.toUpperCase()))}, ${esc(DEMO.business.owner.toUpperCase())}.</span></span>
-        <span class="mask"><span class="gold">${curly("LET'S GET PAID.")}</span></span>
-      </h1>
-      <p class="hh__lede" style="--i:2">${curly(`You're`)} <strong class="tnum">${data.jmd(toGo)}</strong> from today${curly("'s")} target. I found three things to fix this week.</p>
+      <p class="eyebrow eyebrow--gold eyebrow--diamond hh__eyebrow" style="--i:0">${esc(eyebrow)}</p>
+      <h1 class="display hh__title" id="hh-title" style="--i:1">${lines}</h1>
+      <p class="hh__lede" style="--i:2" data-lede>${lede}</p>
       <a class="ask-bar hh__ask" href="#conroy" style="--i:3">
         <conroy-mark size="46" static></conroy-mark>
         <span class="ask-bar__text">Ask Conroy anything<span class="hh__ask-more">, in plain words or Patois</span></span>
         <span class="ask-bar__go" aria-hidden="true">${icon('mic')}</span>
       </a>
       <div class="chips hh__chips" role="group" aria-label="Quick actions" style="--i:4">
-        <a class="chip" href="#invoice">${icon('receipt')}New invoice</a>
-        <a class="chip" href="#create">${icon('sparkle')}Make a promo</a>
-        <a class="chip" href="#notes">${icon('note')}Smart note</a>
-        <a class="chip" href="#autopost">${icon('autopost')}Schedule a post</a>
+        ${QUICK.map(([href, ic, label]) => `<a class="chip" href="${href}">${icon(ic)}${label}</a>`).join('')}
       </div>
     </div>
-  </header>
+  </header>`;
+}
+
+/** Start the living hero (neural field + the entrance) and call `onIn` once the greeting has risen. */
+function playHero(root, ctx, onIn = () => {}) {
+  const hero = root.querySelector('.hh');
+  fitDisplay(root.querySelector('.hh__title'));
+  const field = neuralField(root.querySelector('.hh__bleed'), root.querySelector('.hh__field'), root.querySelector('.hh__mark'), ctx);
+  ctx.onCleanup(field.stop);
+  let done = false;
+  const enter = () => {
+    if (!root.isConnected || done) return;
+    done = true;
+    hero.classList.add('is-in');
+    field.relayout();
+    const t = setTimeout(onIn, ctx.reduceMotion ? 0 : 500);
+    ctx.onCleanup(() => clearTimeout(t));
+  };
+  const html = document.documentElement;
+  if (ctx.reduceMotion) enter();
+  else if (html.classList.contains('launch-on')) {
+    // the cinematic launch is playing: start as it wipes away
+    const mo = new MutationObserver(() => { if (!html.classList.contains('launch-on')) { mo.disconnect(); setTimeout(enter, 220); } });
+    mo.observe(html, { attributes: true, attributeFilter: ['class'] });
+    ctx.onCleanup(() => mo.disconnect());
+    ctx.launch.then(() => { mo.disconnect(); enter(); field.relayout(); });
+  } else requestAnimationFrame(() => requestAnimationFrame(enter));
+  return field;
+}
+
+/** The caps greeting lines: "MORNIN’, DEVON." / "I’M HERE FOR YOU." (a long name gets its own line). */
+function greetingLines(ctx, who, second) {
+  const { esc } = ctx;
+  const word = curly(ctx.data.greeting().word.toUpperCase());
+  const WHO = curly(String(who || '').trim().toUpperCase());
+  const line = inner => `<span class="mask"><span>${inner}</span></span>`;
+  const first = !WHO ? [line(`${esc(word)}.`)]
+    : WHO.length > 13 ? [line(`${esc(word)},`), line(`<span translate="no">${esc(WHO)}</span>.`)]
+    : [line(`${esc(word)}, <span translate="no">${esc(WHO)}</span>.`)];
+  return first.join('') + `<span class="mask"><span class="gold">${second}</span></span>`;
+}
+
+/* ==================================================================== THE SAMPLE SALON */
+function mountSample(root, ctx) {
+  const { DEMO, data, ui, icon, esc } = ctx;
+  const biz = ctx.biz;
+  const today = data.jaToday();
+  const T = DEMO.target, toGo = Math.max(0, T.goal - T.sofar), pct = clamp01(T.sofar / T.goal);
+  const B = DEMO.bottlenecks, H = DEMO.health;
+  const rail = RAIL_IDS.map(id => data.findLibrary(id)).filter(Boolean)
+    .filter(it => data.daysBetween(it.made, today) <= 7);
+  const owner = (biz.owner || DEMO.business.owner || '').split(/\s+/)[0];
+
+  /* ---------------------------------------------------------------- markup */
+  root.innerHTML = heroHTML(ctx, {
+    eyebrow: data.eyebrowDate(today),
+    lines: greetingLines(ctx, owner, curly("LET'S GET PAID.")),
+    lede: `${curly(`You're`)} <strong class="tnum">${data.jmd(toGo)}</strong> from today${curly("'s")} target. I found three things to fix this week.`,
+  }) + `
 
   <div class="hm-grid">
     <!-- Daily Target -->
@@ -130,13 +195,7 @@ export async function mount(root, ctx) {
     <!-- Run a Business health check -->
     <section class="hm-health" aria-labelledby="hc-h" data-reveal>
       <a class="card card--interactive hm-health__card" href="#health?run=1" aria-labelledby="hc-h" aria-describedby="hc-d">
-        <div class="hm-health__monitor" aria-hidden="true">
-          <span class="hm-health__mlabel">Business pulse</span>
-          <svg class="hm-health__pulse" viewBox="0 0 600 60" preserveAspectRatio="none">
-            <path class="hm-health__trace" d="M0 34h170l14-20 22 40 18-46 20 52 16-26h340" pathLength="100"/>
-            <path class="hm-health__beam" d="M0 34h170l14-20 22 40 18-46 20 52 16-26h340" pathLength="100"/>
-          </svg>
-        </div>
+        ${pulseMonitor()}
         <div class="hm-health__row">
           <div class="hm-health__score">
             ${ui.ring({ value: H.score / 100, size: 84, stroke: 9, neural: true, label: `<span class="hm-health__n tnum">${H.score}</span>` })}
@@ -172,6 +231,8 @@ export async function mount(root, ctx) {
       ${rail.map(it => railCard(it)).join('')}
     </div>
   </section>
+
+  ${brainLinkHTML(ctx, biz)}
 
   <!-- capability marquee -->
   <section class="hm-mq" aria-labelledby="mq-h" data-reveal>
@@ -211,8 +272,8 @@ export async function mount(root, ctx) {
     if (it.make && it.make.startsWith('invoice:')) {
       const inv = data.findInvoice(it.make.split(':')[1]);
       return `<div class="art art--invoice" aria-hidden="true"><div class="art__paper">
-        <div class="art__top"><span>${esc(DEMO.business.name)}</span></div>
-        <p class="art__kicker">Invoice</p><p class="art__id">${esc(inv.id)}</p>
+        <div class="art__top"><span translate="no">${esc(biz.name)}</span></div>
+        <p class="art__kicker">Invoice</p><p class="art__id" translate="no">${esc(inv.id)}</p>
         <p class="art__to">For ${esc(inv.client)}</p>
         ${inv.items.map(x => `<div class="art__line"><span>${esc(x.desc.replace(/ \(.*\)/, ''))}</span><span class="tnum">${data.jmd(data.lineTotal(x))}</span></div>`).join('')}
         <div class="art__total"><span>Total</span><span class="tnum">${data.jmd(data.invoiceTotal(inv))}</span></div>
@@ -239,7 +300,7 @@ export async function mount(root, ctx) {
   const fmtLong = iso => data.fmtDate(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   const targetPDF = () => makePDF({
-    eyebrow: 'Daily Target', title: "Today's target", subtitle: `${DEMO.business.name} · ${fmtLong(today)}`,
+    eyebrow: 'Daily Target', title: "Today's target", subtitle: `${biz.name} · ${fmtLong(today)}`,
     meta: ['Sample data', 'Amounts in JMD'],
     blocks: [
       { kv: [['Target for today', data.jmd(T.goal)], ['Made so far', data.jmd(T.sofar)], ['Bookings so far', String(T.bookings)], ['Still to go', data.jmd(toGo)]], strong: true },
@@ -251,7 +312,7 @@ export async function mount(root, ctx) {
 
   const reportPDF = () => makePDF({
     eyebrow: 'Monday Bottleneck report', title: 'Three things slowing you down',
-    subtitle: `${DEMO.business.name} · week of ${fmtLong(B.week)}`,
+    subtitle: `${biz.name} · week of ${fmtLong(B.week)}`,
     meta: ['Sample data', 'Made by Conroy'],
     blocks: [
       { p: 'Here are the three biggest things holding the business back this week, with what I saw and one easy fix for each.' },
@@ -260,18 +321,8 @@ export async function mount(root, ctx) {
     ],
   });
 
-  const invoicePDF = inv => makePDF({
-    eyebrow: inv.status === 'quote' ? 'Quote' : 'Invoice', title: `${inv.status === 'quote' ? 'Quote' : 'Invoice'} ${inv.id}`,
-    subtitle: `${DEMO.business.name} · for ${inv.client}`,
-    meta: [`Issued ${data.fmtDate(inv.issued, { day: 'numeric', month: 'short', year: 'numeric' })}`, `Due ${data.fmtDate(inv.due, { day: 'numeric', month: 'short', year: 'numeric' })}`, inv.status === 'paid' ? 'Paid' : 'Not paid yet'],
-    blocks: [
-      { table: { head: ['Item', 'Qty', 'Price', 'Amount'], rows: inv.items.map(x => [x.desc, String(x.qty), data.jmd(x.price), data.jmd(data.lineTotal(x))]), align: ['left', 'right', 'right', 'right'], widths: [3.2, .8, 1.4, 1.4] } },
-      { kv: [['Subtotal', data.jmd(data.invoiceTotal(inv))], ['Total', data.jmd(data.invoiceTotal(inv))]], strong: true },
-      { p: `${DEMO.business.name} · ${DEMO.business.area} · ${DEMO.business.phone}` },
-      ...(inv.status === 'paid' ? [{ note: 'Paid. Thank you!' }] : []),
-    ],
-    footer: 'Made on your phone with Meet Conroy · meetconroy.si',
-  });
+  // the invoice comes from the Quotes & Invoices screen's own generator, so every copy matches the screen
+  const invoicePDF = async inv => { const m = await import('./invoice.js'); return m.invoicePDF(m.invoiceState(inv.id, biz), { business: biz }); };
 
   const noteText = (n, md) => md
     ? `# ${n.title}\n\n_Sample note · ${fmtLong(n.made)} · ${n.backup}_\n\n## Summary\n\n${n.summary.map(s => `- ${s}`).join('\n')}\n\n## Transcript\n\n${n.transcript}\n`
@@ -284,8 +335,8 @@ export async function mount(root, ctx) {
     if (it.type === 'image') return ui.openDownloadSheet({
       title: it.title, subtitle, thumb: { src: it.thumb.w480, alt: '' },
       formats: [
-        { id: 'png', label: 'PNG', ext: 'png', mime: 'image/png', url: it.src, sizeHint: it.bytes, filename: `${ctx.downloads.slug(it.title)}.png` },
-        { id: 'jpg', label: 'JPG', ext: 'jpg', mime: 'image/jpeg', url: it.thumb.jpg, filename: `${ctx.downloads.slug(it.title)}.jpg` },
+        { id: 'png', label: 'PNG', ext: 'png', mime: 'image/png', url: it.src, sizeHint: it.bytes, filename: `${slug(it.title)}.png` },
+        { id: 'jpg', label: 'JPG', ext: 'jpg', mime: 'image/jpeg', url: it.thumb.jpg, filename: `${slug(it.title)}.jpg` },
       ], defaultFormat: 'png',
     });
     if (it.type === 'video') return ui.openDownloadSheet({
@@ -295,7 +346,7 @@ export async function mount(root, ctx) {
     if (it.make && it.make.startsWith('invoice:')) {
       const inv = data.findInvoice(it.make.split(':')[1]);
       return ui.openDownloadSheet({ title: it.title, subtitle, thumb: { icon: 'pdf' },
-        formats: [{ id: 'pdf', label: 'PDF', ext: 'pdf', mime: 'application/pdf', sizeHint: 'about 20 KB', make: () => invoicePDF(inv), filename: `invoice-${inv.id}.pdf` }] });
+        formats: [{ id: 'pdf', label: 'PDF', ext: 'pdf', mime: 'application/pdf', sizeHint: 'about 20 KB', make: () => invoicePDF(inv), filename: `${slug(biz.name)}-${inv.id.toLowerCase()}.pdf` }] });
     }
     if (it.type === 'note') {
       const n = DEMO.notes.find(x => it.make === 'note:' + x.id) || DEMO.notes[0];
@@ -332,49 +383,586 @@ export async function mount(root, ctx) {
     btn.querySelector('span').textContent = open ? 'Hide the evidence' : 'See the evidence';
   }, { signal: ctx.signal }));
 
-  /* ---------------------------------------------------------------- rail arrows (computers) */
-  const railEl = root.querySelector('.hm-rail');
-  const arrows = [...root.querySelectorAll('.hm-made__arrow')];
+  wireRail(root, ctx);
+  wireBrainLink(root, ctx, biz);
+
+  /* ---------------------------------------------------------------- the living hero */
+  // The one orchestrated moment: the dial draws, the greeting rises line by line, then the target counts up.
+  const ringEl = root.querySelector('.hm-target .ring');
+  playHero(root, ctx, () => {
+    ui.countUp(root.querySelector('[data-so]'), T.sofar, { format: n => data.jmd(Math.round(n / 50) * 50), duration: 1500 });
+    ui.countUp(root.querySelector('[data-pct]'), Math.round(pct * 100), { format: n => Math.round(n) + '%', duration: 1500 });
+    fillRingWhenSeen(ringEl, pct, ctx);
+  });
+}
+
+/* ==================================================================== THE STARTER HOME (any business but the sample) */
+const KIND_ICON = { image: 'image', video: 'video', '3d': 'cube', clip: 'clip', doc: 'pdf', note: 'note', caption: 'chat', card: 'card', qr: 'qr' };
+const KIND_WORD = { image: 'Image', video: 'Video', '3d': '3D', clip: 'Clip', doc: 'Document', note: 'Note', caption: 'Caption', card: 'Card', qr: 'QR code' };
+/** Where a plan step leads (first match wins). 'target' = the Daily target card on this screen. Otherwise: ask Conroy. */
+const STEP_WAYS = [
+  [/store ?front|sell online|online (shop|store)|\bwhop\b/i, '#store', 'Open Storefront', 'store'],
+  [/invoice|quote|get paid|paid faster|payment|owed/i, '#invoice', 'Make an invoice', 'receipt'],
+  [/schedul|auto ?post|plan (a|your|the) posts?/i, '#autopost', 'Plan a post', 'autopost'],
+  [/photo|picture|\bposts?\b|promo|caption|instagram|facebook|tiktok|social|flyer/i, '#create', 'Make a promo', 'sparkle'],
+  [/business card/i, '#card', 'Make a card', 'card'],
+  [/\bqr\b/i, '#qr', 'Make a QR code', 'qr'],
+  [/daily target|\btarget\b/i, 'target', 'Set it below', 'target'],
+  [/write (it |them |this )?down|\bnotes?\b/i, '#notes', 'Write it down', 'note'],
+];
+/** Conroy's own plan when the onboarding read-back left none (advice, never facts). */
+const STARTER_PLAN = {
+  running: ['Set your daily target', 'Make a promo for this week', 'Send your first invoice'],
+  starting: ['Write down what it costs you to make or do', 'Pick your first prices with me', 'Make your first promo'],
+};
+/** After "Start this one": the match's own first step, then two of Conroy's. */
+const AFTER_MATCH = ['Write down what it will cost to start', 'Tell five people what you are starting'];
+
+function mountStarter(root, ctx) {
+  const { data, ui, icon, esc, business } = ctx;
+  const t = (s, named) => {
+    try { if (ctx.t) return ctx.t(s, named); } catch (e) {}
+    return named ? String(s).replace(/\{(\w+)\}/g, (m, k) => (k in named ? named[k] : m)) : s;
+  };
+  const today = data.jaToday();
+  const id = ctx.biz.id;
+  let biz = ctx.biz;
+  const cur = () => (biz.currency === 'USD' ? 'USD' : 'JMD');
+  const money = n => data.money(Math.round(n * 100) / 100, cur());
+  const sym = () => (cur() === 'USD' ? 'US$' : 'J$');
+  const fmtLong = iso => data.fmtDate(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  // target-<id> { goal, sofar, date } is shared with #tools (Daily Target tile); home-target-<id> keeps today's sale list
+  const K = { plan: `home-plan-${id}`, target: `home-target-${id}`, shared: `target-${id}` };
+  const firstName = s => String(s || '').trim().split(/\s+/)[0];
+  const who = () => (biz.blank ? '' : (firstName(biz.owner) || biz.name));
+  /** a translated sentence with the business name in bold (the name itself is never translated) */
+  const withName = (s, name = biz.name) => esc(t(s, { name: '\u0007' })).replace('\u0007', `<strong translate="no">${esc(name)}</strong>`);
+  const isAI = s => !Object.values(STARTER_PLAN).flat().concat(AFTER_MATCH).includes(s);   // AI-written steps keep their language
+
+  function ledeHTML() {
+    if (biz.blank) return 'Tell me about your business, or the one you want to start, and we’ll make a plan together.';
+    if (biz.stage === 'exploring') return 'Let’s find the business that fits you. I picked three to start with.';
+    if (biz.stage === 'starting') return withName('Let’s get {name} off the ground. Here are your first steps.');
+    return withName('Let’s grow {name}. Here’s where I’ll help first.');
+  }
+
+  /* ---------------------------------------------------------------- state on this device (per business) */
+  const loadTarget = () => {
+    const v = ui.store.get(K.target, null) || {}, sh = ui.store.get(K.shared, null) || {};
+    const goal = Number(sh.goal) > 0 ? Number(sh.goal) : Number(v.goal) > 0 ? Number(v.goal) : null;
+    const sales = v.day === today && Array.isArray(v.sales) ? v.sales.filter(s => s && Number(s.amt) > 0) : [];
+    const listed = sales.reduce((a, s) => a + Number(s.amt), 0);
+    const shared = sh.date === today ? Math.max(0, Number(sh.sofar) || 0) : 0;   // counts as 0 on another day
+    return { goal, day: today, sales, extra: Math.max(0, shared - listed) };   // extra: what was added in Tools
+  };
+  let TG = loadTarget();
+  const sofar = () => TG.sales.reduce((a, s) => a + Number(s.amt), 0) + (TG.extra || 0);
+  const saveTarget = () => {
+    ui.store.set(K.target, { goal: TG.goal, day: TG.day, sales: TG.sales });
+    ui.store.set(K.shared, { goal: TG.goal, sofar: sofar(), date: today });
+  };
+  let done = new Set((ui.store.get(K.plan, []) || []).filter(x => typeof x === 'string'));
+  const savePlan = () => ui.store.set(K.plan, [...done]);
+
+  function planSteps() {
+    const ai = biz.ai || {};
+    const own = (biz.stage === 'starting' ? [...(ai.firstSteps || []), ...(ai.focus || [])] : [...(ai.focus || []), ...(ai.firstSteps || [])])
+      .map(s => String(s || '').trim()).filter(Boolean);
+    const uniq = [...new Set(own)].slice(0, 4);
+    return uniq.length ? uniq : (STARTER_PLAN[biz.stage] || STARTER_PLAN.running);
+  }
+  const wayFor = step => {
+    const w = STEP_WAYS.find(([re]) => re.test(step));
+    if (w) return { href: w[1], label: w[2], icon: w[3] };
+    return { href: `#conroy?ask=${encodeURIComponent(t('Help me with this: {step}', { step }))}`, label: 'Do it with Conroy', icon: 'chat' };
+  };
+
+  /* ---------------------------------------------------------------- markup */
+  root.innerHTML = heroHTML(ctx, {
+    eyebrow: data.eyebrowDate(today),
+    lines: greetingLines(ctx, who(), 'I’M HERE FOR YOU.'),
+    lede: ledeHTML(),
+  }) + `<div class="hm-body" data-body></div>`;
+  root.classList.add('v-home--starter');
+  const body = root.querySelector('[data-body]');
+
+  let painted = false;
+  function render({ fresh = false } = {}) {
+    const steps = planSteps();
+    const exploring = biz.stage === 'exploring' && !biz.blank;
+    const matches = (biz.ai?.matches || []).filter(m => m && m.name).slice(0, 3);
+    const mine = listMade(id).slice(0, 10);
+    const hasSample = business.list().some(p => p.sample);
+
+    body.innerHTML = `
+      ${biz.blank ? setupHTML() : ''}
+      ${exploring ? matchesHTML(matches) : ''}
+      ${biz.blank ? '' : `
+      <div class="hm-grid hm-grid--starter${exploring ? ' hm-grid--duo' : ''}">
+        ${targetHTML()}
+        ${exploring ? '' : planHTML(steps, fresh)}
+        ${healthHTML()}
+      </div>
+      ${mineHTML(mine)}`}
+      ${brainLinkHTML(ctx, biz)}
+      <div class="hm-samplelink" data-reveal>
+        <button class="btn btn--quiet btn--sm" type="button" data-see-sample>${icon('store', { size: 18 })}<span>${hasSample ? 'See a busy week in the sample salon' : 'Bring back the sample salon'}</span>${icon('arrow-right', { size: 18, cls: 'arrow' })}</button>
+      </div>
+      <section class="hm-mq" aria-labelledby="mq-h" data-reveal>
+        <p class="eyebrow eyebrow--diamond hm-mq__eyebrow" id="mq-h">What Conroy can do</p>
+        ${ui.marquee(data.MEDIA.capabilities, { band: true, speed: 42 })}
+      </section>`;
+    wireTarget();
+    wireMine(mine);
+    wireBrainLink(body, ctx, biz);
+    if (painted) ui.reveal(body);
+    painted = true;
+  }
+
+  /* ---- no business at all */
+  function setupHTML() {
+    return `<section class="card card--neural hm-setup" aria-labelledby="su-h" data-reveal>
+      <conroy-mark size="72"></conroy-mark>
+      <div class="hm-setup__text">
+        <p class="eyebrow eyebrow--neural">Let’s begin</p>
+        <h2 class="display display--h3" id="su-h">Tell me about <span class="gold">you.</span></h2>
+        <p class="muted">Have a business, want to start one, or don’t know yet? Three questions, and I’ll make a plan with you.</p>
+        <a class="btn btn--gold btn--lg" href="#welcome?add=1">${icon('sparkle')}<span>Set up my business</span></a>
+      </div>
+    </section>`;
+  }
+
+  /* ---- Conroy's plan */
+  function planHTML(steps, fresh) {
+    const n = steps.filter(s => done.has(s)).length, all = n === steps.length;
+    const title = biz.stage === 'starting' ? 'Your first steps.' : 'Where we start.';
+    return `<section class="card card--neural hm-plan${fresh ? ' is-fresh' : ''}${all ? ' is-done' : ''}" aria-labelledby="pl-h" data-reveal>
+      <div class="hm-plan__glow" aria-hidden="true"></div>
+      <div class="hm-plan__head">
+        <conroy-mark size="54" class="hm-plan__mark"></conroy-mark>
+        <div class="hm-plan__titles">
+          <p class="eyebrow eyebrow--neural">Conroy’s plan</p>
+          <h2 class="display display--h3 hm-plan__title" id="pl-h" tabindex="-1">${all ? 'All done. Proud of <span class="gold">you.</span>' : title.replace(/(\S+)\.$/, '<span class="gold">$1.</span>')}</h2>
+        </div>
+      </div>
+      ${biz.ai?.summary ? `<p class="hm-plan__sum"><span class="hm-plan__q" aria-hidden="true">“</span><span translate="no">${esc(biz.ai.summary)}</span></p>` : ''}
+      <ol class="hm-steps" role="list">
+        ${steps.map((s, i) => { const w = wayFor(s), on = done.has(s); return `
+        <li class="hm-step${on ? ' is-on' : ''}" style="--i:${i}">
+          <button class="hm-step__check" type="button" role="checkbox" aria-checked="${on}" data-step="${esc(s)}" aria-label="${esc(t('Done: {step}', { step: s }))}">
+            <span class="hm-step__ring" aria-hidden="true"><svg viewBox="0 0 32 32"><circle class="hm-step__track" cx="16" cy="16" r="13"/><path class="hm-step__tick" d="m10.5 16.4 3.8 3.8 7.4-8" pathLength="1"/></svg><span class="hm-step__n">${i + 1}</span></span>
+          </button>
+          <div class="hm-step__body">
+            <p class="hm-step__t"${isAI(s) ? ' translate="no"' : ''}>${esc(s)}</p>
+            ${w.href === 'target' ? `<button class="hm-step__go" type="button" data-go-target>${icon(w.icon, { size: 16 })}<span>${w.label}</span>${icon('arrow-right', { size: 16, cls: 'arrow' })}</button>`
+              : `<a class="hm-step__go" href="${esc(w.href)}">${icon(w.icon, { size: 16 })}<span>${w.label}</span>${icon('arrow-right', { size: 16, cls: 'arrow' })}</a>`}
+          </div>
+        </li>`; }).join('')}
+      </ol>
+      <div class="hm-plan__foot">
+        <div class="bar bar--neural hm-plan__bar" style="--v:${steps.length ? n / steps.length : 0}" aria-hidden="true"><span></span></div>
+        <p class="hm-plan__count" aria-live="polite"><span class="tnum">${n}</span> of <span class="tnum">${steps.length}</span> done</p>
+        <a class="btn btn--quiet btn--sm" href="#conroy?ask=${encodeURIComponent(t('What should I do next for {name}?', { name: biz.name }))}">Ask me what’s next${icon('arrow-right', { cls: 'arrow' })}</a>
+      </div>
+    </section>`;
+  }
+
+  /* ---- Exploring: the three matches */
+  function matchesHTML(matches) {
+    if (!matches.length) return `<section class="card card--neural hm-plan" aria-labelledby="mt-h" data-reveal>
+      <div class="hm-plan__head"><conroy-mark size="54"></conroy-mark><div class="hm-plan__titles"><p class="eyebrow eyebrow--neural">Conroy’s matches</p>
+        <h2 class="display display--h3 hm-plan__title" id="mt-h">Tell me a little <span class="gold">more.</span></h2></div></div>
+      <p class="muted">Write what you love to do, what you’re good at and how much time you have. I’ll find three businesses that fit you.</p>
+      <div><a class="btn btn--solid" href="#conroy?ask=${encodeURIComponent(t('Help me find a business that fits me.'))}">${icon('chat')}<span>Tell Conroy</span></a></div>
+    </section>`;
+    return `<section class="hm-matches" aria-labelledby="mt-h" data-reveal>
+      <div class="section-head">
+        <div class="section-head__text">
+          <p class="eyebrow eyebrow--neural">Conroy’s matches</p>
+          <h2 class="display display--h3" id="mt-h">Three that fit <span class="gold">you.</span></h2>
+        </div>
+      </div>
+      ${biz.ai?.summary ? `<p class="hm-matches__sum"><span translate="no">${esc(biz.ai.summary)}</span></p>` : ''}
+      <ol class="hm-match-list" role="list" data-stagger>
+        ${matches.map((m, i) => `
+        <li class="card hm-match">
+          <div class="hm-match__top">${rankBadge(i + 1)}<h3 class="hm-match__name" translate="no">${esc(m.name)}</h3></div>
+          ${m.why ? `<p class="hm-match__why"><span class="hm-match__k">Why it fits you</span><span translate="no">${esc(m.why)}</span></p>` : ''}
+          ${m.firstStep ? `<p class="hm-match__step">${icon('target', { size: 18 })}<span><span class="hm-match__k">First small step</span><span translate="no">${esc(m.firstStep)}</span></span></p>` : ''}
+          <button class="btn btn--solid btn--block hm-match__go" type="button" data-start="${i}" aria-label="${esc(t('Start this one: {name}', { name: m.name }))}">${icon('check')}<span>Start this one</span></button>
+        </li>`).join('')}
+      </ol>
+      <p class="hm-matches__more">None of these feel right? <a class="link" href="#conroy?ask=${encodeURIComponent(t('None of my three matches feel right. Can we look again?'))}">Tell me more and we’ll look again</a>.</p>
+    </section>`;
+  }
+
+  /* ---- Daily target */
+  function targetHTML() {
+    if (!TG.goal || TG.editing) {
+      return `<section class="card card--raised hm-target hm-target--set" aria-labelledby="tg-h" data-reveal>
+        <div class="hm-head"><h2 class="eyebrow eyebrow--gold" id="tg-h">Daily target</h2>
+          ${TG.editing ? `<button class="btn btn--quiet btn--sm" type="button" data-tg-cancel>Cancel</button>` : ''}</div>
+        <p class="display display--h3 hm-target__ask">${TG.editing ? 'A new daily <span class="gold">target.</span>' : 'Set your daily <span class="gold">target.</span>'}</p>
+        <p class="hm-target__why">${biz.stage === 'exploring' ? 'When you start selling, set what you want to make each day. Log your sales and I’ll count every one with you.' : 'How much do you want to make each day? Log your sales and I’ll count every one with you.'}</p>
+        <form class="hm-target__form" novalidate data-tg-form>
+          <div class="field">
+            <label class="label" for="tg-in">Daily target in <span translate="no">${sym()}</span></label>
+            <div class="hm-money"><span class="hm-money__cur" aria-hidden="true" translate="no">${sym()}</span>
+              <input class="input input--num hm-money__in" id="tg-in" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="tg-hint" value="${TG.goal ? esc(String(TG.goal)) : ''}"></div>
+            <span class="hint" id="tg-hint">Change it any time. It stays on this device.</span>
+          </div>
+          <button class="btn btn--gold btn--lg btn--block" type="submit">${icon('target')}<span>${TG.editing ? 'Save my target' : 'Set my target'}</span></button>
+        </form>
+      </section>`;
+    }
+    const so = sofar(), pct = clamp01(so / TG.goal), left = Math.max(0, TG.goal - so), n = TG.sales.length;
+    return `<section class="card card--raised hm-target${pct >= 1 ? ' is-hit' : ''}" aria-labelledby="tg-h" data-reveal>
+      <div class="hm-head"><h2 class="eyebrow eyebrow--gold" id="tg-h">Daily target</h2>
+        <button class="btn btn--quiet btn--sm" type="button" data-tg-change>Change</button></div>
+      <div class="hm-target__body">
+        <div class="hm-target__ring">
+          ${ui.ring({ value: 0, size: 148, stroke: 9, label: `<span class="num num--sm" data-pct>${Math.round(pct * 100)}%</span><span class="small muted">of target</span>`, title: t('{n}% of today’s target', { n: Math.round(pct * 100) }) })}
+        </div>
+        <div class="hm-target__nums">
+          <p class="num hm-target__so"><span data-so>${money(so)}</span><span class="sr-only"> made so far today</span></p>
+          <p class="hm-target__of">of <span class="tnum">${money(TG.goal)}</span> today</p>
+          <ul class="hm-target__facts" role="list">
+            <li>${icon(pct >= 1 ? 'check-circle' : 'target', { size: 18 })}<span>${pct >= 1 ? '<strong>Target hit.</strong> Proud of you.' : `<strong class="tnum">${money(left)}</strong> to go`}</span></li>
+            <li>${icon('receipt', { size: 18 })}<span><strong class="tnum">${n}</strong> ${n === 1 ? 'sale' : 'sales'} logged today</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="hm-target__foot hm-target__foot--starter">
+        <button class="btn btn--gold hm-target__log" type="button" data-tg-log>${icon('plus')}<span>Log a sale</span></button>
+        <span data-slot="target-dl"></span>
+      </div>
+      <p class="sr-only" aria-live="polite" data-tg-live></p>
+    </section>`;
+  }
+
+  /* ---- Health check (works for any business) */
+  function healthHTML() {
+    return `<section class="hm-health" aria-labelledby="hc-h" data-reveal>
+      <a class="card card--interactive hm-health__card hm-health__card--starter" href="#health?run=1" aria-labelledby="hc-h" aria-describedby="hc-d">
+        ${pulseMonitor()}
+        <div class="hm-health__row">
+          <span class="icon-tile icon-tile--neural icon-tile--lg hm-health__tile" aria-hidden="true">${icon('pulse')}</span>
+          <div class="hm-health__text">
+            <p class="eyebrow eyebrow--neural">Health check</p>
+            <h2 class="hm-health__h" id="hc-h">Run a Business health check</h2>
+            <p class="small muted" id="hc-d">${biz.stage === 'running' ? 'I check your money, customers, marketing and time, then give you a report to keep.' : 'I check your plan, your money and your first customers, then give you a report to keep.'}</p>
+            <span class="hm-health__cta" aria-hidden="true">Start the check${icon('arrow-right', { size: 18 })}</span>
+          </div>
+        </div>
+      </a>
+    </section>`;
+  }
+
+  /* ---- Made by you (made.js, this device) */
+  function mineHTML(mine) {
+    if (!mine.length) return `<section class="hm-mine hm-mine--empty card" aria-labelledby="mm-h" data-reveal>
+      <span class="hm-mine__art" aria-hidden="true">${icon('image')}${icon('sparkle')}</span>
+      <div class="hm-mine__text">
+        <p class="eyebrow eyebrow--gold">Made by you</p>
+        <h2 class="hm-mine__h" id="mm-h">Your first promo is one tap away.</h2>
+        <p class="small muted">Everything you make for <span translate="no">${esc(biz.name)}</span> lands here, ready to download and share.</p>
+      </div>
+      <a class="btn btn--ghost" href="#create">${icon('sparkle')}<span>Make a promo</span></a>
+    </section>`;
+    return `<section class="hm-made hm-mine" aria-labelledby="mm-h" data-reveal>
+      <div class="section-head">
+        <div class="section-head__text"><p class="eyebrow eyebrow--gold">Made by you</p><h2 class="display display--h3" id="mm-h">Ready to <span class="gold">share.</span></h2></div>
+        <div class="hm-made__nav">
+          <button class="btn btn--icon hm-made__arrow" type="button" data-dir="-1" aria-label="Scroll back">${icon('chevron-left')}</button>
+          <button class="btn btn--icon hm-made__arrow" type="button" data-dir="1" aria-label="Scroll forward">${icon('chevron-right')}</button>
+          <a class="btn btn--quiet btn--sm" href="#library">See all${icon('arrow-right', { cls: 'arrow' })}</a>
+        </div>
+      </div>
+      <div class="rail hm-rail" role="list" aria-label="Made by you">
+        ${mine.map(r => `
+        <article class="media-card hm-card" role="listitem">
+          <a class="media-card__media hm-card__media" href="#library" style="--ar:4/5" aria-label="${esc(t('Open {title} in your Library', { title: r.title }))}">
+            <span class="type-badge">${icon(KIND_ICON[r.kind] || 'file')}${esc(String(r.ext || '').toUpperCase())}</span>
+            ${r.thumb ? `<img src="${esc(r.thumb)}" alt="" width="240" height="300" loading="lazy" decoding="async">` : `<span class="hm-card__ph" aria-hidden="true">${icon(KIND_ICON[r.kind] || 'file')}</span>`}
+          </a>
+          <div class="hm-card__body">
+            <p class="media-card__title" translate="no">${esc(r.title)}</p>
+            <p class="media-card__meta">${esc(KIND_WORD[r.kind] || 'File')} · ${esc(data.relDay(String(r.createdAt || '').slice(0, 10) || today, today))}${r.bytes ? ` · <span class="tnum">${ui.fmtBytes(r.bytes)}</span>` : ''}</p>
+          </div>
+          <button class="btn btn--quiet btn--sm hm-card__dl" type="button" data-mine="${esc(r.id)}">${icon('download')}<span>Download ${esc(String(r.ext || '').toUpperCase())}</span></button>
+        </article>`).join('')}
+      </div>
+    </section>`;
+  }
+
+  /* ---------------------------------------------------------------- behaviour */
+  const hero = root.querySelector('.hh');
+
+  function wireMine(mine) {
+    if (!mine.length) return;
+    wireRail(body, ctx);
+    body.querySelectorAll('[data-mine]').forEach(b => b.addEventListener('click', () => {
+      const r = mine.find(x => x.id === b.dataset.mine); if (!r) return;
+      ui.openDownloadSheet({
+        title: r.title, subtitle: t('Made on this device · {when}', { when: data.relDay(String(r.createdAt || '').slice(0, 10) || today, today) }),
+        thumb: r.thumb ? { src: r.thumb, alt: '' } : { icon: KIND_ICON[r.kind] || 'file' },
+        formats: [{ id: r.ext || 'file', label: String(r.ext || 'File').toUpperCase(), ext: r.ext || 'bin', mime: r.mime, sizeHint: r.bytes || undefined, filename: `${slug(r.title)}.${r.ext || 'bin'}`,
+          make: async () => { const blob = await getMadeBlob(r.id); if (!blob) throw new Error('That file is no longer on this device.'); return blob; } }],
+      });
+    }, { signal: ctx.signal }));
+  }
+
+  let tgUnbind = null;
+  function wireTarget() {
+    tgUnbind?.(); tgUnbind = null;
+    const card = body.querySelector('.hm-target'); if (!card) return;
+    const form = card.querySelector('[data-tg-form]');
+    if (form) {
+      const input = form.querySelector('input'), hint = form.querySelector('.hint');
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const v = Number(String(input.value).replace(/[^\d.]/g, ''));
+        if (!(v > 0)) { input.setAttribute('aria-invalid', 'true'); hint.textContent = 'Type an amount, like the money you want to make in a day.'; input.focus(); return; }
+        const first = !TG.goal;
+        TG.goal = Math.round(v * 100) / 100; delete TG.editing; saveTarget();
+        rerenderTarget({ from: 0 });
+        ui.toast(first ? t('Target set: {amount} a day. I’ll count it with you.', { amount: money(TG.goal) }) : t('Target changed to {amount}', { amount: money(TG.goal) }), { tone: 'success', icon: 'target' });
+        body.querySelector('[data-tg-log]')?.focus();
+      }, { signal: ctx.signal });
+      input.addEventListener('input', () => { input.removeAttribute('aria-invalid'); }, { signal: ctx.signal });
+      card.querySelector('[data-tg-cancel]')?.addEventListener('click', () => { delete TG.editing; rerenderTarget(); body.querySelector('[data-tg-change]')?.focus(); }, { signal: ctx.signal });
+      return;
+    }
+    card.querySelector('[data-tg-change]').addEventListener('click', () => { TG.editing = true; rerenderTarget(); body.querySelector('#tg-in')?.focus(); }, { signal: ctx.signal });
+    card.querySelector('[data-tg-log]').addEventListener('click', openLogSale, { signal: ctx.signal });
+    const slot = card.querySelector('[data-slot="target-dl"]');
+    slot.outerHTML = ui.dlButton({ label: 'Download PDF', variant: 'ghost', size: 'sm' });
+    tgUnbind = ui.bindDownload(card.querySelector('.hm-target__foot .dl'), async () => ({ filename: `daily-target-${slug(biz.name)}-${today}.pdf`, mime: 'application/pdf', data: await targetPDF() }), { name: "Today's target" });
+  }
+  ctx.onCleanup(() => tgUnbind?.());
+
+  /** Re-draw only the target card; the ring and number glide from `from` (a share 0..1) to now. */
+  function rerenderTarget({ from = null } = {}) {
+    const old = body.querySelector('.hm-target'); if (!old) return;
+    const tmp = document.createElement('div'); tmp.innerHTML = targetHTML();
+    const card = tmp.firstElementChild; card.classList.add('is-in');
+    old.replaceWith(card);
+    wireTarget();
+    if (!TG.goal || TG.editing) return;
+    const pct = clamp01(sofar() / TG.goal);
+    const ringEl = card.querySelector('.ring');
+    if (from == null) { ringEl.style.setProperty('--v', pct); return; }
+    ringEl.style.setProperty('--v', from);
+    requestAnimationFrame(() => requestAnimationFrame(() => ringEl.style.setProperty('--v', pct)));
+    ui.countUp(card.querySelector('[data-pct]'), Math.round(pct * 100), { from: Math.round(from * 100), format: n => Math.round(n) + '%', duration: 900, whenVisible: false });
+    ui.countUp(card.querySelector('[data-so]'), sofar(), { from: from * TG.goal, format: n => money(Math.round(n)), duration: 900, whenVisible: false });
+  }
+
+  function openLogSale() {
+    const f = document.createElement('form');
+    f.className = 'stack hm-sale'; f.noValidate = true;
+    f.innerHTML = `
+      <div class="field"><label class="label" for="sl-amt">Amount in <span translate="no">${sym()}</span></label>
+        <div class="hm-money"><span class="hm-money__cur" aria-hidden="true" translate="no">${sym()}</span><input class="input input--num hm-money__in" id="sl-amt" inputmode="decimal" autocomplete="off" enterkeyhint="next" aria-describedby="sl-hint"></div>
+        <span class="hint" id="sl-hint">What the customer paid.</span></div>
+      <div class="field"><label class="label" for="sl-what">What was it? <span class="muted">(optional)</span></label>
+        <input class="input" id="sl-what" maxlength="80" autocomplete="off" enterkeyhint="done"></div>
+`;
+    const s = ui.openSheet({ title: 'Log a sale', eyebrow: 'Daily target', body: f, size: 'sm', className: 'v-home hm-sale-sheet', initialFocus: '#sl-amt',
+      foot: `<button class="btn btn--gold btn--lg btn--block" type="button" data-add>${icon('plus')}<span>Add sale</span></button>` });
+    const amt = f.querySelector('#sl-amt'), what = f.querySelector('#sl-what'), hint = f.querySelector('#sl-hint');
+    const add = () => {
+      const v = Number(String(amt.value).replace(/[^\d.]/g, ''));
+      if (!(v > 0)) { amt.setAttribute('aria-invalid', 'true'); hint.textContent = 'Type the amount first.'; amt.focus(); return; }
+      const before = clamp01(sofar() / TG.goal);
+      const sale = { amt: Math.round(v * 100) / 100, note: what.value.trim().slice(0, 80), at: Date.now() };
+      TG.sales.push(sale); saveTarget();
+      s.close();
+      rerenderTarget({ from: before });
+      const after = clamp01(sofar() / TG.goal), left = Math.max(0, TG.goal - sofar());
+      const live = body.querySelector('[data-tg-live]');
+      const msg = after >= 1 && before < 1 ? t('You hit today’s target. I’m proud of you.') : after >= 1 ? t('Added {amount}. Target hit.', { amount: money(sale.amt) }) : t('Added {amount}. {left} to go.', { amount: money(sale.amt), left: money(left) });
+      if (live) live.textContent = msg;
+      if (after >= 1 && before < 1) celebrate();
+      ui.toast(msg, { tone: 'success', icon: after >= 1 ? 'check-circle' : 'check', action: { label: 'Undo', onClick: () => {
+        TG.sales = TG.sales.filter(x => x !== sale); saveTarget(); rerenderTarget(); ui.announce(t('Removed {amount}', { amount: money(sale.amt) }));
+      } } });
+    };
+    s.foot.querySelector('[data-add]').addEventListener('click', add);
+    f.addEventListener('submit', e => { e.preventDefault(); add(); });
+    amt.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); what.focus(); } });
+    what.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+    amt.addEventListener('input', () => amt.removeAttribute('aria-invalid'));
+  }
+  function celebrate() {
+    const card = body.querySelector('.hm-target');
+    card?.classList.add('is-celebrating');
+    try { root.querySelector('.hh__mark')?.success?.(); } catch (e) {}
+    try { navigator.vibrate?.([12, 40, 18]); } catch (e) {}
+  }
+
+  const targetPDF = () => makePDF({
+    eyebrow: 'Daily Target', title: "Today's target", subtitle: `${biz.name} · ${fmtLong(today)}`, business: biz,
+    meta: [`Amounts in ${cur()}`, 'Made on this device'],
+    blocks: [
+      { kv: [['Target for today', money(TG.goal)], ['Made so far', money(sofar())], ['Sales logged', String(TG.sales.length)], ['Still to go', money(Math.max(0, TG.goal - sofar()))]], strong: true },
+      ...(TG.sales.length ? [{ h: 'Sales today' }, { table: { head: ['Time', 'What', 'Amount'], align: ['left', 'left', 'right'], widths: [1.1, 3, 1.4],
+        rows: TG.sales.map(s => [new Intl.DateTimeFormat('en-JM', { timeZone: 'America/Jamaica', hour: 'numeric', minute: '2-digit' }).format(new Date(s.at)), s.note || 'Sale', money(s.amt)]) } }]
+        : [{ p: 'No sales logged yet today. Every sale you log in Meet Conroy shows up here.' }]),
+      { note: sofar() >= TG.goal ? 'Target hit. Proud of you. Same time tomorrow?' : 'Tip from Conroy: one message to a past customer is often the quickest sale of the day.' },
+    ],
+  });
+
+  /* ---- plan steps: tick them off */
+  body.addEventListener('click', e => {
+    const chk = e.target.closest('[data-step]');
+    if (chk) {
+      const s = chk.dataset.step, on = !done.has(s);
+      if (on) done.add(s); else done.delete(s);
+      savePlan();
+      const li = chk.closest('.hm-step');
+      chk.setAttribute('aria-checked', on); li.classList.toggle('is-on', on);
+      const steps = planSteps(), n = steps.filter(x => done.has(x)).length, all = n === steps.length;
+      const card = chk.closest('.hm-plan');
+      card.querySelector('.hm-plan__bar').style.setProperty('--v', n / steps.length);
+      card.querySelector('.hm-plan__count').innerHTML = `<span class="tnum">${n}</span> of <span class="tnum">${steps.length}</span> done`;
+      const wasAll = card.classList.contains('is-done');
+      card.classList.toggle('is-done', all);
+      const title = card.querySelector('.hm-plan__title');
+      if (all && !wasAll) {
+        title.innerHTML = 'All done. Proud of <span class="gold">you.</span>';
+        try { card.querySelector('.hm-plan__mark')?.success?.(); } catch (err) {}
+        ui.toast(t('Plan done. Ask me what’s next any time.'), { tone: 'neural', icon: 'sparkle' });
+      } else if (!all && wasAll) title.innerHTML = (biz.stage === 'starting' ? 'Your first steps.' : 'Where we start.').replace(/(\S+)\.$/, '<span class="gold">$1.</span>');
+      if (on) { li.classList.remove('is-pop'); void li.offsetWidth; li.classList.add('is-pop'); }
+      return;
+    }
+    if (e.target.closest('[data-go-target]')) {
+      const card = body.querySelector('.hm-target');
+      card?.scrollIntoView({ block: 'center', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
+      (card?.querySelector('#tg-in') || card?.querySelector('[data-tg-log]'))?.focus({ preventScroll: true });
+      return;
+    }
+    const st = e.target.closest('[data-start]');
+    if (st) { startMatch(Number(st.dataset.start)); return; }
+    if (e.target.closest('[data-see-sample]')) { seeSample(); }
+  }, { signal: ctx.signal });
+
+  /* ---- Exploring → Starting */
+  function startMatch(i) {
+    const m = (biz.ai?.matches || [])[i]; if (!m) return;
+    const prev = { stage: biz.stage, does: biz.does, ai: { firstSteps: [...(biz.ai?.firstSteps || [])] } };
+    let mem = null;
+    try { if (brain.isOn()) mem = brain.remember({ businessId: id, topic: 'decisions', title: t('Starting {name}', { name: m.name }), text: [t('Picked {name} from Conroy’s three matches.', { name: m.name }), m.firstStep && t('First step: {step}', { step: m.firstStep })].filter(Boolean).join(' '), source: { kind: 'manual', label: 'Home' } }); } catch (e) {}
+    pendingFresh = true;
+    business.update(id, { stage: 'starting', does: biz.does || m.name, ai: { firstSteps: [m.firstStep, ...AFTER_MATCH].filter(Boolean).slice(0, 3) } });
+    ui.toast(t('Let’s start {name}. I’m here for you.', { name: m.name }), { tone: 'neural', icon: 'sparkle', duration: 6000, action: { label: 'Undo', onClick: () => {
+      pendingFresh = false;
+      try { if (mem?.id) brain.forget(mem.id); } catch (e) {}
+      business.update(id, prev);
+    } } });
+  }
+  let pendingFresh = false;
+
+  function seeSample() {
+    const back = id;
+    const had = business.list().some(p => p.sample);
+    if (had) business.setActive('sample'); else business.restoreSample({ activate: true });
+    ui.toast('This is the sample salon. Everything here is sample data.', { tone: 'neural', icon: 'store', duration: 6000,
+      action: business.get(back) ? { label: t('Back to {name}', { name: biz.name }), onClick: () => business.setActive(back) } : undefined });
+  }
+
+  /* ---- live: the business changed (stage, name, plan), something was made, Conroy learned something */
+  document.addEventListener('mc:business', e => {
+    const d = e.detail || {};
+    if (d.activeChanged || d.active !== id || (d.id && d.id !== id)) return;   // the router re-mounts on a switch
+    const now = business.get(id); if (!now) return;
+    biz = now;
+    const h1 = root.querySelector('.hh__title');
+    h1.innerHTML = greetingLines(ctx, who(), 'I’M HERE FOR YOU.');
+    fitDisplay(h1);
+    root.querySelector('[data-lede]').innerHTML = ledeHTML();
+    TG = loadTarget();
+    const fresh = pendingFresh; pendingFresh = false;
+    render({ fresh });
+    if (fresh) {
+      const plan = body.querySelector('.hm-plan');
+      if (plan) { plan.classList.add('is-in'); plan.scrollIntoView({ block: 'start', behavior: ctx.reduceMotion ? 'auto' : 'smooth' }); plan.querySelector('#pl-h')?.focus({ preventScroll: true }); }
+    }
+  }, { signal: ctx.signal });
+  document.addEventListener('mc:made', e => {
+    if (e.detail?.businessId && e.detail.businessId !== id) return;
+    const old = body.querySelector('.hm-mine'); if (!old) return;
+    const tmp = document.createElement('div'); const mine = listMade(id).slice(0, 10);
+    tmp.innerHTML = mineHTML(mine); const fresh = tmp.firstElementChild; fresh.classList.add('is-in');
+    old.replaceWith(fresh); wireMine(mine);
+  }, { signal: ctx.signal });
+  document.addEventListener('mc:brain', () => {
+    const old = body.querySelector('.hm-brainlink'), html = brainLinkHTML(ctx, biz);
+    if (!old && !html) return;
+    const tmp = document.createElement('div'); tmp.innerHTML = html;
+    const next = tmp.firstElementChild;
+    if (old && next) { next.classList.add('is-in'); old.replaceWith(next); } else if (old) old.remove();
+  }, { signal: ctx.signal });
+
+  /* ---------------------------------------------------------------- first paint + the moment */
+  render();
+  playHero(root, ctx, () => {
+    const ringEl = body.querySelector('.hm-target .ring');
+    if (ringEl && TG.goal) {
+      const pct = clamp01(sofar() / TG.goal);
+      ui.countUp(body.querySelector('[data-so]'), sofar(), { format: n => money(Math.round(n)), duration: 1200 });
+      ui.countUp(body.querySelector('[data-pct]'), Math.round(pct * 100), { format: n => Math.round(n) + '%', duration: 1200 });
+      fillRingWhenSeen(ringEl, pct, ctx);
+    }
+  });
+}
+
+/* ==================================================================== small shared pieces */
+function pulseMonitor() {
+  return `<div class="hm-health__monitor" aria-hidden="true">
+    <span class="hm-health__mlabel">Business pulse</span>
+    <svg class="hm-health__pulse" viewBox="0 0 600 60" preserveAspectRatio="none">
+      <path class="hm-health__trace" d="M0 34h170l14-20 22 40 18-46 20 52 16-26h340" pathLength="100"/>
+      <path class="hm-health__beam" d="M0 34h170l14-20 22 40 18-46 20 52 16-26h340" pathLength="100"/>
+    </svg>
+  </div>`;
+}
+
+/** "Conroy remembers 11 things ›" (→ #brain), or nothing when the Brain is empty or switched off. */
+function brainLinkHTML(ctx, biz) {
+  let n = 0;
+  try { n = brain.isOn() ? brain.count(biz.id) : 0; } catch (e) { n = 0; }
+  if (!n) return '';
+  return `<p class="hm-brainlink" data-reveal><a class="hm-brainlink__a" href="#brain">
+    <span class="hm-brainlink__dot" aria-hidden="true"></span>
+    <span>Conroy remembers <strong class="tnum">${n}</strong> ${n === 1 ? 'thing' : 'things'}${biz.sample ? ' (sample)' : ''}</span>${ctx.icon('chevron-right', { size: 18 })}</a></p>`;
+}
+function wireBrainLink() { /* a plain link; kept for symmetry (live count is refreshed on mc:brain) */ }
+
+/** Rail arrows (computers) for a `.hm-made` section inside `host`. */
+function wireRail(host, ctx) {
+  const railEl = host.querySelector('.hm-rail');
+  if (!railEl) return;
+  const arrows = [...railEl.closest('.hm-made').querySelectorAll('.hm-made__arrow')];
   const syncArrows = () => {
     const max = railEl.scrollWidth - railEl.clientWidth - 2;
-    arrows[0].disabled = railEl.scrollLeft <= 2; arrows[1].disabled = railEl.scrollLeft >= max;
+    if (arrows[0]) arrows[0].disabled = railEl.scrollLeft <= 2;
+    if (arrows[1]) arrows[1].disabled = railEl.scrollLeft >= max;
   };
   arrows.forEach(a => a.addEventListener('click', () => {
     railEl.scrollBy({ left: Number(a.dataset.dir) * Math.max(260, railEl.clientWidth * .8), behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
   }, { signal: ctx.signal }));
   railEl.addEventListener('scroll', syncArrows, { passive: true, signal: ctx.signal });
   syncArrows();
+}
 
-  /* ---------------------------------------------------------------- the living hero */
-  const hero = root.querySelector('.hh');
-  fitDisplay(root.querySelector('.hh__title'));
-  const field = neuralField(root.querySelector('.hh__bleed'), root.querySelector('.hh__field'), root.querySelector('.hh__mark'), ctx);
-  ctx.onCleanup(field.stop);
-
-  // The one orchestrated moment: the dial draws, the greeting rises line by line, then the target counts up.
-  const ringEl = root.querySelector('.hm-target .ring');
-  const startNumbers = () => {
-    ui.countUp(root.querySelector('[data-so]'), T.sofar, { format: n => data.jmd(Math.round(n / 50) * 50), duration: 1500 });
-    ui.countUp(root.querySelector('[data-pct]'), Math.round(pct * 100), { format: n => Math.round(n) + '%', duration: 1500 });
-    if (ctx.reduceMotion || !('IntersectionObserver' in window)) { ringEl.style.setProperty('--v', pct); return; }
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); ringEl.style.setProperty('--v', pct); } }, { threshold: .4 });
-    io.observe(ringEl); ctx.onCleanup(() => io.disconnect());
-  };
-  const enter = () => {
-    if (!root.isConnected) return;
-    hero.classList.add('is-in');
-    field.relayout();
-    setTimeout(startNumbers, ctx.reduceMotion ? 0 : 500);
-  };
-  const html = document.documentElement;
-  if (ctx.reduceMotion) enter();
-  else if (html.classList.contains('launch-on')) {
-    // the cinematic launch is playing: start as it wipes away
-    const mo = new MutationObserver(() => { if (!html.classList.contains('launch-on')) { mo.disconnect(); setTimeout(enter, 220); } });
-    mo.observe(html, { attributes: true, attributeFilter: ['class'] });
-    ctx.onCleanup(() => mo.disconnect());
-    ctx.launch.then(() => { mo.disconnect(); if (!hero.classList.contains('is-in')) enter(); field.relayout(); });
-  } else requestAnimationFrame(() => requestAnimationFrame(enter));
+/** Fill a progress ring when it scrolls into view (at once under reduced motion). */
+function fillRingWhenSeen(ringEl, pct, ctx) {
+  if (!ringEl) return;
+  if (ctx.reduceMotion || !('IntersectionObserver' in window)) { ringEl.style.setProperty('--v', pct); return; }
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); ringEl.style.setProperty('--v', pct); } }, { threshold: .4 });
+  io.observe(ringEl); ctx.onCleanup(() => io.disconnect());
 }
 
 /* ==================================================================== helpers */

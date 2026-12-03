@@ -744,3 +744,54 @@ html[dir="rtl"].launch-on .sidebar{transform:translateX(30px)}
 @media (min-width:1024px){[dir="rtl"] .toasts{left:calc(50% - var(--sidebar-w) / 2)}html[dir="rtl"].no-chrome .toasts{left:50%}}
 /* a business name keeps its own direction inside a right-to-left page (it is the person's text, translate="no") */
 .biz-chip__name,.sidebar__me strong,.bizs .list-row__title,.lock__biz,.cw__name{unicode-bidi:plaintext}
+
+/* ================================================================ Conroy's processing timeline (CHANGES 10c)
+   Shared by #conroy (the "What I'm processing" sheet) and #brain (the "Right now" card): conroy.js processingHTML(). */
+@keyframes cxShimmer{from{background-position:100% 0}to{background-position:-150% 0}}
+/* the morph into #brain: the mark keeps its place in a shared View Transition (#brain gives its hero mark the same name) */
+::view-transition-group(conroy-brain){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(conroy-brain),::view-transition-new(conroy-brain){animation-duration:.42s;height:100%;object-fit:contain}
+
+/* ================================================================ "WHAT I'M PROCESSING" (sheet; the real steps, live) */
+.cx-proc{display:flex;flex-direction:column;gap:14px}
+.cx-proc>div:first-child{display:flex;flex-direction:column;gap:16px}
+.cx-proc__run{display:flex;flex-direction:column;gap:6px}
+.cx-proc__state{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;min-height:28px;padding:0 12px;border-radius:var(--radius-pill);
+  border:1px solid var(--gold-line);color:var(--gold-text);font:800 .8125rem/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase}
+.cx-proc__state.is-live{border-color:rgba(79,180,255,.4);color:var(--electric)}
+body.day .cx-proc__state.is-live{color:var(--violet);border-color:rgba(106,27,154,.3)}
+.cx-proc__dot{width:8px;height:8px;border-radius:50%;background:currentColor;animation:livedot 1.6s var(--ease) infinite}
+.cx-proc__label{color:var(--muted);font-size:.9375rem;line-height:1.45;overflow-wrap:anywhere}
+.cx-proc__empty,.cx-proc__honest{color:var(--muted);font-size:.875rem;line-height:1.5}
+.cx-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.cx-step{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;padding-bottom:16px}
+.cx-step:not(:last-child)::before{content:"";position:absolute;left:15px;top:34px;bottom:2px;width:2px;border-radius:2px;background:var(--gold-line)}
+.cx-step__dot{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;
+  background:var(--metal);color:var(--on-gold);box-shadow:0 0 0 1px rgba(255,236,190,.35)}
+.cx-step.is-now .cx-step__dot{background:var(--char-2);color:var(--electric);box-shadow:0 0 0 1.5px rgba(79,180,255,.55),var(--glow-brain)}
+body.day .cx-step.is-now .cx-step__dot{color:var(--violet)}
+.cx-step.is-now .cx-step__dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;
+  background:conic-gradient(from 0deg,var(--electric),var(--violet),transparent 70%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));
+  animation:spin 1.2s linear infinite}
+.cx-step.is-off .cx-step__dot{background:var(--char-2);color:var(--muted);box-shadow:0 0 0 1px var(--line-strong)}
+.cx-step__main{display:flex;flex-direction:column;gap:3px;min-width:0;padding-top:5px}
+.cx-step__label{font:800 1rem/1.3 var(--font-body);color:var(--text)}
+.cx-step.is-now .cx-step__label{background:linear-gradient(90deg,var(--electric),var(--violet) 35%,var(--spark) 50%,var(--violet) 65%,var(--electric));background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:cxShimmer 2s linear infinite}
+body.day .cx-step.is-now .cx-step__label{background-image:linear-gradient(90deg,var(--electric),var(--violet) 50%,var(--electric))}
+.cx-step__detail{color:var(--muted);font-size:.9375rem;line-height:1.45;overflow-wrap:anywhere}
+.cx-step__more{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:44px;margin:-4px 0 -6px -4px;padding:0 8px;border-radius:12px;
+  color:var(--gold-text);font:700 .875rem/1.2 var(--font-body)}
+.cx-step__more svg{transition:transform var(--fast) var(--ease)}
+.cx-step__more[aria-expanded="true"] svg{transform:rotate(180deg)}
+.cx-step__more:hover{background:var(--gold-soft)}
+.cx-step__items{list-style:none;margin:6px 0 0;padding:4px 14px;border-radius:16px;background:var(--char);border:1px solid var(--line)}
+body.day .cx-step__items{background:var(--char-3)}
+.cx-step__items[hidden]{display:none}
+.cx-step__items li{padding:10px 0;display:flex;flex-direction:column;gap:3px}
+.cx-step__items li+li{border-top:1px solid var(--line)}
+.cx-step__it-t{font:700 .8125rem/1.35 var(--font-body);color:var(--gold-text)}
+.cx-step__it-x{font-size:.9375rem;line-height:1.45;color:var(--text);overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.cx-step.is-now .cx-step__label{animation:none;background:none;-webkit-text-fill-color:currentColor;color:var(--electric)}.cx-step.is-now .cx-step__dot::after,.cx-proc__dot{animation:none}}
+.cx-proc-sheet .sheet__foot .btn svg:last-child{margin-left:auto}

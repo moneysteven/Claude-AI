@@ -62,18 +62,18 @@ body.day .v-purchases .pu-book__floor{background:radial-gradient(closest-side,rg
 .v-purchases .pu-book__facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:2px 0 0;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--char)}
 body.day .v-purchases .pu-book__facts{background:var(--char-3)}
 .v-purchases .pu-book__facts>div{display:flex;flex-direction:column;gap:2px;padding:12px 14px;min-width:0}
-.v-purchases .pu-book__facts>div+div{border-left:1px solid var(--line)}
+.v-purchases .pu-book__facts>div+div{border-inline-start:1px solid var(--line)}
 .v-purchases .pu-book__facts dt{font:800 .8125rem/1.2 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .v-purchases .pu-book__facts dd{margin:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v-purchases .pu-book__act{display:flex;flex-direction:column;gap:12px;margin-top:4px}
 .v-purchases .pu-book__secure{font:700 var(--small)/1.5 var(--font-body);color:var(--muted);text-align:center;text-wrap:balance}
-.v-purchases .pu-book__secure svg{display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;color:var(--gold-text)}
+.v-purchases .pu-book__secure svg{display:inline-block;width:16px;height:16px;margin-inline-end:6px;vertical-align:-3px;color:var(--gold-text)}
 @media (min-width:768px){
   .v-purchases .pu-book{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
   .v-purchases .pu-book__stage{--bw:min(24vw,250px);border-bottom:0;border-right:1px solid var(--line);min-height:460px}
   .v-purchases .pu-book__body{justify-content:center}
   .v-purchases .pu-book__act{max-width:400px}
-  .v-purchases .pu-book__secure{text-align:left}
+  .v-purchases .pu-book__secure{text-align:start}
 }
 @media (min-width:1024px){.v-purchases .pu-book__stage{--bw:240px;min-height:500px}}
 @media (min-width:1280px){.v-purchases .pu-book{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -120,7 +120,7 @@ body.day .v-purchases .pu-book__facts{background:var(--char-3)}
 .v-purchases .pu-lock__row{grid-area:row;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 .v-purchases .pu-lock__status{flex:1 1 180px;font-size:var(--small);color:var(--muted);line-height:1.45}
 .v-purchases .pu-lock__whywrap{grid-area:why;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:6px}
-.v-purchases .pu-lock__why{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;min-height:44px;padding:0 10px 0 4px;margin-left:-4px;border-radius:12px;
+.v-purchases .pu-lock__why{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;min-height:44px;padding-block:0;padding-inline:4px 10px;margin-inline-start:-4px;border-radius:12px;
   font-weight:700;font-size:var(--small);color:var(--gold-text)}
 .v-purchases .pu-lock__why svg{width:18px;height:18px;flex:none}
 .v-purchases .pu-lock__chev{transition:transform var(--med) var(--ease)}
@@ -129,15 +129,12 @@ body.day .v-purchases .pu-book__facts{background:var(--char-3)}
 @media (min-width:640px){
   .v-purchases .pu-lock{grid-template-columns:132px minmax(0,1fr);grid-template-areas:"cover head" "cover msg" "cover row" "why why";column-gap:24px}
 }
-/* checking: the light scans the cover, the lock breathes, the arrows turn */
-.v-purchases .pu-lock[data-state="checking"] .pu-lock__scan{animation:puScan 1.1s var(--ease) infinite}
-.v-purchases .pu-lock[data-state="checking"] .pu-lock__badge{animation:puBreathe 1.1s var(--ease) infinite}
-.v-purchases .pu-lock[data-state="checking"] .pu-lock__spin{animation:spin .9s linear infinite}
-.v-purchases .pu-lock[data-state="checking"] .pu-lock__check{cursor:progress;border-color:var(--gold-line)}
+/* Check again: the answer is on screen at once; the light scans the cover once and the lock nudges (feedback only) */
+.v-purchases .pu-lock.is-scanning .pu-lock__scan{animation:puScan .9s var(--ease) both}
+.v-purchases .pu-lock.is-scanning .pu-lock__spin{animation:spin .6s var(--ease) 1}
 .v-purchases .pu-lock.is-checked .pu-lock__badge{animation:puNudge .5s var(--ease)}
 .v-purchases .pu-lock.is-checked .pu-lock__status{color:var(--text)}
 @keyframes puScan{0%{opacity:0;transform:translateY(0)}15%{opacity:1}100%{opacity:0;transform:translateY(350%)}}
-@keyframes puBreathe{0%,100%{box-shadow:inset 0 0 0 1.5px rgba(226,184,94,.6),0 0 0 0 rgba(226,184,94,.0)}50%{box-shadow:inset 0 0 0 1.5px rgba(243,213,140,.95),0 0 0 8px rgba(226,184,94,.14)}}
 @keyframes puNudge{0%,100%{transform:translate(-50%,-50%)}30%{transform:translate(-50%,-50%) scale(1.1)}}
 
 /* ================================================================ how downloads work */
@@ -151,9 +148,34 @@ body.day .v-purchases .pu-book__facts{background:var(--char-3)}
 .v-purchases .pu-how__list li>span:last-child>span{font-size:var(--small);color:var(--muted);line-height:1.5}
 .v-purchases .pu-how__list .pu-owner{color:var(--gold-text);font-weight:700}
 
+/* ================================================================ starter: an empty shelf, waiting */
+.v-purchases .pu-empty{display:grid;gap:22px;align-items:center;padding:clamp(22px,4.6vw,40px)}
+.v-purchases .pu-empty__stage{position:relative;display:grid;place-items:center;min-height:200px;border-radius:var(--radius-sm);overflow:hidden;isolation:isolate;
+  background:radial-gradient(60% 60% at 50% 40%,color-mix(in srgb,var(--biz-brand,var(--gold)) 22%,transparent),transparent 72%),linear-gradient(180deg,var(--char),var(--ink))}
+.v-purchases .pu-empty__book{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;width:96px;aspect-ratio:2/3;padding:14px 12px;border-radius:3px 9px 9px 3px;
+  border:1.5px dashed var(--gold-line);background:color-mix(in srgb,var(--char-2) 70%,transparent);color:var(--gold-text);transform:rotate(-6deg)}
+.v-purchases .pu-empty__book svg{position:absolute;left:50%;top:34%;width:30px;height:30px;transform:translate(-50%,-50%)}
+.v-purchases .pu-empty__line{display:block;height:5px;width:80%;border-radius:4px;background:var(--gold-line)}
+.v-purchases .pu-empty__line--s{width:50%}
+.v-purchases .pu-empty__floor{position:absolute;left:50%;bottom:22px;width:140px;height:20px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent);z-index:-1}
+body.day .v-purchases .pu-empty__floor{background:radial-gradient(closest-side,rgba(40,32,20,.25),transparent)}
+.v-purchases .pu-empty__text{display:flex;flex-direction:column;gap:10px;min-width:0}
+.v-purchases .pu-empty__text .muted{line-height:1.55}
+.v-purchases .pu.is-in .pu-empty__book{animation:puFloat 7s ease-in-out infinite}
+@media (min-width:768px){.v-purchases .pu-empty{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}.v-purchases .pu-empty__stage{min-height:240px}}
+
+/* ================================================================ "Selling? Open your Storefront" */
+.v-purchases .pu-sell{display:flex;align-items:center;gap:16px;padding:18px clamp(18px,3vw,24px);text-decoration:none;color:inherit}
+.v-purchases .pu-sell__icon{color:var(--gold-text)}
+.v-purchases .pu-sell__text{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.v-purchases .pu-sell__h{font:800 1.0625rem/1.3 var(--font-body)}
+.v-purchases .pu-sell__sub{font-size:var(--small);color:var(--muted);line-height:1.5}
+.v-purchases .pu-sell__chev{flex:none;width:22px;height:22px;color:var(--gold-text)}
+[dir="rtl"] .v-purchases .pu-sell__chev{scale:-1 1}
+
 /* reduced motion: no float, no sweeps; the book rests turned */
 @media (prefers-reduced-motion:reduce){
-  .v-purchases .pu-book__obj{animation:none!important}
+  .v-purchases .pu-book__obj,.v-purchases .pu-empty__book{animation:none!important}
   .v-purchases .pu-lock__scan{display:none}
 }
 

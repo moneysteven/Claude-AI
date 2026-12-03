@@ -337,3 +337,26 @@ body.day .acc-sheet .acc-rm__who{background:var(--char-3)}
   .v-account .acc-biz.is-fresh::after{display:none}
   html.acc-wipe::view-transition-new(root){animation:none}
 }
+
+/* ================================================================ Remove business: keep everything or delete everything (CHANGES 9) */
+.acc-sheet .acc-rm__choices{display:flex;flex-direction:column;gap:10px}
+.acc-sheet .acc-rm__choice{display:flex;align-items:flex-start;gap:14px;width:100%;min-height:44px;padding:16px;border-radius:20px;text-align:start;
+  font:inherit;color:var(--text);background:var(--char);border:1.5px solid var(--line-strong);cursor:pointer;touch-action:manipulation;
+  transition:border-color var(--fast) var(--ease),background-color var(--fast) var(--ease),transform var(--fast) var(--ease)}
+body.day .acc-sheet .acc-rm__choice{background:var(--char-3)}
+.acc-sheet .acc-rm__choice:hover{border-color:var(--gold-text)}
+.acc-sheet .acc-rm__choice.is-pressed,.acc-sheet .acc-rm__choice:active{transform:scale(.985)}
+.acc-sheet .acc-rm__choice .icon-tile{flex:none}
+.acc-sheet .acc-rm__ct{display:flex;flex-direction:column;gap:4px;min-width:0;line-height:1.45}
+.acc-sheet .acc-rm__ct strong{font:800 1.0625rem/1.3 var(--font-body)}
+.acc-sheet .acc-rm__ct>span{color:var(--muted);font-size:var(--small);overflow-wrap:anywhere}
+.acc-sheet .acc-rm__choice--del:hover{border-color:var(--danger)}
+.acc-sheet .acc-rm__choice--del .icon-tile{color:var(--danger)}
+/* Kept businesses */
+.v-account .acc-kept{display:flex;flex-direction:column;gap:8px;margin-top:22px}
+.v-account .acc-kept__h{margin:0;font:800 1.125rem/1.3 var(--font-body)}
+.v-account .acc-kept .acc-sub{margin:0}
+.v-account .acc-kept__list{margin-top:6px}
+.v-account .acc-biz--kept{background:transparent;border:1.5px dashed var(--line-strong);box-shadow:none}
+.v-account .acc-biz--kept .acc-biz__mono{box-shadow:inset 0 0 0 2px var(--line-strong);background:var(--char-2);color:var(--muted)}
+.v-account .acc-biz--kept .acc-biz__acts{border-top-style:dashed}

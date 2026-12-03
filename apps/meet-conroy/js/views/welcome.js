@@ -18,6 +18,7 @@ import { langInfo, openLanguageSheet, t } from '../i18n.js';
 import { colorWheel } from '../color-wheel.js';
 import { getGround, setGround } from '../ground.js';
 import { ask } from '../ai.js';
+import * as brain from '../brain.js';
 import { support as unlockSupport, enable as unlockEnable, disable as unlockDisable, isEnabled as unlockIsOn, deviceLabel } from '../unlock.js';
 
 export const meta = { title: 'Welcome', chrome: 'none', remountOnBusiness: false, remountOnLang: false };
@@ -738,6 +739,7 @@ export function mount(root, ctx) {
     if (!draft.path) return goSample();
     stopReading();
     const p = business.add(profile());               // stored, and active
+    rememberOnboarding(p);
     ui.store.remove(DRAFT);
     draft.path = '';                                 // the cleanup must not save it again
     glint(); ui.haptic([10, 40, 16]);
@@ -745,6 +747,27 @@ export function mount(root, ctx) {
       ui.toast(t('Added {name}. It’s your active business now.', { name: p.name }), { tone: 'success', icon: 'check' });
       goBack();
     } else ctx.navigate('#home');
+  }
+  /** CHANGES §10: what the person told Conroy here becomes the first things in Conroy's Brain (their own words only). */
+  function rememberOnboarding(p) {
+    try {
+      if (!p || !brain.isOn()) return;
+      const src = { kind: 'onboarding', label: 'Onboarding' };
+      const say = (topic, title, text) => { text = clean(text); if (text) brain.remember({ businessId: p.id, topic, title, text: text.slice(0, 600), source: src }); };
+      const owner = clean(draft.owner);
+      if (draft.path === 'explore') {
+        say('about', t('What you love to do'), draft.love);
+        const r = draft.read || localRead(draft);
+        const m = typeof draft.pick === 'number' ? r.matches[draft.pick] : null;
+        if (m) say('goals', t('Start {name}', { name: m.name }), [t('You picked {name} from my three matches.', { name: m.name }), m.firstStep ? t('First small step: {step}', { step: m.firstStep }) : ''].filter(Boolean).join(' '));
+        (r.matches || []).filter(x => x !== m && x.name).forEach(x => say('ideas', x.name, x.why || x.name));
+      } else {
+        say('about', draft.path === 'start' ? t('Your idea') : t('What the business does'), draft.does);
+        if (clean(draft.industry)) say('about', t('Industry'), draft.industry);
+        if (draft.path === 'start') say('goals', t('Start the business'), clean(draft.name) ? t('You want to start {name}: {idea}', { name: clean(draft.name), idea: clean(draft.does) }) : t('You want to start: {idea}', { idea: clean(draft.does) }));
+      }
+      if (owner) say('preferences', t('Your name'), t('Call you {name}.', { name: owner }));
+    } catch (e) {}
   }
   function goSample() {
     if (!business.get('sample')) business.restoreSample({ activate: true });

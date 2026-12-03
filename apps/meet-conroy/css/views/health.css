@@ -1,5 +1,8 @@
-/* #health · Business health check. Owned by the health builder. Every rule is scoped under .v-health.
-   Phase "scan": the brain thinking inside a scanner ring, four areas ticking → Phase "report": score ring, areas, findings, Download PDF. */
+/* #health · Business health check. Owned by the documents builder (round 2). Every rule is scoped under .v-health.
+   Phase "ask" (any business but the sample): eight one-tap questions, the four areas filling beside them.
+   Phase "scan": the brain thinking inside a scanner ring, four areas ticking (the sample, or while Conroy writes the findings).
+   Phase "report": score ring, areas, findings, what you told me, Download PDF. */
+/* --eyebrow is 13px in tokens.css now */
 
 .v-health .hc{position:relative;isolation:isolate;padding-top:6px}
 .v-health .hc__glow{position:absolute;z-index:-1;top:calc(-1 * (var(--topbar-h) + 8px));left:calc(var(--pad) * -1);right:calc(var(--pad) * -1);height:760px;pointer-events:none;overflow:hidden}
@@ -139,15 +142,79 @@
 .v-health .hc-find__ask{margin:-2px 0 -6px -12px}
 .v-health .hc-find__ask svg{width:18px;height:18px}
 
+/* what you told me (own businesses) */
+.v-health .hc-told{padding:0;overflow:hidden}
+.v-health .hc-told__sum{display:flex;align-items:center;gap:14px;min-height:72px;padding:14px clamp(16px,4vw,24px);cursor:pointer;list-style:none}
+.v-health .hc-told__sum::-webkit-details-marker{display:none}
+.v-health .hc-told__sum:focus-visible{outline:2px solid var(--focus,var(--gold));outline-offset:-4px;border-radius:inherit}
+.v-health .hc-told__t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.v-health .hc-told__chev{flex:none;width:22px;height:22px;color:var(--muted);transition:transform var(--med) var(--ease)}
+.v-health .hc-told[open] .hc-told__chev{transform:rotate(180deg)}
+.v-health .hc-told__list{display:grid;margin:0;padding:0 clamp(16px,4vw,24px) 10px;list-style:none}
+.v-health .hc-told__list li{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.v-health .hc-told__q{color:var(--muted);line-height:1.45;min-width:0}
+.v-health .hc-told__a{flex:none;max-width:45%;font-weight:800;text-align:end}
+.v-health .hc-told__a.is-top{color:var(--success)}
+.v-health .hc-told__a.is-low{color:var(--warn)}
+.v-health .hc-find__step{display:flex;align-items:flex-start;gap:8px;color:var(--text)!important}
+.v-health .hc-find__step svg{flex:none;width:18px;height:18px;margin-top:.15em;color:var(--gold-text)}
+.v-health .hc-find__step b{font-weight:800}
+
 @media (min-width:1280px){
-  .v-health .hc-report{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"score areas" "score finds";align-items:start}
+  .v-health .hc-report{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"score areas" "score finds" "score told";align-items:start}
+  .v-health .hc-told{grid-area:told}
   .v-health .hc-score{grid-area:score;position:sticky;top:calc(var(--topbar-h) + var(--safe-t) + 16px)}
   .v-health .hc-areas{grid-area:areas}
   .v-health .hc-finds{grid-area:finds}
   .v-health .hc-score .ring{width:220px}
 }
 
+/* ================================================================ ASK (one question at a time) */
+.v-health .hq{display:grid;gap:var(--gap);align-items:start}
+.v-health .hq__card{display:flex;flex-direction:column;gap:16px;padding:clamp(20px,5vw,32px)}
+.v-health .hq__top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.v-health .hq__area{display:inline-flex;align-items:center;gap:8px;font-weight:800;color:var(--gold-text)}
+.v-health .hq__area svg{width:20px;height:20px}
+.v-health .hq__count{font-size:var(--small);font-weight:700;color:var(--muted)}
+.v-health .hq__bar{height:6px}
+.v-health .hq__bar>span{transition:width .45s var(--ease)}
+.v-health .hq__stage{display:flex;flex-direction:column;gap:18px}
+.v-health .hq__stage.is-next{animation:hqIn .42s var(--ease)}
+.v-health .hq__stage.is-prev{animation:hqBack .42s var(--ease)}
+@keyframes hqIn{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:none}}
+@keyframes hqBack{from{opacity:0;transform:translate3d(-18px,0,0)}to{opacity:1;transform:none}}
+[dir="rtl"] .v-health .hq__stage.is-next{animation-name:hqBack}
+[dir="rtl"] .v-health .hq__stage.is-prev{animation-name:hqIn}
+.v-health .hq__q{margin:0;font:800 clamp(1.375rem,5.4vw,1.875rem)/1.22 var(--font-body);letter-spacing:-.015em;outline:none;min-height:2.44em}
+.v-health .hq__opts{display:grid;gap:10px}
+.v-health .hq__opt{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:12px 18px;border-radius:16px;cursor:pointer;
+  border:1px solid var(--line-strong);background:var(--sheen),var(--char);color:var(--text);font:700 1.0625rem/1.3 var(--font-body);text-align:start;
+  box-shadow:inset 0 1px 0 var(--hi);transition:border-color var(--fast),background var(--fast),transform var(--fast) var(--ease)}
+.v-health .hq__opt:hover{border-color:var(--gold-line)}
+.v-health .hq__opt:active,.v-health .hq__opt.is-pressed{transform:scale(.985)}
+.v-health .hq__opt:focus-visible{outline:2px solid var(--focus,var(--gold));outline-offset:2px}
+.v-health .hq__dot{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line-strong);transition:box-shadow var(--fast)}
+.v-health .hq__opt:hover .hq__dot{box-shadow:inset 0 0 0 2px var(--gold),inset 0 0 0 6px var(--char),inset 0 0 0 11px var(--gold)}
+.v-health .hq__lab{flex:1;min-width:0}
+.v-health .hq__last{flex:none;padding:3px 10px;border-radius:99px;background:var(--gold-soft);color:var(--gold-text);font-size:var(--small);font-weight:700;box-shadow:inset 0 0 0 1px var(--gold-line)}
+.v-health .hq__opt[data-last]{border-color:var(--gold-line)}
+.v-health .hq__foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:2px}
+.v-health .hq__back{margin-inline-start:-10px}
+.v-health .hq__back svg{width:20px;height:20px}
+.v-health .hq__note{display:flex;align-items:center;gap:8px;margin:0 0 0 auto}
+.v-health .hq__note svg{flex:none;width:18px;height:18px;color:var(--success)}
+.v-health .hq__side{display:none}
+.v-health .hq .hc-step{opacity:1;transform:none}
+.v-health .hq .hc-step__bar>span{transition:width .6s var(--ease)}
+.v-health .hq__mark{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.v-health .hq__mark conroy-mark{--cm-size:64px;flex:none}
+@media (min-width:1024px){
+  .v-health .hq{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+  .v-health .hq__side{display:block;position:sticky;top:calc(var(--topbar-h) + var(--safe-t) + 16px);padding:clamp(20px,2.4vw,28px)}
+  .v-health .hq__side .hc-steps{margin-top:4px}
+}
+
 @media (prefers-reduced-motion:reduce){
-  .v-health .hc-ring__ticks,.v-health .hc-scan__sweep{animation:none!important}
+  .v-health .hc-ring__ticks,.v-health .hc-scan__sweep,.v-health .hq__stage{animation:none!important}
   .v-health .hc-in,.v-health .hc-step,.v-health .hc__lede{opacity:1!important;transform:none!important}
 }

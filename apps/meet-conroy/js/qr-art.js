@@ -20,10 +20,11 @@
 // Error correction is H whenever there is a logo. The picture is always square (`size` × `size` px); a frame sits inside it.
 // Everything is drawn from one scene (vector paths in module units), so the SVG, the PNG and the PDF are the same design.
 import { loadQR, loadJsPDF, canvasToBlob } from './downloads.js';
-import { scanQR } from './qr-loader.js';
+import { scanQR, loadJsQR } from './qr-loader.js';
 import { normHex, contrast, ensureContrast, mix, textOn, luminance, hexToOklch, oklchToHex } from './color.js';
 import * as business from './business.js';
 import { palette, docStyle } from './house-style.js';
+import { t } from './i18n.js';
 
 /* ------------------------------------------------------------------ the choices */
 export const DOT_SHAPES = [
@@ -124,7 +125,11 @@ export const CONTENT = [
   { id: 'payment', label: 'Payment', cta: 'Scan to pay' },
 ];
 /** The call to action that suits a content type. */
-export const cta = kind => (CONTENT.find(c => c.id === kind) || CONTENT[2]).cta;
+export const cta = kind => {
+  const m = { link: t('Scan to visit'), whatsapp: t('Scan to chat'), text: t('Scan me'), phone: t('Scan to call'), email: t('Scan to email'),
+    wifi: t('Scan for Wi-Fi'), contact: t('Scan to save my number'), payment: t('Scan to pay') };
+  return m[kind] || m.text;
+};
 /** Phone digits for wa.me / tel: (a Jamaican 7- or 10-digit number gets its 1 876). */
 export function phoneDigits(n) {
   let d = String(n || '').replace(/\D/g, '');
@@ -158,41 +163,41 @@ export function contactCard({ name, org, title, phone, email, website } = {}) {
 export function payload(kind, f = {}) {
   switch (kind) {
     case 'link': {
-      const v = url(f.link); if (!v) return { error: 'Type a link first, like your website.' };
-      return { value: v, opens: `Opens ${host(v)}` };
+      const v = url(f.link); if (!v) return { error: t('Type a link first, like your website.') };
+      return { value: v, opens: t('Opens {site}', { site: host(v) }) };
     }
     case 'whatsapp': {
-      const d = phoneDigits(f.wa); if (d.length < 8 || d.length > 15) return { error: 'Type a WhatsApp number, like 876-555-0142.' };
+      const d = phoneDigits(f.wa); if (d.length < 8 || d.length > 15) return { error: t('Type a WhatsApp number, like 876-555-0142.') };
       const msg = trim(f.msg);
-      return { value: `https://wa.me/${d}${msg ? `?text=${encodeURIComponent(msg)}` : ''}`, opens: `Opens a WhatsApp chat with ${prettyPhone(d)}${msg ? ', message ready' : ''}` };
+      return { value: `https://wa.me/${d}${msg ? `?text=${encodeURIComponent(msg)}` : ''}`, opens: msg ? t('Opens a WhatsApp chat with {phone}, message ready', { phone: prettyPhone(d) }) : t('Opens a WhatsApp chat with {phone}', { phone: prettyPhone(d) }) };
     }
     case 'phone': {
-      const d = phoneDigits(f.phone); if (d.length < 7 || d.length > 15) return { error: 'Type a phone number, like 876-555-0142.' };
-      return { value: `tel:+${d}`, opens: `Calls ${prettyPhone(d)}` };
+      const d = phoneDigits(f.phone); if (d.length < 7 || d.length > 15) return { error: t('Type a phone number, like 876-555-0142.') };
+      return { value: `tel:+${d}`, opens: t('Calls {phone}', { phone: prettyPhone(d) }) };
     }
     case 'email': {
-      const e = trim(f.email); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return { error: 'Type an email address, like you@example.com.' };
+      const e = trim(f.email); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return { error: t('Type an email address, like you@example.com.') };
       const q = [trim(f.subject) && `subject=${encodeURIComponent(trim(f.subject))}`, trim(f.body) && `body=${encodeURIComponent(trim(f.body))}`].filter(Boolean).join('&');
-      return { value: `mailto:${e}${q ? '?' + q : ''}`, opens: `Starts an email to ${e}` };
+      return { value: `mailto:${e}${q ? '?' + q : ''}`, opens: t('Starts an email to {email}', { email: e }) };
     }
     case 'wifi': {
-      const ssid = trim(f.ssid); if (!ssid) return { error: 'Type your Wi-Fi network name first.' };
+      const ssid = trim(f.ssid); if (!ssid) return { error: t('Type your Wi-Fi network name first.') };
       const sec = ['WPA', 'WEP', 'nopass'].includes(f.sec) ? f.sec : 'WPA', pass = String(f.pass || '');
-      if (sec !== 'nopass' && !pass) return { error: 'Type the Wi-Fi password, or pick "No password".' };
-      return { value: `WIFI:T:${sec};S:${wEsc(ssid)};${sec !== 'nopass' ? `P:${wEsc(pass)};` : ''};`, opens: `Joins the Wi-Fi network ${ssid}` };
+      if (sec !== 'nopass' && !pass) return { error: t('Type the Wi-Fi password, or choose No password.') };
+      return { value: `WIFI:T:${sec};S:${wEsc(ssid)};${sec !== 'nopass' ? `P:${wEsc(pass)};` : ''};`, opens: t('Joins the Wi-Fi network {name}', { name: ssid }) };
     }
     case 'contact': {
-      if (!trim(f.name) && !trim(f.org)) return { error: 'Type a name for the contact card.' };
-      if (!trim(f.phone) && !trim(f.email) && !trim(f.website)) return { error: 'Add a phone number, an email or a website.' };
-      return { value: contactCard(f), opens: `Saves ${trim(f.name) || trim(f.org)} to their contacts` };
+      if (!trim(f.name) && !trim(f.org)) return { error: t('Type a name for the contact card.') };
+      if (!trim(f.phone) && !trim(f.email) && !trim(f.website)) return { error: t('Add a phone number, an email or a website.') };
+      return { value: contactCard(f), opens: t('Saves {name} to their contacts', { name: trim(f.name) || trim(f.org) }) };
     }
     case 'payment': {
-      const v = url(f.pay); if (!v) return { error: 'Paste a payment link first. You can make one in your Storefront.' };
-      return { value: v, opens: `Opens the payment page at ${host(v).split('/')[0]}` };
+      const v = url(f.pay); if (!v) return { error: t('Paste a payment link first. You can make one in your Storefront.') };
+      return { value: v, opens: t('Opens the payment page at {site}', { site: host(v).split('/')[0] }) };
     }
     default: {
-      const v = trim(f.text); if (!v) return { error: 'Type some text for the code.' };
-      return { value: v, opens: 'Shows this text on their phone' };
+      const v = trim(f.text); if (!v) return { error: t('Type some text for the code.') };
+      return { value: v, opens: t('Shows this text on their phone') };
     }
   }
 }
@@ -213,6 +218,19 @@ async function matrix(text, ecc) {
   const m = { n, dark, ecc };
   mcache.set(key, m); if (mcache.size > 24) mcache.delete(mcache.keys().next().value);
   return m;
+}
+
+/* ------------------------------------------------------------------ alignment patterns (kept solid so every style still scans) */
+const ALIGN = [[], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54], [6, 32, 58], [6, 34, 62],
+  [6, 26, 46, 66], [6, 26, 48, 70], [6, 26, 50, 74], [6, 30, 54, 78], [6, 30, 56, 82], [6, 30, 58, 86], [6, 34, 62, 90], [6, 28, 50, 72, 94], [6, 26, 50, 74, 98],
+  [6, 30, 54, 78, 102], [6, 28, 54, 80, 106], [6, 32, 58, 84, 110], [6, 30, 58, 86, 114], [6, 34, 62, 90, 118], [6, 26, 50, 74, 98, 122], [6, 30, 54, 78, 102, 126],
+  [6, 26, 52, 78, 104, 130], [6, 30, 56, 82, 108, 134], [6, 34, 60, 86, 112, 138], [6, 30, 58, 86, 114, 142], [6, 34, 62, 90, 118, 146], [6, 30, 54, 78, 102, 126, 150],
+  [6, 24, 50, 76, 102, 128, 154], [6, 28, 54, 80, 106, 132, 158], [6, 32, 58, 84, 110, 136, 162], [6, 26, 54, 82, 110, 138, 166], [6, 30, 58, 86, 114, 142, 170]];
+/** centres of the alignment patterns for an n × n code (none for version 1, and none where a finder sits) */
+function alignCentres(n) {
+  const v = (n - 17) / 4, pos = ALIGN[v - 1] || [], out = [];
+  for (const r of pos) for (const c of pos) { if ((r < 9 && c < 9) || (r < 9 && c > n - 10) || (r > n - 10 && c < 9)) continue; out.push([r, c]); }
+  return out;
 }
 
 /* ------------------------------------------------------------------ path geometry (module units) */
@@ -254,9 +272,9 @@ function dotsPath(shape, n, at, skip) {
     switch (shape) {
       case 'rounded': d += rrP(c, r, 1, 1, [!t && !l ? 0.5 : 0, !t && !rt ? 0.5 : 0, !b && !rt ? 0.5 : 0, !b && !l ? 0.5 : 0]); break;
       case 'classy': d += rrP(c, r, 1, 1, [!t && !l ? 0.5 : 0, 0, !b && !rt ? 0.5 : 0, 0]); break;
-      case 'dots': d += circP(c + 0.5, r + 0.5, 0.46); break;
-      case 'diamond': d += diamondP(c + 0.5, r + 0.5, 0.56); break;
-      case 'stars': d += starP(c + 0.5, r + 0.5, 0.58, 0.14); break;
+      case 'dots': d += circP(c + 0.5, r + 0.5, 0.5); break;
+      case 'diamond': d += diamondP(c + 0.5, r + 0.5, 0.62); break;
+      case 'stars': d += starP(c + 0.5, r + 0.5, 0.64, 0.2); break;
       default: d += rectP(c, r, 1, 1);
     }
   }
@@ -280,9 +298,15 @@ function eyeBallPath(shape, x, y, i) {
     case 'circle': return circP(cx, cy, 1.5);
     case 'diamond': return diamondP(cx, cy, 1.75);
     case 'leaf': return rrP(x + 2, y + 2, 3, 3, leaf(i, 1.5, 0.2));
-    case 'star': return starP(cx, cy, 1.85, 0.42);
+    case 'star': return starP(cx, cy, 1.95, 0.62);
     default: return rectP(x + 2, y + 2, 3, 3);
   }
+}
+
+/** An alignment pattern (5 × 5) drawn solid, softened to match the eyes. */
+function alignPath(eye, x, y) {
+  if (eye === 'square' || eye === 'bevel') return rectP(x, y, 5, 5) + rrPrev(x + 1, y + 1, 3, 3, [0, 0, 0, 0]) + rectP(x + 2, y + 2, 1, 1);
+  return rrP(x, y, 5, 5, [1.4, 1.4, 1.4, 1.4]) + rrPrev(x + 1, y + 1, 3, 3, [0.7, 0.7, 0.7, 0.7]) + rrP(x + 2, y + 2, 1, 1, [0.25, 0.25, 0.25, 0.25]);
 }
 
 /** A small option glyph (SVG, currentColor) for a shape picker: group 'dots' | 'eyeFrame' | 'eyeBall' | 'frame' */
@@ -423,7 +447,9 @@ async function scene({ text, style, size = 1024, label }) {
     const a = st.gradient.angle * Math.PI / 180, h = n / 2, dx = Math.cos(a) * h, dy = Math.sin(a) * h;
     dotFill = { type: 'linear', x1: h - dx, y1: h - dy, x2: h + dx, y2: h + dy, stops: [[0, st.dotColor], [1, st.gradient.color]] };
   } else if (st.gradient.type === 'radial') dotFill = { type: 'radial', cx: n / 2, cy: n / 2, r: n * 0.72, stops: [[0, st.dotColor], [1, st.gradient.color]] };
-  ops.push({ t: 'shape', d: dotsPath(st.dots, n, at, (r, c) => inEye(r, c) || inLogo(r, c)), fill: dotFill, tr });
+  const al = alignCentres(n), inAlign = (r, c) => al.some(([ar, ac]) => Math.abs(r - ar) <= 2 && Math.abs(c - ac) <= 2);
+  const alignD = al.filter(([r, c]) => !inLogo(r, c)).map(([r, c]) => alignPath(st.eyeFrame, c - 2, r - 2)).join('');
+  ops.push({ t: 'shape', d: dotsPath(st.dots, n, at, (r, c) => inEye(r, c) || inLogo(r, c) || inAlign(r, c)) + alignD, fill: dotFill, tr });
   ops.push({ t: 'shape', d: eyes.map(([x, y], i) => eyeFramePath(st.eyeFrame, x, y, i)).join(''), fill: st.eyeColor, rule: 'evenodd', tr });
   ops.push({ t: 'shape', d: eyes.map(([x, y], i) => eyeBallPath(st.eyeBall, x, y, i)).join(''), fill: st.ballColor, tr });
 
@@ -587,13 +613,34 @@ export async function renderQR({ text, style = DEFAULT_STYLE, size = 1024, forma
   return canvasToBlob(c, 'image/png');
 }
 
-/** Decode a rendered code with jsQR, as a phone would. → { ok, text }  (ok also needs text === expect when given) */
+/**
+ * Decode a rendered code with jsQR, the way a phone camera sees it: straight on first, then a little smaller, a little
+ * soft and turned a few degrees (a camera never holds perfectly still). The first clean read wins.
+ * → { ok, text }  (ok also needs text === expect when `expect` is given)
+ */
 export async function scanCheck(src, { expect, background = '#FFFFFF' } = {}) {
   try {
     let s = src;
     if (typeof Blob !== 'undefined' && src instanceof Blob) s = await createImageBitmap(src);
-    const text = await scanQR(s, { size: 600, background });
-    return { ok: text != null && (expect == null || text === expect), text };
+    const first = await scanQR(s, { size: 600, background });
+    if (first != null && (expect == null || first === expect)) return { ok: true, text: first };
+    const jsQR = await loadJsQR();
+    const w0 = s.width || s.naturalWidth, h0 = s.height || s.naturalHeight; if (!w0 || !h0) return { ok: false, text: first };
+    let seen = first;
+    for (const [size, blur, turn] of [[420, 0, 0], [600, 0, 8], [520, 1, 14], [600, 1.2, 0], [360, 0, -10]]) {
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.fillStyle = background; g.fillRect(0, 0, size, size);
+      if (blur) g.filter = `blur(${blur}px)`;
+      const k = Math.min(size / w0, size / h0) * (turn ? 0.84 : 1);
+      g.translate(size / 2, size / 2); if (turn) g.rotate(turn * Math.PI / 180);
+      g.drawImage(s, -w0 * k / 2, -h0 * k / 2, w0 * k, h0 * k);
+      const d = g.getImageData(0, 0, size, size), r = jsQR(d.data, size, size, { inversionAttempts: 'attemptBoth' });
+      const text = r && typeof r.data === 'string' ? r.data : null;
+      if (text != null) seen = text;
+      if (text != null && (expect == null || text === expect)) return { ok: true, text };
+    }
+    return { ok: false, text: seen };
   } catch (e) { return { ok: false, text: null }; }
 }
 

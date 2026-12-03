@@ -182,3 +182,48 @@ html.js .v-autopost:not(.is-live) .ap-day,html.js .v-autopost:not(.is-live) .ap-
 @keyframes apRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes apPop{0%{transform:scale(0)}100%{transform:scale(1)}}
 @keyframes apDraw{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+
+/* ---------------------------------------------------------------- a new business (CHANGES §8): words-only posts, an open week, writing state */
+/* a words-only post: a small dark card with the first words, in the business colour */
+.v-autopost .ap-media--text{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:8px 8px 9px;
+  background:radial-gradient(120% 80% at 100% 0%,color-mix(in srgb,var(--brand,#E2B85E) 38%,transparent),transparent 70%),linear-gradient(160deg,#1B1D27,#0E0F15)}
+.v-autopost .ap-media--text::after{content:"";position:absolute;left:8px;right:8px;top:8px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--brand,#E2B85E),transparent)}
+.v-autopost .ap-txt__q{font:700 1.75rem/.6 var(--font-display,serif);color:#F3D58C}
+.v-autopost .ap-txt{font:800 .6875rem/1.25 var(--font-body);color:#F5F3EE;display:-webkit-box;-webkit-line-clamp:4;line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+@media (min-width:640px){.v-autopost .ap-txt{font-size:.75rem}}
+
+/* the empty week: seven little bars, Conroy's pick glowing */
+.v-autopost .ap-empty--week{padding:34px 22px 30px}
+.v-autopost .ap-empty--week .display .gold{font-style:normal}
+.v-autopost .ap-empty__week{display:flex;align-items:flex-end;gap:7px;height:46px}
+.v-autopost .ap-empty__week i{display:block;width:12px;height:20px;border-radius:6px;background:var(--gold-soft);box-shadow:inset 0 0 0 1px var(--gold-line)}
+.v-autopost .ap-empty__week i:nth-child(3n+2){height:28px}.v-autopost .ap-empty__week i:nth-child(3n){height:36px}
+.v-autopost .ap-empty__week i.is-pick{height:46px;background:linear-gradient(180deg,var(--violet),var(--electric));box-shadow:0 0 18px -2px var(--electric)}
+.v-autopost.is-live:not(.is-settled) .ap-empty__week i{animation:apRise .6s var(--ease) both;animation-delay:calc(var(--i,0) * 50ms)}
+
+/* the first idea card leans in a little more */
+.v-autopost .ap-idea--first .ap-idea__title{font-size:1.5rem}
+.v-autopost .ap-idea__text strong{color:var(--text);font-weight:800}
+.v-autopost .ap-idea.is-busy conroy-mark{filter:drop-shadow(0 0 14px rgba(91,140,255,.55))}
+
+/* a quiet way into the sample salon */
+.v-autopost .ap-samplelink{display:flex;justify-content:center;margin-top:28px}
+.v-autopost .ap-samplelink .btn{color:var(--muted);min-height:44px}
+.v-autopost .ap-samplelink .btn:hover{color:var(--text)}
+.v-autopost .ap-samplelink .arrow{transition:transform var(--fast)}
+.v-autopost .ap-samplelink .btn:hover .arrow{transform:translateX(3px)}
+
+/* the sheet: Words only, From your phone, and Conroy writing */
+.v-autopost.apc-sheet .apc-opt__txt{display:grid;place-items:center;width:100%;aspect-ratio:4/5;border-radius:10px;color:#F3D58C;
+  background:radial-gradient(120% 80% at 100% 0%,color-mix(in srgb,var(--brand,#E2B85E) 34%,transparent),transparent 70%),linear-gradient(160deg,#1B1D27,#0E0F15)}
+.v-autopost.apc-sheet .apc-opt__txt svg{width:26px;height:26px}
+.v-autopost.apc-sheet .apc-opt > span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v-autopost.apc-sheet .apc-opt--add{cursor:pointer;border-style:dashed}
+.v-autopost.apc-sheet .apc-opt--add .apc-opt__txt{background:var(--char-3);color:var(--gold-text)}
+.v-autopost.apc-sheet .apc-opt--add:focus-within{outline:2px solid var(--focus,var(--gold));outline-offset:2px}
+.v-autopost.apc-sheet .textarea.is-writing{border-color:var(--electric);box-shadow:0 0 0 4px var(--electric-soft)}
+.v-autopost.apc-sheet [data-write][aria-disabled="true"]{cursor:progress;opacity:.75}
+@media (prefers-reduced-motion:reduce){
+  .v-autopost .ap-empty__week i{animation:none!important}
+  .v-autopost .ap-samplelink .arrow{transition:none}
+}

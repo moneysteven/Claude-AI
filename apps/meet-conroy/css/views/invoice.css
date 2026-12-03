@@ -1,6 +1,7 @@
-/* #invoice · Quotes & Invoices. Owned by the tools builder. Every rule is scoped under .v-invoice (the sheet: .ivs).
+/* #invoice · Quotes & Invoices. Owned by the documents builder (round 2). Every rule is scoped under .v-invoice (the sheet: .ivs).
    Editor (left) + a paper preview that "prints" in under a gold beam (right, sticky on computers).
    Phones: the total + Download PDF ride in a sticky bar above the tab bar, in thumb reach. */
+/* --eyebrow is 13px in tokens.css now */
 
 /* ---------------------------------------------------------------- hero */
 .v-invoice .iv-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:12px;container-type:inline-size;
@@ -75,95 +76,149 @@
 .v-invoice .iv-price .input{min-height:46px;padding:0 12px 0 32px;font-weight:700}
 .v-invoice .iv-line__sum{margin-left:auto;padding-right:4px;font:800 1.0625rem/1 var(--font-body);letter-spacing:-.01em;white-space:nowrap}
 @media (min-width:480px){.v-invoice .iv-line__x{display:block}}
-.v-invoice .iv-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:26px 16px;text-align:center}
-.v-invoice .iv-empty .display{font-size:1.25rem;letter-spacing:.06em}
+.v-invoice .iv-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:24px 16px;text-align:center}
+.v-invoice .iv-empty__ic{display:grid;place-items:center;width:48px;height:48px;margin-bottom:4px;border-radius:16px;background:var(--gold-soft);color:var(--gold-text);box-shadow:inset 0 0 0 1px var(--gold-line)}
+.v-invoice .iv-empty__ic svg{width:24px;height:24px}
+.v-invoice .iv-empty__t{font:800 1.0625rem/1.3 var(--font-body)}
 .v-invoice .iv-add{display:flex;flex-direction:column;gap:10px;margin-top:4px}
 .v-invoice .iv-add .label .muted{font-weight:600}
 .v-invoice .iv-add__chips .chip{gap:8px}
 .v-invoice .iv-add__chips .count{color:var(--gold-text);font-weight:800}
 @media (min-width:1024px){.v-invoice .iv-add__chips{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}}
 .v-invoice .iv-note{min-height:84px}
+/* your details (phone, email, how clients pay): a quiet disclosure */
+.v-invoice .iv-me{border-radius:18px;background:var(--char);border:1px solid var(--line)}
+.v-invoice .iv-me__sum{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 14px 10px 10px;cursor:pointer;list-style:none;border-radius:18px}
+.v-invoice .iv-me__sum::-webkit-details-marker{display:none}
+.v-invoice .iv-me__sum:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.v-invoice .iv-me__t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.3}
+.v-invoice .iv-me__chev{flex:none;width:20px;height:20px;color:var(--muted);transition:transform var(--med) var(--ease)}
+.v-invoice .iv-me[open] .iv-me__chev{transform:rotate(180deg)}
+.v-invoice .iv-me__body{display:flex;flex-direction:column;gap:16px;padding:6px 14px 16px}
+.v-invoice .iv-me__grid{display:grid;gap:16px}
+@media (min-width:640px){.v-invoice .iv-me__grid{grid-template-columns:1fr 1fr}}
+body.day .v-invoice .iv-me{background:var(--char-3)}
 .v-invoice .iv-ed__foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-top:-6px}
 .v-invoice .iv-saved{display:inline-flex;align-items:center;gap:8px;font-size:var(--small);font-weight:700;color:var(--muted)}
 .v-invoice .iv-saved svg{width:16px;height:16px;color:var(--gold-text)}
 .v-invoice .iv-saved.is-on svg{animation:ivPop .5s var(--spring)}
 @keyframes ivPop{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
 
-/* ---------------------------------------------------------------- the paper (stays light in both themes: it is the document) */
+/* ---------------------------------------------------------------- the paper (stays light in both themes: it is the document)
+   A faithful miniature of the PDF (js/downloads.js makePDF): the same document model, the same colours (docTheme, set as
+   --pp-* by the view), the same fonts (Helvetica for words, Times caps for the business name), the same order. */
 .v-invoice .iv-preview{display:flex;flex-direction:column;gap:12px}
-.v-invoice .iv-preview__head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.v-invoice .iv-preview__head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.v-invoice .iv-preview__t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.v-invoice .iv-accent{flex:none;margin-inline-start:auto}
+.v-invoice .iv-accent .cw__btn{min-height:52px}
+.v-invoice .iv-accent .cw__swatch{width:44px;height:44px}
 .v-invoice .iv-stage{position:relative;isolation:isolate;container-type:inline-size;padding:4px 0 8px;perspective:1800px}
 .v-invoice .iv-stage::before{content:"";position:absolute;inset:6% 2% -4%;z-index:-1;border-radius:40px;pointer-events:none;
-  background:radial-gradient(60% 46% at 50% 36%,rgba(226,184,94,.26),transparent 70%),radial-gradient(50% 40% at 50% 90%,rgba(156,107,52,.25),transparent 70%);filter:blur(28px)}
-body.day .v-invoice .iv-stage::before{opacity:.6}
-.v-invoice .pp{--pp-ink:#16151C;--pp-mut:#5C586A;--pp-gold:#8A5F2E;--pp-line:#E6E0D3;--pp-cream:#F6F0E2;
-  position:relative;display:flex;flex-direction:column;gap:clamp(14px,3.6cqi,24px);aspect-ratio:1/1.28;margin:0;
-  padding:clamp(20px,6.4cqi,46px) clamp(18px,6.2cqi,44px) clamp(16px,4.4cqi,30px);border-radius:8px;
-  background:radial-gradient(120% 60% at 100% 0%,rgba(226,184,94,.10),transparent 60%),linear-gradient(180deg,#FFFEFA,#FBF7EE);color:var(--pp-ink);
-  font:500 max(13px,min(2.75cqi,15.5px))/1.45 var(--font-body);
-  box-shadow:inset 0 0 0 1px rgba(156,107,52,.12),0 34px 70px -26px rgba(0,0,0,.72),0 14px 26px -14px rgba(0,0,0,.5);
+  background:radial-gradient(60% 46% at 50% 36%,color-mix(in srgb,var(--pp-band,#E2B85E) 32%,transparent),transparent 70%),radial-gradient(50% 40% at 50% 90%,rgba(156,107,52,.22),transparent 70%);filter:blur(28px)}
+body.day .v-invoice .iv-stage::before{opacity:.55}
+.v-invoice .pp{--pp-ink:#16151C;--pp-mut:#5C586A;--pp-line:#E4E1DA;--pp-line2:#CFC9BE;--pp-gold:#E2B85E;--pp-gold-text:#8A5F2E;
+  --pp-band:#E2B85E;--pp-on:#16151C;--pp-on-soft:#3F3A33;--pp-rule:#8A5F2E;--pp-s0:#F3D58C;--pp-s1:#E2B85E;--pp-s2:#C9974F;
+  --pp-soft:#FBF3E2;--pp-light:#FAF6EE;--pp-accent:#8A5F2E;
+  --pp-x:clamp(16px,8.4cqi,46px);
+  position:relative;display:flex;flex-direction:column;margin:0;overflow:hidden;border-radius:6px;background:#FFFFFF;color:var(--pp-ink);
+  font:400 clamp(13px,2.75cqi,14.5px)/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;
+  box-shadow:inset 0 0 0 1px rgba(22,21,28,.06),0 34px 70px -26px rgba(0,0,0,.72),0 14px 26px -14px rgba(0,0,0,.5);
   transform:rotateX(1.5deg);transform-origin:50% 0}
-body.day .v-invoice .pp{box-shadow:inset 0 0 0 1px rgba(156,107,52,.16),0 34px 70px -28px rgba(40,32,20,.35),0 12px 24px -14px rgba(40,32,20,.25)}
-.v-invoice .pp__band{position:absolute;left:0;right:0;top:0;height:6px;border-radius:8px 8px 0 0;background:var(--metal)}
+body.day .v-invoice .pp{box-shadow:inset 0 0 0 1px rgba(22,21,28,.08),0 34px 70px -28px rgba(40,32,20,.35),0 12px 24px -14px rgba(40,32,20,.25)}
 .v-invoice .pp p{margin:0}
-.v-invoice .pp__head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:clamp(12px,3cqi,20px);border-bottom:1.5px solid #E2B85E}
+.v-invoice .pp__ph{color:#6E6880!important;font-weight:400!important;font-style:italic}
+
+/* band */
+.v-invoice .pp__band{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:12px 18px;
+  padding:clamp(20px,6.4cqi,36px) var(--pp-x);background:linear-gradient(90deg,var(--pp-s0),var(--pp-s1) 55%,var(--pp-s2));color:var(--pp-on);
+  border-bottom:2px solid var(--pp-rule);transition:background .2s linear}
+.v-invoice .pp__rings{position:absolute;z-index:-1;top:0;right:0;height:100%;width:auto;aspect-ratio:280/120;opacity:.14;color:var(--pp-on);pointer-events:none}
 .v-invoice .pp__brand{display:flex;align-items:center;gap:12px;min-width:0}
-.v-invoice .pp__mono{display:grid;place-items:center;flex:none;width:2.7em;height:2.7em;border-radius:50%;font:800 1.15em/1 var(--font-display);color:var(--pp-gold);
-  box-shadow:inset 0 0 0 1.5px #B98443,inset 0 0 0 4px #FFFDF8,inset 0 0 0 5px rgba(185,132,67,.55)}
-.v-invoice .pp__biz{font:800 max(13px,1.12em)/1.15 var(--font-display);letter-spacing:.05em;text-transform:uppercase;color:var(--pp-ink)}
-.v-invoice .pp__addr{margin-top:4px;font-size:max(13px,.86em);line-height:1.4;color:var(--pp-mut)}
+.v-invoice .pp__mono{position:relative;display:grid;place-items:center;flex:none;width:2.6em;height:2.6em;border-radius:50%;
+  font:700 1em/1 "Times New Roman",Times,serif;letter-spacing:.04em;box-shadow:inset 0 0 0 1.2px currentColor}
+.v-invoice .pp__mono::after{content:"";position:absolute;inset:3.5px;border-radius:50%;box-shadow:inset 0 0 0 .6px currentColor;opacity:.5}
+.v-invoice .pp__who{min-width:0}
+.v-invoice .pp__biz{font:700 1.18em/1.15 "Times New Roman",Times,serif;letter-spacing:.08em;text-transform:uppercase;overflow-wrap:anywhere}
+.v-invoice .pp__from{margin-top:4px!important;color:var(--pp-on-soft);line-height:1.4;overflow-wrap:anywhere}
+.v-invoice .pp__dot{padding:0 .5em}
+.v-invoice .pp__from>span:not(.pp__dot){white-space:nowrap}
 .v-invoice .pp__doc{flex:none;text-align:right}
-.v-invoice .pp__type{font:800 max(15px,1.6em)/1 var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--pp-ink)}
-.v-invoice .pp__no{margin-top:6px;font-weight:800;letter-spacing:.08em;color:var(--pp-gold)}
-.v-invoice .pp__meta{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px}
-.v-invoice .pp__k{font-size:max(13px,.8em);font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--pp-mut)}
-.v-invoice .pp__v{margin-top:3px;font-weight:800;color:var(--pp-ink);overflow-wrap:anywhere}
-.v-invoice .pp__s{font-size:max(13px,.86em);color:var(--pp-mut)}
-.v-invoice .pp__ph{color:#6E6880;font-weight:600;font-style:italic}
-.v-invoice .pp__table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.v-invoice .pp__table th{padding:.55em .6em;background:var(--pp-cream);font-size:max(13px,.78em);font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--pp-mut);text-align:right}
-.v-invoice .pp__table th:first-child{text-align:left;border-radius:6px 0 0 6px}
-.v-invoice .pp__table th:last-child{border-radius:0 6px 6px 0}
-.v-invoice .pp__table td{padding:.7em .6em;border-bottom:1px solid var(--pp-line);text-align:right;vertical-align:top}
-.v-invoice .pp__table td.pp__desc{text-align:left;font-weight:700;overflow-wrap:anywhere}
+.v-invoice .pp__kind{font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--pp-on-soft)}
+.v-invoice .pp__no{margin-top:2px!important;font-weight:700;font-size:1.35em;letter-spacing:-.01em}
+
+/* body */
+.v-invoice .pp__body{display:flex;flex-direction:column;gap:clamp(14px,3.6cqi,22px);padding:clamp(20px,6.4cqi,36px) var(--pp-x) clamp(14px,3.6cqi,22px)}
+.v-invoice .pp__titlerow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.v-invoice .pp__title{font-weight:700;font-size:1.72em;line-height:1.14;letter-spacing:-.015em;overflow-wrap:anywhere}
+.v-invoice .pp__badge{display:inline-flex;align-items:center;gap:6px;flex:none;margin-top:.2em;padding:.3em .8em;border-radius:99px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.v-invoice .pp__badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.v-invoice .pp__badge--success{background:#E6F4EC;color:#137A4B}
+.v-invoice .pp__badge--danger{background:#FBE7E4;color:#A8321F}
+.v-invoice .pp__chips{margin-top:-6px!important}
+.v-invoice .pp__chip{display:inline-block;padding:.2em .75em;border-radius:99px;border:1px solid var(--pp-line2);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--pp-mut)}
+.v-invoice .pp__chip--sample{background:#FBF3E0;border-color:#E9D3A2;color:var(--pp-gold-text)}
+.v-invoice .pp__parties{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;padding-top:clamp(12px,2.8cqi,16px);border-top:1px solid var(--pp-line2)}
+.v-invoice .pp__k{font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--pp-mut)}
+.v-invoice .pp__v{margin-top:3px!important;font-weight:700;overflow-wrap:anywhere}
+.v-invoice .pp__s{color:var(--pp-mut)}
+.v-invoice .pp__table{width:100%;border-collapse:collapse}
+.v-invoice .pp__table th{padding:0 0 .55em;border-bottom:1px solid var(--pp-line2);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--pp-mut);text-align:right}
+.v-invoice .pp__table th:first-child{text-align:left}
+.v-invoice .pp__table td{padding:.7em 0;border-bottom:1px solid var(--pp-line);text-align:right;vertical-align:top}
+.v-invoice .pp__table th+th,.v-invoice .pp__table td+td{padding-left:.7em}
+.v-invoice .pp__table td.pp__desc{text-align:left;overflow-wrap:anywhere}
 .v-invoice .pp__qty,.v-invoice .pp__price{color:var(--pp-mut);white-space:nowrap}
-.v-invoice .pp__amt{font-weight:800;white-space:nowrap}
+.v-invoice .pp__qty{width:2.2em}
+.v-invoice .pp__amt{font-weight:700;white-space:nowrap}
 .v-invoice .pp__table tr.is-new td{animation:ppRowFlash 1.4s var(--ease)}
-@keyframes ppRowFlash{0%,25%{background:rgba(226,184,94,.28)}100%{background:transparent}}
-.v-invoice .pp__sum{display:flex;align-items:center;justify-content:flex-end;gap:12px}
-.v-invoice .pp__totals{display:flex;flex-direction:column;gap:8px;width:min(100%,62%)}
-.v-invoice .pp__row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;color:var(--pp-mut)}
-.v-invoice .pp__row .tnum{color:var(--pp-ink);font-weight:800}
-.v-invoice .pp__grand{padding-top:10px;border-top:1.5px solid #E2B85E;color:var(--pp-ink);font-weight:800}
-.v-invoice .pp__grand .tnum{font-size:1.5em;letter-spacing:-.02em}
-.v-invoice .pp__note{padding:.85em 1em;border-radius:8px;background:var(--pp-cream);color:var(--pp-ink);font-style:italic}
-.v-invoice .pp__foot{display:flex;justify-content:space-between;gap:12px;margin-top:auto;padding-top:12px;border-top:1px solid var(--pp-line);
-  font-size:max(13px,.8em);color:var(--pp-mut)}
-.v-invoice .pp__stamp{margin-right:auto;margin-left:2%;padding:.18em .55em .1em;border:3px solid #137A4B;border-radius:10px;color:#137A4B;
-  font:800 max(22px,2.2em)/1 var(--font-display);letter-spacing:.18em;text-transform:uppercase;transform:rotate(-13deg);opacity:.82;mix-blend-mode:multiply;
-  box-shadow:inset 0 0 0 2px rgba(19,122,75,.25)}
+@keyframes ppRowFlash{0%,25%{background:color-mix(in srgb,var(--pp-band) 22%,transparent)}100%{background:transparent}}
+
+/* summary: payment box | subtotal + the total card */
+.v-invoice .pp__summary{display:grid;grid-template-columns:1fr;gap:clamp(14px,4cqi,24px);align-items:start}
+.v-invoice .pp__pay{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--pp-line2);border-radius:7px}
+.v-invoice .pp__payrow{display:grid;grid-template-columns:minmax(6.5em,auto) minmax(0,1fr);gap:4px 12px}
+.v-invoice .pp__payrow span{color:var(--pp-mut)}
+.v-invoice .pp__payrow strong{font-weight:700;overflow-wrap:anywhere}
+.v-invoice .pp__paytext{overflow-wrap:anywhere}
+.v-invoice .pp__totals{order:-1;display:flex;flex-direction:column;gap:10px}
+@container (min-width:560px){
+  .v-invoice .pp__summary{grid-template-columns:minmax(0,.92fr) minmax(0,1fr)}
+  .v-invoice .pp__totals{order:0}
+}
+.v-invoice .pp__row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding-bottom:10px;border-bottom:1px solid var(--pp-line);color:var(--pp-mut)}
+.v-invoice .pp__row .tnum{color:var(--pp-ink);font-weight:700}
+.v-invoice .pp__card{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:4.4em;padding:12px 14px 12px 18px;
+  border-radius:7px;background:var(--pp-soft);overflow:hidden;transition:background .2s linear}
+.v-invoice .pp__card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pp-band)}
+.v-invoice .pp__cardk{min-width:0}
+.v-invoice .pp__cardl{font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--pp-accent)}
+.v-invoice .pp__cards{color:var(--pp-mut)}
+.v-invoice .pp__grand{flex:none;font-weight:700;font-size:1.6em;letter-spacing:-.02em;white-space:nowrap}
+.v-invoice .pp__note{position:relative;padding:.9em 1em .9em 1.3em;border-radius:7px;background:var(--pp-light);overflow-wrap:anywhere}
+.v-invoice .pp__note::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;background:var(--pp-gold)}
+.v-invoice .pp__foot{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:6px;padding-top:10px;border-top:1px solid var(--pp-line);color:var(--pp-mut)}
+.v-invoice .pp__footsample{font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--pp-gold-text)}
+.v-invoice .pp__footl{flex:1 1 100%;order:3;min-width:0}
+.v-invoice .pp__pg{margin-inline-start:auto;white-space:nowrap}
 @container (max-width:470px){
-  .v-invoice .pp__head{flex-direction:column;gap:12px}
-  .v-invoice .pp__doc{display:flex;align-items:baseline;justify-content:space-between;width:100%;text-align:left}
-  .v-invoice .pp__no{margin:0}
-  .v-invoice .pp__meta{grid-template-columns:1fr 1fr}
-  .v-invoice .pp__to{grid-column:1/-1}
-  .v-invoice .pp__price{display:none}
-  .v-invoice .pp__sum{flex-direction:column;align-items:stretch}
-  .v-invoice .pp__totals{width:100%}
-  .v-invoice .pp__stamp{order:2;align-self:flex-start;margin:4px 0 0 4px}
-  .v-invoice .pp__foot{flex-direction:column;gap:2px}
+  .v-invoice .pp__band{flex-direction:column;align-items:stretch}
+  .v-invoice .pp__doc{display:flex;align-items:baseline;justify-content:space-between;gap:12px;text-align:left;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--pp-on) 22%,transparent)}
+  .v-invoice .pp__no{margin:0!important}
+  .v-invoice .pp__parties{grid-template-columns:1fr 1fr}
+  .v-invoice .pp__parties>div:first-child{grid-column:1/-1}
+  .v-invoice .pp__title{font-size:1.5em}
 }
 
 /* the one orchestrated moment: the paper prints in under a gold beam, rows land, the total counts up */
 .v-invoice .iv-stage.is-pre .pp{clip-path:inset(0 0 100% 0)}
-.v-invoice .iv-stage.is-print .pp{animation:ppPrint 1.3s cubic-bezier(.45,0,.2,1) .1s backwards}
+.v-invoice .iv-stage.is-print .pp{animation:ppPrint .9s cubic-bezier(.45,0,.2,1) .05s backwards}
 @keyframes ppPrint{from{clip-path:inset(0 0 100% 0);transform:translate3d(0,-18px,0) rotateX(9deg)}to{clip-path:inset(-90px -90px -90px -90px);transform:rotateX(1.5deg)}}
 .v-invoice .iv-stage::after{content:"";position:absolute;left:-3%;right:-3%;top:4px;height:2px;border-radius:2px;pointer-events:none;opacity:0;
   background:linear-gradient(90deg,transparent,#F3D58C 18%,#FFF6E0 50%,#F3D58C 82%,transparent);box-shadow:0 0 22px 5px rgba(243,213,140,.5)}
-.v-invoice .iv-stage.is-print::after{animation:ppBeam 1.3s cubic-bezier(.45,0,.2,1) .1s both}
+.v-invoice .iv-stage.is-print::after{animation:ppBeam .9s cubic-bezier(.45,0,.2,1) .05s both}
 @keyframes ppBeam{0%{top:4px;opacity:0}12%{opacity:1}82%{opacity:1}100%{top:calc(100% - 12px);opacity:0}}
-.v-invoice .iv-stage.is-print tbody tr{animation:fadeRise .5s var(--ease) backwards;animation-delay:calc(.55s + var(--r,0) * 40ms)}
+.v-invoice .iv-stage.is-print tbody tr{animation:fadeRise .5s var(--ease) backwards;animation-delay:calc(.35s + var(--r,0) * 40ms)}
 
 /* ---------------------------------------------------------------- the action bar (sticky on phones) */
 .v-invoice .iv-actions{position:sticky;bottom:calc(var(--tabbar-h) + 22px + var(--safe-b));z-index:6;display:flex;align-items:center;gap:12px;
@@ -193,6 +248,17 @@ body.day .v-invoice .iv-actions__n.is-bump{animation-name:ivBumpDay}
 .v-invoice .iv-rec__item.is-on .list-row__title{color:var(--gold-text)}
 .v-invoice .iv-rec__dl{flex:none;padding-right:12px}
 @media (max-width:400px){.v-invoice .iv-rec .icon-tile{display:none}}
+.v-invoice .iv-first{display:flex;align-items:center;gap:16px;padding:18px;border-radius:20px;border:1px dashed var(--gold-line);
+  background:radial-gradient(80% 120% at 0% 0%,var(--gold-soft),transparent 70%),var(--char)}
+.v-invoice .iv-first__ic{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:16px;background:var(--metal);color:var(--on-gold);box-shadow:inset 0 1px 0 rgba(255,250,232,.7)}
+.v-invoice .iv-first__ic svg{width:26px;height:26px}
+.v-invoice .iv-first__t{font:800 1.0625rem/1.3 var(--font-body);margin-bottom:4px}
+.v-invoice .iv-peek{display:inline-flex;align-items:center;gap:10px;min-height:48px;margin-top:10px;padding:0 4px;color:var(--muted);font-weight:700;font-size:var(--small)}
+.v-invoice .iv-peek svg{width:18px;height:18px}
+.v-invoice .iv-peek:hover{color:var(--text)}
+.v-invoice .iv-peek .arrow{transition:transform var(--fast) var(--ease)}
+.v-invoice .iv-peek:hover .arrow{transform:translateX(3px)}
+[dir="rtl"] .v-invoice .iv-peek .arrow{scale:-1 1}
 
 /* ---------------------------------------------------------------- the Send on WhatsApp sheet (lives in #sheet-root) */
 .ivs .ivs__steps{display:flex;flex-direction:column;gap:4px;margin:0;padding:6px 16px;list-style:none;border-radius:18px;background:var(--char);border:1px solid var(--line)}

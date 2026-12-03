@@ -193,7 +193,26 @@ export const MISSING = [
   'A transparent PNG or vector version of the logo (sharper small icons)',
   'done-by-sss.jpg credit image for Account > About',
   'The Master Sales video and the orientation film (until then: coming soon)',
+  "The owner's message was cut off after '…and also when rem…'. What else should happen when someone removes a business or deletes their account?",
+  "Whop's own processing fee on each sale (shown as [Owner to fill in] in the Storefront)",
+  'Whop payout schedule for sellers',
+  'Whop sign-in (OAuth) for real storefront connections',
+  'The real Whop payment-link URL format (sample links use the reserved domain whop.example)',
+  'How long Conroy keeps past conversations',
 ];
+
+/* The Storefront's Whop facts in ONE place, so Storefront, Home, Library, Purchases and Conroy quote the same numbers.
+   feePct and minPriceUSD are FIXED by the build plan and never change. Everything else is the owner's to fill in. */
+export const WHOP = Object.freeze({
+  feePct: 8,                                                         // Meet Conroy fee, % of each sale (fixed)
+  minPriceUSD: 9,                                                    // lowest product price, US$ (fixed)
+  processingFee: '[Owner to fill in: Whop\'s processing fee]',
+  payoutSchedule: '[Owner to fill in: schedule]',
+  oauth: '[Owner to fill in: Whop sign-in (OAuth) for the real app]',
+  linkFormat: '[Owner to fill in: the real payment-link URL format]',
+  madeWithLine: '[Owner to fill in: keep or remove on paid storefronts]',
+  sampleLinkHost: 'whop.example',                                    // reserved example domain for sample links
+});
 
 // Real local media used by the shell and views (sizes in bytes, measured from the files).
 export const MEDIA = {

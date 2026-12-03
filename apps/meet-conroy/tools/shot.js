@@ -19,7 +19,7 @@ const opt = k => (args.find(a => a.startsWith(k + '=')) || '').split('=')[1];
 const pos = args.filter(a => !a.startsWith('--'));
 const route = (pos[0] || 'home').replace(/^#/, '');
 const isPage = /\.html$/.test(route);
-const shotName = isPage ? route.replace(/[\/.]+/g, '-').replace(/-html$/, '') : route;
+const shotName = isPage ? route.replace(/[\/.]+/g, '-').replace(/-html$/, '') : route.replace(/[?&=\/]+/g, '-');
 const widths = (pos[1] || '375,1440').split(',').map(Number).filter(Boolean);
 const root = path.resolve(__dirname, '..');
 const outDir = path.resolve(root, pos[2] || 'qa/shots');
@@ -76,7 +76,7 @@ const server = http.createServer((req, res) => {
     page.on('response', r => { if (r.status() >= 400 && r.url().startsWith(base)) problems.push(`[${w}] ${r.status()} ${r.url().replace(base, '/')}`); });
     await page.goto(isPage ? base + route : `${base}index.html#${route}`, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.fonts.ready);
-    if (!isPage) await page.waitForFunction(id => { const v = document.querySelector(`#view > [data-view="${id}"]`); return v && !v.hasAttribute('aria-busy'); }, route, { timeout: 10000 })
+    if (!isPage) await page.waitForFunction(id => { const v = document.querySelector(`#view > [data-view="${id}"]`); return v && !v.hasAttribute('aria-busy'); }, route.split('?')[0].split('/')[0], { timeout: 10000 })
       .catch(() => problems.push(`[${w}] view #${route} did not finish mounting within 10s`));
     if (!flags.has('--viewport')) {   // trigger scroll reveals, then come back up
       const total = await page.evaluate(() => document.documentElement.scrollHeight);

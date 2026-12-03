@@ -1,6 +1,6 @@
 // Meet Conroy · Conroy's Brain: what Conroy remembers about each business, so it never forgets what the owner told it
 // (CHANGES section 10). Conroy fills it in by itself from chats, onboarding and notes; the owner can read, edit, pin,
-// forget and download it in Smart Notes › Conroy's Brain. Stored on this device only (localStorage 'mc-brain').
+// forget and download it on its own screen, #brain (Conroy's Brain). Stored on this device only (localStorage 'mc-brain').
 //
 //   import * as brain from '../brain.js';
 //   brain.TOPICS                          → [{ id, title, hint, icon }] the titled sections, in display order
@@ -377,7 +377,7 @@ export async function learnFrom({ businessId, userText = '', conroyText = '', so
 /* ------------------------------------------------------------------ export */
 export function exportMarkdown(businessId, businessName = '') {
   const groups = byTopic(businessId);
-  const L = [`# Conroy's Brain${businessName ? ` · ${businessName}` : ''}`, '', 'What Conroy remembers so it never forgets what matters to you. You can edit or forget any of it in Smart Notes.', ''];
+  const L = [`# Conroy's Brain${businessName ? ` · ${businessName}` : ''}`, '', 'What Conroy remembers so it never forgets what matters to you. You can edit or forget any of it in Conroy\'s Brain.', ''];
   if (!groups.length) L.push('Nothing saved yet.');
   for (const g of groups) {
     L.push(`## ${g.title}`, '');

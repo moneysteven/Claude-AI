@@ -1,40 +1,100 @@
-/* #create · Create. Owned by the create builder. Every rule is scoped under .v-create.
-   The studio: spotlight tabs (a lit pill that springs between IMAGE · VIDEO · 3D · EDIT CLIP and a light beam that
-   follows it into the stage), a dark stage with a floor grid and per-tab accent light, crossfading results, the
-   "Make another" thinking state and the gold light-sweep reveal. */
+/* #create · Create. Owned by the create builder. Every rule is scoped under .v-create (the prompt sheet, which lives in
+   the sheet layer, is scoped under its own .cr-psheet class).
+   The studio: a composer (say it, pick the brand colour and the shape, Make it), spotlight tabs (a lit pill that springs
+   between IMAGE · VIDEO · 3D · EDIT CLIP and a light beam that follows it into the stage), a dark stage with a floor grid
+   and per-tab accent light, crossfading results, an honest "designing" state while the art director thinks, and the gold
+   light-sweep reveal. */
 
 /* the accent crossfades between tabs (registered so it can transition) */
 @property --cr-accent{syntax:'<color>';inherits:true;initial-value:#E2B85E}
 
-/* ---------------------------------------------------------------- header + prompt recap */
-.v-create .cr-head{position:relative;isolation:isolate;display:grid;gap:18px;padding:clamp(10px,3vw,28px) 0 clamp(18px,3vw,30px)}
+/* ---------------------------------------------------------------- header */
+.v-create .cr-head{position:relative;isolation:isolate;display:grid;gap:clamp(18px,3vw,26px);padding:clamp(10px,3vw,28px) 0 clamp(20px,3vw,34px)}
 .v-create .cr-head .ambient{inset:-40% -25% auto;height:460px}
 .v-create .cr-head__copy{display:flex;flex-direction:column;gap:14px;min-width:0}
 .v-create .cr-title{font-size:clamp(2.3rem,8.4vw,4.4rem);line-height:.98}
-.v-create .cr-ask{display:flex;align-items:center;gap:12px;padding:12px 6px 12px 12px;border-radius:22px;border:1px solid transparent;
-  background:linear-gradient(var(--char-2),var(--char-2)) padding-box,var(--neural) border-box;
-  box-shadow:0 14px 40px -22px rgba(79,180,255,.55),0 14px 50px -30px rgba(185,140,255,.55)}
-.v-create .cr-ask conroy-mark{align-self:flex-start}
-.v-create .cr-ask__text{flex:1;min-width:0}
-.v-create .cr-ask__k{font:800 .8125rem/1.2 var(--font-body);letter-spacing:.2em;text-transform:uppercase;color:var(--electric)}
-.v-create .cr-ask__q{margin-top:4px;font:600 .9688rem/1.45 var(--font-body);color:var(--text)}
-.v-create .cr-ask__edit{flex:none;align-self:center}
-@media (max-width:420px){.v-create .cr-ask__edit span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.v-create .cr-ask__edit{width:44px;padding:0}}
+.v-create .cr-lede{max-width:34ch;color:var(--muted);font-size:var(--body);line-height:1.5;text-wrap:pretty}
+@media (max-width:559px){.v-create .cr-lede{display:none}}   /* the composer's own question says it on a phone */
 @media (min-width:1024px){
-  .v-create .cr-head{grid-template-columns:minmax(0,1fr) minmax(340px,430px);align-items:end;gap:40px;padding-bottom:36px}
+  .v-create .cr-head{grid-template-columns:minmax(0,1fr) minmax(380px,460px);align-items:center;gap:48px;padding-bottom:40px}
+  .v-create .cr-title{font-size:clamp(3.6rem,5.4vw,4.8rem)}
 }
+
+/* ---------------------------------------------------------------- the composer: say it, colour, shape, Make it */
+.v-create .cr-compose{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;border-radius:26px;border:1px solid transparent;
+  background:linear-gradient(var(--char-2),var(--char-2)) padding-box,var(--neural) border-box;
+  box-shadow:0 18px 44px -26px rgba(79,180,255,.6),0 18px 54px -32px rgba(185,140,255,.6)}
+body.day .v-create .cr-compose{box-shadow:0 18px 44px -28px rgba(28,111,184,.35),0 18px 54px -34px rgba(106,27,154,.3)}
+@media (min-width:560px){.v-create .cr-compose{padding:20px 22px;gap:14px}}
+.v-create .cr-compose__top{display:flex;align-items:center;gap:12px;min-width:0}
+.v-create .cr-compose__top conroy-mark{flex:none}
+.v-create .cr-compose__k{flex:1;min-width:0;font:800 1.0625rem/1.3 var(--font-body);color:var(--text);overflow-wrap:anywhere}
+.v-create .cr-compose__in{display:block;width:100%;min-height:76px;max-height:240px;padding:13px 16px;border-radius:18px;resize:none;
+  background:var(--char);border:1px solid var(--line-strong);color:var(--text);font:600 1.0625rem/1.5 var(--font-body);
+  transition:border-color var(--fast),box-shadow var(--fast)}
+body.day .v-create .cr-compose__in{background:var(--char-3);border-color:transparent}
+.v-create .cr-compose__in:hover{border-color:color-mix(in srgb,var(--electric) 40%,var(--line-strong))}
+.v-create .cr-compose__in:focus{outline:none;border-color:var(--electric);box-shadow:0 0 0 4px var(--electric-soft)}
+.v-create .cr-compose__in[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 4px var(--danger-soft)}
+.v-create .cr-compose__hint{margin-top:-4px;font:600 var(--small)/1.45 var(--font-body);color:var(--muted)}
+.v-create .cr-compose__in[aria-invalid="true"]+.cr-compose__hint{color:var(--danger)}
+
+/* idea chips: one row that scrolls inside the card, edge to edge */
+.v-create .cr-ideas{display:flex;gap:8px;margin-inline:-16px;padding:2px 16px;overflow-x:auto;scrollbar-width:none;scroll-padding-inline:16px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 22px),transparent)}
+.v-create .cr-ideas::-webkit-scrollbar{display:none}
+@media (min-width:560px){.v-create .cr-ideas{margin-inline:-22px;padding-inline:22px;scroll-padding-inline:22px}}
+.v-create .cr-idea{max-width:78vw;font-size:.9375rem}
+.v-create .cr-idea span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v-create .cr-idea svg{width:16px;height:16px}
+body.day .v-create .chip--neural{background:linear-gradient(var(--char),var(--char)) padding-box,var(--neural) border-box}
+
+/* brand colour + shape */
+.v-create .cr-compose__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.v-create .cr-compose__cw{flex:1 1 150px;min-width:0;max-width:300px;display:flex}
+.v-create .cr-compose__cw .cw,.v-create .cr-compose__cw .cw__btn{width:100%}
+.v-create .cr-compose__cw .cw__btn{gap:8px;min-height:60px;padding-inline-end:12px}
+.v-create .cr-compose__cw .cw__swatch{width:48px;height:48px}
+.v-create .cr-compose__cw .cw__label{font-size:.8125rem}
+.v-create .cr-compose__cw .cw__name{white-space:normal;font-size:.9375rem;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+body.day .v-create .cr-compose__cw .cw__btn{background:var(--char)}
+.v-create .cr-shape{flex:0 0 auto;grid-auto-columns:minmax(60px,1fr)}
+.v-create .cr-shape>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:4px 8px;font-size:.8125rem}
+.v-create .cr-shape svg{flex:none}
+.v-create .cr-shape>button[aria-checked="true"] svg{color:var(--gold-text)}
+@media (min-width:560px){
+  .v-create .cr-shape>button{flex-direction:row;gap:7px;padding-inline:14px;font-size:.9375rem}
+}
+
+/* Make it */
+.v-create .cr-makeit{margin-top:2px}
+.v-create .cr-makeit svg{width:20px;height:20px;color:var(--electric);transition:transform var(--med) var(--spring)}
+.v-create .cr-makeit:hover svg{transform:rotate(18deg) scale(1.1)}
+.v-create .cr-makeit[aria-busy="true"]{cursor:progress}
+.v-create .cr-makeit[aria-busy="true"] svg{animation:spin 1.2s linear infinite}
+
+/* Studio style on · What's this? */
+.v-create .cr-note{display:inline-flex;align-items:center;justify-content:center;gap:8px;align-self:center;min-height:44px;padding:0 14px;margin:-4px 0 -6px;
+  border-radius:var(--radius-pill);font:700 var(--small)/1.2 var(--font-body);color:var(--muted);transition:color var(--fast),background-color var(--fast)}
+.v-create .cr-note:hover{color:var(--text);background:var(--char-3)}
+.v-create .cr-note__dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--metal);box-shadow:0 0 0 3px var(--gold-soft),0 0 12px rgba(226,184,94,.6)}
+.v-create .cr-note__link{color:var(--electric);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
 
 /* ---------------------------------------------------------------- layout */
 .v-create .cr-grid{display:grid;gap:clamp(18px,3vw,32px)}
-.v-create .cr-studio{--cr-accent:var(--tab-image);position:relative;display:flex;flex-direction:column;gap:14px;width:100%;max-width:600px;margin-inline:auto;
+.v-create .cr-studio{--cr-accent:var(--tab-image);position:relative;display:flex;flex-direction:column;gap:14px;width:100%;max-width:600px;margin-inline:auto;min-width:0;
   transition:--cr-accent .7s var(--ease)}
 .v-create .cr-studio[data-tab="video"]{--cr-accent:var(--tab-video)}
 .v-create .cr-studio[data-tab="3d"]{--cr-accent:var(--tab-3d)}
 .v-create .cr-studio[data-tab="clip"]{--cr-accent:var(--tab-clip)}
 .v-create .cr-side{display:flex;flex-direction:column;gap:18px;width:100%;max-width:600px;margin-inline:auto;min-width:0}
+.v-create .cr-mine{width:100%;max-width:600px;margin-inline:auto;min-width:0}
 @media (min-width:1024px){
-  .v-create .cr-grid{grid-template-columns:minmax(0,1.24fr) minmax(330px,.86fr);align-items:start;gap:36px}
-  .v-create .cr-studio,.v-create .cr-side{max-width:none}
+  .v-create .cr-grid{grid-template-columns:minmax(0,1.24fr) minmax(330px,.86fr);grid-template-areas:"studio side" "mine side";align-items:start;gap:28px 36px}
+  .v-create .cr-studio{grid-area:studio}
+  .v-create .cr-side{grid-area:side}
+  .v-create .cr-mine{grid-area:mine}
+  .v-create .cr-studio,.v-create .cr-side,.v-create .cr-mine{max-width:none}
   .v-create .cr-side{position:sticky;top:calc(var(--topbar-h) + var(--safe-t) + 12px)}
 }
 
@@ -93,7 +153,6 @@ body.day .v-create .cr-stage{background:radial-gradient(90% 55% at 50% 0%,color-
 .v-create .cr-panel:focus-visible{outline:2.5px solid var(--focus);outline-offset:-6px;border-radius:26px}
 .v-create .cr-panel.is-entering{animation:crIn .6s var(--ease) backwards}
 .v-create .cr-panel.is-leaving{opacity:0;transform:scale(.95);filter:blur(8px);pointer-events:none}
-.v-create .cr-stage.is-pre .cr-panel{opacity:0}
 @keyframes crIn{from{opacity:0;transform:scale(1.04);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 
 /* labels floating over media */
@@ -232,32 +291,58 @@ body.day .v-create .cr-tl__head{background:var(--text);box-shadow:none}
 @keyframes crShim{to{background-position:-200% 0}}
 @keyframes crRec{from{border-color:var(--tab-clip)}to{border-color:var(--spark)}}
 
-/* ---------------------------------------------------------------- "Make another": thinking, then the light sweep */
+/* ---------------------------------------------------------------- IMAGE: the live canvas design + its first paint */
+.v-create .cr-art__cv{display:block;width:100%;height:100%}
+.v-create .cr-art,.v-create .cr-art__card{transition:height .45s var(--ease),aspect-ratio .45s var(--ease)}
+.v-create .cr-art.is-loading .cr-art__card{background:linear-gradient(100deg,var(--char-2) 30%,var(--char-3) 50%,var(--char-2) 70%);background-size:220% 100%;animation:crShim 1.4s linear infinite}
+.v-create .cr-art.is-loading .cr-art__cv{opacity:0}
+.v-create .cr-art.is-loading .cr-chip{opacity:0}
+.v-create .cr-art__cv,.v-create .cr-art .cr-chip{transition:opacity .3s var(--ease)}
+
+/* ---------------------------------------------------------------- VIDEO: square designs, and the canvas "design in motion" */
+.v-create .cr-vid[data-shape="square"]{height:66cqh;aspect-ratio:1/1}
+.v-create canvas.cr-vid__v{display:block;cursor:pointer}
+
+/* ---------------------------------------------------------------- EDIT CLIP: no clip yet (any business that is not the sample) */
+.v-create .cr-edit.is-empty :is(.cr-edit__view,.cr-tl,.cr-edit__bar){display:none}
+.v-create .cr-edit:not(.is-empty) .cr-clip-empty{display:none}
+.v-create .cr-clip-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;margin:auto;max-width:min(34ch,86cqw);padding:24px 8px;text-align:center}
+.v-create .cr-clip-empty .icon-tile{color:var(--tab-clip);background:color-mix(in srgb,var(--tab-clip) 16%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tab-clip) 40%,transparent),0 0 40px -6px color-mix(in srgb,var(--tab-clip) 60%,transparent)}
+body.day .v-create .cr-clip-empty .icon-tile{color:#A8401F}
+.v-create .cr-clip-empty__h{margin-top:4px;font:800 1.375rem/1.2 var(--font-body);letter-spacing:-.01em;color:var(--text)}
+.v-create .cr-clip-empty__p{color:var(--muted);font-size:1rem;line-height:1.5;text-wrap:pretty}
+.v-create .cr-clip-empty .btn{margin-top:6px}
+
+/* ---------------------------------------------------------------- the art director is designing (only while a real call runs) */
 .v-create .cr-stage.is-making .cr-panel{filter:blur(12px) brightness(.45) saturate(.7);transform:scale(.95)}
+body.day .v-create .cr-stage.is-making .cr-panel{filter:blur(14px) saturate(.6);opacity:.32}
 .v-create .cr-stage.is-making .cr-stage__beam{opacity:.9;animation:crPulse .9s ease-in-out infinite alternate;
   background:linear-gradient(180deg,rgba(79,180,255,.55),rgba(185,140,255,.22) 58%,transparent 88%)}
 .v-create .cr-make{position:absolute;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:16px;padding:20px;opacity:0;pointer-events:none;
-  transition:opacity .35s var(--ease)}
+  transition:opacity .25s var(--ease)}
 .v-create .cr-stage.is-making .cr-make{opacity:1;pointer-events:auto}
-.v-create .cr-make__step{position:relative;z-index:2;margin-top:10px;min-height:1.4em;text-shadow:0 2px 12px rgba(0,0,0,.6);font:700 1.0625rem/1.4 var(--font-body);color:var(--text);text-align:center;opacity:0}
-.v-create .cr-make__step.is-in{animation:crStep .62s var(--ease) both}
+.v-create .cr-make__step{position:relative;z-index:2;max-width:26ch;margin-top:10px;min-height:1.4em;text-shadow:0 2px 12px rgba(0,0,0,.6);
+  font:700 1.0625rem/1.4 var(--font-body);color:var(--text);text-align:center;animation:crFade .3s var(--ease) both}
+body.day .v-create .cr-make__step{text-shadow:0 1px 10px rgba(255,255,255,.9)}
 .v-create .cr-make__bar{position:relative;z-index:2;width:min(220px,56cqw);height:3px;border-radius:3px;background:var(--char-3);overflow:hidden}
-.v-create .cr-make__bar>span{display:block;height:100%;background:var(--neural);transform-origin:left;animation:crBar 1.86s linear both}
+.v-create .cr-make__bar>span{position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:3px;background:var(--neural);animation:crIndet 1.25s var(--ease) infinite}
+.v-create .cr-make__stop{position:relative;z-index:2;margin-top:2px;background:color-mix(in srgb,var(--char) 80%,transparent);border:1px solid var(--line-strong)}
 .v-create .cr-sweep{position:absolute;z-index:5;top:-12%;bottom:-12%;left:0;width:34%;pointer-events:none;opacity:0;mix-blend-mode:screen;filter:blur(8px);
   background:linear-gradient(100deg,transparent 0%,rgba(255,246,224,0) 22%,rgba(255,246,224,.9) 50%,rgba(243,213,140,0) 78%,transparent 100%);
   transform:translateX(-110%) skewX(-14deg)}
 body.day .v-create .cr-sweep{mix-blend-mode:normal;background:linear-gradient(100deg,transparent 0%,rgba(243,213,140,0) 22%,rgba(243,213,140,.75) 50%,rgba(243,213,140,0) 78%,transparent 100%)}
-.v-create .cr-stage.is-revealing .cr-sweep{animation:crSweep .95s var(--ease) both}
-.v-create .cr-stage.is-revealing .cr-panel.is-current{animation:crReveal .95s var(--ease) backwards}
-@keyframes crStep{0%{opacity:0;transform:translateY(8px)}14%,86%{opacity:1;transform:none}100%{opacity:.15;transform:translateY(-4px)}}
-@keyframes crBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.v-create .cr-stage.is-revealing .cr-sweep{animation:crSweep .9s var(--ease) both}
+.v-create .cr-stage.is-revealing .cr-panel.is-current{animation:crReveal .9s var(--ease) backwards}
+@keyframes crFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes crIndet{0%{transform:translateX(-105%)}100%{transform:translateX(270%)}}
 @keyframes crPulse{from{opacity:.45}to{opacity:1}}
 @keyframes crSweep{0%{opacity:1;transform:translateX(-110%) skewX(-14deg)}85%{opacity:1}100%{opacity:0;transform:translateX(300%) skewX(-14deg)}}
 @keyframes crReveal{0%{clip-path:inset(0 100% 0 0);filter:brightness(1.9) saturate(1.3)}55%{filter:brightness(1.2)}100%{clip-path:inset(0 0 0 0);filter:none}}
 
 /* ---------------------------------------------------------------- result details + actions */
 .v-create .cr-info{display:flex;flex-direction:column;gap:12px}
-.v-create .cr-info__top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.v-create .cr-info__top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
 .v-create .cr-info__title{font:800 clamp(1.35rem,2.4vw,1.625rem)/1.2 var(--font-body);letter-spacing:-.012em;overflow-wrap:anywhere}
 .v-create .cr-info__meta{margin-top:-6px;color:var(--muted);font-size:.9375rem}
 .v-create .cr-info__title,.v-create .cr-info__meta{transition:opacity .3s var(--ease)}
@@ -281,6 +366,7 @@ body.day .v-create .cr-tile--neural{background:linear-gradient(var(--char-3),var
 .v-create .cr-tile--neural .cr-tile__ic{background:linear-gradient(135deg,var(--electric),var(--violet));color:#0C0D13;box-shadow:0 0 18px -4px rgba(79,180,255,.6)}
 .v-create .cr-tile--neural:hover{box-shadow:var(--glow-brain)}
 .v-create .cr-tile[aria-disabled="true"]{cursor:progress;opacity:.7}
+.v-create .cr-tile:disabled{cursor:not-allowed;opacity:.42;transform:none}
 .v-create .cr-tile[aria-disabled="true"] .cr-tile__ic svg{animation:spin 1.4s linear infinite}
 .v-create .cr-tile .i-on{display:none}
 .v-create .cr-tile[aria-pressed="true"] .i-on{display:block}
@@ -292,15 +378,77 @@ body.day .v-create .cr-tile--neural{background:linear-gradient(var(--char-3),var
 .v-create .cr-next .chips{gap:8px}
 .v-create .cr-details{display:flex;flex-direction:column;gap:14px}
 .v-create .cr-kv{gap:12px 16px;font-size:.9375rem}
+.v-create .cr-kv dt{white-space:nowrap}
 .v-create .cr-kv dd{font-weight:700;font-variant-numeric:normal;overflow-wrap:anywhere}
 
-/* entrance: the title lines rise, then the light sweep reveals the result (one orchestrated moment) */
-.v-create .cr-ask,.v-create .cr-tabs{transition:opacity .7s var(--ease),transform .8s var(--ease)}
-html.js .v-create:not(.is-live) .cr-ask,html.js .v-create:not(.is-live) .cr-tabs{opacity:0;transform:translateY(16px)}
-.v-create.is-live .cr-ask{transition-delay:.16s}
-.v-create.is-live .cr-tabs{transition-delay:.08s}
+.v-create .cr-info__title[translate="no"]{text-wrap:balance}
+
+/* ---------------------------------------------------------------- "What Conroy sends to the image model" */
+.v-create .cr-sends{display:flex;flex-direction:column;gap:12px}
+.v-create .cr-sends__head{display:flex;align-items:center;gap:12px;min-width:0}
+.v-create .cr-sends__ic{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;color:#0C0D13;
+  background:linear-gradient(135deg,var(--electric),var(--violet));box-shadow:0 0 18px -4px rgba(79,180,255,.6)}
+body.day .v-create .cr-sends__ic{color:#FFFFFF}
+.v-create .cr-sends__ic svg{width:20px;height:20px}
+.v-create .cr-sends__h{min-width:0;font:800 1rem/1.3 var(--font-body);color:var(--text)}
+.v-create .cr-sends__text{position:relative;max-height:calc(1.6em * 4);overflow:hidden;padding:12px 14px;border-radius:14px;background:var(--char-2);border:1px solid var(--line);
+  font:600 .9375rem/1.6 var(--font-body);color:var(--muted);overflow-wrap:anywhere;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 2.2em),transparent);mask-image:linear-gradient(#000 calc(100% - 2.2em),transparent)}
+body.day .v-create .cr-sends__text{background:var(--char-3);border-color:transparent}
+.v-create .cr-sends__more{align-self:flex-start;margin:-2px 0 -6px -10px}
+.v-create .cr-sends__more svg{width:16px;height:16px}
+
+/* ---------------------------------------------------------------- Made on this phone */
+.v-create .cr-mine{display:flex;flex-direction:column;gap:12px}
+.v-create .cr-mine__head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.v-create .cr-mine__head .btn{margin-inline-end:-10px}
+.v-create .cr-mine__rail{display:flex;align-items:flex-end;gap:12px;margin:0 calc(var(--pad) * -1);padding:6px var(--pad) 10px;overflow-x:auto;scrollbar-width:none;
+  scroll-padding-inline:var(--pad);list-style:none}
+.v-create .cr-mine__rail::-webkit-scrollbar{display:none}
+.v-create .cr-mine__rail li{flex:none}
+.v-create .cr-mine__it{display:block;position:relative;width:88px;aspect-ratio:var(--ar,4/5);min-height:44px;border-radius:12px;overflow:hidden;background:var(--char-3);
+  box-shadow:inset 0 0 0 1px var(--line-strong),0 10px 24px -14px rgba(0,0,0,.7);transition:transform var(--fast) var(--ease),box-shadow var(--fast)}
+.v-create .cr-mine__it img{width:100%;height:100%;object-fit:cover}
+.v-create .cr-mine__it:hover{transform:translateY(-3px)}
+.v-create .cr-mine__it:active{transform:scale(.97)}
+.v-create .cr-mine__it.is-on{box-shadow:0 0 0 2px var(--ink),0 0 0 4px var(--gold),0 12px 26px -12px rgba(226,184,94,.6)}
+.v-create .cr-mine__ph{display:grid;place-items:center;width:100%;height:100%;color:var(--muted)}
+.v-create .cr-mine__ph svg{width:24px;height:24px}
+@media (min-width:1024px){
+  .v-create .cr-mine__rail{margin:0;padding-inline:2px;flex-wrap:wrap;overflow:visible}
+  .v-create .cr-mine__it{width:96px}
+}
 
 @media (prefers-reduced-motion:reduce){
-  .v-create .cr-stage.is-pre .cr-panel{opacity:1}
   .v-create .cr-sweep{display:none}
+  .v-create .cr-stage.is-revealing .cr-panel.is-current{animation:none}
+  .v-create .cr-make__bar>span{animation:none;width:100%;opacity:.7}
+  .v-create .cr-makeit[aria-busy="true"] svg{animation:none}
+  .v-create .cr-art.is-loading .cr-art__card{animation:none}
+  .v-create .cr-art,.v-create .cr-art__card{transition:none}
 }
+
+/* ---------------------------------------------------------------- the prompt sheet ("Studio style on · What's this?") */
+.cr-psheet{--sheet-w:640px}
+.cr-psheet .cr-ps{display:flex;flex-direction:column;gap:20px}
+.cr-psheet .cr-ps__lede{color:var(--muted);font-size:1rem;line-height:1.55;text-wrap:pretty}
+.cr-psheet .cr-ps__sec{display:flex;flex-direction:column;gap:10px}
+.cr-psheet .cr-ps__h{font:800 var(--eyebrow)/1.3 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--gold-text)}
+.cr-psheet .cr-ps__box{max-height:min(38vh,320px);overflow:auto;padding:14px 16px;border-radius:16px;background:var(--char);border:1px solid var(--line-strong);
+  font:600 .9688rem/1.62 var(--font-body);color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+body.day .cr-psheet .cr-ps__box{background:var(--char-3);border-color:transparent}
+.cr-psheet .cr-ps__box--quiet{max-height:160px;color:var(--muted);font-weight:600}
+.cr-psheet .cr-ps__note{font:600 var(--small)/1.5 var(--font-body);color:var(--muted)}
+.cr-psheet .cr-ps__note:empty{display:none}
+.cr-psheet .cr-ps__kv{font-size:.9375rem}
+.cr-psheet .cr-ps__kv dd{overflow-wrap:anywhere}
+.cr-psheet .cr-ps__pal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;list-style:none}
+@media (min-width:560px){.cr-psheet .cr-ps__pal{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.cr-psheet .cr-ps__pal li{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;min-width:0;padding:10px;border-radius:14px;
+  background:var(--char);border:1px solid var(--line)}
+body.day .cr-psheet .cr-ps__pal li{background:var(--char-3);border-color:transparent}
+.cr-psheet .cr-ps__sw{grid-row:span 2;width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 0 0 1px var(--line-strong)}
+.cr-psheet .cr-ps__pn{font:800 .875rem/1.2 var(--font-body);color:var(--text)}
+.cr-psheet .cr-ps__hex{font:700 .8125rem/1.3 var(--font-body);color:var(--muted);font-variant-numeric:tabular-nums;text-transform:uppercase}
+.cr-psheet .cr-ps__acts{display:flex;flex-wrap:wrap;gap:10px}
+.cr-psheet .cr-ps__acts svg{width:18px;height:18px}

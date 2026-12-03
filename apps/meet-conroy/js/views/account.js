@@ -26,30 +26,36 @@ import { ask, lastError } from '../ai.js';
 import { dlButton, bindDownload } from '../ui.js';
 import { slug } from '../downloads.js';
 import { person, businessZip, fitCaps, tKeep } from './my-data.js';
+import * as brain from '../brain.js';
 
 export const meta = { title: 'Account', remountOnBusiness: false };
 
 const CREDIT_URL = 'https://stevenscalesolutions.com';
 const GOLD = '#E2B85E';
-const UNDO_MS = 9000;                       // how long the Undo toast stays
-const PURGE_MS = 30000;                     // files made for a removed business are cleared after this (Undo is long gone)
+const UNDO_MS = 10000;                      // how long the Undo toast stays (CHANGES 9: about 10 s)
+const PURGE_MS = UNDO_MS + 1500;            // "Delete everything": its files and memories are erased once Undo has passed
 const pendingPurge = new Map();             // business id → timer (module scope: survives leaving the screen)
 const hexOr = (h, d = GOLD) => normHex(h) || d;
 
 /** Clear what was made for businesses that are no longer on this device (a removal whose clean-up never ran). */
 function sweepOrphans(business) {
-  const ids = new Set(business.list().map(p => p.id));
+  const ids = new Set([...business.list(), ...business.archived()].map(p => p.id));   // kept businesses keep their files
   listMade().forEach(r => {
     if (ids.has(r.businessId) || pendingPurge.has(r.businessId) || !/^(b-|sample$)/.test(r.businessId)) return;
     removeMade(r.id).catch(() => {});
   });
 }
+/** Erase everything a business left on this device: what was made for it, and Conroy's memories and chats about it. */
+function purgeNow(id) {
+  listMade(id).forEach(r => removeMade(r.id).catch(() => {}));
+  try { brain.forgetBusiness(id); } catch (e) {}
+}
 function schedulePurge(business, id) {
   clearTimeout(pendingPurge.get(id));
   pendingPurge.set(id, setTimeout(() => {
     pendingPurge.delete(id);
-    if (business.get(id)) return;                         // it came back (Undo, or the sample was brought back)
-    listMade(id).forEach(r => removeMade(r.id).catch(() => {}));
+    if (business.get(id) || business.archived().some(p => p.id === id)) return;   // it came back (Undo), or it was kept
+    purgeNow(id);
   }, PURGE_MS));
 }
 
@@ -76,6 +82,7 @@ export async function mount(root, ctx) {
         <p class="acc-sub">Switch any time. Each one keeps its own plan and its own work.</p>
       </div>
       <ul class="acc-bizs__list" role="list" data-bizs></ul>
+      <div class="acc-kept" data-kept hidden></div>
       <p class="acc-q">${icon('info')}<span class="acc-owner">[Owner to fill in: your message was cut off after "…and also when rem…". Tell us the rest, for example what should happen when someone removes a business or deletes their account.]</span></p>
     </section>
 
@@ -224,7 +231,8 @@ export async function mount(root, ctx) {
     </li>`;
   }
   function renderBizs({ fresh = null } = {}) {
-    const all = business.list(), cur = business.activeId(), sampleGone = !all.some(p => p.sample);
+    const all = business.list(), cur = business.activeId(), kept = business.archived();
+    const sampleGone = !all.some(p => p.sample) && !kept.some(p => p.id === 'sample');
     listEl.innerHTML = all.map(p => bizItem(p, p.id === cur, p.id === fresh)).join('') + `
       <li class="acc-biz acc-biz--add"><a class="acc-add" href="#welcome?add=1">
         <span class="acc-add__plus" aria-hidden="true">${icon('plus', { stroke: 2.4 })}</span>
@@ -241,6 +249,60 @@ export async function mount(root, ctx) {
         <div class="acc-biz__acts"><button class="btn btn--ghost btn--sm" type="button" data-restore>${icon('refresh')}<span>Bring it back</span></button></div>
       </li>` : ''}`;
     root.querySelector('.acc-bizs').classList.toggle('is-empty', !all.length);
+    renderKept(kept);
+  }
+  /* Kept businesses (removed with "Keep everything"): Bring back · Delete everything (CHANGES 9) */
+  const keptEl = root.querySelector('[data-kept]');
+  function renderKept(kept = business.archived()) {
+    keptEl.hidden = !kept.length;
+    keptEl.innerHTML = kept.length ? `
+      <h3 class="acc-kept__h" id="acc-kept-h">Kept businesses</h3>
+      <p class="acc-sub">Removed from your list. Their files, notes and what Conroy remembers are still safe on this device.</p>
+      <ul class="acc-bizs__list acc-kept__list" role="list" aria-labelledby="acc-kept-h">${kept.map(p => {
+        const made = listMade(p.id).length, mem = brain.count(p.id);
+        return `<li class="acc-biz acc-biz--kept" data-id="${esc(p.id)}" style="--brand:${esc(hexOr(p.colors?.brand))}">
+          <div class="acc-biz__main">
+            <span class="acc-biz__mono" aria-hidden="true" translate="no">${esc(business.monogram(p.name))}</span>
+            <span class="acc-biz__body"><span class="acc-biz__name" id="${nid(p.id)}" translate="no">${esc(p.name)}</span>
+              <span class="acc-biz__sub"><span>${esc(p.sample ? t('Sample business · kept') : t('Kept on this device'))}</span>${made ? `<span class="tnum">${made === 1 ? '1 file' : `${made} files`}</span>` : ''}${mem ? `<span class="tnum">${mem === 1 ? '1 memory' : `${mem} memories`}</span>` : ''}</span></span>
+          </div>
+          <div class="acc-biz__acts">
+            <button class="btn btn--ghost btn--sm" type="button" data-bring aria-describedby="${nid(p.id)}">${icon('refresh')}<span>Bring back</span></button>
+            <button class="btn btn--quiet btn--sm acc-biz__rm" type="button" data-erase aria-describedby="${nid(p.id)}">${icon('trash')}<span>Delete everything</span></button>
+          </div>
+        </li>`; }).join('')}</ul>` : '';
+  }
+  keptEl.addEventListener('click', e => {
+    const li = e.target.closest('.acc-biz'); if (!li) return;
+    const p = business.archived().find(x => x.id === li.dataset.id); if (!p) return;
+    if (e.target.closest('[data-bring]')) {
+      freshId = p.id;
+      business.bringBack(p.id, { activate: business.active().blank });
+      ui.toast(t('{name} is back', { name: p.name }), { tone: 'success', icon: 'check', keep: [p.name] });
+      requestAnimationFrame(() => listEl.querySelector(`[data-id="${CSS.escape(p.id)}"] .acc-biz__main`)?.focus({ preventScroll: true }));
+    } else if (e.target.closest('[data-erase]')) openErase(p);
+  }, { signal: ctx.signal });
+  /** A kept business, erased for good: asks once. */
+  function openErase(p) {
+    const body = document.createElement('div');
+    body.className = 'acc-rm';
+    body.innerHTML = `<p class="acc-rm__lead">${tKeep('Everything for {name} is erased from this device: its files, notes, invoices and what Conroy remembers. This can\'t be undone.', { name: p.name }, esc)}</p>
+      <div class="acc-rm__copy"><div data-dl>${dlButton({ label: 'Download its files first', variant: 'ghost', block: true })}</div>
+        <p class="acc-sub">One ZIP with its profile, what was made for it and what Conroy remembers. Yours to keep.</p></div>`;
+    const foot = `<button class="btn btn--ghost acc-rm__keep" type="button" data-sheet-close>Cancel</button>
+      <button class="btn acc-rm__go" type="button" data-confirm>${icon('trash')}<span>Delete everything</span></button>`;
+    const s = ui.openSheet({ title: t('Delete everything for {name}?', { name: p.name }), eyebrow: 'Kept businesses', body, foot, size: 'sm', className: 'acc-sheet acc-sheet--rm', initialFocus: '.acc-rm__keep' });
+    const unbind = bindDownload(body.querySelector('.dl'), async progress => ({
+      filename: `meet-conroy-${slug(p.name)}-${data.jaToday()}.zip`, mime: 'application/zip', data: await businessZip(p, progress),
+    }), { name: t('the files for {name}', { name: p.name }) });
+    s.closed.then(() => unbind());
+    s.foot.querySelector('[data-confirm]').addEventListener('click', () => {
+      s.close('confirmed');
+      business.eraseArchived(p.id); purgeNow(p.id);
+      ui.toast(t('Deleted everything for {name}', { name: p.name }), { icon: 'trash', keep: [p.name] });
+      ui.announce(t('Deleted everything for {name}', { name: p.name }));
+      requestAnimationFrame(() => bizHead.focus({ preventScroll: true }));
+    });
   }
 
   listEl.addEventListener('click', e => {
@@ -251,7 +313,7 @@ export async function mount(root, ctx) {
     else if (e.target.closest('[data-remove]')) openRemove(id);
     else if (e.target.closest('[data-restore]')) {
       const p = business.restoreSample({ activate: business.active().blank });
-      ui.toast(t('{name} is back', { name: p?.name || DEMO.business.name }), { tone: 'success', icon: 'check' });
+      ui.toast(t('{name} is back', { name: p?.name || DEMO.business.name }), { tone: 'success', icon: 'check', keep: [p?.name || DEMO.business.name] });
       requestAnimationFrame(() => listEl.querySelector('[data-id="sample"] [data-edit]')?.focus({ preventScroll: true }));
     }
   }, { signal: ctx.signal });
@@ -261,7 +323,7 @@ export async function mount(root, ctx) {
     const p = business.get(id); if (!p) return;
     freshId = id;
     business.setActive(id);                                       // fires mc:business → render (below)
-    ui.toast(t('Switched to {name}', { name: p.name }), { tone: 'success', icon: 'check', quiet: true });
+    ui.toast(t('Switched to {name}', { name: p.name }), { tone: 'success', icon: 'check', quiet: true, keep: [p.name] });
     ui.announce(t('Switched to {name}', { name: p.name }));
     ui.haptic(10);
     requestAnimationFrame(() => listEl.querySelector(`[data-id="${CSS.escape(id)}"] .acc-biz__main`)?.focus({ preventScroll: true }));
@@ -397,15 +459,15 @@ export async function mount(root, ctx) {
       if (aiChanged) patch.ai = { summary: d.ai.summary, focus: d.ai.focus, firstSteps: d.ai.firstSteps };
       business.update(p.id, patch);
       s.close('saved');
-      ui.toast(t('Saved the details for {name}', { name: x.name }), { tone: 'success', icon: 'check' });
+      ui.toast(t('Saved the details for {name}', { name: x.name }), { tone: 'success', icon: 'check', keep: [x.name] });
     });
     s.closed.then(() => { ctl?.abort(); cw.destroy(); });
   }
 
-  /* ---------------------------------------------------------------- Remove business (calm confirm sheet, then Undo) */
+  /* ---------------------------------------------------------------- Remove business (CHANGES 9): keep everything or delete everything, then Undo */
   function openRemove(id) {
     const p = business.get(id); if (!p) return;
-    const made = listMade(p.id).length;
+    const made = listMade(p.id).length, mem = brain.count(p.id);
     const cur = business.activeId() === p.id;
     const rest = business.list().filter(x => x.id !== p.id);
     const next = cur ? (rest.find(x => !x.sample) || rest[0] || null) : null;
@@ -414,39 +476,45 @@ export async function mount(root, ctx) {
     body.innerHTML = `
       <div class="acc-rm__who">
         <span class="acc-biz__mono" aria-hidden="true" translate="no" style="--brand:${esc(hexOr(p.colors?.brand))}">${esc(business.monogram(p.name))}</span>
-        <span class="acc-rm__text"><span class="acc-rm__name" translate="no">${esc(p.name)}</span><span class="acc-sub">${esc(p.sample ? t('Sample business · demo data') : t(business.stageLabel(p.stage)))}</span></span>
+        <span class="acc-rm__text"><span class="acc-rm__name" translate="no">${esc(p.name)}</span><span class="acc-sub">${esc(p.sample ? t('Sample business · demo data') : t(business.stageLabel(p.stage)))}</span>
+          <span class="acc-sub tnum">${esc([made ? (made === 1 ? t('1 file') : t('{n} files', { n: made })) : '', mem ? (mem === 1 ? t('1 memory') : t('{n} memories', { n: mem })) : ''].filter(Boolean).join(' · ') || t('Nothing made for it yet'))}</span></span>
       </div>
-      <p class="acc-rm__lead">${p.sample ? 'The sample salon and its demo week leave your list. You can bring it back here any time.'
-        : 'It leaves your list, and Conroy stops using it. Your other businesses stay just as they are.'}</p>
-      <ul class="acc-rm__list" role="list">
-        <li>${icon('user')}<span>${p.sample ? 'Its sample profile' : 'Its profile and Conroy\'s plan for it'}</span></li>
-        <li>${icon('layers')}<span>${made ? (made === 1 ? '1 thing you made for it on this device' : `${made} things you made for it on this device`) : 'Nothing made for it on this device yet'}</span></li>
-      </ul>
-      ${next ? `<p class="acc-sub acc-rm__next">${icon('arrow-right', { cls: 'arrow' })}<span>${tKeep('You\'ll switch to {name}.', { name: next.name }, esc)}</span></p>` : ''}
+      <p class="acc-rm__lead" id="acc-rm-q">What should happen to everything you made for it?</p>
+      <div class="acc-rm__choices" role="group" aria-labelledby="acc-rm-q">
+        <button class="acc-rm__choice" type="button" data-choice="keep">
+          <span class="icon-tile">${icon('shield')}</span>
+          <span class="acc-rm__ct"><strong>Keep everything</strong><span>${tKeep('{name} leaves your list. Its files, notes, invoices and what Conroy remembers stay safe on this device. Bring it back any time from Account.', { name: p.name }, esc)}</span></span>
+        </button>
+        <button class="acc-rm__choice acc-rm__choice--del" type="button" data-choice="delete">
+          <span class="icon-tile">${icon('trash')}</span>
+          <span class="acc-rm__ct"><strong>Delete everything</strong><span>Its files, notes, invoices and Conroy's memories are erased from this device.</span></span>
+        </button>
+      </div>
       <div class="acc-rm__copy">
         <div data-dl>${dlButton({ label: 'Download its files first', variant: 'ghost', block: true })}</div>
-        <p class="acc-sub">One ZIP with its profile${made ? ' and everything made for it' : ''}. Yours to keep.</p>
-      </div>`;
-    const foot = `<button class="btn btn--ghost acc-rm__keep" type="button" data-sheet-close>Keep it</button>
-      <button class="btn acc-rm__go" type="button" data-confirm>${icon('trash')}<span>Remove business</span></button>`;
-    const s = ui.openSheet({ title: 'Remove this business?', eyebrow: 'Your businesses', body, foot, size: 'sm', className: 'acc-sheet acc-sheet--rm', initialFocus: '.acc-rm__keep' });
+        <p class="acc-sub">One ZIP with its profile${made ? ', everything made for it' : ''}${mem ? ' and what Conroy remembers' : ''}. Yours to keep.</p>
+      </div>
+      ${next ? `<p class="acc-sub acc-rm__next">${icon('arrow-right', { cls: 'arrow' })}<span>${tKeep('You\'ll switch to {name}.', { name: next.name }, esc)}</span></p>` : ''}`;
+    const foot = `<button class="btn btn--ghost btn--block acc-rm__keep" type="button" data-sheet-close>Cancel</button>`;
+    const s = ui.openSheet({ title: t('Remove {name}?', { name: p.name }), eyebrow: 'Remove business', body, foot, size: 'sm', className: 'acc-sheet acc-sheet--rm', initialFocus: '[data-choice="keep"]' });
+    s.sheet.querySelector('.sheet__title')?.setAttribute('translate', 'no');
     const unbind = bindDownload(body.querySelector('.dl'), async progress => ({
       filename: `meet-conroy-${slug(p.name)}-${data.jaToday()}.zip`, mime: 'application/zip', data: await businessZip(p, progress),
     }), { name: t('the files for {name}', { name: p.name }) });
     s.closed.then(() => unbind());
-    s.foot.querySelector('[data-confirm]').addEventListener('click', () => { s.close('confirmed'); remove(p); });
+    body.querySelectorAll('[data-choice]').forEach(b => b.addEventListener('click', () => { s.close('confirmed'); remove(p, { keep: b.dataset.choice === 'keep' }); }));
   }
-  function remove(p) {
-    const undo = business.remove(p.id);                           // fires mc:business → render
+  function remove(p, { keep = false } = {}) {
+    const undo = business.remove(p.id, { keep });                 // fires mc:business → render
     let undone = false;
-    if (listMade(p.id).length) schedulePurge(business, p.id);
-    ui.toast(t('Removed {name}', { name: p.name }), {
-      icon: 'trash', duration: UNDO_MS,
+    if (!keep) schedulePurge(business, p.id);                     // erased only once the Undo window has passed
+    ui.toast(keep ? t('{name} is kept. Bring it back any time.', { name: p.name }) : t('Removed {name} and everything in it', { name: p.name }), {
+      icon: keep ? 'shield' : 'trash', duration: UNDO_MS, keep: [p.name],
       action: { label: t('Undo'), onClick: () => {
         if (undone) return; undone = true;
         clearTimeout(pendingPurge.get(p.id)); pendingPurge.delete(p.id);
         undo();
-        ui.toast(t('{name} is back', { name: p.name }), { tone: 'success', icon: 'check' });
+        ui.toast(t('{name} is back', { name: p.name }), { tone: 'success', icon: 'check', keep: [p.name] });
       } },
     });
     const now = business.active();

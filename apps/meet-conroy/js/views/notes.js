@@ -8,6 +8,9 @@
 // Everything here is SAMPLE data for the demo salon.
 import * as data from '../data.js';
 import { makePDF, slug } from '../downloads.js';
+import { ask } from '../ai.js';
+import * as brain from '../brain.js';
+import { addMade, removeMade } from '../made.js';
 
 export const meta = { title: 'Smart Notes' };
 
@@ -67,6 +70,18 @@ export function waveBars(seed, count = 30, scale = 1) {
 
 /* ==================================================================== the view */
 export async function mount(root, ctx) {
+  // CHANGES §8: a business the person added gets its own notes (a first-note prompt), never the salon's samples
+  if (ctx.business && ctx.biz && !ctx.business.isSample(ctx.biz)) return mountStarter(root, ctx);
+  return mountSample(root, ctx);
+}
+
+/** The Brain line: important things from notes also go to Conroy's Brain (only while the Brain is on). */
+function brainLineHTML(icon) {
+  let on = false; try { on = brain.isOn(); } catch (e) {}
+  return on ? `<a class="nt-brainline" href="#brain"><span class="nt-brainline__ic" aria-hidden="true">${icon('brain', { size: 18 })}</span><span>Important things from your notes also go to Conroy’s Brain</span>${icon('chevron-right', { size: 18, cls: 'nt-brainline__go' })}</a>` : '';
+}
+
+async function mountSample(root, ctx) {
   const { ui, icon, esc } = ctx;
   const today = data.jaToday();
   const notes = DEMO.notes.map(prepare);
@@ -232,6 +247,7 @@ export async function mount(root, ctx) {
           </div>
           <span class="nt-backup__pill" role="status"></span>
         </section>
+        ${brainLineHTML(icon)}
       </aside>
     </div>`;
 
@@ -408,3 +424,331 @@ export async function mount(root, ctx) {
 }
 
 function curly(s) { return String(s).replace(/'/g, '’'); }
+
+/* ==================================================================== a business the person added: their own notes */
+// A first-note prompt (Conroy asks what is on their mind, with ideas from their profile), typed or said (the
+// browser's own dictation, only where it exists). Saving is instant: Conroy's quick summary appears at once, and the
+// AI's summary replaces it when it arrives (real work, not a wait). Notes live on this device (ui.store
+// "notes-mine-<businessId>"), each also kept in Made (Library) as Markdown, and the important parts go to Conroy's
+// Brain while it is on. Every note downloads as PDF, TXT or Markdown.
+const SUM_PROMPT = `You sum up a short note a small business owner wrote for themselves. Reply as JSON: {"title": "3 to 6 words", "summary": ["up to 3 short points"], "todo": ["up to 3 next actions"]}. Keep the owner's own words, names, prices, currencies and numbers exactly. Only list a next action the owner wrote or clearly meant; otherwise leave "todo" empty. Never invent anything. No emoji.`;
+const TODO_W = /\b(need to|have to|must|remember to|don['’]t forget|call|buy|order|pay|send|book|ask|check|follow up|pick up|get more|restock)\b/i;
+const KEY_W = /\b(price|prices|cost|costs|sell|sold|profit|customer|customers|supplier|order|deadline|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|next week|idea|plan|goal)\b/i;
+const NUM_W = /\d|[$€£¥]/;
+const noEmoji = s => String(s || '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}️‍]/gu, '');
+const cap1 = s => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s);
+
+/** Conroy's quick summary, made on the device: the sentences that carry numbers, prices, days and plans. */
+function localSummary(text) {
+  const ss = sentences(String(text).replace(/\s*\n+\s*/g, '. ').replace(/\.\.+/g, '.')).map(x => x.replace(/^[-*•\s]+/, '').trim()).filter(x => x.length > 2);
+  // numbers and prices first, then plans and people; a to-do is listed under Next, so it ranks lower here
+  const hasTodo = ss.some(x => TODO_W.test(x)) && ss.length > 3;
+  const scored = ss.map((x, i) => ({ x, i, s: (NUM_W.test(x) ? 2 : 0) + (KEY_W.test(x) ? 1 : 0) + (i === 0 ? 1 : 0) - (hasTodo && TODO_W.test(x) ? 1.5 : 0) + Math.min(.5, x.length / 160) }));
+  const top = scored.slice().sort((a, b) => b.s - a.s).slice(0, 3).sort((a, b) => a.i - b.i).map(o => clip(cap1(o.x), 140));
+  const todo = ss.filter(x => TODO_W.test(x)).slice(0, 3).map(x => clip(cap1(x.replace(/^(i|we)\s+(need to|have to|must)\s+/i, '')), 110));
+  return { summary: top.length ? top : [clip(cap1(String(text).trim()), 140)], todo };
+}
+function localTitle(text) {
+  const first = (sentences(String(text).split(/\n/)[0] || text)[0] || '').replace(/[.!?:;,]+$/, '').trim();
+  const w = first.split(/\s+/).filter(Boolean);
+  return cap1(w.slice(0, 6).join(' ')) + (w.length > 6 ? '…' : '') || 'My note';
+}
+function myNoteMarkdown(n, biz) {
+  return `# ${n.title}\n\n_${biz.name} · ${fmtLong(n.made)} · saved on this device_\n\n## Conroy's summary\n\n${n.summary.map(s => `- ${s}`).join('\n')}\n\n`
+    + (n.todo?.length ? `## Next\n\n${n.todo.map(s => `- [ ] ${s}`).join('\n')}\n\n` : '')
+    + `## My note\n\n${n.text.trim()}\n\n---\nMade with Meet Conroy.\n`;
+}
+function myNoteText(n, biz) {
+  return `${n.title}\r\n${biz.name} · ${fmtLong(n.made)}\r\n\r\nCONROY'S SUMMARY\r\n${n.summary.map(s => `- ${s}`).join('\r\n')}\r\n\r\n`
+    + (n.todo?.length ? `NEXT\r\n${n.todo.map(s => `- ${s}`).join('\r\n')}\r\n\r\n` : '')
+    + `MY NOTE\r\n${n.text.trim().replace(/\n/g, '\r\n')}\r\n`;
+}
+function myNotePDF(n, biz) {
+  return makePDF({
+    eyebrow: 'Smart note', title: n.title, subtitle: `${biz.name} · ${fmtLong(n.made)}`, business: biz,
+    meta: ['Saved on this device', n.by === 'ai' ? 'Summary by Conroy (AI)' : 'Summary by Conroy'],
+    blocks: [
+      { h: "Conroy's summary" }, { list: n.summary },
+      ...(n.todo?.length ? [{ h: 'Next' }, { list: n.todo }] : []),
+      { h: 'My note' }, ...n.text.trim().split(/\n{1,}/).filter(Boolean).map(p => ({ p })),
+    ],
+  });
+}
+
+async function mountStarter(root, ctx) {
+  const { ui, icon, esc, business } = ctx;
+  const biz = ctx.biz;
+  const t = (s, named) => {
+    try { if (ctx.t) return ctx.t(s, named); } catch (e) {}
+    return named ? String(s).replace(/\{(\w+)\}/g, (m, k) => (k in named ? named[k] : m)) : s;
+  };
+  const KEY = `notes-mine-${biz.id}`;
+  const today = data.jaToday();
+  const valid = n => n && typeof n.id === 'string' && typeof n.text === 'string' && n.text.trim() && Array.isArray(n.summary);
+  let notes = (ui.store.get(KEY, []) || []).filter(valid);
+  const save = () => ui.store.set(KEY, notes.slice(0, 100));
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const S = { editing: null, busy: new Set(), fresh: null };
+
+  const IDEAS = biz.stage === 'exploring' || biz.blank
+    ? [['Why I want to start', 'Why I want to start a business: '], ['What I am good at', 'Things I am good at and people ask me for: '], ['Questions I still have', 'Questions I still have: ']]
+    : biz.stage === 'starting'
+      ? [['What it costs me to make', 'What it costs me to make one: '], ['My first customers', 'Who my first customers could be: '], ['Prices I am thinking of', 'Prices I am thinking of: ']]
+      : [['What sold today', 'What sold well today: '], ['A customer asked for', 'A customer asked for: '], ['Supplier and prices', 'Supplier and prices: ']];
+
+  root.innerHTML = `
+  <header class="nt-hero" aria-labelledby="nt-h">
+    <div class="nt-hero__glow" aria-hidden="true"><div class="ambient"></div></div>
+    <div class="nt-hero__eyes"><p class="eyebrow eyebrow--gold eyebrow--diamond">Smart notes</p></div>
+    <h1 class="display nt-hero__title" id="nt-h">
+      <span class="mask"><span>SAY IT ONCE.</span></span>
+      <span class="mask"><span class="gold">KEEP IT.</span></span>
+    </h1>
+    <p class="nt-hero__lede">${SR ? 'Say it or type it.' : 'Type it once.'} Conroy sums it up, remembers what matters, and keeps it on this device for you to download any time.</p>
+  </header>
+
+  <div class="nt-layout nt-layout--starter">
+    <div class="nt-main">
+      <section class="card card--neural nt-first" aria-labelledby="nt-first-h" data-composer></section>
+      <section class="nt-mine" aria-labelledby="nt-mine-h" data-mine-wrap hidden>
+        <div class="section-head"><div class="section-head__text"><p class="eyebrow eyebrow--gold">Your notes</p><h2 id="nt-mine-h" data-mine-h>Kept for you</h2></div></div>
+        <ol class="nt-mine__list" role="list" data-mine></ol>
+      </section>
+    </div>
+    <aside class="nt-side" aria-label="What Conroy does with a note">
+      <section class="card nt-how" aria-labelledby="nt-how-h">
+        <p class="eyebrow">How it works</p>
+        <h2 class="display display--h3 nt-how__title" id="nt-how-h">Write it once. <span class="gold">Conroy does the rest.</span></h2>
+        <ol class="nt-how__list" role="list">
+          <li><span class="icon-tile" aria-hidden="true">${icon('sparkle')}</span><span><b>Summed up.</b> Three short points and any next steps, straight away.</span></li>
+          <li><span class="icon-tile" aria-hidden="true">${icon('brain')}</span><span><b>Remembered.</b> Prices, people and plans go to Conroy’s Brain, so you never say them twice.</span></li>
+          <li><span class="icon-tile" aria-hidden="true">${icon('download')}</span><span><b>Yours to keep.</b> Download any note as PDF, TXT or Markdown.</span></li>
+        </ol>
+        <p class="trust">${icon('shield')}<span>Saved on this device. Nothing is shared.</span></p>
+      </section>
+      ${brainLineHTML(icon)}
+      <p class="nt-samplelink"><button class="btn btn--quiet btn--sm" type="button" data-see-sample>${icon('store', { size: 18 })}<span>See the sample salon’s notes</span>${icon('arrow-right', { size: 18, cls: 'arrow' })}</button></p>
+    </aside>
+  </div>`;
+
+  const $ = s => root.querySelector(s);
+  const sig = { signal: ctx.signal };
+
+  /* ---------------------------------------------------------------- the composer (first note, new note or edit) */
+  function renderComposer({ focus = false } = {}) {
+    const host = $('[data-composer]'), ed = S.editing ? notes.find(n => n.id === S.editing) : null, first = !notes.length && !ed;
+    host.classList.toggle('nt-first--first', first);
+    host.innerHTML = `
+      <div class="nt-first__head">
+        <conroy-mark size="52"></conroy-mark>
+        <div>
+          <p class="eyebrow eyebrow--neural">${ed ? 'Edit note' : first ? 'Conroy · Your first note' : 'Conroy · New note'}</p>
+          <h2 class="nt-first__title" id="nt-first-h">${ed ? 'Change anything you like.' : first ? 'What’s on your mind today?' : 'What else should we keep?'}</h2>
+        </div>
+      </div>
+      ${first ? `<p class="nt-first__text">${esc(t('Start with anything for {name}: an idea, a price, what a customer asked for. I’ll pull out what matters.', { name: '\u0007' })).replace('\u0007', `<strong translate="no">${esc(biz.blank ? t('your business') : biz.name)}</strong>`)}</p>` : ''}
+      ${ed ? '' : `<div class="chips nt-first__ideas" role="group" aria-label="Ideas to start with">${IDEAS.map(([l, p]) => `<button class="chip" type="button" data-idea="${esc(p)}">${esc(l)}</button>`).join('')}</div>`}
+      <div class="field">
+        <label class="label" for="nt-text">Your note</label>
+        <div class="nt-first__box">
+          <textarea class="textarea nt-first__ta" id="nt-text" rows="${first ? 5 : 4}" maxlength="8000" translate="no" aria-describedby="nt-text-h" placeholder="${esc(t('Type here…'))}">${esc(ed ? ed.text : '')}</textarea>
+          ${SR ? `<button class="btn btn--icon nt-mic" type="button" data-mic aria-pressed="false" aria-label="Say it instead of typing">${icon('mic')}</button>` : ''}
+        </div>
+        <span class="hint" id="nt-text-h" aria-live="polite" data-hint>${SR ? 'Plain words or Patois. Tap the microphone to say it.' : 'Plain words or Patois are fine.'}</span>
+      </div>
+      <div class="field">
+        <label class="label" for="nt-title">Name it <span class="muted">(optional)</span></label>
+        <input class="input" id="nt-title" type="text" maxlength="80" autocomplete="off" translate="no" value="${esc(ed && !ed.titleAuto ? ed.title : '')}" placeholder="${esc(t('Conroy can name it for you'))}">
+      </div>
+      <div class="nt-first__acts">
+        <button class="btn btn--gold btn--lg" type="button" data-save>${icon('check')}<span>${ed ? 'Save changes' : 'Save note'}</span></button>
+        ${ed ? '<button class="btn btn--ghost" type="button" data-cancel>Cancel</button>' : ''}
+      </div>`;
+    if (focus) host.querySelector('#nt-text').focus();
+  }
+
+  /* ---------------------------------------------------------------- the list of their notes */
+  const noteLabel = n => t('{title}, {date}', { title: n.title, date: data.fmtDate(n.made) });
+  function noteCard(n) {
+    const busy = S.busy.has(n.id);
+    return `<li><article class="card card--raised nt-note${S.fresh === n.id ? ' is-new' : ''}" data-id="${esc(n.id)}" aria-labelledby="nt-n-${esc(n.id)}">
+      <header class="nt-note__head">
+        <span class="nt-note__ic" aria-hidden="true">${waveBars(n.id, 9, 1)}</span>
+        <div class="nt-note__titles">
+          <h3 class="nt-note__title" id="nt-n-${esc(n.id)}" translate="no">${esc(n.title)}</h3>
+          <p class="nt-note__meta"><span>${esc(data.relDay(n.made, today))}</span>${n.learned ? `<a href="#brain" class="nt-note__learned">${icon('brain', { size: 14 })}<span>${esc(t(n.learned === 1 ? 'Conroy remembered {n} thing' : 'Conroy remembered {n} things', { n: n.learned }))}</span></a>` : ''}</p>
+        </div>
+      </header>
+      <div class="nt-note__sum${busy ? ' is-busy' : ''}" aria-busy="${busy}">
+        <p class="eyebrow eyebrow--neural">${busy ? 'Conroy is reading it…' : 'Conroy’s summary'}</p>
+        <ul class="nt-note__points" role="list" translate="no">${n.summary.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
+        ${n.todo?.length ? `<p class="nt-note__next-h">Next</p><ul class="nt-note__todo" role="list" translate="no">${n.todo.map(s => `<li>${icon('arrow-right', { size: 16 })}<span>${esc(s)}</span></li>`).join('')}</ul>` : ''}
+      </div>
+      <details class="nt-note__words"><summary>Your words</summary><p translate="no">${esc(n.text).replace(/\n/g, '<br>')}</p></details>
+      <div class="nt-note__acts">
+        <button class="btn btn--ghost btn--sm" type="button" data-act="dl">${icon('download')}<span>Download</span></button>
+        <a class="btn btn--quiet btn--sm" href="#conroy?ask=${encodeURIComponent(clip(`Help me with my note "${n.title}": ${n.summary.join(' ')}`, 600))}">${icon('chat')}<span>Ask Conroy</span></a>
+        <span class="nt-note__spacer" aria-hidden="true"></span>
+        <button class="btn btn--icon btn--quiet" type="button" data-act="edit" aria-label="${esc(t('Edit {what}', { what: noteLabel(n) }))}">${icon('edit')}</button>
+        <button class="btn btn--icon btn--quiet" type="button" data-act="del" aria-label="${esc(t('Delete {what}', { what: noteLabel(n) }))}">${icon('trash')}</button>
+      </div>
+    </article></li>`;
+  }
+  function renderList() {
+    const wrap = $('[data-mine-wrap]');
+    wrap.hidden = !notes.length;
+    $('[data-mine-h]').textContent = notes.length === 1 ? t('Kept for you') : t('{n} notes, kept for you', { n: notes.length });
+    $('[data-mine]').innerHTML = notes.map(noteCard).join('');
+  }
+  function refreshCard(id) {
+    const old = root.querySelector(`.nt-note[data-id="${CSS.escape(id)}"]`), n = notes.find(x => x.id === id);
+    if (!old || !n) return renderList();
+    const open = old.querySelector('details')?.open;
+    old.closest('li').outerHTML = noteCard(n);
+    if (open) root.querySelector(`.nt-note[data-id="${CSS.escape(id)}"] details`)?.setAttribute('open', '');
+  }
+
+  /* ---------------------------------------------------------------- keep it in Made (Library) as Markdown */
+  async function keepMade(n) {
+    try {
+      if (n.madeId) await removeMade(n.madeId).catch(() => {});
+      const rec = await addMade({ businessId: biz.id, kind: 'note', title: n.title, ext: 'md', mime: 'text/markdown' }, new Blob([myNoteMarkdown(n, biz)], { type: 'text/markdown' }));
+      const cur = notes.find(x => x.id === n.id); if (cur) { cur.madeId = rec?.id || null; save(); }
+    } catch (e) {}
+  }
+
+  /* ---------------------------------------------------------------- save: instant, then Conroy's AI summary when it arrives */
+  async function saveNote() {
+    const ta = $('#nt-text'), ti = $('#nt-title'), hint = $('[data-hint]');
+    const text = noEmoji(ta.value).trim();
+    if (!text) { ta.setAttribute('aria-invalid', 'true'); hint.textContent = 'Write a few words first.'; ta.focus(); return; }
+    stopMic();
+    const named = noEmoji(ti.value).trim().slice(0, 80);
+    const loc = localSummary(text);
+    const prev = S.editing ? notes.find(n => n.id === S.editing) : null;
+    const n = { id: prev?.id || `n${Date.now().toString(36)}`, made: prev?.made || today, at: prev?.at || Date.now(), edited: prev ? Date.now() : null,
+      title: named || localTitle(text), titleAuto: !named, text, summary: loc.summary, todo: loc.todo, by: 'local', madeId: prev?.madeId || null, learned: prev?.learned || 0 };
+    notes = prev ? notes.map(x => (x.id === n.id ? n : x)) : [n, ...notes];
+    save();
+    S.editing = null; S.fresh = n.id; S.busy.add(n.id);
+    renderComposer(); renderList();
+    const el = root.querySelector(`.nt-note[data-id="${CSS.escape(n.id)}"]`);
+    el?.scrollIntoView({ block: 'nearest', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
+    ui.toast(prev ? 'Note updated' : 'Note saved on this device', { tone: 'success', icon: 'check' });
+    ui.announce(prev ? 'Note updated. Conroy is reading it.' : 'Note saved. Conroy is reading it.');
+    keepMade(n);
+    // Conroy's AI summary (when the AI is here); the quick summary stays otherwise
+    let ans = null;
+    try { ans = await ask({ system: SUM_PROMPT, input: `${named ? `Title: ${named}\n` : ''}Note:\n${text.slice(0, 6000)}`, json: true, signal: ctx.signal, timeout: 20000 }); } catch (e) {}
+    if (ctx.signal.aborted) return;
+    S.busy.delete(n.id);
+    const cur = notes.find(x => x.id === n.id);
+    if (cur && ans && typeof ans === 'object') {
+      const arr = (v, k, m) => (Array.isArray(v) ? v.map(x => clip(noEmoji(String(x || '')).replace(/\s+/g, ' ').trim(), m)).filter(Boolean).slice(0, k) : null);
+      const sum = arr(ans.summary, 3, 160), todo = arr(ans.todo, 3, 120);
+      if (sum && sum.length) { cur.summary = sum; cur.todo = todo || []; cur.by = 'ai'; }
+      if (cur.titleAuto && typeof ans.title === 'string' && noEmoji(ans.title).trim()) cur.title = clip(noEmoji(ans.title).replace(/^["“]|["”]$/g, '').trim(), 60);
+      save(); keepMade(cur);
+    }
+    refreshCard(n.id);
+    // the important parts go to Conroy's Brain (background; only while the Brain is on)
+    if (cur) {
+      brain.learnFrom({ businessId: biz.id, userText: text, conroyText: cur.summary.join(' '), source: { kind: 'note', label: `Note: ${cur.title}`, noteId: cur.id }, signal: ctx.signal })
+        .then(found => {
+          if (ctx.signal.aborted || !found?.length) return;
+          const c = notes.find(x => x.id === n.id); if (!c) return;
+          c.learned = (prev ? 0 : c.learned) + found.length; save(); refreshCard(c.id);
+        }).catch(() => {});
+    }
+  }
+
+  /* ---------------------------------------------------------------- dictation (the browser's own, where it exists) */
+  let rec = null;
+  function stopMic() { try { rec?.stop(); } catch (e) {} }
+  function toggleMic(btn) {
+    if (rec) return stopMic();
+    const ta = $('#nt-text'), hint = $('[data-hint]');
+    try {
+      rec = new SR();
+      rec.lang = document.documentElement.lang || 'en';
+      rec.interimResults = true; rec.continuous = true;
+      const base = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
+      rec.onresult = e => { let s = ''; for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; ta.value = base + s.trim(); };
+      rec.onerror = e => { hint.textContent = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'The microphone is blocked here. You can type instead.' : 'Couldn’t hear that. Try again, or type it.'; };
+      rec.onend = () => { rec = null; const b = $('[data-mic]'); if (b) { b.setAttribute('aria-pressed', 'false'); b.classList.remove('is-on'); b.setAttribute('aria-label', 'Say it instead of typing'); } };
+      rec.start();
+      btn.setAttribute('aria-pressed', 'true'); btn.classList.add('is-on'); btn.setAttribute('aria-label', 'Stop listening');
+      hint.textContent = 'Listening… tap the microphone again when you are done.';
+    } catch (e) { rec = null; hint.textContent = 'Dictation isn’t available here. You can type instead.'; }
+  }
+  ctx.onCleanup(stopMic);
+
+  /* ---------------------------------------------------------------- download one note */
+  function openNoteDownload(n) {
+    const base = slug(n.title) || 'note';
+    return ui.openDownloadSheet({
+      title: n.title, subtitle: t('Smart note · {name}', { name: biz.name }), thumb: { icon: 'note' },
+      formats: [
+        { id: 'pdf', label: 'PDF', ext: 'pdf', mime: 'application/pdf', make: () => myNotePDF(n, biz), filename: `${base}.pdf` },
+        { id: 'txt', label: 'Text · TXT', ext: 'txt', mime: 'text/plain;charset=utf-8', make: () => myNoteText(n, biz), filename: `${base}.txt` },
+        { id: 'md', label: 'Markdown', ext: 'md', mime: 'text/markdown;charset=utf-8', make: () => myNoteMarkdown(n, biz), filename: `${base}.md` },
+      ], defaultFormat: 'pdf',
+    });
+  }
+
+  /* ---------------------------------------------------------------- events */
+  root.addEventListener('click', e => {
+    const tg = e.target;
+    const idea = tg.closest('[data-idea]');
+    if (idea) {
+      const ta = $('#nt-text'), add = idea.dataset.idea;
+      ta.value = ta.value.trim() ? `${ta.value.replace(/\s*$/, '')}\n${add}` : add;
+      ta.removeAttribute('aria-invalid'); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+      return;
+    }
+    if (tg.closest('[data-mic]')) return toggleMic(tg.closest('[data-mic]'));
+    if (tg.closest('[data-save]')) return void saveNote();
+    if (tg.closest('[data-cancel]')) { const id = S.editing; S.editing = null; renderComposer(); root.querySelector(`.nt-note[data-id="${CSS.escape(id)}"] [data-act="edit"]`)?.focus(); return; }
+    if (tg.closest('[data-see-sample]')) {
+      const back = biz.id;
+      if (business.list().some(p => p.sample)) business.setActive('sample'); else business.restoreSample({ activate: true });
+      ui.toast('This is the sample salon. Everything here is sample data.', { tone: 'neural', icon: 'store', duration: 6000,
+        action: business.get(back) ? { label: t('Back to {name}', { name: biz.name }), onClick: () => business.setActive(back) } : undefined });
+      return;
+    }
+    const act = tg.closest('[data-act]'); if (!act) return;
+    const n = notes.find(x => x.id === act.closest('[data-id]')?.dataset.id); if (!n) return;
+    if (act.dataset.act === 'dl') openNoteDownload(n);
+    else if (act.dataset.act === 'edit') {
+      S.editing = n.id; renderComposer({ focus: false });
+      const c = $('[data-composer]'); c.scrollIntoView({ block: 'start', behavior: ctx.reduceMotion ? 'auto' : 'smooth' });
+      const ta = $('#nt-text'); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length);
+    } else if (act.dataset.act === 'del') {
+      const i = notes.indexOf(n);
+      notes = notes.filter(x => x !== n); save();
+      if (S.editing === n.id) { S.editing = null; renderComposer(); }
+      if (n.madeId) removeMade(n.madeId).catch(() => {});
+      renderList(); if (!notes.length) renderComposer();
+      (root.querySelector('.nt-note [data-act="dl"]') || $('#nt-text'))?.focus();
+      ui.toast(t('Deleted “{title}”', { title: n.title }), { icon: 'trash', duration: 7000, action: { label: 'Undo', onClick: () => {
+        if (notes.some(x => x.id === n.id)) return;
+        notes.splice(Math.min(i, notes.length), 0, { ...n, madeId: null }); save();
+        renderList(); if (notes.length === 1) renderComposer();
+        keepMade(n); ui.announce('Note restored');
+      } } });
+    }
+  }, sig);
+  root.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && e.target.id === 'nt-text') { e.preventDefault(); saveNote(); }
+    if (e.target.id === 'nt-title' && e.key === 'Enter') { e.preventDefault(); saveNote(); }
+  }, sig);
+  root.addEventListener('input', e => { if (e.target.id === 'nt-text' && e.target.getAttribute('aria-invalid')) { e.target.removeAttribute('aria-invalid'); $('[data-hint]').textContent = 'Plain words or Patois are fine.'; } }, sig);
+
+  renderComposer(); renderList();
+  const hero = root.querySelector('.nt-hero');
+  const heroIn = () => hero.classList.add('is-in');
+  if (ctx.reduceMotion) heroIn();
+  else if (document.documentElement.classList.contains('launch-on')) ctx.launch.then(heroIn);
+  else requestAnimationFrame(() => requestAnimationFrame(heroIn));
+}

@@ -57,6 +57,7 @@ body.day .v-home .hh__glow{opacity:.6}
 @media (max-width:479px){.v-home .hh__ask-more{display:none}}
 .v-home .hh__chips{justify-content:center;gap:8px}
 .v-home .hh__chips .chip{background:color-mix(in srgb,var(--char) 82%,transparent)}
+@media (min-width:640px){.v-home .hh__chips{max-width:540px}}
 
 @media (max-width:359px){.v-home{--m:132px}}
 @media (min-width:640px){.v-home{--m:176px}}
@@ -258,9 +259,155 @@ body.day .v-home .bn__fix{border-color:rgba(28,111,184,.22)}
 .v-home .hm-mq .marquee{align-self:stretch;margin-inline:calc(var(--pad) * -1)}
 @media (min-width:1024px){.v-home .hm-mq .marquee{margin-inline:0;border-radius:18px;border:1px solid var(--gold-line)}}
 
+/* ================================================================ THE STARTER HOME (any business but the sample salon) */
+.v-home .hm-body{display:flex;flex-direction:column;gap:clamp(26px,5vw,48px)}
+@media (min-width:1280px){
+  .v-home .hm-grid--starter{grid-template-areas:"target plan" "health plan"}
+  .v-home .hm-plan{grid-area:plan}
+}
+@media (min-width:1024px){
+  .v-home .hm-grid--duo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:none;grid-template-rows:none;align-items:stretch}
+  .v-home .hm-grid--duo>*{grid-area:auto}
+  .v-home .hm-grid--duo .hm-health{display:flex}
+  .v-home .hm-grid--duo .hm-health__card{flex:1}
+}
+
+/* ---------------- Conroy's plan: the steps light up along a neural trace */
+.v-home .hm-plan{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:18px;padding:clamp(20px,4.6vw,30px)}
+.v-home .hm-plan__glow{position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:radial-gradient(60% 46% at 0% 0%,var(--electric-soft),transparent 70%),radial-gradient(50% 60% at 100% 100%,var(--violet-soft),transparent 70%)}
+.v-home .hm-plan__head{display:flex;align-items:center;gap:14px}
+.v-home .hm-plan__head conroy-mark{flex:none;margin:6px}
+.v-home .hm-plan__titles{display:flex;flex-direction:column;gap:8px;min-width:0}
+.v-home .hm-plan__title{font-size:clamp(1.35rem,5.2vw,1.95rem);line-height:1.08}
+.v-home .hm-plan__title .gold{display:inline;filter:none}
+.v-home .hm-plan__title:focus{outline:none}
+.v-home .hm-plan__title:focus-visible{outline:2.5px solid var(--focus);outline-offset:4px;border-radius:6px}
+.v-home .hm-plan__sum{position:relative;padding:14px 16px 14px 44px;border-radius:16px;background:color-mix(in srgb,var(--char-3) 72%,transparent);border:1px solid var(--line);
+  font-size:1.0625rem;line-height:1.5;color:var(--text)}
+.v-home .hm-plan__q{position:absolute;inset-inline-start:14px;top:8px;font:700 2.2rem/1 var(--font-display);color:var(--gold-text)}
+.v-home .hm-steps{position:relative;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.v-home .hm-steps::before{content:"";position:absolute;inset-inline-start:21px;top:26px;bottom:34px;width:2px;border-radius:2px;transform-origin:top;
+  background:linear-gradient(var(--electric),var(--violet));opacity:.4;transition:transform .9s var(--ease) .1s,opacity .4s}
+.v-home .hm-plan.is-done .hm-steps::before{background:var(--metal);opacity:.8}
+.v-home .hm-step{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;padding:4px 0;
+  transition:opacity .38s var(--ease),transform .42s var(--ease);transition-delay:calc(.12s + var(--i,0) * 40ms)}
+.v-home .hm-step__check{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--text)}
+.v-home .hm-step__check:focus-visible{border-radius:50%}
+.v-home .hm-step__ring{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--char-2);
+  box-shadow:0 0 0 4px var(--char-2);transition:background-color .25s,box-shadow .3s var(--ease)}
+.v-home .hm-step__ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.v-home .hm-step__track{fill:none;stroke:url(#g-metal);stroke-width:2.2;transition:opacity .2s}
+.v-home .hm-step__tick{fill:none;stroke:var(--on-gold);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .35s var(--ease) .06s}
+.v-home .hm-step__n{font:800 .9375rem/1 var(--font-display);color:var(--gold-hi);transition:opacity .2s}
+body.day .v-home .hm-step__n{color:var(--gold-text)}
+.v-home .hm-step__check:hover .hm-step__ring{box-shadow:0 0 0 4px var(--char-2),0 0 14px rgba(226,184,94,.4)}
+.v-home .hm-step.is-on .hm-step__ring{background:var(--metal);box-shadow:0 0 0 4px var(--char-2),0 0 18px rgba(226,184,94,.5)}
+.v-home .hm-step.is-on .hm-step__track{opacity:0}
+.v-home .hm-step.is-on .hm-step__tick{stroke-dashoffset:0}
+.v-home .hm-step.is-on .hm-step__n{opacity:0}
+.v-home .hm-step.is-pop .hm-step__ring{animation:hmPop .5s var(--spring)}
+@keyframes hmPop{0%{transform:scale(.82)}55%{transform:scale(1.14)}100%{transform:none}}
+.v-home .hm-step__body{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding-top:10px;min-width:0}
+.v-home .hm-step__t{font:700 1.0625rem/1.4 var(--font-body);color:var(--text);overflow-wrap:anywhere;transition:color .2s}
+.v-home .hm-step.is-on .hm-step__t{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--gold-line);text-decoration-thickness:2px}
+.v-home .hm-step__go{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-inline-start:-8px;padding:0 10px 0 8px;border-radius:12px;
+  font:800 .9375rem/1.2 var(--font-body);color:var(--electric);text-align:start}
+.v-home .hm-step__go svg{flex:none}
+.v-home .hm-step__go:hover{background:var(--electric-soft)}
+.v-home .hm-step__go .arrow{transition:transform var(--med) var(--spring)}
+.v-home .hm-step__go:hover .arrow{transform:translateX(3px)}
+.v-home .hm-plan__foot{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 14px;padding-top:4px}
+.v-home .hm-plan__bar{grid-column:1 / -1;height:6px}
+.v-home .hm-plan__count{font:700 var(--small)/1.3 var(--font-body);color:var(--muted)}
+.v-home .hm-plan__count .tnum{color:var(--text);font-weight:800}
+.v-home .hm-plan__foot .btn{justify-self:end;margin-inline-end:-8px}
+/* the moment: on reveal the trace draws down and the steps rise one by one */
+html.js .v-home .hm-plan[data-reveal]:not(.is-in) .hm-step{opacity:0;transform:translateY(10px)}
+html.js .v-home .hm-plan[data-reveal]:not(.is-in) .hm-steps::before{transform:scaleY(0)}
+.v-home .hm-plan.is-fresh{animation:hmGlint 2.4s var(--ease) .2s both}
+@keyframes hmGlint{0%{box-shadow:0 0 0 0 rgba(79,180,255,0)}20%{box-shadow:0 0 0 2px rgba(243,213,140,.85),0 0 46px rgba(185,140,255,.45)}100%{box-shadow:var(--shadow-sm)}}
+
+/* ---------------- Exploring: Conroy's three matches */
+.v-home .hm-matches__sum{max-width:62ch;margin:-6px 0 18px;color:var(--muted);font-size:1.0625rem;line-height:1.55}
+.v-home .hm-match-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--gap)}
+@media (min-width:1024px){.v-home .hm-match-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.v-home .hm-match{display:flex;flex-direction:column;gap:14px;padding:clamp(18px,4vw,24px)}
+.v-home .hm-match__top{display:flex;align-items:center;gap:14px}
+.v-home .hm-match__name{font:800 1.3125rem/1.2 var(--font-body);letter-spacing:-.01em;min-width:0;overflow-wrap:anywhere}
+.v-home .hm-match__k{display:block;margin-bottom:4px;font:800 .8125rem/1.3 var(--font-body);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.v-home .hm-match__why{line-height:1.5}
+.v-home .hm-match__step{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:14px;line-height:1.45;
+  background:linear-gradient(120deg,var(--electric-soft),var(--violet-soft));border:1px solid rgba(79,180,255,.22)}
+body.day .v-home .hm-match__step{border-color:rgba(28,111,184,.22)}
+.v-home .hm-match__step svg{flex:none;margin-top:2px;color:var(--electric)}
+.v-home .hm-match__go{margin-top:auto}
+.v-home .hm-matches__more{margin-top:18px;color:var(--muted);line-height:1.5}
+.v-home .hm-matches__more .link{display:inline-block;padding-block:11px}
+
+/* ---------------- Daily target: set it, then log sales */
+.v-home .hm-target--set{display:flex;flex-direction:column;gap:12px}
+.v-home .hm-target__ask{margin-top:10px;font-size:clamp(1.35rem,5.2vw,1.8rem);line-height:1.1}
+.v-home .hm-target__ask .gold{display:inline;filter:none}
+.v-home .hm-target__why{color:var(--muted);line-height:1.5}
+.v-home .hm-target__form{display:flex;flex-direction:column;gap:16px;margin-top:4px}
+.v-home .hm-money,.hm-sale-sheet .hm-money{position:relative}
+.v-home .hm-money__cur,.hm-sale-sheet .hm-money__cur{position:absolute;inset-inline-start:16px;top:50%;transform:translateY(-50%);font:800 1.125rem/1 var(--font-body);color:var(--gold-text);pointer-events:none}
+.v-home .hm-money__in,.hm-sale-sheet .hm-money__in{padding-inline-start:54px;font:800 1.375rem/1.2 var(--font-body);font-variant-numeric:tabular-nums}
+.v-home .hm-money__in[aria-invalid="true"],.hm-sale-sheet .input[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 4px var(--danger-soft)}
+.hm-sale-sheet .hm-sale{gap:20px}
+.v-home .hm-target__foot--starter{flex-wrap:wrap;justify-content:flex-start}
+.v-home .hm-target__log{flex:1 1 180px}
+.v-home .hm-target.is-hit .ring__value{filter:drop-shadow(0 0 8px rgba(226,184,94,.55))}
+.v-home .hm-target.is-celebrating .ring{animation:hmHit 1.2s var(--spring)}
+@keyframes hmHit{0%{transform:scale(1)}30%{transform:scale(1.08)}100%{transform:none}}
+.v-home .hm-target__facts .check-circle,.v-home .hm-target.is-hit .hm-target__facts li:first-child svg{color:var(--success)}
+
+/* ---------------- Health check (starter): an icon instead of a last score */
+.v-home .hm-health__tile{width:64px;height:64px;border-radius:20px}
+.v-home .hm-health__card--starter{padding-bottom:clamp(44px,9vw,52px)}
+@media (min-width:1280px){.v-home .hm-health__card--starter{padding-bottom:26px}}
+.v-home .hm-health__tile svg{width:30px;height:30px}
+
+/* ---------------- Made by you */
+.v-home .hm-mine--empty{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 18px;align-items:center;padding:clamp(18px,4vw,26px)}
+.v-home .hm-mine--empty>.btn{grid-column:1 / -1;justify-self:start}
+@media (min-width:768px){.v-home .hm-mine--empty{grid-template-columns:auto minmax(0,1fr) auto}.v-home .hm-mine--empty>.btn{grid-column:auto}}
+.v-home .hm-mine__art{position:relative;display:grid;place-items:center;width:64px;height:80px;border-radius:14px;color:var(--gold-text);transform:rotate(-5deg);
+  background:linear-gradient(160deg,var(--gold-soft),transparent),var(--char-3);border:1px solid var(--gold-line);box-shadow:0 14px 28px -14px rgba(0,0,0,.6)}
+.v-home .hm-mine__art svg:first-child{width:28px;height:28px}
+.v-home .hm-mine__art svg:last-child{position:absolute;top:-8px;inset-inline-end:-10px;width:22px;height:22px;color:var(--gold-hi);transform:rotate(5deg)}
+body.day .v-home .hm-mine__art svg:last-child{color:var(--gold-text)}
+.v-home .hm-mine__text{display:flex;flex-direction:column;gap:6px;min-width:0}
+.v-home .hm-mine__h{font:800 1.1875rem/1.25 var(--font-body);letter-spacing:-.01em}
+.v-home .hm-card__ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--gold-text);
+  background:radial-gradient(90% 70% at 30% 10%,var(--gold-soft),transparent 70%),var(--char-3)}
+.v-home .hm-card__ph svg{width:40px;height:40px}
+
+/* ---------------- quiet links: Conroy's Brain · the sample salon */
+.v-home .hm-brainlink{display:flex;justify-content:center;margin:0}
+.v-home .hm-brainlink__a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 12px 0 16px;border-radius:var(--radius-pill);color:var(--text);font-weight:600;
+  background:linear-gradient(120deg,var(--electric-soft),var(--violet-soft));border:1px solid rgba(79,180,255,.22);transition:border-color var(--fast),transform var(--fast)}
+body.day .v-home .hm-brainlink__a{border-color:rgba(28,111,184,.22)}
+.v-home .hm-brainlink__a:hover{border-color:var(--electric)}
+.v-home .hm-brainlink__a strong{color:var(--electric);font-weight:800}
+.v-home .hm-brainlink__a svg{color:var(--electric)}
+.v-home .hm-brainlink__dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--electric);box-shadow:0 0 10px var(--electric);animation:livedot 1.6s var(--ease) infinite}
+.v-home .hm-samplelink{display:flex;justify-content:center;margin:0}
+.v-home .hm-samplelink .btn{color:var(--muted);font-weight:700}
+.v-home .hm-samplelink .btn:hover{color:var(--gold-text)}
+.v-home .hm-samplelink .btn svg:first-child{color:var(--gold-text)}
+
+/* ---------------- no business at all */
+.v-home .hm-setup{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:clamp(24px,5vw,40px)}
+.v-home .hm-setup__text{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:46ch}
+.v-home .hm-setup .display .gold{display:inline;filter:none}
+
 /* ================================================================ reduced motion: everything in its final state */
 @media (prefers-reduced-motion:reduce){
   .v-home .dial__ticks,.v-home .dial__orbit,.v-home .dial__c-wrap,.v-home .hm-health__beam{animation:none!important}
   .v-home .hh__copy>*,.v-home .hh__mark,.v-home .hh__dial,.v-home .hh__field{opacity:1!important;transform:none!important}
   .v-home .dial__c{stroke-dashoffset:0!important}
+  .v-home .hm-step,.v-home .hm-steps::before{opacity:1!important;transform:none!important}
+  .v-home .hm-brainlink__dot{animation:none}
 }

@@ -74,13 +74,15 @@ export const setFab = on => setShell({ fab: !!on });
  * toast('Saved to this device', { tone: 'success'|'neural'|'warn'|'default', icon: 'check', duration: 3200, action: { label, onClick }, quiet: false })
  * quiet: true when announce() already says the same thing more fully, so screen readers hear it once (no action button then).
  */
-export function toast(message, { tone = 'default', icon: ic, duration = 3400, action, quiet = false } = {}) {
+export function toast(message, { tone = 'default', icon: ic, duration = 3400, action, quiet = false, keep = [] } = {}) {
   const host = document.getElementById('toasts'); if (!host) return;
   const el = document.createElement('div');
   el.className = `toast toast--${tone}`;
   const name = ic || { success: 'check', neural: 'sparkle', warn: 'wifi-off' }[tone] || 'info';
   el.innerHTML = `<span class="toast__icon">${icon(name, { size: 18, stroke: 2.4 })}</span><span class="toast__text"></span>`;
-  el.querySelector('.toast__text').textContent = message;
+  const textEl = el.querySelector('.toast__text');
+  if (message instanceof Node) textEl.appendChild(message);
+  else textEl.innerHTML = keepAsWritten(String(message ?? ''), keep);
   if (quiet && !action) el.setAttribute('aria-hidden', 'true');
   if (action) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--quiet btn--sm'; b.textContent = action.label;
@@ -93,6 +95,20 @@ export function toast(message, { tone = 'default', icon: ic, duration = 3400, ac
   el.addEventListener('pointerleave', () => { t = setTimeout(close, 1500); });
   function close() { if (!el.isConnected) return; el.classList.add('is-out'); setTimeout(() => el.remove(), reduceMotion() ? 0 : 260); }
   return close;
+}
+
+/**
+ * HTML for a sentence with some parts kept as written (CHANGES 0.3): every occurrence of each string in `keep`
+ * (a business name, a file name, what the person typed) is wrapped in <span translate="no">, the rest is escaped.
+ * keepAsWritten('Removed Island Glow', ['Island Glow']) → 'Removed <span translate="no">Island Glow</span>'
+ */
+export function keepAsWritten(text, keep = []) {
+  const parts = [...new Set((keep || []).filter(k => k && String(k).trim()).map(String))].sort((a, b) => b.length - a.length);
+  if (!parts.length) return esc(text);
+  const rx = new RegExp(parts.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+  let out = '', last = 0;
+  for (const m of text.matchAll(rx)) { out += esc(text.slice(last, m.index)) + `<span translate="no">${esc(m[0])}</span>`; last = m.index + m[0].length; }
+  return out + esc(text.slice(last));
 }
 
 /* ------------------------------------------------------------------ focus trap */
@@ -165,7 +181,14 @@ export function openSheet({ title = '', eyebrow = '', body = '', foot = '', size
       onClose?.(reason); resolveClosed(reason);
     }, reduceMotion() ? 0 : 330);
   }
-  const onKey = e => { if (e.key === 'Escape' && dismissible) { e.stopPropagation(); close('escape'); } };
+  // Esc closes only the top sheet: each open sheet listens on document, so the one underneath must not act too
+  const onKey = e => {
+    if (e.key !== 'Escape') return;
+    const layers = root.querySelectorAll('.sheet-layer:not(.is-closing)');
+    if (layers[layers.length - 1] !== layer) return;
+    e.stopImmediatePropagation(); e.stopPropagation();
+    if (dismissible) close('escape');
+  };
   document.addEventListener('keydown', onKey, true);
   layer.addEventListener('click', e => { if (e.target.closest('[data-sheet-close]') && (dismissible || e.target.closest('.sheet__close'))) close('dismiss'); });
 
@@ -469,11 +492,16 @@ export function wireTabs(list, { onChange } = {}) {
  */
 export function fitDisplay(h) {
   if (!h) return;
-  const lines = [...h.querySelectorAll('.mask > span')].map(s => s.textContent.trim());
-  if (!lines.length) return;
+  const spans = [...h.querySelectorAll('.mask > span')];
+  if (!spans.length) return;
   const run = () => {
     const cv = document.createElement('canvas').getContext('2d');
     const cs = getComputedStyle(h);
+    // measure the text as it shows: a caps headline (text-transform: uppercase) is measured in capitals
+    const lines = spans.map(s => {
+      const t = s.textContent.trim(), tt = getComputedStyle(s).textTransform;
+      return tt === 'uppercase' ? t.toLocaleUpperCase() : tt === 'lowercase' ? t.toLocaleLowerCase() : t;
+    });
     cv.font = `${cs.fontWeight} 100px ${cs.fontFamily}`;
     const track = parseFloat(cs.letterSpacing) / parseFloat(cs.fontSize) || 0;
     const em = Math.max(...lines.map(t => cv.measureText(t).width / 100 + track * t.length));

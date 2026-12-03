@@ -24,7 +24,18 @@
 // content/house-style.md, no empty dictionary files, and the shared pieces at 375 and 1440: the business switcher
 // (switching re-mounts the screen; a starter business), the language sheet (20 languages, search), the colour circle
 // (popover: keyboard, Esc, focus back; press-hold-move bloom), and right to left (Arabic) keeping the shell intact.
-//   --strict    view text with "free" counts as a problem (the final round)
+// Round 2 integration (CHANGES 2026-12-03): the word rule FAILS anywhere (shell and views, the sample salon and a
+// running starter business, and inside the Download sheet); navigation speed (median tap-to-new-h1 across tab switches
+// after warm-up < 120 ms, at 375 and 1440); the colour circle (press-drag changes the value and the preview, arrow keys,
+// Esc closes); onboarding (all three paths, with the AI unavailable AND with a fake window.claude.use('sample') that
+// answers canned JSON; each ends on a starter Home for the new business); Account (add via #welcome?add=1, switch,
+// remove + Undo, keep + bring back, restore the sample); Arabic on #home at 375 (dir=rtl, nothing spills, back to
+// English restores it); Face ID / fingerprint with a CDP virtual authenticator (enable, reload, lock screen, unlock);
+// QR PNGs that decode with jsQR to the right text in three styles (logo + gradient among them); the Business Card is ONE
+// PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 8%); a Studio design as a
+// real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,qr,card,store,create,pdf,words]   only the static + round 2 checks
+//   --strict    kept for compatibility (the word rule always counts now)
 // Exit code 1 when anything is wrong.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -42,7 +53,13 @@ const opt = k => { const a = args.find(x => x.startsWith(`--${k}=`)); return a ?
 const has = k => args.includes(`--${k}`);
 const ONLY = opt('only') ? opt('only').split(',').map(s => s.replace(/^#/, '')) : ROUTES;
 const WIDTHS = (opt('widths') || '375,768,1440').split(',').map(Number).filter(Boolean);
-const FLOWS = !has('no-flows'), SWEEP = !has('no-sweep'), STRICT = has('strict');
+const FLOWS = !has('no-flows'), SWEEP = !has('no-sweep'), STRICT = true;      // CHANGES 0.1: the word rule always fails
+const R2ONLY = args.some(a => a === '--r2' || a.startsWith('--r2='));
+const R2SEL = opt('r2') ? opt('r2').split(',') : null;
+const want = k => !R2SEL || R2SEL.includes(k);
+const timings = {};
+const median = a => { const x = [...a].sort((p, q) => p - q), m = x.length >> 1; return x.length ? (x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2) : NaN; };
+const { bizStore } = require('./fixtures.js');
 const todos = [];                                                    // builder to-dos (view text), counted only with --strict
 
 /* ------------------------------------------------------------------ static server (GET + HEAD, like any static host) */
@@ -77,6 +94,50 @@ async function newContext(browser, w, { launchSeen = true, welcomed = true, redu
   }, { launchSeen, welcomed });
   return ctx;
 }
+/** A context whose first page starts on a fixture business (tools/fixtures.js): 'running' | 'starting' | 'exploring'. */
+async function bizContext(browser, w, kind, o = {}) {
+  const ctx = await newContext(browser, w, o);
+  if (kind && kind !== 'sample') {
+    await ctx.addInitScript(v => {
+      try { if (!sessionStorage.getItem('qa-biz')) { localStorage.setItem('mc-businesses', v); sessionStorage.setItem('qa-biz', '1'); } } catch (e) {}
+    }, bizStore(kind));
+  }
+  return ctx;
+}
+const auditSrc = () => `(${audit.toString().replace('FORBIDDEN.test', `${FORBIDDEN_HASH}.test`).replace('BANNED_RX', String(BANNED_WORDS))})()`;
+/** Decode a PNG (bytes) in the page with the app's own vendored jsQR. → the text, or null */
+async function decodeQR(page, buf) {
+  return page.evaluate(async b64 => {
+    if (!window.jsQR) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/vendor/jsqr.min.js'; s.onload = res; s.onerror = rej; document.head.append(s); });
+    const blob = await (await fetch('data:image/png;base64,' + b64)).blob();
+    const bmp = await createImageBitmap(blob);
+    // try the full picture, then a smaller copy (jsQR is quicker and steadier on modest sizes)
+    for (const scale of [1, 1024 / Math.max(bmp.width, bmp.height), 640 / Math.max(bmp.width, bmp.height)]) {
+      if (scale > 1) continue;
+      const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+      const c = new OffscreenCanvas(w, h), g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h);
+      const r = window.jsQR(d.data, w, h, { inversionAttempts: 'attemptBoth' });
+      if (r && r.data) return r.data;
+    }
+    return null;
+  }, buf.toString('base64'));
+}
+/** Banned words inside the open sheet(s): text + aria-label / placeholder / title / alt. */
+const sheetWords = page => page.evaluate(src => {
+  const re = new RegExp(src, 'i'), out = [];
+  document.querySelectorAll('.sheet-layer.is-open').forEach(l => {
+    const tw = document.createTreeWalker(l, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    for (let n = tw.currentNode; n; n = tw.nextNode()) {
+      const ts = n.nodeType === 3 ? [n.nodeValue] : ['aria-label', 'placeholder', 'title', 'alt'].map(a => n.getAttribute(a)).filter(Boolean);
+      ts.forEach(x => { if (re.test(x)) out.push(x.replace(/\s+/g, ' ').trim().slice(0, 80)); });
+    }
+  });
+  return out;
+}, BANNED_WORDS.source);
+const pngSize = buf => (buf.length > 24 && buf.subarray(12, 16).toString('latin1') === 'IHDR') ? [buf.readUInt32BE(16), buf.readUInt32BE(20)] : null;
+
 /** Wire console / error / network listeners; returns a function that drains what they caught. */
 function watch(page, base) {
   const caught = [];
@@ -237,6 +298,352 @@ async function closeSheets(page) {
   for (let i = 0; i < 4 && await page.$('.sheet-layer'); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(420); }
 }
 
+/* ------------------------------------------------------------------ round 2 integration flows */
+const CANNED = {
+  summary: 'You make fresh things people love and want more regular customers each week.',
+  industry: 'Food and drink',
+  focus: ['Post your menu with prices', 'Start a simple loyalty card', 'Take orders on WhatsApp'],
+  firstSteps: ['Write down your first three products', 'Pick a name and one colour', 'Tell ten people this week'],
+  matches: [
+    { name: 'Weekend Curry Pop-up', industry: 'Food', why: 'You said people always ask for your curry.', firstStep: 'Cook one pot and sell ten plates on Saturday.' },
+    { name: 'Birthday Cake Studio', industry: 'Baking', why: 'You enjoy baking cakes for birthdays.', firstStep: 'Bake one sample cake and take photos.' },
+    { name: 'Kids Music Club', industry: 'Education', why: 'You are good with kids and love music.', firstStep: 'Ask three parents if Saturday mornings suit them.' },
+  ],
+};
+/** window.claude.use('sample') answering canned JSON (and a short text for text answers). */
+function fakeClaude(canned) {
+  const fn = async (turns, opts) => { const text = 'A short sample answer.'; try { opts?.onText?.({ text }); } catch (e) {} return { text }; };
+  fn.json = async () => JSON.parse(JSON.stringify(canned));
+  window.claude = { use: async name => (name === 'sample' ? fn : null) };
+}
+
+async function round2Flows(browser, base, url) {
+  const port = server.address().port;
+
+  /* ---------- navigation speed: tap → the new view's h1, warmed (CHANGES 0.2) */
+  if (want('nav')) for (const w of [375, 1440]) {
+    const where = `nav speed @${w}`;
+    console.log(`\n# ${where}`);
+    const ctx = await newContext(browser, w); const page = await ctx.newPage(); const drain = watch(page, base);
+    await page.goto(url('home'), { waitUntil: 'networkidle' }); await viewReady(page, 'home');
+    await page.waitForTimeout(1600);                                  // the idle prefetch runs
+    const tabs = ['conroy', 'create', 'library', 'tools', 'home'];
+    const sel = id => (w < 1024 ? `.tabbar__item[data-tab="${id}"]` : `.sidebar__link[data-nav="${id}"]`);
+    const first = [], warm = [];
+    for (let r = 0; r < 5; r++) for (const id of tabs) {
+      const ms = await page.evaluate(({ id, s }) => new Promise(res => {
+        const el = document.querySelector(s); if (!el) return res(-1);
+        const t0 = performance.now();
+        const done = () => { const v = document.querySelector(`#view > [data-view="${id}"]`); return v && !v.hasAttribute('aria-busy') && v.querySelector('h1'); };
+        const poll = () => { if (done()) requestAnimationFrame(() => res(performance.now() - t0)); else if (performance.now() - t0 > 5000) res(5000); else requestAnimationFrame(poll); };
+        el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        el.click(); poll();
+      }), { id, s: sel(id) });
+      if (ms < 0) { problem(where, `no ${sel(id)} to tap`); continue; }
+      (r === 0 && id !== 'home' ? first : warm).push(ms);
+      await page.waitForTimeout(220);
+    }
+    const m = median(warm), f = median(first);
+    timings[`nav${w}`] = { warmMedian: Math.round(m), warmMax: Math.round(Math.max(...warm)), firstMedian: Math.round(f), samples: warm.map(Math.round) };
+    check(m < 120, where, `warmed tab-to-tab median ${m.toFixed(0)} ms < 120 ms over ${warm.length} taps (max ${Math.max(...warm).toFixed(0)}; first visits median ${f.toFixed(0)} ms: ${first.map(n => n.toFixed(0)).join(', ')})`);
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
+  }
+
+  /* ---------- the word rule inside the Download sheet (sample + a running business) */
+  if (want('words')) for (const kind of ['sample', 'running']) {
+    const where = `download sheet words (${kind})`;
+    console.log(`\n# ${where}`);
+    const ctx = await bizContext(browser, 375, kind); const page = await ctx.newPage(); const drain = watch(page, base);
+    for (const [route, opener] of [['create', '.v-create [data-dl]'], ['qr', '.v-qr .qr-dl'], ['card', '.v-card .bc-png'], ['brain', '.v-brain [data-dl]']]) {
+      await page.goto(url(route), { waitUntil: 'networkidle' }); await viewReady(page, route); await page.waitForTimeout(500);
+      await page.click(opener).catch(e => problem(where, `${route}: could not open the Download sheet (${e.message.split('\n')[0]})`));
+      if (!await openSheet(page).then(() => true, () => false)) { problem(where, `${route}: the Download sheet did not open`); continue; }
+      const sw = await sheetWords(page);
+      check(!sw.length, where, sw.length ? `${route}: banned word in the Download sheet: ${sw.join(' | ')}` : `${route}: no banned words in the Download sheet`);
+      const a = await page.evaluate(auditSrc());
+      check(!a.noName.length && !a.small.length, where, a.noName.length || a.small.length ? `${route} sheet: ${[...a.noName, ...a.small].join(' | ')}` : `${route} sheet: names and 44px targets`);
+      await closeSheets(page);
+    }
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
+  }
+
+  /* ---------- onboarding: three paths × (AI unavailable | a fake AI with canned JSON) → a starter Home */
+  if (want('onboarding')) {
+    const PATHS = {
+      have: { fill: { '#wl-does': 'Fresh juice and smoothies from my stall in the market', '#wl-ind': 'Food and drink', '#wl-name': 'QA Juice Stall', '#wl-owner': 'Dana' }, name: 'QA Juice Stall', stage: 'running' },
+      start: { fill: { '#wl-does': 'Hand-poured candles with island scents', '#wl-name': 'QA Candle Studio' }, name: 'QA Candle Studio', stage: 'starting' },
+      explore: { fill: { '#wl-love': 'I love cooking for my family and people always ask me for my curry. I am good with kids, I enjoy music and I bake cakes for birthdays. I have weekends open and a little money saved.', '#wl-owner': 'Kim' }, stage: 'starting' },
+    };
+    for (const ai of [false, true]) for (const [p, cfg] of Object.entries(PATHS)) {
+      const where = `onboarding "${p}" (${ai ? 'fake AI' : 'AI unavailable'}) @375`;
+      console.log(`\n# ${where}`);
+      const ctx = await newContext(browser, 375, { welcomed: false });
+      if (ai) await ctx.addInitScript(fakeClaude, CANNED);
+      const page = await ctx.newPage(); const drain = watch(page, base);
+      try {
+        await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        await page.click('.wl__next');
+        await page.click(`.wl-path[data-path="${p}"]`);
+        for (const [sel, v] of Object.entries(cfg.fill)) await page.fill(sel, v);
+        await page.click('.wl__next');                                   // tell → read
+        const read = await page.waitForFunction(p => {
+          const h = document.querySelector('[data-read]'); if (!h || document.querySelector('.wl-read__card.is-thinking')) return false;
+          return p === 'explore' ? !!h.querySelector('[data-pick]') : !!h.querySelector('.wl-read__summary');
+        }, p, { timeout: 15000 }).then(() => true, () => false);
+        if (!check(read, where, 'Conroy reads it and answers in a card')) throw new Error('no read');
+        const r = await page.evaluate(() => ({ local: !!document.querySelector('.wl-read__src'), summary: (document.querySelector('.wl-read__summary, .wl-read__lead')?.textContent || '').trim(), first: (document.querySelector('.wl-match__name')?.textContent || '').trim() }));
+        if (ai) check(!r.local && r.summary === CANNED.summary, where, `the AI read is used ("${r.summary.slice(0, 60)}")`);
+        else check(r.local && r.summary.length > 10, where, `the local read stands in ("${r.summary.slice(0, 60)}")`);
+        const name = p === 'explore' ? r.first : cfg.name;
+        if (p === 'explore') { if (ai) check(name === CANNED.matches[0].name, where, `three matches from the AI, first "${name}"`); await page.click('[data-pick="0"]'); }
+        else await page.click('.wl__next');                              // read → here
+        await page.waitForSelector('[data-panel="here"]:not([hidden])', { timeout: 5000 });
+        await page.click('.wl__next');                                   // Let's go → #home
+        const home = await viewReady(page, 'home').then(() => true, () => false);
+        check(home && /#home$/.test(page.url()), where, `ends on Home (${page.url().replace(base, '/')})`);
+        await page.waitForTimeout(600);
+        const act = await page.evaluate(async () => { const b = await import('/js/business.js'), br = await import('/js/brain.js'); const a = b.active(); return { id: a.id, name: a.name, stage: a.stage, sample: !!a.sample, mem: br.count(a.id) }; });
+        check(!act.sample && act.name === name && act.stage === cfg.stage, where, `the new business is active: "${act.name}" (${act.stage})`);
+        const hv = await page.$eval('#view > [data-view="home"]', (e, n) => ({ has: e.textContent.includes(n), tasha: /Tasha/.test(e.textContent), h1: e.querySelectorAll('h1').length }), act.name);
+        check(hv.has && !hv.tasha && hv.h1 === 1, where, `a starter Home for "${act.name}" (no sample salon on it)`);
+        check(act.mem > 0, where, `onboarding answers saved to Conroy's Brain (${act.mem})`);
+        const a = await page.evaluate(auditSrc());
+        check(!a.words.length, where, a.words.length ? `banned word on the starter Home: ${a.words.map(x => x.text).join(' | ')}` : 'no banned words on the starter Home');
+        await page.screenshot({ path: path.join(OUT, `onboarding-${p}-${ai ? 'ai' : 'local'}-375.png`), fullPage: true });
+      } catch (e) { if (e.message !== 'no read') problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+      const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      await ctx.close();
+    }
+  }
+
+  /* ---------- Account: add via #welcome?add=1, switch, remove + Undo, keep + bring back, restore the sample */
+  if (want('account')) {
+    const where = 'account flow @375';
+    console.log(`\n# ${where}`);
+    const ctx = await newContext(browser, 375); const page = await ctx.newPage(); const drain = watch(page, base);
+    const B = () => page.evaluate(async () => { const b = await import('/js/business.js'); return { active: b.activeId(), activeName: b.active().name, ids: b.list().map(p => p.id), kept: b.archived().map(p => p.id) }; });
+    try {
+      await page.goto(url('account'), { waitUntil: 'networkidle' }); await viewReady(page, 'account');
+      await page.click('.acc-add');
+      await viewReady(page, 'welcome');
+      check(/#welcome\?add=1$/.test(page.url()) && /Add a business/.test(await page.title()), where, `"Add your business" opens #welcome?add=1 ("${await page.title()}")`);
+      await page.click('.wl-path[data-path="have"]');
+      await page.fill('#wl-does', 'Hand-made soaps and body butter'); await page.fill('#wl-name', 'QA Soap Shop');
+      await page.click('.wl__next');
+      await page.waitForFunction(() => !!document.querySelector('[data-read] .wl-read__summary'), null, { timeout: 15000 });
+      await page.click('.wl__next');                                     // add mode: read → finish → back
+      const back = await page.waitForFunction(() => location.hash === '#account', null, { timeout: 6000 }).then(() => true, () => false);
+      check(back, where, `back on Account after adding (${page.url().replace(base, '/')})`);
+      await viewReady(page, 'account'); await page.waitForTimeout(400);
+      let b = await B();
+      const id = b.ids.find(x => x !== 'sample');
+      check(b.activeName === 'QA Soap Shop' && await page.$eval('.acc-biz.is-on', e => /QA Soap Shop/.test(e.textContent)).catch(() => false), where, 'the new business is active and marked in the list');
+      // switch
+      await page.click('.acc-biz[data-id="sample"] [data-switch]'); await page.waitForTimeout(500);
+      b = await B(); check(b.active === 'sample', where, 'Switch to the sample salon');
+      // remove (delete) + Undo
+      await page.click(`.acc-biz[data-id="${id}"] [data-remove]`); await openSheet(page);
+      check(await page.$$eval('.sheet-layer.is-open [data-choice]', x => x.length) === 2, where, 'Remove asks: Keep everything or Delete everything');
+      await page.click('.sheet-layer.is-open [data-choice="delete"]'); await page.waitForTimeout(500);
+      b = await B(); check(!b.ids.includes(id), where, 'Delete everything removes it from the list');
+      await page.locator('#toasts .toast button', { hasText: 'Undo' }).last().click();
+      await page.waitForTimeout(400);
+      b = await B(); check(b.ids.includes(id), where, 'Undo brings it back');
+      // remove (keep) → Kept businesses → Bring back
+      await page.click(`.acc-biz[data-id="${id}"] [data-remove]`); await openSheet(page);
+      await page.click('.sheet-layer.is-open [data-choice="keep"]'); await page.waitForTimeout(500);
+      b = await B(); check(!b.ids.includes(id) && b.kept.includes(id), where, 'Keep everything moves it to Kept businesses');
+      await page.click(`.acc-kept .acc-biz[data-id="${id}"] [data-bring]`); await page.waitForTimeout(400);
+      b = await B(); check(b.ids.includes(id) && !b.kept.includes(id), where, 'Bring back puts it on the list again');
+      // remove the sample (delete) → Bring it back (restore sample)
+      await page.click('.acc-biz[data-id="sample"] [data-remove]'); await openSheet(page);
+      await page.click('.sheet-layer.is-open [data-choice="delete"]'); await page.waitForTimeout(600);
+      b = await B(); check(!b.ids.includes('sample') && await page.$('[data-restore]') !== null, where, 'the sample can be removed; a "Bring it back" row appears');
+      await page.click('[data-restore]'); await page.waitForTimeout(400);
+      b = await B(); check(b.ids.includes('sample'), where, 'restore the sample salon');
+      await page.waitForTimeout(12500);                                  // past the Undo window: the restored sample is not purged
+      const mem = await page.evaluate(async () => (await import('/js/brain.js')).count('sample'));
+      check(mem > 0, where, `the restored sample keeps its Brain after the Undo window (${mem})`);
+      const a = await page.evaluate(auditSrc());
+      check(!a.words.length && !a.noName.length, where, a.words.length || a.noName.length ? `account after the flow: ${[...a.words.map(x => x.text), ...a.noName].join(' | ')}` : 'account after the flow: clean');
+    } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
+  }
+
+  /* ---------- Face ID / fingerprint with a CDP virtual authenticator (a passkey needs a host name: localhost) */
+  if (want('unlock')) {
+    const where = 'unlock @390';
+    console.log(`\n# ${where}`);
+    const lbase = `http://localhost:${port}/`;
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.addInitScript(() => { try { sessionStorage.setItem('mc-launch-seen', '1'); localStorage.setItem('mc-welcomed', 'true'); } catch (e) {} });
+    const page = await ctx.newPage(); const drain = watch(page, lbase);
+    try {
+      const cdp = await ctx.newCDPSession(page);
+      await cdp.send('WebAuthn.enable');
+      await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+      await page.goto(lbase + 'index.html#account', { waitUntil: 'networkidle' }); await viewReady(page, 'account');
+      await page.waitForFunction(() => document.querySelector('[data-unlock]')?.getAttribute('aria-disabled') === 'false', null, { timeout: 5000 }).catch(() => {});
+      await page.click('[data-unlock]');
+      const on = await page.waitForFunction(() => { try { return !!localStorage.getItem('mc-unlock') && document.querySelector('[data-unlock]')?.getAttribute('aria-checked') === 'true'; } catch (e) { return false; } }, null, { timeout: 8000 }).then(() => true, () => false);
+      check(on, where, 'Account: the switch turns Face ID / fingerprint on (a passkey is made)');
+      await page.evaluate(() => sessionStorage.removeItem('mc-unlocked'));
+      await page.reload({ waitUntil: 'networkidle' });
+      const lock = await page.waitForSelector('#lock', { timeout: 6000 }).then(() => true, () => false);
+      check(lock, where, 'after a reload in a new session, the lock screen shows');
+      if (lock) {
+        await page.waitForTimeout(400);
+        check(await page.evaluate(() => document.getElementById('app').inert && document.getElementById('lock').contains(document.activeElement)), where, 'the app is inert behind it and focus is inside');
+        const label = await page.$eval('.lock__go', x => x.textContent.trim());
+        await page.click('.lock__go');
+        const gone = await page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 6000 }).then(() => true, () => false);
+        check(gone && await page.evaluate(() => !document.getElementById('app').inert), where, `"${label}" unlocks the app`);
+      }
+      await page.evaluate(async () => (await import('/js/unlock.js')).disable());
+    } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
+  }
+
+  /* ---------- QR, Card, Store, Create, PDFs (1440: everything on one screen) */
+  const ctx = await newContext(browser, 1440); const page = await ctx.newPage(); const drain = watch(page, base);
+  const go = async route => { await page.goto(url(route), { waitUntil: 'networkidle' }); await viewReady(page, route.split('?')[0]); await page.waitForTimeout(700); };
+
+  if (want('qr')) {
+    const where = 'QR decode @1440';
+    console.log(`\n# ${where}`);
+    try {
+      await go('qr');
+      const expected = await page.evaluate(async () => { const m = await import('/js/views/qr.js'), b = await import('/js/business.js'); return m.qrValue(m.loadState(b.active())).value; });
+      const styles = [
+        ['Classic look', async () => { await page.click('[data-preset="classic"]'); }],
+        ['Gold leaf look', async () => { await page.click('[data-preset="leaf"]'); }],
+        ['logo + gradient', async () => {
+          await page.click('#qr-dt-logo'); await page.click('.qr-tile[data-g="logo"][data-v="emblem"]');
+          await page.click('#qr-dt-colours'); await page.click('[data-seg="grad"] [data-v="linear"]');
+        }],
+        ['monogram + radial gradient + dots', async () => {
+          await page.click('#qr-dt-shapes'); await page.click('.qr-tile[data-g="dots"][data-v="dots"]');
+          await page.click('#qr-dt-logo'); await page.click('.qr-tile[data-g="logo"][data-v="monogram"]');
+          await page.click('#qr-dt-colours'); await page.click('[data-seg="grad"] [data-v="radial"]');
+        }],
+      ];
+      await page.click('[data-seg="size"] [data-v="1024"]').catch(() => {});
+      for (const [label, apply] of styles) {
+        await apply(); await page.waitForTimeout(900);
+        await page.click('.v-qr .qr-dl'); await openSheet(page);
+        await page.locator('.sheet-layer.is-open [role="radio"][data-fmt="png"]').click().catch(() => {});
+        const f = await grab(page, () => sheetSave(page), where, `QR PNG · ${label}`, 'png');
+        await closeSheets(page);
+        if (!f) continue;
+        const txt = await decodeQR(page, f.buf);
+        check(txt === expected, where, txt === expected ? `QR PNG · ${label}: decodes to the right text (${expected.slice(0, 48)}…)` : `QR PNG · ${label}: decoded ${txt == null ? 'nothing' : `"${txt.slice(0, 60)}"`}, expected "${expected.slice(0, 60)}"`);
+      }
+    } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+  }
+
+  if (want('card')) {
+    const where = 'Business Card @1440';
+    console.log(`\n# ${where}`);
+    try {
+      await go('card');
+      const exp = await page.evaluate(async () => {
+        const c = await import('/js/views/card.js'), art = await import('/js/qr-art.js'), b = await import('/js/business.js');
+        const biz = b.active(), d = c.cardDetails(biz), des = c.cardDesign(biz);
+        const num = d.whatsapp || d.phone;
+        if (des.opens === 'whatsapp') return { opens: 'whatsapp', value: art.payload('whatsapp', { wa: num }).value };
+        if (des.opens === 'website') return { opens: 'website', value: null };
+        return { opens: des.opens, value: art.payload('contact', { name: d.name, org: d.biz, title: d.title, phone: num, email: d.email, website: d.website }).value };
+      });
+      let count = 0; const onDl = () => { count++; }; page.on('download', onDl);
+      await page.click('.v-card .bc-png'); await openSheet(page);
+      const fmts = await page.$$eval('.sheet-layer.is-open [role="radio"][data-fmt]', x => x.map(y => y.dataset.fmt));
+      check(fmts.filter(x => x === 'png').length === 1, where, `the picture is one PNG (formats: ${fmts.join(', ')})`);
+      await page.locator('.sheet-layer.is-open [role="radio"][data-fmt="png"]').click().catch(() => {});
+      const f = await grab(page, () => sheetSave(page), where, 'Business Card · PNG picture', 'png');
+      await page.waitForTimeout(1500);
+      page.off('download', onDl);
+      check(count === 1, where, `exactly one file was downloaded (${count})`);
+      await closeSheets(page);
+      if (f) {
+        const sz = pngSize(f.buf);
+        check(sz && sz[0] === 2100 && sz[1] === 1200, where, `the card PNG is ${sz ? sz.join(' × ') : '?'} px`);
+        const txt = await decodeQR(page, f.buf);
+        check(txt && (exp.value ? txt === exp.value : /^https?:\/\//.test(txt)), where, txt ? `the QR on the card decodes (${exp.opens}): ${txt.slice(0, 60)}` : 'the QR on the card does NOT decode');
+      }
+    } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+  }
+
+  if (want('store')) {
+    const where = 'Storefront @1440';
+    console.log(`\n# ${where}`);
+    try {
+      await go('store');
+      check(await page.$eval('#view', e => /Meet Conroy fee: 8% of each sale/.test(e.textContent) && /Meet Conroy fee \(8%\)/.test(e.textContent)), where, 'the fee line shows 8%');
+      await page.locator('.v-store [data-add]').first().click(); await openSheet(page);
+      await page.fill('#stf-title', 'QA Pricing Guide');
+      await page.fill('#stf-price', '8.99');
+      await page.click('.sheet-layer.is-open [data-save]'); await page.waitForTimeout(400);
+      const bad = await page.evaluate(() => ({ open: !!document.querySelector('.sheet-layer.is-open'), msg: document.getElementById('stf-price-e')?.textContent.trim(), inv: document.getElementById('stf-price')?.getAttribute('aria-invalid') }));
+      check(bad.open && bad.inv === 'true' && /US\$9/.test(bad.msg), where, `US$8.99 is refused ("${bad.msg}")`);
+      await page.fill('#stf-price', '9'); await page.waitForTimeout(200);
+      const hint = await page.$eval('[data-price-hint]', e => e.textContent.trim());
+      check(/US\$0\.72/.test(hint) && /8%/.test(hint), where, `at US$9 the hint shows the 8% fee ("${hint}")`);
+      await page.click('.sheet-layer.is-open [data-save]');
+      const closed = await page.waitForFunction(() => !document.querySelector('.sheet-layer.is-open'), null, { timeout: 5000 }).then(() => true, () => false);
+      await page.waitForTimeout(500);
+      const added = await page.$$eval('.st-prod', ps => (ps.find(p => /QA Pricing Guide/.test(p.textContent))?.querySelector('.st-prod__price')?.textContent || '').trim());
+      check(closed && /^US\$9(\.00)?$/.test(added), where, `US$9 is accepted and the product shows at ${added || '(not listed)'}`);
+      const split = await page.$eval('#view', e => /Meet Conroy fee \(8%\)[\s\S]{0,40}US\$0\.72/.test(e.textContent));
+      check(split, where, 'the split for US$9 shows the 8% fee (US$0.72)');
+      const ws = await page.evaluate(auditSrc());
+      check(!ws.words.length, where, ws.words.length ? `banned word: ${ws.words.map(x => x.text).join(' | ')}` : 'no banned words');
+    } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+  }
+
+  if (want('pdf')) {
+    const where = 'PDFs @1440';
+    console.log(`\n# ${where}`);
+    const pdfOk = (f, label) => {
+      if (!f) return;
+      const t = f.buf.toString('latin1');
+      const pages = (t.match(/\/Type\s*\/Page[^s]/g) || []).length;
+      check(f.size > 3000 && pages >= 1 && /%%EOF\s*$/.test(t), where, `${label}: a real PDF (${pages} page${pages === 1 ? '' : 's'}, ${f.size.toLocaleString()} bytes)`);
+    };
+    try {
+      await go('invoice');
+      pdfOk(await grab(page, () => page.click('.v-invoice .iv-dl .dl'), where, 'Invoice · Download PDF', 'pdf'), 'Invoice');
+      await go('health');
+      await page.getByRole('button', { name: /skip to the report/i }).click().catch(() => {});
+      await page.waitForSelector('.v-health .dl', { timeout: 10000 });
+      await page.waitForTimeout(600);
+      pdfOk(await grab(page, () => page.locator('.v-health .dl').first().click(), where, 'Health check · Download PDF', 'pdf'), 'Health check');
+    } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+  }
+  const caught = drain(); check(!caught.length, 'round 2 @1440', caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean (QR, card, store, PDFs)');
+  await ctx.close();
+
+  if (want('create')) {
+    const where = 'Create · Studio design PNG (running business) @1440';
+    console.log(`\n# ${where}`);
+    const ctx2 = await bizContext(browser, 1440, 'running'); const p2 = await ctx2.newPage(); const d2 = watch(p2, base);
+    try {
+      await p2.goto(url('create'), { waitUntil: 'networkidle' }); await viewReady(p2, 'create'); await p2.waitForTimeout(900);
+      await p2.click('.v-create [data-dl]'); await openSheet(p2);
+      const sub = await p2.$eval('.sheet-layer.is-open .dls__size:last-of-type', e => e.textContent.trim()).catch(() => '');
+      await p2.locator('.sheet-layer.is-open [role="radio"][data-fmt="png"]').click().catch(() => {});
+      const f = await grab(p2, () => sheetSave(p2), where, `Create · Studio design · PNG (${sub})`, 'png');
+      if (f) { const sz = pngSize(f.buf); check(sz && sz[0] === 1080 && sz[1] === 1350, where, `the Studio design PNG is ${sz ? sz.join(' × ') : '?'} px (1080 × 1350)`); }
+      await closeSheets(p2);
+    } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+    const c2 = d2(); check(!c2.length, where, c2.length ? `console / network: ${[...new Set(c2)].join(' | ')}` : 'console clean');
+    await ctx2.close();
+  }
+}
+
 /* ------------------------------------------------------------------ main */
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -253,6 +660,12 @@ async function closeSheets(page) {
     const ground = await import(pathToFileURL(path.join(ROOT, 'js', 'ground.js')).href);
     const rep = ground.contrastReport();
     check(rep.ok, where, rep.ok ? `ground: AA everywhere (${rep.checked} pairs, worst ${rep.worst.ratio.toFixed(2)}:1)` : `ground: ${rep.failures.length} pairs under 4.5:1, e.g. ${JSON.stringify(rep.failures[0])}`);
+    for (const th of ['night', 'day']) {
+      const f = rep.failures.filter(x => x.theme === th);
+      const g = ground.groundColors({ h: 190, c: .8 })[th];
+      check(!f.length && g && g.ink && g.char3, where, f.length ? `ground (${th === 'night' ? 'Night' : 'Day'}): ${f.length} pairs under 4.5:1, e.g. ${JSON.stringify(f[0])}` : `ground contrastReport (${th === 'night' ? 'Night' : 'Day'}): every hue × richness keeps AA text on ink, char, char2, char3`);
+    }
+    timings.ground = { pairs: rep.checked, worst: rep.worst };
     const hs = require('child_process').spawnSync(process.execPath, [path.join(ROOT, 'tools', 'build_house_style.js'), '--check'], { encoding: 'utf8' });
     check(hs.status === 0, where, hs.status === 0 ? 'js/house-style.js is in sync with content/house-style.md' : `house style out of sync: ${(hs.stdout + hs.stderr).trim()}`);
     const dictDir = path.join(ROOT, 'js', 'i18n');
@@ -266,12 +679,13 @@ async function closeSheets(page) {
     check(!hits.length, where, hits.length ? `banned word in shared files: ${hits.join(', ')}` : `no banned words in ${shared.length} shared files`);
   }
 
-  /* ============ 1. every route × width */
-  for (const w of WIDTHS) {
-    const dir = path.join(OUT, String(w)); fs.mkdirSync(dir, { recursive: true });
-    const ctx = await newContext(browser, w);
+  /* ============ 1. every route × width (the sample salon), and every route at 375 for a running starter business */
+  const PASSES = R2ONLY && !want('words') ? [] : [...(R2ONLY ? [] : WIDTHS.map(w => ({ w, kind: 'sample' }))), ...(has('no-biz') ? [] : [{ w: 375, kind: 'running' }])];
+  for (const { w, kind } of PASSES) {
+    const dir = path.join(OUT, kind === 'sample' ? String(w) : `${w}-${kind}`); fs.mkdirSync(dir, { recursive: true });
+    const ctx = await bizContext(browser, w, kind);
     for (const route of ONLY) {
-      const where = `${route} @${w}`;
+      const where = `${route} @${w}${kind === 'sample' ? '' : ` (${kind} business)`}`;
       console.log(`\n# ${where}`);
       const page = await ctx.newPage();
       const drain = watch(page, base);
@@ -285,11 +699,16 @@ async function closeSheets(page) {
       for (let y = 0; y < total; y += H * .6) { await page.evaluate(v => window.scrollTo(0, v), y); await page.waitForTimeout(80); }
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.waitForTimeout(700);
-      const a = await page.evaluate(`(${audit.toString().replace('FORBIDDEN.test', `${FORBIDDEN_HASH}.test`).replace('BANNED_RX', String(BANNED_WORDS))})()`);
+      const a = await page.evaluate(auditSrc());
+      if (kind !== 'sample') {
+        const who = await page.evaluate(async () => { const b = await import('/js/business.js'); const p = b.active(); return { sample: !!p.sample, name: p.name }; });
+        check(!who.sample, where, `the active business is the starter "${who.name}", not the sample`);
+      }
       const shellWords = a.words.filter(x => !x.inView), viewWords = a.words.filter(x => x.inView);
       check(!shellWords.length, where, shellWords.length ? `banned word in the shell: ${shellWords.map(x => '"' + x.text + '"').join(' | ')}` : 'no banned words in the shell');
+      if (!viewWords.length) ok('no banned words in the view');
       if (viewWords.length) {
-        const msg = `banned word in the view (builder to-do): ${[...new Set(viewWords.map(x => '"' + x.text + '"'))].join(' | ')}`;
+        const msg = `banned word in the view: ${[...new Set(viewWords.map(x => '"' + x.text + '"'))].join(' | ')}`;
         if (STRICT) problem(where, msg); else { todos.push(`[${where}] ${msg}`); console.log(`  ! ${msg}`); }
       }
       check(a.sw <= w + 1, where, a.sw <= w + 1 ? 'no horizontal page scroll' : `horizontal page scroll: page is ${a.sw}px wide`);
@@ -312,7 +731,7 @@ async function closeSheets(page) {
 
   if (FLOWS) {
     /* ============ 2. the cinematic launch (fresh contexts) */
-    for (const w of [375, 1440]) {
+    for (const w of R2ONLY ? [] : [375, 1440]) {
       const where = `launch @${w}`;
       console.log(`\n# ${where}`);
       fs.mkdirSync(path.join(OUT, 'launch'), { recursive: true });
@@ -365,7 +784,7 @@ async function closeSheets(page) {
     }
 
     /* ============ 2b. first run: the bare URL lands on Welcome once, then Home */
-    {
+    if (!R2ONLY) {
       const where = 'first run @375';
       console.log(`\n# ${where}`);
       const ctx = await newContext(browser, 375, { welcomed: false });
@@ -383,7 +802,7 @@ async function closeSheets(page) {
     }
 
     /* ============ 2c. round 2 shared pieces: business switcher, language sheet, colour circle, right to left */
-    for (const w of [375, 1440]) {
+    for (const w of (!R2ONLY || want('colour') || want('rtl')) ? [375, 1440] : []) {
       const where = `shared pieces @${w}`;
       console.log(`\n# ${where}`);
       const ctx = await newContext(browser, w);
@@ -395,6 +814,7 @@ async function closeSheets(page) {
         check(!a.small.length, where, a.small.length ? `${label}: tap targets under 44px: ${a.small.join(' | ')}` : `${label}: tap targets ≥ 44px`);
         check(!a.words.length, where, a.words.length ? `${label}: banned word: ${a.words.map(x => x.text).join(' | ')}` : `${label}: no banned words`);
         check(a.sw <= w + 1, where, a.sw <= w + 1 ? `${label}: no sideways scroll` : `${label}: page is ${a.sw}px wide`);
+        return a;
       };
       await page.goto(url('home'), { waitUntil: 'networkidle' }); await viewReady(page, 'home');
 
@@ -430,7 +850,8 @@ async function closeSheets(page) {
       // the colour circle: popover (keyboard, Esc, focus back) and the press-hold-move bloom
       await page.evaluate(async () => {
         const { colorWheel } = await import('/js/color-wheel.js');
-        const cw = colorWheel({ label: 'Background colour', mode: 'ground', value: { h: 190, c: .6 }, onChange: hex => { window.__cwChanged = hex; } });
+        window.__cwInputs = 0;
+        const cw = colorWheel({ label: 'Background colour', mode: 'ground', value: { h: 190, c: .6 }, onInput: () => { window.__cwInputs++; }, onChange: hex => { window.__cwChanged = hex; } });
         cw.id = 'qa-cw'; cw.style.margin = '16px'; document.querySelector('#view h1').after(cw);
       });
       await page.click('#qa-cw .cw__btn'); await page.waitForTimeout(350);
@@ -443,15 +864,25 @@ async function closeSheets(page) {
       await page.screenshot({ path: path.join(OUT, `shared-colour-${w}.png`) });
       await page.keyboard.press('Escape'); await page.waitForTimeout(300);
       check(await page.evaluate(() => !document.querySelector('.cw-pop-layer') && document.activeElement?.matches('#qa-cw .cw__btn') && !!window.__cwChanged), where, 'Esc closes it, focus returns, onChange fired');
+      const cwNow = () => page.evaluate(() => { const el = document.getElementById('qa-cw'); return { value: el.value, fill: getComputedStyle(el.querySelector('.cw__fill')).backgroundColor, name: el.querySelector('.cw__name').textContent.trim() }; });
+      const pre = await cwNow();
+      const inputs0 = await page.evaluate(() => window.__cwInputs);
       const box = await page.$eval('#qa-cw .cw__btn', e => { const r = e.getBoundingClientRect(); return { x: r.left + 30, y: r.top + r.height / 2 }; });
       await page.mouse.move(box.x, box.y); await page.mouse.down(); await page.waitForTimeout(240);
       await page.mouse.move(box.x + 40, box.y + 10, { steps: 6 }); await page.waitForTimeout(120);
       check(await page.evaluate(() => !!document.querySelector('.cw-wheel--bloom.is-open')), where, 'press, hold and move blooms the wheel');
+      await page.mouse.move(box.x - 50, box.y + 60, { steps: 8 }); await page.waitForTimeout(120);
+      const mid = await cwNow();
+      check(await page.evaluate(n => window.__cwInputs > n, inputs0), where, `press-drag previews live (onInput ×${await page.evaluate(n => window.__cwInputs - n, inputs0)})`);
       await page.mouse.up(); await page.waitForTimeout(350);
       check(await page.evaluate(() => !document.querySelector('.cw-wheel--bloom') && !document.querySelector('.cw-pop-layer')), where, 'lifting chooses and the wheel goes (no popover)');
+      const post = await cwNow();
+      check(post.value !== pre.value && post.fill !== pre.fill, where, `press-drag changes the value and the preview (${pre.value} ${pre.name} → ${post.value} ${post.name}; preview ${pre.fill} → ${post.fill})`);
+      check(mid.value === post.value || mid.fill !== pre.fill, where, 'the preview follows the finger before the lift');
       await page.evaluate(() => document.getElementById('qa-cw')?.remove());
 
       // right to left: the shell mirrors and nothing spills sideways
+      const h1en = await page.$eval('#view h1', e => e.textContent.replace(/\s+/g, ' ').trim());
       await page.evaluate(async () => { await (await import('/js/i18n.js')).setLang('ar'); });
       await page.waitForTimeout(400);
       check(await page.evaluate(() => document.documentElement.dir === 'rtl' && document.documentElement.lang === 'ar'), where, 'Arabic sets <html dir="rtl" lang="ar">');
@@ -462,17 +893,26 @@ async function closeSheets(page) {
         return { ok: pill && home && Math.abs(pill.left - home.left) < 12 && home.left > innerWidth / 2, what: 'Home is the rightmost tab and the pill sits on it' };
       }, w);
       check(rtl.ok, where, `right to left: ${rtl.what}`);
-      await auditNow('right to left');
-      await page.screenshot({ path: path.join(OUT, `shared-rtl-${w}.png`) });
+      await viewReady(page, 'home').catch(() => {}); await page.waitForTimeout(500);
+      const ar = await auditNow('right to left');
+      check(!ar.overflow.length, where, ar.overflow.length ? `right to left: content spills past the edge: ${ar.overflow.join(' | ')}` : 'right to left: nothing spills past the edge of #home');
+      await page.screenshot({ path: path.join(OUT, `shared-rtl-${w}.png`), fullPage: true });
       await page.evaluate(async () => { await (await import('/js/i18n.js')).setLang('en'); });
+      await viewReady(page, 'home').catch(() => {}); await page.waitForTimeout(500);
       check(await page.evaluate(() => document.documentElement.dir === 'ltr' && document.documentElement.lang === 'en'), where, 'back to English: ltr');
+      const en2 = await auditNow('back to English');
+      const h1back = await page.$eval('#view h1', e => e.textContent.replace(/\s+/g, ' ').trim());
+      check(h1back === h1en && !en2.overflow.length, where, `back to English restores #home ("${h1back}")`);
       const caught = drain();
       check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
       await ctx.close();
     }
 
+    /* ============ 2d. round 2 integration flows */
+    await round2Flows(browser, base, url);
+
     /* ============ 3. downloads that really work + Library search / select-to-ZIP */
-    for (const w of [375, 1440]) {
+    for (const w of R2ONLY ? [] : [375, 1440]) {
       const ctx = await newContext(browser, w);
       const page = await ctx.newPage();
       const drain = watch(page, base);
@@ -555,7 +995,7 @@ async function closeSheets(page) {
     }
 
     /* ============ 4. sweep: every visible Download button on every route gives a real file (1440) */
-    if (SWEEP) {
+    if (SWEEP && !R2ONLY) {
       const w = 1440;
       const ctx = await newContext(browser, w);
       const page = await ctx.newPage();
@@ -593,6 +1033,8 @@ async function closeSheets(page) {
           let d = first.d;
           if (!d && first.sheet) {
             await page.waitForTimeout(450);
+            const sw = await sheetWords(page);
+            if (sw.length) problem(where, `"${label}": banned word in the Download sheet: ${sw.join(' | ')}`);
             const save = page.locator('.sheet-layer.is-open').last().locator('.sheet__foot .dl, .sheet__body .dl').first();
             if (await save.count()) {
               const dl2 = page.waitForEvent('download', { timeout: 20000 }).catch(e => e);
@@ -620,6 +1062,7 @@ async function closeSheets(page) {
 
   await browser.close(); server.close();
   console.log(`\n${'='.repeat(72)}\nScreenshots: qa/<width>/<route>.png · launch: qa/launch/ · files: qa/downloads/ · ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+  if (Object.keys(timings).length) console.log(`\nTimings: ${JSON.stringify(timings)}`);
   if (todos.length) console.log(`\n${todos.length} builder to-do${todos.length > 1 ? 's' : ''} (counted with --strict):\n- ${todos.join('\n- ')}`);
   if (problems.length) {
     console.log(`\n${problems.length} problem${problems.length > 1 ? 's' : ''}:\n- ${problems.join('\n- ')}\n\nQA: ${problems.length} problem${problems.length > 1 ? 's' : ''} found`);

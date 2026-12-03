@@ -1,5 +1,6 @@
-/* #conroy · Conroy chat. Owned by the conroy builder. Every rule is scoped under .v-conroy.
-   Gold = Tasha's side and the one main action (the round Talk / Send button). Blue → violet = Conroy (thinking, listening, drafts).
+/* #conroy · Conroy chat. Owned by the conroy builder. Every rule is scoped under .v-conroy (sheets: .cx-proc, .cx-past, .cx-pv).
+   Gold = the owner's side and the one main action (the round Talk / Send button). Blue → violet = Conroy (thinking, listening, drafts).
+   The mark at the top is the door to Conroy's Brain (a button with a gold counter on the C ring).
    Phones: hero on top of the thread, sticky bar, full-bleed composer dock at the bottom edge (meta.tabbar:false).
    Computers (>= 1024): Conroy's presence panel sticks on the left, the conversation scrolls on the right. */
 
@@ -28,7 +29,7 @@
 /* presence: a small live pill tucked under the mark */
 .v-conroy .cx-presence{position:absolute;z-index:2;left:50%;bottom:2px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;min-height:30px;padding:0 14px;
   border-radius:var(--radius-pill);background:var(--char);border:1px solid rgba(79,180,255,.32);color:var(--electric);
-  font:800 .8125rem/1 var(--font-body);letter-spacing:.02em;white-space:nowrap;box-shadow:0 8px 22px -10px rgba(0,0,0,.7)}
+  font:800 .8125rem/1 var(--font-body);letter-spacing:.02em;white-space:nowrap;box-shadow:0 8px 22px -10px rgba(0,0,0,.7);pointer-events:none}
 .v-conroy .cx-presence__dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none;animation:livedot 1.6s var(--ease) infinite}
 .v-conroy .cx[data-presence="thinking"] .cx-presence,.v-conroy .cx[data-presence="speaking"] .cx-presence{color:var(--violet);border-color:rgba(185,140,255,.4)}
 body.day .v-conroy .cx-presence{border-color:rgba(28,111,184,.3)}
@@ -46,7 +47,7 @@ body.day .v-conroy .cx-presence{border-color:rgba(28,111,184,.3)}
   margin-inline:calc(var(--pad) * -1);padding:6px var(--pad);background:transparent;transition:background-color var(--med),box-shadow var(--med)}
 .v-conroy .cx-bar.is-compact{background:var(--ink);box-shadow:0 1px 0 var(--line),0 16px 26px -22px rgba(0,0,0,.8)}
 .v-conroy .cx-bar__label{flex:1;min-width:0}
-.v-conroy .cx-bar__id{display:none;align-items:center;gap:10px;flex:1;min-width:0}
+.v-conroy .cx-bar__id{display:none;align-items:center;gap:8px;flex:1;min-width:0}
 .v-conroy .cx-bar.is-compact .cx-bar__id{display:flex;animation:cxIdIn .55s var(--spring) both}
 .v-conroy .cx-bar.is-compact .cx-bar__label{display:none}
 .v-conroy .cx-bar__who{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -55,7 +56,20 @@ body.day .v-conroy .cx-presence{border-color:rgba(28,111,184,.3)}
 .v-conroy .cx[data-presence="thinking"] .cx-bar__status,.v-conroy .cx[data-presence="speaking"] .cx-bar__status{color:var(--violet)}
 @keyframes cxIdIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
 .v-conroy .cx-usage{flex:none}
-@media (max-width:359px){.v-conroy .cx-bar.is-compact .cx-usage{display:none}}
+/* phones: the usage pill keeps its icon only once Conroy's face is in the bar (the words stay for screen readers) */
+@media (max-width:479px){
+  .v-conroy .cx-bar__label{display:none}
+  .v-conroy .cx-bar.is-compact .cx-usage{padding-inline:9px}
+  .v-conroy .cx-bar.is-compact .cx-usage__t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+.v-conroy .cx-bar:not(.is-compact) .cx-bar__label+.cx-usage{margin-left:0}
+.v-conroy .cx-bar:not(.is-compact) .cx-usage{margin-right:auto}
+/* "Conroy's Brain" in the bar: an icon on phones, the words from 768 (the small mark is the door once it shows) */
+.v-conroy .cx-bar__brain{flex:none;min-width:44px;padding:0 10px;gap:8px}
+.v-conroy .cx-bar__brain svg{width:20px;height:20px}
+.v-conroy .cx-bar__brain-t{display:none}
+@media (min-width:768px){.v-conroy .cx-bar__brain-t{display:inline}.v-conroy .cx-bar__brain{padding:0 14px}}
+@media (max-width:767px){.v-conroy .cx-bar.is-compact .cx-bar__brain{display:none}}
 .v-conroy .cx-usage.is-pop{animation:cxPop .6s var(--spring) both}
 
 /* the chat menu (role="menu") */
@@ -81,10 +95,12 @@ body.day .v-conroy .cx-menu-btn[aria-expanded="true"]{color:var(--gold-text)}
 .v-conroy .cx-day{display:flex;align-items:center;gap:14px;margin:4px 0 -6px;color:var(--muted);
   font:800 var(--eyebrow)/1.2 var(--font-body);letter-spacing:.26em;text-transform:uppercase;text-align:center}
 .v-conroy .cx-day::before,.v-conroy .cx-day::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong))}
+.v-conroy .cx-day>span{flex:none}
+.v-conroy .cx-day__sep{margin-inline:-6px}
 .v-conroy .cx-day::after{background:linear-gradient(270deg,transparent,var(--line-strong))}
 
-/* Tasha: warm gold-tinted bubbles on the right */
-.v-conroy .cx-msg--tasha{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:min(86%,540px)}
+/* the owner: warm gold-tinted bubbles on the right */
+.v-conroy .cx-msg--owner{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:min(86%,540px)}
 .v-conroy .cx-bubble{padding:12px 18px;border-radius:24px 24px 8px 24px;color:var(--text);font-size:var(--body);line-height:1.5;overflow-wrap:anywhere;
   background:linear-gradient(160deg,color-mix(in srgb,var(--gold) 21%,var(--char-3)) 0%,color-mix(in srgb,var(--gold) 8%,var(--char-2)) 100%);
   border:1px solid color-mix(in srgb,var(--gold) 34%,transparent);box-shadow:inset 0 1px 0 rgba(255,240,200,.08),0 14px 30px -18px rgba(0,0,0,.7)}
@@ -166,7 +182,7 @@ body.day .v-conroy .cx-draft__acts .is-done{color:var(--gold-text)}
 
 /* new messages rise in */
 .v-conroy .cx-msg.is-new{animation:cxRise .5s var(--ease) both}
-.v-conroy .cx-msg--tasha.is-new{transform-origin:100% 100%;animation:cxBubble .5s var(--spring) both}
+.v-conroy .cx-msg--owner.is-new{transform-origin:100% 100%;animation:cxBubble .5s var(--spring) both}
 @keyframes cxRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes cxBubble{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
 
@@ -259,16 +275,19 @@ body.day .cx-pv__list{background:var(--char-3)}
 .cx-copybox{padding:14px 16px;border-radius:14px;background:var(--char);border:1px solid var(--line);user-select:all;-webkit-user-select:all;line-height:1.5}
 .cx-sheet-p{color:var(--muted);line-height:1.55}
 
-/* ================================================================ THE ONE ORCHESTRATED MOMENT (after the launch)
-   Conroy wakes: the mark blooms in its orbit, the headline rises through its masks, the conversation staggers in. */
-.v-conroy .cx-hero__stage{transition:opacity .9s var(--ease),transform 1.25s var(--spring),filter .9s var(--ease)}
-.v-conroy .cx-hero .ambient{transition:opacity 1.4s var(--ease)}
-.v-conroy .cx-hero__eyebrow,.v-conroy .cx-hero__lede,.v-conroy .cx-side,.v-conroy .cx-bar{transition:opacity .7s var(--ease),transform .8s var(--ease)}
-.v-conroy .cx-hero__eyebrow{transition-delay:.12s}
-.v-conroy .cx-hero__lede{transition-delay:.42s}
-.v-conroy .cx-side,.v-conroy .cx-bar{transition-delay:.5s}
-.v-conroy .cx.is-in .cx-thread>li{transition:opacity .6s var(--ease),transform .7s var(--ease);transition-delay:calc(.55s + var(--i,0) * 40ms)}
-.v-conroy .cx-dock{transition:opacity .6s var(--ease) .35s,transform .8s var(--spring) .35s}
+/* ================================================================ THE ONE ORCHESTRATED MOMENT
+   Conroy wakes: the mark blooms in its orbit (a gold glint crosses the C), the headline rises, the conversation
+   follows. Fast (<= 420 ms, 30 ms stagger) and only hidden while the cinematic launch covers the screen (.is-pre). */
+.v-conroy .cx-hero__stage{transition:opacity .38s var(--ease),transform .42s var(--spring),filter .38s var(--ease)}
+.v-conroy .cx-hero .ambient{transition:opacity .42s var(--ease)}
+.v-conroy .cx-hero__eyebrow,.v-conroy .cx-hero__lede,.v-conroy .cx-side,.v-conroy .cx-bar,.v-conroy .cx-hint,.v-conroy .cx-remember{transition:opacity .36s var(--ease),transform .4s var(--ease)}
+.v-conroy .cx-hero__eyebrow{transition-delay:.04s}
+.v-conroy .cx-hero__lede,.v-conroy .cx-remember{transition-delay:.08s}
+.v-conroy .cx-side,.v-conroy .cx-bar{transition-delay:.1s}
+.v-conroy .cx.is-in .cx-thread>li{transition:opacity .36s var(--ease),transform .4s var(--ease);transition-delay:calc(.08s + var(--i,0) * 30ms)}
+.v-conroy .cx-dock{transition:opacity .36s var(--ease) .06s,transform .42s var(--spring) .06s}
+.v-conroy .cx.is-wake .cx-hero__stage{animation:cxWake .42s var(--spring) both}
+@keyframes cxWake{from{transform:scale(.94);filter:brightness(.8)}to{transform:none;filter:none}}
 .v-conroy .cx.is-pre .cx-hero__stage{opacity:0;transform:scale(.8);filter:blur(10px)}
 .v-conroy .cx.is-pre .cx-hero .ambient{opacity:0}
 .v-conroy .cx.is-pre .cx-hero__eyebrow,.v-conroy .cx.is-pre .cx-hero__lede,.v-conroy .cx.is-pre .cx-side{opacity:0;transform:translateY(14px)}
@@ -315,3 +334,100 @@ body.day .cx-pv__list{background:var(--char-3)}
 @media (min-width:1024px) and (max-height:820px){
   .v-conroy .cx-hero__lede{display:none}
 }
+
+/* ================================================================ THE BRAIN DOOR (CHANGES 10 / 10c)
+   The mark is a real button: tap → Conroy's Brain (idle, with a morph) or "What I'm processing" (while it works).
+   A gold counter sits on the C ring; a soft round focus ring hugs the C. */
+.v-conroy .cx-brain{position:relative;z-index:1;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:transform .32s var(--spring),filter .3s var(--ease)}
+.v-conroy .cx-brain conroy-mark{pointer-events:none}
+.v-conroy .cx-brain:hover{filter:brightness(1.08) saturate(1.06)}
+.v-conroy .cx-brain:active{transform:scale(.97)}
+.v-conroy .cx-brain:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ink),0 0 0 5.5px var(--focus),var(--glow-brain)}
+.v-conroy .cx-brain.is-opening{filter:brightness(1.3) saturate(1.15);transform:scale(1.04)}
+.v-conroy .cx-brain.is-pulse{animation:cxBrainPulse .9s var(--ease) both}
+@keyframes cxBrainPulse{0%{transform:none;filter:none}30%{transform:scale(1.07);filter:brightness(1.35) saturate(1.2)}100%{transform:none;filter:none}}
+.v-conroy .cx-brain.is-busy::after{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 0deg,var(--electric),var(--violet),transparent 70%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));
+  animation:spin 1.6s linear infinite;opacity:.8}
+.v-conroy .cx-brain--bar{width:44px;height:44px;flex:none}
+.v-conroy .cx-brain--bar.is-busy::after{inset:-1px}
+/* the counter on the C ring (top right of the mark) */
+.v-conroy .cx-count{position:absolute;top:6%;right:4%;z-index:2;display:grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:var(--radius-pill);
+  background:var(--metal);color:var(--on-gold);font:800 .875rem/1 var(--font-body);letter-spacing:.01em;
+  box-shadow:0 0 0 3px var(--ink),0 8px 18px -6px rgba(0,0,0,.6)}
+.v-conroy .cx-count[hidden]{display:none}
+.v-conroy .cx-count--sm{top:-5px;right:-8px;min-width:22px;height:22px;padding:0 6px;font-size:.8125rem;box-shadow:0 0 0 2px var(--ink)}
+.v-conroy .cx-count.is-tick{animation:cxTick .7s var(--spring) both}
+@keyframes cxTick{0%{transform:scale(1)}35%{transform:scale(1.35)}100%{transform:scale(1)}}
+/* the spark that travels from "Saved to Conroy's Brain" into the brain */
+.v-conroy .cx-spark{position:fixed;z-index:40;width:12px;height:12px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,var(--spark) 0 30%,var(--gold-hi) 55%,transparent 72%);box-shadow:0 0 16px 4px rgba(243,213,140,.55)}
+
+/* the first-few-times hint and the memory line */
+.v-conroy .cx-hint{display:inline-flex;align-items:center;gap:8px;margin-top:-4px;color:var(--gold-text);font:700 .875rem/1.35 var(--font-body)}
+.v-conroy .cx-hint[hidden]{display:none}
+.v-conroy .cx-hint svg{flex:none}
+.v-conroy .cx-remember{display:inline-flex;align-items:center;gap:8px;min-height:24px;color:var(--muted);font:600 .875rem/1.4 var(--font-body)}
+.v-conroy .cx-remember svg{flex:none;color:var(--electric)}
+body.day .v-conroy .cx-remember svg{color:var(--violet)}
+.v-conroy .cx.is-pre .cx-hint,.v-conroy .cx.is-pre .cx-remember{opacity:0;transform:translateY(10px)}
+
+/* Conroy's first message for a new business: "I'm here for you, Marcia." */
+.v-conroy .cx-hello{display:flex;flex-direction:column;gap:10px}
+.v-conroy .cx-hello__big{font:700 clamp(1.35rem,5.6vw,1.75rem)/1.15 var(--font-display);letter-spacing:.03em;text-transform:uppercase;
+  background:var(--metal);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--gold-text);padding-bottom:2px}
+body.day .v-conroy .cx-hello__big{background:none;-webkit-text-fill-color:currentColor;color:var(--gold-text)}
+.v-conroy .cx-hello__k{color:var(--muted);font-weight:700}
+.v-conroy p.cx-hello__k{margin-bottom:-4px}
+.v-conroy .cx-hello__list{display:flex;flex-direction:column;gap:8px}
+.v-conroy .cx-hello__list li strong{color:var(--text)}
+.v-conroy .cx-hello__why{display:block;color:var(--muted);font-size:.9375rem;line-height:1.45}
+
+/* "Saved to Conroy's Brain · section" + Undo, under a reply */
+.v-conroy .cx-mem{display:flex;align-items:center;gap:4px;align-self:flex-start;max-width:min(100%,420px);padding:4px 4px 4px 4px;border-radius:18px;
+  border:1px solid var(--gold-line);background:color-mix(in srgb,var(--gold) 7%,transparent)}
+.v-conroy .cx-mem__link{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-height:44px;min-width:0;padding:4px 8px 4px 4px;border-radius:14px;color:var(--text);text-decoration:none}
+.v-conroy .cx-mem__i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:12px;background:var(--metal);color:var(--on-gold)}
+.v-conroy .cx-mem__txt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.v-conroy .cx-mem__t{font:700 .9375rem/1.3 var(--font-body)}
+.v-conroy .cx-mem__link:hover .cx-mem__t{text-decoration:underline;text-underline-offset:3px}
+.v-conroy .cx-mem__sec{color:var(--gold-text);font:600 .8125rem/1.3 var(--font-body)}
+.v-conroy .cx-mem__undo{flex:none;min-height:44px;padding:0 14px}
+.v-conroy .cx-mem--off{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-color:var(--line-strong);background:none;color:var(--muted);font:700 .875rem/1.3 var(--font-body)}
+.v-conroy .cx-mem.is-pop{animation:cxPop .56s var(--spring) both}
+@media (min-width:640px){.v-conroy .cx-msg--conroy>.cx-msg__body>.cx-mem{margin-left:0}}
+
+/* the morph into #brain and the "What I'm processing" timeline (.cx-proc, .cx-step) are shared with #brain: css/components.css */
+
+/* ================================================================ PAST CONVERSATIONS (sheet) */
+.cx-past{display:flex;flex-direction:column;gap:14px}
+.cx-past__search .input{background:var(--char)}
+body.day .cx-past__search .input{background:var(--char-3)}
+.cx-past__results{display:flex;flex-direction:column;gap:10px}
+.cx-past__count{color:var(--muted);font:700 .875rem/1.3 var(--font-body)}
+.cx-past__none{color:var(--muted);line-height:1.55;padding:8px 2px}
+.cx-past__row{width:100%;text-align:left}
+.cx-past__row .icon-tile{color:var(--electric)}
+.cx-past__rt{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+.cx-past__rs{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;white-space:normal}
+.cx-past__now{display:inline-flex;align-items:center;min-height:22px;padding:0 9px;border-radius:var(--radius-pill);border:1px solid var(--gold-line);background:var(--gold-soft);color:var(--gold-text);font-weight:800;font-size:.8125rem}
+.cx-past__back{align-self:flex-start;margin-left:-8px}
+.cx-past__title{font:800 1.125rem/1.35 var(--font-body);color:var(--text);overflow-wrap:anywhere}
+.cx-past__meta{margin-top:-8px;color:var(--muted);font-size:.875rem}
+.cx-past__msgs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.cx-past__m{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:var(--char)}
+body.day .cx-past__m{background:var(--char-3)}
+.cx-past__m--owner{margin-left:clamp(16px,8%,48px);border-color:color-mix(in srgb,var(--gold) 30%,transparent);background:color-mix(in srgb,var(--gold) 9%,var(--char))}
+.cx-past__who{color:var(--muted);font:700 .8125rem/1.3 var(--font-body)}
+.cx-past__m--owner .cx-past__who span{color:var(--gold-text)}
+.cx-past__m--conroy .cx-past__who span{color:var(--electric)}
+body.day .cx-past__m--conroy .cx-past__who span{color:var(--violet)}
+.cx-past__text{line-height:1.5;overflow-wrap:anywhere;white-space:pre-line}
+.cx-past__dl{display:flex;flex-wrap:wrap;gap:10px}
+.cx-past__dl .btn{flex:1 1 160px}
+.cx-past__note{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.875rem;line-height:1.4}
+.cx-past__note svg{flex:none;color:var(--gold-text)}
+/* right to left: the arrows point the way the page reads */
+[dir="rtl"] .cx-proc-sheet .sheet__foot .btn svg:last-child,[dir="rtl"] .cx-past__back svg{scale:-1 1}

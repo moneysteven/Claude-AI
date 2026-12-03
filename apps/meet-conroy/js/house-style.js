@@ -43,6 +43,8 @@ const plain = s => String(s || '').replace(/^#+\s*/gm, '').replace(/\*\*/g, '').
 /** A block's words without its heading line (for prompts). */
 const block = k => plain(String(BLOCKS[k] || '').replace(/^##[^\n]*\n/, ''));
 const oneLine = s => plain(s).replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ');
+/** The person's words as one sentence: one line, without their own closing . ! ? (we add the full stop). */
+const sentence = s => oneLine(s).trim().replace(/[\s.!?…]+$/, '');
 
 /* ------------------------------------------------------------------ the business's palette (brand + deep + light + gold) */
 export const GOLD = '#E2B85E';
@@ -69,7 +71,7 @@ function paletteLine(biz) {
 /** Image model prompt. opts: { aspect: '4:5'|'9:16'|'1:1'|'16:9', text?: 'exact words to show', purpose?: 'promo'|'product'|'cover'|'portrait' } */
 export function imagePrompt(userText, biz = activeBusiness(), { aspect = '4:5', text = '', purpose = 'promo' } = {}) {
   const prompt = [
-    `${oneLine(userText)}.`,
+    `${sentence(userText)}.`,
     bizLine(biz),
     `A premium ${purpose} image. ${oneLine(block('image'))}`,
     paletteLine(biz),
@@ -81,18 +83,18 @@ export function imagePrompt(userText, biz = activeBusiness(), { aspect = '4:5', 
 }
 /** Video model prompt. opts: { aspect: '9:16', seconds: 8 } */
 export function videoPrompt(userText, biz = activeBusiness(), { aspect = '9:16', seconds = 8 } = {}) {
-  const prompt = [`${oneLine(userText)}.`, bizLine(biz), oneLine(block('video')), paletteLine(biz),
+  const prompt = [`${sentence(userText)}.`, bizLine(biz), oneLine(block('video')), paletteLine(biz),
     'Caribbean authenticity: real people and places, never touristy.', `${seconds} seconds, aspect ratio ${aspect}.`].join(' ');
   return { prompt, negative: oneLine(block('video-avoid')), aspect, seconds };
 }
 /** 3D model prompt. */
 export function model3DPrompt(userText, biz = activeBusiness(), { style = 'realistic' } = {}) {
-  const prompt = [`${oneLine(userText)}.`, bizLine(biz), oneLine(block('3d')), paletteLine(biz), style !== 'realistic' ? `Style: ${style}.` : ''].filter(Boolean).join(' ');
+  const prompt = [`${sentence(userText)}.`, bizLine(biz), oneLine(block('3d')), paletteLine(biz), style !== 'realistic' ? `Style: ${style}.` : ''].filter(Boolean).join(' ');
   return { prompt, negative: oneLine(block('3d-avoid')) };
 }
 /** Instructions for editing the person's own clip. opts: { seconds: 20, aspect: '9:16' } */
 export function clipPrompt(userText, biz = activeBusiness(), { seconds = 20, aspect = '9:16' } = {}) {
-  const prompt = [`${oneLine(userText)}.`, bizLine(biz), oneLine(block('clip')), paletteLine(biz), `Target about ${seconds} seconds, ${aspect}.`].join(' ');
+  const prompt = [`${sentence(userText)}.`, bizLine(biz), oneLine(block('clip')), paletteLine(biz), `Target about ${seconds} seconds, ${aspect}.`].join(' ');
   return { prompt, negative: oneLine(block('video-avoid')) };
 }
 

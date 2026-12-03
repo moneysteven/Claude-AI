@@ -1,12 +1,16 @@
-/* #tools · the free business tools. Owned by the tools builder. Every rule is scoped under .v-tools (sheets: .tls).
+/* #tools · the six business tools. Owned by the tools builder. Every rule is scoped under .v-tools (sheets: .tls).
    Six tiles, each a lit little stage with a living artwork (the toolkit assembles once), what it downloads as,
-   and a Download. Phones: a 2-up bento; tablets and computers: 3-up. */
+   and a Download. The card and QR tiles show the business's real card and real code. Phones: a 2-up bento;
+   tablets and computers: 3-up. */
 
 /* bottom room for the floating Talk-to-Conroy mic comes from the shell (html.has-fab raises --tabbar-space) */
 
 /* ---------------------------------------------------------------- hero */
 .v-tools .tl-hero{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:12px;container-type:inline-size;
   padding:clamp(10px,3vw,30px) 0 clamp(22px,3.6vw,38px)}
+.v-tools .tl-hero__eyes{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-width:0}
+.v-tools .tl-hero__eyes .eyebrow{margin:0}
+.v-tools .tl-for{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .v-tools .tl-hero__glow{position:absolute;z-index:-1;top:calc(-1 * (var(--topbar-h) + 8px));left:calc(var(--pad) * -1);right:calc(var(--pad) * -1);height:560px;pointer-events:none;overflow:hidden}
 .v-tools .tl-hero__glow .ambient{inset:0 -10% auto;height:100%}
 .v-tools .tl-title{--em:6.6;--hmax:4.6rem;font-size:min(var(--hmax),calc(100cqi / var(--em)));line-height:1.02;white-space:nowrap}
@@ -90,7 +94,7 @@ body.day .v-tools .tl__go{color:var(--gold-text)}
 .v-tools .tl__body{display:flex;flex:1;flex-direction:column;gap:5px;padding:14px 12px 10px 14px}
 .v-tools .tl__title{font:800 1.0625rem/1.2 var(--font-body);letter-spacing:-.01em}
 .v-tools .tl__desc{font-size:var(--small);line-height:1.4;color:var(--muted)}
-.v-tools .tl__foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px}
+.v-tools .tl__foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:50px;margin-top:auto;padding-top:6px}
 .v-tools .tl__fmts{min-width:0;font:800 .8125rem/1.25 var(--font-body);letter-spacing:.03em;color:var(--gold-text)}
 @media (min-width:768px){.v-tools .tl__fmts{letter-spacing:.08em}}
 .v-tools .tl__dl{position:relative;z-index:2;flex:none}
@@ -125,6 +129,15 @@ body.day .v-tools .tl__go{color:var(--gold-text)}
 .v-tools .tl:hover .ta-card__sheet--back{transform:translate3d(13%,-15%,0) rotate(13deg)}
 .v-tools .tl:hover .ta-card__sheet--front{transform:translate3d(-7%,9%,0) rotate(-7deg)}
 
+/* the real card (rendered from #card) sits on the front sheet */
+.v-tools .ta-card__img{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover;display:block}
+.v-tools .ta-card.has-img .ta-card__sheet--front{padding:0;background:var(--c1)}
+.v-tools .ta-card.has-img .ta-card__sheet--front::before,.v-tools .ta-card.has-img .ta-card__mono,.v-tools .ta-card.has-img .ta-card__name,
+.v-tools .ta-card.has-img .ta-card__line{display:none}
+.v-tools .ta-card.has-img .ta-card__sheet--front{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 18px 34px -14px rgba(0,0,0,.8)}
+.v-tools .ta-card__sheet--front .ta-card__img{animation:taFade .5s var(--ease) both}
+@keyframes taFade{from{opacity:0}to{opacity:1}}
+
 /* client list: rows slide in */
 .v-tools .ta-list{display:flex;flex-direction:column;gap:2.6cqi;width:78%}
 .v-tools .ta-list__row{display:flex;align-items:center;gap:4cqi;padding:1.8cqi 3.4cqi 1.8cqi 2.2cqi;border-radius:4cqi;background:var(--char);border:1px solid var(--line);
@@ -137,6 +150,12 @@ body.day .v-tools .ta-list__av{color:var(--gold-text)}
 .v-tools .ta-list__bars{flex:1;display:flex;flex-direction:column;gap:1.6cqi}
 .v-tools .ta-list__bars span{display:block;height:max(3px,1.7cqi);border-radius:4px;background:var(--text);opacity:.55;width:80%}
 .v-tools .ta-list__bars span+span{width:52%;opacity:.25}
+.v-tools .ta-list__row.is-ghost{background:transparent;border-style:dashed;border-color:var(--gold-line);box-shadow:none}
+body.day .v-tools .ta-list__row.is-ghost{background:transparent}
+.v-tools .ta-list__row.is-ghost .ta-list__av{color:var(--gold-text);background:transparent}
+.v-tools .ta-list__row.is-ghost .ta-list__av svg{width:max(12px,5cqi);height:max(12px,5cqi)}
+.v-tools .ta-list__row.is-ghost .ta-list__bars span{opacity:.16}
+.v-tools .ta-list__row.is-ghost .ta-list__bars span+span{opacity:.08}
 .v-tools .ta-list__n{font:800 max(13px,4.6cqi)/1 var(--font-body);color:var(--gold-text);font-variant-numeric:tabular-nums}
 
 /* invoice: a sheet of paper rises */
@@ -153,6 +172,8 @@ body.day .v-tools .ta-list__av{color:var(--gold-text)}
 .v-tools .ta-paper__row span:last-child{width:20%}
 .v-tools .ta-paper__row--s span:first-child{width:38%}
 .v-tools .ta-paper__total{margin-top:auto;padding-top:2.4cqi;border-top:1.5px solid #E2B85E;text-align:right;font:800 max(13px,5.4cqi)/1 var(--font-body);letter-spacing:-.01em}
+.v-tools .ta-paper__new{display:inline-block;padding:.5cqi 2.4cqi;border-radius:99px;font:800 max(12px,4.2cqi)/1.3 var(--font-body);letter-spacing:.06em;
+  text-transform:uppercase;color:#7A5226;background:rgba(226,184,94,.22)}
 .v-tools .tl:hover .ta-paper{transform:translate3d(16%,8%,0) rotate(-2deg)}
 
 /* expense & sales: bars grow */
@@ -162,6 +183,7 @@ body.day .v-tools .ta-list__av{color:var(--gold-text)}
   transition:transform .9s cubic-bezier(.3,1.2,.45,1);transition-delay:calc(.3s + var(--r) * 45ms)}
 .v-tools .ta-bars__in{background:linear-gradient(180deg,#F3D58C,#E2B85E 45%,#9C6B34);box-shadow:0 0 14px -2px rgba(226,184,94,.55)}
 .v-tools .ta-bars__out{background:var(--char-3);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.v-tools .ta-bars__day.is-ghost .ta-bars__in{width:62%;background:transparent;box-shadow:none;border:1.5px dashed var(--gold-line);border-bottom:0}
 
 /* daily target: the C-ring sweeps */
 .v-tools .ta-ring .ring{width:clamp(96px,38cqi,168px)}
@@ -173,7 +195,8 @@ body.day .v-tools .ta-list__av{color:var(--gold-text)}
 .v-tools .ta-qr{position:relative;width:min(46%,150px);aspect-ratio:1;padding:6%}
 .v-tools .ta-qr__plate{display:block;width:100%;height:100%;padding:9%;border-radius:12%;background:#fff;box-shadow:0 16px 32px -14px rgba(0,0,0,.75),0 0 30px -8px rgba(226,184,94,.45)}
 .v-tools .ta-qr__code{display:block;width:100%;height:100%;transition:clip-path 1s cubic-bezier(.45,0,.2,1) .35s}
-.v-tools .ta-qr__code svg{display:block;width:100%;height:100%}
+.v-tools .ta-qr__code svg,.v-tools .ta-qr__code img{display:block;width:100%;height:100%}
+.v-tools .ta-qr.is-art .ta-qr__plate{padding:0;background:transparent;border-radius:10%;overflow:hidden}
 .v-tools .ta-qr__c{position:absolute;width:24%;aspect-ratio:1;border:2.5px solid var(--gold-hi);filter:drop-shadow(0 0 6px rgba(226,184,94,.6))}
 body.day .v-tools .ta-qr__c{border-color:var(--gold-text);filter:none}
 .v-tools .ta-qr__c--tl{left:0;top:0;border-right:0;border-bottom:0;border-top-left-radius:12px}
@@ -208,6 +231,7 @@ body.day .v-tools .ta-qr__c{border-color:var(--gold-text);filter:none}
 
 /* ---------------------------------------------------------------- the quick-tool sheets (live in #sheet-root) */
 .tls .tls__lede{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;color:var(--muted)}
+.tls .tls__lede--text{display:block;margin:0}
 .tls .tls__list{flex-shrink:0}
 .tls .tls__row{min-height:66px}
 .tls .tls__av{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;font:800 .9375rem/1 var(--font-display);color:var(--gold-hi);
@@ -232,3 +256,28 @@ body.day .tls .tls__sum{background:var(--char-3)}
 .tls .tls__facts li{display:flex;align-items:center;gap:8px}
 .tls .tls__facts svg{color:var(--gold-text)}
 .tls .tls__facts strong{color:var(--text)}
+
+/* a business's own client list, log and target: add forms, rows with Remove, empty states */
+.tls .tls__stack{display:flex;flex-direction:column;gap:18px;min-width:0}
+.tls .tls__add{display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:18px;background:var(--char);border:1px solid var(--line)}
+body.day .tls .tls__add{background:var(--char-3)}
+.tls .tls__addgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:560px){.tls .tls__addgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tls .tls__wide{grid-column:1/-1}}
+.tls .tls__addgrid .label .muted{font-weight:600}
+.tls .tls__type{align-self:stretch}
+.tls .tls__type>button{display:inline-flex;align-items:center;justify-content:center}
+.tls .tls__err{margin:0;color:var(--warn);font-weight:700;font-size:var(--small)}
+.tls .tls__addbtn{align-self:flex-start;min-height:44px}
+.tls .tls__addbtn svg{width:20px;height:20px}
+.tls .tls__row2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.tls .tls__add .hint{margin:0}
+.tls .tls__rm{flex:none;color:var(--muted)}
+.tls .tls__rm:hover{color:var(--text)}
+.tls .tls__rm svg{width:20px;height:20px}
+.tls .tls__row .list-row__trail+.tls__rm{margin-inline-start:-6px}
+.tls .tls__empty{display:flex;align-items:flex-start;gap:14px;padding:18px;border-radius:18px;border:1.5px dashed var(--gold-line);color:var(--muted);line-height:1.5}
+.tls .tls__empty svg{flex:none;width:28px;height:28px;color:var(--gold-text)}
+.tls .tls__empty p{margin:0}
+.tls .tls__empty strong{display:block;margin-bottom:2px;color:var(--text)}
+@media (prefers-reduced-motion:no-preference){.tls .tls__row.is-new{animation:tlsIn .45s var(--ease) both}}
+@keyframes tlsIn{from{opacity:0;transform:translate3d(0,-6px,0)}to{opacity:1;transform:none}}

@@ -12,12 +12,13 @@
 //
 // Exports used by Account (js/views/account.js): person(), profileRecord(), businessZip().
 import { loadJSZip, fetchBlob, csv, fmtBytes, slug } from '../downloads.js';
-import { dlButton, bindDownload } from '../ui.js';
+import { dlButton, bindDownload, fitDisplay } from '../ui.js';
 import { listMade, getMadeBlob } from '../made.js';
 import * as business from '../business.js';
 import { getGround, groundHex } from '../ground.js';
 import { getLang, langInfo, t } from '../i18n.js';
 import { isEnabled as unlockOn } from '../unlock.js';
+import * as brain from '../brain.js';
 import { DEMO as DEMO_DATA, jaToday } from '../data.js';
 
 export const meta = { title: 'Download all my data' };
@@ -58,24 +59,9 @@ export function profileRecord(p) {
     createdAt: p.createdAt || null, id: p.id, ...(p.sample ? { sample: true, note: 'The built-in sample business. Its details are made up.' } : {}),
   };
 }
-/**
- * Size a caps display title so its longest line fills (never overflows) its box: sets --em (line width in em).
- * Like ui.fitDisplay, but it measures the lines in CAPITALS (the CSS shows them uppercase), so nothing clips.
- */
-export function fitCaps(h) {
-  if (!h) return;
-  const run = () => {
-    const lines = [...h.querySelectorAll('.mask > span')].map(s => s.textContent.trim().toLocaleUpperCase());
-    if (!lines.length) return;
-    const cs = getComputedStyle(h), cv = document.createElement('canvas').getContext('2d');
-    cv.font = `${cs.fontWeight} 100px ${cs.fontFamily}`;
-    const track = (parseFloat(cs.letterSpacing) || 0) / (parseFloat(cs.fontSize) || 1);
-    const em = Math.max(...lines.map(t => cv.measureText(t).width / 100 + track * t.length));
-    if (em > 1) h.style.setProperty('--em', (em * 1.04).toFixed(3));
-  };
-  run();
-  document.fonts?.load('800 40px Cinzel').then(run).catch(() => {});
-}
+/** Size a caps display title so its longest line fills its box. ui.fitDisplay now measures caps headlines in
+ *  CAPITALS (as the CSS shows them), so this is the shared helper under its old name (Account imports it). */
+export const fitCaps = fitDisplay;
 /** What was made for one business (records), oldest first so the folders read in order. */
 const madeFor = id => listMade(id).reverse();
 /** Put made files into a JSZip folder. → { added, missing: [records whose file is no longer on this device] } */
@@ -115,11 +101,14 @@ export async function businessZip(p, progress) {
     onFile: (i, n) => progress?.(0.08 + 0.7 * (i / Math.max(1, n)), `Packing ${i + 1} of ${n}…`),
   });
   top.file('profile.json', json({ ...profileRecord(p), made: madeIndex(recs, missing) }));
+  let mem = 0;
+  try { mem = brain.count(p.id); if (mem) top.file('conroys-brain.md', brain.exportMarkdown(p.id, p.name)); } catch (e) { mem = 0; }
   top.file('README.txt', [
     `MEET CONROY · ${p.name.toUpperCase()}`, '',
     `Saved ${jaToday()} (Jamaica time), before this business was removed from Meet Conroy.`, '',
     'profile.json   The business profile and what Conroy understood about it.',
     `made/          ${added ? `${added} ${added === 1 ? 'thing' : 'things'} you made for it on this device.` : 'Nothing was made for it on this device yet.'}`,
+    ...(mem ? [`conroys-brain.md   What Conroy remembers about it (${mem} ${mem === 1 ? 'thing' : 'things'}).`] : []),
     ...(missing.length ? ['', `${missing.length} older ${missing.length === 1 ? 'item is' : 'items are'} listed in profile.json but no longer on this device.`] : []),
     ...(p.sample ? ['', 'This is the built-in SAMPLE business. Its details are made up.',
       "Its demo week (notes, invoices, clients and more) comes with Download all my data, in Account."] : []),
@@ -444,6 +433,9 @@ export async function mount(root, ctx) {
       ...all.map(p => `  ${pad(folderOf.get(p.id).replace('businesses/', '') + '/', 26)}${p.name}${p.sample ? ' (SAMPLE)' : ''}`),
       `  ${pad('<business>/profile.json', 26)}The business profile and Conroy's plan for it.`,
       `  ${pad('<business>/made/', 26)}What you made for it on this device: images, documents, cards, QR codes and more.`,
+      `  ${pad('<business>/conroys-brain.md', 26)}What Conroy remembers about it (Conroy's Brain).`,
+      `  ${pad('<business>/auto-post/', 26)}Your own Auto Post posts and drafts, if any.`,
+      `  ${pad('<business>/notes/', 26)}Your Smart Notes in full, if any.`,
       ...(S ? ['',
         'THE SAMPLE SALON',
         `${S.name} is the built-in sample business. Its folder also holds its demo week:`,
@@ -458,7 +450,22 @@ export async function mount(root, ctx) {
       '[Owner to fill in: export link lifetime]', '',
     ].join('\r\n'));
     add('account', 'account.json', json(accountRecord()));
-    all.forEach(p => add('businesses', `${folderOf.get(p.id)}/profile.json`, json(profileRecord(p))));
+    all.forEach(p => {
+      const F = folderOf.get(p.id);
+      add('businesses', `${F}/profile.json`, json(profileRecord(p)));
+      // what Conroy remembers about it (Conroy's Brain), as Markdown
+      try { if (brain.count(p.id)) add('businesses', `${F}/conroys-brain.md`, brain.exportMarkdown(p.id, p.name)); } catch (e) {}
+      // its own Auto Post posts and drafts (the sample salon's demo week is added below)
+      const posts = (ui.store.get(p.sample ? 'autopost-mine' : `autopost-mine-${p.id}`, []) || []).filter(x => x && typeof x.caption === 'string');
+      if (posts.length) {
+        add('businesses', `${F}/auto-post/my-posts.csv`, csv(posts.map(x => ({ Date: x.date || '', Time: x.time || '', Platform: x.platform || '', Status: x.status || 'draft', Caption: x.caption }))));
+        add('businesses', `${F}/auto-post/my-captions.txt`, posts.map(x => `${x.status === 'draft' || !x.date ? 'DRAFT' : `${data.fmtDate(x.date)} ${data.fmtTime(x.time)}`} · ${x.platform || ''}\r\n${x.caption}`).join('\r\n\r\n') + '\r\n');
+      }
+      // its Smart Notes in full (each one is also in made/notes as Markdown)
+      const notes = (ui.store.get(`notes-mine-${p.id}`, []) || []).filter(n => n && typeof n.text === 'string');
+      if (notes.length) add('businesses', `${F}/notes/my-notes.json`, json(notes.map(n => ({ title: n.title || '', made: n.made || null, edited: n.edited || null,
+        text: n.text, summary: Array.isArray(n.summary) ? n.summary : [], todo: Array.isArray(n.todo) ? n.todo : [], summarisedBy: n.by === 'ai' ? 'Conroy (AI)' : 'Conroy (on this device)' }))));
+    });
     if (!S) return out;
 
     // the sample salon's demo week (only while it is in the list)

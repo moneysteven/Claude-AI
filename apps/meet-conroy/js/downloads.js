@@ -10,7 +10,9 @@
 //   - Real app: a Blob + <a download>. On iPhone, the share sheet (navigator.share({files})) when available,
 //     so people can pick Save to Files or Photos. Android and computers get a normal download.
 // Generators (all lazy, nothing loads until first use): makePDF, makeZip, csv, vcard, qrSVG, qrPNG.
-// Downloading never touches plan usage.
+// makePDF draws every document in the house document style from docStyle(business) (CHANGES §6); docTheme() gives
+// the same colours to HTML previews so a preview matches its PDF. Downloading never touches plan usage.
+import { parseHex, normHex, contrast, textOn, mix } from './color.js';
 
 const VENDOR = {
   jspdf: new URL('../vendor/jspdf.umd.min.js', import.meta.url).href,
@@ -227,151 +229,528 @@ export async function makeZip(files, { onProgress } = {}) {
     meta => onProgress && onProgress(meta.percent / 100));
 }
 
-/* ------------------------------------------------------------------ PDF */
-let emblemData = null;
-/** The emblem as a small JPEG data URL for PDF headers (~6 KB instead of a 100 KB PNG). */
-async function emblemDataURL() {
-  if (emblemData != null) return emblemData;
-  try {
-    const img = new Image(); img.src = new URL('../assets/brand/emblem-256.webp', import.meta.url).href; await img.decode();
-    const c = document.createElement('canvas'); c.width = c.height = 160;
-    const g = c.getContext('2d'); g.fillStyle = '#0C0D13'; g.fillRect(0, 0, 160, 160); g.drawImage(img, 0, 0, 160, 160);
-    emblemData = c.toDataURL('image/jpeg', .9);
-  } catch (e) { emblemData = ''; }
-  return emblemData;
+/* ------------------------------------------------------------------ PDF: the premium document style (CHANGES §6) */
+// Every PDF the app makes (invoices, quotes, reports, health checks, chat transcripts, notes, targets) comes out of
+// makePDF() in one house style taken from docStyle(business) (js/house-style.js, "Documents" in content/house-style.md):
+// a brand-colour header band with the business name, a strong type scale, airy tables with hairlines (no zebra), a
+// highlighted total card, a payment box, page numbers and a quiet footer. Multi-page safe: tables repeat their header,
+// long rows and paragraphs flow on to the next page, cards never split.
+// Text uses the PDF standard fonts (Helvetica, Times): WinAnsi only, so other scripts are reduced to their Latin base
+// letters by pdfSafe() rather than printing garbage.
+
+const WIN_EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ');
+const winAnsi = s => { for (const ch of String(s)) { const c = ch.codePointAt(0); if (!(c === 10 || c === 13 || c === 9 || (c >= 32 && c < 127) || (c >= 160 && c < 256) || WIN_EXTRA.has(ch))) return false; } return true; };
+/** Text the PDF standard fonts can print: accents kept (é, ñ), other marks dropped (ş → s), anything else → '?'. */
+export function pdfSafe(s) {
+  const str = String(s ?? '');
+  if (winAnsi(str)) return str;
+  let out = '';
+  for (const ch of str) {
+    if (winAnsi(ch)) { out += ch; continue; }
+    if (/[ -​  　]/.test(ch)) { out += ' '; continue; }
+    if (ch === '−' || ch === '‐' || ch === '‑') { out += '-'; continue; }
+    if (ch === '→') { out += '->'; continue; }
+    if (ch === '✓' || ch === '✔') { out += '•'; continue; }
+    const base = ch.normalize('NFKD').replace(/[̀-ͯ᪰-᫿᷀-᷿]/g, '');
+    out += base && winAnsi(base) ? base : (ch.normalize('NFC') === ch && /\p{L}|\p{N}/u.test(ch) ? '?' : '');
+  }
+  return out;
 }
-const INK = [12, 13, 19], GOLD = [184, 134, 64], GOLD_HI = [226, 184, 94], TEXT = [22, 21, 28], MUTED = [92, 88, 106], LINE = [226, 221, 210];
+
+const rgb = hex => parseHex(hex) || [0, 0, 0];
+const near = (a, b, min) => contrast(a, b) < min;
+const rgbDist = (a, b) => { const x = parseHex(a), y = parseHex(b); return x && y ? Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) : 999; };
+/**
+ * The final colours a document uses, from docStyle(business). The invoice preview (HTML) reads the same object, so
+ * the screen and the PDF match exactly.
+ *   docTheme(docStyle(biz)) → { band, onBand, onBandSoft, rule, soft, light, accent, ink, muted, line, lineStrong, paper, gold, goldText, goldSoft }
+ */
+export function docTheme(style) {
+  const c = style.colors;
+  let band = near(c.brand, '#FFFFFF', 1.3) ? c.brandDeep : c.brand;       // a near-white brand would vanish on paper
+  // AA for the words on the band: deepen a mid-tone brand a little until white words read at 4.5:1
+  for (let i = 0; i < 12 && Math.max(contrast(band, '#16151C'), contrast(band, '#F5F3EE')) < 4.5; i++) band = mix(band, '#000000', .07);
+  const onBand = textOn(band);
+  const dark = onBand === '#16151C';
+  const metal = rgbDist(band, '#E2B85E') < 48;                               // a gold brand gets the app's own metal
+  // the band's light: never lowers the contrast of its words (dark words: lighter on the left; light words: deeper on the right)
+  const sheen = metal ? ['#F3D58C', band, '#C9974F'] : dark ? [mix(band, '#FFFFFF', .16), band, band] : [band, band, mix(band, '#000000', .16)];
+  let onBandSoft = onBand;                                                   // the quieter words on the band, still AA everywhere on it
+  for (const t of [.34, .28, .22, .16, .1, .05]) { const cand = mix(onBand, band, t); if (sheen.every(s => contrast(cand, s) >= 4.5)) { onBandSoft = cand; break; } }
+  return {
+    band, onBand, onBandSoft, sheen,
+    rule: near(band, c.gold, 1.7) ? '#8A5F2E' : c.gold,                      // the gold hairline under the band
+    soft: c.brandSoft, light: c.brandLight, accent: c.accentText,
+    ink: c.ink, muted: c.muted, line: c.line, lineStrong: '#CFC9BE', paper: c.paper,
+    gold: c.gold, goldText: c.goldText, goldSoft: '#FBF3E0',
+  };
+}
 
 /**
  * A branded PDF (A4 by default) from simple blocks. Returns a Blob.
  * spec = {
  *   title, eyebrow?, subtitle?, meta?: ['Sample data', 'Week of 30 Nov'],
+ *   business?: profile (default: the active business) · accent?: '#hex' (instead of the brand colour)
+ *   kind?: 'Invoice' (band label, default eyebrow) · docNo?: 'INV-0042' · date?: '2 Dec 2026' (band, right)
+ *   from?: ['Shop 4, Half Way Tree', '876-555-0142'] (band, under the business name; default from the profile)
+ *   status?: { label: 'Paid', tone: 'success'|'warn'|'danger'|'neutral'|'brand' } (a badge beside the title)
  *   blocks: [
- *     { h: 'Heading' } | { p: 'Paragraph' } | { list: ['a','b'] } | { ol: ['first','second'] } |
- *     { kv: [['Subtotal','J$9,000'], ...], strong?: true } |
- *     { table: { head: ['Item','Qty','Price'], rows: [[...]], align: ['left','right','right'], widths?: [3,1,1] } } |
- *     { note: 'Boxed note' } | { rank: 1, title: 'Bottleneck', body: 'Evidence…', items?: [] } | { space: 12 } | { image: dataURL, w, h }
+ *     { h: 'Heading' } | { p: 'Paragraph', muted?, size? } | { list: ['a','b'] } | { ol: ['first','second'] } |
+ *     { kv: [['Subtotal','J$9,000'], ...], strong?: true }      (strong: the last row becomes the highlighted total card) |
+ *     { table: { head: ['Item','Qty','Price'], rows: [[...]], align: ['left','right','right'], widths?: [3,1,1], bold?: [index] } } |
+ *     { note: 'Boxed note', title? } | { rank: 1, title: 'Bottleneck', body: 'Evidence…', items?: [], tag? } | { space: 12 } |
+ *     { image: dataURL, w, h, fmt? } |
+ *     { parties: [{ k: 'Bill to', v: 'Simone W.', s: '876-555-0103' }, { k: 'Issued', v: '2 Dec 2026' }] } |
+ *     { summary: { rows: [['Subtotal','J$9,000']], total: { label: 'Total due', value: 'J$9,000', sub: 'Due 9 Dec' },
+ *                  payment?: { title: 'How to pay', lines: [['Pay by','Cash or bank transfer']], text? } } } |
+ *     { stats: [{ k: 'Overall', v: '72', s: 'out of 100', hi?: true }] } |
+ *     { bars: [{ label: 'Money', value: .78, right: '78', word: 'Good' }] } |
+ *     { score: { value: 72, of: 100, label: 'Your score', verdict: 'Good, with room to grow', note, facts: [['Strongest','Customers 81']] } }
  *   ],
- *   footer?: 'Made on your phone with Meet Conroy', sample?: true (adds "Sample data" to the footer), format?: 'a4'|'letter'
+ *   footer?: 'Made on your phone with Meet Conroy', sample?: boolean (default: the business is the sample), format?: 'a4'|'letter'
  * }
  */
-export async function makePDF(spec) {
-  const jsPDF = await loadJsPDF();
+export async function makePDF(spec = {}) {
+  const [jsPDF, hs, bizMod, i18n] = await Promise.all([
+    loadJsPDF(), import('./house-style.js'), import('./business.js'), import('./i18n.js').catch(() => null)]);
   const doc = new jsPDF({ unit: 'pt', format: spec.format || 'a4', compress: true });
-  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 48, CW = W - M * 2;
-  const logo = await emblemDataURL();
+  const biz = spec.business || bizMod.active();
+  const accent = normHex(spec.accent);
+  const style = hs.docStyle(accent ? { ...biz, colors: { ...(biz.colors || {}), brand: accent } } : biz);
+  const T = docTheme(style), PT = style.type.pt;
+  const sample = spec.sample != null ? !!spec.sample : !!biz.sample;
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  const M = Math.round(style.space.mm.margin * 2.8346), CW = W - M * 2;
+  const BAND = 108, TOP2 = 64, LIMIT = H - 66, USABLE = LIMIT - TOP2;
+  const bizName = pdfSafe(biz.blank ? 'Meet Conroy' : (biz.name || 'Meet Conroy'));
+  // labels the app adds go through the dictionary when the translation prints in these fonts
+  const tr = s => { try { const out = i18n ? i18n.t(s) : s; return winAnsi(out) ? out : s; } catch (e) { return s; } };
+  const txt = s => pdfSafe(s);
   let y = 0;
-  // jsPDF's align:'right' ignores charSpace, so letter-spaced right-aligned text would run past the margin
-  const spacedRight = (t, x, yy, cs) => doc.text(t, x - doc.getTextWidth(t) - cs * (t.length - 1), yy, { charSpace: cs });
 
-  const header = (first) => {
-    doc.setFillColor(...INK); doc.rect(0, 0, W, first ? 118 : 46, 'F');
-    doc.setDrawColor(...GOLD_HI); doc.setLineWidth(1.2); doc.line(0, first ? 118 : 46, W, first ? 118 : 46);
-    if (logo) doc.addImage(logo, 'JPEG', M - 6, first ? 22 : 9, first ? 40 : 28, first ? 40 : 28);
-    doc.setFont('times', 'bold'); doc.setFontSize(first ? 13 : 10); doc.setTextColor(...GOLD_HI);
-    doc.text('MEET CONROY', M + (first ? 42 : 28), first ? 47 : 28, { charSpace: 2 });
-    if (first) {
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(171, 167, 184);
-      doc.text('YOUR BUSINESS BEST FRIEND', M + 42, 61, { charSpace: 1.6 });
-      if (spec.sample !== false) { doc.setTextColor(...GOLD_HI); spacedRight('SAMPLE · DEMO DATA', W - M, 47, 1.4); }
-    }
-    y = first ? 118 + 40 : 46 + 34;
+  /* ---- drawing helpers */
+  const fill = hex => doc.setFillColor(...rgb(hex));
+  const stroke = hex => doc.setDrawColor(...rgb(hex));
+  const color = hex => doc.setTextColor(...rgb(hex));
+  const font = (size, weight = 'normal', family = 'helvetica') => { doc.setFont(family, weight); doc.setFontSize(size); };
+  const alpha = (a, fn) => { doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: a, 'stroke-opacity': a })); fn(); doc.restoreGraphicsState(); };
+  // the band's light: a smooth left-to-right sheen of the brand colour (a PDF axial shading; flat if that fails)
+  const SHEEN = T.sheen;
+  let sheenKey = null;
+  function sheen(x, yy, w, h) {
+    try {
+      doc.advancedAPI(d => {
+        if (!sheenKey) {
+          sheenKey = 'mcBand';
+          d.addShadingPattern(sheenKey, new d.ShadingPattern('axial', [0, 0, W, 0], SHEEN.map((c, i) => ({ offset: [0, .55, 1][i], color: rgb(c) }))));
+        }
+        d.rect(x, yy, w, h, null);
+        d.fill({ key: sheenKey, matrix: d.unitMatrix });
+      });
+    } catch (e) { fill(T.band); doc.rect(x, yy, w, h, 'F'); }
+  }
+  // jsPDF's align ignores charSpace, so letter-spaced text is placed by hand
+  const spacedW = (t, cs) => doc.getTextWidth(t) + cs * Math.max(0, t.length - 1);
+  const caps = (t, x, yy, { cs = 1.4, align = 'left' } = {}) => {
+    const s = txt(t).toUpperCase();
+    const xx = align === 'right' ? x - spacedW(s, cs) : align === 'center' ? x - spacedW(s, cs) / 2 : x;
+    doc.text(s, xx, yy, { charSpace: cs });
+    return spacedW(s, cs);
   };
-  const footer = () => {
+  const lines = (t, w) => doc.splitTextToSize(txt(t), w);
+  const hair = (x1, yy, x2, hex = T.line, lw = .6) => { stroke(hex); doc.setLineWidth(lw); doc.line(x1, yy, x2, yy); };
+  const fitSize = (t, max, min, w, weight = 'bold', family = 'helvetica', cs = 0) => {
+    let s = max; font(s, weight, family);
+    while (s > min && spacedW(t, cs * s / max) > w) { s -= .5; font(s, weight, family); }
+    return s;
+  };
+
+  /* ---- page furniture */
+  const kind = txt(spec.kind || spec.eyebrow || '');
+  const from = (spec.from || defaultFrom(biz)).filter(Boolean).map(txt);
+  function band() {
+    sheen(0, 0, W, BAND);
+    // the Conroy circle, echoed in the band: concentric hairline rings bleeding off the top right (clipped to the band)
+    doc.saveGraphicsState(); doc.rect(0, 0, W, BAND, null); doc.clip(); doc.discardPath();
+    alpha(.12, () => { stroke(T.onBand); doc.setLineWidth(.7); [46, 82, 118, 154, 190].forEach(r => doc.circle(W - 70, 10, r, 'S')); });
+    alpha(.2, () => { fill(T.onBand); doc.circle(W - 70, 10, 3, 'F'); });
+    doc.restoreGraphicsState();
+    fill(T.rule); doc.rect(0, BAND, W, 2, 'F');
+    // monogram + business name + where / how to reach them
+    const mono = txt(bizMod.monogram(biz.blank ? 'Meet Conroy' : biz.name));
+    stroke(T.onBand); doc.setLineWidth(1.1); doc.circle(M + 17, 50, 17, 'S');
+    alpha(.45, () => { doc.setLineWidth(.5); doc.circle(M + 17, 50, 13.6, 'S'); });
+    font(mono.length > 1 ? 10.5 : 13, 'bold', 'times'); color(T.onBand);
+    doc.text(mono, M + 17 - spacedW(mono, .6) / 2, 54, { charSpace: .6 });
+    font(7.5, 'bold'); const kw = kind ? spacedW(kind.toUpperCase(), 1.8) : 0;
+    font(15, 'bold'); const dw = spec.docNo ? doc.getTextWidth(txt(spec.docNo)) : spec.date ? doc.getTextWidth(txt(spec.date)) * .75 : 0;
+    const nx = M + 46, rightW = kind ? Math.min(200, Math.max(kw, dw)) : 0, nameW = W - M - nx - rightW - 24;
+    const nameCaps = bizName.toUpperCase();
+    const ns = fitSize(nameCaps, 17, 11, nameW, 'bold', 'times', 1.3);
+    color(T.onBand); doc.text(nameCaps, nx, from.length ? 48 : 55, { charSpace: 1.3 * ns / 17 });
+    if (from.length) {                         // pack the contact bits into at most two lines, never splitting one
+      font(8.5); color(T.onBandSoft);
+      const sep = '   ·   ', rows = [];
+      from.forEach(f => { const last = rows[rows.length - 1]; if (last != null && doc.getTextWidth(last + sep + f) <= nameW) rows[rows.length - 1] = last + sep + f; else rows.push(f); });
+      const clip = s => { if (doc.getTextWidth(s) <= nameW) return s; while (s.length > 1 && doc.getTextWidth(s + '…') > nameW) s = s.slice(0, -1); return s.trimEnd() + '…'; };
+      rows.slice(0, 2).forEach((s, i) => doc.text(clip(s), nx, 64 + i * 11.5));
+    }
+    if (kind) {
+      font(7.5, 'bold'); color(T.onBandSoft);
+      const right = spec.docNo || spec.date;
+      caps(kind, W - M, right ? 44 : 53, { cs: 1.8, align: 'right' });
+      if (right) { font(spec.docNo ? 15 : 11, 'bold'); color(T.onBand); doc.text(txt(right), W - M, spec.docNo ? 64 : 61, { align: 'right' }); }
+    }
+    y = BAND + 40;
+  }
+  function runningHead() {
+    sheen(0, 0, W, 5);
+    font(8.5, 'bold', 'times'); color(T.ink);
+    const n = bizName.toUpperCase(); doc.text(n, M, 30, { charSpace: 1 });
+    font(8); color(T.muted);
+    const t = txt([spec.kind || spec.eyebrow, spec.docNo].filter(Boolean).join(' ') || spec.title || '');
+    if (t) doc.text(doc.splitTextToSize(t, CW * .5)[0], W - M, 30, { align: 'right' });
+    hair(M, 40, W - M);
+    y = TOP2;
+  }
+  let onNewPage = null;                                 // a table re-draws its header row here
+  const newPage = () => { doc.addPage(); runningHead(); if (onNewPage) onNewPage(); };
+  const room = h => { if (y + h > LIMIT) { newPage(); return true; } return false; };
+  function footers() {
     const n = doc.getNumberOfPages();
+    const left = txt(spec.footer || 'Made with Meet Conroy · meetconroy.si');
     for (let i = 1; i <= n; i++) {
       doc.setPage(i);
-      doc.setDrawColor(...LINE); doc.setLineWidth(.6); doc.line(M, H - 40, W - M, H - 40);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...MUTED);
-      const f = (spec.footer || 'Made on your phone with Meet Conroy · meetconroy.si') + (spec.sample !== false ? ' · Sample data' : '');
-      doc.text(f, M, H - 24); doc.text(`${i} / ${n}`, W - M, H - 24, { align: 'right' });
+      hair(M, H - 46, W - M);
+      font(7.5); color(T.muted);
+      const pg = txt(tr(`Page ${i} of ${n}`));
+      const pw = doc.getTextWidth(pg);
+      let x = M;
+      if (sample) { font(7, 'bold'); color(T.goldText); x += caps('Sample data', M, H - 30, { cs: 1.2 }) + 10; font(7.5); color(T.muted); }
+      doc.text(doc.splitTextToSize(left, W - M - pw - 24 - x)[0] || '', x, H - 30);
+      doc.text(pg, W - M, H - 30, { align: 'right' });
     }
-  };
-  const room = (h) => { if (y + h > H - 60) { doc.addPage(); header(false); } };
-  const para = (text, { size = 10.5, color = TEXT, style = 'normal', font = 'helvetica', gap = 8, indent = 0, lh = 1.45 } = {}) => {
-    doc.setFont(font, style); doc.setFontSize(size); doc.setTextColor(...color);
-    const lines = doc.splitTextToSize(String(text), CW - indent);
-    lines.forEach(line => { room(size * lh); doc.text(line, M + indent, y + size); y += size * lh; });
+  }
+
+  /* ---- text flow */
+  const BODY = PT.body, LH = Math.round(BODY * style.type.lineHeight * 10) / 10;
+  function para(text, { size = BODY, lh = size * style.type.lineHeight, colorHex = T.ink, weight = 'normal', indent = 0, gap = 8, width = CW - indent, x = M + indent } = {}) {
+    font(size, weight); color(colorHex);
+    lines(text, width).forEach(l => { if (y + lh > LIMIT) { newPage(); font(size, weight); color(colorHex); } doc.text(l, x, y + size * .82); y += lh; });
     y += gap;
-  };
+  }
+  function chipRow(items, x0, maxW) {          // little pill labels; "Sample data" is gold
+    let x = x0, yy = y;
+    items.forEach(it => {
+      const s = txt(it), isSample = /^sample/i.test(s);
+      font(7.5, 'bold');
+      const tw = spacedW(s.toUpperCase(), 1), w = tw + 18;
+      if (x + w > x0 + maxW && x > x0) { x = x0; yy += 24; }
+      if (isSample) { fill(T.goldSoft); stroke('#E9D3A2'); } else { fill(T.paper); stroke(T.lineStrong); }
+      doc.setLineWidth(.6); doc.roundedRect(x, yy, w, 17, 8.5, 8.5, 'FD');
+      color(isSample ? T.goldText : T.muted); doc.text(s.toUpperCase(), x + 9, yy + 11.4, { charSpace: 1 });
+      x += w + 6;
+    });
+    y = yy + 17;
+  }
+  const TONES = { success: ['#E6F4EC', '#137A4B'], warn: ['#FBF0DC', '#8A5A12'], danger: ['#FBE7E4', '#A8321F'], neutral: ['#F1EFEA', '#5C586A'] };
 
-  header(true);
-  if (spec.eyebrow) { doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...GOLD); doc.text(String(spec.eyebrow).toUpperCase(), M, y, { charSpace: 2 }); y += 14; }
-  doc.setFont('times', 'bold'); doc.setFontSize(26); doc.setTextColor(...TEXT);
-  doc.splitTextToSize(String(spec.title || 'Meet Conroy').toUpperCase(), CW).forEach(l => { doc.text(l, M, y + 22, { charSpace: .6 }); y += 30; });
+  /* ---- title block */
+  band();
+  doc.setProperties({ title: txt(`${spec.title || kind || 'Document'} · ${bizName}`), subject: txt(sample ? 'Sample · demo data' : (spec.subtitle || '')),
+    author: bizName, creator: 'Meet Conroy' });
+  if (spec.eyebrow && spec.kind && spec.kind !== spec.eyebrow) { font(PT.micro, 'bold'); color(T.accent); caps(spec.eyebrow, M, y + 6, { cs: 1.8 }); y += 18; }
+  const badge = spec.status && spec.status.label ? spec.status : null;
+  let badgeW = 0;
+  if (badge) { font(8, 'bold'); badgeW = spacedW(txt(badge.label).toUpperCase(), 1.2) + 26; }
+  font(PT.display, 'bold'); color(T.ink);
+  const tl = lines(spec.title || kind || 'Meet Conroy', CW - (badgeW ? badgeW + 14 : 0));
+  tl.forEach((l, i) => { room(32); doc.text(l, M, y + PT.display * .8, { charSpace: -.35 }); if (i === 0 && badge) drawBadge(badge, W - M - badgeW, y + 4, badgeW); y += PT.display * 1.16; });
   y += 4;
-  if (spec.subtitle) para(spec.subtitle, { size: 12, color: MUTED, gap: 4 });
-  if (spec.meta && spec.meta.length) para(spec.meta.join('   ·   '), { size: 9, color: MUTED, gap: 6 });
-  doc.setDrawColor(...GOLD_HI); doc.setLineWidth(1.5); doc.line(M, y, M + 56, y); y += 22;
+  if (spec.subtitle) para(spec.subtitle, { size: 11.5, colorHex: T.muted, gap: 2 });
+  if (spec.meta && spec.meta.length) { y += 8; chipRow(spec.meta.filter(Boolean), M, CW); }
+  y += 26;
+  function drawBadge(b, x, yy, w) {
+    const [bg, fg] = b.tone === 'brand' ? [T.soft, T.accent] : (TONES[b.tone] || TONES.neutral);
+    fill(bg); doc.roundedRect(x, yy, w, 22, 11, 11, 'F');
+    fill(fg); doc.circle(x + 11, yy + 11, 2.6, 'F');
+    font(8, 'bold'); color(fg); doc.text(txt(b.label).toUpperCase(), x + 18, yy + 14.6, { charSpace: 1.2 });
+  }
 
+  /* ---- blocks */
   for (const b of spec.blocks || []) {
+    if (!b) continue;
     if (b.space) { y += b.space; continue; }
-    if (b.h) { room(40); y += 6; para(b.h, { size: 13.5, style: 'bold', gap: 6 }); continue; }
-    if (b.p) { para(b.p); continue; }
+    if (b.h) {                                         // a section label with a hairline running to the margin
+      if (y + 70 > LIMIT) newPage(); else y += 8;
+      font(PT.micro + .5, 'bold'); color(T.accent);
+      const w = caps(b.h, M, y + 8, { cs: 1.6 });
+      hair(M + w + 12, y + 5, W - M, T.line, .6);
+      y += 24; continue;
+    }
+    if (b.p != null) { para(b.p, { colorHex: b.muted ? T.muted : T.ink, size: b.size || BODY }); continue; }
     if (b.list || b.ol) {
       (b.list || b.ol).forEach((it, i) => {
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...GOLD);
-        room(16); doc.text(b.ol ? `${i + 1}.` : '•', M + 2, y + 10.5);
-        para(it, { indent: 18, gap: 3 });
+        room(LH + 2);
+        if (b.ol) { font(BODY, 'bold'); color(T.accent); doc.text(`${i + 1}.`, M, y + BODY * .82); }
+        else { fill(T.accent); doc.rect(M + 1, y + BODY * .82 - 4.4, 3.6, 3.6, 'F'); }
+        para(it, { indent: 18, gap: 4 });
       });
       y += 6; continue;
     }
+    if (b.kv && b.strong) { totals(b.kv.slice(0, -1), { label: b.kv[b.kv.length - 1][0], value: b.kv[b.kv.length - 1][1] }, M + CW * .48, CW * .52); y += 18; continue; }
     if (b.kv) {
       b.kv.forEach(([k, v], i) => {
-        const last = b.strong && i === b.kv.length - 1;
-        room(22);
-        if (last) { doc.setDrawColor(...LINE); doc.line(M + CW * .45, y, W - M, y); y += 8; }
-        doc.setFont('helvetica', last ? 'bold' : 'normal'); doc.setFontSize(last ? 13 : 10.5); doc.setTextColor(...(last ? TEXT : MUTED));
-        doc.text(String(k), M + CW * .45, y + 11);
-        doc.setTextColor(...TEXT); doc.setFont('helvetica', 'bold'); doc.text(String(v), W - M, y + 11, { align: 'right' });
-        y += last ? 24 : 19;
-      });
-      y += 8; continue;
-    }
-    if (b.table) {
-      const { head = [], rows = [], align = [], widths } = b.table;
-      const ws = widths || head.map((_, i) => (i === 0 ? 3 : 1)), sum = ws.reduce((a, c) => a + c, 0);
-      const cols = ws.map(w => (w / sum) * CW), xs = cols.map((_, i) => M + cols.slice(0, i).reduce((a, c) => a + c, 0));
-      const cellX = (i) => (align[i] === 'right' ? xs[i] + cols[i] - 8 : xs[i] + 8);
-      room(30);
-      doc.setFillColor(244, 241, 234); doc.rect(M, y, CW, 24, 'F');
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...MUTED);
-      head.forEach((h, i) => { const t = String(h).toUpperCase(); if (align[i] === 'right') spacedRight(t, cellX(i), y + 15.5, 1); else doc.text(t, cellX(i), y + 15.5, { charSpace: 1 }); });
-      y += 24;
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(...TEXT);
-      rows.forEach(r => {
-        const cellLines = r.map((c, i) => doc.splitTextToSize(String(c ?? ''), cols[i] - 16));
-        const h = Math.max(...cellLines.map(l => l.length)) * 14 + 12;
+        font(BODY); const vl = lines(v, CW * .55); const h = Math.max(1, vl.length) * LH + 16;
         room(h);
-        cellLines.forEach((ls, i) => ls.forEach((l, j) => doc.text(l, cellX(i), y + 17 + j * 14, { align: align[i] === 'right' ? 'right' : 'left' })));
-        y += h; doc.setDrawColor(...LINE); doc.setLineWidth(.6); doc.line(M, y, W - M, y);
+        if (i === 0) hair(M, y, W - M);
+        font(BODY); color(T.muted); doc.text(lines(k, CW * .4)[0] || '', M, y + 8 + BODY * .82);
+        font(BODY, 'bold'); color(T.ink); vl.forEach((l, j) => doc.text(l, W - M, y + 8 + BODY * .82 + j * LH, { align: 'right' }));
+        y += h; hair(M, y, W - M);
       });
-      y += 14; continue;
+      y += 18; continue;
     }
-    if (b.rank != null) {
-      const bodyLines = doc.splitTextToSize(String(b.body || ''), CW - 60);
-      const items = (b.items || []).flatMap(t => doc.splitTextToSize('•  ' + t, CW - 72));
-      const h = 26 + bodyLines.length * 15 + items.length * 14 + 18;
-      room(h);
-      doc.setDrawColor(...LINE); doc.setLineWidth(.8); doc.roundedRect(M, y, CW, h, 8, 8, 'S');
-      doc.setFillColor(...INK); doc.circle(M + 26, y + 26, 13, 'F');
-      doc.setFont('times', 'bold'); doc.setFontSize(13); doc.setTextColor(...GOLD_HI); doc.text(String(b.rank), M + 26, y + 30.5, { align: 'center' });
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...TEXT); doc.text(String(b.title || ''), M + 50, y + 24);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(...MUTED);
-      let yy = y + 40; bodyLines.forEach(l => { doc.text(l, M + 50, yy); yy += 15; });
-      doc.setTextColor(...TEXT); items.forEach(l => { doc.text(l, M + 56, yy); yy += 14; });
-      y += h + 12; continue;
+    if (b.table) { table(b.table); y += 18; continue; }
+    if (b.parties) { parties(b.parties); y += 26; continue; }
+    if (b.summary) { summary(b.summary); y += 22; continue; }
+    if (b.stats) { stats(b.stats); y += 20; continue; }
+    if (b.bars) { bars(b.bars); y += 14; continue; }
+    if (b.score) { scoreCard(b.score); y += 22; continue; }
+    if (b.rank != null) { rankCard(b); y += 12; continue; }
+    if (b.note) { noteBox(b); y += 16; continue; }
+    if (b.image) {
+      const w = Math.min(b.w || CW, CW), h = b.h ? (b.h * w) / (b.w || w) : w;
+      room(h + 10); doc.addImage(b.image, b.fmt || 'PNG', M, y, w, h); y += h + 16; continue;
     }
-    if (b.note) {
-      const lines = doc.splitTextToSize(String(b.note), CW - 32), h = lines.length * 15 + 24;
-      room(h); doc.setFillColor(251, 246, 234); doc.setDrawColor(...GOLD_HI); doc.roundedRect(M, y, CW, h, 8, 8, 'FD');
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(...TEXT);
-      lines.forEach((l, i) => doc.text(l, M + 16, y + 20 + i * 15)); y += h + 14; continue;
-    }
-    if (b.image) { const w = Math.min(b.w || CW, CW), h = b.h ? (b.h * w) / (b.w || w) : w; room(h + 10); doc.addImage(b.image, b.fmt || 'PNG', M, y, w, h); y += h + 14; continue; }
   }
-  footer();
+  footers();
   return doc.output('blob');
+
+  /* ================================================================ block painters */
+  function table({ head = [], rows = [], align = [], widths, bold }) {
+    const n = Math.max(head.length, ...rows.map(r => r.length), 1);
+    const ws = widths || Array.from({ length: n }, (_, i) => (i === 0 ? 3 : 1)), sum = ws.reduce((a, c) => a + c, 0);
+    const cw = ws.map(w => (w / sum) * CW), xs = cw.map((_, i) => M + cw.slice(0, i).reduce((a, c) => a + c, 0));
+    const G = 14, padL = i => (i === 0 ? 0 : G / 2), padR = i => (i === n - 1 ? 0 : G / 2);
+    const tw = i => cw[i] - padL(i) - padR(i);
+    const right = i => align[i] === 'right';
+    const isBold = i => (bold ? bold.includes(i) : (right(i) && i === n - 1 && n > 2));
+    const drawHead = () => {
+      if (!head.length) return;
+      font(PT.micro, 'bold'); color(T.muted);
+      head.forEach((h, i) => caps(h, right(i) ? xs[i] + cw[i] - padR(i) : xs[i] + padL(i), y + 10, { cs: 1.1, align: right(i) ? 'right' : 'left' }));
+      y += 18; hair(M, y, W - M, T.lineStrong, .8);
+    };
+    room(60);
+    drawHead();
+    onNewPage = () => { drawHead(); };
+    const PY = 9;
+    rows.forEach(r => {
+      const cells = Array.from({ length: n }, (_, i) => { font(BODY, isBold(i) ? 'bold' : 'normal'); return lines(r[i] ?? '', tw(i)); });
+      const max = Math.max(1, ...cells.map(c => c.length)), h = max * LH + PY * 2;
+      if (y + h > LIMIT && h <= USABLE - 30) newPage();
+      let yy = y + PY;
+      for (let j = 0; j < max; j++) {
+        if (yy + LH > LIMIT) { y = yy; newPage(); yy = y + 4; }
+        cells.forEach((c, i) => {
+          if (!c[j]) return;
+          font(BODY, isBold(i) ? 'bold' : 'normal');
+          color(i === 0 || isBold(i) ? T.ink : (right(i) ? T.muted : T.ink));
+          doc.text(c[j], right(i) ? xs[i] + cw[i] - padR(i) : xs[i] + padL(i), yy + BODY * .82, right(i) ? { align: 'right' } : undefined);
+        });
+        yy += LH;
+      }
+      y = yy + PY; hair(M, y, W - M);
+    });
+    onNewPage = null;
+  }
+
+  function parties(list) {
+    const n = list.length, first = n > 2 ? .4 : .5, rest = n > 1 ? (1 - first) / (n - 1) : 0;
+    const cw = list.map((_, i) => CW * (i === 0 ? first : rest));
+    const hs = list.map((p, i) => { font(11, 'bold'); const vl = lines(p.v || '—', cw[i] - 14); return 20 + vl.length * 14 + (p.s ? 13 : 0); });
+    const h = Math.max(...hs);
+    room(h + 12);
+    hair(M, y, W - M, T.lineStrong, .8);
+    let x = M; y += 16;
+    list.forEach((p, i) => {
+      font(PT.micro, 'bold'); color(T.muted); caps(p.k, x, y + 6, { cs: 1.3 });
+      font(11, 'bold'); color(p.ph ? T.muted : T.ink);
+      const vl = lines(p.v || '—', cw[i] - 14); vl.forEach((l, j) => doc.text(l, x, y + 24 + j * 14));
+      if (p.s) { font(PT.small); color(T.muted); doc.text(lines(p.s, cw[i] - 14)[0], x, y + 24 + vl.length * 14 + 1); }
+      x += cw[i];
+    });
+    y += h;
+  }
+
+  // Subtotal rows (hairlines) above the highlighted total card, in a column at x of width w
+  function totals(rows, total, x, w, { measure = false } = {}) {
+    const RH = 26, CARD = total.sub ? 66 : 58;
+    const h = rows.length * RH + (rows.length ? 10 : 0) + CARD;
+    if (measure) return h;
+    room(h);
+    let yy = y;
+    rows.forEach(([k, v]) => {
+      font(BODY); color(T.muted); doc.text(txt(k), x, yy + 16);
+      font(BODY, 'bold'); color(T.ink); doc.text(txt(v), x + w, yy + 16, { align: 'right' });
+      yy += RH; hair(x, yy, x + w);
+    });
+    if (rows.length) yy += 10;
+    fill(T.soft); doc.roundedRect(x, yy, w, CARD, 7, 7, 'F');
+    fill(T.band); doc.roundedRect(x, yy, 4, CARD, 2, 2, 'F'); doc.rect(x + 2, yy, 2, CARD, 'F');
+    const ly = total.sub ? yy + CARD / 2 - 3 : yy + CARD / 2 + 3;
+    font(PT.micro, 'bold'); color(T.accent); caps(total.label || 'Total', x + 18, ly, { cs: 1.5 });
+    if (total.sub) { font(PT.small); color(T.muted); doc.text(lines(total.sub, w * .42)[0], x + 18, ly + 15); }
+    const vs = fitSize(txt(total.value), 24, 14, w * .6, 'bold');
+    color(T.ink); doc.text(txt(total.value), x + w - 16, yy + CARD / 2 + vs * .36, { align: 'right', charSpace: -.3 });
+    y = Math.max(y, yy + CARD);
+    return h;
+  }
+
+  function payBox(p, x, w, { measure = false } = {}) {
+    const pad = 16, kw = w * .34;
+    let h = pad + 14;
+    const rowsL = (p.lines || []).map(([k, v]) => { font(PT.small + .5, 'bold'); const vl = lines(v, w - pad * 2 - kw); return { k, vl, h: Math.max(1, vl.length) * 12.5 + 6 }; });
+    rowsL.forEach(r => (h += r.h));
+    font(PT.small + .5); const tl = p.text ? lines(p.text, w - pad * 2) : [];
+    if (tl.length) h += 4 + tl.length * 12.5;
+    h += pad - 4;
+    if (measure) return h;
+    stroke(T.lineStrong); doc.setLineWidth(.7); fill(T.paper); doc.roundedRect(x, y, w, h, 7, 7, 'FD');
+    let yy = y + pad + 6;
+    font(PT.micro, 'bold'); color(T.muted); caps(p.title || 'How to pay', x + pad, yy, { cs: 1.4 });
+    yy += 14;
+    rowsL.forEach(r => {
+      font(PT.small); color(T.muted); doc.text(txt(r.k), x + pad, yy + 4);
+      font(PT.small + .5, 'bold'); color(T.ink); r.vl.forEach((l, j) => doc.text(l, x + pad + kw, yy + 4 + j * 12.5));
+      yy += r.h;
+    });
+    if (tl.length) { yy += 2; font(PT.small + .5); color(T.ink); tl.forEach((l, j) => doc.text(l, x + pad, yy + 4 + j * 12.5)); }
+    return h;
+  }
+
+  function summary(s) {
+    const gap = 24, lw = s.payment ? CW * .46 : 0, rw = s.payment ? CW - lw - gap : CW * .52, rx = W - M - rw;
+    const hL = s.payment ? payBox(s.payment, M, lw, { measure: true }) : 0;
+    const hR = totals(s.rows || [], s.total || {}, rx, rw, { measure: true });
+    room(Math.max(hL, hR) + 4);
+    const y0 = y;
+    if (s.payment) { payBox(s.payment, M, lw); }
+    y = y0; totals(s.rows || [], s.total || {}, rx, rw);
+    y = y0 + Math.max(hL, hR);
+  }
+
+  function stats(list) {
+    const n = list.length, gap = 10, w = (CW - gap * (n - 1)) / n, h = 74;
+    room(h);
+    list.forEach((s, i) => {
+      const x = M + i * (w + gap);
+      if (s.hi) { fill(T.soft); doc.roundedRect(x, y, w, h, 7, 7, 'F'); fill(T.band); doc.rect(x, y + 10, 3, h - 20, 'F'); }
+      else { stroke(T.line); doc.setLineWidth(.7); doc.roundedRect(x, y, w, h, 7, 7, 'S'); }
+      font(PT.micro, 'bold'); color(s.hi ? T.accent : T.muted); caps(lines(s.k, w - 28)[0] || '', x + 14, y + 20, { cs: 1.2 });
+      const vs = fitSize(txt(s.v), 20, 11, w - 28, 'bold'); color(T.ink); doc.text(txt(s.v), x + 14, y + 44, { charSpace: -.2 });
+      if (s.s) { font(PT.small); color(T.muted); doc.text(lines(s.s, w - 28)[0], x + 14, y + 60); }
+      void vs;
+    });
+    y += h;
+  }
+
+  function bars(list) {
+    list.forEach(r => {
+      room(40);
+      font(BODY + .5, 'bold'); color(T.ink); doc.text(txt(r.label), M, y + 12);
+      font(BODY + 1, 'bold'); color(T.ink);
+      const rv = txt(r.right ?? ''); doc.text(rv, W - M, y + 12, { align: 'right' });
+      if (r.word) { const rw = doc.getTextWidth(rv); font(PT.small); color(T.muted); doc.text(txt(r.word), W - M - rw - 8, y + 12, { align: 'right' }); }
+      const by = y + 21, v = Math.max(0, Math.min(1, +r.value || 0));
+      fill(T.line); doc.roundedRect(M, by, CW, 5, 2.5, 2.5, 'F');
+      if (v > 0) { fill(r.low ? T.goldText : T.band); doc.roundedRect(M, by, Math.max(5, CW * v), 5, 2.5, 2.5, 'F'); }
+      y += 40;
+    });
+  }
+
+  function scoreCard(s) {
+    const facts = s.facts || [];
+    font(PT.small + .5); const nl = s.note ? lines(s.note, CW - 170) : [];
+    const h = Math.max(150, 58 + (s.verdict ? 22 : 0) + nl.length * 13 + facts.length * 24 + 18);
+    room(h);
+    fill(T.soft); doc.roundedRect(M, y, CW, h, 9, 9, 'F');
+    // the ring
+    const cx = M + 82, cy = y + h / 2, r = 50, v = Math.max(0, Math.min(1, (s.value || 0) / (s.of || 100)));
+    stroke('#FFFFFF'); doc.setLineWidth(8); doc.circle(cx, cy, r, 'S');
+    stroke(T.band); doc.setLineCap('round'); doc.setLineWidth(8);
+    const steps = Math.max(2, Math.round(160 * v)), a0 = -Math.PI / 2;
+    for (let i = 0; i < steps; i++) {
+      const a = a0 + (i / steps) * v * Math.PI * 2, b2 = a0 + ((i + 1) / steps) * v * Math.PI * 2;
+      doc.line(cx + r * Math.cos(a), cy + r * Math.sin(a), cx + r * Math.cos(b2), cy + r * Math.sin(b2));
+    }
+    doc.setLineCap('butt');
+    font(30, 'bold'); color(T.ink); doc.text(String(s.value ?? ''), cx, cy + 6, { align: 'center', charSpace: -.6 });
+    font(PT.small); color(T.muted); doc.text(txt(tr(`out of ${s.of || 100}`)), cx, cy + 21, { align: 'center' });
+    // the words
+    const x = M + 168, w = W - M - 22 - x;
+    let yy = y + 30;
+    font(PT.micro, 'bold'); color(T.accent); caps(s.label || 'Your score', x, yy, { cs: 1.6 }); yy += 22;
+    if (s.verdict) { const vs = fitSize(txt(s.verdict), 16, 11, w, 'bold'); color(T.ink); doc.text(txt(s.verdict), x, yy); yy += vs + 6; }
+    if (nl.length) { font(PT.small + .5); color(T.muted); nl.forEach(l => { doc.text(l, x, yy); yy += 13; }); }
+    yy += 6;
+    facts.forEach(([k, v2]) => {
+      hair(x, yy, x + w, '#FFFFFF', .9);
+      font(PT.small + .5); color(T.muted); doc.text(txt(k), x, yy + 16);
+      font(BODY, 'bold'); color(T.ink); doc.text(txt(v2), x + w, yy + 16, { align: 'right' });
+      yy += 24;
+    });
+    y += h;
+  }
+
+  function rankCard(b) {
+    const x = M, w = CW, tx = x + 56, iw = w - 56 - 20;
+    font(BODY); const bl = lines(b.body || '', iw);
+    const il = (b.items || []).map(t => { font(PT.small + .5); return lines(t, iw - 14); });
+    const ih = il.reduce((a, l) => a + l.length * 12.5 + 3, 0);
+    font(11.5, 'bold'); const tl2 = lines(b.title || '', iw - (b.tag ? 80 : 0));
+    const h = 20 + tl2.length * 15 + 4 + bl.length * LH + (il.length ? 8 + ih : 0) + 16;
+    if (h > USABLE) {                                  // too tall for one page: flow it instead of a card
+      para(`${b.rank}. ${b.title || ''}`, { weight: 'bold', size: 11.5 }); para(b.body || '', { colorHex: T.muted });
+      (b.items || []).forEach(t => para(`•  ${t}`, { indent: 14, size: PT.small + .5 }));
+      return;
+    }
+    room(h);
+    stroke(T.line); doc.setLineWidth(.8); fill(T.paper); doc.roundedRect(x, y, w, h, 9, 9, 'FD');
+    fill(T.band); doc.circle(x + 28, y + 28, 13, 'F');
+    font(11.5, 'bold'); color(T.onBand); doc.text(String(b.rank), x + 28, y + 32.2, { align: 'center' });
+    let yy = y + 20;
+    if (b.tag) { font(7, 'bold'); const tw2 = spacedW(txt(b.tag).toUpperCase(), 1) + 16; const [bg, fg] = TONES[b.tagTone] || [T.soft, T.accent]; fill(bg); doc.roundedRect(x + w - 18 - tw2, y + 15, tw2, 16, 8, 8, 'F'); color(fg); doc.text(txt(b.tag).toUpperCase(), x + w - 18 - tw2 + 8, y + 25.6, { charSpace: 1 }); }
+    font(11.5, 'bold'); color(T.ink); tl2.forEach(l => { doc.text(l, tx, yy + 10); yy += 15; });
+    yy += 4;
+    font(BODY); color(T.muted); bl.forEach(l => { doc.text(l, tx, yy + 8); yy += LH; });
+    if (il.length) {
+      yy += 8;
+      il.forEach(ls => { fill(T.accent); doc.circle(tx + 2, yy + 4.6, 1.6, 'F'); font(PT.small + .5); color(T.ink); ls.forEach(l => { doc.text(l, tx + 12, yy + 8); yy += 12.5; }); yy += 3; });
+    }
+    y += h;
+  }
+
+  function noteBox(b) {
+    const pad = 16;
+    font(BODY); const nl = lines(b.note, CW - pad * 2 - 6);
+    const h = pad * 2 + (b.title ? 16 : 0) + nl.length * LH - 3;
+    if (h > USABLE) { para(b.note); return; }
+    room(h);
+    fill(T.light); doc.roundedRect(M, y, CW, h, 7, 7, 'F');
+    fill(T.gold); doc.rect(M, y + 8, 3, h - 16, 'F');
+    let yy = y + pad;
+    if (b.title) { font(PT.micro, 'bold'); color(T.goldText); caps(b.title, M + pad + 6, yy + 7, { cs: 1.5 }); yy += 16; }
+    font(BODY); color(T.ink); nl.forEach(l => { doc.text(l, M + pad + 6, yy + BODY * .82); yy += LH; });
+    y += h;
+  }
+}
+/** The line under the business name in a document's band: where it is and how to reach it. */
+function defaultFrom(biz) {
+  if (!biz || biz.blank) return ['Your business best friend'];
+  const c = biz.contact || {};
+  const out = [biz.area || '', c.phone || (c.whatsapp ? '+' + String(c.whatsapp).replace(/\D/g, '') : ''), c.email || ''].filter(Boolean);
+  return out.length ? out : [biz.does || ''];               // separate bits: the band packs whole ones per line
 }
 
 /** Read a Blob as a data URL (for images inside PDFs). */

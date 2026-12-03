@@ -1,238 +1,600 @@
-// #qr · QR Codes (a Tools screen). Owned by the tools builder. Contract: docs/VIEW-CONTRACT.md. CSS: css/views/qr.css (.v-qr).
-// Type a link, a WhatsApp number (+ an optional first message) or any text, and a live QR code (qrcode-generator,
-// lazy) appears in a gold viewfinder. Three inks. Real downloads: PNG (1024 px), SVG, and a printable PDF sign.
-// The one orchestrated moment: the viewfinder opens, a gold scan beam sweeps down and the code resolves under it.
-// Everything here is SAMPLE data for the demo salon. Exports qrValue() for the Tools grid.
+// #qr · the QR studio (CHANGES 3). Owned by the tools builder. Contract: docs/VIEW-CONTRACT.md. CSS: css/views/qr.css (.v-qr).
+// "Make any QR you can imagine": eight things a code can open (WhatsApp, link, contact card, Wi-Fi, phone, email, text,
+// payment link), then shapes, colours (every one through the colour circle, kept scannable), a logo, a frame with words.
+// After each change the code is decoded with jsQR: "Scans well", or "Hard to scan…" with a one-tap "Make it scan".
+// "Surprise me" rolls a fresh Studio-style look (and only keeps one that scans). Real downloads: PNG 512–4096 px, SVG,
+// and a printable PDF sign. The design is kept per business (js/qr-art.js), so the Business Card and Tools use it too.
+// The one orchestrated moment: the gold viewfinder opens, a scan beam sweeps down and the code resolves under it.
+// Exports loadState(biz) and qrValue(st) for the Tools grid.
 import { DEMO } from '../data.js';
-import { qrSVG, qrPNG, loadQR, loadJsPDF, slug } from '../downloads.js';
-import { store, esc, icon, wireTabs, openDownloadSheet, toast } from '../ui.js';
+import { slug } from '../downloads.js';
+import { store, esc, icon, openDownloadSheet, toast, wireTabs, haptic, fitDisplay, isDesktop } from '../ui.js';
+import { colorWheel } from '../color-wheel.js';
+import { ensureContrast, mix } from '../color.js';
+import * as art from '../qr-art.js';
+import * as business from '../business.js';
+import { addMade, thumbFrom } from '../made.js';
+import { t } from '../i18n.js';
+import { openStudioStyleSheet } from '../house-style.js';
 
 export const meta = { title: 'QR Codes' };
 
-const KINDS = [
-  { id: 'whatsapp', label: 'WhatsApp', icon: 'message-share', caption: 'Scan to book on WhatsApp' },
-  { id: 'link', label: 'Link', icon: 'link', caption: 'Scan to visit our website' },
-  { id: 'text', label: 'Text', icon: 'note', caption: 'Scan me' },
+const WIFI = icon('wifi');                       // shared stroke icon (js/icons.js)
+const TYPES = [
+  { id: 'whatsapp', label: 'WhatsApp', ic: 'message-share' },
+  { id: 'link', label: 'Link', ic: 'link' },
+  { id: 'contact', label: 'Contact', ic: 'user' },
+  { id: 'wifi', label: 'Wi-Fi', svg: WIFI },
+  { id: 'phone', label: 'Phone', ic: 'phone' },
+  { id: 'email', label: 'Email', ic: 'mail' },
+  { id: 'text', label: 'Text', ic: 'note' },
+  { id: 'payment', label: 'Payment', ic: 'money' },
 ];
-export const INKS = {
-  ink: { label: 'Ink', dark: '#0C0D13', light: '#FFFFFF' },
-  gold: { label: 'Gold', dark: '#5E3F17', light: '#FFF8E8' },
-  emerald: { label: 'Emerald', dark: '#0B3A2C', light: '#FFFFFF' },
-};
+const KEYS = ['link', 'wa', 'msg', 'text', 'phone', 'email', 'subject', 'body', 'ssid', 'pass', 'sec', 'c_name', 'c_org', 'c_title', 'c_phone', 'c_email', 'c_web', 'pay'];
+const MAX = 600;
 const B = DEMO.business;
-const DEFAULTS = { kind: 'whatsapp', link: B.website, wa: B.phone, msg: `Hi ${B.owner}, I${'’'}d like to book a silk press.`, text: `Silk Press Sunday · 10am to 4pm · ${B.name}`, caption: '', ink: 'ink' };
-const MAX_TEXT = 600;
 
-/** The QR the person last made on this phone (or the sample WhatsApp one). */
-export function loadState() {
-  const s = store.get('qr-state', null), st = { ...DEFAULTS };
-  if (s && typeof s === 'object') {
-    if (KINDS.some(k => k.id === s.kind)) st.kind = s.kind;
-    if (INKS[s.ink]) st.ink = s.ink;
-    ['link', 'wa', 'msg', 'text', 'caption'].forEach(k => { if (typeof s[k] === 'string') st[k] = s[k].slice(0, MAX_TEXT); });
+/* ------------------------------------------------------------------ what the code holds (per business, on this device) */
+function startFor(biz) {
+  if (!biz || business.isSample(biz)) {
+    return { kind: 'whatsapp', link: B.website, wa: B.phone, msg: `Hi ${B.owner}, I’d like to book a silk press.`, text: `Silk Press Sunday · 10am to 4pm · ${B.name}`,
+      phone: B.phone, email: B.email, subject: 'Booking', body: '', ssid: '', pass: '', sec: 'WPA',
+      c_name: B.owner, c_org: B.name, c_title: 'Owner', c_phone: B.phone, c_email: B.email, c_web: B.website, pay: '', size: 1024 };
   }
+  const c = biz.contact || {}, num = c.whatsapp || c.phone || '';
+  return { kind: num ? 'whatsapp' : c.website ? 'link' : 'text', link: c.website || '', wa: num, msg: '', text: [biz.name, biz.does, biz.area].filter(Boolean).join(' · ').slice(0, MAX),
+    phone: c.phone || c.whatsapp || '', email: c.email || '', subject: '', body: '', ssid: '', pass: '', sec: 'WPA',
+    c_name: biz.owner || '', c_org: biz.name || '', c_title: '', c_phone: c.phone || c.whatsapp || '', c_email: c.email || '', c_web: c.website || '', pay: '', size: 1024 };
+}
+/** What the code for a business holds (what the person last typed on this phone, or a start from their profile). */
+export function loadState(biz) {
+  let b = biz; try { b = b || business.active(); } catch (e) { b = null; }
+  const st = startFor(b), s = store.get(`qr-content-${b?.id || 'sample'}`, null);
+  if (s && typeof s === 'object') {
+    if (TYPES.some(k => k.id === s.kind)) st.kind = s.kind;
+    KEYS.forEach(k => { if (typeof s[k] === 'string') st[k] = s[k].slice(0, MAX); });
+    if (art.SIZES.includes(s.size)) st.size = s.size;
+  }
+  if (!['WPA', 'WEP', 'nopass'].includes(st.sec)) st.sec = 'WPA';
   return st;
 }
-function waDigits(n) {
-  let d = String(n || '').replace(/\D/g, '');
-  if (d.length === 7) d = '1876' + d; else if (d.length === 10 && /^(876|658)/.test(d)) d = '1' + d;
-  return d;
-}
-const prettyPhone = d => (d.length === 11 && d[0] === '1' ? `+1 ${d.slice(1, 4)}-${d.slice(4, 7)}-${d.slice(7)}` : `+${d}`);
-/** What the code holds + a human line saying what it opens. → { value, opens, error } */
+/** → { value, opens, error } for a content state. */
 export function qrValue(st) {
-  if (st.kind === 'link') {
-    let v = String(st.link || '').trim();
-    if (!v) return { error: 'Type a link first, like your website.' };
-    if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = 'https://' + v;
-    return { value: v, opens: `Opens ${v.replace(/^https?:\/\//, '')}` };
-  }
-  if (st.kind === 'whatsapp') {
-    const d = waDigits(st.wa);
-    if (d.length < 8 || d.length > 15) return { error: 'Type a WhatsApp number, like 876-555-0142.' };
-    const msg = String(st.msg || '').trim();
-    return { value: `https://wa.me/${d}${msg ? `?text=${encodeURIComponent(msg)}` : ''}`, opens: `Opens a WhatsApp chat with ${prettyPhone(d)}${msg ? ', message ready' : ''}` };
-  }
-  const v = String(st.text || '').trim();
-  if (!v) return { error: 'Type some text for the code.' };
-  return { value: v, opens: 'Shows this text on their phone' };
+  return art.payload(st.kind, {
+    link: st.link, wa: st.wa, msg: st.msg, text: st.text, phone: st.kind === 'contact' ? st.c_phone : st.phone, email: st.kind === 'contact' ? st.c_email : st.email,
+    subject: st.subject, body: st.body, ssid: st.ssid, pass: st.pass, sec: st.sec, name: st.c_name, org: st.c_org, title: st.c_title, website: st.c_web, pay: st.pay,
+  });
 }
-const captionOf = st => (st.caption.trim() || KINDS.find(k => k.id === st.kind).caption);
 
-/** A printable A4 sign with the code (vector squares), the caption and the business name. */
-async function qrSignPDF(value, st) {
-  const [jsPDF, qrcode] = await Promise.all([loadJsPDF(), loadQR()]);
-  const q = qrcode(0, 'M'); q.addData(value); q.make();
-  const n = q.getModuleCount(), I = INKS[st.ink], hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
-  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
-  const GOLD = [226, 184, 94], DEEP = [138, 95, 46], INK = [22, 21, 28], MUT = [92, 88, 106];
-  doc.setProperties({ title: `${captionOf(st)} · ${B.name}`, subject: 'Sample · demo data' });
-  const spacedCenter = (t, y, cs) => doc.text(t, (W - doc.getTextWidth(t) - cs * (t.length - 1)) / 2, y, { charSpace: cs });   // align ignores charSpace
-  doc.setFillColor(...GOLD); doc.rect(0, 0, W, 8, 'F'); doc.setFillColor(...DEEP); doc.rect(0, 8, W, 1.5, 'F');
-  doc.setFont('times', 'bold'); doc.setFontSize(20); doc.setTextColor(...INK); spacedCenter(B.name.toUpperCase(), 92, 2);
-  doc.setDrawColor(...GOLD); doc.setLineWidth(1.2); doc.line(W / 2 - 40, 110, W / 2 + 40, 110);
-  doc.setFont('times', 'bold'); doc.setFontSize(32); doc.setTextColor(...INK);
-  doc.splitTextToSize(captionOf(st).toUpperCase(), W - 140).slice(0, 2).forEach((l, i) => spacedCenter(l, 166 + i * 38, 1));
-  const S = 360, x0 = (W - S) / 2, y0 = 250, pad = 22, cell = (S - pad * 2) / n;
-  doc.setFillColor(...hex(I.light)); doc.setDrawColor(...GOLD); doc.setLineWidth(2); doc.roundedRect(x0, y0, S, S, 18, 18, 'FD');
-  doc.setFillColor(...hex(I.dark));
-  for (let r = 0; r < n; r++) { let c = 0; while (c < n) { if (q.isDark(r, c)) { let e = c; while (e + 1 < n && q.isDark(r, e + 1)) e++; doc.rect(x0 + pad + c * cell, y0 + pad + r * cell, (e - c + 1) * cell + .2, cell + .2, 'F'); c = e + 1; } else c++; } }
-  const o = qrValue(st);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(...MUT);
-  doc.text('Point your phone camera at the code.', W / 2, y0 + S + 40, { align: 'center' });
-  if (o.opens) doc.text(doc.splitTextToSize(o.opens, W - 140).slice(0, 2), W / 2, y0 + S + 60, { align: 'center' });
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(...INK); doc.text(`${B.phone}   ·   ${B.website.replace(/^https?:\/\//, '')}`, W / 2, H - 92, { align: 'center' });
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...MUT); doc.text('Sample · demo data', W / 2, H - 40, { align: 'center' });
-  return doc.output('blob');
-}
+/* eye frames and centres that read well together (the "Make it scan" fix keeps the person's frame) */
+const PAIRS = { square: ['square', 'rounded'], rounded: ['rounded', 'circle', 'square', 'leaf'], circle: ['circle', 'rounded', 'diamond', 'leaf'], leaf: ['leaf', 'rounded', 'circle'], bevel: ['rounded', 'circle', 'leaf', 'diamond'] };
+const behindOf = s => (s.transparent ? (s.look === 'light' ? '#0C0D13' : '#FFFFFF') : s.bg);
+const host = v => String(v || '').replace(/^https?:\/\//i, '').replace(/\/$/, '');
 
 /* ------------------------------------------------------------------ view */
 export async function mount(root, ctx) {
-  const st = loadState();
-  const kindIdx = Math.max(0, KINDS.findIndex(k => k.id === st.kind));
+  const biz = ctx.biz || business.active();
+  const sample = business.isSample(biz);
+  const st = loadState(biz);
+  let style = art.loadSavedStyle(biz.id);
+  const mono = business.monogram(biz.name || 'Meet Conroy');
+  const sizeIdx = () => art.SIZES.indexOf(st.size);
+
+  const field = (k, label, o = {}) => {
+    const id = `qr-${k}`, ph = o.ph ? ` placeholder="${esc(o.ph)}"` : '', spell = o.plain ? ' spellcheck="false" autocapitalize="off" autocorrect="off"' : '';
+    const ctl = o.area
+      ? `<textarea class="textarea qr-ta" id="${id}" data-k="${k}" rows="${o.rows || 2}" maxlength="${o.max || 300}"${ph}${spell}>${esc(st[k])}</textarea>`
+      : `<input class="input" id="${id}" data-k="${k}" type="${o.type || 'text'}"${o.mode ? ` inputmode="${o.mode}"` : ''} autocomplete="${o.ac || 'off'}" maxlength="${o.max || 120}" value="${esc(st[k])}"${ph}${spell}>`;
+    return `<div class="field"><label class="label" for="${id}">${label}${o.opt ? ' <span class="muted">(optional)</span>' : ''}</label>${o.ic ? `<div class="input-wrap">${icon(o.ic)}${ctl}</div>` : ctl}${o.hint ? `<span class="hint">${o.hint}</span>` : ''}</div>`;
+  };
+  const SEC = [{ id: 'WPA', label: 'WPA / WPA2' }, { id: 'WEP', label: 'WEP' }, { id: 'nopass', label: 'No password' }];
+  const PANELS = {
+    whatsapp: field('wa', 'WhatsApp number', { type: 'tel', mode: 'tel', ac: 'tel', max: 20, ic: 'phone', ph: '876-555-0142', hint: 'A Jamaican number works with or without the 1 876.' })
+      + field('msg', 'First message', { area: 1, opt: 1, max: 300, ph: 'Hi, I’d like to order.', hint: 'It is typed in for them. They still tap send.' }),
+    link: field('link', 'Link', { type: 'url', mode: 'url', ac: 'url', max: MAX, ic: 'globe', ph: 'yourwebsite.com', plain: 1, hint: 'Your website, a booking page, a menu or a price list.' }),
+    contact: `<div class="qr-grid2">${field('c_name', 'Name', { ac: 'name', max: 60 })}${field('c_org', 'Business', { ac: 'organization', max: 80 })}
+      ${field('c_title', 'Job title', { opt: 1, max: 60, ph: 'Owner' })}${field('c_phone', 'Phone', { type: 'tel', mode: 'tel', ac: 'tel', max: 20 })}
+      ${field('c_email', 'Email', { type: 'email', mode: 'email', ac: 'email', max: 80, plain: 1 })}${field('c_web', 'Website', { type: 'url', mode: 'url', max: 120, plain: 1 })}</div>
+      <p class="hint">They scan it and save you to their contacts in one tap.</p>`,
+    wifi: field('ssid', 'Wi-Fi name', { max: 32, plain: 1, ic: 'wifi', hint: 'Exactly as your phone shows it, capitals and spaces too.' })
+      + `<div class="field" data-pass>${field('pass', 'Password', { max: 63, plain: 1 }).replace(/^<div class="field">|<\/div>$/g, '')}</div>
+      <div class="field"><span class="label" id="qr-sec-l">Security</span>
+        <div class="seg qr-sec" role="radiogroup" aria-labelledby="qr-sec-l">${SEC.map(s => `<button type="button" role="radio" data-sec="${s.id}" aria-checked="${st.sec === s.id}" tabindex="${st.sec === s.id ? 0 : -1}">${s.label}</button>`).join('')}</div>
+        <span class="hint">Guests scan it and join. Nobody has to spell your password, and it stays on this phone.</span></div>`,
+    phone: field('phone', 'Phone number', { type: 'tel', mode: 'tel', ac: 'tel', max: 20, ic: 'phone', ph: '876-555-0142', hint: 'Scanning it offers to call this number.' }),
+    email: field('email', 'Email address', { type: 'email', mode: 'email', ac: 'email', max: 80, ic: 'mail', plain: 1, ph: 'you@example.com' })
+      + field('subject', 'Subject', { opt: 1, max: 120 }) + field('body', 'Message', { area: 1, opt: 1, max: 400 }),
+    text: field('text', 'Text', { area: 1, rows: 3, max: MAX, hint: '<span class="tnum" data-left></span> characters left' }),
+    payment: field('pay', 'Payment link', { type: 'url', mode: 'url', max: MAX, ic: 'link', plain: 1, ph: 'Paste your payment link', hint: 'From your bank, your card provider or your Storefront.' })
+      + `<a class="qr-store" href="#store">${icon('store')}<span>Make a payment link in your Storefront</span>${icon('arrow-right')}</a>`,
+  };
+
+  const tiles = (g, list, cur, glyph) => list.map(o => `<button type="button" class="qr-tile" role="radio" data-g="${g}" data-v="${o.id}" aria-checked="${o.id === cur}" tabindex="${o.id === cur ? 0 : -1}"><span class="qr-tile__g">${glyph(o.id)}</span><span class="qr-tile__l">${o.label}</span></button>`).join('');
+  const logoGlyph = id => ({
+    none: '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 22.5 22.5 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    monogram: `<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false" translate="no"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="16" y="16.5" text-anchor="middle" dominant-baseline="central" font-family="Cinzel, Georgia, serif" font-weight="800" font-size="${mono.length > 1 ? 10.5 : 13}" fill="currentColor">${esc(mono)}</text></svg>`,
+    emblem: '<img class="qr-tile__img" src="assets/brand/emblem-256.webp" alt="" width="28" height="28">',
+    image: `<span class="qr-tile__pic" data-pic>${icon('image')}</span>`,
+  }[id]);
+  const range = (id, label, min, max, step, val, extra = '') => `<div class="qr-range" ${extra}><div class="qr-range__top"><label class="label" for="qr-${id}">${label}</label><output class="qr-range__v tnum" for="qr-${id}" data-out="${id}"></output></div>
+    <input class="cw-range" type="range" id="qr-${id}" data-r="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`;
+  const seg = (name, label, list, cur) => `<div class="seg qr-seg" role="radiogroup" aria-label="${label}" data-seg="${name}">${list.map(o => `<button type="button" role="radio" data-v="${o.id}" aria-checked="${o.id === cur}" tabindex="${o.id === cur ? 0 : -1}">${o.label}</button>`).join('')}</div>`;
 
   root.innerHTML = `
   <header class="qr-hero">
     <div class="qr-hero__glow" aria-hidden="true"><div class="ambient ambient--gold"></div></div>
-    <div class="qr-hero__eyes"><p class="eyebrow eyebrow--gold eyebrow--diamond">QR codes</p><span class="pill pill--caps">Sample</span></div>
-    <h1 class="display qr-title"><span class="mask"><span>ONE SCAN.</span></span><span class="mask"><span class="gold">STRAIGHT TO YOU.</span></span></h1>
-    <p class="qr-lede">Turn your WhatsApp, a link or any text into a code people scan with their phone camera.</p>
+    <div class="qr-hero__eyes"><p class="eyebrow eyebrow--gold eyebrow--diamond">QR studio</p>${sample ? '<span class="pill pill--caps">Sample</span>' : `<span class="pill pill--gold qr-for" translate="no">${esc(biz.name)}</span>`}</div>
+    <h1 class="display qr-title"><span class="mask"><span>ANY QR CODE</span></span><span class="mask"><span class="gold">YOU CAN IMAGINE.</span></span></h1>
+    <p class="qr-lede">WhatsApp, a link, your Wi-Fi, a contact card and more. Shape it, colour it, put your logo in it. It still scans.</p>
   </header>
 
   <div class="qr-layout">
     <div class="qr-stagecol">
-      <figure class="qp is-pre" data-ink="${st.ink}">
+      <figure class="qp is-pre">
         <div class="qp__frame">
           <span class="qp__corner qp__corner--tl" aria-hidden="true"></span><span class="qp__corner qp__corner--tr" aria-hidden="true"></span>
           <span class="qp__corner qp__corner--bl" aria-hidden="true"></span><span class="qp__corner qp__corner--br" aria-hidden="true"></span>
-          <div class="qp__plate"><div class="qp__code" role="img" aria-label="QR code"></div><div class="qp__err" hidden>${icon('alert')}<p></p></div></div>
+          <div class="qp__plate"><div class="qp__code" role="img" aria-label="QR code" translate="no"></div><div class="qp__err" hidden>${icon('alert')}<p></p></div></div>
           <span class="qp__beam" aria-hidden="true"></span>
         </div>
-        <figcaption class="qp__cap"><span class="qp__label" data-cap></span><span class="qp__opens" data-opens role="status"></span></figcaption>
+        <figcaption class="qp__cap">
+          <span class="qr-scan" data-state="checking"><span class="qr-scan__ic" aria-hidden="true"></span><span class="qr-scan__t" role="status">Checking it scans</span></span>
+          <span class="qp__opens" data-opens translate="no"></span>
+          <button class="btn btn--sm btn--gold qr-fix" type="button" hidden>${icon('wand')}<span>Make it scan</span></button>
+        </figcaption>
       </figure>
     </div>
 
     <div class="qr-controls">
       <section class="card card--raised qr-make" aria-labelledby="qr-make-h">
         <h2 class="qr-h" id="qr-make-h">What should it open?</h2>
-        <div class="tabs qr-tabs" role="tablist" aria-label="What the code opens">
-          ${KINDS.map((k, i) => `<button class="tab" role="tab" id="qr-t-${k.id}" aria-controls="qr-p-${k.id}" aria-selected="${i === kindIdx}" tabindex="${i === kindIdx ? 0 : -1}">${icon(k.icon)}${k.label}</button>`).join('')}
+        <div class="qr-types" role="radiogroup" aria-labelledby="qr-make-h">
+          ${TYPES.map(k => `<button type="button" class="qr-type" role="radio" data-kind="${k.id}" aria-checked="${k.id === st.kind}" tabindex="${k.id === st.kind ? 0 : -1}"><span class="qr-type__ic">${k.svg || icon(k.ic)}</span><span class="qr-type__l">${k.label}</span></button>`).join('')}
         </div>
-        <div class="tab-panel qr-panel" role="tabpanel" id="qr-p-whatsapp" aria-labelledby="qr-t-whatsapp" tabindex="0" ${kindIdx === 0 ? '' : 'hidden'}>
-          <div class="field"><label class="label" for="qr-wa">WhatsApp number</label>
-            <div class="input-wrap">${icon('phone')}<input class="input" id="qr-wa" data-k="wa" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(st.wa)}"></div>
-            <span class="hint">A Jamaican number works with or without the 1 876.</span></div>
-          <div class="field"><label class="label" for="qr-msg">First message <span class="muted">(optional)</span></label>
-            <textarea class="textarea" id="qr-msg" data-k="msg" rows="2" maxlength="300">${esc(st.msg)}</textarea>
-            <span class="hint">It is typed in for them. They still tap send.</span></div>
+        ${TYPES.map(k => `<div class="qr-panel" data-panel="${k.id}" ${k.id === st.kind ? '' : 'hidden'}>${PANELS[k.id]}</div>`).join('')}
+      </section>
+
+      <section class="card qr-design" aria-labelledby="qr-design-h">
+        <div class="qr-design__head">
+          <h2 class="qr-h" id="qr-design-h">Make it yours</h2>
+          <button class="btn btn--ghost btn--sm qr-surprise" type="button">${icon('sparkle')}<span>Surprise me</span></button>
         </div>
-        <div class="tab-panel qr-panel" role="tabpanel" id="qr-p-link" aria-labelledby="qr-t-link" tabindex="0" ${kindIdx === 1 ? '' : 'hidden'}>
-          <div class="field"><label class="label" for="qr-link">Link</label>
-            <div class="input-wrap">${icon('globe')}<input class="input" id="qr-link" data-k="link" type="url" inputmode="url" autocomplete="url" maxlength="${MAX_TEXT}" value="${esc(st.link)}" placeholder="yourwebsite.com"></div>
-            <span class="hint">Your website, a booking page or a price list.</span></div>
+        <div class="qr-looks" role="group" aria-label="Starting looks">
+          ${art.presets(biz).map(p => `<button type="button" class="qr-look" data-preset="${p.id}"><span class="qr-look__img"><img alt="" width="64" height="64" data-thumb="${p.id}"></span><span class="qr-look__l">${p.label}</span></button>`).join('')}
         </div>
-        <div class="tab-panel qr-panel" role="tabpanel" id="qr-p-text" aria-labelledby="qr-t-text" tabindex="0" ${kindIdx === 2 ? '' : 'hidden'}>
-          <div class="field"><label class="label" for="qr-text">Text</label>
-            <textarea class="textarea" id="qr-text" data-k="text" rows="3" maxlength="${MAX_TEXT}">${esc(st.text)}</textarea>
-            <span class="hint"><span class="tnum" data-left></span> characters left</span></div>
+        <button class="qr-studio" type="button" data-studio aria-haspopup="dialog"><span class="qr-studio__dot" aria-hidden="true"></span><span>Studio style on</span><span aria-hidden="true">·</span><span class="qr-studio__link">What's this?</span></button>
+
+        <div class="tabs qr-dtabs" role="tablist" aria-label="Design">
+          ${[['shapes', 'Shapes', 'grid'], ['colours', 'Colours', 'palette'], ['logo', 'Logo', 'image'], ['frame', 'Frame', 'layers']].map(([id, l, ic], i) =>
+            `<button class="tab" role="tab" id="qr-dt-${id}" aria-controls="qr-dp-${id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${icon(ic)}<span>${l}</span></button>`).join('')}
+        </div>
+
+        <div class="tab-panel qr-dp" role="tabpanel" id="qr-dp-shapes" aria-labelledby="qr-dt-shapes" tabindex="0">
+          <div class="qr-opt"><span class="label" id="qr-dots-l">Dots</span><div class="qr-tiles" role="radiogroup" aria-labelledby="qr-dots-l">${tiles('dots', art.DOT_SHAPES, style.dots, id => art.glyph('dots', id))}</div></div>
+          <div class="qr-opt"><span class="label" id="qr-ef-l">Eye frames</span><div class="qr-tiles" role="radiogroup" aria-labelledby="qr-ef-l">${tiles('eyeFrame', art.EYE_FRAMES, style.eyeFrame, id => art.glyph('eyeFrame', id))}</div></div>
+          <div class="qr-opt"><span class="label" id="qr-eb-l">Eye centres</span><div class="qr-tiles" role="radiogroup" aria-labelledby="qr-eb-l">${tiles('eyeBall', art.EYE_BALLS, style.eyeBall, id => art.glyph('eyeBall', id))}</div></div>
+          ${range('corner', 'Rounded corners', 0, 100, 1, Math.round(style.corner * 100))}
+          ${range('margin', 'Clear border', 0, 8, 1, style.margin)}
+          <p class="hint qr-hint">Scanners need a clear border around the code. 3 or more is safest.</p>
+        </div>
+
+        <div class="tab-panel qr-dp" role="tabpanel" id="qr-dp-colours" aria-labelledby="qr-dt-colours" tabindex="0" hidden>
+          ${seg('look', 'Colours', [{ id: 'dark', label: 'Dark on light' }, { id: 'light', label: 'Light on dark' }], style.look)}
+          <p class="hint qr-hint" data-look-hint></p>
+          <div class="qr-wheels" data-wheels></div>
+          <div class="toggle-row qr-toggle"><div><span class="label" id="qr-tr-l">See-through background</span><p class="hint" id="qr-tr-s" data-tr-hint></p></div>
+            <button class="switch" type="button" role="switch" aria-checked="${style.transparent}" aria-labelledby="qr-tr-l" aria-describedby="qr-tr-s" data-transparent><span class="switch__track"></span></button></div>
+          <div class="field"><span class="label" id="qr-gr-l">Gradient</span>${seg('grad', 'Gradient', [{ id: 'none', label: 'Off' }, { id: 'linear', label: 'Linear' }, { id: 'radial', label: 'Radial' }], style.gradient.type)}</div>
+          <div class="qr-grad" data-grad><div class="qr-wheels" data-wheels-grad></div>${range('angle', 'Angle', 0, 360, 5, style.gradient.angle, 'data-angle')}</div>
+        </div>
+
+        <div class="tab-panel qr-dp" role="tabpanel" id="qr-dp-logo" aria-labelledby="qr-dt-logo" tabindex="0" hidden>
+          <div class="qr-opt"><span class="label" id="qr-lg-l">In the middle</span><div class="qr-tiles qr-tiles--logo" role="radiogroup" aria-labelledby="qr-lg-l">${tiles('logo', art.LOGOS, style.logo.kind, logoGlyph)}</div></div>
+          <input type="file" accept="image/*" data-file hidden aria-label="Choose a picture">
+          <div class="field" data-when="monogram"><label class="label" for="qr-mono">Letters</label>
+            <input class="input qr-mono" id="qr-mono" data-logo-text maxlength="3" autocomplete="off" spellcheck="false" value="${esc(style.logo.text)}" placeholder="${esc(mono)}" translate="no">
+            <span class="hint">Up to 3 letters. Empty uses your business initials.</span></div>
+          <div class="qr-pick" data-when="image"><button class="btn btn--ghost btn--sm" type="button" data-choose>${icon('image')}<span>Choose a picture</span></button><span class="hint">Your picture stays on this phone.</span></div>
+          <div data-when="any">
+            ${range('logo', 'Logo size', 12, 24, 1, Math.round(style.logo.size * 100))}
+            <div class="field"><span class="label" id="qr-pl-l">Behind the logo</span>${seg('plate', 'Behind the logo', art.PLATES, style.logo.plate)}</div>
+          </div>
+          <p class="hint qr-hint">With a logo the code uses its strongest error correction, so it still scans.</p>
+        </div>
+
+        <div class="tab-panel qr-dp" role="tabpanel" id="qr-dp-frame" aria-labelledby="qr-dt-frame" tabindex="0" hidden>
+          <div class="qr-opt"><span class="label" id="qr-fr-l">Frame</span><div class="qr-tiles" role="radiogroup" aria-labelledby="qr-fr-l">${tiles('frame', art.FRAMES, style.frame.kind, id => art.glyph('frame', id))}</div></div>
+          <div data-when-frame>
+            <div class="field"><label class="label" for="qr-words">Words on the frame</label>
+              <input class="input" id="qr-words" data-frame-text maxlength="32" autocomplete="off" value="${esc(style.frame.text)}" translate="no">
+              <span class="hint">Leave it empty for a call to action that matches what the code opens.</span></div>
+            <div class="qr-wheels" data-wheels-frame></div>
+          </div>
         </div>
       </section>
 
-      <section class="card qr-look" aria-labelledby="qr-look-h">
-        <h2 class="qr-h" id="qr-look-h">How it looks</h2>
-        <div class="field"><span class="label" id="qr-ink-l">Colour</span>
-          <div class="chips" role="radiogroup" aria-labelledby="qr-ink-l">
-            ${Object.entries(INKS).map(([k, v]) => `<button type="button" class="chip" role="radio" data-ink="${k}" aria-checked="${k === st.ink}" tabindex="${k === st.ink ? 0 : -1}"><span class="qr-swatch" style="--d:${v.dark};--l:${v.light}" aria-hidden="true"></span>${v.label}</button>`).join('')}
-          </div></div>
-        <div class="field"><label class="label" for="qr-cap">Words under the code</label>
-          <input class="input" id="qr-cap" data-k="caption" maxlength="48" value="${esc(st.caption)}" placeholder="${esc(KINDS[kindIdx].caption)}">
-          <span class="hint">Shown here and on the printable sign.</span></div>
+      <section class="card qr-get" aria-labelledby="qr-get-h">
+        <h2 class="qr-h" id="qr-get-h">Get your code</h2>
+        <div class="field"><span class="label" id="qr-size-l">Picture size</span>
+          ${seg('size', 'Picture size', art.SIZES.map(n => ({ id: String(n), label: `${n} px` })), String(st.size)).replace('aria-label="Picture size"', 'aria-labelledby="qr-size-l"')}
+          <span class="hint" data-size-hint></span></div>
+        <div class="qr-actions">
+          <button class="btn btn--gold btn--lg btn--block qr-dl" type="button">${icon('download')}<span>Download</span><span class="dl__tag">PNG · SVG · PDF</span></button>
+          <button class="btn btn--ghost btn--lg qr-copy" type="button">${icon('copy')}<span>Copy what it opens</span></button>
+        </div>
+        <p class="trust">${icon('shield')}<span>Made on your phone · Works offline · Test it with your camera</span></p>
       </section>
-
-      <div class="qr-actions">
-        <button class="btn btn--gold btn--lg btn--block qr-dl" type="button">${icon('download')}<span>Download</span><span class="dl__tag">PNG · SVG · PDF</span></button>
-        <button class="btn btn--ghost btn--lg qr-copy" type="button">${icon('copy')}<span>Copy what it opens</span></button>
-      </div>
-      <p class="trust">${icon('shield')}<span>Made on your phone · Works offline · Test it with your camera</span></p>
     </div>
-  </div>`;
+  </div>
+  <button class="qr-mini" type="button" hidden aria-label="Back to your QR code"><img alt="" width="64" height="64"><span class="qr-mini__dot" aria-hidden="true"></span></button>`;
 
-  const $ = s => root.querySelector(s);
-  const qp = $('.qp'), code = $('.qp__code'), err = $('.qp__err'), capEl = $('[data-cap]'), opensEl = $('[data-opens]');
-  const dlBtn = $('.qr-dl'), copyBtn = $('.qr-copy'), capInput = $('#qr-cap');
-  fit($('.qr-title'));
+  const $ = s => root.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
+  const on = (el, ev, fn, o) => el && el.addEventListener(ev, fn, { signal: ctx.signal, ...o });
+  const qp = $('.qp'), code = $('.qp__code'), err = $('.qp__err'), opensEl = $('[data-opens]');
+  const scanEl = $('.qr-scan'), scanTxt = $('.qr-scan__t'), fixBtn = $('.qr-fix');
+  const dlBtn = $('.qr-dl'), copyBtn = $('.qr-copy'), mini = $('.qr-mini'), miniImg = mini.querySelector('img');
+  fitDisplay($('.qr-title'));
+
+  /* ---------------------------------------------------------------- radio groups (tiles, segments, types): arrows move + select */
+  function radios(group, pick) {
+    const list = [...group.querySelectorAll('[role="radio"]')];
+    list.forEach((r, i) => {
+      on(r, 'click', () => pick(r));
+      on(r, 'keydown', e => {
+        const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
+        e.preventDefault(); const n = list[(i + (document.dir === 'rtl' && /Left|Right/.test(e.key) ? -d : d) + list.length) % list.length]; n.focus(); pick(n);
+      });
+    });
+  }
+  const check = (group, val, attr = 'data-v') => group?.querySelectorAll('[role="radio"]').forEach(r => { const y = r.getAttribute(attr) === String(val); r.setAttribute('aria-checked', y); r.tabIndex = y ? 0 : -1; });
 
   /* ---------------------------------------------------------------- live render */
-  let current = null, seq = 0, renderT = 0, saveT = 0, first = true;
-  async function render() {
-    const my = ++seq, o = qrValue(st), I = INKS[st.ink];
-    capEl.textContent = captionOf(st);
-    capInput.placeholder = KINDS.find(k => k.id === st.kind).caption;
-    const left = $('[data-left]'); if (left) left.textContent = MAX_TEXT - st.text.length;
+  let current = null, seq = 0, renderT = 0, saveT = 0, styleT = 0, first = true;
+  const label = () => style.frame.text.trim() || art.cta(st.kind);
+  const svgURL = svg => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+
+  async function render({ scan = true, swap = true } = {}) {
+    const my = ++seq, o = qrValue(st);
+    const left = $('[data-left]'); if (left) left.textContent = MAX - st.text.length;
+    $('[data-frame-text]').placeholder = art.cta(st.kind);
     if (o.error) return showErr(o.error);
+    const snapStyle = art.normalizeStyle(style), lab = label();
     let svg;
-    try { svg = await qrSVG(o.value, { ecc: 'M', margin: 0, dark: I.dark, light: I.light, size: 512 }); }
-    catch (e) { return showErr('That is too much for one code. Make it a little shorter.'); }
+    try { svg = await art.renderQR({ text: o.value, style: snapStyle, size: 1024, format: 'svg', label: lab }); }
+    catch (e) { if (my === seq) showErr(e.code === 'too_long' ? t('That is too much for one code. Make it a little shorter.') : t('That code could not be drawn. Try a different look.')); return; }
     if (my !== seq) return;
-    current = { ...o, svg };
+    current = { ...o, svg, style: snapStyle, label: lab };
     err.hidden = true; qp.classList.remove('is-error');
     code.innerHTML = svg;
-    code.setAttribute('aria-label', `QR code. ${o.opens}.`);
+    code.setAttribute('aria-label', `${t('QR code')}. ${o.opens}.`);
     opensEl.textContent = o.opens;
+    $('.qp__plate').classList.toggle('is-see', snapStyle.transparent);
+    $('.qp__plate').classList.toggle('is-dark', snapStyle.transparent && snapStyle.look === 'light');
     dlBtn.disabled = false; copyBtn.disabled = false;
-    if (!first && !ctx.reduceMotion) { qp.classList.remove('is-swap'); void qp.offsetWidth; qp.classList.add('is-swap'); }
+    miniUpdate();
+    if (swap && !first && !ctx.reduceMotion) { qp.classList.remove('is-swap'); void qp.offsetWidth; qp.classList.add('is-swap'); }
     first = false;
+    if (scan) scheduleScan();
   }
   function showErr(msg) {
     current = null; qp.classList.add('is-error'); err.hidden = false; err.querySelector('p').textContent = msg;
-    opensEl.textContent = msg; code.setAttribute('aria-label', 'No QR code yet'); dlBtn.disabled = true; copyBtn.disabled = true;
+    opensEl.textContent = msg; code.setAttribute('aria-label', t('No QR code yet')); dlBtn.disabled = true; copyBtn.disabled = true;
+    setScan('none'); miniUpdate();
   }
-  const persist = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set('qr-state', st), 400); };
-  const soon = () => { clearTimeout(renderT); renderT = setTimeout(render, 140); persist(); };
-  ctx.onCleanup(() => { clearTimeout(renderT); clearTimeout(saveT); seq++; });
+  const soon = (o) => { clearTimeout(renderT); renderT = setTimeout(() => render(o), 120); };
+  const persist = () => { clearTimeout(saveT); saveT = setTimeout(() => store.set(`qr-content-${biz.id}`, st), 400); };
+  let warnedSave = false;
+  const persistStyle = () => {
+    clearTimeout(styleT);
+    styleT = setTimeout(() => {
+      if (!art.saveStyle(style, biz.id) && !warnedSave && style.logo.kind === 'image') { warnedSave = true; toast(t('Your picture is too big to keep on this phone. The rest of the design is saved.'), { icon: 'info' }); }
+    }, 450);
+  };
+  ctx.onCleanup(() => { clearTimeout(renderT); clearTimeout(saveT); clearTimeout(scanT); seq++; scanSeq++; if (styleT) { clearTimeout(styleT); art.saveStyle(style, biz.id); } wheels.forEach(w => w.destroy()); });
 
-  root.addEventListener('input', e => { const k = e.target.dataset?.k; if (!k) return; st[k] = e.target.value; soon(); }, { signal: ctx.signal });
-  wireTabs($('.qr-tabs'), { onChange(tab) { st.kind = tab.id.replace('qr-t-', ''); render(); persist(); } });
-
-  const inkChips = [...root.querySelectorAll('.chip[data-ink]')];
-  function pickInk(chip) {
-    st.ink = chip.dataset.ink; qp.dataset.ink = st.ink;
-    inkChips.forEach(c => { const on = c === chip; c.setAttribute('aria-checked', on); c.tabIndex = on ? 0 : -1; });
-    render(); persist();
+  /* ---------------------------------------------------------------- the scan check */
+  let scanT = 0, scanSeq = 0, scanState = 'checking';
+  const SCAN_TEXT = { checking: () => t('Checking it scans'), ok: () => t('Scans well'), bad: () => t('Hard to scan: try more contrast or a smaller logo'), none: () => t('Type something to make a code') };
+  function setScan(state) {
+    scanEl.classList.remove('is-busy');
+    if (state === scanState) return;
+    scanState = state; scanEl.dataset.state = state; scanTxt.textContent = SCAN_TEXT[state]();
+    scanEl.querySelector('.qr-scan__ic').innerHTML = state === 'ok' ? icon('check', { size: 16, stroke: 2.6 }) : state === 'bad' ? icon('alert', { size: 16 }) : '';
+    fixBtn.hidden = state !== 'bad';
+    mini.dataset.state = state;
   }
-  inkChips.forEach((c, i) => {
-    c.addEventListener('click', () => pickInk(c), { signal: ctx.signal });
-    c.addEventListener('keydown', e => {
-      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
-      e.preventDefault(); const n = inkChips[(i + d + inkChips.length) % inkChips.length]; n.focus(); pickInk(n);
-    }, { signal: ctx.signal });
+  function scheduleScan() { clearTimeout(scanT); scanEl.classList.add('is-busy'); scanT = setTimeout(runScan, 240); }
+  async function scans(text, s, lab) {
+    const c = await art.renderQR({ text, style: s, size: 600, format: 'canvas', label: lab });
+    return (await art.scanCheck(c, { expect: text, background: behindOf(s) })).ok;
+  }
+  async function runScan() {
+    const my = ++scanSeq, snap = current; if (!snap) return;
+    let ok = false; try { ok = await scans(snap.value, snap.style, snap.label); } catch (e) { ok = false; }
+    if (my !== scanSeq || snap !== current) return;
+    setScan(ok ? 'ok' : 'bad');
+  }
+
+  /* ---------------------------------------------------------------- applying a design (from a control, a look, Surprise, the fix) */
+  function setStyle(next, { now = false, scan = true, swap = true, sync = false } = {}) {
+    const lookBefore = style.look;
+    style = art.normalizeStyle(next);
+    persistStyle();
+    if (sync) syncControls({ wheels: true, rebuild: lookBefore !== style.look });
+    else syncVisibility();
+    if (now) { clearTimeout(renderT); render({ scan, swap }); } else soon({ scan, swap });
+  }
+  const patch = (p, o) => setStyle({ ...style, ...p }, o);
+
+  /* ---------------------------------------------------------------- content */
+  radios($('.qr-types'), r => {
+    st.kind = r.dataset.kind; check($('.qr-types'), st.kind, 'data-kind');
+    $$('.qr-panel').forEach(p => { p.hidden = p.dataset.panel !== st.kind; });
+    haptic(6); persist(); render(); presetThumbs();
+  });
+  on(root, 'input', e => {
+    const k = e.target.dataset?.k; if (!k) return;
+    st[k] = e.target.value; persist(); soon(); presetThumbsSoon();
+  });
+  radios($('.qr-sec'), r => { st.sec = r.dataset.sec; check($('.qr-sec'), st.sec, 'data-sec'); $('[data-pass]').hidden = st.sec === 'nopass'; persist(); render(); });
+  $('[data-pass]').hidden = st.sec === 'nopass';
+
+  /* ---------------------------------------------------------------- design tabs + controls */
+  wireTabs($('.qr-dtabs'));
+  $$('.qr-tiles').forEach(g => radios(g, r => {
+    const k = r.dataset.g, v = r.dataset.v;
+    if (k === 'logo') return pickLogo(v);
+    if (k === 'frame') return setStyle({ ...style, frame: { ...style.frame, kind: v } }, { now: true }), check(g, v);
+    check(g, v); haptic(5);
+    if (k === 'eyeFrame' && PAIRS[v] && !PAIRS[v].includes(style.eyeBall)) { /* keep their centre: the scan check says if it is risky */ }
+    patch({ [k]: v }, { now: true });
+  }));
+  const OUT = {
+    corner: v => `${v}%`, margin: v => String(v), logo: v => `${v}%`, angle: v => `${v}°`,
+  };
+  $$('[data-r]').forEach(inp => {
+    const k = inp.dataset.r, out = $(`[data-out="${k}"]`);
+    const show = () => { out.textContent = OUT[k](inp.value); };
+    show();
+    const apply = (final) => {
+      const v = Number(inp.value); show();
+      const o = { scan: final, swap: false, now: true };
+      if (k === 'corner') patch({ corner: v / 100 }, o);
+      else if (k === 'margin') patch({ margin: v }, o);
+      else if (k === 'logo') patch({ logo: { ...style.logo, size: v / 100 } }, o);
+      else if (k === 'angle') patch({ gradient: { ...style.gradient, angle: v } }, o);
+    };
+    on(inp, 'input', () => apply(false));
+    on(inp, 'change', () => apply(true));
+  });
+  const segOf = n => $(`[data-seg="${n}"]`);
+  radios(segOf('look'), r => { if (r.dataset.v === style.look) return; setStyle(flipLook(style, r.dataset.v), { now: true, sync: true }); haptic(6); });
+  radios(segOf('grad'), r => {
+    const type = r.dataset.v; check(segOf('grad'), type);
+    let color = style.gradient.color;
+    if (type !== 'none' && style.gradient.type === 'none') color = ensureContrast(mix(style.dotColor, style.look === 'light' ? '#E2B85E' : '#8A5F2E', 0.6), behindOf(style), 4.5);
+    setStyle({ ...style, gradient: { ...style.gradient, type, color } }, { now: true });
+    wheelBy.gradient?.setValue(style.gradient.color);
+  });
+  radios(segOf('plate'), r => { check(segOf('plate'), r.dataset.v); patch({ logo: { ...style.logo, plate: r.dataset.v } }, { now: true }); });
+  radios(segOf('size'), r => { st.size = Number(r.dataset.v); check(segOf('size'), r.dataset.v); sizeHint(); persist(); });
+  on($('[data-transparent]'), 'click', e => {
+    const v = e.currentTarget.getAttribute('aria-checked') !== 'true';
+    e.currentTarget.setAttribute('aria-checked', v); haptic(6);
+    setStyle(art.keepScannable({ ...style, transparent: v }, 4.5), { now: true, sync: true });
+  });
+  on($('[data-logo-text]'), 'input', e => patch({ logo: { ...style.logo, text: e.target.value } }));
+  on($('[data-frame-text]'), 'input', e => patch({ frame: { ...style.frame, text: e.target.value } }));
+
+  /* logo: the person's own picture is read on the phone (never uploaded) */
+  const fileIn = $('[data-file]');
+  const choose = () => { fileIn.value = ''; fileIn.click(); };
+  function pickLogo(v) {
+    if (v === 'image' && !style.logo.src) return choose();
+    check($('.qr-tiles--logo'), v); haptic(5);
+    setStyle({ ...style, logo: { ...style.logo, kind: v } }, { now: true });
+  }
+  on($('[data-choose]'), 'click', choose);
+  on(fileIn, 'change', async () => {
+    const f = fileIn.files?.[0]; if (!f) return;
+    try {
+      const src = await art.readPicture(f);
+      check($('.qr-tiles--logo'), 'image');
+      setStyle({ ...style, logo: { ...style.logo, kind: 'image', src } }, { now: true });
+      picTile(); toast(t('Your picture is in the middle of the code.'), { tone: 'success' });
+    } catch (e) { toast(t('That file is not a picture. Try a photo or a PNG.'), { icon: 'alert' }); }
+  });
+  function picTile() {
+    const el = $('[data-pic]'); if (!el) return;
+    el.innerHTML = style.logo.src ? `<img src="${style.logo.src}" alt="" width="28" height="28">` : icon('image');
+  }
+
+  /* ---------------------------------------------------------------- colour circles (every colour; kept scannable) */
+  let wheels = [], wheelBy = {};
+  const fgRule = hex => ensureContrast(hex, behindOf(style), 4.5);
+  function wheel(hostEl, key, lab, mode, get, put, constrain) {
+    const cw = colorWheel({
+      label: lab, value: get(), mode, constrain,
+      onInput: hex => setStyle(put(hex), { now: true, scan: false, swap: false }),
+      onChange: hex => setStyle(put(hex), { now: true }),
+    });
+    hostEl.append(cw); wheels.push(cw); wheelBy[key] = cw;
+    return cw;
+  }
+  function buildWheels() {
+    wheels.forEach(w => { w.destroy(); w.remove(); }); wheels = []; wheelBy = {};
+    const light = style.look === 'light', fg = light ? 'any' : 'ink';
+    const hostEl = $('[data-wheels]'), gHost = $('[data-wheels-grad]'), fHost = $('[data-wheels-frame]');
+    wheel(hostEl, 'dotColor', t('Dots'), fg, () => style.dotColor, hex => ({ ...style, dotColor: hex }), fgRule);
+    wheel(hostEl, 'eyeColor', t('Eye frames'), fg, () => style.eyeColor, hex => ({ ...style, eyeColor: hex }), fgRule);
+    wheel(hostEl, 'ballColor', t('Eye centres'), fg, () => style.ballColor, hex => ({ ...style, ballColor: hex }), fgRule);
+    wheel(hostEl, 'bg', t('Background'), light ? 'ink' : 'paper', () => style.bg, hex => ({ ...style, bg: hex }), hex => ensureContrast(hex, art.fgExtreme(style), 4.5));
+    wheel(gHost, 'gradient', t('Second colour'), fg, () => style.gradient.color, hex => ({ ...style, gradient: { ...style.gradient, color: hex } }), fgRule);
+    wheel(fHost, 'frame', t('Frame colour'), 'any', () => style.frame.color, hex => ({ ...style, frame: { ...style.frame, color: hex } }));
+  }
+  /** Switch between dark-on-light and light-on-dark, keeping the person's colours where they still read. */
+  function flipLook(s, look) {
+    const x = { ...art.normalizeStyle(s), look };
+    if (look === 'light') {
+      const bg = ensureContrast(s.dotColor, '#FFFFFF', 15);
+      Object.assign(x, { bg, dotColor: s.bg, eyeColor: ensureContrast(s.eyeColor === s.dotColor ? '#E2B85E' : s.eyeColor, bg, 6), ballColor: ensureContrast(s.ballColor, bg, 6) });
+    } else {
+      const bg = ensureContrast(s.dotColor, '#000000', 18);
+      Object.assign(x, { bg, dotColor: ensureContrast(s.bg, bg, 9), eyeColor: ensureContrast(s.eyeColor, bg, 6), ballColor: ensureContrast(s.ballColor, bg, 4.5) });
+    }
+    return art.keepScannable(x, 4.5);
+  }
+
+  /* ---------------------------------------------------------------- keeping the controls true to the design */
+  function syncVisibility() {
+    const s = style;
+    $('[data-grad]').hidden = s.gradient.type === 'none';
+    $('[data-angle]').hidden = s.gradient.type !== 'linear';
+    if (wheelBy.bg) wheelBy.bg.hidden = s.transparent;
+    $$('[data-when]').forEach(el => { const w = el.dataset.when; el.hidden = w === 'any' ? s.logo.kind === 'none' : s.logo.kind !== w; });
+    $('[data-when-frame]').hidden = s.frame.kind === 'none';
+    $('[data-look-hint]').textContent = s.look === 'light' ? t('Most new phones read light-on-dark codes. For print, dark on light is the safest.') : t('The classic: dark dots on a light background. Every phone reads it.');
+    $('[data-tr-hint]').textContent = s.look === 'light' ? t('Put it on a dark, plain background.') : t('Put it on a light, plain background.');
+  }
+  function syncControls({ wheels: w = false, rebuild = false } = {}) {
+    const s = style;
+    $$('.qr-tiles').forEach(g => {
+      const k = g.querySelector('[data-g]')?.dataset.g;
+      check(g, k === 'logo' ? s.logo.kind : k === 'frame' ? s.frame.kind : s[k]);
+    });
+    const setR = (k, v) => { const i = $(`[data-r="${k}"]`); i.value = v; $(`[data-out="${k}"]`).textContent = OUT[k](i.value); };
+    setR('corner', Math.round(s.corner * 100)); setR('margin', s.margin); setR('logo', Math.round(s.logo.size * 100)); setR('angle', s.gradient.angle);
+    check(segOf('look'), s.look); check(segOf('grad'), s.gradient.type); check(segOf('plate'), s.logo.plate);
+    $('[data-transparent]').setAttribute('aria-checked', s.transparent);
+    const lt = $('[data-logo-text]'); if (document.activeElement !== lt) lt.value = s.logo.text;
+    const ft = $('[data-frame-text]'); if (document.activeElement !== ft) ft.value = s.frame.text;
+    if (rebuild) buildWheels();
+    else if (w) {
+      wheelBy.dotColor?.setValue(s.dotColor); wheelBy.eyeColor?.setValue(s.eyeColor); wheelBy.ballColor?.setValue(s.ballColor);
+      wheelBy.bg?.setValue(s.bg); wheelBy.gradient?.setValue(s.gradient.color); wheelBy.frame?.setValue(s.frame.color);
+    }
+    picTile(); syncVisibility();
+  }
+
+  /* ---------------------------------------------------------------- looks, Surprise me, Make it scan */
+  const looks = art.presets(biz);
+  let thumbT = 0;
+  async function presetThumbs() {
+    const o = qrValue(st), text = o.value || 'Meet Conroy';
+    for (const p of looks) {
+      const s = art.applyPreset(style, p.style);
+      s.frame = { ...s.frame, kind: 'none' }; if (s.logo.kind === 'image') s.logo = { ...s.logo, kind: 'none' };
+      try { const svg = await art.renderQR({ text, style: s, size: 160, format: 'svg' }); const img = $(`[data-thumb="${p.id}"]`); if (img) img.src = svgURL(svg); } catch (e) {}
+    }
+  }
+  const presetThumbsSoon = () => { clearTimeout(thumbT); thumbT = setTimeout(presetThumbs, 600); };
+  ctx.onCleanup(() => clearTimeout(thumbT));
+  $$('[data-preset]').forEach(b => on(b, 'click', () => {
+    const p = looks.find(x => x.id === b.dataset.preset); if (!p) return;
+    haptic(8); setStyle(art.applyPreset(style, p.style), { now: true, sync: true });
+    if (!ctx.reduceMotion) { b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); }
+  }));
+  const surpriseBtn = $('.qr-surprise');
+  on(surpriseBtn, 'click', async () => {
+    if (surpriseBtn.dataset.busy) return;
+    surpriseBtn.dataset.busy = '1'; haptic(8);
+    if (!ctx.reduceMotion) { qp.classList.remove('is-shuffle'); void qp.offsetWidth; qp.classList.add('is-shuffle'); }
+    try {
+      const o = qrValue(st); let pick = null;
+      for (let i = 0; i < 6; i++) {
+        const cand = art.surprise(style, biz);
+        pick = pick || cand;
+        if (o.error) break;
+        let ok = false; try { ok = await scans(o.value, cand, cand.frame.text.trim() || art.cta(st.kind)); } catch (e) {}
+        if (ok) { pick = cand; break; }
+      }
+      setStyle(pick, { now: true, sync: true });
+    } finally { delete surpriseBtn.dataset.busy; }
+  });
+  on($('[data-studio]'), 'click', () => openStudioStyleSheet());
+
+  on(fixBtn, 'click', async () => {
+    if (!current || fixBtn.dataset.busy) return;
+    fixBtn.dataset.busy = '1';
+    const s0 = art.normalizeStyle(style), text = current.value, lab = current.label;
+    const a = art.keepScannable(s0, 7); a.margin = Math.max(3, a.margin);
+    if (a.logo.kind !== 'none') a.logo = { ...a.logo, size: Math.min(a.logo.size, 0.16) };
+    if (PAIRS[a.eyeFrame] && !PAIRS[a.eyeFrame].includes(a.eyeBall)) a.eyeBall = PAIRS[a.eyeFrame][0];
+    const b = { ...a, gradient: { ...a.gradient, type: 'none' }, dots: ['stars', 'diamond', 'bars'].includes(a.dots) ? 'rounded' : a.dots, eyeBall: PAIRS[a.eyeFrame]?.[0] || 'rounded' };
+    const c = { ...art.applyPreset(b, looks[0].style), logo: { ...b.logo, size: Math.min(b.logo.size, 0.14) } };
+    let done = null;
+    for (const cand of [a, b, c]) { let ok = false; try { ok = await scans(text, cand, lab); } catch (e) {} if (ok) { done = cand; break; } }
+    delete fixBtn.dataset.busy;
+    setStyle(done || c, { now: true, sync: true });
+    toast(done ? t('Fixed. It scans well now.') : t('Still hard to scan. Try fewer words or a plainer look.'), { tone: done ? 'success' : 'default', icon: done ? undefined : 'info' });
   });
 
-  /* ---------------------------------------------------------------- downloads (item 140) */
-  dlBtn.addEventListener('click', () => {
+  /* ---------------------------------------------------------------- sizes + downloads (real files) */
+  function sizeHint() {
+    const n = st.size, use = { 512: t('Small and quick to send.'), 1024: t('Right for WhatsApp and posts.'), 2048: t('Good for flyers and menus.'), 4096: t('For signs and banners.') }[n];
+    $('[data-size-hint]').textContent = `${use} ${t('Prints sharp up to {cm} cm ({inch} in) across.', { cm: (n / 300 * 2.54).toFixed(1), inch: (n / 300).toFixed(1) })}`;
+  }
+  sizeHint();
+  const kept = new Set();
+  const contactLine = () => {
+    if (sample) return `${B.phone}   ·   ${host(B.website)}`;
+    const c = biz.contact || {};
+    return [c.phone || c.whatsapp, host(c.website), c.email].filter(Boolean).join('   ·   ');
+  };
+  on(dlBtn, 'click', () => {
     if (!current) return;
-    const snap = { ...st }, val = current.value, I = INKS[snap.ink], name = `${slug(B.name)}-qr-${snap.kind}`;
-    const kindLabel = KINDS.find(k => k.id === snap.kind).label;
+    const snap = current, size = st.size, kindLabel = t(TYPES.find(k => k.id === st.kind).label), name = `${slug(biz.name || 'meet-conroy')}-qr-${st.kind}`;
+    const made = {};
+    const pdfOpts = { name: biz.name, headline: snap.label, opens: snap.opens, contact: contactLine(), sample, business: biz };
     openDownloadSheet({
-      title: `QR code · ${kindLabel}`, subtitle: current.opens,
-      thumb: { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(current.svg), alt: 'The QR code' },
+      title: `${t('QR code')} · ${kindLabel}`, subtitle: snap.opens,
+      thumb: { src: svgURL(snap.svg), alt: t('Your QR code'), fit: 'contain' },
       formats: [
-        { id: 'png', label: 'PNG', ext: 'png', mime: 'image/png', filename: `${name}.png`, make: () => qrPNG(val, { size: 1024, ecc: 'M', margin: 4, dark: I.dark, light: I.light }) },
-        { id: 'svg', label: 'SVG', ext: 'svg', mime: 'image/svg+xml', filename: `${name}.svg`, make: () => qrSVG(val, { ecc: 'M', margin: 4, dark: I.dark, light: I.light, size: 1024 }) },
-        { id: 'pdf', label: 'PDF sign', ext: 'pdf', mime: 'application/pdf', filename: `${name}-sign.pdf`, make: () => qrSignPDF(val, snap) },
+        { id: 'png', label: `PNG · ${size} px`, ext: 'png', mime: 'image/png', filename: `${name}-${size}.png`, make: async () => (made.png = await art.renderQR({ text: snap.value, style: snap.style, size, format: 'png', label: snap.label })) },
+        { id: 'svg', label: 'SVG', ext: 'svg', mime: 'image/svg+xml', filename: `${name}.svg`, make: async () => (made.svg = new Blob([await art.renderQR({ text: snap.value, style: snap.style, size: 1024, format: 'svg', label: snap.label })], { type: 'image/svg+xml' })) },
+        { id: 'pdf', label: 'PDF sign', ext: 'pdf', mime: 'application/pdf', filename: `${name}-sign.pdf`, make: async () => (made.pdf = await art.renderQR({ text: snap.value, style: snap.style, format: 'pdf', label: snap.label, pdf: pdfOpts })) },
       ], defaultFormat: 'png',
-      note: 'PNG for WhatsApp and posts. SVG stays sharp at any size. The PDF is a sign you can print.',
+      note: t('PNG for WhatsApp and posts. SVG stays sharp at any size. The PDF is a sign you can print.'),
+    }).then(async r => {
+      if (!r?.saved || !made[r.format]) return;
+      const sig = `${snap.value}|${JSON.stringify(snap.style)}|${r.format}|${size}`;
+      if (kept.has(sig)) return; kept.add(sig);
+      const ext = r.format, mime = { png: 'image/png', svg: 'image/svg+xml', pdf: 'application/pdf' }[ext];
+      let thumb = null; try { thumb = await thumbFrom(await art.renderQR({ text: snap.value, style: { ...snap.style, transparent: false }, size: 240, format: 'canvas', label: snap.label })); } catch (e) {}
+      addMade({ businessId: biz.id, kind: 'qr', title: `${t('QR code')} · ${kindLabel}`, ext, mime, thumb }, made[ext]).catch(() => {});
     });
-  }, { signal: ctx.signal });
-  copyBtn.addEventListener('click', async () => {
+  });
+  on(copyBtn, 'click', async () => {
     if (!current) return;
-    try { await navigator.clipboard.writeText(current.value); toast('Copied', { tone: 'success' }); }
+    try { await navigator.clipboard.writeText(current.value); toast(t('Copied'), { tone: 'success' }); }
     catch (e) { toast(current.value, { icon: 'info', duration: 6000 }); }
-  }, { signal: ctx.signal });
+  });
 
-  /* ---------------------------------------------------------------- first render + the one orchestrated moment */
+  /* ---------------------------------------------------------------- phone: a small live preview follows you down the page */
+  let miniOn = false, miniRaf = 0;
+  function miniUpdate() {
+    cancelAnimationFrame(miniRaf);
+    miniRaf = requestAnimationFrame(() => { if (current) miniImg.src = svgURL(current.svg); mini.classList.toggle('is-empty', !current); });
+  }
+  const showMini = v => { if (v === miniOn) return; miniOn = v; mini.hidden = false; mini.classList.toggle('is-on', v); if (!v) { const tm = setTimeout(() => { if (!miniOn) mini.hidden = true; }, ctx.reduceMotion ? 0 : 220); ctx.onCleanup(() => clearTimeout(tm)); } };
+  let stageAbove = false, actionsIn = false;
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => {
+      es.forEach(e => {
+        if (e.target === qp) stageAbove = !e.isIntersecting && e.boundingClientRect.top < 0;
+        else actionsIn = e.isIntersecting;
+      });
+      showMini(!isDesktop() && stageAbove && !actionsIn);
+    }, { threshold: 0, rootMargin: '-40px 0px 0px 0px' });
+    io.observe(qp); io.observe($('.qr-actions'));
+    ctx.onCleanup(() => io.disconnect());
+  }
+  on(mini, 'click', () => { qp.scrollIntoView({ behavior: ctx.reduceMotion ? 'auto' : 'smooth', block: 'center' }); });
+
+  /* ---------------------------------------------------------------- first paint + the one orchestrated moment */
+  buildWheels(); syncControls();
   await render();
+  presetThumbs();
   if (ctx.reduceMotion) qp.classList.remove('is-pre');
   await ctx.launch;
   if (!root.isConnected) return;
@@ -240,20 +602,6 @@ export async function mount(root, ctx) {
     root.querySelector('.qr-hero').classList.add('is-in');
     if (ctx.reduceMotion) return;
     qp.classList.remove('is-pre'); qp.classList.add('is-in');
-    const t = setTimeout(() => qp.classList.remove('is-in'), 1800); ctx.onCleanup(() => clearTimeout(t));
+    const tm = setTimeout(() => qp.classList.remove('is-in'), 1800); ctx.onCleanup(() => clearTimeout(tm));
   }));
-}
-
-/** Fit a one-line-per-mask Cinzel headline to its container (sets --em). */
-function fit(h) {
-  if (!h) return;
-  const lines = [...h.querySelectorAll('.mask > span')].map(s => s.textContent.trim());
-  const run = () => {
-    const cv = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(h);
-    cv.font = `${cs.fontWeight} 100px ${cs.fontFamily}`;
-    const track = parseFloat(cs.letterSpacing) / parseFloat(cs.fontSize) || 0;
-    const em = Math.max(...lines.map(t => cv.measureText(t).width / 100 + track * t.length));
-    if (em > 1) h.style.setProperty('--em', (em * 1.04).toFixed(3));
-  };
-  run(); document.fonts?.load('800 40px Cinzel').then(run).catch(() => {});
 }

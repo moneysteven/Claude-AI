@@ -1,1 +1,138 @@
-/* #brain · Conroy's Brain. Owned by the home builder (round 2). Every rule scoped under .v-brain. */
+/* =========================================================================
+   #brain · Conroy's Brain. Every rule scoped under .v-brain (sheets opened here carry .br-sheet).
+   Phone: one column (hero, controls, Right now, sections). Computer (1024+): a sticky side panel with the mark,
+   counters, switch and downloads beside the sections in a two-column masonry.
+   The processing timeline (.cx-proc / .cx-step) lives in components.css, shared with the chat's sheet.
+   Moment: the hero mark is the landing point of the chat logo's morph (view-transition-name set in JS);
+   new memories arrive with a soft gold glint (none under reduced motion).
+   ========================================================================= */
+.v-brain .br{position:relative;isolation:isolate;display:grid;gap:clamp(18px,3.2vw,28px);grid-template-columns:minmax(0,1fr);padding-top:6px}
+.v-brain .br__glow{position:absolute;z-index:-1;top:calc(-1 * (var(--topbar-h) + 8px));left:calc(var(--pad) * -1);right:calc(var(--pad) * -1);height:620px;pointer-events:none;overflow:hidden}
+.v-brain .br__glow .ambient{inset:0 -10% auto;height:100%}
+.v-brain .br-side,.v-brain .br-main{display:grid;gap:clamp(16px,3vw,24px);align-content:start;min-width:0}
+@media (min-width:1024px){
+  .v-brain .br{grid-template-columns:minmax(300px,4fr) minmax(0,8fr);column-gap:clamp(24px,3vw,40px);align-items:start}
+  .v-brain .br-side{position:sticky;top:calc(var(--topbar-h) + 16px)}
+}
+
+/* ---------------------------------------------------------------- hero */
+.v-brain .br-hero{display:flex;flex-direction:column;align-items:flex-start;gap:12px;container-type:inline-size}
+.v-brain .br-hero__mark{position:relative;display:grid;place-items:center;margin:-6px 0 -2px -10px}
+.v-brain .br-hero__mark::before{content:"";position:absolute;inset:12%;border-radius:50%;z-index:-1;
+  background:radial-gradient(circle,rgba(79,180,255,.22),rgba(185,140,255,.14) 45%,transparent 70%);filter:blur(10px)}
+body.day .v-brain .br-hero__mark::before{background:radial-gradient(circle,rgba(28,111,184,.14),rgba(106,27,154,.08) 45%,transparent 70%)}
+.v-brain .br-hero__title{--em:6.2;--hmax:3rem;width:100%;font-size:min(var(--hmax),calc(100cqi / var(--em)));line-height:1.04;white-space:nowrap}
+.v-brain .br-hero__title .mask{padding-bottom:.08em;margin-bottom:-.08em}
+.v-brain .br-hero__title .gold{filter:none}
+.v-brain .br-hero .lede{max-width:40ch}
+.v-brain .br-count{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:var(--small);color:var(--muted);font-weight:700}
+.v-brain .br-count__past{display:inline-flex;align-items:center;gap:2px;min-height:44px;color:var(--gold-text);font-weight:800;text-decoration:none}
+.v-brain .br-count__past:hover{text-decoration:underline;text-underline-offset:3px}
+.v-brain .br-count__past svg{width:16px;height:16px}
+@media (min-width:1024px){.v-brain .br-hero__title{--hmax:3.6rem}}
+
+/* ---------------------------------------------------------------- the switch + downloads */
+.v-brain .br-ctrl{display:grid;gap:14px}
+.v-brain .br-ctrl__row{align-items:center}
+.v-brain .br-ctrl__txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.v-brain .br-ctrl__t{font-weight:800;line-height:1.3}
+.v-brain .br-ctrl__s{font-size:var(--small);color:var(--muted);line-height:1.45}
+.v-brain .br-ctrl__dl .tag{margin-inline-start:auto}
+
+/* ---------------------------------------------------------------- Right now / Last thing I processed */
+.v-brain .br-now{display:grid;gap:14px}
+.v-brain .br-now__head{display:flex;align-items:flex-start;gap:14px}
+.v-brain .br-now__head>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.v-brain .br-now__h{font:800 clamp(1.125rem,2.6vw,1.375rem)/1.25 var(--font-body);letter-spacing:-.01em}
+.v-brain .br-now__h:focus{outline:none}
+.v-brain .br-now__when{font-size:var(--small);color:var(--muted)}
+.v-brain .br-now__off{color:var(--muted);line-height:1.55}
+.v-brain .br-now .btn--neural{justify-self:start}
+.v-brain .br-now__back{justify-self:start}
+.v-brain .br-earlier{border-top:1px solid var(--line);padding-top:6px}
+.v-brain .br-earlier__btn{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;color:var(--gold-text);font-weight:800}
+.v-brain .br-earlier__btn svg{margin-inline-start:auto;transition:transform var(--fast) var(--ease)}
+.v-brain .br-earlier__btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.v-brain .br-earlier__n{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--gold-soft);color:var(--gold-text);font-size:.8125rem}
+body:not(.day) .v-brain .br-earlier__n{color:var(--gold-hi)}
+.v-brain .br-earlier__list{list-style:none;margin:4px 0 0;padding:0;display:grid}
+.v-brain .br-earlier__row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 4px;text-align:start;color:var(--text);border-radius:10px}
+.v-brain .br-earlier__row:hover{background:rgba(255,255,255,.03)}
+body.day .v-brain .br-earlier__row:hover{background:rgba(22,21,28,.03)}
+.v-brain .br-earlier__dot{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.v-brain .br-earlier__dot.is-running{background:var(--electric)}
+.v-brain .br-earlier__dot.is-error,.v-brain .br-earlier__dot.is-cancelled{background:var(--muted)}
+.v-brain .br-earlier__t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9375rem}
+.v-brain .br-earlier__w{font-size:.8125rem;color:var(--muted);white-space:nowrap}
+
+/* ---------------------------------------------------------------- what I know: search, jump chips, sections */
+.v-brain .br-mind{display:grid;gap:14px;min-width:0}
+.v-brain .br-mind__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px}
+.v-brain .br-mind__h{font-size:var(--h3);line-height:1.2;min-width:0;overflow-wrap:anywhere}
+.v-brain .br-add{flex:none}
+@media (max-width:519px){.v-brain .br-add{width:100%}}
+.v-brain .br-jump[hidden]{display:none}
+.v-brain .br-secs{display:block;min-width:0}
+@media (min-width:1024px){.v-brain .br-secs{columns:2;column-gap:18px}}
+.v-brain .br-sec{break-inside:avoid;margin-bottom:16px;border-radius:var(--radius);border:1px solid var(--line);background:var(--char);
+  box-shadow:inset 0 1px 0 var(--hi);overflow:hidden;scroll-margin-top:calc(var(--topbar-h) + 16px)}
+.v-brain .br-sec__h{margin:0;font-size:1rem}
+.v-brain .br-sec__btn{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:12px 16px;text-align:start;color:var(--text)}
+.v-brain .br-sec__btn:hover{background:rgba(255,255,255,.025)}
+body.day .v-brain .br-sec__btn:hover{background:rgba(22,21,28,.025)}
+.v-brain .br-sec__title{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;font-weight:800;line-height:1.3}
+.v-brain .br-sec__hint{font-weight:500;font-size:var(--small);color:var(--muted)}
+.v-brain .br-sec__n{display:inline-grid;place-items:center;flex:none;min-width:28px;height:28px;padding:0 8px;border-radius:14px;background:var(--gold-soft);color:var(--gold-text);font-weight:800;font-size:.875rem}
+body:not(.day) .v-brain .br-sec__n{color:var(--gold-hi)}
+.v-brain .br-sec__chev{flex:none;width:20px;height:20px;color:var(--muted);transition:transform var(--fast) var(--ease)}
+.v-brain .br-sec.is-closed .br-sec__chev{transform:rotate(-90deg)}
+[dir="rtl"] .v-brain .br-sec.is-closed .br-sec__chev{transform:rotate(90deg)}
+.v-brain .br-mems{list-style:none;margin:0;padding:0 12px 12px;display:grid;gap:10px}
+
+/* a memory */
+.v-brain .br-mem{position:relative;isolation:isolate;display:grid;gap:6px;padding:14px 14px 8px;border-radius:var(--radius-sm);background:var(--char-2);
+  border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hi);overflow:hidden}
+.v-brain .br-mem.is-pinned{border-color:var(--gold-line)}
+.v-brain .br-mem__top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.v-brain .br-mem__t{font:800 1rem/1.3 var(--font-body);min-width:0;overflow-wrap:anywhere}
+.v-brain .br-mem__pin{flex:none}
+.v-brain .br-mem__x{line-height:1.55;overflow-wrap:anywhere}
+.v-brain .br-mem__src{font-size:.8125rem;color:var(--muted);line-height:1.4}
+.v-brain .br-mem__acts{display:flex;flex-wrap:wrap;gap:2px;margin:2px -8px 0}
+.v-brain .br-mem__acts .btn{padding:0 10px;color:var(--muted);font-weight:700}
+.v-brain .br-mem__acts .btn:hover{color:var(--gold-text)}
+.v-brain .br-mem__acts .btn[aria-pressed="true"]{color:var(--gold-text)}
+body:not(.day) .v-brain .br-mem__acts .btn[aria-pressed="true"]{color:var(--gold-hi)}
+.v-brain .br-mem__acts .btn svg{width:18px;height:18px}
+.v-brain .br-mem__forget{margin-inline-start:auto}
+.v-brain .br-mem.is-editing{padding:14px}
+.v-brain .br-edit{display:grid;gap:12px}
+.v-brain .br-edit .textarea{min-height:96px}
+.v-brain .br-edit__acts{display:flex;flex-wrap:wrap;gap:10px}
+
+/* the gold glint on a memory that just arrived */
+.v-brain .br-mem.is-new{animation:brIn .5s var(--ease) both}
+.v-brain .br-mem.is-new::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(105deg,transparent 30%,rgba(243,213,140,.38) 48%,rgba(255,246,224,.55) 50%,rgba(243,213,140,.38) 52%,transparent 70%) no-repeat;
+  background-size:250% 100%;background-position:120% 0;animation:brGlint 1.1s .15s var(--ease) both}
+@keyframes brIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes brGlint{to{background-position:-60% 0}}
+
+/* empty and none */
+.v-brain .br-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:34px 20px;text-align:center;border-radius:var(--radius);
+  border:1px dashed var(--line-strong);background:var(--char)}
+.v-brain .br-empty__h{font:800 1.1875rem/1.3 var(--font-body)}
+.v-brain .br-empty__s{color:var(--muted);max-width:44ch;line-height:1.55}
+.v-brain .br-none{color:var(--muted);padding:12px 4px;line-height:1.55}
+
+/* memory off: the sections stay readable; the card says so */
+.v-brain .br.is-off .br-hero__mark{filter:saturate(.4)}
+
+/* the add sheet */
+.br-sheet .br-add-form__err:empty{display:none}
+.br-sheet .br-add-form__err{color:var(--danger)}
+
+@media (prefers-reduced-motion:reduce){
+  .v-brain .br-mem.is-new,.v-brain .br-mem.is-new::after{animation:none}
+  .v-brain .br-mem.is-new::after{display:none}
+}

@@ -1,14 +1,22 @@
-// #library · EVERYTHING YOU'VE MADE. Owned by the Library builder. Contract: docs/VIEW-CONTRACT.md. CSS: css/views/library.css
-//   1. Hero (eyebrow + caps headline) and two shelves: Smart Notes and Purchases (the Library tab is how phones reach them)
+// #library · EVERYTHING YOU'VE MADE. Owned by the conroy builder (round 2). Contract: docs/VIEW-CONTRACT.md. CSS: css/views/library.css
+//   1. Hero (eyebrow + caps headline), two shelves (Smart Notes, Purchases) and "Selling? Open your Storefront"
 //   2. Live search (aria-live count, empty state) + filter chips (All · Images · Videos · Documents · Notes · Chats)
-//   3. A masonry grid of real sample files, each with a type badge and its own Download (the shared Download sheet)
-//   4. The full-screen viewer: prev/next, swipe, ←/→/Esc, "3 / 12", focus trap, zooms out of the card, Download
-//   5. Select mode → "Download 3 as ZIP" (a real ZIP built on the device with jszip)
-// The one orchestrated moment: the headline rises line by line, then the first five cards cascade in with a gold glint.
-// Everything here is SAMPLE data for the demo salon. Files are real: local media, or made on the device (PDF, CSV, TXT…).
+//   3. A masonry grid for the ACTIVE business: what the person made on this device (made.js) and their chats with
+//      Conroy (brain.js), newest first, each with its own real Download. The sample salon also shows its 12 sample
+//      files (tagged Sample) under "Sample files"; no other business ever sees them.
+//   4. The full-screen viewer: prev/next, swipe, ←/→/Esc, "3 / 12", focus trap, zooms out of the card, Download.
+//      Made files open full size from the device (object URLs, revoked on close).
+//   5. Select mode → "Download 3 as ZIP" (a real ZIP built on the device)
+//   6. A new business with nothing yet: a warm starter, four first things to make drawn in THEIR brand colour with
+//      THEIR name (Create, Invoice, Card, QR; Conroy + Smart Notes when exploring), plus a peek at the sample salon.
+// The one orchestrated moment: the headline rises, then the first cards (or the four starter cards) cascade in with a
+// gold glint. Fast: nothing above the fold is held back, except during the launch.
 import { makePDF, makeZip, csv, save, slug, canvasToBlob, fmtBytes } from '../downloads.js';
 import { setDlState, announce, haptic, trapFocus, setShell } from '../ui.js';
 import { noteMarkdown, noteText, notePDF, waveBars } from './notes.js';
+import { listMade, getMadeBlob } from '../made.js';
+import * as brain from '../brain.js';
+import { t } from '../i18n.js';
 
 export const meta = { title: 'Library' };
 
@@ -22,25 +30,49 @@ const FILTERS = [
 ];
 const TYPE_NAME = { image: 'Image', video: 'Video', document: 'Document', note: 'Note', chat: 'Chat' };
 const FOLDER = { image: 'images', video: 'videos', document: 'documents', note: 'notes', chat: 'chats' };
-// media shape per item in the grid (the masonry rhythm) and in the viewer
-const AR = { 'promo-silk-press': [4, 5], 'promo-silk-press-square': [1, 1], 'promo-clip': [4, 5], 'card-png': [5, 4], 'inv-0042': [4, 5],
+// media shape per sample item in the grid (the masonry rhythm) and in the viewer
+const AR = { 'promo-silk-press': [4, 5], 'promo-silk-press-square': [1, 1], 'promo-clip': [4, 5], 'card-png': [7, 4], 'inv-0042': [4, 5],
   'inv-0041': [4, 5], 'report-monday': [3, 4], 'report-health': [1, 1], 'clients-csv': [1, 1], 'note-supplier': [4, 5], 'note-sunday': [1, 1], 'chat-sunday': [4, 5] };
+// what the person made (made.js kinds)
+const KIND_NAME = { image: 'Image', video: 'Video', '3d': '3D model', clip: 'Clip', doc: 'Document', note: 'Smart Note', caption: 'Caption', card: 'Business card', qr: 'QR code' };
+const KIND_ICON = { image: 'image', video: 'video', '3d': 'cube', clip: 'clip', doc: 'pdf', note: 'note', caption: 'chat', card: 'card', qr: 'qr' };
+const KIND_LINK = {
+  image: { href: '#create', label: 'Make another in Create' }, video: { href: '#create', label: 'Make another in Create' },
+  clip: { href: '#create', label: 'Make another in Create' }, '3d': { href: '#create', label: 'Make another in Create' },
+  card: { href: '#card', label: 'Open Business Card' }, qr: { href: '#qr', label: 'Open QR codes' },
+  note: { href: '#notes', label: 'Open Smart Notes' }, caption: { href: '#autopost', label: 'Open Auto Post' },
+};
 
 const curly = s => String(s).replace(/'/g, '’');
 const norm = s => String(s || '').toLowerCase().replace(/[’']/g, "'").normalize('NFKD').replace(/[̀-ͯ]/g, '');
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; };
+const firstName = s => String(s || '').trim().split(/\s+/)[0] || '';
+const safeHex = h => (/^#[0-9a-f]{6}$/i.test(String(h || '')) ? String(h) : null);
+/** dark or light ink for text drawn on a colour (decorative art only) */
+function inkOn(hex) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+  return (.2126 * c[0] + .7152 * c[1] + .0722 * c[2]) > .32 ? '#0C0D13' : '#F7F4EC';
+}
+const hashStr = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 export async function mount(root, ctx) {
   const { DEMO, data, ui, icon, esc } = ctx;
+  const biz = ctx.biz || {};
+  const sample = !!biz.sample, blank = !!biz.blank;
+  const bizName = blank ? '' : String(biz.name || '');
+  const owner = firstName(biz.owner);
   const today = data.jaToday();
-  const B = DEMO.business;
+  const B = DEMO.business;                                   // the sample salon: only for its own sample files
+  const brand = safeHex(biz.colors?.brand) || '#E2B85E';
   const fmtLong = iso => data.fmtDate(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const dayOf = iso => { try { const d = new Date(iso); return isNaN(d) ? today : data.jaParts(d).iso; } catch (e) { return today; } };
+  const mono = (() => { try { return ctx.business.monogram(bizName || 'Meet Conroy'); } catch (e) { return 'MC'; } })();
 
-  /* ================================================================ the items (from DEMO.library, newest first) */
-
-  function enrich(it) {
+  /* ================================================================ the sample salon's items (DEMO.library) */
+  function enrichSample(it) {
     const [aw, ah] = AR[it.id] || (it.w && it.h ? [it.w, it.h] : [4, 5]);
-    const x = { ...it, ar: aw / ah, arCSS: `${aw}/${ah}`, extra: '', where: '' };
+    const x = { ...it, origin: 'sample', sample: true, at: it.made, ar: aw / ah, arCSS: `${aw}/${ah}`, extra: '', where: '' };
     const k = it.make || '';
     if (k.startsWith('invoice:')) {
       const inv = data.findInvoice(k.split(':')[1]);
@@ -66,17 +98,75 @@ export async function mount(root, ctx) {
       x.where = 'On the card'; x.extra = `business card ${B.name} ${B.phone} ${B.area} ${B.website}`;
       x.link = { href: '#card', label: 'Open Business Card' };
     } else if (it.type === 'video') {
-      x.extra = 'video clip promo mp4'; x.where = '';
+      x.extra = 'video clip promo mp4';
     } else if (it.type === 'image') {
-      x.extra = 'image picture promo poster'; x.where = '';
+      x.extra = 'image picture promo poster';
     }
-    x.hay = norm(`${it.title} ${TYPE_NAME[it.type]} ${FILTERS.find(f => f.id === it.type)?.label} ${it.format} ${x.extra}`);
+    x.hay = norm(`${it.title} ${TYPE_NAME[it.type]} ${FILTERS.find(f => f.id === it.type)?.label} ${it.format} sample ${x.extra}`);
     x.titleN = norm(it.title);
     x.formats = formatsFor(x);
     return x;
   }
 
-  /* ================================================================ real files (item 140) */
+  /* ================================================================ what the person made (made.js) */
+  function typeOfMade(r) {
+    const m = String(r.mime || '');
+    if (m.startsWith('image/')) return 'image';
+    if (m.startsWith('video/')) return 'video';
+    if (r.kind === 'note') return 'note';
+    return 'document';
+  }
+  async function madeBlob(id) {
+    const b = await getMadeBlob(id);
+    if (!b) throw new Error("That file isn't on this device any more.");
+    return b;
+  }
+  function enrichMade(r) {
+    const type = typeOfMade(r);
+    const [aw, ah] = r.kind === 'card' ? [7, 4] : r.kind === 'qr' ? [1, 1] : [4, 5];
+    const ext = String(r.ext || 'bin').toLowerCase();
+    const title = String(r.title || 'Untitled');
+    const x = {
+      id: r.id, origin: 'made', sample: false, rec: r, type, kind: r.kind, title, made: dayOf(r.createdAt), at: String(r.createdAt || ''),
+      format: ext.toUpperCase(), bytes: r.bytes, thumbURL: r.thumb || null, ar: aw / ah, arCSS: `${aw}/${ah}`, where: '',
+      link: KIND_LINK[r.kind] || null,
+      textish: /^text\/|json|csv|markdown/.test(String(r.mime || '')) || ['txt', 'md', 'csv', 'json'].includes(ext),
+    };
+    x.hay = norm(`${title} ${TYPE_NAME[type]} ${FILTERS.find(f => f.id === type)?.label} ${KIND_NAME[r.kind] || ''} ${ext} ${bizName}`);
+    x.titleN = norm(title);
+    x.formats = [{ id: ext, label: ext.toUpperCase(), ext, mime: r.mime || undefined, filename: `${slug(title) || 'file'}.${ext}`, sizeHint: r.bytes, make: () => madeBlob(r.id) }];
+    return x;
+  }
+
+  /* ================================================================ their chats with Conroy (brain.js log) */
+  const whoIn = m => (m.role === 'conroy' ? 'Conroy' : owner || 'You');
+  function chatItems() {
+    let convs = [];
+    try { convs = brain.conversations(biz.id); } catch (e) { convs = []; }
+    return convs.filter(c => !String(c.thread).startsWith('t-sample') && c.count >= 2).map(c => {
+      const msgs = brain.messages(biz.id, c.thread);
+      const title = c.title ? clip(c.title, 70) : 'Chat with Conroy';
+      const made = dayOf(c.lastAt);
+      const x = { id: `chat-${c.thread}`, origin: 'chat', sample: false, type: 'chat', title, made, at: String(c.lastAt || ''), format: 'TXT', msgs, conv: c,
+        ar: 4 / 5, arCSS: '4/5', where: 'In the chat', link: { href: '#conroy?past=1', label: 'Open in Past conversations' } };
+      x.hay = norm(`${title} chat conversation conroy ${msgs.map(m => m.text).join(' ').slice(0, 1600)}`);
+      x.titleN = norm(title);
+      const txt = () => `Chat with Conroy\n${bizName || 'Meet Conroy'} · ${fmtLong(made)}\n\n`
+        + msgs.map(m => `${whoIn(m)}: ${m.text}`).join('\n\n') + '\n';
+      const base = slug(`chat-${title}`).slice(0, 60) || 'chat-with-conroy';
+      x.formats = [
+        { id: 'txt', label: 'TXT', ext: 'txt', make: txt, sizeHint: new Blob([txt()]).size, filename: `${base}.txt` },
+        { id: 'pdf', label: 'PDF', ext: 'pdf', mime: 'application/pdf', filename: `${base}.pdf`, make: () => makePDF({
+          business: biz, eyebrow: 'Conversation', title: clip(title, 80), subtitle: `${bizName || 'Meet Conroy'} · with Conroy`,
+          meta: [fmtLong(made), plural(msgs.length, 'message', 'messages')],
+          blocks: msgs.length ? [{ table: { head: ['Who', 'Message'], rows: msgs.map(m => [whoIn(m), m.text]), align: ['left', 'left'], widths: [1.1, 4] } }] : [{ p: 'This conversation is empty.' }],
+        }) },
+      ];
+      return x;
+    });
+  }
+
+  /* ================================================================ real files for the sample items */
   const fileBase = it => (it.inv ? `invoice-${it.inv.id}` : slug(it.title));
   function formatsFor(it) {
     const name = ext => `${fileBase(it)}.${ext}`;
@@ -100,128 +190,111 @@ export async function mount(root, ctx) {
       return it.format === 'TXT' ? [f[1], f[0], f[2]] : f;
     }
     if (it.make && it.make.startsWith('chat:')) {
-      const t = chatText();
+      const s = chatText();
       return [
-        { id: 'txt', label: 'TXT', ext: 'txt', make: () => t, sizeHint: new Blob([t]).size, filename: name('txt') },
+        { id: 'txt', label: 'TXT', ext: 'txt', make: () => s, sizeHint: new Blob([s]).size, filename: name('txt') },
         { id: 'pdf', label: 'PDF', ext: 'pdf', mime: 'application/pdf', make: chatPDF, filename: name('pdf') },
       ];
     }
     return [{ id: 'txt', label: 'TXT', ext: 'txt', make: () => `${it.title}\nSample file from the Meet Conroy demo.\n`, filename: name('txt') }];
   }
 
-  const invoicePDF = inv => makePDF({
-    eyebrow: inv.status === 'quote' ? 'Quote' : 'Invoice', title: `${inv.status === 'quote' ? 'Quote' : 'Invoice'} ${inv.id}`,
-    subtitle: `${B.name} · for ${inv.client}`,
-    meta: [`Issued ${data.fmtDate(inv.issued, { day: 'numeric', month: 'short', year: 'numeric' })}`, `Due ${data.fmtDate(inv.due, { day: 'numeric', month: 'short', year: 'numeric' })}`, inv.status === 'paid' ? 'Paid' : 'Not paid yet'],
-    blocks: [
-      { table: { head: ['Item', 'Qty', 'Price', 'Amount'], rows: inv.items.map(l => [l.desc, String(l.qty), data.jmd(l.price), data.jmd(data.lineTotal(l))]), align: ['left', 'right', 'right', 'right'], widths: [3.2, .8, 1.4, 1.4] } },
-      { kv: [['Subtotal', data.jmd(data.invoiceTotal(inv))], ['Total', data.jmd(data.invoiceTotal(inv))]], strong: true },
-      { p: `${B.name} · ${B.area} · ${B.phone}` },
-      ...(inv.status === 'paid' ? [{ note: 'Paid. Thank you!' }] : []),
-    ],
-  });
+  // invoices and the health check come from their own screens' generators, so every copy matches the screen
+  const invoicePDF = async inv => { const m = await import('./invoice.js'); return m.invoicePDF(m.invoiceState(inv.id, biz), { business: biz }); };
   const reportPDF = () => makePDF({
-    eyebrow: 'Monday Bottleneck report', title: 'Three things slowing you down',
+    business: biz, eyebrow: 'Monday Bottleneck report', title: 'Three things slowing you down',
     subtitle: `${B.name} · week of ${fmtLong(DEMO.bottlenecks.week)}`, meta: ['Sample data', 'Made by Conroy'],
     blocks: [
       { p: 'The three biggest things holding the business back this week, with what I saw and one easy fix for each.' },
       ...DEMO.bottlenecks.items.map(b => ({ rank: b.rank, title: b.title, body: `${b.impact}. My fix: ${b.fix}`, items: b.evidence })),
     ],
   });
-  const healthPDF = () => {
-    const H = DEMO.health;
-    return makePDF({
-      eyebrow: 'Business health check', title: 'Your business health check', subtitle: `${B.name} · ${fmtLong(H.ran)}`, meta: ['Sample data', 'Made by Conroy'],
-      blocks: [
-        { kv: [...H.sections.map(s => [s.name, `${s.score} / 100`]), ['Overall score', `${H.score} / 100`]], strong: true },
-        { h: 'What I found' },
-        ...H.findings.map(f => ({ p: `${f.tone === 'good' ? 'Working well' : 'Fix this'}: ${f.title}. ${f.detail}` })),
-      ],
-    });
+  const healthPDF = async () => {
+    const m = await import('./health.js');
+    return m.healthPDF(sample ? { ...DEMO.health, answers: null, sample: true } : m.lastReport(biz), biz);
   };
   const clientsCSV = () => csv(DEMO.clients.map(c => ({ Name: c.name, Phone: c.phone, 'Last visit': c.last, 'Last service': c.service, Visits: c.visits, Note: c.note })));
   const who = m => (m.from === 'conroy' ? 'Conroy' : B.owner);
   const chatText = () => `Chat with Conroy: Sunday post\n${B.name} · sample chat · ${fmtLong(data.findLibrary('chat-sunday')?.made || today)}\n\n`
     + DEMO.chat.map(m => `${who(m)}: ${m.text}${m.draft ? `\n  [Draft caption] ${m.draft.caption}` : ''}`).join('\n\n') + '\n';
   const chatPDF = () => makePDF({
-    eyebrow: 'Chat transcript', title: 'Chat: Sunday post', subtitle: `${B.name} · with Conroy`, meta: ['Sample data'],
+    business: biz, eyebrow: 'Chat transcript', title: 'Chat: Sunday post', subtitle: `${B.name} · with Conroy`, meta: ['Sample data'],
     blocks: DEMO.chat.flatMap(m => [{ h: who(m) }, { p: m.text }, ...(m.draft ? [{ note: `Draft caption: ${m.draft.caption}` }] : [])]),
   });
 
-  /** Tasha's business card as a 1050×600 PNG (3.5 × 2 in at 300 dpi), drawn on the device. Sample artwork. */
-  async function cardPNG() {
-    const W = 1050, H = 600, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d');
-    try { await Promise.all([document.fonts.load('800 64px Cinzel'), document.fonts.load('700 26px Manrope'), document.fonts.load('600 24px Manrope')]); } catch (e) {}
-    g.fillStyle = '#0C0D13'; g.fillRect(0, 0, W, H);
-    const glow = (x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(12,13,19,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); };
-    glow(900, 60, 520, 'rgba(226,184,94,.22)'); glow(80, 600, 420, 'rgba(185,140,255,.14)');
-    g.strokeStyle = 'rgba(226,184,94,.16)'; g.lineWidth = 2; g.beginPath();
-    [[640, 120, 760, 120, 800, 160, 1050, 160], [700, 520, 820, 520, 850, 490, 1050, 490]].forEach(p => { g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); });
-    g.stroke();
-    const metal = g.createLinearGradient(70, 90, 620, 260);
-    metal.addColorStop(0, '#FFF1C9'); metal.addColorStop(.25, '#F3D58C'); metal.addColorStop(.55, '#E2B85E'); metal.addColorStop(.8, '#B98443'); metal.addColorStop(1, '#F3D58C');
-    g.strokeStyle = metal; g.lineWidth = 2; g.strokeRect(28, 28, W - 56, H - 56);
-    g.fillStyle = metal; g.font = '800 66px Cinzel, serif'; g.textBaseline = 'alphabetic';
-    const [l1, l2] = B.name.toUpperCase().replace(/'/g, '’').split(/ (?=BEAUTY)/);
-    g.fillText(l1, 78, 160); g.fillText(l2 || '', 78, 236);
-    g.fillStyle = '#ABA7B8'; g.font = '600 25px Manrope, sans-serif'; g.fillText(B.tagline, 80, 288);
-    g.fillStyle = metal; g.fillRect(80, 318, 64, 3);
-    g.fillStyle = '#F5F3EE'; g.font = '700 27px Manrope, sans-serif';
-    g.fillText(`${B.owner} · Owner`, 80, 378);
-    g.font = '600 24px Manrope, sans-serif'; g.fillStyle = '#D9D5E3';
-    [`Phone / WhatsApp  ${B.phone}`, B.area, B.website.replace(/^https?:\/\//, '')].forEach((t, i) => g.fillText(t, 80, 426 + i * 38));
-    g.textAlign = 'right'; g.fillStyle = '#E2B85E'; g.font = '800 19px Manrope, sans-serif';
-    g.fillText('SAMPLE · DEMO', W - 70, H - 64);
-    g.fillStyle = '#ABA7B8'; g.font = '600 21px Manrope, sans-serif';
-    const sun = (DEMO.hours.sun || [])[0];
-    if (sun) g.fillText(`Open Sundays ${data.fmtTime(sun[0])} to ${data.fmtTime(sun[1])}`, W - 70, H - 100);
-    return canvasToBlob(c, 'image/png');
+  /** The business card (front only, QR on it) from the Business Card screen's own renderer: the PNG and the thumbnail. */
+  const cardPNG = async () => (await import('./card.js')).cardPNG({ biz });
+  let cardURL = null, cardP = null;
+  function cardArt() {
+    if (!cardP) cardP = import('./card.js').then(m => m.renderCard({ biz, width: 840 })).then(c => (cardURL = c.toDataURL('image/png'))).catch(() => null);
+    return cardP;
   }
-
-  function openSheetFor(it) {
-    return ui.openDownloadSheet({
-      title: it.title, subtitle: `Sample · made ${data.relDay(it.made, today).toLowerCase()}`,
-      thumb: it.type === 'image' && it.thumb ? { src: it.thumb.w480, alt: '' } : it.type === 'video' ? { src: it.poster, alt: '' }
-        : { icon: it.note ? 'note' : it.make === 'clients:csv' ? 'users' : it.make === 'card:png' ? 'card' : it.type === 'chat' ? 'chat' : 'pdf' },
-      formats: it.formats, defaultFormat: it.formats[0].id,
+  const cardImg = url => `<img src="${url}" alt="" width="840" height="480" decoding="async">`;
+  function hydrateCards() {
+    cardArt().then(url => {
+      if (!url || ctx.signal.aborted) return;
+      document.querySelectorAll('.lib-art--bcard[data-card-art]').forEach(el => { el.removeAttribute('data-card-art'); el.classList.add('lib-art--bcard-img'); el.innerHTML = cardImg(url); });
     });
   }
 
-  // built here, after the generators above (formatsFor uses them)
-  const items = DEMO.library.map((it, i) => ({ ...it, i })).sort((a, b) => (a.made < b.made ? 1 : a.made > b.made ? -1 : a.i - b.i))
-    .map(it => enrich(it));
-  const byId = new Map(items.map(it => [it.id, it]));
+  function openSheetFor(it) {
+    const rel = data.relDay(it.made, today).toLowerCase();
+    const subtitle = it.sample ? `Sample · made ${rel}` : it.origin === 'chat' ? `Chat with Conroy · ${rel}` : `Made on this device · ${rel}`;
+    const thumb = it.origin === 'made' ? (it.thumbURL ? { src: it.thumbURL, alt: '' } : { icon: KIND_ICON[it.kind] || 'file' })
+      : it.origin === 'chat' ? { icon: 'chat' }
+      : it.type === 'image' && it.thumb ? { src: it.thumb.w480, alt: '' } : it.type === 'video' ? { src: it.poster, alt: '' }
+      : { icon: it.note ? 'note' : it.make === 'clients:csv' ? 'users' : it.make === 'card:png' ? 'card' : it.type === 'chat' ? 'chat' : 'pdf' };
+    return ui.openDownloadSheet({ title: it.title, subtitle, thumb, formats: it.formats, defaultFormat: it.formats[0].id });
+  }
+
+  /* ================================================================ the list: theirs first (newest), then the sample's */
+  let items = [], byId = new Map(), mineCount = 0;
+  function buildItems() {
+    let made = [];
+    try { made = listMade(biz.id); } catch (e) { made = []; }
+    const mine = [...made.map(enrichMade), ...chatItems()].sort((a, b) => b.at.localeCompare(a.at));
+    const smp = sample ? DEMO.library.map((it, i) => ({ ...it, i })).sort((a, b) => (a.made < b.made ? 1 : a.made > b.made ? -1 : a.i - b.i)).map(enrichSample) : [];
+    items = [...mine, ...smp];
+    mineCount = mine.length;
+    byId = new Map(items.map(it => [it.id, it]));
+  }
+  buildItems();
+  const starter = () => !sample && !items.length;            // a business of their own with nothing made yet
 
   /* ================================================================ markup */
-  const purchasesReady = DEMO.purchases.filter(p => p.status === 'confirmed').length;
-  const purchasesWaiting = DEMO.purchases.length - purchasesReady;
-  const cover = DEMO.purchases.find(p => p.cover)?.cover;
+  const notesN = sample ? DEMO.notes.length : listMade(biz.id).filter(r => r.kind === 'note').length;
+  const purchasesReady = sample ? DEMO.purchases.filter(p => p.status === 'confirmed').length : 0;
+  const purchasesWaiting = sample ? DEMO.purchases.length - purchasesReady : 0;
+  const cover = sample ? DEMO.purchases.find(p => p.cover)?.cover : null;
+  const sampleThere = !sample && (() => { try { return !!ctx.business.get('sample'); } catch (e) { return false; } })();
+
+  root.style.setProperty('--brand', brand);
+  root.style.setProperty('--brand-ink', inkOn(brand));
 
   root.innerHTML = `
   <header class="lib-hero" aria-labelledby="lib-h">
     <div class="lib-hero__glow" aria-hidden="true"><div class="ambient ambient--gold"></div></div>
     <div class="lib-hero__copy">
-      <div class="lib-hero__eyes"><p class="eyebrow eyebrow--gold eyebrow--diamond">Your library</p><span class="pill pill--caps">Sample</span></div>
-      <h1 class="display lib-hero__title" id="lib-h">
-        <span class="mask"><span>EVERYTHING</span></span>
-        <span class="mask"><span>${curly("YOU'VE")} <span class="gold">MADE.</span></span></span>
-      </h1>
-      <p class="lib-hero__lede">Every promo, invoice, note and chat, all in one place. Open it, share it, keep it. <strong>Downloading is free.</strong></p>
+      <div class="lib-hero__eyes"><p class="eyebrow eyebrow--gold eyebrow--diamond">Your library</p>${sample ? '<span class="pill pill--caps">Sample</span>' : ''}</div>
+      <h1 class="display lib-hero__title" id="lib-h"></h1>
+      <p class="lib-hero__lede"></p>
     </div>
     <nav class="lib-shelves" aria-label="More in your Library">
       <a class="card card--interactive lib-shelf" href="#notes">
         <span class="lib-shelf__art lib-shelf__art--wave" aria-hidden="true">${waveBars('lib-shelf', 22, 1.2)}</span>
-        <span class="lib-shelf__text"><span class="lib-shelf__t">Smart Notes</span><span class="lib-shelf__s">${plural(DEMO.notes.length, 'note', 'notes')}<span class="lib-long"> · transcripts and summaries</span></span></span>
+        <span class="lib-shelf__text"><span class="lib-shelf__t">Smart Notes</span><span class="lib-shelf__s">${notesN ? `${plural(notesN, 'note', 'notes')}<span class="lib-long"> · transcripts and summaries</span>` : 'Say it, keep it'}</span></span>
         ${icon('arrow-right', { cls: 'lib-shelf__go' })}
       </a>
       <a class="card card--interactive lib-shelf" href="#purchases">
         <span class="lib-shelf__art lib-shelf__art--cover" aria-hidden="true">${cover ? `<img src="${esc(cover.w480)}" alt="" width="480" height="640" loading="lazy" decoding="async">` : icon('bag')}</span>
-        <span class="lib-shelf__text"><span class="lib-shelf__t">Purchases</span><span class="lib-shelf__s">${purchasesReady} ready${purchasesWaiting ? ` · ${purchasesWaiting} waiting<span class="lib-long"> for payment</span>` : ''}</span></span>
+        <span class="lib-shelf__text"><span class="lib-shelf__t">Purchases</span><span class="lib-shelf__s">${sample ? `${purchasesReady} ready${purchasesWaiting ? ` · ${purchasesWaiting} waiting<span class="lib-long"> for payment</span>` : ''}` : 'What you buy lands here'}</span></span>
         ${icon('arrow-right', { cls: 'lib-shelf__go' })}
       </a>
+      <a class="lib-sell" href="#store">${icon('store', { size: 18 })}<span>Selling? Open your Storefront</span>${icon('arrow-right', { size: 16, cls: 'lib-sell__go' })}</a>
     </nav>
   </header>
+
+  <section class="lib-start" aria-labelledby="lib-start-h" hidden></section>
 
   <section class="lib-browse" aria-labelledby="lib-browse-h">
     <h2 class="sr-only" id="lib-browse-h">Browse your files</h2>
@@ -243,9 +316,7 @@ export async function mount(root, ctx) {
       <p class="lib-count" id="lib-count" aria-live="polite" aria-atomic="true"></p>
     </div>
 
-    <ul class="lib-grid" role="list" data-stagger>
-      ${items.map(cardHTML).join('')}
-    </ul>
+    <ul class="lib-grid" role="list"></ul>
 
     <div class="lib-empty" hidden>
       <span class="lib-empty__art" aria-hidden="true">${icon('search', { size: 34, stroke: 1.6 })}</span>
@@ -268,16 +339,101 @@ export async function mount(root, ctx) {
     </div>
   </section>`;
 
+  /* ---------------------------------------------------------------- hero copy (theirs, the sample's, or the starter's) */
+  function paintHero() {
+    const title = root.querySelector('#lib-h'), lede = root.querySelector('.lib-hero__lede');
+    title.innerHTML = starter()
+      ? `<span class="mask"><span>READY WHEN</span></span><span class="mask"><span>YOU <span class="gold">ARE.</span></span></span>`
+      : `<span class="mask"><span>EVERYTHING</span></span><span class="mask"><span>${curly("YOU'VE")} <span class="gold">MADE.</span></span></span>`;
+    lede.innerHTML = sample
+      ? `Every promo, invoice, note and chat, all in one place. Open it, share it, keep it. <strong>Downloading doesn't use your plan.</strong>`
+      : starter()
+        ? esc(blank ? 'Everything you make lands here: promos, invoices, cards and your chats with Conroy. Start with one below.'
+          : t('Everything you make for {name} lands here: promos, invoices, cards and your chats with Conroy. Start with one below.', { name: bizName }))
+        : `${esc(blank ? 'Everything you make lands here. Open it, share it, keep it.' : t('Everything you make for {name} lands here. Open it, share it, keep it.', { name: bizName }))} <strong>Downloading doesn't use your plan.</strong>`;
+  }
+
+  /* ---------------------------------------------------------------- the starter: four first things, in their colour, with their name */
+  const SLOT = {
+    setup: { href: '#welcome?add=1', t: 'Set up your business', s: 'Tell Conroy about it, then everything here is made for it', icon: 'plus' },
+    promo: { href: '#create', t: 'A promo picture', s: 'Something to post this week', icon: 'sparkle' },
+    invoice: { href: '#invoice', t: 'Your first invoice', s: 'A clean PDF to send on WhatsApp', icon: 'receipt' },
+    card: { href: '#card', t: 'Your business card', s: 'One picture with a QR code on it', icon: 'card' },
+    qr: { href: '#qr', t: 'A QR code', s: 'Opens your WhatsApp in one scan', icon: 'qr' },
+    note: { href: '#notes', t: 'A Smart Note', s: 'Say your ideas out loud, keep them written', icon: 'mic' },
+    plan: { href: '#conroy', t: 'A plan with Conroy', s: 'Talk it through; the chat lands here', icon: 'chat' },
+  };
+  const slotOrder = blank ? ['setup', 'promo', 'card', 'qr'] : biz.stage === 'exploring' ? ['plan', 'note', 'promo', 'card'] : ['promo', 'invoice', 'card', 'qr'];
+  const nm = esc(curly(bizName || 'Your business'));
+
+  /** A small QR-like pattern (decorative), seeded by the business name, with their monogram in the middle. */
+  function qrArt() {
+    const N = 21, seed = hashStr(bizName || 'meet conroy');
+    let r = seed || 1; const rnd = () => { r ^= r << 13; r ^= r >>> 17; r ^= r << 5; return ((r >>> 0) % 1000) / 1000; };
+    const finder = (x, y) => (x < 8 && y < 8) || (x >= N - 8 && y < 8) || (x < 8 && y >= N - 8);
+    let d = '';
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (finder(x, y)) continue;
+      if (x > 6 && x < 14 && y > 6 && y < 14) continue;      // the middle stays clear for the monogram
+      if (rnd() > .52) d += `M${x} ${y}h1v1h-1z`;
+    }
+    const eye = (x, y) => `M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5zM${x + 2} ${y + 2}h3v3h-3z`;
+    return `<svg class="lib-mk-qr__svg" viewBox="-1 -1 ${N + 2} ${N + 2}" aria-hidden="true"><path fill-rule="evenodd" d="${eye(0, 0)}${eye(N - 7, 0)}${eye(0, N - 7)}${d}"/></svg>`;
+  }
+  function mockHTML(k) {
+    switch (k) {
+      case 'promo': return `<div class="lib-mk lib-mk-promo"><span class="lib-mk-promo__k">This week</span><span class="lib-mk-promo__n" translate="no">${nm}</span><span class="lib-mk-promo__cta">Message us to order</span></div>`;
+      case 'invoice': return `<div class="lib-mk lib-mk-inv"><div class="lib-mk-inv__paper"><span class="lib-mk-inv__band" translate="no">${nm}</span><span class="lib-mk-inv__k">Invoice</span><span class="lib-mk-inv__id tnum" translate="no">INV-0001</span><span class="lib-mk-inv__l"></span><span class="lib-mk-inv__l lib-mk-inv__l--s"></span><span class="lib-mk-inv__tot"></span></div></div>`;
+      case 'card': return `<div class="lib-mk lib-mk-card"><div class="lib-mk-card__c"><span class="lib-mk-card__m" translate="no">${esc(mono)}</span><span class="lib-mk-card__n" translate="no">${nm}</span><span class="lib-mk-card__r"></span>${owner ? `<span class="lib-mk-card__o" translate="no">${esc(owner)}</span>` : ''}</div></div>`;
+      case 'qr': return `<div class="lib-mk lib-mk-qr"><div class="lib-mk-qr__t">${qrArt()}<span class="lib-mk-qr__m" translate="no">${esc(mono)}</span></div></div>`;
+      case 'note': return `<div class="lib-mk lib-mk-note"><span class="lib-mk-note__w">${waveBars(`starter-${biz.id}`, 26, 1)}</span><span class="lib-mk-note__l"></span><span class="lib-mk-note__l lib-mk-note__l--s"></span></div>`;
+      case 'plan': return `<div class="lib-mk lib-mk-plan"><span class="lib-mk-plan__b lib-mk-plan__b--o"></span><span class="lib-mk-plan__b lib-mk-plan__b--c"></span><span class="lib-mk-plan__b lib-mk-plan__b--o lib-mk-plan__b--s"></span></div>`;
+      default: return `<div class="lib-mk lib-mk-setup">${icon('plus', { size: 30 })}</div>`;
+    }
+  }
+  function paintStarter() {
+    const host = root.querySelector('.lib-start');
+    const full = starter();
+    if (sample) { host.hidden = true; host.innerHTML = ''; return; }
+    host.hidden = false;
+    host.classList.toggle('lib-start--compact', !full);
+    // the full starter sits under the hero; "Make something next" sits under their files
+    if (full) root.querySelector('.lib-hero').after(host); else root.querySelector('.lib-browse').after(host);
+    host.innerHTML = `
+      <div class="lib-start__head">
+        <p class="eyebrow eyebrow--gold">${full ? 'Start here' : 'Make something next'}</p>
+        ${full ? `<h2 class="lib-start__title" id="lib-start-h">${esc(blank ? 'Four first things to make' : t('Four first things for {name}', { name: curly(bizName) }))}</h2>
+        <p class="lib-start__sub">Make one and it lands right here, ready to open, share and download.</p>`
+        : `<h2 class="sr-only" id="lib-start-h">Make something next</h2>`}
+      </div>
+      <ul class="lib-slots" role="list">
+        ${slotOrder.map((k, i) => `<li class="lib-slot" style="--i:${i}"><a class="lib-slot__a" href="${SLOT[k].href}">
+          <span class="lib-slot__art" aria-hidden="true">${mockHTML(k)}</span>
+          <span class="lib-slot__text"><span class="lib-slot__t">${SLOT[k].t}</span><span class="lib-slot__s">${SLOT[k].s}</span></span>
+          <span class="lib-slot__go" aria-hidden="true">${icon(SLOT[k].icon, { size: 18 })}</span>
+        </a></li>`).join('')}
+      </ul>
+      ${full && sampleThere ? `<div class="lib-start__peek"><p>Curious what a busy library looks like?</p><button class="btn btn--quiet btn--sm" type="button" data-peek>${icon('eye', { size: 18 })}<span>See a busy week in the sample salon</span></button></div>` : ''}`;
+    host.querySelector('[data-peek]')?.addEventListener('click', () => {
+      const back = biz.id;
+      ctx.business.setActive('sample');
+      ui.toast("You're looking at the sample salon.", { icon: 'eye', duration: 6000, action: { label: t('Back to {name}', { name: bizName || 'my business' }), onClick: () => ctx.business.setActive(back) } });
+    }, { signal: ctx.signal });
+  }
+
+  /* ---------------------------------------------------------------- one card */
   function cardHTML(it, idx) {
     const meta = `${esc(data.relDay(it.made, today))}${it.bytes ? ` · <span class="tnum">${fmtBytes(it.bytes)}</span>` : ''}`;
-    const badgeIcon = { image: it.make === 'card:png' ? 'card' : 'image', video: 'video', document: it.make === 'clients:csv' ? 'users' : 'pdf', note: 'note', chat: 'chat' }[it.type];
+    const badgeIcon = it.origin === 'made' ? KIND_ICON[it.kind] || 'file' : it.origin === 'chat' ? 'chat'
+      : { image: it.make === 'card:png' ? 'card' : 'image', video: 'video', document: it.make === 'clients:csv' ? 'users' : 'pdf', note: 'note', chat: 'chat' }[it.type];
+    const mine = !it.sample;
     return `
-      <li class="lib-item" data-id="${esc(it.id)}" data-type="${esc(it.type)}" style="--i:${Math.min(idx, 5)}">
+      <li class="lib-item${mine ? ' lib-item--mine' : ''}" data-id="${esc(it.id)}" data-type="${esc(it.type)}" style="--i:${Math.min(idx, 5)}">
         <article class="media-card lib-card">
           <button class="lib-card__open" type="button" aria-label="Open ${esc(it.title)}, ${TYPE_NAME[it.type].toLowerCase()}">
             <span class="media-card__media lib-card__media" style="--ar:${it.arCSS}">
               ${mediaHTML(it, false)}
-              <span class="sample-tag"><span class="pill pill--caps">Sample</span></span>
+              ${it.sample ? '<span class="sample-tag"><span class="pill pill--caps">Sample</span></span>' : ''}
               <span class="lib-fmt">${icon(badgeIcon)}${esc(it.format)}</span>
               <span class="lib-glint" aria-hidden="true"></span>
             </span>
@@ -285,7 +441,7 @@ export async function mount(root, ctx) {
           <span class="lib-check" aria-hidden="true">${icon('check', { stroke: 3 })}</span>
           <div class="media-card__body lib-card__body">
             <div class="media-card__text">
-              <p class="media-card__title lib-card__title" data-title>${esc(it.title)}</p>
+              <p class="media-card__title lib-card__title" data-title${mine ? ' translate="no"' : ''}>${esc(it.title)}</p>
               <p class="media-card__meta lib-card__meta" data-meta>${meta}</p>
             </div>
             <button class="btn btn--icon lib-card__dl" type="button" data-dl aria-label="Download ${esc(it.title)}, ${esc(it.formats[0].label)}">${icon('download')}</button>
@@ -293,9 +449,21 @@ export async function mount(root, ctx) {
         </article>
       </li>`;
   }
+  const sepHTML = (g, label) => `<li class="lib-sep" data-sep="${g}"><h3 class="lib-sep__t">${icon(g === 'mine' ? 'check-circle' : 'layers', { size: 16 })}<span>${label}</span><span class="lib-sep__n tnum" data-sep-n></span></h3></li>`;
+  function gridHTML() {
+    const heads = sample && mineCount > 0;
+    let out = heads ? sepHTML('mine', 'Made on this device') : '';
+    items.forEach((it, i) => {
+      if (heads && it.sample && !items[i - 1]?.sample) out += sepHTML('sample', 'Sample files');
+      out += cardHTML(it, i);
+    });
+    return out;
+  }
 
-  /** Media for the grid (small) or the viewer (big). Pictures and the clip are the real files; the rest is typographic art. */
+  /** Media for the grid (small) or the viewer (big). Real pictures, the clip and made files; the rest is typographic art. */
   function mediaHTML(it, big) {
+    if (it.origin === 'made') return madeMedia(it, big);
+    if (it.origin === 'chat') return chatArt(it.msgs.map(m => ({ c: m.role === 'conroy', text: m.text })), true);
     if (it.type === 'image' && it.thumb) {
       return big
         ? `<img class="lib-media__img" src="${esc(it.thumb.w960)}" srcset="${esc(it.thumb.w960)} 960w, ${esc(it.src)} ${it.w}w" sizes="(min-width: 1024px) 70vw, 92vw" width="${it.w}" height="${it.h}" alt="${esc(it.title)}, sample promo image" decoding="async">`
@@ -308,8 +476,35 @@ export async function mount(root, ctx) {
     }
     return artHTML(it);
   }
+  function madeMedia(it, big) {
+    const th = it.thumbURL ? esc(it.thumbURL) : '';
+    if (it.type === 'image') {
+      if (big) return `<img class="lib-media__img lib-media__img--fit" data-hydrate ${th ? `src="${th}"` : ''} alt="${esc(it.title)}" decoding="async">`;
+      if (th) return `<img src="${th}" alt="" loading="lazy" decoding="async">`;
+    }
+    if (it.type === 'video') {
+      if (big) return `<video class="lib-media__video" data-hydrate controls playsinline preload="metadata" ${th ? `poster="${th}"` : ''} aria-label="${esc(it.title)}, video"></video>`;
+      if (th) return `<img src="${th}" alt="" loading="lazy" decoding="async"><span class="lib-play" aria-hidden="true">${icon('play')}</span>`;
+    }
+    if (big && it.textish) return `<div class="lib-text"><p class="lib-text__k">${esc(KIND_NAME[it.kind] || 'Document')}</p><div class="lib-text__body" data-hydrate-text translate="no">Opening…</div></div>`;
+    return madeArt(it);
+  }
+  /** Made files without a picture: a typographic tile in their brand colour, with the title and their name. */
+  function madeArt(it) {
+    return `<div class="lib-art lib-art--made" aria-hidden="true"><div class="lib-made">
+      <span class="lib-made__i">${icon(KIND_ICON[it.kind] || 'file', { size: 22 })}</span>
+      <p class="lib-made__k">${esc(KIND_NAME[it.kind] || 'File')}</p>
+      <p class="lib-made__t" translate="no">${esc(it.title)}</p>
+      ${bizName ? `<p class="lib-made__b" translate="no">${nm}</p>` : ''}
+    </div></div>`;
+  }
+  function chatArt(list, mine) {
+    return `<div class="lib-art lib-art--chat" aria-hidden="true"><div class="lib-chat"${mine ? ' translate="no"' : ''}>
+      ${list.slice(0, 3).map(m => `<p class="lib-chat__b lib-chat__b--${m.c ? 'c' : 't'}">${esc(clip(m.text, 160))}</p>`).join('')}
+    </div></div>`;
+  }
 
-  /* ---------------------------------------------------------------- typographic art (sample artwork: fixed colours, like a thumbnail) */
+  /* ---------------------------------------------------------------- typographic art for the sample files (fixed colours, like a thumbnail) */
   function artHTML(it) {
     const k = it.make || '';
     if (it.inv) {
@@ -353,14 +548,12 @@ export async function mount(root, ctx) {
         <ul class="lib-note__list">${it.note.summary.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
       </div></div>`;
     }
-    if (k.startsWith('chat:')) {
-      return `<div class="lib-art lib-art--chat" aria-hidden="true"><div class="lib-chat">
-        ${DEMO.chat.slice(0, 3).map(m => `<p class="lib-chat__b lib-chat__b--${m.from === 'conroy' ? 'c' : 't'}">${esc(m.text)}</p>`).join('')}
-      </div></div>`;
-    }
+    if (k.startsWith('chat:')) return chatArt(DEMO.chat.map(m => ({ c: m.from === 'conroy', text: m.text })), false);
     if (k === 'card:png') {
+      if (cardURL) return `<div class="lib-art lib-art--bcard lib-art--bcard-img" aria-hidden="true">${cardImg(cardURL)}</div>`;
+      setTimeout(hydrateCards, 0);                       // the real card (with its QR code) replaces this drawing once rendered
       const [l1, l2] = curly(B.name).split(/ (?=Beauty)/);
-      return `<div class="lib-art lib-art--bcard" aria-hidden="true"><div class="lib-bcard">
+      return `<div class="lib-art lib-art--bcard" data-card-art aria-hidden="true"><div class="lib-bcard">
         <p class="lib-bcard__name">${esc(l1)}<br>${esc(l2 || '')}</p>
         <p class="lib-bcard__tag">${esc(B.tagline)}</p>
         <span class="lib-bcard__rule"></span>
@@ -374,19 +567,19 @@ export async function mount(root, ctx) {
 
   /* ================================================================ refs + state */
   const $ = s => root.querySelector(s);
-  const grid = $('.lib-grid'), input = $('#lib-q'), clearBtn = $('.lib-search__clear'), countEl = $('#lib-count');
+  const browse = $('.lib-browse'), grid = $('.lib-grid'), input = $('#lib-q'), clearBtn = $('.lib-search__clear'), countEl = $('#lib-count');
   const chips = [...root.querySelectorAll('.lib-chips [role="radio"]')];
   const emptyEl = $('.lib-empty'), selectBtn = $('.lib-select'), zipBar = $('.lib-zip'), zipBtn = $('[data-zip]');
-  const lis = new Map([...grid.children].map(li => [li.dataset.id, li]));
+  let lis = new Map();
   const state = { f: 'all', q: '', selecting: false, sel: new Set() };
-  let visible = items.slice();
+  let visible = [];
 
   /* ---------------------------------------------------------------- masonry: each card spans as many 2px rows as it is tall */
   let layoutRaf = 0;
   function layout() {
     layoutRaf = 0;
     const gap = parseFloat(getComputedStyle(grid).columnGap) || 16;
-    lis.forEach(li => {
+    [...grid.children].forEach(li => {
       if (li.hidden) return;
       const h = li.firstElementChild.getBoundingClientRect().height;
       li.style.gridRowEnd = `span ${Math.max(1, Math.ceil((h + gap) / 2))}`;
@@ -394,8 +587,30 @@ export async function mount(root, ctx) {
   }
   const queueLayout = () => { if (!layoutRaf) layoutRaf = requestAnimationFrame(layout); };
   const ro = 'ResizeObserver' in window ? new ResizeObserver(queueLayout) : null;
-  lis.forEach(li => ro?.observe(li.firstElementChild));
   ctx.onCleanup(() => { ro?.disconnect(); cancelAnimationFrame(layoutRaf); });
+
+  /** (Re)build the grid from `items` (first paint, and when something new is made while this screen is open). */
+  function paintGrid() {
+    ro?.disconnect();
+    grid.innerHTML = gridHTML();
+    lis = new Map([...grid.querySelectorAll('.lib-item')].map(li => [li.dataset.id, li]));
+    [...grid.children].forEach(li => ro?.observe(li.firstElementChild));
+    state.sel.forEach(id => { if (!byId.has(id)) state.sel.delete(id); });
+    // made pictures: learn their real shape from the thumbnail so the masonry and the viewer fit them
+    items.filter(it => it.origin === 'made' && it.thumbURL && (it.type === 'image' || it.type === 'video')).forEach(it => {
+      const im = new Image();
+      im.onload = () => {
+        if (!im.naturalWidth || !im.naturalHeight) return;
+        const ar = Math.min(2, Math.max(.5, im.naturalWidth / im.naturalHeight));
+        it.ar = ar; it.arCSS = String(ar);
+        const m = lis.get(it.id)?.querySelector('.lib-card__media');
+        if (m) { m.style.setProperty('--ar', it.arCSS); queueLayout(); }
+      };
+      im.src = it.thumbURL;
+    });
+    browse.hidden = starter();
+    if (state.selecting && starter()) setSelecting(false);
+  }
 
   /* ---------------------------------------------------------------- filter + search (live count, empty state, FLIP) */
   const words = () => norm(state.q).split(/\s+/).filter(Boolean);
@@ -417,9 +632,9 @@ export async function mount(root, ctx) {
     visible = inQ.filter(it => state.f === 'all' || it.type === state.f);
     const vis = new Set(visible.map(it => it.id));
     const before = animate && !ctx.reduceMotion ? new Map([...lis].filter(([, li]) => !li.hidden).map(([id, li]) => [id, li.getBoundingClientRect()])) : null;
-
     items.forEach(it => {
       const li = lis.get(it.id), on = vis.has(it.id);
+      if (!li) return;
       li.hidden = !on;
       if (!on) return;
       li.querySelector('[data-title]').innerHTML = highlight(it.title, w);
@@ -427,6 +642,11 @@ export async function mount(root, ctx) {
       li.querySelector('[data-meta]').innerHTML = w.length && !inTitle && it.where
         ? `<span class="lib-card__where">${icon('search', { size: 14 })}${esc(it.where)}</span>`
         : `${esc(data.relDay(it.made, today))}${it.bytes ? ` · <span class="tnum">${fmtBytes(it.bytes)}</span>` : ''}`;
+    });
+    // group headings (the sample salon with things of its own): hide a group with nothing showing
+    grid.querySelectorAll('[data-sep]').forEach(sep => {
+      const n = visible.filter(it => (sep.dataset.sep === 'mine') === !it.sample).length;
+      sep.hidden = !n; sep.querySelector('[data-sep-n]').textContent = n;
     });
     // chip counts follow the search
     FILTERS.forEach(f => { const n = f.id === 'all' ? inQ.length : inQ.filter(it => it.type === f.id).length; root.querySelector(`[data-count="${f.id}"]`).textContent = n; });
@@ -453,9 +673,9 @@ export async function mount(root, ctx) {
         const li = lis.get(it.id), a = before.get(it.id), b = li.getBoundingClientRect();
         if (a) {
           const dx = a.left - b.left, dy = a.top - b.top;
-          if (Math.abs(dx) > 1 || Math.abs(dy) > 1) li.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 440, easing: 'cubic-bezier(.2,.7,.2,1)' });
+          if (Math.abs(dx) > 1 || Math.abs(dy) > 1) li.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.7,.2,1)' });
         } else {
-          li.animate([{ opacity: 0, transform: 'translateY(18px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: Math.min(k++, 5) * 40, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+          li.animate([{ opacity: 0, transform: 'translateY(14px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: Math.min(k++, 5) * 35, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
         }
       });
     }
@@ -495,8 +715,8 @@ export async function mount(root, ctx) {
   }, { signal: ctx.signal });
   // "/" jumps to search on computers
   document.addEventListener('keydown', e => {
-    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || viewer.open) return;
-    const t = e.target; if (t.closest && t.closest('input,textarea,select,[contenteditable="true"]')) return;
+    if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || viewer.open || browse.hidden) return;
+    const tg = e.target; if (tg.closest && tg.closest('input,textarea,select,[contenteditable="true"]')) return;
     if (document.querySelector('.sheet-layer')) return;
     e.preventDefault(); input.focus();
   }, { signal: ctx.signal });
@@ -529,7 +749,7 @@ export async function mount(root, ctx) {
     });
     syncSelection();
     announce(on ? 'Select mode. Tap files to pick them, then download them as one ZIP.' : 'Select mode off');
-    if (on && !ctx.reduceMotion) zipBar.animate([{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+    if (on && !ctx.reduceMotion) zipBar.animate([{ transform: 'translateY(24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.34,1.56,.64,1)' });
   }
   function toggleSel(id) {
     if (state.sel.has(id)) state.sel.delete(id); else { state.sel.add(id); haptic(8); }
@@ -561,9 +781,14 @@ export async function mount(root, ctx) {
   }, { signal: ctx.signal });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.selecting && !viewer.open && !document.querySelector('.sheet-layer') && e.target !== input) setSelecting(false); }, { signal: ctx.signal });
 
-  async function zipEntries(it) {
+  async function zipEntries(it, missing) {
     const f = it.formats[0], dir = FOLDER[it.type] || 'files';
     if (f.url) return [{ name: `${dir}/${f.filename}`, url: f.url }];
+    if (it.origin === 'made') {
+      const b = await getMadeBlob(it.id).catch(() => null);
+      if (!b || !b.size) { missing.push(it.title); return []; }
+      return [{ name: `${dir}/${f.filename}`, data: b }];
+    }
     return [{ name: `${dir}/${f.filename}`, data: await f.make() }];
   }
   let zipSettle = 0;
@@ -574,12 +799,17 @@ export async function mount(root, ctx) {
     setDlState(zipBtn, 'preparing', { label: `Packing 1 of ${n}…`, progress: .02 });
     announce(`Packing ${n} files into one ZIP`);
     try {
-      const entries = [];
+      const entries = [], missing = [];
+      const names = new Set();
       for (let i = 0; i < n; i++) {
         setDlState(zipBtn, 'preparing', { label: `Packing ${i + 1} of ${n}…`, progress: (i / n) * .6 });
-        entries.push(...await zipEntries(chosen[i]));
+        for (const e of await zipEntries(chosen[i], missing)) {           // two files can share a name: keep both
+          let nmE = e.name, k = 2; while (names.has(nmE)) nmE = e.name.replace(/(\.[^./]+)?$/, m => `-${k++}${m}`);
+          names.add(nmE); entries.push({ ...e, name: nmE });
+        }
       }
-      entries.push({ name: 'README.txt', data: `Meet Conroy · your files\n${B.name} (sample demo data)\nMade ${fmtLong(today)}\n\n${chosen.map(it => `- ${it.title} (${it.formats[0].label})`).join('\n')}\n\nDownloading keeps a copy for you. It doesn't use your plan.\n` });
+      const whose = sample ? `${B.name} (sample demo data)` : bizName || 'Meet Conroy';
+      entries.push({ name: 'README.txt', data: `Meet Conroy · your files\n${whose}\nMade ${fmtLong(today)}\n\n${chosen.filter(it => !missing.includes(it.title)).map(it => `- ${it.title} (${it.formats[0].label})`).join('\n')}\n${missing.length ? `\nNot on this device any more, so not included:\n${missing.map(m => `- ${m}`).join('\n')}\n` : ''}\nDownloading keeps a copy for you. It doesn't use your plan.\n` });
       const blob = await makeZip(entries, { onProgress: p => zipBtn.style.setProperty('--p', .6 + p * .4) });
       const r = await save({ filename: `meet-conroy-${n}-file${n === 1 ? '' : 's'}-${today}.zip`, mime: 'application/zip', data: blob, title: `${n} files from Meet Conroy` });
       if (r.ok) {
@@ -610,12 +840,15 @@ export async function mount(root, ctx) {
   function makeViewer() {
     const SHELL = ['app', 'tabbar', 'fab-mic'];
     let el = null, list = [], idx = 0, opener = null, release = null, inerted = [], prevOverflow = '', busy = false;
+    let urls = [], hydrateToken = 0;
     const api = { open: false, show, close, destroy };
+    const revoke = () => { urls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} }); urls = []; };
 
     function build() {
       el = document.createElement('div');
       el.className = 'lib-viewer';
       el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'lv-title');
+      el.style.setProperty('--brand', brand); el.style.setProperty('--brand-ink', inkOn(brand));
       el.innerHTML = `
         <div class="lib-viewer__bg" aria-hidden="true"><span class="lib-viewer__glow"></span></div>
         <header class="lib-viewer__top">
@@ -647,6 +880,7 @@ export async function mount(root, ctx) {
         const nav = e.target.closest('[data-nav]'); if (nav) { go(Number(nav.dataset.nav)); return; }
         if (e.target.closest('.lib-viewer__close')) { close(); return; }
         if (e.target.closest('[data-vdl]')) { const it = list[idx]; if (it) openSheetFor(it); return; }
+        if (e.target.closest('.lib-viewer__link')) { close({ instant: true }); return; }
         // a tap on the empty backdrop around the media closes (computers)
         if (e.target.classList.contains('lib-viewer__stage') && ui.isDesktop()) close();
       });
@@ -670,16 +904,32 @@ export async function mount(root, ctx) {
       const w = Math.min(fr.width, fr.height * it.ar), h = w / it.ar;
       box.style.width = `${Math.floor(w)}px`; box.style.height = `${Math.floor(h)}px`;
     }
+    /** Made files open full size from this device (the grid only holds a small thumbnail). */
+    async function hydrate(box, it) {
+      const token = ++hydrateToken;
+      const b = await getMadeBlob(it.id).catch(() => null);
+      if (token !== hydrateToken || !api.open || !box.isConnected) return;
+      if (!b) { box.insertAdjacentHTML('beforeend', `<p class="lib-gone">${icon('alert', { size: 18 })}<span>This file isn't on this device any more.</span></p>`); return; }
+      const media = box.querySelector('[data-hydrate]'), txt = box.querySelector('[data-hydrate-text]');
+      if (media) { const u = URL.createObjectURL(b); urls.push(u); media.src = u; }
+      if (txt) { try { const s = await b.text(); if (token === hydrateToken) txt.textContent = s.length > 8000 ? s.slice(0, 8000) + '…' : s || ' '; } catch (e) { txt.textContent = ''; } }
+    }
     function fill(it) {
       const box = el.querySelector('.lib-viewer__media');
       box.querySelector('video')?.pause();
+      revoke();
       box.dataset.type = it.type;
+      box.dataset.origin = it.origin;
       box.innerHTML = mediaHTML(it, true);
       size(box, it);
+      if (it.origin === 'made') hydrate(box, it);
       el.querySelector('[data-cur]').textContent = idx + 1;
       el.querySelector('[data-total]').textContent = list.length;
-      el.querySelector('#lv-title').textContent = it.title;
-      const bits = [TYPE_NAME[it.type], it.formats.map(f => f.label).join(' · '), data.relDay(it.made, today)];
+      const title = el.querySelector('#lv-title');
+      title.textContent = it.title;
+      if (it.sample) title.removeAttribute('translate'); else title.setAttribute('translate', 'no');
+      el.querySelector('.lib-viewer__sample').hidden = !it.sample;
+      const bits = [it.origin === 'made' ? KIND_NAME[it.kind] || TYPE_NAME[it.type] : TYPE_NAME[it.type], it.formats.map(f => f.label).join(' · '), data.relDay(it.made, today)];
       if (it.bytes) bits.splice(2, 0, fmtBytes(it.bytes));
       el.querySelector('.lib-viewer__meta').innerHTML = bits.map(b => `<span>${esc(b)}</span>`).join('');
       const link = el.querySelector('.lib-viewer__link');
@@ -722,23 +972,24 @@ export async function mount(root, ctx) {
       if (ctx.reduceMotion) return Promise.resolve();
       const ui1 = [el.querySelector('.lib-viewer__bg'), el.querySelector('.lib-viewer__top'), el.querySelector('.lib-viewer__foot'), ...el.querySelectorAll('.lib-viewer__nav')];
       const fadeKF = dir === 'in' ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }];
-      ui1.forEach((n, i) => n.animate(fadeKF, { duration: dir === 'in' ? 380 : 260, delay: dir === 'in' && i > 0 ? 120 : 0, easing: 'ease', fill: 'both' }));
+      ui1.forEach((n, i) => n.animate(fadeKF, { duration: dir === 'in' ? 300 : 220, delay: dir === 'in' && i > 0 ? 60 : 0, easing: 'ease', fill: 'both' }));
       const r = card && card.getBoundingClientRect(), b = box.getBoundingClientRect();
       const onScreen = r && r.bottom > 0 && r.top < innerHeight && r.width > 0;
       let a;
       if (onScreen) {
         const s = r.width / b.width, dx = r.left + r.width / 2 - (b.left + b.width / 2), dy = r.top + r.height / 2 - (b.top + b.height / 2);
         const from_ = { transform: `translate(${dx}px,${dy}px) scale(${s})`, borderRadius: `${22 / s}px` }, to = { transform: 'none', borderRadius: '18px' };
-        a = box.animate(dir === 'in' ? [from_, to] : [to, from_], { duration: dir === 'in' ? 560 : 380, easing: dir === 'in' ? 'cubic-bezier(.2,.8,.2,1)' : 'cubic-bezier(.4,0,.2,1)', fill: 'both' });
+        a = box.animate(dir === 'in' ? [from_, to] : [to, from_], { duration: dir === 'in' ? 380 : 300, easing: dir === 'in' ? 'cubic-bezier(.2,.8,.2,1)' : 'cubic-bezier(.4,0,.2,1)', fill: 'both' });
       } else {
-        a = box.animate(dir === 'in' ? [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0, transform: 'scale(.96)' }], { duration: 320, easing: 'ease', fill: 'both' });
+        a = box.animate(dir === 'in' ? [{ opacity: 0, transform: 'scale(.95)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0, transform: 'scale(.96)' }], { duration: 260, easing: 'ease', fill: 'both' });
       }
       return a.finished.catch(() => {}).then(() => { if (dir === 'in') { a.cancel(); ui1.forEach(n => n.getAnimations().forEach(x => x.cancel())); } });
     }
 
-    async function close() {
+    async function close({ instant = false } = {}) {
       if (!api.open) return;
       api.open = false;
+      hydrateToken++;
       document.removeEventListener('keydown', onKey);
       removeEventListener('resize', onResize);
       release?.(); release = null;
@@ -747,13 +998,14 @@ export async function mount(root, ctx) {
       const cur = list[idx], li = cur && lis.get(cur.id);
       const target = li && !li.hidden ? li.querySelector('.lib-card__open') : null;
       el.classList.add('is-closing');
-      await zoom(target || opener, 'out');
+      if (!instant) await zoom(target || opener, 'out');
       el.classList.remove('is-open', 'is-closing');
       el.getAnimations({ subtree: true }).forEach(a => a.cancel());
+      revoke();
       inerted.forEach(n => { n.inert = false; }); inerted = [];
       document.documentElement.style.overflow = prevOverflow;
       const back = target || opener;
-      if (back && back.isConnected) back.focus({ preventScroll: true });
+      if (!instant && back && back.isConnected) back.focus({ preventScroll: true });
     }
 
     /** Next/previous (wraps around), with a direction-aware slide. */
@@ -763,12 +1015,12 @@ export async function mount(root, ctx) {
       idx = (idx + d + list.length) % list.length;
       if (ctx.reduceMotion) { fill(list[idx]); return; }
       busy = true;
-      const out = box.animate([{ transform: fromSwipe ? box.style.transform || 'none' : 'none', opacity: 1 }, { transform: `translateX(${-d * 60}px) scale(.97)`, opacity: 0 }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
+      const out = box.animate([{ transform: fromSwipe ? box.style.transform || 'none' : 'none', opacity: 1 }, { transform: `translateX(${-d * 60}px) scale(.97)`, opacity: 0 }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
       out.finished.catch(() => {}).then(() => {
         box.style.transform = '';
         fill(list[idx]);
         out.cancel();
-        box.animate([{ transform: `translateX(${d * 70}px) scale(.97)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        box.animate([{ transform: `translateX(${d * 70}px) scale(.97)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
         busy = false;
       });
     }
@@ -780,6 +1032,7 @@ export async function mount(root, ctx) {
         if (e.pointerType === 'mouse' || e.target.closest('button')) return;
         const v = e.target.closest('video');
         if (v) { const r = v.getBoundingClientRect(); if (e.clientY > r.bottom - 64) return; }   // leave the video's own controls alone
+        if (e.target.closest('.lib-text')) return;                                             // let long text scroll
         x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId; horizontal = null;
       });
       stage.addEventListener('pointermove', e => {
@@ -794,7 +1047,7 @@ export async function mount(root, ctx) {
         const box = el.querySelector('.lib-viewer__media');
         x0 = null;
         if (horizontal && Math.abs(dx) > 56) go(dx < 0 ? 1 : -1, true);
-        else if (horizontal) { const t = box.style.transform; box.style.transform = ''; if (!ctx.reduceMotion) box.animate([{ transform: t }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }
+        else if (horizontal) { const tr = box.style.transform; box.style.transform = ''; if (!ctx.reduceMotion) box.animate([{ transform: tr }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }
       };
       stage.addEventListener('pointerup', end);
       stage.addEventListener('pointercancel', end);
@@ -807,36 +1060,54 @@ export async function mount(root, ctx) {
         inerted.forEach(n => { n.inert = false; });
         document.documentElement.style.overflow = prevOverflow;
       }
+      hydrateToken++;
+      revoke();
       el?.remove(); el = null;
     }
     return api;
   }
 
   /* ================================================================ first paint + the one orchestrated moment */
+  paintHero();
+  paintStarter();
+  paintGrid();
   render();
+
+  // something made elsewhere while this screen is open (another tab, a sheet) shows up at once
+  let madeRaf = 0;
+  document.addEventListener('mc:made', e => {
+    if (e.detail?.businessId && e.detail.businessId !== biz.id) return;
+    cancelAnimationFrame(madeRaf);
+    madeRaf = requestAnimationFrame(() => {
+      if (!root.isConnected || viewer.open) return;
+      const wasStarter = starter();
+      buildItems(); paintGrid(); render();
+      if (wasStarter !== starter()) { paintHero(); paintStarter(); root.querySelector('.lib-hero').classList.add('is-in'); }
+    });
+  }, { signal: ctx.signal });
+  ctx.onCleanup(() => cancelAnimationFrame(madeRaf));
+
   const hero = $('.lib-hero');
-  const firstCards = visible.slice(0, 5).map(it => lis.get(it.id));
+  const launching = document.documentElement.classList.contains('launch-on');
   const enter = () => {
     if (!root.isConnected) return;
     hero.classList.add('is-in');
     root.classList.add('is-in');
     if (ctx.reduceMotion) return;
+    const firstCards = starter() ? [...root.querySelectorAll('.lib-slot')] : visible.slice(0, 6).map(it => lis.get(it.id));
     firstCards.forEach((li, i) => {
-      li.animate([{ opacity: 0, transform: 'translateY(28px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 260 + i * 40, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+      li.animate([{ opacity: 0, transform: 'translateY(16px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 40 + i * 35, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
       li.classList.add('is-glint');
     });
   };
-  if (!ctx.reduceMotion) firstCards.forEach(li => { li.style.opacity = '0'; });
-  const start = () => { firstCards.forEach(li => { li.style.opacity = ''; }); enter(); };
-  if (ctx.reduceMotion) start();
-  else if (document.documentElement.classList.contains('launch-on')) ctx.launch.then(() => setTimeout(start, 200));
-  else requestAnimationFrame(() => requestAnimationFrame(start));
+  if (ctx.reduceMotion || !launching) enter();
+  else ctx.launch.then(() => requestAnimationFrame(enter));
   document.fonts?.ready.then(() => { if (root.isConnected) layout(); });
 
-  // deep link: #library?item=promo-clip opens that file in the viewer
+  // deep link: #library?item=promo-clip opens that file in the viewer (any item: sample, made or chat)
   const deep = ctx.params.get('item');
-  if (deep && byId.has(deep)) {
-    const go = () => { if (root.isConnected) viewer.show(deep, lis.get(deep).querySelector('.lib-card__open')); };
-    if (document.documentElement.classList.contains('launch-on')) ctx.launch.then(() => setTimeout(go, 400)); else setTimeout(go, ctx.reduceMotion ? 0 : 380);
+  if (deep && byId.has(deep) && !starter()) {
+    const open = () => { if (root.isConnected && lis.get(deep)) viewer.show(deep, lis.get(deep).querySelector('.lib-card__open')); };
+    if (launching) ctx.launch.then(() => setTimeout(open, 120)); else requestAnimationFrame(() => requestAnimationFrame(open));
   }
 }

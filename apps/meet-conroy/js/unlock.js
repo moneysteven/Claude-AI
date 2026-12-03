@@ -58,7 +58,9 @@ export async function support() {
   if (inArtifact() || !frameAllows()) return no('frame');
   let ok = false;
   try { ok = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) {}
-  if (!ok) return no('no-authenticator', `This device has no ${label} set up for the browser. ${APP_MESSAGE}`);
+  if (!ok) return no('no-authenticator', label === 'screen lock'
+    ? `This browser can't use a fingerprint, face or screen-lock check on this device. ${APP_MESSAGE}`
+    : `This device has no ${label} set up for the browser. ${APP_MESSAGE}`);
   return { available: true, label, reason: null, message: '' };
 }
 /** True when unlock is switched on for this device. */
@@ -141,7 +143,7 @@ export function showLock({ launch = Promise.resolve() } = {}) {
       <h2 class="display display--h2 lock__title" id="lock-t"><span class="line">Welcome</span><span class="line gold">back.</span></h2>
       <p class="lock__biz" translate="no">${esc(biz.blank ? 'Meet Conroy' : biz.name)}</p>
       <div class="lock__actions">
-        <button class="btn btn--gold btn--lg btn--block lock__go" type="button">${icon(label === 'Face ID' ? 'face-id' : 'fingerprint')}<span>${esc(t('Unlock with {label}', { label: t(label) }))}</span></button>
+        <button class="btn btn--gold btn--lg btn--block lock__go" type="button">${icon(label === 'Face ID' ? 'face-id' : 'fingerprint')}<span>${esc(label === 'screen lock' ? t('Unlock with your screen lock') : t('Unlock with {label}', { label: t(label) }))}</span></button>
         <button class="btn btn--quiet lock__other" type="button">Use another way</button>
       </div>
       <p class="lock__msg" role="status" aria-live="polite"></p>

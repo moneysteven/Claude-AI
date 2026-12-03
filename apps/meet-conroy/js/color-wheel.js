@@ -85,9 +85,11 @@ function wheelEl(mode, l) {
 function paint(w, mode, l) { const c = w.querySelector('canvas'); c.getContext('2d').drawImage(picture(mode, l), 0, 0); }
 
 /**
- * colorWheel({ label, value, mode, onInput, onChange, constrain, resetTo }) → HTMLElement (see the top of this file).
+ * colorWheel({ label, value, mode, onInput, onChange, onCancel, constrain, resetTo }) → HTMLElement (see the top of this file).
+ * onCancel(hex, detail): a press-and-move bloom ended without a choice (pointercancel: a call, a system gesture). The
+ * colour goes back to what it was before the press, and onInput gets that value too, so a live preview is undone.
  */
-export function colorWheel({ label = 'Colour', value, mode = 'any', onInput, onChange, constrain, resetTo, compact = false } = {}) {
+export function colorWheel({ label = 'Colour', value, mode = 'any', onInput, onChange, onCancel, constrain, resetTo, compact = false } = {}) {
   if (!MODES[mode]) mode = 'any';
   const M = MODES[mode];
   const id = `cw${++uid}`;
@@ -160,7 +162,16 @@ export function colorWheel({ label = 'Colour', value, mode = 'any', onInput, onC
     if (!press || (e && e.pointerId !== press.id)) return;
     clearTimeout(press.timer);
     const was = press; press = null;
-    if (was.bloomed) { closeBloom(e && e.type !== 'pointercancel'); if (e) e.preventDefault(); suppress = performance.now(); }
+    if (was.bloomed) {
+      const commit = !(e && e.type === 'pointercancel');
+      closeBloom(commit);
+      if (!commit && was.before) {                                 // cancelled: back to the colour before the press
+        Object.assign(s, was.before); hex = out(); name = lastName = nameOf(hex); render();
+        cancelAnimationFrame(raf); pendingInput = false;
+        onInput?.(hex, detail()); onCancel?.(hex, detail());
+      }
+      if (e) e.preventDefault(); suppress = performance.now();
+    }
   };
   let suppress = 0;
   btn.addEventListener('pointerup', end);
@@ -189,6 +200,7 @@ export function colorWheel({ label = 'Colour', value, mode = 'any', onInput, onC
   function openBloom() {
     if (!press || press.bloomed) return;
     press.bloomed = true; clearTimeout(press.timer);
+    press.before = { ...s };                                      // put back if the press is cancelled
     const w = wheelEl(mode, s.l);
     w.classList.add('cw-wheel--bloom');
     w.setAttribute('aria-hidden', 'true');
