@@ -1,22 +1,28 @@
 /* =========================================================================
-   #account · profile, Night/Day, data + privacy, calm delete, About (+ the Steven Scale Solutions credit).
-   Owned by the Account builder. Sheets opened here carry .acc-sheet.
+   #account · you, your businesses, appearance (language, background colour, Night/Day), security, data + privacy,
+   calm delete, About (+ the Steven Scale Solutions credit). Owned by the Account builder. Sheets opened here carry .acc-sheet.
    Moment: About wakes as it scrolls in (logo + brain glow, the giant MEETCONROY rises with a glint, credit settles).
+   Ground: every surface here uses --ink/--char/--char-2/--char-3, so the background colour the person picks reaches it.
+   The About band stays the logo's own black on purpose: the logo picture carries that ground.
    ========================================================================= */
 .v-account .acc{position:relative;isolation:isolate;display:grid;gap:clamp(18px,3.4vw,28px);padding-top:6px;
-  grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "profile" "theme" "data" "delete" "about"}
+  grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "profile" "biz" "look" "sec" "data" "delete" "about"}
 .v-account .acc__glow{position:absolute;z-index:-1;top:calc(-1 * (var(--topbar-h) + 8px));left:calc(var(--pad) * -1);right:calc(var(--pad) * -1);height:640px;pointer-events:none;overflow:hidden}
 .v-account .acc__glow .ambient{inset:0 -10% auto;height:100%}
 .v-account .acc-hero{grid-area:hero}
 .v-account .acc-profile{grid-area:profile}
-.v-account .acc-theme{grid-area:theme}
+.v-account .acc-bizs{grid-area:biz}
+.v-account .acc-look{grid-area:look}
+.v-account .acc-sec{grid-area:sec}
 .v-account .acc-data{grid-area:data}
 .v-account .acc-delete{grid-area:delete}
 .v-account .acc-about{grid-area:about}
 @media (min-width:1024px){
-  .v-account .acc{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"hero profile" "theme data" "delete delete" "about about";column-gap:28px;align-items:start}
+  .v-account .acc{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:28px;align-items:start;
+    grid-template-areas:"hero profile" "biz biz" "look sec" "look data" "delete delete" "about about"}
   .v-account .acc-hero{align-self:center}
-  .v-account .acc-theme,.v-account .acc-data{height:100%}
+  .v-account .acc-look{align-self:stretch}
+  .v-account .acc-data{align-self:stretch}
 }
 
 /* ---------------------------------------------------------------- hero */
@@ -24,42 +30,119 @@
 .v-account .acc-hero__title{--em:7.4;--hmax:3.1rem;font-size:min(var(--hmax),calc(100cqi / var(--em)));line-height:1.04;white-space:nowrap}
 .v-account .acc-hero__title .gold{filter:none}
 .v-account .acc-hero__title .mask{padding-bottom:.08em;margin-bottom:-.08em}
-.v-account .acc-hero__title .mask+.mask>span{transition-delay:.1s}
+.v-account .acc-hero__title .mask+.mask>span{transition-delay:.04s}
 .v-account .acc-hero .lede{max-width:40ch}
 @media (min-width:1024px){.v-account .acc-hero__title{--hmax:4.2rem}}
 
 .v-account .acc-sec-head{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
 .v-account .acc-sec-head h2{font-size:var(--h3)}
+.v-account .acc-sec-head h2:focus{outline:none}
 .v-account .acc-sub{font-size:var(--small);color:var(--muted);line-height:1.5}
-.v-account .acc-owner{color:var(--gold-text);font-weight:700}
+.v-account .acc-owner,.acc-sheet .acc-owner{color:var(--gold-text);font-weight:700}
 
-/* ---------------------------------------------------------------- profile */
+/* ---------------------------------------------------------------- you */
 .v-account .acc-profile__top{display:flex;align-items:center;gap:16px;min-width:0}
 .v-account .acc-avatar{width:68px;height:68px;font-size:1.75rem}
 .v-account .acc-avatar::after{inset:-4px;padding:2px}
 .v-account .acc-profile__who{flex:1;min-width:0}
-.v-account .acc-profile__name{font:800 1.5rem/1.15 var(--font-body);letter-spacing:-.015em}
-.v-account .acc-profile__biz{color:var(--muted);line-height:1.35}
+.v-account .acc-profile__name{font:800 1.5rem/1.15 var(--font-body);letter-spacing:-.015em;overflow-wrap:anywhere}
+.v-account .acc-profile__biz{color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
 .v-account .acc-profile__demo{color:var(--gold-text);font-weight:700}
 .v-account .acc-profile__kv{margin:18px 0 0;display:flex;flex-direction:column}
 .v-account .acc-profile__kv>div{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
 .v-account .acc-profile__kv dt{flex:none;color:var(--muted);font-size:var(--small);font-weight:600}
-.v-account .acc-profile__kv dd{margin:0;min-width:0;text-align:right;font-weight:700;overflow-wrap:anywhere}
+.v-account .acc-profile__kv dd{margin:0;min-width:0;text-align:end;font-weight:700;overflow-wrap:anywhere}
 .v-account .acc-profile__kv dd .muted{font-weight:600;font-size:var(--small)}
 
-/* ---------------------------------------------------------------- Night / Day */
+/* ================================================================ your businesses */
+.v-account .acc-bizs__head{margin-bottom:16px}
+.v-account .acc-bizs__head .acc-sub{max-width:52ch}
+.v-account .acc-bizs__list{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:700px){.v-account .acc-bizs__list{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}}
+.v-account .acc-biz{position:relative;isolation:isolate;display:flex;flex-direction:column;min-width:0;border-radius:22px;overflow:hidden;
+  background:var(--sheen),var(--char);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--hi);
+  transition:border-color var(--fast),box-shadow var(--med) var(--ease),transform var(--fast) var(--ease)}
+.v-account .acc-biz.is-on{border-color:transparent;background:var(--sheen) padding-box,linear-gradient(var(--char),var(--char)) padding-box,var(--metal) border-box;
+  box-shadow:inset 0 1px 0 var(--hi),0 18px 44px -24px rgba(226,184,94,.6)}
+.v-account .acc-biz__main{display:flex;align-items:flex-start;gap:14px;width:100%;min-width:0;flex:1;padding:16px 16px 12px;text-align:start;color:var(--text);
+  border-radius:21px 21px 0 0;transition:background-color var(--fast)}
+.v-account .acc-biz__main:focus{outline:none}
+.v-account .acc-biz__main:focus-visible{outline:2.5px solid var(--focus);outline-offset:-3px}
+.v-account button.acc-biz__main{cursor:pointer}
+.v-account button.acc-biz__main:hover{background:var(--gold-soft)}
+.v-account button.acc-biz__main:hover .acc-biz__arrow{transform:translateX(3px)}
+[dir="rtl"] .v-account button.acc-biz__main:hover .acc-biz__arrow{transform:translateX(-3px) scale(-1,1)}
+.v-account .acc-biz__mono,.acc-sheet .acc-biz__mono{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;
+  font:800 1.0625rem/1 var(--font-display);letter-spacing:.02em;color:var(--text);
+  background:color-mix(in srgb,var(--brand,var(--gold)) 26%,var(--char-3));box-shadow:inset 0 0 0 2px var(--brand,var(--gold)),0 8px 20px -10px var(--brand,var(--gold))}
+.v-account .acc-biz__body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.v-account .acc-biz__name{font:800 1.0625rem/1.3 var(--font-body);letter-spacing:-.01em;overflow-wrap:anywhere}
+.v-account .acc-biz__sub{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;font-size:var(--small);color:var(--muted);line-height:1.4}
+.v-account .acc-biz__sub>span+span::before{content:"·";margin-inline:6px;color:var(--muted)}
+.v-account .acc-biz__live{display:inline-flex;align-items:center;gap:8px;margin-bottom:1px;font:800 .8125rem/1.2 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-text)}
+.v-account .acc-biz__live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--metal);box-shadow:0 0 0 3px var(--gold-soft)}
+.v-account .acc-biz__sum{margin-top:4px;font-size:var(--small);line-height:1.5;color:var(--text);opacity:.92;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.v-account .acc-biz__go{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:var(--small);font-weight:800;color:var(--gold-text)}
+.v-account .acc-biz__arrow{display:inline-grid;transition:transform var(--fast) var(--ease)}
+.v-account .acc-biz__arrow svg{width:16px;height:16px}
+.v-account .acc-biz__acts{display:flex;flex-wrap:wrap;gap:2px 4px;padding:2px 8px 6px;border-top:1px solid var(--line)}
+.v-account .acc-biz__acts .btn--quiet{padding:0 10px}
+.v-account .acc-biz__acts svg{width:18px;height:18px}
+.v-account .acc-biz__rm{color:var(--muted)}
+.v-account .acc-biz__rm:hover{color:var(--danger);background:var(--danger-soft)}
+/* the switch moment: a gold glint sweeps across the business you just picked */
+.v-account .acc-biz.is-fresh::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(105deg,transparent 30%,rgba(243,213,140,.22) 46%,rgba(255,246,224,.32) 50%,rgba(243,213,140,.22) 54%,transparent 70%);
+  transform:translateX(-120%);animation:accSweep .62s var(--ease) .05s forwards}
+@keyframes accSweep{to{transform:translateX(120%)}}
+
+/* add another business: the one big invitation */
+.v-account .acc-biz--add{border:0;background:none;box-shadow:none;overflow:visible}
+.v-account .acc-add{display:flex;align-items:center;gap:16px;height:100%;min-height:92px;padding:16px 18px;border-radius:22px;color:var(--text);text-decoration:none;
+  border:1.5px dashed var(--gold-line);background:linear-gradient(135deg,var(--gold-soft),transparent 75%);
+  transition:border-color var(--fast),background-color var(--fast),transform var(--fast) var(--ease)}
+.v-account .acc-add:hover{border-style:solid;border-color:var(--gold)}
+.v-account .acc-add:active{transform:scale(.98)}
+.v-account .acc-add:focus-visible{border-radius:22px}
+.v-account .acc-add__plus{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;color:var(--on-gold);background:var(--metal);
+  box-shadow:inset 0 1px 0 rgba(255,250,232,.7),0 12px 26px -12px rgba(226,184,94,.75)}
+.v-account .acc-add__plus svg{width:24px;height:24px}
+.v-account .acc-add__text{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.v-account .acc-add__t{font:800 1.0625rem/1.3 var(--font-body)}
+.v-account .acc-add__s{font-size:var(--small);color:var(--muted);line-height:1.45}
+.v-account .acc-add__arrow{display:inline-grid;flex:none;color:var(--gold-text);transition:transform var(--fast) var(--ease)}
+.v-account .acc-add__arrow svg{width:20px;height:20px}
+.v-account .acc-add:hover .acc-add__arrow{transform:translateX(3px)}
+/* the sample, removed: quiet, one tap brings it back */
+.v-account .acc-biz--back{background:transparent;border:1.5px dashed var(--line-strong);box-shadow:none}
+.v-account .acc-biz--back .acc-biz__mono{--brand:var(--muted);box-shadow:inset 0 0 0 2px var(--line-strong);background:var(--char-2);color:var(--muted)}
+.v-account .acc-biz--back .acc-biz__sum{color:var(--muted);opacity:1}
+.v-account .acc-biz--back .acc-biz__acts{border-top-style:dashed;padding:8px 12px 10px}
+.v-account .acc-q{display:flex;align-items:flex-start;gap:10px;margin-top:14px;max-width:72ch;font-size:.8125rem;line-height:1.5}
+.v-account .acc-q .acc-owner{font-weight:600}
+.v-account .acc-q svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--gold-text)}
+
+/* ================================================================ appearance */
+.v-account .acc-list--look{margin-bottom:6px}
+.v-account .acc-ground{display:flex;flex-direction:column;gap:10px;padding:14px 0 4px;border-top:1px solid var(--line)}
+.v-account .acc-ground__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.v-account .acc-ground__wheel{min-width:0;max-width:100%}
+.v-account .acc-ground__reset svg{width:16px;height:16px}
+.v-account .acc-ground__how{max-width:46ch}
+.v-account .acc-look__sub{margin:22px 0 12px;padding-top:18px;border-top:1px solid var(--line);font:800 1.0625rem/1.3 var(--font-body)}
 .v-account .acc-theme__opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.v-account .acc-opt{position:relative;display:flex;flex-direction:column;gap:12px;padding:10px 10px 12px;border-radius:20px;text-align:left;
+.v-account .acc-opt{position:relative;display:flex;flex-direction:column;gap:12px;padding:10px 10px 12px;border-radius:20px;text-align:start;
   border:1px solid var(--line-strong);background:var(--char-2);
   transition:border-color var(--fast),box-shadow var(--med) var(--ease),transform var(--fast) var(--ease)}
 .v-account .acc-opt:hover{border-color:var(--gold-line)}
 .v-account .acc-opt:active,.v-account .acc-opt.is-pressed{transform:scale(.97)}
 .v-account .acc-opt:focus-visible{border-radius:20px}
 .v-account .acc-opt[aria-checked="true"]{border-color:transparent;background:linear-gradient(var(--char-2),var(--char-2)) padding-box,var(--metal) border-box;box-shadow:0 14px 34px -16px rgba(226,184,94,.6)}
-/* the mini previews are artwork: each always shows its own theme */
-.v-account .acc-opt__prev{position:relative;display:flex;flex-direction:column;gap:7px;height:96px;padding:12px;border-radius:13px;overflow:hidden}
-.v-account .acc-opt--night .acc-opt__prev{background:radial-gradient(70% 80% at 80% 10%,rgba(185,140,255,.28),transparent 70%),radial-gradient(60% 70% at 15% 90%,rgba(79,180,255,.22),transparent 70%),#0C0D13;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-.v-account .acc-opt--day .acc-opt__prev{background:radial-gradient(70% 80% at 80% 10%,rgba(201,160,78,.22),transparent 70%),#F7F5F0;box-shadow:inset 0 0 0 1px rgba(22,21,28,.10)}
+/* the mini previews are artwork: each always shows its own theme, on the ground the person picked */
+.v-account .acc-opt__prev{position:relative;display:flex;flex-direction:column;gap:7px;height:96px;padding:12px;border-radius:13px;overflow:hidden;transition:background-color .12s linear}
+.v-account .acc-opt--night .acc-opt__prev{background-color:var(--acc-night,#0C0D13);background-image:radial-gradient(70% 80% at 80% 10%,rgba(185,140,255,.28),transparent 70%),radial-gradient(60% 70% at 15% 90%,rgba(79,180,255,.22),transparent 70%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.v-account .acc-opt--day .acc-opt__prev{background-color:var(--acc-day,#F7F5F0);background-image:radial-gradient(70% 80% at 80% 10%,rgba(201,160,78,.22),transparent 70%);box-shadow:inset 0 0 0 1px rgba(22,21,28,.10)}
 .v-account .acc-opt__bar{display:flex;align-items:center;gap:7px}
 .v-account .acc-opt__c{width:16px;height:16px;border-radius:50%;background:conic-gradient(from 210deg,#F3D58C,#E2B85E 18%,#9C6B34 38%,#E2B85E 55%,#F3D58C 70%,#9C6B34 86%,#F3D58C);
   -webkit-mask:radial-gradient(circle,transparent 42%,#000 46%);mask:radial-gradient(circle,transparent 42%,#000 46%)}
@@ -77,7 +160,7 @@
 .v-account .acc-opt__txt{display:flex;flex-direction:column;min-width:0;flex:1}
 .v-account .acc-opt__txt strong{font-size:1rem;line-height:1.25}
 .v-account .acc-opt__txt span{font-size:.8125rem;color:var(--muted);line-height:1.3}
-.v-account .acc-opt__tick{position:absolute;right:16px;top:16px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
+.v-account .acc-opt__tick{position:absolute;inset-inline-end:16px;top:16px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
   background:var(--metal);color:#0C0D13;box-shadow:0 4px 12px rgba(0,0,0,.35);opacity:0;transform:scale(.4);transition:opacity var(--fast),transform var(--med) var(--spring)}
 .v-account .acc-opt__tick svg{width:15px;height:15px}
 .v-account .acc-opt[aria-checked="true"] .acc-opt__tick{opacity:1;transform:none}
@@ -87,8 +170,23 @@
 @media (max-width:380px){.v-account .acc-opt__txt span{display:none}}
 /* the theme wipe: a circle of the new theme grows from the tile you tapped (View Transitions, whole page) */
 html.acc-wipe::view-transition-old(root){animation:none}
-html.acc-wipe::view-transition-new(root){animation:accWipe .8s cubic-bezier(.6,0,.2,1) both}
+html.acc-wipe::view-transition-new(root){animation:accWipe .6s cubic-bezier(.6,0,.2,1) both}
 @keyframes accWipe{from{clip-path:circle(0 at var(--acc-wx,50%) var(--acc-wy,50%))}to{clip-path:circle(150vmax at var(--acc-wx,50%) var(--acc-wy,50%))}}
+
+/* ================================================================ security */
+.v-account .acc-unlock{display:flex;align-items:center;gap:14px;min-height:64px}
+.v-account .acc-unlock__ic{flex:none}
+.v-account .acc-unlock__t{flex:1;min-width:0;font:800 1.0625rem/1.3 var(--font-body)}
+.v-account .acc-unlock__s{margin-top:6px;max-width:52ch}
+.v-account .acc-unlock__s.is-flash{animation:accFlash 1.1s var(--ease)}
+@keyframes accFlash{0%,40%{color:var(--gold-text)}100%{color:var(--muted)}}
+.v-account .acc-sec.is-blocked .switch{opacity:.45;cursor:not-allowed}
+.v-account .acc-sec .switch[aria-busy="true"]{opacity:.7}
+.v-account .acc-unlock__msg{margin-top:10px;font-size:var(--small);font-weight:700;color:var(--gold-text);line-height:1.45}
+.v-account .acc-unlock__msg:empty{display:none}
+.v-account .acc-honest{display:flex;align-items:flex-start;gap:10px;margin-top:16px;padding:12px 14px;border-radius:16px;background:var(--char-2);border:1px solid var(--line);
+  font-size:var(--small);line-height:1.5;color:var(--muted)}
+.v-account .acc-honest svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--gold-text)}
 
 /* ---------------------------------------------------------------- data + privacy */
 .v-account .acc-list{margin:0 -10px}
@@ -105,7 +203,7 @@ html.acc-wipe::view-transition-new(root){animation:accWipe .8s cubic-bezier(.6,0
 .v-account .acc-delete__open{flex:none}
 .v-account .acc-delete.is-open .acc-delete__open{display:none}
 @media (max-width:639px){.v-account .acc-delete__open{width:100%}}
-.v-account .acc-del{margin-top:16px;padding:clamp(18px,4vw,24px);border-radius:18px;background:var(--danger-soft);border:1px solid color-mix(in srgb,var(--danger) 28%,transparent);animation:fadeRise var(--med) var(--ease)}
+.v-account .acc-del{margin-top:16px;padding:clamp(18px,4vw,24px);border-radius:18px;background:var(--danger-soft);border:1px solid color-mix(in srgb,var(--danger) 28%,transparent);animation:fadeRise .32s var(--ease)}
 .v-account .acc-del__ask,.v-account .acc-del__done{display:flex;flex-direction:column;gap:16px;align-items:flex-start}
 .v-account .acc-del__lead{display:flex;align-items:flex-start;gap:10px;font:800 1.0625rem/1.45 var(--font-body);color:var(--text);max-width:52ch}
 .v-account .acc-del__lead svg{width:22px;height:22px;flex:none;margin-top:1px;color:var(--gold-text)}
@@ -117,9 +215,10 @@ html.acc-wipe::view-transition-new(root){animation:accWipe .8s cubic-bezier(.6,0
 .v-account .acc-del__check input:focus-visible+.acc-del__box{outline:2.5px solid var(--focus);outline-offset:3px}
 .v-account .acc-del__row{display:flex;flex-wrap:wrap;gap:10px;width:100%}
 .v-account .acc-del__row .btn{flex:1 1 200px}
-.v-account .acc-del__final{color:var(--ink);background:var(--danger);border-color:transparent}
+.v-account .acc-del__final,.acc-sheet .acc-rm__go{color:var(--ink);background:var(--danger);border-color:transparent}
+body.day .v-account .acc-del__final,body.day .acc-sheet .acc-rm__go{color:#fff}
 .v-account .acc-del__final:disabled{opacity:.42}
-.v-account .acc-del__final:not(:disabled):hover{box-shadow:0 10px 26px -12px var(--danger)}
+.v-account .acc-del__final:not(:disabled):hover,.acc-sheet .acc-rm__go:hover{box-shadow:0 10px 26px -12px var(--danger)}
 @media (max-width:639px){.v-account .acc-del__copy{width:100%}}
 
 /* ================================================================ About: always a night band (the logo's own ground) */
@@ -161,22 +260,29 @@ body.day .v-account .acc-about{box-shadow:0 40px 90px rgba(40,32,20,.28)}
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
   -webkit-mask-image:linear-gradient(180deg,#000 55%,rgba(0,0,0,.35) 100%);mask-image:linear-gradient(180deg,#000 55%,rgba(0,0,0,.35) 100%)}
 
-/* the moment */
-.v-account .acc-about>*:not(.acc-about__light):not(.acc-about__word){opacity:0;transform:translate3d(0,14px,0);transition:opacity .8s var(--ease),transform .9s var(--ease)}
-.v-account .acc-about__logo{transform:scale(.94)!important}
-.v-account .acc-about__word span{transform:translate3d(0,70%,0);transition:transform 1.4s var(--ease) .3s}
+/* the moment (reveals ≤ 420 ms, 40 ms apart: CHANGES 0.2; the brain glow and the glint are light, not reveals) */
+.v-account .acc-about>*:not(.acc-about__light):not(.acc-about__word){opacity:0;transform:translate3d(0,12px,0);transition:opacity .32s var(--ease),transform .42s var(--ease)}
+.v-account .acc-about__logo{transform:scale(.96)!important}
+.v-account .acc-about__word span{transform:translate3d(0,70%,0);transition:transform .42s var(--ease) .12s}
 .v-account .acc-about.is-on>*{opacity:1!important;transform:none!important}
-.v-account .acc-about.is-on .acc-about__logo{transition:opacity 1s var(--ease),transform 1.6s var(--ease)}
-.v-account .acc-about.is-on .acc-about__line{transition-delay:.25s}
-.v-account .acc-about.is-on .acc-about__ver{transition-delay:.3s}
-.v-account .acc-about.is-on .acc-about__credit{transition-delay:.45s}
-.v-account .acc-about.is-on .acc-about__site{transition-delay:.5s}
-.v-account .acc-about.is-on .acc-about__brain{animation:accBrain 2.4s var(--ease) .35s both}
-.v-account .acc-about.is-on .acc-about__word span{transform:none;animation:accGlint 2.6s var(--ease) .9s both}
+.v-account .acc-about.is-on .acc-about__line{transition-delay:.04s}
+.v-account .acc-about.is-on .acc-about__ver{transition-delay:.08s}
+.v-account .acc-about.is-on .acc-about__credit{transition-delay:.12s}
+.v-account .acc-about.is-on .acc-about__site{transition-delay:.16s}
+.v-account .acc-about.is-on .acc-about__brain{animation:accBrain 2.2s var(--ease) .2s both}
+.v-account .acc-about.is-on .acc-about__word span{transform:none;animation:accGlint 2.2s var(--ease) .4s both}
 @keyframes accBrain{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:.35;transform:translate(-50%,-50%) scale(1)}}
 @keyframes accGlint{from{background-position:100% 0}to{background-position:0 0}}
 
-/* ---------------------------------------------------------------- the Privacy sheet */
+/* ================================================================ sheets opened here (.acc-sheet) */
+.acc-sheet .sheet__foot{flex-direction:row;flex-wrap:wrap}
+.acc-sheet .sheet__foot>.btn{flex:1 1 auto;min-width:max-content}  /* never clip a label: wrap to two rows on very narrow phones */
+.acc-sheet .sheet__foot>.acc-rm__go{padding:0 18px}
+.acc-sheet .acc-sub{font-size:var(--small);color:var(--muted);line-height:1.5}
+.acc-sheet .acc-note{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:16px;background:var(--gold-soft);font-size:var(--small);line-height:1.5}
+.acc-sheet .acc-note svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--gold-text)}
+
+/* the Privacy sheet */
 .acc-sheet .acc-pv{list-style:none;margin:0;padding:4px 16px;border-radius:18px;background:var(--char);border:1px solid var(--line)}
 body.day .acc-sheet .acc-pv{background:var(--char-3)}
 .acc-sheet .acc-pv li{display:flex;align-items:flex-start;gap:12px;padding:14px 0;line-height:1.5}
@@ -186,7 +292,48 @@ body.day .acc-sheet .acc-pv{background:var(--char-3)}
 .acc-sheet .acc-pv strong{color:var(--text)}
 .acc-sheet .acc-pv__open{font-size:var(--small);font-weight:700;color:var(--gold-text)}
 
+/* Edit details: a live preview of the business on top, the fields, the brand colour circle, Conroy's read */
+.acc-sheet .acc-edit{display:flex;flex-direction:column;gap:18px}
+.acc-sheet .acc-edit__preview{display:flex;align-items:center;gap:14px;padding:14px;border-radius:20px;background:var(--sheen),var(--char);border:1px solid var(--line)}
+body.day .acc-sheet .acc-edit__preview{background:var(--char-3)}
+.acc-sheet .acc-edit__mono{width:56px;height:56px;font-size:1.125rem;transition:box-shadow .12s linear,background-color .12s linear}
+.acc-sheet .acc-edit__pv{min-width:0;display:flex;flex-direction:column;gap:2px}
+.acc-sheet .acc-edit__pvname{font:800 1.125rem/1.3 var(--font-body);overflow-wrap:anywhere}
+.acc-sheet .acc-edit__pvsub{font-size:var(--small);color:var(--muted)}
+.acc-sheet .acc-edit__err{color:var(--danger);font-weight:700}
+.acc-sheet .acc-edit__two{display:grid;gap:18px}
+@media (min-width:520px){.acc-sheet .acc-edit__two{grid-template-columns:1fr 1fr}}
+.acc-sheet .acc-edit__stage>button{padding:0 8px}
+.acc-sheet .acc-read{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:18px}
+.acc-sheet .acc-read__head{display:flex;align-items:center;gap:12px}
+.acc-sheet .acc-read__head conroy-mark{flex:none}
+.acc-sheet .acc-read__h{font:800 1.0625rem/1.3 var(--font-body)}
+.acc-sheet .acc-read__out{width:100%;display:flex;flex-direction:column;gap:8px;transition:opacity var(--fast)}
+.acc-sheet .acc-read__out.is-busy{opacity:.45}
+.acc-sheet .acc-read__sum{line-height:1.55;overflow-wrap:anywhere}
+.acc-sheet .acc-read__sum--empty{color:var(--muted)}
+.acc-sheet .acc-read__lt{margin-top:4px;font-size:var(--small);font-weight:800;color:var(--muted)}
+.acc-sheet .acc-read__list{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:4px;line-height:1.5}
+.acc-sheet .acc-read__list li::marker{color:var(--electric);font-weight:800}
+.acc-sheet .acc-read__go svg{width:18px;height:18px;color:var(--electric)}
+.acc-sheet .acc-read__note{margin-top:-2px}
+
+/* Remove this business? */
+.acc-sheet .acc-rm{display:flex;flex-direction:column;gap:16px}
+.acc-sheet .acc-rm__who{display:flex;align-items:center;gap:14px;padding:14px;border-radius:20px;background:var(--char);border:1px solid var(--line)}
+body.day .acc-sheet .acc-rm__who{background:var(--char-3)}
+.acc-sheet .acc-rm__text{min-width:0;display:flex;flex-direction:column;gap:2px}
+.acc-sheet .acc-rm__name{font:800 1.125rem/1.3 var(--font-body);overflow-wrap:anywhere}
+.acc-sheet .acc-rm__lead{font-weight:700;line-height:1.5}
+.acc-sheet .acc-rm__list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.acc-sheet .acc-rm__list li{display:flex;align-items:flex-start;gap:10px;line-height:1.45;color:var(--muted)}
+.acc-sheet .acc-rm__list svg{flex:none;width:18px;height:18px;margin-top:2px;color:var(--gold-text)}
+.acc-sheet .acc-rm__next{display:flex;align-items:center;gap:8px}
+.acc-sheet .acc-rm__next svg{flex:none;width:16px;height:16px;color:var(--gold-text)}
+.acc-sheet .acc-rm__copy{display:flex;flex-direction:column;gap:8px;padding-top:16px;border-top:1px solid var(--line)}
+
 @media (prefers-reduced-motion:reduce){
   .v-account .acc-about__brain{opacity:.35;transform:translate(-50%,-50%)}
+  .v-account .acc-biz.is-fresh::after{display:none}
   html.acc-wipe::view-transition-new(root){animation:none}
 }

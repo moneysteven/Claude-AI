@@ -1,6 +1,7 @@
 /* =========================================================================
-   #my-data · Download all my data. Owned by the My data builder.
+   #my-data · Download all my data. Owned by the Account builder.
    Moment: the build. The gold C-ring fills as each kind of data is packed (its tile ticks), then a gold glint: Ready.
+   Every business on the device goes in (profiles + what was made); the sample salon's demo week only while it is listed.
    ========================================================================= */
 .v-my-data .md{position:relative;isolation:isolate;display:grid;gap:clamp(22px,4vw,34px);padding-top:6px;
   grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "pack" "incl" "honest" "how"}
@@ -23,7 +24,7 @@
 .v-my-data .md-hero__title{--em:6.6;--hmax:3.2rem;font-size:min(var(--hmax),calc(100cqi / var(--em)));line-height:1.04;white-space:nowrap}
 .v-my-data .md-hero__title .gold{filter:none}
 .v-my-data .md-hero__title .mask{padding-bottom:.08em;margin-bottom:-.08em}
-.v-my-data .md-hero__title .mask+.mask>span{transition-delay:.1s}
+.v-my-data .md-hero__title .mask+.mask>span{transition-delay:.04s}
 .v-my-data .md-hero__lede{max-width:44ch}
 @media (min-width:1024px){.v-my-data .md-hero__title{--hmax:4.6rem}.v-my-data .md-hero__lede{font-size:1.1875rem}}
 @media (max-width:399px){.v-my-data .md-hero__eyes .eyebrow{letter-spacing:.2em}}
@@ -78,7 +79,6 @@ body.day .v-my-data .md.is-ready .md-pack__h{background:none;-webkit-text-fill-c
 .v-my-data .md-pack__file{font-weight:700;color:var(--text);overflow-wrap:anywhere}
 .v-my-data .md-pack__meta{font-size:var(--small);color:var(--muted)}
 .v-my-data .md-pack__progress{width:100%}
-.v-my-data .md-pack__progress .bar{display:none}
 .v-my-data .md-pack__now{font-weight:700;color:var(--gold-text);min-height:1.5em}
 .v-my-data .md-pack__opt{width:100%;text-align:left;border-block:1px solid var(--line);padding:6px 0;min-height:64px}
 .v-my-data .md-pack__optl{display:flex;flex-direction:column;gap:2px;font-weight:700;min-width:0}
@@ -91,7 +91,7 @@ body.day .v-my-data .md.is-ready .md-pack__h{background:none;-webkit-text-fill-c
 
 /* ================================================================ what's included */
 .v-my-data .md-tiles{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-@media (min-width:560px){.v-my-data .md-tiles{grid-template-columns:1fr 1fr}}
+@media (min-width:560px){.v-my-data .md-tiles{grid-template-columns:1fr 1fr}.v-my-data .md-tiles>:last-child:nth-child(odd){grid-column:1/-1}}
 .v-my-data .md-tile{display:flex;align-items:center;gap:14px;min-height:68px;padding:12px 14px;border-radius:18px;background:var(--sheen),var(--char);border:1px solid var(--line);
   box-shadow:inset 0 1px 0 var(--hi);transition:border-color var(--med),box-shadow var(--med) var(--ease),opacity var(--med),background-color var(--med)}
 .v-my-data .md-tile .icon-tile{width:42px;height:42px;border-radius:13px;transition:background var(--med),color var(--med)}
@@ -111,6 +111,15 @@ body.day .v-my-data .md.is-ready .md-pack__h{background:none;-webkit-text-fill-c
 .v-my-data .md-tile[data-state="skip"]{opacity:.55;border-style:dashed;box-shadow:none;background:transparent}
 .v-my-data .md-tile[data-state="skip"] .md-tile__mark{border-style:dashed}
 
+/* the sample salon's own group, and the starter (nothing made yet) */
+.v-my-data .md-sec-head--sub{margin:26px 0 14px;gap:6px}
+.v-my-data .md-sec-head--sub .md-sub{max-width:56ch}
+.v-my-data .md-start{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding:16px 18px;border-radius:18px;
+  border:1px dashed var(--gold-line);background:linear-gradient(135deg,var(--gold-soft),transparent 75%)}
+.v-my-data .md-start__t{font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+.v-my-data .md-start__go{margin-top:8px}
+.v-my-data .md-start__go .chip{text-decoration:none;color:var(--text)}
+
 /* ================================================================ honesty + the real app */
 .v-my-data .md-honest{display:flex;align-items:flex-start;gap:16px;padding:clamp(18px,4vw,24px);border-radius:var(--radius);border:1px solid var(--gold-line);
   background:linear-gradient(135deg,var(--gold-soft),transparent 70%),var(--char)}
@@ -126,11 +135,14 @@ body.day .v-my-data .md-how__n{color:var(--gold-text)}
 .v-my-data .md-how__law{display:flex;align-items:flex-start;gap:10px;margin-top:14px}
 .v-my-data .md-how__law svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--gold-text)}
 
-/* ---------------------------------------------------------------- entrance */
-.v-my-data .md-hero__lede,.v-my-data .md-pack,.v-my-data .md-tile{opacity:0;transform:translate3d(0,16px,0);transition:opacity .6s var(--ease),transform .7s var(--ease)}
+/* ---------------------------------------------------------------- entrance (CHANGES 0.2: ≤ 420 ms, 30–40 ms stagger, first frame) */
+.v-my-data .md-hero__lede,.v-my-data .md-pack,.v-my-data .md-tile{opacity:0;transform:translate3d(0,12px,0);transition:opacity .32s var(--ease),transform .42s var(--ease)}
 .v-my-data .md.is-in .md-hero__lede,.v-my-data .md.is-in .md-pack,.v-my-data .md.is-in .md-tile{opacity:1;transform:none}
-.v-my-data .md.is-in .md-hero__lede{transition-delay:.2s}
-.v-my-data .md.is-in .md-pack{transition-delay:.15s}
-.v-my-data .md.is-in .md-tile{transition-delay:calc(.3s + var(--i,0) * 40ms),calc(.3s + var(--i,0) * 40ms),0s,0s,0s}
+.v-my-data .md.is-in .md-hero__lede{transition-delay:.04s}
+.v-my-data .md.is-in .md-pack{transition-delay:.06s}
+.v-my-data .md.is-in .md-tile{transition-delay:calc(.08s + var(--i,0) * 30ms),calc(.08s + var(--i,0) * 30ms),0s,0s,0s}
 .v-my-data .md.is-in .md-tile[data-state]{transition-property:opacity,transform,border-color,box-shadow,background-color}
-@media (prefers-reduced-motion:reduce){.v-my-data .md.is-ready .md-ring::after{display:none}}
+@media (prefers-reduced-motion:reduce){
+  .v-my-data .md.is-ready .md-ring::after{display:none}
+  .v-my-data .md-hero__lede,.v-my-data .md-pack,.v-my-data .md-tile{opacity:1;transform:none}
+}

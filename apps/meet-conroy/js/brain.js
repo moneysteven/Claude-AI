@@ -13,7 +13,9 @@
 //   brain.update(id, { title, text, topic, pinned })
 //   const undo = brain.forget(id); … undo()
 //   brain.forgetBusiness(businessId)      → removes every memory of that business (used by "Delete everything")
-//   brain.contextFor(businessId)          → a short text block for AI system prompts ("What you remember: …")
+//   brain.contextFor(businessId, { query, thread }) → text for AI system prompts: the facts + the most relevant
+//                                           messages from EVERY earlier conversation (recall)
+//   brain.logMessage / conversations / messages / recall / forgetConversations / newThreadId  (see "every conversation")
 //   await brain.learnFrom({ businessId, userText, conroyText, source })  → [saved records]   (AI, else a local reader)
 //   brain.heuristicExtract(text)          → [{ topic, title, text }]  the local reader (no AI)
 //   brain.exportMarkdown(businessId)      → Markdown of the whole Brain (for TXT / MD / PDF downloads)
@@ -131,14 +133,111 @@ export function forgetBusiness(businessId) {
   s.items = s.items.filter(r => r.businessId !== businessId);
   if (businessId === 'sample') s.seeded = true;     // do not re-seed after the owner cleared it
   if (s.items.length !== before) { write(); emit({ type: 'clear', businessId }); }
+  forgetConversations(businessId);
+}
+
+/* ------------------------------------------------------------------ every conversation (recall) */
+// Conroy keeps EVERY conversation per business (not only the Brain's highlights) and, before each answer, recalls the
+// past messages that matter for the new question. Here: on this device (localStorage 'mc-chatlog'), keyword recall.
+// In the real app: the encrypted chat history on the server, with semantic search (embeddings) for recall.
+//   brain.logMessage(businessId, { role: 'owner'|'conroy', text, thread })    call for every message, both sides
+//   brain.conversations(businessId)  → [{ thread, title, startedAt, lastAt, count }] newest first ("Past conversations")
+//   brain.messages(businessId, thread) → [{ role, text, at, thread }]
+//   brain.recall(businessId, query, { max, skipThread }) → [{ role, text, at, thread, reply? }] most relevant first
+//   brain.forgetConversations(businessId)
+//   brain.newThreadId() → a fresh thread id for "New chat"
+const LOG = 'mc-chatlog';
+const LOG_MAX = 3000;                                // messages per device (oldest dropped first)
+let logMem = null;
+function readLog() {
+  if (logMem) return logMem;
+  try { const v = JSON.parse(localStorage.getItem(LOG) || 'null'); logMem = v && Array.isArray(v.msgs) ? v : { seeded: false, msgs: [] }; }
+  catch (e) { logMem = { seeded: false, msgs: [] }; }
+  return logMem;
+}
+function writeLog() {
+  const l = readLog();
+  if (l.msgs.length > LOG_MAX) l.msgs.splice(0, l.msgs.length - LOG_MAX);
+  try { localStorage.setItem(LOG, JSON.stringify(l)); } catch (e) { l.msgs.splice(0, Math.ceil(l.msgs.length / 4)); try { localStorage.setItem(LOG, JSON.stringify(l)); } catch (_) {} }
+}
+export const newThreadId = () => 't-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+export function logMessage(businessId, { role, text, thread = 'main', at } = {}) {
+  text = String(text ?? '').trim().slice(0, 4000);
+  if (!businessId || !text) return null;
+  const m = { businessId, role: role === 'conroy' ? 'conroy' : 'owner', text, thread, at: at || new Date().toISOString() };
+  readLog().msgs.push(m); writeLog();
+  emit({ type: 'log', businessId, thread });
+  return m;
+}
+export function messages(businessId, thread) {
+  seedSample(); seedSampleLog();
+  return readLog().msgs.filter(m => m.businessId === businessId && (!thread || m.thread === thread));
+}
+export function conversations(businessId) {
+  const by = new Map();
+  for (const m of messages(businessId)) {
+    const c = by.get(m.thread) || { thread: m.thread, title: '', startedAt: m.at, lastAt: m.at, count: 0 };
+    if (!c.title && m.role === 'owner') c.title = m.text.replace(/\s+/g, ' ').slice(0, 70);
+    c.lastAt = m.at; c.count++; by.set(m.thread, c);
+  }
+  return [...by.values()].sort((a, b) => String(b.lastAt).localeCompare(String(a.lastAt)));
+}
+export function forgetConversations(businessId) {
+  const l = readLog(), n = l.msgs.length;
+  l.msgs = l.msgs.filter(m => m.businessId !== businessId);
+  if (businessId === 'sample') l.seeded = true;
+  if (l.msgs.length !== n) { writeLog(); emit({ type: 'clear-log', businessId }); }
+}
+const STOP = new Set('the and for you your with that this have from what when will just about they them then than there here are was were been can could would should into onto our out get got how why who whom which also not but all any its it\'s i\'m mi wi fi dem deh nuh seh dat dis yuh unu inna pon fi wah'.split(' '));
+const words = s => norm(s).split(' ').filter(w => w.length > 2 && !STOP.has(w));
+/** The past messages that matter most for `query` (keyword overlap, rarer words count more, newer counts a little more). */
+export function recall(businessId, query, { max = 6, skipThread = null } = {}) {
+  const q = [...new Set(words(query))];
+  if (!q.length) return [];
+  const all = messages(businessId);
+  const df = new Map();
+  for (const m of all) for (const w of new Set(words(m.text))) df.set(w, (df.get(w) || 0) + 1);
+  const N = all.length || 1, now = Date.now();
+  const scored = [];
+  all.forEach((m, i) => {
+    if (skipThread && m.thread === skipThread) return;
+    const ws = new Set(words(m.text));
+    let sc = 0; for (const w of q) if (ws.has(w) || [...ws].some(x => x.length > 4 && (x.startsWith(w) || w.startsWith(x)))) sc += Math.log(1 + N / (df.get(w) || 1));
+    if (!sc) return;
+    const ageDays = (now - Date.parse(m.at)) / 864e5;
+    sc *= 1 + 0.25 / (1 + Math.max(0, ageDays) / 30);
+    if (m.role === 'owner') sc *= 1.15;                 // what the owner said matters most
+    const next = all[i + 1];
+    scored.push({ role: m.role, text: m.text, at: m.at, thread: m.thread, score: sc,
+      reply: m.role === 'owner' && next && next.thread === m.thread && next.role === 'conroy' ? next.text.slice(0, 400) : undefined });
+  });
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored[0]?.score || 0, out = [], replies = new Set();
+  for (const x of scored) {
+    if (x.score < top * 0.45) break;                   // only what is really about this question
+    if (x.role === 'conroy' && replies.has(x.text.slice(0, 400))) continue;   // already attached as a reply
+    out.push(x); if (x.reply) replies.add(x.reply);
+    if (out.length >= max) break;
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ for AI prompts */
-export function contextFor(businessId, { max = 30 } = {}) {
+/**
+ * contextFor(businessId, { query, thread }) → text for an AI system prompt: the Brain's facts, plus (with `query`)
+ * the most relevant messages from EVERY earlier conversation (not the current thread, which the caller already sends).
+ */
+export function contextFor(businessId, { max = 30, query = '', thread = null, recallMax = 6 } = {}) {
+  if (!isOn()) return '';
+  const parts = [];
   const items = list(businessId).slice(0, max);
-  if (!items.length || !isOn()) return '';
-  const lines = items.map(r => `- [${topicInfo(r.topic).title}] ${r.title}: ${r.text}`);
-  return `WHAT YOU REMEMBER ABOUT THIS OWNER AND BUSINESS (from earlier conversations; use it naturally, never recite it, and say so if something seems out of date):\n${lines.join('\n')}`;
+  if (items.length) parts.push(`WHAT YOU REMEMBER ABOUT THIS OWNER AND BUSINESS (from earlier conversations; use it naturally, never recite it, and say so if something seems out of date):\n${items.map(r => `- [${topicInfo(r.topic).title}] ${r.title}: ${r.text}`).join('\n')}`);
+  const past = query ? recall(businessId, query, { max: recallMax, skipThread: thread }) : [];
+  if (past.length) {
+    const d = at => String(at).slice(0, 10);
+    parts.push(`FROM EARLIER CONVERSATIONS (the parts that matter for this message; you may mention when it was said):\n${past.map(p => `- ${d(p.at)} ${p.role === 'owner' ? 'Owner' : 'You'}: ${p.text.slice(0, 400)}${p.reply ? `\n  You answered: ${p.reply}` : ''}`).join('\n')}`);
+  }
+  return parts.join('\n\n');
 }
 
 /* ------------------------------------------------------------------ learning */
@@ -230,5 +329,27 @@ function seedSample() {
       source: { kind: label.startsWith('Note') ? 'note' : label === 'Onboarding' ? 'onboarding' : 'chat', ref: null, label }, createdAt: at, updatedAt: at });
   }
   write();
+  seedSampleLog();
 }
-if (typeof window !== 'undefined') addEventListener('storage', e => { if (e.key === KEY) { mem = null; emit({ type: 'sync' }); } });
+/** Two earlier sample conversations for the salon, so "Conroy remembers every conversation" can be seen in the demo. */
+function seedSampleLog() {
+  const l = readLog();
+  if (l.seeded) return;
+  l.seeded = true;
+  const at = (daysAgo, min) => new Date(Date.now() - daysAgo * 864e5 + min * 6e4).toISOString();
+  const conv = [
+    ['t-sample-braids', 12, [
+      ['owner', 'Conroy, mi waan raise mi braids price. Knotless medium is J$9,000 and it take me four hours.'],
+      ['conroy', 'Four hours for J$9,000 is about J$2,250 an hour (sample). Before you raise it, tell your regulars two weeks ahead and keep the old price for anyone who books this month.'],
+      ['owner', 'Ok. Mi will tell dem from next week and go up to J$10,000 in January.'],
+      ['conroy', "Good plan. I'll remind you to post the new braids price in the first week of January."],
+    ]],
+    ['t-sample-supplier', 6, [
+      ['owner', 'The edge control supplier in Cross Roads seh if mi buy twelve tubs mi get bulk price.'],
+      ['conroy', "That's worth it if you use about two tubs a month. Ask them for the bulk price in writing, and check the heat protectant price too."],
+    ]],
+  ];
+  for (const [thread, ago, msgs] of conv) msgs.forEach(([role, text], i) => l.msgs.push({ businessId: 'sample', role, text: text + (role === 'owner' ? '' : ''), thread, at: at(ago, i * 2), sample: true }));
+  writeLog();
+}
+if (typeof window !== 'undefined') addEventListener('storage', e => { if (e.key === KEY) { mem = null; emit({ type: 'sync' }); } if (e.key === LOG) { logMem = null; emit({ type: 'sync-log' }); } });

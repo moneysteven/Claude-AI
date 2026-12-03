@@ -1,25 +1,61 @@
-// #account · profile, Night/Day theme, Download all my data, Privacy, Delete my account, About. Owned by the Account builder.
-// Contract: docs/VIEW-CONTRACT.md. CSS: css/views/account.css (.v-account; sheets use .acc-sheet).
+// #account · you, your businesses, appearance (language, background colour, Night/Day), security (Face ID /
+// fingerprint), your data (Download all my data, Purchases, Privacy), Delete my account, About. Owned by the Account builder.
+// Contract: docs/VIEW-CONTRACT.md. CSS: css/views/account.css (.v-account; sheets opened here carry .acc-sheet).
+// Spec: docs/CHANGES-2026-12-03.md §2 (+0.4 ground, 0.5 colour circle, 0.6 businesses, 0.9 unlock).
 //
+// Your businesses: every profile on this device (js/business.js), the active one marked with a gold edge. Tap a card to
+// switch (the shell's chip and sidebar follow; this view handles the switch itself, meta.remountOnBusiness: false).
+// Edit details opens a sheet (live monogram preview, brand colour on the colour circle, and "Conroy's read", which asks
+// the AI to read the business again, with a local fallback). Remove opens a calm confirm sheet that offers "Download its
+// files first" (a ZIP of its profile + what was made for it, js/made.js) and ends with an Undo toast; once the Undo window
+// closes, the files made for that business are cleared from this device. The sample salon can be removed and brought back.
+// Add another business → #welcome?add=1 (the Welcome builder's 3-choice setup).
+// Appearance: Language (the shared sheet), Background (colour circle, ground mode: the whole app ground changes live while
+// the finger moves; only the ground, gold and white stay), Night/Day tiles whose mini previews wear the chosen ground.
+// Security: unlock with Face ID / Touch ID / fingerprint (js/unlock.js), with the honest prototype note.
 // The one orchestrated moment: About. When it scrolls in, the full logo wakes (the brain glows), the giant MEETCONROY
 // wordmark rises out of the band's edge with a metallic glint, and the Steven Scale Solutions credit settles in.
-// Theme: Night/Day tiles (a radio group); switching wipes the new theme in as a circle from the tile you tapped
-// (View Transitions, plain swap under reduced motion). It persists through ui.setTheme (body.day + mc-theme).
 // Delete my account: a calm, in-page confirmation (never alert/confirm). It's a demo, so nothing is deleted.
-import { fitTitle } from './purchases.js';
+import { colorWheel } from '../color-wheel.js';
+import { normHex } from '../color.js';
+import { getGround, setGround, applyGround, resetGround, groundColors, isCustom } from '../ground.js';
+import { getLang, langInfo, openLanguageSheet, t } from '../i18n.js';
+import { support, enable, disable, isEnabled, deviceLabel } from '../unlock.js';
+import { listMade, removeMade } from '../made.js';
+import { ask, lastError } from '../ai.js';
+import { dlButton, bindDownload } from '../ui.js';
+import { slug } from '../downloads.js';
+import { person, businessZip, fitCaps, tKeep } from './my-data.js';
 
-export const meta = { title: 'Account' };
+export const meta = { title: 'Account', remountOnBusiness: false };
 
 const CREDIT_URL = 'https://stevenscalesolutions.com';
+const GOLD = '#E2B85E';
+const UNDO_MS = 9000;                       // how long the Undo toast stays
+const PURGE_MS = 30000;                     // files made for a removed business are cleared after this (Undo is long gone)
+const pendingPurge = new Map();             // business id → timer (module scope: survives leaving the screen)
+const hexOr = (h, d = GOLD) => normHex(h) || d;
+
+/** Clear what was made for businesses that are no longer on this device (a removal whose clean-up never ran). */
+function sweepOrphans(business) {
+  const ids = new Set(business.list().map(p => p.id));
+  listMade().forEach(r => {
+    if (ids.has(r.businessId) || pendingPurge.has(r.businessId) || !/^(b-|sample$)/.test(r.businessId)) return;
+    removeMade(r.id).catch(() => {});
+  });
+}
+function schedulePurge(business, id) {
+  clearTimeout(pendingPurge.get(id));
+  pendingPurge.set(id, setTimeout(() => {
+    pendingPurge.delete(id);
+    if (business.get(id)) return;                         // it came back (Undo, or the sample was brought back)
+    listMade(id).forEach(r => removeMade(r.id).catch(() => {}));
+  }, PURGE_MS));
+}
 
 export async function mount(root, ctx) {
-  const { DEMO, data, ui, icon, esc } = ctx;
-  const A = DEMO.account, B = DEMO.business;
-  const readyN = DEMO.purchases.filter(p => p.status === 'confirmed').length, waitN = DEMO.purchases.length - readyN;
-  const since = data.fmtDate(A.since, { day: 'numeric', month: 'short', year: 'numeric' });
-  // the business type picked in Welcome step 2 (ui.store 'welcome-business'), shown only once someone picked one
-  const BIZ_LABEL = { beauty: 'Beauty & hair', food: 'Food & drink', shop: 'Shop & retail', trades: 'Trades & repairs', creator: 'Creator & media', services: 'Services & advice', other: 'Something else' };
-  const bizType = BIZ_LABEL[ui.store.get('welcome-business', '')] || '';
+  const { DEMO, data, ui, icon, esc, business } = ctx;
+  const A = DEMO.account;
 
   root.innerHTML = `
   <div class="acc">
@@ -28,32 +64,39 @@ export async function mount(root, ctx) {
     <header class="acc-hero">
       <div class="acc-hero__eyes"><p class="eyebrow eyebrow--gold eyebrow--diamond"><span>Account</span></p></div>
       <h1 class="display acc-hero__title"><span class="mask"><span>Your account.</span></span><span class="mask"><span class="gold">Your way.</span></span></h1>
-      <p class="lede">Pick your look, take a copy of everything, and see who built Conroy.</p>
+      <p class="lede">Your businesses, your look and your data, all in one place.</p>
     </header>
 
-    <section class="card card--raised acc-profile" aria-labelledby="acc-name">
-      <div class="acc-profile__top">
-        <span class="avatar acc-avatar" aria-hidden="true">${esc((A.name || 'T')[0])}</span>
-        <div class="acc-profile__who">
-          <h2 class="acc-profile__name" id="acc-name">${esc(A.name)}</h2>
-          <p class="acc-profile__biz">${esc(B.name)} <span class="acc-profile__demo">· Demo</span></p>
-        </div>
+    <section class="card card--raised acc-profile" aria-labelledby="acc-name" data-profile></section>
+
+    <section class="acc-bizs" aria-labelledby="acc-biz-h">
+      <div class="acc-sec-head acc-bizs__head">
+        <p class="eyebrow">Businesses</p>
+        <h2 id="acc-biz-h" tabindex="-1">Your businesses</h2>
+        <p class="acc-sub">Switch any time. Each one keeps its own plan and its own work.</p>
       </div>
-      <dl class="acc-profile__kv">
-        <div><dt>Email</dt><dd>${esc(A.email)}</dd></div>
-        ${bizType ? `<div><dt>Business type</dt><dd>${esc(bizType)}</dd></div>` : ''}
-        <div><dt>Plan</dt><dd class="acc-owner">${esc(A.plan)}</dd></div>
-        <div><dt>Left this month</dt><dd class="acc-owner">${esc(A.usage)}</dd></div>
-        <div><dt>With Conroy since</dt><dd>${esc(since)} <span class="muted">(sample)</span></dd></div>
-      </dl>
+      <ul class="acc-bizs__list" role="list" data-bizs></ul>
+      <p class="acc-q">${icon('info')}<span class="acc-owner">[Owner to fill in: your message was cut off after "…and also when rem…". Tell us the rest, for example what should happen when someone removes a business or deletes their account.]</span></p>
     </section>
 
-    <section class="card acc-theme" aria-labelledby="acc-theme-h">
+    <section class="card acc-look" aria-labelledby="acc-look-h">
       <div class="acc-sec-head">
         <p class="eyebrow">Appearance</p>
-        <h2 id="acc-theme-h">Night or Day</h2>
-        <p class="acc-sub">Night is dark, like the logo. Day is bright for working outside.</p>
+        <h2 id="acc-look-h">Make it yours</h2>
+        <p class="acc-sub">The gold and the white always stay. Pick your language and your background.</p>
       </div>
+      <ul class="list list--plain acc-list acc-list--look" role="list">
+        <li><button class="list-row" type="button" data-lang aria-describedby="acc-lang-now">
+          <span class="icon-tile">${icon('globe')}</span>
+          <span class="list-row__body"><span class="list-row__title">Language</span><span class="list-row__sub" id="acc-lang-now"><span translate="no" lang="${esc(langInfo().tag)}" dir="${esc(langInfo().dir)}">${esc(langInfo().name)}</span></span></span>
+          <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button></li>
+      </ul>
+      <div class="acc-ground">
+        <div class="acc-ground__row"><div class="acc-ground__wheel" data-wheel></div>
+          <button class="btn btn--quiet btn--sm acc-ground__reset" type="button" data-ground-reset hidden>${icon('refresh')}<span>Logo black</span></button></div>
+        <p class="acc-sub acc-ground__how">Press and move on the circle to try a colour. Lift to choose. Only the background changes.</p>
+      </div>
+      <h3 class="acc-look__sub" id="acc-theme-h">Night or Day</h3>
       <div class="acc-theme__opts" role="radiogroup" aria-labelledby="acc-theme-h">
         ${themeTile('night', 'Night', 'moon', 'Easy on the eyes')}
         ${themeTile('day', 'Day', 'sun', 'Clear in the sun')}
@@ -61,29 +104,21 @@ export async function mount(root, ctx) {
       <p class="acc-sub acc-theme__note">${icon('check-circle')}<span>Saved on this device. Change it any time.</span></p>
     </section>
 
+    <section class="card acc-sec" aria-labelledby="acc-sec-h" data-sec></section>
+
     <section class="card acc-data" aria-labelledby="acc-data-h">
       <div class="acc-sec-head">
         <p class="eyebrow">Your data</p>
         <h2 id="acc-data-h">Data and privacy</h2>
       </div>
-      <ul class="list list--plain acc-list" role="list">
-        <li><a class="list-row" href="#my-data"><span class="icon-tile icon-tile--gold">${icon('zip')}</span>
-          <span class="list-row__body"><span class="list-row__title">Download all my data</span><span class="list-row__sub">One ZIP: notes, chats, invoices, images and more</span></span>
-          <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></a></li>
-        <li><a class="list-row" href="#purchases"><span class="icon-tile">${icon('bag')}</span>
-          <span class="list-row__body"><span class="list-row__title">Purchases</span><span class="list-row__sub tnum">${readyN} ready${waitN ? ` · ${waitN} waiting for payment` : ''}</span></span>
-          <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></a></li>
-        <li><button class="list-row" type="button" data-privacy><span class="icon-tile">${icon('shield')}</span>
-          <span class="list-row__body"><span class="list-row__title">Privacy</span><span class="list-row__sub">What we keep, and who can see it</span></span>
-          <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button></li>
-      </ul>
+      <ul class="list list--plain acc-list" role="list" data-datalist></ul>
     </section>
 
     <section class="acc-delete" aria-labelledby="acc-del-h">
       <div class="acc-delete__bar">
         <div class="acc-delete__text">
           <h2 id="acc-del-h">Delete my account</h2>
-          <p class="acc-sub">Removes your account and everything in it. Take a copy first if you want one.</p>
+          <p class="acc-sub">Removes your account, every business and everything in it. Take a copy first if you want one.</p>
         </div>
         <button class="btn btn--danger acc-delete__open" type="button" aria-expanded="false" aria-controls="acc-del-panel">${icon('trash')}<span>Delete my account</span></button>
       </div>
@@ -116,10 +151,10 @@ export async function mount(root, ctx) {
       <p class="acc-about__line">Your business best friend. Built in Jamaica for small businesses and founders.</p>
       <p class="acc-about__ver">Version: app prototype · December 2026 · sample data</p>
       <a class="acc-about__credit" href="${CREDIT_URL}" target="_blank" rel="noopener">
-        <span class="acc-about__by">Built by</span><span class="acc-about__name"><span class="acc-about__sss">Steven Scale Solutions</span>${icon('arrow-up-right')}</span><span class="sr-only">(opens a new tab)</span>
+        <span class="acc-about__by">Built by</span><span class="acc-about__name"><span class="acc-about__sss" translate="no">Steven Scale Solutions</span>${icon('arrow-up-right')}</span><span class="sr-only">(opens a new tab)</span>
       </a>
-      <p class="acc-about__site">meetconroy.si</p>
-      <div class="acc-about__word" aria-hidden="true"><span>MEETCONROY</span></div>
+      <p class="acc-about__site" translate="no">meetconroy.si</p>
+      <div class="acc-about__word" aria-hidden="true" translate="no"><span>MEETCONROY</span></div>
     </section>
   </div>`;
 
@@ -134,22 +169,334 @@ export async function mount(root, ctx) {
     </button>`;
   }
 
-  fitTitle(root.querySelector('.acc-hero__title'));
+  fitCaps(root.querySelector('.acc-hero__title'));
   const acc = root.querySelector('.acc');
+  ctx.launch.then(() => { if (root.isConnected) requestAnimationFrame(() => acc.classList.add('is-in')); });
+  sweepOrphans(business);
 
-  /* ---------------------------------------------------------------- theme: Night / Day */
+  /* ================================================================ you (the profile card) */
+  const profileEl = root.querySelector('[data-profile]');
+  function renderProfile() {
+    const me = person(DEMO, business.list(), business.active());
+    const since = me.since ? data.fmtDate(me.since, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const n = business.list().length, cur = business.active();
+    profileEl.innerHTML = `
+      <div class="acc-profile__top">
+        <span class="avatar acc-avatar" aria-hidden="true" translate="no">${esc((me.name || cur.name || 'M').trim()[0].toUpperCase())}</span>
+        <div class="acc-profile__who">
+          <h2 class="acc-profile__name" id="acc-name">${me.name ? `<span translate="no">${esc(me.name)}</span>` : 'You'}</h2>
+          <p class="acc-profile__biz">${cur.blank ? '<span>No business yet</span>' : `<span translate="no">${esc(cur.name)}</span>`}${me.sample ? ' <span class="acc-profile__demo">· Demo</span>' : ''}</p>
+        </div>
+      </div>
+      <dl class="acc-profile__kv">
+        ${me.sample ? `<div><dt>Email</dt><dd translate="no">${esc(me.email)}</dd></div>` : ''}
+        <div><dt>Businesses</dt><dd class="tnum">${n}</dd></div>
+        <div><dt>Plan</dt><dd class="acc-owner">${esc(A.plan)}</dd></div>
+        <div><dt>Left this month</dt><dd class="acc-owner">${esc(A.usage)}</dd></div>
+        ${since ? `<div><dt>With Conroy since</dt><dd>${esc(since)}${me.sample ? ' <span class="muted">(sample)</span>' : ''}</dd></div>` : ''}
+      </dl>`;
+  }
+
+  /* ================================================================ your businesses */
+  const listEl = root.querySelector('[data-bizs]'), bizHead = root.querySelector('#acc-biz-h');
+  const nid = id => `acc-bn-${String(id).replace(/[^\w-]/g, '')}`;
+  function bizItem(p, on, fresh) {
+    const made = listMade(p.id).length;
+    const sub = p.sample ? 'Sample business · demo data' : business.stageLabel(p.stage);
+    const sum = p.ai?.summary || p.does || '';
+    const matches = !p.sample && p.stage === 'exploring' ? (p.ai?.matches || []).filter(m => m.name).length : 0;
+    const inner = `
+      <span class="acc-biz__mono" aria-hidden="true" translate="no" style="--brand:${esc(hexOr(p.colors?.brand))}">${esc(business.monogram(p.name))}</span>
+      <span class="acc-biz__body">
+        ${on ? '<span class="acc-biz__live">Active</span>' : ''}
+        <span class="acc-biz__name" id="${nid(p.id)}" translate="no">${esc(p.name)}</span>
+        <span class="acc-biz__sub"><span>${esc(sub)}</span>${matches ? `<span>${matches === 1 ? '1 business match' : `${matches} business matches`}</span>` : ''}${made ? `<span class="tnum">${made === 1 ? '1 file' : `${made} files`}</span>` : ''}</span>
+        ${sum ? `<span class="acc-biz__sum"${p.sample ? '' : ' translate="no"'}>${esc(sum)}</span>` : ''}
+        ${on ? '' : `<span class="acc-biz__go"><span>Switch to this business</span><span class="acc-biz__arrow" data-mirror>${icon('arrow-right')}</span></span>`}
+      </span>`;
+    return `<li class="acc-biz${on ? ' is-on' : ''}${fresh ? ' is-fresh' : ''}" data-id="${esc(p.id)}" style="--brand:${esc(hexOr(p.colors?.brand))}">
+      ${on ? `<div class="acc-biz__main" tabindex="-1">${inner}</div>`
+        : `<button class="acc-biz__main" type="button" data-switch aria-label="${esc(t('Switch to {name}', { name: p.name }))}">${inner}</button>`}
+      <div class="acc-biz__acts">
+        <button class="btn btn--quiet btn--sm" type="button" data-edit aria-describedby="${nid(p.id)}">${icon('edit')}<span>Edit details</span></button>
+        <button class="btn btn--quiet btn--sm acc-biz__rm" type="button" data-remove aria-describedby="${nid(p.id)}">${icon('trash')}<span>Remove</span></button>
+      </div>
+    </li>`;
+  }
+  function renderBizs({ fresh = null } = {}) {
+    const all = business.list(), cur = business.activeId(), sampleGone = !all.some(p => p.sample);
+    listEl.innerHTML = all.map(p => bizItem(p, p.id === cur, p.id === fresh)).join('') + `
+      <li class="acc-biz acc-biz--add"><a class="acc-add" href="#welcome?add=1">
+        <span class="acc-add__plus" aria-hidden="true">${icon('plus', { stroke: 2.4 })}</span>
+        <span class="acc-add__text"><span class="acc-add__t">${all.some(p => !p.sample) ? 'Add another business' : 'Add your business'}</span>
+          <span class="acc-add__s">Have one, start one, or let Conroy help you find one.</span></span>
+        <span class="acc-add__arrow" data-mirror aria-hidden="true">${icon('arrow-right')}</span></a></li>
+      ${sampleGone ? `<li class="acc-biz acc-biz--back">
+        <div class="acc-biz__main">
+          <span class="acc-biz__mono" aria-hidden="true" translate="no">${esc(business.monogram(DEMO.business.name))}</span>
+          <span class="acc-biz__body"><span class="acc-biz__name" translate="no">${esc(DEMO.business.name)}</span>
+            <span class="acc-biz__sub"><span>Sample business · removed</span></span>
+            <span class="acc-biz__sum">Bring it back to explore a busy week of demo data.</span></span>
+        </div>
+        <div class="acc-biz__acts"><button class="btn btn--ghost btn--sm" type="button" data-restore>${icon('refresh')}<span>Bring it back</span></button></div>
+      </li>` : ''}`;
+    root.querySelector('.acc-bizs').classList.toggle('is-empty', !all.length);
+  }
+
+  listEl.addEventListener('click', e => {
+    const li = e.target.closest('.acc-biz'); if (!li) return;
+    const id = li.dataset.id;
+    if (e.target.closest('[data-switch]')) switchTo(id);
+    else if (e.target.closest('[data-edit]')) openEdit(id, e.target.closest('[data-edit]'));
+    else if (e.target.closest('[data-remove]')) openRemove(id);
+    else if (e.target.closest('[data-restore]')) {
+      const p = business.restoreSample({ activate: business.active().blank });
+      ui.toast(t('{name} is back', { name: p?.name || DEMO.business.name }), { tone: 'success', icon: 'check' });
+      requestAnimationFrame(() => listEl.querySelector('[data-id="sample"] [data-edit]')?.focus({ preventScroll: true }));
+    }
+  }, { signal: ctx.signal });
+
+  let freshId = null;
+  function switchTo(id) {
+    const p = business.get(id); if (!p) return;
+    freshId = id;
+    business.setActive(id);                                       // fires mc:business → render (below)
+    ui.toast(t('Switched to {name}', { name: p.name }), { tone: 'success', icon: 'check', quiet: true });
+    ui.announce(t('Switched to {name}', { name: p.name }));
+    ui.haptic(10);
+    requestAnimationFrame(() => listEl.querySelector(`[data-id="${CSS.escape(id)}"] .acc-biz__main`)?.focus({ preventScroll: true }));
+  }
+
+  /* ---------------------------------------------------------------- Edit details (sheet) */
+  function openEdit(id) {
+    const p = business.get(id); if (!p) return;
+    const ai0 = p.ai || {};
+    const d = { stage: p.stage, brand: hexOr(p.colors?.brand), ai: { summary: ai0.summary || '', focus: [...(ai0.focus || [])], firstSteps: [...(ai0.firstSteps || [])] } };
+    let aiChanged = false, ctl = null;
+    const body = document.createElement('div');
+    body.className = 'acc-edit';
+    body.innerHTML = `
+      <div class="acc-edit__preview" aria-hidden="true">
+        <span class="acc-biz__mono acc-edit__mono" translate="no"></span>
+        <span class="acc-edit__pv"><span class="acc-edit__pvname" translate="no"></span><span class="acc-edit__pvsub"></span></span>
+      </div>
+      ${p.sample ? `<p class="acc-note">${icon('info')}<span>This is the sample salon. Your changes stay on this device.</span></p>` : ''}
+      <div class="field"><label class="label" for="acc-e-name">Business name</label>
+        <input class="input" id="acc-e-name" autocomplete="organization" maxlength="80" aria-describedby="acc-e-name-err">
+        <span class="hint acc-edit__err" id="acc-e-name-err" hidden>Give it a name, even a working one.</span></div>
+      <div class="field"><span class="label" id="acc-e-stage-l">Where it is now</span>
+        <div class="seg acc-edit__stage" role="radiogroup" aria-labelledby="acc-e-stage-l">
+          ${Object.keys(business.STAGES).map(s => `<button type="button" role="radio" data-stage="${s}" aria-checked="false">${esc(business.stageLabel(s, true))}</button>`).join('')}
+        </div></div>
+      <div class="field"><label class="label" for="acc-e-does">What it does</label>
+        <input class="input" id="acc-e-does" maxlength="200" placeholder="Silk presses and braids from my home salon"></div>
+      <div class="acc-edit__two">
+        <div class="field"><label class="label" for="acc-e-ind">Industry</label><input class="input" id="acc-e-ind" maxlength="80" placeholder="Beauty and hair"></div>
+        <div class="field"><label class="label" for="acc-e-area">Town or parish</label><input class="input" id="acc-e-area" maxlength="60" autocomplete="address-level2" placeholder="Kingston"></div>
+      </div>
+      <div class="field"><label class="label" for="acc-e-owner">Your name</label><input class="input" id="acc-e-owner" maxlength="60" autocomplete="given-name"></div>
+      <div class="field"><label class="label" for="acc-e-about">In your words</label>
+        <textarea class="textarea" id="acc-e-about" rows="3" maxlength="4000" aria-describedby="acc-e-about-h"></textarea>
+        <span class="hint" id="acc-e-about-h">Anything that helps Conroy understand it: your customers, your hours, what you want next.</span></div>
+      <div class="field acc-edit__brand"><span class="label" id="acc-e-brand-l">Brand colour</span><div data-brand></div>
+        <span class="hint">Used on your monogram, invoices and designs. Gold stays as the accent.</span></div>
+      <section class="card card--neural acc-read" aria-labelledby="acc-read-h">
+        <div class="acc-read__head"><conroy-mark size="40"></conroy-mark>
+          <div><p class="eyebrow">Conroy's read</p><h3 class="acc-read__h" id="acc-read-h">What I understood</h3></div></div>
+        <div class="acc-read__out" aria-live="polite" data-read></div>
+        <button class="btn btn--neural btn--sm acc-read__go" type="button" data-reread>${icon('sparkle')}<span class="neural-text">Read it again</span></button>
+        <p class="acc-sub acc-read__note" data-read-note hidden></p>
+      </section>`;
+    const foot = `<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button>
+      <button class="btn btn--gold" type="button" data-save>${icon('check')}<span>Save changes</span></button>`;
+    const s = ui.openSheet({ title: 'Edit details', eyebrow: p.sample ? 'Sample business' : 'Your business', body, foot, size: 'md', className: 'acc-sheet acc-sheet--edit' });
+    const $ = sel => body.querySelector(sel);
+    const f = { name: $('#acc-e-name'), does: $('#acc-e-does'), industry: $('#acc-e-ind'), area: $('#acc-e-area'), owner: $('#acc-e-owner'), about: $('#acc-e-about') };
+    f.name.value = p.name || ''; f.does.value = p.does || ''; f.industry.value = p.industry || ''; f.area.value = p.area || ''; f.owner.value = p.owner || ''; f.about.value = p.about || '';
+    const stages = [...body.querySelectorAll('[data-stage]')];
+    const mono = $('.acc-edit__mono'), pvName = $('.acc-edit__pvname'), pvSub = $('.acc-edit__pvsub'), err = $('.acc-edit__err');
+    const draft = () => ({ ...p, name: f.name.value.trim(), does: f.does.value.trim(), industry: f.industry.value.trim(), area: f.area.value.trim(),
+      owner: f.owner.value.trim(), about: f.about.value.trim(), stage: d.stage, colors: { ...(p.colors || {}), brand: d.brand }, ai: { ...ai0, ...d.ai } });
+    function preview() {
+      const x = draft();
+      mono.textContent = business.monogram(x.name || p.name);
+      mono.style.setProperty('--brand', d.brand);
+      pvName.textContent = x.name || t('Your business');
+      pvSub.textContent = [p.sample ? t('Sample business') : t(business.stageLabel(d.stage)), x.area].filter(Boolean).join(' · ');
+    }
+    function paintStage() { stages.forEach(b => { const on = b.dataset.stage === d.stage; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }); }
+    stages.forEach((b, i) => {
+      b.addEventListener('click', () => { d.stage = b.dataset.stage; paintStage(); preview(); paintRead(); });
+      b.addEventListener('keydown', e => {
+        const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!k) return;
+        e.preventDefault(); const dirK = document.documentElement.dir === 'rtl' && /Left|Right/.test(e.key) ? -k : k;
+        const n = stages[(i + dirK + stages.length) % stages.length]; n.focus(); n.click();
+      });
+    });
+    Object.values(f).forEach(el => el.addEventListener('input', () => { if (el === f.name) err.hidden = true; preview(); }));
+    paintStage(); preview();
+
+    const cw = colorWheel({ label: 'Brand colour', mode: 'any', value: d.brand, resetTo: GOLD,
+      onInput: hex => { d.brand = hex; preview(); }, onChange: hex => { d.brand = hex; preview(); } });
+    $('[data-brand]').append(cw);
+
+    /* Conroy's read: AI (Studio voice, the picked language) with a local fallback */
+    const out = $('[data-read]'), note = $('[data-read-note]'), go = $('[data-reread]'), mark = $('conroy-mark');
+    const listKey = () => (d.stage === 'running' ? 'focus' : d.stage === 'starting' ? 'firstSteps' : null);
+    function paintRead() {
+      const k = listKey(), items = k ? d.ai[k] : [];
+      const sum = d.ai.summary || '';
+      out.innerHTML = sum || items.length ? `${sum ? `<p class="acc-read__sum"${p.sample && !aiChanged ? '' : ' translate="no"'}>${esc(sum)}</p>` : ''}
+        ${items.length ? `<p class="acc-read__lt">${k === 'focus' ? 'What I\'ll help with first' : 'Your first steps'}</p>
+          <ol class="acc-read__list"${p.sample && !aiChanged ? '' : ' translate="no"'}>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}`
+        : '<p class="acc-read__sum acc-read__sum--empty">Tell me what it does and I\'ll say back what I understood.</p>';
+    }
+    paintRead();
+    const localRead = x => [x.does || x.industry, x.does && x.industry ? x.industry : '', x.area].filter(Boolean).join(' · ');
+    go.addEventListener('click', async () => {
+      const x = draft();
+      if (!x.does && !x.industry && !x.about) { note.hidden = false; note.textContent = 'Add what it does first, then I can read it.'; f.does.focus(); return; }
+      ctl?.abort(); ctl = new AbortController();
+      go.disabled = true; go.querySelector('.neural-text').textContent = t('Reading it…');
+      out.classList.add('is-busy'); note.hidden = true; mark.state = 'thinking';
+      const k = listKey();
+      const r = await ask({
+        system: 'You are Conroy, a warm, sharp business best friend for small-business owners in Jamaica. The person just updated '
+          + `their business details. Say back in one short, plain sentence what you understood about the business${k === 'focus' ? ', then the three things you will help with first' : k === 'firstSteps' ? ', then the first three small steps to start it' : ''}. `
+          + 'Use only what they wrote. Never invent prices, numbers, reviews or places.',
+        input: `Business details:\n- Name: ${x.name || '(none yet)'}\n- Stage: ${business.stageLabel(x.stage)}\n- What it does: ${x.does || '(not given)'}\n`
+          + `- Industry: ${x.industry || '(not given)'}\n- Area: ${x.area || '(not given)'}\n- In their words: ${x.about || '(not given)'}\n\n`
+          + `Answer as JSON: {"summary": "one sentence"${k ? `, "${k}": ["short item", "short item", "short item"]` : ''}}`,
+        json: true, business: false, signal: ctl.signal,
+      });
+      if (!s.layer.isConnected) return;
+      go.disabled = false; go.querySelector('.neural-text').textContent = t('Read it again');
+      out.classList.remove('is-busy');
+      const clean = v => String(v ?? '').replace(/\s+/g, ' ').trim();
+      if (r && typeof r === 'object' && clean(r.summary)) {
+        d.ai.summary = clean(r.summary).slice(0, 300);
+        if (k && Array.isArray(r[k])) { const l = r[k].map(v => clean(typeof v === 'object' ? v?.title || v?.text || v?.name : v)).filter(Boolean).slice(0, 3); if (l.length) d.ai[k] = l; }
+        mark.state = 'idle'; mark.success?.();
+        note.hidden = false; note.textContent = 'Read again just now. Save changes to keep it.';
+      } else {
+        if (lastError()?.code === 'cancelled') { mark.state = 'idle'; return; }
+        d.ai.summary = localRead(x) || d.ai.summary;
+        mark.state = 'idle';
+        note.hidden = false;
+        note.textContent = lastError()?.code === 'unavailable' || lastError()?.code === 'not_granted'
+          ? 'A quick read made on this phone. With AI on, Conroy reads it in full.'
+          : "I couldn't reach the AI just now, so this is a quick read made on this phone.";
+      }
+      aiChanged = true; paintRead();
+    });
+
+    s.foot.querySelector('[data-save]').addEventListener('click', () => {
+      const x = draft();
+      if (!x.name) { err.hidden = false; f.name.focus(); return; }
+      const patch = { name: x.name, stage: x.stage, does: x.does, industry: x.industry, area: x.area, owner: x.owner, about: x.about, colors: { brand: d.brand } };
+      if (aiChanged) patch.ai = { summary: d.ai.summary, focus: d.ai.focus, firstSteps: d.ai.firstSteps };
+      business.update(p.id, patch);
+      s.close('saved');
+      ui.toast(t('Saved the details for {name}', { name: x.name }), { tone: 'success', icon: 'check' });
+    });
+    s.closed.then(() => { ctl?.abort(); cw.destroy(); });
+  }
+
+  /* ---------------------------------------------------------------- Remove business (calm confirm sheet, then Undo) */
+  function openRemove(id) {
+    const p = business.get(id); if (!p) return;
+    const made = listMade(p.id).length;
+    const cur = business.activeId() === p.id;
+    const rest = business.list().filter(x => x.id !== p.id);
+    const next = cur ? (rest.find(x => !x.sample) || rest[0] || null) : null;
+    const body = document.createElement('div');
+    body.className = 'acc-rm';
+    body.innerHTML = `
+      <div class="acc-rm__who">
+        <span class="acc-biz__mono" aria-hidden="true" translate="no" style="--brand:${esc(hexOr(p.colors?.brand))}">${esc(business.monogram(p.name))}</span>
+        <span class="acc-rm__text"><span class="acc-rm__name" translate="no">${esc(p.name)}</span><span class="acc-sub">${esc(p.sample ? t('Sample business · demo data') : t(business.stageLabel(p.stage)))}</span></span>
+      </div>
+      <p class="acc-rm__lead">${p.sample ? 'The sample salon and its demo week leave your list. You can bring it back here any time.'
+        : 'It leaves your list, and Conroy stops using it. Your other businesses stay just as they are.'}</p>
+      <ul class="acc-rm__list" role="list">
+        <li>${icon('user')}<span>${p.sample ? 'Its sample profile' : 'Its profile and Conroy\'s plan for it'}</span></li>
+        <li>${icon('layers')}<span>${made ? (made === 1 ? '1 thing you made for it on this device' : `${made} things you made for it on this device`) : 'Nothing made for it on this device yet'}</span></li>
+      </ul>
+      ${next ? `<p class="acc-sub acc-rm__next">${icon('arrow-right', { cls: 'arrow' })}<span>${tKeep('You\'ll switch to {name}.', { name: next.name }, esc)}</span></p>` : ''}
+      <div class="acc-rm__copy">
+        <div data-dl>${dlButton({ label: 'Download its files first', variant: 'ghost', block: true })}</div>
+        <p class="acc-sub">One ZIP with its profile${made ? ' and everything made for it' : ''}. Yours to keep.</p>
+      </div>`;
+    const foot = `<button class="btn btn--ghost acc-rm__keep" type="button" data-sheet-close>Keep it</button>
+      <button class="btn acc-rm__go" type="button" data-confirm>${icon('trash')}<span>Remove business</span></button>`;
+    const s = ui.openSheet({ title: 'Remove this business?', eyebrow: 'Your businesses', body, foot, size: 'sm', className: 'acc-sheet acc-sheet--rm', initialFocus: '.acc-rm__keep' });
+    const unbind = bindDownload(body.querySelector('.dl'), async progress => ({
+      filename: `meet-conroy-${slug(p.name)}-${data.jaToday()}.zip`, mime: 'application/zip', data: await businessZip(p, progress),
+    }), { name: t('the files for {name}', { name: p.name }) });
+    s.closed.then(() => unbind());
+    s.foot.querySelector('[data-confirm]').addEventListener('click', () => { s.close('confirmed'); remove(p); });
+  }
+  function remove(p) {
+    const undo = business.remove(p.id);                           // fires mc:business → render
+    let undone = false;
+    if (listMade(p.id).length) schedulePurge(business, p.id);
+    ui.toast(t('Removed {name}', { name: p.name }), {
+      icon: 'trash', duration: UNDO_MS,
+      action: { label: t('Undo'), onClick: () => {
+        if (undone) return; undone = true;
+        clearTimeout(pendingPurge.get(p.id)); pendingPurge.delete(p.id);
+        undo();
+        ui.toast(t('{name} is back', { name: p.name }), { tone: 'success', icon: 'check' });
+      } },
+    });
+    const now = business.active();
+    ui.announce(now.blank ? t('Removed {name}. No business yet.', { name: p.name }) : t('Removed {name}. Now using {now}.', { name: p.name, now: now.name }));
+    requestAnimationFrame(() => bizHead.focus({ preventScroll: true }));
+  }
+
+  /* ================================================================ appearance: language */
+  root.querySelector('[data-lang]').addEventListener('click', () => { openLanguageSheet({ eyebrow: 'Appearance' }); }, { signal: ctx.signal });
+
+  /* ---------------------------------------------------------------- appearance: background colour (ground) */
+  const resetBtn = root.querySelector('[data-ground-reset]');
+  const cw = colorWheel({
+    label: 'Background colour', mode: 'ground', value: getGround(),
+    onInput: (hex, d) => setGround({ h: d.h, c: d.c }, { persist: false }),                  // live, while the finger moves
+    onChange: (hex, d) => { setGround({ h: d.h, c: d.c }); resetBtn.hidden = !isCustom(); },   // chosen: saved ('mc-ground')
+  });
+  root.querySelector('[data-wheel]').append(cw);
+  resetBtn.hidden = !isCustom();
+  // a press that the browser cancels (a scroll took over) puts the saved ground back
+  cw.querySelector('.cw__btn')?.addEventListener('pointercancel', () => setTimeout(() => { applyGround(); cw.setValue(getGround()); }, 60), { signal: ctx.signal });
+  resetBtn.addEventListener('click', () => {
+    resetGround(); cw.setValue({ h: 0, c: 0 }); resetBtn.hidden = true;
+    ui.toast('Back to the logo black', { icon: 'check' });
+    cw.querySelector('.cw__btn')?.focus({ preventScroll: true });
+  }, { signal: ctx.signal });
+  ctx.onCleanup(() => { cw.destroy(); applyGround(); });          // never leave a preview behind
+  // the Night/Day mini previews wear the chosen ground (live while the finger moves)
+  const paintTiles = g => {
+    const { night, day } = groundColors(g);
+    acc.style.setProperty('--acc-night', night.ink); acc.style.setProperty('--acc-night-2', night.char2);
+    acc.style.setProperty('--acc-day', day.ink);
+  };
+  paintTiles(getGround());
+  document.addEventListener('mc:ground', e => paintTiles(e.detail || getGround()), { signal: ctx.signal });
+
+  /* ---------------------------------------------------------------- appearance: Night / Day */
   const tiles = [...root.querySelectorAll('[role="radio"][data-theme]')];
   const sync = () => {
-    const t = ctx.getTheme();
-    tiles.forEach(b => { const on = b.dataset.theme === t; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
+    const th = ctx.getTheme();
+    tiles.forEach(b => { const on = b.dataset.theme === th; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
   };
   sync();
   document.addEventListener('mc:theme', sync, { signal: ctx.signal });
-  const applyTheme = (t, from) => {
-    if (t === ctx.getTheme()) return;
-    const swap = () => { ctx.setTheme(t); sync(); };
+  const applyTheme = (th, from) => {
+    if (th === ctx.getTheme()) return;
+    const swap = () => { ctx.setTheme(th); sync(); };
     const R = document.documentElement, view = document.getElementById('view');
-    if (ctx.reduceMotion || !document.startViewTransition) { swap(); ui.announce(`${t === 'day' ? 'Day' : 'Night'} theme on`); return; }
+    const say = () => ui.announce(th === 'day' ? t('Day theme on') : t('Night theme on'));
+    if (ctx.reduceMotion || !document.startViewTransition) { swap(); say(); return; }
     const r = from.getBoundingClientRect();
     R.style.setProperty('--acc-wx', `${Math.round(r.left + r.width / 2)}px`);
     R.style.setProperty('--acc-wy', `${Math.round(r.top + r.height / 2)}px`);
@@ -159,22 +506,88 @@ export async function mount(root, ctx) {
     try { vt = document.startViewTransition(swap); } catch (e) { swap(); }
     const done = () => { R.classList.remove('acc-wipe'); if (view) view.style.viewTransitionName = ''; };
     if (vt) vt.finished.then(done, done); else done();
-    ui.announce(`${t === 'day' ? 'Day' : 'Night'} theme on`);
+    say();
   };
   tiles.forEach((b, i) => {
     b.addEventListener('click', () => applyTheme(b.dataset.theme, b), { signal: ctx.signal });
     b.addEventListener('keydown', e => {
-      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
-      e.preventDefault(); const n = tiles[(i + d + tiles.length) % tiles.length]; n.focus(); applyTheme(n.dataset.theme, n);
+      const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!k) return;
+      e.preventDefault(); const n = tiles[(i + k + tiles.length) % tiles.length]; n.focus(); applyTheme(n.dataset.theme, n);
     }, { signal: ctx.signal });
   });
 
-  /* ---------------------------------------------------------------- Privacy (sheet) */
-  root.querySelector('[data-privacy]').addEventListener('click', () => {
+  /* ================================================================ security: Face ID / fingerprint */
+  const secEl = root.querySelector('[data-sec]');
+  const dl = deviceLabel(), label = dl === 'screen lock' ? 'Face ID or fingerprint' : dl;
+  const how = { 'Face ID': 'Open Meet Conroy with a glance.', 'Touch ID': 'Open Meet Conroy with a touch.', 'fingerprint or face unlock': 'Open Meet Conroy with a touch or a glance.',
+    'Windows Hello': 'Open Meet Conroy with your face, fingerprint or PIN.' }[label] || 'Open Meet Conroy with your device\'s own lock.';
+  secEl.innerHTML = `
+    <div class="acc-sec-head">
+      <p class="eyebrow">Security</p>
+      <h2 id="acc-sec-h">Faster sign-in</h2>
+    </div>
+    <div class="acc-unlock">
+      <span class="icon-tile icon-tile--gold acc-unlock__ic">${icon(label === 'Face ID' ? 'face-id' : 'fingerprint')}</span>
+      <span class="acc-unlock__t" id="acc-unlock-t">${esc(t('Unlock with {label}', { label: t(label) }))}</span>
+      <button class="switch" type="button" role="switch" aria-checked="${isEnabled()}" aria-labelledby="acc-unlock-t" aria-describedby="acc-unlock-s" data-unlock><span class="switch__track"></span></button>
+    </div>
+    <p class="acc-sub acc-unlock__s" id="acc-unlock-s" data-unlock-sub>${how}</p>
+    <p class="acc-unlock__msg" role="status" aria-live="polite" data-unlock-msg></p>
+    <p class="acc-honest">${icon('info')}<span>Prototype: your passkey is checked on this device only. The real app checks it on the server, and the iPhone and Android apps use the phone's own Face ID or fingerprint.</span></p>`;
+  const sw = secEl.querySelector('[data-unlock]'), msg = secEl.querySelector('[data-unlock-msg]'), subEl = secEl.querySelector('[data-unlock-sub]');
+  let sup = null;
+  const paintUnlock = () => {
+    const on = isEnabled();
+    sw.setAttribute('aria-checked', on);
+    const blocked = sup && !sup.available && !on;
+    sw.setAttribute('aria-disabled', blocked ? 'true' : 'false');
+    secEl.classList.toggle('is-blocked', !!blocked);
+    subEl.textContent = blocked ? t(sup.message) : on ? t('On. You\'ll see it each time you open the app.') : t(how);
+  };
+  support().then(r => { sup = r; if (root.isConnected) paintUnlock(); }).catch(() => {});
+  document.addEventListener('mc:unlock', paintUnlock, { signal: ctx.signal });
+  sw.addEventListener('click', async () => {
+    if (sw.getAttribute('aria-busy') === 'true') return;
+    if (isEnabled()) { disable(); msg.textContent = ''; ui.toast('Unlock is off on this device', { icon: 'check' }); return; }
+    if (sup && !sup.available) {                                   // say why, where it is already written (no second copy)
+      ui.announce(t(sup.message));
+      subEl.classList.remove('is-flash'); void subEl.offsetWidth; subEl.classList.add('is-flash');
+      return;
+    }
+    sw.setAttribute('aria-busy', 'true'); msg.textContent = t('Follow the prompt on your device…');
+    const r = await enable();
+    sw.removeAttribute('aria-busy');
+    if (!root.isConnected) return;
+    if (r.ok) { msg.textContent = ''; ui.toast(t('Unlock with {label} is on', { label: t(r.label) }), { tone: 'success', icon: 'check' }); }
+    else msg.textContent = t(r.message);
+    paintUnlock();
+  }, { signal: ctx.signal });
+
+  /* ================================================================ your data */
+  const dataEl = root.querySelector('[data-datalist]');
+  function renderData() {
+    const S = business.list().some(p => p.sample) && business.isSample();
+    const readyN = DEMO.purchases.filter(p => p.status === 'confirmed').length, waitN = DEMO.purchases.length - readyN;
+    dataEl.innerHTML = `
+      <li><a class="list-row" href="#my-data"><span class="icon-tile icon-tile--gold">${icon('zip')}</span>
+        <span class="list-row__body"><span class="list-row__title">Download all my data</span><span class="list-row__sub">One ZIP: every business, what you made, and more</span></span>
+        <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></a></li>
+      <li><a class="list-row" href="#purchases"><span class="icon-tile">${icon('bag')}</span>
+        <span class="list-row__body"><span class="list-row__title">Purchases</span>${S
+          ? `<span class="list-row__sub tnum">${readyN} ready${waitN ? ` · ${waitN} waiting for payment` : ''}</span>`
+          : '<span class="list-row__sub">What you buy, ready to download</span>'}</span>
+        <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></a></li>
+      <li><button class="list-row" type="button" data-privacy><span class="icon-tile">${icon('shield')}</span>
+        <span class="list-row__body"><span class="list-row__title">Privacy</span><span class="list-row__sub">What we keep, and who can see it</span></span>
+        <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button></li>`;
+  }
+  dataEl.addEventListener('click', e => {
+    if (!e.target.closest('[data-privacy]')) return;
     ui.openSheet({
       title: 'Your data, in plain words', eyebrow: 'Privacy', size: 'md', className: 'acc-sheet',
       body: `<ul class="acc-pv" role="list">
-        <li>${icon('download')}<span><strong>Everything you make is yours.</strong> Every item has a Download button. Downloading is free and doesn't use your plan.</span></li>
+        <li>${icon('download')}<span><strong>Everything you make is yours.</strong> Every item has a Download button. Downloading is included and doesn't use your plan.</span></li>
+        <li>${icon('store')}<span><strong>Your businesses stay on this phone.</strong> In this prototype, your business profiles and what you make are kept on this device only.</span></li>
         <li>${icon('lock')}<span><strong>Only you can open your files.</strong> Private files use secure links that expire after a short time.</span></li>
         <li>${icon('cloud')}<span><strong>Your notes are backed up safely.</strong> Notes and recordings sync to your account as an encrypted backup.</span></li>
         <li>${icon('zip')}<span><strong>Take a copy any time.</strong> Download all my data gives you one ZIP. That's your right to access and move your data under Jamaica's Data Protection Act 2020.</span></li>
@@ -185,34 +598,37 @@ export async function mount(root, ctx) {
     });
   }, { signal: ctx.signal });
 
-  /* ---------------------------------------------------------------- Delete my account: calm, in-page, demo-safe */
+  /* ================================================================ render + keep in step with the active business */
+  const renderAll = opts => { renderProfile(); renderBizs(opts); renderData(); };
+  renderAll();
+  document.addEventListener('mc:business', () => { renderAll({ fresh: freshId }); freshId = null; }, { signal: ctx.signal });
+  document.addEventListener('mc:made', () => renderBizs(), { signal: ctx.signal });
+
+  /* ================================================================ Delete my account: calm, in-page, demo-safe */
   const opener = root.querySelector('.acc-delete__open'), panel = root.querySelector('#acc-del-panel');
-  const ask = panel.querySelector('.acc-del__ask'), done = panel.querySelector('.acc-del__done');
+  const askEl = panel.querySelector('.acc-del__ask'), doneEl = panel.querySelector('.acc-del__done');
   const check = panel.querySelector('[data-understand]'), final = panel.querySelector('[data-final]');
   const setOpen = (open, focusEl) => {
     opener.setAttribute('aria-expanded', open);
     panel.hidden = !open; root.querySelector('.acc-delete').classList.toggle('is-open', open);
-    if (open) { ask.hidden = false; done.hidden = true; check.checked = false; final.disabled = true; }
-    (focusEl || (open ? ask.querySelector('.acc-del__lead') : opener)).focus();
+    if (open) { askEl.hidden = false; doneEl.hidden = true; check.checked = false; final.disabled = true; }
+    (focusEl || (open ? askEl.querySelector('.acc-del__lead') : opener)).focus();
   };
   opener.addEventListener('click', () => setOpen(opener.getAttribute('aria-expanded') !== 'true'), { signal: ctx.signal });
   check.addEventListener('change', () => { final.disabled = !check.checked; }, { signal: ctx.signal });
   panel.querySelector('[data-keep]').addEventListener('click', () => { setOpen(false); ui.toast('Good. Your account stays just as it is.', { icon: 'check' }); }, { signal: ctx.signal });
   final.addEventListener('click', () => {
     if (!check.checked) return;
-    ask.hidden = true; done.hidden = false;
-    done.querySelector('.acc-del__lead').focus();
-    ui.announce('This is a demo, so nothing was deleted.');
+    askEl.hidden = true; doneEl.hidden = false;
+    doneEl.querySelector('.acc-del__lead').focus();
+    ui.announce(t('This is a demo, so nothing was deleted.'));
   }, { signal: ctx.signal });
   panel.querySelector('[data-done]').addEventListener('click', () => setOpen(false), { signal: ctx.signal });
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } }, { signal: ctx.signal });
 
-  /* ---------------------------------------------------------------- the moment: About wakes up as it scrolls in */
+  /* ================================================================ the moment: About wakes up as it scrolls in */
   const about = root.querySelector('.acc-about');
   fitWord(about.querySelector('.acc-about__word span'));
-  await ctx.launch;
-  if (!root.isConnected) return;
-  requestAnimationFrame(() => acc.classList.add('is-in'));
   if (ctx.reduceMotion || !('IntersectionObserver' in window)) { about.classList.add('is-on'); return; }
   const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); about.classList.add('is-on'); } }, { threshold: .28 });
   io.observe(about);
@@ -226,8 +642,8 @@ function fitWord(el) {
     const cs = getComputedStyle(el), cv = document.createElement('canvas').getContext('2d');
     cv.font = `${cs.fontWeight} 100px ${cs.fontFamily}`;
     const track = (parseFloat(cs.letterSpacing) || 0) / (parseFloat(cs.fontSize) || 1);
-    const t = el.textContent.trim();
-    const em = cv.measureText(t).width / 100 + track * t.length;
+    const tx = el.textContent.trim();
+    const em = cv.measureText(tx).width / 100 + track * tx.length;
     if (em > 1) el.style.setProperty('--em', em.toFixed(3));
   };
   run();

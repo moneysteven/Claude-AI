@@ -684,7 +684,8 @@ brain.byTopic(ctx.biz.id)                        // [{ topic, title, icon, hint,
 brain.list(ctx.biz.id, { topic, q }) · brain.count(id) · brain.isOn() · brain.setOn(bool)
 brain.remember({ businessId, topic, title, text, source: { kind: 'chat'|'onboarding'|'note'|'manual', label } })
 brain.update(id, { title, text, topic, pinned }) · const undo = brain.forget(id) · brain.forgetBusiness(businessId)
-brain.contextFor(ctx.biz.id)                     // text block to add to an AI system prompt
+brain.contextFor(ctx.biz.id, { query, thread })  // facts + recalled past messages, for an AI system prompt
+brain.logMessage(ctx.biz.id, { role, text, thread }) · brain.conversations(id) · brain.messages(id, thread) · brain.recall(id, query) · brain.newThreadId()   // every conversation (CHANGES 10b)
 await brain.learnFrom({ businessId, userText, conroyText, source })   // → saved records (AI, else the local reader)
 brain.exportMarkdown(ctx.biz.id, ctx.biz.name)   // for TXT / MD / PDF downloads
 document.addEventListener('mc:brain', e => e.detail)  // { type, id, businessId }

@@ -1,38 +1,174 @@
-// #my-data · Download all my data (item 140, section 9.2). Owned by the My data builder.
+// #my-data · Download all my data (item 140, section 9.2; CHANGES §2). Owned by the Account builder.
 // Contract: docs/VIEW-CONTRACT.md. CSS: css/views/my-data.css (.v-my-data).
 //
 // What's included → "Prepare my download" → building (the gold C-ring fills while each kind of data is really packed
-// into a JSZip archive and its tile ticks) → ready (a gold glint, the real size and file count) → "Download ZIP",
-// a REAL ZIP of the demo data: JSON, CSV, TXT and Markdown, plus the original images and video if you keep them in.
+// into a JSZip archive and its tile ticks) → ready (a gold glint, the real size and file count) → "Download ZIP".
+// The ZIP holds EVERY business on this device (profile + Conroy's plan + what was made for it, from js/made.js), the
+// account and its settings, and, while the sample salon is in the list, its demo week (notes, chats, invoices, …).
+// No artificial waits (CHANGES 0.2): the ring moves exactly as fast as the real packing.
 // The one orchestrated moment is that build. Honesty line: downloading keeps a copy; it doesn't delete the account.
 // In the real app the ZIP is built on the server and sent through a short-lived link; this demo builds it on the
-// device from the SAMPLE data, and says so.
+// device and says so.
+//
+// Exports used by Account (js/views/account.js): person(), profileRecord(), businessZip().
 import { loadJSZip, fetchBlob, csv, fmtBytes, slug } from '../downloads.js';
 import { dlButton, bindDownload } from '../ui.js';
-import { fitTitle } from './purchases.js';
+import { listMade, getMadeBlob } from '../made.js';
+import * as business from '../business.js';
+import { getGround, groundHex } from '../ground.js';
+import { getLang, langInfo, t } from '../i18n.js';
+import { isEnabled as unlockOn } from '../unlock.js';
+import { DEMO as DEMO_DATA, jaToday } from '../data.js';
 
 export const meta = { title: 'Download all my data' };
 
 const C_LEN = 84;                                   // the C-ring: 84% of a circle, the gap on the right like the logo's C
+const KIND_DIR = { image: 'images', video: 'videos', '3d': '3d-models', clip: 'clips', doc: 'documents', note: 'notes', caption: 'captions', card: 'business-cards', qr: 'qr-codes' };
+const MEDIA_KINDS = new Set(['image', 'video', 'clip']);
+const json = o => JSON.stringify(o, null, 2) + '\n';
 
+/* t() for markup with names kept as written: each named value lands in <span translate="no">,
+   so a page translator leaves business and person names alone. Returns escaped HTML. */
+export function tKeep(str, named, esc) {
+  const keys = Object.keys(named), marks = {};
+  keys.forEach((k, i) => { marks[k] = `\u0001${i}\u0002`; });
+  return esc(t(str, marks)).replace(/\u0001(\d+)\u0002/g, (_, i) => `<span translate="no">${esc(named[keys[+i]])}</span>`);
+}
+
+/* ================================================================ shared with Account */
+/**
+ * Who the account belongs to. While the person has their own business, it's them (never the sample's Tasha);
+ * otherwise the sample account. → { name, email, since, sample }
+ */
+export function person(DEMO = DEMO_DATA, all = business.list(), active = business.active()) {
+  const own = all.filter(p => !p.sample);
+  if (!own.length) return { name: DEMO.account.name, email: DEMO.account.email, since: DEMO.account.since, sample: true };
+  const owner = (!active.sample && active.owner) || own.find(p => p.owner)?.owner || '';
+  const since = own.map(p => p.createdAt).filter(Boolean).sort()[0];
+  return { name: owner, email: '', since: since ? String(since).slice(0, 10) : '', sample: false };
+}
+/** A business profile as it goes into a ZIP (plain words, no internal flags). */
+export function profileRecord(p) {
+  const ai = p.ai || {};
+  return {
+    name: p.name, owner: p.owner || null, stage: p.stage, stageLabel: business.stageLabel(p.stage),
+    does: p.does || '', industry: p.industry || '', area: p.area || null, about: p.about || '', currency: p.currency || 'JMD',
+    brandColour: p.colors?.brand || null, contact: p.contact || {},
+    conroy: { summary: ai.summary || '', focus: ai.focus || [], firstSteps: ai.firstSteps || [], matches: ai.matches || [] },
+    createdAt: p.createdAt || null, id: p.id, ...(p.sample ? { sample: true, note: 'The built-in sample business. Its details are made up.' } : {}),
+  };
+}
+/**
+ * Size a caps display title so its longest line fills (never overflows) its box: sets --em (line width in em).
+ * Like ui.fitDisplay, but it measures the lines in CAPITALS (the CSS shows them uppercase), so nothing clips.
+ */
+export function fitCaps(h) {
+  if (!h) return;
+  const run = () => {
+    const lines = [...h.querySelectorAll('.mask > span')].map(s => s.textContent.trim().toLocaleUpperCase());
+    if (!lines.length) return;
+    const cs = getComputedStyle(h), cv = document.createElement('canvas').getContext('2d');
+    cv.font = `${cs.fontWeight} 100px ${cs.fontFamily}`;
+    const track = (parseFloat(cs.letterSpacing) || 0) / (parseFloat(cs.fontSize) || 1);
+    const em = Math.max(...lines.map(t => cv.measureText(t).width / 100 + track * t.length));
+    if (em > 1) h.style.setProperty('--em', (em * 1.04).toFixed(3));
+  };
+  run();
+  document.fonts?.load('800 40px Cinzel').then(run).catch(() => {});
+}
+/** What was made for one business (records), oldest first so the folders read in order. */
+const madeFor = id => listMade(id).reverse();
+/** Put made files into a JSZip folder. → { added, missing: [records whose file is no longer on this device] } */
+async function packMade(folder, records, { onFile, withMedia = true } = {}) {
+  const used = new Set(), missing = []; let added = 0;
+  const list = records.filter(r => withMedia || !MEDIA_KINDS.has(r.kind));
+  const skipped = records.filter(r => !list.includes(r));
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i];
+    onFile?.(i, list.length);
+    const b = await getMadeBlob(r.id);
+    if (!b || !b.size) { missing.push(r); continue; }
+    const base = `${KIND_DIR[r.kind] || 'files'}/${slug(r.title)}`;
+    let name = `${base}.${r.ext}`, k = 2;
+    while (used.has(name)) name = `${base}-${k++}.${r.ext}`;
+    used.add(name);
+    const packed = /^(image|video|audio)\/|zip|pdf/.test(r.mime || '');
+    folder.file(name, b, { binary: true, date: new Date(r.createdAt || Date.now()), compression: packed ? 'STORE' : 'DEFLATE' });
+    added++;
+  }
+  return { added, missing, skipped };
+}
+const madeIndex = (records, missing = [], skipped = []) => records.map(r => ({
+  title: r.title, kind: r.kind, format: String(r.ext || '').toUpperCase(), bytes: r.bytes, made: r.createdAt,
+  ...(missing.includes(r) ? { note: 'This file is no longer on this device.' } : {}),
+  ...(skipped.includes(r) ? { note: 'Left out of this ZIP: images and videos were switched off.' } : {}),
+}));
+/**
+ * One business as a ZIP (Account › Remove business › "Download its files first"): its profile and what was made for it.
+ * progress(p 0..1, label) is called while it packs. → Blob (application/zip)
+ */
+export async function businessZip(p, progress) {
+  const JSZip = await loadJSZip();
+  const zip = new JSZip(), top = zip.folder(slug(p.name));
+  const recs = madeFor(p.id);
+  const { added, missing } = await packMade(top.folder('made'), recs, {
+    onFile: (i, n) => progress?.(0.08 + 0.7 * (i / Math.max(1, n)), `Packing ${i + 1} of ${n}…`),
+  });
+  top.file('profile.json', json({ ...profileRecord(p), made: madeIndex(recs, missing) }));
+  top.file('README.txt', [
+    `MEET CONROY · ${p.name.toUpperCase()}`, '',
+    `Saved ${jaToday()} (Jamaica time), before this business was removed from Meet Conroy.`, '',
+    'profile.json   The business profile and what Conroy understood about it.',
+    `made/          ${added ? `${added} ${added === 1 ? 'thing' : 'things'} you made for it on this device.` : 'Nothing was made for it on this device yet.'}`,
+    ...(missing.length ? ['', `${missing.length} older ${missing.length === 1 ? 'item is' : 'items are'} listed in profile.json but no longer on this device.`] : []),
+    ...(p.sample ? ['', 'This is the built-in SAMPLE business. Its details are made up.',
+      "Its demo week (notes, invoices, clients and more) comes with Download all my data, in Account."] : []),
+    '',
+  ].join('\r\n'));
+  return zip.generateAsync({ type: 'blob', mimeType: 'application/zip', compression: 'DEFLATE', compressionOptions: { level: 6 } },
+    m => progress?.(0.8 + 0.2 * (m.percent / 100), 'Zipping it up…'));
+}
+
+/* ================================================================ the screen */
 export async function mount(root, ctx) {
   const { DEMO, data, ui, icon, esc } = ctx;
-  const today = data.jaToday(), B = DEMO.business, A = DEMO.account;
+  const today = data.jaToday(), A = DEMO.account;
   const dir = `meet-conroy-data-${today}`;
   const zipName = `${dir}.zip`;
   const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
-  /* ================================================================ what goes in the ZIP (built from DEMO) */
-  const media = DEMO.library.filter(i => (i.type === 'image' || i.type === 'video') && i.src);
+  /* ---------------------------------------------------------------- what goes in the ZIP */
+  const all = business.list();
+  const S = all.find(p => p.sample) || null;                 // the sample salon: its demo week rides along while it's in the list
+  const own = all.filter(p => !p.sample);
+  const me = person(DEMO, all, ctx.biz);
+  const ids = new Set(all.map(p => p.id));
+  const made = listMade().filter(r => ids.has(r.businessId));
+  const madeMediaN = made.filter(r => MEDIA_KINDS.has(r.kind)).length;
+  const madeBytes = made.reduce((n, r) => n + (r.bytes || 0), 0);
+  const madeMediaBytes = made.filter(r => MEDIA_KINDS.has(r.kind)).reduce((n, r) => n + (r.bytes || 0), 0);
+  // one folder per business (names can repeat, folders can't)
+  const folderOf = new Map(), taken = new Set();
+  all.forEach(p => { let f = slug(p.name), k = 2; while (taken.has(f)) f = `${slug(p.name)}-${k++}`; taken.add(f); folderOf.set(p.id, `businesses/${f}`); });
+
+  const media = S ? DEMO.library.filter(i => (i.type === 'image' || i.type === 'video') && i.src) : [];
   const images = media.filter(i => i.type === 'image'), videos = media.filter(i => i.type === 'video');
   const inv = DEMO.invoices.filter(i => i.status !== 'quote'), quotes = DEMO.invoices.length - inv.length;
   const sched = DEMO.posts.filter(p => p.status === 'scheduled').length, drafts = DEMO.posts.length - sched;
   const files = buildTextFiles();
   const textBytes = files.reduce((n, f) => n + new Blob([f.data]).size, 0);
-  const mediaBytes = media.reduce((n, m) => n + (m.bytes || 0), 0);
+  const sampleMediaBytes = media.reduce((n, m) => n + (m.bytes || 0), 0);
+  const mediaBytes = sampleMediaBytes + madeMediaBytes;
+  const hasMedia = media.length + madeMediaN > 0;
+  const madeCount = m => (m ? made.length : made.length - madeMediaN);
 
   const KINDS = [
-    { id: 'profile', icon: 'user', name: 'Profile and business', count: 'Name, email, hours, prices' },
+    { id: 'account', icon: 'user', name: 'Account and settings', count: 'Name, plan, language and look' },
+    { id: 'businesses', icon: 'store', name: all.length === 1 ? 'Your business' : 'Your businesses',
+      count: all.length ? `${plural(all.length, 'business', 'businesses')} · profiles and Conroy's plans` : 'No business yet' },
+    { id: 'made', icon: 'layers', name: 'Made on this device', count: '' },
+  ];
+  const SAMPLE_KINDS = S ? [
     { id: 'notes', icon: 'note', name: 'Smart Notes', count: plural(DEMO.notes.length, 'note') },
     { id: 'chats', icon: 'chat', name: 'Chats with Conroy', count: plural(1, 'chat') },
     { id: 'invoices', icon: 'receipt', name: 'Invoices and quotes', count: `${plural(inv.length, 'invoice')} · ${plural(quotes, 'quote')}` },
@@ -42,16 +178,27 @@ export async function mount(root, ctx) {
     { id: 'reports', icon: 'chart', name: 'Reports', count: 'Monday report · health check' },
     { id: 'images', icon: 'image', name: 'Images', count: `${plural(images.length, 'image')} · original quality`, media: true },
     { id: 'videos', icon: 'video', name: 'Videos', count: `${plural(videos.length, 'clip')} · original quality`, media: true },
-  ];
+  ] : [];
+  const STEPS = [...KINDS, ...SAMPLE_KINDS];
+  const tile = (k, i) => `
+        <li class="md-tile" data-kind="${k.id}" data-state="wait" style="--i:${Math.min(i, 5)}">
+          <span class="icon-tile">${icon(k.icon)}</span>
+          <span class="md-tile__body"><span class="md-tile__name">${esc(k.name)}</span><span class="md-tile__count tnum">${esc(k.count)}</span></span>
+          <span class="md-tile__mark" aria-hidden="true">${icon('check', { stroke: 2.6 })}</span>
+        </li>`;
+  const footIdle = S ? 'Made on this device, with the sample salon\'s demo week. Included, and it doesn\'t use your plan.'
+    : 'Made on this device. Included, and it doesn\'t use your plan.';
+  const starterName = !ctx.biz.sample && !ctx.biz.blank ? ctx.biz.name : '';
 
   root.innerHTML = `
   <div class="md" data-state="idle">
     <div class="md__glow" aria-hidden="true"><div class="ambient ambient--gold"></div></div>
 
     <header class="md-hero">
-      <div class="md-hero__eyes"><p class="eyebrow eyebrow--gold eyebrow--diamond"><span>All my data</span></p><span class="pill pill--caps">Sample</span></div>
+      <div class="md-hero__eyes"><p class="eyebrow eyebrow--gold eyebrow--diamond"><span>All my data</span></p>${S ? '<span class="pill pill--caps">Sample</span>' : ''}</div>
       <h1 class="display md-hero__title"><span class="mask"><span>Your stuff</span></span><span class="mask"><span class="gold">is yours.</span></span></h1>
-      <p class="lede md-hero__lede">One ZIP with everything you made in Meet Conroy, and the details we keep about you.</p>
+      <p class="lede md-hero__lede">${own.length ? 'One ZIP with every business you set up, everything you made, and the details we keep about you.'
+        : 'One ZIP with everything you made in Meet Conroy, and the details we keep about you.'}</p>
     </header>
 
     <section class="card card--gold circuit md-pack" aria-labelledby="md-pack-h">
@@ -69,34 +216,38 @@ export async function mount(root, ctx) {
       </div>
       <div class="md-pack__text">
         <h2 class="md-pack__h" id="md-pack-h">Your download</h2>
-        <p class="md-pack__file" data-file>${esc(zipName)}</p>
+        <p class="md-pack__file" data-file translate="no">${esc(zipName)}</p>
         <p class="md-pack__meta tnum" data-meta></p>
       </div>
       <div class="md-pack__progress" role="progressbar" aria-labelledby="md-pack-h" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
         <p class="md-pack__now" data-now>Starting…</p>
-        <span class="bar"><span></span></span>
       </div>
-      <div class="toggle-row md-pack__opt">
+      ${hasMedia ? `<div class="toggle-row md-pack__opt">
         <span id="md-media-l" class="md-pack__optl"><span>Include images and videos</span><span class="md-pack__optsub tnum">${esc(fmtBytes(mediaBytes))} · original files</span></span>
         <button class="switch" type="button" role="switch" aria-checked="true" aria-labelledby="md-media-l" data-media><span class="switch__track"></span></button>
-      </div>
+      </div>` : ''}
       <div class="md-pack__act" data-act>
         <button class="btn btn--gold btn--lg btn--block" type="button" data-prepare>${icon('zip')}<span>Prepare my download</span></button>
       </div>
-      <p class="md-pack__foot" data-foot>Built on this device from the sample data. Downloading is free and doesn't use your plan.</p>
+      <p class="md-pack__foot" data-foot>${footIdle}</p>
       <p class="sr-only" role="status" aria-live="polite" data-live></p>
     </section>
 
     <section class="md-incl" aria-labelledby="md-incl-h">
       <div class="md-sec-head"><p class="eyebrow">What's included</p><h2 id="md-incl-h">In your ZIP</h2></div>
-      <ul class="md-tiles" role="list">
-        ${KINDS.map((k, i) => `
-        <li class="md-tile" data-kind="${k.id}" data-state="wait" style="--i:${Math.min(i, 5)}">
-          <span class="icon-tile">${icon(k.icon)}</span>
-          <span class="md-tile__body"><span class="md-tile__name">${esc(k.name)}</span><span class="md-tile__count tnum">${esc(k.count)}</span></span>
-          <span class="md-tile__mark" aria-hidden="true">${icon('check', { stroke: 2.6 })}</span>
-        </li>`).join('')}
-      </ul>
+      <ul class="md-tiles" role="list">${KINDS.map(tile).join('')}</ul>
+      ${!made.length && starterName ? `<div class="md-start">
+        <p class="md-start__t">${tKeep('Nothing made yet for {name}.', { name: starterName }, esc)}</p>
+        <p class="md-sub">Everything you make joins this ZIP, in its own business folder.</p>
+        <div class="chips md-start__go">
+          <a class="chip" href="#create">${icon('sparkle')}<span>Make a promo</span></a>
+          <a class="chip" href="#invoice">${icon('receipt')}<span>Make an invoice</span></a>
+          <a class="chip" href="#qr">${icon('qr')}<span>Make a QR code</span></a>
+        </div>
+      </div>` : ''}
+      ${S ? `<div class="md-sec-head md-sec-head--sub"><p class="eyebrow">The sample salon</p>
+          <p class="md-sub"><span translate="no">${esc(S.name)}</span> <span>comes with a demo week. It goes in its own folder, marked sample.</span></p></div>
+        <ul class="md-tiles" role="list">${SAMPLE_KINDS.map((k, i) => tile(k, i + 3)).join('')}</ul>` : ''}
     </section>
 
     <section class="md-honest" aria-labelledby="md-honest-h">
@@ -120,30 +271,35 @@ export async function mount(root, ctx) {
 
   const md = root.querySelector('.md'), pct = root.querySelector('[data-pct]'), val = root.querySelector('.md-ring__val');
   const metaEl = root.querySelector('[data-meta]'), nowEl = root.querySelector('[data-now]'), prog = root.querySelector('.md-pack__progress');
-  const bar = prog.querySelector('.bar'), act = root.querySelector('[data-act]'), foot = root.querySelector('[data-foot]');
+  const act = root.querySelector('[data-act]'), foot = root.querySelector('[data-foot]');
   const live = root.querySelector('[data-live]'), sw = root.querySelector('[data-media]'), heading = root.querySelector('#md-pack-h');
-  const tiles = Object.fromEntries([...root.querySelectorAll('.md-tile')].map(t => [t.dataset.kind, t]));
-  let withMedia = true, alive = true, run = 0, unbind = null;
+  const tiles = Object.fromEntries([...root.querySelectorAll('.md-tile')].map(el => [el.dataset.kind, el]));
+  let withMedia = hasMedia, alive = true, run = 0, unbind = null;
   ctx.onCleanup(() => { alive = false; unbind?.(); });
 
-  fitTitle(root.querySelector('.md-hero__title'));
-  const countFiles = m => files.length + (m ? media.length : 0);
+  fitCaps(root.querySelector('.md-hero__title'));
+  const countFiles = m => files.length + 1 + (m ? media.length : 0) + madeCount(m);   // + all-data.json
+  const kindsIn = m => STEPS.filter(k => (m || !k.media) && !(k.id === 'made' && !madeCount(m))).length;
   const showEstimate = () => {
-    metaEl.textContent = `About ${fmtBytes(textBytes + (withMedia ? mediaBytes : 0))} · ${countFiles(withMedia)} files · ${KINDS.filter(k => withMedia || !k.media).length} kinds of data`;
-    KINDS.filter(k => k.media).forEach(k => { tiles[k.id].dataset.state = withMedia ? 'wait' : 'skip'; tiles[k.id].querySelector('.md-tile__count').textContent = withMedia ? k.count : 'Left out · still in Library'; });
+    metaEl.textContent = `About ${fmtBytes(textBytes + madeBytes - (withMedia ? 0 : madeMediaBytes) + (withMedia ? sampleMediaBytes : 0))} · ${countFiles(withMedia)} files · ${kindsIn(withMedia)} kinds of data`;
+    SAMPLE_KINDS.filter(k => k.media).forEach(k => { tiles[k.id].dataset.state = withMedia ? 'wait' : 'skip'; tiles[k.id].querySelector('.md-tile__count').textContent = withMedia ? k.count : 'Left out · still in Library'; });
+    const mt = tiles.made, n = madeCount(withMedia);
+    mt.dataset.state = n ? 'wait' : 'skip';
+    mt.querySelector('.md-tile__count').textContent = !made.length ? 'Nothing yet · what you make lands here'
+      : !withMedia && madeMediaN ? `${plural(n, 'file')} · images and videos left out`
+      : `${plural(n, 'file')} · ${fmtBytes(madeBytes - (withMedia ? 0 : madeMediaBytes))}`;
   };
   showEstimate();
 
   const setRing = p => {
     val.style.strokeDasharray = `${(C_LEN * p).toFixed(2)} 100`;
     pct.textContent = Math.round(p * 100);
-    bar.style.setProperty('--v', p.toFixed(3));
     prog.setAttribute('aria-valuenow', Math.round(p * 100));
   };
   setRing(0);
 
   /* ---------------------------------------------------------------- the switch */
-  sw.addEventListener('click', () => {
+  sw?.addEventListener('click', () => {
     if (md.dataset.state === 'building') return;
     withMedia = sw.getAttribute('aria-checked') !== 'true';
     sw.setAttribute('aria-checked', withMedia);
@@ -156,53 +312,64 @@ export async function mount(root, ctx) {
     md.dataset.state = 'idle'; md.classList.remove('is-ready');
     heading.textContent = 'Your download';
     prog.hidden = true; setRing(0);
-    Object.values(tiles).forEach(t => { t.dataset.state = 'wait'; });
+    Object.values(tiles).forEach(el => { el.dataset.state = 'wait'; });
     showEstimate();
     act.innerHTML = `<button class="btn btn--gold btn--lg btn--block" type="button" data-prepare>${icon('zip')}<span>Prepare my download</span></button>`;
-    foot.textContent = 'Built on this device from the sample data. Downloading is free and doesn\'t use your plan.';
+    foot.textContent = footIdle;
     act.querySelector('[data-prepare]').addEventListener('click', build, { signal: ctx.signal });
   }
   root.querySelector('[data-prepare]').addEventListener('click', build, { signal: ctx.signal });
 
   async function build() {
     const my = ++run;
-    const quick = ctx.reduceMotion;
     md.dataset.state = 'building'; md.classList.remove('is-ready');
     heading.textContent = 'Packing it up…';
     prog.hidden = false; setRing(0);
-    act.innerHTML = ''; foot.textContent = 'You can keep using the app. This takes a few seconds.';
-    sw.setAttribute('aria-disabled', 'true');
+    act.innerHTML = ''; foot.textContent = 'You can keep using the app while it packs.';
+    sw?.setAttribute('aria-disabled', 'true');
     live.textContent = 'Preparing your download.';
-    const steps = KINDS.filter(k => withMedia || !k.media);
+    const steps = STEPS.filter(k => withMedia || !k.media);
+    const madeOut = new Map();                                  // business id → { records, missing } for all-data.json
     try {
       const JSZip = await loadJSZip();
       const zip = new JSZip();
       const top = zip.folder(dir);
       for (let i = 0; i < steps.length; i++) {
-        const k = steps[i], t0 = performance.now();
+        const k = steps[i];
         if (!alive || my !== run) return;
-        tiles[k.id].dataset.state = 'run';
+        const el = tiles[k.id];
+        if (el.dataset.state !== 'skip') el.dataset.state = 'run';
         nowEl.textContent = `${k.name} · ${i + 1} of ${steps.length}`;
         if (k.media) {
           for (const m of (k.id === 'images' ? images : videos)) {
             const blob = await fetchBlob(m.src);
-            top.file(`${k.id}/${slug(m.title)}.${m.src.split('.').pop()}`, blob, { binary: true, compression: 'STORE', date: new Date(`${m.made}T12:00:00-05:00`) });
+            top.file(`${folderOf.get(S.id)}/${k.id}/${slug(m.title)}.${m.src.split('.').pop()}`, blob, { binary: true, compression: 'STORE', date: new Date(`${m.made}T12:00:00-05:00`) });
+          }
+        } else if (k.id === 'made') {
+          const n = madeCount(withMedia); let done = 0;
+          for (const p of all) {
+            const recs = madeFor(p.id);
+            const r = await packMade(top.folder(`${folderOf.get(p.id)}/made`), recs, {
+              withMedia,
+              onFile: (j, total) => { if (alive && my === run && total) { nowEl.textContent = `Made on this device · file ${Math.min(n, done + j + 1)} of ${n}`; setRing(((i + (done + j) / Math.max(1, n)) / steps.length) * 0.78); } },
+            });
+            done += recs.filter(x => withMedia || !MEDIA_KINDS.has(x.kind)).length;
+            madeOut.set(p.id, { records: recs, missing: r.missing, skipped: r.skipped });
           }
         } else {
           files.filter(f => f.kind === k.id).forEach(f => top.file(f.name, f.data, { date: new Date() }));
-          if (k.id === 'profile') files.filter(f => f.kind === 'root').forEach(f => top.file(f.name, f.data));
+          if (k.id === 'account') files.filter(f => f.kind === 'root').forEach(f => top.file(f.name, f.data));
         }
-        const left = (quick ? 0 : 240) - (performance.now() - t0);
-        if (left > 0) await ui.wait(left);
         if (!alive || my !== run) return;
-        tiles[k.id].dataset.state = 'done';
-        setRing(((i + 1) / steps.length) * .78);
+        if (el.dataset.state !== 'skip') el.dataset.state = 'done';
+        setRing(((i + 1) / steps.length) * 0.78);
       }
+      // all-data.json last, so it can list what was really packed
+      top.file('all-data.json', allDataJSON(madeOut));
       nowEl.textContent = 'Zipping it all up…';
       const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/zip', compression: 'DEFLATE', compressionOptions: { level: 6 } },
-        m => { if (alive && my === run) setRing(.78 + .22 * (m.percent / 100)); });
+        m => { if (alive && my === run) setRing(0.78 + 0.22 * (m.percent / 100)); });
       if (!alive || my !== run) return;
-      if (!quick) await ui.wait(260);
       ready(blob, Object.values(zip.files).filter(f => !f.dir).length);
     } catch (e) {
       console.error(e);
@@ -213,7 +380,7 @@ export async function mount(root, ctx) {
       act.innerHTML = `<button class="btn btn--solid btn--lg btn--block" type="button">${icon('refresh')}<span>Try again</span></button>`;
       act.querySelector('button').addEventListener('click', build, { signal: ctx.signal });
       live.textContent = "Couldn't finish preparing your download.";
-    } finally { sw.removeAttribute('aria-disabled'); }
+    } finally { sw?.removeAttribute('aria-disabled'); }
   }
 
   function ready(blob, n) {
@@ -232,86 +399,102 @@ export async function mount(root, ctx) {
     requestAnimationFrame(() => act.querySelector('.dl')?.focus({ preventScroll: true }));
   }
 
-  /* ---------------------------------------------------------------- entrance */
-  await ctx.launch;
-  if (!root.isConnected) return;
-  requestAnimationFrame(() => requestAnimationFrame(() => md.classList.add('is-in')));
+  /* ---------------------------------------------------------------- entrance (starts on the first frame; never waits) */
+  ctx.launch.then(() => { if (root.isConnected) requestAnimationFrame(() => md.classList.add('is-in')); });
 
   /* ================================================================ the files (text): JSON, CSV, TXT, Markdown */
+  function settings() {
+    const g = getGround();
+    return { language: `${langInfo(getLang()).english} (${getLang()})`, theme: ctx.getTheme() === 'day' ? 'Day' : 'Night',
+      background: g.c > 0 ? { hue: g.h, richness: g.c, colour: groundHex(g) } : 'Logo black (the original)', unlockWithDevice: unlockOn() };
+  }
+  function accountRecord() {
+    return { name: me.name || null, ...(me.sample ? { email: A.email, sample: true } : {}), plan: A.plan, usage: A.usage, since: me.since || null, settings: settings() };
+  }
+  function allDataJSON(madeOut) {
+    return json({
+      exported: today, timeZone: data.TZ, app: 'Meet Conroy (prototype)',
+      account: accountRecord(),
+      businesses: all.map(p => ({ ...profileRecord(p), folder: folderOf.get(p.id), made: madeIndex(madeOut.get(p.id)?.records || madeFor(p.id), madeOut.get(p.id)?.missing, madeOut.get(p.id)?.skipped) })),
+      ...(S ? { sampleDemoWeek: {
+        note: `Demo data for ${S.name}. Made up.`, hours: DEMO.hours, services: DEMO.services, clients: DEMO.clients, invoices: DEMO.invoices,
+        notes: DEMO.notes, chats: [{ title: 'Chat: Sunday post', messages: DEMO.chat }], posts: DEMO.posts,
+        purchases: DEMO.purchases.map(({ cover, make, ...p }) => p),
+        reports: { mondayBottlenecks: DEMO.bottlenecks, healthCheck: DEMO.health },
+        library: DEMO.library.map(({ id, type, title, made: d, format }) => ({ id, type, title, made: d, format })),
+      } } : {}),
+    });
+  }
   function buildTextFiles() {
     const out = [], add = (kind, name, d) => out.push({ kind, name, data: d });
-    const json = o => JSON.stringify(o, null, 2) + '\n';
     const long = iso => (iso ? data.fmtDate(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '');
-    const who = m => (m.from === 'conroy' ? 'Conroy' : A.name);
-    const H = DEMO.health, BN = DEMO.bottlenecks;
+    const SB = S ? folderOf.get(S.id) : '';
+    const who = m => (m.from === 'conroy' ? 'Conroy' : DEMO.account.name);
+    const H = DEMO.health, BN = DEMO.bottlenecks, B = DEMO.business;
+    const pad = (s, n) => (s.length >= n ? `${s} ` : s.padEnd(n));
 
     add('root', 'README.txt', [
       'MEET CONROY · YOUR DATA', '',
-      `Prepared ${long(today)} (Jamaica time) for ${A.name}, ${B.name}.`, '',
-      'THIS IS SAMPLE DATA',
-      `Everything in this ZIP comes from the Meet Conroy demo business, ${B.name}. It is made up.`, '',
+      `Prepared ${long(today)} (Jamaica time)${me.name ? ` for ${me.name}` : ''}.`, '',
       'WHAT IS INSIDE',
-      'all-data.json        Everything below in one file, for moving to another app.',
-      'profile/             Your name, email, business details, opening hours and prices.',
-      'notes/               Smart Notes as Markdown and plain text.',
-      'chats/               Your chats with Conroy as text and JSON.',
-      'invoices/            Invoices and quotes as CSV and JSON.',
-      'clients/             Your client list as CSV (opens in Excel or Google Sheets).',
-      'auto-post/           Scheduled posts and drafts, with their captions.',
-      'purchases/           The list of things you bought. The files themselves download from Purchases.',
-      'reports/             The Monday Bottleneck report and your Business health check.',
-      'library/             A list of everything you made.',
-      'images/ and videos/  The original files, if you kept them in.', '',
+      `${pad('README.txt', 28)}This file.`,
+      `${pad('all-data.json', 28)}Everything below in one file, for moving to another app.`,
+      `${pad('account.json', 28)}Your account and settings: language, Night or Day, background colour.`,
+      `${pad('businesses/', 28)}One folder per business:`,
+      ...all.map(p => `  ${pad(folderOf.get(p.id).replace('businesses/', '') + '/', 26)}${p.name}${p.sample ? ' (SAMPLE)' : ''}`),
+      `  ${pad('<business>/profile.json', 26)}The business profile and Conroy's plan for it.`,
+      `  ${pad('<business>/made/', 26)}What you made for it on this device: images, documents, cards, QR codes and more.`,
+      ...(S ? ['',
+        'THE SAMPLE SALON',
+        `${S.name} is the built-in sample business. Its folder also holds its demo week:`,
+        'notes, chats, invoices and quotes, clients, Auto Post, purchases, reports, and its images and videos if you kept them in.',
+        'All of it is made up.'] : []),
+      ...(!all.length ? ['', 'There is no business on this device yet.'] : []),
+      '',
       'A COPY, NOT A DELETE',
       "Downloading keeps a copy for you. It doesn't delete your account.",
       'To delete your account, open Account, then Delete my account.', '',
       'In the real app this ZIP is built on our server and sent through a secure link that works for a short time.',
       '[Owner to fill in: export link lifetime]', '',
     ].join('\r\n'));
+    add('account', 'account.json', json(accountRecord()));
+    all.forEach(p => add('businesses', `${folderOf.get(p.id)}/profile.json`, json(profileRecord(p))));
+    if (!S) return out;
 
-    add('root', 'all-data.json', json({
-      exported: today, timeZone: data.TZ, sample: true, note: `Demo data for ${B.name}. Made up.`,
-      account: A, business: B, hours: DEMO.hours, services: DEMO.services, clients: DEMO.clients, invoices: DEMO.invoices,
-      notes: DEMO.notes, chats: [{ title: 'Chat: Sunday post', messages: DEMO.chat }], posts: DEMO.posts,
-      purchases: DEMO.purchases.map(({ cover, make, ...p }) => p),
-      reports: { mondayBottlenecks: BN, healthCheck: H },
-      library: DEMO.library.map(({ id, type, title, made, format }) => ({ id, type, title, made, format })),
-    }));
-
-    add('profile', 'profile/account.json', json({ name: A.name, email: A.email, plan: A.plan, usage: A.usage, since: A.since, sample: true }));
-    add('profile', 'profile/business.json', json({ ...B, hours: DEMO.hours, sample: true }));
-    add('profile', 'profile/prices.csv', csv(DEMO.services.map(s => ({ Service: s.name, 'Price (JMD)': s.price, Minutes: s.mins, Note: s.note }))));
-    add('profile', 'profile/opening-hours.txt', data.DAY_ORDER.map(d => `${data.DAY_NAMES[d].padEnd(10)} ${(DEMO.hours[d] || []).map(([a, b]) => `${data.fmtTime(a)} to ${data.fmtTime(b)}`).join(', ') || 'Closed'}`).join('\r\n') + '\r\n(sample hours)\r\n');
+    // the sample salon's demo week (only while it is in the list)
+    add('businesses', `${SB}/details/business.json`, json({ ...B, hours: DEMO.hours, sample: true }));
+    add('businesses', `${SB}/details/prices.csv`, csv(DEMO.services.map(s => ({ Service: s.name, 'Price (JMD)': s.price, Minutes: s.mins, Note: s.note }))));
+    add('businesses', `${SB}/details/opening-hours.txt`, data.DAY_ORDER.map(d => `${data.DAY_NAMES[d].padEnd(10)} ${(DEMO.hours[d] || []).map(([a, b]) => `${data.fmtTime(a)} to ${data.fmtTime(b)}`).join(', ') || 'Closed'}`).join('\r\n') + '\r\n(sample hours)\r\n');
 
     DEMO.notes.forEach(n => {
-      const base = `notes/${slug(n.title)}`;
+      const base = `${SB}/notes/${slug(n.title)}`;
       add('notes', `${base}.md`, `# ${n.title}\n\n*${long(n.made)} · sample note · ${n.backup}*\n\n## Summary\n\n${n.summary.map(x => `- ${x}`).join('\n')}\n\n## Transcript\n\n${n.transcript}\n`);
       add('notes', `${base}.txt`, `${n.title}\r\n${long(n.made)} · sample note\r\n\r\nSUMMARY\r\n${n.summary.map(x => `- ${x}`).join('\r\n')}\r\n\r\nTRANSCRIPT\r\n${n.transcript}\r\n`);
     });
 
-    add('chats', 'chats/sunday-post.txt', `Chat with Conroy: Sunday post\r\n${B.name} · sample chat\r\n\r\n` +
+    add('chats', `${SB}/chats/sunday-post.txt`, `Chat with Conroy: Sunday post\r\n${B.name} · sample chat\r\n\r\n` +
       DEMO.chat.map(m => `${who(m)}: ${m.text}${m.draft ? `\r\n  [Draft caption] ${m.draft.caption}` : ''}`).join('\r\n\r\n') + '\r\n');
-    add('chats', 'chats/sunday-post.json', json({ title: 'Chat: Sunday post', sample: true, messages: DEMO.chat }));
+    add('chats', `${SB}/chats/sunday-post.json`, json({ title: 'Chat: Sunday post', sample: true, messages: DEMO.chat }));
 
-    add('invoices', 'invoices/invoices.csv', csv(DEMO.invoices.flatMap(i => i.items.map(l => ({
+    add('invoices', `${SB}/invoices/invoices.csv`, csv(DEMO.invoices.flatMap(i => i.items.map(l => ({
       Number: i.id, Type: i.status === 'quote' ? 'Quote' : 'Invoice', Client: i.client, Status: i.status, Issued: i.issued, Due: i.due,
       Item: l.desc, Qty: l.qty, 'Price (JMD)': l.price, 'Amount (JMD)': data.lineTotal(l), 'Total (JMD)': data.invoiceTotal(i),
     })))));
-    add('invoices', 'invoices/invoices.json', json(DEMO.invoices.map(i => ({ ...i, total: data.invoiceTotal(i), currency: 'JMD', sample: true }))));
+    add('invoices', `${SB}/invoices/invoices.json`, json(DEMO.invoices.map(i => ({ ...i, total: data.invoiceTotal(i), currency: 'JMD', sample: true }))));
 
-    add('clients', 'clients/clients.csv', csv(DEMO.clients.map(c => ({ Name: c.name, Phone: c.phone, 'Last visit': c.last, 'Last service': c.service, Visits: c.visits, Note: c.note }))));
+    add('clients', `${SB}/clients/clients.csv`, csv(DEMO.clients.map(c => ({ Name: c.name, Phone: c.phone, 'Last visit': c.last, 'Last service': c.service, Visits: c.visits, Note: c.note }))));
 
-    add('posts', 'auto-post/posts.csv', csv(DEMO.posts.map(p => ({ Date: p.date || '', Time: p.time || '', Platform: p.platform, Status: p.status, Media: data.findLibrary(p.media)?.title || p.media, Caption: p.caption }))));
-    add('posts', 'auto-post/captions.txt', DEMO.posts.map(p => `${p.status === 'draft' ? 'DRAFT' : `${data.fmtDate(p.date)} ${data.fmtTime(p.time)}`} · ${p.platform}\r\n${p.caption}`).join('\r\n\r\n') + '\r\n');
+    add('posts', `${SB}/auto-post/posts.csv`, csv(DEMO.posts.map(p => ({ Date: p.date || '', Time: p.time || '', Platform: p.platform, Status: p.status, Media: data.findLibrary(p.media)?.title || p.media, Caption: p.caption }))));
+    add('posts', `${SB}/auto-post/captions.txt`, DEMO.posts.map(p => `${p.status === 'draft' ? 'DRAFT' : `${data.fmtDate(p.date)} ${data.fmtTime(p.time)}`} · ${p.platform}\r\n${p.caption}`).join('\r\n\r\n') + '\r\n');
 
-    add('purchases', 'purchases/purchases.csv', csv(DEMO.purchases.map(p => ({ Title: p.title, Seller: p.seller, Kind: p.kind, Format: p.format, 'Price (USD)': p.priceUSD, Bought: p.bought,
+    add('purchases', `${SB}/purchases/purchases.csv`, csv(DEMO.purchases.map(p => ({ Title: p.title, Seller: p.seller, Kind: p.kind, Format: p.format, 'Price (USD)': p.priceUSD, Bought: p.bought,
       Status: p.status === 'confirmed' ? 'Payment confirmed' : 'Waiting for payment', 'Where to get the file': p.status === 'confirmed' ? 'Purchases' : 'Unlocks when payment is confirmed' }))));
 
-    add('reports', 'reports/monday-bottleneck-report.txt', [`MONDAY BOTTLENECK REPORT · week of ${long(BN.week)}`, `${B.name} · sample data`, '',
+    add('reports', `${SB}/reports/monday-bottleneck-report.txt`, [`MONDAY BOTTLENECK REPORT · week of ${long(BN.week)}`, `${B.name} · sample data`, '',
       ...BN.items.flatMap(b => [`${b.rank}. ${b.title}`, `   ${b.impact}`, ...b.evidence.map(e => `   - ${e}`), `   My fix: ${b.fix}`, ''])].join('\r\n'));
-    add('reports', 'reports/business-health-check.txt', [`BUSINESS HEALTH CHECK · ${long(H.ran)}`, `${B.name} · sample data`, '', `Overall score: ${H.score} / 100`,
+    add('reports', `${SB}/reports/business-health-check.txt`, [`BUSINESS HEALTH CHECK · ${long(H.ran)}`, `${B.name} · sample data`, '', `Overall score: ${H.score} / 100`,
       ...H.sections.map(s => `  ${s.name}: ${s.score}`), '', 'WHAT I FOUND', ...H.findings.map(f => `- ${f.tone === 'good' ? 'Working well' : 'Fix this'}: ${f.title}. ${f.detail}`), ''].join('\r\n'));
-    add('reports', 'library/everything-you-made.csv', csv(DEMO.library.map(i => ({ Title: i.title, Type: i.type, Format: i.format, Made: i.made }))));
+    add('reports', `${SB}/library/everything-in-the-library.csv`, csv(DEMO.library.map(i => ({ Title: i.title, Type: i.type, Format: i.format, Made: i.made }))));
     return out;
   }
 }
