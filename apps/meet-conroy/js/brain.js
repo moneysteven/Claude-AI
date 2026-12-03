@@ -16,6 +16,8 @@
 //   brain.contextFor(businessId, { query, thread }) → text for AI system prompts: the facts + the most relevant
 //                                           messages from EVERY earlier conversation (recall)
 //   brain.logMessage / conversations / messages / recall / forgetConversations / newThreadId  (see "every conversation")
+//   brain.gather(businessId, { query, thread }) → { facts, relevant, past, text }  (what an answer will use)
+//   brain.startRun / step / endRun / currentRun / runs / STAGES  (what Conroy is processing: tap the brain to see it)
 //   await brain.learnFrom({ businessId, userText, conroyText, source })  → [saved records]   (AI, else a local reader)
 //   brain.heuristicExtract(text)          → [{ topic, title, text }]  the local reader (no AI)
 //   brain.exportMarkdown(businessId)      → Markdown of the whole Brain (for TXT / MD / PDF downloads)
@@ -134,6 +136,7 @@ export function forgetBusiness(businessId) {
   if (businessId === 'sample') s.seeded = true;     // do not re-seed after the owner cleared it
   if (s.items.length !== before) { write(); emit({ type: 'clear', businessId }); }
   forgetConversations(businessId);
+  const r = readRuns(), n = r.runs.length; r.runs = r.runs.filter(x => x.businessId !== businessId); if (r.runs.length !== n) writeRuns();
 }
 
 /* ------------------------------------------------------------------ every conversation (recall) */
@@ -239,6 +242,86 @@ export function contextFor(businessId, { max = 30, query = '', thread = null, re
   }
   return parts.join('\n\n');
 }
+
+/**
+ * gather(businessId, { query, thread }) → { facts, relevant, past, text }
+ *   facts    the memories that go into the prompt (all, up to `max`)
+ *   relevant the few memories that matter most for this question (for showing "what I'm using")
+ *   past     the recalled messages from earlier conversations
+ *   text     the same block contextFor() returns
+ */
+export function gather(businessId, { max = 30, query = '', thread = null, recallMax = 6 } = {}) {
+  if (!isOn()) return { facts: [], relevant: [], past: [], text: '' };
+  const facts = list(businessId).slice(0, max);
+  const q = new Set(words(query));
+  const relevant = q.size ? facts.map(r => ({ r, sc: words(r.title + ' ' + r.text).filter(w => q.has(w)).length + (r.pinned ? 0.2 : 0) }))
+    .filter(x => x.sc >= 1).sort((a, b) => b.sc - a.sc).slice(0, 5).map(x => x.r) : [];
+  const past = query ? recall(businessId, query, { max: recallMax, skipThread: thread }) : [];
+  return { facts, relevant, past, text: contextFor(businessId, { max, query, thread, recallMax }) };
+}
+
+/* ------------------------------------------------------------------ what Conroy is processing (CHANGES 10c) */
+// Tap the brain in the logo → see what Conroy is processing right now (live), or the last thing it processed.
+// These are the app's REAL steps (what it read, recalled, used, wrote and saved), never invented "thoughts".
+//   const run = brain.startRun({ businessId, kind: 'chat'|'note'|'onboarding'|'create', label: 'Answering "…"' })
+//   brain.step(run, { stage, label, detail, items })   stage: 'read'|'recall'|'brain'|'think'|'write'|'learn'|'done'|'error'
+//                                                       items: [{ title, text, at?, href? }] (what was used or saved)
+//   brain.endRun(run, { status: 'done'|'error'|'cancelled', label })
+//   brain.currentRun(businessId) → the running run or null · brain.runs(businessId, { max }) → newest first
+//   document.addEventListener('mc:brain-activity', e => e.detail)   // { type: 'start'|'step'|'end', runId, businessId }
+export const STAGES = {
+  read: { label: 'Reading your message', icon: 'eye' },
+  recall: { label: 'Looking through our past conversations', icon: 'search' },
+  brain: { label: 'Checking what I remember', icon: 'brain' },
+  think: { label: 'Thinking it through', icon: 'sparkle' },
+  write: { label: 'Writing my answer', icon: 'edit' },
+  learn: { label: 'Saving what matters', icon: 'check-circle' },
+  done: { label: 'Done', icon: 'check' },
+  error: { label: 'Something went wrong', icon: 'alert' },
+};
+const RUNS = 'mc-brain-runs';
+let runsMem = null;
+function readRuns() {
+  if (runsMem) return runsMem;
+  try { const v = JSON.parse(localStorage.getItem(RUNS) || 'null'); runsMem = v && Array.isArray(v.runs) ? v : { seeded: false, runs: [] }; }
+  catch (e) { runsMem = { seeded: false, runs: [] }; }
+  return runsMem;
+}
+function writeRuns() { const r = readRuns(); if (r.runs.length > 30) r.runs.splice(0, r.runs.length - 30); try { localStorage.setItem(RUNS, JSON.stringify(r)); } catch (e) {} }
+const actEmit = detail => { if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('mc:brain-activity', { detail })); };
+const slim = it => ({ title: clean(it.title, 80), text: clean(it.text, 240), at: it.at || null, href: it.href || null });
+export function startRun({ businessId, kind = 'chat', label = '' } = {}) {
+  if (!businessId) return null;
+  const run = { id: 'r-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), businessId, kind, label: clean(label, 120),
+    status: 'running', startedAt: new Date().toISOString(), endedAt: null, steps: [] };
+  readRuns().runs.push(run); writeRuns();
+  actEmit({ type: 'start', runId: run.id, businessId });
+  return run.id;
+}
+export function step(runId, { stage = 'think', label, detail = '', items = [] } = {}) {
+  const run = readRuns().runs.find(r => r.id === runId); if (!run) return;
+  const st = STAGES[stage] ? stage : 'think';
+  const prev = run.steps[run.steps.length - 1];
+  if (prev && !prev.endedAt) prev.endedAt = new Date().toISOString();
+  run.steps.push({ stage: st, label: clean(label || STAGES[st].label, 120), detail: clean(detail, 240), items: (items || []).slice(0, 8).map(slim), at: new Date().toISOString(), endedAt: null });
+  writeRuns(); actEmit({ type: 'step', runId, businessId: run.businessId, stage: st });
+}
+export function endRun(runId, { status = 'done', label } = {}) {
+  const run = readRuns().runs.find(r => r.id === runId); if (!run || run.status !== 'running') return;
+  const now = new Date().toISOString();
+  run.steps.forEach(s => { if (!s.endedAt) s.endedAt = now; });
+  run.status = status; run.endedAt = now; if (label) run.label = clean(label, 120);
+  writeRuns(); actEmit({ type: 'end', runId, businessId: run.businessId, status });
+}
+export function runs(businessId, { max = 10 } = {}) {
+  seedSampleRuns();
+  const r = readRuns();
+  // a run left "running" by a closed tab is shown as stopped
+  const stale = Date.now() - 10 * 60e3;
+  r.runs.forEach(x => { if (x.status === 'running' && Date.parse(x.startedAt) < stale) { x.status = 'cancelled'; x.endedAt = x.endedAt || x.startedAt; } });
+  return r.runs.filter(x => x.businessId === businessId).slice(-max).reverse().map(x => JSON.parse(JSON.stringify(x)));
+}
+export const currentRun = businessId => runs(businessId, { max: 5 }).find(r => r.status === 'running') || null;
 
 /* ------------------------------------------------------------------ learning */
 export const EXTRACT_PROMPT = `You are the memory of Conroy, an AI business partner. Read the latest exchange between the owner and Conroy and pull out ONLY facts worth remembering for later conversations: goals and plans, customers and what they like, products/services and prices, money and numbers, suppliers and partners, dates, hours and deadlines, ideas, decisions, and how the owner likes things done. Skip small talk, questions with no answer, and anything Conroy only suggested that the owner did not agree to. Keep each fact short, specific and in the owner's own terms (keep names, prices, currencies and numbers exactly). Never invent anything.
@@ -349,7 +432,25 @@ function seedSampleLog() {
       ['conroy', "That's worth it if you use about two tubs a month. Ask them for the bulk price in writing, and check the heat protectant price too."],
     ]],
   ];
-  for (const [thread, ago, msgs] of conv) msgs.forEach(([role, text], i) => l.msgs.push({ businessId: 'sample', role, text: text + (role === 'owner' ? '' : ''), thread, at: at(ago, i * 2), sample: true }));
+  for (const [thread, ago, msgs] of conv) msgs.forEach(([role, text], i) => l.msgs.push({ businessId: 'sample', role, text, thread, at: at(ago, i * 2), sample: true }));
   writeLog();
 }
-if (typeof window !== 'undefined') addEventListener('storage', e => { if (e.key === KEY) { mem = null; emit({ type: 'sync' }); } if (e.key === LOG) { logMem = null; emit({ type: 'sync-log' }); } });
+/** One finished sample run for the salon, so "what I processed last" is not empty in the demo. */
+function seedSampleRuns() {
+  seedSample();
+  const R = readRuns();
+  if (!R.seeded) {
+    R.seeded = true;
+    const t0 = Date.now() - 864e5, iso = s => new Date(t0 + s * 1000).toISOString();
+    R.runs.push({ id: 'r-sample-1', businessId: 'sample', kind: 'chat', label: 'Answered "mi need a post fi tell people seh wi open Sunday" (sample)', status: 'done', sample: true,
+      startedAt: iso(0), endedAt: iso(9), steps: [
+        { stage: 'read', label: 'Read your message (in Patois)', detail: 'You want a post that says the salon is open on Sundays.', items: [], at: iso(0), endedAt: iso(1) },
+        { stage: 'recall', label: 'Looked through our past conversations', detail: 'Found 1 that matters.', items: [{ title: '21 Nov', text: 'Braids price: going to J$10,000 in January.' }], at: iso(1), endedAt: iso(2) },
+        { stage: 'brain', label: 'Checked what I remember', detail: 'Used 3 things.', items: [{ title: 'Sunday hours', text: 'Open Sundays 10am to 4pm. Closed Mondays.' }, { title: 'Silk press price', text: 'Silk press is J$4,500.' }, { title: 'Talk to me in Patois', text: 'Answer warmly, short and plain.' }], at: iso(2), endedAt: iso(3) },
+        { stage: 'write', label: 'Wrote the Sunday post', detail: 'A caption with your hours and a [YOUR PRICE] tag.', items: [], at: iso(3), endedAt: iso(8) },
+        { stage: 'learn', label: 'Saved 1 new thing', detail: '', items: [{ title: 'Post days', text: 'Post the Sunday promo on Thursday and Saturday.' }], at: iso(8), endedAt: iso(9) },
+      ] });
+    writeRuns();
+  }
+}
+if (typeof window !== 'undefined') addEventListener('storage', e => { if (e.key === KEY) { mem = null; emit({ type: 'sync' }); } if (e.key === LOG) { logMem = null; emit({ type: 'sync-log' }); } if (e.key === RUNS) { runsMem = null; actEmit({ type: 'sync' }); } });

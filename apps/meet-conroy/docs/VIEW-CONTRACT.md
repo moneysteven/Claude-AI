@@ -690,6 +690,14 @@ await brain.learnFrom({ businessId, userText, conroyText, source })   // → sav
 brain.exportMarkdown(ctx.biz.id, ctx.biz.name)   // for TXT / MD / PDF downloads
 document.addEventListener('mc:brain', e => e.detail)  // { type, id, businessId }
 
+// "What Conroy is processing" (CHANGES 10c): record each real step, show it live when the brain is tapped
+const g = brain.gather(ctx.biz.id, { query, thread })   // { facts, relevant, past, text } — text for the system prompt
+const run = brain.startRun({ businessId: ctx.biz.id, kind: 'chat', label })
+brain.step(run, { stage: 'read'|'recall'|'brain'|'think'|'write'|'learn', detail, items })   // brain.STAGES → label, icon
+brain.endRun(run, { status: 'done'|'error'|'cancelled' })
+brain.currentRun(ctx.biz.id) · brain.runs(ctx.biz.id, { max })   // the run in progress (or null) · newest first
+document.addEventListener('mc:brain-activity', e => e.detail)    // { type: 'start'|'step'|'end'|'sync', runId, businessId }
+
 // "Remove business" (CHANGES 9): never "Delete business"; ask keep everything / delete everything
 const undo = ctx.business.remove(id, { keep: true });   // Keep everything → ctx.business.archived(), bringBack(id)
 const undo2 = ctx.business.remove(id);                  // Delete everything → after the Undo window, the caller erases
@@ -699,5 +707,7 @@ ctx.business.eraseArchived(id)                          // a kept business, eras
 
 Ownership: the NEW Conroy's Brain screen `#brain` → home builder (`js/views/brain.js`, `css/views/brain.css`; the
 route, sidebar link and a stub exist; Smart Notes shows only the owner's notes, no memories). Chat learning, the
-"Saved to Conroy's Brain" chip and `contextFor` in the system prompt → conroy builder (`js/views/conroy.js`).
+"Saved to Conroy's Brain" chip and `contextFor` in the system prompt → conroy builder (`js/views/conroy.js`), plus the processing
+steps and the "What I'm processing" sheet when the brain is tapped mid-answer (CHANGES 10c). The "Right now / Last thing
+I processed" card on `#brain` → home builder.
 Account's keep/delete sheet and Kept businesses → account builder. Welcome's onboarding memories → welcome builder.
