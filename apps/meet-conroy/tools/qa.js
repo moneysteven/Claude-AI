@@ -32,7 +32,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'qa');
 const DL_DIR = path.join(OUT, 'downloads');
-const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'autopost', 'notes', 'purchases', 'store', 'health', 'account', 'my-data'];
+const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'autopost', 'notes', 'brain', 'purchases', 'store', 'health', 'account', 'my-data'];
 /** CHANGES 0.1: never in anything a person sees or hears */
 const BANNED_WORDS = /\bfree\b|\bno[- ]cost\b|\bfree of charge\b/i;
 const FORBIDDEN_HASH = /^(settings|sidebar|customize|upgrade|downloads|comment-)/;

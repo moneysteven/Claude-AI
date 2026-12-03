@@ -21,7 +21,7 @@ const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'content', 'strings.en.json');
 const args = process.argv.slice(2);
 const has = k => args.includes(`--${k}`);
-const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'autopost', 'notes', 'purchases', 'store', 'health', 'account', 'my-data'];
+const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'autopost', 'notes', 'brain', 'purchases', 'store', 'health', 'account', 'my-data'];
 const BIZ = ['sample', 'running', 'starting', 'exploring'];
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',

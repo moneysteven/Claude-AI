@@ -649,7 +649,7 @@ way" (an honest demo fallback). It never blocks the launch; Esc does not get pas
 | create | `js/views/create.js`, `css/views/create.css` |
 | documents | `js/downloads.js` (keep every existing export and its signature), `js/views/invoice.js`, `css/views/invoice.css`, `js/views/health.js`, `css/views/health.css` |
 | store | `js/views/store.js`, `css/views/store.css` (a stub is there), `js/views/purchases.js`, `css/views/purchases.css` |
-| home | `js/views/home.js`, `css/views/home.css`, `js/views/autopost.js`, `css/views/autopost.css`, `js/views/notes.js`, `css/views/notes.css` |
+| home | `js/views/home.js`, `css/views/home.css`, `js/views/autopost.js`, `css/views/autopost.css`, `js/views/notes.js`, `css/views/notes.css`, `js/views/brain.js`, `css/views/brain.css` (Conroy's Brain screen, CHANGES 10) |
 | conroy | `js/views/conroy.js`, `css/views/conroy.css`, `js/views/library.js`, `css/views/library.css` |
 
 **Frozen for builders (the lead's):** `index.html`, `js/app.js`, `js/ui.js`, `js/data.js`, `js/icons.js`, `js/orb.js`,
@@ -697,6 +697,7 @@ const undo2 = ctx.business.remove(id);                  // Delete everything →
 ctx.business.eraseArchived(id)                          // a kept business, erased for good (caller purges data too)
 ```
 
-Ownership: Smart Notes' Brain section → home builder (`js/views/notes.js`, `css/views/notes.css`). Chat learning, the
+Ownership: the NEW Conroy's Brain screen `#brain` → home builder (`js/views/brain.js`, `css/views/brain.css`; the
+route, sidebar link and a stub exist; Smart Notes shows only the owner's notes, no memories). Chat learning, the
 "Saved to Conroy's Brain" chip and `contextFor` in the system prompt → conroy builder (`js/views/conroy.js`).
 Account's keep/delete sheet and Kept businesses → account builder. Welcome's onboarding memories → welcome builder.

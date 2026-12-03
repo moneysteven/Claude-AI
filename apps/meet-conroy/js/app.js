@@ -29,6 +29,7 @@ export const ROUTES = {
   qr: { title: 'QR Codes', tab: 'tools', nav: 'tools', back: 'tools' },
   autopost: { title: 'Auto Post', tab: 'create', nav: 'autopost', back: 'create' },
   notes: { title: 'Smart Notes', tab: 'library', nav: 'notes', back: 'library' },
+  brain: { title: "Conroy's Brain", tab: 'conroy', nav: 'brain', back: 'conroy' },
   purchases: { title: 'Purchases', tab: 'library', nav: 'purchases', back: 'library' },
   store: { title: 'Storefront', tab: 'library', nav: 'store', back: 'library' },
   health: { title: 'Business health check', tab: 'home', nav: 'health', back: 'home' },
