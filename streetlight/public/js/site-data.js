@@ -88,27 +88,32 @@ window.SITE = {
   },
 
   // Specials for each night. 0 = Sunday ... 6 = Saturday.
+  // photo: a dish photo in assets/img, saved as <photo>-800.webp and <photo>-1600.webp
   week: [
     {
       dish: "Sunday oxtail",
+      photo: "oxtail",
       desc: "Oxtail braised overnight with butter beans, allspice and thyme. Rice and peas, fried sweet plantain.",
       price: 3900,
       night: "Acoustic sets on the terrace from 5pm"
     },
     {
       dish: "Ribeye night",
+      photo: "ribeye",
       desc: "Twelve ounces of 28-day dry-aged ribeye, hand-cut fries, bone marrow butter and a glass of house red.",
       price: 6500,
       night: "Quiz from 8pm, teams of up to six"
     },
     {
       dish: "Wings and Stripes",
+      photo: "wings",
       desc: "A dozen pimento-smoked jerk wings with tamarind glaze, and a bucket of five ice-cold Red Stripe.",
       price: 5200,
       night: "Two-for-one rum sours all night"
     },
     {
       dish: "Lobster night",
+      photo: "lobster",
       desc: "Grilled spiny lobster tail with garlic and pepper butter and roast breadfruit.",
       price: 5900,
       night: "Vinyl at the bar from 8pm",
@@ -117,23 +122,27 @@ window.SITE = {
       offSeason: {
         dish: "Jumbo shrimp night",
         desc: "Half a kilo of jumbo shrimp off the grill with garlic and pepper butter and roast breadfruit. Lobster is back in July.",
-        price: 4900
+        price: 4900,
+        photo: "shrimp"
       }
     },
     {
       dish: "Pork belly and jazz",
+      photo: "pork-belly",
       desc: "Pork belly smoked low over pimento wood for six hours, sorrel glaze, pineapple chutney.",
       price: 3800,
       night: "Live jazz trio from 8pm"
     },
     {
       dish: "Escovitch Friday",
+      photo: "snapper",
       desc: "Whole red snapper, fried or grilled, under pickled scotch bonnet, carrot and onion. Served with bammy.",
       price: 4900,
       night: "DJ on the terrace from 10pm"
     },
     {
       dish: "Mixed grill for two",
+      photo: "mixed-grill",
       desc: "Dry-aged ribeye, half a jerk chicken and smoked pork belly, with two sides and two house sauces.",
       price: 9800,
       night: "DJ on the terrace from 10pm"

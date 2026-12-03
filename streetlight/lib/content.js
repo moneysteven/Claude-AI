@@ -20,6 +20,8 @@ const time = (v) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v)) ? String(v) : n
 const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : null);
 const months = (a) => (Array.isArray(a) ? [...new Set(a.map(Number).filter((m) => m >= 1 && m <= 12))] : []);
 const list = (a, max, fn) => (Array.isArray(a) ? a.slice(0, max).map(fn).filter(Boolean) : []);
+// A dish photo's name in public/assets/img, such as "oxtail".
+const photo = (v) => (/^[a-z0-9-]{1,40}$/.test(String(v || "")) ? String(v) : "");
 const url = (v) => {
   const s = str(v, 300);
   return /^https:\/\/[^\s<>"']+$/i.test(s) ? s : "";
@@ -74,11 +76,11 @@ const sanitizers = {
     if (!Array.isArray(v) || v.length !== 7) return { error: "Specials need exactly seven nights." };
     const value = v.map((d) => {
       d = isObj(d) ? d : {};
-      const out = { dish: str(d.dish, 80), desc: str(d.desc, 240), price: num(d.price), night: str(d.night, 120) };
+      const out = { dish: str(d.dish, 80), desc: str(d.desc, 240), price: num(d.price), night: str(d.night, 120), photo: photo(d.photo) };
       const season = months(d.season);
       if (season.length && season.length < 12 && isObj(d.offSeason)) {
         out.season = season;
-        out.offSeason = { dish: str(d.offSeason.dish, 80), desc: str(d.offSeason.desc, 240), price: num(d.offSeason.price) };
+        out.offSeason = { dish: str(d.offSeason.dish, 80), desc: str(d.offSeason.desc, 240), price: num(d.offSeason.price), photo: photo(d.offSeason.photo) };
       }
       return out;
     });

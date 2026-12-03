@@ -239,6 +239,25 @@
     return '<div class="row"><label class="grow" for="' + id + '"><div class="t">' + label + "</div>" + (sub ? '<div class="s">' + sub + "</div>" : "") + "</label>" +
       '<span class="switch"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + "><span></span></span></div>";
   }
+  /* ---------- Dish photos, from public/assets/img/<name>-800.webp ---------- */
+  var PHOTOS = [
+    ["oxtail", "Braised oxtail"], ["ribeye", "Ribeye"], ["wings", "Wings"], ["lobster", "Lobster"], ["shrimp", "Shrimp"],
+    ["pork-belly", "Smoked pork"], ["snapper", "Whole fish"], ["mixed-grill", "Mixed grill"], ["grill", "Jerk chicken"],
+    ["ribs", "Ribs"], ["steak", "Steak"]
+  ];
+  var thumb = function (p) {
+    return p ? '<img class="thumb" src="/assets/img/' + esc(p) + '-800.webp" alt="" loading="lazy" decoding="async">' : '<span class="thumb none"></span>';
+  };
+  function photoPicker(name, current) {
+    current = current || "";
+    var opts = [["", "No photo"]].concat(PHOTOS);
+    if (current && !PHOTOS.some(function (p) { return p[0] === current; })) opts.push([current, current]);
+    return '<div class="row photo-pick" role="radiogroup" aria-label="Photo">' + opts.map(function (p) {
+      return '<label class="pp"><input type="radio" name="' + name + '" value="' + esc(p[0]) + '"' + (current === p[0] ? " checked" : "") + ">" +
+        thumb(p[0]) + "<span>" + esc(p[1]) + "</span></label>";
+    }).join("") + "</div>";
+  }
+
   var addRow = function (label, act) { return '<div class="row tap add-row" role="button" tabindex="0" data-act="' + act + '">' + icon("plus") + label + "</div>"; };
 
   /* ---------- Bookings helpers ---------- */
@@ -411,7 +430,7 @@
       group("This week", [1, 2, 3, 4, 5, 6, 0].map(function (d) {
         var sp = C.week[d] || {};
         return '<div class="row tap" role="button" tabindex="0" data-act="edit-special" data-day="' + d + '">' +
-          '<div class="time">' + H.SHORT[d] + (d === sd.wd ? "<small>Tonight</small>" : "") + "</div>" +
+          '<div class="time">' + H.SHORT[d] + (d === sd.wd ? "<small>Tonight</small>" : "") + "</div>" + thumb(sp.photo) +
           '<div class="grow"><div class="t">' + esc(sp.dish || "Not set") + '</div><div class="s">' + esc(sp.night || sp.desc || "") + "</div></div>" +
           '<span class="v">' + (sp.price ? money(sp.price) : "") + '</span><span class="chev"></span></div>';
       }).join(""), { foot: "Specials show on the website as seven cards, starting with tonight." }) +
@@ -615,10 +634,17 @@
         frow("Price (JMD)", '<input class="inp-r" id="sp-price" inputmode="numeric" value="' + esc(sp.price || "") + '">') +
         frow("Description", '<textarea class="inp-r" id="sp-desc" maxlength="240" rows="3">' + esc(sp.desc) + "</textarea>") +
         frow("After dark", '<input class="inp-r" id="sp-night" value="' + esc(sp.night) + '" maxlength="120" placeholder="Live music, DJ, quiz">')) +
+        group("Photo", photoPicker("sp-photo", sp.photo), { foot: "Shown at the top of the night’s card on the website." }) +
         (off ? group("Out of season", frow("Dish", '<input class="inp-r" id="sp-off-dish" value="' + esc(off.dish) + '" maxlength="80">') +
           frow("Price (JMD)", '<input class="inp-r" id="sp-off-price" inputmode="numeric" value="' + esc(off.price || "") + '">') +
-          frow("Description", '<textarea class="inp-r" id="sp-off-desc" maxlength="240" rows="3">' + esc(off.desc) + "</textarea>"),
+          frow("Description", '<textarea class="inp-r" id="sp-off-desc" maxlength="240" rows="3">' + esc(off.desc) + "</textarea>") +
+          photoPicker("sp-off-photo", off.photo),
           { foot: "Shown instead in " + outMonths.join(", ") + "." }) : "")
+    });
+    // Bring the chosen photo into view in each picker.
+    $$(".photo-pick", dlg).forEach(function (row) {
+      var on = $("input:checked", row);
+      if (on) row.scrollLeft = Math.max(0, on.parentNode.offsetLeft - 16); // .row is the offset parent
     });
   }
 
@@ -715,12 +741,14 @@
     "edit-special": function (el) { openSpecial(+el.getAttribute("data-day")); },
     "special-done": function () {
       var d = sheetCtx.d, sp = C.week[d] = C.week[d] || {};
+      var pick = function (n) { var r = $('input[name="' + n + '"]:checked', dlg); return r ? r.value : ""; };
       sp.dish = $("#sp-dish", dlg).value.trim();
+      sp.photo = pick("sp-photo");
       sp.price = num($("#sp-price", dlg).value);
       sp.desc = $("#sp-desc", dlg).value.trim();
       sp.night = $("#sp-night", dlg).value.trim();
       if (sp.offSeason && $("#sp-off-dish", dlg)) {
-        sp.offSeason = { dish: $("#sp-off-dish", dlg).value.trim(), price: num($("#sp-off-price", dlg).value), desc: $("#sp-off-desc", dlg).value.trim() };
+        sp.offSeason = { dish: $("#sp-off-dish", dlg).value.trim(), price: num($("#sp-off-price", dlg).value), desc: $("#sp-off-desc", dlg).value.trim(), photo: pick("sp-off-photo") };
       }
       save("week"); closeSheet(); render(); toast(H.DAYS[d] + "’s special saved.");
     },

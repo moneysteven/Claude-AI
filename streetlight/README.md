@@ -67,7 +67,7 @@ The `public/` folder also works as a plain static site, on any host that serves 
 From 1 December to 6 January the site switches to its Christmas look on its own:
 
 - The lights strung across the top change from warm white to red, white and green.
-- The lamps wear wreaths, and snow falls in the lamplight.
+- Snow falls through the night sky above the headline, and melts before it reaches the food.
 - A Christmas section appears with a countdown and a card for each date. Seasonal dishes such as the sorrel-glazed ham appear on the menu.
 
 In the dashboard, under Specials, set it to Auto, On or Off, and edit the heading, text and dates.
@@ -78,7 +78,27 @@ Hours, closed dates, booking times and "open now" are all worked out in the rest
 
 The photos in `public/assets/img` are stock placeholders from Unsplash. Replace them with photos of the real food and room before launch. Keep the file names, or update them in `public/index.html`.
 
-Each photo needs two sizes: `-1600.webp` and `-800.webp`.
+Each photo needs two sizes: `-1600.webp` and `-800.webp`. The grill photo at the top of the page also has a `-2400.webp` for large screens.
+
+### Dish photos
+
+Each night's special shows a photo of the dish at the top of its card. In the dashboard, open Specials, tap a night, and pick its photo. A dish that is only served in season, such as lobster, can have a different photo for the rest of the year.
+
+Dish photos are cropped to 16:10, at 1600 × 1000 and 800 × 500. To add a new one, save both sizes as `<name>-1600.webp` and `<name>-800.webp`, using lowercase letters, numbers and hyphens. Then add it to `PHOTOS` near the top of `public/admin/admin.js` so it shows in the picker.
+
+| File | Shows | Unsplash photo |
+| --- | --- | --- |
+| grill | Jerk chicken on the grill, at the top of the page and in the share image | photo-1592011432621-f7f576f44484 |
+| oxtail | Braised meat, standing in for oxtail | photo-1612871689353-cccf581d667b |
+| ribeye | Ribeye with fries in a skillet | photo-1615937657715-bc7b4b7962c1 |
+| wings | Glazed wings | photo-1527477396000-e27163b481c2 |
+| lobster | Lobster | photo-1590759668628-05b0fc34bb70 |
+| shrimp | Garlic shrimp | photo-1625943553852-781c6dd46faa |
+| pork-belly | Sliced smoked meat, standing in for pork belly | photo-1594041680534-e8c8cdebd659 |
+| snapper | Whole fish | photo-1611171711912-e3f6b536f532 |
+| mixed-grill | Mixed grill platter | photo-1555939594-58d7cb561ad1 |
+
+### Other photos
 
 | File | Unsplash photo |
 | --- | --- |
@@ -96,7 +116,7 @@ Each photo needs two sizes: `-1600.webp` and `-800.webp`.
 
 To find a photo, open `https://images.unsplash.com/<id>`, where `<id>` is the value in the table.
 
-`public/assets/og.jpg` is the picture shown when the site link is shared, at 1200 × 630.
+`public/assets/og.jpg` is the picture shown when the site link is shared, at 1200 × 630. It is cut from the grill photo.
 
 ## What's where
 
@@ -107,7 +127,7 @@ lib/store.js         Saves to data/*.json
 lib/notify.js        Optional booking emails
 public/index.html    The website
 public/css/style.css
-public/js/main.js    Website behaviour: the lamp, rain, menu tabs, booking
+public/js/main.js    Website behaviour: the hero, embers, menu tabs, booking
 public/js/hours.js   Opening-hours logic shared by the website, server and dashboard
 public/js/site-data.js   Starting content
 public/admin/        The dashboard

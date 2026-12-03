@@ -183,6 +183,17 @@ select.inp { padding-right: 30px; -webkit-appearance: none; appearance: none; ba
 .frow .inp-r:focus { outline: none; color: var(--ink); }
 .frow textarea.inp-r { height: auto; min-height: 44px; padding-top: 6px; resize: vertical; text-align: left; }
 .frow .end { justify-self: end; }
+/* Dish photos */
+.row .thumb { width: 44px; height: 44px; flex: none; border-radius: 8px; object-fit: cover; background: var(--seg); }
+.thumb.none { display: block; background: none; border: 1.5px dashed var(--field-b); }
+.photo-pick { align-items: flex-start; gap: 10px; padding-block: 14px; overflow-x: auto; scrollbar-width: none; }
+.photo-pick::-webkit-scrollbar { display: none; }
+.pp { position: relative; flex: none; display: grid; justify-items: center; gap: 6px; width: 96px; font-size: 12px; line-height: 1.25; color: var(--grey); text-align: center; cursor: pointer; }
+.pp input { position: absolute; opacity: 0; pointer-events: none; }
+.pp .thumb { width: 96px; height: 64px; border-radius: 10px; transition: box-shadow .2s; }
+.pp input:checked + .thumb { box-shadow: 0 0 0 2.5px var(--card), 0 0 0 4.5px var(--orange); }
+.pp input:checked ~ span { color: var(--ink); font-weight: 600; }
+.pp input:focus-visible + .thumb { outline: 2px solid var(--orange); outline-offset: 5px; }
 .empty { padding: 28px 16px; text-align: center; color: var(--grey); }
 .empty strong { display: block; color: var(--ink); font-size: 15px; font-weight: 600; margin-bottom: 2px; }
 .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }

@@ -136,76 +136,116 @@
     requestAnimationFrame(function () { queued = false; var y = window.scrollY; scrollFns.forEach(function (f) { f(y); }); });
   }, { passive: true });
 
-  /* ---------- The lamp ---------- */
-  var METAL =
-    '<g fill="url(#sl-metal)">' +
-    '<circle cx="60" cy="9" r="5"/><rect x="58" y="12" width="4" height="13"/>' +
-    '<path d="M22 62C30 40 46 27 60 23C74 27 90 40 98 62Z"/>' +
-    '<rect x="18" y="59" width="84" height="8" rx="2"/>' +
-    '<path d="M36 129H84L76 142H44Z"/><path d="M51 142H69L64 157H56Z"/>' +
-    '<rect x="53" y="156" width="14" height="24"/><ellipse cx="60" cy="181" rx="11" ry="4"/>' +
-    '<rect x="11" y="204" width="98" height="5" rx="2.5"/><circle cx="11" cy="206.5" r="4.5"/><circle cx="109" cy="206.5" r="4.5"/>' +
-    '<path d="M55 183H65L69 498H51Z"/><rect x="50" y="222" width="20" height="6" rx="2"/><rect x="47" y="484" width="26" height="9" rx="2"/>' +
-    '<path d="M50 493C49 530 39 556 30 578H90C81 556 71 530 70 493Z"/>' +
-    '<rect x="24" y="577" width="72" height="10" rx="1.5"/><rect x="19" y="586" width="82" height="14" rx="1.5"/>' +
-    "</g>";
-  var LAMP =
-    '<svg class="lamp" viewBox="0 0 120 600" aria-hidden="true" focusable="false">' + METAL +
-    '<path d="M26 67H94L80 129H40Z" fill="url(#sl-glass-off)"/>' +
-    '<path class="glass-lit" d="M26 67H94L80 129H40Z" fill="url(#sl-glass-lit)"/>' +
-    '<path d="M26 67L40 129M94 67L80 129M49 67L53 129M71 67L67 129" stroke="#050505" stroke-width="2.4" fill="none"/>' +
-    '<g class="wash"><path d="M38 129.5H82M20 67.5H100M14 204.5H106" stroke="#FFC07A" stroke-width="1.2" fill="none"/>' +
-    '<path d="M55 183H65L69 498H51Z" fill="url(#sl-wash)"/></g></svg>';
-
-  // At Christmas the post wears a wreath, hung from the collar on a red ribbon.
-  // It sits in the lamp's "wash" layer, so it only shows once the lamp is lit.
-  var LAMP_XMAS = FESTIVE ? LAMP.replace("</svg>",
-    '<g class="wash"><path d="M60 227V246" stroke="#A50E25" stroke-width="2.4"/>' +
-    wreathSVG({ cx: 60, cy: 263, r: 15.5, w: 8.5, n: 150, seed: 5, berries: 7 }) + "</g></svg>") : LAMP;
-
-  function lampHTML(opts) {
-    opts = opts || {};
-    return '<span class="light ambient"></span><span class="light cone"></span><span class="light halo"></span>' +
-      (opts.ground ? '<span class="light pool"></span><span class="light streak"></span>' : "") +
-      LAMP_XMAS + (opts.reflect ? '<div class="reflection">' + LAMP_XMAS + "</div>" : "");
-  }
-
-  function light(post, on, quick) {
-    if (!post) return;
-    if (on) {
-      if (post.classList.contains("on")) return;
-      post.classList.toggle("quick", !!quick);
-      post.classList.add("on");
-    } else {
-      post.classList.remove("on", "blink");
+  /* ---------- Sparks off the coals (and snow at Christmas) ---------- */
+  // Embers rise from a band near the bottom of the canvas. With o.snow, flakes drift down
+  // from the top and melt as they near the fire. Runs only while `host` is on screen.
+  function fireField(cv, host, o) {
+    if (!cv || !cv.getContext || reduce) return null;
+    var ctx = cv.getContext("2d"), W = 0, Hh = 0, sp = [], fl = [], raf = 0, running = false, last = 0, armed = false, seen = false;
+    var X0 = o.xs ? o.xs[0] : 0.12, X1 = o.xs ? o.xs[1] : 0.88, B0 = o.band ? o.band[0] : 1, B1 = o.band ? o.band[1] : 1.02;
+    var melt = o.melt || 0.6;
+    function spark(init) {
+      var y0 = Hh * (B0 + Math.random() * (B1 - B0));
+      return {
+        x: W * (X0 + Math.random() * (X1 - X0)), y: init ? y0 - Math.random() * Hh * 0.5 : y0,
+        v: 16 + Math.random() * 46, r: 0.9 + Math.random() * 1.9, life: init ? Math.random() * 2 : 0,
+        max: 2.4 + Math.random() * 3.6, ph: Math.random() * 6.283, f: 1 + Math.random() * 2.6
+      };
     }
+    function flake(init) {
+      var z = 0.35 + Math.random() * 0.65;
+      return {
+        x: Math.random() * W, y: init ? Math.random() * Hh * melt : -8 - Math.random() * 60,
+        z: z, v: 14 + 30 * z, r: 0.6 + 1.8 * z * z, ph: Math.random() * 6.283, sw: 0.5 + Math.random() * 1.1
+      };
+    }
+    function size() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = cv.clientWidth; Hh = cv.clientHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = typeof o.n === "function" ? o.n(W, Hh) : (o.n || 60);
+      sp = []; for (var i = 0; i < n; i++) sp.push(spark(true));
+      fl = [];
+      if (o.snow) for (var j = 0, m = Math.round(Math.max(40, Math.min(140, (W * Hh * melt) / 9000))); j < m; j++) fl.push(flake(true));
+    }
+    function frame(t) {
+      raf = requestAnimationFrame(frame);
+      var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016), tt = t / 1000; last = t;
+      ctx.clearRect(0, 0, W, Hh);
+      if (fl.length) {
+        ctx.globalCompositeOperation = "source-over";
+        var my = Hh * melt;
+        for (var j = 0; j < fl.length; j++) {
+          var f = fl[j];
+          f.y += f.v * dt; f.x += Math.sin(tt * f.sw + f.ph) * 16 * f.z * dt;
+          if (f.y > my) { fl[j] = flake(false); continue; }
+          var k = f.y / my, warm = Math.max(0, k - 0.45) / 0.55;
+          var a = (0.22 + 0.55 * f.z) * Math.min(1, Math.max(0, f.y) / 60) * Math.min(1, (1 - k) / 0.35);
+          if (a < 0.01) continue;
+          ctx.fillStyle = "rgba(255," + (245 - warm * 40 | 0) + "," + (240 - warm * 100 | 0) + "," + a.toFixed(3) + ")";
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+        }
+      }
+      ctx.globalCompositeOperation = "lighter";
+      for (var i = 0; i < sp.length; i++) {
+        var p = sp[i];
+        p.life += dt; p.y -= p.v * dt; p.x += Math.sin(p.life * p.f + p.ph) * 14 * dt;
+        var q = p.life / p.max;
+        if (q >= 1 || p.y < -10) { sp[i] = spark(false); continue; }
+        var al = Math.sin(Math.PI * q) * (0.6 + 0.4 * Math.sin(p.life * 13 + p.ph));
+        var g = 170 - 120 * q | 0, b = 60 - 50 * q | 0;
+        ctx.fillStyle = "rgba(255," + g + "," + b + "," + (al * 0.24).toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4.5, 0, 6.283); ctx.fill();
+        ctx.fillStyle = "rgba(255," + (g + 60) + "," + (b + 60) + "," + al.toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+      }
+    }
+    function play() {
+      if (running || !armed || !seen || document.visibilityState !== "visible") return;
+      if (!W) size();
+      running = true; last = 0; raf = requestAnimationFrame(frame);
+    }
+    function stop() { running = false; cancelAnimationFrame(raf); }
+    new IntersectionObserver(function (es) { seen = es[0].isIntersecting; seen ? play() : stop(); }).observe(host);
+    document.addEventListener("visibilitychange", function () { document.visibilityState === "visible" ? play() : stop(); });
+    var queuedSize = false;
+    window.addEventListener("resize", function () {
+      if (!W || queuedSize) return; queuedSize = true;
+      requestAnimationFrame(function () { queuedSize = false; size(); });
+    });
+    return { start: function () { armed = true; play(); } };
   }
 
-  /* ---------- Hero ---------- */
-  var startRain = function () {};
+  /* ---------- Hero: the grill, lit like a product ---------- */
+  // The light flickers on over the food, the way a streetlight does, then sparks start to rise.
   safe("hero", function () {
-    var hero = $(".hero"), post = $(".post-main"), copy = $(".hero-copy");
-    post.innerHTML = lampHTML({ ground: true, reflect: true });
+    var hero = $(".hero"), copy = $(".hero-copy"), shot = $(".hero-shot"), plate = $(".hero-plate"), img = $("img", plate);
     var lights = festoon($("#hero-festoon"));
+    var fire = fireField($(".sparks", shot), shot, {
+      n: function (w) { return Math.round(Math.max(24, Math.min(90, w / 16))); },
+      band: [0.6, 0.96], xs: [0.16, 0.86]
+    });
+    // At Christmas, snow falls through the night sky above the headline and melts
+    // behind the photo, so it never lands on the food.
+    var snow = null;
+    if (FESTIVE && !reduce) {
+      var sky = document.createElement("canvas");
+      sky.className = "hero-sky"; sky.setAttribute("aria-hidden", "true");
+      hero.insertBefore(sky, hero.firstChild);
+      snow = fireField(sky, hero, { n: 0, snow: true, melt: 1 });
+    }
 
     var go = function () {
       hero.classList.add("ready");
-      setTimeout(function () { light(post, true); hero.classList.add("lit"); }, reduce ? 0 : 950);
-      setTimeout(function () { if (lights) lights.on(); }, reduce ? 0 : 1900);
-      if (!reduce) setTimeout(function () { startRain(); }, 1500);
+      setTimeout(function () { hero.classList.add("lit"); }, reduce ? 0 : 650);
+      setTimeout(function () { if (lights) lights.on(); }, reduce ? 0 : 1700);
+      if (fire) setTimeout(fire.start, 1500);
+      if (snow) setTimeout(snow.start, 1900);
     };
     var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-    Promise.race([fontsReady, new Promise(function (r) { setTimeout(r, 900); })]).then(go);
-
-    // Now and then the lamp stutters, the way old sodium lamps do.
-    if (!reduce) (function loop() {
-      setTimeout(function () {
-        if (document.visibilityState === "visible" && post.classList.contains("on")) {
-          post.classList.remove("blink"); void post.offsetWidth; post.classList.add("blink");
-        }
-        loop();
-      }, 9000 + Math.random() * 10000);
-    })();
+    var imgReady = img && img.decode ? img.decode().catch(function () {}) : Promise.resolve();
+    Promise.race([Promise.all([fontsReady, imgReady]), new Promise(function (r) { setTimeout(r, 2200); })]).then(go);
 
     onScroll(function (y) {
       if (reduce) return;
@@ -213,121 +253,8 @@
       if (y > h) return;
       copy.style.transform = "translate3d(0," + (y * 0.32).toFixed(1) + "px,0)";
       copy.style.opacity = String(Math.max(0, 1 - y / (h * 0.42)).toFixed(3));
+      plate.style.transform = "translate3d(0," + (y * 0.08).toFixed(1) + "px,0)";
     });
-  });
-
-  /* ---------- Drizzle (snow at Christmas), visible only inside the light ---------- */
-  safe("rain", function () {
-    var scene = $(".scene"), cv = $(".rain"), post = $(".post-main");
-    if (!cv || !cv.getContext || reduce) return;
-    var ctx = cv.getContext("2d");
-    var W = 0, Hh = 0, apex, glass, groundY, haloR, drops = [], splashes = [];
-    var running = false, visible = true, raf = 0, last = 0, level = 0, wind = -0.16, windTarget = -0.16;
-    var TAN = Math.tan(26 * Math.PI / 180);
-
-    function geom() {
-      var sr = scene.getBoundingClientRect(), pr = post.getBoundingClientRect();
-      apex = { x: pr.left - sr.left + pr.width / 2, y: pr.top - sr.top + pr.height * 0.216 };
-      glass = { x: apex.x, y: pr.top - sr.top + pr.height * 0.163 };
-      groundY = pr.bottom - sr.top;
-      haloR = pr.width * 2.4;
-    }
-    var SNOW = FESTIVE;
-    function spawn(init) {
-      var z = 0.35 + Math.random() * 0.65;
-      return {
-        x: Math.random() * (W + 240) - 120,
-        y: init ? Math.random() * Hh : -30 - Math.random() * Hh * (SNOW ? 0.1 : 0.4),
-        z: z, len: 8 + 16 * z, v: SNOW ? 22 + 50 * z : 560 + 640 * z,
-        r: 0.6 + 2.3 * z * z, ph: Math.random() * 6.283, sw: 0.5 + Math.random() * 1.1,
-        land: groundY + (Hh - groundY) * Math.pow(Math.random(), 1.6)
-      };
-    }
-    function size() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = scene.clientWidth; Hh = scene.clientHeight;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      geom();
-      var n = Math.round(SNOW ? Math.min(320, (W * Hh) / 4200) : Math.min(240, (W * Hh) / 7000));
-      drops = []; for (var i = 0; i < n; i++) drops.push(spawn(true));
-    }
-    function lightAt(x, y) {
-      var i = 0;
-      if (y > apex.y) {
-        var hw = (y - apex.y) * TAN + 8, dx = Math.abs(x - apex.x) / hw;
-        if (dx < 1) i = Math.pow(1 - dx, 0.85) * (1 - Math.min(1, (y - apex.y) / (Hh - apex.y)) * 0.4);
-      }
-      var d = Math.hypot(x - glass.x, y - glass.y);
-      if (d < haloR) i = Math.max(i, (1 - d / haloR) * 1.15);
-      return Math.min(1, i) * level;
-    }
-    function frame(t) {
-      raf = requestAnimationFrame(frame);
-      var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
-      level = Math.min(1, level + dt * 0.8);
-      wind += (windTarget - wind) * 0.02;
-      ctx.clearRect(0, 0, W, Hh);
-      if (SNOW) { snowFrame(t, dt); return; }
-      ctx.lineCap = "round";
-      for (var i = 0; i < drops.length; i++) {
-        var d = drops[i];
-        d.y += d.v * dt; d.x += d.v * dt * wind;
-        if (d.y >= d.land) {
-          var li0 = lightAt(d.x, d.land);
-          if (li0 > 0.12 && splashes.length < 90) splashes.push({ x: d.x, y: d.land, r: 0, a: li0 * 0.7, z: d.z });
-          drops[i] = spawn(false); continue;
-        }
-        var li = lightAt(d.x, d.y);
-        var a = (0.035 + li * 0.62 * d.z) * Math.min(1, Math.max(0, (d.y - 20) / 140));
-        ctx.strokeStyle = li > 0.04
-          ? "rgba(255," + (196 + li * 40 | 0) + "," + (128 + li * 70 | 0) + "," + a.toFixed(3) + ")"
-          : "rgba(235,235,245," + a.toFixed(3) + ")";
-        ctx.lineWidth = 0.6 + d.z * 0.8;
-        ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.len * wind, d.y - d.len); ctx.stroke();
-      }
-      for (var j = splashes.length - 1; j >= 0; j--) {
-        var s = splashes[j];
-        s.r += dt * 26 * (0.6 + s.z); s.a -= dt * 1.7;
-        if (s.a <= 0) { splashes.splice(j, 1); continue; }
-        ctx.strokeStyle = "rgba(255,206,150," + s.a.toFixed(3) + ")";
-        ctx.lineWidth = 0.8;
-        ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r * 1.7 * s.z, s.r * 0.38 * s.z, 0, 0, Math.PI * 2); ctx.stroke();
-      }
-    }
-    // Slow flakes that drift on the breeze, catch the lamp and melt on the wet street.
-    function snowFrame(t, dt) {
-      var tt = t / 1000;
-      for (var i = 0; i < drops.length; i++) {
-        var d = drops[i];
-        d.y += d.v * dt;
-        d.x += (Math.sin(tt * d.sw + d.ph) * 18 * d.z + wind * 110 * d.z) * dt;
-        if (d.y >= d.land) { drops[i] = spawn(false); continue; }
-        var li = lightAt(d.x, d.y);
-        var a = (0.05 + li * 0.9 * (0.35 + 0.65 * d.z)) * Math.min(1, Math.max(0, (d.y - 10) / 120)) * Math.min(1, (d.land - d.y) / 26);
-        if (a < 0.01) continue;
-        ctx.fillStyle = li > 0.04
-          ? "rgba(255," + (226 + li * 22 | 0) + "," + (190 + li * 50 | 0) + "," + a.toFixed(3) + ")"
-          : "rgba(235,235,245," + a.toFixed(3) + ")";
-        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.283); ctx.fill();
-      }
-    }
-    function play() { if (!running && visible && document.visibilityState === "visible") { running = true; last = 0; raf = requestAnimationFrame(frame); } }
-    function stop() { running = false; cancelAnimationFrame(raf); }
-
-    startRain = function () { size(); play(); };
-    var sizeQueued = false;
-    var ro = new ResizeObserver(function () {
-      if (sizeQueued) return; sizeQueued = true;
-      requestAnimationFrame(function () { sizeQueued = false; if (W) size(); });
-    });
-    ro.observe(scene);
-    var heroWatch = new IntersectionObserver(function (es) { visible = es[0].isIntersecting; visible ? (W && play()) : stop(); });
-    heroWatch.observe(scene);
-    document.addEventListener("visibilitychange", function () { document.visibilityState === "visible" ? (W && play()) : stop(); });
-    scene.parentNode.addEventListener("pointermove", function (e) {
-      windTarget = -0.16 + (e.clientX / window.innerWidth - 0.5) * 0.28;
-    }, { passive: true });
   });
 
   /* ---------- Opening status, notice, contact details ---------- */
@@ -384,9 +311,16 @@
     var sp = (S.week || [])[wd] || {};
     var month = Number(String(dateStr).split("-")[1]);
     if (sp.offSeason && !H.inSeason(sp, month)) {
-      return { dish: sp.offSeason.dish, desc: sp.offSeason.desc, price: sp.offSeason.price, night: sp.night };
+      return { dish: sp.offSeason.dish, desc: sp.offSeason.desc, price: sp.offSeason.price, night: sp.night, photo: sp.offSeason.photo };
     }
     return sp;
+  }
+
+  // Dish photos live in assets/img as <name>-800.webp and <name>-1600.webp.
+  function dishPhoto(name) {
+    if (!/^[a-z0-9-]{1,40}$/.test(name || "")) return "";
+    var p = "assets/img/" + name;
+    return '<div class="card-shot"><img src="' + p + '-800.webp" srcset="' + p + "-800.webp 800w, " + p + '-1600.webp 1600w" sizes="360px" width="800" height="500" alt="" loading="lazy" decoding="async"></div>';
   }
 
   safe("week", function () {
@@ -397,8 +331,8 @@
       var closed = H.closedOn(S, ds) || !H.windowFor(S.hours, wd);
       var label = i === 0 ? "Tonight" : i === 1 ? "Tomorrow" : "";
       var golden = !closed && (g.days || []).indexOf(wd) !== -1;
-      html += '<li class="card' + (closed ? " closed" : "") + '" data-date="' + ds + '" style="--i:' + i + '">' +
-        '<div class="card-lamp" aria-hidden="true"><div class="post' + (i === 0 && !closed ? " on" : "") + '">' + lampHTML() + "</div></div>" +
+      html += '<li class="card' + (closed ? " closed" : i === 0 ? " tonight" : "") + '" data-date="' + ds + '" style="--i:' + i + '">' +
+        dishPhoto(sp.photo) +
         '<p class="card-day">' + (label ? '<span class="badge' + (i ? " badge-quiet" : "") + '">' + label + "</span>" : "") + H.DAYS[wd] + "</p>" +
         (closed
           ? "<h3>Closed</h3><p class=\"card-desc\">" + esc((H.closedOn(S, ds) || {}).note || "We’re closed this day.") + " See you the next night.</p>"
@@ -412,16 +346,6 @@
         "</div></li>";
     }
     list.innerHTML = html;
-
-    // Hovering a night lights its lamp.
-    $$(".card", list).forEach(function (card, i) {
-      var post = $(".post", card);
-      if (card.classList.contains("closed") || i === 0) return;
-      card.addEventListener("pointerenter", function () { light(post, true, true); });
-      card.addEventListener("pointerleave", function () { light(post, false); });
-      card.addEventListener("focusin", function () { light(post, true, true); });
-      card.addEventListener("focusout", function () { light(post, false); });
-    });
 
     var rail = $(".carousel"), prev = $("#week-prev"), next = $("#week-next");
     var step = function () { var c = $(".card", list); return c ? c.offsetWidth + 20 : 300; };
@@ -851,7 +775,7 @@
   /* ---------- Reveal on scroll ---------- */
   /* ---------- Photos fade in once loaded; the bar firms up after the hero ---------- */
   safe("images", function () {
-    var imgs = $$(".tile-photo img, .bar-hero img, .events-photo img");
+    var imgs = $$(".tile-photo img, .bar-hero img, .events-photo img, .card-shot img");
     imgs.forEach(function (img) {
       var done = function () { img.classList.add("loaded"); };
       if (img.complete && img.naturalWidth) done();
@@ -889,48 +813,8 @@
   /* ---------- Embers rising off the grill ---------- */
   safe("embers", function () {
     var cv = $(".embers");
-    if (!cv || !cv.getContext || reduce) return;
-    var ctx = cv.getContext("2d"), fig = cv.parentNode, W = 0, Hh = 0, ps = [], raf = 0, running = false, last = 0;
-    function spawn(init) {
-      return {
-        x: W * (0.12 + Math.random() * 0.76), y: init ? Hh * (0.3 + Math.random() * 0.7) : Hh + 8,
-        v: 16 + Math.random() * 46, r: 0.9 + Math.random() * 1.9, life: init ? Math.random() * 2 : 0,
-        max: 2.4 + Math.random() * 3.6, ph: Math.random() * 6.283, f: 1 + Math.random() * 2.6
-      };
-    }
-    function size() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = fig.clientWidth; Hh = fig.clientHeight;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ps = []; for (var i = 0; i < 60; i++) ps.push(spawn(true));
-    }
-    function frame(t) {
-      raf = requestAnimationFrame(frame);
-      var dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
-      ctx.clearRect(0, 0, W, Hh);
-      ctx.globalCompositeOperation = "lighter";
-      for (var i = 0; i < ps.length; i++) {
-        var p = ps[i];
-        p.life += dt; p.y -= p.v * dt; p.x += Math.sin(p.life * p.f + p.ph) * 14 * dt;
-        var k = p.life / p.max;
-        if (k >= 1 || p.y < -10) { ps[i] = spawn(false); continue; }
-        var a = Math.sin(Math.PI * k) * (0.6 + 0.4 * Math.sin(p.life * 13 + p.ph));
-        var g = 170 - 120 * k | 0, b = 60 - 50 * k | 0;
-        ctx.fillStyle = "rgba(255," + g + "," + b + "," + (a * 0.24).toFixed(3) + ")";
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4.5, 0, 6.283); ctx.fill();
-        ctx.fillStyle = "rgba(255," + (g + 60) + "," + (b + 60) + "," + a.toFixed(3) + ")";
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
-      }
-    }
-    var io = new IntersectionObserver(function (es) {
-      if (es[0].isIntersecting && document.visibilityState === "visible") {
-        if (!W) size();
-        if (!running) { running = true; last = 0; raf = requestAnimationFrame(frame); }
-      } else { running = false; cancelAnimationFrame(raf); }
-    });
-    io.observe(fig);
-    window.addEventListener("resize", function () { if (W) size(); });
+    var f = cv && fireField(cv, cv.parentNode, { n: 60 });
+    if (f) f.start();
   });
 
   /* ---------- On dark sections, a warm light follows the pointer ---------- */
