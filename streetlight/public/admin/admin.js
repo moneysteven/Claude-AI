@@ -221,6 +221,8 @@
   }
 
   /* ---------- Building blocks ---------- */
+  // A dish with no price yet shows no price on the website.
+  var priceText = function (it) { return it.soldOut ? "Sold out" : !it.price ? "No price" : (it.from ? "from " : "") + money(it.price); };
   function head(title, sub, actions) {
     return '<header class="v-head"><div><h1 class="v-title">' + title + "</h1>" + (sub ? '<p class="v-sub">' + sub + "</p>" : "") + "</div>" +
       (actions ? '<div class="v-actions">' + actions + "</div>" : "") + "</header>";
@@ -324,7 +326,7 @@
     return '<div class="row' + (it.soldOut ? " off" : "") + '">' +
       '<div class="grow tap" role="button" tabindex="0" data-act="item-edit" data-ref="' + refStr(r) + '"><div class="t">' + esc(it.name) +
       (it.fav ? '<span class="fav" title="House favourite"></span>' : "") + tags + "</div>" + (it.desc ? '<div class="s">' + esc(it.desc) + "</div>" : "") + "</div>" +
-      '<span class="v">' + (it.soldOut ? "Sold out" : (it.from ? "from " : "") + money(it.price)) + "</span>" +
+      '<span class="v">' + priceText(it) + "</span>" +
       '<span class="switch"><input type="checkbox" data-act="avail" data-ref="' + refStr(r) + '"' + (it.soldOut ? "" : " checked") + ' aria-label="' + esc(it.name) + ' available today"><span></span></span></div>';
   }
   function soldOut() {
@@ -840,7 +842,7 @@
       toast(it.soldOut ? it.name + " is sold out on the website." : it.name + " is back on.");
       var row = el.closest(".row");
       if (view === "tonight") setTimeout(render, 350);
-      else if (row) { row.classList.toggle("off", it.soldOut); $(".v", row).textContent = it.soldOut ? "Sold out" : (it.from ? "from " : "") + money(it.price); }
+      else if (row) { row.classList.toggle("off", it.soldOut); $(".v", row).textContent = priceText(it); }
     }
     if (act === "day-open") {
       var d = +el.getAttribute("data-d");

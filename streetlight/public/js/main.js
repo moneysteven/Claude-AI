@@ -446,6 +446,7 @@
   function itemPrice(it) {
     if (it.soldOut) return { text: "Sold out today", sold: true };
     if (!H.inSeason(it, now.month)) return { text: it.offSeasonNote || "Out of season", sold: true };
+    if (!it.price) return { text: "", sold: false };   // no price set yet
     return { text: (it.from ? "from " : "") + money(it.price), sold: false };
   }
   function tagsHTML(tags) {
@@ -474,10 +475,14 @@
           var p = itemPrice(it);
           return '<div class="dish' + (p.sold ? " sold" : "") + '" style="--i:' + k + '"><h3 class="dish-name">' + esc(it.name) +
             (it.fav ? '<span class="fav-dot" title="House favourite"></span>' : "") + tagsHTML(it.tags) + xmasChip(it) + "</h3>" +
-            '<p class="dish-price">' + esc(p.text) + "</p>" +
+            (p.text ? '<p class="dish-price">' + esc(p.text) + "</p>" : "") +
             (it.desc ? '<p class="dish-desc">' + esc(it.desc) + "</p>" : "") + "</div>";
         }).join("") + "</div>";
     }).join("");
+
+    // Only explain the marks when a dish uses one.
+    var key = $("#menu-key");
+    if (key) key.hidden = !cats.some(function (c) { return c.items.some(function (it) { return it.fav || (it.tags || []).length; }); });
 
     var tabs = $$("button", seg);
     var place = function (btn) {

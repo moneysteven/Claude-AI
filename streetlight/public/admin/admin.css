@@ -63,9 +63,6 @@ h1, h2, h3, p { margin: 0; }
 :focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 6px; }
 svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-.wm { font-weight: 600; letter-spacing: -.025em; white-space: nowrap; }
-.wm-i { position: relative; display: inline-block; line-height: 1; }
-.wm-i::after { content: ""; position: absolute; left: 50%; top: .235em; width: .155em; height: .155em; border-radius: 50%; transform: translateX(-50%); background: var(--orange); box-shadow: 0 0 .3em rgba(255, 159, 10, .8); }
 
 /* Boot and sign-in */
 .boot { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 5; }
@@ -88,7 +85,8 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 /* App frame */
 .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100%; }
 .sidebar { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: 18px 10px 14px; background: var(--side); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); border-right: 1px solid var(--hair); }
-.sb-brand { display: block; padding: 6px 12px 22px; font-size: 20px; color: var(--ink); text-decoration: none; }
+.sb-brand { display: block; padding: 2px 12px 18px; text-decoration: none; }
+.sb-brand img { display: block; width: auto; height: 58px; }
 .sb-nav { display: grid; gap: 2px; }
 .sb-sep { height: 1px; margin: 10px 12px; background: var(--hair); }
 .sb-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 15px; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; }

@@ -157,66 +157,34 @@ window.SITE = {
 
   // tags: V vegetarian, VG vegan, GF gluten-free, H hot (scotch bonnet)
   // fav: true marks a house favourite
+  // The menu from the StreetLight flyer. Prices are not set yet, so none show on the
+  // website; add them in the dashboard under Menu.
   menu: [
     {
-      id: "start",
-      title: "To start",
+      id: "mains",
+      title: "Mains",
       items: [
-        { name: "Pepper shrimp", desc: "Shell-on shrimp tossed hot with scotch bonnet, garlic and lime, Middle Quarters style.", price: 2400, tags: ["GF", "H"], fav: true },
-        { name: "Saltfish fritters", desc: "Crisp and light, with ackee aioli and pickled red onion.", price: 1800 },
-        { name: "Jerk wings", desc: "Half a dozen, smoked over pimento, tamarind glaze, cool cucumber.", price: 2200, tags: ["H"] },
-        { name: "Yellowfin crudo", desc: "Escovitch dressing, shaved chocho, pickled pepper.", price: 2600, tags: ["GF"] },
-        { name: "Callaloo soup", desc: "Callaloo and coconut, crab meat, toasted coco bread crumbs.", price: 1600 },
-        { name: "Grilled street corn", desc: "Charred in the husk, coconut crema, pepper salt, lime.", price: 1200, tags: ["V", "GF"] }
-      ]
-    },
-    {
-      id: "grill",
-      title: "The grill",
-      note: "Over pimento wood and lump charcoal. Steaks are rested before they reach you.",
-      items: [
-        { name: "Dry-aged ribeye, 12oz", desc: "Aged 28 days. Bone marrow butter, watercress.", price: 7800, tags: ["GF"], fav: true },
-        { name: "Smoked pork belly", desc: "Six hours over pimento, pineapple chutney, pickled scotch bonnet.", price: 4200, tags: ["GF", "H"] },
-        { name: "Half jerk chicken", desc: "Marinated overnight, smoked slow. Festival and house slaw.", price: 3400, tags: ["H"], fav: true },
-        { name: "Snapper fillet", desc: "Lemongrass, thyme and lime butter, charred pak choi.", price: 4600, tags: ["GF"] },
-        { name: "Spiny lobster tail", desc: "Garlic and pepper butter.", price: 6900, tags: ["GF"], season: [7, 8, 9, 10, 11, 12, 1, 2, 3], offSeasonNote: "Back in July" },
-        { name: "Charred cabbage steak", desc: "Pumpkin purée, pepper butter, toasted pumpkin seeds.", price: 2400, tags: ["V", "GF"] }
-      ]
-    },
-    {
-      id: "plates",
-      title: "Plates and handhelds",
-      items: [
-        { name: "The StreetLight burger", desc: "Two smashed patties, aged cheddar, pepper jelly and pickles on a toasted coco bread bun.", price: 2900, fav: true },
-        { name: "Braised oxtail", desc: "Butter beans, allspice and thyme, rice and peas.", price: 4600, tags: ["GF"] },
-        { name: "Curry goat", desc: "Bone-in and slow-cooked, with roti on the side.", price: 3800, tags: ["H"] },
-        { name: "Jerk pork tacos", desc: "Three corn tortillas, pineapple salsa, lime crema.", price: 2600, tags: ["GF"] },
-        { name: "Ital stew", desc: "Pumpkin, chocho and red peas in coconut milk, brown rice.", price: 2200, tags: ["VG", "GF"] },
-        { name: "Sorrel-glazed ham", desc: "Bone-in ham, sorrel and pimento glaze, roast pumpkin, rice and peas.", price: 4200, tags: ["GF"], season: [12] }
+        { name: "Pot roast pork", desc: "", price: 0 },
+        { name: "Curry goat", desc: "", price: 0 },
+        { name: "Fry chicken", desc: "", price: 0 },
+        { name: "Goat head and belly", desc: "", price: 0 },
+        { name: "Brown stew fish", desc: "", price: 0 },
+        { name: "Pasta", desc: "Shrimp and chicken.", price: 0 },
+        { name: "Fry fish", desc: "", price: 0 },
+        { name: "Conch", desc: "Steamed or curried.", price: 0 },
+        { name: "Stew beef", desc: "", price: 0 },
+        { name: "Curry crab and lobster", desc: "", price: 0 }
       ]
     },
     {
       id: "sides",
       title: "Sides",
       items: [
-        { name: "Rice and peas", price: 700, tags: ["VG", "GF"] },
-        { name: "Festival", price: 600, tags: ["V"] },
-        { name: "Fried sweet plantain", price: 650, tags: ["VG", "GF"] },
-        { name: "Hand-cut fries, jerk salt", price: 800, tags: ["VG"] },
-        { name: "Roast breadfruit, salted butter", price: 750, tags: ["V", "GF"] },
-        { name: "Macaroni pie", price: 900, tags: ["V"] },
-        { name: "House slaw", price: 500, tags: ["V", "GF"] }
-      ]
-    },
-    {
-      id: "sweets",
-      title: "Sweets",
-      items: [
-        { name: "Rum and raisin bread pudding", desc: "Served warm with Appleton caramel and vanilla ice cream.", price: 1400, tags: ["V"], fav: true },
-        { name: "Coconut toto", desc: "Spiced coconut cake, brown butter, lime cream.", price: 1200, tags: ["V"] },
-        { name: "Grilled pineapple", desc: "Rum syrup, lime zest, coconut sorbet.", price: 1100, tags: ["VG", "GF"] },
-        { name: "Blue Mountain affogato", desc: "Vanilla ice cream under a shot of Blue Mountain espresso.", price: 1300, tags: ["V", "GF"] },
-        { name: "Christmas cake", desc: "Dark fruit cake soaked in red label wine and overproof rum, with rum cream.", price: 1300, tags: ["V"], season: [12, 1] }
+        { name: "Mashed potato", desc: "", price: 0 },
+        { name: "White rice", desc: "", price: 0 },
+        { name: "Rice and peas", desc: "", price: 0 },
+        { name: "Roti", desc: "", price: 0 },
+        { name: "Bammy", desc: "", price: 0 }
       ]
     }
   ],

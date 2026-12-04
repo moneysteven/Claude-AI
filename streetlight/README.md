@@ -59,8 +59,10 @@ The `public/` folder also works as a plain static site, on any host that serves 
 - The phone number, (876) 337-4170, which is also used for WhatsApp.
 - The Google Maps link for the exact location. "Get directions" opens that link.
 - The Instagram account, [@streetlightbarandgrill](https://www.instagram.com/streetlightbarandgrill). It's linked in the footer, under the nightly specials, and in the contact list.
+- The logo, cut from the menu flyer. It's in the top bar, the hero, the footer, the dashboard, the browser icon and the share picture.
+- The menu: ten mains and five sides, from the menu flyer. Prices aren't set yet, so none show on the website. Add them in the dashboard under Menu.
 
-**Still placeholder**: the email addresses, dishes, prices, specials and Christmas events. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
+**Still placeholder**: the email addresses, the nightly specials, the drinks, menu prices and descriptions, and the Christmas events. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
 
 ## Christmas
 
@@ -68,7 +70,7 @@ From 1 December to 6 January the site switches to its Christmas look on its own:
 
 - The lights strung across the top change from warm white to red, white and green.
 - Snow falls through the night sky above the headline, and melts before it reaches the food.
-- A Christmas section appears with a countdown and a card for each date. Seasonal dishes such as the sorrel-glazed ham appear on the menu.
+- A Christmas section appears with a countdown and a card for each date. Seasonal drinks such as the Sorrel Spritz appear on the bar list.
 
 In the dashboard, under Specials, set it to Auto, On or Off, and edit the heading, text and dates.
 
@@ -116,7 +118,11 @@ Dish photos are cropped to 16:10, at 1600 × 1000 and 800 × 500. To add a new o
 
 To find a photo, open `https://images.unsplash.com/<id>`, where `<id>` is the value in the table.
 
-`public/assets/og.jpg` is the picture shown when the site link is shared, at 1200 × 630. It is cut from the grill photo.
+`public/assets/og.jpg` is the picture shown when the site link is shared, at 1200 × 630: the logo on the grill photo.
+
+### Logo
+
+The logo files are `public/assets/img/logo-240.webp`, `logo-560.webp` and `logo-1120.webp`. They were cut from the menu flyer, so they are only as sharp as the flyer. If your designer has the original logo as a PNG or SVG, export it at 1120 pixels wide, with a transparent background, and replace those files. The icons (`favicon-32.png`, `favicon-48.png`, `apple-touch-icon.png` and `icon-512.png` in `public/assets`) are the logo on a dark tile.
 
 ## What's where
 
