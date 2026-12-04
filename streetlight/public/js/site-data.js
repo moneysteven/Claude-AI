@@ -39,9 +39,9 @@ window.SITE = {
     title: "Christmas at StreetLight.",
     text: "Sorrel-glazed ham, rum-soaked Christmas cake and sorrel beer are on until the New Year. Bring the office, the family or the whole crew.",
     dates: [
-      { date: "2026-12-24", title: "Christmas Eve", text: "Grand Market night, with a DJ on the terrace until late." },
+      { date: "2026-12-24", title: "Christmas Eve", text: "Grand Market night, with a DJ on the terrace until midnight." },
       { date: "2026-12-25", title: "Christmas Day", text: "Closed, so the team can be with their families." },
-      { date: "2026-12-26", title: "Boxing Day", text: "Open from noon. Ham, sorrel and football on the big screen." },
+      { date: "2026-12-26", title: "Boxing Day", text: "Closed as well. We’re back from noon on Sunday 27 December." },
       { date: "2026-12-31", title: "Old Year’s Night", text: "Countdown on the terrace. Tables go fast, so book early." }
     ]
   },
@@ -61,13 +61,14 @@ window.SITE = {
 
   // One-off days the restaurant is closed. Bookings are refused on these dates.
   closedDates: [
-    { date: "2026-12-25", note: "Christmas Day" }
+    { date: "2026-12-25", note: "Christmas Day" },
+    { date: "2026-12-26", note: "Boxing Day" }
   ],
 
   // A thin announcement bar across the top of the site. Leave text empty to hide it.
   // "until" (YYYY-MM-DD) hides it automatically after that date.
   notice: {
-    text: "Closed Christmas Day. Open again from noon on Boxing Day.",
+    text: "Closed Christmas Day and Boxing Day. Open again from noon on Sunday 27 December.",
     until: "2026-12-26"
   },
 

@@ -76,7 +76,7 @@
   <main id="main">
     <div class="ribbon" id="notice" hidden><p id="notice-text"></p></div>
 
-    <!-- Hero: food off the grill, on black, lit like a product -->
+    <!-- Hero: a walk into StreetLight, on black. The picture flickers on like a streetlight. -->
     <section class="hero" id="top" aria-label="Welcome">
       <div class="festoon" id="hero-festoon" aria-hidden="true"></div>
       <div class="hero-copy">
@@ -94,9 +94,12 @@
       </div>
       <figure class="hero-shot">
         <div class="hero-plate">
-          <img src="assets/img/hero-fish-1600.webp" srcset="assets/img/hero-fish-800.webp 800w, assets/img/hero-fish-1600.webp 1600w, assets/img/hero-fish-2400.webp 2400w" sizes="(max-width: 1680px) 100vw, 1680px" width="1600" height="1280" alt="Whole fish roasting on the grill over hot coals" fetchpriority="high" decoding="async">
+          <!-- main.js picks the wide or the tall cut to fit the screen, then plays it -->
+          <video class="hero-media" muted loop playsinline preload="none" poster="assets/video/walk-wide-poster.webp"
+            data-wide="assets/video/walk-wide.mp4" data-tall="assets/video/walk-tall.mp4" data-tall-poster="assets/video/walk-tall-poster.webp"
+            aria-label="Walking into StreetLight, past the terrace and into the dining room"></video>
         </div>
-        <canvas class="sparks" aria-hidden="true"></canvas>
+        <button class="hero-pause" type="button" aria-label="Pause the video" hidden></button>
       </figure>
     </section>
 
@@ -128,7 +131,7 @@
             <p class="lede" id="xmas-text" data-reveal></p>
             <div class="ctas" data-reveal>
               <a class="pill" href="#book">Book a table</a>
-              <button class="chev" type="button" id="xmas-party">Plan an office party</button>
+              <button class="chev" type="button" id="xmas-party">Book for a big group</button>
             </div>
           </div>
           <div class="xmas-art" data-reveal>
@@ -144,6 +147,10 @@
     <section class="sec sec-dark story" aria-label="About StreetLight">
       <div class="wrap">
         <p class="lit-text" id="lit-text">Everything that can go over fire does, on <em>pimento wood</em> and lump charcoal. The rum is Jamaican and the beer is cold. The music stays low enough to talk over. Until late, when it doesn’t.</p>
+        <figure class="story-fire" data-reveal>
+          <img src="assets/img/fish-coals-1600.webp" srcset="assets/img/fish-coals-800.webp 800w, assets/img/fish-coals-1600.webp 1600w, assets/img/fish-coals-2400.webp 2400w" sizes="(max-width: 1068px) 92vw, 1080px" width="1600" height="1280" alt="Whole fish roasting on the grill over hot coals" loading="lazy" decoding="async">
+          <canvas class="sparks" aria-hidden="true"></canvas>
+        </figure>
       </div>
     </section>
 
@@ -225,25 +232,16 @@
       </div>
     </section>
 
-    <!-- Events -->
+    <!-- Events: the events space is still being built, so this says "coming soon" for now -->
     <section class="sec sec-light events" id="events" aria-labelledby="events-title">
-      <div class="wrap events-grid">
-        <div class="events-copy">
-          <h2 id="events-title" data-reveal>Make it a night to remember.</h2>
-          <p class="lede" data-reveal>Take the back room, the terrace or the whole place for birthdays, launches and rehearsal dinners. We’ll build a menu around your budget and look after the rest.</p>
-          <dl class="spaces" data-reveal>
-            <div><dt data-count="24">24</dt><dd>seated in the back room</dd></div>
-            <div><dt data-count="80">80</dt><dd>standing on the terrace</dd></div>
-            <div><dt data-count="160">160</dt><dd>with the whole place</dd></div>
-          </dl>
-          <div class="ctas" data-reveal>
-            <button class="pill" type="button" id="plan-event">Plan an event</button>
-            <a class="chev" data-contact-link="eventsEmail" href="#">Email the events team</a>
-          </div>
+      <div class="wrap events-soon">
+        <p class="soon" data-reveal>Coming soon</p>
+        <h2 id="events-title" data-reveal>Private events at StreetLight.</h2>
+        <p class="lede" data-reveal>We’re building a new space for birthdays, launches and parties. It isn’t open yet. Follow along on Instagram to watch it take shape, and to hear first when bookings open.</p>
+        <div class="ctas" data-reveal>
+          <a class="pill" data-social="Instagram" href="#" target="_blank" rel="noopener">Follow on Instagram</a>
+          <a class="chev" href="#book">Book a table</a>
         </div>
-        <figure class="events-photo" data-reveal>
-          <img src="assets/img/room-tables-1600.webp" srcset="assets/img/room-tables-800.webp 800w, assets/img/room-tables-1600.webp 1600w" sizes="(max-width: 1068px) 92vw, 480px" width="1600" height="2000" alt="Tables in the dining room, with a television and air conditioning" loading="lazy" decoding="async">
-        </figure>
       </div>
     </section>
 
@@ -259,7 +257,7 @@
             <fieldset class="step" data-reveal>
               <legend>How many guests?</legend>
               <div class="tiles tiles-guests" id="guest-tiles"></div>
-              <p class="step-note">For eleven or more, choose 11+ and our events team will call you.</p>
+              <p class="step-note">For eleven or more, choose 11+ and we’ll call you to arrange it.</p>
             </fieldset>
             <fieldset class="step" data-reveal>
               <legend>Which day?</legend>
@@ -296,7 +294,6 @@
                     <option>Anniversary</option>
                     <option>Date night</option>
                     <option>Business</option>
-                    <option>Private event</option>
                   </select>
                   <label for="res-occasion" class="static">Occasion</label>
                 </div>
@@ -368,7 +365,6 @@
             <ul class="group-list">
               <li><span>Phone</span><a data-contact-link="phone" href="#"></a></li>
               <li><span>Email</span><a data-contact-link="email" href="#"></a></li>
-              <li><span>Events</span><a data-contact-link="eventsEmail" href="#"></a></li>
               <li data-social-wrap><span>Instagram</span><a data-social="Instagram" href="#" target="_blank" rel="noopener"><span data-handle>@streetlightbarandgrill</span></a></li>
             </ul>
           </div>
@@ -406,7 +402,7 @@
       <div class="foot-base">
         <a class="foot-logo" href="#top" aria-label="StreetLight Bar and Grill, back to top"><img src="assets/logo.svg" width="710" height="760" alt="" loading="lazy"></a>
         <p>© <span id="year">2026</span> StreetLight Bar &amp; Grill. Please drink responsibly. We serve alcohol to guests aged 18 and over.</p>
-        <p>Events and emails shown are samples.</p>
+        <p>Emails shown are samples.</p>
       </div>
     </div>
   </footer>

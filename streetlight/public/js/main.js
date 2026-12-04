@@ -218,15 +218,12 @@
     return { start: function () { armed = true; play(); } };
   }
 
-  /* ---------- Hero: the grill, lit like a product ---------- */
-  // The light flickers on over the food, the way a streetlight does, then sparks start to rise.
+  /* ---------- Hero: a walk into StreetLight ---------- */
+  // The picture flickers on, the way a streetlight does, then the walk-in video plays on a loop.
   safe("hero", function () {
-    var hero = $(".hero"), copy = $(".hero-copy"), shot = $(".hero-shot"), plate = $(".hero-plate"), img = $("img", plate);
+    var hero = $(".hero"), copy = $(".hero-copy"), shot = $(".hero-shot"), plate = $(".hero-plate"), video = $(".hero-media", plate);
     var lights = festoon($("#hero-festoon"));
-    var fire = fireField($(".sparks", shot), shot, {
-      n: function (w) { return Math.round(Math.max(24, Math.min(90, w / 16))); },
-      band: [0.6, 0.96], xs: [0.16, 0.86]
-    });
+    var videoReady = heroVideo(video, shot, $(".hero-pause", shot));
     // At Christmas, snow falls through the night sky above the headline and melts
     // behind the photo, so it never lands on the food.
     var snow = null;
@@ -241,12 +238,10 @@
       hero.classList.add("ready");
       setTimeout(function () { hero.classList.add("lit"); }, reduce ? 0 : 650);
       setTimeout(function () { if (lights) lights.on(); }, reduce ? 0 : 1700);
-      if (fire) setTimeout(fire.start, 1500);
       if (snow) setTimeout(snow.start, 1900);
     };
     var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-    var imgReady = img && img.decode ? img.decode().catch(function () {}) : Promise.resolve();
-    Promise.race([Promise.all([fontsReady, imgReady]), new Promise(function (r) { setTimeout(r, 2200); })]).then(go);
+    Promise.race([Promise.all([fontsReady, videoReady]), new Promise(function (r) { setTimeout(r, 2200); })]).then(go);
 
     onScroll(function (y) {
       if (reduce) return;
@@ -256,6 +251,60 @@
       copy.style.opacity = String(Math.max(0, 1 - y / (h * 0.42)).toFixed(3));
       plate.style.transform = "translate3d(0," + (y * 0.08).toFixed(1) + "px,0)";
     });
+  });
+
+  // The walk-in video: the wide cut for wide screens, the tall cut for phones. It plays muted on a
+  // loop while it's on screen, pauses when scrolled away, and has a button to pause it for good.
+  // With reduced motion it waits for the button. Resolves once the first frame can be shown.
+  function heroVideo(v, host, btn) {
+    if (!v || !v.play) return Promise.resolve();
+    var tall = host.clientWidth < host.clientHeight;
+    if (tall && v.getAttribute("data-tall-poster")) v.poster = v.getAttribute("data-tall-poster");
+    v.muted = true; v.defaultMuted = true; v.playsInline = true;
+    v.src = v.getAttribute(tall ? "data-tall" : "data-wide");
+    v.preload = reduce ? "metadata" : "auto";
+    var stopped = reduce, seen = true;
+    var ICON = {
+      pause: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="1.5" width="3" height="11" rx="1"/><rect x="8.5" y="1.5" width="3" height="11" rx="1"/></svg>',
+      play: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 1.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L4.7 1.1a.8.8 0 0 0-1.2.7z"/></svg>'
+    };
+    function label() {
+      if (!btn) return;
+      var playing = !v.paused;
+      btn.innerHTML = playing ? ICON.pause : ICON.play;
+      btn.setAttribute("aria-label", playing ? "Pause the video" : "Play the video");
+    }
+    function play() { if (!stopped && seen) { var p = v.play(); if (p && p.catch) p.catch(function () { label(); }); } }
+    v.addEventListener("play", label); v.addEventListener("pause", label);
+    if (btn) {
+      btn.hidden = false; label();
+      btn.addEventListener("click", function () {
+        stopped = !v.paused;
+        if (stopped) v.pause(); else { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+      });
+    }
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) {
+        seen = es[0].isIntersecting;
+        if (seen) play(); else v.pause();
+      }).observe(host);
+    }
+    play();
+    return new Promise(function (r) {
+      if (v.readyState >= 2) return r();
+      v.addEventListener("loadeddata", function () { r(); }, { once: true });
+      v.addEventListener("error", function () { r(); }, { once: true });
+    });
+  }
+
+  /* ---------- Fish over the coals: sparks rise off it while it's on screen ---------- */
+  safe("story-fire", function () {
+    var fig = $(".story-fire");
+    var f = fig && fireField($(".sparks", fig), fig, {
+      n: function (w) { return Math.round(Math.max(18, Math.min(70, w / 18))); },
+      band: [0.7, 1.0], xs: [0.08, 0.92]
+    });
+    if (f) f.start();
   });
 
   /* ---------- Opening status, notice, contact details ---------- */
@@ -409,7 +458,7 @@
       var b = e.target.closest("[data-book-date]");
       if (b) bookFor(b.getAttribute("data-book-date"));
     });
-    $("#xmas-party").addEventListener("click", function () { bookEvent(); });
+    $("#xmas-party").addEventListener("click", function () { bookGroup(); });
 
     var lights = festoon($("#xmas-festoon"));
     var io = new IntersectionObserver(function (es) {
@@ -571,7 +620,7 @@
   /* ---------- Booking ---------- */
   var B = S.booking || {};
   var bookFor = function () {};
-  var bookEvent = function () {};
+  var bookGroup = function () {};
 
   safe("booking", function () {
     var form = $("#booking"), guestBox = $("#guest-tiles"), dayBox = $("#day-tiles"), timeBox = $("#time-tiles");
@@ -584,7 +633,7 @@
     for (var n = 1; n <= max; n++) {
       g += '<label class="tile-opt"><input type="radio" name="guests" value="' + n + '"' + (n === 2 ? " checked" : "") + '><span>' + n + "</span></label>";
     }
-    g += '<label class="tile-opt"><input type="radio" name="guests" value="' + (max + 1) + '+"><span>' + (max + 1) + "+<small>Events team</small></span></label>";
+    g += '<label class="tile-opt"><input type="radio" name="guests" value="' + (max + 1) + '+"><span>' + (max + 1) + "+<small>We’ll call</small></span></label>";
     guestBox.innerHTML = g;
 
     // Days: the next two weeks as tiles, any later date from the picker.
@@ -622,7 +671,7 @@
       if (state.date) main.textContent = H.longDate(state.date) + (state.time ? ", " + H.hm(H.toMin(state.time)) : "");
       else main.textContent = "Choose a day and time";
       var guests = state.guests;
-      sub.textContent = /\+$/.test(guests) ? "Party of " + guests + ", the events team will call" : (guests === "1" ? "Table for one" : "Table for " + guests);
+      sub.textContent = /\+$/.test(guests) ? "Party of " + guests + ", we’ll call to arrange it" : (guests === "1" ? "Table for one" : "Table for " + guests);
       if (state.date && !state.time) sub.textContent += ". Now choose a time.";
     }
 
@@ -644,7 +693,6 @@
       if (t.name === "day") setDate(t.value);
       if (t.name === "time") state.time = t.value;
       if (t === other && other.value) setDate(other.value);
-      if (t.name === "guests" && /\+$/.test(t.value)) { $("#res-occasion").value = "Private event"; }
       err.textContent = "";
       renderSummary();
     });
@@ -656,15 +704,14 @@
       setDate(ds);
       $("#book").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
     };
-    bookEvent = function () {
+    // A big table: picks the last guests option, where the team calls back to arrange it.
+    bookGroup = function () {
       var r = $('input[name="guests"][value$="+"]', guestBox);
       if (r) { r.checked = true; state.guests = r.value; }
-      $("#res-occasion").value = "Private event";
       renderSummary();
       $("#book").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
       setTimeout(function () { $("#res-name").focus({ preventScroll: true }); }, reduce ? 0 : 700);
     };
-    $("#plan-event").addEventListener("click", function () { bookEvent(); });
 
     function fail(msg, el) {
       err.textContent = msg;
@@ -792,7 +839,7 @@
   /* ---------- Reveal on scroll ---------- */
   /* ---------- Photos fade in once loaded; the bar firms up after the hero ---------- */
   safe("images", function () {
-    var imgs = $$(".tile-photo img, .bar-hero img, .events-photo img, .card-shot img");
+    var imgs = $$(".tile-photo img, .bar-hero img, .card-shot img");
     imgs.forEach(function (img) {
       var done = function () { img.classList.add("loaded"); };
       if (img.complete && img.naturalWidth) done();

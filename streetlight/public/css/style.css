@@ -98,7 +98,7 @@ button { font: inherit; color: inherit; }
 .sec-dark { background: var(--black); color: #F5F5F7; }
 .sec-light { background: var(--light); color: var(--ink); }
 .sec-white { background: var(--white); color: var(--ink); }
-.sec-head h2, .events-copy h2, .visit-copy h2 { font-size: clamp(40px, 5.6vw, 64px); font-weight: 600; line-height: 1.06; letter-spacing: -.03em; }
+.sec-head h2, .events-soon h2, .visit-copy h2 { font-size: clamp(40px, 5.6vw, 64px); font-weight: 600; line-height: 1.06; letter-spacing: -.03em; }
 .sec-head p { margin-top: 16px; font-size: clamp(19px, 2vw, 24px); font-weight: 500; line-height: 1.3; letter-spacing: -.02em; color: var(--grey); max-width: 34ch; }
 .sec-dark .sec-head p { color: var(--grey-d); }
 .center { text-align: center; }
@@ -133,16 +133,21 @@ button { font: inherit; color: inherit; }
 /* The grill, lit like a product: the light flickers on over the food, then sparks rise */
 .hero-shot { position: relative; z-index: 1; max-width: 1680px; height: clamp(460px, 86vh, 940px); margin: clamp(-170px, -10vw, -40px) auto 0; }
 .hero-plate { position: absolute; inset: 0; overflow: hidden; will-change: transform;
-  -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 36%, #000 64%, rgba(0, 0, 0, 0) 88%), linear-gradient(90deg, rgba(0, 0, 0, 0), #000 16%, #000 84%, rgba(0, 0, 0, 0));
+  -webkit-mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 30%, #000 74%, rgba(0, 0, 0, 0) 97%), linear-gradient(90deg, rgba(0, 0, 0, 0), #000 10%, #000 90%, rgba(0, 0, 0, 0));
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 36%, #000 64%, rgba(0, 0, 0, 0) 88%), linear-gradient(90deg, rgba(0, 0, 0, 0), #000 16%, #000 84%, rgba(0, 0, 0, 0));
+  mask-image: linear-gradient(rgba(0, 0, 0, 0), #000 30%, #000 74%, rgba(0, 0, 0, 0) 97%), linear-gradient(90deg, rgba(0, 0, 0, 0), #000 10%, #000 90%, rgba(0, 0, 0, 0));
   mask-composite: intersect; }
-.hero-plate img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 55%; }
+.hero-media { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; background: #000; }
+/* Pause or play the walk-in video */
+.hero-pause { position: absolute; right: max(22px, 6%); bottom: 14%; z-index: 3; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(28, 28, 30, .62); color: #F5F5F7; cursor: pointer; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: background .2s; }
+.hero-pause:hover { background: rgba(58, 58, 60, .8); }
+.hero-pause:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+.hero-pause svg { width: 14px; height: 14px; fill: currentColor; }
 .hero-sky { position: absolute; left: 0; right: 0; top: 0; z-index: 0; width: 100%; height: 72%; pointer-events: none; }
 .hero-plate::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 52% at 50% 4%, rgba(255, 170, 80, .26), rgba(255, 159, 10, 0) 72%); mix-blend-mode: screen; pointer-events: none; }
-.js .hero-plate img, .js .hero-plate::after { opacity: 0; }
-.js .hero-plate img { transform: scale(1.1); }
-.hero.lit .hero-plate img { opacity: 1; transform: none; animation: ignite 1.8s linear both, plate-in 9s cubic-bezier(.2, .7, .25, 1) both; }
+.js .hero-plate .hero-media, .js .hero-plate::after { opacity: 0; }
+.js .hero-plate .hero-media { transform: scale(1.1); }
+.hero.lit .hero-plate .hero-media { opacity: 1; transform: none; animation: ignite 1.8s linear both, plate-in 9s cubic-bezier(.2, .7, .25, 1) both; }
 .hero.lit .hero-plate::after { opacity: 1; animation: ignite 1.8s linear both; }
 .sparks { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
 @keyframes ignite { 0% { opacity: 0; } 6% { opacity: .55; } 9% { opacity: .06; } 17% { opacity: .72; } 20% { opacity: .18; } 30% { opacity: .86; } 34% { opacity: .45; } 48%, 100% { opacity: 1; } }
@@ -184,6 +189,11 @@ button { font: inherit; color: inherit; }
 .js .lit-text .w { color: #333336; transition: color .5s var(--ease), text-shadow .8s var(--ease); }
 .js .lit-text .w.on { color: #F5F5F7; }
 .js .lit-text em .w.on { color: var(--orange); text-shadow: 0 0 28px rgba(255, 159, 10, .35); }
+/* Fish over the coals, under the words about fire; sparks rise off it */
+.story-fire { position: relative; margin: clamp(56px, 8vw, 100px) 0 0; aspect-ratio: 16 / 9; border-radius: 28px; overflow: hidden; background: #111; box-shadow: 0 40px 120px -40px rgba(255, 96, 16, .35); }
+.story-fire img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.story-fire .sparks { z-index: 1; }
+@media (max-width: 734px) { .story-fire { aspect-ratio: 5 / 4; border-radius: 20px; } }
 
 /* Bento */
 .bento { margin-top: 48px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 300px; gap: 20px; }
@@ -249,13 +259,11 @@ button { font: inherit; color: inherit; }
 .golden p:last-child { grid-column: 2; grid-row: 1 / span 2; max-width: 520px; color: #A1A1A6; font-size: 17px; }
 .golden .golden-time { margin-bottom: 0; }
 
-/* Events */
-.events-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 72px; align-items: center; }
-.spaces { margin: 44px 0 40px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-.spaces dt { font-size: clamp(44px, 5vw, 64px); font-weight: 700; line-height: 1; letter-spacing: -.045em; }
-.spaces dd { margin-top: 8px; font-size: 15px; color: var(--grey); }
-.events-photo { border-radius: 28px; overflow: hidden; aspect-ratio: 4 / 5; background: #222; }
-.events-photo img { width: 100%; height: 100%; object-fit: cover; }
+/* Events: "coming soon" while the space is built */
+.events-soon { max-width: 760px; text-align: center; }
+.soon { display: inline-block; margin-bottom: 20px; padding: 6px 14px; border-radius: 980px; background: #FFF1DC; color: var(--tint); font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.events-soon .lede { margin-inline: auto; }
+.events-soon .ctas { justify-content: center; margin-top: 34px; }
 
 /* Booking: a configurator */
 .config { margin-top: 52px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 64px; align-items: start; }
@@ -360,7 +368,7 @@ button { font: inherit; color: inherit; }
   .bar-grid { gap: 48px 36px; }
   .config { grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; }
   .tiles-guests { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .events-grid, .visit-grid { gap: 48px; }
+  .visit-grid { gap: 48px; }
 }
 
 @media (max-width: 734px) {
@@ -371,7 +379,6 @@ button { font: inherit; color: inherit; }
   .gnav-toggle { display: grid; }
   .sec { padding: 80px 0; }
   .hero-shot { height: clamp(380px, 64vh, 600px); }
-  .hero-plate img { object-position: 50% 50%; }
   .card { width: min(84vw, 340px); min-height: 520px; }
   .bento { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
   .t-a, .t-b, .t-c, .t-d, .t-e, .t-f { grid-column: 1; grid-row: auto; }
@@ -386,9 +393,7 @@ button { font: inherit; color: inherit; }
   .drink-list.compact li { column-gap: 10px; }
   .golden { grid-template-columns: minmax(0, 1fr); padding: 32px; background-image: radial-gradient(120% 110% at 100% 0%, rgba(255, 159, 10, .38), rgba(255, 159, 10, .07) 50%, rgba(255, 159, 10, 0) 72%); }
   .golden p:last-child { grid-column: 1; grid-row: auto; margin-top: 12px; }
-  .events-grid, .visit-grid { grid-template-columns: minmax(0, 1fr); }
-  .events-photo { aspect-ratio: 4 / 3; }
-  .spaces { gap: 12px; }
+  .visit-grid { grid-template-columns: minmax(0, 1fr); }
   .config { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .fields { grid-template-columns: minmax(0, 1fr); }
   .step { margin-bottom: 44px; }
@@ -413,7 +418,7 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .js [data-reveal], .js .hero-copy > * { opacity: 1; transform: none; }
-  .js .hero-plate img, .hero.lit .hero-plate img, .js .hero-plate::after { opacity: 1; transform: none; animation: none; }
+  .js .hero-plate .hero-media, .hero.lit .hero-plate .hero-media, .js .hero-plate::after { opacity: 1; transform: none; animation: none; }
   .hero-logo, .hero.lit .hero-logo { filter: none; animation: none; transition: none; }
   .bar-hero img { transform: none; }
 }
@@ -530,7 +535,7 @@ button { font: inherit; color: inherit; }
 body { font-kerning: normal; text-rendering: optimizeLegibility; }
 h1, h2, h3, .hero-tag, .sec-head p, .lede { text-wrap: balance; }
 p, dd, li { text-wrap: pretty; }
-.sec-head h2, .events-copy h2, .visit-copy h2, .xmas h2 { letter-spacing: -.035em; }
+.sec-head h2, .events-soon h2, .visit-copy h2, .xmas h2 { letter-spacing: -.035em; }
 .dish-price, .drink-list .p, .xd-day, .golden-time { font-variant-numeric: tabular-nums; }
 
 /* One gap between every section heading and what follows it */
@@ -548,9 +553,9 @@ p, dd, li { text-wrap: pretty; }
 
 /* Photos fade in once they've loaded, instead of popping */
 .js .card-shot img { opacity: 0; }
-.js .tile-photo img, .js .events-photo img { opacity: 0; transition: opacity .9s var(--ease), transform 1.4s var(--ease); }
+.js .tile-photo img { opacity: 0; transition: opacity .9s var(--ease), transform 1.4s var(--ease); }
 .js .bar-hero img { opacity: 0; transition: opacity .9s var(--ease); }
-.js .tile-photo img.loaded, .js .events-photo img.loaded, .js .bar-hero img.loaded, .js .card-shot img.loaded { opacity: 1; }
+.js .tile-photo img.loaded, .js .bar-hero img.loaded, .js .card-shot img.loaded { opacity: 1; }
 
 /* Navigation */
 .gnav { transition: background .4s var(--ease), box-shadow .4s var(--ease); }
@@ -584,7 +589,6 @@ p, dd, li { text-wrap: pretty; }
 }
 .xd:hover { translate: 0 -4px; background: rgba(255, 255, 255, .075); border-color: rgba(255, 255, 255, .16); }
 .tile:hover { box-shadow: 0 30px 60px -36px rgba(0, 0, 0, .35); }
-.events-photo:hover img { transform: scale(1.03); }
 .golden:hover { translate: 0 -3px; }
 .dish-name, .drink-list .n { transition: color .25s var(--ease); }
 .dish:not(.sold):hover .dish-name { color: var(--tint); }

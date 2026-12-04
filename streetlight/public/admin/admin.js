@@ -254,7 +254,8 @@
     ["lobster-box", "Lobster and mash"], ["lobster-grill", "Lobster on the grill"], ["seafood-boil", "Seafood boil"],
     ["seafood-boil-close", "Seafood boil, close"], ["seafood-bowls", "Seafood bowls"], ["escovitch-pair", "Escovitch fish"],
     ["escovitch-fish", "Escovitch fish, single"], ["steam-fish-pot", "Steam fish"], ["steam-fish", "Steam fish and crackers"],
-    ["curry-shrimp", "Curry shrimp and roti"], ["shrimp-bowls", "Curry shrimp bowls"], ["tripe-beans", "Tripe and beans"]
+    ["curry-shrimp", "Curry shrimp and roti"], ["shrimp-bowls", "Curry shrimp bowls"], ["tripe-beans", "Tripe and beans"],
+    ["fry-chicken", "Fry chicken"]
   ];
   var thumb = function (p) {
     return p ? '<img class="thumb" src="/assets/img/' + esc(p) + '-800.webp" alt="" loading="lazy" decoding="async">' : '<span class="thumb none"></span>';
@@ -548,7 +549,7 @@
         frow("Last booking time", P.field("time", b.lastSlot, { cls: "end", step: 15, title: "Last booking time", attrs: ' id="{id}" data-bind="booking.lastSlot"' })) +
         frow("Largest party online", '<input class="inp-r" id="{id}" type="number" min="1" max="30" data-bind="booking.maxGuests" value="' + esc(b.maxGuests) + '">') +
         frow("Book up to (days)", '<input class="inp-r" id="{id}" type="number" min="7" max="365" data-bind="booking.daysAhead" value="' + esc(b.daysAhead) + '">'),
-        { foot: "Bigger parties choose the last option on the website and your events team calls them." }) +
+        { foot: "Bigger parties choose the last option on the website, and you call them back to arrange it." }) +
       group("Account", '<div class="row"><span class="grow">Password</span><span class="v">Set on the server, in .env</span></div>' +
         '<div class="row tap danger-row" role="button" tabindex="0" data-act="logout">Sign out</div>');
   };
