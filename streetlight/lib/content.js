@@ -154,22 +154,7 @@ const sanitizers = {
   },
   festive(v) {
     v = isObj(v) ? v : {};
-    const seen = new Set();
-    const dates = list(v.dates, 12, (d) => {
-      if (!isObj(d)) return null;
-      const day = date(d.date), title = str(d.title, 60);
-      if (!day || !title || seen.has(day)) return null;
-      seen.add(day);
-      return { date: day, title, text: str(d.text, 160) };
-    }).sort((a, b) => a.date.localeCompare(b.date));
-    return {
-      value: {
-        mode: ["auto", "on", "off"].includes(v.mode) ? v.mode : "auto",
-        title: str(v.title, 80),
-        text: str(v.text, 300),
-        dates
-      }
-    };
+    return { value: { mode: ["auto", "on", "off"].includes(v.mode) ? v.mode : "auto" } };
   },
   booking(v) {
     v = isObj(v) ? v : {};

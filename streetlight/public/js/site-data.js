@@ -32,19 +32,9 @@ window.SITE = {
     ]
   },
 
-  // Christmas. "auto" shows the festive look from 1 December to 6 January;
-  // "on" and "off" force it. Dates show as cards in the Christmas section.
-  festive: {
-    mode: "auto",
-    title: "Christmas at StreetLight.",
-    text: "Sorrel-glazed ham, rum-soaked Christmas cake and sorrel beer are on until the New Year. Bring the office, the family or the whole crew.",
-    dates: [
-      { date: "2026-12-24", title: "Christmas Eve", text: "Grand Market night, with a DJ on the terrace until midnight." },
-      { date: "2026-12-25", title: "Christmas Day", text: "Closed, so the team can be with their families." },
-      { date: "2026-12-26", title: "Boxing Day", text: "Closed as well. We’re back from noon on Sunday 27 December." },
-      { date: "2026-12-31", title: "Old Year’s Night", text: "Countdown on the terrace. Tables go fast, so book early." }
-    ]
-  },
+  // Christmas lights: "auto" turns the lights strung across the top red, white and green
+  // from 1 December to 6 January; "on" and "off" force it.
+  festive: { mode: "auto" },
 
   // 0 = Sunday, 1 = Monday ... 6 = Saturday. 24-hour times.
   // A closing time earlier than the opening time means after midnight.

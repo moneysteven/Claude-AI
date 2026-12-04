@@ -97,8 +97,7 @@
     c.contact = c.contact || {};
     c.contact.social = c.contact.social || [];
     c.booking = c.booking || { slotMinutes: 30, lastSlot: "22:00", maxGuests: 10, daysAhead: 60 };
-    c.festive = c.festive || { mode: "auto", title: "", text: "", dates: [] };
-    c.festive.dates = c.festive.dates || [];
+    c.festive = c.festive || { mode: "auto" };
     return c;
   }
   var nowV = function () { return H.venueNow((C && C.timeZone) || "America/Jamaica"); };
@@ -534,21 +533,12 @@
   };
 
   function christmasGroup() {
-    var f = C.festive, today = nowV().date, on = H.festiveOn(C, nowV());
+    var f = C.festive, on = H.festiveOn(C, nowV());
     var M = { auto: "Auto", on: "On", off: "Off" };
-    return group("Christmas",
-      '<div class="row frow"><span class="lbl">Christmas look</span><div class="seg end" role="group" aria-label="Christmas look">' +
-      Object.keys(M).map(function (m) { return '<button type="button" data-act="festive-mode" data-m="' + m + '" aria-pressed="' + (f.mode === m) + '">' + M[m] + "</button>"; }).join("") + "</div></div>" +
-      frow("Heading", '<input class="inp-r" id="{id}" data-bind="festive.title" value="' + esc(f.title) + '" maxlength="80" placeholder="Christmas at StreetLight.">') +
-      frow("Text", '<textarea class="inp-r" id="{id}" data-bind="festive.text" maxlength="300" rows="3">' + esc(f.text) + "</textarea>"),
-      { right: on ? "Showing now" : "Not showing", foot: "Auto shows the lights, snow, wreaths and Christmas section from 1 December to 6 January." }) +
-      group("Christmas dates", f.dates.map(function (d, i) {
-        return '<div class="row fd' + (d.date && d.date < today ? " off" : "") + '">' + P.field("date", d.date, { title: "Christmas date", attrs: ' data-bind="festive-date" data-i="' + i + '" data-k="date"' }) +
-          '<input class="inp" data-bind="festive-date" data-i="' + i + '" data-k="title" value="' + esc(d.title) + '" maxlength="60" placeholder="Name, for example Christmas Eve" aria-label="Name" style="max-width:220px">' +
-          '<input class="inp" data-bind="festive-date" data-i="' + i + '" data-k="text" value="' + esc(d.text) + '" maxlength="160" placeholder="One line about the night" aria-label="Details">' +
-          '<button class="btn btn-sm btn-danger" type="button" data-act="festive-del" data-i="' + i + '">Remove</button></div>';
-      }).join("") + addRow("Add a date", "festive-add"),
-        { foot: "Each date shows as a card, with a countdown to the next one. Past dates hide by themselves." });
+    return group("Christmas lights",
+      '<div class="row frow"><span class="lbl">Red, white and green</span><div class="seg end" role="group" aria-label="Christmas lights">' +
+      Object.keys(M).map(function (m) { return '<button type="button" data-act="festive-mode" data-m="' + m + '" aria-pressed="' + (f.mode === m) + '">' + M[m] + "</button>"; }).join("") + "</div></div>",
+      { right: on ? "Showing now" : "Not showing", foot: "The lights across the top of the website are warm white all year. Auto turns them red, white and green from 1 December to 6 January." });
   }
 
   /* ---------- The week at a glance: each day drawn on a line from 6am to 6am ---------- */
@@ -589,7 +579,7 @@
         return '<div class="row' + (c.date < today ? " off" : "") + '"><span class="cal" aria-hidden="true"><span>' + MONTHS[+p[1] - 1] + "</span><b>" + (+p[2]) + "</b></span>" + '<div class="grow"><div class="t">' + esc(H.longDate(c.date)) + (c.date < today ? " (past)" : "") + '</div><div class="s">' + esc(c.note || "No reason given") + "</div></div>" +
           '<button class="btn btn-sm btn-danger" type="button" data-act="closed-del" data-date="' + esc(c.date) + '">Remove</button></div>';
       }).join("") +
-        '<div class="row cd-add">' + P.field("date", "", { min: today, title: "Date to close", attrs: ' id="cd-date"' }) + '<input class="inp inp-soft" id="cd-note" placeholder="Reason, for example Christmas Day" maxlength="80" aria-label="Reason"><button class="btn btn-sm btn-primary" type="button" data-act="closed-add">Add</button></div>',
+        '<div class="row cd-add">' + P.field("date", "", { min: today, title: "Date to close", attrs: ' id="cd-date"' }) + '<input class="inp inp-soft" id="cd-note" placeholder="Reason, for example a public holiday" maxlength="80" aria-label="Reason"><button class="btn btn-sm btn-primary" type="button" data-act="closed-add">Add</button></div>',
         { foot: "Guests can’t book on these dates, and the website shows you as closed." }) +
       group("Notice banner",
         frow("Message", '<input class="inp-r" id="{id}" data-bind="notice.text" value="' + esc(nt.text) + '" maxlength="200" placeholder="Nothing showing">') +
@@ -612,7 +602,7 @@
     var f = function (label, key, ph, type) {
       return frow(label, '<input class="inp-r" id="{id}" type="' + (type || "text") + '" data-bind="contact.' + key + '" value="' + esc(c[key] || "") + '" placeholder="' + esc(ph || "") + '">');
     };
-    return head("Settings", "Contact details, booking rules and the Christmas look.", saveState()) +
+    return head("Settings", "Contact details, booking rules and the Christmas lights.", saveState()) +
       group("Address", f("Street", "street", "Optional") + f("Area", "area", "Optional") + f("Country", "country") +
         f("Map link", "mapsUrl", "https://maps.app.goo.gl/…", "url") + f("Map search", "mapsQuery", "Used only without a map link"),
         { foot: "Paste the share link from Google Maps. Get directions on the website opens it at your exact spot." }) +
@@ -1023,9 +1013,7 @@
     "social-add": function () { C.contact.social.push({ label: "", url: "https://" }); render(); },
     "social-del": function (el) { C.contact.social.splice(+el.getAttribute("data-i"), 1); save("contact"); render(); },
     slot: function (el) { C.booking.slotMinutes = +el.getAttribute("data-m"); save("booking"); render(); },
-    "festive-mode": function (el) { C.festive.mode = el.getAttribute("data-m"); save("festive"); render(); },
-    "festive-add": function () { C.festive.dates.push({ date: "", title: "", text: "" }); render(); },
-    "festive-del": function (el) { C.festive.dates.splice(+el.getAttribute("data-i"), 1); save("festive"); render(); }
+    "festive-mode": function (el) { C.festive.mode = el.getAttribute("data-m"); save("festive"); render(); }
   };
 
   document.addEventListener("click", function (e) {
@@ -1083,10 +1071,6 @@
         if (hr) { $(".hsum", hr).innerHTML = daySummary(hd); $(".hbar", hr).outerHTML = dayBar(hd); }
       }
       return;
-    }
-    if (bind === "festive-date") {
-      C.festive.dates[+el.getAttribute("data-i")][el.getAttribute("data-k")] = el.value.trim();
-      return save("festive");
     }
     if (bind === "social") {
       C.contact.social[+el.getAttribute("data-i")][el.getAttribute("data-k")] = el.value.trim();

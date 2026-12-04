@@ -141,7 +141,7 @@
     return !item || !item.season || !item.season.length || item.season.indexOf(month) !== -1;
   }
 
-  // The Christmas look: forced on or off from the dashboard, or automatic
+  // The Christmas lights: forced on or off from the dashboard, or automatic
   // from 1 December to 6 January (Old Christmas) in the venue's time zone.
   function festiveOn(site, now) {
     var f = (site && site.festive) || {};

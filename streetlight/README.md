@@ -80,17 +80,11 @@ Under it, **Planning something?** lets people send an event request: the kind of
 
 Parties of 11 or more can still ask for a big table: the booking form's last guests option says the team will call back to arrange it. When the space opens, the old section (capacities, "Plan an event" and the events email) is in git history, in commit 53ff827.
 
-**Still placeholder**: the email addresses, the golden hour offer, prices for plates, food and drinks, and the Christmas events. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
+**Still placeholder**: the email addresses, the golden hour offer, and prices for plates, food and drinks. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
 
-## Christmas
+## Christmas lights
 
-From 1 December to 6 January the site switches to its Christmas look on its own:
-
-- The lights strung across the top change from warm white to red, white and green.
-- Snow falls through the night sky above the headline, and melts before it reaches the food.
-- A Christmas section appears with a countdown and a card for each date.
-
-In the dashboard, under Settings, set it to Auto, On or Off, and edit the heading, text and dates.
+The lights strung across the top of the page are warm white all year. From 1 December to 6 January they turn red, white and green on their own. There is no Christmas section, countdown, wreath or snow. In the dashboard, under Settings, set the lights to Auto, On or Off.
 
 Hours, closed dates, booking times and "open now" are all worked out in the restaurant's own time zone. The restaurant is open from noon until midnight every day, except Christmas Day and Boxing Day, which are set as closed dates. Change closed dates in the dashboard under Hours. A closing time after midnight is also handled, so a 2am close would still count as the night before.
 
