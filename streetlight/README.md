@@ -98,6 +98,8 @@ Hours, closed dates, booking times and "open now" are all worked out in the rest
 
 The photos in `public/assets/img` are StreetLight's own, except one stock photo from Unsplash (free under the Unsplash License): `pour` (the rum pour above the drinks, photo-1470337458703-46ad1756a187). Swap it for StreetLight's own photo when there is one. Each photo has two sizes: `-800.webp` and `-1600.webp`. The larger one is up to 1600 pixels wide; some phone photos are smaller than that.
 
+Every photo is shown whole, never cropped or zoomed in. Where a photo's shape doesn't match the space it fills, a soft, blurred copy of it fills the rest.
+
 | File | Where it shows |
 | --- | --- |
 | hero-fish | The top of the page: four whole fish on the grill, with sparks rising off it. Made from StreetLight's photo of two fish on the grill (`IMG_1856`), with two more fish added. Also comes in 2400 |
@@ -116,7 +118,7 @@ Under "Everything that can go over fire", a reel plays StreetLight's videos and 
 3. The cabbage being cut (`cabbage.mp4`).
 4. Fry chicken, lobster three ways, steam fish, curry shrimp and the tables.
 
-Each photo stays for about four seconds with a slow zoom, and each video plays through once. The bars under the reel show where it is, and the caption says what's showing. It pauses when scrolled away, and has a pause button. With "reduce motion" turned on, it starts paused.
+Each photo is shown whole for about four seconds, and each video plays through once. The bars under the reel show where it is, and the caption says what's showing. It pauses when scrolled away, and has a pause button. With "reduce motion" turned on, it starts paused.
 
 | File | What it is |
 | --- | --- |
@@ -131,7 +133,7 @@ None of the videos has sound. To change the order, or swap a photo or video, edi
 
 Each plate in "Order by the plate" shows a photo of the dish. In the dashboard, open Plates, tap a plate, and pick its photo. A dish that is only served in season, such as lobster, can have a stand-in dish and photo for the rest of the year.
 
-There are 16 dish photos, cropped to 16:10: grilled-lobster, lobster-platter, lobster-three-ways, lobster-box, lobster-grill, seafood-boil, seafood-boil-close, seafood-bowls, escovitch-pair, escovitch-fish, steam-fish-pot, steam-fish, curry-shrimp, shrimp-bowls, tripe-beans and fry-chicken.
+There are 16 dish photos, each the whole photo as it was taken: grilled-lobster, lobster-platter, lobster-three-ways, lobster-box, lobster-grill, seafood-boil, seafood-boil-close, seafood-bowls, escovitch-pair, escovitch-fish, steam-fish-pot, steam-fish, curry-shrimp, shrimp-bowls, tripe-beans and fry-chicken.
 
 To add one, save it as `<name>-1600.webp` and `<name>-800.webp`, using lowercase letters, numbers and hyphens. Then add it to `PHOTOS` near the top of `public/admin/admin.js` so it shows in the picker.
 

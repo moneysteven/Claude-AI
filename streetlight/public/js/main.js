@@ -255,21 +255,20 @@
       if (y > h) return;
       copy.style.transform = "translate3d(0," + (y * 0.32).toFixed(1) + "px,0)";
       copy.style.opacity = String(Math.max(0, 1 - y / (h * 0.42)).toFixed(3));
-      plate.style.transform = "translate3d(0," + (y * 0.08).toFixed(1) + "px,0)";
     });
   });
 
   /* ---------- The reel: the walk in, the kitchen and the food, on a loop ---------- */
-  // Each video plays through once, each photo holds for a few seconds with a slow zoom, then the
-  // next one fades in. It only runs while it's on screen, and the button pauses it. With reduced
-  // motion it starts paused and doesn't zoom.
+  // Each video plays through once and each photo holds for a few seconds, then the next one fades
+  // in. Everything is shown whole, never cropped or zoomed: a blurred copy fills the frame around
+  // it. It only runs while it's on screen, and the button pauses it. With reduced motion it starts paused.
   var REEL = [
     { video: "walk", wide: "assets/video/walk-wide.mp4", tall: "assets/video/walk-tall.mp4", poster: "assets/video/walk-wide-poster.webp", tallPoster: "assets/video/walk-tall-poster.webp", cap: "Walking in off the street", alt: "Walking across the terrace and into the dining room" },
     { img: "room-window", cap: "The dining room", alt: "The dining room at StreetLight" },
     { img: "grilled-lobster", cap: "Lobster, off the grill", alt: "Grilled lobster" },
     { img: "seafood-boil", cap: "Seafood boil", alt: "A seafood boil" },
     { img: "escovitch-pair", cap: "Escovitch fish", alt: "Two escovitch fish with pickled peppers" },
-    { video: "cabbage", wide: "assets/video/cabbage.mp4", poster: "assets/video/cabbage-poster.webp", pos: "60% 50%", cap: "Cabbage, cut by hand", alt: "Cabbage being chopped by hand on a board" },
+    { video: "cabbage", wide: "assets/video/cabbage.mp4", poster: "assets/video/cabbage-poster.webp", cap: "Cabbage, cut by hand", alt: "Cabbage being chopped by hand on a board" },
     { img: "fry-chicken", cap: "Fry chicken", alt: "Fried chicken" },
     { img: "lobster-three-ways", cap: "Lobster, three ways", alt: "Lobster served three ways" },
     { img: "steam-fish-pot", cap: "Steam fish", alt: "Steam fish in the pot" },
@@ -282,9 +281,11 @@
     var HOLD = 3600, FADE = 900;
     var tall = function () { return fig.clientWidth < fig.clientHeight; };
     stage.innerHTML = "";
-    var slides = REEL.map(function (r, i) {
+    var slides = REEL.map(function (r) {
       var el = document.createElement("div");
-      el.className = "reel-slide"; el.setAttribute("aria-hidden", "true");
+      el.className = "reel-slide fit"; el.setAttribute("aria-hidden", "true");
+      var bg = document.createElement("img");
+      bg.className = "fit-bg"; bg.alt = ""; bg.decoding = "async";
       var m;
       if (r.video) {
         m = document.createElement("video");
@@ -293,20 +294,19 @@
         m.poster = (r.tall && tall() && r.tallPoster) || r.poster;
       } else {
         m = document.createElement("img");
-        m.alt = r.alt; m.decoding = "async"; m.width = 1600; m.height = 1000;
-        m.style.transformOrigin = ["30% 40%", "70% 60%", "50% 30%", "40% 70%"][i % 4];
+        m.alt = r.alt; m.decoding = "async";
       }
-      if (r.pos) m.style.objectPosition = r.pos;
-      el.appendChild(m); stage.appendChild(el);
-      return { r: r, el: el, m: m, loaded: false };
+      m.className = "fit-img";
+      el.appendChild(bg); el.appendChild(m); stage.appendChild(el);
+      return { r: r, el: el, m: m, bg: bg, loaded: false };
     });
     bars.innerHTML = slides.map(function () { return "<span><i></i></span>"; }).join("");
     var fills = $$("i", bars);
 
     function load(s) {
       if (s.loaded) return; s.loaded = true;
-      if (s.r.video) { s.m.src = s.r.tall && tall() ? s.r.tall : s.r.wide; s.m.preload = "auto"; s.m.load(); }
-      else s.m.src = "assets/img/" + s.r.img + "-1600.webp";
+      if (s.r.video) { s.m.src = s.r.tall && tall() ? s.r.tall : s.r.wide; s.m.preload = "auto"; s.m.load(); s.bg.src = s.m.poster; }
+      else s.m.src = s.bg.src = "assets/img/" + s.r.img + "-1600.webp";
     }
 
     var cur = -1, t0 = 0, held = 0, playing = !reduce, seen = false, raf = 0, failed = false;
@@ -346,7 +346,6 @@
       if (!playing || !seen) return;
       var s = slides[cur], p = progress(now);
       fills[cur].style.transform = "scaleX(" + p.toFixed(4) + ")";
-      if (!s.r.video && !reduce) s.m.style.transform = "scale(" + (1.02 + 0.08 * p).toFixed(4) + ")";
       var done = s.r.video && !failed ? s.m.ended || (s.m.duration && s.m.currentTime >= s.m.duration - 0.05) : p >= 1;
       if (done) show(cur + 1);
       raf = requestAnimationFrame(tick);
@@ -443,7 +442,9 @@
   function dishPhoto(name) {
     if (!/^[a-z0-9-]{1,40}$/.test(name || "")) return "";
     var p = "assets/img/" + name;
-    return '<div class="plate-shot"><img src="' + p + '-800.webp" srcset="' + p + "-800.webp 800w, " + p + '-1600.webp 1600w" sizes="(max-width: 734px) 92vw, 380px" width="800" height="500" alt="" loading="lazy" decoding="async"></div>';
+    // The whole photo, on a blurred copy of itself where its shape doesn't fill the frame.
+    return '<div class="plate-shot fit"><img class="fit-bg" src="' + p + '-800.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">' +
+      '<img class="fit-img" src="' + p + '-800.webp" srcset="' + p + "-800.webp 800w, " + p + '-1600.webp 1600w" sizes="(max-width: 734px) 92vw, 380px" width="800" height="800" alt="" loading="lazy" decoding="async"></div>';
   }
   // The plates on offer this month: out of season, a plate shows its stand-in instead.
   function platesOn(month) {
@@ -860,13 +861,6 @@
     $(".golden-time").textContent = g.time || "";
     $("#golden-text").textContent = g.text || "";
 
-    var img = $(".bar-hero img"), fig = $(".bar-hero");
-    if (!reduce) onScroll(function () {
-      var r = fig.getBoundingClientRect(), vh = window.innerHeight;
-      if (r.bottom < 0 || r.top > vh) return;
-      var p = Math.max(0, Math.min(1, (vh - r.top) / (vh + r.height)));
-      img.style.setProperty("--zoom", (1.14 - p * 0.14).toFixed(4));
-    });
   });
 
   /* ---------- Hours ---------- */
