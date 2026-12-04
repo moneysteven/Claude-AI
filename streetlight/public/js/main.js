@@ -338,7 +338,7 @@
           ? "<h3>Closed</h3><p class=\"card-desc\">" + esc((H.closedOn(S, ds) || {}).note || "We’re closed this day.") + " See you the next night.</p>"
           : "<h3>" + esc(sp.dish) + '</h3><p class="card-desc">' + esc(sp.desc) + "</p>") +
         '<div class="card-foot"><div>' +
-        (closed ? "" : '<p class="card-price">' + money(sp.price) + "</p>") +
+        (closed || !sp.price ? "" : '<p class="card-price">' + money(sp.price) + "</p>") +
         (sp.night && !closed ? '<p class="card-night">' + esc(sp.night) + "</p>" : "") +
         (golden ? '<p class="card-night">Golden hour ' + esc(g.time || "") + "</p>" : "") +
         "</div>" +
@@ -346,6 +346,11 @@
         "</div></li>";
     }
     list.innerHTML = html;
+    // A photo that fails to load (a name with no file) leaves the card without one.
+    $$(".card-shot img", list).forEach(function (img) {
+      var drop = function () { if (img.parentNode && img.parentNode.parentNode) img.parentNode.parentNode.removeChild(img.parentNode); };
+      img.addEventListener("error", drop); // added before the image starts loading, so it never misses the error
+    });
 
     var rail = $(".carousel"), prev = $("#week-prev"), next = $("#week-next");
     var step = function () { var c = $(".card", list); return c ? c.offsetWidth + 20 : 300; };
@@ -531,6 +536,9 @@
         (g.note ? " <span>" + esc(g.note) + "</span>" : "") + '</h3><ul class="drink-list compact">' +
         shown(g.items).map(row).join("") + "</ul></div>";
     }).join("");
+    // The drinks count in the highlights.
+    var dc = $("#drink-count"), total = groups.reduce(function (n, g) { return n + shown(g.items).length; }, 0);
+    if (dc && total) { dc.setAttribute("data-count", total); dc.textContent = total; }
     var g = S.goldenHour || {};
     $(".golden-time").textContent = g.time || "";
     $("#golden-text").textContent = g.text || "";

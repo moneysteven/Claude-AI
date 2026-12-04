@@ -87,65 +87,73 @@ window.SITE = {
     endpoint: ""
   },
 
-  // Specials for each night. 0 = Sunday ... 6 = Saturday.
+  // Specials for each night. 0 = Sunday ... 6 = Saturday. Prices aren't set yet, so none show.
   // photo: a dish photo in assets/img, saved as <photo>-800.webp and <photo>-1600.webp
+  // night: what's on after dark. These are samples; change them in the dashboard.
   week: [
     {
-      dish: "Sunday oxtail",
-      photo: "oxtail",
-      desc: "Oxtail braised overnight with butter beans, allspice and thyme. Rice and peas, fried sweet plantain.",
-      price: 3900,
+      dish: "Steam fish",
+      photo: "steam-fish-pot",
+      desc: "Whole red snapper steamed with okra, carrot, string beans and tomato. Served with crackers.",
+      price: 0,
       night: "Acoustic sets on the terrace from 5pm"
     },
     {
-      dish: "Ribeye night",
-      photo: "ribeye",
-      desc: "Twelve ounces of 28-day dry-aged ribeye, hand-cut fries, bone marrow butter and a glass of house red.",
-      price: 6500,
+      dish: "Curry shrimp",
+      photo: "curry-shrimp",
+      desc: "Shrimp curried with sweet pepper and carrot, with roti on the side.",
+      price: 0,
       night: "Quiz from 8pm, teams of up to six"
     },
     {
-      dish: "Wings and Stripes",
-      photo: "wings",
-      desc: "A dozen pimento-smoked jerk wings with tamarind glaze, and a bucket of five ice-cold Red Stripe.",
-      price: 5200,
-      night: "Two-for-one rum sours all night"
+      dish: "Tripe and beans",
+      photo: "tripe-beans",
+      desc: "Tripe stewed down with butter beans.",
+      price: 0,
+      night: ""
     },
     {
       dish: "Lobster night",
-      photo: "lobster",
-      desc: "Grilled spiny lobster tail with garlic and pepper butter and roast breadfruit.",
-      price: 5900,
+      photo: "grilled-lobster",
+      desc: "Grilled lobster under escovitch pickle, with mashed potato and slaw.",
+      price: 0,
       night: "Vinyl at the bar from 8pm",
       // Jamaica's lobster season runs 1 July to 31 March.
       season: [7, 8, 9, 10, 11, 12, 1, 2, 3],
       offSeason: {
-        dish: "Jumbo shrimp night",
-        desc: "Half a kilo of jumbo shrimp off the grill with garlic and pepper butter and roast breadfruit. Lobster is back in July.",
-        price: 4900,
-        photo: "shrimp"
+        dish: "Curry shrimp bowl",
+        desc: "Curry shrimp with mashed potato, fried plantain and corn. Lobster is back in July.",
+        price: 0,
+        photo: "shrimp-bowls"
       }
     },
     {
-      dish: "Pork belly and jazz",
-      photo: "pork-belly",
-      desc: "Pork belly smoked low over pimento wood for six hours, sorrel glaze, pineapple chutney.",
-      price: 3800,
-      night: "Live jazz trio from 8pm"
+      dish: "Escovitch fish",
+      photo: "escovitch-pair",
+      desc: "Fried fish under pickled onion, carrot and scotch bonnet.",
+      price: 0,
+      night: "Live music from 8pm"
     },
     {
-      dish: "Escovitch Friday",
-      photo: "snapper",
-      desc: "Whole red snapper, fried or grilled, under pickled scotch bonnet, carrot and onion. Served with bammy.",
-      price: 4900,
+      dish: "Seafood boil",
+      photo: "seafood-boil",
+      desc: "Lobster, crab, shrimp, sausage, corn and potato in a spiced sauce, with more sauce on the side.",
+      price: 0,
       night: "DJ on the terrace from 10pm"
     },
     {
-      dish: "Mixed grill for two",
-      photo: "mixed-grill",
-      desc: "Dry-aged ribeye, half a jerk chicken and smoked pork belly, with two sides and two house sauces.",
-      price: 9800,
-      night: "DJ on the terrace from 10pm"
+      dish: "Lobster platter",
+      photo: "lobster-platter",
+      desc: "Lobster topped with sweet pepper, onion and chilli, with roti and a cup of sauce.",
+      price: 0,
+      night: "DJ on the terrace from 10pm",
+      season: [7, 8, 9, 10, 11, 12, 1, 2, 3],
+      offSeason: {
+        dish: "Seafood bowl",
+        desc: "Shrimp and crab with corn and egg in a spiced sauce. Lobster is back in July.",
+        price: 0,
+        photo: "seafood-bowls"
+      }
     }
   ],
 

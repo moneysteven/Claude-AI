@@ -59,11 +59,12 @@ The `public/` folder also works as a plain static site, on any host that serves 
 - The phone number, (876) 337-4170, which is also used for WhatsApp.
 - The Google Maps link for the exact location. "Get directions" opens that link.
 - The Instagram account, [@streetlightbarandgrill](https://www.instagram.com/streetlightbarandgrill). It's linked in the footer, under the nightly specials, and in the contact list.
-- The logo, cut from the menu flyer. It's in the top bar, the hero, the footer, the dashboard, the browser icon and the share picture.
+- The logo from the staff shirts, redrawn as a vector. It's in the top bar, the hero, the footer, the dashboard, the browser icon and the share picture.
+- Photos of the food and the dining room. The nightly specials are dishes from those photos.
 - The menu: ten mains and five sides, from the menu flyer. Prices aren't set yet, so none show on the website. Add them in the dashboard under Menu.
 - The drinks: soft drinks, beers, rum and spirits, shakes, smoothies and natural juices, from the drinks menu. They have no prices yet either. Add them in the dashboard under Bar, where you can also add, rename or remove a group.
 
-**Still placeholder**: the email addresses, the nightly specials, the golden hour offer, prices and descriptions for food and drinks, and the Christmas events. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
+**Still placeholder**: the email addresses, what's on after dark each night, the golden hour offer, prices for food and drinks, and the Christmas events. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
 
 ## Christmas
 
@@ -79,51 +80,32 @@ Hours, closed dates, booking times and "open now" are all worked out in the rest
 
 ## Photos
 
-The photos in `public/assets/img` are stock placeholders from Unsplash. Replace them with photos of the real food and room before launch. Keep the file names, or update them in `public/index.html`.
+The photos in `public/assets/img` are StreetLight's own, except `pour` (the rum pour above the drinks), which is still a stock photo from Unsplash (photo-1470337458703-46ad1756a187). Each photo has two sizes: `-800.webp` and `-1600.webp`. The larger one is up to 1600 pixels wide; some phone photos are smaller than that.
 
-Each photo needs two sizes: `-1600.webp` and `-800.webp`. The grill photo at the top of the page also has a `-2400.webp` for large screens.
+| File | Where it shows |
+| --- | --- |
+| hero-grill | Lobster on the grill, at the top of the page |
+| tile-boil | The seafood boil tile in the highlights |
+| room-window | The dining room tile in the highlights |
+| tile-lobster | The "Lobster, three ways" tile in the highlights |
+| room-tables | The dining room, next to events |
+| pour | Above the drinks (stock) |
 
 ### Dish photos
 
 Each night's special shows a photo of the dish at the top of its card. In the dashboard, open Specials, tap a night, and pick its photo. A dish that is only served in season, such as lobster, can have a different photo for the rest of the year.
 
-Dish photos are cropped to 16:10, at 1600 × 1000 and 800 × 500. To add a new one, save both sizes as `<name>-1600.webp` and `<name>-800.webp`, using lowercase letters, numbers and hyphens. Then add it to `PHOTOS` near the top of `public/admin/admin.js` so it shows in the picker.
+There are 15 dish photos, cropped to 16:10: grilled-lobster, lobster-platter, lobster-three-ways, lobster-box, lobster-grill, seafood-boil, seafood-boil-close, seafood-bowls, escovitch-pair, escovitch-fish, steam-fish-pot, steam-fish, curry-shrimp, shrimp-bowls and tripe-beans.
 
-| File | Shows | Unsplash photo |
-| --- | --- | --- |
-| grill | Jerk chicken on the grill, at the top of the page and in the share image | photo-1592011432621-f7f576f44484 |
-| oxtail | Braised meat, standing in for oxtail | photo-1612871689353-cccf581d667b |
-| ribeye | Ribeye with fries in a skillet | photo-1615937657715-bc7b4b7962c1 |
-| wings | Glazed wings | photo-1527477396000-e27163b481c2 |
-| lobster | Lobster | photo-1590759668628-05b0fc34bb70 |
-| shrimp | Garlic shrimp | photo-1625943553852-781c6dd46faa |
-| pork-belly | Sliced smoked meat, standing in for pork belly | photo-1594041680534-e8c8cdebd659 |
-| snapper | Whole fish | photo-1611171711912-e3f6b536f532 |
-| mixed-grill | Mixed grill platter | photo-1555939594-58d7cb561ad1 |
+To add one, save it as `<name>-1600.webp` and `<name>-800.webp`, using lowercase letters, numbers and hyphens. Then add it to `PHOTOS` near the top of `public/admin/admin.js` so it shows in the picker.
 
-### Other photos
-
-| File | Unsplash photo |
-| --- | --- |
-| bar-room | photo-1514933651103-005eec06c04b |
-| pour | photo-1470337458703-46ad1756a187 |
-| cocktail | photo-1536935338788-846bb9981813 |
-| ribs | photo-1529193591184-b1d58069ecdd |
-| steak | photo-1558030006-450675393462 |
-| dessert | photo-1551024506-0bccd828d307 |
-| bulbs | photo-1543007630-9710e4a00a20 |
-| bottles | photo-1525268323446-0505b6fe7778 |
-| carve | photo-1529692236671-f1f6cf9683ba |
-| dining-room | photo-1578474846511-04ba529f0b88 |
-| counter | photo-1572116469696-31de0f17cc34 |
-
-To find a photo, open `https://images.unsplash.com/<id>`, where `<id>` is the value in the table.
-
-`public/assets/og.jpg` is the picture shown when the site link is shared, at 1200 × 630: the logo on the grill photo.
+`public/assets/og.jpg` is the picture shown when the site link is shared, at 1200 × 630: the logo on the lobster grill photo.
 
 ### Logo
 
-The logo files are `public/assets/img/logo-240.webp`, `logo-560.webp` and `logo-1120.webp`. They were cut from the menu flyer, so they are only as sharp as the flyer. If your designer has the original logo as a PNG or SVG, export it at 1120 pixels wide, with a transparent background, and replace those files. The icons (`favicon-32.png`, `favicon-48.png`, `apple-touch-icon.png` and `icon-512.png` in `public/assets`) are the logo on a dark tile.
+`public/assets/logo.svg` is the logo from the staff shirts: the street lamp lighting up the house. It is redrawn as a vector, so it stays sharp at any size. The lettering is a close match, not the original font. A thin light edge goes around it so it shows on the dark website. If your designer has the original file, replace `logo.svg` with it.
+
+The icons (`favicon-32.png`, `favicon-48.png`, `apple-touch-icon.png` and `icon-512.png` in `public/assets`) are the logo on a dark tile.
 
 ## What's where
 

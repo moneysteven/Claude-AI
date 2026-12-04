@@ -250,9 +250,11 @@
   }
   /* ---------- Dish photos, from public/assets/img/<name>-800.webp ---------- */
   var PHOTOS = [
-    ["oxtail", "Braised oxtail"], ["ribeye", "Ribeye"], ["wings", "Wings"], ["lobster", "Lobster"], ["shrimp", "Shrimp"],
-    ["pork-belly", "Smoked pork"], ["snapper", "Whole fish"], ["mixed-grill", "Mixed grill"], ["grill", "Jerk chicken"],
-    ["ribs", "Ribs"], ["steak", "Steak"]
+    ["grilled-lobster", "Grilled lobster"], ["lobster-platter", "Lobster platter"], ["lobster-three-ways", "Lobster, three ways"],
+    ["lobster-box", "Lobster and mash"], ["lobster-grill", "Lobster on the grill"], ["seafood-boil", "Seafood boil"],
+    ["seafood-boil-close", "Seafood boil, close"], ["seafood-bowls", "Seafood bowls"], ["escovitch-pair", "Escovitch fish"],
+    ["escovitch-fish", "Escovitch fish, single"], ["steam-fish-pot", "Steam fish"], ["steam-fish", "Steam fish and crackers"],
+    ["curry-shrimp", "Curry shrimp and roti"], ["shrimp-bowls", "Curry shrimp bowls"], ["tripe-beans", "Tripe and beans"]
   ];
   var thumb = function (p) {
     return p ? '<img class="thumb" src="/assets/img/' + esc(p) + '-800.webp" alt="" loading="lazy" decoding="async">' : '<span class="thumb none"></span>';

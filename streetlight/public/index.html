@@ -46,7 +46,7 @@
 
   <header class="gnav" id="gnav">
     <div class="gnav-inner">
-      <a class="brand" href="#top" aria-label="StreetLight Bar and Grill, back to top"><img class="brand-logo" src="assets/img/logo-240.webp" width="240" height="151" alt=""></a>
+      <a class="brand" href="#top" aria-label="StreetLight Bar and Grill, back to top"><img class="brand-logo" src="assets/logo.svg" width="710" height="760" alt=""><span class="brand-name" aria-hidden="true">StreetLight<small>Bar &amp; Grill</small></span></a>
       <nav aria-label="Main">
         <ul class="gnav-links">
           <li><a href="#tonight">Tonight</a></li>
@@ -82,7 +82,7 @@
       <div class="hero-copy">
         <h1 class="hero-title">
           <span class="sr-only">StreetLight Bar &amp; Grill</span>
-          <img class="hero-logo" src="assets/img/logo-1120.webp" srcset="assets/img/logo-560.webp 560w, assets/img/logo-1120.webp 1120w" sizes="(max-width: 734px) 300px, 460px" width="1120" height="706" alt="" fetchpriority="high">
+          <img class="hero-logo" src="assets/logo.svg" width="710" height="760" alt="" fetchpriority="high">
         </h1>
         <p class="hero-tag">Fire, rum and a light left on.</p>
         <p class="hero-sub">Fire-grilled food and a long rum bar. Open every night, until 2am at the weekend.</p>
@@ -94,7 +94,7 @@
       </div>
       <figure class="hero-shot">
         <div class="hero-plate">
-          <img src="assets/img/grill-1600.webp" srcset="assets/img/grill-800.webp 800w, assets/img/grill-1600.webp 1600w, assets/img/grill-2400.webp 2400w" sizes="(max-width: 1680px) 100vw, 1680px" width="2400" height="1602" alt="Jerk chicken charring on the grill over hot coals" fetchpriority="high" decoding="async">
+          <img src="assets/img/hero-grill-1600.webp" srcset="assets/img/hero-grill-800.webp 800w, assets/img/hero-grill-1600.webp 1600w" sizes="(max-width: 1680px) 100vw, 1680px" width="1600" height="1600" alt="Spiny lobsters on the grill" fetchpriority="high" decoding="async">
         </div>
         <canvas class="sparks" aria-hidden="true"></canvas>
       </figure>
@@ -156,8 +156,8 @@
         <div class="bento">
           <figure class="tile tile-photo t-a" data-reveal>
             <canvas class="embers" aria-hidden="true"></canvas>
-            <img src="assets/img/ribs-1600.webp" srcset="assets/img/ribs-800.webp 800w, assets/img/ribs-1600.webp 1600w" sizes="(max-width: 734px) 92vw, 46vw" width="1600" height="2133" alt="A rack of smoked ribs, charred and glazed, on a board" loading="lazy" decoding="async">
-            <figcaption><strong>Six hours over pimento.</strong> Ribs, pork belly and jerk, smoked low and slow every morning.</figcaption>
+            <img src="assets/img/tile-boil-1600.webp" srcset="assets/img/tile-boil-800.webp 800w, assets/img/tile-boil-1600.webp 1134w" sizes="(max-width: 734px) 92vw, 46vw" width="1134" height="1512" alt="Crab legs, shrimp, sausage and corn in a seafood boil" loading="lazy" decoding="async">
+            <figcaption><strong>Seafood boil.</strong> Lobster, crab legs, shrimp, sausage and corn, with sauce on the side.</figcaption>
           </figure>
           <div class="tile tile-stat t-b" data-reveal style="--d:.08s">
             <p class="tile-k">Kitchen open until</p>
@@ -165,17 +165,17 @@
             <p class="tile-v">on Friday and Saturday nights.</p>
           </div>
           <figure class="tile tile-photo t-c" data-reveal style="--d:.16s">
-            <img src="assets/img/bulbs-800.webp" srcset="assets/img/bulbs-800.webp 800w, assets/img/bulbs-1600.webp 1600w" sizes="(max-width: 734px) 92vw, 23vw" width="800" height="1067" alt="Warm filament bulbs hanging over the bar" loading="lazy" decoding="async">
-            <figcaption><strong>Live jazz.</strong> Every Thursday from 8pm.</figcaption>
+            <img src="assets/img/room-window-800.webp" srcset="assets/img/room-window-800.webp 800w, assets/img/room-window-1600.webp 1600w" sizes="(max-width: 734px) 92vw, 23vw" width="800" height="1067" alt="Two tables by the big windows in the dining room" loading="lazy" decoding="async">
+            <figcaption><strong>Cool inside.</strong> Air conditioning, ceiling fans and big windows.</figcaption>
           </figure>
           <div class="tile tile-stat t-d" data-reveal>
-            <p class="tile-k">Ribeye, dry-aged for</p>
-            <p class="big" data-count="28">28</p>
-            <p class="tile-v">days, then cut in house.</p>
+            <p class="tile-k">At the bar</p>
+            <p class="big" id="drink-count" data-count="41">41</p>
+            <p class="tile-v">drinks, from Red Stripe to June plum juice.</p>
           </div>
           <figure class="tile tile-photo t-e" data-reveal style="--d:.08s">
-            <img src="assets/img/dessert-800.webp" srcset="assets/img/dessert-800.webp 800w, assets/img/dessert-1600.webp 1600w" sizes="(max-width: 734px) 92vw, 23vw" width="800" height="1000" alt="Caramel poured over ice cream and a warm pudding" loading="lazy" decoding="async">
-            <figcaption><strong>Rum caramel.</strong> Poured at the table.</figcaption>
+            <img src="assets/img/tile-lobster-800.webp" srcset="assets/img/tile-lobster-800.webp 800w, assets/img/tile-lobster-1600.webp 1600w" sizes="(max-width: 734px) 92vw, 46vw" width="1600" height="1000" alt="Three trays of lobster: grilled, in garlic butter and curried" loading="lazy" decoding="async">
+            <figcaption><strong>Lobster, three ways.</strong> Off the grill, in garlic butter or curried.</figcaption>
           </figure>
           <div class="tile tile-stat t-f" data-reveal style="--d:.16s">
             <p class="tile-k">Room for</p>
@@ -242,7 +242,7 @@
           </div>
         </div>
         <figure class="events-photo" data-reveal>
-          <img src="assets/img/dining-room-1600.webp" srcset="assets/img/dining-room-800.webp 800w, assets/img/dining-room-1600.webp 1600w" sizes="(max-width: 1068px) 92vw, 480px" width="1600" height="2400" alt="The back room set for a private dinner, low lights and dark panelled walls" loading="lazy" decoding="async">
+          <img src="assets/img/room-tables-1600.webp" srcset="assets/img/room-tables-800.webp 800w, assets/img/room-tables-1600.webp 1600w" sizes="(max-width: 1068px) 92vw, 480px" width="1600" height="2000" alt="Tables in the dining room, with a television and air conditioning" loading="lazy" decoding="async">
         </figure>
       </div>
     </section>
@@ -404,9 +404,9 @@
         </nav>
       </div>
       <div class="foot-base">
-        <a class="foot-logo" href="#top" aria-label="StreetLight Bar and Grill, back to top"><img src="assets/img/logo-240.webp" width="240" height="151" alt="" loading="lazy"></a>
+        <a class="foot-logo" href="#top" aria-label="StreetLight Bar and Grill, back to top"><img src="assets/logo.svg" width="710" height="760" alt="" loading="lazy"></a>
         <p>© <span id="year">2026</span> StreetLight Bar &amp; Grill. Please drink responsibly. We serve alcohol to guests aged 18 and over.</p>
-        <p>Specials, drinks, events and emails shown are samples.</p>
+        <p>Events and emails shown are samples.</p>
       </div>
     </div>
   </footer>
