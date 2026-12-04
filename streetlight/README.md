@@ -76,15 +76,15 @@ From 1 December to 6 January the site switches to its Christmas look on its own:
 
 In the dashboard, under Specials, set it to Auto, On or Off, and edit the heading, text and dates.
 
-Hours, closed dates, booking times and "open now" are all worked out in the restaurant's own time zone. A closing time after midnight is handled, so a Friday 2am close still counts as Friday night.
+Hours, closed dates, booking times and "open now" are all worked out in the restaurant's own time zone. The restaurant is open from noon until midnight every day. A closing time after midnight is also handled, so a 2am close would still count as the night before.
 
 ## Photos
 
-The photos in `public/assets/img` are StreetLight's own, except `pour` (the rum pour above the drinks), which is still a stock photo from Unsplash (photo-1470337458703-46ad1756a187). Each photo has two sizes: `-800.webp` and `-1600.webp`. The larger one is up to 1600 pixels wide; some phone photos are smaller than that.
+The photos in `public/assets/img` are StreetLight's own, except two stock photos from Unsplash (free under the Unsplash License): `hero-fish` (the fish roasting at the top of the page, by Clint Bustrillos, photo-1556814901-18c866c057da, turned on its side) and `pour` (the rum pour above the drinks, photo-1470337458703-46ad1756a187). Swap either for StreetLight's own photo when there is one. Each photo has two sizes: `-800.webp` and `-1600.webp`. The larger one is up to 1600 pixels wide; some phone photos are smaller than that.
 
 | File | Where it shows |
 | --- | --- |
-| hero-grill | Lobster on the grill, at the top of the page |
+| hero-fish | Whole fish roasting over hot coals, at the top of the page (stock photo, see above; also comes in 2400) |
 | tile-boil | The seafood boil tile in the highlights |
 | room-window | The dining room tile in the highlights |
 | tile-lobster | The "Lobster, three ways" tile in the highlights |

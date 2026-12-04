@@ -48,14 +48,15 @@ window.SITE = {
 
   // 0 = Sunday, 1 = Monday ... 6 = Saturday. 24-hour times.
   // A closing time earlier than the opening time means after midnight.
+  // Noon until midnight, every day.
   hours: [
-    { open: "13:00", close: "23:00", kitchen: "22:00" }, // Sunday
-    { open: "12:00", close: "00:00", kitchen: "23:00" }, // Monday
-    { open: "12:00", close: "00:00", kitchen: "23:00" }, // Tuesday
-    { open: "12:00", close: "00:00", kitchen: "23:00" }, // Wednesday
-    { open: "12:00", close: "00:00", kitchen: "23:00" }, // Thursday
-    { open: "12:00", close: "02:00", kitchen: "01:00" }, // Friday
-    { open: "12:00", close: "02:00", kitchen: "01:00" }  // Saturday
+    { open: "12:00", close: "00:00", kitchen: "00:00" }, // Sunday
+    { open: "12:00", close: "00:00", kitchen: "00:00" }, // Monday
+    { open: "12:00", close: "00:00", kitchen: "00:00" }, // Tuesday
+    { open: "12:00", close: "00:00", kitchen: "00:00" }, // Wednesday
+    { open: "12:00", close: "00:00", kitchen: "00:00" }, // Thursday
+    { open: "12:00", close: "00:00", kitchen: "00:00" }, // Friday
+    { open: "12:00", close: "00:00", kitchen: "00:00" }  // Saturday
   ],
 
   // One-off days the restaurant is closed. Bookings are refused on these dates.

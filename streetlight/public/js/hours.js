@@ -103,6 +103,8 @@
     else if (today && t >= today.o && t < today.c) w = today;
 
     if (w) {
+      // When the kitchen stays open until closing, there is only one time to give.
+      if (w.k >= w.c) return { open: true, text: t < w.c - 45 ? "Open now until " + hm(w.c) + "." : "Open now. Last orders at " + hm(w.c) + "." };
       if (t < w.k - 45) return { open: true, text: "Open now. Kitchen until " + hm(w.k) + "." };
       if (t < w.k) return { open: true, text: "Open now. Last food orders at " + hm(w.k) + "." };
       return { open: true, text: "Bar open until " + hm(w.c) + ". The kitchen has closed." };

@@ -17,6 +17,7 @@
     });
   };
   var money = function (n) { return Number(n || 0).toLocaleString("en-US"); };
+  var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
   var safe = function (name, fn) { try { fn(); } catch (e) { if (window.console) console.error("[StreetLight] " + name, e); } };
   var C = S.contact || {};
   var now = H.venueNow(S.timeZone || "America/Jamaica");
@@ -558,7 +559,7 @@
     order.forEach(function (d) {
       var w = H.windowFor(S.hours, d), today = d === now.wd;
       rows += '<li class="' + (today ? "today" : "") + '"><span>' + H.DAYS[d] + (today ? '<span class="now">Today</span>' : "") + "</span>" +
-        (w ? "<span>" + H.hm(w.o) + " to " + H.hm(w.c) + "<small>Kitchen until " + H.hm(w.k) + "</small></span>" : "<span>Closed</span>") + "</li>";
+        (w ? "<span>" + cap(H.hm(w.o) + " to " + H.hm(w.c)) + (w.k < w.c ? "<small>Kitchen until " + H.hm(w.k) + "</small>" : "") + "</span>" : "<span>Closed</span>") + "</li>";
     });
     (S.closedDates || []).forEach(function (c) {
       if (!c || !c.date || c.date < now.date || c.date > H.addDays(now.date, 45)) return;
