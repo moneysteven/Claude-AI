@@ -20,6 +20,7 @@
   var cap = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
   var safe = function (name, fn) { try { fn(); } catch (e) { if (window.console) console.error("[StreetLight] " + name, e); } };
   var C = S.contact || {};
+  var B = S.booking || {};
   var now = H.venueNow(S.timeZone || "America/Jamaica");
   var TAGS = { V: "Vegetarian", VG: "Vegan", GF: "Gluten-free", H: "Made with scotch bonnet" };
 
@@ -218,12 +219,15 @@
     return { start: function () { armed = true; play(); } };
   }
 
-  /* ---------- Hero: a walk into StreetLight ---------- */
-  // The picture flickers on, the way a streetlight does, then the walk-in video plays on a loop.
+  /* ---------- Hero: four fish over the fire ---------- */
+  // The picture flickers on, the way a streetlight does, then sparks rise off the coals.
   safe("hero", function () {
-    var hero = $(".hero"), copy = $(".hero-copy"), shot = $(".hero-shot"), plate = $(".hero-plate"), video = $(".hero-media", plate);
+    var hero = $(".hero"), copy = $(".hero-copy"), shot = $(".hero-shot"), plate = $(".hero-plate"), img = $("img", plate);
     var lights = festoon($("#hero-festoon"));
-    var videoReady = heroVideo(video, shot, $(".hero-pause", shot));
+    var fire = fireField($(".sparks", shot), shot, {
+      n: function (w) { return Math.round(Math.max(24, Math.min(90, w / 16))); },
+      band: [0.58, 0.96], xs: [0.12, 0.88]
+    });
     // At Christmas, snow falls through the night sky above the headline and melts
     // behind the photo, so it never lands on the food.
     var snow = null;
@@ -238,10 +242,12 @@
       hero.classList.add("ready");
       setTimeout(function () { hero.classList.add("lit"); }, reduce ? 0 : 650);
       setTimeout(function () { if (lights) lights.on(); }, reduce ? 0 : 1700);
+      if (fire) setTimeout(fire.start, 1500);
       if (snow) setTimeout(snow.start, 1900);
     };
     var fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-    Promise.race([Promise.all([fontsReady, videoReady]), new Promise(function (r) { setTimeout(r, 2200); })]).then(go);
+    var imgReady = img && img.decode ? img.decode().catch(function () {}) : Promise.resolve();
+    Promise.race([Promise.all([fontsReady, imgReady]), new Promise(function (r) { setTimeout(r, 2200); })]).then(go);
 
     onScroll(function (y) {
       if (reduce) return;
@@ -253,58 +259,134 @@
     });
   });
 
-  // The walk-in video: the wide cut for wide screens, the tall cut for phones. It plays muted on a
-  // loop while it's on screen, pauses when scrolled away, and has a button to pause it for good.
-  // With reduced motion it waits for the button. Resolves once the first frame can be shown.
-  function heroVideo(v, host, btn) {
-    if (!v || !v.play) return Promise.resolve();
-    var tall = host.clientWidth < host.clientHeight;
-    if (tall && v.getAttribute("data-tall-poster")) v.poster = v.getAttribute("data-tall-poster");
-    v.muted = true; v.defaultMuted = true; v.playsInline = true;
-    v.src = v.getAttribute(tall ? "data-tall" : "data-wide");
-    v.preload = reduce ? "metadata" : "auto";
-    var stopped = reduce, seen = true;
+  /* ---------- The reel: the walk in, the kitchen and the food, on a loop ---------- */
+  // Each video plays through once, each photo holds for a few seconds with a slow zoom, then the
+  // next one fades in. It only runs while it's on screen, and the button pauses it. With reduced
+  // motion it starts paused and doesn't zoom.
+  var REEL = [
+    { video: "walk", wide: "assets/video/walk-wide.mp4", tall: "assets/video/walk-tall.mp4", poster: "assets/video/walk-wide-poster.webp", tallPoster: "assets/video/walk-tall-poster.webp", cap: "Walking in off the street", alt: "Walking across the terrace and into the dining room" },
+    { img: "room-window", cap: "The dining room", alt: "The dining room at StreetLight" },
+    { img: "grilled-lobster", cap: "Lobster, off the grill", alt: "Grilled lobster" },
+    { img: "seafood-boil", cap: "Seafood boil", alt: "A seafood boil" },
+    { img: "escovitch-pair", cap: "Escovitch fish", alt: "Two escovitch fish with pickled peppers" },
+    { video: "cabbage", wide: "assets/video/cabbage.mp4", poster: "assets/video/cabbage-poster.webp", pos: "60% 50%", cap: "Cabbage, cut by hand", alt: "Cabbage being chopped by hand on a board" },
+    { img: "fry-chicken", cap: "Fry chicken", alt: "Fried chicken" },
+    { img: "lobster-three-ways", cap: "Lobster, three ways", alt: "Lobster served three ways" },
+    { img: "steam-fish-pot", cap: "Steam fish", alt: "Steam fish in the pot" },
+    { img: "curry-shrimp", cap: "Curry shrimp and roti", alt: "Curry shrimp with roti" },
+    { img: "room-tables", cap: "Tables set for the night", alt: "Tables set in the dining room" }
+  ];
+  safe("reel", function () {
+    var fig = $("#reel"), stage = $("#reel-stage"), bars = $("#reel-bars"), capEl = $("#reel-cap"), btn = $("#reel-pause");
+    if (!fig || !stage) return;
+    var HOLD = 3600, FADE = 900;
+    var tall = function () { return fig.clientWidth < fig.clientHeight; };
+    stage.innerHTML = "";
+    var slides = REEL.map(function (r, i) {
+      var el = document.createElement("div");
+      el.className = "reel-slide"; el.setAttribute("aria-hidden", "true");
+      var m;
+      if (r.video) {
+        m = document.createElement("video");
+        m.muted = true; m.defaultMuted = true; m.playsInline = true; m.preload = "none";
+        m.setAttribute("muted", ""); m.setAttribute("playsinline", ""); m.setAttribute("aria-label", r.alt);
+        m.poster = (r.tall && tall() && r.tallPoster) || r.poster;
+      } else {
+        m = document.createElement("img");
+        m.alt = r.alt; m.decoding = "async"; m.width = 1600; m.height = 1000;
+        m.style.transformOrigin = ["30% 40%", "70% 60%", "50% 30%", "40% 70%"][i % 4];
+      }
+      if (r.pos) m.style.objectPosition = r.pos;
+      el.appendChild(m); stage.appendChild(el);
+      return { r: r, el: el, m: m, loaded: false };
+    });
+    bars.innerHTML = slides.map(function () { return "<span><i></i></span>"; }).join("");
+    var fills = $$("i", bars);
+
+    function load(s) {
+      if (s.loaded) return; s.loaded = true;
+      if (s.r.video) { s.m.src = s.r.tall && tall() ? s.r.tall : s.r.wide; s.m.preload = "auto"; s.m.load(); }
+      else s.m.src = "assets/img/" + s.r.img + "-1600.webp";
+    }
+
+    var cur = -1, t0 = 0, held = 0, playing = !reduce, seen = false, raf = 0, failed = false;
+    function show(i) {
+      var prev = slides[cur];
+      cur = (i + slides.length) % slides.length;
+      var s = slides[cur];
+      load(s); load(slides[(cur + 1) % slides.length]);
+      s.el.classList.add("on"); s.el.removeAttribute("aria-hidden");
+      capEl.textContent = s.r.cap;
+      fig.classList.remove("cap-in"); void fig.offsetWidth; fig.classList.add("cap-in");
+      fills.forEach(function (f, k) { f.style.transform = "scaleX(" + (k < cur ? 1 : 0) + ")"; });
+      if (prev && prev !== s) {
+        prev.el.classList.remove("on"); prev.el.setAttribute("aria-hidden", "true");
+        setTimeout(function () {
+          if (prev.r.video) { prev.m.pause(); }
+          else prev.m.style.transform = "";
+        }, FADE);
+      }
+      held = 0; t0 = performance.now(); failed = false;
+      if (s.r.video) { try { s.m.currentTime = 0; } catch (e) {} if (playing && seen) playVideo(s); }
+    }
+    function playVideo(s) {
+      var p = s.m.play();
+      if (p && p.catch) p.catch(function () { failed = true; });
+    }
+    function progress(now) {
+      var s = slides[cur];
+      if (s.r.video && !failed) {
+        var d = s.m.duration;
+        return d ? Math.min(1, s.m.currentTime / d) : 0;
+      }
+      return Math.min(1, (held + (playing && seen ? now - t0 : 0)) / HOLD);
+    }
+    function tick(now) {
+      raf = 0;
+      if (!playing || !seen) return;
+      var s = slides[cur], p = progress(now);
+      fills[cur].style.transform = "scaleX(" + p.toFixed(4) + ")";
+      if (!s.r.video && !reduce) s.m.style.transform = "scale(" + (1.02 + 0.08 * p).toFixed(4) + ")";
+      var done = s.r.video && !failed ? s.m.ended || (s.m.duration && s.m.currentTime >= s.m.duration - 0.05) : p >= 1;
+      if (done) show(cur + 1);
+      raf = requestAnimationFrame(tick);
+    }
+    function resume() {
+      if (!playing || !seen || raf) return;
+      t0 = performance.now();
+      var s = slides[cur];
+      if (s && s.r.video) playVideo(s);
+      raf = requestAnimationFrame(tick);
+    }
+    function halt() {
+      var s = slides[cur];
+      if (s && !s.r.video) held += performance.now() - t0;
+      if (s && s.r.video) s.m.pause();
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    }
     var ICON = {
       pause: '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="1.5" width="3" height="11" rx="1"/><rect x="8.5" y="1.5" width="3" height="11" rx="1"/></svg>',
       play: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 1.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L4.7 1.1a.8.8 0 0 0-1.2.7z"/></svg>'
     };
     function label() {
-      if (!btn) return;
-      var playing = !v.paused;
       btn.innerHTML = playing ? ICON.pause : ICON.play;
-      btn.setAttribute("aria-label", playing ? "Pause the video" : "Play the video");
+      btn.setAttribute("aria-label", playing ? "Pause the videos and photos" : "Play the videos and photos");
     }
-    function play() { if (!stopped && seen) { var p = v.play(); if (p && p.catch) p.catch(function () { label(); }); } }
-    v.addEventListener("play", label); v.addEventListener("pause", label);
-    if (btn) {
-      btn.hidden = false; label();
-      btn.addEventListener("click", function () {
-        stopped = !v.paused;
-        if (stopped) v.pause(); else { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-      });
-    }
+    btn.hidden = false; label();
+    btn.addEventListener("click", function () {
+      if (playing) { halt(); playing = false; } else { playing = true; resume(); }
+      label();
+    });
+    show(0);
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (es) {
-        seen = es[0].isIntersecting;
-        if (seen) play(); else v.pause();
-      }).observe(host);
-    }
-    play();
-    return new Promise(function (r) {
-      if (v.readyState >= 2) return r();
-      v.addEventListener("loadeddata", function () { r(); }, { once: true });
-      v.addEventListener("error", function () { r(); }, { once: true });
+        var was = seen; seen = es[0].isIntersecting;
+        if (seen && !was) resume(); else if (!seen && was) halt();
+      }, { threshold: 0.25 }).observe(fig);
+    } else { seen = true; resume(); }
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") { if (seen) resume(); } else if (seen) halt();
     });
-  }
-
-  /* ---------- Fish over the coals: sparks rise off it while it's on screen ---------- */
-  safe("story-fire", function () {
-    var fig = $(".story-fire");
-    var f = fig && fireField($(".sparks", fig), fig, {
-      n: function (w) { return Math.round(Math.max(18, Math.min(70, w / 18))); },
-      band: [0.7, 1.0], xs: [0.08, 0.92]
-    });
-    if (f) f.start();
   });
 
   /* ---------- Opening status, notice, contact details ---------- */
@@ -356,67 +438,252 @@
     $("#year").textContent = now.date.slice(0, 4);
   });
 
-  /* ---------- Specials, one card per night ---------- */
-  function specialFor(wd, dateStr) {
-    var sp = (S.week || [])[wd] || {};
-    var month = Number(String(dateStr).split("-")[1]);
-    if (sp.offSeason && !H.inSeason(sp, month)) {
-      return { dish: sp.offSeason.dish, desc: sp.offSeason.desc, price: sp.offSeason.price, night: sp.night, photo: sp.offSeason.photo };
-    }
-    return sp;
-  }
-
+  /* ---------- Order by the plate ---------- */
   // Dish photos live in assets/img as <name>-800.webp and <name>-1600.webp.
   function dishPhoto(name) {
     if (!/^[a-z0-9-]{1,40}$/.test(name || "")) return "";
     var p = "assets/img/" + name;
-    return '<div class="card-shot"><img src="' + p + '-800.webp" srcset="' + p + "-800.webp 800w, " + p + '-1600.webp 1600w" sizes="360px" width="800" height="500" alt="" loading="lazy" decoding="async"></div>';
+    return '<div class="plate-shot"><img src="' + p + '-800.webp" srcset="' + p + "-800.webp 800w, " + p + '-1600.webp 1600w" sizes="(max-width: 734px) 92vw, 380px" width="800" height="500" alt="" loading="lazy" decoding="async"></div>';
   }
+  // The plates on offer this month: out of season, a plate shows its stand-in instead.
+  function platesOn(month) {
+    return (S.plates || []).map(function (p) {
+      return p && p.offSeason && !H.inSeason(p, month)
+        ? { dish: p.offSeason.dish, desc: p.offSeason.desc, price: p.offSeason.price, photo: p.offSeason.photo, soldOut: p.soldOut } : p;
+    }).filter(function (p) { return p && p.dish; });
+  }
+  var waURL = function (text) { return "https://wa.me/" + String(C.whatsapp || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(text); };
+  // Sends a form to the server. Rejects with the server's own message when it gives one.
+  function postJSON(url, data) {
+    return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j && j.error || "failed"); return j; }); });
+  }
+  var failText = function (e) {
+    return (e && e.message && e.message !== "failed" && e.message.length < 140 ? e.message + " " : "We couldn’t send that just now. ") + "You can also call " + (C.phoneDisplay || "us") + ".";
+  };
+  function fieldFail(errEl, msg, el) {
+    errEl.textContent = msg;
+    if (!el) return;
+    if (el.parentNode.classList.contains("field")) el.parentNode.classList.add("invalid");
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  }
+  function showDone(box, focusFirst) {
+    box.hidden = false;
+    box.focus({ preventScroll: true });
+    box.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  }
+  var ICON_MINUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>';
+  var ICON_PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
-  safe("week", function () {
-    var list = $("#week-cards"), sd = H.serviceDay(S, now), g = S.goldenHour || {};
-    var html = "";
-    for (var i = 0; i < 7; i++) {
-      var ds = H.addDays(sd.date, i), wd = H.dowOf(ds), sp = specialFor(wd, ds);
-      var closed = H.closedOn(S, ds) || !H.windowFor(S.hours, wd);
-      var label = i === 0 ? "Tonight" : i === 1 ? "Tomorrow" : "";
-      var golden = !closed && (g.days || []).indexOf(wd) !== -1;
-      html += '<li class="card' + (closed ? " closed" : i === 0 ? " tonight" : "") + '" data-date="' + ds + '" style="--i:' + i + '">' +
-        dishPhoto(sp.photo) +
-        '<p class="card-day">' + (label ? '<span class="badge' + (i ? " badge-quiet" : "") + '">' + label + "</span>" : "") + H.DAYS[wd] + "</p>" +
-        (closed
-          ? "<h3>Closed</h3><p class=\"card-desc\">" + esc((H.closedOn(S, ds) || {}).note || "We’re closed this day.") + " See you the next night.</p>"
-          : "<h3>" + esc(sp.dish) + '</h3><p class="card-desc">' + esc(sp.desc) + "</p>") +
-        '<div class="card-foot"><div>' +
-        (closed || !sp.price ? "" : '<p class="card-price">' + money(sp.price) + "</p>") +
-        (sp.night && !closed ? '<p class="card-night">' + esc(sp.night) + "</p>" : "") +
-        (golden ? '<p class="card-night">Golden hour ' + esc(g.time || "") + "</p>" : "") +
-        "</div>" +
-        (closed ? "" : '<button class="round" type="button" data-book-date="' + ds + '" aria-label="Book a table for ' + H.DAYS[wd] + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>') +
-        "</div></li>";
-    }
-    list.innerHTML = html;
-    // A photo that fails to load (a name with no file) leaves the card without one.
-    $$(".card-shot img", list).forEach(function (img) {
-      var drop = function () { if (img.parentNode && img.parentNode.parentNode) img.parentNode.parentNode.removeChild(img.parentNode); };
-      img.addEventListener("error", drop); // added before the image starts loading, so it never misses the error
+  safe("order", function () {
+    var form = $("#order-form"), list = $("#plates"), lines = $("#order-lines"), total = $("#order-total");
+    var daySel = $("#ord-day"), timeSel = $("#ord-time"), err = $("#ord-error"), submit = $("#ord-submit"), bar = $("#order-bar");
+    if (!form) return;
+    var O = S.order || {}, MAX = 200;
+    var plates = platesOn(Number(now.date.slice(5, 7)));
+    var qty = plates.map(function () { return 0; });
+
+    list.innerHTML = plates.map(function (p, i) {
+      var id = "plate-" + i;
+      return '<li class="plate' + (p.soldOut ? " sold" : "") + '">' + dishPhoto(p.photo) +
+        '<div class="plate-body"><h3 id="' + id + '">' + esc(p.dish) + "</h3>" + (p.desc ? '<p class="plate-desc">' + esc(p.desc) + "</p>" : "") +
+        '<div class="plate-foot"><p class="plate-price">' + (p.price ? money(p.price) + " a plate" : "") + "</p>" +
+        (p.soldOut ? '<p class="plate-sold">Sold out for now</p>'
+          : '<div class="stepper" role="group" aria-labelledby="' + id + '">' +
+            '<button class="round" type="button" data-step="-1" data-i="' + i + '" aria-label="One plate fewer of ' + esc(p.dish) + '" disabled>' + ICON_MINUS + "</button>" +
+            '<input type="number" inputmode="numeric" min="0" max="' + MAX + '" step="1" value="0" data-i="' + i + '" aria-label="Plates of ' + esc(p.dish) + '">' +
+            '<button class="round" type="button" data-step="1" data-i="' + i + '" aria-label="One more plate of ' + esc(p.dish) + '">' + ICON_PLUS + "</button></div>") +
+        "</div></div></li>";
+    }).join("");
+    $$(".plate-shot img", list).forEach(function (img) {
+      img.addEventListener("error", function () { var s = img.parentNode; if (s && s.parentNode) s.parentNode.removeChild(s); });
     });
 
-    var rail = $(".carousel"), prev = $("#week-prev"), next = $("#week-next");
-    var step = function () { var c = $(".card", list); return c ? c.offsetWidth + 20 : 300; };
-    var update = function () {
-      prev.disabled = rail.scrollLeft < 8;
-      next.disabled = rail.scrollLeft > rail.scrollWidth - rail.clientWidth - 8;
-    };
-    prev.addEventListener("click", function () { rail.scrollBy({ left: -step(), behavior: reduce ? "auto" : "smooth" }); });
-    next.addEventListener("click", function () { rail.scrollBy({ left: step(), behavior: reduce ? "auto" : "smooth" }); });
-    rail.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    update();
+    var count = function () { return qty.reduce(function (a, n) { return a + n; }, 0); };
+    var chosen = function () { return plates.map(function (p, i) { return { p: p, n: qty[i] }; }).filter(function (x) { return x.n > 0; }); };
+    var platesText = function (n) { return n + (n === 1 ? " plate" : " plates"); };
 
+    function renderOrder() {
+      var c = chosen(), n = count();
+      lines.innerHTML = c.map(function (x) {
+        return "<li><span>" + x.n + " × " + esc(x.p.dish) + "</span><span>" + (x.p.price ? money(x.p.price * x.n) : "") + "</span></li>";
+      }).join("");
+      var priced = c.length && c.every(function (x) { return x.p.price > 0; });
+      var sum = c.reduce(function (a, x) { return a + x.p.price * x.n; }, 0);
+      total.textContent = !n ? "No plates yet. Use + to add some."
+        : platesText(n) + (priced ? ", " + money(sum) + " JMD" : ". We’ll confirm the price when we reply.");
+      $("#order-bar-n").textContent = platesText(n);
+      form.classList.toggle("has-items", n > 0);
+      updateBar();
+    }
+    function setQty(i, n) {
+      n = Math.max(0, Math.min(MAX, Math.round(Number(n) || 0)));
+      qty[i] = n;
+      var inp = $('input[data-i="' + i + '"]', list);
+      if (inp && Number(inp.value) !== n) inp.value = n;
+      var minus = $('button[data-step="-1"][data-i="' + i + '"]', list), plus = $('button[data-step="1"][data-i="' + i + '"]', list);
+      if (minus) minus.disabled = n <= 0;
+      if (plus) plus.disabled = n >= MAX;
+      var li = inp && inp.closest(".plate");
+      if (li) li.classList.toggle("picked", n > 0);
+      err.textContent = "";
+      renderOrder();
+    }
     list.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-book-date]");
-      if (b) bookFor(b.getAttribute("data-book-date"));
+      var b = e.target.closest("[data-step]");
+      if (!b) return;
+      var i = +b.getAttribute("data-i");
+      setQty(i, qty[i] + Number(b.getAttribute("data-step")));
+    });
+    list.addEventListener("input", function (e) {
+      var t = e.target;
+      if (t.matches("input[data-i]") && t.value !== "") setQty(+t.getAttribute("data-i"), t.value);
+    });
+    list.addEventListener("change", function (e) {
+      var t = e.target;
+      if (t.matches("input[data-i]")) setQty(+t.getAttribute("data-i"), t.value);
+    });
+
+    // Pick-up: the days we're open, then the times that day.
+    var ahead = Number(B.daysAhead) || 60, days = [];
+    for (var d = 0; d <= ahead; d++) { var ds = H.addDays(now.date, d); if (H.slotsFor(S, ds, now).length) days.push(ds); }
+    daySel.innerHTML = days.length ? days.map(function (ds) {
+      var name = ds === now.date ? "Today" : ds === H.addDays(now.date, 1) ? "Tomorrow" : "";
+      return '<option value="' + ds + '">' + (name ? name + ", " : "") + esc(H.longDate(ds, { weekday: "short", month: "short" })) + "</option>";
+    }).join("") : '<option value="">No days open right now</option>';
+    function renderTimes() {
+      var keep = timeSel.value, slots = daySel.value ? H.slotsFor(S, daySel.value, now) : [];
+      timeSel.innerHTML = slots.map(function (t) { return '<option value="' + t + '">' + H.hm(H.toMin(t)) + "</option>"; }).join("");
+      if (slots.indexOf(keep) !== -1) timeSel.value = keep;
+    }
+    daySel.addEventListener("change", renderTimes);
+    renderTimes();
+    $$(".field input, .field textarea", form).forEach(function (inp) {
+      inp.addEventListener("input", function () { inp.parentNode.classList.remove("invalid"); err.textContent = ""; });
+    });
+
+    // On phones the order sits below the plates, so a bar at the bottom shows the count.
+    var panelSeen = false, sectionSeen = false;
+    function updateBar() { bar.hidden = !(count() > 0 && sectionSeen && !panelSeen && !$("#order-form").hidden); }
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) { panelSeen = es[0].isIntersecting; updateBar(); }, { threshold: 0.15 }).observe($("#order-panel"));
+      new IntersectionObserver(function (es) { sectionSeen = es[0].isIntersecting; updateBar(); }).observe(list);
+    }
+    bar.addEventListener("click", function (e) {
+      e.preventDefault();
+      $("#order-panel").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      err.textContent = "";
+      var c = chosen(), name = $("#ord-name").value.trim(), phone = $("#ord-phone").value.trim(), email = $("#ord-email").value.trim();
+      if (!c.length) return fieldFail(err, "Add at least one plate with the + button.", $('.stepper button[data-step="1"]', list));
+      if (!daySel.value || !timeSel.value) return fieldFail(err, "Choose when to pick up your order.", daySel);
+      if (!name) return fieldFail(err, "Add your name.", $("#ord-name"));
+      if (phone.replace(/\D/g, "").length < 7) return fieldFail(err, "Add a mobile number so we can confirm.", $("#ord-phone"));
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fieldFail(err, "That email address doesn’t look right.", $("#ord-email"));
+      var order = {
+        items: c.map(function (x) { return { dish: x.p.dish, plates: x.n }; }),
+        date: daySel.value, time: timeSel.value, name: name, phone: phone, email: email,
+        notes: $("#ord-notes").value.trim(), company: $("#ord-company").value
+      };
+      var when = H.longDate(order.date) + " at " + H.hm(H.toMin(order.time));
+      var summary = platesText(count()) + ", ready " + when + ".";
+      if (O.endpoint) {
+        submit.disabled = true; submit.textContent = "Sending…";
+        postJSON(O.endpoint, order)
+          .then(function () { done("sent", summary, phone, null); })
+          .catch(function (e2) { err.textContent = failText(e2); })
+          .then(function () { submit.disabled = false; submit.textContent = "Send order"; });
+      } else {
+        var url = waURL("Hi StreetLight, I'd like to order:\n\n" + c.map(function (x) { return x.n + " x " + x.p.dish; }).join("\n") +
+          "\n\nPick up: " + when + "\nName: " + name + "\nPhone: " + phone + (email ? "\nEmail: " + email : "") + (order.notes ? "\nNotes: " + order.notes : ""));
+        try { window.open(url, "_blank", "noopener"); } catch (e3) { /* pop-up blocked: the button below still works */ }
+        done("whatsapp", summary, phone, url);
+      }
+    });
+
+    function done(mode, summary, phone, url) {
+      form.hidden = true; updateBar();
+      $("#ordered-summary").textContent = summary;
+      var wa = $("#ordered-wa");
+      if (mode === "sent") {
+        $("#ordered-title").textContent = "Your order is in.";
+        $("#ordered-next").textContent = "We’ll confirm on WhatsApp or by text at " + phone + ", usually within the hour.";
+        wa.hidden = true;
+      } else {
+        $("#ordered-title").textContent = "Almost there.";
+        $("#ordered-next").textContent = "Your order is written out in WhatsApp. Press send there and we’ll confirm shortly. If WhatsApp didn’t open, use the button below.";
+        wa.href = url; wa.hidden = false;
+      }
+      showDone($("#ordered"));
+    }
+    $("#ordered-again").addEventListener("click", function () {
+      form.reset();
+      qty.forEach(function (_, i) { setQty(i, 0); });
+      renderTimes();
+      $("#ordered").hidden = true; form.hidden = false;
+      $("#order").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+    });
+    renderOrder();
+  });
+
+  /* ---------- Event requests ---------- */
+  safe("request", function () {
+    var form = $("#request-form"), err = $("#ev-error"), submit = $("#ev-submit");
+    if (!form) return;
+    var E = S.eventRequests || {};
+    $("#ev-date").min = now.date;
+    $$(".field input, .field textarea, .field select", form).forEach(function (inp) {
+      inp.addEventListener("input", function () { inp.parentNode.classList.remove("invalid"); err.textContent = ""; });
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      err.textContent = "";
+      var v = function (id) { return $("#" + id).value.trim(); };
+      var guests = Number(v("ev-guests"));
+      if (!v("ev-type")) return fieldFail(err, "Choose the kind of event.", $("#ev-type"));
+      if (!Number.isInteger(guests) || guests < 1 || guests > 1000) return fieldFail(err, "Add roughly how many guests.", $("#ev-guests"));
+      if (v("ev-date") && v("ev-date") < now.date) return fieldFail(err, "Choose a date from today on, or leave it blank.", $("#ev-date"));
+      if (!v("ev-name")) return fieldFail(err, "Add your name.", $("#ev-name"));
+      if (v("ev-phone").replace(/\D/g, "").length < 7) return fieldFail(err, "Add a mobile number so we can call you back.", $("#ev-phone"));
+      if (v("ev-email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("ev-email"))) return fieldFail(err, "That email address doesn’t look right.", $("#ev-email"));
+      var r = { type: v("ev-type"), guests: guests, date: v("ev-date"), name: v("ev-name"), phone: v("ev-phone"), email: v("ev-email"), message: v("ev-message"), company: $("#ev-company").value };
+      var summary = r.type + " for " + guests + (guests === 1 ? " guest" : " guests") + (r.date ? ", on " + H.longDate(r.date) : "") + ".";
+      if (E.endpoint) {
+        submit.disabled = true; submit.textContent = "Sending…";
+        postJSON(E.endpoint, r)
+          .then(function () { done("sent", summary, r.phone, null); })
+          .catch(function (e2) { err.textContent = failText(e2); })
+          .then(function () { submit.disabled = false; submit.textContent = "Send request"; });
+      } else {
+        var url = waURL("Hi StreetLight, I'd like to ask about an event.\n\nEvent: " + r.type + "\nGuests: " + guests + "\nDate: " + (r.date ? H.longDate(r.date) : "Not set yet") +
+          "\nName: " + r.name + "\nPhone: " + r.phone + (r.email ? "\nEmail: " + r.email : "") + (r.message ? "\n\n" + r.message : ""));
+        try { window.open(url, "_blank", "noopener"); } catch (e3) { /* pop-up blocked: the button below still works */ }
+        done("whatsapp", summary, r.phone, url);
+      }
+    });
+    function done(mode, summary, phone, url) {
+      form.hidden = true;
+      $("#requested-summary").textContent = summary;
+      var wa = $("#requested-wa");
+      if (mode === "sent") {
+        $("#requested-title").textContent = "Request sent.";
+        $("#requested-next").textContent = "We’ll get back to you at " + phone + " to talk it through.";
+        wa.hidden = true;
+      } else {
+        $("#requested-title").textContent = "Almost there.";
+        $("#requested-next").textContent = "Your request is written out in WhatsApp. Press send there and we’ll get back to you. If WhatsApp didn’t open, use the button below.";
+        wa.href = url; wa.hidden = false;
+      }
+      showDone($("#requested"));
+    }
+    $("#requested-again").addEventListener("click", function () {
+      form.reset();
+      $("#requested").hidden = true; form.hidden = false;
+      $("#request").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
     });
   });
 
@@ -618,7 +885,6 @@
   });
 
   /* ---------- Booking ---------- */
-  var B = S.booking || {};
   var bookFor = function () {};
   var bookGroup = function () {};
 
@@ -800,12 +1066,12 @@
       if (ep) {
         msg.textContent = "Signing you up…";
         fetch(ep, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email }) })
-          .then(function (r) { if (!r.ok) throw new Error(); msg.textContent = "You’re on the list. See you Monday."; f.reset(); })
+          .then(function (r) { if (!r.ok) throw new Error(); msg.textContent = "You’re on the list."; f.reset(); })
           .catch(function () { msg.textContent = "That didn’t go through. Please try again in a moment."; });
       } else {
         try {
-          location.href = "mailto:" + (C.email || "") + "?subject=" + encodeURIComponent("Add me to the Monday specials email") +
-            "&body=" + encodeURIComponent("Please add " + email + " to the weekly specials list.");
+          location.href = "mailto:" + (C.email || "") + "?subject=" + encodeURIComponent("Add me to the StreetLight email list") +
+            "&body=" + encodeURIComponent("Please add " + email + " to your email list.");
         } catch (e2) { /* some browsers block mail links; the message below covers it */ }
         msg.textContent = "Your email app should open with the request written out. If it doesn’t, email " + (C.email || "us") + " and we’ll add you.";
       }
@@ -833,7 +1099,7 @@
         links.forEach(function (a) { a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id); });
       });
     }, { rootMargin: "-45% 0px -50% 0px" });
-    ["tonight", "menu", "bar", "events", "visit"].forEach(function (id) { var el = document.getElementById(id); if (el) spy.observe(el); });
+    ["menu", "order", "bar", "events", "visit"].forEach(function (id) { var el = document.getElementById(id); if (el) spy.observe(el); });
   });
 
   /* ---------- Reveal on scroll ---------- */
@@ -884,7 +1150,7 @@
   /* ---------- On dark sections, a warm light follows the pointer ---------- */
   safe("glow", function () {
     if (reduce || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    $$(".week, .story, .bar, .xmas").forEach(function (sec) {
+    $$(".story, .bar, .xmas").forEach(function (sec) {
       sec.classList.add("glow");
       sec.addEventListener("pointermove", function (e) {
         var r = sec.getBoundingClientRect();

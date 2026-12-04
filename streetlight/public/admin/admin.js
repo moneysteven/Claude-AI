@@ -37,31 +37,40 @@
     download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
     up: '<path d="m6 15 6-6 6 6"/>',
+    bag: '<path d="M5.5 8h13l-1 12.5h-11L5.5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+    party: '<path d="M4 20 9 7l8 8-13 5Z"/><path d="M14 4.5c.5 1.5 0 2.5-1 3M19.5 10c-1.5-.5-2.5 0-3 1M17 3.5v1.5M20.5 6.5H19"/>',
     down: '<path d="m6 9 6 6 6-6"/>'
   };
   var icon = function (n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[n] || "") + "</svg>"; };
 
   var NAV = [
     { id: "tonight", label: "Tonight", icon: "moon" },
-    { id: "bookings", label: "Bookings", icon: "calendar", badge: true },
+    { id: "bookings", label: "Bookings", icon: "calendar", badge: "bookings" },
+    { id: "orders", label: "Orders", icon: "bag", badge: "orders" },
+    { id: "requests", label: "Event requests", icon: "party", badge: "requests" },
     { id: "menu", label: "Menu", icon: "menu", sep: true },
+    { id: "plates", label: "Plates", icon: "star" },
     { id: "bar", label: "Bar", icon: "bar" },
-    { id: "specials", label: "Specials", icon: "star" },
     { id: "hours", label: "Hours", icon: "clock", sep: true },
     { id: "subscribers", label: "Mailing list", icon: "envelope" },
     { id: "settings", label: "Settings", icon: "gear" }
   ];
   var TABS = [
     { id: "tonight", label: "Tonight", icon: "moon" },
-    { id: "bookings", label: "Bookings", icon: "calendar", badge: true },
+    { id: "bookings", label: "Bookings", icon: "calendar", badge: "bookings" },
+    { id: "orders", label: "Orders", icon: "bag", badge: "orders" },
     { id: "menu", label: "Menu", icon: "menu" },
-    { id: "specials", label: "Specials", icon: "star" },
-    { id: "more", label: "More", icon: "more" }
+    { id: "more", label: "More", icon: "more", badge: "requests" }
   ];
-  var MORE = ["bar", "hours", "subscribers", "settings", "more"];
+  var MORE = ["plates", "requests", "bar", "hours", "subscribers", "settings", "more"];
   var TAGS = [["V", "Vegetarian"], ["VG", "Vegan"], ["GF", "Gluten-free"], ["H", "Scotch bonnet"]];
   var LABEL = { pending: "Waiting", confirmed: "Confirmed", seated: "Seated", "no-show": "No-show", declined: "Declined", cancelled: "Cancelled" };
   var STATUS_ORDER = ["pending", "confirmed", "seated", "no-show", "declined", "cancelled"];
+  // Orders from the website, and requests for private events.
+  var OLABEL = { "new": "New", confirmed: "Confirmed", ready: "Ready", collected: "Collected", cancelled: "Cancelled" };
+  var O_ORDER = ["new", "confirmed", "ready", "collected", "cancelled"];
+  var RLABEL = { "new": "New", contacted: "Contacted", booked: "Booked", declined: "Declined" };
+  var R_ORDER = ["new", "contacted", "booked", "declined"];
   var OCCASIONS = ["", "Birthday", "Anniversary", "Date night", "Business", "Private event"];
   var SOURCES = ["Phone", "WhatsApp", "Walk-in", "Email", "Website"];
   // The Menu and Bar screens: both are sections of items.
@@ -71,16 +80,16 @@
   };
 
   /* ---------- State ---------- */
-  var C = null, bookings = [], subs = [], view = "tonight", sheetCtx = null;
-  var ui = { bkFilter: "upcoming", bkSearch: "", cat: { menu: 0, bar: 0 } };
-  var seenPending = {};
+  var C = null, bookings = [], orders = [], reqs = [], subs = [], view = "tonight", sheetCtx = null;
+  var ui = { bkFilter: "upcoming", bkSearch: "", ordFilter: "upcoming", cat: { menu: 0, bar: 0 } };
+  var seenPending = {}, seenOrders = {}, seenReqs = {};
   var lastHours = {}; // so switching a day off and on again brings its times back
   var dlg = $("#sheet");
 
   function normalise(c) {
     c.menu = c.menu || [];
     c.bar = Array.isArray(c.bar) ? c.bar : [];
-    c.week = c.week && c.week.length === 7 ? c.week : [{}, {}, {}, {}, {}, {}, {}];
+    c.plates = Array.isArray(c.plates) ? c.plates : [];
     c.hours = c.hours && c.hours.length === 7 ? c.hours : [null, null, null, null, null, null, null];
     c.closedDates = c.closedDates || [];
     c.notice = c.notice || { text: "", until: "" };
@@ -113,8 +122,9 @@
     });
   }
   function loadAll() {
-    return Promise.all([api("GET", "/api/admin/content"), api("GET", "/api/admin/bookings"), api("GET", "/api/admin/subscribers")])
-      .then(function (r) { C = normalise(r[0]); bookings = r[1]; subs = r[2]; });
+    return Promise.all([api("GET", "/api/admin/content"), api("GET", "/api/admin/bookings"), api("GET", "/api/admin/subscribers"),
+      api("GET", "/api/admin/orders"), api("GET", "/api/admin/event-requests")])
+      .then(function (r) { C = normalise(r[0]); bookings = r[1]; subs = r[2]; orders = r[3]; reqs = r[4]; });
   }
 
   // Autosave: a short pause after the last change, then one request per section.
@@ -180,14 +190,14 @@
     $("#sb-nav").innerHTML = NAV.map(function (n) {
       return (n.sep ? '<div class="sb-sep"></div>' : "") +
         '<a class="sb-item" href="#' + n.id + '" data-nav="' + n.id + '">' + icon(n.icon) + "<span>" + n.label + "</span>" +
-        (n.badge ? '<span class="count" data-badge hidden></span>' : "") + "</a>";
+        (n.badge ? '<span class="count" data-badge="' + n.badge + '" hidden></span>' : "") + "</a>";
     }).join("");
     $("#sb-foot").innerHTML =
       '<a class="sb-item" href="/" target="_blank" rel="noopener">' + icon("external") + "<span>View website</span></a>" +
       '<button class="sb-item" type="button" data-act="logout">' + icon("signout") + "<span>Sign out</span></button>";
     $("#tabbar").innerHTML = TABS.map(function (n) {
       return '<a href="#' + n.id + '" data-nav="' + n.id + '">' + icon(n.icon) + "<span>" + n.label + "</span>" +
-        (n.badge ? '<span class="count" data-badge hidden></span>' : "") + "</a>";
+        (n.badge ? '<span class="count" data-badge="' + n.badge + '" hidden></span>' : "") + "</a>";
     }).join("");
   }
 
@@ -217,10 +227,19 @@
     if (animate) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); }
     badges();
   }
+  // Waiting on the team: booking requests, new orders and new event requests.
+  function counts() {
+    var today = nowV().date;
+    return {
+      bookings: pendingList().length,
+      orders: orders.filter(function (o) { return o.status === "new" && o.date >= today; }).length,
+      requests: reqs.filter(function (r) { return r.status === "new"; }).length
+    };
+  }
   function badges() {
-    var n = pendingList().length;
-    $$("[data-badge]").forEach(function (b) { b.textContent = n; b.hidden = !n; });
-    document.title = (n ? "(" + n + ") " : "") + "StreetLight Dashboard";
+    var c = counts(), all = c.bookings + c.orders + c.requests;
+    $$("[data-badge]").forEach(function (b) { var n = c[b.getAttribute("data-badge")] || 0; b.textContent = n; b.hidden = !n; });
+    document.title = (all ? "(" + all + ") " : "") + "StreetLight Dashboard";
   }
 
   /* ---------- Building blocks ---------- */
@@ -343,12 +362,39 @@
     });
     return out;
   }
-  function specialFor(d, ds) {
-    var sp = C.week[d] || {};
-    var m = Number(String(ds).split("-")[1]);
-    if (sp.offSeason && !H.inSeason(sp, m)) return { dish: sp.offSeason.dish, desc: sp.offSeason.desc, price: sp.offSeason.price, night: sp.night };
-    return sp;
+
+  /* ---------- Orders and event requests helpers ---------- */
+  var tag = function (s, L) { return '<span class="st st-' + esc(s) + '">' + (L[s] || esc(s)) + "</span>"; };
+  var platesN = function (n) { return n + (n === 1 ? " plate" : " plates"); };
+  var itemsText = function (o) { return (o.items || []).map(function (i) { return i.plates + " × " + i.dish; }).join(", "); };
+  var liveOrder = function (o) { return o.status !== "cancelled"; };
+  var orderWhen = function (o) { return H.longDate(o.date) + " at " + clock(o.time); };
+  function orderRow(o, withDate) {
+    return '<div class="row tap" role="button" tabindex="0" data-act="open-order" data-id="' + esc(o.id) + '">' +
+      '<div class="time">' + clock(o.time) + (withDate ? "<small>" + esc(shortDate(o.date)) + "</small>" : "") + "</div>" +
+      '<div class="grow"><div class="t">' + esc(o.name) + ' <span class="muted">' + platesN(o.plates) + '</span></div><div class="s">' + esc(itemsText(o)) + "</div></div>" +
+      tag(o.status, OLABEL) + '<span class="chev"></span></div>';
   }
+  function waOrder(o, kind) {
+    var first = String(o.name || "").split(/\s+/)[0], name = (C && C.name) || "StreetLight Bar & Grill";
+    var text = kind === "confirm" ? "Hi " + first + ", it’s " + name + ". Your order of " + itemsText(o) + " is confirmed for pick-up on " + orderWhen(o) + "."
+      : kind === "ready" ? "Hi " + first + ", it’s " + name + ". Your order is ready to pick up."
+        : "Hi " + first + ", it’s " + name + " about your order for " + orderWhen(o) + ".";
+    return "https://wa.me/" + waNumber(o.phone) + "?text=" + encodeURIComponent(text);
+  }
+  var reqWhat = function (r) { return r.type + ", " + r.guests + (r.guests === 1 ? " guest" : " guests"); };
+  function reqRow(r) {
+    return '<div class="row tap" role="button" tabindex="0" data-act="open-request" data-id="' + esc(r.id) + '">' +
+      '<div class="grow"><div class="t">' + esc(r.name) + ' <span class="muted">' + esc(reqWhat(r)) + '</span></div>' +
+      '<div class="s">' + (r.date ? "For " + esc(shortDate(r.date)) : "No date yet") + " · Sent " + esc(fmtStamp(r.createdAt)) + (r.message ? " · " + esc(r.message) : "") + "</div></div>" +
+      tag(r.status, RLABEL) + '<span class="chev"></span></div>';
+  }
+  function waRequest(r) {
+    var first = String(r.name || "").split(/\s+/)[0], name = (C && C.name) || "StreetLight Bar & Grill";
+    return "https://wa.me/" + waNumber(r.phone) + "?text=" + encodeURIComponent("Hi " + first + ", it’s " + name + " about your " + r.type.toLowerCase() + " request.");
+  }
+  // The plate a guest sees this month: out of season, its stand-in.
+  function plateNow(p) { return p.offSeason && !H.inSeason(p, Number(nowV().date.slice(5, 7))) ? p.offSeason : p; }
 
   /* ---------- Views ---------- */
   var VIEWS = {};
@@ -357,20 +403,32 @@
     var n = nowV(), sd = H.serviceDay(C, n), st = H.status(C, n);
     var tonight = bookings.filter(function (b) { return b.date === sd.date && isActive(b); });
     var pending = pendingList();
-    var sp = specialFor(sd.wd, sd.date), sold = soldOut();
+    var sold = soldOut();
+    var soldPlates = (C.plates || []).map(function (p, i) { return p.soldOut ? i : -1; }).filter(function (i) { return i >= 0; });
     var guests = tonight.reduce(function (a, b) { return a + covers(b); }, 0);
+    var todays = orders.filter(function (o) { return o.date === sd.date && liveOrder(o); });
+    var newOrders = orders.filter(function (o) { return o.status === "new" && o.date >= sd.date; });
+    var cook = {}, cookOrder = [];
+    todays.forEach(function (o) { (o.items || []).forEach(function (i) { if (!cook[i.dish]) { cook[i.dish] = 0; cookOrder.push(i.dish); } cook[i.dish] += i.plates; }); });
+    var platesToday = todays.reduce(function (a, o) { return a + o.plates; }, 0);
     return head("Tonight", esc(H.longDate(sd.date) + ". " + st.text), '<button class="btn btn-primary" type="button" data-act="new-booking">' + icon("add") + "New booking</button>") +
-      '<div class="stats">' + stat("Tables tonight", tonight.length) + stat("Guests expected", guests) + stat("Waiting for a reply", pending.length, pending.length > 0) + stat("Mailing list", subs.length) + "</div>" +
-      (pending.length ? group("Waiting for a reply", pending.map(pendingRow).join(""), { right: "Oldest first" }) : "") +
+      '<div class="stats">' + stat("Tables tonight", tonight.length) + stat("Guests expected", guests) + stat("Waiting for a reply", pending.length + newOrders.length, pending.length + newOrders.length > 0) + stat("Plates ordered today", platesToday) + "</div>" +
+      (pending.length ? group("Bookings waiting for a reply", pending.map(pendingRow).join(""), { right: "Oldest first" }) : "") +
+      (newOrders.length ? group("New orders", newOrders.map(function (o) { return orderRow(o, true); }).join(""), { right: "Confirm each one with the guest" }) : "") +
       group("Tonight’s tables", tonight.length ? tonight.map(function (b) { return bookingRow(b); }).join("") : empty("No tables booked yet.", "New requests from the website appear here as they arrive.")) +
+      group("Today’s orders", todays.length ? todays.map(function (o) { return orderRow(o); }).join("") : empty("No orders for today yet.", "Orders from the website appear here as they arrive."), { right: todays.length ? platesN(platesToday) : "" }) +
       '<div class="cols">' +
-      group("Tonight’s special",
-        '<div class="row tap" role="button" tabindex="0" data-act="edit-special" data-day="' + sd.wd + '"><div class="grow"><div class="t">' + esc(sp.dish || "No special set") + '</div><div class="s">' + esc(sp.night || "") + "</div></div>" +
-        '<span class="v">' + (sp.price ? money(sp.price) : "") + '</span><span class="chev"></span></div>') +
-      group("Sold out right now", sold.length ? sold.map(function (s) {
+      group("Plates to cook today", cookOrder.length ? cookOrder.map(function (d) {
+        return '<div class="row"><div class="grow"><div class="t">' + esc(d) + '</div></div><span class="v">' + cook[d] + "</span></div>";
+      }).join("") : empty("Nothing ordered yet.", "")) +
+      group("Sold out right now", soldPlates.length + sold.length ? soldPlates.map(function (i) {
+        var name = plateNow(C.plates[i]).dish;
+        return '<div class="row off"><div class="grow"><div class="t">' + esc(name) + '</div><div class="s">Plates</div></div>' +
+          '<span class="switch"><input type="checkbox" data-act="plate-avail" data-i="' + i + '" aria-label="' + esc(name) + ' available"><span></span></span></div>';
+      }).join("") + sold.map(function (s) {
         return '<div class="row off"><div class="grow"><div class="t">' + esc(s.it.name) + '</div><div class="s">' + esc(s.where) + "</div></div>" +
           '<span class="switch"><input type="checkbox" data-act="avail" data-ref="' + refStr(s.r) + '" aria-label="' + esc(s.it.name) + ' available today"><span></span></span></div>';
-      }).join("") : empty("Everything is available.", "Switch a dish off in Menu or Bar when it runs out.")) +
+      }).join("") : empty("Everything is available.", "Switch a dish off in Plates, Menu or Bar when it runs out.")) +
       "</div>";
   };
 
@@ -436,20 +494,43 @@
         '<div class="row frow"><span class="lbl">Days</span><div class="chips end">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) {
           return '<button type="button" class="chip" data-act="golden-day" data-d="' + d + '" aria-pressed="' + (g.days.indexOf(d) !== -1) + '">' + H.SHORT[d] + "</button>";
         }).join("") + "</div></div>",
-        { foot: "Golden hour shows under the drinks on the website and on the specials for those nights." }));
+        { foot: "Golden hour shows under the drinks on the website." }));
   };
 
-  VIEWS.specials = function () {
-    var sd = H.serviceDay(C, nowV());
-    return head("Specials", "One plate for each night of the week. Tap a night to change it.", saveState() + '<a class="btn" href="/#tonight" target="_blank" rel="noopener">' + icon("external") + "View on website</a>") +
-      group("This week", [1, 2, 3, 4, 5, 6, 0].map(function (d) {
-        var sp = C.week[d] || {};
-        return '<div class="row tap" role="button" tabindex="0" data-act="edit-special" data-day="' + d + '">' +
-          '<div class="time">' + H.SHORT[d] + (d === sd.wd ? "<small>Tonight</small>" : "") + "</div>" + thumb(sp.photo) +
-          '<div class="grow"><div class="t">' + esc(sp.dish || "Not set") + '</div><div class="s">' + esc(sp.night || sp.desc || "") + "</div></div>" +
-          '<span class="v">' + (sp.price ? money(sp.price) : "") + '</span><span class="chev"></span></div>';
-      }).join(""), { foot: "Specials show on the website as seven cards, starting with tonight." }) +
-      christmasGroup();
+  VIEWS.plates = function () {
+    return head("Plates", "The plates people can order on the website, served every day. Tap a plate to change it.", saveState() + '<a class="btn" href="/#order" target="_blank" rel="noopener">' + icon("external") + "View on website</a>") +
+      group(platesN(C.plates.length), C.plates.map(function (p, i) {
+        var cur = plateNow(p);
+        return '<div class="row' + (p.soldOut ? " off" : "") + '">' + thumb(cur.photo) +
+          '<div class="grow tap" role="button" tabindex="0" data-act="plate-edit" data-i="' + i + '"><div class="t">' + esc(cur.dish) + "</div>" +
+          '<div class="s">' + esc(cur !== p ? "Instead of " + p.dish + " until it’s back in season" : p.desc || "") + "</div></div>" +
+          '<span class="v">' + (p.soldOut ? "Sold out" : cur.price ? money(cur.price) : "No price") + "</span>" +
+          '<span class="switch"><input type="checkbox" data-act="plate-avail" data-i="' + i + '"' + (p.soldOut ? "" : " checked") + ' aria-label="' + esc(cur.dish) + ' available"><span></span></span></div>';
+      }).join("") + addRow("Add a plate", "plate-add"),
+      { right: "Available", foot: "Switch a plate off when it runs out, and the website shows it as sold out until you switch it back on." });
+  };
+
+  VIEWS.orders = function () {
+    var today = nowV().date, f = ui.ordFilter, F = { upcoming: "Upcoming", today: "Today", past: "Past" };
+    var upcoming = orders.filter(function (o) { return o.date >= today && liveOrder(o); }).length;
+    var list = orders.filter(function (o) { return f === "past" ? o.date < today : f === "today" ? o.date === today : o.date >= today; });
+    if (f === "past") list = list.slice().reverse();
+    var byDate = {}, order = [];
+    list.forEach(function (o) { if (!byDate[o.date]) { byDate[o.date] = []; order.push(o.date); } byDate[o.date].push(o); });
+    return head("Orders", upcoming + " upcoming " + (upcoming === 1 ? "order" : "orders") + ", by the plate") +
+      '<div class="toolbar"><div class="seg" role="group" aria-label="Show">' +
+      Object.keys(F).map(function (k) { return '<button type="button" data-act="ord-filter" data-f="' + k + '" aria-pressed="' + (f === k) + '">' + F[k] + "</button>"; }).join("") + "</div></div>" +
+      (order.length ? order.map(function (d) {
+        var live = byDate[d].filter(liveOrder), n = live.reduce(function (a, o) { return a + o.plates; }, 0);
+        return group(esc(H.longDate(d)) + (d === today ? " (today)" : ""), byDate[d].map(function (o) { return orderRow(o); }).join(""), { right: platesN(n) });
+      }).join("") : group("", empty("No orders here yet.", "Orders from the website appear here as they arrive.")));
+  };
+
+  VIEWS.requests = function () {
+    var open = reqs.filter(function (r) { return r.status === "new" || r.status === "contacted"; }).length;
+    return head("Event requests", open + (open === 1 ? " request" : " requests") + " to follow up") +
+      group("", reqs.length ? reqs.map(reqRow).join("") : empty("No event requests yet.", "Requests from the website’s events section appear here."),
+        { foot: "Newest first. Mark a request contacted once you’ve spoken, then booked or declined." });
   };
 
   function christmasGroup() {
@@ -518,7 +599,7 @@
 
   VIEWS.subscribers = function () {
     var n = subs.length;
-    return head("Mailing list", n + (n === 1 ? " person gets" : " people get") + " the Monday specials email.",
+    return head("Mailing list", n + (n === 1 ? " person gets" : " people get") + " StreetLight’s emails.",
       (n ? '<button class="btn" type="button" data-act="copy-emails">' + icon("copy") + 'Copy emails</button><a class="btn" href="/api/admin/subscribers.csv" download>' + icon("download") + "Export CSV</a>" : "")) +
       group("", n ? subs.map(function (s) {
         return '<div class="row"><div class="grow"><div class="t">' + esc(s.email) + '</div><div class="s">Joined ' + esc(fmtStamp(s.createdAt)) + "</div></div>" +
@@ -531,7 +612,7 @@
     var f = function (label, key, ph, type) {
       return frow(label, '<input class="inp-r" id="{id}" type="' + (type || "text") + '" data-bind="contact.' + key + '" value="' + esc(c[key] || "") + '" placeholder="' + esc(ph || "") + '">');
     };
-    return head("Settings", "Contact details and booking rules used across the website.", saveState()) +
+    return head("Settings", "Contact details, booking rules and the Christmas look.", saveState()) +
       group("Address", f("Street", "street", "Optional") + f("Area", "area", "Optional") + f("Country", "country") +
         f("Map link", "mapsUrl", "https://maps.app.goo.gl/…", "url") + f("Map search", "mapsQuery", "Used only without a map link"),
         { foot: "Paste the share link from Google Maps. Get directions on the website opens it at your exact spot." }) +
@@ -550,6 +631,7 @@
         frow("Largest party online", '<input class="inp-r" id="{id}" type="number" min="1" max="30" data-bind="booking.maxGuests" value="' + esc(b.maxGuests) + '">') +
         frow("Book up to (days)", '<input class="inp-r" id="{id}" type="number" min="7" max="365" data-bind="booking.daysAhead" value="' + esc(b.daysAhead) + '">'),
         { foot: "Bigger parties choose the last option on the website, and you call them back to arrange it." }) +
+      christmasGroup() +
       group("Account", '<div class="row"><span class="grow">Password</span><span class="v">Set on the server, in .env</span></div>' +
         '<div class="row tap danger-row" role="button" tabindex="0" data-act="logout">Sign out</div>');
   };
@@ -559,7 +641,8 @@
       return '<a class="row tap" href="' + href + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + ' style="color:inherit;text-decoration:none">' +
         '<span style="color:var(--tint);display:flex">' + icon(ic) + '</span><span class="grow">' + label + '</span><span class="chev"></span></a>';
     };
-    return head("More", "") + group("", r("#bar", "bar", "Bar") + r("#hours", "clock", "Hours and closures") + r("#subscribers", "envelope", "Mailing list") + r("#settings", "gear", "Settings")) +
+    var nr = counts().requests;
+    return head("More", "") + group("", r("#plates", "star", "Plates") + r("#requests", "party", "Event requests" + (nr ? ' <span class="muted">' + nr + " new</span>" : "")) + r("#bar", "bar", "Bar") + r("#hours", "clock", "Hours and closures") + r("#subscribers", "envelope", "Mailing list") + r("#settings", "gear", "Settings")) +
       group("", r("/", "external", "View website", true) + '<div class="row tap danger-row" role="button" tabindex="0" data-act="logout">Sign out</div>');
   };
 
@@ -659,30 +742,94 @@
     });
   }
 
-  function openSpecial(d) {
-    var sp = clone(C.week[d] || {});
-    sheetCtx = { kind: "special", d: d };
-    var off = sp.offSeason;
-    var outMonths = off ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(function (m) { return (sp.season || []).indexOf(m) === -1; })
+  function openPlate(i, isNew) {
+    var p = isNew ? { dish: "", desc: "", price: 0, photo: "", soldOut: false } : clone(C.plates[i]);
+    sheetCtx = { kind: "plate", i: i, isNew: isNew };
+    var off = p.offSeason;
+    var outMonths = off ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(function (m) { return (p.season || []).indexOf(m) === -1; })
       .map(function (m) { return new Date(Date.UTC(2026, m - 1, 1)).toLocaleString("en-GB", { month: "long", timeZone: "UTC" }); }) : [];
     openSheet({
-      title: H.DAYS[d], right: "Done", rightAct: "special-done",
-      body: group("Special",
-        frow("Dish", '<input class="inp-r" id="sp-dish" value="' + esc(sp.dish) + '" maxlength="80">') +
-        frow("Price (JMD)", '<input class="inp-r" id="sp-price" inputmode="numeric" value="' + esc(sp.price || "") + '">') +
-        frow("Description", '<textarea class="inp-r" id="sp-desc" maxlength="240" rows="3">' + esc(sp.desc) + "</textarea>") +
-        frow("After dark", '<input class="inp-r" id="sp-night" value="' + esc(sp.night) + '" maxlength="120" placeholder="Live music, DJ, quiz">')) +
-        group("Photo", photoPicker("sp-photo", sp.photo), { foot: "Shown at the top of the night’s card on the website." }) +
-        (off ? group("Out of season", frow("Dish", '<input class="inp-r" id="sp-off-dish" value="' + esc(off.dish) + '" maxlength="80">') +
-          frow("Price (JMD)", '<input class="inp-r" id="sp-off-price" inputmode="numeric" value="' + esc(off.price || "") + '">') +
-          frow("Description", '<textarea class="inp-r" id="sp-off-desc" maxlength="240" rows="3">' + esc(off.desc) + "</textarea>") +
-          photoPicker("sp-off-photo", off.photo),
-          { foot: "Shown instead in " + outMonths.join(", ") + "." }) : "")
+      title: isNew ? "New plate" : "Edit plate", right: "Done", rightAct: "plate-done", focus: isNew,
+      body: group("",
+        frow("Dish", '<input class="inp-r" id="pl-dish" value="' + esc(p.dish) + '" maxlength="80" placeholder="Required">') +
+        frow("Price a plate (JMD)", '<input class="inp-r" id="pl-price" inputmode="numeric" value="' + esc(p.price || "") + '" placeholder="0">') +
+        frow("Description", '<textarea class="inp-r" id="pl-desc" maxlength="240" rows="3" placeholder="Optional">' + esc(p.desc) + "</textarea>")) +
+        group("", switchRow("Available", "pl-avail", !p.soldOut, "Switch off when it runs out")) +
+        group("Photo", photoPicker("pl-photo", p.photo), { foot: "Shown at the top of the plate on the website." }) +
+        (off ? group("Out of season", frow("Dish", '<input class="inp-r" id="pl-off-dish" value="' + esc(off.dish) + '" maxlength="80">') +
+          frow("Price a plate (JMD)", '<input class="inp-r" id="pl-off-price" inputmode="numeric" value="' + esc(off.price || "") + '">') +
+          frow("Description", '<textarea class="inp-r" id="pl-off-desc" maxlength="240" rows="3">' + esc(off.desc) + "</textarea>") +
+          photoPicker("pl-off-photo", off.photo),
+          { foot: "Shown instead in " + outMonths.join(", ") + "." }) : "") +
+        (isNew ? "" : group("Order", '<div class="row"><span class="grow">Move in the list</span><button class="btn btn-sm" type="button" data-act="plate-move" data-d="-1">' + icon("up") + 'Up</button><button class="btn btn-sm" type="button" data-act="plate-move" data-d="1">' + icon("down") + "Down</button></div>") +
+          group("", '<div class="row tap danger-row" role="button" tabindex="0" data-act="plate-delete">Delete plate</div>'))
     });
     // Bring the chosen photo into view in each picker.
     $$(".photo-pick", dlg).forEach(function (row) {
       var on = $("input:checked", row);
       if (on) row.scrollLeft = Math.max(0, on.parentNode.offsetLeft - 16); // .row is the offset parent
+    });
+  }
+
+  function quick(phone, wa, email) {
+    return '<div class="quick"><a href="tel:' + esc(String(phone).replace(/[^\d+]/g, "")) + '">' + icon("phone") + "Call</a>" +
+      '<a href="' + esc(wa) + '" target="_blank" rel="noopener">' + icon("message") + "WhatsApp</a>" +
+      (email ? '<a href="mailto:' + esc(email) + '">' + icon("envelope") + "Email</a>" : '<button type="button" disabled>' + icon("envelope") + "No email</button>") + "</div>";
+  }
+  function openOrder(id) {
+    var o = orders.find(function (x) { return x.id === id; });
+    if (!o) return;
+    sheetCtx = { kind: "order", id: id };
+    var priced = (o.items || []).every(function (i) { return i.price > 0; });
+    var sum = (o.items || []).reduce(function (a, i) { return a + i.price * i.plates; }, 0);
+    openSheet({
+      title: "Order", left: "Close", right: "Save", rightAct: "ord-save",
+      body: '<div class="sheet-hero"><h3>' + esc(o.name) + "</h3><p>Pick-up " + esc(orderWhen(o)) + ", " + platesN(o.plates) + "</p>" + tag(o.status, OLABEL) + "</div>" +
+        quick(o.phone, waOrder(o, o.status === "new" ? "confirm" : o.status === "confirmed" ? "ready" : "note"), o.email) +
+        group("Plates", (o.items || []).map(function (i) {
+          return '<div class="row"><div class="grow"><div class="t">' + i.plates + " × " + esc(i.dish) + '</div></div><span class="v">' + (i.price ? money(i.price * i.plates) : "") + "</span></div>";
+        }).join("") + '<div class="row"><div class="grow"><div class="t">Total</div></div><span class="v">' + platesN(o.plates) + (priced ? ", " + money(sum) : "") + "</span></div>",
+        { foot: priced ? "Prices as they were when the order came in." : "Some plates had no price when the order came in. Tell the guest the price when you confirm." }) +
+        (o.notes ? group("Their note", '<div class="row"><div class="grow"><div class="s" style="white-space:pre-wrap">' + esc(o.notes) + "</div></div></div>") : "") +
+        group("Status", '<div class="status-grid">' + O_ORDER.map(function (st) {
+          return '<button type="button" data-act="ord-status" data-s="' + st + '" aria-pressed="' + (o.status === st) + '">' + OLABEL[st] + "</button>";
+        }).join("") + "</div>") +
+        group("For the team", frow("Staff note", '<textarea class="inp-r" id="ord-staff" maxlength="300" rows="2">' + esc(o.staffNote || "") + "</textarea>")) +
+        group("", '<div class="row tap danger-row" role="button" tabindex="0" data-act="ord-delete">Delete order</div>') +
+        '<p class="group-f">Received ' + esc(fmtStamp(o.createdAt)) + (o.phone ? ". Phone " + esc(o.phone) : "") + (o.email ? ", email " + esc(o.email) : "") + ".</p>"
+    });
+  }
+  function openRequest(id) {
+    var r = reqs.find(function (x) { return x.id === id; });
+    if (!r) return;
+    sheetCtx = { kind: "request", id: id };
+    openSheet({
+      title: "Event request", left: "Close", right: "Save", rightAct: "rq-save",
+      body: '<div class="sheet-hero"><h3>' + esc(r.name) + "</h3><p>" + esc(reqWhat(r)) + (r.date ? ", " + esc(H.longDate(r.date)) : ", no date yet") + "</p>" + tag(r.status, RLABEL) + "</div>" +
+        quick(r.phone, waRequest(r), r.email) +
+        (r.message ? group("Their message", '<div class="row"><div class="grow"><div class="s" style="white-space:pre-wrap">' + esc(r.message) + "</div></div></div>") : "") +
+        group("Status", '<div class="status-grid">' + R_ORDER.map(function (st) {
+          return '<button type="button" data-act="rq-status" data-s="' + st + '" aria-pressed="' + (r.status === st) + '">' + RLABEL[st] + "</button>";
+        }).join("") + "</div>") +
+        group("For the team", frow("Staff note", '<textarea class="inp-r" id="rq-staff" maxlength="300" rows="2">' + esc(r.staffNote || "") + "</textarea>")) +
+        group("", '<div class="row tap danger-row" role="button" tabindex="0" data-act="rq-delete">Delete request</div>') +
+        '<p class="group-f">Received ' + esc(fmtStamp(r.createdAt)) + ". Phone " + esc(r.phone) + (r.email ? ", email " + esc(r.email) : "") + ".</p>"
+    });
+  }
+  // Saves a change to an order or a request, and keeps the local list in step.
+  function patchRecord(kind, id, body) {
+    var url = (kind === "order" ? "/api/admin/orders/" : "/api/admin/event-requests/") + encodeURIComponent(id);
+    return api("PATCH", url, body).then(function (rec) {
+      if (kind === "order") orders = orders.map(function (x) { return x.id === rec.id ? rec : x; });
+      else reqs = reqs.map(function (x) { return x.id === rec.id ? rec : x; });
+      return rec;
+    });
+  }
+  function deleteRecord(kind, id) {
+    var url = (kind === "order" ? "/api/admin/orders/" : "/api/admin/event-requests/") + encodeURIComponent(id);
+    return api("DELETE", url).then(function () {
+      if (kind === "order") orders = orders.filter(function (x) { return x.id !== id; });
+      else reqs = reqs.filter(function (x) { return x.id !== id; });
     });
   }
 
@@ -775,19 +922,72 @@
       arr.splice(ctx.r.ii, 1);
       save(ctx.r.sec); closeSheet(); render(); toast("Deleted " + it.name + ".");
     },
-    "edit-special": function (el) { openSpecial(+el.getAttribute("data-day")); },
-    "special-done": function () {
-      var d = sheetCtx.d, sp = C.week[d] = C.week[d] || {};
-      var pick = function (n) { var r = $('input[name="' + n + '"]:checked', dlg); return r ? r.value : ""; };
-      sp.dish = $("#sp-dish", dlg).value.trim();
-      sp.photo = pick("sp-photo");
-      sp.price = num($("#sp-price", dlg).value);
-      sp.desc = $("#sp-desc", dlg).value.trim();
-      sp.night = $("#sp-night", dlg).value.trim();
-      if (sp.offSeason && $("#sp-off-dish", dlg)) {
-        sp.offSeason = { dish: $("#sp-off-dish", dlg).value.trim(), price: num($("#sp-off-price", dlg).value), desc: $("#sp-off-desc", dlg).value.trim(), photo: pick("sp-off-photo") };
+    "plate-edit": function (el) { openPlate(+el.getAttribute("data-i"), false); },
+    "plate-add": function () { openPlate(C.plates.length, true); },
+    "plate-done": function () {
+      var ctx = sheetCtx, pick = function (n) { var r = $('input[name="' + n + '"]:checked', dlg); return r ? r.value : ""; };
+      var dish = $("#pl-dish", dlg).value.trim();
+      if (!dish) { toast("Add the dish name first.", true); $("#pl-dish", dlg).focus(); return; }
+      var p = ctx.isNew ? {} : C.plates[ctx.i];
+      p.dish = dish;
+      p.price = num($("#pl-price", dlg).value);
+      p.desc = $("#pl-desc", dlg).value.trim();
+      p.photo = pick("pl-photo");
+      p.soldOut = !$("#pl-avail", dlg).checked;
+      if (p.offSeason && $("#pl-off-dish", dlg)) {
+        p.offSeason = { dish: $("#pl-off-dish", dlg).value.trim() || p.offSeason.dish, price: num($("#pl-off-price", dlg).value), desc: $("#pl-off-desc", dlg).value.trim(), photo: pick("pl-off-photo") };
       }
-      save("week"); closeSheet(); render(); toast(H.DAYS[d] + "’s special saved.");
+      if (ctx.isNew) C.plates.push(p);
+      save("plates"); closeSheet(); render(); toast(dish + (ctx.isNew ? " added." : " saved."));
+    },
+    "plate-move": function (el) {
+      var ctx = sheetCtx, i = ctx.i, j = i + Number(el.getAttribute("data-d"));
+      if (j < 0 || j >= C.plates.length) return;
+      var t = C.plates[i]; C.plates[i] = C.plates[j]; C.plates[j] = t; ctx.i = j;
+      save("plates"); render(); toast("Moved " + (j < i ? "up." : "down."));
+    },
+    "plate-delete": function () {
+      var ctx = sheetCtx, p = C.plates[ctx.i];
+      if (!window.confirm("Delete " + p.dish + "?")) return;
+      C.plates.splice(ctx.i, 1);
+      save("plates"); closeSheet(); render(); toast("Deleted " + p.dish + ".");
+    },
+    "open-order": function (el) { openOrder(el.getAttribute("data-id")); },
+    "ord-filter": function (el) { ui.ordFilter = el.getAttribute("data-f"); render(); },
+    "ord-status": function (el) {
+      var id = sheetCtx.id, st = el.getAttribute("data-s");
+      patchRecord("order", id, { status: st }).then(function (o) {
+        openOrder(id); render();
+        if (st === "confirmed") toast("Confirmed " + o.name + "’s order.", false, { label: "Message on WhatsApp", href: waOrder(o, "confirm"), external: true });
+        else if (st === "ready") toast("Marked ready.", false, { label: "Let them know", href: waOrder(o, "ready"), external: true });
+        else toast("Marked " + OLABEL[st].toLowerCase() + ".");
+      }).catch(function (e) { toast(e.message, true); });
+    },
+    "ord-save": function () {
+      var id = sheetCtx.id;
+      patchRecord("order", id, { staffNote: $("#ord-staff", dlg).value.trim() }).then(function () { closeSheet(); render(); toast("Saved."); })
+        .catch(function (e) { toast(e.message, true); });
+    },
+    "ord-delete": function () {
+      var id = sheetCtx.id;
+      if (!window.confirm("Delete this order?")) return;
+      deleteRecord("order", id).then(function () { closeSheet(); render(); toast("Order deleted."); }).catch(function (e) { toast(e.message, true); });
+    },
+    "open-request": function (el) { openRequest(el.getAttribute("data-id")); },
+    "rq-status": function (el) {
+      var id = sheetCtx.id, st = el.getAttribute("data-s");
+      patchRecord("request", id, { status: st }).then(function () { openRequest(id); render(); toast("Marked " + RLABEL[st].toLowerCase() + "."); })
+        .catch(function (e) { toast(e.message, true); });
+    },
+    "rq-save": function () {
+      var id = sheetCtx.id;
+      patchRecord("request", id, { staffNote: $("#rq-staff", dlg).value.trim() }).then(function () { closeSheet(); render(); toast("Saved."); })
+        .catch(function (e) { toast(e.message, true); });
+    },
+    "rq-delete": function () {
+      var id = sheetCtx.id;
+      if (!window.confirm("Delete this request?")) return;
+      deleteRecord("request", id).then(function () { closeSheet(); render(); toast("Request deleted."); }).catch(function (e) { toast(e.message, true); });
     },
     "golden-day": function (el) {
       var d = +el.getAttribute("data-d"), days = C.goldenHour.days, i = days.indexOf(d);
@@ -852,6 +1052,13 @@
       if (view === "tonight") setTimeout(render, 350);
       else if (row) { row.classList.toggle("off", it.soldOut); $(".v", row).textContent = priceText(it); }
     }
+    if (act === "plate-avail") {
+      var p = C.plates[+el.getAttribute("data-i")], name = plateNow(p).dish;
+      p.soldOut = !el.checked;
+      save("plates");
+      toast(p.soldOut ? name + " shows as sold out on the website." : name + " is back on.");
+      setTimeout(render, 250);
+    }
     if (act === "day-open") {
       var d = +el.getAttribute("data-d");
       if (el.checked) C.hours[d] = lastHours[d] || { open: "12:00", close: "23:00", kitchen: "22:00" };
@@ -895,17 +1102,28 @@
   /* ---------- New bookings arrive while you work ---------- */
   function startPolling() {
     bookings.forEach(function (b) { if (b.status === "pending") seenPending[b.id] = 1; });
+    orders.forEach(function (o) { seenOrders[o.id] = 1; });
+    reqs.forEach(function (r) { seenReqs[r.id] = 1; });
     setInterval(function () {
       if (document.hidden || $("#app").hidden) return;
-      api("GET", "/api/admin/bookings").then(function (fresh) {
-        var news = fresh.filter(function (b) { return b.status === "pending" && !seenPending[b.id]; });
-        news.forEach(function (b) { seenPending[b.id] = 1; });
-        bookings = fresh;
+      Promise.all([api("GET", "/api/admin/bookings"), api("GET", "/api/admin/orders"), api("GET", "/api/admin/event-requests")]).then(function (r) {
+        var nb = r[0].filter(function (b) { return b.status === "pending" && !seenPending[b.id]; });
+        var no = r[1].filter(function (o) { return !seenOrders[o.id]; });
+        var nr = r[2].filter(function (x) { return !seenReqs[x.id]; });
+        nb.forEach(function (b) { seenPending[b.id] = 1; });
+        no.forEach(function (o) { seenOrders[o.id] = 1; });
+        nr.forEach(function (x) { seenReqs[x.id] = 1; });
+        bookings = r[0]; orders = r[1]; reqs = r[2];
         badges();
-        if (news.length) {
-          toast(news.length === 1 ? "New booking request from " + news[0].name + "." : news.length + " new booking requests.", false, { label: "View", href: "#tonight" });
+        var msg = [];
+        if (nb.length) msg.push(nb.length === 1 ? "a booking request from " + nb[0].name : nb.length + " booking requests");
+        if (no.length) msg.push(no.length === 1 ? "an order from " + no[0].name : no.length + " orders");
+        if (nr.length) msg.push(nr.length === 1 ? "an event request from " + nr[0].name : nr.length + " event requests");
+        if (msg.length) {
+          var text = "New: " + msg.join(", ") + ".";
+          toast(text, false, { label: "View", href: nb.length ? "#tonight" : no.length ? "#orders" : "#requests" });
           var typing = P.isOpen() || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
-          if ((view === "tonight" || view === "bookings") && !dlg.open && !typing) render();
+          if (["tonight", "bookings", "orders", "requests"].indexOf(view) !== -1 && !dlg.open && !typing) render();
         }
       }).catch(function () {});
     }, 30000);

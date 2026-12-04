@@ -203,14 +203,14 @@ select.inp { padding-right: 30px; -webkit-appearance: none; appearance: none; ba
 
 /* Status pills */
 .st { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
-.st-pending { background: rgba(255, 159, 10, .16); color: var(--tint); }
-.st-confirmed { background: rgba(52, 199, 89, .15); color: #1F7A35; }
-.st-seated { background: rgba(0, 122, 255, .13); color: #0A5BC4; }
-.st-declined, .st-cancelled { background: var(--seg); color: var(--grey); }
+.st-pending, .st-new { background: rgba(255, 159, 10, .16); color: var(--tint); }
+.st-confirmed, .st-booked { background: rgba(52, 199, 89, .15); color: #1F7A35; }
+.st-seated, .st-ready, .st-contacted { background: rgba(0, 122, 255, .13); color: #0A5BC4; }
+.st-declined, .st-cancelled, .st-collected { background: var(--seg); color: var(--grey); }
 .st-no-show { background: rgba(255, 59, 48, .13); color: #C4161C; }
 @media (prefers-color-scheme: dark) {
-  .st-confirmed { color: #5FD97F; }
-  .st-seated { color: #64A8FF; }
+  .st-confirmed, .st-booked { color: #5FD97F; }
+  .st-seated, .st-ready, .st-contacted { color: #64A8FF; }
   .st-no-show { color: #FF7066; }
 }
 

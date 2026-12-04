@@ -1,7 +1,7 @@
 "use strict";
 /*
   Tiny file-based storage: content.json (what the website shows),
-  bookings.json and subscribers.json. Writes are atomic (temp file + rename),
+  bookings.json, orders.json, events.json (event requests) and subscribers.json. Writes are atomic (temp file + rename),
   which is plenty for a single restaurant on one server.
 */
 const fs = require("fs");
@@ -38,6 +38,12 @@ let content = read("content.json", null);
 if (!content) { content = seedContent(); write("content.json", content); }
 else {
   // Sections added in a later version of the site start from the sample content.
+  // The seven nightly specials became plates served every day, keeping any edits.
+  const oldWeek = content.week !== undefined;
+  if (oldWeek) {
+    if (content.plates === undefined && Array.isArray(content.week)) content.plates = sanitizeSection("plates", content.week).value;
+    delete content.week;
+  }
   const missing = SECTIONS.filter((s) => content[s] === undefined);
   // The bar's old three fixed lists become sections.
   const oldBar = content.bar !== undefined && !Array.isArray(content.bar);
@@ -46,13 +52,43 @@ else {
     const seed = seedContent();
     missing.forEach((s) => { content[s] = seed[s]; });
   }
-  if (missing.length || oldBar) write("content.json", content);
+  if (missing.length || oldBar || oldWeek) write("content.json", content);
 }
 let bookings = read("bookings.json", []);
 let subscribers = read("subscribers.json", []);
 
+// Orders and event requests: a list of records saved to one file each.
+function records(file) {
+  let rows = read(file, []);
+  return {
+    list: () => rows.slice(),
+    get: (id) => rows.find((r) => r.id === id),
+    add(r) {
+      const rec = Object.assign({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), staffNote: "" }, r);
+      rows.push(rec);
+      write(file, rows);
+      return rec;
+    },
+    update(id, patch) {
+      const i = rows.findIndex((r) => r.id === id);
+      if (i === -1) return null;
+      rows[i] = Object.assign({}, rows[i], patch, { updatedAt: new Date().toISOString() });
+      write(file, rows);
+      return rows[i];
+    },
+    remove(id) {
+      const n = rows.length;
+      rows = rows.filter((r) => r.id !== id);
+      if (rows.length !== n) write(file, rows);
+      return rows.length !== n;
+    }
+  };
+}
+
 module.exports = {
   dir: DIR,
+  orders: records("orders.json"),
+  eventRequests: records("events.json"),
   getContent: () => content,
   setSection(section, value) {
     content = Object.assign({}, content, { [section]: value });

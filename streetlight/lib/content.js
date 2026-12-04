@@ -6,7 +6,9 @@
 
 const TAGS = ["V", "VG", "GF", "H"];
 const OCCASIONS = ["", "Birthday", "Anniversary", "Date night", "Business", "Private event"];
-const SECTIONS = ["menu", "bar", "week", "hours", "closedDates", "notice", "goldenHour", "contact", "booking", "festive"];
+// The kinds of event someone can ask about on the website.
+const EVENT_TYPES = ["Birthday", "Anniversary", "Wedding", "Work event", "Family gathering", "Other"];
+const SECTIONS = ["menu", "bar", "plates", "hours", "closedDates", "notice", "goldenHour", "contact", "booking", "festive"];
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const str = (v, max = 300) =>
@@ -83,13 +85,17 @@ const sanitizers = {
     if (!Array.isArray(v)) return { error: "The bar must be a list of sections." };
     return { value: sections(v) };
   },
-  week(v) {
-    if (!Array.isArray(v) || v.length !== 7) return { error: "Specials need exactly seven nights." };
-    const value = v.map((d) => {
-      d = isObj(d) ? d : {};
-      const out = { dish: str(d.dish, 80), desc: str(d.desc, 240), price: num(d.price), night: str(d.night, 120), photo: photo(d.photo) };
+  // The plates people can order, served every day. The old seven nightly specials
+  // (with a "night" line each) clean up into the same shape.
+  plates(v) {
+    if (!Array.isArray(v)) return { error: "Plates must be a list." };
+    const value = list(v, 30, (d) => {
+      if (!isObj(d)) return null;
+      const dish = str(d.dish, 80);
+      if (!dish) return null;
+      const out = { dish, desc: str(d.desc, 240), price: num(d.price), photo: photo(d.photo), soldOut: bool(d.soldOut) };
       const season = months(d.season);
-      if (season.length && season.length < 12 && isObj(d.offSeason)) {
+      if (season.length && season.length < 12 && isObj(d.offSeason) && str(d.offSeason.dish, 80)) {
         out.season = season;
         out.offSeason = { dish: str(d.offSeason.dish, 80), desc: str(d.offSeason.desc, 240), price: num(d.offSeason.price), photo: photo(d.offSeason.photo) };
       }
@@ -184,4 +190,4 @@ function sanitizeSection(section, value) {
   return sanitizers[section](value);
 }
 
-module.exports = { SECTIONS, OCCASIONS, TAGS, sanitizeSection, str, email, date, time };
+module.exports = { SECTIONS, OCCASIONS, EVENT_TYPES, TAGS, sanitizeSection, str, email, date, time };

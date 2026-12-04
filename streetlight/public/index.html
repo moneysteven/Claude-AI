@@ -49,8 +49,8 @@
       <a class="brand" href="#top" aria-label="StreetLight Bar and Grill, back to top"><img class="brand-logo" src="assets/logo.svg" width="710" height="760" alt=""><span class="brand-name" aria-hidden="true">StreetLight<small>Bar &amp; Grill</small></span></a>
       <nav aria-label="Main">
         <ul class="gnav-links">
-          <li><a href="#tonight">Tonight</a></li>
           <li><a href="#menu">Menu</a></li>
+          <li><a href="#order">Order</a></li>
           <li><a href="#bar">Bar</a></li>
           <li><a href="#events">Events</a></li>
           <li><a href="#visit">Visit</a></li>
@@ -63,8 +63,8 @@
     </div>
     <div class="sheet-nav" id="sheet-nav" hidden>
       <nav aria-label="Mobile">
-        <a href="#tonight">Tonight</a>
         <a href="#menu">Menu</a>
+        <a href="#order">Order</a>
         <a href="#bar">Bar</a>
         <a href="#events">Events</a>
         <a href="#visit">Visit</a>
@@ -76,7 +76,7 @@
   <main id="main">
     <div class="ribbon" id="notice" hidden><p id="notice-text"></p></div>
 
-    <!-- Hero: a walk into StreetLight, on black. The picture flickers on like a streetlight. -->
+    <!-- Hero: four fish over the fire, on black. The picture flickers on like a streetlight, then sparks rise. -->
     <section class="hero" id="top" aria-label="Welcome">
       <div class="festoon" id="hero-festoon" aria-hidden="true"></div>
       <div class="hero-copy">
@@ -94,31 +94,13 @@
       </div>
       <figure class="hero-shot">
         <div class="hero-plate">
-          <!-- main.js picks the wide or the tall cut to fit the screen, then plays it -->
-          <video class="hero-media" muted loop playsinline preload="none" poster="assets/video/walk-wide-poster.webp"
-            data-wide="assets/video/walk-wide.mp4" data-tall="assets/video/walk-tall.mp4" data-tall-poster="assets/video/walk-tall-poster.webp"
-            aria-label="Walking into StreetLight, past the terrace and into the dining room"></video>
+          <picture>
+            <source media="(max-aspect-ratio: 3/4)" srcset="assets/img/hero-fish-tall-800.webp 800w, assets/img/hero-fish-tall-1200.webp 1200w" sizes="100vw" width="1200" height="1448">
+            <img class="hero-media" src="assets/img/hero-fish-1600.webp" srcset="assets/img/hero-fish-800.webp 800w, assets/img/hero-fish-1600.webp 1600w, assets/img/hero-fish-2400.webp 2400w" sizes="(max-width: 1680px) 100vw, 1680px" width="1600" height="1326" alt="Four whole fish on the grill over the fire, with chilli, lime and spring onions" fetchpriority="high" decoding="async">
+          </picture>
         </div>
-        <button class="hero-pause" type="button" aria-label="Pause the video" hidden></button>
+        <canvas class="sparks" aria-hidden="true"></canvas>
       </figure>
-    </section>
-
-    <!-- The week -->
-    <section class="sec sec-dark week" id="tonight" aria-labelledby="week-title">
-      <div class="wrap">
-        <div class="sec-head" data-reveal>
-          <h2 id="week-title">Tonight, and every night.</h2>
-          <p>A different special each night of the week, from 5pm until it’s gone.</p>
-        </div>
-        <a class="chev ig-link" data-social="Instagram" href="#" target="_blank" rel="noopener" data-reveal style="--d:.1s">See tonight’s plates on Instagram</a>
-      </div>
-      <div class="carousel" data-reveal>
-        <ul class="cards" id="week-cards" aria-label="Specials this week"></ul>
-      </div>
-      <div class="wrap carousel-nav">
-        <button class="round" type="button" id="week-prev" aria-label="Previous night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
-        <button class="round" type="button" id="week-next" aria-label="Next night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
-      </div>
     </section>
 
     <!-- Christmas: shown from 1 December to 6 January, or as set in the dashboard -->
@@ -143,13 +125,18 @@
       </div>
     </section>
 
-    <!-- Story, lit word by word as you scroll -->
+    <!-- Story, lit word by word as you scroll, then the reel -->
     <section class="sec sec-dark story" aria-label="About StreetLight">
       <div class="wrap">
         <p class="lit-text" id="lit-text">Everything that can go over fire does, on <em>pimento wood</em> and lump charcoal. The rum is Jamaican and the beer is cold. The music stays low enough to talk over. Until late, when it doesn’t.</p>
-        <figure class="story-fire" data-reveal>
-          <img src="assets/img/fish-coals-1600.webp" srcset="assets/img/fish-coals-800.webp 800w, assets/img/fish-coals-1600.webp 1600w, assets/img/fish-coals-2400.webp 2400w" sizes="(max-width: 1068px) 92vw, 1080px" width="1600" height="1280" alt="Whole fish roasting on the grill over hot coals" loading="lazy" decoding="async">
-          <canvas class="sparks" aria-hidden="true"></canvas>
+        <!-- The reel: the walk in, the kitchen and the food, on a loop. main.js builds the slides. -->
+        <figure class="reel" id="reel" data-reveal aria-label="Inside StreetLight, in videos and photos">
+          <div class="reel-stage" id="reel-stage">
+            <img class="reel-still" src="assets/video/walk-wide-poster.webp" width="1440" height="810" alt="The terrace at StreetLight, walking in from the street" loading="lazy" decoding="async">
+          </div>
+          <div class="reel-bars" id="reel-bars" aria-hidden="true"></div>
+          <figcaption class="reel-cap" id="reel-cap"></figcaption>
+          <button class="media-pause reel-pause" id="reel-pause" type="button" aria-label="Pause" hidden></button>
         </figure>
       </div>
     </section>
@@ -213,6 +200,68 @@
       </div>
     </section>
 
+    <!-- Order by the plate: every plate here is cooked every day -->
+    <section class="sec sec-light order" id="order" aria-labelledby="order-title">
+      <div class="wrap">
+        <div class="sec-head" data-reveal>
+          <h2 id="order-title">Order by the plate.</h2>
+          <p>Every one of these is cooked every day. Choose how many plates you’d like, tell us when to have them ready, and we’ll confirm by WhatsApp or text.</p>
+        </div>
+        <form class="order-form" id="order-form" autocomplete="on" novalidate>
+          <ul class="plates" id="plates" aria-label="Plates you can order"></ul>
+          <aside class="order-panel" id="order-panel" aria-labelledby="order-panel-title">
+            <div class="order-box">
+              <h3 id="order-panel-title">Your order</h3>
+              <ul class="order-lines" id="order-lines"></ul>
+              <p class="order-total" id="order-total" aria-live="polite">No plates yet. Use + to add some.</p>
+              <div class="fields">
+                <div class="field">
+                  <select id="ord-day" name="day"></select>
+                  <label for="ord-day" class="static">Pick-up day</label>
+                </div>
+                <div class="field">
+                  <select id="ord-time" name="time"></select>
+                  <label for="ord-time" class="static">Pick-up time</label>
+                </div>
+                <div class="field field-wide">
+                  <input type="text" id="ord-name" name="name" autocomplete="name" required maxlength="80" placeholder=" ">
+                  <label for="ord-name">Name</label>
+                </div>
+                <div class="field field-wide">
+                  <input type="tel" id="ord-phone" name="phone" autocomplete="tel" required inputmode="tel" maxlength="25" placeholder=" ">
+                  <label for="ord-phone">Mobile or WhatsApp</label>
+                </div>
+                <div class="field field-wide">
+                  <input type="email" id="ord-email" name="email" autocomplete="email" maxlength="120" placeholder=" ">
+                  <label for="ord-email">Email (optional)</label>
+                </div>
+                <div class="field field-wide">
+                  <textarea id="ord-notes" name="notes" rows="2" maxlength="500" placeholder=" "></textarea>
+                  <label for="ord-notes">Allergies or notes (optional)</label>
+                </div>
+              </div>
+              <div class="hp" aria-hidden="true"><label for="ord-company">Company</label><input type="text" id="ord-company" name="company" tabindex="-1" autocomplete="off"></div>
+              <button class="pill pill-block" type="submit" id="ord-submit">Send order</button>
+              <p class="form-error" id="ord-error" role="alert"></p>
+              <p class="order-fine" id="ord-fine">We’ll reply to confirm your order and the price.</p>
+            </div>
+          </aside>
+          <a class="order-bar" id="order-bar" href="#order-panel" hidden><span id="order-bar-n">0 plates</span><span>Review order</span></a>
+        </form>
+
+        <div class="booked" id="ordered" hidden tabindex="-1">
+          <span class="booked-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7.5"/></svg></span>
+          <h3 id="ordered-title">Your order is in.</h3>
+          <p class="booked-summary" id="ordered-summary"></p>
+          <p id="ordered-next"></p>
+          <div class="ctas">
+            <a class="pill" id="ordered-wa" href="#" target="_blank" rel="noopener" hidden>Send on WhatsApp</a>
+            <button class="chev" type="button" id="ordered-again">Start a new order</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Bar -->
     <section class="sec sec-dark bar" id="bar" aria-labelledby="bar-title">
       <div class="wrap">
@@ -237,10 +286,75 @@
       <div class="wrap events-soon">
         <p class="soon" data-reveal>Coming soon</p>
         <h2 id="events-title" data-reveal>Private events at StreetLight.</h2>
-        <p class="lede" data-reveal>We’re building a new space for birthdays, launches and parties. It isn’t open yet. Follow along on Instagram to watch it take shape, and to hear first when bookings open.</p>
+        <p class="lede" data-reveal>We’re building a new space for birthdays, launches and parties. Upcoming events will be posted here and on Instagram once it opens.</p>
         <div class="ctas" data-reveal>
           <a class="pill" data-social="Instagram" href="#" target="_blank" rel="noopener">Follow on Instagram</a>
-          <a class="chev" href="#book">Book a table</a>
+          <a class="chev" href="#request">Send an event request</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Event requests: anyone planning something can ask -->
+    <section class="sec sec-light request" id="request" aria-labelledby="request-title">
+      <div class="wrap request-wrap">
+        <div class="sec-head center" data-reveal>
+          <h2 id="request-title">Planning something?</h2>
+          <p>Send us a request for a birthday, a wedding, a work event or a family gathering. Tell us roughly when and how many, and we’ll get back to you about what we can do.</p>
+        </div>
+        <form class="request-form" id="request-form" autocomplete="on" novalidate data-reveal>
+          <div class="fields">
+            <div class="field">
+              <select id="ev-type" name="type">
+                <option value="">Choose one</option>
+                <option>Birthday</option>
+                <option>Anniversary</option>
+                <option>Wedding</option>
+                <option>Work event</option>
+                <option>Family gathering</option>
+                <option>Other</option>
+              </select>
+              <label for="ev-type" class="static">Kind of event</label>
+            </div>
+            <div class="field">
+              <input type="number" id="ev-guests" name="guests" inputmode="numeric" min="1" max="1000" placeholder=" ">
+              <label for="ev-guests">Roughly how many guests</label>
+            </div>
+            <div class="field">
+              <input type="date" id="ev-date" name="date">
+              <label for="ev-date" class="static">Date, if you know it</label>
+            </div>
+            <div class="field">
+              <input type="text" id="ev-name" name="name" autocomplete="name" required maxlength="80" placeholder=" ">
+              <label for="ev-name">Name</label>
+            </div>
+            <div class="field">
+              <input type="tel" id="ev-phone" name="phone" autocomplete="tel" required inputmode="tel" maxlength="25" placeholder=" ">
+              <label for="ev-phone">Mobile or WhatsApp</label>
+            </div>
+            <div class="field">
+              <input type="email" id="ev-email" name="email" autocomplete="email" maxlength="120" placeholder=" ">
+              <label for="ev-email">Email (optional)</label>
+            </div>
+            <div class="field field-wide">
+              <textarea id="ev-message" name="message" rows="4" maxlength="1000" placeholder=" "></textarea>
+              <label for="ev-message">Tell us more (optional)</label>
+            </div>
+          </div>
+          <div class="hp" aria-hidden="true"><label for="ev-company">Company</label><input type="text" id="ev-company" name="company" tabindex="-1" autocomplete="off"></div>
+          <div class="request-foot">
+            <button class="pill" type="submit" id="ev-submit">Send request</button>
+            <p class="form-error" id="ev-error" role="alert"></p>
+          </div>
+        </form>
+        <div class="booked" id="requested" hidden tabindex="-1">
+          <span class="booked-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7.5"/></svg></span>
+          <h3 id="requested-title">Request sent.</h3>
+          <p class="booked-summary" id="requested-summary"></p>
+          <p id="requested-next"></p>
+          <div class="ctas">
+            <a class="pill" id="requested-wa" href="#" target="_blank" rel="noopener" hidden>Send on WhatsApp</a>
+            <button class="chev" type="button" id="requested-again">Send another request</button>
+          </div>
         </div>
       </div>
     </section>
@@ -377,7 +491,7 @@
     <div class="wrap">
       <div class="foot-top">
         <form class="signup" id="signup">
-          <label for="signup-email">Get the week’s specials every Monday morning.</label>
+          <label for="signup-email">Hear about new plates and events first.</label>
           <div class="signup-row">
             <input type="email" id="signup-email" name="email" required placeholder="Email address" autocomplete="email">
             <button class="pill pill-sm" type="submit">Sign up</button>
@@ -387,11 +501,11 @@
         <nav class="foot-cols" aria-label="Footer">
           <div>
             <p class="foot-h">Eat and drink</p>
-            <ul><li><a href="#tonight">Tonight’s special</a></li><li><a href="#menu">Menu</a></li><li><a href="#bar">Bar</a></li></ul>
+            <ul><li><a href="#menu">Menu</a></li><li><a href="#order">Order by the plate</a></li><li><a href="#bar">Bar</a></li></ul>
           </div>
           <div>
             <p class="foot-h">Visit</p>
-            <ul><li><a href="#book">Book a table</a></li><li><a href="#events">Private events</a></li><li><a href="#visit">Hours and directions</a></li></ul>
+            <ul><li><a href="#book">Book a table</a></li><li><a href="#request">Event requests</a></li><li><a href="#visit">Hours and directions</a></li></ul>
           </div>
           <div>
             <p class="foot-h">Follow</p>

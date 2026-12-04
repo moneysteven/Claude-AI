@@ -1,6 +1,6 @@
 "use strict";
 /*
-  Optional: email the restaurant when a booking request comes in.
+  Optional: email the restaurant when a booking request, an order or an event request comes in.
   Set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and NOTIFY_EMAIL in .env to turn it on.
   Without them, bookings still appear in the dashboard straight away.
 */
@@ -44,4 +44,43 @@ async function newBooking(b, site) {
   });
 }
 
-module.exports = { newBooking };
+async function send(subject, lines, site) {
+  if (!transport) return;
+  await transport.sendMail({
+    from: process.env.SMTP_FROM || process.env.SMTP_USER || process.env.NOTIFY_EMAIL,
+    to: process.env.NOTIFY_EMAIL,
+    subject,
+    text: lines.filter(Boolean).concat(["", (site && site.name) || "StreetLight"]).join("\n")
+  });
+}
+
+function newOrder(o, site) {
+  const when = H.longDate(o.date) + " at " + H.hm(H.toMin(o.time));
+  return send("Order: " + o.plates + (o.plates === 1 ? " plate" : " plates") + " for " + when, [
+    "A new order is waiting in your dashboard.",
+    "",
+    o.items.map((i) => i.plates + " x " + i.dish).join("\n"),
+    "",
+    "Pick up: " + when,
+    "Name: " + o.name,
+    "Phone: " + o.phone,
+    o.email ? "Email: " + o.email : "",
+    o.notes ? "Notes: " + o.notes : ""
+  ], site);
+}
+
+function newEventRequest(e, site) {
+  return send("Event request: " + e.type + ", " + e.guests + " guests", [
+    "A new event request is waiting in your dashboard.",
+    "",
+    "Event: " + e.type,
+    "Guests: " + e.guests,
+    "Date: " + (e.date ? H.longDate(e.date) : "Not set yet"),
+    "Name: " + e.name,
+    "Phone: " + e.phone,
+    e.email ? "Email: " + e.email : "",
+    e.message ? "Message: " + e.message : ""
+  ], site);
+}
+
+module.exports = { newBooking, newOrder, newEventRequest };

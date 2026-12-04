@@ -1,7 +1,7 @@
 /*
   StreetLight Bar & Grill: site content
   ------------------------------------------------------------------
-  This is the one file to edit when the menu, prices, specials, hours or
+  This is the one file to edit when the menu, prices, plates, hours or
   contact details change. The page reads everything from here.
 
   The phone number, map link and Instagram are StreetLight's own. Everything
@@ -83,43 +83,46 @@ window.SITE = {
     daysAhead: 60
   },
 
+  // Orders and event requests. Left empty, each form opens WhatsApp with the request
+  // written out. The StreetLight server fills these in, so they arrive in the dashboard.
+  order: { endpoint: "" },
+  eventRequests: { endpoint: "" },
+
   newsletter: {
     // Same idea: add an endpoint (Mailchimp, Buttondown, Formspree...) to
     // collect sign-ups. Left empty, it opens an email to you instead.
     endpoint: ""
   },
 
-  // Specials for each night. 0 = Sunday ... 6 = Saturday. Prices aren't set yet, so none show.
+  // The plates people can order on the website, served every day. Prices aren't set
+  // yet, so none show and the order says prices are confirmed when we reply.
   // photo: a dish photo in assets/img, saved as <photo>-800.webp and <photo>-1600.webp
-  // night: what's on after dark. These are samples; change them in the dashboard.
-  week: [
+  // season / offSeason: a plate that's only served some months, and what shows instead.
+  // soldOut: true hides the plus button until it's back.
+  plates: [
     {
       dish: "Steam fish",
       photo: "steam-fish-pot",
       desc: "Whole red snapper steamed with okra, carrot, string beans and tomato. Served with crackers.",
-      price: 0,
-      night: "Acoustic sets on the terrace from 5pm"
+      price: 0
     },
     {
       dish: "Curry shrimp",
       photo: "curry-shrimp",
       desc: "Shrimp curried with sweet pepper and carrot, with roti on the side.",
-      price: 0,
-      night: "Quiz from 8pm, teams of up to six"
+      price: 0
     },
     {
       dish: "Tripe and beans",
       photo: "tripe-beans",
       desc: "Tripe stewed down with butter beans.",
-      price: 0,
-      night: ""
+      price: 0
     },
     {
-      dish: "Lobster night",
+      dish: "Grilled lobster",
       photo: "grilled-lobster",
       desc: "Grilled lobster under escovitch pickle, with mashed potato and slaw.",
       price: 0,
-      night: "Vinyl at the bar from 8pm",
       // Jamaica's lobster season runs 1 July to 31 March.
       season: [7, 8, 9, 10, 11, 12, 1, 2, 3],
       offSeason: {
@@ -130,25 +133,28 @@ window.SITE = {
       }
     },
     {
+      dish: "Fry chicken",
+      photo: "fry-chicken",
+      desc: "Seasoned and fried crisp.",
+      price: 0
+    },
+    {
       dish: "Escovitch fish",
       photo: "escovitch-pair",
       desc: "Fried fish under pickled onion, carrot and scotch bonnet.",
-      price: 0,
-      night: "Live music from 8pm"
+      price: 0
     },
     {
       dish: "Seafood boil",
       photo: "seafood-boil",
       desc: "Lobster, crab, shrimp, sausage, corn and potato in a spiced sauce, with more sauce on the side.",
-      price: 0,
-      night: "DJ on the terrace from 10pm"
+      price: 0
     },
     {
       dish: "Lobster platter",
       photo: "lobster-platter",
       desc: "Lobster topped with sweet pepper, onion and chilli, with roti and a cup of sauce.",
       price: 0,
-      night: "DJ on the terrace from 10pm",
       season: [7, 8, 9, 10, 11, 12, 1, 2, 3],
       offSeason: {
         dish: "Seafood bowl",

@@ -2,8 +2,8 @@
 
 The website and the staff dashboard for StreetLight Bar & Grill.
 
-- **Website**: one page covering tonight's special, the menu, the bar, private events (coming soon), table booking, and hours and directions.
-- **Dashboard** at `/admin`: confirm bookings, mark dishes sold out, and change the menu, specials, hours and contact details. Changes show on the website straight away.
+- **Website**: one page covering the menu, ordering by the plate, the bar, private events (coming soon, with a form to send an event request), table booking, and hours and directions.
+- **Dashboard** at `/admin`: confirm bookings and orders, follow up event requests, mark dishes sold out, and change the menu, plates, hours and contact details. Changes show on the website straight away.
 
 ## Run it
 
@@ -38,14 +38,14 @@ Run it on any host that runs Node, such as Render, Railway, Fly.io or a small VP
 
 1. Set `NODE_ENV=production`, `ADMIN_PASSWORD` and `SESSION_SECRET` in the host's settings.
 2. Serve it over HTTPS. In production, the sign-in cookie only travels over HTTPS.
-3. Keep the `data/` folder on a persistent disk. Bookings, sign-ups and your edits live there as JSON files.
-4. To get an email for each booking request, fill in the `SMTP_` settings and `NOTIFY_EMAIL`. Every booking still appears in the dashboard either way.
+3. Keep the `data/` folder on a persistent disk. Bookings, orders, event requests, sign-ups and your edits live there as JSON files.
+4. To get an email for each booking, order and event request, fill in the `SMTP_` settings and `NOTIFY_EMAIL`. Each one still appears in the dashboard either way.
 
 ## Without a server
 
 The `public/` folder also works as a plain static site, on any host that serves files. With no server:
 
-- The booking form opens WhatsApp with the booking already written out.
+- The booking form, the order form and the event request form open WhatsApp with everything already written out.
 - The newsletter form opens an email, and shows the address in case it doesn't open.
 - Content comes from `public/js/site-data.js`, so edit that file by hand. The dashboard needs the server.
 
@@ -58,15 +58,29 @@ The `public/` folder also works as a plain static site, on any host that serves 
 
 - The phone number, (876) 337-4170, which is also used for WhatsApp.
 - The Google Maps link for the exact location. "Get directions" opens that link.
-- The Instagram account, [@streetlightbarandgrill](https://www.instagram.com/streetlightbarandgrill). It's linked in the footer, under the nightly specials, and in the contact list.
+- The Instagram account, [@streetlightbarandgrill](https://www.instagram.com/streetlightbarandgrill). It's linked in the Events section and in the contact list.
 - The logo from the staff shirts, redrawn as a vector. It's in the top bar, the hero, the footer, the dashboard, the browser icon and the share picture.
-- Photos of the food and the dining room. The nightly specials are dishes from those photos.
+- Photos of the food and the dining room. The plates people can order are dishes from those photos.
 - The menu: ten mains and five sides, from the menu flyer. Prices aren't set yet, so none show on the website. Add them in the dashboard under Menu.
 - The drinks: soft drinks, beers, rum and spirits, shakes, smoothies and natural juices, from the drinks menu. They have no prices yet either. Add them in the dashboard under Bar, where you can also add, rename or remove a group.
 
-**Private events**: the events space isn't built yet, so the Events section says "Coming soon" and points to Instagram. Parties of 11 or more can still ask for a big table: the booking form's last guests option says the team will call back to arrange it. When the space opens, the old section (capacities, "Plan an event" and the events email) is in git history, in commit 53ff827.
+## Ordering by the plate
 
-**Still placeholder**: the email addresses, what's on after dark each night, the golden hour offer, prices for food and drinks, and the Christmas events. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
+The dishes are cooked every day, so instead of a different special each night, the website has an "Order by the plate" section under the menu. Guests choose how many plates of each dish they want with + and −, pick a day and a pick-up time from the open hours, and add their name and number. The day list runs as far ahead as bookings do.
+
+- Each order appears in the dashboard under **Orders**, and on **Tonight** under "New orders" until someone confirms it. Open an order to call or WhatsApp the guest, and to move it from New to Confirmed, Ready, Collected or Cancelled. **Tonight** also adds up the plates to cook today.
+- Change the plates under **Plates**: the name, description, photo and price, and whether it is available. Switch a plate off and the website shows it as sold out. A plate can have a stand-in for the months it's out of season, such as lobster.
+- With no prices set, the website says the price is confirmed when the team replies. Once every plate in an order has a price, it shows the total.
+
+## Private events
+
+The events space isn't built yet, so the Events section says "Coming soon", that upcoming events will be posted there and on Instagram, and points to Instagram. No events are listed.
+
+Under it, **Planning something?** lets people send an event request: the kind of event, roughly how many guests, the date if they know it, and their name and number. Requests appear in the dashboard under **Event requests** (under More on a phone), where you can call or WhatsApp them back and mark each one Contacted, Booked or Declined.
+
+Parties of 11 or more can still ask for a big table: the booking form's last guests option says the team will call back to arrange it. When the space opens, the old section (capacities, "Plan an event" and the events email) is in git history, in commit 53ff827.
+
+**Still placeholder**: the email addresses, the golden hour offer, prices for plates, food and drinks, and the Christmas events. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
 
 ## Christmas
 
@@ -76,38 +90,46 @@ From 1 December to 6 January the site switches to its Christmas look on its own:
 - Snow falls through the night sky above the headline, and melts before it reaches the food.
 - A Christmas section appears with a countdown and a card for each date.
 
-In the dashboard, under Specials, set it to Auto, On or Off, and edit the heading, text and dates.
+In the dashboard, under Settings, set it to Auto, On or Off, and edit the heading, text and dates.
 
 Hours, closed dates, booking times and "open now" are all worked out in the restaurant's own time zone. The restaurant is open from noon until midnight every day, except Christmas Day and Boxing Day, which are set as closed dates. Change closed dates in the dashboard under Hours. A closing time after midnight is also handled, so a 2am close would still count as the night before.
 
 ## Photos
 
-The photos in `public/assets/img` are StreetLight's own, except two stock photos from Unsplash (free under the Unsplash License): `fish-coals` (the fish roasting over coals, by Clint Bustrillos, photo-1556814901-18c866c057da, turned on its side) and `pour` (the rum pour above the drinks, photo-1470337458703-46ad1756a187). Swap either for StreetLight's own photo when there is one. Each photo has two sizes: `-800.webp` and `-1600.webp`. The larger one is up to 1600 pixels wide; some phone photos are smaller than that.
+The photos in `public/assets/img` are StreetLight's own, except one stock photo from Unsplash (free under the Unsplash License): `pour` (the rum pour above the drinks, photo-1470337458703-46ad1756a187). Swap it for StreetLight's own photo when there is one. Each photo has two sizes: `-800.webp` and `-1600.webp`. The larger one is up to 1600 pixels wide; some phone photos are smaller than that.
 
 | File | Where it shows |
 | --- | --- |
-| fish-coals | Whole fish roasting over hot coals, under "Everything that can go over fire" in the story, with sparks rising off it (stock photo, see above; also comes in 2400) |
+| hero-fish | The top of the page: four whole fish on the grill, with sparks rising off it. Made from StreetLight's photo of two fish on the grill (`IMG_1856`), with two more fish added. Also comes in 2400 |
+| hero-fish-tall | The same picture turned upright, for phones held upright (800 and 1200) |
 | tile-boil | The seafood boil tile in the highlights |
-| room-window | The dining room tile in the highlights. The taped windows, a phone and a can were painted out |
 | tile-lobster | The "Lobster, three ways" tile in the highlights |
-| room-tables | Not shown at the moment: it was next to events, and is kept for when the events space opens |
+| room-window, room-tables | The dining room, in the reel. The taped windows, a phone and a can were painted out of room-window |
 | pour | Above the drinks (stock) |
 
-### The video at the top
+### The reel
 
-The top of the page plays a short walk into StreetLight: across the terrace, then into the dining room. It is cut from the phone video `IMG_1831`, keeping only the parts with no people in them and no taped windows. It is steadied, colour corrected, has no sound, and loops without a jump.
+Under "Everything that can go over fire", a reel plays StreetLight's videos and photos one after another, on a loop:
+
+1. The walk in off the street, across the terrace and into the dining room (`walk-wide.mp4`, or `walk-tall.mp4` on phones held upright).
+2. The dining room, grilled lobster, the seafood boil and escovitch fish.
+3. The cabbage being cut (`cabbage.mp4`).
+4. Fry chicken, lobster three ways, steam fish, curry shrimp and the tables.
+
+Each photo stays for about four seconds with a slow zoom, and each video plays through once. The bars under the reel show where it is, and the caption says what's showing. It pauses when scrolled away, and has a pause button. With "reduce motion" turned on, it starts paused.
 
 | File | What it is |
 | --- | --- |
-| `assets/video/walk-wide.mp4` | 1440 × 810, for wide screens |
-| `assets/video/walk-tall.mp4` | 720 × 1280, for phones held upright |
-| `walk-wide-poster.webp`, `walk-tall-poster.webp` | The first frame, shown while the video loads |
+| `assets/video/walk-wide.mp4` | 1440 × 810. Cut from the phone video `IMG_1831`, keeping only the parts with no people in them and no taped windows. Steadied and colour corrected |
+| `assets/video/walk-tall.mp4` | 720 × 1280, the same walk for phones held upright |
+| `assets/video/cabbage.mp4` | 1440 × 810. From the phone video `IMG_1828`, cropped to the hands and the knife so no face shows |
+| `*-poster.webp` | The first frame of each, shown while the video loads |
 
-The page picks the cut that fits the screen. It pauses when scrolled away, and has a pause button. With "reduce motion" turned on, it shows the still picture and plays only if tapped. The second phone video (`IMG_1828`, the cabbage) isn't used, because a person fills most of it. To swap in a new video, replace the files above, keeping the names.
+None of the videos has sound. To change the order, or swap a photo or video, edit `REEL` near the top of `public/js/main.js`.
 
 ### Dish photos
 
-Each night's special shows a photo of the dish at the top of its card. In the dashboard, open Specials, tap a night, and pick its photo. A dish that is only served in season, such as lobster, can have a different photo for the rest of the year.
+Each plate in "Order by the plate" shows a photo of the dish. In the dashboard, open Plates, tap a plate, and pick its photo. A dish that is only served in season, such as lobster, can have a stand-in dish and photo for the rest of the year.
 
 There are 16 dish photos, cropped to 16:10: grilled-lobster, lobster-platter, lobster-three-ways, lobster-box, lobster-grill, seafood-boil, seafood-boil-close, seafood-bowls, escovitch-pair, escovitch-fish, steam-fish-pot, steam-fish, curry-shrimp, shrimp-bowls, tripe-beans and fry-chicken.
 
@@ -124,13 +146,13 @@ The icons (`favicon-32.png`, `favicon-48.png`, `apple-touch-icon.png` and `icon-
 ## What's where
 
 ```
-server.js            Website, booking API and dashboard API
+server.js            Website, booking, order and event request APIs, and the dashboard API
 lib/content.js       Checks and cleans everything the dashboard saves
-lib/store.js         Saves to data/*.json
-lib/notify.js        Optional booking emails
+lib/store.js         Saves to data/*.json: content, bookings, orders, events (event requests) and subscribers
+lib/notify.js        Optional emails for bookings, orders and event requests
 public/index.html    The website
 public/css/style.css
-public/js/main.js    Website behaviour: the hero, embers, menu tabs, booking
+public/js/main.js    Website behaviour: the hero, sparks, the reel, menu tabs, ordering, booking, event requests
 public/js/hours.js   Opening-hours logic shared by the website, server and dashboard
 public/js/site-data.js   Starting content
 public/admin/        The dashboard
@@ -141,6 +163,7 @@ public/admin/picker.js   The glass time and date pickers used across the dashboa
 
 - The dashboard password is checked on the server, and attempts are rate limited.
 - Sessions are signed, HTTP-only, same-site cookies.
-- Booking and sign-up forms are rate limited, and have a hidden field that catches bots.
+- The booking, order, event request and sign-up forms are rate limited, and have a hidden field that catches bots.
+- Orders are checked on the server too: each plate must be on offer and not sold out, and the pick-up time must be one the restaurant is open.
 - Everything is cleaned before saving and escaped before display.
 - A strict Content Security Policy only allows the site's own scripts.

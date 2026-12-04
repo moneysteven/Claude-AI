@@ -16,7 +16,7 @@ const crypto = require("crypto");
 const express = require("express");
 const cookieSession = require("cookie-session");
 const store = require("./lib/store");
-const { SECTIONS, OCCASIONS, sanitizeSection, str, email: cleanEmail, date: cleanDate, time: cleanTime } = require("./lib/content");
+const { SECTIONS, OCCASIONS, EVENT_TYPES, sanitizeSection, str, email: cleanEmail, date: cleanDate, time: cleanTime } = require("./lib/content");
 const notify = require("./lib/notify");
 const H = require("./public/js/hours");
 
@@ -83,6 +83,8 @@ function publicSite() {
   const c = store.getContent();
   return Object.assign({}, c, {
     booking: Object.assign({}, c.booking, { endpoint: "/api/bookings" }),
+    order: { endpoint: "/api/orders" },
+    eventRequests: { endpoint: "/api/event-requests" },
     newsletter: { endpoint: "/api/subscribe" }
   });
 }
@@ -117,6 +119,70 @@ function checkBooking(b, opts) {
   return { value: { date, time, guests, name, phone, email, occasion, notes: str(b.notes, 500) } };
 }
 
+function checkContact(b) {
+  const name = str(b.name, 80);
+  if (!name) return { error: "Add your name." };
+  const phone = str(b.phone, 25);
+  if (phone.replace(/\D/g, "").length < 7 || /[^\d+()\-.\s]/.test(phone)) return { error: "Add a phone number we can reach you on." };
+  const email = b.email ? cleanEmail(b.email) : "";
+  if (b.email && !email) return { error: "That email address doesn’t look right." };
+  return { value: { name, phone, email } };
+}
+
+// The plates on offer today: out of season, a plate shows its stand-in instead.
+function platesOn(site, month) {
+  return (site.plates || []).map((p) => (p.offSeason && !H.inSeason(p, month) ? Object.assign({ soldOut: p.soldOut }, p.offSeason) : p));
+}
+
+// An order is a number of plates of each dish, ready to pick up at a time we're open.
+function checkOrder(b) {
+  b = b || {};
+  const site = store.getContent();
+  const now = H.venueNow(site.timeZone);
+  const date = cleanDate(b.date), time = cleanTime(b.time);
+  if (!date) return { error: "Choose a day to pick up." };
+  if (!time) return { error: "Choose a time to pick up." };
+  const ahead = (site.booking && site.booking.daysAhead) || 60;
+  if (date < now.date || date > H.addDays(now.date, ahead)) return { error: "Choose a day within the next " + ahead + " days." };
+  if (H.slotsFor(site, date, now).indexOf(time) === -1) return { error: "That pick-up time isn’t available any more. Please choose another." };
+  const onOffer = platesOn(site, Number(date.slice(5, 7)));
+  const counts = new Map();
+  for (const it of Array.isArray(b.items) ? b.items.slice(0, 40) : []) {
+    const p = onOffer.find((x) => x.dish === str(it && it.dish, 80));
+    const n = Number(it && it.plates);
+    if (!p) return { error: "One of those dishes isn’t on offer that day. Please check your order." };
+    if (p.soldOut) return { error: p.dish + " is sold out for now. Please take it off your order." };
+    if (!Number.isInteger(n) || n < 1 || n > 200) return { error: "Choose between 1 and 200 plates of each dish." };
+    counts.set(p.dish, Math.min(200, (counts.get(p.dish) || 0) + n));
+  }
+  if (!counts.size) return { error: "Add at least one plate." };
+  const items = [...counts].map(([dish, plates]) => {
+    const p = onOffer.find((x) => x.dish === dish);
+    return { dish, plates, price: p.price || 0 };
+  });
+  const total = items.reduce((a, i) => a + i.plates, 0);
+  if (total > 500) return { error: "For more than 500 plates, please call us." };
+  const who = checkContact(b);
+  if (who.error) return who;
+  return { value: Object.assign({ date, time, items, plates: total, notes: str(b.notes, 500) }, who.value) };
+}
+
+// A request for a private event: what it is, roughly when, and for how many.
+function checkEventRequest(b) {
+  b = b || {};
+  const site = store.getContent();
+  const now = H.venueNow(site.timeZone);
+  const type = EVENT_TYPES.includes(b.type) ? b.type : "";
+  if (!type) return { error: "Choose the kind of event." };
+  const date = b.date ? cleanDate(b.date) : "";
+  if (b.date && (!date || date < now.date)) return { error: "Choose a date from today on, or leave it blank." };
+  const g = Number(b.guests);
+  if (!Number.isInteger(g) || g < 1 || g > 1000) return { error: "Add roughly how many guests." };
+  const who = checkContact(b);
+  if (who.error) return who;
+  return { value: Object.assign({ type, date, guests: g, message: str(b.message, 1000) }, who.value) };
+}
+
 /* ---------- Public ---------- */
 // The website reads its content from this script, so dashboard edits are live at once.
 app.get("/js/site-data.js", (req, res) => {
@@ -132,6 +198,24 @@ app.post("/api/bookings", limiter(8, 60 * 60 * 1000), (req, res) => {
   const booking = store.addBooking(Object.assign(r.value, { status: "pending", source: "Website" }));
   notify.newBooking(booking, store.getContent()).catch((e) => console.warn("Booking email failed:", e.message));
   res.status(201).json({ ok: true, id: booking.id });
+});
+
+app.post("/api/orders", limiter(8, 60 * 60 * 1000), (req, res) => {
+  if (req.body && req.body.company) return res.status(201).json({ ok: true }); // a bot filled the hidden field
+  const r = checkOrder(req.body);
+  if (r.error) return res.status(400).json({ error: r.error });
+  const order = store.orders.add(Object.assign(r.value, { status: "new" }));
+  notify.newOrder(order, store.getContent()).catch((e) => console.warn("Order email failed:", e.message));
+  res.status(201).json({ ok: true, id: order.id });
+});
+
+app.post("/api/event-requests", limiter(6, 60 * 60 * 1000), (req, res) => {
+  if (req.body && req.body.company) return res.status(201).json({ ok: true });
+  const r = checkEventRequest(req.body);
+  if (r.error) return res.status(400).json({ error: r.error });
+  const ev = store.eventRequests.add(Object.assign(r.value, { status: "new" }));
+  notify.newEventRequest(ev, store.getContent()).catch((e) => console.warn("Event request email failed:", e.message));
+  res.status(201).json({ ok: true, id: ev.id });
 });
 
 app.post("/api/subscribe", limiter(10, 60 * 60 * 1000), (req, res) => {
@@ -201,6 +285,27 @@ app.delete("/api/admin/bookings/:id", (req, res) => {
   if (!store.deleteBooking(req.params.id)) return res.status(404).json({ error: "That booking no longer exists." });
   res.json({ ok: true });
 });
+
+/* ---------- Dashboard: orders and event requests ---------- */
+// Both are lists the team works through: change the status, add a note, or delete.
+function recordRoutes(path, rows, statuses, gone, sort) {
+  app.get("/api/admin/" + path, (req, res) => res.json(rows.list().sort(sort)));
+  app.patch("/api/admin/" + path + "/:id", (req, res) => {
+    if (!rows.get(req.params.id)) return res.status(404).json({ error: gone });
+    const b = req.body || {}, patch = {};
+    if ("status" in b) { if (!statuses.includes(b.status)) return res.status(400).json({ error: "Unknown status." }); patch.status = b.status; }
+    if ("staffNote" in b) patch.staffNote = str(b.staffNote, 300);
+    res.json(rows.update(req.params.id, patch));
+  });
+  app.delete("/api/admin/" + path + "/:id", (req, res) => {
+    if (!rows.remove(req.params.id)) return res.status(404).json({ error: gone });
+    res.json({ ok: true });
+  });
+}
+recordRoutes("orders", store.orders, ["new", "confirmed", "ready", "collected", "cancelled"], "That order no longer exists.",
+  (a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+recordRoutes("event-requests", store.eventRequests, ["new", "contacted", "booked", "declined"], "That request no longer exists.",
+  (a, b) => b.createdAt.localeCompare(a.createdAt));
 
 /* ---------- Dashboard: subscribers ---------- */
 app.get("/api/admin/subscribers", (req, res) => res.json(store.listSubscribers()));
