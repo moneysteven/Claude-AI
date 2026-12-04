@@ -39,11 +39,14 @@ if (!content) { content = seedContent(); write("content.json", content); }
 else {
   // Sections added in a later version of the site start from the sample content.
   const missing = SECTIONS.filter((s) => content[s] === undefined);
+  // The bar's old three fixed lists become sections.
+  const oldBar = content.bar !== undefined && !Array.isArray(content.bar);
+  if (oldBar) content.bar = sanitizeSection("bar", content.bar).value;
   if (missing.length) {
     const seed = seedContent();
     missing.forEach((s) => { content[s] = seed[s]; });
-    write("content.json", content);
   }
+  if (missing.length || oldBar) write("content.json", content);
 }
 let bookings = read("bookings.json", []);
 let subscribers = read("subscribers.json", []);

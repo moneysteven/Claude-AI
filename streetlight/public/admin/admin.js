@@ -64,19 +64,22 @@
   var STATUS_ORDER = ["pending", "confirmed", "seated", "no-show", "declined", "cancelled"];
   var OCCASIONS = ["", "Birthday", "Anniversary", "Date night", "Business", "Private event"];
   var SOURCES = ["Phone", "WhatsApp", "Walk-in", "Email", "Website"];
-  var BAR_LISTS = [["cocktails", "Cocktails"], ["rum", "Rum shelf"], ["more", "Beer and more"]];
+  // The Menu and Bar screens: both are sections of items.
+  var LISTS = {
+    menu: { title: "Menu", one: "dish", many: "dishes", empty: "Your menu is empty.", intro: "Tap a dish to edit it. Switch it off when it runs out and the website shows it as sold out.", eg: "Brunch", note: "A line under the section, optional" },
+    bar: { title: "Bar", one: "drink", many: "drinks", empty: "Your bar list is empty.", intro: "Tap a drink to edit it. Switch it off when it runs out and the website shows it as sold out.", eg: "Wine", note: "Beside the name, such as per shot" }
+  };
 
   /* ---------- State ---------- */
   var C = null, bookings = [], subs = [], view = "tonight", sheetCtx = null;
-  var ui = { bkFilter: "upcoming", bkSearch: "", menuCat: 0, barList: "cocktails" };
+  var ui = { bkFilter: "upcoming", bkSearch: "", cat: { menu: 0, bar: 0 } };
   var seenPending = {};
   var lastHours = {}; // so switching a day off and on again brings its times back
   var dlg = $("#sheet");
 
   function normalise(c) {
     c.menu = c.menu || [];
-    c.bar = c.bar || {};
-    BAR_LISTS.forEach(function (l) { c.bar[l[0]] = c.bar[l[0]] || []; });
+    c.bar = Array.isArray(c.bar) ? c.bar : [];
     c.week = c.week && c.week.length === 7 ? c.week : [{}, {}, {}, {}, {}, {}, {}];
     c.hours = c.hours && c.hours.length === 7 ? c.hours : [null, null, null, null, null, null, null];
     c.closedDates = c.closedDates || [];
@@ -315,12 +318,13 @@
   }
 
   /* ---------- Menu and bar helpers ---------- */
-  function refStr(r) { return r.sec === "menu" ? "menu." + r.ci + "." + r.ii : "bar." + r.list + "." + r.ii; }
+  // An item's place: "menu.0.3" is the fourth dish in the first menu section.
+  function refStr(r) { return r.sec + "." + r.ci + "." + r.ii; }
   function parseRef(s) {
     var p = String(s).split(".");
-    return p[0] === "menu" ? { sec: "menu", ci: +p[1], ii: +p[2] } : { sec: "bar", list: p[1], ii: +p[2] };
+    return { sec: p[0] === "bar" ? "bar" : "menu", ci: +p[1], ii: +p[2] };
   }
-  function itemsOf(r) { return r.sec === "menu" ? C.menu[r.ci].items : C.bar[r.list]; }
+  function itemsOf(r) { return C[r.sec][r.ci].items; }
   function itemRow(it, r) {
     var tags = (it.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + "</span>"; }).join("");
     return '<div class="row' + (it.soldOut ? " off" : "") + '">' +
@@ -331,8 +335,9 @@
   }
   function soldOut() {
     var out = [];
-    C.menu.forEach(function (c, ci) { c.items.forEach(function (it, ii) { if (it.soldOut) out.push({ it: it, where: c.title, r: { sec: "menu", ci: ci, ii: ii } }); }); });
-    BAR_LISTS.forEach(function (l) { C.bar[l[0]].forEach(function (it, ii) { if (it.soldOut) out.push({ it: it, where: l[1], r: { sec: "bar", list: l[0], ii: ii } }); }); });
+    ["menu", "bar"].forEach(function (sec) {
+      C[sec].forEach(function (c, ci) { c.items.forEach(function (it, ii) { if (it.soldOut) out.push({ it: it, where: c.title, r: { sec: sec, ci: ci, ii: ii } }); }); });
+    });
     return out;
   }
   function specialFor(d, ds) {
@@ -397,37 +402,38 @@
     }).join("");
   }
 
-  VIEWS.menu = function () {
-    if (!C.menu.length) {
-      return head("Menu", "", saveState()) + group("", empty("Your menu is empty.", "") + addRow("Add a section", "menu-add-cat"));
+  // The section tabs, the items in the chosen section, and the section's name and note.
+  function sectionsView(sec, extra) {
+    var L = LISTS[sec], cats = C[sec], link = '<a class="btn" href="/#' + sec + '" target="_blank" rel="noopener">' + icon("external") + "View on website</a>";
+    if (!cats.length) {
+      return head(L.title, "", saveState() + link) + group("", empty(L.empty, "") + addRow("Add a section", "add-cat")) + (extra || "");
     }
-    ui.menuCat = Math.min(ui.menuCat, C.menu.length - 1);
-    var cat = C.menu[ui.menuCat], n = cat.items.length;
-    return head("Menu", "Tap a dish to edit it. Switch it off when it runs out and the website shows it as sold out.",
-      saveState() + '<a class="btn" href="/#menu" target="_blank" rel="noopener">' + icon("external") + "View on website</a>") +
-      '<div class="toolbar"><div class="seg" role="group" aria-label="Menu section">' + C.menu.map(function (c, i) {
-        return '<button type="button" data-act="menu-cat" data-i="' + i + '" aria-pressed="' + (i === ui.menuCat) + '">' + esc(c.title) + "</button>";
-      }).join("") + '</div><button class="btn btn-sm" type="button" data-act="menu-add-cat">' + icon("add") + "Section</button></div>" +
-      group(n + (n === 1 ? " dish" : " dishes"), cat.items.map(function (it, ii) { return itemRow(it, { sec: "menu", ci: ui.menuCat, ii: ii }); }).join("") + addRow("Add a dish", "item-add"), { right: "Available today" }) +
-      group("Section", frow("Name", '<input class="inp-r" id="{id}" data-bind="menu-title" value="' + esc(cat.title) + '" maxlength="40">') +
-        frow("Note", '<input class="inp-r" id="{id}" data-bind="menu-note" value="' + esc(cat.note || "") + '" maxlength="200" placeholder="A line under the section, optional">')) +
-      group("", '<div class="row tap danger-row" role="button" tabindex="0" data-act="menu-del-cat">Delete this section</div>');
-  };
+    var ci = ui.cat[sec] = Math.min(ui.cat[sec], cats.length - 1);
+    var cat = cats[ci], n = cat.items.length;
+    return head(L.title, L.intro, saveState() + link) +
+      '<div class="toolbar"><div class="seg" role="group" aria-label="' + L.title + ' section">' + cats.map(function (c, i) {
+        return '<button type="button" data-act="cat" data-i="' + i + '" aria-pressed="' + (i === ci) + '">' + esc(c.title) + "</button>";
+      }).join("") + '</div><button class="btn btn-sm" type="button" data-act="add-cat">' + icon("add") + "Section</button></div>" +
+      group(n + " " + (n === 1 ? L.one : L.many), cat.items.map(function (it, ii) { return itemRow(it, { sec: sec, ci: ci, ii: ii }); }).join("") +
+        addRow("Add a " + L.one, "item-add"), { right: "Available today" }) +
+      group("Section", frow("Name", '<input class="inp-r" id="{id}" data-bind="cat-title" value="' + esc(cat.title) + '" maxlength="40">') +
+        frow("Note", '<input class="inp-r" id="{id}" data-bind="cat-note" value="' + esc(cat.note || "") + '" maxlength="200" placeholder="' + L.note + '">')) +
+      (extra || "") +
+      group("", '<div class="row tap danger-row" role="button" tabindex="0" data-act="del-cat">Delete this section</div>');
+  }
+
+  VIEWS.menu = function () { return sectionsView("menu"); };
 
   VIEWS.bar = function () {
-    var list = C.bar[ui.barList], g = C.goldenHour, n = list.length;
-    return head("Bar", "Cocktails, the rum shelf and golden hour.", saveState() + '<a class="btn" href="/#bar" target="_blank" rel="noopener">' + icon("external") + "View on website</a>") +
-      '<div class="toolbar"><div class="seg" role="group" aria-label="Bar list">' + BAR_LISTS.map(function (l) {
-        return '<button type="button" data-act="bar-list" data-l="' + l[0] + '" aria-pressed="' + (ui.barList === l[0]) + '">' + l[1] + "</button>";
-      }).join("") + "</div></div>" +
-      group(n + (n === 1 ? " drink" : " drinks"), list.map(function (it, ii) { return itemRow(it, { sec: "bar", list: ui.barList, ii: ii }); }).join("") + addRow("Add a drink", "item-add"), { right: "Available today" }) +
+    var g = C.goldenHour;
+    return sectionsView("bar",
       group("Golden hour",
         frow("Time", '<input class="inp-r" id="{id}" data-bind="goldenHour.time" value="' + esc(g.time) + '" maxlength="30" placeholder="5 to 7pm">') +
         frow("Offer", '<textarea class="inp-r" id="{id}" data-bind="goldenHour.text" maxlength="200" rows="2">' + esc(g.text) + "</textarea>") +
         '<div class="row frow"><span class="lbl">Days</span><div class="chips end">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) {
           return '<button type="button" class="chip" data-act="golden-day" data-d="' + d + '" aria-pressed="' + (g.days.indexOf(d) !== -1) + '">' + H.SHORT[d] + "</button>";
         }).join("") + "</div></div>",
-        { foot: "Golden hour shows on the bar section and on the specials for those nights." });
+        { foot: "Golden hour shows under the drinks on the website and on the specials for those nights." }));
   };
 
   VIEWS.specials = function () {
@@ -644,7 +650,7 @@
           return '<button type="button" class="chip" data-act="it-tag" data-t="' + t[0] + '" aria-pressed="' + (it.tags.indexOf(t[0]) !== -1) + '">' + t[1] + "</button>";
         }).join("") + "</div></div>") +
         group("", switchRow("House favourite", "it-fav", it.fav, "Marked with an orange dot") + switchRow("Available today", "it-avail", !it.soldOut, "Switch off when it runs out") +
-          (r.sec === "bar" && r.list !== "cocktails" ? switchRow("Show as a starting price", "it-from", !!it.from, "Shows “from” before the price") : "")) +
+          (r.sec === "bar" ? switchRow("Show as a starting price", "it-from", !!it.from, "Shows “from” before the price") : "")) +
         (isNew ? "" : group("Order", '<div class="row"><span class="grow">Move in the list</span><button class="btn btn-sm" type="button" data-act="it-move" data-d="-1">' + icon("up") + 'Up</button><button class="btn btn-sm" type="button" data-act="it-move" data-d="1">' + icon("down") + "Down</button></div>") +
           group("", '<div class="row tap danger-row" role="button" tabindex="0" data-act="it-delete">Delete ' + noun + "</div>"))
     });
@@ -678,9 +684,9 @@
   }
 
   function openAddSection() {
-    sheetCtx = { kind: "section" };
+    sheetCtx = { kind: "section", sec: view };
     openSheet({ title: "New section", right: "Add", rightAct: "section-done", focus: true,
-      body: group("", frow("Name", '<input class="inp-r" id="sec-name" maxlength="40" placeholder="For example Brunch">')) });
+      body: group("", frow("Name", '<input class="inp-r" id="sec-name" maxlength="40" placeholder="For example ' + LISTS[view].eg + '">')) });
   }
 
   /* ---------- Actions ---------- */
@@ -721,23 +727,22 @@
     },
     "bk-filter": function (el) { ui.bkFilter = el.getAttribute("data-f"); render(); },
 
-    "menu-cat": function (el) { ui.menuCat = +el.getAttribute("data-i"); render(); },
-    "menu-add-cat": openAddSection,
+    "cat": function (el) { ui.cat[view] = +el.getAttribute("data-i"); render(); },
+    "add-cat": openAddSection,
     "section-done": function () {
-      var name = $("#sec-name", dlg).value.trim();
+      var name = $("#sec-name", dlg).value.trim(), sec = sheetCtx.sec;
       if (!name) return toast("Give the section a name.", true);
-      C.menu.push({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString(36), title: name, note: "", items: [] });
-      ui.menuCat = C.menu.length - 1;
-      save("menu"); closeSheet(); render();
+      C[sec].push({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString(36), title: name, note: "", items: [] });
+      ui.cat[sec] = C[sec].length - 1;
+      save(sec); closeSheet(); render();
     },
-    "menu-del-cat": function () {
-      var cat = C.menu[ui.menuCat];
-      if (!window.confirm("Delete “" + cat.title + "” and its " + cat.items.length + " dishes? This can’t be undone.")) return;
-      C.menu.splice(ui.menuCat, 1); ui.menuCat = 0;
-      save("menu"); render(); toast("Section deleted.");
+    "del-cat": function () {
+      var L = LISTS[view], cat = C[view][ui.cat[view]], n = cat.items.length;
+      if (!window.confirm("Delete “" + cat.title + "” and its " + n + " " + (n === 1 ? L.one : L.many) + "? This can’t be undone.")) return;
+      C[view].splice(ui.cat[view], 1); ui.cat[view] = 0;
+      save(view); render(); toast("Section deleted.");
     },
-    "bar-list": function (el) { ui.barList = el.getAttribute("data-l"); render(); },
-    "item-add": function () { openItem(view === "bar" ? { sec: "bar", list: ui.barList, ii: -1 } : { sec: "menu", ci: ui.menuCat, ii: -1 }, true); },
+    "item-add": function () { openItem({ sec: view, ci: ui.cat[view], ii: -1 }, true); },
     "item-edit": function (el) { openItem(parseRef(el.getAttribute("data-ref")), false); },
     "it-tag": function (el) { el.setAttribute("aria-pressed", el.getAttribute("aria-pressed") !== "true"); },
     "item-done": function () {
@@ -855,12 +860,12 @@
     var el = e.target, bind = el.getAttribute && el.getAttribute("data-bind");
     if (el.id === "bk-search") { ui.bkSearch = el.value; $("#bk-list").innerHTML = bookingsList(); return; }
     if (!bind) return;
-    if (bind === "menu-title") {
-      C.menu[ui.menuCat].title = el.value;
-      var b = $('[data-act="menu-cat"][aria-pressed="true"]'); if (b) b.textContent = el.value || "Untitled";
-      return save("menu");
+    if (bind === "cat-title") {
+      C[view][ui.cat[view]].title = el.value;
+      var b = $('[data-act="cat"][aria-pressed="true"]'); if (b) b.textContent = el.value || "Untitled";
+      return save(view);
     }
-    if (bind === "menu-note") { C.menu[ui.menuCat].note = el.value; return save("menu"); }
+    if (bind === "cat-note") { C[view][ui.cat[view]].note = el.value; return save(view); }
     if (bind === "hours") {
       var hd = +el.getAttribute("data-d"), h = C.hours[hd], hr = el.closest(".hrow");
       if (h && el.value) {

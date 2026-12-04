@@ -53,24 +53,35 @@ function item(it) {
   return out;
 }
 
+// The menu and the bar are both lists of titled sections of items.
+function sections(v) {
+  const used = new Set();
+  return list(v, 16, (c, i) => {
+    if (!isObj(c)) return null;
+    const title = str(c.title, 40);
+    if (!title) return null;
+    let id = str(c.id, 40).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "") || "section-" + (i + 1);
+    while (used.has(id)) id += "-2";
+    used.add(id);
+    return { id, title, note: str(c.note, 200), items: list(c.items, 80, item) };
+  });
+}
+
+// Before the bar had sections it had three fixed lists. Saved content in
+// that shape becomes three sections.
+const OLD_BAR = [["cocktails", "Cocktails", ""], ["rum", "Rum shelf", "Per ounce"], ["more", "Beer and more", ""]];
+const barSections = (v) =>
+  OLD_BAR.filter(([k]) => Array.isArray(v[k]) && v[k].length).map(([id, title, note]) => ({ id, title, note, items: v[id] }));
+
 const sanitizers = {
   menu(v) {
     if (!Array.isArray(v)) return { error: "The menu must be a list of sections." };
-    const used = new Set();
-    const value = list(v, 16, (c, i) => {
-      if (!isObj(c)) return null;
-      const title = str(c.title, 40);
-      if (!title) return null;
-      let id = str(c.id, 40).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "") || "section-" + (i + 1);
-      while (used.has(id)) id += "-2";
-      used.add(id);
-      return { id, title, note: str(c.note, 200), items: list(c.items, 80, item) };
-    });
-    return { value };
+    return { value: sections(v) };
   },
   bar(v) {
-    if (!isObj(v)) return { error: "Bar must be an object." };
-    return { value: { cocktails: list(v.cocktails, 60, item), rum: list(v.rum, 80, item), more: list(v.more, 60, item) } };
+    if (isObj(v)) v = barSections(v);
+    if (!Array.isArray(v)) return { error: "The bar must be a list of sections." };
+    return { value: sections(v) };
   },
   week(v) {
     if (!Array.isArray(v) || v.length !== 7) return { error: "Specials need exactly seven nights." };

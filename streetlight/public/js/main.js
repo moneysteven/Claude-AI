@@ -517,17 +517,20 @@
 
   /* ---------- Bar ---------- */
   safe("bar", function () {
-    var b = S.bar || {};
-    var row = function (it, full) {
+    var row = function (it) {
       var p = itemPrice(it);
       return "<li><span class=\"n\">" + esc(it.name) + (it.fav ? '<span class="fav-dot" title="House favourite"></span>' : "") + xmasChip(it) + "</span>" +
         '<span class="p' + (p.sold ? " sold" : "") + '">' + esc(p.text) + "</span>" +
-        (full && it.desc ? '<span class="d">' + esc(it.desc) + "</span>" : "") + "</li>";
+        (it.desc ? '<span class="d">' + esc(it.desc) + "</span>" : "") + "</li>";
     };
     var shown = function (list) { return (list || []).filter(function (it) { return !it.season || H.inSeason(it, now.month); }); };
-    $("#cocktails").innerHTML = shown(b.cocktails).map(function (it) { return row(it, true); }).join("");
-    $("#rum-list").innerHTML = shown(b.rum).map(function (it) { return row(it); }).join("");
-    $("#more-list").innerHTML = shown(b.more).map(function (it) { return row(it); }).join("");
+    // One column for each group of drinks. Each column fades in a moment after the one before.
+    var groups = (Array.isArray(S.bar) ? S.bar : []).filter(function (g) { return shown(g.items).length; });
+    $("#bar-groups").innerHTML = groups.map(function (g, i) {
+      return '<div class="bar-col" data-reveal style="--d:' + ((i % 3) * 0.08).toFixed(2) + 's"><h3>' + esc(g.title) +
+        (g.note ? " <span>" + esc(g.note) + "</span>" : "") + '</h3><ul class="drink-list compact">' +
+        shown(g.items).map(row).join("") + "</ul></div>";
+    }).join("");
     var g = S.goldenHour || {};
     $(".golden-time").textContent = g.time || "";
     $("#golden-text").textContent = g.text || "";

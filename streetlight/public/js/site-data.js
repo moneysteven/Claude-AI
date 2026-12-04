@@ -37,7 +37,7 @@ window.SITE = {
   festive: {
     mode: "auto",
     title: "Christmas at StreetLight.",
-    text: "Sorrel-glazed ham, rum-soaked Christmas cake and the Sorrel Spritz are on until the New Year. Bring the office, the family or the whole crew.",
+    text: "Sorrel-glazed ham, rum-soaked Christmas cake and sorrel beer are on until the New Year. Bring the office, the family or the whole crew.",
     dates: [
       { date: "2026-12-24", title: "Christmas Eve", text: "Grand Market night, with a DJ on the terrace until late." },
       { date: "2026-12-25", title: "Christmas Day", text: "Closed, so the team can be with their families." },
@@ -189,28 +189,85 @@ window.SITE = {
     }
   ],
 
-  bar: {
-    cocktails: [
-      { name: "Lamplighter", desc: "Aged rum, falernum, orange bitters, a breath of smoked pimento.", price: 1800, fav: true },
-      { name: "Sodium", desc: "Mezcal, passion fruit, scotch bonnet tincture, honey, lime.", price: 1900 },
-      { name: "Kingston Old Fashioned", desc: "Appleton Estate 12, demerara, Angostura, orange oil.", price: 2100 },
-      { name: "Night Shift", desc: "Blue Mountain espresso, rum, coffee liqueur, a pinch of salt.", price: 1900 },
-      { name: "Sorrel Spritz", desc: "House sorrel, ginger, sparkling wine, soda. December and January.", price: 1700, season: [12, 1] },
-      { name: "Wray and Ting", desc: "The classic. Overproof and grapefruit soda over plenty of ice.", price: 1000 },
-      { name: "Curbside", desc: "No alcohol. Sorrel, ginger, lime and soda.", price: 900 }
-    ],
-    rum: [
-      { name: "Appleton Estate Signature", price: 700 },
-      { name: "Appleton Estate 12 Rare Casks", price: 1300 },
-      { name: "Hampden Estate 8", price: 1600 },
-      { name: "Worthy Park Single Estate Reserve", price: 1400 },
-      { name: "Wray and Nephew Overproof", price: 600 }
-    ],
-    more: [
-      { name: "Red Stripe", price: 650 },
-      { name: "Dragon Stout", price: 750 },
-      { name: "Wine by the glass", price: 1400, from: true },
-      { name: "Rum flight, three pours", price: 3200 }
-    ]
-  }
+  // The drinks, from the drinks menu. Prices aren't set yet, so none show.
+  // Each group is a column on the website, like the food menu's sections.
+  bar: [
+    {
+      id: "soft-drinks",
+      title: "Soft drinks",
+      items: [
+        { name: "Tropical Rhythms", desc: "", price: 0 },
+        { name: "Cranberry juice", desc: "", price: 0 },
+        { name: "Lucozade", desc: "", price: 0 },
+        { name: "Box drink", desc: "", price: 0 },
+        { name: "Ting", desc: "", price: 0 },
+        { name: "Pepsi", desc: "", price: 0 },
+        { name: "Ginger beer", desc: "", price: 0 },
+        { name: "Ginger ale", desc: "", price: 0 }
+      ]
+    },
+    {
+      id: "beers",
+      title: "Beers",
+      items: [
+        { name: "Light beer", desc: "", price: 0 },
+        { name: "Lemon beer", desc: "", price: 0 },
+        { name: "Sorrel beer", desc: "", price: 0 },
+        { name: "Heineken", desc: "", price: 0 },
+        { name: "Red Stripe", desc: "", price: 0 },
+        { name: "Dragon", desc: "", price: 0 },
+        { name: "Guinness", desc: "", price: 0 },
+        { name: "Rum Stripe", desc: "", price: 0 }
+      ]
+    },
+    {
+      id: "rum",
+      title: "Rum and spirits",
+      items: [
+        { name: "Signature", desc: "", price: 0 },
+        { name: "Absolut Vodka", desc: "", price: 0 },
+        { name: "Skyy Vodka", desc: "", price: 0 },
+        { name: "Johnnie Walker", desc: "", price: 0 },
+        { name: "White rum", desc: "", price: 0 },
+        { name: "JB rum", desc: "", price: 0 },
+        { name: "Kingston", desc: "", price: 0 },
+        { name: "Gin", desc: "", price: 0 }
+      ]
+    },
+    {
+      id: "shakes",
+      title: "Shakes",
+      items: [
+        { name: "Vanilla", desc: "", price: 0 },
+        { name: "Chocolate", desc: "", price: 0 },
+        { name: "Strawberry", desc: "", price: 0 },
+        { name: "Oreo", desc: "", price: 0 },
+        { name: "Peanut butter", desc: "", price: 0 }
+      ]
+    },
+    {
+      id: "smoothies",
+      title: "Smoothies",
+      items: [
+        { name: "Fruit punch", desc: "", price: 0 },
+        { name: "Strawberry", desc: "", price: 0 },
+        { name: "Piña colada", desc: "", price: 0 },
+        { name: "Dirty banana", desc: "", price: 0 },
+        { name: "Dirty papaya", desc: "", price: 0 },
+        { name: "Bob Marley", desc: "", price: 0 },
+        { name: "Mudslide", desc: "", price: 0 }
+      ]
+    },
+    {
+      id: "natural",
+      title: "Natural juices",
+      items: [
+        { name: "Cucumber", desc: "", price: 0 },
+        { name: "Beetroot", desc: "", price: 0 },
+        { name: "June plum", desc: "", price: 0 },
+        { name: "Passion pineapple", desc: "", price: 0 },
+        { name: "Carrot", desc: "", price: 0 }
+      ]
+    }
+  ]
 };

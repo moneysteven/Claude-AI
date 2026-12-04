@@ -61,8 +61,9 @@ The `public/` folder also works as a plain static site, on any host that serves 
 - The Instagram account, [@streetlightbarandgrill](https://www.instagram.com/streetlightbarandgrill). It's linked in the footer, under the nightly specials, and in the contact list.
 - The logo, cut from the menu flyer. It's in the top bar, the hero, the footer, the dashboard, the browser icon and the share picture.
 - The menu: ten mains and five sides, from the menu flyer. Prices aren't set yet, so none show on the website. Add them in the dashboard under Menu.
+- The drinks: soft drinks, beers, rum and spirits, shakes, smoothies and natural juices, from the drinks menu. They have no prices yet either. Add them in the dashboard under Bar, where you can also add, rename or remove a group.
 
-**Still placeholder**: the email addresses, the nightly specials, the drinks, menu prices and descriptions, and the Christmas events. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
+**Still placeholder**: the email addresses, the nightly specials, the golden hour offer, prices and descriptions for food and drinks, and the Christmas events. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
 
 ## Christmas
 
@@ -70,7 +71,7 @@ From 1 December to 6 January the site switches to its Christmas look on its own:
 
 - The lights strung across the top change from warm white to red, white and green.
 - Snow falls through the night sky above the headline, and melts before it reaches the food.
-- A Christmas section appears with a countdown and a card for each date. Seasonal drinks such as the Sorrel Spritz appear on the bar list.
+- A Christmas section appears with a countdown and a card for each date.
 
 In the dashboard, under Specials, set it to Auto, On or Off, and edit the heading, text and dates.
 
