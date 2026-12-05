@@ -2,7 +2,7 @@
 
 The website and the staff dashboard for StreetLight Bar & Grill.
 
-- **Website**: one page covering the menu, ordering by the plate, the bar, private events (coming soon, with a form to send an event request), table booking, and hours and directions.
+- **Website**: one page covering the menu, ordering ahead to eat in or take out, the bar with a photo of each drink, private events (coming soon, with a form to send an event request), table booking, and hours and directions.
 - **Dashboard** at `/admin`: confirm bookings and orders, follow up event requests, mark dishes sold out, and change the menu, plates, hours and contact details. Changes show on the website straight away.
 
 ## Run it
@@ -64,11 +64,11 @@ The `public/` folder also works as a plain static site, on any host that serves 
 - The menu: ten mains and five sides, from the menu flyer. Prices aren't set yet, so none show on the website. Add them in the dashboard under Menu.
 - The drinks: soft drinks, beers, rum and spirits, shakes, smoothies and natural juices, from the drinks menu. They have no prices yet either. Add them in the dashboard under Bar, where you can also add, rename or remove a group.
 
-## Ordering by the plate
+## Ordering ahead: dine in or take out
 
-The dishes are cooked every day, so instead of a different special each night, the website has an "Order by the plate" section under the menu. Guests choose how many plates of each dish they want with + and −, pick a day and a pick-up time from the open hours, and add their name and number. The day list runs as far ahead as bookings do.
+The dishes are cooked every day, so instead of a different special each night, the website has an "Order before you come" section under the menu. Guests first choose **Dine in** (the food comes on a plate at their table) or **Take out** (it's packed in a box to collect). The plate photos show what they'll get either way. Then they choose how many of each dish with + and −, pick a day and a time from the open hours, and add their name and number. The day list runs as far ahead as bookings do. The words follow the choice: "plates" and "Time you'll arrive" for dine in, "boxes" and "Pick-up time" for take out.
 
-- Each order appears in the dashboard under **Orders**, and on **Tonight** under "New orders" until someone confirms it. Open an order to call or WhatsApp the guest, and to move it from New to Confirmed, Ready, Collected or Cancelled. **Tonight** also adds up the plates to cook today.
+- Each order appears in the dashboard under **Orders**, marked Dine in or Take out, and on **Tonight** under "New orders" until someone confirms it. Open an order to call or WhatsApp the guest, and to move it from New to Confirmed, Ready, Collected (Served, for dine in) or Cancelled. **Tonight** also adds up the dishes to cook today.
 - Change the plates under **Plates**: the name, description, photo and price, and whether it is available. Switch a plate off and the website shows it as sold out. A plate can have a stand-in for the months it's out of season, such as lobster.
 - With no prices set, the website says the price is confirmed when the team replies. Once every plate in an order has a price, it shows the total.
 
@@ -80,7 +80,7 @@ Under it, **Planning something?** lets people send an event request: the kind of
 
 Parties of 11 or more can still ask for a big table: the booking form's last guests option says the team will call back to arrange it. When the space opens, the old section (capacities, "Plan an event" and the events email) is in git history, in commit 53ff827.
 
-**Still placeholder**: the email addresses, the golden hour offer, and prices for plates, food and drinks. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
+**Still placeholder**: the email addresses and prices for plates, food and drinks. The street address is blank until you add it in the dashboard, under Settings. Prices are in JMD with GCT included, and the time zone is `America/Jamaica`.
 
 ## Christmas lights
 
@@ -103,16 +103,20 @@ Every photo is shown whole, never cropped or zoomed in. Where a photo's shape do
 | room-window, room-tables | The dining room, in the reel. The taped windows, a phone and a can were painted out of room-window |
 | pour | Above the drinks (stock) |
 
+### Drink photos
+
+Each drink in the bar list has a small round photo beside its name, from `public/assets/img/drinks/` (160 × 160 WebP). They are free stock photos from Unsplash (free under the Unsplash License, no credit needed); the list of where each came from is in `public/assets/img/drinks/CREDITS.md`. Where there was no photo of a local drink, a close match stands in, such as a glass of rum on ice for JB rum. To swap one, replace its file with StreetLight's own photo of that drink, square, at 160 × 160. The names are matched in `DRINK_PHOTOS` in `public/js/main.js`; a drink added in the dashboard that isn't listed there shows a plain glass icon instead.
+
 ### The reel
 
-Under "Everything that can go over fire", a reel plays StreetLight's videos and photos one after another, on a loop:
+Under "Fish and lobster straight off the grill", a reel plays StreetLight's videos and photos one after another, on a loop:
 
 1. The walk in off the street, across the terrace and into the dining room (`walk-wide.mp4`, or `walk-tall.mp4` on phones held upright).
 2. The dining room, grilled lobster, the seafood boil and escovitch fish.
 3. The cabbage being cut (`cabbage.mp4`).
 4. Fry chicken, lobster three ways, steam fish, curry shrimp and the tables.
 
-Each photo is shown whole for about four seconds, and each video plays through once. The bars under the reel show where it is, and the caption says what's showing. It pauses when scrolled away, and has a pause button. With "reduce motion" turned on, it starts paused.
+Each photo is shown whole for about four seconds, and each video plays through once. If a video stalls for five seconds (a slow connection, say), the reel moves on to the next one. The bars under the reel show where it is, and the caption says what's showing. It pauses when scrolled away, and has a pause button. With "reduce motion" turned on, it starts paused.
 
 | File | What it is |
 | --- | --- |
@@ -125,7 +129,7 @@ None of the videos has sound. To change the order, or swap a photo or video, edi
 
 ### Dish photos
 
-Each plate in "Order by the plate" shows a photo of the dish. In the dashboard, open Plates, tap a plate, and pick its photo. A dish that is only served in season, such as lobster, can have a stand-in dish and photo for the rest of the year.
+Each plate in "Order before you come" shows a photo of the dish. In the dashboard, open Plates, tap a plate, and pick its photo. A dish that is only served in season, such as lobster, can have a stand-in dish and photo for the rest of the year.
 
 There are 16 dish photos, each the whole photo as it was taken: grilled-lobster, lobster-platter, lobster-three-ways, lobster-box, lobster-grill, seafood-boil, seafood-boil-close, seafood-bowls, escovitch-pair, escovitch-fish, steam-fish-pot, steam-fish, curry-shrimp, shrimp-bowls, tripe-beans and fry-chicken.
 
@@ -160,6 +164,6 @@ public/admin/picker.js   The glass time and date pickers used across the dashboa
 - The dashboard password is checked on the server, and attempts are rate limited.
 - Sessions are signed, HTTP-only, same-site cookies.
 - The booking, order, event request and sign-up forms are rate limited, and have a hidden field that catches bots.
-- Orders are checked on the server too: each plate must be on offer and not sold out, and the pick-up time must be one the restaurant is open.
+- Orders are checked on the server too: each must say dine in or take out, each plate must be on offer and not sold out, and the time must be one the restaurant is open.
 - Everything is cleaned before saving and escaped before display.
 - A strict Content Security Policy only allows the site's own scripts.

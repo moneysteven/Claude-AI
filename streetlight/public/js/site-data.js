@@ -155,12 +155,6 @@ window.SITE = {
     }
   ],
 
-  goldenHour: {
-    days: [1, 2, 3, 4, 5],
-    time: "5 to 7pm",
-    text: "Monday to Friday. Rum pours and Red Stripe at half price, and jerk wings for 1,500."
-  },
-
   // tags: V vegetarian, VG vegan, GF gluten-free, H hot (scotch bonnet)
   // fav: true marks a house favourite
   // The menu from the StreetLight flyer. Prices are not set yet, so none show on the

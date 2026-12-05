@@ -221,7 +221,10 @@
       else s.m.src = s.bg.src = "assets/img/" + s.r.img + "-1600.webp";
     }
 
-    var cur = -1, t0 = 0, held = 0, playing = !reduce, seen = false, raf = 0, failed = false;
+    // A video that stops moving for STALL ms (slow network, a format the browser can't play)
+    // is skipped on the photo timer, so the reel never gets stuck.
+    var STALL = 5000;
+    var cur = -1, t0 = 0, held = 0, playing = !reduce, seen = false, raf = 0, failed = false, lastT = -1, lastMove = 0;
     function show(i) {
       var prev = slides[cur];
       cur = (i + slides.length) % slides.length;
@@ -238,7 +241,7 @@
           else prev.m.style.transform = "";
         }, FADE);
       }
-      held = 0; t0 = performance.now(); failed = false;
+      held = 0; t0 = lastMove = performance.now(); failed = false; lastT = -1;
       if (s.r.video) { try { s.m.currentTime = 0; } catch (e) {} if (playing && seen) playVideo(s); }
     }
     function playVideo(s) {
@@ -253,10 +256,15 @@
       }
       return Math.min(1, (held + (playing && seen ? now - t0 : 0)) / HOLD);
     }
-    function tick(now) {
+    function tick() {
       raf = 0;
       if (!playing || !seen) return;
-      var s = slides[cur], p = progress(now);
+      var now = performance.now(), s = slides[cur];
+      if (s.r.video && !failed) {
+        if (s.m.currentTime !== lastT) { lastT = s.m.currentTime; lastMove = now; }
+        else if (now - lastMove > STALL) failed = true;
+      }
+      var p = progress(now);
       fills[cur].style.transform = "scaleX(" + p.toFixed(4) + ")";
       var done = s.r.video && !failed ? s.m.ended || (s.m.duration && s.m.currentTime >= s.m.duration - 0.05) : p >= 1;
       if (done) show(cur + 1);
@@ -264,7 +272,7 @@
     }
     function resume() {
       if (!playing || !seen || raf) return;
-      t0 = performance.now();
+      t0 = lastMove = performance.now();
       var s = slides[cur];
       if (s && s.r.video) playVideo(s);
       raf = requestAnimationFrame(tick);
@@ -401,7 +409,7 @@
       var id = "plate-" + i;
       return '<li class="plate' + (p.soldOut ? " sold" : "") + '">' + dishPhoto(p.photo) +
         '<div class="plate-body"><h3 id="' + id + '">' + esc(p.dish) + "</h3>" + (p.desc ? '<p class="plate-desc">' + esc(p.desc) + "</p>" : "") +
-        '<div class="plate-foot"><p class="plate-price">' + (p.price ? money(p.price) + " a plate" : "") + "</p>" +
+        '<div class="plate-foot"><p class="plate-price"' + (p.price ? ' data-price="' + p.price + '">' + money(p.price) + " a plate" : ">") + "</p>" +
         (p.soldOut ? '<p class="plate-sold">Sold out for now</p>'
           : '<div class="stepper" role="group" aria-labelledby="' + id + '">' +
             '<button class="round" type="button" data-step="-1" data-i="' + i + '" aria-label="One plate fewer of ' + esc(p.dish) + '" disabled>' + ICON_MINUS + "</button>" +
@@ -415,7 +423,25 @@
 
     var count = function () { return qty.reduce(function (a, n) { return a + n; }, 0); };
     var chosen = function () { return plates.map(function (p, i) { return { p: p, n: qty[i] }; }).filter(function (x) { return x.n > 0; }); };
-    var platesText = function (n) { return n + (n === 1 ? " plate" : " plates"); };
+
+    // Dine in comes on a plate, take out comes in a box. The photos show the plates either way.
+    var howBox = $("#ord-how"), how = "";
+    var takeOut = function () { return how === "take-out"; };
+    var platesText = function (n) { return n + (takeOut() ? (n === 1 ? " box" : " boxes") : (n === 1 ? " plate" : " plates")); };
+    function renderHow() {
+      $("#ord-day-l").textContent = how === "dine-in" ? "Day you’ll come in" : takeOut() ? "Pick-up day" : "Day";
+      $("#ord-time-l").textContent = how === "dine-in" ? "Time you’ll arrive" : takeOut() ? "Pick-up time" : "Time";
+      $$(".plate-price[data-price]", list).forEach(function (el) { el.textContent = money(+el.getAttribute("data-price")) + (takeOut() ? " a box" : " a plate"); });
+    }
+    howBox.addEventListener("change", function (e) {
+      if (!e.target.matches('input[name="how"]')) return;
+      how = e.target.value;
+      howBox.classList.remove("invalid"); err.textContent = "";
+      renderHow(); renderOrder();
+    });
+    var picked = $('input[name="how"]:checked', howBox);   // a browser may restore the choice on reload
+    if (picked) how = picked.value;
+    renderHow();
 
     function renderOrder() {
       var c = chosen(), n = count();
@@ -424,8 +450,8 @@
       }).join("");
       var priced = c.length && c.every(function (x) { return x.p.price > 0; });
       var sum = c.reduce(function (a, x) { return a + x.p.price * x.n; }, 0);
-      total.textContent = !n ? "No plates yet. Use + to add some."
-        : platesText(n) + (priced ? ", " + money(sum) + " JMD" : ". We’ll confirm the price when we reply.");
+      total.textContent = !n ? "Nothing yet. Use + to add some."
+        : platesText(n) + (how ? (takeOut() ? " to take out" : " to eat in") : "") + (priced ? ", " + money(sum) + " JMD" : ". We’ll confirm the price when we reply.");
       $("#order-bar-n").textContent = platesText(n);
       form.classList.toggle("has-items", n > 0);
       updateBar();
@@ -493,17 +519,18 @@
       err.textContent = "";
       var c = chosen(), name = $("#ord-name").value.trim(), phone = $("#ord-phone").value.trim(), email = $("#ord-email").value.trim();
       if (!c.length) return fieldFail(err, "Add at least one plate with the + button.", $('.stepper button[data-step="1"]', list));
-      if (!daySel.value || !timeSel.value) return fieldFail(err, "Choose when to pick up your order.", daySel);
+      if (!how) { howBox.classList.add("invalid"); return fieldFail(err, "Choose dine in or take out.", $('input[name="how"]', howBox)); }
+      if (!daySel.value || !timeSel.value) return fieldFail(err, takeOut() ? "Choose when to pick up your order." : "Choose when you’ll come in.", daySel);
       if (!name) return fieldFail(err, "Add your name.", $("#ord-name"));
       if (phone.replace(/\D/g, "").length < 7) return fieldFail(err, "Add a mobile number so we can confirm.", $("#ord-phone"));
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fieldFail(err, "That email address doesn’t look right.", $("#ord-email"));
       var order = {
-        items: c.map(function (x) { return { dish: x.p.dish, plates: x.n }; }),
+        items: c.map(function (x) { return { dish: x.p.dish, plates: x.n }; }), how: how,
         date: daySel.value, time: timeSel.value, name: name, phone: phone, email: email,
         notes: $("#ord-notes").value.trim(), company: $("#ord-company").value
       };
       var when = H.longDate(order.date) + " at " + H.hm(H.toMin(order.time));
-      var summary = platesText(count()) + ", ready " + when + ".";
+      var summary = takeOut() ? platesText(count()) + " to take out, ready " + when + "." : platesText(count()) + " to eat in, " + when + ".";
       if (O.endpoint) {
         submit.disabled = true; submit.textContent = "Sending…";
         postJSON(O.endpoint, order)
@@ -511,8 +538,8 @@
           .catch(function (e2) { err.textContent = failText(e2); })
           .then(function () { submit.disabled = false; submit.textContent = "Send order"; });
       } else {
-        var url = waURL("Hi StreetLight, I'd like to order:\n\n" + c.map(function (x) { return x.n + " x " + x.p.dish; }).join("\n") +
-          "\n\nPick up: " + when + "\nName: " + name + "\nPhone: " + phone + (email ? "\nEmail: " + email : "") + (order.notes ? "\nNotes: " + order.notes : ""));
+        var url = waURL("Hi StreetLight, I'd like to order " + (takeOut() ? "to take out" : "to eat in") + ":\n\n" + c.map(function (x) { return x.n + " x " + x.p.dish; }).join("\n") +
+          "\n\n" + (takeOut() ? "Take out, pick up: " : "Dine in, arriving: ") + when + "\nName: " + name + "\nPhone: " + phone + (email ? "\nEmail: " + email : "") + (order.notes ? "\nNotes: " + order.notes : ""));
         try { window.open(url, "_blank", "noopener"); } catch (e3) { /* pop-up blocked: the button below still works */ }
         done("whatsapp", summary, phone, url);
       }
@@ -534,7 +561,7 @@
       showDone($("#ordered"));
     }
     $("#ordered-again").addEventListener("click", function () {
-      form.reset();
+      form.reset(); how = ""; renderHow();
       qty.forEach(function (_, i) { setQty(i, 0); });
       renderTimes();
       $("#ordered").hidden = true; form.hidden = false;
@@ -700,27 +727,42 @@
   });
 
   /* ---------- Bar ---------- */
+  // A photo for each drink, by section and name: assets/img/drinks/<file>.webp.
+  // A drink added later without a photo here shows a plain glass instead.
+  var DRINK_PHOTOS = {
+    "soft-drinks": { "tropical rhythms": "tropical-rhythms", "cranberry juice": "cranberry-juice", "lucozade": "lucozade", "box drink": "box-drink", "ting": "ting", "pepsi": "pepsi", "ginger beer": "ginger-beer", "ginger ale": "ginger-ale" },
+    beers: { "light beer": "light-beer", "lemon beer": "lemon-beer", "sorrel beer": "sorrel-beer", "heineken": "heineken", "red stripe": "red-stripe", "dragon": "dragon", "guinness": "guinness", "rum stripe": "rum-stripe" },
+    rum: { "signature": "signature", "absolut vodka": "absolut", "skyy vodka": "skyy", "johnnie walker": "johnnie-walker", "white rum": "white-rum", "jb rum": "jb-rum", "kingston": "kingston", "gin": "gin" },
+    shakes: { "vanilla": "vanilla-shake", "chocolate": "chocolate-shake", "strawberry": "strawberry-shake", "oreo": "oreo-shake", "peanut butter": "peanut-butter-shake" },
+    smoothies: { "fruit punch": "fruit-punch", "strawberry": "strawberry-smoothie", "piña colada": "pina-colada", "pina colada": "pina-colada", "dirty banana": "dirty-banana", "dirty papaya": "dirty-papaya", "bob marley": "bob-marley", "mudslide": "mudslide" },
+    natural: { "cucumber": "cucumber", "beetroot": "beetroot", "june plum": "june-plum", "passion pineapple": "passion-pineapple", "carrot": "carrot" }
+  };
+  var GLASS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l-1.6 15.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8L6 4z"/><path d="M6.6 9.5h10.8"/></svg>';
+  function drinkPhoto(g, it) {
+    var key = String(it.name || "").trim().toLowerCase(), file = (DRINK_PHOTOS[g.id] || {})[key];
+    if (!file) Object.keys(DRINK_PHOTOS).some(function (k) { return (file = DRINK_PHOTOS[k][key]); });
+    return file ? '<img class="dk" src="assets/img/drinks/' + file + '.webp" alt="" width="160" height="160" loading="lazy" decoding="async">'
+      : '<span class="dk dk-none">' + GLASS + "</span>";
+  }
+
   safe("bar", function () {
-    var row = function (it) {
+    var row = function (g) { return function (it) {
       var p = itemPrice(it);
-      return "<li><span class=\"n\">" + esc(it.name) + (it.fav ? '<span class="fav-dot" title="House favourite"></span>' : "") + "</span>" +
+      return "<li>" + drinkPhoto(g, it) + "<span class=\"n\">" + esc(it.name) + (it.fav ? '<span class="fav-dot" title="House favourite"></span>' : "") + "</span>" +
         '<span class="p' + (p.sold ? " sold" : "") + '">' + esc(p.text) + "</span>" +
         (it.desc ? '<span class="d">' + esc(it.desc) + "</span>" : "") + "</li>";
-    };
+    }; };
     var shown = function (list) { return (list || []).filter(function (it) { return !it.season || H.inSeason(it, now.month); }); };
     // One column for each group of drinks. Each column fades in a moment after the one before.
     var groups = (Array.isArray(S.bar) ? S.bar : []).filter(function (g) { return shown(g.items).length; });
     $("#bar-groups").innerHTML = groups.map(function (g, i) {
       return '<div class="bar-col" data-reveal style="--d:' + ((i % 3) * 0.08).toFixed(2) + 's"><h3>' + esc(g.title) +
         (g.note ? " <span>" + esc(g.note) + "</span>" : "") + '</h3><ul class="drink-list compact">' +
-        shown(g.items).map(row).join("") + "</ul></div>";
+        shown(g.items).map(row(g)).join("") + "</ul></div>";
     }).join("");
     // The drinks count in the highlights.
     var dc = $("#drink-count"), total = groups.reduce(function (n, g) { return n + shown(g.items).length; }, 0);
     if (dc && total) { dc.setAttribute("data-count", total); dc.textContent = total; }
-    var g = S.goldenHour || {};
-    $(".golden-time").textContent = g.time || "";
-    $("#golden-text").textContent = g.text || "";
 
   });
 

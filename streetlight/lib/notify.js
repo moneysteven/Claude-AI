@@ -56,12 +56,14 @@ async function send(subject, lines, site) {
 
 function newOrder(o, site) {
   const when = H.longDate(o.date) + " at " + H.hm(H.toMin(o.time));
-  return send("Order: " + o.plates + (o.plates === 1 ? " plate" : " plates") + " for " + when, [
+  const out = o.how === "take-out";
+  const n = o.plates + (out ? (o.plates === 1 ? " box" : " boxes") : (o.plates === 1 ? " plate" : " plates"));
+  return send("Order: " + n + (out ? " to take out, " : " to eat in, ") + when, [
     "A new order is waiting in your dashboard.",
     "",
     o.items.map((i) => i.plates + " x " + i.dish).join("\n"),
     "",
-    "Pick up: " + when,
+    (out ? "Take out, pick up: " : "Dine in, arriving: ") + when,
     "Name: " + o.name,
     "Phone: " + o.phone,
     o.email ? "Email: " + o.email : "",

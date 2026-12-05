@@ -134,17 +134,20 @@ function platesOn(site, month) {
   return (site.plates || []).map((p) => (p.offSeason && !H.inSeason(p, month) ? Object.assign({ soldOut: p.soldOut }, p.offSeason) : p));
 }
 
-// An order is a number of plates of each dish, ready to pick up at a time we're open.
+// An order is a number of plates of each dish, to eat in (on a plate) or take out (in a box),
+// at a time we're open.
 function checkOrder(b) {
   b = b || {};
   const site = store.getContent();
   const now = H.venueNow(site.timeZone);
+  const how = ["dine-in", "take-out"].includes(b.how) ? b.how : "";
+  if (!how) return { error: "Choose dine in or take out." };
   const date = cleanDate(b.date), time = cleanTime(b.time);
-  if (!date) return { error: "Choose a day to pick up." };
-  if (!time) return { error: "Choose a time to pick up." };
+  if (!date) return { error: "Choose a day." };
+  if (!time) return { error: "Choose a time." };
   const ahead = (site.booking && site.booking.daysAhead) || 60;
   if (date < now.date || date > H.addDays(now.date, ahead)) return { error: "Choose a day within the next " + ahead + " days." };
-  if (H.slotsFor(site, date, now).indexOf(time) === -1) return { error: "That pick-up time isn’t available any more. Please choose another." };
+  if (H.slotsFor(site, date, now).indexOf(time) === -1) return { error: "That time isn’t available any more. Please choose another." };
   const onOffer = platesOn(site, Number(date.slice(5, 7)));
   const counts = new Map();
   for (const it of Array.isArray(b.items) ? b.items.slice(0, 40) : []) {
@@ -164,7 +167,7 @@ function checkOrder(b) {
   if (total > 500) return { error: "For more than 500 plates, please call us." };
   const who = checkContact(b);
   if (who.error) return who;
-  return { value: Object.assign({ date, time, items, plates: total, notes: str(b.notes, 500) }, who.value) };
+  return { value: Object.assign({ how, date, time, items, plates: total, notes: str(b.notes, 500) }, who.value) };
 }
 
 // A request for a private event: what it is, roughly when, and for how many.

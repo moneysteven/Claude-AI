@@ -8,7 +8,7 @@ const TAGS = ["V", "VG", "GF", "H"];
 const OCCASIONS = ["", "Birthday", "Anniversary", "Date night", "Business", "Private event"];
 // The kinds of event someone can ask about on the website.
 const EVENT_TYPES = ["Birthday", "Anniversary", "Wedding", "Work event", "Family gathering", "Other"];
-const SECTIONS = ["menu", "bar", "plates", "hours", "closedDates", "notice", "goldenHour", "contact", "booking", "festive"];
+const SECTIONS = ["menu", "bar", "plates", "hours", "closedDates", "notice", "contact", "booking", "festive"];
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const str = (v, max = 300) =>
@@ -127,11 +127,6 @@ const sanitizers = {
   notice(v) {
     v = isObj(v) ? v : {};
     return { value: { text: str(v.text, 200), until: date(v.until) || "" } };
-  },
-  goldenHour(v) {
-    v = isObj(v) ? v : {};
-    const days = Array.isArray(v.days) ? [...new Set(v.days.map(Number).filter((d) => d >= 0 && d <= 6))].sort() : [];
-    return { value: { days, time: str(v.time, 30), text: str(v.text, 200) } };
   },
   contact(v) {
     v = isObj(v) ? v : {};

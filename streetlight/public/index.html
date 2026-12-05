@@ -106,7 +106,7 @@
     <!-- Story, lit word by word as you scroll, then the reel -->
     <section class="sec sec-dark story" aria-label="About StreetLight">
       <div class="wrap">
-        <p class="lit-text" id="lit-text">Everything that can go over fire does, on <em>pimento wood</em> and lump charcoal. The rum is Jamaican and the beer is cold. The music stays low enough to talk over. Until late, when it doesn’t.</p>
+        <p class="lit-text" id="lit-text">Fish and lobster straight off the <em>grill</em>. The rum is Jamaican and the beer is cold. The music stays low enough to talk over. Until late, when it doesn’t.</p>
         <!-- The reel: the walk in, the kitchen and the food, on a loop. main.js builds the slides. -->
         <figure class="reel" id="reel" data-reveal aria-label="Inside StreetLight, in videos and photos">
           <div class="reel-stage" id="reel-stage">
@@ -153,9 +153,9 @@
             <figcaption><strong>Lobster, three ways.</strong> Off the grill, in garlic butter or curried.</figcaption>
           </figure>
           <div class="tile tile-stat t-f" data-reveal style="--d:.16s">
-            <p class="tile-k">Room for</p>
-            <p class="big" data-count="90">90</p>
-            <p class="tile-v">inside, at the bar and out on the terrace.</p>
+            <p class="tile-k">Eat in or take out</p>
+            <p class="big grad">Plate or box.</p>
+            <p class="tile-v">A plate at your table, or a box to take home. <a class="chev" href="#order">Order ahead</a></p>
           </div>
         </div>
       </div>
@@ -181,14 +181,27 @@
       </div>
     </section>
 
-    <!-- Order by the plate: every plate here is cooked every day -->
+    <!-- Order ahead: dine in on a plate or take out in a box; the plate photos show what you get -->
     <section class="sec sec-light order" id="order" aria-labelledby="order-title">
       <div class="wrap">
         <div class="sec-head" data-reveal>
-          <h2 id="order-title">Order by the plate.</h2>
-          <p>Every one of these is cooked every day. Choose how many plates you’d like, tell us when to have them ready, and we’ll confirm by WhatsApp or text.</p>
+          <h2 id="order-title">Order before you come.</h2>
+          <p>Eat in or take out, it’s your choice. Dine in and your food comes on a plate at your table. Take out and we pack it in a box for you. The plates below show what you’ll get. Choose how many, tell us when, and we’ll confirm by WhatsApp or text.</p>
         </div>
         <form class="order-form" id="order-form" autocomplete="on" novalidate>
+          <fieldset class="how" id="ord-how" data-reveal>
+            <legend class="sr-only">Dine in or take out</legend>
+            <label class="how-opt">
+              <input type="radio" name="how" value="dine-in">
+              <svg class="how-ico" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="30" rx="19" ry="7"/><ellipse cx="24" cy="29" rx="11" ry="3.6"/><path d="M14 22c2-6 6-9 10-9s8 3 10 9"/><path d="M24 13v-3"/></svg>
+              <span><strong>Dine in</strong><small>On a plate, at your table</small></span>
+            </label>
+            <label class="how-opt">
+              <input type="radio" name="how" value="take-out">
+              <svg class="how-ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h32l-3 21H11z"/><path d="M8 18l4-7h24l4 7"/><path d="M8 18l8 5h16l8-5"/><path d="M19 30h10"/></svg>
+              <span><strong>Take out</strong><small>In a box, ready to collect</small></span>
+            </label>
+          </fieldset>
           <ul class="plates" id="plates" aria-label="Plates you can order"></ul>
           <aside class="order-panel" id="order-panel" aria-labelledby="order-panel-title">
             <div class="order-box">
@@ -198,11 +211,11 @@
               <div class="fields">
                 <div class="field">
                   <select id="ord-day" name="day"></select>
-                  <label for="ord-day" class="static">Pick-up day</label>
+                  <label for="ord-day" class="static" id="ord-day-l">Day</label>
                 </div>
                 <div class="field">
                   <select id="ord-time" name="time"></select>
-                  <label for="ord-time" class="static">Pick-up time</label>
+                  <label for="ord-time" class="static" id="ord-time-l">Time</label>
                 </div>
                 <div class="field field-wide">
                   <input type="text" id="ord-name" name="name" autocomplete="name" required maxlength="80" placeholder=" ">
@@ -254,11 +267,6 @@
           <img src="assets/img/pour-1600.webp" srcset="assets/img/pour-800.webp 800w, assets/img/pour-1600.webp 1600w" sizes="(max-width: 1068px) 92vw, 980px" width="1600" height="1069" alt="Aged rum poured over a single large ice cube at the bar" loading="lazy" decoding="async">
         </figure>
         <div class="bar-grid" id="bar-groups"></div>
-        <aside class="golden" data-reveal>
-          <p class="tile-k">Golden hour</p>
-          <p class="golden-time">5 to 7pm</p>
-          <p id="golden-text"></p>
-        </aside>
       </div>
     </section>
 
@@ -482,7 +490,7 @@
         <nav class="foot-cols" aria-label="Footer">
           <div>
             <p class="foot-h">Eat and drink</p>
-            <ul><li><a href="#menu">Menu</a></li><li><a href="#order">Order by the plate</a></li><li><a href="#bar">Bar</a></li></ul>
+            <ul><li><a href="#menu">Menu</a></li><li><a href="#order">Order ahead</a></li><li><a href="#bar">Bar</a></li></ul>
           </div>
           <div>
             <p class="foot-h">Visit</p>
