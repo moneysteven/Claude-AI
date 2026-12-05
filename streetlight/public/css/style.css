@@ -315,7 +315,10 @@ button { font: inherit; color: inherit; }
 .drink-list .d { grid-column: 2 / -1; font-size: 15px; line-height: 1.45; color: var(--grey-d); }
 .drink-list.compact li { padding: 10px 0; }
 /* The photo beside each drink: a small round picture with a soft ring */
-.dk { grid-column: 1; grid-row: 1 / span 2; width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: #1C1C1E; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 8px 18px -10px rgba(0, 0, 0, .8); transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+.dk { grid-column: 1; grid-row: 1; width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: #1C1C1E; box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 8px 18px -10px rgba(0, 0, 0, .8); transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+.drink-list li:has(.d) .dk { grid-row: 1 / span 2; }
+.drink-list li:has(.d) .n { align-self: end; }
+.drink-list li:has(.d) .d { align-self: start; }
 .dk-none { display: grid; place-items: center; }
 .dk-none svg { width: 22px; height: 22px; fill: none; stroke: #6E6E73; stroke-width: 1.6; stroke-linejoin: round; }
 .drink-list li:hover .dk { transform: scale(1.08); box-shadow: 0 0 0 2px var(--orange), 0 10px 22px -10px rgba(255, 159, 10, .5); }

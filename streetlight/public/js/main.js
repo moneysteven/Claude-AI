@@ -728,9 +728,9 @@
 
   /* ---------- Bar ---------- */
   // A photo for each drink, by section and name: assets/img/drinks/<file>.webp.
-  // A drink added later without a photo here shows a plain glass instead.
+  // A drink without a photo here shows a drawing instead: a juice box for box drinks, a glass for the rest.
   var DRINK_PHOTOS = {
-    "soft-drinks": { "tropical rhythms": "tropical-rhythms", "cranberry juice": "cranberry-juice", "lucozade": "lucozade", "box drink": "box-drink", "ting": "ting", "pepsi": "pepsi", "ginger beer": "ginger-beer", "ginger ale": "ginger-ale" },
+    "soft-drinks": { "tropical rhythms": "tropical-rhythms", "cranberry juice": "cranberry-juice", "lucozade": "lucozade", "ting": "ting", "pepsi": "pepsi", "ginger beer": "ginger-beer", "ginger ale": "ginger-ale" },
     beers: { "light beer": "light-beer", "lemon beer": "lemon-beer", "sorrel beer": "sorrel-beer", "heineken": "heineken", "red stripe": "red-stripe", "dragon": "dragon", "guinness": "guinness", "rum stripe": "rum-stripe" },
     rum: { "signature": "signature", "absolut vodka": "absolut", "skyy vodka": "skyy", "johnnie walker": "johnnie-walker", "white rum": "white-rum", "jb rum": "jb-rum", "kingston": "kingston", "gin": "gin" },
     shakes: { "vanilla": "vanilla-shake", "chocolate": "chocolate-shake", "strawberry": "strawberry-shake", "oreo": "oreo-shake", "peanut butter": "peanut-butter-shake" },
@@ -738,11 +738,12 @@
     natural: { "cucumber": "cucumber", "beetroot": "beetroot", "june plum": "june-plum", "passion pineapple": "passion-pineapple", "carrot": "carrot" }
   };
   var GLASS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l-1.6 15.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8L6 4z"/><path d="M6.6 9.5h10.8"/></svg>';
+  var CARTON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V8z"/><path d="M7 8l2-3h6l2 3"/><path d="M14 5l1.5-3.5"/><path d="M10 13h4"/></svg>';
   function drinkPhoto(g, it) {
     var key = String(it.name || "").trim().toLowerCase(), file = (DRINK_PHOTOS[g.id] || {})[key];
     if (!file) Object.keys(DRINK_PHOTOS).some(function (k) { return (file = DRINK_PHOTOS[k][key]); });
     return file ? '<img class="dk" src="assets/img/drinks/' + file + '.webp" alt="" width="160" height="160" loading="lazy" decoding="async">'
-      : '<span class="dk dk-none">' + GLASS + "</span>";
+      : '<span class="dk dk-none">' + (/\bbox\b/.test(key) ? CARTON : GLASS) + "</span>";
   }
 
   safe("bar", function () {
