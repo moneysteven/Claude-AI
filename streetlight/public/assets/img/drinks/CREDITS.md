@@ -1,7 +1,13 @@
 # Drink photos
 
-Free stock photos from Unsplash, used under the Unsplash License (https://unsplash.com/license).
-No credit is required; it is listed here anyway. Each is cropped square and saved at 160 x 160.
+Most are free stock photos from Unsplash, used under the Unsplash License (https://unsplash.com/license),
+which needs no credit; it is listed here anyway.
+
+The Jamaican bottles (Red Stripe, Red Stripe Sorrel, Red Stripe Lemon, Rum Stripe and Appleton Signature) are real
+photos from Wikimedia Commons, shared under Creative Commons Attribution-ShareAlike licences (CC BY-SA). Those licences
+ask for the credit below, and a cropped version is shared under the same licence.
+
+Each photo is cropped square and saved at 160 x 160.
 
 | File | Drink | Photo by | Source | Notes |
 | --- | --- | --- | --- | --- |
@@ -13,14 +19,14 @@ No credit is required; it is listed here anyway. Each is cropped square and save
 | ginger-beer.webp | Ginger beer | Andrea Huls Pareja | https://unsplash.com/photos/liquid-being-poured-from-bottle-into-a-tall-glass-Fqjwv1lcsT4 | Cloudy pale ginger beer poured from an unlabelled bottle into a tall glass |
 | ginger-ale.webp | Ginger ale | Farsai Chaikulngamdee | https://unsplash.com/photos/clear-drinking-glass-with-yellow-liquid-ktwdY1TnefE | Amber ginger drink poured over ice, with ginger root and lemon |
 | light-beer.webp | Light beer | engin akyurt | https://unsplash.com/photos/a-glass-of-beer-sitting-on-top-of-a-wooden-table-AJ73tDEX4nQ | Mug of pale golden beer on an outdoor wooden table |
-| lemon-beer.webp | Lemon beer | Localize | https://unsplash.com/photos/a-glass-of-beer-euaMsrwTE5w | Glass of golden beer with lemons and limes behind it |
-| sorrel-beer.webp | Sorrel beer | Eiliv Aceron | https://unsplash.com/photos/a-glass-with-a-drink-in-it-kOoMCheZesE | Stand-in: Glass of deep red drink with dried orange slice and rosemary |
+| lemon-beer.webp | Lemon beer | Xaymacan | https://commons.wikimedia.org/wiki/File:Jamaican_Red_Strip_beers.jpg | Cropped to the Red Stripe Lemon Paradise bottles on a store shelf. Licence: CC BY-SA 4.0 |
+| sorrel-beer.webp | Sorrel beer | Xaymacan | https://commons.wikimedia.org/wiki/File:Jamaican_Red_Strip_beers.jpg | Cropped to the Red Stripe Sorrel bottles on a store shelf. Licence: CC BY-SA 4.0 |
 | heineken.webp | Heineken | Soliman Cifuentes | https://unsplash.com/photos/heineken-beer-bottle-on-green-surface-mhad_4H6S14 | Heineken bottle close-up on green background |
-| red-stripe.webp | Red Stripe | Story Ninety-Four | https://unsplash.com/photos/brown-glass-bottle-on-brown-wooden-table-L4KR3M8Hb14 | Stand-in: Plain unlabelled brown beer bottle on a wooden table |
+| red-stripe.webp | Red Stripe | WestportWiki | https://commons.wikimedia.org/wiki/File:Red_Stripe_2012.JPG | Cropped to a Red Stripe Jamaican Lager bottle. Licence: CC BY-SA 3.0 |
 | dragon.webp | Dragon | Steve Cancel | https://unsplash.com/photos/a-glass-of-liquid-being-poured-2TPWvSDDjak | Stand-in: Dark stout poured from a plain can into a glass, black background |
 | guinness.webp | Guinness | Ben Black | https://unsplash.com/photos/a-close-up-of-a-glass-of-beer-8L4-eSuI2w8 | Close-up of a Guinness pint with harp logo and creamy head |
-| rum-stripe.webp | Rum Stripe | Sahand Hoseini | https://unsplash.com/photos/clear-drinking-glass-with-brown-liquid-bhkyw6dLRPU | Stand-in: Beer mug on a bar with a glass of amber spirit beside it |
-| signature.webp | Signature | Ambitious Studio* | Rick Barrett | https://unsplash.com/photos/clear-drinking-glass-on-white-table-TSkUCyCuVH4 | Stand-in: Amber spirit on ice in a cut-crystal glass on marble |
+| rum-stripe.webp | Rum Stripe | Xaymacan | https://commons.wikimedia.org/wiki/File:Jamaican_Red_Strip_beers.jpg | Cropped to the Rum Stripe cans (Coconut & Pine, Rum & Cranberry) on a store shelf. Licence: CC BY-SA 4.0 |
+| signature.webp | Signature | 10art1 | https://commons.wikimedia.org/wiki/File:Appleton_Estate_rums.png | Cropped to the Appleton Estate Signature bottle. Licence: CC BY-SA 4.0 |
 | absolut.webp | Absolut Vodka | Andrey Ilkevich | https://unsplash.com/photos/a-bottle-of-absolut-vodka-with-condensation-and-drips-Daj8s0zVIFg | Absolut Vodka bottle with condensation on pale background |
 | skyy.webp | Skyy Vodka | Ayanda Kunene | https://unsplash.com/photos/a-can-of-sky-vodka-on-a-chain-GdYTckSHyNI | Skyy Vodka bottle label close-up with chain, red lighting |
 | johnnie-walker.webp | Johnnie Walker | SJ 📸 | https://unsplash.com/photos/a-bottle-of-whisky-sitting-on-top-of-a-counter-8QLbgL_19gQ | Johnnie Walker Black Label bottle on a white counter |
