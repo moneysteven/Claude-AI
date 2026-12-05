@@ -76,7 +76,7 @@
   // The Menu and Bar screens: both are sections of items.
   var LISTS = {
     menu: { title: "Menu", one: "dish", many: "dishes", empty: "Your menu is empty.", intro: "Tap a dish to edit it. Switch it off when it runs out and the website shows it as sold out.", eg: "Brunch", note: "A line under the section, optional" },
-    bar: { title: "Bar", one: "drink", many: "drinks", empty: "Your bar list is empty.", intro: "Tap a drink to edit it. Switch it off when it runs out and the website shows it as sold out.", eg: "Wine", note: "Beside the name, such as per shot" }
+    bar: { title: "Bar", one: "drink", many: "drinks", empty: "Your bar list is empty.", intro: "Tap a drink to edit it. Each one shows with the same photo as on the website. Switch it off when it runs out and the website shows it as sold out.", eg: "Wine", note: "Beside the name, such as per shot" }
   };
 
   /* ---------- State ---------- */
@@ -96,6 +96,9 @@
     c.contact = c.contact || {};
     c.contact.social = c.contact.social || [];
     c.booking = c.booking || { slotMinutes: 30, lastSlot: "22:00", maxGuests: 10, daysAhead: 60 };
+    if (c.booking.leadDays == null) c.booking.leadDays = 1;
+    c.order = c.order || {};
+    c.order.whatsapp = c.order.whatsapp || "";
     c.festive = c.festive || { mode: "auto" };
     return c;
   }
@@ -199,6 +202,49 @@
     }).join("");
   }
 
+  /* ---------- The lights across the top, as on the website ---------- */
+  // Warm white all year; red, white and green while the Christmas lights are on.
+  function seeded(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+  var f1 = function (n) { return n.toFixed(1); };
+  var lightsW = 0, lightsXmas = null;
+  function hangLights() {
+    var el = $("#lights");
+    if (!el || !C) return;
+    var W = el.clientWidth, xmas = false;
+    try { xmas = H.festiveOn(C, nowV()); } catch (e) { xmas = false; }
+    if (!W || (Math.abs(W - lightsW) < 2 && xmas === lightsXmas)) return;
+    lightsW = W; lightsXmas = xmas;
+    var rnd = seeded(31), swags = Math.max(2, Math.round(W / 460)), span = W / swags;
+    var sag = Math.min(26, span * 0.1), cols = xmas ? ["r", "w", "g", "w"] : ["w"];
+    var wire = "", bulbs = "", k = 0;
+    for (var sg = 0; sg < swags; sg++) {
+      var x0 = sg * span, x1 = x0 + span, y0 = -2, cx = x0 + span / 2, cy = y0 + 2 * sag;
+      wire += "M" + f1(x0) + " " + y0 + "Q" + f1(cx) + " " + f1(cy) + " " + f1(x1) + " " + y0;
+      var n = Math.max(4, Math.round(span / 52));
+      for (var i = 0; i < n; i++) {
+        var t = (i + 0.5) / n, u = 1 - t;
+        var x = u * u * x0 + 2 * u * t * cx + t * t * x1, y = u * u * y0 + 2 * u * t * cy + t * t * y0;
+        var c = cols[k % cols.length];
+        bulbs += '<rect class="sock" x="' + f1(x - 2.2) + '" y="' + f1(y - 1) + '" width="4.4" height="5.5" rx="1"/>' +
+          '<g class="b c-' + c + '" style="--dl:' + (k * 55) + "ms;--tw:" + (2.4 + rnd() * 3.2).toFixed(2) + "s;--td:" + (rnd() * 2.5).toFixed(2) + 's">' +
+          '<circle class="glow" cx="' + f1(x) + '" cy="' + f1(y + 10) + '" r="17" fill="url(#lt-' + c + ')"/>' +
+          '<ellipse class="glass" cx="' + f1(x) + '" cy="' + f1(y + 10) + '" rx="3.6" ry="4.8"/></g>';
+        k++;
+      }
+    }
+    var grad = function (c, col) {
+      return '<radialGradient id="lt-' + c + '"><stop offset="0" stop-color="' + col + '" stop-opacity=".6"/><stop offset=".35" stop-color="' + col + '" stop-opacity=".22"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></radialGradient>';
+    };
+    el.innerHTML = '<svg viewBox="0 0 ' + f1(W) + " " + f1(sag + 34) + '" height="' + f1(sag + 34) + '" aria-hidden="true" focusable="false"><defs>' +
+      grad("w", "#FFB65C") + grad("r", "#FF3B30") + grad("g", "#30D158") + '</defs><path class="wire" d="' + wire + '"/>' + bulbs + "</svg>";
+    el.classList.add("on");
+  }
+  var lightsQ = false;
+  window.addEventListener("resize", function () {
+    if (lightsQ) return; lightsQ = true;
+    setTimeout(function () { lightsQ = false; hangLights(); }, 150);
+  });
+
   /* ---------- Routing ---------- */
   window.addEventListener("hashchange", route);
   function route() {
@@ -224,6 +270,7 @@
     main.innerHTML = VIEWS[view]();
     if (animate) { main.classList.remove("enter"); void main.offsetWidth; main.classList.add("enter"); }
     badges();
+    hangLights();
   }
   // Waiting on the team: booking requests, new orders and new event requests.
   function counts() {
@@ -265,7 +312,8 @@
     return '<div class="row"><label class="grow" for="' + id + '"><div class="t">' + label + "</div>" + (sub ? '<div class="s">' + sub + "</div>" : "") + "</label>" +
       '<span class="switch"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + "><span></span></span></div>";
   }
-  /* ---------- Dish photos, from public/assets/img/<name>-800.webp ---------- */
+  /* ---------- Photos: dishes from public/assets/img/<name>-800.webp, drinks from assets/img/drinks ---------- */
+  var IMG = "/assets/img/";
   var PHOTOS = [
     ["grilled-lobster", "Grilled lobster"], ["lobster-platter", "Lobster platter"], ["lobster-three-ways", "Lobster, three ways"],
     ["lobster-box", "Lobster and mash"], ["lobster-grill", "Lobster on the grill"], ["seafood-boil", "Seafood boil"],
@@ -275,8 +323,14 @@
     ["fry-chicken", "Fry chicken"]
   ];
   var thumb = function (p) {
-    return p ? '<img class="thumb" src="/assets/img/' + esc(p) + '-800.webp" alt="" loading="lazy" decoding="async">' : '<span class="thumb none"></span>';
+    return p ? '<img class="thumb" src="' + IMG + esc(p) + '-800.webp" alt="" loading="lazy" decoding="async">' : '<span class="thumb none"></span>';
   };
+  // The same round photo beside each drink as on the website (js/drinks.js matches it by name).
+  function drinkThumb(cat, it) {
+    var D = window.SLDrinks, f = D ? D.file(cat && cat.id, it.name) : "";
+    return f ? '<img class="dk" src="' + IMG + "drinks/" + esc(f) + '.webp" alt="" width="160" height="160" loading="lazy" decoding="async">'
+      : '<span class="dk dk-none">' + (D ? D.drawing(it.name) : "") + "</span>";
+  }
   function photoPicker(name, current) {
     current = current || "";
     var opts = [["", "No photo"]].concat(PHOTOS);
@@ -347,7 +401,7 @@
   function itemsOf(r) { return C[r.sec][r.ci].items; }
   function itemRow(it, r) {
     var tags = (it.tags || []).map(function (t) { return '<span class="tag">' + esc(t) + "</span>"; }).join("");
-    return '<div class="row' + (it.soldOut ? " off" : "") + '">' +
+    return '<div class="row' + (it.soldOut ? " off" : "") + '">' + (r.sec === "bar" ? drinkThumb(C.bar[r.ci], it) : "") +
       '<div class="grow tap" role="button" tabindex="0" data-act="item-edit" data-ref="' + refStr(r) + '"><div class="t">' + esc(it.name) +
       (it.fav ? '<span class="fav" title="House favourite"></span>' : "") + tags + "</div>" + (it.desc ? '<div class="s">' + esc(it.desc) + "</div>" : "") + "</div>" +
       '<span class="v">' + priceText(it) + "</span>" +
@@ -515,7 +569,8 @@
     if (f === "past") list = list.slice().reverse();
     var byDate = {}, order = [];
     list.forEach(function (o) { if (!byDate[o.date]) { byDate[o.date] = []; order.push(o.date); } byDate[o.date].push(o); });
-    return head("Orders", upcoming + " upcoming " + (upcoming === 1 ? "order" : "orders") + ", to eat in or take out") +
+    var wa = C.order.whatsapp ? "+" + C.order.whatsapp.replace(/^(1)(\d{3})(\d{3})(\d{4})$/, "$1 ($2) $3-$4") : "";
+    return head("Orders", upcoming + " upcoming " + (upcoming === 1 ? "order" : "orders") + ", to eat in or take out." + (wa ? " Each one is also sent to " + esc(wa) + " on WhatsApp." : "")) +
       '<div class="toolbar"><div class="seg" role="group" aria-label="Show">' +
       Object.keys(F).map(function (k) { return '<button type="button" data-act="ord-filter" data-f="' + k + '" aria-pressed="' + (f === k) + '">' + F[k] + "</button>"; }).join("") + "</div></div>" +
       (order.length ? order.map(function (d) {
@@ -570,7 +625,7 @@
     var today = nowV().date, nt = C.notice;
     var axis = '<div class="row haxis" aria-hidden="true"><span></span><div class="hax"><span>6am</span><span>Noon</span><span>6pm</span><span>Midnight</span><span>6am</span></div></div>';
     var legend = '<span class="hlegend"><i class="hl-k"></i>Kitchen open<i class="hl-o"></i>Bar only</span>';
-    return head("Hours", "Opening times, closures and the notice across the top of the website.", saveState()) +
+    return head("Hours", "Opening times, closures, and an optional notice across the top of the website.", saveState()) +
       group("Every week", axis + [1, 2, 3, 4, 5, 6, 0].map(dayRow).join(""),
         { right: legend, foot: "A closing time earlier than the opening time means after midnight. Online booking stops an hour before the kitchen closes." }) +
       group("Closed dates", C.closedDates.map(function (c) {
@@ -601,25 +656,31 @@
     var f = function (label, key, ph, type) {
       return frow(label, '<input class="inp-r" id="{id}" type="' + (type || "text") + '" data-bind="contact.' + key + '" value="' + esc(c[key] || "") + '" placeholder="' + esc(ph || "") + '">');
     };
-    return head("Settings", "Contact details, booking rules and the Christmas lights.", saveState()) +
+    var LEAD = [[0, "Same day"], [1, "A day ahead"], [2, "2 days ahead"]];
+    return head("Settings", "Contact details, orders, booking rules and the Christmas lights.", saveState()) +
       group("Address", f("Street", "street", "Optional") + f("Area", "area", "Optional") + f("Country", "country") +
         f("Map link", "mapsUrl", "https://maps.app.goo.gl/…", "url") + f("Map search", "mapsQuery", "Used only without a map link"),
         { foot: "Paste the share link from Google Maps. Get directions on the website opens it at your exact spot." }) +
       group("Contact", f("Phone to dial", "phone", "+18765550142", "tel") + f("Phone as shown", "phoneDisplay", "(876) 555-0142") + f("WhatsApp number", "whatsapp", "18765550142", "tel") +
         f("Email", "email", "", "email") + f("Events email", "eventsEmail", "", "email") + f("Parking", "parking")) +
+      group("Orders", frow("WhatsApp for orders", '<input class="inp-r" id="{id}" type="tel" data-bind="order.whatsapp" value="' + esc(C.order.whatsapp) + '" placeholder="18763850648">'),
+        { foot: "Every order from the website opens in WhatsApp, written out and addressed to this number. Country code first, digits only." }) +
       group("Social links", c.social.map(function (s, i) {
         return '<div class="row"><input class="inp" data-bind="social" data-i="' + i + '" data-k="label" value="' + esc(s.label) + '" placeholder="Name" aria-label="Link name" style="max-width:140px">' +
           '<input class="inp" data-bind="social" data-i="' + i + '" data-k="url" value="' + esc(s.url) + '" placeholder="https://" aria-label="Link address">' +
           '<button class="btn btn-sm btn-danger" type="button" data-act="social-del" data-i="' + i + '">Remove</button></div>';
       }).join("") + addRow("Add a link", "social-add"), { foot: "Links must start with https://" }) +
       group("Online booking",
+        '<div class="row frow"><span class="lbl">Book at least</span><div class="seg end" role="group" aria-label="How far ahead tables are booked">' + LEAD.map(function (l) {
+          return '<button type="button" data-act="lead" data-n="' + l[0] + '" aria-pressed="' + (Number(b.leadDays) === l[0]) + '">' + l[1] + "</button>";
+        }).join("") + "</div></div>" +
         '<div class="row frow"><span class="lbl">Times every</span><div class="seg end" role="group" aria-label="Booking interval">' + [15, 30, 60].map(function (m) {
           return '<button type="button" data-act="slot" data-m="' + m + '" aria-pressed="' + (b.slotMinutes === m) + '">' + m + " min</button>";
         }).join("") + "</div></div>" +
         frow("Last booking time", P.field("time", b.lastSlot, { cls: "end", step: 15, title: "Last booking time", attrs: ' id="{id}" data-bind="booking.lastSlot"' })) +
         frow("Largest party online", '<input class="inp-r" id="{id}" type="number" min="1" max="30" data-bind="booking.maxGuests" value="' + esc(b.maxGuests) + '">') +
         frow("Book up to (days)", '<input class="inp-r" id="{id}" type="number" min="7" max="365" data-bind="booking.daysAhead" value="' + esc(b.daysAhead) + '">'),
-        { foot: "Bigger parties choose the last option on the website, and you call them back to arrange it." }) +
+        { foot: "A day ahead means guests can book from tomorrow on; for today they call you. Bigger parties choose the last option on the website, and you call them back to arrange it." }) +
       christmasGroup() +
       group("Account", '<div class="row"><span class="grow">Password</span><span class="v">Set on the server, in .env</span></div>' +
         '<div class="row tap danger-row" role="button" tabindex="0" data-act="logout">Sign out</div>');
@@ -715,9 +776,10 @@
     it.tags = it.tags || [];
     sheetCtx = { kind: "item", r: r, isNew: isNew, draft: it };
     var noun = r.sec === "bar" ? "drink" : "dish";
+    var shot = r.sec === "bar" && !isNew ? '<div class="sheet-hero">' + drinkThumb(C.bar[r.ci], it).replace('class="dk', 'class="dk dk-lg') + "</div>" : "";
     openSheet({
       title: isNew ? "New " + noun : "Edit " + noun, right: "Done", rightAct: "item-done", focus: isNew,
-      body: group("",
+      body: shot + group("",
         frow("Name", '<input class="inp-r" id="it-name" value="' + esc(it.name) + '" maxlength="80" placeholder="Required">') +
         frow("Price (JMD)", '<input class="inp-r" id="it-price" inputmode="numeric" value="' + esc(it.price || "") + '" placeholder="0">') +
         frow("Description", '<textarea class="inp-r" id="it-desc" maxlength="240" rows="2" placeholder="Optional">' + esc(it.desc) + "</textarea>")) +
@@ -1006,6 +1068,7 @@
     "social-add": function () { C.contact.social.push({ label: "", url: "https://" }); render(); },
     "social-del": function (el) { C.contact.social.splice(+el.getAttribute("data-i"), 1); save("contact"); render(); },
     slot: function (el) { C.booking.slotMinutes = +el.getAttribute("data-m"); save("booking"); render(); },
+    lead: function (el) { C.booking.leadDays = +el.getAttribute("data-n"); save("booking"); render(); },
     "festive-mode": function (el) { C.festive.mode = el.getAttribute("data-m"); save("festive"); render(); }
   };
 

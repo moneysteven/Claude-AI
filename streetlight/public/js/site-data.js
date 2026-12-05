@@ -58,8 +58,8 @@ window.SITE = {
   // A thin announcement bar across the top of the site. Leave text empty to hide it.
   // "until" (YYYY-MM-DD) hides it automatically after that date.
   notice: {
-    text: "Closed Christmas Day and Boxing Day. Open again from noon on Sunday 27 December.",
-    until: "2026-12-26"
+    text: "",
+    until: ""
   },
 
   booking: {
@@ -70,12 +70,15 @@ window.SITE = {
     slotMinutes: 30,
     lastSlot: "22:00",
     maxGuests: 10,
-    daysAhead: 60
+    daysAhead: 60,
+    // Tables are booked at least this many days ahead: 1 means from tomorrow.
+    leadDays: 1
   },
 
   // Orders and event requests. Left empty, each form opens WhatsApp with the request
   // written out. The StreetLight server fills these in, so they arrive in the dashboard.
-  order: { endpoint: "" },
+  // Every order is also sent to the order WhatsApp number below, written out in full.
+  order: { endpoint: "", whatsapp: "18763850648" },
   eventRequests: { endpoint: "" },
 
   newsletter: {

@@ -373,7 +373,7 @@
         ? { dish: p.offSeason.dish, desc: p.offSeason.desc, price: p.offSeason.price, photo: p.offSeason.photo, soldOut: p.soldOut } : p;
     }).filter(function (p) { return p && p.dish; });
   }
-  var waURL = function (text) { return "https://wa.me/" + String(C.whatsapp || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(text); };
+  var waURL = function (text, number) { return "https://wa.me/" + String(number || C.whatsapp || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(text); };
   // Sends a form to the server. Rejects with the server's own message when it gives one.
   function postJSON(url, data) {
     return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) })
@@ -531,33 +531,27 @@
       };
       var when = H.longDate(order.date) + " at " + H.hm(H.toMin(order.time));
       var summary = takeOut() ? platesText(count()) + " to take out, ready " + when + "." : platesText(count()) + " to eat in, " + when + ".";
-      if (O.endpoint) {
-        submit.disabled = true; submit.textContent = "Sending…";
-        postJSON(O.endpoint, order)
-          .then(function () { done("sent", summary, phone, null); })
-          .catch(function (e2) { err.textContent = failText(e2); })
-          .then(function () { submit.disabled = false; submit.textContent = "Send order"; });
-      } else {
-        var url = waURL("Hi StreetLight, I'd like to order " + (takeOut() ? "to take out" : "to eat in") + ":\n\n" + c.map(function (x) { return x.n + " x " + x.p.dish; }).join("\n") +
-          "\n\n" + (takeOut() ? "Take out, pick up: " : "Dine in, arriving: ") + when + "\nName: " + name + "\nPhone: " + phone + (email ? "\nEmail: " + email : "") + (order.notes ? "\nNotes: " + order.notes : ""));
-        try { window.open(url, "_blank", "noopener"); } catch (e3) { /* pop-up blocked: the button below still works */ }
-        done("whatsapp", summary, phone, url);
-      }
+      var priced = c.every(function (x) { return x.p.price > 0; });
+      var sum = c.reduce(function (a, x) { return a + x.p.price * x.n; }, 0);
+      // Every order goes to the order WhatsApp, written out in full. WhatsApp opens straight from the tap,
+      // so a pop-up blocker lets it through; the button on the next screen opens it again if not.
+      var url = waURL("Hi StreetLight, I'd like to order " + (takeOut() ? "to take out" : "to eat in") + ":\n\n" +
+        c.map(function (x) { return x.n + " x " + x.p.dish + (x.p.price ? " (" + money(x.p.price * x.n) + ")" : ""); }).join("\n") +
+        (priced ? "\nTotal: " + money(sum) + " JMD" : "") +
+        "\n\n" + (takeOut() ? "Take out, pick up: " : "Dine in, arriving: ") + when + "\nName: " + name + "\nPhone: " + phone + (email ? "\nEmail: " + email : "") + (order.notes ? "\nNotes: " + order.notes : ""), O.whatsapp);
+      try { window.open(url, "_blank", "noopener"); } catch (e3) { /* pop-up blocked: the button below still works */ }
+      // With the StreetLight server, the order is also saved so it shows in the dashboard.
+      if (O.endpoint) postJSON(O.endpoint, order).catch(function (e2) { if (window.console) console.warn("[StreetLight] order not saved", e2); });
+      done(summary, url);
     });
 
-    function done(mode, summary, phone, url) {
+    function done(summary, url) {
       form.hidden = true; updateBar();
       $("#ordered-summary").textContent = summary;
+      $("#ordered-title").textContent = "Almost there.";
+      $("#ordered-next").textContent = "Your order is written out in WhatsApp. Press send there and we’ll confirm shortly. If WhatsApp didn’t open, use the button below.";
       var wa = $("#ordered-wa");
-      if (mode === "sent") {
-        $("#ordered-title").textContent = "Your order is in.";
-        $("#ordered-next").textContent = "We’ll confirm on WhatsApp or by text at " + phone + ", usually within the hour.";
-        wa.hidden = true;
-      } else {
-        $("#ordered-title").textContent = "Almost there.";
-        $("#ordered-next").textContent = "Your order is written out in WhatsApp. Press send there and we’ll confirm shortly. If WhatsApp didn’t open, use the button below.";
-        wa.href = url; wa.hidden = false;
-      }
+      wa.href = url; wa.hidden = false;
       showDone($("#ordered"));
     }
     $("#ordered-again").addEventListener("click", function () {
@@ -727,23 +721,11 @@
   });
 
   /* ---------- Bar ---------- */
-  // A photo for each drink, by section and name: assets/img/drinks/<file>.webp.
-  // A drink without a photo here shows a drawing instead: a juice box for box drinks, a glass for the rest.
-  var DRINK_PHOTOS = {
-    "soft-drinks": { "tropical rhythms": "tropical-rhythms", "cranberry juice": "cranberry-juice", "lucozade": "lucozade", "ting": "ting", "pepsi": "pepsi", "ginger beer": "ginger-beer", "ginger ale": "ginger-ale" },
-    beers: { "light beer": "light-beer", "lemon beer": "lemon-beer", "sorrel beer": "sorrel-beer", "heineken": "heineken", "red stripe": "red-stripe", "dragon": "dragon", "guinness": "guinness", "rum stripe": "rum-stripe" },
-    rum: { "signature": "signature", "absolut vodka": "absolut", "skyy vodka": "skyy", "johnnie walker": "johnnie-walker", "white rum": "white-rum", "jb rum": "jb-rum", "kingston": "kingston", "gin": "gin" },
-    shakes: { "vanilla": "vanilla-shake", "chocolate": "chocolate-shake", "strawberry": "strawberry-shake", "oreo": "oreo-shake", "peanut butter": "peanut-butter-shake" },
-    smoothies: { "fruit punch": "fruit-punch", "strawberry": "strawberry-smoothie", "piña colada": "pina-colada", "pina colada": "pina-colada", "dirty banana": "dirty-banana", "dirty papaya": "dirty-papaya", "bob marley": "bob-marley", "mudslide": "mudslide" },
-    natural: { "cucumber": "cucumber", "beetroot": "beetroot", "june plum": "june-plum", "passion pineapple": "passion-pineapple", "carrot": "carrot" }
-  };
-  var GLASS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12l-1.6 15.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8L6 4z"/><path d="M6.6 9.5h10.8"/></svg>';
-  var CARTON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V8z"/><path d="M7 8l2-3h6l2 3"/><path d="M14 5l1.5-3.5"/><path d="M10 13h4"/></svg>';
+  // The photo beside each drink comes from js/drinks.js, which the dashboard uses too.
   function drinkPhoto(g, it) {
-    var key = String(it.name || "").trim().toLowerCase(), file = (DRINK_PHOTOS[g.id] || {})[key];
-    if (!file) Object.keys(DRINK_PHOTOS).some(function (k) { return (file = DRINK_PHOTOS[k][key]); });
+    var D = window.SLDrinks, file = D ? D.file(g.id, it.name) : "";
     return file ? '<img class="dk" src="assets/img/drinks/' + file + '.webp" alt="" width="160" height="160" loading="lazy" decoding="async">'
-      : '<span class="dk dk-none">' + (/\bbox\b/.test(key) ? CARTON : GLASS) + "</span>";
+      : '<span class="dk dk-none">' + (D ? D.drawing(it.name) : "") + "</span>";
   }
 
   safe("bar", function () {
@@ -798,28 +780,36 @@
     g += '<label class="tile-opt"><input type="radio" name="guests" value="' + (max + 1) + '+"><span>' + (max + 1) + "+<small>We’ll call</small></span></label>";
     guestBox.innerHTML = g;
 
-    // Days: the next two weeks as tiles, any later date from the picker.
-    var days = [];
-    for (var i = 0; i < 14; i++) days.push(H.addDays(now.date, i));
-    var bookable = function (ds) { return H.slotsFor(S, ds, now).length > 0; };
-    dayBox.innerHTML = days.map(function (ds, i) {
+    // Days: two weeks as tiles, starting the first day that can be booked (tomorrow, by default),
+    // and any later date from the picker.
+    var lead = B.leadDays == null ? 1 : Math.min(14, Math.max(0, Math.round(Number(B.leadDays)) || 0));
+    var first = H.addDays(now.date, lead), days = [];
+    for (var i = 0; i < 14; i++) days.push(H.addDays(first, i));
+    var bookable = function (ds) { return ds >= first && H.slotsFor(S, ds, now).length > 0; };
+    var dayNote = $("#day-note");
+    if (dayNote) {
+      dayNote.textContent = lead ? "Book at least " + (lead === 1 ? "a day" : lead + " days") + " ahead. For a table sooner, call us on " + (C.phoneDisplay || C.phone || "the number below") + "." : "";
+      dayNote.hidden = !lead;
+    }
+    dayBox.innerHTML = days.map(function (ds) {
       var d = H.dowOf(ds), ok = bookable(ds);
-      var top = i === 0 ? "Today" : i === 1 ? "Tomorrow" : H.SHORT[d];
+      var top = ds === now.date ? "Today" : ds === H.addDays(now.date, 1) ? "Tomorrow" : H.SHORT[d];
       var mon = H.longDate(ds, { weekday: undefined, day: undefined, month: "short" });
       return '<label class="tile-opt"><input type="radio" name="day" value="' + ds + '"' + (ok ? "" : " disabled") + ">" +
         "<span><small>" + top + "</small>" + Number(ds.slice(8)) + "<small>" + (ok ? mon : "Closed") + "</small></span></label>";
     }).join("");
-    other.min = now.date;
+    other.min = first;
     other.max = H.addDays(now.date, Number(B.daysAhead) || 60);
 
     function renderTimes() {
-      var slots = state.date ? H.slotsFor(S, state.date, now) : [];
+      var slots = state.date && bookable(state.date) ? H.slotsFor(S, state.date, now) : [];
       if (state.time && slots.indexOf(state.time) === -1) state.time = null;
       timeBox.innerHTML = slots.map(function (t) {
         return '<label class="tile-opt"><input type="radio" name="time" value="' + t + '"' + (t === state.time ? " checked" : "") + "><span>" + H.hm(H.toMin(t)) + "</span></label>";
       }).join("");
       var note = "";
       if (!state.date) note = "Choose a day first.";
+      else if (state.date < first) note = "Book at least " + (lead === 1 ? "a day" : lead + " days") + " ahead. For a table sooner, call us.";
       else if (!slots.length) {
         var c = H.closedOn(S, state.date);
         note = c ? "We’re closed that day" + (c.note ? " for " + c.note : "") + ". Try another date."
@@ -847,7 +837,7 @@
     }
 
     var firstOpen = days.filter(bookable)[0];
-    setDate(firstOpen || now.date);
+    setDate(firstOpen || first);
 
     form.addEventListener("change", function (e) {
       var t = e.target;
@@ -875,7 +865,7 @@
       e.preventDefault();
       err.textContent = "";
       var name = $("#res-name").value.trim(), phone = $("#res-phone").value.trim(), email = $("#res-email").value.trim();
-      if (!state.date || !H.slotsFor(S, state.date, now).length) return fail("Choose a day we’re open.", $('input[name="day"]:not([disabled])', dayBox));
+      if (!state.date || !bookable(state.date)) return fail(state.date && state.date < first ? "Book at least " + (lead === 1 ? "a day" : lead + " days") + " ahead, or call us." : "Choose a day we’re open.", $('input[name="day"]:not([disabled])', dayBox));
       if (!state.time) return fail("Choose a time for your table.", $('input[name="time"]', timeBox) || other);
       if (!name) return fail("Add the name for the booking.", $("#res-name"));
       if (phone.replace(/\D/g, "").length < 7) return fail("Add a mobile number so we can confirm.", $("#res-phone"));
@@ -932,7 +922,7 @@
     $("#booked-again").addEventListener("click", function () {
       form.reset();
       state.guests = "2"; state.time = null;
-      setDate(firstOpen || now.date);
+      setDate(firstOpen || first);
       $("#booked").hidden = true; form.hidden = false;
       $("#book").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
     });
@@ -1021,13 +1011,6 @@
       if (el.getBoundingClientRect().top > window.innerHeight) el.textContent = "0";
       io.observe(el);
     });
-  });
-
-  /* ---------- Embers rising off the grill ---------- */
-  safe("embers", function () {
-    var cv = $(".embers");
-    var f = cv && fireField(cv, cv.parentNode, { n: 60 });
-    if (f) f.start();
   });
 
   /* ---------- On dark sections, a warm light follows the pointer ---------- */

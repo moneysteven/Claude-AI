@@ -83,7 +83,7 @@ function publicSite() {
   const c = store.getContent();
   return Object.assign({}, c, {
     booking: Object.assign({}, c.booking, { endpoint: "/api/bookings" }),
-    order: { endpoint: "/api/orders" },
+    order: { endpoint: "/api/orders", whatsapp: (c.order && c.order.whatsapp) || "" },
     eventRequests: { endpoint: "/api/event-requests" },
     newsletter: { endpoint: "/api/subscribe" }
   });
@@ -100,8 +100,11 @@ function checkBooking(b, opts) {
   if (!date) return { error: "Choose a date." };
   if (!time) return { error: "Choose a time." };
   if (opts.public) {
-    const last = H.addDays(now.date, (site.booking && site.booking.daysAhead) || 60);
-    if (date < now.date || date > last) return { error: "Choose a date within the next " + ((site.booking && site.booking.daysAhead) || 60) + " days." };
+    const bk = site.booking || {};
+    const lead = bk.leadDays == null ? 1 : Math.min(14, Math.max(0, Number(bk.leadDays) || 0));
+    const last = H.addDays(now.date, bk.daysAhead || 60);
+    if (date < H.addDays(now.date, lead)) return { error: lead === 1 ? "Tables are booked at least a day ahead. For today, please call us." : "Tables are booked at least " + lead + " days ahead. Please call us for sooner." };
+    if (date > last) return { error: "Choose a date within the next " + (bk.daysAhead || 60) + " days." };
     if (H.slotsFor(site, date, now).indexOf(time) === -1) return { error: "That time isn’t available any more. Please choose another." };
   }
   const g = String(b.guests || "").trim();

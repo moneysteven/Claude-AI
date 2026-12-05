@@ -52,7 +52,13 @@ else {
     const seed = seedContent();
     missing.forEach((s) => { content[s] = seed[s]; });
   }
-  if (missing.length || oldBar || oldWeek) write("content.json", content);
+  // The Christmas closing notice that came with the sample content was taken off the site.
+  const oldNotice = content.notice && /^Closed Christmas Day and Boxing Day\./.test(content.notice.text || "");
+  if (oldNotice) content.notice = { text: "", until: "" };
+  // Online bookings start a day ahead unless the dashboard says otherwise.
+  const noLead = content.booking && content.booking.leadDays === undefined;
+  if (noLead) content.booking.leadDays = 1;
+  if (missing.length || oldBar || oldWeek || oldNotice || noLead) write("content.json", content);
 }
 let bookings = read("bookings.json", []);
 let subscribers = read("subscribers.json", []);

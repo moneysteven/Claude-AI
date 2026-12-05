@@ -516,9 +516,9 @@ button { font: inherit; color: inherit; }
 /* Counters keep their width while they count */
 .big, .spaces dt { font-variant-numeric: tabular-nums; }
 
-/* Embers over the grill photo */
-.embers { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
 .tile-photo figcaption { z-index: 2; }
+/* The seafood boil is a tall photo on dark marble: its side bands stay dark so they read as more of the table */
+.t-a.fit > .fit-bg { filter: blur(34px) saturate(1.1) brightness(.38); }
 
 /* Map card */
 .map-card { position: relative; display: block; max-width: 480px; height: 236px; margin: 24px 0 30px; border-radius: 24px; overflow: hidden; background: #1C1C1E; color: #F5F5F7; text-decoration: none; isolation: isolate; box-shadow: 0 30px 60px -34px rgba(0, 0, 0, .55); transition: transform .5s var(--ease), box-shadow .5s var(--ease); }

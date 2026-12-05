@@ -3,7 +3,7 @@
 The website and the staff dashboard for StreetLight Bar & Grill.
 
 - **Website**: one page covering the menu, ordering ahead to eat in or take out, the bar with a photo of each drink, private events (coming soon, with a form to send an event request), table booking, and hours and directions.
-- **Dashboard** at `/admin`: confirm bookings and orders, follow up event requests, mark dishes sold out, and change the menu, plates, hours and contact details. Changes show on the website straight away.
+- **Dashboard** at `/admin`: confirm bookings and orders, follow up event requests, mark dishes sold out, and change the menu, plates, hours and contact details. Changes show on the website straight away. It's dressed like the website: black, sodium orange, the same lights across the top, and the same photo beside each drink.
 
 ## Run it
 
@@ -45,7 +45,7 @@ Run it on any host that runs Node, such as Render, Railway, Fly.io or a small VP
 
 The `public/` folder also works as a plain static site, on any host that serves files. With no server:
 
-- The booking form, the order form and the event request form open WhatsApp with everything already written out.
+- The booking form, the order form and the event request form open WhatsApp with everything already written out. Orders go to the order WhatsApp number, (876) 385-0648; bookings and event requests go to the main number.
 - The newsletter form opens an email, and shows the address in case it doesn't open.
 - Content comes from `public/js/site-data.js`, so edit that file by hand. The dashboard needs the server.
 
@@ -57,6 +57,7 @@ The `public/` folder also works as a plain static site, on any host that serves 
 **Real details**:
 
 - The phone number, (876) 337-4170, which is also used for WhatsApp.
+- The order WhatsApp number, (876) 385-0648. Every order from the website is sent there.
 - The Google Maps link for the exact location. "Get directions" opens that link.
 - The Instagram account, [@streetlightbarandgrill](https://www.instagram.com/streetlightbarandgrill). It's linked in the Events section and in the contact list.
 - The logo from the staff shirts, redrawn as a vector. It's in the top bar, the hero, the footer, the dashboard, the browser icon and the share picture.
@@ -68,9 +69,14 @@ The `public/` folder also works as a plain static site, on any host that serves 
 
 The dishes are cooked every day, so instead of a different special each night, the website has an "Order before you come" section under the menu. Guests first choose **Dine in** (the food comes on a plate at their table) or **Take out** (it's packed in a box to collect). The plate photos show what they'll get either way. Then they choose how many of each dish with + and −, pick a day and a time from the open hours, and add their name and number. The day list runs as far ahead as bookings do. The words follow the choice: "plates" and "Time you'll arrive" for dine in, "boxes" and "Pick-up time" for take out.
 
-- Each order appears in the dashboard under **Orders**, marked Dine in or Take out, and on **Tonight** under "New orders" until someone confirms it. Open an order to call or WhatsApp the guest, and to move it from New to Confirmed, Ready, Collected (Served, for dine in) or Cancelled. **Tonight** also adds up the dishes to cook today.
+- Pressing **Send order on WhatsApp** opens WhatsApp with the whole order written out (dishes, dine in or take out, the time, the name and number, and the total once prices are set), addressed to the order WhatsApp number, (876) 385-0648. The guest presses send there. Change the number in the dashboard under Settings, Orders, or as `order.whatsapp` in `public/js/site-data.js`. Orders can be for today; table bookings start tomorrow (see below).
+- With the server, each order is also saved, and appears in the dashboard under **Orders**, marked Dine in or Take out, and on **Tonight** under "New orders" until someone confirms it. Open an order to call or WhatsApp the guest, and to move it from New to Confirmed, Ready, Collected (Served, for dine in) or Cancelled. **Tonight** also adds up the dishes to cook today.
 - Change the plates under **Plates**: the name, description, photo and price, and whether it is available. Switch a plate off and the website shows it as sold out. A plate can have a stand-in for the months it's out of season, such as lobster.
 - With no prices set, the website says the price is confirmed when the team replies. Once every plate in an order has a price, it shows the total.
+
+## Booking a table
+
+Tables are booked at least a day ahead: the day choices start tomorrow, and the website asks guests who want a table today to call. The server refuses a same-day booking from the website too. Staff can still add any booking in the dashboard. Change it in the dashboard under Settings, Online booking, "Book at least" (same day, a day ahead or two days ahead), or as `booking.leadDays` in `public/js/site-data.js`.
 
 ## Private events
 
@@ -86,7 +92,7 @@ Parties of 11 or more can still ask for a big table: the booking form's last gue
 
 The lights strung across the top of the page are warm white all year. From 1 December to 6 January they turn red, white and green on their own. There is no Christmas section, countdown, wreath or snow. In the dashboard, under Settings, set the lights to Auto, On or Off.
 
-Hours, closed dates, booking times and "open now" are all worked out in the restaurant's own time zone. The restaurant is open from noon until midnight every day, except Christmas Day and Boxing Day, which are set as closed dates. Change closed dates in the dashboard under Hours. A closing time after midnight is also handled, so a 2am close would still count as the night before.
+Hours, closed dates, booking times and "open now" are all worked out in the restaurant's own time zone. The restaurant is open from noon until midnight every day, except Christmas Day and Boxing Day, which are set as closed dates (no notice bar announces them; remove the dates under Hours if you'll be open). Change closed dates in the dashboard under Hours. A closing time after midnight is also handled, so a 2am close would still count as the night before.
 
 ## Photos
 
@@ -98,18 +104,17 @@ Every photo is shown whole, never cropped or zoomed in. Where a photo's shape do
 | --- | --- |
 | hero-fish | The top of the page: four whole fish on the grill, with sparks rising off it. Made from StreetLight's photo of two fish on the grill (`IMG_1856`), with two more fish added. Also comes in 2400 |
 | hero-fish-tall | The same picture turned upright, for phones held upright (800 and 1200) |
-| tile-boil | The seafood boil tile in the highlights |
 | tile-lobster | The "Lobster, three ways" tile in the highlights |
 | room-window, room-tables | The dining room, in the reel. The taped windows, a phone and a can were painted out of room-window |
 | pour | Above the drinks (stock) |
 
 ### Drink photos
 
-Each drink in the bar list has a small round photo beside its name, from `public/assets/img/drinks/` (160 × 160 WebP). They are free stock photos from Unsplash (free under the Unsplash License, no credit needed); the list of where each came from is in `public/assets/img/drinks/CREDITS.md`. Where there was no photo of a local drink, a close match stands in, such as a glass of rum on ice for JB rum. To swap one, replace its file with StreetLight's own photo of that drink, square, at 160 × 160. The names are matched in `DRINK_PHOTOS` in `public/js/main.js`; a drink added in the dashboard that isn't listed there shows a plain glass icon instead.
+Each drink in the bar list has a small round photo beside its name, from `public/assets/img/drinks/` (160 × 160 WebP). They are free stock photos from Unsplash (free under the Unsplash License, no credit needed); the list of where each came from is in `public/assets/img/drinks/CREDITS.md`. Where there was no photo of a local drink, a close match stands in, such as a glass of rum on ice for JB rum. To swap one, replace its file with StreetLight's own photo of that drink, square, at 160 × 160. The names are matched in `public/js/drinks.js`, which the website and the dashboard share, so the dashboard's Bar screen shows the same photo beside each drink. A drink added in the dashboard that isn't listed there shows a plain glass (or a juice box, for box drinks) instead.
 
 ### The reel
 
-Under "Fish and lobster straight off the grill", a reel plays StreetLight's videos and photos one after another, on a loop:
+Under "Come enjoy the authentic Jamaican foodie lifestyle", a reel plays StreetLight's videos and photos one after another, on a loop:
 
 1. The walk in off the street, across the terrace and into the dining room (`walk-wide.mp4`, or `walk-tall.mp4` on phones held upright).
 2. The dining room, grilled lobster, the seafood boil and escovitch fish.
@@ -154,6 +159,7 @@ public/index.html    The website
 public/css/style.css
 public/js/main.js    Website behaviour: the hero, sparks, the reel, menu tabs, ordering, booking, event requests
 public/js/hours.js   Opening-hours logic shared by the website, server and dashboard
+public/js/drinks.js  The photo beside each drink, shared by the website and dashboard
 public/js/site-data.js   Starting content
 public/admin/        The dashboard
 public/admin/picker.js   The glass time and date pickers used across the dashboard

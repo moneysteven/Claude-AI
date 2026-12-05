@@ -8,7 +8,7 @@ const TAGS = ["V", "VG", "GF", "H"];
 const OCCASIONS = ["", "Birthday", "Anniversary", "Date night", "Business", "Private event"];
 // The kinds of event someone can ask about on the website.
 const EVENT_TYPES = ["Birthday", "Anniversary", "Wedding", "Work event", "Family gathering", "Other"];
-const SECTIONS = ["menu", "bar", "plates", "hours", "closedDates", "notice", "contact", "booking", "festive"];
+const SECTIONS = ["menu", "bar", "plates", "hours", "closedDates", "notice", "contact", "booking", "order", "festive"];
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const str = (v, max = 300) =>
@@ -147,6 +147,11 @@ const sanitizers = {
       }
     };
   },
+  // Where orders from the website are sent on WhatsApp.
+  order(v) {
+    v = isObj(v) ? v : {};
+    return { value: { whatsapp: str(v.whatsapp, 20).replace(/\D/g, "") } };
+  },
   festive(v) {
     v = isObj(v) ? v : {};
     return { value: { mode: ["auto", "on", "off"].includes(v.mode) ? v.mode : "auto" } };
@@ -159,7 +164,9 @@ const sanitizers = {
         slotMinutes: slot,
         lastSlot: time(v.lastSlot) || "22:00",
         maxGuests: Math.min(30, Math.max(1, num(v.maxGuests) || 10)),
-        daysAhead: Math.min(365, Math.max(7, num(v.daysAhead) || 60))
+        daysAhead: Math.min(365, Math.max(7, num(v.daysAhead) || 60)),
+        // How many days ahead a table must be booked online: 1 means from tomorrow.
+        leadDays: v.leadDays == null || v.leadDays === "" ? 1 : Math.min(14, num(v.leadDays))
       }
     };
   }

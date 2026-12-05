@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>StreetLight Dashboard</title>
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1C1C1E" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#000000">
   <link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,6 +36,7 @@
       <nav class="sb-nav" id="sb-nav" aria-label="Dashboard"></nav>
       <div class="sb-foot" id="sb-foot"></div>
     </aside>
+    <div class="festoon lights" id="lights" aria-hidden="true"></div>
     <main class="main" id="view" tabindex="-1"></main>
     <nav class="tabbar" id="tabbar" aria-label="Dashboard"></nav>
   </div>
@@ -45,6 +45,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="../js/hours.js"></script>
+  <script src="../js/drinks.js"></script>
   <script src="picker.js"></script>
   <script src="admin.js"></script>
 </body>

@@ -106,7 +106,7 @@
     <!-- Story, lit word by word as you scroll, then the reel -->
     <section class="sec sec-dark story" aria-label="About StreetLight">
       <div class="wrap">
-        <p class="lit-text" id="lit-text">Fish and lobster straight off the <em>grill</em>. The rum is Jamaican and the beer is cold. The music stays low enough to talk over. Until late, when it doesn’t.</p>
+        <p class="lit-text" id="lit-text">Come enjoy the authentic Jamaican <em>foodie</em> lifestyle.</p>
         <!-- The reel: the walk in, the kitchen and the food, on a loop. main.js builds the slides. -->
         <figure class="reel" id="reel" data-reveal aria-label="Inside StreetLight, in videos and photos">
           <div class="reel-stage" id="reel-stage">
@@ -127,10 +127,9 @@
         </div>
         <div class="bento">
           <figure class="tile tile-photo fit t-a" data-reveal>
-            <img class="fit-bg" src="assets/img/tile-boil-800.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">
-            <canvas class="embers" aria-hidden="true"></canvas>
-            <img class="fit-img" src="assets/img/tile-boil-1600.webp" srcset="assets/img/tile-boil-800.webp 800w, assets/img/tile-boil-1600.webp 1512w" sizes="(max-width: 734px) 92vw, 46vw" width="1512" height="1512" alt="Crab legs, shrimp, sausage and corn in a seafood boil" loading="lazy" decoding="async">
-            <figcaption><strong>Seafood boil.</strong> Lobster, crab legs, shrimp, sausage and corn, with sauce on the side.</figcaption>
+            <img class="fit-bg" src="assets/img/seafood-boil-800.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">
+            <img class="fit-img" src="assets/img/seafood-boil-1600.webp" srcset="assets/img/seafood-boil-800.webp 800w, assets/img/seafood-boil-1600.webp 1200w" sizes="(max-width: 734px) 92vw, 46vw" width="1200" height="1600" alt="A tray of lobster, crab legs, shrimp, sausage, potato and corn, with a bowl of sauce" loading="lazy" decoding="async">
+            <figcaption><strong>Seafood boil.</strong> Lobster, crab legs, shrimp, sausage, potato and corn, with sauce on the side.</figcaption>
           </figure>
           <div class="tile tile-stat t-b" data-reveal style="--d:.08s">
             <p class="tile-k">Open every day</p>
@@ -235,9 +234,9 @@
                 </div>
               </div>
               <div class="hp" aria-hidden="true"><label for="ord-company">Company</label><input type="text" id="ord-company" name="company" tabindex="-1" autocomplete="off"></div>
-              <button class="pill pill-block" type="submit" id="ord-submit">Send order</button>
+              <button class="pill pill-block" type="submit" id="ord-submit">Send order on WhatsApp</button>
               <p class="form-error" id="ord-error" role="alert"></p>
-              <p class="order-fine" id="ord-fine">We’ll reply to confirm your order and the price.</p>
+              <p class="order-fine" id="ord-fine">Your order opens in WhatsApp, written out for you. Press send and we’ll reply to confirm it and the price.</p>
             </div>
           </aside>
           <a class="order-bar" id="order-bar" href="#order-panel" hidden><span id="order-bar-n">0 plates</span><span>Review order</span></a>
@@ -369,6 +368,7 @@
                 <label for="res-date">Another date</label>
                 <input type="date" id="res-date">
               </div>
+              <p class="step-note" id="day-note">Book at least a day ahead. For a table today, call us.</p>
             </fieldset>
             <fieldset class="step" data-reveal>
               <legend>What time?</legend>
@@ -512,6 +512,7 @@
 
   <script src="js/site-data.js"></script>
   <script src="js/hours.js"></script>
+  <script src="js/drinks.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
