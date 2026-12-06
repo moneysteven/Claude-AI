@@ -1,0 +1,1000 @@
+  // The school year at a glance: each term's months, what's paid, what's next, and the summer pause.
+  function yearPlan(st) {
+    const today = todayISO(), sy = schoolYear(today), n = nextCharge(st), due = n.start <= today;
+    const ms = schoolMonths(sy);
+    const chip = (x) => { const paid = x.end <= st.paidThrough, nxt = n.months.some((y) => y.start === x.start);
+      const cls = paid ? "paid" : nxt ? (due || st.status === "paused" ? "due" : "next") : "";
+      return `<span class="mchip ${cls}"><b>${monthName(x.m)}</b><span>${paid ? "✓ Paid" : nxt ? (due ? "Due" : "Next") : jmd(MONTHLY_FEE).replace(",000", "k")}</span></span>`; };
+    const row = (name, sub, amt, chips, extra = "") => `<div class="term-row ${extra}"><div class="term-head"><b>${name}</b><span>${sub}</span><span class="term-amt">${amt}</span></div><div class="mchips">${chips}</div></div>`;
+    return `<section class="group"><div class="group-head"><span class="group-title">${yearLabel(sy)} school year</span><span class="sub" style="font-size:13px">${jmd(MONTHLY_FEE * 10)} a year</span></div>
+      <div class="card pad year-plan">
+        ${[0, 1, 2].map((t) => { const tm = ms.filter((x) => x.term === t);
+          return row(TERM_NAMES[t], `${monthName(tm[0].m)}–${monthName(tm[tm.length - 1].m)}`, jmd(MONTHLY_FEE * tm.length), tm.map(chip).join("")); }).join("")}
+        ${row("☀️ Summer pause", "Jul–Aug", "J$0", ["Jul", "Aug"].map((m) => `<span class="mchip pause"><b>${m}</b><span>Paused</span></span>`).join(""), "summer")}
+      </div>
+      <p class="footnote">Same price either way: ${jmd(MONTHLY_FEE * 10)} for the school year. Monthly is 10 payments of ${jmd(MONTHLY_FEE)} (September to June). Per term is 3 payments: ${jmd(MONTHLY_FEE * 4)} in September, ${jmd(MONTHLY_FEE * 3)} in January and ${jmd(MONTHLY_FEE * 3)} in April.</p></section>`;
+  }
+  views.billing = () => {
+    const sch = admSchool(), st = sub(sch.id), paused = st.status === "paused", today = todayISO(), n = nextCharge(st), due = n.start <= today, summer = inSummer(today);
+    return `<div class="largetitle"><h1>Billing</h1><p>${esc(sch.name)}'s ScholarHelm JA plan.</p></div>
+      <div class="plan-card ${paused ? "paused" : ""}">
+        <div class="plan-top"><span class="plan-name">ScholarHelm JA · School Plan</span>${summer && !paused ? `<span class="pill" style="background:rgba(254,209,0,.18);color:#fed100">☀️ Summer pause</span>` : statusPill(st)}</div>
+        <div class="plan-price"><b>${st.cycle === "term" ? jmd(n.amt) : jmd(MONTHLY_FEE)}</b><span>${st.cycle === "term" ? (n.partial ? "/ rest of term" : "/ term") : "/ month"}</span></div>
+        ${seg("cycle", "", [["monthly", "Pay Monthly"], ["term", "Pay per Term"]], st.cycle, "cycle-seg")}
+        <div class="plan-lines">
+          <span>${paused ? "Overdue" : due ? "Due now" : "Next payment"}</span><span><b>${jmd(n.amt)}</b> · ${esc(n.label)}${due ? "" : `<br>on ${fmtDate(n.start, true)}`}</span>
+          <span>Paid up to</span><span>${fmtDate(st.paidThrough, true)}</span>
+          <span>Summer pause</span><span>1 July – 31 August: nothing charged</span>
+          <span>Setup fee</span><span>${jmd(SETUP_FEE)} · paid ${fmtDate(st.started)}</span>
+          <span>Pays with</span><span>${esc(st.method)}</span>
+        </div>
+        <button class="btn ${paused || due ? "filled" : "gray"} big" data-pay-month="1" style="width:100%">${paused ? `Pay ${jmd(n.amt)} and Switch Back On` : `Pay ${jmd(n.amt)} Now`}</button>
+      </div>
+      ${paused ? `<div class="imp-card"><div class="imp-head"><span class="imp-badge">Access paused</span></div><p>Parents, students, teachers and drivers at ${esc(sch.name)} can't use ScholarHelm JA until this is paid. Admins can still sign in to pay.</p></div>` : ""}
+      ${yearPlan(st)}
+      <div class="card pad pause-card"><b>☀️ How the summer pause works</b><span>From 1 July to 31 August nothing is charged and nothing renews. ScholarHelm JA stays open over the summer for notices, report cards and back-to-school registration. Buses, registers and lunch switch back on in September, and billing starts again on 1 September${st.cycle === "term" ? " with the Christmas term" : ""}.</span></div>
+      <section class="group"><div class="group-head"><span class="group-title">Payment history</span></div>
+        <div class="card list">${st.history.slice().reverse().map((h) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(h.what)}</span><span class="detail">${fmtDate(h.on, true)} · Receipt ${esc(h.no)}</span></span><span style="display:grid;justify-items:end;gap:2px"><b>${jmd(h.amt)}</b><span class="detail" style="color:var(--green-ink)">Paid</span></span></div>`).join("")}</div></section>
+      <section class="group"><div class="group-head"><span class="group-title">Demo controls</span></div>
+        <div class="card list"><button class="row tap" data-miss-payment="1" style="color:var(--red);font-weight:500" ${paused ? "disabled" : ""}>Simulate a Missed Payment</button></div>
+        <p class="footnote">Shows what happens when a school doesn't pay: everyone but the admins is locked out until it's paid. In the real app this happens automatically a few days after a failed payment, with reminders before. Nothing is ever charged in July or August.</p></section>
+      <div class="tab-space"></div>`;
+  };
+
+  // New school: pick it, enter the principal, pay the setup fee.
+  function onboardView() {
+    const o = S.onboard, sch = o.schoolId && schoolById(o.schoolId);
+    const head = (n, title, sub) => `<div class="thread-head"><button class="back" data-ob-back="1">${I.chev}${n === 1 ? "Welcome" : "Back"}</button></div>${steps(n)}<div class="largetitle"><h1>${title}</h1><p>${sub}</p></div>`;
+    if (o.step === 1) {
+      const q = (o.q || "").trim().toLowerCase();
+      const list = o.parish ? SCHOOLS.filter((x) => !x.dupOf && x.parish === o.parish && (!q || x.name.toLowerCase().includes(q))).sort((a, c) => a.name.localeCompare(c.name)).slice(0, 60) : [];
+      return `${head(1, "Register Your School", `Bring ScholarHelm JA to your school: ${jmd(SETUP_FEE)} to get started, then ${jmd(MONTHLY_FEE)} a month for the whole school.`)}
+        ${o.parish && !o.parishEdit && LOC.parish === o.parish ? locLine(`data-ob-parish-edit="1"`) : `${o.parish ? "" : locAsk("ob")}<div class="card list form-card"><label class="frow"><span>Parish</span><select id="ob-parish"><option value="">Choose…</option>${PARISHES.map((x) => `<option value="${x.code}" ${o.parish === x.code ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label></div>`}
+        ${o.parish ? `<input class="ios" id="ob-q" type="search" placeholder="Search schools in ${esc(parishName(o.parish))}" value="${esc(o.q || "")}">
+        <div class="card list pick" id="ob-list">${obRows(list)}</div>` : `<p class="footnote">Choose your parish to find your school.</p>`}
+        <div class="tab-space"></div>`;
+    }
+    if (o.step === 2) return `${head(2, "Principal's Account", `${esc(sch.name)}'s principal becomes the owner admin. They add the rest of the staff, students and parents.`)}
+      <form id="ob-form" class="group" autocomplete="off" novalidate>
+        <div class="card list form-card">
+          <div class="frow"><span>School</span><span style="flex:1;text-align:right;min-width:0">${esc(sch.name)}</span></div>
+          <label class="frow"><span>Principal</span><input name="name" placeholder="e.g. Mr. Owen Campbell" value="${esc(o.name || "")}"></label>
+          <label class="frow"><span>Email</span><input name="email" type="email" inputmode="email" placeholder="principal@yourschool.edu.jm" value="${esc(o.email || "")}"></label>
+          <label class="frow"><span>Phone</span><input name="phone" type="tel" inputmode="tel" placeholder="876-555-0000" value="${esc(o.phone || "")}"></label>
+        </div>
+        <div class="form-error" id="ob-error" role="alert"></div>
+        <button class="btn filled big" type="submit">Continue to Payment</button>
+      </form>`;
+    if (o.step === 3) return `${head(3, "Plan &amp; Payment", `For ${esc(sch.name)}.`)}
+      <div class="plan-card">
+        <div class="plan-top"><span class="plan-name">ScholarHelm JA · School Plan</span></div>
+        ${seg("obcycle", "", [["monthly", "Pay Monthly"], ["term", "Pay per Term"]], o.cycle || "monthly", "cycle-seg")}
+        ${(() => { const today = todayISO(), n = nextCharge({ cycle: o.cycle || "monthly", paidThrough: setupPaidThrough(today) });
+          return `<div class="plan-lines">
+          <span>Setup fee (one time)</span><span><b>${jmd(SETUP_FEE)}</b> · covers the rest of ${inSummer(today) ? "the summer" : monthName(Number(today.split("-")[1]), true)}</span>
+          <span>${o.cycle === "term" ? "Then each term" : "Then each month"}</span><span>${o.cycle === "term" ? `${jmd(MONTHLY_FEE * 4)} Christmas term, ${jmd(MONTHLY_FEE * 3)} Easter term, ${jmd(MONTHLY_FEE * 3)} Summer term` : `${jmd(MONTHLY_FEE)}, September to June`}</span>
+          <span>First payment</span><span><b>${jmd(n.amt)}</b> · ${esc(n.label)}, on ${fmtDate(n.start, true)}</span>
+          <span>Summer pause</span><span>July and August: nothing charged</span>
+          <span>Includes</span><span>Live bus tracking, attendance, grades, timetables, class updates and messaging for every student, parent and teacher</span>
+        </div>`; })()}
+        <div class="plan-due"><span>Due today</span><b>${jmd(SETUP_FEE)}</b></div>
+      </div>
+      <section class="group"><div class="group-head"><span class="group-title">Pay with</span></div>
+        <div class="card list pick">${[["card", "Debit or credit card", "Visa, Mastercard, Keycard"], ["bank", "Bank transfer", "NCB, Scotiabank, JN, Sagicor, CIBC"], ["lynk", "Lynk", "Pay from the Lynk app"]].map(([k, l, dsc]) =>
+          `<button class="row tap" data-ob-method="${k}"><span class="main"><span class="title">${l}</span><span class="detail">${dsc}</span></span><span class="radio-dot ${o.method === k ? "on" : ""}"></span></button>`).join("")}</div></section>
+      <button class="btn filled big" data-ob-pay="1" ${o.paying ? "disabled" : ""}>${o.paying ? "Processing…" : `Pay ${jmd(SETUP_FEE)}`}</button>
+      <p class="footnote">Demo: no money moves and no card details are asked for. In the real app this is a secure checkout from a Jamaican payment provider, and the plan renews automatically each month or term, never in July or August. You can switch between monthly and per term, or cancel, any time.</p>`;
+    // Paid
+    const a = S.staff.find((x) => x.id === o.adminId), h = sub(sch.id).history[0];
+    return `<div class="auth">${authHero("You're All Set", `${esc(sch.name)} is on ScholarHelm JA.`)}
+      <div class="card list kv">
+        <div class="row"><span class="k">Paid</span><span class="v">${jmd(h.amt)} setup fee</span></div>
+        <div class="row"><span class="k">Receipt</span><span class="v">${esc(h.no)}</span></div>
+        ${(() => { const n = nextCharge(sub(sch.id)); return `<div class="row"><span class="k">Plan</span><span class="v">${sub(sch.id).cycle === "term" ? "Per term" : "Monthly"} · no charges July–August</span></div>
+        <div class="row"><span class="k">First payment</span><span class="v">${jmd(n.amt)} on ${fmtDate(n.start, true)}</span></div>`; })()}
+        <div class="row"><span class="k">Owner admin</span><span class="v">${esc(a.name)}</span></div>
+        <div class="row"><span class="k">Admin ID</span><span class="v">${esc(a.adminId)} · PIN ${ADMIN_PIN}</span></div>
+      </div>
+      <button class="btn filled big auth-wide" data-ob-done="1">Open the Admin Console</button>
+      <p class="footnote">Next, add your staff and students. Parents and teachers can sign in as soon as they're added.</p></div>`;
+  }
+  function obRows(list) {
+    if (!list.length) return `<div class="empty">No school matches. Check the spelling.</div>`;
+    return list.map((x) => { const on = sub(x.id);
+      return `<button class="row tap" data-ob-school="${x.id}" ${on ? "disabled" : ""}><span class="main"><span class="title">${esc(x.name)}</span><span class="detail">${on ? "Already on ScholarHelm JA" : esc((TYPE_LABEL[x.type] || "School") + (x.address ? " · " + x.address : ""))}</span></span>${on ? `<span class="pill" style="background:var(--green-soft);color:var(--green-ink)">Active</span>` : I.chev}</button>`; }).join("");
+  }
+  function obPay() {
+    const o = S.onboard; if (!o.method) return banner({ app: "ScholarHelm JA", title: "Choose how to pay", body: "Card, bank transfer or Lynk." });
+    o.paying = true; rerenderKeepScroll();
+    setTimeout(() => {
+      const sch = schoolById(o.schoolId), today = todayISO();
+      S.subs[sch.id] = { status: "active", cycle: o.cycle || "monthly", started: today, paidThrough: setupPaidThrough(today), method: { card: "Card", bank: "Bank transfer", lynk: "Lynk" }[o.method],
+        history: [{ what: "Setup fee", amt: SETUP_FEE, on: today, no: `EDU-2026-${String(S.receiptSeq++).padStart(4, "0")}` }] };
+      const code = (sch.short || sch.name).replace(/[^A-Za-z ]/g, "").split(/\s+/).filter((w) => !/^(of|the|and|school|high|primary)$/i.test(w)).map((w) => w[0]).join("").slice(0, 4).toUpperCase() || "SCH";
+      const a = { id: "sf" + Date.now(), schoolId: sch.id, role: "admin", name: o.name, title: "Principal", email: o.email, phone: o.phone, adminId: `ADM-${code}-01`, owner: true };
+      S.staff.push(a); o.adminId = a.id; o.paying = false; o.step = 4;
+      banner({ app: "ScholarHelm JA", title: "Payment received", body: `${jmd(SETUP_FEE)} · ${sch.name} is now on ScholarHelm JA.` });
+      render(); window.scrollTo(0, 0);
+    }, 1500);
+  }
+  function obSubmit(f) {
+    const v = Object.fromEntries(new FormData(f).entries()), o = S.onboard;
+    Object.assign(o, v);
+    if ((v.name || "").trim().split(/\s+/).length < 2) return formError("ob-error", "Enter the principal's full name.");
+    if (!/^\S+@\S+\.\S+$/.test(v.email || "")) return formError("ob-error", "Enter the principal's email. It's used to sign in.");
+    if (S.staff.some((x) => x.email.toLowerCase() === v.email.trim().toLowerCase())) return formError("ob-error", "That email already runs another school's account.");
+    o.name = v.name.trim(); o.email = v.email.trim().toLowerCase(); o.step = 3; render(); window.scrollTo(0, 0);
+  }
+  function guardianSubmit(f) {
+    const v = Object.fromEntries(new FormData(f).entries()), p = S.parents.find((x) => x.id === S.auth.parent); S.gDraft = v;
+    if ((v.name || "").trim().split(/\s+/).length < 2) return formError("g-error", "Enter their first and last name.");
+    const phone = normPhone(v.phone); if (!phone) return formError("g-error", PHONE_ERR);
+    if (phone === p.phone || (p.guardians || []).some((g) => g.phone === phone) || S.parents.some((x) => x.phone === phone)) return formError("g-error", "That number is already linked.");
+    (p.guardians = p.guardians || []).push({ name: v.name.trim(), relation: v.relation, phone, verified: false, at: new Date() });
+    S.gDraft = {}; audit(`Guardian requested: ${v.name.trim()} (${v.relation}) for ${myKids().map((k) => k.name).join(" & ")}`);
+    banner({ app: "ScholarHelm JA", title: `${v.name.trim()} sent to the school`, body: "The school checks every new guardian. Once verified, they get the same updates and can sign in." });
+    rerenderKeepScroll();
+  }
+  function docFormSubmit(f) {
+    const [did, kid] = f.dataset.docForm.split("|"), d = S.docs.find((x) => x.id === did), v = Object.fromEntries(new FormData(f).entries());
+    if (!(v.f0 || "").trim() || !(v.f1 || "").trim()) return formError("docf-error", `Fill in ${d.fields[0]} and ${d.fields[1]}.`);
+    d.responses[kid] = Object.assign(d.fields.map((_, i) => (v["f" + i] || "").trim()), { at: new Date() });
+    closePanel(); banner({ app: "ScholarHelm JA", title: "Form sent ✓", body: `${d.title} for ${first(findStudent(kid).name)}.` });
+    rerenderKeepScroll();
+  }
+  function staffSubmit(f) {
+    const v = Object.fromEntries(new FormData(f).entries()), sch = admSchool(), role = S.admStaffRole;
+    S.admDraft = { ...S.admDraft, ...v };
+    const name = (v.name || "").trim().replace(/\s+/g, " ");
+    if (name.split(" ").length < 2) return formError("staff-error", "Enter their full name, e.g. Ms. Andrea Scott.");
+    if (v.email && !/^\S+@\S+\.\S+$/.test(v.email)) return formError("staff-error", "That email doesn't look right.");
+    if (role === "admin") {
+      if (!v.email) return formError("staff-error", "Admins need an email to sign in.");
+      const n = S.staff.filter((x) => x.schoolId === sch.id && x.role === "admin").length + 1, pre = (S.staff.find((x) => x.schoolId === sch.id && x.owner) || {}).adminId.replace(/-\d+$/, "");
+      const a = { id: "sf" + Date.now(), schoolId: sch.id, role: "admin", name, title: v.title, email: v.email.trim().toLowerCase(), phone: v.phone || "", adminId: `${pre}-${String(n).padStart(2, "0")}` };
+      S.staff.push(a);
+      banner({ app: "ScholarHelm JA", title: `${name} added as ${v.title}`, body: `Signs in with ${a.email} or Admin ID ${a.adminId}, PIN ${ADMIN_PIN}.` });
+    } else if (role === "teacher") {
+      let cls = null;
+      if (v.formClass) {
+        const k = v.formClass.toUpperCase().replace(/GRADE|CLASS|FORM|\s/g, "");
+        if (!/^(\d{1,2}|K)[A-Z]$/.test(k)) return formError("staff-error", "Form class should look like 9C or 11B.");
+        cls = sch.id === "dhs" ? dhsClasses().find((c) => c.name === k) : getClass(`${sch.id}:${k}`);
+        if (!cls) return formError("staff-error", `There's no class ${k} at ${sch.name}.`);
+      }
+      const was = cls && cls.teacher;
+      if (cls) { cls.teacher = name; cls.grade = cls.grade || parseInt(cls.name, 10); }
+      S.staff.push({ id: "sf" + Date.now(), schoolId: sch.id, role: "teacher", name, subject: v.subject, formClass: cls ? cls.id : "", email: (v.email || "").trim().toLowerCase(), phone: v.phone || "" });
+      const how = sch.id === "dhs" && cls ? `Signs in with Staff ID ${staffIdOf(cls)} (PIN ${STAFF_PIN})${v.email ? " or " + v.email : ""}.` : v.email ? `Sign-in email: ${v.email}.` : "";
+      banner({ app: "ScholarHelm JA", title: `${name} added`, body: `${v.subject}${cls ? `, form teacher of ${cls.name}${was && was !== name ? ` (replaces ${was})` : ""}` : ""}. ${how}`.trim() });
+    } else {
+      const b = bus(v.bus); if (!b) return formError("staff-error", "Choose their bus.");
+      const was = b.driver; b.driver = name;
+      banner({ app: "ScholarHelm JA", title: `${name} drives ${b.number}`, body: `Replaces ${was}. Signs in with Driver ID ${b.plate}, PIN ${DRIVER_PIN}.` });
+    }
+    S.admDraft = {}; rerenderKeepScroll();
+  }
+  function rosterSubmit(f) {
+    const v = Object.fromEntries(new FormData(f).entries()), sch = admSchool();
+    S.admDraft = { ...S.admDraft, sname: v.name, cls: v.cls, parentName: v.parentName, phone: v.phone, channel: v.channel };
+    const name = (v.name || "").trim().replace(/\s+/g, " "), k = (v.cls || "").toUpperCase().replace(/GRADE|CLASS|FORM|\s/g, "");
+    if (name.split(" ").length < 2) return formError("roster-error", "Enter the student's first and last name.");
+    if (!/^(\d{1,2}|K)[A-Z]$/.test(k)) return formError("roster-error", "Enter the class, like 7A or 11B.");
+    const cls = sch.id === "dhs" ? dhsClasses().find((c) => c.name === k) : getClass(`${sch.id}:${k}`);
+    if (!cls) return formError("roster-error", `There's no class ${k} at ${sch.name}.`);
+    if (!cls.grade) cls.grade = k === "K" ? 0 : parseInt(k, 10);
+    if (!(v.parentName || "").trim()) return formError("roster-error", "Enter the parent or guardian's name.");
+    const phone = normPhone(v.phone); if (!phone) return formError("roster-error", PHONE_ERR);
+    let parent = S.parents.find((x) => x.phone === phone);
+    if (!parent) { parent = { id: "p" + Date.now(), name: v.parentName.trim(), phone, channel: v.channel, radius: 1000, zone: null, notify: { text: true, push: true, sound: true } }; S.parents.push(parent); }
+    const b = v.bus && bus(v.bus);
+    S.seq[sch.id] = S.seq[sch.id] || 1;
+    const st = { id: "st" + Date.now(), no: makeNo(sch, S.seq[sch.id]++), pin: "", active: false, dob: "", schoolId: sch.id, name, classId: cls.id, parentId: parent.id, path: false, busId: b ? b.id : null, stopId: b ? b.stops[0].id : null };
+    (sch.id === "dhs" ? S.students : S.registry).push(st);
+    send(parent, `${sch.name}: ${name} is now on ScholarHelm JA in class ${cls.name}. Sign in with this phone number to follow ${first(name)}'s day. ${first(name)} can sign up on their own phone with student ID ${st.no}.`, "Registered");
+    audit(`Student added: ${name} (${cls.name}), parent ${parent.name}`);
+    banner({ app: "ScholarHelm JA", title: `${name} added to ${cls.name}`, body: `Student ID ${st.no}. ${parent.name} can sign in now with ${phone}; ${first(name)} signs up with the ID.` });
+    S.admDraft = {}; rerenderKeepScroll();
+  }
+
+  // ---------- Offline copy: the essentials, kept on the phone for when there's no data ----------
+  function saveOffline() {
+    if (!(S.role === "student" || S.role === "parent") || !signedIn(S.role)) return;
+    const people = myPeople().filter((k) => k.schoolId === "dhs"); if (!people.length) return;
+    const k = people[0], b = k.busId && bus(k.busId);
+    const snap = { at: Date.now(), who: k.name, cls: cname(k.classId),
+      today: daySlots(k.classId, todayWd()).filter((x) => x.kind === "lesson").map((x) => [x.time, x.sub, x.teacher]),
+      notices: [...S.posts.filter((p) => people.some((q) => q.classId === p.classId)).slice(0, 5).map((p) => `${p.subject}: ${p.title}${p.due ? " (due " + fmtDate(p.due) + ")" : ""}`), ...S.docs.filter((d) => d.type === "notice").map((d) => d.title)],
+      bus: b ? { number: b.number, stop: (stopOfStudent(k, b) || {}).name, time: stopTime(b, stopOfStudent(k, b)), driver: b.driver, phone: b.driverPhone } : null };
+    try { localStorage.setItem("sc-offline", JSON.stringify(snap)); } catch (_) { /* storage is optional */ }
+  }
+  const loadOffline = () => { try { return JSON.parse(localStorage.getItem("sc-offline") || "null"); } catch (_) { return null; } };
+  function offlineHtml(o) {
+    if (!o) return `<div class="empty">Nothing saved yet. Open the app once with a connection.</div>`;
+    return `<div class="doc-body"><span class="pill type">Saved ${fmtTime(new Date(o.at))} · ${esc(o.who)} · ${esc(o.cls)}</span>
+      <div class="group-head"><span class="group-title">Today's classes</span></div><div class="card list">${o.today.map(([t, sb, tc]) => `<div class="row" style="flex-wrap:nowrap"><span class="plan-time">${esc(t)}</span><span class="main"><span class="title">${esc(sb)}</span><span class="detail">${esc(tc || "")}</span></span></div>`).join("")}</div>
+      ${o.bus ? `<div class="group-head"><span class="group-title">Bus</span></div><div class="card list kv"><div class="row"><span class="k">Bus</span><span class="v">${esc(o.bus.number)}</span></div><div class="row"><span class="k">Stop</span><span class="v">${esc(o.bus.stop || "")} · about ${esc(o.bus.time)} am</span></div><div class="row"><span class="k">Driver</span><span class="v">${esc(o.bus.driver)} · ${esc(o.bus.phone)}</span></div></div>` : ""}
+      <div class="group-head"><span class="group-title">Notices &amp; homework</span></div><div class="card list">${o.notices.map((n) => `<div class="row"><span class="main"><span class="title" style="font-size:15px">${esc(n)}</span></span></div>`).join("") || `<div class="empty">None.</div>`}</div></div>`;
+  }
+  window.addEventListener("offline", () => { document.body.classList.add("is-offline"); banner({ app: "ScholarHelm JA", title: "You're offline", body: "Showing what's saved on this phone: today's timetable, notices and bus details." }); });
+  window.addEventListener("online", () => { document.body.classList.remove("is-offline"); banner({ app: "ScholarHelm JA", title: "Back online", body: "Everything is up to date again." }); });
+
+  // ---------- Codes and PINs: hidden until you tap the eye ----------
+  const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>';
+  const SECRET = 'input[name="code"], input[name="pin"], input[name="pin2"], input.pin-input';
+  function hideSecrets(root = document) {
+    root.querySelectorAll(SECRET).forEach((inp) => {
+      if (inp.dataset.eye) return; inp.dataset.eye = "1";
+      inp.type = "password"; inp.setAttribute("autocapitalize", "off"); inp.setAttribute("spellcheck", "false");
+      const wrap = document.createElement("span"); wrap.className = "secret-wrap";
+      inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "eye-btn"; btn.setAttribute("aria-label", "Show code"); btn.setAttribute("aria-pressed", "false"); btn.innerHTML = EYE;
+      btn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); const show = inp.type === "password"; inp.type = show ? "text" : "password";
+        btn.innerHTML = show ? EYE_OFF : EYE; btn.setAttribute("aria-pressed", String(show)); btn.setAttribute("aria-label", show ? "Hide code" : "Show code"); inp.focus({ preventScroll: true }); });
+      wrap.appendChild(btn);
+    });
+  }
+  // Watch for new boxes (every screen, sheet and panel), checking at most once per frame.
+  let secretJob = 0;
+  new MutationObserver(() => { if (!secretJob) secretJob = requestAnimationFrame(() => { secretJob = 0; hideSecrets(); }); }).observe(document.body, { childList: true, subtree: true });
+
+  // ---------- Settings ----------
+  // Who is signed in on this phone (name + what they are), for the avatar and Settings.
+  function whoAmI() {
+    if (!S.role || !signedIn(S.role)) return null;
+    if (S.role === "student") { const me = findStudent(S.stu.signedIn); return me && { name: me.name, sub: `Student · ${schoolById(me.schoolId).name}` }; }
+    if (S.role === "parent") { const p = S.parents.find((x) => x.id === S.auth.parent); return p && { name: S.guardian ? S.guardian.name : p.name, sub: `${S.guardian ? S.guardian.relation : "Parent"} of ${myKids().map((k) => first(k.name)).join(" & ") || "—"}` }; }
+    if (S.role === "teacher") return { name: S.auth.teacher, sub: `${S.staffTitle || "Teacher"} · Demo High School` };
+    if (S.role === "admin") { const a = myAdmin(); return a && { name: a.name, sub: `${a.title} · ${schoolById(a.schoolId).name}` }; }
+    if (S.role === "security") { const g = gateMe(); return g && { name: g.name, sub: `Gate Security · Demo High School` }; }
+    const b = bus(S.auth.driver); return b && { name: b.driver, sub: `Bus Driver · ${b.number}` };
+  }
+  const meInitials = (n) => n.replace(/^(Mr|Mrs|Ms|Miss|Dr)\.?\s+/, "").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const GEAR = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function parentSettings() {
+    const p = S.parents.find((x) => x.id === S.auth.parent), pr = prefsOf(p), gs = p.guardians || [], d = S.gDraft || {};
+    return `<div class="group">
+        <div class="group-head"><span class="group-title">How the school reaches you</span></div>
+        ${seg("chan", "", [["whatsapp", "WhatsApp"], ["sms", "SMS"], ["app", "App Only"]], channelOf(p))}
+        <p class="footnote">Absences, grades, fee reminders and meetings come ${channelOf(p) === "app" ? "only as notifications in this app" : `by ${CHANNEL[channelOf(p)]} to ${esc(p.phone)}, and in this app`}.</p>
+      </div>
+      <div class="group">
+        <div class="group-head"><span class="group-title">Notifications</span></div>
+        <div class="card list toggles">${PREFS.map(([k, l, dsc]) => `<label class="row"><span class="main"><span class="title">${l}</span><span class="detail">${dsc}</span></span><input type="checkbox" class="switch" data-pref="${k}" ${pr[k] !== false ? "checked" : ""}></label>`).join("")}</div>
+        <p class="footnote">Choose what you're told about. Important reports from teachers and emergencies always come through.</p>
+      </div>
+      <div class="group">
+        <div class="group-head"><span class="group-title">Guardians</span><span class="sub" style="font-size:13px">They get the same updates</span></div>
+        <div class="card list">
+          <div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(p.name)}</span><span class="detail">Main parent · ${esc(p.phone)}</span></span><span class="pill">Owner</span></div>
+          ${gs.map((g, i) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(g.name)}</span><span class="detail">${esc(g.relation)} · ${esc(g.phone)}</span></span>${g.verified ? `<span class="pill" style="background:var(--green-soft);color:var(--green-ink)">✓ Verified</span>` : `<span class="pill due soon">Waiting for school</span>`}${S.guardian ? "" : `<button class="btn gray small" data-g-del="${i}">Remove</button>`}</div>`).join("")}
+        </div>
+        ${S.guardian ? `<p class="footnote">Only ${esc(p.name)} can add or remove guardians.</p>` : `<form id="g-form" class="group" autocomplete="off" novalidate>
+          <div class="card list form-card">
+            <label class="frow"><span>Name</span><input name="name" placeholder="e.g. Joan Williams" value="${esc(d.name || "")}"></label>
+            <label class="frow"><span>Relationship</span><select name="relation">${["Father", "Mother", "Grandmother", "Grandfather", "Aunt", "Uncle", "Older sibling", "Guardian"].map((x) => `<option ${d.relation === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+            <label class="frow"><span>Phone</span><input name="phone" type="tel" inputmode="tel" placeholder="876-555-0000" value="${esc(d.phone || "")}"></label>
+          </div>
+          <div class="form-error" id="g-error" role="alert"></div>
+          <button class="btn tinted big" type="submit">Add Guardian</button>
+          <p class="footnote">They can sign in with their own phone number and see the same children, bus and school updates.</p></form>`}
+      </div>`;
+  }
+  views.settings = () => {
+    const me = whoAmI(), a = ACCENTS.find((x) => x[0] === look.accent) || ACCENTS[0];
+    const opt = (k, l) => `<button class="look-opt" data-look="${k}" role="radio" aria-checked="${look.mode === k}"><span class="look-mini m-${k}"><i></i><i></i><i></i><i></i></span><b>${l}</b><span class="radio">${TICK}</span></button>`;
+    const sw = ([k, l, c]) => `<button class="swatch${k === "jamaica" ? " jm" : ""}" style="--c:${c}" data-accent="${k}" role="radio" aria-checked="${look.accent === k}" aria-label="${l}"></button>`;
+    const sysTheme = darkMQ.matches ? "Dark" : "Light";
+    return `
+      <div class="thread-head"><button class="back" data-set-back="1">${I.chev}Back</button></div>
+      <div class="largetitle"><h1>Settings</h1></div>
+      ${me ? `<div class="card set-me"><span class="set-av">${esc(meInitials(me.name))}</span><span><b>${esc(me.name)}</b><span>${esc(me.sub)}</span></span></div>` : ""}
+      <div class="group">
+        <div class="group-head"><span class="group-title">Appearance</span></div>
+        <div class="card"><div class="look-grid" role="radiogroup" aria-label="Appearance">${opt("light", "Light")}${opt("dark", "Dark")}${opt("auto", "Automatic")}</div></div>
+        <p class="footnote">${look.mode === "auto" ? `Automatic matches your phone's setting. Your phone is in ${sysTheme} mode right now, and ScholarHelm JA switches when your phone does.` : `Always ${look.mode === "dark" ? "Dark" : "Light"}, whatever your phone is set to. Choose Automatic to match your phone.`}</p>
+      </div>
+      <div class="group">
+        <div class="group-head"><span class="group-title">Accent Colour</span></div>
+        <div class="card"><div class="swatches" role="radiogroup" aria-label="Accent colour">${ACCENTS.map(sw).join("")}</div><div class="acc-name">${esc(a[1])}${a[0] === "jamaica" ? " · black, green and gold" : ""}</div></div>
+      </div>
+      <div class="group">
+        <div class="group-head"><span class="group-title">Display &amp; Motion</span></div>
+        <div class="card list toggles">
+          <label class="row"><span class="lbl"><span class="ico" style="background:var(--indigo)">${I.speaker}</span><span class="main"><span class="title">Reduce Motion</span><span class="detail">${look.motion === "auto" ? `Following your phone (${motionMQ.matches ? "On" : "Off"})` : "Set here"}</span></span></span><input type="checkbox" class="switch" data-motion-sw="1" ${reduced ? "checked" : ""}></label>
+          <label class="row"><span class="lbl"><span class="ico" style="background:var(--label2)"><b style="font-size:15px">B</b></span><span class="main"><span class="title">Bold Text</span><span class="detail">Easier to read in the sun</span></span></span><input type="checkbox" class="switch" data-bold-sw="1" ${look.bold ? "checked" : ""}></label>
+          ${look.motion !== "auto" ? `<button class="row tap" data-motion-auto="1" style="color:var(--tint);font-weight:500">Match My Phone Again</button>` : ""}
+        </div>
+      </div>
+      ${S.role === "parent" && signedIn("parent") ? parentSettings() : ""}
+      ${bioaSettings()}
+      ${S.role && signedIn(S.role) ? `<div class="card list"><button class="row tap" data-tool="security"><span class="lbl"><span class="ico" style="background:var(--green)">${I.shield}</span><span class="main"><span class="title">Security &amp; Privacy</span><span class="detail">${S.role === "admin" ? "Staff access, activity log, privacy and the Data Protection Act" : "Devices, two-step verification, your privacy rights"}</span></span></span>${I.chev}</button></div>` : ""}
+      ${easySettings()}
+      ${MINE ? `<div class="group"><div class="group-head"><span class="group-title">Your demo details</span></div>
+        <div class="card list"><div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(MINE.name)}</span><span class="detail">${esc(MINE.phone)} · ${esc(MINE.email)} · used as ${esc((MINE.roles || []).map((r) => ROLES[r].name).join(", "))}</span></span></div>
+        <button class="row tap danger" data-mine-forget="1">Remove My Details from This Phone</button></div></div>` : ""}
+      <div class="group">
+        <div class="group-head"><span class="group-title">Data</span></div>
+        <div class="card list toggles">
+          <label class="row"><span class="lbl"><span class="ico" style="background:var(--gray, #8e8e93)">${I.away || I.doc}</span><span class="main"><span class="title">Try it with no signal</span><span class="detail">Everything you do is kept on this phone and sent when there's signal again. Turn on to see it work.</span></span></span><input type="checkbox" class="switch" data-nosignal="1" ${S.noSignal ? "checked" : ""}></label>
+          <label class="row"><span class="lbl"><span class="ico" style="background:var(--green)">${I.down || I.doc}</span><span class="main"><span class="title">Low-data mode</span><span class="detail">Map and photos load only when you tap them. Fewer animations.</span></span></span><input type="checkbox" class="switch" data-lowdata="1" ${look.lowData ? "checked" : ""}></label>
+          ${(S.role === "student" || S.role === "parent") && signedIn(S.role) ? `<button class="row tap" data-offline-view="1"><span class="main"><span class="title">Saved for offline use</span><span class="detail">${(() => { const o = loadOffline(); return o ? `Today's timetable, ${plural(o.notices.length, "notice")}${o.bus ? ", bus details" : ""} · saved ${fmtTime(new Date(o.at))}` : "Nothing saved yet"; })()}</span></span>${I.chev}</button>` : ""}
+        </div>
+        <p class="footnote">With no connection, the app still opens with today's timetable, notices and your bus details.</p>
+      </div>
+      ${me ? `<div class="card list"><button class="row tap danger" id="sign-out">Sign Out</button></div>` : ""}
+      <p class="footnote">Saved on this phone. Each person's phone keeps its own look.</p>
+      <p class="brand-foot">ScholarHelm JA · Learn · Track · Achieve<br><span>Powered by Steven Scale Solutions &amp; SynFurnTech</span></p>`;
+  };
+
+  // ---------- Role versions ----------
+  function enterRole(role, quiet) {
+    S.role = role;
+    try { if (!ROLE_LOCK) localStorage.setItem("sc-role", role); } catch (_) { /* remembering is optional */ }
+    if (role === "student" && !S.stu.signedIn) { S.stu.view = "list"; S.tab = "students"; }
+    if (role === "parent") focusKid(curKid());
+    S.device = role === "driver" ? "driver" : "parent";
+    if (role === "driver" && S.auth.driver) S.driverBus = S.auth.driver;
+    S.tab = tabsFor()[0][0];
+    if (!quiet) { render(); window.scrollTo(0, 0); }
+  }
+  views.role = () => S.onboard ? onboardView() : S.authEmail ? emailView(`<div class="thread-head"><button class="back" data-email-cancel="1">${I.chev}Back</button></div>`) : `
+    <div class="auth">${authHero("ScholarHelm JA", "Learn · Track · Achieve").replace("<!--bio-->", "")}</div>
+    ${bioaWelcome()}
+    <div class="group"><div class="group-head"><span class="group-title">Who are you?</span></div>
+    <div class="role-grid">${Object.entries(ROLES).map(([k, r]) => `<button class="role-card${S.lastRole === k ? " last" : ""}" data-role="${k}"><span class="role-ico">${r.icon}</span><b>${esc(r.name)}</b><span>${esc(r.blurb)}</span>${S.lastRole === k ? `<span class="pill b">Last used</span>` : ""}</button>`).join("")}</div>
+    <p class="footnote">Pick once. This phone remembers your role and opens straight to your sign-in next time.</p></div>
+    <div class="or"><span>or sign in straight away</span></div>
+    <div class="auth">
+      <form id="any-form" class="card pad signin-box" autocomplete="off" novalidate>
+        <b>Sign In</b>
+        <label class="field"><span class="field-label">Your phone number</span><input class="big-input" name="phone" type="tel" inputmode="tel" placeholder="876-555-0000" autocomplete="tel"></label>
+        <div class="form-error" id="any-error" role="alert"></div>
+        <button class="btn filled big" type="submit">Text Me a Code</button>
+        <span class="sub">Parents, guardians and bus drivers: the number the school has for you. Students: <button type="button" class="link-btn" data-any-student="1" style="padding:0">sign in with your school ID</button>.</span>
+      </form>
+      <div class="or"><span>or</span></div>
+      ${ssoButtons().replace('<div class="or"><span>or</span></div>', "")}
+      <div class="form-error" id="auth-error" role="alert"></div>
+      ${mineBtn("any")}
+      <div class="hint">Apple, Google or Email takes you straight to your own version: the school has linked your account as a parent, student, teacher, driver or admin. Demo: try <code>876-555-0101</code> (a parent).</div>
+    </div>
+    <p class="footnote">Each version has its own sign-in, so a student can't open the parent, teacher or driver version.</p>
+    <p class="brand-foot">A Smarter School Journey for Jamaica<br><span>Powered by Steven Scale Solutions &amp; SynFurnTech</span></p>`;
+  // Demo only: pick which family or student you are.
+  function whoPicker() {
+    if (S.role === "student") return "";
+    return kidSwitch();
+  }
+  const SBA_STATUS = { not_started: ["Not started", "r"], in_progress: ["In progress", "o"], submitted: ["Handed in", "g"] };
+  function sbaRow(c, k) {
+    const [label, tone] = SBA_STATUS[S.progress[c.id + "|" + k.id] || "not_started"], d = daysUntil(c.due);
+    return `<div class="row sba-row"><div class="main"><span class="title" style="font-weight:600">${esc(c.subject)}</span><span class="detail">${esc(c.title)} · <span class="due ${dueClass(d)}">${dueLabel(d)}</span></span></div><span class="pill ${tone}">${label}</span></div>`;
+  }
+  // Lunch (PATH programme) at any school, primary or high: Demo High's office marks it in
+  // the app; other schools' kitchen systems record it when the child collects at lunchtime.
+  function lunchOf(k) {
+    if (!k.path) return null;
+    if (S.lunch[k.id]) return { done: true, text: `Collected at ${fmtTime(S.lunch[k.id])}.` };
+    if (S.lunchAlerted[k.id]) return { done: false, text: "Not collected. The school has been told." };
+    const d = new Date(), n = d.getHours() * 60 + d.getMinutes(), day = d.getDay() >= 1 && d.getDay() <= 5;
+    if (k.schoolId !== "dhs" && day && n >= 12 * 60 + 35) { const m = 12 * 60 + 22 + Math.floor(rnd(k.id + todayISO()) * 12); return { done: true, text: `Collected at ${hhmm(m)} (recorded by the school kitchen).` }; }
+    return { done: false, text: day && n < 12 * 60 + 20 ? "Lunch is at 12:20." : "Not collected yet." };
+  }
+  function attendanceOf(k) {
+    const a = S.attendance[k.id], t = getClass(k.classId).teacher || "the class teacher";
+    if (k.schoolId !== "dhs" && !a) return ["Not on ScholarHelm JA yet", "", `${schoolById(k.schoolId).name} hasn't switched on the daily register yet.`];
+    if (!a) return ["Not taken yet", "", "The register for today hasn't been taken yet."];
+    return { present: ["Present", "g", `Marked present by ${t}.`], late: ["Late", "o", `Marked late by ${t}.`], absent: ["Absent", "r", `Marked absent by ${t}. Call the school if this is a mistake.`] }[a];
+  }
+  function busOf(k) {
+    const b = k.busId && buses.find((x) => x.id === k.busId), bd = S.boarding[k.id];
+    if (!b) return "Doesn't take the school bus.";
+    if (!bd) return `${b.number} (${b.short}) · not on the bus yet.`;
+    if (bd.type === "on") return `On ${b.number} since ${fmtTime(bd.at)}.`;
+    return bd.place === "school" ? `Arrived at school on ${b.number} at ${fmtTime(bd.at)}.` : `Got off ${b.number} at ${fmtTime(bd.at)}.`;
+  }
+  function childCard(k) {
+    const [att, tone, note] = attendanceOf(k), sbas = S.sbas.filter((c) => c.classId === k.classId).sort((a, c) => a.due.localeCompare(c.due));
+    return `<section class="group">
+      <div class="card kid-card">
+        <div class="kid-head"><span class="avatar" style="--av:${avColor(k.name)}">${esc(initials(k.name))}</span><div><b>${esc(k.name)}</b><span>${esc(schoolById(k.schoolId).name)} · ${esc(parishName(schoolById(k.schoolId).parish))} · Class ${esc(cname(k.classId))}</span></div>
+          ${S.role === "parent" ? `<button class="btn gray small" data-pk-remove="${k.id}" style="margin-left:auto">Remove</button>` : ""}</div>
+        <div class="kid-line"><span class="k">Today</span><span class="pill ${tone}">${att}</span><span class="d">${note}</span></div>
+        ${k.schoolId === "dhs" ? `<div class="kid-line"><span class="k">Classes</span><div class="d lessons">${timetable(k.classId).map((l) => {
+          const st = lessonAtt(k, l), [lab, tone] = st ? { present: ["Present", "g"], late: ["Late", "o"], absent: ["Absent", "r"] }[st] : ["Not marked yet", ""];
+          const by = S.lessonBy[k.classId + "|" + l.period];
+          return `<div class="lesson"><span class="t">${l.time}</span><span class="s">${esc(l.sub)}<small>${esc(l.teacher)}${st && by && by !== l.teacher ? ` · marked by ${esc(by)}` : ""}</small></span><span class="pill ${tone}">${lab}</span></div>`;
+        }).join("")}</div></div>` : ""}
+        ${k.busId ? `<div class="kid-line"><span class="k">Bus</span><span class="d">${busOf(k)}${S.role === "parent" ? ` <button class="link-btn" data-kid-track="${k.id}">Track bus</button>` : ""}</span></div>` : ""}
+        ${k.path ? `<div class="kid-line"><span class="k">Lunch</span><span class="pill ${lunchOf(k).done ? "g" : ""}">${lunchOf(k).done ? "Collected" : "Not yet"}</span><span class="d">${lunchOf(k).text}</span></div>` : ""}
+      </div>
+      <div class="group-head"><span class="group-title">${esc(first(k.name))}'s SBAs</span></div>
+      <div class="card list">${sbas.length ? sbas.map((c) => sbaRow(c, k)).join("") : `<div class="empty">No SBAs set for this class yet.</div>`}</div>
+    </section>`;
+  }
+  views.child = () => {
+    if (S.pk.step) return addKidView();
+    const kids = myKids();
+    if (!kids.length) {
+      return `<div class="largetitle"><h1>Welcome</h1><p>Add your child to see their bus, attendance, SBAs and school. More than one? Add each of them, even if they go to different schools.</p></div>
+        ${pkIdCard()}
+        <div class="stu-actions"><button class="btn tinted big" data-pk="parish">Find by School Instead</button></div>
+        <div class="hint">Children registered with your phone number are added when you sign in. Add any others here.</div>`;
+    }
+    return `<div class="largetitle"><h1>My Children</h1><p>${fmtDate(todayISO(), true)}. What each school has recorded today, updated as teachers mark it.</p></div>
+      ${kids.map(childCard).join("")}
+      ${pkIdCard()}
+      <div class="stu-actions"><button class="btn gray big" data-pk="parish">Find by School Instead</button></div>`;
+  };
+  // Adding a child by their student ID: their details come up straight away, but only for a
+  // child the school has registered with this parent's phone number (children's records stay private).
+  function pkIdCard() {
+    const me = S.parents.find((x) => x.id === S.auth.parent), mine = me ? everyone().filter((k) => { const p = parentOf(k); return p && p.phone === me.phone && !(S.myKids || []).includes(k.id); }) : [];
+    return `<form id="pkid-form" class="card pad pkid" autocomplete="off" novalidate><b>Add with your child's student ID</b><span class="sub">It's on their school ID card or report card.</span>
+      <div class="ask-row"><input class="ios" name="no" placeholder="e.g. STA-001-26-0001-1" autocapitalize="characters" value="${esc((S.pkId || {}).no || "")}"><button class="btn filled small" type="submit">Look Up</button></div>
+      <div id="pkid-out">${pkIdResult()}</div>
+      ${mine.length ? `<div class="hint" style="margin:0">Demo: try <code>${esc(mine[0].no)}</code> (${esc(mine[0].name)}).</div>` : ""}</form>`;
+  }
+  function pkIdResult() {
+    const r = S.pkId; if (!r) return ""; if (r.err) return `<div class="form-error" role="alert" style="display:block">${esc(r.err)}</div>`;
+    const k = findStudent(r.id), sc = schoolById(k.schoolId), a = S.attendance[k.id], [al, ac] = a === "absent" ? ["Absent today", "r"] : a === "late" ? ["Late today", "o"] : a ? ["Present today", "g"] : ["Not marked yet today", ""];
+    const imp = S.reports.filter((x) => x.kidId === k.id || x.kid === k.id || x.studentId === k.id).length, tips = smartTips(k).slice(0, 3), b = k.busId && bus(k.busId);
+    return `<div class="pkid-kid"><div class="kid-top"><span class="avatar" style="--av:${avColor(k.name)}">${esc(initials(k.name))}</span><span class="main"><b>${esc(k.name)}</b><span>${esc(sc.name)} · ${esc(cname(k.classId))} · ${esc(k.no)}</span></span></div>
+      <div class="kid-rows"><span><i class="dot ${ac}"></i>${al}</span>${b ? `<span><i class="dot"></i>${esc(b.number)} · ${esc(b.short || b.name)}</span>` : ""}${imp ? `<span><i class="dot r"></i>${plural(imp, "important report")} from teachers</span>` : ""}
+        ${tips.map((t) => `<span><i class="dot ${t.icon === "r" ? "r" : t.icon === "o" ? "o" : ""}"></i>${esc(t.title)}</span>`).join("")}</div>
+      <button class="btn filled big" type="button" data-pk-add="${k.id}">Add ${esc(first(k.name))}</button></div>`;
+  }
+  function pkIdLookup(no) {
+    const me = S.parents.find((x) => x.id === S.auth.parent), k = everyone().find((x) => normNo(x.no) === normNo(no));
+    S.pkId = { no };
+    if (!validNo(no) || !k) S.pkId.err = "We can't find that student ID. Check the number on the ID card or report card.";
+    else if ((S.myKids || []).includes(k.id)) S.pkId.err = `${first(k.name)} is already on your account.`;
+    else { const p = parentOf(k); if (!me || !p || p.phone !== me.phone) S.pkId.err = "That student is registered with a different parent's phone number, so their details stay private. Ask the school office to add your number."; else S.pkId.id = k.id; }
+    const out = $("#pkid-out"); if (out) out.innerHTML = pkIdResult();
+  }
+  // Adding a child: parish, then school, then find them on that school's register.
+  function addKidView() {
+    const pk = S.pk, back = (to, label) => `<div class="thread-head"><button class="back" data-pk="${to}">${I.chev}${esc(label)}</button></div>`;
+    if (pk.step === "parish") return `${back("cancel", myKids().length ? "My Children" : "Back")}
+      <div class="largetitle">${steps(1)}<h1>Which parish is the school in?</h1><p>Choose once and we'll remember it. Then pick your child's school.</p></div>
+      ${locAsk("pk")}
+      <div class="card list pick">${PARISHES.map((pa) => `<button class="row tap" data-pk-parish="${pa.code}"><span class="lbl"><span class="parish-badge" style="background:${parishColor(pa.code)}">${pa.code}</span><span class="main"><span class="title">${esc(pa.name)}</span><span class="detail">${SCHOOLS.filter((x) => !x.dupOf && x.parish === pa.code).length} schools</span></span></span>${I.chev}</button>`).join("")}</div>`;
+    if (pk.step === "school") return `${back("cancel", myKids().length ? "My Children" : "Back")}
+      <div class="largetitle">${steps(2)}<h1>Which school does your child go to?</h1><p>Schools in ${esc(parishName(pk.parish))}.</p></div>
+      ${LOC.parish === pk.parish ? locLine(`data-pk="parish" data-manual="1"`) : `<div class="loc-line">${I.locate}<span>Parish: <b>${esc(parishName(pk.parish))}</b></span><button type="button" class="link-btn" data-pk="parish" data-manual="1">Change</button></div>`}
+      <input class="search" id="pk-q" type="search" placeholder="Search schools" value="${esc(pk.q)}" autocomplete="off" aria-label="Search schools">
+      <div class="card list pick" id="pk-list">${pkSchoolRows()}</div>`;
+    return `${back("school", "Schools")}
+      <div class="largetitle">${steps(3)}<h1>Find your child</h1><p>Students registered at ${esc(schoolById(pk.schoolId).name)}. Search by name or student ID.</p></div>
+      <input class="search" id="pk-q" type="search" placeholder="Name or student ID" value="${esc(pk.q)}" autocomplete="off" aria-label="Search students">
+      <div class="card list pick" id="pk-list">${pkKidRows()}</div>
+      <p class="footnote">You can only add children registered with your phone number. Not listed? Your child registers in the Student app (or the school office does it) with your number.</p>`;
+  }
+  function pkSchoolRows() {
+    const q = S.pk.q.trim().toLowerCase(), reg = (sc) => everyone().filter((k) => k.schoolId === sc.id).length;
+    const list = SCHOOLS.filter((x) => !x.dupOf && x.parish === S.pk.parish && (!q || x.name.toLowerCase().includes(q))).sort((a, c) => reg(c) - reg(a) || a.name.localeCompare(c.name));
+    return list.length ? list.slice(0, 120).map((sc) => `<button class="row tap" data-pk-school="${sc.id}"><span class="main"><span class="title">${esc(sc.name)}</span><span class="detail">${esc(TYPE_LABEL[sc.type] || "School")}${reg(sc) ? ` · ${plural(reg(sc), "student")} registered` : ""}</span></span>${I.chev}</button>`).join("")
+      : `<div class="empty">No school matches “${esc(S.pk.q)}”.</div>`;
+  }
+  function pkKidRows() {
+    const q = S.pk.q.trim().toLowerCase(), qn = normNo(q);
+    const list = everyone().filter((k) => k.schoolId === S.pk.schoolId && (!q || k.name.toLowerCase().includes(q) || (qn && normNo(k.no).includes(qn))));
+    return list.length ? list.map((k) => { const added = (S.myKids || []).includes(k.id); return `<button class="row tap" data-pk-add="${k.id}" ${added ? "disabled" : ""}><span class="avatar" style="--av:${avColor(k.name)};width:36px;height:36px;font-size:14px">${esc(initials(k.name))}</span><span class="main"><span class="title">${esc(k.name)}</span><span class="detail">${esc(k.no)} · Class ${esc(cname(k.classId))}</span></span>${added ? `<span class="pill g">Added</span>` : I.chev}</button>`; }).join("")
+      : `<div class="empty">${q ? `No student matches “${esc(S.pk.q)}”.` : "No students are registered at this school yet."}</div>`;
+  }
+  // ---------- Timetable: the school day as a graph ----------
+  const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+  const mins = (t) => { let [h, m] = t.split(":").map(Number); if (h < 7) h += 12; return h * 60 + m; }; // "1:00" is 1 p.m.
+  const hhmm = (n) => `${((Math.floor(n / 60) + 11) % 12) + 1}:${String(n % 60).padStart(2, "0")}`;
+  const SUBJECT_COLORS = { "English A": "#5856d6", Mathematics: "#007aff", "Information Technology": "#32ade6", "Principles of Business": "#ff9500", "Integrated Science": "#34c759", "Social Studies": "#af52de", Spanish: "#ff2d55", "Physical Education": "#d4a500" };
+  // Every block of the day for one class: devotion, the 8 lessons, break, lunch and dismissal.
+  function daySlots(classId, wd) {
+    const t = timetable(classId, wd), L = (i) => ({ kind: t[i].cancelled ? "free" : "lesson", label: `Cancelled (was ${t[i].was})`, ...t[i], room: roomFor(t[i].sub, getClass(classId).name), start: mins(t[i].time), end: mins(t[i].end) });
+    const dm = mins(S.ttDismiss[`${classId}|${wd}`] || "3:25"); // the form teacher can set an early dismissal for the class
+    const day = [{ kind: "devotion", label: "Devotion & register", start: mins("7:45"), end: mins("8:00") }, L(0), L(1), L(2),
+      { kind: "break", label: "Break", start: mins("10:25"), end: mins("10:45") }, L(3), L(4),
+      { kind: "lunch", label: "Lunch", start: mins("12:20"), end: mins("1:00") }, L(5), L(6), L(7)].filter((x) => x.start < dm).map((x) => (x.end > dm ? { ...x, end: dm } : x));
+    if (dm < mins("3:25")) day.push({ kind: "early", label: `Early dismissal at ${hhmm(dm)} · no more classes`, start: dm, end: mins("3:25") });
+    return [...day, { kind: "dismiss", label: "Dismissal", start: dm, end: dm }];
+  }
+  function nowCard(slots, live) {
+    if (!live) return `<div class="card pad tt-now"><b>${isSchoolDay() ? "Another day's timetable" : "No school today"}</b><span>${isSchoolDay() ? "Tap Today to see what's on now." : "Monday's classes are shown below. School starts at 7:45."}</span></div>`;
+    const d = new Date(), n = d.getHours() * 60 + d.getMinutes();
+    const live2 = slots.filter((x) => x.kind !== "early"), cur = live2.find((x) => x.start <= n && n < x.end), next = live2.find((x) => x.start > n);
+    const what = (x) => x.kind === "lesson" ? `${esc(x.sub)}${x.cls ? ` with ${esc(x.cls.name)}` : ` with ${esc(x.teacher)}`}` : esc(x.label);
+    if (n < slots[0].start) return `<div class="card pad tt-now"><b>School starts at 7:45</b><span>First: ${what(slots[1])} at ${hhmm(slots[1].start)}.</span></div>`;
+    if (n >= slots[slots.length - 1].start) return `<div class="card pad tt-now done"><b>School's out</b><span>Dismissed at ${hhmm(slots[slots.length - 1].start)}. ${DAYS[(todayWd() + 1) % 5]} starts at 7:45.</span></div>`;
+    return `<div class="card pad tt-now tt-live"><span class="tt-dot"></span><div><b>Now: ${cur ? what(cur) : "Between classes"}</b><span>${cur ? `Until ${hhmm(cur.end)}. ` : ""}${next ? `Next: ${what(next)} at ${hhmm(next.start)}${next.start - n <= 60 ? ` (in ${next.start - n} min)` : ""}.` : ""}</span></div></div>`;
+  }
+  function ttGraph(slots, live, who) {
+    const S0 = mins("7:30"), S1 = mins("3:45"), PX = 1.55, y = (m) => ((m - S0) * PX).toFixed(1);
+    const hours = []; for (let h = 8; h <= 15; h++) hours.push(h * 60);
+    const d = new Date(), n = d.getHours() * 60 + d.getMinutes();
+    return `<div class="tt" style="height:${((S1 - S0) * PX).toFixed(0)}px">
+      ${hours.map((h) => `<div class="tt-hour" style="top:${y(h)}px"><span>${hhmm(h).replace(":00", "")} ${h < 720 ? "am" : "pm"}</span></div>`).join("")}
+      ${slots.map((sl) => {
+        if (sl.kind === "dismiss") return `<div class="tt-dismiss" style="top:${y(sl.start)}px">${sl.start < mins("3:25") ? "" : `<span>Dismissal · ${hhmm(sl.start)}</span>`}</div>`;
+        const h = (sl.end - sl.start) * PX, now = live && sl.start <= n && n < sl.end;
+        const col = sl.kind === "lesson" ? SUBJECT_COLORS[sl.sub] || "#8e8e93" : "";
+        const att = who && sl.kind === "lesson" && live ? lessonAtt(who, sl) : null;
+        const title = sl.kind === "lesson" ? esc(sl.sub) : esc(sl.label);
+        const sub = sl.kind === "lesson" ? (sl.cls ? `Class ${esc(sl.cls.name)} · Period ${sl.period}` : `${esc(sl.teacher)} · ${esc(sl.room || "")} · Period ${sl.period}`) : "";
+        return `<div class="tt-block ${sl.kind} ${now ? "now" : ""} ${h < 30 ? "thin" : ""}" style="top:${y(sl.start)}px;height:${h.toFixed(1)}px;${col ? `--c:${col}` : ""}">
+          <div class="tt-txt"><b>${title}</b>${sub ? `<span>${sub}</span>` : ""}</div>
+          <span class="tt-time">${hhmm(sl.start)}–${hhmm(sl.end)}</span>
+          ${att && att !== "present" ? `<span class="pill ${att === "late" ? "o" : "r"}">${att === "late" ? "Late" : "Absent"}</span>` : now ? `<span class="pill b">Now</span>` : sl.changed ? `<span class="pill o" title="Changed by ${esc(sl.by || "a teacher")}">Changed</span>` : ""}
+        </div>`;
+      }).join("")}
+      ${live && n >= S0 && n <= S1 ? `<div class="tt-nowline" style="top:${y(n)}px"><span>${hhmm(n)}</span></div>` : ""}
+    </div>`;
+  }
+  // Only teachers can change the timetable: a period's subject, cancel a lesson, or dismiss early.
+  function ttEditor(classId, wd) {
+    const raw = timetable(classId, wd, true), cur = timetable(classId, wd), dis = S.ttDismiss[`${classId}|${wd}`] || "3:25";
+    return `<section class="group"><div class="group-head"><span class="group-title">Change ${DAYS[wd]} · ${esc(cname(classId))}</span><button class="btn gray small" id="tt-reset" data-class="${classId}" data-wd="${wd}">Reset Day</button></div>
+      <div class="card list tt-edit">${cur.map((l, i) => `<label class="row"><span class="main"><span class="title">Period ${l.period} · ${l.time}</span><span class="detail">${l.changed ? `Normally ${esc(raw[i].sub)}` : esc(raw[i].teacher)}</span></span>
+        <select class="ios" data-tt-edit="${classId}|${wd}|${l.period}" aria-label="Period ${l.period} subject">${[...SUBJECTS.map((x) => x[0]), "Cancelled"].map((sb) => `<option ${sb === l.sub ? "selected" : ""}>${esc(sb)}</option>`).join("")}</select></label>`).join("")}
+        <label class="row"><span class="main"><span class="title">Dismissal</span><span class="detail">${esc(cname(classId))}, ${DAYS[wd]}</span></span>
+        <select class="ios" data-tt-dismiss="${classId}|${wd}" aria-label="Dismissal time">${["12:00", "12:20", "1:45", "2:35", "3:25"].map((t) => `<option value="${t}" ${t === dis ? "selected" : ""}>${t === "3:25" ? "3:25 (normal)" : `${t} (early)`}</option>`).join("")}</select></label>
+      </div>
+      <p class="footnote">You're the form teacher of ${esc(cname(classId))}, so only you can change this timetable. Students and parents see changes straight away, marked “Changed”.</p></section>`;
+  }
+  function changesNote(slots) {
+    const ch = slots.filter((x) => x.changed), early = slots.find((x) => x.kind === "early");
+    if (!ch.length && !early) return "";
+    return `<div class="hint">${early ? `Early dismissal today at ${hhmm(early.start)}. ` : ""}${ch.map((x) => `Period ${x.period}: ${x.cancelled ? `${esc(x.was)} cancelled` : `${esc(x.sub)} instead of ${esc(x.was)}`}${x.by ? ` (changed by ${esc(x.by)}${x.note ? `: ${esc(x.note)}` : ""})` : ""}.`).join(" ")}</div>`;
+  }
+  views.timetable = () => {
+    const modes = S.role === "parent" ? [["cal", "Calendar"], ["day", "Timetable"]] : [["day", "Timetable"], ["cal", "Calendar"]];
+    const mode = modes.some((m) => m[0] === S.ttMode) ? S.ttMode : modes[0][0], modeSeg = seg("ttmode", "", modes, mode, "lg");
+    if (mode === "plan") { const me = findStudent(S.me);
+      return `<div class="largetitle"><h1>Planner</h1><p>Today's classes, homework, SBAs and exams in one place.</p></div>${modeSeg}${me && me.schoolId === "dhs" ? plannerView(me) : `<div class="hint">Your school hasn't put its timetable on ScholarHelm JA yet.</div>`}<div class="tab-space"></div>`; }
+    if (mode === "cal") { const people = myPeople();
+      return `<div class="largetitle"><h1>Calendar</h1><p>Upcoming exams, meetings, events, holidays and deadlines${S.role === "parent" ? (myKids().length > 1 ? " for all your children" : ` for ${esc(first((myKids()[0] || { name: "your child" }).name))}`) : ""}.</p></div>${modeSeg}${calendarView(people)}<div class="tab-space"></div>`; }
+    return timetableDay(modeSeg);
+  };
+  function timetableDay(modeSeg) {
+    const wd = S.ttDay ?? todayWd(), live = isSchoolDay() && wd === todayWd();
+    const daySeg = seg("ttday", "", DAYS.map((d, i) => [String(i), (isSchoolDay() && i === todayWd() ? "Today" : d.slice(0, 3))]), String(wd), "lg");
+    let who = null, slots, head, pick = "";
+    if (S.role === "teacher") {
+      const [sub, name, form] = meTeacher(), view = S.ttClass || form.id, vc = getClass(view);
+      pick = `<div class="tt-pick">${seg("ttgrade", "", FORM_GRADES.map((g) => [String(g), g === 12 ? "L6" : g === 13 ? "U6" : String(g)]), String(vc.grade), "lg")}
+        ${seg("ttclass", "", FORM_LETTERS.map((L) => [classes.find((c) => c.schoolId === "dhs" && c.name === `${vc.grade}${L}`).id, L]), view, "lg")}
+        ${view !== form.id ? `<button class="btn tinted small" data-tt-mine="${form.id}">Back to My Class (${esc(form.name)})</button>` : ""}</div>`;
+      slots = daySlots(view, wd);
+      head = `${gradeShort(vc.grade)} · Class ${esc(vc.name)} · Form teacher ${esc(vc.teacher)}${view === form.id ? " (you)" : ""}`;
+    } else {
+      who = S.role === "student" ? findStudent(S.me) : curKid();
+      if (S.role === "parent") pick = kidSwitch();
+      if (!who || who.schoolId !== "dhs") {
+        const sch = who ? schoolById(who.schoolId).name : "The school";
+        return `<div class="largetitle"><h1>Timetable</h1><p>The school day as a timeline.</p></div>${modeSeg}${pick}<div class="hint">${esc(sch)} hasn't put its timetable on ScholarHelm JA yet.</div>`;
+      }
+      slots = daySlots(who.classId, wd);
+      head = `${S.role === "student" ? "My classes" : `${esc(first(who.name))}'s classes`} · ${esc(cname(who.classId))}`;
+    }
+    return `<div class="largetitle"><h1>Timetable</h1><p>${DAYS[wd]}${live ? " (today)" : ""}. ${head}. Changes each day to match the classes on the timetable, with break, lunch and dismissal.</p></div>
+      ${modeSeg}${pick}${daySeg}${nowCard(slots, live)}${ttGraph(slots, live, who)}
+      ${changesNote(slots)}${S.role === "teacher" ? ttRequestCard(S.ttClass || meTeacher()[2].id, wd) : ""}
+      <p class="footnote">The red line is the time now. Classes marked Late or Absent today show on their block.</p><div class="tab-space"></div>`;
+  }
+  // Keep "now" up to date while the timetable is open.
+  setInterval(() => { if (S.tab === "timetable" && !document.hidden) rerenderKeepScroll(); }, 60000);
+  // ---------- Gradebook: each teacher enters marks for the subject they teach ----------
+  function gradebookBody() {
+    const [sub, name] = meTeacher(), cls = activeClasses(), cid = cls.some((c) => c.id === S.gbClass) ? S.gbClass : cls[0].id;
+    const studs = S.students.filter((x) => x.classId === cid), marks = studs.map((x) => marksOf(x).find((m) => m.sub === sub).term);
+    const avg = Math.round(avgOf(marks, (x) => x)), groups = ["A", "B", "C", "D", "F"].map((L) => [L, marks.filter((m) => letter(m)[0] === L).length]);
+    return `<div class="card pad gb-head"><div><b>${esc(sub)}</b><span>${esc(name)} · only you can change ${esc(sub)} marks</span></div><div class="gb-avg"><b>${avg}%</b><span class="grade ${gcls(avg)}">${letter(avg)}</span><small>class average</small></div></div>
+      ${seg("gbclass", "", cls.map((c) => [c.id, c.name]), cid, "lg")}
+      <div class="gb-dist">${groups.map(([L, n]) => `<div><span class="grade g-${L}">${L}</span><b>${n}</b></div>`).join("")}</div>
+      <div class="card list gb-list">${studs.map((x) => { const m = marksOf(x).find((y) => y.sub === sub); return `
+        <div class="row"><div class="main"><span class="title">${esc(x.name)}</span><span class="detail">${m.by ? `Entered by ${esc(m.by)}` : "Term 1 mark"}</span></div>
+          <input class="gb-in" type="number" inputmode="numeric" min="0" max="100" value="${m.term}" data-gb="${x.id}|${esc(sub)}" aria-label="${esc(x.name)} ${esc(sub)} mark">
+          <span class="grade ${gcls(m.term)}" data-gb-grade="${x.id}">${letter(m.term)}</span></div>`; }).join("")}</div>
+      <p class="footnote">Type a mark out of 100. The grade (A+ to F−) updates as you type, and students and parents see it in their Grades straight away.</p>`;
+  }
+  views.gradebook = () => { const v = S.gbView || "marks"; return `<div class="largetitle"><h1>Grades</h1><p>Enter Term 1 marks for your subject, see how each class is doing, and track SBAs.</p></div>
+    ${seg("gbview", "", [["marks", "Term"], ["assess", "Tests"], ["report", "Report"], ["sba", "SBAs"]], v, "lg")}
+    ${v === "marks" ? importCard() + gradebookBody() : v === "assess" ? assessHtml() : v === "report" ? classReport() : views.sba().replace(/<div class="largetitle">[\s\S]*?<\/div>/, "")}<div class="tab-space"></div>`; };
+  // ---------- Bulk marks: from a spreadsheet (CSV or Excel) or pasted from one ----------
+  function importCard() {
+    const im = S.gbImport, [sub] = meTeacher();
+    if (im && im.rows) {
+      const ok = im.rows.filter((r) => r.st && !r.err);
+      return `<div class="card pad gb-import"><b>Check before importing · ${esc(sub)}</b><span class="sub">${esc(im.name)} · ${plural(im.rows.length, "row")}</span>
+        <div class="imp-table">${im.rows.map((r) => `<div class="imp-row ${r.err ? "bad" : ""}"><span>${esc(r.st ? r.st.name : r.who)}${r.st ? `<small>${esc(cname(r.st.classId))}</small>` : ""}</span>
+          <span>${r.err ? esc(r.err) : `${marksOf(r.st).find((m) => m.sub === sub).term}% → <b>${r.mark}%</b> <span class="grade ${gcls(r.mark)}">${letter(r.mark)}</span>`}</span></div>`).join("")}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn filled" data-gb-import-apply="1" ${ok.length ? "" : "disabled"}>Import ${plural(ok.length, "mark")}</button><button class="btn gray" data-gb-import-cancel="1">Cancel</button></div></div>`;
+    }
+    return `<details class="card pad gb-import" ${im && im.open ? "open" : ""}><summary><b>Import marks from a spreadsheet</b><span class="sub">CSV or Excel, or paste from Excel / Google Sheets</span></summary>
+      <div class="gb-import-body">
+        <label class="btn tinted small upl-btn">${I.doc}<span>Choose CSV or Excel File</span><input type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv" data-gb-file="1" hidden></label>
+        <textarea class="ios" id="gb-paste" rows="5" placeholder="Or paste two columns here: student name (or ID) and mark&#10;Shanique Williams	78&#10;Tajay Brown	64"></textarea>
+        <button class="btn gray small" data-gb-paste="1">Check Pasted Marks</button>
+        <div class="form-error" id="gb-imp-error" role="alert"></div>
+        <p class="footnote" style="margin:0">One row per student: their name or student ID, then the ${esc(sub)} mark out of 100. A header row is fine. You'll see every row before anything is saved.</p>
+      </div></details>`;
+  }
+  // A small CSV/TSV reader (quotes, commas inside quotes, tabs from a paste).
+  function parseTable(text) {
+    const delim = text.includes("\t") ? "\t" : (text.split("\n")[0].match(/;/g) || []).length > (text.split("\n")[0].match(/,/g) || []).length ? ";" : ",";
+    const rows = []; let row = [], cell = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+      else if (c === '"') q = true; else if (c === delim) { row.push(cell); cell = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; } else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.map((r) => r.map((x) => x.trim())).filter((r) => r.some(Boolean));
+  }
+  function readMarks(rows, name) {
+    const [sub] = meTeacher(); if (!rows.length) return { err: "That file is empty." };
+    const head = rows[0].map((h) => h.toLowerCase()), isHead = rows[0].every((c) => !/^\d+(\.\d+)?%?$/.test(c));
+    let ci = 0, mi = 1;
+    if (isHead) {
+      ci = Math.max(0, head.findIndex((h) => /name|student|id/.test(h)));
+      const bySub = head.findIndex((h) => h === sub.toLowerCase()), byMark = head.findIndex((h) => /mark|score|grade|%|result|total/.test(h));
+      mi = bySub >= 0 ? bySub : byMark >= 0 ? byMark : head.findIndex((h, i) => i !== ci && rows.slice(1).every((r) => /^\d/.test(r[i] || "")));
+      if (mi < 0) return { err: `Couldn't find a mark column. Name it "Mark" or "${sub}".` };
+    }
+    const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const out = (isHead ? rows.slice(1) : rows).map((r) => {
+      const who = (r[ci] || "").trim(), raw = (r[mi] || "").replace("%", "").trim(), mark = Math.round(Number(raw));
+      const flip = who.includes(",") ? who.split(",").map((x) => x.trim()).reverse().join(" ") : who;
+      const st = S.students.find((k) => k.schoolId === "dhs" && (norm(k.no) === norm(who) || norm(k.name) === norm(who) || norm(k.name) === norm(flip)));
+      const err = !who ? "No name" : !st ? "No student with this name or ID" : raw === "" || isNaN(mark) ? "No mark" : mark < 0 || mark > 100 ? `${raw} isn't 0–100` : "";
+      return { who, st, mark, err };
+    });
+    return { rows: out, name };
+  }
+  let xlsxReady = null;
+  const loadXlsx = () => window.XLSX ? Promise.resolve(window.XLSX) : (xlsxReady = xlsxReady || new Promise((ok, bad) => {
+    const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    sc.onload = () => ok(window.XLSX); sc.onerror = () => { xlsxReady = null; bad(new Error("xlsx")); }; document.head.appendChild(sc);
+  }));
+  async function gbFile(input) {
+    const f = input.files && input.files[0]; if (!f) return;
+    let text;
+    if (/\.xlsx?$/i.test(f.name)) {
+      try { const X = await loadXlsx(), wb = X.read(new Uint8Array(await f.arrayBuffer()), { type: "array" }); text = X.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]], { blankrows: false }); }
+      catch (_) { return formError("gb-imp-error", "Couldn't read that Excel file. Save it as CSV and try again."); }
+    } else text = await f.text();
+    const r = readMarks(parseTable(text), f.name);
+    if (r.err) return formError("gb-imp-error", r.err);
+    S.gbImport = r; rerenderKeepScroll();
+  }
+  function notifyGrade(k, sub, v) {
+    const p = parentOf(k); if (p) send(p, `${SCHOOL}: New ${sub} mark for ${first(k.name)}: ${v}% (${letter(v)}). See all grades in ScholarHelm JA.`, "Grades");
+    notifyStudents([k], `New mark · ${sub}`, `${v}% (${letter(v)})`, "grades"); audit(`${sub} mark for ${k.name} (${cname(k.classId)}) set to ${v}%`);
+  }
+  // ---------- Class performance: averages, pass rate, topics and who needs support ----------
+  const TOPICS = { "English A": ["Comprehension", "Summary writing", "Essay writing"], Mathematics: ["Algebra", "Geometry", "Statistics"], "Information Technology": ["Spreadsheets", "Databases", "Programming"],
+    "Principles of Business": ["Business organisation", "Marketing", "Finance"], "Integrated Science": ["Energy", "Living things", "Chemistry of the home"], "Social Studies": ["Family & society", "Government", "Economic growth"],
+    Spanish: ["Speaking", "Reading", "Writing"], "Physical Education": ["Fitness", "Team sports", "Theory"] };
+  function classReport() {
+    const [sub, name] = meTeacher(), cls = activeClasses(), cid = cls.some((c) => c.id === S.gbClass) ? S.gbClass : cls[0].id;
+    const studs = S.students.filter((x) => x.classId === cid), ms = studs.map((k) => ({ k, m: marksOf(k).find((x) => x.sub === sub) }));
+    const avg = Math.round(avgOf(ms, (x) => x.m.term)), pass = ms.filter((x) => x.m.term >= 50).length, hi = ms.slice().sort((a, b) => b.m.term - a.m.term);
+    const topics = (TOPICS[sub] || TESTS).map((tp, i) => ({ tp, avg: Math.round(avgOf(ms, (x) => x.m.tests[i].score)) })), weakest = topics.slice().sort((a, b) => a.avg - b.avg)[0];
+    const others = cls.map((c) => ({ c, avg: Math.round(avgOf(S.students.filter((x) => x.classId === c.id), (x) => marksOf(x).find((y) => y.sub === sub).term)) }));
+    const support = ms.filter((x) => x.m.term < 50 || x.m.term - x.m.last <= -8).sort((a, b) => a.m.term - b.m.term);
+    const bar = (v, col) => `<span class="rbar"><i style="width:${v}%;background:${col}"></i></span>`;
+    return `${seg("gbclass", "", cls.map((c) => [c.id, c.name]), cid, "lg")}
+      <div class="adm-stats">
+        <div class="adm-stat"><b>${avg}%</b><span>${esc(sub)} average · ${letter(avg)}</span></div>
+        <div class="adm-stat"><b>${Math.round((pass / Math.max(1, ms.length)) * 100)}%</b><span>Passing (50%+) · ${pass} of ${ms.length}</span></div>
+        <div class="adm-stat"><b>${hi.length ? hi[0].m.term : "–"}%</b><span>Highest · ${hi.length ? esc(first(hi[0].k.name)) : ""}</span></div>
+        <div class="adm-stat"><b>${hi.length ? hi[hi.length - 1].m.term : "–"}%</b><span>Lowest · ${hi.length ? esc(first(hi[hi.length - 1].k.name)) : ""}</span></div>
+      </div>
+      <section class="group"><div class="group-head"><span class="group-title">Topics</span><span class="sub" style="font-size:13px">Class average on each test</span></div>
+        <div class="card list">${topics.map((t) => `<div class="row rrow" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(t.tp)}${t === weakest ? ` <span class="pill due soon">Weakest</span>` : ""}</span>${bar(t.avg, t.avg < 55 ? "var(--red)" : t.avg < 65 ? "var(--orange)" : "var(--green)")}</span><b>${t.avg}%</b></div>`).join("")}</div>
+        <p class="footnote">${esc(weakest.tp)} is where ${esc(cname(cid))} is struggling most (${weakest.avg}%). Worth re-teaching or setting extra practice before the end-of-term exam.</p></section>
+      <section class="group"><div class="group-head"><span class="group-title">Students who need support</span><span class="sub" style="font-size:13px">Below 50%, or down 8+ since last term</span></div>
+        <div class="card list">${support.length ? support.map((x) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(x.k.name)}</span><span class="detail">${x.m.term}% (${letter(x.m.term)}) · last term ${x.m.last}% · weakest topic ${esc((TOPICS[sub] || TESTS)[x.m.tests.reduce((bi, t, i, a) => (t.score < a[bi].score ? i : bi), 0)])}</span></span><button class="btn tinted small" data-msg-support="${x.k.id}">Message Parent</button></div>`).join("") : `<div class="empty">Everyone is passing and holding steady. 🎉</div>`}</div></section>
+      <section class="group"><div class="group-head"><span class="group-title">${esc(sub)} across your classes</span></div>
+        <div class="card list">${others.map((o) => `<div class="row rrow" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(o.c.name)}${o.c.id === cid ? " (this class)" : ""}</span>${bar(o.avg, o.c.id === cid ? "var(--tint)" : "var(--label3)")}</span><b>${o.avg}%</b></div>`).join("")}</div></section>`;
+  }
+  // Students: their marks (strongest and weakest subjects) and SBAs in one tab.
+  views.mygrades = () => {
+    const me = findStudent(S.me) || findStudent(S.stu.signedIn), view = S.myGbView === "sba" ? "sba" : "marks";
+    return `<div class="largetitle"><h1>Grades</h1><p>Your marks in every subject, and your SBAs.</p></div>
+      ${seg("mygbview", "", [["marks", "Marks"], ["sba", "SBAs"]], view, "lg")}
+      ${view === "sba" ? views.mysba().replace(/<div class="largetitle">[\s\S]*?<\/div>/, "") : me.schoolId === "dhs" ? reportFor(me) : `<div class="hint">${esc(schoolById(me.schoolId).name)} hasn't put marks on ScholarHelm JA yet.</div>`}<div class="tab-space"></div>`;
+  };
+  // ---------- Academics: grades, tests and comments (demo marks, the same every time) ----------
+  const SUBJECTS = [["English A", "Mrs. Brown"], ["Mathematics", "Mr. Campbell"], ["Information Technology", "Ms. Grant"], ["Principles of Business", "Mr. Reid"],
+    ["Integrated Science", "Mrs. Allen"], ["Social Studies", "Mr. Lewis"], ["Spanish", "Mrs. Clarke"], ["Physical Education", "Mr. Thompson"]];
+  const rnd = (str) => {
+    let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+    h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; // mix, so similar names give different marks
+    return (h >>> 0) / 4294967296;
+  };
+  const clampN = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
+  // Grades from A+ down to F−.
+  const SCALE = [[90, "A+"], [85, "A"], [80, "A−"], [75, "B+"], [70, "B"], [65, "B−"], [60, "C+"], [55, "C"], [50, "C−"], [45, "D+"], [40, "D"], [35, "D−"], [30, "F+"], [20, "F"], [0, "F−"]];
+  const letter = (m) => SCALE.find(([min]) => m >= min)[1];
+  const gcls = (m) => "g-" + letter(m)[0]; // colour by the letter: A green … F red
+  const TESTS = ["Test 1", "Mid-term exam", "Test 2"];
+  function marksOf(k) {
+    const base = 56 + rnd(k.id + "ability") * 32;
+    return SUBJECTS.map(([sub, teacher]) => {
+      const made = clampN(base + (rnd(k.id + sub) - 0.5) * 26, 34, 98), set = S.marks[`${k.id}|${sub}`]; // a mark the subject teacher entered wins
+      const term = set ? set.score : made, last = clampN(made + (rnd(k.id + sub + "last") - 0.55) * 16, 30, 98);
+      const tests = TESTS.map((t, i) => ({ name: t, score: clampN(term + (rnd(k.id + sub + t) - 0.5) * 18, 25, 100), daysAgo: 40 - i * 16 }));
+      return { sub, teacher, term, last, tests, by: set && set.by };
+    });
+  }
+  const avgOf = (list, f) => list.reduce((a, x) => a + f(x), 0) / Math.max(1, list.length);
+  function reportFor(k) {
+    const subs = marksOf(k), avg = avgOf(subs, (x) => x.term), lastAvg = avgOf(subs, (x) => x.last), diff = Math.round(avg - lastAvg);
+    const mates = S.students.filter((x) => x.classId === k.classId).map((x) => ({ id: x.id, a: avgOf(marksOf(x), (m) => m.term) })).sort((a, c) => c.a - a.a);
+    const pos = mates.findIndex((x) => x.id === k.id) + 1, present = clampN(86 + rnd(k.id + "att") * 14, 80, 100);
+    const best = subs.slice().sort((a, c) => c.term - a.term)[0], weak = subs.slice().sort((a, c) => a.term - c.term)[0];
+    const comment = approvedComment(k) || (avg >= 78 ? `${first(k.name)} is an excellent student who works consistently hard. Keep it up, especially in ${best.sub}.`
+      : avg >= 65 ? `${first(k.name)} is doing well and is strongest in ${best.sub}. More practice in ${weak.sub} will lift the overall average.`
+      : `${first(k.name)} is capable of more. We'd like to meet to plan extra support in ${weak.sub}. Please call the school to arrange a time.`);
+    const subClassAvg = (sub) => Math.round(avgOf(S.students.filter((x) => x.classId === k.classId), (x) => marksOf(x).find((m) => m.sub === sub).term));
+    return `<div class="card acad-sum">
+        <div class="acad-big"><b>${Math.round(avg)}<small>%</small></b><span class="grade ${gcls(avg)}">${letter(avg)}</span></div>
+        <div class="acad-facts">
+          <div><span>Term 1 average</span><b class="${diff > 0 ? "up" : diff < 0 ? "down" : ""}">${diff ? `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)} points from last term` : "Same as last term"}</b></div>
+          <div><span>Class position</span><b>${pos} of ${mates.length} in ${esc(cname(k.classId))}</b></div>
+          <div><span>Attendance this term</span><b>${present}%</b></div>
+        </div>
+      </div>
+      ${(() => { const sorted = subs.slice().sort((a, c) => c.term - a.term), chip = (m) => `<span class="sw-chip"><span class="grade ${gcls(m.term)}">${letter(m.term)}</span>${esc(m.sub)}</span>`;
+        return `<div class="sw-grid"><div class="card pad sw good"><b>Strongest</b>${sorted.slice(0, 3).map(chip).join("")}</div><div class="card pad sw weak"><b>Needs work</b>${sorted.slice(-3).reverse().map(chip).join("")}</div></div>`; })()}
+      ${trendsFor(k)}
+      <div class="group-head"><span class="group-title">Subjects</span><span class="sub" style="font-size:13px">Tap a subject for test scores</span></div>
+      <div class="card list acad-list">${subs.map((m) => { const d = m.term - m.last, ca = subClassAvg(m.sub); return `
+        <details class="acad-row"><summary>
+          <span class="main"><span class="title">${esc(m.sub)}</span><span class="detail">${esc(m.teacher)} · class average ${ca}%${m.by ? ` · updated by ${esc(m.by)}` : ""}</span>
+            <span class="bar"><i class="${gcls(m.term)}" style="width:${m.term}%"></i><em style="left:${ca}%"></em></span></span>
+          <span class="mark"><b>${m.term}%</b><span class="grade ${gcls(m.term)}">${letter(m.term)}</span><small class="${d > 0 ? "up" : d < 0 ? "down" : ""}">${d ? `${d > 0 ? "▲" : "▼"}${Math.abs(d)}` : "–"}</small></span>
+        </summary>
+        <div class="tests">${m.tests.map((t) => `<div><span>${esc(t.name)}</span><span class="sub">${fmtDate(addDays(todayISO(), -t.daysAgo))}</span><b>${t.score}%</b></div>`).join("")}</div>
+        </details>`; }).join("")}</div>
+      <p class="footnote">Bars show this term's mark; the thin line is the class average. Grades: ${SCALE.filter((x, i) => i % 3 === 0 || i === SCALE.length - 1).map(([m, g]) => `${g} ${m}%+`).join(" · ").replace("F− 0%+", "F− below 20%")}.</p>
+      <div class="group-head"><span class="group-title">Form teacher's comment</span></div>
+      <div class="card pad acad-comment"><p>“${esc(comment)}”</p><span>${esc(getClass(k.classId).teacher || "Form teacher")} · ${esc(cname(k.classId))}</span></div>`;
+  }
+  views.grades = () => {
+    const k = curKid(), sch = schoolById(k.schoolId);
+    return `<div class="largetitle"><h1>Academics</h1><p>Term 1 grades, test scores and teacher comments${myKids().length > 1 ? " for each of your children" : ""}.</p></div>
+      ${kidSwitch()}
+      ${k.schoolId === "dhs" ? parentDash(k) + reportFor(k) : `<div class="hint">${esc(sch.name)} hasn't put grades on ScholarHelm JA yet. When ${esc(first(k.name))}'s teachers enter marks, the report shows up here.</div>`}
+      <div class="tab-space"></div>`;
+  };
+  // Which child the Bus and School tabs are showing (only when there's more than one).
+  function kidSwitch(busOnly) {
+    if (S.role !== "parent") return "";
+    const kids = myKids().filter((k) => !busOnly || k.busId);
+    if (kids.length < 2) return "";
+    return `<div class="kid-switch">${seg("kid", "", kids.map((k) => [k.id, busOnly ? `${first(k.name)} · ${bus(k.busId).number}` : `${first(k.name)} · ${schoolById(k.schoolId).short || schoolById(k.schoolId).name}`]), curKid().id, "lg")}</div>`;
+  }
+  views.mysba = () => {
+    const me = findStudent(S.me) || findStudent(S.stu.signedIn), list = S.sbas.filter((c) => c.classId === me.classId).sort((a, c) => a.due.localeCompare(c.due));
+    const done = list.filter((c) => S.progress[c.id + "|" + me.id] === "submitted").length;
+    return `<div class="largetitle"><h1>My SBAs</h1><p>Your CSEC school-based assessments and when they're due. Your teacher updates them when you hand work in.</p></div>
+      ${whoPicker()}
+      ${list.length ? "" : `<div class="hint">${esc(schoolById(me.schoolId).name)} hasn't put its SBAs on ScholarHelm JA yet. When your teachers do, they show up here with their due dates.</div>`}
+      <div class="card pad sba-sum" ${list.length ? "" : "hidden"}>${ring(list.length ? done / list.length : 0, "ring-me")}<div><b>${done} of ${list.length} handed in</b><span>${list.filter((c) => daysUntil(c.due) < 0 && S.progress[c.id + "|" + me.id] !== "submitted").length} overdue</span></div></div>
+      ${list.length ? `<div class="card list">${list.map((c) => sbaRow(c, me)).join("")}</div>` : ""}`;
+  };
+  views.myid = () => {
+    const me = findStudent(S.me), b = me.busId && buses.find((x) => x.id === me.busId);
+    return `<div class="largetitle"><h1>My ID</h1><p>Your school ID. Your ID number is how you sign in to ScholarHelm JA.</p></div>
+      ${whoPicker()}${idCard(me, "big")}
+      <div class="card list kv">
+        <div class="row"><span class="k">ID number</span><span class="v mono">${esc(me.no)}</span></div>
+        <div class="row"><span class="k">Class</span><span class="v">${esc(cname(me.classId))}</span></div>
+        <div class="row"><span class="k">Bus</span><span class="v">${b ? `${esc(b.number)} · ${esc(b.short)}` : "None"}</span></div>
+      </div>`;
+  };
+  // Parent or student and the school, in one conversation.
+  function pBubble(m, fresh) {
+    const mine = m.from === "parent";
+    const body = m.body.replace(SCHOOL + ": ", "").replace(/^[^:()]+ \(student\): /, "");
+    return `<div class="tb ${mine ? "out" : "in"} ${fresh ? "new" : ""}">${esc(body)}</div><div class="tmeta ${mine ? "out" : "in"}">${mine ? "" : esc(m.kind) + " · "}${fmtTime(m.at)}</div>`;
+  }
+  views.school = () => {
+    const p = S.parents.find((x) => x.id === S.viewParent);
+    const msgs = S.messages.filter((m) => m.parent.id === p.id).slice().reverse();
+    const sch = schoolById((everyone().find((k) => k.parentId === p.id) || {}).schoolId || "dhs");
+    return `<div class="largetitle"><h1>School</h1><p>Homework, notes from teachers, documents and messages.</p></div>
+      ${whoPicker()}
+      <div class="jump">${[["#sec-feed", "Homework"], ["#sec-docs", "Documents"], ["#sec-msg", "Messages"], ["#sec-teachers", "Teachers"], ["#sec-contact", "Contact"]].map(([h, l]) => `<button class="chip" data-scroll="${h}">${l}</button>`).join("")}</div>
+      ${S.role === "parent" ? importantCards(p) : ""}
+      <div id="sec-feed">${S.role === "student" ? (findStudent(S.me) ? classFeed([findStudent(S.me)]) : "") : S.role === "parent" && myKids().length ? classFeed(myKids()) : ""}</div>
+      <div id="sec-docs">${S.role === "parent" ? docsSection(myKids()) : S.role === "student" && findStudent(S.me) ? docsSection([findStudent(S.me)]) : ""}</div>
+      <section class="group" id="sec-msg"><div class="group-head"><span class="group-title">Messages with the school</span></div><p class="footnote" style="margin-top:0">Messages can't be edited or deleted by anyone, so there's always a true record. Your phone number isn't shown to teachers.</p>
+        <div class="card pad"><div class="thread" id="pthread">${msgs.length ? msgs.map((m) => pBubble(m)).join("") : `<div class="empty">No messages yet. Write to the school below.</div>`}</div>
+        <div class="composer inline"><div class="composer-row"><textarea id="pmsg" rows="1" maxlength="480" placeholder="Message the school…" aria-label="Message the school" autocomplete="off"></textarea><button class="send" id="pmsg-send" aria-label="Send" disabled>${I.up}</button></div></div></div>
+      </section>
+      <div id="sec-teachers">${teachersOf(S.role === "student" ? findStudent(S.me) : curKid())}</div>
+      <div id="sec-contact">${contactCard(schoolById((everyone().find((k) => k.parentId === p.id) || {}).schoolId || "dhs"))}</div>
+      <div class="tab-space"></div>`;
+  };
+  // The child's teachers: each subject and who teaches it, and their form teacher.
+  function teachersOf(k) {
+    if (!k || k.schoolId !== "dhs") return "";
+    const form = getClass(k.classId).teacher, list = timetable(k.classId).slice().sort((a, c) => a.sub.localeCompare(c.sub));
+    return `<section class="group"><div class="group-head"><span class="group-title">${S.role === "student" ? "My teachers" : `${esc(first(k.name))}'s teachers`}</span><span class="sub" style="font-size:13px">Class ${esc(cname(k.classId))}</span></div>
+      <div class="card list kv">${form ? `<div class="row"><span class="k">Form teacher</span><span class="v">${esc(form)}</span></div>` : ""}
+        ${list.map((l) => `<div class="row"><span class="k">${esc(l.sub)}</span><span class="v">${esc(l.teacher)}</span></div>`).join("")}</div></section>`;
+  }
+  function addToPThread(m) {
+    const t = $("#pthread"); if (!t) return false;
+    const e = $(".empty", t); if (e) e.remove();
+    t.insertAdjacentHTML("beforeend", pBubble(m, true));
+    return true;
+  }
+  function sendToSchool() {
+    const ta = $("#pmsg"), body = ta.value.trim(); if (!body) return;
+    const p = S.parents.find((x) => x.id === S.viewParent), me = S.role === "student" ? findStudent(S.me) : null;
+    const m = { at: new Date(), parent: p, body: me ? `${first(me.name)} (student): ${body}` : body, kind: "Message", from: "parent" };
+    S.messages.unshift(m); addToPThread(m);
+    ta.value = ""; ta.style.height = ""; $("#pmsg-send").disabled = true;
+    setTimeout(() => {
+      const sch = schoolById((me || everyone().find((k) => k.parentId === p.id) || {}).schoolId || "dhs");
+      const r = { at: new Date(), parent: p, body: `Thank you${me ? ", " + first(me.name) : ""}. We got your message and the office will get back to you today.`, kind: "Reply · " + (sch.short || sch.name), from: "school" };
+      S.messages.unshift(r);
+      if (!(S.tab === "school" && addToPThread(r))) banner({ app: "ScholarHelm JA", title: sch.name, body: r.body });
+    }, 2400);
+  }
+
+  // ---------- Render ----------
+  function renderTabbar() {
+    const bar = $("#tabbar"), tabs = tabsFor();
+    const key = (S.role || "") + ":" + tabs.map((t) => t[0]).join(",");
+    if (bar.dataset.role !== key) {
+      $$(".tab", bar).forEach((t) => t.remove());
+      bar.insertAdjacentHTML("beforeend", tabs.map(([k, l, ic]) => `<button class="tab" role="tab" data-tab="${k}">${ic}<span>${l}</span>${k === "texts" || k === "school" ? '<span class="badge" id="badge" hidden>0</span>' : ""}</button>`).join(""));
+      bar.dataset.role = key; bar.style.setProperty("--n", tabs.length || 1);
+    }
+    bar.hidden = tabs.length < 2;
+    updateBadge();
+    const sel = tabs.findIndex((t) => t[0] === S.tab);
+    bar.style.setProperty("--i", Math.max(0, sel)); bar.classList.toggle("none-sel", sel < 0);
+    $$(".tab", bar).forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === S.tab)));
+  }
+  function updateBadge() {
+    const b = $("#badge"); if (!b) return;
+    if (S.role === "student") { b.hidden = true; return; } // students have the bell instead
+    if (S.role === "parent" && signedIn("parent")) { const n = S.reports.filter((r) => r.parentId === S.auth.parent && !r.seen).length; b.hidden = !n; b.textContent = n; return; }
+    const was = b.textContent;
+    b.hidden = S.unread === 0;
+    b.textContent = S.unread > 99 ? "99+" : S.unread;
+    if (was !== b.textContent && S.unread) { b.style.setProperty("--s", 1.3); setTimeout(() => b.style.setProperty("--s", 1), 140); }
+  }
+  function render() {
+    document.body.classList.remove("map-full");
+    if (!document.activeElement || !document.activeElement.matches("input, textarea, select")) document.body.classList.remove("typing");
+    if (S.role === "student" && S.stu.signedIn) {
+      // Everything in the student's app follows who signed in: their bus, SBAs and school.
+      const me = findStudent(S.stu.signedIn);
+      if (me && S.me !== me.id) { S.me = me.id; S.viewParent = me.parentId; if (!S.trip && me.busId) { S.driverBus = me.busId; S.busParish = null; S.boarding = {}; S.scans = []; } }
+    }
+    if (S.role === "parent" && myKids().length) focusKid(S.tab === "bus" && !curKid().busId ? myKids().find((k) => k.busId) || curKid() : curKid());
+    if (S.role === "parent" && S.pb && S.pb.bus) S.driverBus = S.pb.bus;
+    if (!S.role) S.tab = "role";
+    else if (S.tab !== "settings" && !tabsFor().some((t) => t[0] === S.tab) && !(SUB_TABS[S.role] || []).includes(S.tab)) S.tab = tabsFor()[0][0];
+    document.body.className = document.body.className.replace(/\brole-\w+/g, "").trim();
+    document.body.classList.add("role-" + (S.role || "none"));
+    const rb = $("#role-btn"); if (rb) {
+      const me = whoAmI();
+      rb.hidden = S.tab === "settings"; rb.classList.toggle("gear", !me);
+      rb.querySelector("span").innerHTML = me ? esc(meInitials(me.name)) : GEAR;
+      rb.setAttribute("aria-label", me ? `Settings for ${me.name}` : "Settings");
+    }
+    document.body.classList.toggle("auth-screen", S.tab === "role" || S.tab === "signin" || (S.role === "student" && !S.stu.signedIn && S.tab !== "settings"));
+    if (S.map && S.tab !== "bus") { S.map.destroy(); S.map = null; }
+    if (S.role && signedIn(S.role) && !(S.ndDone || (S.ndDone = {}))[S.role + (S.auth[S.role] || S.stu.signedIn)]) { S.ndDone[S.role + (S.auth[S.role] || S.stu.signedIn)] = 1; newDeviceCheck(); }
+    const sub = (SUB_TABS[S.role] || []).includes(S.tab) && signedIn(S.role) && tabsFor().some((t) => t[0] === "home");
+    $("#view").innerHTML = (sub ? `<div class="thread-head"><button class="back" data-go="home" data-back-home="1">${I.chev}Home</button></div>` : "") + syncBar() + (S.tab === "signin" ? "" : (() => { const top = bioaOffer() + newDeviceCard(); return top || tourCard(); })()) + (() => { let h = views[S.tab](); if (S.role && signedIn(S.role) && S.tab === tabsFor()[0][0]) { const i = h.lastIndexOf('<div class="tab-space"></div>'); h = i >= 0 ? h.slice(0, i) + lifeSection() + h.slice(i) : h + lifeSection(); } return h; })();
+    addHelpMarks();
+    $("#nav-title").textContent = TITLES[S.tab];
+    renderTabbar();
+    if (S.tab === "bus") mountBus();
+    alertReports(); saveOffline(); greetNotes(); updateNoteBtn(); parentAlertSweep();
+    const ta = $("#bc-body"); if (ta) growBox(ta);
+    onScroll();
+  }
+  function rerenderKeepScroll() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+  function go(tab, back) {
+    if (tab === S.tab) { if (tab === "texts" && S.thread) return openThread(null); window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); return; }
+    if (!back) S.hist = [...(S.hist || []), S.tab].slice(-20); // for swiping back
+    S.tab = tab;
+    S.thread = null; document.body.classList.remove("in-thread"); $("#view").classList.remove("in-thread");
+    if (tab === "students" && !S.stu.signedIn && !["parish", "school", "register"].includes(S.stu.view)) S.stu.view = "list";
+    if (tab === "texts") { S.unread = 0; updateBadge(); }
+    try { history.replaceState(null, "", "#" + tab); } catch (_) { /* hash is optional */ }
+    const run = () => {
+      render(); window.scrollTo(0, 0);
+      const v = $("#view"); v.classList.remove("enter");
+      if (!reduced && tab !== "bus") { void v.offsetWidth; v.classList.add("enter"); clearTimeout(go.t); go.t = setTimeout(() => v.classList.remove("enter"), 900); }
+    };
+    if (document.startViewTransition && !reduced) document.startViewTransition(run);
+    else { run(); const v = $("#view"); v.classList.remove("fade-in"); void v.offsetWidth; v.classList.add("fade-in"); }
+  }
+  // ---------- Swipe in from the left edge to go back, like on an iPhone ----------
+  const STU_BACK = { activate: "list", parish: "list", school: "list", register: "school", signin: "list", card: "list", profile: "list" };
+  function backTarget() {
+    if (document.body.classList.contains("map-full")) return null;
+    if (S.tab === "texts" && S.thread) return () => openThread(null);
+    if (S.tab === "child" && S.pk.step) return () => { S.pk.step = { parish: null, school: null, find: "school" }[S.pk.step]; S.pk.q = ""; render(); window.scrollTo(0, 0); };
+    const own = S.stu.view === "profile" && S.stu.id === S.stu.signedIn && S.role === "student";
+    if (S.tab === "students" && STU_BACK[S.stu.view] && !own && !(S.role === "student" && S.stu.view === "card" && !S.stu.signedIn)) return () => stuGo(STU_BACK[S.stu.view]);
+    const tabs = tabsFor().map((t) => t[0]), hist = (S.hist || []).filter((t) => t !== S.tab && tabs.includes(t));
+    if (!hist.length) return null;
+    const prev = hist[hist.length - 1];
+    return () => { S.hist = S.hist.slice(0, S.hist.lastIndexOf(prev)); go(prev, true); };
+  }
+  (() => {
+    const view = $("#view");
+    let sw = null;
+    document.addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      if (e.touches.length !== 1 || t.clientX > 28 || e.target.closest(".map, input, textarea, select")) return;
+      const back = backTarget(); if (!back) return;
+      sw = { x: t.clientX, y: t.clientY, back, on: false, t: performance.now(), dx: 0 };
+    }, { passive: true });
+    document.addEventListener("touchmove", (e) => {
+      if (!sw) return;
+      const t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+      if (!sw.on) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > dx) { sw = null; return; } // a scroll, not a swipe
+        if (dx < 8) return;
+        sw.on = true; view.classList.add("swiping"); view.style.transition = "none";
+      }
+      e.preventDefault();
+      sw.dx = Math.max(0, dx); sw.v = dx / Math.max(1, performance.now() - sw.t);
+      view.style.transform = `translate3d(${sw.dx}px, 0, 0)`;
+    }, { passive: false });
+    const end = () => {
+      if (!sw) return;
+      const s0 = sw; sw = null;
+      if (!s0.on) return;
+      if (s0.dx > innerWidth * 0.33 || (s0.v > 0.45 && s0.dx > 40)) {
+        view.style.transition = "transform 0.2s cubic-bezier(.3, .7, .4, 1)"; view.style.transform = `translate3d(${innerWidth}px, 0, 0)`;
+        setTimeout(() => {
+          view.classList.remove("swiping"); view.style.transition = "none"; view.style.transform = ""; view.style.opacity = "0";
+          s0.back();
+          requestAnimationFrame(() => { view.style.transition = "opacity 0.18s"; view.style.opacity = ""; setTimeout(() => (view.style.transition = ""), 200); });
+        }, 200);
+      } else {
+        view.style.transition = "transform 0.3s cubic-bezier(.2, .9, .3, 1)"; view.style.transform = "";
+        setTimeout(() => { view.classList.remove("swiping"); view.style.transition = ""; }, 300);
+      }
+    };
+    document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
+  })();
+  function onScroll() { $("#navbar").classList.toggle("scrolled", window.scrollY > 38); }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  function tickClock() { const s = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date()).replace(/\s?[AP]M/, ""); $$(".clock").forEach((c) => (c.textContent = s)); }
+  setInterval(tickClock, 15000);
+  function refade(el) { el.classList.remove("fade-in"); void el.offsetWidth; el.classList.add("fade-in"); }
+
+  // ---------- Events ----------
+
+  function toolClick(el) {
+    const d = el.dataset;
+    if (S.tool && S.tool.kind === "games" && gameClick(d)) return true;
+    if (d.tool === "games") { S.game = { view: "menu" }; }
+    if (d.gmode) S.myGbView = d.gmode; // then the usual data-go takes them there
+    if (d.tool) { S.readyKid = null; S.lpOpen = null; S.iepOpen = null; S.pfKid = null; S.rcKid = null; S.coverOpen = null; S.careerOpen = null;
+      if (d.tutorMode) { const t = tutorState(); if (t.mode !== d.tutorMode || t.sub !== (d.tutorSub || t.sub)) t.msgs = []; t.mode = d.tutorMode; if (d.tutorSub) t.sub = d.tutorSub; t.topic = d.tutorTopic || ""; }
+      openTool(d.tool); if (d.tool === "sauto") saCaps().then(() => S.tool && S.tool.kind === "sauto" && refreshTool()); if (d.tutorQ) { const t = tutorState(); t.mode = "chat"; refreshTool(); tutorAsk(d.tutorQ, "chat"); } else if (d.tutorTopic) tutorAsk("", "go"); return true; }
+    if (d.toolTo) { if (d.pfKid) S.pfKid = d.pfKid; openTool(d.toolTo); return true; }
+    if (d.hwGo) { closePanel(); go("school"); setTimeout(() => { const t = $("#sec-feed"); if (t) t.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); }, 380); return true; }
+    if (d.ppDone) { S.ppDone[d.ppDone] = !S.ppDone[d.ppDone]; refreshTool(); return true; }
+    if (d.tutorGo) { tutorAsk("", "go"); return true; }
+    if (d.tutorClear) { const t = tutorState(); t.msgs = []; t.local = null; refreshTool(); return true; }
+    if (d.career !== undefined) { S.careerOpen = d.career || null; refreshTool(); $("#panel-body").scrollTop = 0; return true; }
+    if (d.openReport) { const k = findStudent(d.openReport); openPanel(`Term 1 report card · ${first(k.name)}`, reportCardHtml(k)); return true; }
+    if (d.asPub) { const a = S.assess.find((x) => x.id === d.asPub); if (!a.published) { a.published = true; const studs = S.students.filter((k) => k.classId === a.classId && a.scores[k.id] != null);

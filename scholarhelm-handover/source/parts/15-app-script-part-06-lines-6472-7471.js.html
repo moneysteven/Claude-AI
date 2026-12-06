@@ -1,0 +1,1000 @@
+  const TOUR = [["#today-strip", "Today", "Your day at a glance. Green is fine, amber means watch, red means act now. Tap a line to go there."], [".search-bar", "Search", "Type the way you'd say it, like “Jaden 10B” or “late this week”."], ["#tabbar", "The menu", "Your main sections are always here at the bottom, in the same place."], ["#role-btn", "Settings", "Make the text bigger, turn on Simple mode or Face ID, and find help."]];
+  function tourStep(i) {
+    document.querySelectorAll(".coach-hl").forEach((e) => e.classList.remove("coach-hl")); $("#coach") && $("#coach").remove();
+    const steps = TOUR.filter(([sel]) => $(sel)); if (i >= steps.length) { try { localStorage.setItem(tourKey(), "1"); } catch (_) { S.tourHide = true; } return rerenderKeepScroll(); }
+    const [sel, t, body] = steps[i], target = $(sel); target.classList.add("coach-hl"); if (sel !== "#tabbar" && sel !== "#role-btn") target.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    const el = document.createElement("div"); el.id = "coach"; el.innerHTML = `<span class="sub">${i + 1} of ${steps.length}</span><b>${esc(t)}</b><span>${esc(body)}</span><div class="bio-actions"><button class="btn filled small" data-tour="${i + 1}">${i + 1 === steps.length ? "Done" : "Next"}</button>${i + 1 < steps.length ? `<button class="btn gray small" data-tour="${steps.length}">Skip</button>` : ""}</div>`;
+    document.body.appendChild(el);
+  }
+  // ---------- Feedback ----------
+  function feedbackSheet() {
+    sheet(`<b>Suggest an improvement</b><span class="sub">What would make ScholarHelm JA better for your school? The team reads every suggestion.</span>
+      <form id="fb-form" class="group" novalidate><div class="seg-row">${["😀 Love it", "🙂 Good", "😐 Okay", "🙁 Not good"].map((m, i) => `<label class="chip-radio"><input type="radio" name="mood" value="${m}" ${i === 1 ? "checked" : ""}><span>${m}</span></label>`).join("")}</div>
+      <textarea class="ios" name="text" rows="4" placeholder="Your idea or problem"></textarea>${micBtn()}
+      <div class="form-error" id="fb-error" role="alert"></div><button class="btn filled big" type="submit">Send</button></form>`);
+  }
+  // ---------- Support chat, with the real reply time shown ----------
+  // ---------- Reminders the user controls ----------
+  const REM0 = { homework: true, exams: true, bus: true, summary: true, summaryAt: "18:30", quiet: false };
+  const remind = (() => { try { return { ...REM0, ...JSON.parse(localStorage.getItem("sc-remind") || "{}") }; } catch (_) { return { ...REM0 }; } })();
+  const setRemind = (p) => { Object.assign(remind, p); try { localStorage.setItem("sc-remind", JSON.stringify(remind)); } catch (_) { /* optional */ } };
+  const quietNow = () => { if (!remind.quiet) return false; const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(new Date())); return h >= 21 || h < 6; };
+  function easySettings() {
+    const me = signedIn(S.role || "");
+    return `<div class="group"><div class="group-head"><span class="group-title">Easy to use</span></div>
+      <div class="card list toggles">
+        <div class="row"><span class="lbl"><span class="ico" style="background:var(--tint)"><b style="font-size:13px">Aa</b></span><span class="main"><span class="title">Text size</span></span></span>${seg("tsize", "", [["m", "Standard"], ["l", "Large"], ["xl", "Larger"]], look.size || "m")}</div>
+        <label class="row"><span class="lbl"><span class="ico" style="background:var(--green)">${I.check}</span><span class="main"><span class="title">Simple mode</span><span class="detail">Fewer options on each screen. Good if you're new to apps.</span></span></span><input type="checkbox" class="switch" data-simple-sw="1" ${look.simple ? "checked" : ""}></label>
+        <label class="row"><span class="lbl"><span class="ico" style="background:#000">${I.expand || I.doc}</span><span class="main"><span class="title">High contrast</span><span class="detail">Darker words and clearer edges, easier in bright sun</span></span></span><input type="checkbox" class="switch" data-hc-sw="1" ${look.hc ? "checked" : ""}></label>
+        <label class="row"><span class="lbl"><span class="ico" style="background:var(--orange)">${I.speaker}</span><span class="main"><span class="title">Read aloud</span><span class="detail">A Listen button on summaries and help${S.role === "parent" ? " (always on for parents)" : ""}</span></span></span><input type="checkbox" class="switch" data-listen-sw="1" ${look.listen || S.role === "parent" ? "checked" : ""} ${S.role === "parent" ? "disabled" : ""}></label>
+      </div></div>
+      ${me ? `<div class="group"><div class="group-head"><span class="group-title">Reminders</span></div><div class="card list toggles">
+        ${[["homework", "Homework and SBA due dates"], ["exams", "Exams and tests"], ...(S.role === "parent" || S.role === "student" ? [["bus", "Bus is near or late"]] : []), ["summary", "Daily summary"]].map(([k, l]) => `<label class="row"><span class="title">${l}</span><input type="checkbox" class="switch" data-rem="${k}" ${remind[k] ? "checked" : ""}></label>`).join("")}
+        ${remind.summary ? `<label class="row"><span class="title">Summary time</span><select class="ios" data-rem-at="1" style="max-width:120px">${[["06:30", "6:30 am"], ["15:30", "3:30 pm"], ["18:30", "6:30 pm"], ["20:00", "8:00 pm"]].map(([v, l]) => `<option value="${v}" ${remind.summaryAt === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>` : ""}
+        <label class="row"><span class="main"><span class="title">Quiet hours</span><span class="detail">9:00 pm to 6:00 am. Urgent safety alerts still come through.</span></span><input type="checkbox" class="switch" data-rem="quiet" ${remind.quiet ? "checked" : ""}></label>
+      </div></div>` : ""}
+      <div class="group"><div class="group-head"><span class="group-title">Help</span></div><div class="card list">
+        ${me ? `<button class="row tap" data-tour-again="1"><span class="title">Show the tour again</span>${I.chev}</button>` : ""}
+        <button class="row tap" data-tool="support"><span class="main"><span class="title">Get help</span><span class="detail">Instant answers, any time</span></span>${I.chev}</button>
+        <button class="row tap" data-feedback="1"><span class="title">Suggest an improvement</span>${I.chev}</button>
+      </div></div>`;
+  }
+  Object.assign(TOOL_TITLES, { search: "Search", support: "Support" });
+  // =====================================================================================
+  // Security and privacy (Jamaica's Data Protection Act, 2020). Schools hold children's
+  // records, so: two-step sign-in for senior staff, lock after failed tries, automatic
+  // sign-out, devices you can sign out remotely, an extra check before counselling notes
+  // and child-protection reports, staff access the principal controls, a 30-day recycle
+  // bin, watermarked exports, unusual-activity alerts and the parents' privacy rights.
+  // =====================================================================================
+  const ls = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (_) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* optional */ } } };
+  const fnv = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+  const deviceName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? (/Mobile/.test(u) ? "Android phone" : "Android tablet") : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows computer" : "This device"; };
+  // ---------- PINs: reset through a verified phone or email, never the school office ----------
+  const pinOk = (sid, pin, def) => { const o = ls.get("sc-pins", {})[String(sid || "").trim().toUpperCase().replace(/\s/g, "")]; return o ? fnv(pin) === o : pin === def; };
+  const WEAK_PINS = ["0000", "1111", "2222", "3333", "4444", "5555", "6666", "7777", "8888", "9999", "1234", "4321", "1212", "2580", "0852", "1122", "6969", "2000", "2001", "2020", "2024", "2025", "2026"];
+  function forgotSheet() {
+    const r = S.reset || (S.reset = { step: 1 });
+    sheet(`<b>Reset your PIN</b><span class="sub">${r.step === 1 ? "We'll send a code to the phone or email the school has for you. Nobody at the school office can see or reset your PIN." : r.step === 2 ? `Enter the 6-digit code we sent to ${esc(r.to)}.` : "Choose a new 4-digit PIN. Avoid 1234, repeated digits or a year."}</span>
+      <form id="reset-form" class="group" novalidate>${r.step === 1 ? `<input class="big-input" name="sid" autocapitalize="characters" placeholder="Your staff, admin or driver ID">` : r.step === 2 ? `<input class="big-input" name="code" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code">`
+        : `<input class="big-input pin-input" name="pin" type="password" inputmode="numeric" maxlength="4" placeholder="New PIN"><input class="big-input pin-input" name="pin2" type="password" inputmode="numeric" maxlength="4" placeholder="Type it again">`}
+      <div class="form-error" id="reset-error" role="alert"></div><button class="btn filled big" type="submit">${r.step === 1 ? "Send Code" : r.step === 2 ? "Verify" : "Save New PIN"}</button></form>`);
+  }
+  function resetSubmit(f) {
+    const v = Object.fromEntries(new FormData(f).entries()), r = S.reset;
+    if (r.step === 1) {
+      const id = (v.sid || "").trim().toUpperCase(), gt = GATE_STAFF.find((x) => x.id === id), sp = STAFF_SPECIAL[id] || (gt && ["gate", gt.name]), c = classes.find((x) => x.schoolId === "dhs" && staffIdOf(x) === id), a = S.staff.find((x) => x.adminId === id), b = buses.find((x) => x.plate.replace(/\s/g, "") === id.replace(/\s/g, ""));
+      if (!sp && !c && !a && !b) return formError("reset-error", "We can't find that ID. Check it and try again.");
+      const to = a ? a.phone : b ? b.driverPhone : "876-555-01••";
+      Object.assign(r, { step: 2, sid: id.replace(/\s/g, ""), to: to.replace(/\d{4}$/, "••••"), code: String(100000 + Math.floor(Math.random() * 900000)) });
+      closeSheet(); setTimeout(forgotSheet, 260);
+      return banner({ app: "Messages", title: "ScholarHelm JA", body: `Your PIN reset code is ${r.code}. Didn't ask for this? Ignore it; your PIN stays the same. (Demo: shown here.)` });
+    }
+    if (r.step === 2) { if ((v.code || "").trim() !== r.code) return formError("reset-error", "That code isn't right."); r.step = 3; closeSheet(); return setTimeout(forgotSheet, 260); }
+    if (!/^\d{4}$/.test(v.pin || "")) return formError("reset-error", "Use 4 digits.");
+    if (WEAK_PINS.includes(v.pin)) return formError("reset-error", "That PIN is too easy to guess. Choose another.");
+    if (v.pin !== v.pin2) return formError("reset-error", "The two PINs don't match.");
+    const all = ls.get("sc-pins", {}); all[r.sid] = fnv(v.pin); ls.set("sc-pins", all); ls.set("sc-fails", { ...ls.get("sc-fails", {}), [r.sid]: undefined });
+    S.reset = null; closeSheet(); audit(`PIN reset for ${r.sid} (verified by code)`);
+    banner({ app: "ScholarHelm JA", title: "PIN changed", body: "Sign in with your new PIN. We've sent a note to your phone confirming the change." });
+  }
+  const forgotLink = () => `<button type="button" class="link-btn forgot" data-forgot="1">Forgot your PIN?</button>`;
+  // ---------- Lock after failed attempts ----------
+  const MAX_FAILS = 5, LOCK_MIN = 15;
+  const failKey = (v) => String(v.sid || v.dphone || v.phone || S.tfaCtx && S.tfaCtx.key || "").trim().toUpperCase().replace(/\s/g, "");
+  function lockedMsg(key) { const f = ls.get("sc-fails", {})[key]; if (f && f.until > Date.now()) return `Too many wrong tries. This account is locked until ${fmtTime(new Date(f.until))}. We've sent an alert to the account's phone and email.`; return ""; }
+  function noteFail(key) {
+    if (!key) return; const all = ls.get("sc-fails", {}), f = all[key] && all[key].until > Date.now() ? all[key] : { n: (all[key] && all[key].n) || 0 };
+    f.n = (f.n || 0) + 1; if (f.n >= MAX_FAILS) { f.until = Date.now() + LOCK_MIN * 60e3; f.n = 0; audit(`Account ${key} locked after ${MAX_FAILS} wrong tries`);
+      banner({ app: "Messages", title: "ScholarHelm JA security", urgent: true, body: `Someone tried to sign in to your account ${MAX_FAILS} times with the wrong PIN or code. It's locked for ${LOCK_MIN} minutes. If this wasn't you, reset your PIN.` }); }
+    all[key] = f; ls.set("sc-fails", all);
+    if (f.until) formError(S.tfaCtx ? "tfa-error" : "auth-error", lockedMsg(key));
+  }
+  const clearFails = (key) => { const all = ls.get("sc-fails", {}); if (all[key]) { delete all[key]; ls.set("sc-fails", all); } };
+  // ---------- Two-step verification ----------
+  // Required for principals, admins, deans and counsellors; optional for parents and teachers.
+  const TFA_ROLES = (role, kind) => role === "admin" || (role === "teacher" && !!kind);
+  const trusted = (key) => (ls.get("sc-trust", {})[key] || 0) > Date.now();
+  let tfaDone = null;
+  function needTfa(key, label, phone, done) {
+    if (trusted(key)) return done();
+    tfaDone = done; S.tfaCtx = { key, label, to: String(phone || "876-555-01••").replace(/\d{4}$/, "••••"), code: String(100000 + Math.floor(Math.random() * 900000)), app: false };
+    render(); window.scrollTo(0, 0);
+    banner({ app: "Messages", title: "ScholarHelm JA", body: `Your verification code is ${S.tfaCtx.code}. Never share it, not even with the school. (Demo: shown here.)` });
+  }
+  function tfaView(back) {
+    const c = S.tfaCtx;
+    return `${back}<div class="auth">${authHero("Two-step verification", c.app ? "Enter the 6-digit code from your authenticator app." : `We texted a code to ${esc(c.to)}.`).replace("<!--bio-->", "")}
+      <div class="card pad tfa-why">${I.shield}<span>${esc(c.label)} can open student records, so ScholarHelm JA checks it's really you with a second step.</span></div>
+      <form id="tfa-form" class="group" autocomplete="off" novalidate>
+        <label class="field"><span class="field-label">Code</span><input class="big-input" name="code" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"></label>
+        <label class="row trust-row"><span class="title">Trust this phone for 30 days</span><input type="checkbox" class="switch" name="trust"></label>
+        <div class="form-error" id="tfa-error" role="alert"></div>
+        <button class="btn filled big" type="submit">Verify</button>
+        <button class="btn gray big" type="button" data-tfa-app="1">${c.app ? "Text me a code instead" : "Use an authenticator app instead"}</button>
+        <button class="btn plain" type="button" data-tfa-cancel="1">Cancel</button>
+      </form></div>`;
+  }
+  function tfaSubmit(f) {
+    const v = Object.fromEntries(new FormData(f).entries()), c = S.tfaCtx, lk = lockedMsg(c.key); if (lk) return formError("tfa-error", lk);
+    if ((v.code || "").trim() !== c.code) { formError("tfa-error", "That code isn't right. Check it and try again."); return noteFail(c.key); }
+    clearFails(c.key); if (v.trust) ls.set("sc-trust", { ...ls.get("sc-trust", {}), [c.key]: Date.now() + 30 * 864e5 });
+    S.tfaCtx = null; const d = tfaDone; tfaDone = null; audit(`Two-step verification passed (${c.label})`); d && d();
+  }
+  // ---------- Devices: new-device alerts and remote sign-out ----------
+  function devicesFor(key) {
+    const all = ls.get("sc-devices", {}); if (!all[key]) all[key] = [{ id: "d-this", name: `${deviceName()} · this one`, where: "Here", at: Date.now(), me: true }, { id: "d2", name: S.role === "parent" ? "Samsung Galaxy A14" : "Windows computer · staff room", where: S.role === "parent" ? "Spanish Town" : "Demo High School", at: Date.now() - 2 * 864e5 }];
+    ls.set("sc-devices", all); return all[key];
+  }
+  function newDeviceCheck() {
+    const me = bioIdentity() || (S.role === "student" && S.stu.signedIn ? { key: "student:" + S.stu.signedIn } : null); if (!me) return;
+    const known = ls.get("sc-known", []); if (known.includes(me.key)) return;
+    ls.set("sc-known", [...known, me.key]); devicesFor(me.key);
+    S.newDevice = me.key; audit(`New sign-in on ${deviceName()}`);
+  }
+  function newDeviceCard() {
+    if (!S.newDevice || !S.role || !signedIn(S.role) || S.tab !== tabsFor()[0][0]) return "";
+    return `<div class="card pad newdev-card">${I.shield}<div><b>New sign-in on this ${esc(deviceName())}</b><span>${fmtTime(new Date())} today. We've also sent this to your phone. Was this you?</span></div><div class="bio-actions"><button class="btn tinted small" data-newdev="yes">Yes, It Was Me</button><button class="btn gray small" data-newdev="no">No, Secure My Account</button></div></div>`;
+  }
+  function devicesHtml() {
+    const me = bioIdentity() || (S.stu.signedIn ? { key: "student:" + S.stu.signedIn } : null); if (!me) return "";
+    const list = devicesFor(me.key);
+    return `<section class="group"><div class="group-head"><span class="group-title">Devices signed in</span></div><div class="card list">${list.map((d) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(d.name)}</span><span class="detail">${esc(d.where)} · ${d.me ? "now" : "last used " + fmtDate(jmISO(d.at))}</span></span>${d.me ? `<span class="pill g">This device</span>` : `<button class="btn gray small" data-dev-out="${d.id}">Sign Out</button>`}</div>`).join("")}</div>
+      ${list.length > 1 ? `<button class="btn plain danger" data-dev-out="others">Sign out of all other devices</button>` : ""}<p class="footnote">Lost your phone? Sign in on any other device and sign the lost one out here. It will need your PIN or code again.</p></section>`;
+  }
+  // ---------- Automatic sign-out after no use ----------
+  let lastAct = Date.now();
+  ["pointerdown", "keydown", "touchstart"].forEach((ev) => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true, capture: true }));
+  const sensitiveOpen = () => (S.staffKind === "guide" && (S.guideView === "cases" || S.guideView === "more")) || (S.tool && S.tool.kind === "guide" && (S.guideView === "cases" || S.guideView === "more"));
+  const idleLimit = () => (sensitiveOpen() ? 5 : S.role === "parent" || S.role === "student" ? 60 : 15);
+  setInterval(() => {
+    if (!S.role || !signedIn(S.role) || S.role === "driver" && S.trip) return;
+    if (Date.now() - lastAct > idleLimit() * 60e3) { const m = idleLimit(); try { closePanel(); } catch (_) { /* none */ } signOut(); banner({ app: "ScholarHelm JA", title: "Signed out to keep records safe", body: `No one used the app for ${m} minutes.` }); }
+  }, 20000);
+  // ---------- Check again before counselling notes and child-protection reports ----------
+  async function reverify(what, then) {
+    const me = bioIdentity(), enrolled = me && bioaLoad()[me.key];
+    if (enrolled) { try { const ok = await bioGet([enrolled]); if (ok) { audit(`Opened ${what} (verified with ${bioName()})`); return then(); } } catch (_) { /* fall through to PIN */ } }
+    S.rvThen = () => { audit(`Opened ${what} (verified with PIN)`); then(); };
+    sheet(`<b>${I.shield} Confirm it's you</b><span class="sub">${esc(what)} ${what.endsWith("s") ? "are" : "is"} extra private. Enter your PIN every time ${what.endsWith("s") ? "they're" : "it's"} opened.</span>
+      <form id="rv-form" class="group" novalidate><input class="big-input pin-input" name="pin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" autofocus><div class="form-error" id="rv-error" role="alert"></div><button class="btn filled big" type="submit">Open</button></form>`);
+  }
+  function rvSubmit(f) {
+    const pin = new FormData(f).get("pin"), adm = S.role === "admin" ? myAdmin() : null, key = adm ? adm.adminId : S.staffKind === "guide" ? "DHS-GUIDE" : S.staffKind === "dean" ? "DHS-DEAN" : staffIdOf(meTeacher()[2]);
+    if (!pinOk(key, pin, adm ? ADMIN_PIN : STAFF_PIN)) { formError("rv-error", "That PIN isn't right."); return noteFail(key); }
+    closeSheet(); const t = S.rvThen; S.rvThen = null; t && t();
+  }
+  // ---------- Staff access the principal controls ----------
+  const accessOff = (name) => !!(S.access && S.access[name] && S.access[name].off);
+  const accessLevel = (name) => (S.access && S.access[name] && S.access[name].level) || "standard";
+  function setAccess(name, patch) { S.access = S.access || {}; S.access[name] = { ...(S.access[name] || {}), ...patch }; }
+  const tempGrants = () => S.temp || (S.temp = []);
+  // ---------- 30-day recycle bin ----------
+  const bin = () => S.bin || (S.bin = []);
+  function toBin(kind, item, restore) { const x = { id: "bin" + Date.now(), kind, label: item.name || item.title || kind, at: Date.now(), item }; bin().unshift(x); S.binRestore = S.binRestore || {}; S.binRestore[x.id] = restore; return x; }
+  // ---------- Unusual activity ----------
+  const views10 = [];
+  function noteView(k) {
+    views10.push(Date.now()); while (views10.length && Date.now() - views10[0] > 10 * 60e3) views10.shift();
+    if (k) audit(`Viewed ${k.name}'s profile`);
+    if (views10.length === 40) flagUnusual(`${whoAmI() ? whoAmI().name : "An account"} opened 40 student files in under 10 minutes`);
+  }
+  function flagUnusual(text) {
+    (S.secAlerts || (S.secAlerts = [])).unshift({ at: Date.now(), text }); audit(`Unusual activity: ${text}`);
+    banner({ app: "ScholarHelm JA security", urgent: true, title: "Unusual activity", body: `${text}. The principal has been alerted.` });
+  }
+  // ---------- Watermarked exports ----------
+  const watermark = () => `Downloaded by ${whoAmI() ? whoAmI().name : "ScholarHelm JA"} on ${fmtDate(todayISO(), true)} at ${fmtTime(new Date())}. Confidential: student records protected under the Data Protection Act, 2020.`;
+  // ---------- Privacy: consent, data copy, corrections, retention, DPO ----------
+  const consentKey = () => `consent:${S.auth.parent}`;
+  const hasConsent = () => !!ls.get("sc-consent", {})[consentKey()];
+  const dpo = () => S.dpo || (S.dpo = { name: "Mrs. Paulette Henry (Principal)", email: "dataprotection@demohigh.edu.jm", phone: "876-555-0100" });
+  const PRIVACY_POINTS = [["What we keep", "Your child's name, class, attendance, grades, homework, bus stop and the messages between you and the school."], ["Why", "So the school can teach, keep your child safe and keep you informed. Nothing else."],
+    ["Who sees it", "Only the school staff who need it. Teachers see their own classes. Counselling notes are seen only by the counsellor. Other parents never see your child's details or photo."],
+    ["Never sold", "Your information is never sold and never used for advertising. Ever. This is written into ScholarHelm JA's contract with every school."],
+    ["Your rights", "You can ask for a copy of everything the school holds about your child, and ask for anything wrong to be corrected."], ["How long", "The school keeps records for the time set in its policy after your child leaves, then deletes them."]];
+  function privacyHtml() {
+    const p = S.role === "parent";
+    return `<div class="card pad"><b>${I.shield} Your privacy, in plain words</b><span class="sub">Jamaica's Data Protection Act, 2020 gives you these rights.</span></div>
+      <div class="card list">${PRIVACY_POINTS.map(([t, d]) => `<div class="row"><span class="main"><span class="title">${t}</span><span class="detail">${d}</span></span></div>`).join("")}</div>
+      ${p ? (hasConsent() ? `<p class="sub" style="margin:4px">✓ You agreed on ${fmtDate(jmISO(ls.get("sc-consent", {})[consentKey()]), true)}.</p>` : `<button class="btn filled big" data-consent="1">I Agree</button><p class="footnote">You must agree before your child's records are shared with you through the app.</p>`) : ""}
+      ${p ? `<section class="group"><div class="group-head"><span class="group-title">Your rights</span></div><div class="card list">
+        <button class="row tap" data-mydata="1"><span class="main"><span class="title">Get a copy of my child's information</span><span class="detail">A file with everything the school holds</span></span>${I.chev}</button>
+        <button class="row tap" data-correct="1"><span class="main"><span class="title">Ask for a correction</span><span class="detail">Something wrong? The school must fix it</span></span>${I.chev}</button></div></section>` : ""}
+      <section class="group"><div class="group-head"><span class="group-title">Data protection officer</span></div><div class="card list"><div class="row"><span class="main"><span class="title">${esc(dpo().name)}</span><span class="detail">${esc(dpo().email)} · ${esc(dpo().phone)}</span></span></div></div>
+        <p class="footnote">Not happy with the answer? You can complain to Jamaica's Office of the Information Commissioner.</p></section>`;
+  }
+  async function myDataExport() {
+    const kids = myKids(), data = { notice: watermark(), school: "Demo High School", children: kids.map((k) => ({ name: k.name, studentId: k.no, class: cname(k.classId), attendanceToday: S.attendance[k.id] || "not taken", attendanceTerm: attPct(k) + "%", grades: marksOf(k).map((m) => ({ subject: m.sub, term: m.term })), homework: hwItems(k).map((x) => ({ title: `${x.p.subject}: ${x.p.title}`, handedIn: x.done })), incidents: incidents().filter((x) => x.kid === k.id).map((x) => ({ date: x.date, type: x.type, action: x.action })) })),
+      messages: S.messages.filter((m) => m.parent && m.parent.id === S.auth.parent).map((m) => ({ at: new Date(m.at).toISOString(), from: m.from, text: m.body })) };
+    audit("Parent downloaded a copy of their child's data");
+    const text = JSON.stringify(data, null, 2);
+    try { const dl = await claude.use("downloads"); if (!dl) return copyText(text, "Your child's information"); await dl.save({ filename: "my-child-data.json", data: text }); } catch (e) { if (!e || e.code !== "declined") copyText(text, "Your child's information"); }
+  }
+  // ---------- The Security & Privacy page ----------
+  const TIPS = ["Phishing: ScholarHelm JA will never ask for your PIN or code by text, WhatsApp, email or phone call. If someone asks, it's a scam.", "Check links before you tap. Real ScholarHelm JA links start with the school's own address.", "Lock your phone with a passcode, Face ID or fingerprint. A lost phone with no lock can open student records.", "Don't share your PIN, even with another teacher or a substitute. Give a substitute their own temporary access instead.", "Sign out on shared computers, such as in the staff room or library."];
+  function securityHtml() {
+    const admin = S.role === "admin", me = bioIdentity(), tag = roleTag(), v = S.secView || (admin ? "centre" : "me");
+    const tabs = admin ? seg("secview", "", [["centre", "School"], ["staff", "Staff access"], ["log", "Activity"], ["privacy", "Privacy"]], v, "lg") : seg("secview", "", [["me", "My security"], ["privacy", "Privacy"]], v, "lg");
+    if (v === "privacy") return `${tabs}${privacyHtml()}${admin ? `<section class="group"><div class="group-head"><span class="group-title">Record keeping</span></div><div class="card list"><label class="row"><span class="main"><span class="title">After a student leaves, keep records for</span><span class="detail">Then they're deleted automatically. Set by your school's policy.</span></span><select class="ios" data-retain="1" style="max-width:110px">${[1, 3, 5, 7, 10].map((y) => `<option value="${y}" ${(S.retain || 7) === y ? "selected" : ""}>${y} year${y > 1 ? "s" : ""}</option>`).join("")}</select></label></div></section>
+      ${(S.corrections || []).length ? `<section class="group"><div class="group-head"><span class="group-title">Correction requests from parents</span></div><div class="card list">${S.corrections.map((c) => `<div class="row"><span class="main"><span class="title">${esc(c.from)}</span><span class="detail">${esc(c.text)} · ${fmtDate(jmISO(c.at))}</span></span><span class="pill o">Open</span></div>`).join("")}</div></section>` : ""}` : ""}`;
+    if (v === "log") { const log = S.audit.slice(0, 80);
+      return `${tabs}<p class="sub" style="margin:0 4px">Who viewed, changed, exported or deleted records, and when. Nobody can edit or delete this log.</p>
+        ${(S.secAlerts || []).length ? `<div class="card pad warn-card"><b>Unusual activity</b>${S.secAlerts.map((a) => `<span>${esc(a.text)} · ${fmtTime(new Date(a.at))}</span>`).join("")}</div>` : ""}
+        <div class="card list">${log.length ? log.map((a) => `<div class="row" style="flex-wrap:nowrap"><span class="plan-time">${fmtTime(new Date(a.at))}</span><span class="main"><span class="title" style="font-size:15px">${esc(a.text)}</span><span class="detail">${esc(a.who)}</span></span></div>`).join("") : `<div class="empty">Nothing yet today.</div>`}</div>
+        <div class="tool-actions"><button class="btn tinted small" data-sec-csv="1">${I.down || I.doc}Export the log</button><button class="btn gray small" data-sec-sim="1">Demo: simulate unusual activity</button></div>`; }
+    if (v === "staff") { const teachers = STAFF().map((x) => x[1]).filter((n, i, a) => n && a.indexOf(n) === i), special = Object.values(STAFF_SPECIAL).map((x) => x[1]);
+      return `${tabs}<p class="sub" style="margin:0 4px">New staff start with the least access. Turn anyone off with one tap the day they leave.</p>
+        <div class="card list">${[...special, ...teachers].map((n) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(n)}</span><span class="detail">${accessOff(n) ? "Access off: can't sign in" : { minimal: "Minimal: own class register only", standard: "Standard: their classes", extended: "Extended: their classes plus school reports" }[accessLevel(n)]}</span></span>
+          <select class="ios" data-acc-level="${esc(n)}" style="max-width:118px" ${accessOff(n) ? "disabled" : ""}>${[["minimal", "Minimal"], ["standard", "Standard"], ["extended", "Extended"]].map(([k, l]) => `<option value="${k}" ${accessLevel(n) === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+          <input type="checkbox" class="switch" data-acc-on="${esc(n)}" ${accessOff(n) ? "" : "checked"} aria-label="Access for ${esc(n)}"></div>`).join("")}</div>
+        <form id="temp-form" class="card list form-card"><div class="row"><b>Temporary access for a substitute</b></div>
+          <label class="frow"><span>Name</span><input name="name" placeholder="e.g. Ms. Kerry-Ann Lewis"></label>
+          <label class="frow"><span>Class</span><select name="cls">${activeClasses().map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>
+          <label class="frow"><span>For</span><select name="days">${[1, 2, 3, 5, 10].map((d) => `<option value="${d}">${d} day${d > 1 ? "s" : ""}</option>`).join("")}</select></label>
+          <div class="form-error" id="temp-error" role="alert"></div><button class="btn filled small" type="submit" style="margin:8px 12px 12px">Give Access</button></form>
+        ${tempGrants().length ? `<div class="card list">${tempGrants().map((g) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(g.name)} · ${esc(cname(g.cls))}</span><span class="detail">Code ${g.code} · ends ${fmtDate(g.until, true)}</span></span><button class="btn gray small" data-temp-end="${g.id}">End Now</button></div>`).join("")}</div>` : ""}
+        ${bin().length ? `<section class="group"><div class="group-head"><span class="group-title">Recently deleted</span><span class="sub" style="font-size:13px">Kept 30 days</span></div><div class="card list">${bin().map((x) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(x.label)}</span><span class="detail">${esc(x.kind)} · deleted ${fmtDate(jmISO(x.at))} · gone for good ${fmtDate(addDays(jmISO(x.at), 30))}</span></span><button class="btn tinted small" data-bin-restore="${x.id}">Restore</button><button class="btn gray small" data-bin-purge="${x.id}">Delete Now</button></div>`).join("")}</div></section>` : ""}`; }
+    if (v === "centre") { const fid = Object.keys(bioaLoad()).length;
+      const chk = (ok, t, d) => `<div class="row" style="flex-wrap:nowrap"><span class="smart-dot ${ok ? "g" : "o"}" style="margin-top:6px"></span><span class="main"><span class="title">${t}</span><span class="detail">${d}</span></span></div>`;
+      return `${tabs}<div class="card list">${chk(true, "Everyone has their own sign-in", "No shared school login. You approve every staff account.")}${chk(true, "Two-step verification", "Required for the principal, admins, the dean and the counsellor.")}
+          ${chk(true, "Locks after 5 wrong tries", `Locked for ${LOCK_MIN} minutes, and the person gets an alert.`)}${chk(true, "Automatic sign-out", "15 minutes for staff, 5 minutes in counselling notes, 60 for parents.")}
+          ${chk(fid > 0, "Face ID and fingerprint", fid ? `${fid} ${fid === 1 ? "person uses" : "people use"} it on this phone.` : "Nobody on this phone yet. Offer it to staff.")}${chk(true, "Extra check on sensitive records", "Counselling notes and child-protection reports ask for Face ID or a PIN every time.")}
+          ${chk(!(S.secAlerts || []).length, "Unusual activity", (S.secAlerts || []).length ? `${S.secAlerts.length} alert${S.secAlerts.length > 1 ? "s" : ""}. See Activity.` : "Nothing unusual.")}</div>
+        <section class="group"><div class="group-head"><span class="group-title">Data protection officer</span></div><form id="dpo-form" class="card list form-card"><label class="frow"><span>Name</span><input name="name" value="${esc(dpo().name)}"></label><label class="frow"><span>Email</span><input name="email" value="${esc(dpo().email)}"></label><label class="frow"><span>Phone</span><input name="phone" value="${esc(dpo().phone)}"></label><button class="btn tinted small" type="submit" style="margin:8px 12px 12px">Save</button></form></section>
+        <section class="group"><div class="group-head"><span class="group-title">If something goes wrong</span></div><div class="card pad"><ol class="help-steps"><li>Turn off the affected accounts here (Staff access) and sign out their devices.</li><li>ScholarHelm JA's team finds what was affected and stops it.</li><li>The school and ScholarHelm JA notify Jamaica's Information Commissioner and affected families, as the Data Protection Act requires.</li><li>Everything is recorded in the activity log for the report.</li></ol></div></section>
+        <section class="group"><div class="group-head"><span class="group-title">What ScholarHelm JA does behind the scenes</span></div><div class="card list">${[["Encryption", "All data is encrypted on the way and when stored, with extra encryption on counselling and child-protection records."], ["Daily backups", "Copied every day to a separate location, with restores tested."], ["Hosting", "A well-known cloud provider, with where the data is stored written into the school's contract."], ["Outside security testing", "By an independent expert before launch and every year."], ["Automatic security updates", "Applied without the school having to do anything."]].map(([t, d]) => `<div class="row"><span class="main"><span class="title">${t}</span><span class="detail">${d}</span></span><span class="pill b">Launch</span></div>`).join("")}</div>
+          <p class="footnote">This demo has no server, so these are the commitments the real service must meet before launch. They're not running in this demo. Have a Jamaican lawyer review the privacy policy and terms against the Data Protection Act before launch.</p></section>
+        ${tipCard()}`; }
+    // Everyone else: their own security.
+    const tfaReq = TFA_ROLES(S.role, S.staffKind);
+    return `${tabs}<div class="card list">
+        <div class="row"><span class="main"><span class="title">Two-step verification</span><span class="detail">${tfaReq ? "Required for your role. A code by text or an authenticator app." : "Optional for you. Adds a code when you sign in on a new phone."}</span></span>${tfaReq ? `<span class="pill g">On</span>` : `<input type="checkbox" class="switch" data-tfa-opt="1" ${ls.get("sc-tfa-opt", {})[me ? me.key : ""] ? "checked" : ""}>`}</div>
+        <div class="row"><span class="main"><span class="title">Automatic sign-out</span><span class="detail">After ${S.role === "parent" || S.role === "student" ? 60 : 15} minutes with no use${S.staffKind === "guide" ? "; 5 minutes in counselling notes" : ""}.</span></span></div>
+        ${S.role !== "parent" && S.role !== "student" ? `<button class="row tap" data-forgot="1"><span class="title">Change my PIN</span>${I.chev}</button>` : ""}
+        <button class="row tap" data-pw="1"><span class="main"><span class="title">Backup password</span><span class="detail">${ls.get("sc-pw", {})[me ? me.key : ""] ? "Set ✓" : "For signing in with email when you don't have your phone"}</span></span>${I.chev}</button>
+      </div>${devicesHtml()}${tipCard()}`;
+  }
+  const tipCard = () => `<div class="card pad tip-card"><b>Security tip</b><span>${esc(TIPS[Math.floor(Date.now() / 864e5) % TIPS.length])}</span></div>`;
+  // ---------- Backup password: strength meter and known-leaked check ----------
+  const LEAKED = ["password", "password1", "password123", "123456", "12345678", "123456789", "qwerty", "qwerty123", "abc123", "111111", "iloveyou", "admin", "welcome", "welcome1", "letmein", "monkey", "dragon", "football", "baseball", "sunshine", "princess", "jamaica", "jamaica1", "jamaica123", "kingston", "school", "school123", "teacher", "teacher1", "student", "passw0rd", "p@ssw0rd", "changeme", "000000", "654321", "1q2w3e4r", "zaq12wsx", "blessed", "jesus1", "loveyou", "scholarhelm"];
+  function pwScore(pw, name) {
+    const p = String(pw || ""), low = p.toLowerCase(); if (!p) return { s: 0, msg: "" };
+    if (LEAKED.includes(low) || LEAKED.some((x) => x.length > 5 && low.startsWith(x) && low.length - x.length <= 2)) return { s: 0, msg: "This password has appeared in data leaks. Choose another.", leaked: true };
+    if (name && name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && low.includes(w.replace(/[^a-z]/g, "")))) return { s: 1, msg: "Don't use your own name." };
+    let s = 0; if (p.length >= 8) s++; if (p.length >= 12) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++; if (/(.)\1\1/.test(p)) s--;
+    s = Math.max(0, Math.min(4, s - (p.length < 8 ? 2 : 0)));
+    return { s, msg: ["Too weak", "Weak", "Okay", "Strong", "Very strong"][s] + (p.length < 10 ? ". Longer is stronger: try three random words." : "") };
+  }
+  function pwSheet() {
+    sheet(`<b>Backup password</b><span class="sub">Use this with your email when you don't have your phone. At least 10 characters; three random words work well.</span>
+      <form id="pw-form" class="group" novalidate><input class="big-input" name="pw" type="password" id="pw-input" placeholder="New password" autocomplete="new-password">
+        <div class="pw-meter" id="pw-meter"><i></i><i></i><i></i><i></i></div><span class="sub" id="pw-msg">Checked against passwords known to have leaked.</span>
+        <div class="form-error" id="pw-error" role="alert"></div><button class="btn filled big" type="submit">Save Password</button></form>`);
+  }
+  async function pwSubmit(f) {
+    const pw = new FormData(f).get("pw"), me = bioIdentity() || { key: "student:" + S.stu.signedIn }, r = pwScore(pw, whoAmI() && whoAmI().name);
+    if (r.leaked || r.s < 3 || pw.length < 10) return formError("pw-error", r.leaked ? r.msg : "Make it stronger: at least 10 characters with a mix of letters, numbers or symbols.");
+    let h = fnv(pw); try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pw)); h = b64(b); } catch (_) { /* fnv fallback */ }
+    ls.set("sc-pw", { ...ls.get("sc-pw", {}), [me.key]: h }); closeSheet(); audit("Backup password set"); refreshTool();
+    banner({ app: "ScholarHelm JA", title: "Password saved", body: "Only a scrambled copy is kept, never the password itself." });
+  }
+  Object.assign(TOOL_TITLES, { security: "Security & Privacy" });
+  // Counselling notes and child-protection reports are hidden in the phone's app switcher.
+  // (Fully blocking screenshots needs the installed app: Android can block them; a web page can't.)
+  document.addEventListener("visibilitychange", () => document.documentElement.classList.toggle("app-hidden", document.hidden && sensitiveOpen()));
+  // =====================================================================================
+  // Every day at school: the principal's 7 AM briefing, staff notices with read receipts,
+  // the board pack, the parent weekly summary, safe early pickup, meeting booking, absence
+  // notes by photo, calendar sync, exam countdowns and study streaks, seating plans, room
+  // booking, the gate (visitors and pickups), lost and found, surveys and translation.
+  // =====================================================================================
+  const T11 = () => todayISO();
+  const nextSchoolDays = (n) => { const out = []; let d = T11(); while (out.length < n) { d = addDays(d, 1); const wd = new Date(d + "T12:00:00Z").getUTCDay(); if (wd && wd !== 6) out.push(d); } return out; };
+  const toolRow = (t, ic, l, dsc, c, badge = "") => `<button class="row tap" data-tool="${t}"><span class="lbl"><span class="ico" style="background:${c}">${ic}</span><span class="main"><span class="title">${l}</span><span class="detail">${dsc}</span></span></span>${badge ? `<span class="tile-badge static">${badge}</span>` : ""}${I.chev}</button>`;
+  const meNameX = () => (whoAmI() ? whoAmI().name : "Staff");
+  // ---------- Staff away today (staff attendance and leave) ----------
+  const staffAway = () => S.staffAway || (S.staffAway = (() => { const t = [...new Set(activeClasses().flatMap((c) => daySlots(c.id, todayWd()).filter((x) => x.kind === "lesson" && x.teacher).map((x) => x.teacher)))].filter((n) => n !== "Mr. Campbell"); return [{ name: t[1] || STAFF()[1][1], why: "Sick leave", ok: true }, { name: t[3] || STAFF()[3][1], why: "JTC workshop", ok: true }]; })());
+  const lessonsOf = (name, wd) => activeClasses().flatMap((c) => daySlots(c.id, wd).filter((x) => x.kind === "lesson" && x.teacher === name).map((x) => ({ ...x, cls: c.name })));
+  // ---------- The principal's 7 AM morning briefing ----------
+  function briefingCard() {
+    if (S.role !== "admin") return "";
+    const away = staffAway().filter((x) => x.ok), wd = todayWd(), cover = away.flatMap((x) => lessonsOf(x.name, wd).map((l) => ({ ...l, who: x.name })));
+    const inc = incidents().filter((x) => x.date >= addDays(T11(), -1)), ev = S.events.filter((e) => e.date === T11()), pend = staffAway().filter((x) => !x.ok).length;
+    const say = `Good morning. ${away.length ? `${away.length} staff away: ${away.map((x) => `${x.name}, ${x.why}`).join("; ")}.` : "All staff are in."} ${cover.length ? `${cover.length} lessons need cover.` : ""} ${inc.length ? `${inc.length} incidents since yesterday.` : "No incidents since yesterday."} ${ev.length ? `Today: ${ev.map((e) => e.title).join(", ")}.` : "No events today."}`;
+    return `<section class="card pad brief-card"><div class="ts-head"><b style="margin-right:auto">Morning briefing</b>${listenBtn(say)}</div><span class="sub" style="margin-top:-8px">${fmtDate(T11(), true)} · sent to your phone at 7:00 am</span>
+      <div class="brief-grid">
+        <button class="brief ${away.length ? "o" : "g"}" data-tool="staffatt"><b>${away.length}</b><span>Staff away${pend ? ` · ${pend} to approve` : ""}</span><small>${away.map((x) => esc(x.name.replace(/^(Mr|Mrs|Ms|Miss)\.? /, ""))).join(", ") || "Everyone is in"}</small></button>
+        <button class="brief ${cover.length ? "r" : "g"}" data-tool="cover"><b>${cover.length}</b><span>Lessons need cover</span><small>${cover.length ? "Tap to arrange cover" : "Nothing to arrange"}</small></button>
+        <button class="brief ${inc.length >= 3 ? "r" : inc.length ? "o" : "g"}" data-tool="dean"><b>${inc.length}</b><span>Incidents since yesterday</span><small>${inc.slice(0, 2).map((x) => esc(x.type)).join(", ") || "Quiet night"}</small></button>
+        <button class="brief" data-go="timetable" data-ttmode="cal"><b>${ev.length}</b><span>Events today</span><small>${ev.map((e) => esc(e.title)).join(", ") || "Nothing on the calendar"}</small></button>
+      </div></section>`;
+  }
+  function staffattHtml() {
+    const away = staffAway(), all = [...new Set([...STAFF().map((x) => x[1]), ...Object.values(STAFF_SPECIAL).map((x) => x[1])])].filter(Boolean);
+    return `${toolIntro(I.people, "Staff attendance and leave", "Who's in today, who's away and who has asked for leave. Absent staff show in your 7 AM briefing with the lessons that need cover.")}
+      ${away.filter((x) => !x.ok).length ? `<section class="group"><div class="group-head"><span class="group-title">Waiting for approval</span></div><div class="card list">${away.filter((x) => !x.ok).map((x) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(x.name)}</span><span class="detail">${esc(x.why)}${x.days ? ` · ${x.days} day${x.days > 1 ? "s" : ""}` : ""}</span></span><button class="btn tinted small" data-leave-ok="${esc(x.name)}">Approve</button></div>`).join("")}</div></section>` : ""}
+      <div class="card list">${all.map((n) => { const a = away.find((x) => x.name === n && x.ok); return `<div class="row" style="flex-wrap:nowrap"><span class="smart-dot ${a ? "o" : "g"}" style="margin-top:6px"></span><span class="main"><span class="title">${esc(n)}</span><span class="detail">${a ? esc(a.why) + ` · ${lessonsOf(n, todayWd()).length} lessons today` : "In today"}</span></span><button class="btn gray small" data-staff-away="${esc(n)}">${a ? "Mark In" : "Mark Away"}</button></div>`; }).join("")}</div>`;
+  }
+  // ---------- Staff notices with read receipts ----------
+  const staffList = () => [...new Set([...STAFF().map((x) => x[1]), ...Object.values(STAFF_SPECIAL).map((x) => x[1])])].filter(Boolean);
+  const snotices = () => S.snotices || (S.snotices = [{ id: "sn1", title: "Staff meeting Thursday 3:15 pm", body: "Agenda: mock exam timetable, sports day duties, CSEC registration. Library.", at: Date.now() - 864e5, reads: Object.fromEntries(staffList().filter((_, i) => i % 3 !== 2).map((n, i) => [n, Date.now() - 864e5 + i * 6e5])) }]);
+  function snoticeHtml() {
+    const admin = S.role === "admin", me = S.auth.teacher, list = snotices();
+    if (!admin) return `${toolIntro(I.texts, "Staff notices", "From the principal and the office. Tap “Got it” so they know you've read it.")}
+      ${list.map((n) => `<div class="card pad sa-card"><b>${esc(n.title)}</b><span class="sub">${fmtDate(jmISO(n.at))}</span><p style="margin:0">${esc(n.body)}</p>${n.reads[me] ? `<span class="pill g">✓ Read ${fmtTime(new Date(n.reads[me]))}</span>` : `<button class="btn filled small" data-sn-read="${n.id}">Got It</button>`}</div>`).join("")}`;
+    const all = staffList();
+    return `${toolIntro(I.texts, "Staff notices", "One tap to every member of staff, with read receipts. No more WhatsApp group chaos.")}
+      <form id="sn-form" class="card list form-card"><div class="row"><b>New notice</b></div><label class="frow"><span>Title</span><input name="title" placeholder="e.g. Fire drill at 10:00"></label><textarea name="body" rows="3" style="margin:8px 12px" placeholder="What staff need to know"></textarea><div class="form-error" id="sn-error" role="alert" style="margin:0 12px"></div><button class="btn filled small" type="submit" style="margin:0 12px 12px">Send to ${all.length} Staff</button></form>
+      ${list.map((n) => { const read = all.filter((x) => n.reads[x]), not = all.filter((x) => !n.reads[x]);
+        return `<div class="card pad sa-card"><b>${esc(n.title)}</b><span class="sub">${fmtDate(jmISO(n.at))} · <b style="color:${not.length ? "var(--orange)" : "var(--green)"}">${read.length} of ${all.length} read</b></span><p style="margin:0">${esc(n.body)}</p>
+          <details><summary class="sub">Who has read it</summary><p class="sub" style="margin:6px 0 0">✓ ${read.map(esc).join(", ") || "Nobody yet"}</p>${not.length ? `<p class="sub" style="margin:4px 0 0">Not yet: ${not.map(esc).join(", ")}</p>` : ""}</details>
+          ${not.length ? `<button class="btn tinted small" data-sn-remind="${n.id}">Remind ${not.length} Who Haven't Read It</button>` : ""}</div>`; }).join("")}`;
+  }
+  const unreadSn = () => (S.role === "teacher" ? snotices().filter((n) => !n.reads[S.auth.teacher]) : []);
+  // ---------- Board meeting pack ----------
+  function boardStats() {
+    const kids = kidsAll(), subs = {}; kids.forEach((k) => marksOf(k).forEach((m) => { (subs[m.sub] ||= []).push(m.term); }));
+    const inc = incidents(), byType = {}; inc.forEach((x) => { byType[x.type] = (byType[x.type] || 0) + 1; });
+    return { kids, att: Math.round(kids.reduce((a, k) => a + attPct(k), 0) / kids.length), subs: Object.entries(subs).map(([s, a]) => [s, Math.round(a.reduce((x, y) => x + y, 0) / a.length)]).sort((a, b) => b[1] - a[1]), byType: Object.entries(byType).sort((a, b) => b[1] - a[1]), susp: (S.susps || []).length, path: pathKids(), paid: Object.keys(fees()).length };
+  }
+  function boardpackHtml() {
+    const b = boardStats();
+    return `${toolIntro(I.doc, "Board meeting pack", "Put together automatically each term from the school's records: attendance, results, discipline, PATH and fees. Check it, then download it for the board.")}
+      <div class="card pad board-doc" id="board-doc"><div class="board-crest"><span class="app-icon brand" aria-hidden="true"></span><div><b>Demo High School</b><span>Board of Management · Term 1 report · ${fmtDate(T11(), true)}</span></div></div>
+        <h3>1. Attendance</h3><p>Average attendance this term: <b>${b.att}%</b> across ${b.kids.length} students. ${b.path.filter((x) => x.att < 85).length} PATH students are below the 85% requirement.</p>
+        <h3>2. Academic results</h3><table class="board-t"><tr><th>Subject</th><th>Average</th></tr>${b.subs.map(([s, a]) => `<tr><td>${esc(s)}</td><td>${a}%</td></tr>`).join("")}</table>
+        <h3>3. Discipline</h3><p>${incidents().length} incidents logged, ${b.susp} suspension${b.susp === 1 ? "" : "s"}. Most common: ${b.byType.slice(0, 3).map(([t, n]) => `${t.toLowerCase()} (${n})`).join(", ")}.</p>
+        <h3>4. Finance</h3><p>Auxiliary fees: ${b.paid} of ${b.kids.length} families paid (${jmd(b.paid * FEE)}). No student was turned away for not paying.</p>
+        <h3>5. Staffing</h3><p>${staffList().length} teaching and support staff. ${staffAway().filter((x) => x.ok).length} away today.</p>
+        <p class="sub">${esc(watermark())}</p></div>
+      <div class="tool-actions"><button class="btn filled small" data-board-dl="1">${I.down || I.doc}Download for the Board</button><button class="btn gray small" data-board-copy="1">${I.copy}Copy</button></div>`;
+  }
+  // ---------- Ask in plain words, answered with a chart ----------
+  const SUBJ_WORDS = { maths: "Mathematics", math: "Mathematics", mathematics: "Mathematics", english: "English", science: "Integrated Science", biology: "Biology", chemistry: "Chemistry", physics: "Physics", history: "History", geography: "Geography", spanish: "Spanish", it: "Information Technology", pob: "Principles of Business", poa: "Principles of Accounts" };
+  function askChart(q) {
+    if (!(S.role === "admin" || S.role === "teacher")) return "";
+    const t = q.toLowerCase(); if (!/(struggl|weak|worst|best|average|doing|how (is|are)|compare|strong|behind)/.test(t)) return "";
+    const w = Object.keys(SUBJ_WORDS).find((x) => new RegExp(`\\b${x}\\b`).test(t)); if (!w) return "";
+    let grade = (t.match(/grade\s*(\d{1,2})/) || [])[1], note = "";
+    const subj = SUBJ_WORDS[w];
+    if (grade && !activeClasses().some((c) => String(c.grade) === grade)) { note = `No Grade ${grade} classes have marks in this demo yet, so here are all classes.`; grade = null; }
+    const rows = activeClasses().filter((c) => !grade || String(c.grade) === grade).map((c) => { const ks = S.students.filter((k) => k.classId === c.id), ms = ks.flatMap((k) => marksOf(k).filter((m) => m.sub.toLowerCase().startsWith(subj.toLowerCase().split(" ")[0].slice(0, 5)))); return { c, n: ms.length, avg: ms.length ? Math.round(ms.reduce((a, m) => a + m.term, 0) / ms.length) : null }; }).filter((x) => x.avg != null).sort((a, b) => a.avg - b.avg);
+    if (!rows.length) return `<div class="card pad"><b>No ${esc(subj)} marks${grade ? ` for Grade ${grade}` : ""} yet.</b></div>`;
+    const weak = rows.filter((x) => x.avg < 60);
+    return `<section class="card pad ask-chart"><b>${esc(subj)}${grade ? ` · Grade ${grade}` : ""}: class averages</b>
+      ${note ? `<span class="sub">${esc(note)}</span>` : ""}<span class="sub">${weak.length ? `${weak.map((x) => x.c.name).join(", ")} ${weak.length === 1 ? "is" : "are"} struggling (below 60%).` : "No class is below 60%."}</span>
+      <div class="bars">${rows.map((x) => `<div class="bar-row"><span>${esc(x.c.name)}</span><div class="bar-track"><i class="${x.avg < 55 ? "r" : x.avg < 65 ? "o" : "g"}" style="width:${x.avg}%"></i></div><b>${x.avg}%</b></div>`).join("")}</div>
+      <span class="ts-key"><span><i class="dot g"></i>65% and up</span><span><i class="dot o"></i>55–64%</span><span><i class="dot r"></i>Below 55%</span></span></section>`;
+  }
+  // ---------- Parent weekly summary ----------
+  function weeklyHtml() {
+    const kids = myKids(); if (!kids.length) return "";
+    const k = kids.find((x) => x.id === S.wkKid) || kids[0], hist = attHistory(k).slice(0, 5).reverse(), wk = hwItems(k).filter((x) => x.d != null && x.d >= -7 && x.d <= 0);
+    const inc = incidents().filter((x) => x.kid === k.id && x.date >= addDays(T11(), -7)), up = S.events.filter((e) => e.date > T11() && e.date <= addDays(T11(), 7) && forKid(e.who, k)), ms = marksOf(k).slice().sort((a, b) => (b.term - b.last) - (a.term - a.last));
+    const text = `${first(k.name)}'s week. Attendance: ${hist.filter((x) => x.v === "present").length} of ${hist.length} days on time${hist.some((x) => x.v === "absent") ? `, absent ${hist.filter((x) => x.v === "absent").length}` : ""}${hist.some((x) => x.v === "late") ? `, late ${hist.filter((x) => x.v === "late").length}` : ""}. Homework: ${wk.filter((x) => x.done).length} of ${wk.length} handed in. Behaviour: ${inc.length ? inc.map((x) => x.type).join(", ") : "no incidents, well done"}. Best improvement: ${ms[0] ? `${ms[0].sub}, now ${ms[0].term}%` : "none yet"}. Coming up: ${up.map((e) => `${e.title} on ${fmtDate(e.date)}`).join("; ") || "nothing next week"}.`;
+    return `${kids.length > 1 ? seg("wkkid", "", kids.map((x) => [x.id, first(x.name)]), k.id) : ""}
+      <div class="card pad wk-card"><div class="ts-head"><b>${esc(first(k.name))}'s week</b><span class="sub" style="margin-right:auto">${fmtDate(addDays(T11(), -6))} to ${fmtDate(T11())}</span>${listenBtn(S.wkTr || text)}</div>
+        <div class="wk-days">${hist.map((x) => `<span class="${x.v === "absent" ? "r" : x.v === "late" ? "o" : "g"}"><b>${["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"][x.wd]}</b>${x.v === "absent" ? "Absent" : x.v === "late" ? "Late" : "✓"}</span>`).join("")}</div>
+        <div class="card list">
+          <div class="row"><span class="smart-dot ${wk.every((x) => x.done) ? "g" : "o"}"></span><span class="main"><span class="title">Homework</span><span class="detail">${wk.filter((x) => x.done).length} of ${wk.length} handed in this week</span></span></div>
+          <div class="row"><span class="smart-dot ${ms[0] && ms[0].term >= ms[0].last ? "g" : "o"}"></span><span class="main"><span class="title">Grades</span><span class="detail">${ms[0] ? `Most improved: ${esc(ms[0].sub)} ${ms[0].last}% → ${ms[0].term}%` : "No new grades"}</span></span></div>
+          <div class="row"><span class="smart-dot ${inc.length ? "r" : "g"}"></span><span class="main"><span class="title">Behaviour</span><span class="detail">${inc.length ? inc.map((x) => esc(x.type)).join(", ") : "No incidents. Well done!"}</span></span></div>
+          <div class="row"><span class="smart-dot"></span><span class="main"><span class="title">Coming up</span><span class="detail">${up.map((e) => `${esc(e.title)} · ${fmtDate(e.date)}`).join("<br>") || "Nothing next week"}</span></span></div>
+        </div>
+        ${S.wkTr ? `<div class="card pad tr-box"><span class="sub">Translated (${esc(S.wkLang)}) · automatic</span>${esc(S.wkTr)}</div>` : ""}
+        <div class="tool-actions"><select class="ios" id="wk-lang" style="max-width:170px"><option value="">Translate to…</option>${LANGS.map((l) => `<option ${S.wkLang === l ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      </div><p class="footnote">Sent every Friday at 4:00 pm by WhatsApp, or by text if WhatsApp isn't available. The link opens in any phone's browser, no download needed.</p>`;
+  }
+  const LANGS = ["Spanish", "French", "Portuguese", "Mandarin Chinese", "Hindi", "Haitian Creole", "Jamaican Patois"];
+  async function translateText(text, lang) {
+    try { const s = await claude.use("sample"); if (!s) return null; const r = await s(`Translate this school message for a parent into ${lang}. Keep names, dates and numbers exactly. Reply with the translation only.\n\n${text}`, { modelTier: "quick" }); return (r.text || "").trim() || null; } catch (_) { return null; }
+  }
+  // ---------- Safe early pickup ----------
+  const pickups = () => S.pickups || (S.pickups = []);
+  const approvedAdults = (p) => [{ name: p.name, rel: "Parent", phone: p.phone }, ...(p.guardians || []).filter((g) => g.verified).map((g) => ({ name: g.name, rel: g.relation, phone: g.phone })), ...((S.okAdults || {})[p.id] || [])];
+  function pickupHtml() {
+    if (S.role === "parent") { const p = S.parents.find((x) => x.id === S.auth.parent), kids = myKids(), mine = pickups().filter((x) => kids.some((k) => k.id === x.kid)), ad = approvedAdults(p);
+      return `${toolIntro(I.people, "Early pickup", "Tell the school who is collecting your child early. Only adults you and the school have approved can collect, and the gate checks a one-time code and their ID.")}
+        <form id="pu-form" class="card list form-card"><label class="frow"><span>Child</span><select name="kid">${kids.map((k) => `<option value="${k.id}">${esc(k.name)}</option>`).join("")}</select></label>
+          <label class="frow"><span>Time</span><select name="time">${["10:00 am", "11:00 am", "12:00 pm", "1:00 pm", "2:00 pm"].map((t) => `<option>${t}</option>`).join("")}</select></label>
+          <label class="frow"><span>Who's collecting</span><select name="adult">${ad.map((a, i) => `<option value="${i}">${esc(a.name)} (${esc(a.rel)})</option>`).join("")}<option value="new">Someone else (school must approve)</option></select></label>
+          <label class="frow"><span>Reason</span><select name="why">${["Doctor or dentist", "Family matter", "Feeling unwell", "Other"].map((t) => `<option>${t}</option>`).join("")}</select></label>
+          <div class="pu-new" hidden><label class="frow"><span>Their name</span><input name="nname" placeholder="First and last name"></label><label class="frow"><span>Their phone</span><input name="nphone" type="tel" placeholder="876-555-0000"></label></div>
+          <div class="form-error" id="pu-error" role="alert" style="margin:0 12px"></div><button class="btn filled small" type="submit" style="margin:8px 12px 12px">Send to the School</button></form>
+        ${mine.length ? `<div class="card list">${mine.map(puRow).join("")}</div>` : ""}
+        <p class="footnote">Approved adults: ${ad.map((a) => esc(a.name)).join(", ")}. Add a guardian in Settings; the school checks them before they can collect.</p>`; }
+    return "";
+  }
+  const PU_ST = { pending: ["School checking the adult", "o"], approved: ["Approved · code sent", "b"], collected: ["Collected", "g"], refused: ["Refused", "r"] };
+  const puRow = (x) => { const k = findStudent(x.kid), [l, c] = PU_ST[x.status]; return `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(k.name)} · ${esc(x.time)}</span><span class="detail">${esc(x.adult.name)} (${esc(x.adult.rel)}) · ${esc(x.why)}${x.status === "collected" ? ` · ${fmtTime(new Date(x.doneAt))}` : ""}</span></span><span class="pill ${c}">${l}</span></div>`; };
+  // ---------- The gate: early pickups and visitors ----------
+  const visitors = () => S.visitors || (S.visitors = [{ id: "v1", name: "Mr. Neville Grant", phone: "876-555-0310", purpose: "Delivery: textbooks", whom: "Bursary", in: Date.now() - 2 * 3600e3, out: Date.now() - 1.5 * 3600e3 }]);
+  function gateHtml() {
+    const pu = pickups().filter((x) => x.status !== "refused");
+    return `${toolIntro(I.shield, "Gate", "Early pickups and visitors. Every person in and out is logged.")}
+      <section class="group"><div class="group-head"><span class="group-title">Early pickups today</span></div>${pu.length ? `<div class="card list">${pu.map((x) => `${puRow(x)}${x.status === "pending" ? `<div class="row"><span class="sub">New adult. Check their ID against the parent's request.</span><button class="btn tinted small" data-pu-ok="${x.id}">Approve</button><button class="btn gray small" data-pu-no="${x.id}">Refuse</button></div>` : x.status === "approved" ? `<form class="row pu-verify" data-pu="${x.id}" novalidate><input class="ios" name="code" inputmode="numeric" maxlength="6" placeholder="Their 6-digit code" style="max-width:150px"><label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="id"> ID checked</label><button class="btn filled small" type="submit">Release</button></form><div class="form-error" id="pu-err-${x.id}" role="alert"></div>` : ""}`).join("")}</div>` : `<div class="card"><div class="empty">No early pickups booked today.</div></div>`}</section>
+      <section class="group"><div class="group-head"><span class="group-title">Visitors</span></div>
+        <div class="card pad qr-card"><div id="gate-qr" class="qr-box">${qrSvgCache || `<span class="sub">QR code</span>`}</div><div><b>Gate sign-in poster</b><span class="sub">Visitors scan this with their phone camera and sign in. No app needed. Print it for the gate.</span></div></div>
+        <form id="vis-form" class="card list form-card"><div class="row"><b>Sign in a visitor</b></div><label class="frow"><span>Name</span><input name="name" placeholder="First and last name"></label><label class="frow"><span>Phone</span><input name="phone" type="tel" placeholder="876-555-0000"></label><label class="frow"><span>Reason</span><input name="purpose" placeholder="e.g. Meeting with the principal"></label><label class="frow"><span>Visiting</span><input name="whom" placeholder="Person or office"></label><div class="form-error" id="vis-error" role="alert" style="margin:0 12px"></div><button class="btn filled small" type="submit" style="margin:8px 12px 12px">Sign In</button></form>
+        <div class="card list">${visitors().map((v) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(v.name)}</span><span class="detail">${esc(v.purpose)} · ${esc(v.whom)} · in ${fmtTime(new Date(v.in))}${v.out ? ` · out ${fmtTime(new Date(v.out))}` : ""}</span></span>${v.out ? `<span class="pill g">Left</span>` : `<button class="btn tinted small" data-vis-out="${v.id}">Sign Out</button>`}</div>`).join("")}</div>
+        <button class="btn plain" data-vis-csv="1">Export the visitor log</button></section>`;
+  }
+  let qrSvgCache = "";
+  async function loadQr() {
+    if (qrSvgCache) return;
+    try { if (!window.qrcode) await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+      const q = window.qrcode(0, "M"); q.addData("https://scholarhelm.jm/visit/demohigh"); q.make(); qrSvgCache = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); const box = $("#gate-qr"); if (box) box.innerHTML = qrSvgCache; } catch (_) { const box = $("#gate-qr"); if (box) box.innerHTML = `<span class="sub">scholarhelm.jm/visit/demohigh</span>`; }
+  }
+  // ---------- Book a parent-teacher meeting ----------
+  const bookings = () => S.bookings || (S.bookings = []);
+  const SLOTS = ["3:00 pm", "3:20 pm", "3:40 pm", "4:00 pm"];
+  function meetbookHtml() {
+    if (S.role === "teacher") { const mine = bookings().filter((b) => b.teacher === S.auth.teacher);
+      return `${toolIntro(I.clock, "Parent meetings", "Meetings parents have booked with you. They pick from your free times after school.")}<div class="card list">${mine.length ? mine.map((b) => `<div class="row"><span class="plan-time">${fmtDate(b.date)}<br>${b.slot}</span><span class="main"><span class="title">${esc(b.parent)} · ${esc(findStudent(b.kid).name)}</span><span class="detail">${esc(b.why)}</span></span></div>`).join("") : `<div class="empty">No meetings booked yet.</div>`}</div>`; }
+    const kids = myKids(), k = kids.find((x) => x.id === S.mbKid) || kids[0]; if (!k) return "";
+    const teachers = [...new Set([getClass(k.classId).teacher, ...[0, 1, 2, 3, 4].flatMap((wd) => daySlots(k.classId, wd).filter((x) => x.kind === "lesson").map((x) => x.teacher))])].filter(Boolean).slice(0, 8);
+    const t = teachers.includes(S.mbTeacher) ? S.mbTeacher : teachers[0], days = nextSchoolDays(5), mine = bookings().filter((b) => b.parentId === S.auth.parent);
+    return `${toolIntro(I.clock, "Book a meeting", "Pick a teacher and a free time. They get it straight away, and you both get a reminder the day before.")}
+      ${kids.length > 1 ? seg("mbkid", "", kids.map((x) => [x.id, first(x.name)]), k.id) : ""}
+      <label class="field"><span class="field-label">Teacher</span><select class="ios" id="mb-teacher">${teachers.map((n) => `<option ${n === t ? "selected" : ""}>${esc(n)}${n === getClass(k.classId).teacher ? " (form teacher)" : ""}</option>`).join("")}</select></label>
+      <div class="slot-grid">${days.map((d) => `<div><b>${fmtDate(d)}</b>${SLOTS.map((sl) => { const taken = bookings().some((b) => b.teacher === t && b.date === d && b.slot === sl); return `<button class="slot ${taken ? "taken" : ""}" ${taken ? "disabled" : ""} data-mb-slot="${d}|${sl}">${taken ? "Booked" : sl}</button>`; }).join("")}</div>`).join("")}</div>
+      ${mine.length ? `<section class="group"><div class="group-head"><span class="group-title">Your meetings</span></div><div class="card list">${mine.map((b) => `<div class="row"><span class="plan-time">${fmtDate(b.date)}<br>${b.slot}</span><span class="main"><span class="title">${esc(b.teacher)}</span><span class="detail">${esc(findStudent(b.kid).name)} · ${esc(b.why)}</span></span><span class="pill g">Booked</span></div>`).join("")}</div></section>` : ""}`;
+  }
+  // ---------- Absence note by photo ----------
+  const absNotes = () => S.absNotes || (S.absNotes = []);
+  function absnoteHtml() {
+    if (S.role === "teacher") { const cls = myTeachClasses(), list = absNotes().filter((n) => cls.includes(findStudent(n.kid).classId));
+      return `${toolIntro(I.doc, "Absence notes", "Notes and medical certificates parents have sent by photo.")}<div class="card list">${list.length ? list.map((n) => `<div class="row" style="flex-wrap:nowrap">${n.img ? `<img class="note-thumb" src="${n.img}" alt="">` : ""}<span class="main"><span class="title">${esc(findStudent(n.kid).name)} · ${esc(n.why)}</span><span class="detail">${fmtDate(n.from)}${n.to !== n.from ? " to " + fmtDate(n.to) : ""} · from ${esc(n.by)}</span></span><span class="pill g">Excused</span></div>`).join("") : `<div class="empty">No notes yet.</div>`}</div>`; }
+    const kids = myKids();
+    return `${toolIntro(I.camera, "Send an absence note", "Take a photo of the doctor's note or write a reason. The form teacher sees it straight away, and the absence is marked excused.")}
+      <form id="an-form" class="card list form-card"><label class="frow"><span>Child</span><select name="kid">${kids.map((k) => `<option value="${k.id}">${esc(k.name)}</option>`).join("")}</select></label>
+        <label class="frow"><span>From</span><input name="from" type="date" value="${T11()}"></label><label class="frow"><span>To</span><input name="to" type="date" value="${T11()}"></label>
+        <label class="frow"><span>Reason</span><select name="why">${["Sick", "Medical appointment", "Family emergency", "Bereavement", "Other"].map((t) => `<option>${t}</option>`).join("")}</select></label>
+        <label class="frow"><span>Photo of the note</span><input name="photo" type="file" accept="image/*" capture="environment" data-an-photo="1"></label>
+        <div id="an-preview"></div><div class="form-error" id="an-error" role="alert" style="margin:0 12px"></div><button class="btn filled small" type="submit" style="margin:8px 12px 12px">Send Note</button></form>
+      ${absNotes().filter((n) => kids.some((k) => k.id === n.kid)).map((n) => `<div class="card pad"><b>${esc(findStudent(n.kid).name)} · ${esc(n.why)}</b><span class="sub">${fmtDate(n.from)} · sent ${fmtTime(new Date(n.at))} · ✓ Received by the school</span></div>`).join("")}`;
+  }
+  // ---------- School calendar synced to the phone ----------
+  function icsFor(kids) {
+    const ev = S.events.filter((e) => !kids || kids.some((k) => forKid(e.who, k))), d = (iso) => iso.replace(/-/g, "");
+    return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ScholarHelm JA//School calendar//EN", "X-WR-CALNAME:Demo High School", ...ev.flatMap((e) => ["BEGIN:VEVENT", `UID:${e.id}@scholarhelm.jm`, `DTSTAMP:${d(T11())}T000000Z`, `DTSTART;VALUE=DATE:${d(e.date)}`, `SUMMARY:${e.title}`, `DESCRIPTION:${[e.time, e.place].filter(Boolean).join(" · ")}`, "END:VEVENT"]), "END:VCALENDAR"].join("\r\n");
+  }
+  async function calSync() {
+    const text = icsFor(S.role === "parent" ? myKids() : S.role === "student" ? visibleKids() : null);
+    try { const dl = await claude.use("downloads"); if (!dl) return copyText(text, "The calendar"); await dl.save({ filename: "school-calendar.ics", data: text }); banner({ app: "ScholarHelm JA", title: "Calendar ready", body: "Open the file on your phone to add exams, holidays, PTA meetings and sports day." }); } catch (e) { if (!e || e.code !== "declined") copyText(text, "The calendar"); }
+  }
+  // ---------- Student: exam countdowns and study streaks ----------
+  function streak() {
+    const st = ls.get("sc-streak", {}), id = S.stu.signedIn; if (!id) return 0; const me = st[id] || { last: "", n: 0 }, t = T11();
+    if (me.last !== t) { me.n = me.last === addDays(t, -1) ? me.n + 1 : 1; me.last = t; st[id] = me; ls.set("sc-streak", st); }
+    return me.n;
+  }
+  function studentCards() {
+    if (S.role !== "student" || !S.stu.signedIn) return "";
+    const k = findStudent(S.stu.signedIn), ex = S.events.filter((e) => e.type === "exam" && daysUntil(e.date) >= 0 && forKid(e.who, k)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3), n = streak();
+    return `<div class="stu-cards"><div class="card pad streak-card"><b>🔥 ${n} day${n === 1 ? "" : "s"}</b><span>Study streak. Open your homework or the Study Assistant every day to keep it going.</span></div>
+      ${ex.length ? `<div class="card pad count-card"><b>Exam countdown</b>${ex.map((e) => `<div class="count-row"><span>${esc(e.title)}</span><b>${daysUntil(e.date)}<small> days</small></b></div>`).join("")}</div>` : ""}</div>`;
+  }
+  // ---------- Seating plan ----------
+  function seatsOf(cid) { const ks = S.students.filter((k) => k.classId === cid).sort((a, b) => a.name.localeCompare(b.name)); S.seats = S.seats || {}; const cur = (S.seats[cid] || []).filter((id) => ks.some((k) => k.id === id)); ks.forEach((k) => { if (!cur.includes(k.id)) cur.push(k.id); }); return (S.seats[cid] = cur); }
+  const seatGrid = (cid, pick) => `<div class="seat-front">Front of the class · board</div><div class="seat-grid">${seatsOf(cid).map((id, i) => { const k = findStudent(id); return `<button class="seat ${pick === i ? "pick" : ""}" data-seat="${i}"><span class="avatar sm" style="--av:${avColor(k.name)}">${esc(initials(k.name))}</span><span>${esc(first(k.name))}</span></button>`; }).join("")}</div>`;
+  function seatingHtml() {
+    const cls = S.role === "teacher" ? myTeachClasses() : activeClasses().map((c) => c.id), cid = cls.includes(S.seatCls) ? S.seatCls : (S.role === "teacher" && cls.includes(meTeacher()[2].id) ? meTeacher()[2].id : cls[0]); S.seatCls = cid;
+    return `${toolIntro(I.people, "Seating plan", "Tap one student, then another, to swap their seats. Substitutes see this plan in their cover pack, so they know every name.")}
+      ${seg("seatcls", "", cls.map((id) => [id, cname(id)]), cid, "lg")}${seatGrid(cid, S.seatPick)}
+      <div class="tool-actions"><button class="btn gray small" data-seat-abc="1">Alphabetical</button><button class="btn gray small" data-seat-mix="1">Mix Up</button></div>
+      <p class="footnote">Student photos come from the school's records in the real app; the demo shows initials.</p>`;
+  }
+  // ---------- Room and resource booking ----------
+  const RESOURCES = ["Computer lab", "Auditorium", "Science lab", "Projector 1", "Projector 2", "Library"];
+  const roomBook = () => S.roomBook || (S.roomBook = { [`Computer lab|${nextSchoolDays(1)[0]}|3`]: "Mr. Brown" });
+  function bookingHtml() {
+    const d = S.bkDay || nextSchoolDays(1)[0], days = [T11(), ...nextSchoolDays(6)], me = meNameX();
+    return `${toolIntro(I.office, "Book a room or equipment", "Computer lab, auditorium, projectors and more. Tap a free period to book it; tap your own booking to cancel. No double bookings.")}
+      <select class="ios" id="bk-day">${days.map((x) => `<option value="${x}" ${x === d ? "selected" : ""}>${fmtDate(x, true)}</option>`).join("")}</select>
+      <div class="bk-wrap scroll-x"><table class="bk-t"><tr><th></th>${[1, 2, 3, 4, 5, 6, 7, 8].map((p) => `<th>P${p}</th>`).join("")}</tr>${RESOURCES.map((r) => `<tr><th>${r}</th>${[1, 2, 3, 4, 5, 6, 7, 8].map((p) => { const who = roomBook()[`${r}|${d}|${p}`]; return `<td><button class="bk ${who ? (who === me ? "mine" : "taken") : ""}" data-bk="${r}|${d}|${p}" ${who && who !== me ? "disabled" : ""} aria-label="${r} period ${p}${who ? ", booked by " + esc(who) : ", free"}">${who ? esc(who === me ? "You" : who.replace(/^(Mr|Mrs|Ms|Miss)\.? /, "").split(" ").pop()) : ""}</button></td>`; }).join("")}</tr>`).join("")}</table></div>`;
+  }
+  // ---------- Lost and found ----------
+  const lostItems = () => S.lost || (S.lost = [{ id: "lf1", what: "Navy school sweater, size 12", where: "Back field", date: addDays(T11(), -2), emoji: "🧥" }, { id: "lf2", what: "Blue water bottle with name tag", where: "Canteen", date: addDays(T11(), -1), emoji: "🧴" }, { id: "lf3", what: "Casio scientific calculator", where: "Room 11B", date: T11(), emoji: "🧮" }]);
+  function lostHtml() {
+    const staff = S.role === "admin" || S.role === "teacher";
+    return `${toolIntro(I.camera, "Lost and found", "Items handed in at school, with photos. Tap “This is mine” and collect it from the office.")}
+      ${staff ? `<form id="lf-form" class="card list form-card"><div class="row"><b>Post a found item</b></div><label class="frow"><span>What</span><input name="what" placeholder="e.g. Black lunch bag"></label><label class="frow"><span>Where found</span><input name="where" placeholder="e.g. Library"></label><label class="frow"><span>Photo</span><input name="photo" type="file" accept="image/*" capture="environment" data-lf-photo="1"></label><div class="form-error" id="lf-error" role="alert" style="margin:0 12px"></div><button class="btn filled small" type="submit" style="margin:8px 12px 12px">Post</button></form>` : ""}
+      <div class="lf-grid">${lostItems().map((x) => `<div class="card lf-item">${x.img ? `<img src="${x.img}" alt="">` : `<span class="lf-emoji">${x.emoji || "📦"}</span>`}<b>${esc(x.what)}</b><span class="sub">${esc(x.where)} · ${fmtDate(x.date)}</span>${x.claimed ? `<span class="pill g">Claimed by ${esc(x.claimed)}</span>` : staff ? "" : `<button class="btn tinted small" data-lf-claim="${x.id}">This Is Mine</button>`}</div>`).join("")}</div>`;
+  }
+  // ---------- Surveys and polls ----------
+  const surveys = () => S.surveys || (S.surveys = [{ id: "sv1", q: "Which day suits you best for the PTA meeting?", opts: ["Tuesday", "Wednesday", "Thursday"], who: "parents", votes: { Tuesday: 14, Wednesday: 22, Thursday: 9 }, mine: {} }, { id: "sv2", q: "Should sports day start at 9:00 or 10:00?", opts: ["9:00 am", "10:00 am"], who: "staff", votes: { "9:00 am": 6, "10:00 am": 4 }, mine: {} }]);
+  const svFor = () => surveys().filter((v) => S.role === "admin" || (v.who === "parents" && S.role === "parent") || (v.who === "staff" && S.role === "teacher") || (v.who === "students" && S.role === "student"));
+  const myKey11 = () => (bioIdentity() || { key: "student:" + S.stu.signedIn }).key;
+  function surveysHtml() {
+    const admin = S.role === "admin";
+    return `${toolIntro(I.check, "Surveys and polls", admin ? "Ask parents, staff or students a quick question. Results come in live." : "Quick questions from the school. Your answer is counted anonymously.")}
+      ${admin ? `<form id="sv-form" class="card list form-card"><div class="row"><b>New poll</b></div><label class="frow"><span>Question</span><input name="q" placeholder="e.g. Would you use a homework club?"></label><label class="frow"><span>Answers</span><input name="opts" placeholder="Yes, No, Maybe"></label><label class="frow"><span>Ask</span><select name="who"><option value="parents">Parents</option><option value="staff">Staff</option><option value="students">Students</option></select></label><div class="form-error" id="sv-error" role="alert" style="margin:0 12px"></div><button class="btn filled small" type="submit" style="margin:8px 12px 12px">Send Poll</button></form>` : ""}
+      ${svFor().map((v) => { const tot = Object.values(v.votes).reduce((a, b) => a + b, 0), voted = admin || v.mine[myKey11()];
+        return `<div class="card pad sa-card"><b>${esc(v.q)}</b><span class="sub">${admin ? `Sent to ${v.who} · ` : ""}${tot} answer${tot === 1 ? "" : "s"}</span>${voted ? `<div class="bars">${v.opts.map((o) => `<div class="bar-row"><span>${esc(o)}</span><div class="bar-track"><i class="g" style="width:${tot ? Math.round((v.votes[o] || 0) / tot * 100) : 0}%"></i></div><b>${tot ? Math.round((v.votes[o] || 0) / tot * 100) : 0}%</b></div>`).join("")}</div>${!admin ? `<span class="sub">✓ You answered: ${esc(v.mine[myKey11()])}</span>` : ""}` : `<div class="tool-actions">${v.opts.map((o) => `<button class="btn tinted small" data-sv="${v.id}|${esc(o)}">${esc(o)}</button>`).join("")}</div>`}</div>`; }).join("") || `<div class="card"><div class="empty">No polls right now.</div></div>`}`;
+  }
+  // ---------- Home: the daily cards and the "School life" tools for each role ----------
+  function dailyCards() {
+    if (!S.role || !signedIn(S.role)) return "";
+    if (S.role === "admin") return briefingCard();
+    if (S.role === "student") return studentCards();
+    if (S.role === "parent") { const k = myKids()[0]; if (!k) return ""; const pend = pickups().filter((x) => myKids().some((y) => y.id === x.kid) && x.status !== "collected");
+      return `<button class="card pad wk-launch" data-tool="weekly"><span class="tool-ico">${I.doc}</span><span class="main"><b>Weekly summary</b><span>Attendance, homework, grades and behaviour for ${esc(myKids().map((x) => first(x.name)).join(" & "))} this week</span></span>${I.chev}</button>
+        ${pend.length ? `<button class="card pad wk-launch" data-tool="pickup"><span class="tool-ico" style="background:var(--orange)">${I.people}</span><span class="main"><b>Early pickup today</b><span>${pend.map(puRow).length} request · ${esc(PU_ST[pend[0].status][0])}</span></span>${I.chev}</button>` : ""}`; }
+    if (S.role === "teacher") { const un = unreadSn(); return un.length ? `<button class="card pad wk-launch" data-tool="snotice"><span class="tool-ico" style="background:var(--orange)">${I.texts}</span><span class="main"><b>${un.length} staff notice${un.length > 1 ? "s" : ""} to read</b><span>${esc(un[0].title)}</span></span>${I.chev}</button>` : ""; }
+    return "";
+  }
+  function lifeSection() {
+    if (!S.role || !signedIn(S.role) || S.role === "driver" || S.role === "security") return "";
+    const sv = svFor().filter((v) => S.role !== "admin" && !v.mine[myKey11()]).length;
+    const rows = S.role === "admin" ? [["staffatt", I.people, "Staff attendance & leave", "Who's in, who's away, leave to approve", "var(--tint)", staffAway().filter((x) => !x.ok).length || ""], ["snotice", I.texts, "Staff notices", "One tap to all staff, with read receipts", "var(--orange)"], ["boardpack", I.doc, "Board meeting pack", "Made for you each term", "var(--green)"], ["gate", I.shield, "Front Gate", "Visitor log and early pickups from gate security", "#5856d6", pickups().filter((x) => x.status === "pending" || x.status === "approved").length || ""], ["booking", I.office, "Room booking", "Computer lab, auditorium, projectors", "var(--teal, #30b0c7)"], ["surveys", I.check, "Surveys & polls", "Ask parents, staff or students", "#af52de"], ["lost", I.camera, "Lost and found", "Items with photos", "var(--label2)"]]
+      : S.role === "teacher" ? [["seating", I.people, "Seating plan", "With names, also for substitutes", "var(--tint)"], ["snotice", I.texts, "Staff notices", "From the principal", "var(--orange)", unreadSn().length || ""], ["meetbook", I.clock, "Parent meetings", "Booked by parents", "var(--green)", bookings().filter((b) => b.teacher === S.auth.teacher).length || ""], ["absnote", I.doc, "Absence notes", "Sent by parents with photos", "#5856d6", absNotes().filter((n) => myTeachClasses().includes(findStudent(n.kid).classId)).length || ""], ["booking", I.office, "Room booking", "Labs, auditorium, projectors", "var(--teal, #30b0c7)"], ["leave", I.away || I.clock, "Report absence or leave", "The principal sees it in the morning briefing", "var(--red)"], ["surveys", I.check, "Surveys & polls", "Quick questions", "#af52de", sv || ""], ["lost", I.camera, "Lost and found", "Items with photos", "var(--label2)"]]
+      : S.role === "parent" ? [["pickup", I.people, "Early pickup", "Only approved adults can collect", "var(--orange)"], ["meetbook", I.clock, "Book a meeting", "With any of your child's teachers", "var(--green)"], ["absnote", I.camera, "Send an absence note", "Snap a photo of the note", "#5856d6"], ["calsync", I.clock, "Add school dates to my calendar", "Exams, holidays, PTA, sports day", "var(--tint)"], ["fees", I.card || I.doc, "Fees and balance", "Pay by card through Fygaro or WiPay", "var(--green)"], ["surveys", I.check, "Surveys & polls", "From the school", "#af52de", sv || ""], ["lost", I.camera, "Lost and found", "Items handed in", "var(--label2)"]]
+      : [["games", '<span style="font-size:16px">🧩</span>', "Brain Break games", "Puzzles and word games that work with no internet", "#af52de"], ["calsync", I.clock, "Add exams to my calendar", "Countdown on your phone", "var(--tint)"], ["surveys", I.check, "Surveys & polls", "From the school", "#af52de", sv || ""], ["lost", I.camera, "Lost and found", "Items handed in", "var(--label2)"]];
+    return `<section class="group life-sec"><div class="group-head"><span class="group-title">School life</span></div><div class="card list tool-rows">${rows.map((r) => toolRow(...r)).join("")}</div></section>`;
+  }
+  function leaveHtml() {
+    const mine = staffAway().filter((x) => x.name === S.auth.teacher);
+    return `${toolIntro(I.away || I.clock, "Report absence or leave", "The principal sees it in the 7 AM briefing and arranges cover for your classes.")}
+      <form id="leave-form" class="card list form-card"><label class="frow"><span>Reason</span><select name="why">${["Sick today", "Medical appointment", "Family emergency", "Workshop or training", "Vacation leave"].map((t) => `<option>${t}</option>`).join("")}</select></label><label class="frow"><span>How long</span><select name="days">${[1, 2, 3, 5, 10].map((d) => `<option value="${d}">${d} day${d > 1 ? "s" : ""}</option>`).join("")}</select></label><button class="btn filled small" type="submit" style="margin:8px 12px 12px">Send to the Principal</button></form>
+      ${mine.length ? `<div class="card list">${mine.map((x) => `<div class="row"><span class="main"><span class="title">${esc(x.why)}</span><span class="detail">${x.days || 1} day${(x.days || 1) > 1 ? "s" : ""}</span></span><span class="pill ${x.ok ? "g" : "o"}">${x.ok ? "Approved" : "Waiting"}</span></div>`).join("")}</div>` : ""}`;
+  }
+  const calsyncHtml = () => `${toolIntro(I.clock, "School calendar on your phone", "Exams, holidays, PTA meetings and sports day go straight into your phone's own calendar, with reminders.")}
+    <div class="card list">${S.events.filter((e) => e.date >= todayISO() && (S.role !== "parent" || myKids().some((k) => forKid(e.who, k))) && (S.role !== "student" || visibleKids().some((k) => forKid(e.who, k)))).slice(0, 8).map((e) => `<div class="row"><span class="plan-time">${fmtDate(e.date)}</span><span class="main"><span class="title">${esc(e.title)}</span><span class="detail">${esc([e.time, e.place].filter(Boolean).join(" · "))}</span></span></div>`).join("")}</div>
+    <button class="btn filled big" data-cal-dl="1">Add to My Calendar</button><p class="footnote">Works with iPhone, Android and Google Calendar. In the real app the calendar stays in sync as the school adds dates.</p>`;
+  Object.assign(TOOL_TITLES, { leave: "Absence or Leave", calsync: "Calendar", staffatt: "Staff Attendance", snotice: "Staff Notices", boardpack: "Board Pack", weekly: "Weekly Summary", pickup: "Early Pickup", gate: "Gate", meetbook: "Meetings", absnote: "Absence Notes", seating: "Seating Plan", booking: "Room Booking", lost: "Lost and Found", surveys: "Surveys" });
+  // =====================================================================================
+  // Front gate security: their own version of the app. They check each visitor's ID or
+  // driver's licence, write down the name and the TRN or ID number shown on it, log the
+  // time in and out, and release early pickups only with the parent's code and photo ID.
+  // The principal and admins see the whole gate log (read-only) in Front Gate.
+  // =====================================================================================
+  const GATE_PIN = "1470";
+  const GATE_STAFF = [{ id: "GATE-DHS-01", name: "Mr. Leroy Grant", shift: "Day shift · 6:30 am to 3:30 pm" }, { id: "GATE-DHS-02", name: "Ms. Sharon Dixon", shift: "Late shift · 12:00 pm to 6:00 pm" }];
+  const ID_TYPES = [["nid", "National ID (NIDS)"], ["dl", "Driver's licence"], ["passport", "Passport"], ["staffcard", "Work ID / company card"]];
+  const VISIT_WHY = ["Meeting with staff", "Parent visit", "Delivery", "Contractor or repairs", "Ministry or official visit", "Collecting a student", "Other"];
+  const gateMe = () => GATE_STAFF.find((g) => g.id === S.auth.security);
+  const trnFmt = (s) => { const d = String(s || "").replace(/\D/g, ""); return d.length === 9 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : String(s || "").trim(); };
+  const maskId = (s) => { const t = String(s || ""); return t.length > 3 ? t.slice(0, -3).replace(/[0-9A-Za-z]/g, "•") + t.slice(-3) : t; };
+  const gateLog = () => S.gateLog || (S.gateLog = [
+    { id: "gv1", name: "Neville Grant", idType: "dl", idNo: "123-456-781", photoOk: true, notExpired: true, why: "Delivery", whom: "Bursary", vehicle: "PH 2231", note: "Two boxes of textbooks", pass: "V-014", in: Date.now() - 3.2 * 3600e3, out: Date.now() - 2.8 * 3600e3, by: "Mr. Leroy Grant" },
+    { id: "gv2", name: "Andrea Lewis", idType: "nid", idNo: "NIN 2045 7781 302", photoOk: true, notExpired: true, why: "Meeting with staff", whom: "Mrs. Henry (Principal)", vehicle: "", note: "", pass: "V-015", in: Date.now() - 1.1 * 3600e3, out: null, by: "Mr. Leroy Grant" }]);
+  const insideNow = () => gateLog().filter((v) => !v.out && !v.refused);
+  function gateForm() {
+    const d = S.gDraftV || {};
+    return `<form id="gate-form" class="card list form-card" autocomplete="off" novalidate><div class="row"><b>Log a visitor</b><span class="sub" style="margin-left:auto">${fmtTime(new Date())}</span></div>
+      <label class="frow"><span>ID they showed</span><select name="idType">${ID_TYPES.map(([k, l]) => `<option value="${k}" ${d.idType === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="frow"><span>Full name (as on the ID)</span><input name="name" placeholder="First and last name" value="${esc(d.name || "")}"></label>
+      <label class="frow"><span>TRN or ID number</span><input name="idNo" placeholder="TRN 123-456-789 or ID number" value="${esc(d.idNo || "")}"></label>
+      <label class="frow"><span>Photo matches the person</span><input type="checkbox" class="switch" name="photoOk"></label>
+      <label class="frow"><span>ID is not expired</span><input type="checkbox" class="switch" name="notExpired"></label>
+      <label class="frow"><span>Reason for visit</span><select name="why">${VISIT_WHY.map((w) => `<option>${w}</option>`).join("")}</select></label>
+      <label class="frow"><span>Visiting</span><input name="whom" placeholder="Person or office, e.g. Bursary"></label>
+      <label class="frow"><span>Vehicle plate</span><input name="vehicle" placeholder="Optional"></label>
+      <textarea name="note" rows="2" style="margin:8px 12px" placeholder="Anything else (items carried, who they came with)"></textarea>
+      <div class="form-error" id="gate-error" role="alert" style="margin:0 12px"></div>
+      <div class="tool-actions" style="margin:4px 12px 12px"><button class="btn filled big" type="submit">Log Visitor In</button><button class="btn gray small" type="button" data-gate-refuse="1">Refuse Entry</button></div></form>`;
+  }
+  const vRow = (v, actions) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(v.name)} <span class="pill ${v.refused ? "r" : v.out ? "g" : "o"}" style="font-size:12px">${v.refused ? "Refused" : v.out ? "Left" : "On compound"}</span></span><span class="detail">${esc((ID_TYPES.find((x) => x[0] === v.idType) || [, "ID"])[1])} · ${esc(actions === "admin" ? maskId(v.idNo) : v.idNo)} · ${esc(v.why)}${v.whom ? " · " + esc(v.whom) : ""}${v.vehicle ? " · " + esc(v.vehicle) : ""}<br>In ${fmtTime(new Date(v.in))}${v.out ? ` · out ${fmtTime(new Date(v.out))}` : ""} · pass ${esc(v.pass)} · logged by ${esc(v.by)}${v.note ? `<br>${esc(v.note)}` : ""}</span></span>${actions === "desk" && !v.out && !v.refused ? `<button class="btn tinted small" data-gate-out="${v.id}">Sign Out</button>` : ""}</div>`;
+  function puDesk() {
+    const pu = pickups().filter((x) => x.status === "approved" || x.status === "collected" || x.status === "pending");
+    if (!pu.length) return `<div class="card"><div class="empty">No early pickups booked today.</div></div>`;
+    return `<div class="card list">${pu.map((x) => `${puRow(x)}${x.status === "approved" ? `<form class="row pu-verify" data-pu="${x.id}" novalidate><input class="ios" name="code" inputmode="numeric" maxlength="6" placeholder="Their 6-digit code" style="max-width:150px"><label class="sub" style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="id"> Photo ID checked</label><button class="btn filled small" type="submit">Release</button></form><div class="form-error" id="pu-err-${x.id}" role="alert"></div>` : x.status === "pending" ? `<div class="row"><span class="sub">Waiting for the school office to approve this adult. Do not release.</span></div>` : ""}`).join("")}</div>`;
+  }
+  views.gate = () => {
+    const me = gateMe(), today = gateLog().filter((v) => jmISO(v.in) === todayISO());
+    return `<div class="largetitle"><h1>Front Gate</h1><p>${esc(me ? me.name : "Gate security")} · ${esc(me ? me.shift : "")}</p></div>
+      ${todayStrip()}
+      ${gateForm()}
+      <section class="group"><div class="group-head"><span class="group-title">On the compound now</span><span class="sub" style="font-size:13px">${insideNow().length}</span></div>
+        <div class="card list">${insideNow().length ? insideNow().map((v) => vRow(v, "desk")).join("") : `<div class="empty">Nobody signed in right now.</div>`}</div></section>
+      <section class="group"><div class="group-head"><span class="group-title">Early pickups today</span></div>${puDesk()}</section>
+      <p class="footnote">Everything logged here goes to the principal's Front Gate page. ID numbers are hidden from everyone except gate staff.</p><div class="tab-space"></div>`;
+  };
+  views.gatelog = () => {
+    const q = (S.gateQ || "").toLowerCase(), list = gateLog().filter((v) => !q || [v.name, v.whom, v.why, v.vehicle, v.idNo].join(" ").toLowerCase().includes(q));
+    return `<div class="largetitle"><h1>Gate Log</h1><p>Every visitor in and out, newest first.</p></div>
+      <div class="search-field">${I.search}<input id="gate-q" class="ios" type="search" placeholder="Search by name, plate or reason" value="${esc(S.gateQ || "")}"></div>
+      <div class="card list">${list.map((v) => vRow(v, "desk")).join("") || `<div class="empty">No matches.</div>`}</div>
+      <button class="btn plain" data-vis-csv="1">Export the gate log</button><div class="tab-space"></div>`;
+  };
+  // The principal's and admins' read-only view of the gate.
+  function gateAdminHtml() {
+    const today = gateLog().filter((v) => jmISO(v.in) === todayISO()), pend = pickups().filter((x) => x.status === "pending");
+    return `${toolIntro(I.shield, "Front gate", "What gate security has logged today: visitors in and out, refused entry and early pickups. ID numbers are partly hidden.")}
+      <div class="cxc-card card pad"><div><b>${today.length}</b><span>visitors today</span></div><div><b>${insideNow().length}</b><span>on the compound now</span></div><div><b>${today.filter((v) => v.refused).length}</b><span>refused entry</span></div></div>
+      ${pend.length ? `<section class="group"><div class="group-head"><span class="group-title">New adults to approve for early pickup</span></div><div class="card list">${pend.map((x) => `${puRow(x)}<div class="row"><span class="sub">Check this adult with the parent before the gate can release the child.</span><button class="btn tinted small" data-pu-ok="${x.id}">Approve</button><button class="btn gray small" data-pu-no="${x.id}">Refuse</button></div>`).join("")}</div></section>` : ""}
+      <section class="group"><div class="group-head"><span class="group-title">Early pickups</span></div>${pickups().length ? `<div class="card list">${pickups().map(puRow).join("")}</div>` : `<div class="card"><div class="empty">None today.</div></div>`}</section>
+      <section class="group"><div class="group-head"><span class="group-title">Visitor log</span></div><div class="card list">${gateLog().map((v) => vRow(v, "admin")).join("")}</div></section>
+      <div class="tool-actions"><button class="btn tinted small" data-vis-csv="1">${I.down || I.doc}Export the gate log</button></div>
+      <p class="footnote">Gate staff sign in to their own Gate Security version of the app. Only they can log visitors.</p>`;
+  }
+  function gateSubmit(f, refused) {
+    const v = Object.fromEntries(new FormData(f).entries()), name = (v.name || "").trim().replace(/\s+/g, " ");
+    S.gDraftV = { idType: v.idType, name, idNo: v.idNo };
+    if (name.split(" ").length < 2) return formError("gate-error", "Write the full name exactly as it is on the ID.");
+    const idNo = v.idType === "dl" ? trnFmt(v.idNo) : String(v.idNo || "").trim();
+    if (v.idType === "dl" && !/^\d{3}-\d{3}-\d{3}$/.test(idNo)) return formError("gate-error", "A driver's licence shows a 9-digit TRN, like 123-456-789.");
+    if (idNo.replace(/\W/g, "").length < 6) return formError("gate-error", "Write the TRN or ID number shown on the card.");
+    if (!refused && (!v.photoOk || !v.notExpired)) return formError("gate-error", "Check the photo matches and the ID isn't expired. If not, tap Refuse Entry.");
+    const me = gateMe(), rec = { id: "gv" + Date.now(), name, idType: v.idType, idNo, photoOk: !!v.photoOk, notExpired: !!v.notExpired, why: v.why, whom: (v.whom || "").trim(), vehicle: (v.vehicle || "").trim().toUpperCase(), note: (v.note || "").trim(), pass: "V-" + String(16 + gateLog().length).padStart(3, "0"), in: Date.now(), out: refused ? Date.now() : null, refused: !!refused, by: me ? me.name : "Gate" };
+    gateLog().unshift(rec); S.gDraftV = null;
+    audit(`Gate: ${refused ? "refused entry to" : "signed in"} ${name} (${(ID_TYPES.find((x) => x[0] === rec.idType) || [, "ID"])[1]}) · ${rec.why}`);
+    banner({ app: "ScholarHelm JA", title: refused ? "Entry refused and logged" : `${first(name)} signed in · pass ${rec.pass}`, body: refused ? "The principal can see this in Front Gate." : `${fmtTime(new Date())}. Give them visitor pass ${rec.pass}.` });
+    rerenderKeepScroll();
+  }
+  // ---------- Support: fully automatic help, with email to the ScholarHelm team when it can't answer ----------
+  const SUPPORT_EMAIL = "info@stevenscalesolutions.com";
+  const APP_GUIDE = `ScholarHelm JA is a school app for Jamaica. Roles: Parent, Student, Teacher (plus Dean of Discipline and Guidance Counsellor), Bus Driver, Gate Security, School Admin/Principal.
+Parents: sign in with phone number and a texted code; Face ID in Settings; Today summary; weekly summary; live bus; grades; messages to the school; early pickup (approved adults only, code + ID at the gate); book a meeting; absence note by photo; fees through Fygaro or WiPay; add school calendar to phone; privacy page (copy of data, corrections).
+Students: sign in with school ID and PIN; timetable, homework, grades, exam countdown, study streak, Study Assistant, past papers, careers, bus.
+Teachers: staff ID and PIN; register (everyone starts present, tap who is absent or late, save; Undo); gradebook; homework; S Automation (mark photos, lesson plans, papers); report comments; seating plan; staff notices; parent meetings; absence notes; room booking; report absence or leave.
+Dean: log incidents, points, lateness, hotspots, suspensions, contracts. Counsellor: referrals, at-risk list, private case notes (PIN every time), wellbeing, child protection checklist (CPFSA 211).
+Principal/Admin: morning briefing, Today, ask questions in search, S Automation records, PATH, fees, board pack, staff notices, staff attendance, Security & Privacy (staff access, activity log), Front Gate log, People, Transport, Notices, Billing.
+Bus driver: start the run, tick students on, report delays, end the run. Gate security: log visitors with ID type, name, TRN or ID number; sign out; release early pickups.
+Settings: text size, simple mode, high contrast, dark mode, read aloud, reminders, quiet hours, Face ID, devices, backup password. Forgot PIN: "Forgot your PIN?" on the sign-in screen sends a code to your phone or email.
+No signal: everything is saved on the phone and syncs when signal returns.
+Early pickup works like this: the parent picks an approved adult and a time, the adult gets a one-time code by text, and gate security checks the code and their photo ID before releasing the child.
+To take the register: everyone starts as present, tap only the students who are absent or late, then tap Save; parents are texted automatically, and Undo fixes a mistake.
+To add another child: parents open Children and type the child's student ID; the school confirms it.
+To turn on Face ID: open Settings, find Sign-in, and switch on Sign In with Face ID.
+With no signal: keep working; every change is saved on the phone and syncs by itself when the signal comes back.`;
+  function supportHtml() {
+    const c = S.support || (S.support = []), esc2 = S.supEsc;
+    return `<div class="card pad support-head"><b>ScholarHelm JA Help</b><span class="ok">● Instant answers, any time</span><span class="sub">Ask how to do anything in the app. If it can't answer, it passes your question to the ScholarHelm team by email.</span></div>
+      <div class="chat-log">${c.length ? c.map((m) => `<div class="bubble-row ${m.me ? "me" : ""}"><div class="chat-b">${m.ai ? `<span class="sub">ScholarHelm Help</span>` : ""}${esc(m.text)}</div></div>`).join("") : `<p class="sub" style="text-align:center">Try: “How do I take the register?”, “How do I add my second child?”, “How does early pickup work?”</p>`}</div>
+      ${esc2 ? `<form id="sup-email-form" class="card list form-card" novalidate><div class="row"><b>Send this to the ScholarHelm team</b></div>
+          <label class="frow"><span>Your email</span><input name="email" type="email" inputmode="email" placeholder="you@example.com" value="${esc(S.supEmail || "")}"></label>
+          <textarea name="q" rows="3" style="margin:8px 12px">${esc(esc2)}</textarea>
+          <div class="form-error" id="sup-error" role="alert" style="margin:0 12px"></div>
+          <button class="btn filled small" type="submit" style="margin:4px 12px 12px">Send to ${SUPPORT_EMAIL}</button></form>`
+        : `<form id="support-form" class="chat-form" novalidate><textarea class="ios" name="text" rows="2" placeholder="Type your question"></textarea>${micBtn()}<button class="btn filled small" type="submit">Send</button></form>`}`;
+  }
+  async function supportSend(text) {
+    const c = S.support || (S.support = []); c.push({ me: true, text }); refreshTool();
+    let answer = null;
+    try { const s = await claude.use("sample"); if (s) { const r = await s(`You are ScholarHelm JA's help assistant for Jamaican schools. Use ONLY this guide:\n${APP_GUIDE}\n\nAnswer in 2 to 4 short, plain sentences that a 60-year-old could follow. If the question is not covered by the guide, is about a fault, billing, an account problem or anything you are not sure of, reply with exactly: ESCALATE\n\nThe person is a ${roleTag() || "visitor"}. Question: ${text}`, { modelTier: "default", cache: false }); answer = (r.text || "").trim(); } } catch (_) { /* fall back to the built-in guide */ }
+    if (!answer) { // no AI on this device: answer from the built-in guide when it clearly covers the question
+      const words = text.toLowerCase().match(/[a-z]{4,}/g) || [], stop = new Set(["what", "when", "where", "does", "work", "this", "that", "with", "have", "from", "your", "they", "there", "about", "would", "could", "should", "please", "help"]);
+      const keys = words.filter((w) => !stop.has(w)), lines = APP_GUIDE.split(/\n/).flatMap((l) => l.split(/;\s*/)).map((x) => x.trim()).filter(Boolean);
+      const scored = lines.map((l) => ({ l, n: keys.filter((w) => l.toLowerCase().includes(w.slice(0, 6))).length })).sort((a, b) => b.n - a.n);
+      if (scored[0] && scored[0].n >= 2) answer = scored.filter((x) => x.n === scored[0].n).slice(0, 2).map((x) => x.l.replace(/^[A-Za-z /]+: /, "")).join(". ").replace(/\.\./g, ".") + ".";
+    }
+    if (!answer) { const t = text.toLowerCase(), k = /register|attendance/.test(t) ? "Quick actions" : /face|finger|password|pin|login|sign in/.test(t) ? "Sign-in" : /remind|notif/.test(t) ? "Reminders" : /text size|bigger|read aloud|contrast|simple/.test(t) ? "Easy to use" : /today|colou?r|green|red/.test(t) ? "Today" : null; answer = k ? `${HELP[k][1]} ${HELP[k][2].join(" ")}` : "ESCALATE"; }
+    if (/^ESCALATE/i.test(answer)) { c.push({ ai: true, text: `I don't have the answer to that one. Leave your email below and your question goes to the ScholarHelm team at ${SUPPORT_EMAIL}. They'll reply by email.` }); S.supEsc = text; }
+    else c.push({ ai: true, text: answer });
+    refreshTool();
+  }
+  async function supportEmail(f) {
+    const v = Object.fromEntries(new FormData(f).entries()), email = (v.email || "").trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return formError("sup-error", "Type your email address so the team can reply.");
+    S.supEmail = email; const who = whoAmI(), ticket = { at: Date.now(), from: email, name: who ? who.name : "", role: roleTag() || "", school: "Demo High School", q: (v.q || "").trim(), to: SUPPORT_EMAIL };
+    const list = ls.get("sc-tickets", []); list.unshift(ticket); ls.set("sc-tickets", list); audit("Sent a question to the ScholarHelm team");
+    try { cloudSave({ ...ticket, kind: "support", text: `Support question from ${email}: ${ticket.q}`, who: ticket.name || email, role: ticket.role, school: "dhs" }); } catch (_) { /* saved on the phone */ }
+    S.supEsc = null; (S.support || []).push({ ai: true, text: `Sent. The ScholarHelm team will reply to ${email}.` });
+    const mail = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("ScholarHelm JA question")}&body=${encodeURIComponent(`${ticket.q}\n\nFrom: ${ticket.name || ""} (${ticket.role}) · ${email}`)}`;
+    refreshTool(); const box = $("#panel-body .chat-log"); if (box) box.insertAdjacentHTML("afterend", `<p class="footnote">Demo: in the real app this email is sent for you. Here, <a href="${mail}" target="_blank" rel="noopener">tap to send it from your email app</a>, or write to <b>${SUPPORT_EMAIL}</b>.</p>`);
+  }
+  // ---------- No signal: everything is saved on the phone, then syncs ----------
+  const pendingSync = () => S.pendingSync || (S.pendingSync = []);
+  function syncBar() {
+    if (!S.role || !signedIn(S.role) || S.tab === "settings") return "";
+    const n = pendingSync().length + (S.outbox || []).length;
+    if (isOffline()) return `<div class="sync-bar off" role="status"><i></i><span><b>No signal.</b> You can keep working. ${n ? `${plural(n, "change")} saved on this phone, waiting to sync.` : "Everything you do is saved on this phone."}${S.role === "student" ? ` <button class="link-btn" data-tool="games" style="padding:0">Play Brain Break 🧩</button>` : ""}</span></div>`;
+    if (S.lastSync && Date.now() - S.lastSync.at < 90e3) return `<div class="sync-bar ok" role="status"><i></i><span><b>Back online.</b> ${plural(S.lastSync.n, "change")} synced at ${fmtTime(new Date(S.lastSync.at))}.</span></div>`;
+    return "";
+  }
+  function syncNow() {
+    if (isOffline()) return;
+    const q = pendingSync().splice(0), msgs = (S.outbox || []).length;
+    q.forEach((rec) => { try { cloudSave({ ...rec, role: rec.role || "", kind: actKind(rec.text), school: "dhs" }); } catch (_) { /* later */ } });
+    flushOutbox();
+    if (q.length || msgs) { S.lastSync = { at: Date.now(), n: q.length + msgs }; banner({ app: "ScholarHelm JA", title: "Synced", body: `${plural(q.length + msgs, "change")} made with no signal ${q.length + msgs === 1 ? "is" : "are"} now saved to the school's records${msgs ? `, and ${plural(msgs, "message")} went to parents` : ""}.` }); }
+    rerenderKeepScroll();
+  }
+  window.addEventListener("online", syncNow);
+  Object.assign(TOOL_TITLES, { gateadmin: "Front Gate" });
+  // =====================================================================================
+  // Brain Break: learning games for students that need no internet. Everything is built
+  // into the app, so they work with no signal. Best scores are kept on the phone.
+  // =====================================================================================
+  const MATCH_SETS = {
+    jamaica: ["Jamaica", [["Doctor Bird", "National bird"], ["Lignum Vitae", "National flower"], ["Blue Mahoe", "National tree"], ["Ackee", "National fruit"], ["Blue Mountain Peak", "Highest point in Jamaica"], ["Rio Minho", "Longest river"], ["Kingston", "Capital city"], ["6 August 1962", "Independence Day"]]],
+    science: ["Science", [["Photosynthesis", "Plants making food from sunlight"], ["Evaporation", "Liquid turning into a gas"], ["Condensation", "Gas turning back into a liquid"], ["Mammal", "Animal that feeds its young on milk"], ["Gravity", "Force that pulls things to the ground"], ["Habitat", "Natural home of a plant or animal"], ["Herbivore", "Animal that eats only plants"], ["Erosion", "Wearing away of rock and soil"]]],
+    english: ["English", [["Synonym", "Word with the same meaning"], ["Antonym", "Word with the opposite meaning"], ["Noun", "Naming word"], ["Verb", "Action word"], ["Adjective", "Describing word"], ["Simile", "Comparison using like or as"], ["Metaphor", "Saying one thing is another"], ["Alliteration", "Words starting with the same sound"]]],
+    maths: ["Maths", [["Perimeter", "Distance around a shape"], ["Area", "Space inside a shape"], ["Prime number", "Divisible only by 1 and itself"], ["Product", "Answer to a multiplication"], ["Quotient", "Answer to a division"], ["Radius", "Centre of a circle to its edge"], ["Diameter", "Straight across a circle through the centre"], ["Integer", "A whole number"]]],
+  };
+  const SCRAMBLE_WORDS = [["JAMAICA", "Our island home"], ["SCHOOL", "Where you learn"], ["LIBRARY", "Room full of books"], ["SCIENCE", "Study of the natural world"], ["FRACTION", "Part of a whole, like ½"], ["ACKEE", "National fruit"], ["MOUNTAIN", "Very high land"], ["TEACHER", "Helps you learn"], ["HOMEWORK", "Work you do after school"], ["KINGSTON", "Capital of Jamaica"], ["PLANET", "Earth is one"], ["EQUATION", "Maths with an equals sign"], ["COMPUTER", "Machine that runs programs"], ["HISTORY", "Study of the past"], ["OCEAN", "Huge body of salt water"]];
+  const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const gameBestKey = () => "sc-games:" + (S.stu.signedIn || "guest");
+  const gameBests = () => ls.get(gameBestKey(), {});
+  function saveBest(game, val, lowerIsBetter) { const b = gameBests(), cur = b[game]; const better = cur == null || (lowerIsBetter ? val < cur : val > cur); if (better) { b[game] = val; ls.set(gameBestKey(), b); } return better; }
+  let gameTimer = null;
+  const stopTimer = () => { clearInterval(gameTimer); gameTimer = null; };
+  const gState = () => S.game || (S.game = { view: "menu" });
+  const secs = (ms) => Math.max(0, Math.round(ms / 1000));
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  function startTick(fn) { stopTimer(); gameTimer = setInterval(() => { if (!S.tool || S.tool.kind !== "games") return stopTimer(); fn(); }, 250); }
+  // ---------- Word Match ----------
+  function newMatch(set) { const pairs = shuffle(MATCH_SETS[set][1]).slice(0, 5); return { view: "match", set, pairs, right: shuffle(pairs.map((p) => p[1])), done: [], pick: null, wrong: 0, t0: Date.now(), over: false }; }
+  function matchHtml(g) {
+    const left = g.pairs.map((p) => p[0]);
+    return `<div class="g-bar"><button class="g-back" data-g-menu="1" aria-label="All games">‹ Games</button><b>${MATCH_SETS[g.set][0]} · Word Match</b><span id="g-timer">${mmss(secs((g.end || Date.now()) - g.t0))}</span><span>${g.done.length}/5 · ${g.wrong} miss${g.wrong === 1 ? "" : "es"}</span></div>
+      <p class="sub" style="margin:0 2px">Tap a word, then tap what it means.</p>
+      <div class="g-match"><div>${left.map((w) => `<button class="g-card ${g.done.includes(w) ? "ok" : g.pick === w ? "pick" : ""}" data-gm-l="${esc(w)}" ${g.done.includes(w) ? "disabled" : ""}>${esc(w)}</button>`).join("")}</div>
+        <div>${g.right.map((m) => { const d = g.pairs.find((p) => p[1] === m && g.done.includes(p[0])); return `<button class="g-card def ${d ? "ok" : ""} ${g.bad === m ? "bad" : ""}" data-gm-r="${esc(m)}" ${d ? "disabled" : ""}>${esc(m)}</button>`; }).join("")}</div></div>
+      ${g.over ? resultCard(`All matched in ${mmss(secs(g.end - g.t0))} with ${g.wrong} miss${g.wrong === 1 ? "" : "es"}`, g.stars, g.best, `data-g-new="match:${g.set}"`) : ""}`;
+  }
+  // ---------- Sliding Puzzle ----------
+  function newSlide() { let t = [1, 2, 3, 4, 5, 6, 7, 8, 0]; for (let i = 0; i < 160; i++) { const z = t.indexOf(0), opts = slideNbrs(z); const n = opts[Math.floor(Math.random() * opts.length)]; [t[z], t[n]] = [t[n], t[z]]; } if (t.join() === "1,2,3,4,5,6,7,8,0") return newSlide(); return { view: "slide", tiles: t, moves: 0, t0: Date.now(), over: false }; }
+  const slideNbrs = (z) => [z - 3, z + 3, z % 3 ? z - 1 : -1, z % 3 < 2 ? z + 1 : -1].filter((n) => n >= 0 && n < 9);
+  function slideHtml(g) {
+    return `<div class="g-bar"><button class="g-back" data-g-menu="1" aria-label="All games">‹ Games</button><b>Sliding Puzzle</b><span id="g-timer">${mmss(secs((g.end || Date.now()) - g.t0))}</span><span>${g.moves} moves</span></div>
+      <p class="sub" style="margin:0 2px">Tap a tile next to the gap to slide it. Put the numbers in order, 1 to 8.</p>
+      <div class="g-slide">${g.tiles.map((n, i) => n ? `<button class="g-tile" data-gs="${i}" aria-label="Tile ${n}">${n}</button>` : `<span class="g-tile gap"></span>`).join("")}</div>
+      ${g.over ? resultCard(`Solved in ${g.moves} moves, ${mmss(secs(g.end - g.t0))}`, g.stars, g.best, `data-g-new="slide"`) : `<div class="tool-actions"><button class="btn gray small" data-g-new="slide">Shuffle Again</button></div>`}`;
+  }
+  // ---------- Quick Maths ----------
+  function mathQ(level) { const ops = level === "easy" ? ["+", "−"] : ["+", "−", "×", "÷"]; const op = ops[Math.floor(Math.random() * ops.length)], r = (a, b) => a + Math.floor(Math.random() * (b - a + 1)); const big = level === "easy" ? 20 : 50;
+    if (op === "+") { const a = r(1, big), b = r(1, big); return [`${a} + ${b}`, a + b]; } if (op === "−") { const a = r(2, big), b = r(1, a); return [`${a} − ${b}`, a - b]; }
+    if (op === "×") { const a = r(2, 12), b = r(2, 12); return [`${a} × ${b}`, a * b]; } const b = r(2, 12), q = r(2, 12); return [`${b * q} ÷ ${b}`, q]; }
+  function newMath(level) { return { view: "math", level, q: mathQ(level), typed: "", score: 0, tries: 0, t0: Date.now(), len: 60, over: false, flash: "" }; }
+  function mathHtml(g) {
+    const left = Math.max(0, g.len - secs(Date.now() - g.t0));
+    return `<div class="g-bar"><button class="g-back" data-g-menu="1" aria-label="All games">‹ Games</button><b>Quick Maths · ${g.level === "easy" ? "Easy" : "Challenge"}</b><span id="g-timer">${g.over ? "Done" : left + "s"}</span><span>${g.score} right</span></div>
+      ${g.over ? resultCard(`${g.score} right out of ${g.tries} in 60 seconds`, g.stars, g.best, `data-g-new="math:${g.level}"`) : `
+      <div class="g-q ${g.flash}">${esc(g.q[0])} = <span>${esc(g.typed || "?")}</span></div>
+      <div class="g-keys">${["7", "8", "9", "4", "5", "6", "1", "2", "3", "⌫", "0", "✓"].map((k) => `<button class="g-key ${k === "✓" ? "go" : ""}" data-gk="${k}">${k}</button>`).join("")}</div>`}`;
+  }
+  // ---------- Word Scramble ----------
+  function newScramble() { const [w, hint] = SCRAMBLE_WORDS[Math.floor(Math.random() * SCRAMBLE_WORDS.length)]; let letters = shuffle(w.split("")); if (letters.join("") === w) letters = letters.reverse(); return { view: "scramble", word: w, hint, letters: letters.map((c, i) => ({ c, i, used: false })), built: [], solved: (S.game && S.game.solved) || 0, streak: (S.game && S.game.view === "scramble" && S.game.streak) || 0, over: false, shown: false }; }
+  function scrambleHtml(g) {
+    return `<div class="g-bar"><button class="g-back" data-g-menu="1" aria-label="All games">‹ Games</button><b>Word Scramble</b><span>${g.solved} solved</span><span>🔥 ${g.streak} in a row</span></div>
+      <p class="sub" style="margin:0 2px">Clue: <b>${esc(g.hint)}</b>. Tap the letters in the right order.</p>
+      <div class="g-built">${g.word.split("").map((_, i) => `<span class="g-slot ${g.over ? "ok" : ""}">${g.built[i] ? esc(g.built[i].c) : ""}</span>`).join("")}</div>
+      <div class="g-letters">${g.letters.map((l, i) => `<button class="g-letter" data-gl="${i}" ${l.used || g.over ? "disabled" : ""}>${esc(l.c)}</button>`).join("")}</div>
+      <div class="tool-actions">${g.over ? `<span class="pill g">✓ ${g.shown ? "The word was" : "Correct!"} ${esc(g.word)}</span><button class="btn filled small" data-g-new="scramble">Next Word</button>` : `<button class="btn gray small" data-g-undo="1">Undo Letter</button><button class="btn gray small" data-g-show="1">Show Me</button>`}</div>`;
+  }
+  const starsFor = (n) => "★".repeat(n) + "☆".repeat(3 - n);
+  const resultCard = (line, stars, best, again) => `<div class="card pad g-result"><b>${starsFor(stars)}</b><span>${esc(line)}</span>${best ? `<span class="pill g">New personal best!</span>` : ""}<div class="tool-actions" style="justify-content:center"><button class="btn filled small" ${again}>Play Again</button><button class="btn gray small" data-g-menu="1">All Games</button></div></div>`;
+  function gamesHtml() {
+    const g = gState(), b = gameBests();
+    if (g.view === "match") return matchHtml(g);
+    if (g.view === "slide") return slideHtml(g);
+    if (g.view === "math") return mathHtml(g);
+    if (g.view === "scramble") return scrambleHtml(g);
+    return `${toolIntro("🧩", "Brain Break", "Learning games you can play any time, even with no internet. They're built into the app, so no data is used.")}
+      <div class="g-menu">
+        <div class="card pad g-game"><b>Word Match</b><span>Match each word to its meaning.</span><div class="tool-actions">${Object.entries(MATCH_SETS).map(([k, [l]]) => `<button class="btn tinted small" data-g-new="match:${k}">${l}</button>`).join("")}</div>${b.match ? `<span class="sub">Best: ${mmss(b.match)}</span>` : ""}</div>
+        <div class="card pad g-game"><b>Sliding Puzzle</b><span>Slide the tiles back into order, 1 to 8.</span><div class="tool-actions"><button class="btn tinted small" data-g-new="slide">Play</button></div>${b.slide ? `<span class="sub">Best: ${b.slide} moves</span>` : ""}</div>
+        <div class="card pad g-game"><b>Quick Maths</b><span>How many can you get right in 60 seconds?</span><div class="tool-actions"><button class="btn tinted small" data-g-new="math:easy">Easy</button><button class="btn tinted small" data-g-new="math:hard">Challenge</button></div>${b.math ? `<span class="sub">Best: ${b.math} right</span>` : ""}</div>
+        <div class="card pad g-game"><b>Word Scramble</b><span>Unscramble school and Jamaica words from a clue.</span><div class="tool-actions"><button class="btn tinted small" data-g-new="scramble">Play</button></div>${b.scramble ? `<span class="sub">Best: ${b.scramble} in a row</span>` : ""}</div>
+      </div>
+      <p class="footnote">${isOffline() ? "No signal right now, and every game still works. " : ""}Your best scores are kept on this phone.</p>`;
+  }
+  function gameStart(spec) {
+    const [kind, arg] = spec.split(":");
+    S.game = kind === "match" ? newMatch(arg) : kind === "slide" ? newSlide() : kind === "math" ? newMath(arg) : newScramble();
+    if (kind === "math") startTick(() => { const g = S.game; if (!g || g.view !== "math" || g.over) return stopTimer(); const left = g.len - secs(Date.now() - g.t0); const el = $("#g-timer"); if (el) el.textContent = Math.max(0, left) + "s"; if (left <= 0) { g.over = true; stopTimer(); g.stars = g.score >= 20 ? 3 : g.score >= 12 ? 2 : g.score >= 5 ? 1 : 0; g.best = saveBest("math", g.score, false); audit(`Brain Break: Quick Maths, ${g.score} right`); refreshTool(); } });
+    else if (kind !== "scramble") startTick(() => { const g = S.game, el = $("#g-timer"); if (g && !g.over && el) el.textContent = mmss(secs(Date.now() - g.t0)); });
+    else stopTimer();
+    refreshTool(); $("#panel-body") && ($("#panel-body").scrollTop = 0);
+  }
+  function gameClick(d) {
+    const g = gState();
+    if (d.gNew) { gameStart(d.gNew); return true; }
+    if (d.gMenu) { stopTimer(); S.game = { view: "menu" }; refreshTool(); return true; }
+    if (d.gmL !== undefined && !g.over) { g.pick = d.gmL; g.bad = null; refreshTool(); return true; }
+    if (d.gmR !== undefined && !g.over) {
+      if (!g.pick) return true;
+      const pair = g.pairs.find((p) => p[0] === g.pick);
+      if (pair && pair[1] === d.gmR) { g.done.push(g.pick); g.pick = null; g.bad = null; if (navigator.vibrate) navigator.vibrate(10);
+        if (g.done.length === g.pairs.length) { g.over = true; g.end = Date.now(); stopTimer(); const t = secs(g.end - g.t0); g.stars = g.wrong === 0 ? 3 : g.wrong <= 2 ? 2 : 1; g.best = saveBest("match", t, true); audit(`Brain Break: Word Match (${MATCH_SETS[g.set][0]}) in ${t}s`); } }
+      else { g.wrong++; g.bad = d.gmR; setTimeout(() => { if (S.game === g) { g.bad = null; refreshTool(); } }, 600); }
+      refreshTool(); return true;
+    }
+    if (d.gs !== undefined && !g.over) {
+      const i = Number(d.gs), z = g.tiles.indexOf(0);
+      if (slideNbrs(z).includes(i)) { [g.tiles[z], g.tiles[i]] = [g.tiles[i], g.tiles[z]]; g.moves++;
+        if (g.tiles.join() === "1,2,3,4,5,6,7,8,0") { g.over = true; g.end = Date.now(); stopTimer(); g.stars = g.moves <= 40 ? 3 : g.moves <= 80 ? 2 : 1; g.best = saveBest("slide", g.moves, true); audit(`Brain Break: Sliding Puzzle in ${g.moves} moves`); } }
+      refreshTool(); return true;
+    }
+    if (d.gk && g.view === "math" && !g.over) {
+      if (d.gk === "⌫") g.typed = g.typed.slice(0, -1);
+      else if (d.gk === "✓") { if (!g.typed) return true; g.tries++; const ok = Number(g.typed) === g.q[1]; if (ok) g.score++; g.flash = ok ? "ok" : "bad"; g.typed = ""; g.q = mathQ(g.level); setTimeout(() => { if (S.game === g) { g.flash = ""; const q = $(".g-q"); if (q) q.className = "g-q"; } }, 350); }
+      else if (g.typed.length < 4) g.typed += d.gk;
+      refreshTool(); return true;
+    }
+    if (d.gl !== undefined && g.view === "scramble" && !g.over) {
+      const l = g.letters[Number(d.gl)]; l.used = true; g.built.push(l);
+      if (g.built.length === g.word.length) { if (g.built.map((x) => x.c).join("") === g.word) { g.over = true; g.solved++; g.streak++; saveBest("scramble", g.streak, false); } else { g.flashWrong = true; setTimeout(() => { if (S.game === g) { g.letters.forEach((x) => (x.used = false)); g.built = []; g.streak = 0; refreshTool(); } }, 700); } }
+      refreshTool(); return true;
+    }
+    if (d.gUndo && g.view === "scramble") { const l = g.built.pop(); if (l) l.used = false; refreshTool(); return true; }
+    if (d.gShow && g.view === "scramble") { g.built = g.word.split("").map((c) => ({ c })); g.over = true; g.shown = true; g.streak = 0; refreshTool(); return true; }
+    return false;
+  }
+  Object.assign(TOOL_TITLES, { games: "Brain Break" });
+  function openPanel(title, html) {
+    closePanel();
+    const el = document.createElement("div"); el.className = "panel"; el.id = "panel";
+    el.innerHTML = `<div class="panel-bar"><span class="sheet-grab" aria-hidden="true"></span><span></span><b>${esc(title)}</b><button class="sheet-done" data-panel-close="1">Done</button></div><div class="panel-body" id="panel-body">${html}</div>`;
+    document.body.appendChild(el); requestAnimationFrame(() => { el.classList.add("show"); document.body.classList.add("sheet-open"); });
+    sheetSwipe(el);
+  }
+  function closePanel() { try { stopTimer(); } catch (_) { /* no game */ } const el = $("#panel"); document.body.classList.remove("sheet-open"); if (el) { el.style.transform = ""; el.classList.remove("show"); el.id = ""; setTimeout(() => el.remove(), 320); } }
+  // Pull the sheet down by its top bar to close it, like on iPhone.
+  function sheetSwipe(el) {
+    const bar = el.querySelector(".panel-bar"); let y0 = null, dy = 0;
+    bar.addEventListener("touchstart", (e) => { if (e.target.closest("button")) return; y0 = e.touches[0].clientY; dy = 0; el.style.transition = "none"; }, { passive: true });
+    bar.addEventListener("touchmove", (e) => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); el.style.transform = `translateY(${dy}px)`; }, { passive: true });
+    bar.addEventListener("touchend", () => { if (y0 == null) return; el.style.transition = ""; y0 = null; if (dy > 110) closePanel(); else el.style.transform = ""; });
+  }
+  // ---------- Documents: report cards, permission slips, notices, forms ----------
+  const DOC_TYPES = { iep: ["IEP", "var(--indigo)"], report: ["Report card", "var(--indigo)"], slip: ["Permission slip", "var(--orange)"], notice: ["Notice", "var(--tint)"], form: ["Form", "var(--green)"] };
+  function docsFor(kids) {
+    const list = [];
+    kids.filter((k) => k.schoolId === "dhs").forEach((k) => list.push({ id: "report:" + k.id, type: "report", title: `Term 1 progress report: ${first(k.name)}`, kid: k }));
+    S.docs.forEach((d) => kids.filter((k) => forKid(d.who, k)).forEach((k, i) => (d.type === "notice" ? i === 0 : true) && list.push({ ...d, kid: k, key: d.id + "|" + k.id })));
+    (S.ieps || []).filter((x) => x.shared).forEach((x) => kids.filter((k) => k.id === x.kid).forEach((k) => list.push({ id: "iep:" + x.id, key: "iep:" + x.id, type: "iep", title: `Individual Education Plan: ${first(k.name)}`, kid: k, iep: x.id })));
+    return list;
+  }
+  function docStatus(d) {
+    if (d.type === "slip") { const s2 = d.signed[d.kid.id]; return s2 ? [s2.ok ? "✓ Signed" : "Declined", s2.ok ? "ok" : "no"] : [`Sign by ${fmtDate(d.due)}`, "todo"]; }
+    if (d.type === "form") return d.responses[d.kid.id] ? ["✓ Sent", "ok"] : [`Fill in by ${fmtDate(d.due)}`, "todo"];
+    if (d.type === "report") return ["Ready", "ok"];
+    if (d.type === "iep") { const x = (S.ieps || []).find((y) => y.id === d.iep); return x && x.signed ? ["✓ Signed", "ok"] : ["Read and sign", "todo"]; }
+    return ["Read", ""];
+  }
+  function docsSection(kids) {
+    const list = docsFor(kids), todo = list.filter((d) => docStatus(d)[1] === "todo").length;
+    if (!list.length) return "";
+    return `<section class="group"><div class="group-head"><span class="group-title">Documents</span>${todo ? `<span class="pill due soon">${todo} to do</span>` : ""}</div>
+      <div class="card list">${list.map((d) => { const [tl, col] = DOC_TYPES[d.type], [st, cls] = docStatus(d);
+        return `<button class="row tap doc-row" data-doc="${esc(d.key || d.id)}" style="flex-wrap:nowrap"><span class="doc-ico" style="--c:${col}">${I.doc}</span><span class="main"><span class="title">${esc(d.title)}</span><span class="detail">${tl}${kids.length > 1 && d.type !== "notice" ? " · " + esc(first(d.kid.name)) : ""}</span></span><span class="doc-st ${cls}">${st}</span>${I.chev}</button>`; }).join("")}</div>
+      <p class="footnote">Report cards, permission slips, notices and forms in one place, instead of on paper or in WhatsApp.</p></section>`;
+  }
+  function reportCardHtml(k) {
+    const subs = marksOf(k), avg = Math.round(avgOf(subs, (x) => x.term)), present = clampN(86 + rnd(k.id + "att") * 14, 80, 100);
+    const mates = S.students.filter((x) => x.classId === k.classId).map((x) => ({ id: x.id, a: avgOf(marksOf(x), (m) => m.term) })).sort((a, c) => c.a - a.a);
+    return `<div class="rc"><div class="rc-head"><b>Demo High School</b><span>Term 1 progress report · ${yearLabel(schoolYear(todayISO()))}</span></div>
+      <div class="rc-who"><div><span>Student</span><b>${esc(k.name)}</b></div><div><span>Class</span><b>${esc(cname(k.classId))}</b></div><div><span>Student ID</span><b>${esc(k.no)}</b></div><div><span>Form teacher</span><b>${esc(getClass(k.classId).teacher)}</b></div></div>
+      <table class="rc-table"><thead><tr><th>Subject</th><th>Mark</th><th>Grade</th><th>Teacher</th></tr></thead><tbody>${subs.map((m) => `<tr><td>${esc(m.sub)}</td><td>${m.term}%</td><td><span class="grade ${gcls(m.term)}">${letter(m.term)}</span></td><td>${esc(m.teacher)}</td></tr>`).join("")}</tbody></table>
+      <div class="rc-sum"><div><span>Average</span><b>${avg}% · ${letter(avg)}</b></div><div><span>Position</span><b>${mates.findIndex((x) => x.id === k.id) + 1} of ${mates.length}</b></div><div><span>Attendance</span><b>${present}%</b></div></div>
+      <div class="rc-comment"><span>Form teacher's comment</span><p>${esc(approvedComment(k) || commentFor(k, 0, "full"))}</p><b>${esc(getClass(k.classId).teacher || "Form teacher")}</b></div>
+      <p class="rc-note">Issued through ScholarHelm JA${(S.rcIssued || {})[k.classId] ? ` on ${fmtDate(S.rcIssued[k.classId], true)}` : ""}. Teachers' marks are as entered on ${fmtDate(todayISO(), true)}.</p></div>`;
+  }
+  function openDoc(key) {
+    const kids = myPeople(), d = docsFor(kids).find((x) => (x.key || x.id) === key); if (!d) return;
+    if (d.type === "report") return openPanel(d.title, reportCardHtml(d.kid));
+    if (d.type === "iep") return openPanel(d.title, iepParentHtml((S.ieps || []).find((y) => y.id === d.iep)));
+    if (d.type === "notice") return openPanel(d.title, `<div class="doc-body"><span class="pill type">Notice · ${esc(whoLabel(d.who))}</span><p>${esc(d.body)}</p>${d.att ? attTile(d.att, `data-view-doc="${d.id}"`) : ""}<span class="sub">From the school office${d.at ? " · " + fmtDate(d.at, true) : ""}</span></div>`);
+    const k = d.kid, base = S.docs.find((x) => x.id === d.id), me = whoAmI();
+    if (d.type === "slip") {
+      const s2 = base.signed[k.id];
+      return openPanel(d.title, `<div class="doc-body"><span class="pill type">Permission slip · ${esc(first(k.name))} · ${esc(cname(k.classId))}</span><p>${esc(d.body)}</p>
+        ${d.fee ? `<div class="kv card list"><div class="row"><span class="k">Cost</span><span class="v">${jmd(d.fee)}</span></div><div class="row"><span class="k">Reply by</span><span class="v">${fmtDate(d.due, true)}</span></div></div>` : ""}
+        ${s2 ? `<div class="upl-ok"><span class="upl-ok-text"><b>${s2.ok ? "✓ You gave permission" : "You said no"}</b><span>Signed by ${esc(s2.by)} · ${fmtTime(s2.at)} ${fmtDate(todayISO())}</span></span></div>`
+          : S.role === "parent" ? `<label class="field"><span class="field-label">Type your full name to sign</span><input class="ios" id="slip-name" value="${esc(me ? me.name : "")}" autocomplete="name"></label>
+          <div class="form-error" id="slip-error" role="alert"></div>
+          <button class="btn filled big" data-slip="${d.id}|${k.id}|yes">I Give Permission</button><button class="btn gray big" data-slip="${d.id}|${k.id}|no">I Don't Give Permission</button>` : `<div class="hint">Your parent or guardian signs this in their ScholarHelm JA app.</div>`}</div>`);
+    }
+    const r = base.responses[k.id];
+    return openPanel(d.title, `<div class="doc-body"><span class="pill type">Form · ${esc(first(k.name))}</span>
+      ${r ? `<div class="card list kv">${base.fields.map((f, i) => `<div class="row"><span class="k">${esc(f)}</span><span class="v">${esc(r[i] || "–")}</span></div>`).join("")}</div><div class="upl-ok"><span class="upl-ok-text"><b>✓ Sent to the school</b><span>${fmtTime(r.at)}</span></span></div>`
+        : S.role === "parent" ? `<form id="doc-form" data-doc-form="${d.id}|${k.id}" class="group" novalidate><div class="card list form-card">${base.fields.map((f, i) => `<label class="frow"><span>${esc(f)}</span><input name="f${i}" ${i < 2 ? "required" : ""}></label>`).join("")}</div>
+          <div class="form-error" id="docf-error" role="alert"></div><button class="btn filled big" type="submit">Send to School</button></form>` : `<div class="hint">Your parent or guardian fills this in.</div>`}</div>`);
+  }
+
+  // ---------- Uploads: assignment files from teachers, photos of finished work from students ----------
+  // Every photo or PDF is checked on the phone before it is accepted: big enough, not too dark,
+  // no glare, there is writing on it, and the writing is sharp (not out of focus, not shaken).
+  const CLEAR = { minSide: 800, dark: 60, glare: 0.2, ink: 0.012, sharp: 0.11 };
+  function analyzeCanvas(src) {
+    const MAX = 1200, sc = Math.min(1, MAX / Math.max(src.width, src.height));
+    const w = Math.round(src.width * sc), h = Math.round(src.height * sc);
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d", { willReadFrequently: true }); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(src, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
+    let sum = 0, clip = 0;
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) { const v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; g[j] = v; sum += v; if (v > 250) clip++; }
+    // 40px tiles: how much each tile varies (is there writing?) and how crisp its edges are in
+    // four directions. Shake smears one direction, so the weakest direction is what counts.
+    const T = 40, tiles = [];
+    for (let ty = 1; ty + T < h - 1; ty += T) for (let tx = 1; tx + T < w - 1; tx += T) {
+      let s1 = 0, s2 = 0, n = 0; const dd = [0, 0, 0, 0];
+      for (let y = ty; y < ty + T; y++) for (let xx = tx; xx < tx + T; xx++) {
+        const k = y * w + xx, v = g[k]; s1 += v; s2 += v * v; n++;
+        dd[0] += Math.abs(2 * v - g[k - 1] - g[k + 1]); dd[1] += Math.abs(2 * v - g[k - w] - g[k + w]);
+        dd[2] += Math.abs(2 * v - g[k - w - 1] - g[k + w + 1]); dd[3] += Math.abs(2 * v - g[k - w + 1] - g[k + w - 1]);
+      }
+      const m = s1 / n; tiles.push({ m, sd: Math.sqrt(Math.max(0, s2 / n - m * m)), dd });
+    }
+    const content = tiles.filter((t) => t.sd > 12);
+    const score = (t) => Math.min(...t.dd) / (T * T) / Math.max(t.sd, 1);
+    content.sort((a, b) => score(b) - score(a));
+    const top = content.slice(0, Math.max(3, Math.round(content.length * 0.3)));
+    const tot = [0, 0, 0, 0]; top.forEach((t) => t.dd.forEach((v, i) => (tot[i] += v / (T * T) / Math.max(t.sd, 1))));
+    const lo = Math.min(...tot), hi = Math.max(...tot);
+    // Glare: a washed-out white patch on a photo whose paper is otherwise normal. (A typed
+    // document or screenshot is white all over, which is fine.)
+    const blown = tiles.filter((t) => t.m > 248 && t.sd < 6).length / Math.max(1, tiles.length);
+    const paper = tiles.filter((t) => t.sd < 12 && t.m <= 248).map((t) => t.m).sort((a, b) => a - b);
+    const paperMid = paper.length ? paper[paper.length >> 1] : 255;
+    return { w: src.width, h: src.height, mean: sum / (w * h), glare: blown > 0.15 && blown < 0.85 && paperMid < 238 ? blown : 0, blown, ink: content.length / Math.max(1, tiles.length),
+      sharp: top.length ? lo / top.length : 0, shake: lo > 0 && hi / lo > 1.8 };
+  }
+  function verdict(a) {
+    if (Math.min(a.w, a.h) < CLEAR.minSide) return ["Picture too small", `It's only ${a.w}×${a.h} pixels, too small to read. Take it with the camera, close enough that the page fills the screen.`];
+    if (a.mean < CLEAR.dark) return ["Too dark to read", "Turn on a light or go near a window, then take it again."];
+    if (a.glare > CLEAR.glare) return ["Too much glare", "Part of the page is washed out. Tilt the page or move away from the light so there's no shine on it."];
+    if (a.ink < CLEAR.ink) return ["No writing found", "We can't see any writing. Make sure the page with the work is in the photo and fills the screen."];
+    if (a.sharp < CLEAR.sharp) return a.shake ? ["Blurry: the phone moved", "Hold the phone still with both hands (rest your elbows on the table) and take it again."]
+      : ["Blurry: out of focus", "Tap on the writing to focus first, and hold the phone about 30 cm (a ruler's length) from the page."];
+    return null;
+  }
+  const clarityScore = (a) => Math.round(Math.min(100, 50 + ((a.sharp - CLEAR.sharp) / 0.29) * 50));
+  async function fileCanvas(file) {
+    let bmp;
+    try { bmp = await createImageBitmap(file); } catch (_) {
+      bmp = await new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = URL.createObjectURL(file); });
+    }
+    const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0); return c;
+  }
+  // Keep a smaller copy to send (max 2000px), still sharp enough to read.
+  function shrink(c, max = 2000) {
+    const k = Math.min(1, max / Math.max(c.width, c.height)); if (k === 1) return c.toDataURL("image/jpeg", 0.86);
+    const o = document.createElement("canvas"); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k);
+    const x = o.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, o.width, o.height); return o.toDataURL("image/jpeg", 0.86);
+  }
+  let pdfjsReady = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return (pdfjsReady = pdfjsReady || new Promise((ok, bad) => {
+      const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; ok(window.pdfjsLib); };
+      sc.onerror = () => { pdfjsReady = null; bad(new Error("pdf")); }; document.head.appendChild(sc);
+    }));
+  }
+  // Checks a photo or PDF. Resolves { att } when it's clear, or { err: [title, help] }.
+  async function checkUpload(file) {
+    if (file.size > 25e6) return { err: ["File too big", "Keep it under 25 MB."] };
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    if (isPdf) {
+      let lib; try { lib = await loadPdfJs(); } catch (_) { return { err: ["Couldn't open the PDF", "Check your internet connection, or upload a photo of the page instead."] }; }
+      let doc; try { doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise; } catch (_) { return { err: ["Couldn't open the PDF", "The file may be damaged. Try saving it again, or upload a photo instead."] }; }
+      const pages = [], n = Math.min(doc.numPages, 6); let worst = 100;
+      for (let i = 1; i <= n; i++) {
+        const pg = await doc.getPage(i), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 1600 / Math.max(v0.width, v0.height) * (v0.width > v0.height ? 1 : 1.25) });
+        const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+        await pg.render({ canvasContext: x, viewport: vp }).promise;
+        const a = analyzeCanvas(c), bad = verdict(a);
+        if (bad && !(bad[0] === "No writing found" && i > 1)) return { err: [`Page ${i}: ${bad[0]}`, bad[1]] };
+        worst = Math.min(worst, clarityScore(a)); pages.push(shrink(c, 1800));
+      }
+      return { att: { kind: "pdf", name: file.name, pages, total: doc.numPages, score: worst } };
+    }
+    if (!/^image\//.test(file.type) && !/\.(jpe?g|png|heic|heif|webp)$/i.test(file.name)) return { err: ["Not a photo or PDF", "Upload a photo (JPG or PNG) or a PDF."] };
+    let c; try { c = await fileCanvas(file); } catch (_) { return { err: ["Couldn't open this picture", "Take the photo again with the camera button."] }; }
+    const a = analyzeCanvas(c), bad = verdict(a);
+    if (bad) return { err: bad };
+    return { att: { kind: "image", name: file.name || "Photo.jpg", url: shrink(c), w: c.width, h: c.height, score: clarityScore(a) } };
+  }
+  // The sample worksheet on the demo's first post.
+  let sheetUrl = null;
+  function sampleSheet() {
+    if (sheetUrl) return sheetUrl;
+    const c = document.createElement("canvas"); c.width = 1240; c.height = 1754; const x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.fillStyle = "#111";
+    x.font = "700 46px Helvetica, Arial, sans-serif"; x.fillText("Demo High School · Mathematics · 11B", 90, 130);
+    x.font = "600 38px Helvetica, Arial, sans-serif"; x.fillText("Exercise 5B: Simultaneous equations", 90, 210);
+    x.font = "28px Helvetica, Arial, sans-serif"; x.fillStyle = "#444"; x.fillText("Solve each pair. Show all working in your exercise book. Due Monday.", 90, 270);
+    const qs = ["2x + y = 7      x − y = 2", "x + 2y = 8      3x − y = 3", "5x − 2y = 4      x + y = 5", "4x + 3y = 18      2x − y = 4", "3x + y = 11      x + y = 5",
+      "2x − 3y = 1      x + y = 3", "x − y = 1      2x + y = 11", "3x + 2y = 12      x − 2y = 4", "6x − y = 10      2x + y = 6", "x + 3y = 10      2x − y = 6"];
+    x.fillStyle = "#111"; x.font = "34px Georgia, serif";
+    qs.forEach((q, i) => { x.fillText(`${i + 1}.`, 110, 380 + i * 128); x.fillText(q, 190, 380 + i * 128); });
+    x.strokeStyle = "#ccc"; x.lineWidth = 2; x.strokeRect(60, 60, c.width - 120, c.height - 120);
+    return (sheetUrl = c.toDataURL("image/png"));
+  }

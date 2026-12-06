@@ -1,0 +1,88 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ScholarHelm JA Tour</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: a widescreen player on a dark green stage, chapters below in a grid. Single dark theme by choice. */
+  :root {
+    --bg: #07140d; --panel: #0f2418; --line: #1f3a2a; --fg: #eef5ef; --muted: #a9bfae;
+    --gold: #f2c230; --green: #1fae4f;
+    --display: "Inter Display", "Inter", "Helvetica Neue", Arial, sans-serif;
+    --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  html, body { background: var(--bg); color: var(--fg); }
+  body { font-family: var(--body); font-size: 16px; line-height: 1.5; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px 40px; }
+  .wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 20px; }
+  header { display: grid; gap: 4px; }
+  h1 { font-family: var(--display); font-weight: 800; font-size: clamp(26px, 4.5vw, 40px); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+  h1 span { color: var(--gold); }
+  .sub { color: var(--muted); margin: 0; max-width: 70ch; }
+  .player { width: 100%; aspect-ratio: 16 / 9; max-width: 100%; background: #000; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+  video { width: 100%; height: 100%; display: block; background: #000; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button { font: 600 16px/1 var(--body); border-radius: 999px; padding: 14px 20px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+  button.primary { background: var(--gold); color: #1a1400; border-color: var(--gold); }
+  button:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+  button svg { width: 18px; height: 18px; }
+  .now { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .note { font-size: 13px; color: var(--muted); margin: 0; }
+  .chapters h2 { font-family: var(--display); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 6px 0; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  ol button { width: 100%; justify-content: flex-start; border-radius: 12px; padding: 12px 14px; font-weight: 500; text-align: left; }
+  ol button[aria-current="true"] { border-color: var(--gold); background: #1b2e15; }
+  .t { font-variant-numeric: tabular-nums; color: var(--gold); font-weight: 600; min-width: 3.4em; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; }
+</style>
+<div class="wrap">
+  <header>
+    <h1>ScholarHelm <span>JA</span> presentation</h1>
+    <p class="sub">Prepared for Mr. Garfield James. A 19-minute guided tour with voiceover: every person who uses the app, one at a time. Tap Full Screen to present it.</p>
+  </header>
+  <div class="player"><video id="vid" poster="poster-frame.jpg" controls playsinline preload="metadata"></video></div>
+  <div class="controls">
+    <button class="primary" id="fs" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full Screen</button>
+    <button id="play" type="button">Play from the Start</button>
+    <span class="now" id="now">0:00 / 18:54</span>
+  </div>
+  <div class="controls" id="dl-row" hidden><span class="now">Download:</span><button type="button" data-dl="0">Part 1</button><button type="button" data-dl="1">Part 2</button><button type="button" data-dl="2">Part 3</button><button type="button" data-dl="3">Part 4</button></div>
+  <p class="note" id="fs-note">The video plays straight through in four parts. On a phone, turn it sideways for the biggest picture.</p>
+  <section class="chapters"><h2>Chapters</h2><ol id="ch"></ol></section>
+  <footer>Powered by Steven Scale Solutions &amp; SynFurnTech</footer>
+</div>
+<script>
+  const PARTS = [["part1.mp4", 0, 312.9], ["part2.mp4", 312.9, 293.11], ["part3.mp4", 606.01, 226.84], ["part4.mp4", 832.85, 300.78]];
+  const TOTAL = 1133.63;
+  const CH = [[0, "Hello, Mr. Garfield James"], [21, "Choosing who you are"], [42, "Parent: sign-in and Face ID"], [138, "Parent: live bus, calendar, grades"], [182, "Parent: early pickup, meetings, notes"], [258, "Parent: privacy and settings"], [313, "Student"], [384, "Teacher: the day and the register"], [447, "Teacher: S Automation, comments, seating"], [529, "Dean of Discipline"], [606, "Guidance Counsellor"], [678, "Bus Driver"], [744, "Gate Security"], [833, "Principal: briefing and questions"], [974, "Principal: security and staff access"], [1025, "Working with no signal"], [1075, "Help and support"], [1113, "Thank you"]];
+  const v = document.getElementById("vid"), list = document.getElementById("ch"), now = document.getElementById("now");
+  let part = 0;
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const load = (i, at, go) => { part = i; const want = PARTS[i][0]; if (!v.src.endsWith(want)) { v.src = want; } const seek = () => { try { v.currentTime = at; } catch (_) {} if (go) v.play().catch(() => {}); }; if (v.readyState >= 1 && v.src.endsWith(want)) seek(); else v.addEventListener("loadedmetadata", seek, { once: true }); };
+  const jump = (g, go) => { let i = PARTS.length - 1; for (let k = 0; k < PARTS.length; k++) if (g < PARTS[k][1] + PARTS[k][2]) { i = k; break; } load(i, Math.max(0, g - PARTS[i][1]), go); };
+  load(0, 0, false);
+  list.innerHTML = CH.map(([t, l], i) => `<li><button type="button" data-t="${t}" id="ch-${i}"><span class="t">${fmt(t)}</span>${l}</button></li>`).join("");
+  list.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) jump(Number(b.dataset.t), true); });
+  v.addEventListener("ended", () => { if (part < PARTS.length - 1) load(part + 1, 0, true); });
+  v.addEventListener("timeupdate", () => { const g = PARTS[part][1] + v.currentTime; now.textContent = `${fmt(g)} / ${fmt(TOTAL)}`; let cur = 0; CH.forEach(([t], i) => { if (g >= t) cur = i; }); list.querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-current", String(i === cur))); });
+  document.getElementById("play").addEventListener("click", () => { v.muted = false; jump(0, true); });
+  // Downloads: the four parts, each saved as its own file.
+  (async () => { try { const dl = await window.claude?.use?.("downloads"); if (!dl) return; const row = document.getElementById("dl-row"); row.hidden = false;
+    row.addEventListener("click", async (e) => { const b = e.target.closest("[data-dl]"); if (!b) return; const i = Number(b.dataset.dl), old = b.textContent; b.disabled = true; b.textContent = "Preparing…";
+      try { const blob = await (await fetch(PARTS[i][0])).blob(); await dl.save({ filename: `ScholarHelm-JA-Presentation-part-${i + 1}-of-4.mp4`, data: blob }); b.textContent = "✓ " + old; }
+      catch (err) { b.textContent = err && err.code === "declined" ? old : "Try again"; } finally { b.disabled = false; } });
+  } catch (_) { /* no downloads here */ } })();
+  document.getElementById("fs").addEventListener("click", async () => {
+    const box = document.querySelector(".player");
+    try {
+      if (box.requestFullscreen) await box.requestFullscreen();
+      else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
+      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+      else throw new Error("none");
+      v.play().catch(() => {});
+    } catch (_) {
+      try { if (v.webkitEnterFullscreen) { v.webkitEnterFullscreen(); v.play().catch(() => {}); return; } } catch (_) {}
+      document.getElementById("fs-note").textContent = "This viewer blocks full screen. Use the player's own full-screen button, or open the page in your browser (Share > Copy link).";
+    }
+  });
+</script>
+
+</body></html>

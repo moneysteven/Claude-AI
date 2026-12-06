@@ -1,0 +1,1000 @@
+  const attImages = (att) => !att ? [] : att.kind === "pdf" ? att.pages : [att.sample ? sampleSheet() : att.url];
+  function attTile(att, data) {
+    const img = attImages(att)[0];
+    return `<button class="att" ${data}>${look.lowData ? `<span class="att-ph">${I.doc}</span>` : `<img src="${img}" alt="">`}<span><b>${esc(att.name)}</b><span>${att.kind === "pdf" ? `PDF · ${plural(att.total || att.pages.length, "page")}` : "Photo"} · tap to open</span></span>${I.chev}</button>`;
+  }
+  // The upload box: take a photo or choose a file, then the check, then a preview.
+  function uploader(key, label) {
+    const u = S.upl[key] || {};
+    let body;
+    if (u.busy) body = `<div class="upl-busy"><span class="upl-spin"></span><span>Checking that it's clear enough to read…</span></div>`;
+    else if (u.att) body = `<div class="upl-ok"><button class="upl-thumb" data-view-pending="${esc(key)}"><img src="${attImages(u.att)[0]}" alt=""></button>
+        <span class="upl-ok-text"><b>✓ Clear enough to read</b><span>Clarity ${u.att.score}/100 · ${u.att.kind === "pdf" ? plural(u.att.pages.length, "page") + " checked" : esc(u.att.w + "×" + u.att.h)}</span>
+        <button type="button" class="link-btn" data-upl-clear="${esc(key)}" style="padding:0;justify-self:start">Remove</button></span></div>
+      ${key.startsWith("work:") ? (() => { const p = S.posts.find((x) => "work:" + x.id === key); return p ? `<button class="btn filled big" data-handin="${p.id}" style="width:100%">Hand In to ${esc(p.by)}</button>` : ""; })() : ""}`;
+    else body = `${u.err ? `<div class="upl-err" role="alert"><b>✗ Not accepted: ${esc(u.err[0])}</b><span>${esc(u.err[1])}</span></div>` : ""}
+      <div class="upl-btns">
+        <label class="btn ${u.err ? "filled" : "gray"} small upl-btn">${I.camera}<span>${u.err ? "Take It Again" : "Take Photo"}</span><input type="file" accept="image/*" capture="environment" data-upl-input="${esc(key)}" hidden></label>
+        <label class="btn gray small upl-btn">${I.doc}<span>Choose Photo or PDF</span><input type="file" accept="image/*,application/pdf,.pdf" data-upl-input="${esc(key)}" hidden></label>
+      </div>`;
+    return `<div class="upl" id="upl-${esc(key).replace(/[^\w-]/g, "_")}" data-upl-key="${esc(key)}" data-upl-label="${esc(label)}"><span class="upl-label">${esc(label)}</span>${body}</div>`;
+  }
+  function refreshUploader(key) {
+    const el = document.querySelector(`[data-upl-key="${CSS.escape(key)}"]`); if (!el) return;
+    el.outerHTML = uploader(key, el.dataset.uplLabel);
+  }
+  async function onUpload(input) {
+    const key = input.dataset.uplInput, file = input.files && input.files[0]; if (!file) return;
+    S.upl[key] = { busy: true }; refreshUploader(key);
+    const t0 = performance.now(), r = await checkUpload(file);
+    await new Promise((ok) => setTimeout(ok, Math.max(0, 500 - (performance.now() - t0)))); // let the check be seen
+    S.upl[key] = r;
+    if (key === "sa" && r.att) { const a = saState(); a.files.push({ name: r.att.name || `Photo ${a.files.length + 1}`, att: r.att }); delete S.upl.sa; refreshUploader(key); const box = $("#sa-files"); if (box) box.outerHTML = saFiles(); if (navigator.vibrate) navigator.vibrate(10); return; }
+    refreshUploader(key);
+    if (navigator.vibrate) navigator.vibrate(r.err ? [30, 60, 30] : 10);
+  }
+  function openViewer(imgs, title) {
+    if (!imgs.length) return;
+    const el = document.createElement("div"); el.className = "viewer";
+    el.innerHTML = `<div class="viewer-bar"><b>${esc(title)}</b><button class="btn gray small" data-viewer-close="1">Done</button></div>
+      <div class="viewer-scroll">${imgs.map((u) => `<img src="${u}" alt="">`).join("")}</div><span class="viewer-hint">Tap to zoom</span>`;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("show"));
+    el.addEventListener("click", (e) => {
+      if (e.target.closest("[data-viewer-close]")) { el.classList.remove("show"); setTimeout(() => el.remove(), 250); return; }
+      const im = e.target.closest(".viewer-scroll img"); if (im) el.classList.toggle("zoom");
+    });
+  }
+  const isWork = (p) => p.type !== "note";
+  const workOf = (p, kid) => (S.work[p.id] || {})[kid.id];
+  // Under each post: the student hands in their work; the parent sees whether it's in.
+  function feedExtra(p, kids) {
+    if (!isWork(p)) return "";
+    if (S.role === "student") {
+      const me = kids[0], w = workOf(p, me), key = "work:" + p.id;
+      if (w && !S.upl[key]) return `<div class="handin done"><span class="pill" style="background:var(--green-soft);color:var(--green-ink)">✓ Handed in ${fmtTime(w.at)}</span>
+        ${attTile(w, `data-view-work="${p.id}|${me.id}"`)}<button class="link-btn" data-handin-redo="${p.id}" style="padding:0">Replace with a new photo</button></div>`;
+      return `<div class="handin">${uploader(key, "Hand in your work: take a clear photo of the page in your book")}</div>`;
+    }
+    if (S.role === "parent") return kids.filter((k) => k.classId === p.classId).map((k) => { const w = workOf(p, k);
+      return `<div class="handin-line">${w ? `<span class="pill" style="background:var(--green-soft);color:var(--green-ink)">✓ ${esc(first(k.name))} handed it in · ${fmtTime(w.at)}</span><button class="link-btn" data-view-work="${p.id}|${k.id}">View</button>`
+        : `<span class="pill due soon">${esc(first(k.name))} hasn't handed it in yet</span>`}</div>`; }).join("");
+    return "";
+  }
+  // Teacher: who has handed in, with each student's photo.
+  function subsHtml(p) {
+    if (!isWork(p)) return "";
+    const kids = S.students.filter((k) => k.classId === p.classId), got = kids.filter((k) => workOf(p, k)), open = S.openSubs === p.id;
+    return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="subs-toggle" data-subs-toggle="${p.id}"><span class="pill ${got.length === kids.length && kids.length ? "" : "type"}">Handed in ${got.length} of ${kids.length}</span>${I.chev}</button>
+      ${got.length < kids.length ? `<button class="link-btn" data-remind-missing="${p.id}" style="padding:0">Remind ${plural(kids.length - got.length, "parent")}</button>` : ""}</div>
+      ${open ? `<div class="subs">${kids.map((k) => { const w = workOf(p, k);
+        return `<div class="sub-row"><span class="avatar" style="--av:${avColor(k.name)}">${esc(initials(k.name))}</span><span class="main"><b>${esc(k.name)}</b><span>${w ? `Handed in ${fmtTime(w.at)} · clarity ${w.score}/100` : "Not handed in"}</span></span>
+          ${w ? `<button class="sub-thumb" data-view-work="${p.id}|${k.id}"><img src="${attImages(w)[0]}" alt="${esc(k.name)}'s work"></button>` : ""}</div>`; }).join("")}</div>` : ""}`;
+  }
+
+  // Parent and student side: the class feed, and Important reports (parent only).
+  function updatesFor(kids) {
+    const ids = kids.map((k) => k.classId);
+    return S.posts.filter((p) => ids.includes(p.classId));
+  }
+  function importantCards(p) {
+    const list = S.reports.filter((r) => r.parentId === p.id);
+    if (!list.length) return "";
+    return `<section class="group"><div class="group-head"><span class="group-title">From your child's teachers</span></div>
+      ${list.map((r) => { const k = findStudent(r.kid), c = REPORT_CATS.find((x) => x[0] === r.cat), good = c[2] === "good";
+        return `<div class="imp-card ${good ? "good" : ""} ${r.seen ? "seen" : ""}"><div class="imp-head"><span class="imp-badge">${good ? "Good news" : r.seen ? "Read" : "Important"}</span><span>Today · ${fmtTime(r.at)}</span></div>
+          <h3>${esc(first(k.name))}: ${esc(c[1])}</h3><p>${esc(r.body)}</p><span class="by">${esc(r.by)} · ${esc(r.subject)} · ${esc(cname(k.classId))}</span>
+          ${r.seen ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn filled small" data-rep-seen="${r.id}">Got It</button><button class="btn gray small" data-rep-reply="${r.id}">Reply to Teacher</button></div>`}</div>`; }).join("")}</section>`;
+  }
+  function classFeed(kids) {
+    const posts = updatesFor(kids);
+    const head = S.role === "student" ? "Homework &amp; class updates" : "Class updates";
+    return `<section class="group"><div class="group-head"><span class="group-title">${head}</span><span class="sub" style="font-size:13px">${esc(kids.map((k) => cname(k.classId)).join(" & "))}</span></div>
+      <div class="card list">${posts.length ? posts.map((p) => postHtml(p, false, feedExtra(p, kids))).join("") : `<div class="empty">No homework or class updates yet. Teachers post them here.</div>`}</div></section>`;
+  }
+  // A parent hears about a new Important report straight away (once), wherever they are in the app.
+  function remindEvents() {
+    if (!(S.role === "parent" || S.role === "student") || !signedIn(S.role)) return;
+    const tmr = addDays(todayISO(), 1);
+    S.events.filter((e) => S.reminders[e.id] && e.date <= tmr && e.date >= todayISO() && !S.reminders[e.id + ":sent"]).forEach((e) => {
+      S.reminders[e.id + ":sent"] = true;
+      setTimeout(() => banner({ app: "ScholarHelm JA", title: `Reminder: ${e.title}`, body: `${e.date === todayISO() ? "Today" : "Tomorrow"}${e.time ? " at " + e.time : ""}${e.place ? " · " + e.place : ""}.` }), 900);
+    });
+  }
+  function alertReports() {
+    remindEvents();
+    if (S.role !== "parent" || !signedIn("parent")) return;
+    S.reports.filter((r) => r.parentId === S.auth.parent && !r.alerted).forEach((r) => {
+      r.alerted = true; const k = findStudent(r.kid), c = REPORT_CATS.find((x) => x[0] === r.cat), good = c[2] === "good";
+      setTimeout(() => banner({ app: "ScholarHelm JA", urgent: !good, title: `${good ? "" : "Important: "}${first(k.name)} · ${c[1]}`, body: `${r.by}: ${r.body}` }), 500);
+    });
+  }
+
+  function threadView(p) {
+    S.read[p.id] = new Date();
+    const msgs = S.messages.filter((m) => m.parent.id === p.id).slice().reverse();
+    return `
+      <div class="thread-view">
+        <div class="thread-head"><button class="back" id="thread-back">${I.chev}Texts</button></div>
+        <div class="thread-who"><span class="avatar" style="--av:${avColor(p.name)}">${esc(initials(p.name))}</span><b>${esc(p.name)}</b><span>Parent of ${esc(kidsOf(p))} · ${esc(p.channel)} · ${S.role === "teacher" ? "numbers stay private on both sides" : esc(p.phone)}</span></div>
+        <div class="thread" id="thread">${msgs.length ? `<div class="tday">Today</div>` + msgs.map((m) => bubbleHtml(m)).join("") : `<div class="empty">No messages yet. Type below to send ${esc(first(p.name))} a text.</div>`}</div>
+      </div>
+      ${composerHtml("Text " + first(p.name) + "…")}`;
+  }
+  function bubbleHtml(m, fresh) {
+    const out = m.from !== "parent";
+    return `<div class="tb ${out ? "out" : "in"} ${fresh ? "new" : ""}">${esc(m.body.replace(SCHOOL + ": ", ""))}</div>
+      <div class="tmeta ${out ? "out" : "in"}">${out ? esc(m.kind) + " · " : ""}${fmtTime(m.at)}</div>`;
+  }
+  function composeView() {
+    const groups = [["all", "All parents"], ...activeClasses().map((c) => ["class:" + c.id, c.name + " parents"]), ...buses.map((b) => ["bus:" + b.id, b.name + " parents"])];
+    return `
+      <div class="thread-view">
+        <div class="thread-head"><button class="back" id="thread-back">${I.chev}Texts</button><b style="margin-left:auto;margin-right:auto;font-size:17px">New Message</b><span style="width:70px"></span></div>
+        <div class="card pad to-row"><span>To:</span>
+          <select class="ios" id="compose-to">
+            <optgroup label="Groups">${groups.map(([v, l]) => `<option value="${v}" ${S.composeTo === v ? "selected" : ""}>${esc(l)} (${audienceParents(v).length})</option>`).join("")}</optgroup>
+            <optgroup label="One parent">${S.parents.map((p) => `<option value="parent:${p.id}" ${S.composeTo === "parent:" + p.id ? "selected" : ""}>${esc(p.name)} · ${esc(kidsOf(p))}</option>`).join("")}</optgroup>
+          </select></div>
+        <p class="footnote">Each parent gets the message on their own phone by SMS or WhatsApp. Replies come back into their conversation.</p>
+      </div>
+      ${composerHtml("Type your message…")}`;
+  }
+  function composerHtml(ph) {
+    const key = S.thread || "new";
+    return `<div class="composer">
+      <div class="chips">${S.role === "teacher" ? TEMPLATES.map(([l, t]) => { const p = S.thread && S.thread !== "new" ? S.parents.find((x) => x.id === S.thread) : null; return `<button class="chip" data-quick="${esc(fillTpl(t, p))}">${esc(l)}</button>`; }).join("") : QUICK.map((q) => `<button class="chip" data-quick="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+      <div class="composer-row">
+        <textarea id="composer" rows="1" maxlength="480" placeholder="${esc(ph)}" aria-label="Message" autocomplete="off">${esc(S.drafts[key] || "")}</textarea>
+        <button class="send" id="send-msg" aria-label="Send" ${(S.drafts[key] || "").trim() ? "" : "disabled"}>${I.up}</button>
+      </div></div>`;
+  }
+  function growComposer(ta) { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight + 2) + "px"; }
+
+  // Demo only: a parent writes back a few seconds after a one-to-one message.
+  const REPLIES = ["Thank you, I got the message.", "Ok, thanks for letting me know.", "Will do. Thank you!", "Noted, thanks."];
+  function simulateReply(p) {
+    const box = $("#thread");
+    const showing = () => S.tab === "texts" && S.thread === p.id && $("#thread");
+    setTimeout(() => { if (showing()) { $("#thread").insertAdjacentHTML("beforeend", '<div class="typing-dots" id="typing"><i></i><i></i><i></i></div>'); scrollThread(); } }, 900);
+    setTimeout(() => {
+      const m = { at: new Date(), parent: p, body: REPLIES[Math.floor(Math.random() * REPLIES.length)], kind: "Reply", from: "parent" };
+      S.messages.unshift(m);
+      const t = $("#typing"); if (t) t.remove();
+      if (showing()) { $("#thread").insertAdjacentHTML("beforeend", bubbleHtml(m, true)); S.read[p.id] = new Date(); scrollThread(); }
+      else { if (S.tab !== "texts") S.unread++; updateBadge(); banner({ app: "ScholarHelm JA", title: p.name, body: m.body }); if (S.tab === "texts" && !S.thread) rerenderKeepScroll(); }
+    }, 2600);
+  }
+  function scrollThread() { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduced ? "auto" : "smooth" }); }
+  function sendFromComposer() {
+    const ta = $("#composer"); if (!ta) return;
+    const body = ta.value.trim(); if (!body) return;
+    const key = S.thread || "new";
+    S.drafts[key] = "";
+    if (S.thread && S.thread !== "new") {
+      const p = S.parents.find((x) => x.id === S.thread);
+      send(p, `${SCHOOL}: ${body}`, "Message");
+      const thread = $("#thread"); const empty = $(".empty", thread); if (empty) thread.innerHTML = '<div class="tday">Today</div>';
+      thread.insertAdjacentHTML("beforeend", bubbleHtml(S.messages[0], true));
+      ta.value = ""; growComposer(ta); $("#send-msg").disabled = true; ta.focus();
+      scrollThread();
+      simulateReply(p);
+      return;
+    }
+    const to = $("#compose-to").value; S.composeTo = to;
+    const list = to.startsWith("parent:") ? [S.parents.find((x) => x.id === to.slice(7))] : audienceParents(to);
+    const urgent = /EMERGENCY|CLOSED/.test(body);
+    list.forEach((p) => send(p, `${SCHOOL}: ${body}`, urgent ? "Urgent" : list.length > 1 ? "Notice" : "Message"));
+    banner({ app: "ScholarHelm JA", title: "Message sent", body: `Delivered to ${plural(list.length, "parent")} by SMS and WhatsApp.` });
+    if (list.length === 1) { openThread(list[0].id); simulateReply(list[0]); } else openThread(null);
+  }
+  function openThread(id) {
+    S.thread = id;
+    document.body.classList.toggle("in-thread", !!id);
+    $("#view").classList.toggle("in-thread", !!id);
+    const run = () => { render(); if (id && id !== "new") scrollThread(); else window.scrollTo(0, 0); const ta = $("#composer"); if (ta) { growComposer(ta); if (id === "new") ta.focus({ preventScroll: true }); } };
+    if (document.startViewTransition && !reduced) document.startViewTransition(run); else run();
+  }
+
+  // ---------- Signing in to each version ----------
+  // Parent: phone number + a one-time code texted to that phone (a child can't get it).
+  // Teacher: staff ID + PIN from the school. Driver: driver ID (the bus plate) + PIN.
+  // Student: student ID + PIN, or Face ID. Signing out goes back to "Who are you?".
+  const STAFF_PIN = "2468", DRIVER_PIN = "1357"; // demo PINs; real ones are set by each person
+  const staffIdOf = (c) => `DHS-${c.name}`;
+  function signOut() {
+    const was = S.role;
+    if (was === "student") S.stu.signedIn = null; else if (was) S.auth[was] = null;
+    if (was === "driver") S.driverAcct = null;
+    if (was === "teacher") { S.staffKind = null; S.staffTitle = null; }
+    S.pb = null;
+    S.ttMode = null; S.pMode = "students"; S.txMode = "texts";
+    if (was === "parent") { S.myKids = []; S.curKid = null; S.guardian = null; }
+    if (was === "admin") S.admDraft = {};
+    S.authCode = null; S.authEmail = null; S.tfaCtx = null; S.newDevice = null; S.q = ""; S.support = null; S.secView = null;
+    try { localStorage.removeItem("sc-offline"); } catch (_) { /* nothing saved */ } // offline copies are wiped when you sign out
+    if (!ROLE_LOCK) { S.lastRole = was; S.role = null; }
+    else S.tab = was === "student" ? "students" : "signin";
+    if (was === "student") S.stu.view = "list";
+    banner({ app: "ScholarHelm JA", title: "Signed out", body: "Sign in again to get back in." });
+    render(); window.scrollTo(0, 0);
+  }
+  views.signin = () => {
+    const back = ROLE_LOCK ? "" : `<div class="thread-head"><button class="back" data-role-back="1">${I.chev}Back</button></div>`;
+    if (S.authEmail) return emailView(back);
+    if (S.tfaCtx) return tfaView(back);
+    const note = ROLE_LOCK ? "" : `<p class="role-remembered">Signing in as <b>${esc(ROLES[S.role].name)}</b>. This phone remembers. <button type="button" class="link-btn" data-role-back="1">Change role</button></p>`;
+    return signinBody(back).replace("<!--bio-->", note + (S.authCode ? "" : bioaButton(S.role)));
+  };
+  const authHero = (title, sub) => `<div class="auth-hero"><div class="app-icon brand" role="img" aria-label="ScholarHelm JA"></div><h1>${title}</h1><p>${sub}</p></div><!--bio-->`;
+  function emailView(back) {
+      const c = S.authEmail;
+      return `${back}<div class="auth">${authHero("Sign In with Email", c.code ? `Enter the 6-digit code we emailed to ${esc(c.email)}.` : "Use the email the school has for you.")}
+        <form id="email-form" class="group" autocomplete="off" novalidate>
+          ${c.code ? `<label class="field"><span class="field-label">Code</span><input class="big-input" name="code" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"></label>`
+            : `<label class="field"><span class="field-label">Email</span><input class="big-input" name="email" type="email" inputmode="email" placeholder="you@example.com"></label>`}
+          <div class="form-error" id="auth-error" role="alert"></div>
+          <button class="btn filled big" type="submit">${c.code ? "Sign In" : "Email Me a Code"}</button>
+          <button class="btn gray big" type="button" data-email-cancel="1">Other Ways to Sign In</button>
+          <div class="hint">Demo: ${!S.role ? "<code>marcia.williams@gmail.com</code> (parent), <code>shanique.williams@gmail.com</code> (student), <code>campbell.11b@demohigh.edu.jm</code> (teacher)" : S.role === "parent" ? "<code>marcia.williams@gmail.com</code> or <code>michael.forbes@gmail.com</code>" : S.role === "teacher" ? "<code>campbell.11b@demohigh.edu.jm</code> or <code>brown.10a@demohigh.edu.jm</code>" : S.role === "student" ? "<code>shanique.williams@gmail.com</code> or <code>daniel.forbes@gmail.com</code>" : "<code>davis.bus12@scholarhelm.jm</code> or <code>francis.bus9@scholarhelm.jm</code>"}. The code shows on screen here; in the real app it arrives by email.</div>
+        </form></div>`;
+  }
+  function signinBody(back) {
+    if (S.role === "security") return `${back}<div class="auth">${authHero("Sign In", "to ScholarHelm JA for Gate Security")}
+      <form id="auth-form" class="group" autocomplete="off" novalidate>
+        <label class="field"><span class="field-label">Gate ID</span><input class="big-input" name="sid" autocapitalize="characters" placeholder="GATE-DHS-01"></label>
+        <label class="field"><span class="field-label">PIN</span><input class="big-input pin-input" name="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></label>
+        <div class="form-error" id="auth-error" role="alert"></div>
+        <button class="btn filled big" type="submit">Sign In</button>
+        ${forgotLink()}
+        <div class="hint">Demo: <code>GATE-DHS-01</code> (Mr. Leroy Grant, day shift) or <code>GATE-DHS-02</code> (Ms. Sharon Dixon). PIN <code>${GATE_PIN}</code>. The principal creates each gate officer's account.</div>
+      </form></div>`;
+    if (S.role === "parent") {
+      const c = S.authCode;
+      return `${back}<div class="auth">${authHero("Sign In", c ? `Enter the 6-digit code we texted to ${esc(c.phone)}.` : "to ScholarHelm JA for Parents")}
+        ${c ? "" : ssoButtons()}
+        <form id="auth-form" class="group" autocomplete="off" novalidate>
+          ${c ? `<label class="field"><span class="field-label">Code</span><input class="big-input" name="code" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"></label>`
+              : `<label class="field"><span class="field-label">Or sign in with your phone number</span><input class="big-input" name="phone" type="tel" inputmode="tel" placeholder="876-555-0000"></label>`}
+          <div class="form-error" id="auth-error" role="alert"></div>
+          <button class="btn filled big" type="submit">${c ? "Sign In" : "Text Me a Code"}</button>
+          ${c ? `<button class="btn gray big" type="button" data-auth-restart="1">Use a Different Number</button>` : ""}
+          ${c ? "" : mineBtn("parent")}
+          <div class="hint">Demo: try <code>876-555-0101</code> (Marcia Williams, Shanique's mother), <code>876-555-0405</code> (Michael Forbes, Manning's High) or <code>876-555-0651</code> (Nadine Clarke, Savanna La Mar Primary). The code shows on screen here; in the real app it arrives by text.</div>
+        </form></div>`;
+    }
+    if (S.role === "admin") return `${back}<div class="auth">${authHero("Sign In", "to ScholarHelm JA for School Admins")}
+      ${ssoButtons()}
+      <form id="auth-form" class="group" autocomplete="off" novalidate>
+        <label class="field"><span class="field-label">Admin ID</span><input class="big-input" name="sid" autocapitalize="characters" placeholder="ADM-DHS-01"></label>
+        <label class="field"><span class="field-label">PIN</span><input class="big-input pin-input" name="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></label>
+        <div class="form-error" id="auth-error" role="alert"></div>
+        <button class="btn filled big" type="submit">Sign In</button>
+        ${forgotLink()}
+        ${mineBtn("admin")}
+        <div class="hint">Demo: <code>ADM-DHS-01</code> (Mrs. Henry, Principal) or Google <code>principal@demohigh.edu.jm</code>. PIN <code>${ADMIN_PIN}</code>.</div>
+      </form>
+      <div class="auth-new"><span>School not on ScholarHelm JA yet?</span><button class="link-btn" data-onboard="1">Register your school</button></div></div>`;
+    if (S.role === "driver") {
+      const c = S.authCode;
+      return `${back}<div class="auth">${authHero("Sign In", c ? `Enter the 6-digit code we texted to ${esc(c.phone)}.` : "to ScholarHelm JA for Bus Drivers")}
+        ${c ? "" : ssoButtons()}
+        <form id="auth-form" class="group" autocomplete="off" novalidate>
+          ${c ? `<label class="field"><span class="field-label">Code</span><input class="big-input" name="code" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"></label>`
+            : `<label class="field"><span class="field-label">Your phone number (the one the school registered)</span><input class="big-input" name="dphone" type="tel" inputmode="tel" placeholder="876-555-0000"></label>`}
+          <div class="form-error" id="auth-error" role="alert"></div>
+          <button class="btn filled big" type="submit">${c ? "Verify" : "Text Me a Code"}</button>
+          ${c ? `<button class="btn gray big" type="button" data-auth-restart="1">Use a Different Number</button>` : ""}
+          ${c ? "" : mineBtn("driver")}
+          <div class="hint">Demo: <code>${esc(bus("bus1").driverPhone)}</code> (${esc(bus("bus1").driver)}). Drivers the school has just added get a text inviting them to sign in.</div>
+        </form>
+        ${c ? "" : `<details class="alt-signin"><summary>Sign in with Driver ID and PIN instead</summary>
+        <form id="auth-form-pin" class="group" autocomplete="off" novalidate>
+          <label class="field"><span class="field-label">Driver ID (bus plate)</span><input class="big-input" name="sid" autocapitalize="characters" placeholder="PE 4521"></label>
+          <label class="field"><span class="field-label">PIN</span><input class="big-input pin-input" name="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></label>
+          <div class="form-error" id="auth-error-pin" role="alert"></div>
+          <button class="btn gray big" type="submit">Sign In</button>
+          <div class="hint">Demo: ${["bus1", "wbus5", "jbus1"].map((id) => bus(id)).map((x) => `<code>${esc(x.plate)}</code> (${esc(x.driver)}, ${esc(x.number)})`).join(", ")}. PIN <code>${DRIVER_PIN}</code>.</div>
+        </form></details>`}</div>`;
+    }
+    const isT = S.role === "teacher";
+    const ex = isT ? ["11B", "10A", "8C"].map((n) => classes.find((c) => c.schoolId === "dhs" && c.name === n)).map((c) => `<code>${staffIdOf(c)}</code> (${esc(c.teacher)})`).join(", ")
+      : ["bus1", "wbus5", "jbus1"].map((id) => bus(id)).map((b) => `<code>${esc(b.plate)}</code> (${esc(b.driver)}, ${esc(b.number)})`).join(", ");
+    return `${back}<div class="auth">${authHero("Sign In", isT ? "to ScholarHelm JA for Teachers" : "to ScholarHelm JA for Bus Drivers")}
+      ${ssoButtons()}
+      <form id="auth-form" class="group" autocomplete="off" novalidate>
+        <label class="field"><span class="field-label">${isT ? "Staff ID" : "Driver ID"}</span><input class="big-input" name="sid" autocapitalize="characters" placeholder="${isT ? "DHS-11B" : "PE 4521"}"></label>
+        <label class="field"><span class="field-label">PIN</span><input class="big-input pin-input" name="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></label>
+        <div class="form-error" id="auth-error" role="alert"></div>
+        <button class="btn filled big" type="submit">Sign In</button>
+        ${forgotLink()}
+        ${mineBtn("teacher")}
+        <div class="hint">Demo: ${ex}. PIN <code>${isT ? STAFF_PIN : DRIVER_PIN}</code>.${isT ? ` Dean of Discipline: <code>DHS-DEAN</code>. Guidance Counsellor: <code>DHS-GUIDE</code>.` : ""}</div>
+      </form>
+      ${isT ? (S.coverEntry ? `<form id="cover-code-form" class="group" autocomplete="off" novalidate><label class="field"><span class="field-label">Cover code</span><input class="big-input" name="code" autocapitalize="characters" placeholder="ABC123"></label><div class="form-error" id="cover-code-error" role="alert"></div><button class="btn tinted big" type="submit">Open Cover Pack</button></form>`
+        : `<div class="auth-new"><span>Covering a class?</span><button class="link-btn" type="button" data-cover-enter="1">Enter your cover code</button></div>`) : ""}</div>`;
+  }
+  function emailSubmit(f) {
+    const v = Object.fromEntries(new FormData(f).entries()), c = S.authEmail;
+    if (!c.code) {
+      const acc = S.role ? accountFor(S.role, v.email) : accountAny(v.email);
+      if (!/^\S+@\S+\.\S+$/.test(v.email || "")) return formError("auth-error", "Enter your email address.");
+      if (!acc) return formError("auth-error", S.role ? `That email isn't linked to a ${ROLES[S.role].name.toLowerCase()} account at the school.` : "That email isn't linked to anyone at the school.");
+      S.authEmail = { email: v.email.trim().toLowerCase(), code: String(100000 + Math.floor(Math.random() * 900000)) };
+      render();
+      banner({ app: "Mail", title: "ScholarHelm JA", body: `Your sign-in code is ${S.authEmail.code}. (Demo: in the real app this is emailed to ${S.authEmail.email}.)` });
+      return;
+    }
+    if ((v.code || "").trim() !== c.code) return formError("auth-error", "That code isn't right. Check the email and try again.");
+    if (!S.role) { const hit = accountAny(c.email); return signInAs(hit.role, hit.acc); }
+    finishSignIn(S.role, accountFor(S.role, c.email));
+  }
+  function authSubmit(f) {
+    const v = Object.fromEntries(new FormData(f).entries()), lkKey = failKey(v), lk = lockedMsg(lkKey);
+    if (lk) return formError("auth-error", lk);
+    const authFail = (id, msg) => { formError(id, msg); noteFail(lkKey); };
+    if (S.role === "security") {
+      const g = GATE_STAFF.find((x) => x.id === (v.sid || "").trim().toUpperCase());
+      if (!g || !pinOk(v.sid, v.pin, GATE_PIN)) return authFail("auth-error", "The gate ID or PIN is wrong.");
+      if (accessOff(g.name)) return formError("auth-error", "Your access has been turned off by the school. Please see the principal.");
+      clearFails(lkKey); S.auth.security = g.id; audit(`${g.name} signed in at the front gate`);
+      banner({ app: "ScholarHelm JA", title: `Welcome, ${g.name}`, body: g.shift });
+      S.tab = "gate"; render(); window.scrollTo(0, 0); return;
+    }
+    if (S.role === "parent") {
+      if (!S.authCode) {
+        const phone = normPhone(v.phone);
+        if (!phone) return formError("auth-error", PHONE_ERR);
+        let p = S.parents.find((x) => x.phone === phone), g = null;
+        if (!p) { p = S.parents.find((x) => (x.guardians || []).some((y) => y.phone === phone)); g = p && p.guardians.find((y) => y.phone === phone); }
+        if (!p || !everyone().some((k) => k.parentId === p.id)) return formError("auth-error", "No student is registered with this number. Ask your child's school to add it.");
+        if (g && !g.verified) return formError("auth-error", "The school hasn't verified this number yet. They check every new guardian before giving access to a child's records.");
+        if (p.blocked) return formError("auth-error", "Access to this account is paused by the school. Please call the school office.");
+        S.authCode = { phone, parentId: p.id, guardian: g, code: String(100000 + Math.floor(Math.random() * 900000)) };
+        render();
+        banner({ app: "Messages", title: "ScholarHelm JA", body: `Your sign-in code is ${S.authCode.code}. (Demo: in the real app this is texted to ${phone}.)` });
+        return;
+      }
+      if ((v.code || "").trim() !== S.authCode.code) return authFail("auth-error", "That code isn't right. Check the text and try again.");
+      const p = S.parents.find((x) => x.id === S.authCode.parentId);
+      S.guardian = S.authCode.guardian || null;
+      S.auth.parent = p.id; S.authCode = null; S.viewParent = p.id;
+      S.myKids = everyone().filter((k) => k.parentId === p.id).map((k) => k.id); S.curKid = null;
+      banner({ app: "ScholarHelm JA", title: `Welcome, ${S.guardian ? S.guardian.name : p.name}`, body: `${S.myKids.length > 1 ? "Your children are" : "Your child is"} linked to this number${S.guardian ? ` as ${S.guardian.relation.toLowerCase()}` : ""}.` });
+    } else if (S.role === "teacher") {
+      const sp = STAFF_SPECIAL[(v.sid || "").trim().toUpperCase()];
+      if (sp) { if (!pinOk(v.sid, v.pin, STAFF_PIN)) return authFail("auth-error", "The staff ID or PIN is wrong.");
+        if (accessOff(sp[1])) return formError("auth-error", "Your access has been turned off by the school. Please see the principal.");
+        clearFails(lkKey); return needTfa(`teacher:${sp[0]}`, sp[2], "876-555-01••", () => { S.staffKind = sp[0]; S.staffTitle = sp[2]; S.auth.teacher = sp[1]; banner({ app: "ScholarHelm JA", title: `Welcome, ${sp[1]}`, body: `Signed in as ${sp[2]}.` }); S.tab = "office"; render(); window.scrollTo(0, 0); }); }
+      S.staffKind = null; S.staffTitle = null;
+      const c = classes.find((x) => x.schoolId === "dhs" && staffIdOf(x) === (v.sid || "").trim().toUpperCase());
+      if (!c || !pinOk(v.sid, v.pin, STAFF_PIN)) return authFail("auth-error", "The staff ID or PIN is wrong.");
+      if (accessOff(c.teacher)) return formError("auth-error", "Your access has been turned off by the school. Please see the principal.");
+      S.auth.teacher = c.teacher; S.meTeacherName = c.teacher; S.ttClass = null;
+      if (activeClasses().includes(c)) S.regClass = c.id;
+      banner({ app: "ScholarHelm JA", title: `Welcome, ${c.teacher}`, body: `Signed in as form teacher of ${c.name}.` });
+    } else if (S.role === "admin") {
+      const a = S.staff.find((x) => x.role === "admin" && x.adminId === (v.sid || "").trim().toUpperCase());
+      if (!a || !pinOk(v.sid, v.pin, ADMIN_PIN)) return authFail("auth-error", "The admin ID or PIN is wrong.");
+      if (accessOff(a.name)) return formError("auth-error", "Your access has been turned off. Please see the principal.");
+      clearFails(lkKey); return needTfa("admin:" + a.id, a.title, a.phone, () => finishSignIn("admin", a));
+    } else if (S.role === "driver" && (v.dphone !== undefined || (S.authCode && S.authCode.driver))) {
+      if (!S.authCode) {
+        const phone = normPhone(v.dphone);
+        if (!phone) return formError("auth-error", PHONE_ERR);
+        const acct = S.drivers.find((x) => x.phone === phone);
+        if (!acct) return formError("auth-error", "This number isn't registered as a driver. Ask the school's transport office to add you.");
+        if (!acct.busId) return formError("auth-error", "You're registered, but the school hasn't given you a bus yet.");
+        S.authCode = { phone, driver: acct.id, code: String(100000 + Math.floor(Math.random() * 900000)) }; render();
+        banner({ app: "Messages", title: "ScholarHelm JA", body: `Your driver sign-in code is ${S.authCode.code}. (Demo: in the real app this is texted to ${phone}.)` });
+        return;
+      }
+      if ((v.code || "").trim() !== S.authCode.code) return authFail("auth-error", "That code isn't right. Check the text and try again.");
+      const acct = S.drivers.find((x) => x.id === S.authCode.driver), b = bus(acct.busId);
+      if (S.trip && S.trip.busId !== b.id) return formError("auth-error", "Another bus's demo trip is running. End it first.");
+      acct.verified = true; S.driverAcct = acct.id; S.authCode = null;
+      if (b.driver !== acct.name) { b.driver = acct.name; b.driverPhone = acct.phone; }
+      S.auth.driver = b.id; S.driverBus = b.id; S.busParish = null; audit(`Driver ${acct.name} verified their phone and signed in (${b.number})`);
+      banner({ app: "ScholarHelm JA", title: `Welcome, ${acct.name}`, body: `You drive ${b.number} · ${b.name}.` });
+    } else if (S.role === "driver") {
+      const b = buses.find((x) => x.plate.replace(/\s/g, "") === (v.sid || "").replace(/\s/g, "").toUpperCase());
+      if (!b || !pinOk(v.sid, v.pin, DRIVER_PIN)) return authFail("auth-error", "The driver ID or PIN is wrong.");
+      if (S.trip && S.trip.busId !== b.id) return formError("auth-error", "Another bus's demo trip is running. End it first.");
+      S.auth.driver = b.id; S.driverBus = b.id; S.busParish = null; S.driverAcct = (S.drivers.find((x) => x.busId === b.id && x.name === b.driver) || {}).id || null;
+      banner({ app: "ScholarHelm JA", title: `Welcome, ${b.driver}`, body: `${b.number} · ${b.name}` });
+    }
+    clearFails(lkKey);
+    const idn = bioIdentity();
+    if (idn && ls.get("sc-tfa-opt", {})[idn.key] && !trusted(idn.key)) { const r = S.role, saved = S.auth[r]; S.auth[r] = null; return needTfa(idn.key, `${ROLES[r].name} account`, null, () => { S.auth[r] = saved; S.tab = tabsFor()[0][0]; render(); window.scrollTo(0, 0); }); }
+    S.tab = tabsFor()[0][0]; render(); window.scrollTo(0, 0);
+  }
+  // ---------- Sign in with Apple, Google or email ----------
+  // The school links each parent's, teacher's and driver's email (and Apple / Google
+  // account) to their role. Only a linked account gets in, and only to its own version.
+  const slug = (n) => n.toLowerCase().replace(/^(mr|mrs|ms|miss)\.? /, "").replace(/[^a-z ]/g, "").trim().replace(/\s+/g, ".");
+  const emailOf = (role, x) => role === "admin" ? x.email : role === "parent" || role === "student" ? `${slug(x.name)}@gmail.com` : role === "teacher" ? `${slug(x.teacher).split(".").pop()}.${x.name.toLowerCase()}@demohigh.edu.jm`
+    : `${slug(x.driver).split(".").pop()}.${x.number.replace(/\s/g, "").toLowerCase()}@scholarhelm.jm`;
+  // On the welcome screen no version is picked yet: the account decides it.
+  function accountAny(email) {
+    for (const role of ["student", "parent", "teacher", "driver", "admin"]) { const acc = accountFor(role, email); if (acc) return { role, acc }; }
+    return null;
+  }
+  function signInAs(role, acc) { if (S.role !== role) enterRole(role, true); finishSignIn(role, acc); }
+  // Who an email belongs to, for this version only.
+  // Your own details in the demo: saved on this phone and linked to a demo account for each
+  // version you try (a parent of the demo child, Bus 12's driver, an admin, a teacher or a student).
+  const loadMine = () => { try { return JSON.parse(localStorage.getItem("sc-mine") || "null"); } catch (_) { return null; } };
+  const saveMine = () => { try { MINE ? localStorage.setItem("sc-mine", JSON.stringify(MINE)) : localStorage.removeItem("sc-mine"); } catch (_) { /* optional */ } };
+  function applyMine(role) {
+    if (!MINE) return;
+    const roles = role ? [role] : MINE.roles || [];
+    roles.forEach((r) => {
+      if (r === "parent") {
+        const pm = S.parents.find((x) => x.phone === "876-555-0101"); if (!pm) return;
+        pm.guardians = (pm.guardians || []).filter((g) => !g.mine);
+        pm.guardians.push({ name: MINE.name, relation: "Parent", phone: MINE.phone, email: MINE.email, verified: true, mine: true, at: new Date() });
+      }
+      if (r === "driver") {
+        S.drivers = S.drivers.filter((d) => !d.mine);
+        const b = buses.find((x) => x.id === "bus1"); S.drivers.push({ id: "dr-mine", mine: true, schoolId: b.schoolId, name: MINE.name, phone: MINE.phone, busId: b.id, verified: false, locOk: false, lic: { no: "Demo", type: "General", exp: addDays(todayISO(), 730) } });
+        b.driver = MINE.name; b.driverPhone = MINE.phone; S.testRuns[b.id] = false;
+      }
+      if (r === "admin") { S.staff = S.staff.filter((x) => !x.mine); S.staff.push({ id: "sf-mine", mine: true, schoolId: "dhs", role: "admin", name: MINE.name, title: "Vice Principal", email: MINE.email, phone: MINE.phone, adminId: "ADM-DHS-09" }); }
+    });
+  }
+  const mineFor = (role, e) => MINE && MINE.email && MINE.email === e && (MINE.roles || []).includes(role);
+  function mineSheet(role) {
+    const m = MINE || {}, any = role === "any", what = any ? "Choose which version to try. You'll be linked to the demo school's sample data." : { parent: "You'll be linked as a parent of Shanique Williams (the demo child) and get her alerts.", driver: "You'll become the driver of Bus 12. You'll allow location and do a test run first, like a real new driver.",
+      admin: "You'll be added as a Vice Principal of Demo High, with the admin console.", teacher: "Your email signs you in as Mr. Campbell, the 11B form teacher.", student: "Your email signs you in as Shanique Williams (11B)." }[role];
+    sheet(`<b>Use your own details</b><span class="sub">${what} Saved on this phone only.</span>
+      <form id="mine-form" data-mine-role="${role}" class="group" novalidate><div class="card list form-card">
+        ${any ? `<label class="frow"><span>Try it as</span><select name="role">${[["parent", "Parent"], ["student", "Student"], ["teacher", "Teacher"], ["driver", "Bus Driver"], ["admin", "School Admin"]].map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>` : ""}
+        <label class="frow"><span>Your name</span><input name="name" value="${esc(m.name || "")}" placeholder="First and last name" autocomplete="name"></label>
+        <label class="frow"><span>Phone</span><input name="phone" type="tel" inputmode="tel" value="${esc(m.phone || "")}" placeholder="876-555-0000" autocomplete="tel"></label>
+        <label class="frow"><span>Email</span><input name="email" type="email" inputmode="email" value="${esc(m.email || "")}" placeholder="you@example.com" autocomplete="email"></label></div>
+        <div class="form-error" id="mine-error" role="alert"></div>
+        <button class="btn filled big" type="submit">Save &amp; Sign In</button>
+        <span class="sub">Demo: real texts and emails need ScholarHelm JA's server, so your sign-in code shows on screen here instead of arriving by text.</span></form>`);
+  }
+  function anySubmit(f) {
+    const phone = normPhone(new FormData(f).get("phone")); if (!phone) return formError("any-error", PHONE_ERR);
+    const isParent = S.parents.some((p) => (p.phone === phone || (p.guardians || []).some((g) => g.phone === phone)) && everyone().some((k) => k.parentId === p.id));
+    const role = isParent ? "parent" : S.drivers.some((d) => d.phone === phone) ? "driver" : null;
+    if (!role) return formError("any-error", "This number isn't linked to anyone at a school yet. Ask the school office to add it, or tap \u201cUse my own phone number & email\u201d below to try the demo.");
+    enterRole(role);
+    const g = $("#auth-form"), inp = g && g.querySelector(role === "parent" ? '[name="phone"]' : '[name="dphone"]');
+    if (inp) { inp.value = phone; g.requestSubmit(); }
+  }
+  function mineSubmit(f) {
+    const v = Object.fromEntries(new FormData(f).entries()), role = v.role || f.dataset.mineRole, phone = normPhone(v.phone), email = (v.email || "").trim().toLowerCase();
+    if ((v.name || "").trim().split(/\s+/).length < 2) return formError("mine-error", "Enter your first and last name.");
+    if (!phone) return formError("mine-error", PHONE_ERR);
+    if (!/^\S+@\S+\.\S+$/.test(email)) return formError("mine-error", "Enter your email address.");
+    MINE = { name: v.name.trim().replace(/\s+/g, " "), phone, email, roles: [...new Set([...(MINE && MINE.email === email ? MINE.roles || [] : []), role])] };
+    saveMine(); applyMine(role); closeSheet();
+    if (S.role !== role) enterRole(role, true);
+    banner({ app: "ScholarHelm JA", title: "Your details are saved", body: role === "parent" || role === "driver" ? `Now tap "Text Me a Code" to sign in with ${phone}.` : `Now sign in with ${email}.` });
+    if (role === "parent" || role === "driver") { S.authCode = null; render(); const inp = $(role === "parent" ? '[name="phone"]' : '[name="dphone"]'); if (inp) inp.value = phone; }
+    else { S.authEmail = { email: "", code: null }; if (role === "student") { S.stu.view = "list"; } render(); const inp = $('#email-form [name="email"]'); if (inp) inp.value = email; }
+  }
+  const mineBtn = (role) => `<button type="button" class="mine-btn" data-mine="${role}">${I.idcard}<span><b>${MINE && (role === "any" || (MINE.roles || []).includes(role)) ? `Signed up as ${esc(MINE.name)}` : "Use my own phone number & email"}</b><span>${MINE && (role === "any" || (MINE.roles || []).includes(role)) ? `${esc(MINE.phone)} · ${esc(MINE.email)} · tap to change` : "Try the demo with your real details"}</span></span></button>`;
+  function accountFor(role, email) {
+    const e = String(email || "").trim().toLowerCase();
+    if (mineFor(role, e)) {
+      if (role === "parent") { const pm = S.parents.find((x) => (x.guardians || []).some((g) => g.mine)); S.pendingGuardian = pm && pm.guardians.find((g) => g.mine); return pm; }
+      if (role === "teacher") return classes.find((c) => c.id === "c11b");
+      if (role === "student") return findStudent("st0");
+      if (role === "admin") return S.staff.find((x) => x.mine);
+      if (role === "driver") return bus("bus1");
+    }
+    if (role === "student") return everyone().find((k) => emailOf("student", k) === e);
+    if (role === "parent") return S.parents.find((p) => !p.blocked && emailOf("parent", p) === e && everyone().some((k) => k.parentId === p.id));
+    if (role === "admin") return S.staff.find((x) => x.role === "admin" && x.email.toLowerCase() === e && S.subs[x.schoolId]);
+    if (role === "teacher") {
+      // Teachers the admin added sign in with the email the admin entered.
+      const added = S.staff.find((x) => x.role === "teacher" && x.schoolId === "dhs" && x.formClass && x.email && x.email.toLowerCase() === e);
+      if (added) return getClass(added.formClass);
+      return classes.find((c) => c.schoolId === "dhs" && c.teacher && emailOf("teacher", c) === e);
+    }
+    return buses.find((b) => emailOf("driver", b) === e);
+  }
+  function finishSignIn(role, acc) {
+    if ((role === "admin" && accessOff(acc.name)) || (role === "teacher" && accessOff(acc.teacher))) return banner({ app: "ScholarHelm JA", title: "Access turned off", body: "The school has turned off this account. Please see the principal." });
+    if (role === "admin") {
+      S.auth.admin = acc.id; S.authCode = null; S.authEmail = null; S.tab = "admin";
+      banner({ app: "ScholarHelm JA", title: `Welcome, ${acc.name}`, body: `${acc.title} · ${schoolById(acc.schoolId).name}` });
+      render(); window.scrollTo(0, 0); return;
+    }
+    if (role === "student") {
+      S.authEmail = null; S.stu.signedIn = acc.id; S.tab = "home"; stuGo("profile", acc.id);
+      return banner({ app: "ScholarHelm JA", title: `Welcome back, ${first(acc.name)}`, body: "Signed in." });
+    }
+    if (role === "parent") {
+      S.guardian = S.pendingGuardian || null; S.pendingGuardian = null;
+      S.auth.parent = acc.id; S.viewParent = acc.id; S.myKids = everyone().filter((k) => k.parentId === acc.id).map((k) => k.id); S.curKid = null;
+      banner({ app: "ScholarHelm JA", title: `Welcome, ${acc.name}`, body: `${S.myKids.length > 1 ? "Your children are" : "Your child is"} linked to your account.` });
+    } else if (role === "teacher") {
+      S.auth.teacher = acc.teacher; S.meTeacherName = acc.teacher; S.ttClass = null; if (activeClasses().includes(acc)) S.regClass = acc.id;
+      banner({ app: "ScholarHelm JA", title: `Welcome, ${acc.teacher}`, body: `Signed in as form teacher of ${acc.name}.` });
+    } else {
+      if (S.trip && S.trip.busId !== acc.id) return banner({ app: "ScholarHelm JA", title: "Another bus is running", body: "End that demo trip first." });
+      S.auth.driver = acc.id; S.driverBus = acc.id; S.busParish = null; S.driverAcct = (S.drivers.find((x) => x.busId === acc.id && x.name === acc.driver) || {}).id || null;
+      banner({ app: "ScholarHelm JA", title: `Welcome, ${acc.driver}`, body: `${acc.number} · ${acc.name}` });
+    }
+    S.authCode = null; S.authEmail = null; S.tab = tabsFor()[0][0]; render(); window.scrollTo(0, 0);
+  }
+  function ssoButtons() {
+    return `<div class="sso">
+      <button class="sso-btn apple" data-sso="apple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-3.9zM14 5.3c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>Continue with Apple</button>
+      <button class="sso-btn google" data-sso="google"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.5-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.7H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14c-.2-.7-.4-1.3-.4-2s.1-1.4.4-2V7.2H2.1a11 11 0 0 0 0 9.6L5.7 14z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.1 7.2L5.7 10c.9-2.6 3.4-4.6 6.3-4.6z"/></svg>Continue with Google</button>
+      <button class="sso-btn email" data-sso="email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>Continue with Email</button>
+    </div><div class="or"><span>or</span></div>`;
+  }
+  // Demo stand-in for the Apple / Google account picker: one account linked to this version,
+  // one that isn't (a student's own account), or type another.
+  function ssoPicker(kind) {
+    if (!S.role) return ssoPickerAny(kind);
+    const role = S.role, good = role === "admin" ? S.staff[0] : role === "parent" ? S.parents.find((x) => x.phone === "876-555-0101") : role === "teacher" ? classes.find((c) => c.id === "c11b") : role === "student" ? findStudent("st0") : bus("bus1");
+    // One account linked to this version, and one that isn't (a student's own on the adult versions, a parent's on the student one).
+    const accounts = [...(MINE && (MINE.roles || []).includes(role) ? [MINE.email] : []), emailOf(role, good), role === "student" ? "marcia.williams@gmail.com" : "shanique.williams@gmail.com"];
+    const el = document.createElement("div");
+    el.className = "bio-sheet sso-sheet";
+    el.innerHTML = `<div class="sso-box"><b>${kind === "apple" ? "Sign in with Apple" : "Choose a Google account"}</b><span class="sub">to continue to ScholarHelm JA</span>
+      ${accounts.map((a) => `<button class="sso-acc" data-acc="${esc(a)}"><span class="avatar" style="--av:${avColor(a)};width:34px;height:34px;font-size:13px">${esc(a[0].toUpperCase())}</span><span>${esc(a)}</span></button>`).join("")}
+      <form class="sso-other"><input class="ios" type="email" placeholder="Use another account" autocomplete="off"><button class="btn gray small">Go</button></form>
+      <button class="btn gray small sso-cancel">Cancel</button>
+      <span class="demo">Demo: the real ${kind === "apple" ? "Apple" : "Google"} sign-in can't open inside claude.ai. It works in the ScholarHelm JA app.</span></div>`;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("show"));
+    const close = () => { el.classList.remove("show"); setTimeout(() => el.remove(), 250); };
+    const pick = (email) => {
+      close();
+      const acc = accountFor(role, email);
+      if (!acc) return formError("auth-error", `${email} isn't linked to a ${ROLES[role].name.toLowerCase()} account at the school. Only accounts the school has linked can sign in here.`);
+      finishSignIn(role, acc);
+    };
+    el.addEventListener("click", (e) => { const a = e.target.closest("[data-acc]"); if (a) pick(a.dataset.acc); else if (e.target.closest(".sso-cancel") || e.target === el) close(); });
+    el.querySelector(".sso-other").addEventListener("submit", (e) => { e.preventDefault(); const v = e.target.querySelector("input").value.trim(); if (v) pick(v); });
+  }
+  // Welcome screen: one demo account for each version.
+  function ssoPickerAny(kind) {
+    const accounts = [["parent", emailOf("parent", S.parents.find((x) => x.phone === "876-555-0101"))], ["student", emailOf("student", findStudent("st0"))],
+      ["teacher", emailOf("teacher", classes.find((c) => c.id === "c11b"))], ["driver", emailOf("driver", bus("bus1"))], ["admin", S.staff[0].email], ...(MINE ? (MINE.roles || []).map((r) => [r, MINE.email]).slice(0, 1) : [])];
+    const el = document.createElement("div");
+    el.className = "bio-sheet sso-sheet";
+    el.innerHTML = `<div class="sso-box"><b>${kind === "apple" ? "Sign in with Apple" : "Choose a Google account"}</b><span class="sub">to continue to ScholarHelm JA</span>
+      ${accounts.map(([r, a]) => `<button class="sso-acc" data-acc="${esc(a)}"><span class="avatar" style="--av:${avColor(a)};width:34px;height:34px;font-size:13px">${esc(a[0].toUpperCase())}</span><span>${esc(a)}<small style="display:block;color:var(--label2);font-size:12px">${esc(ROLES[r].name)}</small></span></button>`).join("")}
+      <form class="sso-other"><input class="ios" type="email" placeholder="Use another account" autocomplete="off"><button class="btn gray small">Go</button></form>
+      <button class="btn gray small sso-cancel">Cancel</button>
+      <span class="demo">Demo: the real ${kind === "apple" ? "Apple" : "Google"} sign-in can't open inside claude.ai. It works in the ScholarHelm JA app.</span></div>`;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("show"));
+    const close = () => { el.classList.remove("show"); setTimeout(() => el.remove(), 250); };
+    const pick = (email) => {
+      close();
+      const hit = accountAny(email);
+      if (!hit) return formError("auth-error", `${email} isn't linked to anyone at the school. Only accounts the school has linked can sign in.`);
+      signInAs(hit.role, hit.acc);
+    };
+    el.addEventListener("click", (e) => { const a = e.target.closest("[data-acc]"); if (a) pick(a.dataset.acc); else if (e.target.closest(".sso-cancel") || e.target === el) close(); });
+    el.querySelector(".sso-other").addEventListener("submit", (e) => { e.preventDefault(); const v = e.target.querySelector("input").value.trim(); if (v) pick(v); });
+  }
+  // ---------- School admin: onboarding, subscription, staff, students ----------
+  const myAdmin = () => S.staff.find((x) => x.id === S.auth.admin);
+  const admSchool = () => schoolById((myAdmin() || {}).schoolId || "dhs");
+  const sub = (id) => S.subs[id];
+  // A school that stopped paying: everyone except its admins is locked out until it pays.
+  function userSchools() {
+    if (S.role === "teacher" || S.role === "office") return ["dhs"];
+    if (S.role === "driver") { const b = bus(S.auth.driver); return b ? [b.schoolId] : []; }
+    if (S.role === "student") { const k = findStudent(S.stu.signedIn); return k ? [k.schoolId] : []; }
+    if (S.role === "parent") return [...new Set(myKids().map((k) => k.schoolId))];
+    return [];
+  }
+  const accessPaused = () => { const ids = userSchools(); return ids.length > 0 && ids.every((id) => sub(id) && sub(id).status === "paused"); };
+  views.paused = () => { const sch = schoolById(userSchools()[0]);
+    return `<div class="auth">${authHero("Access Paused", `${esc(sch.name)}'s ScholarHelm JA subscription hasn't been paid.`)}
+      <div class="imp-card"><div class="imp-head"><span class="imp-badge">Paused</span></div><p>Live bus tracking, attendance, grades and messages are switched off for ${esc(sch.name)} until the school pays its monthly plan. Nothing is lost: everything comes back the moment it's paid.</p><span class="by">Please contact the school office: ${esc(sch.phone || "876-555-0100")}.</span></div>
+      <button class="btn gray big auth-wide" id="sign-out">Sign Out</button></div>`; };
+  const schoolStudents = (id) => everyone().filter((k) => k.schoolId === id);
+  const schoolParents = (id) => { const ids = new Set(schoolStudents(id).map((k) => k.parentId)); return S.parents.filter((p) => ids.has(p.id)); };
+  // Every teacher at the school: subject teachers, form teachers and anyone the admin added.
+  function schoolTeachers(id) {
+    const map = new Map();
+    const add = (name, info) => { if (!name) return; const t = map.get(name) || { name, subjects: [], forms: [], email: "", added: null }; Object.entries(info).forEach(([k, v]) => { if (Array.isArray(t[k])) { if (v && !t[k].includes(v)) t[k].push(v); } else if (v) t[k] = v; }); map.set(name, t); };
+    if (id === "dhs") { SUBJECTS.forEach(([sub, name]) => add(name, { subjects: sub })); classes.filter((c) => c.schoolId === "dhs" && c.teacher).forEach((c) => add(c.teacher, { forms: c.name })); }
+    else classes.filter((c) => c.schoolId === id && c.teacher).forEach((c) => add(c.teacher, { forms: c.name }));
+    S.staff.filter((x) => x.schoolId === id && x.role === "teacher").forEach((x) => add(x.name, { subjects: x.subject, email: x.email, added: x.id }));
+    return [...map.values()].sort((a, c) => a.name.replace(/^\S+\s/, "").localeCompare(c.name.replace(/^\S+\s/, "")));
+  }
+  const statusPill = (st) => st.status === "active" ? `<span class="pill" style="background:var(--green-soft);color:var(--green-ink)">● Active</span>` : `<span class="pill" style="background:var(--red-soft);color:var(--red)">● Paused · payment due</span>`;
+
+  // Attendance over the last 20 school days (demo history) plus today's registers.
+  function attHistory(k) {
+    const out = [], chronic = rnd(k.id + "chronic") < 0.2; let d = todayISO(), n = 0;
+    while (out.length < 20 && n < 40) { d = addDays(d, -1); n++; const wd = new Date(d + "T12:00:00Z").getUTCDay(); if (wd === 0 || wd === 6) continue;
+      const r = rnd(k.id + d), edge = wd === 1 || wd === 5 ? 1.6 : 1, pa = (chronic ? 0.14 : 0.025) * edge, pl = chronic ? 0.18 : 0.05;
+      out.push({ d, wd, v: r < pa ? "absent" : r < pa + pl ? "late" : "present" }); }
+    if (S.attendance[k.id]) out.unshift({ d: todayISO(), wd: new Date().getDay(), v: S.attendance[k.id] });
+    return out;
+  }
+  function adminAlerts(sch) {
+    const em = S.emergencies.filter((e) => !e.resolved && bus(e.busId).schoolId === sch.id), dl = buses.filter((b) => b.schoolId === sch.id).map((b) => activeDelay(b)).filter(Boolean);
+    const pend = schoolParents(sch.id).flatMap((p) => (p.guardians || []).filter((g) => !g.verified).map((g) => ({ p, g })));
+    const lic = [...S.drivers.filter((d) => d.schoolId === sch.id && d.busId && daysUntil(d.lic.exp) <= 30).map((d) => `${d.name}'s driver's licence: ${expState(d.lic.exp)[0].toLowerCase()}`),
+      ...buses.filter((b) => b.schoolId === sch.id && S.taLic[b.id] && daysUntil(S.taLic[b.id].exp) <= 30).map((b) => `${b.number}'s TA licence: ${expState(S.taLic[b.id].exp)[0].toLowerCase()}`)];
+    const notReady = buses.filter((b) => b.schoolId === sch.id && !readyChecks(b).every((x) => x[0]));
+    return `${notReady.length ? `<button class="card pad pend-card" data-go="transport"><b>${plural(notReady.length, "bus")} not ready to drive</b><span>${esc(notReady.map((b) => `${b.number}: ${readyChecks(b).filter((x) => !x[0]).map((x) => x[1].toLowerCase()).join(", ")}`).join(" · "))}</span></button>` : ""}${lic.length ? `<button class="card pad pend-card" data-go="transport"><b>Licences to check</b><span>${esc(lic.join(" · "))}</span></button>` : ""}${em.map((e) => `<div class="imp-card sos-card"><div class="imp-head"><span class="imp-badge">Emergency</span><span>${fmtTime(new Date(e.at))}</span></div>
+        <h3>${esc(e.kind)} on ${esc(bus(e.busId).number)}</h3><p>${esc(e.driver)} · ${e.onBoard} students on board.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn filled small" href="tel:${esc(e.phone.replace(/\D/g, ""))}">Call ${esc(first(e.driver.replace(/^(Mr|Mrs|Ms|Miss)\.? /, "")))}</a><a class="btn gray small" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${e.lat},${e.lng}">Location</a><button class="btn gray small" data-em-tell="${e.id}">Tell Parents</button><button class="btn gray small" data-em-done="${e.id}">Resolved</button></div></div>`).join("")}
+      ${dl.map((d) => `<div class="delay-card">${delayHtml(d)}</div>`).join("")}
+      ${pend.length ? `<button class="card pad pend-card" data-go="people" data-pmode="parents"><b>${plural(pend.length, "guardian")} waiting for you to verify</b><span>${esc(pend.map((x) => `${x.g.name} (${x.g.relation.toLowerCase()} of ${everyone().filter((k) => k.parentId === x.p.id).map((k) => first(k.name)).join(" & ")})`).join(", "))}</span></button>` : ""}`;
+  }
+  views.admin = () => {
+    const sch = admSchool(), st = sub(sch.id), kids = schoolStudents(sch.id), teachers = schoolTeachers(sch.id), drivers = buses.filter((b) => b.schoolId === sch.id);
+    const reg = kids.filter((k) => S.attendance[k.id]), abs = reg.filter((k) => S.attendance[k.id] === "absent").length, late = reg.filter((k) => S.attendance[k.id] === "late").length;
+    const classesTaken = new Set(reg.map((k) => k.classId)).size, allClasses = new Set(kids.map((k) => k.classId)).size;
+    const due = S.posts.filter((p) => p.type !== "note" && kids.some((k) => k.classId === p.classId)), exp = due.reduce((a, p) => a + kids.filter((k) => k.classId === p.classId).length, 0), got = due.reduce((a, p) => a + Object.keys(S.work[p.id] || {}).length, 0);
+    const running = drivers.filter((b) => S.trip && S.trip.busId === b.id).length;
+    const done = (ok, label, detail, tab, mode) => `<button class="row tap" data-go="${tab}" ${mode ? `data-pmode="${mode}"` : ""}><span class="lbl"><span class="ico" style="background:${ok ? "var(--green)" : "var(--fill2)"}">${ok ? I.check : ""}</span><span class="main"><span class="title">${label}</span><span class="detail">${detail}</span></span></span>${I.chev}</button>`;
+    return `<div class="largetitle"><h1>${esc(sch.name)}</h1><p>${esc(parishName(sch.parish))} · ${statusPill(st)}</p></div>
+      ${searchBar()}${dailyCards()}${todayStrip()}${shortcuts()}
+      ${inSummer(todayISO()) && st.status !== "paused" ? `<div class="card pad pause-card"><b>☀️ Summer pause</b><span>Nothing is charged in July and August. Billing starts again on ${fmtDate(nextCharge(st).start, true)}.</span></div>` : ""}
+      ${st.status === "paused" ? `<div class="imp-card"><div class="imp-head"><span class="imp-badge">Payment due</span></div><h3>Access is paused for parents, students, teachers and drivers</h3><p>Pay the plan to switch everything back on.</p><button class="btn filled small" data-go="billing" style="justify-self:start">Go to Billing</button></div>` : ""}
+      ${adminAlerts(sch)}
+      <div class="group-head"><span class="group-title">Today</span><span class="sub" style="font-size:13px">${fmtDate(todayISO(), true)}</span></div>
+      <div class="adm-stats">
+        <button class="adm-stat" data-go="people" data-pmode="attendance"><b>${reg.length ? Math.round(((reg.length - abs) / reg.length) * 100) + "%" : "–"}</b><span>At school · ${abs} absent, ${late} late<br>${classesTaken} of ${allClasses} registers taken</span></button>
+        <button class="adm-stat" data-go="transport"><b>${running}/${drivers.length}</b><span>Buses running${S.delays.some((d) => !d.cleared && bus(d.busId).schoolId === sch.id && Date.now() - d.at < 2 * 3600e3) ? " · delays" : ""}</span></button>
+        <button class="adm-stat" data-go="people" data-pmode="students"><b>${exp ? Math.round((got / exp) * 100) + "%" : "–"}</b><span>Homework handed in · ${got} of ${exp}</span></button>
+        <button class="adm-stat" data-go="notices"><b>${S.messages.filter((m) => m.from !== "parent").length}</b><span>Messages to parents today</span></button>
+      </div>
+      <section class="group"><div class="group-head"><span class="group-title">Principal's tools</span></div>
+        <div class="card list tool-rows">
+          ${[["sauto", I.bubble || I.doc, "S Automation", "The school's record: ask for any figure or a summary for inspectors", "#ff9500"],
+            ["pathw", I.check, "PATH attendance", `${pathKids().filter((x) => x.att < 85).length} below 85% · ${pathKids().filter((x) => x.att >= 85 && x.att < 88).length} close`, "var(--orange)"], ["fees", I.card || I.doc, "Auxiliary fees", `${Object.keys(fees()).length} of ${kidsAll().length} paid · Fygaro and WiPay`, "var(--green)"],
+            ["dean", I.bell, "Discipline", "Incidents, points, suspensions and hotspots", "var(--red)"], ["guide", I.people, "Guidance", "Referrals, early warning and wellbeing (case notes stay private)", "#af52de"],
+            ["monthly", I.doc, "Monthly report", "For you and the board, generated automatically", "var(--tint)"],
+            ["cpset", I.people, "Child protection contacts", cpContacts().confirmed ? `CPFSA: ${cpContacts().hotline} · confirmed ${fmtDate(cpContacts().confirmed.date)}` : "Confirm the CPFSA reporting numbers staff see", "#ff2d55"], ["compare", I.sba, "Parish comparison", "How the school compares, without naming others", "#30b0c7"], ["tta", I.clock, "Timetable", `Change and issue timetables${(S.ttRequests || []).some((r) => !r.done) ? ` · ${(S.ttRequests || []).filter((r) => !r.done).length} request(s) from teachers` : ""}`, "var(--tint)"], ["sip", I.sba, "School Improvement Plan", S.sip ? `${Math.round(avgOf(S.sip.items, sipProgress) * 100)}% of the way · ${S.sip.approved ? "approved by the board" : "draft"}` : "Draft one from your data, set out for the NEI", "var(--indigo)"],
+            ["reports", I.doc, "Ministry reports", "Termly and annual reports, filled in from your data", "var(--green)"],
+            ["ready", I.check, `${["primary", "all-age"].includes(sch.type) ? "PEP" : "CSEC"} readiness`, "Weak areas by class and student, with practice plans", "var(--orange)"],
+            ["iep", I.people, "Individual Education Plans", `${plural((S.ieps || []).length, "plan")} · for students with special needs`, "#af52de"],
+            ["analytics", I.sba, "Class analytics", "Where each class is struggling", "var(--orange)"], ["progress", I.sba, "Performance tracker", "Every student's progress over time", "var(--indigo)"],
+            ["exams", I.clock, "Exam management", "Exam timetables and results", "#30b0c7"], ["reportcards", I.doc, "Report cards", "Compile and issue to parents", "var(--tint)"],
+            ["curriculum", I.check, "Curriculum tracker", "Syllabus coverage in every subject", "var(--green)"], ["cover", I.idcard, "Substitute cover", "Cover packs for absent teachers", "#8e8e93"],
+            ["staff", I.people, "Staff room", "Messages and resources for staff", "#af52de"], ["pd", I.cap || I.doc, "Professional development", "Workshops and PD hours", "var(--indigo)"]].map(([t, ic, l, dsc, c]) =>
+            `<button class="row tap" data-tool="${t}"><span class="lbl"><span class="ico" style="background:${c}">${ic}</span><span class="main"><span class="title">${l}</span><span class="detail">${dsc}</span></span></span>${I.chev}</button>`).join("")}
+        </div></section>
+      <section class="group"><div class="group-head"><span class="group-title">Activity log</span><span class="sub" style="font-size:13px">Who changed what</span></div>
+        <div class="card list">${S.audit.length ? S.audit.slice(0, 8).map((x) => `<div class="row" style="flex-wrap:nowrap"><span class="plan-time">${fmtTime(new Date(x.at))}</span><span class="main"><span class="title" style="font-size:15px">${esc(x.text)}</span><span class="detail">${esc(x.who)}${x.role ? " · " + esc(ROLES[x.role] ? ROLES[x.role].name : x.role) : ""}</span></span></div>`).join("") : `<div class="empty">Nothing yet today. Registers, grades, reports and access changes are recorded here.</div>`}</div>
+        <p class="footnote">Grades and attendance are children's records. Every change is logged with who made it, so nothing is changed without a trace.</p></section>
+      <section class="group"><div class="group-head"><span class="group-title">Getting set up</span></div>
+        <div class="card list">
+          ${(() => { const n = nextCharge(st); return done(true, "Subscription", `${st.cycle === "term" ? "Paying per term" : "Paying monthly"}. Next: ${jmd(n.amt)} for ${n.label}, on ${fmtDate(n.start, true)}.`, "billing"); })()}
+          ${done(S.staff.filter((x) => x.schoolId === sch.id && x.role === "admin").length > 1 || teachers.length > 0, "Add your staff", `${teachers.length} teachers, ${S.staff.filter((x) => x.schoolId === sch.id && x.role === "admin").length} admins.`, "people", "staff")}
+          ${done(kids.length > 0, "Add students and parents", `${kids.length} students, ${schoolParents(sch.id).length} parents linked.`, "people", "students")}
+          ${done(drivers.length > 0, "Bus routes", drivers.length ? `${plural(drivers.length, "route")} with live tracking.` : "Tell ScholarHelm JA your routes and we map them on real roads.", "transport")}
+        </div></section>
+      <div class="tab-space"></div>`;
+  };
+
+  // People: students (records), attendance patterns, staff, and parents' access.
+  const stripTitle = (html) => html.replace(/<div class="largetitle">[\s\S]*?<\/div>/, "");
+  views.people = () => {
+    const m = S.pMode || "students";
+    return `<div class="largetitle"><h1>People</h1><p>Student records, attendance patterns, staff and who can see each child's information.</p></div>
+      ${seg("pmode", "", [["students", "Students"], ["attendance", "Attendance"], ["staff", "Staff"], ["parents", "Parents"]], m, "lg")}
+      ${m === "students" ? stripTitle(views.roster()) : m === "staff" ? stripTitle(views.staff()) : m === "parents" ? parentsAdmin() : attendanceReport()}`;
+  };
+  function attendanceReport() {
+    const sch = admSchool(), kids = schoolStudents(sch.id).filter((k) => k.schoolId === "dhs" || true), hist = kids.map((k) => ({ k, h: attHistory(k) }));
+    const all = hist.flatMap((x) => x.h), rate = all.length ? Math.round((all.filter((x) => x.v !== "absent").length / all.length) * 100) : 0;
+    const byWd = [1, 2, 3, 4, 5].map((wd) => ({ wd, n: all.filter((x) => x.wd === wd && x.v === "absent").length, l: all.filter((x) => x.wd === wd && x.v === "late").length }));
+    const maxN = Math.max(1, ...byWd.map((x) => x.n + x.l)), worst = byWd.slice().sort((a, b) => b.n - a.n)[0];
+    const byClass = [...new Set(kids.map((k) => k.classId))].map((cid) => { const h = hist.filter((x) => x.k.classId === cid).flatMap((x) => x.h); return { cid, r: Math.round((h.filter((x) => x.v !== "absent").length / Math.max(1, h.length)) * 100), late: h.filter((x) => x.v === "late").length }; }).sort((a, b) => a.r - b.r);
+    const watch = hist.map(({ k, h }) => ({ k, a: h.filter((x) => x.v === "absent").length, l: h.filter((x) => x.v === "late").length, r: Math.round((h.filter((x) => x.v !== "absent").length / h.length) * 100) }))
+      .filter((x) => x.a >= 3 || x.l >= 4 || (x.k.path && x.r < 85)).sort((a, b) => b.a - a.a || b.l - a.l);
+    const wdN = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+    return `<div class="adm-stats">
+        <div class="adm-stat"><b>${rate}%</b><span>Attendance · last 4 weeks</span></div>
+        <div class="adm-stat"><b>${all.filter((x) => x.v === "late").length}</b><span>Late arrivals</span></div>
+        <div class="adm-stat"><b>${watch.length}</b><span>Students to watch</span></div>
+        <div class="adm-stat"><b>${wdN[worst.wd].slice(0, 3)}</b><span>Most absences</span></div>
+      </div>
+      <section class="group"><div class="group-head"><span class="group-title">By day of the week</span></div>
+        <div class="card pad wd-chart">${byWd.map((x) => `<div class="wd-col"><span class="wd-bar"><i class="l" style="height:${(x.l / maxN) * 100}%"></i><i class="a" style="height:${(x.n / maxN) * 100}%"></i></span><b>${wdN[x.wd].slice(0, 3)}</b><span>${x.n} · ${x.l}</span></div>`).join("")}</div>
+        <p class="footnote"><span style="color:var(--red)">■</span> absences <span style="color:var(--orange)">■</span> late. ${wdN[worst.wd]}s have the most absences: a common pattern worth raising at the next PTA meeting.</p></section>
+      <section class="group"><div class="group-head"><span class="group-title">Students to watch</span><span class="sub" style="font-size:13px">3+ absences, 4+ lates, or PATH below 85%</span></div>
+        <div class="card list">${watch.length ? watch.map((x) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(x.k.name)}${x.k.path ? '<span class="tag path">PATH</span>' : ""}</span><span class="detail">${esc(cname(x.k.classId))} · ${x.a} absent, ${x.l} late · ${x.r}% attendance${x.k.path && x.r < 85 ? " · <b style='color:var(--red)'>below PATH's 85%</b>" : ""}</span></span><button class="btn tinted small" data-att-msg="${x.k.id}">Text Parent</button></div>`).join("") : `<div class="empty">No attendance concerns. 🎉</div>`}</div>
+        <p class="footnote">PATH families need at least 85% attendance. Catching it early lets the school help before the family's benefit is affected.</p></section>
+      <section class="group"><div class="group-head"><span class="group-title">By class</span></div>
+        <div class="card list">${byClass.map((c) => `<div class="row rrow" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(cname(c.cid))}</span><span class="rbar"><i style="width:${c.r}%;background:${c.r < 90 ? "var(--orange)" : "var(--green)"}"></i></span></span><b>${c.r}%</b><span class="detail" style="width:64px;text-align:right">${c.late} late</span></div>`).join("")}</div></section>
+      <div class="tab-space"></div>`;
+  }
+  function parentsAdmin() {
+    const sch = admSchool(), fams = schoolParents(sch.id).sort((a, b) => ((b.guardians || []).some((g) => !g.verified) ? 1 : 0) - ((a.guardians || []).some((g) => !g.verified) ? 1 : 0) || a.name.localeCompare(b.name));
+    return `<p class="footnote" style="margin:0">Only a child's own parent and the guardians you've verified can see that child's attendance, grades and bus. Parents can ask to add a guardian; you check and verify them here.</p>
+      <div class="card list">${fams.map((p) => { const kids = everyone().filter((k) => k.parentId === p.id && k.schoolId === sch.id), gs = p.guardians || [];
+        return `<div class="fam ${p.blocked ? "blocked" : ""}"><div class="fam-head"><span class="main"><b>${esc(p.name)}</b><span>Parent · ${esc(p.phone)} · ${esc(kids.map((k) => `${k.name} (${cname(k.classId)})`).join(", "))}</span></span>
+          <button class="btn ${p.blocked ? "filled" : "gray"} small" data-p-block="${p.id}">${p.blocked ? "Restore Access" : "Pause Access"}</button></div>
+          ${gs.map((g, i) => `<div class="fam-g"><span class="main"><b>${esc(g.name)}</b><span>${esc(g.relation)} · ${esc(g.phone)} · asked ${fmtDate(new Date(g.at).toISOString().slice(0, 10))}</span></span>
+            ${g.verified ? `<span class="pill" style="background:var(--green-soft);color:var(--green-ink)">✓ Verified</span><button class="btn gray small" data-g-revoke="${p.id}|${i}">Remove</button>` : `<button class="btn filled small" data-g-verify="${p.id}|${i}">Verify</button><button class="btn gray small" data-g-revoke="${p.id}|${i}">Decline</button>`}</div>`).join("")}
+          ${p.blocked ? `<div class="fam-g"><span class="main"><span style="color:var(--red)">Access paused: this parent can't sign in or get updates.</span></span></div>` : ""}</div>`; }).join("")}</div>
+      <div class="tab-space"></div>`;
+  }
+  // Student record: everything the school holds about one child, editable by admins.
+  function recordHtml(k) {
+    const p = parentOf(k), b = k.busId && bus(k.busId), med = (S.docs.find((d) => d.id === "doc3") || { responses: {} }).responses[k.id], h = attHistory(k);
+    const sch = schoolById(k.schoolId), stops = (id) => (bus(id) || { stops: [] }).stops;
+    return `<form id="rec-form" data-rec-id="${k.id}" class="doc-body" novalidate>
+      <div class="card list form-card">
+        <label class="frow"><span>Name</span><input name="name" value="${esc(k.name)}"></label>
+        <label class="frow"><span>Class</span><input name="cls" value="${esc(cname(k.classId))}" autocapitalize="characters"></label>
+        <label class="frow"><span>Date of birth</span><input name="dob" type="date" value="${esc(k.dob || "")}"></label>
+        <div class="frow"><span>Student ID</span><span style="flex:1;text-align:right" class="mono">${esc(k.no)}</span></div>
+        <label class="frow check"><span style="width:auto">PATH (free lunch)</span><input type="checkbox" class="switch" name="path" ${k.path ? "checked" : ""}></label>
+        <label class="frow"><span>School bus</span><select name="bus"><option value="">Doesn't take the bus</option>${buses.filter((x) => x.schoolId === sch.id).map((x) => `<option value="${x.id}" ${k.busId === x.id ? "selected" : ""}>${esc(x.number)} · ${esc(x.name)}</option>`).join("")}</select></label>
+        ${k.busId ? `<label class="frow"><span>Pickup stop</span><select name="stop">${stops(k.busId).map((x) => `<option value="${x.id}" ${k.stopId === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>` : ""}
+      </div>
+      <div class="group-head"><span class="group-title">Parent &amp; guardians</span></div>
+      <div class="card list form-card">
+        <label class="frow"><span>Parent</span><input name="pname" value="${esc(p.name)}"></label>
+        <label class="frow"><span>Phone</span><input name="pphone" type="tel" value="${esc(p.phone)}"></label>
+        ${(p.guardians || []).map((g) => `<div class="frow"><span>${esc(g.relation)}</span><span style="flex:1;text-align:right">${esc(g.name)} · ${g.verified ? "verified" : "waiting"}</span></div>`).join("")}
+      </div>
+      <div class="group-head"><span class="group-title">Medical &amp; emergency</span></div>
+      <div class="card list kv">${med ? (S.docs.find((d) => d.id === "doc3").fields).map((f, i) => `<div class="row"><span class="k">${esc(f)}</span><span class="v">${esc(med[i] || "–")}</span></div>`).join("") : `<div class="empty">The parent hasn't sent the medical form yet.</div>`}</div>
+      <div class="group-head"><span class="group-title">Attendance · last 4 weeks</span></div>
+      <div class="att-dots">${h.slice().reverse().map((x) => `<i class="${x.v}" title="${x.d}: ${x.v}"></i>`).join("")}</div>
+      <div class="form-error" id="rec-error" role="alert"></div>
+      <button class="btn filled big" type="submit">Save Record</button>
+      <p class="footnote">Changes are saved to the activity log with your name.</p></form>`;
+  }
+  function recordSubmit(f) {
+    const k = findStudent(f.dataset.recId), v = Object.fromEntries(new FormData(f).entries()), sch = schoolById(k.schoolId), changes = [];
+    const name = (v.name || "").trim().replace(/\s+/g, " "); if (name.split(" ").length < 2) return formError("rec-error", "Enter the student's first and last name.");
+    const kc = (v.cls || "").toUpperCase().replace(/\s/g, ""), cls = sch.id === "dhs" ? dhsClasses().find((c) => c.name === kc) : /^(\d{1,2}|K)[A-Z]$/.test(kc) && getClass(`${sch.id}:${kc}`);
+    if (!cls) return formError("rec-error", `There's no class ${kc || "(blank)"} at ${sch.name}.`);
+    const phone = normPhone(v.pphone), p = parentOf(k); if (!phone) return formError("rec-error", PHONE_ERR);
+    if (name !== k.name) { changes.push(`name → ${name}`); k.name = name; }
+    if (cls.id !== k.classId) { changes.push(`class ${cname(k.classId)} → ${cls.name}`); k.classId = cls.id; }
+    if ((v.dob || "") !== (k.dob || "")) { changes.push("date of birth"); k.dob = v.dob || ""; }
+    if (!!v.path !== !!k.path) { changes.push(v.path ? "added to PATH" : "removed from PATH"); k.path = !!v.path; }
+    const nb = v.bus || null; if (nb !== (k.busId || null)) { changes.push(nb ? `bus → ${bus(nb).number}` : "no longer takes the bus"); k.busId = nb; k.stopId = nb ? bus(nb).stops[0].id : null; }
+    else if (nb && v.stop && v.stop !== k.stopId) { changes.push(`stop → ${bus(nb).stops.find((x) => x.id === v.stop).name}`); k.stopId = v.stop; p.home = null; }
+    if (v.pname.trim() && v.pname.trim() !== p.name) { changes.push(`parent name → ${v.pname.trim()}`); p.name = v.pname.trim(); }
+    if (phone !== p.phone) { changes.push(`parent phone → ${phone}`); p.phone = phone; }
+    closePanel();
+    if (!changes.length) return banner({ app: "ScholarHelm JA", title: "No changes", body: k.name });
+    audit(`Student record for ${k.name}: ${changes.join(", ")}`);
+    banner({ app: "ScholarHelm JA", title: "Record saved", body: `${k.name}: ${changes.join(", ")}.` });
+    rerenderKeepScroll();
+  }
+
+  // Transport: buses, drivers, routes, pickup zones and who rides where.
+  views.transport = () => {
+    const sch = admSchool(), list = buses.filter((b) => b.schoolId === sch.id), drivers = [...new Set([...list.map((b) => b.driver), ...S.relief.filter((r) => r.schoolId === sch.id).map((r) => r.name)])];
+    const log = [...S.handovers.filter((h) => bus(h.busId).schoolId === sch.id).map((h) => ({ at: h.at, t: `${bus(h.busId).number}: ${h.from} → ${h.to} (${h.reason.toLowerCase()})` })), ...S.emergencies.filter((e) => bus(e.busId).schoolId === sch.id).map((e) => ({ at: e.at, t: `${bus(e.busId).number}: ${e.kind}${e.resolved ? " · resolved" : " · OPEN"}` }))].sort((a, b) => b.at - a.at);
+    return `<div class="largetitle"><h1>Transport</h1><p>Buses, drivers, routes and pickup zones. Changes reach drivers and parents straight away.</p></div>
+      ${list.length ? list.map((b) => { const riders = everyone().filter((k) => k.busId === b.id), run = S.trip && S.trip.busId === b.id, dl = activeDelay(b), em = S.emergencies.find((e) => e.busId === b.id && !e.resolved);
+        return `<section class="group"><div class="group-head"><span class="group-title">${esc(b.number)} · ${esc(b.name)}</span><span class="pill ${em ? "due over" : dl ? "due soon" : ""}" style="${run && !dl && !em ? "background:var(--green-soft);color:var(--green-ink)" : ""}">${em ? "Emergency" : dl ? `Late ${dl.mins} min` : run ? "On the road" : "Parked"}</span></div>
+          ${readyHtml(b)}
+          <div class="card list form-card">
+            <label class="frow"><span>Driver</span><select data-assign-driver="${b.id}">${drivers.map((d) => `<option ${d === b.driver ? "selected" : ""}>${esc(d)}</option>`).join("")}</select></label>
+            <div class="frow"><span>Driver ID</span><span style="flex:1;text-align:right" class="mono">${esc(b.plate)} · PIN ${DRIVER_PIN}</span></div>
+            ${(() => { const ta = S.taLic[b.id] || { no: "", exp: "" }, [tt, tc] = ta.exp ? expState(ta.exp) : ["Not on file", "over"];
+              return `<label class="frow"><span>TA licence</span><input data-ta-no="${b.id}" value="${esc(ta.no)}" placeholder="Transport Authority licence no."></label>
+              <label class="frow"><span>TA expires <span class="due ${tc}" style="margin-left:4px">${esc(tt)}</span></span><input type="date" data-ta-exp="${b.id}" value="${esc(ta.exp)}"></label>`; })()}
+          </div>
+          <div class="card list">${b.stops.map((st, i) => { const at = riders.filter((k) => (stopOfStudent(k, b) || {}).id === st.id), ps = [...new Set(at.map((k) => parentOf(k)))], r = ps.length ? ps[0].radius : 1000;
+            return `<div class="row" style="flex-wrap:wrap"><span class="main" style="flex:1"><span class="title">${i + 1}. ${esc(st.name)}</span><span class="detail">${at.length ? esc(at.map((k) => first(k.name)).join(", ")) : "No students yet"} · about ${stopTime(b, st)} am</span></span>
+              <select class="ios zone-sel" data-zone="${b.id}|${st.id}" aria-label="Pickup zone"><option value="">Pickup zone</option>${[500, 1000, 2000, 3000].map((m) => `<option value="${m}" ${ps.length && r === m ? "selected" : ""}>${fmtDist(m)} alert</option>`).join("")}</select></div>`; }).join("")}</div>
+          <div class="card list">${riders.length ? riders.map((k) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(k.name)}</span><span class="detail">${esc(cname(k.classId))}</span></span>
+            <select class="ios zone-sel" data-assign-stop="${k.id}">${b.stops.some((x) => x.id === k.stopId) ? "" : `<option value="" selected disabled>Choose a stop</option>`}${b.stops.map((st) => `<option value="${st.id}" ${(stopOfStudent(k, b) || {}).id === st.id ? "selected" : ""}>${esc(st.name)}</option>`).join("")}<option value="">Remove from bus</option></select></div>`).join("") : `<div class="empty">No students on this bus.</div>`}</div>
+        </section>`; }).join("") : `<div class="hint">No bus routes yet. ScholarHelm JA maps your routes on real roads; then you assign drivers and students here.</div>`}
+      <section class="group"><div class="group-head"><span class="group-title">Drivers</span><span class="sub" style="font-size:13px">Registered by the school</span></div>
+        <div class="card list">${S.drivers.filter((d) => d.schoolId === sch.id).map((d) => { const [lt, lc] = expState(d.lic.exp), b = d.busId && bus(d.busId);
+          return `<div class="row" style="flex-wrap:wrap"><span class="main" style="flex:1;min-width:200px"><span class="title">${esc(d.name)}</span><span class="detail">${esc(d.phone)} · ${b ? esc(b.number) : "No bus yet"} · ${d.verified ? (d.locOk ? "Active · location on" : "Signed in · location not allowed yet") : "Invited · hasn't signed in yet"}</span></span>
+            <span class="due ${lc}">Licence: ${esc(lt)}</span></div>`; }).join("") || `<div class="empty">No drivers yet.</div>`}</div>
+        <form id="drv-form" class="group" novalidate><div class="card list form-card">
+          <label class="frow"><span>Name</span><input name="name" placeholder="e.g. Mr. Andre Bailey" value="${esc((S.drvDraft || {}).name || "")}"></label>
+          <label class="frow"><span>Phone</span><input name="phone" type="tel" placeholder="876-555-0000" value="${esc((S.drvDraft || {}).phone || "")}"></label>
+          <label class="frow"><span>Bus &amp; route</span><select name="bus">${list.map((b) => `<option value="${b.id}">${esc(b.number)} · ${esc(b.name)}</option>`).join("")}<option value="">Relief driver (no bus)</option></select></label>
+          <label class="frow"><span>Licence no.</span><input name="lic" placeholder="Driver's licence number" value="${esc((S.drvDraft || {}).lic || "")}"></label>
+          <label class="frow"><span>Licence type</span><select name="ltype"><option>General</option><option>Private</option><option>Other</option></select></label>
+          <label class="frow"><span>Licence expires</span><input name="exp" type="date" value="${esc((S.drvDraft || {}).exp || "")}"></label>
+          <label class="frow check"><span style="width:auto">I've seen the original licence</span><input type="checkbox" class="switch" name="seen"></label></div>
+          <div class="form-error" id="drv-error" role="alert"></div><button class="btn filled" type="submit" style="justify-self:start">Register Driver &amp; Send Invite</button>
+          <p class="footnote">${LEGAL_NOTE}</p></form></section>
+      <section class="group"><div class="group-head"><span class="group-title">Relief drivers</span><span class="sub" style="font-size:13px">Approved to take over a route</span></div>
+        <div class="card list">${S.relief.filter((r) => r.schoolId === sch.id).map((r) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(r.name)}</span><span class="detail">${esc(r.phone)}</span></span><button class="btn gray small" data-relief-del="${r.id}">Remove</button></div>`).join("") || `<div class="empty">None yet.</div>`}</div>
+        <form id="relief-form" class="group" novalidate><div class="card list form-card"><label class="frow"><span>Name</span><input name="name" placeholder="e.g. Mr. Andre Bailey"></label><label class="frow"><span>Phone</span><input name="phone" type="tel" placeholder="876-555-0000"></label></div>
+          <div class="form-error" id="relief-error" role="alert"></div><button class="btn tinted" type="submit" style="justify-self:start">Approve Relief Driver</button></form></section>
+      <section class="group"><div class="group-head"><span class="group-title">Handovers &amp; incidents</span></div>
+        <div class="card list">${log.length ? log.map((x) => `<div class="row" style="flex-wrap:nowrap"><span class="plan-time">${fmtTime(new Date(x.at))}</span><span class="main"><span class="title" style="font-size:15px">${esc(x.t)}</span></span></div>`).join("") : `<div class="empty">No handovers or incidents.</div>`}</div></section>
+      <div class="tab-space"></div>`;
+  };
+
+  // Routes come from a GPX or KML file (Google My Maps, Strava, any GPS app): the line is the
+  // route and each named point is a pickup stop. Everything must be in Jamaica.
+  function parseRouteFile(text) {
+    const doc = new DOMParser().parseFromString(text, "application/xml");
+    if (doc.querySelector("parsererror")) return { err: "That file isn't a GPX or KML route." };
+    const inJa = (la, ln) => la > 17.6 && la < 18.6 && ln > -78.5 && ln < -76.1;
+    let route = [], stops = [];
+    const tp = [...doc.querySelectorAll("trkpt, rtept")];
+    if (tp.length) route = tp.map((q) => [Number(q.getAttribute("lat")), Number(q.getAttribute("lon"))]);
+    doc.querySelectorAll("wpt").forEach((q, i) => stops.push({ name: (q.querySelector("name") || {}).textContent || `Stop ${i + 1}`, lat: Number(q.getAttribute("lat")), lng: Number(q.getAttribute("lon")) }));
+    doc.querySelectorAll("Placemark").forEach((pm) => {
+      const ls = pm.querySelector("LineString coordinates"), pt = pm.querySelector("Point coordinates"), name = (pm.querySelector("name") || {}).textContent || "";
+      if (ls && !route.length) route = ls.textContent.trim().split(/\s+/).map((c) => { const [ln, la] = c.split(",").map(Number); return [la, ln]; });
+      if (pt) { const [ln, la] = pt.textContent.trim().split(",").map(Number); stops.push({ name: name || `Stop ${stops.length + 1}`, lat: la, lng: ln }); }
+    });
+    route = route.filter(([la, ln]) => isFinite(la) && isFinite(ln));
+    if (route.length < 2) return { err: "No route line found. Draw the route as a line (or record it as a track) and export it as GPX or KML." };
+    if (!stops.length) return { err: "No pickup stops found. Add each stop as a named point (pin) on the map, then export again." };
+    if (![...route, ...stops.map((x) => [x.lat, x.lng])].every(([la, ln]) => inJa(la, ln))) return { err: "Some points are outside Jamaica. Check the file is for this route." };
+    const far = stops.filter((st) => Math.min(...route.map(([la, ln]) => dist(st, { lat: la, lng: ln }))) > 400);
+    if (far.length) return { err: `${far.map((x) => x.name).join(", ")} ${far.length > 1 ? "are" : "is"} more than 400 m from the route. Move the pin onto the road the bus uses.` };
+    return { route, stops: stops.map((x, i) => ({ id: "u" + Date.now().toString(36) + i, name: x.name.trim().slice(0, 40), lat: x.lat, lng: x.lng })) };
+  }
+  async function onRouteFile(input) {
+    const b = bus(input.dataset.routeFile), f = input.files && input.files[0]; if (!f) return;
+    const r = parseRouteFile(await f.text());
+    if (r.err) return banner({ app: "ScholarHelm JA", urgent: true, title: "Route not uploaded", body: r.err });
+    const riders = everyone().filter((k) => k.busId === b.id), keep = {};
+    riders.forEach((k) => { const old = b.stops.find((x) => x.id === k.stopId); const m = old && r.stops.find((x) => x.name.toLowerCase() === old.name.toLowerCase()); keep[k.id] = m ? m.id : null; });
+    b.route = r.route; b.stops = r.stops; riders.forEach((k) => (k.stopId = keep[k.id])); S.testRuns[b.id] = false;
+    S.parents.forEach((p) => { if (p.home && p.home.busId === b.id) p.home = null; });
+    audit(`${b.number} route uploaded: ${r.route.length} points, ${plural(r.stops.length, "stop")}`);
+    banner({ app: "ScholarHelm JA", title: `${b.number} route uploaded`, body: `${plural(r.stops.length, "pickup stop")}. ${riders.filter((k) => !k.stopId).length ? `${plural(riders.filter((k) => !k.stopId).length, "student")} need a stop.` : "Every student kept their stop."} A test run is needed before the next school run.` });
+    rerenderKeepScroll();
+  }
+  // Before a bus goes out: driver account, bus assigned, route and stops, students linked, test run.
+  function readyChecks(b) {
+    const relief = S.relief.find((r) => r.name === b.driver && r.schoolId === b.schoolId);
+    const acct = S.drivers.find((d) => d.busId === b.id && d.name === b.driver) || (relief && { name: relief.name, verified: true, busId: b.id }), riders = everyone().filter((k) => k.busId === b.id), unlinked = riders.filter((k) => !stopOfStudent(k, b));
+    return [[!!acct, "Driver's account created", acct ? `${acct.name} · ${acct.verified ? "signed in" : "invite sent"}` : `${b.driver} has no account yet (register them below)`],
+      [!!acct && acct.busId === b.id, "Driver assigned to this bus", acct ? b.number : "–"],
+      [b.route.length > 1 && b.stops.length > 0, "Route and pickup stops uploaded", `${plural(b.stops.length, "stop")} on the route`],
+      [riders.length > 0 && !unlinked.length, "Students linked to their stops", unlinked.length ? `${plural(unlinked.length, "student")} without a stop: ${unlinked.map((k) => first(k.name)).join(", ")}` : `${plural(riders.length, "student")}`],
+      [!!S.testRuns[b.id], "Test run completed", S.testRuns[b.id] ? "Done" : "The driver taps Start Test Run on their phone"]];
+  }
+  function readyHtml(b) {
+    const c = readyChecks(b), ok = c.every((x) => x[0]);
+    return `<div class="card list ready ${ok ? "ok" : ""}"><div class="row"><span class="main"><span class="title"><b>${ok ? "✓ Ready to drive" : "Before the first run"}</b></span></span></div>
+      ${c.map(([y, l, d]) => `<div class="row" style="flex-wrap:nowrap"><span class="lbl"><span class="ico" style="background:${y ? "var(--green)" : "var(--fill2)"}">${y ? I.check : ""}</span><span class="main"><span class="title">${l}</span><span class="detail">${esc(d)}</span></span></span></div>`).join("")}
+      <label class="row tap" style="cursor:pointer"><span class="main"><span class="title" style="color:var(--tint)">Upload Route (GPX or KML)</span><span class="detail">Draw it in Google My Maps: the route as a line, each stop as a named pin. Then Export to KML.</span></span><input type="file" accept=".gpx,.kml,application/gpx+xml,application/vnd.google-earth.kml+xml,text/xml" data-route-file="${b.id}" hidden></label></div>`;
+  }
+
+  // Notices: announcements, calendar and documents for the whole school or chosen classes.
+  function audienceOptions(sel) {
+    const sch = admSchool(), cl = [...new Set(schoolStudents(sch.id).map((k) => k.classId))].map(getClass).sort((a, b) => a.grade - b.grade || a.name.localeCompare(b.name));
+    const grades = [...new Set(cl.map((c) => c.grade))];
+    return `<option value="all" ${sel === "all" ? "selected" : ""}>Whole school</option>${grades.map((g) => `<option value="grade:${g}" ${sel === "grade:" + g ? "selected" : ""}>${esc(gradeShort(g))}</option>`).join("")}${cl.map((c) => `<option value="class:${c.id}" ${sel === "class:" + c.id ? "selected" : ""}>Class ${esc(c.name)}</option>`).join("")}`;
+  }
+  const audienceKids = (who) => schoolStudents(admSchool().id).filter((k) => forKid(who, k));
+  views.notices = () => {
+    const d = S.nDraft, m = S.nMode || "announce";
+    const docsList = S.docs.map((x) => { const kids = audienceKids(x.who), n = x.type === "slip" ? Object.values(x.signed).filter((y) => y.ok).length : x.type === "form" ? Object.keys(x.responses).length : 0;
+      return `<div class="row" style="flex-wrap:nowrap"><span class="doc-ico" style="--c:${DOC_TYPES[x.type][1]}">${I.doc}</span><span class="main"><span class="title">${esc(x.title)}</span><span class="detail">${DOC_TYPES[x.type][0]} · ${esc(whoLabel(x.who))}${x.type === "slip" ? ` · ${n} of ${kids.length} signed` : x.type === "form" ? ` · ${n} of ${kids.length} sent back` : ""}</span></span><button class="btn gray small" data-ndoc-del="${x.id}">Remove</button></div>`; }).join("");
+    return `<div class="largetitle"><h1>Notices</h1><p>Announcements, the school calendar and documents, for the whole school or chosen classes.</p></div>
+      ${seg("nmode", "", [["announce", "Announce"], ["calendar", "Calendar"], ["docs", "Documents"]], m, "lg")}
+      ${m === "announce" ? `<form id="ann-form" class="group" novalidate><div class="card list form-card">
+          <label class="frow"><span>Send to</span><select name="who">${audienceOptions(d.who || "all")}</select></label>
+          <label class="frow check"><span style="width:auto">Urgent (closure, emergency)</span><input type="checkbox" class="switch" name="urgent"></label>
+          <textarea name="body" placeholder="e.g. School closes at 12:00 noon on Friday for the staff development day." maxlength="480">${esc(d.body || "")}</textarea></div>
+          <div class="form-error" id="ann-error" role="alert"></div><button class="btn filled big" type="submit">Send Announcement</button>
+          <p class="footnote">Parents get it by text and in the app (if they have School announcements on; urgent ones always go through). Students see it in their notifications.</p></form>`
+      : m === "calendar" ? `<form id="ev-form" class="group" novalidate><div class="card list form-card">
+          <label class="frow"><span>What</span><input name="title" placeholder="e.g. Grade 9 parents' evening" value="${esc(d.title || "")}"></label>
+          <label class="frow"><span>Type</span><select name="type">${["event", "exam", "meeting", "holiday", "deadline"].map((x) => `<option value="${x}">${EV_TYPES[x][0]}</option>`).join("")}</select></label>
+          <label class="frow"><span>Date</span><input name="date" type="date" min="${todayISO()}" value="${esc(d.date || "")}"></label>
+          <label class="frow"><span>Time</span><input name="time" placeholder="e.g. 4:00 pm" value="${esc(d.time || "")}"></label>
+          <label class="frow"><span>Where</span><input name="place" placeholder="e.g. School hall" value="${esc(d.place || "")}"></label>
+          <label class="frow"><span>For</span><select name="who">${audienceOptions("all")}</select></label></div>
+          <div class="form-error" id="ev-error" role="alert"></div><button class="btn filled big" type="submit">Add to Calendar</button></form>
+        <div class="card list">${S.events.slice().sort((a, b) => a.date.localeCompare(b.date)).map((e) => `<div class="row" style="flex-wrap:nowrap"><span class="cal-date" style="--c:${EV_TYPES[e.type][1]}"><b>${new Date(e.date + "T12:00:00Z").getUTCDate()}</b><span>${monthName(Number(e.date.slice(5, 7)))}</span></span><span class="main"><span class="title">${esc(e.title)}</span><span class="detail">${EV_TYPES[e.type][0]} · ${esc(whoLabel(e.who))}${e.time ? " · " + esc(e.time) : ""}</span></span><button class="btn gray small" data-ev-del="${e.id}">Remove</button></div>`).join("")}</div>`
+      : `<form id="ndoc-form" class="group" novalidate><div class="card list form-card">
+          <label class="frow"><span>Type</span><select name="type">${["notice", "slip", "form"].map((x) => `<option value="${x}" ${d.type === x ? "selected" : ""}>${DOC_TYPES[x][0]}</option>`).join("")}</select></label>
+          <label class="frow"><span>Title</span><input name="title" placeholder="e.g. Christmas concert permission" value="${esc(d.title || "")}"></label>
+          <label class="frow"><span>For</span><select name="who">${audienceOptions(d.who || "all")}</select></label>
+          <label class="frow"><span>Reply by</span><input name="due" type="date" min="${todayISO()}" value="${esc(d.due || "")}"></label>
+          <label class="frow"><span>Cost (J$)</span><input name="fee" inputmode="numeric" placeholder="Slips only, optional" value="${esc(d.fee || "")}"></label>
+          <textarea name="body" placeholder="What parents need to know. For a form, put one question per line." maxlength="1200">${esc(d.body || "")}</textarea></div>
+          <div class="card pad">${uploader("ndoc", "Attach a scan or PDF (optional)")}</div>
+          <div class="form-error" id="ndoc-error" role="alert"></div><button class="btn filled big" type="submit">Post Document</button></form>
+        <div class="card list">${docsList}</div>`}
+      ${m === "announce" ? feeHtml() : ""}
+      <div class="tab-space"></div>`;
+  };
+  function noticeSubmit(f) {
+    const v = Object.fromEntries(new FormData(f).entries());
+    if (f.id === "ann-form") {
+      S.nDraft = { ...S.nDraft, ...v }; const body = (v.body || "").trim(); if (!body) return formError("ann-error", "Type the announcement.");
+      const kids = audienceKids(v.who), ps = [...new Set(kids.map((k) => parentOf(k)).filter(Boolean))]; let n = 0;
+      ps.forEach((p) => { if (send(p, `${SCHOOL}: ${body}`, v.urgent ? "Urgent" : "Announcement")) n++; });
+      notifyStudents(kids, v.urgent ? "Urgent from the school" : "School announcement", body, "announcements");
+      audit(`${v.urgent ? "Urgent announcement" : "Announcement"} to ${whoLabel(v.who)}: ${body.slice(0, 60)}`);
+      S.nDraft = {}; banner({ app: "ScholarHelm JA", title: "Announcement sent", body: `${plural(n, "parent")} and ${plural(kids.length, "student")} · ${whoLabel(v.who)}.` });
+    } else if (f.id === "ev-form") {
+      S.nDraft = { ...S.nDraft, ...v }; if (!(v.title || "").trim()) return formError("ev-error", "Give the event a name."); if (!v.date) return formError("ev-error", "Choose the date.");
+      S.events.push({ id: "ev" + Date.now(), date: v.date, type: v.type, title: v.title.trim(), time: (v.time || "").trim(), place: (v.place || "").trim(), who: v.who });
+      audit(`Calendar: ${v.title.trim()} on ${fmtDate(v.date, true)} for ${whoLabel(v.who)}`); S.nDraft = {};
+      banner({ app: "ScholarHelm JA", title: "Added to the calendar", body: `${v.title.trim()} · ${fmtDate(v.date, true)}. Parents and students see it now.` });
+    } else {
+      S.nDraft = { ...S.nDraft, ...v }; if (!(v.title || "").trim()) return formError("ndoc-error", "Give the document a title.");
+      if (S.upl.ndoc && S.upl.ndoc.busy) return formError("ndoc-error", "Wait a moment: the attachment is still being checked.");
+      const doc = { id: "doc" + Date.now(), type: v.type, title: v.title.trim(), who: v.who, due: v.due || addDays(todayISO(), 7), at: todayISO(), body: (v.body || "").trim(), att: S.upl.ndoc && S.upl.ndoc.att };
+      if (v.type === "slip") { doc.signed = {}; doc.fee = Number(v.fee) || 0; }
+      if (v.type === "form") { doc.fields = doc.body.split("\n").map((x) => x.trim()).filter(Boolean); if (doc.fields.length < 2) return formError("ndoc-error", "For a form, put at least two questions, one per line."); doc.body = ""; doc.responses = {}; }
+      S.docs.push(doc); delete S.upl.ndoc;
+      const ps = [...new Set(audienceKids(v.who).map((k) => parentOf(k)).filter(Boolean))];
+      ps.forEach((p) => send(p, `${SCHOOL}: New ${DOC_TYPES[v.type][0].toLowerCase()}: ${doc.title}${v.type !== "notice" ? `. Please reply by ${fmtDate(doc.due, true)}` : ""}. Open it in ScholarHelm JA.`, "Announcement"));
+      audit(`Posted ${DOC_TYPES[v.type][0].toLowerCase()}: ${doc.title} for ${whoLabel(v.who)}`); S.nDraft = {};
+      banner({ app: "ScholarHelm JA", title: "Document posted", body: `${doc.title} · ${plural(ps.length, "parent")} told.` });
+    }
+    rerenderKeepScroll();
+  }
+
+  views.staff = () => {
+    const sch = admSchool(), admins = S.staff.filter((x) => x.schoolId === sch.id && x.role === "admin"), teachers = schoolTeachers(sch.id), drivers = buses.filter((b) => b.schoolId === sch.id);
+    const role = S.admStaffRole, d = S.admDraft;
+    const clsList = sch.id === "dhs" ? dhsClasses() : classes.filter((c) => c.schoolId === sch.id);
+    return `<div class="largetitle"><h1>Staff</h1><p>Everyone who works at ${esc(sch.name)}. Add a person once and they can sign in to their own version straight away.</p></div>
+      <section class="group"><div class="group-head"><span class="group-title">Add staff</span></div>
+      <form id="staff-form" class="group" autocomplete="off" novalidate>
+        <div class="card list form-card">
+          <div class="chips type-chips">${[["teacher", "Teacher"], ["admin", "Admin"], ["driver", "Bus Driver"]].map(([k, l]) => `<button type="button" class="chip" data-staff-role="${k}" aria-pressed="${role === k}">${l}</button>`).join("")}</div>
+          <label class="frow"><span>Name</span><input name="name" placeholder="${role === "admin" ? "e.g. Mrs. Joan Powell" : role === "driver" ? "e.g. Mr. Neville Grant" : "e.g. Ms. Andrea Scott"}" value="${esc(d.name || "")}"></label>
+          ${role === "admin" ? `<label class="frow"><span>Title</span><select name="title">${["Vice Principal", "Office Administrator", "Bursar", "Guidance Counsellor", "Dean of Discipline"].map((x) => `<option ${d.title === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>` : ""}
+          ${role === "teacher" ? `<label class="frow"><span>Subject</span><select name="subject">${SUBJECTS.map(([x]) => `<option ${d.subject === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
+            <label class="frow"><span>Form class</span><input name="formClass" list="adm-cls" placeholder="Optional, e.g. 9C" value="${esc(d.formClass || "")}" autocapitalize="characters"></label>
+            <datalist id="adm-cls">${clsList.map((c) => `<option value="${esc(c.name)}">${esc(c.teacher || "No form teacher yet")}</option>`).join("")}</datalist>` : ""}
+          ${role === "driver" ? (drivers.length ? `<label class="frow"><span>Bus</span><select name="bus">${drivers.map((b) => `<option value="${b.id}">${esc(b.number)} · ${esc(b.plate)} (now ${esc(b.driver)})</option>`).join("")}</select></label>` : `<div class="match">No bus routes yet at ${esc(sch.name)}. ScholarHelm JA maps your routes first, then you assign drivers.</div>`) : ""}
+          <label class="frow"><span>Email</span><input name="email" type="email" inputmode="email" placeholder="For Apple, Google or email sign-in" value="${esc(d.email || "")}"></label>
+          <label class="frow"><span>Phone</span><input name="phone" type="tel" inputmode="tel" placeholder="876-555-0000" value="${esc(d.phone || "")}"></label>
+        </div>
+        <div class="form-error" id="staff-error" role="alert"></div>
+        <button class="btn filled big" type="submit">Add ${role === "admin" ? "Admin" : role === "driver" ? "Bus Driver" : "Teacher"}</button>
+      </form></section>
+      <section class="group"><div class="group-head"><span class="group-title">Administrators</span><span class="sub" style="font-size:13px">Full access to this console</span></div>
+        <div class="card list">${admins.map((a) => staffRow(a.name, `${a.title} · ${a.adminId} · ${a.email}`, a.owner ? `<span class="pill">Owner</span>` : `<button class="btn gray small" data-staff-del="${a.id}">Remove</button>`)).join("")}</div></section>
+      <section class="group"><div class="group-head"><span class="group-title">Teachers</span><span class="sub" style="font-size:13px">${teachers.length}</span></div>
+        <div class="card list">${teachers.length ? teachers.map((t) => staffRow(t.name, [t.subjects.join(", "), t.forms.length ? "Form teacher " + t.forms.join(", ") : "", t.forms.length && sch.id === "dhs" ? "Staff ID DHS-" + t.forms[0] : t.email].filter(Boolean).join(" · "),
+          `<label class="perm" title="Can message every parent in the school"><span>All parents</span><input type="checkbox" class="switch" data-perm="${esc(t.name)}" ${canBroadcast(t.name) ? "checked" : ""}></label>${t.added ? `<button class="btn gray small" data-staff-del="${t.added}">Remove</button>` : ""}`)).join("") : `<div class="empty">No teachers yet. Add your first teacher above.</div>`}</div>
+        <p class="footnote">Every teacher can take registers, enter marks for their own subject and message their own classes. "All parents" lets them message the whole school.</p></section>
+      <section class="group"><div class="group-head"><span class="group-title">Bus drivers</span></div>
+        <div class="card list">${drivers.length ? drivers.map((b) => staffRow(b.driver, `${b.number} · ${b.name} · Driver ID ${b.plate}`, "")).join("") : `<div class="empty">No bus routes yet.</div>`}</div></section>
+      <div class="tab-space"></div>`;
+  };
+  const canBroadcast = (name) => (S.perms[name] || {}).broadcast !== false;
+  const staffRow = (name, detail, right) => `<div class="row" style="flex-wrap:nowrap"><span class="lbl"><span class="avatar" style="--av:${avColor(name)}">${esc(initials(name.replace(/^(Mr|Mrs|Ms|Miss|Dr)\.? /, "")))}</span><span class="main"><span class="title">${esc(name)}</span><span class="detail">${esc(detail)}</span></span></span>${right}</div>`;
+
+  views.roster = () => {
+    const sch = admSchool(), d = S.admDraft, q = S.admQ.trim().toLowerCase();
+    const all = schoolStudents(sch.id), list = all.filter((k) => !q || k.name.toLowerCase().includes(q) || cname(k.classId).toLowerCase() === q).sort((a, c) => a.name.localeCompare(c.name));
+    const drivers = buses.filter((b) => b.schoolId === sch.id);
+    return `<div class="largetitle"><h1>Students</h1><p>Enter each student with their class and parent. The parent can sign in straight away with the phone number you enter, and gets that child's alerts only.</p></div>
+      <section class="group"><div class="group-head"><span class="group-title">Add a student</span></div>
+      <form id="roster-form" class="group" autocomplete="off" novalidate>
+        <div class="card list form-card">
+          <label class="frow"><span>Student</span><input name="name" placeholder="First and last name" value="${esc(d.sname || "")}"></label>
+          <label class="frow"><span>Class</span><input name="cls" list="adm-cls2" placeholder="e.g. 7A" value="${esc(d.cls || "")}" autocapitalize="characters"></label>
+          <datalist id="adm-cls2">${(sch.id === "dhs" ? dhsClasses() : classes.filter((c) => c.schoolId === sch.id)).map((c) => `<option value="${esc(c.name)}">${esc(gradeShort(c.grade))}</option>`).join("")}</datalist>
+          <label class="frow"><span>Parent</span><input name="parentName" placeholder="Parent or guardian's name" value="${esc(d.parentName || "")}"></label>
+          <label class="frow"><span>Parent phone</span><input name="phone" type="tel" inputmode="tel" placeholder="876-555-0000" value="${esc(d.phone || "")}"></label>
+          <label class="frow"><span>Texts by</span><select name="channel"><option>SMS</option><option ${d.channel === "WhatsApp" ? "selected" : ""}>WhatsApp</option></select></label>
+          <label class="frow"><span>School bus</span><select name="bus"><option value="">Doesn't take the bus</option>${drivers.map((b) => `<option value="${b.id}">${esc(b.number)} · ${esc(b.name)}</option>`).join("")}</select></label>
+        </div>
+        <div class="form-error" id="roster-error" role="alert"></div>
+        <button class="btn filled big" type="submit">Add Student</button>
+      </form></section>
+      <section class="group"><div class="group-head"><span class="group-title">All students</span><span class="sub" style="font-size:13px">${all.length}</span></div>
+        <input class="ios" id="adm-search" type="search" placeholder="Search by name or class (e.g. 11B)" value="${esc(S.admQ)}">
+        <div class="card list" id="adm-list">${rosterRows(list)}</div></section>
+      <div class="tab-space"></div>`;
+  };
+  function rosterRows(list) {
+    if (!list.length) return `<div class="empty">${S.admQ ? "No student matches." : "No students yet. Add your first student above."}</div>`;
+    return list.slice(0, 80).map((k) => { const p = S.parents.find((x) => x.id === k.parentId), b = k.busId && bus(k.busId);
+      return staffRow(k.name, `${cname(k.classId)} · ${k.no} · ${isActive(k) ? "signed up" : "not signed up yet"} · ${p ? p.name + " " + p.phone : "no parent"}${b ? " · " + b.number : ""}`, `<button class="btn gray small" data-rec="${k.id}">Record</button>`); }).join("") + (list.length > 80 ? `<div class="empty">Showing 80 of ${list.length}. Search to narrow it down.</div>` : "");
+  }
+

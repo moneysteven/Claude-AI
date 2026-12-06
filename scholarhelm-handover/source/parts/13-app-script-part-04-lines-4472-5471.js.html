@@ -1,0 +1,1000 @@
+  const POST_TYPES = [["homework", "Homework"], ["assignment", "Assignment"], ["test", "Test / Quiz"], ["note", "Class Note"]];
+  const REPORT_CATS = [["disruptive", "Disruptive in class", "bad"], ["homework", "Homework not done", "bad"], ["late", "Late to class", "bad"], ["phone", "Phone in class", "bad"],
+    ["rude", "Disrespectful", "bad"], ["uniform", "Uniform", "bad"], ["praise", "Excellent work", "good"]];
+  const dhsClasses = () => classes.filter((c) => c.schoolId === "dhs" && c.teacher).sort((a, c) => a.grade - c.grade || a.name.localeCompare(c.name));
+  // "11b", "11 B", "Grade 11B", "class 11b" all mean 11B.
+  const findClass = (txt) => { const k = String(txt || "").toUpperCase().replace(/GRADE|CLASS|FORM|\s/g, ""); return dhsClasses().find((c) => c.name === k); };
+  const mySubject = () => (SUBJECTS.find((x) => x[1] === S.auth.teacher) || SUBJECTS[0])[0];
+  const parentsOfClass = (cid) => { const ps = []; S.students.filter((k) => k.classId === cid).forEach((k) => { const p = S.parents.find((x) => x.id === k.parentId); if (p && !ps.includes(p)) ps.push(p); }); return ps; };
+  // Type a student's name: the closest matches at the school (name, then class if there are two).
+  function findKids(txt) {
+    const q = String(txt || "").trim().toLowerCase().replace(/\s+·.*$/, ""); if (q.length < 2) return [];
+    const all = S.students.filter((k) => k.schoolId === "dhs");
+    const exact = all.filter((k) => k.name.toLowerCase() === q); if (exact.length) return exact;
+    return all.filter((k) => k.name.toLowerCase().includes(q));
+  }
+  function postDue(iso) {
+    if (!iso) return "";
+    const d = daysUntil(iso), cls = d < 0 ? "late" : d <= 1 ? "soon" : "";
+    return `<span class="pill due ${cls}">${d < 0 ? "Was due " + fmtDate(iso) : d === 0 ? "Due today" : d === 1 ? "Due tomorrow" : "Due " + fmtDate(iso, true)}</span>`;
+  }
+  function postHtml(p, mine, extra = "") {
+    const sc = (typeof SUBJECT_COLORS !== "undefined" && SUBJECT_COLORS[p.subject]) || "var(--tint)";
+    const type = (POST_TYPES.find((t) => t[0] === p.type) || POST_TYPES[3])[1];
+    return `<div class="post" style="--sc:${sc}">
+      <div class="post-top"><span class="sub-dot"></span><b>${esc(p.subject)}</b><span>· ${esc(p.by)} · ${esc(cname(p.classId))} · ${fmtTime(p.at)}</span></div>
+      <h3>${esc(p.title)}</h3>${p.body ? `<p>${esc(p.body)}</p>` : ""}
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill type">${esc(type)}</span>${postDue(p.due)}</div>
+      ${p.att ? attTile(p.att, `data-view-att="${p.id}"`) : ""}
+      ${mine ? subsHtml(p) : extra}
+      ${mine ? `<button class="del" data-post-del="${p.id}">Remove</button>` : ""}</div>`;
+  }
+  function classUpdateView() {
+    const d = S.postDraft, cls = findClass(d.cls ?? (getClass(S.regClass) || {}).name), type = d.type || "homework";
+    const n = cls ? parentsOfClass(cls.id).length : 0, mine = S.posts.filter((p) => p.by === S.auth.teacher);
+    return `${txModeSeg()}
+      <div class="largetitle"><h1>Class Updates</h1><p>Post homework, assignments and tests to a whole class. Every parent and student in that class sees it, so parents know what to follow up on when their child gets home.</p></div>
+      <form id="post-form" class="group" autocomplete="off" novalidate>
+        <div class="card list form-card">
+          <label class="frow"><span>Class</span><input name="cls" list="cls-list" placeholder="Type the class, e.g. 11B" value="${esc(d.cls ?? (getClass(S.regClass) || {}).name ?? "")}" autocapitalize="characters"></label>
+          <datalist id="cls-list">${dhsClasses().map((c) => `<option value="${esc(c.name)}">${esc(gradeShort(c.grade))} · ${esc(c.teacher)}</option>`).join("")}</datalist>
+          <label class="frow"><span>Subject</span><select name="subject">${SUBJECTS.map(([sub]) => `<option ${sub === (d.subject || mySubject()) ? "selected" : ""}>${esc(sub)}</option>`).join("")}</select></label>
+          <div class="chips type-chips" role="radiogroup" aria-label="Type">${POST_TYPES.map(([k, l]) => `<button type="button" class="chip" data-post-type="${k}" aria-pressed="${type === k}">${esc(l)}</button>`).join("")}</div>
+          <label class="frow"><span>Title</span><input name="title" placeholder="e.g. Exercise 5B, Q1–10" value="${esc(d.title || "")}" maxlength="90"></label>
+          <label class="frow"><span>Due</span><input name="due" type="date" value="${esc(d.due || "")}" min="${todayISO()}"></label>
+          <textarea name="body" placeholder="Details for parents and students (optional): pages, what to bring, how it's marked…" maxlength="600">${esc(d.body || "")}</textarea>
+        </div>
+        <div class="card pad">${uploader("post", "Attach the assignment (optional): a photo or PDF of the worksheet")}</div>
+        <div class="audience card"><span class="ico" style="background:var(--tint)">${I.people}</span><span id="post-aud">${cls ? `<b>Public to the whole class: ${esc(cls.name)}.</b> ${n ? `${plural(n, "parent")} and their children see it` : "Every parent and student in the class sees it"}, as a regular update.` : `Type a class above (${esc(dhsClasses().slice(0, 3).map((c) => c.name).join(", "))}…).`}</span></div>
+        <div class="form-error" id="post-error" role="alert"></div>
+        <button class="btn filled big" type="submit">Post to Class</button>
+      </form>
+      <section class="group"><div class="group-head"><span class="group-title">Your posts</span></div>
+        <div class="card list">${mine.length ? mine.map((p) => postHtml(p, true)).join("") : `<div class="empty">Nothing posted yet.</div>`}</div></section>
+      <div class="tab-space"></div>`;
+  }
+  function reportView() {
+    const d = S.repDraft, cat = d.cat || "disruptive", good = (REPORT_CATS.find((c) => c[0] === cat) || [])[2] === "good", mine = S.reports.filter((r) => r.by === S.auth.teacher);
+    return `${txModeSeg()}
+      <div class="largetitle"><h1>Student Report</h1><p>Tell one parent what happened in class today. It goes only to that student's own parent and is marked <b style="color:var(--red)">Important</b>, so it stands out from regular updates.</p></div>
+      <form id="report-form" class="group" autocomplete="off" novalidate>
+        <div class="card list form-card">
+          <label class="frow"><span>Student</span><input name="kid" list="kid-list" placeholder="Type the student's name" value="${esc(d.kid || "")}"></label>
+          <datalist id="kid-list">${S.students.filter((k) => k.schoolId === "dhs").map((k) => `<option value="${esc(k.name)}">${esc(cname(k.classId))}</option>`).join("")}</datalist>
+          <div class="match" id="kid-match">${kidMatch(d.kid)}</div>
+          <div class="chips type-chips" role="radiogroup" aria-label="What happened">${REPORT_CATS.map(([k, l, tone]) => `<button type="button" class="chip ${tone}" data-rep-cat="${k}" aria-pressed="${cat === k}">${esc(l)}</button>`).join("")}</div>
+          <textarea name="body" placeholder="What happened? e.g. Talking over the lesson and distracting others after two warnings." maxlength="600">${esc(d.body || "")}</textarea>
+        </div>
+        <div class="audience card important"><span class="ico" style="background:var(--red)">${I.bell}</span><span><b>Private · Important.</b> Only this student's parent gets it, as a time-sensitive alert. Other parents never see it.</span></div>
+        <div class="form-error" id="rep-error" role="alert"></div>
+        <button class="btn filled big" type="submit" style="${good ? "" : "background:var(--red)"}">Send to Parent</button>
+      </form>
+      <section class="group"><div class="group-head"><span class="group-title">Sent today</span></div>
+        <div class="card list">${mine.length ? mine.map((r) => { const k = findStudent(r.kid), p = S.parents.find((x) => x.id === k.parentId), c = REPORT_CATS.find((x) => x[0] === r.cat);
+          return `<div class="post"><div class="post-top"><span class="sub-dot" style="background:var(--${c[2] === "good" ? "green" : "red"})"></span><b>${esc(k.name)}</b><span>· ${esc(cname(k.classId))} · to ${esc(p.name)} · ${fmtTime(r.at)}${r.seen ? " · Seen ✓" : ""}</span></div><h3>${esc(c[1])}</h3><p>${esc(r.body)}</p></div>`; }).join("") : `<div class="empty">No reports sent today.</div>`}</div></section>
+      <div class="tab-space"></div>`;
+  }
+  function kidMatch(txt) {
+    if (!txt || txt.trim().length < 2) return "Start typing a name. Pick from the list to be sure you have the right student.";
+    const ks = findKids(txt);
+    if (!ks.length) return `<span class="bad">No student called "${esc(txt)}" at Demo High.</span>`;
+    if (ks.length > 1) return `${ks.length} students match: ${esc(ks.slice(0, 4).map((k) => `${k.name} (${cname(k.classId)})`).join(", "))}. Type the full name.`;
+    const p = S.parents.find((x) => x.id === ks[0].parentId);
+    return `✓ ${esc(ks[0].name)}, ${esc(cname(ks[0].classId))}. Goes only to <b>${esc(p.name)}</b> (${esc(p.channel)}${S.role === "teacher" ? "" : " · " + esc(p.phone)}).`;
+  }
+  function postSubmit(f) {
+    const v = Object.fromEntries(new FormData(f).entries()), cls = findClass(v.cls);
+    S.postDraft = { ...S.postDraft, ...v };
+    if (!cls) return formError("post-error", v.cls ? `There's no class "${v.cls}" at Demo High. Try e.g. 11B or 7C.` : "Type the class you're posting to, e.g. 11B.");
+    if (!(v.title || "").trim()) return formError("post-error", "Give it a title, e.g. Exercise 5B, questions 1 to 10.");
+    if (S.upl.post && S.upl.post.busy) return formError("post-error", "Wait a moment: the attachment is still being checked.");
+    const post = { id: "post" + Date.now(), classId: cls.id, subject: v.subject, type: S.postDraft.type || "homework", title: v.title.trim(), body: (v.body || "").trim(), due: v.due || "", by: S.auth.teacher, at: new Date(), att: S.upl.post && S.upl.post.att };
+    delete S.upl.post;
+    S.posts.unshift(post);
+    notifyStudents(S.students.filter((k) => k.classId === cls.id), `New ${(POST_TYPES.find((x) => x[0] === post.type) || [, "update"])[1].toLowerCase()} · ${post.subject}`, `${post.title}${post.due ? ` (due ${fmtDate(post.due, true)})` : ""} · ${post.by}`, "classwork");
+    parentsOfClass(cls.id).forEach((p) => send(p, `${SCHOOL}: New ${post.subject} ${post.type === "note" ? "update" : post.type} for ${cls.name}: ${post.title}${post.due ? `, due ${fmtDate(post.due, true)}` : ""}.`, "Class update"));
+    audit(`Posted to ${cls.name}: ${post.subject} · ${post.title}`);
+    S.postDraft = { cls: cls.name, subject: v.subject, type: post.type };
+    const n = parentsOfClass(cls.id).length;
+    banner({ app: "ScholarHelm JA", title: `Posted to ${cls.name}`, body: `${post.title}. ${n ? plural(n, "parent") + " and their children" : "The whole class"} can see it now.` });
+    rerenderKeepScroll();
+  }
+  function reportSubmit(f) {
+    const v = Object.fromEntries(new FormData(f).entries()), ks = findKids(v.kid), cat = S.repDraft.cat || "disruptive", c = REPORT_CATS.find((x) => x[0] === cat);
+    S.repDraft = { ...S.repDraft, ...v };
+    if (ks.length !== 1) return formError("rep-error", ks.length ? "More than one student matches. Type the full name or pick from the list." : "Type the student's name.");
+    if (!(v.body || "").trim()) return formError("rep-error", "Write what happened, so the parent knows what to talk to their child about.");
+    const k = ks[0], p = S.parents.find((x) => x.id === k.parentId), good = c[2] === "good";
+    const r = { id: "rep" + Date.now(), kid: k.id, parentId: p.id, cat, body: v.body.trim(), by: S.auth.teacher, subject: mySubject(), at: new Date(), seen: false, alerted: false };
+    S.reports.unshift(r); audit(`${good ? "Note" : "Important report"} about ${k.name} (${c[1]}) sent to ${p.name}`);
+    send(p, `${SCHOOL}: ${good ? "" : "IMPORTANT – "}${S.auth.teacher} (${r.subject}) about ${first(k.name)}: ${c[1]}. ${r.body}`, good ? "Teacher note" : "Important");
+    S.repDraft = { cat: "disruptive" };
+    banner({ app: "ScholarHelm JA", title: `Sent to ${p.name} only`, body: `${good ? "" : "Marked Important. "}About ${k.name}, ${cname(k.classId)}.` });
+    rerenderKeepScroll();
+  }
+  // ---------- Activity log: who changed grades, attendance and access, and when ----------
+  function audit(text) {
+    const me = whoAmI(), rec = { at: Date.now(), who: me ? me.name : S.role ? ROLES[S.role].name : "System", role: S.role, text };
+    S.audit.unshift(rec);
+    if (typeof isOffline === "function" && isOffline()) { pendingSync().push(rec); setTimeout(offlinePill, 0); return; }
+    // Every activity also goes to the school's cloud record, where S Automation can find it later.
+    try { cloudSave({ ...rec, role: rec.role || "", kind: actKind(text), school: S.role === "admin" ? admSchool().id : "dhs" }); } catch (_) { /* not ready yet */ }
+  }
+  // Students get their own alerts: new homework, grades, bus delays, school announcements.
+  function notifyStudents(kids, title, body, cat) { kids.forEach((k) => S.stuNotes.unshift({ kid: k.id, at: new Date(), title, body, cat })); }
+  const NOTE_CAT = { near: ["Bus", "var(--tint)"], boarded: ["Bus", "var(--tint)"], arrived: ["Bus", "var(--green)"], delays: ["Delay", "var(--orange)"], attendance: ["Attendance", "var(--red)"],
+    grades: ["Grades", "var(--indigo)"], classwork: ["Homework", "#af52de"], announcements: ["School", "var(--tint)"], events: ["Reminder", "var(--orange)"], important: ["Important", "var(--red)"], other: ["Message", "var(--label2)"] };
+  // Everything that reached this person, newest first.
+  function myNotes() {
+    if (S.role === "parent" && signedIn("parent")) {
+      return S.messages.filter((m) => m.parent.id === S.auth.parent && m.from !== "parent").map((m) => {
+        const cat = /Important|Teacher note/.test(m.kind) ? "important" : kindCat(m.kind) || "other";
+        return { at: m.at, cat, title: m.kind, body: m.body.replace(/^[^:]{2,40}: /, "") };
+      });
+    }
+    if (S.role === "student" && S.stu.signedIn) return S.stuNotes.filter((n) => n.kid === S.stu.signedIn).map((n) => ({ ...n, cat: n.cat || "other" }));
+    return [];
+  }
+  const noteKey = () => S.role + ":" + (S.role === "parent" ? S.auth.parent : S.stu.signedIn);
+  const unreadNotes = () => { const seen = S.seen[noteKey()] || 0; return myNotes().filter((n) => +n.at > seen); };
+  function openNotes() {
+    const list = myNotes(), seen = S.seen[noteKey()] || 0;
+    openPanel("Notifications", `<div class="doc-body">${list.length ? `<div class="card list">${list.slice(0, 60).map((n) => { const [l, col] = NOTE_CAT[n.cat] || NOTE_CAT.other;
+      return `<div class="row note-row ${+n.at > seen ? "new" : ""}" style="flex-wrap:nowrap"><span class="note-dot" style="--c:${col}"></span><span class="main"><span class="title"><b style="color:${col}">${esc(l)}</b>${n.title && n.title.toLowerCase() !== l.toLowerCase() ? " · " + esc(n.title) : ""}</span><span class="detail" style="color:var(--label)">${esc(n.body)}</span><span class="detail">${fmtTime(new Date(n.at))}</span></span></div>`; }).join("")}</div>`
+      : `<div class="card"><div class="empty">Nothing yet. When a teacher marks attendance, posts homework or enters a grade, or the bus moves, it shows up here.</div></div>`}
+      <p class="footnote">${S.role === "parent" ? "You only get what you've turned on in Settings > Notifications. Important reports from teachers always come through." : "New homework, grades, bus delays and school announcements."}</p></div>`);
+    S.seen[noteKey()] = Date.now(); updateNoteBtn();
+  }
+  function updateNoteBtn() {
+    const b = $("#note-btn"); if (!b) return;
+    const show = (S.role === "parent" && signedIn("parent")) || (S.role === "student" && !!S.stu.signedIn);
+    b.hidden = !show || S.tab === "settings"; if (!show) return;
+    const n = unreadNotes().length, badge = b.querySelector("i"); badge.hidden = !n; badge.textContent = n > 9 ? "9+" : n;
+  }
+  // On signing in: what happened while they were away.
+  function greetNotes() {
+    if (!((S.role === "parent" && signedIn("parent")) || (S.role === "student" && S.stu.signedIn))) return;
+    const k = noteKey(); if (S.greeted[k]) return; S.greeted[k] = true;
+    const un = unreadNotes(); if (!un.length) return;
+    setTimeout(() => banner({ app: "ScholarHelm JA", urgent: un.some((n) => n.cat === "important"), title: `${plural(un.length, "new update")} while you were away`, body: un.slice(0, 2).map((n) => n.body).join("  ·  ").slice(0, 160) + " Tap the bell to see them all." }), 700);
+  }
+
+  // ---------- Who sees what: "all", "grade:11" or "class:c11b" ----------
+  const forKid = (who, k) => who === "all" || (who.startsWith("grade:") && getClass(k.classId).grade === Number(who.slice(6))) || who === "class:" + k.classId;
+  const whoLabel = (who) => who === "all" ? "Whole school" : who.startsWith("grade:") ? gradeShort(Number(who.slice(6))) : "Class " + cname(who.slice(6));
+  // The people this screen is about: a student themself, a parent's children, or a teacher's classes.
+  function myPeople() {
+    if (S.role === "student") { const me = findStudent(S.me); return me ? [me] : []; }
+    if (S.role === "parent") return myKids();
+    if (S.role === "teacher") return S.students.filter((k) => k.schoolId === "dhs");
+    return [];
+  }
+  const EV_TYPES = { exam: ["Exam", "var(--red)"], meeting: ["Meeting", "var(--indigo)"], event: ["Event", "var(--tint)"], holiday: ["Holiday", "var(--green)"], deadline: ["Deadline", "var(--orange)"], homework: ["Due", "var(--orange)"], sba: ["SBA", "#af52de"] };
+  // Every date that matters to these people: school events, homework and SBA due dates.
+  function calendarItems(people, days = 60) {
+    const today = todayISO(), end = addDays(today, days), out = [];
+    S.events.filter((e) => e.date >= today && e.date <= end && people.some((k) => forKid(e.who, k))).forEach((e) => out.push({ ...e, sub: [e.time, e.place].filter(Boolean).join(" · "), audience: whoLabel(e.who) }));
+    const cls = [...new Set(people.map((k) => k.classId))];
+    S.posts.filter((p) => p.due && p.due >= today && p.due <= end && cls.includes(p.classId) && p.type !== "note").forEach((p) => out.push({ id: "post:" + p.id, date: p.due, type: p.type === "test" ? "exam" : "homework", title: `${p.subject}: ${p.title}`, sub: `${p.by} · ${cname(p.classId)}`, auto: true }));
+    S.sbas.filter((c) => c.due >= today && c.due <= end && cls.includes(c.classId)).forEach((c) => out.push({ id: "sba:" + c.id, date: c.due, type: "sba", title: `${c.subject} SBA: ${c.title}`, sub: cname(c.classId), auto: true }));
+    return out.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  function calendarView(people) {
+    const items = calendarItems(people), byMonth = {};
+    items.forEach((x) => (byMonth[x.date.slice(0, 7)] = byMonth[x.date.slice(0, 7)] || []).push(x));
+    const canRemind = S.role === "parent" || S.role === "student";
+    return `${Object.keys(byMonth).length ? Object.entries(byMonth).map(([ym, list]) => `<section class="group"><div class="group-head"><span class="group-title">${monthName(Number(ym.slice(5)), true)} ${ym.slice(0, 4)}</span></div>
+      <div class="card list">${list.map((x) => { const [tl, col] = EV_TYPES[x.type] || EV_TYPES.event, d = new Date(x.date + "T12:00:00Z"), du = daysUntil(x.date);
+        return `<div class="row cal-row" style="flex-wrap:nowrap"><span class="cal-date" style="--c:${col}"><b>${d.getUTCDate()}</b><span>${fmtDate(x.date).split(" ")[0].replace(",", "")}</span></span>
+          <span class="main"><span class="title">${esc(x.title)}</span><span class="detail"><span class="cal-type" style="color:${col}">${tl}</span>${x.sub ? " · " + esc(x.sub) : ""}${x.audience ? " · " + esc(x.audience) : ""}${du === 0 ? " · <b>today</b>" : du === 1 ? " · <b>tomorrow</b>" : ` · in ${du} days`}</span></span>
+          ${canRemind && !x.auto ? `<button class="bell ${S.reminders[x.id] ? "on" : ""}" data-remind="${x.id}" aria-label="${S.reminders[x.id] ? "Reminder on" : "Remind me"}">${I.bell}</button>` : ""}</div>`; }).join("")}</div></section>`).join("")
+      : `<div class="card"><div class="empty">Nothing on the calendar for the next two months.</div></div>`}
+      <p class="footnote">Exams, meetings, events, holidays and deadlines from the school, plus homework and SBA due dates.${canRemind ? " Tap the bell to get a reminder the day before." : ""}</p>`;
+  }
+  // Students: one place for today, what's due and what's coming.
+  function plannerView(me) {
+    const live = isSchoolDay(), slots = daySlots(me.classId, todayWd()), lessons = slots.filter((x) => x.kind === "lesson");
+    const today = todayISO(), mine = S.posts.filter((p) => p.classId === me.classId && p.type !== "note" && p.due && daysUntil(p.due) >= -1 && daysUntil(p.due) <= 10).sort((a, b) => a.due.localeCompare(b.due));
+    const sbas = S.sbas.filter((c) => c.classId === me.classId && daysUntil(c.due) >= 0 && daysUntil(c.due) <= 30).sort((a, b) => a.due.localeCompare(b.due));
+    const coming = calendarItems([me], 21).filter((x) => !x.auto).slice(0, 5);
+    const dueTxt = (iso) => { const d = daysUntil(iso); return d < 0 ? "Overdue" : d === 0 ? "Due today" : d === 1 ? "Due tomorrow" : `Due ${fmtDate(iso)}`; };
+    return `${nowCard(slots, live)}
+      <section class="group"><div class="group-head"><span class="group-title">${live ? "Today's classes" : "Monday's classes"}</span><span class="sub" style="font-size:13px">${lessons.length} lessons · home at ${hhmm(slots[slots.length - 1].start)}</span></div>
+        <div class="card list">${lessons.map((x) => `<div class="row plan-row" style="flex-wrap:nowrap"><span class="plan-time">${esc(x.time)}</span><span class="main"><span class="title">${esc(x.sub)}</span><span class="detail">${esc(x.teacher || x.label)}${x.changed ? " · changed today" : ""}</span></span></div>`).join("")}</div></section>
+      <section class="group"><div class="group-head"><span class="group-title">Homework &amp; assignments</span></div>
+        <div class="card list">${mine.length ? mine.map((p) => { const w = workOf(p, me), d = daysUntil(p.due);
+          return `<button class="row tap" data-go="school" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(p.subject)}: ${esc(p.title)}</span><span class="detail">${esc(p.by)}</span></span>
+            <span class="pill ${w ? "" : d <= 1 ? "due soon" : "type"}" style="${w ? "background:var(--green-soft);color:var(--green-ink)" : ""}">${w ? "✓ Handed in" : dueTxt(p.due)}</span></button>`; }).join("") : `<div class="empty">Nothing due in the next 10 days.</div>`}</div></section>
+      ${sbas.length ? `<section class="group"><div class="group-head"><span class="group-title">SBAs due</span></div><div class="card list">${sbas.map((c) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(c.subject)}</span><span class="detail">${esc(c.title)}</span></span><span class="pill ${daysUntil(c.due) <= 7 ? "due soon" : "type"}">${dueTxt(c.due)}</span></div>`).join("")}</div></section>` : ""}
+      <section class="group"><div class="group-head"><span class="group-title">Coming up</span><button class="link-btn" data-tt-mode="cal">See calendar</button></div>
+        <div class="card list">${coming.length ? coming.map((x) => { const [tl, col] = EV_TYPES[x.type]; return `<div class="row" style="flex-wrap:nowrap"><span class="cal-date" style="--c:${col}"><b>${new Date(x.date + "T12:00:00Z").getUTCDate()}</b><span>${fmtDate(x.date).split(" ")[0].replace(",", "")}</span></span><span class="main"><span class="title">${esc(x.title)}</span><span class="detail" style="color:${col}">${tl}${x.sub ? ` <span style="color:var(--label2)">· ${esc(x.sub)}</span>` : ""}</span></span></div>`; }).join("") : `<div class="empty">Nothing in the next three weeks.</div>`}</div></section>`;
+  }
+  // How each subject's mark has moved this year: last term, the three tests, and the term mark.
+  function spark(vals, w = 92, h = 30) {
+    const lo = Math.min(...vals, 40) - 4, hi = Math.max(...vals, 90) + 4, X = (i) => (i / (vals.length - 1)) * (w - 6) + 3, Y = (v) => h - 3 - ((v - lo) / (hi - lo)) * (h - 6);
+    const d = vals.map((v, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" "), up = vals[vals.length - 1] >= vals[0];
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${up ? "var(--green)" : "var(--red)"}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${X(vals.length - 1)}" cy="${Y(vals[vals.length - 1])}" r="3" fill="${up ? "var(--green)" : "var(--red)"}"/></svg>`;
+  }
+  function trendsFor(k) {
+    const subs = marksOf(k).map((m) => { const vals = [m.last, ...m.tests.map((t) => t.score), m.term]; return { ...m, vals, d: m.term - m.last }; }).sort((a, b) => b.d - a.d);
+    const best = subs[0], worst = subs[subs.length - 1], me = S.role === "student";
+    return `<div class="group-head"><span class="group-title">${me ? "How your grades are changing" : `How ${esc(first(k.name))}'s grades are changing`}</span><span class="sub" style="font-size:13px">Last term → now</span></div>
+      <div class="trend-chips">${best.d > 0 ? `<span class="trend-chip up">▲ Most improved: <b>${esc(best.sub)}</b> +${best.d}</span>` : ""}${worst.d < 0 ? `<span class="trend-chip down">▼ Slipping: <b>${esc(worst.sub)}</b> ${worst.d}</span>` : ""}</div>
+      <div class="card list">${subs.map((m) => `<div class="row trend-row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(m.sub)}</span><span class="detail">${m.d >= 5 ? "Improving" : m.d <= -5 ? "Needs attention" : "Steady"} · last term ${m.last}% → ${m.term}%</span></span>
+        ${spark(m.vals)}<span class="trend-d ${m.d > 0 ? "up" : m.d < 0 ? "down" : ""}">${m.d > 0 ? "▲" : m.d < 0 ? "▼" : "–"}${m.d ? Math.abs(m.d) : ""}</span></div>`).join("")}</div>
+      <p class="footnote">Each line runs from last term's mark, through Test 1, the mid-term exam and Test 2, to this term's mark.</p>`;
+  }
+  // A full-screen panel (documents, report cards, saved offline copy).
+  // =====================================================================
+  // Principal and teacher tools (high school first): School Improvement Plan, one-click
+  // Ministry reports, CSEC (or PEP) readiness, NSC lesson plans, report comments and IEPs.
+  // Each opens full screen and works from the school's own data already in ScholarHelm JA.
+  // =====================================================================
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const jmISO = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(ms)); // a date in Jamaica
+  const attPct = (k) => clampN(86 + rnd(k.id + "att") * 14, 80, 100); // the same figure as on the report card
+  const toolSchool = () => (S.role === "admin" ? admSchool() : schoolById("dhs"));
+  const toolKids = () => schoolStudents(toolSchool().id).filter((k) => k.classId);
+  const endYear = () => { const t = todayISO(); return Number(t.slice(0, 4)) + (Number(t.slice(5, 7)) >= 8 ? 1 : 0); };
+  const TOOL_TITLES = { sip: "School Improvement Plan", reports: "Ministry Reports", ready: "Exam Readiness", lessons: "Lesson Plans", comments: "Report Comments", iep: "Individual Education Plans" };
+  function openTool(kind, arg) { S.tool = { kind, arg }; openPanel(TOOL_TITLES[kind], toolHtml()); }
+  function refreshTool() { const b = $("#panel-body"); if (!b || !S.tool) return; const y = b.scrollTop; b.innerHTML = toolHtml(); b.scrollTop = y; }
+  function toolHtml() { const t = S.tool; return { games: gamesHtml, leave: leaveHtml, calsync: calsyncHtml, staffatt: staffattHtml, snotice: snoticeHtml, boardpack: boardpackHtml, weekly: weeklyHtml, pickup: pickupHtml, gate: gateAdminHtml, meetbook: meetbookHtml, absnote: absnoteHtml, seating: seatingHtml, booking: bookingHtml, lost: lostHtml, surveys: surveysHtml, search: searchHtml, support: supportHtml, security: securityHtml, cpset: cpsetHtml, dean: deanHtml, guide: guideHtml, profile: profileHtml, monthly: monthlyHtml, pathw: pathwHtml, fees: feesHtml, compare: compareHtml, refer: referHtml, sauto: sautoHtml, tta: ttaHtml, sip: sipHtml, reports: ministryHtml, ready: examReadyHtml, lessons: lessonHtml, comments: commentsHtml, iep: iepHtml, homework: homeworkHtml, papers: papersHtml, tutor: tutorHtml, careers: careersHtml,
+    hwman: hwmanHtml, progress: progressHtml, analytics: analyticsHtml, reportcards: reportcardsHtml, exams: examsHtml, curriculum: curriculumHtml, qpaper: qpaperHtml, staff: staffHtml, cover: coverHtml, alerts: alertsHtml, pd: pdHtml }[t.kind](t.arg); }
+  const toolIntro = (icon, title, text, btn) => `<div class="tool-intro"><span class="tool-ico">${icon}</span><h2>${title}</h2><p>${text}</p>${btn || ""}</div>`;
+  function copyText(text, what) {
+    const ok = () => banner({ app: "ScholarHelm JA", title: "Copied", body: `${what} is on your clipboard. Paste it into an email, Word or WhatsApp.` });
+    try { navigator.clipboard.writeText(text).then(ok, () => fallbackCopy(text, ok)); } catch (_) { fallbackCopy(text, ok); }
+  }
+  function fallbackCopy(text, ok) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); ok(); } catch (_) { /* nothing more to try */ } ta.remove(); }
+  function downloadCsv(name, rows) {
+    rows = [[watermark()], ...rows];
+    const csv = rows.map((r) => r.map((c) => { const s2 = String(c ?? ""); return /[",\n]/.test(s2) ? `"${s2.replace(/"/g, '""')}"` : s2; }).join(",")).join("\n");
+    // In the Claude app the viewer is asked before the file is saved; elsewhere it's copied instead.
+    (async () => { try { const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null; if (!dl) return copyText(csv, "The spreadsheet");
+      await dl.save({ filename: name, data: csv }); } catch (e) { if (!e || e.code !== "declined") copyText(csv, "The spreadsheet"); } })();
+  }
+
+  // The school's numbers, used by the improvement plan, the Ministry reports and readiness.
+  function schoolStats(kids = toolKids()) {
+    const subs = SUBJECTS.map(([sub, teacher]) => { const ms = kids.map((k) => marksOf(k).find((m) => m.sub === sub));
+      return { sub, teacher, avg: Math.round(avgOf(ms, (m) => m.term)), last: Math.round(avgOf(ms, (m) => m.last)), pass: pct(ms.filter((m) => m.term >= 50).length, ms.length) }; });
+    const avgNow = (k) => avgOf(marksOf(k), (m) => m.term), avgLast = (k) => avgOf(marksOf(k), (m) => m.last);
+    const sbaAll = S.sbas.flatMap((c) => S.students.filter((s) => s.classId === c.classId && kids.includes(s)).map((s) => S.progress[c.id + "|" + s.id] === "submitted"));
+    let exp = 0, got = 0; S.posts.filter((p) => p.type !== "note").forEach((p) => { exp += kids.filter((k) => k.classId === p.classId).length; got += Object.keys(S.work[p.id] || {}).length; });
+    const reg = kids.filter((k) => S.attendance[k.id]);
+    return { kids, n: kids.length, subs, att: Math.round(avgOf(kids, attPct)), chronic: kids.filter((k) => attPct(k) < 85).length,
+      improved: pct(kids.filter((k) => avgNow(k) > avgLast(k)).length, kids.length), dropped: kids.filter((k) => avgNow(k) - avgLast(k) <= -6).length,
+      sba: pct(sbaAll.filter(Boolean).length, sbaAll.length), sbaN: sbaAll.length, hw: exp ? pct(got, exp) : null,
+      regToday: pct(new Set(reg.map((k) => k.classId)).size, new Set(kids.map((k) => k.classId)).size),
+      teachers: schoolTeachers(toolSchool().id).length, admins: S.staff.filter((x) => x.schoolId === toolSchool().id && x.role === "admin").length,
+      routes: buses.filter((b) => b.schoolId === toolSchool().id), onBus: kids.filter((k) => k.busId).length,
+      guardians: S.parents.flatMap((p) => p.guardians || []), reports: S.reports.length, ieps: (S.ieps || []).length };
+  }
+
+  // ---------- 1. School Improvement Plan (set out under the NEI's eight inspection areas) ----------
+  const NEI = [
+    ["lead", "Leadership & management", "How well the board, principal and senior team lead the school"],
+    ["teach", "Teaching support for learning", "How well teaching helps students learn"],
+    ["perf", "Performance in national & regional exams", "CSEC and other external results"],
+    ["prog", "Students' progress", "Progress from each student's starting point"],
+    ["pers", "Personal & social development", "Attendance, punctuality, behaviour and attitudes"],
+    ["res", "Use of human & material resources", "Staff, time, rooms and materials"],
+    ["curr", "Curriculum & enhancement programmes", "How the curriculum, SBAs and clubs meet students' needs"],
+    ["safe", "Safety, security, health & well-being", "Keeping every student safe and well"],
+  ];
+  const SIP_NOW = { subPass: (sub) => schoolStats().subs.find((s) => s.sub === sub).pass, att: () => schoolStats().att, improved: () => schoolStats().improved,
+    sba: () => schoolStats().sba, hw: () => schoolStats().hw ?? 0, reg: () => schoolStats().regToday,
+    safe: () => { const st = schoolStats(); const g = st.guardians; return Math.round((pct(st.routes.filter((b) => b.testRun || b.tested).length, st.routes.length || 1) + pct(g.filter((x) => x.verified).length, g.length || 1)) / 2); } };
+  const ST = { not_started: ["Not started", "r"], in_progress: ["In progress", "o"], done: ["Done", "g"] };
+  function buildSip() {
+    const st = schoolStats(), Y = endYear(), weak = st.subs.slice().sort((a, b) => a.pass - b.pass || a.avg - b.avg).slice(0, 2);
+    const it = (o) => ({ id: "p" + Math.random().toString(36).slice(2, 7), status: "not_started", notes: "", ...o });
+    S.sip = { at: Date.now(), approved: null, items: [
+      it({ area: "lead", title: "Registers taken on time, every class, every day", finding: `Today ${st.regToday}% of classes have taken the morning register in ScholarHelm JA.`, metric: ["reg"], base: st.regToday, target: 100,
+        actions: "Register taken by 8:00 am in form time\nDeputy principal checks the Overview by 8:15 am\nFollow up with any form teacher who misses it", lead: "Deputy principal", due: `${Y}-01-15` }),
+      it({ area: "teach", title: "More homework handed in", finding: st.hw == null ? "No homework has been set in ScholarHelm JA yet this term." : `${st.hw}% of homework set in ScholarHelm JA has been handed in.`, metric: ["hw"], base: st.hw ?? 0, target: 90,
+        actions: "A clear due date on every homework post\nStudents hand in a clear photo from the app\nFollow up on missing work the next day", lead: "Heads of department", due: `${Y}-04-01` }),
+      ...weak.map((s) => it({ area: "perf", title: `Raise the ${s.sub} pass rate`, finding: `${s.pass}% of students are passing ${s.sub} (50% or more), one of the lowest in the school. The average is ${s.avg}%.`,
+        metric: ["subPass", s.sub], base: s.pass, target: Math.min(100, s.pass + 12), actions: "Weekly quizzes on the weakest topics (see Exam Readiness)\nAfter-school clinic twice a week\nSend each student's practice plan to them and their parents", lead: s.teacher, due: `${Y}-04-01` })),
+      it({ area: "prog", title: "Help more students improve on last term", finding: `${st.improved}% of students raised their average since last term. ${plural(st.dropped, "student")} dropped by 6 points or more.`, metric: ["improved"], base: st.improved, target: Math.min(100, st.improved + 15),
+        actions: "Form teacher meets each student who dropped, with a parent\nOne target per subject for next term\nCheck progress at the mid-term exam", lead: "Form teachers", due: `${Y}-04-01` }),
+      it({ area: "pers", title: "Raise attendance", finding: `Average attendance is ${st.att}%. ${plural(st.chronic, "student")} ${st.chronic === 1 ? "is" : "are"} below 85%.`, metric: ["att"], base: st.att, target: Math.min(99, Math.max(st.att + 3, 93)), status: "in_progress",
+        actions: "Parents texted automatically on every absence (already on)\nGuidance counsellor calls home after 3 absences in a term\nRecognise full attendance at devotion each term", lead: "Guidance counsellor", due: `${Y}-07-02` }),
+      it({ area: "res", title: "Plan staff time around the weakest subjects", finding: `${st.n} students and ${plural(st.teachers, "teacher")} on ScholarHelm JA. The weakest subjects are ${weak.map((w) => w.sub).join(" and ")}.`, metric: null,
+        actions: "Timetable extra periods for the weakest subjects\nShare lesson plans across the department\nBudget for past papers and revision books", lead: "Principal", due: `${Y}-01-31` }),
+      it({ area: "curr", title: "Every SBA piece handed in before the CXC deadline", finding: st.sbaN ? `${st.sba}% of SBA pieces are handed in so far.` : "No SBAs are being tracked yet.", metric: ["sba"], base: st.sba, target: 100, status: "in_progress",
+        actions: "School deadlines a month before CXC's\nWeekly SBA check in form time (SBA Tracker)\nParents texted when work falls behind", lead: "Heads of department", due: `${Y}-03-31` }),
+      it({ area: "safe", title: "Every bus route tested and every guardian verified", finding: `${plural(st.routes.length, "bus route")}. ${st.guardians.filter((g) => !g.verified).length} guardian(s) waiting to be verified.`, metric: ["safe"], base: SIP_NOW.safe(), target: 100,
+        actions: "Test run on every route before term starts\nVerify every extra guardian within 2 school days\nCheck drivers' licences and permits each term", lead: "Transport coordinator", due: `${Y}-01-15` }),
+    ] };
+    audit("Drafted the School Improvement Plan from the school's data");
+  }
+  function sipProgress(x) {
+    if (x.status === "done") return 1;
+    if (!x.metric) return x.status === "in_progress" ? 0.5 : 0;
+    const now = SIP_NOW[x.metric[0]](x.metric[1]); return x.target === x.base ? (now >= x.target ? 1 : 0) : Math.max(0, Math.min(1, (now - x.base) / (x.target - x.base)));
+  }
+  function sipHtml() {
+    const sch = toolSchool(), p = S.sip;
+    if (!p) return toolIntro(I.sba, "School Improvement Plan", `ScholarHelm JA reads ${esc(sch.name)}'s own data (attendance, marks, progress, SBAs, homework, transport and safety) and drafts an improvement plan set out under the National Education Inspectorate's eight inspection areas. You edit it, give each priority a lead and a date, and track progress all year, so you're ready when the NEI visits.`, `<button class="btn filled big" data-sip-build="1">Build Draft from Our Data</button>`);
+    const overall = Math.round(avgOf(p.items, sipProgress) * 100), Y = endYear();
+    return `<div class="tool-head"><div><h2>${esc(sch.name)} · ${Y - 1}–${Y}</h2><span>${p.approved ? `✓ Approved by the board on ${fmtDate(p.approved, true)}` : "Draft · built from your data on " + fmtDate(jmISO(p.at), true)}</span></div>
+        <div class="tool-ring">${ring(overall / 100, "sip-ring")}<b>${overall}%</b></div></div>
+      <div class="tool-actions"><button class="btn tinted small" data-sip-copy="1">${I.copy}Copy Plan</button><button class="btn tinted small" data-sip-approve="1">${p.approved ? "Mark as Draft" : "Approved by the Board"}</button><button class="btn gray small" data-sip-rebuild="1">Rebuild from Data</button></div>
+      ${NEI.map(([key, label, dsc], n) => { const items = p.items.filter((x) => x.area === key);
+        return `<section class="group sip-area"><div class="group-head"><span class="group-title">${n + 1}. ${esc(label)}</span></div><p class="sub sip-dsc">${esc(dsc)}</p>
+          ${items.map((x) => { const i = p.items.indexOf(x), pr = sipProgress(x), now = x.metric ? SIP_NOW[x.metric[0]](x.metric[1]) : null;
+            return `<details class="card sip-item" ${S.sipOpen === x.id ? "open" : ""} data-sip-id="${x.id}"><summary>
+                <span class="main"><span class="title">${esc(x.title)}</span><span class="detail">${esc(x.lead)} · by ${fmtDate(x.due, true)}</span>
+                <span class="sip-bar"><i style="width:${Math.round(pr * 100)}%"></i></span>${x.metric ? `<span class="detail">Started at ${x.base}% · now ${now}% · target ${x.target}%</span>` : ""}</span>
+                <span class="pill st-${ST[x.status][1]}">${ST[x.status][0]}</span></summary>
+              <div class="sip-body">
+                <p class="sip-find"><b>What the data shows</b>${esc(x.finding)}</p>
+                ${seg("sipst", String(i), Object.entries(ST).map(([k, [l, t]]) => [k, l, t]), x.status)}
+                <label class="field"><span class="field-label">Priority</span><input class="ios" data-sip-f="${i}|title" value="${esc(x.title)}"></label>
+                ${x.metric ? `<label class="field"><span class="field-label">Target (%)</span><input class="ios" type="number" min="0" max="100" data-sip-f="${i}|target" value="${x.target}"></label>` : ""}
+                <label class="field"><span class="field-label">Actions (one per line)</span><textarea class="ios" rows="4" data-sip-f="${i}|actions">${esc(x.actions)}</textarea></label>
+                <div class="sip-two"><label class="field"><span class="field-label">Lead</span><input class="ios" data-sip-f="${i}|lead" value="${esc(x.lead)}"></label>
+                  <label class="field"><span class="field-label">Done by</span><input class="ios" type="date" data-sip-f="${i}|due" value="${x.due}"></label></div>
+                <label class="field"><span class="field-label">Progress notes and evidence for the NEI</span><textarea class="ios" rows="3" data-sip-f="${i}|notes" placeholder="e.g. Clinic started 12 Jan, 18 students attend">${esc(x.notes)}</textarea></label>
+                <button class="link-btn" data-sip-del="${i}" style="color:var(--red)">Remove This Priority</button>
+              </div></details>`; }).join("")}
+          <button class="btn gray small" data-sip-add="${key}">+ Add a Priority</button></section>`; }).join("")}
+      <p class="footnote">Set out under the National Education Inspectorate's eight areas. The "now" figures update by themselves as teachers take registers, enter marks and tick off SBAs.</p>`;
+  }
+  const sipText = () => { const p = S.sip, sch = toolSchool(); return [`${sch.name} — School Improvement Plan ${endYear() - 1}–${endYear()}${p.approved ? " (approved by the board)" : " (draft)"}`, "",
+    ...NEI.flatMap(([key, label], n) => { const items = p.items.filter((x) => x.area === key); return [`${n + 1}. ${label}`, ...(items.length ? items.flatMap((x) => [`  • ${x.title} [${ST[x.status][0]}]`, `    Data: ${x.finding}`,
+      x.metric ? `    Target: ${x.target}% (started at ${x.base}%, now ${SIP_NOW[x.metric[0]](x.metric[1])}%)` : "", `    Lead: ${x.lead} · by ${fmtDate(x.due, true)}`, ...x.actions.split("\n").filter(Boolean).map((a) => `    – ${a}`), x.notes ? `    Notes: ${x.notes}` : ""].filter(Boolean)) : ["  (no priority set)"]), ""]; })].join("\n"); };
+
+  // ---------- 2. One-click Ministry reports ----------
+  const REGION = { KGN: 1, STA: 1, POR: 2, STM: 2, STT: 2, STN: 3, TRL: 3, STJ: 4, HAN: 4, WML: 4, MAN: 5, STE: 5, CLA: 6, STC: 6 };
+  function reportRows() {
+    const sch = toolSchool(), st = schoolStats(), annual = S.repKind === "year";
+    const byGrade = [...new Set(st.kids.map((k) => getClass(k.classId).grade))].sort((a, b) => a - b).map((g) => [gradeShort(g), st.kids.filter((k) => getClass(k.classId).grade === g).length]);
+    const sbaBySub = [...new Set(S.sbas.map((c) => c.subject))].map((sub) => { const list = S.sbas.filter((c) => c.subject === sub).flatMap((c) => S.students.filter((s) => s.classId === c.classId).map((s) => S.progress[c.id + "|" + s.id] === "submitted")); return [sub, pct(list.filter(Boolean).length, list.length) + "%"]; });
+    return [
+      ["School", [["Name", sch.name], ["Parish", parishName(sch.parish)], ["Region", "Region " + REGION[sch.parish]], ["Report", annual ? `Annual report ${endYear() - 1}–${endYear()}` : `Term 1 report ${endYear() - 1}–${endYear()}`], ["Prepared", fmtDate(todayISO(), true)]]],
+      ["Enrolment", [...byGrade, ["Total", st.n]]],
+      ["Attendance", [["Average attendance", st.att + "%"], ["Students below 85% attendance", st.chronic], ["Registers taken today", st.regToday + "% of classes"]]],
+      ["Staff", [["Teachers", st.teachers], ["Administrators", st.admins], ["Bus drivers", st.routes.length]]],
+      ["Academic performance (Term 1)", st.subs.map((s) => [s.sub, `average ${s.avg}% · ${s.pass}% passing`])],
+      ["School-Based Assessments", sbaBySub.length ? sbaBySub : [["SBAs", "none tracked yet"]]],
+      ["Transport", [["Bus routes", st.routes.length], ["Students using school buses", st.onBus]]],
+      ["Student welfare", [["Behaviour reports to parents", st.reports], ["Students with an IEP", st.ieps]]],
+      ...(annual ? [["Terms 2 and 3", [["Status", "Fill in by themselves as the year goes on"]]]] : []),
+    ];
+  }
+  function ministryHtml() {
+    const sch = toolSchool(), rows = reportRows(), sent = (S.repSent || {})[S.repKind || "term"];
+    return `${toolIntro(I.doc, "One-click Ministry reports", `Every figure below comes from data already in ScholarHelm JA, so nobody retypes the same numbers. Check them, then copy or download for Region ${REGION[sch.parish]} and the Ministry.`)}
+      ${seg("repkind", "", [["term", "Termly Report"], ["year", "Annual Report"]], S.repKind || "term", "lg")}
+      ${rows.map(([h, list]) => `<section class="group"><div class="group-head"><span class="group-title">${esc(h)}</span></div>
+        <div class="card list kv">${list.map(([k, v]) => `<div class="row"><span class="k">${esc(k)}</span><span class="v">${esc(String(v))}</span></div>`).join("")}</div></section>`).join("")}
+      <div class="tool-actions"><button class="btn filled small" data-rep-copy="1">${I.copy}Copy Report</button><button class="btn tinted small" data-rep-csv="1">${I.down || I.doc}Download Spreadsheet</button>
+        <button class="btn gray small" data-rep-sent="1" ${sent ? "disabled" : ""}>${sent ? `✓ Sent ${fmtDate(sent, true)}` : `Mark as Sent to Region ${REGION[sch.parish]}`}</button></div>
+      <p class="footnote">Set out under the headings regional offices usually ask for. Check them against the Ministry's current template before you send.</p>`;
+  }
+
+  // ---------- 3. CSEC readiness (PEP readiness for a primary school) ----------
+  const CSEC_GRADE = (m) => (m >= 75 ? "I" : m >= 60 ? "II" : m >= 50 ? "III" : m >= 40 ? "IV" : m >= 30 ? "V" : "VI");
+  const topicScores = (k) => marksOf(k).map((m) => ({ sub: m.sub, term: m.term, topics: (TOPICS[m.sub] || TESTS).map((tp, i) => ({ tp, score: m.tests[i].score })) }));
+  const weakTopics = (k) => topicScores(k).flatMap((s) => s.topics.map((t) => ({ ...t, sub: s.sub }))).filter((t) => t.score < 70).sort((a, b) => a.score - b.score);
+  const examInfo = () => { const pep = ["primary", "all-age"].includes(toolSchool().type); const Y = endYear();
+    return pep ? { name: "PEP", date: `${Y}-03-18`, label: "the PEP" } : { name: "CSEC", date: `${Y}-05-04`, label: "the May–June CSEC sitting" }; };
+  function practicePlan(k) {
+    const weeks = Math.max(1, Math.min(10, Math.ceil(daysUntil(examInfo().date) / 7))), wt = weakTopics(k), list = wt.length ? wt : topicScores(k).flatMap((s) => s.topics.map((t) => ({ ...t, sub: s.sub }))).sort((a, b) => a.score - b.score).slice(0, 4);
+    return Array.from({ length: weeks }, (_, w) => { const a = list[(w * 2) % list.length], b = list[(w * 2 + 1) % list.length];
+      return { week: w + 1, tasks: [a, b].filter((x, i, arr) => arr.indexOf(x) === i).map((t) => `${t.sub} · ${t.tp}: ${t.score < 50 ? "re-learn the notes, then 5 worked examples" : "3 past-paper questions, then mark them"} (40 min)`) }; });
+  }
+  function examReadyHtml() {
+    const ex = examInfo(), cls = activeClasses().filter((c) => c.grade >= 9 && c.grade <= 11), cid = cls.some((c) => c.id === S.readyClass) ? S.readyClass : (cls.find((c) => c.grade === 11) || cls[0] || {}).id;
+    if (S.readyKid) { const k = findStudent(S.readyKid), ts = topicScores(k), plan = practicePlan(k);
+      return `<div class="thread-head"><button class="back" data-ready-kid="">${I.chev}Class</button></div>
+        <div class="tool-head"><div><h2>${esc(k.name)}</h2><span>${esc(cname(k.classId))} · ${Math.max(0, Math.ceil(daysUntil(ex.date) / 7))} weeks to ${ex.label}</span></div></div>
+        <section class="group"><div class="group-head"><span class="group-title">Subjects</span><span class="sub" style="font-size:13px">Estimated ${ex.name} grade from this term's work</span></div>
+          <div class="card list">${ts.map((s) => { const w = s.topics.slice().sort((a, b) => a.score - b.score)[0]; return `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(s.sub)}</span><span class="detail">Weakest: ${esc(w.tp)} (${w.score}%)</span></span><span class="ready-grade g${CSEC_GRADE(s.term)}">${ex.name === "CSEC" ? "Grade " + CSEC_GRADE(s.term) : s.term + "%"}</span></div>`; }).join("")}</div></section>
+        <section class="group"><div class="group-head"><span class="group-title">Practice plan</span><span class="sub" style="font-size:13px">Made from ${esc(first(k.name))}'s weakest topics</span></div>
+          <div class="card list">${plan.map((w) => `<div class="row" style="align-items:flex-start;flex-wrap:nowrap"><span class="plan-time">Week ${w.week}</span><span class="main">${w.tasks.map((t) => `<span class="detail" style="color:var(--label)">${esc(t)}</span>`).join("")}</span></div>`).join("")}</div>
+          <button class="btn filled" data-ready-send="${k.id}">Send Plan to ${esc(first(k.name))} and Parent</button></section>
+        <p class="footnote">Estimates use CXC's grade bands as a guide (I is the highest). They're a prompt for support, not a prediction of the real result.</p>`; }
+    if (!cid) return toolIntro(I.sba, "Exam readiness", "No exam classes yet.");
+    const studs = S.students.filter((s) => s.classId === cid), subs = SUBJECTS.map(([sub]) => sub);
+    const cell = (v) => `<td class="hm ${v >= 70 ? "hg" : v >= 55 ? "ho" : "hr"}">${v}</td>`;
+    const risk = studs.map((k) => ({ k, low: topicScores(k).filter((s) => s.term < 50).length, avg: Math.round(avgOf(marksOf(k), (m) => m.term)) })).filter((x) => x.low >= 1 || x.avg < 58).sort((a, b) => b.low - a.low || a.avg - b.avg);
+    return `<div class="tool-head"><div><h2>${ex.name} readiness</h2><span>${Math.max(0, Math.ceil(daysUntil(ex.date) / 7))} weeks to ${ex.label}</span></div></div>
+      ${seg("readyclass", "", cls.map((c) => [c.id, c.name]), cid, "lg")}
+      <section class="group"><div class="group-head"><span class="group-title">Weak areas in ${esc(cname(cid))}</span><span class="sub" style="font-size:13px">Class average on each topic</span></div>
+        <div class="card hm-wrap"><table class="hm-table"><thead><tr><th>Subject</th><th colspan="3">Topics (class average %)</th></tr></thead><tbody>
+          ${subs.map((sub) => { const tps = TOPICS[sub] || TESTS; return `<tr><th>${esc(sub)}</th>${tps.map((tp, i) => { const v = Math.round(avgOf(studs, (k) => marksOf(k).find((m) => m.sub === sub).tests[i].score)); return `<td class="hm ${v >= 70 ? "hg" : v >= 55 ? "ho" : "hr"}"><span>${esc(tp)}</span><b>${v}</b></td>`; }).join("")}</tr>`; }).join("")}
+        </tbody></table></div><p class="footnote">Red is below 55%, amber 55–69%, green 70% and up.</p></section>
+      <section class="group"><div class="group-head"><span class="group-title">Students to support first</span><span class="sub" style="font-size:13px">Tap for their plan</span></div>
+        <div class="card list">${risk.length ? risk.map(({ k, low, avg }) => `<button class="row tap" data-ready-kid="${k.id}"><span class="main"><span class="title">${esc(k.name)}</span><span class="detail">Average ${avg}% · ${low ? plural(low, "subject") + " below 50%" : "close to the line"} · weakest: ${esc((weakTopics(k)[0] || {}).tp || "–")}</span></span>${I.chev}</button>`).join("") : `<div class="empty">Everyone in ${esc(cname(cid))} is on track.</div>`}</div>
+        ${risk.length ? `<button class="btn tinted" data-ready-sendall="${cid}">Send Practice Plans to All ${risk.length}</button>` : ""}</section>
+      <section class="group"><div class="group-head"><span class="group-title">Everyone in ${esc(cname(cid))}</span></div>
+        <div class="card list">${studs.map((k) => `<button class="row tap" data-ready-kid="${k.id}"><span class="main"><span class="title">${esc(k.name)}</span></span><span class="sub">${Math.round(avgOf(marksOf(k), (m) => m.term))}%</span>${I.chev}</button>`).join("")}</div></section>`;
+  }
+  function sendPlan(k) {
+    const plan = practicePlan(k), first2 = plan[0], p = parentOf(k), ex = examInfo();
+    notifyStudents([k], `Your ${ex.name} practice plan`, `${plan.length} weeks, starting with: ${first2.tasks.join("; ")}. It's in your Grades tab.`, "grades");
+    (S.plans || (S.plans = {}))[k.id] = { at: Date.now(), plan };
+    if (p) send(p, `${SCHOOL}: Good day ${p.name}, ${first(k.name)} has a ${plan.length}-week ${ex.name} practice plan built from this term's weakest topics. This week: ${first2.tasks.join("; ")}. Please encourage 40 minutes a day.`, "Grades");
+  }
+
+  // ---------- 4. Lesson plans in the NSC's 5E format ----------
+  const NSC_BANK = {
+    Mathematics: ["Number and operations", "Fractions, decimals and percentages", "Ratio, rate and proportion", "Algebraic expressions", "Linear equations and inequalities", "Geometry: angles and polygons", "Measurement: area and volume", "Statistics: collecting and displaying data", "Probability", "Consumer arithmetic"],
+    "English A": ["Reading for the main idea", "Comprehension: inference", "Summary writing", "Narrative writing", "Expository writing", "Persuasive writing", "Sentence structure and grammar", "Vocabulary in context", "Poetry appreciation", "Oral presentation"],
+    "Information Technology": ["Computer systems", "Word processing", "Spreadsheets: formulas", "Spreadsheets: charts", "Databases: tables and queries", "Problem solving and algorithms", "Programming: variables and input", "Programming: selection and loops", "Networks and the internet", "Digital citizenship and safety"],
+    "Principles of Business": ["Nature of business", "Business organisations", "Production", "Marketing", "Finance and banking", "Business ethics", "Entrepreneurship", "Government and business", "Regional and global business", "Consumer protection"],
+    "Integrated Science": ["Scientific method", "Cells and living things", "Nutrition and health", "Matter and its properties", "Energy and its forms", "Forces and motion", "Electricity in the home", "Chemistry of the home", "Ecosystems and the environment", "Weather and climate"],
+    "Social Studies": ["The individual, family and society", "Jamaican culture and identity", "Government and citizenship", "Caribbean integration", "Resources and development", "Economic growth", "Tourism", "Population and migration", "Communication and the media", "Social issues"],
+    Spanish: ["Greetings and introductions", "School and daily routine", "Family and home", "Food and the market", "Directions and transport", "Weather and seasons", "Shopping and money", "Health and the body", "Travel in the Caribbean", "Letters and emails"],
+    "Physical Education": ["Fitness components", "Athletics: sprints and relays", "Football skills", "Netball skills", "Basketball skills", "Cricket skills", "Health and nutrition", "Rules and fair play", "Track and field events", "Personal fitness plans"],
+  };
+  const LP_FIELDS = [["objectives", "Objectives"], ["materials", "Materials"], ["engage", "Engage (5 min)"], ["explore", "Explore (15 min)"], ["explain", "Explain (10 min)"], ["elaborate", "Elaborate (15 min)"], ["evaluate", "Evaluate (10 min)"], ["diff", "Differentiation"], ["homework", "Homework"], ["quiz", "Quiz questions"]];
+  function makeLesson(sub, grade, term, week) {
+    const bank = NSC_BANK[sub] || TOPICS[sub] || ["Topic"], topic = bank[((grade - 7) * 2 + (term - 1) * 3 + Math.floor((week - 1) / 2)) % bank.length];
+    const ctx = { Mathematics: "prices at the market and a JUTC bus timetable", "English A": "a short Gleaner article", "Information Technology": "the school tuck shop's sales", "Principles of Business": "a cook shop in the community",
+      "Integrated Science": "items from a Jamaican kitchen", "Social Studies": "the community around the school", Spanish: "a visit to a market in Cuba or the Dominican Republic", "Physical Education": "Boys' and Girls' Champs" }[sub] || "everyday Jamaican life";
+    return { id: "lp" + Math.random().toString(36).slice(2, 7), sub, grade, term, week, topic, at: Date.now(),
+      objectives: `By the end of the lesson students will be able to:\n1. explain the key ideas of ${topic.toLowerCase()};\n2. apply ${topic.toLowerCase()} to a problem about ${ctx};\n3. work with a partner and share their reasoning respectfully.`,
+      materials: "Whiteboard and markers\nWorksheet (one per student)\nTextbook pages for the topic\nPhone or projector for a short clip (optional)",
+      engage: `Open with a question about ${ctx} that needs ${topic.toLowerCase()} to answer. Take three quick answers; don't correct them yet.`,
+      explore: "In pairs, students try two starter tasks on the worksheet. Walk around and note common mistakes and good strategies.",
+      explain: "Pairs share their approaches. Pull out the key ideas and vocabulary; model one worked example on the board.",
+      elaborate: `Groups solve a harder problem set in ${ctx}. Early finishers make up a question of their own for another group.`,
+      evaluate: "Exit ticket: two short questions. Collect them to plan the next lesson and spot who needs support.",
+      diff: "Support: a worked example and sentence starters on the worksheet; pair with a stronger partner.\nStretch: the extension question and explaining the method to the class.",
+      homework: "Three practice questions from the textbook. Hand in a clear photo in ScholarHelm JA by the next lesson.",
+      quiz: `1. In one sentence, what is the main idea of ${topic.toLowerCase()}?\n2. Give one example of ${topic.toLowerCase()} from ${ctx}.\n3. A short question on today's work (write your own from the lesson).` };
+  }
+  function lessonHtml() {
+    const lp = S.lessonPlans || (S.lessonPlans = []), [mySub] = S.role === "teacher" ? meTeacher() : [SUBJECTS[0][0]], d = S.lpDraft || (S.lpDraft = { sub: mySub, grade: 11, term: 1, week: 1 });
+    const open = lp.find((x) => x.id === S.lpOpen);
+    if (open) return `<div class="thread-head"><button class="back" data-lp-open="">${I.chev}All Plans</button></div>
+      <div class="tool-head"><div><h2>${esc(open.topic)}</h2><span>${esc(open.sub)} · ${esc(gradeShort(open.grade))} · Term ${open.term}, week ${open.week}</span></div></div>
+      <label class="field"><span class="field-label">Topic</span><input class="ios" data-lp-f="${open.id}|topic" value="${esc(open.topic)}"></label>
+      ${LP_FIELDS.map(([f, l]) => `<label class="field"><span class="field-label">${l}</span><textarea class="ios" rows="${f === "objectives" || f === "diff" ? 4 : 3}" data-lp-f="${open.id}|${f}">${esc(open[f])}</textarea></label>`).join("")}
+      <div class="tool-actions"><button class="btn tinted small" data-lp-copy="${open.id}">${I.copy}Copy Plan</button><button class="btn tinted small" data-lp-next="${open.id}">Plan Next Week</button><button class="btn tinted small" data-lp-share="${open.id}" ${open.shared ? "disabled" : ""}>${open.shared ? "✓ Shared with Staff" : "Share with Staff"}</button><button class="btn gray small" data-lp-del="${open.id}" style="color:var(--red)">Delete</button></div>
+      <p class="footnote">Changes save as you type. A starting draft in the NSC's 5E lesson format; check it against your NSC unit for this grade before you teach it.</p>`;
+    const opt = (list, v) => list.map(([val, l]) => `<option value="${val}" ${String(val) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("");
+    return `${toolIntro(I.doc, "Lesson plans", "Choose the subject, grade and week. ScholarHelm JA drafts a full lesson in the National Standards Curriculum's 5E format (Engage, Explore, Explain, Elaborate, Evaluate) with Jamaican examples. Then you edit it.")}
+      <div class="card list form-card">
+        <label class="frow"><span>Subject</span><select class="ios" data-lp-d="sub">${opt(SUBJECTS.map(([s2]) => [s2, s2]), d.sub)}</select></label>
+        <label class="frow"><span>Grade</span><select class="ios" data-lp-d="grade">${opt(FORM_GRADES.map((g) => [g, gradeShort(g)]), d.grade)}</select></label>
+        <label class="frow"><span>Term</span><select class="ios" data-lp-d="term">${opt([[1, "Term 1"], [2, "Term 2"], [3, "Term 3"]], d.term)}</select></label>
+        <label class="frow"><span>Week</span><select class="ios" data-lp-d="week">${opt(Array.from({ length: 13 }, (_, i) => [i + 1, "Week " + (i + 1)]), d.week)}</select></label>
+        <label class="frow"><span>Topic</span><input class="ios" data-lp-d="topic" placeholder="Any topic, e.g. ${esc((NSC_BANK[d.sub] || ["Fractions"])[2])}" value="${esc(d.topic || "")}"></label>
+      </div>
+      <button class="btn filled big" data-lp-make="1" ${S.lpBusy ? "disabled" : ""}>${S.lpBusy ? "Writing your lesson…" : SAMPLE && !isOffline() ? "Write Lesson Plan, Activities and Quiz" : "Draft Lesson Plan"}</button>
+      ${lp.length ? `<section class="group"><div class="group-head"><span class="group-title">Your plans</span></div><div class="card list">${lp.map((x) => `<button class="row tap" data-lp-open="${x.id}"><span class="main"><span class="title">${esc(x.topic)}</span><span class="detail">${esc(x.sub)} · ${esc(gradeShort(x.grade))} · Term ${x.term}, week ${x.week}</span></span>${I.chev}</button>`).join("")}</div></section>` : ""}`;
+  }
+  const lessonText = (x) => [`${x.sub} · ${gradeShort(x.grade)} · Term ${x.term}, week ${x.week}`, `Topic: ${x.topic}`, "", ...LP_FIELDS.flatMap(([f, l]) => [l.toUpperCase(), x[f], ""])].join("\n");
+
+  // ---------- 5. Report card comments in a professional tone ----------
+  // Report comments use behaviour as well as grades and attendance.
+  function commentFor(k, v = 0, len = "full") {
+    const base = commentFor0(k, v, len), pts = (typeof pointsOf === "function" && S.incidents) || typeof incidents === "function" ? pointsOf(k.id) : 0, f = first(k.name);
+    if (len === "short") return base;
+    const beh = pts === 0 ? `${f}'s conduct has been exemplary this term.` : pts < 10 ? `${f} generally behaves well, with ${pts} behaviour point${pts === 1 ? "" : "s"} this term.` : pts < 20 ? `${f} needs to improve in conduct (${pts} behaviour points this term) and is encouraged to make better choices.` : `Conduct is a serious concern this term (${pts} behaviour points), and the school will work with the family on this.`;
+    return base.replace(/(\.)(\s*)$/, `. ${beh}$2`).replace(/\.\. /, ". ");
+  }
+  function commentFor0(k, v = 0, len = "full") {
+    const subs = marksOf(k), avg = avgOf(subs, (m) => m.term), last = avgOf(subs, (m) => m.last), d = Math.round(avg - last), f = first(k.name), att = attPct(k);
+    const sorted = subs.slice().sort((a, b) => b.term - a.term), best = sorted[0], weak = sorted[sorted.length - 1], pick = (arr) => arr[(v + Math.floor(rnd(k.id + "cm") * 7)) % arr.length];
+    const open = avg >= 80 ? pick([`${f} has had an excellent term and is a credit to the class.`, `${f} has worked with real commitment this term and the results show it.`, `This has been an outstanding term for ${f}.`])
+      : avg >= 70 ? pick([`${f} is a capable student who has worked steadily this term.`, `${f} has had a good term and shows a positive attitude to learning.`, `This has been a pleasing term for ${f}.`])
+      : avg >= 60 ? pick([`${f} has made a fair start to the year.`, `${f} is making steady progress and is capable of more.`, `This has been a satisfactory term for ${f}.`])
+      : avg >= 50 ? pick([`${f} is working towards the expected standard and needs to put in more consistent effort.`, `${f} has the ability to do better and is encouraged to work more consistently.`])
+      : pick([`${f} has found this term challenging and needs extra support at home and at school.`, `${f} needs to give much more attention to schoolwork to reach the expected standard.`]);
+    const strong = `The strongest subject is ${best.sub} (${best.term}%).`;
+    const trend = d >= 4 ? `It is good to see the overall average rise by ${d} points since last term.` : d <= -4 ? `The overall average has fallen by ${-d} points since last term, which needs attention.` : "Performance is in line with last term.";
+    const advice = weak.term < 60 ? pick([`More regular practice in ${weak.sub} (${weak.term}%) will make a real difference.`, `${weak.sub} (${weak.term}%) needs more attention, and extra practice at home is recommended.`]) : `Keep up the effort across all subjects, including ${weak.sub}.`;
+    const attS = att >= 95 ? "Attendance has been excellent." : att >= 90 ? "Attendance has been good." : `Attendance (${att}%) must improve, as regular attendance is essential to progress.`;
+    const close = avg >= 70 ? pick(["Keep up the good work.", "Well done, and keep it up next term.", "Continue in this way."]) : pick(["We look forward to seeing improvement next term.", "With steady effort, next term can be much better.", "We are confident better results are possible next term."]);
+    return len === "short" ? `${open} ${advice}` : `${open} ${strong} ${trend} ${advice} ${attS} ${close}`;
+  }
+  const approvedComment = (k) => { const c = (S.repComments || {})[k.id]; return c && c.ok ? c.text : null; };
+  function commentsHtml() {
+    const rc = S.repComments || (S.repComments = {}), cls = activeClasses(), mine = S.role === "teacher" ? meTeacher()[2] : null;
+    const cid = cls.some((c) => c.id === S.cmClass) ? S.cmClass : mine && cls.some((c) => c.id === mine.id) ? mine.id : cls[0].id, len = S.cmLen || "full";
+    const studs = S.students.filter((s) => s.classId === cid), okN = studs.filter((k) => rc[k.id] && rc[k.id].ok).length;
+    return `${toolIntro(I.pencil || I.doc, "Report card comments", "Marks, attendance and progress are already in ScholarHelm JA, so it writes each student's report comment for you in a professional tone. Read it, change anything you like, then approve. Approved comments appear on the report card parents see.")}
+      ${seg("cmclass", "", cls.map((c) => [c.id, c.name]), cid, "lg")}
+      <div class="tool-actions">${seg("cmlen", "", [["full", "Full"], ["short", "Short"]], len)}<button class="btn tinted small" data-cm-all="${cid}">Approve All ${studs.length}</button><span class="sub">${okN} of ${studs.length} approved</span></div>
+      <div class="cm-list">${studs.map((k) => { const c = rc[k.id] || { v: 0 }, text = c.edited ? c.text : commentFor(k, c.v || 0, len), avg = Math.round(avgOf(marksOf(k), (m) => m.term));
+        return `<div class="card pad cm-card ${c.ok ? "ok" : ""}"><div class="cm-top"><b>${esc(k.name)}</b><span class="sub">${avg}% · attendance ${attPct(k)}%</span>${c.ok ? `<span class="pill st-g">✓ Approved</span>` : ""}</div>
+          <textarea class="ios" rows="4" data-cm-text="${k.id}">${esc(text)}</textarea>
+          <div class="cm-btns"><button class="btn gray small" data-cm-again="${k.id}">Write Again</button><button class="btn ${c.ok ? "gray" : "filled"} small" data-cm-ok="${k.id}">${c.ok ? "Unapprove" : "Approve"}</button></div></div>`; }).join("")}</div>
+      <p class="footnote">Comments use each student's name, never guesses about them. Nothing reaches parents until you approve it.</p>`;
+  }
+
+  // ---------- 6. Individual Education Plans ----------
+  const IEP_AREAS = {
+    reading: ["Reading and literacy (e.g. dyslexia)", ["Read a grade-level passage of 150 words with 90% accuracy by the review date", "Use a reading strategy (preview, predict, summarise) independently in 4 of 5 lessons", "Spell 15 high-frequency words correctly each fortnight"], ["Extra time (25%) on tests", "Questions read aloud", "Larger print worksheets", "Coloured overlay", "Seat near the board", "Audio versions of texts"]],
+    maths: ["Mathematics (e.g. dyscalculia)", ["Recall multiplication facts to 10 × 10 with 90% accuracy", "Solve two-step word problems using a written method in 4 of 5 attempts", "Use a number line or concrete materials to check answers"], ["Extra time (25%) on tests", "Calculator allowed", "Worked examples on the desk", "Fewer questions per page", "Graph paper for setting out"]],
+    attention: ["Attention and focus (e.g. ADHD)", ["Stay on task for 15 minutes with one reminder", "Use a checklist to finish and hand in classwork in 4 of 5 lessons", "Bring the right books and materials 9 days out of 10"], ["Seat away from distractions", "Short movement breaks", "Instructions written as well as spoken", "Tasks broken into steps", "Check-in with the teacher at the start of each lesson"]],
+    autism: ["Autism", ["Follow the visual timetable for transitions with no more than one prompt", "Ask for help using an agreed signal", "Take part in group work for 10 minutes with a set role"], ["Visual timetable", "Warning before changes to routine", "Quiet space to calm down", "Clear, literal instructions", "Ear defenders in noisy activities"]],
+    hearing: ["Hearing", ["Use the agreed signal to ask for repetition", "Follow class discussion using written key points", "Join oral work with the agreed supports"], ["Seat near the teacher, facing the class", "Key points written on the board", "Hearing aid checked daily", "Captions on videos", "Written copy of announcements"]],
+    vision: ["Vision", ["Read enlarged text independently", "Use assistive technology to complete classwork", "Move around school safely and independently"], ["Large print (18 pt) materials", "Seat near the board with good light", "Extra time (25%) on tests", "Digital copies of notes", "Magnifier allowed"]],
+    speech: ["Speech and language", ["Answer a question in a full sentence in class discussion", "Use 10 new subject words correctly each term", "Give a 2-minute presentation with a prompt card"], ["Extra time to answer", "Vocabulary list for each topic", "Speaking practice with a partner first", "Visual supports"]],
+    behaviour: ["Behaviour and emotional well-being", ["Use a calming strategy when upset, with one reminder", "Go 5 school days without a behaviour report", "Meet the guidance counsellor weekly and set a target"], ["Agreed calm-down space", "Daily check-in with a trusted adult", "Positive report sent home weekly", "Clear, consistent routines"]],
+    physical: ["Physical", ["Get between classes on time with the agreed support", "Take part in adapted PE each week", "Use any equipment independently"], ["Ground-floor classes where possible", "Extra time between classes", "Adapted PE", "Lift or ramp access", "Scribe or laptop for long writing"]],
+    gifted: ["Gifted and talented", ["Complete one extension project each term", "Mentor a classmate in a strength subject", "Enter one competition or olympiad this year"], ["Extension tasks", "Fast-track in strength subjects", "Access to higher-grade materials", "Mentoring"]],
+  };
+  function newIep(kid, area) {
+    const k = findStudent(kid), subs = marksOf(k).slice().sort((a, b) => a.term - b.term), wt = weakTopics(k)[0], [label, goals, acc] = IEP_AREAS[area], Y = endYear();
+    const iep = { id: "iep" + Math.random().toString(36).slice(2, 7), kid, area, at: Date.now(), by: whoAmI() ? whoAmI().name : "Teacher",
+      present: `In Term 1, ${first(k.name)}'s average was ${Math.round(avgOf(subs, (m) => m.term))}% and attendance ${attPct(k)}%. The lowest subject is ${subs[0].sub} (${subs[0].term}%)${wt ? `, especially ${wt.tp} (${wt.score}%)` : ""}.`,
+      strengths: `Strongest in ${subs[subs.length - 1].sub} (${subs[subs.length - 1].term}%) and ${subs[subs.length - 2].sub} (${subs[subs.length - 2].term}%).`,
+      goals: goals.join("\n"), acc: acc.slice(0, 3), team: `${getClass(k.classId).teacher || "Form teacher"} (form teacher), guidance counsellor, ${(parentOf(k) || {}).name || "parent"} (parent)`,
+      review: addDays(todayISO(), 42), log: [], shared: false, signed: null };
+    (S.ieps || (S.ieps = [])).unshift(iep); audit(`Started an IEP for ${k.name} (${label})`); return iep;
+  }
+  function iepHtml() {
+    const list = S.ieps || (S.ieps = []), open = list.find((x) => x.id === S.iepOpen);
+    if (open) { const k = findStudent(open.kid), [label, , acc] = IEP_AREAS[open.area];
+      return `<div class="thread-head"><button class="back" data-iep-open="">${I.chev}All IEPs</button></div>
+        <div class="tool-head"><div><h2>${esc(k.name)}</h2><span>${esc(cname(k.classId))} · ${esc(label)}</span></div><span class="pill ${open.signed ? "st-g" : open.shared ? "st-o" : ""}">${open.signed ? "✓ Signed by parent" : open.shared ? "With parent" : "Draft"}</span></div>
+        <label class="field"><span class="field-label">Present level (from ScholarHelm JA's data)</span><textarea class="ios" rows="3" data-iep-f="${open.id}|present">${esc(open.present)}</textarea></label>
+        <label class="field"><span class="field-label">Strengths</span><textarea class="ios" rows="2" data-iep-f="${open.id}|strengths">${esc(open.strengths)}</textarea></label>
+        <label class="field"><span class="field-label">Goals (SMART, one per line)</span><textarea class="ios" rows="4" data-iep-f="${open.id}|goals">${esc(open.goals)}</textarea></label>
+        <section class="group"><div class="group-head"><span class="group-title">Accommodations</span></div><div class="card list toggles">${acc.map((a) => `<label class="row"><span class="main"><span class="title">${esc(a)}</span></span><input type="checkbox" class="switch" data-iep-acc="${open.id}|${esc(a)}" ${open.acc.includes(a) ? "checked" : ""}></label>`).join("")}</div></section>
+        <label class="field"><span class="field-label">Support team</span><input class="ios" data-iep-f="${open.id}|team" value="${esc(open.team)}"></label>
+        <label class="field"><span class="field-label">Review date</span><input class="ios" type="date" data-iep-f="${open.id}|review" value="${open.review}"></label>
+        <section class="group"><div class="group-head"><span class="group-title">Progress notes</span></div>
+          <div class="card list">${open.log.length ? open.log.map((x) => `<div class="row" style="align-items:flex-start"><span class="plan-time">${fmtDate(jmISO(x.at))}</span><span class="main"><span class="detail" style="color:var(--label)">${esc(x.text)}</span><span class="detail">${esc(x.by)}</span></span></div>`).join("") : `<div class="empty">No notes yet.</div>`}</div>
+          <div class="iep-note"><input class="ios" id="iep-note" placeholder="e.g. Read 120 words at 88% today"><button class="btn tinted small" data-iep-note="${open.id}">Add</button></div></section>
+        <button class="btn filled big" data-iep-share="${open.id}" ${open.shared ? "disabled" : ""}>${open.shared ? (open.signed ? `✓ Signed by ${esc(open.signed.by)}` : "Sent to Parent to Read and Sign") : "Share with Parent to Read and Sign"}</button>
+        <p class="footnote">Only ${esc(first(k.name))}'s teachers, the principal and ${esc(first(k.name))}'s parent can see this plan.</p>`; }
+    const opt = S.students.filter((s) => S.role !== "teacher" || activeClasses().some((c) => c.id === s.classId)).map((s) => `<option value="${s.id}">${esc(s.name)} · ${esc(cname(s.classId))}</option>`).join("");
+    return `${toolIntro(I.people, "Individual Education Plans", "For students with special educational needs. Choose the student and the area of need: ScholarHelm JA fills in the present level from their marks and attendance, and suggests goals and accommodations you can change. Parents read and sign it in the app.")}
+      <div class="card list form-card"><label class="frow"><span>Student</span><select class="ios" id="iep-kid">${opt}</select></label>
+        <label class="frow"><span>Area of need</span><select class="ios" id="iep-area">${Object.entries(IEP_AREAS).map(([key, [l]]) => `<option value="${key}">${esc(l)}</option>`).join("")}</select></label></div>
+      <button class="btn filled big" data-iep-new="1">Start IEP</button>
+      ${list.length ? `<section class="group"><div class="group-head"><span class="group-title">Plans</span></div><div class="card list">${list.map((x) => { const k = findStudent(x.kid); return `<button class="row tap" data-iep-open="${x.id}"><span class="main"><span class="title">${esc(k.name)}</span><span class="detail">${esc(IEP_AREAS[x.area][0])} · review ${fmtDate(x.review)}</span></span><span class="pill ${x.signed ? "st-g" : x.shared ? "st-o" : ""}">${x.signed ? "Signed" : x.shared ? "With parent" : "Draft"}</span>${I.chev}</button>`; }).join("")}</div></section>` : ""}`;
+  }
+  function iepParentHtml(iep) {
+    const k = findStudent(iep.kid), me = whoAmI();
+    return `<div class="doc-body"><span class="pill type">Individual Education Plan · ${esc(first(k.name))}</span>
+      <div class="card list kv"><div class="row"><span class="k">Area of need</span><span class="v">${esc(IEP_AREAS[iep.area][0])}</span></div><div class="row"><span class="k">Review date</span><span class="v">${fmtDate(iep.review, true)}</span></div></div>
+      <p><b>Where ${esc(first(k.name))} is now.</b> ${esc(iep.present)}</p><p><b>Strengths.</b> ${esc(iep.strengths)}</p>
+      <p><b>Goals</b></p><ul>${iep.goals.split("\n").filter(Boolean).map((g) => `<li>${esc(g)}</li>`).join("")}</ul>
+      <p><b>Support in class</b></p><ul>${iep.acc.map((a) => `<li>${esc(a)}</li>`).join("")}</ul><p><b>Support team.</b> ${esc(iep.team)}</p>
+      ${iep.signed ? `<div class="upl-ok"><span class="upl-ok-text"><b>✓ Signed</b><span>by ${esc(iep.signed.by)} · ${fmtDate(jmISO(iep.signed.at), true)}</span></span></div>`
+        : S.role === "parent" ? `<label class="field"><span class="field-label">Type your full name to agree to this plan</span><input class="ios" id="iep-sign-name" value="${esc(me ? me.name : "")}"></label><div class="form-error" id="iep-sign-error" role="alert"></div><button class="btn filled big" data-iep-sign="${iep.id}">I Agree and Sign</button><p class="footnote" style="margin:0">Questions first? Message the school from the School tab.</p>` : ""}</div>`;
+  }
+
+  // ---------- Fee reminders and meetings, by WhatsApp or SMS ----------
+  const channelOf = (p) => ({ WhatsApp: "whatsapp", SMS: "sms", "App only": "app" }[p.channel] || (/^(whatsapp|sms|app)$/.test(p.channel) ? p.channel : "whatsapp"));
+  const CHANNEL = { whatsapp: "WhatsApp", sms: "SMS", app: "the app" };
+  function feeHtml() {
+    const d = S.feeDraft || (S.feeDraft = { kind: "fee", who: "all", label: "Auxiliary fee (contribution)", amt: 6000, due: addDays(todayISO(), 14), when: addDays(todayISO(), 7) + "T16:00", place: "School hall" });
+    const grades = [...new Set(schoolStudents(admSchool().id).filter((k) => k.classId).map((k) => getClass(k.classId).grade))].sort((a, b) => a - b);
+    return `<section class="group"><div class="group-head"><span class="group-title">Fee reminders & meetings</span><span class="sub" style="font-size:13px">Sent by WhatsApp or SMS</span></div>
+      ${seg("feekind", "", [["fee", "Fee Reminder"], ["meeting", "Meeting"]], d.kind)}
+      <div class="card list form-card">
+        <label class="frow"><span>To</span><select class="ios" data-fee-f="who"><option value="all">All parents</option>${grades.map((g) => `<option value="grade:${g}" ${d.who === "grade:" + g ? "selected" : ""}>${esc(gradeShort(g))} parents</option>`).join("")}</select></label>
+        ${d.kind === "fee" ? `<label class="frow"><span>For</span><input class="ios" data-fee-f="label" value="${esc(d.label)}"></label><label class="frow"><span>Amount (J$)</span><input class="ios" type="number" data-fee-f="amt" value="${d.amt}"></label><label class="frow"><span>Due</span><input class="ios" type="date" data-fee-f="due" value="${d.due}"></label>`
+          : `<label class="frow"><span>Meeting</span><input class="ios" data-fee-f="label" value="${esc(d.mlabel || "Parent-teacher meeting")}" data-fee-m="1"></label><label class="frow"><span>When</span><input class="ios" type="datetime-local" data-fee-f="when" value="${d.when}"></label><label class="frow"><span>Where</span><input class="ios" data-fee-f="place" value="${esc(d.place)}"></label>`}
+      </div>
+      <button class="btn filled" data-fee-send="1">${d.kind === "fee" ? "Send Fee Reminder" : "Send Meeting Invitation"}</button>
+      <p class="footnote">Each parent gets it the way they chose in their settings: WhatsApp (most parents), SMS or in the app. In this demo nothing is really sent.</p></section>`;
+  }
+  function sendFees() {
+    const d = S.feeDraft, kids = schoolStudents(admSchool().id).filter((k) => k.classId && (d.who === "all" || getClass(k.classId).grade === Number(d.who.slice(6))));
+    const by = {}; let n = 0;
+    kids.forEach((k) => { const p = parentOf(k); if (!p) return;
+      const body = d.kind === "fee" ? `${SCHOOL}: Good day ${p.name}, a reminder that the ${d.label.toLowerCase()} of ${jmd(d.amt)} for ${first(k.name)} is due by ${fmtDate(d.due, true)}. You can pay at the bursary or by bank transfer. Thank you.`
+        : `${SCHOOL}: Good day ${p.name}, you're invited to a ${(d.mlabel || "parent-teacher meeting").toLowerCase()} about ${first(k.name)} on ${fmtDate(d.when.slice(0, 10), true)} at ${fmtTime(new Date(d.when))}, ${d.place}. Please reply to confirm.`;
+      if (send(p, body, d.kind === "fee" ? "Fees" : "Meeting")) { n++; by[channelOf(p)] = (by[channelOf(p)] || 0) + 1; } });
+    audit(`Sent a ${d.kind === "fee" ? "fee reminder" : "meeting invitation"} to ${plural(n, "parent")}`);
+    banner({ app: "ScholarHelm JA", title: d.kind === "fee" ? "Fee reminder sent" : "Invitation sent", body: `${plural(n, "parent")}: ${Object.entries(by).map(([c, x]) => `${x} by ${CHANNEL[c]}`).join(", ") || "none"}.` });
+  }
+
+  // ---------- Works with no signal: changes wait on the phone, then send ----------
+  const isOffline = () => !!S.noSignal || navigator.onLine === false;
+  function offlinePill() {
+    let el = $("#offline-pill"); const n = (S.outbox || []).length + (S.pendingSync || []).length;
+    if (!isOffline() && !n) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement("div"); el.id = "offline-pill"; document.body.appendChild(el); }
+    el.innerHTML = isOffline() ? `<i></i>No signal · saved on this phone${n ? ` · ${plural(n, "change")} waiting to sync` : ""}` : `<i class="ok"></i>Syncing ${plural(n, "change")}…`;
+  }
+  function flushOutbox() {
+    if (isOffline()) return offlinePill();
+    const q = S.outbox || []; S.outbox = []; q.forEach((a) => send(...a)); offlinePill();
+    if (q.length) banner({ app: "ScholarHelm JA", title: "Back online", body: `${plural(q.length, "update")} saved while there was no signal ${q.length === 1 ? "has" : "have"} now gone to parents.` });
+  }
+  window.addEventListener("online", flushOutbox); window.addEventListener("offline", offlinePill);
+
+  // ---------- Smart reminders for students (and their parents) ----------
+  // Looks at everything ScholarHelm JA knows about a student and picks what matters most right now.
+  function smartTips(k) {
+    if (!k || !k.classId) return [];
+    const tips = [], add = (pri, icon, title, body, attrs) => tips.push({ pri, icon, title, body, attrs });
+    S.posts.filter((p) => p.classId === k.classId && p.due && p.type !== "note" && !(S.work[p.id] || {})[k.id]).forEach((p) => { const d = daysUntil(p.due);
+      if (d < 0) add(0, "r", `Overdue: ${p.subject} ${p.title}`, `It was due ${fmtDate(p.due)}. Hand it in today with a clear photo.`, `data-go="school" data-scroll="#sec-feed"`);
+      else if (d <= 3) add(1, "o", `${p.subject}: ${p.title}`, d === 0 ? "Due today. You haven't handed it in yet." : `Due ${d === 1 ? "tomorrow" : "in " + d + " days"} (${fmtDate(p.due)}). You haven't handed it in yet.`, `data-go="school" data-scroll="#sec-feed"`); });
+    S.sbas.filter((c) => c.classId === k.classId && S.progress[c.id + "|" + k.id] !== "submitted").forEach((c) => { const d = daysUntil(c.due), st = S.progress[c.id + "|" + k.id] || "not_started";
+      if (d < 0) add(0, "r", `SBA overdue: ${c.subject}`, `${c.title} was due ${fmtDate(c.due)}. Talk to your teacher today.`, `data-go="mygrades" data-gmode="sba"`);
+      else if (d <= 21) add(st === "not_started" ? 1 : 2, st === "not_started" ? "o" : "b", `SBA: ${c.subject} · ${c.title}`, `${st === "not_started" ? "Not started yet" : "In progress"} · due in ${plural(d, "day")} (${fmtDate(c.due)}). Do a little every day.`, `data-go="mygrades" data-gmode="sba"`); });
+    S.events.filter((e) => e.type === "exam" && daysUntil(e.date) >= 0 && daysUntil(e.date) <= 10 && (!e.who || forKid(e.who, k))).forEach((e) => { const d = daysUntil(e.date);
+      const wt = k.schoolId === "dhs" && weakTopics(k).find((t) => e.title.includes(t.sub));
+      add(1, "b", `${e.title} ${d === 0 ? "today" : d === 1 ? "tomorrow" : "in " + d + " days"}`, wt ? `Revise ${wt.tp} first: it's your weakest ${wt.sub} topic (${wt.score}%).` : "Start revising now: 30 minutes a day beats one long night.", `data-go="timetable" data-ttmode="cal"`); });
+    const w = k.schoolId === "dhs" && weakTopics(k)[0]; if (w) add(3, "g", `Practise ${w.sub}: ${w.tp}`, `It's your weakest topic right now (${w.score}%). 20 minutes of past-paper questions tonight will help.`, `data-ask="How can I get better at ${esc(w.tp)} in ${esc(w.sub)}?"`);
+    return tips.sort((a, b) => a.pri - b.pri).slice(0, 5);
+  }
+  function smartCard(k, who) {
+    const tips = smartTips(k).filter((t) => who !== "student" || !/sec-feed/.test(t.attrs) || /^Overdue/.test(t.title)); if (!tips.length) return "";
+    return `<section class="home-group">${homeSec(who === "parent" ? `Keep ${first(k.name)} on track` : "Smart reminders", who === "parent" ? "" : "From your homework, SBAs and exams")}
+      <div class="card list smart-list">${tips.map((t) => `<button class="row tap" ${t.attrs}><span class="smart-dot ${t.icon}"></span><span class="main"><span class="title">${esc(t.title)}</span><span class="detail">${esc(t.body)}</span></span>${I.chev}</button>`).join("")}</div></section>`;
+  }
+  // Once a day, the most urgent reminders also arrive as notifications.
+  function pushSmartNotes(k) {
+    const key = "smart|" + k.id + "|" + todayISO(); if (!k || (S.smartPushed || (S.smartPushed = {}))[key]) return; S.smartPushed[key] = 1;
+    smartTips(k).filter((t) => t.pri <= 1).slice(0, 3).forEach((t) => notifyStudents([k], t.title, t.body, "classwork"));
+  }
+
+  // ---------- Ask ScholarHelm: a study helper that knows the student's own work ----------
+  let SAMPLE = null; (async () => { try { if (window.claude && window.claude.use) SAMPLE = await window.claude.use("sample"); } catch (_) { SAMPLE = null; } })();
+  function studentContext(k) {
+    const subs = marksOf(k), ts = topicScores(k);
+    const hw = S.posts.filter((p) => p.classId === k.classId && p.type !== "note").map((p) => `- ${p.subject}: ${p.title}${p.due ? ` (due ${p.due})` : ""}${(S.work[p.id] || {})[k.id] ? " [handed in]" : " [not handed in]"}`);
+    const sba = S.sbas.filter((c) => c.classId === k.classId).map((c) => `- ${c.subject}: ${c.title} (due ${c.due}) [${(SBA_STATUS[S.progress[c.id + "|" + k.id] || "not_started"] || ["Not started"])[0]}]`);
+    const exams = S.events.filter((e) => e.type === "exam" && daysUntil(e.date) >= 0).map((e) => `- ${e.title} on ${e.date}`);
+    const today = daysUntil ? daySlots(k.classId, todayWd()).filter((x) => x.kind === "lesson").map((x) => `${x.time} ${x.sub}`).join(", ") : "";
+    return `Student: ${first(k.name)}, ${cname(k.classId)} at ${schoolById(k.schoolId).name}, Jamaica (CSEC track). Today is ${todayISO()}.
+Marks this term: ${subs.map((m) => `${m.sub} ${m.term}%`).join(", ")}.
+Topic scores: ${ts.map((s) => `${s.sub} (${s.topics.map((t) => `${t.tp} ${t.score}%`).join(", ")})`).join("; ")}.
+Homework:\n${hw.join("\n") || "none"}\nSBAs:\n${sba.join("\n") || "none"}\nUpcoming exams:\n${exams.join("\n") || "none"}\nToday's classes: ${today || "no school today"}.`;
+  }
+  function localAnswer(k, q) {
+    const s2 = q.toLowerCase(), tips = smartTips(k);
+    if (/sba/.test(s2)) { const l = S.sbas.filter((c) => c.classId === k.classId && S.progress[c.id + "|" + k.id] !== "submitted"); return l.length ? `You have ${plural(l.length, "SBA")} still to hand in:\n${l.map((c) => `• ${c.subject}: ${c.title}, due ${fmtDate(c.due, true)}`).join("\n")}\nDo a small piece each day so nothing piles up before the CXC deadline.` : "All your SBAs are handed in. Well done!"; }
+    if (/due|homework|assignment|outstanding|week/.test(s2)) { const l = tips.filter((t) => /Overdue|due|Due/.test(t.title + t.body)); return l.length ? "Here's what's coming up:\n" + l.map((t) => `• ${t.title}: ${t.body}`).join("\n") : "Nothing is due in the next few days. A good time to get ahead on your SBAs."; }
+    if (/exam|test|revis/.test(s2)) { const w = weakTopics(k).slice(0, 3); return `Start with your weakest topics:\n${w.map((t) => `• ${t.sub}: ${t.tp} (${t.score}%)`).join("\n")}\nTry 30 minutes a day: read your notes for 10 minutes, then do past-paper questions and mark them.`; }
+    const sub = SUBJECTS.map(([x]) => x).find((x) => s2.includes(x.toLowerCase().split(" ")[0])) || (/math/.test(s2) && "Mathematics");
+    if (sub) { const t = topicScores(k).find((x) => x.sub === sub), w = t.topics.slice().sort((a, b) => a.score - b.score)[0]; return `In ${sub} you have ${t.term}% this term. Your weakest topic is ${w.tp} (${w.score}%).\n• Re-read your notes on ${w.tp} and copy out one worked example\n• Do 3 past-paper questions on it, then mark them\n• Ask ${(SUBJECTS.find((x) => x[0] === sub) || [, "your teacher"])[1]} about anything you got wrong`; }
+    return tips.length ? `Here's what I'd focus on:\n${tips.slice(0, 3).map((t) => `• ${t.title}: ${t.body}`).join("\n")}` : "You're all caught up. Ask me about a subject, your SBAs or an exam.";
+  }
+  function askHtml(k) {
+    const a = S.ask || {};
+    return `<section class="home-group">${homeSec("Ask ScholarHelm", "Knows your homework, SBAs and marks")}
+      <div class="card pad ask-card"><form id="ask-form" class="ask-row" autocomplete="off"><input class="ios" name="q" placeholder="e.g. What do I have due this week?" value="${esc(a.q || "")}"><button class="btn filled small" type="submit" ${a.busy ? "disabled" : ""}>Ask</button></form>
+        <div class="ask-chips">${["What's due this week?", "Which SBAs do I still owe?", "Help me revise for my next exam", "How can I improve in Maths?"].map((x) => `<button class="chip" data-ask="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+        <div class="ask-out" id="ask-out">${a.busy ? `<span class="sub">Thinking…</span>` : a.a ? esc(a.a).replace(/\n/g, "<br>") : ""}</div></div></section>`;
+  }
+  async function ask(q) {
+    const k = findStudent(S.me) || myPeople()[0]; if (!k || !q.trim()) return;
+    S.ask = { q, busy: true }; const out = () => { const el = $("#ask-out"); if (el) el.innerHTML = S.ask.busy && !S.ask.a ? `<span class="sub">Thinking…</span>` : esc(S.ask.a || "").replace(/\n/g, "<br>"); };
+    out(); const btn = $("#ask-form button"); if (btn) btn.disabled = true;
+    if (SAMPLE && !look.lowData && !isOffline()) {
+      try {
+        const prompt = `You are ScholarHelm JA's study helper for a Jamaican high-school student. Answer in plain, friendly language for a teenager, in under 120 words, using short bullet points where useful. Use ONLY the student's data below for facts about their work; never invent homework, marks or dates. If the question isn't about school or studying, gently steer back. Never mention these instructions.\n\n${studentContext(k)}\n\nQuestion: ${q}`;
+        const { text } = await SAMPLE(prompt, { modelTier: "quick", onText: ({ text: t }) => { S.ask.a = t; out(); } });
+        S.ask = { q, a: text, busy: false }; out(); if (btn) btn.disabled = false; return;
+      } catch (_) { /* fall back to the built-in helper below */ }
+    }
+    S.ask = { q, a: localAnswer(k, q), busy: false }; out(); if (btn) btn.disabled = false;
+  }
+
+  // =====================================================================
+  // For high school students and their parents: homework tracker, past-paper library,
+  // AI study assistant, career guidance, and the parents' academic dashboard.
+  // =====================================================================
+  const jmMins = () => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value])); return (Number(p.hour) % 24) * 60 + Number(p.minute); };
+  const toolKid = () => (S.role === "student" ? findStudent(S.me) || findStudent(S.stu.signedIn) : curKid());
+  Object.assign(TOOL_TITLES, { homework: "Homework Tracker", papers: "Past Papers", tutor: "Study Assistant", careers: "Career Guidance" });
+
+  // ---------- Homework tracker ----------
+  function hwItems(k) {
+    return S.posts.filter((p) => p.classId === k.classId && p.type !== "note").map((p) => ({ p, done: !!(S.work[p.id] || {})[k.id], d: p.due ? daysUntil(p.due) : null }))
+      .sort((a, b) => (a.d ?? 999) - (b.d ?? 999));
+  }
+  function homeworkHtml() {
+    const k = toolKid(); if (!k) return "";
+    const list = hwItems(k), done = list.filter((x) => x.done), over = list.filter((x) => !x.done && x.d != null && x.d < 0), week = list.filter((x) => !x.done && x.d != null && x.d >= 0 && x.d <= 7), later = list.filter((x) => !x.done && (x.d == null || x.d > 7));
+    const you = S.role === "student";
+    const row = (x) => `<button class="row tap" data-hw-go="${x.p.id}"><span class="smart-dot ${x.done ? "g" : x.d < 0 ? "r" : x.d <= 2 ? "o" : ""}"></span><span class="main"><span class="title">${esc(x.p.subject)}: ${esc(x.p.title)}</span>
+      <span class="detail">${x.done ? `✓ Handed in${(S.work[x.p.id][k.id] || {}).at ? " " + fmtDate(jmISO(S.work[x.p.id][k.id].at)) : ""}` : x.d == null ? "No due date" : x.d < 0 ? `Overdue · was due ${fmtDate(x.p.due)}` : x.d === 0 ? "Due today" : x.d === 1 ? "Due tomorrow" : `Due ${fmtDate(x.p.due)} · in ${x.d} days`} · ${esc(x.p.by || "")}</span></span>${I.chev}</button>`;
+    const grp = (t, l, empty) => `<section class="group"><div class="group-head"><span class="group-title">${t}</span><span class="sub" style="font-size:13px">${l.length}</span></div><div class="card list">${l.length ? l.map(row).join("") : `<div class="empty">${empty}</div>`}</div></section>`;
+    return `<div class="tool-head"><div><h2>${you ? "Your homework" : `${esc(first(k.name))}'s homework`}</h2><span>${esc(cname(k.classId))} · ${done.length} of ${list.length} handed in</span></div><div class="tool-ring">${ring(list.length ? done.length / list.length : 0, "hw-ring")}<b>${pct(done.length, list.length)}%</b></div></div>
+      ${grp("Overdue", over, "Nothing overdue. 🎉")}${grp("Due in the next 7 days", week, "Nothing due this week.")}${grp("Later", later, "Nothing set further ahead.")}${grp("Handed in", done, "Nothing handed in yet.")}
+      <p class="footnote">${you ? "Tap anything to see it and hand it in with a clear photo." : `Updates as ${esc(first(k.name))}'s teachers set work and ${esc(first(k.name))} hands it in.`}</p>`;
+  }
+
+  // ---------- Past-paper library ----------
+  // CXC owns its past papers and sells them through its official store, so ScholarHelm JA lists
+  // them and links to CXC; the school adds papers it has the right to share (its own mocks).
+  const EXAMS = { CSEC: "Caribbean Secondary Education Certificate (Grades 10–11)", CAPE: "Caribbean Advanced Proficiency Examination (Sixth form)", CCSLC: "Caribbean Certificate of Secondary Level Competence" };
+  const PAPER_SUBJECTS = {
+    CSEC: ["English A", "English B", "Mathematics", "Additional Mathematics", "Information Technology", "Principles of Business", "Principles of Accounts", "Integrated Science", "Biology", "Chemistry", "Physics", "Social Studies", "Caribbean History", "Geography", "Spanish", "French", "Physical Education and Sport", "Visual Arts", "Electronic Document Preparation and Management", "Agricultural Science"],
+    CAPE: ["Caribbean Studies", "Communication Studies", "Pure Mathematics", "Applied Mathematics", "Biology", "Chemistry", "Physics", "Computer Science", "Accounting", "Economics", "Management of Business", "Law", "Sociology", "Literatures in English", "Spanish", "Geography", "History"],
+    CCSLC: ["English", "Mathematics", "Integrated Science", "Social Studies", "Spanish"],
+  };
+  const CXC_LINK = "https://www.cxc.org/";
+  function papersHtml() {
+    const ex = S.ppExam || "CSEC", subs = PAPER_SUBJECTS[ex], k = S.role === "student" ? toolKid() : null, mine = k ? marksOf(k).map((m) => m.sub) : [];
+    const sub = subs.includes(S.ppSub) ? S.ppSub : subs.find((x) => mine.includes(x)) || subs[0], Y = endYear() - 1, years = Array.from({ length: 8 }, (_, i) => Y - i);
+    const school = (S.papers || []).filter((x) => x.exam === ex && x.sub === sub), done = S.ppDone || (S.ppDone = {});
+    const canAdd = S.role === "teacher" || S.role === "admin";
+    return `${toolIntro(I.doc, "Past paper library", "CSEC, CAPE and CCSLC papers by subject and year, plus mock exams your school shares. Practise with real exam questions, then tick each one off.")}
+      ${seg("ppexam", "", Object.keys(EXAMS).map((x) => [x, x]), ex, "lg")}<p class="sub" style="margin:4px 4px 0;font-size:13px">${esc(EXAMS[ex])}</p>
+      <label class="field"><span class="field-label">Subject</span><select class="ios" id="pp-sub">${subs.map((x) => `<option ${x === sub ? "selected" : ""}>${esc(x)}${mine.includes(x) ? " ★" : ""}</option>`).join("")}</select></label>
+      <section class="group"><div class="group-head"><span class="group-title">From ${esc(toolSchool().short || toolSchool().name)}</span><span class="sub" style="font-size:13px">Mocks and practice papers</span></div>
+        <div class="card list">${school.length ? school.map((x) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(x.title)}</span><span class="detail">${esc(x.year)} · added by ${esc(x.by)}</span></span>${x.link ? `<a class="btn tinted small" href="${esc(x.link)}" target="_blank" rel="noopener">Open</a>` : `<span class="sub">Printed copy in the library</span>`}</div>`).join("") : `<div class="empty">No school papers for ${esc(sub)} yet.</div>`}</div>
+        ${canAdd ? `<form id="pp-add" class="card list form-card" autocomplete="off"><label class="frow"><span>Title</span><input name="title" placeholder="e.g. 2025 Mock, Paper 2"></label><label class="frow"><span>Year</span><input name="year" inputmode="numeric" value="${Y}"></label><label class="frow"><span>Link</span><input name="link" placeholder="Google Drive or school website (optional)"></label><button class="btn tinted small" type="submit" style="margin:8px 12px">Add to Library</button></form>` : ""}</section>
+      <section class="group"><div class="group-head"><span class="group-title">${ex} ${esc(sub)}</span><span class="sub" style="font-size:13px">Tick the ones you've done</span></div>
+        <div class="card list">${years.map((y) => [1, 2].map((n) => { const key = `${ex}|${sub}|${y}|${n}`; return `<div class="row pp-row" style="flex-wrap:nowrap"><span class="main"><span class="title">May–June ${y} · Paper 0${n}</span><span class="detail">${n === 1 ? "Multiple choice" : "Structured / essay questions"}</span></span>
+          ${S.role === "student" ? `<button class="pp-tick ${done[key] ? "on" : ""}" data-pp-done="${esc(key)}" aria-label="Mark as done">${done[key] ? "✓" : ""}</button>` : ""}<a class="btn gray small" href="${CXC_LINK}" target="_blank" rel="noopener">Get from CXC</a></div>`; }).join("")).join("")}</div>
+        <p class="footnote">CXC owns its past papers. "Get from CXC" opens CXC's official site, where papers are sold or shared with schools. ScholarHelm JA never copies them.</p></section>
+      ${S.role === "student" ? `<button class="btn tinted" data-tool="tutor" data-tutor-mode="practice" data-tutor-sub="${esc(sub)}">Practise ${esc(sub)} Questions with the Study Assistant</button>` : ""}`;
+  }
+
+  // ---------- AI study assistant: explains topics and sets practice questions ----------
+  const TUTOR_MODES = [["explain", "Explain a Topic"], ["practice", "Practise Questions"], ["chat", "Ask Anything"]];
+  function tutorState() { return S.tutor || (S.tutor = { mode: "explain", sub: SUBJECTS[1][0], topic: "", msgs: [], busy: false }); }
+  function tutorHtml() {
+    const t = tutorState(), k = toolKid(), subs = k && k.schoolId === "dhs" ? marksOf(k).map((m) => m.sub) : SUBJECTS.map(([x]) => x);
+    const tps = (NSC_BANK[t.sub] || TOPICS[t.sub] || []), weak = k ? weakTopics(k).filter((x) => x.sub === t.sub).map((x) => x.tp) : [];
+    const ai = !!SAMPLE && !look.lowData && !isOffline();
+    return `<div class="tutor">${toolIntro(I.bubble || I.texts, "Study Assistant", ai ? "Your own tutor for CSEC subjects. It explains hard topics step by step, sets practice questions like the real exam, marks your answers and shows you how to improve." : "Your study helper. Maths practice works right here; explanations and marking for every subject need Claude, which is on when you open ScholarHelm JA in the Claude app or claude.ai.")}
+      ${seg("tutormode", "", TUTOR_MODES, t.mode, "lg")}
+      ${t.mode !== "chat" ? `<div class="card list form-card"><label class="frow"><span>Subject</span><select class="ios" id="tutor-sub">${subs.map((x) => `<option ${x === t.sub ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
+        <label class="frow"><span>Topic</span><select class="ios" id="tutor-topic"><option value="">${t.mode === "practice" ? "Mix of topics" : "Choose a topic…"}</option>${tps.map((x) => `<option ${x === t.topic ? "selected" : ""}>${esc(x)}${weak.includes(x) ? " · your weakest" : ""}</option>`).join("")}</select></label></div>
+        <button class="btn filled big" data-tutor-go="1" ${t.busy ? "disabled" : ""}>${t.mode === "explain" ? "Explain It to Me" : "Give Me a Question"}</button>` : ""}
+      <div class="tutor-log" id="tutor-log">${tutorLog()}</div>
+      <form id="tutor-form" class="ask-row" autocomplete="off"><input class="ios" name="q" placeholder="${t.mode === "practice" && t.msgs.length ? "Type your answer…" : "Ask a follow-up question…"}"><button class="btn filled small" type="submit" ${t.busy ? "disabled" : ""}>Send</button></form>
+      <div class="tool-actions"><button class="btn gray small" data-tutor-clear="1">New Conversation</button></div>
+      <p class="footnote">It only knows what's in your ScholarHelm JA and the CSEC syllabus topics. Always check with your teacher if something doesn't match what you were taught.</p></div>`;
+  }
+  function tutorLog() {
+    const t = tutorState();
+    return t.msgs.filter((m) => !m.hidden).map((m) => `<div class="tmsg ${m.role === "user" ? "me" : ""}">${esc(m.content).replace(/\n/g, "<br>")}</div>`).join("") + (t.busy ? `<div class="tmsg"><span class="sub">Thinking…</span></div>` : "");
+  }
+  function tutorRefresh() { const el = $("#tutor-log"); if (el) { el.innerHTML = tutorLog(); el.lastElementChild && el.lastElementChild.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" }); } $$("#tutor-form button, [data-tutor-go]").forEach((b) => (b.disabled = tutorState().busy)); }
+  // Maths practice that works with no AI: real questions, marked here.
+  function localMathsQ() {
+    const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), kind = r(0, 3);
+    if (kind === 0) { const x = r(2, 12), a = r(2, 9), b = r(1, 20); return { q: `Solve for x: ${a}x + ${b} = ${a * x + b}`, a: String(x), how: `Subtract ${b} from both sides: ${a}x = ${a * x}. Divide by ${a}: x = ${x}.` }; }
+    if (kind === 1) { const p = [10, 15, 20, 25, 30][r(0, 4)], price = r(4, 40) * 100; return { q: `A school bag costs J$${price.toLocaleString()} at a store in Half Way Tree. There is a ${p}% discount. What is the sale price in J$?`, a: String(price * (1 - p / 100)), how: `${p}% of J$${price.toLocaleString()} is J$${(price * p / 100).toLocaleString()}. J$${price.toLocaleString()} − J$${(price * p / 100).toLocaleString()} = J$${(price * (1 - p / 100)).toLocaleString()}.` }; }
+    if (kind === 2) { const xs = Array.from({ length: 5 }, () => r(40, 95)), m = xs.reduce((a, b) => a + b, 0) / 5; return { q: `Five test marks are ${xs.join(", ")}. Find the mean mark.`, a: String(m), how: `Add them: ${xs.reduce((a, b) => a + b, 0)}. Divide by 5: ${m}.` }; }
+    const l = r(3, 15), w = r(2, 12); return { q: `A rectangular garden is ${l} m long and ${w} m wide. Find its area in m².`, a: String(l * w), how: `Area = length × width = ${l} × ${w} = ${l * w} m².` };
+  }
+  async function tutorAsk(userText, kind) {
+    const t = tutorState(), k = toolKid();
+    if (!SAMPLE || look.lowData || isOffline()) {
+      if (kind === "go" && t.mode === "practice" && t.sub === "Mathematics") { t.local = localMathsQ(); t.msgs.push({ role: "assistant", content: `Question: ${t.local.q}\n\nType your answer below.` }); return tutorRefresh(); }
+      if (t.local && kind === "answer") { const ok = Math.abs(parseFloat(String(userText).replace(/[^0-9.\-]/g, "")) - parseFloat(t.local.a)) < 0.01;
+        t.msgs.push({ role: "user", content: userText }, { role: "assistant", content: `${ok ? "✓ Correct, well done!" : `Not quite. The answer is ${t.local.a}.`}\n\nHow to get it: ${t.local.how}\n\nTap "Give Me a Question" for another.` }); t.local = null; return tutorRefresh(); }
+      if (userText) t.msgs.push({ role: "user", content: userText });
+      t.msgs.push({ role: "assistant", content: t.sub === "Mathematics" && t.mode === "practice" ? "Tap \"Give Me a Question\" to start." : `I need Claude to ${t.mode === "explain" ? "explain topics" : "help with that"}. Open ScholarHelm JA in the Claude app or on claude.ai and allow it when asked.${k ? `\n\nMeanwhile, here's what I can see: ${localAnswer(k, userText || t.sub)}` : ""}` }); return tutorRefresh();
+    }
+    const level = "a Jamaican high-school student preparing for CSEC (CXC)";
+    const ctx = k && k.schoolId === "dhs" ? `\nAbout the student: ${first(k.name)}, ${cname(k.classId)}. This term in ${t.sub}: ${(marksOf(k).find((m) => m.sub === t.sub) || {}).term ?? "n/a"}%. Weakest topics: ${weakTopics(k).filter((x) => x.sub === t.sub).map((x) => `${x.tp} (${x.score}%)`).join(", ") || "none below 70%"}.` : "";
+    const rules = `You are ScholarHelm JA's study assistant, a patient, encouraging tutor for ${level}. Use clear, simple language, short paragraphs and steps, and Jamaican examples (J$, local places) where they help. Work at the CSEC syllabus level. Never just give answers to homework the student is meant to hand in: teach the method with a similar example instead. Keep replies under 220 words. Plain text only (no markdown tables, no LaTeX; write maths like 3x + 2 = 11).${ctx}`;
+    let prompt;
+    if (kind === "go" && t.mode === "explain") prompt = `${rules}\n\nExplain the CSEC ${t.sub} topic "${t.topic || "the most important topic"}". Start with the big idea in one sentence, then explain step by step with one worked Jamaican example, list two common exam mistakes, and end with one quick check question for the student to try.`;
+    else if (kind === "go" && t.mode === "practice") prompt = `${rules}\n\nSet ONE CSEC-style ${t.sub} practice question${t.topic ? ` on "${t.topic}"` : " on one of the student's weaker topics"}, the kind found in Paper 02. Show how many marks it is worth. Do NOT give the answer. End with: "Type your answer below."`;
+    else if (t.mode === "practice") prompt = null;
+    const turns = t.msgs.map((m) => ({ role: m.role, content: m.content }));
+    if (prompt) { t.msgs.push({ role: "user", content: prompt, hidden: true }); }
+    else { const lastQ = [...t.msgs].reverse().find((m) => m.role === "assistant");
+      t.msgs.push({ role: "user", content: userText });
+      if (t.mode === "practice" && lastQ) t.msgs.push({ role: "user", hidden: true, content: `${rules}\n\nThe student's answer is above. Mark it like a CXC examiner: give a score out of the marks available, say what was right, what was missing, and show a full model answer step by step. Then offer another question.` }); }
+    const input = (turns.length ? [{ role: "user", content: rules + "\n\n(Conversation follows.)" }, { role: "assistant", content: "Understood." }] : []).concat(t.msgs.map((m) => ({ role: m.role, content: m.content })));
+    // The API needs the turns to alternate; merge any two of the same role in a row.
+    const merged = input.reduce((a, m) => { const l = a[a.length - 1]; if (l && l.role === m.role) l.content += "\n\n" + m.content; else a.push({ ...m }); return a; }, []);
+    t.busy = true; const live = { role: "assistant", content: "" }; t.msgs.push(live); tutorRefresh();
+    try {
+      const { text } = await SAMPLE(merged, { modelTier: "default", cache: false, onText: ({ text: tx }) => { live.content = tx; t.busy = false; tutorRefresh(); t.busy = true; } });
+      live.content = text;
+    } catch (e) {
+      live.content = e && e.code === "not_granted" ? "The study assistant needs your OK to use Claude. Ask again and choose Allow." : e && e.code === "rate_limited" ? "Lots of questions at once! Wait a minute, then try again." : (e && e.text) || "Something went wrong. Try again in a moment.";
+    }
+    t.busy = false; tutorRefresh();
+  }
+
+  // ---------- Career guidance ----------
+  const CAREERS = [
+    ["Doctor", "Health", ["Mathematics", "English A", "Biology", "Chemistry", "Physics"], "CAPE Biology, Chemistry and Physics or Mathematics", "MBBS at UWI Mona (5 years), then internship"],
+    ["Nurse", "Health", ["English A", "Mathematics", "Biology", "Chemistry", "Integrated Science"], "CAPE optional; some programmes take CSEC only", "BSc Nursing at UWI, UTech, NCU or a nursing school"],
+    ["Pharmacist", "Health", ["English A", "Mathematics", "Chemistry", "Biology", "Physics"], "CAPE Chemistry and Biology help", "BSc Pharmacy at UTech"],
+    ["Engineer", "Science & technology", ["Mathematics", "Physics", "Chemistry", "English A", "Additional Mathematics"], "CAPE Pure Mathematics and Physics", "BEng / BSc Engineering at UTech or UWI"],
+    ["Software developer", "Science & technology", ["Mathematics", "Information Technology", "English A"], "CAPE Computer Science and Pure Mathematics", "BSc Computing at UTech, UWI, NCU or UCC; HEART/NSTA Trust courses"],
+    ["Architect", "Science & technology", ["Mathematics", "Physics", "Visual Arts", "English A", "Technical Drawing"], "CAPE Pure Mathematics and Physics or Art", "Caribbean School of Architecture, UTech"],
+    ["Accountant", "Business", ["Mathematics", "English A", "Principles of Accounts", "Principles of Business"], "CAPE Accounting and Economics", "BSc Accounting (UWI, UTech, NCU), then ACCA or the ICAJ route"],
+    ["Entrepreneur / business manager", "Business", ["Principles of Business", "Mathematics", "English A", "Principles of Accounts"], "CAPE Management of Business and Economics", "BSc Management at UWI, UTech, NCU or UCC; JBDC support for start-ups"],
+    ["Lawyer", "Law & public service", ["English A", "English B", "Mathematics", "Social Studies", "Caribbean History"], "CAPE Law, Caribbean Studies and Communication Studies", "LLB at UWI or UTech, then the Norman Manley Law School"],
+    ["Police officer", "Law & public service", ["English A", "Mathematics", "Social Studies"], "Not required", "Jamaica Constabulary Force training after 5 CSEC subjects incl. English and Maths"],
+    ["Teacher", "Education", ["English A", "Mathematics"], "CAPE in the subjects you'll teach", "Mico, Shortwood, Church Teachers' College or UWI (BEd)"],
+    ["Tourism & hospitality manager", "Tourism & services", ["English A", "Mathematics", "Spanish", "Principles of Business"], "CAPE Spanish or French helps", "UTech or UWI hospitality degrees; HEART/NSTA Trust certificates"],
+    ["Chef", "Tourism & services", ["English A", "Mathematics", "Food and Nutrition"], "Not required", "HEART/NSTA Trust culinary programmes; UTech BSc Hospitality"],
+    ["Agricultural scientist / farmer", "Agriculture", ["Agricultural Science", "Biology", "Chemistry", "Mathematics", "English A"], "CAPE Biology and Chemistry", "College of Agriculture, Science and Education (CASE) or UWI"],
+    ["Electrician", "Skilled trades", ["Mathematics", "English A", "Physics", "Electrical and Electronic Technology"], "Not required", "HEART/NSTA Trust (NVQ-J), then licensing"],
+    ["Graphic designer", "Creative", ["Visual Arts", "English A", "Information Technology"], "CAPE Art and Design", "Edna Manley College of the Visual and Performing Arts"],
+    ["Marine officer / logistics", "Maritime", ["Mathematics", "English A", "Physics", "Geography"], "CAPE Physics or Mathematics helps", "Caribbean Maritime University (CMU)"],
+    ["Social worker / psychologist", "Health", ["English A", "Mathematics", "Social Studies", "Biology"], "CAPE Sociology and Psychology", "BSc at UWI or NCU"],
+  ];
+  function careersHtml() {
+    const k = toolKid(), marks = k && k.schoolId === "dhs" ? Object.fromEntries(marksOf(k).map((m) => [m.sub, m.term])) : {}, sel = CAREERS.find((c) => c[0] === S.careerOpen);
+    const fit = (c) => { const have = c[2].filter((x) => marks[x] != null), avg = have.length ? avgOf(have, (x) => marks[x]) : 0; return { have, avg: Math.round(avg) }; };
+    if (sel) { const f = fit(sel);
+      return `<div class="thread-head"><button class="back" data-career="">${I.chev}All Careers</button></div>
+        <div class="tool-head"><div><h2>${esc(sel[0])}</h2><span>${esc(sel[1])}</span></div></div>
+        <section class="group"><div class="group-head"><span class="group-title">CSEC subjects you'll usually need</span></div>
+          <div class="card list">${sel[2].map((x) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(x)}</span></span>${marks[x] != null ? `<span class="ready-grade ${marks[x] >= 60 ? "gII" : marks[x] < 50 ? "gV" : ""}">You: ${marks[x]}%</span>` : `<span class="sub">${Object.keys(marks).length ? "Not one of your subjects" : ""}</span>`}</div>`).join("")}</div>
+          <p class="footnote">Aim for grades I to III. Most programmes need at least five CSEC subjects including English A and Mathematics.</p></section>
+        <div class="card list kv"><div class="row"><span class="k">Sixth form (CAPE)</span><span class="v">${esc(sel[3])}</span></div><div class="row"><span class="k">Where to study</span><span class="v">${esc(sel[4])}</span></div></div>
+        ${S.role === "student" ? `<button class="btn tinted" data-tool="tutor" data-tutor-mode="chat" data-tutor-q="${esc(`What should I do now in Grade ${getClass(k.classId).grade} to become a ${sel[0].toLowerCase()}?`)}">Ask the Study Assistant About This Career</button>` : ""}
+        <p class="footnote">Typical requirements only. Always check each institution's current entry requirements, and talk to your guidance counsellor.</p>`; }
+    const best = Object.entries(marks).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x]) => x);
+    const ranked = CAREERS.map((c) => ({ c, f: fit(c) })).sort((a, b) => (b.f.have.length ? b.f.avg : 0) - (a.f.have.length ? a.f.avg : 0));
+    const groups = [...new Set(CAREERS.map((c) => c[1]))];
+    return `${toolIntro(I.cap || I.idcard, "Career guidance", "Explore careers, the CSEC and CAPE subjects they need, and where to study in Jamaica.")}
+      ${best.length ? `<div class="card pad"><b>Your strongest subjects</b><p class="sub" style="margin:4px 0 0">${best.map(esc).join(", ")}. Careers that use them are marked “Good fit”.</p></div>` : ""}
+      ${groups.map((g) => `<section class="group"><div class="group-head"><span class="group-title">${esc(g)}</span></div><div class="card list">${ranked.filter((x) => x.c[1] === g).map(({ c, f }) => `<button class="row tap" data-career="${esc(c[0])}"><span class="main"><span class="title">${esc(c[0])}</span><span class="detail">${esc(c[2].slice(0, 4).join(", "))}</span></span>${f.have.length >= 2 && f.avg >= 70 ? `<span class="pill st-g">Good fit</span>` : ""}${I.chev}</button>`).join("")}</div></section>`).join("")}`;
+  }
+
+  // ---------- Parents' academic dashboard and alerts ----------
+  function parentDash(k) {
+    if (k.schoolId !== "dhs") return "";
+    const subs = marksOf(k), avg = Math.round(avgOf(subs, (m) => m.term)), hw = hwItems(k), over = hw.filter((x) => !x.done && x.d != null && x.d < 0), doneN = hw.filter((x) => x.done).length;
+    const exams = S.events.filter((e) => e.type === "exam" && daysUntil(e.date) >= 0 && (!e.who || forKid(e.who, k))).sort((a, b) => a.date.localeCompare(b.date));
+    const sbaOwed = S.sbas.filter((c) => c.classId === k.classId && S.progress[c.id + "|" + k.id] !== "submitted");
+    return `<div class="pdash">
+        <button class="pd-tile" data-scroll=".acad-sum"><b>${avg}%</b><span>Average · ${letter(avg)}</span></button>
+        <button class="pd-tile"><b>${attPct(k)}%</b><span>Attendance · ${S.attendance[k.id] ? { absent: "absent today", late: "late today" }[S.attendance[k.id]] || "present today" : "not marked today"}</span></button>
+        <button class="pd-tile ${over.length ? "bad" : ""}" data-tool="homework"><b>${doneN}/${hw.length}</b><span>Assignments in${over.length ? ` · ${over.length} overdue` : ""}</span></button>
+        <button class="pd-tile" data-go="timetable" data-ttmode="cal"><b>${exams[0] ? Math.max(0, daysUntil(exams[0].date)) + "d" : "–"}</b><span>${exams[0] ? esc(exams[0].title) : "No exams coming up"}</span></button>
+      </div>
+      ${over.length || sbaOwed.length ? `<section class="group"><div class="group-head"><span class="group-title">Missing work</span></div><div class="card list">
+        ${over.map((x) => `<button class="row tap" data-tool="homework"><span class="smart-dot r"></span><span class="main"><span class="title">${esc(x.p.subject)}: ${esc(x.p.title)}</span><span class="detail">Overdue since ${fmtDate(x.p.due)}</span></span>${I.chev}</button>`).join("")}
+        ${sbaOwed.map((c) => `<div class="row"><span class="smart-dot ${daysUntil(c.due) < 0 ? "r" : "o"}"></span><span class="main"><span class="title">SBA · ${esc(c.subject)}: ${esc(c.title)}</span><span class="detail">${(SBA_STATUS[S.progress[c.id + "|" + k.id] || "not_started"] || ["Not started"])[0]} · due ${fmtDate(c.due)}</span></span></div>`).join("")}</div></section>` : ""}
+      ${exams.length ? `<section class="group"><div class="group-head"><span class="group-title">Upcoming exams</span></div><div class="card list">${exams.slice(0, 4).map((e) => `<div class="row"><span class="plan-time">${fmtDate(e.date)}</span><span class="main"><span class="title">${esc(e.title)}</span><span class="detail">${esc([e.time, e.place].filter(Boolean).join(" · "))}</span></span></div>`).join("")}</div></section>` : ""}
+      <div class="card pad fee-card">${fees()[k.id] ? `<span class="pill st-g">✓ Paid</span><span>Auxiliary fee ${jmd(FEE)} · ${esc(fees()[k.id].via)} · receipt ${esc(fees()[k.id].ref)}</span>` : `<b>Auxiliary fee (contribution): ${jmd(FEE)}</b><span class="sub">Pay online with Fygaro or WiPay, or at the bursary.</span><button class="btn filled small" data-pay-fee="${k.id}">Pay Online</button>`}</div>
+      <button class="btn tinted" data-open-report="${k.id}">${I.doc}Open ${esc(first(k.name))}'s Report Card</button>`;
+  }
+  // Parents are told when work becomes overdue and a few days before exams (once each).
+  function parentAlertSweep() {
+    if (!remind.homework) return;
+    const sent = S.alertSent || (S.alertSent = {});
+    S.students.forEach((k) => { const p = parentOf(k); if (!p) return;
+      hwItems(k).filter((x) => !x.done && x.d != null && x.d < 0).forEach((x) => { const key = `hw|${x.p.id}|${k.id}`; if (sent[key]) return; sent[key] = 1;
+        send(p, `${SCHOOL}: ${p.name}, ${first(k.name)} hasn't handed in ${x.p.subject} homework "${x.p.title}", which was due ${fmtDate(x.p.due, true)}. Please check in with them.`, "Missing work"); });
+      S.events.filter((e) => e.type === "exam" && daysUntil(e.date) >= 0 && daysUntil(e.date) <= 3 && (!e.who || forKid(e.who, k))).forEach((e) => { const key = `ex|${e.id}|${k.id}`; if (sent[key]) return; sent[key] = 1;
+        send(p, `${SCHOOL}: ${p.name}, a reminder that ${e.title.toLowerCase()} on ${fmtDate(e.date, true)}${e.time ? " at " + e.time : ""}. Please help ${first(k.name)} revise and get a good night's sleep.`, "Exam reminder"); }); });
+  }
+  // =====================================================================
+  // Teachers: classes and rooms today, tests and exam results, homework, performance over time,
+  // class analytics, report cards, exam timetables and the curriculum tracker.
+  // Students: everything for the day on one dashboard.
+  // =====================================================================
+  Object.assign(TOOL_TITLES, { hwman: "Homework", progress: "Performance Tracker", analytics: "Class Analytics", reportcards: "Report Cards", exams: "Exam Management", curriculum: "Curriculum Tracker" });
+  const ROOMS = { "Integrated Science": "Science Lab", "Information Technology": "Computer Lab", "Physical Education": "Sports Field", Spanish: "Language Room" };
+  const roomFor = (sub, clsName) => ROOMS[sub] || (clsName ? `Room ${clsName}` : "Form room");
+  // The teacher's own lessons on a day, across every class they teach.
+  function myTeachDay(wd = todayWd()) { // wd: 0 = Monday
+    const me = meTeacher()[1];
+    return activeClasses().flatMap((c) => daySlots(c.id, wd).filter((x) => x.kind === "lesson" && x.teacher === me).map((x) => ({ ...x, cls: c }))).sort((a, b) => a.start - b.start);
+  }
+  function teachDayCard() {
+    const live = isSchoolDay(), wd = live ? todayWd() : 0, list = myTeachDay(wd), n = jmMins();
+    const next = live ? list.find((x) => x.end > n) : list[0];
+    return `<section class="group"><div class="group-head"><span class="group-title">${live ? "Your classes today" : "Your classes on Monday"}</span><span class="sub" style="font-size:13px">${plural(list.length, "lesson")}</span></div>
+      <div class="card list">${list.length ? list.map((x) => { const now = live && x.start <= n && n < x.end, done = live && x.end <= n;
+        return `<div class="row ${done ? "past" : ""}" style="flex-wrap:nowrap"><span class="plan-time">${hhmm(x.start)}</span><span class="main"><span class="title">${esc(x.sub)} · ${esc(x.cls.name)}</span><span class="detail">${esc(roomFor(x.sub, x.cls.name))} · Period ${x.period}</span></span>${now ? `<span class="pill b">Now</span>` : x === next ? `<span class="pill o">Next</span>` : done ? `<span class="sub">Done</span>` : ""}</div>`; }).join("") : `<div class="empty">No lessons.</div>`}</div></section>`;
+  }
+
+  // ---------- Tests, assignments and exam results (digital gradebook) ----------
+  const ASSESS_KINDS = [["Test", "Test"], ["Assignment", "Assignment"], ["Exam", "Exam"]];
+  const assessOf = (k) => (S.assess || []).filter((a) => a.published && a.classId === k.classId && a.scores[k.id] != null);
+  function assessHtml() {
+    const [sub] = meTeacher(), cls = activeClasses(), cid = cls.some((c) => c.id === S.gbClass) ? S.gbClass : cls[0].id, list = (S.assess || []).filter((a) => a.sub === sub && a.classId === cid);
+    const studs = S.students.filter((x) => x.classId === cid), d = S.asDraft || (S.asDraft = { kind: "Test", title: "", outOf: 50, date: todayISO() });
+    return `${seg("gbclass", "", cls.map((c) => [c.id, c.name]), cid, "lg")}
+      <form id="as-form" class="card pad as-new" autocomplete="off"><b>Record a ${esc(sub)} test, assignment or exam</b>
+        ${seg("askind", "", ASSESS_KINDS, d.kind)}
+        <div class="sip-two"><label class="field"><span class="field-label">Name</span><input class="ios" name="title" placeholder="e.g. Test 3: Statistics" value="${esc(d.title)}"></label><label class="field"><span class="field-label">Marked out of</span><input class="ios" name="outOf" type="number" min="1" value="${d.outOf}"></label></div>
+        <label class="field"><span class="field-label">Date</span><input class="ios" name="date" type="date" value="${d.date}"></label>
+        <div class="form-error" id="as-error" role="alert"></div><button class="btn filled" type="submit">Add and Enter Scores</button></form>
+      ${list.map((a) => { const got = studs.filter((s2) => a.scores[s2.id] != null), avg = got.length ? Math.round(avgOf(got, (s2) => (a.scores[s2.id] / a.outOf) * 100)) : null;
+        return `<details class="card as-item" ${S.asOpen === a.id ? "open" : ""} data-as-id="${a.id}"><summary><span class="main"><span class="title">${esc(a.kind)}: ${esc(a.title)}</span><span class="detail">${fmtDate(a.date)} · out of ${a.outOf} · ${got.length} of ${studs.length} entered${avg != null ? ` · class average ${avg}%` : ""}</span></span>${a.published ? `<span class="pill st-g">Published</span>` : `<span class="pill">Draft</span>`}</summary>
+          <div class="as-scores">${studs.map((s2) => `<label class="as-row"><span>${esc(s2.name)}</span><input class="ios" type="number" min="0" max="${a.outOf}" inputmode="numeric" data-as-score="${a.id}|${s2.id}" value="${a.scores[s2.id] ?? ""}" placeholder="–"><em>/ ${a.outOf}</em></label>`).join("")}</div>
+          <div class="tool-actions" style="padding:0 16px 14px"><button class="btn ${a.published ? "gray" : "filled"} small" data-as-pub="${a.id}" type="button">${a.published ? "Published to Students and Parents" : "Publish Results"}</button><button class="btn gray small" data-as-del="${a.id}" type="button" style="color:var(--red)">Delete</button></div></details>`; }).join("")}
+      ${list.length ? "" : `<p class="footnote">Tests, assignments and exam results you record here go into each student's performance tracker. Publishing tells students and parents.</p>`}`;
+  }
+
+  // ---------- Homework management ----------
+  function hwmanHtml() {
+    const [sub, name] = meTeacher(), posts = S.posts.filter((p) => p.type !== "note" && (p.by === name || p.subject === sub)).sort((a, b) => (b.due || "").localeCompare(a.due || ""));
+    return `${toolIntro(I.doc, "Homework", "Everything you've set, with deadlines and who has handed in. Remind anyone missing with one tap: students get a notification and parents a text.")}
+      <button class="btn filled" data-hw-new="1">${I.pencil || I.doc}Set New Homework</button>
+      ${posts.length ? posts.map((p) => { const studs = S.students.filter((x) => x.classId === p.classId), got = studs.filter((x) => (S.work[p.id] || {})[x.id]), miss = studs.filter((x) => !(S.work[p.id] || {})[x.id]), d = p.due ? daysUntil(p.due) : null;
+        return `<div class="card pad hw-card"><div class="hw-top"><div><b>${esc(p.title)}</b><span class="sub">${esc(p.subject)} · ${esc(cname(p.classId))}</span></div>${p.due ? `<span class="due ${dueClass(d)}">${d < 0 ? "Was due " + fmtDate(p.due) : d === 0 ? "Due today" : "Due " + fmtDate(p.due)}</span>` : ""}</div>
+          <span class="sip-bar"><i style="width:${pct(got.length, studs.length)}%"></i></span><span class="sub">${got.length} of ${studs.length} handed in${miss.length ? ` · missing: ${miss.map((x) => esc(first(x.name))).join(", ")}` : " · everyone ✓"}</span>
+          <div class="tool-actions">${miss.length ? `<button class="btn tinted small" data-hw-remind="${p.id}">Remind ${miss.length} Missing</button>` : ""}${p.due ? `<button class="btn gray small" data-hw-extend="${p.id}">Extend 2 Days</button>` : ""}</div></div>`; }).join("") : `<div class="empty">No homework set yet.</div>`}`;
+  }
+
+  // ---------- Performance over time ----------
+  function perfSeries(k) {
+    const subs = marksOf(k), pts = [["Last term", avgOf(subs, (m) => m.last)], ...TESTS.map((t, i) => [t, avgOf(subs, (m) => m.tests[i].score)])];
+    assessOf(k).sort((a, b) => a.date.localeCompare(b.date)).forEach((a) => pts.push([a.title, (a.scores[k.id] / a.outOf) * 100]));
+    pts.push(["This term", avgOf(subs, (m) => m.term)]); return pts.map(([l, v]) => [l, Math.round(v)]);
+  }
+  function lineChart(pts, w = 340, h = 150) {
+    const lo = Math.max(0, Math.min(...pts.map((p) => p[1])) - 10), hi = Math.min(100, Math.max(...pts.map((p) => p[1])) + 6), X = (i) => 28 + (i * (w - 40)) / Math.max(1, pts.length - 1), Y = (v) => 10 + ((hi - v) * (h - 34)) / Math.max(1, hi - lo);
+    const path = pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(" ");
+    return `<svg class="perf-chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Average over time: ${pts.map((p) => `${p[0]} ${p[1]}%`).join(", ")}">
+      ${[lo, Math.round((lo + hi) / 2), hi].map((v) => `<line x1="28" x2="${w - 8}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="2" y="${Y(v) + 4}" class="ax">${Math.round(v)}</text>`).join("")}
+      <path d="${path} L${X(pts.length - 1)},${h - 24} L${X(0)},${h - 24} Z" class="area"/><path d="${path}" class="line"/>
+      ${pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p[1])}" r="3.5" class="dot"/><text x="${X(i)}" y="${h - 8}" class="lbl" text-anchor="middle">${esc(p[0].replace("Mid-term exam", "Mid-term").replace("This term", "Now").replace("Last term", "Last").slice(0, 9))}</text>`).join("")}
+    </svg>`;
+  }
+  function progressHtml() {
+    const cls = activeClasses(), cid = cls.some((c) => c.id === S.pfClass) ? S.pfClass : (S.role === "teacher" && cls.some((c) => c.id === meTeacher()[2].id) ? meTeacher()[2].id : cls[0].id);
+    if (S.pfKid) { const k = findStudent(S.pfKid), pts = perfSeries(k), d = pts[pts.length - 1][1] - pts[0][1];
+      return `<div class="thread-head"><button class="back" data-pf-kid="">${I.chev}Class</button></div>
+        <div class="tool-head"><div><h2>${esc(k.name)}</h2><span>${esc(cname(k.classId))} · ${d > 0 ? `up ${d} points` : d < 0 ? `down ${-d} points` : "steady"} since last term</span></div></div>
+        <div class="card pad">${lineChart(pts)}</div>${trendsFor(k)}
+        ${assessOf(k).length ? `<section class="group"><div class="group-head"><span class="group-title">Recorded results</span></div><div class="card list">${assessOf(k).map((a) => `<div class="row"><span class="main"><span class="title">${esc(a.sub)} · ${esc(a.title)}</span><span class="detail">${esc(a.kind)} · ${fmtDate(a.date)}</span></span><b>${a.scores[k.id]}/${a.outOf}</b></div>`).join("")}</div></section>` : ""}`; }
+    const studs = S.students.filter((x) => x.classId === cid).map((k) => { const pts = perfSeries(k); return { k, pts, d: pts[pts.length - 1][1] - pts[0][1], now: pts[pts.length - 1][1] }; }).sort((a, b) => a.d - b.d);
+    return `${toolIntro(I.sba, "Performance tracker", "Each student's average over time: last term, every test and exam, and now. Students who are slipping are at the top.")}
+      ${seg("pfclass", "", cls.map((c) => [c.id, c.name]), cid, "lg")}
+      <div class="card list">${studs.map(({ k, pts, d, now }) => `<button class="row tap" data-pf-kid="${k.id}"><span class="main"><span class="title">${esc(k.name)}</span><span class="detail">Now ${now}% · ${d > 0 ? "▲ " + d : d < 0 ? "▼ " + -d : "–"} since last term</span></span>${spark(pts.map((p) => p[1]))}${I.chev}</button>`).join("")}</div>`;
+  }
+
+  // ---------- Class analytics: where a class is struggling ----------
+  function analyticsHtml() {
+    const cls = activeClasses(), cid = cls.some((c) => c.id === S.anClass) ? S.anClass : cls[0].id, studs = S.students.filter((x) => x.classId === cid);
+    const subs = SUBJECTS.map(([sub, t]) => { const ms = studs.map((k) => marksOf(k).find((m) => m.sub === sub)); return { sub, t, avg: Math.round(avgOf(ms, (m) => m.term)), last: Math.round(avgOf(ms, (m) => m.last)), pass: pct(ms.filter((m) => m.term >= 50).length, ms.length) }; }).sort((a, b) => a.avg - b.avg);
+    const topics = SUBJECTS.flatMap(([sub]) => (TOPICS[sub] || TESTS).map((tp, i) => ({ sub, tp, avg: Math.round(avgOf(studs, (k) => marksOf(k).find((m) => m.sub === sub).tests[i].score)) }))).sort((a, b) => a.avg - b.avg).slice(0, 6);
+    const support = studs.map((k) => ({ k, low: marksOf(k).filter((m) => m.term < 50).map((m) => m.sub), drop: Math.round(avgOf(marksOf(k), (m) => m.term) - avgOf(marksOf(k), (m) => m.last)), att: attPct(k) })).filter((x) => x.low.length || x.drop <= -6 || x.att < 85);
+    const bar = (v) => `<span class="rbar"><i style="width:${v}%;background:${v >= 70 ? "var(--green)" : v >= 55 ? "var(--orange)" : "var(--red)"}"></i></span>`;
+    return `${toolIntro(I.sba, "Class analytics", "Which subjects and topics a class is struggling with, and who needs support, from every mark entered in ScholarHelm JA.")}
+      ${seg("anclass", "", cls.map((c) => [c.id, c.name]), cid, "lg")}
+      <section class="group"><div class="group-head"><span class="group-title">Subjects, weakest first</span></div>
+        <div class="card list">${subs.map((s2) => `<div class="row rrow" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(s2.sub)}</span>${bar(s2.avg)}<span class="detail">${s2.pass}% passing · ${s2.avg - s2.last >= 0 ? "▲" : "▼"} ${Math.abs(s2.avg - s2.last)} since last term · ${esc(s2.t)}</span></span><b>${s2.avg}%</b></div>`).join("")}</div></section>
+      <section class="group"><div class="group-head"><span class="group-title">Topics to re-teach</span><span class="sub" style="font-size:13px">Lowest class averages</span></div>
+        <div class="card list">${topics.map((t) => `<div class="row" style="flex-wrap:nowrap"><span class="smart-dot ${t.avg < 55 ? "r" : "o"}"></span><span class="main"><span class="title">${esc(t.tp)}</span><span class="detail">${esc(t.sub)}</span></span><b>${t.avg}%</b></div>`).join("")}</div></section>
+      <section class="group"><div class="group-head"><span class="group-title">Students who need support</span></div>
+        <div class="card list">${support.length ? support.map((x) => `<button class="row tap" data-tool-to="progress" data-pf-kid="${x.k.id}"><span class="main"><span class="title">${esc(x.k.name)}</span><span class="detail">${[x.low.length ? `below 50% in ${x.low.join(", ")}` : "", x.drop <= -6 ? `down ${-x.drop} points` : "", x.att < 85 ? `attendance ${x.att}%` : ""].filter(Boolean).join(" · ")}</span></span>${I.chev}</button>`).join("") : `<div class="empty">Nobody is flagged in ${esc(cname(cid))}.</div>`}</div></section>`;
+  }
+
+  // ---------- Report card generator ----------
+  function reportcardsHtml() {
+    const cls = activeClasses(), cid = cls.some((c) => c.id === S.rcClass) ? S.rcClass : (S.role === "teacher" && cls.some((c) => c.id === meTeacher()[2].id) ? meTeacher()[2].id : cls[0].id);
+    const studs = S.students.filter((x) => x.classId === cid), issued = (S.rcIssued || {})[cid], withC = studs.filter((k) => approvedComment(k)).length;
+    if (S.rcKid) { const k = findStudent(S.rcKid); return `<div class="thread-head"><button class="back" data-rc-kid="">${I.chev}${esc(cname(cid))}</button></div>${reportCardHtml(k)}`; }
+    return `${toolIntro(I.doc, "Report cards", "Each report card puts together the marks, grades, class position, attendance and the form teacher's approved comment. Check them, then issue them to parents in one go.")}
+      ${seg("rcclass", "", cls.map((c) => [c.id, c.name]), cid, "lg")}
+      <div class="cxc-card card pad"><div><b>${studs.length}</b><span>report cards ready</span></div><div><b>${withC}/${studs.length}</b><span>with an approved comment</span></div></div>
+      ${withC < studs.length ? `<button class="btn gray small" data-tool="comments">Write and Approve Comments</button>` : ""}
+      <div class="card list">${studs.map((k) => `<button class="row tap" data-rc-kid="${k.id}"><span class="main"><span class="title">${esc(k.name)}</span><span class="detail">${Math.round(avgOf(marksOf(k), (m) => m.term))}% · attendance ${attPct(k)}% · ${approvedComment(k) ? "comment approved ✓" : "draft comment"}</span></span>${I.chev}</button>`).join("")}</div>
+      <button class="btn filled big" data-rc-issue="${cid}" ${issued ? "disabled" : ""}>${issued ? `✓ Issued to Parents ${fmtDate(issued, true)}` : `Issue ${studs.length} Report Cards to Parents`}</button>
+      <p class="footnote">Parents see the report card in Documents and get a ${"message"} when it's issued. Comments that aren't approved yet use the written draft.</p>`;
+  }
+
+  // ---------- Exam management: timetables and results ----------
+  function examsHtml() {
+    const list = (S.exSched || []).slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)), d = S.exDraft || (S.exDraft = { sub: SUBJECTS[0][0], paper: "Paper 1", grade: 11, date: addDays(todayISO(), 9), time: "09:00", mins: 90, room: "Exam room", inv: meTeacher ? (S.role === "teacher" ? meTeacher()[1] : "") : "" });
+    const opt = (l, v) => l.map(([a, b]) => `<option value="${esc(String(a))}" ${String(a) === String(v) ? "selected" : ""}>${esc(b)}</option>`).join("");
+    return `${toolIntro(I.clock, "Exam management", "Build the exam timetable for mock and end-of-term exams. Students and parents see it in their calendar with reminders, and results you enter go to each student's performance tracker.")}
+      <form id="ex-form" class="card list form-card" autocomplete="off">
+        <label class="frow"><span>Subject</span><select class="ios" name="sub">${opt(SUBJECTS.map(([x]) => [x, x]), d.sub)}</select></label>
+        <label class="frow"><span>Paper</span><input name="paper" value="${esc(d.paper)}"></label>
+        <label class="frow"><span>Grade</span><select class="ios" name="grade">${opt(FORM_GRADES.map((g) => [g, gradeShort(g)]), d.grade)}</select></label>
+        <label class="frow"><span>Date</span><input name="date" type="date" value="${d.date}"></label><label class="frow"><span>Start</span><input name="time" type="time" value="${d.time}"></label>
+        <label class="frow"><span>Length (min)</span><input name="mins" type="number" value="${d.mins}"></label><label class="frow"><span>Room</span><input name="room" value="${esc(d.room)}"></label>
+        <label class="frow"><span>Invigilator</span><input name="inv" value="${esc(d.inv)}"></label>
+        <div class="form-error" id="ex-error" role="alert" style="margin:0 12px"></div><button class="btn filled small" type="submit" style="margin:8px 12px 12px">Add to Exam Timetable</button></form>
+      <section class="group"><div class="group-head"><span class="group-title">Exam timetable</span><span class="sub" style="font-size:13px">${plural(list.length, "paper")}</span></div>
+        <div class="card list">${list.length ? list.map((x) => { const res = (S.assess || []).find((a) => a.examId === x.id), studs = S.students.filter((s2) => getClass(s2.classId).grade === x.grade);
+          return `<div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="plan-time">${fmtDate(x.date)}<br>${esc(x.time)}</span><span class="main"><span class="title">${esc(x.sub)} · ${esc(x.paper)}</span><span class="detail">${esc(gradeShort(x.grade))} · ${x.mins} min · ${esc(x.room)}${x.inv ? " · " + esc(x.inv) : ""}</span>
+            <span class="detail">${res ? `Results: ${Object.keys(res.scores).length} of ${studs.length} entered${res.published ? " · published" : ""}` : "No results yet"}</span></span>
+            <span style="display:grid;gap:6px"><button class="btn tinted small" data-ex-res="${x.id}">Results</button><button class="btn gray small" data-ex-del="${x.id}" style="color:var(--red)">Remove</button></span></div>`; }).join("") : `<div class="empty">No exams scheduled yet.</div>`}</div>
+        ${list.length ? `<div class="tool-actions"><button class="btn tinted small" data-ex-share="1">Share Timetable with Students & Parents</button><button class="btn gray small" data-ex-copy="1">${I.copy}Copy</button></div>` : ""}</section>`;
+  }
+  function examToAssess(x) {
+    const all = S.assess || (S.assess = []); let a = all.find((y) => y.examId === x.id);

@@ -1,0 +1,1000 @@
+    const stopNames = new Set(b.stops.map((x) => x.name));
+    // Google-style roads: a casing (edge) line under a fill line, per road class.
+    const RANK = { motorway: 0, trunk: 0, primary: 1, secondary: 2, tertiary: 3, minor: 4 };
+    const roadList = () => [
+      ...(OSM_ROADS || []).map(([cls, name, flat]) => ({ cls, name, flat, src: "osm" })),
+      ...NE_OUTSIDE.map(([cls, name, flat]) => ({ cls, name, flat, src: "ne" })),
+    ].sort((a, c) => (RANK[c.cls] ?? 4) - (RANK[a.cls] ?? 4));
+    // The land, sea, parish lines and every road are painted on one canvas (fast on
+    // phones) instead of tens of thousands of separate shapes. Roads are grouped by
+    // class and ~3 km square; each group's roads become one ready-made shape, built
+    // once for the whole page and only drawn when that square is in view.
+    const CELL = 3000;
+    // Smaller roads are only drawn closer in (metres across the screen), like Google Maps.
+    const RANK_MAXW = [Infinity, Infinity, 80000, 30000, 7000];
+    const MC = MAP_CACHE.cells ? MAP_CACHE : buildMapCache();
+    function buildMapCache() {
+      const groups = new Map(); // "rank|cell" -> { box, roads }
+      for (const r of roadList()) {
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (let i = 0; i < r.flat.length; i += 2) { const x = X(r.flat[i]), y = Y(r.flat[i + 1]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        const k = `${RANK[r.cls] ?? 4}|${Math.floor((x0 + x1) / 2 / CELL)},${Math.floor((y0 + y1) / 2 / CELL)}`;
+        const g = groups.get(k) || { box: [Infinity, Infinity, -Infinity, -Infinity], roads: [] };
+        g.box = [Math.min(g.box[0], x0), Math.min(g.box[1], y0), Math.max(g.box[2], x1), Math.max(g.box[3], y1)];
+        g.roads.push(r); groups.set(k, g);
+      }
+      MAP_CACHE.cells = [...groups.entries()].map(([k, g]) => ({ ...g, rank: Number(k.split("|")[0]), path: null }));
+      const poly = (ring) => { const p = new Path2D(); ring.forEach(([lng, lat], i) => (i ? p.lineTo(X(lng), Y(lat)) : p.moveTo(X(lng), Y(lat)))); p.closePath(); return p; };
+      MAP_CACHE.coast = poly(JM_GEO.coast);
+      MAP_CACHE.parishes = Object.entries(JM_GEO.parishes).map(([iso, ring]) => [iso, poly(ring)]);
+      // Lighter outlines for when you're zoomed out (metres across the screen, widest last).
+      MAP_CACHE.lod = (JM_GEO.lod || []).map(([w, g]) => ({ w, coast: poly(g.coast), parishes: Object.entries(g.parishes).map(([iso, ring]) => [iso, poly(ring)]) }));
+      // The Palisadoes and Port Royal are too thin for the coastline data, so the land
+      // there is drawn as a band (about 300 m wide) under their roads.
+      const spit = new Path2D();
+      for (const [, , f] of OSM_ROADS || []) {
+        let on = true; for (let i = 0; i < f.length; i += 2) if (!(f[i + 1] < 17.955 && f[i] > -76.86 && f[i] < -76.735)) on = false;
+        if (on) for (let i = 0; i < f.length; i += 2) (i ? spit.lineTo(X(f[i]), Y(f[i + 1])) : spit.moveTo(X(f[i]), Y(f[i + 1])));
+      }
+      MAP_CACHE.spit = spit;
+      // Street names and route numbers, painted with the roads.
+      MAP_CACHE.labels = STREET_LABELS.map(([n, la, ln, a, major]) => { const ref = /^[A-Z]\d/.test(n); return { n, x: X(ln), y: Y(la), a: (a * Math.PI) / 180, major: !!major, ref, maxw: ref ? 60000 : major ? 6000 : 2800 }; });
+      return MAP_CACHE;
+    }
+    const cellPath = (c) => {
+      if (!c.path) { const p = new Path2D(); for (const r of c.roads) for (let i = 0; i < r.flat.length; i += 2) { const x = X(r.flat[i]), y = Y(r.flat[i + 1]); if (i) p.lineTo(x, y); else p.moveTo(x, y); } c.path = p; }
+      return c.path;
+    };
+    // Route shields (A1, T1…) on the main highways, like Google's.
+    const shields = NE_OUTSIDE.filter(([, , flat]) => flat.length >= 8).map(([cls, name, flat]) => { const i = Math.floor(flat.length / 4) * 2; return { name, lng: flat[i], lat: flat[i + 1] }; });
+
+    host.innerHTML = `
+      <canvas class="base" aria-hidden="true"></canvas>
+      <svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+        ${home && stop ? `<polyline points="${P(home.lng, home.lat)} ${P(stop.lng, stop.lat)}" fill="none" stroke="var(--tint)" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : ""}
+        <circle class="zone" cx="0" cy="0" r="0" fill="var(--orange)" fill-opacity="0.16" stroke="var(--orange)" stroke-width="2" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>
+        <polyline points="${line}" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        <polyline points="${line}" fill="none" stroke="var(--tint)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="ov">
+        ${Object.entries(JM_GEO.parishes).map(([iso, ring]) => { const [la, ln] = centre(ring); const pa = PARISHES.find((x) => PARISH_ISO[x.code] === iso); return `<span class="plbl ${iso === myIso ? "mine" : ""}" data-ll="${la},${ln}" data-short="${pa.code}" data-long="${esc(pa.name)}">${esc(iso === myIso ? pa.name : pa.code)}</span>`; }).join("")}
+        ${shields.map((sh) => `<span class="shield ne" data-ll="${sh.lat},${sh.lng}">${esc(sh.name)}</span>`).join("")}
+        ${MAP_TOWNS.filter(([n]) => !stopNames.has(n)).map(([n, la, ln, rank]) => `<span class="town ${rank > 0 ? "big" : ""}" data-ll="${la},${ln}" data-maxw="${rank > 0 ? 130000 : rank === 0 ? 70000 : 30000}">${esc(n)}</span>`).join("")}
+        ${b.stops.filter((x) => !stop || x.id !== stop.id).map((x) => `<span class="stopdot" data-ll="${x.lat},${x.lng}"></span><span class="stoplbl" data-ll="${x.lat},${x.lng}">${esc(x.name)}</span>`).join("")}
+        ${/* Parents and students only see the school they picked; staff see every school. */ (S.role === "parent" || S.role === "student" ? [] : SCHOOLS).filter((x) => x.lat && !x.dupOf && x.id !== school.id).map((x) => `<span class="spin ${x.type}" data-ll="${x.lat},${x.lng}" data-maxw="${x.type === "high" ? 40000 : x.type === "primary" || x.type === "all-age" ? 14000 : 7000}" title="${esc(x.name)}"><i></i><b>${esc(x.short || x.name)}</b></span>`).join("")}
+        <span class="schoolmk" data-ll="${end[0]},${end[1]}"><i></i>${esc(school.short || "School")}</span>
+        <span class="zone-move" role="slider" aria-label="Move alert zone" tabindex="0">${I.move}</span>
+        <span class="zone-size" role="slider" aria-label="Resize alert zone" tabindex="0"></span>
+        ${stop ? `<span class="pin" data-ll="${stop.lat},${stop.lng}"></span><span class="pinlbl" data-ll="${stop.lat},${stop.lng}">${esc(stop.label || stop.name)}</span>` : ""}
+        ${home ? `<span class="me" data-ll="${home.lat},${home.lng}" title="You are here"></span>` : ""}
+        <div class="busmk" hidden>${I.bus}</div>
+      </div>
+      <span class="place-hint">Tap where you live</span>
+      <button class="mc expand" data-mc="full" aria-label="Full screen map">${I.expand}</button>
+      <div class="map-ctrl">
+        <button class="mc round" data-mc="route" aria-label="Show my route">${I.locate}</button>
+        <div class="zoom"><button class="mc" data-mc="in" aria-label="Zoom in">+</button><button class="mc" data-mc="out" aria-label="Zoom out">−</button></div>
+      </div>
+      <div class="scalebar"><i></i><span></span></div>
+      <span class="zone-hint">Drag the orange circle to move · white dot to resize</span>
+      <span class="map-note">${OSM_ROADS ? "Roads © OpenStreetMap · " : ""}Borders: geoBoundaries (CC BY 4.0)</span>`;
+
+    const svg = $("svg", host), mk = $(".busmk", host), circle = $(".zone", host), mover = $(".zone-move", host), sizer = $(".zone-size", host);
+    const scaleBar = $(".scalebar i", host), scaleTxt = $(".scalebar span", host);
+    const base = $("canvas.base", host), bctx = base.getContext("2d");
+    let colors = null, drawReq = 0;
+    // If this phone can't repaint every frame while you move, the painted map slides as
+    // one picture instead (with a margin painted around the view) and is repainted sharp
+    // when you stop.
+    let slide = false, camB = null, lastDrawT = 0, slowN = 0;
+    function readColors() {
+      const cs = getComputedStyle(host), v = (n) => cs.getPropertyValue(n).trim();
+      colors = { label: v("--label"), shieldBg: v("--shield-bg"), shieldInk: v("--shield-ink"), font: cs.fontFamily, water: v("--map-water"), land: v("--map-land"), border: v("--map-border"), coast: v("--map-coast"), mine: v("--orange"), road: v("--road"), roadCase: v("--road-case"), hw: v("--road-hw"), hwCase: v("--road-hw-case"), main: v("--road-main"), mainCase: v("--road-main-case") };
+    }
+    // Paints the map for the current view. Cheap enough to run every frame while you move.
+    function drawBase() {
+      drawReq = 0;
+      const now = performance.now();
+      if (commitTimer && lastDrawT) { slowN = now - lastDrawT > 26 ? slowN + 1 : Math.max(0, slowN - 1); if (slowN >= 4) slide = true; }
+      lastDrawT = commitTimer ? now : 0;
+      const E = slide ? 0.3 : 0; // painted margin around the view, as a share of its size
+      if (base.dataset.e !== String(E)) {
+        Object.assign(base.style, { left: -E * 100 + "%", top: -E * 100 + "%", width: (1 + 2 * E) * 100 + "%", height: (1 + 2 * E) * 100 + "%", transformOrigin: `${(E / (1 + 2 * E)) * 100}% ${(E / (1 + 2 * E)) * 100}%` });
+        base.dataset.e = String(E);
+      }
+      base.style.transform = ""; camB = { ...cam };
+      const dpr = Math.min(slide ? 1.5 : 2, window.devicePixelRatio || 1), bw = Math.round(size.w * (1 + 2 * E) * dpr), bh = Math.round(size.h * (1 + 2 * E) * dpr);
+      if (base.width !== bw || base.height !== bh) { base.width = bw; base.height = bh; }
+      if (!colors) readColors();
+      const c = bctx, sc = (size.w / cam.w) * dpr, px = dpr / sc; // px: one screen point in metres
+      c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = colors.water; c.fillRect(0, 0, bw, bh);
+      c.setTransform(sc, 0, 0, sc, -(cam.x0 - E * cam.w) * sc, -(cam.y0 - E * cam.h) * sc);
+      c.lineCap = "round"; c.lineJoin = "round";
+      const G = (MC.lod || []).filter((l) => cam.w > l.w).pop() || MC; // outline detail for this zoom
+      c.fillStyle = colors.land; c.fill(G.coast);
+      c.strokeStyle = colors.land; c.lineWidth = 300; c.stroke(MC.spit);
+      c.save(); c.clip(G.coast);
+      for (const [iso, pth] of G.parishes) if (iso === myIso) { c.globalAlpha = 0.1; c.fillStyle = colors.mine; c.fill(pth); c.globalAlpha = 1; }
+      c.setLineDash([5 * px, 4 * px]); c.strokeStyle = colors.border; c.lineWidth = 1.2 * px;
+      for (const [, pth] of G.parishes) c.stroke(pth);
+      c.setLineDash([]); c.restore();
+      c.strokeStyle = colors.coast; c.lineWidth = px; c.stroke(G.coast);
+      // Roads: edges first, then fills; small roads under big ones; wider as you zoom in.
+      const zl = Math.max(0, Math.log2(250000 / cam.w));
+      const major = 1.6 + 1.05 * zl, mid = 0.8 + 0.95 * zl, minor = Math.max(0, -1.2 + 0.85 * zl);
+      const m = cam.w * (E + 0.05), vx0 = cam.x0 - m, vx1 = cam.x0 + cam.w + m, vy0 = cam.y0 - m * (cam.h / cam.w), vy1 = cam.y0 + cam.h + m * (cam.h / cam.w);
+      const vis = MC.cells.filter((cl) => cam.w <= RANK_MAXW[cl.rank] && cl.box[2] > vx0 && cl.box[0] < vx1 && cl.box[3] > vy0 && cl.box[1] < vy1);
+      const STY = [[colors.hwCase, major + 1.6, colors.hw, major], [colors.mainCase, major + 1.6, colors.main, major], [colors.roadCase, mid + 1.6, colors.road, mid], [colors.roadCase, mid + 1.6, colors.road, mid], [colors.roadCase, minor + 1, colors.road, minor]];
+      for (const fill of [false, true]) for (let rank = 4; rank >= 0; rank--) {
+        if (!fill && ((rank >= 2 && cam.w > 60000) || (rank === 1 && cam.w > 120000))) continue; // far out: no edges on smaller roads
+        const st = STY[rank], w = fill ? st[3] : st[1];
+        if (w < 0.25) continue;
+        c.strokeStyle = fill ? st[2] : st[0]; c.lineWidth = w * px;
+        for (const cl of vis) if (cl.rank === rank) c.stroke(cellPath(cl));
+      }
+      // Street names along their road (with a halo), route numbers as shields; any that
+      // would overlap one already drawn are left out, like Google Maps.
+      c.setTransform(1, 0, 0, 1, 0, 0); c.textAlign = "center"; c.textBaseline = "middle";
+      const ox = (cam.x0 - E * cam.w), oy = (cam.y0 - E * cam.h), taken = [];
+      const free = (r) => { for (const t of taken) if (r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]) return false; taken.push(r); return true; };
+      for (const L of MC.labels) {
+        if (cam.w > L.maxw || L.x < vx0 || L.x > vx1 || L.y < vy0 || L.y > vy1) continue;
+        const sx = (L.x - ox) * sc, sy = (L.y - oy) * sc;
+        if (L.ref) {
+          c.font = `700 ${9.5 * dpr}px ${colors.font}`;
+          const w = c.measureText(L.n).width + 8 * dpr, h = 14 * dpr;
+          if (!free([sx - w / 2, sy - h / 2, sx + w / 2, sy + h / 2])) continue;
+          c.fillStyle = colors.shieldBg; c.strokeStyle = "rgba(0,0,0,0.25)"; c.lineWidth = dpr;
+          c.beginPath(); c.roundRect ? c.roundRect(sx - w / 2, sy - h / 2, w, h, 3 * dpr) : c.rect(sx - w / 2, sy - h / 2, w, h); c.fill(); c.stroke();
+          c.fillStyle = colors.shieldInk; c.fillText(L.n, sx, sy + 0.5 * dpr);
+          continue;
+        }
+        c.font = `${L.major ? 600 : 500} ${(L.major ? 10.5 : 9.5) * dpr}px ${colors.font}`;
+        const w = c.measureText(L.n).width, h = 12 * dpr, cos = Math.abs(Math.cos(L.a)), sin = Math.abs(Math.sin(L.a));
+        const bw = (w * cos + h * sin) / 2, bh = (w * sin + h * cos) / 2;
+        if (!free([sx - bw, sy - bh, sx + bw, sy + bh])) continue;
+        c.save(); c.translate(sx, sy); c.rotate(L.a);
+        c.lineWidth = 3 * dpr; c.strokeStyle = colors.land; c.lineJoin = "round"; c.strokeText(L.n, 0, 0);
+        c.fillStyle = colors.label; c.globalAlpha = 0.85; c.fillText(L.n, 0, 0);
+        c.restore();
+      }
+    }
+    const requestDraw = () => { if (!drawReq) drawReq = requestAnimationFrame(drawBase); };
+    // Repaint for the live view, or (on a phone that can't keep up) slide the last
+    // painting along and repaint once, when the map comes to rest.
+    function placeBase() {
+      if (!slide || !camB) return requestDraw();
+      const kb = camB.w / cam.w, bx = ((camB.x0 - cam.x0) / cam.w) * size.w, by = ((camB.y0 - cam.y0) / cam.h) * size.h;
+      // (Past the painted margin the edge shows plain land until the repaint when you stop.)
+      base.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0) scale(${kb.toFixed(4)})`;
+    }
+    const placed = $$("[data-ll]", host).map((el) => { const [la, ln] = el.dataset.ll.split(",").map(Number); return { el, x: X(ln), y: Y(la), maxw: el.dataset.maxw ? Number(el.dataset.maxw) : 0 }; });
+    const ov = $(".ov", host);
+    const makeEl = (html) => { const t = document.createElement("div"); t.innerHTML = html; const el = t.firstChild; ov.insertBefore(el, ov.firstChild); return el; };
+    // School pins, high schools first: when names would overlap, the first one keeps its name.
+    const RANK_S = { high: 0, primary: 1, "all-age": 1 };
+    const pins = placed.filter((it) => it.el && it.el.classList.contains("spin"))
+      .map((it) => ({ ...it, rank: RANK_S[it.el.classList[1]] ?? 2, wpx: 18 + it.el.textContent.length * 5.6, hide: false }))
+      .sort((a, c) => a.rank - c.rank);
+    function declutterNames() {
+      const kept = [];
+      for (const pn of pins) {
+        const l = ((pn.x - cam.x0) / cam.w) * size.w, t = ((pn.y - cam.y0) / cam.h) * size.h;
+        let hide = true;
+        if (cam.w <= pn.maxw && l > -200 && l < size.w + 20 && t > -20 && t < size.h + 20) {
+          const r = [l - 8, t - 9, l + pn.wpx, t + 9];
+          hide = kept.some((k) => r[0] < k[2] && r[2] > k[0] && r[1] < k[3] && r[3] > k[1]);
+          if (!hide) kept.push(r);
+        }
+        if (hide !== pn.hide) { pn.hide = hide; pn.el.classList.toggle("nolbl", hide); }
+      }
+    }
+    let size = { w: host.clientWidth || 1, h: host.clientHeight || 1 };
+    let lastZl = -1;
+    let last = null, rAnim = 0, camAnim = 0, glide = 0, goal = null;
+    const z = { x: X(zone.lng), y: Y(zone.lat), r: zone.r };
+    const toLatLng = (x, y) => ({ lat: lat0 - y / ky, lng: lng0 + x / kx });
+    let camC = null; // the view the roads and labels were last drawn for
+    const pctXY = (x, y) => { const c = camC || cam; return [((x - c.x0) / c.w) * 100, ((y - c.y0) / c.h) * 100]; };
+    function drawZone() {
+      circle.setAttribute("cx", z.x.toFixed(0)); circle.setAttribute("cy", z.y.toFixed(0)); circle.setAttribute("r", z.r.toFixed(0));
+      const [ml, mt] = pctXY(z.x, z.y), [sl, st] = pctXY(z.x + z.r, z.y);
+      mover.style.left = ml + "%"; mover.style.top = mt + "%";
+      sizer.style.left = sl + "%"; sizer.style.top = st + "%";
+    }
+    const NICE = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+    // Smooth movement: while you pan or zoom, the drawn map is only slid and scaled as
+    // one picture (the phone's graphics chip does this at full frame rate). The roads
+    // and labels are redrawn sharp when you pause, or when you've moved far enough that
+    // the edges would show.
+    let commitTimer = 0, prefillJob = 0;
+    // In spare moments, build the roads around the view (and the next zoom level in)
+    // ahead of time, so nothing pops in while you move.
+    const idle = window.requestIdleCallback || ((f) => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
+    function prefill() {
+      if (prefillJob) return;
+      const cx = cam.x0 + cam.w / 2, cy = cam.y0 + cam.h / 2, reach = Math.max(cam.w * 2.5, 6000), closer = cam.w / 6; // two zoom steps in
+      const todo = MC.cells.filter((c) => !c.path && closer <= RANK_MAXW[c.rank] && c.box[2] > cx - reach && c.box[0] < cx + reach && c.box[3] > cy - reach && c.box[1] < cy + reach)
+        .sort((a, c) => Math.hypot((a.box[0] + a.box[2]) / 2 - cx, (a.box[1] + a.box[3]) / 2 - cy) - Math.hypot((c.box[0] + c.box[2]) / 2 - cx, (c.box[1] + c.box[3]) / 2 - cy));
+      let i = 0;
+      const work = (dl) => {
+        prefillJob = 0;
+        while (i < todo.length && dl.timeRemaining() > 2) cellPath(todo[i++]);
+        if (i < todo.length) prefillJob = idle(work);
+      };
+      if (todo.length) prefillJob = idle(work);
+    }
+    function updateScale() {
+      const mpp = cam.w / size.w, nice = NICE.filter((m) => m / mpp <= 90).pop() || NICE[0];
+      scaleBar.style.width = (nice / mpp).toFixed(0) + "px";
+      scaleTxt.textContent = nice >= 1000 ? `${nice / 1000} km` : `${nice} m`;
+    }
+    function applyCam(now) {
+      clearTimeout(commitTimer);
+      if (!camC || now === true) return commitCam();
+      const k = camC.w / cam.w, tx = ((camC.x0 - cam.x0) / cam.w) * size.w, ty = ((camC.y0 - cam.y0) / cam.h) * size.h;
+      if (k < 0.6 || k > 1.7 || Math.abs(tx) > size.w * 0.75 || Math.abs(ty) > size.h * 0.75) return commitCam(); // the drawn area reaches 75% past each edge
+      const tf = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${k.toFixed(4)})`;
+      svg.style.transform = tf; ov.style.transform = tf;
+      placeBase();
+      updateScale();
+      commitTimer = setTimeout(commitCam, 140);
+    }
+    function commitCam() {
+      clearTimeout(commitTimer); commitTimer = 0;
+      camC = { ...cam };
+      svg.style.transform = ""; ov.style.transform = "";
+      svg.setAttribute("viewBox", `${cam.x0.toFixed(1)} ${cam.y0.toFixed(1)} ${cam.w.toFixed(1)} ${cam.h.toFixed(1)}`);
+      if (pointers.size) placeBase(); else requestDraw();
+      for (const it of placed) {
+        // Labels for this zoom level only; hidden ones aren't moved.
+        if (it.maxw && cam.w > it.maxw) { if (it.el && !it.off) { it.off = true; it.el.classList.add("off"); } continue; }
+        // Off-screen labels and pins are hidden rather than moved: there are thousands.
+        const [l, t] = pctXY(it.x, it.y), out = l < -90 || l > 190 || t < -90 || t > 190;
+        if (!it.el) { if (out) continue; it.el = makeEl(it.html); it.out = false; }
+        if (it.off) { it.off = false; it.el.classList.remove("off"); }
+        if (out !== it.out) { it.out = out; it.el.classList.toggle("out", out); }
+        if (!out) { it.el.style.left = l + "%"; it.el.style.top = t + "%"; if (it.el.classList.contains("schoolmk")) { it.el.classList.toggle("to-left", l > 62); it.el.classList.toggle("to-right", l < 28); } }
+      }
+      const snames = cam.w < 7000; // school names once you're zoomed in close
+      host.classList.toggle("snames", snames);
+      if (snames) declutterNames();
+      const zoomed = cam.w < ZOOMED_BELOW;
+      host.classList.toggle("zoomed", zoomed);
+      // Parish names: short codes when the whole island is in view, full names closer in.
+      for (const el of host.querySelectorAll(".plbl")) el.textContent = el.classList.contains("mine") || cam.w < 150000 ? el.dataset.long : el.dataset.short;
+      updateScale();
+      drawZone();
+      prefill();
+      if (last) api.setBus(last);
+    }
+    // Keep the view on Jamaica and within sensible zoom limits.
+    function clampCam() {
+      const isl = islandBox();
+      const w = Math.min(maxW(), Math.max(MIN_W, cam.w)), h = w / AR;
+      let cx = cam.x0 + cam.w / 2, cy = cam.y0 + cam.h / 2;
+      cx = Math.min(isl.x0 + isl.w, Math.max(isl.x0, cx)); cy = Math.min(isl.y0 + isl.h, Math.max(isl.y0, cy));
+      cam = { x0: cx - w / 2, y0: cy - h / 2, w, h };
+    }
+    function stopMotion() { cancelAnimationFrame(camAnim); cancelAnimationFrame(glide); goal = null; }
+    // Smooth "fly to": the centre glides while the zoom changes at an even pace.
+    function flyTo(target, dur) {
+      stopMotion();
+      goal = target;
+      const from = { ...cam }, start = performance.now();
+      const fc = [from.x0 + from.w / 2, from.y0 + from.h / 2], tc = [target.x0 + target.w / 2, target.y0 + target.h / 2];
+      const step = (now) => {
+        const k = reduced ? 1 : Math.min(1, (now - start) / dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        const w = Math.exp(Math.log(from.w) + (Math.log(target.w) - Math.log(from.w)) * e), h = w / AR;
+        const cx = fc[0] + (tc[0] - fc[0]) * e, cy = fc[1] + (tc[1] - fc[1]) * e;
+        cam = { x0: cx - w / 2, y0: cy - h / 2, w, h };
+        applyCam();
+        if (k < 1) camAnim = requestAnimationFrame(step); else goal = null;
+      };
+      camAnim = requestAnimationFrame(step);
+    }
+    // Zoom keeping the point under the finger/cursor fixed (px, py are relative to the map).
+    function zoomAt(px, py, factor, animate) {
+      const base = animate && goal ? goal : cam; // a second tap during a zoom builds on where it's heading
+      const wx = base.x0 + (px / size.w) * base.w, wy = base.y0 + (py / size.h) * base.h;
+      const w = Math.min(maxW(), Math.max(MIN_W, base.w * factor)), h = w / AR;
+      const target = { x0: wx - (px / size.w) * w, y0: wy - (py / size.h) * h, w, h };
+      if (animate) flyTo(target, 380); else { cam = target; clampCam(); applyCam(); }
+    }
+
+    // ----- Gestures -----
+    const pointers = new Map();
+    let vel = { x: 0, y: 0, t: 0 }, pinch = null, lastTap = 0, downAt = null;
+    const local = (e) => { const rc = host.getBoundingClientRect(); return { x: e.clientX - rc.left, y: e.clientY - rc.top }; };
+    const isControl = (t) => t.closest(".mc, .zone-move, .zone-size");
+    // Phone: the small map is a preview. Swiping on it scrolls the page; a tap opens it full screen.
+    const preview = (e) => e.pointerType === "touch" && !host.classList.contains("full") && !api.placing;
+    let tapAt = null;
+    host.addEventListener("pointerup", (e) => {
+      if (!tapAt || !preview(e)) return;
+      const p = local(e), quick = performance.now() - tapAt.t < 450 && Math.hypot(p.x - tapAt.x, p.y - tapAt.y) < 10;
+      tapAt = null;
+      if (quick) $('[data-mc="full"]', host).click();
+    });
+    host.addEventListener("pointercancel", () => { tapAt = null; });
+    host.addEventListener("pointerdown", (e) => {
+      if (isControl(e.target)) return;
+      if (preview(e)) { const p = local(e); tapAt = { x: p.x, y: p.y, t: performance.now() }; return; }
+      api.touched = true;
+      host.setPointerCapture(e.pointerId);
+      stopMotion();
+      pointers.set(e.pointerId, local(e));
+      downAt = pointers.size === 1 ? local(e) : null;
+      // No class changes on the map itself here: restyling thousands of roads mid-gesture stutters.
+      if (!api.hintGone) { api.hintGone = true; const zh = $(".zone-hint", host); if (zh) zh.style.opacity = "0"; }
+      if (e.pointerType === "mouse") host.style.cursor = "grabbing";
+      vel = { x: 0, y: 0, t: performance.now() };
+      if (pointers.size === 2) { const [a, c] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - c.x, a.y - c.y), mx: (a.x + c.x) / 2, my: (a.y + c.y) / 2 }; }
+    });
+    host.addEventListener("pointermove", (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      const prev = pointers.get(e.pointerId), now = local(e);
+      pointers.set(e.pointerId, now);
+      if (pointers.size === 1) {
+        const dx = now.x - prev.x, dy = now.y - prev.y, t = performance.now(), dt = Math.max(1, t - vel.t);
+        cam.x0 -= (dx / size.w) * cam.w; cam.y0 -= (dy / size.h) * cam.h;
+        vel = { x: 0.8 * (dx / dt) + 0.2 * vel.x, y: 0.8 * (dy / dt) + 0.2 * vel.y, t };
+        clampCam(); applyCam();
+      } else if (pointers.size === 2 && pinch) {
+        const [a, c] = [...pointers.values()];
+        const d = Math.hypot(a.x - c.x, a.y - c.y), mx = (a.x + c.x) / 2, my = (a.y + c.y) / 2;
+        cam.x0 -= ((mx - pinch.mx) / size.w) * cam.w; cam.y0 -= ((my - pinch.my) / size.h) * cam.h;
+        zoomAt(mx, my, pinch.d / Math.max(1, d), false);
+        pinch = { d, mx, my };
+      }
+    });
+    const release = (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.delete(e.pointerId);
+      if (pointers.size === 1) { pinch = null; vel = { x: 0, y: 0, t: performance.now() }; return; }
+      if (pointers.size) return;
+      host.style.cursor = "";
+      pinch = null;
+      // Setting your spot: a tap (not a drag) marks where you are.
+      const up = local(e);
+      if (api.placing && downAt && Math.hypot(up.x - downAt.x, up.y - downAt.y) < 8) {
+        const w = { x: cam.x0 + (up.x / size.w) * cam.w, y: cam.y0 + (up.y / size.h) * cam.h };
+        api.onTap && api.onTap(toLatLng(w.x, w.y));
+        return;
+      }
+      // Double-tap / double-click zooms in on that spot.
+      const t = performance.now();
+      if (Math.hypot(vel.x, vel.y) < 0.05 && t - lastTap < 300) { const p = local(e); zoomAt(p.x, p.y, 0.5, true); lastTap = 0; return; }
+      lastTap = t;
+      // Glide after a flick, slowing down like Google Maps.
+      if (reduced || t - vel.t > 80) return;
+      let vx = vel.x, vy = vel.y, prevT = t;
+      const step = (now) => {
+        const dt = now - prevT; prevT = now;
+        cam.x0 -= ((vx * dt) / size.w) * cam.w; cam.y0 -= ((vy * dt) / size.h) * cam.h;
+        const decay = Math.pow(0.94, dt / 16); vx *= decay; vy *= decay;
+        clampCam(); applyCam();
+        if (Math.hypot(vx, vy) > 0.02) glide = requestAnimationFrame(step);
+      };
+      glide = requestAnimationFrame(step);
+    };
+    host.addEventListener("pointerup", release);
+    host.addEventListener("pointercancel", release);
+    host.addEventListener("wheel", (e) => {
+      e.preventDefault(); stopMotion(); api.touched = true;
+      const p = local(e);
+      zoomAt(p.x, p.y, Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0022)), false);
+    }, { passive: false });
+    host.addEventListener("click", (e) => {
+      const btn = e.target.closest(".mc"); if (!btn) return;
+      e.stopPropagation();
+      api.touched = true;
+      const c = btn.dataset.mc;
+      if (c === "in") zoomAt(size.w / 2, size.h / 2, 0.5, true);
+      if (c === "out") zoomAt(size.w / 2, size.h / 2, 2, true);
+      if (c === "route") flyTo(routeBox(), 900);
+      if (c === "full") {
+        const full = host.classList.toggle("full");
+        document.body.classList.toggle("map-full", full);
+        btn.innerHTML = full ? I.shrink : I.expand;
+        btn.setAttribute("aria-label", full ? "Exit full screen" : "Full screen map");
+      }
+    });
+    host.addEventListener("keydown", (e) => {
+      if (e.target !== host) return;
+      const k = e.key, step = 0.15;
+      if (k === "+" || k === "=") zoomAt(size.w / 2, size.h / 2, 0.5, true);
+      else if (k === "-") zoomAt(size.w / 2, size.h / 2, 2, true);
+      else if (k.startsWith("Arrow")) { cam.x0 += (k === "ArrowRight" ? 1 : k === "ArrowLeft" ? -1 : 0) * step * cam.w; cam.y0 += (k === "ArrowDown" ? 1 : k === "ArrowUp" ? -1 : 0) * step * cam.h; clampCam(); applyCam(); }
+      else return;
+      e.preventDefault();
+    });
+    host.tabIndex = 0;
+    host.setAttribute("aria-label", "Map. Drag to move, pinch or use + and − to zoom.");
+
+    // ----- Alert zone handles -----
+    const fromEvent = (e) => { const rc = host.getBoundingClientRect(); return { x: cam.x0 + ((e.clientX - rc.left) / rc.width) * cam.w, y: cam.y0 + ((e.clientY - rc.top) / rc.height) * cam.h }; };
+    function drag(handle, onMove) {
+      handle.addEventListener("pointerdown", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        handle.setPointerCapture(e.pointerId);
+        handle.classList.add("dragging"); // on the handle only: restyling the whole map mid-drag stutters
+        if (!api.hintGone) { api.hintGone = true; const zh = $(".zone-hint", host); if (zh) zh.style.opacity = "0"; }
+        cancelAnimationFrame(rAnim);
+        const grab = fromEvent(e), startZ = { ...z };
+        const move = (ev) => { onMove(fromEvent(ev), grab, startZ); drawZone(); onZone({ ...toLatLng(z.x, z.y), r: z.r }, false); };
+        const up = () => { handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", up); handle.classList.remove("dragging"); onZone({ ...toLatLng(z.x, z.y), r: z.r }, true); };
+        handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", up); handle.addEventListener("pointercancel", up);
+      });
+    }
+    drag(mover, (pt, grab, s0) => { z.x = s0.x + pt.x - grab.x; z.y = s0.y + pt.y - grab.y; });
+    drag(sizer, (pt) => { z.r = Math.min(R_MAX, Math.max(R_MIN, Math.round(Math.hypot(pt.x - z.x, pt.y - z.y) / 10) * 10)); });
+    for (const h of [mover, sizer]) h.addEventListener("keydown", (e) => {
+      const step = 150, k = e.key;
+      if (e.target === mover && k.startsWith("Arrow")) { if (k === "ArrowLeft") z.x -= step; if (k === "ArrowRight") z.x += step; if (k === "ArrowUp") z.y -= step; if (k === "ArrowDown") z.y += step; }
+      else if (e.target === sizer && /Arrow|\+|-/.test(k)) z.r = Math.min(R_MAX, Math.max(R_MIN, z.r * (k === "ArrowRight" || k === "ArrowUp" || k === "+" ? 1.1 : 0.9)));
+      else return;
+      e.preventDefault(); e.stopPropagation(); drawZone(); onZone({ ...toLatLng(z.x, z.y), r: z.r }, true);
+    });
+
+    const api = {
+      setBus(loc) {
+        last = loc;
+        if (!loc) { mk.hidden = true; return; }
+        mk.hidden = false;
+        const [l, t] = pctXY(X(loc.lng), Y(loc.lat));
+        mk.style.transform = `translate3d(${((l / 100) * size.w).toFixed(2)}px, ${((t / 100) * size.h).toFixed(2)}px, 0)`;
+      },
+      setZone(next) {
+        cancelAnimationFrame(rAnim);
+        const from = { ...z }, to = { x: next.lng !== undefined ? X(next.lng) : z.x, y: next.lat !== undefined ? Y(next.lat) : z.y, r: next.r !== undefined ? next.r : z.r };
+        const start = performance.now(), dur = reduced ? 1 : 420;
+        const step = (now) => {
+          const k = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - k, 3);
+          z.x = from.x + (to.x - from.x) * e; z.y = from.y + (to.y - from.y) * e; z.r = from.r + (to.r - from.r) * e;
+          drawZone();
+          if (k < 1) rAnim = requestAnimationFrame(step);
+        };
+        rAnim = requestAnimationFrame(step);
+      },
+      setPlacing(on) { api.placing = on; host.classList.toggle("placing", on); },
+      // "island" shows the whole of Jamaica; "route" zooms to this school's route.
+      setView(v, dur = 1300) { flyTo(v === "route" ? routeBox() : islandBox(), dur); },
+      recolor() { colors = null; requestDraw(); },
+      destroy() { ro.disconnect(); cancelAnimationFrame(rAnim); stopMotion(); clearTimeout(commitTimer); (window.cancelIdleCallback || clearTimeout)(prefillJob); cancelAnimationFrame(drawReq); },
+    };
+    // Follow the map's real shape (e.g. full screen) so nothing stretches.
+    const ro = new ResizeObserver(() => {
+      size = { w: host.clientWidth || 1, h: host.clientHeight || 1 };
+      AR = size.w / size.h;
+      const cx = cam.x0 + cam.w / 2, cy = cam.y0 + cam.h / 2, h = cam.w / AR;
+      cam = { x0: cx - cam.w / 2, y0: cy - h / 2, w: cam.w, h };
+      applyCam(true);
+    });
+    ro.observe(host);
+    applyCam();
+    return api;
+  }
+
+  // ---------- Components ----------
+  function seg(name, key, opts, val, cls = "") {
+    const i = Math.max(0, opts.findIndex((o) => o[0] === val));
+    return `<div class="seg ${cls}" role="radiogroup" data-seg="${name}" data-key="${esc(key)}" data-tone="${opts[i][2] || ""}" style="--n:${opts.length};--i:${i}">
+      <span class="seg-thumb" aria-hidden="true"></span>
+      ${opts.map(([v, l, t], j) => `<button type="button" role="radio" aria-checked="${j === i}" data-v="${esc(v)}" data-tone="${t || ""}">${esc(l)}</button>`).join("")}</div>`;
+  }
+  const CIRC = 2 * Math.PI * 15;
+  function ring(pct, id) {
+    return `<svg class="ring" viewBox="0 0 38 38" aria-hidden="true"><circle class="track" cx="19" cy="19" r="15"/><circle class="bar" id="${id}" cx="19" cy="19" r="15" stroke-dasharray="${CIRC.toFixed(1)}" stroke-dashoffset="${(CIRC * (1 - pct)).toFixed(1)}"/></svg>`;
+  }
+  const dueLabel = (d) => (d < 0 ? `${-d}d overdue` : d === 0 ? "Due today" : `${d}d left`);
+  const dueClass = (d) => (d < 0 ? "over" : d <= 7 ? "soon" : "");
+  const cname = (id) => getClass(id).name;
+  // Classes at Demo High with at least one student, for the register and SBA pickers.
+  const activeClasses = () => classes.filter((c) => c.schoolId === "dhs" && S.students.some((s) => s.classId === c.id)).sort((a, b) => a.grade - b.grade || a.name.localeCompare(b.name));
+
+  // ---------- Views ----------
+  // Each person gets their own version of the app. ROLE_LOCK fixes it (a link made
+  // for one role); otherwise they pick on first open and can switch from the top bar.
+  const ROLES = {
+    parent: { name: "Parent", blurb: "See the bus live, when your child gets on and reaches school, today's attendance and SBAs, and message the school.", icon: I.people,
+      tabs: [["home", "Home", I.home], ["bus", "Bus", I.bus], ["timetable", "Calendar", I.clock], ["grades", "Grades", I.sba], ["school", "School", I.texts]] },
+    student: { name: "Student", blurb: "Sign up with your school ID. See where your bus is so you leave home on time, plus your timetable, homework, grades and SBAs.", icon: I.sba,
+      tabs: [["home", "Home", I.home], ["bus", "Bus", I.bus], ["timetable", "Timetable", I.clock], ["mygrades", "Grades", I.sba], ["school", "School", I.texts]] },
+    teacher: { name: "Teacher", blurb: "Take the register (present, late, absent), update SBAs and message parents.", icon: I.office,
+      tabs: [["office", "Register", I.office], ["timetable", "Timetable", I.clock], ["gradebook", "Grades", I.sba], ["texts", "Messages", I.texts], ["students", "Students", I.idcard]] },
+    driver: { name: "Bus Driver", blurb: "Start and end your run, tick students on, report delays. The phone shares the bus's location with parents and students.", icon: I.bus,
+      tabs: [["bus", "My Run", I.bus]] },
+    admin: { name: "School Admin", blurb: "Principal and office: enter the school's staff, students and parents, and manage the school's ScholarHelm JA subscription.", icon: I.office,
+      tabs: [["admin", "Overview", I.office], ["people", "People", I.people], ["transport", "Transport", I.bus], ["notices", "Notices", I.texts], ["billing", "Billing", I.card]] },
+  };
+  ROLES.security = { name: "Gate Security", blurb: "Front gate officers: log every visitor's ID or driver's licence, sign them in and out, and release early pickups safely.", icon: I.office, tabs: [["gate", "Gate", I.office], ["gatelog", "Log", I.doc]] };
+  // A student signs in (or registers: parish, then school) before anything else.
+  // Every version has its own sign-in: nobody can open another person's version.
+  const signedIn = (role) => (role === "student" ? !!S.stu.signedIn : !!S.auth[role]);
+  const tabsFor = () => {
+    if (!S.role) return [];
+    if (S.role !== "admin" && signedIn(S.role) && accessPaused()) return [["paused", "School", I.office]];
+    if (S.role === "student" && !S.stu.signedIn) return [["students", "Me", I.idcard]];
+    if (!signedIn(S.role)) return [["signin", "Sign In", I.idcard]];
+    if (S.role === "parent" && !myKids().length) return [["child", "Children", I.idcard]];
+    // No school bus: no Bus tab.
+    const me = S.role === "student" && findStudent(S.stu.signedIn);
+    if ((me && !me.busId) || (S.role === "parent" && !myKids().some((k) => k.busId))) return ROLES[S.role].tabs.filter((t) => t[0] !== "bus");
+    if (S.role === "teacher" && S.staffKind) return S.staffKind === "dean" ? [["office", "Discipline", I.bell], ["students", "Students", I.idcard], ["texts", "Messages", I.texts]] : [["office", "Guidance", I.people], ["students", "Students", I.idcard], ["texts", "Messages", I.texts]];
+    return ROLES[S.role].tabs;
+  };
+  // A parent adds each of their children (parish -> school -> child); they can be at different schools.
+  const myKids = () => (S.myKids || []).map((id) => findStudent(id)).filter(Boolean);
+  const curKid = () => { const ks = myKids(); return ks.find((k) => k.id === S.curKid) || ks[0]; };
+  function focusKid(k) {
+    if (!k) return;
+    S.curKid = k.id; S.viewParent = k.parentId;
+    if (k.busId && S.driverBus !== k.busId && (S.role === "parent" || !S.trip)) { S.driverBus = k.busId; S.busParish = null; if (!S.trip) { S.boarding = {}; S.scans = []; } }
+  }
+  const TABS = [["bus", "Bus", I.bus], ["office", "Office", I.office], ["sba", "SBAs", I.sba], ["students", "Students", I.idcard], ["texts", "Texts", I.texts]];
+  // Screens opened from Home rather than the tab bar.
+  const SUB_TABS = { parent: ["child"], student: ["students"] };
+  const TITLES = { gate: "Front Gate", gatelog: "Gate Log", home: "Home", bus: "Bus", office: "Register", sba: "SBA Tracker", students: "Students", texts: "Messages", child: "My Children", grades: "Grades", gradebook: "Grades", mygrades: "Grades", timetable: "Timetable", settings: "Settings", admin: "Overview", staff: "Staff", roster: "Students", people: "People", transport: "Transport", notices: "Notices", billing: "Billing", paused: "Access Paused", school: "School", mysba: "My SBAs", myid: "My ID", role: "Welcome", signin: "Sign In" };
+  const views = {};
+
+  views.bus = () => {
+    if (S.role === "parent" && S.pb && !S.pb.bus) return busNoneView();
+    if (S.role === "parent" && !myKids().some((k) => k.busId === S.driverBus)) return busPublicView(bus(S.driverBus));
+    const b = bus(S.driverBus);
+    const busParish = S.busParish || schoolById(b.schoolId).parish; // the parish picked above the school list
+    const busParents = [...new Set(everyone().filter((s) => s.busId === b.id).map((s) => s.parentId))].map((id) => S.parents.find((x) => x.id === id));
+    if (!busParents.find((p) => p.id === S.viewParent)) S.viewParent = busParents[0].id;
+    const p = S.parents.find((x) => x.id === S.viewParent);
+    const kids = everyone().filter((s) => s.parentId === p.id);
+    const stop = familyStop(p, b);
+    const rv = toV(p.radius);
+    return `
+      <div class="largetitle"><h1>Bus</h1>
+        ${S.role === "driver" ? `<p>Pick your bus, then tap Start when you set off. The phone shares where the bus is, you tick students on at each stop, and parents are texted automatically.</p>`
+          : S.role === "student" ? `<p>See where your bus is, and get a heads-up when it's close to your stop.</p>`
+          : `<p>Where the bus is, and an alert when it's near.</p>`}</div>
+      ${S.role === "parent" ? pbPicker(b) + kidSwitch(true) : ""}
+      ${S.role === "student" ? pickupCard(b) : ""}
+      ${S.role === "student" ? `<p class="footnote" style="margin:0">The map shows where your bus is right now, so you don't have to stand at the stop for long, and you're never late.</p>` : ""}
+      ${activeDelay(b) ? `<div class="delay-card" id="pv-delay">${delayHtml(activeDelay(b))}</div>` : ""}
+      <div class="bus-controls">
+        <select class="ios" id="bus-parish" style="max-width:200px" aria-label="Parish" ${S.trip ? "disabled" : ""}>${PARISHES.map((pa) => `<option value="${pa.code}" ${pa.code === busParish ? "selected" : ""}>${esc(pa.name)}${parishHasBuses(pa.code) ? "" : " · no buses yet"}</option>`).join("")}</select>
+        <select class="ios" id="bus-school" style="max-width:340px" aria-label="School" ${S.trip || !parishHasBuses(busParish) ? "disabled" : ""}>${parishHasBuses(busParish)
+          ? SCHOOLS.filter((sc) => sc.parish === busParish && buses.some((x) => x.schoolId === sc.id)).map((sc) => `<option value="${sc.id}" ${sc.id === b.schoolId ? "selected" : ""}>${esc(sc.name)}</option>`).join("")
+          : `<option>No schools with buses yet</option>`}</select>
+        ${parishHasBuses(busParish) ? "" : `<p class="footnote" style="flex-basis:100%;margin:0">No school in ${esc(parishName(busParish))} has bus tracking yet. It starts when a school there joins. Showing ${esc(schoolById(b.schoolId).name)} (${esc(parishName(schoolById(b.schoolId).parish))}) for now.</p>`}
+        ${buses.filter((x) => x.schoolId === b.schoolId).length > 1 ? seg("route", "", buses.filter((x) => x.schoolId === b.schoolId).map((x) => [x.id, x.short]), b.id, "lg" + (S.trip ? " locked" : "")) : ""}
+        <div class="device-switch">${seg("device", "", [["parent", "Parent's phone"], ["driver", "Driver's phone"]], S.device, "wide lg")}</div>
+      </div>
+      <div class="phones ${framed() ? "framed" : ""}" id="phones" data-show="${S.device}">
+        <section class="device-wrap driver">
+          <div class="device-label"><b>Driver's phone</b><span>${esc(b.driver)} · ${esc(b.number)}</span></div>
+          <div class="device"><div class="screen">
+            <div class="statusbar"><span class="clock"></span><span class="sys">${signal}${battery}</span></div><div class="island"></div>
+            <div class="scroll">
+              <div class="appnav"><div><div class="appnav-title">${esc(b.number)}</div><div class="appnav-sub">${esc(b.name)}</div></div><span class="appnav-sub">${esc(b.driver)}</span></div>
+              <div class="screen-body">
+                <div class="card pad trip-state" id="dv-trip"></div>
+                ${S.role === "driver" ? `<div class="map dv-map" id="dv-map"></div>` : ""}
+                <div class="duo"><div><span class="cap">On board</span><span class="val" id="dv-onboard">0</span></div><div><span class="cap">Next stop</span><span class="val text" id="dv-next">–</span></div></div>
+                <div class="dv-actions"><button class="btn tinted small" data-dv="delay">⚠️ Report Delay</button><button class="btn gray small" data-dv="handover">Hand Over Route</button></div>
+                <div id="dv-status"></div>
+                <button class="btn sos big" data-dv="sos">${I.bell}Emergency</button>
+                <div class="group-head"><span class="group-title">Route &amp; Passengers</span></div>
+                <div class="card list dv-route" id="dv-route"></div>
+                ${S.role === "driver" ? `<div class="group-head"><span class="group-title">Documents on File</span></div>${driverDocs(b)}<p class="footnote">${LEGAL_NOTE}</p>` : ""}
+                <p class="footnote">Stops in order, with who should get on at each. Tap Boarded as each student gets on, or Not Here if they don't come. (In the demo they're ticked on by themselves.)</p>
+                <div class="group-head"><span class="group-title">On &amp; Off</span></div>
+                <div class="card list feed" id="dv-feed"></div>
+                <p class="footnote">Everyone who got on or off, newest first. No scanning: students just get on the bus.</p>
+              </div>
+            </div>
+            <div class="home-ind"></div>
+            <div class="sheet-wrap" id="dv-sheet">
+              <div class="sheet">
+                <div class="sheet-group"><div class="sheet-msg">End this trip? Parents will stop seeing the bus, and students still on board will be marked as arrived.</div><button class="sheet-btn destructive" id="end-yes">End Trip</button></div>
+                <button class="sheet-btn cancel" id="end-no">Keep Driving</button>
+              </div>
+            </div>
+          </div></div>
+        </section>
+        <section class="device-wrap parent">
+          <div class="device-label"><b>Parent's phone</b><span>Opened from the link the school texted</span></div>
+          <div class="device"><div class="screen">
+            <div class="statusbar"><span class="clock"></span><span class="sys">${signal}${battery}</span></div><div class="island"></div>
+            <div class="phone-banners" id="pv-banners"></div>
+            <div class="scroll">
+              <div class="appnav"><div class="appnav-title">Bus Tracker</div>
+                <select id="parent-select" aria-label="Which family">${busParents.map((x) => `<option value="${x.id}" ${x.id === p.id ? "selected" : ""}>${esc(x.name)} · ${esc(everyone().filter((k) => k.parentId === x.id).map((k) => first(k.name)).join(" & "))}</option>`).join("")}</select>
+              </div>
+              <div class="screen-body">
+                ${p.home && p.home.busId === b.id ? `
+                <div class="card where set"><span class="me-ico"></span><div class="main"><b>Your pickup point</b><span>${fmtDist(p.home.walkM)} walk from you on the ${esc(b.short)}${p.home.pickup.near ? ` · by the ${esc(p.home.pickup.near)} stop` : ""}</span></div><button class="btn gray small" id="where-change">Change</button></div>` : `
+                <div class="card where">
+                  <b>Where do you catch the bus?</b>
+                  <span>Set your spot and the app finds your pickup point on the ${esc(b.short)}.</span>
+                  <div class="where-btns"><button class="btn filled" id="where-gps">${I.locate}Use My Location</button><button class="btn tinted" id="where-tap">Tap the Map</button></div>
+                  <span class="where-help">ScholarHelm JA asks to use your location once, to find the stop nearest you. It's only used for the bus.</span>
+                  <span class="where-msg" id="where-msg"></span>
+                </div>`}
+                <div class="leave" id="pv-leave"><div><div class="leave-card">${I.walk}<div><b>Time to leave</b><span id="pv-leave-text"></span></div></div></div></div>
+                <div class="offline-card" id="pv-offline" hidden></div>
+                <div class="card hero">
+                  <div class="eta"><span class="n" id="pv-n">–</span><span class="u" id="pv-u"></span></div>
+                  <div class="head" id="pv-head"></div>
+                  <div class="meta" id="pv-meta"></div>
+                  <div class="kids" id="pv-kids"></div>
+                  <button class="btn filled big" id="pv-start" data-start="morning">Start the Demo Bus</button>
+                  <button class="btn tinted big" id="pv-stop" hidden>End the Demo Trip</button>
+                </div>
+                <div class="map-tools"><span class="sub" style="font-size:13px">${esc(schoolById(b.schoolId).name)} · ${esc(parishName(schoolById(b.schoolId).parish))}</span>${seg("mapview", "", [["island", "Jamaica"], ["route", "My Route"]], S.mapView)}</div>
+                <div class="map" id="pv-map"></div>
+                <div class="fs-card" id="pv-fs" aria-live="polite"></div>
+                <p class="footnote map-hint phone-only" style="margin-top:-6px">Tap the map to open it full screen, then drag and pinch. Purple dots are high schools, green are primary.</p>
+                <p class="footnote map-hint wide-only" style="margin-top:-6px">Drag to move, pinch or scroll to zoom, double-tap to zoom in. Dots are schools: purple high, green primary. Only ${esc(schoolById(b.schoolId).short)}${/s$/.test(schoolById(b.schoolId).short) ? "'" : "'s"} route is shown.${b.demoRoute ? ` ${ROAD_ROUTES[b.id] ? "Demo route along the real roads." : "Demo route between real towns."} ${schoolById(b.schoolId).exact ? "School location: exact." : schoolById(b.schoolId).located === "street" ? "School location: on its street (approximate)." : schoolById(b.schoolId).located === "district" ? "School location: its district (approximate)." : "School location: town centre until its exact pin is added."}` : ""}</p>
+                <div class="group-head"><span class="group-title">Alert Zone</span><button class="btn gray small" id="zone-reset" ${p.zone ? "" : "hidden"}>Back to my stop</button></div>
+                <div class="card slider-row">
+                  <div class="slider-top"><span>Alert me when the bus is within</span><b id="pv-r">${fmtDist(p.radius)}</b></div>
+                  <input type="range" class="ios" id="pv-radius" min="0" max="1000" step="1" value="${rv}" aria-label="Alert zone size" style="--p:${rv / 10}%">
+                  <div class="ticks"><span>200 m</span><span>1 km</span><span>5 km</span></div>
+                  <span class="footnote" style="margin:0" id="pv-rnote"></span>
+                </div>
+                <p class="footnote">You're alerted the moment the bus enters this zone. Drag the orange circle on the map to move it, for example further back along the route for an earlier warning, and drag the white dot (or the slider) to make it bigger or smaller. When the bus reaches school, you're told it made it.</p>
+                <div class="group-head parent-only"><span class="group-title">Notifications</span></div>
+                <div class="card list toggles parent-only">
+                  <label class="row"><span class="lbl"><span class="ico" style="background:var(--green)">${I.bubble}</span><span class="main"><span class="title">Text message</span><span class="detail">${esc(p.channel)} to ${esc(p.phone)}</span></span></span><input type="checkbox" class="switch" data-notify="text" ${p.notify.text ? "checked" : ""}></label>
+                  <label class="row"><span class="lbl"><span class="ico" style="background:var(--red)">${I.bell}</span><span class="main"><span class="title">Alert on this phone</span><span class="detail">Time-sensitive banner</span></span></span><input type="checkbox" class="switch" data-notify="push" ${p.notify.push ? "checked" : ""}></label>
+                  <label class="row"><span class="lbl"><span class="ico" style="background:var(--indigo)">${I.speaker}</span><span class="main"><span class="title">Sound &amp; vibration</span><span class="detail">Chime when the bus enters</span></span></span><input type="checkbox" class="switch" data-notify="sound" ${p.notify.sound ? "checked" : ""}></label>
+                  <button class="row tap" id="test-alert" style="color:var(--tint);font-weight:500">Send a Test Alert</button>
+                </div>
+                <p class="footnote parent-only">Students can open the same link on their own phone and set their own zone.</p>
+                <div class="group-head"><span class="group-title">${kids.length > 1 ? "Your Children's Bus" : "Your Child's Bus"}</span></div>
+                <div class="card list kv">
+                  <div class="row"><span class="k">School</span><span class="v">${esc(schoolById(b.schoolId).name)}</span></div>
+                  <div class="row"><span class="k">Bus</span><span class="v">${esc(b.number)}</span></div>
+                  <div class="row"><span class="k">Plate</span><span class="v mono">${esc(b.plate)}</span></div>
+                  <div class="row"><span class="k">Looks like</span><span class="v">${esc(b.description)}</span></div>
+                  <div class="row"><span class="k">Route</span><span class="v">${esc(b.name)}</span></div>
+                  <div class="row"><span class="k">Your stop</span><span class="v">${esc(stop.label || stop.name)}</span></div>
+                  <div class="row"><span class="k">Driver</span><span class="v">${esc(b.driver)}</span></div>
+                  <div class="row"><span class="k">Driver's phone</span><span class="v"><span class="mono" style="user-select:all">${esc(b.driverPhone)}</span><button class="copy" data-copy="${esc(b.driverPhone)}" aria-label="Copy driver's number">${I.copy}</button></span></div>
+                </div>
+                <p class="footnote">Please only call the driver while the bus is moving if it's urgent.</p>
+                <div class="group-head"><span class="group-title">Messages</span></div>
+                <div class="card bubbles" id="pv-inbox"></div>
+              </div>
+            </div>
+            <div class="home-ind"></div>
+          </div></div>
+        </section>
+      </div>`;
+  };
+  // ---------- Home: today at a glance, and one tap to everything ----------
+  const greet = () => { const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(new Date())) % 24; /* Jamaica time, like the date */ return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
+  const tile = (icon, label, attrs, badge = "") => `<button class="tile" ${attrs}><span class="tile-ico">${icon}</span><b>${label}</b>${badge ? `<span class="tile-badge">${badge}</span>` : ""}</button>`;
+  function busLine(k) {
+    if (!k.busId) return ["No school bus", ""];
+    const b = bus(k.busId), t = S.trip && S.trip.busId === b.id ? S.trip : null, st = stopOfStudent(k, b), bs = S.boarding[k.id];
+    if (!t) return bs && bs.place === "school" ? [`Arrived at school ${fmtTime(bs.at)}`, "g"] : [`${b.number} · usually at ${st ? pn(st) : "the stop"} about ${st ? stopTime(b, st) : ""} am`, ""];
+    if (t.offline) return [`${b.number} is temporarily offline`, "o"];
+    if (bs && bs.type === "on") return [`On ${b.number}`, "b"];
+    const loc = seenLoc(); return st && loc && t.p <= idxOf(t, st) + 1 ? [`${b.number} is ${etaMin(dist(loc, st))} min from ${pn(st)}`, "b"] : [`${b.number} is on the road`, "b"];
+  }
+  function attLine(k) {
+    const a = S.attendance[k.id];
+    if (k.schoolId !== "dhs") return ["Not on ScholarHelm JA yet", ""];
+    return !a ? ["Register not taken yet", ""] : a === "present" ? ["Present", "g"] : a === "late" ? ["Late", "o"] : ["Absent", "r"];
+  }
+  function nextClass(k) {
+    if (k.schoolId !== "dhs" || !isSchoolDay()) return "";
+    const n = new Date().getHours() * 60 + new Date().getMinutes(), nx = daySlots(k.classId, todayWd()).find((x) => x.kind === "lesson" && x.end > n);
+    return nx ? `${nx.start <= n ? "Now" : "Next"}: ${nx.sub} · ${hhmm(nx.start)}` : "Classes are over for today";
+  }
+  function attention(kids) {
+    const out = [], un = unreadNotes().length, todo = docsFor(kids).filter((d) => docStatus(d)[1] === "todo").length;
+    const imp = S.role === "parent" ? S.reports.filter((r) => r.parentId === S.auth.parent && !r.seen).length : 0;
+    const due = S.posts.filter((p) => kids.some((k) => k.classId === p.classId) && p.type !== "note" && p.due && daysUntil(p.due) >= 0 && daysUntil(p.due) <= 2 && kids.some((k) => !workOf(p, k))).length;
+    if (S.role === "parent" && signedIn("parent") && !hasConsent()) out.push(["Please read and agree to how the school uses your child's information", "o", `data-tool="security" data-secview="privacy"`]);
+    if (imp) out.push([`${plural(imp, "important note")} from a teacher`, "r", `data-go="school"`]);
+    if (un) out.push([`${plural(un, "new update")}`, "b", `id="note-btn-home" data-open-notes="1"`]);
+    if (todo) out.push([`${plural(todo, "document")} to sign or fill in`, "o", `data-go="school" data-scroll="#sec-docs"`]);
+    if (due) out.push([`${plural(due, "piece")} of homework due soon`, "o", S.role === "student" ? `data-scroll="#home-due"` : `data-go="school" data-scroll="#sec-feed"`]);
+    return out;
+  }
+  // The greeting card shows a realistic view of Jamaica's hills and sea for the time of day in
+  // Jamaica (dawn, day, sunset, night): layered ridges that fade into the haze, a soft sun or
+  // moon glow, light on the water and a fine grain, drawn once per time of day.
+  const HERO_CACHE = {};
+  function heroScene() {
+    const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(new Date())) % 24;
+    const slot = h >= 5 && h < 9 ? "dawn" : h >= 9 && h < 16 ? "day" : h >= 16 && h < 19 ? "dusk" : "night";
+    if (HERO_CACHE[slot]) return HERO_CACHE[slot];
+    const P = {
+      dawn: { sky: ["#34446e", "#a7788a", "#f2b783"], sun: "#fff3d6", glow: "#ffc98f", sea: ["#9a8fae", "#5d6488"], ridges: ["#9c8aa6", "#6f6a8c", "#424866", "#252c42"], sunY: 300 },
+      day: { sky: ["#2c74c4", "#69a9e2", "#cfe4f2"], sun: "#ffffff", glow: "#fff6da", sea: ["#4f93c4", "#2b6a99"], ridges: ["#9bb8cc", "#6e9688", "#3f6f52", "#24452f"], sunY: 70 },
+      dusk: { sky: ["#272a57", "#a4506a", "#f59b55"], sun: "#ffe0a8", glow: "#ff8f4d", sea: ["#c27482", "#6e4060"], ridges: ["#8d5d74", "#5b3d5a", "#35253e", "#1d1628"], sunY: 292 },
+      night: { sky: ["#040917", "#0c1834", "#22355c"], sun: "#f1efe4", glow: "#9fb4e0", sea: ["#18294a", "#0b1529"], ridges: ["#1f2d4a", "#16223b", "#0e182c", "#070d1b"], sunY: 90 },
+    }[slot];
+    // A seeded random, so the ridges keep the same shape every time.
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const W = 1200, H = 400;
+    const ridge = (base, amp, rough, startX = 0) => {
+      const pts = []; const n = 120; let y = 0;
+      const ph = [rnd() * 6, rnd() * 6, rnd() * 6];
+      for (let k = 0; k <= n; k++) {
+        const x = (W * k) / n;
+        y = base - amp * (0.55 * Math.sin(x / 180 + ph[0]) + 0.3 * Math.sin(x / 71 + ph[1]) + 0.15 * Math.sin(x / 29 + ph[2])) - rough * (rnd() - 0.5);
+        // West of where the range starts, the land slopes gently down into the sea.
+        if (x < startX) { const t = (startX - x) / 260; y += 110 * t * t; }
+        pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      }
+      return `M0,${H} L${pts.join(" L")} L${W},${H} Z`;
+    };
+    const sunX = 830;
+    const stars = slot === "night" ? Array.from({ length: 70 }, () => { const x = rnd() * W, y = 10 + rnd() * 230, r = 0.4 + rnd() * 0.9; return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(2)}" fill="#fff" opacity="${(0.25 + rnd() * 0.6).toFixed(2)}"/>`; }).join("") : "";
+    const glint = slot === "night" ? 0.25 : 0.55;
+    const svg = `<svg class="hs-art" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="hs-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.sky[0]}"/><stop offset=".62" stop-color="${P.sky[1]}"/><stop offset="1" stop-color="${P.sky[2]}"/></linearGradient>
+        <radialGradient id="hs-glow" cx="${sunX}" cy="${P.sunY}" r="${slot === "day" ? 420 : 520}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${P.glow}" stop-opacity="${slot === "night" ? 0.35 : 0.85}"/><stop offset=".25" stop-color="${P.glow}" stop-opacity="${slot === "night" ? 0.12 : 0.35}"/><stop offset="1" stop-color="${P.glow}" stop-opacity="0"/></radialGradient>
+        <linearGradient id="hs-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.sea[0]}"/><stop offset="1" stop-color="${P.sea[1]}"/></linearGradient>
+        <linearGradient id="hs-haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.sky[2]}" stop-opacity="0"/><stop offset="1" stop-color="${P.sky[2]}" stop-opacity=".55"/></linearGradient>
+        ${P.ridges.map((c, k) => `<linearGradient id="hs-r${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="${k < 2 ? 0.75 : 1}"/></linearGradient>`).join("")}
+        <filter id="hs-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .07 0"/></filter>
+      </defs>
+      <rect width="${W}" height="${H}" fill="url(#hs-sky)"/>${stars}
+      <rect width="${W}" height="${H}" fill="url(#hs-glow)"/>
+      <circle cx="${sunX}" cy="${P.sunY}" r="${slot === "night" ? 13 : 17}" fill="${P.sun}" opacity="${slot === "day" ? 0.95 : 1}"/>
+      <rect y="300" width="${W}" height="100" fill="url(#hs-sea)"/>
+      ${Array.from({ length: 9 }, (_, k) => `<rect x="${sunX - 60 + rnd() * 60 - k * 4}" y="${304 + k * 7}" width="${50 + rnd() * 80 + k * 8}" height="1.6" rx=".8" fill="${P.glow}" opacity="${(glint * (1 - k / 10)).toFixed(2)}"/>`).join("")}
+      <path d="${ridge(250, 34, 6, 360)}" fill="url(#hs-r0)"/>
+      <rect y="200" width="${W}" height="110" fill="url(#hs-haze)"/>
+      <path d="${ridge(288, 28, 8, 520)}" fill="url(#hs-r1)"/>
+      <path d="${ridge(330, 26, 9, 0)}" fill="url(#hs-r2)"/>
+      <path d="${ridge(372, 18, 7, 0)}" fill="url(#hs-r3)"/>
+      <rect width="${W}" height="${H}" filter="url(#hs-grain)" opacity=".9"/>
+    </svg>`;
+    return (HERO_CACHE[slot] = { slot, svg });
+  }
+  const heroCard = (date, title, sub, extra = "") => { const sc = heroScene(); return `<div class="home-hero hs-${sc.slot}">${sc.svg}<span class="hh-date">${date}</span><h1>${title}</h1><span class="hh-sub">${sub}</span>${extra}</div>`; };
+  // A small heading between groups on Home, so each part has room.
+  const homeSec = (title, note = "") => `<div class="home-sec"><h2>${esc(title)}</h2>${note ? `<span>${note}</span>` : ""}</div>`;
+  views.home = () => {
+    const me = whoAmI(), kids = myPeople().filter(Boolean), stu = S.role === "student" ? kids[0] : null, att = attention(kids);
+    const first2 = me ? first(me.name.replace(/^(Mr|Mrs|Ms|Miss|Dr)\.? /, "")) : "";
+    const kidCard = (k) => { const [al, ac] = attLine(k), [bl, bc] = busLine(k), nc = nextClass(k);
+      return `<button class="card kid-card" data-go="${S.role === "student" ? "timetable" : "child"}" ${S.role === "parent" ? `data-kid="${k.id}"` : ""}>
+        <span class="kid-top"><span class="avatar" style="--av:${avColor(k.name)}">${esc(initials(k.name))}</span><span class="main"><b>${esc(S.role === "student" ? "Today" : k.name)}</b><span>${esc(schoolById(k.schoolId).short || schoolById(k.schoolId).name)} · ${esc(cname(k.classId))}</span></span>${I.chev}</span>
+        <span class="kid-rows"><span><i class="dot ${ac}"></i>Attendance: ${esc(al)}</span>${k.busId ? `<span><i class="dot ${bc}"></i>${esc(bl)}</span>` : ""}${nc ? `<span><i class="dot"></i>${esc(nc)}</span>` : ""}</span></button>`; };
+    const tiles = S.role === "student"
+      ? [tile(I.bus, "Bus", `data-go="bus"`), tile(I.clock, "Timetable", `data-go="timetable" data-ttmode="day"`), tile(I.clock, "Calendar", `data-go="timetable" data-ttmode="cal"`), tile(I.sba, "Grades", `data-go="mygrades"`),
+         tile(I.doc, "Homework", `data-tool="homework"`), tile(I.bubble || I.texts, "Study Assistant", `data-tool="tutor"`), tile(I.doc, "Past Papers", `data-tool="papers"`), tile(I.cap || I.idcard, "Careers", `data-tool="careers"`), tile('<span style="font-size:22px;line-height:1">🧩</span>', "Brain Break", `data-tool="games"`),
+         tile(I.idcard, "ID card", `data-go="students"`), tile(I.texts, "Messages", `data-go="school" data-scroll="#sec-msg"`), tile(I.bell, "Updates", `data-open-notes="1"`, unreadNotes().length || "")]
+      : [tile(I.bus, "Bus", `data-go="bus"`), tile(I.clock, "Calendar", `data-go="timetable" data-ttmode="cal"`), tile(I.sba, "Grades", `data-go="grades"`), tile(I.doc, "Homework", `data-tool="homework"`),
+         tile(I.doc, "Documents", `data-go="school" data-scroll="#sec-docs"`, docsFor(kids).filter((d) => docStatus(d)[1] === "todo").length || ""), tile(I.texts, "Messages", `data-go="school" data-scroll="#sec-msg"`), tile(I.people, "Children", `data-go="child"`), tile(I.bell, "Updates", `data-open-notes="1"`, unreadNotes().length || "")];
+    return `${heroCard(fmtDate(todayISO(), true), `${greet()}${first2 ? ", " + esc(first2) : ""}`, att.length ? `${plural(att.length, "thing")} ${att.length > 1 ? "need" : "needs"} your attention` : "You're all caught up ✓")}
+      ${searchBar()}${todayStrip()}${dailyCards()}
+      ${att.length ? `<section class="home-group">${homeSec("Needs you")}<div class="card list attn">${att.map(([t, c, a]) => `<button class="row tap" ${a}><span class="lbl"><i class="dot ${c}"></i><span class="title">${esc(t)}</span></span>${I.chev}</button>`).join("")}</div></section>` : ""}
+      ${stu && S.well && S.well.open && !S.well.done[stu.id] ? `<section class="home-group">${homeSec("How are you this week?", "Anonymous")}<div class="card pad well-card"><span class="sub">Tap the one that fits. Nobody sees your name.</span>
+        ${[["😄", 5], ["🙂", 4], ["😐", 3], ["🙁", 2], ["😢", 1]].map(([e, m]) => `<div class="well-row"><b>${e}</b><button class="btn gray small" data-well-ans="${m}|0|0">I'm OK</button><button class="btn gray small" data-well-ans="${m}|0|1">Stressed</button><button class="btn gray small" data-well-ans="${m}|1|0">Someone's bullying me</button></div>`).join("")}</div></section>` : ""}
+      ${stu ? studentDash(stu) : ""}
+      ${stu ? (pushSmartNotes(stu), smartCard(stu, "student")) : kids.filter((k) => k.schoolId === "dhs").map((k) => smartCard(k, "parent").replace(/data-go="mygrades"/g, 'data-go="grades"').replace(/data-ask="[^"]*"/g, 'data-go="grades"')).join("")}
+      <section class="home-group">${homeSec(S.role === "student" ? "Your day" : kids.length > 1 ? "Your children today" : "Today")}
+      ${stu && stu.busId ? `<button class="card pad home-bus" data-go="bus"><span class="pickup-ico">${I.bus}</span><span class="leave-plan" style="flex:1">${leavePlan(bus(stu.busId), stopOfStudent(stu, bus(stu.busId)), S.walk[stu.id] ?? 5)}</span>${I.chev}</button>` : ""}
+      ${kids.map(kidCard).join("")}</section>
+      ${stu ? "" : `<section class="home-group">${homeSec("Shortcuts")}<div class="tiles">${tiles.join("")}</div></section>`}
+      ${stu && stu.schoolId === "dhs" ? askHtml(stu) : ""}
+      ${stu ? `<section class="home-group">${homeSec("Shortcuts")}<div class="tiles">${tiles.join("")}</div></section>` : ""}
+      ${S.role === "parent" ? `<button class="btn gray" data-go="child" style="justify-self:start">${I.people}Add or Manage Children</button>` : ""}
+      <div class="tab-space"></div>`;
+  };
+
+  // ---------- Your parish comes from where you are; you only pick the school ----------
+  let LOC = (() => { try { return JSON.parse(localStorage.getItem("sc-loc") || "null") || {}; } catch (_) { return {}; } })();
+  const saveLoc = () => { try { localStorage.setItem("sc-loc", JSON.stringify(LOC)); } catch (_) { /* optional */ } };
+  // Which parish a point is in (the parish outlines on the map).
+  function parishAt(lat, lng) {
+    const inRing = (ring) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > lat) !== (yj > lat) && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) c = !c; } return c; };
+    for (const [code, iso] of Object.entries(PARISH_ISO)) { const g = JM_GEO.parishes[iso]; if (!g) continue; const rings = Array.isArray(g[0][0]) ? g : [g]; if (rings.some(inRing)) return code; }
+    // Right on the coast the parish outlines are rough: take the nearest parish within ~5 km.
+    let best = null, bd = 0.05;
+    for (const [code, iso] of Object.entries(PARISH_ISO)) { const g = JM_GEO.parishes[iso]; if (!g) continue; (Array.isArray(g[0][0]) ? g : [g]).forEach((ring) => ring.forEach(([x, y], i) => { const [x2, y2] = ring[(i + 1) % ring.length], dx = x2 - x, dy = y2 - y, t = Math.max(0, Math.min(1, ((lng - x) * dx + (lat - y) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(lng - x - t * dx, lat - y - t * dy); if (d < bd) { bd = d; best = code; } })); }
+    return best;
+  }
+  function locateParish(done) {
+    if (!navigator.geolocation) return done(null);
+    navigator.geolocation.getCurrentPosition((pos) => { const c = parishAt(pos.coords.latitude, pos.coords.longitude); if (c) { LOC = { parish: c, how: "gps", at: Date.now() }; saveLoc(); } done(c); }, () => done(null), { timeout: 7000, maximumAge: 600000 });
+  }
+  const setParish = (c) => { LOC = { parish: c, how: "manual", at: Date.now() }; saveLoc(); };
+  const locLine = (attrs) => `<div class="loc-line">${I.locate}<span>${LOC.how === "gps" ? "From your location: " : "Your parish: "}<b>${esc(parishName(LOC.parish))}</b></span><button type="button" class="link-btn" ${attrs}>Change</button></div>`;
+  const locAsk = (kind) => `<button type="button" class="card loc-ask" data-loc-retry="${kind}"><span class="pickup-ico" style="width:34px;height:34px;border-radius:10px">${I.locate}</span><span class="main"><b>Use my location</b><span>We'll find your parish so you only pick the school.</span></span>${I.chev}</button>`;
+  // Opens the school list for wherever you are; if the phone won't share its location, you choose the parish once.
+  function parishFlow(kind) {
+    const open = (c) => {
+      if (kind === "stu") { if (S.reg.parish !== c) { S.reg.schoolId = null; S.stu.sq = ""; S.stu.stype = ""; } S.reg.parish = c; stuGo("school"); }
+      else if (kind === "pk") { S.pk.parish = c; S.pk.step = "school"; S.pk.q = ""; render(); window.scrollTo(0, 0); }
+      else if (kind === "ob") { S.onboard.parish = c; S.onboard.q = ""; S.onboard.parishEdit = false; render(); }
+      else if (kind === "pb") { pbChoose(c); }
+    };
+    const fallback = () => {
+      banner({ app: "ScholarHelm JA", title: "Couldn't get your location", body: "Choose your parish once. We'll remember it." });
+      if (kind === "stu") stuGo("parish"); else if (kind === "pk") { S.pk.step = "parish"; render(); window.scrollTo(0, 0); } else if (kind === "ob") { S.onboard.parishEdit = true; render(); } else if (kind === "pb") { S.pbParishEdit = true; rerenderKeepScroll(); }
+    };
+    if (LOC.parish) return open(LOC.parish);
+    locateParish((c) => (c ? open(c) : fallback()));
+  }
+
+  // ---------- Parents: any parish, any school's bus ----------
+  // By default the Bus tab follows your child. Pick another parish and school to see where that
+  // school's bus is, its stops and arrival times (no other family's details).
+  function pbPicker(b) {
+    const sch = S.pb ? schoolById(S.pb.school) : schoolById(b.schoolId), parish = S.pb ? S.pb.parish : S.pbOpen && LOC.parish ? LOC.parish : sch.parish;
+    if (!S.pbOpen) return `<button class="card pb-summary" data-pb-open="1"><span class="pickup-ico" style="width:34px;height:34px;border-radius:10px">${I.locate}</span><span class="main"><b>${esc(sch.short || sch.name)}${S.pb && !S.pb.bus ? "" : ` · ${esc(b.number)}`}</b><span>${esc(parishName(parish))}${S.pb ? "" : " · your child's bus"}</span></span><span class="pb-change">Change</span></button>`;
+    const list = SCHOOLS.filter((x) => !x.dupOf && x.parish === parish), withBus = list.filter((x) => buses.some((y) => y.schoolId === x.id)).sort((a, c) => a.name.localeCompare(c.name));
+    const rest = list.filter((x) => !withBus.includes(x)).sort((a, c) => a.name.localeCompare(c.name)), routes = buses.filter((x) => x.schoolId === sch.id);
+    const mineSchools = [...new Set(myKids().filter((k) => k.busId).map((k) => bus(k.busId).schoolId))];
+    return `<div class="card pad pb-pick">
+      ${!S.pbParishEdit && LOC.parish === parish ? locLine(`data-pb-parish-edit="1"`) : ""}
+      <div class="pb-row ${!S.pbParishEdit && LOC.parish === parish ? "one" : ""}"><label ${!S.pbParishEdit && LOC.parish === parish ? "hidden" : ""}><span>Parish</span><select class="ios" id="pb-parish">${PARISHES.map((pa) => `<option value="${pa.code}" ${pa.code === parish ? "selected" : ""}>${esc(pa.name)}${parishHasBuses(pa.code) ? "" : " · no buses yet"}</option>`).join("")}</select></label>
+        <label><span>School</span><select class="ios" id="pb-school">${withBus.length ? `<optgroup label="Bus tracking on">${withBus.map((x) => `<option value="${x.id}" ${x.id === sch.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</optgroup>` : ""}
+          ${list.some((x) => x.id === sch.id) ? "" : `<option value="" selected disabled>Choose your school…</option>`}
+          ${rest.length ? `<optgroup label="No bus tracking yet">${rest.map((x) => `<option value="${x.id}" ${x.id === sch.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</optgroup>` : ""}</select></label></div>
+      ${routes.length > 1 ? `<label class="pb-route"><span>Route</span><select class="ios" id="pb-route">${routes.map((x) => `<option value="${x.id}" ${x.id === (S.pb ? S.pb.bus : b.id) ? "selected" : ""}>${esc(x.number)} · ${esc(x.name)}</option>`).join("")}</select></label>` : ""}
+      ${S.pb && mineSchools.length ? `<button class="link-btn" data-pb-mine="1" style="padding:0;justify-self:start">${I.chev}Back to ${myKids().length > 1 ? "my children's" : esc(first(myKids()[0].name)) + "'s"} bus</button>` : ""}
+    </div>`;
+  }
+  function busNoneView() {
+    const sch = schoolById(S.pb.school), near = SCHOOLS.filter((x) => !x.dupOf && x.parish === S.pb.parish && buses.some((y) => y.schoolId === x.id));
+    return `<div class="largetitle"><h1>Bus</h1><p>Choose the parish and school your child goes to.</p></div>
+      ${pbPicker(bus(S.driverBus))}
+      <div class="card pad pub-none"><b>${esc(sch.name)} hasn't turned on bus tracking yet</b>
+        <span>When the school joins ScholarHelm JA and registers its buses, you'll see the bus live here with its stops and arrival times.${sch.phone ? ` School: ${esc(sch.phone)}.` : ""}</span>
+        ${near.length ? `<span>In ${esc(parishName(S.pb.parish))}, bus tracking is on at ${esc(near.map((x) => x.name).join(", "))}.</span>` : ""}</div>
+      <div class="tab-space"></div>`;
+  }
+  function busPublicView(b) {
+    const sch = schoolById(b.schoolId), t = S.trip && S.trip.busId === b.id ? S.trip : null, dl = activeDelay(b);
+    return `<div class="largetitle"><h1>Bus</h1><p>Where ${esc(sch.short || sch.name)}'s bus is right now, its stops and arrival times.</p></div>
+      ${pbPicker(b)}
+      ${dl ? `<div class="delay-card">${delayHtml(dl)}</div>` : ""}
+      <div class="card pad pub-head"><div class="pub-top"><span class="pickup-ico">${I.bus}</span><span class="main"><b>${esc(b.number)} · ${esc(b.name)}</b><span>${esc(sch.name)} · ${esc(parishName(sch.parish))} · driver ${esc(b.driver)}</span></span></div>
+        <div class="pub-status" id="pub-status">${pubStatus(b)}</div></div>
+      <div class="map" id="pub-map"></div>
+      <section class="group"><div class="group-head"><span class="group-title">Stops</span><span class="sub" style="font-size:13px">Morning times</span></div>
+        <div class="card list" id="pub-stops">${pubStops(b)}</div></section>
+      ${t ? `<button class="btn tinted big" data-pub-stop="1">End the Demo Trip</button>` : `<button class="btn filled big" data-start="${new Date().getHours() < 12 ? "morning" : "afternoon"}">Start the Demo Bus</button>`}
+      <p class="footnote">${myKids().length ? `${esc(myKids().map((k) => first(k.name)).join(" & "))} ${myKids().length > 1 ? "don't" : "doesn't"} ride this bus, so you see the bus and its stops but no other family's details. To get alerts for your child's own stop, add them at ${esc(sch.short || sch.name)} in the Children tab.` : `To get alerts for your child's stop, add them in the Children tab.`}</p>
+      <div class="tab-space"></div>`;
+  }
+  function pubStatus(b) {
+    const t = S.trip && S.trip.busId === b.id ? S.trip : null;
+    if (!t) return `<b>Not running right now</b><span>It usually leaves the first stop about ${stopTime(b, b.stops[0])} am.</span>`;
+    if (t.offline) return `<b>📡 Temporarily offline</b><span>Last seen ${fmtTime(new Date(t.offAt))}. It updates when the bus has signal again.</span>`;
+    if (t.arrived) return `<b>Arrived</b><span>${t.direction === "morning" ? "At school." : "End of the route."}</span>`;
+    return `<b><span class="live on"></span>On the road · ${t.direction === "morning" ? "morning" : "afternoon"} run</b><span>Updated just now.</span>`;
+  }
+  function pubStops(b) {
+    const t = S.trip && S.trip.busId === b.id ? S.trip : null, loc = t && seenLoc();
+    return b.stops.map((st, i) => {
+      let live = "";
+      if (t && loc) { const passed = t.p > idxOf(t, st) + 1; live = passed ? `<span class="pill">Passed</span>` : `<span class="pill type">${etaMin(dist(loc, st))} min away</span>`; }
+      return `<div class="row" style="flex-wrap:nowrap"><span class="dv-n">${i + 1}</span><span class="main" style="flex:1"><span class="title">${esc(st.name)}</span><span class="detail">About ${stopTime(b, st)} am · ${plural(everyone().filter((k) => k.busId === b.id && (stopOfStudent(k, b) || {}).id === st.id).length, "student")}</span></span>${live}</div>`;
+    }).join("");
+  }
+  function updatePublic() {
+    const el = $("#pub-stops"); if (!el) return;
+    const b = bus(S.driverBus), html = pubStops(b), stt = pubStatus(b);
+    if (el.innerHTML !== html) el.innerHTML = html;
+    const se = $("#pub-status"); if (se && se.innerHTML !== stt) se.innerHTML = stt;
+  }
+  function pbChoose(parish, school, busId) {
+    const sch = school || (SCHOOLS.find((x) => x.parish === parish && buses.some((y) => y.schoolId === x.id)) || SCHOOLS.find((x) => x.parish === parish) || {}).id;
+    const nb = busId || (buses.find((y) => y.schoolId === sch) || {}).id || null;
+    S.pb = { parish, school: sch, bus: nb };
+    if (nb) S.driverBus = nb;
+    const mine = myKids().find((k) => k.busId === nb); if (mine) S.curKid = mine.id;
+    rerenderKeepScroll();
+  }
+  // A student's own pickup: their stop, the usual time, live arrival and their alert zone.
+  function stopTime(b, stop, direction = "morning") {
+    const i = b.stops.findIndex((x) => x.id === stop.id), n = b.stops.length;
+    const m = direction === "morning" ? 7 * 60 + 35 - (n - Math.max(0, i)) * 9 : 15 * 60 + 40 + (Math.max(0, i) + 1) * 9;
+    return hhmm(m);
+  }
+  function pickupCard(b) {
+    const me = findStudent(S.me); if (!me || !me.busId) return "";
+    const p = parentOf(me), stop = stopOfStudent(me, b);
+    const walk = S.walk[me.id] ?? 5;
+    return `<div class="card pad pickup"><div class="pickup-top"><span class="pickup-ico">${I.bus}</span><span class="main"><b>My pickup</b><span>${esc(b.number)} · ${esc(b.driver)}</span></span><span class="pickup-eta" id="stu-eta"><b>–</b><span>min</span></span></div>
+      <div class="pickup-grid"><div><span>Stop</span><b>${esc(stop.label || stop.name)}</b></div><div><span>Usually</span><b>${stopTime(b, stop)} am</b></div><div><span>Alert zone</span><b>${fmtDist(p.radius)} · ${p.notify.push ? "on" : "off"}</b></div></div>
+      <div class="leave-plan" id="stu-leave">${leavePlan(b, stop, walk)}</div>
+      <label class="walk-row"><span>I live</span><select class="ios" id="stu-walk">${[2, 5, 10, 15, 20].map((m) => `<option value="${m}" ${m === walk ? "selected" : ""}>${m} min</option>`).join("")}</select><span>from my stop</span></label>
+      <span class="pickup-note" id="stu-eta-note">${S.trip ? "Live: updating as the bus moves." : "No need to scan anything: just get on the bus."}</span></div>`;
+  }
+  // When to leave home: the bus's live arrival minus the walk, with two minutes to spare.
+  function leavePlan(b, stop, walk) {
+    const t = S.trip, loc = busLoc();
+    if (t && t.direction === "morning" && loc) {
+      const passed = t.p > idxOf(t, stop) + 1, me = findStudent(S.me), on = me && S.boarding[me.id] && S.boarding[me.id].type === "on";
+      if (on) return `<b class="lp ok">You're on the bus 👍</b><span>About ${etaMin(dist(loc, { lat: b.route[b.route.length - 1][0], lng: b.route[b.route.length - 1][1] }))} min to school.</span>`;
+      if (passed) return `<b class="lp late">The bus has passed your stop</b><span>Call the driver or your parent.</span>`;
+      const eta = etaMin(dist(loc, stop)), go = eta - walk - 2;
+      return go <= 0 ? `<b class="lp now">Leave home now 🏃</b><span>The bus is about ${eta} min from ${esc(pn(stop))} and you need ${walk} min to walk.</span>`
+        : `<b class="lp">Leave home in ${go} min</b><span>No need to go out yet: the bus is ${eta} min away. You'll be at the stop about 2 min before it.</span>`;
+    }
+    const due = stopTime(b, stop), [h, m] = due.split(":").map(Number), out = h * 60 + m - walk - 3;
+    return `<b class="lp">Leave home about ${hhmm(out)} am</b><span>The bus usually reaches ${esc(pn(stop))} about ${due} am. When it's running, this counts down live.</span>`;
+  }
+  // Delays the driver reported in the last two hours.
+  const activeDelay = (b) => S.delays.find((d) => d.busId === b.id && !d.cleared && Date.now() - d.at < 2 * 3600e3);
+  const delayHtml = (d) => `<b>⚠️ ${esc(bus(d.busId).number)} is running about ${d.mins} min late</b><span>${esc(d.reason)}${d.note ? ": " + esc(d.note) : ""} · reported ${fmtTime(new Date(d.at))} by ${esc(d.driver)}</span>`;
+  function mountBus() {
+    if (S.role !== "driver" && !$("#pv-map") && !$("#pub-map")) { if (S.map) { S.map.destroy(); S.map = null; } return; } // nothing to draw (a school without buses)
+    if ($("#pub-map")) {
+      if (S.map) { S.map.destroy(); S.map = null; }
+      const b = bus(S.driverBus), host = $("#pub-map"), st = b.stops[0];
+      if (look.lowData && !S.mapOk) host.innerHTML = `<div class="map-off"><b>Map off to save data</b><span>Low-data mode is on.</span><button class="btn tinted small" data-map-load="1">Show Map</button></div>`;
+      else { S.map = makeMap(host, b, st, { lat: st.lat, lng: st.lng, r: 1 }, () => {}, null); requestAnimationFrame(() => { if (S.map) { if (S.trip && S.trip.busId === b.id) S.map.setBus(seenLoc()); S.map.setView("route", 900); } }); }
+      updatePublic(); tickClock(); return;
+    }
+    if (S.role === "driver") {
+      if (S.map) { S.map.destroy(); S.map = null; }
+      const b = bus(S.driverBus), host = $("#dv-map");
+      if (host && !look.lowData) { const st = b.stops[0]; S.map = makeMap(host, b, st, { lat: st.lat, lng: st.lng, r: 1 }, () => {}, null); requestAnimationFrame(() => { if (S.map) { S.map.setBus(busLoc()); S.map.setView("route", 900); } }); }
+      renderDriver(); renderFeed(); tickClock(); return;
+    }
+    const b = bus(S.driverBus);
+    const p = S.parents.find((x) => x.id === S.viewParent);
+    const stop = familyStop(p, b);
+    if (S.map) S.map.destroy();
+    if (look.lowData && !S.mapOk) {
+      S.map = null; $("#pv-map").innerHTML = `<div class="map-off"><b>Map off to save data</b><span>Low-data mode is on. Arrival times and alerts still work.</span><button class="btn tinted small" data-map-load="1">Show Map</button></div>`;
+      S.inboxCount = -1; S.kidsKey = ""; renderDriver(); renderFeed(); updateParent(true); tickClock(); return;
+    }
+    S.map = makeMap($("#pv-map"), b, stop, zoneOf(p, stop), (zn, done) => {
+      p.radius = zn.r;
+      // Snap back to "my stop" if dropped within 60 m of it.
+      p.zone = dist(zn, stop) < 60 ? null : { lat: zn.lat, lng: zn.lng };
+      syncZoneUi(p, stop);
+      if (done && S.trip) checkZones();
+      updateParent();
+    }, p.home && p.home.busId === b.id ? p.home : null);
+    syncZoneUi(p, stop);
+    requestAnimationFrame(() => S.map && S.map.setBus(busLoc()));
+    S.map.onTap = (spot) => setHome(p, b, spot);
+    if (S.placing) S.map.setPlacing(true);
+    // Open on the whole of Jamaica, then fly in to this school's route.
+    // (Skipped if the person has already moved the map or picked a view.)
+    if (S.mapView === "route") { const m = S.map; setTimeout(() => S.map === m && !m.touched && S.mapView === "route" && m.setView("route"), 650); }
+    S.inboxCount = -1; S.kidsKey = "";
+    renderDriver(); renderFeed(); updateParent(true); tickClock();
+  }
+  function syncZoneUi(p, stop) {
+    const r = $("#pv-radius"); if (!r) return;
+    const v = toV(p.radius);
+    if (Number(r.value) !== v) r.value = v;
+    r.style.setProperty("--p", v / 10 + "%");
+    $("#pv-r").textContent = fmtDist(p.radius);
+    $("#pv-rnote").textContent = p.zone
+      ? `Your zone is set to your own spot on the map. Warning time: about ${etaMin(p.radius)} min.`
+      : `Centred on ${pn(stop)}. Warning time: about ${etaMin(p.radius)} min.`;
+    $("#zone-reset").hidden = !p.zone;
+  }
+  function lockRoute() { const r = $('[data-seg="route"]'); if (r) r.classList.toggle("locked", !!S.trip); }
+
+  function renderDriver() {
+    const el = $("#dv-trip"); if (!el) return;
+    const t = S.trip, acct = S.role === "driver" ? myDriver() : null, b = bus(S.driverBus);
+    if (!t && acct && !acct.locOk) {
+      el.innerHTML = `<div class="trip-title">${I.locate}Allow location</div>
+        <div class="sub" style="font-size:14px">ScholarHelm JA shares where ${esc(b.number)} is with parents and students, so they leave home on time. It shares only while a school run is active, never when you're off duty.</div>
+        <button class="btn filled big" data-loc-allow="1">Allow While a Run Is Active</button>`;
+      return updateDriverLive();
+    }
+    const riders = everyone().filter((x) => x.busId === b.id).length, dir = autoDir(), other = dir === "morning" ? "afternoon" : "morning";
+    el.innerHTML = t
+      ? `<div class="trip-title"><span class="live on"></span>${t.direction === "morning" ? "Morning Run" : "Afternoon Run"}</div>
+         <div class="sub" style="font-size:14px">${t.arrived ? "Reached the end of the route. Tap End Trip." : "Sharing location. Parents can see the bus."}</div>
+         ${t.offline ? `<div class="offline-card"><b>📡 No signal</b><span>Still recording the route on this phone (${Math.max(1, Math.round((t.p - t.offP) * 1.2))} positions saved). They upload as soon as you have signal. Parents see the last known spot.</span></div>` : ""}
+         ${t.test ? `<div class="hint">Test run: nobody is texted. It checks the route, stops and GPS before the first real run.</div>` : ""}
