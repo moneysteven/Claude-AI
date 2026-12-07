@@ -48,3 +48,13 @@ describe('register', () => {
     ]);
   });
 });
+
+import { hoursText } from '../messages/Messages';
+describe('messaging hours', () => {
+  it('describes the school hours in words', () => {
+    expect(hoursText({ messaging_opens: '07:30:00', messaging_closes: '16:30:00', messaging_weekdays: [1, 2, 3, 4, 5] }))
+      .toBe('Mon to Fri, 7:30 am to 4:30 pm');
+    expect(hoursText({ messaging_opens: '08:00', messaging_closes: '12:00', messaging_weekdays: [1, 3] })).toBe('Mon, Wed, 8:00 am to 12:00 pm');
+    expect(hoursText({ messaging_opens: null, messaging_closes: null, messaging_weekdays: [] })).toBe('Messaging is switched off at this school.');
+  });
+});

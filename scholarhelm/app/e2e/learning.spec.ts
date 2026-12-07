@@ -62,7 +62,9 @@ test.describe.serial('marks, homework and notices', () => {
     await signInWithEmail(p2, 'demo.parent@example.com');
     await getThrough(p2);
     await p2.goto('/notices');
+    const saved = p2.waitForResponse((r) => r.url().includes('/rpc/mark_notice_read'));
     await p2.getByText('Parents meeting (DEMO)').click();
+    await saved;
     await expect(p2.getByText('Thursday at 5 pm in the hall.')).toBeVisible();
     await ctx.close();
 

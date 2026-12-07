@@ -34,6 +34,9 @@ const Homework = lazy(() => import('./screens/learning/Homework'));
 const Timetable = lazy(() => import('./screens/learning/Timetable'));
 const Notices = lazy(() => import('./screens/learning/Notices'));
 const Marks = lazy(() => import('./screens/grades/Marks'));
+const MessagesHome = lazy(() => import('./screens/messages/Messages').then((m) => ({ default: m.MessagesHome })));
+const NewConversation = lazy(() => import('./screens/messages/Messages').then((m) => ({ default: m.NewConversation })));
+const Conversation = lazy(() => import('./screens/messages/Messages').then((m) => ({ default: m.Conversation })));
 const MinistryAttendance = lazy(() => import('./screens/home/MinistryAttendance'));
 const MinistrySchools = lazy(() => import('./screens/home/MinistrySchools'));
 
@@ -48,7 +51,6 @@ function RoleRoute({ path, children }: { path: string; children: React.ReactNode
 
 const later: { path: string; title: string; stage: string }[] = [
   { path: '/bus', title: 'Bus', stage: 'bus' },
-  { path: '/messages', title: 'Messages', stage: 'messaging' },
   { path: '/people', title: 'People', stage: 'people' },
   { path: '/alerts', title: 'Alerts', stage: 'alerts' },
   { path: '/roster', title: 'Roster', stage: 'bus' },
@@ -95,6 +97,9 @@ export function App() {
         <Route path="/timetable" element={wrap('/timetable', <Timetable />)} />
         <Route path="/notices" element={wrap('/notices', <Notices />)} />
         <Route path="/marks" element={wrap('/marks', <Marks />)} />
+        <Route path="/messages" element={wrap('/messages', <MessagesHome />)} />
+        <Route path="/messages/new" element={wrap('/messages', <NewConversation />)} />
+        <Route path="/messages/:id" element={wrap('/messages', <Conversation />)} />
         <Route path="/ministry/attendance" element={wrap('/ministry/attendance', <MinistryAttendance />)} />
         <Route path="/ministry/schools" element={wrap('/ministry/schools', <MinistrySchools />)} />
         {later.map((l) => (

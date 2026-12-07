@@ -1,0 +1,33 @@
+
+ok 1 - contacts: the parent sees their child's teacher
+ok 2 - contacts: and the school office
+ok 3 - contacts: not a teacher who does not teach the child
+ok 4 - contacts: not for someone else's child
+ok 5 - contacts: not for a child at another school
+
+ok 6 - contacts: the teacher sees the pupil's parent
+ok 7 - contacts: the right parent
+ok 8 - contacts: not the parents of a pupil they do not teach
+
+ok 9 - contacts: students cannot message anyone
+
+ok 10 - contacts: drivers cannot message parents
+
+ok 11 - conversations: the parent sees theirs
+ok 12 - conversations: with the last message
+ok 13 - conversations: marked as sent by them
+
+ok 14 - conversations: the teacher sees it too
+ok 15 - conversations: with the parent's name
+
+ok 16 - conversations: another teacher sees none
+
+ok 17 - conversations: another parent sees none
+
+ok 18 - conversations: the office list is only their own (they review others under Alerts)
+
+ok 19 - hours: a parent at the school gets an answer
+ok 20 - hours: nothing about another school
+
+ok 21 - signed-out: cannot list conversations
+1..21
