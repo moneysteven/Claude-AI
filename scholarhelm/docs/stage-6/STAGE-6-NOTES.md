@@ -48,7 +48,7 @@ What changed:
   - wiped on sign-out, including the automatic sign-out after inactivity (tested);
   - another person's copies are wiped when someone else signs in on the phone;
   - never kept: school-wide lists (People, Fees overview, Alerts), Ministry views and counsellor notes.
-- **They are not encrypted on the phone.** See SECURITY-REVIEW and decision 2.
+- **Update, 7 Dec 2026:** they are now encrypted, and there is a "Shared computer, don't save" option. See `OWNER-DECISIONS.md`.
 
 ### Accessibility
 - **Automated checks:** axe-core checks WCAG 2.2 A and AA on 34 screens across all six roles, at phone size. Any serious or critical problem fails the test. All pass.
@@ -94,8 +94,8 @@ These are 34 browser tests at phone size, against the same build that would go l
 
 ## Decisions for you (the owner)
 
-1. **Font:** keep the phone's own font, which is free to download, or bring back Inter (48 KB more on the first visit)?
-2. **Saved copies on the phone:** keep them for every role, or switch them off for some roles (for example staff)? Attorney to confirm.
+1. **Font:** answered: keep the phone's own font.
+2. **Saved copies on the phone:** answered: keep for every role, encrypted, with a shared-computer option. See `OWNER-DECISIONS.md`.
 3. **Preact instead of React:** the same code, much smaller. If a future library needs real React, it can be switched back with one setting (`SCHOLARHELM_REACT=1`), at a cost of about 60 KB.
 4. Earlier decisions are still open: see the Stage 4 and Stage 5 notes.
 

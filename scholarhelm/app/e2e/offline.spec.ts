@@ -10,6 +10,11 @@ test('a parent opens the app with no signal and sees the saved copy', async ({ p
   // Wait until the app's own files are kept on the phone.
   await page.evaluate('navigator.serviceWorker.ready.then(() => true)');
 
+  // What is saved on the phone is encrypted: no names readable in storage.
+  const dump = String(await page.evaluate('JSON.stringify(localStorage)'));
+  expect(dump).toContain('scholarhelm-cache:');
+  expect(dump).not.toContain('Kemar');
+
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByText(/Saved copy from/).first()).toBeVisible({ timeout: 20_000 });
@@ -27,4 +32,32 @@ test('a parent opens the app with no signal and sees the saved copy', async ({ p
   await page.waitForURL(/sign-in/);
   const left = await page.evaluate('Object.keys(localStorage).filter((k) => k.startsWith("scholarhelm-cache:")).length');
   expect(left).toBe(0);
+  // The encryption key is deleted too.
+  const key = await page.evaluate(`new Promise((ok) => {
+    const r = indexedDB.open('scholarhelm-vault', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('keys');
+    r.onsuccess = () => { const g = r.result.transaction('keys').objectStore('keys').get('cache-key'); g.onsuccess = () => ok(g.result ? 'there' : 'gone'); };
+  })`);
+  expect(key).toBe('gone');
+});
+
+test('"Shared computer, don\'t save": nothing is kept, and a new tab is signed out', async ({ page, context }) => {
+  await page.goto('/sign-in');
+  await page.getByLabel('Email', { exact: true }).fill('demo.teacher@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('Demo-only-2027');
+  await page.getByLabel("Shared computer, don't save").check();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await getThrough(page);
+  await expect(page.locator('[data-shell] #page-title')).toBeVisible();
+  await page.goto('/classes');
+  await expect(page.getByRole('link', { name: '7A · Mathematics' })).toBeVisible();
+
+  const stored = String(await page.evaluate('JSON.stringify(Object.keys(localStorage))'));
+  expect(stored).not.toContain('scholarhelm-cache:');
+  expect(stored).not.toContain('scholarhelm-auth');
+
+  // A new tab (like reopening the browser) is not signed in.
+  const other = await context.newPage();
+  await other.goto('/today');
+  await other.waitForURL(/sign-in/);
 });

@@ -20,6 +20,7 @@ export interface AbsenceNote {
   status: 'pending' | 'approved' | 'rejected';
   review_comment: string | null;
   created_at: string;
+  photo_path?: string | null;
 }
 
 export const MARK_LABEL: Record<Mark, string> = { present: 'Present', absent: 'Absent', late: 'Late', excused: 'Excused' };

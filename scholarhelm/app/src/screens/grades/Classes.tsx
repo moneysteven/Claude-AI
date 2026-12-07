@@ -1,8 +1,8 @@
 // Teacher gradebook: my subjects -> assessments -> enter marks.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { BookOpen, Check, ClipboardList, Plus } from 'lucide-react';
-import { Alert, Badge, Button, Card, EmptyState, ErrorState, ListRow, PageHeader, Skeleton, TextField } from '../../design';
+import { BookOpen, Check, ClipboardList, Plus, Send } from 'lucide-react';
+import { Alert, Badge, Button, Card, Dialog, EmptyState, ErrorState, ListRow, PageHeader, Skeleton, TextField } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -10,7 +10,7 @@ import { displayName, pupilsOfClass, type Pupil } from '../attendance/data';
 import { SetHomework } from '../learning/Homework';
 
 interface ClassSubject { id: string; teacher_id: string | null; classes: { id: string; name: string }; subjects: { name: string } }
-interface Assessment { id: string; title: string; kind: string; max_score: number; due_on: string | null; created_at: string; terms: { name: string } | null }
+interface Assessment { id: string; title: string; kind: string; max_score: number; due_on: string | null; created_at: string; released_at: string | null; terms: { name: string } | null }
 interface MarkRow { id: string; student_id: string; score: number | null; comment: string | null; version: number }
 interface Term { id: string; name: string; starts_on: string; ends_on: string }
 
@@ -150,7 +150,7 @@ export function SubjectAssessments() {
     setError(null);
     const [c, a] = await Promise.all([
       supabase.from('class_subjects').select('id, teacher_id, classes(id, name), subjects(name)').eq('id', csId).maybeSingle(),
-      supabase.from('assessments').select('id, title, kind, max_score, due_on, created_at, terms(name)').eq('class_subject_id', csId).is('deleted_at', null).order('created_at', { ascending: false }),
+      supabase.from('assessments').select('id, title, kind, max_score, due_on, created_at, released_at, terms(name)').eq('class_subject_id', csId).is('deleted_at', null).order('created_at', { ascending: false }),
     ]);
     if (c.error || a.error) return setError(friendlyError(c.error ?? a.error));
     setCs(c.data as unknown as ClassSubject | null);
@@ -175,7 +175,8 @@ export function SubjectAssessments() {
             <div className="divide-y divide-line">
               {list.map((a) => (
                 <ListRow key={a.id} to={`/classes/${csId}/${a.id}`} icon={ClipboardList} title={a.title}
-                  detail={`${kindLabel(a.kind)} · out of ${Number(a.max_score)}${a.terms ? ` · ${a.terms.name}` : ''} · ${formatDay(a.created_at)}`} />
+                  detail={`${kindLabel(a.kind)} · out of ${Number(a.max_score)}${a.terms ? ` · ${a.terms.name}` : ''} · ${formatDay(a.created_at)}`}
+                  trailing={a.released_at ? <Badge kind="approved">Released</Badge> : <Badge kind="pending">Not released</Badge>} />
               ))}
             </div>
           )}
@@ -199,7 +200,7 @@ export function EnterMarks() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const { data: ad, error: ae } = await supabase.from('assessments').select('id, title, kind, max_score, due_on, created_at, class_subject_id, terms(name), class_subjects(class_id)').eq('id', assessmentId).maybeSingle();
+      const { data: ad, error: ae } = await supabase.from('assessments').select('id, title, kind, max_score, due_on, created_at, released_at, class_subject_id, terms(name), class_subjects(class_id)').eq('id', assessmentId).maybeSingle();
       if (ae) throw ae;
       if (!ad) throw new Error('not_found');
       const classId = (ad as unknown as { class_subjects: { class_id: string } }).class_subjects.class_id;
@@ -229,6 +230,19 @@ export function EnterMarks() {
     return (before == null ? '' : String(Number(before))) !== now.trim();
   });
   const hasErrors = Object.values(errors).some(Boolean);
+  const [confirmRelease, setConfirmRelease] = useState(false);
+
+  async function release() {
+    setConfirmRelease(false);
+    setBusy(true);
+    setResult(null);
+    const { data, error: e } = await supabase.rpc('release_marks', { p_assessment_id: assessmentId });
+    setBusy(false);
+    if (e) return setResult({ tone: 'error', text: friendlyError(e) });
+    const n = (data as { released: number }).released;
+    await load();
+    setResult({ tone: 'success', text: `${n} mark${n === 1 ? '' : 's'} released. Students and parents have been told.` });
+  }
 
   async function save() {
     setBusy(true);
@@ -287,7 +301,19 @@ export function EnterMarks() {
         </p>
         {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : result.tone === 'warning' ? 'Check these' : 'Not saved'}>{result.text}</Alert>}
         <Button full icon={Check} busy={busy} disabled={hasErrors || changed.length === 0} onClick={save}>Save marks</Button>
+        {a.released_at ? (
+          <p className="text-caption text-ink-600"><Badge kind="approved">Released</Badge> Students and parents can see these marks. Released {formatDay(a.released_at)}.</p>
+        ) : (
+          <>
+            <p className="text-caption text-ink-600"><Badge kind="pending">Not released</Badge> Students and parents cannot see these marks yet.</p>
+            <Button full variant="secondary" icon={Send} disabled={busy || changed.length > 0 || existing.size === 0} onClick={() => setConfirmRelease(true)}>Release marks</Button>
+          </>
+        )}
       </div>
+      <Dialog open={confirmRelease} title="Release these marks?" onClose={() => setConfirmRelease(false)}
+        actions={<><Button variant="secondary" onClick={() => setConfirmRelease(false)}>Cancel</Button><Button onClick={release}>Release marks</Button></>}>
+        <p>Students and their parents will see every mark saved for “{a.title}” and get a notice. This cannot be undone. Marks you change later are shown to them straight away.</p>
+      </Dialog>
     </>
   );
 }

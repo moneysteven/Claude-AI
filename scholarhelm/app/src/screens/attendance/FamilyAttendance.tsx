@@ -1,9 +1,10 @@
 // Parent: attendance for each child, the days missed, and absence notes.
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarCheck, Send } from 'lucide-react';
+import { CalendarCheck, Camera, Send } from 'lucide-react';
 import { Alert, Badge, Button, Card, EmptyState, ErrorState, Loadable, PageHeader, Skeleton, Stat, TextField } from '../../design';
 import { formatDay, formatPercent, todayJm } from '../../lib/format';
-import { friendlyError, supabase } from '../../lib/supabase';
+import { useAuth } from '../../auth/AuthProvider';
+import { friendlyError, storage, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import type { Child } from '../home/FamilyHome';
 import { daysBefore, MARK_LABEL, type AbsenceNote, type Mark } from './data';
@@ -13,7 +14,37 @@ interface DayMark { status: Mark; register_date: string }
 
 const WINDOW_DAYS = 60;
 
+/** Shrinks a photo before upload (longest side 1600 px, JPEG), to save data and storage. */
+async function shrinkPhoto(file: File): Promise<Blob> {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not read the photo'))), 'image/jpeg', 0.7));
+}
+
+/**
+ * Photos of a doctor's or parent's note. SWITCHED OFF for every school
+ * until the attorney has reviewed them (they may hold health details).
+ * The owner switches them on per school in the database; see
+ * docs/stage-6/OWNER-DECISIONS.md.
+ */
+function usePhotosEnabled(school: string | undefined): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!school) return;
+    void supabase.rpc('absence_photos_enabled', { p_school: school }).then(({ data }) => setOn(data === true));
+  }, [school]);
+  return on;
+}
+
 function NoteForm({ child, onSent }: { child: Child; onSent: () => void }) {
+  const { active } = useAuth();
+  const school = active?.school?.id;
+  const photosOn = usePhotosEnabled(school);
+  const [photo, setPhoto] = useState<File | null>(null);
   const today = todayJm();
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
@@ -26,11 +57,22 @@ function NoteForm({ child, onSent }: { child: Child; onSent: () => void }) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error: err } = await supabase.rpc('submit_absence_note', { p_student_id: child.id, p_from: from, p_to: to, p_reason: reason, p_photo_path: null });
+    let path: string | null = null;
+    if (photo && photosOn && school) {
+      try {
+        path = `${school}/absence-notes/${crypto.randomUUID()}.jpg`;
+        await storage.upload('absence-notes', path, await shrinkPhoto(photo));
+      } catch (err) {
+        setBusy(false);
+        return setError(friendlyError(err));
+      }
+    }
+    const { error: err } = await supabase.rpc('submit_absence_note', { p_student_id: child.id, p_from: from, p_to: to, p_reason: reason, p_photo_path: path });
     setBusy(false);
     if (err) return setError(friendlyError(err));
     setSent(true);
     setReason('');
+    setPhoto(null);
     onSent();
   }
 
@@ -54,7 +96,14 @@ function NoteForm({ child, onSent }: { child: Child; onSent: () => void }) {
           aria-describedby={`reason-help-${child.id}`} />
         <p id={`reason-help-${child.id}`} className="mt-1 text-caption text-ink-600">A few words are enough, for example "Fever, saw the doctor".</p>
       </div>
-      {/* Photo of a doctor's note: [Owner to decide: allow photos? Uses free Supabase Storage, 1 GB limit] */}
+      {photosOn && (
+        <div>
+          <label htmlFor={`photo-${child.id}`} className="mb-1 flex items-center gap-2 font-semibold"><Camera aria-hidden="true" className="size-5" /> Photo of a note (optional)</label>
+          <input id={`photo-${child.id}`} type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
+            onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} className="block w-full text-body" aria-describedby={`photo-help-${child.id}`} />
+          <p id={`photo-help-${child.id}`} className="mt-1 text-caption text-ink-600">Only {child.first_name}'s teachers and the school office can open it. Do not send other health records.</p>
+        </div>
+      )}
       {error && <Alert tone="error" title="Not sent">{error}</Alert>}
       <Button type="submit" icon={Send} busy={busy}>Send absence note</Button>
     </form>

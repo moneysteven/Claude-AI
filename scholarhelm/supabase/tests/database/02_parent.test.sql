@@ -58,7 +58,7 @@ select lives_ok($$select public.submit_absence_note(tests.uid('student_a1'), cur
 select throws_ok($$select public.submit_absence_note(tests.uid('student_a2'), current_date, current_date, 'Doctor visit')$$,
                  'PT403', 'not_allowed', 'parent: absence note for another child is refused (tampered id)');
 select throws_ok($$select public.submit_absence_note(tests.uid('student_a1'), current_date, current_date, 'Doctor', 'not-a-valid-path.exe')$$,
-                 'PT400', 'invalid_input', 'parent: absence note with a bad photo path is refused');
+                 'PT403', 'feature_off', 'parent: absence note photos are refused while photos are switched off');
 
 -- Consent
 select lives_ok($$select public.give_consent(tests.uid('student_a1'), tests.uid('notice_privacy_v1'), '{school_records,bus_tracking}')$$,

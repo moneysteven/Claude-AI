@@ -263,9 +263,11 @@ begin
       (s, pg_temp.u('cs' || cls || '-1'), 'Fractions practice sheet', 'Questions 1 to 10 on page 34. Show your working.', today - 1, today + 2, teacher[1]),
       (s, pg_temp.u('cs' || cls || '-2'), 'Write a short letter', 'A letter to a friend about your weekend, about 120 words.', today, today + 5, teacher[2]),
       (s, pg_temp.u('cs' || cls || '-3'), 'Plant cells diagram', 'Draw and label a plant cell.', today - 3, today + 1, teacher[3]);
-    insert into public.assessments (id, school_id, class_subject_id, term_id, title, kind, max_score, due_on, created_by)
+    -- Released, so the demo student and parent see a mark.
+    insert into public.assessments (id, school_id, class_subject_id, term_id, title, kind, max_score, due_on, created_by,
+                                    released_at, released_by)
     values (pg_temp.u('assess' || cls), s, pg_temp.u('cs' || cls || '-1'), pg_temp.u('term1'), 'Mid-term Mathematics test', 'test', 50,
-            today - 10, teacher[1]);
+            today - 10, teacher[1], now() - interval '7 days', teacher[1]);
     for i in (cls - 1) * 10 + 1 .. cls * 10 loop
       insert into public.marks (school_id, assessment_id, student_id, score, updated_by)
       values (s, pg_temp.u('assess' || cls), pg_temp.u('student' || i), 18 + floor(pg_temp.r('mark' || i) * 32), teacher[1]);
@@ -301,6 +303,17 @@ begin
   values (s, pg_temp.u('student21'), teacher[3], now() - interval '4 days', 'Lateness',
           'DEMO: arrived after registration three times this week.', 'closed', true,
           'Late three times this week. Please help with getting to school on time.', teacher[6], now() - interval '3 days');
+
+  -- DEMO grading scale. GUESS: each school sets its own in School settings.
+  -- [Owner to fill in: grading scale per school]
+  insert into public.grading_bands (school_id, min_percent, letter, label) values
+    (s, 80, 'A', 'Excellent (DEMO)'), (s, 70, 'B', 'Very good (DEMO)'), (s, 60, 'C', 'Good (DEMO)'),
+    (s, 50, 'D', 'Fair (DEMO)'), (s, 0, 'U', 'Not yet (DEMO)');
+
+  -- Incident types (GUESS list; the school's admin edits it in School settings)
+  insert into public.incident_categories (school_id, name, sort) values
+    (s, 'Behaviour', 1), (s, 'Lateness', 2), (s, 'Bullying', 3), (s, 'Injury', 4),
+    (s, 'Health', 5), (s, 'Uniform', 6), (s, 'Other', 7);
 
   -- Emergency templates (plain wording; each school edits its own)
   insert into public.broadcast_templates (school_id, kind, title, body) values

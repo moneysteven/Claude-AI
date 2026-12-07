@@ -177,7 +177,7 @@ export function BroadcastView() {
       .then(({ data, error: e }) => {
         if (e) return setError(friendlyError(e));
         setSent(data as Sent | null);
-        if (data) void supabase.rpc('mark_broadcast_seen', { p_broadcast_id: id });
+        if (data) void supabase.rpc('mark_broadcast_seen', { p_broadcast_id: id }).then(() => undefined); // .then() sends it
       });
   }, [id]);
 

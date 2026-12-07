@@ -38,14 +38,16 @@ export function useRpc<T>(fn: string | null, args: Record<string, unknown> = {})
     let done = false;
     setLoading(true);
     setError(null);
-    const saved = readCache<T>(fn, argsKey);
+    const savedP = readCache<T>(fn, argsKey);
     // Fall back to the saved copy when the signal is gone.
     const offline = (message: string) => {
-      if (saved) {
-        setData(saved.data);
-        setSavedAt(saved.at);
-      }
       setError(message);
+      void savedP.then((saved) => {
+        if (saved && live.current) {
+          setData(saved.data);
+          setSavedAt(saved.at);
+        }
+      });
     };
     const timer = window.setTimeout(() => {
       if (!done && live.current) {
@@ -66,7 +68,7 @@ export function useRpc<T>(fn: string | null, args: Record<string, unknown> = {})
         } else {
           setData(d as T);
           setSavedAt(null);
-          writeCache(fn, argsKey, d);
+          void writeCache(fn, argsKey, d);
         }
         setLoading(false);
       }, (err: unknown) => {

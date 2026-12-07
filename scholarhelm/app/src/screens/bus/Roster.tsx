@@ -71,7 +71,7 @@ export function TripRoster() {
     if (r.error || t.error) {
       // No signal: use the roster saved on this phone, so the driver can keep checking children on and off.
       const err = r.error ?? t.error;
-      const saved = isNetworkError(err?.message) ? readCache<Saved>('trip_roster', tripId) : null;
+      const saved = isNetworkError(err?.message) ? await readCache<Saved>('trip_roster', tripId) : null;
       if (!saved) return setError(friendlyError(err));
       setStops(saved.data.stops);
       setVisited(new Set(saved.data.visited));
@@ -93,7 +93,7 @@ export function TripRoster() {
       setStops(stopList);
       setVisited(new Set(visitedList));
       setSavedAt(null);
-      writeCache<Saved>('trip_roster', tripId, { riders: list, stops: stopList, visited: visitedList });
+      void writeCache<Saved>('trip_roster', tripId, { riders: list, stops: stopList, visited: visitedList });
     }
     // Show taps still waiting to send as already done.
     const pending = readOutbox().filter((i) => i.fn === 'record_rider_event' && i.args.p_trip_id === tripId);
@@ -112,14 +112,16 @@ export function TripRoster() {
     };
   }, [load]);
 
-  // Optional: share the bus's position every 60 seconds while this screen is open.
+  // Optional: share the bus's position every 20 seconds while this screen is open.
+  // Parents of children on this route see it on a map while the route is running.
   useEffect(() => {
     if (!share || !('geolocation' in navigator)) return;
+    // .then() is needed: the database client only sends a request once its result is used.
     const push = () => navigator.geolocation.getCurrentPosition(
-      (p) => void supabase.rpc('push_bus_position', { p_trip_id: tripId, p_lat: p.coords.latitude, p_lng: p.coords.longitude, p_accuracy_m: p.coords.accuracy, p_heading_deg: p.coords.heading }),
-      () => setShare(false), { timeout: 10_000, maximumAge: 30_000 });
+      (p) => void supabase.rpc('push_bus_position', { p_trip_id: tripId, p_lat: p.coords.latitude, p_lng: p.coords.longitude, p_accuracy_m: p.coords.accuracy, p_heading_deg: p.coords.heading }).then(() => undefined),
+      () => setShare(false), { timeout: 10_000, maximumAge: 15_000 });
     push();
-    const t = window.setInterval(push, 60_000);
+    const t = window.setInterval(push, 20_000);
     return () => window.clearInterval(t);
   }, [share, tripId]);
 
@@ -169,7 +171,7 @@ export function TripRoster() {
           <Button size="driver" variant="secondary" icon={Clock} onClick={() => setDelayOpen(true)}>Running late</Button>
           <ButtonLink to="/today" size="driver" variant="secondary">Route</ButtonLink>
         </div>
-        <Toggle label="Share bus location with parents" help="Every minute, only while this screen is open and the route is running." checked={share} onChange={setShare} />
+        <Toggle label="Share bus location with parents" help="Every 20 seconds, only while this screen is open and the route is running. Parents see only their own child’s bus." checked={share} onChange={setShare} />
         {stops.map((s) => {
           const kids = groups.get(s.seq) ?? [];
           return (

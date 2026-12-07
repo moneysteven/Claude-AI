@@ -23,6 +23,7 @@ test.describe.serial('marks, homework and notices', () => {
     await page.getByLabel(/Kemar Demofamily/).fill('17');
     await page.getByRole('button', { name: 'Save marks' }).click();
     await expect(page.getByText('1 mark saved.')).toBeVisible();
+    await expect(page.getByText('Students and parents cannot see these marks yet.')).toBeVisible();
 
     await page.getByRole('link', { name: 'Back' }).click();
     await page.getByRole('button', { name: 'Set homework' }).click();
@@ -31,12 +32,36 @@ test.describe.serial('marks, homework and notices', () => {
     await expect(page.getByText('Homework set')).toBeVisible();
   });
 
-  test('student sees the mark, ticks the homework done', async ({ page }) => {
+  test('the student cannot see the mark until the teacher releases it', async ({ page, browser }) => {
+    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await getThrough(page);
+    await page.goto('/marks');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('.sh-skeleton')).toHaveCount(0);
+    await expect(page.getByText('Fractions quiz (DEMO)')).toHaveCount(0);
+
+    const ctx = await browser.newContext();
+    const teacher = await ctx.newPage();
+    await signInWithEmail(teacher, 'demo.teacher@example.com');
+    await getThrough(teacher);
+    await teacher.goto('/classes');
+    await teacher.getByRole('link', { name: '7A · Mathematics' }).click();
+    const row = teacher.getByRole('link', { name: /Fractions quiz \(DEMO\)/ });
+    await expect(row).toContainText('Not released');
+    await row.click();
+    await teacher.getByRole('button', { name: 'Release marks' }).click();
+    await teacher.getByRole('dialog').getByRole('button', { name: 'Release marks' }).click();
+    await expect(teacher.getByText('1 mark released. Students and parents have been told.')).toBeVisible();
+    await expect(teacher.getByText('Students and parents can see these marks.', { exact: false })).toBeVisible();
+    await ctx.close();
+  });
+
+  test('student sees the mark with a letter grade, ticks the homework done', async ({ page }) => {
     await signInAsStudent(page, 'DHS', 'DHS-0001');
     await getThrough(page);
     await page.goto('/marks');
     await expect(page.getByText('Fractions quiz (DEMO)')).toBeVisible();
-    await expect(page.getByText('85%')).toBeVisible();
+    await expect(page.getByText('85% · A')).toBeVisible();
     await page.goto('/homework');
     const row = page.getByRole('listitem').filter({ hasText: 'Fractions practice (DEMO)' });
     await row.getByRole('button', { name: 'Mark done' }).click();

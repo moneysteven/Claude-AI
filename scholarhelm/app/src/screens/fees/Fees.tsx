@@ -112,7 +112,7 @@ function VoidPayment({ id, receipt, onDone }: { id: string; receipt: string; onD
           <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
           <Button variant="danger" busy={busy} disabled={reason.trim().length < 3} onClick={go}>Void it</Button>
         </>}>
-        <p className="mb-3">The payment stays on record, marked voided. Record the correct payment afterwards.</p>
+        <p className="mb-3">The payment stays on record, marked voided. Your reason is saved in the audit log and the principal is told. Record the correct payment afterwards.</p>
         <TextField label="Reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} error={error} />
       </Dialog>
     </>

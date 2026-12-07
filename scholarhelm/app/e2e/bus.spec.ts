@@ -2,8 +2,14 @@
 import { expect, test } from '@playwright/test';
 import { getThrough, signInWithEmail } from './helpers';
 
+// Map pictures are answered locally in tests: no requests to OpenStreetMap.
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+
 test.describe.serial('school bus', () => {
   test('driver starts the route and checks Kemar on, even offline', async ({ page, context }) => {
+    // The phone's location, for sharing later (an invented spot near the demo stops).
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 18.005, longitude: -76.795 });
     await signInWithEmail(page, 'demo.driver@example.com');
     await getThrough(page);
     await expect(page.getByRole('heading', { name: 'Route 1 (morning)' })).toBeVisible();
@@ -30,12 +36,23 @@ test.describe.serial('school bus', () => {
     await page.evaluate('window.dispatchEvent(new Event("online"))');
     await expect(page.getByText('waiting to send')).toHaveCount(0, { timeout: 15_000 });
 
+    // Share the bus's position with parents.
+    const pushed = page.waitForResponse((r) => r.url().includes('/rpc/push_bus_position'));
+    await page.getByRole('switch', { name: 'Share bus location with parents' }).click();
+    expect((await pushed).status()).toBeLessThan(300);
+    await expect(page.getByRole('switch', { name: 'Share bus location with parents' })).toHaveAttribute('aria-checked', 'true');
+
     await page.getByRole('button', { name: 'Running late' }).click();
     await page.getByRole('button', { name: '10 min' }).click();
     await expect(page.getByText('Parents told: about 10 minutes late.')).toBeVisible();
   });
 
-  test('parent sees Kemar on the bus and the delay', async ({ page }) => {
+  test('parent sees Kemar on the bus, the delay and the live map', async ({ page }) => {
+    const tiles: string[] = [];
+    await page.route('https://tile.openstreetmap.org/**', (r) => {
+      tiles.push(r.request().url());
+      return r.fulfill({ status: 200, contentType: 'image/png', body: PIXEL });
+    });
     await signInWithEmail(page, 'demo.parent@example.com');
     await getThrough(page);
     await page.getByRole('navigation', { name: 'Main' }).last().getByRole('link', { name: 'Bus' }).click();
@@ -43,7 +60,15 @@ test.describe.serial('school bus', () => {
     await expect(kemar.getByText('On the bus now')).toBeVisible();
     await expect(kemar.getByText('About 10 minutes late')).toBeVisible();
     await expect(kemar.getByRole('list', { name: /check-ins today/ })).toContainText('On the bus');
+    // The live map: only Kemar's bus and Kemar's stop.
+    await expect(kemar.getByText(/The bus is about [\d.]+ (m|km) from Demo Stop/)).toBeVisible();
+    await expect(kemar.getByTestId('bus-map')).toBeVisible();
+    await expect(kemar.getByText('OpenStreetMap contributors')).toBeVisible();
+    expect(tiles.length).toBeGreaterThan(0);
+    expect(tiles.length).toBeLessThanOrEqual(9);
   });
+
+  // That the map stops once the route ends is tested in the database tests (test 12).
 
   test('a parent cannot open the driver roster', async ({ page }) => {
     await signInWithEmail(page, 'demo.parent@example.com');

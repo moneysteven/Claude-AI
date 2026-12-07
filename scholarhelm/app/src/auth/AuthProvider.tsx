@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/auth-js';
 import { supabase } from '../lib/supabase';
-import { clearCache, isNetworkError, readCache, setCacheUser, writeCache } from '../lib/offlineCache';
+import { isNetworkError, readCache, setCacheUser, wipeSavedCopies, writeCache } from '../lib/offlineCache';
 import type { Membership, MyContext } from '../lib/types';
 
 export type SignOutReason = 'idle' | 'user' | 'everywhere' | 'expired';
@@ -63,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const aalNow = { current: (aalRes.data?.currentLevel as 'aal1' | 'aal2' | null) ?? null, next: (aalRes.data?.nextLevel as 'aal1' | 'aal2' | null) ?? null };
     if (error) {
       // No signal: open with the account details saved at the last sign-in on this phone.
-      const saved = isNetworkError(error.message) ? readCache<{ ctx: MyContext; factor: boolean }>('my_context', '{}') : null;
+      const saved = isNetworkError(error.message) ? await readCache<{ ctx: MyContext; factor: boolean }>('my_context', '{}') : null;
       if (!saved) {
         setCtxError(error.message);
         return;
@@ -75,7 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     const factor = Boolean(factors.data?.totp?.some((f) => f.status === 'verified'));
-    writeCache('my_context', '{}', { ctx: data as MyContext, factor });
+    void writeCache('my_context', '{}', { ctx: data as MyContext, factor });
     setCtx(data as MyContext);
     setAal(aalNow);
     setHasVerifiedFactor(factor);
@@ -120,10 +120,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
-    clearCache();
     setCacheUser(null);
+    await wipeSavedCopies();
     await supabase.auth.signOut({ scope: reason === 'everywhere' ? 'global' : 'local' });
-    clearCache();
+    await wipeSavedCopies();
     setCtx(null);
     setSession(null);
   }, []);

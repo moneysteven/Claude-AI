@@ -148,8 +148,16 @@ The server makes no requests to addresses supplied by users. No Edge Functions e
 - Stage 6 update, saved copies on the phone:
   - For offline use, the app keeps the last answers from the server in the phone's browser storage (`localStorage`). There are at most 60, each for at most 7 days. They belong to the person signed in, are wiped on sign-out (including the automatic sign-out after inactivity), and other people's copies are wiped when someone signs in.
   - School-wide lists (People, Fees overview, Alerts), the Ministry views and counsellor notes are never kept.
-  - **The copies are not encrypted on the phone.** Anyone who can unlock the phone and open the browser's developer tools could read them while the person is still signed in. This is the same exposure as the open app itself.
-  - Attorney to confirm this is acceptable, or switch saved copies off for some roles.
+  - Owner decision update (7 Dec 2026): **the copies are now encrypted**, with AES-GCM 256 and a non-extractable key made by the browser's Web Crypto, kept in IndexedDB.
+    - Storage names are one-way fingerprints.
+    - Sign-out deletes the copies and the key.
+    - Tested: no names or ids are readable in storage; a changed copy is refused; after sign-out, a copy taken earlier cannot be read.
+  - What this does not cover:
+    - someone using the unlocked, signed-in app, who sees what the app shows;
+    - malicious code running inside the app itself (the CSP and the absence of third-party scripts are the defence there);
+    - the driver's unsent taps (pupil id, event, time), which are kept unencrypted until sent.
+  - "Shared computer, don't save" keeps the sign-in in the tab only (sessionStorage) and saves no copies (tested).
+  - Attorney to confirm these rules.
 
 ## Known limitations (to fix or accept before real data)
 
@@ -161,6 +169,19 @@ The server makes no requests to addresses supplied by users. No Edge Functions e
 4. **Auth settings on the hosted project are manual** (see A05).
 5. **Only 45 of the 101 planned server functions exist.** The rest arrive with their features: invitations and account creation in Stage 4; homework, notices, calendar, fees and school set-up in Stage 5. Each gets tests in the same way.
 6. **Tested locally, not on a hosted project.** HTTPS, the hosted dashboard settings and the hosted network were not tested.
-7. **Absence-note photos are protected by their link to the note.** The path check means one school cannot reach another's files. But inside a school, the file rule is wider than the note rule. To tighten in Stage 5.
+7. **Absence-note photos (switched off for every school; owner decision of 7 Dec 2026).** Uploads are refused unless the school's setting is on (tested). **Before the switch is turned on:** the attorney reviews them. **Also:** absence-note photos are protected by their link to the note. The path check means one school cannot reach another's files. But inside a school, the file rule is wider than the note rule. To tighten in Stage 5.
 8. **The linter (`supabase db lint`) reports 15 "marked STABLE (or IMMUTABLE) but calls a VOLATILE function" warnings.** They come from the error helper `private.fail` being called inside read-only functions. They are harmless (raising an error is allowed there), but they are listed here for the reviewer. It also notes that `start_trip` does not use its `p_client_event_id`. That is safe: a repeated start returns the same trip (tested in file 07). The linter's one "error", on the nightly purge job, is a false alarm. The job was run and tested (file 06).
 9. **No independent review or penetration test yet.** This is required by the "Before real data" gate.
+
+## Owner decisions of 7 December 2026: security notes
+
+- **Live bus map.**
+  - Parents see their own child's bus only, only while the trip is active (read rule and server function, both tested).
+  - The map pictures come from `tile.openstreetmap.org`, the one outside address added to the security policy (`img-src` only; no scripts).
+  - Those requests reveal the map area being viewed and the phone's internet address to OpenStreetMap. They send the app's address only (`referrerPolicy="origin"`), never the page, the child or the person. Attorney to confirm.
+  - For more than light use, OpenStreetMap's tile rules require another provider. [Owner to fill in: map tile provider for scale]
+- **Marks release.** Students and parents can read marks only for released assessments (read rule, tested). The release is audited.
+- **Grading scale and incident types.** These are school settings tables. Only the school admin changes them, through server functions; every change is in the audit log.
+- **Voiding payments.** The admin only, with a reason. The reason goes in the audit log, and the principal is notified (tested).
+- **Bug fixed.** The driver's position and the "broadcast seen" receipt were never sent, because the database library sends a request only when its result is used. Both now send, and are tested. No other call in the app had this pattern (checked by search).
+

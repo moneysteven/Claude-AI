@@ -14,8 +14,16 @@ import { useRpc } from '../../lib/useRpc';
 import type { Child } from '../home/FamilyHome';
 import { INCIDENT_STATUS, type IncidentStatus } from '../alerts/Alerts';
 
-/** Categories offered in the form (GUESS: the school may want its own list). */
-export const CATEGORIES = ['Behaviour', 'Lateness', 'Bullying', 'Injury', 'Health', 'Uniform', 'Other'];
+/** The school's own list of incident types, set by the school admin in School settings. */
+function useIncidentTypes(): string[] | null {
+  const [names, setNames] = useState<string[] | null>(null);
+  useEffect(() => {
+    void supabase.from('incident_categories').select('name').eq('active', true).order('sort').then(({ data }) => {
+      setNames(((data as { name: string }[] | null) ?? []).map((d) => d.name));
+    });
+  }, []);
+  return names;
+}
 
 interface Pupil { student_id: string; name: string; class: string }
 interface MyIncident { id: string; student_id: string; occurred_at: string; category: string; status: IncidentStatus }
@@ -45,7 +53,11 @@ function PupilSelect({ id, pupils, value, onChange }: { id: string; pupils: Pupi
 function ReportIncident({ pupils, onDone }: { pupils: Pupil[]; onDone: () => void }) {
   const [student, setStudent] = useState('');
   const [when, setWhen] = useState(localNow());
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const types = useIncidentTypes();
+  const [category, setCategory] = useState('');
+  useEffect(() => {
+    if (types?.length && !category) setCategory(types[0]!);
+  }, [types, category]);
   const [description, setDescription] = useState('');
   const [action, setAction] = useState('');
   const [busy, setBusy] = useState(false);
@@ -76,9 +88,16 @@ function ReportIncident({ pupils, onDone }: { pupils: Pupil[]; onDone: () => voi
         <TextField label="When it happened" type="datetime-local" required value={when} max={localNow()} onChange={(e) => setWhen(e.target.value)} />
         <div className="space-y-1">
           <label htmlFor="inc-cat" className="block font-semibold">Type</label>
-          <select id="inc-cat" value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass}>
-            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-          </select>
+          {types && types.length === 0 ? (
+            <>
+              <input id="inc-cat" required minLength={2} maxLength={40} value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass} />
+              <p className="text-caption text-ink-600">Your school has not set its list of types yet, so type one in.</p>
+            </>
+          ) : (
+            <select id="inc-cat" required value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass}>
+              {(types ?? []).map((c) => <option key={c}>{c}</option>)}
+            </select>
+          )}
         </div>
         <div className="space-y-1">
           <label htmlFor="inc-desc" className="block font-semibold">What happened</label>

@@ -4,7 +4,7 @@ ScholarHelm JA is a school app for Jamaican schools, by Steven Scale Solutions. 
 
 This folder is the **real app**, rebuilt with a proper backend. The older claude.ai artifact is a clickable demo only: it keeps everything in the visitor's browser, cannot be made secure, and must never hold real data. Its handover and the Stage 1 audit are in `../scholarhelm-handover/`.
 
-**Status:** Stage 6 of 7 done: the app opens offline, the first download is 86 KB, and accessibility checks pass on every role. Stage 5 delivered the features. Every tab works for every role: attendance, marks, homework, timetable, notices, messages, the school bus, welfare, fees (recorded at the office; online payment off), the admin's Alerts, emergency broadcast and People. Demo data only; see `BEFORE-REAL-DATA.md`.
+**Status:** Stage 6 of 7 done: the app opens offline, the first download is 86 KB, and accessibility checks pass on every role. Your decisions of 7 December are built: marks wait for release, a live bus map for parents, letter grades and incident types set in School settings, encrypted saved copies, and absence photos built but switched off. Stage 5 delivered the features. Every tab works for every role: attendance, marks, homework, timetable, notices, messages, the school bus, welfare, fees (recorded at the office; online payment off), the admin's Alerts, emergency broadcast and People. Demo data only; see `BEFORE-REAL-DATA.md`.
 
 ## Stages
 
@@ -15,7 +15,7 @@ This folder is the **real app**, rebuilt with a proper backend. The older claude
 | 3 | Read rules (RLS policies), server functions, security test suite | Done: `docs/stage-3/` and `supabase/tests/` |
 | 4 | App shell, sign-in, onboarding, navigation, home screens | Done: `docs/stage-4/` and `app/` |
 | 5 | Features, one group at a time | Done: `docs/stage-5/` |
-| 6 | Offline, low data, accessibility, performance, end-to-end tests | Done: `docs/stage-6/` |
+| 6 | Offline, low data, accessibility, performance, end-to-end tests; then the owner's decisions (marks release, live bus map, letter grades, school settings, encrypted saved copies) | Done: `docs/stage-6/`, including `OWNER-DECISIONS.md` |
 | 7 | Demo seed, final README, launch checklist, rollout plan | Next |
 
 ## Architecture in one paragraph
@@ -88,4 +88,4 @@ Remove all demo data with `./scripts/load-demo.sh --remove`.
 
 ## Still to come
 
-Deploying for free, the full security design summary and known limits come in Stages 6 and 7.
+Stage 7: deploying for free, the final README, the launch checklist and the rollout plan. Open decisions are listed in `docs/stage-6/OWNER-DECISIONS.md` and the stage notes.

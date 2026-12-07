@@ -4,6 +4,7 @@
 // goes through a server function that checks the person.
 import { AuthClient } from '@supabase/auth-js';
 import { PostgrestClient } from '@supabase/postgrest-js';
+import { authStorage } from './sharedDevice';
 
 const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, '');
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -21,6 +22,8 @@ const auth = new AuthClient({
   url: `${base}/auth/v1`,
   headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'x-client-info': 'scholarhelm-app' },
   storageKey: 'scholarhelm-auth',
+  // On a shared computer the sign-in is kept for this tab only (see sharedDevice.ts).
+  storage: authStorage,
   persistSession: true,
   autoRefreshToken: true,
   detectSessionInUrl: true,
@@ -43,6 +46,22 @@ export const supabase = {
   auth,
   from: rest.from.bind(rest),
   rpc: rest.rpc.bind(rest),
+};
+
+/** File storage, without the storage library: upload one file, or open one as a private link on this phone. */
+export const storage = {
+  async upload(bucket: string, path: string, file: Blob): Promise<void> {
+    const res = await fetchWithAuth(`${base}/storage/v1/object/${bucket}/${path}`, {
+      method: 'POST', body: file, headers: { 'content-type': file.type || 'application/octet-stream', 'x-upsert': 'false' },
+    });
+    if (!res.ok) throw new Error(res.status === 403 || res.status === 400 ? 'not_allowed' : `Upload failed (${res.status})`);
+  },
+  /** Downloads with the person's own token; the link works only in this tab and only until it is closed. */
+  async openUrl(bucket: string, path: string): Promise<string> {
+    const res = await fetchWithAuth(`${base}/storage/v1/object/authenticated/${bucket}/${path}`);
+    if (!res.ok) throw new Error(res.status === 404 || res.status === 400 ? 'not_found' : `Could not open the file (${res.status})`);
+    return URL.createObjectURL(await res.blob());
+  },
 };
 
 /** A server error turned into plain words. The codes come from private.fail(). */

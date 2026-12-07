@@ -152,6 +152,9 @@ insert into public.assessments (id, school_id, class_subject_id, term_id, title,
   (tests.uid('assess_7a'), tests.uid('school_a'), tests.uid('cs_7a_math'), tests.uid('term_a'), 'Fractions test', 'test', 50, tests.uid('teacher_a1')),
   (tests.uid('assess_8b'), tests.uid('school_a'), tests.uid('cs_8b_math'), tests.uid('term_a'), 'Algebra test', 'test', 50, tests.uid('teacher_a2')),
   (tests.uid('assess_4b'), tests.uid('school_b'), tests.uid('cs_4b_math'), tests.uid('term_b'), 'Number test', 'test', 20, tests.uid('teacher_b'));
+-- The fixture's assessments are released, so students and parents can see them
+-- (test 12 covers marks before release).
+update public.assessments set released_at = now(), released_by = created_by;
 insert into public.marks (id, school_id, assessment_id, student_id, score, updated_by) values
   (tests.uid('mark_a1'), tests.uid('school_a'), tests.uid('assess_7a'), tests.uid('student_a1'), 40, tests.uid('teacher_a1')),
   (tests.uid('mark_a2'), tests.uid('school_a'), tests.uid('assess_8b'), tests.uid('student_a2'), 30, tests.uid('teacher_a2')),

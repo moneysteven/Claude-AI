@@ -3,8 +3,35 @@ import { useCallback, useEffect, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { Alert, Button, Card, EmptyState, ErrorState, Skeleton } from '../../design';
 import { formatDay } from '../../lib/format';
-import { friendlyError, supabase } from '../../lib/supabase';
+import { friendlyError, storage, supabase } from '../../lib/supabase';
 import { displayName, pupilsById, type AbsenceNote, type Pupil } from './data';
+
+/** Shows a note's photo from the private store, fetched with the reviewer's own sign-in. Nothing is kept once the page closes. */
+function OpenPhoto({ path }: { path: string }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => () => {
+    if (src) URL.revokeObjectURL(src);
+  }, [src]);
+  async function open() {
+    setBusy(true);
+    setError(null);
+    try {
+      setSrc(await storage.openUrl('absence-notes', path));
+    } catch (e) {
+      setError(friendlyError(e));
+    }
+    setBusy(false);
+  }
+  if (src) return <img src={src} alt="Photo sent with the absence note" className="w-full max-w-md rounded-control border border-line" />;
+  return (
+    <>
+      <Button variant="ghost" busy={busy} onClick={open}>Open photo</Button>
+      {error && <Alert tone="error" title="Could not open the photo">{error}</Alert>}
+    </>
+  );
+}
 
 export function AbsenceNotesReview() {
   const [notes, setNotes] = useState<AbsenceNote[] | null>(null);
@@ -17,7 +44,7 @@ export function AbsenceNotesReview() {
     setError(null);
     const { data, error: e } = await supabase
       .from('absence_notes')
-      .select('id, student_id, from_date, to_date, reason, status, review_comment, created_at')
+      .select('id, student_id, from_date, to_date, reason, status, review_comment, created_at, photo_path')
       .eq('status', 'pending')
       .is('deleted_at', null)
       .order('created_at');
@@ -60,6 +87,7 @@ export function AbsenceNotesReview() {
                   {n.from_date === n.to_date ? formatDay(n.from_date) : `${formatDay(n.from_date)} to ${formatDay(n.to_date)}`}
                 </p>
                 <p>{n.reason}</p>
+                {n.photo_path && <OpenPhoto path={n.photo_path} />}
                 <div className="flex flex-wrap gap-2">
                   <Button busy={busy === n.id} onClick={() => review(n.id, true)}>Approve</Button>
                   <Button variant="secondary" disabled={busy === n.id} onClick={() => review(n.id, false)}>Do not approve</Button>

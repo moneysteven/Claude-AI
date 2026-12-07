@@ -90,9 +90,47 @@ test.describe.serial('welfare, alerts, broadcast, fees and people', () => {
   test('a student cannot open fees, alerts or people', async ({ page }) => {
     await signInAsStudent(page, 'DHS', 'DHS-0001');
     await getThrough(page);
-    for (const path of ['/fees', '/alerts', '/people', '/welfare']) {
+    for (const path of ['/fees', '/alerts', '/people', '/welfare', '/school-settings']) {
       await page.goto(path);
       await expect(page.locator(shellTitle)).toHaveText('Page not found');
     }
+  });
+
+  test('admin sets the grading scale and the incident types; the teacher sees the new type', async ({ page, browser }) => {
+    await signInWithEmail(page, 'demo.admin@example.com');
+    await enterCode(page);
+    await getThrough(page);
+    await page.goto('/more');
+    await page.getByRole('link', { name: /School settings/ }).click();
+    await expect(page.locator(shellTitle)).toHaveText('School settings');
+
+    // Grading scale: add A+ from 90%. A bad scale is caught before saving.
+    await expect(page.getByRole('list', { name: 'Grades' }).getByRole('listitem')).toHaveCount(5);
+    await page.getByRole('button', { name: 'Add a grade' }).click();
+    const last = page.getByRole('list', { name: 'Grades' }).getByRole('listitem').last();
+    await last.getByLabel('Letter').fill('A+');
+    await last.getByLabel('From (%)').fill('80');
+    await expect(page.getByText('Two grades start at 80%.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save grading scale' })).toBeDisabled();
+    await last.getByLabel('From (%)').fill('90');
+    await page.getByRole('button', { name: 'Save grading scale' }).click();
+    await expect(page.getByText('Scale saved with 6 grades.')).toBeVisible();
+
+    // Incident types: the current list, then add one.
+    const types = page.getByRole('list', { name: 'Incident types' });
+    await expect(types).toContainText('Behaviour');
+    await expect(types.getByRole('listitem')).toHaveCount(7);
+    await page.getByLabel('New type').fill('Fighting (DEMO)');
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByRole('button', { name: 'Save incident types' }).click();
+    await expect(page.getByText('List saved with 8 types.')).toBeVisible();
+
+    const ctx = await browser.newContext();
+    const teacher = await ctx.newPage();
+    await signInWithEmail(teacher, 'demo.teacher@example.com');
+    await getThrough(teacher);
+    await teacher.goto('/welfare');
+    await expect(teacher.getByLabel('Type').locator('option', { hasText: 'Fighting (DEMO)' })).toHaveCount(1);
+    await ctx.close();
   });
 });

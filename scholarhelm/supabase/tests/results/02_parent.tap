@@ -22,7 +22,7 @@ ok 20 - parent: cannot edit a student record directly
 ok 21 - parent: cannot insert an absence note directly
 ok 22 - parent: can send an absence note for own child through the function
 ok 23 - parent: absence note for another child is refused (tampered id)
-ok 24 - parent: absence note with a bad photo path is refused
+ok 24 - parent: absence note photos are refused while photos are switched off
 ok 25 - parent: can give consent for own child
 ok 26 - parent: cannot give consent for another child
 ok 27 - parent: can withdraw consent

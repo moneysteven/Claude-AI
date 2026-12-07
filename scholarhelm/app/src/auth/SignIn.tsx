@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { LogIn } from 'lucide-react';
 import { Alert, Button, PasswordField, TextField } from '../design';
 import { supabase } from '../lib/supabase';
+import { isSharedDevice, setSharedDevice } from '../lib/sharedDevice';
 import { studentSignInEmail } from '../lib/studentEmail';
 import { AuthLayout } from './AuthLayout';
 import { SIGNOUT_REASON_KEY, useAuth } from './AuthProvider';
@@ -44,6 +45,7 @@ export function SignIn() {
   const [fieldError, setFieldError] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [shared, setShared] = useState(isSharedDevice);
   const status = useAppStatus();
   const passwordRef = useRef<HTMLInputElement>(null);
   const { session, ready } = useAuth();
@@ -85,6 +87,7 @@ export function SignIn() {
     if (Object.keys(errs).length || !loginEmail) return;
 
     setBusy(true);
+    setSharedDevice(shared);
     const { error: err } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
     setBusy(false);
     if (err) {
@@ -177,6 +180,16 @@ export function SignIn() {
           onChange={(e) => setPassword(e.target.value)}
           error={fieldError.password}
         />
+        <div className="flex items-start gap-3">
+          <input id="shared-device" type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)}
+            className="mt-1 size-6 shrink-0 accent-helm" aria-describedby="shared-device-help" />
+          <div>
+            <label htmlFor="shared-device" className="font-semibold">Shared computer, don't save</label>
+            <p id="shared-device-help" className="text-caption text-ink-600">
+              For a staff room, office or lab computer. Nothing is saved on it, and you are signed out when you close the browser.
+            </p>
+          </div>
+        </div>
         {error && <Alert tone="error" title="Not signed in">{error}</Alert>}
         <Button type="submit" full icon={LogIn} busy={busy}>
           Sign in

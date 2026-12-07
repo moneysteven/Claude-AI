@@ -49,6 +49,7 @@ const Fees = lazy(() => import('./screens/fees/Fees'));
 const StudentFees = lazy(() => import('./screens/fees/Fees').then((m) => ({ default: m.StudentFees })));
 const Welfare = lazy(() => import('./screens/welfare/Welfare'));
 const People = lazy(() => import('./screens/people/People'));
+const SchoolSettings = lazy(() => import('./screens/account/SchoolSettings'));
 const MinistryAttendance = lazy(() => import('./screens/home/MinistryAttendance'));
 const MinistrySchools = lazy(() => import('./screens/home/MinistrySchools'));
 
@@ -120,6 +121,7 @@ export function App() {
         <Route path="/fees/:studentId" element={wrap('/fees', <StudentFees />)} />
         <Route path="/welfare" element={wrap('/welfare', <Welfare />)} />
         <Route path="/people" element={wrap('/people', <People />)} />
+        <Route path="/school-settings" element={wrap('/school-settings', <SchoolSettings />)} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

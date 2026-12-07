@@ -22,6 +22,13 @@ begin
   select coalesce(array_agg(id), '{}') into v_schools from public.schools where is_demo;
   select coalesce(array_agg(id), '{}') into v_users from public.profiles where is_demo;
 
+  -- Files the demo stored (for example a test photo of an absence note).
+  -- Their paths start with the school's id. Deleting the records makes the
+  -- files unreachable through the app. The stored bytes themselves may stay
+  -- in Supabase's file store: on a hosted project, also empty the buckets
+  -- (Dashboard > Storage > each bucket > select all > Delete).
+  delete from storage.objects where split_part(name, '/', 1) = any (select x::text from unnest(v_schools) x);
+
   -- Every public table with a school_id: delete the demo school's rows.
   for t in
     select c.relname from pg_catalog.pg_class c join pg_catalog.pg_namespace ns on ns.oid = c.relnamespace

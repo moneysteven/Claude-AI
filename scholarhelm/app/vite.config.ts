@@ -54,7 +54,7 @@ function securityHeaders(supabaseUrl: string): Plugin {
         "default-src 'self'",
         "script-src 'self'",
         `style-src 'self' ${BOOT_HASH}`,
-        "img-src 'self' data: blob:",
+        "img-src 'self' data: blob: https://tile.openstreetmap.org",
         "font-src 'self'",
         `connect-src 'self' ${origin} ${wss}`,
         "worker-src 'self'",

@@ -6,9 +6,11 @@ import { useAuth } from '../../auth/AuthProvider';
 import { formatDay } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { percentOf } from './Classes';
+import { letterFor, type GradeBand } from '../../lib/grades';
 
 interface MarkRow {
   student_id: string;
+  school_id: string;
   score: number | null;
   comment: string | null;
   assessments: { title: string; kind: string; max_score: number; created_at: string; class_subjects: { subjects: { name: string } } } | null;
@@ -27,7 +29,16 @@ export function bySubject(rows: MarkRow[]): [string, MarkRow[]][] {
   return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
 }
 
-function KidMarks({ kid, rows, showName }: { kid: Kid; rows: MarkRow[]; showName: boolean }) {
+type Scales = Map<string, GradeBand[]>;
+
+/** "85% · A" when the school has a grading scale, otherwise "85%". */
+export function gradeText(pc: number | null, bands: GradeBand[] | undefined): string {
+  if (pc == null) return '';
+  const g = letterFor(pc, bands ?? []);
+  return g ? `${pc}% · ${g.letter}` : `${pc}%`;
+}
+
+function KidMarks({ kid, rows, showName, scales }: { kid: Kid; rows: MarkRow[]; showName: boolean; scales: Scales }) {
   const groups = bySubject(rows.filter((r) => r.student_id === kid.id));
   return (
     <section aria-labelledby={`m-${kid.id}`} className="space-y-4">
@@ -47,7 +58,7 @@ function KidMarks({ kid, rows, showName }: { kid: Kid; rows: MarkRow[]; showName
                   <span className="text-right tabular-nums">
                     {m.score == null ? <span className="text-ink-600">Not marked</span> : (
                       <><span className="font-bold">{Number(m.score)}</span><span className="text-ink-600"> / {Number(a.max_score)}</span>
-                        <span className="block text-caption text-ink-600">{pc}%</span></>
+                        <span className="block text-caption text-ink-600">{gradeText(pc, scales.get(m.school_id))}</span></>
                     )}
                   </span>
                 </li>
@@ -64,6 +75,7 @@ export default function Marks() {
   const { active, session } = useAuth();
   const [kids, setKids] = useState<Kid[] | null>(null);
   const [rows, setRows] = useState<MarkRow[]>([]);
+  const [scales, setScales] = useState<Scales>(new Map());
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -80,9 +92,14 @@ export default function Marks() {
         list = ((data as { children: Kid[] }).children ?? []);
       }
       const { data: m, error: me } = await supabase.from('marks')
-        .select('student_id, score, comment, assessments(title, kind, max_score, created_at, class_subjects(subjects(name)))')
+        .select('student_id, school_id, score, comment, assessments(title, kind, max_score, created_at, class_subjects(subjects(name)))')
         .in('student_id', list.map((k) => k.id).concat('00000000-0000-0000-0000-000000000000'));
       if (me) return setError(friendlyError(me));
+      // The school's grading scale. Without one, only percentages are shown.
+      const { data: g } = await supabase.from('grading_bands').select('school_id, min_percent, letter, label');
+      const map: Scales = new Map();
+      for (const b of (g as (GradeBand & { school_id: string })[] | null) ?? []) map.set(b.school_id, [...(map.get(b.school_id) ?? []), b]);
+      setScales(map);
       setRows((m as unknown as MarkRow[]) ?? []);
       setKids(list);
     })();
@@ -92,9 +109,9 @@ export default function Marks() {
     <>
       <PageHeader title="Marks" />
       {error ? <ErrorState message={error} /> : !kids ? <Skeleton lines={5} /> : kids.length === 0 ? <EmptyState icon={BookOpen} title="No marks yet" /> : (
-        <div className="space-y-8">{kids.map((k) => <KidMarks key={k.id} kid={k} rows={rows} showName={kids.length > 1} />)}</div>
+        <div className="space-y-8">{kids.map((k) => <KidMarks key={k.id} kid={k} rows={rows} scales={scales} showName={kids.length > 1} />)}</div>
       )}
-      <p className="mt-4 text-caption text-ink-600">Grades and report cards follow the school's own grading scale. [Owner to fill in: grading scales used by the pilot school]</p>
+      <p className="mt-4 text-caption text-ink-600">Only marks your teachers have released are shown. Letter grades follow your school's own grading scale.</p>
     </>
   );
 }

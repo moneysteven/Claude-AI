@@ -45,7 +45,7 @@ test('admin screens', async ({ page }) => {
   await signInWithEmail(page, 'demo.admin@example.com');
   await enterCode(page);
   await getThrough(page);
-  for (const p of ['/today', '/attendance', '/people', '/alerts', '/alerts/broadcast', '/fees']) await check(page, p);
+  for (const p of ['/today', '/attendance', '/people', '/alerts', '/alerts/broadcast', '/fees', '/school-settings']) await check(page, p);
 });
 
 test('driver screens', async ({ page }) => {

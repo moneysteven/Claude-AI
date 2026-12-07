@@ -20,7 +20,7 @@ describe('gradebook checks', () => {
     expect(percentOf(null, 20)).toBeNull();
   });
   it('groups marks by subject', () => {
-    const mk = (subject: string, at: string) => ({ student_id: 's', score: 1, comment: null,
+    const mk = (subject: string, at: string) => ({ student_id: 's', school_id: 'x', score: 1, comment: null,
       assessments: { title: at, kind: 'test', max_score: 10, created_at: at, class_subjects: { subjects: { name: subject } } } });
     const g = bySubject([mk('Maths', '2026-11-01'), mk('English', '2026-11-02'), mk('Maths', '2026-12-01')]);
     expect(g.map(([s]) => s)).toEqual(['English', 'Maths']);
