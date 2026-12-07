@@ -9,6 +9,8 @@ import { formatTime, todayJm } from '../../lib/format';
 import { flushOutbox, readOutbox, send, subscribeOutbox, type OutboxItem } from '../../lib/outbox';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
+import { isNetworkError, readCache, writeCache } from '../../lib/offlineCache';
+import { savedCopyText } from '../../design/states';
 
 type Event = 'boarded' | 'dropped_off' | 'absent' | 'not_at_stop';
 interface Rider { student_id: string; first_name: string; stop_seq: number; stop_name: string; emergency_phone: string | null; last_event: Event | null }
@@ -56,26 +58,46 @@ export function TripRoster() {
   const [delayOpen, setDelayOpen] = useState(false);
   const [delayDone, setDelayDone] = useState<string | null>(null);
   const [share, setShare] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
+    type Saved = { riders: Rider[]; stops: Stop[]; visited: string[] };
     const [r, t] = await Promise.all([
       supabase.rpc('driver_roster', { p_trip_id: tripId }),
       supabase.from('bus_trips').select('route_id').eq('id', tripId).maybeSingle(),
     ]);
-    if (r.error || t.error) return setError(friendlyError(r.error ?? t.error));
-    const routeId = (t.data as { route_id: string } | null)?.route_id;
-    if (routeId) {
-      const [s, v] = await Promise.all([
-        supabase.from('route_stops').select('id, seq, name, planned_time').eq('route_id', routeId).order('seq'),
-        supabase.from('trip_stop_visits').select('stop_id').eq('trip_id', tripId),
-      ]);
-      setStops((s.data as Stop[]) ?? []);
-      setVisited(new Set(((v.data as { stop_id: string }[]) ?? []).map((x) => x.stop_id)));
+    let list: Rider[];
+    if (r.error || t.error) {
+      // No signal: use the roster saved on this phone, so the driver can keep checking children on and off.
+      const err = r.error ?? t.error;
+      const saved = isNetworkError(err?.message) ? readCache<Saved>('trip_roster', tripId) : null;
+      if (!saved) return setError(friendlyError(err));
+      setStops(saved.data.stops);
+      setVisited(new Set(saved.data.visited));
+      setSavedAt(saved.at);
+      list = saved.data.riders;
+    } else {
+      list = (r.data as Rider[]) ?? [];
+      const routeId = (t.data as { route_id: string } | null)?.route_id;
+      let stopList: Stop[] = [];
+      let visitedList: string[] = [];
+      if (routeId) {
+        const [s, v] = await Promise.all([
+          supabase.from('route_stops').select('id, seq, name, planned_time').eq('route_id', routeId).order('seq'),
+          supabase.from('trip_stop_visits').select('stop_id').eq('trip_id', tripId),
+        ]);
+        stopList = (s.data as Stop[]) ?? [];
+        visitedList = ((v.data as { stop_id: string }[]) ?? []).map((x) => x.stop_id);
+      }
+      setStops(stopList);
+      setVisited(new Set(visitedList));
+      setSavedAt(null);
+      writeCache<Saved>('trip_roster', tripId, { riders: list, stops: stopList, visited: visitedList });
     }
     // Show taps still waiting to send as already done.
     const pending = readOutbox().filter((i) => i.fn === 'record_rider_event' && i.args.p_trip_id === tripId);
-    setRiders(((r.data as Rider[]) ?? []).map((x) => {
+    setRiders(list.map((x) => {
       const p = [...pending].reverse().find((i) => i.args.p_student_id === x.student_id);
       return p ? { ...x, last_event: p.args.p_event as Event } : x;
     }));
@@ -140,6 +162,7 @@ export function TripRoster() {
             <span className="inline-flex items-center gap-2"><CloudOff aria-hidden="true" className="size-4" /> Saved on this phone. They send by themselves when the signal is back.</span>
           </Alert>
         )}
+        {savedAt && <Alert tone="warning" title="No signal">{savedCopyText(savedAt)} Taps are kept and sent later.</Alert>}
         {actionError && <Alert tone="error" title="Not saved">{actionError}</Alert>}
         {delayDone && <Alert tone="info" title="Delay">{delayDone}</Alert>}
         <div className="grid grid-cols-2 gap-3">

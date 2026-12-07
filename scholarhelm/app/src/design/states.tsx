@@ -48,9 +48,32 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 
 /** Shows the skeleton, the error, or the content. */
 export function Loadable<T>({ state, lines = 3, children }:
-  { state: { data: T | null; error: string | null; loading: boolean; reload: () => void }; lines?: number; children: (data: T) => ReactNode }) {
+  { state: { data: T | null; error: string | null; loading: boolean; reload: () => void; savedAt?: number | null }; lines?: number; children: (data: T) => ReactNode }) {
   if (state.loading && !state.data) return <Skeleton lines={lines} />;
   if (state.error && !state.data) return <ErrorState message={state.error} onRetry={state.reload} />;
   if (!state.data) return <Skeleton lines={lines} />;
-  return <>{children(state.data)}</>;
+  return (
+    <>
+      {state.savedAt ? <SavedCopyNote at={state.savedAt} onRetry={state.reload} /> : null}
+      {children(state.data)}
+    </>
+  );
+}
+
+/** "Saved copy from 9:14 am. It may be out of date." */
+export function savedCopyText(at: number, now: number = Date.now()): string {
+  const d = new Date(at);
+  const time = d.toLocaleTimeString('en-JM', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Jamaica' }).toLowerCase();
+  const sameDay = new Date(now).toDateString() === d.toDateString();
+  const day = sameDay ? '' : `${d.toLocaleDateString('en-JM', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Jamaica' })}, `;
+  return `Saved copy from ${day}${time}. It may be out of date.`;
+}
+
+function SavedCopyNote({ at, onRetry }: { at: number; onRetry: () => void }) {
+  return (
+    <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-control border border-warn bg-warn-50 px-3 py-2 text-caption font-semibold text-ink">
+      <span className="flex items-center gap-2"><WifiOff aria-hidden="true" className="size-4" />{savedCopyText(at)}</span>
+      <Button variant="ghost" onClick={onRetry}>Try again</Button>
+    </div>
+  );
 }

@@ -258,7 +258,7 @@ function FeesOffice() {
             <Card title="Students">
               <form role="search" className="mb-4 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
                 <TextField className="flex-1" label="Find a student" value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} help="Name or student number" />
-                <Button type="submit" icon={Search} aria-label="Search">Find</Button>
+                <Button type="submit" icon={Search}>Find</Button>
               </form>
               {d.students.length === 0 ? <EmptyState icon={Search} title="No students found" /> : (
                 <div className="divide-y divide-line">

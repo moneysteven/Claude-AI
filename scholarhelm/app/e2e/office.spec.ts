@@ -48,7 +48,7 @@ test.describe.serial('welfare, alerts, broadcast, fees and people', () => {
     await page.goto('/fees');
     await expect(page.locator(shellTitle)).toHaveText('Fees');
     await page.getByLabel('Find a student').fill('DHS-0001');
-    await page.getByRole('button', { name: 'Search' }).click();
+    await page.getByRole('button', { name: 'Find' }).click();
     await page.getByRole('link', { name: /Kemar Demofamily/ }).click();
     await page.getByLabel('Amount (J$)').fill('1000');
     await page.getByLabel('Receipt number').fill(receipt);

@@ -5,17 +5,32 @@ import { supabase } from '../lib/supabase';
 import type { AppStatus } from '../lib/types';
 
 let cached: AppStatus | null = null;
+let pending: Promise<AppStatus | null> | null = null;
+
+/** One request per page load, however many screens ask. */
+function loadAppStatus(): Promise<AppStatus | null> {
+  pending ??= Promise.resolve(supabase.rpc('app_status')).then(({ data }) => {
+    if (data) cached = data as AppStatus;
+    else pending = null; // try again next time
+    return cached;
+  }, () => {
+    pending = null;
+    return null;
+  });
+  return pending;
+}
 
 export function useAppStatus(): AppStatus | null {
   const [status, setStatus] = useState<AppStatus | null>(cached);
   useEffect(() => {
     if (cached) return;
-    supabase.rpc('app_status').then(({ data }) => {
-      if (data) {
-        cached = data as AppStatus;
-        setStatus(cached);
-      }
+    let live = true;
+    void loadAppStatus().then((s) => {
+      if (live && s) setStatus(s);
     });
+    return () => {
+      live = false;
+    };
   }, []);
   return status;
 }

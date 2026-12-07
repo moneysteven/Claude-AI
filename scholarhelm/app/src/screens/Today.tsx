@@ -1,13 +1,18 @@
-// Today: the first screen for every role.
+// Today: the first screen for every role. Each role's home screen is
+// downloaded only when that role opens it, so a parent's phone never
+// downloads the admin or Ministry screens.
+import { lazy, Suspense } from 'react';
+import { Skeleton } from '../design';
 import { useAuth } from '../auth/AuthProvider';
-import { AdminHome } from './home/AdminHome';
-import { DriverHome } from './home/DriverHome';
-import { FamilyHome } from './home/FamilyHome';
-import { MinistryHome } from './home/MinistryHome';
-import { StudentHome } from './home/StudentHome';
-import { TeacherHome } from './home/TeacherHome';
 
-export function Today() {
+const AdminHome = lazy(() => import('./home/AdminHome').then((m) => ({ default: m.AdminHome })));
+const DriverHome = lazy(() => import('./home/DriverHome').then((m) => ({ default: m.DriverHome })));
+const FamilyHome = lazy(() => import('./home/FamilyHome').then((m) => ({ default: m.FamilyHome })));
+const MinistryHome = lazy(() => import('./home/MinistryHome').then((m) => ({ default: m.MinistryHome })));
+const StudentHome = lazy(() => import('./home/StudentHome').then((m) => ({ default: m.StudentHome })));
+const TeacherHome = lazy(() => import('./home/TeacherHome').then((m) => ({ default: m.TeacherHome })));
+
+function Home() {
   const { active } = useAuth();
   if (!active) return null;
   const school = active.school?.id ?? null;
@@ -25,4 +30,12 @@ export function Today() {
     case 'ministry_viewer':
       return <MinistryHome />;
   }
+}
+
+export function Today() {
+  return (
+    <Suspense fallback={<Skeleton lines={4} />}>
+      <Home />
+    </Suspense>
+  );
 }

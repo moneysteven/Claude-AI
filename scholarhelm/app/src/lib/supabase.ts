@@ -2,23 +2,48 @@
 // publishable (anon) key are used here; both are designed to be public.
 // Every read is limited by the database's read rules, and every change
 // goes through a server function that checks the person.
-import { createClient } from '@supabase/supabase-js';
+import { AuthClient } from '@supabase/auth-js';
+import { PostgrestClient } from '@supabase/postgrest-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, '');
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
 export const configured = Boolean(url && key);
 
-export const supabase = createClient(url ?? 'http://127.0.0.1:54321', key ?? 'not-configured', {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true,
-    storageKey: 'scholarhelm-auth',
-    flowType: 'pkce',
-  },
-  global: { headers: { 'x-client-info': 'scholarhelm-app' } },
+const base = url ?? 'http://127.0.0.1:54321';
+const anon = key ?? 'not-configured';
+
+// Only the two parts of Supabase the app uses: sign-in (auth) and the
+// database API. The full library also ships live updates, file storage
+// and edge functions, which the app does not use; leaving them out makes
+// the first download about 27 KB smaller.
+const auth = new AuthClient({
+  url: `${base}/auth/v1`,
+  headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'x-client-info': 'scholarhelm-app' },
+  storageKey: 'scholarhelm-auth',
+  persistSession: true,
+  autoRefreshToken: true,
+  detectSessionInUrl: true,
+  flowType: 'pkce',
 });
+
+/** Every database call carries the signed-in person's token (or the public key when signed out). */
+async function fetchWithAuth(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const { data } = await auth.getSession();
+  const headers = new Headers(init?.headers);
+  if (!headers.has('apikey')) headers.set('apikey', anon);
+  if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${data.session?.access_token ?? anon}`);
+  headers.set('x-client-info', 'scholarhelm-app');
+  return fetch(input, { ...init, headers });
+}
+
+const rest = new PostgrestClient(`${base}/rest/v1`, { fetch: fetchWithAuth });
+
+export const supabase = {
+  auth,
+  from: rest.from.bind(rest),
+  rpc: rest.rpc.bind(rest),
+};
 
 /** A server error turned into plain words. The codes come from private.fail(). */
 export function friendlyError(error: unknown): string {

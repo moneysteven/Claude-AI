@@ -3,14 +3,21 @@
 //   authenticator needed -> set up or confirm;
 //   privacy notice not read -> read it; several roles -> choose one;
 //   first time in this role -> short guide; then the app.
-import { useState, type ReactNode } from 'react';
+import { lazy, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { Alert, Button, Skeleton } from '../design';
 import { AuthLayout } from './AuthLayout';
 import { mfaRequired, useAuth } from './AuthProvider';
-import { ChooseRole, Guide, NoAccess, PrivacyFirstRun } from './FirstRun';
-import { MfaSetup, MfaVerify } from './MfaScreens';
-import { ResetPassword } from './PasswordScreens';
+
+// First-run and authenticator screens are seen rarely, so they are
+// downloaded only when needed (App wraps the Gate in Suspense).
+const ChooseRole = lazy(() => import('./FirstRun').then((m) => ({ default: m.ChooseRole })));
+const Guide = lazy(() => import('./FirstRun').then((m) => ({ default: m.Guide })));
+const NoAccess = lazy(() => import('./FirstRun').then((m) => ({ default: m.NoAccess })));
+const PrivacyFirstRun = lazy(() => import('./FirstRun').then((m) => ({ default: m.PrivacyFirstRun })));
+const MfaSetup = lazy(() => import('./MfaScreens').then((m) => ({ default: m.MfaSetup })));
+const MfaVerify = lazy(() => import('./MfaScreens').then((m) => ({ default: m.MfaVerify })));
+const ResetPassword = lazy(() => import('./PasswordScreens').then((m) => ({ default: m.ResetPassword })));
 
 const MFA_SKIP_KEY = 'scholarhelm-mfa-later';
 

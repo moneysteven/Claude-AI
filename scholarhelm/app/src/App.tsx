@@ -5,7 +5,6 @@ import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { Skeleton } from './design';
 import { Gate } from './auth/Gate';
 import { SignIn } from './auth/SignIn';
-import { ForgotPassword, ResetPassword } from './auth/PasswordScreens';
 import { useAuth } from './auth/AuthProvider';
 import { AppShell } from './shell/AppShell';
 import { allowedPaths } from './lib/nav';
@@ -16,6 +15,8 @@ import { NotFound } from './screens/Placeholders';
 import { NotConfigured } from './screens/NotConfigured';
 
 // Less-used screens load only when opened (keeps the first download small).
+const ForgotPassword = lazy(() => import('./auth/PasswordScreens').then((m) => ({ default: m.ForgotPassword })));
+const ResetPassword = lazy(() => import('./auth/PasswordScreens').then((m) => ({ default: m.ResetPassword })));
 const Settings = lazy(() => import('./screens/account/Settings'));
 const Devices = lazy(() => import('./screens/account/Devices'));
 const Security = lazy(() => import('./screens/account/Security'));
@@ -70,13 +71,15 @@ export function App() {
   return (
     <Routes>
       <Route path="/sign-in" element={<SignIn />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/forgot-password" element={<Suspense fallback={<Skeleton />}><ForgotPassword /></Suspense>} />
+      <Route path="/reset-password" element={<Suspense fallback={<Skeleton />}><ResetPassword /></Suspense>} />
       <Route
         element={
-          <Gate>
-            <AppShell />
-          </Gate>
+          <Suspense fallback={<div className="mx-auto max-w-md p-6"><Skeleton lines={3} /></div>}>
+            <Gate>
+              <AppShell />
+            </Gate>
+          </Suspense>
         }
       >
         <Route path="/" element={<Navigate to="/today" replace />} />

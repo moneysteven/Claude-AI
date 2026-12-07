@@ -4,12 +4,15 @@
 // spinner-only screen).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { friendlyError, supabase } from './supabase';
+import { isNetworkError, readCache, writeCache } from './offlineCache';
 
 export interface RpcState<T> {
   data: T | null;
   error: string | null;
   loading: boolean;
   reload: () => void;
+  /** When the data shown is a saved copy (no signal), the time it was saved. */
+  savedAt: number | null;
 }
 
 export const TIMEOUT_MS = 10_000;
@@ -19,6 +22,7 @@ export function useRpc<T>(fn: string | null, args: Record<string, unknown> = {})
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(Boolean(fn));
   const [tick, setTick] = useState(0);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const argsKey = JSON.stringify(args);
   const live = useRef(true);
 
@@ -34,11 +38,20 @@ export function useRpc<T>(fn: string | null, args: Record<string, unknown> = {})
     let done = false;
     setLoading(true);
     setError(null);
+    const saved = readCache<T>(fn, argsKey);
+    // Fall back to the saved copy when the signal is gone.
+    const offline = (message: string) => {
+      if (saved) {
+        setData(saved.data);
+        setSavedAt(saved.at);
+      }
+      setError(message);
+    };
     const timer = window.setTimeout(() => {
       if (!done && live.current) {
         done = true;
         setLoading(false);
-        setError("This is taking too long. Check your signal and try again.");
+        offline("This is taking too long. Check your signal and try again.");
       }
     }, TIMEOUT_MS);
     supabase
@@ -47,8 +60,20 @@ export function useRpc<T>(fn: string | null, args: Record<string, unknown> = {})
         if (done || !live.current) return;
         done = true;
         window.clearTimeout(timer);
-        if (e) setError(friendlyError(e));
-        else setData(d as T);
+        if (e) {
+          if (isNetworkError(e.message)) offline(friendlyError(e));
+          else setError(friendlyError(e));
+        } else {
+          setData(d as T);
+          setSavedAt(null);
+          writeCache(fn, argsKey, d);
+        }
+        setLoading(false);
+      }, (err: unknown) => {
+        if (done || !live.current) return;
+        done = true;
+        window.clearTimeout(timer);
+        offline(friendlyError(err));
         setLoading(false);
       });
     return () => {
@@ -58,5 +83,5 @@ export function useRpc<T>(fn: string | null, args: Record<string, unknown> = {})
   }, [fn, argsKey, tick]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
-  return { data, error, loading, reload };
+  return { data, error, loading, reload, savedAt };
 }

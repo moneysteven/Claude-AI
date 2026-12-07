@@ -1,10 +1,20 @@
 /// <reference types="vitest/config" />
 // ScholarHelm JA - build settings: React, Tailwind, the installable app
 // (PWA) and the security headers file for free static hosting.
+import { createHash } from 'node:crypto';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+// The opening screen's style, put inside index.html so the first paint
+// does not wait for the stylesheet. The security policy allows exactly
+// this text by its fingerprint (hash), and no other inline style.
+const BOOT_CSS =
+  'body{margin:0}.boot{display:flex;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;' +
+  'gap:.5rem;background:#0b3d1e;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;' +
+  'text-align:center;padding:1.5rem}.boot p{margin:0}.boot-name{font-size:1.5rem;font-weight:700}.boot-small{font-size:.875rem}';
+const BOOT_HASH = `'sha256-${createHash('sha256').update(BOOT_CSS).digest('base64')}'`;
 
 // Writes dist/_headers (read by Cloudflare Pages and Netlify) with a strict
 // Content Security Policy that only allows our own files and our own
@@ -13,6 +23,25 @@ function securityHeaders(supabaseUrl: string): Plugin {
   return {
     name: 'scholarhelm-security-headers',
     apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        let out = html.replace('</title>', `</title>\n    <style>${BOOT_CSS}</style>`);
+        // Start the connection to Supabase while the app's code downloads.
+        try {
+          const origin = new URL(supabaseUrl).origin;
+          out = out.replace('</title>', `</title>\n    <link rel="preconnect" href="${origin}" crossorigin />`);
+        } catch {
+          /* checked again in generateBundle */
+        }
+        // Move the main stylesheet below the opening screen, so the opening
+        // screen paints without waiting for it. (The app's code still waits
+        // for it, so the app itself never shows unstyled.)
+        const css = out.match(/\s*<link rel="stylesheet"[^>]*>/);
+        if (css) out = out.replace(css[0], '').replace('    <noscript>', `    ${css[0].trim()}\n    <noscript>`);
+        return out;
+      },
+    },
     generateBundle() {
       let origin = '';
       try {
@@ -24,7 +53,7 @@ function securityHeaders(supabaseUrl: string): Plugin {
       const csp = [
         "default-src 'self'",
         "script-src 'self'",
-        "style-src 'self'",
+        `style-src 'self' ${BOOT_HASH}`,
         "img-src 'self' data: blob:",
         "font-src 'self'",
         `connect-src 'self' ${origin} ${wss}`,
@@ -60,7 +89,21 @@ function securityHeaders(supabaseUrl: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
+  // Phones get Preact, a 4 KB stand-in for React's 65 KB renderer, with
+  // the same components. Unit tests keep real React (mode 'test').
+  const preact = mode !== 'test' && process.env.SCHOLARHELM_REACT !== '1';
   return {
+    resolve: preact
+      ? {
+          alias: [
+            { find: /^react-dom\/client$/, replacement: 'preact/compat/client' },
+            { find: /^react-dom$/, replacement: 'preact/compat' },
+            { find: /^react\/jsx-runtime$/, replacement: 'preact/jsx-runtime' },
+            { find: /^react\/jsx-dev-runtime$/, replacement: 'preact/jsx-dev-runtime' },
+            { find: /^react$/, replacement: 'preact/compat' },
+          ],
+        }
+      : undefined,
     plugins: [
       react(),
       tailwindcss(),

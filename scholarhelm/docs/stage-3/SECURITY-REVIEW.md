@@ -86,11 +86,20 @@ The numbers above are my GUESSES. They are listed for your decision in `STAGE-3-
   **Tested:** schema checks 17 and 18.
 - Security headers (Content-Security-Policy and others) belong to the hosting set-up in Stage 4.
 
+- Stage 6 update: the security policy (CSP) now allows one inline style, the opening screen's few lines in `index.html`, by its SHA-256 fingerprint only. No other inline style or script is allowed.
+  - **Tested:** the built page was loaded and signed in with the policy enforced, and there were no policy errors.
+  - The fingerprint is computed at build time from the same text, so the two cannot drift apart.
+
 ## A06 Vulnerable and outdated components
 
 - Stage 4 update (7 Dec 2026): `npm audit --omit=dev` (what reaches people's phones) finds **0 vulnerabilities**.
 - The full `npm audit` finds 4 moderate issues, all in build-time tools (`glob` and `minimatch`, pulled in by `workbox-build` inside `vite-plugin-pwa`). They run only on the computer that builds the app, never in the browser. Accepted for now; recheck at each stage with `cd app && npm run audit`.
 - GitHub's free Dependabot alerts: [Owner to decide: switch on? Repository Settings, then Code security, then Dependabot alerts, then Enable].
+- Stage 6 update (7 Dec 2026), changes to what reaches phones:
+  - The full Supabase library is replaced by its two parts the app uses, `@supabase/auth-js` and `@supabase/postgrest-js` (same version, 2.120.0).
+  - React's renderer is replaced in the phone build by `preact` 10.29.8, through its React compatibility layer. Unit tests still run on React.
+  - The Inter font package is removed.
+  - `npm audit --omit=dev` still finds 0 vulnerabilities. The full audit is unchanged: 4 moderate, build tools only.
 - Local testing used Supabase CLI 3.5.0 and Postgres 17.12. Your hosted project is kept up to date by Supabase.
 
 ## A07 Identification and authentication failures
@@ -135,6 +144,12 @@ Supabase's leaked-password check is, as far as I know, only on paid plans. It is
 ## A10 Server-side request forgery
 
 The server makes no requests to addresses supplied by users. No Edge Functions exist yet. When they are added (Stage 4 onwards), they will only call fixed addresses.
+
+- Stage 6 update, saved copies on the phone:
+  - For offline use, the app keeps the last answers from the server in the phone's browser storage (`localStorage`). There are at most 60, each for at most 7 days. They belong to the person signed in, are wiped on sign-out (including the automatic sign-out after inactivity), and other people's copies are wiped when someone signs in.
+  - School-wide lists (People, Fees overview, Alerts), the Ministry views and counsellor notes are never kept.
+  - **The copies are not encrypted on the phone.** Anyone who can unlock the phone and open the browser's developer tools could read them while the person is still signed in. This is the same exposure as the open app itself.
+  - Attorney to confirm this is acceptable, or switch saved copies off for some roles.
 
 ## Known limitations (to fix or accept before real data)
 

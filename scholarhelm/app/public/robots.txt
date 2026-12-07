@@ -1,0 +1,5 @@
+# ScholarHelm JA is a private school app. Only the sign-in page may be indexed.
+User-agent: *
+Allow: /$
+Allow: /sign-in
+Disallow: /

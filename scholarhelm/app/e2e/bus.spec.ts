@@ -12,8 +12,15 @@ test.describe.serial('school bus', () => {
     await page.getByRole('link', { name: 'Check children on and off' }).click();
     await expect(page.locator('[data-shell] #page-title')).toHaveText('Roster');
 
-    // No signal: the tap is kept on the phone.
+    await expect(page.getByRole('button', { name: 'Kemar got on' })).toBeVisible();
+    await page.evaluate('navigator.serviceWorker.ready.then(() => true)');
+
+    // No signal, and the app is reopened: the saved roster still shows.
     await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByText(/Saved copy from/)).toBeVisible({ timeout: 20_000 });
+
+    // The tap is kept on the phone.
     await page.getByRole('button', { name: 'Kemar got on' }).click();
     await expect(page.getByText('1 waiting to send')).toBeVisible();
     await expect(page.getByText('1 on the bus now', { exact: false })).toBeVisible();

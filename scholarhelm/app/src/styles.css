@@ -2,7 +2,7 @@
    Tailwind's own colour palette is switched off so only these colours
    can be used. High contrast and large text are set on <html>. */
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
+
 
 @theme {
   --color-*: initial;
@@ -27,7 +27,7 @@
   --color-warn: #92400e;        /* amber-800 */
   --color-warn-50: #fff4e5;
 
-  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; /* the phone's own font: no download (see Stage 6 notes) */
 
   --text-caption: 0.875rem;
   --text-caption--line-height: 1.25rem;
@@ -79,8 +79,9 @@ html[data-contrast="high"] a { text-decoration: underline; }
     outline: 3px solid var(--color-ink);
     outline-offset: 2px;
   }
-  a { @apply text-helm underline-offset-2; }
-  a:hover { @apply underline; }
+  /* Links are underlined so they never rely on colour alone. Buttons,
+     tabs and list rows that are links remove it with "no-underline". */
+  a { @apply text-helm underline underline-offset-2; }
 }
 
 /* Respect "reduce motion". */

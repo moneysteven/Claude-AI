@@ -1,8 +1,9 @@
 // Holds who is signed in, what they may do (my_context from the server),
 // their MFA level, and which of their roles is active right now.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Session } from '@supabase/supabase-js';
+import type { Session } from '@supabase/auth-js';
 import { supabase } from '../lib/supabase';
+import { clearCache, isNetworkError, readCache, setCacheUser, writeCache } from '../lib/offlineCache';
 import type { Membership, MyContext } from '../lib/types';
 
 export type SignOutReason = 'idle' | 'user' | 'everywhere' | 'expired';
@@ -53,18 +54,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     setCtxError(null);
+    setCacheUser(s.user.id);
     const [{ data, error }, aalRes, factors] = await Promise.all([
       supabase.rpc('my_context'),
       supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
       supabase.auth.mfa.listFactors(),
     ]);
+    const aalNow = { current: (aalRes.data?.currentLevel as 'aal1' | 'aal2' | null) ?? null, next: (aalRes.data?.nextLevel as 'aal1' | 'aal2' | null) ?? null };
     if (error) {
-      setCtxError(error.message);
+      // No signal: open with the account details saved at the last sign-in on this phone.
+      const saved = isNetworkError(error.message) ? readCache<{ ctx: MyContext; factor: boolean }>('my_context', '{}') : null;
+      if (!saved) {
+        setCtxError(error.message);
+        return;
+      }
+      setCtx(saved.data.ctx);
+      setAal(aalNow);
+      setHasVerifiedFactor(saved.data.factor);
+      setActiveId(readActive(s.user.id));
       return;
     }
+    const factor = Boolean(factors.data?.totp?.some((f) => f.status === 'verified'));
+    writeCache('my_context', '{}', { ctx: data as MyContext, factor });
     setCtx(data as MyContext);
-    setAal({ current: (aalRes.data?.currentLevel as 'aal1' | 'aal2' | null) ?? null, next: (aalRes.data?.nextLevel as 'aal1' | 'aal2' | null) ?? null });
-    setHasVerifiedFactor(Boolean(factors.data?.totp?.some((f) => f.status === 'verified')));
+    setAal(aalNow);
+    setHasVerifiedFactor(factor);
     setActiveId(readActive(s.user.id));
   }, []);
 
@@ -106,7 +120,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
+    clearCache();
+    setCacheUser(null);
     await supabase.auth.signOut({ scope: reason === 'everywhere' ? 'global' : 'local' });
+    clearCache();
     setCtx(null);
     setSession(null);
   }, []);
