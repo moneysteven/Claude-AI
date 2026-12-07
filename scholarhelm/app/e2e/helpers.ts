@@ -42,6 +42,8 @@ export async function enterCode(page: Page) {
   await expect(page.getByLabel(/6-digit code/i)).toBeVisible();
   await page.getByLabel(/6-digit code/i).fill(totp());
   await page.getByRole('button', { name: /confirm|verify|continue/i }).click();
+  // Wait for the code screen to close, so nothing types the code twice.
+  await page.getByLabel(/6-digit code/i).waitFor({ state: 'detached', timeout: 15_000 });
 }
 
 /** Accept the privacy notice, type the authenticator code when asked (admins, teachers, drivers), and skip the guide. */
@@ -67,7 +69,6 @@ export async function getThrough(page: Page) {
     if (which === 'done') return;
     if (which === 'code') {
       await enterCode(page);
-      await code.waitFor({ state: 'detached', timeout: 10_000 }).catch(() => undefined);
       continue;
     }
     if (target) {
