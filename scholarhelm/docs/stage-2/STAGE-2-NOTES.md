@@ -2,6 +2,8 @@
 
 Date: 7 December 2026. Scope: architecture, database schema, the role and permission matrix, the server function list and the design guide (sections 3, 4 and 8 of the brief).
 
+> **Update after Stage 3:** the schema checks moved to `supabase/checks/` (now 26 checks), and the Plain-PostgreSQL imitation in `scripts/local-db/` was removed. All tests now run on the real Supabase software with `scripts/test-db.sh`. See `docs/stage-3/STAGE-3-NOTES.md`.
+
 ## Files in this stage
 
 | File | What it is for |

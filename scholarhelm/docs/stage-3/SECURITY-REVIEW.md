@@ -1,0 +1,150 @@
+# Stage 3 security review (OWASP Top 10, 2021)
+
+Date: 7 December 2026. Scope: the database, its read rules (Row Level Security), the 45 server functions built so far, file storage rules, and sign-in settings. There is no app screen yet, so browser-side risks (cross-site scripting, security headers, the service worker) are reviewed in Stage 4 and Stage 6.
+
+**What "tested" means here.** Every claim marked **Tested** is checked by an automatic test that ran and passed on the real Supabase software (Postgres 17, the Supabase auth server, PostgREST, Storage), started locally on this computer with `supabase start`. It was **not** run against a hosted Supabase project, and nothing here has been checked by an independent security reviewer. Both must happen before real data (see `BEFORE-REAL-DATA.md`).
+
+Test totals from the last run (all passing):
+
+| Suite | Command | Result |
+|---|---|---|
+| Schema safety checks | `scripts/test-db.sh` | 26 passed, 0 failed |
+| Database security tests (pgTAP, 7 files) | `scripts/test-db.sh` | 273 passed, 0 failed |
+| API security tests (real HTTP, real sign-in and MFA) | `scripts/test-api.sh` | 26 passed, 0 failed |
+
+Saved output: `supabase/tests/results/`.
+
+## Problems the tests found, and what was done
+
+These were real problems in my own Stage 2 and Stage 3 work. The tests caught them before any real data existed.
+
+1. **Every function could be run by anyone, including signed-out visitors.** PostgreSQL lets everyone ("PUBLIC") run every new function unless told otherwise. My Stage 2 lock-down removed this per schema, but PostgreSQL's global default still applied. Signed-out visitors could not read data through these functions, because each function checks who is calling. But the safety net was missing. **Fixed** in migrations 1000 and 1900. **Tested:** schema check 3 now fails if any function in `private` can be run from the browser, or if a signed-out visitor can run anything except `app_status` and `current_privacy_notice`.
+2. **Small groups in the Ministry view could be worked out by subtraction.** Grade 8 at the demo school had 1 pupil and was hidden. But grade 7 (13 pupils) and the school total (14) were shown, so 14 − 13 = 1. **Fixed** with secondary suppression: when only one grade in a group is hidden, the next smallest is hidden too. **Tested** (file 05), including the exact boundary: 9 pupils hidden, 10 shown. A related gap remains; see limitation 1.
+3. **The sign-in settings were not switched on in the running auth server.** Self sign-up was open, tokens lasted 60 minutes, and authenticator-app MFA was off. The settings file was right, but the auth server had been started before it was edited. **Fixed** by restarting the stack. **Tested** by the API suite: sign-up refused, tokens last 15 minutes or less, real 6-digit authenticator codes accepted, wrong codes refused. **Lesson for your hosted project:** these settings live in the Supabase dashboard, not in the migrations. You must set them by hand; see `SET-UP-YOUR-SUPABASE-PROJECT.md`, step 4.
+
+## A01 Broken access control
+
+- Row Level Security is on for all 62 tables in `public`. The browser has read-only access, and only through rules. It has no insert, update or delete rights on any table. **Tested:** schema checks 1 and 2, and direct writes refused in every role file.
+- Every change goes through a server function. Each one checks who is calling, their role, their school, and their link to the record (their child, their class, their route). **Tested** for all 45 functions, each with the right person and at least one wrong person.
+- A whole-database sweep counts, for each of these people, the rows they can see in every table that carries a `school_id`:
+  - a signed-out visitor;
+  - a signed-in account with no school;
+  - a parent, a teacher and an admin of the other school;
+  - a national Ministry user.
+
+  **Tested:** all see zero rows outside their school. The only exceptions are the public privacy notice and the Ministry user's own membership.
+- Tampered ids (another class, another child, another school, another route) are refused with HTTP 403. **Tested** in files 02, 03, 04, 06 and 07.
+- Admin powers, and every staff capability (counsellor, behaviour lead, fees clerk, principal), need a session confirmed with MFA (`aal2`). **Tested:** admin, counsellor, behaviour lead and Ministry user without MFA are all refused.
+- A deactivated account loses access on its next request. **Tested.**
+- Drivers get a minimal roster: first name, stop, one emergency phone, and the last boarding event. **Tested** column by column. Students have no address or health columns at all. **Tested.**
+
+## A02 Cryptographic failures
+
+- Passwords are stored and checked by Supabase Auth; the app never sees them.
+- Counsellor notes are encrypted in the database with `pgp_sym_encrypt`, using a key kept in Supabase Vault. **Tested:** the note's words do not appear in the stored row or in the audit log. **Limitation:** anyone with owner access to the Supabase project can read the Vault key. This protects against leaked database copies and browser access, not against the project owner.
+- Guardian invite codes are stored only as hashes. The browser is not given the hash column. **Tested:** schema check, column grants.
+- Traffic encryption (HTTPS) is provided by Supabase and the host. This is **not tested** here, because the local stack uses plain HTTP on this computer only.
+
+## A03 Injection
+
+- All server functions use parameters, never text pasted into SQL. The one place that builds SQL from a name (`soft_delete` / `restore`) accepts only a fixed list of 10 table names and quotes the name safely. **Tested:** `soft_delete('audit_log', …)` is refused.
+- Every `security definer` function fixes `search_path = ''` and uses fully qualified names, so a planted function cannot take over. **Tested:** schema check.
+- Text inputs are trimmed and length-checked by `private.clean_text`. Empty or overlong text is refused with HTTP 400. **Tested.**
+- File uploads: buckets are private, with size and type limits, and the path must start with the uploader's school. Cross-site scripting through displayed text is a Stage 4 concern: React escapes text by default, and the app will not render HTML from users.
+
+## A04 Insecure design
+
+The design comes from Stage 2's role matrix, with these protections:
+- Least privilege per role.
+- Rate limits on actions that could be abused:
+
+  | Action | Limit |
+  |---|---|
+  | Messages | 20 an hour |
+  | Absence notes | 10 a day |
+  | Data requests | 5 a day |
+  | Emergency broadcasts | 5 an hour per school |
+  | Bus positions | 1 per 10 seconds |
+
+  **Tested:** broadcast, bus position. The others share the same code.
+- The SOS alarm is never rate limited.
+- Messaging is closed until the school sets its hours. **Tested.**
+- Offline taps sent twice are stored once. **Tested:** register, rider event, stop.
+- Edits based on an old version come back as conflicts instead of overwriting. **Tested:** register, marks.
+
+The numbers above are my GUESSES. They are listed for your decision in `STAGE-3-NOTES.md`.
+
+## A05 Security misconfiguration
+
+- Finding 1 above (functions open to PUBLIC) was a misconfiguration. Fixed and tested.
+- Finding 3 above (auth settings) was a misconfiguration. It is fixed locally. It must be repeated by hand on your hosted project.
+- The production switch (`live_mode`) cannot be turned on while any of these is true:
+  - one of the 7 go-live checks is unconfirmed;
+  - a demo school remains;
+  - a demo account remains.
+
+  **Tested:** schema checks 17 and 18.
+- Security headers (Content-Security-Policy and others) belong to the hosting set-up in Stage 4.
+
+## A06 Vulnerable and outdated components
+
+- There are no app dependencies yet. There is no `package.json`, because the app is built in Stage 4, so `npm audit` has nothing to check.
+- In Stage 4 I will add `npm audit` to the test script, and set up GitHub's free Dependabot alerts if you agree.
+- Local testing used Supabase CLI 3.5.0 and Postgres 17.12. Your hosted project is kept up to date by Supabase.
+
+## A07 Identification and authentication failures
+
+**Tested** by the API suite, through real HTTP calls:
+- public sign-up is off; accounts come only from school invitations;
+- passwords must be at least 10 characters, with letters and digits;
+- forged tokens are refused, both with a wrong signature and unsigned ("alg none") claiming to be the server;
+- access tokens last 15 minutes;
+- a new sign-in starts without MFA until the 6-digit code is entered;
+- after sign-out, the old refresh token is refused;
+- a person can list their signed-in devices and sign one out (tested in file 07).
+
+**Not done yet:** my own lockout functions (5 failed sign-ins in 15 minutes, then a 15-minute pause) are built and locked to the server. They are not yet connected to the sign-in screen; that is Stage 4. Until then, Supabase's own sign-in rate limits apply.
+
+Supabase's leaked-password check is, as far as I know, only on paid plans. It is not used. Attorney or owner to confirm whether that is acceptable.
+
+## A08 Software and data integrity failures
+
+- The database is built only from the migration files in git. The same files run locally and on your project.
+- The audit log is append-only: a trigger refuses edits and deletes, even from the database owner. **Tested.**
+- Every change records:
+  - who made it;
+  - the old and new values (with secret columns removed);
+  - the device;
+  - the reason, where one is required.
+
+  **Tested:** register correction, grade change.
+
+## A09 Security logging and monitoring failures
+
+- Logged and **Tested:**
+  - changes to every table except high-volume ones (bus positions, notifications, rate-limit counters);
+  - every opening of counsellor notes;
+  - every audit-log search;
+  - signing out a device.
+- Not yet:
+  - alerts to a person when something suspicious happens. GUESS for Stage 5: an admin dashboard tile.
+  - automatic audit-log retention. It is manual for now. The retention period is an owner and attorney decision.
+- Free-tier Supabase keeps its own platform logs only for a short time.
+
+## A10 Server-side request forgery
+
+The server makes no requests to addresses supplied by users. No Edge Functions exist yet. When they are added (Stage 4 onwards), they will only call fixed addresses.
+
+## Known limitations (to fix or accept before real data)
+
+1. **Ministry figures by different groupings.**
+   - The problem: the Ministry can choose to group by school, by parish or by region. If a parish has one small, hidden school and other schools that are shown, the parish total minus the shown schools reveals the hidden one.
+   - The options: only allow one grouping level per Ministry user, or hide across groupings. Decision needed; see the notes.
+2. **The project owner can decrypt counsellor notes** (see A02).
+3. **The sign-in lockout is not connected yet** (Stage 4).
+4. **Auth settings on the hosted project are manual** (see A05).
+5. **Only 45 of the 101 planned server functions exist.** The rest arrive with their features: invitations and account creation in Stage 4; homework, notices, calendar, fees and school set-up in Stage 5. Each gets tests in the same way.
+6. **Tested locally, not on a hosted project.** HTTPS, the hosted dashboard settings and the hosted network were not tested.
+7. **Absence-note photos are protected by their link to the note.** The path check means one school cannot reach another's files. But inside a school, the file rule is wider than the note rule. To tighten in Stage 5.
+8. **The linter (`supabase db lint`) reports 15 "marked STABLE (or IMMUTABLE) but calls a VOLATILE function" warnings.** They come from the error helper `private.fail` being called inside read-only functions. They are harmless (raising an error is allowed there), but they are listed here for the reviewer. It also notes that `start_trip` does not use its `p_client_event_id`. That is safe: a repeated start returns the same trip (tested in file 07). The linter's one "error", on the nightly purge job, is a false alarm. The job was run and tested (file 06).
+9. **No independent review or penetration test yet.** This is required by the "Before real data" gate.

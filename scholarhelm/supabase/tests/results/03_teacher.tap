@@ -1,0 +1,47 @@
+
+ok 1 - teacher of 8B: sees only the 8B student
+ok 2 - teacher of 8B: cannot read students of 7A (a class that is not theirs)
+ok 3 - teacher of 8B: cannot read 7A attendance
+ok 4 - teacher of 8B: cannot read 7A marks
+ok 5 - teacher of 8B: cannot read the profile of a 7A parent
+ok 6 - teacher of 8B: can read the profile (phone) of their own pupil's parent
+ok 7 - teacher of 8B: register for 7A is refused
+ok 8 - teacher of 8B: marks for a 7A test are refused
+ok 9 - teacher of 8B: cannot create an assessment for 7A
+ok 10 - teacher of 8B: cannot report an incident about a 7A pupil
+ok 11 - teacher: cannot change a mark directly (must use the function)
+ok 12 - teacher: cannot delete attendance directly
+ok 13 - teacher: cannot read counsellor notes
+ok 14 - teacher (not counsellor): read_counsellor_notes refused
+ok 15 - teacher: cannot read incident reports written by other teachers
+ok 16 - teacher (not fees clerk): cannot read payments
+ok 17 - teacher: cannot search the audit log
+
+ok 18 - teacher of 7A: sees the 13 pupils of 7A
+ok 19 - register: all 13 pupils get a mark from one call
+ok 20 - register: the 11 not listed are marked present
+ok 21 - register: the same offline send twice is recognised and ignored
+ok 22 - register: a change based on an old version is refused (conflict)
+ok 23 - register: a second "first" register for the same day is refused (conflict)
+ok 24 - register: a future date is refused
+ok 25 - register: a student from another class in the list is refused
+ok 26 - register: minutes late on an absent pupil is refused
+ok 27 - register: a malformed student id is refused
+ok 28 - register: the absent pupil's parent gets an in-app alert
+ok 29 - register: parents of other classes get nothing
+
+ok 30 - teacher: can correct today's mark with a reason
+ok 31 - audit: the correction is logged with old value, new value, reason and who did it
+
+ok 32 - marks: a score above the maximum (50) is refused
+ok 33 - marks: a negative score is refused
+ok 34 - marks: a valid new mark is saved
+ok 35 - marks: an edit based on an old version comes back as a conflict, not saved
+ok 36 - marks: the conflicting edit did not overwrite the existing mark
+ok 37 - teacher: admin_change_mark is refused
+
+ok 38 - teacher of school A: sees no rows of school B in any table
+
+ok 39 - deactivated teacher: sees no students
+ok 40 - deactivated teacher: cannot take a register
+1..40

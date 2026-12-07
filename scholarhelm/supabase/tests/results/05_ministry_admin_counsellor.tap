@@ -1,0 +1,60 @@
+
+
+ok 1 - Ministry: reads no individual rows in any school table (no names, no records)
+ok 2 - Ministry: sees only their own membership row
+
+ok 3 - Ministry: attendance shown for the school with 14 pupils; the school with 4 pupils is hidden
+ok 4 - Ministry: the large school's totals are shown (14 pupils)
+ok 5 - Ministry: attendance rate is correct (13 of 14 present = 92.9%)
+ok 6 - Ministry: a hidden group shows no numbers at all
+ok 7 - Ministry: enrolment for a grade with under 10 pupils is hidden (grade 8 has 1)
+ok 8 - Ministry: grade 7 (13 pupils) is hidden too, so grade 8 cannot be worked out as school total minus grade 7
+ok 9 - Ministry: a period longer than a school year is refused
+ok 10 - Ministry: grouping by individual student is refused
+
+ok 11 - Ministry: a group of exactly 9 pupils is hidden
+
+ok 12 - Ministry: a group of 10 pupils is shown
+
+ok 13 - Ministry (St Ann only): sees only the St Ann school
+ok 14 - Ministry (St Ann only): no figures for a school outside their parish
+
+ok 15 - Ministry without MFA: refused
+
+ok 16 - a school principal: cannot use the Ministry view
+
+ok 17 - admin without MFA: sees no students
+ok 18 - admin without MFA: sees no marks
+ok 19 - admin without MFA: cannot search the audit log
+ok 20 - admin without MFA: cannot send an emergency broadcast
+ok 21 - admin without MFA: cannot change a mark
+
+ok 22 - admin with MFA: sees all 14 students of their school
+ok 23 - admin with MFA: can change a mark with a reason
+ok 24 - audit: the grade change is logged with old score, new score and reason
+ok 25 - audit log: cannot be edited, even by the database owner
+ok 26 - audit log: cannot be deleted, even by the database owner
+
+ok 27 - counsellor: can write a note
+ok 28 - counsellor note: stored encrypted (the words are not in the database row)
+ok 29 - counsellor note: the text is not copied into the audit log
+
+ok 30 - counsellor: can read the note back
+ok 31 - counsellor note: the read is logged (who and which student)
+
+ok 32 - counsellor without MFA: cannot read notes
+
+ok 33 - form teacher of the child: cannot read counsellor notes
+
+ok 34 - principal: cannot read counsellor notes while the school setting is off (default)
+
+ok 35 - principal: can read only when the school turns the setting on
+
+ok 36 - principal of another school: cannot read the note
+
+ok 37 - admin with MFA: can search their school's audit log
+ok 38 - audit search: counsellor note entries show no content
+ok 39 - audit search: the search itself is logged
+
+ok 40 - admin of another school: cannot search this school's audit log
+1..40

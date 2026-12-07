@@ -86,7 +86,7 @@ For a multi-school app with strict access rules, Supabase is the better free cho
   - a form teacher from another school;
   - an attendance mark filed under the wrong school.
 
-  This was tested (checks 5 to 9 in `supabase/tests/stage2_schema_checks.sql`).
+  This was tested (checks 5 to 9 in `supabase/checks/stage2_schema_checks.sql`).
 - Stage 3 adds the RLS read rules. Every rule starts with "the row's `school_id` is a school where the caller has an active membership".
 - Ministry viewers have no school membership and no read rights on any school table. They can only call the aggregate functions (section 9).
 - Platform operators (Steven Scale Solutions staff) can create schools and Ministry accounts. They have **no** access to pupil data through the app.

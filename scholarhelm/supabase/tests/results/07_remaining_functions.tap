@@ -1,0 +1,65 @@
+
+ok 1 - profile: a person can update their own name and phone
+ok 2 - profile: a local number is stored in full international form
+ok 3 - profile: a bad phone number is refused
+ok 4 - profile: an empty first name is refused
+ok 5 - profile: an overlong name is refused
+ok 6 - profile: nobody else's profile changed
+
+ok 7 - devices: a person sees only their own 2 signed-in devices
+ok 8 - devices: the current device is marked
+ok 9 - devices: cannot sign out someone else's device
+ok 10 - devices: can sign out an old device
+ok 11 - devices: the old device is gone
+ok 12 - devices: the other parent is still signed in
+ok 13 - devices: signing out a device is logged
+
+
+ok 14 - data request: a teacher cannot handle it
+
+ok 15 - data request: another school cannot handle it
+
+ok 16 - data request: an admin without MFA cannot handle it
+
+ok 17 - data request: cannot be closed without writing the outcome
+ok 18 - data request: the admin closes it with an outcome
+ok 19 - data request: the parent is told
+
+ok 20 - incident: the child's teacher can report one
+ok 21 - incident: a date in the future is refused
+ok 22 - incident: the reporting teacher cannot review it
+
+ok 23 - incident: not shown to the parent before review
+
+ok 24 - incident: cannot share with parents without a summary
+ok 25 - incident: the behaviour lead reviews and shares a summary
+
+ok 26 - incident: the parent sees only the shared summary
+ok 27 - incident: the parent is told once
+
+ok 28 - incident: the behaviour lead without MFA cannot review
+
+ok 29 - bus: starting the same trip twice returns the same trip
+ok 30 - bus: a stop is marked
+ok 31 - bus: the same offline tap twice is stored once
+ok 32 - bus: a stop on another route is refused
+ok 33 - bus: an impossible tap time is refused
+ok 34 - bus: a delay over 4 hours is refused
+ok 35 - bus: the driver reports a delay
+ok 36 - bus: parents of riders are told about the delay
+ok 37 - bus: parents on other routes are not
+
+ok 38 - bus: another driver cannot report a delay on this trip
+
+
+ok 39 - SOS: the driver cannot close it
+
+ok 40 - SOS: a teacher cannot close it
+
+ok 41 - SOS: another school cannot touch it
+
+ok 42 - SOS: the admin acknowledges it
+ok 43 - SOS: closing needs a note
+ok 44 - SOS: the admin closes it with a note
+ok 45 - SOS: who acknowledged and when it was closed are recorded
+1..45

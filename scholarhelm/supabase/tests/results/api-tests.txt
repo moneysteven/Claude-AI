@@ -1,0 +1,28 @@
+ok - signed-out: reading students over the API is refused (401)
+ok - signed-out: reading the audit log is refused (401)
+ok - signed-out: app_status shows the demo banner
+ok - signed-out: my_context refused (401)
+ok - forged token (wrong signature): refused (401)
+ok - unsigned token (alg none) claiming service_role: refused (401)
+ok - forged token: auth server refuses it too
+ok - public sign-up is switched off
+ok - test set-up: fake account created
+ok - sign-in with the wrong password is refused
+ok - sign-in with the right password works
+ok - after password only: session is aal1 (no MFA yet)
+ok - access token lasts at most 15 minutes
+ok - signed in, no school yet: my_context works, shows no MFA and no memberships
+ok - signed in, no school: reads zero students
+ok - signed in: cannot insert directly into a table
+ok - server functions return clear HTTP codes (403 not_allowed)
+ok - signed in: the sign-in lockout functions are server-only
+ok - MFA: authenticator app enrolment starts
+ok - MFA: a wrong 6-digit code is refused
+ok - MFA: the right code from the authenticator app is accepted
+ok - MFA: the new session is aal2
+ok - MFA: the database sees the session as MFA-verified
+ok - MFA: a new sign-in is aal1 again until the code is entered
+ok - sign-out works
+ok - after sign-out: the old refresh token is refused
+
+API tests: 26 passed, 0 failed

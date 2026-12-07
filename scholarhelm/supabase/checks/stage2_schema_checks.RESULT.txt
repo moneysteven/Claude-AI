@@ -1,0 +1,36 @@
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-0000000000a1
+(1 row)
+
+ #  | result |                                 check                                  |                                                                                                 detail                                                                                                 
+----+--------+------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  1 | PASS   | RLS enabled on every public table                                      | 62 tables checked
+  2 | PASS   | browser roles cannot insert, update or delete any table                | none granted
+  3 | PASS   | signed-out visitors can read only the privacy notice                   | readable: privacy_notices
+  4 | PASS   | browser roles cannot run any private function                          | none executable
+  5 | PASS   | signed-out visitors can run only app_status and current_privacy_notice | executable: app_status, current_privacy_notice
+  6 | PASS   | sign-in lockout functions are server-only                              | checked anon and authenticated
+  7 | PASS   | a table created later is not granted to browser roles                  | checked select (anon) and insert (authenticated)
+  8 | PASS   | student cannot be put in another school's class                        | foreign key refused it
+  9 | PASS   | class cannot have a form teacher from another school                   | foreign key refused it
+ 10 | PASS   | guardian link cannot cross schools                                     | foreign key refused it
+ 11 | PASS   | conversation cannot use a teacher from another school                  | foreign key refused it
+ 12 | PASS   | attendance mark cannot be filed under another school                   | foreign key refused it
+ 13 | PASS   | ministry viewer cannot belong to a school                              | check refused it
+ 14 | PASS   | a parent cannot be given principal powers                              | check refused it
+ 15 | PASS   | a teacher cannot be given principal powers                             | check refused it
+ 16 | PASS   | minutes late only allowed when status is late                          | check refused it
+ 17 | PASS   | phone numbers must be in +1876... form                                 | new row for relation "profiles" violates check constraint "profiles_phone_check"
+ 18 | PASS   | audit log rows cannot be changed                                       | audit_log is append-only: UPDATE is not allowed
+ 19 | PASS   | audit log rows cannot be deleted                                       | audit_log is append-only: DELETE is not allowed
+ 20 | PASS   | live mode refused while checks are unconfirmed                         | Live mode refused. Unconfirmed BEFORE-REAL-DATA checks: attorney_documents, attorney_dpa_requirements, backup_restore, cross_role_tests, demo_logins_removed, pilot_agreement_consent, security_review
+ 21 | PASS   | live mode refused while demo data exists                               | Live mode refused. Demo schools still exist; remove the demo seed first.
+ 22 | PASS   | signed-out user cannot read students                                   | permission denied for table students
+ 23 | PASS   | signed-out user cannot read settings                                   | permission denied for table app_settings
+ 24 | PASS   | signed-in user cannot write marks directly                             | permission denied for table marks
+ 25 | PASS   | signed-in user cannot touch the production switch                      | permission denied for table app_settings
+ 26 | PASS   | signed-in user cannot reach the private schema                         | permission denied for schema private
+
+
+Passed: 26 Failed: 0

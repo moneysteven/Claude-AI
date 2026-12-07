@@ -1,6 +1,7 @@
--- ScholarHelm JA - Stage 2 schema checks.
+-- ScholarHelm JA - schema safety checks (written in Stage 2, updated
+-- in Stage 3 for the deliberate read grants and approved functions).
 -- Proves the schema's safety rules hold BEFORE any access policies
--- exist. Run with scripts/local-db/run-stage2-checks.sh. Everything
+-- exist. Run against the local Supabase database with scripts/test-db.sh. Everything
 -- runs inside one transaction that is rolled back, so the database
 -- is left unchanged. Prints one PASS or FAIL line per check and fails
 -- (exit code 3) if any check fails.
@@ -21,22 +22,47 @@ select 'RLS enabled on every public table',
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
  where n.nspname = 'public' and c.relkind = 'r';
 
--- 2. Browser roles hold no privileges on any table.
+-- 2. Browser roles can never write to any table, and signed-out
+--    visitors can read only the published privacy notice. (Stage 3 adds
+--    SELECT for signed-in users, filtered by RLS.)
 insert into results (name, passed, detail)
-select 'anon and authenticated have no table privileges',
+select 'browser roles cannot insert, update or delete any table',
        count(*) = 0,
        coalesce('granted: ' || string_agg(distinct table_name || ':' || grantee || ':' || privilege_type, ', '), 'none granted')
   from information_schema.role_table_grants
- where table_schema = 'public' and grantee in ('anon', 'authenticated');
+ where table_schema = 'public' and grantee in ('anon', 'authenticated')
+   and privilege_type in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER');
 
--- 3. Browser roles cannot execute any function in public or private.
 insert into results (name, passed, detail)
-select 'browser roles cannot run any function in public or private',
+select 'signed-out visitors can read only the privacy notice',
+       count(*) filter (where table_name <> 'privacy_notices') = 0,
+       coalesce('readable: ' || string_agg(distinct table_name, ', '), 'none')
+  from information_schema.role_table_grants
+ where table_schema = 'public' and grantee = 'anon';
+
+-- 3. Functions: nothing in the private schema is callable from a
+--    browser; signed-out visitors can call only the two public status
+--    functions; the sign-in lockout functions are server-only.
+insert into results (name, passed, detail)
+select 'browser roles cannot run any private function',
        count(*) = 0,
        coalesce('executable: ' || string_agg(p.proname, ', '), 'none executable')
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
- where n.nspname in ('public', 'private')
+ where n.nspname = 'private'
    and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'));
+
+insert into results (name, passed, detail)
+select 'signed-out visitors can run only app_status and current_privacy_notice',
+       count(*) filter (where p.proname not in ('app_status', 'current_privacy_notice')) = 0,
+       coalesce('executable: ' || string_agg(p.proname, ', '), 'none')
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname in ('public', 'rls') and has_function_privilege('anon', p.oid, 'execute');
+
+insert into results (name, passed, detail)
+select 'sign-in lockout functions are server-only',
+       not has_function_privilege('authenticated', 'public.auth_attempt_check(text)', 'execute')
+       and not has_function_privilege('anon', 'public.auth_attempt_record(text, boolean, text)', 'execute'),
+       'checked anon and authenticated';
 
 -- 4. A table created later does not get Supabase's default grants.
 create table public.zz_future_table (id int);

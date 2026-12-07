@@ -1,0 +1,38 @@
+
+ok 1 - parent: sees exactly one student, their own child
+ok 2 - parent: cannot read another parent's child in the same school
+ok 3 - parent: cannot read any student of another school
+ok 4 - parent: sees only their child's attendance (1 mark)
+ok 5 - parent: no attendance of other children
+ok 6 - parent: sees only their child's mark
+ok 7 - parent: attendance summary works for own child
+ok 8 - parent: attendance summary refused for another child
+ok 9 - parent: sees only their own guardian link
+ok 10 - parent: cannot read another parent's profile
+ok 11 - parent: cannot read incident reports directly
+ok 12 - parent: sees only the shared incident summary, not the full report or the private one
+ok 13 - parent: cannot read incident summaries of another child
+ok 14 - parent: cannot read counsellor notes
+ok 15 - parent: read_counsellor_notes refused
+ok 16 - parent: cannot read the audit log
+ok 17 - parent: sees the parents notice and their child's class notice only (not staff, not other school)
+ok 18 - parent: sees only their child's bus route
+ok 19 - parent: sees only their own child on the rider list
+ok 20 - parent: cannot edit a student record directly
+ok 21 - parent: cannot insert an absence note directly
+ok 22 - parent: can send an absence note for own child through the function
+ok 23 - parent: absence note for another child is refused (tampered id)
+ok 24 - parent: absence note with a bad photo path is refused
+ok 25 - parent: can give consent for own child
+ok 26 - parent: cannot give consent for another child
+ok 27 - parent: can withdraw consent
+ok 28 - parent: withdrawal is recorded with a date
+ok 29 - parent: can ask to see their child's data
+ok 30 - parent: cannot make a data request about another child
+ok 31 - parent: cannot take a register
+ok 32 - parent: cannot enter marks
+ok 33 - parent: cannot send an emergency broadcast
+
+
+ok 34 - parent of school B: sees no rows of school A in any table
+1..34

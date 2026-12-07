@@ -1,0 +1,74 @@
+
+ok 1 - messaging: closed until the school sets its hours
+
+ok 2 - parent: can message their child's teacher in school hours
+ok 3 - parent: cannot message a teacher who does not teach their child
+ok 4 - parent: cannot start a conversation about someone else's child
+ok 5 - parent: an empty message is refused
+
+ok 6 - another parent: cannot see the conversation
+ok 7 - another parent: cannot see the messages
+ok 8 - another parent: cannot post into the conversation
+
+ok 9 - another teacher: cannot see the messages
+
+ok 10 - the teacher: sees the parent's message
+ok 11 - parent: told there is a reply
+
+ok 12 - parent: can report a message
+ok 13 - parent: the same message cannot be reported twice by the same person
+ok 14 - parent: cannot hide messages
+ok 15 - admin: told a message was reported
+
+ok 16 - admin: can hide a message
+
+ok 17 - parent: a hidden message shows only "[Hidden by the school]"
+ok 18 - parent: cannot read the hidden original
+
+ok 19 - admin: the original is kept for the record
+ok 20 - admin: can unhide
+ok 21 - unhide: the original text comes back
+
+ok 22 - student: cannot post into their parent's conversation
+
+ok 23 - broadcast: reaches every active parent, staff member and driver of the school (9 people)
+ok 24 - broadcast: nobody from another school and no students
+
+ok 25 - parent: marks it seen
+ok 26 - parent: cannot see who has read it
+
+ok 27 - parent of another school: has no copy to mark
+
+ok 28 - admin: sees 1 of 9 have read it
+ok 29 - broadcast: 5 in one hour are allowed
+ok 30 - broadcast: a 6th in the same hour is refused (stops a stolen account flooding parents)
+
+ok 31 - teacher: cannot delete school records
+
+ok 32 - admin: the audit log cannot be deleted through soft delete
+ok 33 - admin: can delete a notice
+
+ok 34 - parent: the deleted notice disappears
+
+ok 35 - admin: can restore it within 30 days
+
+ok 36 - parent: the restored notice is back
+
+ok 37 - admin: cannot restore after the 30-day window
+
+ok 38 - nightly clean-up: a record deleted over 30 days ago is permanently removed
+ok 39 - nightly clean-up: records not deleted are untouched
+
+ok 40 - admin of school B: cannot broadcast to school A
+ok 41 - admin of school B: cannot change a school A mark
+ok 42 - admin of school B: cannot delete a school A student
+ok 43 - admin of school B: cannot moderate school A messages
+
+ok 44 - admin of school B: sees no rows of school A in any table
+
+ok 45 - teacher of school B: cannot take a school A register
+ok 46 - teacher of school B: cannot review an absence note that is not theirs
+
+ok 47 - parent of school B: cannot send an absence note for a school A child
+ok 48 - parent of school B: cannot message a school A teacher
+1..48

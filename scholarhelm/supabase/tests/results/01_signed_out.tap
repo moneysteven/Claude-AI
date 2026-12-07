@@ -1,0 +1,23 @@
+
+
+ok 1 - signed-out: every school table except the privacy notice refuses access (permission denied)
+ok 2 - signed-out: every table with a school_id was checked
+
+ok 3 - signed-out: cannot read profiles
+ok 4 - signed-out: cannot read app settings
+ok 5 - signed-out: cannot read the audit log
+ok 6 - signed-out: cannot read counsellor notes
+ok 7 - signed-out: cannot read go-live checks
+ok 8 - signed-out: cannot call my_context
+ok 9 - signed-out: cannot call submit_register
+ok 10 - signed-out: cannot call the Ministry functions
+ok 11 - signed-out: cannot call the sign-in lockout functions
+ok 12 - signed-out: cannot insert a student
+ok 13 - signed-out: sees the demo banner
+ok 14 - signed-out: live mode is off
+ok 15 - signed-out: can read the published privacy notice
+ok 16 - signed-out: current_privacy_notice returns the notice
+
+
+ok 17 - signed in but not a member of any school: sees no rows in any school table
+1..17

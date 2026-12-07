@@ -189,3 +189,12 @@ Counsellor notes are **never** included in any export, report or data-access res
    - every note open writes an audit row;
    - a deactivated teacher loses access;
    - an aggregate group of 9 students is hidden.
+
+## 6. Changes made in Stage 3 (these override the tables above)
+
+1. **Every staff capability needs MFA.** Counsellor, behaviour lead, fees clerk and principal powers only work in a session confirmed with the authenticator app (`aal2`), the same as admin powers.
+2. **Counsellors, behaviour leads and fees clerks can read the students of their whole school** (names, classes), because their work is school-wide. They still cannot read other teachers' marks or registers unless they also teach that class.
+3. **Ministry users see their own membership row** and nothing else in any school table. All their figures come from the three Ministry functions.
+4. **Ministry enrolment uses secondary suppression.** When only one grade in a group is under 10, the next smallest grade is hidden too, so the small one cannot be worked out by subtraction.
+5. **"The counsellor can see who opened their notes"** (section 4, point 6) is not built yet. The opens are logged and the principal or admin can find them with the audit search. A counsellor's own view of this log is planned for Stage 5.
+6. **Hidden message originals** (`hidden_message_bodies`, a new table) can be read only by the school's admins.

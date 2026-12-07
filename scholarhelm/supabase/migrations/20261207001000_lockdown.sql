@@ -32,6 +32,10 @@ revoke usage on schema private from anon, authenticated;
 alter default privileges in schema public revoke all on tables from anon, authenticated;
 alter default privileges in schema public revoke all on sequences from anon, authenticated;
 alter default privileges in schema public revoke all on functions from anon, authenticated, public;
+-- Postgres lets EVERYONE (PUBLIC) run every new function by default,
+-- and a per-schema rule cannot undo that, so it is switched off for
+-- the whole database here. (Found by the Stage 3 tests.)
+alter default privileges revoke execute on functions from public;
 
 -- ---------------------------------------------------------------
 -- Production switch guard
