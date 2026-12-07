@@ -1,5 +1,5 @@
 // "More" (and the student's "Me"): account, privacy, display and help.
-import { CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell } from 'lucide-react';
+import { BookOpen, Calendar, Megaphone, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell } from 'lucide-react';
 import { Button, Card, ListRow, PageHeader } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { ROLE_LABEL } from '../../lib/types';
@@ -19,6 +19,9 @@ export function More() {
         <Card>
           <div className="divide-y divide-line">
             <ListRow to="/notifications" icon={Bell} title="Alerts" />
+            {active && ['parent', 'teacher', 'school_admin'].includes(active.role) && <ListRow to="/notices" icon={Megaphone} title="Notices" />}
+            {active && ['parent', 'student'].includes(active.role) && <ListRow to="/marks" icon={BookOpen} title="Marks" />}
+            {active?.role === 'teacher' && <ListRow to="/timetable" icon={Calendar} title="Your timetable" />}
             <ListRow to="/privacy" icon={ShieldCheck} title="Privacy" detail="The notice, consent, and asking for your data" />
             <ListRow to="/settings/security" icon={KeyRound} title="Password and sign-in code" />
             <ListRow to="/settings/devices" icon={MonitorSmartphone} title="Where you're signed in" />

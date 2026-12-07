@@ -27,6 +27,13 @@ const SwitchRole = lazy(() => import('./screens/account/SwitchRole'));
 const AttendancePage = lazy(() => import('./screens/attendance/AttendancePage'));
 const RegisterHome = lazy(() => import('./screens/attendance/Register').then((m) => ({ default: m.RegisterHome })));
 const TakeRegister = lazy(() => import('./screens/attendance/Register').then((m) => ({ default: m.TakeRegister })));
+const ClassesHome = lazy(() => import('./screens/grades/Classes').then((m) => ({ default: m.ClassesHome })));
+const SubjectAssessments = lazy(() => import('./screens/grades/Classes').then((m) => ({ default: m.SubjectAssessments })));
+const EnterMarks = lazy(() => import('./screens/grades/Classes').then((m) => ({ default: m.EnterMarks })));
+const Homework = lazy(() => import('./screens/learning/Homework'));
+const Timetable = lazy(() => import('./screens/learning/Timetable'));
+const Notices = lazy(() => import('./screens/learning/Notices'));
+const Marks = lazy(() => import('./screens/grades/Marks'));
 const MinistryAttendance = lazy(() => import('./screens/home/MinistryAttendance'));
 const MinistrySchools = lazy(() => import('./screens/home/MinistrySchools'));
 
@@ -40,12 +47,8 @@ function RoleRoute({ path, children }: { path: string; children: React.ReactNode
 }
 
 const later: { path: string; title: string; stage: string }[] = [
-  { path: '/timetable', title: 'Timetable', stage: 'timetable' },
-  { path: '/homework', title: 'Homework', stage: 'homework' },
-  { path: '/notices', title: 'Notices', stage: 'notices' },
   { path: '/bus', title: 'Bus', stage: 'bus' },
   { path: '/messages', title: 'Messages', stage: 'messaging' },
-  { path: '/classes', title: 'Classes', stage: 'grades' },
   { path: '/people', title: 'People', stage: 'people' },
   { path: '/alerts', title: 'Alerts', stage: 'alerts' },
   { path: '/roster', title: 'Roster', stage: 'bus' },
@@ -85,6 +88,13 @@ export function App() {
         <Route path="/attendance" element={wrap('/attendance', <AttendancePage />)} />
         <Route path="/register" element={wrap('/register', <RegisterHome />)} />
         <Route path="/register/:classId" element={wrap('/register', <TakeRegister />)} />
+        <Route path="/classes" element={wrap('/classes', <ClassesHome />)} />
+        <Route path="/classes/:csId" element={wrap('/classes', <SubjectAssessments />)} />
+        <Route path="/classes/:csId/:assessmentId" element={wrap('/classes', <EnterMarks />)} />
+        <Route path="/homework" element={wrap('/homework', <Homework />)} />
+        <Route path="/timetable" element={wrap('/timetable', <Timetable />)} />
+        <Route path="/notices" element={wrap('/notices', <Notices />)} />
+        <Route path="/marks" element={wrap('/marks', <Marks />)} />
         <Route path="/ministry/attendance" element={wrap('/ministry/attendance', <MinistryAttendance />)} />
         <Route path="/ministry/schools" element={wrap('/ministry/schools', <MinistrySchools />)} />
         {later.map((l) => (

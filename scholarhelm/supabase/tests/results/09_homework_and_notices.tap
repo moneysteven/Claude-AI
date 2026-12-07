@@ -1,0 +1,49 @@
+
+ok 1 - homework: the 7A maths teacher can post for 7A maths
+ok 2 - homework: cannot post for a class they do not teach
+ok 3 - homework: due date cannot be in the past
+ok 4 - homework: a title is required
+
+ok 5 - homework: a teacher at another school cannot post
+
+ok 6 - homework: a parent cannot post
+
+ok 7 - homework: the school office can post for any class
+
+ok 8 - homework: the 7A student ticks it done
+ok 9 - homework: the student sees their own tick
+ok 10 - homework: ticking twice is harmless
+ok 11 - homework: the student can untick
+ok 12 - homework: untick removes it
+
+ok 13 - homework: cannot tick homework for another class
+
+ok 14 - homework: a parent cannot tick for the child
+
+ok 15 - notices: a teacher can post to a class they teach
+ok 16 - notices: a teacher cannot post to all parents
+ok 17 - notices: a teacher cannot post to a class they do not teach
+
+ok 18 - notices: the office can post to everyone
+ok 19 - notices: a class is given only for class notices
+ok 20 - notices: cannot target a class at another school
+
+ok 21 - notices: an admin cannot post at another school
+
+ok 22 - notices: a 7A parent can mark the 7A notice read
+ok 23 - notices: the read is recorded
+ok 24 - notices: marking read twice is harmless
+
+ok 25 - notices: an 8B parent cannot see the 7A notice
+
+ok 26 - notices: cannot mark read a notice they are not meant to see
+
+ok 27 - notices: the author sees the read count
+
+ok 28 - notices: a parent cannot see read counts
+
+ok 29 - tables: no direct insert into homework
+ok 30 - tables: no direct insert into notice reads
+
+ok 31 - signed-out: cannot post a notice
+1..31

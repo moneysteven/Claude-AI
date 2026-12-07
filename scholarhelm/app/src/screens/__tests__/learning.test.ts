@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { percentOf, scoreError } from '../grades/Classes';
+import { bySubject } from '../grades/Marks';
+import { dueLabel } from '../learning/Homework';
+import { isoWeekday } from '../learning/Timetable';
+import { exceptionsFrom } from '../attendance/data';
+
+describe('gradebook checks', () => {
+  it('validates typed scores', () => {
+    expect(scoreError('', 20)).toBeNull();
+    expect(scoreError('17', 20)).toBeNull();
+    expect(scoreError('17.5', 20)).toBeNull();
+    expect(scoreError('21', 20)).toBe('0 to 20');
+    expect(scoreError('-1', 20)).toBe('0 to 20');
+    expect(scoreError('abc', 20)).toBe('Numbers only');
+    expect(scoreError('1.234', 20)).toBe('At most 2 decimal places');
+  });
+  it('turns scores into percentages', () => {
+    expect(percentOf(17, 20)).toBe(85);
+    expect(percentOf(null, 20)).toBeNull();
+  });
+  it('groups marks by subject', () => {
+    const mk = (subject: string, at: string) => ({ student_id: 's', score: 1, comment: null,
+      assessments: { title: at, kind: 'test', max_score: 10, created_at: at, class_subjects: { subjects: { name: subject } } } });
+    const g = bySubject([mk('Maths', '2026-11-01'), mk('English', '2026-11-02'), mk('Maths', '2026-12-01')]);
+    expect(g.map(([s]) => s)).toEqual(['English', 'Maths']);
+    expect(g[1]?.[1][0]?.assessments?.created_at).toBe('2026-12-01');
+  });
+});
+
+describe('homework and timetable', () => {
+  it('says when homework is due', () => {
+    expect(dueLabel('2026-12-06', '2026-12-07')).toBe('Overdue');
+    expect(dueLabel('2026-12-07', '2026-12-07')).toBe('Due today');
+    expect(dueLabel('2026-12-08', '2026-12-07')).toBe('Due tomorrow');
+    expect(dueLabel('2026-12-10', '2026-12-07')).toBe('Due Thu 10 Dec');
+  });
+  it('knows the weekday', () => {
+    expect(isoWeekday('2026-12-07')).toBe(1);
+    expect(isoWeekday('2026-12-13')).toBe(7);
+  });
+});
+
+describe('register', () => {
+  it('sends only pupils who are not present', () => {
+    expect(exceptionsFrom({ a: 'present', b: 'absent', c: 'late' })).toEqual([
+      { student_id: 'b', status: 'absent' }, { student_id: 'c', status: 'late' },
+    ]);
+  });
+});

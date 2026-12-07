@@ -57,7 +57,12 @@ export const NAV: Record<Role, NavItem[]> = {
 export function allowedPaths(role: Role): string[] {
   const common = ['/today', '/more', '/me', '/settings', '/settings/devices', '/settings/security', '/help', '/about', '/privacy', '/notifications'];
   // Pages a role reaches from inside another page, not from a tab.
-  const extra: Partial<Record<Role, string[]>> = { school_admin: ['/register'] };
+  const extra: Partial<Record<Role, string[]>> = {
+    school_admin: ['/register', '/notices'],
+    teacher: ['/notices', '/timetable'],
+    parent: ['/notices', '/marks'],
+    student: ['/marks'],
+  };
   return [...new Set([...common, ...NAV[role].map((n) => n.to), ...(extra[role] ?? [])])];
 }
 

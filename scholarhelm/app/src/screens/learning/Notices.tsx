@@ -1,0 +1,174 @@
+// School notices: read them (a read receipt is saved when opened);
+// the office posts to anyone, teachers to their own classes.
+import { useCallback, useEffect, useState } from 'react';
+import { Bell, Plus, Send } from 'lucide-react';
+import { Alert, Badge, Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, TextField } from '../../design';
+import { useAuth } from '../../auth/AuthProvider';
+import { formatDay, relativeTime } from '../../lib/format';
+import { friendlyError, supabase } from '../../lib/supabase';
+
+type Audience = 'everyone' | 'parents' | 'staff' | 'students' | 'drivers' | 'class';
+interface Notice { id: string; title: string; body: string; audience: Audience; class_id: string | null; publish_at: string; created_by: string }
+
+export const AUDIENCE_LABEL: Record<Audience, string> = {
+  everyone: 'Everyone', parents: 'All parents', staff: 'All staff', students: 'All students', drivers: 'Bus drivers', class: 'One class',
+};
+
+function PostNotice({ onPosted }: { onPosted: () => void }) {
+  const { active } = useAuth();
+  const isAdmin = active?.role === 'school_admin';
+  const [open, setOpen] = useState(false);
+  const [classes, setClasses] = useState<{ id: string; name: string }[]>([]);
+  const [audience, setAudience] = useState<Audience>(isAdmin ? 'everyone' : 'class');
+  const [classId, setClassId] = useState('');
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !active?.school) return;
+    (async () => {
+      if (isAdmin) {
+        const { data } = await supabase.from('classes').select('id, name').eq('school_id', active.school!.id).is('deleted_at', null).order('name');
+        setClasses((data as { id: string; name: string }[]) ?? []);
+      } else {
+        const [form, taught] = await Promise.all([
+          supabase.from('classes').select('id, name').eq('form_teacher_id', active.membership_id),
+          supabase.from('class_subjects').select('classes(id, name)').eq('teacher_id', active.membership_id),
+        ]);
+        const all = [...((form.data as { id: string; name: string }[]) ?? []),
+          ...(((taught.data as unknown as { classes: { id: string; name: string } }[]) ?? []).map((x) => x.classes))];
+        const unique = [...new Map(all.map((c) => [c.id, c])).values()].sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+        setClasses(unique);
+        setClassId((c) => c || unique[0]?.id || '');
+      }
+    })();
+  }, [open, active, isAdmin]);
+
+  async function post(e: React.FormEvent) {
+    e.preventDefault();
+    if (!active?.school) return;
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase.rpc('post_notice', {
+      p_school: active.school.id, p_title: title, p_body: body, p_audience: audience,
+      p_class_id: audience === 'class' ? classId : null, p_expires_at: null,
+    });
+    setBusy(false);
+    if (err) return setError(friendlyError(err));
+    setOpen(false);
+    setTitle('');
+    setBody('');
+    onPosted();
+  }
+
+  if (!open) return <Button icon={Plus} onClick={() => setOpen(true)}>Post a notice</Button>;
+  return (
+    <Card title="Post a notice">
+      <form onSubmit={post} className="space-y-4">
+        {isAdmin && (
+          <div>
+            <label htmlFor="pn-aud" className="mb-1 block font-semibold">Who is it for?</label>
+            <select id="pn-aud" value={audience} onChange={(e) => setAudience(e.target.value as Audience)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+              {(Object.keys(AUDIENCE_LABEL) as Audience[]).map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
+            </select>
+          </div>
+        )}
+        {audience === 'class' && (
+          <div>
+            <label htmlFor="pn-class" className="mb-1 block font-semibold">Class</label>
+            <select id="pn-class" required value={classId} onChange={(e) => setClassId(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+              <option value="" disabled>Choose a class</option>
+              {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <p className="mt-1 text-caption text-ink-600">Pupils of this class and their parents will see it.</p>
+          </div>
+        )}
+        <TextField label="Title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <div>
+          <label htmlFor="pn-body" className="mb-1 block font-semibold">Notice</label>
+          <textarea id="pn-body" required rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3" />
+        </div>
+        {error && <Alert tone="error" title="Not posted">{error}</Alert>}
+        <div className="flex gap-2">
+          <Button type="submit" icon={Send} busy={busy}>Post</Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+function NoticeItem({ n, read, mine, onOpen }: { n: Notice; read: boolean; mine: boolean; onOpen: (id: string) => void }) {
+  const [count, setCount] = useState<number | null>(null);
+  return (
+    <li className="py-1">
+      <details onToggle={(e) => {
+        if ((e.target as HTMLDetailsElement).open) {
+          if (!read && !mine) onOpen(n.id);
+          if (mine && count === null) void supabase.rpc('notice_read_count', { p_notice_id: n.id }).then(({ data }) => setCount((data as number) ?? 0));
+        }
+      }}>
+        <summary className="flex min-h-12 cursor-pointer items-center gap-3 py-2">
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{n.title}</span>
+            <span className="block text-caption text-ink-600">{formatDay(n.publish_at)} · {relativeTime(n.publish_at)} · {AUDIENCE_LABEL[n.audience]}</span>
+          </span>
+          {!read && !mine && <Badge kind="pending">New</Badge>}
+        </summary>
+        <p className="whitespace-pre-line pb-3">{n.body}</p>
+        {mine && count !== null && <p className="pb-3 text-caption text-ink-600">Opened by {count} {count === 1 ? 'person' : 'people'}.</p>}
+      </details>
+    </li>
+  );
+}
+
+export default function Notices() {
+  const { active, session } = useAuth();
+  const uid = session?.user.id;
+  const canPost = active?.role === 'school_admin' || active?.role === 'teacher';
+  const [rows, setRows] = useState<Notice[] | null>(null);
+  const [read, setRead] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!active?.school) return;
+    setError(null);
+    const [n, r] = await Promise.all([
+      supabase.from('notices').select('id, title, body, audience, class_id, publish_at, created_by').eq('school_id', active.school.id)
+        .lte('publish_at', new Date().toISOString()).order('publish_at', { ascending: false }).limit(50),
+      supabase.from('notice_reads').select('notice_id').eq('user_id', uid ?? ''),
+    ]);
+    if (n.error || r.error) return setError(friendlyError(n.error ?? r.error));
+    setRows((n.data as Notice[]) ?? []);
+    setRead(new Set(((r.data as { notice_id: string }[]) ?? []).map((x) => x.notice_id)));
+  }, [active, uid]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function opened(id: string) {
+    setRead((s) => new Set(s).add(id));
+    await supabase.rpc('mark_notice_read', { p_notice_id: id });
+  }
+
+  return (
+    <>
+      <PageHeader title="Notices" />
+      <div className="space-y-4">
+        {canPost && <PostNotice onPosted={load} />}
+        <Card>
+          {error ? <ErrorState message={error} onRetry={load} /> : !rows ? <Skeleton lines={4} /> : rows.length === 0 ? (
+            <EmptyState icon={Bell} title="No notices" />
+          ) : (
+            <ul className="divide-y divide-line">
+              {rows.map((n) => <NoticeItem key={n.id} n={n} read={read.has(n.id)} mine={n.created_by === uid} onOpen={opened} />)}
+            </ul>
+          )}
+        </Card>
+      </div>
+    </>
+  );
+}

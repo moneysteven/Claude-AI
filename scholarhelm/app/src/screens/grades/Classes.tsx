@@ -1,0 +1,293 @@
+// Teacher gradebook: my subjects -> assessments -> enter marks.
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { BookOpen, Check, ClipboardList, Plus } from 'lucide-react';
+import { Alert, Badge, Button, Card, EmptyState, ErrorState, ListRow, PageHeader, Skeleton, TextField } from '../../design';
+import { useAuth } from '../../auth/AuthProvider';
+import { formatDay, todayJm } from '../../lib/format';
+import { friendlyError, supabase } from '../../lib/supabase';
+import { displayName, pupilsOfClass, type Pupil } from '../attendance/data';
+import { SetHomework } from '../learning/Homework';
+
+interface ClassSubject { id: string; teacher_id: string | null; classes: { id: string; name: string }; subjects: { name: string } }
+interface Assessment { id: string; title: string; kind: string; max_score: number; due_on: string | null; created_at: string; terms: { name: string } | null }
+interface MarkRow { id: string; student_id: string; score: number | null; comment: string | null; version: number }
+interface Term { id: string; name: string; starts_on: string; ends_on: string }
+
+export const KINDS = [
+  ['classwork', 'Classwork'], ['homework', 'Homework'], ['test', 'Test'], ['exam', 'Exam'], ['project', 'Project'], ['sba', 'SBA'],
+] as const;
+const kindLabel = (k: string) => KINDS.find(([v]) => v === k)?.[1] ?? k;
+
+/** A score as a percentage, rounded to a whole number, or null. */
+export function percentOf(score: number | null, max: number): number | null {
+  if (score == null || max <= 0) return null;
+  return Math.round((score / max) * 100);
+}
+
+/** Checks one typed score. Returns an error message or null. */
+export function scoreError(text: string, max: number): string | null {
+  if (text.trim() === '') return null;
+  const n = Number(text);
+  if (!Number.isFinite(n)) return 'Numbers only';
+  if (n < 0 || n > max) return `0 to ${max}`;
+  if (Math.round(n * 100) !== n * 100) return 'At most 2 decimal places';
+  return null;
+}
+
+function useMySubjects() {
+  const { active } = useAuth();
+  const [rows, setRows] = useState<ClassSubject[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    if (!active) return;
+    setError(null);
+    let q = supabase.from('class_subjects').select('id, teacher_id, classes(id, name), subjects(name)');
+    if (active.role === 'teacher') q = q.eq('teacher_id', active.membership_id);
+    const { data, error: e } = await q;
+    if (e) return setError(friendlyError(e));
+    setRows(((data as unknown as ClassSubject[]) ?? []).sort((a, b) =>
+      a.classes.name.localeCompare(b.classes.name, 'en', { numeric: true }) || a.subjects.name.localeCompare(b.subjects.name)));
+  }, [active]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  return { rows, error, load };
+}
+
+/** /classes */
+export function ClassesHome() {
+  const { rows, error, load } = useMySubjects();
+  return (
+    <>
+      <PageHeader title="Classes" subtitle="Your subjects and their marks" />
+      <Card>
+        {error ? <ErrorState message={error} onRetry={load} /> : !rows ? <Skeleton lines={4} /> : rows.length === 0 ? (
+          <EmptyState icon={BookOpen} title="No subjects yet">The school office links you to the classes you teach.</EmptyState>
+        ) : (
+          <div className="divide-y divide-line">
+            {rows.map((r) => <ListRow key={r.id} to={`/classes/${r.id}`} icon={BookOpen} title={`${r.classes.name} · ${r.subjects.name}`} />)}
+          </div>
+        )}
+      </Card>
+    </>
+  );
+}
+
+function NewAssessment({ classSubjectId, onCreated }: { classSubjectId: string; onCreated: () => void }) {
+  const { active } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [terms, setTerms] = useState<Term[]>([]);
+  const [term, setTerm] = useState('');
+  const [title, setTitle] = useState('');
+  const [kind, setKind] = useState('test');
+  const [max, setMax] = useState('100');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !active?.school) return;
+    supabase.from('terms').select('id, name, starts_on, ends_on').eq('school_id', active.school.id).order('starts_on').then(({ data }) => {
+      const list = (data as Term[]) ?? [];
+      setTerms(list);
+      const today = todayJm();
+      setTerm((list.find((t) => t.starts_on <= today && t.ends_on >= today) ?? list[list.length - 1])?.id ?? '');
+    });
+  }, [open, active]);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase.rpc('create_assessment', {
+      p_class_subject_id: classSubjectId, p_term_id: term, p_title: title, p_kind: kind, p_max_score: Number(max), p_weight_percent: null, p_due_on: null,
+    });
+    setBusy(false);
+    if (err) return setError(friendlyError(err));
+    setOpen(false);
+    setTitle('');
+    onCreated();
+  }
+
+  if (!open) return <Button icon={Plus} onClick={() => setOpen(true)}>New assessment</Button>;
+  return (
+    <Card title="New assessment">
+      <form onSubmit={create} className="space-y-4">
+        <TextField label="Title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="For example: Fractions quiz" />
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label htmlFor="na-kind" className="mb-1 block font-semibold">Type</label>
+            <select id="na-kind" value={kind} onChange={(e) => setKind(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+              {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </div>
+          <TextField label="Out of" type="number" inputMode="decimal" min={1} max={1000} required value={max} onChange={(e) => setMax(e.target.value)} />
+          <div>
+            <label htmlFor="na-term" className="mb-1 block font-semibold">Term</label>
+            <select id="na-term" value={term} onChange={(e) => setTerm(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+              {terms.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          </div>
+        </div>
+        {error && <Alert tone="error" title="Not created">{error}</Alert>}
+        <div className="flex gap-2">
+          <Button type="submit" busy={busy}>Create</Button>
+          <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+/** /classes/:csId */
+export function SubjectAssessments() {
+  const { csId = '' } = useParams();
+  const [cs, setCs] = useState<ClassSubject | null>(null);
+  const [list, setList] = useState<Assessment[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    const [c, a] = await Promise.all([
+      supabase.from('class_subjects').select('id, teacher_id, classes(id, name), subjects(name)').eq('id', csId).maybeSingle(),
+      supabase.from('assessments').select('id, title, kind, max_score, due_on, created_at, terms(name)').eq('class_subject_id', csId).is('deleted_at', null).order('created_at', { ascending: false }),
+    ]);
+    if (c.error || a.error) return setError(friendlyError(c.error ?? a.error));
+    setCs(c.data as unknown as ClassSubject | null);
+    setList((a.data as unknown as Assessment[]) ?? []);
+  }, [csId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <>
+      <PageHeader title={cs ? `${cs.classes.name} · ${cs.subjects.name}` : 'Class'} subtitle={<Link to="/classes">All classes</Link>} />
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-start gap-3">
+          <NewAssessment classSubjectId={csId} onCreated={load} />
+          <SetHomework classSubjectId={csId} />
+        </div>
+        <Card title="Assessments">
+          {error ? <ErrorState message={error} onRetry={load} /> : !list ? <Skeleton lines={3} /> : list.length === 0 ? (
+            <EmptyState icon={ClipboardList} title="No assessments yet">Create one, then enter the marks.</EmptyState>
+          ) : (
+            <div className="divide-y divide-line">
+              {list.map((a) => (
+                <ListRow key={a.id} to={`/classes/${csId}/${a.id}`} icon={ClipboardList} title={a.title}
+                  detail={`${kindLabel(a.kind)} · out of ${Number(a.max_score)}${a.terms ? ` · ${a.terms.name}` : ''} · ${formatDay(a.created_at)}`} />
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    </>
+  );
+}
+
+/** /classes/:csId/:assessmentId: enter or change marks. */
+export function EnterMarks() {
+  const { csId = '', assessmentId = '' } = useParams();
+  const [a, setA] = useState<(Assessment & { class_subject_id: string }) | null>(null);
+  const [pupils, setPupils] = useState<Pupil[] | null>(null);
+  const [existing, setExisting] = useState<Map<string, MarkRow>>(new Map());
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ tone: 'success' | 'warning' | 'error'; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const { data: ad, error: ae } = await supabase.from('assessments').select('id, title, kind, max_score, due_on, created_at, class_subject_id, terms(name), class_subjects(class_id)').eq('id', assessmentId).maybeSingle();
+      if (ae) throw ae;
+      if (!ad) throw new Error('not_found');
+      const classId = (ad as unknown as { class_subjects: { class_id: string } }).class_subjects.class_id;
+      const [ps, ms] = await Promise.all([
+        pupilsOfClass(classId),
+        supabase.from('marks').select('id, student_id, score, comment, version').eq('assessment_id', assessmentId),
+      ]);
+      if (ms.error) throw ms.error;
+      const map = new Map(((ms.data as MarkRow[]) ?? []).map((m) => [m.student_id, m]));
+      setA(ad as unknown as Assessment & { class_subject_id: string });
+      setPupils(ps);
+      setExisting(map);
+      setTyped(Object.fromEntries(ps.map((p) => [p.id, map.get(p.id)?.score != null ? String(Number(map.get(p.id)!.score)) : ''])));
+    } catch (e) {
+      setError(friendlyError(e));
+    }
+  }, [assessmentId]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const max = Number(a?.max_score ?? 0);
+  const errors = useMemo(() => Object.fromEntries(Object.entries(typed).map(([k, v]) => [k, scoreError(v, max)])), [typed, max]);
+  const changed = (pupils ?? []).filter((p) => {
+    const before = existing.get(p.id)?.score;
+    const now = typed[p.id] ?? '';
+    return (before == null ? '' : String(Number(before))) !== now.trim();
+  });
+  const hasErrors = Object.values(errors).some(Boolean);
+
+  async function save() {
+    setBusy(true);
+    setResult(null);
+    const payload = changed.map((p) => ({
+      student_id: p.id,
+      score: (typed[p.id] ?? '').trim() === '' ? null : Number(typed[p.id]),
+      expected_version: existing.get(p.id)?.version ?? null,
+    }));
+    const { data, error: e } = await supabase.rpc('upsert_marks', { p_assessment_id: assessmentId, p_marks: payload });
+    setBusy(false);
+    if (e) return setResult({ tone: 'error', text: friendlyError(e) });
+    const r = data as { saved: number; conflicts: { student_id: string }[] };
+    await load();
+    if (r.conflicts.length) {
+      setResult({ tone: 'warning', text: `${r.saved} saved. ${r.conflicts.length} mark(s) were changed by someone else meanwhile; the newest values are now shown. Check them and save again.` });
+    } else {
+      setResult({ tone: 'success', text: `${r.saved} mark${r.saved === 1 ? '' : 's'} saved.` });
+    }
+  }
+
+  if (error) return <><PageHeader title="Marks" /><ErrorState message={error} onRetry={load} /></>;
+  if (!a || !pupils) return <><PageHeader title="Marks" /><Skeleton lines={8} /></>;
+
+  const entered = pupils.filter((p) => (typed[p.id] ?? '').trim() !== '' && !errors[p.id]);
+  const avg = entered.length ? entered.reduce((s, p) => s + Number(typed[p.id]), 0) / entered.length : null;
+
+  return (
+    <>
+      <PageHeader title={a.title} subtitle={<><Link to={`/classes/${csId}`}>Back</Link> · {kindLabel(a.kind)} · out of {max}</>} />
+      <Card>
+        <ul className="divide-y divide-line" aria-label="Marks">
+          {pupils.map((p) => {
+            const err = errors[p.id];
+            const pc = err ? null : percentOf((typed[p.id] ?? '').trim() === '' ? null : Number(typed[p.id]), max);
+            const id = `mark-${p.id}`;
+            return (
+              <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
+                <label htmlFor={id} className="min-w-0 flex-1 font-semibold">{displayName(p)}</label>
+                <div className="flex items-center gap-2">
+                  <input id={id} inputMode="decimal" value={typed[p.id] ?? ''} aria-invalid={Boolean(err)} aria-describedby={err ? `${id}-err` : undefined}
+                    onChange={(e) => setTyped({ ...typed, [p.id]: e.target.value })}
+                    className={`min-h-12 w-24 rounded-control border bg-white px-3 text-right tabular-nums ${err ? 'border-danger' : 'border-ink-500'}`} />
+                  <span className="w-12 text-caption text-ink-600">{pc != null ? `${pc}%` : ''}</span>
+                </div>
+                {err && <p id={`${id}-err`} className="w-full text-right text-caption text-danger">{err}</p>}
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
+      <div className="sticky bottom-20 z-20 mt-4 space-y-3 rounded-card border border-line bg-white p-4 shadow-dialog lg:bottom-4">
+        <p aria-live="polite">
+          {entered.length} of {pupils.length} entered{avg != null ? ` · class average ${avg.toFixed(1)} (${percentOf(avg, max)}%)` : ''}
+          {changed.length ? <> · <Badge kind="pending">{changed.length} not saved</Badge></> : null}
+        </p>
+        {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : result.tone === 'warning' ? 'Check these' : 'Not saved'}>{result.text}</Alert>}
+        <Button full icon={Check} busy={busy} disabled={hasErrors || changed.length === 0} onClick={save}>Save marks</Button>
+      </div>
+    </>
+  );
+}
