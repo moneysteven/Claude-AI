@@ -94,7 +94,14 @@ This replaces the older instructions in OWNER-DECISIONS.md, section 5.
 Kept editable by the school admin (More > School settings > Incident types). The current list is in OWNER-DECISIONS.md, section 7, for you to confirm with the pilot school.
 
 ## 12. Preact (the smaller build)
-Kept. Results of the check are below. To repeat the check, run `./scripts/compare-builds.sh`.
+Kept. The check (`./scripts/compare-builds.sh`, which you can run again any time):
+- Both builds were made from the same code. The same 19 screens were photographed from each, for the parent, teacher, admin, driver and student plus the sign-in page, with the clock frozen. The pictures were compared pixel by pixel.
+- **The first run found one real difference, now fixed.** Right after sign-in, the Preact build moved the screen reader's focus to the page title, but the React build did not. React was slower to load the screen, so the title was not there yet.
+  - This was a small accessibility gap in the React version. Screen-reader users were not told which screen they had arrived on.
+  - The app now waits for the title before moving focus, so both builds behave the same.
+- **After the fix:** 19 of 19 screens look the same. One screen has 5 pixels that differ by 1 shade out of 255 (edge smoothing on a rounded corner, invisible to the eye).
+- All browser tests were also run on the React build (results below).
+- Size: the Preact build's JavaScript is 418 KB, against 633 KB for React (uncompressed, all files). That is about a third less to download.
 
 ## 13. SMS off; in-app alerts, web push and WhatsApp links
 - **In-app alerts:** as before.

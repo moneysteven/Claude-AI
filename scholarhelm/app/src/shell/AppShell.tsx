@@ -32,10 +32,26 @@ export function AppShell() {
   const unread = useUnreadCount(session?.user.id, location.pathname);
 
   // Move focus to the new screen's title so screen-reader users hear where they are.
+  // A screen that is still loading has no title yet: wait for it (up to 5 s),
+  // so the move happens however fast the phone is.
   useEffect(() => {
-    const h = document.getElementById('page-title');
-    if (h) h.focus({ preventScroll: true });
     window.scrollTo(0, 0);
+    const focusTitle = () => {
+      const h = document.getElementById('page-title');
+      if (!h) return false;
+      if (document.activeElement !== h) h.focus({ preventScroll: true });
+      return true;
+    };
+    if (focusTitle()) return;
+    const watch = new MutationObserver(() => {
+      if (focusTitle()) watch.disconnect();
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    const stop = window.setTimeout(() => watch.disconnect(), 5000);
+    return () => {
+      watch.disconnect();
+      window.clearTimeout(stop);
+    };
   }, [location.pathname]);
 
   if (!active) return null;
