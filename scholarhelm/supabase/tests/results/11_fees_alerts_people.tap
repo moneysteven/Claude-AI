@@ -1,0 +1,65 @@
+
+ok 1 - fees: a teacher cannot create a fee
+
+ok 2 - fees: the admin needs the authenticator code
+
+ok 3 - fees: not at another school
+
+ok 4 - fees: the amount must be above zero
+ok 5 - fees: grade 1 to 13 only
+ok 6 - fees: charged to every enrolled grade 7 pupil (13)
+ok 7 - fees: a grade 8 pupil is not charged a grade 7 fee
+ok 8 - payments: online payment is switched off
+ok 9 - payments: not dated in the future
+ok 10 - payments: the receipt number is checked
+ok 11 - payments: the admin records a cash payment
+ok 12 - payments: the receipt number is stored in capitals
+ok 13 - payments: a receipt number cannot be used twice
+ok 14 - payments: not for a student at another school
+ok 15 - statement: J$2,000 charged less J$1,500 paid
+ok 16 - overview: 13 pupils still owe
+ok 17 - overview: search by name
+
+ok 18 - payments: the parent is told
+ok 19 - statement: the parent sees what was paid
+ok 20 - statement: not for someone else's child
+ok 21 - overview: not for parents
+ok 22 - payments: a parent cannot record a payment
+
+ok 23 - clerk: records a payment
+ok 24 - clerk: sees the overview
+ok 25 - clerk: cannot void a payment
+ok 26 - clerk: cannot set a fee
+
+ok 27 - clerk: needs the authenticator code
+
+ok 28 - void: a reason is needed
+ok 29 - void: the admin voids a payment with a reason
+ok 30 - void: only once
+ok 31 - void: a voided payment does not count
+ok 32 - void: but it stays on record
+ok 33 - alerts: the admin gets the list
+ok 34 - alerts: incidents are included
+ok 35 - alerts: not another school
+
+ok 36 - alerts: not for teachers
+
+ok 37 - alerts: a reported message is listed
+ok 38 - alerts: the admin hides it
+ok 39 - alerts: and it leaves the list
+ok 40 - people: all 14 students
+ok 41 - people: search by number
+ok 42 - people: staff are listed
+ok 43 - people: parents with their children
+ok 44 - people: no students from another school
+ok 45 - people: only the three lists
+
+ok 46 - people: not for parents
+
+ok 47 - pupils: the 7A teacher sees 13 pupils
+ok 48 - pupils: not 8B
+
+ok 49 - pupils: none for a parent
+
+ok 50 - signed out: no statement
+1..50

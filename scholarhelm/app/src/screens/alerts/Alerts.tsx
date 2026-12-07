@@ -1,0 +1,273 @@
+// The school admin's Alerts tab: everything waiting for a decision.
+// Bus SOS, reported messages, data requests and incidents, plus the
+// last emergency broadcasts. Every action goes through a server
+// function that checks the person is this school's admin.
+import { useState } from 'react';
+import {
+  ClipboardList, Flag, Megaphone, MapPin, ShieldQuestion, Siren, CheckCircle2,
+} from 'lucide-react';
+import { Alert, Badge, Button, ButtonLink, Card, Dialog, EmptyState, ListRow, Loadable, PageHeader, Toggle } from '../../design';
+import { useAuth } from '../../auth/AuthProvider';
+import { formatDay, formatTime, relativeTime } from '../../lib/format';
+import { friendlyError, supabase } from '../../lib/supabase';
+import { useRpc } from '../../lib/useRpc';
+
+export interface Sos {
+  id: string; raised_at: string; acknowledged_at: string | null; note: string | null;
+  lat: number | null; lng: number | null; route: string; driver: string;
+}
+export interface ReportedMessage {
+  report_id: string; message_id: string; reason: string; reported_at: string; reported_by: string;
+  sender: string; body: string; sent_at: string; hidden: boolean; subject: string;
+}
+export type DataRequestKind = 'access' | 'correction' | 'deletion';
+export type DataRequestStatus = 'received' | 'in_progress' | 'completed' | 'refused' | 'withdrawn';
+export interface DataRequest {
+  id: string; kind: DataRequestKind; details: string; status: DataRequestStatus; due_on: string | null;
+  created_at: string; student: string; requested_by: string;
+}
+export type IncidentStatus = 'open' | 'under_review' | 'closed';
+export interface Incident {
+  id: string; occurred_at: string; category: string; description: string; action_taken: string | null;
+  status: IncidentStatus; student: string; class: string | null; reported_by: string;
+}
+export interface BroadcastRow { id: string; title: string; kind: string; sent_at: string; recipients: number; seen: number }
+export interface AdminAlerts {
+  sos: Sos[]; reports: ReportedMessage[]; data_requests: DataRequest[]; incidents: Incident[]; broadcasts: BroadcastRow[];
+}
+
+export const REQUEST_KIND: Record<DataRequestKind, string> = {
+  access: 'See the data', correction: 'Correct the data', deletion: 'Delete the data',
+};
+export const REQUEST_STATUS: Record<DataRequestStatus, string> = {
+  received: 'Received', in_progress: 'Being worked on', completed: 'Completed', refused: 'Refused', withdrawn: 'Withdrawn',
+};
+export const INCIDENT_STATUS: Record<IncidentStatus, string> = {
+  open: 'Open', under_review: 'Being reviewed', closed: 'Closed',
+};
+
+/** A plain map link for an SOS location (OpenStreetMap, free, opened only when tapped). */
+export function mapLink(lat: number | null, lng: number | null): string | null {
+  if (lat === null || lng === null) return null;
+  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
+}
+
+function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1">
+      <label htmlFor={id} className="block font-semibold">{label}</label>
+      {children}
+    </div>
+  );
+}
+const inputClass = 'w-full rounded-control border border-ink-500 bg-white p-3';
+
+function SosItem({ s, onDone }: { s: Sos; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const link = mapLink(s.lat, s.lng);
+
+  async function act(acknowledgeOnly: boolean) {
+    setBusy(true);
+    setError(null);
+    const { error: e } = await supabase.rpc('resolve_sos', { p_sos_id: s.id, p_acknowledge_only: acknowledgeOnly, p_note: acknowledgeOnly ? null : note });
+    setBusy(false);
+    if (e) return setError(friendlyError(e));
+    setOpen(false);
+    onDone();
+  }
+
+  return (
+    <li className="space-y-2 py-3">
+      <p className="font-semibold">{s.route}: SOS from {s.driver}</p>
+      <p className="text-ink-600">{formatDay(s.raised_at)}, {formatTime(s.raised_at)} ({relativeTime(s.raised_at)})</p>
+      {s.note && <p>“{s.note}”</p>}
+      {link ? (
+        <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 font-semibold">
+          <MapPin aria-hidden="true" className="size-5" /> Open the location in a map
+        </a>
+      ) : <p className="text-ink-600">No location was shared.</p>}
+      <p>{s.acknowledged_at ? <Badge kind="pending">Seen {relativeTime(s.acknowledged_at)}</Badge> : <Badge kind="absent">Not yet seen</Badge>}</p>
+      {error && <Alert tone="error" title="Not saved">{error}</Alert>}
+      <div className="flex flex-wrap gap-2">
+        {!s.acknowledged_at && <Button variant="danger" busy={busy && !open} onClick={() => act(true)}>I'm dealing with it</Button>}
+        <Button variant="secondary" onClick={() => setOpen(true)}>Mark resolved</Button>
+      </div>
+      <Dialog open={open} title="Mark the SOS resolved" onClose={() => setOpen(false)}
+        actions={<>
+          <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button busy={busy} disabled={note.trim().length < 3} onClick={() => act(false)}>Mark resolved</Button>
+        </>}>
+        <Field id={`sos-${s.id}`} label="What happened? (kept on record)">
+          <textarea id={`sos-${s.id}`} rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
+        </Field>
+      </Dialog>
+    </li>
+  );
+}
+
+function ReportItem({ r, onDone }: { r: ReportedMessage; onDone: () => void }) {
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState<'hide' | 'keep' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function act(hide: boolean) {
+    setBusy(hide ? 'hide' : 'keep');
+    setError(null);
+    const { error: e } = await supabase.rpc('moderate_message', { p_message_id: r.message_id, p_hide: hide, p_reason: reason });
+    setBusy(null);
+    if (e) return setError(friendlyError(e));
+    onDone();
+  }
+
+  const id = `rep-${r.report_id}`;
+  return (
+    <li className="space-y-2 py-3">
+      <p className="font-semibold">“{r.subject}”: message from {r.sender}</p>
+      <blockquote className="rounded-control border-l-4 border-warn bg-page p-3">{r.body}</blockquote>
+      <p className="text-ink-600">Reported by {r.reported_by}, {relativeTime(r.reported_at)}: {r.reason}</p>
+      <Field id={id} label="Your reason (kept on record)">
+        <input id={id} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className={`${inputClass} min-h-12`} />
+      </Field>
+      {error && <Alert tone="error" title="Not saved">{error}</Alert>}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="danger" busy={busy === 'hide'} disabled={busy !== null || reason.trim().length < 3} onClick={() => act(true)}>Hide the message</Button>
+        <Button variant="secondary" busy={busy === 'keep'} disabled={busy !== null || reason.trim().length < 3} onClick={() => act(false)}>Keep it</Button>
+      </div>
+      <p className="text-caption text-ink-600">Hidden messages show “[Hidden by the school]”. The original is kept for the record.</p>
+    </li>
+  );
+}
+
+function DataRequestItem({ d, onDone }: { d: DataRequest; onDone: () => void }) {
+  const [status, setStatus] = useState<DataRequestStatus>(d.status === 'received' ? 'in_progress' : d.status);
+  const [outcome, setOutcome] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const closing = status === 'completed' || status === 'refused';
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    const { error: e } = await supabase.rpc('update_data_request', { p_request_id: d.id, p_status: status, p_outcome: outcome || null });
+    setBusy(false);
+    if (e) return setError(friendlyError(e));
+    onDone();
+  }
+
+  return (
+    <li className="space-y-2 py-3">
+      <p className="font-semibold">{REQUEST_KIND[d.kind]}: {d.student}</p>
+      <p className="text-ink-600">
+        From {d.requested_by}, {formatDay(d.created_at)}. {d.due_on ? `Reply by ${formatDay(d.due_on)}.` : 'Reply deadline: attorney to confirm.'}
+      </p>
+      <p>{d.details}</p>
+      <p><Badge kind="pending">{REQUEST_STATUS[d.status]}</Badge></p>
+      <Field id={`dr-s-${d.id}`} label="Change the status to">
+        <select id={`dr-s-${d.id}`} value={status} onChange={(e) => setStatus(e.target.value as DataRequestStatus)} className={`${inputClass} min-h-12`}>
+          <option value="in_progress">{REQUEST_STATUS.in_progress}</option>
+          <option value="completed">{REQUEST_STATUS.completed}</option>
+          <option value="refused">{REQUEST_STATUS.refused}</option>
+        </select>
+      </Field>
+      <Field id={`dr-o-${d.id}`} label={closing ? 'What was done (the parent sees the status)' : 'Notes (optional)'}>
+        <textarea id={`dr-o-${d.id}`} rows={3} maxLength={2000} value={outcome} onChange={(e) => setOutcome(e.target.value)} className={inputClass} />
+      </Field>
+      {status === 'refused' && <Alert tone="warning" title="Refusing a request">Check the reason with your attorney before refusing.</Alert>}
+      {error && <Alert tone="error" title="Not saved">{error}</Alert>}
+      <Button busy={busy} disabled={closing && outcome.trim().length === 0} onClick={save}>Save</Button>
+    </li>
+  );
+}
+
+function IncidentItem({ i, onDone }: { i: Incident; onDone: () => void }) {
+  const [status, setStatus] = useState<IncidentStatus>(i.status === 'open' ? 'under_review' : i.status);
+  const [share, setShare] = useState(false);
+  const [summary, setSummary] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    const { error: e } = await supabase.rpc('review_incident', {
+      p_incident_id: i.id, p_status: status, p_share_with_parent: share, p_parent_summary: share ? summary : null,
+    });
+    setBusy(false);
+    if (e) return setError(friendlyError(e));
+    onDone();
+  }
+
+  return (
+    <li className="space-y-2 py-3">
+      <p className="font-semibold">{i.category}: {i.student}{i.class ? ` (${i.class})` : ''}</p>
+      <p className="text-ink-600">{formatDay(i.occurred_at)}, {formatTime(i.occurred_at)}. Reported by {i.reported_by}.</p>
+      <p>{i.description}</p>
+      {i.action_taken && <p className="text-ink-600">Action taken: {i.action_taken}</p>}
+      <p><Badge kind="pending">{INCIDENT_STATUS[i.status]}</Badge></p>
+      <Field id={`in-s-${i.id}`} label="Status">
+        <select id={`in-s-${i.id}`} value={status} onChange={(e) => setStatus(e.target.value as IncidentStatus)} className={`${inputClass} min-h-12`}>
+          <option value="under_review">{INCIDENT_STATUS.under_review}</option>
+          <option value="closed">{INCIDENT_STATUS.closed}</option>
+        </select>
+      </Field>
+      <Toggle label="Share a summary with the parents" help="Parents see only the summary you write, never the full report." checked={share} onChange={setShare} />
+      {share && (
+        <Field id={`in-p-${i.id}`} label="Summary for the parents">
+          <textarea id={`in-p-${i.id}`} rows={3} maxLength={1000} value={summary} onChange={(e) => setSummary(e.target.value)} className={inputClass} />
+        </Field>
+      )}
+      {error && <Alert tone="error" title="Not saved">{error}</Alert>}
+      <Button busy={busy} disabled={share && summary.trim().length === 0} onClick={save}>Save</Button>
+    </li>
+  );
+}
+
+function Section<T>({ title, icon, items, empty, render }:
+  { title: string; icon: typeof Siren; items: T[]; empty: string; render: (item: T) => React.ReactNode }) {
+  return (
+    <Card title={`${title} (${items.length})`}>
+      {items.length === 0 ? <EmptyState icon={icon} title={empty} /> : <ul className="divide-y divide-line">{items.map(render)}</ul>}
+    </Card>
+  );
+}
+
+export default function AlertsHome() {
+  const { active } = useAuth();
+  const state = useRpc<AdminAlerts>(active?.school ? 'admin_alerts' : null, { p_school: active?.school?.id });
+  return (
+    <>
+      <PageHeader title="Alerts" subtitle="Everything waiting for you"
+        action={<ButtonLink to="/alerts/broadcast" variant="danger" icon={Megaphone}>Emergency broadcast</ButtonLink>} />
+      <Loadable state={state} lines={4}>
+        {(d) => (
+          <div className="space-y-6">
+            {d.sos.length > 0 && (
+              <Alert tone="error" title={`Bus SOS: ${d.sos.length} open`}>Deal with these first.</Alert>
+            )}
+            <Section title="Bus SOS" icon={Siren} items={d.sos} empty="No SOS open"
+              render={(s) => <SosItem key={s.id} s={s} onDone={state.reload} />} />
+            <Section title="Reported messages" icon={Flag} items={d.reports} empty="No reported messages"
+              render={(r) => <ReportItem key={r.report_id} r={r} onDone={state.reload} />} />
+            <Section title="Data requests" icon={ShieldQuestion} items={d.data_requests} empty="No open data requests"
+              render={(r) => <DataRequestItem key={r.id} d={r} onDone={state.reload} />} />
+            <Section title="Incidents to review" icon={ClipboardList} items={d.incidents} empty="No incidents to review"
+              render={(i) => <IncidentItem key={i.id} i={i} onDone={state.reload} />} />
+            <Card title="Recent emergency broadcasts">
+              {d.broadcasts.length === 0 ? <EmptyState icon={CheckCircle2} title="None sent yet" /> : (
+                <div className="divide-y divide-line">
+                  {d.broadcasts.map((b) => (
+                    <ListRow key={b.id} to={`/alerts/broadcast/${b.id}`} icon={Megaphone} title={b.title}
+                      detail={`${relativeTime(b.sent_at)} · seen by ${b.seen} of ${b.recipients}`} />
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
+        )}
+      </Loadable>
+    </>
+  );
+}

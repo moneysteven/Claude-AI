@@ -1,5 +1,5 @@
 // "More" (and the student's "Me"): account, privacy, display and help.
-import { BookOpen, Calendar, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell } from 'lucide-react';
+import { BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell } from 'lucide-react';
 import { Button, Card, ListRow, PageHeader } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { ROLE_LABEL } from '../../lib/types';
@@ -23,6 +23,11 @@ export function More() {
             {active && ['parent', 'student'].includes(active.role) && <ListRow to="/marks" icon={BookOpen} title="Marks" />}
             {active?.role === 'teacher' && <ListRow to="/timetable" icon={Calendar} title="Your timetable" />}
             {active?.role === 'school_admin' && <ListRow to="/messages" icon={MessageSquare} title="Messages" />}
+            {active && (['parent', 'school_admin'].includes(active.role) || active.capabilities.includes('fees_clerk')) && (
+              <ListRow to="/fees" icon={Wallet} title="Fees" />
+            )}
+            {active?.role === 'parent' && <ListRow to="/welfare" icon={HeartHandshake} title="Notes from the school" />}
+            {active?.role === 'teacher' && <ListRow to="/welfare" icon={HeartHandshake} title="Welfare and incidents" />}
             <ListRow to="/privacy" icon={ShieldCheck} title="Privacy" detail="The notice, consent, and asking for your data" />
             <ListRow to="/settings/security" icon={KeyRound} title="Password and sign-in code" />
             <ListRow to="/settings/devices" icon={MonitorSmartphone} title="Where you're signed in" />

@@ -12,7 +12,7 @@ import { allowedPaths } from './lib/nav';
 import { configured } from './lib/supabase';
 import { Today } from './screens/Today';
 import { More } from './screens/account/More';
-import { NotFound, NotYet } from './screens/Placeholders';
+import { NotFound } from './screens/Placeholders';
 import { NotConfigured } from './screens/NotConfigured';
 
 // Less-used screens load only when opened (keeps the first download small).
@@ -40,6 +40,14 @@ const Conversation = lazy(() => import('./screens/messages/Messages').then((m) =
 const RosterHome = lazy(() => import('./screens/bus/Roster').then((m) => ({ default: m.RosterHome })));
 const TripRoster = lazy(() => import('./screens/bus/Roster').then((m) => ({ default: m.TripRoster })));
 const FamilyBus = lazy(() => import('./screens/bus/FamilyBus'));
+const AlertsHome = lazy(() => import('./screens/alerts/Alerts'));
+const SendBroadcast = lazy(() => import('./screens/alerts/Broadcast').then((m) => ({ default: m.SendBroadcast })));
+const BroadcastStatus = lazy(() => import('./screens/alerts/Broadcast').then((m) => ({ default: m.BroadcastStatus })));
+const BroadcastView = lazy(() => import('./screens/alerts/Broadcast').then((m) => ({ default: m.BroadcastView })));
+const Fees = lazy(() => import('./screens/fees/Fees'));
+const StudentFees = lazy(() => import('./screens/fees/Fees').then((m) => ({ default: m.StudentFees })));
+const Welfare = lazy(() => import('./screens/welfare/Welfare'));
+const People = lazy(() => import('./screens/people/People'));
 const MinistryAttendance = lazy(() => import('./screens/home/MinistryAttendance'));
 const MinistrySchools = lazy(() => import('./screens/home/MinistrySchools'));
 
@@ -51,11 +59,6 @@ function RoleRoute({ path, children }: { path: string; children: React.ReactNode
   if (!allowedPaths(active.role).includes(path)) return <NotFound path={location.pathname} />;
   return <>{children}</>;
 }
-
-const later: { path: string; title: string; stage: string }[] = [
-  { path: '/people', title: 'People', stage: 'people' },
-  { path: '/alerts', title: 'Alerts', stage: 'alerts' },
-];
 
 export function App() {
   if (!configured) return <NotConfigured />;
@@ -106,9 +109,14 @@ export function App() {
         <Route path="/roster/:tripId" element={wrap('/roster', <TripRoster />)} />
         <Route path="/ministry/attendance" element={wrap('/ministry/attendance', <MinistryAttendance />)} />
         <Route path="/ministry/schools" element={wrap('/ministry/schools', <MinistrySchools />)} />
-        {later.map((l) => (
-          <Route key={l.path} path={`${l.path}/*`} element={wrap(l.path, <NotYet title={l.title} />)} />
-        ))}
+        <Route path="/alerts" element={wrap('/alerts', <AlertsHome />)} />
+        <Route path="/alerts/broadcast" element={wrap('/alerts', <SendBroadcast />)} />
+        <Route path="/alerts/broadcast/:id" element={wrap('/alerts', <BroadcastStatus />)} />
+        <Route path="/broadcast/:id" element={wrap('/broadcast', <BroadcastView />)} />
+        <Route path="/fees" element={wrap('/fees', <Fees />)} />
+        <Route path="/fees/:studentId" element={wrap('/fees', <StudentFees />)} />
+        <Route path="/welfare" element={wrap('/welfare', <Welfare />)} />
+        <Route path="/people" element={wrap('/people', <People />)} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

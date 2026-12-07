@@ -7,6 +7,11 @@ import { relativeTime } from '../../lib/format';
 import { allowedPaths } from '../../lib/nav';
 import { friendlyError, supabase } from '../../lib/supabase';
 
+/** Older server alerts point at /admin/... pages; they all live under Alerts now. */
+export function adminLink(link: string): string {
+  return link.startsWith('/admin/') ? '/alerts' : link;
+}
+
 interface Row { id: string; title: string; body: string | null; link: string | null; read_at: string | null; created_at: string }
 
 export default function Notifications() {
@@ -29,7 +34,10 @@ export default function Notifications() {
   }
 
   const allowed = active ? allowedPaths(active.role) : [];
-  const linkFor = (l: string | null) => (l && allowed.some((a) => l === a || l.startsWith(`${a}/`)) ? l : undefined);
+  const linkFor = (l: string | null) => {
+    const to = l ? adminLink(l) : null;
+    return to && allowed.some((a) => to === a || to.startsWith(`${a}/`)) ? to : undefined;
+  };
 
   return (
     <>
