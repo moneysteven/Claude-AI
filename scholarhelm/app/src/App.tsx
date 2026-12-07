@@ -1,0 +1,93 @@
+// Every address in the app. Signed-in screens sit inside the Gate
+// (sign-in, authenticator, privacy notice, role, guide) and the shell.
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { Skeleton } from './design';
+import { Gate } from './auth/Gate';
+import { SignIn } from './auth/SignIn';
+import { ForgotPassword, ResetPassword } from './auth/PasswordScreens';
+import { useAuth } from './auth/AuthProvider';
+import { AppShell } from './shell/AppShell';
+import { allowedPaths } from './lib/nav';
+import { configured } from './lib/supabase';
+import { Today } from './screens/Today';
+import { More } from './screens/account/More';
+import { NotFound, NotYet } from './screens/Placeholders';
+import { NotConfigured } from './screens/NotConfigured';
+
+// Less-used screens load only when opened (keeps the first download small).
+const Settings = lazy(() => import('./screens/account/Settings'));
+const Devices = lazy(() => import('./screens/account/Devices'));
+const Security = lazy(() => import('./screens/account/Security'));
+const Privacy = lazy(() => import('./screens/account/Privacy'));
+const Help = lazy(() => import('./screens/account/Help'));
+const About = lazy(() => import('./screens/account/About'));
+const Notifications = lazy(() => import('./screens/account/Notifications'));
+const SwitchRole = lazy(() => import('./screens/account/SwitchRole'));
+const MinistryAttendance = lazy(() => import('./screens/home/MinistryAttendance'));
+const MinistrySchools = lazy(() => import('./screens/home/MinistrySchools'));
+
+/** Stops a role opening another role's pages by typing the address. */
+function RoleRoute({ path, children }: { path: string; children: React.ReactNode }) {
+  const { active } = useAuth();
+  const location = useLocation();
+  if (!active) return null;
+  if (!allowedPaths(active.role).includes(path)) return <NotFound path={location.pathname} />;
+  return <>{children}</>;
+}
+
+const later: { path: string; title: string; stage: string }[] = [
+  { path: '/timetable', title: 'Timetable', stage: 'timetable' },
+  { path: '/homework', title: 'Homework', stage: 'homework' },
+  { path: '/notices', title: 'Notices', stage: 'notices' },
+  { path: '/attendance', title: 'Attendance', stage: 'attendance' },
+  { path: '/bus', title: 'Bus', stage: 'bus' },
+  { path: '/messages', title: 'Messages', stage: 'messaging' },
+  { path: '/register', title: 'Register', stage: 'attendance' },
+  { path: '/classes', title: 'Classes', stage: 'grades' },
+  { path: '/people', title: 'People', stage: 'people' },
+  { path: '/alerts', title: 'Alerts', stage: 'alerts' },
+  { path: '/roster', title: 'Roster', stage: 'bus' },
+];
+
+export function App() {
+  if (!configured) return <NotConfigured />;
+  const wrap = (path: string, el: React.ReactNode) => (
+    <RoleRoute path={path}>
+      <Suspense fallback={<Skeleton lines={4} />}>{el}</Suspense>
+    </RoleRoute>
+  );
+  return (
+    <Routes>
+      <Route path="/sign-in" element={<SignIn />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route
+        element={
+          <Gate>
+            <AppShell />
+          </Gate>
+        }
+      >
+        <Route path="/" element={<Navigate to="/today" replace />} />
+        <Route path="/today" element={<Today />} />
+        <Route path="/more" element={<More />} />
+        <Route path="/me" element={wrap('/me', <More />)} />
+        <Route path="/settings" element={wrap('/settings', <Settings />)} />
+        <Route path="/settings/devices" element={wrap('/settings/devices', <Devices />)} />
+        <Route path="/settings/security" element={wrap('/settings/security', <Security />)} />
+        <Route path="/privacy" element={wrap('/privacy', <Privacy />)} />
+        <Route path="/help" element={wrap('/help', <Help />)} />
+        <Route path="/about" element={wrap('/about', <About />)} />
+        <Route path="/notifications" element={wrap('/notifications', <Notifications />)} />
+        <Route path="/switch-role" element={<Suspense fallback={<Skeleton />}><SwitchRole /></Suspense>} />
+        <Route path="/ministry/attendance" element={wrap('/ministry/attendance', <MinistryAttendance />)} />
+        <Route path="/ministry/schools" element={wrap('/ministry/schools', <MinistrySchools />)} />
+        {later.map((l) => (
+          <Route key={l.path} path={`${l.path}/*`} element={wrap(l.path, <NotYet title={l.title} />)} />
+        ))}
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}

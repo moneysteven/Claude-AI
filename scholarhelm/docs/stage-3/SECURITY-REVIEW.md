@@ -88,8 +88,9 @@ The numbers above are my GUESSES. They are listed for your decision in `STAGE-3-
 
 ## A06 Vulnerable and outdated components
 
-- There are no app dependencies yet. There is no `package.json`, because the app is built in Stage 4, so `npm audit` has nothing to check.
-- In Stage 4 I will add `npm audit` to the test script, and set up GitHub's free Dependabot alerts if you agree.
+- Stage 4 update (7 Dec 2026): `npm audit --omit=dev` (what reaches people's phones) finds **0 vulnerabilities**.
+- The full `npm audit` finds 4 moderate issues, all in build-time tools (`glob` and `minimatch`, pulled in by `workbox-build` inside `vite-plugin-pwa`). They run only on the computer that builds the app, never in the browser. Accepted for now; recheck at each stage with `cd app && npm run audit`.
+- GitHub's free Dependabot alerts: [Owner to decide: switch on? Repository Settings, then Code security, then Dependabot alerts, then Enable].
 - Local testing used Supabase CLI 3.5.0 and Postgres 17.12. Your hosted project is kept up to date by Supabase.
 
 ## A07 Identification and authentication failures
@@ -103,7 +104,7 @@ The numbers above are my GUESSES. They are listed for your decision in `STAGE-3-
 - after sign-out, the old refresh token is refused;
 - a person can list their signed-in devices and sign one out (tested in file 07).
 
-**Not done yet:** my own lockout functions (5 failed sign-ins in 15 minutes, then a 15-minute pause) are built and locked to the server. They are not yet connected to the sign-in screen; that is Stage 4. Until then, Supabase's own sign-in rate limits apply.
+**Stage 4 decision on lockout:** a per-account lockout (5 failed sign-ins in 15 minutes) needs Supabase's Password Verification Attempt hook, which is only on the Team and Enterprise plans, not the free plan. The hook is built (`private.hook_password_verification_attempt`) and switched off. On the free plan, protection is: Supabase's per-IP sign-in rate limit, a 10-character minimum password with a strength meter, the authenticator code (required for admins and the Ministry, offered to teachers and drivers), and the sign-in log in the audit table. The browser cannot enforce a lockout safely, so I did not fake one. [Owner to decide: accept this, or move to a paid plan later.]
 
 Supabase's leaked-password check is, as far as I know, only on paid plans. It is not used. Attorney or owner to confirm whether that is acceptable.
 
@@ -141,7 +142,7 @@ The server makes no requests to addresses supplied by users. No Edge Functions e
    - The problem: the Ministry can choose to group by school, by parish or by region. If a parish has one small, hidden school and other schools that are shown, the parish total minus the shown schools reveals the hidden one.
    - The options: only allow one grouping level per Ministry user, or hide across groupings. Decision needed; see the notes.
 2. **The project owner can decrypt counsellor notes** (see A02).
-3. **The sign-in lockout is not connected yet** (Stage 4).
+3. **No per-account sign-in lockout on the free plan** (see A07). Per-IP rate limit, strong passwords and authenticator codes instead.
 4. **Auth settings on the hosted project are manual** (see A05).
 5. **Only 45 of the 101 planned server functions exist.** The rest arrive with their features: invitations and account creation in Stage 4; homework, notices, calendar, fees and school set-up in Stage 5. Each gets tests in the same way.
 6. **Tested locally, not on a hosted project.** HTTPS, the hosted dashboard settings and the hosted network were not tested.

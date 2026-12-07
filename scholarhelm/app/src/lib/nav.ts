@@ -1,0 +1,65 @@
+// The tabs each role sees (at most 5 on phones), from the design guide.
+import {
+  BookOpen, Bus, Calendar, ChartColumn, CircleHelp, ClipboardCheck, House, LayoutGrid, MessageSquare,
+  Bell, School, TriangleAlert, UserRound, Users, Route as RouteIcon, type LucideIcon,
+} from 'lucide-react';
+import type { Role } from './types';
+
+export interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+export const NAV: Record<Role, NavItem[]> = {
+  student: [
+    { to: '/today', label: 'Today', icon: House },
+    { to: '/timetable', label: 'Timetable', icon: Calendar },
+    { to: '/homework', label: 'Homework', icon: BookOpen },
+    { to: '/notices', label: 'Notices', icon: Bell },
+    { to: '/me', label: 'Me', icon: UserRound },
+  ],
+  parent: [
+    { to: '/today', label: 'Today', icon: House },
+    { to: '/attendance', label: 'Attendance', icon: ClipboardCheck },
+    { to: '/bus', label: 'Bus', icon: Bus },
+    { to: '/messages', label: 'Messages', icon: MessageSquare },
+    { to: '/more', label: 'More', icon: LayoutGrid },
+  ],
+  teacher: [
+    { to: '/today', label: 'Today', icon: House },
+    { to: '/register', label: 'Register', icon: ClipboardCheck },
+    { to: '/classes', label: 'Classes', icon: Users },
+    { to: '/messages', label: 'Messages', icon: MessageSquare },
+    { to: '/more', label: 'More', icon: LayoutGrid },
+  ],
+  school_admin: [
+    { to: '/today', label: 'Today', icon: House },
+    { to: '/attendance', label: 'Attendance', icon: ClipboardCheck },
+    { to: '/people', label: 'People', icon: Users },
+    { to: '/alerts', label: 'Alerts', icon: TriangleAlert },
+    { to: '/more', label: 'More', icon: LayoutGrid },
+  ],
+  driver: [
+    { to: '/today', label: 'Route', icon: RouteIcon },
+    { to: '/roster', label: 'Roster', icon: Users },
+    { to: '/more', label: 'Help', icon: CircleHelp },
+  ],
+  ministry_viewer: [
+    { to: '/today', label: 'Overview', icon: ChartColumn },
+    { to: '/ministry/attendance', label: 'Attendance', icon: ClipboardCheck },
+    { to: '/ministry/schools', label: 'Schools', icon: School },
+    { to: '/more', label: 'Help', icon: CircleHelp },
+  ],
+};
+
+/** Every route a role may open (tabs plus pages reached from them). */
+export function allowedPaths(role: Role): string[] {
+  const common = ['/today', '/more', '/me', '/settings', '/settings/devices', '/settings/security', '/help', '/about', '/privacy', '/notifications'];
+  return [...new Set([...common, ...NAV[role].map((n) => n.to)])];
+}
+
+/** Is this path the tab itself or a page under it? */
+export function isActive(tab: string, pathname: string): boolean {
+  return pathname === tab || pathname.startsWith(`${tab}/`);
+}

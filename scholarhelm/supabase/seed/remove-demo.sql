@@ -1,0 +1,54 @@
+-- ScholarHelm JA - REMOVE THE DEMO SEED.
+--
+-- Deletes the demo school, every row that belongs to it, and every demo
+-- account (profiles marked is_demo and their sign-in records). Run it
+-- before real data: the live-mode switch refuses to turn on while any
+-- demo school or demo account exists.
+--
+-- The audit log is append-only. Its entries about the demo school are
+-- deleted here too, because they hold fake names, and this is the one
+-- place that is allowed to do it. It runs as the database owner with
+-- triggers paused, inside one transaction: all or nothing.
+
+begin;
+set local session_replication_role = replica;   -- pauses triggers and foreign-key checks for this transaction only
+
+do $$
+declare t record; v_schools uuid[]; v_users uuid[]; n bigint;
+begin
+  if (select live_mode from public.app_settings where id) then
+    raise exception 'Live mode is on. Demo data cannot exist on a live system; nothing to do here.';
+  end if;
+  select coalesce(array_agg(id), '{}') into v_schools from public.schools where is_demo;
+  select coalesce(array_agg(id), '{}') into v_users from public.profiles where is_demo;
+
+  -- Every public table with a school_id: delete the demo school's rows.
+  for t in
+    select c.relname from pg_catalog.pg_class c join pg_catalog.pg_namespace ns on ns.oid = c.relnamespace
+     where ns.nspname = 'public' and c.relkind = 'r' and c.relname <> 'schools'
+       and exists (select 1 from pg_catalog.pg_attribute a where a.attrelid = c.oid and a.attname = 'school_id' and not a.attisdropped)
+  loop
+    execute format('delete from public.%I where school_id = any ($1)', t.relname) using v_schools;
+    get diagnostics n = row_count;
+    if n > 0 then raise notice 'Removed % demo rows from %', n, t.relname; end if;
+  end loop;
+
+  -- Rows linked to demo people rather than to the school.
+  delete from public.ministry_scopes where membership_id in (select id from public.memberships where user_id = any (v_users));
+  delete from public.memberships where user_id = any (v_users);
+  delete from public.notifications where user_id = any (v_users);
+  delete from public.push_subscriptions where user_id = any (v_users);
+  delete from public.audit_log where actor_user_id = any (v_users);
+  delete from public.privacy_notices where body_md like '**DEMO privacy notice%';
+  delete from public.profiles where id = any (v_users);
+  delete from auth.mfa_factors where user_id = any (v_users);
+  delete from auth.sessions where user_id = any (v_users);
+  delete from auth.identities where user_id = any (v_users);
+  delete from auth.users where id = any (v_users);
+  delete from public.schools where id = any (v_schools);
+
+  raise notice 'Demo removed: % school(s), % account(s).', cardinality(v_schools), cardinality(v_users);
+end;
+$$;
+
+commit;

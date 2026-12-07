@@ -1,0 +1,80 @@
+
+ok 1 - student home: shows the student's own name
+ok 2 - student home: shows their class
+ok 3 - student home: only their class's homework (not 8B)
+ok 4 - student home: the homework title
+ok 5 - student home: today's lessons (none at weekends)
+ok 6 - student home: no other student's data
+
+ok 7 - student home: a parent (not a student) gets nothing
+
+ok 8 - parent home: exactly one child
+ok 9 - parent home: their own child
+ok 10 - parent home: the child's bus route
+ok 11 - parent home: shows that consent is still needed
+
+ok 12 - parent home: counts only their own unread alerts
+ok 13 - parent home: their own alert
+ok 14 - notifications: mark all read changes only their own
+ok 15 - parent home: unread count drops to 0
+ok 16 - notifications: the other parent's alert is still unread
+
+ok 17 - parent home: a teacher with no children of their own sees none
+
+ok 18 - teacher home: their form class
+ok 19 - teacher home: 13 pupils
+ok 20 - teacher home: today's register not yet taken
+{"changed": 13, "version": 1, "duplicate": false, "register_id": "ff56ebc9-f59c-4638-854d-d9dc359fd890"}
+ok 21 - teacher home: after the register, shows 1 absent
+ok 22 - teacher home: nothing for a school they do not work at
+
+ok 23 - teacher home: the 8B teacher sees 8B, not 7A
+
+ok 24 - parent home: today's mark shows
+
+ok 25 - registers: a parent whose child is not in 7A sees no 7A register
+
+ok 26 - registers: a student of another class sees no 7A register
+
+ok 27 - admin home: 14 enrolled students
+ok 28 - admin home: 1 register taken today
+ok 29 - admin home: 1 absent today
+ok 30 - admin home: 12 present today
+ok 31 - admin home: lists the class without a register
+
+ok 32 - admin home without MFA: shows nothing
+
+ok 33 - admin home: another school's admin sees nothing of school A
+
+ok 34 - admin home: a teacher gets no admin figures
+
+ok 35 - driver home: only their own route
+ok 36 - driver home: 2 riders
+ok 37 - riders: a driver sees only the riders of their own route
+ok 38 - driver home: no trip started yet
+4efd2c92-deec-4824-a3fc-1f10af756c6b
+ok 39 - driver home: shows the active trip
+
+ok 40 - driver home: a parent gets no routes
+
+ok 41 - privacy: not yet acknowledged
+ok 42 - privacy: my_context gives the current notice
+ok 43 - privacy: an unknown notice cannot be acknowledged
+ok 44 - privacy: acknowledged
+ok 45 - privacy: my_context shows it
+ok 46 - guide: cannot mark a role they do not have
+ok 47 - guide: marks the parent guide done
+ok 48 - guide: marking twice is harmless
+ok 49 - guide: recorded once
+
+ok 50 - signed-out: cannot call any Today function
+ok 51 - signed-out: cannot acknowledge
+ok 52 - sign-in: every new session is written to the audit log
+ok 53 - lockout hook: 1 wrong password is allowed to try again
+{"decision": "continue"}
+{"decision": "continue"}
+{"decision": "continue"}
+ok 54 - lockout hook: the 5th wrong password in 15 minutes pauses the account
+ok 55 - lockout hook: other accounts are not affected
+ok 56 - lockout hook: cannot be called from the browser
+1..56

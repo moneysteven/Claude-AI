@@ -1,0 +1,35 @@
+// "More" (and the student's "Me"): account, privacy, display and help.
+import { CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell } from 'lucide-react';
+import { Button, Card, ListRow, PageHeader } from '../../design';
+import { useAuth } from '../../auth/AuthProvider';
+import { ROLE_LABEL } from '../../lib/types';
+
+export function More() {
+  const { ctx, active, signOut } = useAuth();
+  const p = ctx?.profile;
+  return (
+    <>
+      <PageHeader title={active?.role === 'student' ? 'Me' : 'More'} />
+      <div className="space-y-4">
+        <Card>
+          <p className="text-title-sm font-semibold">{p ? `${p.first_name} ${p.last_name}` : ''}</p>
+          <p className="text-ink-600">{active ? ROLE_LABEL[active.role] : ''}{active?.school ? ` · ${active.school.name}` : ''}</p>
+          {p?.email && !p.email.endsWith('.invalid') && <p className="text-ink-600">{p.email}</p>}
+        </Card>
+        <Card>
+          <div className="divide-y divide-line">
+            <ListRow to="/notifications" icon={Bell} title="Alerts" />
+            <ListRow to="/privacy" icon={ShieldCheck} title="Privacy" detail="The notice, consent, and asking for your data" />
+            <ListRow to="/settings/security" icon={KeyRound} title="Password and sign-in code" />
+            <ListRow to="/settings/devices" icon={MonitorSmartphone} title="Where you're signed in" />
+            <ListRow to="/settings" icon={Cog} title="Display and data saver" />
+            {(ctx?.memberships.length ?? 0) > 1 && <ListRow to="/switch-role" icon={Repeat} title="Switch role" />}
+            <ListRow to="/help" icon={CircleHelp} title="Help" />
+            <ListRow to="/about" icon={Info} title="About ScholarHelm JA" />
+          </div>
+        </Card>
+        <Button variant="secondary" full icon={LogOut} onClick={() => signOut('user')}>Sign out</Button>
+      </div>
+    </>
+  );
+}

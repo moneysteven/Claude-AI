@@ -1,0 +1,319 @@
+-- ScholarHelm JA - DEMO SEED. FAKE DATA ONLY.
+--
+-- Loads one fake school ("Demo High School") with invented people, so the
+-- app can be tried. Every name, phone number and email here is made up:
+-- phones use the 876-555 range, emails use example.com (a domain reserved
+-- for examples). Nothing here is a real person or school.
+--
+-- Load it with scripts/load-demo.sh. It is NEVER loaded by
+-- `supabase db push`, and it refuses to run while live mode is on.
+-- Remove it before real data with supabase/seed/remove-demo.sql
+-- (the live-mode switch refuses to turn on while any demo data exists).
+--
+-- Demo logins (all marked DEMO; password for all: Demo-only-2027)
+--   Student   school code DHS, student number DHS-0001
+--   Parent    demo.parent@example.com     (two children)
+--   Teacher   demo.teacher@example.com    (form teacher of 7A, Mathematics)
+--   Driver    demo.driver@example.com     (Route 1)
+--   Admin     demo.admin@example.com      (principal; MFA required)
+--   Ministry  demo.ministry@example.com   (national view; MFA required)
+-- The admin and Ministry accounts come with a DEMO authenticator key,
+-- JBSWY3DPEHPK3PXP, so anyone trying the demo can add it to an
+-- authenticator app. A real account always sets up its own key.
+
+begin;
+
+do $$
+begin
+  if (select live_mode from public.app_settings where id) then
+    raise exception 'Live mode is on. The demo seed is never loaded on a live system.';
+  end if;
+  if exists (select 1 from public.schools where short_code = 'DHS' and is_demo) then
+    raise exception 'The demo school is already loaded. Run remove-demo.sql first to reload it.';
+  end if;
+end;
+$$;
+
+-- Stable fake ids, so the demo is the same every time it is loaded.
+create function pg_temp.u(p text) returns uuid language sql immutable as $$ select md5('scholarhelm-demo:' || p)::uuid $$;
+-- A repeatable "random" number between 0 and 1 for a piece of text.
+create function pg_temp.r(p text) returns float8 language sql immutable as $$
+  select ('x' || substr(md5(p), 1, 8))::bit(32)::bigint / 4294967296.0 $$;
+
+-- A fake account: an auth user, its email identity and a profile.
+create function pg_temp.person(p_key text, p_first text, p_last text, p_email text, p_phone text)
+returns uuid language plpgsql as $$
+declare v_id uuid := pg_temp.u('user:' || p_key);
+begin
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                          raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                          confirmation_token, recovery_token, email_change_token_new, email_change)
+  values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated', p_email,
+          extensions.crypt('Demo-only-2027', extensions.gen_salt('bf')), now(),
+          '{"provider":"email","providers":["email"],"demo":true}', '{}', now(), now(), '', '', '', '');
+  insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+  values (v_id::text, v_id, jsonb_build_object('sub', v_id::text, 'email', p_email, 'email_verified', true), 'email', now(), now());
+  insert into public.profiles (id, first_name, last_name, email, phone, is_demo)
+  values (v_id, p_first, p_last, case when p_email like '%@example.com' then p_email end, p_phone, true);
+  return v_id;
+end;
+$$;
+
+create function pg_temp.member(p_key text, p_user uuid, p_school uuid, p_role public.member_role,
+                                p_caps public.staff_capability[] default '{}', p_title text default null)
+returns uuid language sql as $$
+  insert into public.memberships (id, user_id, school_id, role, capabilities, title)
+  values (pg_temp.u('m:' || p_key), p_user, p_school, p_role, p_caps, p_title) returning id
+$$;
+
+-- The DEMO privacy notice (a draft for the attorney; not legal advice).
+insert into public.privacy_notices (id, school_id, version, body_md, attorney_reviewed, published_at)
+select pg_temp.u('privacy_v1'), null, '0.1',
+$notice$**DEMO privacy notice - draft for attorney review. Not in force.**
+
+ScholarHelm JA is a school app run by Steven Scale Solutions for your school.
+
+**What we keep:** names, class, attendance, marks, homework, messages with the school, bus check-ins, and contact details for parents and guardians. We do not keep home addresses or health records.
+
+**Why:** to run the school day: registers, reports, messages, bus safety and emergency alerts.
+
+**Who can see it:** only the people who need it. Parents see their own children. Teachers see their own classes. Bus drivers see first names, stops and one emergency phone number. The Ministry sees totals only, never names.
+
+**How long:** [Owner to fill in: retention periods, attorney to confirm].
+
+**Your choices:** you can ask to see, correct or delete your child's data from the Privacy page. You can withdraw consent at any time.
+
+**Contact:** [Owner to fill in: data protection officer name and contact].
+
+Designed to support compliance with Jamaica's Data Protection Act, 2020, pending attorney review.$notice$,
+false, now() - interval '90 days'
+where not exists (select 1 from public.privacy_notices where id = pg_temp.u('privacy_v1'));
+
+do $$
+declare
+  s uuid := pg_temp.u('school');
+  yr uuid := pg_temp.u('year');
+  today date := (now() at time zone 'America/Jamaica')::date;
+  first_names text[] := array['Kemar','Shanique','Tyrese','Alicia','Jordan','Tamara','Romario','Kimberley','Dwayne','Sasha-Kay',
+                              'Andre','Brianna','Javier','Nadine','Omari','Chantelle','Rushane','Danielle','Matthew','Tiana',
+                              'Jaheim','Gabrielle','Shamar','Annalisa','Kevaughn','Rochelle','Nathan','Abigail','Damani','Kerry-Ann',
+                              'Joel','Monique','Akeem','Stephanie','Ricardo','Latoya','Isaiah','Jada','Malik','Renee'];
+  last_names text[] := array['Demoford','Samplewood','Testbridge','Mockley','Placeton','Fakeham','Specimen','Trialson','Dummett','Examplar'];
+  teacher uuid[] := '{}'; teacher_m uuid[] := '{}';
+  driver_m uuid[] := '{}';
+  class_ids uuid[] := '{}';
+  subj uuid[] := '{}';
+  subj_names text[] := array['Mathematics','English Language','Integrated Science','Social Studies','Information Technology','Physical Education'];
+  subj_codes text[] := array['MATH','ENG','SCI','SOC','IT','PE'];
+  periods time[] := array['08:00','08:45','09:45','10:30','12:00']::time[];
+  v uuid; v2 uuid; st uuid; cls int; i int; j int; k int; d date; reg uuid; r float8; status public.attendance_status;
+  admin_u uuid; ministry_u uuid; parent_u uuid; student_u uuid; ministry_m uuid;
+begin
+  -- School, year, terms (term dates are DEMO values; each school sets its own)
+  insert into public.schools (id, name, short_code, parish, region, school_type, is_demo, dpo_name, dpo_email, dpo_phone)
+  values (s, 'Demo High School', 'DHS', 'st_andrew', null, 'secondary', true,
+          'DEMO Data Protection Contact', 'demo.dpo@example.com', '+18765550199');
+  insert into public.academic_years (id, school_id, label, starts_on, ends_on)
+  values (yr, s, '2026-2027', '2026-09-07', '2027-07-02');
+  insert into public.terms (id, school_id, academic_year_id, term_no, name, starts_on, ends_on) values
+    (pg_temp.u('term1'), s, yr, 1, 'Christmas term', '2026-09-07', '2026-12-18'),
+    (pg_temp.u('term2'), s, yr, 2, 'Easter term', '2027-01-06', '2027-04-01'),
+    (pg_temp.u('term3'), s, yr, 3, 'Summer term', '2027-04-19', '2027-07-02');
+  insert into public.school_settings (school_id, attendance_alert_percent, messaging_opens, messaging_closes, feature_bus)
+  values (s, 85, '07:30', '16:30', true);
+
+  -- Staff
+  admin_u := pg_temp.person('admin', 'Paula', 'Demogrant', 'demo.admin@example.com', '+18765550100');
+  perform pg_temp.member('admin', admin_u, s, 'school_admin', '{principal}', 'Principal (DEMO)');
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+  values (pg_temp.u('mfa:admin'), admin_u, 'DEMO key', 'totp', 'verified', 'JBSWY3DPEHPK3PXP', now(), now());
+
+  for i in 1..6 loop
+    v := pg_temp.person('teacher' || i,
+           (array['Marcia','Devon','Simone','Garfield','Yvonne','Clive'])[i],
+           (array['Democampbell','Sampleton','Testwell','Mockridge','Placewood','Fakesbury'])[i],
+           case when i = 1 then 'demo.teacher@example.com' else 'demo.teacher' || i || '@example.com' end,
+           '+1876555' || lpad((110 + i)::text, 4, '0'));
+    teacher := teacher || v;
+    teacher_m := teacher_m || pg_temp.member('teacher' || i, v, s, 'teacher',
+                   case when i = 5 then '{counsellor}'::public.staff_capability[]
+                        when i = 6 then '{behaviour_lead}'::public.staff_capability[] else '{}' end);
+  end loop;
+
+  for i in 1..3 loop
+    v := pg_temp.person('driver' || i,
+           (array['Desmond','Winston','Errol'])[i], (array['Demobrown','Sampleford','Testmore'])[i],
+           case when i = 1 then 'demo.driver@example.com' else 'demo.driver' || i || '@example.com' end,
+           '+1876555' || lpad((130 + i)::text, 4, '0'));
+    driver_m := driver_m || pg_temp.member('driver' || i, v, s, 'driver');
+  end loop;
+
+  ministry_u := pg_temp.person('ministry', 'Morris', 'Demoministry', 'demo.ministry@example.com', null);
+  ministry_m := pg_temp.member('ministry', ministry_u, null, 'ministry_viewer', '{}', 'Ministry viewer (DEMO)');
+  insert into public.ministry_scopes (membership_id, scope_level) values (ministry_m, 'national');
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+  values (pg_temp.u('mfa:ministry'), ministry_u, 'DEMO key', 'totp', 'verified', 'JBSWY3DPEHPK3PXP', now(), now());
+
+  -- Subjects, classes (grades 7 to 10, ten pupils each), who teaches what
+  for i in 1..6 loop
+    insert into public.subjects (id, school_id, name, code, exam_track)
+    values (pg_temp.u('subj' || i), s, subj_names[i], subj_codes[i], 'school');
+    subj := subj || pg_temp.u('subj' || i);
+  end loop;
+  for cls in 1..4 loop
+    insert into public.classes (id, school_id, academic_year_id, name, grade_level, form_teacher_id, room)
+    values (pg_temp.u('class' || cls), s, yr, (6 + cls) || 'A', 6 + cls, teacher_m[cls], 'Room ' || (6 + cls));
+    class_ids := class_ids || pg_temp.u('class' || cls);
+    for j in 1..6 loop
+      insert into public.class_subjects (id, school_id, class_id, subject_id, teacher_id)
+      values (pg_temp.u('cs' || cls || '-' || j), s, pg_temp.u('class' || cls), subj[j],
+              teacher_m[case when j = 1 then 1 when j = 2 then 2 when j = 3 then 3 when j = 4 then 4
+                             when j = 5 then 5 else 6 end]);
+      -- Teacher 1 teaches Mathematics to every class; the others one subject each.
+    end loop;
+    for k in 1..5 loop          -- weekday
+      for j in 1..5 loop        -- period
+        insert into public.timetable_slots (school_id, class_subject_id, weekday, starts_at, ends_at, room)
+        values (s, pg_temp.u('cs' || cls || '-' || (1 + (k + j + cls) % 6)), k, periods[j], periods[j] + interval '45 minutes',
+                'Room ' || (6 + cls));
+      end loop;
+    end loop;
+  end loop;
+
+  -- Students and their parents. Student 1 (7A) and student 21 (9A) share
+  -- the demo parent. Student 1 is the demo student login.
+  parent_u := pg_temp.person('parent', 'Andrea', 'Demofamily', 'demo.parent@example.com', '+18765550101');
+  perform pg_temp.member('parent', parent_u, s, 'parent');
+  student_u := pg_temp.person('student', 'Kemar', 'Demofamily', 'dhs-0001@dhs.students.scholarhelm.invalid', null);
+  perform pg_temp.member('student', student_u, s, 'student');
+
+  for i in 1..40 loop
+    cls := 1 + (i - 1) / 10;
+    st := pg_temp.u('student' || i);
+    insert into public.students (id, school_id, student_number, first_name, last_name, date_of_birth, class_id, user_id, enrolled_on)
+    values (st, s, 'DHS-' || lpad(i::text, 4, '0'), first_names[i],
+            case when i in (1, 21) then 'Demofamily' else last_names[1 + i % 10] end,
+            make_date(2014 - cls, 1 + i % 12, 1 + i % 27), class_ids[cls],
+            case when i = 1 then student_u end, '2026-09-07');
+    if i in (1, 21) then
+      v := parent_u;
+    else
+      v := pg_temp.person('parent' || i, (array['Sharon','Michael','Karen','Patrick','Natalie','Courtney','Sandra','Leon'])[1 + i % 8],
+                          case when i in (1, 21) then 'Demofamily' else last_names[1 + i % 10] end,
+                          'demo.parent' || i || '@example.com', '+1876555' || lpad((200 + i)::text, 4, '0'));
+      perform pg_temp.member('parent' || i, v, s, 'parent');
+    end if;
+    insert into public.guardian_links (school_id, student_id, guardian_user_id, relationship, is_primary, receives_alerts,
+                                       emergency_contact, verified_at, verified_by)
+    values (s, st, v, (array['mother','father','guardian','grandparent']::public.guardian_relationship[])[1 + i % 4],
+            true, true, true, now(), admin_u);
+    -- Consent recorded for every child except demo child 21, so the demo
+    -- parent sees what "consent needed" looks like.
+    if i <> 21 then
+      insert into public.consents (school_id, student_id, guardian_user_id, privacy_notice_id, purposes, given_at)
+      values (s, st, v, pg_temp.u('privacy_v1'), '{school_records,attendance_alerts,bus_tracking}', now() - interval '60 days');
+    end if;
+  end loop;
+
+  -- Buses, routes, stops (fake place names), riders and drivers
+  for k in 1..3 loop
+    insert into public.buses (id, school_id, name, plate_number, capacity)
+    values (pg_temp.u('bus' || k), s, 'Bus ' || k, 'DEMO-' || (100 + k), 30);
+    insert into public.bus_routes (id, school_id, bus_id, name, direction)
+    values (pg_temp.u('route' || k), s, pg_temp.u('bus' || k), 'Route ' || k || ' (morning)', 'to_school');
+    insert into public.route_drivers (school_id, route_id, driver_membership_id, starts_on)
+    values (s, pg_temp.u('route' || k), driver_m[k], '2026-09-01');
+    for j in 1..4 loop
+      insert into public.route_stops (id, school_id, route_id, seq, name, lat, lng, planned_time)
+      values (pg_temp.u('stop' || k || '-' || j), s, pg_temp.u('route' || k), j,
+              'Demo Stop ' || chr(64 + j) || k,
+              18.000 + k * 0.012 + j * 0.006, -76.800 + k * 0.010 - j * 0.008,
+              '06:40'::time + (j - 1) * interval '9 minutes');
+    end loop;
+  end loop;
+  for i in 1..24 loop
+    k := 1 + (i - 1) % 3;
+    if i = 1 or i = 21 then k := 1; end if;
+    insert into public.route_riders (school_id, route_id, student_id, stop_id)
+    values (s, pg_temp.u('route' || k), pg_temp.u('student' || i), pg_temp.u('stop' || k || '-' || (1 + i % 4)));
+  end loop;
+
+  -- Attendance for the last 15 school days of this term (made up, repeatable)
+  for k in 1..21 loop
+    d := today - k;
+    continue when extract(isodow from d) > 5 or d < '2026-09-07';
+    for cls in 1..4 loop
+      reg := pg_temp.u('reg' || cls || ':' || d);
+      insert into public.attendance_registers (id, school_id, class_id, register_date, session, taken_by, taken_at)
+      values (reg, s, class_ids[cls], d, 'day', teacher[cls], (d + time '08:05') at time zone 'America/Jamaica');
+      for i in (cls - 1) * 10 + 1 .. cls * 10 loop
+        r := pg_temp.r(i || ':' || d);
+        status := case when r < case when i = 21 then 0.16 else 0.05 end then 'absent'
+                       when r < 0.11 then 'late' else 'present' end;
+        insert into public.attendance_marks (school_id, register_id, student_id, status, minutes_late, updated_by)
+        values (s, reg, pg_temp.u('student' || i), status,
+                case when status = 'late' then 5 + (r * 100)::int % 25 end, teacher[cls]);
+      end loop;
+    end loop;
+  end loop;
+
+  -- Homework, a test with marks, notices, calendar
+  for cls in 1..4 loop
+    insert into public.homework (school_id, class_subject_id, title, details, set_on, due_on, posted_by) values
+      (s, pg_temp.u('cs' || cls || '-1'), 'Fractions practice sheet', 'Questions 1 to 10 on page 34. Show your working.', today - 1, today + 2, teacher[1]),
+      (s, pg_temp.u('cs' || cls || '-2'), 'Write a short letter', 'A letter to a friend about your weekend, about 120 words.', today, today + 5, teacher[2]),
+      (s, pg_temp.u('cs' || cls || '-3'), 'Plant cells diagram', 'Draw and label a plant cell.', today - 3, today + 1, teacher[3]);
+    insert into public.assessments (id, school_id, class_subject_id, term_id, title, kind, max_score, due_on, created_by)
+    values (pg_temp.u('assess' || cls), s, pg_temp.u('cs' || cls || '-1'), pg_temp.u('term1'), 'Mid-term Mathematics test', 'test', 50,
+            today - 10, teacher[1]);
+    for i in (cls - 1) * 10 + 1 .. cls * 10 loop
+      insert into public.marks (school_id, assessment_id, student_id, score, updated_by)
+      values (s, pg_temp.u('assess' || cls), pg_temp.u('student' || i), 18 + floor(pg_temp.r('mark' || i) * 32), teacher[1]);
+    end loop;
+  end loop;
+
+  insert into public.notices (school_id, title, body, audience, publish_at, created_by) values
+    (s, 'Sports day on Friday (DEMO)', 'Sports day is on Friday. Students wear their house colours. Parents are welcome from 10 am.', 'everyone', now() - interval '1 day', admin_u),
+    (s, 'Parent-teacher meeting (DEMO)', 'The term meeting is next Thursday from 4 pm to 6 pm in the school hall.', 'parents', now() - interval '2 days', admin_u),
+    (s, 'Staff briefing (DEMO)', 'Short staff briefing tomorrow at 7:40 am in the staff room.', 'staff', now() - interval '3 hours', admin_u);
+  insert into public.notices (school_id, title, body, audience, class_id, publish_at, created_by)
+  values (s, '7A library visit (DEMO)', '7A visits the library on Wednesday during period 3. Bring your library card.', 'class', class_ids[1], now() - interval '5 hours', teacher[1]);
+  insert into public.calendar_events (school_id, title, starts_at, ends_at, all_day, audience, created_by) values
+    (s, 'End of term (DEMO date)', '2026-12-18 08:00-05', '2026-12-18 12:00-05', true, 'everyone', admin_u),
+    (s, 'Term starts (DEMO date)', '2027-01-06 08:00-05', '2027-01-06 15:00-05', true, 'everyone', admin_u);
+
+  -- Fees (DEMO amounts; each school sets its own), some paid
+  insert into public.fee_items (id, school_id, academic_year_id, name, amount_jmd)
+  values (pg_temp.u('fee1'), s, yr, 'Auxiliary fee (DEMO amount)', 6000);
+  for i in 1..40 loop
+    insert into public.fee_charges (school_id, student_id, fee_item_id, amount_jmd, due_on, created_by)
+    values (s, pg_temp.u('student' || i), pg_temp.u('fee1'), 6000, '2026-10-30', admin_u);
+    if i % 3 <> 0 then
+      insert into public.payments (school_id, student_id, amount_jmd, method, receipt_number, received_on, recorded_by)
+      values (s, pg_temp.u('student' || i), case when i % 5 = 0 then 3000 else 6000 end, 'cash',
+              'DEMO-R' || lpad(i::text, 5, '0'), ('2026-10-' || lpad((1 + i % 28)::text, 2, '0'))::date, admin_u);
+    end if;
+  end loop;
+
+  -- Welfare: one shared incident summary for demo child 21
+  insert into public.incidents (school_id, student_id, reported_by, occurred_at, category, description, status,
+                                share_with_parent, parent_summary, reviewed_by, reviewed_at)
+  values (s, pg_temp.u('student21'), teacher[3], now() - interval '4 days', 'Lateness',
+          'DEMO: arrived after registration three times this week.', 'closed', true,
+          'Late three times this week. Please help with getting to school on time.', teacher[6], now() - interval '3 days');
+
+  -- Emergency templates (plain wording; each school edits its own)
+  insert into public.broadcast_templates (school_id, kind, title, body) values
+    (s, 'closure', 'School closed today', 'School is closed today. Students should stay home. We will send an update by 3 pm.'),
+    (s, 'early_dismissal', 'Early dismissal', 'School will dismiss early today at 12 noon. Please arrange collection.'),
+    (s, 'weather', 'Weather warning', 'Because of the weather warning, school is closed until further notice. Stay safe.'),
+    (s, 'lockdown', 'Lockdown in progress', 'The school is in lockdown. Do not come to the school. We will update you here.');
+
+  -- A recent alert for the demo parent
+  insert into public.notifications (school_id, user_id, kind, title, body, link, created_at)
+  select s, parent_u, 'attendance_absent', 'Jaheim was marked absent', 'Marked absent at registration. Tap to send an absence note.',
+         '/attendance', now() - interval '2 days';
+end;
+$$;
+
+commit;

@@ -1,0 +1,80 @@
+// Each demo role signs in and sees its own Today screen, and cannot open
+// another role's pages. Uses only the fake demo accounts.
+import { expect, test } from '@playwright/test';
+import { enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+
+test.describe('sign in and Today, per role', () => {
+  test('wrong password gives a plain message', async ({ page }) => {
+    await page.goto('/sign-in');
+    await page.getByLabel('Email', { exact: true }).fill('demo.parent@example.com');
+    await page.getByLabel('Password', { exact: true }).fill('not-the-password');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText(/don.t match/i);
+  });
+
+  test('student', async ({ page }) => {
+    await signInAsStudent(page, 'DHS', 'DHS-0001');
+    await getThrough(page);
+    await expect(page.locator('[data-shell] #page-title')).toContainText('Kemar');
+    await expect(page.getByRole('heading', { name: "Today's lessons" })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Homework due soon' })).toBeVisible();
+    await expect(page.getByText('DEMO', { exact: false }).first()).toBeVisible();
+    // A student cannot open the teacher register by typing the address.
+    await page.goto('/register');
+    await expect(page.locator('[data-shell] #page-title')).toHaveText('Page not found');
+  });
+
+  test('parent sees both children and the consent prompt', async ({ page }) => {
+    await signInWithEmail(page, 'demo.parent@example.com');
+    await getThrough(page);
+    await expect(page.getByRole('heading', { name: 'Kemar Demofamily' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Jaheim Demofamily' })).toBeVisible();
+    await expect(page.getByText('Consent needed for Jaheim')).toBeVisible();
+    await expect(page.getByText('Jaheim was marked absent')).toBeVisible();
+  });
+
+  test('teacher sees the form class register', async ({ page }) => {
+    await signInWithEmail(page, 'demo.teacher@example.com');
+    await getThrough(page);
+    await expect(page.getByRole('heading', { name: 'Form class 7A' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /take the register/i })).toBeVisible();
+  });
+
+  test('admin needs the authenticator code, then sees the school', async ({ page }) => {
+    await signInWithEmail(page, 'demo.admin@example.com');
+    await enterCode(page);
+    await getThrough(page);
+    await expect(page.getByText('Registers taken')).toBeVisible();
+    await expect(page.getByRole('link', { name: /emergency broadcast/i })).toBeVisible();
+  });
+
+  test('driver starts the route and gets SOS', async ({ page }) => {
+    await signInWithEmail(page, 'demo.driver@example.com');
+    await getThrough(page);
+    await expect(page.getByRole('heading', { name: 'Route 1 (morning)' })).toBeVisible();
+    await page.getByRole('button', { name: 'Start route' }).click();
+    await expect(page.getByRole('button', { name: 'SOS' })).toBeVisible();
+    await page.getByRole('button', { name: 'SOS' }).click();
+    await expect(page.getByRole('dialog', { name: 'Send SOS?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test('Ministry sees totals only', async ({ page }) => {
+    await signInWithEmail(page, 'demo.ministry@example.com');
+    await enterCode(page);
+    await getThrough(page);
+    await expect(page.locator('[data-shell] #page-title')).toHaveText('Overview');
+    await expect(page.getByText('Demo High School').first()).toBeVisible();
+    await expect(page.getByText('Kemar')).toHaveCount(0);
+  });
+
+  test('sign out everywhere ends the session', async ({ page }) => {
+    await signInWithEmail(page, 'demo.teacher@example.com');
+    await getThrough(page);
+    await page.goto('/settings/devices');
+    await expect(page.getByText('This device')).toBeVisible();
+    await page.getByRole('button', { name: 'Sign out everywhere' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Sign out everywhere' }).click();
+    await expect(page).toHaveURL(/sign-in/);
+  });
+});

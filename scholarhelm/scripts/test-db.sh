@@ -16,6 +16,16 @@ case "$DB_URL" in
   *) echo "Refusing to run: tests only run against a local database."; exit 2 ;;
 esac
 
+# The tests need a database with no demo school (they create their own
+# fake schools and count everything they can see). If the demo is loaded,
+# set it aside and load it back at the end. Local only, so this is safe.
+demo_loaded=$(psql -X -q -t -A "$DB_URL" -c "select exists (select 1 from public.schools where is_demo)")
+if [ "$demo_loaded" = "t" ]; then
+  echo "Demo school is loaded: removing it for the tests, it will be loaded again afterwards."
+  psql -X -q "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed/remove-demo.sql > /dev/null 2>&1
+  trap 'psql -X -q "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed/demo.sql > /dev/null 2>&1 && echo "Demo school loaded again."' EXIT
+fi
+
 out_dir="supabase/tests/results"
 mkdir -p "$out_dir"
 total_ok=0; total_fail=0; status=0

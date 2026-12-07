@@ -1,0 +1,156 @@
+// Buttons, text fields, password field and on/off switch. Every screen
+// uses these; no screen makes its own.
+import { forwardRef, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Link, type LinkProps } from 'react-router';
+import { Eye, EyeOff, TriangleAlert, type LucideIcon } from 'lucide-react';
+
+type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type Size = 'normal' | 'driver';
+
+const base =
+  'sh-control relative inline-flex items-center justify-center gap-2 rounded-control font-semibold select-none ' +
+  'transition-colors disabled:cursor-not-allowed disabled:opacity-60 overflow-hidden';
+const variants: Record<Variant, string> = {
+  primary: 'bg-helm text-white hover:bg-helm-dark active:bg-helm-dark border border-helm',
+  secondary: 'bg-white text-helm border border-helm hover:bg-ok-50',
+  danger: 'bg-danger text-white border border-danger hover:brightness-95',
+  ghost: 'bg-transparent text-helm hover:bg-ok-50 border border-transparent',
+};
+const sizes: Record<Size, string> = {
+  normal: 'min-h-12 px-4 py-2 text-body',
+  driver: 'min-h-[72px] px-6 py-3 text-driver',
+};
+
+export function buttonClass(variant: Variant = 'primary', size: Size = 'normal', full = false): string {
+  return `${base} ${variants[variant]} ${sizes[size]} ${full ? 'w-full' : ''}`;
+}
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: Variant;
+  size?: Size;
+  full?: boolean;
+  icon?: LucideIcon;
+  busy?: boolean;
+}
+
+/** A loading button keeps its label and shows a thin bar underneath (never a spinner). */
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { variant = 'primary', size = 'normal', full, icon: Icon, busy, children, className = '', disabled, type = 'button', ...rest },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      className={`${buttonClass(variant, size, full)} ${className}`}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+      {...rest}
+    >
+      {Icon && <Icon aria-hidden="true" className={size === 'driver' ? 'size-7' : 'size-5'} />}
+      <span>{children}</span>
+      {busy && (
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 overflow-hidden bg-white/40">
+          <span className="sh-progress block h-full w-1/2 bg-current" />
+        </span>
+      )}
+    </button>
+  );
+});
+
+export function ButtonLink({ variant = 'primary', size = 'normal', full, icon: Icon, children, className = '', ...rest }:
+  LinkProps & { variant?: Variant; size?: Size; full?: boolean; icon?: LucideIcon }) {
+  return (
+    <Link className={`${buttonClass(variant, size, full)} no-underline hover:no-underline ${className}`} {...rest}>
+      {Icon && <Icon aria-hidden="true" className={size === 'driver' ? 'size-7' : 'size-5'} />}
+      <span>{children}</span>
+    </Link>
+  );
+}
+
+interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  help?: ReactNode;
+  error?: string | null;
+}
+
+/** The label is always above the field; help below; the error says how to fix it. */
+export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextField({ label, help, error, id, className = '', ...rest }, ref) {
+  const auto = useId();
+  const fieldId = id ?? auto;
+  const helpId = `${fieldId}-help`;
+  const errId = `${fieldId}-error`;
+  return (
+    <div className={`space-y-1 ${className}`}>
+      <label htmlFor={fieldId} className="block text-body font-semibold">
+        {label}
+      </label>
+      <input
+        ref={ref}
+        id={fieldId}
+        className={`sh-control block min-h-12 w-full rounded-control border bg-white px-3 text-body text-ink placeholder:text-ink-600 ${
+          error ? 'border-2 border-danger' : 'border-ink-500 focus:border-2 focus:border-helm'
+        }`}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[help ? helpId : '', error ? errId : ''].filter(Boolean).join(' ') || undefined}
+        {...rest}
+      />
+      {help && !error && (
+        <p id={helpId} className="text-caption text-ink-600">
+          {help}
+        </p>
+      )}
+      {error && (
+        <p id={errId} className="flex items-start gap-1 text-caption font-medium text-danger" role="alert">
+          <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {error}
+        </p>
+      )}
+    </div>
+  );
+});
+
+export const PasswordField = forwardRef<HTMLInputElement, Omit<FieldProps, 'type'>>(function PasswordField(props, ref) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="relative">
+      <TextField ref={ref} type={shown ? 'text' : 'password'} {...props} />
+      <button
+        type="button"
+        className="absolute right-1 top-8 inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-ink-600 hover:text-ink"
+        onClick={() => setShown((s) => !s)}
+        aria-label={shown ? 'Hide password' : 'Show password'}
+        aria-pressed={shown}
+      >
+        {shown ? <EyeOff aria-hidden="true" className="size-5" /> : <Eye aria-hidden="true" className="size-5" />}
+      </button>
+    </div>
+  );
+});
+
+/** An on/off switch with a visible label and state word. */
+export function Toggle({ label, help, checked, onChange }: { label: string; help?: string; checked: boolean; onChange: (v: boolean) => void }) {
+  const id = useId();
+  return (
+    <div className="flex min-h-14 items-center justify-between gap-4 py-2">
+      <div>
+        <label htmlFor={id} className="block font-semibold">
+          {label}
+        </label>
+        {help && <p className="text-caption text-ink-600">{help}</p>}
+      </div>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`sh-control inline-flex min-h-11 min-w-20 items-center justify-center gap-1 rounded-full border px-3 text-caption font-semibold ${
+          checked ? 'border-helm bg-helm text-white' : 'border-ink-500 bg-white text-ink'
+        }`}
+      >
+        {checked ? 'On' : 'Off'}
+      </button>
+    </div>
+  );
+}
