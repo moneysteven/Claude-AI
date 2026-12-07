@@ -141,3 +141,52 @@ Kept. The check (`./scripts/compare-builds.sh`, which you can run again any time
 
 ## 14. Online payments
 Still switched off. Payments are recorded only. [Owner to fill in: provider and budget]
+
+## Test results after these changes (all on the local copy, demo data)
+
+| Check | Result |
+|---|---|
+| Type check (strict) | Passed |
+| Unit tests | 63 passed |
+| Browser tests, Preact build (the one that ships) | 43 passed (14 picture-taking tests skipped unless asked for) |
+| Browser tests, React build | 43 passed |
+| Preact vs React pictures | 19 of 19 screens the same |
+| Accessibility (axe, WCAG 2.2 A and AA) | Passed (part of the browser tests) |
+| Database tests | 26 schema checks and 539 pgTAP tests passed (58 new) |
+| API tests, real HTTP | 34 passed (8 new) |
+| `npm audit` (what reaches phones) | 0 vulnerabilities |
+| `npm audit` (including build tools) | 4 moderate, in build-time tools only, unchanged |
+| Main code, compressed | 74 KB |
+
+## Still open
+
+**Attorney to confirm**
+- Consent wording.
+- The data-request reply deadline. [Owner to fill in]
+- Absence-note photos. Record the sign-off only after the attorney approves.
+- Lock-screen alert wording: "You have a new alert" only.
+- Staff using WhatsApp for school notices.
+- The driver's remembered-phone secret being kept unencrypted on the phone.
+- The rules for encrypted saved copies, and the driver's unsent bus taps (these are not encrypted).
+
+**Owner to fill in**
+- SMS provider and budget (off).
+- Online payment provider and budget (off).
+- Map provider and budget before scale-up.
+- Each pilot school's grading scale.
+- The incident list, once confirmed with the pilot school.
+- Lock-screen alert keys and set-up: the steps are in section 13.
+- Who helps staff who lose their authenticator phone.
+- **A paid Supabase plan, needed before rollout beyond the pilot schools.**
+
+**For you to do on GitHub:** switch on Dependabot alerts (steps in section 5).
+
+**GUESSES to check after the pilot**
+- 120 changes a minute per person.
+- The other per-function limits.
+- The standard grading scale.
+
+**Not tested end to end**
+- Lock-screen alerts. They need real keys and a hosted project.
+- Anything on a hosted Supabase project (Stage 7).
+- An independent security review or penetration test is still required before real data.
