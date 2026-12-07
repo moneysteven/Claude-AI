@@ -1,0 +1,48 @@
+NOTICE:  database "scholarhelm_stage2_test" does not exist, skipping
+Applying local Supabase shim
+Applying supabase/migrations/20261207000100_foundations.sql
+Applying supabase/migrations/20261207000200_tenancy_and_accounts.sql
+Applying supabase/migrations/20261207000300_school_structure_and_people.sql
+Applying supabase/migrations/20261207000400_attendance_and_grades.sql
+Applying supabase/migrations/20261207000500_learning_and_notices.sql
+Applying supabase/migrations/20261207000600_messaging.sql
+Applying supabase/migrations/20261207000700_bus.sql
+Applying supabase/migrations/20261207000800_fees_welfare_emergency.sql
+Applying supabase/migrations/20261207000900_privacy_audit_security.sql
+Applying supabase/migrations/20261207001000_lockdown.sql
+
+Tables created: 61
+
+              set_config              
+--------------------------------------
+ 00000000-0000-0000-0000-0000000000a1
+(1 row)
+
+ #  | result |                           check                            |                                                                                                 detail                                                                                                 
+----+--------+------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  1 | PASS   | RLS enabled on every public table                          | 61 tables checked
+  2 | PASS   | anon and authenticated have no table privileges            | none granted
+  3 | PASS   | browser roles cannot run any function in public or private | none executable
+  4 | PASS   | a table created later is not granted to browser roles      | checked select (anon) and insert (authenticated)
+  5 | PASS   | student cannot be put in another school's class            | foreign key refused it
+  6 | PASS   | class cannot have a form teacher from another school       | foreign key refused it
+  7 | PASS   | guardian link cannot cross schools                         | foreign key refused it
+  8 | PASS   | conversation cannot use a teacher from another school      | foreign key refused it
+  9 | PASS   | attendance mark cannot be filed under another school       | foreign key refused it
+ 10 | PASS   | ministry viewer cannot belong to a school                  | check refused it
+ 11 | PASS   | a parent cannot be given principal powers                  | check refused it
+ 12 | PASS   | a teacher cannot be given principal powers                 | check refused it
+ 13 | PASS   | minutes late only allowed when status is late              | check refused it
+ 14 | PASS   | phone numbers must be in +1876... form                     | new row for relation "profiles" violates check constraint "profiles_phone_check"
+ 15 | PASS   | audit log rows cannot be changed                           | audit_log is append-only: UPDATE is not allowed
+ 16 | PASS   | audit log rows cannot be deleted                           | audit_log is append-only: DELETE is not allowed
+ 17 | PASS   | live mode refused while checks are unconfirmed             | Live mode refused. Unconfirmed BEFORE-REAL-DATA checks: attorney_documents, attorney_dpa_requirements, backup_restore, cross_role_tests, demo_logins_removed, pilot_agreement_consent, security_review
+ 18 | PASS   | live mode refused while demo data exists                   | Live mode refused. Demo schools still exist; remove the demo seed first.
+ 19 | PASS   | signed-out user cannot read students                       | permission denied for table students
+ 20 | PASS   | signed-out user cannot read settings                       | permission denied for table app_settings
+ 21 | PASS   | signed-in user cannot write marks directly                 | permission denied for table marks
+ 22 | PASS   | signed-in user cannot touch the production switch          | permission denied for table app_settings
+ 23 | PASS   | signed-in user cannot reach the private schema             | permission denied for schema private
+
+
+Passed: 23 Failed: 0

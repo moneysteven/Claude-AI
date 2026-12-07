@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScholarHelm Design Guide</title>
+<!-- Preview only: the real app serves its own copy of Inter, never from Google. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green-900:#0B3D1E; --green-800:#00561F; --green-700:#006B2C; --green-500:#009B3A; --green-50:#E7F3EC;
+  --gold-400:#FED100; --gold-700:#7A5C00; --gold-50:#FEF9E6;
+  --ink-900:#111827; --ink-600:#4B5563; --ink-500:#6B7280; --grey-300:#D1D5DB; --grey-100:#F3F4F6; --white:#FFFFFF;
+  --red-700:#B91C1C; --red-50:#FDECEC; --amber-800:#92400E; --amber-50:#FFF4E5;
+  --shadow-card:0 1px 2px rgba(17,24,39,.08),0 1px 3px rgba(17,24,39,.06);
+  --shadow-dialog:0 10px 30px rgba(17,24,39,.18);
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:var(--grey-100);color:var(--ink-900);font:400 1rem/1.5rem var(--font);font-variant-numeric:tabular-nums}
+.demo{background:var(--gold-400);color:var(--ink-900);font-weight:600;text-align:center;padding:8px 16px}
+header.top{background:var(--green-900);color:#fff;padding:32px 16px}
+header.top .wrap{max-width:1040px;margin:0 auto}
+header.top h1{margin:0;font-size:1.875rem;line-height:2.25rem;font-weight:700}
+header.top h1 span{color:var(--gold-400)}
+header.top p{margin:8px 0 0;color:#E5E7EB}
+.stripe{height:4px;background:linear-gradient(90deg,var(--green-500) 0 33%,var(--gold-400) 33% 66%,#000 66%)}
+main{max-width:1040px;margin:0 auto;padding:24px 16px 64px}
+h2{font-size:1.5rem;line-height:2rem;font-weight:700;margin:48px 0 8px}
+h3{font-size:1.25rem;line-height:1.75rem;font-weight:600;margin:24px 0 8px}
+p.lead{font-size:1.125rem;line-height:1.75rem;color:var(--ink-600);margin:0 0 16px}
+.card{background:#fff;border:1px solid var(--grey-300);border-radius:12px;box-shadow:var(--shadow-card);padding:16px}
+@media (min-width:768px){.card{padding:24px}}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.sw{border-radius:12px;overflow:hidden;border:1px solid var(--grey-300);background:#fff}
+.sw .chip{height:72px;display:flex;align-items:flex-end;padding:8px 12px;font-weight:600}
+.sw .meta{padding:12px;font-size:.875rem;line-height:1.25rem;color:var(--ink-600)}
+.sw .meta b{display:block;color:var(--ink-900);font-size:1rem;line-height:1.5rem}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.875rem;background:var(--grey-100);padding:1px 6px;border-radius:6px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--grey-300);vertical-align:top}
+th{font-weight:600;font-size:.875rem;color:var(--ink-600)}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.icon{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon.lg{width:24px;height:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:8px;border:1px solid transparent;font:600 1rem/1.5rem var(--font);cursor:pointer}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink-900);outline-offset:2px}
+.btn-primary{background:var(--green-700);color:#fff}.btn-primary:hover{background:var(--green-800)}
+.btn-secondary{background:#fff;color:var(--green-700);border-color:var(--green-700)}
+.btn-danger{background:var(--red-700);color:#fff}
+.btn-ghost{background:transparent;color:var(--green-700)}
+.btn[disabled]{background:var(--grey-100);color:var(--ink-600);border-color:var(--grey-300);cursor:not-allowed}
+.btn-driver{min-height:72px;font-size:1.375rem;line-height:1.75rem;font-weight:700;width:100%}
+.field{display:flex;flex-direction:column;gap:8px;max-width:360px}
+.field label{font-weight:600}
+.field input{height:48px;border:1px solid var(--ink-500);border-radius:8px;padding:0 12px;font:400 1rem var(--font);color:var(--ink-900)}
+.field input:focus{border:2px solid var(--green-700);padding:0 11px}
+.field .help{font-size:.875rem;line-height:1.25rem;color:var(--ink-600)}
+.field.error input{border:2px solid var(--red-700);padding:0 11px}
+.field .err{display:flex;gap:8px;color:var(--red-700);font-size:.875rem;line-height:1.25rem;font-weight:500}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px 2px 8px;font-weight:600;font-size:.875rem;line-height:1.25rem}
+.badge .icon{width:16px;height:16px}
+.b-present{background:var(--green-50);color:var(--green-700)}
+.b-absent{background:var(--red-50);color:var(--red-700)}
+.b-late{background:var(--amber-50);color:var(--amber-800)}
+.b-pending{background:var(--grey-100);color:var(--ink-600)}
+.b-demo{background:var(--gold-400);color:var(--ink-900)}
+.alert{display:flex;gap:12px;border-radius:12px;padding:16px;margin:0 0 12px}
+.alert b{display:block}
+.a-info{background:var(--grey-100);color:var(--ink-900)}
+.a-success{background:var(--green-50);color:var(--green-700)}
+.a-warning{background:var(--amber-50);color:var(--amber-800)}
+.a-error{background:var(--red-50);color:var(--red-700)}
+.a-info p,.a-success p,.a-warning p,.a-error p{margin:2px 0 0;color:var(--ink-900)}
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--grey-300)}
+.tabs a{padding:12px 0;color:var(--ink-600);text-decoration:none;font-weight:500;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs a[aria-current]{color:var(--green-700);font-weight:600;border-color:var(--green-700)}
+.phone{width:360px;max-width:100%;border:1px solid var(--grey-300);border-radius:16px;overflow:hidden;background:var(--grey-100);box-shadow:var(--shadow-card)}
+.phone .bar{background:#fff;padding:16px;border-bottom:1px solid var(--grey-300)}
+.phone .bar small{color:var(--ink-600);display:block;font-size:.875rem}
+.phone .bar strong{font-size:1.5rem;line-height:2rem}
+.phone .body{padding:16px;display:flex;flex-direction:column;gap:16px}
+.tabbar{display:flex;background:#fff;border-top:1px solid var(--grey-300)}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;min-height:56px;color:var(--ink-600);text-decoration:none;font-size:.75rem;line-height:1rem;font-weight:500;position:relative}
+.tabbar a[aria-current]{color:var(--green-700);font-weight:700}
+.tabbar a[aria-current]::before{content:"";position:absolute;top:0;left:25%;right:25%;height:3px;border-radius:0 0 3px 3px;background:var(--green-700)}
+.stat{font-size:1.875rem;line-height:2.25rem;font-weight:700}
+.list-row{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--grey-300);padding:8px 0}
+.list-row:first-child{border-top:0}
+.list-row .grow{flex:1}
+.list-row small{display:block;color:var(--ink-600);font-size:.875rem;line-height:1.25rem}
+.skel{background:var(--grey-100);border-radius:8px;height:16px;position:relative;overflow:hidden}
+@media (prefers-reduced-motion:no-preference){.skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);animation:sh 1.4s infinite}}
+@keyframes sh{to{transform:translateX(100%)}}
+.empty{text-align:center;padding:32px 16px;color:var(--ink-600)}
+.empty .icon{width:40px;height:40px;color:var(--ink-500);margin-bottom:8px}
+.empty b{display:block;color:var(--ink-900);font-size:1.125rem;line-height:1.75rem}
+.dialog{max-width:400px;background:#fff;border-radius:12px;box-shadow:var(--shadow-dialog);padding:24px}
+.dialog h4{margin:0 0 8px;font-size:1.25rem;line-height:1.75rem}
+.dialog p{margin:0 0 24px;color:var(--ink-600)}
+.dialog .row{justify-content:flex-end}
+.offline{background:var(--amber-50);color:var(--ink-900);display:flex;gap:8px;align-items:center;padding:8px 16px;font-weight:500}
+.typescale div{display:flex;gap:16px;align-items:baseline;border-bottom:1px solid var(--grey-300);padding:12px 0;flex-wrap:wrap}
+.typescale code{flex:none;width:200px}
+.space{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.space div{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:.875rem;color:var(--ink-600)}
+.space span{display:block;background:var(--green-700);border-radius:2px}
+.two{display:grid;gap:24px;grid-template-columns:1fr}
+@media (min-width:900px){.two{grid-template-columns:1fr 1fr}}
+footer{max-width:1040px;margin:0 auto;padding:0 16px 48px;color:var(--ink-600);font-size:.875rem}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-wifioff" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-bus" viewBox="0 0 24 24"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></symbol>
+</svg>
+
+<div class="demo" role="status">Demo data - not real</div>
+<header class="top"><div class="wrap">
+  <h1>ScholarHelm <span>JA</span> design guide</h1>
+  <p>Colours, type, spacing and components for the rebuilt app. Stage 2 draft for approval.</p>
+</div></header>
+<div class="stripe" aria-hidden="true"></div>
+
+<main>
+  <h2>1. Colours</h2>
+  <p class="lead">Jamaican green, gold and black, kept from the current brand. The deeper Helm green carries text and buttons; flag green and gold are accents only. Contrast is measured against white unless stated.</p>
+  <div class="grid">
+    <div class="sw"><div class="chip" style="background:#006B2C;color:#fff">Helm green</div><div class="meta"><b>#006B2C</b>Buttons, links, selected tab<br>6.69:1 with white</div></div>
+    <div class="sw"><div class="chip" style="background:#00561F;color:#fff">Pressed green</div><div class="meta"><b>#00561F</b>Hover and pressed<br>8.93:1 with white</div></div>
+    <div class="sw"><div class="chip" style="background:#0B3D1E;color:#fff">Deep green</div><div class="meta"><b>#0B3D1E</b>Sign-in top bar, report header<br>12.35:1 with white</div></div>
+    <div class="sw"><div class="chip" style="background:#009B3A;color:#fff">Flag green</div><div class="meta"><b>#009B3A</b>Decoration only: stripe, map line<br>3.65:1, never text</div></div>
+    <div class="sw"><div class="chip" style="background:#FED100;color:#111827">Flag gold</div><div class="meta"><b>#FED100</b>Demo badge, accents behind dark text<br>12.11:1 with ink</div></div>
+    <div class="sw"><div class="chip" style="background:#7A5C00;color:#fff">Gold ink</div><div class="meta"><b>#7A5C00</b>Gold text on white, if needed<br>6.25:1</div></div>
+    <div class="sw"><div class="chip" style="background:#111827;color:#fff">Ink</div><div class="meta"><b>#111827</b>Main text<br>17.74:1</div></div>
+    <div class="sw"><div class="chip" style="background:#4B5563;color:#fff">Ink 600</div><div class="meta"><b>#4B5563</b>Secondary text<br>7.56:1</div></div>
+    <div class="sw"><div class="chip" style="background:#6B7280;color:#fff">Ink 500</div><div class="meta"><b>#6B7280</b>Input borders<br>4.83:1</div></div>
+    <div class="sw"><div class="chip" style="background:#D1D5DB;color:#111827">Grey 300</div><div class="meta"><b>#D1D5DB</b>Decorative hairlines only</div></div>
+    <div class="sw"><div class="chip" style="background:#F3F4F6;color:#111827">Grey 100</div><div class="meta"><b>#F3F4F6</b>Page background</div></div>
+    <div class="sw"><div class="chip" style="background:#B91C1C;color:#fff">Danger</div><div class="meta"><b>#B91C1C</b>Errors, Absent, SOS<br>6.47:1; on #FDECEC 5.66:1</div></div>
+    <div class="sw"><div class="chip" style="background:#92400E;color:#fff">Warning</div><div class="meta"><b>#92400E</b>Warnings, Late<br>7.09:1; on #FFF4E5 6.52:1</div></div>
+    <div class="sw"><div class="chip" style="background:#E7F3EC;color:#006B2C">Green 50</div><div class="meta"><b>#E7F3EC</b>Success, Present<br>Helm green on it 5.87:1</div></div>
+    <div class="sw"><div class="chip" style="background:#FEF9E6;color:#111827">Gold 50</div><div class="meta"><b>#FEF9E6</b>Soft highlight</div></div>
+    <div class="sw"><div class="chip" style="background:#FFFFFF;color:#111827">White</div><div class="meta"><b>#FFFFFF</b>Cards, inputs, dialogs</div></div>
+  </div>
+
+  <h2>2. Type</h2>
+  <p class="lead">One family: Inter. Body text is never smaller than 16 px. "Large text" scales everything by 125%.</p>
+  <div class="card typescale">
+    <div><code>display 30/36 700</code><span style="font-size:1.875rem;line-height:2.25rem;font-weight:700">94% present today</span></div>
+    <div><code>title 24/32 700</code><span style="font-size:1.5rem;line-height:2rem;font-weight:700">Homework due this week</span></div>
+    <div><code>driver 22/28 700</code><span style="font-size:1.375rem;line-height:1.75rem;font-weight:700">Start route</span></div>
+    <div><code>title-sm 20/28 600</code><span style="font-size:1.25rem;line-height:1.75rem;font-weight:600">Grade 7A register</span></div>
+    <div><code>lead 18/28 400</code><span style="font-size:1.125rem;line-height:1.75rem">New homework from your teachers will show here.</span></div>
+    <div><code>body 16/24 400</code><span>Tap only the students who are absent or late.</span></div>
+    <div><code>body-strong 16/24 600</code><span style="font-weight:600">Parent or guardian phone</span></div>
+    <div><code>caption 14/20 500</code><span style="font-size:.875rem;line-height:1.25rem;font-weight:500;color:var(--ink-600)">Updated 7:42 am</span></div>
+  </div>
+
+  <h2>3. Spacing and shape</h2>
+  <p class="lead">8-point steps. Radius 8 px for controls, 12 px for cards and dialogs, pill for badges. One card shadow, one dialog shadow.</p>
+  <div class="card">
+    <div class="space">
+      <div><span style="width:4px;height:4px"></span>4</div>
+      <div><span style="width:8px;height:8px"></span>8</div>
+      <div><span style="width:16px;height:16px"></span>16</div>
+      <div><span style="width:24px;height:24px"></span>24</div>
+      <div><span style="width:32px;height:32px"></span>32</div>
+      <div><span style="width:48px;height:48px"></span>48</div>
+      <div><span style="width:64px;height:64px"></span>64</div>
+    </div>
+  </div>
+
+  <h2>4. Buttons</h2>
+  <div class="card">
+    <div class="row">
+      <button class="btn btn-primary" type="button"><svg class="icon"><use href="#i-check"/></svg>Save register</button>
+      <button class="btn btn-secondary" type="button"><svg class="icon"><use href="#i-plus"/></svg>Add homework</button>
+      <button class="btn btn-danger" type="button">Send emergency alert</button>
+      <button class="btn btn-ghost" type="button">Not now</button>
+      <button class="btn" type="button" disabled>Send (school hours only)</button>
+    </div>
+    <p style="color:var(--ink-600);margin:16px 0 0">Every button is at least 48 px high. Press Tab to see the focus ring.</p>
+    <h3>Driver app (72 px)</h3>
+    <div style="display:grid;gap:16px;max-width:360px">
+      <button class="btn btn-primary btn-driver" type="button"><svg class="icon lg"><use href="#i-bus"/></svg>Start route</button>
+      <button class="btn btn-danger btn-driver" type="button"><svg class="icon lg"><use href="#i-alert"/></svg>SOS - alert school</button>
+    </div>
+  </div>
+
+  <h2>5. Inputs</h2>
+  <div class="card two">
+    <div class="field">
+      <label for="f1">Parent or guardian phone</label>
+      <input id="f1" inputmode="tel" value="876 555 0101">
+      <span class="help">We use this only for school alerts.</span>
+    </div>
+    <div class="field error">
+      <label for="f2">Student number</label>
+      <input id="f2" value="DHS 1" aria-invalid="true" aria-describedby="f2e">
+      <span class="err" id="f2e"><svg class="icon"><use href="#i-alert"/></svg>Enter the number on the student's ID card, like DHS-0001.</span>
+    </div>
+  </div>
+
+  <h2>6. Status badges</h2>
+  <p class="lead">Always an icon and a word, never colour alone.</p>
+  <div class="card row">
+    <span class="badge b-present"><svg class="icon"><use href="#i-check"/></svg>Present</span>
+    <span class="badge b-absent"><svg class="icon"><use href="#i-x"/></svg>Absent</span>
+    <span class="badge b-late"><svg class="icon"><use href="#i-clock"/></svg>Late</span>
+    <span class="badge b-pending"><svg class="icon"><use href="#i-clock"/></svg>Pending</span>
+    <span class="badge b-demo">DEMO</span>
+  </div>
+
+  <h2>7. Alerts</h2>
+  <div class="card">
+    <div class="alert a-info"><svg class="icon"><use href="#i-info"/></svg><div><b>School closes at 12 noon on Friday</b><p>Buses leave at 12:15 pm.</p></div></div>
+    <div class="alert a-success"><svg class="icon"><use href="#i-check"/></svg><div><b>Register saved</b><p>28 present, 2 absent, 1 late.</p></div></div>
+    <div class="alert a-warning"><svg class="icon"><use href="#i-alert"/></svg><div><b>Bus 2 is running 15 minutes late</b><p>Traffic on Washington Boulevard.</p></div></div>
+    <div class="alert a-error"><svg class="icon"><use href="#i-alert"/></svg><div><b>Couldn't send your message</b><p>Messages open again at 7:30 am. Your text is saved.</p></div></div>
+  </div>
+
+  <h2>8. Tabs, dialog, empty, error and loading states</h2>
+  <div class="two">
+    <div class="card">
+      <nav class="tabs" aria-label="Example tabs"><a href="#" aria-current="page">This week</a><a href="#">Next week</a><a href="#">Done</a></nav>
+      <div class="empty"><svg class="icon"><use href="#i-inbox"/></svg><b>No homework due</b>New homework from your teachers will show here.</div>
+    </div>
+    <div class="card">
+      <div class="dialog" role="dialog" aria-labelledby="dlg-t" style="box-shadow:none;padding:0">
+        <h4 id="dlg-t">Delete homework "Fractions sheet"?</h4>
+        <p>Students will no longer see it. You can restore it for 30 days.</p>
+        <div class="row"><button class="btn btn-secondary" type="button">Cancel</button><button class="btn btn-danger" type="button">Delete</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="offline" style="border-radius:8px"><svg class="icon"><use href="#i-wifioff"/></svg>Offline - 3 changes will send when you're back online</div>
+      <div class="empty"><svg class="icon"><use href="#i-alert"/></svg><b>Couldn't load attendance</b>Showing what was saved at 7:42 am.<br><br><button class="btn btn-secondary" type="button">Try again</button></div>
+    </div>
+    <div class="card" aria-busy="true" aria-label="Loading">
+      <div class="skel" style="width:40%;height:24px;margin-bottom:16px"></div>
+      <div class="skel" style="margin-bottom:12px"></div>
+      <div class="skel" style="width:85%;margin-bottom:12px"></div>
+      <div class="skel" style="width:70%;margin-bottom:24px"></div>
+      <div class="skel" style="height:48px"></div>
+      <p style="color:var(--ink-600);margin:16px 0 0;font-size:.875rem">Skeleton loader: shaped like the content. No spinner-only screens.</p>
+    </div>
+  </div>
+
+  <h2>9. A home screen (parent, phone)</h2>
+  <p class="lead">Today first, five tabs at most, current tab shown by colour, weight and an indicator bar.</p>
+  <div class="phone">
+    <div class="demo" style="font-size:.875rem">Demo data - not real</div>
+    <div class="bar"><small>Mon 7 Dec</small><strong>Today</strong></div>
+    <div class="body">
+      <div class="card">
+        <div class="list-row"><div class="grow"><b>Shanice Brown</b><small>Grade 7A · arrived 7:51 am</small></div><span class="badge b-present"><svg class="icon"><use href="#i-check"/></svg>Present</span></div>
+        <div class="list-row"><div class="grow"><b>Jordan Brown</b><small>Grade 4B · 9 minutes late</small></div><span class="badge b-late"><svg class="icon"><use href="#i-clock"/></svg>Late</span></div>
+      </div>
+      <div class="card">
+        <div class="row" style="gap:12px"><svg class="icon lg" style="color:var(--green-700)"><use href="#i-bus"/></svg><div class="grow" style="flex:1"><b>Bus 2 - afternoon</b><small style="display:block;color:var(--ink-600)">Next stop: Portmore Mall</small></div><div style="text-align:right"><div class="stat">3:42</div><small style="color:var(--ink-600)">pm, about</small></div></div>
+      </div>
+    </div>
+    <nav class="tabbar" aria-label="Main">
+      <a href="#" aria-current="page"><svg class="icon lg"><use href="#i-house"/></svg>Today</a>
+      <a href="#"><svg class="icon lg"><use href="#i-calendar"/></svg>Attendance</a>
+      <a href="#"><svg class="icon lg"><use href="#i-bus"/></svg>Bus</a>
+      <a href="#"><svg class="icon lg"><use href="#i-bell"/></svg>Messages</a>
+      <a href="#"><svg class="icon lg"><use href="#i-user"/></svg>More</a>
+    </nav>
+  </div>
+</main>
+<footer>ScholarHelm JA · Powered by Steven Scale Solutions · Stage 2 design guide, 7 December 2026. All names are invented demo data. Icons: Lucide (ISC licence). Font: Inter (SIL Open Font Licence).</footer>
+</body>
+</html>
