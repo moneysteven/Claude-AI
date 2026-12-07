@@ -37,7 +37,7 @@ test.describe('sign in and Today, per role', () => {
     await signInWithEmail(page, 'demo.teacher@example.com');
     await getThrough(page);
     await expect(page.getByRole('heading', { name: 'Form class 7A' })).toBeVisible();
-    await expect(page.getByRole('link', { name: /take the register/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /(take|change) the register/i })).toBeVisible();
   });
 
   test('admin needs the authenticator code, then sees the school', async ({ page }) => {

@@ -1,0 +1,75 @@
+// Absence notes waiting for a teacher or the school office to review.
+import { useCallback, useEffect, useState } from 'react';
+import { FileText } from 'lucide-react';
+import { Alert, Button, Card, EmptyState, ErrorState, Skeleton } from '../../design';
+import { formatDay } from '../../lib/format';
+import { friendlyError, supabase } from '../../lib/supabase';
+import { displayName, pupilsById, type AbsenceNote, type Pupil } from './data';
+
+export function AbsenceNotesReview() {
+  const [notes, setNotes] = useState<AbsenceNote[] | null>(null);
+  const [pupils, setPupils] = useState<Map<string, Pupil>>(new Map());
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    const { data, error: e } = await supabase
+      .from('absence_notes')
+      .select('id, student_id, from_date, to_date, reason, status, review_comment, created_at')
+      .eq('status', 'pending')
+      .is('deleted_at', null)
+      .order('created_at');
+    if (e) return setError(friendlyError(e));
+    const list = (data as AbsenceNote[]) ?? [];
+    try {
+      setPupils(await pupilsById(list.map((n) => n.student_id)));
+    } catch (err) {
+      return setError(friendlyError(err));
+    }
+    setNotes(list);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function review(id: string, approve: boolean) {
+    setBusy(id);
+    setActionError(null);
+    const { error: e } = await supabase.rpc('review_absence_note', { p_note_id: id, p_approve: approve, p_comment: null });
+    setBusy(null);
+    if (e) setActionError(friendlyError(e));
+    else void load();
+  }
+
+  return (
+    <Card title="Absence notes to review">
+      {error ? <ErrorState message={error} onRetry={load} /> : !notes ? <Skeleton lines={2} /> : notes.length === 0 ? (
+        <EmptyState icon={FileText} title="Nothing to review" />
+      ) : (
+        <ul className="divide-y divide-line">
+          {actionError && <li className="pb-3"><Alert tone="error" title="Not saved">{actionError}</Alert></li>}
+          {notes.map((n) => {
+            const p = pupils.get(n.student_id);
+            return (
+              <li key={n.id} className="space-y-2 py-3">
+                <p className="font-semibold">{p ? displayName(p) : 'Pupil'}</p>
+                <p className="text-ink-600">
+                  {n.from_date === n.to_date ? formatDay(n.from_date) : `${formatDay(n.from_date)} to ${formatDay(n.to_date)}`}
+                </p>
+                <p>{n.reason}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button busy={busy === n.id} onClick={() => review(n.id, true)}>Approve</Button>
+                  <Button variant="secondary" disabled={busy === n.id} onClick={() => review(n.id, false)}>Do not approve</Button>
+                </div>
+                <p className="text-caption text-ink-600">Approving changes any "absent" marks in these days to "excused".</p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}

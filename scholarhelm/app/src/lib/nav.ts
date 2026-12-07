@@ -56,7 +56,9 @@ export const NAV: Record<Role, NavItem[]> = {
 /** Every route a role may open (tabs plus pages reached from them). */
 export function allowedPaths(role: Role): string[] {
   const common = ['/today', '/more', '/me', '/settings', '/settings/devices', '/settings/security', '/help', '/about', '/privacy', '/notifications'];
-  return [...new Set([...common, ...NAV[role].map((n) => n.to)])];
+  // Pages a role reaches from inside another page, not from a tab.
+  const extra: Partial<Record<Role, string[]>> = { school_admin: ['/register'] };
+  return [...new Set([...common, ...NAV[role].map((n) => n.to), ...(extra[role] ?? [])])];
 }
 
 /** Is this path the tab itself or a page under it? */

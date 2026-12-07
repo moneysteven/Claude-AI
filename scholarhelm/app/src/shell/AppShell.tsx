@@ -11,6 +11,7 @@ import { supabase } from '../lib/supabase';
 import { DemoBanner } from './DemoBanner';
 import { IdleWatcher } from './IdleWatcher';
 import { OfflineStrip } from './OfflineStrip';
+import { ErrorBoundary } from './ErrorBoundary';
 
 function useUnreadCount(userId: string | undefined, pathname: string): number {
   const [n, setN] = useState(0);
@@ -105,7 +106,9 @@ export function AppShell() {
         </nav>
 
         <main id="main" className="min-w-0 flex-1 px-4 py-6 lg:px-8">
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
 

@@ -16,7 +16,7 @@ export interface Child {
   last_name: string;
   class: string | null;
   school: string;
-  attendance_today: Mark | null;
+  attendance_today: { status: Mark; minutes_late: number | null } | null;
   attendance_rate: number | null;
   alert_percent: number | null;
   consent_given: boolean;
@@ -54,7 +54,10 @@ function ChildCard({ child, fallbackAlert }: { child: Child; fallbackAlert: numb
           <dt className="text-caption text-ink-600">Today</dt>
           <dd className="mt-1">
             {child.attendance_today ? (
-              <Badge kind={child.attendance_today as BadgeKind}>{MARK_TEXT[child.attendance_today]}</Badge>
+              <Badge kind={child.attendance_today.status as BadgeKind}>
+                {MARK_TEXT[child.attendance_today.status]}
+                {child.attendance_today.minutes_late ? `, ${child.attendance_today.minutes_late} min` : ''}
+              </Badge>
             ) : (
               <span className="text-ink-600">Register not taken yet</span>
             )}

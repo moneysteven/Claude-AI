@@ -24,6 +24,9 @@ const Help = lazy(() => import('./screens/account/Help'));
 const About = lazy(() => import('./screens/account/About'));
 const Notifications = lazy(() => import('./screens/account/Notifications'));
 const SwitchRole = lazy(() => import('./screens/account/SwitchRole'));
+const AttendancePage = lazy(() => import('./screens/attendance/AttendancePage'));
+const RegisterHome = lazy(() => import('./screens/attendance/Register').then((m) => ({ default: m.RegisterHome })));
+const TakeRegister = lazy(() => import('./screens/attendance/Register').then((m) => ({ default: m.TakeRegister })));
 const MinistryAttendance = lazy(() => import('./screens/home/MinistryAttendance'));
 const MinistrySchools = lazy(() => import('./screens/home/MinistrySchools'));
 
@@ -40,10 +43,8 @@ const later: { path: string; title: string; stage: string }[] = [
   { path: '/timetable', title: 'Timetable', stage: 'timetable' },
   { path: '/homework', title: 'Homework', stage: 'homework' },
   { path: '/notices', title: 'Notices', stage: 'notices' },
-  { path: '/attendance', title: 'Attendance', stage: 'attendance' },
   { path: '/bus', title: 'Bus', stage: 'bus' },
   { path: '/messages', title: 'Messages', stage: 'messaging' },
-  { path: '/register', title: 'Register', stage: 'attendance' },
   { path: '/classes', title: 'Classes', stage: 'grades' },
   { path: '/people', title: 'People', stage: 'people' },
   { path: '/alerts', title: 'Alerts', stage: 'alerts' },
@@ -81,6 +82,9 @@ export function App() {
         <Route path="/about" element={wrap('/about', <About />)} />
         <Route path="/notifications" element={wrap('/notifications', <Notifications />)} />
         <Route path="/switch-role" element={<Suspense fallback={<Skeleton />}><SwitchRole /></Suspense>} />
+        <Route path="/attendance" element={wrap('/attendance', <AttendancePage />)} />
+        <Route path="/register" element={wrap('/register', <RegisterHome />)} />
+        <Route path="/register/:classId" element={wrap('/register', <TakeRegister />)} />
         <Route path="/ministry/attendance" element={wrap('/ministry/attendance', <MinistryAttendance />)} />
         <Route path="/ministry/schools" element={wrap('/ministry/schools', <MinistrySchools />)} />
         {later.map((l) => (

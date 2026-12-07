@@ -1,0 +1,153 @@
+// Parent: attendance for each child, the days missed, and absence notes.
+import { useCallback, useEffect, useState } from 'react';
+import { CalendarCheck, Send } from 'lucide-react';
+import { Alert, Badge, Button, Card, EmptyState, ErrorState, Loadable, PageHeader, Skeleton, Stat, TextField } from '../../design';
+import { formatDay, formatPercent, todayJm } from '../../lib/format';
+import { friendlyError, supabase } from '../../lib/supabase';
+import { useRpc } from '../../lib/useRpc';
+import type { Child } from '../home/FamilyHome';
+import { daysBefore, MARK_LABEL, type AbsenceNote, type Mark } from './data';
+
+interface Summary { sessions: number; present: number; late: number; absent: number; excused: number; attendance_percent: number | null; alert_percent: number | null; at_risk: boolean | null }
+interface DayMark { status: Mark; register_date: string }
+
+const WINDOW_DAYS = 60;
+
+function NoteForm({ child, onSent }: { child: Child; onSent: () => void }) {
+  const today = todayJm();
+  const [from, setFrom] = useState(today);
+  const [to, setTo] = useState(today);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const { error: err } = await supabase.rpc('submit_absence_note', { p_student_id: child.id, p_from: from, p_to: to, p_reason: reason, p_photo_path: null });
+    setBusy(false);
+    if (err) return setError(friendlyError(err));
+    setSent(true);
+    setReason('');
+    onSent();
+  }
+
+  if (sent) {
+    return (
+      <Alert tone="success" title="Note sent" action={<Button variant="ghost" onClick={() => setSent(false)}>Send another</Button>}>
+        {child.first_name}'s teacher will review it.
+      </Alert>
+    );
+  }
+  return (
+    <form onSubmit={send} className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label="First day away" type="date" required value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
+        <TextField label="Last day away" type="date" required value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+      </div>
+      <div>
+        <label htmlFor={`reason-${child.id}`} className="mb-1 block font-semibold">Reason</label>
+        <textarea id={`reason-${child.id}`} required minLength={3} maxLength={1000} rows={3} value={reason}
+          onChange={(e) => setReason(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3"
+          aria-describedby={`reason-help-${child.id}`} />
+        <p id={`reason-help-${child.id}`} className="mt-1 text-caption text-ink-600">A few words are enough, for example "Fever, saw the doctor".</p>
+      </div>
+      {/* Photo of a doctor's note: [Owner to decide: allow photos? Uses free Supabase Storage, 1 GB limit] */}
+      {error && <Alert tone="error" title="Not sent">{error}</Alert>}
+      <Button type="submit" icon={Send} busy={busy}>Send absence note</Button>
+    </form>
+  );
+}
+
+function ChildAttendance({ child }: { child: Child }) {
+  const today = todayJm();
+  const from = daysBefore(today, WINDOW_DAYS);
+  const summary = useRpc<Summary>('attendance_summary', { p_student_id: child.id, p_from: from, p_to: today });
+  const [days, setDays] = useState<DayMark[] | null>(null);
+  const [notes, setNotes] = useState<AbsenceNote[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    const [m, n] = await Promise.all([
+      supabase.from('attendance_marks').select('status, attendance_registers!inner(register_date)')
+        .eq('student_id', child.id).neq('status', 'present')
+        .gte('attendance_registers.register_date', from)
+        .order('register_date', { referencedTable: 'attendance_registers', ascending: false }),
+      supabase.from('absence_notes').select('id, student_id, from_date, to_date, reason, status, review_comment, created_at')
+        .eq('student_id', child.id).is('deleted_at', null).order('created_at', { ascending: false }).limit(10),
+    ]);
+    if (m.error || n.error) return setError(friendlyError(m.error ?? n.error));
+    const rows = ((m.data ?? []) as unknown as { status: Mark; attendance_registers: { register_date: string } }[])
+      .map((r) => ({ status: r.status, register_date: r.attendance_registers.register_date }))
+      .sort((a, b) => b.register_date.localeCompare(a.register_date));
+    setDays(rows);
+    setNotes((n.data as AbsenceNote[]) ?? []);
+  }, [child.id, from]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <section aria-labelledby={`h-${child.id}`} className="space-y-4">
+      <h2 id={`h-${child.id}`} className="text-title-sm font-semibold">{child.first_name} {child.last_name}{child.class ? ` · ${child.class}` : ''}</h2>
+      <Loadable state={summary} lines={1}>
+        {(s) => (
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <Stat label={`Last ${WINDOW_DAYS} days`} value={formatPercent(s.attendance_percent)} tone={s.at_risk ? 'danger' : 'ok'}
+              detail={s.alert_percent != null ? `School target ${formatPercent(s.alert_percent)}` : undefined} />
+            <Stat label="Absent" value={s.absent} tone={s.absent ? 'warn' : undefined} />
+            <Stat label="Late" value={s.late} />
+            <Stat label="Excused" value={s.excused} />
+          </div>
+        )}
+      </Loadable>
+      <Card title="Days missed or late">
+        {error ? <ErrorState message={error} onRetry={load} /> : !days ? <Skeleton lines={2} /> : days.length === 0 ? (
+          <EmptyState icon={CalendarCheck} title="Here every day">No absences or late arrivals in the last {WINDOW_DAYS} days.</EmptyState>
+        ) : (
+          <ul className="divide-y divide-line">
+            {days.map((d) => (
+              <li key={`${d.register_date}-${d.status}`} className="flex items-center justify-between py-3">
+                <span>{formatDay(d.register_date)}</span>
+                <Badge kind={d.status === 'excused' ? 'excused' : d.status === 'late' ? 'late' : 'absent'}>{MARK_LABEL[d.status]}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card title="Send an absence note">
+        <NoteForm child={child} onSent={load} />
+        {notes.length > 0 && (
+          <ul className="mt-4 divide-y divide-line border-t border-line" aria-label="Notes you sent">
+            {notes.map((n) => (
+              <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <span>{n.from_date === n.to_date ? formatDay(n.from_date) : `${formatDay(n.from_date)} to ${formatDay(n.to_date)}`}: {n.reason}</span>
+                <Badge kind={n.status === 'approved' ? 'approved' : n.status === 'rejected' ? 'absent' : 'pending'}>
+                  {n.status === 'approved' ? 'Approved' : n.status === 'rejected' ? 'Not approved' : 'Waiting'}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </section>
+  );
+}
+
+export function FamilyAttendance() {
+  const family = useRpc<{ children: Child[] }>('home_family');
+  return (
+    <>
+      <PageHeader title="Attendance" />
+      <Loadable state={family}>
+        {(d) => d.children.length === 0 ? <EmptyState icon={CalendarCheck} title="No children linked yet" /> : (
+          <div className="space-y-8">{d.children.map((c) => <ChildAttendance key={c.id} child={c} />)}</div>
+        )}
+      </Loadable>
+    </>
+  );
+}
