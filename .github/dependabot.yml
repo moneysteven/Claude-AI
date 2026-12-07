@@ -1,0 +1,23 @@
+# Free GitHub Dependabot: weekly checks for safer versions of the app's
+# packages and of the GitHub Actions used by CI. Security fixes arrive as
+# pull requests; nothing is merged automatically.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /scholarhelm/app
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Jamaica
+    open-pull-requests-limit: 5
+    groups:
+      dev-tools:
+        dependency-type: development
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Jamaica
+    open-pull-requests-limit: 3

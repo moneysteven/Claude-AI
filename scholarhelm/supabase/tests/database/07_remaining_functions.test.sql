@@ -96,7 +96,7 @@ select throws_ok($$select public.review_incident((select id from inc), 'open', f
 -- ---------------------------------------------------------------
 -- Bus: stops, delays and SOS resolution
 -- ---------------------------------------------------------------
-:login('driver_a', 'aal1');
+:login('driver_a');
 create temp table trip on commit drop as select public.start_trip(tests.uid('route_a1')) as id;
 select is(public.start_trip(tests.uid('route_a1')), (select id from trip), 'bus: starting the same trip twice returns the same trip');
 select is(public.mark_stop_reached((select id from trip), tests.uid('stop_a1_1'), now(), tests.uid('stop-tap-1')), true, 'bus: a stop is marked');
@@ -113,13 +113,13 @@ select is((select count(*)::int from public.notifications where kind = 'bus_dela
           'bus: parents of riders are told about the delay');
 select is((select count(*)::int from public.notifications where kind = 'bus_delay' and user_id = tests.uid('parent_a2')), 0,
           'bus: parents on other routes are not');
-:login('driver_a2', 'aal1');
+:login('driver_a2');
 select throws_ok($$select public.report_delay((select id from trip), 10, 'Not my bus')$$, 'PT403', 'not_allowed',
                  'bus: another driver cannot report a delay on this trip');
 
-:login('driver_a', 'aal1');
+:login('driver_a');
 create temp table sos on commit drop as select public.raise_sos((select id from trip), 17.97, -76.87, 'Engine trouble', gen_random_uuid()) as id;
-:login('driver_a', 'aal1');
+:login('driver_a');
 select throws_ok($$select public.resolve_sos((select id from sos), false, 'All fine')$$, 'PT403', 'not_allowed', 'SOS: the driver cannot close it');
 :login('teacher_a1');
 select throws_ok($$select public.resolve_sos((select id from sos), true)$$, 'PT403', 'not_allowed', 'SOS: a teacher cannot close it');

@@ -146,6 +146,62 @@ try {
   check(so.status === 204, 'sign-out works', `got ${so.status}`);
   r = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: refresh } });
   check(r.status >= 400, 'after sign-out: the old refresh token is refused', `got ${r.status}`);
+
+  // Our own rate limit, run by the API before every change (owner decision: free plan).
+  r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
+  const t4 = r.json.access_token;
+  let limited = 0;
+  // The limit counts per clock minute: start early in a minute so all calls land in one.
+  if (new Date().getSeconds() > 40) await new Promise((ok) => setTimeout(ok, (61 - new Date().getSeconds()) * 1000));
+  for (let i = 0; i < 125; i++) {
+    const x = await call('/rest/v1/rpc/mark_notifications_read', { method: 'POST', token: t4, body: {} });
+    if (x.status === 429) limited++;
+  }
+  check(limited >= 1 && limited <= 5, 'rate limit: more than 120 changes a minute are refused (429)', `${limited} refused of 125`);
+  r = await call('/rest/v1/rpc/my_context', { method: 'POST', token: t4, body: {} });
+  check(r.status === 200, 'rate limit: reading is not counted', `got ${r.status}`);
+
+  // Demo accounts (only when the demo school is loaded): teachers need the code; drivers once per phone.
+  const DEMO_PW = 'Demo-only-2027';
+  const DEMO_KEY = 'JBSWY3DPEHPK3PXP'; // DEMO only, seeded for the fake staff accounts
+  r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.teacher@example.com', password: DEMO_PW } });
+  if (r.status !== 200) {
+    console.log('# demo school not loaded: skipping the teacher and driver tests');
+  } else {
+    const tt = r.json.access_token;
+    r = await call('/rest/v1/attendance_marks?select=id&limit=5', { token: tt });
+    check(r.status === 200 && r.json.length === 0, 'teacher with password only: reads no pupil records', JSON.stringify(r.json).slice(0, 80));
+    const verify = async (token) => {
+      const f = await call('/auth/v1/factors', { token });
+      const fid = (f.json?.totp ?? f.json?.all ?? []).find?.((x) => x.status === 'verified')?.id
+        ?? (await call('/auth/v1/user', { token })).json?.factors?.find((x) => x.status === 'verified')?.id;
+      const ch = await call(`/auth/v1/factors/${fid}/challenge`, { method: 'POST', token, body: {} });
+      return call(`/auth/v1/factors/${fid}/verify`, { method: 'POST', token, body: { challenge_id: ch.json?.id, code: totp(DEMO_KEY) } });
+    };
+    r = await verify(tt);
+    const tt2 = r.json?.access_token;
+    r = await call('/rest/v1/attendance_marks?select=id&limit=5', { token: tt2 });
+    check(r.status === 200 && r.json.length > 0, 'teacher with the code: reads their pupils\' records', `got ${r.status}`);
+
+    r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.driver@example.com', password: DEMO_PW } });
+    const d1 = r.json.access_token;
+    const school = (await call('/rest/v1/rpc/my_context', { method: 'POST', token: d1, body: {} })).json.memberships[0].school.id;
+    r = await call('/rest/v1/rpc/home_driver', { method: 'POST', token: d1, body: { p_school: school } });
+    check(r.status === 200 && r.json.routes.length === 0, 'driver with password only, new phone: no route', JSON.stringify(r.json).slice(0, 80));
+    r = await verify(d1);
+    const d2 = r.json.access_token;
+    r = await call('/rest/v1/rpc/remember_this_phone', { method: 'POST', token: d2, body: { p_label: 'API test phone (DEMO)' } });
+    const phone = r.json?.token;
+    check(r.status === 200 && /^[0-9a-f]{64}$/.test(phone ?? ''), 'driver: the phone is remembered after the code', `got ${r.status}`);
+    // A later sign-in on the same phone: password only, then the phone's secret.
+    r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.driver@example.com', password: DEMO_PW } });
+    const d3 = r.json.access_token;
+    r = await call('/rest/v1/rpc/use_remembered_phone', { method: 'POST', token: d3, body: { p_token: phone } });
+    check(r.status === 200 && r.json === true, 'driver: a later sign-in on the remembered phone needs no code', `got ${r.status} ${JSON.stringify(r.json)}`);
+    r = await call('/rest/v1/rpc/home_driver', { method: 'POST', token: d3, body: { p_school: school } });
+    check(r.status === 200 && r.json.routes.length > 0, 'driver: and sees the route', JSON.stringify(r.json).slice(0, 80));
+    await call('/rest/v1/rpc/forget_my_phones', { method: 'POST', token: d3, body: {} });
+  }
 } catch (e) {
   failed++; console.log(`not ok - script error: ${e.stack}`);
 } finally {

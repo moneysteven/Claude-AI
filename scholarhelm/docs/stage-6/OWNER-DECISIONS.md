@@ -78,7 +78,9 @@ Tested in the database (12 tests) and in the browser:
   - the teacher taps "Open photo" to see it.
   - Tested in the browser by switching it on for the demo school, then off again.
 
-**How you switch photos on for one school, after the attorney's review**
+**Replaced by round 2:** photos are now switched on by the school admin in School settings, after the attorney's sign-off is recorded. See `OWNER-ANSWERS.md`, section 9. The old steps below no longer work on their own.
+
+**(Old) How you switch photos on for one school, after the attorney's review**
 1. Open your project at supabase.com.
 2. In the left menu, click **SQL Editor**, then **New query**.
 3. Paste this line. Replace the name with the school's exact name:
@@ -124,6 +126,8 @@ Tested in the database (12 tests) and in the browser:
 - The void dialog now tells the admin this.
 
 ## Still open: answer these together
+
+**All 14 were answered on 7 December 2026. See `OWNER-ANSWERS.md` for what was built.**
 
 1. **Authenticator code for teachers and drivers:** required, or offered with "Not now" (as now)?
 2. **Inactivity sign-out times:** admin 15 minutes, teachers and drivers 30 minutes, families 7 days (GUESS). Keep or change?

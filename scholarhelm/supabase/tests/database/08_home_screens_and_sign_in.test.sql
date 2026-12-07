@@ -102,7 +102,7 @@ select is((public.home_admin(tests.uid('school_a')) ->> 'absence_notes_waiting')
 -- ---------------------------------------------------------------
 -- Driver
 -- ---------------------------------------------------------------
-:login('driver_a', 'aal1');
+:login('driver_a');
 select is(jsonb_array_length(public.home_driver(tests.uid('school_a')) -> 'routes'), 1, 'driver home: only their own route');
 select is((public.home_driver(tests.uid('school_a')) -> 'routes' -> 0 ->> 'riders')::int, 2, 'driver home: 2 riders');
 select is((select count(*)::int from public.route_riders), 2, 'riders: a driver sees only the riders of their own route');

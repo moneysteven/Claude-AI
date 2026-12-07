@@ -4,6 +4,18 @@
 
 export interface GradeBand { min_percent: number; letter: string; label: string | null }
 
+/**
+ * Used for a school until it sets its own scale (owner decision).
+ * GUESS: a common percentage-to-letter scale. [Owner to fill in: each pilot school's own scale]
+ */
+export const DEFAULT_SCALE: GradeBand[] = [
+  { min_percent: 80, letter: 'A', label: 'Excellent' },
+  { min_percent: 70, letter: 'B', label: 'Good' },
+  { min_percent: 60, letter: 'C', label: 'Satisfactory' },
+  { min_percent: 50, letter: 'D', label: 'Needs improvement' },
+  { min_percent: 0, letter: 'U', label: 'Ungraded' },
+];
+
 /** Highest band first, so the first band the percentage reaches wins. */
 export function sortBands(bands: GradeBand[]): GradeBand[] {
   return [...bands].sort((a, b) => Number(b.min_percent) - Number(a.min_percent));

@@ -15,7 +15,7 @@ This folder is the **real app**, rebuilt with a proper backend. The older claude
 | 3 | Read rules (RLS policies), server functions, security test suite | Done: `docs/stage-3/` and `supabase/tests/` |
 | 4 | App shell, sign-in, onboarding, navigation, home screens | Done: `docs/stage-4/` and `app/` |
 | 5 | Features, one group at a time | Done: `docs/stage-5/` |
-| 6 | Offline, low data, accessibility, performance, end-to-end tests; then the owner's decisions (marks release, live bus map, letter grades, school settings, encrypted saved copies) | Done: `docs/stage-6/`, including `OWNER-DECISIONS.md` |
+| 6 | Offline, low data, accessibility, performance, end-to-end tests; then the owner's decisions (marks release, live bus map, letter grades, school settings, encrypted saved copies) | Done: `docs/stage-6/`, including `OWNER-DECISIONS.md` and `OWNER-ANSWERS.md` (round 2: required authenticator codes, remembered driver phones, our own rate limits, photo switch, WhatsApp links, lock-screen alerts built and off) |
 | 7 | Demo seed, final README, launch checklist, rollout plan | Next |
 
 ## Architecture in one paragraph
@@ -88,4 +88,4 @@ Remove all demo data with `./scripts/load-demo.sh --remove`.
 
 ## Still to come
 
-Stage 7: deploying for free, the final README, the launch checklist and the rollout plan. Open decisions are listed in `docs/stage-6/OWNER-DECISIONS.md` and the stage notes.
+Stage 7: deploying for free, the final README, the launch checklist and the rollout plan. What is still open is listed at the end of `docs/stage-6/OWNER-ANSWERS.md`.

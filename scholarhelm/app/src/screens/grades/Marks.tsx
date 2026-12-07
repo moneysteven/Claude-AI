@@ -6,7 +6,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { formatDay } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { percentOf } from './Classes';
-import { letterFor, type GradeBand } from '../../lib/grades';
+import { DEFAULT_SCALE, letterFor, type GradeBand } from '../../lib/grades';
 
 interface MarkRow {
   student_id: string;
@@ -31,10 +31,10 @@ export function bySubject(rows: MarkRow[]): [string, MarkRow[]][] {
 
 type Scales = Map<string, GradeBand[]>;
 
-/** "85% · A" when the school has a grading scale, otherwise "85%". */
+/** "85% · A", using the school's own scale, or the default scale until it sets one. */
 export function gradeText(pc: number | null, bands: GradeBand[] | undefined): string {
   if (pc == null) return '';
-  const g = letterFor(pc, bands ?? []);
+  const g = letterFor(pc, bands?.length ? bands : DEFAULT_SCALE);
   return g ? `${pc}% · ${g.letter}` : `${pc}%`;
 }
 
@@ -111,7 +111,7 @@ export default function Marks() {
       {error ? <ErrorState message={error} /> : !kids ? <Skeleton lines={5} /> : kids.length === 0 ? <EmptyState icon={BookOpen} title="No marks yet" /> : (
         <div className="space-y-8">{kids.map((k) => <KidMarks key={k.id} kid={k} rows={rows} scales={scales} showName={kids.length > 1} />)}</div>
       )}
-      <p className="mt-4 text-caption text-ink-600">Only marks your teachers have released are shown. Letter grades follow your school's own grading scale.</p>
+      <p className="mt-4 text-caption text-ink-600">Only marks your teachers have released are shown. Letter grades follow your school's grading scale (a standard scale until your school sets its own).</p>
     </>
   );
 }

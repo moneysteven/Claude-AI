@@ -36,6 +36,8 @@ export interface Membership {
   school: SchoolRef | null;
   settings: SchoolSettings | null;
   needs_mfa: boolean;
+  /** every_sign_in: admins, teachers, the Ministry; once_per_phone: drivers (remembered 30 days); optional: families. */
+  mfa_rule?: 'every_sign_in' | 'once_per_phone' | 'optional';
 }
 
 export interface Profile {
@@ -57,6 +59,8 @@ export interface AppStatus {
 export interface MyContext {
   user_id: string;
   mfa: boolean;
+  /** This sign-in is on a driver's phone remembered in the last 30 days. */
+  remembered_phone?: boolean;
   app: AppStatus;
   current_privacy_notice_id: string | null;
   profile: Profile | null;

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { GraduationCap, Search, UserRound, Users } from 'lucide-react';
 import { Alert, Button, Card, EmptyState, ListRow, Loadable, PageHeader, TextField } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
+import { waLink } from '../../lib/whatsapp';
 import { useRpc } from '../../lib/useRpc';
 
 export type PeopleKind = 'students' | 'staff' | 'parents';
@@ -59,7 +60,13 @@ export default function People() {
               <>
                 <ul className="divide-y divide-line" aria-label={TABS.find((t) => t.kind === kind)?.label}>
                   {rows.map((p) => (
-                    <li key={p.id}><ListRow icon={icon} title={p.name} detail={personDetail(kind, p)} /></li>
+                    <li key={p.id} className="flex items-center gap-2">
+                      <div className="min-w-0 flex-1"><ListRow icon={icon} title={p.name} detail={personDetail(kind, p)} /></div>
+                      {kind === 'parents' && waLink('', p.extra) && (
+                        <a href={waLink('', p.extra)!} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center px-2 font-semibold"
+                          aria-label={`WhatsApp ${p.name}`}>WhatsApp</a>
+                      )}
+                    </li>
                   ))}
                 </ul>
                 {rows.length === 200 && <p className="mt-3 text-caption text-ink-600">Showing the first 200. Search to narrow the list.</p>}

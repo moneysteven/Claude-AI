@@ -58,7 +58,7 @@ select throws_ok($$select public.release_marks(tests.uid('assess_empty'))$$, 'PT
 -- ---------------------------------------------------------------
 :login('parent_a1');
 select is(public.family_bus_location(tests.uid('student_a1')), null, 'map: nothing while the bus is not on route');
-:login('driver_a', 'aal1');
+:login('driver_a');
 create temp table trip12 on commit drop as select public.start_trip(tests.uid('route_a1'), gen_random_uuid()) as id;
 select lives_ok($$select public.push_bus_position((select id from trip12), 17.97, -76.85)$$, 'map: the driver shares the position');
 :login('parent_a1');
@@ -71,7 +71,7 @@ select throws_ok($$select public.family_bus_location(tests.uid('student_a2'))$$,
 :login('parent_a2');
 select is((select count(*)::int from public.bus_positions), 0, 'map: a parent with no child on the route sees no position');
 select is(public.family_bus_location(tests.uid('student_a2')), null, 'map: nothing for a child who does not ride');
-:login('driver_a', 'aal1');
+:login('driver_a');
 select lives_ok($$select public.end_trip((select id from trip12))$$, 'map: the driver ends the route');
 :login('parent_a1');
 select is(public.family_bus_location(tests.uid('student_a1')), null, 'map: nothing once the route has ended');
@@ -87,6 +87,7 @@ select throws_ok($$select public.submit_absence_note(tests.uid('student_a1'), cu
 select lives_ok($$select public.submit_absence_note(tests.uid('student_a1'), current_date, current_date, 'Fever, stayed home')$$,
                 'photos: a typed reason still works');
 :postgres
+update public.app_settings set absence_photos_attorney_signoff_at = now(), absence_photos_attorney_signoff_by = 'test';
 update public.school_settings set feature_absence_photos = true where school_id = tests.uid('school_a');
 :login('parent_a1');
 select lives_ok($$select public.submit_absence_note(tests.uid('student_a1'), current_date - 1, current_date - 1, 'Doctor',

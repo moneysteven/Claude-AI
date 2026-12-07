@@ -22,9 +22,11 @@ describe('letter grades', () => {
     expect(letterFor(90, [])).toBeNull();
     expect(letterFor(null, DEMO)).toBeNull();
   });
-  it('shows "85% · A", or just the percentage with no scale', () => {
+  it('shows "85% · A", with the default scale until the school sets its own', () => {
     expect(gradeText(85, DEMO)).toBe('85% · A');
-    expect(gradeText(85, undefined)).toBe('85%');
+    expect(gradeText(85, undefined)).toBe('85% · A');
+    expect(gradeText(65, [])).toBe('65% · C');
+    expect(gradeText(65, [{ min_percent: 60, letter: 'P', label: null }, { min_percent: 0, letter: 'F', label: null }])).toBe('65% · P');
     expect(gradeText(null, DEMO)).toBe('');
   });
 });

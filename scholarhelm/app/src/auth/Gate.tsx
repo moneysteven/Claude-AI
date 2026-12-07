@@ -3,7 +3,7 @@
 //   authenticator needed -> set up or confirm;
 //   privacy notice not read -> read it; several roles -> choose one;
 //   first time in this role -> short guide; then the app.
-import { lazy, useState, type ReactNode } from 'react';
+import { lazy, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { Alert, Button, Skeleton } from '../design';
 import { AuthLayout } from './AuthLayout';
@@ -19,18 +19,9 @@ const MfaSetup = lazy(() => import('./MfaScreens').then((m) => ({ default: m.Mfa
 const MfaVerify = lazy(() => import('./MfaScreens').then((m) => ({ default: m.MfaVerify })));
 const ResetPassword = lazy(() => import('./PasswordScreens').then((m) => ({ default: m.ResetPassword })));
 
-const MFA_SKIP_KEY = 'scholarhelm-mfa-later';
-
 export function Gate({ children }: { children: ReactNode }) {
   const auth = useAuth();
   const location = useLocation();
-  const [skippedMfa, setSkippedMfa] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem(MFA_SKIP_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
 
   if (!auth.ready) {
     return (
@@ -68,9 +59,14 @@ export function Gate({ children }: { children: ReactNode }) {
   const ctx = auth.ctx;
   if (ctx.memberships.length === 0) return <NoAccess />;
 
-  // Authenticator app: required for some roles; anyone who has set it up must use it.
+  // Authenticator app (owner decision, 7 Dec 2026):
+  // - admins, teachers, the Ministry and any extra power: at every sign-in;
+  // - drivers: once per phone, which is then remembered for 30 days;
+  // - families: optional, but anyone who has set it up must use it.
   const required = mfaRequired(ctx, auth.active);
-  if (auth.aal.current !== 'aal2') {
+  const driverOnly = ctx.memberships.every((m) => m.mfa_rule === 'once_per_phone');
+  const onRememberedPhone = Boolean(ctx.remembered_phone) && (auth.active ? auth.active.mfa_rule === 'once_per_phone' : driverOnly);
+  if (auth.aal.current !== 'aal2' && !onRememberedPhone) {
     if (auth.hasVerifiedFactor) return <MfaVerify />;
     if (required) return <MfaSetup required />;
   }
@@ -80,24 +76,6 @@ export function Gate({ children }: { children: ReactNode }) {
   }
 
   if (!auth.active) return <ChooseRole />;
-
-  // Staff without extra powers (teachers, drivers): offered once per sign-in until the owner decides
-  // whether to make it required. [Owner to fill in: MFA required for teachers and drivers?]
-  if (!auth.hasVerifiedFactor && !skippedMfa && (auth.active.role === 'teacher' || auth.active.role === 'driver')) {
-    return (
-      <MfaSetup
-        required={false}
-        onSkip={() => {
-          try {
-            sessionStorage.setItem(MFA_SKIP_KEY, '1');
-          } catch {
-            /* ignore */
-          }
-          setSkippedMfa(true);
-        }}
-      />
-    );
-  }
 
   if (!ctx.profile?.onboarding_done.includes(auth.active.role)) return <Guide role={auth.active.role} />;
 

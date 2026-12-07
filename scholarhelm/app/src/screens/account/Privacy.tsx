@@ -14,7 +14,7 @@ interface Notice { id: string; version: string; body_md: string; published_at: s
 interface Consent { id: string; student_id: string; purposes: string[]; given_at: string; withdrawn_at: string | null }
 interface DataRequest { id: string; student_id: string; kind: 'access' | 'correction' | 'deletion'; status: string; created_at: string; due_on: string | null }
 
-// GUESS: purpose names and wording. [Owner to fill in: consent purposes, attorney to confirm]
+// Owner decision: keep this wording for now. Attorney to confirm.
 export const PURPOSES: { key: string; label: string; help: string }[] = [
   { key: 'school_records', label: 'School records', help: 'Attendance, marks, homework and reports kept by the school.' },
   { key: 'attendance_alerts', label: 'Attendance alerts', help: 'Tell me when my child is absent or late.' },
@@ -69,6 +69,7 @@ function ConsentCard({ child, notice, consent, onChange }: { child: Child; notic
               <span><span className="font-semibold">{p.label}</span><br /><span className="text-ink-600">{p.help}</span></span>
             </label>
           ))}
+          <p className="text-caption text-ink-600">Wording: Attorney to confirm.</p>
           <Button icon={ShieldCheck} busy={busy} disabled={chosen.length === 0} onClick={give}>Save my decision</Button>
         </fieldset>
       )}
@@ -179,6 +180,7 @@ export default function Privacy() {
         {isParent && family.data && family.data.children.length > 0 && (
           <Card title="Ask to see, correct or delete information">
             <DataRequestForm children={family.data.children} onSent={reload} />
+            <p className="mt-3 text-caption text-ink-600">How long the school has to reply: Attorney to confirm. [Owner to fill in]</p>
             {requests.length > 0 && (
               <ul className="mt-4 divide-y divide-line border-t border-line">
                 {requests.map((r) => (

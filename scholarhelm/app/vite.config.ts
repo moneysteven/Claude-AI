@@ -136,6 +136,8 @@ export default defineConfig(({ mode }) => {
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/_/],
           cleanupOutdatedCaches: true,
+          // Lock-screen alerts (web push). Does nothing until the owner sets up the keys.
+          importScripts: ['push-sw.js'],
         },
       }),
     ],

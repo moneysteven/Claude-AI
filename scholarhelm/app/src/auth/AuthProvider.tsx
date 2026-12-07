@@ -5,6 +5,34 @@ import type { Session } from '@supabase/auth-js';
 import { supabase } from '../lib/supabase';
 import { isNetworkError, readCache, setCacheUser, wipeSavedCopies, writeCache } from '../lib/offlineCache';
 import type { Membership, MyContext } from '../lib/types';
+import { clearPhoneSecret, readPhoneSecret, savePhoneSecret, type PhoneSecret } from '../lib/rememberedPhone';
+import { isSharedDevice } from '../lib/sharedDevice';
+
+/** Drivers: use the remembered phone, or remember this one after the code. Returns the context to show. */
+async function rememberedPhoneStep(uid: string, ctx: MyContext, aal: 'aal1' | 'aal2' | null): Promise<MyContext> {
+  if (!ctx.memberships.some((m) => m.mfa_rule === 'once_per_phone')) return ctx;
+  try {
+    if (aal !== 'aal2' && !ctx.remembered_phone) {
+      const saved = readPhoneSecret(uid);
+      if (!saved) return ctx;
+      const { data, error } = await supabase.rpc('use_remembered_phone', { p_token: saved.token });
+      if (error) return ctx;
+      if (data !== true) {
+        clearPhoneSecret(uid);
+        return ctx;
+      }
+      const again = await supabase.rpc('my_context');
+      return again.error ? { ...ctx, remembered_phone: true } : (again.data as MyContext);
+    }
+    if (aal === 'aal2' && !isSharedDevice() && !readPhoneSecret(uid, Date.now() + 24 * 3600 * 1000)) {
+      const { data, error } = await supabase.rpc('remember_this_phone', { p_label: null });
+      if (!error && data) savePhoneSecret(uid, data as PhoneSecret);
+    }
+  } catch {
+    /* no signal: the code is asked for as usual */
+  }
+  return ctx;
+}
 
 export type SignOutReason = 'idle' | 'user' | 'everywhere' | 'expired';
 
@@ -75,8 +103,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     const factor = Boolean(factors.data?.totp?.some((f) => f.status === 'verified'));
-    void writeCache('my_context', '{}', { ctx: data as MyContext, factor });
-    setCtx(data as MyContext);
+    const ctxNow = await rememberedPhoneStep(s.user.id, data as MyContext, aalNow.current);
+    void writeCache('my_context', '{}', { ctx: ctxNow, factor });
+    setCtx(ctxNow);
     setAal(aalNow);
     setHasVerifiedFactor(factor);
     setActiveId(readActive(s.user.id));
@@ -120,6 +149,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
+    if (reason === 'everywhere') {
+      // Every remembered driver phone is forgotten too.
+      await supabase.rpc('forget_my_phones').then(() => undefined, () => undefined);
+      const { data: sd } = await supabase.auth.getSession();
+      if (sd.session) clearPhoneSecret(sd.session.user.id);
+    }
     setCacheUser(null);
     await wipeSavedCopies();
     await supabase.auth.signOut({ scope: reason === 'everywhere' ? 'global' : 'local' });
@@ -161,7 +196,7 @@ export function useAuth(): AuthValue {
   return v;
 }
 
-/** MFA is required by the database for admins, the Ministry and any staff capability. */
+/** The authenticator code is required by the database for admins, teachers, drivers (once per phone), the Ministry and any staff capability. */
 export function mfaRequired(ctx: MyContext | null, active: Membership | null): boolean {
   if (!ctx) return false;
   if (active) return active.needs_mfa;

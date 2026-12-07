@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Megaphone, Send, Siren } from 'lucide-react';
+import { waLink } from '../../lib/whatsapp';
 import { Alert, Button, Card, Dialog, EmptyState, ErrorState, PageHeader, Skeleton, Stat, Toggle } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatTime } from '../../lib/format';
@@ -126,6 +127,7 @@ export function SendBroadcast() {
 /** After sending: the message, and how many have seen it (refreshes every 15 seconds). */
 export function BroadcastStatus() {
   const { id = '' } = useParams();
+  const { active } = useAuth();
   const [sent, setSent] = useState<Sent | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -161,6 +163,10 @@ export function BroadcastStatus() {
           <Stat label="Not yet seen" value={status.not_seen} tone={status.not_seen > 0 ? 'warn' : undefined} />
         </div>
         <p className="text-caption text-ink-600" aria-live="polite">Updates every 15 seconds.</p>
+        <Card title="Also share on WhatsApp (optional)">
+          <p className="mb-3 text-ink-600">Opens WhatsApp on this phone with the message filled in, so you can post it in your school's parent or staff groups. You choose where it goes; it is free. Do not add pupils' names.</p>
+          <a className="font-semibold" href={waLink(`${sent.title}\n\n${sent.body}\n\n- ${active?.school?.name ?? 'The school'}`)!} target="_blank" rel="noreferrer">Share on WhatsApp</a>
+        </Card>
       </div>
     </>
   );

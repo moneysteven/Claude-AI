@@ -135,6 +135,9 @@ begin
            case when i = 1 then 'demo.teacher@example.com' else 'demo.teacher' || i || '@example.com' end,
            '+1876555' || lpad((110 + i)::text, 4, '0'));
     teacher := teacher || v;
+    -- Teachers must use the authenticator app (owner decision): same DEMO key as the admin.
+    insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+    values (pg_temp.u('mfa:teacher' || i), v, 'DEMO key', 'totp', 'verified', 'JBSWY3DPEHPK3PXP', now(), now());
     teacher_m := teacher_m || pg_temp.member('teacher' || i, v, s, 'teacher',
                    case when i = 5 then '{counsellor}'::public.staff_capability[]
                         when i = 6 then '{behaviour_lead}'::public.staff_capability[] else '{}' end);
@@ -146,6 +149,9 @@ begin
            case when i = 1 then 'demo.driver@example.com' else 'demo.driver' || i || '@example.com' end,
            '+1876555' || lpad((130 + i)::text, 4, '0'));
     driver_m := driver_m || pg_temp.member('driver' || i, v, s, 'driver');
+    -- Drivers confirm once per phone, which is then remembered for 30 days: same DEMO key.
+    insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+    values (pg_temp.u('mfa:driver' || i), v, 'DEMO key', 'totp', 'verified', 'JBSWY3DPEHPK3PXP', now(), now());
   end loop;
 
   ministry_u := pg_temp.person('ministry', 'Morris', 'Demoministry', 'demo.ministry@example.com', null);

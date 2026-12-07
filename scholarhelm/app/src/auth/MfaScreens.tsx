@@ -59,7 +59,8 @@ function CodeForm({ factorId, onVerified, submitLabel }: { factorId: string; onV
 }
 
 export function MfaVerify() {
-  const { refresh, signOut } = useAuth();
+  const { refresh, signOut, ctx } = useAuth();
+  const driver = Boolean(ctx?.memberships.some((m) => m.mfa_rule === 'once_per_phone'));
   const [factorId, setFactorId] = useState<string | null>(null);
   useEffect(() => {
     supabase.auth.mfa.listFactors().then(({ data }) => {
@@ -70,6 +71,7 @@ export function MfaVerify() {
     <AuthLayout title="Confirm it's you" intro="Open your authenticator app and enter the code for ScholarHelm JA.">
       {factorId ? <CodeForm factorId={factorId} onVerified={refresh} submitLabel="Confirm" /> : <Skeleton lines={1} />}
       <div className="mt-6 space-y-2 text-caption text-ink-600">
+        {driver && <p>Drivers: this phone is then remembered for 30 days, so you will not be asked again at the bus. Not on a shared computer.</p>}
         <p>Lost your phone or changed apps? Ask your school admin to reset your authenticator. Ministry users: ask the platform team.</p>
       </div>
       <div className="mt-4">

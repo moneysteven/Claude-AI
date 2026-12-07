@@ -1,5 +1,17 @@
 // Small map maths for a plain OpenStreetMap tile grid (no map library).
 // Web Mercator: the same projection every web map uses.
+//
+// Owner decision: free OpenStreetMap tiles for the pilot, within the OSM
+// tile usage policy (https://operations.osmfoundation.org/policies/tiles/):
+// - attribution "Map (c) OpenStreetMap contributors" is shown under the map;
+// - tiles are loaded only while a parent has the Bus screen open and the
+//   bus is on route, and only when the bus nears the map's edge;
+// - no bulk download, no pre-fetching, and the app's offline store never
+//   saves tiles (the service worker caches only the app's own files);
+// - zoom at most 16; the browser's own cache rules are left as served;
+// - requests carry the app's address only (referrerPolicy "origin").
+// [Owner to fill in: provider and budget before scale-up]. Changing
+// provider is the one URL below, plus the img-src line in vite.config.ts.
 
 export const TILE = 256;
 

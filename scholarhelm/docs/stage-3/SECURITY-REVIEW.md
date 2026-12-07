@@ -113,7 +113,7 @@ The numbers above are my GUESSES. They are listed for your decision in `STAGE-3-
 - after sign-out, the old refresh token is refused;
 - a person can list their signed-in devices and sign one out (tested in file 07).
 
-**Stage 4 decision on lockout:** a per-account lockout (5 failed sign-ins in 15 minutes) needs Supabase's Password Verification Attempt hook, which is only on the Team and Enterprise plans, not the free plan. The hook is built (`private.hook_password_verification_attempt`) and switched off. On the free plan, protection is: Supabase's per-IP sign-in rate limit, a 10-character minimum password with a strength meter, the authenticator code (required for admins and the Ministry, offered to teachers and drivers), and the sign-in log in the audit table. The browser cannot enforce a lockout safely, so I did not fake one. [Owner to decide: accept this, or move to a paid plan later.]
+**Stage 4 decision on lockout:** a per-account lockout (5 failed sign-ins in 15 minutes) needs Supabase's Password Verification Attempt hook, which is only on the Team and Enterprise plans, not the free plan. The hook is built (`private.hook_password_verification_attempt`) and switched off. On the free plan, protection is: Supabase's per-IP sign-in rate limit, a 10-character minimum password with a strength meter, the authenticator code (required for admins, the Ministry and teachers at every sign-in; for drivers once per phone, remembered 30 days; owner decision of 7 Dec 2026, round 2), and the sign-in log in the audit table. The browser cannot enforce a lockout safely, so I did not fake one. **Owner decision (round 2):** accepted for the pilot, plus our own rate limits on every server function (see the round-2 notes below). **A paid Supabase plan is needed before rollout beyond the pilot schools.**
 
 Supabase's leaked-password check is, as far as I know, only on paid plans. It is not used. Attorney or owner to confirm whether that is acceptable.
 
@@ -165,11 +165,11 @@ The server makes no requests to addresses supplied by users. No Edge Functions e
    - The problem: the Ministry can choose to group by school, by parish or by region. If a parish has one small, hidden school and other schools that are shown, the parish total minus the shown schools reveals the hidden one.
    - The options: only allow one grouping level per Ministry user, or hide across groupings. Decision needed; see the notes.
 2. **The project owner can decrypt counsellor notes** (see A02).
-3. **No per-account sign-in lockout on the free plan** (see A07). Per-IP rate limit, strong passwords and authenticator codes instead.
+3. **No per-account sign-in lockout on the free plan** (see A07). Accepted for the pilot only. Per-IP rate limit, strong passwords, authenticator codes and our own per-person limits on changes instead. **A paid Supabase plan is needed before rollout beyond the pilot schools.**
 4. **Auth settings on the hosted project are manual** (see A05).
 5. **Only 45 of the 101 planned server functions exist.** The rest arrive with their features: invitations and account creation in Stage 4; homework, notices, calendar, fees and school set-up in Stage 5. Each gets tests in the same way.
 6. **Tested locally, not on a hosted project.** HTTPS, the hosted dashboard settings and the hosted network were not tested.
-7. **Absence-note photos (switched off for every school; owner decision of 7 Dec 2026).** Uploads are refused unless the school's setting is on (tested). **Before the switch is turned on:** the attorney reviews them. **Also:** absence-note photos are protected by their link to the note. The path check means one school cannot reach another's files. But inside a school, the file rule is wider than the note rule. To tighten in Stage 5.
+7. **Absence-note photos (switched off for every school; owner decision of 7 Dec 2026).** Uploads are refused unless photos are on (tested). They can only be switched on after the attorney's sign-off is recorded, and then only by that school's admin, school by school (tested). **Also:** absence-note photos are protected by their link to the note. The path check means one school cannot reach another's files. But inside a school, the file rule is wider than the note rule. To tighten in Stage 5.
 8. **The linter (`supabase db lint`) reports 15 "marked STABLE (or IMMUTABLE) but calls a VOLATILE function" warnings.** They come from the error helper `private.fail` being called inside read-only functions. They are harmless (raising an error is allowed there), but they are listed here for the reviewer. It also notes that `start_trip` does not use its `p_client_event_id`. That is safe: a repeated start returns the same trip (tested in file 07). The linter's one "error", on the nightly purge job, is a false alarm. The job was run and tested (file 06).
 9. **No independent review or penetration test yet.** This is required by the "Before real data" gate.
 
@@ -185,3 +185,19 @@ The server makes no requests to addresses supplied by users. No Edge Functions e
 - **Voiding payments.** The admin only, with a reason. The reason goes in the audit log, and the principal is notified (tested).
 - **Bug fixed.** The driver's position and the "broadcast seen" receipt were never sent, because the database library sends a request only when its result is used. Both now send, and are tested. No other call in the app had this pattern (checked by search).
 
+
+## Owner answers of 7 December 2026 (round 2): security notes
+
+What is described here is tested on the local copy with demo data, unless it says otherwise. That does not make the app secure; an independent review is still required before real data.
+
+- **Authenticator code required for admins, the Ministry and teachers.** Enforced by the database, not just the screens: a teacher's sign-in without the code reads no pupil records and cannot change anything (tested in pgTAP file 13 and the API suite, through real HTTP).
+- **Drivers: once per phone, remembered 30 days.**
+  - After the code, the phone gets a random 256-bit secret. The server keeps only its SHA-256 fingerprint, never the secret (tested).
+  - At the next sign-in on that phone, the app sends the secret; the server ties that one sign-in to the remembered phone. A made-up, expired, forgotten or someone else's secret is refused (tested). Tries are limited to 10 an hour.
+  - At most 5 phones per driver. Remembering a phone is audited.
+  - **Weakness:** the secret is kept in the phone's browser storage, not encrypted. Someone who copies it from an unlocked phone, and also knows the password, could sign in as the driver for up to 30 days. "Sign out everywhere" and "Forget remembered phones" end that. Not used on a computer ticked "Shared computer". Attorney or reviewer to confirm this is acceptable.
+- **Our own rate limits.** Every request that changes something passes a check in the database first (PostgREST's pre-request hook, `api_guard.pre_request`): at most 120 changes a minute per person (or per internet address before sign-in; GUESS, to adjust after the pilot), plus tighter limits on some functions, e.g. SOS 5 per 10 minutes, voiding 20 a day. Tested in pgTAP and by 125 real HTTP calls. Read-only requests are not limited by us; the free plan's own protection applies.
+- **Sign-out times.** Admins 15 minutes, teachers 30, drivers 30 (never while their route is running; with no signal the driver is kept signed in), students 24 hours, families 7 days. Set by the server per school.
+- **Lock-screen alerts (web push): built, switched off.** The browser holds only the public key. The private key goes in Supabase's Edge Function secrets only. The alert text is generic ("You have a new alert"), never names or details. The webhook needs a shared secret. Not tested end to end (needs real keys and a hosted project). Attorney to confirm the wording.
+- **WhatsApp links.** These only open WhatsApp on the person's own phone with text they can read and change; nothing is sent by the app, and no WhatsApp service or account is used. Once sent, the message is under WhatsApp's terms, not ours. Attorney to confirm staff may use it for school notices.
+- **Dependabot.** Configuration added (`.github/dependabot.yml`). The alerts themselves must be switched on by the repository owner in GitHub settings (this session could not do it).

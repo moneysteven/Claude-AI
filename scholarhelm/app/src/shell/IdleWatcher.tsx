@@ -1,5 +1,11 @@
 // Signs the person out after the school's chosen minutes without use.
 // One minute before, it asks "Still there?".
+// Owner decision: admins 15 minutes, teachers and drivers 30, students
+// 24 hours, families 7 days. A driver is never signed out while their
+// route is running. The server is asked; with no signal, the driver
+// stays signed in (a driver mid-route must never lose the roster).
+import { supabase } from '../lib/supabase';
+import { isNetworkError } from '../lib/offlineCache';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Dialog } from '../design';
 import { useAuth } from '../auth/AuthProvider';
@@ -15,6 +21,8 @@ export function IdleWatcher() {
   const started = useRef(Date.now());
   const [warning, setWarning] = useState(false);
   const [seconds, setSeconds] = useState(60);
+  const isDriver = active?.role === 'driver';
+  const onRoute = useRef<{ at: number; value: boolean; asking: boolean }>({ at: 0, value: false, asking: false });
 
   useEffect(() => {
     markActivity();
@@ -30,6 +38,31 @@ export function IdleWatcher() {
     events.forEach((e) => window.addEventListener(e, onActivity, { passive: true }));
     const timer = window.setInterval(() => {
       const s = idleState(lastActivity(started.current), Date.now(), minutes);
+      if (isDriver && (s.warning || s.expired)) {
+        const r = onRoute.current;
+        if (r.value) {
+          // On route: count it as activity, so the driver is never interrupted.
+          markActivity();
+          setWarning(false);
+          if (Date.now() - r.at > 60_000) r.at = 0; // re-check at most once a minute
+          if (r.at) return;
+        }
+        if (!r.asking && Date.now() - r.at > 60_000) {
+          r.asking = true;
+          void supabase.rpc('driver_on_route').then(({ data, error }) => {
+            r.asking = false;
+            r.at = Date.now();
+            if (!error) r.value = data === true;
+            else if (isNetworkError(error.message)) r.value = true;
+          }, () => {
+            r.asking = false;
+            r.at = Date.now();
+            r.value = true; // no signal: keep the driver signed in
+          });
+          return;
+        }
+        if (r.asking) return;
+      }
       if (s.expired) {
         void signOut('idle');
         return;
@@ -41,7 +74,7 @@ export function IdleWatcher() {
       events.forEach((e) => window.removeEventListener(e, onActivity));
       window.clearInterval(timer);
     };
-  }, [minutes, signOut]);
+  }, [minutes, signOut, isDriver]);
 
   return (
     <Dialog

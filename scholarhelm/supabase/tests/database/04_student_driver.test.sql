@@ -45,7 +45,7 @@ select results_eq('select id from public.notices', $$values (tests.uid('notice_7
 -- ---------------------------------------------------------------
 -- Driver (driver_a drives route A1: riders student_a1 and pupil_a1)
 -- ---------------------------------------------------------------
-:login('driver_a', 'aal1');
+:login('driver_a');
 select is_empty('select 1 from public.students', 'driver: cannot read the students table');
 select is_empty('select 1 from public.marks', 'driver: cannot see grades');
 select is_empty('select 1 from public.attendance_marks', 'driver: cannot see attendance');
@@ -58,7 +58,7 @@ select results_eq('select id from public.bus_routes', $$values (tests.uid('route
 select hasnt_column('public', 'students', 'address', 'schema: students have no home address column at all');
 select hasnt_column('public', 'students', 'medical_notes', 'schema: students have no health data column at all');
 
-:login('driver_a', 'aal1');
+:login('driver_a');
 create temp table trip on commit drop as select public.start_trip(tests.uid('route_a1'), gen_random_uuid()) as id;
 select isnt((select id from trip), null, 'driver: can start today''s trip on their route');
 select throws_ok($$select public.start_trip(tests.uid('route_a2'))$$, 'PT403', 'not_allowed',
@@ -76,13 +76,13 @@ select is((select emergency_phone from roster where student_id = tests.uid('stud
           'driver roster: the parent''s emergency phone is there');
 select is_empty($$select 1 from roster where student_id = tests.uid('pupil_a2')$$, 'driver roster: no child from another route');
 
-:login('driver_a2', 'aal1');
+:login('driver_a2');
 select throws_ok($$select * from public.driver_roster((select id from trip))$$, 'PT403', 'not_allowed',
                  'another driver: cannot read this trip''s roster');
 select throws_ok($$select public.push_bus_position((select id from trip), 18.0, -76.8)$$, 'PT403', 'not_allowed',
                  'another driver: cannot push a position for this trip');
 
-:login('driver_a', 'aal1');
+:login('driver_a');
 select lives_ok($$select public.push_bus_position((select id from trip), 17.97, -76.87, 12)$$, 'driver: shares the bus position during the trip');
 select throws_ok($$select public.push_bus_position((select id from trip), 17.98, -76.86, 12)$$, 'PT429', 'rate_limited',
                  'driver: a second position within 10 seconds is refused (battery and data saver)');
@@ -105,7 +105,7 @@ select is((select count(*)::int from public.bus_positions), 1, 'parent: can see 
 select is((select count(*)::int from public.bus_positions), 0, 'other parent: cannot see a bus their child is not on');
 
 -- SOS: alerts every admin and the parents of children on this bus.
-:login('driver_a', 'aal1');
+:login('driver_a');
 select isnt(public.raise_sos((select id from trip), 17.97, -76.87, 'Flat tyre near the stop', gen_random_uuid()), null,
             'driver: SOS goes through');
 :postgres
@@ -116,12 +116,12 @@ select is((select count(*)::int from public.notifications where kind = 'sos' and
           'SOS: parents of children on other buses are not alerted');
 
 -- Ending the trip stops sharing and deletes the position.
-:login('driver_a', 'aal1');
+:login('driver_a');
 select lives_ok($$select public.end_trip((select id from trip))$$, 'driver: ends the trip');
 :postgres
 select is((select count(*)::int from public.bus_positions where trip_id = (select id from trip)), 0,
           'end of trip: the bus position is deleted');
-:login('driver_a', 'aal1');
+:login('driver_a');
 select throws_ok($$select public.push_bus_position((select id from trip), 17.97, -76.87)$$, 'PT403', 'not_allowed',
                  'after the trip: location can no longer be sent');
 

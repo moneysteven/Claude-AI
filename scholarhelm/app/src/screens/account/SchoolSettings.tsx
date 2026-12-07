@@ -3,9 +3,9 @@
 // the audit log by the database.
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from 'lucide-react';
-import { Alert, Button, Card, ErrorState, PageHeader, Skeleton, TextField } from '../../design';
+import { Alert, Button, Card, ErrorState, PageHeader, Skeleton, TextField, Toggle } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
-import { scaleError, sortBands, type GradeBand } from '../../lib/grades';
+import { DEFAULT_SCALE, scaleError, sortBands, type GradeBand } from '../../lib/grades';
 import { friendlyError, supabase } from '../../lib/supabase';
 
 interface BandDraft { min_percent: string; letter: string; label: string }
@@ -13,6 +13,7 @@ type Result = { tone: 'success' | 'error'; text: string } | null;
 
 function GradingScale({ school }: { school: string }) {
   const [rows, setRows] = useState<BandDraft[] | null>(null);
+  const [usingDefault, setUsingDefault] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result>(null);
@@ -21,7 +22,9 @@ function GradingScale({ school }: { school: string }) {
     setError(null);
     const { data, error: e } = await supabase.from('grading_bands').select('min_percent, letter, label').eq('school_id', school);
     if (e) return setError(friendlyError(e));
-    setRows(sortBands((data as GradeBand[]) ?? []).map((b) => ({ min_percent: String(Number(b.min_percent)), letter: b.letter, label: b.label ?? '' })));
+    const own = (data as GradeBand[]) ?? [];
+    setUsingDefault(own.length === 0);
+    setRows(sortBands(own.length ? own : DEFAULT_SCALE).map((b) => ({ min_percent: String(Number(b.min_percent)), letter: b.letter, label: b.label ?? '' })));
   }, [school]);
   useEffect(() => {
     void load();
@@ -49,7 +52,10 @@ function GradingScale({ school }: { school: string }) {
       <p className="mb-3 text-ink-600">
         Students and parents see each mark as a percentage and a letter, for example “85% · A”. Each grade starts at the percentage you give and runs up to the next grade. The lowest grade must start at 0%.
       </p>
-      <p className="mb-3 text-caption text-ink-600">[Owner to fill in: the grading scale each pilot school uses]</p>
+      {usingDefault && (
+        <Alert tone="info" title="Using the standard scale">Students and parents see this standard scale until you save your school's own. Change it below, then save.</Alert>
+      )}
+      <p className="my-3 text-caption text-ink-600">[Owner to fill in: the grading scale each pilot school uses]</p>
       <ul className="space-y-4" aria-label="Grades">
         {rows.map((r, i) => (
           <li key={i} className="flex flex-wrap items-end gap-3 border-b border-line pb-4">
@@ -143,6 +149,45 @@ function IncidentTypes({ school }: { school: string }) {
   );
 }
 
+/** Absence-note photos: off until the attorney signs off (recorded by the owner), then this school's admin decides. */
+function AbsencePhotos({ school }: { school: string }) {
+  const [status, setStatus] = useState<{ attorney_signed_off: boolean; on: boolean } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    const { data, error: e } = await supabase.rpc('absence_photos_status', { p_school: school });
+    if (e) return setError(friendlyError(e));
+    setError(null);
+    setStatus(data as { attorney_signed_off: boolean; on: boolean });
+  }, [school]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  async function change(on: boolean) {
+    setBusy(true);
+    const { error: e } = await supabase.rpc('set_absence_photos', { p_school: school, p_on: on });
+    setBusy(false);
+    if (e) return setError(friendlyError(e));
+    await load();
+  }
+  return (
+    <Card title="Absence-note photos">
+      {!status ? (error ? <ErrorState message={error} onRetry={load} /> : <Skeleton lines={1} />) : (
+        <div className="space-y-3">
+          <p className="text-ink-600">Lets parents add a photo of a doctor's or parent's note. A photo may hold health details, so it is off until the attorney has reviewed it.</p>
+          {status.attorney_signed_off ? (
+            <Toggle label="Allow photos with absence notes" help="Only the child's teachers and the school office can open them. Every change is recorded in the audit log."
+              checked={status.on} onChange={(v) => { if (!busy) void change(v); }} />
+          ) : (
+            <Alert tone="info" title="Waiting for the attorney's review">Photos stay off for every school until the attorney signs off. Parents type the reason instead.</Alert>
+          )}
+          {error && <Alert tone="error" title="Not saved">{error}</Alert>}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export default function SchoolSettings() {
   const { active } = useAuth();
   if (!active?.school) return null;
@@ -152,6 +197,7 @@ export default function SchoolSettings() {
       <div className="space-y-4">
         <GradingScale school={active.school.id} />
         <IncidentTypes school={active.school.id} />
+        <AbsencePhotos school={active.school.id} />
       </div>
     </>
   );

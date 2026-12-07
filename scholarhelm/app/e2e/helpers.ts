@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 
 export const PASSWORD = 'Demo-only-2027';
-export const DEMO_TOTP_SECRET = 'JBSWY3DPEHPK3PXP'; // DEMO only, seeded for the fake admin and Ministry accounts
+export const DEMO_TOTP_SECRET = 'JBSWY3DPEHPK3PXP'; // DEMO only, seeded for the fake admin, Ministry, teacher and driver accounts
 
 function base32(s: string): Buffer {
   const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -44,7 +44,7 @@ export async function enterCode(page: Page) {
   await page.getByRole('button', { name: /confirm|verify|continue/i }).click();
 }
 
-/** Accept the privacy notice and skip the guide / authenticator offer if they appear. */
+/** Accept the privacy notice, type the authenticator code when asked (admins, teachers, drivers), and skip the guide. */
 export async function getThrough(page: Page) {
   await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 15_000 });
   const inApp = page.locator('[data-shell] #page-title');
@@ -54,15 +54,22 @@ export async function getThrough(page: Page) {
     const skipGuide = page.getByRole('button', { name: 'Skip the guide' });
     const start = page.getByRole('button', { name: 'Start using the app' });
     const notNow = page.getByRole('button', { name: 'Not now' });
+    const code = page.getByLabel(/6-digit code/i);
     const which = await Promise.race([
       read.waitFor({ timeout: 8000 }).then(() => 'read'),
       skipGuide.waitFor({ timeout: 8000 }).then(() => 'guide'),
       start.waitFor({ timeout: 8000 }).then(() => 'start'),
       notNow.waitFor({ timeout: 8000 }).then(() => 'mfa'),
+      code.waitFor({ timeout: 8000 }).then(() => 'code'),
       inApp.waitFor({ timeout: 8000 }).then(() => 'done'),
     ]).catch(() => 'none');
     const target = { read, guide: skipGuide, start, mfa: notNow }[which as 'read'];
     if (which === 'done') return;
+    if (which === 'code') {
+      await enterCode(page);
+      await code.waitFor({ state: 'detached', timeout: 10_000 }).catch(() => undefined);
+      continue;
+    }
     if (target) {
       await target.click({ timeout: 5000 }).catch(() => undefined);
       await target.waitFor({ state: 'detached', timeout: 10_000 }).catch(() => undefined);

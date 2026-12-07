@@ -24,7 +24,7 @@ ok 17 - parent home: a teacher with no children of their own sees none
 ok 18 - teacher home: their form class
 ok 19 - teacher home: 13 pupils
 ok 20 - teacher home: today's register not yet taken
-{"changed": 13, "version": 1, "duplicate": false, "register_id": "a6848979-a8ef-4b6d-8074-729c4094aa6e"}
+{"changed": 13, "version": 1, "duplicate": false, "register_id": "8e8e8d42-ec9c-4254-96fe-b7c3651da768"}
 ok 21 - teacher home: after the register, shows 1 absent
 ok 22 - teacher home: nothing for a school they do not work at
 
@@ -52,7 +52,7 @@ ok 35 - driver home: only their own route
 ok 36 - driver home: 2 riders
 ok 37 - riders: a driver sees only the riders of their own route
 ok 38 - driver home: no trip started yet
-cf1c3cb0-a850-4008-8f2e-b52371e6f1c9
+f279c2cf-5db8-4c21-ae36-96f47f3705bd
 ok 39 - driver home: shows the active trip
 
 ok 40 - driver home: a parent gets no routes
