@@ -20,7 +20,7 @@ export interface Child {
   attendance_rate: number | null;
   alert_percent: number | null;
   consent_given: boolean;
-  bus: { route: string; stop: string; trip_status: string | null; last_event: string | null; delay_minutes: number | null } | null;
+  bus: { route: string; stop: string; trip_status: string | null; last_event: { event: string; at: string } | null; delay_minutes: number | null } | null;
 }
 
 interface FamilyToday {
@@ -33,13 +33,14 @@ interface FamilyToday {
 const MARK_TEXT: Record<Mark, string> = { present: 'Present', late: 'Late', absent: 'Absent', excused: 'Excused' };
 
 export function busLine(bus: NonNullable<Child['bus']>): string {
+  const ev = bus.last_event?.event ?? null;
   if (bus.trip_status === 'active') {
-    if (bus.last_event === 'boarded') return 'On the bus now';
-    if (bus.last_event === 'dropped_off') return 'Dropped off';
-    if (bus.last_event === 'not_at_stop') return 'Was not at the stop';
+    if (ev === 'boarded') return 'On the bus now';
+    if (ev === 'dropped_off') return 'Dropped off';
+    if (ev === 'not_at_stop') return 'Was not at the stop';
     return bus.delay_minutes ? `Bus on the way, about ${bus.delay_minutes} min late` : 'Bus is on the way';
   }
-  if (bus.trip_status === 'completed') return bus.last_event === 'dropped_off' ? 'Dropped off' : 'Route finished';
+  if (bus.trip_status === 'completed') return ev === 'dropped_off' ? 'Dropped off' : 'Route finished';
   if (bus.trip_status === 'cancelled') return 'Route cancelled today';
   return `Stop: ${bus.stop}`;
 }

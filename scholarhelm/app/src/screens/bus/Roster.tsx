@@ -1,0 +1,198 @@
+// Driver roster: stops in order, each child with very large On / Off
+// buttons. Works with no signal (taps wait in the outbox).
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useParams } from 'react-router';
+import { Clock, CloudOff, MapPin, Phone, UserCheck, UserMinus, UserX, Users } from 'lucide-react';
+import { Alert, Button, ButtonLink, Card, Dialog, EmptyState, ErrorState, PageHeader, Skeleton, Toggle } from '../../design';
+import { useAuth } from '../../auth/AuthProvider';
+import { formatTime, todayJm } from '../../lib/format';
+import { flushOutbox, readOutbox, send, subscribeOutbox, type OutboxItem } from '../../lib/outbox';
+import { friendlyError, supabase } from '../../lib/supabase';
+import { useRpc } from '../../lib/useRpc';
+
+type Event = 'boarded' | 'dropped_off' | 'absent' | 'not_at_stop';
+interface Rider { student_id: string; first_name: string; stop_seq: number; stop_name: string; emergency_phone: string | null; last_event: Event | null }
+interface Stop { id: string; seq: number; name: string; planned_time: string | null }
+
+export const EVENT_TEXT: Record<Event, string> = { boarded: 'On the bus', dropped_off: 'Off the bus', absent: 'Absent today', not_at_stop: 'Not at stop' };
+
+/** Groups riders by stop number. */
+export function groupByStop(riders: Rider[]): Map<number, Rider[]> {
+  const m = new Map<number, Rider[]>();
+  for (const r of riders) m.set(r.stop_seq, [...(m.get(r.stop_seq) ?? []), r]);
+  return m;
+}
+
+/** /roster: picks today's running trip. */
+export function RosterHome() {
+  const { active } = useAuth();
+  const state = useRpc<{ routes: { id: string; name: string; trip: { id: string; status: string } | null }[] }>(
+    active?.school ? 'home_driver' : null, { p_school: active?.school?.id });
+  const running = (state.data?.routes ?? []).filter((r) => r.trip?.status === 'active');
+  return (
+    <>
+      <PageHeader title="Roster" />
+      {state.error ? <ErrorState message={state.error} onRetry={state.reload} /> : !state.data ? <Skeleton /> : running.length === 0 ? (
+        <EmptyState icon={Users} title="No route running" action={<ButtonLink to="/today" size="driver">Go to Route</ButtonLink>}>
+          Start your route first. The roster opens when the route is running.
+        </EmptyState>
+      ) : (
+        <div className="space-y-3">
+          {running.map((r) => <ButtonLink key={r.id} to={`/roster/${r.trip!.id}`} size="driver" full icon={Users}>{r.name}</ButtonLink>)}
+        </div>
+      )}
+    </>
+  );
+}
+
+export function TripRoster() {
+  const { tripId = '' } = useParams();
+  const [riders, setRiders] = useState<Rider[] | null>(null);
+  const [stops, setStops] = useState<Stop[]>([]);
+  const [visited, setVisited] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState<OutboxItem[]>(readOutbox());
+  const [delayOpen, setDelayOpen] = useState(false);
+  const [delayDone, setDelayDone] = useState<string | null>(null);
+  const [share, setShare] = useState(false);
+
+  const load = useCallback(async () => {
+    setError(null);
+    const [r, t] = await Promise.all([
+      supabase.rpc('driver_roster', { p_trip_id: tripId }),
+      supabase.from('bus_trips').select('route_id').eq('id', tripId).maybeSingle(),
+    ]);
+    if (r.error || t.error) return setError(friendlyError(r.error ?? t.error));
+    const routeId = (t.data as { route_id: string } | null)?.route_id;
+    if (routeId) {
+      const [s, v] = await Promise.all([
+        supabase.from('route_stops').select('id, seq, name, planned_time').eq('route_id', routeId).order('seq'),
+        supabase.from('trip_stop_visits').select('stop_id').eq('trip_id', tripId),
+      ]);
+      setStops((s.data as Stop[]) ?? []);
+      setVisited(new Set(((v.data as { stop_id: string }[]) ?? []).map((x) => x.stop_id)));
+    }
+    // Show taps still waiting to send as already done.
+    const pending = readOutbox().filter((i) => i.fn === 'record_rider_event' && i.args.p_trip_id === tripId);
+    setRiders(((r.data as Rider[]) ?? []).map((x) => {
+      const p = [...pending].reverse().find((i) => i.args.p_student_id === x.student_id);
+      return p ? { ...x, last_event: p.args.p_event as Event } : x;
+    }));
+  }, [tripId]);
+
+  useEffect(() => {
+    void load();
+    const off = subscribeOutbox(setWaiting);
+    void flushOutbox();
+    return () => {
+      off();
+    };
+  }, [load]);
+
+  // Optional: share the bus's position every 60 seconds while this screen is open.
+  useEffect(() => {
+    if (!share || !('geolocation' in navigator)) return;
+    const push = () => navigator.geolocation.getCurrentPosition(
+      (p) => void supabase.rpc('push_bus_position', { p_trip_id: tripId, p_lat: p.coords.latitude, p_lng: p.coords.longitude, p_accuracy_m: p.coords.accuracy, p_heading_deg: p.coords.heading }),
+      () => setShare(false), { timeout: 10_000, maximumAge: 30_000 });
+    push();
+    const t = window.setInterval(push, 60_000);
+    return () => window.clearInterval(t);
+  }, [share, tripId]);
+
+  async function tap(r: Rider, event: Event) {
+    setActionError(null);
+    const id = crypto.randomUUID();
+    setRiders((list) => list?.map((x) => (x.student_id === r.student_id ? { ...x, last_event: event } : x)) ?? null);
+    const res = await send({ id, fn: 'record_rider_event', label: `${r.first_name}: ${EVENT_TEXT[event]}`,
+      args: { p_trip_id: tripId, p_student_id: r.student_id, p_event: event, p_at: new Date().toISOString(), p_client_event_id: id } });
+    if (res.error) {
+      setActionError(res.error);
+      void load();
+    }
+  }
+
+  async function reached(s: Stop) {
+    const id = crypto.randomUUID();
+    setVisited((v) => new Set(v).add(s.id));
+    await send({ id, fn: 'mark_stop_reached', label: `Reached ${s.name}`,
+      args: { p_trip_id: tripId, p_stop_id: s.id, p_at: new Date().toISOString(), p_client_event_id: id } });
+  }
+
+  async function delay(minutes: number) {
+    setDelayOpen(false);
+    const { error: e } = await supabase.rpc('report_delay', { p_trip_id: tripId, p_minutes: minutes, p_reason: null });
+    setDelayDone(e ? friendlyError(e) : `Parents told: about ${minutes} minutes late.`);
+  }
+
+  const groups = useMemo(() => groupByStop(riders ?? []), [riders]);
+  const onBus = (riders ?? []).filter((r) => r.last_event === 'boarded').length;
+  if (error) return <><PageHeader title="Roster" /><ErrorState message={error} onRetry={load} /></>;
+  if (!riders) return <><PageHeader title="Roster" /><Skeleton lines={8} /></>;
+
+  return (
+    <>
+      <PageHeader title="Roster" subtitle={`${onBus} on the bus now · ${todayJm()}`} />
+      <div className="space-y-4">
+        {waiting.length > 0 && (
+          <Alert tone="warning" title={`${waiting.length} waiting to send`}>
+            <span className="inline-flex items-center gap-2"><CloudOff aria-hidden="true" className="size-4" /> Saved on this phone. They send by themselves when the signal is back.</span>
+          </Alert>
+        )}
+        {actionError && <Alert tone="error" title="Not saved">{actionError}</Alert>}
+        {delayDone && <Alert tone="info" title="Delay">{delayDone}</Alert>}
+        <div className="grid grid-cols-2 gap-3">
+          <Button size="driver" variant="secondary" icon={Clock} onClick={() => setDelayOpen(true)}>Running late</Button>
+          <ButtonLink to="/today" size="driver" variant="secondary">Route</ButtonLink>
+        </div>
+        <Toggle label="Share bus location with parents" help="Every minute, only while this screen is open and the route is running." checked={share} onChange={setShare} />
+        {stops.map((s) => {
+          const kids = groups.get(s.seq) ?? [];
+          return (
+            <Card key={s.id} as="article" title={<span className="flex items-center gap-2"><MapPin aria-hidden="true" className="size-6 text-helm" />{s.seq}. {s.name}</span>}
+              action={s.planned_time ? <span className="text-caption text-ink-600">{formatTime(s.planned_time)}</span> : undefined}>
+              <div className="space-y-4">
+                {visited.has(s.id) ? <p className="font-semibold text-helm">Stop reached</p> : (
+                  <Button variant="secondary" full onClick={() => reached(s)}>Reached this stop</Button>
+                )}
+                {kids.length === 0 && <p className="text-ink-600">No children at this stop.</p>}
+                {kids.map((r) => (
+                  <div key={r.student_id} className="rounded-control border border-line p-3">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-lead font-bold">{r.first_name}</p>
+                      <p className={`font-semibold ${r.last_event === 'boarded' ? 'text-helm' : 'text-ink-600'}`}>
+                        {r.last_event ? EVENT_TEXT[r.last_event] : 'Not checked yet'}
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button size="driver" icon={UserCheck} variant={r.last_event === 'boarded' ? 'primary' : 'secondary'}
+                        aria-label={`${r.first_name} got on`} onClick={() => tap(r, 'boarded')}>On</Button>
+                      <Button size="driver" icon={UserMinus} variant={r.last_event === 'dropped_off' ? 'primary' : 'secondary'}
+                        aria-label={`${r.first_name} got off`} onClick={() => tap(r, 'dropped_off')}>Off</Button>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <Button variant="ghost" icon={UserX} aria-label={`${r.first_name} was not at the stop`} onClick={() => tap(r, 'not_at_stop')}>Not at stop</Button>
+                      {r.emergency_phone && (
+                        <a href={`tel:${r.emergency_phone}`} className="inline-flex min-h-12 items-center gap-2 font-semibold">
+                          <Phone aria-hidden="true" className="size-5" /> Emergency contact
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+      <Dialog open={delayOpen} title="How late?" onClose={() => setDelayOpen(false)}
+        actions={<Button variant="secondary" size="driver" onClick={() => setDelayOpen(false)}>Cancel</Button>}>
+        <p className="mb-4">Parents of every child on this route will be told.</p>
+        <div className="grid grid-cols-2 gap-3">
+          {[5, 10, 15, 30].map((m) => <Button key={m} size="driver" onClick={() => delay(m)}>{m} min</Button>)}
+        </div>
+      </Dialog>
+    </>
+  );
+}

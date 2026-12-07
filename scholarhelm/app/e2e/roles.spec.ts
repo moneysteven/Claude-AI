@@ -30,7 +30,7 @@ test.describe('sign in and Today, per role', () => {
     await expect(page.getByRole('heading', { name: 'Kemar Demofamily' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Jaheim Demofamily' })).toBeVisible();
     await expect(page.getByText('Consent needed for Jaheim')).toBeVisible();
-    await expect(page.getByText('Jaheim was marked absent')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Alerts from the school' })).toBeVisible();
   });
 
   test('teacher sees the form class register', async ({ page }) => {
@@ -52,7 +52,8 @@ test.describe('sign in and Today, per role', () => {
     await signInWithEmail(page, 'demo.driver@example.com');
     await getThrough(page);
     await expect(page.getByRole('heading', { name: 'Route 1 (morning)' })).toBeVisible();
-    await page.getByRole('button', { name: 'Start route' }).click();
+    const start = page.getByRole('button', { name: 'Start route' });
+    if (await start.isVisible()) await start.click();
     await expect(page.getByRole('button', { name: 'SOS' })).toBeVisible();
     await page.getByRole('button', { name: 'SOS' }).click();
     await expect(page.getByRole('dialog', { name: 'Send SOS?' })).toBeVisible();

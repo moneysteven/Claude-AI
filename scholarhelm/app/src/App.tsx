@@ -37,6 +37,9 @@ const Marks = lazy(() => import('./screens/grades/Marks'));
 const MessagesHome = lazy(() => import('./screens/messages/Messages').then((m) => ({ default: m.MessagesHome })));
 const NewConversation = lazy(() => import('./screens/messages/Messages').then((m) => ({ default: m.NewConversation })));
 const Conversation = lazy(() => import('./screens/messages/Messages').then((m) => ({ default: m.Conversation })));
+const RosterHome = lazy(() => import('./screens/bus/Roster').then((m) => ({ default: m.RosterHome })));
+const TripRoster = lazy(() => import('./screens/bus/Roster').then((m) => ({ default: m.TripRoster })));
+const FamilyBus = lazy(() => import('./screens/bus/FamilyBus'));
 const MinistryAttendance = lazy(() => import('./screens/home/MinistryAttendance'));
 const MinistrySchools = lazy(() => import('./screens/home/MinistrySchools'));
 
@@ -50,10 +53,8 @@ function RoleRoute({ path, children }: { path: string; children: React.ReactNode
 }
 
 const later: { path: string; title: string; stage: string }[] = [
-  { path: '/bus', title: 'Bus', stage: 'bus' },
   { path: '/people', title: 'People', stage: 'people' },
   { path: '/alerts', title: 'Alerts', stage: 'alerts' },
-  { path: '/roster', title: 'Roster', stage: 'bus' },
 ];
 
 export function App() {
@@ -100,6 +101,9 @@ export function App() {
         <Route path="/messages" element={wrap('/messages', <MessagesHome />)} />
         <Route path="/messages/new" element={wrap('/messages', <NewConversation />)} />
         <Route path="/messages/:id" element={wrap('/messages', <Conversation />)} />
+        <Route path="/bus" element={wrap('/bus', <FamilyBus />)} />
+        <Route path="/roster" element={wrap('/roster', <RosterHome />)} />
+        <Route path="/roster/:tripId" element={wrap('/roster', <TripRoster />)} />
         <Route path="/ministry/attendance" element={wrap('/ministry/attendance', <MinistryAttendance />)} />
         <Route path="/ministry/schools" element={wrap('/ministry/schools', <MinistrySchools />)} />
         {later.map((l) => (

@@ -11,8 +11,8 @@ describe('bus status words', () => {
     expect(busLine(base)).toBe('Stop: Stop B1');
     expect(busLine({ ...base, trip_status: 'active' })).toBe('Bus is on the way');
     expect(busLine({ ...base, trip_status: 'active', delay_minutes: 10 })).toBe('Bus on the way, about 10 min late');
-    expect(busLine({ ...base, trip_status: 'active', last_event: 'boarded' })).toBe('On the bus now');
-    expect(busLine({ ...base, trip_status: 'completed', last_event: 'dropped_off' })).toBe('Dropped off');
+    expect(busLine({ ...base, trip_status: 'active', last_event: { event: 'boarded', at: '2026-12-07T12:00:00Z' } })).toBe('On the bus now');
+    expect(busLine({ ...base, trip_status: 'completed', last_event: { event: 'dropped_off', at: '2026-12-07T12:00:00Z' } })).toBe('Dropped off');
   });
 });
 

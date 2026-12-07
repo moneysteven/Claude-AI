@@ -58,3 +58,19 @@ describe('messaging hours', () => {
     expect(hoursText({ messaging_opens: null, messaging_closes: null, messaging_weekdays: [] })).toBe('Messaging is switched off at this school.');
   });
 });
+
+import { groupByStop } from '../bus/Roster';
+import { isPermanent } from '../../lib/outbox';
+describe('bus', () => {
+  it('groups riders by stop', () => {
+    const r = (id: string, seq: number) => ({ student_id: id, first_name: id, stop_seq: seq, stop_name: `S${seq}`, emergency_phone: null, last_event: null });
+    const g = groupByStop([r('a', 1), r('b', 2), r('c', 1)]);
+    expect(g.get(1)?.map((x) => x.student_id)).toEqual(['a', 'c']);
+  });
+  it('keeps retrying network failures but not refusals', () => {
+    expect(isPermanent({ code: 'PT403' })).toBe(true);
+    expect(isPermanent({ code: 'PT429' })).toBe(false);
+    expect(isPermanent({ message: 'Failed to fetch' })).toBe(false);
+    expect(isPermanent(null)).toBe(false);
+  });
+});
