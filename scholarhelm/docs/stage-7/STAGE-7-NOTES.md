@@ -6,7 +6,7 @@ Demo data only. Nothing here has been put online by me: each step that needs you
 
 | Piece | File | Tested |
 |---|---|---|
-| Automatic checks on every push (free GitHub Actions) | `.github/workflows/scholarhelm.yml` | The same steps were run here on a clean copy and all passed. GitHub runs them for the first time when this is pushed. |
+| Automatic checks on every push (free GitHub Actions) | `.github/workflows/scholarhelm.yml` | Passed on GitHub on the first run, both jobs: app, then the database, API and browser tests. |
 | Deployment checker, run from the outside | `scripts/check-deployment.mjs` | 23 of 23 against Cloudflare's own local runner. A broken copy failed 5 checks, as it should. |
 | Encrypted backup | `scripts/backup.sh` | Yes, in the drill. |
 | Restore into a new empty project | `scripts/restore.sh` | Yes. It refuses a database that already has a school, and refuses a wrong passphrase. |

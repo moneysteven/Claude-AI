@@ -209,7 +209,7 @@ What is described here is tested on the local copy with demo data, unless it say
   - They start a throwaway local Supabase inside GitHub's machine, with demo data only.
   - They fail the build if a secret key name (`service_role` or `sb_secret_`) appears anywhere in the built app.
   - They run the package audit, the database, API and browser tests, and the accessibility checks.
-  - Not run on GitHub yet from this session: the first push of the workflow file starts them. The same steps were run here and passed.
+  - First run on GitHub: both jobs passed.
 - **Deployment checker** (`scripts/check-deployment.mjs`).
   - It checks from the outside: headers, `http` to `https`, links to screens, no secret or non-public key in the code, that a stranger reads nothing from 11 tables, server functions refused, and public sign-up off.
   - Tested against Cloudflare's local runner. A deliberately broken copy failed as it should.
