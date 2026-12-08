@@ -11,7 +11,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "e2e": "playwright test --trace off",
-    "audit": "npm audit --omit=dev"
+    "audit": "npm audit --omit=dev",
+    "build:sheet": "vite build --config vite.specimen.config.ts && node ../scripts/inline-sheet.mjs dist-sheet/specimen.html ../docs/design/ScholarHelm-components-stage-2.html"
   },
   "dependencies": {
     "@supabase/auth-js": "2.120.0",

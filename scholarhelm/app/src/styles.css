@@ -2,10 +2,11 @@
    Tailwind's own colour palette is switched off so only these colours
    can be used. High contrast and large text are set on <html>. */
 @import "tailwindcss";
+@import "./design/tokens.css";
 
 
 @theme {
-  --color-*: initial;
+  /* Tailwind's own palette is cleared in design/tokens.css, imported above. */
   --color-white: #ffffff;
   --color-black: #000000;
   --color-transparent: transparent;

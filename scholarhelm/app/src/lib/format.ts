@@ -60,3 +60,36 @@ export function relativeTime(value: string | Date, now: Date = new Date()): stri
   if (diff < 172800) return 'Yesterday';
   return formatDay(value instanceof Date ? value : value);
 }
+
+/* ---------- Design v2 formats (design polish v2) ---------- */
+
+function toDate(value: string | Date): Date {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00-05:00`) : new Date(value);
+}
+
+/** "8 December 2026" (DD Month YYYY), in Jamaica time. */
+export function formatDate(value: string | Date): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric' }).format(toDate(value));
+}
+
+/** "Tuesday 8 December 2026", in Jamaica time. */
+export function formatDateLong(value: string | Date): string {
+  const d = toDate(value);
+  const weekday = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'long' }).format(d);
+  return `${weekday} ${formatDate(d)}`;
+}
+
+/** "8 December 2026, 3:23 pm", in Jamaica time. */
+export function formatDateTime(value: string | Date): string {
+  return `${formatDate(value)}, ${formatTime(value)}`;
+}
+
+/** The Jamaica calendar day (YYYY-MM-DD) of any moment. Use instead of toISOString().slice(0, 10), which gives the UTC day. */
+export function dayKeyJm(value: Date): string {
+  return todayJm(value);
+}
+
+/** "SH-2027-T1-000123": the reference number printed on report cards and letters. */
+export function formatReference(year: number, term: 1 | 2 | 3, serial: number): string {
+  return `SH-${year}-T${term}-${String(serial).padStart(6, '0')}`;
+}

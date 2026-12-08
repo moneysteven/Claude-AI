@@ -1,0 +1,135 @@
+/* ScholarHelm JA design tokens, version 2 (design polish v2, Stage 2).
+ *
+ * The one place the colours, type sizes, corners, shadow and motion are set.
+ * Screens use the Tailwind names in the second block (bg-paper, text-fg,
+ * border-rule ...), never raw hex values.
+ *
+ * Contrast: every text and border pair is calculated by
+ * src/design/__tests__/contrast.test.ts, which fails the test run if a pair
+ * drops below WCAG 2.2 AA (4.5:1 text, 3:1 large text and control borders).
+ *
+ * Change from the brief: --line-strong is #8C8675, not #B9B2A1. The brief's
+ * value is 2.11:1 on white and fails 3:1 for input borders (owner decision,
+ * Stage 1, recommended option taken).
+ *
+ * Light only. No dark mode (owner decision, Stage 1).
+ * [Owner to fill in: official crest, logo and exact brand colours, if any.
+ *  They override this palette.]
+ */
+
+:root {
+  /* Ink and paper */
+  --ink-900: #0F2A43;     /* headings, top bar, primary text on light */
+  --ink-700: #1B3A5C;     /* selected states, focus ring */
+  --text: #14202E;        /* body text */
+  --text-2: #4A5565;      /* secondary text */
+  --text-3: #5F6B7A;      /* hints and captions; never lighter */
+  --paper: #FAF8F3;       /* page background */
+  --surface: #FFFFFF;     /* panels, tables, forms */
+  --surface-2: #F1EEE6;   /* table headers, quiet panels */
+  --line: #D9D4C7;        /* 1 px hairlines (decoration only) */
+  --line-strong: #8C8675; /* input borders and dividers that must be seen */
+
+  /* Accents, used sparingly */
+  --green-700: #1F6B45;   /* the one action colour: main buttons, links, active tab */
+  --green-800: #185636;   /* pressed state of green-700 */
+  --green-050: #E6F1EA;   /* selected rows, quiet highlights */
+  --gold-500: #C9A227;    /* rules only: under the page title, the crest, "released". Never text, never a fill. */
+
+  /* Meaning: always with an icon and a word, never colour alone */
+  --success: #1E7A46;  --success-bg: #E6F4EC;
+  --warning: #7A4F00;  --warning-bg: #FFF4D6;
+  --error:   #B3261E;  --error-bg:   #FDECEA;
+  --info:    #1B3A5C;  --info-bg:    #E8EEF5;
+
+  /* Motion */
+  --motion-fast: 150ms;
+  --motion: 200ms;
+}
+
+/* High contrast setting (Settings, Display). */
+html[data-contrast="high"] {
+  --text-2: #14202E;
+  --text-3: #14202E;
+  --line: #14202E;
+  --line-strong: #14202E;
+  --paper: #FFFFFF;
+  --surface-2: #FFFFFF;
+  --green-700: #0F2A43;
+  --green-800: #0F2A43;
+}
+
+/* Tailwind's own colour palette is switched off: only these colours exist. */
+@theme {
+  --color-*: initial;
+}
+
+@theme inline {
+  --color-ink-900: var(--ink-900);
+  --color-ink-700: var(--ink-700);
+  --color-fg: var(--text);
+  --color-fg-2: var(--text-2);
+  --color-fg-3: var(--text-3);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-rule: var(--line);
+  --color-rule-strong: var(--line-strong);
+  --color-green-700: var(--green-700);
+  --color-green-800: var(--green-800);
+  --color-green-050: var(--green-050);
+  --color-gold-500: var(--gold-500);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-error: var(--error);
+  --color-error-bg: var(--error-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+}
+
+@theme {
+  /* Type scale (size / line height). Weights 400 and 600 only. */
+  --text-cap: 0.75rem;      --text-cap--line-height: 1rem;        /* 12/16 caption */
+  --text-sec: 0.875rem;     --text-sec--line-height: 1.25rem;     /* 14/20 secondary */
+  /* 16/24 body is the existing --text-body */
+  --text-intro: 1.125rem;   --text-intro--line-height: 1.625rem;  /* 18/26 lead */
+  --text-section: 1.25rem;  --text-section--line-height: 1.75rem; /* 20/28 section title */
+  --text-heading: 1.5rem;   --text-heading--line-height: 2rem;    /* 24/32 page title (not "text-page": that name is the old page colour) */
+  --text-figure: 2rem;      --text-figure--line-height: 2.5rem;   /* 32/40 one key figure only */
+
+  /* Shape: 6 px controls, 8 px panels and dialogs. Nothing larger. */
+  --radius-ctl: 6px;
+  --radius-box: 8px;
+
+  /* The only shadow: dialogs and the bottom bar. Never on panels. */
+  --shadow-float: 0 4px 16px rgba(15, 42, 67, 0.12);
+
+  /* Spacing stays on Tailwind's 4 px step; the 8-point grid means only
+     1 (4), 2 (8), 4 (16), 6 (24), 8 (32) and 12 (48) are used. */
+}
+
+/* Base rules for screens that use design v2. The attribute is set on <html>
+   by the shell (Stage 3) and by the component sheet. */
+:root[data-design="v2"] body {
+  background: var(--paper);
+  color: var(--text);
+}
+:root[data-design="v2"] a {
+  color: var(--green-700);
+  text-underline-offset: 2px;
+}
+:root[data-design="v2"] :focus-visible {
+  outline: 2px solid var(--ink-700);
+  outline-offset: 2px;
+}
+/* Page titles receive focus for screen readers when a screen opens. They are
+   not in the tab order, so they show no box (WCAG 2.4.7 covers controls). */
+:root[data-design="v2"] [tabindex="-1"]:focus {
+  outline: none;
+}
+/* One icon stroke everywhere: Lucide's 2 becomes 1.75. */
+:root[data-design="v2"] svg[stroke="currentColor"] {
+  stroke-width: 1.75;
+}
