@@ -23,3 +23,32 @@ The app enforces this. The production switch (`app_settings.live_mode`) can only
 | Pilot agreement and consent | | | |
 
 ScholarHelm JA is designed to support compliance with Jamaica's Data Protection Act, 2020, pending attorney review. It is not "compliant" or "certified" until the attorney says what is required and it has been done.
+
+## How the owner records each check and switches live mode on
+
+Only the owner does this, by hand, in Supabase **SQL Editor > New query**, and only once every box above is ticked with evidence.
+
+1. Record each check, one at a time. Write your own name, and where the evidence is kept, for example "Attorney letter of [date], filed in [place]":
+   ```sql
+   update public.go_live_checks
+      set confirmed_at = now(), confirmed_by = '[your name]', evidence = '[where the evidence is]'
+    where key = 'attorney_documents';
+   ```
+   Repeat with each of these keys in turn:
+   - `attorney_dpa_requirements`
+   - `security_review`
+   - `cross_role_tests`
+   - `backup_restore`
+   - `demo_logins_removed`
+   - `pilot_agreement_consent`
+2. Check that nothing is missing. This must return no rows:
+   ```sql
+   select key, label from public.go_live_checks where confirmed_at is null;
+   ```
+3. Switch live mode on:
+   ```sql
+   update public.app_settings set live_mode = true, live_mode_changed_by = '[your name]' where id;
+   ```
+   The database refuses if any check is missing, or if a demo school or demo account is still there. The refusal says which.
+
+To switch live mode off again, run the same line with `false`.

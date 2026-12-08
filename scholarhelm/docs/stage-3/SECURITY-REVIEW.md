@@ -201,3 +201,24 @@ What is described here is tested on the local copy with demo data, unless it say
 - **Lock-screen alerts (web push): built, switched off.** The browser holds only the public key. The private key goes in Supabase's Edge Function secrets only. The alert text is generic ("You have a new alert"), never names or details. The webhook needs a shared secret. Not tested end to end (needs real keys and a hosted project). Attorney to confirm the wording.
 - **WhatsApp links.** These only open WhatsApp on the person's own phone with text they can read and change; nothing is sent by the app, and no WhatsApp service or account is used. Once sent, the message is under WhatsApp's terms, not ours. Attorney to confirm staff may use it for school notices.
 - **Dependabot.** Configuration added (`.github/dependabot.yml`). The alerts themselves must be switched on by the repository owner in GitHub settings (this session could not do it).
+
+## Stage 7 (deployment, backups): security notes
+
+- **Automatic checks on GitHub** (`.github/workflows/scholarhelm.yml`).
+  - They use no secrets, and have read-only access to the code.
+  - They start a throwaway local Supabase inside GitHub's machine, with demo data only.
+  - They fail the build if a secret key name (`service_role` or `sb_secret_`) appears anywhere in the built app.
+  - They run the package audit, the database, API and browser tests, and the accessibility checks.
+  - Not run on GitHub yet from this session: the first push of the workflow file starts them. The same steps were run here and passed.
+- **Deployment checker** (`scripts/check-deployment.mjs`).
+  - It checks from the outside: headers, `http` to `https`, links to screens, no secret or non-public key in the code, that a stranger reads nothing from 11 tables, server functions refused, and public sign-up off.
+  - Tested against Cloudflare's local runner. A deliberately broken copy failed as it should.
+  - It does not replace a security review.
+- **Backups** (`scripts/backup.sh`).
+  - They are made on the owner's computer and encrypted with AES-256-CBC, using a passphrase stretched 600,000 times (openssl PBKDF2). The file is never readable without the passphrase (tested).
+  - **Weakness:** `openssl enc` does not detect deliberate tampering with the file. A changed file usually fails to restore, but not always. Keep backups where only you can change them.
+  - Backups are excluded from git.
+  - Restore works only into an empty project, and refuses otherwise (tested).
+  - Attorney to confirm where backups may be kept and for how long.
+- **Lost authenticator phone.** The owner's SQL steps (`docs/stage-7/ROLLOUT-PLAN.md`) remove the code, forget remembered driver phones, sign the person out everywhere, and record it in the audit log. Tested locally in a rollback.
+- **Cloudflare Pages access.** The GitHub connection should be limited to this one repository (`DEPLOY.md`, step 2.3). The website holds only public values.

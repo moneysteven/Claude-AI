@@ -40,7 +40,7 @@ npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push
 ```
 
-This applies all 19 migration files in order. It does **not** load any test data. The test files only run on the local copy, and refuse to run anywhere else.
+This applies all the migration files in order. It does **not** load any test data. The test files only run on the local copy, and refuse to run anywhere else.
 
 ## 3. Check it worked
 

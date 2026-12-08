@@ -1,0 +1,3 @@
+# Database backups hold school data (even encrypted): never commit them.
+backups/
+*.tar.gz.enc
