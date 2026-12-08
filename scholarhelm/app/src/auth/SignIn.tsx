@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import { LogIn } from 'lucide-react';
-import { Alert, Button, PasswordField, TextField } from '../design/v2';
+import { Alert, Button, PasswordField, TextField } from '../design';
 import { supabase } from '../lib/supabase';
 import { isSharedDevice, setSharedDevice } from '../lib/sharedDevice';
 import { studentSignInEmail } from '../lib/studentEmail';
@@ -121,7 +121,7 @@ export function SignIn() {
           </Alert>
         </div>
       )}
-      <div role="tablist" aria-label="How do you sign in?" className="mb-6 grid grid-cols-2 gap-1 rounded-ctl bg-surface-2 p-1">
+      <div role="tablist" aria-label="How do you sign in?" className="mb-6 grid grid-cols-2 gap-1 rounded-control bg-page p-1">
         {(['email', 'student'] as Mode[]).map((m) => (
           <button
             key={m}
@@ -133,7 +133,7 @@ export function SignIn() {
               setError(null);
               setFieldError({});
             }}
-            className={`min-h-12 rounded-ctl px-2 font-semibold ${mode === m ? 'border border-rule-strong bg-surface text-ink-900' : 'text-fg-2'}`}
+            className={`min-h-11 rounded-control px-2 font-semibold ${mode === m ? 'bg-white text-helm shadow-card' : 'text-ink-600'}`}
           >
             {m === 'email' ? 'Parent or staff' : 'Student'}
           </button>
@@ -180,12 +180,12 @@ export function SignIn() {
           onChange={(e) => setPassword(e.target.value)}
           error={fieldError.password}
         />
-        <div className="flex items-start gap-4">
+        <div className="flex items-start gap-3">
           <input id="shared-device" type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)}
-            className="mt-1 size-6 shrink-0 accent-green-700" aria-describedby="shared-device-help" />
+            className="mt-1 size-6 shrink-0 accent-helm" aria-describedby="shared-device-help" />
           <div>
             <label htmlFor="shared-device" className="font-semibold">Shared computer, don't save</label>
-            <p id="shared-device-help" className="text-sec text-fg-2">
+            <p id="shared-device-help" className="text-caption text-ink-600">
               For a staff room, office or lab computer. Nothing is saved on it, and you are signed out when you close the browser.
             </p>
           </div>
@@ -196,23 +196,23 @@ export function SignIn() {
         </Button>
       </form>
 
-      <p className="mt-4">
+      <p className="mt-4 text-center">
         {mode === 'email' ? (
           <Link to="/forgot-password">Forgot your password?</Link>
         ) : (
-          <span className="text-fg-2">Forgot your password? Ask your form teacher or the school office.</span>
+          <span className="text-ink-600">Forgot your password? Ask your form teacher or the school office.</span>
         )}
       </p>
-      <p className="mt-2 text-sec text-fg-2">
+      <p className="mt-2 text-center text-caption text-ink-600">
         No account? Your school sends you an invitation. <Link to="/help">Help</Link>
       </p>
 
       {status && !status.live_mode && (
-        <section className="mt-6 border-t border-rule pt-4" aria-labelledby="demo-logins">
+        <section className="mt-6 border-t border-line pt-4" aria-labelledby="demo-logins">
           <h2 id="demo-logins" className="font-semibold">
             Try the demo (DEMO accounts, fake data)
           </h2>
-          <p className="mb-4 text-sec text-fg-2">Fills in a demo login. Password for all: Demo-only-2027.</p>
+          <p className="mb-3 text-caption text-ink-600">Fills in a demo login. Password for all: Demo-only-2027.</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {DEMO_LOGINS.map((d) => (
               <Button key={d.role} variant="secondary" onClick={() => fillDemo(d)}>

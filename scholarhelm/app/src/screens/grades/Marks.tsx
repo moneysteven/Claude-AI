@@ -1,7 +1,7 @@
 // Marks for a student (their own) or a parent (each child), by subject.
 import { useEffect, useState } from 'react';
 import { BookOpen } from 'lucide-react';
-import { Card, EmptyState, ErrorState, PageHeader, Skeleton } from '../../design/v2';
+import { Card, EmptyState, ErrorState, PageHeader, Skeleton } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -42,23 +42,23 @@ function KidMarks({ kid, rows, showName, scales }: { kid: Kid; rows: MarkRow[]; 
   const groups = bySubject(rows.filter((r) => r.student_id === kid.id));
   return (
     <section aria-labelledby={`m-${kid.id}`} className="space-y-4">
-      {showName && <h2 id={`m-${kid.id}`} className="text-section font-semibold">{kid.first_name} {kid.last_name}</h2>}
+      {showName && <h2 id={`m-${kid.id}`} className="text-title-sm font-semibold">{kid.first_name} {kid.last_name}</h2>}
       {groups.length === 0 ? <EmptyState icon={BookOpen} title="No marks yet" /> : groups.map(([subject, list]) => (
         <Card key={subject} title={subject}>
-          <ul className="divide-y divide-rule">
+          <ul className="divide-y divide-line">
             {list.map((m, i) => {
               const a = m.assessments!;
               const pc = percentOf(m.score, Number(a.max_score));
               return (
-                <li key={i} className="flex items-center gap-4 py-4">
+                <li key={i} className="flex items-center gap-3 py-3">
                   <span className="min-w-0 flex-1">
                     <span className="block">{a.title}</span>
-                    <span className="block text-sec text-fg-2">{formatDay(a.created_at)}{m.comment ? ` · ${m.comment}` : ''}</span>
+                    <span className="block text-caption text-ink-600">{formatDay(a.created_at)}{m.comment ? ` · ${m.comment}` : ''}</span>
                   </span>
                   <span className="text-right tabular-nums">
-                    {m.score == null ? <span className="text-fg-2">Not marked</span> : (
-                      <><span className="font-semibold">{Number(m.score)}</span><span className="text-fg-2"> / {Number(a.max_score)}</span>
-                        <span className="block text-sec text-fg-2">{gradeText(pc, scales.get(m.school_id))}</span></>
+                    {m.score == null ? <span className="text-ink-600">Not marked</span> : (
+                      <><span className="font-bold">{Number(m.score)}</span><span className="text-ink-600"> / {Number(a.max_score)}</span>
+                        <span className="block text-caption text-ink-600">{gradeText(pc, scales.get(m.school_id))}</span></>
                     )}
                   </span>
                 </li>
@@ -111,7 +111,7 @@ export default function Marks() {
       {error ? <ErrorState message={error} /> : !kids ? <Skeleton lines={5} /> : kids.length === 0 ? <EmptyState icon={BookOpen} title="No marks yet" /> : (
         <div className="space-y-8">{kids.map((k) => <KidMarks key={k.id} kid={k} rows={rows} scales={scales} showName={kids.length > 1} />)}</div>
       )}
-      <p className="mt-4 text-sec text-fg-2">Only marks your teachers have released are shown. Letter grades follow your school's grading scale (a standard scale until your school sets its own).</p>
+      <p className="mt-4 text-caption text-ink-600">Only marks your teachers have released are shown. Letter grades follow your school's grading scale (a standard scale until your school sets its own).</p>
     </>
   );
 }

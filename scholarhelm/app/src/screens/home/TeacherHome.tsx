@@ -1,8 +1,8 @@
 // Teacher: form class register first, then today's lessons.
 import { ClipboardCheck, CalendarX, FileText, MessageSquare } from 'lucide-react';
-import { Badge, ButtonLink, Card, EmptyState, ListRow, Loadable, PageHeader } from '../../design/v2';
+import { Badge, ButtonLink, Card, EmptyState, ListRow, Loadable, PageHeader } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
-import { formatDateLong, formatTime, greeting } from '../../lib/format';
+import { formatDay, formatTime, greeting } from '../../lib/format';
 import { useRpc } from '../../lib/useRpc';
 
 interface TeacherToday {
@@ -18,20 +18,20 @@ export function TeacherHome({ school }: { school: string | null }) {
   const state = useRpc<TeacherToday>(school ? 'home_teacher' : null, { p_school: school });
   return (
     <>
-      <PageHeader title={`${greeting()}, ${ctx?.profile?.first_name ?? ''}`} subtitle={state.data ? formatDateLong(state.data.today) : undefined} />
+      <PageHeader title={`${greeting()}, ${ctx?.profile?.first_name ?? ''}`} subtitle={state.data ? formatDay(state.data.today) : undefined} />
       <Loadable state={state}>
         {(d) => (
           <div className="grid gap-4 lg:grid-cols-2">
             {d.form_classes.map((c) => (
-              <Card key={c.id} title={`Form class ${c.name}`} action={<span className="text-sec text-fg-2">{c.pupils} pupils</span>}>
+              <Card key={c.id} title={`Form class ${c.name}`} action={<span className="text-caption text-ink-600">{c.pupils} pupils</span>}>
                 {c.register ? (
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     <Badge kind="approved">Register taken</Badge>
                     <p>{c.register.absent} absent, {c.register.late} late.</p>
                     <ButtonLink to={`/register/${c.id}`} variant="secondary" icon={ClipboardCheck}>Change the register</ButtonLink>
                   </div>
                 ) : (
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     <Badge kind="warning">Not taken yet</Badge>
                     <ButtonLink to={`/register/${c.id}`} full icon={ClipboardCheck}>Take the register</ButtonLink>
                   </div>
@@ -42,21 +42,21 @@ export function TeacherHome({ school }: { school: string | null }) {
               {d.lessons.length === 0 ? (
                 <EmptyState icon={CalendarX} title="No lessons today" />
               ) : (
-                <ol className="divide-y divide-rule">
+                <ol className="divide-y divide-line">
                   {d.lessons.map((l) => (
-                    <li key={`${l.starts_at}-${l.class_id}`} className="flex items-center gap-4 py-4">
+                    <li key={`${l.starts_at}-${l.class_id}`} className="flex items-center gap-4 py-3">
                       <span className="w-20 shrink-0 font-semibold tabular-nums">{formatTime(l.starts_at)}</span>
                       <span className="flex-1">{l.subject} · {l.class}</span>
-                      {l.room && <span className="text-sec text-fg-2">{l.room}</span>}
+                      {l.room && <span className="text-caption text-ink-600">{l.room}</span>}
                     </li>
                   ))}
                 </ol>
               )}
             </Card>
             <Card title="Waiting for you">
-              <div className="divide-y divide-rule">
-                <ListRow to="/register" icon={FileText} title="Absence notes to review" trailing={<span className="font-semibold text-ink-900 tabular-nums">{d.absence_notes_waiting}</span>} />
-                <ListRow to="/messages" icon={MessageSquare} title="Unread messages" trailing={<span className="font-semibold text-ink-900 tabular-nums">{d.unread}</span>} />
+              <div className="divide-y divide-line">
+                <ListRow to="/register" icon={FileText} title="Absence notes to review" trailing={<Badge kind={d.absence_notes_waiting ? 'pending' : 'neutral'}>{d.absence_notes_waiting}</Badge>} />
+                <ListRow to="/messages" icon={MessageSquare} title="Unread messages" trailing={<Badge kind={d.unread ? 'pending' : 'neutral'}>{d.unread}</Badge>} />
               </div>
             </Card>
           </div>

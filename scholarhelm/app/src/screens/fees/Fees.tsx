@@ -6,8 +6,8 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { Receipt, Search, Wallet } from 'lucide-react';
 import {
-  Alert, Badge, Button, Card, Dialog, EmptyState, ListRow, Loadable, PageHeader, FigureList, TextField, DateField,
-} from '../../design/v2';
+  Alert, Badge, Button, Card, Dialog, EmptyState, ListRow, Loadable, PageHeader, Stat, TextField,
+} from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatMoney, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -46,22 +46,22 @@ export function useFeesOffice(): boolean {
   return Boolean(active && (active.role === 'school_admin' || active.capabilities.includes('fees_clerk')));
 }
 
-const inputClass = 'min-h-12 w-full rounded-ctl border border-rule-strong bg-surface px-4';
+const inputClass = 'min-h-12 w-full rounded-control border border-ink-500 bg-white px-3';
 
 function StatementView({ s, canVoid, onChanged }: { s: Statement; canVoid: boolean; onChanged: () => void }) {
   return (
     <div className="space-y-4">
-      <FigureList label="Fees summary" figures={[
-        { label: 'Charged', value: formatMoney(Number(s.charged)) },
-        { label: 'Paid', value: formatMoney(Number(s.paid)) },
-        { label: 'To pay', value: formatMoney(Math.max(0, Number(s.balance))) },
-      ]} />
+      <div className="grid grid-cols-3 gap-3">
+        <Stat label="Charged" value={formatMoney(Number(s.charged))} />
+        <Stat label="Paid" value={formatMoney(Number(s.paid))} tone="ok" />
+        <Stat label="To pay" value={formatMoney(Math.max(0, Number(s.balance)))} tone={Number(s.balance) > 0 ? 'warn' : 'ok'} />
+      </div>
       <Card title="Charges">
-        {s.charges.length === 0 ? <p className="text-fg-2">No fees charged.</p> : (
-          <ul className="divide-y divide-rule">
+        {s.charges.length === 0 ? <p className="text-ink-600">No fees charged.</p> : (
+          <ul className="divide-y divide-line">
             {s.charges.map((c) => (
-              <li key={c.id} className="flex justify-between gap-4 py-2">
-                <span>{c.name}{c.due_on && <span className="block text-sec text-fg-2">Due {formatDay(c.due_on)}</span>}</span>
+              <li key={c.id} className="flex justify-between gap-3 py-2">
+                <span>{c.name}{c.due_on && <span className="block text-caption text-ink-600">Due {formatDay(c.due_on)}</span>}</span>
                 <span className="font-semibold">{formatMoney(Number(c.amount_jmd))}</span>
               </li>
             ))}
@@ -69,18 +69,18 @@ function StatementView({ s, canVoid, onChanged }: { s: Statement; canVoid: boole
         )}
       </Card>
       <Card title="Payments">
-        {s.payments.length === 0 ? <p className="text-fg-2">No payments recorded yet.</p> : (
-          <ul className="divide-y divide-rule">
+        {s.payments.length === 0 ? <p className="text-ink-600">No payments recorded yet.</p> : (
+          <ul className="divide-y divide-line">
             {s.payments.map((p) => (
               <li key={p.id} className="space-y-1 py-2">
-                <div className="flex justify-between gap-4">
+                <div className="flex justify-between gap-3">
                   <span className={p.voided ? 'line-through' : undefined}>
                     {formatDay(p.received_on)} · {METHOD_LABEL[p.method]}
-                    <span className="block text-sec text-fg-2">Receipt {p.receipt_number}</span>
+                    <span className="block text-caption text-ink-600">Receipt {p.receipt_number}</span>
                   </span>
                   <span className={`font-semibold ${p.voided ? 'line-through' : ''}`}>{formatMoney(Number(p.amount_jmd))}</span>
                 </div>
-                {p.voided && <p className="text-sec"><Badge kind="neutral">Voided</Badge> {p.void_reason}</p>}
+                {p.voided && <p className="text-caption"><Badge kind="neutral">Voided</Badge> {p.void_reason}</p>}
                 {canVoid && !p.voided && <VoidPayment id={p.id} receipt={p.receipt_number} onDone={onChanged} />}
               </li>
             ))}
@@ -112,7 +112,7 @@ function VoidPayment({ id, receipt, onDone }: { id: string; receipt: string; onD
           <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
           <Button variant="danger" busy={busy} disabled={reason.trim().length < 3} onClick={go}>Void it</Button>
         </>}>
-        <p className="mb-4">The payment stays on record, marked voided. Your reason is saved in the audit log and the principal is told. Record the correct payment afterwards.</p>
+        <p className="mb-3">The payment stays on record, marked voided. Your reason is saved in the audit log and the principal is told. Record the correct payment afterwards.</p>
         <TextField label="Reason" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} error={error} />
       </Dialog>
     </>
@@ -157,7 +157,7 @@ function RecordPayment({ studentId, onDone }: { studentId: string; onDone: () =>
         </div>
         <TextField label="Receipt number" required value={receipt} maxLength={30} onChange={(e) => setReceipt(e.target.value)}
           help="From the school's receipt book. Letters, numbers and dashes." />
-        <DateField label="Day it was paid" required value={day} max={todayJm()} onChange={(e) => setDay(e.target.value)} />
+        <TextField label="Day it was paid" type="date" required value={day} max={todayJm()} onChange={(e) => setDay(e.target.value)} />
         {error && <Alert tone="error" title="Not recorded">{error}</Alert>}
         {saved && <Alert tone="success" title="Payment recorded">{saved}</Alert>}
         <Button type="submit" busy={busy} icon={Receipt}>Record payment</Button>
@@ -214,7 +214,7 @@ function NewFeeItem({ onDone }: { onDone: () => void }) {
           {Array.from({ length: 13 }, (_, i) => i + 1).map((g) => <option key={g} value={g}>Grade {g} only</option>)}
         </select>
       </div>
-      <DateField label="Due date (optional)" value={due} onChange={(e) => setDue(e.target.value)} />
+      <TextField label="Due date (optional)" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
       <Alert tone="info" title="Charged straight away">Every enrolled student in the group is charged as soon as you save.</Alert>
       {error && <Alert tone="error" title="Not saved">{error}</Alert>}
       <div className="flex gap-2">
@@ -237,17 +237,17 @@ function FeesOffice() {
       <Loadable state={state} lines={4}>
         {(d) => (
           <div className="space-y-6">
-            <FigureList label="Fees this year" figures={[
-              { label: 'Charged', value: formatMoney(Number(d.totals.charged)) },
-              { label: 'Paid', value: formatMoney(Number(d.totals.paid)) },
-              { label: 'Students owing', value: d.totals.owing_students },
-            ]} />
+            <div className="grid grid-cols-3 gap-3">
+              <Stat label="Charged" value={formatMoney(Number(d.totals.charged))} />
+              <Stat label="Paid" value={formatMoney(Number(d.totals.paid))} tone="ok" />
+              <Stat label="Students owing" value={d.totals.owing_students} tone={d.totals.owing_students ? 'warn' : 'ok'} />
+            </div>
             <Card title="Fees this year">
-              {d.items.length === 0 ? <p className="text-fg-2">No fees set up yet.</p> : (
-                <ul className="divide-y divide-rule">
+              {d.items.length === 0 ? <p className="text-ink-600">No fees set up yet.</p> : (
+                <ul className="divide-y divide-line">
                   {d.items.map((i) => (
-                    <li key={i.id} className="flex justify-between gap-4 py-2">
-                      <span>{i.name}<span className="block text-sec text-fg-2">{i.grade_level ? `Grade ${i.grade_level}` : 'Every student'} · {i.charged_count} charged</span></span>
+                    <li key={i.id} className="flex justify-between gap-3 py-2">
+                      <span>{i.name}<span className="block text-caption text-ink-600">{i.grade_level ? `Grade ${i.grade_level}` : 'Every student'} · {i.charged_count} charged</span></span>
                       <span className="font-semibold">{formatMoney(Number(i.amount_jmd))}</span>
                     </li>
                   ))}
@@ -256,23 +256,20 @@ function FeesOffice() {
               {isAdmin && <div className="mt-4"><NewFeeItem onDone={state.reload} /></div>}
             </Card>
             <Card title="Students">
-              <form role="search" className="mb-4" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
-                <div className="flex items-end gap-2">
-                  <TextField className="flex-1" label="Find a student" value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} aria-describedby="fees-find-help" />
-                  <Button type="submit" icon={Search}>Find</Button>
-                </div>
-                <p id="fees-find-help" className="mt-1 text-sec text-fg-2">Name or student number</p>
+              <form role="search" className="mb-4 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
+                <TextField className="flex-1" label="Find a student" value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} help="Name or student number" />
+                <Button type="submit" icon={Search}>Find</Button>
               </form>
               {d.students.length === 0 ? <EmptyState icon={Search} title="No students found" /> : (
-                <div className="divide-y divide-rule">
+                <div className="divide-y divide-line">
                   {d.students.map((s) => (
                     <ListRow key={s.id} to={`/fees/${s.id}`} icon={Wallet} title={s.name}
                       detail={`${s.class ?? 'No class'} · ${s.student_number}`}
-                      trailing={s.balance > 0 ? <span className="text-right font-semibold text-ink-900 tabular-nums">{formatMoney(Number(s.balance))}<span className="block text-sec font-normal text-fg-2">to pay</span></span> : <span className="text-fg-2">Paid</span>} />
+                      trailing={<Badge kind={s.balance > 0 ? 'overdue' : 'paid'}>{s.balance > 0 ? formatMoney(Number(s.balance)) : 'Paid'}</Badge>} />
                   ))}
                 </div>
               )}
-              {d.more && <p className="mt-4 text-sec text-fg-2">Showing the 100 who owe most. Search to find others.</p>}
+              {d.more && <p className="mt-3 text-caption text-ink-600">Showing the 100 who owe most. Search to find others.</p>}
             </Card>
           </div>
         )}
@@ -304,12 +301,12 @@ export function StudentFees() {
 function ChildFees({ child }: { child: Child }) {
   const state = useRpc<Statement>('fee_statement', { p_student_id: child.id });
   return (
-    <section aria-labelledby={`fees-${child.id}`} className="space-y-4">
-      <h2 id={`fees-${child.id}`} className="text-section font-semibold">{child.first_name} {child.last_name}</h2>
+    <section aria-labelledby={`fees-${child.id}`} className="space-y-3">
+      <h2 id={`fees-${child.id}`} className="text-title-sm font-semibold">{child.first_name} {child.last_name}</h2>
       <Loadable state={state} lines={2}>
         {(s) => (
           <>
-            <p className="text-intro font-semibold">{balanceText(Number(s.balance))}</p>
+            <p className="text-lead font-semibold">{balanceText(Number(s.balance))}</p>
             <StatementView s={s} canVoid={false} onChanged={state.reload} />
           </>
         )}

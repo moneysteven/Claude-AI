@@ -2,9 +2,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Bell, Bus, ClipboardCheck, ShieldAlert, UserRound } from 'lucide-react';
-import { Alert, Badge, Button, ButtonLink, Card, EmptyState, ListRow, Loadable, PageHeader, type BadgeKind } from '../../design/v2';
+import { Alert, Badge, Button, ButtonLink, Card, EmptyState, ListRow, Loadable, PageHeader, type BadgeKind } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
-import { formatDateLong, formatPercent, greeting, relativeTime } from '../../lib/format';
+import { formatDay, formatPercent, greeting, relativeTime } from '../../lib/format';
 import { supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 
@@ -45,44 +45,40 @@ export function busLine(bus: NonNullable<Child['bus']>): string {
   return `Stop: ${bus.stop}`;
 }
 
-/** One compact status row per child: name, today, this term, the bus. */
-function ChildRow({ child, fallbackAlert }: { child: Child; fallbackAlert: number | null }) {
+function ChildCard({ child, fallbackAlert }: { child: Child; fallbackAlert: number | null }) {
   const alertAt = child.alert_percent ?? fallbackAlert;
   const low = alertAt != null && child.attendance_rate != null && child.attendance_rate < alertAt;
   return (
-    <article aria-labelledby={`child-${child.id}`} className="py-4 first:pt-0 last:pb-0">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h3 id={`child-${child.id}`} className="text-intro font-semibold text-ink-900">{child.first_name} {child.last_name}</h3>
-        {child.class && <span className="text-sec text-fg-2">{child.class}</span>}
-      </div>
-      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-        <dt className="text-fg-2">Today</dt>
-        <dd>
-          {child.attendance_today ? (
-            <Badge kind={child.attendance_today.status as BadgeKind}>
-              {MARK_TEXT[child.attendance_today.status]}
-              {child.attendance_today.minutes_late ? `, ${child.attendance_today.minutes_late} min` : ''}
-            </Badge>
-          ) : (
-            <span className="text-fg-2">Register not taken yet</span>
-          )}
-        </dd>
-        <dt className="text-fg-2">This term</dt>
-        <dd>
-          <span className={`font-semibold tabular-nums ${low ? 'text-error' : 'text-ink-900'}`}>{formatPercent(child.attendance_rate)}</span>
-          {low && (
-            <span className="block text-sec text-error">
-              Below the school's {formatPercent(alertAt)} target. <Link to="/attendance">See the days missed</Link>.
-            </span>
-          )}
-        </dd>
-        {child.bus && (
-          <>
-            <dt className="text-fg-2">Bus</dt>
-            <dd>{child.bus.route} · {busLine(child.bus)}</dd>
-          </>
-        )}
+    <Card as="article" title={`${child.first_name} ${child.last_name}`} action={child.class ? <span className="text-caption text-ink-600">{child.class}</span> : undefined}>
+      <dl className="grid grid-cols-2 gap-4">
+        <div>
+          <dt className="text-caption text-ink-600">Today</dt>
+          <dd className="mt-1">
+            {child.attendance_today ? (
+              <Badge kind={child.attendance_today.status as BadgeKind}>
+                {MARK_TEXT[child.attendance_today.status]}
+                {child.attendance_today.minutes_late ? `, ${child.attendance_today.minutes_late} min` : ''}
+              </Badge>
+            ) : (
+              <span className="text-ink-600">Register not taken yet</span>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-caption text-ink-600">Attendance this term</dt>
+          <dd className={`mt-1 text-title-sm font-bold ${low ? 'text-danger' : ''}`}>{formatPercent(child.attendance_rate)}</dd>
+        </div>
       </dl>
+      {low && (
+        <p className="mt-3 text-danger">
+          Below the school's {formatPercent(alertAt)} target. <Link to="/attendance">See the days missed</Link>.
+        </p>
+      )}
+      {child.bus && (
+        <p className="mt-3 flex items-center gap-2 text-ink-600">
+          <Bus aria-hidden="true" className="size-5" /> {child.bus.route}: {busLine(child.bus)}
+        </p>
+      )}
       {!child.consent_given && (
         <div className="mt-4">
           <Alert tone="warning" title={`Consent needed for ${child.first_name}`} action={<ButtonLink to="/privacy" variant="secondary" icon={ShieldAlert}>Review and decide</ButtonLink>}>
@@ -90,7 +86,7 @@ function ChildRow({ child, fallbackAlert }: { child: Child; fallbackAlert: numbe
           </Alert>
         </div>
       )}
-    </article>
+    </Card>
   );
 }
 
@@ -108,7 +104,7 @@ export function FamilyHome() {
 
   return (
     <>
-      <PageHeader title={`${greeting()}, ${ctx?.profile?.first_name ?? ''}`} subtitle={state.data ? formatDateLong(state.data.today) : undefined} />
+      <PageHeader title={`${greeting()}, ${ctx?.profile?.first_name ?? ''}`} subtitle={state.data ? formatDay(state.data.today) : undefined} />
       <Loadable state={state}>
         {(d) => (
           <div className="space-y-4">
@@ -117,13 +113,11 @@ export function FamilyHome() {
                 The school links your children to your account. If one is missing, contact the school office.
               </EmptyState>
             ) : (
-              <Card title={d.children.length === 1 ? 'Your child' : 'Your children'}>
-                <div className="divide-y divide-rule">
-                  {d.children.map((c) => (
-                    <ChildRow key={c.id} child={c} fallbackAlert={active?.settings?.attendance_alert_percent ?? null} />
-                  ))}
-                </div>
-              </Card>
+              <div className="grid gap-4 lg:grid-cols-2">
+                {d.children.map((c) => (
+                  <ChildCard key={c.id} child={c} fallbackAlert={active?.settings?.attendance_alert_percent ?? null} />
+                ))}
+              </div>
             )}
             <Card
               title="Alerts from the school"
@@ -132,7 +126,7 @@ export function FamilyHome() {
               {d.alerts.length === 0 ? (
                 <EmptyState icon={Bell} title="No alerts">You will see absences, bus updates and school notices here.</EmptyState>
               ) : (
-                <div className="divide-y divide-rule">
+                <div className="divide-y divide-line">
                   {d.alerts.map((a) => (
                     <ListRow
                       key={a.id}

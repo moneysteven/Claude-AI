@@ -4,7 +4,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { KeyRound, Send } from 'lucide-react';
-import { Alert, Button, PasswordField, TextField } from '../design/v2';
+import { Alert, Button, PasswordField, TextField } from '../design';
 import { checkPassword } from '../lib/password';
 import { supabase } from '../lib/supabase';
 import { AuthLayout } from './AuthLayout';
@@ -51,7 +51,7 @@ export function ForgotPassword() {
           <Button type="submit" full icon={Send} busy={busy}>
             Send reset link
           </Button>
-          <p className="text-sec text-fg-2">
+          <p className="text-caption text-ink-600">
             Students: ask your form teacher or the school office to reset your password.
           </p>
           <Link to="/sign-in">Back to sign in</Link>
@@ -65,15 +65,15 @@ export function PasswordStrength({ password, context }: { password: string; cont
   if (!password) return null;
   const c = checkPassword(password, context);
   const bars = Math.max(1, c.score);
-  const colour = c.score >= 3 ? 'bg-green-700' : c.score === 2 ? 'bg-warning' : 'bg-error';
+  const colour = c.score >= 3 ? 'bg-helm' : c.score === 2 ? 'bg-gold-ink' : 'bg-danger';
   return (
     <div className="space-y-1" aria-live="polite">
       <div className="flex gap-1" aria-hidden="true">
         {[1, 2, 3, 4].map((i) => (
-          <span key={i} className={`h-2 flex-1 rounded-ctl ${i <= bars ? colour : 'bg-rule'}`} />
+          <span key={i} className={`h-2 flex-1 rounded ${i <= bars ? colour : 'bg-line'}`} />
         ))}
       </div>
-      <p className="text-sec">
+      <p className="text-caption">
         <span className="font-semibold">Strength: {c.label}.</span> {c.tips[0] ?? 'Good choice.'}
       </p>
     </div>

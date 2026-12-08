@@ -3,7 +3,7 @@
 // import that comes later (see the Stage 5 notes).
 import { useState } from 'react';
 import { GraduationCap, Search, UserRound, Users } from 'lucide-react';
-import { Alert, Button, Card, EmptyState, ListRow, Loadable, PageHeader, TextField } from '../../design/v2';
+import { Alert, Button, Card, EmptyState, ListRow, Loadable, PageHeader, TextField } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { waLink } from '../../lib/whatsapp';
 import { useRpc } from '../../lib/useRpc';
@@ -48,19 +48,17 @@ export default function People() {
             </Button>
           ))}
         </div>
-        <form role="search" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
-          <div className="flex items-end gap-2">
-            <TextField className="flex-1" label={`Find ${kind === 'students' ? 'a student' : kind === 'staff' ? 'a staff member' : 'a parent'}`}
-              value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} aria-describedby="people-find-help" />
-            <Button type="submit" icon={Search}>Find</Button>
-          </div>
-          <p id="people-find-help" className="mt-1 text-sec text-fg-2">{kind === 'students' ? 'Name or student number' : 'First or last name'}</p>
+        <form role="search" className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
+          <TextField className="flex-1" label={`Find ${kind === 'students' ? 'a student' : kind === 'staff' ? 'a staff member' : 'a parent'}`}
+            value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)}
+            help={kind === 'students' ? 'Name or student number' : 'First or last name'} />
+          <Button type="submit" icon={Search}>Find</Button>
         </form>
         <Card>
           <Loadable state={state} lines={4}>
             {(rows) => rows.length === 0 ? <EmptyState icon={icon} title="Nobody found" /> : (
               <>
-                <ul className="divide-y divide-rule" aria-label={TABS.find((t) => t.kind === kind)?.label}>
+                <ul className="divide-y divide-line" aria-label={TABS.find((t) => t.kind === kind)?.label}>
                   {rows.map((p) => (
                     <li key={p.id} className="flex items-center gap-2">
                       <div className="min-w-0 flex-1"><ListRow icon={icon} title={p.name} detail={personDetail(kind, p)} /></div>
@@ -71,7 +69,7 @@ export default function People() {
                     </li>
                   ))}
                 </ul>
-                {rows.length === 200 && <p className="mt-4 text-sec text-fg-2">Showing the first 200. Search to narrow the list.</p>}
+                {rows.length === 200 && <p className="mt-3 text-caption text-ink-600">Showing the first 200. Search to narrow the list.</p>}
               </>
             )}
           </Loadable>

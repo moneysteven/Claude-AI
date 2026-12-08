@@ -1,6 +1,6 @@
 // "More" (and the student's "Me"): account, privacy, display and help.
 import { BookOpen, Calendar, HeartHandshake, Wallet, Megaphone, MessageSquare, CircleHelp, Info, LogOut, MonitorSmartphone, Repeat, Settings as Cog, ShieldCheck, KeyRound, Bell, SlidersHorizontal } from 'lucide-react';
-import { Button, Card, ListRow, PageHeader } from '../../design/v2';
+import { Button, Card, ListRow, PageHeader } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { ROLE_LABEL } from '../../lib/types';
 
@@ -12,12 +12,12 @@ export function More() {
       <PageHeader title={active?.role === 'student' ? 'Me' : 'More'} />
       <div className="space-y-4">
         <Card>
-          <p className="text-section font-semibold">{p ? `${p.first_name} ${p.last_name}` : ''}</p>
-          <p className="text-fg-2">{active ? ROLE_LABEL[active.role] : ''}{active?.school ? ` · ${active.school.name}` : ''}</p>
-          {p?.email && !p.email.endsWith('.invalid') && <p className="text-fg-2">{p.email}</p>}
+          <p className="text-title-sm font-semibold">{p ? `${p.first_name} ${p.last_name}` : ''}</p>
+          <p className="text-ink-600">{active ? ROLE_LABEL[active.role] : ''}{active?.school ? ` · ${active.school.name}` : ''}</p>
+          {p?.email && !p.email.endsWith('.invalid') && <p className="text-ink-600">{p.email}</p>}
         </Card>
         <Card>
-          <div className="divide-y divide-rule">
+          <div className="divide-y divide-line">
             <ListRow to="/notifications" icon={Bell} title="Alerts" />
             {active && ['parent', 'teacher', 'school_admin'].includes(active.role) && <ListRow to="/notices" icon={Megaphone} title="Notices" />}
             {active && ['parent', 'student'].includes(active.role) && <ListRow to="/marks" icon={BookOpen} title="Marks" />}

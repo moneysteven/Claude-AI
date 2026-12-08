@@ -7,7 +7,7 @@
 import { supabase } from '../lib/supabase';
 import { isNetworkError } from '../lib/offlineCache';
 import { useEffect, useRef, useState } from 'react';
-import { Button, Dialog } from '../design/v2';
+import { Button, Dialog } from '../design';
 import { useAuth } from '../auth/AuthProvider';
 import { idleState, lastActivity, markActivity } from '../lib/idle';
 

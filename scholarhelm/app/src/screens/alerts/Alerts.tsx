@@ -6,7 +6,7 @@ import { useState } from 'react';
 import {
   ClipboardList, Flag, Megaphone, MapPin, ShieldQuestion, Siren, CheckCircle2,
 } from 'lucide-react';
-import { Alert, Badge, Button, ButtonLink, Card, Dialog, EmptyState, ListRow, Loadable, PageHeader, Toggle } from '../../design/v2';
+import { Alert, Badge, Button, ButtonLink, Card, Dialog, EmptyState, ListRow, Loadable, PageHeader, Toggle } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatTime, relativeTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -60,7 +60,7 @@ function Field({ id, label, children }: { id: string; label: string; children: R
     </div>
   );
 }
-const inputClass = 'w-full rounded-ctl border border-rule-strong bg-surface p-4';
+const inputClass = 'w-full rounded-control border border-ink-500 bg-white p-3';
 
 function SosItem({ s, onDone }: { s: Sos; onDone: () => void }) {
   const [open, setOpen] = useState(false);
@@ -80,15 +80,15 @@ function SosItem({ s, onDone }: { s: Sos; onDone: () => void }) {
   }
 
   return (
-    <li className="space-y-2 py-4">
+    <li className="space-y-2 py-3">
       <p className="font-semibold">{s.route}: SOS from {s.driver}</p>
-      <p className="text-fg-2">{formatDay(s.raised_at)}, {formatTime(s.raised_at)} ({relativeTime(s.raised_at)})</p>
+      <p className="text-ink-600">{formatDay(s.raised_at)}, {formatTime(s.raised_at)} ({relativeTime(s.raised_at)})</p>
       {s.note && <p>“{s.note}”</p>}
       {link ? (
         <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 font-semibold">
           <MapPin aria-hidden="true" className="size-5" /> Open the location in a map
         </a>
-      ) : <p className="text-fg-2">No location was shared.</p>}
+      ) : <p className="text-ink-600">No location was shared.</p>}
       <p>{s.acknowledged_at ? <Badge kind="pending">Seen {relativeTime(s.acknowledged_at)}</Badge> : <Badge kind="absent">Not yet seen</Badge>}</p>
       {error && <Alert tone="error" title="Not saved">{error}</Alert>}
       <div className="flex flex-wrap gap-2">
@@ -124,10 +124,10 @@ function ReportItem({ r, onDone }: { r: ReportedMessage; onDone: () => void }) {
 
   const id = `rep-${r.report_id}`;
   return (
-    <li className="space-y-2 py-4">
+    <li className="space-y-2 py-3">
       <p className="font-semibold">“{r.subject}”: message from {r.sender}</p>
-      <blockquote className="rounded-ctl border-l-4 border-warning bg-surface-2 p-4">{r.body}</blockquote>
-      <p className="text-fg-2">Reported by {r.reported_by}, {relativeTime(r.reported_at)}: {r.reason}</p>
+      <blockquote className="rounded-control border-l-4 border-warn bg-page p-3">{r.body}</blockquote>
+      <p className="text-ink-600">Reported by {r.reported_by}, {relativeTime(r.reported_at)}: {r.reason}</p>
       <Field id={id} label="Your reason (kept on record)">
         <input id={id} value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className={`${inputClass} min-h-12`} />
       </Field>
@@ -136,7 +136,7 @@ function ReportItem({ r, onDone }: { r: ReportedMessage; onDone: () => void }) {
         <Button variant="danger" busy={busy === 'hide'} disabled={busy !== null || reason.trim().length < 3} onClick={() => act(true)}>Hide the message</Button>
         <Button variant="secondary" busy={busy === 'keep'} disabled={busy !== null || reason.trim().length < 3} onClick={() => act(false)}>Keep it</Button>
       </div>
-      <p className="text-sec text-fg-2">Hidden messages show “[Hidden by the school]”. The original is kept for the record.</p>
+      <p className="text-caption text-ink-600">Hidden messages show “[Hidden by the school]”. The original is kept for the record.</p>
     </li>
   );
 }
@@ -158,9 +158,9 @@ function DataRequestItem({ d, onDone }: { d: DataRequest; onDone: () => void }) 
   }
 
   return (
-    <li className="space-y-2 py-4">
+    <li className="space-y-2 py-3">
       <p className="font-semibold">{REQUEST_KIND[d.kind]}: {d.student}</p>
-      <p className="text-fg-2">
+      <p className="text-ink-600">
         From {d.requested_by}, {formatDay(d.created_at)}. {d.due_on ? `Reply by ${formatDay(d.due_on)}.` : 'Reply deadline: attorney to confirm.'}
       </p>
       <p>{d.details}</p>
@@ -201,11 +201,11 @@ function IncidentItem({ i, onDone }: { i: Incident; onDone: () => void }) {
   }
 
   return (
-    <li className="space-y-2 py-4">
+    <li className="space-y-2 py-3">
       <p className="font-semibold">{i.category}: {i.student}{i.class ? ` (${i.class})` : ''}</p>
-      <p className="text-fg-2">{formatDay(i.occurred_at)}, {formatTime(i.occurred_at)}. Reported by {i.reported_by}.</p>
+      <p className="text-ink-600">{formatDay(i.occurred_at)}, {formatTime(i.occurred_at)}. Reported by {i.reported_by}.</p>
       <p>{i.description}</p>
-      {i.action_taken && <p className="text-fg-2">Action taken: {i.action_taken}</p>}
+      {i.action_taken && <p className="text-ink-600">Action taken: {i.action_taken}</p>}
       <p><Badge kind="pending">{INCIDENT_STATUS[i.status]}</Badge></p>
       <Field id={`in-s-${i.id}`} label="Status">
         <select id={`in-s-${i.id}`} value={status} onChange={(e) => setStatus(e.target.value as IncidentStatus)} className={`${inputClass} min-h-12`}>
@@ -229,7 +229,7 @@ function Section<T>({ title, icon, items, empty, render }:
   { title: string; icon: typeof Siren; items: T[]; empty: string; render: (item: T) => React.ReactNode }) {
   return (
     <Card title={`${title} (${items.length})`}>
-      {items.length === 0 ? <EmptyState icon={icon} title={empty} /> : <ul className="divide-y divide-rule">{items.map(render)}</ul>}
+      {items.length === 0 ? <EmptyState icon={icon} title={empty} /> : <ul className="divide-y divide-line">{items.map(render)}</ul>}
     </Card>
   );
 }
@@ -257,7 +257,7 @@ export default function AlertsHome() {
               render={(i) => <IncidentItem key={i.id} i={i} onDone={state.reload} />} />
             <Card title="Recent emergency broadcasts">
               {d.broadcasts.length === 0 ? <EmptyState icon={CheckCircle2} title="None sent yet" /> : (
-                <div className="divide-y divide-rule">
+                <div className="divide-y divide-line">
                   {d.broadcasts.map((b) => (
                     <ListRow key={b.id} to={`/alerts/broadcast/${b.id}`} icon={Megaphone} title={b.title}
                       detail={`${relativeTime(b.sent_at)} · seen by ${b.seen} of ${b.recipients}`} />

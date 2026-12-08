@@ -1,7 +1,7 @@
 // Absence notes waiting for a teacher or the school office to review.
 import { useCallback, useEffect, useState } from 'react';
 import { FileText } from 'lucide-react';
-import { Alert, Button, Card, EmptyState, ErrorState, Skeleton } from '../../design/v2';
+import { Alert, Button, Card, EmptyState, ErrorState, Skeleton } from '../../design';
 import { formatDay } from '../../lib/format';
 import { friendlyError, storage, supabase } from '../../lib/supabase';
 import { displayName, pupilsById, type AbsenceNote, type Pupil } from './data';
@@ -24,7 +24,7 @@ function OpenPhoto({ path }: { path: string }) {
     }
     setBusy(false);
   }
-  if (src) return <img src={src} alt="Photo sent with the absence note" className="w-full max-w-md rounded-ctl border border-rule" />;
+  if (src) return <img src={src} alt="Photo sent with the absence note" className="w-full max-w-md rounded-control border border-line" />;
   return (
     <>
       <Button variant="ghost" busy={busy} onClick={open}>Open photo</Button>
@@ -76,14 +76,14 @@ export function AbsenceNotesReview() {
       {error ? <ErrorState message={error} onRetry={load} /> : !notes ? <Skeleton lines={2} /> : notes.length === 0 ? (
         <EmptyState icon={FileText} title="Nothing to review" />
       ) : (
-        <ul className="divide-y divide-rule">
-          {actionError && <li className="pb-4"><Alert tone="error" title="Not saved">{actionError}</Alert></li>}
+        <ul className="divide-y divide-line">
+          {actionError && <li className="pb-3"><Alert tone="error" title="Not saved">{actionError}</Alert></li>}
           {notes.map((n) => {
             const p = pupils.get(n.student_id);
             return (
-              <li key={n.id} className="space-y-2 py-4">
+              <li key={n.id} className="space-y-2 py-3">
                 <p className="font-semibold">{p ? displayName(p) : 'Pupil'}</p>
-                <p className="text-fg-2">
+                <p className="text-ink-600">
                   {n.from_date === n.to_date ? formatDay(n.from_date) : `${formatDay(n.from_date)} to ${formatDay(n.to_date)}`}
                 </p>
                 <p>{n.reason}</p>
@@ -92,7 +92,7 @@ export function AbsenceNotesReview() {
                   <Button busy={busy === n.id} onClick={() => review(n.id, true)}>Approve</Button>
                   <Button variant="secondary" disabled={busy === n.id} onClick={() => review(n.id, false)}>Do not approve</Button>
                 </div>
-                <p className="text-sec text-fg-2">Approving changes any "absent" marks in these days to "excused".</p>
+                <p className="text-caption text-ink-600">Approving changes any "absent" marks in these days to "excused".</p>
               </li>
             );
           })}

@@ -1,6 +1,6 @@
 // Shown when the app was built without the Supabase address and key.
 import { AuthLayout } from '../auth/AuthLayout';
-import { Alert } from '../design/v2';
+import { Alert } from '../design';
 
 export function NotConfigured() {
   return (

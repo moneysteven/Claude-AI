@@ -1,7 +1,7 @@
 // If one screen breaks, show a friendly message instead of a blank page,
 // and keep the tabs working.
 import { Component, type ReactNode } from 'react';
-import { ErrorState } from '../design/v2';
+import { ErrorState } from '../design';
 
 export class ErrorBoundary extends Component<{ children: ReactNode; resetKey: string }, { failed: boolean }> {
   state = { failed: false };

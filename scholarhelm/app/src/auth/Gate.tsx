@@ -5,7 +5,7 @@
 //   first time in this role -> short guide; then the app.
 import { lazy, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import { Alert, Button, Skeleton } from '../design/v2';
+import { Alert, Button, Skeleton } from '../design';
 import { AuthLayout } from './AuthLayout';
 import { mfaRequired, useAuth } from './AuthProvider';
 

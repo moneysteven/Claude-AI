@@ -110,7 +110,7 @@ function show(role, path) {{
   pathSel.innerHTML = list.map(([p, n]) => `<option value="${{p}}">${{n}}</option>`).join('');
   pathSel.value = path;
   const t = [...document.querySelectorAll('template')].find((el) => el.dataset.role === role && el.dataset.path === path);
-  view.srcdoc = `<!doctype html><html lang="en-JM" data-design="v2"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${{appCss}}</style></head><body><div id="root">${{t ? t.innerHTML : ''}}</div></body></html>`;
+  view.srcdoc = `<!doctype html><html lang="en-JM"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${{appCss}}</style></head><body><div id="root">${{t ? t.innerHTML : ''}}</div></body></html>`;
 }}
 view.addEventListener('load', () => {{
   const doc = view.contentDocument;

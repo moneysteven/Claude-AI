@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { Check, ClipboardCheck, Users } from 'lucide-react';
-import { Alert, Badge, Button, Card, EmptyState, ErrorState, ListRow, PageHeader, Skeleton } from '../../design/v2';
+import { Alert, Badge, Button, Card, EmptyState, ErrorState, ListRow, PageHeader, Skeleton } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
-import { formatDateLong, formatTime, todayJm } from '../../lib/format';
+import { formatDay, formatTime, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 import { AbsenceNotesReview } from './AbsenceNotes';
@@ -36,13 +36,13 @@ export function RegisterHome() {
   const classes = isAdmin ? all : teacher.data?.form_classes ?? null;
   return (
     <>
-      <PageHeader title="Register" subtitle={formatDateLong(todayJm())} />
+      <PageHeader title="Register" subtitle={formatDay(todayJm())} />
       <div className="space-y-4">
         <Card title={isAdmin ? 'All classes' : 'Your form class'}>
           {teacher.error ? <ErrorState message={teacher.error} onRetry={teacher.reload} /> : !classes ? <Skeleton lines={2} /> : classes.length === 0 ? (
             <EmptyState icon={Users} title="No form class">You are not a form teacher this year. The school office can change this.</EmptyState>
           ) : (
-            <div className="divide-y divide-rule">
+            <div className="divide-y divide-line">
               {classes.map((c) => (
                 <ListRow key={c.id} to={`/register/${c.id}`} icon={ClipboardCheck} title={c.name}
                   detail={c.register ? `Taken at ${formatTime(c.register.taken_at)}` : 'Not taken yet'}
@@ -137,29 +137,29 @@ export function TakeRegister() {
   const choices: Mark[] = ['present', 'absent', 'late'];
   return (
     <>
-      <PageHeader title={`Register ${className}`} subtitle={`${formatDateLong(today)}${existing ? ` · taken at ${formatTime(existing.taken_at)}` : ''}`} />
-      <p className="mb-4 text-fg-2">Everyone starts as present. Tap Absent or Late for those who are not here.</p>
+      <PageHeader title={`Register ${className}`} subtitle={`${formatDay(today)}${existing ? ` · taken at ${formatTime(existing.taken_at)}` : ''}`} />
+      <p className="mb-4 text-ink-600">Everyone starts as present. Tap Absent or Late for those who are not here.</p>
       {pupils.length === 0 ? (
         <EmptyState icon={Users} title="No pupils in this class" />
       ) : (
         <Card>
-          <ul className="divide-y divide-rule" aria-label="Pupils">
+          <ul className="divide-y divide-line" aria-label="Pupils">
             {pupils.map((p) => {
               const m = marks[p.id] ?? 'present';
               return (
-                <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
-                  <span className="min-w-0 basis-full font-semibold sm:basis-0 sm:flex-1">{displayName(p)}</span>
+                <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
+                  <span className="min-w-0 flex-1 font-semibold">{displayName(p)}</span>
                   {m === 'excused' ? (
                     <Badge kind="excused">Excused</Badge>
                   ) : (
-                    <div role="radiogroup" aria-label={`Mark for ${displayName(p)}`} className="flex w-full gap-1 sm:w-auto">
+                    <div role="radiogroup" aria-label={`Mark for ${displayName(p)}`} className="flex gap-1">
                       {choices.map((c) => (
                         <button key={c} type="button" role="radio" aria-checked={m === c}
                           onClick={() => setMarks({ ...marks, [p.id]: c })}
-                          className={`min-h-12 min-w-20 flex-1 rounded-ctl border px-4 font-semibold ${
+                          className={`min-h-12 min-w-20 rounded-control border px-3 font-semibold ${
                             m === c
-                              ? c === 'present' ? 'border-green-700 bg-green-700 text-white' : c === 'absent' ? 'border-error bg-error text-white' : 'border-warning bg-warning text-white'
-                              : 'border-rule bg-surface text-fg'
+                              ? c === 'present' ? 'border-helm bg-helm text-white' : c === 'absent' ? 'border-danger bg-danger text-white' : 'border-warn bg-warn text-white'
+                              : 'border-line bg-white text-ink'
                           }`}>
                           {MARK_LABEL[c]}
                         </button>
@@ -172,7 +172,7 @@ export function TakeRegister() {
           </ul>
         </Card>
       )}
-      <div className="sticky bottom-20 z-20 mt-4 space-y-4 rounded-box border border-rule bg-surface p-4 shadow-float lg:bottom-4">
+      <div className="sticky bottom-20 z-20 mt-4 space-y-3 rounded-card border border-line bg-white p-4 shadow-dialog lg:bottom-4">
         <p aria-live="polite">
           <strong>{counts.present}</strong> present · <strong>{counts.absent}</strong> absent · <strong>{counts.late}</strong> late
           {counts.excused ? <> · <strong>{counts.excused}</strong> excused</> : null}

@@ -1,7 +1,7 @@
 // Weekly timetable for a student (their class) or a teacher (their lessons).
 import { useEffect, useState } from 'react';
 import { CalendarX } from 'lucide-react';
-import { Card, EmptyState, ErrorState, PageHeader, Skeleton } from '../../design/v2';
+import { Card, EmptyState, ErrorState, PageHeader, Skeleton } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatTime, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -53,10 +53,10 @@ export default function Timetable() {
   return (
     <>
       <PageHeader title="Timetable" />
-      <div role="tablist" aria-label="Day" className="mb-4 grid grid-cols-5 gap-1 rounded-ctl bg-surface p-1">
+      <div role="tablist" aria-label="Day" className="mb-4 grid grid-cols-5 gap-1 rounded-control bg-white p-1 shadow-card">
         {DAYS.map((d, i) => (
           <button key={d} role="tab" type="button" aria-selected={day === i + 1} onClick={() => setDay(i + 1)}
-            className={`min-h-12 rounded-ctl font-semibold ${day === i + 1 ? 'bg-green-700 text-white' : 'text-fg'}`}>
+            className={`min-h-12 rounded-control font-semibold ${day === i + 1 ? 'bg-helm text-white' : 'text-ink'}`}>
             <span className="sm:hidden">{d.slice(0, 3)}</span><span className="hidden sm:inline">{d}</span>
           </button>
         ))}
@@ -64,18 +64,18 @@ export default function Timetable() {
       {error ? <ErrorState message={error} /> : !slots ? <Skeleton lines={5} /> : (
         <Card title={`${DAYS[day - 1]}${day === today ? ' (today)' : ''}`}>
           {forDay.length === 0 ? <EmptyState icon={CalendarX} title="No lessons" /> : (
-            <ol className="divide-y divide-rule">
+            <ol className="divide-y divide-line">
               {forDay.map((s) => (
-                <li key={`${s.starts_at}-${s.class_subjects.class_id}`} className="flex items-center gap-4 py-4">
+                <li key={`${s.starts_at}-${s.class_subjects.class_id}`} className="flex items-center gap-4 py-3">
                   <span className="w-24 shrink-0 tabular-nums">
                     <span className="font-semibold">{formatTime(s.starts_at)}</span>
-                    <span className="block text-sec text-fg-2">to {formatTime(s.ends_at)}</span>
+                    <span className="block text-caption text-ink-600">to {formatTime(s.ends_at)}</span>
                   </span>
                   <span className="flex-1">
                     {s.class_subjects.subjects.name}
-                    {active?.role !== 'student' && <span className="text-fg-2"> · {s.class_subjects.classes.name}</span>}
+                    {active?.role !== 'student' && <span className="text-ink-600"> · {s.class_subjects.classes.name}</span>}
                   </span>
-                  {s.room && <span className="text-sec text-fg-2">{s.room}</span>}
+                  {s.room && <span className="text-caption text-ink-600">{s.room}</span>}
                 </li>
               ))}
             </ol>

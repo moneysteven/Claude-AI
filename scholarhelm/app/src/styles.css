@@ -1,31 +1,87 @@
-/* ScholarHelm JA - global styles. The design tokens (design polish v2) are
-   in design/tokens.css. Large text is set on <html>; high contrast is in
-   design/tokens.css. */
+/* ScholarHelm JA - design tokens (docs/stage-2/DESIGN-GUIDE.md).
+   Tailwind's own colour palette is switched off so only these colours
+   can be used. High contrast and large text are set on <html>. */
 @import "tailwindcss";
-@import "./design/tokens.css";
 
 
 @theme {
-  /* Every colour, size, corner and shadow is in design/tokens.css (v2). */
+  --color-*: initial;
   --color-white: #ffffff;
   --color-black: #000000;
   --color-transparent: transparent;
+  --color-helm: #006b2c;        /* green-700: primary buttons, links, selected tab */
+  --color-helm-dark: #00561f;   /* green-800: pressed */
+  --color-deep: #0b3d1e;        /* green-900: sign-in top bar */
+  --color-flag: #009b3a;        /* green-500: decoration only, never text */
+  --color-ok-50: #e7f3ec;       /* green-50: success, present */
+  --color-gold: #fed100;        /* gold-400: accent behind dark text only */
+  --color-gold-ink: #7a5c00;    /* gold-700 */
+  --color-gold-50: #fef9e6;
+  --color-ink: #111827;         /* ink-900: main text */
+  --color-ink-600: #4b5563;     /* secondary text */
+  --color-ink-500: #6b7280;     /* input borders */
+  --color-line: #d1d5db;        /* grey-300: hairlines */
+  --color-page: #f3f4f6;        /* grey-100: page background */
+  --color-danger: #b91c1c;      /* red-700 */
+  --color-danger-50: #fdecec;
+  --color-warn: #92400e;        /* amber-800 */
+  --color-warn-50: #fff4e5;
+
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; /* the phone's own font: no download (see Stage 6 notes) */
+
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.75rem;
+  --text-title-sm: 1.25rem;
+  --text-title-sm--line-height: 1.75rem;
+  --text-title: 1.5rem;
+  --text-title--line-height: 2rem;
+  --text-display: 1.875rem;
+  --text-display--line-height: 2.25rem;
+  --text-driver: 1.375rem;
+  --text-driver--line-height: 1.75rem;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.08), 0 1px 3px rgba(17, 24, 39, 0.06);
+  --shadow-dialog: 0 10px 30px rgba(17, 24, 39, 0.18);
 }
 
 /* Large text: everything is sized in rem, so this scales the whole app. */
 html[data-text="large"] { font-size: 125%; }
 
+/* High contrast (required by the brief). */
+html[data-contrast="high"] {
+  --color-helm: #000000;
+  --color-helm-dark: #000000;
+  --color-ink-600: #000000;
+  --color-ink-500: #000000;
+  --color-line: #000000;
+  --color-page: #ffffff;
+  --color-deep: #000000;
+}
+html[data-contrast="high"] .sh-card,
+html[data-contrast="high"] .sh-control { border-width: 2px; border-color: #000000; }
+html[data-contrast="high"] a { text-decoration: underline; }
+
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
   body {
-    @apply font-sans text-body antialiased;
+    @apply bg-page text-ink font-sans text-body antialiased;
     font-variant-numeric: tabular-nums;
   }
+  /* A visible focus ring on every focusable element, for keyboard users. */
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
   /* Links are underlined so they never rely on colour alone. Buttons,
-     tabs and list rows that are links remove it with "no-underline".
-     Colour, focus ring and page background: design/tokens.css. */
-  a { @apply underline; }
+     tabs and list rows that are links remove it with "no-underline". */
+  a { @apply text-helm underline underline-offset-2; }
 }
 
 /* Respect "reduce motion". */

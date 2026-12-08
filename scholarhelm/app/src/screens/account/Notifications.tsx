@@ -1,7 +1,7 @@
 // All alerts for this person, newest first.
 import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
-import { Alert, Badge, Button, Card, EmptyState, ListRow, PageHeader, Skeleton, ErrorState, Toggle } from '../../design/v2';
+import { Alert, Badge, Button, Card, EmptyState, ListRow, PageHeader, Skeleton, ErrorState, Toggle } from '../../design';
 import { currentSubscription, pushConfigured, pushSupported, turnOffPush, turnOnPush } from '../../lib/push';
 import { useAuth } from '../../auth/AuthProvider';
 import { relativeTime } from '../../lib/format';
@@ -25,16 +25,16 @@ function LockScreenAlerts() {
   if (!pushConfigured()) {
     return (
       <Card title="Alerts on the lock screen">
-        <p className="text-fg-2">Not set up yet. New alerts show here in the app. The school can also share notices on WhatsApp. Text messages (SMS) are switched off.</p>
+        <p className="text-ink-600">Not set up yet. New alerts show here in the app. The school can also share notices on WhatsApp. Text messages (SMS) are switched off.</p>
       </Card>
     );
   }
   return (
     <Card title="Alerts on the lock screen">
       {!pushSupported() ? (
-        <p className="text-fg-2">This browser cannot show lock-screen alerts. On iPhone, add the app to the Home Screen first.</p>
+        <p className="text-ink-600">This browser cannot show lock-screen alerts. On iPhone, add the app to the Home Screen first.</p>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           <Toggle label="Show alerts on this phone's lock screen" help="The lock screen shows only “You have a new alert”, never names or details."
             checked={Boolean(on)} onChange={async (v) => {
               if (busy) return;
@@ -92,7 +92,7 @@ export default function Notifications() {
         <EmptyState icon={Bell} title="No alerts yet" />
       ) : (
         <Card>
-          <div className="divide-y divide-rule">
+          <div className="divide-y divide-line">
             {rows.map((r) => (
               <ListRow key={r.id} icon={Bell} to={linkFor(r.link)} title={r.title}
                 detail={`${r.body ? `${r.body} · ` : ''}${relativeTime(r.created_at)}`}

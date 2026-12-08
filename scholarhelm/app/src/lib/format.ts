@@ -1,6 +1,5 @@
-// Dates, times and money in the house style: "7 December 2026",
-// "Monday 7 December 2026", "7:42 am", "J$6,000.00". All dates and times
-// are shown in Jamaica time.
+// Dates, times and money in the house style: "7 December 2026", "7:42 am",
+// "J$6,000.00". All dates and times are shown in Jamaica time.
 const TZ = 'America/Jamaica';
 
 /** Today's date in Jamaica as YYYY-MM-DD. */
@@ -10,7 +9,8 @@ export function todayJm(now: Date = new Date()): string {
 
 /** "7 December 2026" (DD Month YYYY, Jamaica time) from a YYYY-MM-DD date or a timestamp. */
 export function formatDay(value: string | Date): string {
-  return formatDate(value);
+  const d = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00-05:00`) : new Date(value);
+  return new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric' }).format(d);
 }
 
 /** "7:42 am" from a timestamp or an "HH:MM[:SS]" time of day. */
@@ -56,33 +56,5 @@ export function relativeTime(value: string | Date, now: Date = new Date()): stri
   if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)} hour${Math.floor(diff / 3600) === 1 ? '' : 's'} ago`;
   if (diff < 172800) return 'Yesterday';
-  return formatDate(value);
-}
-
-/* ---------- Design v2 formats (design polish v2) ---------- */
-
-function toDate(value: string | Date): Date {
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00-05:00`) : new Date(value);
-}
-
-/** "8 December 2026" (DD Month YYYY), in Jamaica time. */
-export function formatDate(value: string | Date): string {
-  return new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric' }).format(toDate(value));
-}
-
-/** "Tuesday 8 December 2026", in Jamaica time. */
-export function formatDateLong(value: string | Date): string {
-  const d = toDate(value);
-  const weekday = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'long' }).format(d);
-  return `${weekday} ${formatDate(d)}`;
-}
-
-/** "8 December 2026, 3:23 pm", in Jamaica time. */
-export function formatDateTime(value: string | Date): string {
-  return `${formatDate(value)}, ${formatTime(value)}`;
-}
-
-/** "SH-2027-T1-000123": the reference number printed on report cards and letters. */
-export function formatReference(year: number, term: 1 | 2 | 3, serial: number): string {
-  return `SH-${year}-T${term}-${String(serial).padStart(6, '0')}`;
+  return formatDay(value instanceof Date ? value : value);
 }
