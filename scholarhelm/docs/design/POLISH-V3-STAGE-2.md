@@ -75,9 +75,15 @@ Checked against WCAG 2.2 AA: 4.5 : 1 for text, 3 : 1 for large text and for fiel
 | Demo blue #007aff as text (no longer used for text) | #007aff | white | #ffffff | 4.02 : 1 | 4.5 : 1 | Would fail, so replaced by #0066d6 |
 | Demo grey rgba(60,60,67,.62) (no longer used) | #8a8a8e | white | #ffffff | 3.44 : 1 | 4.5 : 1 | Would fail, so replaced by #6a6a72 |
 
-## Test changes
+## Test results (8 December 2026)
 
-None. No test was changed in Stage 2.
+- Type check: passed.
+- Unit tests: 63 passed.
+- Browser tests, full run on fresh demo data, including the accessibility checks: 43 passed, 22 skipped (the usual skips).
+- Dependency check (`npm audit`, app code): 0 vulnerabilities.
+- Not re-run, because no database code changed: pgTAP and API.
+
+No test was changed in Stage 2.
 
 ## Still open (Stage 3, screen by screen)
 
