@@ -199,8 +199,8 @@
  {
   "src": "_source/web/seafood-boil.jpg",
   "name": "seafood-boil",
-  "w": 1245,
-  "h": 2484,
+  "w": 1240,
+  "h": 1550,
   "alpha": false,
   "files": {
    "webp480": "assets/img/seafood-boil-480.webp",
@@ -315,6 +315,19 @@
    "webp480": "assets/img/wray-nephew-480.webp",
    "webp960": "assets/img/wray-nephew-960.webp",
    "fallback": "assets/img/wray-nephew.jpg"
+  }
+ },
+ {
+  "src": "_source/web/bar-full.jpg",
+  "name": "bar-full",
+  "w": 1932,
+  "h": 1288,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/bar-full-480.webp",
+   "webp960": "assets/img/bar-full-960.webp",
+   "webp1600": "assets/img/bar-full-1600.webp",
+   "fallback": "assets/img/bar-full.jpg"
   }
  }
 ]

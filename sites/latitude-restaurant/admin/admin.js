@@ -33,7 +33,7 @@ function setData(d, baseline) {
   ['settings', 'hours'].forEach(k => { S.data[k] = S.data[k] || {}; });
   S.data.settings.announcement = S.data.settings.announcement || { on: false, text: '' };
   S.data.settings.promo = S.data.settings.promo || { eyebrow: '', line1: '', line2: '', text: '' };
-  S.data.specials = S.data.specials || []; S.data.categories = S.data.categories || []; S.data.items = S.data.items || [];
+  S.data.specials = S.data.specials || []; S.data.items = S.data.items || []; S.data.categories = normCats(S.data.categories, S.data.items);
   if (baseline) { S.saved = JSON.stringify(S.data); S.base = d.updated || ''; S.undo = []; }
   renderAll();
 }
@@ -83,22 +83,43 @@ function checkWa() {
 
 /* ---------- menu ---------- */
 const imgUrl = k => !k ? '' : k.startsWith('uploads/') ? '../' + k : S.images[k] ? `../assets/img/${k}-480.webp` : '';
-const cats = () => { const c = [...S.data.categories]; S.data.items.forEach(i => { if (!c.includes(i.category)) c.push(i.category); }); return c; };
+/* Three menus on the website: food, the bar and soft drinks. Each category belongs to one of them. */
+const MENUS = [['food', 'Food menu'], ['bar', 'Bar menu'], ['soft', 'Soft drinks']];
+const MENU_NAME = Object.fromEntries(MENUS);
+const guessMenu = n => /\b(sodas?|soft|juices?|waters?|malts?|energy|coconut|smoothies?|teas?|coffees?)\b/i.test(n) ? 'soft' : /bar|drink|rum|beer|wine|whisk|vodka|gin|liqueur|cocktail|stout|spirit/i.test(n) ? 'bar' : 'food';
+function normCats(list, items) {
+  const out = [];
+  (list || []).forEach(c => {
+    const name = String(typeof c === 'string' ? c : (c && c.name) || '').trim(); if (!name || out.some(x => x.name === name)) return;
+    const menu = c && MENU_NAME[c.menu] ? c.menu : guessMenu(name); out.push({ name, menu });
+  });
+  (items || []).forEach(i => { if (i.category && !out.some(x => x.name === i.category)) out.push({ name: i.category, menu: guessMenu(i.category) }); });
+  return out;
+}
+const cats = () => S.data.categories;
+const catNames = () => cats().map(c => c.name);
+const menuOf = name => (cats().find(c => c.name === name) || {}).menu || 'food';
+const noun = name => menuOf(name) === 'food' ? 'dish' : 'drink';
 function renderItems() {
-  const q = $('#itemSearch').value.trim().toLowerCase(), f = $('#catFilter').value, list = $('#itemList');
-  const sel = $('#catFilter'), cs = cats();
-  sel.innerHTML = '<option value="">All categories</option>' + cs.map(c => `<option${c === f ? ' selected' : ''}>${esc(c)}</option>`).join('');
-  const html = cs.filter(c => !f || c === f).map(c => {
-    const its = S.data.items.filter(i => i.category === c && (!q || (i.name + ' ' + i.desc + ' ' + i.tag).toLowerCase().includes(q)));
-    if (!its.length) return '';
-    return `<div class="group"><p class="group__title">${esc(c)} · ${its.length}</p>${its.map(it => {
-      const u = imgUrl(it.image), out = it.available === false;
-      return `<div class="item${out ? ' is-out' : ''}" data-id="${esc(it.id)}">${u ? `<img class="item__img" src="${esc(u)}" alt="" loading="lazy">` : '<span class="item__img">No photo</span>'}
-        <div class="item__main"><div class="item__name">${esc(it.name)}${it.featured ? '<span class="t">Big card</span>' : ''}${out ? '<span class="t t--out">Sold out</span>' : ''}</div>
-        <label class="item__price">Price <input value="${esc(it.price)}" data-price inputmode="decimal" placeholder="none" aria-label="Price for ${esc(it.name)}"></label></div>
-        <div class="item__tools"><button type="button" class="ib sold" data-act="sold" aria-pressed="${out}">Sold out</button><button type="button" class="ib star" data-act="star" aria-pressed="${!!it.featured}" aria-label="Show ${esc(it.name)} as a big photo card" title="Big photo card">★</button><button type="button" class="ib" data-act="up" aria-label="Move ${esc(it.name)} up">↑</button><button type="button" class="ib" data-act="down" aria-label="Move ${esc(it.name)} down">↓</button><button type="button" class="ib" data-act="edit">Edit</button></div></div>`; }).join('')}</div>`;
+  const q = $('#itemSearch').value.trim().toLowerCase(), list = $('#itemList'), sel = $('#catFilter'), f = sel.value, cs = cats();
+  sel.innerHTML = '<option value="">Everything</option>' + MENUS.map(([m, label]) => `<optgroup label="${label}"><option value="m:${m}"${f === 'm:' + m ? ' selected' : ''}>All of the ${label.toLowerCase()}</option>` +
+    cs.filter(c => c.menu === m).map(c => `<option value="c:${esc(c.name)}"${f === 'c:' + c.name ? ' selected' : ''}>${esc(c.name)}</option>`).join('') + '</optgroup>').join('');
+  if (sel.value !== f) sel.value = '';
+  const fv = sel.value, show = c => !fv || fv === 'm:' + c.menu || fv === 'c:' + c.name;
+  const html = MENUS.map(([m, label]) => {
+    const groups = cs.filter(c => c.menu === m && show(c)).map(c => {
+      const its = S.data.items.filter(i => i.category === c.name && (!q || (i.name + ' ' + i.desc + ' ' + i.tag).toLowerCase().includes(q)));
+      if (!its.length) return '';
+      return `<div class="group"><p class="group__title">${esc(c.name)} · ${its.length}</p>${its.map(it => {
+        const u = imgUrl(it.image), out = it.available === false;
+        return `<div class="item${out ? ' is-out' : ''}" data-id="${esc(it.id)}">${u ? `<img class="item__img" src="${esc(u)}" alt="" loading="lazy">` : '<span class="item__img">No photo</span>'}
+          <div class="item__main"><div class="item__name">${esc(it.name)}${it.featured ? '<span class="t">Big card</span>' : ''}${out ? '<span class="t t--out">Sold out</span>' : ''}</div>
+          <label class="item__price">Price <input value="${esc(it.price)}" data-price inputmode="decimal" placeholder="none" aria-label="Price for ${esc(it.name)}"></label></div>
+          <div class="item__tools"><button type="button" class="ib sold" data-act="sold" aria-pressed="${out}">Sold out</button><button type="button" class="ib star" data-act="star" aria-pressed="${!!it.featured}" aria-label="Show ${esc(it.name)} as a big photo card" title="Big photo card">★</button><button type="button" class="ib" data-act="up" aria-label="Move ${esc(it.name)} up">↑</button><button type="button" class="ib" data-act="down" aria-label="Move ${esc(it.name)} down">↓</button><button type="button" class="ib" data-act="edit">Edit</button></div></div>`; }).join('')}</div>`;
+    }).join('');
+    return groups ? `<section class="menugroup" aria-label="${label}"><h3 class="menugroup__title">${label}</h3>${groups}</section>` : '';
   }).join('');
-  list.innerHTML = html || `<p class="empty">${q ? 'No dishes match your search.' : 'No dishes yet. Add your first one.'}</p>`;
+  list.innerHTML = html || `<p class="empty">${q ? 'Nothing matches your search.' : 'Nothing here yet. Add your first dish or drink.'}</p>`;
 }
 $('#itemSearch').addEventListener('input', renderItems);
 $('#catFilter').addEventListener('change', renderItems);
@@ -121,14 +142,18 @@ $('#itemList').addEventListener('click', e => {
 /* item sheet */
 const sheet = $('#itemSheet'), iform = $('#itemForm');
 function openItem(id) {
-  const it = id ? item(id) : { id: '', name: '', desc: '', price: '', category: $('#catFilter').value || cats()[0] || 'Menu', tag: '', image: '', featured: false, available: true };
+  const f = $('#catFilter').value, inMenu = f.startsWith('m:') && cats().find(c => c.menu === f.slice(2));
+  const first = f.startsWith('c:') ? f.slice(2) : inMenu ? inMenu.name : (catNames()[0] || 'Menu');
+  const it = id ? item(id) : { id: '', name: '', desc: '', price: '', category: first, tag: '', image: '', featured: false, available: true };
   S.editing = id || null; S.photo = it.image || '';
-  $('#sheetTitle').textContent = id ? 'Edit dish' : 'Add a dish'; $('#deleteItem').hidden = !id; $('#itemErr').textContent = '';
+  sheetTitle(id, it.category); $('#deleteItem').hidden = !id; $('#itemErr').textContent = '';
   iform.name.value = it.name; iform.desc.value = it.desc; iform.price.value = it.price; iform.tag.value = it.tag;
-  iform.category.innerHTML = cats().map(c => `<option${c === it.category ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  iform.category.innerHTML = MENUS.map(([m, label]) => { const cs = cats().filter(c => c.menu === m); return cs.length ? `<optgroup label="${label}">${cs.map(c => `<option value="${esc(c.name)}"${c.name === it.category ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</optgroup>` : ''; }).join('');
   iform.available.checked = it.available !== false; iform.featured.checked = !!it.featured;
   renderPhotos(); sheet.showModal(); iform.name.focus();
 }
+function sheetTitle(id, cat) { const n = noun(cat); $('#sheetTitle').textContent = id ? `Edit ${n}` : `Add a ${n}`; $('#deleteItem').textContent = `Delete ${n}`; }
+iform.category.addEventListener('change', () => sheetTitle(S.editing, iform.category.value));
 function renderPhotos() {
   const keys = [...S.uploads, ...Object.keys(S.images).filter(k => !/^(logo|hero|og)/.test(k)).sort()];
   if (S.photo && imgUrl(S.photo)) { const at = keys.indexOf(S.photo); if (at > -1) keys.splice(at, 1); keys.unshift(S.photo); }
@@ -153,7 +178,7 @@ const slug = s => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').tri
 iform.addEventListener('submit', e => {
   if (!e.submitter || e.submitter.value !== 'save') return;
   const name = iform.name.value.trim();
-  if (!name) { e.preventDefault(); iform.name.setAttribute('aria-invalid', 'true'); $('#itemErr').textContent = 'Give the dish a name.'; iform.name.focus(); return; }
+  if (!name) { e.preventDefault(); iform.name.setAttribute('aria-invalid', 'true'); $('#itemErr').textContent = `Give the ${noun(iform.category.value)} a name.`; iform.name.focus(); return; }
   iform.name.removeAttribute('aria-invalid');
   const vals = { name, desc: iform.desc.value.trim(), price: iform.price.value.trim(), category: iform.category.value, tag: iform.tag.value.trim(),
     image: S.photo, available: iform.available.checked, featured: iform.featured.checked };
@@ -161,38 +186,51 @@ iform.addEventListener('submit', e => {
     if (S.editing) Object.assign(item(S.editing), vals);
     else { let id = slug(name); while (item(id)) id += '-2'; S.data.items.push({ id, ...vals }); }
   }, renderItems);
-  toast(S.editing ? 'Dish updated' : 'Dish added');
+  { const n = noun(vals.category); toast(S.editing ? `${n[0].toUpperCase() + n.slice(1)} updated` : `${n[0].toUpperCase() + n.slice(1)} added`); }
 });
 $('#addItem').addEventListener('click', () => openItem(null));
 $('#deleteItem').addEventListener('click', async () => {
   const it = item(S.editing); sheet.close();
-  if (await ask(`Delete "${it.name}" from the menu?`, 'Delete')) { change(() => { S.data.items = S.data.items.filter(i => i !== it); }, renderItems); toast('Dish deleted. Undo is at the top if that was a mistake.'); }
+  if (await ask(`Delete "${it.name}" from the ${MENU_NAME[menuOf(it.category)].toLowerCase()}?`, 'Delete')) { change(() => { S.data.items = S.data.items.filter(i => i !== it); }, renderItems); toast('Deleted. Undo is at the top if that was a mistake.'); }
 });
 
-/* categories */
+/* categories: grouped by menu; the order inside each menu is the order on the website */
 function renderCats() {
-  $('#catList').innerHTML = cats().map((c, i, a) => { const n = S.data.items.filter(x => x.category === c).length;
-    return `<li data-i="${i}"><label class="sr" for="cat${i}">Category name</label><input id="cat${i}" value="${esc(c)}" maxlength="40" data-cat="${esc(c)}"><span class="count">${n} dish${n === 1 ? '' : 'es'}</span>
-      <button type="button" class="ib" data-cmove="-1" aria-label="Move ${esc(c)} up"${i ? '' : ' disabled'}>↑</button><button type="button" class="ib" data-cmove="1" aria-label="Move ${esc(c)} down"${i < a.length - 1 ? '' : ' disabled'}>↓</button>
-      <button type="button" class="ib" data-cdel aria-label="Delete ${esc(c)}"${n ? ' disabled title="Move or delete its dishes first"' : ''}>Delete</button></li>`; }).join('');
+  const cs = cats();
+  $('#catList').innerHTML = MENUS.map(([m, label]) => {
+    const mine = cs.map((c, i) => ({ c, i })).filter(x => x.c.menu === m);
+    return `<li class="cats__menu">${label}</li>` + (mine.length ? mine.map(({ c, i }, k) => { const n = S.data.items.filter(x => x.category === c.name).length, what = m === 'food' ? 'dish' : 'drink';
+      return `<li data-i="${i}"><label class="sr" for="cat${i}">Category name</label><input id="cat${i}" value="${esc(c.name)}" maxlength="40" data-cat="${esc(c.name)}"><span class="count">${n} ${what}${n === 1 ? '' : what === 'dish' ? 'es' : 's'}</span>
+        <label class="sr" for="catm${i}">Which menu ${esc(c.name)} is on</label><select id="catm${i}" data-cmenu>${MENUS.map(([v, l]) => `<option value="${v}"${v === m ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        <button type="button" class="ib" data-cmove="-1" aria-label="Move ${esc(c.name)} up"${k ? '' : ' disabled'}>↑</button><button type="button" class="ib" data-cmove="1" aria-label="Move ${esc(c.name)} down"${k < mine.length - 1 ? '' : ' disabled'}>↓</button>
+        <button type="button" class="ib" data-cdel aria-label="Delete ${esc(c.name)}"${n ? ` disabled title="Move or delete its ${what === 'dish' ? 'dishes' : 'drinks'} first"` : ''}>Delete</button></li>`; }).join('') : '<li class="cats__none">No categories yet.</li>');
+  }).join('');
 }
 $('#catList').addEventListener('change', e => {
+  const li = e.target.closest('li[data-i]'); if (!li) return; const c = cats()[+li.dataset.i];
+  const ms = e.target.closest('[data-cmenu]');
+  if (ms) { const to = ms.value; change(() => { c.menu = to; }, () => { renderCats(); renderItems(); }); $(`#catList li[data-i="${li.dataset.i}"] [data-cmenu]`)?.focus(); return toast(`${c.name} is now on the ${MENU_NAME[to].toLowerCase()}`); }
   const inp = e.target.closest('[data-cat]'); if (!inp) return; const old = inp.dataset.cat, nw = inp.value.trim();
   if (!nw || nw === old) { inp.value = old; return; }
-  if (cats().includes(nw)) { toast('There is already a category with that name.'); inp.value = old; return; }
-  change(() => { S.data.categories = cats().map(c => c === old ? nw : c); S.data.items.forEach(i => { if (i.category === old) i.category = nw; }); }, () => { renderCats(); renderItems(); });
+  if (catNames().includes(nw)) { toast('There is already a category with that name.'); inp.value = old; return; }
+  change(() => { c.name = nw; S.data.items.forEach(i => { if (i.category === old) i.category = nw; }); }, () => { renderCats(); renderItems(); });
   toast('Category renamed');
 });
 $('#catList').addEventListener('click', e => {
-  const li = e.target.closest('li'); if (!li) return; const i = +li.dataset.i, c = cats();
+  const li = e.target.closest('li[data-i]'); if (!li) return; const i = +li.dataset.i, c = cats(), me = c[i];
   const mv = e.target.closest('[data-cmove]');
-  if (mv) { const j = i + +mv.dataset.cmove; change(() => { [c[i], c[j]] = [c[j], c[i]]; S.data.categories = c; }, () => { renderCats(); renderItems(); }); $(`#catList li[data-i="${j}"] [data-cmove="${mv.dataset.cmove}"]`)?.focus(); }
-  if (e.target.closest('[data-cdel]')) change(() => { S.data.categories = c.filter((_, k) => k !== i); }, () => { renderCats(); renderItems(); });
+  if (mv) {
+    const dir = +mv.dataset.cmove; let j = i + dir; while (j >= 0 && j < c.length && c[j].menu !== me.menu) j += dir;
+    if (j < 0 || j >= c.length) return;
+    change(() => { [c[i], c[j]] = [c[j], c[i]]; }, () => { renderCats(); renderItems(); });
+    const btn = $(`#catList li[data-i="${j}"] [data-cmove="${mv.dataset.cmove}"]`); (btn && !btn.disabled ? btn : $(`#catList li[data-i="${j}"] [data-cmove]:not([disabled])`))?.focus();
+  }
+  if (e.target.closest('[data-cdel]')) { change(() => { S.data.categories = c.filter((_, k) => k !== i); }, () => { renderCats(); renderItems(); }); toast(`${me.name} deleted`); }
 });
 $('#catForm').addEventListener('submit', e => {
-  e.preventDefault(); const v = $('#newCat').value.trim(); if (!v) return;
-  if (cats().includes(v)) return toast('That category already exists.');
-  change(() => { S.data.categories = [...cats(), v]; }, () => { renderCats(); renderItems(); }); $('#newCat').value = ''; toast('Category added');
+  e.preventDefault(); const v = $('#newCat').value.trim(), m = $('#newCatMenu').value; if (!v) return;
+  if (catNames().includes(v)) return toast('That category already exists.');
+  change(() => { S.data.categories = [...cats(), { name: v, menu: MENU_NAME[m] ? m : 'food' }]; }, () => { renderCats(); renderItems(); }); $('#newCat').value = ''; toast(`${v} added to the ${MENU_NAME[m].toLowerCase()}`);
 });
 
 /* ---------- specials ---------- */
@@ -277,7 +315,7 @@ $('#historyCard').addEventListener('click', async e => {
 /* ---------- publish / preview / sign in ---------- */
 function problems() {
   if (!checkWa()) return 'Fix the WhatsApp number first (WhatsApp & settings).';
-  const noName = S.data.items.find(i => !String(i.name || '').trim()); if (noName) return 'Every dish needs a name.';
+  const noName = S.data.items.find(i => !String(i.name || '').trim()); if (noName) return 'Every dish and drink needs a name.';
   for (const [k, n] of DAYS) for (const r of S.data.hours[k] || []) if (!r[0] || !r[1] || r[0] === r[1]) return `Check the ${n} hours.`;
   return '';
 }

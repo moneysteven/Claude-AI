@@ -61,12 +61,19 @@ const ipOf = req => (req.headers['x-forwarded-for'] || '').split(',')[0].trim() 
 const str = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max);
 const bool = v => v === true || v === 'true';
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MENUS = ['food', 'bar', 'soft'];
 function clean(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.items) || !d.settings) throw new Error('That does not look like Latitude site data.');
   const s = d.settings, a = s.announcement || {}, p = s.promo || {};
   const wa = str(s.whatsapp, 20).replace(/\D/g, '');
   if (wa.length < 10 || wa.length > 15) throw new Error('The WhatsApp number needs the country code, e.g. 18765828898.');
-  const cats = [...new Set((Array.isArray(d.categories) ? d.categories : []).map(c => str(c, 40)).filter(Boolean))].slice(0, 30);
+  // categories: [{name, menu}] where menu is food, bar or soft (soft drinks); plain names from older files are accepted
+  const guess = n => /\b(sodas?|soft|juices?|waters?|malts?|energy|coconut|smoothies?|teas?|coffees?)\b/i.test(n) ? 'soft' : /bar|drink|rum|beer|wine|whisk|vodka|gin|liqueur|cocktail|stout|spirit/i.test(n) ? 'bar' : 'food';
+  const cats = [];
+  for (const c of Array.isArray(d.categories) ? d.categories : []) {
+    const name = str(typeof c === 'string' ? c : c && c.name, 40), menu = typeof c === 'object' && c && MENUS.includes(c.menu) ? c.menu : guess(name);
+    if (name && !cats.some(x => x.name === name) && cats.length < 40) cats.push({ name, menu });
+  }
   const ids = new Set();
   const items = d.items.slice(0, 300).map(it => {
     let id = str(it.id, 60).toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || 'item';
@@ -74,7 +81,7 @@ function clean(d) {
     ids.add(id);
     const image = str(it.image, 120);
     const category = str(it.category, 40) || 'Menu';
-    if (!cats.includes(category)) cats.push(category);
+    if (!cats.some(c => c.name === category)) cats.push({ name: category, menu: guess(category) });
     return { id, name: str(it.name, 80) || 'Untitled dish', desc: str(it.desc, 300), price: str(it.price, 20), category, tag: str(it.tag, 30),
       image: IMAGE_KEYS.has(image) || /^uploads\/[a-f0-9]{16}\.(webp|jpg|png)$/.test(image) ? image : '',
       featured: bool(it.featured), available: it.available === undefined ? true : bool(it.available) };

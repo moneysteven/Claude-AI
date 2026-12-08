@@ -47,20 +47,20 @@
   <main id="main">
     <section class="pane" data-pane="menu">
       <div class="pane__head">
-        <div><h2>Menu</h2><p>Change a dish, its price or its photo. Mark it sold out for the day. Starred dishes show as the big photo cards ("What's cooking", up to 6).</p></div>
-        <button class="b b--primary" type="button" id="addItem">+ Add a dish</button>
+        <div><h2>Menu</h2><p>The website has three menus: the <strong>food menu</strong>, the <strong>bar menu</strong> and the <strong>soft drinks</strong>. Change a dish or a drink, its price or its photo, or mark it sold out for the day. Starred dishes show as the big photo cards ("What's cooking", up to 6).</p></div>
+        <button class="b b--primary" type="button" id="addItem">+ Add a dish or drink</button>
       </div>
       <div class="filters">
-        <label class="sr" for="itemSearch">Search dishes</label>
-        <input type="search" id="itemSearch" placeholder="Search dishes…">
-        <select id="catFilter" aria-label="Show category"></select>
+        <label class="sr" for="itemSearch">Search dishes and drinks</label>
+        <input type="search" id="itemSearch" placeholder="Search dishes and drinks…">
+        <select id="catFilter" aria-label="Show which menu or category"></select>
       </div>
       <div id="itemList"></div>
       <div class="card">
         <h3>Categories</h3>
-        <p class="hint">The order here is the order on the website. A category with dishes in it can't be deleted.</p>
+        <p class="hint">Each category sits on one menu: food, bar or soft drinks. Change the menu with its drop-down. The order here is the order on the website. A category with dishes or drinks in it can't be deleted.</p>
         <ul class="cats" id="catList"></ul>
-        <form class="inline" id="catForm"><label class="sr" for="newCat">New category</label><input id="newCat" placeholder="New category, e.g. Desserts" maxlength="40"><button class="b" type="submit">Add category</button></form>
+        <form class="inline" id="catForm"><label class="sr" for="newCat">New category</label><input id="newCat" placeholder="New category, e.g. Desserts or Wine" maxlength="40"><label class="sr" for="newCatMenu">Which menu it goes on</label><select id="newCatMenu"><option value="food">Food menu</option><option value="bar">Bar menu</option><option value="soft">Soft drinks</option></select><button class="b" type="submit">Add category</button></form>
       </div>
     </section>
 

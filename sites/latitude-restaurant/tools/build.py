@@ -92,11 +92,34 @@ def special(s):
     return f'<li><span class="sp__day">{E(s["day"])}</span><strong>{E(s["title"])}</strong><span class="sp__desc">{E(s["desc"])}</span></li>'
 
 items = data["items"]
+# Categories are {"name", "menu"}: menu is "food", "bar" or "soft" (soft drinks). Plain names (older files) get a guessed
+# menu, the same guess the site, the server and the dashboard make.
+def guess(n):
+    if re.search(r"\b(sodas?|soft|juices?|waters?|malts?|energy|coconut|smoothies?|teas?|coffees?)\b", n, re.I): return "soft"
+    return "bar" if re.search(r"bar|drink|rum|beer|wine|whisk|vodka|gin|liqueur|cocktail|stout|spirit", n, re.I) else "food"
+cats = [c if isinstance(c, dict) and c.get("menu") in ("food", "bar", "soft") else {"name": c["name"] if isinstance(c, dict) else c, "menu": guess(c["name"] if isinstance(c, dict) else c)} for c in data["categories"]]
+cats_of = lambda m: [c["name"] for c in cats if c["menu"] == m and any(i["category"] == c["name"] for i in items)]
+
+def drink(it):
+    ok = it.get("available", True)
+    price = f'<span class="di__price">{E(money(it["price"]))}</span>' if str(it.get("price", "")).strip() else ""
+    desc = f'<span class="di__desc">{E(it["desc"])}</span>' if it.get("desc") else ""
+    btn = (f'<button class="di__add" type="button" data-add="{E(it["id"])}" aria-label="Add {E(it["name"])} to your order"><span aria-hidden="true">+</span></button>'
+           if ok else '<span class="tag tag--out">Sold out</span>')
+    return f'<li class="di{"" if ok else " is-out"}"><div class="di__main"><span class="di__name">{E(it["name"])}</span>{desc}</div>{price}{btn}</li>'
+
+def drinks(m):
+    return "".join(f'<div class="dgroup"><h3 class="dgroup__title">{E(c)}</h3><ul>' + "".join(drink(i) for i in items if i["category"] == c) + "</ul></div>"
+                   for c in cats_of(m)) or '<p class="dempty">Ask us on WhatsApp what\'s cold today.</p>'
+
 blocks = {
     "cards": "".join(card(it) for it in [i for i in items if i.get("featured") and i.get("image") and i.get("available", True)][:6]),
-    "menu": "".join(menu_item(it) for c in data["categories"] for it in items if it["category"] == c),
+    "menu": "".join(menu_item(it) for c in cats_of("food") for it in items if it["category"] == c),
     "chips": '<button type="button" class="chip is-on" data-cat="" aria-pressed="true">All</button>' + "".join(
-        f'<button type="button" class="chip" data-cat="{E(c)}" aria-pressed="false">{E(c)}</button>' for c in data["categories"] if any(i["category"] == c for i in items)),
+        f'<button type="button" class="chip" data-cat="{E(c)}" aria-pressed="false">{E(c)}</button>' for c in cats_of("food")),
+    "bar": drinks("bar"),
+    "soft": drinks("soft"),
+    "drinksphoto": picture("bar-full", "The bar at Latitude: the big screen, the bottle shelf and the coolers", "100vw"),
     "specials": "".join(special(s) for s in data["specials"] if s.get("on")),
     "gallery": "".join(tile(i, g) for i, g in enumerate(GALLERY)),
 }

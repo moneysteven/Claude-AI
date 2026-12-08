@@ -72,6 +72,8 @@ input[aria-invalid="true"]{border-color:var(--bad)}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .filters input{flex:1 1 220px} .filters select{flex:0 1 220px}
 .group{margin-bottom:18px}
+.menugroup{margin-bottom:26px;scroll-margin-top:96px}
+.menugroup__title{font:700 1.05rem/1.2 "DM Sans",sans-serif;color:var(--brand);margin:6px 4px 0;padding-bottom:6px;border-bottom:2px solid var(--gold)}
 .group__title{font:700 .78rem/1 "DM Sans",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:16px 4px 8px}
 .item{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:6px 12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:8px}
 .item.is-out{background:#F7F7F9}
@@ -93,6 +95,10 @@ input[aria-invalid="true"]{border-color:var(--bad)}
 .cats li,.specials li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .cats{list-style:none;margin:0;padding:0} .cats input{flex:1 1 200px;min-height:40px}
 .cats .count{color:var(--muted);font-size:.85rem;min-width:70px}
+.cats select{min-height:40px;flex:0 1 150px}
+.cats li.cats__menu{font:700 .78rem/1 "DM Sans",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--brand);padding:18px 0 6px;border-bottom:2px solid var(--gold)}
+.cats li.cats__none{color:var(--muted);font-size:.9rem}
+.inline select{flex:0 1 170px;width:auto;min-height:44px}
 .specials{list-style:none;margin:0;padding:0}
 .specials li{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:start;padding:12px 0}
 .specials li input,.specials li textarea{min-height:40px}
@@ -138,3 +144,4 @@ textarea.json{font:13px/1.4 ui-monospace,Menlo,monospace;min-height:180px}
 .toast.is-on{opacity:1;transform:none}
 @media (max-width:720px){.toast{bottom:96px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#catForm{flex-wrap:wrap} #catForm input{flex:1 1 220px}

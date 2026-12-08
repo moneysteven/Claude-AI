@@ -10,7 +10,7 @@ No frameworks, no build step, no npm packages. HTML, CSS and vanilla JavaScript,
 
 | Path | What it is |
 |---|---|
-| `index.html` | The website. Sections: intro, hero video, welcome, "What's cooking" cards, Tuesdays promo + specials, menu with search and filters, vibe tabs, photo/video gallery, visit (hours, map, directions), footer. |
+| `index.html` | The website. Sections: intro, hero video, welcome, "What's cooking" cards, Tuesdays promo + specials, food menu with search and filters, drinks (bar menu and soft drinks tabs), vibe tabs, photo/video gallery, visit (hours, map, directions), footer. |
 | `css/styles.css` | All styles. Colours are at the top (`--brand`, `--gold`, `--ink`, ...). |
 | `js/main.js` | Intro, menu, order builder, WhatsApp links, gallery, hours/Open-now (Jamaica time). |
 | `content/site-data.json` | **The editable data**: menu, prices, photos, specials, banner, hours, WhatsApp number. The dashboard edits this. |
@@ -25,8 +25,10 @@ No frameworks, no build step, no npm packages. HTML, CSS and vanilla JavaScript,
 
 Open `/admin/` (there's also a small "Owner login" link in the footer). On a phone it works like an app.
 
-- **Menu:** add, edit or delete dishes; change prices inline; pick or upload a photo; mark a dish **Sold out** for the day;
-  star dishes to show them as the big photo cards; reorder dishes and categories; rename categories.
+- **Menu:** the site has three menus: the **food menu**, the **bar menu** and the **soft drinks**. Every category belongs to
+  one of them (change it with the category's drop-down). Add, edit or delete dishes and drinks; change prices inline; pick or
+  upload a photo; mark an item **Sold out** for the day; star dishes to show them as the big photo cards; reorder items and
+  categories; rename categories.
 - **Specials & banner:** the announcement over the hero video, the big promo section, and the specials list.
 - **Opening hours:** up to 3 time ranges a day, closing after midnight is fine (6 PM to 2 AM counts as the same night).
   While every day is empty the site says "Hours coming soon"; once set, it highlights today and shows **Open now / Closed now**.
@@ -75,6 +77,9 @@ new `site-data.json`. To make the changes live, replace `content/site-data.json`
   entry to `content/images-manifest.json`, then `python3 tools/build.py`. The new photo then appears in the dashboard's photo picker.
 - **Hero video:** `tools/build_hero.sh` (wide + mobile, MP4 + WebM, ≤ 6 MB, with posters).
 - **Gallery loops:** `tools/make_loops.sh`.
+- **Photo clean-up:** `tools/clean_photos.py` (needs `pip install opencv-python-headless pillow` and ffmpeg) re-cuts the
+  seafood boil and the Latitude wall from the sharpest video frames, paints out the napkin and the Instagram icon, and
+  lifts colour and contrast. It writes masters to `_source/web/`; run `tools/optimize_images.py` on them afterwards.
 
 ## The opening intro
 
@@ -104,6 +109,7 @@ node tools/qa.js . qa     # serves the site, scrolls it at 375 / 768 / 1440 px, 
 ## Still needed from the client
 
 See `missing` in `content/business.json`: opening hours, street address / map pin, menu prices and exact dish names,
+confirmation of the drinks list and drink prices, the exact name of "Straight Vibes", the original seafood boil photo,
 confirmation of the Instagram handle (@latitude_bar) and any Facebook/TikTok, email (optional), delivery area and fee,
 and real customer reviews.
 
