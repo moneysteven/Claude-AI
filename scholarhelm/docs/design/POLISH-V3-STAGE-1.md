@@ -37,7 +37,7 @@ The build at 9b19caf used a green and gold look that was never in your demo. I b
 
 **Parent home (the one home screen redone in the demo's layout):**
 
-- A greeting card: the date, "Good afternoon, name" in large bold, and "N things need your attention". It has a sky and hills drawn in code, not a photo.
+- A greeting card: the day and date ("TUESDAY, 8 DECEMBER 2026"), "Good afternoon, name" in large bold, and "N things need your attention". It has a sky, sun and hills drawn in code, not a photo.
 - "Needs you": consent requests and low attendance.
 - "Today": one card per child with status dots for today's register, this term's attendance and the bus.
 - Then "Alerts from the school".
@@ -121,3 +121,12 @@ The build's student has no bus screen, and the server refuses other children.
    - The only file is 384 px.
    - [Owner to fill in: high-resolution logo]
 7. **Class position (section 3).** Should families see "Class position 4 of 32"? [Owner to fill in]
+
+## Test results (8 December 2026)
+
+- Type check: passed.
+- Unit tests: 63 passed.
+- Browser tests, full run on fresh demo data: 43 passed, 22 skipped (the usual skips). After the last two small changes, the sign-in, per-role and accessibility tests were re-run: 15 passed.
+- Not re-run, because no database code changed: pgTAP (539) and API (34).
+
+The side-by-side screenshots are in `POLISH-V3-STAGE-1-compare.html`.

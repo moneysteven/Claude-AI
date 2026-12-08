@@ -97,7 +97,12 @@ function ChildCard({ child, fallbackAlert }: { child: Child; fallbackAlert: numb
 function Hero({ name, today, needs }: { name: string; today?: string; needs: number | null }) {
   return (
     <div className="sh-hero relative mb-5 overflow-hidden rounded-[22px] px-5 pb-16 pt-5 text-white shadow-card">
-      {today && <p className="text-caption font-semibold uppercase tracking-wide text-white/90">{formatDay(today)}</p>}
+      <span aria-hidden="true" className="absolute right-10 top-6 size-6 rounded-full bg-white/95 shadow-[0_0_40px_20px_rgba(255,255,255,0.35)]" />
+      {today && (
+        <p className="text-caption font-semibold uppercase tracking-wide text-white/90">
+          {new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'America/Jamaica' }).format(new Date(`${today}T12:00:00-05:00`))}, {formatDay(today)}
+        </p>
+      )}
       <h1 id="page-title" tabIndex={-1} className="mt-1 text-large font-extrabold leading-tight tracking-tight [text-shadow:0_1px_8px_rgba(0,0,0,0.18)]">
         {greeting()}, {name}
       </h1>
@@ -143,13 +148,13 @@ export function FamilyHome() {
                 <h2 id="needs-you" className="mb-2 px-1 text-title-sm font-bold">Needs you</h2>
                 <div className="sh-card divide-y divide-line rounded-card border border-transparent bg-white px-3 shadow-card">
                   {consent.map((c) => (
-                    <div key={`c-${c.id}`} className="flex flex-wrap items-center gap-3 py-3">
-                      <ShieldAlert aria-hidden="true" className="size-6 shrink-0 text-warn" />
+                    <div key={`c-${c.id}`} className="flex gap-3 py-3">
+                      <ShieldAlert aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-warn" />
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold">Consent needed for {c.first_name}</p>
                         <p className="text-caption text-ink-600">The school needs your decision on how {c.first_name}'s information is used.</p>
+                        <ButtonLink to="/privacy" variant="secondary" className="mt-2">Review and decide</ButtonLink>
                       </div>
-                      <ButtonLink to="/privacy" variant="secondary">Review and decide</ButtonLink>
                     </div>
                   ))}
                   {low.map((c) => (
