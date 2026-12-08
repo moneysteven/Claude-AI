@@ -153,7 +153,7 @@ html[data-contrast="high"] .sh-hero { background: #000000; }
 
 /* Small logo: a square crop of the graduate's head from the same artwork,
    because the full logo is unreadable below 96 px. */
-.sh-logo-crop { background: url("/brand/logo-384.jpg") 39% 2% / 295% auto no-repeat; }
+.sh-logo-crop { background: url("/brand/logo-192.webp") 39% 2% / 295% auto no-repeat; }
 
 /* A row of chips that scrolls sideways shows a fade at the edge it can scroll to. */
 .sh-chips { scrollbar-width: none; }

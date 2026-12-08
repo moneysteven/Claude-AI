@@ -10,7 +10,7 @@ import { AppShell } from './shell/AppShell';
 import { allowedPaths } from './lib/nav';
 import { configured } from './lib/supabase';
 import { Today } from './screens/Today';
-import { More } from './screens/account/More';
+const More = lazy(() => import('./screens/account/More').then((m) => ({ default: m.More })));
 import { NotFound } from './screens/Placeholders';
 import { NotConfigured } from './screens/NotConfigured';
 
@@ -88,7 +88,7 @@ export function App() {
       >
         <Route path="/" element={<Navigate to="/today" replace />} />
         <Route path="/today" element={<Today />} />
-        <Route path="/more" element={<More />} />
+        <Route path="/more" element={<Suspense fallback={<Skeleton lines={4} />}><More /></Suspense>} />
         <Route path="/me" element={wrap('/me', <More />)} />
         <Route path="/settings" element={wrap('/settings', <Settings />)} />
         <Route path="/settings/devices" element={wrap('/settings/devices', <Devices />)} />

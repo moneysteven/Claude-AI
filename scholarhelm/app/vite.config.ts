@@ -132,7 +132,7 @@ export default defineConfig(({ mode }) => {
         workbox: {
           // Stage 4: only the app's own files are kept on the phone.
           // School data is never cached by the service worker.
-          globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/_/],
           cleanupOutdatedCaches: true,

@@ -18,7 +18,7 @@ export function AuthLayout({ title, intro, children, wide = false, bare = false,
         <main id="main" className={`mx-auto px-4 pb-12 ${wide ? 'max-w-2xl' : 'max-w-[420px]'}`}>
           {top}
           <div className="flex flex-col items-center pt-6 text-center">
-            <img src="/brand/logo-384.jpg" alt="ScholarHelm JA logo" width={96} height={96}
+            <img src="/brand/logo-192.webp" fetchPriority="high" alt="ScholarHelm JA logo" width={96} height={96}
               className="size-24 rounded-sheet object-cover shadow-dialog" />
             <h1 className="mt-5 text-large font-extrabold tracking-tight" id="page-title" tabIndex={-1}>
               {title}
