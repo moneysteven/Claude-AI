@@ -304,6 +304,17 @@ rep("2m correct", '"Correct!"', '"Correct:"')
 rep("2m personal best", '<span class="pill g">New personal best!</span>', '<span class="pill g">New personal best</span>')
 rep("2m tutor correct", '"✓ Correct, well done!"', '"✓ Correct."')
 
+rep("2m head to stop", 'Time to head to the stop!`', 'Time to head to the stop.`')
+rep("2m keep it up template", 'Please encourage them to keep it up! {teacher}', 'Please encourage them to keep it up. {teacher}')
+rep("2m homework well done", 'handed in every piece of homework this week. Well done!`', 'handed in every piece of homework this week.`')
+rep("2m reply template", '"Will do. Thank you!"', '"Will do. Thank you."')
+rep("2m thank you title", 'title: "Thank you!", body: "The ScholarHelm JA t', 'title: "Thank you", body: "The ScholarHelm JA t')
+rep("3 new sign-in wording", '<b>New sign-in on this ${esc(deviceName())}</b>', '<b>New sign-in on ${/^This /.test(deviceName()) ? "this device" : "this " + esc(deviceName())}</b>')
+# 2m Demo label: the navbar's existing "Demo" pill becomes "Demo data – not real" and stays visible on every screen (the navbar is fixed).
+rep("2m demo pill text", '<span class="demo-pill">Demo<span class="pill-more"> · texts simulated</span></span>', '<span class="demo-pill" role="note">Demo data – not real<span class="pill-more"> · texts simulated</span></span>')
+rep("2m demo pill always", '@media (max-width: 860px) { body:not(.role-none) .demo-pill { display: none; } }',
+    '@media (max-width: 860px) { .demo-pill .pill-more { display: none; } body:not(.role-none) .demo-pill { position: absolute; top: calc(100% + 4px); right: max(16px, env(safe-area-inset-right, 0px)); pointer-events: none; box-shadow: var(--sh-card); } }')
+
 # =====================================================================
 # Section 3 / 5: sign-in screens, PIN hints, Demo accounts sheet
 # =====================================================================
@@ -417,6 +428,13 @@ rep("3 class position setting", '  const SETUP_FEE = 50000, MONTHLY_FEE = 20000,
 rep("3 absence upload buttons", '<label class="frow"><span>Photo of the note</span><input name="photo" type="file" accept="image/*" capture="environment" data-an-photo="1"></label>',
     '<div class="frow"><span>Photo of the note</span><span class="up-btns"><label class="btn gray small">${I.camera}Take Photo<input name="photo" type="file" accept="image/*" capture="environment" data-an-photo="1" class="vh-input"></label><label class="btn gray small">${I.doc}Choose Photo<input name="photo2" type="file" accept="image/*" data-an-photo="1" class="vh-input"></label></span></div>')
 
+# 4 Dead button: Seating plan crashed for the Dean and Guidance Counsellor (they have no classes of their own); they now see the school's classes.
+rep("4 seating for dean/guidance", 'const cls = S.role === "teacher" ? myTeachClasses() : activeClasses().map((c) => c.id), cid = cls.includes(S.seatCls) ? S.seatCls : (S.role === "teacher" && cls.includes(meTeacher()[2].id)',
+    'const cls = S.role === "teacher" && !S.staffKind && myTeachClasses().length ? myTeachClasses() : activeClasses().map((c) => c.id), cid = cls.includes(S.seatCls) ? S.seatCls : (S.role === "teacher" && !S.staffKind && cls.includes(meTeacher()[2].id)')
+# 3 "Reset Demo" lives in Settings only (demo only).
+rep("3 Reset Demo in Settings", '${me ? `<div class="card list"><button class="row tap danger" id="sign-out">Sign Out</button></div>` : ""}',
+    '<div class="card list"><button class="row tap" id="reset">Reset Demo</button></div><p class="footnote">Demo only: puts every invented record back to the start.</p>\n      ${me ? `<div class="card list"><button class="row tap danger" id="sign-out">Sign Out</button></div>` : ""}')
+
 # 4 Fees: "Pay at the bursary" (payments are switched off until the owner chooses a provider).
 rep("4 bursary parent card", '<span class="sub">Pay online with Fygaro or WiPay, or at the bursary.</span><button class="btn filled small" data-pay-fee="${k.id}">Pay Online</button>',
     '<span class="sub">Pay at the bursary by cash, cheque, bank transfer or card. Ask for a receipt. It shows here once the bursary records it.</span>')
@@ -440,6 +458,11 @@ rep("5 sc-offline load", '  const loadOffline = () => { try { return JSON.parse(
     '  let OFFLINE_MEM = null; try { localStorage.removeItem("sc-offline"); } catch (_) { /* nothing saved */ }\n  const loadOffline = () => OFFLINE_MEM;')
 rep("5 sc-offline wipe on sign-out", 'try { localStorage.removeItem("sc-offline"); } catch (_) { /* nothing saved */ } // offline copies are wiped when you sign out',
     'OFFLINE_MEM = null; try { localStorage.removeItem("sc-offline"); } catch (_) { /* nothing saved */ } // offline copies are wiped when you sign out')
+
+# 5 qrcode-generator is bundled in the head, so the gate's fallback loader no longer reaches out to cdnjs.
+rep("5 qrcode no CDN fallback", 'try { if (!window.qrcode) await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });',
+    'try { if (!window.qrcode) throw new Error("qrcode not bundled");')
+rep("4 fees comment", '// ---------- Auxiliary fees, paid online through Fygaro or WiPay ----------', '// ---------- Auxiliary fees, paid at the bursary (online payment off until a provider is chosen) ----------')
 
 # 5 pdf.js: bundled copy (no CDN) and isEvalSupported:false on every getDocument call (CVE-2024-4367).
 rep("5 pdf.js bundled loader", '''      const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
@@ -549,8 +572,6 @@ APP_JS = r'''
     if (t.dataset.demoAccounts) return demoAccounts();
     useDemo(t.dataset.demoAcc);
   }, true);
-  // 2m Small fixed "Demo data – not real" label on every screen.
-  document.body.insertAdjacentHTML("beforeend", '<div class="demo-flag" role="note">Demo data – not real</div>');
   // 3 Dates and times: every date or time box repeats its value in words underneath ("Tuesday 8 December 2026", "10:00 am"),
   //   because phones can show their own pickers month-first or as "am 10:00".
   const t12 = (hm) => { const [h, m] = hm.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
@@ -558,7 +579,7 @@ APP_JS = r'''
   function dateWords(root) {
     $$('input[type="date"], input[type="time"], input[type="datetime-local"]', root).forEach((inp) => {
       let w = inp.nextElementSibling; if (!w || !w.classList.contains("date-words")) { w = document.createElement("span"); w.className = "date-words"; w.setAttribute("aria-live", "polite"); inp.after(w); }
-      w.textContent = inWords(inp);
+      const words = inWords(inp); if (w.textContent !== words) w.textContent = words; // only touch the page when the words change (no observer loop)
     });
   }
   new MutationObserver(() => dateWords(document)).observe(document.body, { childList: true, subtree: true });
@@ -631,9 +652,6 @@ html.hc:not([data-theme="dark"]) { --label2: #3a3a40; }
 /* 3 "Use my own phone number and email" as a plain, fully visible text link. */
 .mine-link { text-align: center; margin: 8px 0 0; font-size: 15px; }
 .sso-note { margin: 4px 0 0; font-size: 13px; color: var(--label2); text-align: center; }
-/* 2m Fixed "Demo data – not real" label. */
-.demo-flag { position: fixed; z-index: 400; left: max(8px, env(safe-area-inset-left)); bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); font-size: 12px; font-weight: 600; color: #000; background: #ffd60a; border-radius: 999px; padding: 2px 8px; pointer-events: none; opacity: .92; }
-body.auth-screen .demo-flag { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
 /* 3 Face ID offer / new sign-in: one small banner. */
 .small-banner { padding: 12px !important; gap: 8px !important; font-size: 15px; }
 .small-banner b { font-size: 15px; } .small-banner span { font-size: 13px; }
@@ -669,6 +687,8 @@ body.auth-screen .demo-flag { bottom: calc(env(safe-area-inset-bottom, 0px) + 12
 /* 3 Dates in words under every date or time box. */
 .date-words { display: block; flex-basis: 100%; font-size: 13px; color: var(--label2); text-align: right; }
 .frow:has(.date-words) { flex-wrap: wrap; }
+/* 2i White text on red buttons: the deeper red (5.89:1). */
+:root:not([data-theme="dark"]) .btn.sos, :root:not([data-theme="dark"]) .btn.destructive { background: #c0281e !important; }
 /* 2a Nothing below 12 px. */
 small, .sub, .footnote { font-size: max(12px, 1em); }
 '''

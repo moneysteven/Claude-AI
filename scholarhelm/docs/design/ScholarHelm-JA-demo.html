@@ -3009,7 +3009,7 @@ body.role-driver .bus-controls { display: none; } /* a driver only ever sees the
 body.role-driver .device-wrap.driver { display: block !important; }
 
 /* Academics */
-@media (max-width: 860px) { body:not(.role-none) .demo-pill { display: none; } }
+@media (max-width: 860px) { .demo-pill .pill-more { display: none; } body:not(.role-none) .demo-pill { position: absolute; top: calc(100% + 4px); right: max(16px, env(safe-area-inset-right, 0px)); pointer-events: none; box-shadow: var(--sh-card); } }
 .acad-sum { padding: 18px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 .acad-big { display: flex; align-items: center; gap: 10px; }
 .acad-big b { font-family: var(--font-round); font-size: 52px; line-height: 1; } .acad-big small { font-size: 22px; color: var(--label2); }
@@ -3853,9 +3853,6 @@ html.hc:not([data-theme="dark"]) { --label2: #3a3a40; }
 /* 3 "Use my own phone number and email" as a plain, fully visible text link. */
 .mine-link { text-align: center; margin: 8px 0 0; font-size: 15px; }
 .sso-note { margin: 4px 0 0; font-size: 13px; color: var(--label2); text-align: center; }
-/* 2m Fixed "Demo data – not real" label. */
-.demo-flag { position: fixed; z-index: 400; left: max(8px, env(safe-area-inset-left)); bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); font-size: 12px; font-weight: 600; color: #000; background: #ffd60a; border-radius: 999px; padding: 2px 8px; pointer-events: none; opacity: .92; }
-body.auth-screen .demo-flag { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
 /* 3 Face ID offer / new sign-in: one small banner. */
 .small-banner { padding: 12px !important; gap: 8px !important; font-size: 15px; }
 .small-banner b { font-size: 15px; } .small-banner span { font-size: 13px; }
@@ -3891,6 +3888,8 @@ body.auth-screen .demo-flag { bottom: calc(env(safe-area-inset-bottom, 0px) + 12
 /* 3 Dates in words under every date or time box. */
 .date-words { display: block; flex-basis: 100%; font-size: 13px; color: var(--label2); text-align: right; }
 .frow:has(.date-words) { flex-wrap: wrap; }
+/* 2i White text on red buttons: the deeper red (5.89:1). */
+:root:not([data-theme="dark"]) .btn.sos, :root:not([data-theme="dark"]) .btn.destructive { background: #c0281e !important; }
 /* 2a Nothing below 12 px. */
 small, .sub, .footnote { font-size: max(12px, 1em); }
 
@@ -3900,7 +3899,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
   <div class="navbar-inner">
     <span class="nav-school">Demo High School</span>
     <span class="nav-title" id="nav-title">Bus</span>
-    <span class="nav-right"><button class="role-btn note-btn" id="note-btn" hidden aria-label="Notifications"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 15 18 9z"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg><i hidden>0</i></button><button class="role-btn me-btn" id="role-btn" hidden aria-label="Settings"><span></span></button><span class="demo-pill">Demo<span class="pill-more"> · texts simulated</span></span></span>
+    <span class="nav-right"><button class="role-btn note-btn" id="note-btn" hidden aria-label="Notifications"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 15 18 9z"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/></svg><i hidden>0</i></button><button class="role-btn me-btn" id="role-btn" hidden aria-label="Settings"><span></span></button><span class="demo-pill" role="note">Demo data – not real<span class="pill-more"> · texts simulated</span></span></span>
   </div>
 </header>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -4706,7 +4705,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
     lunch: (s, p) => `${SCHOOL}: ${p.name}, ${first(s.name)} is at school today but did not collect lunch. Please check in with them.`,
     sba: (s, p, items) => `${SCHOOL}: ${p.name}, ${first(s.name)} has SBA work outstanding: ` + items.map((i) => `${i.subject} – ${i.title} (due ${fmtDate(i.due)})`).join("; ") + ". Please encourage them to complete it on time.",
     near: (s, b, stop, eta, dir) => dir === "morning"
-      ? `${brandFor(b)}: ${b.number} (${b.plate}) just entered your alert zone and is about ${eta} min from ${pn(stop)}. Time to head to the stop!`
+      ? `${brandFor(b)}: ${b.number} (${b.plate}) just entered your alert zone and is about ${eta} min from ${pn(stop)}. Time to head to the stop.`
       : `${brandFor(b)}: ${b.number} (${b.plate}) is about ${eta} min from ${pn(stop)} with ${first(s.name)}. Please meet them at the stop.`,
     on: (s, b) => `${brandFor(b)}: ${first(s.name)} got ON ${b.number} (${b.short}, ${b.plate}) at ${fmtTime(new Date())}. Driver: ${b.driver}, ${b.driverPhone}.`,
     off: (s, b, place) => `${brandFor(b)}: ${first(s.name)} got OFF ${b.number} at ${place} at ${fmtTime(new Date())}.`,
@@ -6879,7 +6878,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
   const kidsOf = (p) => everyone().filter((k) => k.parentId === p.id).map((k) => first(k.name)).join(" & ");
   const TEMPLATES = [
     ["Missing assignment", "Good day {parent}, {child} has not handed in the {subject} assignment that was due. Please check that it is done and handed in by tomorrow. Thank you, {teacher}."],
-    ["Great progress", "Good day {parent}, just to let you know {child} is making great progress in {subject}. Please encourage them to keep it up! {teacher}"],
+    ["Great progress", "Good day {parent}, just to let you know {child} is making great progress in {subject}. Please encourage them to keep it up. {teacher}"],
     ["Needs support", "Good day {parent}, {child} is finding {subject} difficult right now. Could you call the school so we can plan some extra support together? {teacher}"],
     ["Lateness", "Good day {parent}, {child} has been late to class several times this week. Please help them get to school on time. {teacher}"],
     ["Upcoming exam", "Good day {parent}, {child} has a {subject} exam on {exam}. Please make sure they revise and get a good night's sleep. {teacher}"],
@@ -8653,7 +8652,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
       <div class="cxc-card card pad"><div><b>${list.filter((x) => x.att < 85).length}</b><span>below 85%</span></div><div><b>${list.filter((x) => x.att >= 85 && x.att < 88).length}</b><span>close to 85%</span></div></div>
       <div class="card list">${list.map(({ k, att }) => { const [l, c] = pathState(att); return `<div class="row" style="flex-wrap:nowrap"><span class="smart-dot ${c}"></span><span class="main"><span class="title">${esc(k.name)} · ${esc(cname(k.classId))}</span><span class="detail">${att}% attendance · ${l}</span></span>${c !== "g" ? `<button class="btn tinted small" data-path-alert="${k.id}">Alert Parent</button>` : ""}</div>`; }).join("") || `<div class="empty">No PATH students recorded.</div>`}</div>`;
   }
-  // ---------- Auxiliary fees, paid online through Fygaro or WiPay ----------
+  // ---------- Auxiliary fees, paid at the bursary (online payment off until a provider is chosen) ----------
   const FEE = 6000;
   const fees = () => S.feesPaid || (S.feesPaid = Object.fromEntries(kidsAll().filter((k, i) => i % 3 !== 1).map((k) => [k.id, { amt: FEE, at: Date.now() - 864e5 * (2 + (k.id.length % 9)), via: "Bursary", ref: "RC" + Math.abs(Math.round(rnd(k.id) * 1e6)) }])));
   function feesHtml() {
@@ -8805,7 +8804,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
     const reg = kids.filter((k) => S.attendance[k.id]); if (!kids.length) return "";
     if (S.role === "parent" || S.role === "student") {
       const k = kids[0], wk = hwItems(k).filter((x) => x.d != null && x.d >= -7 && x.d <= 0);
-      if (wk.length && wk.every((x) => x.done)) return `${S.role === "student" ? "You" : first(k.name)} handed in every piece of homework this week. Well done!`;
+      if (wk.length && wk.every((x) => x.done)) return `${S.role === "student" ? "You" : first(k.name)} handed in every piece of homework this week.`;
       return attPct(k) >= 95 ? `${S.role === "student" ? "Your" : first(k.name) + "'s"} attendance this term is ${attPct(k)}%.` : "";
     }
     if (!reg.length) return "";
@@ -9068,7 +9067,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   }
   function newDeviceCard() {
     if (!S.newDevice || !S.role || !signedIn(S.role) || S.tab !== tabsFor()[0][0]) return "";
-    return `<div class="card pad newdev-card small-banner">${I.shield}<div><b>New sign-in on this ${esc(deviceName())}</b><span>${fmtTime(new Date())} today. We've also sent this to your phone. Was this you?</span></div><div class="bio-actions"><button class="btn tinted small" data-newdev="yes">Yes, It Was Me</button><button class="btn gray small" data-newdev="no">No, Secure My Account</button></div></div>`;
+    return `<div class="card pad newdev-card small-banner">${I.shield}<div><b>New sign-in on ${/^This /.test(deviceName()) ? "this device" : "this " + esc(deviceName())}</b><span>${fmtTime(new Date())} today. We've also sent this to your phone. Was this you?</span></div><div class="bio-actions"><button class="btn tinted small" data-newdev="yes">Yes, It Was Me</button><button class="btn gray small" data-newdev="no">No, Secure My Account</button></div></div>`;
   }
   function devicesHtml() {
     const me = bioIdentity() || (S.stu.signedIn ? { key: "student:" + S.stu.signedIn } : null); if (!me) return "";
@@ -9357,7 +9356,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   let qrSvgCache = "";
   async function loadQr() {
     if (qrSvgCache) return;
-    try { if (!window.qrcode) await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    try { if (!window.qrcode) throw new Error("qrcode not bundled");
       const q = window.qrcode(0, "M"); q.addData("https://scholarhelm.jm/visit/demohigh"); q.make(); qrSvgCache = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); const box = $("#gate-qr"); if (box) box.innerHTML = qrSvgCache; } catch (_) { const box = $("#gate-qr"); if (box) box.innerHTML = `<span class="sub">scholarhelm.jm/visit/demohigh</span>`; }
   }
   // ---------- Book a parent-teacher meeting ----------
@@ -9414,7 +9413,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   function seatsOf(cid) { const ks = S.students.filter((k) => k.classId === cid).sort((a, b) => a.name.localeCompare(b.name)); S.seats = S.seats || {}; const cur = (S.seats[cid] || []).filter((id) => ks.some((k) => k.id === id)); ks.forEach((k) => { if (!cur.includes(k.id)) cur.push(k.id); }); return (S.seats[cid] = cur); }
   const seatGrid = (cid, pick) => `<div class="seat-front">Front of the class · board</div><div class="seat-grid">${seatsOf(cid).map((id, i) => { const k = findStudent(id); return `<button class="seat ${pick === i ? "pick" : ""}" data-seat="${i}"><span class="avatar sm" style="--av:${avColor(k.name)}">${esc(initials(k.name))}</span><span>${esc(first(k.name))}</span></button>`; }).join("")}</div>`;
   function seatingHtml() {
-    const cls = S.role === "teacher" ? myTeachClasses() : activeClasses().map((c) => c.id), cid = cls.includes(S.seatCls) ? S.seatCls : (S.role === "teacher" && cls.includes(meTeacher()[2].id) ? meTeacher()[2].id : cls[0]); S.seatCls = cid;
+    const cls = S.role === "teacher" && !S.staffKind && myTeachClasses().length ? myTeachClasses() : activeClasses().map((c) => c.id), cid = cls.includes(S.seatCls) ? S.seatCls : (S.role === "teacher" && !S.staffKind && cls.includes(meTeacher()[2].id) ? meTeacher()[2].id : cls[0]); S.seatCls = cid;
     return `${toolIntro(I.people, "Seating plan", "Tap one student, then another, to swap their seats. Substitutes see this plan in their cover pack, so they know every name.")}
       ${seg("seatcls", "", cls.map((id) => [id, cname(id)]), cid, "lg")}${seatGrid(cid, S.seatPick)}
       <div class="tool-actions"><button class="btn gray small" data-seat-abc="1">Alphabetical</button><button class="btn gray small" data-seat-mix="1">Mix Up</button></div>
@@ -10086,7 +10085,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   function growComposer(ta) { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight + 2) + "px"; }
 
   // Demo only: a parent writes back a few seconds after a one-to-one message.
-  const REPLIES = ["Thank you, I got the message.", "Ok, thanks for letting me know.", "Will do. Thank you!", "Noted, thanks."];
+  const REPLIES = ["Thank you, I got the message.", "Ok, thanks for letting me know.", "Will do. Thank you.", "Noted, thanks."];
   function simulateReply(p) {
     const box = $("#thread");
     const showing = () => S.tab === "texts" && S.thread === p.id && $("#thread");
@@ -11255,6 +11254,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
         </div>
         <p class="footnote">With no connection, the app still opens with today's timetable, notices and your bus details.</p>
       </div>
+      <div class="card list"><button class="row tap" id="reset">Reset Demo</button></div><p class="footnote">Demo only: puts every invented record back to the start.</p>
       ${me ? `<div class="card list"><button class="row tap danger" id="sign-out">Sign Out</button></div>` : ""}
       <p class="footnote">Saved on this phone. Each person's phone keeps its own look.</p>
       <p class="brand-foot">ScholarHelm JA · Learn · Track · Achieve<br><span>Powered by Steven Scale Solutions &amp; SynFurnTech</span></p>`;
@@ -12547,7 +12547,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   document.addEventListener("toggle", (e) => { const t = e.target; if (t.dataset && t.dataset.asId) { if (t.open) S.asOpen = t.dataset.asId; else if (S.asOpen === t.dataset.asId) S.asOpen = null; } }, true);
   document.addEventListener("toggle", (e) => { const t = e.target; if (t.dataset && t.dataset.sipId) { if (t.open) S.sipOpen = t.dataset.sipId; else if (S.sipOpen === t.dataset.sipId) S.sipOpen = null; } }, true);
   document.addEventListener("submit", (e) => {
-    const sf = { "fb-form": (f) => { const v = Object.fromEntries(new FormData(f).entries()); if (!(v.text || "").trim()) return formError("fb-error", "Type your idea or problem."); const list = ls.get("sc-feedback", []); list.unshift({ at: Date.now(), role: roleTag(), mood: v.mood, text: v.text.trim() }); ls.set("sc-feedback", list); audit("Sent a suggestion to the ScholarHelm JA team"); closeSheet(); banner({ app: "ScholarHelm JA", title: "Thank you!", body: "The ScholarHelm JA team reads every suggestion. (Demo: saved on this phone.)" }); },
+    const sf = { "fb-form": (f) => { const v = Object.fromEntries(new FormData(f).entries()); if (!(v.text || "").trim()) return formError("fb-error", "Type your idea or problem."); const list = ls.get("sc-feedback", []); list.unshift({ at: Date.now(), role: roleTag(), mood: v.mood, text: v.text.trim() }); ls.set("sc-feedback", list); audit("Sent a suggestion to the ScholarHelm JA team"); closeSheet(); banner({ app: "ScholarHelm JA", title: "Thank you", body: "The ScholarHelm JA team reads every suggestion. (Demo: saved on this phone.)" }); },
       "support-form": (f) => { const t = (f.text.value || "").trim(); if (t) supportSend(t); },
       "reset-form": resetSubmit, "tfa-form": tfaSubmit, "rv-form": rvSubmit, "pw-form": pwSubmit,
       "correct-form": (f) => { const t = (f.text.value || "").trim(); if (!t) return formError("correct-error", "Say what's wrong."); (S.corrections || (S.corrections = [])).unshift({ at: Date.now(), from: whoAmI() ? whoAmI().name : "Parent", text: t }); audit("Parent asked for a correction to their child's record"); closeSheet(); banner({ app: "ScholarHelm JA", title: "Sent to the school", body: "The school must reply. You'll get a message when it's fixed." }); },
@@ -12852,8 +12852,6 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (t.dataset.demoAccounts) return demoAccounts();
     useDemo(t.dataset.demoAcc);
   }, true);
-  // 2m Small fixed "Demo data – not real" label on every screen.
-  document.body.insertAdjacentHTML("beforeend", '<div class="demo-flag" role="note">Demo data – not real</div>');
   // 3 Dates and times: every date or time box repeats its value in words underneath ("Tuesday 8 December 2026", "10:00 am"),
   //   because phones can show their own pickers month-first or as "am 10:00".
   const t12 = (hm) => { const [h, m] = hm.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
@@ -12861,7 +12859,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   function dateWords(root) {
     $$('input[type="date"], input[type="time"], input[type="datetime-local"]', root).forEach((inp) => {
       let w = inp.nextElementSibling; if (!w || !w.classList.contains("date-words")) { w = document.createElement("span"); w.className = "date-words"; w.setAttribute("aria-live", "polite"); inp.after(w); }
-      w.textContent = inWords(inp);
+      const words = inWords(inp); if (w.textContent !== words) w.textContent = words; // only touch the page when the words change (no observer loop)
     });
   }
   new MutationObserver(() => dateWords(document)).observe(document.body, { childList: true, subtree: true });
