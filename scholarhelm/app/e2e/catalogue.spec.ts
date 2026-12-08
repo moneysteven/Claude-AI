@@ -50,7 +50,8 @@ test('sign-in screens', async ({ page }) => {
   await save(page, dir, '/sign-in-student');
   await page.goto('/forgot-password');
   await save(page, dir, '/forgot-password');
-  // The authenticator code screen (not filled in).
+  // The authenticator code screen (not filled in). Forget the "Student" choice first.
+  await page.evaluate(() => localStorage.removeItem('sh-signin-role'));
   await signInWithEmail(page, 'demo.teacher@example.com');
   await page.getByLabel(/6-digit code/i).waitFor();
   await save(page, dir, '/code');

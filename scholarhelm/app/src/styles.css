@@ -102,6 +102,8 @@ html[data-contrast="high"] a { text-decoration: underline; }
     letter-spacing: -0.01em;
   }
   /* A visible focus ring on every focusable element, for keyboard users. */
+  /* A title the app moves focus to (for screen readers) needs no ring. */
+  [tabindex="-1"]:focus { outline: none; }
   :focus-visible {
     outline: 3px solid var(--color-helm);
     outline-offset: 2px;
