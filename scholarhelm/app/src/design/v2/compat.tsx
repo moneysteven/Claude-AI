@@ -44,7 +44,7 @@ export function Badge({ kind, children }: { kind: BadgeKind; children: ReactNode
 
 /** A whole-row link or button with a 20 px icon. Inside a Card, rows sit flush with the card's padding. */
 export function ListRow(props: { to?: string; onClick?: () => void; icon?: LucideIcon; title: ReactNode; detail?: ReactNode; trailing?: ReactNode }) {
-  return <div className="-mx-2 border-b border-rule last:border-b-0 [&>*]:px-2"><Row {...props} /></div>;
+  return <div className="-mx-2 [&>*]:px-2"><Row {...props} /></div>;
 }
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {

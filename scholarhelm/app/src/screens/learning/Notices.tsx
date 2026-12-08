@@ -2,7 +2,7 @@
 // the office posts to anyone, teachers to their own classes.
 import { useCallback, useEffect, useState } from 'react';
 import { Bell, Plus, Send } from 'lucide-react';
-import { Alert, Badge, Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, TextField } from '../../design';
+import { Alert, Badge, Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, TextField } from '../../design/v2';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, relativeTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -70,7 +70,7 @@ function PostNotice({ onPosted }: { onPosted: () => void }) {
         {isAdmin && (
           <div>
             <label htmlFor="pn-aud" className="mb-1 block font-semibold">Who is it for?</label>
-            <select id="pn-aud" value={audience} onChange={(e) => setAudience(e.target.value as Audience)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+            <select id="pn-aud" value={audience} onChange={(e) => setAudience(e.target.value as Audience)} className="min-h-12 w-full rounded-ctl border border-rule-strong bg-surface px-4">
               {(Object.keys(AUDIENCE_LABEL) as Audience[]).map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
             </select>
           </div>
@@ -78,17 +78,17 @@ function PostNotice({ onPosted }: { onPosted: () => void }) {
         {audience === 'class' && (
           <div>
             <label htmlFor="pn-class" className="mb-1 block font-semibold">Class</label>
-            <select id="pn-class" required value={classId} onChange={(e) => setClassId(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+            <select id="pn-class" required value={classId} onChange={(e) => setClassId(e.target.value)} className="min-h-12 w-full rounded-ctl border border-rule-strong bg-surface px-4">
               <option value="" disabled>Choose a class</option>
               {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
-            <p className="mt-1 text-caption text-ink-600">Pupils of this class and their parents will see it.</p>
+            <p className="mt-1 text-sec text-fg-2">Pupils of this class and their parents will see it.</p>
           </div>
         )}
         <TextField label="Title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
         <div>
           <label htmlFor="pn-body" className="mb-1 block font-semibold">Notice</label>
-          <textarea id="pn-body" required rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3" />
+          <textarea id="pn-body" required rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-ctl border border-rule-strong bg-surface p-4" />
         </div>
         {error && <Alert tone="error" title="Not posted">{error}</Alert>}
         <div className="flex gap-2">
@@ -110,15 +110,15 @@ function NoticeItem({ n, read, mine, onOpen }: { n: Notice; read: boolean; mine:
           if (mine && count === null) void supabase.rpc('notice_read_count', { p_notice_id: n.id }).then(({ data }) => setCount((data as number) ?? 0));
         }
       }}>
-        <summary className="flex min-h-12 cursor-pointer items-center gap-3 py-2">
+        <summary className="flex min-h-12 cursor-pointer items-center gap-4 py-2">
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">{n.title}</span>
-            <span className="block text-caption text-ink-600">{formatDay(n.publish_at)} · {relativeTime(n.publish_at)} · {AUDIENCE_LABEL[n.audience]}</span>
+            <span className="block text-sec text-fg-2">{formatDay(n.publish_at)} · {relativeTime(n.publish_at)} · {AUDIENCE_LABEL[n.audience]}</span>
           </span>
           {!read && !mine && <Badge kind="pending">New</Badge>}
         </summary>
-        <p className="whitespace-pre-line pb-3">{n.body}</p>
-        {mine && count !== null && <p className="pb-3 text-caption text-ink-600">Opened by {count} {count === 1 ? 'person' : 'people'}.</p>}
+        <p className="whitespace-pre-line pb-4">{n.body}</p>
+        {mine && count !== null && <p className="pb-4 text-sec text-fg-2">Opened by {count} {count === 1 ? 'person' : 'people'}.</p>}
       </details>
     </li>
   );
@@ -163,7 +163,7 @@ export default function Notices() {
           {error ? <ErrorState message={error} onRetry={load} /> : !rows ? <Skeleton lines={4} /> : rows.length === 0 ? (
             <EmptyState icon={Bell} title="No notices" />
           ) : (
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-rule">
               {rows.map((n) => <NoticeItem key={n.id} n={n} read={read.has(n.id)} mine={n.created_by === uid} onOpen={opened} />)}
             </ul>
           )}

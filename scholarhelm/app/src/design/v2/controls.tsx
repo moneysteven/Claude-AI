@@ -223,8 +223,11 @@ export const DateField = forwardRef<HTMLInputElement, Omit<TextFieldProps, 'type
  * is written out underneath: "8 December 2026, 3:23 pm".
  */
 export const DateTimeField = forwardRef<HTMLInputElement, Omit<TextFieldProps, 'type'>>(function DateTimeField({ help, value, ...rest }, ref) {
-  const v = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) ? value : '';
-  const d = v ? new Date(v) : null;
+  // Repeat the clock time exactly as typed, in words. Jamaica is UTC-5 all
+  // year (no daylight saving), so the typed time + 5 h, shown in Jamaica
+  // time, is the same wall-clock time whatever zone the phone is set to.
+  const m = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value) : null;
+  const d = m ? new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]! + 5, +m[5]!)) : null;
   const words = d && !Number.isNaN(d.getTime()) ? formatDateTime(d) : null;
   return <TextField ref={ref} type="datetime-local" value={value} help={words ? <>{words}{help ? <>. {help}</> : null}</> : help} {...rest} />;
 });

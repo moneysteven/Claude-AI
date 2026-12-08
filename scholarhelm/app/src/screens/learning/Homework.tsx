@@ -2,7 +2,7 @@
 // from a subject page (SetHomework below).
 import { useCallback, useEffect, useState } from 'react';
 import { BookOpen, Check, Plus } from 'lucide-react';
-import { Alert, Badge, Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, TextField } from '../../design';
+import { Alert, Badge, Button, Card, DateField, EmptyState, ErrorState, PageHeader, Skeleton, TextField } from '../../design/v2';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -66,15 +66,15 @@ export default function Homework() {
   const past = (rows ?? []).filter((r) => r.due_on < today);
 
   const list = (items: HomeworkRow[]) => (
-    <ul className="divide-y divide-line">
+    <ul className="divide-y divide-rule">
       {items.map((h) => {
         const isDone = done.has(h.id);
         const late = !isDone && h.due_on < today;
         return (
-          <li key={h.id} className="flex items-start gap-3 py-3">
+          <li key={h.id} className="flex items-start gap-4 py-4">
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{h.title}</p>
-              <p className="text-caption text-ink-600">{h.class_subjects.subjects.name} · {dueLabel(h.due_on, today)}</p>
+              <p className="text-sec text-fg-2">{h.class_subjects.subjects.name} · {dueLabel(h.due_on, today)}</p>
               {h.details && <p className="mt-1 whitespace-pre-line">{h.details}</p>}
             </div>
             {late && <Badge kind="overdue">Overdue</Badge>}
@@ -143,9 +143,9 @@ export function SetHomework({ classSubjectId }: { classSubjectId: string }) {
         <div>
           <label htmlFor="hw-details" className="mb-1 block font-semibold">Details (optional)</label>
           <textarea id="hw-details" rows={3} maxLength={4000} value={details} onChange={(e) => setDetails(e.target.value)}
-            className="w-full rounded-control border border-ink-500 bg-white p-3" />
+            className="w-full rounded-ctl border border-rule-strong bg-surface p-4" />
         </div>
-        <TextField label="Due" type="date" required min={today} value={due} onChange={(e) => setDue(e.target.value)} />
+        <DateField label="Due" required min={today} value={due} onChange={(e) => setDue(e.target.value)} />
         {error && <Alert tone="error" title="Not set">{error}</Alert>}
         <div className="flex gap-2">
           <Button type="submit" busy={busy}>Set homework</Button>

@@ -70,7 +70,7 @@ export function PasswordStrength({ password, context }: { password: string; cont
     <div className="space-y-1" aria-live="polite">
       <div className="flex gap-1" aria-hidden="true">
         {[1, 2, 3, 4].map((i) => (
-          <span key={i} className={`h-2 flex-1 rounded-ctl ${i <= bars ? colour : 'bg-line'}`} />
+          <span key={i} className={`h-2 flex-1 rounded-ctl ${i <= bars ? colour : 'bg-rule'}`} />
         ))}
       </div>
       <p className="text-sec">

@@ -6,7 +6,7 @@
 //   The text is encrypted in the database, and every opening is recorded.
 import { useEffect, useState } from 'react';
 import { ClipboardList, HeartHandshake, Lock } from 'lucide-react';
-import { Alert, Badge, Button, Card, EmptyState, Loadable, PageHeader, TextField } from '../../design';
+import { Alert, Badge, Button, Card, DateTimeField, EmptyState, Loadable, PageHeader } from '../../design/v2';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -36,7 +36,7 @@ export function localNow(d: Date = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-const inputClass = 'min-h-12 w-full rounded-control border border-ink-500 bg-white px-3';
+const inputClass = 'min-h-12 w-full rounded-ctl border border-rule-strong bg-surface px-4';
 
 function PupilSelect({ id, pupils, value, onChange }: { id: string; pupils: Pupil[]; value: string; onChange: (v: string) => void }) {
   return (
@@ -85,13 +85,13 @@ function ReportIncident({ pupils, onDone }: { pupils: Pupil[]; onDone: () => voi
     <Card title="Report an incident">
       <form className="space-y-4" onSubmit={save}>
         <PupilSelect id="inc-pupil" pupils={pupils} value={student} onChange={setStudent} />
-        <TextField label="When it happened" type="datetime-local" required value={when} max={localNow()} onChange={(e) => setWhen(e.target.value)} />
+        <DateTimeField label="When it happened" required value={when} max={localNow()} onChange={(e) => setWhen(e.target.value)} />
         <div className="space-y-1">
           <label htmlFor="inc-cat" className="block font-semibold">Type</label>
           {types && types.length === 0 ? (
             <>
               <input id="inc-cat" required minLength={2} maxLength={40} value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass} />
-              <p className="text-caption text-ink-600">Your school has not set its list of types yet, so type one in.</p>
+              <p className="text-sec text-fg-2">Your school has not set its list of types yet, so type one in.</p>
             </>
           ) : (
             <select id="inc-cat" required value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass}>
@@ -102,13 +102,13 @@ function ReportIncident({ pupils, onDone }: { pupils: Pupil[]; onDone: () => voi
         <div className="space-y-1">
           <label htmlFor="inc-desc" className="block font-semibold">What happened</label>
           <textarea id="inc-desc" required rows={4} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded-control border border-ink-500 bg-white p-3" />
-          <p className="text-caption text-ink-600">Facts only. Parents never see this text; the school writes a separate summary if it shares one.</p>
+            className="w-full rounded-ctl border border-rule-strong bg-surface p-4" />
+          <p className="text-sec text-fg-2">Facts only. Parents never see this text; the school writes a separate summary if it shares one.</p>
         </div>
         <div className="space-y-1">
           <label htmlFor="inc-act" className="block font-semibold">What you did (optional)</label>
           <textarea id="inc-act" rows={2} maxLength={1000} value={action} onChange={(e) => setAction(e.target.value)}
-            className="w-full rounded-control border border-ink-500 bg-white p-3" />
+            className="w-full rounded-ctl border border-rule-strong bg-surface p-4" />
         </div>
         {error && <Alert tone="error" title="Not sent">{error}</Alert>}
         {saved && <Alert tone="success" title="Incident reported">The school office will review it.</Alert>}
@@ -164,11 +164,11 @@ function CounsellorNotes() {
         {error && <Alert tone="error" title="Not available">{error}</Alert>}
         {notes && (
           <>
-            {notes.length === 0 ? <p className="text-ink-600">No notes yet for this pupil.</p> : (
-              <ul className="divide-y divide-line">
+            {notes.length === 0 ? <p className="text-fg-2">No notes yet for this pupil.</p> : (
+              <ul className="divide-y divide-rule">
                 {notes.map((n) => (
-                  <li key={n.note_id} className="space-y-1 py-3">
-                    <p className="text-caption text-ink-600">{formatDay(n.written_at)}, {formatTime(n.written_at)} · {n.author}</p>
+                  <li key={n.note_id} className="space-y-1 py-4">
+                    <p className="text-sec text-fg-2">{formatDay(n.written_at)}, {formatTime(n.written_at)} · {n.author}</p>
                     <p className="whitespace-pre-wrap">{n.note}</p>
                   </li>
                 ))}
@@ -177,7 +177,7 @@ function CounsellorNotes() {
             <form className="space-y-2" onSubmit={add}>
               <label htmlFor="cn-text" className="block font-semibold">Add a note</label>
               <textarea id="cn-text" required rows={4} maxLength={10000} value={text} onChange={(e) => setText(e.target.value)}
-                className="w-full rounded-control border border-ink-500 bg-white p-3" />
+                className="w-full rounded-ctl border border-rule-strong bg-surface p-4" />
               <Button type="submit" busy={busy} disabled={!text.trim()}>Save note</Button>
             </form>
           </>
@@ -214,12 +214,12 @@ function StaffWelfare() {
             : <ReportIncident pupils={list} onDone={() => setTick((t) => t + 1)} />}
         </Loadable>
         <Card title="Incidents you reported">
-          {!mine ? null : mine.length === 0 ? <p className="text-ink-600">None yet.</p> : (
-            <ul className="divide-y divide-line">
+          {!mine ? null : mine.length === 0 ? <p className="text-fg-2">None yet.</p> : (
+            <ul className="divide-y divide-rule">
               {mine.map((i) => (
-                <li key={i.id} className="flex items-center justify-between gap-3 py-2">
+                <li key={i.id} className="flex items-center justify-between gap-4 py-2">
                   <span>{i.category}: {names.get(i.student_id) ?? 'Pupil'}
-                    <span className="block text-caption text-ink-600">{formatDay(i.occurred_at)}</span></span>
+                    <span className="block text-sec text-fg-2">{formatDay(i.occurred_at)}</span></span>
                   <Badge kind={i.status === 'closed' ? 'approved' : 'pending'}>{INCIDENT_STATUS[i.status]}</Badge>
                 </li>
               ))}
@@ -237,10 +237,10 @@ function ChildWelfare({ child }: { child: Child }) {
   return (
     <Card title={`${child.first_name} ${child.last_name}`}>
       <Loadable state={state} lines={1}>
-        {(rows) => rows.length === 0 ? <p className="text-ink-600">Nothing from the school.</p> : (
-          <ul className="divide-y divide-line">
+        {(rows) => rows.length === 0 ? <p className="text-fg-2">Nothing from the school.</p> : (
+          <ul className="divide-y divide-rule">
             {rows.map((r) => (
-              <li key={r.incident_id} className="space-y-1 py-3">
+              <li key={r.incident_id} className="space-y-1 py-4">
                 <p className="font-semibold">{r.category} · {formatDay(r.occurred_at)}</p>
                 <p>{r.summary}</p>
               </li>
@@ -261,7 +261,7 @@ function FamilyWelfare() {
         {(d) => d.children.length === 0 ? <EmptyState icon={HeartHandshake} title="No children linked yet" /> : (
           <div className="space-y-6">
             {d.children.map((c) => <ChildWelfare key={c.id} child={c} />)}
-            <p className="text-caption text-ink-600">To talk about a note, message the form teacher in Messages.</p>
+            <p className="text-sec text-fg-2">To talk about a note, message the form teacher in Messages.</p>
           </div>
         )}
       </Loadable>

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { BookOpen, Check, ClipboardList, Plus, Send } from 'lucide-react';
-import { Alert, Badge, Button, Card, Dialog, EmptyState, ErrorState, ListRow, PageHeader, Skeleton, TextField } from '../../design';
+import { Alert, Badge, Button, Card, Dialog, EmptyState, ErrorState, ListRow, PageHeader, Skeleton, TextField } from '../../design/v2';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -19,7 +19,7 @@ export const KINDS = [
 ] as const;
 const kindLabel = (k: string) => KINDS.find(([v]) => v === k)?.[1] ?? k;
 
-/** A score as a percentage, rounded to a whole number, or null. */
+/** A score as a percentage, rounded-ctl to a whole number, or null. */
 export function percentOf(score: number | null, max: number): number | null {
   if (score == null || max <= 0) return null;
   return Math.round((score / max) * 100);
@@ -65,7 +65,7 @@ export function ClassesHome() {
         {error ? <ErrorState message={error} onRetry={load} /> : !rows ? <Skeleton lines={4} /> : rows.length === 0 ? (
           <EmptyState icon={BookOpen} title="No subjects yet">The school office links you to the classes you teach.</EmptyState>
         ) : (
-          <div className="divide-y divide-line">
+          <div className="divide-y divide-rule">
             {rows.map((r) => <ListRow key={r.id} to={`/classes/${r.id}`} icon={BookOpen} title={`${r.classes.name} · ${r.subjects.name}`} />)}
           </div>
         )}
@@ -117,14 +117,14 @@ function NewAssessment({ classSubjectId, onCreated }: { classSubjectId: string; 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="na-kind" className="mb-1 block font-semibold">Type</label>
-            <select id="na-kind" value={kind} onChange={(e) => setKind(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+            <select id="na-kind" value={kind} onChange={(e) => setKind(e.target.value)} className="min-h-12 w-full rounded-ctl border border-rule-strong bg-surface px-4">
               {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </div>
           <TextField label="Out of" type="number" inputMode="decimal" min={1} max={1000} required value={max} onChange={(e) => setMax(e.target.value)} />
           <div>
             <label htmlFor="na-term" className="mb-1 block font-semibold">Term</label>
-            <select id="na-term" value={term} onChange={(e) => setTerm(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+            <select id="na-term" value={term} onChange={(e) => setTerm(e.target.value)} className="min-h-12 w-full rounded-ctl border border-rule-strong bg-surface px-4">
               {terms.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </div>
@@ -164,7 +164,7 @@ export function SubjectAssessments() {
     <>
       <PageHeader title={cs ? `${cs.classes.name} · ${cs.subjects.name}` : 'Class'} subtitle={<Link to="/classes">All classes</Link>} />
       <div className="space-y-4">
-        <div className="flex flex-wrap items-start gap-3">
+        <div className="flex flex-wrap items-start gap-4">
           <NewAssessment classSubjectId={csId} onCreated={load} />
           <SetHomework classSubjectId={csId} />
         </div>
@@ -172,7 +172,7 @@ export function SubjectAssessments() {
           {error ? <ErrorState message={error} onRetry={load} /> : !list ? <Skeleton lines={3} /> : list.length === 0 ? (
             <EmptyState icon={ClipboardList} title="No assessments yet">Create one, then enter the marks.</EmptyState>
           ) : (
-            <div className="divide-y divide-line">
+            <div className="divide-y divide-rule">
               {list.map((a) => (
                 <ListRow key={a.id} to={`/classes/${csId}/${a.id}`} icon={ClipboardList} title={a.title}
                   detail={`${kindLabel(a.kind)} · out of ${Number(a.max_score)}${a.terms ? ` · ${a.terms.name}` : ''} · ${formatDay(a.created_at)}`}
@@ -274,27 +274,27 @@ export function EnterMarks() {
     <>
       <PageHeader title={a.title} subtitle={<><Link to={`/classes/${csId}`}>Back</Link> · {kindLabel(a.kind)} · out of {max}</>} />
       <Card>
-        <ul className="divide-y divide-line" aria-label="Marks">
+        <ul className="divide-y divide-rule" aria-label="Marks">
           {pupils.map((p) => {
             const err = errors[p.id];
             const pc = err ? null : percentOf((typed[p.id] ?? '').trim() === '' ? null : Number(typed[p.id]), max);
             const id = `mark-${p.id}`;
             return (
-              <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
+              <li key={p.id} className="flex flex-wrap items-center gap-4 py-4">
                 <label htmlFor={id} className="min-w-0 flex-1 font-semibold">{displayName(p)}</label>
                 <div className="flex items-center gap-2">
                   <input id={id} inputMode="decimal" value={typed[p.id] ?? ''} aria-invalid={Boolean(err)} aria-describedby={err ? `${id}-err` : undefined}
                     onChange={(e) => setTyped({ ...typed, [p.id]: e.target.value })}
-                    className={`min-h-12 w-24 rounded-control border bg-white px-3 text-right tabular-nums ${err ? 'border-danger' : 'border-ink-500'}`} />
-                  <span className="w-12 text-caption text-ink-600">{pc != null ? `${pc}%` : ''}</span>
+                    className={`min-h-12 w-24 rounded-ctl border bg-surface px-4 text-right tabular-nums ${err ? 'border-error' : 'border-rule-strong'}`} />
+                  <span className="w-12 text-sec text-fg-2">{pc != null ? `${pc}%` : ''}</span>
                 </div>
-                {err && <p id={`${id}-err`} className="w-full text-right text-caption text-danger">{err}</p>}
+                {err && <p id={`${id}-err`} className="w-full text-right text-sec text-error">{err}</p>}
               </li>
             );
           })}
         </ul>
       </Card>
-      <div className="sticky bottom-20 z-20 mt-4 space-y-3 rounded-card border border-line bg-white p-4 shadow-dialog lg:bottom-4">
+      <div className="sticky bottom-20 z-20 mt-4 space-y-4 rounded-box border border-rule bg-surface p-4 shadow-float lg:bottom-4">
         <p aria-live="polite">
           {entered.length} of {pupils.length} entered{avg != null ? ` · class average ${avg.toFixed(1)} (${percentOf(avg, max)}%)` : ''}
           {changed.length ? <> · <Badge kind="pending">{changed.length} not saved</Badge></> : null}
@@ -302,10 +302,10 @@ export function EnterMarks() {
         {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : result.tone === 'warning' ? 'Check these' : 'Not saved'}>{result.text}</Alert>}
         <Button full icon={Check} busy={busy} disabled={hasErrors || changed.length === 0} onClick={save}>Save marks</Button>
         {a.released_at ? (
-          <p className="text-caption text-ink-600"><Badge kind="approved">Released</Badge> Students and parents can see these marks. Released {formatDay(a.released_at)}.</p>
+          <p className="text-sec text-fg-2"><Badge kind="approved">Released</Badge> Students and parents can see these marks. Released {formatDay(a.released_at)}.</p>
         ) : (
           <>
-            <p className="text-caption text-ink-600"><Badge kind="pending">Not released</Badge> Students and parents cannot see these marks yet.</p>
+            <p className="text-sec text-fg-2"><Badge kind="pending">Not released</Badge> Students and parents cannot see these marks yet.</p>
             <Button full variant="secondary" icon={Send} disabled={busy || changed.length > 0 || existing.size === 0} onClick={() => setConfirmRelease(true)}>Release marks</Button>
           </>
         )}

@@ -23,7 +23,7 @@ export function SkeletonRows({ rows = 3, label = 'Loading' }: { rows?: number; l
 /** "No notices yet. Notices from the school will appear here." Left aligned, no illustration. */
 export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-box border border-rule bg-surface px-4 py-6">
+    <div className="sh-empty rounded-box border border-rule bg-surface px-4 py-6 [.sh-card_&]:border-0 [.sh-card_&]:p-0">
       <p className="text-fg-2">{children}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>

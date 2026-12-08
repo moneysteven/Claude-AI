@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Clock, Flag, MessageSquare, Plus, Send } from 'lucide-react';
-import { Alert, Button, ButtonLink, Card, Dialog, EmptyState, ErrorState, ListRow, PageHeader, Skeleton, TextField } from '../../design';
+import { Alert, Button, ButtonLink, Card, Dialog, EmptyState, ErrorState, ListRow, PageHeader, Skeleton, TextField } from '../../design/v2';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatTime, relativeTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -48,7 +48,7 @@ export function MessagesHome() {
           {state.error ? <ErrorState message={state.error} onRetry={state.reload} /> : !state.data ? <Skeleton lines={4} /> : state.data.length === 0 ? (
             <EmptyState icon={MessageSquare} title="No messages yet">Start one with New message.</EmptyState>
           ) : (
-            <div className="divide-y divide-line">
+            <div className="divide-y divide-rule">
               {state.data.map((c) => (
                 <ListRow key={c.id} to={`/messages/${c.id}`} icon={MessageSquare}
                   title={`${c.subject} · ${c.with}`}
@@ -57,7 +57,7 @@ export function MessagesHome() {
             </div>
           )}
         </Card>
-        <p className="text-caption text-ink-600">Messages are kept on record and the school can review them. Students cannot be messaged privately.</p>
+        <p className="text-sec text-fg-2">Messages are kept on record and the school can review them. Students cannot be messaged privately.</p>
       </div>
     </>
   );
@@ -118,7 +118,7 @@ export function NewConversation() {
     navigate(`/messages/${data as string}`, { replace: true });
   }
 
-  const select = 'min-h-12 w-full rounded-control border border-ink-500 bg-white px-3';
+  const select = 'min-h-12 w-full rounded-ctl border border-rule-strong bg-surface px-4';
   return (
     <>
       <PageHeader title="New message" subtitle={<Link to="/messages">Back to messages</Link>} />
@@ -150,7 +150,7 @@ export function NewConversation() {
               <TextField label="Subject" required maxLength={120} value={subject} onChange={(e) => setSubject(e.target.value)} />
               <div>
                 <label htmlFor="nm-body" className="mb-1 block font-semibold">Message</label>
-                <textarea id="nm-body" required rows={5} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3" />
+                <textarea id="nm-body" required rows={5} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-ctl border border-rule-strong bg-surface p-4" />
               </div>
               {error && <Alert tone="error" title="Not sent">{error}</Alert>}
               <Button type="submit" icon={Send} busy={busy} disabled={!to}>Send</Button>
@@ -228,14 +228,14 @@ export function Conversation() {
       <PageHeader title={meta?.subject ?? 'Message'} subtitle={<><Link to="/messages">Messages</Link>{meta ? ` · with ${meta.with} · about ${meta.student}` : ''}</>} />
       <div className="space-y-4">
         {reportResult && <Alert tone="info" title="Report">{reportResult}</Alert>}
-        <ol className="space-y-3" aria-label="Messages">
+        <ol className="space-y-4" aria-label="Messages">
           {msgs.map((m) => {
             const mine = m.sender_user_id === uid;
             return (
               <li key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[85%] rounded-card border p-3 ${mine ? 'border-helm bg-ok-50' : 'border-line bg-white'}`}>
-                  <p className={`whitespace-pre-line ${m.hidden_at ? 'italic text-ink-600' : ''}`}>{m.body}</p>
-                  <p className="mt-1 flex items-center gap-2 text-caption text-ink-600">
+                <div className={`max-w-[85%] rounded-box border p-4 ${mine ? 'border-green-700 bg-success-bg' : 'border-rule bg-surface'}`}>
+                  <p className={`whitespace-pre-line ${m.hidden_at ? 'italic text-fg-2' : ''}`}>{m.body}</p>
+                  <p className="mt-1 flex items-center gap-2 text-sec text-fg-2">
                     <Clock aria-hidden="true" className="size-3" />
                     {mine ? 'You' : meta?.with ?? 'Them'} · {relativeTime(m.created_at)}
                     {!mine && !m.hidden_at && (
@@ -254,7 +254,7 @@ export function Conversation() {
         {meta?.closed ? <Alert tone="info" title="This conversation is closed" /> : (
           <form onSubmit={send} className="space-y-2">
             <label htmlFor="reply" className="block font-semibold">Reply</label>
-            <textarea id="reply" required rows={3} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3" />
+            <textarea id="reply" required rows={3} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-ctl border border-rule-strong bg-surface p-4" />
             {sendError && <Alert tone="error" title="Not sent">{sendError}</Alert>}
             <Button type="submit" icon={Send} busy={busy}>Send</Button>
           </form>
@@ -267,7 +267,7 @@ export function Conversation() {
             <Button variant="danger" icon={Flag} disabled={reason.trim().length < 3} onClick={report}>Report</Button>
           </>
         }>
-        <p className="mb-3">The school office will see the message and your reason. The sender is not told who reported it.</p>
+        <p className="mb-4">The school office will see the message and your reason. The sender is not told who reported it.</p>
         <TextField label="Why are you reporting it?" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
       </Dialog>
     </>
