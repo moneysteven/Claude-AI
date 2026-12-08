@@ -2,3 +2,9 @@ node_modules/
 .env
 *.log
 .DS_Store
+
+# client sites: huge video originals, QA output, live dashboard data, delivery zips
+sites/*/_source/*.mov
+sites/*/qa/
+sites/*/data/
+sites/*.zip

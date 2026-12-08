@@ -1,0 +1,320 @@
+[
+ {
+  "src": "_source/web/bar-night.jpg",
+  "name": "bar-night",
+  "w": 1320,
+  "h": 1319,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/bar-night-480.webp",
+   "webp960": "assets/img/bar-night-960.webp",
+   "fallback": "assets/img/bar-night.jpg"
+  }
+ },
+ {
+  "src": "_source/web/bar-shelf.jpg",
+  "name": "bar-shelf",
+  "w": 1812,
+  "h": 900,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/bar-shelf-480.webp",
+   "webp960": "assets/img/bar-shelf-960.webp",
+   "webp1600": "assets/img/bar-shelf-1600.webp",
+   "fallback": "assets/img/bar-shelf.jpg"
+  }
+ },
+ {
+  "src": "_source/web/bar-tv.jpg",
+  "name": "bar-tv",
+  "w": 2160,
+  "h": 2500,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/bar-tv-480.webp",
+   "webp960": "assets/img/bar-tv-960.webp",
+   "webp1600": "assets/img/bar-tv-1600.webp",
+   "fallback": "assets/img/bar-tv.jpg"
+  }
+ },
+ {
+  "src": "_source/web/blue-cocktail.jpg",
+  "name": "blue-cocktail",
+  "w": 1234,
+  "h": 1951,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/blue-cocktail-480.webp",
+   "webp960": "assets/img/blue-cocktail-960.webp",
+   "fallback": "assets/img/blue-cocktail.jpg"
+  }
+ },
+ {
+  "src": "_source/web/curry-shrimp.jpg",
+  "name": "curry-shrimp",
+  "w": 1320,
+  "h": 1316,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/curry-shrimp-480.webp",
+   "webp960": "assets/img/curry-shrimp-960.webp",
+   "fallback": "assets/img/curry-shrimp.jpg"
+  }
+ },
+ {
+  "src": "_source/web/facade.jpg",
+  "name": "facade",
+  "w": 2160,
+  "h": 2160,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/facade-480.webp",
+   "webp960": "assets/img/facade-960.webp",
+   "webp1600": "assets/img/facade-1600.webp",
+   "fallback": "assets/img/facade.jpg"
+  }
+ },
+ {
+  "src": "_source/web/fish-pot.jpg",
+  "name": "fish-pot",
+  "w": 1234,
+  "h": 1845,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/fish-pot-480.webp",
+   "webp960": "assets/img/fish-pot-960.webp",
+   "fallback": "assets/img/fish-pot.jpg"
+  }
+ },
+ {
+  "src": "_source/web/fried-plate.jpg",
+  "name": "fried-plate",
+  "w": 1236,
+  "h": 1382,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/fried-plate-480.webp",
+   "webp960": "assets/img/fried-plate-960.webp",
+   "fallback": "assets/img/fried-plate.jpg"
+  }
+ },
+ {
+  "src": "_source/web/frozen-cocktail.jpg",
+  "name": "frozen-cocktail",
+  "w": 1320,
+  "h": 1312,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/frozen-cocktail-480.webp",
+   "webp960": "assets/img/frozen-cocktail-960.webp",
+   "fallback": "assets/img/frozen-cocktail.jpg"
+  }
+ },
+ {
+  "src": "_source/web/hennessy.jpg",
+  "name": "hennessy",
+  "w": 1320,
+  "h": 1193,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/hennessy-480.webp",
+   "webp960": "assets/img/hennessy-960.webp",
+   "fallback": "assets/img/hennessy.jpg"
+  }
+ },
+ {
+  "src": "_source/web/jerk-chicken-plate.jpg",
+  "name": "jerk-chicken-plate",
+  "w": 1238,
+  "h": 1385,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/jerk-chicken-plate-480.webp",
+   "webp960": "assets/img/jerk-chicken-plate-960.webp",
+   "fallback": "assets/img/jerk-chicken-plate.jpg"
+  }
+ },
+ {
+  "src": "_source/web/logo-wall.jpg",
+  "name": "logo-wall",
+  "w": 2160,
+  "h": 2400,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/logo-wall-480.webp",
+   "webp960": "assets/img/logo-wall-960.webp",
+   "webp1600": "assets/img/logo-wall-1600.webp",
+   "fallback": "assets/img/logo-wall.jpg"
+  }
+ },
+ {
+  "src": "_source/web/lounge-room.jpg",
+  "name": "lounge-room",
+  "w": 2160,
+  "h": 3200,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/lounge-room-480.webp",
+   "webp960": "assets/img/lounge-room-960.webp",
+   "webp1600": "assets/img/lounge-room-1600.webp",
+   "fallback": "assets/img/lounge-room.jpg"
+  }
+ },
+ {
+  "src": "_source/web/omelette-pancakes.jpg",
+  "name": "omelette-pancakes",
+  "w": 1320,
+  "h": 988,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/omelette-pancakes-480.webp",
+   "webp960": "assets/img/omelette-pancakes-960.webp",
+   "fallback": "assets/img/omelette-pancakes.jpg"
+  }
+ },
+ {
+  "src": "_source/web/pizza.jpg",
+  "name": "pizza",
+  "w": 1236,
+  "h": 1382,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/pizza-480.webp",
+   "webp960": "assets/img/pizza-960.webp",
+   "fallback": "assets/img/pizza.jpg"
+  }
+ },
+ {
+  "src": "_source/web/quesadilla.jpg",
+  "name": "quesadilla",
+  "w": 1308,
+  "h": 1652,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/quesadilla-480.webp",
+   "webp960": "assets/img/quesadilla-960.webp",
+   "fallback": "assets/img/quesadilla.jpg"
+  }
+ },
+ {
+  "src": "_source/web/seafood-boil.jpg",
+  "name": "seafood-boil",
+  "w": 1245,
+  "h": 2484,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/seafood-boil-480.webp",
+   "webp960": "assets/img/seafood-boil-960.webp",
+   "fallback": "assets/img/seafood-boil.jpg"
+  }
+ },
+ {
+  "src": "_source/web/shrimp-corn-plate.jpg",
+  "name": "shrimp-corn-plate",
+  "w": 1234,
+  "h": 2460,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/shrimp-corn-plate-480.webp",
+   "webp960": "assets/img/shrimp-corn-plate-960.webp",
+   "fallback": "assets/img/shrimp-corn-plate.jpg"
+  }
+ },
+ {
+  "src": "_source/web/shrimp-pasta.jpg",
+  "name": "shrimp-pasta",
+  "w": 1320,
+  "h": 1315,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/shrimp-pasta-480.webp",
+   "webp960": "assets/img/shrimp-pasta-960.webp",
+   "fallback": "assets/img/shrimp-pasta.jpg"
+  }
+ },
+ {
+  "src": "_source/web/sign-dine-in.jpg",
+  "name": "sign-dine-in",
+  "w": 2000,
+  "h": 2000,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/sign-dine-in-480.webp",
+   "webp960": "assets/img/sign-dine-in-960.webp",
+   "webp1600": "assets/img/sign-dine-in-1600.webp",
+   "fallback": "assets/img/sign-dine-in.jpg"
+  }
+ },
+ {
+  "src": "_source/web/steamed-fish.jpg",
+  "name": "steamed-fish",
+  "w": 1320,
+  "h": 1313,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/steamed-fish-480.webp",
+   "webp960": "assets/img/steamed-fish-960.webp",
+   "fallback": "assets/img/steamed-fish.jpg"
+  }
+ },
+ {
+  "src": "_source/web/stew-plate.jpg",
+  "name": "stew-plate",
+  "w": 1234,
+  "h": 736,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stew-plate-480.webp",
+   "webp960": "assets/img/stew-plate-960.webp",
+   "fallback": "assets/img/stew-plate.jpg"
+  }
+ },
+ {
+  "src": "_source/web/taco-spread.jpg",
+  "name": "taco-spread",
+  "w": 1320,
+  "h": 1758,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/taco-spread-480.webp",
+   "webp960": "assets/img/taco-spread-960.webp",
+   "fallback": "assets/img/taco-spread.jpg"
+  }
+ },
+ {
+  "src": "_source/web/tacos.jpg",
+  "name": "tacos",
+  "w": 1320,
+  "h": 1755,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/tacos-480.webp",
+   "webp960": "assets/img/tacos-960.webp",
+   "fallback": "assets/img/tacos.jpg"
+  }
+ },
+ {
+  "src": "_source/web/wings.jpg",
+  "name": "wings",
+  "w": 1235,
+  "h": 1380,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/wings-480.webp",
+   "webp960": "assets/img/wings-960.webp",
+   "fallback": "assets/img/wings.jpg"
+  }
+ },
+ {
+  "src": "_source/web/wray-nephew.jpg",
+  "name": "wray-nephew",
+  "w": 1320,
+  "h": 1646,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/wray-nephew-480.webp",
+   "webp960": "assets/img/wray-nephew-960.webp",
+   "fallback": "assets/img/wray-nephew.jpg"
+  }
+ }
+]

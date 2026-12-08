@@ -1,0 +1,41 @@
+{
+  "name": "Latitude Restaurant & Lounge",
+  "also_known_as": ["Latitude Bar & Grill", "Latitude"],
+  "slug": "latitude-restaurant",
+  "type": "restaurant",
+  "tagline": ["EAT. DRINK.", "LINK UP."],
+  "one_liner": "Restaurant, bar and lounge in Bogue, Montego Bay. Dine in, take out, or get it delivered.",
+  "about": "Latitude serves seafood, tacos and island plates from the kitchen and pours from a fully stocked bar, under the string lights in Bogue, Montego Bay. Dine in, take out, or get it delivered.",
+  "city": "Montego Bay", "area": "Bogue", "region": "St. James", "country": "Jamaica", "timezone": "America/Jamaica",
+  "address": "", "map_query": "Latitude Restaurant & Lounge, Bogue, Montego Bay, Jamaica", "service_area": "Bogue, Montego Bay",
+  "phone": "(876) 582-8898", "phone_e164": "+18765828898", "whatsapp": "18765828898", "email": "",
+  "hours": { "mon": [], "tue": [], "wed": [], "thu": [], "fri": [], "sat": [], "sun": [] },
+  "actions": { "primary": "order", "order_links": [], "booking_url": "", "quote_form": false,
+               "notes": "All orders, reservations and questions go to WhatsApp (876) 582-8898." },
+  "services": ["Dine in", "Take out", "Delivery available"],
+  "specials": [
+    { "title": "Seafood Boil & Taco Tuesday", "day": "tue", "desc": "Every Tuesday" },
+    { "title": "Happy Hour on Tuesday", "day": "tue", "desc": "At the bar" }
+  ],
+  "socials": { "instagram": "https://www.instagram.com/latitude_bar/", "facebook": "", "tiktok": "", "youtube": "", "google": "" },
+  "colors_from_brand": ["#101F4A navy (logo)", "#2557D6 royal blue (logo stripes)", "#E8B04B globe gold (logo)"],
+  "logo": "assets/img/logo-480.png",
+  "currency": "JMD",
+  "sources": {
+    "name": "Flyer (Latitude Restaurant & Lounge), logo + wall sign (Latitude Bar & Grill)",
+    "phone": "Given by Steven + roadside sign in the arrival video (876-582-8898)",
+    "services": "Roadside sign: Dine In and Take Out, Delivery Available",
+    "specials": "Flyer: Seafood Boil & Taco Tuesday, every Tuesday, Happy Hour on Tuesday, Bogue Montego",
+    "instagram": "@Latitude_bar watermark on the omelette photo (please confirm)"
+  },
+  "missing": [
+    "Opening hours (Open-now badge stays hidden until they are set in the dashboard)",
+    "Street address / Google Maps link (map currently searches 'Latitude Restaurant & Lounge, Bogue, Montego Bay')",
+    "Menu prices and exact dish names (menu was built from the photos; owner can fix both in the dashboard)",
+    "Confirm the Instagram handle @latitude_bar, and any Facebook / TikTok links",
+    "Email address (optional)",
+    "Delivery area and any delivery fee",
+    "Real customer reviews (testimonials section left out until real ones are supplied)",
+    "The DONE BY credit image done-by-sss.jpg was not found (text credit used instead)"
+  ]
+}

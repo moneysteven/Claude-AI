@@ -1,0 +1,11 @@
+{
+  "name": "latitude-restaurant",
+  "private": true,
+  "description": "Latitude Restaurant & Lounge website with its owner dashboard (no dependencies).",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

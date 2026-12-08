@@ -1,0 +1,220 @@
+{
+ "version": 1,
+ "updated": "2026-12-08T00:00:00.000Z",
+ "settings": {
+  "whatsapp": "18765828898",
+  "phone": "(876) 582-8898",
+  "currency": "JMD $",
+  "announcement": {
+   "on": true,
+   "text": "Seafood Boil & Taco Tuesday, every Tuesday. Happy hour at the bar."
+  },
+  "promo": {
+   "eyebrow": "Every Tuesday",
+   "line1": "Seafood boil",
+   "line2": "& taco Tuesday.",
+   "text": "Crab, shrimp and soft tacos piled high, with happy hour at the bar. Get your order in early."
+  },
+  "orderTypes": [
+   "Delivery",
+   "Pick-up",
+   "Dine-in"
+  ],
+  "priceNote": "Prices on request: message us on WhatsApp and we'll confirm your total."
+ },
+ "hours": {
+  "mon": [],
+  "tue": [],
+  "wed": [],
+  "thu": [],
+  "fri": [],
+  "sat": [],
+  "sun": []
+ },
+ "specials": [
+  {
+   "id": "sp1",
+   "on": true,
+   "day": "Every Tuesday",
+   "title": "Seafood Boil",
+   "desc": "Crab, shrimp and all the trimmings, by the potful."
+  },
+  {
+   "id": "sp2",
+   "on": true,
+   "day": "Every Tuesday",
+   "title": "Taco Tuesday",
+   "desc": "Soft tacos piled high, with guac and sour cream on the side."
+  },
+  {
+   "id": "sp3",
+   "on": true,
+   "day": "Tuesday",
+   "title": "Happy Hour",
+   "desc": "Happy hour at the bar on Tuesdays."
+  }
+ ],
+ "categories": [
+  "Seafood",
+  "Tacos & More",
+  "Island Plates",
+  "Breakfast",
+  "Bar & Drinks"
+ ],
+ "items": [
+  {
+   "id": "seafood-boil",
+   "name": "Seafood Boil",
+   "desc": "Crab, shrimp and all the trimmings. Packed to go or served at the table.",
+   "price": "",
+   "category": "Seafood",
+   "tag": "Tuesdays",
+   "image": "seafood-boil",
+   "featured": true,
+   "available": true
+  },
+  {
+   "id": "curry-shrimp",
+   "name": "Curry Shrimp",
+   "desc": "Shrimp in a rich curry sauce with white rice and fresh cabbage salad.",
+   "price": "",
+   "category": "Seafood",
+   "tag": "",
+   "image": "curry-shrimp",
+   "featured": true,
+   "available": true
+  },
+  {
+   "id": "steamed-fish",
+   "name": "Steamed Fish",
+   "desc": "Fish fillet steamed with okra, carrots, peppers and onions, with tomato and cucumber.",
+   "price": "",
+   "category": "Seafood",
+   "tag": "",
+   "image": "steamed-fish",
+   "featured": true,
+   "available": true
+  },
+  {
+   "id": "shrimp-pasta",
+   "name": "Shrimp Pasta",
+   "desc": "Penne in a creamy sauce with shrimp, sweet peppers and parsley.",
+   "price": "",
+   "category": "Seafood",
+   "tag": "",
+   "image": "shrimp-pasta",
+   "featured": true,
+   "available": true
+  },
+  {
+   "id": "tacos",
+   "name": "Tacos",
+   "desc": "Soft tortillas loaded with lettuce, cheddar and fresh salsa. Guac and sour cream on the side.",
+   "price": "",
+   "category": "Tacos & More",
+   "tag": "Taco Tuesday",
+   "image": "tacos",
+   "featured": true,
+   "available": true
+  },
+  {
+   "id": "quesadillas",
+   "name": "Quesadillas",
+   "desc": "Golden, crispy and cheesy, cut and packed for the road.",
+   "price": "",
+   "category": "Tacos & More",
+   "tag": "",
+   "image": "quesadilla",
+   "featured": true,
+   "available": true
+  },
+  {
+   "id": "wings",
+   "name": "Wings",
+   "desc": "Sticky glazed wings, finished with fresh herbs.",
+   "price": "",
+   "category": "Tacos & More",
+   "tag": "",
+   "image": "wings",
+   "featured": false,
+   "available": true
+  },
+  {
+   "id": "pizza",
+   "name": "Pizza",
+   "desc": "Loaded with toppings, out of the oven.",
+   "price": "",
+   "category": "Tacos & More",
+   "tag": "",
+   "image": "pizza",
+   "featured": false,
+   "available": true
+  },
+  {
+   "id": "chicken-rice-peas",
+   "name": "Chicken with Rice & Peas",
+   "desc": "Saucy chicken with rice and peas and fresh slaw.",
+   "price": "",
+   "category": "Island Plates",
+   "tag": "",
+   "image": "jerk-chicken-plate",
+   "featured": false,
+   "available": true
+  },
+  {
+   "id": "omelette-pancakes",
+   "name": "Omelette & Pancakes",
+   "desc": "A loaded omelette with mini pancakes and syrup, tomato and lettuce.",
+   "price": "",
+   "category": "Breakfast",
+   "tag": "",
+   "image": "omelette-pancakes",
+   "featured": false,
+   "available": true
+  },
+  {
+   "id": "frozen-cocktails",
+   "name": "Frozen Cocktails",
+   "desc": "Blended and frosty: bright blue, or chocolate with a drizzle and a cherry on top.",
+   "price": "",
+   "category": "Bar & Drinks",
+   "tag": "",
+   "image": "blue-cocktail",
+   "featured": false,
+   "available": true
+  },
+  {
+   "id": "wray-nephew",
+   "name": "Wray & Nephew White Overproof",
+   "desc": "Jamaica's white rum, poured over ice.",
+   "price": "",
+   "category": "Bar & Drinks",
+   "tag": "",
+   "image": "wray-nephew",
+   "featured": false,
+   "available": true
+  },
+  {
+   "id": "hennessy",
+   "name": "Hennessy VS",
+   "desc": "By the flask, with cups of ice for the table.",
+   "price": "",
+   "category": "Bar & Drinks",
+   "tag": "",
+   "image": "hennessy",
+   "featured": false,
+   "available": true
+  },
+  {
+   "id": "beer",
+   "name": "Ice-Cold Beer",
+   "desc": "Red Stripe, Legend and more from the cooler.",
+   "price": "",
+   "category": "Bar & Drinks",
+   "tag": "",
+   "image": "bar-shelf",
+   "featured": false,
+   "available": true
+  }
+ ]
+}

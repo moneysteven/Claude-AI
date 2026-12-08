@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en-JM">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner dashboard | Latitude Restaurant &amp; Lounge</title>
+<meta name="claude:search" content="An owner dashboard for a restaurant website: edit the menu (dishes, prices, photos, sold-out), weekly specials and banner, opening hours and the WhatsApp number that receives every order, then publish or preview the changes. Light form layout with navy header and gold accents.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#101F4A">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header class="top">
+  <a class="top__brand" href="../index.html"><img src="../assets/img/logo-120.webp" width="120" height="113" alt=""><span><strong>Latitude</strong><small>Owner dashboard</small></span></a>
+  <span class="pill" id="status" role="status">Loading…</span>
+  <div class="top__actions">
+    <button class="b b--ghost" type="button" id="undo" disabled>Undo</button>
+    <a class="b b--ghost" href="../index.html" id="previewBtn">Preview on website</a>
+    <button class="b b--primary" type="button" id="publish" disabled>Publish changes</button>
+    <button class="b b--ghost" type="button" id="logout" hidden>Sign out</button>
+  </div>
+</header>
+
+<section class="login" id="login" hidden>
+  <form class="login__box" id="loginForm">
+    <img src="../assets/img/logo-240.webp" width="240" height="227" alt="Latitude Bar &amp; Grill logo">
+    <h1>Owner sign in</h1>
+    <p>Sign in to change the menu, specials, hours and the WhatsApp number that gets every order.</p>
+    <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="b b--primary b--big" type="submit">Sign in</button>
+    <a class="back" href="../index.html">← Back to the website</a>
+  </form>
+</section>
+
+<div class="app" id="app" hidden>
+  <div class="note" id="modeNote" hidden></div>
+  <nav class="tabs" aria-label="Dashboard sections">
+    <button type="button" class="tab is-on" data-tab="menu" aria-current="page">Menu</button>
+    <button type="button" class="tab" data-tab="specials">Specials &amp; banner</button>
+    <button type="button" class="tab" data-tab="hours">Opening hours</button>
+    <button type="button" class="tab" data-tab="settings">WhatsApp &amp; settings</button>
+    <button type="button" class="tab" data-tab="history" id="historyTab">History</button>
+  </nav>
+
+  <main id="main">
+    <section class="pane" data-pane="menu">
+      <div class="pane__head">
+        <div><h2>Menu</h2><p>Change a dish, its price or its photo. Mark it sold out for the day. Starred dishes show as the big photo cards ("What's cooking", up to 6).</p></div>
+        <button class="b b--primary" type="button" id="addItem">+ Add a dish</button>
+      </div>
+      <div class="filters">
+        <label class="sr" for="itemSearch">Search dishes</label>
+        <input type="search" id="itemSearch" placeholder="Search dishes…">
+        <select id="catFilter" aria-label="Show category"></select>
+      </div>
+      <div id="itemList"></div>
+      <div class="card">
+        <h3>Categories</h3>
+        <p class="hint">The order here is the order on the website. A category with dishes in it can't be deleted.</p>
+        <ul class="cats" id="catList"></ul>
+        <form class="inline" id="catForm"><label class="sr" for="newCat">New category</label><input id="newCat" placeholder="New category, e.g. Desserts" maxlength="40"><button class="b" type="submit">Add category</button></form>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="specials" hidden>
+      <div class="pane__head"><div><h2>Specials &amp; banner</h2><p>What shows at the top of the website and in the "Tuesdays" section.</p></div></div>
+      <div class="card">
+        <h3>Top banner</h3>
+        <label class="switch"><input type="checkbox" data-bind="settings.announcement.on"><span>Show the banner over the video</span></label>
+        <label>Banner text<input data-bind="settings.announcement.text" maxlength="140"></label>
+      </div>
+      <div class="card">
+        <h3>Big promo section</h3>
+        <div class="grid2">
+          <label>Small heading<input data-bind="settings.promo.eyebrow" maxlength="40" placeholder="Every Tuesday"></label>
+          <span></span>
+          <label>Headline, line 1<input data-bind="settings.promo.line1" maxlength="40"></label>
+          <label>Headline, line 2 (gold)<input data-bind="settings.promo.line2" maxlength="40"></label>
+          <label class="full">Text<textarea data-bind="settings.promo.text" maxlength="240" rows="2"></textarea></label>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row-head"><h3>Specials</h3><button class="b" type="button" id="addSpecial">+ Add a special</button></div>
+        <ul class="specials" id="specialList"></ul>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="hours" hidden>
+      <div class="pane__head"><div><h2>Opening hours</h2><p>The website shows these, highlights today and says "Open now" or "Closed now" in Jamaica time. Leave every day empty to show "Hours coming soon".</p></div></div>
+      <div class="card">
+        <div id="hoursList"></div>
+        <p class="hint">Closing after midnight? Just enter it, e.g. 6:00 PM to 2:00 AM: it counts as the same night.</p>
+        <button class="b" type="button" id="copyMon">Copy Monday to every day</button>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="settings" hidden>
+      <div class="pane__head"><div><h2>WhatsApp &amp; settings</h2><p>Every order, table request and question from the website opens WhatsApp to this number.</p></div></div>
+      <div class="card">
+        <div class="grid2">
+          <label>WhatsApp number (with country code)<input data-bind="settings.whatsapp" inputmode="tel" placeholder="18765828898" id="waInput"></label>
+          <label>Phone number to show<input data-bind="settings.phone" placeholder="(876) 582-8898"></label>
+          <label>Currency in front of prices<input data-bind="settings.currency" maxlength="8" placeholder="JMD $"></label>
+          <span></span>
+          <label class="full">Note under the menu heading<textarea data-bind="settings.priceNote" maxlength="200" rows="2"></textarea></label>
+        </div>
+        <p class="err" id="waErr" role="alert"></p>
+        <a class="b" id="waTest" href="#" target="_blank" rel="noopener">Send a test WhatsApp</a>
+      </div>
+      <div class="card">
+        <h3>Ways to order</h3>
+        <p class="hint">Customers pick one of these when they send an order.</p>
+        <div class="checks" id="orderTypes"></div>
+      </div>
+    </section>
+
+    <section class="pane" data-pane="history" hidden>
+      <div class="pane__head"><div><h2 id="historyTitle">History</h2><p id="historyLead"></p></div></div>
+      <div class="card" id="historyCard"></div>
+    </section>
+  </main>
+</div>
+
+<dialog class="sheet" id="itemSheet" aria-labelledby="sheetTitle">
+  <form method="dialog" id="itemForm" novalidate>
+    <div class="sheet__head"><h2 id="sheetTitle">Edit dish</h2><button class="x" value="cancel" type="submit" formnovalidate aria-label="Close">×</button></div>
+    <div class="sheet__body">
+      <label>Name<input name="name" maxlength="80" required></label>
+      <label>Description<textarea name="desc" maxlength="300" rows="3"></textarea></label>
+      <div class="grid2">
+        <label>Price (numbers only, or leave empty)<input name="price" maxlength="20" inputmode="decimal" placeholder="e.g. 1800"></label>
+        <label>Category<select name="category"></select></label>
+        <label>Little tag (optional)<input name="tag" maxlength="30" placeholder="e.g. Spicy, New, Tuesdays"></label>
+        <span></span>
+      </div>
+      <label class="switch"><input type="checkbox" name="available"><span>Available today (untick for "Sold out today")</span></label>
+      <label class="switch"><input type="checkbox" name="featured"><span>Show as a big photo card ("What's cooking")</span></label>
+      <fieldset class="photos"><legend>Photo</legend>
+        <div class="photos__grid" id="photoGrid"></div>
+        <label class="b upload" id="uploadLabel" hidden><input type="file" accept="image/jpeg,image/png,image/webp" id="uploadInput"> Upload a new photo</label>
+        <p class="hint" id="uploadHint"></p>
+      </fieldset>
+      <p class="err" id="itemErr" role="alert"></p>
+    </div>
+    <div class="sheet__foot">
+      <button class="b b--danger" type="button" id="deleteItem">Delete dish</button>
+      <span class="grow"></span>
+      <button class="b b--ghost" value="cancel" type="submit" formnovalidate>Cancel</button>
+      <button class="b b--primary" value="save" type="submit">Done</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sheet sheet--small" id="confirmBox" aria-labelledby="confirmTitle">
+  <form method="dialog">
+    <div class="sheet__body"><h2 id="confirmTitle">Are you sure?</h2><p id="confirmText"></p></div>
+    <div class="sheet__foot"><span class="grow"></span><button class="b b--ghost" value="no">Cancel</button><button class="b b--primary" value="yes" id="confirmYes">Yes</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="admin.js" defer></script>
+</body>
+</html>
