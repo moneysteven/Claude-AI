@@ -150,7 +150,7 @@ Every pair below is calculated with the WCAG 2.2 formula by `contrast.test.ts`, 
 | Component sheet, automated accessibility check (axe, WCAG 2.2 AA rules) at 390 px and 1280 px | 0 violations |
 | Component sheet in a browser | No sideways scrolling at 390 px. No errors. No outside requests. The confirm dialog, the message (it appears and is read out) and the phone-field error on leaving the field all work |
 | App build | Builds. Phone code unchanged at 247.09 kB (74.18 kB compressed). Stylesheet grew from 26.15 kB to 32.17 kB (5.89 to 7.06 kB compressed), because the new components' styles are already included. In Stage 3, the old styles are removed as screens move over |
-| Browser tests (end to end) | See the Stage 2 reply. Run after these changes |
+| Browser tests (end to end), after reloading the demo data | 43 passed, 0 failed (22 skipped: the 14 that were skipped before, plus the 8 screen-capture steps, which only run when asked) |
 
 ## Still open
 - **Stage 3:** move the screens over, in this order: driver, teacher, parent, student, admin, Ministry. The shared top bar, bottom bar and sign-in move with the driver.
