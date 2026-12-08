@@ -838,7 +838,9 @@ body.day .pin__dot{border-color:rgba(138,95,46,.8)}
 .pin-step__resend{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
 .pin-step__wait{min-width:3ch;font-size:var(--small);font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted)}
 .pin-step .btn.is-busy{opacity:.72;pointer-events:none}           /* "Email me a code" holds its busy look until the next step paints */
-.pin-email{unicode-bidi:isolate;direction:ltr;font-weight:800;white-space:nowrap}
+/* an email address: left to right inside any language, kept whole (it moves to the next line as one piece); only an
+   address wider than the line breaks, so a long one never pushes the page sideways */
+.pin-email{display:inline-block;max-width:100%;unicode-bidi:isolate;direction:ltr;text-align:match-parent;text-align:-webkit-match-parent;font-weight:800;overflow-wrap:anywhere}
 .pin-code{display:flex;justify-content:center;gap:clamp(6px,2vw,10px)}
 .pin-code__box{width:clamp(42px,11.8vw,52px);height:58px;padding:0;border-radius:var(--radius-sm);border:1.5px solid rgba(255,255,255,.38);background:var(--char-2);
   color:var(--text);caret-color:var(--gold);text-align:center;font:800 1.5rem/1 var(--font-body);font-variant-numeric:tabular-nums;
@@ -849,6 +851,8 @@ body.day .pin-code__box{border-color:rgba(22,21,28,.54);box-shadow:inset 0 1px 3
 .pin-code.is-busy .pin-code__box{opacity:.6}
 .pin-code.is-wrong{animation:pinShake .44s cubic-bezier(.36,.07,.19,.97)}
 .pin-code.is-wrong .pin-code__box{border-color:var(--danger)}
+/* narrow phones: a slimmer sheet margin keeps each code box a full 44 px wide */
+@media (max-width:374px){.pin-sheet .sheet__body{padding-inline:14px}.pin-code{gap:5px}.pin-code__box{width:44px}}
 /* the Preview inbox: the email as it would look (the preview sends no email) */
 .pin-inbox{display:flex;flex-direction:column;gap:10px;width:100%;padding:14px;border-radius:var(--radius);border:1px dashed var(--gold-line);background:var(--gold-soft);text-align:start}
 .pin-inbox__tag{display:flex;align-items:center;gap:8px;font:800 var(--eyebrow)/1.2 var(--font-body);letter-spacing:.2em;text-transform:uppercase;color:var(--gold-text)}

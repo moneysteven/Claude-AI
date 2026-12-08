@@ -479,6 +479,8 @@ function showChangedEmail() {
 
 /* ================================================================== "Forgot PIN?": a code by email */
 let lastPreview = null;                     // { code, sentAt } of the last code this page "sent", for the Preview inbox
+/** The code the Preview inbox can show for the pending reset (only if this page sent it), else ''. */
+const previewFor = p => (lastPreview && p && lastPreview.sentAt === p.sentAt ? lastPreview.code : '');
 
 /** The email as it would look in the person's inbox (the preview cannot send email). */
 function inboxHTML({ to, subject, body }) {
@@ -541,7 +543,10 @@ export function openForgot({ top = false } = {}) {
       const send = body.querySelector('[data-send]');
       send?.addEventListener('click', async () => {
         send.setAttribute('aria-busy', 'true'); send.classList.add('is-busy');
-        const r = await pin.sendCode();
+        let r = await pin.sendCode();
+        // a code is waiting, but its email can't be shown on this page (it reloaded): the preview sends a new one at
+        // once, so the Preview inbox always has the newest code (the real app's email would still be in the inbox)
+        if (r.code === 'too-soon' && !previewFor(pin.resetPending())) r = await pin.sendCode({ previewLost: true });
         send.removeAttribute('aria-busy'); send.classList.remove('is-busy');
         if (r.ok) { lastPreview = { code: r.previewCode, sentAt: r.sentAt }; code(); return; }
         if (r.code === 'too-soon') { code(); return; }
@@ -555,7 +560,8 @@ export function openForgot({ top = false } = {}) {
       stop();
       const m = pin.masked();
       const p = pin.resetPending();
-      const preview = lastPreview && p && lastPreview.sentAt === p.sentAt ? lastPreview.code : '';
+      const preview = previewFor(p);
+      const lost = !preview && !!p && !p.expired;                   // its email can't be shown here: "Send it again" works at once
       setTitle(t('Check your email'));
       body.innerHTML = `
         <div class="pin-step">
@@ -576,7 +582,7 @@ export function openForgot({ top = false } = {}) {
             <p class="pin-inbox__code" dir="ltr" translate="no">${preview.slice(0, 3)} ${preview.slice(3)}</p>
             <button class="btn btn--gold btn--sm pin-inbox__go" type="button" data-change>Change my PIN</button>
             <p class="pin-inbox__small">${esc(t("Didn't ask for this? Ignore this email. Your PIN stays the same."))}</p>`,
-        }) : p && !p.expired ? `
+        }) : lost ? `
         <section class="pin-inbox" aria-label="${esc(t('Preview inbox'))}">
           <p class="pin-inbox__tag">${icon('mail', { size: 18 })}<span>Preview inbox</span></p>
           <p class="pin-inbox__note">${icon('info', { size: 18 })}<span>Preview: the email with this code can't be shown again here. Tap “Send it again” for a new one.</span></p>
@@ -638,6 +644,7 @@ export function openForgot({ top = false } = {}) {
         else { setBoxes(false); paintResend(); (resend.disabled ? s.sheet : resend).focus({ preventScroll: true }); }
       }
       function paintResend() {
+        if (lost) { resend.disabled = false; waitEl.textContent = ''; return; }
         const pend = pin.resetPending();
         const at = pend ? pend.resendAt : 0;
         const left = Math.max(0, Math.ceil((at - Date.now()) / 1000));
@@ -649,7 +656,7 @@ export function openForgot({ top = false } = {}) {
       resend.addEventListener('click', async () => {
         if (resend.disabled) return;
         resend.disabled = true;
-        const r = await pin.sendCode();
+        const r = await pin.sendCode({ previewLost: lost });
         if (r.ok) { lastPreview = { code: r.previewCode, sentAt: r.sentAt }; code({ note: t('We sent a new code. Use the newest email.') }); }
         else paintResend();
       });
@@ -690,7 +697,7 @@ export function openForgot({ top = false } = {}) {
     }
 
     const pend = pin.resetPending();
-    if (pend && !pend.expired && lastPreview?.sentAt === pend.sentAt) code(); else ask();
+    if (pend && !pend.expired && previewFor(pend)) code(); else ask();
   });
 }
 

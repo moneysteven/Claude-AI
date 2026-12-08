@@ -185,6 +185,7 @@ html.acc-wipe::view-transition-new(root){animation:accWipe .6s cubic-bezier(.6,0
 .v-account .acc-pin__more{display:flex;flex-direction:column;gap:16px;margin-top:12px}
 .v-account .acc-pin__rows{margin-block:0}
 .v-account .acc-pin__rows .list-row{min-height:64px}
+.v-account .acc-pin__rows .pin-email{font-weight:inherit}          /* the address in "We’ll email a code to …": a quiet subtitle */
 .v-account .acc-pin__after{display:flex;flex-direction:column;gap:10px}
 .v-account .acc-pin__after .acc-sub{max-width:52ch}
 .v-account .acc-pin__email{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px 16px;border-radius:var(--radius-sm);border:1px solid var(--gold-line);background:var(--gold-soft)}

@@ -1,7 +1,7 @@
 // Meet Conroy · collect every English UI string for the translation dictionaries (CHANGES 0.3).
 //
 //   node tools/extract_strings.js            → content/strings.en.json (a sorted array of normalised source strings)
-//   node tools/extract_strings.js --check    → also fails (exit 1) if the file on disk is out of date
+//   node tools/extract_strings.js --check    → also fails (exit 1) if the file on disk is out of date, and lists what changed
 //   node tools/extract_strings.js --no-test  → skip the round-trip test at the end
 //   node tools/extract_strings.js --verbose  → also list the crawled strings left out (the businesses' own data, name-split pieces)
 //
@@ -19,6 +19,10 @@
 //     shows, such as Health check questions, Welcome ideas, Conroy replies and sheets that only open on a tap)
 //   · the colour names (js/color.js COLOR_NAMES), business stages and language English names
 // Then the round-trip test: a tiny fake dictionary (3 strings) renders on the page and reverts to English.
+// The crawl runs on a fixed clock (CRAWL_AT: Thursday 3 December 2026, 10:30 in Jamaica), so the list never depends on
+// the day or the hour it is made: Home's date, the week's posts and "Open now · closes 7pm" are crawled the same way
+// every time. (On screen those dates and times are already in the app's language, from Intl or a t('… {time} …')
+// template, so the crawled English copy is only a stand-in key; without the fixed clock, --check failed on any other day.)
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const { bizStore, STARTERS } = require('./fixtures.js');
@@ -27,6 +31,7 @@ const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'content', 'strings.en.json');
 const args = process.argv.slice(2);
 const has = k => args.includes(`--${k}`);
+const CRAWL_AT = new Date('2026-12-03T15:30:00Z');     // Thursday 3 December 2026, 10:30 in Jamaica (the salon is open)
 const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'autopost', 'notes', 'brain', 'purchases', 'store', 'health', 'account', 'my-data'];
 const BIZ = ['sample', 'running', 'starting', 'exploring'];
 
@@ -161,7 +166,16 @@ const isOwnData = (s, own) => {
 };
 
 const viewReady = (page, id) => page.waitForFunction(i => { const v = document.querySelector(`#view > [data-view="${i}"]`); return v && !v.hasAttribute('aria-busy'); }, id, { timeout: 15000 });
-const collect = page => page.evaluate(async () => (await import('/js/i18n.js')).collectStrings(document.body));
+// collect(page, { quiet: true }) leaves the screen-reader announcer (js/ui.js announce(): a body-level
+// p.sr-only[aria-live]) out of that one look. The colour circle uses it: it speaks the colour ~0.4 s after it opens
+// ("Rich teal, #0F6B5E", built from a colour name already listed + its hex), so crawling it there only caught it on
+// some runs. Elsewhere the announcer is crawled: an announcement written as plain English (the Health check's
+// "Report ready. Your score is …") has no other way into the list.
+const collect = (page, { quiet = false } = {}) => page.evaluate(async quiet => {
+  const live = quiet ? [...document.querySelectorAll('body > p.sr-only[aria-live]')] : [], said = live.map(n => n.textContent);
+  live.forEach(n => { n.textContent = ''; });
+  try { return (await import('/js/i18n.js')).collectStrings(document.body); } finally { live.forEach((n, i) => { n.textContent = said[i]; }); }
+}, quiet);
 async function closeAll(page) {
   for (let i = 0; i < 4; i++) {
     const open = await page.evaluate(() => !!document.querySelector('.sheet-layer, .cw-pop-layer'));
@@ -198,6 +212,7 @@ async function closeAll(page) {
   for (const kind of BIZ) {
     for (const w of kind === 'sample' ? [375, 1440] : [1440]) {
       const ctx = await browser.newContext({ viewport: { width: w, height: w < 768 ? 812 : 900 }, hasTouch: w < 768, isMobile: w < 768 });
+      await ctx.clock.setFixedTime(CRAWL_AT);
       await ctx.addInitScript(store => {
         try {
           sessionStorage.setItem('mc-launch-seen', '1'); localStorage.setItem('mc-welcomed', 'true');
@@ -242,7 +257,7 @@ async function closeAll(page) {
           cw.id = 'x-cw'; document.getElementById('view').prepend(cw); cw.open();
         }, mode);
         await page.waitForTimeout(400);
-        addCrawl(await collect(page));
+        addCrawl(await collect(page, { quiet: true }));
         await page.evaluate(() => { const c = document.getElementById('x-cw'); c.destroy(); c.remove(); });
         await page.waitForTimeout(300);
       }
@@ -253,6 +268,7 @@ async function closeAll(page) {
   // the lock screen (unlock switched on, fresh session)
   {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    await ctx.clock.setFixedTime(CRAWL_AT);
     await ctx.addInitScript(() => { try { sessionStorage.setItem('mc-launch-seen', '1'); localStorage.setItem('mc-welcomed', 'true'); localStorage.setItem('mc-unlock', JSON.stringify({ id: 'AAAA', label: 'Face ID', createdAt: '2026-12-03T00:00:00Z' })); } catch (e) {} });
     const page = await ctx.newPage();
     await page.goto(`${base}index.html#home`, { waitUntil: 'networkidle' });
@@ -265,6 +281,7 @@ async function closeAll(page) {
 
   // code-built strings + fixed lists, normalised in the page exactly like the runtime
   const ctx = await browser.newContext();
+  await ctx.clock.setFixedTime(CRAWL_AT);
   const page = await ctx.newPage();
   await page.goto(`${base}index.html#home`, { waitUntil: 'networkidle' });
   const extra = await page.evaluate(async ([lits, people]) => {
@@ -316,7 +333,15 @@ async function closeAll(page) {
   const list = [...all].filter(s => !/^[\s{}\d·•|/:,.\-–—+×()]*$/.test(s) && !NAMES.has(fold(s))).sort((a, b) => a.localeCompare(b, 'en'));
   const json = JSON.stringify(list, null, 1) + '\n';
   const prev = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
-  if (has('check') && prev !== json) { console.log(`content/strings.en.json is out of date (${list.length} strings now). Run: node tools/extract_strings.js`); process.exitCode = 1; }
+  if (has('check') && prev !== json) {
+    console.log(`content/strings.en.json is out of date (${list.length} strings now). Run: node tools/extract_strings.js`);
+    let was = []; try { was = JSON.parse(prev); } catch (e) {}
+    const now = new Set(list), before = new Set(was);
+    const plus = list.filter(s => !before.has(s)), minus = was.filter(s => !now.has(s));   // what changed, so it can be translated
+    if (plus.length) console.log(`  new (${plus.length}):\n  + ${plus.join('\n  + ')}`);
+    if (minus.length) console.log(`  gone (${minus.length}):\n  - ${minus.join('\n  - ')}`);
+    process.exitCode = 1;
+  }
   if (!has('check')) fs.writeFileSync(OUT, json);
   console.log(`${list.length} strings → ${path.relative(ROOT, OUT)}${has('check') ? ' (check only)' : ''}`);
   const gone = [...dropped].filter(s => !all.has(s));

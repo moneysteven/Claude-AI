@@ -683,6 +683,14 @@ async function round2Flows(browser, base, url) {
         go: !!document.querySelector('.pin-inbox [data-change]'), resend: document.querySelector('[data-resend]').disabled, ttl: document.querySelector('.sheet-layer.is-open .pin-step__small')?.textContent.trim() }));
       check(ib.title === 'Check your email' && ib.boxes === 6 && ib.ttl === 'The code works for 15 minutes.' && ib.resend, where, '"Check your email": 6 code boxes, "The code works for 15 minutes.", "Send it again" waits 30 s');
       check(/^\d{6}$/.test(ib.code) && ib.go && ib.note === 'Preview: no email is sent. The real app emails this to you.', where, 'a Preview inbox shows the email (the code + "Change my PIN"), labelled honestly');
+      // a reload loses the preview's email: "Email me a code" then sends a new code at once (no 30-second wait), shown in the inbox
+      await page.reload({ waitUntil: 'networkidle' }); await lockUp();
+      await page.click('#lock [data-forgot]'); await openSheet(page);
+      await page.click('.sheet-layer.is-open [data-send]');
+      await page.waitForSelector('.sheet-layer.is-open .pin-inbox__code', { timeout: 6000 }).catch(() => {});
+      const code2 = await page.evaluate(() => (document.querySelector('.sheet-layer.is-open .pin-inbox__code')?.textContent || '').replace(/\D/g, ''));
+      check(/^\d{6}$/.test(code2) && code2 !== ib.code, where, 'after a reload, "Email me a code" sends a new code at once and the Preview inbox shows it (never stuck without the email)');
+      if (code2) ib.code = code2;
       const wrong = String((Number(ib.code) + 1) % 1e6).padStart(6, '0');
       await page.click('.sheet-layer.is-open .pin-code__box');
       await page.keyboard.type(wrong);

@@ -662,7 +662,9 @@ export async function mount(root, ctx) {
       : st.on ? t('On. Asked each time the app opens, and after the app has been in the background.') : t('Six digits you type each time you open the app.');
     pinMore.hidden = !st.on;
     const m = pin.masked();
-    pinMail.textContent = m ? t('We’ll email a code to {email}', { email: m }) : t('Change it with a code by email');
+    // the address is kept left to right and whole (Arabic too): it moves to its own line rather than breaking at a hyphen
+    const line = m ? t('We’ll email a code to {email}', { email: m }) : t('Change it with a code by email'), at = m ? line.indexOf(m) : -1;
+    pinMail.innerHTML = at < 0 ? esc(line) : `${esc(line.slice(0, at))}<span class="pin-email" dir="ltr">${esc(m)}</span>${esc(line.slice(at + m.length))}`;
     // no email for PIN resets yet, or still the sample's demo address now that the person has their own business: ask
     pinEmail.hidden = !st.on || !pin.needsOwnEmail();
     afterChips.forEach(c => { const on = Number(c.dataset.ms) === st.lockAfter; c.setAttribute('aria-checked', String(on)); c.tabIndex = on ? 0 : -1; });

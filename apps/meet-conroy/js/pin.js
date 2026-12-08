@@ -16,7 +16,9 @@
 //   pin.getLockAfter() → ms · pin.setLockAfter(ms) · pin.LOCK_AFTER → [{ ms, label }]   (0 · 1 min (default) · 5 · 15 min)
 //   pin.state()                        → { available, on, fails, left, waitUntil, blocked, lockAfter, email, hasEmail }
 //   pin.email() · pin.accountEmail() · pin.setEmail(e) · pin.validEmail(e) · pin.masked('sam@gmail.com') → 's•••••@gmail.com'
-//   await pin.sendCode()               → { ok, to, sentAt, expiresAt, resendAt, previewCode } | { ok: false, code: 'no-email'|'too-soon'|'storage', resendAt? }
+//   await pin.sendCode({ previewLost }) → { ok, to, sentAt, expiresAt, resendAt, previewCode } | { ok: false, code: 'no-email'|'too-soon'|'storage', resendAt? }
+//                                        previewLost (prototype only): this page can't show the last code's email (it
+//                                        reloaded), so a new code goes at once instead of after the 30-second wait
 //   await pin.checkCode('123456')      → { ok } | { ok: false, code: 'wrong'|'expired'|'used'|'none'|'too-many', left }
 //   await pin.setAfterReset(newPin)    → { ok } (only right after checkCode() said ok, on this page) — wrong-try waits are cleared
 //   pin.resetPending()                 → { sentAt, expiresAt, resendAt, tries } of the code waiting to be used, or null
@@ -262,15 +264,17 @@ export function masked(e = email()) {
 /* ------------------------------------------------------------------ "Forgot PIN?": a code by email */
 let resetGrant = 0;                                  // a checked code lets setAfterReset() run until this time (this page only)
 /** Make a 6-digit code, keep only its hash (15 minutes, single use). The preview shows previewCode in its "Preview inbox". */
-export function sendCode() { return exclusive(sendCodeNow); }
-async function sendCodeNow() {
+export function sendCode({ previewLost = false } = {}) { return exclusive(() => sendCodeNow(previewLost)); }
+async function sendCodeNow(previewLost) {
   const rec = read();
   if (!rec) return { ok: false, code: 'off' };
   const to = email();
   if (!to) return { ok: false, code: 'no-email' };
   const now = Date.now();
   const r0 = rec.reset;
-  if (r0 && !r0.used && now < (r0.sentAt || 0) + RESEND_AFTER) return { ok: false, code: 'too-soon', resendAt: r0.sentAt + RESEND_AFTER };
+  // the 30-second wait between emails; the preview skips it when the last email can't be shown on this page any more
+  // (the real app's email stays in the inbox, so there it never needs to)
+  if (r0 && !r0.used && !previewLost && now < (r0.sentAt || 0) + RESEND_AFTER) return { ok: false, code: 'too-soon', resendAt: r0.sentAt + RESEND_AFTER };
   let n; do { n = crypto.getRandomValues(new Uint32Array(1))[0]; } while (n >= 4294000000);   // no bias toward low codes
   const code = String(n % 1000000).padStart(6, '0');
   const { salt, hash } = await hashNew(code);

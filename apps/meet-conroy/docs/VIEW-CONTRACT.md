@@ -574,7 +574,10 @@ from `js/i18n/<code>.js`, and restores English when switched back. The strings c
 `node tools/extract_strings.js` → `content/strings.en.json` (it crawls every route with the sample and the starter
 businesses, plus the shared sheets, and it also reads the source: literal `t('…')` calls, English sentences in
 string literals, and whole static text nodes and `aria-label`/`placeholder`/`title`/`alt` values inside template
-literals, so a sheet or empty state the crawl never opens is still covered). So, builders:
+literals, so a sheet or empty state the crawl never opens is still covered). The crawl runs on a fixed clock (Thursday
+3 December 2026, 10:30 in Jamaica) and does not read the colour circle's spoken colour (a listed colour name + its hex,
+caught on some runs only), so the list is the same whatever day or hour it is made, and `--check` only fails when the
+UI text really changed (it then lists what is new and what is gone). So, builders:
 
 1. **Write UI strings as plain English in your markup.** No string tables, no keys. Keep a sentence in one element
    (a `<strong>` number inside is fine: numbers become placeholders).
@@ -668,13 +671,15 @@ await pin.set('582039', { email })  // → { ok } | { ok: false, code: 'weak'|'s
 await pin.verify(p)                 // → { ok } | { ok: false, left, waitUntil, blocked }   5 wrong: 30 s · 10: 5 min · 15: 15 min · 20: only "Forgot PIN?"
 await pin.change(current, next) · await pin.turnOff(current)
 pin.LOCK_AFTER · pin.getLockAfter() · pin.setLockAfter(ms)          // 0 · 60 000 (default) · 300 000 · 900 000
-pin.email() · pin.masked() → 's•••••@gmail.com' · pin.validEmail(e) · pin.accountEmail()
-await pin.sendCode() → { ok, to, expiresAt, resendAt, previewCode }   // 15 minutes, single use, resend after 30 s, 5 wrong → a new code
+pin.email() · pin.masked() → 's•••••@gmail.com' · pin.validEmail(e) · pin.accountEmail() · pin.setEmail(e) → true | false
+await pin.sendCode({ previewLost }) → { ok, to, expiresAt, resendAt, previewCode }   // 15 minutes, single use, resend after 30 s, 5 wrong → a new code
+                                    // (previewLost: the page reloaded and can't show the last email, so the preview sends a new code at once)
+pin.resetPending()                  // → { sentAt, expiresAt, resendAt, tries, expired } of the code waiting to be used, or null
 await pin.checkCode(code) → { ok } | { ok: false, code: 'wrong'|'expired'|'used'|'none'|'too-many', left }
 await pin.setAfterReset(next)       // after a good code (this page, 15 minutes): the new PIN, wrong-try waits cleared
 pin.clearTries()                    // a Face ID / fingerprint unlock clears the wrong-PIN count and any wait, like the right PIN (the lock does it)
 pin.needsOwnEmail()                 // PIN on, but no reset email, or still the sample's demo address while the person has a business of their own
-pin.needsLock() · pin.markOpen() · pin.closeSession() · pin.watchBackground(onLock)   // the shell does this for you
+pin.needsLock() · pin.isOpen() · pin.markOpen() · pin.closeSession() · pin.watchBackground(onLock)   // the shell does this for you
 document.addEventListener('mc:pin', e => e.detail)  // { on, what: 'set'|'changed'|'reset'|'off'|'fails'|'lockAfter'|'email'|'code' }
 
 import { showLock, pinPad, pinChooser, openForgot, openPinOn, openPinOff, openPinChange, pinEmailField } from '../lock.js';
@@ -682,6 +687,7 @@ const pad = pinPad({ label: () => t('Create your app PIN') });   // six dots + 1
 pinChooser(pad, { onStep, onDone: pin => … });                   // "Create your app PIN" → "Type it again" (weak PINs refused)
 await openForgot()                                                // the email-code sheet (Preview inbox) → a new PIN → true
 await openPinOn() · openPinOff() · openPinChange()               // the Account › Security sheets
+isLocked() · afterWrong(pad, verifyResult)                       // is the lock up? · paint a wrong pin.verify() answer on a pad
 ```
 
 The shell (`js/app.js`) calls `showLock({ launch })` at boot and again from `pin.watchBackground` when the app comes

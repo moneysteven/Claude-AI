@@ -2,7 +2,7 @@
 // CSS: css/views/welcome.css (.v-welcome). Spec: docs/CHANGES-2026-12-03.md §1 (+ 0.3 languages, 0.4 ground, 0.5 colour
 // circle, 0.9 Face ID, 0.10 "I'm here for you").
 //
-// The story (Skip always visible: it lands on the sample salon):
+// The story ("Skip" lands on the sample salon; it shows until Conroy reads the business back, never next to the PIN):
 //   1 · hello   HI, I'M / CONROY. + the lede + "Make it yours" (Language sheet · Background colour circle, live on the app)
 //   2 · where   "Where are you right now?": I have a business · I want to start one · I don't know what I want yet
 //       tell    the questions for that choice (live industry guess, word count for the long answer)
