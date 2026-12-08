@@ -19,7 +19,7 @@ export function Card({ title, action, children, className = '', as: Tag = 'secti
       {(title || action) && (
         <div className="mb-4 flex min-h-8 items-center justify-between gap-4">
           {title && <h2 id={id} className="text-section font-semibold text-ink-900">{title}</h2>}
-          {action}
+          {action && <div className="shrink-0">{action}</div>}
         </div>
       )}
       {children}

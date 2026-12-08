@@ -1,8 +1,8 @@
 // Parent: attendance for each child, the days missed, and absence notes.
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarCheck, Camera, Send } from 'lucide-react';
-import { Alert, Badge, Button, Card, EmptyState, ErrorState, Loadable, PageHeader, Skeleton, Stat, TextField } from '../../design';
-import { formatDay, formatPercent, todayJm } from '../../lib/format';
+import { Alert, Badge, Button, Card, EmptyState, ErrorState, Loadable, PageHeader, Skeleton, FigureList, DateField, TextArea } from '../../design/v2';
+import { formatDate, formatPercent, todayJm } from '../../lib/format';
 import { useAuth } from '../../auth/AuthProvider';
 import { friendlyError, storage, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
@@ -86,22 +86,17 @@ function NoteForm({ child, onSent }: { child: Child; onSent: () => void }) {
   return (
     <form onSubmit={send} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="First day away" type="date" required value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
-        <TextField label="Last day away" type="date" required value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+        <DateField label="First day away" required value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
+        <DateField label="Last day away" required value={to} min={from} onChange={(e) => setTo(e.target.value)} />
       </div>
-      <div>
-        <label htmlFor={`reason-${child.id}`} className="mb-1 block font-semibold">Reason</label>
-        <textarea id={`reason-${child.id}`} required minLength={3} maxLength={1000} rows={3} value={reason}
-          onChange={(e) => setReason(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3"
-          aria-describedby={`reason-help-${child.id}`} />
-        <p id={`reason-help-${child.id}`} className="mt-1 text-caption text-ink-600">A few words are enough, for example "Fever, saw the doctor".</p>
-      </div>
+      <TextArea id={`reason-${child.id}`} label="Reason" required minLength={3} maxLength={1000} rows={3} value={reason}
+        onChange={(e) => setReason(e.target.value)} help='A few words are enough, for example "Fever, saw the doctor".' />
       {photosOn && (
         <div>
           <label htmlFor={`photo-${child.id}`} className="mb-1 flex items-center gap-2 font-semibold"><Camera aria-hidden="true" className="size-5" /> Photo of a note (optional)</label>
           <input id={`photo-${child.id}`} type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
             onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} className="block w-full text-body" aria-describedby={`photo-help-${child.id}`} />
-          <p id={`photo-help-${child.id}`} className="mt-1 text-caption text-ink-600">Only {child.first_name}'s teachers and the school office can open it. Do not send other health records.</p>
+          <p id={`photo-help-${child.id}`} className="mt-1 text-sec text-fg-2">Only {child.first_name}'s teachers and the school office can open it. Do not send other health records.</p>
         </div>
       )}
       {error && <Alert tone="error" title="Not sent">{error}</Alert>}
@@ -142,26 +137,26 @@ function ChildAttendance({ child }: { child: Child }) {
 
   return (
     <section aria-labelledby={`h-${child.id}`} className="space-y-4">
-      <h2 id={`h-${child.id}`} className="text-title-sm font-semibold">{child.first_name} {child.last_name}{child.class ? ` · ${child.class}` : ''}</h2>
+      <h2 id={`h-${child.id}`} className="text-section font-semibold">{child.first_name} {child.last_name}{child.class ? ` · ${child.class}` : ''}</h2>
       <Loadable state={summary} lines={1}>
         {(s) => (
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat label={`Last ${WINDOW_DAYS} days`} value={formatPercent(s.attendance_percent)} tone={s.at_risk ? 'danger' : 'ok'}
-              detail={s.alert_percent != null ? `School target ${formatPercent(s.alert_percent)}` : undefined} />
-            <Stat label="Absent" value={s.absent} tone={s.absent ? 'warn' : undefined} />
-            <Stat label="Late" value={s.late} />
-            <Stat label="Excused" value={s.excused} />
-          </div>
+          <FigureList label={`Attendance for ${child.first_name}, last ${WINDOW_DAYS} days`} figures={[
+            { label: `Present, last ${WINDOW_DAYS} days`, value: <span className={s.at_risk ? 'text-error' : undefined}>{formatPercent(s.attendance_percent)}</span>,
+              note: s.alert_percent != null ? `${s.at_risk ? 'Below the' : 'School'} target ${formatPercent(s.alert_percent)}` : undefined },
+            { label: 'Days absent', value: s.absent },
+            { label: 'Days late', value: s.late },
+            { label: 'Days excused', value: s.excused },
+          ]} />
         )}
       </Loadable>
       <Card title="Days missed or late">
         {error ? <ErrorState message={error} onRetry={load} /> : !days ? <Skeleton lines={2} /> : days.length === 0 ? (
           <EmptyState icon={CalendarCheck} title="Here every day">No absences or late arrivals in the last {WINDOW_DAYS} days.</EmptyState>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-rule">
             {days.map((d) => (
-              <li key={`${d.register_date}-${d.status}`} className="flex items-center justify-between py-3">
-                <span>{formatDay(d.register_date)}</span>
+              <li key={`${d.register_date}-${d.status}`} className="flex items-center justify-between py-4">
+                <span>{formatDate(d.register_date)}</span>
                 <Badge kind={d.status === 'excused' ? 'excused' : d.status === 'late' ? 'late' : 'absent'}>{MARK_LABEL[d.status]}</Badge>
               </li>
             ))}
@@ -171,10 +166,10 @@ function ChildAttendance({ child }: { child: Child }) {
       <Card title="Send an absence note">
         <NoteForm child={child} onSent={load} />
         {notes.length > 0 && (
-          <ul className="mt-4 divide-y divide-line border-t border-line" aria-label="Notes you sent">
+          <ul className="mt-4 divide-y divide-rule border-t border-rule" aria-label="Notes you sent">
             {notes.map((n) => (
-              <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <span>{n.from_date === n.to_date ? formatDay(n.from_date) : `${formatDay(n.from_date)} to ${formatDay(n.to_date)}`}: {n.reason}</span>
+              <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-4">
+                <span>{n.from_date === n.to_date ? formatDate(n.from_date) : `${formatDate(n.from_date)} to ${formatDate(n.to_date)}`}: {n.reason}</span>
                 <Badge kind={n.status === 'approved' ? 'approved' : n.status === 'rejected' ? 'absent' : 'pending'}>
                   {n.status === 'approved' ? 'Approved' : n.status === 'rejected' ? 'Not approved' : 'Waiting'}
                 </Badge>
