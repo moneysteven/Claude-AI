@@ -78,10 +78,13 @@ new `site-data.json`. To make the changes live, replace `content/site-data.json`
 - **Hero video:** `tools/build_hero.sh` (wide + mobile, MP4 + WebM, ≤ 6 MB, with posters).
 - **Gallery loops:** `tools/make_loops.sh`.
 - **Photo clean-up:** `tools/clean_photos.py` (needs `pip install opencv-python-headless pillow` and ffmpeg) re-cuts the
-  seafood boil and the Latitude wall from the sharpest video frames, paints out the napkin and the Instagram icon, and
+  Latitude wall from the sharpest video frame, paints out the napkin and the Instagram icon, and
   lifts colour and contrast. It writes masters to `_source/web/`; run `tools/optimize_images.py` on them afterwards.
   It also builds the Drinks photo: the bar TV shows a screen made from their logo and blue cocktail
   (`tools/tv-screen.html`; render it with `node tools/render_tv.js` first), fitted to the TV in perspective.
+- **Seafood boil photo:** `python3 tools/place_boil.py` takes the studio shot (`_source/seafood-boil-studio.jpg`, on white),
+  cuts the tray out and sets it on a dark wooden table with a soft shadow, then run `tools/optimize_images.py` on
+  `_source/web/seafood-boil.jpg`.
 - **Section backgrounds:** `python3 tools/make_backgrounds.py` makes the blurred `assets/img/bg-*.webp` photos behind the
   dark sections (which photo goes where is listed at the top of the script). The CSS darkens them, pins them behind the
   content while scrolling and adds the gold globe lines (`assets/img/globe-lines.svg`). See "section atmosphere" in
@@ -115,7 +118,7 @@ node tools/qa.js . qa     # serves the site, scrolls it at 375 / 768 / 1440 px, 
 ## Still needed from the client
 
 See `missing` in `content/business.json`: opening hours, street address / map pin, menu prices and exact dish names,
-confirmation of the drinks list and drink prices, the exact name of "Straight Vibes", the original seafood boil photo,
+confirmation of the drinks list and drink prices, the exact name of "Straight Vibes",
 confirmation of the Instagram handle (@latitude_bar) and any Facebook/TikTok, email (optional), delivery area and fee,
 and real customer reviews.
 

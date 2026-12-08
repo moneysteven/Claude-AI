@@ -78,7 +78,7 @@
     "specials": "Flyer: Seafood Boil & Taco Tuesday, every Tuesday, Happy Hour on Tuesday, Bogue Montego",
     "instagram": "@Latitude_bar watermark on the omelette photo (please confirm)",
     "drinks": "Bar menu: bottles readable in the bar photo (Worthy Park, Kingston 62, Jack Daniel's, Smirnoff, Campari, Malibu, Beehive, Gordon's, Old Tom, Aperol, Don Julio, Patrón, Stone's, rum cream), the coolers (Red Stripe, Heineken, Legend) and Steven's list (Dragon, Appleton, white rum, Magnum, Rum Strip). Soft drinks: Steven's photos (Ting, Tropical Rhythms, Boom, Bigga, Pepsi, Diet Pepsi, Mug, 7up, Crush, Wata) plus common Jamaican additions (Kola Champagne, coconut water, malt).",
-    "photo_cleanup": "tools/clean_photos.py: seafood boil and Latitude wall re-cut from the sharpest video frames, napkin and Instagram icon painted out, colour and contrast lifted",
+    "photo_cleanup": "tools/clean_photos.py: Latitude wall re-cut from the sharpest 4K video frame, napkin and Instagram icon painted out, colour and contrast lifted. Seafood boil: Steven's studio photo (Dec 2026) set on a dark wooden table by tools/place_boil.py",
     "bar_tv": "The TV in the bar photo was showing a cooking video; it now shows a Latitude screen made from their logo, their blue cocktail photo and 'Happy Hour, every Tuesday' from the flyer"
   },
   "missing": [
@@ -87,7 +87,6 @@
     "Menu prices and exact dish names (food menu was built from the photos; owner can fix both in the dashboard)",
     "Confirm the drinks list (bar menu + soft drinks is a starter list of what Jamaican bars usually stock) and add drink prices",
     "'Straight Vibes': no rum or drink by that exact name was found; send the exact bottle name if it should be on the bar menu",
-    "Original seafood boil photo or video (the one on the site is cleaned up from a phone screen recording, so it can't get sharper)",
     "Confirm the Instagram handle @latitude_bar, and any Facebook / TikTok links",
     "Email address (optional)",
     "Delivery area and any delivery fee",

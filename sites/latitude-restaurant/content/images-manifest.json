@@ -199,12 +199,13 @@
  {
   "src": "_source/web/seafood-boil.jpg",
   "name": "seafood-boil",
-  "w": 1240,
-  "h": 1550,
+  "w": 1800,
+  "h": 1800,
   "alpha": false,
   "files": {
    "webp480": "assets/img/seafood-boil-480.webp",
    "webp960": "assets/img/seafood-boil-960.webp",
+   "webp1600": "assets/img/seafood-boil-1600.webp",
    "fallback": "assets/img/seafood-boil.jpg"
   }
  },

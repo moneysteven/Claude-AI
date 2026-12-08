@@ -1,7 +1,7 @@
 # usage: python3 tools/clean_photos.py   (from the site folder; needs: pip install opencv-python-headless)
 # Cleans up three photos Steven asked about (Dec 2026) and writes the web masters in _source/web/, then
 # run:  for n in seafood-boil tacos logo-wall; do python3 tools/optimize_images.py _source/web/$n.jpg assets/img; done
-#  - seafood-boil: the sharpest frame of the screen recording (video D, frame 5) instead of a blurry one, brighter.
+#  - seafood-boil: now made by tools/place_boil.py from Steven's studio photo (step 1 below is switched off).
 #  - tacos: brighter night photo, the Instagram mute icon painted out.
 #  - logo-wall: the sharpest frame of the 4K video (video C at 1.684 s), the crumpled napkin on the table painted out.
 import cv2, numpy as np, subprocess, os
@@ -46,10 +46,12 @@ def save(img, name):
     cv2.imwrite(f"_source/web/{name}.jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 95])
     print(name, img.shape[1], "x", img.shape[0])
 
-# 1. Seafood boil: frame 5 of the screen recording (the only sharp one), cropped to the two trays (4:5).
-boil = frame("_source/video-d-drive.mov", "_source/stills/still-seafood-boil-sharp.jpg", r"crop=1240:2480:42:198,select=eq(n\,4)")
-boil = boil[700:700 + 1550]
-save(enhance(boil, denoise=3, clahe=1.5, gamma=0.85, sat=1.12, sharpen=0.35, radius=1.2), "seafood-boil")
+# 1. Seafood boil: replaced by Steven's studio photo, see tools/place_boil.py. The old version (frame 5 of the screen
+#    recording) is kept here, switched off, in case it is ever wanted again.
+if False:
+    boil = frame("_source/video-d-drive.mov", "_source/stills/still-seafood-boil-sharp.jpg", r"crop=1240:2480:42:198,select=eq(n\,4)")
+    boil = boil[700:700 + 1550]
+    save(enhance(boil, denoise=3, clahe=1.5, gamma=0.85, sat=1.12, sharpen=0.35, radius=1.2), "seafood-boil")
 
 # 2. Tacos: paint out the mute icon (bottom right), then brighten the night shot.
 tacos = cv2.imread("_source/product-tacos.jpg")
