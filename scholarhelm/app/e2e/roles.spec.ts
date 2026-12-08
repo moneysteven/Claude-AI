@@ -6,6 +6,7 @@ import { enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpe
 test.describe('sign in and Today, per role', () => {
   test('wrong password gives a plain message', async ({ page }) => {
     await page.goto('/sign-in');
+    await page.getByRole('button', { name: 'Continue with Email' }).click();
     await page.getByLabel('Email', { exact: true }).fill('demo.parent@example.com');
     await page.getByLabel('Password', { exact: true }).fill('not-the-password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();

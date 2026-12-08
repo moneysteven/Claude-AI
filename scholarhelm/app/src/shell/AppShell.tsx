@@ -1,5 +1,6 @@
-// The frame around every signed-in screen: demo banner, offline strip,
-// top bar, side menu (desktop) and bottom tabs (phones, at most 5).
+// The frame around every signed-in screen, as in the original demo: grey
+// page, frosted top bar, side menu (desktop) and a floating frosted tab bar
+// (phones, at most 5 tabs).
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { Bell, LogOut, Repeat } from 'lucide-react';
@@ -59,15 +60,15 @@ export function AppShell() {
   const many = (ctx?.memberships.length ?? 0) > 1;
 
   return (
-    <div className="min-h-dvh pb-20 lg:pb-0" data-shell="">
+    <div className="min-h-dvh pb-28 lg:pb-0" data-shell="">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-white focus:p-3">
         Skip to main content
       </a>
       <DemoBanner />
       <OfflineStrip />
       <IdleWatcher />
-      <header className="sticky top-0 z-30 border-b border-line bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 lg:px-6">
+      <header className="sh-glass sticky top-0 z-30 border-b border-line/70">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 lg:px-6">
           <Link to="/today" className="no-underline hover:no-underline" aria-label="ScholarHelm JA, go to Today">
             <BrandMark />
           </Link>
@@ -78,7 +79,7 @@ export function AppShell() {
             </div>
             <Link
               to="/notifications"
-              className="relative inline-flex min-h-12 min-w-12 items-center justify-center rounded-control text-ink hover:bg-page"
+              className="relative inline-flex min-h-12 min-w-12 items-center justify-center rounded-full text-helm hover:bg-fill"
               aria-label={unread ? `Alerts, ${unread} unread` : 'Alerts'}
             >
               <Bell aria-hidden="true" className="size-6" />
@@ -93,14 +94,14 @@ export function AppShell() {
       </header>
 
       <div className="mx-auto flex max-w-6xl">
-        <nav aria-label="Main" className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-64 shrink-0 flex-col gap-1 border-r border-line bg-white p-4 lg:flex">
+        <nav aria-label="Main" className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-64 shrink-0 flex-col gap-1 p-4 lg:flex">
           {tabs.map((t) => (
             <NavLink
               key={t.to}
               to={t.to}
               className={() =>
                 `flex min-h-12 items-center gap-3 rounded-control px-3 font-semibold no-underline hover:no-underline ${
-                  isActive(t.to, location.pathname) ? 'bg-ok-50 text-helm' : 'text-ink hover:bg-page'
+                  isActive(t.to, location.pathname) ? 'bg-white text-helm shadow-card' : 'text-ink hover:bg-white/70'
                 }`
               }
               aria-current={isActive(t.to, location.pathname) ? 'page' : undefined}
@@ -121,15 +122,15 @@ export function AppShell() {
           </div>
         </nav>
 
-        <main id="main" className="min-w-0 flex-1 px-4 py-6 lg:px-8">
+        <main id="main" className="min-w-0 flex-1 px-4 py-5 lg:px-8">
           <ErrorBoundary resetKey={location.pathname}>
             <Outlet />
           </ErrorBoundary>
         </main>
       </div>
 
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-        <ul className="mx-auto flex max-w-md">
+      <nav aria-label="Main" className="sh-glass fixed bottom-[calc(14px+env(safe-area-inset-bottom))] left-1/2 z-30 w-[min(520px,calc(100vw-24px))] -translate-x-1/2 rounded-[30px] p-[5px] shadow-[var(--shadow-glass)] lg:hidden">
+        <ul className="flex">
           {tabs.map((t) => {
             const on = isActive(t.to, location.pathname);
             return (
@@ -137,11 +138,10 @@ export function AppShell() {
                 <NavLink
                   to={t.to}
                   aria-current={on ? 'page' : undefined}
-                  className={`relative flex min-h-16 flex-col items-center justify-center gap-0.5 text-caption no-underline hover:no-underline ${
-                    on ? 'font-bold text-helm' : 'text-ink-600'
+                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-semibold no-underline hover:no-underline ${
+                    on ? 'bg-ok-50 text-helm' : 'text-ink'
                   }`}
                 >
-                  {on && <span aria-hidden="true" className="absolute inset-x-4 top-0 h-1 rounded-b bg-helm" />}
                   <t.icon aria-hidden="true" className="size-6" />
                   {t.label}
                 </NavLink>

@@ -10,11 +10,11 @@ export function Card({ title, action, children, className = '', as: Tag = 'secti
   { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; as?: 'section' | 'div' | 'article' }) {
   const id = useId();
   return (
-    <Tag className={`sh-card rounded-card border border-line bg-white p-4 shadow-card lg:p-6 ${className}`} aria-labelledby={title ? id : undefined}>
+    <Tag className={`sh-card rounded-card border border-transparent bg-white p-4 shadow-card lg:p-5 ${className}`} aria-labelledby={title ? id : undefined}>
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-3">
           {title && (
-            <h2 id={id} className="text-title-sm font-semibold">
+            <h2 id={id} className="text-title-sm font-bold">
               {title}
             </h2>
           )}
@@ -28,10 +28,10 @@ export function Card({ title, action, children, className = '', as: Tag = 'secti
 
 type Tone = 'info' | 'success' | 'warning' | 'error';
 const toneStyle: Record<Tone, { box: string; icon: LucideIcon }> = {
-  info: { box: 'bg-page text-ink border-line', icon: Info },
-  success: { box: 'bg-ok-50 text-helm border-helm', icon: CircleCheck },
-  warning: { box: 'bg-warn-50 text-warn border-warn', icon: TriangleAlert },
-  error: { box: 'bg-danger-50 text-danger border-danger', icon: CircleAlert },
+  info: { box: 'bg-white text-ink border-transparent', icon: Info },
+  success: { box: 'bg-good-50 text-good border-transparent', icon: CircleCheck },
+  warning: { box: 'bg-warn-50 text-warn border-transparent', icon: TriangleAlert },
+  error: { box: 'bg-danger-50 text-danger border-transparent', icon: CircleAlert },
 };
 
 export function Alert({ tone = 'info', title, children, action }: { tone?: Tone; title: string; children?: ReactNode; action?: ReactNode }) {
@@ -50,16 +50,16 @@ export function Alert({ tone = 'info', title, children, action }: { tone?: Tone;
 
 export type BadgeKind = 'present' | 'absent' | 'late' | 'excused' | 'pending' | 'approved' | 'paid' | 'overdue' | 'neutral' | 'warning';
 const badgeStyle: Record<BadgeKind, { cls: string; icon: LucideIcon | null }> = {
-  present: { cls: 'bg-ok-50 text-helm', icon: Check },
-  approved: { cls: 'bg-ok-50 text-helm', icon: Check },
-  paid: { cls: 'bg-ok-50 text-helm', icon: Check },
+  present: { cls: 'bg-good-50 text-good', icon: Check },
+  approved: { cls: 'bg-good-50 text-good', icon: Check },
+  paid: { cls: 'bg-good-50 text-good', icon: Check },
   absent: { cls: 'bg-danger-50 text-danger', icon: X },
   overdue: { cls: 'bg-danger-50 text-danger', icon: TriangleAlert },
   late: { cls: 'bg-warn-50 text-warn', icon: Clock },
   warning: { cls: 'bg-warn-50 text-warn', icon: TriangleAlert },
   pending: { cls: 'bg-gold-50 text-gold-ink', icon: Clock },
-  excused: { cls: 'bg-page text-ink-600', icon: Info },
-  neutral: { cls: 'bg-page text-ink-600', icon: null },
+  excused: { cls: 'bg-fill text-ink-600', icon: Info },
+  neutral: { cls: 'bg-fill text-ink-600', icon: null },
 };
 
 /** A status is always an icon and a word, never colour alone. */
@@ -94,9 +94,9 @@ export function ListRow({ to, onClick, icon: Icon, title, detail, trailing }:
 }
 
 export function Stat({ label, value, detail, tone }: { label: string; value: ReactNode; detail?: ReactNode; tone?: 'danger' | 'warn' | 'ok' }) {
-  const colour = tone === 'danger' ? 'text-danger' : tone === 'warn' ? 'text-warn' : tone === 'ok' ? 'text-helm' : 'text-ink';
+  const colour = tone === 'danger' ? 'text-danger' : tone === 'warn' ? 'text-warn' : tone === 'ok' ? 'text-good' : 'text-ink';
   return (
-    <div className="sh-card rounded-card border border-line bg-white p-4 shadow-card">
+    <div className="sh-card rounded-card border border-transparent bg-white p-4 shadow-card">
       <p className="text-caption font-medium text-ink-600">{label}</p>
       <p className={`text-display font-bold ${colour}`}>{value}</p>
       {detail && <p className="text-caption text-ink-600">{detail}</p>}
@@ -106,9 +106,9 @@ export function Stat({ label, value, detail, tone }: { label: string; value: Rea
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 pt-1">
       <div>
-        <h1 className="text-title font-bold" tabIndex={-1} id="page-title">
+        <h1 className="text-large font-bold tracking-tight" tabIndex={-1} id="page-title">
           {title}
         </h1>
         {subtitle && <p className="text-ink-600">{subtitle}</p>}
@@ -134,7 +134,7 @@ export function Dialog({ open, title, children, onClose, actions }:
       ref={ref}
       aria-labelledby={id}
       onClose={onClose}
-      className="sh-card m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-line bg-white p-6 text-ink shadow-dialog backdrop:bg-black/40"
+      className="sh-card m-auto w-[calc(100%-2rem)] max-w-md rounded-[22px] border border-transparent bg-white p-6 text-ink shadow-dialog backdrop:bg-black/40"
     >
       <h2 id={id} className="mb-2 text-title-sm font-semibold">
         {title}

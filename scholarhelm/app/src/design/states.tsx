@@ -9,7 +9,7 @@ export function Skeleton({ lines = 3, label = 'Loading' }: { lines?: number; lab
     <div role="status" aria-live="polite" className="space-y-3">
       <span className="sr-only">{label}…</span>
       {Array.from({ length: lines }).map((_, i) => (
-        <div key={i} aria-hidden="true" className="sh-skeleton rounded-card border border-line bg-white p-4">
+        <div key={i} aria-hidden="true" className="sh-skeleton rounded-card bg-white p-4">
           <div className="mb-3 h-5 w-2/5 rounded bg-page" />
           <div className="h-4 w-4/5 rounded bg-page" />
         </div>
@@ -33,7 +33,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   const offline = typeof navigator !== 'undefined' && !navigator.onLine;
   const Icon = offline ? WifiOff : CircleAlert;
   return (
-    <div role="alert" className="sh-card flex flex-col items-center gap-3 rounded-card border border-danger bg-danger-50 px-4 py-6 text-center">
+    <div role="alert" className="sh-card flex flex-col items-center gap-3 rounded-card border border-transparent bg-danger-50 px-4 py-6 text-center">
       <Icon aria-hidden="true" className="size-8 text-danger" />
       <p className="font-semibold text-ink">{offline ? "You're offline." : 'This did not load.'}</p>
       <p className="max-w-sm text-ink">{message}</p>
@@ -71,7 +71,7 @@ export function savedCopyText(at: number, now: number = Date.now()): string {
 
 function SavedCopyNote({ at, onRetry }: { at: number; onRetry: () => void }) {
   return (
-    <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-control border border-warn bg-warn-50 px-3 py-2 text-caption font-semibold text-ink">
+    <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-control bg-warn-50 px-3 py-2 text-caption font-semibold text-ink">
       <span className="flex items-center gap-2"><WifiOff aria-hidden="true" className="size-4" />{savedCopyText(at)}</span>
       <Button variant="ghost" onClick={onRetry}>Try again</Button>
     </div>

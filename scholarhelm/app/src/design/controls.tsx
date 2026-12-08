@@ -12,12 +12,12 @@ const base =
   'transition-colors disabled:cursor-not-allowed disabled:opacity-60 overflow-hidden';
 const variants: Record<Variant, string> = {
   primary: 'bg-helm text-white hover:bg-helm-dark active:bg-helm-dark border border-helm',
-  secondary: 'bg-white text-helm border border-helm hover:bg-ok-50',
+  secondary: 'bg-ok-50 text-helm border border-transparent hover:brightness-95',
   danger: 'bg-danger text-white border border-danger hover:brightness-95',
   ghost: 'bg-transparent text-helm hover:bg-ok-50 border border-transparent',
 };
 const sizes: Record<Size, string> = {
-  normal: 'min-h-12 px-4 py-2 text-body',
+  normal: 'min-h-12 px-5 py-2 text-body',
   driver: 'min-h-[72px] px-6 py-3 text-driver',
 };
 
@@ -82,14 +82,14 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextF
   const errId = `${fieldId}-error`;
   return (
     <div className={`space-y-1 ${className}`}>
-      <label htmlFor={fieldId} className="block text-body font-semibold">
+      <label htmlFor={fieldId} className="block px-1 text-caption font-semibold text-ink-600">
         {label}
       </label>
       <input
         ref={ref}
         id={fieldId}
-        className={`sh-control block min-h-12 w-full rounded-control border bg-white px-3 text-body text-ink placeholder:text-ink-600 ${
-          error ? 'border-2 border-danger' : 'border-ink-500 focus:border-2 focus:border-helm'
+        className={`sh-control block min-h-[52px] w-full rounded-control border bg-white px-4 text-body text-ink placeholder:text-ink-600 ${
+          error ? 'border-2 border-danger' : 'border-line focus:border-2 focus:border-helm'
         }`}
         aria-invalid={error ? true : undefined}
         aria-describedby={[help ? helpId : '', error ? errId : ''].filter(Boolean).join(' ') || undefined}
@@ -117,7 +117,7 @@ export const PasswordField = forwardRef<HTMLInputElement, Omit<FieldProps, 'type
       <TextField ref={ref} type={shown ? 'text' : 'password'} {...props} />
       <button
         type="button"
-        className="absolute right-1 top-8 inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-ink-600 hover:text-ink"
+        className="absolute right-1 top-[26px] inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-ink-600 hover:text-ink"
         onClick={() => setShown((s) => !s)}
         aria-label={shown ? 'Hide password' : 'Show password'}
         aria-pressed={shown}
@@ -146,7 +146,7 @@ export function Toggle({ label, help, checked, onChange }: { label: string; help
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`sh-control inline-flex min-h-11 min-w-20 items-center justify-center gap-1 rounded-full border px-3 text-caption font-semibold ${
-          checked ? 'border-helm bg-helm text-white' : 'border-ink-500 bg-white text-ink'
+          checked ? 'border-good bg-good text-white' : 'border-transparent bg-fill text-ink'
         }`}
       >
         {checked ? 'On' : 'Off'}

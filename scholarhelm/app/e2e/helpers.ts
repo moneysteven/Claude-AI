@@ -24,6 +24,7 @@ export function totp(secret = DEMO_TOTP_SECRET, at = Date.now()): string {
 
 export async function signInWithEmail(page: Page, email: string) {
   await page.goto('/sign-in');
+  await page.getByRole('button', { name: 'Continue with Email' }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -31,6 +32,7 @@ export async function signInWithEmail(page: Page, email: string) {
 
 export async function signInAsStudent(page: Page, school: string, number: string) {
   await page.goto('/sign-in');
+  await page.getByRole('button', { name: 'Change role' }).click();
   await page.getByRole('tab', { name: /student/i }).click();
   await page.getByLabel('School code').fill(school);
   await page.getByLabel('Student number').fill(number);

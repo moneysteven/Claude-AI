@@ -43,6 +43,7 @@ test('a parent opens the app with no signal and sees the saved copy', async ({ p
 
 test('"Shared computer, don\'t save": nothing is kept, and a new tab is signed out', async ({ page, context }) => {
   await page.goto('/sign-in');
+  await page.getByRole('button', { name: 'Continue with Email' }).click();
   await page.getByLabel('Email', { exact: true }).fill('demo.teacher@example.com');
   await page.getByLabel('Password', { exact: true }).fill('Demo-only-2027');
   await page.getByLabel("Shared computer, don't save").check();

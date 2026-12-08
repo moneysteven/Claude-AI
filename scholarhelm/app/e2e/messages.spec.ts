@@ -56,6 +56,7 @@ test.describe.serial('messages', () => {
 
   test('a student has no Messages tab and cannot open it', async ({ page }) => {
     await page.goto('/sign-in');
+    await page.getByRole('button', { name: 'Change role' }).click();
     await page.getByRole('tab', { name: /student/i }).click();
     await page.getByLabel('School code').fill('DHS');
     await page.getByLabel('Student number').fill('DHS-0001');
