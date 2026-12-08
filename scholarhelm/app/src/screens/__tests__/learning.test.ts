@@ -33,7 +33,7 @@ describe('homework and timetable', () => {
     expect(dueLabel('2026-12-06', '2026-12-07')).toBe('Overdue');
     expect(dueLabel('2026-12-07', '2026-12-07')).toBe('Due today');
     expect(dueLabel('2026-12-08', '2026-12-07')).toBe('Due tomorrow');
-    expect(dueLabel('2026-12-10', '2026-12-07')).toBe('Due Thu 10 Dec');
+    expect(dueLabel('2026-12-10', '2026-12-07')).toBe('Due 10 December 2026');
   });
   it('knows the weekday', () => {
     expect(isoWeekday('2026-12-07')).toBe(1);

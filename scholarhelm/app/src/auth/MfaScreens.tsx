@@ -3,7 +3,7 @@
 // used: they need a paid SMS service.
 import { useEffect, useState, type FormEvent } from 'react';
 import { LogOut, ShieldCheck } from 'lucide-react';
-import { Alert, Button, Skeleton, TextField } from '../design';
+import { Alert, Button, Skeleton, TextField } from '../design/v2';
 import { supabase } from '../lib/supabase';
 import { AuthLayout } from './AuthLayout';
 import { useAuth } from './AuthProvider';
@@ -49,7 +49,7 @@ function CodeForm({ factorId, onVerified, submitLabel }: { factorId: string; onV
         value={code}
         onChange={(e) => setCode(cleanCode(e.target.value))}
         error={error}
-        className="[&_input]:text-title [&_input]:tracking-[0.4em]"
+        className="[&_input]:text-heading [&_input]:tracking-[0.4em]"
       />
       <Button type="submit" full icon={ShieldCheck} busy={busy}>
         {submitLabel}
@@ -68,9 +68,9 @@ export function MfaVerify() {
     });
   }, []);
   return (
-    <AuthLayout title="Confirm it's you" intro="Open your authenticator app and enter the code for ScholarHelm JA.">
+    <AuthLayout title="Enter your six-digit code" intro="Open your authenticator app and type the code it shows for ScholarHelm JA.">
       {factorId ? <CodeForm factorId={factorId} onVerified={refresh} submitLabel="Confirm" /> : <Skeleton lines={1} />}
-      <div className="mt-6 space-y-2 text-caption text-ink-600">
+      <div className="mt-6 space-y-2 text-sec text-fg-2">
         {driver && <p>Drivers: this phone is then remembered for 30 days, so you will not be asked again at the bus. Not on a shared computer.</p>}
         <p>Lost your phone or changed apps? Ask your school admin to reset your authenticator. Ministry users: ask the platform team.</p>
       </div>
@@ -130,14 +130,14 @@ export function MfaSetup({ required, onSkip, embedded = false }: { required: boo
       {enrolment && (
         <div className="space-y-4">
           <div className="flex justify-center">
-            <img src={enrolment.qr} alt="QR code to scan with your authenticator app" className="size-48 rounded-control border border-line bg-white p-2" />
+            <img src={enrolment.qr} alt="QR code to scan with your authenticator app" className="size-48 rounded-ctl border border-rule bg-surface p-2" />
           </div>
           <div className="text-center">
-            <button type="button" className="min-h-11 text-helm underline" onClick={() => setShowKey((s) => !s)} aria-expanded={showKey}>
+            <button type="button" className="min-h-12 text-green-700 underline" onClick={() => setShowKey((s) => !s)} aria-expanded={showKey}>
               {showKey ? 'Hide the key' : "Can't scan? Type a key instead"}
             </button>
             {showKey && (
-              <p className="mt-2 break-all rounded-control bg-page p-3 font-mono text-body" aria-label="Set-up key">
+              <p className="mt-2 break-all rounded-ctl bg-surface-2 p-4 font-mono text-body" aria-label="Set-up key">
                 {enrolment.secret.match(/.{1,4}/g)?.join(' ')}
               </p>
             )}

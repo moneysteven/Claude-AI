@@ -1,7 +1,7 @@
 // Pages that arrive in Stage 5, and the "not found" page.
 import { useLocation } from 'react-router';
 import { Construction, MapPinOff } from 'lucide-react';
-import { ButtonLink, EmptyState, PageHeader } from '../design';
+import { ButtonLink, EmptyState, PageHeader } from '../design/v2';
 
 export function NotYet({ title }: { title: string }) {
   return (

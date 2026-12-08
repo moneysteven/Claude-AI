@@ -1,12 +1,13 @@
 // Change password; set up or see the authenticator code.
 import { useCallback, useEffect, useState } from 'react';
 import { ShieldCheck, Smartphone } from 'lucide-react';
-import { Alert, Button, Card, PageHeader } from '../../design';
+import { Alert, Button, Card, PageHeader } from '../../design/v2';
 import { useAuth } from '../../auth/AuthProvider';
 import { MfaSetup } from '../../auth/MfaScreens';
 import { NewPasswordForm } from '../../auth/PasswordScreens';
 import { clearPhoneSecret } from '../../lib/rememberedPhone';
 import { friendlyError, supabase } from '../../lib/supabase';
+import { formatDate } from '../../lib/format';
 
 interface Phone { label: string | null; created_at: string; expires_at: string }
 
@@ -32,14 +33,14 @@ function RememberedPhones({ uid }: { uid: string }) {
   }
   return (
     <Card title="Remembered phones">
-      <div className="space-y-3">
+      <div className="space-y-4">
         <p>After you type the code once on a phone, that phone is remembered for 30 days, so you are not slowed down at the bus.</p>
         {phones && phones.length > 0 && (
-          <ul className="list-disc pl-5">
-            {phones.map((p, i) => <li key={i}>{p.label || 'Phone'}: remembered until {new Date(p.expires_at).toLocaleDateString('en-JM', { day: 'numeric', month: 'long' })}</li>)}
+          <ul className="list-disc pl-6">
+            {phones.map((p, i) => <li key={i}>{p.label || 'Phone'}: remembered until {formatDate(p.expires_at)}</li>)}
           </ul>
         )}
-        {phones?.length === 0 && !done && <p className="text-ink-600">No phone is remembered right now.</p>}
+        {phones?.length === 0 && !done && <p className="text-fg-2">No phone is remembered right now.</p>}
         {done && <Alert tone="success" title="Phones forgotten">Every phone will ask for the code at the next sign-in.</Alert>}
         {error && <Alert tone="error" title="Something went wrong">{error}</Alert>}
         {phones && phones.length > 0 && <Button variant="secondary" icon={Smartphone} onClick={forget}>Forget remembered phones</Button>}
@@ -74,7 +75,7 @@ export default function Security() {
           ) : setting ? (
             <MfaSetup embedded required={false} onSkip={() => setSetting(false)} />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-4">
               <p>Adds a 6-digit code from a free app such as Google Authenticator or Microsoft Authenticator. Even if someone learns your password, they cannot get in.</p>
               <Button icon={ShieldCheck} onClick={() => setSetting(true)}>Set it up</Button>
             </div>

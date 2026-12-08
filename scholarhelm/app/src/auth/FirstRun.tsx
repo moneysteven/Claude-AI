@@ -6,7 +6,7 @@ import {
   Bell, BookOpen, Bus, Building2, ChartColumn, ClipboardCheck, EyeOff, House, KeyRound, LogOut, MapPin,
   MessageSquare, ShieldCheck, Siren, TriangleAlert, Users, type LucideIcon,
 } from 'lucide-react';
-import { Alert, Button, ListRow, Skeleton } from '../design';
+import { Alert, Button, ListRow, Skeleton } from '../design/v2';
 import { Markdown } from '../lib/markdown';
 import { friendlyError, supabase } from '../lib/supabase';
 import { useRpc } from '../lib/useRpc';
@@ -30,10 +30,10 @@ export function PrivacyNoticeText({ notice }: { notice: Notice }) {
           This notice has not yet been reviewed by an attorney.
         </Alert>
       )}
-      <div className="max-h-[50vh] overflow-y-auto rounded-control border border-line p-4" tabIndex={0} aria-label="Privacy notice text">
+      <div className="max-h-[50vh] overflow-y-auto rounded-ctl border border-rule p-4" tabIndex={0} aria-label="Privacy notice text">
         <Markdown text={notice.body_md} />
       </div>
-      <p className="text-caption text-ink-600">Version {notice.version}</p>
+      <p className="text-sec text-fg-2">Version {notice.version}</p>
     </div>
   );
 }
@@ -66,7 +66,7 @@ export function PrivacyFirstRun() {
           <Button full busy={busy} icon={ShieldCheck} onClick={() => state.data && accept(state.data.id)}>
             I have read this
           </Button>
-          <p className="text-caption text-ink-600">
+          <p className="text-sec text-fg-2">
             Parents: you will be asked separately for consent for each child. You can change it at any time in Privacy.
           </p>
         </div>
@@ -87,7 +87,7 @@ export function ChooseRole() {
   };
   return (
     <AuthLayout title="Which do you want to use?" intro="You have more than one role. You can switch at any time from the menu.">
-      <div className="divide-y divide-line">
+      <div className="divide-y divide-rule">
         {(ctx?.memberships ?? []).map((m) => (
           <ListRow
             key={m.membership_id}
@@ -184,17 +184,17 @@ export function Guide({ role }: { role: Role }) {
   }
 
   return (
-    <AuthLayout title={`Welcome, ${ROLE_LABEL[role].toLowerCase()}`} intro={`A quick guide: ${steps.length} short steps.`}>
+    <AuthLayout title="A short guide to the app" intro={`For your account as: ${ROLE_LABEL[role]}. ${steps.length} steps.`}>
       <div className="space-y-6">
-        <div className="flex flex-col items-center gap-3 rounded-card bg-ok-50 p-6 text-center" aria-live="polite">
-          <Icon aria-hidden="true" className="size-12 text-helm" />
-          <h2 className="text-title-sm font-semibold">{step.title}</h2>
-          <p>{step.text}</p>
-          <p className="text-caption text-ink-600">
-            Step {i + 1} of {steps.length}
-          </p>
+        <div className="rounded-box border border-rule bg-surface-2 p-4" aria-live="polite">
+          <p className="mb-2 text-sec text-fg-2">Step {i + 1} of {steps.length}</p>
+          <h2 className="flex items-center gap-2 text-section font-semibold text-ink-900">
+            <Icon aria-hidden="true" className="size-5 shrink-0 text-fg-2" />
+            {step.title}
+          </h2>
+          <p className="mt-2 text-fg">{step.text}</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-4">
           {i > 0 && (
             <Button variant="secondary" onClick={() => setI(i - 1)}>
               Back
@@ -209,7 +209,7 @@ export function Guide({ role }: { role: Role }) {
             Skip the guide
           </Button>
         )}
-        <p className="text-caption text-ink-600">You can read this again any time in Help.</p>
+        <p className="text-sec text-fg-2">You can read this again any time in Help.</p>
       </div>
     </AuthLayout>
   );

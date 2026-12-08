@@ -21,9 +21,9 @@ export function OfflineStrip() {
   const online = useOnline();
   if (online) return null;
   return (
-    <div role="status" className="flex items-center justify-center gap-2 bg-warn-50 px-4 py-2 text-caption font-semibold text-ink">
-      <WifiOff aria-hidden="true" className="size-4" />
-      You're offline. Some things will not load until the signal is back.
+    <div role="status" className="flex items-center justify-center gap-2 border-b border-rule bg-warning-bg px-4 py-1 text-center text-sec text-warning">
+      <WifiOff aria-hidden="true" className="size-4 shrink-0" />
+      <span><span className="font-semibold">You're offline.</span> Some things will not load until the signal is back.</span>
     </div>
   );
 }

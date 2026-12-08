@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayKeyJm, formatDate, formatDateLong, formatDateTime, formatMoney, formatReference, formatTime } from './format';
+import { formatDate, formatDateLong, formatDateTime, formatMoney, formatReference, formatTime } from './format';
 
 describe('design v2 formats', () => {
   it('writes dates as DD Month YYYY in Jamaica time', () => {
@@ -17,12 +17,6 @@ describe('design v2 formats', () => {
 
   it('writes money as J$12,500.00', () => {
     expect(formatMoney(12500)).toBe('J$12,500.00');
-  });
-
-  it('gives the Jamaica day, not the UTC day, late in the evening', () => {
-    const lateEvening = new Date('2026-12-09T01:00:00Z'); // 8 pm on 8 December in Jamaica
-    expect(lateEvening.toISOString().slice(0, 10)).toBe('2026-12-09');
-    expect(dayKeyJm(lateEvening)).toBe('2026-12-08');
   });
 
   it('makes reference numbers like SH-2027-T1-000123', () => {

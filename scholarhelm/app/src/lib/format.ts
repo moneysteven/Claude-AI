@@ -1,5 +1,6 @@
-// Dates, times and money in the house style: "Mon 7 Dec", "7:42 am",
-// "J$6,000.00". All times are shown in Jamaica time.
+// Dates, times and money in the house style: "7 December 2026",
+// "Monday 7 December 2026", "7:42 am", "J$6,000.00". All dates and times
+// are shown in Jamaica time.
 const TZ = 'America/Jamaica';
 
 /** Today's date in Jamaica as YYYY-MM-DD. */
@@ -7,12 +8,9 @@ export function todayJm(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-/** "Mon 7 Dec" from a YYYY-MM-DD date or a timestamp. */
+/** "7 December 2026" (DD Month YYYY, Jamaica time) from a YYYY-MM-DD date or a timestamp. */
 export function formatDay(value: string | Date): string {
-  const d = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00-05:00`) : new Date(value);
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' }).formatToParts(d);
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
-  return `${get('weekday')} ${get('day')} ${get('month')}`;
+  return formatDate(value);
 }
 
 /** "7:42 am" from a timestamp or an "HH:MM[:SS]" time of day. */
@@ -51,14 +49,14 @@ export function greeting(now: Date = new Date()): string {
   return 'Good evening';
 }
 
-/** "2 hours ago", "Yesterday", or a day. */
+/** "2 hours ago", "Yesterday", or the date ("1 December 2026"). */
 export function relativeTime(value: string | Date, now: Date = new Date()): string {
   const diff = (now.getTime() - new Date(value).getTime()) / 1000;
   if (diff < 60) return 'Just now';
   if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)} hour${Math.floor(diff / 3600) === 1 ? '' : 's'} ago`;
   if (diff < 172800) return 'Yesterday';
-  return formatDay(value instanceof Date ? value : value);
+  return formatDate(value);
 }
 
 /* ---------- Design v2 formats (design polish v2) ---------- */
@@ -82,11 +80,6 @@ export function formatDateLong(value: string | Date): string {
 /** "8 December 2026, 3:23 pm", in Jamaica time. */
 export function formatDateTime(value: string | Date): string {
   return `${formatDate(value)}, ${formatTime(value)}`;
-}
-
-/** The Jamaica calendar day (YYYY-MM-DD) of any moment. Use instead of toISOString().slice(0, 10), which gives the UTC day. */
-export function dayKeyJm(value: Date): string {
-  return todayJm(value);
 }
 
 /** "SH-2027-T1-000123": the reference number printed on report cards and letters. */

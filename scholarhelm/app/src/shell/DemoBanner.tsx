@@ -1,8 +1,9 @@
-// "Demo data - not real" banner, shown on every screen until the owner
-// turns on live mode in the database. The app never turns it on.
+// The quiet "Demo. Invented data only." strip, shown on every screen until
+// the owner turns on live mode in the database. The app never turns it on.
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { AppStatus } from '../lib/types';
+import { DemoStrip } from '../design/v2';
 
 let cached: AppStatus | null = null;
 let pending: Promise<AppStatus | null> | null = null;
@@ -37,11 +38,7 @@ export function useAppStatus(): AppStatus | null {
 
 export function DemoBanner() {
   const status = useAppStatus();
-  // Until we know, assume demo: it is safer to show the warning than to hide it.
+  // Until we know, assume demo: it is safer to show the label than to hide it.
   if (status?.live_mode) return null;
-  return (
-    <div className="bg-gold px-4 py-1.5 text-center text-caption font-semibold text-black" role="note">
-      {status?.banner ?? 'Demo data - not real'}
-    </div>
-  );
+  return <DemoStrip text={status?.banner} />;
 }

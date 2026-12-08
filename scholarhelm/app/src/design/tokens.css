@@ -111,25 +111,28 @@ html[data-contrast="high"] {
 }
 
 /* Base rules for screens that use design v2. The attribute is set on <html>
-   by the shell (Stage 3) and by the component sheet. */
-:root[data-design="v2"] body {
-  background: var(--paper);
-  color: var(--text);
-}
-:root[data-design="v2"] a {
-  color: var(--green-700);
-  text-underline-offset: 2px;
-}
-:root[data-design="v2"] :focus-visible {
-  outline: 2px solid var(--ink-700);
-  outline-offset: 2px;
-}
-/* Page titles receive focus for screen readers when a screen opens. They are
-   not in the tab order, so they show no box (WCAG 2.4.7 covers controls). */
-:root[data-design="v2"] [tabindex="-1"]:focus {
-  outline: none;
-}
-/* One icon stroke everywhere: Lucide's 2 becomes 1.75. */
-:root[data-design="v2"] svg[stroke="currentColor"] {
-  stroke-width: 1.75;
+   (index.html and the component sheet). They sit in the base layer, so any
+   class on an element (a button-styled link, for example) still wins. */
+@layer base {
+  :root[data-design="v2"] body {
+    background: var(--paper);
+    color: var(--text);
+  }
+  :root[data-design="v2"] a {
+    color: var(--green-700);
+    text-underline-offset: 2px;
+  }
+  :root[data-design="v2"] :focus-visible {
+    outline: 2px solid var(--ink-700);
+    outline-offset: 2px;
+  }
+  /* Page titles receive focus for screen readers when a screen opens. They are
+     not in the tab order, so they show no box (WCAG 2.4.7 covers controls). */
+  :root[data-design="v2"] [tabindex="-1"]:focus {
+    outline: none;
+  }
+  /* One icon stroke everywhere: Lucide's 2 becomes 1.75. */
+  :root[data-design="v2"] svg[stroke="currentColor"] {
+    stroke-width: 1.75;
+  }
 }

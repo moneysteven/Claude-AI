@@ -38,7 +38,7 @@ export function LoadError({ message, onRetry }: { message?: string; onRetry?: ()
     <div role="alert" className="flex gap-2 rounded-box border border-rule bg-error-bg p-4">
       <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-error" />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-error">{offline ? 'No internet connection.' : 'We could not load this.'}</p>
+        <p className="font-semibold text-error">{offline ? "You're offline." : 'We could not load this.'}</p>
         <p className="mt-1 text-fg">{message ?? (offline ? 'Connect to the internet and try again.' : 'Check your connection and try again.')}</p>
         {onRetry && <div className="mt-4"><Button variant="secondary" icon={RotateCw} onClick={onRetry}>Try again</Button></div>}
       </div>

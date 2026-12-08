@@ -1,9 +1,12 @@
 // Every place this account is signed in, with a way to end each one.
 import { useState } from 'react';
 import { LogOut, MonitorSmartphone } from 'lucide-react';
-import { Alert, Badge, Button, Card, Dialog, Loadable, PageHeader } from '../../design';
+import { Alert, Badge, Button, Card, Dialog, Loadable, PageHeader } from '../../design/v2';
 import { useAuth } from '../../auth/AuthProvider';
 import { relativeTime } from '../../lib/format';
+
+/** "Just now" reads "just now" in the middle of a sentence. */
+const lower = (t: string) => (/^[A-Z][a-z]/.test(t) ? t[0]!.toLowerCase() + t.slice(1) : t);
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 
@@ -50,17 +53,17 @@ export default function Devices() {
       <Loadable state={state}>
         {(rows) => (
           <Card>
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-rule">
               {rows.map((r) => (
-                <li key={r.session_id} className="flex flex-wrap items-center gap-3 py-3">
-                  <MonitorSmartphone aria-hidden="true" className="size-6 text-ink-600" />
+                <li key={r.session_id} className="flex flex-wrap items-center gap-4 py-4">
+                  <MonitorSmartphone aria-hidden="true" className="size-5 text-fg-2" />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">
                       {describeDevice(r.device)} {r.is_this_device && <Badge kind="approved">This device</Badge>}
                     </p>
-                    <p className="text-caption text-ink-600">
-                      Signed in {relativeTime(r.signed_in_at)}
-                      {r.last_active_at ? ` · last used ${relativeTime(r.last_active_at)}` : ''}
+                    <p className="text-sec text-fg-2">
+                      Signed in {lower(relativeTime(r.signed_in_at))}
+                      {r.last_active_at ? ` · last used ${lower(relativeTime(r.last_active_at))}` : ''}
                       {r.mfa ? ' · with code' : ''}
                     </p>
                   </div>

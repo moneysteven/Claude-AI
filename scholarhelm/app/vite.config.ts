@@ -11,9 +11,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 // does not wait for the stylesheet. The security policy allows exactly
 // this text by its fingerprint (hash), and no other inline style.
 const BOOT_CSS =
-  'body{margin:0}.boot{display:flex;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;' +
-  'gap:.5rem;background:#0b3d1e;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;' +
-  'text-align:center;padding:1.5rem}.boot p{margin:0}.boot-name{font-size:1.5rem;font-weight:700}.boot-small{font-size:.875rem}';
+  'body{margin:0;background:#FAF8F3}.boot{display:flex;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;' +
+  'gap:.5rem;background:#FAF8F3;color:#14202E;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;' +
+  'text-align:center;padding:1.5rem}.boot p{margin:0}.boot-name{font-size:1.5rem;font-weight:600;color:#0F2A43}.boot-small{font-size:.875rem;color:#4A5565}';
 const BOOT_HASH = `'sha256-${createHash('sha256').update(BOOT_CSS).digest('base64')}'`;
 
 // Writes dist/_headers (read by Cloudflare Pages and Netlify) with a strict
@@ -121,8 +121,8 @@ export default defineConfig(({ mode }) => {
           scope: '/',
           display: 'standalone',
           orientation: 'portrait',
-          background_color: '#F3F4F6',
-          theme_color: '#0B3D1E',
+          background_color: '#FAF8F3',
+          theme_color: '#FAF8F3',
           icons: [
             { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

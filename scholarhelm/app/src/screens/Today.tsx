@@ -2,7 +2,7 @@
 // downloaded only when that role opens it, so a parent's phone never
 // downloads the admin or Ministry screens.
 import { lazy, Suspense } from 'react';
-import { Skeleton } from '../design';
+import { Skeleton } from '../design/v2';
 import { useAuth } from '../auth/AuthProvider';
 
 const AdminHome = lazy(() => import('./home/AdminHome').then((m) => ({ default: m.AdminHome })));

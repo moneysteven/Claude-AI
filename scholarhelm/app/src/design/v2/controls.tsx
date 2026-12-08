@@ -8,8 +8,10 @@ import {
 } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { CircleAlert, Eye, EyeOff, type LucideIcon } from 'lucide-react';
+import { formatDateLong, formatDateTime } from '../../lib/format';
 
-export type Variant = 'primary' | 'secondary' | 'danger' | 'text';
+/** 'ghost' is the older name for 'text'. */
+export type Variant = 'primary' | 'secondary' | 'danger' | 'text' | 'ghost';
 export type Size = 'normal' | 'driver';
 
 const base =
@@ -20,10 +22,11 @@ const variants: Record<Variant, string> = {
   secondary: 'bg-surface border-rule-strong text-ink-900 hover:bg-surface-2',
   danger: 'bg-error border-error text-white hover:brightness-95',
   text: 'bg-transparent border-transparent text-green-700 hover:bg-green-050 underline-offset-2',
+  ghost: 'bg-transparent border-transparent text-green-700 hover:bg-green-050 underline-offset-2',
 };
 const sizes: Record<Size, string> = {
   normal: 'min-h-12 px-4 py-2 text-body',
-  driver: 'min-h-18 px-6 py-4 text-driver',
+  driver: 'min-h-18 px-4 py-4 text-section',
 };
 
 export function buttonClass(variant: Variant = 'primary', size: Size = 'normal', full = false): string {
@@ -204,3 +207,24 @@ export function Toggle({ label, help, checked, onChange }: { label: string; help
     </div>
   );
 }
+
+/**
+ * A date field. The phone shows its own date picker (its format depends on the
+ * phone's settings), so the chosen day is also written out underneath in the
+ * house style: "Tuesday 8 December 2026".
+ */
+export const DateField = forwardRef<HTMLInputElement, Omit<TextFieldProps, 'type'>>(function DateField({ help, value, ...rest }, ref) {
+  const v = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
+  return <TextField ref={ref} type="date" value={value} help={v ? <>{formatDateLong(v)}{help ? <>. {help}</> : null}</> : help} {...rest} />;
+});
+
+/**
+ * A date-and-time field, in the phone's own time (Jamaica). The chosen moment
+ * is written out underneath: "8 December 2026, 3:23 pm".
+ */
+export const DateTimeField = forwardRef<HTMLInputElement, Omit<TextFieldProps, 'type'>>(function DateTimeField({ help, value, ...rest }, ref) {
+  const v = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) ? value : '';
+  const d = v ? new Date(v) : null;
+  const words = d && !Number.isNaN(d.getTime()) ? formatDateTime(d) : null;
+  return <TextField ref={ref} type="datetime-local" value={value} help={words ? <>{words}{help ? <>. {help}</> : null}</> : help} {...rest} />;
+});

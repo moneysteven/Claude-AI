@@ -1,8 +1,8 @@
 // Bus driver: very large buttons, one route at a time.
 import { useState } from 'react';
 import { MapPin, Play, Siren, Square, Users } from 'lucide-react';
-import { Alert, Button, ButtonLink, Card, Dialog, EmptyState, Loadable, PageHeader } from '../../design';
-import { formatDay, formatTime } from '../../lib/format';
+import { Alert, Button, ButtonLink, Dialog, EmptyState, Loadable, PageHeader } from '../../design/v2';
+import { formatDateLong, formatTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 
@@ -52,13 +52,17 @@ function RouteCard({ route, onChange }: { route: DriverRoute; onChange: () => vo
   }
 
   return (
-    <Card as="article" title={route.name} action={route.bus ? <span className="text-caption text-ink-600">{route.bus}</span> : undefined}>
+    <section aria-labelledby={`route-${route.id}`} className="border-t border-rule pt-4 first:border-t-0 first:pt-0">
+      <div className="mb-4 flex min-h-12 flex-wrap items-center justify-between gap-2">
+        <h2 id={`route-${route.id}`} className="text-section font-semibold text-ink-900">{route.name}</h2>
+        {route.bus && <span className="text-sec text-fg-2">{route.bus}</span>}
+      </div>
       <div className="space-y-4">
-        <p className="flex items-center gap-2 text-lead">
-          <MapPin aria-hidden="true" className="size-6 text-helm" />
+        <p className="flex items-center gap-2 text-intro text-fg">
+          <MapPin aria-hidden="true" className="size-5 shrink-0 text-fg-2" />
           {route.first_stop ? `First stop: ${route.first_stop.name}${route.first_stop.planned_time ? `, ${formatTime(route.first_stop.planned_time)}` : ''}` : 'No stops set'}
         </p>
-        <p className="text-ink-600">{route.stops} stops · {route.riders} children</p>
+        <p className="text-fg-2 tabular-nums">{route.stops} stops · {route.riders} children</p>
         {trip?.open_sos && <Alert tone="error" title="SOS sent">The school has been alerted. Stay with the children.</Alert>}
         {error && <Alert tone="error" title="That did not work">{error}</Alert>}
         {!trip || trip.status === 'scheduled' ? (
@@ -77,7 +81,10 @@ function RouteCard({ route, onChange }: { route: DriverRoute; onChange: () => vo
           </Alert>
         )}
         {running && (
-          <Button size="driver" variant="danger" full icon={Siren} onClick={() => setConfirmSos(true)}>SOS</Button>
+          <div className="mt-8 border-t border-rule pt-6">
+            <p className="mb-2 text-sec text-fg-2">Emergency only. You will be asked to confirm.</p>
+            <Button size="driver" variant="danger" full icon={Siren} onClick={() => setConfirmSos(true)}>SOS</Button>
+          </div>
         )}
       </div>
       <Dialog open={confirmSos} title="Send SOS?" onClose={() => setConfirmSos(false)}
@@ -105,7 +112,7 @@ function RouteCard({ route, onChange }: { route: DriverRoute; onChange: () => vo
         }>
         <p>Only end the route when every child is off the bus.</p>
       </Dialog>
-    </Card>
+    </section>
   );
 }
 
@@ -113,13 +120,13 @@ export function DriverHome({ school }: { school: string | null }) {
   const state = useRpc<DriverToday>(school ? 'home_driver' : null, { p_school: school });
   return (
     <>
-      <PageHeader title="Your route" subtitle={state.data ? formatDay(state.data.today) : undefined} />
+      <PageHeader title="Your route" subtitle={state.data ? formatDateLong(state.data.today) : undefined} />
       <Loadable state={state}>
         {(d) =>
           d.routes.length === 0 ? (
             <EmptyState icon={MapPin} title="No route today">The school has not given you a route. Contact the school office.</EmptyState>
           ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-8">
               {d.routes.map((r) => <RouteCard key={r.id} route={r} onChange={state.reload} />)}
             </div>
           )

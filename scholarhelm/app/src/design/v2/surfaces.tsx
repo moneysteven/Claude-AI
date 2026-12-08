@@ -74,12 +74,17 @@ export function Notice({ tone = 'info', title, children, action }: { tone?: Tone
   );
 }
 
-/** The demo label shown on every screen until the "Before real data" gate is passed. */
-export function DemoStrip() {
+/**
+ * The demo label shown on every screen until the "Before real data" gate is
+ * passed and the owner switches live mode on. `text` is the owner's own
+ * wording from the database, if they changed the default.
+ */
+export function DemoStrip({ text }: { text?: string | null }) {
+  const own = text && text !== 'Demo data - not real' ? text : null;
   return (
-    <p className="flex min-h-8 items-center justify-center gap-2 border-b border-rule bg-info-bg px-4 py-1 text-sec text-info">
+    <p role="note" className="flex min-h-8 items-center justify-center gap-2 border-b border-rule bg-info-bg px-4 py-1 text-center text-sec text-info">
       <Info aria-hidden="true" className="size-4 shrink-0" />
-      <span><span className="font-semibold">Demo.</span> Invented data only.</span>
+      {own ? <span>{own}</span> : <span><span className="font-semibold">Demo.</span> Invented data only.</span>}
     </p>
   );
 }
@@ -276,9 +281,10 @@ export function RowList({ children, label }: { children: ReactNode; label?: stri
 /**
  * A confirm dialog: short title, one plain sentence, two buttons with the
  * safe choice on the left. Uses the browser's own <dialog> (focus trap, Esc).
+ * Pass `safe` and `confirm`, or `actions` with the safe button first.
  */
-export function Dialog({ open, title, children, onClose, safe, confirm }:
-  { open: boolean; title: string; children: ReactNode; onClose: () => void; safe: ReactNode; confirm: ReactNode }) {
+export function Dialog({ open, title, children, onClose, safe, confirm, actions }:
+  { open: boolean; title: string; children: ReactNode; onClose: () => void; safe?: ReactNode; confirm?: ReactNode; actions?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -292,7 +298,7 @@ export function Dialog({ open, title, children, onClose, safe, confirm }:
       className="m-auto w-[calc(100%-2rem)] max-w-md rounded-box border border-rule bg-surface p-6 text-fg shadow-float backdrop:bg-ink-900/40">
       <h2 id={id} className="mb-2 text-section font-semibold text-ink-900">{title}</h2>
       <div className="mb-6 text-fg">{children}</div>
-      <div className="flex flex-wrap gap-2 [&>*]:flex-1">{safe}{confirm}</div>
+      <div className="flex flex-wrap gap-2 [&>*]:flex-1">{actions ?? <>{safe}{confirm}</>}</div>
     </dialog>
   );
 }
