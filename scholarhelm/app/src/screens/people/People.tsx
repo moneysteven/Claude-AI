@@ -49,10 +49,9 @@ export default function People() {
           ))}
         </div>
         <form role="search" className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
-          <TextField className="flex-1" label={`Find ${kind === 'students' ? 'a student' : kind === 'staff' ? 'a staff member' : 'a parent'}`}
-            value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)}
-            help={kind === 'students' ? 'Name or student number' : 'First or last name'} />
-          <Button type="submit" icon={Search}>Find</Button>
+          <TextField className="flex-1" label={kind === 'students' ? 'Find a student by name or number' : kind === 'staff' ? 'Find a staff member by name' : 'Find a parent by name'}
+            value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} />
+          <Button type="submit" icon={Search} className="min-h-[52px]!">Find</Button>
         </form>
         <Card>
           <Loadable state={state} lines={4}>

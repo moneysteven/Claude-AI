@@ -50,7 +50,7 @@ const inputClass = 'min-h-[52px] w-full rounded-control border border-ink-500 bg
 function StatementView({ s, canVoid, onChanged }: { s: Statement; canVoid: boolean; onChanged: () => void }) {
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat label="Charged" value={formatMoney(Number(s.charged))} />
         <Stat label="Paid" value={formatMoney(Number(s.paid))} tone="ok" />
         <Stat label="To pay" value={formatMoney(Math.max(0, Number(s.balance)))} tone={Number(s.balance) > 0 ? 'warn' : 'ok'} />
@@ -236,7 +236,7 @@ function FeesOffice() {
       <Loadable state={state} lines={4}>
         {(d) => (
           <div className="space-y-6">
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Stat label="Charged" value={formatMoney(Number(d.totals.charged))} />
               <Stat label="Paid" value={formatMoney(Number(d.totals.paid))} tone="ok" />
               <Stat label="Students owing" value={d.totals.owing_students} tone={d.totals.owing_students ? 'warn' : 'ok'} />
@@ -256,8 +256,8 @@ function FeesOffice() {
             </Card>
             <Card title="Students">
               <form role="search" className="mb-4 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
-                <TextField className="flex-1" label="Find a student" value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} help="Name or student number" />
-                <Button type="submit" icon={Search}>Find</Button>
+                <TextField className="flex-1" label="Find a student by name or number" value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} />
+                <Button type="submit" icon={Search} className="min-h-[52px]!">Find</Button>
               </form>
               {d.students.length === 0 ? <EmptyState icon={Search} title="No students found" /> : (
                 <div className="divide-y divide-line">
