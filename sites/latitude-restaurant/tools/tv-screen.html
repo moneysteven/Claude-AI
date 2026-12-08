@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- The picture put on the bar TV in the Drinks photo (tools/clean_photos.py warps it onto the screen).
+     Render: node tools/render_tv.js   ->  _source/web/tv-screen.png (1600 x 900). Only real assets: their logo,
+     their blue frozen cocktail photo, and "Happy Hour, every Tuesday" from their flyer. -->
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:Anton;src:url(../assets/fonts/anton-400.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:700;src:url(../assets/fonts/dm-sans-700.woff2) format("woff2")}
+html,body{margin:0;width:1600px;height:900px;overflow:hidden;background:#050b1f}
+.bg{position:absolute;inset:-80px;background:url(../_source/web/blue-cocktail.jpg) 50% 60%/cover;filter:blur(46px) brightness(.5) saturate(1.4)}
+.glow{position:absolute;inset:0;background:radial-gradient(60% 80% at 78% 50%,rgba(31,79,224,.55),transparent 70%),radial-gradient(40% 50% at 90% 95%,rgba(232,176,76,.28),transparent 70%),linear-gradient(90deg,transparent 30%,rgba(5,11,31,.55))}
+.drink{position:absolute;left:0;top:0;width:700px;height:900px;object-fit:cover;object-position:50% 46%;
+  -webkit-mask-image:linear-gradient(90deg,#000 72%,transparent);mask-image:linear-gradient(90deg,#000 72%,transparent)}
+.txt{position:absolute;left:640px;right:40px;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.logo{width:400px;filter:drop-shadow(0 10px 40px rgba(0,0,0,.6))}
+h1{font:400 168px/0.95 Anton,sans-serif;letter-spacing:.02em;margin:26px 0 0;color:#E8B04C;text-shadow:0 6px 40px rgba(232,176,76,.35)}
+p{font:700 46px/1 "DM Sans",sans-serif;letter-spacing:.32em;margin:22px 0 0;color:#fff;text-transform:uppercase}
+</style></head><body>
+<div class="bg"></div><div class="glow"></div>
+<img class="drink" src="../_source/web/blue-cocktail.jpg" alt="">
+<div class="txt"><img class="logo" src="../_source/logo-clean.png" alt=""><h1>HAPPY HOUR</h1><p>Every Tuesday</p></div>
+</body></html>

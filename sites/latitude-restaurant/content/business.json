@@ -78,7 +78,8 @@
     "specials": "Flyer: Seafood Boil & Taco Tuesday, every Tuesday, Happy Hour on Tuesday, Bogue Montego",
     "instagram": "@Latitude_bar watermark on the omelette photo (please confirm)",
     "drinks": "Bar menu: bottles readable in the bar photo (Worthy Park, Kingston 62, Jack Daniel's, Smirnoff, Campari, Malibu, Beehive, Gordon's, Old Tom, Aperol, Don Julio, Patrón, Stone's, rum cream), the coolers (Red Stripe, Heineken, Legend) and Steven's list (Dragon, Appleton, white rum, Magnum, Rum Strip). Soft drinks: Steven's photos (Ting, Tropical Rhythms, Boom, Bigga, Pepsi, Diet Pepsi, Mug, 7up, Crush, Wata) plus common Jamaican additions (Kola Champagne, coconut water, malt).",
-    "photo_cleanup": "tools/clean_photos.py: seafood boil and Latitude wall re-cut from the sharpest video frames, napkin and Instagram icon painted out, colour and contrast lifted"
+    "photo_cleanup": "tools/clean_photos.py: seafood boil and Latitude wall re-cut from the sharpest video frames, napkin and Instagram icon painted out, colour and contrast lifted",
+    "bar_tv": "The TV in the bar photo was showing a cooking video; it now shows a Latitude screen made from their logo, their blue cocktail photo and 'Happy Hour, every Tuesday' from the flyer"
   },
   "missing": [
     "Opening hours (Open-now badge stays hidden until they are set in the dashboard)",

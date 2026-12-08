@@ -80,6 +80,12 @@ new `site-data.json`. To make the changes live, replace `content/site-data.json`
 - **Photo clean-up:** `tools/clean_photos.py` (needs `pip install opencv-python-headless pillow` and ffmpeg) re-cuts the
   seafood boil and the Latitude wall from the sharpest video frames, paints out the napkin and the Instagram icon, and
   lifts colour and contrast. It writes masters to `_source/web/`; run `tools/optimize_images.py` on them afterwards.
+  It also builds the Drinks photo: the bar TV shows a screen made from their logo and blue cocktail
+  (`tools/tv-screen.html`; render it with `node tools/render_tv.js` first), fitted to the TV in perspective.
+- **Section backgrounds:** `python3 tools/make_backgrounds.py` makes the blurred `assets/img/bg-*.webp` photos behind the
+  dark sections (which photo goes where is listed at the top of the script). The CSS darkens them, pins them behind the
+  content while scrolling and adds the gold globe lines (`assets/img/globe-lines.svg`). See "section atmosphere" in
+  `css/styles.css`.
 
 ## The opening intro
 

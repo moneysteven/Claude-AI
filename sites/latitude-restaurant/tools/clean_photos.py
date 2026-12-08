@@ -65,6 +65,25 @@ save(enhance(wall, denoise=4, clahe=1.6, gamma=0.95, sat=1.05, sharpen=0.8, radi
 # 4. Bar menu header: Steven's bar photo (same file as _source/interior-bar.jpg), upright, cropped to the TV,
 #    the bottle shelf and the coolers (leaves out the bin and the floor), lightly cleaned.
 from PIL import Image, ImageOps
+#    The TV showed a cooking video, so it now shows a bar screen made from their own logo and blue cocktail photo
+#    (tools/tv-screen.html, rendered by tools/render_tv.js), fitted to the screen's corners in perspective.
+def put_on_screen(img, screen, quad, grow=1.5):
+    q = np.float32(quad); c = q.mean(axis=0); q = c + (q - c) * (1 + grow / np.linalg.norm(q - c, axis=1, keepdims=True))
+    w = int(max(np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[2] - q[3]))); h = int(w * screen.shape[0] / screen.shape[1])
+    small = cv2.resize(screen, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32)
+    small = small * 0.9 + 14                                   # screens photograph with lifted blacks and a bit less contrast
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)             # faint glare from the top left, like the light on the glass
+    small += (np.clip(1 - (xx / w * 0.8 + yy / h), 0, 1) ** 2 * 16)[..., None]
+    small = np.clip(small + np.random.default_rng(7).normal(0, 2.2, small.shape), 0, 255).astype(np.uint8)
+    M = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]), q)
+    warped = cv2.warpPerspective(small, M, (img.shape[1], img.shape[0]), flags=cv2.INTER_LINEAR)
+    mask = np.zeros(img.shape[:2], np.float32); cv2.fillConvexPoly(mask, q.astype(np.int32), 1.0)
+    mask = cv2.GaussianBlur(mask, (0, 0), 0.8)[..., None]
+    return (img * (1 - mask) + warped * mask).astype(np.uint8)
+
 bar = ImageOps.exif_transpose(Image.open("_source/interior-bar.jpg")).convert("RGB")   # 1932 x 2576 upright
-bar = cv2.cvtColor(np.array(bar.crop((0, 430, bar.width, 430 + 1288))), cv2.COLOR_RGB2BGR)
+bar = cv2.cvtColor(np.array(bar), cv2.COLOR_RGB2BGR)
+TV = [(304, 461), (1271, 532), (1248, 1061), (317, 1035)]                               # picture corners: TL, TR, BR, BL
+bar = put_on_screen(bar, cv2.imread("_source/web/tv-screen.png"), TV)
+bar = bar[430:430 + 1288]
 save(enhance(bar, denoise=0, clahe=1.3, gamma=0.95, sat=1.05, sharpen=0.3, radius=1.2), "bar-full")

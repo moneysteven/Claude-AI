@@ -183,7 +183,7 @@ html.opener-on .hero [data-reveal]{opacity:0;transform:translateY(24px)}
 @keyframes mq{to{transform:translateX(-50%)}}
 
 /* ---------- showcase ---------- */
-.showcase{padding:clamp(80px,10vw,140px) 0;background:radial-gradient(ellipse at 80% 0%,rgba(37,87,214,.18),transparent 55%),var(--ink)}
+.showcase{padding:clamp(80px,10vw,140px) 0;background:var(--ink)}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
 @media (max-width:1000px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.cards{grid-template-columns:minmax(0,1fr)}.card{aspect-ratio:5/4}}
@@ -253,14 +253,14 @@ html.opener-on .hero [data-reveal]{opacity:0;transform:translateY(24px)}
 .menu__drinks a{color:var(--gold);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 
 /* ---------- drinks: bar menu + soft drinks ---------- */
-.drinks{background:var(--ink);padding-bottom:clamp(80px,10vw,140px)}
-.drinks__top{position:relative;min-height:clamp(360px,44vw,620px);display:flex;align-items:flex-end;isolation:isolate;overflow:hidden;margin-bottom:clamp(28px,4vw,48px)}
-.drinks__photo{position:absolute;inset:0;z-index:-2}
-.drinks__photo img{width:100%;height:100%;object-fit:cover;object-position:50% 78%}
-.drinks__top::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(7,11,22,.1) 0%,rgba(7,11,22,.3) 45%,rgba(7,11,22,.9) 86%,var(--ink))}
-.drinks__head{padding-bottom:clamp(16px,3vw,32px)}
-.drinks__head h2{text-shadow:0 2px 24px rgba(0,0,0,.55)}
-.drinks__lead{max-width:560px;color:rgba(255,255,255,.9);font-size:clamp(1rem,1.2vw,1.15rem);margin:14px 0 0;text-shadow:0 1px 12px rgba(0,0,0,.6)}
+.drinks{padding:clamp(80px,10vw,140px) 0;background:var(--ink)}
+.drinks__top{margin-bottom:clamp(28px,4vw,48px)}
+.drinks__head{display:grid;grid-template-columns:minmax(0,1fr);gap:0 48px;align-items:end;margin-bottom:clamp(22px,3vw,36px)}
+@media (min-width:900px){.drinks__head{grid-template-columns:auto minmax(0,1fr)}.drinks__head .eyebrow{grid-column:1/-1}.drinks__lead{justify-self:end;text-align:right}}
+.drinks__lead{max-width:520px;color:rgba(255,255,255,.86);font-size:clamp(1rem,1.2vw,1.15rem);margin:14px 0 0}
+.drinks__photo{margin:0;border-radius:22px;overflow:hidden;aspect-ratio:3/2;box-shadow:0 30px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(232,176,75,.28);background:var(--char)}
+.drinks__photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+@media (min-width:900px){.drinks__photo{aspect-ratio:16/9}}
 .dtabs{display:inline-flex;gap:6px;padding:6px;border-radius:var(--radius-pill);background:var(--char-2);border:1px solid var(--line);margin-bottom:clamp(28px,4vw,44px)}
 .dtab{min-height:48px;padding:0 28px;border-radius:var(--radius-pill);font:800 .8rem/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);transition:background var(--fast),color var(--fast)}
 .dtab:hover{color:#fff}
@@ -280,7 +280,7 @@ html.opener-on .hero [data-reveal]{opacity:0;transform:translateY(24px)}
 @media (max-width:520px){.dtabs{display:flex}.dtab{flex:1;padding:0 10px;letter-spacing:.1em}}
 
 /* ---------- spotlight tabs ---------- */
-.spot{padding:clamp(80px,10vw,140px) 0;background:radial-gradient(ellipse at 10% 100%,rgba(123,92,255,.16),transparent 55%),var(--ink)}
+.spot{padding:clamp(80px,10vw,140px) 0;background:var(--ink)}
 .spot__grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(36px,6vw,90px);align-items:center}
 .spot__media{position:relative;aspect-ratio:4/5;border-radius:22px;overflow:hidden;background:var(--char);box-shadow:var(--shadow)}
 .spot__img{position:absolute;inset:0;opacity:0;transform:scale(1.04);transition:opacity .7s var(--ease),transform 1.2s var(--ease)}
@@ -323,7 +323,7 @@ html.opener-on .hero [data-reveal]{opacity:0;transform:translateY(24px)}
 @media (max-width:640px){.lightbox__prev,.lightbox__next{top:auto;bottom:-4px;translate:none}.lightbox figcaption{padding:0 52px}}
 
 /* ---------- visit ---------- */
-.visit{padding:clamp(80px,10vw,140px) 0;background:radial-gradient(ellipse at 100% 100%,rgba(37,87,214,.2),transparent 55%),var(--ink)}
+.visit{padding:clamp(80px,10vw,140px) 0;background:var(--ink)}
 .visit__grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:var(--gap);align-items:stretch}
 @media (max-width:900px){.visit__grid{grid-template-columns:minmax(0,1fr)}}
 .visit__card{background:var(--char);border:1px solid var(--line);border-radius:22px;padding:clamp(26px,4vw,48px)}
@@ -351,7 +351,7 @@ html.opener-on .hero [data-reveal]{opacity:0;transform:translateY(24px)}
 .map-fallback svg{width:46px;height:46px;color:var(--gold)}
 
 /* ---------- footer ---------- */
-.footer{background:#04060C;padding:clamp(80px,10vw,130px) 0 0;overflow:hidden}
+.footer{padding:clamp(80px,10vw,130px) 0 0;overflow:hidden;background:url(../assets/img/globe-lines.svg) center top -120px/min(1100px,150vw) no-repeat,radial-gradient(ellipse at 50% 100%,rgba(37,87,214,.22),transparent 60%),linear-gradient(180deg,rgba(4,6,12,.66),rgba(4,6,12,.82) 45%,rgba(4,6,12,.95)),url(../assets/img/bg-footer.webp) center/cover no-repeat,#04060C}
 .footer__cta{display:flex;flex-wrap:wrap;gap:30px;align-items:flex-end;justify-content:space-between;padding-bottom:60px;border-bottom:1px solid var(--line)}
 .footer__cta h2{font-size:clamp(2.6rem,7vw,5.6rem)}
 .footer__cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px;padding:56px 0}
@@ -441,3 +441,26 @@ html.opener-on .hero [data-reveal]{opacity:0;transform:translateY(24px)}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   .mask>span,[data-reveal]{transform:none!important;opacity:1!important}}
+
+/* ---------- section atmosphere ----------
+   Each dark section shows one of the venue's own photos, blurred and darkened, pinned behind the content while you
+   scroll through it (a sticky layer, so it works on phones too), plus the gold globe lines from the Latitude logo. */
+.showcase,.menu,.drinks,.spot,.gallery,.visit{--sec-pad:clamp(80px,10vw,140px);--vh:100vh;position:relative;isolation:isolate;overflow:clip}
+@supports (height:100lvh){.showcase,.menu,.drinks,.spot,.gallery,.visit{--vh:100lvh}}
+.showcase::before,.menu::before,.drinks::before,.spot::before,.gallery::before,.visit::before{content:"";display:block;position:sticky;top:0;z-index:-2;
+  height:var(--vh);margin:calc(-1 * var(--sec-pad)) 0 calc(var(--sec-pad) - var(--vh));pointer-events:none;background-position:center;background-size:cover;background-repeat:no-repeat}
+.showcase::after,.menu::after,.drinks::after,.spot::after,.gallery::after,.visit::after{content:"";position:absolute;z-index:-1;pointer-events:none;
+  width:min(920px,135vw);aspect-ratio:1;background:url(../assets/img/globe-lines.svg) center/contain no-repeat;opacity:.9}
+.showcase::before{background-image:radial-gradient(ellipse at 85% 0%,rgba(37,87,214,.35),transparent 55%),linear-gradient(180deg,rgba(7,11,22,.45),rgba(7,11,22,.62) 55%,rgba(7,11,22,.78)),url(../assets/img/bg-cooking.webp)}
+.showcase::after{right:-28%;top:-140px}
+.menu::before{background-image:radial-gradient(ellipse at 100% 0%,rgba(232,176,75,.16),transparent 50%),linear-gradient(180deg,rgba(9,13,26,.62),rgba(9,13,26,.74) 50%,rgba(9,13,26,.84)),url(../assets/img/bg-menu.webp)}
+.menu::after{left:-34%;bottom:-180px}
+.drinks::before{background-image:radial-gradient(ellipse at 0% 30%,rgba(37,87,214,.3),transparent 55%),linear-gradient(180deg,rgba(7,11,22,.5),rgba(7,11,22,.7) 50%,rgba(7,11,22,.82)),url(../assets/img/bg-drinks.webp)}
+.drinks::after{right:-30%;top:-160px}
+.spot::before{background-image:radial-gradient(ellipse at 10% 100%,rgba(123,92,255,.32),transparent 55%),linear-gradient(180deg,rgba(7,11,22,.48),rgba(7,11,22,.6) 50%,rgba(7,11,22,.76)),url(../assets/img/bg-vibe.webp)}
+.spot::after{left:-30%;top:-140px}
+.gallery::before{background-image:radial-gradient(ellipse at 50% 0%,rgba(123,92,255,.3),transparent 60%),linear-gradient(180deg,rgba(9,13,26,.45),rgba(9,13,26,.6) 50%,rgba(9,13,26,.76)),url(../assets/img/bg-gallery.webp)}
+.gallery::after{right:-34%;bottom:-200px}
+.visit::before{background-image:radial-gradient(ellipse at 100% 100%,rgba(37,87,214,.32),transparent 55%),linear-gradient(180deg,rgba(7,11,22,.5),rgba(7,11,22,.66) 50%,rgba(7,11,22,.8)),url(../assets/img/bg-visit.webp)}
+.visit::after{left:-28%;bottom:-200px}
+@media (max-width:700px){.showcase::after,.menu::after,.drinks::after,.spot::after,.gallery::after,.visit::after{width:150vw}}

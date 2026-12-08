@@ -119,7 +119,7 @@ blocks = {
         f'<button type="button" class="chip" data-cat="{E(c)}" aria-pressed="false">{E(c)}</button>' for c in cats_of("food")),
     "bar": drinks("bar"),
     "soft": drinks("soft"),
-    "drinksphoto": picture("bar-full", "The bar at Latitude: the big screen, the bottle shelf and the coolers", "100vw"),
+    "drinksphoto": picture("bar-full", "The bar at Latitude: the big screen showing Happy Hour every Tuesday, the bottle shelf and the ice-cold coolers", "(min-width:1280px) 1200px, 94vw"),
     "specials": "".join(special(s) for s in data["specials"] if s.get("on")),
     "gallery": "".join(tile(i, g) for i, g in enumerate(GALLERY)),
 }
