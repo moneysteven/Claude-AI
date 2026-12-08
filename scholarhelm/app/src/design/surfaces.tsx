@@ -14,11 +14,11 @@ export function Card({ title, action, children, className = '', as: Tag = 'secti
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-3">
           {title && (
-            <h2 id={id} className="text-title-sm font-bold">
+            <h2 id={id} className="min-w-0 text-title-sm font-bold">
               {title}
             </h2>
           )}
-          {action}
+          {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
         </div>
       )}
       {children}
@@ -78,7 +78,7 @@ export function ListRow({ to, onClick, icon: Icon, title, detail, trailing }:
   { to?: string; onClick?: () => void; icon?: LucideIcon; title: ReactNode; detail?: ReactNode; trailing?: ReactNode }) {
   const inner = (
     <>
-      {Icon && <Icon aria-hidden="true" className="size-6 shrink-0 text-helm" />}
+      {Icon && <Icon aria-hidden="true" className="size-5 shrink-0 text-helm" />}
       <span className="min-w-0 flex-1">
         <span className="block font-semibold text-ink">{title}</span>
         {detail && <span className="block text-caption text-ink-600">{detail}</span>}
@@ -87,7 +87,7 @@ export function ListRow({ to, onClick, icon: Icon, title, detail, trailing }:
       {(to || onClick) && <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-ink-600" />}
     </>
   );
-  const cls = 'flex min-h-14 w-full items-center gap-3 px-1 py-2 text-left no-underline hover:no-underline hover:bg-page rounded-control';
+  const cls = 'flex min-h-14 w-full items-center gap-3 px-1 py-2 text-left no-underline hover:no-underline hover:bg-page rounded-chip';
   if (to) return <Link to={to} className={cls}>{inner}</Link>;
   if (onClick) return <button type="button" onClick={onClick} className={cls}>{inner}</button>;
   return <div className={cls}>{inner}</div>;
@@ -118,6 +118,9 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   );
 }
 
+/** The look of a sheet (dialogs and pop-up panels). */
+export const sheetClass = 'sh-card rounded-sheet border border-transparent bg-white p-6 text-ink shadow-dialog';
+
 /** A confirm dialog using the browser's own <dialog> (traps focus, Esc closes). */
 export function Dialog({ open, title, children, onClose, actions }:
   { open: boolean; title: string; children: ReactNode; onClose: () => void; actions: ReactNode }) {
@@ -134,9 +137,9 @@ export function Dialog({ open, title, children, onClose, actions }:
       ref={ref}
       aria-labelledby={id}
       onClose={onClose}
-      className="sh-card m-auto w-[calc(100%-2rem)] max-w-md rounded-[22px] border border-transparent bg-white p-6 text-ink shadow-dialog backdrop:bg-black/40"
+      className={`${sheetClass} m-auto w-[calc(100%-2rem)] max-w-md backdrop:bg-black/40`}
     >
-      <h2 id={id} className="mb-2 text-title-sm font-semibold">
+      <h2 id={id} className="mb-2 text-title-sm font-bold">
         {title}
       </h2>
       <div className="mb-6">{children}</div>

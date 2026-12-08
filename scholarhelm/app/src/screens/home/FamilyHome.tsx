@@ -96,8 +96,8 @@ function ChildCard({ child, fallbackAlert }: { child: Child; fallbackAlert: numb
 /** The greeting card: the date, "Good afternoon, name" and how many things need the parent. */
 function Hero({ name, today, needs }: { name: string; today?: string; needs: number | null }) {
   return (
-    <div className="sh-hero relative mb-5 overflow-hidden rounded-[22px] px-5 pb-16 pt-5 text-white shadow-card">
-      <span aria-hidden="true" className="absolute right-10 top-6 size-6 rounded-full bg-white/95 shadow-[0_0_40px_20px_rgba(255,255,255,0.35)]" />
+    <div className="sh-hero relative mb-5 overflow-hidden rounded-sheet px-5 pb-16 pt-5 text-white shadow-card">
+      <span aria-hidden="true" className="absolute right-10 top-6 size-6 rounded-full bg-white/95" />
       {today && (
         <p className="text-caption font-semibold uppercase tracking-wide text-white/90">
           {new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'America/Jamaica' }).format(new Date(`${today}T12:00:00-05:00`))}, {formatDay(today)}

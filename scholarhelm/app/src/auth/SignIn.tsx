@@ -305,7 +305,7 @@ export function SignIn() {
               onClick={() => setEmailOpen((o) => !o)}>
               <Mail aria-hidden="true" className="size-5" /> Continue with Email
             </button>
-            {emailOpen && <div className="sh-card rounded-[22px] border border-transparent bg-white p-4 shadow-card">{form}</div>}
+            {emailOpen && <div className="sh-card rounded-sheet border border-transparent bg-white p-4 shadow-card">{form}</div>}
 
             <div className="flex items-center gap-3 py-2 text-caption text-ink-600" aria-hidden="true">
               <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
@@ -332,7 +332,7 @@ export function SignIn() {
       </p>
 
       {status && !status.live_mode && (
-        <section className="sh-card mt-6 rounded-[22px] border border-transparent bg-white/80 p-4 text-left shadow-card" aria-labelledby="demo-logins">
+        <section className="sh-card mt-6 rounded-sheet border border-transparent bg-white/80 p-4 text-left shadow-card" aria-labelledby="demo-logins">
           <h2 id="demo-logins" className="font-semibold">
             Try the demo (DEMO accounts, fake data)
           </h2>

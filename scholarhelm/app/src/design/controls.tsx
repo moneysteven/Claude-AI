@@ -1,6 +1,6 @@
 // Buttons, text fields, password field and on/off switch. Every screen
 // uses these; no screen makes its own.
-import { forwardRef, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { Eye, EyeOff, TriangleAlert, type LucideIcon } from 'lucide-react';
 
@@ -8,7 +8,7 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 type Size = 'normal' | 'driver';
 
 const base =
-  'sh-control relative inline-flex items-center justify-center gap-2 rounded-control font-semibold select-none ' +
+  'sh-control relative inline-flex items-center justify-center gap-2 rounded-control font-semibold select-none text-center ' +
   'transition-colors disabled:cursor-not-allowed disabled:opacity-60 overflow-hidden';
 const variants: Record<Variant, string> = {
   primary: 'bg-helm text-white hover:bg-helm-dark active:bg-helm-dark border border-helm',
@@ -47,7 +47,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       aria-busy={busy || undefined}
       {...rest}
     >
-      {Icon && <Icon aria-hidden="true" className={size === 'driver' ? 'size-7' : 'size-5'} />}
+      {Icon && <Icon aria-hidden="true" className={size === 'driver' ? 'size-6' : 'size-5'} />}
       <span>{children}</span>
       {busy && (
         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 overflow-hidden bg-white/40">
@@ -62,7 +62,7 @@ export function ButtonLink({ variant = 'primary', size = 'normal', full, icon: I
   LinkProps & { variant?: Variant; size?: Size; full?: boolean; icon?: LucideIcon }) {
   return (
     <Link className={`${buttonClass(variant, size, full)} no-underline hover:no-underline ${className}`} {...rest}>
-      {Icon && <Icon aria-hidden="true" className={size === 'driver' ? 'size-7' : 'size-5'} />}
+      {Icon && <Icon aria-hidden="true" className={size === 'driver' ? 'size-6' : 'size-5'} />}
       <span>{children}</span>
     </Link>
   );
@@ -89,7 +89,7 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextF
         ref={ref}
         id={fieldId}
         className={`sh-control block min-h-[52px] w-full rounded-control border bg-white px-4 text-body text-ink placeholder:text-ink-600 ${
-          error ? 'border-2 border-danger' : 'border-line focus:border-2 focus:border-helm'
+          error ? 'border-2 border-danger' : 'border-ink-500 focus:border-2 focus:border-helm'
         }`}
         aria-invalid={error ? true : undefined}
         aria-describedby={[help ? helpId : '', error ? errId : ''].filter(Boolean).join(' ') || undefined}
@@ -151,6 +151,52 @@ export function Toggle({ label, help, checked, onChange }: { label: string; help
       >
         {checked ? 'On' : 'Off'}
       </button>
+    </div>
+  );
+}
+
+/** A filter chip: a rounded pill that is on or off. */
+export function Chip({ selected, children, onClick, ...rest }:
+  { selected: boolean; children: ReactNode; onClick: () => void } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick' | 'children'>) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`sh-control inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-subhead font-semibold ${
+        selected ? 'border-helm bg-helm text-white' : 'border-transparent bg-white text-ink shadow-card hover:bg-ok-50'
+      }`}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** A row of chips. If they don't fit, the row scrolls sideways and fades at the edge, so people can see there is more. */
+export function ChipRow({ label, children }: { label: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState<'none' | 'start' | 'end' | 'both'>('none');
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => {
+      const start = el.scrollLeft > 2;
+      const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+      setMore(start && end ? 'both' : start ? 'start' : end ? 'end' : 'none');
+    };
+    check();
+    el.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return () => {
+      el.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+    };
+  }, []);
+  return (
+    <div ref={ref} role="group" aria-label={label} data-more={more}
+      className="sh-chips -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
+      {children}
     </div>
   );
 }

@@ -21,7 +21,9 @@ export function Skeleton({ lines = 3, label = 'Loading' }: { lines?: number; lab
 export function EmptyState({ icon: Icon, title, children, action }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
-      <Icon aria-hidden="true" className="size-10 text-ink-600" />
+      <span aria-hidden="true" className="mb-1 flex size-12 items-center justify-center rounded-full bg-ok-50 text-helm">
+        <Icon className="size-6" />
+      </span>
       <p className="text-lead font-semibold">{title}</p>
       {children && <p className="max-w-sm text-ink-600">{children}</p>}
       {action && <div className="pt-2">{action}</div>}
@@ -34,8 +36,10 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   const Icon = offline ? WifiOff : CircleAlert;
   return (
     <div role="alert" className="sh-card flex flex-col items-center gap-3 rounded-card border border-transparent bg-danger-50 px-4 py-6 text-center">
-      <Icon aria-hidden="true" className="size-8 text-danger" />
-      <p className="font-semibold text-ink">{offline ? "You're offline." : 'This did not load.'}</p>
+      <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-full bg-white text-danger">
+        <Icon className="size-6" />
+      </span>
+      <p className="font-semibold text-ink">{offline ? "You're offline." : "Couldn't load."}</p>
       <p className="max-w-sm text-ink">{message}</p>
       {onRetry && (
         <Button variant="secondary" icon={RotateCw} onClick={onRetry}>

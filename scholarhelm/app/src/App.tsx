@@ -52,6 +52,8 @@ const People = lazy(() => import('./screens/people/People'));
 const SchoolSettings = lazy(() => import('./screens/account/SchoolSettings'));
 const MinistryAttendance = lazy(() => import('./screens/home/MinistryAttendance'));
 const MinistrySchools = lazy(() => import('./screens/home/MinistrySchools'));
+// Development only: the design check page (not in the phone build).
+const Gallery = import.meta.env.DEV ? lazy(() => import('./design/Gallery')) : null;
 
 /** Stops a role opening another role's pages by typing the address. */
 function RoleRoute({ path, children }: { path: string; children: React.ReactNode }) {
@@ -72,6 +74,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/sign-in" element={<SignIn />} />
+      {Gallery && <Route path="/design-check" element={<Suspense fallback={null}><Gallery /></Suspense>} />}
       <Route path="/forgot-password" element={<Suspense fallback={<Skeleton />}><ForgotPassword /></Suspense>} />
       <Route path="/reset-password" element={<Suspense fallback={<Skeleton />}><ResetPassword /></Suspense>} />
       <Route

@@ -1,15 +1,13 @@
-// The ScholarHelm JA logo (the owner's app icon from the original demo)
-// with the name beside it.
-// [Owner to fill in: high-resolution logo file; the one here is 384 px]
-export function BrandMark({ onDark = false, size = 'normal', showName = true }: { onDark?: boolean; size?: 'normal' | 'large'; showName?: boolean }) {
-  const box = size === 'large' ? 'size-12 rounded-[12px]' : 'size-8 rounded-[8px]';
+// The ScholarHelm JA name with a small mark. The full logo can't be read
+// below 96 px, so small places use a square crop of the graduate's head
+// from the same artwork (no new drawing).
+// [Owner to fill in: high-resolution original logo file, at least 1024 px]
+export function BrandMark({ onDark = false, showName = true }: { onDark?: boolean; showName?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <img src="/brand/logo-384.jpg" alt="" width={48} height={48} className={`${box} object-cover shadow-card`} />
+      <span aria-hidden="true" className="sh-logo-crop size-8 shrink-0 rounded-chip shadow-card" />
       {showName && (
-        <span className={`font-bold tracking-tight ${size === 'large' ? 'text-title' : 'text-title-sm'} ${onDark ? 'text-white' : 'text-ink'}`}>
-          ScholarHelm JA
-        </span>
+        <span className={`text-title-sm font-bold tracking-tight ${onDark ? 'text-white' : 'text-ink'}`}>ScholarHelm JA</span>
       )}
     </span>
   );

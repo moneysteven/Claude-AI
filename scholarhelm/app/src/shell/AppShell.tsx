@@ -129,7 +129,7 @@ export function AppShell() {
         </main>
       </div>
 
-      <nav aria-label="Main" className="sh-glass fixed bottom-[calc(14px+env(safe-area-inset-bottom))] left-1/2 z-30 w-[min(520px,calc(100vw-24px))] -translate-x-1/2 rounded-[30px] p-[5px] shadow-[var(--shadow-glass)] lg:hidden">
+      <nav aria-label="Main" className="sh-glass fixed bottom-[calc(14px+env(safe-area-inset-bottom))] left-1/2 z-30 w-[min(520px,calc(100vw-24px))] -translate-x-1/2 rounded-full p-1 shadow-dialog lg:hidden">
         <ul className="flex">
           {tabs.map((t) => {
             const on = isActive(t.to, location.pathname);
@@ -138,7 +138,7 @@ export function AppShell() {
                 <NavLink
                   to={t.to}
                   aria-current={on ? 'page' : undefined}
-                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full text-[0.6875rem] font-semibold no-underline hover:no-underline ${
+                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full text-footnote font-semibold no-underline hover:no-underline ${
                     on ? 'bg-ok-50 text-helm' : 'text-ink'
                   }`}
                 >
