@@ -108,9 +108,17 @@ def drink(it):
            if ok else '<span class="tag tag--out">Sold out</span>')
     return f'<li class="di{"" if ok else " is-out"}"><div class="di__main"><span class="di__name">{E(it["name"])}</span>{desc}</div>{price}{btn}</li>'
 
+# Each drink category can have a photo (picked in the dashboard). It sits at the top of the group, under the group's name.
+cat_img = {c["name"]: c.get("image", "") for c in cats}
+DSIZES = "(min-width:1240px) 380px, (min-width:1130px) 31vw, (min-width:700px) 46vw, 92vw"
+def dgroup(c):
+    key = cat_img.get(c) or ""
+    ph = picture(key, "", DSIZES) if key in IMG or key.startswith("uploads/") else ""
+    head = f'<div class="dgroup__head">{ph}<h3 class="dgroup__title">{E(c)}</h3></div>' if ph else f'<h3 class="dgroup__title">{E(c)}</h3>'
+    return f'<div class="dgroup{" has-img" if ph else ""}">{head}<ul>' + "".join(drink(i) for i in items if i["category"] == c) + "</ul></div>"
+
 def drinks(m):
-    return "".join(f'<div class="dgroup"><h3 class="dgroup__title">{E(c)}</h3><ul>' + "".join(drink(i) for i in items if i["category"] == c) + "</ul></div>"
-                   for c in cats_of(m)) or '<p class="dempty">Ask us on WhatsApp what\'s cold today.</p>'
+    return "".join(dgroup(c) for c in cats_of(m)) or '<p class="dempty">Ask us on WhatsApp what\'s cold today.</p>'
 
 blocks = {
     "cards": "".join(card(it) for it in [i for i in items if i.get("featured") and i.get("image") and i.get("available", True)][:6]),

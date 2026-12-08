@@ -73,43 +73,53 @@
   },
   {
    "name": "Rum",
-   "menu": "bar"
+   "menu": "bar",
+   "image": "stock-rum"
   },
   {
    "name": "Whisky, Cognac & Brandy",
-   "menu": "bar"
+   "menu": "bar",
+   "image": "stock-whisky"
   },
   {
    "name": "Vodka, Gin & Tequila",
-   "menu": "bar"
+   "menu": "bar",
+   "image": "stock-gin-lime"
   },
   {
    "name": "Liqueurs & Aperitifs",
-   "menu": "bar"
+   "menu": "bar",
+   "image": "stock-spritz"
   },
   {
    "name": "Beer & Stout",
-   "menu": "bar"
+   "menu": "bar",
+   "image": "stock-beer"
   },
   {
    "name": "Tonic Wine & Ready-to-Drink",
-   "menu": "bar"
+   "menu": "bar",
+   "image": "stock-dark-drink"
   },
   {
    "name": "Cocktails",
-   "menu": "bar"
+   "menu": "bar",
+   "image": "stock-cocktails"
   },
   {
    "name": "Sodas",
-   "menu": "soft"
+   "menu": "soft",
+   "image": "stock-7up"
   },
   {
    "name": "Juice & Malt",
-   "menu": "soft"
+   "menu": "soft",
+   "image": "stock-juice"
   },
   {
    "name": "Water & Energy",
-   "menu": "soft"
+   "menu": "soft",
+   "image": "stock-water"
   }
  ],
  "items": [

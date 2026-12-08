@@ -10,7 +10,7 @@ const local = mk('l', () => localStorage), session = mk('s', () => sessionStorag
 const clone = o => JSON.parse(JSON.stringify(o));
 const digits = s => String(s || '').replace(/\D/g, '');
 const DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
-const S = { mode: 'static', auth: false, token: '', data: null, saved: '', base: '', undo: [], lastSnap: 0, lastField: '', images: {}, uploads: [], editing: null, photo: '' };
+const S = { mode: 'static', auth: false, token: '', data: null, saved: '', base: '', undo: [], lastSnap: 0, lastField: '', images: {}, uploads: [], editing: null, photo: '', catPhoto: null };
 
 const toast = (() => { const t = $('#toast'); let h; return m => { t.textContent = m; t.classList.add('is-on'); clearTimeout(h); h = setTimeout(() => t.classList.remove('is-on'), 2800); }; })();
 function ask(text, yes = 'Yes') {
@@ -91,7 +91,8 @@ function normCats(list, items) {
   const out = [];
   (list || []).forEach(c => {
     const name = String(typeof c === 'string' ? c : (c && c.name) || '').trim(); if (!name || out.some(x => x.name === name)) return;
-    const menu = c && MENU_NAME[c.menu] ? c.menu : guessMenu(name); out.push({ name, menu });
+    const menu = c && MENU_NAME[c.menu] ? c.menu : guessMenu(name), image = c && typeof c.image === 'string' ? c.image : '';
+    out.push(image ? { name, menu, image } : { name, menu });
   });
   (items || []).forEach(i => { if (i.category && !out.some(x => x.name === i.category)) out.push({ name: i.category, menu: guessMenu(i.category) }); });
   return out;
@@ -154,16 +155,19 @@ function openItem(id) {
 }
 function sheetTitle(id, cat) { const n = noun(cat); $('#sheetTitle').textContent = id ? `Edit ${n}` : `Add a ${n}`; $('#deleteItem').textContent = `Delete ${n}`; }
 iform.category.addEventListener('change', () => sheetTitle(S.editing, iform.category.value));
-function renderPhotos() {
-  const keys = [...S.uploads, ...Object.keys(S.images).filter(k => !/^(logo|hero|og)/.test(k)).sort()];
-  if (S.photo && imgUrl(S.photo)) { const at = keys.indexOf(S.photo); if (at > -1) keys.splice(at, 1); keys.unshift(S.photo); }
-  $('#photoGrid').innerHTML = `<button type="button" class="ph ph--none" data-ph="" aria-pressed="${!S.photo}">No photo</button>` +
-    keys.map(k => `<button type="button" class="ph" data-ph="${esc(k)}" aria-pressed="${k === S.photo}" aria-label="Use photo ${esc(k.replace('uploads/', 'upload '))}"><img src="${esc(imgUrl(k))}" alt="" loading="lazy"></button>`).join('');
-  $('#uploadLabel').hidden = !(S.mode === 'server' && S.auth);
-  $('#uploadHint').textContent = S.mode === 'server' ? 'Pick one of the photos above, or upload a new one (it is resized for you).' : 'Pick one of the photos above. New photos can be uploaded when the site runs with its server (see README).';
+/* photo picker: the same grid is used for a dish/drink (item sheet) and for the photo at the top of a drinks group */
+function photoGrid(grid, label, hint, current) {
+  const keys = [...S.uploads, ...Object.keys(S.images).filter(k => !/^(logo|hero|og|bg-)/.test(k)).sort()];
+  if (current && imgUrl(current)) { const at = keys.indexOf(current); if (at > -1) keys.splice(at, 1); keys.unshift(current); }
+  $(grid).innerHTML = `<button type="button" class="ph ph--none" data-ph="" aria-pressed="${!current}">No photo</button>` +
+    keys.map(k => `<button type="button" class="ph" data-ph="${esc(k)}" aria-pressed="${k === current}" aria-label="Use photo ${esc(k.replace('uploads/', 'upload '))}"><img src="${esc(imgUrl(k))}" alt="" loading="lazy"></button>`).join('');
+  $(label).hidden = !(S.mode === 'server' && S.auth);
+  $(hint).textContent = S.mode === 'server' ? 'Pick one of the photos above, or upload a new one (it is resized for you).' : 'Pick one of the photos above. New photos can be uploaded when the site runs with its server (see README).';
 }
-$('#photoGrid').addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (!b) return; S.photo = b.dataset.ph; $$('.ph').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-$('#uploadInput').addEventListener('change', async e => {
+function pickIn(grid, set) {
+  $(grid).addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (!b) return; set(b.dataset.ph); $(grid).querySelectorAll('.ph').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+}
+async function uploadPhoto(e, done) {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     toast('Uploading photo…');
@@ -171,9 +175,12 @@ $('#uploadInput').addEventListener('change', async e => {
     c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
     let blob = await new Promise(r => c.toBlob(r, 'image/webp', .82)); if (!blob || blob.type !== 'image/webp') blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
     const res = await api('upload', { method: 'POST', body: blob, type: blob.type });
-    S.uploads.unshift(res.path); S.photo = res.path; renderPhotos(); toast('Photo uploaded');
+    S.uploads.unshift(res.path); done(res.path); toast('Photo uploaded');
   } catch (err) { toast(err.message || 'That photo could not be uploaded.'); }
-});
+}
+const renderPhotos = () => photoGrid('#photoGrid', '#uploadLabel', '#uploadHint', S.photo);
+pickIn('#photoGrid', k => { S.photo = k; });
+$('#uploadInput').addEventListener('change', e => uploadPhoto(e, p => { S.photo = p; renderPhotos(); }));
 const slug = s => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-').slice(0, 50) || 'dish';
 iform.addEventListener('submit', e => {
   if (!e.submitter || e.submitter.value !== 'save') return;
@@ -200,7 +207,8 @@ function renderCats() {
   $('#catList').innerHTML = MENUS.map(([m, label]) => {
     const mine = cs.map((c, i) => ({ c, i })).filter(x => x.c.menu === m);
     return `<li class="cats__menu">${label}</li>` + (mine.length ? mine.map(({ c, i }, k) => { const n = S.data.items.filter(x => x.category === c.name).length, what = m === 'food' ? 'dish' : 'drink';
-      return `<li data-i="${i}"><label class="sr" for="cat${i}">Category name</label><input id="cat${i}" value="${esc(c.name)}" maxlength="40" data-cat="${esc(c.name)}"><span class="count">${n} ${what}${n === 1 ? '' : what === 'dish' ? 'es' : 's'}</span>
+      const u = m === 'food' ? '' : imgUrl(c.image), photo = m === 'food' ? '' : `<button type="button" class="cph" data-cphoto aria-label="${u ? 'Change the' : 'Add a'} photo for ${esc(c.name)}" title="Photo at the top of ${esc(c.name)} on the website">${u ? `<img src="${esc(u)}" alt="">` : '<span>+ Photo</span>'}</button>`;
+      return `<li data-i="${i}">${photo}<label class="sr" for="cat${i}">Category name</label><input id="cat${i}" value="${esc(c.name)}" maxlength="40" data-cat="${esc(c.name)}"><span class="count">${n} ${what}${n === 1 ? '' : what === 'dish' ? 'es' : 's'}</span>
         <label class="sr" for="catm${i}">Which menu ${esc(c.name)} is on</label><select id="catm${i}" data-cmenu>${MENUS.map(([v, l]) => `<option value="${v}"${v === m ? ' selected' : ''}>${l}</option>`).join('')}</select>
         <button type="button" class="ib" data-cmove="-1" aria-label="Move ${esc(c.name)} up"${k ? '' : ' disabled'}>↑</button><button type="button" class="ib" data-cmove="1" aria-label="Move ${esc(c.name)} down"${k < mine.length - 1 ? '' : ' disabled'}>↓</button>
         <button type="button" class="ib" data-cdel aria-label="Delete ${esc(c.name)}"${n ? ` disabled title="Move or delete its ${what === 'dish' ? 'dishes' : 'drinks'} first"` : ''}>Delete</button></li>`; }).join('') : '<li class="cats__none">No categories yet.</li>');
@@ -218,6 +226,7 @@ $('#catList').addEventListener('change', e => {
 });
 $('#catList').addEventListener('click', e => {
   const li = e.target.closest('li[data-i]'); if (!li) return; const i = +li.dataset.i, c = cats(), me = c[i];
+  if (e.target.closest('[data-cphoto]')) return openCatPhoto(i);
   const mv = e.target.closest('[data-cmove]');
   if (mv) {
     const dir = +mv.dataset.cmove; let j = i + dir; while (j >= 0 && j < c.length && c[j].menu !== me.menu) j += dir;
@@ -226,6 +235,21 @@ $('#catList').addEventListener('click', e => {
     const btn = $(`#catList li[data-i="${j}"] [data-cmove="${mv.dataset.cmove}"]`); (btn && !btn.disabled ? btn : $(`#catList li[data-i="${j}"] [data-cmove]:not([disabled])`))?.focus();
   }
   if (e.target.closest('[data-cdel]')) { change(() => { S.data.categories = c.filter((_, k) => k !== i); }, () => { renderCats(); renderItems(); }); toast(`${me.name} deleted`); }
+});
+/* the photo at the top of a drinks group on the website */
+const csheet = $('#catPhotoSheet');
+function openCatPhoto(i) {
+  const c = cats()[i]; S.catPhoto = { i, name: c.name, photo: c.image || '' };
+  $('#catPhotoTitle').textContent = `Photo for ${c.name}`;
+  photoGrid('#catPhotoGrid', '#catUploadLabel', '#catUploadHint', S.catPhoto.photo); csheet.showModal();
+}
+pickIn('#catPhotoGrid', k => { S.catPhoto.photo = k; });
+$('#catUploadInput').addEventListener('change', e => uploadPhoto(e, p => { S.catPhoto.photo = p; photoGrid('#catPhotoGrid', '#catUploadLabel', '#catUploadHint', p); }));
+$('#catPhotoForm').addEventListener('submit', e => {
+  if (!e.submitter || e.submitter.value !== 'save') return;
+  const c = cats()[S.catPhoto.i], k = S.catPhoto.photo; if (!c || c.name !== S.catPhoto.name || (c.image || '') === k) return;
+  change(() => { if (k) c.image = k; else Reflect.deleteProperty(c, 'image'); }, renderCats);
+  toast(k ? `New photo for ${c.name}` : `${c.name} has no photo now`);
 });
 $('#catForm').addEventListener('submit', e => {
   e.preventDefault(); const v = $('#newCat').value.trim(), m = $('#newCatMenu').value; if (!v) return;

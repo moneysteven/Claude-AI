@@ -153,6 +153,21 @@
   </form>
 </dialog>
 
+<dialog class="sheet" id="catPhotoSheet" aria-labelledby="catPhotoTitle">
+  <form method="dialog" id="catPhotoForm">
+    <div class="sheet__head"><h2 id="catPhotoTitle">Photo</h2><button class="x" value="cancel" type="submit" aria-label="Close">×</button></div>
+    <div class="sheet__body">
+      <p class="hint">This photo sits at the top of the group on the drinks menu, with the group's name across the bottom of it. Pick a photo with the drink in the middle.</p>
+      <fieldset class="photos"><legend>Photo</legend>
+        <div class="photos__grid" id="catPhotoGrid"></div>
+        <label class="b upload" id="catUploadLabel" hidden><input type="file" accept="image/jpeg,image/png,image/webp" id="catUploadInput"> Upload a new photo</label>
+        <p class="hint" id="catUploadHint"></p>
+      </fieldset>
+    </div>
+    <div class="sheet__foot"><span class="grow"></span><button class="b b--ghost" value="cancel" type="submit">Cancel</button><button class="b b--primary" value="save" type="submit">Done</button></div>
+  </form>
+</dialog>
+
 <dialog class="sheet sheet--small" id="confirmBox" aria-labelledby="confirmTitle">
   <form method="dialog">
     <div class="sheet__body"><h2 id="confirmTitle">Are you sure?</h2><p id="confirmText"></p></div>

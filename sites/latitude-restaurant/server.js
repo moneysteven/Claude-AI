@@ -62,17 +62,20 @@ const str = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b
 const bool = v => v === true || v === 'true';
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MENUS = ['food', 'bar', 'soft'];
+const okImage = k => IMAGE_KEYS.has(k) || /^uploads\/[a-f0-9]{16}\.(webp|jpg|png)$/.test(k) ? k : '';
 function clean(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.items) || !d.settings) throw new Error('That does not look like Latitude site data.');
   const s = d.settings, a = s.announcement || {}, p = s.promo || {};
   const wa = str(s.whatsapp, 20).replace(/\D/g, '');
   if (wa.length < 10 || wa.length > 15) throw new Error('The WhatsApp number needs the country code, e.g. 18765828898.');
-  // categories: [{name, menu}] where menu is food, bar or soft (soft drinks); plain names from older files are accepted
+  // categories: [{name, menu, image}] where menu is food, bar or soft (soft drinks) and image is the photo at the top of a
+  // drinks group (optional); plain names from older files are accepted
   const guess = n => /\b(sodas?|soft|juices?|waters?|malts?|energy|coconut|smoothies?|teas?|coffees?)\b/i.test(n) ? 'soft' : /bar|drink|rum|beer|wine|whisk|vodka|gin|liqueur|cocktail|stout|spirit/i.test(n) ? 'bar' : 'food';
   const cats = [];
   for (const c of Array.isArray(d.categories) ? d.categories : []) {
     const name = str(typeof c === 'string' ? c : c && c.name, 40), menu = typeof c === 'object' && c && MENUS.includes(c.menu) ? c.menu : guess(name);
-    if (name && !cats.some(x => x.name === name) && cats.length < 40) cats.push({ name, menu });
+    const image = okImage(str(c && c.image, 120));
+    if (name && !cats.some(x => x.name === name) && cats.length < 40) cats.push(image ? { name, menu, image } : { name, menu });
   }
   const ids = new Set();
   const items = d.items.slice(0, 300).map(it => {
@@ -83,7 +86,7 @@ function clean(d) {
     const category = str(it.category, 40) || 'Menu';
     if (!cats.some(c => c.name === category)) cats.push({ name: category, menu: guess(category) });
     return { id, name: str(it.name, 80) || 'Untitled dish', desc: str(it.desc, 300), price: str(it.price, 20), category, tag: str(it.tag, 30),
-      image: IMAGE_KEYS.has(image) || /^uploads\/[a-f0-9]{16}\.(webp|jpg|png)$/.test(image) ? image : '',
+      image: okImage(image),
       featured: bool(it.featured), available: it.available === undefined ? true : bool(it.available) };
   });
   const hours = {};

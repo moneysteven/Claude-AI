@@ -1,0 +1,92 @@
+[
+ {
+  "key": "stock-rum",
+  "file": "07.jpg",
+  "focus": 0.53,
+  "section": "Rum",
+  "alt": "A dark rum and cola over ice with fresh lime",
+  "source": "https://images.unsplash.com/photo-1556679343-c7306c1976bc",
+  "license": "Unsplash License: free to use on a business website, no credit required (https://unsplash.com/license)"
+ },
+ {
+  "key": "stock-whisky",
+  "file": "02.jpg",
+  "focus": 0.55,
+  "section": "Whisky, Cognac & Brandy",
+  "alt": "Whisky poured over a big ice cube",
+  "source": "https://images.unsplash.com/photo-1470337458703-46ad1756a187",
+  "license": "Unsplash License: free to use on a business website, no credit required (https://unsplash.com/license)"
+ },
+ {
+  "key": "stock-gin-lime",
+  "file": "06.jpg",
+  "focus": 0.52,
+  "section": "Vodka, Gin & Tequila",
+  "alt": "A clear spirit with tonic, lime and fresh mint",
+  "source": "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd",
+  "license": "Unsplash License: free to use on a business website, no credit required (https://unsplash.com/license)"
+ },
+ {
+  "key": "stock-spritz",
+  "file": "30.jpg",
+  "focus": 0.55,
+  "section": "Liqueurs & Aperitifs",
+  "alt": "An orange spritz being poured over ice",
+  "source": "https://images.unsplash.com/photo-1560512823-829485b8bf24",
+  "license": "Unsplash License: free to use on a business website, no credit required (https://unsplash.com/license)"
+ },
+ {
+  "key": "stock-beer",
+  "file": "20.jpg",
+  "focus": 0.57,
+  "section": "Beer & Stout",
+  "alt": "Two cold beers on the bar",
+  "source": "https://images.unsplash.com/photo-1600788886242-5c96aabe3757",
+  "license": "Unsplash License: free to use on a business website, no credit required (https://unsplash.com/license)"
+ },
+ {
+  "key": "stock-dark-drink",
+  "file": "04.jpg",
+  "focus": 0.45,
+  "section": "Tonic Wine & Ready-to-Drink",
+  "alt": "A dark drink over crushed ice with blackberries and citrus",
+  "source": "https://images.unsplash.com/photo-1536935338788-846bb9981813",
+  "license": "Unsplash License: free to use on a business website, no credit required (https://unsplash.com/license)"
+ },
+ {
+  "key": "stock-cocktails",
+  "file": "03.jpg",
+  "focus": 0.55,
+  "section": "Cocktails",
+  "alt": "Three colourful cocktails lined up on a bar",
+  "source": "https://images.unsplash.com/photo-1551024709-8f23befc6f87",
+  "license": "Unsplash License: free to use on a business website, no credit required (https://unsplash.com/license)"
+ },
+ {
+  "key": "stock-7up",
+  "file": "s20.jpg",
+  "focus": 0.4,
+  "section": "Sodas",
+  "alt": "A can of 7UP in a splash of water",
+  "source": "https://images.unsplash.com/photo-1622766815178-641bef2b4630",
+  "license": "Unsplash License: free to use on a business website, no credit required (https://unsplash.com/license)"
+ },
+ {
+  "key": "stock-juice",
+  "file": "46.jpg",
+  "focus": 0.56,
+  "section": "Juice & Malt",
+  "alt": "A tall glass of tropical juice under palm leaves",
+  "source": "https://images.unsplash.com/photo-1534353473418-4cfa6c56fd38",
+  "license": "Unsplash License: free to use on a business website, no credit required (https://unsplash.com/license)"
+ },
+ {
+  "key": "stock-water",
+  "file": "54.jpg",
+  "focus": 0.6,
+  "section": "Water & Energy",
+  "alt": "Water pouring into a glass",
+  "source": "https://images.unsplash.com/photo-1548839140-29a749e1cf4d",
+  "license": "Unsplash License: free to use on a business website, no credit required (https://unsplash.com/license)"
+ }
+]

@@ -28,7 +28,9 @@ Open `/admin/` (there's also a small "Owner login" link in the footer). On a pho
 - **Menu:** the site has three menus: the **food menu**, the **bar menu** and the **soft drinks**. Every category belongs to
   one of them (change it with the category's drop-down). Add, edit or delete dishes and drinks; change prices inline; pick or
   upload a photo; mark an item **Sold out** for the day; star dishes to show them as the big photo cards; reorder items and
-  categories; rename categories.
+  categories; rename categories. Each bar and soft-drinks category has a **photo** (the small picture at the start of its
+  row in Categories): it shows at the top of that group on the drinks menu, with the group's name across it. Tap it to pick
+  another photo, upload one, or choose "No photo".
 - **Specials & banner:** the announcement over the hero video, the big promo section, and the specials list.
 - **Opening hours:** up to 3 time ranges a day, closing after midnight is fine (6 PM to 2 AM counts as the same night).
   While every day is empty the site says "Hours coming soon"; once set, it highlights today and shows **Open now / Closed now**.
@@ -85,6 +87,11 @@ new `site-data.json`. To make the changes live, replace `content/site-data.json`
 - **Seafood boil photo:** `python3 tools/place_boil.py` takes the studio shot (`_source/seafood-boil-studio.jpg`, on white),
   cuts the tray out and sets it on a dark wooden table with a soft shadow, then run `tools/optimize_images.py` on
   `_source/web/seafood-boil.jpg`.
+- **Drinks menu photos:** the photo at the top of each drinks group is a free stock photo from Unsplash (Unsplash License:
+  free for business use, no credit needed). They are **not** photos of Latitude's own drinks; swap in real ones from the
+  dashboard whenever you have them. Where each came from is in `content/stock-photos.json`. The downloads are in
+  `_source/stock/`; `python3 tools/crop_stock.py _source/stock` crops them to 4:3 (keeping the glass in frame), then run
+  `tools/optimize_images.py` on `_source/web/stock-*.jpg`.
 - **Section backgrounds:** `python3 tools/make_backgrounds.py` makes the blurred `assets/img/bg-*.webp` photos behind the
   dark sections (which photo goes where is listed at the top of the script). The CSS darkens them, pins them behind the
   content while scrolling and adds the gold globe lines (`assets/img/globe-lines.svg`). See "section atmosphere" in

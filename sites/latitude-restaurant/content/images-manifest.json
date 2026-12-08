@@ -330,5 +330,135 @@
    "webp1600": "assets/img/bar-full-1600.webp",
    "fallback": "assets/img/bar-full.jpg"
   }
+ },
+ {
+  "src": "_source/web/stock-beer.jpg",
+  "name": "stock-beer",
+  "w": 1600,
+  "h": 1200,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-beer-480.webp",
+   "webp960": "assets/img/stock-beer-960.webp",
+   "webp1600": "assets/img/stock-beer-1600.webp",
+   "fallback": "assets/img/stock-beer.jpg"
+  }
+ },
+ {
+  "src": "_source/web/stock-cocktails.jpg",
+  "name": "stock-cocktails",
+  "w": 1600,
+  "h": 1200,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-cocktails-480.webp",
+   "webp960": "assets/img/stock-cocktails-960.webp",
+   "webp1600": "assets/img/stock-cocktails-1600.webp",
+   "fallback": "assets/img/stock-cocktails.jpg"
+  }
+ },
+ {
+  "src": "_source/web/stock-dark-drink.jpg",
+  "name": "stock-dark-drink",
+  "w": 1600,
+  "h": 1200,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-dark-drink-480.webp",
+   "webp960": "assets/img/stock-dark-drink-960.webp",
+   "webp1600": "assets/img/stock-dark-drink-1600.webp",
+   "fallback": "assets/img/stock-dark-drink.jpg"
+  }
+ },
+ {
+  "src": "_source/web/stock-gin-lime.jpg",
+  "name": "stock-gin-lime",
+  "w": 1600,
+  "h": 1200,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-gin-lime-480.webp",
+   "webp960": "assets/img/stock-gin-lime-960.webp",
+   "webp1600": "assets/img/stock-gin-lime-1600.webp",
+   "fallback": "assets/img/stock-gin-lime.jpg"
+  }
+ },
+ {
+  "src": "_source/web/stock-juice.jpg",
+  "name": "stock-juice",
+  "w": 1600,
+  "h": 1200,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-juice-480.webp",
+   "webp960": "assets/img/stock-juice-960.webp",
+   "webp1600": "assets/img/stock-juice-1600.webp",
+   "fallback": "assets/img/stock-juice.jpg"
+  }
+ },
+ {
+  "src": "_source/web/stock-rum.jpg",
+  "name": "stock-rum",
+  "w": 1600,
+  "h": 1200,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-rum-480.webp",
+   "webp960": "assets/img/stock-rum-960.webp",
+   "webp1600": "assets/img/stock-rum-1600.webp",
+   "fallback": "assets/img/stock-rum.jpg"
+  }
+ },
+ {
+  "src": "_source/web/stock-spritz.jpg",
+  "name": "stock-spritz",
+  "w": 1600,
+  "h": 1200,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-spritz-480.webp",
+   "webp960": "assets/img/stock-spritz-960.webp",
+   "webp1600": "assets/img/stock-spritz-1600.webp",
+   "fallback": "assets/img/stock-spritz.jpg"
+  }
+ },
+ {
+  "src": "_source/web/stock-water.jpg",
+  "name": "stock-water",
+  "w": 1600,
+  "h": 1200,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-water-480.webp",
+   "webp960": "assets/img/stock-water-960.webp",
+   "webp1600": "assets/img/stock-water-1600.webp",
+   "fallback": "assets/img/stock-water.jpg"
+  }
+ },
+ {
+  "src": "_source/web/stock-whisky.jpg",
+  "name": "stock-whisky",
+  "w": 1600,
+  "h": 1200,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-whisky-480.webp",
+   "webp960": "assets/img/stock-whisky-960.webp",
+   "webp1600": "assets/img/stock-whisky-1600.webp",
+   "fallback": "assets/img/stock-whisky.jpg"
+  }
+ },
+ {
+  "src": "_source/web/stock-7up.jpg",
+  "name": "stock-7up",
+  "w": 1600,
+  "h": 1200,
+  "alpha": false,
+  "files": {
+   "webp480": "assets/img/stock-7up-480.webp",
+   "webp960": "assets/img/stock-7up-960.webp",
+   "webp1600": "assets/img/stock-7up-1600.webp",
+   "fallback": "assets/img/stock-7up.jpg"
+  }
  }
 ]

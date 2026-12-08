@@ -79,7 +79,8 @@
     "instagram": "@Latitude_bar watermark on the omelette photo (please confirm)",
     "drinks": "Bar menu: bottles readable in the bar photo (Worthy Park, Kingston 62, Jack Daniel's, Smirnoff, Campari, Malibu, Beehive, Gordon's, Old Tom, Aperol, Don Julio, Patrón, Stone's, rum cream), the coolers (Red Stripe, Heineken, Legend) and Steven's list (Dragon, Appleton, white rum, Magnum, Rum Strip). Soft drinks: Steven's photos (Ting, Tropical Rhythms, Boom, Bigga, Pepsi, Diet Pepsi, Mug, 7up, Crush, Wata) plus common Jamaican additions (Kola Champagne, coconut water, malt).",
     "photo_cleanup": "tools/clean_photos.py: Latitude wall re-cut from the sharpest 4K video frame, napkin and Instagram icon painted out, colour and contrast lifted. Seafood boil: Steven's studio photo (Dec 2026) set on a dark wooden table by tools/place_boil.py",
-    "bar_tv": "The TV in the bar photo was showing a cooking video; it now shows a Latitude screen made from their logo, their blue cocktail photo and 'Happy Hour, every Tuesday' from the flyer"
+    "bar_tv": "The TV in the bar photo was showing a cooking video; it now shows a Latitude screen made from their logo, their blue cocktail photo and 'Happy Hour, every Tuesday' from the flyer",
+    "drink_photos": "The photo at the top of each drinks group (Rum, Whisky, Beer, Sodas...) is a free Unsplash stock photo, not Latitude's own; sources in content/stock-photos.json. Swap in real photos from the dashboard when there are some."
   },
   "missing": [
     "Opening hours (Open-now badge stays hidden until they are set in the dashboard)",
