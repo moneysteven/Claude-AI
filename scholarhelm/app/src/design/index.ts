@@ -1,7 +1,3 @@
-// The design system: import every component from here.
-export { Button, ButtonLink, buttonClass, TextField, PasswordField, Toggle } from './controls';
-export type { ButtonProps } from './controls';
-export { Card, Alert, Badge, ListRow, Stat, PageHeader, Dialog } from './surfaces';
-export type { BadgeKind } from './surfaces';
-export { Skeleton, EmptyState, ErrorState, Loadable } from './states';
-export { BrandMark } from './BrandMark';
+// The design system is design v2 (design polish v2). This file only points
+// there, so an import from "design" gets the same components.
+export * from './v2';

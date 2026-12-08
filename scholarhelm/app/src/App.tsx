@@ -2,7 +2,7 @@
 // (sign-in, authenticator, privacy notice, role, guide) and the shell.
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
-import { Skeleton } from './design';
+import { Skeleton } from './design/v2';
 import { Gate } from './auth/Gate';
 import { SignIn } from './auth/SignIn';
 import { useAuth } from './auth/AuthProvider';

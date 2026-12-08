@@ -65,7 +65,7 @@ export function PasswordStrength({ password, context }: { password: string; cont
   if (!password) return null;
   const c = checkPassword(password, context);
   const bars = Math.max(1, c.score);
-  const colour = c.score >= 3 ? 'bg-green-700' : c.score === 2 ? 'bg-gold-ink' : 'bg-error';
+  const colour = c.score >= 3 ? 'bg-green-700' : c.score === 2 ? 'bg-warning' : 'bg-error';
   return (
     <div className="space-y-1" aria-live="polite">
       <div className="flex gap-1" aria-hidden="true">

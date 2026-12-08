@@ -93,7 +93,7 @@ html[data-contrast="high"] {
   /* Type scale (size / line height). Weights 400 and 600 only. */
   --text-cap: 0.75rem;      --text-cap--line-height: 1rem;        /* 12/16 caption */
   --text-sec: 0.875rem;     --text-sec--line-height: 1.25rem;     /* 14/20 secondary */
-  /* 16/24 body is the existing --text-body */
+  --text-body: 1rem;        --text-body--line-height: 1.5rem;     /* 16/24 body */
   --text-intro: 1.125rem;   --text-intro--line-height: 1.625rem;  /* 18/26 lead */
   --text-section: 1.25rem;  --text-section--line-height: 1.75rem; /* 20/28 section title */
   --text-heading: 1.5rem;   --text-heading--line-height: 2rem;    /* 24/32 page title (not "text-page": that name is the old page colour) */
@@ -136,3 +136,7 @@ html[data-contrast="high"] {
     stroke-width: 1.75;
   }
 }
+
+/* High contrast: panels and fields get a 2 px border as well. */
+html[data-contrast="high"] .sh-card,
+html[data-contrast="high"] .sh-control { border-width: 2px; }
