@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BookOpen, Check, Plus } from 'lucide-react';
 import { Alert, Badge, Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, TextField } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
-import { formatDay, todayJm } from '../../lib/format';
+import { dueLabel, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { daysBefore } from '../attendance/data';
 
@@ -17,14 +17,7 @@ interface HomeworkRow {
   class_subjects: { subjects: { name: string } };
 }
 
-export function dueLabel(due: string, today: string): string {
-  if (due < today) return 'Overdue';
-  if (due === today) return 'Due today';
-  const tomorrow = new Date(`${today}T12:00:00Z`);
-  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-  if (due === tomorrow.toISOString().slice(0, 10)) return 'Due tomorrow';
-  return `Due ${formatDay(due)}`;
-}
+export { dueLabel } from '../../lib/format';
 
 export default function Homework() {
   const { session } = useAuth();

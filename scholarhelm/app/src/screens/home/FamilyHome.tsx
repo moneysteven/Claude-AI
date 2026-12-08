@@ -6,7 +6,8 @@ import { Link } from 'react-router';
 import { Bell, Bus, ClipboardCheck, ShieldAlert, TrendingDown, UserRound } from 'lucide-react';
 import { Badge, Button, ButtonLink, Card, EmptyState, ListRow, Loadable, type BadgeKind } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
-import { formatDay, formatPercent, greeting, relativeTime } from '../../lib/format';
+import { formatDay, formatPercent, relativeTime } from '../../lib/format';
+import { GreetingCard } from './GreetingCard';
 import { supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 
@@ -82,27 +83,6 @@ function ChildCard({ child, fallbackAlert }: { child: Child; fallbackAlert: numb
   );
 }
 
-/** The greeting card, compact: the day and date, "Good afternoon, name" and how many things need the parent. */
-function Hero({ name, today, needs }: { name: string; today?: string; needs: number | null }) {
-  return (
-    <div className="sh-hero relative mb-6 overflow-hidden rounded-sheet px-5 pb-8 pt-4 text-white shadow-card">
-      {today && <p className="text-caption font-semibold uppercase tracking-wide text-white/90">{formatDay(today)}</p>}
-      <h1 id="page-title" tabIndex={-1} className="mt-1 text-title font-extrabold tracking-tight">
-        {greeting()}, {name}
-      </h1>
-      {needs != null && (
-        <p className="mt-1 text-body font-medium">
-          {needs === 0 ? 'Nothing needs you right now' : needs === 1 ? '1 thing needs your attention' : `${needs} things need your attention`}
-        </p>
-      )}
-      <svg aria-hidden="true" viewBox="0 0 400 40" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-6 w-full">
-        <path d="M0 24 C70 8 120 14 190 20 C250 26 300 6 400 14 V40 H0 Z" fill="#6d9a83" />
-        <path d="M0 32 C80 22 140 30 210 30 C270 30 320 22 400 28 V40 H0 Z" fill="#3f6f55" />
-      </svg>
-    </div>
-  );
-}
-
 function todayText(c: Child): string {
   const m = c.attendance_today;
   if (!m) return `${c.first_name}: register not taken yet`;
@@ -129,7 +109,7 @@ export function FamilyHome() {
 
   return (
     <>
-      <Hero name={ctx?.profile?.first_name ?? ''} today={d?.today} needs={needs} />
+      <GreetingCard name={ctx?.profile?.first_name ?? ''} dateLine={d ? formatDay(d.today) : undefined} needs={needs} />
       <Loadable state={state}>
         {(d) => (
           <div className="space-y-6">

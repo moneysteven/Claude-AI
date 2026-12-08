@@ -63,3 +63,13 @@ export function relativeTime(value: string | Date, now: Date = new Date()): stri
   if (diff < 172800) return 'Yesterday';
   return formatDay(value instanceof Date ? value : value);
 }
+
+/** "Overdue", "Due today", "Due tomorrow" or "Due Thursday 10 December 2026". */
+export function dueLabel(due: string, today: string): string {
+  if (due < today) return 'Overdue';
+  if (due === today) return 'Due today';
+  const tomorrow = new Date(`${today}T12:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  if (due === tomorrow.toISOString().slice(0, 10)) return 'Due tomorrow';
+  return `Due ${formatDay(due)}`;
+}
