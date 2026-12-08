@@ -2,6 +2,8 @@
 
 8 December 2026. "Before" means commit `5f4e917`, the app just before this polish round began. "After" means the app now.
 
+> **Update after the v4 prompt:** the Apple and Google buttons are shown again, as your v4 sign-in flow requires. Tapping one says it is not set up yet until it is switched on. See `V4-STAGE-0-BEFORE-RECORD.md`.
+
 ## Stage 4: make everything work (real app)
 
 ### How it was checked

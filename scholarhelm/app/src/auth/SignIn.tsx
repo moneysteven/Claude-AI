@@ -1,5 +1,5 @@
 // Sign in, laid out as in the original demo: logo, "Sign In", the role this
-// phone remembers, Email (Apple and Google only when switched on), then the phone number.
+// phone remembers, Apple / Google / Email buttons, then the phone number.
 // Parents and staff sign in with their email; students with their school
 // code and student number. Accounts are created by the school only.
 // The remembered role only changes the wording on this screen: what a
@@ -60,9 +60,11 @@ function GoogleG() {
   );
 }
 
-// Apple and Google sign-in go through Supabase Auth only. Both stay hidden
-// until the owner switches them on (see .env.example): Google is free but
-// needs a Google Cloud sign-in key; Apple needs a paid Apple Developer account.
+// Apple and Google sign-in go through Supabase Auth only. The buttons are
+// always shown (owner's sign-in design); until the owner switches each one
+// on (see .env.example), tapping it explains that it is not set up yet.
+// Google is free but needs a Google Cloud sign-in key; Apple needs a paid
+// Apple Developer account.
 const GOOGLE_ON = import.meta.env.VITE_GOOGLE_SIGN_IN === 'on';
 const APPLE_ON = import.meta.env.VITE_APPLE_SIGN_IN === 'on';
 
@@ -294,15 +296,24 @@ export function SignIn() {
           form
         ) : (
           <>
-            {APPLE_ON && (
-              <button type="button" className={`${ssoBtn} bg-black text-white`} onClick={() => void oauth('apple')}>
-                <AppleLogo /> Continue with Apple
-              </button>
+            <button type="button" className={`${ssoBtn} bg-black text-white`}
+              onClick={() => (APPLE_ON ? void oauth('apple') : setUnavailable('apple'))}>
+              <AppleLogo /> Continue with Apple
+            </button>
+            {unavailable === 'apple' && (
+              <Alert tone="info" title="Apple sign-in is not set up yet">
+                It needs an Apple Developer account, which has a yearly fee. Use email for now.
+                {' '}[Owner to fill in: whether to offer Apple sign-in]
+              </Alert>
             )}
-            {GOOGLE_ON && (
-              <button type="button" className={`${ssoBtn} border border-line bg-white text-ink`} onClick={() => void oauth('google')}>
-                <GoogleG /> Continue with Google
-              </button>
+            <button type="button" className={`${ssoBtn} border border-line bg-white text-ink`}
+              onClick={() => (GOOGLE_ON ? void oauth('google') : setUnavailable('google'))}>
+              <GoogleG /> Continue with Google
+            </button>
+            {unavailable === 'google' && (
+              <Alert tone="info" title="Google sign-in is not set up yet">
+                It can be switched on for free once the owner creates a Google sign-in key in Google Cloud and adds it to Supabase. Use email for now.
+              </Alert>
             )}
             <button type="button" className={`${ssoBtn} border border-line bg-white text-ink`} aria-expanded={emailOpen}
               onClick={() => setEmailOpen((o) => !o)}>
