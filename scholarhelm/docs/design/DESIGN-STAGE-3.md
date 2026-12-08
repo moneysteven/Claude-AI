@@ -171,7 +171,7 @@ No checks, permissions or grants change. "create or replace" keeps the existing 
 | `99aaf09` | (4 of 6) Student |
 | `d65f3c9` | (5 of 6) School admin |
 | `d1392ec` | (6 of 6) Ministry |
-| this commit | Old design removed, app icon, review file, these notes |
+| `1bac9bf` | Old design removed, app icon, review file, these notes |
 
 ## Still open
 
