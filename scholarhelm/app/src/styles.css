@@ -145,8 +145,8 @@ html[data-contrast="high"] .sh-glass { background: #ffffff; border: 2px solid #0
 html[data-contrast="high"] .sh-aurora i { display: none; }
 
 /* Parent home greeting card: sky and hills drawn in code (no photo to download). */
-/* Deep enough at the top for white text (5.8 : 1 at the top, 4.8 : 1 at 60 %). */
-.sh-hero { background: linear-gradient(180deg, #2a64b8 0%, #3a73c2 60%, #5b93d6 100%); }
+/* Deep enough everywhere for white text (5.8 : 1 at the top, 4.8 : 1 at the bottom). */
+.sh-hero { background: linear-gradient(180deg, #2a64b8 0%, #3a73c2 100%); }
 html[data-contrast="high"] .sh-hero { background: #000000; }
 
 /* Small logo: a square crop of the graduate's head from the same artwork,

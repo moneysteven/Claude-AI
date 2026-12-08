@@ -3,6 +3,7 @@
 import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { Eye, EyeOff, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { formatDay } from '../lib/format';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 type Size = 'normal' | 'driver';
@@ -108,6 +109,16 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextF
       )}
     </div>
   );
+});
+
+/**
+ * A date field. The phone shows its own date picker, which may write the
+ * date month-first; the chosen date is always repeated underneath in words
+ * ("Tuesday 8 December 2026"), so there is no doubt.
+ */
+export const DateField = forwardRef<HTMLInputElement, Omit<FieldProps, 'type'> & { value: string }>(function DateField({ value, help, ...rest }, ref) {
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return <TextField ref={ref} type="date" value={value} help={valid ? <>{formatDay(value)}{help ? <> · {help}</> : null}</> : help} {...rest} />;
 });
 
 export const PasswordField = forwardRef<HTMLInputElement, Omit<FieldProps, 'type'>>(function PasswordField(props, ref) {

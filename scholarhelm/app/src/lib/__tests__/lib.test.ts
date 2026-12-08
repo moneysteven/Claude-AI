@@ -12,7 +12,7 @@ describe('format', () => {
     expect(todayJm(new Date('2026-12-08T06:00:00Z'))).toBe('2026-12-08');
   });
   it('formats days, times, money and percentages', () => {
-    expect(formatDay('2026-12-07')).toBe('7 December 2026');
+    expect(formatDay('2026-12-07')).toBe('Monday 7 December 2026');
     expect(formatTime('07:42:00')).toBe('7:42 am');
     expect(formatTime('12:05')).toBe('12:05 pm');
     expect(formatTime('00:10')).toBe('12:10 am');
@@ -33,7 +33,7 @@ describe('format', () => {
     expect(relativeTime('2026-12-07T14:30:00Z', now)).toBe('30 min ago');
     expect(relativeTime('2026-12-07T14:00:00Z', now)).toBe('1 hour ago');
     expect(relativeTime('2026-12-06T12:00:00Z', now)).toBe('Yesterday');
-    expect(relativeTime('2026-12-01T15:00:00Z', now)).toBe('1 December 2026');
+    expect(relativeTime('2026-12-01T15:00:00Z', now)).toBe('Tuesday 1 December 2026');
   });
 });
 

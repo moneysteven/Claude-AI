@@ -236,11 +236,11 @@ export function Conversation() {
                 <div className={`max-w-[85%] rounded-card border p-3 ${mine ? 'border-helm bg-ok-50' : 'border-line bg-white'}`}>
                   <p className={`whitespace-pre-line ${m.hidden_at ? 'italic text-ink-600' : ''}`}>{m.body}</p>
                   <p className="mt-1 flex items-center gap-2 text-caption text-ink-600">
-                    <Clock aria-hidden="true" className="size-3" />
+                    <Clock aria-hidden="true" className="size-4" />
                     {mine ? 'You' : meta?.with ?? 'Them'} · {relativeTime(m.created_at)}
                     {!mine && !m.hidden_at && (
                       <button type="button" className="ml-2 inline-flex min-h-8 items-center gap-1 underline" onClick={() => setReporting(m)}>
-                        <Flag aria-hidden="true" className="size-3" /> Report
+                        <Flag aria-hidden="true" className="size-4" /> Report
                       </button>
                     )}
                   </p>

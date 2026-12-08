@@ -1,5 +1,5 @@
 // The design system: import every component from here.
-export { Button, ButtonLink, buttonClass, TextField, PasswordField, Toggle, Chip, ChipRow } from './controls';
+export { Button, ButtonLink, buttonClass, TextField, DateField, PasswordField, Toggle, Chip, ChipRow } from './controls';
 export type { ButtonProps } from './controls';
 export { Card, Alert, Badge, ListRow, Stat, PageHeader, Dialog, sheetClass } from './surfaces';
 export type { BadgeKind } from './surfaces';

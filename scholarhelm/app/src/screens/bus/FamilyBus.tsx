@@ -54,7 +54,7 @@ function TileMap({ bus, stop, label }: { bus: LatLng; stop: LatLng | null; label
   return (
     <figure className="space-y-1">
       <div ref={ref} role="img" aria-label={label} data-testid="bus-map"
-        className="relative w-full overflow-hidden rounded-control border border-line bg-page" style={{ height: MAP_H }}>
+        className="relative w-full overflow-hidden rounded-card border border-line bg-page" style={{ height: MAP_H }}>
         {view && tilesFor(view, w, MAP_H).map((t) => (
           <img key={t.key} src={t.url} alt="" width={256} height={256} loading="lazy" decoding="async" referrerPolicy="origin"
             className="absolute max-w-none select-none" style={{ left: t.left, top: t.top }} draggable={false}
@@ -62,18 +62,18 @@ function TileMap({ bus, stop, label }: { bus: LatLng; stop: LatLng | null; label
         ))}
         {stopAt && (
           <span className="absolute -translate-x-1/2 -translate-y-full text-danger" style={{ left: stopAt.left, top: stopAt.top }} aria-hidden="true">
-            <MapPin className="size-8 drop-shadow" fill="white" />
+            <MapPin className="size-6 drop-shadow" fill="white" />
           </span>
         )}
         {busAt && (
-          <span className="absolute flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-helm text-white shadow-dialog"
+          <span className="absolute flex size-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-helm text-white shadow-dialog"
             style={{ left: busAt.left, top: busAt.top }} aria-hidden="true">
             <Bus className="size-5" />
           </span>
         )}
       </div>
       <figcaption className="text-caption text-ink-600">
-        Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>. Green: the bus. Red: your stop.
+        Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>. Blue: the bus. Red: your stop.
       </figcaption>
     </figure>
   );

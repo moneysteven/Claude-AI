@@ -1,4 +1,4 @@
-// Dates, times and money in the house style: "7 December 2026", "7:42 am",
+// Dates, times and money in the house style: "Monday 7 December 2026", "7:42 am",
 // "J$6,000.00". All dates and times are shown in Jamaica time.
 const TZ = 'America/Jamaica';
 
@@ -7,10 +7,15 @@ export function todayJm(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-/** "7 December 2026" (DD Month YYYY, Jamaica time) from a YYYY-MM-DD date or a timestamp. */
+function toDate(value: string | Date): Date {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00-05:00`) : new Date(value);
+}
+
+/** "Monday 7 December 2026" (weekday, DD Month YYYY, Jamaica time) from a YYYY-MM-DD date or a timestamp. */
 export function formatDay(value: string | Date): string {
-  const d = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00-05:00`) : new Date(value);
-  return new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(toDate(value));
+  const get = (t: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === t)?.value ?? '';
+  return `${get('weekday')} ${get('day')} ${get('month')} ${get('year')}`;
 }
 
 /** "7:42 am" from a timestamp or an "HH:MM[:SS]" time of day. */
@@ -49,7 +54,7 @@ export function greeting(now: Date = new Date()): string {
   return 'Good evening';
 }
 
-/** "2 hours ago", "Yesterday", or the date ("1 December 2026"). */
+/** "2 hours ago", "Yesterday", or the date ("Tuesday 1 December 2026"). */
 export function relativeTime(value: string | Date, now: Date = new Date()): string {
   const diff = (now.getTime() - new Date(value).getTime()) / 1000;
   if (diff < 60) return 'Just now';

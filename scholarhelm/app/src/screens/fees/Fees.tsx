@@ -322,7 +322,7 @@ function FamilyFees() {
       <PageHeader title="Fees" />
       <div className="space-y-6">
         <Alert tone="info" title="How to pay">
-          Pay at the school office by cash, cheque, bank transfer or card. Ask for a receipt; it appears here once the office records it.
+          Pay at the bursary by cash, cheque, bank transfer or card. Ask for a receipt. It shows here once the bursary records it.
           Paying in the app is not available.
         </Alert>
         <Loadable state={family}>

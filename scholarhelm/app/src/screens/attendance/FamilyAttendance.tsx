@@ -1,7 +1,7 @@
 // Parent: attendance for each child, the days missed, and absence notes.
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarCheck, Camera, Send } from 'lucide-react';
-import { Alert, Badge, Button, Card, EmptyState, ErrorState, Loadable, PageHeader, Skeleton, Stat, TextField } from '../../design';
+import { CalendarCheck, Camera, ImagePlus, Send, X } from 'lucide-react';
+import { Alert, Badge, Button, Card, DateField, EmptyState, ErrorState, Loadable, PageHeader, Skeleton, Stat, buttonClass } from '../../design';
 import { formatDay, formatPercent, todayJm } from '../../lib/format';
 import { useAuth } from '../../auth/AuthProvider';
 import { friendlyError, storage, supabase } from '../../lib/supabase';
@@ -86,23 +86,42 @@ function NoteForm({ child, onSent }: { child: Child; onSent: () => void }) {
   return (
     <form onSubmit={send} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="First day away" type="date" required value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
-        <TextField label="Last day away" type="date" required value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+        <DateField label="First day away" required value={from} max={today} onChange={(e) => setFrom(e.target.value)} />
+        <DateField label="Last day away" required value={to} min={from} onChange={(e) => setTo(e.target.value)} />
       </div>
       <div>
-        <label htmlFor={`reason-${child.id}`} className="mb-1 block font-semibold">Reason</label>
+        <label htmlFor={`reason-${child.id}`} className="mb-1 block px-1 text-caption font-semibold text-ink-600">Reason</label>
         <textarea id={`reason-${child.id}`} required minLength={3} maxLength={1000} rows={3} value={reason}
-          onChange={(e) => setReason(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3"
+          onChange={(e) => setReason(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm"
           aria-describedby={`reason-help-${child.id}`} />
         <p id={`reason-help-${child.id}`} className="mt-1 text-caption text-ink-600">A few words are enough, for example "Fever, saw the doctor".</p>
       </div>
       {photosOn && (
-        <div>
-          <label htmlFor={`photo-${child.id}`} className="mb-1 flex items-center gap-2 font-semibold"><Camera aria-hidden="true" className="size-5" /> Photo of a note (optional)</label>
-          <input id={`photo-${child.id}`} type="file" accept="image/jpeg,image/png,image/webp" capture="environment"
-            onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} className="block w-full text-body" aria-describedby={`photo-help-${child.id}`} />
+        <fieldset aria-describedby={`photo-help-${child.id}`}>
+          <legend className="mb-2 flex items-center gap-2 font-semibold"><Camera aria-hidden="true" className="size-5" /> Photo of a note (optional)</legend>
+          {photo ? (
+            <div className="flex items-center gap-3 rounded-control bg-page px-3 py-2">
+              <ImagePlus aria-hidden="true" className="size-5 shrink-0 text-helm" />
+              <span className="min-w-0 flex-1 truncate">{photo.name}</span>
+              <Button variant="ghost" icon={X} onClick={() => setPhoto(null)} aria-label={`Remove ${photo.name}`}>Remove</Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {/* Each button is a label for a hidden file picker: "Take Photo" opens the camera, "Choose Photo" the phone's photos. */}
+              <label className={`${buttonClass('secondary')} cursor-pointer`}>
+                <Camera aria-hidden="true" className="size-5" /> Take Photo
+                <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="sr-only" aria-label="Take a photo of the note"
+                  onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+              </label>
+              <label className={`${buttonClass('secondary')} cursor-pointer`}>
+                <ImagePlus aria-hidden="true" className="size-5" /> Choose Photo
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Photo of a note: choose a photo"
+                  onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+              </label>
+            </div>
+          )}
           <p id={`photo-help-${child.id}`} className="mt-1 text-caption text-ink-600">Only {child.first_name}'s teachers and the school office can open it. Do not send other health records.</p>
-        </div>
+        </fieldset>
       )}
       {error && <Alert tone="error" title="Not sent">{error}</Alert>}
       <Button type="submit" icon={Send} busy={busy}>Send absence note</Button>
@@ -142,7 +161,7 @@ function ChildAttendance({ child }: { child: Child }) {
 
   return (
     <section aria-labelledby={`h-${child.id}`} className="space-y-4">
-      <h2 id={`h-${child.id}`} className="text-title-sm font-semibold">{child.first_name} {child.last_name}{child.class ? ` · ${child.class}` : ''}</h2>
+      <h2 id={`h-${child.id}`} className="px-1 text-title-sm font-bold">{child.first_name} {child.last_name}{child.class ? ` · ${child.class}` : ''}</h2>
       <Loadable state={summary} lines={1}>
         {(s) => (
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

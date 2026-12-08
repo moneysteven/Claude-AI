@@ -195,7 +195,11 @@ export default function Privacy() {
         )}
         <Card title="Data protection contact">
           {school?.dpo_name || school?.dpo_email ? (
-            <p>{school.dpo_name}{school.dpo_email ? ` · ${school.dpo_email}` : ''}{school.dpo_phone ? ` · ${school.dpo_phone}` : ''}</p>
+            <div className="space-y-1 [overflow-wrap:anywhere]">
+              {school.dpo_name && <p className="font-semibold">{school.dpo_name}</p>}
+              {school.dpo_email && <p><a href={`mailto:${school.dpo_email}`}>{school.dpo_email}</a></p>}
+              {school.dpo_phone && <p>{school.dpo_phone}</p>}
+            </div>
           ) : (
             <p>[Owner to fill in: data protection officer name and contact]</p>
           )}
