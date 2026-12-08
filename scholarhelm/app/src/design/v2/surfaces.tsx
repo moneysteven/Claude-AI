@@ -127,7 +127,7 @@ export interface Figure { label: ReactNode; value: ReactNode; note?: ReactNode }
 /** Key figures as a ruled list: label left, plain tabular figure right. Replaces tiles. */
 export function FigureList({ figures, label }: { figures: Figure[]; label?: string }) {
   return (
-    <dl aria-label={label} className="divide-y divide-rule rounded-box border border-rule bg-surface px-4">
+    <dl aria-label={label} className="divide-y divide-rule rounded-box border border-rule bg-surface px-4 [.sh-card_&]:border-0 [.sh-card_&]:px-0">
       {figures.map((f, i) => (
         <div key={i} className="flex min-h-12 items-baseline justify-between gap-4 py-2">
           <dt className="text-fg">

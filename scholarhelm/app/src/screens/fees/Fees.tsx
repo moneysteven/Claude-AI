@@ -256,16 +256,19 @@ function FeesOffice() {
               {isAdmin && <div className="mt-4"><NewFeeItem onDone={state.reload} /></div>}
             </Card>
             <Card title="Students">
-              <form role="search" className="mb-4 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
-                <TextField className="flex-1" label="Find a student" value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} help="Name or student number" />
-                <Button type="submit" icon={Search}>Find</Button>
+              <form role="search" className="mb-4" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
+                <div className="flex items-end gap-2">
+                  <TextField className="flex-1" label="Find a student" value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} aria-describedby="fees-find-help" />
+                  <Button type="submit" icon={Search}>Find</Button>
+                </div>
+                <p id="fees-find-help" className="mt-1 text-sec text-fg-2">Name or student number</p>
               </form>
               {d.students.length === 0 ? <EmptyState icon={Search} title="No students found" /> : (
                 <div className="divide-y divide-rule">
                   {d.students.map((s) => (
                     <ListRow key={s.id} to={`/fees/${s.id}`} icon={Wallet} title={s.name}
                       detail={`${s.class ?? 'No class'} · ${s.student_number}`}
-                      trailing={<Badge kind={s.balance > 0 ? 'overdue' : 'paid'}>{s.balance > 0 ? formatMoney(Number(s.balance)) : 'Paid'}</Badge>} />
+                      trailing={s.balance > 0 ? <span className="text-right font-semibold text-ink-900 tabular-nums">{formatMoney(Number(s.balance))}<span className="block text-sec font-normal text-fg-2">to pay</span></span> : <span className="text-fg-2">Paid</span>} />
                   ))}
                 </div>
               )}

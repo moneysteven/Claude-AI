@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Megaphone, Send, Siren } from 'lucide-react';
 import { waLink } from '../../lib/whatsapp';
-import { Alert, Button, Card, Dialog, EmptyState, ErrorState, PageHeader, Skeleton, Stat, Toggle } from '../../design';
+import { Alert, Button, Card, Dialog, EmptyState, ErrorState, PageHeader, Skeleton, FigureList, Toggle } from '../../design/v2';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -26,7 +26,7 @@ export function audienceText(parents: boolean, staff: boolean, drivers: boolean)
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
-const inputClass = 'w-full rounded-control border border-ink-500 bg-white p-3';
+const inputClass = 'w-full rounded-ctl border border-rule-strong bg-surface p-4';
 
 export function SendBroadcast() {
   const { active } = useAuth();
@@ -99,7 +99,7 @@ export function SendBroadcast() {
             <div className="space-y-1">
               <label htmlFor="bc-body" className="block font-semibold">Message</label>
               <textarea id="bc-body" required rows={4} maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} className={inputClass} />
-              <p className="text-caption text-ink-600">{body.length} of 1000 characters</p>
+              <p className="text-sec text-fg-2">{body.length} of 1000 characters</p>
             </div>
             <fieldset className="space-y-1">
               <legend className="font-semibold">Who gets it</legend>
@@ -153,18 +153,18 @@ export function BroadcastStatus() {
       <div className="space-y-6">
         <Card title={sent.title}>
           <p>{sent.body}</p>
-          <p className="mt-2 text-caption text-ink-600">
+          <p className="mt-2 text-sec text-fg-2">
             {BROADCAST_KIND[sent.kind]} · to {audienceText(sent.to_parents, sent.to_staff, sent.to_drivers)}
           </p>
         </Card>
-        <div className="grid grid-cols-3 gap-3">
-          <Stat label="Sent to" value={status.recipients} />
-          <Stat label="Seen" value={status.seen} tone="ok" />
-          <Stat label="Not yet seen" value={status.not_seen} tone={status.not_seen > 0 ? 'warn' : undefined} />
-        </div>
-        <p className="text-caption text-ink-600" aria-live="polite">Updates every 15 seconds.</p>
+        <FigureList label="Who has seen it" figures={[
+          { label: 'Sent to', value: status.recipients },
+          { label: 'Seen', value: status.seen },
+          { label: 'Not yet seen', value: status.not_seen },
+        ]} />
+        <p className="text-sec text-fg-2" aria-live="polite">Updates every 15 seconds.</p>
         <Card title="Also share on WhatsApp (optional)">
-          <p className="mb-3 text-ink-600">Opens WhatsApp on this phone with the message filled in, so you can post it in your school's parent or staff groups. You choose where it goes; it is free. Do not add pupils' names.</p>
+          <p className="mb-4 text-fg-2">Opens WhatsApp on this phone with the message filled in, so you can post it in your school's parent or staff groups. You choose where it goes; it is free. Do not add pupils' names.</p>
           <a className="font-semibold" href={waLink(`${sent.title}\n\n${sent.body}\n\n- ${active?.school?.name ?? 'The school'}`)!} target="_blank" rel="noreferrer">Share on WhatsApp</a>
         </Card>
       </div>
@@ -193,12 +193,12 @@ export function BroadcastView() {
   return (
     <>
       <PageHeader title="Urgent message from the school" />
-      <div role="alert" className="space-y-3 rounded-card border-2 border-danger bg-danger-50 p-5">
-        <p className="flex items-center gap-2 text-title-sm font-semibold text-danger">
-          <Siren aria-hidden="true" className="size-6" /> {sent.title}
+      <div role="alert" className="space-y-4 rounded-box border-2 border-error bg-error-bg p-6">
+        <p className="flex items-center gap-2 text-section font-semibold text-error">
+          <Siren aria-hidden="true" className="size-5" /> {sent.title}
         </p>
-        <p className="text-lead">{sent.body}</p>
-        <p className="text-caption text-ink-600">Sent {formatDay(sent.sent_at)}, {formatTime(sent.sent_at)}</p>
+        <p className="text-intro">{sent.body}</p>
+        <p className="text-sec text-fg-2">Sent {formatDay(sent.sent_at)}, {formatTime(sent.sent_at)}</p>
       </div>
     </>
   );
