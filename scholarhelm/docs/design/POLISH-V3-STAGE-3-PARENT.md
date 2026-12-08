@@ -77,3 +77,14 @@ All are in the repository on `claude/kind-pasteur-r8y0c3`, commit "Stage 3 paren
 - `app/src/lib/format.ts` (weekday in dates)
 - `app/src/styles.css` (flatter greeting card)
 - `app/src/lib/__tests__/lib.test.ts` and `app/src/screens/__tests__/learning.test.ts`: the expected date text now has the weekday. No other test logic changed.
+
+## Also in this step
+
+- Page titles no longer show a blue ring when a screen opens. The app still moves focus to the title for screen readers. Keyboard focus rings everywhere else are unchanged.
+- The screenshot script now forgets the "Student" choice before signing in as staff. This was a tooling fix, not an app change.
+
+## Test results (8 December 2026)
+
+- Type check: passed.
+- Unit tests: 63 passed.
+- Browser tests, full run on fresh demo data, including the accessibility, attendance and absence-photo tests: 43 passed, 22 skipped (the usual skips).
