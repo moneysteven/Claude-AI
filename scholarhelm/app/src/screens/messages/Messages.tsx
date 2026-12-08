@@ -118,7 +118,7 @@ export function NewConversation() {
     navigate(`/messages/${data as string}`, { replace: true });
   }
 
-  const select = 'min-h-12 w-full rounded-control border border-ink-500 bg-white px-3';
+  const select = 'min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
   return (
     <>
       <PageHeader title="New message" subtitle={<Link to="/messages">Back to messages</Link>} />
@@ -128,7 +128,7 @@ export function NewConversation() {
           {!kids ? <Skeleton lines={3} /> : (
             <form onSubmit={send} className="space-y-4">
               <div>
-                <label htmlFor="nm-student" className="mb-1 block font-semibold">{isParent ? 'About which child?' : 'About which pupil?'}</label>
+                <label htmlFor="nm-student" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{isParent ? 'About which child?' : 'About which pupil?'}</label>
                 <select id="nm-student" required value={student} onChange={(e) => setStudent(e.target.value)} className={select}>
                   <option value="" disabled>Choose</option>
                   {kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
@@ -136,7 +136,7 @@ export function NewConversation() {
               </div>
               {student && (
                 <div>
-                  <label htmlFor="nm-to" className="mb-1 block font-semibold">To</label>
+                  <label htmlFor="nm-to" className="mb-1 block px-1 text-caption font-semibold text-ink-600">To</label>
                   {!contacts ? <Skeleton lines={1} /> : contacts.length === 0 ? <p>No one is linked yet. Contact the school office.</p> : (
                     <select id="nm-to" required value={to} onChange={(e) => setTo(e.target.value)} className={select}>
                       {contacts.map((c) => {
@@ -149,8 +149,8 @@ export function NewConversation() {
               )}
               <TextField label="Subject" required maxLength={120} value={subject} onChange={(e) => setSubject(e.target.value)} />
               <div>
-                <label htmlFor="nm-body" className="mb-1 block font-semibold">Message</label>
-                <textarea id="nm-body" required rows={5} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3" />
+                <label htmlFor="nm-body" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Message</label>
+                <textarea id="nm-body" required rows={5} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
               </div>
               {error && <Alert tone="error" title="Not sent">{error}</Alert>}
               <Button type="submit" icon={Send} busy={busy} disabled={!to}>Send</Button>
@@ -253,8 +253,8 @@ export function Conversation() {
         <HoursNote />
         {meta?.closed ? <Alert tone="info" title="This conversation is closed" /> : (
           <form onSubmit={send} className="space-y-2">
-            <label htmlFor="reply" className="block font-semibold">Reply</label>
-            <textarea id="reply" required rows={3} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3" />
+            <label htmlFor="reply" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Reply</label>
+            <textarea id="reply" required rows={3} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
             {sendError && <Alert tone="error" title="Not sent">{sendError}</Alert>}
             <Button type="submit" icon={Send} busy={busy}>Send</Button>
           </form>

@@ -116,15 +116,15 @@ function NewAssessment({ classSubjectId, onCreated }: { classSubjectId: string; 
         <TextField label="Title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="For example: Fractions quiz" />
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label htmlFor="na-kind" className="mb-1 block font-semibold">Type</label>
-            <select id="na-kind" value={kind} onChange={(e) => setKind(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+            <label htmlFor="na-kind" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Type</label>
+            <select id="na-kind" value={kind} onChange={(e) => setKind(e.target.value)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
               {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </div>
           <TextField label="Out of" type="number" inputMode="decimal" min={1} max={1000} required value={max} onChange={(e) => setMax(e.target.value)} />
           <div>
-            <label htmlFor="na-term" className="mb-1 block font-semibold">Term</label>
-            <select id="na-term" value={term} onChange={(e) => setTerm(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+            <label htmlFor="na-term" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Term</label>
+            <select id="na-term" value={term} onChange={(e) => setTerm(e.target.value)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
               {terms.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </div>

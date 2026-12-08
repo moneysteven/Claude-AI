@@ -1,6 +1,6 @@
 // Ministry attendance table with a date range and grouping.
 import { useState } from 'react';
-import { Card, Loadable, PageHeader, TextField } from '../../design';
+import { Card, Loadable, PageHeader, DateField } from '../../design';
 import { formatPercent, todayJm } from '../../lib/format';
 import { useRpc } from '../../lib/useRpc';
 import { defaultFrom, Hidden, SmallGroupsNote, type AttendanceRow, type GroupBy } from './ministryShared';
@@ -15,12 +15,12 @@ export default function MinistryAttendance() {
       <PageHeader title="Attendance" />
       <Card>
         <form className="grid gap-4 sm:grid-cols-3" onSubmit={(e) => e.preventDefault()}>
-          <TextField label="From" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-          <TextField label="To" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+          <DateField label="From" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+          <DateField label="To" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
           <div>
-            <label htmlFor="group" className="mb-1 block font-semibold">Group by</label>
+            <label htmlFor="group" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Group by</label>
             <select id="group" value={group} onChange={(e) => setGroup(e.target.value as GroupBy)}
-              className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+              className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
               <option value="school">School</option>
               <option value="parish">Parish</option>
               <option value="region">Region</option>

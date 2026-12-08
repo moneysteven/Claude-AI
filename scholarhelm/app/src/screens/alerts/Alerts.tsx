@@ -55,7 +55,7 @@ export function mapLink(lat: number | null, lng: number | null): string | null {
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block font-semibold">{label}</label>
+      <label htmlFor={id} className="mb-1 block px-1 text-caption font-semibold text-ink-600">{label}</label>
       {children}
     </div>
   );

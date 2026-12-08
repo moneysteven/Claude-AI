@@ -113,8 +113,8 @@ function DataRequestForm({ children, onSent }: { children: Child[]; onSent: () =
   return (
     <form onSubmit={send} className="space-y-4">
       <div>
-        <label htmlFor="dr-child" className="mb-1 block font-semibold">Child</label>
-        <select id="dr-child" value={student} onChange={(e) => setStudent(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+        <label htmlFor="dr-child" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Child</label>
+        <select id="dr-child" value={student} onChange={(e) => setStudent(e.target.value)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
           {children.map((c) => <option key={c.id} value={c.id}>{c.first_name} {c.last_name}</option>)}
         </select>
       </div>
@@ -127,9 +127,9 @@ function DataRequestForm({ children, onSent }: { children: Child[]; onSent: () =
         ))}
       </fieldset>
       <div>
-        <label htmlFor="dr-details" className="mb-1 block font-semibold">Tell the school a little more</label>
+        <label htmlFor="dr-details" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Tell the school a little more</label>
         <textarea id="dr-details" required minLength={3} maxLength={2000} rows={3} value={details} onChange={(e) => setDetails(e.target.value)}
-          className="w-full rounded-control border border-ink-500 bg-white p-3" />
+          className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
       </div>
       {error && <Alert tone="error" title="Not sent">{error}</Alert>}
       <Button type="submit" busy={busy}>Send request</Button>

@@ -87,17 +87,17 @@ export function SendBroadcast() {
         <Card title="Message">
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (ready) setConfirm(true); }}>
             <div className="space-y-1">
-              <label htmlFor="bc-kind" className="block font-semibold">Type</label>
+              <label htmlFor="bc-kind" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Type</label>
               <select id="bc-kind" value={kind} onChange={(e) => setKind(e.target.value as BroadcastKind)} className={`${inputClass} min-h-12`}>
                 {(Object.keys(BROADCAST_KIND) as BroadcastKind[]).map((k) => <option key={k} value={k}>{BROADCAST_KIND[k]}</option>)}
               </select>
             </div>
             <div className="space-y-1">
-              <label htmlFor="bc-title" className="block font-semibold">Title</label>
+              <label htmlFor="bc-title" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Title</label>
               <input id="bc-title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} className={`${inputClass} min-h-12`} />
             </div>
             <div className="space-y-1">
-              <label htmlFor="bc-body" className="block font-semibold">Message</label>
+              <label htmlFor="bc-body" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Message</label>
               <textarea id="bc-body" required rows={4} maxLength={1000} value={body} onChange={(e) => setBody(e.target.value)} className={inputClass} />
               <p className="text-caption text-ink-600">{body.length} of 1000 characters</p>
             </div>

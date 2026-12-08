@@ -2,7 +2,7 @@
 // from a subject page (SetHomework below).
 import { useCallback, useEffect, useState } from 'react';
 import { BookOpen, Check, Plus } from 'lucide-react';
-import { Alert, Badge, Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, TextField } from '../../design';
+import { Alert, Badge, Button, Card, EmptyState, ErrorState, PageHeader, Skeleton, TextField, DateField } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { dueLabel, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -134,11 +134,11 @@ export function SetHomework({ classSubjectId }: { classSubjectId: string }) {
       <form onSubmit={post} className="space-y-4">
         <TextField label="Title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
         <div>
-          <label htmlFor="hw-details" className="mb-1 block font-semibold">Details (optional)</label>
+          <label htmlFor="hw-details" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Details (optional)</label>
           <textarea id="hw-details" rows={3} maxLength={4000} value={details} onChange={(e) => setDetails(e.target.value)}
-            className="w-full rounded-control border border-ink-500 bg-white p-3" />
+            className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
         </div>
-        <TextField label="Due" type="date" required min={today} value={due} onChange={(e) => setDue(e.target.value)} />
+        <DateField label="Due" required min={today} value={due} onChange={(e) => setDue(e.target.value)} />
         {error && <Alert tone="error" title="Not set">{error}</Alert>}
         <div className="flex gap-2">
           <Button type="submit" busy={busy}>Set homework</Button>

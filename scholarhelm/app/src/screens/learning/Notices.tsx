@@ -69,16 +69,16 @@ function PostNotice({ onPosted }: { onPosted: () => void }) {
       <form onSubmit={post} className="space-y-4">
         {isAdmin && (
           <div>
-            <label htmlFor="pn-aud" className="mb-1 block font-semibold">Who is it for?</label>
-            <select id="pn-aud" value={audience} onChange={(e) => setAudience(e.target.value as Audience)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+            <label htmlFor="pn-aud" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Who is it for?</label>
+            <select id="pn-aud" value={audience} onChange={(e) => setAudience(e.target.value as Audience)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
               {(Object.keys(AUDIENCE_LABEL) as Audience[]).map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
             </select>
           </div>
         )}
         {audience === 'class' && (
           <div>
-            <label htmlFor="pn-class" className="mb-1 block font-semibold">Class</label>
-            <select id="pn-class" required value={classId} onChange={(e) => setClassId(e.target.value)} className="min-h-12 w-full rounded-control border border-ink-500 bg-white px-3">
+            <label htmlFor="pn-class" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Class</label>
+            <select id="pn-class" required value={classId} onChange={(e) => setClassId(e.target.value)} className="min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm">
               <option value="" disabled>Choose a class</option>
               {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
@@ -87,8 +87,8 @@ function PostNotice({ onPosted }: { onPosted: () => void }) {
         )}
         <TextField label="Title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
         <div>
-          <label htmlFor="pn-body" className="mb-1 block font-semibold">Notice</label>
-          <textarea id="pn-body" required rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3" />
+          <label htmlFor="pn-body" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Notice</label>
+          <textarea id="pn-body" required rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
         </div>
         {error && <Alert tone="error" title="Not posted">{error}</Alert>}
         <div className="flex gap-2">

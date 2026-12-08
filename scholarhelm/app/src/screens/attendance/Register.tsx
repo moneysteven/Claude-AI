@@ -147,19 +147,20 @@ export function TakeRegister() {
             {pupils.map((p) => {
               const m = marks[p.id] ?? 'present';
               return (
-                <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <span className="min-w-0 flex-1 font-semibold">{displayName(p)}</span>
+                <li key={p.id} className="flex flex-wrap items-center gap-2 py-3 sm:flex-nowrap sm:gap-3">
+                  {/* The full name on its own line on a phone, beside the choices on a wider screen. */}
+                  <span className="min-w-0 basis-full font-semibold sm:flex-1 sm:basis-auto">{displayName(p)}</span>
                   {m === 'excused' ? (
                     <Badge kind="excused">Excused</Badge>
                   ) : (
-                    <div role="radiogroup" aria-label={`Mark for ${displayName(p)}`} className="flex gap-1">
+                    <div role="radiogroup" aria-label={`Mark for ${displayName(p)}`} className="grid w-full grid-cols-3 gap-1 rounded-control bg-fill p-1 sm:w-auto">
                       {choices.map((c) => (
                         <button key={c} type="button" role="radio" aria-checked={m === c}
                           onClick={() => setMarks({ ...marks, [p.id]: c })}
-                          className={`min-h-12 min-w-20 rounded-control border px-3 font-semibold ${
+                          className={`min-h-11 min-w-20 rounded-chip border px-3 font-semibold ${
                             m === c
                               ? c === 'present' ? 'border-helm bg-helm text-white' : c === 'absent' ? 'border-danger bg-danger text-white' : 'border-warn bg-warn text-white'
-                              : 'border-line bg-white text-ink'
+                              : 'border-transparent bg-transparent text-ink'
                           }`}>
                           {MARK_LABEL[c]}
                         </button>
@@ -172,7 +173,7 @@ export function TakeRegister() {
           </ul>
         </Card>
       )}
-      <div className="sticky bottom-20 z-20 mt-4 space-y-3 rounded-card border border-line bg-white p-4 shadow-dialog lg:bottom-4">
+      <div className="sh-card sticky bottom-24 z-20 mt-4 space-y-3 rounded-sheet border border-transparent bg-white p-4 shadow-dialog lg:bottom-4">
         <p aria-live="polite">
           <strong>{counts.present}</strong> present · <strong>{counts.absent}</strong> absent · <strong>{counts.late}</strong> late
           {counts.excused ? <> · <strong>{counts.excused}</strong> excused</> : null}

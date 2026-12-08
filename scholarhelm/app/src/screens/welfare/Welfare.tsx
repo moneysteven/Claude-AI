@@ -36,12 +36,12 @@ export function localNow(d: Date = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-const inputClass = 'min-h-12 w-full rounded-control border border-ink-500 bg-white px-3';
+const inputClass = 'min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
 
 function PupilSelect({ id, pupils, value, onChange }: { id: string; pupils: Pupil[]; value: string; onChange: (v: string) => void }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block font-semibold">Pupil</label>
+      <label htmlFor={id} className="mb-1 block px-1 text-caption font-semibold text-ink-600">Pupil</label>
       <select id={id} required value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
         <option value="" disabled>Choose a pupil</option>
         {pupils.map((p) => <option key={p.student_id} value={p.student_id}>{p.name} ({p.class})</option>)}
@@ -85,9 +85,10 @@ function ReportIncident({ pupils, onDone }: { pupils: Pupil[]; onDone: () => voi
     <Card title="Report an incident">
       <form className="space-y-4" onSubmit={save}>
         <PupilSelect id="inc-pupil" pupils={pupils} value={student} onChange={setStudent} />
-        <TextField label="When it happened" type="datetime-local" required value={when} max={localNow()} onChange={(e) => setWhen(e.target.value)} />
+        <TextField label="When it happened" type="datetime-local" required value={when} max={localNow()} onChange={(e) => setWhen(e.target.value)}
+          help={/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(when) ? `${formatDay(when.slice(0, 10))}, ${formatTime(when.slice(11, 16))}` : undefined} />
         <div className="space-y-1">
-          <label htmlFor="inc-cat" className="block font-semibold">Type</label>
+          <label htmlFor="inc-cat" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Type</label>
           {types && types.length === 0 ? (
             <>
               <input id="inc-cat" required minLength={2} maxLength={40} value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass} />
@@ -100,15 +101,15 @@ function ReportIncident({ pupils, onDone }: { pupils: Pupil[]; onDone: () => voi
           )}
         </div>
         <div className="space-y-1">
-          <label htmlFor="inc-desc" className="block font-semibold">What happened</label>
+          <label htmlFor="inc-desc" className="mb-1 block px-1 text-caption font-semibold text-ink-600">What happened</label>
           <textarea id="inc-desc" required rows={4} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded-control border border-ink-500 bg-white p-3" />
+            className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
           <p className="text-caption text-ink-600">Facts only. Parents never see this text; the school writes a separate summary if it shares one.</p>
         </div>
         <div className="space-y-1">
-          <label htmlFor="inc-act" className="block font-semibold">What you did (optional)</label>
+          <label htmlFor="inc-act" className="mb-1 block px-1 text-caption font-semibold text-ink-600">What you did (optional)</label>
           <textarea id="inc-act" rows={2} maxLength={1000} value={action} onChange={(e) => setAction(e.target.value)}
-            className="w-full rounded-control border border-ink-500 bg-white p-3" />
+            className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
         </div>
         {error && <Alert tone="error" title="Not sent">{error}</Alert>}
         {saved && <Alert tone="success" title="Incident reported">The school office will review it.</Alert>}
@@ -175,9 +176,9 @@ function CounsellorNotes() {
               </ul>
             )}
             <form className="space-y-2" onSubmit={add}>
-              <label htmlFor="cn-text" className="block font-semibold">Add a note</label>
+              <label htmlFor="cn-text" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Add a note</label>
               <textarea id="cn-text" required rows={4} maxLength={10000} value={text} onChange={(e) => setText(e.target.value)}
-                className="w-full rounded-control border border-ink-500 bg-white p-3" />
+                className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
               <Button type="submit" busy={busy} disabled={!text.trim()}>Save note</Button>
             </form>
           </>

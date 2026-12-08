@@ -6,8 +6,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { Receipt, Search, Wallet } from 'lucide-react';
 import {
-  Alert, Badge, Button, Card, Dialog, EmptyState, ListRow, Loadable, PageHeader, Stat, TextField,
-} from '../../design';
+  Alert, Badge, Button, Card, Dialog, EmptyState, ListRow, Loadable, PageHeader, Stat, TextField, DateField } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatMoney, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -46,7 +45,7 @@ export function useFeesOffice(): boolean {
   return Boolean(active && (active.role === 'school_admin' || active.capabilities.includes('fees_clerk')));
 }
 
-const inputClass = 'min-h-12 w-full rounded-control border border-ink-500 bg-white px-3';
+const inputClass = 'min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
 
 function StatementView({ s, canVoid, onChanged }: { s: Statement; canVoid: boolean; onChanged: () => void }) {
   return (
@@ -150,14 +149,14 @@ function RecordPayment({ studentId, onDone }: { studentId: string; onDone: () =>
         <TextField label="Amount (J$)" inputMode="decimal" required value={amount} pattern="[0-9]+(\.[0-9]{1,2})?"
           onChange={(e) => setAmount(e.target.value)} help="Numbers only, for example 3000" />
         <div className="space-y-1">
-          <label htmlFor="pay-method" className="block font-semibold">How it was paid</label>
+          <label htmlFor="pay-method" className="mb-1 block px-1 text-caption font-semibold text-ink-600">How it was paid</label>
           <select id="pay-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)} className={inputClass}>
             {(['cash', 'bank_transfer', 'cheque', 'card_in_person'] as PaymentMethod[]).map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
           </select>
         </div>
         <TextField label="Receipt number" required value={receipt} maxLength={30} onChange={(e) => setReceipt(e.target.value)}
           help="From the school's receipt book. Letters, numbers and dashes." />
-        <TextField label="Day it was paid" type="date" required value={day} max={todayJm()} onChange={(e) => setDay(e.target.value)} />
+        <DateField label="Day it was paid" required value={day} max={todayJm()} onChange={(e) => setDay(e.target.value)} />
         {error && <Alert tone="error" title="Not recorded">{error}</Alert>}
         {saved && <Alert tone="success" title="Payment recorded">{saved}</Alert>}
         <Button type="submit" busy={busy} icon={Receipt}>Record payment</Button>
@@ -208,13 +207,13 @@ function NewFeeItem({ onDone }: { onDone: () => void }) {
       <TextField label="Name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} help="For example: Auxiliary fee" />
       <TextField label="Amount (J$)" inputMode="decimal" required value={amount} pattern="[0-9]+(\.[0-9]{1,2})?" onChange={(e) => setAmount(e.target.value)} />
       <div className="space-y-1">
-        <label htmlFor="fee-grade" className="block font-semibold">Who pays it</label>
+        <label htmlFor="fee-grade" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Who pays it</label>
         <select id="fee-grade" value={grade} onChange={(e) => setGrade(e.target.value)} className={inputClass}>
           <option value="">Every student</option>
           {Array.from({ length: 13 }, (_, i) => i + 1).map((g) => <option key={g} value={g}>Grade {g} only</option>)}
         </select>
       </div>
-      <TextField label="Due date (optional)" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+      <DateField label="Due date (optional)" value={due} onChange={(e) => setDue(e.target.value)} />
       <Alert tone="info" title="Charged straight away">Every enrolled student in the group is charged as soon as you save.</Alert>
       {error && <Alert tone="error" title="Not saved">{error}</Alert>}
       <div className="flex gap-2">
