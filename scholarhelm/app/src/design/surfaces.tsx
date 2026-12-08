@@ -58,8 +58,8 @@ const badgeStyle: Record<BadgeKind, { cls: string; icon: LucideIcon | null }> = 
   late: { cls: 'bg-warn-50 text-warn', icon: Clock },
   warning: { cls: 'bg-warn-50 text-warn', icon: TriangleAlert },
   pending: { cls: 'bg-gold-50 text-gold-ink', icon: Clock },
-  excused: { cls: 'bg-fill text-ink-600', icon: Info },
-  neutral: { cls: 'bg-fill text-ink-600', icon: null },
+  excused: { cls: 'bg-fill text-ink', icon: Info },
+  neutral: { cls: 'bg-fill text-ink', icon: null },
 };
 
 /** A status is always an icon and a word, never colour alone. */
