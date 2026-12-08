@@ -59,6 +59,7 @@ function RouteCard({ route, onChange }: { route: DriverRoute; onChange: () => vo
           {route.first_stop ? `First stop: ${route.first_stop.name}${route.first_stop.planned_time ? `, ${formatTime(route.first_stop.planned_time)}` : ''}` : 'No stops set'}
         </p>
         <p className="text-ink-600">{route.stops} stops · {route.riders} children</p>
+        {running && <p className="flex items-center gap-2 font-semibold text-good"><span aria-hidden="true" className="size-2 rounded-full bg-dot-green" />Route running{trip?.started_at ? ` since ${formatTime(trip.started_at)}` : ''}</p>}
         {trip?.open_sos && <Alert tone="error" title="SOS sent">The school has been alerted. Stay with the children.</Alert>}
         {error && <Alert tone="error" title="That did not work">{error}</Alert>}
         {!trip || trip.status === 'scheduled' ? (
@@ -77,7 +78,10 @@ function RouteCard({ route, onChange }: { route: DriverRoute; onChange: () => vo
           </Alert>
         )}
         {running && (
-          <Button size="driver" variant="danger" full icon={Siren} onClick={() => setConfirmSos(true)}>SOS</Button>
+          <section aria-labelledby={`sos-${route.id}`} className="mt-2 border-t border-line pt-4">
+            <h3 id={`sos-${route.id}`} className="mb-2 px-1 text-caption font-semibold text-ink-600">Emergency only</h3>
+            <Button size="driver" variant="danger" full icon={Siren} onClick={() => setConfirmSos(true)}>SOS</Button>
+          </section>
         )}
       </div>
       <Dialog open={confirmSos} title="Send SOS?" onClose={() => setConfirmSos(false)}

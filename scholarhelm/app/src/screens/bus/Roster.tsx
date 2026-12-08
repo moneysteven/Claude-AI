@@ -2,10 +2,10 @@
 // buttons. Works with no signal (taps wait in the outbox).
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router';
-import { Clock, CloudOff, MapPin, Phone, UserCheck, UserMinus, UserX, Users } from 'lucide-react';
+import { CircleCheck, Clock, CloudOff, MapPin, Phone, Route as RouteIcon, UserCheck, UserMinus, UserX, Users } from 'lucide-react';
 import { Alert, Button, ButtonLink, Card, Dialog, EmptyState, ErrorState, PageHeader, Skeleton, Toggle } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
-import { formatTime, todayJm } from '../../lib/format';
+import { formatDay, formatTime, todayJm } from '../../lib/format';
 import { flushOutbox, readOutbox, send, subscribeOutbox, type OutboxItem } from '../../lib/outbox';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
@@ -157,7 +157,7 @@ export function TripRoster() {
 
   return (
     <>
-      <PageHeader title="Roster" subtitle={`${onBus} on the bus now · ${todayJm()}`} />
+      <PageHeader title="Roster" subtitle={`${onBus} on the bus now · ${formatDay(todayJm())}`} />
       <div className="space-y-4">
         {waiting.length > 0 && (
           <Alert tone="warning" title={`${waiting.length} waiting to send`}>
@@ -168,8 +168,8 @@ export function TripRoster() {
         {actionError && <Alert tone="error" title="Not saved">{actionError}</Alert>}
         {delayDone && <Alert tone="info" title="Delay">{delayDone}</Alert>}
         <div className="grid grid-cols-2 gap-3">
-          <Button size="driver" variant="secondary" icon={Clock} onClick={() => setDelayOpen(true)}>Running late</Button>
-          <ButtonLink to="/today" size="driver" variant="secondary">Route</ButtonLink>
+          <Button size="driver" variant="secondary" icon={Clock} className="gap-1.5! px-2! whitespace-nowrap" onClick={() => setDelayOpen(true)}>Running late</Button>
+          <ButtonLink to="/today" size="driver" variant="secondary" icon={RouteIcon} className="px-3!">Route</ButtonLink>
         </div>
         <Toggle label="Share bus location with parents" help="Every 20 seconds, only while this screen is open and the route is running. Parents see only their own child’s bus." checked={share} onChange={setShare} />
         {stops.map((s) => {
@@ -178,15 +178,16 @@ export function TripRoster() {
             <Card key={s.id} as="article" title={<span className="flex items-center gap-2"><MapPin aria-hidden="true" className="size-6 text-helm" />{s.seq}. {s.name}</span>}
               action={s.planned_time ? <span className="text-caption text-ink-600">{formatTime(s.planned_time)}</span> : undefined}>
               <div className="space-y-4">
-                {visited.has(s.id) ? <p className="font-semibold text-helm">Stop reached</p> : (
+                {visited.has(s.id) ? <p className="flex min-h-12 items-center gap-2 font-semibold text-good"><CircleCheck aria-hidden="true" className="size-5" />Stop reached</p> : (
                   <Button variant="secondary" full onClick={() => reached(s)}>Reached this stop</Button>
                 )}
                 {kids.length === 0 && <p className="text-ink-600">No children at this stop.</p>}
                 {kids.map((r) => (
-                  <div key={r.student_id} className="rounded-control border border-line p-3">
+                  <div key={r.student_id} className="border-t border-line pt-4">
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <p className="text-lead font-bold">{r.first_name}</p>
-                      <p className={`font-semibold ${r.last_event === 'boarded' ? 'text-helm' : 'text-ink-600'}`}>
+                      <p className={`flex items-center gap-2 text-caption font-semibold ${r.last_event === 'boarded' ? 'text-good' : 'text-ink-600'}`}>
+                        <span aria-hidden="true" className={`size-2 rounded-full ${r.last_event === 'boarded' ? 'bg-dot-green' : r.last_event ? 'bg-dot-orange' : 'bg-ink-500'}`} />
                         {r.last_event ? EVENT_TEXT[r.last_event] : 'Not checked yet'}
                       </p>
                     </div>
@@ -199,7 +200,7 @@ export function TripRoster() {
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                       <Button variant="ghost" icon={UserX} aria-label={`${r.first_name} was not at the stop`} onClick={() => tap(r, 'not_at_stop')}>Not at stop</Button>
                       {r.emergency_phone && (
-                        <a href={`tel:${r.emergency_phone}`} className="inline-flex min-h-12 items-center gap-2 font-semibold">
+                        <a href={`tel:${r.emergency_phone}`} className="inline-flex min-h-12 items-center gap-2 font-semibold text-helm no-underline">
                           <Phone aria-hidden="true" className="size-5" /> Emergency contact
                         </a>
                       )}

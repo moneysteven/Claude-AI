@@ -48,7 +48,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       aria-busy={busy || undefined}
       {...rest}
     >
-      {Icon && <Icon aria-hidden="true" className={size === 'driver' ? 'size-6' : 'size-5'} />}
+      {Icon && <Icon aria-hidden="true" className={`shrink-0 ${size === 'driver' ? 'size-6' : 'size-5'}`} />}
       <span>{children}</span>
       {busy && (
         <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 overflow-hidden bg-white/40">
@@ -63,7 +63,7 @@ export function ButtonLink({ variant = 'primary', size = 'normal', full, icon: I
   LinkProps & { variant?: Variant; size?: Size; full?: boolean; icon?: LucideIcon }) {
   return (
     <Link className={`${buttonClass(variant, size, full)} no-underline hover:no-underline ${className}`} {...rest}>
-      {Icon && <Icon aria-hidden="true" className={size === 'driver' ? 'size-6' : 'size-5'} />}
+      {Icon && <Icon aria-hidden="true" className={`shrink-0 ${size === 'driver' ? 'size-6' : 'size-5'}`} />}
       <span>{children}</span>
     </Link>
   );

@@ -86,5 +86,19 @@ for (const r of ROLES) {
       await page.locator('[data-shell] #page-title').waitFor({ timeout: 15_000 }).catch(() => undefined);
       await save(page, dir, `${prefix}detail`);
     }
+    if (r.role === 'driver') {
+      // The running route: start it, then the roster and the SOS check.
+      await page.goto('/today');
+      await page.getByRole('button', { name: 'Start route' }).first().click();
+      await page.getByRole('link', { name: /check children on and off/i }).first().waitFor({ timeout: 15_000 });
+      await save(page, dir, '/today-running');
+      await page.getByRole('button', { name: /sos/i }).first().click();
+      await page.getByRole('dialog').waitFor();
+      await save(page, dir, '/today-sos');
+      await page.keyboard.press('Escape');
+      await page.getByRole('link', { name: /check children on and off/i }).first().click();
+      await page.locator('[data-shell] #page-title').waitFor({ timeout: 15_000 });
+      await save(page, dir, '/roster-running');
+    }
   });
 }
