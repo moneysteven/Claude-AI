@@ -3866,8 +3866,8 @@ html.hc:not([data-theme="dark"]) { --label2: #3a3a40; }
 .dv-emergency-label { font-size: 13px; font-weight: 600; color: var(--red-ink); text-transform: uppercase; letter-spacing: .04em; }
 .dv-actions .btn .icon, .delay-card b .icon, .offline-card b .icon { width: 20px; height: 20px; vertical-align: -4px; margin-right: 4px; }
 .sos-grid .btn .icon { width: 20px; height: 20px; }
-/* 2h Wellbeing faces and other icons that replaced emoji. */
-.well-face { display: inline-grid; justify-items: center; gap: 2px; color: var(--tint); } .well-face .icon { width: 24px; height: 24px; } .well-face small { font-size: 12px; color: var(--label2); font-weight: 500; }
+/* Wellbeing faces: the device's own emoji with the word under each. */
+.well-face { display: inline-grid; justify-items: center; gap: 2px; } .well-face .emo { font-size: 24px; line-height: 1; } .well-face small { font-size: 12px; color: var(--label2); font-weight: 500; }
 .lf-emoji .icon { width: 24px; height: 24px; color: var(--label2); }
 .streak-card b .icon, .pause-card b .icon, .card.pad > b > .icon, .ts-good .icon { width: 20px; height: 20px; vertical-align: -4px; margin-right: 4px; }
 /* 3 Grades: one quiet line colour with an up or down arrow and number. */
@@ -4824,7 +4824,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
     notifyStudents(everyone().filter((s) => s.busId === b.id), `${b.number} arrived at school`, `${sch.name} · ${fmtTime(new Date())}`, "arrived");
     logTrip(b, `Arrived at ${sch.short || sch.name}`); audit(`${b.number} arrived at ${sch.short || sch.name}`);
     const mine = (S.role === "parent" && myKids().some((k) => k.busId === b.id)) || (S.role === "student" && findStudent(S.me) && findStudent(S.me).busId === b.id);
-    if (mine) banner({ app: "ScholarHelm JA", title: `${b.number} made it to school`, body: `Arrived safely at ${sch.name} at ${fmtTime(new Date())}.` });
+    if (mine) banner({ app: "ScholarHelm JA", title: `✅ ${b.number} made it to school`, body: `Arrived safely at ${sch.name} at ${fmtTime(new Date())}.` });
   }
   function endTrip() {
     const t = S.trip;
@@ -5499,7 +5499,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
                 <div class="card pad trip-state" id="dv-trip"></div>
                 ${S.role === "driver" ? `<div class="map dv-map" id="dv-map"></div>` : ""}
                 <div class="duo"><div><span class="cap">On board</span><span class="val" id="dv-onboard">0</span></div><div><span class="cap">Next stop</span><span class="val text" id="dv-next">–</span></div></div>
-                <div class="dv-actions"><button class="btn tinted small" data-dv="delay">${I.warn}Report Delay</button><button class="btn gray small" data-dv="handover">Hand Over Route</button></div>
+                <div class="dv-actions"><button class="btn tinted small" data-dv="delay">⚠️ Report Delay</button><button class="btn gray small" data-dv="handover">Hand Over Route</button></div>
                 <div id="dv-status"></div>
                 <div class="dv-emergency"><span class="dv-emergency-label">Emergency only</span><button class="btn sos big" data-dv="sos">${I.bell}Emergency</button></div>
                 <div class="group-head"><span class="group-title">Route &amp; Passengers</span></div>
@@ -5690,7 +5690,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
         <span class="kid-rows"><span><i class="dot ${ac}"></i>Attendance: ${esc(al)}</span>${k.busId ? `<span><i class="dot ${bc}"></i>${esc(bl)}</span>` : ""}${nc ? `<span><i class="dot"></i>${esc(nc)}</span>` : ""}</span></button>`; };
     const tiles = S.role === "student"
       ? [tile(I.bus, "Bus", `data-go="bus"`), tile(I.clock, "Timetable", `data-go="timetable" data-ttmode="day"`), tile(I.clock, "Calendar", `data-go="timetable" data-ttmode="cal"`), tile(I.sba, "Grades", `data-go="mygrades"`),
-         tile(I.doc, "Homework", `data-tool="homework"`), tile(I.bubble || I.texts, "Study Assistant", `data-tool="tutor"`), tile(I.doc, "Past Papers", `data-tool="papers"`), tile(I.cap || I.idcard, "Careers", `data-tool="careers"`), tile(I.puzzle, "Brain Break", `data-tool="games"`),
+         tile(I.doc, "Homework", `data-tool="homework"`), tile(I.bubble || I.texts, "Study Assistant", `data-tool="tutor"`), tile(I.doc, "Past Papers", `data-tool="papers"`), tile(I.cap || I.idcard, "Careers", `data-tool="careers"`), tile('<span style="font-size:22px;line-height:1">🧩</span>', "Brain Break", `data-tool="games"`),
          tile(I.idcard, "ID card", `data-go="students"`), tile(I.texts, "Messages", `data-go="school" data-scroll="#sec-msg"`), tile(I.bell, "Updates", `data-open-notes="1"`, unreadNotes().length || "")]
       : [tile(I.bus, "Bus", `data-go="bus"`), tile(I.clock, "Calendar", `data-go="timetable" data-ttmode="cal"`), tile(I.sba, "Grades", `data-go="grades"`), tile(I.doc, "Homework", `data-tool="homework"`),
          tile(I.doc, "Documents", `data-go="school" data-scroll="#sec-docs"`, docsFor(kids).filter((d) => docStatus(d)[1] === "todo").length || ""), tile(I.texts, "Messages", `data-go="school" data-scroll="#sec-msg"`), tile(I.people, "Children", `data-go="child"`), tile(I.bell, "Updates", `data-open-notes="1"`, unreadNotes().length || "")];
@@ -5698,7 +5698,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
       ${searchBar()}${todayStrip()}
       ${att.length ? `<section class="home-group">${homeSec("Needs you")}<div class="card list attn">${att.map(([t, c, a]) => `<button class="row tap" ${a}><span class="lbl"><i class="dot ${c}"></i><span class="title">${esc(t)}</span></span>${I.chev}</button>`).join("")}</div></section>` : ""}
       ${stu && S.well && S.well.open && !S.well.done[stu.id] ? `<section class="home-group">${homeSec("How are you this week?", "Anonymous")}<div class="card pad well-card"><span class="sub">Tap the one that fits. Nobody sees your name.</span>
-        ${[[5, "Great"], [4, "Good"], [3, "Okay"], [2, "Not good"], [1, "Bad"]].map(([m, w]) => `<div class="well-row"><b class="well-face" aria-label="${m} of 5, ${w}">${I.face(m)}<small>${w}</small></b><button class="btn gray small" data-well-ans="${m}|0|0">I'm OK</button><button class="btn gray small" data-well-ans="${m}|0|1">Stressed</button><button class="btn gray small" data-well-ans="${m}|1|0">Someone's bullying me</button></div>`).join("")}</div></section>` : ""}
+        ${[["😄", 5, "Great"], ["🙂", 4, "Good"], ["😐", 3, "Okay"], ["🙁", 2, "Not good"], ["😢", 1, "Bad"]].map(([e, m, w]) => `<div class="well-row"><b class="well-face" aria-label="${m} of 5, ${w}"><span class="emo" aria-hidden="true">${e}</span><small>${w}</small></b><button class="btn gray small" data-well-ans="${m}|0|0">I'm OK</button><button class="btn gray small" data-well-ans="${m}|0|1">Stressed</button><button class="btn gray small" data-well-ans="${m}|1|0">Someone's bullying me</button></div>`).join("")}</div></section>` : ""}
       ${stu ? studentDash(stu) : ""}
       <section class="home-group">${homeSec(S.role === "student" ? "Your day" : kids.length > 1 ? "Your children's day" : `${esc(kids[0] ? first(kids[0].name) : "Your child")}'s day`)}
       ${stu && stu.busId ? `<button class="card pad home-bus" data-go="bus"><span class="pickup-ico">${I.bus}</span><span class="leave-plan" style="flex:1">${leavePlan(bus(stu.busId), stopOfStudent(stu, bus(stu.busId)), S.walk[stu.id] ?? 5)}</span>${I.chev}</button>` : ""}
@@ -5791,7 +5791,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
   function pubStatus(b) {
     const t = S.trip && S.trip.busId === b.id ? S.trip : null;
     if (!t) return `<b>Not running right now</b><span>It usually leaves the first stop about ${stopTime(b, b.stops[0])} am.</span>`;
-    if (t.offline) return `<b>${I.signal}Temporarily offline</b><span>Last seen ${fmtTime(new Date(t.offAt))}. It updates when the bus has signal again.</span>`;
+    if (t.offline) return `<b>📡 Temporarily offline</b><span>Last seen ${fmtTime(new Date(t.offAt))}. It updates when the bus has signal again.</span>`;
     if (t.arrived) return `<b>Arrived</b><span>${t.direction === "morning" ? "At school." : "End of the route."}</span>`;
     return `<b><span class="live on"></span>On the road · ${t.direction === "morning" ? "morning" : "afternoon"} run</b><span>Updated just now.</span>`;
   }
@@ -5838,10 +5838,10 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
     const t = S.trip, loc = busLoc();
     if (t && t.direction === "morning" && loc) {
       const passed = t.p > idxOf(t, stop) + 1, me = findStudent(S.me), on = me && S.boarding[me.id] && S.boarding[me.id].type === "on";
-      if (on) return `<b class="lp ok">You're on the bus</b><span>About ${etaMin(dist(loc, { lat: b.route[b.route.length - 1][0], lng: b.route[b.route.length - 1][1] }))} min to school.</span>`;
+      if (on) return `<b class="lp ok">You're on the bus 👍</b><span>About ${etaMin(dist(loc, { lat: b.route[b.route.length - 1][0], lng: b.route[b.route.length - 1][1] }))} min to school.</span>`;
       if (passed) return `<b class="lp late">The bus has passed your stop</b><span>Call the driver or your parent.</span>`;
       const eta = etaMin(dist(loc, stop)), go = eta - walk - 2;
-      return go <= 0 ? `<b class="lp now">Leave home now</b><span>The bus is about ${eta} min from ${esc(pn(stop))} and you need ${walk} min to walk.</span>`
+      return go <= 0 ? `<b class="lp now">Leave home now 🏃</b><span>The bus is about ${eta} min from ${esc(pn(stop))} and you need ${walk} min to walk.</span>`
         : `<b class="lp">Leave home in ${go} min</b><span>No need to go out yet: the bus is ${eta} min away. You'll be at the stop about 2 min before it.</span>`;
     }
     const due = stopTime(b, stop), [h, m] = due.split(":").map(Number), out = h * 60 + m - walk - 3;
@@ -5849,7 +5849,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
   }
   // Delays the driver reported in the last two hours.
   const activeDelay = (b) => S.delays.find((d) => d.busId === b.id && !d.cleared && Date.now() - d.at < 2 * 3600e3);
-  const delayHtml = (d) => `<b>${I.warn}${esc(bus(d.busId).number)} is running about ${d.mins} min late</b><span>${esc(d.reason)}${d.note ? ": " + esc(d.note) : ""} · reported ${fmtTime(new Date(d.at))} by ${esc(d.driver)}</span>`;
+  const delayHtml = (d) => `<b>⚠️ ${esc(bus(d.busId).number)} is running about ${d.mins} min late</b><span>${esc(d.reason)}${d.note ? ": " + esc(d.note) : ""} · reported ${fmtTime(new Date(d.at))} by ${esc(d.driver)}</span>`;
   function mountBus() {
     if (S.role !== "driver" && !$("#pv-map") && !$("#pub-map")) { if (S.map) { S.map.destroy(); S.map = null; } return; } // nothing to draw (a school without buses)
     if ($("#pub-map")) {
@@ -5917,7 +5917,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
     el.innerHTML = t
       ? `<div class="trip-title"><span class="live on"></span>${t.direction === "morning" ? "Morning Run" : "Afternoon Run"}</div>
          <div class="sub" style="font-size:14px">${t.arrived ? "Reached the end of the route. Tap End Trip." : "Sharing location. Parents can see the bus."}</div>
-         ${t.offline ? `<div class="offline-card"><b>${I.signal}No signal</b><span>Still recording the route on this phone (${Math.max(1, Math.round((t.p - t.offP) * 1.2))} positions saved). They upload as soon as you have signal. Parents see the last known spot.</span></div>` : ""}
+         ${t.offline ? `<div class="offline-card"><b>📡 No signal</b><span>Still recording the route on this phone (${Math.max(1, Math.round((t.p - t.offP) * 1.2))} positions saved). They upload as soon as you have signal. Parents see the last known spot.</span></div>` : ""}
          ${t.test ? `<div class="hint">Test run: nobody is texted. It checks the route, stops and GPS before the first real run.</div>` : ""}
          <button class="btn gray small" data-signal="${t.offline ? "on" : "off"}" style="justify-self:start">${t.offline ? "Demo: Signal Comes Back" : "Demo: Lose Signal"}</button>
          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="sub" style="font-size:13px">Demo speed</span>${seg("speed", "", [["1", "1×"], ["2", "2×"], ["4", "4×"]], String(S.speed))}</div>
@@ -5948,9 +5948,9 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
         ${who.length ? `<div class="dv-kids">${who.map((r) => { const bs = S.boarding[r.id], ns = S.noShow[r.id];
           return `<div class="dv-kid ${bs ? (bs.type === "on" ? "on" : "off") : ns ? "x" : ""}"><span>${esc(r.name)}</span>${bs ? `<em>${bs.type === "on" ? "On board " + fmtTime(bs.at) : "Dropped " + fmtTime(bs.at)}</em>` : ns ? "<em>Not at stop</em>"
             : t && t.direction === "morning" ? `<button class="mini-btn" data-board="${r.id}">Boarded</button><button class="mini-btn x" data-noshow="${r.id}">Not Here</button>` : "<em>Expected</em>"}</div>`; }).join("")}</div>` : ""}</div>`;
-    }).join("") + (t && t.direction === "morning" ? `<div class="dv-stop ${t.arrived ? "done" : ""}"><div class="dv-stop-head"><span class="dv-n">${t.arrived ? "✓" : I.office}</span><span class="main"><b>${esc(schoolById(b.schoolId).short || "School")}</b><span>${t.arrived ? "Arrived" : "Last stop"}</span></span></div></div>` : "");
+    }).join("") + (t && t.direction === "morning" ? `<div class="dv-stop ${t.arrived ? "done" : ""}"><div class="dv-stop-head"><span class="dv-n">${t.arrived ? "✓" : "🏫"}</span><span class="main"><b>${esc(schoolById(b.schoolId).short || "School")}</b><span>${t.arrived ? "Arrived" : "Last stop"}</span></span></div></div>` : "");
     const stEl = $("#dv-status"), dl = activeDelay(b), log = S.tripLog.filter((x) => x.busId === b.id).slice(-6);
-    if (stEl) stEl.innerHTML = `${dl ? `<div class="delay-card"><b>${I.warn}Delay reported: about ${dl.mins} min</b><span>${esc(dl.reason)} · parents told at ${fmtTime(new Date(dl.at))}</span><button class="btn gray small" data-dv="clear" style="justify-self:start;margin-top:4px">Back on Schedule</button></div>` : ""}
+    if (stEl) stEl.innerHTML = `${dl ? `<div class="delay-card"><b>⚠️ Delay reported: about ${dl.mins} min</b><span>${esc(dl.reason)} · parents told at ${fmtTime(new Date(dl.at))}</span><button class="btn gray small" data-dv="clear" style="justify-self:start;margin-top:4px">Back on Schedule</button></div>` : ""}
       ${log.length ? `<div class="card list dv-log">${log.slice().reverse().map((x) => `<div class="row" style="flex-wrap:nowrap;min-height:38px"><span class="plan-time">${fmtTime(new Date(x.at))}</span><span class="main"><span class="title" style="font-size:14px">${esc(x.text)}</span></span></div>`).join("")}</div>` : ""}`;
   }
   // Bottom sheets for the driver: delay, emergency, handover.
@@ -5979,7 +5979,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
     }
     if (kind === "sos") {
       return sheet(`<b style="color:var(--red-ink)">Emergency</b><span class="sub">Alerts the transport office at ${esc(schoolById(b.schoolId).short || "school")} straight away with the bus's location.</span>
-        <div class="sos-grid">${[["breakdown", I.wrench + "Breakdown"], ["accident", I.crash + "Accident"], ["medical", I.medical + "Medical emergency"], ["safety", I.siren + "Safety threat"], ["other", I.warn + "Other"]].map(([k, l]) => `<button class="btn gray" data-sos="${k}">${l}</button>`).join("")}</div>`);
+        <div class="sos-grid">${[["breakdown", "🔧 Breakdown"], ["accident", "💥 Accident"], ["medical", "🩺 Medical emergency"], ["safety", "🚨 Safety threat"], ["other", "Other"]].map(([k, l]) => `<button class="btn gray" data-sos="${k}">${l}</button>`).join("")}</div>`);
     }
     if (kind === "handover") {
       const list = [...S.relief.filter((r) => r.schoolId === b.schoolId).map((r) => ({ name: r.name, phone: r.phone, tag: "Relief driver" })),
@@ -6051,7 +6051,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
       if (leave) $("#pv-leave-text").textContent = `${b.number} is about ${etaMin(d)} min from ${pn(stop)}.`;
     }
     if (t && t.offline) meta = `Temporarily offline · last seen ${fmtTime(new Date(t.offAt))}. It will update when the bus has signal again.`;
-    const off = $("#pv-offline"); if (off) { off.hidden = !(t && t.offline); if (t && t.offline) off.innerHTML = `<b>${I.signal}${esc(b.number)} is temporarily offline</b><span>The driver's phone has no signal. Showing where the bus was at ${fmtTime(new Date(t.offAt))}. Its route is being saved and will appear as soon as it reconnects.</span>`; }
+    const off = $("#pv-offline"); if (off) { off.hidden = !(t && t.offline); if (t && t.offline) off.innerHTML = `<b>📡 ${esc(b.number)} is temporarily offline</b><span>The driver's phone has no signal. Showing where the bus was at ${fmtTime(new Date(t.offAt))}. Its route is being saved and will appear as soon as it reconnects.</span>`; }
     $("#pv-n").textContent = n; $("#pv-u").textContent = u;
     const lv = $("#stu-leave"); if (lv && S.role === "student") { const me = findStudent(S.me); if (me && me.busId === b.id) { const html = leavePlan(b, stopOfStudent(me, b), S.walk[me.id] ?? 5); if (lv.innerHTML !== html) lv.innerHTML = html; } }
     const se = $("#stu-eta"); if (se) { se.innerHTML = `<b>${esc(n)}</b><span>${esc(u || " ")}</span>`; const nt = $("#stu-eta-note"); if (nt) nt.textContent = t ? (h || "") : "The bus isn't running yet. You'll get an alert when it's close."; }
@@ -6393,7 +6393,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
     const p = parentOf(st); if (p) send(p, `${SCHOOL}: ${first(st.name)} has signed up for ScholarHelm JA on their phone. If this wasn't them, please call the school.`, "Message");
     audit(`${st.name} signed up with their student ID`);
     S.stu.signedIn = st.id; S.tab = "home"; stuGo("profile", st.id);
-    banner({ app: "ScholarHelm JA", title: `Welcome, ${first(st.name)}`, body: "You're signed up. Your timetable, homework, grades and bus are ready." });
+    banner({ app: "ScholarHelm JA", title: `Welcome, ${first(st.name)} 🎉`, body: "You're signed up. Your timetable, homework, grades and bus are ready." });
   }
   function stuList() {
     const q = S.stu.q.trim().toLowerCase(), qn = normNo(q);
@@ -6655,7 +6655,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
     return ["high", "primary", "all-age", "early", "unknown"].filter((t) => list.some((x) => x.type === t)).map((t) => `
       <div class="list-caption">${TYPE_LABEL[t].replace("school", "schools")} · ${list.filter((x) => x.type === t).length}</div>
       <div class="card list pick">${list.filter((x) => x.type === t).map((x) => `
-        <button class="row tap" data-pick-school="${x.id}"><span class="main"><span class="title">${esc(x.name)}</span><span class="detail">${x.official ? `${esc(x.category)} · ${esc(x.address)} · ${esc(x.phone)} · ${x.exact ? "exact location" : "town centre"}` : `${esc(TYPE_LABEL[x.type])}${x.exact ? " · exact location" : ""}`}${x.id === "dhs" ? " · demo school" : ""}</span></span>${I.chev}</button>`).join("")}</div>`).join("");
+        <button class="row tap" data-pick-school="${x.id}"><span class="main"><span class="title">${esc(x.name)}</span><span class="detail">${x.official ? `${esc(x.category)} · ${esc(x.address)} · ${esc(x.phone)} · ${x.exact ? "📍 exact location" : "📍 town centre"}` : `${esc(TYPE_LABEL[x.type])}${x.exact ? " · 📍 exact location" : ""}`}${x.id === "dhs" ? " · demo school" : ""}</span></span>${I.chev}</button>`).join("")}</div>`).join("");
   }
   function schoolOptions(parish, sel) {
     const list = SCHOOLS.filter((x) => !x.dupOf && x.parish === parish);
@@ -7619,7 +7619,7 @@ Homework:\n${hw.join("\n") || "none"}\nSBAs:\n${sba.join("\n") || "none"}\nUpcom
       <span class="detail">${x.done ? `✓ Handed in${(S.work[x.p.id][k.id] || {}).at ? " " + fmtDate(jmISO(S.work[x.p.id][k.id].at)) : ""}` : x.d == null ? "No due date" : x.d < 0 ? `Overdue · was due ${fmtDate(x.p.due)}` : x.d === 0 ? "Due today" : x.d === 1 ? "Due tomorrow" : `Due ${fmtDate(x.p.due)} · in ${x.d} days`} · ${esc(x.p.by || "")}</span></span>${I.chev}</button>`;
     const grp = (t, l, empty) => `<section class="group"><div class="group-head"><span class="group-title">${t}</span><span class="sub" style="font-size:13px">${l.length}</span></div><div class="card list">${l.length ? l.map(row).join("") : `<div class="empty">${empty}</div>`}</div></section>`;
     return `<div class="tool-head"><div><h2>${you ? "Your homework" : `${esc(first(k.name))}'s homework`}</h2><span>${esc(cname(k.classId))} · ${done.length} of ${list.length} handed in</span></div><div class="tool-ring">${ring(list.length ? done.length / list.length : 0, "hw-ring")}<b>${pct(done.length, list.length)}%</b></div></div>
-      ${grp("Overdue", over, "Nothing overdue.")}${grp("Due in the next 7 days", week, "Nothing due this week.")}${grp("Later", later, "Nothing set further ahead.")}${grp("Handed in", done, "Nothing handed in yet.")}
+      ${grp("Overdue", over, "Nothing overdue. 🎉")}${grp("Due in the next 7 days", week, "Nothing due this week.")}${grp("Later", later, "Nothing set further ahead.")}${grp("Handed in", done, "Nothing handed in yet.")}
       <p class="footnote">${you ? "Tap anything to see it and hand it in with a clear photo." : `Updates as ${esc(first(k.name))}'s teachers set work and ${esc(first(k.name))} hands it in.`}</p>`;
   }
 
@@ -8527,7 +8527,7 @@ PRINCIPAL'S QUESTION: ${q}`;
       return `${tabs}<p class="sub" style="margin:0 4px">Attendance, grades, behaviour and PATH status together, so you can act before a student drops out.</p>
         <div class="card list">${list.map((x) => `<button class="row tap" data-tool-to="profile" data-prof="${x.k.id}"><span class="smart-dot ${x.score >= 3 ? "r" : "o"}"></span><span class="main"><span class="title">${esc(x.k.name)} · ${esc(cname(x.k.classId))}${x.k.path ? ' <span class="tag path">PATH</span>' : ""}</span><span class="detail">${esc(x.why.join(" · "))}${inSupport(x.k.id) ? " · receiving support" : ""}</span></span>${I.chev}</button>`).join("") || `<div class="empty">Nobody flagged.</div>`}</div>`; }
     if (v === "cases") { if (!me) return `${tabs}<div class="card pad"><b>${Object.keys(cases()).length} student(s) receiving support</b><p class="sub" style="margin:4px 0 0">Case notes are private to the guidance counsellor.</p></div>`;
-      return `${tabs}<div class="card pad"><b>${I.lock}Private case notes</b><p class="sub" style="margin:4px 0 0">Only you can read these. The dean, teachers and the principal only see “receiving support”.</p></div>
+      return `${tabs}<div class="card pad"><b>🔒 Private case notes</b><p class="sub" style="margin:4px 0 0">Only you can read these. The dean, teachers and the principal only see “receiving support”.</p></div>
         <form id="case-form" class="card list form-card"><label class="frow"><span>Student</span><select class="ios" name="kid">${kidOpts()}</select></label><textarea name="text" rows="3" style="margin:8px 12px" placeholder="Session note"></textarea><button class="btn filled small" type="submit" style="margin:0 12px 12px">Save Note</button></form>
         ${Object.entries(cases()).map(([kid, c]) => `<div class="card pad sa-card"><b>${esc(findStudent(kid).name)}</b><span class="sub">Receiving support since ${fmtDate(c.since, true)}</span>${c.notes.map((n) => `<p style="margin:0"><span class="sub">${fmtDate(n.date)} ·</span> ${esc(n.text)}</p>`).join("")}<button class="link-btn" data-case-close="${kid}" style="padding:0;justify-self:start">Close case</button></div>`).join("")}`; }
     if (v === "sessions") { const ss = S.sessions || (S.sessions = []), gl = S.gLessons || (S.gLessons = []);
@@ -8819,7 +8819,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
     const say = items.map((x) => x.text).join(". ") + (good ? ". " + good : "");
     return `<section class="today-strip card" id="today-strip"><div class="ts-head"><b>Today</b><span class="ts-sum ${red ? "r" : amber ? "o" : "g"}">${red ? "Act now" : amber ? "Keep an eye on" : "All fine"}</span>${listenBtn(say)}${helpQ("Today")}</div>
       <div class="ts-items">${items.map((x) => `<button class="ts-item ${x.tone}" ${x.attrs || ""}><i class="dot ${x.tone}"></i><span>${esc(x.text)}</span>${I.chev}</button>`).join("")}</div>
-      ${good ? `<div class="ts-good">${I.check}${esc(good)}</div>` : ""}
+      ${good ? `<div class="ts-good">🎉 ${esc(good)}</div>` : ""}
       <div class="ts-key"><span><i class="dot g"></i>Fine</span><span><i class="dot o"></i>Watch</span><span><i class="dot r"></i>Act now</span></div></section>`;
   }
   // ---------- Big shortcuts for daily jobs (icon and words, never an icon alone) ----------
@@ -8942,7 +8942,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   // ---------- Feedback ----------
   function feedbackSheet() {
     sheet(`<b>Suggest an improvement</b><span class="sub">What would make ScholarHelm JA better for your school? The team reads every suggestion.</span>
-      <form id="fb-form" class="group" novalidate><div class="seg-row">${["Love it", "Good", "Okay", "Not good"].map((m, i) => `<label class="chip-radio"><input type="radio" name="mood" value="${m}" ${i === 1 ? "checked" : ""}><span>${m}</span></label>`).join("")}</div>
+      <form id="fb-form" class="group" novalidate><div class="seg-row">${["😀 Love it", "🙂 Good", "😐 Okay", "🙁 Not good"].map((m, i) => `<label class="chip-radio"><input type="radio" name="mood" value="${m}" ${i === 1 ? "checked" : ""}><span>${m}</span></label>`).join("")}</div>
       <textarea class="ios" name="text" rows="4" placeholder="Your idea or problem"></textarea>${micBtn()}
       <div class="form-error" id="fb-error" role="alert"></div><button class="btn filled big" type="submit">Send</button></form>`);
   }
@@ -9406,7 +9406,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   function studentCards() {
     if (S.role !== "student" || !S.stu.signedIn) return "";
     const k = findStudent(S.stu.signedIn), ex = S.events.filter((e) => e.type === "exam" && daysUntil(e.date) >= 0 && forKid(e.who, k)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3), n = streak();
-    return `<div class="stu-cards"><div class="card pad streak-card"><b>${I.flame}${n} day${n === 1 ? "" : "s"}</b><span>Study streak. Open your homework or the Study Assistant every day to keep it going.</span></div>
+    return `<div class="stu-cards"><div class="card pad streak-card"><b>🔥 ${n} day${n === 1 ? "" : "s"}</b><span>Study streak. Open your homework or the Study Assistant every day to keep it going.</span></div>
       ${ex.length ? `<div class="card pad count-card"><b>Exam countdown</b>${ex.map((e) => `<div class="count-row"><span>${esc(e.title)}</span><b>${daysUntil(e.date)}<small> days</small></b></div>`).join("")}</div>` : ""}</div>`;
   }
   // ---------- Seating plan ----------
@@ -9429,12 +9429,12 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
       <div class="bk-wrap scroll-x"><table class="bk-t"><tr><th></th>${[1, 2, 3, 4, 5, 6, 7, 8].map((p) => `<th>P${p}</th>`).join("")}</tr>${RESOURCES.map((r) => `<tr><th>${r}</th>${[1, 2, 3, 4, 5, 6, 7, 8].map((p) => { const who = roomBook()[`${r}|${d}|${p}`]; return `<td><button class="bk ${who ? (who === me ? "mine" : "taken") : ""}" data-bk="${r}|${d}|${p}" ${who && who !== me ? "disabled" : ""} aria-label="${r} period ${p}${who ? ", booked by " + esc(who) : ", free"}">${who ? esc(who === me ? "You" : who.replace(/^(Mr|Mrs|Ms|Miss)\.? /, "").split(" ").pop()) : ""}</button></td>`; }).join("")}</tr>`).join("")}</table></div>`;
   }
   // ---------- Lost and found ----------
-  const lostItems = () => S.lost || (S.lost = [{ id: "lf1", what: "Navy school sweater, size 12", where: "Back field", date: addDays(T11(), -2), emoji: "" }, { id: "lf2", what: "Blue water bottle with name tag", where: "Canteen", date: addDays(T11(), -1), emoji: "" }, { id: "lf3", what: "Casio scientific calculator", where: "Room 11B", date: T11(), emoji: "" }]);
+  const lostItems = () => S.lost || (S.lost = [{ id: "lf1", what: "Navy school sweater, size 12", where: "Back field", date: addDays(T11(), -2), emoji: "🧥" }, { id: "lf2", what: "Blue water bottle with name tag", where: "Canteen", date: addDays(T11(), -1), emoji: "🧴" }, { id: "lf3", what: "Casio scientific calculator", where: "Room 11B", date: T11(), emoji: "🧮" }]);
   function lostHtml() {
     const staff = S.role === "admin" || S.role === "teacher";
     return `${toolIntro(I.camera, "Lost and found", "Items handed in at school, with photos. Tap “This is mine” and collect it from the office.")}
       ${staff ? `<form id="lf-form" class="card list form-card"><div class="row"><b>Post a found item</b></div><label class="frow"><span>What</span><input name="what" placeholder="e.g. Black lunch bag"></label><label class="frow"><span>Where found</span><input name="where" placeholder="e.g. Library"></label><label class="frow"><span>Photo</span><input name="photo" type="file" accept="image/*" capture="environment" data-lf-photo="1"></label><div class="form-error" id="lf-error" role="alert" style="margin:0 12px"></div><button class="btn filled small" type="submit" style="margin:8px 12px 12px">Post</button></form>` : ""}
-      <div class="lf-grid">${lostItems().map((x) => `<div class="card lf-item">${x.img ? `<img src="${x.img}" alt="">` : `<span class="lf-emoji">${I.box}</span>`}<b>${esc(x.what)}</b><span class="sub">${esc(x.where)} · ${fmtDate(x.date)}</span>${x.claimed ? `<span class="pill g">Claimed by ${esc(x.claimed)}</span>` : staff ? "" : `<button class="btn tinted small" data-lf-claim="${x.id}">This Is Mine</button>`}</div>`).join("")}</div>`;
+      <div class="lf-grid">${lostItems().map((x) => `<div class="card lf-item">${x.img ? `<img src="${x.img}" alt="">` : `<span class="lf-emoji">${x.emoji || "📦"}</span>`}<b>${esc(x.what)}</b><span class="sub">${esc(x.where)} · ${fmtDate(x.date)}</span>${x.claimed ? `<span class="pill g">Claimed by ${esc(x.claimed)}</span>` : staff ? "" : `<button class="btn tinted small" data-lf-claim="${x.id}">This Is Mine</button>`}</div>`).join("")}</div>`;
   }
   // ---------- Surveys and polls ----------
   const surveys = () => S.surveys || (S.surveys = [{ id: "sv1", q: "Which day suits you best for the PTA meeting?", opts: ["Tuesday", "Wednesday", "Thursday"], who: "parents", votes: { Tuesday: 14, Wednesday: 22, Thursday: 9 }, mine: {} }, { id: "sv2", q: "Should sports day start at 9:00 or 10:00?", opts: ["9:00 am", "10:00 am"], who: "staff", votes: { "9:00 am": 6, "10:00 am": 4 }, mine: {} }]);
@@ -9464,7 +9464,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
     const rows = S.role === "admin" ? [["staffatt", I.people, "Staff attendance & leave", "Who's in, who's away, leave to approve", "var(--tint)", staffAway().filter((x) => !x.ok).length || ""], ["snotice", I.texts, "Staff notices", "One tap to all staff, with read receipts", "var(--orange)"], ["boardpack", I.doc, "Board meeting pack", "Made for you each term", "var(--green)"], ["gate", I.shield, "Front Gate", "Visitor log and early pickups from gate security", "#5856d6", pickups().filter((x) => x.status === "pending" || x.status === "approved").length || ""], ["booking", I.office, "Room booking", "Computer lab, auditorium, projectors", "var(--teal, #30b0c7)"], ["surveys", I.check, "Surveys & polls", "Ask parents, staff or students", "#af52de"], ["lost", I.camera, "Lost and found", "Items with photos", "var(--label2)"]]
       : S.role === "teacher" ? [["seating", I.people, "Seating plan", "With names, also for substitutes", "var(--tint)"], ["snotice", I.texts, "Staff notices", "From the principal", "var(--orange)", unreadSn().length || ""], ["meetbook", I.clock, "Parent meetings", "Booked by parents", "var(--green)", bookings().filter((b) => b.teacher === S.auth.teacher).length || ""], ["absnote", I.doc, "Absence notes", "Sent by parents with photos", "#5856d6", absNotes().filter((n) => myTeachClasses().includes(findStudent(n.kid).classId)).length || ""], ["booking", I.office, "Room booking", "Labs, auditorium, projectors", "var(--teal, #30b0c7)"], ["leave", I.away || I.clock, "Report absence or leave", "The principal sees it in the morning briefing", "var(--red)"], ["surveys", I.check, "Surveys & polls", "Quick questions", "#af52de", sv || ""], ["lost", I.camera, "Lost and found", "Items with photos", "var(--label2)"]]
       : S.role === "parent" ? [["pickup", I.people, "Early pickup", "Only approved adults can collect", "var(--orange)"], ["meetbook", I.clock, "Book a meeting", "With any of your child's teachers", "var(--green)"], ["absnote", I.camera, "Send an absence note", "Snap a photo of the note", "#5856d6"], ["calsync", I.clock, "Add school dates to my calendar", "Exams, holidays, PTA, sports day", "var(--tint)"], ["fees", I.card || I.doc, "Fees and balance", "Pay at the bursary", "var(--green)"], ["surveys", I.check, "Surveys & polls", "From the school", "#af52de", sv || ""], ["lost", I.camera, "Lost and found", "Items handed in", "var(--label2)"]]
-      : [["games", I.puzzle, "Brain Break games", "Puzzles and word games that work with no internet", "#af52de"], ["calsync", I.clock, "Add exams to my calendar", "Countdown on your phone", "var(--tint)"], ["surveys", I.check, "Surveys & polls", "From the school", "#af52de", sv || ""], ["lost", I.camera, "Lost and found", "Items handed in", "var(--label2)"]];
+      : [["games", '<span style="font-size:16px">🧩</span>', "Brain Break games", "Puzzles and word games that work with no internet", "#af52de"], ["calsync", I.clock, "Add exams to my calendar", "Countdown on your phone", "var(--tint)"], ["surveys", I.check, "Surveys & polls", "From the school", "#af52de", sv || ""], ["lost", I.camera, "Lost and found", "Items handed in", "var(--label2)"]];
     return `<section class="group life-sec"><div class="group-head"><span class="group-title">School life</span></div><div class="card list tool-rows">${rows.map((r) => toolRow(...r)).join("")}</div></section>`;
   }
   function leaveHtml() {
@@ -9614,7 +9614,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   function syncBar() {
     if (!S.role || !signedIn(S.role) || S.tab === "settings") return "";
     const n = pendingSync().length + (S.outbox || []).length;
-    if (isOffline()) return `<div class="sync-bar off" role="status"><i></i><span><b>No signal.</b> You can keep working. ${n ? `${plural(n, "change")} saved on this phone, waiting to sync.` : "Everything you do is saved on this phone."}${S.role === "student" ? ` <button class="link-btn" data-tool="games" style="padding:0">Play Brain Break</button>` : ""}</span></div>`;
+    if (isOffline()) return `<div class="sync-bar off" role="status"><i></i><span><b>No signal.</b> You can keep working. ${n ? `${plural(n, "change")} saved on this phone, waiting to sync.` : "Everything you do is saved on this phone."}${S.role === "student" ? ` <button class="link-btn" data-tool="games" style="padding:0">Play Brain Break 🧩</button>` : ""}</span></div>`;
     if (S.lastSync && Date.now() - S.lastSync.at < 90e3) return `<div class="sync-bar ok" role="status"><i></i><span><b>Back online.</b> ${plural(S.lastSync.n, "change")} synced at ${fmtTime(new Date(S.lastSync.at))}.</span></div>`;
     return "";
   }
@@ -9683,7 +9683,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   // ---------- Word Scramble ----------
   function newScramble() { const [w, hint] = SCRAMBLE_WORDS[Math.floor(Math.random() * SCRAMBLE_WORDS.length)]; let letters = shuffle(w.split("")); if (letters.join("") === w) letters = letters.reverse(); return { view: "scramble", word: w, hint, letters: letters.map((c, i) => ({ c, i, used: false })), built: [], solved: (S.game && S.game.solved) || 0, streak: (S.game && S.game.view === "scramble" && S.game.streak) || 0, over: false, shown: false }; }
   function scrambleHtml(g) {
-    return `<div class="g-bar"><button class="g-back" data-g-menu="1" aria-label="All games">‹ Games</button><b>Word Scramble</b><span>${g.solved} solved</span><span>${g.streak} in a row</span></div>
+    return `<div class="g-bar"><button class="g-back" data-g-menu="1" aria-label="All games">‹ Games</button><b>Word Scramble</b><span>${g.solved} solved</span><span>🔥 ${g.streak} in a row</span></div>
       <p class="sub" style="margin:0 2px">Clue: <b>${esc(g.hint)}</b>. Tap the letters in the right order.</p>
       <div class="g-built">${g.word.split("").map((_, i) => `<span class="g-slot ${g.over ? "ok" : ""}">${g.built[i] ? esc(g.built[i].c) : ""}</span>`).join("")}</div>
       <div class="g-letters">${g.letters.map((l, i) => `<button class="g-letter" data-gl="${i}" ${l.used || g.over ? "disabled" : ""}>${esc(l.c)}</button>`).join("")}</div>
@@ -9697,7 +9697,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (g.view === "slide") return slideHtml(g);
     if (g.view === "math") return mathHtml(g);
     if (g.view === "scramble") return scrambleHtml(g);
-    return `${toolIntro(I.puzzle, "Brain Break", "Learning games you can play any time, even with no internet. They're built into the app, so no data is used.")}
+    return `${toolIntro("🧩", "Brain Break", "Learning games you can play any time, even with no internet. They're built into the app, so no data is used.")}
       <div class="g-menu">
         <div class="card pad g-game"><b>Word Match</b><span>Match each word to its meaning.</span><div class="tool-actions">${Object.entries(MATCH_SETS).map(([k, [l]]) => `<button class="btn tinted small" data-g-new="match:${k}">${l}</button>`).join("")}</div>${b.match ? `<span class="sub">Best: ${mmss(b.match)}</span>` : ""}</div>
         <div class="card pad g-game"><b>Sliding Puzzle</b><span>Slide the tiles back into order, 1 to 8.</span><div class="tool-actions"><button class="btn tinted small" data-g-new="slide">Play</button></div>${b.slide ? `<span class="sub">Best: ${b.slide} moves</span>` : ""}</div>
@@ -10568,7 +10568,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     const done = (ok, label, detail, tab, mode) => `<button class="row tap" data-go="${tab}" ${mode ? `data-pmode="${mode}"` : ""}><span class="lbl"><span class="ico" style="background:${ok ? "var(--green)" : "var(--fill2)"}">${ok ? I.check : ""}</span><span class="main"><span class="title">${label}</span><span class="detail">${detail}</span></span></span>${I.chev}</button>`;
     return `<div class="largetitle"><h1>${esc(sch.name)}</h1><p>${esc(parishName(sch.parish))} · ${statusPill(st)}</p></div>
       ${searchBar()}${dailyCards()}${todayStrip()}${shortcuts()}
-      ${inSummer(todayISO()) && st.status !== "paused" ? `<div class="card pad pause-card"><b>${I.sun}Summer pause</b><span>Nothing is charged in July and August. Billing starts again on ${fmtDate(nextCharge(st).start, true)}.</span></div>` : ""}
+      ${inSummer(todayISO()) && st.status !== "paused" ? `<div class="card pad pause-card"><b>☀️ Summer pause</b><span>Nothing is charged in July and August. Billing starts again on ${fmtDate(nextCharge(st).start, true)}.</span></div>` : ""}
       ${st.status === "paused" ? `<div class="imp-card"><div class="imp-head"><span class="imp-badge">Payment due</span></div><h3>Access is paused for parents, students, teachers and drivers</h3><p>Pay the plan to switch everything back on.</p><button class="btn filled small" data-go="billing" style="justify-self:start">Go to Billing</button></div>` : ""}
       ${adminAlerts(sch)}
       <div class="group-head"><span class="group-title">Today</span><span class="sub" style="font-size:13px">${fmtDate(todayISO(), true)}</span></div>
@@ -10634,7 +10634,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
         <div class="card pad wd-chart">${byWd.map((x) => `<div class="wd-col"><span class="wd-bar"><i class="l" style="height:${(x.l / maxN) * 100}%"></i><i class="a" style="height:${(x.n / maxN) * 100}%"></i></span><b>${wdN[x.wd].slice(0, 3)}</b><span>${x.n} · ${x.l}</span></div>`).join("")}</div>
         <p class="footnote"><span style="color:var(--red-ink)">■</span> absences <span style="color:var(--orange-ink)">■</span> late. ${wdN[worst.wd]}s have the most absences: a common pattern worth raising at the next PTA meeting.</p></section>
       <section class="group"><div class="group-head"><span class="group-title">Students to watch</span><span class="sub" style="font-size:13px">3+ absences, 4+ lates, or PATH below 85%</span></div>
-        <div class="card list">${watch.length ? watch.map((x) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(x.k.name)}${x.k.path ? '<span class="tag path">PATH</span>' : ""}</span><span class="detail">${esc(cname(x.k.classId))} · ${x.a} absent, ${x.l} late · ${x.r}% attendance${x.k.path && x.r < 85 ? " · <b style='color:var(--red-ink)'>below PATH's 85%</b>" : ""}</span></span><button class="btn tinted small" data-att-msg="${x.k.id}">Text Parent</button></div>`).join("") : `<div class="empty">No attendance concerns.</div>`}</div>
+        <div class="card list">${watch.length ? watch.map((x) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(x.k.name)}${x.k.path ? '<span class="tag path">PATH</span>' : ""}</span><span class="detail">${esc(cname(x.k.classId))} · ${x.a} absent, ${x.l} late · ${x.r}% attendance${x.k.path && x.r < 85 ? " · <b style='color:var(--red-ink)'>below PATH's 85%</b>" : ""}</span></span><button class="btn tinted small" data-att-msg="${x.k.id}">Text Parent</button></div>`).join("") : `<div class="empty">No attendance concerns. 🎉</div>`}</div>
         <p class="footnote">PATH families need at least 85% attendance. Catching it early lets the school help before the family's benefit is affected.</p></section>
       <section class="group"><div class="group-head"><span class="group-title">By class</span></div>
         <div class="card list">${byClass.map((c) => `<div class="row rrow" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(cname(c.cid))}</span><span class="rbar"><i style="width:${c.r}%;background:${c.r < 90 ? "var(--orange)" : "var(--green)"}"></i></span></span><b>${c.r}%</b><span class="detail" style="width:64px;text-align:right">${c.late} late</span></div>`).join("")}</div></section>
@@ -10942,7 +10942,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       <div class="card pad year-plan">
         ${[0, 1, 2].map((t) => { const tm = ms.filter((x) => x.term === t);
           return row(TERM_NAMES[t], `${monthName(tm[0].m)}–${monthName(tm[tm.length - 1].m)}`, jmd(MONTHLY_FEE * tm.length), tm.map(chip).join("")); }).join("")}
-        ${row("Summer pause", "Jul–Aug", "J$0", ["Jul", "Aug"].map((m) => `<span class="mchip pause"><b>${m}</b><span>Paused</span></span>`).join(""), "summer")}
+        ${row("☀️ Summer pause", "Jul–Aug", "J$0", ["Jul", "Aug"].map((m) => `<span class="mchip pause"><b>${m}</b><span>Paused</span></span>`).join(""), "summer")}
       </div>
       <p class="footnote">Same price either way: ${jmd(MONTHLY_FEE * 10)} for the school year. Monthly is 10 payments of ${jmd(MONTHLY_FEE)} (September to June). Per term is 3 payments: ${jmd(MONTHLY_FEE * 4)} in September, ${jmd(MONTHLY_FEE * 3)} in January and ${jmd(MONTHLY_FEE * 3)} in April.</p></section>`;
   }
@@ -10950,7 +10950,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     const sch = admSchool(), st = sub(sch.id), paused = st.status === "paused", today = todayISO(), n = nextCharge(st), due = n.start <= today, summer = inSummer(today);
     return `<div class="largetitle"><h1>Billing</h1><p>${esc(sch.name)}'s ScholarHelm JA plan.</p></div>
       <div class="plan-card ${paused ? "paused" : ""}">
-        <div class="plan-top"><span class="plan-name">ScholarHelm JA · School Plan</span>${summer && !paused ? `<span class="pill o">Summer pause</span>` : statusPill(st)}</div>
+        <div class="plan-top"><span class="plan-name">ScholarHelm JA · School Plan</span>${summer && !paused ? `<span class="pill o">☀️ Summer pause</span>` : statusPill(st)}</div>
         <div class="plan-price"><b>${st.cycle === "term" ? jmd(n.amt) : jmd(MONTHLY_FEE)}</b><span>${st.cycle === "term" ? (n.partial ? "/ rest of term" : "/ term") : "/ month"}</span></div>
         ${seg("cycle", "", [["monthly", "Pay Monthly"], ["term", "Pay per Term"]], st.cycle, "cycle-seg")}
         <div class="plan-lines">
@@ -10964,7 +10964,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       </div>
       ${paused ? `<div class="imp-card"><div class="imp-head"><span class="imp-badge">Access paused</span></div><p>Parents, students, teachers and drivers at ${esc(sch.name)} can't use ScholarHelm JA until this is paid. Admins can still sign in to pay.</p></div>` : ""}
       ${yearPlan(st)}
-      <div class="card pad pause-card"><b>${I.sun}How the summer pause works</b><span>From 1 July to 31 August nothing is charged and nothing renews. ScholarHelm JA stays open over the summer for notices, report cards and back-to-school registration. Buses, registers and lunch switch back on in September, and billing starts again on 1 September${st.cycle === "term" ? " with the Christmas term" : ""}.</span></div>
+      <div class="card pad pause-card"><b>☀️ How the summer pause works</b><span>From 1 July to 31 August nothing is charged and nothing renews. ScholarHelm JA stays open over the summer for notices, report cards and back-to-school registration. Buses, registers and lunch switch back on in September, and billing starts again on 1 September${st.cycle === "term" ? " with the Christmas term" : ""}.</span></div>
       <section class="group"><div class="group-head"><span class="group-title">Payment history</span></div>
         <div class="card list">${st.history.slice().reverse().map((h) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(h.what)}</span><span class="detail">${fmtDate(h.on, true)} · Receipt ${esc(h.no)}</span></span><span style="display:grid;justify-items:end;gap:2px"><b>${jmd(h.amt)}</b><span class="detail" style="color:var(--green-ink)">Paid</span></span></div>`).join("")}</div></section>
       <section class="group"><div class="group-head"><span class="group-title">Demo controls</span></div>
@@ -11624,7 +11624,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
         <div class="card list">${topics.map((t) => `<div class="row rrow" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(t.tp)}${t === weakest ? ` <span class="pill due soon">Weakest</span>` : ""}</span>${bar(t.avg, t.avg < 55 ? "var(--red)" : t.avg < 65 ? "var(--orange)" : "var(--green)")}</span><b>${t.avg}%</b></div>`).join("")}</div>
         <p class="footnote">${esc(weakest.tp)} is where ${esc(cname(cid))} is struggling most (${weakest.avg}%). Worth re-teaching or setting extra practice before the end-of-term exam.</p></section>
       <section class="group"><div class="group-head"><span class="group-title">Students who need support</span><span class="sub" style="font-size:13px">Below 50%, or down 8+ since last term</span></div>
-        <div class="card list">${support.length ? support.map((x) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(x.k.name)}</span><span class="detail">${x.m.term}% (${letter(x.m.term)}) · last term ${x.m.last}% · weakest topic ${esc((TOPICS[sub] || TESTS)[x.m.tests.reduce((bi, t, i, a) => (t.score < a[bi].score ? i : bi), 0)])}</span></span><button class="btn tinted small" data-msg-support="${x.k.id}">Message Parent</button></div>`).join("") : `<div class="empty">Everyone is passing and holding steady.</div>`}</div></section>
+        <div class="card list">${support.length ? support.map((x) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(x.k.name)}</span><span class="detail">${x.m.term}% (${letter(x.m.term)}) · last term ${x.m.last}% · weakest topic ${esc((TOPICS[sub] || TESTS)[x.m.tests.reduce((bi, t, i, a) => (t.score < a[bi].score ? i : bi), 0)])}</span></span><button class="btn tinted small" data-msg-support="${x.k.id}">Message Parent</button></div>`).join("") : `<div class="empty">Everyone is passing and holding steady. 🎉</div>`}</div></section>
       <section class="group"><div class="group-head"><span class="group-title">${esc(sub)} across your classes</span></div>
         <div class="card list">${others.map((o) => `<div class="row rrow" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(o.c.name)}${o.c.id === cid ? " (this class)" : ""}</span>${bar(o.avg, o.c.id === cid ? "var(--tint)" : "var(--label3)")}</span><b>${o.avg}%</b></div>`).join("")}</div></section>`;
   }

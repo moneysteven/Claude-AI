@@ -253,44 +253,17 @@ rep("2g/2h icons", "  I.search = ", NEW_ICONS + "  I.search = ")
 js = region(JS_START, "</script>")
 sub_in_region("2g icon stroke 1.9", js, r'(<svg class="icon"[^>]*?stroke-width=")(2(?:\.\d)?|1\.8|3(?:\.2)?)(")', lambda m: m.group(1) + "1.9" + m.group(3), 5)
 
-# 2h Emoji out of the interface; the app's own icons instead.
-rep("2h ✅ arrived banner", 'title: `✅ ${b.number} made it to school`', 'title: `${b.number} made it to school`')
-rep("2h ⚠️ Report Delay (3 driver)", '<button class="btn tinted small" data-dv="delay">⚠️ Report Delay</button>', '<button class="btn tinted small" data-dv="delay">${I.warn}Report Delay</button>')
-rep("2h 🧩 tile", '''tile('<span style="font-size:22px;line-height:1">🧩</span>', "Brain Break"''', '''tile(I.puzzle, "Brain Break"''')
-rep("2h wellbeing faces", '${[["😄", 5], ["🙂", 4], ["😐", 3], ["🙁", 2], ["😢", 1]].map(([e, m]) => `<div class="well-row"><b>${e}</b>',
-    '${[[5, "Great"], [4, "Good"], [3, "Okay"], [2, "Not good"], [1, "Bad"]].map(([m, w]) => `<div class="well-row"><b class="well-face" aria-label="${m} of 5, ${w}">${I.face(m)}<small>${w}</small></b>')
-rep("2h 📡 offline (status)", '<b>📡 Temporarily offline</b>', '<b>${I.signal}Temporarily offline</b>')
-rep("2h 👍", '<b class="lp ok">You\'re on the bus 👍</b>', '<b class="lp ok">You\'re on the bus</b>')
-rep("2h 🏃 / 2m !", '<b class="lp now">Leave home now 🏃</b>', '<b class="lp now">Leave home now</b>')
-rep("2h ⚠️ delay card", 'const delayHtml = (d) => `<b>⚠️ ${esc(bus(d.busId).number)}', 'const delayHtml = (d) => `<b>${I.warn}${esc(bus(d.busId).number)}')
-rep("2h 📡 no signal", '<div class="offline-card"><b>📡 No signal</b>', '<div class="offline-card"><b>${I.signal}No signal</b>')
-rep("2h 🏫 school stop", '${t.arrived ? "✓" : "🏫"}', '${t.arrived ? "✓" : I.office}')
-rep("2h ⚠️ delay reported", '<div class="delay-card"><b>⚠️ Delay reported: about', '<div class="delay-card"><b>${I.warn}Delay reported: about')
-rep("2h SOS options", '${[["breakdown", "🔧 Breakdown"], ["accident", "💥 Accident"], ["medical", "🩺 Medical emergency"], ["safety", "🚨 Safety threat"], ["other", "Other"]].map(([k, l]) => `<button class="btn gray" data-sos="${k}">${l}</button>`)',
-    '${[["breakdown", I.wrench + "Breakdown"], ["accident", I.crash + "Accident"], ["medical", I.medical + "Medical emergency"], ["safety", I.siren + "Safety threat"], ["other", I.warn + "Other"]].map(([k, l]) => `<button class="btn gray" data-sos="${k}">${l}</button>`)')
-rep("2h 📡 bus offline", 'off.innerHTML = `<b>📡 ${esc(b.number)} is temporarily offline</b>', 'off.innerHTML = `<b>${I.signal}${esc(b.number)} is temporarily offline</b>')
-rep("2h 🎉 welcome", 'title: `Welcome, ${first(st.name)} 🎉`', 'title: `Welcome, ${first(st.name)}`')
-rep("2h 📍 school list", '${x.exact ? "📍 exact location" : "📍 town centre"}', '${x.exact ? "exact location" : "town centre"}')
-rep("2h 📍 school list 2", '${x.exact ? " · 📍 exact location" : ""}', '${x.exact ? " · exact location" : ""}')
-rep("2h 🎉 nothing overdue", '"Nothing overdue. 🎉"', '"Nothing overdue."')
-rep("2h 🔒 case notes", '<b>🔒 Private case notes</b>', '<b>${I.lock}Private case notes</b>')
-rep("2h 🎉 today strip", '<div class="ts-good">🎉 ${esc(good)}</div>', '<div class="ts-good">${I.check}${esc(good)}</div>')
-rep("2h feedback faces", '${["😀 Love it", "🙂 Good", "😐 Okay", "🙁 Not good"].map((m, i) => `', '${["Love it", "Good", "Okay", "Not good"].map((m, i) => `')
-rep("2h 🔥 streak", '<b>🔥 ${n} day${n === 1 ? "" : "s"}</b>', '<b>${I.flame}${n} day${n === 1 ? "" : "s"}</b>')
-rep("2h lost and found 1", 'emoji: "🧥" }', 'emoji: "" }')
-rep("2h lost and found 2", 'emoji: "🧴" }', 'emoji: "" }')
-rep("2h lost and found 3", 'emoji: "🧮" }', 'emoji: "" }')
-rep("2h lost and found icon", '<span class="lf-emoji">${x.emoji || "📦"}</span>', '<span class="lf-emoji">${I.box}</span>')
-rep("2h 🧩 school life", '''["games", '<span style="font-size:16px">🧩</span>', "Brain Break games"''', '''["games", I.puzzle, "Brain Break games"''')
-rep("2h 🧩 link", 'Play Brain Break 🧩</button>', 'Play Brain Break</button>')
-rep("2h 🔥 word scramble", '<span>🔥 ${g.streak} in a row</span>', '<span>${g.streak} in a row</span>')
-rep("2h 🧩 games intro", 'toolIntro("🧩", "Brain Break"', 'toolIntro(I.puzzle, "Brain Break"')
-rep("2h ☀️ pause card", '<b>☀️ Summer pause</b>', '<b>${I.sun}Summer pause</b>')
-rep("2h 🎉 attendance", '<div class="empty">No attendance concerns. 🎉</div>', '<div class="empty">No attendance concerns.</div>')
-rep("2h ☀️ billing row", 'row("☀️ Summer pause", "Jul–Aug"', 'row("Summer pause", "Jul–Aug"')
-rep("2h ☀️ + flat billing pill", '<span class="pill" style="background:rgba(254,209,0,.18);color:#fed100">☀️ Summer pause</span>', '<span class="pill o">Summer pause</span>')
-rep("2h ☀️ how it works", '<b>☀️ How the summer pause works</b>', '<b>${I.sun}How the summer pause works</b>')
-rep("2h 🎉 passing", 'Everyone is passing and holding steady. 🎉</div>', 'Everyone is passing and holding steady.</div>')
+# Emoji (owner, 9 December 2026): keep the original emoji as plain text, so
+# every phone draws them with its OWN emoji set (Apple's on an iPhone,
+# Samsung's on a Samsung, Google's on other Android phones, Microsoft's on
+# Windows). The page names no emoji font and loads no emoji pictures, which
+# is what lets the device choose. This replaces the v3/v4 "emoji to line
+# icons" item (2h / 2.5). Only these changes are kept:
+# - the wellbeing check keeps its faces and adds the word under each one;
+rep("emoji wellbeing faces + words", '${[["😄", 5], ["🙂", 4], ["😐", 3], ["🙁", 2], ["😢", 1]].map(([e, m]) => `<div class="well-row"><b>${e}</b>',
+    '${[["😄", 5, "Great"], ["🙂", 4, "Good"], ["😐", 3, "Okay"], ["🙁", 2, "Not good"], ["😢", 1, "Bad"]].map(([e, m, w]) => `<div class="well-row"><b class="well-face" aria-label="${m} of 5, ${w}"><span class="emo" aria-hidden="true">${e}</span><small>${w}</small></b>')
+# - the summer-pause pill loses its one-off yellow-on-yellow colours (contrast), keeps ☀️.
+rep("emoji billing pill colours", '<span class="pill" style="background:rgba(254,209,0,.18);color:#fed100">☀️ Summer pause</span>', '<span class="pill o">☀️ Summer pause</span>')
 
 # 2m Wording: no exclamation marks.
 rep("2m leave now", 'Time to leave now!', 'Time to leave now.')
@@ -665,8 +638,8 @@ html.hc:not([data-theme="dark"]) { --label2: #3a3a40; }
 .dv-emergency-label { font-size: 13px; font-weight: 600; color: var(--red-ink); text-transform: uppercase; letter-spacing: .04em; }
 .dv-actions .btn .icon, .delay-card b .icon, .offline-card b .icon { width: 20px; height: 20px; vertical-align: -4px; margin-right: 4px; }
 .sos-grid .btn .icon { width: 20px; height: 20px; }
-/* 2h Wellbeing faces and other icons that replaced emoji. */
-.well-face { display: inline-grid; justify-items: center; gap: 2px; color: var(--tint); } .well-face .icon { width: 24px; height: 24px; } .well-face small { font-size: 12px; color: var(--label2); font-weight: 500; }
+/* Wellbeing faces: the device's own emoji with the word under each. */
+.well-face { display: inline-grid; justify-items: center; gap: 2px; } .well-face .emo { font-size: 24px; line-height: 1; } .well-face small { font-size: 12px; color: var(--label2); font-weight: 500; }
 .lf-emoji .icon { width: 24px; height: 24px; color: var(--label2); }
 .streak-card b .icon, .pause-card b .icon, .card.pad > b > .icon, .ts-good .icon { width: 20px; height: 20px; vertical-align: -4px; margin-right: 4px; }
 /* 3 Grades: one quiet line colour with an up or down arrow and number. */
