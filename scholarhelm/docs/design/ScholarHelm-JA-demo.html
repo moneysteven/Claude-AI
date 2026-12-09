@@ -3893,6 +3893,49 @@ html.hc:not([data-theme="dark"]) { --label2: #3a3a40; }
 /* 2a Nothing below 12 px. */
 small, .sub, .footnote { font-size: max(12px, 1em); }
 
+/* Calendar: iPhone-style month grid, green dots, a date opens with a spring. */
+.cal { padding: 12px 10px 10px !important; }
+.cal-head { display: flex; align-items: center; gap: 4px; padding: 0 4px 6px; }
+.cal-title { flex: 1; margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.cal-title span { color: var(--tint); font-weight: 600; }
+.cal-nav, .cal-today { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--tint); border-radius: 999px; display: inline-grid; place-items: center; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform .3s cubic-bezier(.34,1.56,.64,1), background-color .2s; }
+.cal-nav svg { width: 20px; height: 20px; } .cal-nav.prev svg { transform: rotate(180deg); }
+.cal-today { padding: 0 12px; background: rgba(0,122,255,.1); min-height: 32px; transition: opacity .25s, transform .3s cubic-bezier(.34,1.56,.64,1); }
+.cal-today.hide { opacity: 0; pointer-events: none; transform: scale(.85); }
+.cal-nav:active, .cal-today:active { transform: scale(.9); }
+.cal-wk, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.cal-wk span { font-size: 12px; font-weight: 600; color: var(--label2); padding: 2px 0 6px; }
+.cal-d { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; min-height: 48px; padding: 4px 0 6px; border: 0; background: none; font: inherit; color: var(--label); cursor: pointer; -webkit-tap-highlight-color: transparent; border-top: .5px solid var(--sep); }
+.cal-d.blank { border-top-color: transparent; }
+.cal-d .n { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font-size: 17px; font-variant-numeric: tabular-nums; transition: background-color .25s, color .25s, transform .35s cubic-bezier(.34,1.56,.64,1); }
+.cal-d.past .n { color: var(--label2); }
+.cal-d.today .n { color: var(--tint); font-weight: 700; }
+.cal-d.sel .n { background: var(--label); color: var(--card, #fff); font-weight: 600; }
+.cal-d.today.sel .n { background: var(--tint); color: #fff; }
+.cal-d:active .n { transform: scale(.88); }
+.cal-d.pop .n { animation: calPop .42s cubic-bezier(.34,1.56,.64,1); }
+.cal-d .dot { width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.cal-d.has .dot { background: var(--green); }
+.cal-d:focus-visible { outline: none; } .cal-d:focus-visible .n { box-shadow: 0 0 0 2px var(--tint); }
+.cal-grid.slide-l { animation: calSlideL .38s cubic-bezier(.32,.72,0,1); }
+.cal-grid.slide-r { animation: calSlideR .38s cubic-bezier(.32,.72,0,1); }
+.cal-panel { display: grid; grid-template-rows: 0fr; opacity: 0; transform: translateY(-6px) scale(.98); transform-origin: top center; transition: grid-template-rows .55s cubic-bezier(.32,.72,0,1), opacity .35s ease, transform .55s cubic-bezier(.34,1.3,.64,1); }
+.cal-panel.open { grid-template-rows: 1fr; opacity: 1; transform: none; }
+.cal-panel-in { min-height: 0; overflow: hidden; transition: opacity .12s; }
+.cal-panel-in.swap { opacity: 0; }
+.cal-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 16px 4px 8px; }
+.cal-day-head b { font-size: 17px; } .cal-day-head span { font-size: 13px; color: var(--label2); font-weight: 600; }
+.cal-list { margin-bottom: 4px; }
+.cal-ev { animation: calIn .5s cubic-bezier(.34,1.4,.64,1) both; animation-delay: calc(var(--i) * 50ms); }
+.cal-bar { width: 4px; align-self: stretch; min-height: 36px; border-radius: 4px; background: var(--c); flex: none; margin-right: 4px; }
+@keyframes calPop { 0% { transform: scale(.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes calIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes calSlideL { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes calSlideR { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .cal-panel { transition: opacity .15s; transform: none; } .cal-ev, .cal-grid.slide-l, .cal-grid.slide-r, .cal-d.pop .n { animation: none; }
+  .cal-d .n, .cal-nav, .cal-today { transition: none; }
+}
 </style>
 
 <header class="navbar" id="navbar">
@@ -7098,18 +7141,89 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
     S.sbas.filter((c) => c.due >= today && c.due <= end && cls.includes(c.classId)).forEach((c) => out.push({ id: "sba:" + c.id, date: c.due, type: "sba", title: `${c.subject} SBA: ${c.title}`, sub: cname(c.classId), auto: true }));
     return out.sort((a, b) => a.date.localeCompare(b.date));
   }
-  function calendarView(people) {
-    const items = calendarItems(people), byMonth = {};
-    items.forEach((x) => (byMonth[x.date.slice(0, 7)] = byMonth[x.date.slice(0, 7)] || []).push(x));
-    const canRemind = S.role === "parent" || S.role === "student";
-    return `${Object.keys(byMonth).length ? Object.entries(byMonth).map(([ym, list]) => `<section class="group"><div class="group-head"><span class="group-title">${monthName(Number(ym.slice(5)), true)} ${ym.slice(0, 4)}</span></div>
-      <div class="card list">${list.map((x) => { const [tl, col] = EV_TYPES[x.type] || EV_TYPES.event, d = new Date(x.date + "T12:00:00Z"), du = daysUntil(x.date);
-        return `<div class="row cal-row" style="flex-wrap:nowrap"><span class="cal-date" style="--c:${col}"><b>${d.getUTCDate()}</b><span>${fmtDate(x.date).split(" ")[0].replace(",", "")}</span></span>
-          <span class="main"><span class="title">${esc(x.title)}</span><span class="detail"><span class="cal-type" style="color:${col}">${tl}</span>${x.sub ? " · " + esc(x.sub) : ""}${x.audience ? " · " + esc(x.audience) : ""}${du === 0 ? " · <b>today</b>" : du === 1 ? " · <b>tomorrow</b>" : ` · in ${du} days`}</span></span>
-          ${canRemind && !x.auto ? `<button class="bell ${S.reminders[x.id] ? "on" : ""}" data-remind="${x.id}" aria-label="${S.reminders[x.id] ? "Reminder on" : "Remind me"}">${I.bell}</button>` : ""}</div>`; }).join("")}</div></section>`).join("")
-      : `<div class="card"><div class="empty">Nothing on the calendar for the next two months.</div></div>`}
-      <p class="footnote">Exams, meetings, events, holidays and deadlines from the school, plus homework and SBA due dates.${canRemind ? " Tap the bell to get a reminder the day before." : ""}</p>`;
+  // Calendar (owner, 9 December 2026): a month grid like the iPhone's Calendar app.
+  // A green dot marks every date with something on it. Tapping a date opens it
+  // underneath with a soft spring; tapping it again closes it. Swipe or use the
+  // arrows to change month. Same items, wording and reminder bells as before.
+  // Weeks start on Sunday, as on an iPhone set to Jamaica (GUESS: the owner's
+  // phone may be set to Monday).
+  let CAL = { byDay: {}, canRemind: false };
+  const calLong = (iso) => fmtDate(iso, true);
+  const calWhen = (iso) => { const du = daysUntil(iso); return du === 0 ? "Today" : du === 1 ? "Tomorrow" : du < 0 ? "" : `In ${du} days`; };
+  function calRowHtml(x, i) {
+    const [tl, col] = EV_TYPES[x.type] || EV_TYPES.event;
+    return `<div class="row cal-ev" style="--i:${i};--c:${col};flex-wrap:nowrap"><span class="cal-bar" aria-hidden="true"></span>
+      <span class="main"><span class="title">${esc(x.title)}</span><span class="detail"><span class="cal-type" style="color:${col}">${tl}</span>${x.sub ? " · " + esc(x.sub) : ""}${x.audience ? " · " + esc(x.audience) : ""}</span></span>
+      ${CAL.canRemind && !x.auto ? `<button class="bell ${S.reminders[x.id] ? "on" : ""}" data-remind="${x.id}" aria-label="${S.reminders[x.id] ? "Reminder on" : "Remind me"}">${I.bell}</button>` : ""}</div>`;
   }
+  function calDayHtml(iso) {
+    const list = CAL.byDay[iso] || [], when = calWhen(iso);
+    return `<div class="cal-day-head"><b>${esc(calLong(iso))}</b>${when ? `<span>${when}</span>` : ""}</div>
+      ${list.length ? `<div class="card list cal-list">${list.map(calRowHtml).join("")}</div>` : `<div class="card cal-list"><div class="empty">Nothing on this day.</div></div>`}`;
+  }
+  function calMonthHtml(ym, dir) {
+    const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)), first = new Date(Date.UTC(y, m - 1, 1)), lead = first.getUTCDay();
+    const days = new Date(Date.UTC(y, m, 0)).getUTCDate(), today = todayISO(), cells = [];
+    for (let i = 0; i < lead; i++) cells.push(`<span class="cal-d blank" aria-hidden="true"></span>`);
+    for (let d = 1; d <= days; d++) {
+      const iso = `${ym}-${String(d).padStart(2, "0")}`, n = (CAL.byDay[iso] || []).length;
+      const cls = ["cal-d", iso === today ? "today" : "", iso === S.calSel ? "sel" : "", n ? "has" : "", iso < today ? "past" : ""].filter(Boolean).join(" ");
+      cells.push(`<button class="${cls}" data-cal-day="${iso}" aria-pressed="${iso === S.calSel}" aria-label="${esc(calLong(iso))}${n ? `, ${n} item${n > 1 ? "s" : ""}` : ""}${iso === today ? ", today" : ""}"><span class="n">${d}</span><span class="dot" aria-hidden="true"></span></button>`);
+    }
+    const isNow = ym === today.slice(0, 7);
+    return `<div class="cal-head"><button class="cal-nav prev" data-cal-nav="-1" aria-label="Previous month">${I.chev}</button>
+        <h2 class="cal-title" aria-live="polite">${monthName(m, true)} <span>${y}</span></h2>
+        <button class="cal-today ${isNow && S.calSel === today ? "hide" : ""}" data-cal-today="1">Today</button>
+        <button class="cal-nav next" data-cal-nav="1" aria-label="Next month">${I.chev}</button></div>
+      <div class="cal-wk" aria-hidden="true">${["S", "M", "T", "W", "T", "F", "S"].map((w) => `<span>${w}</span>`).join("")}</div>
+      <div class="cal-grid ${dir ? "slide-" + dir : ""}">${cells.join("")}</div>`;
+  }
+  function calendarView(people) {
+    const items = calendarItems(people, 400), byDay = {}, today = todayISO();
+    items.forEach((x) => (byDay[x.date] = byDay[x.date] || []).push(x));
+    CAL = { byDay, canRemind: S.role === "parent" || S.role === "student" };
+    if (!S.calMonth) S.calMonth = today.slice(0, 7);
+    if (S.calSel === undefined) S.calSel = today;
+    return `<div class="card pad cal" id="cal"><div class="cal-month">${calMonthHtml(S.calMonth)}</div></div>
+      <div class="cal-panel ${S.calSel ? "open" : ""}" id="cal-panel" aria-live="polite"><div class="cal-panel-in">${S.calSel ? calDayHtml(S.calSel) : ""}</div></div>
+      <p class="footnote">A green dot means something is on that day: exams, meetings, events, holidays and deadlines from the school, plus homework and SBA due dates. Tap a date to see it.${CAL.canRemind ? " Tap the bell to get a reminder the day before." : ""}</p>`;
+  }
+  const calTap = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} };
+  function calSelect(iso) {
+    const panel = document.getElementById("cal-panel"); if (!panel) return;
+    const closing = S.calSel === iso; S.calSel = closing ? null : iso;
+    document.querySelectorAll("#cal .cal-d[data-cal-day]").forEach((b) => { const on = b.dataset.calDay === S.calSel; b.classList.toggle("sel", on); b.setAttribute("aria-pressed", String(on)); if (on) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); } });
+    const inner = panel.firstElementChild;
+    if (closing) { panel.classList.remove("open"); calTap(5); return; }
+    if (panel.classList.contains("open")) { inner.classList.add("swap"); setTimeout(() => { inner.innerHTML = calDayHtml(iso); inner.classList.remove("swap"); }, 120); }
+    else { inner.innerHTML = calDayHtml(iso); void panel.offsetHeight; panel.classList.add("open"); }
+    const t = document.querySelector("#cal .cal-today"); if (t) t.classList.toggle("hide", iso === todayISO());
+    calTap(8);
+  }
+  function calMove(step) {
+    const [y, m] = S.calMonth.split("-").map(Number), d = new Date(Date.UTC(y, m - 1 + step, 1));
+    S.calMonth = d.toISOString().slice(0, 7);
+    const box = document.querySelector("#cal .cal-month"); if (box) box.innerHTML = calMonthHtml(S.calMonth, step > 0 ? "l" : "r");
+    calTap(5);
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-cal-day],[data-cal-nav],[data-cal-today]"); if (!b || !b.closest("#cal")) return;
+    e.stopPropagation(); e.preventDefault();
+    if (b.dataset.calDay) return calSelect(b.dataset.calDay);
+    if (b.dataset.calNav) return calMove(Number(b.dataset.calNav));
+    const t = todayISO(); if (S.calMonth !== t.slice(0, 7)) { S.calMonth = t.slice(0, 7); const box = document.querySelector("#cal .cal-month"); if (box) box.innerHTML = calMonthHtml(S.calMonth, "r"); }
+    if (S.calSel !== t) calSelect(t);
+  }, true);
+  let calX = null, calY = null;
+  document.addEventListener("touchstart", (e) => { if (!e.target.closest || !e.target.closest("#cal")) return; calX = e.touches[0].clientX; calY = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener("touchend", (e) => { if (calX === null) return; const dx = e.changedTouches[0].clientX - calX, dy = e.changedTouches[0].clientY - calY; calX = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) calMove(dx < 0 ? 1 : -1); }, { passive: true });
+  document.addEventListener("keydown", (e) => {
+    const b = document.activeElement; if (!b || !b.dataset || !b.dataset.calDay) return;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]; if (!step) return;
+    e.preventDefault(); const next = addDays(b.dataset.calDay, step);
+    if (next.slice(0, 7) !== S.calMonth) calMove(next > b.dataset.calDay ? 1 : -1);
+    const nb = document.querySelector(`#cal [data-cal-day="${next}"]`); if (nb) nb.focus();
+  });
   // Students: one place for today, what's due and what's coming.
   function plannerView(me) {
     const live = isSchoolDay(), slots = daySlots(me.classId, todayWd()), lessons = slots.filter((x) => x.kind === "lesson");

@@ -667,6 +667,18 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
 '''
 rep("appended CSS", "\n</style>\n\n<header", APP_CSS + "\n</style>\n\n<header")
 
+# Calendar (owner, 9 December 2026): iPhone-style month grid with green dots;
+# a tapped date opens underneath with a spring. Code in scripts/demo-parts/.
+_cal_js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo-parts", "calendar.js"), encoding="utf-8").read()
+_cal_css = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "demo-parts", "calendar.css"), encoding="utf-8").read()
+_a = "  function calendarView(people) {"
+_b = "  // Students: one place for today, what's due and what's coming."
+if html.count(_a) != 1 or html.count(_b) != 1 or html.index(_a) > html.index(_b):
+    fail("[calendar] markers not found exactly once")
+html = html[:html.index(_a)] + _cal_js + html[html.index(_b):]
+log.append("calendar: month grid replaces the month list")
+rep("calendar CSS", "\n</style>\n\n<header", "\n" + _cal_css + "</style>\n\n<header")
+
 # =====================================================================
 open(OUT, "w", encoding="utf-8").write(html)
 print(f"wrote {OUT} ({os.path.getsize(OUT):,} bytes), {len(log)} patches")
