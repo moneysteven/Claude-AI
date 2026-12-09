@@ -30,9 +30,10 @@ the **exact file name** shown. Any line you haven't recorded yet is read by
 the computer voice, so you can record them one at a time. ✅ = recording
 found, ⬜ = not recorded yet.
 
-The recordings in \`public/audio/\` right now are in the **Ainsley** voice
-(made with Higgsfield). To swap any line for your own voice, record it and
-overwrite that file.
+The recordings in \`public/audio/\` are in **Selfie TV Boss's own voice**,
+except \`07-thanks.mp3\` and \`40-hosting-question-event.mp3\`, which are
+still the earlier Ainsley recordings until he records them. To swap any line,
+record it and overwrite that file.
 
 Want different wording or different questions? Edit \`call-script.json\`,
 then **replace or delete that line's MP3** (otherwise the old recording keeps

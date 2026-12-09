@@ -1,16 +1,16 @@
 {
   "_help": "Edit the 'text' of any line to change what the caller hears. To use YOUR OWN VOICE instead of the computer voice, record the line, save it as an MP3 in public/audio/ using the file name shown in 'audio', and it will be played automatically. Missing audio files fall back to the computer voice reading 'text'. 'website' is the key that texts the caller a link to the website. 'sms' holds those text messages ({link} and {service} are filled in automatically). 'questions' are asked one by one after the caller picks a service (a service can have its own 'questions' list instead, like Hosting): add, remove or reorder them freely ('label' is the short name shown in your dashboard, 'maxSeconds' is how long they can answer). See VOICE-SCRIPT.md.",
   "voice": "Polly.Ruth-Generative",
-  "_voiceHelp": "Every line is recorded in the 'Ainsley' voice (Higgsfield, Seed Audio) and saved in public/audio/. This computer voice ('Polly.Ruth-Generative', a natural female voice) is only a backup for a line with no recording. IMPORTANT: if you change a line's 'text', its old recording still plays until you replace or delete that MP3.",
+  "_voiceHelp": "Lines are recorded by Selfie TV Boss himself and saved in public/audio/. Two lines (07-thanks.mp3 and 40-hosting-question-event.mp3) are still the earlier 'Ainsley' recordings until he records them. This computer voice ('Polly.Ruth-Generative') is only a backup for a line with no recording. IMPORTANT: if you change a line's 'text', its old recording still plays until you replace or delete that MP3.",
   "language": "en-US",
   "lines": {
     "greeting": {
       "audio": "01-greeting.mp3",
-      "text": "Hi there, and thank you for calling Selfie TV Boss Entertainment! We're so glad you reached out about booking Selfie TV Boss for your event."
+      "text": "Hi there, and thank you for calling Selfie TV Boss Entertainment! We are so glad you reached out about booking Selfie TV Boss for your event."
     },
     "menu": {
       "audio": "02-menu.mp3",
-      "text": "So, how can we help you today? For project management, press 1. To book Selfie TV Boss as your host, press 2. For a D J, press 3. For entertainment, press 4. For movie and on-camera work, press 5. For promotions, press 6. If you'd like our website link sent to you by text, press 7. And to speak with Selfie TV Boss himself, press 0. You can press star at any time to hear these options again."
+      "text": "So, how can I help you today? For project management, press 1. To book Selfie TV Boss as your host, press 2. For a D J, press 3. For entertainment, press 4. For movie and on-camera work, press 5. For promotions, press 6. If you'd like our website link sent to you by text, press 7. And to speak with Selfie TV Boss himself, press 0. You can press star at any time to hear these options again."
     },
     "noInput": {
       "audio": "03-no-input.mp3",
@@ -18,11 +18,11 @@
     },
     "invalid": {
       "audio": "04-invalid.mp3",
-      "text": "Hmm, that's not one of the options. Let's try that again."
+      "text": "That's not one of the options. Let's try that again."
     },
     "questionsIntro": {
       "audio": "06-questions-intro.mp3",
-      "text": "Now, I just have a few quick questions, so Selfie TV Boss can get back to you with the right package. After each beep, go ahead and answer, then press the pound key when you're done."
+      "text": "Now, I just have a few quick questions, so Selfie TV Boss can get back to you with the right package. After each beep, go ahead and answer, then press the pound key when you are done."
     },
     "thanks": {
       "audio": "07-thanks.mp3",
@@ -42,7 +42,7 @@
     },
     "voicemail": {
       "audio": "11-voicemail.mp3",
-      "text": "Hi, this is Selfie TV Boss Entertainment. We'd love to help with your next event, whether you need a host, a D J, an entertainer or promotions. Give us a call back at this number, or visit selfie T V boss dot com to book online. Talk soon!"
+      "text": "Hi, this is Selfie TV Boss Entertainment. We'd love to help you with your next event, whether you need a host, a D J, an entertainer or promotions. Give us a call back at this number, or visit selfie T V boss dot com to book online. Talk soon!"
     }
   },
   "options": [
@@ -88,7 +88,7 @@
       "digit": "3",
       "service": "DJ",
       "audio": "22-option-dj.mp3",
-      "text": "Let's turn it up! Selfie TV Boss will D J your event and keep the dance floor packed all night long."
+      "text": "Let's turn it up! Selfie TV Boss will D J at your event and keep the dance floor packed all night long."
     },
     {
       "digit": "4",

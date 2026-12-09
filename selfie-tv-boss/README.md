@@ -133,7 +133,7 @@ your domain once you have one). The text messages themselves are under
 (for example a landline), the dashboard shows why.
 
 **Try the call yourself:** in `/admin`, tap **▶ Try the call**. It plays the
-real call in Ainsley's voice; when a question is asked, answer out loud
+real call in Selfie TV Boss's own voice; when a question is asked, answer out loud
 (allow the microphone). Your answer is recorded and typed out as you speak,
 just like a customer's. Typing-out works in Chrome and Safari.
 
@@ -154,8 +154,9 @@ dashboard, and `maxSeconds` (how long they get to answer). Add, remove or
 reorder them freely; the call asks them in order. Change any other line the
 same way under `lines` and `options`.
 
-**Recordings:** every line is already recorded in a natural voice
-("Ainsley") and saved in `public/audio/`, so calls sound human from day one.
+**Recordings:** the lines are recorded by Selfie TV Boss himself
+and saved in `public/audio/` (two still use the earlier "Ainsley" voice until he
+records them).
 If you change a line's wording, replace or delete its MP3 too, or the old
 recording keeps playing. See **[VOICE-SCRIPT.md](VOICE-SCRIPT.md)**: it lists every
 line, the exact file name to save it as, which ones are already recorded,
