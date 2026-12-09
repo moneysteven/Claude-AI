@@ -4,8 +4,7 @@
 <meta name="color-scheme" content="light">
 <meta name="format-detection" content="telephone=no">
 <script>
-/* Before first paint: mark JS on, pick the page-transition fallback, and
-   decide whether this is the first page of the visit (intro loader). */
+/* Before first paint: mark JS on and pick the page-transition fallback. */
 (function (d, w) {
   var h = d.documentElement;
   h.classList.remove("no-js");
@@ -13,10 +12,6 @@
   if (!("CSSViewTransitionRule" in w)) h.classList.add("vt-fallback");
   var calm = w.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!calm) h.classList.add("motion");
-  try {
-    if (!calm && !w.sessionStorage.getItem("sg-intro")) h.classList.add("intro", "had-intro");
-    w.sessionStorage.setItem("sg-intro", "1");
-  } catch (e) {}
   // A page transition the browser cancels (e.g. inside an embedded preview)
   // is harmless: keep it out of the console
   function quiet(e) {
@@ -33,6 +28,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/pages.css">
+<link rel="stylesheet" href="css/store.css">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">

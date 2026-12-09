@@ -242,7 +242,7 @@ function renderDrawer(lines) {
         `<span class="bag__total-label">${unpriced ? "Total for the priced pieces" : "Total"}</span>` +
         `<span class="bag__total-value">${priced.length ? esc(formatPrice(config, total)) : "To confirm"}</span>` +
       `</div>` +
-      `<p class="bag__currency">Prices in ${currency}</p>`;
+      `<p class="bag__currency" data-optional>Prices in ${currency}</p>`;
     if (unpriced) html += `<p class="bag__note">The shop will confirm the price of ${unpriced === 1 ? "one piece" : `${unpriced} pieces`} on WhatsApp.</p>`;
     const url = whatsappUrl(config, bagMessage(config, sendable));
     html += url

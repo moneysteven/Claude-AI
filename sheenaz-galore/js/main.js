@@ -4,7 +4,6 @@ import { bindConfig } from "./config-bind.js";
 import { initHeader, initMenu, initToTop } from "./nav.js";
 import { initTransitions } from "./transitions.js";
 import { initLoader, introDone } from "./loader.js";
-import { initCursor, initMagnetic, initGlow } from "./cursor.js";
 import { initScroll } from "./scroll.js";
 import { initDrift } from "./drift.js";
 import { initReveals, releaseIntroReveals } from "./reveal.js";
@@ -29,6 +28,7 @@ const pageModules = {
   shop: () => import("./shop.js"),
   about: () => import("./about.js"),
   lookbook: () => import("./lookbook.js"),
+  product: () => import("./product.js"),
 };
 const page = document.body.dataset.page || "";
 const pageModule = pageModules[page]
@@ -53,15 +53,20 @@ try {
 }
 
 run("loader", initLoader);
+if (config?.SHOW_MISSING_DETAILS === true) document.documentElement.classList.add("show-missing");
 if (config) run("config", () => bindConfig(config));
+// A group (her story, the hours) waits until at least one of its details is filled in
+if (config?.SHOW_MISSING_DETAILS !== true) run("optional", () => {
+  document.querySelectorAll("[data-optional-group]").forEach((group) => {
+    const items = [...group.querySelectorAll("[data-optional]")];
+    if (items.length && items.every((el) => el.querySelector(".ph"))) group.hidden = true;
+  });
+});
 if (config) run("bag", () => initBag(config));
 run("header", initHeader);
 run("menu", initMenu);
 run("to-top", initToTop);
 run("transitions", initTransitions);
-run("cursor", initCursor);
-run("glow", initGlow);
-run("magnetic", () => initMagnetic());
 
 const [mod, trust, faq] = await Promise.all([pageModule, trustModule, faqModule]);
 const ctx = { config, introDone };

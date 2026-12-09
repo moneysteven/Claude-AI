@@ -79,10 +79,13 @@ export function whatsappNumber(config) {
   return digits.length >= 8 && digits.length <= 15 ? digits : null;
 }
 
+/* Until the number is set, the link still opens WhatsApp with the message
+   written, and the person picks the chat (good for showing the site). With
+   SHOW_MISSING_DETAILS on, it gives no link, so the missing number is marked. */
 export function whatsappUrl(config, message) {
   const n = whatsappNumber(config);
-  if (!n) return null;
-  return `https://wa.me/${n}?text=${encodeURIComponent(message || "")}`;
+  if (!n && config?.SHOW_MISSING_DETAILS === true) return null;
+  return `https://wa.me/${n || ""}?text=${encodeURIComponent(message || "")}`;
 }
 
 /* ---- Scroll lock for menus, sheets and drawers ------------------------------ */

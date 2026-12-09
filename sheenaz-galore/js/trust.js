@@ -34,7 +34,9 @@ function reviewHTML(r, i) {
 }
 
 export function renderReviews(config, host) {
-  const list = Array.isArray(config.REVIEWS) ? config.REVIEWS : [];
+  const all = Array.isArray(config.REVIEWS) ? config.REVIEWS : [];
+  // Placeholder reviews only show while SHOW_MISSING_DETAILS is on
+  const list = config.SHOW_MISSING_DETAILS === true ? all : all.filter((r) => r && !isPlaceholder(r.quote) && !isPlaceholder(r.name));
   const section = host.closest("section");
   if (!list.length) {
     if (section) section.hidden = true;
@@ -55,7 +57,7 @@ function tileHTML(post, piece, i) {
     ? pictureHTML(img, { alt, sizes: "(min-width: 1024px) 18vw, 33vw" })
     : `<span class="ig__empty">${esc(alt)}</span>`;
   return `<li class="ig__item" style="--i:${i}">` +
-    `<a class="ig__tile" href="${esc(post.url)}" data-cursor="${post.video ? "Play" : "View"}" data-reveal="fade" style="--i:${i % 3}">` +
+    `<a class="ig__tile" href="${esc(post.url)}" data-reveal="fade" style="--i:${i % 3}">` +
       `<span class="ig__media">${media}</span>` +
       (post.video ? `<span class="ig__play"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#play"></use></svg><span class="visually-hidden"> (video)</span></span>` : "") +
       `<span class="ig__hover" aria-hidden="true"><svg class="icon"><use href="img/icons.svg#instagram"></use></svg></span>` +

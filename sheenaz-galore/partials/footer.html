@@ -1,15 +1,37 @@
-<footer class="site-footer on-dark">
+<footer class="site-footer">
+  <div class="wrap footer__services">
+    <ul class="services" role="list">
+      <li class="services__item">
+        <svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>
+        <div><p class="services__title">Order on WhatsApp</p><p class="services__text">Add pieces to your bag and send them in one message.</p></div>
+      </li>
+      <li class="services__item">
+        <svg class="icon" aria-hidden="true"><use href="img/icons.svg#pin"></use></svg>
+        <div><p class="services__title">Pick up in <span class="nowrap">Savanna-la-Mar</span></p><p class="services__text">Shop #14, Nepaul’s Plaza, across from the library.</p></div>
+      </li>
+      <li class="services__item">
+        <svg class="icon" aria-hidden="true"><use href="img/icons.svg#ruler"></use></svg>
+        <div><p class="services__title">Sizes S, M and L</p><p class="services__text"><a href="shop.html#size-guide">See the size guide</a></p></div>
+      </li>
+      <li class="services__item">
+        <svg class="icon" aria-hidden="true"><use href="img/icons.svg#bag"></use></svg>
+        <div><p class="services__title">One of each</p><p class="services__text">Pieces are sold one at a time. When one is gone, it says so.</p></div>
+      </li>
+    </ul>
+  </div>
   <div class="wrap footer__top">
     <div class="footer__intro">
-      <svg class="footer__mono" viewBox="0 0 874 874" aria-hidden="true" focusable="false"><use href="#logo-monogram" width="874" height="874"></use></svg>
-      <p class="footer__line">Going-out and casual-chic pieces, sold one at a time, from Shop #14 at Nepaul’s Plaza, <span class="nowrap">Savanna-la-Mar</span>.</p>
-      <a class="btn btn--wa btn--on-dark" href="contact.html#whatsapp" data-wa data-magnetic>
+      <a class="footer__logo" href="./" aria-label="Sheena’z Galore, home">
+        <svg viewBox="0 0 11517 840" aria-hidden="true" focusable="false"><use href="#logo-wordmark" width="11517" height="840"></use></svg>
+      </a>
+      <p class="footer__line">A women’s boutique in <span class="nowrap">Savanna-la-Mar</span>, Jamaica. Going-out and casual-chic pieces, sold one at a time.</p>
+      <a class="btn btn--wa" href="contact.html#whatsapp" data-wa>
         <svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>Order on WhatsApp
       </a>
     </div>
     <nav class="footer__cols" aria-label="Footer">
       <div class="footer__col">
-        <h2 class="micro footer__head">Shop</h2>
+        <h2 class="footer__head">Shop</h2>
         <ul role="list">
           <li><a href="shop.html">All pieces</a></li>
           <li><a href="shop.html?collection=leopard-and-plum">Leopard and plum</a></li>
@@ -19,32 +41,32 @@
         </ul>
       </div>
       <div class="footer__col">
-        <h2 class="micro footer__head">Client services</h2>
+        <h2 class="footer__head">Client services</h2>
         <ul role="list">
           <li><a href="contact.html#whatsapp" data-wa>Order on WhatsApp</a></li>
           <li><a href="shop.html#size-guide">Size guide</a></li>
           <li><a href="shop.html#faq">Questions</a></li>
           <li><a href="contact.html">Contact</a></li>
-          <li data-config="PHONE" data-config-type="tel"><span class="ph">[Owner to fill in: phone number]</span></li>
-          <li data-config="EMAIL" data-config-type="email"><span class="ph">[Owner to fill in: email address]</span></li>
+          <li data-config="PHONE" data-config-type="tel" data-optional><span class="ph">[Owner to fill in: phone number]</span></li>
+          <li data-config="EMAIL" data-config-type="email" data-optional><span class="ph">[Owner to fill in: email address]</span></li>
         </ul>
       </div>
       <div class="footer__col">
-        <h2 class="micro footer__head">The boutique</h2>
+        <h2 class="footer__head">The boutique</h2>
         <p>Nepaul’s Plaza, Shop #14<br>Across from the library<br><span class="nowrap">Savanna-la-Mar</span>, Jamaica</p>
-        <p data-config="OPENING_HOURS"><span class="ph">[Owner to fill in: opening hours]</span></p>
-        <a class="link-arrow" href="https://www.google.com/maps/search/?api=1&amp;query=Nepaul%27s%20Plaza%2C%20Savanna-la-Mar%2C%20Jamaica">Open in Google Maps<svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-up-right"></use></svg></a>
+        <p data-config="OPENING_HOURS" data-optional><span class="ph">[Owner to fill in: opening hours]</span></p>
+        <ul role="list">
+          <li><a href="about.html">Our story</a></li>
+          <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Nepaul%27s%20Plaza%2C%20Savanna-la-Mar%2C%20Jamaica">Open in Google Maps</a></li>
+        </ul>
       </div>
       <div class="footer__col">
-        <h2 class="micro footer__head">Follow</h2>
+        <h2 class="footer__head">Follow</h2>
         <ul role="list">
-          <li><a href="https://www.instagram.com/sheenaz.galore/">Instagram, @sheenaz.galore</a></li>
+          <li><a href="https://www.instagram.com/sheenaz.galore/">Instagram</a></li>
         </ul>
       </div>
     </nav>
-  </div>
-  <div class="footer__giant" data-reveal="mask" aria-hidden="true">
-    <div class="footer__giant-in"><svg viewBox="0 0 11517 840" focusable="false"><use href="#logo-wordmark" width="11517" height="840"></use></svg></div>
   </div>
   <div class="wrap footer__base">
     <p>© <span data-year>2026</span> Sheena’z Galore</p>

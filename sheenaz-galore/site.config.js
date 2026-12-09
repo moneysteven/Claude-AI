@@ -3,8 +3,9 @@
    ---------------------------------------------------------------------
    This is the one file to edit when the shop's details change.
 
-   - Anything still written as "[Owner to fill in: ...]" shows on the
-     site as a clearly marked placeholder until you replace it.
+   - Anything still written as "[Owner to fill in: ...]" is left off the
+     site until you replace it (or shows as a marked note while
+     SHOW_MISSING_DETAILS below is true).
    - Change only the text between the quote marks. Keep the quote marks,
      commas and brackets exactly as they are.
    - Save, then upload this file to Hostinger again (same place).
@@ -64,6 +65,9 @@ const config = {
   // home page also shows them: it mirrors her six latest posts as they are.
   // Change to true once you are happy featuring them on the home page.
   SHOW_LOGO_PIECES_ON_HOME: false,
+  // false: details not filled in yet are left off the pages (good for showing the site).
+  // true: they show as dashed "[Owner to fill in]" notes, so you can see what is missing.
+  SHOW_MISSING_DETAILS: false,
 
   /* ---- Ordering, delivery, payment (used in the FAQ) -------------- */
 
@@ -142,9 +146,16 @@ const config = {
       note: "",
       lookbookLine: "Stripes, in brown and pink",
       alt: "Two striped knit rompers with collars and short sleeves on mannequins, one brown and cream, one pink and white",
-      image: { src: "assets/photos/web/knit-rompers-brown-and-pink-1080.webp", src540: "assets/photos/web/knit-rompers-brown-and-pink-540.webp", width: 1080, height: 1080, jpg: "assets/photos/knit-rompers-brown-and-pink.jpg" },
-      cover: { src: "assets/photos/web/knit-rompers-brown-and-pink-1080.webp", src540: "assets/photos/web/knit-rompers-brown-and-pink-540.webp", width: 1080, height: 1080, jpg: "assets/photos/knit-rompers-brown-and-pink.jpg" },
+      image: { src: "assets/photos/studio/knit-rompers-clean-1080.webp", src540: "assets/photos/studio/knit-rompers-clean-540.webp", width: 1080, height: 1080, jpg: "assets/photos/studio/knit-rompers-clean.jpg" },
+      cover: { src: "assets/photos/studio/knit-rompers-clean-1080.webp", src540: "assets/photos/studio/knit-rompers-clean-540.webp", width: 1080, height: 1080, jpg: "assets/photos/studio/knit-rompers-clean.jpg" },
       video: "",
+      // What can be seen in the photos. Fabric and care are not known yet.
+      description: "Striped rib-knit romper with a polo collar, a buttoned V placket, short sleeves and short legs. In brown and cream, or pink and white.",
+      // Studio photos (made from her videos and photos): the first one shows in the grid, the second on hover
+      gallery: [
+        { view: "Front", colour: "Brown", src: "assets/photos/studio/knit-romper-brown-530.webp", src480: "assets/photos/studio/knit-romper-brown-480.webp", width: 530, height: 795 },
+        { view: "Front", colour: "Pink", src: "assets/photos/studio/knit-romper-pink-550.webp", src480: "assets/photos/studio/knit-romper-pink-480.webp", width: 550, height: 825 },
+      ],
     },
     {
       id: "leopard-capri-jumpsuit",
@@ -161,6 +172,13 @@ const config = {
       image: { src: "assets/photos/web/brown-leopard-capri-jumpsuit-still-720.webp", src540: "assets/photos/web/brown-leopard-capri-jumpsuit-still-540.webp", width: 720, height: 1280, jpg: "assets/photos/stills/brown-leopard-capri-jumpsuit-still.jpg" },
       cover: { src: "assets/photos/web/brown-leopard-capri-jumpsuit-cover-1080.webp", src540: "assets/photos/web/brown-leopard-capri-jumpsuit-cover-540.webp", width: 1080, height: 1080, jpg: "assets/photos/brown-leopard-capri-jumpsuit-cover.jpg" },
       video: "assets/videos/brown-leopard-capri-jumpsuit.mp4",
+      // What can be seen in the photos. Fabric and care are not known yet.
+      description: "Leopard-print mesh jumpsuit with a plunging halter neck, open sides and capri-length legs.",
+      // Studio photos (made from her videos and photos): the first one shows in the grid, the second on hover
+      gallery: [
+        { view: "Front", src: "assets/photos/studio/leopard-capri-jumpsuit-front-853.webp", src480: "assets/photos/studio/leopard-capri-jumpsuit-front-480.webp", width: 853, height: 1280 },
+        { view: "Close-up", src: "assets/photos/studio/leopard-capri-jumpsuit-detail-720.webp", src480: "assets/photos/studio/leopard-capri-jumpsuit-detail-480.webp", width: 720, height: 1080 },
+      ],
     },
     {
       id: "plum-leopard-halter-mini",
@@ -178,6 +196,14 @@ const config = {
       // This "cover" file is 9:16 (720 x 1280), not square.
       cover: { src: "assets/photos/web/plum-leopard-halter-mini-cover-1080.webp", src540: "assets/photos/web/plum-leopard-halter-mini-cover-540.webp", width: 720, height: 1280, jpg: "assets/photos/plum-leopard-halter-mini-cover.jpg" },
       video: "assets/videos/plum-leopard-halter-mini.mp4",
+      // What can be seen in the photos. Fabric and care are not known yet.
+      description: "Halter-neck mini dress with a leopard-print bodice, cut-out sides, an open back that ties at the neck and back, and a ruffled zebra-print skirt.",
+      // Studio photos (made from her videos and photos): the first one shows in the grid, the second on hover
+      gallery: [
+        { view: "Front", src: "assets/photos/studio/plum-leopard-halter-mini-front-670.webp", src480: "assets/photos/studio/plum-leopard-halter-mini-front-480.webp", width: 670, height: 1005 },
+        { view: "Side", src: "assets/photos/studio/plum-leopard-halter-mini-three-quarter-720.webp", src480: "assets/photos/studio/plum-leopard-halter-mini-three-quarter-480.webp", width: 720, height: 1080 },
+        { view: "Back", src: "assets/photos/studio/plum-leopard-halter-mini-back-853.webp", src480: "assets/photos/studio/plum-leopard-halter-mini-back-480.webp", width: 853, height: 1280 },
+      ],
     },
     {
       id: "grey-leggings-white-tee-set",
@@ -191,10 +217,17 @@ const config = {
       note: "",
       lookbookLine: "Grey, with white",
       alt: "Grey leggings with a white waistband detail and a cropped white tee, on a mannequin with gold bangles and a cross pendant",
-      image: { src: "assets/photos/web/grey-leggings-white-tee-still-720.webp", src540: "assets/photos/web/grey-leggings-white-tee-still-540.webp", width: 720, height: 1280, jpg: "assets/photos/stills/grey-leggings-white-tee-still.jpg" },
+      image: { src: "assets/photos/web/grey-leggings-white-tee-cover-1080.webp", src540: "assets/photos/web/grey-leggings-white-tee-cover-540.webp", width: 1080, height: 1080, jpg: "assets/photos/grey-leggings-white-tee-cover.jpg" },
       // This "cover" file is 9:16 (720 x 1280), not square.
       cover: { src: "assets/photos/web/grey-leggings-white-tee-cover-1080.webp", src540: "assets/photos/web/grey-leggings-white-tee-cover-540.webp", width: 720, height: 1280, jpg: "assets/photos/grey-leggings-white-tee-cover.jpg" },
       video: "assets/videos/grey-leggings-white-tee.mp4",
+      // What can be seen in the photos. Fabric and care are not known yet.
+      description: "Cropped white tee with grey leggings that have a white waistband.",
+      // Studio photos (made from her videos and photos): the first one shows in the grid, the second on hover
+      gallery: [
+        { view: "Front", src: "assets/photos/studio/grey-leggings-white-tee-set-front-853.webp", src480: "assets/photos/studio/grey-leggings-white-tee-set-front-480.webp", width: 853, height: 1280 },
+        { view: "Back", src: "assets/photos/studio/grey-leggings-white-tee-set-back-720.webp", src480: "assets/photos/studio/grey-leggings-white-tee-set-back-480.webp", width: 720, height: 1080 },
+      ],
     },
     {
       id: "white-tube-top-black-pants-set",
@@ -211,6 +244,13 @@ const config = {
       image: { src: "assets/photos/web/white-tube-top-black-pants-still-720.webp", src540: "assets/photos/web/white-tube-top-black-pants-still-540.webp", width: 720, height: 1280, jpg: "assets/photos/stills/white-tube-top-black-pants-still.jpg" },
       cover: { src: "assets/photos/web/white-tube-top-black-pants-cover-1080.webp", src540: "assets/photos/web/white-tube-top-black-pants-cover-540.webp", width: 1080, height: 1080, jpg: "assets/photos/white-tube-top-black-pants-cover.jpg" },
       video: "assets/videos/white-tube-top-black-pants.mp4",
+      // What can be seen in the photos. Fabric and care are not known yet.
+      description: "Strapless white tube top with high-waisted black pants that have a white stripe down the side.",
+      // Studio photos (made from her videos and photos): the first one shows in the grid, the second on hover
+      gallery: [
+        { view: "Front", src: "assets/photos/studio/white-tube-top-black-pants-set-front-853.webp", src480: "assets/photos/studio/white-tube-top-black-pants-set-front-480.webp", width: 853, height: 1280 },
+        { view: "Close-up", src: "assets/photos/studio/white-tube-top-black-pants-set-detail-720.webp", src480: "assets/photos/studio/white-tube-top-black-pants-set-detail-480.webp", width: 720, height: 1080 },
+      ],
     },
     {
       id: "white-tee-black-shorts-set",
@@ -227,6 +267,13 @@ const config = {
       image: { src: "assets/photos/web/white-tee-black-shorts-still-720.webp", src540: "assets/photos/web/white-tee-black-shorts-still-540.webp", width: 720, height: 1280, jpg: "assets/photos/stills/white-tee-black-shorts-still.jpg" },
       cover: { src: "assets/photos/web/white-tee-black-shorts-cover-1080.webp", src540: "assets/photos/web/white-tee-black-shorts-cover-540.webp", width: 1080, height: 1080, jpg: "assets/photos/white-tee-black-shorts-cover.jpg" },
       video: "assets/videos/white-tee-black-shorts.mp4",
+      // What can be seen in the photos. Fabric and care are not known yet.
+      description: "Oversized white tee with high-waisted black denim shorts.",
+      // Studio photos (made from her videos and photos): the first one shows in the grid, the second on hover
+      gallery: [
+        { view: "Front", src: "assets/photos/studio/white-tee-black-shorts-set-front-655.webp", src480: "assets/photos/studio/white-tee-black-shorts-set-front-480.webp", width: 655, height: 982 },
+        { view: "Close-up", src: "assets/photos/studio/white-tee-black-shorts-set-detail-720.webp", src480: "assets/photos/studio/white-tee-black-shorts-set-detail-480.webp", width: 720, height: 1080 },
+      ],
     },
   ],
 
@@ -252,22 +299,27 @@ const config = {
     {
       id: "leopard-and-plum",
       name: "Leopard and plum",
-      image: { src: "assets/photos/web/brown-leopard-capri-jumpsuit-still-720.webp", src540: "assets/photos/web/brown-leopard-capri-jumpsuit-still-540.webp", width: 720, height: 1280, jpg: "assets/photos/stills/brown-leopard-capri-jumpsuit-still.jpg" },
-      alt: "Brown leopard-print mesh capri jumpsuit on a mannequin",
+      image: { src: "assets/photos/web/brown-leopard-capri-jumpsuit-cover-1080.webp", src540: "assets/photos/web/brown-leopard-capri-jumpsuit-cover-540.webp", width: 1080, height: 1080, jpg: "assets/photos/brown-leopard-capri-jumpsuit-cover.jpg" },
+      alt: "Brown leopard-print mesh capri jumpsuit with a plunging halter neck, close up",
     },
     {
       id: "neutrals",
       name: "Neutrals",
-      image: { src: "assets/photos/web/grey-leggings-white-tee-still-720.webp", src540: "assets/photos/web/grey-leggings-white-tee-still-540.webp", width: 720, height: 1280, jpg: "assets/photos/stills/grey-leggings-white-tee-still.jpg" },
+      image: { src: "assets/photos/web/grey-leggings-white-tee-cover-1080.webp", src540: "assets/photos/web/grey-leggings-white-tee-cover-540.webp", width: 1080, height: 1080, jpg: "assets/photos/grey-leggings-white-tee-cover.jpg" },
       alt: "Grey leggings and a cropped white tee on a mannequin",
     },
     {
       id: "pink-and-brown",
       name: "Pink and brown",
-      image: { src: "assets/photos/web/knit-rompers-brown-and-pink-1080.webp", src540: "assets/photos/web/knit-rompers-brown-and-pink-540.webp", width: 1080, height: 1080, jpg: "assets/photos/knit-rompers-brown-and-pink.jpg" },
+      image: { src: "assets/photos/studio/knit-rompers-clean-1080.webp", src540: "assets/photos/studio/knit-rompers-clean-540.webp", width: 1080, height: 1080, jpg: "assets/photos/studio/knit-rompers-clean.jpg" },
       alt: "Two striped knit rompers, one brown and cream, one pink and white",
     },
   ],
+
+  /* ---- One piece, up close (home page) ---------------------------------
+     The piece shown large on the home page, with its film and photos.
+     Use a piece that is available; set to "" to leave the section out. */
+  SPOTLIGHT: "leopard-capri-jumpsuit",
 
   /* ---- Instagram grid (her six latest posts, linked to the real posts) ---
      url:       the post's address (must start https://www.instagram.com/)

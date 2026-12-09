@@ -12,7 +12,7 @@
 
 import { $, $$, isDesktop, prefersReducedMotion, whatsappUrl, isPlaceholder } from "./utils.js";
 import {
-  products, esc, isAvailable, isSoldOut, statusKnown, priceText, fillMessage,
+  products, esc, galleryOf, photoAlt, shotHTML, pieceUrl, isAvailable, isSoldOut, statusKnown, priceText, fillMessage,
   backInStockText, pictureHTML, videoHTML,
 } from "./products.js";
 import { createDialog } from "./dialog.js";
@@ -97,14 +97,9 @@ function build() {
 }
 
 function slidesFor(p) {
-  const slides = [{ img: p.image, alt: p.alt || p.name, video: p.video }];
-  const c = p.cover;
-  const shape = (i) => (Number(i.width) || 1) / (Number(i.height) || 1);
-  // The Instagram cover is a second photo only when it is a different shot
-  // (a square close-up). Same-shape covers repeat the video's first frame.
-  if (c && c.src && p.image && c.src !== p.image.src && Math.abs(shape(c) - shape(p.image)) > 0.05) {
-    slides.push({ img: c, alt: `Close-up of the ${p.name.toLowerCase()}` });
-  }
+  // The studio photos, then the film last (when there is one)
+  const slides = galleryOf(p).map((shot) => ({ shot, alt: photoAlt(p, shot) }));
+  if (p.video && p.image && p.image.src) slides.push({ img: p.image, alt: `Video: ${p.alt || p.name}`, video: p.video });
   return slides;
 }
 
@@ -114,15 +109,15 @@ function mediaHTML(p) {
   const sizes = "(min-width: 1024px) 36vw, (min-width: 600px) 36rem, 100vw";
   const slideHTML = slides.map((s, i) =>
     `<figure class="qv-slide" data-video-holder${many ? ` role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}"` : ""}>` +
-      pictureHTML(s.img, { alt: s.alt, sizes, eager: true, priority: i === 0 }) +
+      (s.shot ? shotHTML(s.shot, { alt: s.alt, sizes, eager: i < 2, priority: i === 0 }) : pictureHTML(s.img, { alt: s.alt, sizes })) +
       (s.video ? videoHTML(p) : "") +
     `</figure>`).join("");
-  const shapeOf = p.image ? (Number(p.image.width) || 9) / (Number(p.image.height) || 16) : 0.5625;
+  const shapeOf = 2 / 3;
   return `<div class="qv-gallery" data-video-controls style="--ar:${shapeOf.toFixed(4)}">` +
       `<div class="qv-gallery__track" data-qv-track${many ? ` tabindex="0" role="region" aria-label="Photos of the ${esc(p.name.toLowerCase())}"` : ""}>${slideHTML}</div>` +
       (many
         ? `<div class="qv-gallery__dots">${slides.map((s, i) =>
-            `<button class="qv-gallery__dot" type="button" data-qv-dot="${i}" aria-label="Show ${s.video ? "the video" : i === 0 ? "the photo" : "the close-up"}"${i === 0 ? ' aria-current="true"' : ""}><span></span></button>`).join("")}</div>` +
+            `<button class="qv-gallery__dot" type="button" data-qv-dot="${i}" aria-label="Show ${s.video ? "the film" : s.shot && s.shot.view ? `the ${esc(s.shot.view.toLowerCase())}${s.shot.colour ? ` in ${esc(s.shot.colour.toLowerCase())}` : ""}` : "the photo"}"${i === 0 ? ' aria-current="true"' : ""}><span></span></button>`).join("")}</div>` +
           `<button class="qv-gallery__arrow qv-gallery__arrow--prev" type="button" data-qv-step="-1" aria-label="Previous" disabled>` +
             `<svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-right"></use></svg></button>` +
           `<button class="qv-gallery__arrow qv-gallery__arrow--next" type="button" data-qv-step="1" aria-label="Next">` +
@@ -162,7 +157,7 @@ function infoHTML(p) {
 
   if (!sold && known) {
     out += price
-      ? `<p class="qv__price">${esc(price)}</p><p class="qv__currency">Prices in ${currency}</p>`
+      ? `<p class="qv__price">${esc(price)}</p><p class="qv__currency" data-optional>Prices in ${currency}</p>`
       : `<p class="qv__price"><span class="ph">[Owner to fill in: price]</span></p>`;
   }
   if (p.note) out += `<p class="qv__note">${esc(p.note)}</p>`;
@@ -181,7 +176,7 @@ function infoHTML(p) {
   }
   out += `<p class="qv__msg" aria-live="polite" data-qv-msg></p>`;
 
-  const links = [];
+  const links = [`<a class="text-link" href="${pieceUrl(p.id)}">Full details<svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-right"></use></svg></a>`];
   if (collection) {
     links.push(`<a class="text-link" href="shop.html?collection=${encodeURIComponent(collection.id)}" data-qv-collection="${esc(collection.id)}">` +
       `More in ${esc(collection.name.toLowerCase())}<svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-right"></use></svg></a>`);
@@ -333,6 +328,11 @@ function onChange(e) {
   const chosen = $(`[data-qv-chosen="${key}"]`, el);
   if (chosen) chosen.textContent = `: ${input.value}`;
   $("[data-qv-msg]", el).textContent = "";
+  // Choosing a colour shows that colour's photo
+  if (key === "colour" && current) {
+    const k = slidesFor(current).findIndex((sl) => sl.shot && sl.shot.colour === input.value);
+    if (k >= 0) goToSlide(k);
+  }
   updateAddButton();
   updateWhatsApp();
 }

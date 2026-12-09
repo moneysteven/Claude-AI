@@ -7,12 +7,11 @@
      the Web Animations API where that is missing). Reduced motion: a fade.
    - ?piece=<id> opens that piece's quick view. */
 
-import { $, $$, hasFinePointer, prefersReducedMotion, isPlaceholder } from "./utils.js";
+import { $, $$, prefersReducedMotion, isPlaceholder } from "./utils.js";
 import {
   products, esc, cardHTML, isAvailable, isSoldOut, statusKnown, hasPrice, pieceUrl,
 } from "./products.js";
 import { bindWhatsApp } from "./config-bind.js";
-import { hoverPreview } from "./video.js";
 import { initQuickView, openQuickView } from "./quickview.js";
 import { setPieceHandler } from "./bag.js";
 import { initSegmented, sizeGuideHTML, bindSizeGuide } from "./sizeguide.js";
@@ -77,21 +76,14 @@ function sorted(items) {
 }
 
 /* ---- Rendering --------------------------------------------------------------------- */
-const cardSizes = "(min-width: 768px) 32vw, 50vw";
+const cardSizes = "(min-width: 1200px) 24vw, (min-width: 768px) 32vw, 50vw";
 
 function renderGrid() {
   grid.innerHTML = list.map((p, i) => `<li class="shop-grid__item" data-item="${esc(p.id)}">` +
-    cardHTML(config, p, { sizes: cardSizes, ratio: "3 / 4", i: i % 3, quickView: true, eager: i < 2 }) +
+    cardHTML(config, p, { sizes: cardSizes, i: i % 4, quickView: true, eager: i < 4 }) +
   `</li>`).join("");
   bindWhatsApp(config, grid);
 
-  // Hover preview: a short muted clip on devices with a mouse
-  if (hasFinePointer()) {
-    $$(".card", grid).forEach((card) => {
-      const video = $("video", card);
-      if (video) hoverPreview(card, video);
-    });
-  }
 }
 
 function itemOf(id) { return grid.querySelector(`[data-item="${CSS.escape(id)}"]`); }
@@ -308,15 +300,13 @@ function bindForm() {
   });
 }
 
+// The card opens the product page; the quick view button opens the sheet in place
 function bindCards() {
   grid.addEventListener("click", (e) => {
     const qv = e.target.closest("[data-quick-view]");
-    const link = e.target.closest("a.card__link");
-    if (!qv && !link) return;
-    if (link && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) return;
+    if (!qv) return;
     e.preventDefault();
-    const id = (qv || link).dataset.quickView || link.dataset.piece;
-    openQuickView(id, { trigger: qv || link });
+    openQuickView(qv.dataset.quickView, { trigger: qv });
   });
 }
 
@@ -338,6 +328,7 @@ function renderSizeGuide() {
   if (!host) return;
   host.innerHTML = sizeGuideHTML(config, { id: "sg-page", headingLevel: 3 });
   bindSizeGuide(host);
+  bindWhatsApp(config, host);
 }
 
 export function render({ config: cfg, introDone }) {

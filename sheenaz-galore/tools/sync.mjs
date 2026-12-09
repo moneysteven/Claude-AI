@@ -25,6 +25,8 @@ const exists = (f) => access(path.join(root, f)).then(() => true, () => false);
 const PAGES = [
   { file: "index.html", self: "./", loc: "" },
   { file: "shop.html", self: "shop.html", loc: "shop.html" },
+  // One page shows every piece (product.html?piece=...): no single canonical address
+  { file: "product.html", self: null, loc: null },
   { file: "lookbook.html", self: "lookbook.html", loc: "lookbook.html" },
   { file: "about.html", self: "about.html", loc: "about.html" },
   { file: "contact.html", self: "contact.html", loc: "contact.html" },

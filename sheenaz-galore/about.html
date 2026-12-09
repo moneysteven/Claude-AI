@@ -8,8 +8,7 @@
 <meta name="color-scheme" content="light">
 <meta name="format-detection" content="telephone=no">
 <script>
-/* Before first paint: mark JS on, pick the page-transition fallback, and
-   decide whether this is the first page of the visit (intro loader). */
+/* Before first paint: mark JS on and pick the page-transition fallback. */
 (function (d, w) {
   var h = d.documentElement;
   h.classList.remove("no-js");
@@ -17,10 +16,6 @@
   if (!("CSSViewTransitionRule" in w)) h.classList.add("vt-fallback");
   var calm = w.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!calm) h.classList.add("motion");
-  try {
-    if (!calm && !w.sessionStorage.getItem("sg-intro")) h.classList.add("intro", "had-intro");
-    w.sessionStorage.setItem("sg-intro", "1");
-  } catch (e) {}
   // A page transition the browser cancels (e.g. inside an embedded preview)
   // is harmless: keep it out of the console
   function quiet(e) {
@@ -37,6 +32,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/pages.css">
+<link rel="stylesheet" href="css/store.css">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -58,12 +54,6 @@
 <!-- @header -->
 <a class="skip-link" href="#main">Skip to content</a>
 <svg class="logo-defs" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="logo-wordmark" viewBox="67 -820 11517 840"><path fill="currentColor" d="M174 -33 89 10H67V-247H89L175 -61Q258 -2 365 -2Q453 -2 510 -48Q568 -95 568 -179Q568 -240 531 -276Q494 -311 411 -332L245 -375Q158 -398 114 -454Q70 -509 70 -585Q70 -654 98 -708Q125 -761 178 -790Q231 -820 304 -820Q395 -820 467 -789L540 -820H562V-616H540L468 -762Q393 -798 305 -798Q218 -798 168 -754Q118 -709 118 -636Q118 -582 154 -551Q189 -520 258 -502L437 -455Q524 -433 566 -380Q609 -326 609 -217Q609 -106 540 -43Q472 20 357 20Q264 20 174 -33ZM816 0V-21L908 -36V-764L816 -778V-800H1110V-778L1018 -764V-436H1398V-764L1305 -778V-800H1601V-778L1508 -764V-36L1601 -21V0H1305V-21L1398 -36V-411H1018V-36L1110 -21V0ZM1791 0V-21L1883 -36V-764L1791 -778V-800H2393V-571H2366L2289 -775H1993V-415H2123L2182 -560H2208V-244H2182L2122 -391H1993V-24H2307L2389 -244H2415V0ZM2622 0V-21L2714 -36V-764L2622 -778V-800H3224V-571H3197L3120 -775H2824V-415H2954L3013 -560H3039V-244H3013L2953 -391H2824V-24H3138L3220 -244H3246V0ZM3456 0V-21L3549 -61V-739L3456 -778V-800H3642L4073 -196V-739L3980 -778V-800H4193V-778L4098 -739V0H4073L3574 -701V-61L3670 -21V0ZM4309 0V-21L4407 -61L4696 -820H4712L4985 -36L5077 -21V0H4783V-21L4865 -34L4780 -271H4514L4433 -61L4523 -21V0ZM4522 -292H4773L4653 -644ZM5148 -555Q5178 -573 5202 -606Q5227 -638 5227 -671Q5227 -680 5222 -686Q5217 -691 5207 -691Q5182 -691 5164 -708Q5147 -726 5147 -751Q5147 -776 5164 -792Q5182 -809 5207 -809Q5242 -809 5262 -784Q5283 -758 5283 -717Q5283 -661 5252 -616Q5222 -570 5159 -539ZM5402 0V-24L5870 -775H5560L5457 -575H5431L5455 -800H6005V-775L5536 -24H5886L5989 -239H6015L5991 0ZM6628 -400Q6628 -524 6675 -619Q6722 -714 6806 -767Q6891 -820 7000 -820Q7103 -820 7174 -768L7235 -820H7256V-572H7235L7169 -737Q7097 -797 7000 -797Q6930 -797 6874 -761Q6819 -725 6788 -656Q6756 -587 6756 -492V-309Q6756 -214 6786 -145Q6815 -76 6868 -40Q6920 -3 6990 -3Q7076 -3 7124 -56Q7171 -109 7171 -198V-291L7078 -305V-327H7377V-305L7284 -291V-198Q7284 -141 7253 -92Q7222 -42 7156 -11Q7090 20 6990 20Q6881 20 6799 -33Q6717 -86 6672 -181Q6628 -276 6628 -400ZM7469 0V-21L7567 -61L7856 -820H7872L8145 -36L8237 -21V0H7943V-21L8025 -34L7940 -271H7674L7593 -61L7683 -21V0ZM7682 -292H7933L7813 -644ZM8366 0V-21L8458 -36V-764L8366 -778V-800H8660V-778L8568 -764V-24H8867L8949 -244H8976V0ZM9165 -400Q9165 -523 9213 -618Q9261 -714 9347 -767Q9433 -820 9542 -820Q9651 -820 9737 -767Q9823 -714 9871 -618Q9919 -523 9919 -400Q9919 -277 9871 -182Q9823 -86 9737 -33Q9651 20 9542 20Q9433 20 9347 -33Q9261 -86 9213 -182Q9165 -277 9165 -400ZM9795 -323V-477Q9795 -576 9762 -648Q9729 -721 9672 -759Q9614 -797 9542 -797Q9469 -797 9412 -759Q9355 -721 9322 -648Q9289 -576 9289 -477V-323Q9289 -224 9322 -152Q9355 -79 9412 -41Q9469 -3 9542 -3Q9614 -3 9672 -41Q9729 -79 9762 -152Q9795 -224 9795 -323ZM10582 -109 10563 -243Q10553 -311 10516 -350Q10480 -388 10403 -388H10325V-36L10417 -21V0H10123V-21L10215 -36V-764L10123 -778V-800H10403Q10566 -800 10639 -749Q10712 -698 10712 -594Q10712 -422 10504 -395V-389Q10581 -378 10628 -334Q10674 -290 10686 -217L10699 -131Q10707 -75 10718 -55Q10728 -35 10750 -35Q10765 -35 10782 -44Q10799 -54 10814 -69L10831 -51Q10802 -18 10771 -4Q10740 10 10704 10Q10648 10 10620 -17Q10592 -44 10582 -109ZM10437 -412Q10510 -412 10550 -456Q10591 -501 10591 -588V-609Q10591 -775 10403 -775H10325V-412ZM10960 0V-21L11052 -36V-764L10960 -778V-800H11562V-571H11535L11458 -775H11162V-415H11292L11351 -560H11377V-244H11351L11291 -391H11162V-24H11476L11558 -244H11584V0Z"/></symbol><symbol id="logo-monogram" viewBox="-437 -437 874 874"><path fill="currentColor" d="M-374.5 0.0Q-374.5 -124.0 -327.5 -219.0Q-280.5 -314.0 -196.0 -367.0Q-111.5 -420.0 -2.5 -420.0Q100.5 -420.0 171.5 -368.0L232.5 -420.0H253.5V-172.0H232.5L166.5 -337.0Q94.5 -397.0 -2.5 -397.0Q-72.5 -397.0 -128.0 -361.0Q-183.5 -325.0 -215.0 -256.0Q-246.5 -187.0 -246.5 -92.0V91.0Q-246.5 186.0 -217.0 255.0Q-187.5 324.0 -135.0 360.5Q-82.5 397.0 -12.5 397.0Q73.5 397.0 121.0 344.0Q168.5 291.0 168.5 202.0V109.0L75.5 95.0V73.0H374.5V95.0L281.5 109.0V202.0Q281.5 259.0 250.5 308.5Q219.5 358.0 153.5 389.0Q87.5 420.0 -12.5 420.0Q-121.5 420.0 -203.5 367.0Q-285.5 314.0 -330.0 219.0Q-374.5 124.0 -374.5 0.0ZM-87.4 279.6 -150.3 311.4H-166.5V121.2H-150.3L-86.6 258.9Q-25.2 302.5 54.0 302.5Q119.1 302.5 161.6 268.1Q204.2 233.7 204.2 171.5Q204.2 126.4 176.8 100.1Q149.4 73.9 88.0 58.3L-34.8 26.5Q-99.2 9.5 -131.8 -31.6Q-164.3 -72.7 -164.3 -128.9Q-164.3 -180.0 -144.0 -219.5Q-123.6 -259.1 -84.4 -281.0Q-45.2 -302.8 8.8 -302.8Q76.2 -302.8 129.5 -279.9L183.5 -302.8H199.8V-151.8H183.5L130.2 -259.9Q74.7 -286.5 9.6 -286.5Q-54.8 -286.5 -91.8 -253.6Q-128.8 -220.7 -128.8 -166.6Q-128.8 -126.7 -102.5 -103.7Q-76.3 -80.8 -25.2 -67.5L107.3 -32.7Q171.6 -16.4 203.1 23.2Q234.5 62.8 234.5 143.4Q234.5 225.6 183.8 272.2Q133.2 318.8 48.1 318.8Q-20.8 318.8 -87.4 279.6Z"/></symbol></svg>
-<div class="loader" aria-hidden="true">
-  <div class="loader__inner">
-    <svg class="loader__mono" viewBox="0 0 874 874" focusable="false"><use href="#logo-monogram" width="874" height="874"></use></svg>
-    <svg class="loader__word" viewBox="0 0 11517 840" focusable="false"><use href="#logo-wordmark" width="11517" height="840"></use></svg>
-  </div>
-</div>
 <header class="site-header" data-header>
   <div class="announce" data-announce>
     <p class="announce__text">Pieces sold one at a time<span class="announce__sep"><span class="visually-hidden">, </span></span><span class="announce__more">Sizes S, M and L<span class="announce__sep"><span class="visually-hidden">, </span></span></span>Order on WhatsApp</p>
@@ -148,7 +138,7 @@
   </header>
 
   <!-- Her story, in her own words (ABOUT in site.config.js) -->
-  <section class="section section--flush-top about-story" aria-labelledby="story-title">
+  <section class="section section--flush-top about-story" aria-labelledby="story-title" data-optional-group>
     <div class="wrap about-story__grid">
       <figure class="about-photo">
         <div class="frame about-photo__frame" style="--ar:4 / 5" data-reveal="mask">
@@ -165,21 +155,21 @@
         <p class="micro muted" data-reveal="fade">Her story</p>
         <h2 class="h1" id="story-title" data-reveal="lines">In her words</h2>
         <ol class="chapters">
-          <li class="chapter" data-reveal="fade">
+          <li class="chapter" data-optional data-reveal="fade">
             <p class="chapter__no" aria-hidden="true">I</p>
             <div>
               <h3 class="chapter__title">How it started</h3>
               <p class="chapter__body" data-config="ABOUT.howStarted"><span class="ph">[Owner to fill in: how she started]</span></p>
             </div>
           </li>
-          <li class="chapter" data-reveal="fade">
+          <li class="chapter" data-optional data-reveal="fade">
             <p class="chapter__no" aria-hidden="true">II</p>
             <div>
               <h3 class="chapter__title">Why Galore</h3>
               <p class="chapter__body" data-config="ABOUT.whyGalore"><span class="ph">[Owner to fill in: why the name Galore]</span></p>
             </div>
           </li>
-          <li class="chapter" data-reveal="fade">
+          <li class="chapter" data-optional data-reveal="fade">
             <p class="chapter__no" aria-hidden="true">III</p>
             <div>
               <h3 class="chapter__title">Fit and confidence</h3>
@@ -201,22 +191,22 @@
         <h2 class="h1" id="codes-title" data-reveal="lines">How it works</h2>
       </div>
       <ol class="codes__list">
-        <li class="code" data-glow data-reveal="fade">
+        <li class="code" data-reveal="fade">
           <p class="code__no" aria-hidden="true">01</p>
           <h3 class="code__title">On film</h3>
           <p>Every piece is shown in a short video, so you can see how it moves before you order.</p>
         </li>
-        <li class="code" data-glow data-reveal="fade" style="--i:1">
+        <li class="code" data-reveal="fade" style="--i:1">
           <p class="code__no" aria-hidden="true">02</p>
           <h3 class="code__title">One at a time</h3>
           <p>Pieces are limited and sold one at a time. When one is gone, it is marked sold out.</p>
         </li>
-        <li class="code" data-glow data-reveal="fade" style="--i:2">
+        <li class="code" data-reveal="fade" style="--i:2">
           <p class="code__no" aria-hidden="true">03</p>
           <h3 class="code__title">S, M and L</h3>
           <p>Pieces come in sizes S, M and L, and each piece lists the sizes it has. <a class="link" href="shop.html#size-guide">See the size guide</a>.</p>
         </li>
-        <li class="code" data-glow data-reveal="fade" style="--i:3">
+        <li class="code" data-reveal="fade" style="--i:3">
           <p class="code__no" aria-hidden="true">04</p>
           <h3 class="code__title">By WhatsApp</h3>
           <p>Choose your piece and size, then send it on WhatsApp. No payment is taken on this website.</p>
@@ -232,7 +222,7 @@
         <p class="micro muted" data-reveal="fade">Visit</p>
         <h2 class="h1" id="visit-title" data-reveal="lines">Come by the shop</h2>
         <div class="split__actions" data-reveal="fade" style="--i:1">
-          <a class="btn btn--wa" href="contact.html#whatsapp" data-wa data-wa-notice data-magnetic>
+          <a class="btn btn--wa" href="contact.html#whatsapp" data-wa data-wa-notice>
             <svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>Message on WhatsApp
           </a>
         </div>
@@ -246,7 +236,7 @@
             <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Nepaul%27s%20Plaza%2C%20Savanna-la-Mar%2C%20Jamaica"><span>Open in Google Maps</span><svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-up-right"></use></svg></a>
           </dd>
         </div>
-        <div class="facts__row" data-reveal="fade" style="--i:1">
+        <div class="facts__row" data-optional data-reveal="fade" style="--i:1">
           <dt class="micro">Hours</dt>
           <dd><p data-config="OPENING_HOURS"><span class="ph">[Owner to fill in: opening hours]</span></p></dd>
         </div>
@@ -271,18 +261,40 @@
   </section>
 </main>
 <!-- @footer -->
-<footer class="site-footer on-dark">
+<footer class="site-footer">
+  <div class="wrap footer__services">
+    <ul class="services" role="list">
+      <li class="services__item">
+        <svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>
+        <div><p class="services__title">Order on WhatsApp</p><p class="services__text">Add pieces to your bag and send them in one message.</p></div>
+      </li>
+      <li class="services__item">
+        <svg class="icon" aria-hidden="true"><use href="img/icons.svg#pin"></use></svg>
+        <div><p class="services__title">Pick up in <span class="nowrap">Savanna-la-Mar</span></p><p class="services__text">Shop #14, Nepaul’s Plaza, across from the library.</p></div>
+      </li>
+      <li class="services__item">
+        <svg class="icon" aria-hidden="true"><use href="img/icons.svg#ruler"></use></svg>
+        <div><p class="services__title">Sizes S, M and L</p><p class="services__text"><a href="shop.html#size-guide">See the size guide</a></p></div>
+      </li>
+      <li class="services__item">
+        <svg class="icon" aria-hidden="true"><use href="img/icons.svg#bag"></use></svg>
+        <div><p class="services__title">One of each</p><p class="services__text">Pieces are sold one at a time. When one is gone, it says so.</p></div>
+      </li>
+    </ul>
+  </div>
   <div class="wrap footer__top">
     <div class="footer__intro">
-      <svg class="footer__mono" viewBox="0 0 874 874" aria-hidden="true" focusable="false"><use href="#logo-monogram" width="874" height="874"></use></svg>
-      <p class="footer__line">Going-out and casual-chic pieces, sold one at a time, from Shop #14 at Nepaul’s Plaza, <span class="nowrap">Savanna-la-Mar</span>.</p>
-      <a class="btn btn--wa btn--on-dark" href="contact.html#whatsapp" data-wa data-magnetic>
+      <a class="footer__logo" href="./" aria-label="Sheena’z Galore, home">
+        <svg viewBox="0 0 11517 840" aria-hidden="true" focusable="false"><use href="#logo-wordmark" width="11517" height="840"></use></svg>
+      </a>
+      <p class="footer__line">A women’s boutique in <span class="nowrap">Savanna-la-Mar</span>, Jamaica. Going-out and casual-chic pieces, sold one at a time.</p>
+      <a class="btn btn--wa" href="contact.html#whatsapp" data-wa>
         <svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>Order on WhatsApp
       </a>
     </div>
     <nav class="footer__cols" aria-label="Footer">
       <div class="footer__col">
-        <h2 class="micro footer__head">Shop</h2>
+        <h2 class="footer__head">Shop</h2>
         <ul role="list">
           <li><a href="shop.html">All pieces</a></li>
           <li><a href="shop.html?collection=leopard-and-plum">Leopard and plum</a></li>
@@ -292,32 +304,32 @@
         </ul>
       </div>
       <div class="footer__col">
-        <h2 class="micro footer__head">Client services</h2>
+        <h2 class="footer__head">Client services</h2>
         <ul role="list">
           <li><a href="contact.html#whatsapp" data-wa>Order on WhatsApp</a></li>
           <li><a href="shop.html#size-guide">Size guide</a></li>
           <li><a href="shop.html#faq">Questions</a></li>
           <li><a href="contact.html">Contact</a></li>
-          <li data-config="PHONE" data-config-type="tel"><span class="ph">[Owner to fill in: phone number]</span></li>
-          <li data-config="EMAIL" data-config-type="email"><span class="ph">[Owner to fill in: email address]</span></li>
+          <li data-config="PHONE" data-config-type="tel" data-optional><span class="ph">[Owner to fill in: phone number]</span></li>
+          <li data-config="EMAIL" data-config-type="email" data-optional><span class="ph">[Owner to fill in: email address]</span></li>
         </ul>
       </div>
       <div class="footer__col">
-        <h2 class="micro footer__head">The boutique</h2>
+        <h2 class="footer__head">The boutique</h2>
         <p>Nepaul’s Plaza, Shop #14<br>Across from the library<br><span class="nowrap">Savanna-la-Mar</span>, Jamaica</p>
-        <p data-config="OPENING_HOURS"><span class="ph">[Owner to fill in: opening hours]</span></p>
-        <a class="link-arrow" href="https://www.google.com/maps/search/?api=1&amp;query=Nepaul%27s%20Plaza%2C%20Savanna-la-Mar%2C%20Jamaica">Open in Google Maps<svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-up-right"></use></svg></a>
+        <p data-config="OPENING_HOURS" data-optional><span class="ph">[Owner to fill in: opening hours]</span></p>
+        <ul role="list">
+          <li><a href="about.html" aria-current="page">Our story</a></li>
+          <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Nepaul%27s%20Plaza%2C%20Savanna-la-Mar%2C%20Jamaica">Open in Google Maps</a></li>
+        </ul>
       </div>
       <div class="footer__col">
-        <h2 class="micro footer__head">Follow</h2>
+        <h2 class="footer__head">Follow</h2>
         <ul role="list">
-          <li><a href="https://www.instagram.com/sheenaz.galore/">Instagram, @sheenaz.galore</a></li>
+          <li><a href="https://www.instagram.com/sheenaz.galore/">Instagram</a></li>
         </ul>
       </div>
     </nav>
-  </div>
-  <div class="footer__giant" data-reveal="mask" aria-hidden="true">
-    <div class="footer__giant-in"><svg viewBox="0 0 11517 840" focusable="false"><use href="#logo-wordmark" width="11517" height="840"></use></svg></div>
   </div>
   <div class="wrap footer__base">
     <p>© <span data-year>2026</span> Sheena’z Galore</p>

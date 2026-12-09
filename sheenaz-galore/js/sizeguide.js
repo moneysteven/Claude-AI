@@ -7,6 +7,7 @@ import { $, $$, isPlaceholder, isDesktop } from "./utils.js";
 import { esc } from "./products.js";
 import { createDialog } from "./dialog.js";
 import { dragToDismiss } from "./sheet.js";
+import { bindWhatsApp } from "./config-bind.js";
 
 const ROWS = [
   { key: "bust", label: "Bust" },
@@ -45,6 +46,15 @@ export function sizeGuideHTML(config, { id = "sg", headingLevel = 3 } = {}) {
       `</tbody>` +
     `</table>`;
 
+  // No measurements filled in yet: say how to get them instead of an empty
+  // table (the marked table shows while SHOW_MISSING_DETAILS is true)
+  const hasNumbers = rows.some((row) => ROWS.some((r) => !isPlaceholder(row[`${r.key}In`]) || !isPlaceholder(row[`${r.key}Cm`])));
+  if (!hasNumbers && config.SHOW_MISSING_DETAILS !== true) {
+    return `<div class="sg" data-size-guide>` +
+      `<p class="sg__empty">Pieces come in sizes ${rows.map((r) => esc(r.size)).join(", ").replace(/, ([^,]*)$/, " and $1") || "S, M and L"}. ` +
+      `For the measurements of a piece, ask on WhatsApp before you order: <a class="link" href="contact.html#whatsapp" data-wa>message the shop</a>.</p>` +
+      steps(h) + `</div>`;
+  }
   return `<div class="sg" data-size-guide>` +
     `<fieldset class="segmented sg__units" data-segmented>` +
       `<legend class="visually-hidden">Units</legend>` +
@@ -54,13 +64,17 @@ export function sizeGuideHTML(config, { id = "sg", headingLevel = 3 } = {}) {
     `</fieldset>` +
     `<div class="sg__table-wrap">${table("in")}${table("cm")}</div>` +
     `<p class="sg__note">Pieces are sold one at a time, so a size can sell out. Between sizes? Ask on WhatsApp before you order.</p>` +
-    `<${h} class="sg__how">How to measure</${h}>` +
+    steps(h) +
+  `</div>`;
+}
+
+function steps(h) {
+  return `<${h} class="sg__how">How to measure</${h}>` +
     `<ol class="sg__steps">` +
       `<li class="sg-step">${figure("bust")}<div><p class="sg-step__title"><span class="sg-step__no" aria-hidden="true">01</span>Bust</p><p>Around the fullest part of your bust, with the tape level all the way round.</p></div></li>` +
       `<li class="sg-step">${figure("waist")}<div><p class="sg-step__title"><span class="sg-step__no" aria-hidden="true">02</span>Waist</p><p>Around your natural waist, the narrowest part of your middle.</p></div></li>` +
       `<li class="sg-step">${figure("hips")}<div><p class="sg-step__title"><span class="sg-step__no" aria-hidden="true">03</span>Hips</p><p>Around the fullest part of your hips, with your feet together.</p></div></li>` +
-    `</ol>` +
-  `</div>`;
+    `</ol>`;
 }
 
 /* Units switch (inches / centimetres) */
@@ -115,6 +129,7 @@ export function openSizeGuide(config, trigger) {
         `<div class="sizeguide__scroll" data-sheet-scroll>${sizeGuideHTML(config, { id: "sg-modal" })}</div>` +
       `</div>`;
     document.body.append(el);
+    bindWhatsApp(config, el);
     const panel = $(".sizeguide__panel", el);
     modal = createDialog(el, { panel });
     dragToDismiss({
