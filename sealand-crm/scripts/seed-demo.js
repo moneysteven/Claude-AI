@@ -42,11 +42,11 @@ const people = [
   { name: "Kerry-Ann Brown", title: "Sales Representative – North Coast", role: "rep", monthlyTarget: 1500000 },
   { name: "Shanice Williams", title: "Sales Representative – South & West", role: "rep", monthlyTarget: 900000 },
 ];
-const team = people.map((p) => {
+const team = people.map((p, i) => {
   const email = `${p.name.split(" ")[0].toLowerCase().replace(/[^a-z]/g, "")}@sealand.example`;
   return (
     auth.findUserByEmail(email) ||
-    db.users.insert({ ...p, email, phone: `876-555-01${between(10, 99)}`, active: true, passwordHash: auth.hashPassword(DEMO_PASSWORD), sessionVersion: 1, hireDate: dayAgo(between(200, 900)), createdAt: iso(dayAgo(400)) })
+    db.users.insert({ ...p, email, phone: `876-555-0${110 + i * 20 + between(0, 9)}`, active: true, passwordHash: auth.hashPassword(DEMO_PASSWORD), sessionVersion: 1, hireDate: dayAgo(between(200, 900)), createdAt: iso(dayAgo(400)) })
   );
 });
 const [manager, andre, kerry, shanice] = team;
