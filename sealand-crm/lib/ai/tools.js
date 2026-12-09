@@ -295,10 +295,12 @@ const lookups = {
 
   customers_to_contact: {
     description: "Customers who need attention: regular buyers who are overdue to reorder, and customers who are At risk (haven't bought for a while). Limited to the person's own accounts unless they're a manager or owner.",
-    input_schema: { type: "object", properties: { mine_only: { type: "boolean", description: "Only the person's own accounts (default true for sales reps)" } } },
+    input_schema: { type: "object", properties: { mine_only: { type: "boolean", description: "Managers and owners: true for only their own accounts (default: the whole team). Sales reps always get their own." } } },
     run(input, { user }) {
       const stats = metrics.customerStats();
-      const mineOnly = !canEditAll(user) || input.mine_only !== false;
+      // Sales reps always see their own; managers and owners see the whole team
+      // unless they ask for just their own accounts.
+      const mineOnly = !canEditAll(user) || input.mine_only === true;
       const list = db.customers.all().filter((c) => access.customer(user, c) && (!mineOnly || c.ownerId === user.id));
       const pick = (test) =>
         list
