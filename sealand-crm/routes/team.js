@@ -5,6 +5,8 @@ const config = require("../lib/config");
 const metrics = require("../lib/metrics");
 const models = require("../lib/models");
 const time = require("../lib/time");
+const audit = require("../lib/audit");
+const settings = require("../lib/settings");
 
 const router = express.Router();
 router.use((req, res, next) => {
@@ -19,7 +21,8 @@ function load(req, res, next) {
   next();
 }
 
-const manage = auth.requirePermission("team.manage");
+// Changing the team is owner-only and needs a recent "confirm it's you".
+const manage = [auth.requirePermission("team.manage"), auth.requireRecentAuth];
 
 function activeAdmins(exceptId) {
   return db.users.all().filter((u) => u.active && u.role === "admin" && u.id !== exceptId).length;
@@ -72,8 +75,7 @@ function validateMember(fields, password, existingId) {
   if (!models.emailLike(fields.email)) return "Enter a valid email address: it's what they sign in with.";
   const other = auth.findUserByEmail(fields.email);
   if (other && other.id !== existingId) return "Someone on the team already uses that email.";
-  if (!existingId && password.length < 8) return "Set a starting password of at least 8 characters.";
-  if (existingId && password && password.length < 8) return "A new password needs at least 8 characters.";
+  if (!existingId || password) return auth.passwordProblem(password, fields);
   return null;
 }
 
@@ -83,7 +85,8 @@ router.post("/", manage, (req, res) => {
   const error = validateMember(fields, password);
   if (error) return res.status(400).render("team/form", { title: "Add team member", member: { ...fields, active: true }, error });
   const member = db.users.insert({ ...fields, active: true, passwordHash: auth.hashPassword(password), sessionVersion: 1 });
-  req.flash("success", `${member.name} can now sign in with ${member.email} and the password you set.`);
+  audit.log(req, "user.created", { kind: "user", id: member.id, label: member.name }, `Role: ${config.label(config.ROLES, member.role)}`);
+  req.flash("success", `${member.name} can now sign in with ${member.email} and the password you set.${settings.get().require2fa ? " They'll set up two-step verification the first time." : ""}`);
   res.redirect(`/team/${member.id}`);
 });
 
@@ -120,7 +123,7 @@ router.post("/:id", manage, load, (req, res) => {
   const active = req.body.active === "1";
   let error = validateMember(fields, password, m.id);
   if (!error && m.role === "admin" && m.active && (fields.role !== "admin" || !active) && activeAdmins(m.id) === 0) {
-    error = "This is the only active administrator. Make someone else an administrator first.";
+    error = "This is the only active owner. Make someone else an owner first.";
   }
   if (error) return res.status(400).render("team/form", { title: `Edit ${m.name}`, member: { ...m, ...fields, active }, error });
 
@@ -129,6 +132,15 @@ router.post("/:id", manage, load, (req, res) => {
   if (password) changes.passwordHash = auth.hashPassword(password);
   db.users.update(m.id, changes);
   if (m.id === req.user.id && changes.sessionVersion && active) req.session.sv = changes.sessionVersion;
+  const target = { kind: "user", id: m.id, label: m.name };
+  const what = [];
+  if (fields.role !== m.role) what.push(`role ${config.label(config.ROLES, m.role)} → ${config.label(config.ROLES, fields.role)}`);
+  if (fields.email !== m.email) what.push(`sign-in email changed`);
+  if (password) what.push("password reset; signed out everywhere");
+  if (fields.monthlyTarget !== m.monthlyTarget) what.push("target changed");
+  if (!active && m.active) audit.log(req, "user.deactivated", target, "Signed out everywhere");
+  else if (active && !m.active) audit.log(req, "user.reactivated", target);
+  if (what.length) audit.log(req, "user.updated", target, what.join("; "));
   req.flash("success", !active && m.active ? `${m.name} is deactivated and signed out. Hand their work to someone below.` : "Saved.");
   res.redirect(`/team/${m.id}`);
 });
@@ -140,8 +152,56 @@ router.post("/:id/reassign", manage, load, (req, res) => {
     return res.redirect(`/team/${req.member.id}`);
   }
   const n = models.reassignWork(req.member.id, to.id);
+  audit.log(req, "user.reassigned", { kind: "user", id: req.member.id, label: req.member.name }, `To ${to.name}: ${n.customers} accounts, ${n.leads} leads, ${n.deals} deals, ${n.tasks} follow-ups`);
   req.flash("success", `Moved to ${to.name}: ${n.customers} accounts, ${n.leads} leads, ${n.deals} open deals, ${n.tasks} follow-ups.`);
   res.redirect(`/team/${req.member.id}`);
+});
+
+// ---------- security actions on one person ----------
+
+function notSelf(req, res, next) {
+  if (req.member.id !== req.user.id) return next();
+  req.flash("error", "Use My account for your own sign-in settings.");
+  res.redirect(`/team/${req.member.id}`);
+}
+
+// Lost phone: they set up two-step verification again at their next sign-in.
+router.post("/:id/reset-2fa", manage, load, notSelf, (req, res) => {
+  const m = req.member;
+  db.users.update(m.id, { twoFactor: null, sessionVersion: (m.sessionVersion || 1) + 1 });
+  audit.log(req, "2fa.reset", { kind: "user", id: m.id, label: m.name }, "Signed out everywhere; must set it up again at next sign-in");
+  req.flash("success", `${m.name}'s two-step verification was reset and they were signed out. They'll scan a new code the next time they sign in.`);
+  res.redirect(`/team/${m.id}`);
+});
+
+router.post("/:id/sign-out", manage, load, notSelf, (req, res) => {
+  const m = req.member;
+  db.users.update(m.id, { sessionVersion: (m.sessionVersion || 1) + 1 });
+  audit.log(req, "user.signed_out", { kind: "user", id: m.id, label: m.name });
+  req.flash("success", `${m.name} was signed out on every device.`);
+  res.redirect(`/team/${m.id}`);
+});
+
+// Pausing locks someone out at once without deactivating them, e.g. while
+// an alert is checked.
+router.post("/:id/pause", manage, load, notSelf, (req, res) => {
+  const m = req.member;
+  if (m.role === "admin" && activeAdmins(m.id) === 0) {
+    req.flash("error", "This is the only active owner, so they can't be paused.");
+    return res.redirect(`/team/${m.id}`);
+  }
+  db.users.update(m.id, { pausedAt: new Date().toISOString(), pausedReason: "Paused by " + req.user.name, sessionVersion: (m.sessionVersion || 1) + 1 });
+  audit.log(req, "user.paused", { kind: "user", id: m.id, label: m.name }, "Paused by an owner");
+  req.flash("success", `${m.name} is paused and signed out. Unpause them here when you're ready.`);
+  res.redirect(`/team/${m.id}`);
+});
+
+router.post("/:id/unpause", manage, load, (req, res) => {
+  const m = req.member;
+  db.users.update(m.id, { pausedAt: "", pausedReason: "" });
+  audit.log(req, "user.unpaused", { kind: "user", id: m.id, label: m.name });
+  req.flash("success", `${m.name} can sign in again.`);
+  res.redirect(`/team/${m.id}`);
 });
 
 module.exports = router;

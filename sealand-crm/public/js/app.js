@@ -63,6 +63,23 @@
     });
   });
 
+  // Copy a list (recovery codes) and print buttons.
+  document.addEventListener("click", function (e) {
+    var copy = e.target.closest && e.target.closest("[data-copy]");
+    if (copy) {
+      var source = document.querySelector(copy.getAttribute("data-copy"));
+      var text = source ? Array.prototype.map.call(source.querySelectorAll("li"), function (li) { return li.textContent.trim(); }).join("\n") : "";
+      if (navigator.clipboard && text) {
+        navigator.clipboard.writeText(text).then(function () {
+          copy.textContent = "Copied";
+        }, function () {
+          copy.textContent = "Select and copy the codes by hand";
+        });
+      }
+    }
+    if (e.target.closest && e.target.closest("[data-print]")) window.print();
+  });
+
   // Chart tooltips: values lead, labels follow; built with textContent.
   var tip = document.getElementById("viz-tip");
   if (!tip) return;

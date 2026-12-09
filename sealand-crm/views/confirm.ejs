@@ -1,0 +1,17 @@
+<%- include('partials/top') %>
+<div class="narrow">
+  <div class="page-head"><div><h1>Confirm it's you</h1><p class="muted">This part of the CRM changes security, the team or lets data leave the CRM, so it needs a fresh check. It lasts 15 minutes.</p></div></div>
+  <% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+  <form method="post" action="/confirm" class="card form-card">
+    <input type="hidden" name="next" value="<%= next %>" />
+    <% if (withCode) { %>
+      <label>6-digit code from your authenticator app
+        <input type="text" name="code" class="code-input" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" placeholder="123 456" required autofocus />
+      </label>
+    <% } else { %>
+      <label>Your password<input type="password" name="password" autocomplete="current-password" required autofocus /></label>
+    <% } %>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Confirm</button> <a class="btn" href="/">Cancel</a></div>
+  </form>
+</div>
+<%- include('partials/bottom') %>

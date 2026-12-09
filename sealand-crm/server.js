@@ -28,7 +28,13 @@ app.use((req, res, next) => {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "same-origin",
+    // Only this site's own scripts run; nothing can embed the CRM in a frame.
+    "Content-Security-Policy":
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
   });
+  if (production) res.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   next();
 });
 
@@ -72,6 +78,12 @@ app.use((req, res, next) => {
 });
 
 app.use(auth.loadUser);
+// Pages with client details aren't kept in the browser cache, so the Back
+// button can't show them after signing out on a shared computer.
+app.use((req, res, next) => {
+  if (req.user) res.set("Cache-Control", "no-store");
+  next();
+});
 app.use((req, res, next) => {
   res.locals.companyName = config.COMPANY_NAME;
   next();
@@ -89,6 +101,8 @@ app.use("/tasks", require("./routes/tasks"));
 app.use("/team", require("./routes/team"));
 app.use("/reports", require("./routes/reports"));
 app.use("/data", require("./routes/data"));
+app.use("/settings", require("./routes/settings"));
+app.use("/security", require("./routes/security"));
 
 app.use((req, res) => {
   res.status(404).render("error", { title: "Not found", message: "That page or record doesn't exist (it may have been deleted)." });
@@ -98,7 +112,7 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   console.error(err);
   if (res.headersSent) return;
-  res.status(500).render("error", { title: "Something went wrong", message: "The CRM hit an error. Try again; if it keeps happening, tell your administrator." });
+  res.status(500).render("error", { title: "Something went wrong", message: "The CRM hit an error. Try again; if it keeps happening, tell the owner." });
 });
 
 auth.ensureInitialAdmin();

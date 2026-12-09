@@ -1,4 +1,5 @@
 const express = require("express");
+const access = require("../lib/access");
 const db = require("../lib/db");
 const auth = require("../lib/auth");
 const config = require("../lib/config");
@@ -65,7 +66,8 @@ router.get("/retention", (req, res) => {
     owner: String(req.query.owner || ""),
     segment: config.SEGMENTS.includes(req.query.segment) ? req.query.segment : "",
   };
-  const ownerId = f.owner === "me" ? req.user.id : db.users.get(f.owner) ? f.owner : "";
+  // Reps limited to their own accounts only ever see those.
+  const ownerId = access.restricted(req.user) || f.owner === "me" ? req.user.id : db.users.get(f.owner) ? f.owner : "";
   const report = metrics.retentionReport({ ownerId, segment: f.segment });
   const chart = charts.columns({
     points: report.months.map((m) => ({ label: m.label, labelLong: m.labelLong, values: [m.returning, m.new] })),

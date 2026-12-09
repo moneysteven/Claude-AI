@@ -7,6 +7,7 @@ const nodemailer = require("nodemailer");
 const db = require("./db");
 const time = require("./time");
 const config = require("./config");
+const guard = require("./guard");
 
 const REMINDER_HOUR = Number.isFinite(Number(process.env.REMINDER_HOUR)) ? Number(process.env.REMINDER_HOUR) : 7;
 
@@ -79,6 +80,23 @@ async function sendDigests(ref = time.today()) {
   return { sent, failed };
 }
 
+// Security alerts (see guard.js) go to every active owner by email, when
+// email is set up. Without it they still show on the Security page.
+async function notifyOwners(subject, text) {
+  if (!isConfigured()) return { sent: 0, skipped: true };
+  const owners = db.users.all().filter((u) => u.active && u.role === "admin" && u.email);
+  if (!owners.length) return { sent: 0 };
+  const site = (process.env.SITE_URL || "").replace(/\/$/, "");
+  await transporter().sendMail({
+    from: process.env.REMINDER_FROM_EMAIL || process.env.SMTP_USER,
+    to: owners.map((u) => u.email).join(", "),
+    subject: `${subject} — ${config.COMPANY_NAME} CRM`,
+    text: `${text}\n\n${site ? `Security page: ${site}/security` : "Open the Security page in the CRM for details."}`,
+  });
+  return { sent: owners.length };
+}
+guard.setNotifier(notifyOwners);
+
 let running = false;
 async function tick() {
   if (running || !isConfigured()) return;
@@ -105,4 +123,4 @@ function start() {
   setInterval(tick, 10 * 60 * 1000).unref();
 }
 
-module.exports = { start, sendDigests, isConfigured, REMINDER_HOUR };
+module.exports = { start, sendDigests, notifyOwners, isConfigured, REMINDER_HOUR };

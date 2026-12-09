@@ -14,7 +14,7 @@
     <legend>Business</legend>
     <label>Business or customer name *<input type="text" name="name" value="<%= c.name || '' %>" required maxlength="200" placeholder="e.g. Ocean Breeze Restaurant" /></label>
     <label>Segment
-      <select name="segment"><% config.SEGMENTS.forEach(function (s) { %><option <%= c.segment === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
+      <select name="segment"><% keep(config.SEGMENTS, c.segment).forEach(function (s) { %><option <%= c.segment === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
     </label>
   </fieldset>
   <fieldset>
@@ -40,7 +40,7 @@
   <fieldset>
     <legend>What they buy</legend>
     <div class="check-grid">
-      <% config.INTERESTS.forEach(function (i) { %>
+      <% keep(config.INTERESTS, c.interests).forEach(function (i) { %>
         <label class="check"><input type="checkbox" name="interests" value="<%= i %>" <%= (c.interests || []).includes(i) ? 'checked' : '' %> /> <%= i %></label>
       <% }) %>
     </div>
@@ -49,12 +49,16 @@
   <fieldset>
     <legend>Account</legend>
     <div class="form-row">
+      <% if (can('records.editAll')) { %>
       <label class="grow">Account rep
         <select name="ownerId">
           <option value="">No one yet</option>
           <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= c.ownerId === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
         </select>
       </label>
+      <% } else { %>
+      <div class="grow"><span class="label-text">Account rep</span><p><%= c.id ? userName(c.ownerId) : currentUser.name %></p><p class="fine">A sales manager or owner can move the account to someone else.</p></div>
+      <% } %>
       <label class="grow">Name in QuickBooks <span class="muted">(if different)</span><input type="text" name="quickbooksName" value="<%= c.quickbooksName || '' %>" maxlength="200" /></label>
     </div>
     <p class="fine">The QuickBooks name is how imported invoices are matched to this customer. It's filled in automatically when you import your QuickBooks customer list.</p>

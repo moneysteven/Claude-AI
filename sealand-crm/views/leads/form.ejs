@@ -14,7 +14,7 @@
     <div class="form-row">
       <label class="grow">Contact person<input type="text" name="contactName" value="<%= l.contactName || '' %>" maxlength="200" /></label>
       <label class="grow">Segment
-        <select name="segment"><% config.SEGMENTS.forEach(function (s) { %><option <%= l.segment === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
+        <select name="segment"><% keep(config.SEGMENTS, l.segment).forEach(function (s) { %><option <%= l.segment === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
       </label>
     </div>
     <div class="form-row">
@@ -27,12 +27,12 @@
     <legend>Opportunity</legend>
     <div class="form-row">
       <label class="grow">Where the lead came from
-        <select name="source"><% config.LEAD_SOURCES.forEach(function (s) { %><option <%= l.source === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
+        <select name="source"><% keep(config.LEAD_SOURCES, l.source).forEach(function (s) { %><option <%= l.source === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
       </label>
       <label class="grow">Estimated monthly value (<%= config.CURRENCY %>)<input type="number" name="estimatedValue" min="0" step="1" value="<%= l.estimatedValue || '' %>" /></label>
     </div>
     <div class="check-grid">
-      <% config.INTERESTS.forEach(function (i) { %>
+      <% keep(config.INTERESTS, l.interests).forEach(function (i) { %>
         <label class="check"><input type="checkbox" name="interests" value="<%= i %>" <%= (l.interests || []).includes(i) ? 'checked' : '' %> /> <%= i %></label>
       <% }) %>
     </div>

@@ -40,6 +40,13 @@ function oneOf(value, allowed, fallback) {
   return keys.includes(value) ? value : fallback;
 }
 
+// A list the owner can edit, plus whatever the record already had: removing
+// a choice from Settings must not wipe it from records that use it.
+function keep(list, existing) {
+  const extra = [].concat(existing || []).filter((v) => v && !list.includes(v));
+  return extra.length ? list.concat(extra) : list;
+}
+
 function validUserId(id) {
   const u = db.users.get(id);
   return u ? u.id : "";
@@ -63,7 +70,7 @@ function userName(id) {
 
 // ---------- customers ----------
 
-function customerFields(body) {
+function customerFields(body, existing = {}) {
   return {
     name: str(body.name, 200),
     contactName: str(body.contactName, 200),
@@ -74,8 +81,8 @@ function customerFields(body) {
     address: str(body.address, 500),
     city: str(body.city, 100),
     country: str(body.country, 100),
-    segment: oneOf(body.segment, config.SEGMENTS, "Other"),
-    interests: list(body.interests).filter((i) => config.INTERESTS.includes(i)),
+    segment: oneOf(body.segment, keep(config.SEGMENTS, existing.segment), "Other"),
+    interests: list(body.interests).filter((i) => keep(config.INTERESTS, existing.interests).includes(i)),
     tags: tags(body.tags),
     ownerId: validUserId(body.ownerId),
     quickbooksName: str(body.quickbooksName, 200),
@@ -127,16 +134,16 @@ function deleteCustomer(id) {
 
 // ---------- leads ----------
 
-function leadFields(body) {
+function leadFields(body, existing = {}) {
   return {
     name: str(body.name, 200),
     contactName: str(body.contactName, 200),
     email: emailLike(body.email),
     phone: str(body.phone, 50),
     city: str(body.city, 100),
-    segment: oneOf(body.segment, config.SEGMENTS, "Other"),
-    interests: list(body.interests).filter((i) => config.INTERESTS.includes(i)),
-    source: oneOf(body.source, config.LEAD_SOURCES, "Other"),
+    segment: oneOf(body.segment, keep(config.SEGMENTS, existing.segment), "Other"),
+    interests: list(body.interests).filter((i) => keep(config.INTERESTS, existing.interests).includes(i)),
+    source: oneOf(body.source, keep(config.LEAD_SOURCES, existing.source), "Other"),
     estimatedValue: money(body.estimatedValue),
     ownerId: validUserId(body.ownerId),
     notes: str(body.notes, 4000),
@@ -208,14 +215,14 @@ function convertLead(lead, user, { dealTitle, dealValue } = {}) {
 
 // ---------- deals ----------
 
-function dealFields(body) {
+function dealFields(body, existing = {}) {
   return {
     title: str(body.title, 200),
     customerId: db.customers.get(body.customerId) ? body.customerId : "",
     leadId: db.leads.get(body.leadId) ? body.leadId : "",
     value: money(body.value),
-    dealType: oneOf(body.dealType, config.DEAL_TYPES, config.DEAL_TYPES[0]),
-    interests: list(body.interests).filter((i) => config.INTERESTS.includes(i)),
+    dealType: oneOf(body.dealType, keep(config.DEAL_TYPES, existing.dealType), config.DEAL_TYPES[0]),
+    interests: list(body.interests).filter((i) => keep(config.INTERESTS, existing.interests).includes(i)),
     expectedClose: day(body.expectedClose),
     ownerId: validUserId(body.ownerId),
     notes: str(body.notes, 4000),
@@ -241,7 +248,7 @@ function setDealStage(deal, stageKey, user, { lostReason } = {}) {
   const next = config.stage(oneOf(stageKey, config.DEAL_STAGES, deal.stage));
   if (next.key === deal.stage) {
     if (next.key === "lost" && lostReason !== undefined) {
-      return db.deals.update(deal.id, { lostReason: oneOf(lostReason, config.LOST_REASONS, "") });
+      return db.deals.update(deal.id, { lostReason: oneOf(lostReason, keep(config.LOST_REASONS, deal.lostReason), "") });
     }
     return deal;
   }
@@ -413,6 +420,7 @@ module.exports = {
   emailLike,
   activeUsers,
   userName,
+  keep,
   customerFields,
   findCustomerByEmail,
   findCustomerByName,

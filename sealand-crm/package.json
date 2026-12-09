@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "seed-demo": "node scripts/seed-demo.js"
+    "seed-demo": "node scripts/seed-demo.js",
+    "reset-2fa": "node scripts/reset-2fa.js"
   },
   "engines": {
     "node": ">=18"
@@ -18,6 +19,7 @@
     "dotenv": "^16.4.5",
     "ejs": "^3.1.10",
     "express": "^4.19.2",
-    "nodemailer": "^6.9.14"
+    "nodemailer": "^10.6.5",
+    "qrcode": "^1.5.4"
   }
 }

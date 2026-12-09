@@ -27,11 +27,19 @@
         { key: 'reports', href: '/reports/sales', icon: 'chart', label: 'Reports' },
         { key: 'team', href: '/team', icon: 'team', label: 'Team' },
       ];
-      if (can('data.importExport')) links.push({ key: 'data', href: '/data', icon: 'data', label: 'QuickBooks & data' }); %>
-      <% links.forEach(function (l) { %>
+      if (can('data.page')) links.push({ key: 'data', href: '/data', icon: 'data', label: 'QuickBooks & data' });
+      if (can('settings.manage')) {
+        links.push({ key: 'security', href: '/security', icon: 'shield', label: 'Security', badge: securityBadge, badgeTitle: 'Security alerts in the last 7 days', owner: true });
+        links.push({ key: 'settings', href: '/settings', icon: 'settings', label: 'Settings', owner: true });
+      }
+      // While two-step verification still has to be set up, nothing else is reachable.
+      const setupOnly = Boolean(locals.setupOnly); %>
+      <% if (setupOnly) { %><p class="side-note">Finish setting up two-step verification to open the CRM.</p><% } %>
+      <% if (!setupOnly) links.forEach(function (l, i) { %>
+        <% if (l.owner && !(links[i - 1] || {}).owner) { %><span class="side-label">Owner</span><% } %>
         <a href="<%= l.href %>" class="<%= nav === l.key ? 'active' : '' %>" <%= nav === l.key ? 'aria-current=page' : '' %>>
           <%- icon(l.icon) %><span><%= l.label %></span>
-          <% if (l.badge) { %><span class="nav-badge" title="Due today or overdue"><%= l.badge %></span><% } %>
+          <% if (l.badge) { %><span class="nav-badge" title="<%= l.badgeTitle || 'Due today or overdue' %>"><%= l.badge %></span><% } %>
         </a>
         <% if (l.key === 'reports' && nav === 'reports') { %>
           <a href="/reports/sales" class="sub <%= currentPath === '/reports/sales' ? 'active' : '' %>">Sales performance</a>
@@ -50,6 +58,7 @@
 
   <div class="main">
     <header class="topbar">
+      <% if (!setupOnly) { %>
       <form class="global-search" action="/search" method="get" role="search">
         <%- icon('search', 16) %>
         <input type="search" name="q" placeholder="Search customers, leads, deals, phone numbers…" aria-label="Search" value="<%= typeof q === 'string' && nav === '' ? q : '' %>" />
@@ -63,6 +72,7 @@
           <a href="/tasks#new">Follow-up</a>
         </div>
       </details>
+      <% } %>
     </header>
     <main id="content" class="content">
       <% if (flash) { %>

@@ -13,19 +13,43 @@
       <img src="/img/sealand-logo.jpg" alt="Sealand Foods International Co. Ltd. — Fresh from the ocean and the land to the pan." />
     </div>
     <div class="login-panel">
+      <% if (step === 'code') { %>
+      <form method="post" action="/login/code" class="card login-form">
+        <h1>Two-step verification</h1>
+        <p class="muted"><%= email %></p>
+        <% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+        <% if (recovery) { %>
+          <input type="hidden" name="mode" value="recovery" />
+          <label>Recovery code<input type="text" name="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxx-xxxxx" required autofocus /></label>
+          <p class="fine">Each recovery code works once. You saved them when you set up two-step verification.</p>
+          <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+          <p class="fine"><a href="/login/code">Use the code from my authenticator app instead</a></p>
+        <% } else { %>
+          <label>6-digit code from your authenticator app
+            <input type="text" name="code" class="code-input" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" placeholder="123 456" required autofocus />
+          </label>
+          <p class="fine">Open Google Authenticator, Microsoft Authenticator or Authy on your phone and type the code shown for Sealand Foods CRM.</p>
+          <button type="submit" class="btn btn-primary btn-block">Verify and sign in</button>
+          <p class="fine"><a href="/login/code?recovery=1">Lost your phone? Use a recovery code</a></p>
+        <% } %>
+        <p class="fine"><a href="/login">Start again</a></p>
+      </form>
+      <% } else { %>
       <form method="post" action="/login" class="card login-form">
         <h1>Sign in to the CRM</h1>
         <p class="muted"><%= companyName %></p>
+        <% if (flash) { %><div class="flash flash-<%= flash.type %>" role="status"><%= flash.text %></div><% } %>
         <% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
         <% if (noUsers) { %>
-          <div class="flash flash-info">No accounts exist yet. Set <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in the server's <code>.env</code> file and restart: that creates the first administrator.</div>
+          <div class="flash flash-info">No accounts exist yet. Set <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in the server's <code>.env</code> file and restart: that creates the owner's account.</div>
         <% } %>
         <input type="hidden" name="next" value="<%= next %>" />
         <label>Email<input type="email" name="email" value="<%= email %>" autocomplete="username" required autofocus /></label>
         <label>Password<input type="password" name="password" autocomplete="current-password" required /></label>
-        <button type="submit" class="btn btn-primary btn-block">Sign in</button>
-        <p class="fine">Forgot your password? Ask an administrator to set a new one for you under Team.</p>
+        <button type="submit" class="btn btn-primary btn-block">Continue</button>
+        <p class="fine">Forgot your password? Ask the owner to set a new one for you under Team.</p>
       </form>
+      <% } %>
     </div>
   </div>
 </body>

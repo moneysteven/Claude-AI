@@ -4,7 +4,7 @@
   <div>
     <a class="crumb" href="/team">← Team</a>
     <h1><%= m.name %></h1>
-    <p class="head-meta"><span class="pill tone-info"><%= roleLabel(m.role) %></span><% if (!m.active) { %> <span class="pill tone-neutral">Deactivated</span><% } %>
+    <p class="head-meta"><span class="pill tone-info"><%= roleLabel(m.role) %></span><% if (!m.active) { %> <span class="pill tone-neutral">Deactivated</span><% } %><% if (m.pausedAt) { %> <span class="pill tone-critical"><span aria-hidden="true">⏸</span> Paused</span><% } %>
       <span class="muted"><%= m.title || '' %><%= m.hireDate ? ' · since ' + fmtDate(m.hireDate) : '' %><%= m.lastLoginAt ? ' · last signed in ' + relativeDay(m.lastLoginAt) : '' %></span></p>
   </div>
   <div class="head-actions">
@@ -59,6 +59,32 @@
       <% } %>
     </section>
     <% if (can('team.manage')) { %>
+      <section class="card">
+        <h2 class="card-title"><%- icon('shield', 16) %> Sign-in and security</h2>
+        <% if (m.pausedAt) { %>
+          <div class="flash flash-error">Paused <%= fmtDateTime(m.pausedAt) %><%= m.pausedReason ? ': ' + m.pausedReason : '' %>. They can't sign in until you unpause them.</div>
+        <% } %>
+        <ul class="status-list">
+          <li><span>Two-step verification</span><span><% if (m.twoFactor && m.twoFactor.enabledAt) { %><span class="pill tone-good"><span aria-hidden="true">✓</span> On</span><% } else { %><span class="pill tone-warning"><span aria-hidden="true">!</span> Not set up</span><% } %></span></li>
+          <li><span>Last signed in</span><span><%= m.lastLoginAt ? fmtDateTime(m.lastLoginAt) : 'Never' %></span></li>
+        </ul>
+        <% if (m.id !== currentUser.id) { %>
+          <div class="button-row">
+            <% if (m.pausedAt) { %>
+              <form method="post" action="/team/<%= m.id %>/unpause"><button type="submit" class="btn btn-good">Unpause</button></form>
+            <% } else if (m.active) { %>
+              <form method="post" action="/team/<%= m.id %>/pause" data-confirm="Pause <%= m.name %>? They'll be signed out and can't sign in until you unpause them."><button type="submit" class="btn btn-quiet-danger">Pause account</button></form>
+            <% } %>
+            <form method="post" action="/team/<%= m.id %>/sign-out"><button type="submit" class="btn">Sign out everywhere</button></form>
+            <% if (m.twoFactor && m.twoFactor.enabledAt) { %>
+              <form method="post" action="/team/<%= m.id %>/reset-2fa" data-confirm="Reset <%= m.name %>'s two-step verification? Only do this if they lost their phone and you've confirmed it's really them."><button type="submit" class="btn">Reset two-step (lost phone)</button></form>
+            <% } %>
+          </div>
+          <p class="fine">See everything they did under <a href="/security?user=<%= m.id %>&amp;days=30">Security</a>.</p>
+        <% } else { %>
+          <p class="fine">Manage your own sign-in under <a href="/account">My account</a>.</p>
+        <% } %>
+      </section>
       <section class="card">
         <h2 class="card-title">Hand over work</h2>
         <p class="small muted">Moves <%= m.name.split(' ')[0] %>'s accounts, open leads, open deals and unfinished follow-ups to someone else, e.g. when they leave or change territory. Their history stays credited to them.</p>

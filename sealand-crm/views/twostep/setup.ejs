@@ -1,0 +1,43 @@
+<%- include('../partials/top') %>
+<div class="narrow">
+  <div class="page-head"><div>
+    <h1><%= replacing ? 'Move two-step verification to a new phone' : 'Set up two-step verification' %></h1>
+    <p class="muted">
+      <% if (forced) { %>The owner requires this for everyone, to keep client information safe. It takes about two minutes.<% } else if (replacing) { %>Scan this with the new phone. The old phone's codes stop working once you finish.<% } else { %>After this, signing in needs your password and a 6-digit code from your phone.<% } %>
+    </p>
+  </div></div>
+  <% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+  <div class="card setup-steps">
+    <ol class="steps">
+      <li>
+        <strong>Install an authenticator app on your phone</strong> if you don't have one: Google Authenticator, Microsoft Authenticator or Authy (all free, from the App Store or Google Play).
+      </li>
+      <li>
+        <strong>In the app, add an account and scan this code.</strong>
+        <div class="qr-row">
+          <div class="qr-box" role="img" aria-label="QR code for your authenticator app"><%- qr %></div>
+          <div class="small">
+            <p>Can't scan it? Choose “enter a setup key” in the app and type:</p>
+            <p class="secret-key"><%= secretGrouped %></p>
+            <p class="muted">Account: <%= currentUser.email %> · Type: time-based</p>
+          </div>
+        </div>
+      </li>
+      <li>
+        <strong>Type the 6-digit code the app now shows for <%= issuer %>.</strong>
+        <form method="post" action="/account/two-step/setup" class="inline-code-form">
+          <label class="sr-only" for="setup-code">6-digit code</label>
+          <input id="setup-code" type="text" name="code" class="code-input" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" placeholder="123 456" required />
+          <button type="submit" class="btn btn-primary">Turn on</button>
+        </form>
+      </li>
+    </ol>
+    <p class="fine"><%- icon('lock', 14) %> Keep this page private: anyone who sees the code above could set up your verification on their own phone.</p>
+  </div>
+  <% if (forced) { %>
+    <form method="post" action="/logout"><button type="submit" class="btn">Sign out and do this later</button></form>
+  <% } else { %>
+    <a class="btn" href="/account">Cancel</a>
+  <% } %>
+</div>
+<%- include('../partials/bottom') %>

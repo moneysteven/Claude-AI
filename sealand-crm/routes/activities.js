@@ -4,6 +4,7 @@ const auth = require("../lib/auth");
 const config = require("../lib/config");
 const models = require("../lib/models");
 const time = require("../lib/time");
+const access = require("../lib/access");
 
 const router = express.Router();
 
@@ -31,6 +32,7 @@ router.get("/", (req, res) => {
   const all = db.activities
     .all()
     .filter((a) => {
+      if (!access.activity(req.user, a)) return false;
       if (f.type && a.type !== f.type) return false;
       if (!f.type && a.system && req.query.system !== "1") return false;
       if (f.user === "me" && a.userId !== req.user.id) return false;
@@ -61,6 +63,15 @@ router.post("/", (req, res) => {
   if (!models.str(req.body.summary)) {
     req.flash("error", "Write a short summary of the conversation before saving.");
     return res.redirect(back);
+  }
+  // Only on records this person can see.
+  const hidden =
+    (req.body.customerId && !access.customer(req.user, db.customers.get(req.body.customerId))) ||
+    (req.body.leadId && !access.lead(req.user, db.leads.get(req.body.leadId))) ||
+    (req.body.dealId && !access.deal(req.user, db.deals.get(req.body.dealId)));
+  if (hidden) {
+    req.flash("error", "That record isn't available to you.");
+    return res.redirect("/activities");
   }
   const activity = models.logActivity(req.body, req.user);
   let message = "Logged.";

@@ -11,6 +11,7 @@
   <div><h2 class="card-title">In this CRM</h2><p class="small">Leads &amp; the sales pipeline · every call, WhatsApp, email and visit · follow-up reminders · who looks after which account · sales targets &amp; performance · spotting customers who've stopped ordering</p></div>
 </div>
 
+<% if (can('data.import')) { %>
 <div class="grid-2">
   <section class="card">
     <h2 class="card-title">1. Import customers from QuickBooks</h2>
@@ -68,7 +69,9 @@
     <% } %>
   </section>
 </div>
+<% } %>
 
+<% if (can('data.export')) { %>
 <div class="grid-2">
   <section class="card">
     <h2 class="card-title">3. Send new customers to QuickBooks</h2>
@@ -80,7 +83,7 @@
   </section>
   <section class="card">
     <h2 class="card-title">Spreadsheet exports</h2>
-    <p class="small">Everything in the CRM, for Excel or your accountant.</p>
+    <p class="small">Everything in the CRM, for Excel or your accountant. Each download asks you to confirm it's you and is recorded in the security log.</p>
     <ul class="plain-list">
       <li><a href="/data/export/customers.csv">Customers</a> <span class="muted small">with retention status, last purchase and revenue</span></li>
       <li><a href="/data/export/leads.csv">Leads</a></li>
@@ -89,4 +92,7 @@
     </ul>
   </section>
 </div>
+<% } else { %>
+<section class="card"><h2 class="card-title"><%- icon('lock', 16) %> Downloads</h2><p class="small">Downloading customer lists is limited to <%= config.ROLES[0].label.toLowerCase() %>s, to keep client details safe. Ask the owner if you need a file.</p></section>
+<% } %>
 <%- include('../partials/bottom') %>

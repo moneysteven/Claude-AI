@@ -5,6 +5,8 @@ const time = require("./time");
 const db = require("./db");
 const auth = require("./auth");
 const metrics = require("./metrics");
+const { keep } = require("./models");
+const audit = require("./audit");
 
 function money(n, { cents = false } = {}) {
   const v = Number(n) || 0;
@@ -76,6 +78,10 @@ const ICONS = {
   whatsapp: '<path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-.8.8a4 4 0 0 1-2-2l.8-.8-1-2z"/>',
   check: '<polyline points="20 6 9 17 4 12"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
 };
 
 function icon(name, size = 18) {
@@ -125,6 +131,7 @@ function locals(req, res, next) {
     roleLabel: (k) => config.label(config.ROLES, k),
     repeatLabel: (k) => config.label(config.TASK_REPEATS, k),
     retention: metrics.retentionMeta,
+    keep,
     userName: (id) => {
       const u = db.users.get(id);
       return u ? u.name : "Unassigned";
@@ -138,6 +145,8 @@ function locals(req, res, next) {
     currentPath: req.path,
     nav: "",
     dueBadge: user ? metrics.dueTaskCount(user.id) : 0,
+    securityBadge: auth.can(user, "security.view") ? audit.recentAlertCount() : 0,
+    setupOnly: Boolean(req.needs2faSetup),
   });
   next();
 }

@@ -6,7 +6,7 @@
     <h1>Sales performance</h1>
     <p class="muted"><%= fmtDate(period.from) %> – <%= fmtDate(period.to) %> · <%= rep ? userName(rep) : 'Whole team' %> · targets measured on <%= basis.toLowerCase() %></p>
   </div>
-  <% if (can('data.importExport')) { %><a class="btn" href="/data/export/deals.csv">Export deals CSV</a><% } %>
+  <% if (can('data.export')) { %><a class="btn" href="/data/export/deals.csv">Export deals CSV</a><% } %>
 </div>
 
 <form class="filters" method="get" action="/reports/sales">
@@ -120,7 +120,7 @@
         </tbody></table>
       </details>
     <% } else { %>
-      <p class="empty">No invoice data yet. Import your invoices from QuickBooks<%= can('data.importExport') ? '' : ' (a manager can do this)' %> to see actual sales per month and per account rep.<% if (can('data.importExport')) { %> <a href="/data">Go to QuickBooks &amp; data</a><% } %></p>
+      <p class="empty">No invoice data yet. Import your invoices from QuickBooks<%= can('data.import') ? '' : ' (a manager can do this)' %> to see actual sales per month and per account rep.<% if (can('data.import')) { %> <a href="/data">Go to QuickBooks &amp; data</a><% } %></p>
     <% } %>
   </section>
 </div>

@@ -4,6 +4,9 @@ const auth = require("../lib/auth");
 const config = require("../lib/config");
 const metrics = require("../lib/metrics");
 const models = require("../lib/models");
+const access = require("../lib/access");
+const audit = require("../lib/audit");
+const guard = require("../lib/guard");
 
 const router = express.Router();
 router.use((req, res, next) => {
@@ -11,9 +14,10 @@ router.use((req, res, next) => {
   next();
 });
 
+// A customer this person may not see answers "not found".
 function load(req, res, next) {
   const customer = db.customers.get(req.params.id);
-  if (!customer) return next("route");
+  if (!access.customer(req.user, customer)) return next("route");
   req.customer = customer;
   next();
 }
@@ -30,7 +34,8 @@ router.get("/", (req, res) => {
   };
   const stats = metrics.customerStats();
   const q = f.q.toLowerCase();
-  let rows = db.customers.all().map((c) => ({ customer: c, stats: stats.get(c.id) }));
+  const visible = db.customers.all().filter((c) => access.customer(req.user, c));
+  let rows = visible.map((c) => ({ customer: c, stats: stats.get(c.id) }));
 
   rows = rows.filter(({ customer: c, stats: st }) => {
     if (q && ![c.name, c.contactName, c.email, c.phone, c.city, c.quickbooksName].some((v) => String(v || "").toLowerCase().includes(q))) return false;
@@ -53,8 +58,8 @@ router.get("/", (req, res) => {
   };
   rows.sort(sorters[f.sort]);
 
-  const allTags = [...new Set(db.customers.all().flatMap((c) => c.tags || []))].sort();
-  res.render("customers/index", { title: "Customers", rows, f, users: models.activeUsers(), allTags, total: db.customers.all().length });
+  const allTags = [...new Set(visible.flatMap((c) => c.tags || []))].sort();
+  res.render("customers/index", { title: "Customers", rows, f, users: models.activeUsers(), allTags, total: visible.length, ownOnly: access.restricted(req.user) });
 });
 
 router.get("/new", (req, res) => {
@@ -68,6 +73,7 @@ router.get("/new", (req, res) => {
 
 router.post("/", (req, res) => {
   const fields = models.customerFields(req.body);
+  if (access.restricted(req.user)) fields.ownerId = req.user.id; // so they can still see it
   const formError = validate(fields);
   if (formError) {
     return res.status(400).render("customers/form", { title: "New customer", customer: fields, users: models.activeUsers(), error: formError });
@@ -86,6 +92,7 @@ function validate(fields, exceptId) {
 
 router.get("/:id", load, (req, res) => {
   const c = req.customer;
+  guard.recordView(req, "customer", c);
   const stats = metrics.customerStats().get(c.id);
   const history = models.customerHistory(c.id);
 
@@ -119,7 +126,9 @@ router.get("/:id/edit", load, (req, res) => {
 });
 
 router.post("/:id", load, (req, res) => {
-  const fields = models.customerFields(req.body);
+  const fields = models.customerFields(req.body, req.customer);
+  // Only owners and managers move accounts between reps.
+  if (!auth.can(req.user, "records.editAll")) fields.ownerId = req.customer.ownerId;
   const formError = validate(fields, req.customer.id);
   if (formError) {
     return res.status(400).render("customers/form", {
@@ -140,6 +149,7 @@ router.post("/:id/delete", load, auth.requirePermission("records.delete"), (req,
     req.flash("error", result.reason);
     return res.redirect(`/customers/${req.customer.id}`);
   }
+  audit.log(req, "record.deleted", { kind: "customer", id: req.customer.id, label: req.customer.name });
   req.flash("success", `${req.customer.name} deleted.`);
   res.redirect("/customers");
 });

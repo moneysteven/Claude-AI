@@ -1,0 +1,84 @@
+<%- include('partials/top') %>
+<div class="page-head"><div><h1>Settings</h1><p class="muted">Changes apply straight away for everyone. Each change is recorded in the security log.</p></div></div>
+<% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+
+<form method="post" action="/settings" class="settings-form">
+  <section class="card">
+    <h2 class="card-title"><%- icon('shield', 16) %> Security</h2>
+
+    <fieldset>
+      <legend>Two-step verification</legend>
+      <label class="choice"><input type="checkbox" name="require2fa" value="1" <%= s.require2fa ? 'checked' : '' %> />
+        <span><strong>Everyone must use two-step verification</strong> (recommended)<span class="muted">Signing in then needs a password and a 6-digit code from the person's phone, so a stolen or guessed password isn't enough. People without it are taken to set it up the next time they sign in.</span></span></label>
+      <p class="small"><strong><%= people.with2fa %> of <%= people.total %></strong> active people have it on<% if (people.without.length) { %>; still to set up: <%= people.without.map(function (u) { return u.name; }).join(', ') %><% } %>.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>What sales reps can see</legend>
+      <label class="choice"><input type="radio" name="repAccess" value="own" <%= s.repAccess !== 'all' ? 'checked' : '' %> />
+        <span><strong>Only their own customers, leads and deals</strong> (recommended)<span class="muted">Each rep sees the accounts assigned to them. A rep who leaves can't take the whole client list. Sales managers and owners still see everything.</span></span></label>
+      <label class="choice"><input type="radio" name="repAccess" value="all" <%= s.repAccess === 'all' ? 'checked' : '' %> />
+        <span><strong>The whole customer database</strong><span class="muted">Reps can look up any customer, for example to cover for each other. They can still only change their own leads and deals.</span></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Who can download data</legend>
+      <p class="fine">Downloads (CSV exports, including the customer list for QuickBooks) are the easiest way for client details to leave the CRM.</p>
+      <label class="choice"><input type="radio" name="exportRoles" value="owner" <%= s.exportRoles !== 'managers' ? 'checked' : '' %> /><span><strong>Owners only</strong> (recommended)</span></label>
+      <label class="choice"><input type="radio" name="exportRoles" value="managers" <%= s.exportRoles === 'managers' ? 'checked' : '' %> /><span><strong>Owners and sales managers</strong></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Who can delete customers, leads and deals</legend>
+      <label class="choice"><input type="radio" name="deleteRoles" value="owner" <%= s.deleteRoles === 'owner' ? 'checked' : '' %> /><span><strong>Owners only</strong></span></label>
+      <label class="choice"><input type="radio" name="deleteRoles" value="managers" <%= s.deleteRoles !== 'owner' ? 'checked' : '' %> /><span><strong>Owners and sales managers</strong></span></label>
+      <p class="fine">Sales reps can never delete records.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Sessions and alerts</legend>
+      <label class="inline-number">Sign people out after <input type="number" name="idleMinutes" min="5" max="720" value="<%= s.idleMinutes %>" /> minutes without activity</label>
+      <p class="fine">Protects a phone or computer left open. Everyone is also signed out 12 hours after signing in.</p>
+      <label class="inline-number">Alert me when someone opens more than <input type="number" name="viewAlertPerHour" min="0" max="1000" value="<%= s.viewAlertPerHour %>" /> different client records in an hour</label>
+      <p class="fine">Opening many records quickly is the usual sign of someone copying the client list. Alerts show under Security and are emailed to owners if email is set up. 0 turns alerts off. Owners never trigger alerts.</p>
+      <label class="choice"><input type="checkbox" name="pauseOnAlert" value="1" <%= s.pauseOnAlert ? 'checked' : '' %> />
+        <span><strong>Also pause that person's account straight away</strong><span class="muted">They're signed out and can't sign in until an owner unpauses them on the Team page.</span></span></label>
+    </fieldset>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title"><%- icon('chart', 16) %> Sales rules</h2>
+    <div class="form-row">
+      <label class="inline-number">A customer is <strong>Active</strong> if they bought in the last <input type="number" name="retentionActiveDays" min="7" max="365" value="<%= s.retentionActiveDays %>" /> days</label>
+    </div>
+    <div class="form-row">
+      <label class="inline-number">and <strong>Lapsed</strong> after <input type="number" name="retentionLapsedDays" min="8" max="730" value="<%= s.retentionLapsedDays %>" /> days without buying (<strong>At risk</strong> in between).</label>
+    </div>
+    <fieldset>
+      <legend>Sales targets measure</legend>
+      <label class="choice"><input type="radio" name="targetBasis" value="won" <%= s.targetBasis !== 'sales' ? 'checked' : '' %> /><span><strong>Deals marked Won in the pipeline</strong><span class="muted">Works without QuickBooks imports.</span></span></label>
+      <label class="choice"><input type="radio" name="targetBasis" value="sales" <%= s.targetBasis === 'sales' ? 'checked' : '' %> /><span><strong>Invoiced sales</strong><span class="muted">From QuickBooks imports or sales entered by hand.</span></span></label>
+    </fieldset>
+  </section>
+
+  <section class="card list-editor">
+    <h2 class="card-title"><%- icon('data', 16) %> Choices in forms</h2>
+    <p class="fine">One choice per line. Removing a choice doesn't change records that already use it.</p>
+    <div class="list-grid">
+      <% Object.keys(listLabels).forEach(function (key) { %>
+        <label><%= listLabels[key] %><textarea name="<%= key %>" rows="9"><%= s[key].join('\n') %></textarea></label>
+      <% }) %>
+    </div>
+  </section>
+
+  <div class="form-actions"><button type="submit" class="btn btn-primary">Save settings</button></div>
+</form>
+
+<section class="card">
+  <h2 class="card-title"><%- icon('lock', 16) %> Emergency</h2>
+  <p>Lost a phone or laptop, or think someone else got in? Sign everyone else out of every device. They'll need their password and code to get back in. To lock out one person, pause or deactivate them on the Team page.</p>
+  <form method="post" action="/settings/sign-out-everyone" data-confirm="Sign everyone else out on every device now?">
+    <button type="submit" class="btn btn-quiet-danger">Sign everyone else out now</button>
+  </form>
+</section>
+<%- include('partials/bottom') %>

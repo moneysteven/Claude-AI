@@ -1,0 +1,19 @@
+<%- include('../partials/top') %>
+<div class="narrow">
+  <div class="page-head"><div>
+    <h1><%= justEnabled ? 'Two-step verification is on' : 'Your new recovery codes' %></h1>
+    <p class="muted">Save these recovery codes now. Each one lets you sign in once if you lose your phone. This is the only time they're shown<%= justEnabled ? '' : ', and your old codes no longer work' %>.</p>
+  </div></div>
+  <div class="card">
+    <ul class="recovery-codes" id="recovery-codes">
+      <% codes.forEach(function (c) { %><li><code><%= c %></code></li><% }) %>
+    </ul>
+    <p class="fine">Write them down, or print this page, and keep them somewhere safe away from your phone (not in a photo on the same phone).</p>
+    <div class="form-actions">
+      <button type="button" class="btn" data-copy="#recovery-codes">Copy codes</button>
+      <button type="button" class="btn" data-print>Print</button>
+      <a class="btn btn-primary" href="/">I've saved them, continue</a>
+    </div>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

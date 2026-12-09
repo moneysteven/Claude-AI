@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <h1>Customers</h1>
-    <p class="muted"><%= rows.length === total ? total + ' customers' : rows.length + ' of ' + total + ' customers' %></p>
+    <p class="muted"><%= rows.length === total ? total + ' customers' : rows.length + ' of ' + total + ' customers' %><%= ownOnly ? ' assigned to you' : '' %></p>
   </div>
   <a class="btn btn-primary" href="/customers/new"><%- icon('plus', 16) %> New customer</a>
 </div>

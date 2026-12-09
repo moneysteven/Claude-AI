@@ -1,23 +1,61 @@
 <%- include('partials/top') %>
 <div class="page-head"><div><h1>My account</h1><p class="muted"><%= currentUser.email %> · <%= roleLabel(currentUser.role) %></p></div></div>
 <% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
-<form method="post" action="/account" class="card form-card">
-  <fieldset>
-    <legend>Your details</legend>
-    <div class="form-row">
-      <label class="grow">Name<input type="text" name="name" value="<%= currentUser.name %>" required maxlength="120" /></label>
-      <label class="grow">Phone<input type="tel" name="phone" value="<%= currentUser.phone || '' %>" maxlength="50" /></label>
-    </div>
-    <p class="fine">Your email (used to sign in) and role can be changed by an administrator.</p>
-  </fieldset>
-  <fieldset>
-    <legend>Change password <span class="muted">(optional)</span></legend>
-    <label>Current password<input type="password" name="currentPassword" autocomplete="current-password" /></label>
-    <div class="form-row">
-      <label class="grow">New password (8+ characters)<input type="password" name="newPassword" minlength="8" autocomplete="new-password" /></label>
-      <label class="grow">New password again<input type="password" name="confirmPassword" minlength="8" autocomplete="new-password" /></label>
-    </div>
-  </fieldset>
-  <div class="form-actions"><button type="submit" class="btn btn-primary">Save</button></div>
-</form>
+<div class="grid-2 align-start">
+  <form method="post" action="/account" class="card form-card">
+    <fieldset>
+      <legend>Your details</legend>
+      <div class="form-row">
+        <label class="grow">Name<input type="text" name="name" value="<%= currentUser.name %>" required maxlength="120" /></label>
+        <label class="grow">Phone<input type="tel" name="phone" value="<%= currentUser.phone || '' %>" maxlength="50" /></label>
+      </div>
+      <p class="fine">Your email (used to sign in) and role can only be changed by the owner.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Change password <span class="muted">(optional)</span></legend>
+      <label>Current password<input type="password" name="currentPassword" autocomplete="current-password" /></label>
+      <div class="form-row">
+        <label class="grow">New password (10+ characters)<input type="password" name="newPassword" minlength="10" autocomplete="new-password" /></label>
+        <label class="grow">New password again<input type="password" name="confirmPassword" minlength="10" autocomplete="new-password" /></label>
+      </div>
+      <p class="fine">A short sentence or three random words makes a strong password. Changing it signs you out on every other device.</p>
+    </fieldset>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">Save</button></div>
+  </form>
+
+  <div>
+    <section class="card">
+      <h2 class="card-title"><%- icon('shield', 16) %> Two-step verification</h2>
+      <% if (twoFactorOn) { %>
+        <p><span class="pill tone-good"><span aria-hidden="true">✓</span> On</span> since <%= fmtDate(twoFactorSince) %>. Signing in needs your password and a code from your phone.</p>
+        <p class="small <%= recoveryLeft <= 3 ? 'text-critical' : 'muted' %>"><%= recoveryLeft %> of 10 recovery codes left<%= recoveryLeft <= 3 ? ': make new ones soon.' : '.' %></p>
+        <div class="button-row">
+          <a class="btn" href="/account/two-step/setup">Move to a new phone</a>
+          <form method="post" action="/account/two-step/recovery"><button type="submit" class="btn">Make new recovery codes</button></form>
+          <% if (!required) { %>
+            <form method="post" action="/account/two-step/disable" data-confirm="Turn off two-step verification? Your account will be protected by your password only."><button type="submit" class="btn btn-quiet-danger">Turn off</button></form>
+          <% } %>
+        </div>
+        <% if (required) { %><p class="fine">The owner requires two-step verification for everyone.</p><% } %>
+      <% } else { %>
+        <p><span class="pill tone-warning"><span aria-hidden="true">!</span> Off</span> Your account is protected by your password only.</p>
+        <a class="btn btn-primary" href="/account/two-step/setup">Set up two-step verification</a>
+      <% } %>
+    </section>
+
+    <section class="card flush">
+      <div class="card-head padded"><div><h2 class="card-title">Your recent sign-ins</h2><p class="muted small">If you see one that wasn't you, change your password and tell the owner.</p></div></div>
+      <% if (!signins.length) { %><p class="empty padded">None in the last 30 days.</p><% } else { %>
+        <div class="table-scroll"><table class="table">
+          <thead><tr><th>When</th><th>What</th><th>Device</th></tr></thead>
+          <tbody>
+            <% signins.forEach(function (e) { const m = auditMeta(e.action); %>
+              <tr><td class="nowrap"><%= fmtDateTime(e.at) %></td><td><% if (m.tone) { %><span class="pill tone-<%= m.tone %>"><%= m.label %></span><% } else { %><%= m.label %><% } %></td><td class="small"><%= e.device || '—' %><div class="muted"><%= e.ip %></div></td></tr>
+            <% }) %>
+          </tbody>
+        </table></div>
+      <% } %>
+    </section>
+  </div>
+</div>
 <%- include('partials/bottom') %>

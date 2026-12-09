@@ -8,6 +8,7 @@
 
 const db = require("./db");
 const config = require("./config");
+const access = require("./access");
 const time = require("./time");
 
 const RETENTION_STATUSES = [
@@ -344,7 +345,7 @@ function dashboard(user, scope, ref = time.today()) {
       .slice(0, 10),
     newLeads: db.leads
       .all()
-      .filter((l) => l.status === "new" && (mine ? !l.ownerId || l.ownerId === user.id : true))
+      .filter((l) => l.status === "new" && (mine ? !l.ownerId || l.ownerId === user.id : true) && access.lead(user, l))
       .slice()
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, 6),

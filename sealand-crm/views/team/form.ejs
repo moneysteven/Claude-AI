@@ -32,8 +32,8 @@
   </fieldset>
   <fieldset>
     <legend><%= editing ? 'Access' : 'Starting password' %></legend>
-    <label><%= editing ? 'Set a new password' : 'Password *' %> <span class="muted">(8+ characters<%= editing ? '; leave blank to keep the current one' : '' %>)</span>
-      <input type="password" name="password" minlength="8" autocomplete="new-password" <%= editing ? '' : 'required' %> />
+    <label><%= editing ? 'Set a new password' : 'Password *' %> <span class="muted">(10+ characters<%= editing ? '; leave blank to keep the current one. Setting one signs them out everywhere' : '' %>)</span>
+      <input type="password" name="password" minlength="10" autocomplete="new-password" <%= editing ? '' : 'required' %> />
     </label>
     <% if (editing) { %>
       <label class="check"><input type="hidden" name="active" value="0" /><input type="checkbox" name="active" value="1" <%= m.active ? 'checked' : '' %> /> Active: can sign in</label>

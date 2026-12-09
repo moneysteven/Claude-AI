@@ -3,6 +3,9 @@ const db = require("../lib/db");
 const auth = require("../lib/auth");
 const config = require("../lib/config");
 const models = require("../lib/models");
+const access = require("../lib/access");
+const audit = require("../lib/audit");
+const guard = require("../lib/guard");
 
 const router = express.Router();
 router.use((req, res, next) => {
@@ -12,7 +15,7 @@ router.use((req, res, next) => {
 
 function load(req, res, next) {
   const lead = db.leads.get(req.params.id);
-  if (!lead) return next("route");
+  if (!access.lead(req.user, lead)) return next("route");
   req.lead = lead;
   next();
 }
@@ -38,8 +41,8 @@ router.get("/", (req, res) => {
     if (!nextTask.has(t.leadId) || t.dueDate < nextTask.get(t.leadId).dueDate) nextTask.set(t.leadId, t);
   }
 
-  const leads = db.leads
-    .all()
+  const visible = db.leads.all().filter((l) => access.lead(req.user, l));
+  const leads = visible
     .filter((l) => {
       if (q && ![l.name, l.contactName, l.email, l.phone, l.city].some((v) => String(v || "").toLowerCase().includes(q))) return false;
       if (f.status === "open" && ["converted", "unqualified"].includes(l.status)) return false;
@@ -53,7 +56,7 @@ router.get("/", (req, res) => {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   const counts = Object.fromEntries(config.LEAD_STATUSES.map((s) => [s.key, 0]));
-  for (const l of db.leads.all()) counts[l.status] = (counts[l.status] || 0) + 1;
+  for (const l of visible) counts[l.status] = (counts[l.status] || 0) + 1;
 
   res.render("leads/index", { title: "Leads", leads, f, counts, nextTask, users: models.activeUsers() });
 });
@@ -80,13 +83,15 @@ router.post("/", (req, res) => {
 
 router.get("/:id", load, (req, res) => {
   const l = req.lead;
+  guard.recordView(req, "lead", l);
+  const match = l.status !== "converted" ? models.findCustomerByEmail(l.email) : null;
   res.render("leads/show", {
     title: l.name,
     lead: l,
     activities: db.activities.filter((a) => a.leadId === l.id).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)),
     openTasks: db.tasks.filter((t) => t.leadId === l.id && !t.done).sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
     deals: db.deals.filter((d) => d.leadId === l.id),
-    existingCustomer: l.status !== "converted" ? models.findCustomerByEmail(l.email) : null,
+    existingCustomer: access.customer(req.user, match) ? match : null,
     users: models.activeUsers(),
   });
 });
@@ -96,7 +101,7 @@ router.get("/:id/edit", load, requireEdit, (req, res) => {
 });
 
 router.post("/:id", load, requireEdit, (req, res) => {
-  const fields = models.leadFields(req.body);
+  const fields = models.leadFields(req.body, req.lead);
   if (!fields.name) {
     return res.status(400).render("leads/form", { title: `Edit ${req.lead.name}`, lead: { ...fields, id: req.lead.id }, users: models.activeUsers(), error: "Enter the business or person's name." });
   }
@@ -124,6 +129,11 @@ router.post("/:id/claim", load, (req, res) => {
 router.post("/:id/convert", load, requireEdit, (req, res) => {
   if (req.lead.status === "converted") return res.redirect(`/customers/${req.lead.customerId}`);
   const { customer, deal } = models.convertLead(req.lead, req.user, { dealTitle: req.body.dealTitle, dealValue: req.body.dealValue });
+  if (!access.customer(req.user, customer)) {
+    // Matched an existing account that belongs to another rep.
+    req.flash("success", "Converted. Its history was added to an existing customer account that belongs to another rep.");
+    return res.redirect(`/leads/${req.lead.id}`);
+  }
   req.flash("success", deal ? `Converted. ${customer.name} is now a customer, with a deal in the pipeline.` : `Converted. ${customer.name} is now a customer.`);
   res.redirect(`/customers/${customer.id}`);
 });
@@ -133,6 +143,7 @@ router.post("/:id/delete", load, auth.requirePermission("records.delete"), (req,
   db.tasks.removeWhere((t) => t.leadId === req.lead.id && !t.customerId);
   db.deals.updateWhere((d) => d.leadId === req.lead.id, { leadId: "" });
   db.leads.remove(req.lead.id);
+  audit.log(req, "record.deleted", { kind: "lead", id: req.lead.id, label: req.lead.name });
   req.flash("success", "Lead deleted.");
   res.redirect("/leads");
 });

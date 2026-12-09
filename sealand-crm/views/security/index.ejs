@@ -1,0 +1,92 @@
+<%- include('../partials/top') %>
+<div class="page-head">
+  <div><h1>Security</h1><p class="muted">Who signed in, what changed and what left the CRM. Only owners see this page; nobody can edit the log.</p></div>
+  <div class="head-actions"><a class="btn" href="/settings"><%- icon('settings', 16) %> Security settings</a></div>
+</div>
+
+<% if (alerts.length) { %>
+  <section class="card alert-card">
+    <h2 class="card-title"><span class="text-critical"><%- icon('alert', 16) %> <%= alerts.length %> alert<%= alerts.length === 1 ? '' : 's' %> in the last 7 days</span></h2>
+    <ul class="plain-list">
+      <% alerts.forEach(function (a) { %>
+        <li><strong><%= a.userName %></strong>: <%= a.detail %> · <span class="muted"><%= fmtDateTime(a.at) %></span> · <a href="/security<%= qs({ user: a.userId, group: 'views', days: '1' }) %>">See what they opened</a> · <a href="/team/<%= a.userId %>">Team page</a></li>
+      <% }) %>
+    </ul>
+  </section>
+<% } %>
+
+<section class="tiles">
+  <div class="tile">
+    <p class="tile-label">Two-step verification</p>
+    <% const active = users.filter(function (u) { return u.active; }); const on = active.filter(function (u) { return has2fa(u); }).length; %>
+    <p class="tile-value"><%= on %> of <%= active.length %></p>
+    <p class="tile-sub"><%= s.require2fa ? 'Required for everyone' : 'Not required: turn it on in Settings' %></p>
+  </div>
+  <div class="tile">
+    <p class="tile-label">Sign-ins, last 7 days</p>
+    <p class="tile-value"><%= summary.signins %></p>
+    <p class="tile-sub"><% if (summary.failed) { %><span class="text-critical">⚠ <%= summary.failed %> failed or blocked</span><% } else { %>No failed attempts<% } %></p>
+  </div>
+  <div class="tile">
+    <p class="tile-label">Data downloads, last 7 days</p>
+    <p class="tile-value"><%= summary.exports %></p>
+    <p class="tile-sub"><%= s.exportRoles === 'managers' ? 'Owners and sales managers can download' : 'Only owners can download' %></p>
+  </div>
+  <div class="tile">
+    <p class="tile-label">What reps can see</p>
+    <p class="tile-value small-value"><%= s.repAccess === 'all' ? 'All customers' : 'Own accounts only' %></p>
+    <p class="tile-sub">Signed out after <%= s.idleMinutes %> min idle</p>
+  </div>
+</section>
+
+<section class="card flush">
+  <div class="card-head padded"><div><h2 class="card-title">People</h2><p class="muted small">Two-step status, last sign-in and client records opened in the last 7 days.</p></div></div>
+  <div class="table-scroll"><table class="table">
+    <thead><tr><th>Name</th><th>Role</th><th>Two-step</th><th>Last sign-in</th><th class="num">Records opened (7 days)</th><th>Status</th></tr></thead>
+    <tbody>
+      <% users.forEach(function (u) { %>
+        <tr>
+          <td><a class="strong-link" href="/team/<%= u.id %>"><%= u.name %></a><div class="muted small"><%= u.email %></div></td>
+          <td><%= roleLabel(u.role) %></td>
+          <td><% if (has2fa(u)) { %><span class="pill tone-good"><span aria-hidden="true">✓</span> On</span><% } else { %><span class="pill tone-warning"><span aria-hidden="true">!</span> Not set up</span><% } %></td>
+          <td class="small"><%= u.lastLoginAt ? fmtDateTime(u.lastLoginAt) : 'Never' %></td>
+          <td class="num"><%= views.get(u.id) || 0 %></td>
+          <td><% if (!u.active) { %><span class="pill tone-neutral">Deactivated</span><% } else if (u.pausedAt) { %><span class="pill tone-critical"><span aria-hidden="true">⏸</span> Paused</span><% } else { %><span class="pill tone-good">Active</span><% } %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card flush">
+  <div class="card-head padded"><div><h2 class="card-title">Security log</h2><p class="muted small">Showing <%= entries.length %> of <%= totalEntries %> entries, newest first.</p></div></div>
+  <form class="filters padded" method="get" action="/security">
+    <select name="days" aria-label="Period" data-autosubmit><% periods.forEach(function (p) { %><option value="<%= p.key %>" <%= f.days === p.key ? 'selected' : '' %>><%= p.label %></option><% }) %></select>
+    <select name="group" aria-label="Type" data-autosubmit><option value="">Everything except records opened</option><option value="all" <%= f.group === 'all' ? 'selected' : '' %>>Everything</option><% groups.forEach(function (g) { %><option value="<%= g.key %>" <%= f.group === g.key ? 'selected' : '' %>><%= g.label %></option><% }) %></select>
+    <select name="user" aria-label="Person" data-autosubmit><option value="">Everyone</option><% users.forEach(function (u) { %><option value="<%= u.id %>" <%= f.user === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %></select>
+    <noscript><button class="btn" type="submit">Apply</button></noscript>
+  </form>
+  <% if (!entries.length) { %><p class="empty padded">Nothing recorded for these filters.</p><% } else { %>
+    <div class="table-scroll"><table class="table">
+      <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th><th>Device</th></tr></thead>
+      <tbody>
+        <% entries.forEach(function (e) { const m = auditMeta(e.action); %>
+          <tr>
+            <td class="nowrap small"><%= fmtDateTime(e.at) %></td>
+            <td class="nowrap"><%= e.userName || 'Unknown' %><% if (e.role) { %><div class="muted small"><%= roleLabel(e.role) %></div><% } %></td>
+            <td><% if (m.tone) { %><span class="pill tone-<%= m.tone %>"><%= m.label %></span><% } else { %><%= m.label %><% } %></td>
+            <td class="small">
+              <% if (e.target && e.target.kind === 'customer' && getCustomer(e.target.id)) { %><a href="/customers/<%= e.target.id %>"><%= e.target.label %></a>
+              <% } else if (e.target && e.target.kind === 'lead' && getLead(e.target.id)) { %><a href="/leads/<%= e.target.id %>"><%= e.target.label %></a>
+              <% } else if (e.target && e.target.label) { %><%= e.target.label %><% } %>
+              <% if (e.detail) { %><div class="muted"><%= e.detail %></div><% } %>
+            </td>
+            <td class="small nowrap"><%= e.device || '—' %><div class="muted"><%= e.ip %></div></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <% if (moreLink) { %><p class="padded"><a class="btn" href="/security<%= qs(f, { show: moreLink }) %>">Show more</a></p><% } %>
+  <% } %>
+</section>
+<%- include('../partials/bottom') %>

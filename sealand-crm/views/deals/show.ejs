@@ -49,7 +49,7 @@
         <form method="post" action="<%= here %>/stage" class="inline-form">
           <input type="hidden" name="stage" value="lost" />
           <label><%= d.lostReason ? 'Change reason' : 'What was the reason?' %>
-            <select name="lostReason" data-autosubmit <%= askLost ? 'autofocus' : '' %>><option value="">Choose…</option><% config.LOST_REASONS.forEach(function (r) { %><option <%= d.lostReason === r ? 'selected' : '' %>><%= r %></option><% }) %></select>
+            <select name="lostReason" data-autosubmit <%= askLost ? 'autofocus' : '' %>><option value="">Choose…</option><% keep(config.LOST_REASONS, d.lostReason).forEach(function (r) { %><option <%= d.lostReason === r ? 'selected' : '' %>><%= r %></option><% }) %></select>
           </label>
           <noscript><button type="submit" class="btn small">Save</button></noscript>
         </form>

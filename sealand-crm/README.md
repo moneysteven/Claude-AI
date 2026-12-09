@@ -35,8 +35,8 @@ through CSV files, so neither one gets in the other's way.
 - **Follow-up reminders**: tasks with due dates that can repeat weekly,
   fortnightly or monthly (for regular reorder calls), snooze, a "due" badge in
   the menu and an optional daily email digest.
-- **Team management**: admins add people, set roles and monthly targets,
-  deactivate leavers and hand their customers, leads, deals and tasks to
+- **Team management**: the owner adds people, sets roles and monthly targets,
+  deactivates leavers and hands their customers, leads, deals and tasks to
   someone else in one step.
 - **Sales performance reports**: per-rep leaderboard with target
   attainment, won and lost deals, win rate, average deal size and sales cycle,
@@ -48,6 +48,12 @@ through CSV files, so neither one gets in the other's way.
   repeat rate, new vs returning buyers each month, and a **due to reorder**
   list that flags customers who have gone quiet compared with how often they
   normally buy.
+- **Security and owner control**: two-step verification for everyone, sales
+  reps limited to their own clients, downloads limited to the owner, a
+  security log of who signed in, opened, downloaded or deleted what, alerts
+  when someone opens an unusual number of client records, and an owner-only
+  **Settings** page so the owner can change how the CRM works without a
+  developer. See [Security and owner control](#security-and-owner-control).
 
 ## Running it
 
@@ -61,10 +67,11 @@ npm start
 ```
 
 Open http://localhost:4000 and sign in with the `ADMIN_EMAIL` and
-`ADMIN_PASSWORD` from `.env`. That account is created the first time the CRM
-starts with no users. After that, add your team under **Team** and change
-your own password under **My account** (click your name at the bottom of the
-menu).
+`ADMIN_PASSWORD` from `.env`. That account, the **owner**, is created the
+first time the CRM starts with no users. The CRM then asks you to set up
+two-step verification (see below) before anything else. After that, add your
+team under **Team** and change your own password under **My account** (click
+your name at the bottom of the menu).
 
 ### Trying it with sample data
 
@@ -79,7 +86,9 @@ npm start
 
 This also adds a sample team (password `demo-password`):
 `marcus@sealand.example` (manager), and `andre@sealand.example`,
-`kerryann@sealand.example` and `shanice@sealand.example` (sales reps).
+`kerryann@sealand.example` and `shanice@sealand.example` (sales reps), plus a
+week of sample entries in the security log. Each sample account is asked to
+set up two-step verification at its first sign-in, like a real one.
 
 To go back to an empty CRM, stop the server, delete the `.json` files in the
 data folder, and start it again.
@@ -92,29 +101,107 @@ data folder, and start it again.
 | `SITE_URL` | The CRM's public address, used for links in reminder emails. |
 | `PORT` | Port to listen on (default 4000). |
 | `SESSION_SECRET` | Long random string that signs login cookies. **Required in production**: the server refuses to start without a real one. |
-| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The first administrator, created only when there are no users yet. |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The owner account, created only when there are no users yet. The password needs at least 10 characters. |
 | `CURRENCY` | Currency code for amounts (default `JMD`). |
 | `STORE_TIMEZONE` | Time zone that "today" and due dates follow (default `America/Jamaica`). |
-| `RETENTION_ACTIVE_DAYS`, `RETENTION_LAPSED_DAYS` | Days since the last purchase before a customer becomes *At risk* (after 45) and *Lapsed* (after 90). |
-| `TARGET_BASIS` | `won` measures targets against won pipeline deals. `sales` measures them against invoiced sales from QuickBooks. |
+| `RETENTION_ACTIVE_DAYS`, `RETENTION_LAPSED_DAYS` | Starting values for days since the last purchase before a customer becomes *At risk* (after 45) and *Lapsed* (after 90). The owner changes them later under **Settings**. |
+| `TARGET_BASIS` | Starting value: `won` measures targets against won pipeline deals, `sales` against invoiced sales from QuickBooks. Also changed under **Settings**. |
 | `DATA_DIR` | Folder for the data files (default `./data`). |
-| `SMTP_*`, `REMINDER_FROM_EMAIL`, `REMINDER_HOUR` | Optional daily reminder email (see below). |
+| `SMTP_*`, `REMINDER_FROM_EMAIL`, `REMINDER_HOUR` | Optional daily reminder email and security alert emails (see below). |
 
 ## Roles
 
-| | Sales rep | Manager | Admin |
+These are the defaults. The owner can change the rows marked *Settings*.
+
+| | Sales rep | Sales manager | Owner |
 | --- | :---: | :---: | :---: |
-| View and update the shared customer database | ✓ | ✓ | ✓ |
+| See customers, leads and deals | Only their own (*Settings*) | All | All |
 | Log conversations, create follow-ups, leads and deals | ✓ | ✓ | ✓ |
-| Edit leads, deals and tasks | Own and unassigned leads | All | All |
+| Edit leads, deals and tasks | Their own | All | All |
 | See performance reports | Own figures | Whole team | Whole team |
-| Delete records | | ✓ | ✓ |
-| QuickBooks import and CSV exports | | ✓ | ✓ |
+| Delete records (*Settings*) | | ✓ | ✓ |
+| QuickBooks import | | ✓ | ✓ |
+| Download customer lists and other data (*Settings*) | | | ✓ |
 | Add people, change roles and targets, reassign work | | | ✓ |
+| Settings, Security page, pause or sign out an account | | | ✓ |
+
+## Security and owner control
+
+The CRM holds the company's client list, so it is built to keep that list
+inside the company, even from staff who have a login.
+
+**Two-step verification for everyone.** Signing in takes the password and a
+6-digit code from an authenticator app on the person's phone (Google
+Authenticator, Microsoft Authenticator, Authy or similar; all free). The
+first time someone signs in, the CRM shows a QR code to scan, then gives
+them 10 one-time **recovery codes** to keep somewhere safe in case they lose
+their phone. A stolen or guessed password alone is no longer enough.
+
+**What sales reps can and can't do** (with the default settings):
+- They see only the customers, leads, deals, conversations and follow-ups
+  assigned to them. Other reps' clients don't appear in lists or search, and
+  opening one by its web address shows "not found".
+- They can't download customer lists or any other data, delete records,
+  import, or change settings.
+- Every client record they open is written to the security log. If someone
+  opens more than 40 different client records in an hour (the typical sign
+  of someone copying the list before they leave), the owner gets an alert.
+  The owner can also choose to have that account **paused automatically**
+  until they look into it.
+- They're signed out after an hour without activity, and every 12 hours
+  regardless.
+
+**What the owner controls, without a developer.** Under **Settings**
+(owner only):
+- whether two-step verification is required,
+- whether reps see only their own clients or everyone's,
+- who may download data and who may delete records,
+- the inactivity sign-out time and the alert threshold, and whether an alert
+  pauses the account,
+- the customer types, products, lead sources, deal types and lost reasons in
+  the drop-down lists, the retention days, and how targets are measured,
+- **Sign everyone out** in an emergency.
+
+On a person's page under **Team**, the owner can **pause** an account
+(they can't sign in until unpaused), **sign them out everywhere**, **reset
+their two-step verification** (when they get a new phone), or deactivate them
+and hand their clients to someone else.
+
+The **Security** page (owner only) shows alerts, who has two-step set up,
+how many client records each person opened, and the full log of sign-ins,
+failed sign-ins, downloads, imports, deletions, settings and team changes,
+filterable by person and period. The log is written to
+`DATA_DIR/audit-YYYY-MM.jsonl` and can't be edited from the CRM.
+
+**Confirm it's you.** Downloading data, changing Settings and changing team
+members' access ask for a fresh two-step code if the owner hasn't entered
+one in the last 15 minutes, so a computer left signed in can't be used to
+take the client list.
+
+**Other protections**: passwords need at least 10 characters and common ones
+are refused; after 8 wrong passwords or codes, sign-in for that account is blocked for 15 minutes; changing a
+password or two-step settings signs out other devices; pages with client
+details aren't kept in the browser's cache; and the site refuses to run
+scripts from anywhere else or be shown inside another site.
+
+**If the owner is locked out** (lost phone and recovery codes), whoever runs
+the server can turn off two-step verification for that account. Stop the CRM,
+then run:
+
+```bash
+npm run reset-2fa -- owner@example.com
+```
+
+and start it again. The owner sets up two-step verification again at the next
+sign-in. Only someone with access to the server itself can do this.
+
+If another team member loses their phone, the owner resets their two-step
+verification from their page under **Team**.
 
 ## Working with QuickBooks
 
-Everything is under **QuickBooks & data** in the menu (managers and admins).
+Everything is under **QuickBooks & data** in the menu (imports: managers and
+the owner; downloads: the owner, unless Settings allow managers too).
 There is no live connection: you move CSV files, so it works with
 QuickBooks Desktop and QuickBooks Online alike, and the CRM never sees
 bank, payroll or tax data.
@@ -155,10 +242,11 @@ import.
 
 Follow-ups always show on the dashboard, on **Follow-ups**, and as a count in
 the menu. To also email each person a short list of overdue and today's
-follow-ups every morning, fill in the `SMTP_*` settings with any mail
+follow-ups every morning, and to email the owner when a security alert goes
+off, fill in the `SMTP_*` settings with any mail
 service (Gmail or Google Workspace with an app password, Microsoft 365,
 Mailgun, SendGrid and so on). The email goes out once a day after
-`REMINDER_HOUR`. A manager or admin can also send it immediately from
+`REMINDER_HOUR`. A manager or the owner can also send it immediately from
 **Follow-ups**.
 
 ## Going live
@@ -170,8 +258,9 @@ Mailgun, SendGrid and so on). The email goes out once a day after
   (Render, Railway, Fly.io and similar) need a mounted volume, with
   `DATA_DIR` pointing at it, for example `/var/data`. A small VPS or an office
   PC works as is.
-- **Back up** the data folder regularly. Copying the `.json` files is a
-  complete backup. The CSV exports are a handy second copy.
+- **Back up** the data folder regularly. Copying its `.json` and `.jsonl`
+  files is a complete backup. The CSV exports are a handy second copy. Keep
+  backups as private as the CRM itself: they contain the client list.
 - Run one copy of the server only: each copy keeps the data in memory, so
   two would overwrite each other's changes.
 
@@ -179,11 +268,13 @@ Mailgun, SendGrid and so on). The email goes out once a day after
 
 ```
 server.js          app setup, security headers, routes
-lib/               data store, auth, metrics, QuickBooks import, charts, reminders
-routes/            one file per area (customers, leads, deals, tasks, team, reports, data)
+lib/               data store, auth, two-step codes, access rules, security log,
+                   settings, metrics, QuickBooks import, charts, reminders
+routes/            one file per area (customers, leads, deals, tasks, team,
+                   reports, data, settings, security)
 views/             EJS templates
 public/            stylesheet, small client script, logo
-scripts/           sample-data seeder
+scripts/           sample-data seeder, emergency two-step reset
 data/              JSON data files (not committed)
 ```
 

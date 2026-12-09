@@ -9,13 +9,14 @@
 //
 // It refuses to run if the CRM already has customers. To go back to an empty
 // CRM afterwards, stop the server, delete the files in the data folder and
-// start it again (the first administrator is recreated from .env).
+// start it again (the owner account is recreated from .env).
 
 require("dotenv").config();
 const db = require("../lib/db");
 const auth = require("../lib/auth");
 const config = require("../lib/config");
 const time = require("../lib/time");
+const audit = require("../lib/audit");
 
 if (db.customers.all().length > 0) {
   console.error("The CRM already has customers, so no sample data was added (it only seeds an empty CRM).");
@@ -283,6 +284,43 @@ reps.concat(manager).forEach((u) => {
     });
   }
 });
+
+// A week of sample security-log entries, so the owner's Security page shows
+// what it records: sign-ins, client records opened, a download, a mistyped
+// password and one unusual-activity alert.
+const owner = db.users.all().find((u) => u.role === "admin");
+const devices = {
+  phone: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36",
+  laptop: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+};
+const fakeReq = (kind, ip) => ({ ip, get: (h) => (h.toLowerCase() === "user-agent" ? devices[kind] : "") });
+const at = (daysAgo, hour) => iso(dayAgo(daysAgo), hour);
+const lastLogin = new Map();
+const logAs = (user, daysAgo, hour, action, target, detail, kind = "phone") => {
+  const entry = audit.log(fakeReq(kind, `192.0.2.${10 + team.indexOf(user) + 1}`), action, target, detail, { as: user, at: at(daysAgo, hour) });
+  if (action === "login.ok" && entry.at > (lastLogin.get(user.id) || "")) lastLogin.set(user.id, entry.at);
+};
+const visible = (u) => allCustomers.filter((c) => c.ownerId === u.id);
+const sampleLog = [];
+for (let d = 6; d >= 1; d--) {
+  if (owner) sampleLog.push(() => logAs(owner, d, 8, "login.ok", null, "", "laptop"));
+  team.forEach((u) => {
+    if (u.role === "rep" && d % 3 === 0) return;
+    sampleLog.push(() => logAs(u, d, between(7, 9), "login.ok", null, "", u.role === "manager" ? "laptop" : "phone"));
+    const mine = u.role === "rep" ? visible(u) : allCustomers;
+    for (let k = 0; k < between(2, 5); k++) {
+      const c = pick(mine.length ? mine : allCustomers);
+      sampleLog.push(() => logAs(u, d, between(9, 16), "record.viewed", { kind: "customer", id: c.id, label: c.name }));
+    }
+  });
+}
+{
+  sampleLog.push(() => audit.log(fakeReq("phone", "198.51.100.23"), "login.failed", null, "Wrong password", { as: shanice, at: at(4, 7) }));
+  sampleLog.push(() => logAs(shanice, 3, 15, "alert.bulk_views", { kind: "user", id: shanice.id, label: shanice.name }, "43 different client records opened within an hour"));
+}
+if (owner) sampleLog.push(() => logAs(owner, 2, 17, "data.export", { kind: "file", id: "sealand-customers.csv", label: "sealand-customers.csv" }, `${allCustomers.length} rows`, "laptop"));
+sampleLog.forEach((write) => write());
+for (const [id, lastLoginAt] of lastLogin) db.users.update(id, { lastLoginAt });
 
 console.log(`Sample data added: ${allCustomers.length} customers, ${sales.length} invoices, ${db.deals.all().length} deals, ${db.leads.all().length} leads.`);
 console.log(`Sample team logins (password "${DEMO_PASSWORD}"): ${team.map((u) => u.email).join(", ")}`);

@@ -1,58 +1,19 @@
-// Business vocabulary for Sealand Foods. Edit these lists to change the
-// choices offered in forms; existing records keep whatever value they had.
+// Business vocabulary and fixed choices for Sealand Foods.
+//
+// The lists the owner can change (customer types, products, lead sources,
+// deal types, lost reasons), the retention days and the target basis live
+// in Settings inside the CRM: see lib/settings.js for their defaults. They
+// are read through this module, so the rest of the app uses config.SEGMENTS
+// and friends without caring where the values come from.
+
+const settings = require("./settings");
 
 const COMPANY_NAME = process.env.COMPANY_NAME || "Sealand Foods International Co. Ltd.";
 const CURRENCY = process.env.CURRENCY || "JMD";
 const TIMEZONE = process.env.STORE_TIMEZONE || "America/Jamaica";
 
-const RETENTION_ACTIVE_DAYS = Number(process.env.RETENTION_ACTIVE_DAYS) || 45;
-const RETENTION_LAPSED_DAYS = Math.max(
-  RETENTION_ACTIVE_DAYS + 1,
-  Number(process.env.RETENTION_LAPSED_DAYS) || 90
-);
 // A customer whose first purchase falls inside this window counts as "New".
 const NEW_CUSTOMER_DAYS = 30;
-
-const TARGET_BASIS = (process.env.TARGET_BASIS || "won").toLowerCase() === "sales" ? "sales" : "won";
-
-// Who the customer is. Drives filters and the retention-by-segment table.
-const SEGMENTS = [
-  "Restaurant",
-  "Hotel / Resort",
-  "Supermarket / Retail",
-  "Wholesaler / Distributor",
-  "Caterer",
-  "Institution (school, hospital)",
-  "Export buyer",
-  "Individual",
-  "Other",
-];
-
-// What they buy from the ocean and the land.
-const INTERESTS = [
-  "Shrimp",
-  "Fish",
-  "Lobster",
-  "Conch",
-  "Crab",
-  "Other seafood",
-  "Vegetables",
-  "Fruits",
-  "Ground provisions",
-  "Herbs & seasonings",
-];
-
-const LEAD_SOURCES = [
-  "Referral",
-  "Walk-in",
-  "Phone inquiry",
-  "Website",
-  "Social media",
-  "Trade show / expo",
-  "Cold outreach",
-  "Existing customer",
-  "Other",
-];
 
 const LEAD_STATUSES = [
   { key: "new", label: "New" },
@@ -73,18 +34,6 @@ const DEAL_STAGES = [
   { key: "lost", label: "Lost", probability: 0, open: false },
 ];
 
-const DEAL_TYPES = ["One-time order", "Recurring supply", "Contract / tender"];
-
-const LOST_REASONS = [
-  "Price",
-  "Quality",
-  "Chose a competitor",
-  "Supply / availability",
-  "Delivery terms",
-  "No response",
-  "Other",
-];
-
 const ACTIVITY_TYPES = [
   { key: "call", label: "Call" },
   { key: "whatsapp", label: "WhatsApp" },
@@ -102,10 +51,12 @@ const TASK_REPEATS = [
   { key: "monthly", label: "Every month" },
 ];
 
+// The "admin" role is the owner: full control, including the team, security
+// settings, data downloads and the security log. There can be more than one.
 const ROLES = [
-  { key: "admin", label: "Administrator", description: "Everything, including managing the team." },
-  { key: "manager", label: "Sales manager", description: "All customers, leads and deals, team reports, imports and exports." },
-  { key: "rep", label: "Sales representative", description: "Shared customer database; edits their own leads, deals and follow-ups; sees their own performance." },
+  { key: "admin", label: "Owner", description: "Full control: team, security settings, data downloads and the security log." },
+  { key: "manager", label: "Sales manager", description: "All customers, leads and deals, team reports and QuickBooks imports. Downloads and deleting only if the owner allows it." },
+  { key: "rep", label: "Sales representative", description: "Works their own customers, leads, deals and follow-ups (or the whole customer list, if the owner allows it); sees their own performance." },
 ];
 
 function label(list, key) {
@@ -121,21 +72,28 @@ module.exports = {
   COMPANY_NAME,
   CURRENCY,
   TIMEZONE,
-  RETENTION_ACTIVE_DAYS,
-  RETENTION_LAPSED_DAYS,
   NEW_CUSTOMER_DAYS,
-  TARGET_BASIS,
-  SEGMENTS,
-  INTERESTS,
-  LEAD_SOURCES,
   LEAD_STATUSES,
   DEAL_STAGES,
   OPEN_STAGES: DEAL_STAGES.filter((s) => s.open),
-  DEAL_TYPES,
-  LOST_REASONS,
   ACTIVITY_TYPES,
   TASK_REPEATS,
   ROLES,
   label,
   stage,
 };
+
+// Owner-editable values, read fresh each time.
+Object.defineProperties(module.exports, {
+  SEGMENTS: { enumerable: true, get: () => settings.get().segments },
+  INTERESTS: { enumerable: true, get: () => settings.get().interests },
+  LEAD_SOURCES: { enumerable: true, get: () => settings.get().leadSources },
+  DEAL_TYPES: { enumerable: true, get: () => settings.get().dealTypes },
+  LOST_REASONS: { enumerable: true, get: () => settings.get().lostReasons },
+  RETENTION_ACTIVE_DAYS: { enumerable: true, get: () => settings.get().retentionActiveDays },
+  RETENTION_LAPSED_DAYS: {
+    enumerable: true,
+    get: () => Math.max(settings.get().retentionActiveDays + 1, settings.get().retentionLapsedDays),
+  },
+  TARGET_BASIS: { enumerable: true, get: () => settings.get().targetBasis },
+});

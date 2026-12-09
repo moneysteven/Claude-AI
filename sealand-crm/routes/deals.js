@@ -4,6 +4,8 @@ const auth = require("../lib/auth");
 const config = require("../lib/config");
 const models = require("../lib/models");
 const time = require("../lib/time");
+const access = require("../lib/access");
+const audit = require("../lib/audit");
 
 const router = express.Router();
 router.use((req, res, next) => {
@@ -13,7 +15,7 @@ router.use((req, res, next) => {
 
 function load(req, res, next) {
   const deal = db.deals.get(req.params.id);
-  if (!deal) return next("route");
+  if (!access.deal(req.user, deal)) return next("route");
   req.deal = deal;
   next();
 }
@@ -48,7 +50,7 @@ router.get("/pipeline", (req, res) => {
   const { owner, test } = ownerFilter(req);
   const q = String(req.query.q || "").trim().toLowerCase().slice(0, 100);
   const since = time.addDays(time.today(), -29);
-  const deals = db.deals.all().filter((d) => test(d) && (!q || d.title.toLowerCase().includes(q) || contactName(d).toLowerCase().includes(q)));
+  const deals = db.deals.all().filter((d) => access.deal(req.user, d) && test(d) && (!q || d.title.toLowerCase().includes(q) || contactName(d).toLowerCase().includes(q)));
 
   const columns = config.DEAL_STAGES.map((stage) => {
     let items = deals.filter((d) => d.stage === stage.key);
@@ -80,15 +82,17 @@ router.get("/deals", (req, res) => {
   const status = ["open", "won", "lost", "all"].includes(req.query.status) ? req.query.status : "open";
   const deals = db.deals
     .all()
-    .filter((d) => test(d))
+    .filter((d) => access.deal(req.user, d) && test(d))
     .filter((d) => (status === "all" ? true : status === "open" ? config.stage(d.stage).open : d.stage === status))
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   res.render("deals/list", { title: "Deals", deals, owner, status, users: models.activeUsers(), contactName });
 });
 
 router.get("/deals/new", (req, res) => {
-  const customer = db.customers.get(req.query.customerId);
-  const lead = db.leads.get(req.query.leadId);
+  const found = db.customers.get(req.query.customerId);
+  const customer = access.customer(req.user, found) ? found : null;
+  const foundLead = db.leads.get(req.query.leadId);
+  const lead = access.lead(req.user, foundLead) ? foundLead : null;
   res.render("deals/form", {
     title: "New deal",
     deal: {
@@ -100,26 +104,33 @@ router.get("/deals/new", (req, res) => {
       interests: (customer || lead || {}).interests || [],
       ownerId: (customer && customer.ownerId) || req.user.id,
     },
-    ...formChoices(),
+    ...formChoices(req.user),
     error: null,
   });
 });
 
-function formChoices() {
+function formChoices(user) {
   return {
     users: models.activeUsers(),
-    customers: db.customers.all().slice().sort((a, b) => a.name.localeCompare(b.name)),
-    leads: db.leads.all().filter((l) => !["converted", "unqualified"].includes(l.status)).sort((a, b) => a.name.localeCompare(b.name)),
+    customers: db.customers.all().filter((c) => access.customer(user, c)).sort((a, b) => a.name.localeCompare(b.name)),
+    leads: db.leads.all().filter((l) => access.lead(user, l) && !["converted", "unqualified"].includes(l.status)).sort((a, b) => a.name.localeCompare(b.name)),
   };
 }
 
+// A deal can only be attached to customers and leads the person can see.
+function limitLinks(user, fields) {
+  if (fields.customerId && !access.customer(user, db.customers.get(fields.customerId))) fields.customerId = "";
+  if (fields.leadId && !access.lead(user, db.leads.get(fields.leadId))) fields.leadId = "";
+  return fields;
+}
+
 router.post("/deals", (req, res) => {
-  const fields = models.dealFields(req.body);
+  const fields = limitLinks(req.user, models.dealFields(req.body));
   fields.stage = models.oneOf(req.body.stage, config.OPEN_STAGES, "new");
   if (!auth.can(req.user, "records.editAll")) fields.ownerId = req.user.id;
   if (!fields.ownerId) fields.ownerId = req.user.id;
   const error = !fields.title ? "Give the deal a short name, e.g. “Weekly shrimp supply”." : !fields.customerId && !fields.leadId ? "Choose the customer or lead this deal is with." : null;
-  if (error) return res.status(400).render("deals/form", { title: "New deal", deal: fields, ...formChoices(), error });
+  if (error) return res.status(400).render("deals/form", { title: "New deal", deal: fields, ...formChoices(req.user), error });
   const deal = models.createDeal(fields, req.user);
   req.flash("success", "Deal added to the pipeline.");
   res.redirect(`/deals/${deal.id}`);
@@ -140,15 +151,18 @@ router.get("/deals/:id", load, (req, res) => {
 });
 
 router.get("/deals/:id/edit", load, requireEdit, (req, res) => {
-  res.render("deals/form", { title: `Edit ${req.deal.title}`, deal: req.deal, ...formChoices(), error: null });
+  res.render("deals/form", { title: `Edit ${req.deal.title}`, deal: req.deal, ...formChoices(req.user), error: null });
 });
 
 router.post("/deals/:id", load, requireEdit, (req, res) => {
-  const fields = models.dealFields(req.body);
+  const fields = models.dealFields(req.body, req.deal);
+  // Keep links the person can't see (another rep's customer) as they were.
+  if (fields.customerId !== req.deal.customerId) limitLinks(req.user, fields);
+  if (fields.leadId !== req.deal.leadId && fields.leadId && !access.lead(req.user, db.leads.get(fields.leadId))) fields.leadId = req.deal.leadId;
   if (!auth.can(req.user, "records.editAll")) fields.ownerId = req.deal.ownerId;
   if (!fields.ownerId) fields.ownerId = req.deal.ownerId || req.user.id;
   const error = !fields.title ? "The deal needs a name." : !fields.customerId && !fields.leadId ? "Choose the customer or lead this deal is with." : null;
-  if (error) return res.status(400).render("deals/form", { title: `Edit ${req.deal.title}`, deal: { ...req.deal, ...fields }, ...formChoices(), error });
+  if (error) return res.status(400).render("deals/form", { title: `Edit ${req.deal.title}`, deal: { ...req.deal, ...fields }, ...formChoices(req.user), error });
   db.deals.update(req.deal.id, fields);
   req.flash("success", "Deal saved.");
   res.redirect(`/deals/${req.deal.id}`);
@@ -166,6 +180,7 @@ router.post("/deals/:id/stage", load, requireEdit, (req, res) => {
 router.post("/deals/:id/delete", load, auth.requirePermission("records.delete"), (req, res) => {
   const back = req.deal.customerId ? `/customers/${req.deal.customerId}` : "/pipeline";
   models.deleteDeal(req.deal.id);
+  audit.log(req, "record.deleted", { kind: "deal", id: req.deal.id, label: req.deal.title });
   req.flash("success", "Deal deleted.");
   res.redirect(back);
 });

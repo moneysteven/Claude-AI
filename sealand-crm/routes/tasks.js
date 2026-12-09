@@ -5,6 +5,7 @@ const config = require("../lib/config");
 const models = require("../lib/models");
 const time = require("../lib/time");
 const reminders = require("../lib/reminders");
+const access = require("../lib/access");
 
 const router = express.Router();
 router.use((req, res, next) => {
@@ -70,6 +71,9 @@ router.get("/", (req, res) => {
 router.post("/", (req, res) => {
   const body = { ...req.body };
   if (!auth.can(req.user, "records.editAll")) body.assignedTo = req.user.id;
+  if (body.customerId && !access.customer(req.user, db.customers.get(body.customerId))) body.customerId = "";
+  if (body.leadId && !access.lead(req.user, db.leads.get(body.leadId))) body.leadId = "";
+  if (body.dealId && !access.deal(req.user, db.deals.get(body.dealId))) body.dealId = "";
   models.createTask(body, req.user);
   req.flash("success", `Follow-up scheduled for ${time.fmtDate(time.isDay(body.dueDate) ? body.dueDate : time.today())}.`);
   res.redirect(safeBack(req.body.returnTo));
