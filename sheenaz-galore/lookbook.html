@@ -35,11 +35,11 @@
 <script type="module" src="js/main.js"></script>
 <!-- /@head -->
 <title>Lookbook | Sheena’z Galore</title>
-<meta name="description" content="Every piece on film: short videos from the shop at Nepaul’s Plaza, Savanna-la-Mar. Tap a piece to view it and order on WhatsApp.">
+<meta name="description" content="The pieces on film: short videos from Sheena’z Galore, Savanna-la-Mar. Tap a piece to view it and order on WhatsApp.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sheena’z Galore">
 <meta property="og:title" content="Lookbook | Sheena’z Galore">
-<meta property="og:description" content="Every piece on film: short videos from the shop at Nepaul’s Plaza, Savanna-la-Mar. Tap a piece to view it and order on WhatsApp.">
+<meta property="og:description" content="The pieces on film: short videos from Sheena’z Galore, Savanna-la-Mar. Tap a piece to view it and order on WhatsApp.">
 <meta name="twitter:card" content="summary_large_image">
 <!-- @seo -->
 <!-- SITE_URL is not set in site.config.js yet: canonical and social-image tags are added by tools/sync.mjs once it is. -->
@@ -112,12 +112,39 @@
 </dialog>
 <!-- /@header -->
 <main id="main" tabindex="-1">
-  <section class="page-intro vignette" aria-labelledby="page-title">
-    <div class="wrap">
-      <p class="label">Lookbook</p>
-      <h1 class="h1" id="page-title" data-vt-title>On <em>film</em></h1>
-      <p class="lead">Every piece as it is shown in the shop: a short video, one piece at a time.</p>
+  <!-- The films (LOOKBOOK_ORDER in site.config.js).
+       Phones and tablets: one full-screen film per swipe, like Reels.
+       Desktop: a horizontal strip that moves with the scroll. -->
+  <section class="lookbook" data-lookbook aria-labelledby="page-title">
+    <div class="lookbook__stage" data-lb-stage>
+      <div class="lookbook__viewport" data-lb-viewport>
+        <div class="lookbook__track" data-lb-track>
+          <header class="lookbook__intro">
+            <p class="label">Lookbook</p>
+            <h1 class="h1 lookbook__title" id="page-title" data-vt-title>On <em>film</em></h1>
+            <p class="lookbook__lead">The pieces as they are shown: one short video each, one piece at a time.</p>
+            <p class="lookbook__hint" aria-hidden="true">
+              <span class="lookbook__hint-touch">Swipe up</span><span class="lookbook__hint-desk">Scroll</span>
+              <span class="lookbook__hint-sep"></span>
+              <span>Hold to pause</span>
+            </p>
+          </header>
+          <ol class="lookbook__reels" data-lb-reels><li class="reel reel--ghost" aria-hidden="true"></li></ol>
+          <div class="lookbook__end">
+            <p class="label">That’s the edit</p>
+            <p class="lookbook__end-title">Every piece, <em>in the shop</em></p>
+            <div class="lookbook__end-actions">
+              <a class="btn btn--solid" href="shop.html" data-magnetic>Shop the edit</a>
+              <a class="text-link" href="https://www.instagram.com/sheenaz.galore/">Follow on Instagram<svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-up-right"></use></svg></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="lookbook__progress" data-lb-progress aria-hidden="true" hidden></div>
     </div>
+    <noscript>
+      <p class="wrap noscript-note">The films play with JavaScript. You can also watch them on Instagram at <a href="https://www.instagram.com/sheenaz.galore/">@sheenaz.galore</a>.</p>
+    </noscript>
   </section>
 </main>
 <!-- @footer -->
@@ -125,8 +152,8 @@
   <div class="wrap">
     <div class="footer__visit">
       <p class="label">Visit the shop</p>
-      <p class="footer__address">Nepaul’s Plaza, <em>Shop #14</em></p>
-      <p class="footer__where">Across from the library, Savanna-la-Mar, Jamaica</p>
+      <p class="footer__address" data-reveal="lines">Nepaul’s Plaza, <em>Shop #14</em></p>
+      <p class="footer__where">Across from the library, <span class="nowrap">Savanna-la-Mar</span>, Jamaica</p>
       <div class="footer__actions">
         <a class="btn btn--wa" href="contact.html#whatsapp" data-wa data-magnetic>
           <svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>Order on WhatsApp
@@ -136,7 +163,7 @@
         </a>
       </div>
     </div>
-    <div class="footer__grid">
+    <div class="footer__grid" data-reveal="fade">
       <div class="footer__col">
         <h2 class="label">Hours</h2>
         <p data-config="OPENING_HOURS"><span class="ph">[Owner to fill in: opening hours]</span></p>
@@ -170,7 +197,10 @@
     <div class="footer__base">
       <img class="footer__logo" src="assets/photos/logo-profile-pic-150px.jpg" width="150" height="150" alt="Sheena’z Galore logo" loading="lazy" decoding="async">
       <p class="footer__privacy">No cookies and no trackers. Your bag is saved on this device only, and orders are sent by WhatsApp.</p>
-      <p class="footer__legal">© <span data-year>2026</span> Sheena’z Galore</p>
+      <div class="footer__end">
+        <a class="text-link footer__top" href="#main" data-to-top>Back to top<svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-right"></use></svg></a>
+        <p class="footer__legal">© <span data-year>2026</span> Sheena’z Galore</p>
+      </div>
     </div>
   </div>
 </footer>

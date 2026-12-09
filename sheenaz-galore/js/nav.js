@@ -1,6 +1,20 @@
 /* Header (hides on the way down, returns on the way up) and the mobile menu. */
 
-import { $, lockScroll, afterTransition, nextFrame, prefersReducedMotion } from "./utils.js";
+import { $, lockScroll, afterTransition, nextFrame, prefersReducedMotion, state } from "./utils.js";
+
+// "Back to top": a smooth scroll, then focus goes to the page's main content
+// so the next Tab starts from the top
+export function initToTop() {
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("[data-to-top]");
+    if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const calm = prefersReducedMotion();
+    if (state.lenis) state.lenis.scrollTo(0, { immediate: calm, duration: 1.1 });
+    else window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+    $("#main")?.focus({ preventScroll: true });
+  });
+}
 
 export function initHeader() {
   const header = $("[data-header]");

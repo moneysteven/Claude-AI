@@ -32,6 +32,8 @@ let ignorePop = false;
 let addedTimer = 0;
 let getCard = () => null;
 let onCollection = null;
+const changeListeners = new Set();
+const emitChange = (open) => changeListeners.forEach((fn) => { try { fn(open); } catch (err) { console.error(err); } });
 
 const html = document.documentElement;
 
@@ -65,7 +67,7 @@ function build() {
   document.body.append(el);
 
   const panel = $(".qv__panel", el);
-  dlg = createDialog(el, { panel, onClosed });
+  dlg = createDialog(el, { panel, onOpen: () => emitChange(true), onClosed });
   dragToDismiss({
     dialog: el,
     panel,
@@ -438,8 +440,9 @@ function canMorph(frame) {
   return r.bottom > 0 && r.top < innerHeight && r.width > 0;
 }
 
+// The image the quick view grows from: a card's frame, or any [data-qv-frame]
 function frameOf(id) {
-  return getCard(id)?.querySelector(".card__frame") || null;
+  return getCard(id)?.querySelector("[data-qv-frame], .card__frame") || null;
 }
 
 async function runMorph(update) {
@@ -512,6 +515,7 @@ export async function closeQuickView({ restoreFocus = true, morph = true } = {})
 
 // Runs however the dialog closed: tidy up and take ?piece= off the address
 function onClosed() {
+  emitChange(false);
   stopMedia();
   clearTimeout(addedTimer);
   current = null;
@@ -548,3 +552,10 @@ export function initQuickView(cfg, opts = {}) {
 }
 
 export const quickViewOpen = () => Boolean(dlg?.isOpen);
+
+/* Called with true when the quick view opens and false when it closes
+   (the lookbook pauses its film meanwhile) */
+export function onQuickViewChange(fn) {
+  changeListeners.add(fn);
+  return () => changeListeners.delete(fn);
+}

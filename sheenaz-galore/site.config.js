@@ -64,7 +64,8 @@ const config = {
   // The three pieces with the bunny-head logo (grey leggings set, white tube
   // top set, white tee and shorts set) stay off the home page hero, new
   // arrivals, collections and lookbook teaser while this is false.
-  // They always show in the shop and the lookbook.
+  // They always show in the shop and the lookbook. The Instagram grid on the
+  // home page also shows them: it mirrors her six latest posts as they are.
   // Change to true once you are happy featuring them on the home page.
   SHOW_LOGO_PIECES_ON_HOME: false,
 
@@ -98,6 +99,7 @@ const config = {
     whyGalore: "[Owner to fill in: why the name Galore]",
     fitBelief: "[Owner to fill in: what she believes about fit and confidence]",
     shopPhoto: "", // e.g. "assets/photos/shop-front.webp" once uploaded
+    shopPhotoAlt: "", // what the photo shows, for screen readers (optional)
   },
 
   /* ---- Size guide (inches and centimetres) ------------------------- */
@@ -112,6 +114,7 @@ const config = {
   /* ---- Customer reviews (real ones only) ---------------------------- */
   // rating: a whole number from 1 to 5, or null for no stars.
   // Replace the placeholders with real reviews, with the customer's permission.
+  // Shown on the home and About pages. With an empty list [] the section is hidden.
 
   REVIEWS: [
     { name: "[Owner to fill in: customer name]", rating: null, quote: "[Owner to fill in: customer review]" },
@@ -269,7 +272,11 @@ const config = {
     },
   ],
 
-  /* ---- Instagram grid (her six latest posts, linked to the real posts) */
+  /* ---- Instagram grid (her six latest posts, linked to the real posts) ---
+     url:       the post's address (must start https://www.instagram.com/)
+     video:     true shows a small play mark on the tile
+     productId: the piece whose photo the tile uses (from PRODUCTS)
+     Newest first; up to six are shown. */
 
   INSTAGRAM_POSTS: [
     { url: "https://www.instagram.com/p/Dgs6zxKhli2/", video: false, productId: "knit-romper", alt: "Instagram post: two striped knit rompers, brown and pink" },

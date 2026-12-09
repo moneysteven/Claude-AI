@@ -116,7 +116,127 @@
     <div class="wrap">
       <p class="label">About</p>
       <h1 class="h1" id="page-title" data-vt-title>The <em>story</em></h1>
-      <p class="lead">A women’s clothing boutique at Nepaul’s Plaza, Shop #14, across from the library in Savanna-la-Mar.</p>
+      <p class="lead">A women’s clothing boutique at Nepaul’s Plaza, Shop #14, across from the library in <span class="nowrap">Savanna-la-Mar</span>.</p>
+    </div>
+  </section>
+
+  <!-- Her story, in her own words (ABOUT in site.config.js) -->
+  <section class="section section--tight about-story" aria-labelledby="story-title">
+    <div class="wrap about-story__grid">
+      <figure class="about-photo">
+        <div class="frame about-photo__frame" style="--ar:4 / 5" data-reveal="mask">
+          <div class="frame__zoom"><div class="frame__plx" data-about-photo>
+            <div class="about-photo__ph">
+              <svg class="icon" aria-hidden="true"><use href="img/icons.svg#pin"></use></svg>
+              <span class="ph">[Owner to fill in: photo of shop front]</span>
+            </div>
+          </div></div>
+        </div>
+        <figcaption class="about-photo__cap">Nepaul’s Plaza, Shop #14, <span class="nowrap">Savanna-la-Mar</span></figcaption>
+      </figure>
+      <div class="about-story__text">
+        <p class="label" data-reveal="fade">Her story</p>
+        <h2 class="h2" id="story-title" data-reveal="lines">In her <em>words</em></h2>
+        <ol class="chapters">
+          <li class="chapter" data-reveal="fade">
+            <p class="chapter__no" aria-hidden="true">01</p>
+            <h3 class="chapter__title">How it <em>started</em></h3>
+            <p class="chapter__body" data-config="ABOUT.howStarted"><span class="ph">[Owner to fill in: how she started]</span></p>
+          </li>
+          <li class="chapter" data-reveal="fade">
+            <p class="chapter__no" aria-hidden="true">02</p>
+            <h3 class="chapter__title">Why <em>Galore</em></h3>
+            <p class="chapter__body" data-config="ABOUT.whyGalore"><span class="ph">[Owner to fill in: why the name Galore]</span></p>
+          </li>
+          <li class="chapter" data-reveal="fade">
+            <p class="chapter__no" aria-hidden="true">03</p>
+            <h3 class="chapter__title">Fit <em>and</em> confidence</h3>
+            <p class="chapter__body" data-config="ABOUT.fitBelief"><span class="ph">[Owner to fill in: what she believes about fit and confidence]</span></p>
+          </li>
+        </ol>
+        <p class="about-sign" data-reveal="fade"><span data-config="ABOUT.ownerName"><span class="ph">[Owner to fill in: the owner’s name]</span></span><span class="about-sign__role">Sheena’z Galore</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- How the shop works: only what is known to be true -->
+  <section class="section on-graphite ways" aria-labelledby="ways-title">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head__titles">
+          <p class="label" data-reveal="fade">The shop</p>
+          <h2 class="h2" id="ways-title" data-reveal="lines">How it <em>works</em></h2>
+        </div>
+      </div>
+      <ol class="ways__list">
+        <li class="way" data-reveal="fade">
+          <p class="way__no" aria-hidden="true">01</p>
+          <h3 class="way__title">On <em>film</em></h3>
+          <p>Every piece is shown in a short video, so you can see how it moves before you order.</p>
+        </li>
+        <li class="way" data-reveal="fade" style="--i:1">
+          <p class="way__no" aria-hidden="true">02</p>
+          <h3 class="way__title">One <em>at a time</em></h3>
+          <p>Pieces are limited and sold one at a time. When one is gone, it is marked sold out.</p>
+        </li>
+        <li class="way" data-reveal="fade" style="--i:2">
+          <p class="way__no" aria-hidden="true">03</p>
+          <h3 class="way__title">S, M <em>and</em> L</h3>
+          <p>Pieces come in sizes S, M and L, and each piece lists the sizes it has. <a class="link" href="shop.html#size-guide">See the size guide</a>.</p>
+        </li>
+        <li class="way" data-reveal="fade" style="--i:3">
+          <p class="way__no" aria-hidden="true">04</p>
+          <h3 class="way__title">By <em>WhatsApp</em></h3>
+          <p>Choose your piece and size, then send it on WhatsApp. No payment is taken on this website.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Visit -->
+  <section class="section about-visit" aria-labelledby="visit-title">
+    <div class="wrap about-visit__grid">
+      <div class="about-visit__head">
+        <p class="label" data-reveal="fade">Visit</p>
+        <h2 class="h2" id="visit-title" data-reveal="lines">Come <em>by</em> the shop</h2>
+        <div class="intro-actions">
+          <a class="btn btn--wa" href="contact.html#whatsapp" data-wa data-wa-notice data-magnetic>
+            <svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>Message on WhatsApp
+          </a>
+        </div>
+      </div>
+      <dl class="facts about-visit__facts">
+        <div class="facts__row" data-reveal="fade">
+          <dt class="label"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#pin"></use></svg>Address</dt>
+          <dd>
+            <p class="facts__big">Nepaul’s Plaza, <em>Shop #14</em></p>
+            <p>Across from the library, <span class="nowrap">Savanna-la-Mar</span>, Jamaica</p>
+            <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Nepaul%27s%20Plaza%2C%20Savanna-la-Mar%2C%20Jamaica">Open in Google Maps<svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-up-right"></use></svg></a>
+          </dd>
+        </div>
+        <div class="facts__row" data-reveal="fade" style="--i:1">
+          <dt class="label"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#clock"></use></svg>Hours</dt>
+          <dd><p data-config="OPENING_HOURS"><span class="ph">[Owner to fill in: opening hours]</span></p></dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- Reviews (REVIEWS in site.config.js: real ones only) -->
+  <section class="section reviews" aria-labelledby="reviews-title">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="section-head__titles">
+          <p class="label" data-reveal="fade">Reviews</p>
+          <h2 class="h2" id="reviews-title" data-reveal="lines">In <em>their</em> words</h2>
+        </div>
+      </div>
+    </div>
+    <div class="rail-wrap">
+      <div class="rail" data-rail data-rail-label="Customer reviews">
+        <ul class="rail__track reviews__list" data-reviews></ul>
+      </div>
+      <div class="rail-progress" data-rail-progress aria-hidden="true" hidden><span></span></div>
     </div>
   </section>
 </main>
@@ -125,8 +245,8 @@
   <div class="wrap">
     <div class="footer__visit">
       <p class="label">Visit the shop</p>
-      <p class="footer__address">Nepaul’s Plaza, <em>Shop #14</em></p>
-      <p class="footer__where">Across from the library, Savanna-la-Mar, Jamaica</p>
+      <p class="footer__address" data-reveal="lines">Nepaul’s Plaza, <em>Shop #14</em></p>
+      <p class="footer__where">Across from the library, <span class="nowrap">Savanna-la-Mar</span>, Jamaica</p>
       <div class="footer__actions">
         <a class="btn btn--wa" href="contact.html#whatsapp" data-wa data-magnetic>
           <svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>Order on WhatsApp
@@ -136,7 +256,7 @@
         </a>
       </div>
     </div>
-    <div class="footer__grid">
+    <div class="footer__grid" data-reveal="fade">
       <div class="footer__col">
         <h2 class="label">Hours</h2>
         <p data-config="OPENING_HOURS"><span class="ph">[Owner to fill in: opening hours]</span></p>
@@ -170,7 +290,10 @@
     <div class="footer__base">
       <img class="footer__logo" src="assets/photos/logo-profile-pic-150px.jpg" width="150" height="150" alt="Sheena’z Galore logo" loading="lazy" decoding="async">
       <p class="footer__privacy">No cookies and no trackers. Your bag is saved on this device only, and orders are sent by WhatsApp.</p>
-      <p class="footer__legal">© <span data-year>2026</span> Sheena’z Galore</p>
+      <div class="footer__end">
+        <a class="text-link footer__top" href="#main" data-to-top>Back to top<svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-right"></use></svg></a>
+        <p class="footer__legal">© <span data-year>2026</span> Sheena’z Galore</p>
+      </div>
     </div>
   </div>
 </footer>

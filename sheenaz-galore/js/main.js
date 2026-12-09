@@ -1,13 +1,14 @@
 /* Sheena’z Galore: entry point (loaded on every page as an ES module). */
 
 import { bindConfig } from "./config-bind.js";
-import { initHeader, initMenu } from "./nav.js";
+import { initHeader, initMenu, initToTop } from "./nav.js";
 import { initTransitions } from "./transitions.js";
 import { initLoader, introDone } from "./loader.js";
 import { initCursor, initMagnetic } from "./cursor.js";
 import { initScroll } from "./scroll.js";
 import { initReveals, releaseIntroReveals } from "./reveal.js";
 import { initBag } from "./bag.js";
+import { landOnHash } from "./utils.js";
 
 // Run each part on its own so one failure never takes the others down
 const run = (name, fn) => {
@@ -25,10 +26,20 @@ const run = (name, fn) => {
 const pageModules = {
   home: () => import("./home.js"),
   shop: () => import("./shop.js"),
+  about: () => import("./about.js"),
+  lookbook: () => import("./lookbook.js"),
 };
 const page = document.body.dataset.page || "";
 const pageModule = pageModules[page]
   ? pageModules[page]().catch((err) => { console.error(`[${page}]`, err); return null; })
+  : Promise.resolve(null);
+
+// Reviews, the Instagram grid and the FAQ, on whichever pages have them
+const trustModule = document.querySelector("[data-reviews], [data-instagram]")
+  ? import("./trust.js").catch((err) => { console.error("[trust]", err); return null; })
+  : Promise.resolve(null);
+const faqModule = document.querySelector("[data-faq]")
+  ? import("./faq.js").catch((err) => { console.error("[faq]", err); return null; })
   : Promise.resolve(null);
 
 // The owner edits site.config.js by hand. If it ever has a typo, the site
@@ -45,13 +56,16 @@ if (config) run("config", () => bindConfig(config));
 if (config) run("bag", () => initBag(config));
 run("header", initHeader);
 run("menu", initMenu);
+run("to-top", initToTop);
 run("transitions", initTransitions);
 run("cursor", initCursor);
 run("magnetic", () => initMagnetic());
 
-const mod = await pageModule;
+const [mod, trust, faq] = await Promise.all([pageModule, trustModule, faqModule]);
 const ctx = { config, introDone };
 if (mod?.render) run(`${page}:render`, () => mod.render(ctx));
+if (trust && config) run("trust", () => trust.renderTrust(config));
+if (faq) run("faq", () => faq.initAllFaqs());
 
 run("reveals", () => initReveals());
 introDone.then(() => run("reveals", releaseIntroReveals));
@@ -62,3 +76,4 @@ ctx.scroll = await initScroll().catch((err) => {
   return {};
 });
 if (mod?.enhance) run(`${page}:enhance`, () => mod.enhance(ctx));
+if (location.hash) run("hash", landOnHash);

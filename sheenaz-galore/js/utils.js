@@ -14,6 +14,36 @@ export const state = { lenis: null, gsap: null, ScrollTrigger: null };
 
 export const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
+/* ---- Links to a place on a page (shop.html#faq-delivery) ------------------
+   The browser jumps to the place before the products, size guide and FAQ
+   are built, so the spot moves. This lands on it again once they are. An
+   FAQ answer lands on its question. */
+export function scrollToTarget(el, { smooth = false } = {}) {
+  const target = el.matches(".faq__a") ? document.querySelector(`[aria-controls="${CSS.escape(el.id)}"]`) || el : el;
+  const header = document.querySelector("[data-header]");
+  const y = Math.max(0, target.getBoundingClientRect().top + window.scrollY - (header ? header.offsetHeight : 0) - 16);
+  const instant = !smooth || prefersReducedMotion();
+  if (state.lenis) state.lenis.scrollTo(y, { immediate: instant, force: true });
+  else window.scrollTo({ top: y, behavior: instant ? "auto" : "smooth" });
+}
+
+export function landOnHash() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const el = id && document.getElementById(id);
+  if (!el || el.closest("dialog") || el.id === "main") return;
+  // Not after Back, Forward or a reload: the browser puts the page back where it was
+  const nav = performance.getEntriesByType?.("navigation")[0];
+  if (nav && nav.type !== "navigate") return;
+  let moved = false;
+  const stop = () => { moved = true; };
+  const opts = { once: true, passive: true };
+  ["wheel", "touchstart", "keydown", "pointerdown"].forEach((t) => window.addEventListener(t, stop, opts));
+  const fontsIn = document.fonts ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 800))]) : Promise.resolve();
+  fontsIn.then(() => requestAnimationFrame(() => {
+    if (!moved) scrollToTarget(el);
+  }));
+}
+
 /* ---- Owner placeholders ----------------------------------------------- */
 // Anything empty, null or written as "[Owner to ...]" counts as not filled in.
 export function isPlaceholder(value) {

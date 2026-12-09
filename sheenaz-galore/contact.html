@@ -73,7 +73,7 @@
       <span class="wordmark__text" aria-hidden="true"><span class="wordmark__s">S</span>heena’z Galore</span>
     </a>
     <div class="site-header__end">
-      <a class="nav-link header-wa" href="contact.html#whatsapp" data-wa>Order on WhatsApp</a>
+      <a class="nav-link header-wa" href="#whatsapp" data-wa>Order on WhatsApp</a>
       <button class="bag-btn" type="button" aria-label="Bag, 0 pieces" data-bag-open>
         <svg class="icon" aria-hidden="true"><use href="img/icons.svg#bag"></use></svg>
         <span class="bag-btn__label" aria-hidden="true">Bag</span>
@@ -100,7 +100,7 @@
       </ol>
     </nav>
     <div class="menu__foot">
-      <a class="btn btn--wa" href="contact.html#whatsapp" data-wa>
+      <a class="btn btn--wa" href="#whatsapp" data-wa>
         <svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>Order on WhatsApp
       </a>
       <p class="menu__address">Nepaul’s Plaza, Shop #14<br>Across from the library, Savanna-la-Mar, Jamaica</p>
@@ -116,18 +116,87 @@
     <div class="wrap">
       <p class="label">Contact</p>
       <h1 class="h1" id="page-title" data-vt-title>Visit <em>or</em> order</h1>
-      <p class="lead">Order on WhatsApp, or come to Shop #14 at Nepaul’s Plaza, across from the library in Savanna-la-Mar, Jamaica.</p>
+      <p class="lead">Order on WhatsApp, or come to Shop #14 at Nepaul’s Plaza, across from the library in <span class="nowrap">Savanna-la-Mar</span>, Jamaica.</p>
     </div>
   </section>
-  <section class="section section--tight" id="whatsapp" aria-labelledby="whatsapp-title">
-    <div class="wrap">
-      <h2 class="h3" id="whatsapp-title">Order on WhatsApp</h2>
-      <p class="muted">Send a message with the piece and your size.</p>
-      <div class="intro-actions">
-        <a class="btn btn--wa btn--lg" href="#whatsapp" data-wa data-wa-notice data-magnetic>
-          <svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>Message us on WhatsApp
-        </a>
+
+  <!-- WhatsApp: the main way to order -->
+  <section class="section section--tight contact-wa" id="whatsapp" aria-labelledby="whatsapp-title">
+    <div class="wrap contact-wa__grid">
+      <div class="contact-wa__copy">
+        <p class="label" data-reveal="fade">WhatsApp</p>
+        <h2 class="h2" id="whatsapp-title" data-reveal="lines">Order <em>by message</em></h2>
+        <p class="contact-wa__lead" data-reveal="fade" style="--i:1">Send the piece and your size. On any piece, “Order this on WhatsApp” writes the message for you, and the bag sends a whole order in one message.</p>
+        <div class="intro-actions contact-wa__actions" data-reveal="fade" style="--i:2">
+          <a class="btn btn--wa btn--lg" href="#whatsapp" data-wa data-wa-notice data-magnetic>
+            <svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>Message us on WhatsApp
+          </a>
+        </div>
       </div>
+      <ol class="contact-steps" data-reveal="fade" style="--i:2">
+        <li><span class="contact-steps__no" aria-hidden="true">01</span><span>Choose a piece in the <a class="link" href="shop.html">shop</a> and pick your size.</span></li>
+        <li><span class="contact-steps__no" aria-hidden="true">02</span><span>Tap “Order this on WhatsApp”, or add it to your bag.</span></li>
+        <li><span class="contact-steps__no" aria-hidden="true">03</span><span>Send the message. The rest is arranged with the shop in the chat.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Every way to reach the shop (details from site.config.js) -->
+  <section class="section section--tight contact-details" aria-labelledby="details-title">
+    <div class="wrap contact-details__grid">
+      <div class="contact-details__head">
+        <p class="label" data-reveal="fade">Details</p>
+        <h2 class="h2" id="details-title" data-reveal="lines">Find <em>the shop</em></h2>
+      </div>
+      <dl class="facts contact-details__facts">
+        <div class="facts__row" data-reveal="fade">
+          <dt class="label"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#pin"></use></svg>Address</dt>
+          <dd>
+            <p class="facts__big">Nepaul’s Plaza, <em>Shop #14</em></p>
+            <p>Across from the library, <span class="nowrap">Savanna-la-Mar</span>, Jamaica</p>
+            <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Nepaul%27s%20Plaza%2C%20Savanna-la-Mar%2C%20Jamaica" data-maps>Open in Google Maps<svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-up-right"></use></svg></a>
+          </dd>
+        </div>
+        <div class="facts__row" data-reveal="fade" style="--i:1">
+          <dt class="label"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#clock"></use></svg>Hours</dt>
+          <dd><p data-config="OPENING_HOURS"><span class="ph">[Owner to fill in: opening hours]</span></p></dd>
+        </div>
+        <div class="facts__row" data-reveal="fade" style="--i:2">
+          <dt class="label"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#phone"></use></svg>Phone</dt>
+          <dd><p data-config="PHONE" data-config-type="tel"><span class="ph">[Owner to fill in: phone number]</span></p></dd>
+        </div>
+        <div class="facts__row" data-reveal="fade" style="--i:3">
+          <dt class="label"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#mail"></use></svg>Email</dt>
+          <dd><p data-config="EMAIL" data-config-type="email"><span class="ph">[Owner to fill in: email address]</span></p></dd>
+        </div>
+        <div class="facts__row" data-reveal="fade" style="--i:4">
+          <dt class="label"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#instagram"></use></svg>Instagram</dt>
+          <dd><a class="text-link contact-ig" href="https://www.instagram.com/sheenaz.galore/">@sheenaz.galore<svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-up-right"></use></svg></a></dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- Before you order -->
+  <section class="section section--tight contact-more" aria-labelledby="more-title">
+    <div class="wrap">
+      <h2 class="visually-hidden" id="more-title">Before you order</h2>
+      <ul class="contact-more__list">
+        <li data-reveal="fade">
+          <a class="contact-more__link" href="shop.html#faq">
+            <span class="label">Questions</span>
+            <span class="contact-more__title">Delivery, pickup, <em>payment</em></span>
+            <svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-right"></use></svg>
+          </a>
+        </li>
+        <li data-reveal="fade" style="--i:1">
+          <a class="contact-more__link" href="shop.html#size-guide">
+            <span class="label">Fit</span>
+            <span class="contact-more__title">The size <em>guide</em></span>
+            <svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-right"></use></svg>
+          </a>
+        </li>
+      </ul>
     </div>
   </section>
 </main>
@@ -136,10 +205,10 @@
   <div class="wrap">
     <div class="footer__visit">
       <p class="label">Visit the shop</p>
-      <p class="footer__address">Nepaul’s Plaza, <em>Shop #14</em></p>
-      <p class="footer__where">Across from the library, Savanna-la-Mar, Jamaica</p>
+      <p class="footer__address" data-reveal="lines">Nepaul’s Plaza, <em>Shop #14</em></p>
+      <p class="footer__where">Across from the library, <span class="nowrap">Savanna-la-Mar</span>, Jamaica</p>
       <div class="footer__actions">
-        <a class="btn btn--wa" href="contact.html#whatsapp" data-wa data-magnetic>
+        <a class="btn btn--wa" href="#whatsapp" data-wa data-magnetic>
           <svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>Order on WhatsApp
         </a>
         <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Nepaul%27s%20Plaza%2C%20Savanna-la-Mar%2C%20Jamaica">
@@ -147,7 +216,7 @@
         </a>
       </div>
     </div>
-    <div class="footer__grid">
+    <div class="footer__grid" data-reveal="fade">
       <div class="footer__col">
         <h2 class="label">Hours</h2>
         <p data-config="OPENING_HOURS"><span class="ph">[Owner to fill in: opening hours]</span></p>
@@ -155,7 +224,7 @@
       <div class="footer__col">
         <h2 class="label">Order</h2>
         <ul>
-          <li><a href="contact.html#whatsapp" data-wa><svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>WhatsApp</a></li>
+          <li><a href="#whatsapp" data-wa><svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>WhatsApp</a></li>
           <li data-config="PHONE" data-config-type="tel"><span class="ph">[Owner to fill in: phone number]</span></li>
           <li data-config="EMAIL" data-config-type="email"><span class="ph">[Owner to fill in: email address]</span></li>
         </ul>
@@ -181,7 +250,10 @@
     <div class="footer__base">
       <img class="footer__logo" src="assets/photos/logo-profile-pic-150px.jpg" width="150" height="150" alt="Sheena’z Galore logo" loading="lazy" decoding="async">
       <p class="footer__privacy">No cookies and no trackers. Your bag is saved on this device only, and orders are sent by WhatsApp.</p>
-      <p class="footer__legal">© <span data-year>2026</span> Sheena’z Galore</p>
+      <div class="footer__end">
+        <a class="text-link footer__top" href="#main" data-to-top>Back to top<svg class="icon" aria-hidden="true"><use href="img/icons.svg#arrow-right"></use></svg></a>
+        <p class="footer__legal">© <span data-year>2026</span> Sheena’z Galore</p>
+      </div>
     </div>
   </div>
 </footer>

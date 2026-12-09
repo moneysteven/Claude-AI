@@ -2,8 +2,10 @@
 /* =====================================================================
    tools/sync.mjs: copies the shared head, header and footer from
    /partials into every page, marks the current page in the navigation,
-   and writes the tags that need the website address (canonical link,
-   social preview image, sitemap.xml, robots.txt).
+   copies the questions in partials/faq.html into the shop page (all of
+   them) and the home page (those marked data-preview), and writes the
+   tags that need the website address (canonical link, social preview
+   image, sitemap.xml, robots.txt).
 
    Run it after editing a file in /partials, or after setting SITE_URL in
    site.config.js:      node tools/sync.mjs
@@ -122,14 +124,27 @@ const partials = {
   footer: await read("partials/footer.html"),
 };
 
+/* FAQ: the full list (shop page) and the short list (questions marked
+   data-preview, home page). Pages without the markers are left alone. */
+const faqItems = (await read("partials/faq.html")).match(/<div class="faq__item"[\s\S]*?<!-- \/faq-item -->/g) || [];
+const optional = {
+  faq: faqItems.join("\n"),
+  "faq-preview": faqItems.filter((item) => /^<div class="faq__item"[^>]*\bdata-preview\b/.test(item)).join("\n"),
+};
+// On the page itself, "shop.html#size-guide" becomes "#size-guide" (no reload)
+const localAnchors = (html, self) => (self ? html.split(`href="${self}#`).join('href="#') : html);
+
 for (const page of PAGES) {
   let html = await read(page.file);
   const before = html;
   for (const name of ["head", "header", "footer"]) {
     let part = partials[name];
-    if (name !== "head") part = markCurrent(part, page.self);
+    if (name !== "head") part = localAnchors(markCurrent(part, page.self), page.self);
     if (page.absolute) part = absolutize(part);
     html = replaceRegion(html, name, part, page.file);
+  }
+  for (const [name, part] of Object.entries(optional)) {
+    if (html.includes(`<!-- @${name} -->`)) html = replaceRegion(html, name, localAnchors(part, page.self), page.file);
   }
   html = replaceRegion(html, "seo", seoBlock(page), page.file);
   if (html !== before) {

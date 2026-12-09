@@ -15,7 +15,7 @@ import { bindWhatsApp } from "./config-bind.js";
 import { hoverPreview } from "./video.js";
 import { initQuickView, openQuickView } from "./quickview.js";
 import { setPieceHandler } from "./bag.js";
-import { initSegmented } from "./sizeguide.js";
+import { initSegmented, sizeGuideHTML, bindSizeGuide } from "./sizeguide.js";
 
 const STATUS = ["all", "available", "sold-out"];
 const SORTS = ["featured", "available", "price-asc", "price-desc"];
@@ -334,10 +334,19 @@ function showCollection(id) {
   });
 }
 
+/* The size guide section (ivory), from SIZE_GUIDE in site.config.js */
+function renderSizeGuide() {
+  const host = $("[data-size-guide-host]");
+  if (!host) return;
+  host.innerHTML = sizeGuideHTML(config, { id: "sg-page", headingLevel: 3 });
+  bindSizeGuide(host);
+}
+
 export function render({ config: cfg, introDone }) {
   if (!cfg) return;
   config = cfg;
   list = products(cfg);
+  renderSizeGuide();
   grid = $("[data-shop-grid]");
   form = $("[data-shop-filters]");
   if (!grid || !form) return;

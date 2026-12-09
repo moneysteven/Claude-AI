@@ -94,6 +94,13 @@ export function stop(video, { rewind = false } = {}) {
   }
 }
 
+/* Load a video's file ahead of time (the next film in the lookbook) */
+export function preload(video) {
+  if (!video || !videosAllowed()) return;
+  prepare(video);
+  attach(video);
+}
+
 /* Autoplay while in view */
 export function autoplay(video) {
   if (!video || !videosAllowed()) return;

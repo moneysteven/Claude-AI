@@ -75,6 +75,9 @@ function build(el) {
   //    remembering the inline elements (em, strong…) around it.
   el.innerHTML = data.source;
   const words = [];
+  // A word only gets a space before it if the markup had one: "@sheenaz<em>.galore</em>"
+  // stays one word even though it spans two elements.
+  let spaceBefore = false;
   const walk = (node, chain) => {
     Array.from(node.childNodes).forEach((child) => {
       if (child.nodeType === Node.TEXT_NODE) {
@@ -84,18 +87,21 @@ function build(el) {
           if (!part) return;
           if (/^\s+$/.test(part)) {
             frag.append(document.createTextNode(" "));
+            spaceBefore = true;
             return;
           }
           const span = document.createElement("span");
           span.className = "word";
           span.textContent = part;
           frag.append(span);
-          words.push({ span, chain });
+          words.push({ span, chain, space: spaceBefore });
+          spaceBefore = false;
         });
         child.replaceWith(frag);
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         if (child.tagName === "BR") {
           words.push({ br: true });
+          spaceBefore = false;
           return;
         }
         walk(child, chain.concat(child));
@@ -143,8 +149,8 @@ function build(el) {
         wrapper.append(node);
         node = wrapper;
       }
+      if (j > 0 && w.space) inner.append(document.createTextNode(" "));
       inner.append(node);
-      if (j < line.length - 1) inner.append(document.createTextNode(" "));
     });
     outer.append(inner);
     visual.append(outer);

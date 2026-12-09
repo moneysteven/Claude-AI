@@ -96,6 +96,23 @@ export function initRail(rail) {
     }
   }, true);
 
-  new ResizeObserver(updateProgress).observe(rail);
+  // A rail of plain text (reviews) has nothing to Tab to, so when it scrolls
+  // the rail itself takes focus: the arrow keys then scroll it.
+  const focusable = () => rail.querySelector("a[href], button, input, select, textarea, [tabindex]");
+  const updateFocus = () => {
+    if (focusable()) return;
+    if (max() > 1) {
+      rail.tabIndex = 0;
+      rail.setAttribute("role", "region");
+      rail.setAttribute("aria-label", rail.dataset.railLabel || "Scrolling list");
+    } else {
+      rail.removeAttribute("tabindex");
+      rail.removeAttribute("role");
+      rail.removeAttribute("aria-label");
+    }
+  };
+
+  new ResizeObserver(() => { updateProgress(); updateFocus(); }).observe(rail);
   updateProgress();
+  updateFocus();
 }
