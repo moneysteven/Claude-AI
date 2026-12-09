@@ -184,6 +184,10 @@ a { color: inherit; }
 main { display: block; position: relative; }
 main:focus { outline: none; }
 
+/* Split headlines keep one block per line whatever the motion setting
+   (otherwise the lines would run into each other with no space) */
+[data-reveal="lines"] .line, [data-reveal="lines"] .line__inner { display: block; }
+
 /* ---- Reveal system (driven by js/reveal.js) ---------------------------
    Content is only hidden once JS has marked the page (.js), and a CSS
    failsafe shows everything after 2.5s if the scripts never run. */
@@ -194,22 +198,21 @@ main:focus { outline: none; }
     transition-delay: calc(var(--i, 0) * 90ms);
   }
 
-  .js [data-reveal="mask"]:not(.is-in) { clip-path: inset(100% 0 0 0); }
-  .js [data-reveal="mask"]:not(.is-in) > :is(img, picture, video, .media) { transform: scale(1.14); }
-  .js [data-reveal="mask"] {
+  /* The mask goes on the children, never on the observed element itself:
+     Chromium's IntersectionObserver counts an element's own clip-path, so a
+     fully masked element would never be seen as "in view". */
+  .js [data-reveal="mask"]:not(.is-in) > * { clip-path: inset(100% 0 0 0); transform: scale(1.14); }
+  .js [data-reveal="mask"] > * {
     clip-path: inset(0 0 0 0);
-    transition: clip-path var(--dur-hero) var(--ease-ios);
-    transition-delay: calc(var(--i, 0) * 120ms);
-  }
-  .js [data-reveal="mask"] > :is(img, picture, video, .media) {
-    transition: transform calc(var(--dur-hero) + 300ms) var(--ease-out);
+    transition:
+      clip-path var(--dur-hero) var(--ease-ios),
+      transform calc(var(--dur-hero) + 300ms) var(--ease-out);
     transition-delay: calc(var(--i, 0) * 120ms);
   }
 
   .js [data-reveal="lines"]:not(.is-split) { visibility: hidden; }
-  .js [data-reveal="lines"] .line { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+  .js [data-reveal="lines"] .line { overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
   .js [data-reveal="lines"] .line__inner {
-    display: block;
     transform: translate3d(0, 0, 0);
     transition: transform var(--dur-reveal) var(--ease-ios);
     transition-delay: calc(var(--line, 0) * 80ms + var(--i, 0) * 90ms);

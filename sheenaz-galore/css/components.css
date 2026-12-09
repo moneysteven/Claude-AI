@@ -491,3 +491,234 @@ html.dialog-open .cursor { display: none; }
 }
 .page-intro .label { margin-bottom: var(--s-3); }
 .page-intro .lead { margin-top: var(--s-4); max-width: 36rem; color: var(--mist); }
+
+/* =====================================================================
+   Media and product components (home, shop, lookbook)
+   ===================================================================== */
+
+/* ---- Media frame -------------------------------------------------------
+   .frame (clip-path reveal) > .frame__zoom (reveal + hover zoom)
+   > .frame__plx (parallax) > picture/video, plus an optional overlay. */
+.frame {
+  position: relative;
+  aspect-ratio: var(--ar, 4 / 5);
+  overflow: hidden;
+  border-radius: var(--radius-img);
+}
+.frame__zoom, .frame__plx { position: absolute; inset: 0; }
+.frame__zoom { background: var(--graphite); }
+[data-parallax] { will-change: transform; }
+.frame picture { display: block; position: absolute; inset: 0; }
+.frame img, .frame__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 58%;
+}
+.frame__video { opacity: 0; transition: opacity 700ms var(--ease-ios); }
+.frame.is-playing .frame__video { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Reveal zoom (transform) and hover zoom (scale) are separate properties,
+     so each keeps its own timing */
+  .js .frame[data-reveal="mask"] > .frame__zoom {
+    transition:
+      clip-path var(--dur-hero) var(--ease-ios) calc(var(--i, 0) * 120ms),
+      transform calc(var(--dur-hero) + 300ms) var(--ease-out) calc(var(--i, 0) * 120ms),
+      scale 900ms var(--ease-out);
+  }
+  .frame__zoom { transition: scale 900ms var(--ease-out); }
+  @media (hover: hover) {
+    .card:hover .frame__zoom,
+    .collection__link:hover .frame__zoom { scale: 1.06; }
+  }
+}
+
+/* ---- Tags over images ("Sold out" is always written out) ---------------- */
+.tag {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 0.7rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.tag--new { background: var(--pink); color: var(--noir); }
+.tag--sold { background: rgb(25 21 21 / 0.82); color: var(--ivory); border: 1px solid var(--hairline); }
+
+/* ---- Video pause button (shows once the video has played) ---------------- */
+.video-toggle {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  color: var(--ivory);
+  background: rgb(25 21 21 / 0.72);
+  border: 1px solid var(--hairline-faint);
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity var(--dur-ui) var(--ease-ios), transform var(--dur-ui) var(--ease-spring), border-color var(--dur-fast) var(--ease-ios);
+}
+.video-toggle .icon { width: 1.125rem; height: 1.125rem; }
+.has-video > .video-toggle,
+.video-toggle[aria-pressed="true"],
+.video-toggle:focus-visible { opacity: 1; transform: none; }
+.video-toggle:hover { border-color: var(--gold); color: var(--gold-soft); }
+.video-toggle:active { transform: scale(0.92); transition-duration: 90ms; }
+
+/* ---- Product card -------------------------------------------------------- */
+.card { position: relative; display: grid; align-content: start; gap: var(--s-2); }
+.card__media { position: relative; }
+.card__body { display: grid; gap: 0.4rem; }
+.card__no {
+  font-size: var(--fs-label);
+  font-weight: 500;
+  letter-spacing: var(--track-label);
+  color: var(--gold);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.card__name {
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+  font-weight: 400;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.card__link { text-decoration: none; transition: color var(--dur-fast) var(--ease-ios); }
+/* The whole card opens the piece; buttons inside sit above this layer */
+.card__link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.card:hover .card__link { color: var(--rose-nude); }
+@supports selector(:has(*)) {
+  .card__link:focus-visible { outline: none; }
+  .card:has(.card__link:focus-visible) { outline: 2px solid var(--pink); outline-offset: 6px; border-radius: 2px; }
+}
+.card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+  font-size: var(--fs-small);
+  color: var(--mist);
+}
+.card__price {
+  font-size: 1rem;
+  color: var(--ivory);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0.02em;
+}
+.card__sizes { letter-spacing: 0.12em; }
+.card__actions { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 0 var(--s-3); margin-top: -0.25rem; }
+.card__actions .text-link { font-size: 0.6875rem; color: var(--mist); }
+.card__actions .text-link:hover { color: var(--gold-soft); }
+.card__actions .icon { width: 1rem; height: 1rem; color: var(--gold); }
+.card__actions .wa-missing { display: none; }
+/* Sold out: quieter, never colour alone (the tag and the hidden text say it) */
+.card.is-sold .frame :is(img, video) { filter: saturate(0.55) brightness(0.72); }
+.card.is-sold .card__name { color: var(--mist); }
+
+/* ---- Section heading row --------------------------------------------------- */
+.section-head {
+  display: grid;
+  gap: var(--s-3);
+  margin-bottom: clamp(var(--s-5), 6vw, var(--s-7));
+}
+.section-head__titles .label { margin-bottom: var(--s-2); }
+.section-head__aside { display: grid; gap: 0.35rem; justify-items: start; max-width: 26rem; }
+.section-head__note { font-size: var(--fs-small); color: var(--mist); line-height: 1.6; }
+.section-head__aside .text-link { margin-top: var(--s-1); }
+@media (min-width: 1024px) {
+  .section-head { grid-template-columns: 1fr auto; align-items: end; column-gap: var(--s-6); }
+  .section-head__aside { justify-items: end; text-align: right; }
+}
+
+/* ---- Swipe rail (scroll-snap on touch, drag with a mouse) ------------------ */
+.rail {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: none; /* js/rail.js adds the same small bounce everywhere */
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: max(var(--gutter), var(--safe-left));
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.rail::-webkit-scrollbar { display: none; }
+.rail__track {
+  display: flex;
+  margin: 0;
+  gap: var(--s-3);
+  width: max-content;
+  min-width: 100%;
+  padding-inline: max(var(--gutter), var(--safe-left)) max(var(--gutter), var(--safe-right));
+  list-style: none;
+}
+.rail__track > li { flex: none; scroll-snap-align: start; }
+.rail.is-dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.rail.is-dragging a { pointer-events: none; }
+
+.rail-progress {
+  position: relative;
+  height: 1px;
+  margin: var(--s-4) max(var(--gutter), var(--safe-right)) 0 max(var(--gutter), var(--safe-left));
+  background: var(--hairline-faint);
+  overflow: hidden;
+}
+.rail-progress > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--rail-size, 1) * 100%);
+  background: var(--gold);
+  transform: translate3d(calc(var(--rail-pos, 0) * (1 / var(--rail-size, 1) - 1) * 100%), 0, 0);
+}
+
+/* ---- Marquee ribbon ---------------------------------------------------------- */
+.marquee {
+  display: flex;
+  align-items: center;
+  border-block: 1px solid var(--hairline);
+  overflow: hidden;
+}
+.marquee__viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding-block: 1.35rem;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+.marquee__track { display: flex; width: max-content; will-change: transform; }
+.marquee__group { display: flex; align-items: center; flex: none; }
+.marquee__item {
+  padding-inline: clamp(1.25rem, 3vw, 2.75rem);
+  font-size: clamp(0.8125rem, 0.75rem + 0.3vw, 1rem);
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ivory);
+}
+.marquee__sep { font-size: 0.625rem; color: var(--gold); }
+.marquee__toggle { flex: none; margin-inline: var(--s-1) max(calc(var(--gutter) - 0.75rem), var(--safe-right)); color: var(--mist); }
+.marquee__toggle .icon { width: 1.125rem; height: 1.125rem; }
+/* Reduced motion: still, centred, wrapping */
+.marquee.is-static .marquee__viewport { -webkit-mask-image: none; mask-image: none; }
+.marquee.is-static .marquee__track { width: auto; justify-content: center; }
+.marquee.is-static .marquee__group { flex-wrap: wrap; justify-content: center; row-gap: 0.75rem; }
+.marquee.is-static .marquee__group:not(:first-child) { display: none; }
+
+.noscript-note { margin-top: var(--s-3); color: var(--mist); }
+.noscript-note a { text-decoration: underline; text-underline-offset: 0.3em; }

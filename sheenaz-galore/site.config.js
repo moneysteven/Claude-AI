@@ -124,6 +124,8 @@ const config = {
   // sizes:   the sizes you have, e.g. ["S", "M", "L"]; [] if not known
   // colours: e.g. ["Brown", "Pink"]; [] if the piece has one colour
   // logoPiece: true for pieces with the bunny-head logo (see the switch above)
+  // lookbookLine: the short line shown with the piece in the lookbook teaser
+  // Images: "src" and "src540" are WebP; "jpg" is the fallback for very old browsers.
   // Names are working titles: rename them freely.
 
   PRODUCTS: [
@@ -137,9 +139,10 @@ const config = {
       logoPiece: false,
       collection: "pink-and-brown",
       note: "",
+      lookbookLine: "Stripes, in brown and pink",
       alt: "Two striped knit rompers with collars and short sleeves on mannequins, one brown and cream, one pink and white",
-      image: { src: "assets/photos/web/knit-rompers-brown-and-pink-1080.webp", src540: "assets/photos/web/knit-rompers-brown-and-pink-540.webp", width: 1080, height: 1080 },
-      cover: { src: "assets/photos/web/knit-rompers-brown-and-pink-1080.webp", src540: "assets/photos/web/knit-rompers-brown-and-pink-540.webp", width: 1080, height: 1080 },
+      image: { src: "assets/photos/web/knit-rompers-brown-and-pink-1080.webp", src540: "assets/photos/web/knit-rompers-brown-and-pink-540.webp", width: 1080, height: 1080, jpg: "assets/photos/knit-rompers-brown-and-pink.jpg" },
+      cover: { src: "assets/photos/web/knit-rompers-brown-and-pink-1080.webp", src540: "assets/photos/web/knit-rompers-brown-and-pink-540.webp", width: 1080, height: 1080, jpg: "assets/photos/knit-rompers-brown-and-pink.jpg" },
       video: "",
     },
     {
@@ -152,9 +155,10 @@ const config = {
       logoPiece: false,
       collection: "leopard-and-plum",
       note: "“Sexy Club/Party Capri Jumpsuit”",
+      lookbookLine: "Leopard, in mesh",
       alt: "Brown leopard-print mesh capri jumpsuit with a plunging halter neckline and open sides, on a mannequin with gold bangles and chains",
-      image: { src: "assets/photos/web/brown-leopard-capri-jumpsuit-still-720.webp", src540: "assets/photos/web/brown-leopard-capri-jumpsuit-still-540.webp", width: 720, height: 1280 },
-      cover: { src: "assets/photos/web/brown-leopard-capri-jumpsuit-cover-1080.webp", src540: "assets/photos/web/brown-leopard-capri-jumpsuit-cover-540.webp", width: 1080, height: 1080 },
+      image: { src: "assets/photos/web/brown-leopard-capri-jumpsuit-still-720.webp", src540: "assets/photos/web/brown-leopard-capri-jumpsuit-still-540.webp", width: 720, height: 1280, jpg: "assets/photos/stills/brown-leopard-capri-jumpsuit-still.jpg" },
+      cover: { src: "assets/photos/web/brown-leopard-capri-jumpsuit-cover-1080.webp", src540: "assets/photos/web/brown-leopard-capri-jumpsuit-cover-540.webp", width: 1080, height: 1080, jpg: "assets/photos/brown-leopard-capri-jumpsuit-cover.jpg" },
       video: "assets/videos/brown-leopard-capri-jumpsuit.mp4",
     },
     {
@@ -167,10 +171,11 @@ const config = {
       logoPiece: false,
       collection: "leopard-and-plum",
       note: "",
+      lookbookLine: "Leopard, on plum",
       alt: "Plum halter mini dress with a leopard-print bodice, cut-out sides and a ruffled zebra-print skirt, on a mannequin with gold bangles",
-      image: { src: "assets/photos/web/plum-leopard-halter-mini-still-720.webp", src540: "assets/photos/web/plum-leopard-halter-mini-still-540.webp", width: 720, height: 1280 },
+      image: { src: "assets/photos/web/plum-leopard-halter-mini-still-720.webp", src540: "assets/photos/web/plum-leopard-halter-mini-still-540.webp", width: 720, height: 1280, jpg: "assets/photos/stills/plum-leopard-halter-mini-still.jpg" },
       // This "cover" file is 9:16 (720 x 1280), not square.
-      cover: { src: "assets/photos/web/plum-leopard-halter-mini-cover-1080.webp", src540: "assets/photos/web/plum-leopard-halter-mini-cover-540.webp", width: 720, height: 1280 },
+      cover: { src: "assets/photos/web/plum-leopard-halter-mini-cover-1080.webp", src540: "assets/photos/web/plum-leopard-halter-mini-cover-540.webp", width: 720, height: 1280, jpg: "assets/photos/plum-leopard-halter-mini-cover.jpg" },
       video: "assets/videos/plum-leopard-halter-mini.mp4",
     },
     {
@@ -183,10 +188,11 @@ const config = {
       logoPiece: true,
       collection: "neutrals",
       note: "",
+      lookbookLine: "Grey, with white",
       alt: "Grey leggings with a white waistband detail and a cropped white tee, on a mannequin with gold bangles and a cross pendant",
-      image: { src: "assets/photos/web/grey-leggings-white-tee-still-720.webp", src540: "assets/photos/web/grey-leggings-white-tee-still-540.webp", width: 720, height: 1280 },
+      image: { src: "assets/photos/web/grey-leggings-white-tee-still-720.webp", src540: "assets/photos/web/grey-leggings-white-tee-still-540.webp", width: 720, height: 1280, jpg: "assets/photos/stills/grey-leggings-white-tee-still.jpg" },
       // This "cover" file is 9:16 (720 x 1280), not square.
-      cover: { src: "assets/photos/web/grey-leggings-white-tee-cover-1080.webp", src540: "assets/photos/web/grey-leggings-white-tee-cover-540.webp", width: 720, height: 1280 },
+      cover: { src: "assets/photos/web/grey-leggings-white-tee-cover-1080.webp", src540: "assets/photos/web/grey-leggings-white-tee-cover-540.webp", width: 720, height: 1280, jpg: "assets/photos/grey-leggings-white-tee-cover.jpg" },
       video: "assets/videos/grey-leggings-white-tee.mp4",
     },
     {
@@ -199,9 +205,10 @@ const config = {
       logoPiece: true,
       collection: "neutrals",
       note: "",
+      lookbookLine: "White, with black",
       alt: "White strapless tube top with high-waisted black pants, on a mannequin with gold chains and bangles",
-      image: { src: "assets/photos/web/white-tube-top-black-pants-still-720.webp", src540: "assets/photos/web/white-tube-top-black-pants-still-540.webp", width: 720, height: 1280 },
-      cover: { src: "assets/photos/web/white-tube-top-black-pants-cover-1080.webp", src540: "assets/photos/web/white-tube-top-black-pants-cover-540.webp", width: 1080, height: 1080 },
+      image: { src: "assets/photos/web/white-tube-top-black-pants-still-720.webp", src540: "assets/photos/web/white-tube-top-black-pants-still-540.webp", width: 720, height: 1280, jpg: "assets/photos/stills/white-tube-top-black-pants-still.jpg" },
+      cover: { src: "assets/photos/web/white-tube-top-black-pants-cover-1080.webp", src540: "assets/photos/web/white-tube-top-black-pants-cover-540.webp", width: 1080, height: 1080, jpg: "assets/photos/white-tube-top-black-pants-cover.jpg" },
       video: "assets/videos/white-tube-top-black-pants.mp4",
     },
     {
@@ -214,9 +221,10 @@ const config = {
       logoPiece: true,
       collection: "neutrals",
       note: "",
+      lookbookLine: "White tee, black denim",
       alt: "Oversized white tee with black denim shorts, on a mannequin with a gold cross pendant and bangles",
-      image: { src: "assets/photos/web/white-tee-black-shorts-still-720.webp", src540: "assets/photos/web/white-tee-black-shorts-still-540.webp", width: 720, height: 1280 },
-      cover: { src: "assets/photos/web/white-tee-black-shorts-cover-1080.webp", src540: "assets/photos/web/white-tee-black-shorts-cover-540.webp", width: 1080, height: 1080 },
+      image: { src: "assets/photos/web/white-tee-black-shorts-still-720.webp", src540: "assets/photos/web/white-tee-black-shorts-still-540.webp", width: 720, height: 1280, jpg: "assets/photos/stills/white-tee-black-shorts-still.jpg" },
+      cover: { src: "assets/photos/web/white-tee-black-shorts-cover-1080.webp", src540: "assets/photos/web/white-tee-black-shorts-cover-540.webp", width: 1080, height: 1080, jpg: "assets/photos/white-tee-black-shorts-cover.jpg" },
       video: "assets/videos/white-tee-black-shorts.mp4",
     },
   ],
@@ -225,25 +233,37 @@ const config = {
   // Sold-out pieces follow automatically.
   NEW_ARRIVALS: ["leopard-capri-jumpsuit", "knit-romper"],
 
+  /* ---- Lookbook: the order of the films (piece ids from PRODUCTS) -------
+     Used by lookbook.html and the home page teaser. The home teaser leaves
+     out the logo pieces while SHOW_LOGO_PIECES_ON_HOME is false. */
+
+  LOOKBOOK_ORDER: [
+    "plum-leopard-halter-mini",
+    "leopard-capri-jumpsuit",
+    "white-tube-top-black-pants-set",
+    "grey-leggings-white-tee-set",
+    "white-tee-black-shorts-set",
+  ],
+
   /* ---- Collections (only ones that have pieces) --------------------- */
 
   COLLECTIONS: [
     {
       id: "leopard-and-plum",
       name: "Leopard and plum",
-      image: { src: "assets/photos/web/brown-leopard-capri-jumpsuit-still-720.webp", src540: "assets/photos/web/brown-leopard-capri-jumpsuit-still-540.webp", width: 720, height: 1280 },
+      image: { src: "assets/photos/web/brown-leopard-capri-jumpsuit-still-720.webp", src540: "assets/photos/web/brown-leopard-capri-jumpsuit-still-540.webp", width: 720, height: 1280, jpg: "assets/photos/stills/brown-leopard-capri-jumpsuit-still.jpg" },
       alt: "Brown leopard-print mesh capri jumpsuit on a mannequin",
     },
     {
       id: "neutrals",
       name: "Neutrals",
-      image: { src: "assets/photos/web/grey-leggings-white-tee-still-720.webp", src540: "assets/photos/web/grey-leggings-white-tee-still-540.webp", width: 720, height: 1280 },
+      image: { src: "assets/photos/web/grey-leggings-white-tee-still-720.webp", src540: "assets/photos/web/grey-leggings-white-tee-still-540.webp", width: 720, height: 1280, jpg: "assets/photos/stills/grey-leggings-white-tee-still.jpg" },
       alt: "Grey leggings and a cropped white tee on a mannequin",
     },
     {
       id: "pink-and-brown",
       name: "Pink and brown",
-      image: { src: "assets/photos/web/knit-rompers-brown-and-pink-1080.webp", src540: "assets/photos/web/knit-rompers-brown-and-pink-540.webp", width: 1080, height: 1080 },
+      image: { src: "assets/photos/web/knit-rompers-brown-and-pink-1080.webp", src540: "assets/photos/web/knit-rompers-brown-and-pink-540.webp", width: 1080, height: 1080, jpg: "assets/photos/knit-rompers-brown-and-pink.jpg" },
       alt: "Two striped knit rompers, one brown and cream, one pink and white",
     },
   ],

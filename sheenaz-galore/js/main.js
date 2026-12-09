@@ -18,6 +18,17 @@ const run = (name, fn) => {
   }
 };
 
+/* Page-specific code. Each module may export:
+   render(ctx)  builds the page's sections from site.config.js
+   enhance(ctx) adds scroll scenes once GSAP/Lenis are ready */
+const pageModules = {
+  home: () => import("./home.js"),
+};
+const page = document.body.dataset.page || "";
+const pageModule = pageModules[page]
+  ? pageModules[page]().catch((err) => { console.error(`[${page}]`, err); return null; })
+  : Promise.resolve(null);
+
 // The owner edits site.config.js by hand. If it ever has a typo, the site
 // still works (menus, links, transitions) and the problem is reported here.
 let config = null;
@@ -27,8 +38,6 @@ try {
   console.error("site.config.js could not be read. Check it for a missing comma or quote mark.", err);
 }
 
-const page = document.body.dataset.page || "";
-
 run("loader", initLoader);
 if (config) run("config", () => bindConfig(config));
 run("header", initHeader);
@@ -37,22 +46,16 @@ run("transitions", initTransitions);
 run("cursor", initCursor);
 run("magnetic", () => initMagnetic());
 
-const scroll = await initScroll().catch((err) => {
-  console.error("[scroll]", err);
-  return {};
-});
+const mod = await pageModule;
+const ctx = { config, introDone };
+if (mod?.render) run(`${page}:render`, () => mod.render(ctx));
 
 run("reveals", () => initReveals());
 introDone.then(() => run("reveals", releaseIntroReveals));
 document.documentElement.classList.add("is-ready");
 
-/* Page-specific code (added in later stages) */
-const pages = {};
-if (pages[page]) {
-  try {
-    const mod = await pages[page]();
-    await mod.default({ config, scroll, introDone });
-  } catch (err) {
-    console.error(`[${page}]`, err);
-  }
-}
+ctx.scroll = await initScroll().catch((err) => {
+  console.error("[scroll]", err);
+  return {};
+});
+if (mod?.enhance) run(`${page}:enhance`, () => mod.enhance(ctx));

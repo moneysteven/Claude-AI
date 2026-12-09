@@ -17,7 +17,7 @@
   if (!("CSSViewTransitionRule" in w)) h.classList.add("vt-fallback");
   try {
     var calm = w.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!calm && !w.sessionStorage.getItem("sg-intro")) h.classList.add("intro");
+    if (!calm && !w.sessionStorage.getItem("sg-intro")) h.classList.add("intro", "had-intro");
     w.sessionStorage.setItem("sg-intro", "1");
   } catch (e) {}
 })(document, window);

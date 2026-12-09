@@ -4,7 +4,7 @@
    "lines" splits a headline into masked lines, keeping <em> and <br>, and
    leaves an untouched copy for screen readers. */
 
-import { $$ } from "./utils.js";
+import { $$, prefersReducedMotion } from "./utils.js";
 
 let observer;
 
@@ -15,7 +15,8 @@ export function initReveals(root = document) {
     ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))])
     : Promise.resolve();
   fontsIn.then(() => {
-    $$('[data-reveal="lines"]', root).forEach(splitLines);
+    // With reduced motion the headline simply fades in: no need to split it
+    if (!prefersReducedMotion()) $$('[data-reveal="lines"]', root).forEach(splitLines);
     observeAll(root);
   });
 }
