@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.log
+.DS_Store
+# Live CRM data (customer details, password hashes) never goes into git.
+data/*.json
+data/*.tmp

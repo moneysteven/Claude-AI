@@ -1,0 +1,23 @@
+{
+  "name": "sealand-foods-crm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Customer relationship management for Sealand Foods International Co. Ltd.: customers, leads, pipeline, communication history, follow-ups, team, sales and retention reports.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed-demo": "node scripts/seed-demo.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "cookie-session": "^2.1.0",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^4.19.2",
+    "nodemailer": "^6.9.14"
+  }
+}

@@ -1,0 +1,81 @@
+<%- include('../partials/top') %>
+<% const m = member; %>
+<div class="page-head">
+  <div>
+    <a class="crumb" href="/team">← Team</a>
+    <h1><%= m.name %></h1>
+    <p class="head-meta"><span class="pill tone-info"><%= roleLabel(m.role) %></span><% if (!m.active) { %> <span class="pill tone-neutral">Deactivated</span><% } %>
+      <span class="muted"><%= m.title || '' %><%= m.hireDate ? ' · since ' + fmtDate(m.hireDate) : '' %><%= m.lastLoginAt ? ' · last signed in ' + relativeDay(m.lastLoginAt) : '' %></span></p>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="/reports/sales?rep=<%= m.id %>">Performance report</a>
+    <% if (can('team.manage')) { %><a class="btn" href="/team/<%= m.id %>/edit">Edit</a><% } %>
+  </div>
+</div>
+
+<section class="tiles">
+  <% [['This month', monthPerf], ['This year', yearPerf]].forEach(function (pair) { const p = pair[1]; %>
+    <div class="tile">
+      <p class="tile-label"><%= pair[0] %>: <%= config.TARGET_BASIS === 'sales' ? 'invoiced sales' : 'won deals' %></p>
+      <p class="tile-value"><%= money(p ? p.achieved : 0) %></p>
+      <% if (p && p.attainment !== null) { %>
+        <div class="meter"><span style="width: <%= Math.min(100, p.attainment * 100).toFixed(1) %>%"></span></div>
+        <p class="tile-sub"><strong><%= pct(p.attainment) %></strong> of <%= moneyShort(p.target) %> target · <%= p.wonCount %> won, <%= p.lostCount %> lost</p>
+      <% } else { %><p class="tile-sub"><%= p ? p.wonCount + ' won, ' + p.lostCount + ' lost' : '' %> · no target set</p><% } %>
+    </div>
+  <% }) %>
+  <div class="tile">
+    <p class="tile-label">Open pipeline</p>
+    <p class="tile-value"><%= money(monthPerf ? monthPerf.openValue : 0) %></p>
+    <p class="tile-sub"><%= openDeals.length %> deals · win rate this year <%= pct(yearPerf && yearPerf.winRate) %></p>
+  </div>
+  <div class="tile">
+    <p class="tile-label">Accounts</p>
+    <p class="tile-value"><%= accounts.length %></p>
+    <p class="tile-sub"><%= watchList.length %> need attention · <%= monthPerf ? monthPerf.activities : 0 %> conversations logged this month</p>
+  </div>
+</section>
+
+<div class="grid-2">
+  <div class="col">
+    <section class="card">
+      <h2 class="card-title">Accounts needing attention</h2>
+      <% if (!watchList.length) { %><p class="empty">All of <%= m.name.split(' ')[0] %>'s accounts are buying on schedule.</p><% } else { %>
+        <table class="table compact"><tbody>
+          <% watchList.forEach(function (r) { %>
+            <tr><td><a href="/customers/<%= r.customer.id %>"><%= r.customer.name %></a></td><td><%- retentionPill(r.stats.status) %></td><td class="muted small"><%= r.stats.lastPurchase ? 'last bought ' + relativeDay(r.stats.lastPurchase) : '' %></td></tr>
+          <% }) %>
+        </tbody></table>
+      <% } %>
+    </section>
+    <section class="card">
+      <h2 class="card-title">Open deals</h2>
+      <% if (!openDeals.length) { %><p class="empty">No open deals.</p><% } else { %>
+        <table class="table compact"><tbody>
+          <% openDeals.forEach(function (d) { %>
+            <tr><td><a href="/deals/<%= d.id %>"><%= d.title %></a></td><td><%- stagePill(d.stage) %></td><td class="num"><%= moneyShort(d.value) %></td><td class="small <%= d.expectedClose && d.expectedClose < today ? 'text-critical' : 'muted' %>"><%= d.expectedClose ? fmtDate(d.expectedClose, { short: true }) : '' %></td></tr>
+          <% }) %>
+        </tbody></table>
+      <% } %>
+    </section>
+    <% if (can('team.manage')) { %>
+      <section class="card">
+        <h2 class="card-title">Hand over work</h2>
+        <p class="small muted">Moves <%= m.name.split(' ')[0] %>'s accounts, open leads, open deals and unfinished follow-ups to someone else, e.g. when they leave or change territory. Their history stays credited to them.</p>
+        <form method="post" action="/team/<%= m.id %>/reassign" class="form-row align-end" data-confirm="Move all of <%= m.name %>'s open work to the selected person?">
+          <label class="grow">Give it to
+            <select name="toUserId" required><option value="">Choose…</option><% others.forEach(function (u) { %><option value="<%= u.id %>"><%= u.name %></option><% }) %></select>
+          </label>
+          <button type="submit" class="btn">Hand over</button>
+        </form>
+      </section>
+    <% } %>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2 class="card-title">Recent conversations</h2>
+      <%- include('../partials/timeline', { items: recent.map(function (a) { return { kind: 'activity', at: a.occurredAt, item: a }; }), returnTo: '/team/' + m.id, context: true, emptyText: 'Nothing logged yet.' }) %>
+    </section>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

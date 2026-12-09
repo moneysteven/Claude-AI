@@ -1,0 +1,24 @@
+<%# New follow-up. Locals: rel, returnTo, users %>
+<details class="inline-details add-task" <%= typeof open !== 'undefined' && open ? 'open' : '' %>>
+  <summary><%- icon('plus', 14) %> Add a follow-up</summary>
+  <form method="post" action="/tasks" class="stack">
+    <% Object.entries(rel).forEach(function (pair) { %><input type="hidden" name="<%= pair[0] %>" value="<%= pair[1] %>" /><% }) %>
+    <input type="hidden" name="returnTo" value="<%= returnTo %>" />
+    <label>What needs doing<input type="text" name="title" maxlength="300" required placeholder="e.g. Call to take this week's order" /></label>
+    <div class="form-row">
+      <label>Due<input type="date" name="dueDate" value="<%= time.addDays(today, 1) %>" required /></label>
+      <label>Repeats
+        <select name="repeat"><% config.TASK_REPEATS.forEach(function (r) { %><option value="<%= r.key %>"><%= r.label %></option><% }) %></select>
+      </label>
+    </div>
+    <div class="form-row">
+      <label>Priority<select name="priority"><option value="normal">Normal</option><option value="high">High</option></select></label>
+      <% if (can('records.editAll')) { %>
+        <label>For
+          <select name="assignedTo"><% users.forEach(function (u) { %><option value="<%= u.id %>" <%= u.id === currentUser.id ? 'selected' : '' %>><%= u.name %></option><% }) %></select>
+        </label>
+      <% } %>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn">Schedule</button></div>
+  </form>
+</details>

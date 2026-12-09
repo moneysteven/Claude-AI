@@ -1,0 +1,47 @@
+<%- include('../partials/top') %>
+<% const m = member, editing = Boolean(m.id); %>
+<div class="page-head">
+  <div>
+    <a class="crumb" href="<%= editing ? '/team/' + m.id : '/team' %>">← <%= editing ? m.name : 'Team' %></a>
+    <h1><%= editing ? 'Edit ' + m.name : 'Add team member' %></h1>
+  </div>
+</div>
+<% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+<form method="post" action="<%= editing ? '/team/' + m.id : '/team' %>" class="card form-card">
+  <fieldset>
+    <legend>Person</legend>
+    <div class="form-row">
+      <label class="grow">Full name *<input type="text" name="name" value="<%= m.name || '' %>" required maxlength="120" /></label>
+      <label class="grow">Job title<input type="text" name="title" value="<%= m.title || '' %>" maxlength="100" placeholder="e.g. Sales Representative – Kingston" /></label>
+    </div>
+    <div class="form-row">
+      <label class="grow">Email (they sign in with this) *<input type="email" name="email" value="<%= m.email || '' %>" required maxlength="200" autocomplete="off" /></label>
+      <label class="grow">Phone<input type="tel" name="phone" value="<%= m.phone || '' %>" maxlength="50" /></label>
+    </div>
+    <label>Start date<input type="date" name="hireDate" value="<%= m.hireDate || '' %>" /></label>
+  </fieldset>
+  <fieldset>
+    <legend>Role & target</legend>
+    <div class="radio-cards">
+      <% config.ROLES.forEach(function (r) { %>
+        <label class="radio-card"><input type="radio" name="role" value="<%= r.key %>" <%= (m.role || 'rep') === r.key ? 'checked' : '' %> /><span><strong><%= r.label %></strong><small><%= r.description %></small></span></label>
+      <% }) %>
+    </div>
+    <label>Monthly sales target (<%= config.CURRENCY %>)<input type="number" name="monthlyTarget" min="0" step="1000" value="<%= m.monthlyTarget || 0 %>" /></label>
+    <p class="fine">Measured against <%= config.TARGET_BASIS === 'sales' ? 'invoiced sales on their accounts' : 'the value of deals they mark Won' %>. Leave at 0 for no target.</p>
+  </fieldset>
+  <fieldset>
+    <legend><%= editing ? 'Access' : 'Starting password' %></legend>
+    <label><%= editing ? 'Set a new password' : 'Password *' %> <span class="muted">(8+ characters<%= editing ? '; leave blank to keep the current one' : '' %>)</span>
+      <input type="password" name="password" minlength="8" autocomplete="new-password" <%= editing ? '' : 'required' %> />
+    </label>
+    <% if (editing) { %>
+      <label class="check"><input type="hidden" name="active" value="0" /><input type="checkbox" name="active" value="1" <%= m.active ? 'checked' : '' %> /> Active: can sign in</label>
+      <p class="fine">Deactivating someone signs them out at once and keeps their history. Hand their customers, leads, deals and follow-ups to someone else from their profile page.</p>
+    <% } else { %>
+      <p class="fine">Give them this password in person; they can change it under My account.</p>
+    <% } %>
+  </fieldset>
+  <div class="form-actions"><button type="submit" class="btn btn-primary"><%= editing ? 'Save' : 'Add to team' %></button><a class="link-quiet" href="<%= editing ? '/team/' + m.id : '/team' %>">Cancel</a></div>
+</form>
+<%- include('../partials/bottom') %>

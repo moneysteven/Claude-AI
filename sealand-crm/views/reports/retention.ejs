@@ -1,0 +1,138 @@
+<%- include('../partials/top') %>
+<% const r = report, c = r.counts;
+   const buying = c.new + c.active + c['at-risk'] + c.lapsed;
+   const segs = [
+     { key: 'active', label: 'Active', n: c.new + c.active, tone: 'good' },
+     { key: 'at-risk', label: 'At risk', n: c['at-risk'], tone: 'warning' },
+     { key: 'lapsed', label: 'Lapsed', n: c.lapsed, tone: 'critical' },
+   ]; %>
+<div class="page-head">
+  <div>
+    <h1>Customer retention</h1>
+    <p class="muted">Active = bought in the last <%= config.RETENTION_ACTIVE_DAYS %> days · At risk = <%= config.RETENTION_ACTIVE_DAYS + 1 %>–<%= config.RETENTION_LAPSED_DAYS %> days · Lapsed = over <%= config.RETENTION_LAPSED_DAYS %> days. Based on invoices and won deals.</p>
+  </div>
+</div>
+
+<form class="filters" method="get" action="/reports/retention">
+  <select name="owner" aria-label="Account rep">
+    <option value="">All accounts</option>
+    <option value="me" <%= f.owner === 'me' ? 'selected' : '' %>>My accounts</option>
+    <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= f.owner === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
+  </select>
+  <select name="segment" aria-label="Segment">
+    <option value="">All segments</option>
+    <% config.SEGMENTS.forEach(function (s) { %><option <%= f.segment === s ? 'selected' : '' %>><%= s %></option><% }) %>
+  </select>
+  <button type="submit" class="btn">Apply</button>
+</form>
+
+<section class="tiles">
+  <div class="tile">
+    <p class="tile-label">Active customers</p>
+    <p class="tile-value"><%= c.new + c.active %></p>
+    <p class="tile-sub">of <%= buying %> who have bought · <%= c.new %> new this month</p>
+  </div>
+  <div class="tile">
+    <p class="tile-label">90-day retention</p>
+    <p class="tile-value"><%= pct(r.retention90.rate) %></p>
+    <p class="tile-sub"><%= r.retention90.retained %> of <%= r.retention90.base %> who bought 3–6 months ago bought again since</p>
+  </div>
+  <div class="tile">
+    <p class="tile-label">Repeat customers</p>
+    <p class="tile-value"><%= pct(r.repeatRate) %></p>
+    <p class="tile-sub">bought on more than one occasion</p>
+  </div>
+  <div class="tile">
+    <p class="tile-label">Need attention</p>
+    <p class="tile-value"><%= r.needAttention %></p>
+    <p class="tile-sub">At risk, or well past their usual reorder date. Lists below.</p>
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Where customers stand</h2>
+  <% if (buying) { %>
+    <div class="segbar" role="img" aria-label="<%= segs.map(function (s) { return s.label + ' ' + s.n; }).join(', ') %>">
+      <% segs.forEach(function (s) { if (!s.n) return; const share = s.n / buying; %>
+        <span class="segbar-part tone-<%= s.tone %>" style="flex: <%= s.n %> 1 0" tabindex="0" data-tip='<%= JSON.stringify({ title: s.label, rows: [{ label: "Customers", value: s.n + " (" + pct(share) + ")" }] }) %>'>
+          <% if (share >= 0.08) { %><%= pct(share) %><% } %>
+        </span>
+      <% }) %>
+    </div>
+    <ul class="legend">
+      <% segs.forEach(function (s) { %><li><span class="swatch tone-<%= s.tone %>"></span><%= s.label %> <strong><%= s.n %></strong></li><% }) %>
+      <li><span class="swatch tone-neutral"></span>Never bought <strong><%= c.prospect %></strong></li>
+    </ul>
+  <% } else { %>
+    <p class="empty">No purchases recorded yet. Import invoices from QuickBooks, log sales on customer pages, or win deals to start tracking retention.</p>
+  <% } %>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Customers buying each month</h2>
+  <p class="muted small">Returning customers vs first-time buyers, last 12 months</p>
+  <ul class="legend">
+    <li><span class="swatch" style="background: <%= colors.returning %>"></span>Returning</li>
+    <li><span class="swatch" style="background: <%= colors.fresh %>"></span>First-time</li>
+  </ul>
+  <div class="viz-wrap"><%- chart %></div>
+  <details class="table-view"><summary>Show as table</summary>
+    <table class="table compact"><thead><tr><th>Month</th><th class="num">Returning</th><th class="num">First-time</th><th class="num">Total</th></tr></thead><tbody>
+      <% r.months.forEach(function (m) { %><tr><td><%= m.labelLong %></td><td class="num"><%= m.returning %></td><td class="num"><%= m.new %></td><td class="num"><%= m.returning + m.new %></td></tr><% }) %>
+    </tbody></table>
+  </details>
+</section>
+
+<% const lists = [
+     { key: 'reorder', title: 'Due to reorder', note: 'Regular buyers well past their usual ordering rhythm, before they lapse. A quick call usually brings the order in.', rows: r.dueToReorder },
+     { key: 'risk', title: 'At risk', note: 'No purchase in ' + (config.RETENTION_ACTIVE_DAYS + 1) + '–' + config.RETENTION_LAPSED_DAYS + ' days.', rows: r.atRisk },
+     { key: 'lapsed', title: 'Lapsed: win them back', note: 'No purchase in over ' + config.RETENTION_LAPSED_DAYS + ' days.', rows: r.lapsed },
+   ]; %>
+<% lists.forEach(function (list) { %>
+  <section class="card flush">
+    <div class="card-head padded">
+      <div><h2 class="card-title"><%= list.title %> <span class="count"><%= list.rows.length %></span></h2><p class="muted small"><%= list.note %></p></div>
+    </div>
+    <% if (!list.rows.length) { %><p class="empty padded">Nobody here.</p><% } else { %>
+      <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th>Customer</th><th>Account rep</th><th>Last purchase</th><th>Usually every</th><th class="num">Revenue (all time)</th><th class="num">Last 90 days</th><th>Last contact</th><th></th></tr></thead>
+        <tbody>
+          <% list.rows.slice(0, 50).forEach(function (row) { const cu = row.customer, st = row.stats; %>
+            <tr>
+              <td><a class="strong-link" href="/customers/<%= cu.id %>"><%= cu.name %></a><div class="muted small"><%= cu.segment %></div><% if (list.key === 'reorder' && st.status === 'at-risk') { %><div><%- retentionPill(st.status) %></div><% } %></td>
+              <td><%= cu.ownerId ? userName(cu.ownerId) : '—' %></td>
+              <td><%= fmtDate(st.lastPurchase, { short: true }) %> <div class="muted small"><%= st.daysSince %> days ago</div></td>
+              <td><%= st.avgInterval ? st.avgInterval + ' days' : '—' %></td>
+              <td class="num"><%= money(st.revenue) %></td>
+              <td class="num"><%= st.revenue90 ? moneyShort(st.revenue90) : '—' %></td>
+              <td class="small"><% const last = lastContact.get(cu.id); %><%= last ? relativeDay(last) : 'Never' %></td>
+              <td class="nowrap">
+                <% if (cu.phone) { %><a class="icon-link" href="<%= telLink(cu.phone) %>" title="Call <%= cu.phone %>"><%- icon('phone', 16) %></a>
+                <a class="icon-link" href="<%= whatsappLink(cu.phone) %>" target="_blank" rel="noopener" title="WhatsApp"><%- icon('whatsapp', 16) %></a><% } %>
+                <a class="btn small" href="/customers/<%= cu.id %>">Log / follow up</a>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      </div>
+      <% if (list.rows.length > 50) { %><p class="muted small padded">Showing the 50 most valuable of <%= list.rows.length %>. <a href="/customers?<%= list.key === 'reorder' ? 'sort=quiet' : 'status=' + (list.key === 'lapsed' ? 'lapsed' : 'at-risk') + '&amp;sort=value' %>">See all</a></p><% } %>
+    <% } %>
+  </section>
+<% }) %>
+
+<% if (r.segments.length) { %>
+  <section class="card flush">
+    <div class="card-head padded"><h2 class="card-title">Retention by segment</h2></div>
+    <table class="table">
+      <thead><tr><th>Segment</th><th class="num">Customers</th><th class="num">Active</th><th class="num">At risk</th><th class="num">Lapsed</th><th class="num">Active share of buyers</th><th class="num">Revenue, last 90 days</th></tr></thead>
+      <tbody>
+        <% r.segments.forEach(function (s) { %>
+          <tr><td><a href="/customers?segment=<%= encodeURIComponent(s.name) %>"><%= s.name %></a></td><td class="num"><%= s.total %></td><td class="num"><%= s.active %></td><td class="num"><%= s.atRisk %></td><td class="num"><%= s.lapsed %></td><td class="num"><%= pct(s.activeShare) %></td><td class="num"><%= moneyShort(s.revenue90) %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </section>
+<% } %>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,58 @@
+<%- include('../partials/top') %>
+<div class="page-head">
+  <div>
+    <h1>Leads</h1>
+    <p class="muted">Prospects who haven't bought yet. Convert them to customers once they're on board.</p>
+  </div>
+  <a class="btn btn-primary" href="/leads/new"><%- icon('plus', 16) %> New lead</a>
+</div>
+
+<nav class="tabs" aria-label="Lead status">
+  <% const base = { q: f.q, source: f.source, owner: f.owner };
+     const openCount = (counts.new || 0) + (counts.contacted || 0) + (counts.qualified || 0); %>
+  <a href="/leads<%= qs(base, { status: 'open' }) %>" class="<%= f.status === 'open' ? 'on' : '' %>">Open <span class="count"><%= openCount %></span></a>
+  <% config.LEAD_STATUSES.forEach(function (s) { %>
+    <a href="/leads<%= qs(base, { status: s.key }) %>" class="<%= f.status === s.key ? 'on' : '' %>"><%= s.label %> <span class="count"><%= counts[s.key] || 0 %></span></a>
+  <% }) %>
+  <a href="/leads<%= qs(base, { status: 'all' }) %>" class="<%= f.status === 'all' ? 'on' : '' %>">All</a>
+</nav>
+
+<form class="filters" method="get" action="/leads">
+  <input type="hidden" name="status" value="<%= f.status %>" />
+  <input type="search" name="q" value="<%= f.q %>" placeholder="Name, contact, email, phone" aria-label="Search leads" />
+  <select name="source" aria-label="Source">
+    <option value="">Any source</option>
+    <% config.LEAD_SOURCES.forEach(function (s) { %><option <%= f.source === s ? 'selected' : '' %>><%= s %></option><% }) %>
+  </select>
+  <select name="owner" aria-label="Owner">
+    <option value="all" <%= f.owner === 'all' || f.owner === '' ? 'selected' : '' %>>Everyone's leads</option>
+    <option value="mine" <%= f.owner === 'mine' ? 'selected' : '' %>>Mine + unassigned</option>
+    <option value="none" <%= f.owner === 'none' ? 'selected' : '' %>>Unassigned only</option>
+    <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= f.owner === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
+  </select>
+  <button type="submit" class="btn">Apply</button>
+</form>
+
+<div class="card flush">
+  <table class="table">
+    <thead><tr><th>Lead</th><th>Source</th><th>Status</th><th class="num">Est. monthly value</th><th>Owner</th><th>Next follow-up</th><th>Added</th></tr></thead>
+    <tbody>
+      <% leads.forEach(function (l) { const t = nextTask.get(l.id); %>
+        <tr>
+          <td>
+            <a href="/leads/<%= l.id %>" class="strong-link"><%= l.name %></a>
+            <div class="muted small"><%= [l.contactName, l.segment, l.city].filter(Boolean).join(' · ') %></div>
+          </td>
+          <td><%= l.source %></td>
+          <td><%- leadPill(l.status) %></td>
+          <td class="num"><%= l.estimatedValue ? money(l.estimatedValue) : '—' %></td>
+          <td><%= l.ownerId ? userName(l.ownerId) : 'Unassigned' %></td>
+          <td><% if (t) { %><span class="<%= t.dueDate < today ? 'text-critical' : '' %>"><%= t.dueDate < today ? '⚠ ' : '' %><%= fmtDate(t.dueDate, { short: true }) %></span><% } else if (!['converted', 'unqualified'].includes(l.status)) { %><span class="muted">None</span><% } %></td>
+          <td><%= fmtDate(l.createdAt, { short: true }) %></td>
+        </tr>
+      <% }) %>
+      <% if (!leads.length) { %><tr><td colspan="7" class="empty">No leads here.</td></tr><% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,24 @@
+<%- include('../partials/top') %>
+<% const t = task; %>
+<div class="page-head"><div><a class="crumb" href="<%= returnTo %>">← Back</a><h1>Edit follow-up</h1></div></div>
+<form method="post" action="/tasks/<%= t.id %>" class="card form-card">
+  <input type="hidden" name="returnTo" value="<%= returnTo %>" />
+  <label>What needs doing<input type="text" name="title" value="<%= t.title %>" maxlength="300" required /></label>
+  <div class="form-row">
+    <label class="grow">Due<input type="date" name="dueDate" value="<%= t.dueDate %>" required /></label>
+    <label class="grow">Repeats
+      <select name="repeat"><% config.TASK_REPEATS.forEach(function (r) { %><option value="<%= r.key %>" <%= t.repeat === r.key ? 'selected' : '' %>><%= r.label %></option><% }) %></select>
+    </label>
+    <label class="grow">Priority
+      <select name="priority"><option value="normal">Normal</option><option value="high" <%= t.priority === 'high' ? 'selected' : '' %>>High</option></select>
+    </label>
+  </div>
+  <% if (can('records.editAll')) { %>
+    <label>For
+      <select name="assignedTo"><% users.forEach(function (u) { %><option value="<%= u.id %>" <%= t.assignedTo === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %></select>
+    </label>
+  <% } %>
+  <label>Notes<textarea name="notes" rows="3" maxlength="2000"><%= t.notes || '' %></textarea></label>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">Save</button><a class="link-quiet" href="<%= returnTo %>">Cancel</a></div>
+</form>
+<%- include('../partials/bottom') %>

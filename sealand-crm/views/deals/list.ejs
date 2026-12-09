@@ -1,0 +1,41 @@
+<%- include('../partials/top') %>
+<div class="page-head">
+  <div><h1>Deals</h1><p class="muted"><%= deals.length %> deals</p></div>
+  <div class="head-actions">
+    <a class="btn" href="/pipeline<%= qs({ owner: owner }) %>">Board view</a>
+    <a class="btn btn-primary" href="/deals/new"><%- icon('plus', 16) %> New deal</a>
+  </div>
+</div>
+<nav class="tabs" aria-label="Deal status">
+  <% [['open', 'Open'], ['won', 'Won'], ['lost', 'Lost'], ['all', 'All']].forEach(function (t) { %>
+    <a href="/deals<%= qs({ owner: owner, status: t[0] }) %>" class="<%= status === t[0] ? 'on' : '' %>"><%= t[1] %></a>
+  <% }) %>
+</nav>
+<form class="filters" method="get" action="/deals">
+  <input type="hidden" name="status" value="<%= status %>" />
+  <select name="owner" aria-label="Owner" data-autosubmit>
+    <option value="all" <%= owner === 'all' ? 'selected' : '' %>>Everyone's deals</option>
+    <option value="me" <%= owner === 'me' ? 'selected' : '' %>>My deals</option>
+    <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= owner === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
+  </select>
+  <noscript><button type="submit" class="btn">Apply</button></noscript>
+</form>
+<div class="card flush">
+  <table class="table">
+    <thead><tr><th>Deal</th><th>Customer / lead</th><th>Stage</th><th class="num">Value</th><th>Owner</th><th><%= status === 'open' ? 'Expected close' : 'Closed' %></th></tr></thead>
+    <tbody>
+      <% deals.forEach(function (d) { %>
+        <tr>
+          <td><a class="strong-link" href="/deals/<%= d.id %>"><%= d.title %></a><div class="muted small"><%= d.dealType %></div></td>
+          <td><%= contactName(d) %></td>
+          <td><%- stagePill(d.stage) %><% if (d.stage === 'lost' && d.lostReason) { %><div class="muted small"><%= d.lostReason %></div><% } %></td>
+          <td class="num"><%= money(d.value) %></td>
+          <td><%= userName(d.ownerId) %></td>
+          <td><%= status === 'open' ? (d.expectedClose ? fmtDate(d.expectedClose, { short: true }) : '—') : (d.closedAt ? fmtDate(d.closedAt, { short: true }) : '—') %></td>
+        </tr>
+      <% }) %>
+      <% if (!deals.length) { %><tr><td colspan="6" class="empty">No deals here.</td></tr><% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/bottom') %>

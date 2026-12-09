@@ -1,0 +1,35 @@
+<%- include('../partials/top') %>
+<div class="page-head"><div><a class="crumb" href="/data">← QuickBooks & data</a><h1><%= title %></h1></div></div>
+<section class="card form-card">
+  <% if (result.error) { %>
+    <div class="flash flash-error"><%= result.error %></div>
+  <% } else if (kind === 'customers') { %>
+    <div class="flash flash-success">Import finished.</div>
+    <dl class="facts">
+      <dt>New customers added</dt><dd><%= result.created %></dd>
+      <dt>Existing customers linked / updated</dt><dd><%= result.updated %></dd>
+      <dt>Rows skipped</dt><dd><%= result.skipped %> <span class="muted small">(blank names or repeated rows)</span></dd>
+    </dl>
+    <p><a class="btn btn-primary" href="/customers?sort=newest">See customers</a></p>
+  <% } else { %>
+    <div class="flash flash-success">Import finished.</div>
+    <dl class="facts">
+      <dt>Invoices / sales added</dt><dd><%= result.created %></dd>
+      <dt>Already imported before</dt><dd><%= result.duplicates %> <span class="muted small">(skipped)</span></dd>
+      <% if (result.customersCreated) { %><dt>New customers created</dt><dd><%= result.customersCreated %> <span class="muted small">(give them a segment and account rep on the Customers page)</span></dd><% } %>
+      <% const other = Object.entries(result.otherTypes); if (other.length) { %>
+        <dt>Left out (not sales)</dt><dd><%= other.map(function (o) { return o[1] + ' ' + o[0]; }).join(', ') %></dd>
+      <% } %>
+      <% if (result.skipped) { %><dt>Rows skipped</dt><dd><%= result.skipped %></dd><% } %>
+    </dl>
+    <% if (result.formatNote) { %><p class="small"><%= result.formatNote %></p><% } %>
+    <% if (result.unmatched.length) { %>
+      <div class="flash flash-info">These customer names weren't found in the CRM, so their invoices were skipped: <%= result.unmatched.join(', ') %>. Import your QuickBooks customer list first, or tick “Add customers that aren't in the CRM yet”.</div>
+    <% } %>
+    <% if (result.problems.length) { %>
+      <details class="inline-details"><summary>Details of skipped rows</summary><ul class="small"><% result.problems.forEach(function (p) { %><li><%= p %></li><% }) %></ul></details>
+    <% } %>
+    <p><a class="btn btn-primary" href="/reports/retention">See retention</a> <a class="btn" href="/reports/sales">See sales</a></p>
+  <% } %>
+</section>
+<%- include('../partials/bottom') %>

@@ -1,0 +1,68 @@
+<%- include('../partials/top') %>
+<% const c = customer, editing = Boolean(c.id); %>
+<div class="page-head">
+  <div>
+    <% if (editing) { %><a class="crumb" href="/customers/<%= c.id %>">← <%= c.name %></a><% } else { %><a class="crumb" href="/customers">← Customers</a><% } %>
+    <h1><%= editing ? 'Edit customer' : 'New customer' %></h1>
+  </div>
+</div>
+<% if (error) { %>
+  <div class="flash flash-error" role="alert"><% if (typeof error === 'string') { %><%= error %><% } else { %><%= error.text %> <a href="<%= error.link %>"><%= error.linkText %></a><% } %></div>
+<% } %>
+<form method="post" action="<%= editing ? '/customers/' + c.id : '/customers' %>" class="card form-card">
+  <fieldset>
+    <legend>Business</legend>
+    <label>Business or customer name *<input type="text" name="name" value="<%= c.name || '' %>" required maxlength="200" placeholder="e.g. Ocean Breeze Restaurant" /></label>
+    <label>Segment
+      <select name="segment"><% config.SEGMENTS.forEach(function (s) { %><option <%= c.segment === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
+    </label>
+  </fieldset>
+  <fieldset>
+    <legend>Main contact</legend>
+    <div class="form-row">
+      <label class="grow">Contact person<input type="text" name="contactName" value="<%= c.contactName || '' %>" maxlength="200" /></label>
+      <label class="grow">Their role<input type="text" name="contactTitle" value="<%= c.contactTitle || '' %>" maxlength="100" placeholder="e.g. Head chef, Purchasing manager" /></label>
+    </div>
+    <div class="form-row">
+      <label class="grow">Phone / WhatsApp<input type="tel" name="phone" value="<%= c.phone || '' %>" maxlength="50" placeholder="876-555-0100" /></label>
+      <label class="grow">Other phone<input type="tel" name="altPhone" value="<%= c.altPhone || '' %>" maxlength="50" /></label>
+    </div>
+    <label>Email<input type="email" name="email" value="<%= c.email || '' %>" maxlength="200" /></label>
+  </fieldset>
+  <fieldset>
+    <legend>Location</legend>
+    <label>Delivery address<textarea name="address" rows="2" maxlength="500"><%= c.address || '' %></textarea></label>
+    <div class="form-row">
+      <label class="grow">City / parish<input type="text" name="city" value="<%= c.city || '' %>" maxlength="100" /></label>
+      <label class="grow">Country<input type="text" name="country" value="<%= c.country || '' %>" maxlength="100" /></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>What they buy</legend>
+    <div class="check-grid">
+      <% config.INTERESTS.forEach(function (i) { %>
+        <label class="check"><input type="checkbox" name="interests" value="<%= i %>" <%= (c.interests || []).includes(i) ? 'checked' : '' %> /> <%= i %></label>
+      <% }) %>
+    </div>
+    <label>Tags <span class="muted">(comma separated)</span><input type="text" name="tags" value="<%= (c.tags || []).join(', ') %>" maxlength="400" placeholder="e.g. weekly order, cash on delivery, north coast" /></label>
+  </fieldset>
+  <fieldset>
+    <legend>Account</legend>
+    <div class="form-row">
+      <label class="grow">Account rep
+        <select name="ownerId">
+          <option value="">No one yet</option>
+          <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= c.ownerId === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
+        </select>
+      </label>
+      <label class="grow">Name in QuickBooks <span class="muted">(if different)</span><input type="text" name="quickbooksName" value="<%= c.quickbooksName || '' %>" maxlength="200" /></label>
+    </div>
+    <p class="fine">The QuickBooks name is how imported invoices are matched to this customer. It's filled in automatically when you import your QuickBooks customer list.</p>
+    <label>Notes<textarea name="notes" rows="3" maxlength="4000" placeholder="Delivery days, payment terms agreed, preferences…"><%= c.notes || '' %></textarea></label>
+  </fieldset>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"><%= editing ? 'Save changes' : 'Add customer' %></button>
+    <a href="<%= editing ? '/customers/' + c.id : '/customers' %>" class="link-quiet">Cancel</a>
+  </div>
+</form>
+<%- include('../partials/bottom') %>

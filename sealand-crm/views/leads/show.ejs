@@ -1,0 +1,97 @@
+<%- include('../partials/top') %>
+<% const l = lead, here = '/leads/' + l.id, mayEdit = canEdit('lead', l), converted = l.status === 'converted'; %>
+<div class="page-head">
+  <div>
+    <a class="crumb" href="/leads">← Leads</a>
+    <h1><%= l.name %></h1>
+    <p class="head-meta"><%- leadPill(l.status) %> <span class="muted"><%= l.segment %> · <%= l.source %> · Owner: <%= l.ownerId ? userName(l.ownerId) : 'unassigned' %></span></p>
+  </div>
+  <div class="head-actions">
+    <% if (l.phone) { %>
+      <a class="btn" href="<%= telLink(l.phone) %>"><%- icon('phone', 16) %> Call</a>
+      <a class="btn" href="<%= whatsappLink(l.phone) %>" target="_blank" rel="noopener"><%- icon('whatsapp', 16) %> WhatsApp</a>
+    <% } %>
+    <% if (!l.ownerId || (can('records.editAll') && l.ownerId !== currentUser.id)) { %>
+      <form method="post" action="<%= here %>/claim"><button type="submit" class="btn">Assign to me</button></form>
+    <% } %>
+    <% if (mayEdit) { %><a class="btn" href="<%= here %>/edit">Edit</a><% } %>
+  </div>
+</div>
+
+<% if (converted && l.customerId && getCustomer(l.customerId)) { %>
+  <div class="flash flash-success">Converted <%= fmtDate(l.convertedAt) %>. This is now the customer <a href="/customers/<%= l.customerId %>"><%= getCustomer(l.customerId).name %></a>, where its history continues.</div>
+<% } else if (mayEdit && l.status !== 'unqualified') { %>
+  <section class="card convert-card">
+    <div>
+      <h2 class="card-title">Ready to buy?</h2>
+      <p class="muted small">Converting creates a customer with this lead's details and history.
+      <% if (existingCustomer) { %><strong>A customer with this email already exists (<a href="/customers/<%= existingCustomer.id %>"><%= existingCustomer.name %></a>), so the lead will be linked to them instead.</strong><% } %></p>
+    </div>
+    <form method="post" action="<%= here %>/convert" class="form-row align-end">
+      <label class="grow">Open a deal too? <span class="muted">(optional)</span><input type="text" name="dealTitle" maxlength="200" placeholder="e.g. Weekly seafood supply" /></label>
+      <label>Deal value<input type="number" name="dealValue" min="0" step="1" value="<%= l.estimatedValue || '' %>" /></label>
+      <button type="submit" class="btn btn-primary">Convert to customer</button>
+    </form>
+  </section>
+<% } %>
+
+<div class="grid-main">
+  <div class="col">
+    <%- include('../partials/activity_form', { rel: { leadId: l.id }, returnTo: here }) %>
+    <section class="card">
+      <h2 class="card-title">Communication history</h2>
+      <%- include('../partials/timeline', { items: activities.map(function (a) { return { kind: 'activity', at: a.occurredAt, item: a }; }), returnTo: here, context: false }) %>
+    </section>
+  </div>
+  <div class="col">
+    <% if (mayEdit && !converted) { %>
+      <section class="card">
+        <h2 class="card-title">Status</h2>
+        <form method="post" action="<%= here %>/status" class="form-row align-end">
+          <label class="grow"><span class="sr-only">Status</span>
+            <select name="status" data-autosubmit>
+              <% config.LEAD_STATUSES.filter(function (s) { return s.key !== 'converted'; }).forEach(function (s) { %>
+                <option value="<%= s.key %>" <%= l.status === s.key ? 'selected' : '' %>><%= s.label %></option>
+              <% }) %>
+            </select>
+          </label>
+          <noscript><button type="submit" class="btn">Update</button></noscript>
+        </form>
+      </section>
+    <% } %>
+    <section class="card">
+      <h2 class="card-title">Details</h2>
+      <dl class="facts">
+        <% if (l.contactName) { %><dt>Contact</dt><dd><%= l.contactName %></dd><% } %>
+        <% if (l.phone) { %><dt>Phone</dt><dd><a href="<%= telLink(l.phone) %>"><%= l.phone %></a></dd><% } %>
+        <% if (l.email) { %><dt>Email</dt><dd><a href="mailto:<%= l.email %>"><%= l.email %></a></dd><% } %>
+        <% if (l.city) { %><dt>City</dt><dd><%= l.city %></dd><% } %>
+        <dt>Interested in</dt><dd><% if ((l.interests || []).length) { l.interests.forEach(function (i) { %><span class="chip"><%= i %></span><% }) } else { %><span class="muted">Not recorded</span><% } %></dd>
+        <dt>Est. monthly value</dt><dd><%= l.estimatedValue ? money(l.estimatedValue) : '—' %></dd>
+        <dt>Added</dt><dd><%= fmtDate(l.createdAt) %> by <%= userName(l.createdBy) %></dd>
+      </dl>
+      <% if (l.notes) { %><p class="pre note-box"><%= l.notes %></p><% } %>
+    </section>
+    <section class="card">
+      <h2 class="card-title">Follow-ups</h2>
+      <%- include('../partials/task_list', { tasks: openTasks, returnTo: here, showRelated: false, showAssignee: true }) %>
+      <% if (!converted) { %><%- include('../partials/task_form', { rel: { leadId: l.id }, returnTo: here, users: users }) %><% } %>
+    </section>
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Deals</h2>
+        <% if (!converted) { %><a href="/deals/new?leadId=<%= l.id %>">+ New deal</a><% } %>
+      </div>
+      <% if (!deals.length) { %><p class="empty">No deals yet.</p><% } %>
+      <ul class="plain-list">
+        <% deals.forEach(function (d) { %><li><a href="/deals/<%= d.id %>"><%= d.title %></a> <%- stagePill(d.stage) %> <span class="muted small"><%= money(d.value) %></span></li><% }) %>
+      </ul>
+    </section>
+    <% if (can('records.delete')) { %>
+      <form method="post" action="<%= here %>/delete" data-confirm="Delete this lead? Its notes and follow-ups go too (unless it was converted)." class="danger-zone">
+        <button type="submit" class="link-btn danger">Delete this lead</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

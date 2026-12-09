@@ -1,0 +1,96 @@
+<%- include('../partials/top') %>
+<% const d = deal, here = '/deals/' + d.id, mayEdit = canEdit('deal', d), st = config.stage(d.stage);
+   const rel = customer ? { name: customer.name, href: '/customers/' + customer.id } : lead ? { name: lead.name + ' (lead)', href: '/leads/' + lead.id } : null; %>
+<div class="page-head">
+  <div>
+    <a class="crumb" href="/pipeline">← Pipeline</a>
+    <h1><%= d.title %></h1>
+    <p class="head-meta"><%- stagePill(d.stage) %> <strong><%= money(d.value) %></strong>
+      <span class="muted">· <%= d.dealType %><% if (rel) { %> · <a href="<%= rel.href %>"><%= rel.name %></a><% } %> · Owner: <%= userName(d.ownerId) %></span></p>
+  </div>
+  <div class="head-actions">
+    <% if (mayEdit) { %><a class="btn" href="<%= here %>/edit">Edit</a><% } %>
+  </div>
+</div>
+
+<section class="card">
+  <ol class="stepper" aria-label="Stage">
+    <% config.OPEN_STAGES.forEach(function (s, i) {
+         const idx = config.OPEN_STAGES.findIndex(function (x) { return x.key === d.stage; });
+         const state = d.stage === 'won' ? 'done' : (idx > i ? 'done' : idx === i ? 'current' : ''); %>
+      <li class="step <%= state %>">
+        <% if (mayEdit && d.stage !== s.key) { %>
+          <form method="post" action="<%= here %>/stage"><input type="hidden" name="stage" value="<%= s.key %>" /><button type="submit" title="Move to <%= s.label %>"><%= s.label %></button></form>
+        <% } else { %><span><%= s.label %></span><% } %>
+      </li>
+    <% }) %>
+  </ol>
+  <% if (mayEdit) { %>
+    <div class="close-actions">
+      <% if (d.stage !== 'won') { %>
+        <form method="post" action="<%= here %>/stage"><input type="hidden" name="stage" value="won" /><button type="submit" class="btn btn-good"><span aria-hidden="true">✓</span> Mark won</button></form>
+      <% } %>
+      <% if (d.stage !== 'lost') { %>
+        <form method="post" action="<%= here %>/stage" class="form-row align-end">
+          <input type="hidden" name="stage" value="lost" />
+          <label><span class="sr-only">Why was it lost?</span>
+            <select name="lostReason"><option value="">Why was it lost?</option><% config.LOST_REASONS.forEach(function (r) { %><option><%= r %></option><% }) %></select>
+          </label>
+          <button type="submit" class="btn btn-quiet-danger"><span aria-hidden="true">✕</span> Mark lost</button>
+        </form>
+      <% } %>
+    </div>
+  <% } %>
+  <% if (d.stage === 'won') { %><p class="flash flash-success">Won on <%= fmtDate(d.closedAt) %>. Raise the invoice in QuickBooks as usual; it will show here as revenue after your next sales import.</p><% } %>
+  <% if (d.stage === 'lost') { %>
+    <div class="flash <%= askLost ? 'flash-info' : 'flash-error' %>">
+      Lost on <%= fmtDate(d.closedAt) %><%= d.lostReason ? ': ' + d.lostReason : '' %>.
+      <% if (mayEdit) { %>
+        <form method="post" action="<%= here %>/stage" class="inline-form">
+          <input type="hidden" name="stage" value="lost" />
+          <label><%= d.lostReason ? 'Change reason' : 'What was the reason?' %>
+            <select name="lostReason" data-autosubmit <%= askLost ? 'autofocus' : '' %>><option value="">Choose…</option><% config.LOST_REASONS.forEach(function (r) { %><option <%= d.lostReason === r ? 'selected' : '' %>><%= r %></option><% }) %></select>
+          </label>
+          <noscript><button type="submit" class="btn small">Save</button></noscript>
+        </form>
+      <% } %>
+    </div>
+  <% } %>
+</section>
+
+<div class="grid-main">
+  <div class="col">
+    <%- include('../partials/activity_form', { rel: { dealId: d.id }, returnTo: here }) %>
+    <section class="card">
+      <h2 class="card-title">History</h2>
+      <%- include('../partials/timeline', { items: activities.map(function (a) { return { kind: 'activity', at: a.occurredAt, item: a }; }), returnTo: here, context: false }) %>
+    </section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <h2 class="card-title">Details</h2>
+      <dl class="facts">
+        <dt>Value</dt><dd><%= money(d.value) %> <span class="muted small">(<%= st.probability %>% → <%= moneyShort(d.value * st.probability / 100) %> weighted)</span></dd>
+        <dt>Expected close</dt><dd><%= d.expectedClose ? fmtDate(d.expectedClose) : '—' %></dd>
+        <dt>Products</dt><dd><% if ((d.interests || []).length) { d.interests.forEach(function (i) { %><span class="chip"><%= i %></span><% }) } else { %>—<% } %></dd>
+        <dt>Opened</dt><dd><%= fmtDate(d.createdAt) %> by <%= userName(d.createdBy) %></dd>
+        <dt>In this stage since</dt><dd><%= fmtDate(d.stageChangedAt || d.createdAt) %></dd>
+      </dl>
+      <% if (d.notes) { %><p class="pre note-box"><%= d.notes %></p><% } %>
+      <% if (customer && customer.phone) { %>
+        <p class="contact-line"><a href="<%= telLink(customer.phone) %>"><%- icon('phone', 14) %> <%= customer.phone %></a> · <a href="<%= whatsappLink(customer.phone) %>" target="_blank" rel="noopener">WhatsApp</a></p>
+      <% } %>
+    </section>
+    <section class="card">
+      <h2 class="card-title">Follow-ups</h2>
+      <%- include('../partials/task_list', { tasks: openTasks, returnTo: here, showRelated: false, showAssignee: true }) %>
+      <%- include('../partials/task_form', { rel: { dealId: d.id }, returnTo: here, users: users }) %>
+    </section>
+    <% if (can('records.delete')) { %>
+      <form method="post" action="<%= here %>/delete" data-confirm="Delete this deal? Use “Mark lost” instead if it simply didn't happen." class="danger-zone">
+        <button type="submit" class="link-btn danger">Delete this deal</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

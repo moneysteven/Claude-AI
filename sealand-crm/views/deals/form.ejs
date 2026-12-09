@@ -1,0 +1,65 @@
+<%- include('../partials/top') %>
+<% const d = deal, editing = Boolean(d.id); %>
+<div class="page-head">
+  <div>
+    <a class="crumb" href="<%= editing ? '/deals/' + d.id : '/pipeline' %>">← <%= editing ? d.title : 'Pipeline' %></a>
+    <h1><%= editing ? 'Edit deal' : 'New deal' %></h1>
+  </div>
+</div>
+<% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+<form method="post" action="<%= editing ? '/deals/' + d.id : '/deals' %>" class="card form-card">
+  <fieldset>
+    <legend>Deal</legend>
+    <label>Name *<input type="text" name="title" value="<%= d.title || '' %>" required maxlength="200" placeholder="e.g. Weekly shrimp & snapper supply" /></label>
+    <div class="form-row">
+      <label class="grow">Customer
+        <select name="customerId">
+          <option value="">—</option>
+          <% customers.forEach(function (c) { %><option value="<%= c.id %>" <%= d.customerId === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %>
+        </select>
+      </label>
+      <label class="grow">or lead
+        <select name="leadId">
+          <option value="">—</option>
+          <% leads.forEach(function (l) { %><option value="<%= l.id %>" <%= d.leadId === l.id ? 'selected' : '' %>><%= l.name %></option><% }) %>
+          <% if (d.leadId && !leads.some(function (l) { return l.id === d.leadId; }) && getLead(d.leadId)) { %><option value="<%= d.leadId %>" selected><%= getLead(d.leadId).name %></option><% } %>
+        </select>
+      </label>
+    </div>
+    <div class="form-row">
+      <label class="grow">Value (<%= config.CURRENCY %>)<input type="number" name="value" min="0" step="1" value="<%= d.value || '' %>" /></label>
+      <label class="grow">Type
+        <select name="dealType"><% config.DEAL_TYPES.forEach(function (t) { %><option <%= d.dealType === t ? 'selected' : '' %>><%= t %></option><% }) %></select>
+      </label>
+      <label class="grow">Expected close<input type="date" name="expectedClose" value="<%= d.expectedClose || '' %>" /></label>
+    </div>
+    <p class="fine">For a recurring supply deal, use the value of the first month or the contract period you agree on.</p>
+    <% if (!editing) { %>
+      <label>Stage
+        <select name="stage"><% config.OPEN_STAGES.forEach(function (s) { %><option value="<%= s.key %>" <%= d.stage === s.key ? 'selected' : '' %>><%= s.label %> (<%= s.probability %>%)</option><% }) %></select>
+      </label>
+    <% } %>
+  </fieldset>
+  <fieldset>
+    <legend>Products</legend>
+    <div class="check-grid">
+      <% config.INTERESTS.forEach(function (i) { %>
+        <label class="check"><input type="checkbox" name="interests" value="<%= i %>" <%= (d.interests || []).includes(i) ? 'checked' : '' %> /> <%= i %></label>
+      <% }) %>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Ownership & notes</legend>
+    <% if (can('records.editAll')) { %>
+      <label>Owner
+        <select name="ownerId"><% users.forEach(function (u) { %><option value="<%= u.id %>" <%= (d.ownerId || currentUser.id) === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %></select>
+      </label>
+    <% } %>
+    <label>Notes<textarea name="notes" rows="3" maxlength="4000" placeholder="Volumes, pricing discussed, delivery schedule…"><%= d.notes || '' %></textarea></label>
+  </fieldset>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"><%= editing ? 'Save changes' : 'Add to pipeline' %></button>
+    <a href="<%= editing ? '/deals/' + d.id : '/pipeline' %>" class="link-quiet">Cancel</a>
+  </div>
+</form>
+<%- include('../partials/bottom') %>

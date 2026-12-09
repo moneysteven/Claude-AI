@@ -1,0 +1,77 @@
+<%- include('../partials/top') %>
+<div class="page-head">
+  <div>
+    <h1>Customers</h1>
+    <p class="muted"><%= rows.length === total ? total + ' customers' : rows.length + ' of ' + total + ' customers' %></p>
+  </div>
+  <a class="btn btn-primary" href="/customers/new"><%- icon('plus', 16) %> New customer</a>
+</div>
+
+<form class="filters" method="get" action="/customers">
+  <input type="search" name="q" value="<%= f.q %>" placeholder="Name, contact, email, phone, city" aria-label="Search customers" />
+  <select name="segment" aria-label="Segment">
+    <option value="">All segments</option>
+    <% config.SEGMENTS.forEach(function (s) { %><option <%= f.segment === s ? 'selected' : '' %>><%= s %></option><% }) %>
+  </select>
+  <select name="status" aria-label="Retention status">
+    <option value="">Any status</option>
+    <% ['new', 'active', 'at-risk', 'lapsed', 'prospect'].forEach(function (k) { %><option value="<%= k %>" <%= f.status === k ? 'selected' : '' %>><%= retention(k).label %></option><% }) %>
+  </select>
+  <select name="owner" aria-label="Account rep">
+    <option value="">Any account rep</option>
+    <option value="me" <%= f.owner === 'me' ? 'selected' : '' %>>My accounts</option>
+    <option value="none" <%= f.owner === 'none' ? 'selected' : '' %>>No rep assigned</option>
+    <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= f.owner === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
+  </select>
+  <select name="interest" aria-label="Buys">
+    <option value="">Buys anything</option>
+    <% config.INTERESTS.forEach(function (i) { %><option <%= f.interest === i ? 'selected' : '' %>><%= i %></option><% }) %>
+  </select>
+  <% if (allTags.length) { %>
+    <select name="tag" aria-label="Tag">
+      <option value="">Any tag</option>
+      <% allTags.forEach(function (t) { %><option <%= f.tag === t ? 'selected' : '' %>><%= t %></option><% }) %>
+    </select>
+  <% } %>
+  <select name="sort" aria-label="Sort by">
+    <option value="name" <%= f.sort === 'name' ? 'selected' : '' %>>Sort: A–Z</option>
+    <option value="value" <%= f.sort === 'value' ? 'selected' : '' %>>Sort: Biggest customers</option>
+    <option value="recent" <%= f.sort === 'recent' ? 'selected' : '' %>>Sort: Bought most recently</option>
+    <option value="quiet" <%= f.sort === 'quiet' ? 'selected' : '' %>>Sort: Longest since buying</option>
+    <option value="newest" <%= f.sort === 'newest' ? 'selected' : '' %>>Sort: Newest added</option>
+  </select>
+  <button type="submit" class="btn">Apply</button>
+  <% if (f.q || f.segment || f.status || f.owner || f.interest || f.tag) { %><a href="/customers" class="link-quiet">Clear</a><% } %>
+</form>
+
+<div class="card flush">
+  <table class="table">
+    <thead>
+      <tr><th>Customer</th><th>Segment</th><th>Account rep</th><th>Status</th><th>Last purchase</th><th class="num">Revenue</th><th></th></tr>
+    </thead>
+    <tbody>
+      <% rows.forEach(function (r) { const c = r.customer, st = r.stats; %>
+        <tr>
+          <td>
+            <a href="/customers/<%= c.id %>" class="strong-link"><%= c.name %></a>
+            <div class="muted small"><%= [c.contactName, c.city].filter(Boolean).join(' · ') %></div>
+          </td>
+          <td><%= c.segment %></td>
+          <td><%= c.ownerId ? userName(c.ownerId) : '—' %></td>
+          <td><%- retentionPill(st.status) %><% if (st.overdueReorder && st.status !== 'lapsed') { %> <span class="pill tone-warning small" title="Past their usual reorder rhythm"><span aria-hidden="true">↻</span> Reorder due</span><% } %></td>
+          <td><%= st.lastPurchase ? fmtDate(st.lastPurchase, { short: true }) : '—' %><% if (st.daysSince !== null) { %><div class="muted small"><%= relativeDay(st.lastPurchase) %></div><% } %></td>
+          <td class="num"><%= st.revenue ? money(st.revenue) : '—' %></td>
+          <td class="nowrap">
+            <% if (c.phone) { %><a class="icon-link" href="<%= telLink(c.phone) %>" title="Call <%= c.phone %>"><%- icon('phone', 16) %></a>
+            <a class="icon-link" href="<%= whatsappLink(c.phone) %>" target="_blank" rel="noopener" title="WhatsApp"><%- icon('whatsapp', 16) %></a><% } %>
+            <% if (c.email) { %><a class="icon-link" href="mailto:<%= c.email %>" title="Email <%= c.email %>"><%- icon('mail', 16) %></a><% } %>
+          </td>
+        </tr>
+      <% }) %>
+      <% if (!rows.length) { %>
+        <tr><td colspan="7" class="empty"><%= total ? 'No customers match these filters.' : 'No customers yet. Add one, convert a lead, or import your customer list from QuickBooks.' %></td></tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/bottom') %>

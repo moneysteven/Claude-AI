@@ -1,0 +1,132 @@
+<%- include('partials/top') %>
+<% const basisLabel = config.TARGET_BASIS === 'sales' ? 'Invoiced sales' : 'Won deals'; %>
+<div class="page-head">
+  <div>
+    <h1>Good <%= time.localHour() < 12 ? 'morning' : time.localHour() < 17 ? 'afternoon' : 'evening' %>, <%= currentUser.name.split(' ')[0] %></h1>
+    <p class="muted"><%= fmtDate(today) %> · <%= viewScope === 'team' ? 'Whole team' : 'Your numbers' %></p>
+  </div>
+  <% if (teamView) { %>
+    <div class="toggle" role="group" aria-label="Whose numbers">
+      <a href="/?scope=team" class="<%= viewScope === 'team' ? 'on' : '' %>">Team</a>
+      <a href="/?scope=me" class="<%= viewScope === 'me' ? 'on' : '' %>">Mine</a>
+    </div>
+  <% } %>
+</div>
+
+<section class="tiles">
+  <div class="tile">
+    <p class="tile-label"><%= basisLabel %> this month</p>
+    <p class="tile-value"><%= money(d.achieved) %></p>
+    <% if (d.target > 0) { const p = Math.min(1, d.attainment); %>
+      <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= Math.round(d.attainment * 100) %>" aria-label="Progress to target">
+        <span style="width: <%= (p * 100).toFixed(1) %>%"></span>
+      </div>
+      <p class="tile-sub"><strong><%= pct(d.attainment) %></strong> of <%= moneyShort(d.target) %> target</p>
+    <% } else { %>
+      <p class="tile-sub"><%= d.wonCount %> deal<%= d.wonCount === 1 ? '' : 's' %> won · no monthly target set</p>
+    <% } %>
+  </div>
+  <a class="tile tile-link" href="/pipeline<%= viewScope === 'me' ? '?owner=me' : '' %>">
+    <p class="tile-label">Open pipeline</p>
+    <p class="tile-value"><%= money(d.openValue) %></p>
+    <p class="tile-sub"><%= d.openCount %> open deal<%= d.openCount === 1 ? '' : 's' %> · <%= moneyShort(d.weighted) %> weighted forecast</p>
+  </a>
+  <a class="tile tile-link" href="/tasks<%= viewScope === 'team' ? '?who=all' : '' %>">
+    <p class="tile-label">Follow-ups due</p>
+    <p class="tile-value"><%= d.overdue + d.dueToday %></p>
+    <p class="tile-sub">
+      <% if (d.overdue) { %><span class="text-critical">⚠ <%= d.overdue %> overdue</span> · <% } %><%= d.dueToday %> due today
+    </p>
+  </a>
+  <a class="tile tile-link" href="/reports/retention<%= viewScope === 'me' ? '?owner=me' : '' %>">
+    <p class="tile-label">Customers at risk</p>
+    <p class="tile-value"><%= d.atRiskCount %></p>
+    <p class="tile-sub">No purchase in <%= config.RETENTION_ACTIVE_DAYS %>+ days · <%= d.reorderCount %> due to reorder</p>
+  </a>
+</section>
+
+<div class="grid-2">
+  <div class="col">
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Your follow-ups for today</h2>
+        <a href="/tasks">All follow-ups →</a>
+      </div>
+      <%- include('partials/task_list', { tasks: d.myTasks, returnTo: '/', showRelated: true, showAssignee: false }) %>
+      <% if (!d.myTasks.length && d.upcoming.length) { %>
+        <p class="muted small">Next up: <%= d.upcoming[0].title %>, <%= fmtDate(d.upcoming[0].dueDate, { short: true }) %>.</p>
+      <% } %>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Due to reorder</h2>
+        <a href="/reports/retention">Retention report →</a>
+      </div>
+      <p class="muted small">Customers who usually order on a regular rhythm but are now well past it.</p>
+      <% if (!d.reorder.length) { %><p class="empty">Everyone is ordering on schedule.</p><% } else { %>
+        <div class="table-scroll"><table class="table compact">
+          <thead><tr><th>Customer</th><th>Usually every</th><th>Last purchase</th><th></th></tr></thead>
+          <tbody>
+            <% d.reorder.forEach(function (r) { %>
+              <tr>
+                <td><a href="/customers/<%= r.customer.id %>"><%= r.customer.name %></a><div class="muted small"><%= userName(r.customer.ownerId) %></div></td>
+                <td><%= r.stats.avgInterval %> days</td>
+                <td><%= r.stats.daysSince %> days ago</td>
+                <td class="nowrap">
+                  <% if (r.customer.phone) { %><a class="icon-link" href="<%= telLink(r.customer.phone) %>" title="Call"><%- icon('phone', 16) %></a>
+                  <a class="icon-link" href="<%= whatsappLink(r.customer.phone) %>" target="_blank" rel="noopener" title="WhatsApp"><%- icon('whatsapp', 16) %></a><% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table></div>
+      <% } %>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Pipeline by stage</h2>
+        <a href="/pipeline<%= viewScope === 'me' ? '?owner=me' : '' %>">Open board →</a>
+      </div>
+      <% const maxStage = Math.max(1, ...d.pipeline.map(function (s) { return s.value; })); %>
+      <ul class="hbars">
+        <% d.pipeline.forEach(function (s) { %>
+          <li>
+            <span class="hbar-label"><%= s.label %> <span class="muted">· <%= s.count %></span></span>
+            <span class="hbar-track"><span class="hbar" style="width: <%= s.value ? Math.max(1.5, s.value / maxStage * 100).toFixed(1) : 0 %>%"></span></span>
+            <span class="hbar-value"><%= moneyShort(s.value) %></span>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">New leads</h2>
+        <a href="/leads">All leads →</a>
+      </div>
+      <% if (!d.newLeads.length) { %><p class="empty">No new leads waiting.</p><% } else { %>
+        <ul class="plain-list">
+          <% d.newLeads.forEach(function (l) { %>
+            <li>
+              <a href="/leads/<%= l.id %>"><strong><%= l.name %></strong></a>
+              <span class="muted small">· <%= l.source %> · <%= l.ownerId ? userName(l.ownerId) : 'Unassigned' %> · <%= relativeDay(l.createdAt) %></span>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Recent activity</h2>
+        <a href="/activities">Full history →</a>
+      </div>
+      <%- include('partials/timeline', { items: d.recent.map(function (a) { return { kind: 'activity', at: a.occurredAt, item: a }; }), returnTo: '/', context: true, emptyText: 'Nothing logged yet.' }) %>
+    </section>
+  </div>
+</div>
+<%- include('partials/bottom') %>

@@ -1,0 +1,50 @@
+<%# Follow-ups. Locals: tasks, returnTo, showRelated, showAssignee %>
+<% if (!tasks.length) { %><p class="empty">Nothing scheduled.</p><% } %>
+<ul class="task-list">
+  <% tasks.forEach(function (t) {
+       const overdue = !t.done && t.dueDate < today, isToday = !t.done && t.dueDate === today;
+       const mayEdit = canEdit('task', t); %>
+    <li class="task <%= t.done ? 'is-done' : '' %> <%= overdue ? 'is-overdue' : '' %>">
+      <% if (mayEdit) { %>
+        <form method="post" action="/tasks/<%= t.id %>/<%= t.done ? 'reopen' : 'done' %>" class="task-check">
+          <input type="hidden" name="returnTo" value="<%= returnTo %>" />
+          <button type="submit" class="check-btn" aria-label="<%= t.done ? 'Mark not done' : 'Mark done' %>: <%= t.title %>" title="<%= t.done ? 'Mark not done' : 'Mark done' %>"><%- t.done ? icon('check', 14) : '' %></button>
+        </form>
+      <% } else { %><span class="check-btn is-static" aria-hidden="true"></span><% } %>
+      <div class="task-body">
+        <div class="task-title">
+          <%= t.title %>
+          <% if (t.priority === 'high') { %><span class="pill tone-critical small"><span aria-hidden="true">!</span> High</span><% } %>
+          <% if (t.repeat && t.repeat !== 'none') { %><span class="pill tone-neutral small" title="<%= repeatLabel(t.repeat) %>">↻ <%= repeatLabel(t.repeat) %></span><% } %>
+        </div>
+        <div class="task-meta">
+          <% if (t.done) { %>
+            Done <%= fmtDate(t.completedAt, { short: true }) %>
+          <% } else { %>
+            <span class="<%= overdue ? 'text-critical' : isToday ? 'text-strong' : '' %>"><%= overdue ? '⚠ Overdue · ' : '' %>Due <%= isToday ? 'today' : fmtDate(t.dueDate, { short: true }) %><%= overdue ? ' (' + relativeDay(t.dueDate) + ')' : '' %></span>
+          <% } %>
+          <% if (showRelated) {
+               const c = t.customerId && getCustomer(t.customerId), l = !c && t.leadId && getLead(t.leadId), d = t.dealId && getDeal(t.dealId); %>
+            <% if (c) { %>· <a href="/customers/<%= c.id %>"><%= c.name %></a><% if (c.phone) { %> <a class="mini-link" href="<%= telLink(c.phone) %>" title="Call <%= c.phone %>"><%- icon('phone', 12) %></a><% } %><% } %>
+            <% if (l) { %>· <a href="/leads/<%= l.id %>"><%= l.name %></a> (lead)<% } %>
+            <% if (d) { %>· <a href="/deals/<%= d.id %>"><%= d.title %></a><% } %>
+          <% } %>
+          <% if (showAssignee) { %>· <%= userName(t.assignedTo) %><% } %>
+        </div>
+        <% if (t.notes) { %><div class="task-notes"><%= t.notes %></div><% } %>
+      </div>
+      <% if (mayEdit && !t.done) { %>
+        <details class="task-menu">
+          <summary class="icon-btn" aria-label="More actions">⋯</summary>
+          <div class="menu">
+            <% [[1, 'Tomorrow'], [3, 'In 3 days'], [7, 'Next week']].forEach(function (s) { %>
+              <form method="post" action="/tasks/<%= t.id %>/snooze"><input type="hidden" name="days" value="<%= s[0] %>" /><input type="hidden" name="returnTo" value="<%= returnTo %>" /><button type="submit">Snooze: <%= s[1] %></button></form>
+            <% }) %>
+            <a href="/tasks/<%= t.id %>/edit?returnTo=<%= encodeURIComponent(returnTo) %>">Edit</a>
+            <form method="post" action="/tasks/<%= t.id %>/delete" data-confirm="Delete this follow-up?"><input type="hidden" name="returnTo" value="<%= returnTo %>" /><button type="submit" class="danger">Delete</button></form>
+          </div>
+        </details>
+      <% } %>
+    </li>
+  <% }) %>
+</ul>

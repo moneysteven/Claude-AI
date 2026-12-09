@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><%= title %> · Sealand Foods CRM</title>
+  <link rel="icon" href="/img/sealand-mark.jpg" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<div class="shell">
+  <aside class="sidebar">
+    <a href="/" class="brand">
+      <img src="/img/sealand-mark.jpg" alt="" width="44" height="34" />
+      <span>Sealand Foods<small>CRM</small></span>
+    </a>
+    <nav class="side-nav" aria-label="Main">
+      <% const links = [
+        { key: 'dashboard', href: '/', icon: 'home', label: 'Dashboard' },
+        { key: 'customers', href: '/customers', icon: 'users', label: 'Customers' },
+        { key: 'leads', href: '/leads', icon: 'target', label: 'Leads' },
+        { key: 'pipeline', href: '/pipeline', icon: 'pipeline', label: 'Sales pipeline' },
+        { key: 'tasks', href: '/tasks', icon: 'bell', label: 'Follow-ups', badge: dueBadge },
+        { key: 'activities', href: '/activities', icon: 'chat', label: 'Communication' },
+        { key: 'reports', href: '/reports/sales', icon: 'chart', label: 'Reports' },
+        { key: 'team', href: '/team', icon: 'team', label: 'Team' },
+      ];
+      if (can('data.importExport')) links.push({ key: 'data', href: '/data', icon: 'data', label: 'QuickBooks & data' }); %>
+      <% links.forEach(function (l) { %>
+        <a href="<%= l.href %>" class="<%= nav === l.key ? 'active' : '' %>" <%= nav === l.key ? 'aria-current=page' : '' %>>
+          <%- icon(l.icon) %><span><%= l.label %></span>
+          <% if (l.badge) { %><span class="nav-badge" title="Due today or overdue"><%= l.badge %></span><% } %>
+        </a>
+        <% if (l.key === 'reports' && nav === 'reports') { %>
+          <a href="/reports/sales" class="sub <%= currentPath === '/reports/sales' ? 'active' : '' %>">Sales performance</a>
+          <a href="/reports/retention" class="sub <%= currentPath === '/reports/retention' ? 'active' : '' %>">Customer retention</a>
+        <% } %>
+      <% }) %>
+    </nav>
+    <div class="side-user">
+      <a href="/account" class="side-user-link">
+        <span class="avatar"><%= initials(currentUser.name) %></span>
+        <span><strong><%= currentUser.name %></strong><small><%= roleLabel(currentUser.role) %></small></span>
+      </a>
+      <form method="post" action="/logout"><button type="submit" class="icon-btn" title="Sign out" aria-label="Sign out"><%- icon('logout') %></button></form>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <form class="global-search" action="/search" method="get" role="search">
+        <%- icon('search', 16) %>
+        <input type="search" name="q" placeholder="Search customers, leads, deals, phone numbers…" aria-label="Search" value="<%= typeof q === 'string' && nav === '' ? q : '' %>" />
+      </form>
+      <details class="quick-add">
+        <summary class="btn btn-primary"><%- icon('plus', 16) %> New</summary>
+        <div class="menu">
+          <a href="/customers/new">Customer</a>
+          <a href="/leads/new">Lead</a>
+          <a href="/deals/new">Deal</a>
+          <a href="/tasks#new">Follow-up</a>
+        </div>
+      </details>
+    </header>
+    <main id="content" class="content">
+      <% if (flash) { %>
+        <div class="flash flash-<%= flash.type %>" role="status"><%= flash.text %></div>
+      <% } %>

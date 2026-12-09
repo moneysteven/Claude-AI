@@ -1,0 +1,92 @@
+<%- include('../partials/top') %>
+<div class="page-head">
+  <div>
+    <h1>QuickBooks & data</h1>
+    <p class="muted">QuickBooks stays in charge of invoicing, payments, expenses and purchases, payroll, financial reports and tax. The CRM reads your customer list and invoices from it, so retention and revenue figures match your books without typing anything twice.</p>
+  </div>
+</div>
+
+<div class="split-note card">
+  <div><h2 class="card-title">In QuickBooks</h2><p class="small">Invoices &amp; sales receipts · payments received · expenses &amp; purchases · payroll · profit &amp; loss and other financial reports · GCT / sales tax and tax filing · the official customer accounts &amp; balances</p></div>
+  <div><h2 class="card-title">In this CRM</h2><p class="small">Leads &amp; the sales pipeline · every call, WhatsApp, email and visit · follow-up reminders · who looks after which account · sales targets &amp; performance · spotting customers who've stopped ordering</p></div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">1. Import customers from QuickBooks</h2>
+    <ol class="steps small">
+      <li>In QuickBooks Online go to <strong>Sales → Customers</strong> (or <strong>Get paid &amp; pay → Customers</strong>).</li>
+      <li>Click the <strong>Export</strong> icon above the list (or run the <strong>Customer Contact List</strong> report and export it). Save it as CSV: if QuickBooks gives you an Excel file, open it and <em>Save As → CSV</em>.</li>
+      <li>Choose the file below. Customers already in the CRM are matched by name or email and only blank details are filled in; nothing your team typed is overwritten.</li>
+    </ol>
+    <form method="post" action="/data/import/customers" class="stack" data-csv-form>
+      <label>QuickBooks customer list (CSV)<input type="file" accept=".csv,text/csv" data-csv-file required /></label>
+      <textarea name="csvText" hidden></textarea>
+      <label>Give new customers to
+        <select name="ownerId"><option value="">No one yet (assign later)</option><% users.forEach(function (u) { %><option value="<%= u.id %>"><%= u.name %></option><% }) %></select>
+      </label>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">Import customers</button></div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">2. Import invoices (sales history)</h2>
+    <ol class="steps small">
+      <li>In QuickBooks open <strong>Reports</strong> and run <strong>Invoice List</strong> (or <strong>Sales by Customer Detail</strong>; <strong>Transaction List by Customer</strong> also works) for the dates you want, e.g. the last 12 months.</li>
+      <li><strong>Export → Export to CSV</strong> (or Excel, then Save As CSV).</li>
+      <li>Choose the file below. Invoices and sales receipts are imported; payments, credit memos and other entries are left out. Importing the same report again is safe: invoices already imported are skipped.</li>
+    </ol>
+    <form method="post" action="/data/import/sales" class="stack" data-csv-form>
+      <label>QuickBooks sales report (CSV)<input type="file" accept=".csv,text/csv" data-csv-file required /></label>
+      <textarea name="csvText" hidden></textarea>
+      <label>Dates in the file look like
+        <select name="dateFormat">
+          <option value="auto">Work it out automatically</option>
+          <option value="dmy">DD/MM/YYYY (e.g. 25/12/2026)</option>
+          <option value="mdy">MM/DD/YYYY (e.g. 12/25/2026)</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="createMissing" value="1" checked /> Add customers that aren't in the CRM yet</label>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">Import invoices</button></div>
+    </form>
+    <% if (batches.length) { %>
+      <h3 class="sub-title">Recent invoice imports</h3>
+      <table class="table compact">
+        <thead><tr><th>Imported</th><th>Covers</th><th class="num">Invoices</th><th class="num">Total</th><th></th></tr></thead>
+        <tbody>
+          <% batches.forEach(function (b) { %>
+            <tr>
+              <td><%= fmtDateTime(b.at) %><div class="muted small"><%= userName(b.by) %></div></td>
+              <td class="small"><%= fmtDate(b.from, { short: true }) %> – <%= fmtDate(b.to, { short: true }) %></td>
+              <td class="num"><%= b.count %></td>
+              <td class="num"><%= moneyShort(b.total) %></td>
+              <td><form method="post" action="/data/imports/<%= b.id %>/delete" data-confirm="Remove the <%= b.count %> invoices from this import? You can import the file again afterwards."><button class="link-btn danger" type="submit">Undo</button></form></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">3. Send new customers to QuickBooks</h2>
+    <p class="small">Customers won in the CRM need a QuickBooks record before you can invoice them. Download them in QuickBooks' import layout, then in QuickBooks go to <strong>Customers → New customer ▾ → Import customers</strong> and upload the file.</p>
+    <p>
+      <a class="btn btn-primary" href="/data/export/customers-quickbooks.csv?onlyNew=1">Download <%= counts.notInQuickBooks %> customer<%= counts.notInQuickBooks === 1 ? '' : 's' %> not yet in QuickBooks</a>
+    </p>
+    <p class="fine">“Not yet in QuickBooks” means the customer has no QuickBooks name in the CRM. After you import them into QuickBooks, re-import your QuickBooks customer list here (step 1) to link them. <a href="/data/export/customers-quickbooks.csv">Download all <%= counts.customers %> instead</a>.</p>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Spreadsheet exports</h2>
+    <p class="small">Everything in the CRM, for Excel or your accountant.</p>
+    <ul class="plain-list">
+      <li><a href="/data/export/customers.csv">Customers</a> <span class="muted small">with retention status, last purchase and revenue</span></li>
+      <li><a href="/data/export/leads.csv">Leads</a></li>
+      <li><a href="/data/export/deals.csv">Deals</a> <span class="muted small">open, won and lost</span></li>
+      <li><a href="/data/export/activities.csv">Communication history</a></li>
+    </ul>
+  </section>
+</div>
+<%- include('../partials/bottom') %>

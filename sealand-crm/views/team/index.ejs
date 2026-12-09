@@ -1,0 +1,46 @@
+<%- include('../partials/top') %>
+<div class="page-head">
+  <div>
+    <h1>Team</h1>
+    <p class="muted">Sales representatives, managers and administrators<%= seeStats ? ' · figures are for this month' : '' %></p>
+  </div>
+  <% if (can('team.manage')) { %><a class="btn btn-primary" href="/team/new"><%- icon('plus', 16) %> Add team member</a><% } %>
+</div>
+<div class="card flush">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Name</th><th>Role</th><th>Contact</th>
+        <% if (seeStats) { %><th class="num">Target</th><th>This month</th><th class="num">Open pipeline</th><th class="num">Accounts</th><th class="num">Overdue</th><% } %>
+      </tr>
+    </thead>
+    <tbody>
+      <% members.forEach(function (m) { const u = m.user, p = m.perf; %>
+        <tr class="<%= u.active ? '' : 'is-inactive' %>">
+          <td>
+            <% if (seeStats || u.id === currentUser.id) { %><a class="strong-link" href="/team/<%= u.id %>"><%= u.name %></a><% } else { %><strong><%= u.name %></strong><% } %>
+            <div class="muted small"><%= u.title || '' %><%= u.active ? '' : ' · Deactivated' %></div>
+          </td>
+          <td><%= roleLabel(u.role) %></td>
+          <td class="small"><% if (u.phone) { %><a href="<%= telLink(u.phone) %>"><%= u.phone %></a><br /><% } %><a href="mailto:<%= u.email %>"><%= u.email %></a></td>
+          <% if (seeStats) { %>
+            <td class="num"><%= u.monthlyTarget ? moneyShort(u.monthlyTarget) : '—' %></td>
+            <td class="meter-cell">
+              <% if (p) { %>
+                <div class="meter-line"><strong><%= moneyShort(p.achieved) %></strong><span class="muted"><%= p.attainment !== null ? pct(p.attainment) : '' %></span></div>
+                <% if (p.attainment !== null) { %><div class="meter thin"><span style="width: <%= Math.min(100, p.attainment * 100).toFixed(1) %>%"></span></div><% } %>
+              <% } else { %>—<% } %>
+            </td>
+            <td class="num"><%= p ? moneyShort(p.openValue) + ' (' + p.openCount + ')' : '—' %></td>
+            <td class="num"><%= m.accounts %></td>
+            <td class="num"><%- m.overdue ? '<span class="text-critical">⚠ ' + m.overdue + '</span>' : '0' %></td>
+          <% } %>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% if (inactiveCount) { %>
+  <p><a href="/team<%= showInactive ? '' : '?inactive=1' %>"><%= showInactive ? 'Hide' : 'Show' %> <%= inactiveCount %> deactivated</a></p>
+<% } %>
+<%- include('../partials/bottom') %>

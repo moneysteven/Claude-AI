@@ -1,0 +1,168 @@
+<%- include('../partials/top') %>
+<% const t = report.totals, basis = targetBasis === 'sales' ? 'Invoiced sales' : 'Won deals';
+   const base = { period: period.key, from: period.key === 'custom' ? period.from : '', to: period.key === 'custom' ? period.to : '', rep: teamView ? rep : '' }; %>
+<div class="page-head">
+  <div>
+    <h1>Sales performance</h1>
+    <p class="muted"><%= fmtDate(period.from) %> – <%= fmtDate(period.to) %> · <%= rep ? userName(rep) : 'Whole team' %> · targets measured on <%= basis.toLowerCase() %></p>
+  </div>
+  <% if (can('data.importExport')) { %><a class="btn" href="/data/export/deals.csv">Export deals CSV</a><% } %>
+</div>
+
+<form class="filters" method="get" action="/reports/sales">
+  <select name="period" aria-label="Period" data-toggle-custom>
+    <% time.PERIODS.forEach(function (p) { %><option value="<%= p.key %>" <%= period.key === p.key ? 'selected' : '' %>><%= p.label %></option><% }) %>
+  </select>
+  <span class="custom-dates" <%= period.key === 'custom' ? '' : 'hidden' %>>
+    <input type="date" name="from" value="<%= period.from %>" aria-label="From" /> – <input type="date" name="to" value="<%= period.to %>" aria-label="To" />
+  </span>
+  <% if (teamView) { %>
+    <select name="rep" aria-label="Representative">
+      <option value="">Whole team</option>
+      <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= rep === u.id ? 'selected' : '' %>><%= u.name %><%= u.active ? '' : ' (inactive)' %></option><% }) %>
+    </select>
+  <% } %>
+  <button type="submit" class="btn">Apply</button>
+</form>
+
+<section class="tiles">
+  <div class="tile">
+    <p class="tile-label"><%= basis %></p>
+    <p class="tile-value"><%= money(t.achieved) %></p>
+    <% if (t.target > 0) { %>
+      <div class="meter"><span style="width: <%= Math.min(100, t.attainment * 100).toFixed(1) %>%"></span></div>
+      <p class="tile-sub"><strong><%= pct(t.attainment) %></strong> of <%= moneyShort(t.target) %> target</p>
+    <% } else { %><p class="tile-sub">No targets set for this selection</p><% } %>
+  </div>
+  <div class="tile">
+    <p class="tile-label">Deals won</p>
+    <p class="tile-value"><%= t.wonCount %></p>
+    <p class="tile-sub"><%= money(t.wonValue) %> · average <%= t.avgDeal ? moneyShort(t.avgDeal) : '—' %></p>
+  </div>
+  <div class="tile">
+    <p class="tile-label">Win rate</p>
+    <p class="tile-value"><%= pct(t.winRate) %></p>
+    <p class="tile-sub"><%= t.wonCount %> won · <%= t.lostCount %> lost in this period</p>
+  </div>
+  <div class="tile">
+    <p class="tile-label">Open pipeline now</p>
+    <p class="tile-value"><%= money(t.openValue) %></p>
+    <p class="tile-sub"><%= t.openCount %> deals · <%= moneyShort(t.weighted) %> weighted forecast</p>
+  </div>
+</section>
+
+<section class="card flush">
+  <div class="card-head padded"><h2 class="card-title"><%= teamView && !rep ? 'Leaderboard' : 'Breakdown' %></h2></div>
+  <div class="table-scroll">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Representative</th><th class="num">Target</th><th><%= basis %> vs target</th><th class="num">Won / lost</th><th class="num">Win rate</th>
+        <th class="num">Avg deal</th><th class="num">Days to close</th><th class="num">Invoiced sales</th><th class="num">Conversations</th><th class="num">Leads in / converted</th><th class="num">Open pipeline</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% report.rows.forEach(function (r) { %>
+        <tr>
+          <td><% if (r.user) { %><a class="strong-link" href="/team/<%= r.id %>"><%= r.name %></a><% } else { %><span class="muted"><%= r.name %></span><% } %></td>
+          <td class="num"><%= r.target ? moneyShort(r.target) : '—' %></td>
+          <td class="meter-cell">
+            <div class="meter-line"><strong><%= moneyShort(r.achieved) %></strong><span class="muted"><%= r.attainment !== null ? pct(r.attainment) : '' %></span></div>
+            <% if (r.attainment !== null) { %><div class="meter thin"><span style="width: <%= Math.min(100, r.attainment * 100).toFixed(1) %>%"></span></div><% } %>
+          </td>
+          <td class="num"><%= r.wonCount %> / <%= r.lostCount %></td>
+          <td class="num"><%= pct(r.winRate) %></td>
+          <td class="num"><%= r.avgDeal ? moneyShort(r.avgDeal) : '—' %></td>
+          <td class="num"><%= r.avgCycle !== null ? r.avgCycle : '—' %></td>
+          <td class="num"><%= r.salesValue ? moneyShort(r.salesValue) : '—' %></td>
+          <td class="num"><%= r.activities %></td>
+          <td class="num"><%= r.leadsNew %> / <%= r.leadsConverted %></td>
+          <td class="num"><%= moneyShort(r.openValue) %></td>
+        </tr>
+      <% }) %>
+      <% if (!report.rows.length) { %><tr><td colspan="11" class="empty">No activity in this period.</td></tr><% } %>
+    </tbody>
+    <% if (report.rows.length > 1) { %>
+      <tfoot>
+        <tr>
+          <th>Total</th><th class="num"><%= t.target ? moneyShort(t.target) : '—' %></th>
+          <th><strong><%= moneyShort(t.achieved) %></strong> <span class="muted"><%= t.attainment !== null ? pct(t.attainment) : '' %></span></th>
+          <th class="num"><%= t.wonCount %> / <%= t.lostCount %></th><th class="num"><%= pct(t.winRate) %></th>
+          <th class="num"><%= t.avgDeal ? moneyShort(t.avgDeal) : '—' %></th><th></th>
+          <th class="num"><%= t.salesValue ? moneyShort(t.salesValue) : '—' %></th><th class="num"><%= t.activities %></th>
+          <th class="num"><%= t.leadsNew %> / <%= t.leadsConverted %></th><th class="num"><%= moneyShort(t.openValue) %></th>
+        </tr>
+      </tfoot>
+    <% } %>
+  </table>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2 class="card-title">Value of deals won, by month</h2>
+    <p class="muted small">Last 12 months to <%= time.monthLabel(time.monthKey(period.to), true) %><%= rep ? ' · ' + userName(rep) : '' %></p>
+    <div class="viz-wrap"><%- wonChart %></div>
+    <details class="table-view"><summary>Show as table</summary>
+      <table class="table compact"><thead><tr><th>Month</th><th class="num">Won deals</th></tr></thead><tbody>
+        <% report.monthly.forEach(function (m) { %><tr><td><%= m.labelLong %></td><td class="num"><%= money(m.won) %></td></tr><% }) %>
+      </tbody></table>
+    </details>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Invoiced sales, by month</h2>
+    <% if (salesChart) { %>
+      <p class="muted small">From QuickBooks invoices imported into the CRM<%= rep ? ', on ' + userName(rep) + "'s accounts" : '' %></p>
+      <div class="viz-wrap"><%- salesChart %></div>
+      <details class="table-view"><summary>Show as table</summary>
+        <table class="table compact"><thead><tr><th>Month</th><th class="num">Invoiced sales</th></tr></thead><tbody>
+          <% report.monthly.forEach(function (m) { %><tr><td><%= m.labelLong %></td><td class="num"><%= money(m.sales) %></td></tr><% }) %>
+        </tbody></table>
+      </details>
+    <% } else { %>
+      <p class="empty">No invoice data yet. Import your invoices from QuickBooks<%= can('data.importExport') ? '' : ' (a manager can do this)' %> to see actual sales per month and per account rep.<% if (can('data.importExport')) { %> <a href="/data">Go to QuickBooks &amp; data</a><% } %></p>
+    <% } %>
+  </section>
+</div>
+
+<div class="grid-3">
+  <section class="card">
+    <h2 class="card-title">Pipeline by stage</h2>
+    <p class="muted small">Open deals right now</p>
+    <% const maxStage = Math.max(1, ...report.pipeline.map(function (s) { return s.value; })); %>
+    <ul class="hbars">
+      <% report.pipeline.forEach(function (s) { %>
+        <li>
+          <span class="hbar-label"><%= s.label %> <span class="muted">· <%= s.count %></span></span>
+          <span class="hbar-track"><span class="hbar" style="width: <%= s.value ? Math.max(1.5, s.value / maxStage * 100).toFixed(1) : 0 %>%"></span></span>
+          <span class="hbar-value"><%= moneyShort(s.value) %></span>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Where leads come from</h2>
+    <p class="muted small">Leads added in this period</p>
+    <% if (!report.sources.length) { %><p class="empty">No leads added in this period.</p><% } else { %>
+      <table class="table compact">
+        <thead><tr><th>Source</th><th class="num">Leads</th><th class="num">Converted</th><th class="num">Won value</th></tr></thead>
+        <tbody>
+          <% report.sources.forEach(function (s) { %><tr><td><%= s.source %></td><td class="num"><%= s.count %></td><td class="num"><%= s.converted %> <span class="muted">(<%= pct(s.rate) %>)</span></td><td class="num"><%= s.wonValue ? moneyShort(s.wonValue) : '—' %></td></tr><% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </section>
+  <section class="card">
+    <h2 class="card-title">Why deals were lost</h2>
+    <p class="muted small">Deals lost in this period</p>
+    <% if (!report.lostReasons.length) { %><p class="empty">No lost deals in this period.</p><% } else { %>
+      <table class="table compact">
+        <thead><tr><th>Reason</th><th class="num">Deals</th><th class="num">Value</th></tr></thead>
+        <tbody>
+          <% report.lostReasons.forEach(function (r) { %><tr><td><%= r.reason %></td><td class="num"><%= r.count %></td><td class="num"><%= moneyShort(r.value) %></td></tr><% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/bottom') %>

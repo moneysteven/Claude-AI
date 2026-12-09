@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in · Sealand Foods CRM</title>
+  <link rel="icon" href="/img/sealand-mark.jpg" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body class="plain">
+  <div class="login">
+    <div class="login-brand">
+      <img src="/img/sealand-logo.jpg" alt="Sealand Foods International Co. Ltd. — Fresh from the ocean and the land to the pan." />
+    </div>
+    <div class="login-panel">
+      <form method="post" action="/login" class="card login-form">
+        <h1>Sign in to the CRM</h1>
+        <p class="muted"><%= companyName %></p>
+        <% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+        <% if (noUsers) { %>
+          <div class="flash flash-info">No accounts exist yet. Set <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in the server's <code>.env</code> file and restart: that creates the first administrator.</div>
+        <% } %>
+        <input type="hidden" name="next" value="<%= next %>" />
+        <label>Email<input type="email" name="email" value="<%= email %>" autocomplete="username" required autofocus /></label>
+        <label>Password<input type="password" name="password" autocomplete="current-password" required /></label>
+        <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+        <p class="fine">Forgot your password? Ask an administrator to set a new one for you under Team.</p>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

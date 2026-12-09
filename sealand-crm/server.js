@@ -1,0 +1,110 @@
+require("dotenv").config();
+const path = require("path");
+const express = require("express");
+const cookieSession = require("cookie-session");
+
+const auth = require("./lib/auth");
+const view = require("./lib/view");
+const reminders = require("./lib/reminders");
+const config = require("./lib/config");
+
+const app = express();
+const production = process.env.NODE_ENV === "production";
+
+if (production && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.startsWith("change-this"))) {
+  console.error("Set SESSION_SECRET in your environment to a long random string before running in production.");
+  process.exit(1);
+}
+
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views"));
+// Hosting platforms (Render, Railway, Fly) sit behind a proxy: trust it so
+// secure cookies and client IPs (for login throttling) work.
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin",
+  });
+  next();
+});
+
+app.use(express.static(path.join(__dirname, "public"), { maxAge: production ? "7d" : 0 }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+
+app.use(
+  cookieSession({
+    name: "sealand_crm",
+    keys: [process.env.SESSION_SECRET || "dev-only-secret"],
+    maxAge: 12 * 60 * 60 * 1000, // a working day; then log in again
+    sameSite: "lax",
+    httpOnly: true,
+    secure: production,
+  })
+);
+
+// Form posts must come from this site (defence against cross-site requests,
+// on top of the SameSite cookie).
+app.use((req, res, next) => {
+  if (req.method !== "POST") return next();
+  const origin = req.get("origin");
+  if (origin) {
+    try {
+      if (new URL(origin).host !== req.get("host")) return res.status(403).send("Cross-site request refused.");
+    } catch {
+      return res.status(403).send("Cross-site request refused.");
+    }
+  }
+  next();
+});
+
+// One-off messages shown after a redirect ("Customer saved").
+app.use((req, res, next) => {
+  res.locals.flash = req.session.flash || null;
+  if (req.session.flash) delete req.session.flash;
+  req.flash = (type, text) => {
+    req.session.flash = { type, text };
+  };
+  next();
+});
+
+app.use(auth.loadUser);
+app.use((req, res, next) => {
+  res.locals.companyName = config.COMPANY_NAME;
+  next();
+});
+
+app.use("/", require("./routes/auth"));
+
+app.use(auth.requireLogin, view.locals);
+app.use("/", require("./routes/home"));
+app.use("/customers", require("./routes/customers"));
+app.use("/leads", require("./routes/leads"));
+app.use("/", require("./routes/deals"));
+app.use("/activities", require("./routes/activities"));
+app.use("/tasks", require("./routes/tasks"));
+app.use("/team", require("./routes/team"));
+app.use("/reports", require("./routes/reports"));
+app.use("/data", require("./routes/data"));
+
+app.use((req, res) => {
+  res.status(404).render("error", { title: "Not found", message: "That page or record doesn't exist (it may have been deleted)." });
+});
+
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (res.headersSent) return;
+  res.status(500).render("error", { title: "Something went wrong", message: "The CRM hit an error. Try again; if it keeps happening, tell your administrator." });
+});
+
+auth.ensureInitialAdmin();
+reminders.start();
+
+const PORT = Number(process.env.PORT) || 4000;
+app.listen(PORT, () => {
+  console.log(`${config.COMPANY_NAME} CRM running on http://localhost:${PORT}`);
+});

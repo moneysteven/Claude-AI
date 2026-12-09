@@ -1,0 +1,42 @@
+<%# Communication history. Locals: items [{kind, at, item}], returnTo, context (bool: show which record) %>
+<% if (!items.length) { %>
+  <p class="empty"><%= typeof emptyText !== 'undefined' ? emptyText : 'No history yet. Log the first call, message or visit above.' %></p>
+<% } %>
+<ol class="timeline">
+  <% items.forEach(function (entry) { const a = entry.item; %>
+    <% if (entry.kind === 'sale') { %>
+      <li class="tl-item tl-sale">
+        <span class="tl-dot" aria-hidden="true">$</span>
+        <div class="tl-body">
+          <div class="tl-head"><strong><%= a.txnType || 'Sale' %><%= a.number ? ' #' + a.number : '' %></strong> · <%= money(a.amount) %>
+            <span class="muted">· <%= fmtDate(a.date) %> · <%= a.source === 'quickbooks' ? 'from QuickBooks' : 'logged by ' + userName(a.createdBy) %></span></div>
+          <% if (a.memo) { %><p class="tl-text"><%= a.memo %></p><% } %>
+        </div>
+      </li>
+    <% } else { %>
+      <li class="tl-item tl-<%= a.type %>">
+        <span class="tl-dot" aria-hidden="true"><%= a.system ? '•' : activityLabel(a.type).charAt(0) %></span>
+        <div class="tl-body">
+          <div class="tl-head">
+            <strong><%= activityLabel(a.type) %></strong><% if (a.direction) { %> <span class="muted"><%= a.direction === 'inbound' ? '(they contacted us)' : '' %></span><% } %>
+            <span class="muted">· <%= fmtDateTime(a.occurredAt) %> · <%= a.userId ? userName(a.userId) : 'System' %></span>
+            <% if (typeof context !== 'undefined' && context) {
+                 const c = a.customerId && getCustomer(a.customerId), l = !c && a.leadId && getLead(a.leadId), d = a.dealId && getDeal(a.dealId); %>
+              <span class="tl-context">
+                <% if (c) { %><a href="/customers/<%= c.id %>"><%= c.name %></a><% } else if (l) { %><a href="/leads/<%= l.id %>"><%= l.name %></a> <span class="muted">(lead)</span><% } %>
+                <% if (d) { %> · <a href="/deals/<%= d.id %>"><%= d.title %></a><% } %>
+              </span>
+            <% } %>
+          </div>
+          <p class="tl-text"><%= a.summary %></p>
+          <% if (!a.system && (a.userId === currentUser.id || can('records.delete'))) { %>
+            <form method="post" action="/activities/<%= a.id %>/delete" class="tl-actions" data-confirm="Delete this entry from the history?">
+              <input type="hidden" name="returnTo" value="<%= returnTo %>" />
+              <button type="submit" class="link-btn">Delete</button>
+            </form>
+          <% } %>
+        </div>
+      </li>
+    <% } %>
+  <% }) %>
+</ol>

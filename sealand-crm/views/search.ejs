@@ -1,0 +1,20 @@
+<%- include('partials/top') %>
+<div class="page-head"><div><h1>Search</h1><% if (q) { %><p class="muted">Results for “<%= q %>”</p><% } %></div></div>
+<form class="filters" method="get" action="/search"><input type="search" name="q" value="<%= q %>" placeholder="Name, email, phone, city, deal…" aria-label="Search" autofocus /><button class="btn" type="submit">Search</button></form>
+<% if (q) { %>
+  <div class="grid-3">
+    <section class="card"><h2 class="card-title">Customers <span class="count"><%= results.customers.length %></span></h2>
+      <% if (!results.customers.length) { %><p class="empty">None.</p><% } %>
+      <ul class="plain-list"><% results.customers.forEach(function (c) { %><li><a href="/customers/<%= c.id %>"><strong><%= c.name %></strong></a> <span class="muted small"><%= [c.contactName, c.phone, c.city].filter(Boolean).join(' · ') %></span></li><% }) %></ul>
+    </section>
+    <section class="card"><h2 class="card-title">Leads <span class="count"><%= results.leads.length %></span></h2>
+      <% if (!results.leads.length) { %><p class="empty">None.</p><% } %>
+      <ul class="plain-list"><% results.leads.forEach(function (l) { %><li><a href="/leads/<%= l.id %>"><strong><%= l.name %></strong></a> <%- leadPill(l.status) %></li><% }) %></ul>
+    </section>
+    <section class="card"><h2 class="card-title">Deals <span class="count"><%= results.deals.length %></span></h2>
+      <% if (!results.deals.length) { %><p class="empty">None.</p><% } %>
+      <ul class="plain-list"><% results.deals.forEach(function (d) { %><li><a href="/deals/<%= d.id %>"><strong><%= d.title %></strong></a> <%- stagePill(d.stage) %></li><% }) %></ul>
+    </section>
+  </div>
+<% } %>
+<%- include('partials/bottom') %>

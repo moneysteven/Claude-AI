@@ -1,0 +1,161 @@
+<%- include('../partials/top') %>
+<% const c = customer, st = stats, here = '/customers/' + c.id; %>
+<div class="page-head">
+  <div>
+    <a class="crumb" href="/customers">← Customers</a>
+    <h1><%= c.name %></h1>
+    <p class="head-meta">
+      <%- retentionPill(st.status) %>
+      <% if (st.overdueReorder && st.status !== 'lapsed') { %><span class="pill tone-warning"><span aria-hidden="true">↻</span> Due to reorder</span><% } %>
+      <span class="muted"><%= c.segment %><%= c.city ? ' · ' + c.city : '' %> · Account rep: <%= c.ownerId ? userName(c.ownerId) : 'none' %></span>
+    </p>
+  </div>
+  <div class="head-actions">
+    <% if (c.phone) { %>
+      <a class="btn" href="<%= telLink(c.phone) %>"><%- icon('phone', 16) %> Call</a>
+      <a class="btn" href="<%= whatsappLink(c.phone) %>" target="_blank" rel="noopener"><%- icon('whatsapp', 16) %> WhatsApp</a>
+    <% } %>
+    <% if (c.email) { %><a class="btn" href="mailto:<%= c.email %>"><%- icon('mail', 16) %> Email</a><% } %>
+    <a class="btn" href="/deals/new?customerId=<%= c.id %>"><%- icon('plus', 16) %> Deal</a>
+    <a class="btn" href="<%= here %>/edit">Edit</a>
+  </div>
+</div>
+
+<section class="tiles tiles-compact">
+  <div class="tile">
+    <p class="tile-label">Invoiced revenue</p>
+    <p class="tile-value"><%= money(st.revenue) %></p>
+    <p class="tile-sub"><%= moneyShort(st.revenue90) %> in the last 90 days</p>
+  </div>
+  <div class="tile">
+    <p class="tile-label">Won deals</p>
+    <p class="tile-value"><%= money(st.wonValue) %></p>
+    <p class="tile-sub"><%= st.wonCount %> won · <%= st.openDeals %> open (<%= moneyShort(st.openValue) %>)</p>
+  </div>
+  <div class="tile">
+    <p class="tile-label">Last purchase</p>
+    <p class="tile-value"><%= st.lastPurchase ? relativeDay(st.lastPurchase) : 'Never' %></p>
+    <p class="tile-sub"><%= st.lastPurchase ? fmtDate(st.lastPurchase) + ' · ' : '' %><%= st.purchaseCount %> purchase day<%= st.purchaseCount === 1 ? '' : 's' %></p>
+  </div>
+  <div class="tile">
+    <p class="tile-label">Usually orders</p>
+    <p class="tile-value"><%= st.avgInterval ? 'Every ' + st.avgInterval + ' days' : '—' %></p>
+    <p class="tile-sub"><%= st.avgInterval ? 'Customer since ' + fmtDate(st.firstPurchase) : 'Needs 3+ purchases to tell' %></p>
+  </div>
+</section>
+
+<div class="grid-main">
+  <div class="col">
+    <%- include('../partials/activity_form', { rel: { customerId: c.id }, returnTo: here }) %>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Communication history</h2>
+        <div class="toggle small-toggle" role="group" aria-label="What to show">
+          <a href="<%= here %>" class="<%= withSales ? '' : 'on' %>">Conversations</a>
+          <a href="<%= here %>?with=sales" class="<%= withSales ? 'on' : '' %>">With invoices</a>
+        </div>
+      </div>
+      <%- include('../partials/timeline', { items: timeline, returnTo: here, context: false }) %>
+      <% if (timeline.length < timelineTotal) { %><p><a href="<%= here %>?history=all<%= withSales ? '&with=sales' : '' %>">Show all <%= timelineTotal %> entries</a></p><% } %>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <h2 class="card-title">Contact</h2>
+      <dl class="facts">
+        <% if (c.contactName) { %><dt>Contact</dt><dd><%= c.contactName %><%= c.contactTitle ? ', ' + c.contactTitle : '' %></dd><% } %>
+        <% if (c.phone) { %><dt>Phone</dt><dd><a href="<%= telLink(c.phone) %>"><%= c.phone %></a></dd><% } %>
+        <% if (c.altPhone) { %><dt>Other phone</dt><dd><a href="<%= telLink(c.altPhone) %>"><%= c.altPhone %></a></dd><% } %>
+        <% if (c.email) { %><dt>Email</dt><dd><a href="mailto:<%= c.email %>"><%= c.email %></a></dd><% } %>
+        <% if (c.address || c.city || c.country) { %><dt>Address</dt><dd class="pre"><%= [c.address, c.city, c.country].filter(Boolean).join('\n') %></dd><% } %>
+        <% if (!c.contactName && !c.phone && !c.email && !c.address) { %><dd class="muted">No contact details yet. <a href="<%= here %>/edit">Add them</a>.</dd><% } %>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Account</h2>
+      <dl class="facts">
+        <dt>Buys</dt><dd><% if ((c.interests || []).length) { c.interests.forEach(function (i) { %><span class="chip"><%= i %></span><% }) } else { %><span class="muted">Not recorded</span><% } %></dd>
+        <% if ((c.tags || []).length) { %><dt>Tags</dt><dd><% c.tags.forEach(function (t) { %><a class="chip chip-tag" href="/customers?tag=<%= encodeURIComponent(t) %>"><%= t %></a><% }) %></dd><% } %>
+        <dt>QuickBooks</dt><dd><%= c.quickbooksName || 'Not linked yet' %></dd>
+        <dt>Source</dt><dd><% if (lead) { %>Converted from <a href="/leads/<%= lead.id %>">a lead</a> (<%= lead.source %>)<% } else { %><%= c.source === 'quickbooks' ? 'Imported from QuickBooks' : 'Added in the CRM' %><% } %></dd>
+        <dt>Added</dt><dd><%= fmtDate(c.createdAt) %></dd>
+      </dl>
+      <% if (c.notes) { %><p class="pre note-box"><%= c.notes %></p><% } %>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Follow-ups</h2>
+      <%- include('../partials/task_list', { tasks: openTasks, returnTo: here, showRelated: false, showAssignee: true }) %>
+      <%- include('../partials/task_form', { rel: { customerId: c.id }, returnTo: here, users: users }) %>
+      <% if (doneTasks.length) { %>
+        <details class="inline-details"><summary>Recently completed (<%= doneTasks.length %>)</summary>
+          <%- include('../partials/task_list', { tasks: doneTasks, returnTo: here, showRelated: false, showAssignee: true }) %>
+        </details>
+      <% } %>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Deals</h2>
+        <a href="/deals/new?customerId=<%= c.id %>">+ New deal</a>
+      </div>
+      <% if (!deals.length) { %><p class="empty">No deals yet.</p><% } %>
+      <ul class="plain-list">
+        <% deals.forEach(function (d) { %>
+          <li class="deal-row">
+            <a href="/deals/<%= d.id %>"><strong><%= d.title %></strong></a>
+            <div><%- stagePill(d.stage) %> <span class="muted small"><%= money(d.value) %> · <%= userName(d.ownerId) %></span></div>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+
+    <section class="card" id="sales">
+      <h2 class="card-title">Sales</h2>
+      <p class="fine">Invoices imported from QuickBooks appear here automatically. Only log a sale by hand if it isn't going into QuickBooks.</p>
+      <% if (sales.length) { %>
+        <table class="table compact">
+          <tbody>
+            <% sales.slice(0, 12).forEach(function (s) { %>
+              <tr>
+                <td><%= fmtDate(s.date, { short: true }) %></td>
+                <td><%= s.number ? '#' + s.number : (s.txnType || 'Sale') %><% if (s.source === 'quickbooks') { %> <span class="muted small">QB</span><% } %></td>
+                <td class="num"><%= money(s.amount) %></td>
+                <td class="nowrap">
+                  <% if (s.source !== 'quickbooks' && (s.createdBy === currentUser.id || can('records.delete'))) { %>
+                    <form method="post" action="<%= here %>/sales/<%= s.id %>/delete" data-confirm="Remove this sale?"><button class="link-btn" type="submit">Remove</button></form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <% if (sales.length > 12) { %><p class="muted small">Showing the latest 12 of <%= sales.length %>.</p><% } %>
+      <% } %>
+      <details class="inline-details">
+        <summary><%- icon('plus', 14) %> Log a sale by hand</summary>
+        <form method="post" action="<%= here %>/sales" class="stack">
+          <div class="form-row">
+            <label>Date<input type="date" name="date" value="<%= today %>" max="<%= today %>" required /></label>
+            <label>Amount (<%= config.CURRENCY %>)<input type="number" name="amount" min="0.01" step="0.01" required /></label>
+          </div>
+          <div class="form-row">
+            <label>Invoice / receipt no.<input type="text" name="number" maxlength="50" /></label>
+            <label class="grow">Note<input type="text" name="memo" maxlength="500" placeholder="e.g. 30 lb shrimp, 10 lb snapper" /></label>
+          </div>
+          <div class="form-actions"><button type="submit" class="btn">Record sale</button></div>
+        </form>
+      </details>
+    </section>
+
+    <% if (can('records.delete')) { %>
+      <form method="post" action="<%= here %>/delete" data-confirm="Delete <%= c.name %> and their communication history? This can't be undone." class="danger-zone">
+        <button type="submit" class="link-btn danger">Delete this customer</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

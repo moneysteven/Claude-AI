@@ -1,0 +1,58 @@
+<%- include('../partials/top') %>
+<% const here = '/tasks' + qs({ who: who === 'me' ? '' : who, show: show === 'open' ? '' : show }); %>
+<div class="page-head">
+  <div>
+    <h1>Follow-ups</h1>
+    <p class="muted"><%= who === 'me' ? 'Your reminders' : who === 'all' ? 'Everyone\'s reminders' : userName(who) + '\'s reminders' %> · repeating follow-ups reschedule themselves when you tick them off</p>
+  </div>
+</div>
+
+<div class="filters">
+  <nav class="tabs inline" aria-label="Show">
+    <a href="/tasks<%= qs({ who: who === 'me' ? '' : who }) %>" class="<%= show === 'open' ? 'on' : '' %>">To do</a>
+    <a href="/tasks<%= qs({ who: who === 'me' ? '' : who, show: 'done' }) %>" class="<%= show === 'done' ? 'on' : '' %>">Completed</a>
+  </nav>
+  <% if (teamView) { %>
+    <form method="get" action="/tasks">
+      <% if (show === 'done') { %><input type="hidden" name="show" value="done" /><% } %>
+      <select name="who" aria-label="Whose follow-ups" data-autosubmit>
+        <option value="me" <%= who === 'me' ? 'selected' : '' %>>Mine</option>
+        <option value="all" <%= who === 'all' ? 'selected' : '' %>>Everyone</option>
+        <% users.forEach(function (u) { if (u.id === currentUser.id) return; %><option value="<%= u.id %>" <%= who === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
+      </select>
+      <noscript><button type="submit" class="btn">Show</button></noscript>
+    </form>
+  <% } %>
+</div>
+
+<div class="grid-main">
+  <div class="col">
+    <% groups.forEach(function (g) { %>
+      <section class="card task-group group-<%= g.key %>">
+        <div class="card-head">
+          <h2 class="card-title"><%= g.key === 'overdue' && g.items.length ? '⚠ ' : '' %><%= g.label %> <span class="count"><%= g.items.length %></span></h2>
+        </div>
+        <%- include('../partials/task_list', { tasks: g.items, returnTo: here, showRelated: true, showAssignee: who !== 'me' }) %>
+      </section>
+    <% }) %>
+  </div>
+  <div class="col">
+    <section class="card" id="new">
+      <h2 class="card-title">New follow-up</h2>
+      <p class="fine">For a reminder about a particular customer, lead or deal, add it from their page so it's linked to them.</p>
+      <%- include('../partials/task_form', { rel: {}, returnTo: here, users: users, open: true }) %>
+    </section>
+    <section class="card">
+      <h2 class="card-title">Reminder emails</h2>
+      <% if (reminderEmail) { %>
+        <p class="small">Every morning after <%= reminderHour %>:00, each person gets one email listing their overdue and due-today follow-ups.</p>
+        <% if (teamView) { %>
+          <form method="post" action="/tasks/send-reminders"><button type="submit" class="btn">Send today's reminder emails now</button></form>
+        <% } %>
+      <% } else { %>
+        <p class="small muted">Email reminders are off because the server has no email (SMTP) settings yet. Reminders still show on the dashboard and as the number beside Follow-ups in the menu.</p>
+      <% } %>
+    </section>
+  </div>
+</div>
+<%- include('../partials/bottom') %>

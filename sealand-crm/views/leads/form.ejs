@@ -1,0 +1,56 @@
+<%- include('../partials/top') %>
+<% const l = lead, editing = Boolean(l.id); %>
+<div class="page-head">
+  <div>
+    <a class="crumb" href="<%= editing ? '/leads/' + l.id : '/leads' %>">← <%= editing ? l.name : 'Leads' %></a>
+    <h1><%= editing ? 'Edit lead' : 'New lead' %></h1>
+  </div>
+</div>
+<% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+<form method="post" action="<%= editing ? '/leads/' + l.id : '/leads' %>" class="card form-card">
+  <fieldset>
+    <legend>Who</legend>
+    <label>Business or person *<input type="text" name="name" value="<%= l.name || '' %>" required maxlength="200" placeholder="e.g. Blue Lagoon Hotel" /></label>
+    <div class="form-row">
+      <label class="grow">Contact person<input type="text" name="contactName" value="<%= l.contactName || '' %>" maxlength="200" /></label>
+      <label class="grow">Segment
+        <select name="segment"><% config.SEGMENTS.forEach(function (s) { %><option <%= l.segment === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
+      </label>
+    </div>
+    <div class="form-row">
+      <label class="grow">Phone / WhatsApp<input type="tel" name="phone" value="<%= l.phone || '' %>" maxlength="50" /></label>
+      <label class="grow">Email<input type="email" name="email" value="<%= l.email || '' %>" maxlength="200" /></label>
+    </div>
+    <label>City / parish<input type="text" name="city" value="<%= l.city || '' %>" maxlength="100" /></label>
+  </fieldset>
+  <fieldset>
+    <legend>Opportunity</legend>
+    <div class="form-row">
+      <label class="grow">Where the lead came from
+        <select name="source"><% config.LEAD_SOURCES.forEach(function (s) { %><option <%= l.source === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
+      </label>
+      <label class="grow">Estimated monthly value (<%= config.CURRENCY %>)<input type="number" name="estimatedValue" min="0" step="1" value="<%= l.estimatedValue || '' %>" /></label>
+    </div>
+    <div class="check-grid">
+      <% config.INTERESTS.forEach(function (i) { %>
+        <label class="check"><input type="checkbox" name="interests" value="<%= i %>" <%= (l.interests || []).includes(i) ? 'checked' : '' %> /> <%= i %></label>
+      <% }) %>
+    </div>
+    <% if (can('records.editAll')) { %>
+      <label>Owner
+        <select name="ownerId">
+          <option value="">Unassigned (anyone can pick it up)</option>
+          <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= l.ownerId === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
+        </select>
+      </label>
+    <% } else { %>
+      <input type="hidden" name="ownerId" value="<%= l.ownerId || currentUser.id %>" />
+    <% } %>
+    <label>Notes<textarea name="notes" rows="3" maxlength="4000" placeholder="What they're looking for, volumes, timing…"><%= l.notes || '' %></textarea></label>
+  </fieldset>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary"><%= editing ? 'Save changes' : 'Add lead' %></button>
+    <a href="<%= editing ? '/leads/' + l.id : '/leads' %>" class="link-quiet">Cancel</a>
+  </div>
+</form>
+<%- include('../partials/bottom') %>

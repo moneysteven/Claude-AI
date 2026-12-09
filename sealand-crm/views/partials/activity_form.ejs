@@ -1,0 +1,32 @@
+<%# Log a conversation. Locals: rel ({customerId|leadId|dealId}), returnTo %>
+<form method="post" action="/activities" class="card log-form">
+  <h2 class="card-title">Log a conversation</h2>
+  <% Object.entries(rel).forEach(function (pair) { %><input type="hidden" name="<%= pair[0] %>" value="<%= pair[1] %>" /><% }) %>
+  <input type="hidden" name="returnTo" value="<%= returnTo %>" />
+  <fieldset class="seg-choice">
+    <legend class="sr-only">Type</legend>
+    <% config.ACTIVITY_TYPES.forEach(function (t, i) { %>
+      <label><input type="radio" name="type" value="<%= t.key %>" <%= i === 0 ? 'checked' : '' %> /><span><%= t.label %></span></label>
+    <% }) %>
+  </fieldset>
+  <label class="sr-only" for="summary-<%= returnTo %>">What was discussed</label>
+  <textarea id="summary-<%= returnTo %>" name="summary" rows="3" required placeholder="What was discussed? e.g. Chef wants 20 lb shrimp every Friday, asked for price on snapper."></textarea>
+  <div class="form-row">
+    <label>When<input type="datetime-local" name="occurredAt" value="<%= time.localDateTimeInput() %>" /></label>
+    <label>Direction
+      <select name="direction">
+        <option value="outbound">We contacted them</option>
+        <option value="inbound">They contacted us</option>
+        <option value="">—</option>
+      </select>
+    </label>
+  </div>
+  <details class="inline-details">
+    <summary>Schedule a follow-up</summary>
+    <div class="form-row">
+      <label>Follow up on<input type="date" name="followUpDate" min="<%= today %>" /></label>
+      <label class="grow">Reminder<input type="text" name="followUpTitle" maxlength="300" placeholder="e.g. Send price list" /></label>
+    </div>
+  </details>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">Save to history</button></div>
+</form>

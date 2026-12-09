@@ -1,0 +1,61 @@
+<%- include('../partials/top') %>
+<div class="page-head">
+  <div>
+    <h1>Sales pipeline</h1>
+    <p class="muted"><%= totals.count %> open deals worth <strong><%= money(totals.value) %></strong> · weighted forecast <%= money(Math.round(totals.weighted)) %></p>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="/deals<%= qs({ owner: owner }) %>">Table view</a>
+    <a class="btn btn-primary" href="/deals/new"><%- icon('plus', 16) %> New deal</a>
+  </div>
+</div>
+
+<form class="filters" method="get" action="/pipeline">
+  <select name="owner" aria-label="Owner" data-autosubmit>
+    <option value="all" <%= owner === 'all' ? 'selected' : '' %>>Everyone's deals</option>
+    <option value="me" <%= owner === 'me' ? 'selected' : '' %>>My deals</option>
+    <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= owner === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
+  </select>
+  <input type="search" name="q" value="<%= q %>" placeholder="Find a deal or customer" aria-label="Search deals" />
+  <button type="submit" class="btn">Apply</button>
+</form>
+
+<div class="board">
+  <% columns.forEach(function (col) { %>
+    <section class="board-col col-<%= col.stage.key %>" aria-label="<%= col.stage.label %>">
+      <header class="board-head">
+        <h2><%= col.stage.label %> <span class="count"><%= col.items.length %></span></h2>
+        <p><%= moneyShort(col.value) %><% if (col.stage.open) { %> <span class="muted">· <%= col.stage.probability %>%</span><% } else { %> <span class="muted">· last 30 days</span><% } %></p>
+      </header>
+      <div class="board-cards">
+        <% col.items.forEach(function (d) { const late = col.stage.open && d.expectedClose && d.expectedClose < today; %>
+          <article class="deal-card">
+            <a href="/deals/<%= d.id %>" class="deal-title"><%= d.title %></a>
+            <div class="deal-contact"><%= contactName(d) %><% if (!d.customerId && d.leadId) { %> <span class="muted">(lead)</span><% } %></div>
+            <div class="deal-meta">
+              <strong><%= money(d.value) %></strong>
+              <span class="avatar small" title="<%= userName(d.ownerId) %>"><%= initials(userName(d.ownerId)) %></span>
+            </div>
+            <% if (col.stage.open && d.expectedClose) { %>
+              <div class="deal-date <%= late ? 'text-critical' : 'muted' %>"><%= late ? '⚠ Was due to close ' : 'Close by ' %><%= fmtDate(d.expectedClose, { short: true }) %></div>
+            <% } else if (!col.stage.open) { %>
+              <div class="deal-date muted"><%= col.stage.key === 'won' ? 'Won' : 'Lost' %> <%= fmtDate(d.closedAt, { short: true }) %><%= d.lostReason ? ' · ' + d.lostReason : '' %></div>
+            <% } %>
+            <% if (canEdit('deal', d)) { %>
+              <form method="post" action="/deals/<%= d.id %>/stage" class="move-form">
+                <input type="hidden" name="returnTo" value="/pipeline<%= qs({ owner: owner, q: q }) %>" />
+                <label class="sr-only" for="stage-<%= d.id %>">Move <%= d.title %> to</label>
+                <select id="stage-<%= d.id %>" name="stage" data-autosubmit>
+                  <% config.DEAL_STAGES.forEach(function (s) { %><option value="<%= s.key %>" <%= s.key === d.stage ? 'selected' : '' %>><%= s.key === d.stage ? s.label : 'Move to: ' + s.label %></option><% }) %>
+                </select>
+                <noscript><button type="submit" class="btn small">Move</button></noscript>
+              </form>
+            <% } %>
+          </article>
+        <% }) %>
+        <% if (!col.items.length) { %><p class="board-empty">—</p><% } %>
+      </div>
+    </section>
+  <% }) %>
+</div>
+<%- include('../partials/bottom') %>
