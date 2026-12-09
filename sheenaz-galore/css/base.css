@@ -251,6 +251,14 @@ html.lenis, html.lenis body { height: auto; }
 /* Scroll lock while a sheet, drawer or menu is open */
 html.is-locked { overflow: hidden; }
 html.is-locked body { overflow: hidden; }
+/* With classic (non-overlay) scrollbars, the strip kept for the scrollbar
+   shows the html background. While a dialog is open it matches the dimmed
+   page, and beside the desktop bag panel it matches the panel. */
+html { transition: background-color 400ms var(--ease-ios); }
+html.dialog-open { background-color: #100d0d; }
+@media (min-width: 1024px) {
+  html.dialog-open:has(#bag[open]) { background-color: #211c1b; }
+}
 
 /* ---- Page transitions -------------------------------------------------- */
 @view-transition { navigation: auto; }

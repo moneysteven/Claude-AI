@@ -7,6 +7,7 @@ import { initLoader, introDone } from "./loader.js";
 import { initCursor, initMagnetic } from "./cursor.js";
 import { initScroll } from "./scroll.js";
 import { initReveals, releaseIntroReveals } from "./reveal.js";
+import { initBag } from "./bag.js";
 
 // Run each part on its own so one failure never takes the others down
 const run = (name, fn) => {
@@ -23,6 +24,7 @@ const run = (name, fn) => {
    enhance(ctx) adds scroll scenes once GSAP/Lenis are ready */
 const pageModules = {
   home: () => import("./home.js"),
+  shop: () => import("./shop.js"),
 };
 const page = document.body.dataset.page || "";
 const pageModule = pageModules[page]
@@ -40,6 +42,7 @@ try {
 
 run("loader", initLoader);
 if (config) run("config", () => bindConfig(config));
+if (config) run("bag", () => initBag(config));
 run("header", initHeader);
 run("menu", initMenu);
 run("transitions", initTransitions);

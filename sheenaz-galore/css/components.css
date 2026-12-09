@@ -722,3 +722,395 @@ html.dialog-open .cursor { display: none; }
 
 .noscript-note { margin-top: var(--s-3); color: var(--mist); }
 .noscript-note a { text-decoration: underline; text-underline-offset: 0.3em; }
+
+/* =====================================================================
+   Sheets, drawers and form controls (quick view, bag, size guide)
+   ===================================================================== */
+
+/* ---- Sheet: native <dialog>, full screen and transparent; the panel
+   slides up from the bottom (phones, tablets) ----------------------------- */
+.sheet {
+  --sheet-bg: #211c1b;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ivory);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.sheet[open] { display: block; }
+.sheet::backdrop { background: transparent; }
+.sheet__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(12 9 9 / 0.66);
+  opacity: 0;
+  transition: opacity 420ms var(--ease-ios);
+}
+.sheet.is-open .sheet__scrim { opacity: 1; }
+.sheet.is-closing .sheet__scrim { transition-duration: 320ms; }
+
+.sheet__panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 40rem;
+  max-height: calc(100% - var(--safe-top) - 1.25rem);
+  margin-inline: auto;
+  background: var(--sheet-bg);
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -24px 60px rgb(0 0 0 / 0.45);
+  transform: translate3d(0, 100%, 0);
+  transition: transform 560ms var(--ease-ios);
+  will-change: transform;
+}
+.sheet.is-open .sheet__panel { transform: none; }
+.sheet.is-closing .sheet__panel { transition-duration: 380ms; transition-timing-function: cubic-bezier(0.32, 0, 0.67, 0); }
+/* While a finger drags it, or inside a view transition: no CSS transitions */
+.sheet.is-dragging .sheet__panel,
+.sheet.is-dragging .sheet__scrim,
+.sheet.is-instant .sheet__panel,
+.sheet.is-instant .sheet__scrim { transition: none; }
+
+.sheet__grab {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 1.75rem;
+  touch-action: none;
+  cursor: grab;
+}
+.sheet__grab:active { cursor: grabbing; }
+.sheet__grab > span { width: 2.5rem; height: 4px; border-radius: 2px; background: rgb(232 224 218 / 0.38); }
+
+/* ---- Chips (sizes, colours, filters) ------------------------------------- */
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip { position: relative; display: inline-flex; }
+.chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.chip__face {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 0.95rem;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  font-family: var(--font-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ivory);
+  isolation: isolate;
+  overflow: hidden;
+  transition: color 300ms var(--ease-ios), border-color 300ms var(--ease-ios), transform 450ms var(--ease-spring);
+}
+.chip__face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ivory);
+  border-radius: inherit;
+  opacity: 0;
+  transform: scale(0.35);
+  transition: transform 480ms var(--ease-spring), opacity 240ms var(--ease-ios);
+}
+.chip:hover .chip__face { border-color: var(--gold-soft); }
+.chip input:checked + .chip__face { color: var(--noir); border-color: var(--ivory); }
+.chip input:checked + .chip__face::before { opacity: 1; transform: none; }
+.chip input:active + .chip__face { transform: scale(0.94); transition-duration: 90ms; }
+.chip input:focus-visible + .chip__face { outline: 2px solid var(--pink); outline-offset: 3px; }
+/* Check chips: a tick slides in when chosen */
+.chip__tick { width: 0; height: 0.875rem; margin-right: -0.4rem; stroke-width: 2; opacity: 0; transition: width 380ms var(--ease-spring), margin 380ms var(--ease-spring), opacity 200ms var(--ease-ios); }
+.chip input:checked + .chip__face .chip__tick { width: 0.875rem; margin-right: 0; opacity: 1; }
+/* A chip that is a button (e.g. remove a filter) */
+button.chip { padding: 0; background: none; border: 0; color: inherit; }
+button.chip .chip__face { border-color: var(--ivory); gap: 0.6rem; text-transform: none; letter-spacing: 0.02em; font-size: 0.875rem; font-weight: 400; }
+button.chip .icon { width: 0.875rem; height: 0.875rem; color: var(--gold); }
+button.chip:hover .chip__face { border-color: var(--gold-soft); color: var(--gold-soft); }
+button.chip:focus-visible { outline: none; }
+button.chip:focus-visible .chip__face { outline: 2px solid var(--pink); outline-offset: 3px; }
+/* Wrong: a short shake when a required choice is missing */
+.is-wrong .chips { animation: chips-nudge 420ms var(--ease-out); }
+@keyframes chips-nudge {
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-3px); }
+  100% { transform: none; }
+}
+
+/* ---- Segmented control (iOS style): the thumb slides to the choice ------- */
+.segmented {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+}
+.segmented__thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  width: var(--seg-w, 0px);
+  background: var(--ivory);
+  border-radius: 2px;
+  opacity: 0;
+  transform: translate3d(var(--seg-x, 0px), 0, 0);
+  pointer-events: none;
+}
+.segmented.has-thumb .segmented__thumb { opacity: 1; }
+.segmented__opt { position: relative; z-index: 1; display: block; }
+.segmented__opt input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segmented__opt > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-height: var(--tap);
+  padding: 0 1rem;
+  border-radius: 2px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ivory);
+  transition: color 300ms var(--ease-ios);
+}
+.segmented__opt input:checked + span { color: var(--noir); }
+.segmented:not(.has-thumb) .segmented__opt input:checked + span { background: var(--ivory); }
+.segmented__opt:hover input:not(:checked) + span { color: var(--gold-soft); }
+.segmented__opt input:focus-visible + span { outline: 2px solid var(--pink); outline-offset: 3px; }
+.segmented__n { font-variant-numeric: lining-nums tabular-nums; opacity: 0.75; letter-spacing: 0.04em; }
+@media (prefers-reduced-motion: no-preference) {
+  .segmented.has-thumb .segmented__thumb {
+    transition: transform 520ms var(--ease-spring), width 520ms var(--ease-spring), opacity 200ms var(--ease-ios);
+  }
+}
+
+/* ---- Select (native, styled) ------------------------------------------------ */
+.select { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+.select select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 2.5rem 0 1rem;
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  color: var(--ivory);
+  font: 400 1rem/1.2 var(--font-text); /* 16px: iOS does not zoom in */
+  cursor: pointer;
+  text-overflow: ellipsis;
+  transition: border-color var(--dur-fast) var(--ease-ios);
+}
+.select select:hover { border-color: var(--gold-soft); }
+.select select option { background: var(--noir); color: var(--ivory); }
+.select .icon { position: absolute; right: 0.85rem; width: 1rem; height: 1rem; color: var(--gold); pointer-events: none; }
+
+/* ---- Bag drawer --------------------------------------------------------------- */
+/* Phones: the sheet fits its content, up to nearly full height */
+.bag__panel { min-height: min(24rem, calc(100% - var(--safe-top) - 1.25rem)); }
+.bag__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: 0 calc(var(--gutter) - 0.75rem) var(--s-1) var(--gutter);
+  border-bottom: 1px solid var(--hairline-faint);
+}
+.bag__title { font-family: var(--font-display); font-size: 1.75rem; font-weight: 400; line-height: 1.2; }
+.bag__n { font-family: var(--font-text); font-size: 0.875rem; color: var(--mist); letter-spacing: 0.04em; vertical-align: 0.35em; }
+.bag__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--gutter); }
+.bag__list { list-style: none; margin: 0; padding: 0; }
+.bag-line {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  gap: var(--s-2);
+  align-items: start;
+  padding-block: var(--s-3);
+  border-bottom: 1px solid var(--hairline-faint);
+}
+.bag-line__img { display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--radius-img); background: var(--graphite); }
+.bag-line__img img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
+.bag-line__body { display: grid; gap: 0.3rem; padding-top: 0.15rem; }
+.bag-line__name { font-family: var(--font-display); font-size: 1.25rem; font-weight: 400; line-height: 1.15; }
+.bag-line__name a { text-decoration: none; transition: color var(--dur-fast) var(--ease-ios); }
+.bag-line__name a:hover { color: var(--rose-nude); }
+.bag-line__opts { font-size: var(--fs-small); color: var(--mist); letter-spacing: 0.04em; }
+.bag-line__price { font-size: 1rem; font-variant-numeric: lining-nums tabular-nums; }
+.bag-line__gone { font-size: var(--fs-small); color: var(--rose-nude); }
+.bag-line.is-gone .bag-line__img img { filter: saturate(0.4) brightness(0.65); }
+.bag-line__remove { margin: -0.5rem -0.75rem 0 0; color: var(--mist); }
+.bag-line__remove .icon { width: 1.125rem; height: 1.125rem; }
+.bag__empty { display: grid; justify-items: start; gap: var(--s-2); padding-block: var(--s-5); }
+.bag__empty-title { font-family: var(--font-display); font-size: 1.75rem; line-height: 1.15; }
+.bag__empty-text { color: var(--mist); max-width: 24rem; }
+.bag__empty .btn { margin-top: var(--s-2); }
+.bag__foot {
+  flex: none;
+  display: grid;
+  gap: 0.75rem;
+  padding: var(--s-3) var(--gutter) calc(var(--s-3) + var(--safe-bottom));
+  border-top: 1px solid var(--hairline-faint);
+}
+.bag__total { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
+.bag__total-label { font-size: var(--fs-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--gold); }
+.bag__total-value { font-family: var(--font-display); font-size: 1.75rem; font-variant-numeric: lining-nums; }
+.bag__currency { margin-top: -0.6rem; text-align: right; font-size: var(--fs-small); color: var(--mist); }
+.bag__note { font-size: var(--fs-small); line-height: 1.55; color: var(--mist); }
+.bag__missing { padding: 0.75rem 0; }
+.btn--block { width: 100%; }
+.bag__clear {
+  justify-self: start;
+  min-height: var(--tap);
+  font-size: var(--fs-label);
+  font-weight: 500;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--mist);
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+  text-decoration-color: var(--hairline);
+}
+.bag__clear:hover { color: var(--gold-soft); }
+
+@media (min-width: 1024px) {
+  /* Desktop: a panel from the right */
+  .bag .sheet__panel {
+    top: 0;
+    left: auto;
+    width: min(30rem, 100%);
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: -24px 0 60px rgb(0 0 0 / 0.45);
+    transform: translate3d(100%, 0, 0);
+  }
+  .bag.is-open .sheet__panel { transform: none; }
+  .bag .sheet__grab { display: none; }
+  .bag__head { min-height: var(--header-h); padding-top: var(--s-2); }
+  .bag__scroll, .bag__foot, .bag__head { padding-inline: var(--s-5) var(--s-5); }
+  .bag__head { padding-right: calc(var(--s-5) - 0.75rem); }
+}
+@media (min-width: 1024px) and (pointer: coarse) {
+  .bag .sheet__panel { touch-action: pan-y; }
+}
+
+/* ---- Size guide ------------------------------------------------------------------ */
+.sizeguide__panel { height: min(46rem, calc(100% - var(--safe-top) - 1.25rem)); }
+.sizeguide__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(var(--gutter) - 0.75rem) var(--s-1) var(--gutter);
+  border-bottom: 1px solid var(--hairline-faint);
+}
+.sizeguide__title { font-family: var(--font-display); font-size: 1.75rem; font-weight: 400; }
+.sizeguide__title em { font-style: italic; }
+.sizeguide__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-3) var(--gutter) calc(var(--s-5) + var(--safe-bottom)); }
+@media (min-width: 1024px) {
+  .sizeguide .sheet__panel {
+    inset: 0;
+    width: min(44rem, calc(100% - 2 * var(--gutter)));
+    height: min(46rem, calc(100% - 4rem));
+    max-height: none;
+    margin: auto;
+    border-radius: 4px;
+    opacity: 0;
+    transform: translate3d(0, 1.5rem, 0) scale(0.98);
+    transition: transform 520ms var(--ease-spring-soft), opacity 300ms var(--ease-ios);
+  }
+  .sizeguide.is-open .sheet__panel { opacity: 1; transform: none; }
+  .sizeguide.is-closing .sheet__panel { transition-duration: 260ms; transition-timing-function: var(--ease-ios); }
+  .sizeguide .sheet__grab { display: none; }
+  .sizeguide__head { padding: var(--s-3) var(--s-3) var(--s-2) var(--s-5); }
+  .sizeguide__scroll { padding-inline: var(--s-5); }
+}
+
+.sg { display: grid; gap: var(--s-3); }
+.sg__units { justify-self: start; }
+.sg__table-wrap { overflow-x: auto; }
+.sg-table { width: 100%; border-collapse: collapse; font-variant-numeric: lining-nums tabular-nums; }
+.sg-table th, .sg-table td { padding: 0.85rem 0.5rem; text-align: left; border-bottom: 1px solid var(--hairline-faint); vertical-align: middle; }
+.sg-table thead th { font-size: var(--fs-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; color: var(--gold); }
+.sg-table tbody th { font-family: var(--font-display); font-size: 1.375rem; font-weight: 400; }
+.sg-table .ph { display: inline-block; max-width: 100%; }
+@media (max-width: 599px) {
+  .sg-table th, .sg-table td { padding-inline: 0.35rem; }
+  .sg-table td { font-size: 0.875rem; }
+}
+.sg-unit { color: var(--mist); font-size: 0.875em; }
+.sg__note { font-size: var(--fs-small); color: var(--mist); line-height: 1.6; }
+.sg__how { margin-top: var(--s-2); font-family: var(--font-display); font-size: 1.5rem; font-weight: 400; }
+.sg__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.sg-step { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--s-3); align-items: center; }
+.sg-step p { color: var(--mist); font-size: var(--fs-small); line-height: 1.6; }
+.sg-step .sg-step__title { margin-bottom: 0.2rem; color: var(--ivory); font-size: 1rem; font-weight: 500; }
+.sg-step__no { margin-right: 0.6rem; font-size: var(--fs-label); letter-spacing: var(--track-label); color: var(--gold); }
+.sg-figure { width: 4.5rem; height: auto; overflow: visible; }
+.sg-figure__form { fill: none; stroke: var(--stone); stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+.sg-figure__tape { fill: none; stroke: var(--gold-soft); stroke-width: 1.25; stroke-dasharray: 3 3; }
+
+/* ---- Reduced motion: dialogs fade, nothing slides -------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .sheet__panel,
+  .bag .sheet__panel,
+  .sizeguide .sheet__panel {
+    transform: none;
+    opacity: 0;
+    transition: opacity 200ms linear;
+  }
+  .sheet.is-open .sheet__panel,
+  .bag.is-open .sheet__panel,
+  .sizeguide.is-open .sheet__panel { opacity: 1; transform: none; }
+  .sheet.is-closing .sheet__panel { transition: opacity 200ms linear; }
+  .sheet__scrim { transition-duration: 200ms; transition-timing-function: linear; }
+  .chip__face, .chip__face::before, .chip__tick { transition-property: opacity, color, border-color; transition-duration: 150ms; }
+  .chip__face::before { transform: none; }
+  .chip input:active + .chip__face { transform: none; }
+  .bag-btn__count.is-bump { animation: none; }
+}

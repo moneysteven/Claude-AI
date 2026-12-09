@@ -83,6 +83,7 @@ const config = {
     piece: "Hi Sheena’z Galore, I’d like to order the {name}{colour}{size}{price}.",
     backInStock: "Hi Sheena’z Galore, please tell me when the {name} is back.",
     bagIntro: "Hi Sheena’z Galore, I’d like to order:",
+    ask: "Hi Sheena’z Galore, I’d like to ask about the {name}.",
   },
 
   /* ---- Moving ribbon on the home page ----------------------------- */

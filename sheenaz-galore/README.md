@@ -22,13 +22,15 @@ Open it in any text editor (Notepad, TextEdit, or Hostinger's File Manager).
 | `WHATSAPP_NUMBER` | Digits only, with the country code and no `+`: Jamaican numbers start `1876` or `1658`. Until this is set, every WhatsApp button points to the Contact page and shows a placeholder notice. |
 | `PHONE`, `EMAIL`, `OPENING_HOURS` | As you want them shown. |
 | `CURRENCY_NOTE` | Shown next to prices. Change `"[Owner to confirm: JMD]"` to `"JMD"` once confirmed. |
-| `CURRENCY_CODE` | `"JMD"` once confirmed. Google only receives product prices after this is set. |
+| `CURRENCY_CODE` | `"JMD"` once confirmed. Google only receives product prices after this is set: then every piece with a price and a known status gets product data (price, and "in stock" or "out of stock"). |
 | `LOGO_SRC` | Leave `""` until the high-resolution logo is uploaded to `assets/logo/`, then e.g. `"assets/logo/sheenaz-galore-logo.png"`. |
 | `SHOW_LOGO_PIECES_ON_HOME` | `false` keeps the three bunny-logo pieces off the whole home page: new arrivals, the Neutrals collection tile and the lookbook teaser. Change to `true` to show them. They always show in the shop and the lookbook. |
 | `PRODUCTS` | One block per piece: name, `status` (`"available"`, `"sold-out"` or `"unknown"`), `price` (a number such as `6000`, or `null`), sizes and colours. |
 | `NEW_ARRIVALS` | The pieces shown first under "New arrivals", newest first (the piece `id`s from `PRODUCTS`). Sold-out pieces follow automatically. |
 | `LOOKBOOK_ORDER` | The order of the films in the lookbook and the home page teaser (piece `id`s). |
 | `MARQUEE` | The short lines in the moving ribbon. Only write things that are true. |
+| `WHATSAPP_MESSAGES` | The messages that open in WhatsApp. `piece` is used by "Order this on WhatsApp": `{name}`, `{colour}`, `{size}` and `{price}` are filled in from the shopper's choice (e.g. "…the Knit romper in Pink, size M, $6,000."). `bagIntro` starts the bag's order message, which then lists every piece and the total. `backInStock` is for sold-out pieces, `ask` for pieces whose status is still unknown. |
+| `image`, `cover`, `video` (in each piece) | The shop card and the quick view use `image`. The quick view plays `video` first, then shows `cover` as a second photo when it is a different shot (a square close-up); a cover the same shape as `image` repeats the video's first frame, so it is skipped. |
 | `REVIEWS` | Real customer reviews only, with their permission. |
 | `SIZE_GUIDE`, `DELIVERY`, `PAYMENT_METHODS`, `RETURNS`, `ABOUT` | Your own words and measurements. |
 
