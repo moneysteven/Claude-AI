@@ -1,0 +1,81 @@
+/* Fills shared page details from site.config.js:
+   - [data-config="KEY"]   text from the config (placeholders stay marked)
+   - [data-wa]             WhatsApp links (falls back to contact.html#whatsapp)
+   - [data-logo]           swaps the wordmark for the logo once LOGO_SRC is set
+   - [data-year]           the current year */
+
+import { $$, isPlaceholder, placeholder, getPath, whatsappUrl } from "./utils.js";
+
+function renderValue(value, type, key) {
+  if (isPlaceholder(value)) {
+    const text = typeof value === "string" && value.trim() ? value : `[Owner to fill in: ${key}]`;
+    return placeholder(text);
+  }
+  const text = String(value);
+  if (type === "tel") {
+    const a = document.createElement("a");
+    a.href = `tel:+${text.replace(/\D/g, "")}`;
+    a.textContent = text;
+    return a;
+  }
+  if (type === "email") {
+    const a = document.createElement("a");
+    a.href = `mailto:${text}`;
+    a.textContent = text;
+    return a;
+  }
+  return document.createTextNode(text);
+}
+
+export function bindConfig(config) {
+  $$("[data-config]").forEach((el) => {
+    const key = el.dataset.config;
+    el.replaceChildren(renderValue(getPath(config, key), el.dataset.configType, key));
+  });
+
+  bindWhatsApp(config);
+
+  $$("[data-year]").forEach((el) => { el.textContent = String(new Date().getFullYear()); });
+
+  if (!isPlaceholder(config.LOGO_SRC)) {
+    $$("[data-logo]").forEach((el) => {
+      const img = new Image();
+      img.className = "wordmark__logo";
+      img.alt = "";
+      img.decoding = "async";
+      img.src = new URL(config.LOGO_SRC, document.baseURI).href;
+      img.onload = () => {
+        const text = el.querySelector(".wordmark__text");
+        if (text) text.replaceWith(img);
+      };
+    });
+  }
+}
+
+/* WhatsApp links. With a valid number: wa.me link that opens in a new tab.
+   Without one: the link keeps pointing at contact.html#whatsapp, and elements
+   marked data-wa-notice show "[Owner to fill in: WhatsApp number]". */
+export function bindWhatsApp(config, root = document) {
+  const wa = config.WHATSAPP_MESSAGES || {};
+  $$("[data-wa]", root).forEach((el) => {
+    const message = el.dataset.waText || wa.general || "";
+    const url = whatsappUrl(config, message);
+    if (url) {
+      el.href = url;
+      el.target = "_blank";
+      el.rel = "noopener";
+      if (!el.querySelector(".visually-hidden")) {
+        const note = document.createElement("span");
+        note.className = "visually-hidden";
+        note.textContent = " (opens WhatsApp)";
+        el.append(note);
+      }
+      el.nextElementSibling?.classList.contains("wa-missing") && el.nextElementSibling.remove();
+    } else if (el.hasAttribute("data-wa-notice") && !el.nextElementSibling?.classList.contains("wa-missing")) {
+      const notice = document.createElement("span");
+      notice.className = "wa-missing";
+      notice.append(placeholder("[Owner to fill in: WhatsApp number]"));
+      el.after(notice);
+    }
+  });
+}

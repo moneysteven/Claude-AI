@@ -1,0 +1,17 @@
+/* =====================================================================
+   Sheena’z Galore: page layouts
+   ===================================================================== */
+
+/* The page headline morphs between pages (cross-document View Transitions) */
+[data-vt-title] { view-transition-name: page-title; }
+
+.intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  margin-top: var(--s-5);
+}
+
+/* ---- 404 ---------------------------------------------------------------- */
+.notfound { min-height: 80svh; display: flex; align-items: center; }

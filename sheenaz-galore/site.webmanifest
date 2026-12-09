@@ -1,0 +1,14 @@
+{
+  "name": "Sheena’z Galore",
+  "short_name": "Sheena’z",
+  "description": "Women’s going-out and casual-chic pieces from Shop #14, Nepaul’s Plaza, Savanna-la-Mar, Jamaica.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#191515",
+  "theme_color": "#191515",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

@@ -1,0 +1,95 @@
+/* Small shared helpers. No dependencies. */
+
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+const mq = (q) => window.matchMedia(q);
+export const prefersReducedMotion = () => mq("(prefers-reduced-motion: reduce)").matches;
+export const hasFinePointer = () => mq("(hover: hover) and (pointer: fine)").matches;
+export const isDesktop = () => mq("(min-width: 1024px)").matches;
+export const saveData = () => Boolean(navigator.connection && navigator.connection.saveData);
+
+/* Shared runtime state (Lenis, GSAP) filled in by scroll.js */
+export const state = { lenis: null, gsap: null, ScrollTrigger: null };
+
+export const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+/* ---- Owner placeholders ----------------------------------------------- */
+// Anything empty, null or written as "[Owner to ...]" counts as not filled in.
+export function isPlaceholder(value) {
+  if (value === null || value === undefined) return true;
+  if (typeof value === "number") return !Number.isFinite(value);
+  const v = String(value).trim();
+  return v === "" || /^\[owner to/i.test(v);
+}
+
+export function placeholder(text) {
+  const span = document.createElement("span");
+  span.className = "ph";
+  span.textContent = text;
+  return span;
+}
+
+// Read "ADDRESS.town" style keys from the config
+export function getPath(obj, key) {
+  return String(key).split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
+}
+
+/* ---- Prices ------------------------------------------------------------- */
+export function formatPrice(config, price) {
+  if (typeof price !== "number" || !Number.isFinite(price)) return null;
+  const symbol = isPlaceholder(config.CURRENCY_SYMBOL) ? "$" : config.CURRENCY_SYMBOL;
+  return symbol + price.toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
+/* ---- WhatsApp ------------------------------------------------------------- */
+export function whatsappNumber(config) {
+  if (!config || isPlaceholder(config.WHATSAPP_NUMBER)) return null;
+  const digits = String(config.WHATSAPP_NUMBER).replace(/\D/g, "");
+  return digits.length >= 8 && digits.length <= 15 ? digits : null;
+}
+
+export function whatsappUrl(config, message) {
+  const n = whatsappNumber(config);
+  if (!n) return null;
+  return `https://wa.me/${n}?text=${encodeURIComponent(message || "")}`;
+}
+
+/* ---- Scroll lock for menus, sheets and drawers ------------------------------ */
+let locks = 0;
+export function lockScroll(on) {
+  locks = Math.max(0, locks + (on ? 1 : -1));
+  const locked = locks > 0;
+  document.documentElement.classList.toggle("is-locked", locked);
+  document.documentElement.classList.toggle("dialog-open", locked);
+  if (state.lenis) locked ? state.lenis.stop() : state.lenis.start();
+}
+
+/* Wait for a CSS transition to end (with a timeout in case it never fires) */
+export function afterTransition(el, timeout = 800) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      el.removeEventListener("transitionend", onEnd);
+      resolve();
+    };
+    const onEnd = (e) => { if (e.target === el) finish(); };
+    el.addEventListener("transitionend", onEnd);
+    setTimeout(finish, timeout);
+  });
+}
+
+export const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+export function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error(`Could not load ${src}`));
+    document.head.append(s);
+  });
+}

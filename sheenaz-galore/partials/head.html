@@ -1,0 +1,31 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#191515">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
+<script>
+/* Before first paint: mark JS on, pick the page-transition fallback, and
+   decide whether this is the first page of the visit (intro loader). */
+(function (d, w) {
+  var h = d.documentElement;
+  h.classList.remove("no-js");
+  h.classList.add("js");
+  if (!("CSSViewTransitionRule" in w)) h.classList.add("vt-fallback");
+  try {
+    var calm = w.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!calm && !w.sessionStorage.getItem("sg-intro")) h.classList.add("intro");
+    w.sessionStorage.setItem("sg-intro", "1");
+  } catch (e) {}
+})(document, window);
+</script>
+<link rel="preload" href="fonts/bodoni-moda-roman.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/pages.css">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<script type="module" src="js/main.js"></script>

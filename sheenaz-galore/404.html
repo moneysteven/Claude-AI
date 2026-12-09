@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en-JM" class="no-js">
+<head>
+<!-- @head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#191515">
+<meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
+<script>
+/* Before first paint: mark JS on, pick the page-transition fallback, and
+   decide whether this is the first page of the visit (intro loader). */
+(function (d, w) {
+  var h = d.documentElement;
+  h.classList.remove("no-js");
+  h.classList.add("js");
+  if (!("CSSViewTransitionRule" in w)) h.classList.add("vt-fallback");
+  try {
+    var calm = w.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!calm && !w.sessionStorage.getItem("sg-intro")) h.classList.add("intro");
+    w.sessionStorage.setItem("sg-intro", "1");
+  } catch (e) {}
+})(document, window);
+</script>
+<link rel="preload" href="/fonts/bodoni-moda-roman.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/pages.css">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<script type="module" src="/js/main.js"></script>
+<!-- /@head -->
+<title>Page not found | Sheena’z Galore</title>
+<meta name="description" content="This page isn’t here. Browse the shop or visit Shop #14, Nepaul’s Plaza, Savanna-la-Mar.">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sheena’z Galore">
+<meta property="og:title" content="Page not found | Sheena’z Galore">
+<meta property="og:description" content="This page isn’t here. Browse the shop or visit Shop #14, Nepaul’s Plaza, Savanna-la-Mar.">
+<meta name="twitter:card" content="summary_large_image">
+<!-- @seo -->
+<!-- none -->
+<!-- /@seo -->
+</head>
+<body data-page="404">
+<!-- @header -->
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="loader" aria-hidden="true">
+  <div class="loader__inner">
+    <span class="wordmark" data-logo><span class="wordmark__text"><span class="wordmark__s">S</span>heena’z Galore</span></span>
+    <span class="loader__line"></span>
+  </div>
+</div>
+<header class="site-header" data-header>
+  <div class="site-header__bar">
+    <div class="site-header__start">
+      <button class="icon-btn menu-btn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="site-menu" data-menu-open>
+        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#menu"></use></svg>
+      </button>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a class="nav-link" href="/shop.html">Shop</a></li>
+          <li><a class="nav-link" href="/lookbook.html">Lookbook</a></li>
+          <li><a class="nav-link" href="/about.html">About</a></li>
+          <li><a class="nav-link" href="/contact.html">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+    <a class="wordmark" href="/" aria-label="Sheena’z Galore, home" data-magnetic data-logo>
+      <span class="wordmark__text" aria-hidden="true"><span class="wordmark__s">S</span>heena’z Galore</span>
+    </a>
+    <div class="site-header__end">
+      <a class="nav-link header-wa" href="/contact.html#whatsapp" data-wa>Order on WhatsApp</a>
+      <button class="bag-btn" type="button" aria-label="Bag, 0 pieces" data-bag-open>
+        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#bag"></use></svg>
+        <span class="bag-btn__label" aria-hidden="true">Bag</span>
+        <span class="bag-btn__count" aria-hidden="true" data-bag-count>0</span>
+      </button>
+    </div>
+  </div>
+</header>
+<dialog class="menu" id="site-menu" aria-label="Menu" data-menu>
+  <div class="menu__inner">
+    <div class="menu__top">
+      <button class="icon-btn" type="button" aria-label="Close menu" data-menu-close>
+        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg>
+      </button>
+      <a class="wordmark" href="/" aria-label="Sheena’z Galore, home"><span class="wordmark__text" aria-hidden="true"><span class="wordmark__s">S</span>heena’z Galore</span></a>
+    </div>
+    <nav class="menu__nav" aria-label="Menu">
+      <ol>
+        <li><a class="menu__link" href="/" style="--i:0"><span class="menu__no">01</span><span class="menu__label">Home</span></a></li>
+        <li><a class="menu__link" href="/shop.html" style="--i:1"><span class="menu__no">02</span><span class="menu__label">Shop</span></a></li>
+        <li><a class="menu__link" href="/lookbook.html" style="--i:2"><span class="menu__no">03</span><span class="menu__label">Lookbook</span></a></li>
+        <li><a class="menu__link" href="/about.html" style="--i:3"><span class="menu__no">04</span><span class="menu__label">About</span></a></li>
+        <li><a class="menu__link" href="/contact.html" style="--i:4"><span class="menu__no">05</span><span class="menu__label">Contact</span></a></li>
+      </ol>
+    </nav>
+    <div class="menu__foot">
+      <a class="btn btn--wa" href="/contact.html#whatsapp" data-wa>
+        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#whatsapp"></use></svg>Order on WhatsApp
+      </a>
+      <p class="menu__address">Nepaul’s Plaza, Shop #14<br>Across from the library, Savanna-la-Mar, Jamaica</p>
+      <a class="text-link" href="https://www.instagram.com/sheenaz.galore/">
+        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#instagram"></use></svg>@sheenaz.galore
+      </a>
+    </div>
+  </div>
+</dialog>
+<!-- /@header -->
+<main id="main" tabindex="-1">
+  <section class="page-intro vignette notfound" aria-labelledby="page-title">
+    <div class="wrap">
+      <p class="label">404</p>
+      <h1 class="h1" id="page-title" data-vt-title>This page has <em>gone</em></h1>
+      <p class="lead">The link may be old, or the page has moved.</p>
+      <div class="intro-actions">
+        <a class="btn btn--solid" href="/shop.html" data-magnetic>Go to the shop</a>
+        <a class="btn btn--ghost" href="/">Home</a>
+      </div>
+    </div>
+  </section>
+</main>
+<!-- @footer -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer__visit">
+      <p class="label">Visit the shop</p>
+      <p class="footer__address">Nepaul’s Plaza, <em>Shop #14</em></p>
+      <p class="footer__where">Across from the library, Savanna-la-Mar, Jamaica</p>
+      <div class="footer__actions">
+        <a class="btn btn--wa" href="/contact.html#whatsapp" data-wa data-magnetic>
+          <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#whatsapp"></use></svg>Order on WhatsApp
+        </a>
+        <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=Nepaul%27s%20Plaza%2C%20Savanna-la-Mar%2C%20Jamaica">
+          Open in Google Maps<svg class="icon" aria-hidden="true"><use href="/img/icons.svg#arrow-up-right"></use></svg>
+        </a>
+      </div>
+    </div>
+    <div class="footer__grid">
+      <div class="footer__col">
+        <h2 class="label">Hours</h2>
+        <p data-config="OPENING_HOURS"><span class="ph">[Owner to fill in: opening hours]</span></p>
+      </div>
+      <div class="footer__col">
+        <h2 class="label">Order</h2>
+        <ul>
+          <li><a href="/contact.html#whatsapp" data-wa><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#whatsapp"></use></svg>WhatsApp</a></li>
+          <li data-config="PHONE" data-config-type="tel"><span class="ph">[Owner to fill in: phone number]</span></li>
+          <li data-config="EMAIL" data-config-type="email"><span class="ph">[Owner to fill in: email address]</span></li>
+        </ul>
+      </div>
+      <div class="footer__col">
+        <h2 class="label">Follow</h2>
+        <ul>
+          <li><a href="https://www.instagram.com/sheenaz.galore/"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#instagram"></use></svg>@sheenaz.galore</a></li>
+        </ul>
+      </div>
+      <nav class="footer__col" aria-label="Footer">
+        <h2 class="label">Explore</h2>
+        <ul>
+          <li><a href="/shop.html">Shop</a></li>
+          <li><a href="/lookbook.html">Lookbook</a></li>
+          <li><a href="/about.html">About</a></li>
+          <li><a href="/contact.html">Contact</a></li>
+          <li><a href="/shop.html#size-guide">Size guide</a></li>
+          <li><a href="/shop.html#faq">FAQ</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="footer__base">
+      <img class="footer__logo" src="/assets/photos/logo-profile-pic-150px.jpg" width="150" height="150" alt="Sheena’z Galore logo" loading="lazy" decoding="async">
+      <p class="footer__privacy">No cookies and no trackers. Your bag is saved on this device only, and orders are sent by WhatsApp.</p>
+      <p class="footer__legal">© <span data-year>2026</span> Sheena’z Galore</p>
+    </div>
+  </div>
+</footer>
+<!-- /@footer -->
+</body>
+</html>

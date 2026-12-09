@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# The sitemap line is added by tools/sync.mjs once SITE_URL is set in site.config.js.

@@ -1,0 +1,160 @@
+/* =====================================================================
+   Sheena’z Galore: design tokens
+   Colours measured from the shop's photos (see README). Derived tokens
+   are marked "derived" and exist only to meet the 4.5:1 text contrast.
+   ===================================================================== */
+
+/* ---- Fonts (self-hosted, Latin subset, variable) -------------------- */
+
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("../fonts/bodoni-moda-roman.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("../fonts/bodoni-moda-italic.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Jost";
+  src: url("../fonts/jost.woff2") format("woff2");
+  font-weight: 300 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Metric-matched fallbacks so the swap to the web fonts barely moves text */
+@font-face {
+  font-family: "Bodoni Fallback";
+  src: local("Times New Roman"), local("TimesNewRomanPSMT"), local("Liberation Serif"), local("Times");
+  size-adjust: 111.35%;
+  ascent-override: 101.03%;
+  descent-override: 35.92%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Bodoni Fallback";
+  font-style: italic;
+  src: local("Times New Roman Italic"), local("TimesNewRomanPS-ItalicMT"), local("Liberation Serif Italic"), local("Times-Italic");
+  size-adjust: 105.81%;
+  ascent-override: 106.33%;
+  descent-override: 37.80%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Jost Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Helvetica");
+  size-adjust: 94.45%;
+  ascent-override: 113.29%;
+  descent-override: 39.70%;
+  line-gap-override: 0%;
+}
+
+:root {
+  /* ---- Colour ------------------------------------------------------- */
+  --noir: #191515;        /* page background, deepest */
+  --graphite: #403933;    /* cards, sections, the "wall" */
+  --stone: #796D65;       /* borders and large type only (3.6:1 on noir) */
+  --ivory: #E8E0DA;       /* primary text on dark, light sections */
+  --rose-nude: #D2B3A6;   /* soft accents, skin-tone washes */
+  --plum: #51282F;        /* deep accent sections */
+  --orchid: #9A5D65;      /* hover/secondary accent (not for small text) */
+  --pink: #D86CA7;        /* logo pink: tags, focus ring, one hover. Max 5% */
+  --magenta: #7C284F;     /* pressed states; focus ring on ivory */
+  --gold: #B5944B;        /* hairlines, icons, small caps labels, active */
+  --gold-soft: #D8BC7A;   /* gold hover (derived) */
+
+  /* derived for contrast: secondary text on noir 7.7:1, graphite 4.8:1, plum 5.3:1 */
+  --mist: #B3A79E;
+  /* derived for contrast: gold-toned text on ivory 4.6:1 */
+  --gold-ink: #7A5F22;
+
+  --hairline: rgb(181 148 75 / 0.55);      /* gold at 55% */
+  --hairline-faint: rgb(181 148 75 / 0.22); /* gold at 22% */
+
+  /* ---- Type --------------------------------------------------------- */
+  --font-display: "Bodoni Moda", "Bodoni Fallback", "Bodoni 72", Didot, Georgia, serif;
+  --font-text: "Jost", "Jost Fallback", "Helvetica Neue", Arial, sans-serif;
+
+  --fs-hero: clamp(3.2rem, 9vw, 9rem);
+  --fs-display: clamp(2.6rem, 6.4vw, 6.25rem);
+  --fs-h2: clamp(2.1rem, 4.6vw, 4.25rem);
+  --fs-h3: clamp(1.5rem, 2.6vw, 2.25rem);
+  --fs-lead: clamp(1.125rem, 1.6vw, 1.375rem);
+  --fs-body: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);   /* 16 -> 18px */
+  --fs-small: 0.875rem;
+  --fs-label: 0.75rem;
+
+  --lh-tight: 0.95;
+  --lh-snug: 1.15;
+  --lh-body: 1.6;
+  --track-label: 0.18em;
+  --track-wordmark: 0.28em;
+
+  /* ---- Space (8px grid) --------------------------------------------- */
+  --s-1: 0.5rem;   /* 8  */
+  --s-2: 1rem;     /* 16 */
+  --s-3: 1.5rem;   /* 24 */
+  --s-4: 2rem;     /* 32 */
+  --s-5: 3rem;     /* 48 */
+  --s-6: 4rem;     /* 64 */
+  --s-7: 6rem;     /* 96 */
+  --s-8: 8rem;     /* 128 */
+  --s-9: 12rem;    /* 192 */
+
+  --gutter: clamp(1.25rem, 4.5vw, 4rem);
+  --section-y: clamp(6rem, 14vw, 12rem);
+  --max-w: 1680px;
+  --header-h: 4rem;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* ---- Shape -------------------------------------------------------- */
+  --radius-img: 2px;
+  --radius-pill: 999px;
+  --tap: 44px;
+
+  /* ---- Motion ------------------------------------------------------- */
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Browsers without linear() get the iOS curve (overridden below) */
+  --ease-spring: var(--ease-ios);
+  --ease-spring-soft: var(--ease-ios);
+
+  --dur-fast: 250ms;
+  --dur-ui: 350ms;
+  --dur-ui-slow: 450ms;
+  --dur-reveal: 900ms;
+  --dur-hero: 1100ms;
+
+  /* ---- Layers ------------------------------------------------------- */
+  --z-grain: 5;
+  --z-header: 50;
+  --z-sticky: 60;
+  --z-overlay: 80;
+  --z-cursor: 100;
+  --z-loader: 110;
+
+  color-scheme: dark;
+}
+
+@media (min-width: 1024px) {
+  :root { --header-h: 4.5rem; }
+}
+
+/* Spring curves generated from a damped spring (damping ratio 0.5 and 0.7) */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(0, 0.0472, 0.1664, 0.3272, 0.5035, 0.6753, 0.8284, 0.9544, 1.0495, 1.1138, 1.15, 1.1628, 1.1575, 1.1395, 1.1141, 1.0855, 1.0572, 1.0316, 1.0103, 0.994, 0.9828, 0.9762, 0.9736, 0.974, 0.9767, 0.9807, 0.9853, 0.99, 0.9942, 0.9978, 1.0006, 1.0026, 1.0038, 1.0043, 1.0043, 1.0039, 1.0033, 1.0025, 1.0018, 1.001, 1);
+    --ease-spring-soft: linear(0, 0.0414, 0.1422, 0.2737, 0.4151, 0.5518, 0.6751, 0.78, 0.8651, 0.9306, 0.9784, 1.0111, 1.0314, 1.0422, 1.0459, 1.0448, 1.0406, 1.0347, 1.0282, 1.0219, 1.0161, 1.011, 1.0069, 1.0037, 1.0014, 0.9998, 0.9987, 0.9981, 0.9979, 0.9979, 1);
+  }
+}
