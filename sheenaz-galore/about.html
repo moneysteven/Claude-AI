@@ -21,6 +21,14 @@
     if (!calm && !w.sessionStorage.getItem("sg-intro")) h.classList.add("intro", "had-intro");
     w.sessionStorage.setItem("sg-intro", "1");
   } catch (e) {}
+  // A page transition the browser cancels (e.g. inside an embedded preview)
+  // is harmless: keep it out of the console
+  function quiet(e) {
+    var t = e.viewTransition;
+    if (t) [t.ready, t.finished, t.updateCallbackDone].forEach(function (p) { p && p.catch(function () {}); });
+  }
+  w.addEventListener("pagereveal", quiet);
+  w.addEventListener("pageswap", quiet);
 })(document, window);
 </script>
 <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>

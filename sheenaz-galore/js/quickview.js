@@ -449,6 +449,7 @@ async function runMorph(update) {
   html.classList.add("vt-local");
   try {
     const vt = document.startViewTransition(update);
+    vt.ready.catch(() => {});
     await vt.finished.catch(() => {});
   } finally {
     html.classList.remove("vt-local");

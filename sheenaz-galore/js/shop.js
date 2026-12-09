@@ -190,6 +190,7 @@ async function runChange(update) {
     html.classList.add("vt-local", "vt-filter");
     try {
       const vt = document.startViewTransition(update);
+      vt.ready.catch(() => {});
       await vt.finished.catch(() => {});
     } finally {
       items.forEach((li) => { li.style.viewTransitionName = ""; });
