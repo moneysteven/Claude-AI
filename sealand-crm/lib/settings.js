@@ -59,6 +59,17 @@ const DEFAULTS = {
   idleMinutes: 60, // sign out after this long without activity
   viewAlertPerHour: 40, // alert the owner when someone opens more client records than this in an hour (0 = off)
   pauseOnAlert: false, // also pause that person's account until the owner unpauses it
+
+  // ---- QuickBooks Online (when connected)
+  qboPushCustomers: true, // customers added or edited in the CRM go to QuickBooks
+  qboOnWon: "estimate", // a deal marked Won becomes: "estimate", "invoice" or "none"
+  qboPushSales: true, // sales recorded in the CRM become QuickBooks invoices
+  qboSendRoles: "everyone", // whose documents go straight to QuickBooks: "everyone", "managers" or "owner" (others wait for approval)
+  qboItemId: "", // QuickBooks product/service for lines that don't name one of yours
+
+  // ---- AI assistant
+  aiEnabled: true,
+  aiDailyLimit: 80, // messages per person per day (0 = no limit)
 };
 
 const LISTS = ["segments", "interests", "leadSources", "dealTypes", "lostReasons"];

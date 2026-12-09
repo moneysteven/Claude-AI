@@ -6,9 +6,10 @@
     <a class="crumb" href="/pipeline">← Pipeline</a>
     <h1><%= d.title %></h1>
     <p class="head-meta"><%- stagePill(d.stage) %> <strong><%= money(d.value) %></strong>
-      <span class="muted">· <%= d.dealType %><% if (rel) { %> · <a href="<%= rel.href %>"><%= rel.name %></a><% } %> · Owner: <%= userName(d.ownerId) %></span></p>
+      <span class="muted">· <%= d.dealType %><% if (rel) { %> · <a href="<%= rel.href %>"><%= rel.name %></a><% } %> · Owner: <%= userName(d.ownerId) %></span> <%- qboChip(d) %></p>
   </div>
   <div class="head-actions">
+    <a class="btn" href="/assistant?deal=<%= d.id %>"><%- icon('sparkle', 16) %> Ask the assistant</a>
     <% if (mayEdit) { %><a class="btn" href="<%= here %>/edit">Edit</a><% } %>
   </div>
 </div>

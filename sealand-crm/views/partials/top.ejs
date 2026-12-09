@@ -26,6 +26,7 @@
         { key: 'activities', href: '/activities', icon: 'chat', label: 'Communication' },
         { key: 'reports', href: '/reports/sales', icon: 'chart', label: 'Reports' },
         { key: 'team', href: '/team', icon: 'team', label: 'Team' },
+        { key: 'assistant', href: '/assistant', icon: 'sparkle', label: 'Help & assistant' },
       ];
       if (can('data.page')) links.push({ key: 'data', href: '/data', icon: 'data', label: 'QuickBooks & data' });
       if (can('settings.manage')) {
@@ -70,6 +71,7 @@
           <a href="/leads/new">Lead</a>
           <a href="/deals/new">Deal</a>
           <a href="/tasks#new">Follow-up</a>
+          <a href="/assistant?photo=1" class="menu-photo"><%- icon('camera', 15) %> From a photo or document</a>
         </div>
       </details>
       <% } %>

@@ -111,6 +111,16 @@ function collection(name, prefix) {
       save();
       return row;
     },
+    // Bookkeeping changes (such as QuickBooks sync status) that shouldn't
+    // count as someone editing the record: updatedAt stays as it was.
+    patch(id, changes) {
+      load();
+      const row = byId.get(id);
+      if (!row) return null;
+      Object.assign(row, changes, { id });
+      save();
+      return row;
+    },
     // Apply changes (an object, or a function of the row returning one) to
     // every matching row, then write once. Returns how many rows changed.
     updateWhere(predicate, changes) {
@@ -171,5 +181,7 @@ module.exports = {
   activities: collection("activities", "ACT"),
   tasks: collection("tasks", "TASK"),
   sales: collection("sales", "SALE"),
+  aiChats: collection("ai_chats", "CHAT"),
+  aiActions: collection("ai_actions", "CARD"),
   meta,
 };

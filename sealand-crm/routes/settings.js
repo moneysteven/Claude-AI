@@ -7,6 +7,8 @@ const auth = require("../lib/auth");
 const db = require("../lib/db");
 const audit = require("../lib/audit");
 const settings = require("../lib/settings");
+const qboClient = require("../lib/qbo/client");
+const ai = require("../lib/ai/claude");
 
 const router = express.Router();
 router.use(auth.requirePermission("settings.manage"), (req, res, next) => {
@@ -33,6 +35,13 @@ const FIELD_LABELS = {
   retentionActiveDays: "Active customer window",
   retentionLapsedDays: "Lapsed customer window",
   targetBasis: "What targets measure",
+  qboPushCustomers: "Send customers to QuickBooks",
+  qboOnWon: "Won deals in QuickBooks",
+  qboPushSales: "Send recorded sales to QuickBooks",
+  qboSendRoles: "Whose documents go straight to QuickBooks",
+  qboItemId: "Default QuickBooks product/service",
+  aiEnabled: "AI assistant",
+  aiDailyLimit: "Assistant messages per person per day",
   ...LIST_LABELS,
 };
 
@@ -48,6 +57,9 @@ function page(res, status, error, values) {
     error,
     listLabels: LIST_LABELS,
     people: people(),
+    qboItems: qboClient.state().items || [],
+    qboConnected: qboClient.connected(),
+    aiReady: ai.configured(),
   });
 }
 
@@ -81,6 +93,13 @@ router.post("/", auth.requireRecentAuth, (req, res) => {
     retentionActiveDays: int(b.retentionActiveDays, 7, 365, current.retentionActiveDays),
     retentionLapsedDays: int(b.retentionLapsedDays, 8, 730, current.retentionLapsedDays),
     targetBasis: b.targetBasis === "sales" ? "sales" : "won",
+    qboPushCustomers: b.qboPushCustomers === "1",
+    qboOnWon: ["estimate", "invoice", "none"].includes(b.qboOnWon) ? b.qboOnWon : current.qboOnWon,
+    qboPushSales: b.qboPushSales === "1",
+    qboSendRoles: ["everyone", "managers", "owner"].includes(b.qboSendRoles) ? b.qboSendRoles : current.qboSendRoles,
+    qboItemId: (qboClient.state().items || []).some((i) => i.id === b.qboItemId) ? b.qboItemId : "",
+    aiEnabled: b.aiEnabled === "1",
+    aiDailyLimit: int(b.aiDailyLimit, 0, 1000, current.aiDailyLimit),
   };
   for (const key of settings.LISTS) next[key] = lines(b[key]);
 

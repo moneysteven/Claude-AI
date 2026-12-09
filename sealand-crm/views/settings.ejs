@@ -61,6 +61,46 @@
     </fieldset>
   </section>
 
+  <section class="card" id="quickbooks">
+    <h2 class="card-title"><%- icon('data', 16) %> QuickBooks Online sync</h2>
+    <p class="fine"><% if (qboConnected) { %>Connected. <% } else { %>These apply once QuickBooks Online is connected on the <a href="/data">QuickBooks &amp; data</a> page. <% } %>QuickBooks stays in charge of accounting: the CRM never emails invoices to customers, and never deletes anything in QuickBooks.</p>
+    <fieldset>
+      <legend>Send to QuickBooks automatically</legend>
+      <label class="choice"><input type="checkbox" name="qboPushCustomers" value="1" <%= s.qboPushCustomers ? 'checked' : '' %> />
+        <span><strong>New and edited customers</strong><span class="muted">So the office can invoice a new customer straight away. Contact details the team updates in the CRM update QuickBooks too.</span></span></label>
+      <label class="choice"><input type="checkbox" name="qboPushSales" value="1" <%= s.qboPushSales ? 'checked' : '' %> />
+        <span><strong>Sales recorded in the CRM, as invoices</strong><span class="muted">Including sales the assistant reads from a photo of an order or delivery slip, with their product lines.</span></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>When a deal is marked Won</legend>
+      <label class="choice"><input type="radio" name="qboOnWon" value="estimate" <%= s.qboOnWon === 'estimate' ? 'checked' : '' %> /><span><strong>Create an estimate</strong> (recommended)<span class="muted">The office turns it into an invoice in QuickBooks with one click when the goods go out.</span></span></label>
+      <label class="choice"><input type="radio" name="qboOnWon" value="invoice" <%= s.qboOnWon === 'invoice' ? 'checked' : '' %> /><span><strong>Create an invoice</strong></span></label>
+      <label class="choice"><input type="radio" name="qboOnWon" value="none" <%= s.qboOnWon === 'none' ? 'checked' : '' %> /><span><strong>Nothing</strong></span></label>
+    </fieldset>
+    <fieldset>
+      <legend>Whose invoices and estimates go straight to QuickBooks</legend>
+      <label class="choice"><input type="radio" name="qboSendRoles" value="everyone" <%= s.qboSendRoles === 'everyone' ? 'checked' : '' %> /><span><strong>Everyone's</strong></span></label>
+      <label class="choice"><input type="radio" name="qboSendRoles" value="managers" <%= s.qboSendRoles === 'managers' ? 'checked' : '' %> /><span><strong>Owners' and sales managers'</strong><span class="muted">Sales reps' documents wait on the QuickBooks &amp; data page for an owner or manager to approve.</span></span></label>
+      <label class="choice"><input type="radio" name="qboSendRoles" value="owner" <%= s.qboSendRoles === 'owner' ? 'checked' : '' %> /><span><strong>Owners' only</strong><span class="muted">Everyone else's wait for approval.</span></span></label>
+    </fieldset>
+    <label>Product or service used for lines that don't name one of yours
+      <select name="qboItemId">
+        <option value="">Choose automatically (an item called “Sales” or “Services”, or the first one)</option>
+        <% qboItems.forEach(function (i) { %><option value="<%= i.id %>" <%= s.qboItemId === i.id ? 'selected' : '' %>><%= i.name %><%= i.type ? ' (' + i.type + ')' : '' %></option><% }) %>
+      </select>
+    </label>
+    <% if (!qboItems.length) { %><p class="fine">Your QuickBooks products and services appear here after the first sync.</p><% } %>
+  </section>
+
+  <section class="card" id="assistant">
+    <h2 class="card-title"><%- icon('chat', 16) %> AI assistant</h2>
+    <% if (!aiReady) { %><p class="fine">The assistant needs an Anthropic API key on the server (ANTHROPIC_API_KEY). Until then it shows as “not set up”.</p><% } %>
+    <label class="choice"><input type="checkbox" name="aiEnabled" value="1" <%= s.aiEnabled ? 'checked' : '' %> />
+      <span><strong>Turn on the assistant for everyone</strong><span class="muted">Answers questions about using the CRM, finds information, and reads photos of paperwork. It only sees what the person asking is allowed to see, and nothing is saved until that person presses Confirm.</span></span></label>
+    <label class="inline-number">Each person can send up to <input type="number" name="aiDailyLimit" min="0" max="1000" value="<%= s.aiDailyLimit %>" /> messages a day (0 = no limit)</label>
+    <p class="fine">The limit keeps the monthly AI bill predictable. A typical message costs a few US cents; one with a photo a little more.</p>
+  </section>
+
   <section class="card list-editor">
     <h2 class="card-title"><%- icon('data', 16) %> Choices in forms</h2>
     <p class="fine">One choice per line. Removing a choice doesn't change records that already use it.</p>

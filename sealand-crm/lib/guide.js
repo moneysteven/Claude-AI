@@ -1,0 +1,154 @@
+// The help guide: how to do things in the CRM, in plain words. Shown on the
+// Help page and given to the AI assistant, so both always say the same thing.
+//
+// Light formatting: **bold**, [link text](/path), lines starting "- " or
+// "1. " for lists, blank lines between paragraphs.
+
+const ARTICLES = [
+  {
+    id: "start",
+    title: "Getting around",
+    body: `The menu on the left has every part of the CRM. On a phone, scroll down to it.
+- **Search** (top of every page) finds customers, leads and deals by name, phone number or email.
+- **New** (top right) adds a customer, lead, deal or follow-up, or scans paperwork from a photo.
+- **Dashboard** shows your follow-ups for today, sales against target, and customers who are due to reorder.
+- **Help & assistant** answers questions about the CRM and can do work for you from a typed request or a photo.`,
+  },
+  {
+    id: "customers",
+    title: "Customers",
+    body: `Add one with **New → Customer**, or from [Customers](/customers). Only the business name is required.
+- The **account rep** is the salesperson who looks after the customer. Sales reps see only their own customers unless the owner allows otherwise.
+- On a customer's page: call or WhatsApp buttons, their **communication history**, open deals, follow-ups and sales.
+- **Retention status** (Active, At risk, Lapsed) is worked out from when they last bought.
+- To record a sale by hand, use the **Sales** card on the customer's page. With QuickBooks Online connected it also becomes a QuickBooks invoice.
+- Sales reps can't delete customers; ask an owner or manager.`,
+  },
+  {
+    id: "leads",
+    title: "Leads (possible customers)",
+    body: `A lead is a business that might buy but hasn't yet. Add one with **New → Lead**.
+- Move it along with its **Status**: New, Contacted, Qualified or Not a fit.
+- When they're ready to buy, open the lead and press **Convert to customer**. Its history comes along, and you can open a deal at the same time.
+- Leads nobody has picked up yet can be taken by any rep with **Assign to me**.`,
+  },
+  {
+    id: "pipeline",
+    title: "Sales pipeline and deals",
+    body: `A deal is a sale you're working on, like "Weekly shrimp supply for Ocean Grill". See them all on the [Sales pipeline](/pipeline).
+- Stages: New opportunity → Qualified → Samples sent → Quote sent → Negotiation → **Won** or **Lost**.
+- Change a deal's stage from its card on the pipeline or on the deal's page.
+- When you mark a deal **Won**, it can become an estimate or invoice in QuickBooks automatically (the owner chooses which in Settings).
+- When you mark one **Lost**, you're asked why, so the reports can show the most common reasons.`,
+  },
+  {
+    id: "followups",
+    title: "Follow-up reminders",
+    body: `Follow-ups are reminders to call, visit or check on someone. See yours under [Follow-ups](/tasks).
+- Add one with **New → Follow-up**, from any customer, lead or deal page, or when you log a conversation.
+- They can repeat every week, every 2 weeks or every month; ticking one done schedules the next.
+- **Snooze** moves one to a later day.
+- If email is set up, you get a morning email with what's due.`,
+  },
+  {
+    id: "history",
+    title: "Logging calls, WhatsApps and visits",
+    body: `Every conversation goes in the **communication history**, so anyone covering for you knows what was said.
+- On a customer, lead or deal page, use **Log a conversation**: choose call, WhatsApp, email, SMS, meeting, site visit or note, and write a short summary.
+- You can add a follow-up date in the same form.
+- [Communication](/activities) shows everything logged across the business.`,
+  },
+  {
+    id: "reports",
+    title: "Reports",
+    body: `- [Sales performance](/reports/sales): each rep's sales against target, won and lost deals, win rate, and where leads come from.
+- [Customer retention](/reports/retention): how many customers are Active, At risk or Lapsed, the retention rate, and the **due to reorder** list: regular buyers who have gone quiet compared with how often they usually order.
+- Sales reps see their own figures; managers and owners see the whole team.`,
+  },
+  {
+    id: "quickbooks",
+    title: "QuickBooks",
+    body: `QuickBooks keeps the accounting: invoicing, payments, expenses, payroll, financial reports and tax. The CRM shares customers and sales with it.
+- With **QuickBooks Online connected** (an owner does this once, on [QuickBooks & data](/data)): new and edited customers, won deals and sales recorded in the CRM go to QuickBooks by themselves, and invoices, sales receipts and unpaid balances come back every 15 minutes.
+- The CRM never emails invoices to customers. The office reviews and sends them from QuickBooks.
+- If the owner chose so, sales reps' invoices wait for an owner or manager to approve them on the QuickBooks & data page.
+- Without QuickBooks Online (or with QuickBooks Desktop), use the file imports and exports on the same page.`,
+  },
+  {
+    id: "assistant",
+    title: "The assistant and scanning paperwork",
+    body: `Open **Help & assistant** in the menu and type what you need, like you'd ask a colleague:
+- "Who should I call today?"
+- "Add a lead: Blue Water Cafe in Negril, contact Marsha, 876-555-0199, wants fish and shrimp"
+- "Log that I called Ocean Grill and they want 20 lb of shrimp next Friday; remind me Thursday"
+- "How do I mark a deal as lost?"
+- It can also draft WhatsApp messages, emails and quotes for you to send.
+
+**Paperwork from a photo:** press **Take a photo** (or **Choose a file** for a photo or PDF already on your phone or computer), then say what to do with it, for example "record this order for Ocean Grill" or "add this business card as a lead". The assistant reads the paper and prepares the entries.
+
+**Nothing is saved until you press Confirm.** Each change appears as a card you can check and correct first. The assistant only sees the records you're allowed to see.`,
+  },
+  {
+    id: "account",
+    title: "Your account, password and two-step sign-in",
+    body: `Open [My account](/account) by clicking your name at the bottom of the menu.
+- Signing in needs your password and a 6-digit code from the authenticator app on your phone.
+- **New phone?** Use "Move to a new phone" on My account while you still have the old one. If you've lost it, sign in with one of your recovery codes, or ask an owner to reset your two-step sign-in.
+- You're signed out after a while without activity, to protect a phone or computer left open.`,
+  },
+  {
+    id: "owner",
+    title: "For owners",
+    body: `- [Team](/team): add people, set roles and targets, pause or deactivate someone, sign them out everywhere, reset their two-step sign-in, or hand their customers to someone else.
+- [Settings](/settings): two-step rules, what sales reps can see, who can download or delete, the unusual-activity alert, QuickBooks sync choices, the assistant, and the choices offered in forms.
+- [Security](/security): sign-ins, failed attempts, downloads, deletions, assistant actions and alerts.
+- [QuickBooks & data](/data): connect QuickBooks Online, approve invoices that are waiting, import and export files.`,
+  },
+];
+
+function escape(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+// Bold and same-site links only, applied after escaping.
+function inline(text) {
+  return escape(text)
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\((\/[^)\s]*)\)/g, (m, label, href) => (href.startsWith("//") ? label : `<a href="${href}">${label}</a>`));
+}
+
+function toHtml(body) {
+  const out = [];
+  let list = null;
+  const close = () => {
+    if (list) out.push(`</${list}>`);
+    list = null;
+  };
+  for (const raw of String(body).split("\n")) {
+    const line = raw.trim();
+    const bullet = /^- (.*)$/.exec(line);
+    const numbered = /^\d+\. (.*)$/.exec(line);
+    if (bullet || numbered) {
+      const kind = bullet ? "ul" : "ol";
+      if (list !== kind) {
+        close();
+        out.push(`<${kind}>`);
+        list = kind;
+      }
+      out.push(`<li>${inline((bullet || numbered)[1])}</li>`);
+    } else if (!line) {
+      close();
+    } else {
+      close();
+      out.push(`<p>${inline(line)}</p>`);
+    }
+  }
+  close();
+  return out.join("\n");
+}
+
+function asText() {
+  return ARTICLES.map((a) => `## ${a.title}\n${a.body}`).join("\n\n");
+}
+
+module.exports = { ARTICLES, toHtml, asText };

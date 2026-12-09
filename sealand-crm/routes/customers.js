@@ -138,7 +138,7 @@ router.post("/:id", load, (req, res) => {
       error: formError,
     });
   }
-  db.customers.update(req.customer.id, fields);
+  models.updateCustomer(req.customer.id, fields, req.user);
   req.flash("success", "Customer details saved.");
   res.redirect(`/customers/${req.customer.id}`);
 });

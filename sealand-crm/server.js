@@ -7,6 +7,8 @@ const auth = require("./lib/auth");
 const view = require("./lib/view");
 const reminders = require("./lib/reminders");
 const config = require("./lib/config");
+const qboSync = require("./lib/qbo/sync");
+const assistant = require("./lib/ai/assistant");
 
 const app = express();
 const production = process.env.NODE_ENV === "production";
@@ -101,8 +103,10 @@ app.use("/tasks", require("./routes/tasks"));
 app.use("/team", require("./routes/team"));
 app.use("/reports", require("./routes/reports"));
 app.use("/data", require("./routes/data"));
+app.use("/quickbooks", require("./routes/quickbooks"));
 app.use("/settings", require("./routes/settings"));
 app.use("/security", require("./routes/security"));
+app.use("/", require("./routes/assistant"));
 
 app.use((req, res) => {
   res.status(404).render("error", { title: "Not found", message: "That page or record doesn't exist (it may have been deleted)." });
@@ -110,13 +114,21 @@ app.use((req, res) => {
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error(err);
   if (res.headersSent) return;
+  // The assistant page talks JSON.
+  if (req.path.startsWith("/assistant/")) {
+    if (err.type === "entity.too.large") return res.status(413).json({ error: "Those attachments are too big together. Send fewer photos at a time." });
+    console.error(err);
+    return res.status(500).json({ error: "The CRM hit an error. Try again." });
+  }
+  console.error(err);
   res.status(500).render("error", { title: "Something went wrong", message: "The CRM hit an error. Try again; if it keeps happening, tell the owner." });
 });
 
 auth.ensureInitialAdmin();
 reminders.start();
+qboSync.start();
+assistant.start();
 
 const PORT = Number(process.env.PORT) || 4000;
 app.listen(PORT, () => {

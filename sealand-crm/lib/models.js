@@ -9,6 +9,7 @@
 const db = require("./db");
 const config = require("./config");
 const time = require("./time");
+const events = require("./events");
 
 // ---------- form helpers ----------
 
@@ -106,7 +107,15 @@ function findCustomerByName(name) {
 }
 
 function createCustomer(fields, user, extra = {}) {
-  return db.customers.insert({ ...fields, source: "manual", createdBy: user ? user.id : "", ...extra });
+  const customer = db.customers.insert({ ...fields, source: "manual", createdBy: user ? user.id : "", ...extra });
+  events.emit("customer.saved", { customer, user, created: true });
+  return customer;
+}
+
+function updateCustomer(id, fields, user) {
+  const customer = db.customers.update(id, fields);
+  if (customer) events.emit("customer.saved", { customer, user, created: false });
+  return customer;
 }
 
 function customerHistory(customerId) {
@@ -182,6 +191,7 @@ function convertLead(lead, user, { dealTitle, dealValue } = {}) {
       leadId: lead.id,
       createdBy: user.id,
     });
+    events.emit("customer.saved", { customer, user, created: true });
   }
 
   const linkToCustomer = (r) => r.leadId === lead.id && !r.customerId;
@@ -257,7 +267,9 @@ function setDealStage(deal, stageKey, user, { lostReason } = {}) {
   changes.closedAt = next.open ? "" : now;
   changes.lostReason = next.key === "lost" ? oneOf(lostReason, config.LOST_REASONS, "") : "";
   logSystem(user, `Stage changed: ${config.stage(deal.stage).label} → ${next.label}`, relationsOf(deal, "deal"));
-  return db.deals.update(deal.id, changes);
+  const updated = db.deals.update(deal.id, changes);
+  if (next.key === "won") events.emit("deal.won", { deal: updated, user });
+  return updated;
 }
 
 function deleteDeal(id) {
@@ -377,24 +389,51 @@ function snoozeTask(task, days) {
 
 // ---------- sales (invoices from QuickBooks, or logged by hand) ----------
 
+// Optional invoice lines (from the assistant reading an order form, say):
+// product, description, quantity and unit price. When lines are given the
+// sale amount is their total.
+function saleLines(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .slice(0, 50)
+    .map((l) => {
+      const quantity = Number(l && l.quantity);
+      const unitPrice = money(l && l.unitPrice);
+      const qty = Number.isFinite(quantity) && quantity > 0 ? Math.round(quantity * 1000) / 1000 : 1;
+      return {
+        product: str(l && l.product, 100),
+        description: str(l && l.description, 300),
+        quantity: qty,
+        unitPrice,
+        amount: Math.round(qty * unitPrice * 100) / 100,
+      };
+    })
+    .filter((l) => (l.product || l.description) && l.amount > 0);
+}
+
 function saleFields(body) {
+  const lines = saleLines(body.lines);
+  const total = Math.round(lines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
   return {
     date: day(body.date) || time.today(),
-    amount: money(body.amount),
+    amount: lines.length ? total : money(body.amount),
     number: str(body.number, 50),
     txnType: "Sale",
     memo: str(body.memo, 500),
+    lines,
   };
 }
 
 function createSale(customer, fields, user, source = "manual") {
-  return db.sales.insert({
+  const sale = db.sales.insert({
     ...fields,
     customerId: customer.id,
     repId: customer.ownerId || "",
     source,
     createdBy: user ? user.id : "",
   });
+  events.emit("sale.created", { sale, user });
+  return sale;
 }
 
 // ---------- team changes ----------
@@ -425,6 +464,7 @@ module.exports = {
   findCustomerByEmail,
   findCustomerByName,
   createCustomer,
+  updateCustomer,
   customerHistory,
   deleteCustomer,
   leadFields,

@@ -1,0 +1,24 @@
+<%- include('partials/top') %>
+<div class="page-head">
+  <div>
+    <a class="crumb" href="/assistant">← Help &amp; assistant</a>
+    <h1>Help guide</h1>
+    <p class="muted">How to do everything in the CRM. Can't find it? <% if (status.configured && status.enabled) { %><a href="/assistant">Ask the assistant</a>.<% } else { %>Ask your manager or the owner.<% } %></p>
+  </div>
+</div>
+<div class="help-layout">
+  <nav class="card help-toc" aria-label="Topics">
+    <ul class="plain-list">
+      <% articles.forEach(function (a) { %><li><a href="#<%= a.id %>"><%= a.title %></a></li><% }) %>
+    </ul>
+  </nav>
+  <div class="help-articles">
+    <% articles.forEach(function (a) { %>
+      <section class="card help-article" id="<%= a.id %>">
+        <h2 class="card-title"><%= a.title %></h2>
+        <%- toHtml(a.body) %>
+      </section>
+    <% }) %>
+  </div>
+</div>
+<%- include('partials/bottom') %>

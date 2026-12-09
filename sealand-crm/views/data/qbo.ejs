@@ -1,0 +1,127 @@
+<%
+  const isOwner = can('settings.manage');
+  const kindLabel = { customer: 'Customer', deal: 'Won deal', sale: 'Sale' };
+  function recordLink(item) {
+    const r = item.record;
+    if (item.kind === 'customer') return { href: '/customers/' + r.id, text: r.name };
+    if (item.kind === 'deal') return { href: '/deals/' + r.id, text: r.title };
+    const c = getCustomer(r.customerId);
+    return { href: '/customers/' + r.customerId + '#sales', text: (c ? c.name : 'Customer') + ' · ' + moneyShort(r.amount) + (r.number ? ' · no. ' + r.number : '') };
+  }
+%>
+<section class="card qbo-card" id="quickbooks-online">
+  <div class="qbo-head">
+    <h2 class="card-title"><%- icon('data', 16) %> QuickBooks Online: automatic sync</h2>
+    <% if (qbo.connected) { %>
+      <span class="pill tone-good"><span aria-hidden="true">✓</span> Connected<%= qbo.sandbox ? ' (test company)' : '' %></span>
+    <% } else if (qbo.needsReconnect) { %>
+      <span class="pill tone-warning"><span aria-hidden="true">!</span> Needs reconnecting</span>
+    <% } else { %>
+      <span class="pill tone-neutral">Not connected</span>
+    <% } %>
+  </div>
+
+  <% if (qbo.connected) { %>
+    <p><strong><%= qbo.companyName || 'Your QuickBooks company' %></strong>
+      <span class="muted small">· connected <%= fmtDate(qbo.connectedAt) %><% if (qbo.connectedBy) { %> by <%= userName(qbo.connectedBy) %><% } %></span></p>
+    <ul class="qbo-flow small">
+      <li><strong>To QuickBooks, automatically:</strong>
+        <%= settings.qboPushCustomers ? 'new and edited customers' : '' %><%= settings.qboPushCustomers && (settings.qboOnWon !== 'none' || settings.qboPushSales) ? ', ' : '' %><%= settings.qboOnWon !== 'none' ? 'won deals (as ' + (settings.qboOnWon === 'invoice' ? 'invoices' : 'estimates') + ')' : '' %><%= settings.qboOnWon !== 'none' && settings.qboPushSales ? ', ' : '' %><%= settings.qboPushSales ? 'sales recorded in the CRM (as invoices)' : '' %><%= !settings.qboPushCustomers && settings.qboOnWon === 'none' && !settings.qboPushSales ? 'nothing (turned off in Settings)' : '' %>.</li>
+      <li><strong>From QuickBooks, every 15 minutes:</strong> customers, invoices, sales receipts and unpaid balances.</li>
+    </ul>
+    <p class="small muted">
+      <% if (qbo.lastPullAt) { %>Last brought in <%= fmtDateTime(qbo.lastPull ? qbo.lastPull.at : qbo.lastPullAt) %><% if (qbo.lastPull) { %>: <%= qbo.lastPull.salesCreated %> new invoice<%= qbo.lastPull.salesCreated === 1 ? '' : 's' %>, <%= qbo.lastPull.customersCreated %> new customer<%= qbo.lastPull.customersCreated === 1 ? '' : 's' %><% } %>.<% } else { %>First sync in progress…<% } %>
+      <% if (qbo.queued.length) { %> <strong><%= qbo.queued.length %></strong> waiting to be sent.<% } %>
+    </p>
+    <% if (qbo.lastError) { %><div class="flash flash-error small" role="alert">Last problem (<%= fmtDateTime(qbo.lastErrorAt) %>): <%= qbo.lastError %></div><% } %>
+    <div class="button-row">
+      <form method="post" action="/quickbooks/sync"><button type="submit" class="btn btn-primary">Sync now</button></form>
+      <% if (isOwner && qbo.unsentCustomers) { %>
+        <form method="post" action="/quickbooks/send-customers" data-confirm="Send the <%= qbo.unsentCustomers %> CRM customers that QuickBooks doesn't have yet? Customers QuickBooks already has under the same name are linked, not duplicated.">
+          <button type="submit" class="btn">Send <%= qbo.unsentCustomers %> existing customer<%= qbo.unsentCustomers === 1 ? '' : 's' %> to QuickBooks</button>
+        </form>
+      <% } %>
+      <% if (isOwner) { %><a class="btn" href="/settings#quickbooks">Sync settings</a><% } %>
+    </div>
+
+    <% if (qbo.approval.length || qbo.failed.length) { %>
+      <div id="qbo-attention">
+      <% if (qbo.approval.length) { %>
+        <h3 class="sub-title">Waiting for your OK (<%= qbo.approval.length %>)</h3>
+        <p class="fine">Settings say documents from these people need an owner's or manager's approval before they go to QuickBooks.</p>
+        <table class="table compact">
+          <thead><tr><th>What</th><th>By</th><th></th></tr></thead>
+          <tbody>
+          <% qbo.approval.slice(0, 30).forEach(function (item) { const l = recordLink(item); %>
+            <tr>
+              <td><span class="muted small"><%= kindLabel[item.kind] %></span><br /><a href="<%= l.href %>"><%= l.text %></a></td>
+              <td class="small"><%= userName(item.record.createdBy || item.record.ownerId) %></td>
+              <td class="actions-cell">
+                <form method="post" action="/quickbooks/<%= item.kind %>/<%= item.record.id %>/approve"><button class="btn small btn-primary" type="submit">Send to QuickBooks</button></form>
+                <form method="post" action="/quickbooks/<%= item.kind %>/<%= item.record.id %>/skip"><button class="link-btn" type="submit">Don't send</button></form>
+              </td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      <% } %>
+      <% if (qbo.failed.length) { %>
+        <h3 class="sub-title">Couldn't be sent (<%= qbo.failed.length %>)</h3>
+        <p class="fine">QuickBooks refused these. The reason is shown; fix the record (or the matching item in QuickBooks), then try again.</p>
+        <table class="table compact">
+          <thead><tr><th>What</th><th>Reason</th><th></th></tr></thead>
+          <tbody>
+          <% qbo.failed.slice(0, 30).forEach(function (item) { const l = recordLink(item); %>
+            <tr>
+              <td><span class="muted small"><%= kindLabel[item.kind] %></span><br /><a href="<%= l.href %>"><%= l.text %></a></td>
+              <td class="small"><%= item.record.qbo.error %></td>
+              <td class="actions-cell">
+                <form method="post" action="/quickbooks/<%= item.kind %>/<%= item.record.id %>/retry"><button class="btn small" type="submit">Try again</button></form>
+                <form method="post" action="/quickbooks/<%= item.kind %>/<%= item.record.id %>/skip"><button class="link-btn" type="submit">Don't send</button></form>
+              </td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      <% } %>
+      </div>
+    <% } %>
+
+    <% if (isOwner) { %>
+      <details class="qbo-more">
+        <summary>Disconnect QuickBooks</summary>
+        <p class="small">Stops all syncing straight away. Customers and sales already in the CRM stay. You can connect again at any time.</p>
+        <form method="post" action="/quickbooks/disconnect" data-confirm="Disconnect QuickBooks? Nothing more will be sent or received until an owner connects it again.">
+          <button type="submit" class="btn btn-quiet-danger">Disconnect</button>
+        </form>
+      </details>
+    <% } %>
+
+  <% } else if (qbo.configured) { %>
+    <% if (qbo.needsReconnect) { %>
+      <div class="flash flash-error small" role="alert"><%= qbo.lastError || 'QuickBooks ended the connection.' %> Changes made since are waiting and will be sent once it's reconnected.</div>
+    <% } %>
+    <p>Connect once and the CRM and QuickBooks stay in step by themselves:</p>
+    <ul class="qbo-flow small">
+      <li><strong>Sales team work goes into QuickBooks:</strong> new customers, won deals (as estimates or invoices) and sales recorded in the CRM, including ones read from a photo by the assistant. Nobody types them again.</li>
+      <li><strong>QuickBooks comes into the CRM:</strong> customers, invoices, sales receipts and unpaid balances, every 15 minutes, so retention and revenue match the books.</li>
+      <li>The CRM never emails invoices to customers; the office reviews and sends them from QuickBooks as usual.</li>
+    </ul>
+    <% if (isOwner) { %>
+      <p><a class="btn btn-primary" href="/quickbooks/connect"><%= qbo.needsReconnect ? 'Reconnect QuickBooks' : 'Connect QuickBooks' %></a></p>
+      <p class="fine">You'll sign in to QuickBooks (Intuit) and choose your company. The CRM never sees your QuickBooks password.</p>
+    <% } else { %>
+      <p class="small muted">An owner can connect it from this page.</p>
+    <% } %>
+
+  <% } else { %>
+    <p>With <strong>QuickBooks Online</strong>, the CRM can send new customers, won deals and recorded sales to QuickBooks by itself, and bring invoices and payments back every 15 minutes, so nobody types anything twice.</p>
+    <% if (isOwner) { %>
+      <p class="small">This needs a one-time setup by whoever runs the server: a free app on <strong>developer.intuit.com</strong>, whose keys go in the server settings (QBO_CLIENT_ID and QBO_CLIENT_SECRET). The README has the steps. Give Intuit this address as the redirect URI:</p>
+      <p><code class="copyable"><%= redirectUri %></code></p>
+    <% } else { %>
+      <p class="small muted">The owner can switch this on. Until then, use the file imports below.</p>
+    <% } %>
+    <p class="fine">Using QuickBooks Desktop? Automatic sync is for QuickBooks Online; the file imports and exports below work with both.</p>
+  <% } %>
+</section>

@@ -7,6 +7,9 @@ const auth = require("./auth");
 const metrics = require("./metrics");
 const { keep } = require("./models");
 const audit = require("./audit");
+const settings = require("./settings");
+const qboClient = require("./qbo/client");
+const aiClaude = require("./ai/claude");
 
 function money(n, { cents = false } = {}) {
   const v = Number(n) || 0;
@@ -81,6 +84,11 @@ const ICONS = {
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
   lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+  sparkle: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/>',
+  send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
   alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
 };
 
@@ -103,6 +111,22 @@ function stagePill(key) {
 function leadPill(key) {
   const tone = { new: "info", contacted: "info", qualified: "good", unqualified: "neutral", converted: "good" }[key] || "neutral";
   return `<span class="pill tone-${tone}">${config.label(config.LEAD_STATUSES, key)}</span>`;
+}
+
+// Where a record stands with QuickBooks, as a small label.
+function qboChip(record) {
+  const q = record && record.qbo;
+  if (!q || !q.status || q.status === "skipped") return "";
+  const map = {
+    synced: ["good", "✓", q.type ? `In QuickBooks${q.docNumber ? ` (${q.type} ${q.docNumber})` : ""}` : "In QuickBooks"],
+    queued: ["info", "↻", "Sending to QuickBooks"],
+    approval: ["warning", "…", "Waiting for approval"],
+    failed: ["critical", "!", "Not sent to QuickBooks"],
+  };
+  const m = map[q.status];
+  if (!m) return "";
+  const title = q.status === "failed" && q.error ? ` title="${String(q.error).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])}"` : "";
+  return `<span class="pill small tone-${m[0]} qbo-status"${title}><span aria-hidden="true">${m[1]}</span> ${m[2]}</span>`;
 }
 
 function locals(req, res, next) {
@@ -147,6 +171,10 @@ function locals(req, res, next) {
     dueBadge: user ? metrics.dueTaskCount(user.id) : 0,
     securityBadge: auth.can(user, "security.view") ? audit.recentAlertCount() : 0,
     setupOnly: Boolean(req.needs2faSetup),
+    qboConnected: qboClient.connected(),
+    qboSettings: settings.get(),
+    assistantOn: aiClaude.configured() && Boolean(settings.get().aiEnabled),
+    qboChip,
   });
   next();
 }

@@ -5,3 +5,6 @@ node_modules/
 # Live CRM data (customer details, password hashes) never goes into git.
 data/*.json
 data/*.tmp
+data/*.jsonl
+# Assistant conversations and photos of paperwork.
+data/assistant/

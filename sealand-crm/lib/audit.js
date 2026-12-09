@@ -37,6 +37,12 @@ const ACTIONS = {
   "data.import": { label: "Imported from QuickBooks", group: "data" },
   "data.import_undone": { label: "Undid an import", group: "data" },
   "record.deleted": { label: "Deleted a record", group: "data", tone: "warning" },
+  "qbo.connected": { label: "Connected QuickBooks", group: "data" },
+  "qbo.disconnected": { label: "Disconnected QuickBooks", group: "data", tone: "warning" },
+  "qbo.approved": { label: "Approved a document for QuickBooks", group: "data" },
+  "qbo.not_sent": { label: "Chose not to send a record to QuickBooks", group: "data" },
+  "qbo.customers_sent": { label: "Sent existing customers to QuickBooks", group: "data" },
+  "ai.action": { label: "Saved a change suggested by the assistant", group: "assistant" },
   "record.viewed": { label: "Opened a client record", group: "views" },
   "alert.bulk_views": { label: "Unusual activity: many client records opened", group: "alerts", tone: "critical" },
 };
@@ -47,6 +53,7 @@ const GROUPS = [
   { key: "team", label: "Team changes" },
   { key: "data", label: "Downloads, imports and deletions" },
   { key: "views", label: "Client records opened" },
+  { key: "assistant", label: "Assistant actions" },
   { key: "alerts", label: "Alerts" },
 ];
 

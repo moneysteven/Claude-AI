@@ -14,6 +14,7 @@
     <% if (!l.ownerId || (can('records.editAll') && l.ownerId !== currentUser.id)) { %>
       <form method="post" action="<%= here %>/claim"><button type="submit" class="btn">Assign to me</button></form>
     <% } %>
+    <a class="btn" href="/assistant?lead=<%= l.id %>"><%- icon('sparkle', 16) %> Ask the assistant</a>
     <% if (mayEdit) { %><a class="btn" href="<%= here %>/edit">Edit</a><% } %>
   </div>
 </div>

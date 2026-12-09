@@ -5,8 +5,11 @@ Customer relationship management for **Sealand Foods International Co. Ltd.**,
 
 The CRM covers the selling side of the business. **QuickBooks stays the
 system for money**: invoicing, expenses and purchases, income, payroll,
-financial reports and tax. The two systems share customer and sales data
-through CSV files, so neither one gets in the other's way.
+financial reports and tax. With QuickBooks Online connected, the two share
+customers and sales automatically: what the sales team records in the CRM
+reaches QuickBooks without anyone retyping it, and invoices and balances
+from QuickBooks show up in the CRM. QuickBooks Desktop users exchange the
+same data through CSV files instead.
 
 | Lives in the CRM | Stays in QuickBooks |
 | --- | --- |
@@ -54,6 +57,16 @@ through CSV files, so neither one gets in the other's way.
   when someone opens an unusual number of client records, and an owner-only
   **Settings** page so the owner can change how the CRM works without a
   developer. See [Security and owner control](#security-and-owner-control).
+- **Automatic QuickBooks Online sync**: new and edited customers, won deals
+  (as estimates or invoices) and sales recorded in the CRM go to QuickBooks on
+  their own, and QuickBooks invoices, sales receipts and unpaid balances come
+  back every 15 minutes. See [Working with QuickBooks](#working-with-quickbooks).
+- **Help & assistant**: a built-in help guide, plus an AI assistant anyone can
+  ask how to do something, or ask to do it for them. Take a photo of an order
+  form, delivery slip or business card, say what to do with it ("record this
+  order for Ocean Grill"), and the assistant fills in the sale, customer or
+  lead. Nothing is saved until the person checks it and presses **Confirm**.
+  See [Help & assistant](#help--assistant).
 
 ## Running it
 
@@ -108,6 +121,13 @@ data folder, and start it again.
 | `TARGET_BASIS` | Starting value: `won` measures targets against won pipeline deals, `sales` against invoiced sales from QuickBooks. Also changed under **Settings**. |
 | `DATA_DIR` | Folder for the data files (default `./data`). |
 | `SMTP_*`, `REMINDER_FROM_EMAIL`, `REMINDER_HOUR` | Optional daily reminder email and security alert emails (see below). |
+| `QBO_CLIENT_ID`, `QBO_CLIENT_SECRET` | Keys of your Intuit developer app, for the automatic QuickBooks Online sync. Leave blank to use CSV files only. |
+| `QBO_ENVIRONMENT` | `production` (default) for your real books, `sandbox` for Intuit's test company. |
+| `QBO_REDIRECT_URI` | Optional. The CRM's address followed by `/quickbooks/callback`; worked out automatically if blank. Must match the redirect URI in the Intuit app exactly. |
+| `QBO_TOKEN_KEY` | Optional long random string that encrypts the stored QuickBooks connection. Defaults to one derived from `SESSION_SECRET`. |
+| `ANTHROPIC_API_KEY` | Turns on the AI assistant. Leave blank to keep only the help guide. |
+| `AI_MODEL` | Optional. The Claude model the assistant uses (default `claude-opus-5-5`). |
+| `AI_FALLBACKS` | Optional. Set to `off` to stop the assistant falling back to another Claude model when the main one is busy. |
 
 ## Roles
 
@@ -200,11 +220,79 @@ verification from their page under **Team**.
 
 ## Working with QuickBooks
 
-Everything is under **QuickBooks & data** in the menu (imports: managers and
-the owner; downloads: the owner, unless Settings allow managers too).
-There is no live connection: you move CSV files, so it works with
-QuickBooks Desktop and QuickBooks Online alike, and the CRM never sees
-bank, payroll or tax data.
+Everything is under **QuickBooks & data** in the menu. QuickBooks stays in
+charge of the money (invoicing, payments, expenses and purchases, payroll,
+financial reports and tax), and the CRM never sees bank, payroll or tax data.
+
+### QuickBooks Online: automatic sync
+
+Once connected, nobody retypes the sales team's work in QuickBooks.
+
+**What goes to QuickBooks, automatically**
+
+- **Customers** added or edited in the CRM, by hand, from a converted lead or
+  through the assistant. A customer QuickBooks already has under the same name
+  is linked, not duplicated, and only the contact details are updated.
+- **Won deals** become an **estimate** (the default), which the office turns
+  into an invoice with one click when the goods go out, or an **invoice**, or
+  nothing, as the owner chooses under **Settings**.
+- **Sales** recorded in the CRM, typed on a customer's page or read by the
+  assistant from a photo of an order or delivery slip, become **invoices** with
+  their product lines. Lines are matched to your QuickBooks products and
+  services by name; anything that doesn't match uses a default item the owner
+  picks.
+- Invoices and estimates are created in QuickBooks only. They are **never
+  emailed to the customer** by the CRM: the office reviews and sends them from
+  QuickBooks as usual.
+- The owner can require approval: under **Settings**, choose whose invoices
+  and estimates go straight to QuickBooks (everyone's, owners' and managers',
+  or the owner's only). The others wait under **Waiting for your OK** until an
+  owner or manager approves or skips them.
+
+**What comes back from QuickBooks, every 15 minutes**
+
+- New customers, filling in only blank details, so nothing the team typed is
+  overwritten.
+- Invoices and sales receipts, with unpaid balances and due dates, so
+  retention, reorder alerts, customer value and sales targets match the books.
+  Invoices deleted or voided in QuickBooks are removed from the CRM.
+- Your product and service list, for matching sale lines.
+
+The first connection brings in the last 12 months. **Sync now** runs it at any
+time. Anything QuickBooks refuses (for example a missing product) is listed
+under **Couldn't be sent** with the reason, and can be tried again or skipped.
+Each record shows a small QuickBooks badge: sent, waiting, waiting for
+approval or not sent.
+
+**Setting it up (once)**
+
+1. Sign in at [developer.intuit.com](https://developer.intuit.com) with the
+   company's Intuit account and create an app with the **Accounting** scope.
+2. Under the app's production keys, add the redirect URI
+   `https://<your CRM address>/quickbooks/callback`. The QuickBooks & data
+   page shows the exact address to copy.
+3. Put the app's Client ID and Client Secret in `.env` as `QBO_CLIENT_ID` and
+   `QBO_CLIENT_SECRET`, and restart the CRM.
+4. The owner opens **QuickBooks & data**, presses **Connect to QuickBooks**,
+   signs in to QuickBooks and picks the company. They are asked for a fresh
+   two-step code first.
+5. Optionally press **Send existing customers to QuickBooks** to link
+   everyone already in the CRM.
+
+To try it on Intuit's test company first, use the development keys with
+`QBO_ENVIRONMENT=sandbox`. Intuit asks production apps to complete a short
+questionnaire before their production keys work.
+
+The connection is stored encrypted and renews itself while the CRM is
+running. If it lapses (for example the CRM was switched off for months, or
+someone disconnected the app inside QuickBooks), the page says **Reconnect**
+and nothing is lost: changes made in the meantime wait and go across after
+reconnecting. The owner can disconnect at any time.
+
+### QuickBooks Desktop, or without a connection: CSV files
+
+The same page keeps the file-based exchange (imports: managers and the owner;
+downloads: the owner, unless Settings allow managers too).
 
 **Bring your customers in (once, then whenever you like)**
 In QuickBooks, export the customer list (*Customers* → *Export*, or the
@@ -235,8 +323,55 @@ layout, so a customer the sales team won doesn't have to be retyped when it's
 time to invoice them. Import it in QuickBooks, then re-import the QuickBooks
 customer list into the CRM to link the two records.
 
-Sales can also be typed in on a customer's page, for cash sales or before an
-import.
+## Help & assistant
+
+**Help & assistant** in the menu has two parts.
+
+**The help guide** (`/help`) explains every part of the CRM in plain words.
+It works without any setup.
+
+**The assistant** answers questions about the CRM and does the typing for
+people. It needs an Anthropic API key in `ANTHROPIC_API_KEY` (create one at
+[console.anthropic.com](https://console.anthropic.com)). People can:
+
+- ask how to do something ("how do I hand a customer to another rep?");
+- ask about their own work ("who should I call today?", "which customers are
+  due to reorder?", "how are my sales this month?");
+- ask it to add or update a customer or lead, log a call or visit, set a
+  follow-up, open or move a deal, convert a lead, or record a sale;
+- **take a photo or upload a scan or PDF** of paperwork (order forms,
+  delivery slips, handwritten notes, business cards, price lists) and say
+  what to do with it. The assistant reads it and prepares the record, with
+  every line of an order.
+
+Every change the assistant prepares appears as a card with the details
+filled in. The person can correct any field, then presses **Confirm and
+save** or **Cancel**. Nothing is saved before that. Confirmed changes follow
+the same rules as typing them in: a sales rep can only see and change their
+own clients, saved sales go to QuickBooks like any other, and each one is
+recorded in the security log under *Assistant actions*. The **Scan
+paperwork** and **Ask the assistant** buttons on customer, lead and deal
+pages open it with that record already in mind, and the **New** menu has
+*From a photo or document*.
+
+The owner controls it under **Settings → AI assistant**: turn it off for
+everyone, and set how many messages each person can send per day (80 by
+default) to keep costs predictable.
+
+**Privacy.** Questions, photos and the client details the assistant looks up
+to answer them are sent to Anthropic to be processed. Under Anthropic's
+commercial terms, API data is not used to train its models by default. Conversations and uploaded photos are kept in
+`DATA_DIR/assistant`, visible only to the person who had the conversation,
+and deleted after 90 days without use; people can delete their own sooner.
+
+**Costs.** Anthropic charges per use, billed to the account that owns the
+API key; reading a photo costs more than a short question. The daily limit
+caps how much each person can use it.
+
+The assistant uses the model in `AI_MODEL` (default `claude-opus-5-5`). When
+that model is busy, Anthropic answers with another Claude model so people
+aren't kept waiting; set `AI_FALLBACKS=off` to wait for the main model
+instead.
 
 ## Reminder emails
 
@@ -259,23 +394,30 @@ Mailgun, SendGrid and so on). The email goes out once a day after
   `DATA_DIR` pointing at it, for example `/var/data`. A small VPS or an office
   PC works as is.
 - **Back up** the data folder regularly. Copying its `.json` and `.jsonl`
-  files is a complete backup. The CSV exports are a handy second copy. Keep
+  files, and the `assistant` folder, is a complete backup. The CSV exports are a handy second copy. Keep
   backups as private as the CRM itself: they contain the client list.
 - Run one copy of the server only: each copy keeps the data in memory, so
-  two would overwrite each other's changes.
+  two would overwrite each other's changes, and both would try to sync with
+  QuickBooks.
+- If you use QuickBooks Online, set `QBO_REDIRECT_URI` to the CRM's public
+  address followed by `/quickbooks/callback` and add the same address to the
+  Intuit app.
 
 ## Project layout
 
 ```
 server.js          app setup, security headers, routes
 lib/               data store, auth, two-step codes, access rules, security log,
-                   settings, metrics, QuickBooks import, charts, reminders
+                   settings, metrics, QuickBooks import, charts, reminders,
+                   help guide
+lib/qbo/           QuickBooks Online connection and automatic sync
+lib/ai/            the assistant: Claude calls, its tools and change cards
 routes/            one file per area (customers, leads, deals, tasks, team,
-                   reports, data, settings, security)
+                   reports, data, quickbooks, assistant, settings, security)
 views/             EJS templates
 public/            stylesheet, small client script, logo
 scripts/           sample-data seeder, emergency two-step reset
-data/              JSON data files (not committed)
+data/              JSON data files and assistant conversations (not committed)
 ```
 
 The data store (`lib/db.js`) is the only code that touches storage. If the

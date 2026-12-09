@@ -8,6 +8,8 @@ const models = require("../lib/models");
 const quickbooks = require("../lib/quickbooks");
 const time = require("../lib/time");
 const audit = require("../lib/audit");
+const qboSync = require("../lib/qbo/sync");
+const settings = require("../lib/settings");
 
 const router = express.Router();
 router.use(auth.requirePermission("data.page"), (req, res, next) => {
@@ -34,6 +36,9 @@ router.get("/", (req, res) => {
     title: "QuickBooks & data",
     users: models.activeUsers(),
     batches: batches(),
+    qbo: qboSync.status(),
+    settings: settings.get(),
+    redirectUri: process.env.QBO_REDIRECT_URI || `${req.protocol}://${req.get("host")}/quickbooks/callback`,
     counts: {
       customers: db.customers.all().length,
       notInQuickBooks: db.customers.all().filter((c) => !c.quickbooksName).length,

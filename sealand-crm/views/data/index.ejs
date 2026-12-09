@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <h1>QuickBooks & data</h1>
-    <p class="muted">QuickBooks stays in charge of invoicing, payments, expenses and purchases, payroll, financial reports and tax. The CRM reads your customer list and invoices from it, so retention and revenue figures match your books without typing anything twice.</p>
+    <p class="muted">QuickBooks stays in charge of invoicing, payments, expenses and purchases, payroll, financial reports and tax. The CRM and QuickBooks share customers and sales, so retention and revenue figures match your books and nobody types anything twice.</p>
   </div>
 </div>
 
@@ -11,6 +11,11 @@
   <div><h2 class="card-title">In this CRM</h2><p class="small">Leads &amp; the sales pipeline · every call, WhatsApp, email and visit · follow-up reminders · who looks after which account · sales targets &amp; performance · spotting customers who've stopped ordering</p></div>
 </div>
 
+<%- include('qbo') %>
+
+<% if (can('data.import') || can('data.export')) { %>
+<h2 class="section-title"><%= qbo.connected ? 'Files (not needed while QuickBooks Online is connected)' : 'Files: import from and export to QuickBooks' %></h2>
+<% } %>
 <% if (can('data.import')) { %>
 <div class="grid-2">
   <section class="card">

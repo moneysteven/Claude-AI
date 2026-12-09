@@ -1,0 +1,103 @@
+<%- include('partials/top') %>
+<div class="page-head">
+  <div>
+    <h1>Help &amp; assistant</h1>
+    <p class="muted">Ask anything about the CRM, or let the assistant do the typing, from your words or a photo of the paperwork. Nothing is saved until you press <strong>Confirm</strong>.</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="/help"><%- icon('help', 16) %> Help guide</a>
+    <% if (status.configured && status.enabled) { %><a class="btn" href="/assistant"><%- icon('plus', 16) %> New conversation</a><% } %>
+  </div>
+</div>
+
+<% if (!status.configured || !status.enabled) { %>
+  <section class="card">
+    <h2 class="card-title"><%- icon('sparkle', 16) %> The assistant isn't available</h2>
+    <% if (!status.configured) { %>
+      <p>It needs an AI service key on the server (ANTHROPIC_API_KEY), which whoever runs the server adds once. <%= can('settings.manage') ? 'The README explains how.' : 'Ask the owner.' %></p>
+    <% } else { %>
+      <p>The owner has turned it off<%= can('settings.manage') ? ' (Settings → AI assistant)' : '' %>.</p>
+    <% } %>
+    <p>Meanwhile, the <a href="/help">help guide</a> explains how to do everything in the CRM.</p>
+  </section>
+<% } else { %>
+<div class="assistant-layout">
+  <section class="card chat-panel" id="assistant"
+    data-chat-id="<%= chatId %>"
+    data-context-kind="<%= context ? context.kind : '' %>"
+    data-context-id="<%= context ? context.id : '' %>"
+    data-want-photo="<%= wantPhoto ? '1' : '' %>"
+    data-first-name="<%= currentUser.name.split(' ')[0] %>">
+
+    <div class="chat-log" id="chat-log" aria-live="polite">
+      <div class="chat-empty" id="chat-empty" <%= chatId ? 'hidden' : '' %>>
+        <p class="chat-hello">Hi <%= currentUser.name.split(' ')[0] %>, what can I help with?</p>
+        <% if (wantPhoto) { %>
+          <p class="chat-tip"><%- icon('camera', 16) %> <span>Press <strong>Take a photo</strong> below (or <strong>Choose a file</strong>), then tell me what to do with it, for example “record this order for Ocean Grill” or “add this business card as a lead”.</span></p>
+        <% } %>
+        <p class="muted small">Try one of these, or type your own:</p>
+        <div class="suggestions">
+          <button type="button" class="suggestion" data-suggest="Who should I call or visit today?">Who should I call today?</button>
+          <button type="button" class="suggestion" data-suggest="Which of my customers are due to reorder?">Which customers are due to reorder?</button>
+          <button type="button" class="suggestion" data-suggest="How are my sales doing this month?">How are my sales this month?</button>
+          <button type="button" class="suggestion" data-suggest="How do I turn a lead into a customer?">How do I turn a lead into a customer?</button>
+          <button type="button" class="suggestion" data-suggest="Record this order for the customer on it." data-photo="1"><%- icon('camera', 14) %> Scan an order and record the sale</button>
+          <button type="button" class="suggestion" data-suggest="Add this business card as a new lead." data-photo="1"><%- icon('camera', 14) %> Add a business card as a lead</button>
+          <button type="button" class="suggestion" data-suggest="Write a friendly WhatsApp message for a customer who hasn't ordered in a while, offering this week's fresh snapper and shrimp.">Draft a WhatsApp message</button>
+        </div>
+      </div>
+    </div>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <% if (context) { %>
+        <p class="chat-context" id="chat-context">About: <a href="/<%= context.kind === 'deal' ? 'deals' : context.kind + 's' %>/<%= context.id %>"><%= context.name %></a>
+          <button type="button" class="link-btn" id="clear-context" aria-label="Don't use this record">×</button></p>
+      <% } %>
+      <div class="attachments" id="attachments" hidden></div>
+      <label class="sr-only" for="chat-input">Message</label>
+      <textarea id="chat-input" rows="2" maxlength="8000" placeholder="Ask a question, or tell me what to add, log or find…"></textarea>
+      <div class="composer-actions">
+        <label class="btn small file-btn <%= wantPhoto ? 'btn-primary' : '' %>"><%- icon('camera', 15) %> Take a photo
+          <input type="file" accept="image/*" capture="environment" id="photo-input" class="sr-only" /></label>
+        <label class="btn small file-btn"><%- icon('file', 15) %> Choose a file
+          <input type="file" accept="image/*,application/pdf" multiple id="file-input" class="sr-only" /></label>
+        <span class="composer-spacer"></span>
+        <span class="muted small" id="usage"><% if (status.limit) { %><%= status.left %> message<%= status.left === 1 ? '' : 's' %> left today<% } %></span>
+        <button type="submit" class="btn btn-primary" id="send-btn"><%- icon('send', 15) %> Send</button>
+      </div>
+      <p class="fine composer-note">The assistant only sees what you're allowed to see. Photos and conversations are kept for 90 days, visible only to you.</p>
+    </form>
+  </section>
+
+  <aside class="assistant-side">
+    <section class="card">
+      <h2 class="card-title">Your conversations</h2>
+      <% if (chats.length) { %>
+        <ul class="chat-list" id="chat-list">
+          <% chats.forEach(function (c) { %>
+            <li class="<%= c.id === chatId ? 'current' : '' %>">
+              <a href="/assistant?chat=<%= c.id %>"><%= c.title %></a>
+              <span class="muted small"><%= relativeDay(time.localDate(c.lastAt)) %></span>
+            </li>
+          <% }) %>
+        </ul>
+      <% } else { %>
+        <p class="muted small" id="chat-list-empty">None yet.</p>
+        <ul class="chat-list" id="chat-list"></ul>
+      <% } %>
+      <% if (chatId) { %>
+        <form method="post" action="/assistant/chats/<%= chatId %>/delete" data-confirm="Delete this conversation and its photos?"><button type="submit" class="link-btn danger">Delete this conversation</button></form>
+      <% } %>
+    </section>
+    <section class="card">
+      <h2 class="card-title"><%- icon('help', 16) %> Help guide</h2>
+      <ul class="plain-list small">
+        <% articles.forEach(function (a) { %><li><a href="/help#<%= a.id %>"><%= a.title %></a></li><% }) %>
+        <li><a href="/help">All topics…</a></li>
+      </ul>
+    </section>
+  </aside>
+</div>
+<script src="/js/assistant.js" defer></script>
+<% } %>
+<%- include('partials/bottom') %>

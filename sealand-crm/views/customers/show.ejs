@@ -8,6 +8,7 @@
       <%- retentionPill(st.status) %>
       <% if (st.overdueReorder && st.status !== 'lapsed') { %><span class="pill tone-warning"><span aria-hidden="true">↻</span> Due to reorder</span><% } %>
       <span class="muted"><%= c.segment %><%= c.city ? ' · ' + c.city : '' %> · Account rep: <%= c.ownerId ? userName(c.ownerId) : 'none' %></span>
+      <%- qboChip(c) %>
     </p>
   </div>
   <div class="head-actions">
@@ -17,6 +18,7 @@
     <% } %>
     <% if (c.email) { %><a class="btn" href="mailto:<%= c.email %>"><%- icon('mail', 16) %> Email</a><% } %>
     <a class="btn" href="/deals/new?customerId=<%= c.id %>"><%- icon('plus', 16) %> Deal</a>
+    <a class="btn" href="/assistant?customer=<%= c.id %>" title="Scan an order, delivery slip or note for this customer, or ask about them"><%- icon('camera', 16) %> Scan paperwork</a>
     <a class="btn" href="<%= here %>/edit">Edit</a>
   </div>
 </div>
@@ -115,7 +117,13 @@
 
     <section class="card" id="sales">
       <h2 class="card-title">Sales</h2>
-      <p class="fine">Invoices imported from QuickBooks appear here automatically. Only log a sale by hand if it isn't going into QuickBooks.</p>
+      <% const unpaid = sales.filter(function (s) { return s.balance > 0; }).reduce(function (t, s) { return t + s.balance; }, 0); %>
+      <% if (unpaid > 0) { %><p class="unpaid-note"><span class="pill tone-warning"><span aria-hidden="true">!</span> Unpaid</span> <strong><%= money(unpaid) %></strong> <span class="muted small">owed on QuickBooks invoices</span></p><% } %>
+      <% if (qboConnected) { %>
+        <p class="fine">Invoices and sales receipts come from QuickBooks automatically.<%= qboSettings.qboPushSales ? ' A sale recorded here also becomes a QuickBooks invoice, so don\'t record one the office has already invoiced.' : '' %></p>
+      <% } else { %>
+        <p class="fine">Invoices imported from QuickBooks appear here automatically. Only log a sale by hand if it isn't going into QuickBooks.</p>
+      <% } %>
       <% if (sales.length) { %>
         <table class="table compact">
           <tbody>
@@ -123,9 +131,9 @@
               <tr>
                 <td><%= fmtDate(s.date, { short: true }) %></td>
                 <td><%= s.number ? '#' + s.number : (s.txnType || 'Sale') %><% if (s.source === 'quickbooks') { %> <span class="muted small">QB</span><% } %></td>
-                <td class="num"><%= money(s.amount) %></td>
+                <td class="num"><%= money(s.amount) %><% if (s.balance > 0) { %><div class="small warning-text">Unpaid <%= moneyShort(s.balance) %></div><% } %><% if (s.source !== 'quickbooks') { %><div><%- qboChip(s) %></div><% } %></td>
                 <td class="nowrap">
-                  <% if (s.source !== 'quickbooks' && (s.createdBy === currentUser.id || can('records.delete'))) { %>
+                  <% if (s.source !== 'quickbooks' && !(s.qbo && s.qbo.id) && (s.createdBy === currentUser.id || can('records.delete'))) { %>
                     <form method="post" action="<%= here %>/sales/<%= s.id %>/delete" data-confirm="Remove this sale?"><button class="link-btn" type="submit">Remove</button></form>
                   <% } %>
                 </td>
@@ -136,7 +144,8 @@
         <% if (sales.length > 12) { %><p class="muted small">Showing the latest 12 of <%= sales.length %>.</p><% } %>
       <% } %>
       <details class="inline-details">
-        <summary><%- icon('plus', 14) %> Log a sale by hand</summary>
+        <summary><%- icon('plus', 14) %> <%= qboConnected && qboSettings.qboPushSales ? 'Record a sale (also invoices it in QuickBooks)' : 'Log a sale by hand' %></summary>
+        <p class="fine">Have the order or delivery slip on paper? <a href="/assistant?customer=<%= c.id %>">Scan it instead</a> and the lines are filled in for you.</p>
         <form method="post" action="<%= here %>/sales" class="stack">
           <div class="form-row">
             <label>Date<input type="date" name="date" value="<%= today %>" max="<%= today %>" required /></label>
