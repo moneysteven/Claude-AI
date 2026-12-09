@@ -1,6 +1,7 @@
-/* Custom cursor and magnetic buttons: mouse/trackpad only, never with
-   reduced motion. Elements with data-cursor="View" (or "Play") turn the
-   cursor into a labelled disc; [data-magnetic] elements pull up to 12px. */
+/* Custom cursor, magnetic buttons and pointer light: mouse/trackpad only,
+   never with reduced motion. Elements with data-cursor="View" (or "Play")
+   turn the cursor into a labelled disc; [data-magnetic] elements pull up to
+   12px; [data-glow] cards are lit where the pointer is (--gx/--gy). */
 
 import { $$, hasFinePointer, prefersReducedMotion, clamp } from "./utils.js";
 
@@ -105,4 +106,33 @@ export function bindMagnetic(el, max = 12) {
     el.style.setProperty("--mx", "0px");
     el.style.setProperty("--my", "0px");
   });
+}
+
+/* A soft light follows the pointer across [data-glow] cards. CSS fades it in
+   on hover (--glow-o, once html has .has-glow); this only places it. */
+export function initGlow() {
+  if (!enabled()) return;
+  document.documentElement.classList.add("has-glow");
+  let card = null;
+  let px = 0;
+  let py = 0;
+  let queued = false;
+  const place = () => {
+    queued = false;
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--gx", `${(px - r.left).toFixed(1)}px`);
+    card.style.setProperty("--gy", `${(py - r.top).toFixed(1)}px`);
+  };
+  window.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    card = e.target instanceof Element ? e.target.closest("[data-glow]") : null;
+    if (!card) return;
+    px = e.clientX;
+    py = e.clientY;
+    if (!queued) {
+      queued = true;
+      requestAnimationFrame(place);
+    }
+  }, { passive: true });
 }

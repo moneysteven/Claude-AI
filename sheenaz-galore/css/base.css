@@ -163,9 +163,14 @@ main:focus { outline: none; }
    Content is only hidden once JS has marked the page (.js), and a CSS
    failsafe shows everything after 2.5s if the scripts never run. */
 @media (prefers-reduced-motion: no-preference) {
-  .js [data-reveal="fade"]:not(.is-in) { opacity: 0; transform: translate3d(0, 2rem, 0); }
+  /* Fades come into focus as they rise: a soft blur clears to sharp.
+     The settled state is filter: none, so nothing is left filtered. */
+  .js [data-reveal="fade"]:not(.is-in) { opacity: 0; transform: translate3d(0, 2rem, 0); filter: blur(10px); }
   .js [data-reveal="fade"] {
-    transition: opacity var(--dur-reveal) var(--ease-out), transform var(--dur-reveal) var(--ease-expo);
+    transition:
+      opacity var(--dur-reveal) var(--ease-out),
+      transform var(--dur-reveal) var(--ease-expo),
+      filter calc(var(--dur-reveal) * 0.8) var(--ease-out);
     transition-delay: calc(var(--i, 0) * 100ms);
   }
 
@@ -200,7 +205,7 @@ main:focus { outline: none; }
     animation: reveal-failsafe 0.01s linear 2.5s forwards;
   }
   .js:not(.is-ready) [data-reveal="lines"]:not(.is-split) { animation: reveal-failsafe-vis 0.01s linear 2.5s forwards; }
-  @keyframes reveal-failsafe { to { opacity: 1; transform: none; clip-path: none; } }
+  @keyframes reveal-failsafe { to { opacity: 1; transform: none; clip-path: none; filter: none; } }
   @keyframes reveal-failsafe-vis { to { visibility: visible; } }
 }
 
@@ -226,10 +231,13 @@ html { transition: background-color 400ms var(--ease-ios); }
 html.dialog-open { background-color: #8f8a85; }
 
 /* ---- Page transitions --------------------------------------------------
-   The old page drifts up and dims; the new one is unveiled from the
-   bottom edge, like a curtain rising. The header stays where it is. */
+   The old page settles back into a rounded card and dims; the new one rises
+   over it like a sheet, its top corners rounded until it has arrived. The
+   header stays where it is. */
 @view-transition { navigation: auto; }
 
+/* Behind the pages while they move: the ink of an iOS card stack */
+::view-transition { background: var(--ink); }
 ::view-transition-group(root) { animation-duration: 1000ms; }
 ::view-transition-old(root) { animation: vt-leave 900ms var(--ease-in-out) both; }
 ::view-transition-new(root) { animation: vt-unveil 1000ms var(--ease-in-out) both; }
@@ -238,15 +246,19 @@ html.dialog-open { background-color: #8f8a85; }
 ::view-transition-old(page-title) { animation: vt-fade-out 300ms var(--ease-ios) both; }
 ::view-transition-new(page-title) { animation: vt-fade-in 600ms var(--ease-ios) 200ms both; }
 
-@keyframes vt-leave { to { opacity: 0.25; transform: translateY(-8vh) scale(0.98); } }
+@keyframes vt-leave {
+  from { clip-path: inset(0 round 0px); }
+  to { opacity: 0.4; transform: translateY(-3vh) scale(0.94); clip-path: inset(0 round var(--r-band-round)); }
+}
 @keyframes vt-unveil {
-  from { clip-path: inset(100% 0 0 0); transform: translateY(6vh); }
-  to { clip-path: inset(0 0 0 0); transform: none; }
+  from { clip-path: inset(100% 0 0 0 round var(--r-band-round) var(--r-band-round) 0 0); transform: translateY(6vh); }
+  to { clip-path: inset(0 0 0 0 round 0px 0px 0 0); transform: none; }
 }
 @keyframes vt-fade-out { to { opacity: 0; } }
 @keyframes vt-fade-in { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition { background: none; }
   .site-header, [data-vt-title] { view-transition-name: none !important; }
   ::view-transition-old(root) { animation: vt-fade-out 200ms linear both; }
   ::view-transition-new(root) { animation: vt-fade-in 200ms linear both; }

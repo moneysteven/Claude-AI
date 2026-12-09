@@ -3,8 +3,8 @@
    - the plum announcement bar slides away with the first scroll (--bar-shift),
    - over a film ([data-header-over]) it is clear with ivory text (.is-over),
    - past the first screen it hides on the way down and returns on the way up.
-   Menu: a full-screen <dialog>; on wide screens a photograph beside the
-   links changes as you point at each one. */
+   Menu: a <dialog> holding a floating card of links; on wide screens a second
+   card beside it holds a photograph that changes as you point at each link. */
 
 import { $, $$, lockScroll, afterTransition, nextFrame, prefersReducedMotion, state } from "./utils.js";
 

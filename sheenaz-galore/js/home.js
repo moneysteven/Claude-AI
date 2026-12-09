@@ -147,6 +147,7 @@ export function enhance() {
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = (t) => 1 - (1 - t) * (1 - t);
 
 /* The header wordmark starts life as the giant wordmark across the foot of
    the campaign and shrinks into its place as the page scrolls (FLIP: it is
@@ -311,23 +312,30 @@ function film() {
   };
 }
 
-/* The monogram pattern drifts against the scroll */
+/* The plum card widens from an inset card to the full screen as it comes
+   up to the middle, and the monogram pattern drifts against the scroll */
 function canvasDrift() {
   const root = $("[data-canvas]");
   const pattern = $("[data-canvas-pattern]", root || document);
   if (!root || !pattern) return null;
+  root.classList.add("is-live");
   let top = 0;
   let h = 1;
+  let inset = 0;
   return {
-    measure() {
+    measure(vw) {
       const r = root.getBoundingClientRect();
       top = r.top + window.scrollY;
       h = root.offsetHeight || 1;
+      inset = isDesktop() ? Math.min(vw * 0.07, 120) : vw * 0.045;
     },
     update(y, vw, vh) {
       const t = (y + vh - top) / (vh + h);
       if (t < -0.1 || t > 1.1) return;
       pattern.style.transform = `translate3d(0, ${(lerp(-60, 60, clamp(t, 0, 1))).toFixed(1)}px, 0)`;
+      // 0 as the card's top enters the screen, 1 as it nears the top
+      const open = easeOut(clamp((y + vh - top) / (vh * 0.9), 0, 1));
+      root.style.setProperty("--cx", `${(inset * (1 - open)).toFixed(1)}px`);
     },
   };
 }

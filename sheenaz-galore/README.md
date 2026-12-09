@@ -70,7 +70,8 @@ the sitemap line in `robots.txt`.
 ```
 index.html  shop.html  lookbook.html  about.html  contact.html  404.html
 site.config.js          every owner setting
-css/                    tokens.css (colours, type, motion), base.css, components.css, pages.css
+css/                    tokens.css (colours, type, corners, shadows, glass, motion),
+                        base.css, components.css, pages.css
 js/                     main.js and small modules; vendor/ holds Lenis (smooth scrolling)
 fonts/                  Libre Caslon Display and Hanken Grotesk (self-hosted, SIL Open Font Licence)
 img/                    icons.svg (line icons, plus the wordmark and SG monogram),
@@ -84,3 +85,22 @@ Free and local throughout: no accounts, no paid fonts or libraries, no
 trackers and no cookies. Lenis is MIT; the fonts are SIL OFL. The wordmark
 and the SG monogram were drawn for the shop from the Prata typeface (SIL OFL,
 licence in `fonts/`).
+
+### How it looks in each browser
+
+Everything works in every current browser. A few finishing touches depend
+on the browser, and where one is missing the site still looks finished:
+
+- **Continuous (squircle) corners**: Chrome and Edge draw the soft
+  Apple-style corners. Safari and Firefox draw ordinary rounded corners of
+  the same size.
+- **Frosted glass** (the header, buttons over film, the blurred page behind
+  the menu): all current browsers. Without it, the header is solid paper.
+- **Collection tiles that grow into place as you scroll**: Chrome, Edge and
+  Safari 26. Elsewhere the tiles are simply there.
+- **The page rising like a sheet between pages**: Chrome, Edge and Safari 18.2
+  or later. Elsewhere pages fade.
+
+With "Reduce motion" turned on in the phone's or computer's settings, the
+site keeps still: no scroll effects, no pointer light, and panels fade
+instead of sliding.

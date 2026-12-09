@@ -1,7 +1,7 @@
 /* Swipe rails: native scroll-snap does the swiping; this adds
    - a small spring bounce when a fling hits either end,
    - drag-to-scroll with a mouse (touch already scrolls natively),
-   - a gold progress hairline under the rail. */
+   - a thin rounded progress bar under the rail. */
 
 import { prefersReducedMotion } from "./utils.js";
 

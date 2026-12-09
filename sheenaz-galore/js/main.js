@@ -4,7 +4,7 @@ import { bindConfig } from "./config-bind.js";
 import { initHeader, initMenu, initToTop } from "./nav.js";
 import { initTransitions } from "./transitions.js";
 import { initLoader, introDone } from "./loader.js";
-import { initCursor, initMagnetic } from "./cursor.js";
+import { initCursor, initMagnetic, initGlow } from "./cursor.js";
 import { initScroll } from "./scroll.js";
 import { initDrift } from "./drift.js";
 import { initReveals, releaseIntroReveals } from "./reveal.js";
@@ -60,6 +60,7 @@ run("menu", initMenu);
 run("to-top", initToTop);
 run("transitions", initTransitions);
 run("cursor", initCursor);
+run("glow", initGlow);
 run("magnetic", () => initMagnetic());
 
 const [mod, trust, faq] = await Promise.all([pageModule, trustModule, faqModule]);

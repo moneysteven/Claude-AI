@@ -36,6 +36,11 @@ export function dragToDismiss({ dialog, panel, scrim, scroller, axis, onDismiss 
 
   const transformFor = (ax, off) => (ax === "y" ? `translate3d(0, ${off}px, 0)` : `translate3d(${off}px, 0, 0)`);
   const sizeOf = (ax) => (ax === "y" ? panel.offsetHeight : panel.offsetWidth) || 1;
+  // The panels float a little off the screen edge: the way out covers that too
+  const gapOf = (ax) => {
+    const r = panel.getBoundingClientRect();
+    return Math.max(0, ax === "y" ? window.innerHeight - r.bottom : window.innerWidth - r.right);
+  };
 
   function start(x, y, target, kind) {
     const ax = axis();
@@ -51,6 +56,7 @@ export function dragToDismiss({ dialog, panel, scrim, scroller, axis, onDismiss 
       mode: null,
       off: 0,
       size: sizeOf(ax),
+      gap: gapOf(ax),
       samples: [],
     };
   }
@@ -109,7 +115,7 @@ export function dragToDismiss({ dialog, panel, scrim, scroller, axis, onDismiss 
       }
       const remaining = Math.max(0, gesture.size - gesture.off);
       const duration = clamp(remaining / Math.max(v, 1.4), 140, 340);
-      const anim = safeAnimate(panel, [{ transform: from }, { transform: transformFor(gesture.ax, gesture.size + 24) }],
+      const anim = safeAnimate(panel, [{ transform: from }, { transform: transformFor(gesture.ax, gesture.size + gesture.gap + 24) }],
         { duration, easing: "cubic-bezier(0.25, 0.8, 0.4, 1)", fill: "forwards" });
       if (scrim) safeAnimate(scrim, [{ opacity: scrimFrom }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
       anim.finished.catch(() => {}).then(() => onDismiss());

@@ -41,6 +41,7 @@
 
 :root {
   /* ---- Colour ------------------------------------------------------- */
+  --paper-0: #FBF8F3;      /* raised surfaces: cards, the segmented pill */
   --paper: #F3EDE5;        /* page background: warm ivory */
   --paper-2: #EAE2D7;      /* image beds, quiet bands */
   --paper-3: #DED4C7;      /* pressed states on paper */
@@ -97,10 +98,33 @@
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
 
-  /* ---- Shape -------------------------------------------------------- */
-  --radius: 0px;
+  /* ---- Shape --------------------------------------------------------
+     Soft, continuous corners. Where the browser can draw a squircle
+     (corner-shape), the radii grow so the curve reads the same size but
+     flows into the straight edge the way Apple's corners do. */
+  --r-xs: 8px;                          /* tags, small thumbnails */
+  --r-sm: 14px;                         /* inputs, bag photos */
+  --r-md: 20px;                         /* product photos, cards */
+  --r-lg: 28px;                         /* panels, bento cards, sheets */
+  --r-band: clamp(24px, 2.6vw, 40px);   /* full-width bands (film, plum, footer) */
+  --corner: round;
   --radius-pill: 999px;
+  --band-gap: clamp(0.5rem, 0.9vw, 0.875rem); /* paper between stacked bands */
+  --sheet-inset: 0.5rem;                /* floating sheets and menus */
   --tap: 44px;
+
+  /* ---- Depth: soft, layered shadows ------------------------------------ */
+  --shadow-sm: 0 1px 2px rgb(21 17 15 / 0.05), 0 6px 16px -6px rgb(21 17 15 / 0.12);
+  --shadow-md: 0 2px 6px rgb(21 17 15 / 0.05), 0 22px 44px -18px rgb(21 17 15 / 0.3);
+  --shadow-lg: 0 10px 30px -10px rgb(21 17 15 / 0.18), 0 40px 100px -30px rgb(21 17 15 / 0.45);
+
+  /* ---- Glass: translucent paper with a strong blur behind it ------------ */
+  --glass: rgb(243 237 229 / 0.72);
+  --glass-strong: rgb(243 237 229 / 0.86);
+  --chip-light: rgb(251 248 243 / 0.94); /* small controls over photos: no blur needed */
+  --chip-dark: rgb(21 17 15 / 0.5);
+  --glass-dark: rgb(21 17 15 / 0.38);
+  --glass-blur: saturate(180%) blur(20px);
 
   /* ---- Motion ------------------------------------------------------- */
   --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
@@ -121,6 +145,25 @@
   --z-overlay: 80;
   --z-cursor: 100;
   --z-loader: 110;
+}
+
+/* Continuous (squircle) corners: about 1.7x the radius gives the same
+   visual size as a round corner. Clip paths cannot take a corner shape,
+   so the round values (--r-*-round) stay for those. */
+:root {
+  --r-md-round: 20px;
+  --r-lg-round: 28px;
+  --r-band-round: clamp(24px, 2.6vw, 40px);
+}
+@supports (corner-shape: squircle) {
+  :root {
+    --r-xs: 13px;
+    --r-sm: 24px;
+    --r-md: 34px;
+    --r-lg: 48px;
+    --r-band: clamp(40px, 4.4vw, 68px);
+    --corner: squircle;
+  }
 }
 
 /* Spring curves generated from a damped spring (damping ratio 0.5 and 0.7) */
