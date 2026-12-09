@@ -77,15 +77,12 @@ function sorted(items) {
 }
 
 /* ---- Rendering --------------------------------------------------------------------- */
-const cardSizes = "(min-width: 1024px) 30vw, (min-width: 768px) 31vw, 46vw";
+const cardSizes = "(min-width: 768px) 32vw, 50vw";
 
 function renderGrid() {
-  grid.innerHTML = list.map((p, i) => {
-    const square = p.image && Number(p.image.width) === Number(p.image.height);
-    return `<li class="shop-grid__item" data-item="${esc(p.id)}">` +
-      cardHTML(config, p, { sizes: cardSizes, ratio: square ? "1 / 1" : "2 / 3", i: i % 3, quickView: true, eager: i < 2 }) +
-    `</li>`;
-  }).join("");
+  grid.innerHTML = list.map((p, i) => `<li class="shop-grid__item" data-item="${esc(p.id)}">` +
+    cardHTML(config, p, { sizes: cardSizes, ratio: "3 / 4", i: i % 3, quickView: true, eager: i < 2 }) +
+  `</li>`).join("");
   bindWhatsApp(config, grid);
 
   // Hover preview: a short muted clip on devices with a mouse

@@ -6,6 +6,7 @@ import { initTransitions } from "./transitions.js";
 import { initLoader, introDone } from "./loader.js";
 import { initCursor, initMagnetic } from "./cursor.js";
 import { initScroll } from "./scroll.js";
+import { initDrift } from "./drift.js";
 import { initReveals, releaseIntroReveals } from "./reveal.js";
 import { initBag } from "./bag.js";
 import { landOnHash } from "./utils.js";
@@ -22,7 +23,7 @@ const run = (name, fn) => {
 
 /* Page-specific code. Each module may export:
    render(ctx)  builds the page's sections from site.config.js
-   enhance(ctx) adds scroll scenes once GSAP/Lenis are ready */
+   enhance(ctx) adds scroll-linked motion once smooth scrolling is ready */
 const pageModules = {
   home: () => import("./home.js"),
   shop: () => import("./shop.js"),
@@ -76,4 +77,5 @@ ctx.scroll = await initScroll().catch((err) => {
   return {};
 });
 if (mod?.enhance) run(`${page}:enhance`, () => mod.enhance(ctx));
+if (page !== "home") run("drift", initDrift);
 if (location.hash) run("hash", landOnHash);

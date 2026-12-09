@@ -46,10 +46,6 @@ const config = {
     url: "https://www.instagram.com/sheenaz.galore/",
   },
 
-  // Your logo. Leave empty ("") until the high-resolution file is uploaded
-  // to assets/logo/. Then write its path, e.g. "assets/logo/sheenaz-galore-logo.png"
-  LOGO_SRC: "",
-
   /* ---- Money ------------------------------------------------------ */
 
   CURRENCY_SYMBOL: "$",
@@ -87,9 +83,10 @@ const config = {
     ask: "Hi Sheena’z Galore, I’d like to ask about the {name}.",
   },
 
-  /* ---- Moving ribbon on the home page ----------------------------- */
-  // Only write things that are true.
-  MARQUEE: ["New this week", "Limited pieces", "Sizes S M L", "Order on WhatsApp"],
+  /* ---- The plum bar across the top of every page ------------------ */
+  // Short lines, only things that are true. On phones only the first and
+  // the last are shown.
+  ANNOUNCEMENT: ["Pieces sold one at a time", "Sizes S, M and L", "Order on WhatsApp"],
 
   /* ---- About page ------------------------------------------------- */
 

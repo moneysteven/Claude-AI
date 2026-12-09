@@ -49,11 +49,11 @@ function reelHTML(config, p, i) {
       `<span class="reel__held" aria-hidden="true"><svg class="icon"><use href="img/icons.svg#pause"></use></svg>Paused</span>` +
     `</div>` +
     `<div class="reel__ui">` +
-      `<p class="reel__no">No.&nbsp;${p.no}</p>` +
+      `<p class="reel__no micro">Film ${String(i + 1).padStart(2, "0")}</p>` +
       `<h2 class="reel__name">${esc(p.name)}</h2>` +
       (p.lookbookLine ? `<p class="reel__line">${esc(p.lookbookLine)}</p>` : "") +
       `<p class="reel__status">${statusHTML(config, p)}</p>` +
-      `<a class="btn btn--ghost reel__view" href="${pieceUrl(p.id)}" data-piece="${esc(p.id)}">View piece<span class="visually-hidden">: ${esc(p.name)}</span></a>` +
+      `<a class="btn btn--light reel__view" href="${pieceUrl(p.id)}" data-piece="${esc(p.id)}">View piece<span class="visually-hidden">: ${esc(p.name)}</span></a>` +
     `</div>` +
   `</li>`;
 }

@@ -63,7 +63,7 @@ function markCurrent(html, self) {
   if (!self) return html;
   const href = self.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return html.replace(new RegExp(`<a ([^>]*?)href="${href}"([^>]*)>`, "g"), (tag, before, after) => {
-    if (/class="wordmark"/.test(tag) || /aria-current=/.test(tag)) return tag;
+    if (/class="(wordmark|logo)"/.test(tag) || /aria-current=/.test(tag)) return tag;
     return `<a ${before}href="${self}" aria-current="page"${after}>`;
   });
 }

@@ -1,38 +1,57 @@
-/* Home page: renders new arrivals, collections and the lookbook teaser
-   from site.config.js, then adds video, swipe rails and scroll scenes. */
+/* Home page.
+   render(): builds New in and the collections from site.config.js, then
+   starts the films and the rails.
+   enhance(): one scroll loop (requestAnimationFrame) drives every
+   scroll-linked effect on the page:
+   - the wordmark across the foot of the campaign shrinks into the header,
+   - the campaign films drift and the words lift away,
+   - the statement lights up word by word as it is read,
+   - large photographs drift at their own speed ([data-parallax]),
+   - "On film": a portrait frame opens into a full-height film,
+   - the monogram pattern on the plum canvas drifts.
+   Nothing here runs with reduced motion: the page is then fully static. */
 
-import { $, $$, state, isDesktop } from "./utils.js";
+import { $, $$, clamp, prefersReducedMotion, isDesktop } from "./utils.js";
 import {
-  products, showOnHome, isSoldOut, isAvailable, cardHTML, pictureHTML, frameHTML,
-  collectionUrl, editorialName, esc,
+  products, showOnHome, isSoldOut, cardHTML, pictureHTML, frameHTML, collectionUrl, esc,
 } from "./products.js";
 import { autoplay, addToggle } from "./video.js";
 import { initRail } from "./rail.js";
-import { initMarquee } from "./marquee.js";
 import { bindWhatsApp } from "./config-bind.js";
 import { initMagnetic } from "./cursor.js";
+import { parallaxEffect } from "./drift.js";
 
-/* ---- 1. Build the sections (runs before scroll libraries load) ---------- */
-export function render({ config }) {
-  if (!config) return;
-  const all = products(config);
-  const onHome = all.filter(showOnHome(config));
+const html = document.documentElement;
+const motion = () => html.classList.contains("motion") && !prefersReducedMotion();
 
-  renderNewArrivals(config, onHome);
-  renderCollections(config, all);
-  renderTeaser(config, onHome);
-  initMarquee($("[data-marquee]"), config.MARQUEE);
-
-  bindWhatsApp(config, document.querySelector("main"));
+/* ---- 1. Build the sections ------------------------------------------------ */
+export function render({ config, introDone }) {
+  if (config) {
+    const all = products(config);
+    const onHome = all.filter(showOnHome(config));
+    renderNewArrivals(config, onHome);
+    renderCollections(config, all);
+    bindWhatsApp(config, document.querySelector("main"));
+  }
   initMagnetic(document.querySelector("main"));
 
-  // Videos (the hero waits for the page to finish loading; cards load lazily)
-  // and swipe rails do not depend on the scroll libraries: start them now.
-  $$("video[data-src]").forEach((v) => {
+  // Films: the campaign waits for the page to finish loading; the rest load
+  // as they come near the screen
+  $$("main video[data-src]").forEach((v) => {
     autoplay(v);
     addToggle(v, v.dataset.name);
   });
   $$("[data-rail]").forEach(initRail);
+
+  // The campaign opens once the curtain of the intro has lifted
+  const hero = $("[data-hero]");
+  if (hero) {
+    const live = () => requestAnimationFrame(() => {
+      hero.classList.add("is-live");
+      html.classList.remove("hero-wait");
+    });
+    (introDone || Promise.resolve()).then(live);
+  }
 }
 
 function renderNewArrivals(config, list) {
@@ -40,13 +59,15 @@ function renderNewArrivals(config, list) {
   if (!host) return;
   const order = Array.isArray(config.NEW_ARRIVALS) ? config.NEW_ARRIVALS : [];
   const newest = order.map((id) => list.find((p) => p.id === id)).filter(Boolean).filter((p) => !isSoldOut(p));
-  const sold = list.filter((p) => isSoldOut(p) && !newest.includes(p));
-  const pieces = [...newest, ...sold];
-  host.innerHTML = pieces.map((p, i) => `<li class="arrivals__item">${cardHTML(config, p, {
+  const rest = list.filter((p) => !newest.includes(p));
+  // New pieces first, then the others still for sale, then sold out
+  rest.sort((a, b) => Number(isSoldOut(a)) - Number(isSoldOut(b)) || a.order - b.order);
+  const pieces = [...newest, ...rest];
+  host.innerHTML = pieces.map((p, i) => `<li class="newin__item">${cardHTML(config, p, {
     isNew: newest.includes(p),
-    i: i % 3,
-    ratio: p.image.width === p.image.height ? "1 / 1" : "2 / 3",
-    sizes: "(min-width: 1024px) 30vw, (min-width: 768px) 44vw, 72vw",
+    i: i % 4,
+    ratio: "3 / 4",
+    sizes: "(min-width: 1024px) 26vw, 72vw",
   })}</li>`).join("");
   host.closest("section")?.classList.toggle("is-empty", pieces.length === 0);
 }
@@ -61,119 +82,252 @@ function renderCollections(config, all) {
   }).filter((c) => c.shown > 0); // never show a collection with nothing in it
 
   host.innerHTML = visible.map((c, i) => {
-    const ratio = c.image.width === c.image.height ? "1 / 1" : "3 / 4";
-    const media = pictureHTML(c.image, { alt: c.alt || c.name, sizes: "(min-width: 1024px) 45vw, 100vw" });
-    return `<li class="collection collection--${i + 1}">` +
-      `<a class="collection__link" href="${collectionUrl(c.id)}" data-cursor="View">` +
-        frameHTML(media, { ratio, i: 0, parallax: 0.1, className: "collection__frame" }) +
-        `<span class="collection__caption">` +
-          `<span class="collection__no" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span> ` +
-          `<span class="collection__name">${editorialName(c.name)}</span> ` +
-          `<span class="collection__count"><span class="visually-hidden">, </span>${c.count} ${c.count === 1 ? "piece" : "pieces"}</span>` +
+    const media = pictureHTML(c.image, { alt: c.alt || c.name, sizes: "(min-width: 768px) 50vw, 100vw" });
+    return `<li class="tile">` +
+      `<a class="tile__link" href="${collectionUrl(c.id)}" data-cursor="Discover">` +
+        frameHTML(media, { ratio: "4 / 5", i, parallax: 0.08, className: "tile__frame" }) +
+        `<span class="tile__shade" aria-hidden="true"></span>` +
+        `<span class="tile__text">` +
+          `<span class="micro tile__count">${c.count} ${c.count === 1 ? "piece" : "pieces"}</span>` +
+          `<span class="tile__title">${esc(c.name)}</span>` +
+          `<span class="text-link tile__cta" aria-hidden="true"><span>Discover</span></span>` +
         `</span>` +
       `</a></li>`;
   }).join("");
   host.dataset.count = String(visible.length);
 }
 
-function renderTeaser(config, list) {
-  const root = $("[data-lb-teaser]");
-  if (!root) return;
-  // Stills from the films, in lookbook order (pieces with a video only)
-  const order = Array.isArray(config.LOOKBOOK_ORDER) ? config.LOOKBOOK_ORDER : list.map((p) => p.id);
-  const frames = order.map((id) => list.find((p) => p.id === id)).filter((p) => p && p.video);
-  if (!frames.length) {
-    root.hidden = true;
-    return;
-  }
-  root.style.setProperty("--frames", frames.length);
-
-  $("[data-lb-stage]", root).innerHTML = frames.map((p, i) =>
-    `<figure class="lbt__frame" style="--i:${i}">` +
-      pictureHTML(p.image, { alt: p.alt || p.name, sizes: "(min-width: 1024px) 34vw, 70vw" }) +
-      `<figcaption class="lbt__caption"><span class="lbt__caption-line">${esc(p.lookbookLine || p.name)}</span> <span class="lbt__caption-name">${esc(p.name)}</span></figcaption>` +
-    `</figure>`).join("");
-
-  $("[data-lb-lines]", root).innerHTML = frames.map((p, i) =>
-    `<li class="lbt__line" style="--i:${i}"><span>${esc(p.lookbookLine || p.name)}</span></li>`).join("");
-
-  const total = $("[data-lb-total]", root);
-  if (total) total.textContent = String(frames.length).padStart(2, "0");
-}
-
-/* ---- 2. Motion (after GSAP/Lenis are ready) ------------------------------ */
+/* ---- 2. Scroll-linked motion ------------------------------------------------ */
 export function enhance() {
-  const { gsap, ScrollTrigger } = state;
-  if (!gsap || !ScrollTrigger) return; // reduced motion, or the libraries failed
+  if (!motion()) return;
 
-  const mm = gsap.matchMedia();
+  const effects = [
+    heroLogo(),
+    heroDrift(),
+    statement(),
+    parallaxEffect(),
+    film(),
+    canvasDrift(),
+  ].filter(Boolean);
+  if (!effects.length) return;
 
-  // Hero: the media drifts slower than the page and grows a little;
-  // the words lift away faster.
-  mm.add("(min-width: 1024px)", () => {
-    gsap.to("[data-hero-panel]", { yPercent: 8, scale: 1.04, ease: "none", scrollTrigger: { trigger: "[data-hero]", start: "top top", end: "bottom top", scrub: true } });
-    gsap.to("[data-hero-frame-line]", { yPercent: 14, ease: "none", scrollTrigger: { trigger: "[data-hero]", start: "top top", end: "bottom top", scrub: true } });
-    gsap.to("[data-hero-copy]", { yPercent: -10, opacity: 0.35, ease: "none", scrollTrigger: { trigger: "[data-hero]", start: "top top", end: "bottom top", scrub: true } });
-  });
-  mm.add("(max-width: 1023px)", () => {
-    gsap.to("[data-hero-panel] .frame__plx", { yPercent: 10, scale: 1.08, ease: "none", scrollTrigger: { trigger: "[data-hero]", start: "top top", end: "bottom top", scrub: true } });
-    gsap.to("[data-hero-copy]", { yPercent: -12, opacity: 0, ease: "none", scrollTrigger: { trigger: "[data-hero]", start: "35% top", end: "bottom top", scrub: true } });
-  });
+  let vw = window.innerWidth;
+  let vh = window.innerHeight;
+  let queued = false;
 
-  // Large images drift at their own speed (data-parallax = 0.06 to 0.12)
-  $$("[data-parallax]").forEach((el) => {
-    const amount = Math.min(0.12, Math.max(0.06, parseFloat(el.dataset.parallax) || 0.1));
-    gsap.fromTo(el,
-      { yPercent: -amount * 45, scale: 1 + amount },
-      { yPercent: amount * 45, scale: 1 + amount, ease: "none", scrollTrigger: { trigger: el.closest(".frame") || el, start: "top bottom", end: "bottom top", scrub: true } });
-  });
+  const frame = () => {
+    queued = false;
+    const y = window.scrollY;
+    effects.forEach((fx) => fx.update?.(y, vw, vh));
+  };
+  const queue = () => {
+    if (!queued) {
+      queued = true;
+      requestAnimationFrame(frame);
+    }
+  };
+  const measure = () => {
+    vw = window.innerWidth;
+    vh = window.innerHeight;
+    effects.forEach((fx) => fx.measure?.(vw, vh));
+    frame();
+  };
 
-  initTeaserScene(gsap, ScrollTrigger);
-
-  // Line breaks change once fonts arrive: measure again
-  document.fonts?.ready.then(() => ScrollTrigger.refresh());
+  window.addEventListener("scroll", queue, { passive: true });
+  let resizeTimer;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(measure, 120);
+  }, { passive: true });
+  // Line breaks and sizes settle once the web fonts and images are in
+  document.fonts?.ready.then(measure);
+  window.addEventListener("load", measure, { once: true });
+  measure();
 }
 
-/* Lookbook teaser: the section is pinned (CSS sticky) while the stills
-   cross-fade and the italic line changes, all scrubbed by the scroll. */
-function initTeaserScene(gsap, ScrollTrigger) {
-  const root = $("[data-lb-teaser]");
-  if (!root) return;
-  const frames = $$(".lbt__frame", root);
-  const lines = $$(".lbt__line", root);
-  const current = $("[data-lb-current]", root);
-  const bar = $("[data-lb-bar]", root);
-  if (frames.length < 2) return;
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-  root.classList.add("is-scene");
-  const n = frames.length;
-  gsap.set(frames.slice(1), { autoAlpha: 0, scale: 1.06 });
-  gsap.set(lines.slice(1), { yPercent: 110, autoAlpha: 0 });
+/* The header wordmark starts life as the giant wordmark across the foot of
+   the campaign and shrinks into its place as the page scrolls (FLIP: it is
+   measured at its real size, then scaled up and moved down). The static
+   .hero__giant is the stand-in before this takes over, and stays for
+   reduced motion. */
+function heroLogo() {
+  const hero = $("[data-hero]");
+  const logo = $("[data-header-logo]");
+  const giant = $(".hero__giant svg", hero || document);
+  const header = $("[data-header]");
+  const bar = $("[data-announce]");
+  if (!hero || !logo || !giant || !header) return null;
 
-  const tl = gsap.timeline({
-    defaults: { ease: "none" },
-    scrollTrigger: {
-      trigger: root,
-      start: "top top",
-      end: "bottom bottom",
-      scrub: 0.6,
-      onUpdate(self) {
-        // Change k happens around timeline time k - 0.5 (one unit per frame)
-        const idx = Math.min(n - 1, Math.round(self.progress * tl.duration()));
-        if (current) current.textContent = String(idx + 1).padStart(2, "0");
-        if (bar) bar.style.setProperty("--p", self.progress.toFixed(4));
-      },
+  let base = null; // measurements at rest
+  let active = true;
+
+  const measure = () => {
+    const y = window.scrollY;
+    const prev = logo.style.transform;
+    logo.style.transform = "none";
+    const r = logo.getBoundingClientRect();
+    logo.style.transform = prev;
+    // The giant stand-in is hidden once this runs, but keeps its box
+    const g = giant.getBoundingClientRect();
+    const barH = bar ? bar.offsetHeight : 0;
+    const shift = Math.min(y, barH);
+    const baseTop0 = r.top + shift;              // logo top with the bar showing
+    const giantTop = g.top + y;                  // in page coordinates
+    const scale = g.width / r.width;
+    const dx = (g.left + g.width / 2) - (r.left + r.width / 2);
+    const end = Math.max(1, giantTop - (baseTop0 - barH)); // scroll where they meet
+    base = { baseTop0, giantTop, scale, dx, end, barH };
+  };
+
+  const update = (y) => {
+    if (!base) return;
+    const { baseTop0, giantTop, scale, dx, end, barH } = base;
+    const p = clamp(y / end, 0, 1);
+    if (p >= 1) {
+      if (active) {
+        logo.style.transform = "";
+        logo.classList.remove("is-giant");
+        active = false;
+      }
+      return;
+    }
+    const restTop = baseTop0 - Math.min(y, barH);
+    const top = lerp(giantTop - y, restTop, p);
+    const s = Math.pow(scale, 1 - p); // even, geometric shrink
+    logo.style.transform = `translate3d(${(dx * (1 - p)).toFixed(2)}px, ${(top - restTop).toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
+    if (!active) {
+      logo.classList.add("is-giant");
+      active = true;
+    }
+  };
+
+  // Take over in one frame: measure, place, then swap the stand-in out
+  measure();
+  update(window.scrollY);
+  logo.classList.add("is-giant");
+  if (!hero.classList.contains("is-live")) html.classList.add("hero-wait");
+  html.classList.add("logo-live");
+
+  return { measure, update };
+}
+
+/* Campaign films drift down and grow a touch; the words lift and fade */
+function heroDrift() {
+  const hero = $("[data-hero]");
+  if (!hero) return null;
+  const plx = $$("[data-hero-plx]", hero);
+  const content = $(".hero__content", hero);
+  const shade = $(".hero__shade", hero);
+  let h = 1;
+  return {
+    measure() { h = hero.offsetHeight || 1; },
+    update(y) {
+      if (y > h * 1.2) return;
+      const p = clamp(y / h, 0, 1);
+      plx.forEach((el) => { el.style.transform = `translate3d(0, ${(p * h * 0.28).toFixed(1)}px, 0) scale(${(1 + p * 0.06).toFixed(4)})`; });
+      if (content) {
+        content.style.transform = `translate3d(0, ${(-p * h * 0.12).toFixed(1)}px, 0)`;
+        content.style.opacity = String(clamp(1 - p * 3, 0, 1));
+      }
+      if (shade) shade.style.opacity = String(1 + p * 0.6);
     },
-  });
-  // Each change takes the middle 30% of its stretch of scroll, so most
-  // stopping points show one still and one line, settled.
-  for (let i = 1; i < n; i++) {
-    const at = i - 1;
-    tl.to(frames[i - 1], { autoAlpha: 0, scale: 0.98, duration: 0.3 }, at + 0.35)
-      .to(frames[i], { autoAlpha: 1, scale: 1, duration: 0.3 }, at + 0.35)
-      .to(lines[i - 1], { yPercent: -110, autoAlpha: 0, duration: 0.15 }, at + 0.35)
-      .to(lines[i], { yPercent: 0, autoAlpha: 1, duration: 0.15 }, at + 0.5);
-  }
-  tl.to({}, { duration: 0.35 }); // hold on the last frame
-  ScrollTrigger.refresh();
+  };
+}
+
+/* The statement lights up word by word as it crosses the screen */
+function statement() {
+  const el = $("[data-statement]");
+  if (!el) return null;
+  const words = el.textContent.trim().split(/\s+/);
+  el.innerHTML = words.map((w) => `<span class="word">${esc(w)}</span>`).join(" ");
+  el.classList.add("is-split");
+  const spans = $$(".word", el);
+  let top = 0;
+  let height = 1;
+  let last = -1;
+  return {
+    measure() {
+      const r = el.getBoundingClientRect();
+      top = r.top + window.scrollY;
+      height = r.height;
+      last = -1;
+    },
+    update(y, vw, vh) {
+      const p = clamp((y + vh * 0.88 - top) / (height + vh * 0.42), 0, 1);
+      const lit = p * spans.length;
+      if (Math.abs(lit - last) < 0.01) return;
+      last = lit;
+      spans.forEach((s, i) => s.style.setProperty("--lit", clamp(lit - i, 0, 1).toFixed(3)));
+    },
+  };
+}
+
+/* "On film": the section is tall and its content sticks to the screen.
+   A small portrait frame opens into a full-height film while the two halves
+   of the title are pushed apart; then the note and the link arrive. */
+function film() {
+  const root = $("[data-film]");
+  const frame = $("[data-film-frame]", root || document);
+  if (!root || !frame) return null;
+  root.classList.add("is-live");
+  let top = 0;
+  let span = 1;
+  let w1 = 1;
+  let h1 = 1;
+  let w0 = 1;
+  let h0 = 1;
+  let ended = false;
+  return {
+    measure(vw, vh) {
+      const r = root.getBoundingClientRect();
+      top = r.top + window.scrollY;
+      span = Math.max(1, root.offsetHeight - vh);
+      w1 = frame.offsetWidth;
+      h1 = frame.offsetHeight;
+      h0 = Math.min(h1 * 0.56, 560);
+      w0 = h0 * 9 / 16;
+      if (!isDesktop()) {
+        w0 = Math.min(vw * 0.62, w0);
+        h0 = w0 * 16 / 9;
+      }
+    },
+    update(y, vw, vh) {
+      const raw = (y - top) / span;
+      if (raw < -1.2 || raw > 1.2) return;
+      const p = clamp(raw, 0, 1);
+      const e = easeInOut(clamp(p / 0.62, 0, 1));
+      root.style.setProperty("--w", `${lerp(w0, w1, e).toFixed(1)}px`);
+      root.style.setProperty("--h", `${lerp(h0, h1, e).toFixed(1)}px`);
+      root.style.setProperty("--e", e.toFixed(4));
+      const end = p > 0.7;
+      if (end !== ended) {
+        ended = end;
+        root.classList.toggle("is-end", end);
+      }
+    },
+  };
+}
+
+/* The monogram pattern drifts against the scroll */
+function canvasDrift() {
+  const root = $("[data-canvas]");
+  const pattern = $("[data-canvas-pattern]", root || document);
+  if (!root || !pattern) return null;
+  let top = 0;
+  let h = 1;
+  return {
+    measure() {
+      const r = root.getBoundingClientRect();
+      top = r.top + window.scrollY;
+      h = root.offsetHeight || 1;
+    },
+    update(y, vw, vh) {
+      const t = (y + vh - top) / (vh + h);
+      if (t < -0.1 || t > 1.1) return;
+      pattern.style.transform = `translate3d(0, ${(lerp(-60, 60, clamp(t, 0, 1))).toFixed(1)}px, 0)`;
+    },
+  };
 }

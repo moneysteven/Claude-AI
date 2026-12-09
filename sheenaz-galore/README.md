@@ -23,19 +23,18 @@ Open it in any text editor (Notepad, TextEdit, or Hostinger's File Manager).
 | `PHONE`, `EMAIL`, `OPENING_HOURS` | As you want them shown. |
 | `CURRENCY_NOTE` | Shown next to prices. Change `"[Owner to confirm: JMD]"` to `"JMD"` once confirmed. |
 | `CURRENCY_CODE` | `"JMD"` once confirmed. Google only receives product prices after this is set: then every piece with a price and a known status gets product data (price, and "in stock" or "out of stock"). |
-| `LOGO_SRC` | Leave `""` until the high-resolution logo is uploaded to `assets/logo/`, then e.g. `"assets/logo/sheenaz-galore-logo.png"`. |
-| `SHOW_LOGO_PIECES_ON_HOME` | `false` keeps the three bunny-logo pieces out of the home page's own sections: new arrivals, the Neutrals collection tile and the lookbook teaser. Change to `true` to show them. They always show in the shop and the lookbook, and in the home page's Instagram grid, which mirrors her latest posts as they are. |
+| `SHOW_LOGO_PIECES_ON_HOME` | `false` keeps the three bunny-logo pieces out of the home page's own sections: New in and the collection tiles (a collection with nothing left to show is hidden). Change to `true` to show them. They always show in the shop and the lookbook, and in the home page's Instagram grid, which mirrors her latest posts as they are. |
 | `PRODUCTS` | One block per piece: name, `status` (`"available"`, `"sold-out"` or `"unknown"`), `price` (a number such as `6000`, or `null`), sizes and colours. |
-| `NEW_ARRIVALS` | The pieces shown first under "New arrivals", newest first (the piece `id`s from `PRODUCTS`). Sold-out pieces follow automatically. |
-| `LOOKBOOK_ORDER` | The order of the films on the Lookbook page and in the home page teaser (piece `id`s). Only pieces with a `video` are shown, so the knit romper (photo only) is not in the lookbook. |
-| `MARQUEE` | The short lines in the moving ribbon. Only write things that are true. |
+| `NEW_ARRIVALS` | The pieces shown first under "New in", newest first (the piece `id`s from `PRODUCTS`). Sold-out pieces follow automatically. |
+| `LOOKBOOK_ORDER` | The order of the films on the Lookbook page (piece `id`s). Only pieces with a `video` are shown, so the knit romper (photo only) is not in the lookbook. |
+| `ANNOUNCEMENT` | The short lines in the plum bar across the top of every page. Only write things that are true. Phones show the first and the last. |
 | `WHATSAPP_MESSAGES` | The messages that open in WhatsApp. `piece` is used by "Order this on WhatsApp": `{name}`, `{colour}`, `{size}` and `{price}` are filled in from the shopper's choice (e.g. "…the Knit romper in Pink, size M, $6,000."). `bagIntro` starts the bag's order message, which then lists every piece and the total. `backInStock` is for sold-out pieces, `ask` for pieces whose status is still unknown. |
 | `image`, `cover`, `video` (in each piece) | The shop card and the quick view use `image`. The quick view plays `video` first, then shows `cover` as a second photo when it is a different shot (a square close-up); a cover the same shape as `image` repeats the video's first frame, so it is skipped. |
-| `REVIEWS` | Real customer reviews only, with their permission: `name`, `quote`, and `rating` (1 to 5, or `null` for no stars). Shown on the home and About pages; an empty list `[]` hides the section. |
+| `REVIEWS` | Real customer reviews only, with their permission: `name`, `quote`, and `rating` (1 to 5, or `null` for no stars). Shown on the home page and the boutique page (`about.html`); an empty list `[]` hides the section. |
 | `INSTAGRAM_POSTS` | The six tiles on the home page, newest first: the post's `url`, `video: true` for a play mark, and `productId` for the piece whose photo the tile shows. |
 | `SIZE_GUIDE` | Bust, waist and hips for S, M and L, in inches and centimetres. Shown on the shop page and in the size guide sheet. |
 | `DELIVERY`, `PAYMENT_METHODS`, `RETURNS`, `PICKUP_HOURS` | Your own words; they appear in the FAQ. |
-| `ABOUT` | Her story for the About page, in her own words: `ownerName`, `howStarted`, `whyGalore`, `fitBelief`. For the shop photo, upload it to `assets/photos/` and set `shopPhoto` (e.g. `"assets/photos/shop-front.webp"`) and `shopPhotoAlt` (what it shows). |
+| `ABOUT` | Her story for the boutique page (`about.html`), in her own words: `ownerName`, `howStarted`, `whyGalore`, `fitBelief`. For the shop photo, upload it to `assets/photos/` and set `shopPhoto` (e.g. `"assets/photos/shop-front.webp"`) and `shopPhotoAlt` (what it shows). |
 
 If a typo ever breaks `site.config.js` (a missing comma or quote mark), the
 site keeps working, but products and details from the file won't show.
@@ -72,14 +71,16 @@ the sitemap line in `robots.txt`.
 index.html  shop.html  lookbook.html  about.html  contact.html  404.html
 site.config.js          every owner setting
 css/                    tokens.css (colours, type, motion), base.css, components.css, pages.css
-js/                     main.js and small modules; vendor/ holds GSAP, ScrollTrigger, Lenis
-fonts/                  Bodoni Moda and Jost (self-hosted, SIL Open Font Licence)
-img/icons.svg           the one line-icon set
-icons/, favicon.ico     made from logo-profile-pic-150px.jpg
+js/                     main.js and small modules; vendor/ holds Lenis (smooth scrolling)
+fonts/                  Libre Caslon Display and Hanken Grotesk (self-hosted, SIL Open Font Licence)
+img/                    icons.svg (line icons, plus the wordmark and SG monogram),
+                        canvas.svg (the monogram pattern), wordmark.svg, monogram.svg
+icons/, favicon.ico     the SG monogram on Galore plum
 assets/                 the shop's photos and videos, unchanged
 partials/, tools/       editing only (see section 3)
 ```
 
 Free and local throughout: no accounts, no paid fonts or libraries, no
-trackers and no cookies. GSAP and ScrollTrigger use GSAP's free standard
-licence; Lenis is MIT; the fonts are SIL OFL.
+trackers and no cookies. Lenis is MIT; the fonts are SIL OFL. The wordmark
+and the SG monogram were drawn for the shop from the Prata typeface (SIL OFL,
+licence in `fonts/`).

@@ -1,7 +1,7 @@
 /* Fills shared page details from site.config.js:
    - [data-config="KEY"]   text from the config (placeholders stay marked)
    - [data-wa]             WhatsApp links (falls back to contact.html#whatsapp)
-   - [data-logo]           swaps the wordmark for the logo once LOGO_SRC is set
+   - [data-announce]       the lines in the plum bar (ANNOUNCEMENT)
    - [data-year]           the current year */
 
 import { $$, isPlaceholder, placeholder, getPath, whatsappUrl } from "./utils.js";
@@ -37,19 +37,31 @@ export function bindConfig(config) {
 
   $$("[data-year]").forEach((el) => { el.textContent = String(new Date().getFullYear()); });
 
-  if (!isPlaceholder(config.LOGO_SRC)) {
-    $$("[data-logo]").forEach((el) => {
-      const img = new Image();
-      img.className = "wordmark__logo";
-      img.alt = "";
-      img.decoding = "async";
-      img.src = new URL(config.LOGO_SRC, document.baseURI).href;
-      img.onload = () => {
-        const text = el.querySelector(".wordmark__text");
-        if (text) text.replaceWith(img);
-      };
-    });
+  bindAnnouncement(config.ANNOUNCEMENT);
+}
+
+/* The plum bar: first line, the middle ones (hidden on phones), last line */
+function bindAnnouncement(lines) {
+  const text = document.querySelector("[data-announce] .announce__text");
+  const items = Array.isArray(lines) ? lines.filter((l) => typeof l === "string" && l.trim() && !isPlaceholder(l)) : [];
+  if (!text || !items.length) return;
+  const sep = () => {
+    const el = document.createElement("span");
+    el.className = "announce__sep";
+    const pause = document.createElement("span");
+    pause.className = "visually-hidden";
+    pause.textContent = ", ";
+    el.append(pause);
+    return el;
+  };
+  const parts = [document.createTextNode(items[0])];
+  if (items.length > 2) {
+    const more = Object.assign(document.createElement("span"), { className: "announce__more" });
+    items.slice(1, -1).forEach((l) => more.append(sep(), l));
+    parts.push(more);
   }
+  if (items.length > 1) parts.push(sep(), document.createTextNode(items[items.length - 1]));
+  text.replaceChildren(...parts);
 }
 
 /* WhatsApp links. With a valid number: wa.me link that opens in a new tab.

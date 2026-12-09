@@ -87,7 +87,7 @@ export function tagHTML(p, { isNew = false } = {}) {
 }
 
 /* Product card (home new arrivals and the shop grid) */
-export function cardHTML(config, p, { isNew = false, sizes = "(min-width: 1024px) 30vw, 78vw", ratio = "4 / 5", i = 0, quickView = false, eager = false } = {}) {
+export function cardHTML(config, p, { isNew = false, sizes = "(min-width: 1024px) 25vw, 50vw", ratio = "3 / 4", i = 0, quickView = false, eager = false } = {}) {
   const price = priceText(config, p);
   const sold = isSoldOut(p);
   const unknown = !statusKnown(p);
@@ -100,20 +100,20 @@ export function cardHTML(config, p, { isNew = false, sizes = "(min-width: 1024px
   const meta = metaParts.join(" ");
 
   const actions = [];
-  if (quickView) {
-    actions.push(`<button class="card__qv text-link" type="button" data-quick-view="${esc(p.id)}">Quick view<span class="visually-hidden">: ${esc(p.name)}</span></button>`);
-  }
+  const qv = quickView
+    ? `<button class="card__qv" type="button" data-quick-view="${esc(p.id)}" aria-label="Quick view: ${esc(p.name)}"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#plus"></use></svg></button>`
+    : "";
   if (sold) {
     actions.push(`<a class="card__notify text-link" href="contact.html#whatsapp" data-wa data-wa-text="${esc(backInStockText(config, p))}">` +
-      `<svg class="icon" aria-hidden="true"><use href="img/icons.svg#whatsapp"></use></svg>Tell me when it’s back</a>`);
+      `<span>Tell me when it’s back</span></a>`);
   }
 
   return `<article class="card${sold ? " is-sold" : ""}" data-id="${esc(p.id)}" data-status="${esc(p.status)}">` +
     `<div class="card__media" data-video-controls>` +
-      frameHTML(media, { ratio, i, cursor: "View", className: "card__frame", overlay: tagHTML(p, { isNew }) }) +
+      frameHTML(media, { ratio, i, cursor: p.video ? "Play" : "View", className: "card__frame", overlay: tagHTML(p, { isNew }) }) +
+      qv +
     `</div>` +
     `<div class="card__body">` +
-      `<p class="card__no" aria-hidden="true">No.&nbsp;${p.no}</p>` +
       `<h3 class="card__name"><a class="card__link" href="${pieceUrl(p.id)}" data-piece="${esc(p.id)}">${esc(p.name)}${sold ? '<span class="visually-hidden"> (sold out)</span>' : ""}</a></h3>` +
       (meta ? `<p class="card__meta">${meta}</p>` : "") +
       (actions.length ? `<div class="card__actions">${actions.join("")}</div>` : "") +
@@ -121,7 +121,4 @@ export function cardHTML(config, p, { isNew = false, sizes = "(min-width: 1024px
   `</article>`;
 }
 
-/* "Leopard and plum" -> "Leopard <em>and</em> plum" for the editorial look */
-export function editorialName(name) {
-  return esc(name).replace(/ (and|&amp;) /, " <em>$1</em> ");
-}
+export const editorialName = (name) => esc(name);

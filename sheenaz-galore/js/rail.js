@@ -112,7 +112,30 @@ export function initRail(rail) {
     }
   };
 
-  new ResizeObserver(() => { updateProgress(); updateFocus(); }).observe(rail);
+  // Arrows (shown with a mouse): one card at a time, greyed out at either end
+  const wrap = rail.parentElement;
+  const prev = wrap.querySelector("[data-rail-prev]");
+  const next = wrap.querySelector("[data-rail-next]");
+  const step = () => {
+    const item = track.firstElementChild;
+    if (!item) return rail.clientWidth * 0.8;
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    return item.getBoundingClientRect().width + gap;
+  };
+  const updateArrows = () => {
+    const m = max();
+    if (prev) prev.disabled = rail.scrollLeft <= 2;
+    if (next) next.disabled = rail.scrollLeft >= m - 2;
+    const arrows = wrap.querySelector("[data-rail-arrows]");
+    if (arrows) arrows.hidden = m <= 1;
+  };
+  const go = (dir) => rail.scrollBy({ left: dir * step(), behavior: calm ? "auto" : "smooth" });
+  prev?.addEventListener("click", () => go(-1));
+  next?.addEventListener("click", () => go(1));
+  rail.addEventListener("scroll", updateArrows, { passive: true });
+
+  new ResizeObserver(() => { updateProgress(); updateFocus(); updateArrows(); }).observe(rail);
   updateProgress();
   updateFocus();
+  updateArrows();
 }

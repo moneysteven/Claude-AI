@@ -1,6 +1,12 @@
-/* Header (hides on the way down, returns on the way up) and the mobile menu. */
+/* Header, menu and "back to top".
+   Header:
+   - the plum announcement bar slides away with the first scroll (--bar-shift),
+   - over a film ([data-header-over]) it is clear with ivory text (.is-over),
+   - past the first screen it hides on the way down and returns on the way up.
+   Menu: a full-screen <dialog>; on wide screens a photograph beside the
+   links changes as you point at each one. */
 
-import { $, lockScroll, afterTransition, nextFrame, prefersReducedMotion, state } from "./utils.js";
+import { $, $$, lockScroll, afterTransition, nextFrame, prefersReducedMotion, state } from "./utils.js";
 
 // "Back to top": a smooth scroll, then focus goes to the page's main content
 // so the next Tab starts from the top
@@ -10,7 +16,7 @@ export function initToTop() {
     if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     const calm = prefersReducedMotion();
-    if (state.lenis) state.lenis.scrollTo(0, { immediate: calm, duration: 1.1 });
+    if (state.lenis) state.lenis.scrollTo(0, { immediate: calm, duration: 1.4 });
     else window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
     $("#main")?.focus({ preventScroll: true });
   });
@@ -19,29 +25,62 @@ export function initToTop() {
 export function initHeader() {
   const header = $("[data-header]");
   if (!header) return;
+  const html = document.documentElement;
+  const announce = $("[data-announce]", header);
+  const over = $$("[data-header-over]");
 
+  let barH = 0;
+  let navH = 0;
   let lastY = window.scrollY;
+  let hidden = false;
   let queued = false;
+
+  const measure = () => {
+    barH = announce ? announce.offsetHeight : 0;
+    navH = header.offsetHeight - barH;
+  };
 
   const update = () => {
     queued = false;
     const y = Math.max(0, window.scrollY);
-    header.classList.toggle("is-scrolled", y > 24);
-    if (document.documentElement.classList.contains("is-locked")) return;
+    const shift = Math.min(y, barH);
+    header.style.setProperty("--bar-shift", `${shift}px`);
+
+    // Over a film while the bottom of the header is inside it
+    const line = barH - shift + navH * 0.5;
+    const isOver = over.some((el) => {
+      const r = el.getBoundingClientRect();
+      return r.top <= line && r.bottom > line;
+    });
+    header.classList.toggle("is-over", isOver);
+    header.classList.toggle("is-scrolled", y > barH);
+
+    if (html.classList.contains("is-locked")) return;
     const delta = y - lastY;
     if (Math.abs(delta) < 6) return;
-    const pastHero = y > window.innerHeight * 0.4;
-    header.classList.toggle("is-hidden", delta > 0 && pastHero);
+    // Hide only once the first screen is behind us (the home logo animation
+    // ends there), and never while something in the header has focus
+    const past = y > Math.max(window.innerHeight * 1.05, 400);
+    const hide = delta > 0 && past;
+    if (hide !== hidden) {
+      hidden = hide;
+      header.classList.toggle("is-hidden", hide);
+    }
     lastY = y;
   };
 
-  window.addEventListener("scroll", () => {
+  const queue = () => {
     if (!queued) {
       queued = true;
       requestAnimationFrame(update);
     }
-  }, { passive: true });
+  };
+
+  measure();
+  window.addEventListener("scroll", queue, { passive: true });
+  window.addEventListener("resize", () => { measure(); queue(); }, { passive: true });
   update();
+  html.classList.add("header-ready");
 }
 
 export function initMenu() {
@@ -49,10 +88,18 @@ export function initMenu() {
   const openBtn = $("[data-menu-open]");
   if (!dialog || !openBtn || typeof dialog.showModal !== "function") return;
   const closeBtn = $("[data-menu-close]", dialog);
+  const pictures = $$(".menu__media img", dialog);
+
+  const show = (n) => {
+    const i = Number(n);
+    if (!Number.isFinite(i) || !pictures[i]) return;
+    pictures.forEach((img, k) => img.classList.toggle("is-on", k === i));
+  };
 
   const open = async () => {
     if (dialog.open) return;
     dialog.classList.remove("is-closing");
+    show(0);
     dialog.showModal();
     openBtn.setAttribute("aria-expanded", "true");
     lockScroll(true);
@@ -64,8 +111,7 @@ export function initMenu() {
     if (!dialog.open || dialog.classList.contains("is-closing")) return;
     dialog.classList.add("is-closing");
     dialog.classList.remove("is-open");
-    if (!prefersReducedMotion()) await afterTransition(dialog, 700);
-    else await afterTransition(dialog, 250);
+    await afterTransition($(".menu__panel", dialog) || dialog, prefersReducedMotion() ? 250 : 800);
     dialog.close();
   };
 
@@ -82,16 +128,21 @@ export function initMenu() {
   openBtn.addEventListener("click", open);
   closeBtn?.addEventListener("click", close);
 
+  // The photograph follows the link under the pointer or with focus
+  dialog.addEventListener("pointerover", (e) => {
+    const a = e.target.closest("[data-menu-media]");
+    if (a) show(a.dataset.menuMedia);
+  });
+  dialog.addEventListener("focusin", (e) => {
+    const a = e.target.closest("[data-menu-media]");
+    if (a) show(a.dataset.menuMedia);
+  });
+
   // Links to a section of the current page just close the menu
   dialog.addEventListener("click", (e) => {
     const a = e.target.closest("a[href]");
     if (!a) return;
     const url = new URL(a.href, location.href);
     if (url.pathname === location.pathname && url.hash) close();
-  });
-
-  // Growing the window to desktop width: the menu is not used there
-  window.matchMedia("(min-width: 1024px)").addEventListener("change", (e) => {
-    if (e.matches && dialog.open) dialog.close();
   });
 }

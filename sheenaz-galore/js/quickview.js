@@ -156,7 +156,7 @@ function infoHTML(p) {
   else if (!known) status = `<p class="qv__status"><span class="ph">[Owner to fill in: status, sizes, price]</span></p>`;
   else status = `<p class="qv__status qv__status--in"><svg class="icon" aria-hidden="true"><use href="img/icons.svg#check"></use></svg>Available</p>`;
 
-  let out = `<p class="qv__no">No.&nbsp;${p.no}</p>` +
+  let out = (collection ? `<p class="qv__no micro">${esc(collection.name)}</p>` : "") +
     `<h2 class="qv__title" id="qv-title">${esc(p.name)}</h2>` +
     status;
 

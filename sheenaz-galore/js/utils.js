@@ -9,8 +9,8 @@ export const hasFinePointer = () => mq("(hover: hover) and (pointer: fine)").mat
 export const isDesktop = () => mq("(min-width: 1024px)").matches;
 export const saveData = () => Boolean(navigator.connection && navigator.connection.saveData);
 
-/* Shared runtime state (Lenis, GSAP) filled in by scroll.js */
-export const state = { lenis: null, gsap: null, ScrollTrigger: null };
+/* Shared runtime state (Lenis) filled in by scroll.js */
+export const state = { lenis: null };
 
 export const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
