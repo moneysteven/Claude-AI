@@ -17,12 +17,14 @@
     <option value="">Any status</option>
     <% ['new', 'active', 'at-risk', 'lapsed', 'prospect'].forEach(function (k) { %><option value="<%= k %>" <%= f.status === k ? 'selected' : '' %>><%= retention(k).label %></option><% }) %>
   </select>
+  <% if (!ownOnly) { %>
   <select name="owner" aria-label="Account rep">
     <option value="">Any account rep</option>
     <option value="me" <%= f.owner === 'me' ? 'selected' : '' %>>My accounts</option>
     <option value="none" <%= f.owner === 'none' ? 'selected' : '' %>>No rep assigned</option>
     <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= f.owner === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
   </select>
+  <% } %>
   <select name="interest" aria-label="Buys">
     <option value="">Buys anything</option>
     <% config.INTERESTS.forEach(function (i) { %><option <%= f.interest === i ? 'selected' : '' %>><%= i %></option><% }) %>
