@@ -19,16 +19,39 @@ function loadScript() {
   return JSON.parse(fs.readFileSync(config.scriptFile, 'utf8'));
 }
 
-// Play the recorded MP3 if it exists, otherwise read the text aloud.
+// Play the recorded MP3 (Selfie TV Boss's own voice). A line with no recording
+// is skipped, so callers never hear a computer voice, unless call-script.json
+// sets "computerVoiceBackup": true. /admin flags any missing recording.
 function speak(node, script, line) {
   if (!line) return;
   if (line.audio && /^https?:\/\//.test(line.audio)) {
     node.play(line.audio);
   } else if (line.audio && fs.existsSync(path.join(config.audioDir, path.basename(line.audio)))) {
     node.play(`${config.publicUrl}/audio/${encodeURIComponent(path.basename(line.audio))}`);
-  } else {
+  } else if (script.computerVoiceBackup) {
     node.say({ voice: script.voice, language: script.language }, line.text);
+  } else {
+    console.warn(`No recording for "${line.text.slice(0, 60)}" (${line.audio || 'no file set'}); skipped.`);
   }
+}
+
+// Every line the call can play, for checking that each has a recording.
+function allLines(script) {
+  return [
+    ...Object.values(script.lines || {}),
+    ...(script.options || []).flatMap((o) => [o, ...(o.questions || [])]),
+    script.website,
+    ...(script.questions || []),
+  ].filter(Boolean);
+}
+
+function missingRecordings(script = loadScript()) {
+  const seen = new Set();
+  return allLines(script).filter((l) => {
+    if (seen.has(l.audio)) return false;
+    seen.add(l.audio);
+    return !(l.audio && (/^https?:\/\//.test(l.audio) || fs.existsSync(path.join(config.audioDir, path.basename(l.audio)))));
+  });
 }
 
 const url = (p) => `${config.publicUrl}/voice/${p}`;
@@ -264,3 +287,4 @@ router.post('/status', (req, res) => {
 });
 
 module.exports = router;
+module.exports.missingRecordings = missingRecordings;

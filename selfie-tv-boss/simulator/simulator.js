@@ -112,7 +112,8 @@
     setCaption(line.audio, line.text);
     addLine('', line.audio, line.text);
     if (sound.checked && AUDIO[line.audio]) await play(AUDIO[line.audio], my, line.text);
-    else await speak(line.text, my);
+    else if (AUDIO[line.audio] || !sound.checked || SCRIPT.computerVoiceBackup) await speak(line.text, my);
+    else { sys('No recording of this line in Selfie TV Boss\'s voice yet, so it is skipped (no computer voice).'); await new Promise(function (r) { setTimeout(r, 400); }); }
   }
   function sys(text) { addLine('sys', '', text); }
   function textSent(body) { addLine('sms', 'Text message sent to the customer', body); }

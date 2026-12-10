@@ -10,6 +10,7 @@ const campaign = require('./campaign');
 const { getClient, isConfigured } = require('./twilio-client');
 const events = require('./events');
 const simulator = require('./simulator');
+const { missingRecordings } = require('./voice');
 
 const router = express.Router();
 const draftFile = path.join(config.dataDir, 'contacts-draft.txt');
@@ -158,6 +159,8 @@ router.get('/', (req, res) => {
   const warnings = [];
   if (config.admin.password === 'change-me-now') warnings.push('Change ADMIN_PASSWORD in your .env before going live.');
   if (!isConfigured()) warnings.push('Twilio is not set up yet — calls are disabled. You can still do test runs.');
+  const missing = missingRecordings();
+  if (missing.length) warnings.push(`${missing.length} call line${missing.length > 1 ? 's have' : ' has'} no recording in Selfie TV Boss's voice, so ${missing.length > 1 ? 'they are' : 'it is'} skipped on calls: ${missing.map((l) => `"${l.text}" (${l.audio || 'no file set'})`).join('; ')}. Record ${missing.length > 1 ? 'them' : 'it'} and save to public/audio/.`);
   if (/localhost|example\.com/.test(config.publicUrl)) warnings.push(`PUBLIC_URL is "${config.publicUrl}" — Twilio can't reach that. Use your ngrok or live URL.`);
 
   const leadRows = leads.map((c) => {
