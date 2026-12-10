@@ -31,8 +31,8 @@ the computer voice, so you can record them one at a time. ✅ = recording
 found, ⬜ = not recorded yet.
 
 The recordings in \`public/audio/\` are in **Selfie TV Boss's own voice**,
-except \`07-thanks.mp3\`, which is still the earlier Ainsley recording until
-he records it. To swap any line,
+except \`07-thanks.mp3\`, which was made in his voice by voice cloning
+from his own recordings. He can re-record it any time. To swap any line,
 record it and overwrite that file.
 
 Want different wording or different questions? Edit \`call-script.json\`,

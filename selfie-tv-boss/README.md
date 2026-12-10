@@ -155,8 +155,8 @@ reorder them freely; the call asks them in order. Change any other line the
 same way under `lines` and `options`.
 
 **Recordings:** the lines are recorded by Selfie TV Boss himself
-and saved in `public/audio/` (one, the closing thank-you, still uses the earlier "Ainsley" voice
-until he records it).
+and saved in `public/audio/` (the closing thank-you was made in his voice by cloning it from
+his other recordings).
 If you change a line's wording, replace or delete its MP3 too, or the old
 recording keeps playing. See **[VOICE-SCRIPT.md](VOICE-SCRIPT.md)**: it lists every
 line, the exact file name to save it as, which ones are already recorded,

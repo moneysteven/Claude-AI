@@ -1,7 +1,7 @@
 {
   "_help": "Edit the 'text' of any line to change what the caller hears. To use YOUR OWN VOICE instead of the computer voice, record the line, save it as an MP3 in public/audio/ using the file name shown in 'audio', and it will be played automatically. Missing audio files fall back to the computer voice reading 'text'. 'website' is the key that texts the caller a link to the website. 'sms' holds those text messages ({link} and {service} are filled in automatically). 'questions' are asked one by one after the caller picks a service (a service can have its own 'questions' list instead, like Hosting): add, remove or reorder them freely ('label' is the short name shown in your dashboard, 'maxSeconds' is how long they can answer). See VOICE-SCRIPT.md.",
   "voice": "Polly.Ruth-Generative",
-  "_voiceHelp": "Lines are recorded by Selfie TV Boss himself and saved in public/audio/. One line (07-thanks.mp3) is still the earlier 'Ainsley' recordings until he records it. This computer voice ('Polly.Ruth-Generative') is only a backup for a line with no recording. IMPORTANT: if you change a line's 'text', its old recording still plays until you replace or delete that MP3.",
+  "_voiceHelp": "Every line is recorded by Selfie TV Boss himself and saved in public/audio/, except 07-thanks.mp3, which was made in his voice with Chatterbox voice cloning from his own recordings (it carries Chatterbox's inaudible AI watermark). This computer voice ('Polly.Ruth-Generative') is only a backup for a line with no recording. IMPORTANT: if you change a line's 'text', its old recording still plays until you replace or delete that MP3.",
   "language": "en-US",
   "lines": {
     "greeting": {
