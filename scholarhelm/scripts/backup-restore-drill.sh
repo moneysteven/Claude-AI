@@ -33,7 +33,7 @@ file=$(ls -t backups/scholarhelm-*.tar.gz.enc | head -1)
 mkdir -p backups/drill && mv "$file" backups/drill/
 file="backups/drill/$(basename "$file")"
 if tar -tzf "$file" > /dev/null 2>&1; then echo "Backup is NOT encrypted"; exit 1; fi
-if grep -aq 'demo.parent@example.com' "$file"; then echo "Backup shows readable data"; exit 1; fi
+if grep -aq 'demo.parent@demohigh.example' "$file"; then echo "Backup shows readable data"; exit 1; fi
 echo "2. Encrypted backup made ($(du -h "$file" | cut -f1)); it cannot be read without the passphrase."
 
 $SB db reset > "$work/reset.log" 2>&1
@@ -50,7 +50,7 @@ fi
 eval "$($SB status -o env 2>/dev/null | grep -E '^(API_URL|ANON_KEY)=')"
 code=$(curl -s -o "$work/token.json" -w '%{http_code}' "$API_URL/auth/v1/token?grant_type=password" \
   -H "apikey: $ANON_KEY" -H 'Content-Type: application/json' \
-  -d '{"email":"demo.parent@example.com","password":"Demo-only-2027"}')
+  -d '{"email":"demo.parent@demohigh.example","password":"Demo-only-2027"}')
 [ "$code" = "200" ] && echo "6. A demo parent signs in with their old password after the restore." || { echo "6. Sign-in after restore FAILED ($code)"; exit 1; }
 
 echo "7. Full database and API tests on the restored copy:"

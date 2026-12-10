@@ -61,8 +61,7 @@
       : `<div class="largetitle">${steps(1)}<h1>Which parish is the school in?</h1><p>Choose once and we'll remember it. The schools open right here.</p></div>
         ${locAsk("pk")}<div class="card list pick">${fsParishRowsPk()}</div>`;
     return `<b class="sa-q">Which school do you go to?</b>
-      ${pc ? fsSchoolPart(ctx) : `<button type="button" class="btn tinted" data-stu-locate="1">${I.locate}Find My Parish</button><select class="ios" id="stu-parish"><option value="">Or choose your parish…</option>${PARISHES.map((x) => `<option value="${x.code}">${esc(x.name)}</option>`).join("")}</select>`}
-      <span class="sub" style="font-size:13px">Demo: St. Andrew → Demo High School, or Westmoreland → Manning's High.</span>`;
+      ${pc ? fsSchoolPart(ctx) : `<button type="button" class="btn tinted" data-stu-locate="1">${I.locate}Find My Parish</button><select class="ios" id="stu-parish"><option value="">Or choose your parish…</option>${PARISHES.map((x) => `<option value="${x.code}">${esc(x.name)}</option>`).join("")}</select>`}`; // v10 S3: no demo hint here
   }
   // Swap the screen's contents in place, with a soft fade-up (no page change).
   function fsSwap(ctx, part) {
@@ -134,52 +133,32 @@
     const r = document.getElementById(`fs-rows-${c}`); if (r) r.innerHTML = fsRows(c);
   }, true);
 
-  // Owner (10 Dec): once you've picked your parish and school, the app is about THAT
-  // school. The Demo accounts sheet signs you in at the school you picked: Demo High and
-  // Manning's High have their own demo families; for any other school, an invented
-  // student (and parent) at that school is made on this device, on that school's bus if
-  // it has one. Everything after that — home, bus, the name in the corner — is that school.
-  const FS_OWN = { dhs: ["parent", "student"], "WML-5": ["parent2", "student2"] };
+  // Owner (10 Dec), v10 A7: once you've picked your school, the Demo accounts sheet offers only
+  // that school's demo accounts. Demo people exist only at the invented demo schools (Demo High
+  // School, Demo Primary School, Demo Westmoreland High). Real schools are in the directory
+  // only, so picking one says there's no demo data there, and lists the demo schools.
+  const FS_OWN = { dhs: ["parent", "student"], DWH: ["parent2", "student2"] };
   const fsPicked = () => { const sid = S.stuSchool; const sc = sid && schoolById(sid); return sc && sc.id === sid && sc.type !== "primary" ? sc : null; };
-  function fsDemoKid(sc) {
-    const tag = "fsdemo-" + sc.id;
-    let st = everyone().find((x) => x.fsDemo === tag); if (st) return st;
-    let parent = S.parents.find((x) => x.phone === "876-555-0188");
-    if (!parent) { parent = { id: "p-fsdemo", name: "Mrs. Andrea Campbell", phone: "876-555-0188", channel: "text", radius: 1000, zone: null, notify: { text: true, push: true, sound: true } }; S.parents.push(parent); }
-    const grade = gradesFor(sc).includes(9) ? 9 : gradesFor(sc)[0], cls = getClass(classesFor(sc.id, grade)[0].id);
-    const b = buses.find((x) => x.schoolId === sc.id);
-    S.seq[sc.id] = S.seq[sc.id] || 1;
-    st = { id: "st-" + tag, fsDemo: tag, no: makeNo(sc, S.seq[sc.id]++), pin: "1357", active: true, dob: "2012-05-14", schoolId: sc.id, name: "Jordan Campbell", classId: cls.id, parentId: parent.id, path: false, busId: b ? b.id : null, stopId: b ? b.stops[0].id : null };
-    S.registry.push(st);
-    return st;
-  }
   const fsDemoAccounts0 = demoAccounts;
   demoAccounts = function () {
     fsDemoAccounts0();
     const sc = fsPicked(), list = document.querySelector(".demo-acc-sheet .demo-acc-list"); if (!sc || !list) return;
     const rowOf = (k) => { const b = list.querySelector(`[data-demo-acc="${k}"]`); return b && b.closest(".demo-acc-row"); };
-    const mine = FS_OWN[sc.id] || ["parent", "student"], others = ["parent", "student", "parent2", "student2"].filter((k) => !mine.includes(k));
-    others.forEach((k) => { const r = rowOf(k); if (r) r.remove(); }); // another school's families aren't offered
+    const sub = document.querySelector(".demo-acc-sheet .sub");
+    const mine = FS_OWN[sc.id];
+    if (!mine) {
+      if (sub && !document.querySelector(".fs-acc-note")) sub.insertAdjacentHTML("afterend", `<span class="sub fs-acc-note"><b>${esc(sc.name)}</b> is a real school, so it has no demo data. Demo families are at Demo High School (St. Andrew) and Demo Westmoreland High (Westmoreland).</span>`);
+      return;
+    }
+    ["parent", "student", "parent2", "student2"].filter((k) => !mine.includes(k)).forEach((k) => { const r = rowOf(k); if (r) r.remove(); });
     [...mine].reverse().forEach((k) => {
       const r = rowOf(k); if (!r) return; list.prepend(r);
       const t = r.querySelector(".title"); if (t) t.innerHTML = `${k.startsWith("parent") ? "Parent" : "Student"} <span class="pill b fs-mine">${esc(sc.short || sc.name)}</span>`;
-      if (!FS_OWN[sc.id]) { const d = r.querySelectorAll(".detail"); if (d[0]) d[0].textContent = k === "parent" ? `Mrs. Andrea Campbell, parent of Jordan at ${sc.name}` : `Jordan Campbell, ${sc.name}`; if (d[1]) d[1].textContent = `Invented for this demo. ${buses.some((x) => x.schoolId === sc.id) ? "On the school's bus." : "This school has no bus tracking yet."}`; }
     });
-    const sub = document.querySelector(".demo-acc-sheet .sub"); if (sub && !document.querySelector(".fs-acc-note")) sub.insertAdjacentHTML("afterend", `<span class="sub fs-acc-note">Showing accounts for <b>${esc(sc.name)}</b> (${esc(parishName(sc.parish))}), the school you picked.</span>`);
-  };
-  const fsUseDemo0 = useDemo;
-  useDemo = function (k) {
-    const sc = fsPicked();
-    if (sc && !FS_OWN[sc.id] && (k === "parent" || k === "student")) {
-      const st = fsDemoKid(sc); closeSheet();
-      S.authCode = null; S.authEmail = null; S.tfaCtx = null; S.onboard = null;
-      if (k === "student") { if (S.role !== "student") enterRole("student", true); return finishSignIn("student", st); }
-      if (S.role !== "parent") enterRole("parent", true); return finishSignIn("parent", S.parents.find((x) => x.id === st.parentId));
-    }
-    return fsUseDemo0(k);
+    if (sub && !document.querySelector(".fs-acc-note")) sub.insertAdjacentHTML("afterend", `<span class="sub fs-acc-note">Showing accounts for <b>${esc(sc.name)}</b> (${esc(parishName(sc.parish))}), the school you picked.</span>`);
   };
 
-  // The top corner names YOUR school (a Manning's High student saw "Demo High School").
+  // The top corner names YOUR school (a Demo Westmoreland High student saw "Demo High School").
   const fsRender0 = render;
   render = function () {
     fsRender0();

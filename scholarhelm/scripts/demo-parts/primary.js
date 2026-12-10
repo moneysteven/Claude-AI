@@ -587,8 +587,8 @@
     const kp = PR.parents.find((p) => p.phone === "876-555-0170"), t = PR.teachers.find((x) => x.staffId === "DPS-3B"), code = (x) => `<code>${esc(x)}</code>`;
     const rows = [
       ["prim-parent", "Parent · Demo Primary", `${kp.name}, mother of Amani (${prLabel(prCls("p3b") || PR.classes[0])}) and Jaheim`, `Phone ${code(kp.phone)}, then the code shown on screen.`],
-      ["prim-teacher", "Teacher · Demo Primary", `${t.name}, class teacher`, `Staff ID ${code(t.staffId)}, PIN ${code(STAFF_PIN)}.`],
-      ["prim-admin", "Admin · Demo Primary", `${PR.admin.name}, ${PR.admin.title}`, `Admin ID ${code(PR.admin.adminId)}, PIN ${code(ADMIN_PIN)}, then the code shown on screen.`],
+      ["prim-teacher", "Teacher · Demo Primary", `${t.name}, class teacher`, "Demo Primary School."],
+      ["prim-admin", "Admin · Demo Primary", `${PR.admin.name}, ${PR.admin.title}`, "Demo Primary School."],
     ];
     list.insertAdjacentHTML("afterend", `<div class="list-caption pr-acc-cap">Demo Primary School · grades 1 to 6</div><span class="sub pr-small">Primary children don't sign in. Parents, class teachers and the school admin do.</span>
       <div class="card list demo-acc-list">${rows.map(([k, role, who, how]) => `<div class="row demo-acc-row"><span class="main"><span class="title">${esc(role)}</span><span class="detail">${esc(who)}</span><span class="detail">${how}</span></span><button type="button" class="btn tinted small" data-demo-acc="${k}" aria-label="Use the ${esc(role)} demo account">Use</button></div>`).join("")}</div>`);

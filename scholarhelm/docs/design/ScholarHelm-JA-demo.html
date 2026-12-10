@@ -4540,7 +4540,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
     ["Petersfield High", "Petersfield High", "Secondary High", "P.O Box 51, Petersfield", "876-955-5370", "petersfield.high.wes@moey.gov.jm", "Petersfield", [0, 0], [18.27125, -78.06823]],
     ["Frome Technical High", "Frome Technical", "Technical High", "Frome, Frome P.O.", "876-955-6074", "frome.technical.wes@moey.gov.jm", "Frome", [0, 0], [18.30069, -78.15428]],
   ].map(([name, short, category, address, phone, email, town, [dla, dln], exact], i) => ({
-    id: `WML-${i + 1}`, num: i + 1, parish: "WML", type: "high", name, short, category, address, phone, email, town,
+    id: `WML-${i + 1}`, num: i + 1, parish: "WML", type: "high", name, short, category, address: "", phone: "", email: "", town, // v10 A7: directory only
     // `exact` = the school's own coordinates (confirmed for every Westmoreland high school); otherwise the town centre.
     lat: exact ? exact[0] : +(WTOWN[town][0] + dla).toFixed(4), lng: exact ? exact[1] : +(WTOWN[town][1] + dln).toFixed(4), exact: !!exact, official: true,
   }));
@@ -4710,104 +4710,21 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
   ];
   // One demo route per Westmoreland school, between real towns, following the real
   // roads (ROAD_ROUTES). Drivers, buses and plates are made up.
-  [
-    ["WML-1", "Bus 3", "PH 4410", "White Toyota Coaster", "Mr. Gayle", ["Savanna-la-Mar", "Ferris Cross"]],
-    ["WML-2", "Bus 6", "PH 7182", "Yellow Nissan Civilian", "Mrs. Lindo", ["Whitehouse", "Bluefields", "Ferris Cross"]],
-    ["WML-3", "Bus 2", "PH 3307", "White Toyota HiAce", "Mr. Bryan", ["Savanna-la-Mar", "Frome"]],
-    ["WML-4", "Bus 1", "PH 1964", "Blue Toyota Coaster", "Miss Dixon", ["Negril", "Sheffield"]],
-    ["WML-5", "Bus 9", "PH 9025", "White Toyota Coaster", "Mr. Francis", ["Negril", "Sheffield", "Little London"]],
-    ["WML-6", "Bus 4", "PH 5521", "Yellow Nissan Civilian", "Mrs. Powell", ["Savanna-la-Mar", "Ferris Cross", "Petersfield"]],
-    ["WML-7", "Bus 5", "PH 6630", "White Toyota HiAce", "Mr. Spence", ["Little London", "Savanna-la-Mar", "Ferris Cross"]],
-    ["WML-8", "Bus 8", "PH 8846", "White Toyota Coaster", "Mr. Barrett", ["Little London", "Grange Hill"]],
-  ].forEach(([schoolId, number, plate, description, driver, towns], i) => {
-    const sc = MOE_WML.find((x) => x.id === schoolId);
-    const stops = towns.map((t, j) => ({ id: "s" + (j + 1), name: t, lat: WTOWN[t][0], lng: WTOWN[t][1] }));
-    buses.push({
-      id: "wbus" + (i + 1), schoolId, number, plate, description, driver, driverPhone: `876-555-03${i + 10}`,
-      name: `${towns[0]} – ${sc.short}`, short: `${towns[0]} route`, demoRoute: true,
-      route: ROAD_ROUTES["wbus" + (i + 1)] || [...stops.map((x) => [x.lat, x.lng]), [sc.lat, sc.lng]], stops, water: [], parks: [],
-    });
-  });
-  // Every other parish with its streets loaded: one demo route per school along the real streets
-  // (ROAD_ROUTES, from the OpenStreetMap road downloads). Stops are points on those
-  // streets; buses, drivers and families are made up.
-  const CITY_STOPS = {"Port Royal": [17.93682, -76.84098], "Windward Road": [17.97292, -76.75497], "Mountain View Avenue": [17.98727, -76.76342], "South Camp Road": [17.97715, -76.78181], "Marcus Garvey Drive": [17.98435, -76.82364], "Spanish Town Road": [18.00739, -76.83515], "Port Royal Street": [17.96546, -76.7903], "East Queen Street": [17.97085, -76.78731], "Orange Street": [17.96728, -76.79416], "Ocean Boulevard": [17.96377, -76.79333], "Mannings Hill Road": [18.06556, -76.80555], "Constant Spring Road": [18.04239, -76.79401], "Half Way Tree Road": [17.99837, -76.79003], "Washington Boulevard": [18.02523, -76.83106], "Molynes Road": [18.02056, -76.81402], "Barbican Road": [18.02862, -76.76816], "Hagley Park Road": [18.00879, -76.80692], "Old Hope Road": [18.01724, -76.75273], "Lady Musgrave Road": [18.01473, -76.78023], "Mona Road": [18.0098, -76.75433], "August Town Road": [17.98737, -76.73628], "Trafalgar Road": [18.01066, -76.78781], "Hope Road": [18.02054, -76.775], "Morant Bay": [17.88165, -76.409], "Cambridge Hill Road": [17.94264, -76.61645], "Albion - Easington Road": [17.90271, -76.59207], "Lyssons Road": [17.86768, -76.34539], "Pear Tree River Road": [17.91453, -76.32454], "Lloyds - Font Hill Road": [17.92819, -76.52471], "Font Hill": [17.94369, -76.50587], "Fellowship - New Town Road": [18.13474, -76.50752], "Breastworks - Kemnay Road": [18.14078, -76.40207], "Shotover Road": [18.1759, -76.48323], "Orange Hill Road": [18.05747, -76.30563], "Hopewell Road": [18.07161, -76.30647], "Fort George Road": [18.22479, -76.794], "Chovey - Highgate Road": [18.25148, -76.85709], "Border - Cane Heap Road": [18.1689, -76.86952], "Robin's Bay Road": [18.28954, -76.79474], "Brown's Town - Runaway Bay Road": [18.43052, -77.36796], "Exchange Road": [18.35656, -77.06725], "Grierfield Road": [18.27129, -77.13951], "Linton Park Road": [18.25655, -77.40747], "Deeside Road": [18.36476, -77.76887], "Brown's Town - Jackson Town Road": [18.38728, -77.41786], "Duncans - Clark's Town Road": [18.45148, -77.53599], "Warsop Road": [18.25574, -77.54808], "Perth Town Road": [18.45243, -77.64509], "Bogue Road": [18.44091, -77.93606], "Fairfield Avenue": [18.44748, -77.89435], "Mafoota Road": [18.35708, -77.88173], "Salt Spring Road": [18.49144, -77.86485], "Chambers Road": [18.44018, -77.88442], "Savanna-la-Mar - Johnson Town Road": [18.40154, -78.18662], "Cacoon Road": [18.40977, -78.20626], "Cascade - Kew Road": [18.422, -78.1217], "Fort Charles Road": [17.93592, -77.79465], "Hopeton Road": [17.96371, -77.66415], "Middle Quarters - Newmarket Road": [18.13912, -77.88258], "Southfield - Portsea Road": [17.91784, -77.62253], "Stanmore Road": [17.9971, -77.71662], "Blue Mountain Road": [18.08315, -77.4589], "Melrose Hill Bypass": [18.05715, -77.44791], "Mike Town - Topsham Road": [18.08511, -77.55217], "Pratville Road": [17.91527, -77.43279], "Silent Hill Road": [18.19203, -77.4669], "Gravel Ground Road": [17.85693, -77.28882], "Over Road": [18.09888, -77.37427], "Palmers Cross - Rosewell Road": [17.95846, -77.20869], "Rock Road": [17.99261, -77.33585], "Salt River Road": [17.84918, -77.16629], "Municipal Boulevard": [17.99286, -76.89198], "Point Hill Road": [18.09095, -77.10982], "Port Henderson Road": [17.96742, -76.91799], "Selassie Road": [18.06697, -76.96182], "Sligoville Road": [18.0616, -76.9338], "St. Johns Road": [18.05444, -77.12123]};
+  // v10 A7: one demo route, for the invented Demo Westmoreland High. The route follows real
+  // roads from Negril through Sheffield and Little London; the school's pin is invented, on
+  // that road about 1.5 km before Savanna-la-Mar, and the route ends there (R7: within 300 m).
+  (() => {
+    const full = ROAD_ROUTES.wbus5, back = (k) => { let m = 0; for (let j = full.length - 1; j > k; j--) m += dist({ lat: full[j][0], lng: full[j][1] }, { lat: full[j - 1][0], lng: full[j - 1][1] }); return m; };
+    let k = full.length - 1; while (k > 0 && back(k) < 1500) k--;
+    const route = full.slice(0, k + 1), end = route[route.length - 1];
+    SCHOOLS.push({ id: "DWH", num: 990, parish: "WML", type: "high", name: "Demo Westmoreland High", short: "Demo Westmoreland", category: "Secondary High (demo)", demo: true,
+      address: "Savanna-la-Mar, Westmoreland (demo)", phone: "876-555-0300", email: "office@demowestmoreland.example", town: "Savanna-la-Mar", lat: end[0], lng: end[1], exact: true });
+    const stops = ["Negril", "Sheffield", "Little London"].map((t, j) => ({ id: "s" + (j + 1), name: t, lat: WTOWN[t][0], lng: WTOWN[t][1] }));
+    buses.push({ id: "wbus5", schoolId: "DWH", number: "Bus 9", plate: "PH 9025", description: "White Toyota Coaster", driver: "Mr. Francis", driverPhone: "876-555-0314",
+      name: "Negril – Demo Westmoreland", short: "Negril route", demoRoute: true, route, stops, water: [], parks: [] });
+  })();
+  // v10 A7: the demo buses, drivers and families that sat on real schools in other parishes are gone.
   const schoolNamed = (n) => SCHOOLS.find((x) => x.name === n) || SCHOOLS.find((x) => x.oldName === n);
-  [
-    ["kbus1", "Kingston College", "Kingston College", "Bus 2", "PK 2214", "White Toyota Coaster", "Mr. Walters", ["Windward Road", "East Queen Street"]],
-    ["kbus2", "St. George's College", "St. George's", "Bus 7", "PK 7731", "Yellow Nissan Civilian", "Mrs. Douglas", ["Mountain View Avenue", "Windward Road", "East Queen Street"]],
-    ["kbus3", "Wolmer's High School for Boys", "Wolmer's Boys", "Bus 4", "PK 4108", "White Toyota HiAce", "Mr. Shaw", ["Marcus Garvey Drive", "Spanish Town Road", "Orange Street"]],
-    ["kbus4", "Wolmer's High School for Girls", "Wolmer's Girls", "Bus 1", "PK 1590", "Blue Toyota Coaster", "Miss Ellis", ["Mountain View Avenue", "South Camp Road"]],
-    ["kbus5", "Camperdown High School", "Camperdown", "Bus 6", "PK 6625", "White Toyota Coaster", "Mr. Palmer", ["Windward Road", "Mountain View Avenue"]],
-    ["kbus6", "Tivoli Gardens High", "Tivoli Gardens High", "Bus 3", "PK 3347", "White Toyota HiAce", "Mrs. Hall", ["Marcus Garvey Drive", "Spanish Town Road"]],
-    ["kbus7", "Vauxhall High School", "Vauxhall", "Bus 5", "PK 5582", "Yellow Nissan Civilian", "Mr. Gordon", ["Ocean Boulevard", "Port Royal Street"]],
-    ["kbus8", "Denham Town High School", "Denham Town High", "Bus 9", "PK 9016", "White Toyota Coaster", "Mr. Daley", ["Port Royal Street", "Orange Street"]],
-    ["abus1", "Jamaica College", "Jamaica College", "Bus 1", "PL 1182", "White Toyota Coaster", "Mr. Thompson", ["Mannings Hill Road", "Constant Spring Road", "Half Way Tree Road"]],
-    ["abus2", "Campion College", "Campion", "Bus 4", "PL 4470", "Blue Toyota Coaster", "Mrs. Samuels", ["Washington Boulevard", "Molynes Road", "Half Way Tree Road"]],
-    ["abus3", "Ardenne High School", "Ardenne", "Bus 2", "PL 2093", "White Toyota HiAce", "Mr. Lewis", ["Mannings Hill Road", "Barbican Road"]],
-    ["abus4", "Calabar High School", "Calabar", "Bus 8", "PL 8815", "Yellow Nissan Civilian", "Mr. Gayle", ["Spanish Town Road", "Hagley Park Road"]],
-    ["abus5", "Saint Andrew High School for Girls", "St. Andrew High", "Bus 3", "PL 3361", "White Toyota Coaster", "Miss Robinson", ["Mountain View Avenue", "Old Hope Road", "Lady Musgrave Road"]],
-    ["abus6", "Excelsior High School", "Excelsior", "Bus 6", "PL 6648", "Yellow Nissan Civilian", "Mr. Bailey", ["Port Royal", "Windward Road"]],
-    ["abus7", "Papine High School", "Papine High", "Bus 5", "PL 5527", "White Toyota HiAce", "Mrs. Francis", ["Hope Road", "Mona Road", "August Town Road"]],
-    ["abus8", "Mona High School", "Mona High", "Bus 7", "PL 7709", "Blue Toyota Coaster", "Mr. Hinds", ["Trafalgar Road", "Hope Road"]],
-    ["tbus1", "Yallahs High School", "Yallahs High", "Bus 2", "PM 2246", "White Toyota Coaster", "Mr. Reid", ["Cambridge Hill Road", "Albion - Easington Road"]],
-    ["tbus2", "St. Thomas Technical High School", "St. Thomas Technical", "Bus 1", "PM 1173", "Yellow Nissan Civilian", "Mrs. Harris", ["Morant Bay", "Lyssons Road", "Pear Tree River Road"]],
-    ["tbus3", "Trinityville Primary", "Trinityville Primary", "Bus 3", "PM 3398", "White Toyota HiAce", "Mr. Murray", ["Lloyds - Font Hill Road", "Font Hill"]],
-    ["pbus1", "Titchfield High School", "Titchfield", "Bus 1", "PN 1408", "White Toyota Coaster", "Mr. Stewart", ["Breastworks - Kemnay Road"]],
-    ["pbus2", "Port Antonio High School", "Port Antonio High", "Bus 3", "PN 3352", "Yellow Nissan Civilian", "Mrs. Wilson", ["Fellowship - New Town Road", "Shotover Road"]],
-    ["pbus3", "Fair Prospect High School", "Fair Prospect", "Bus 2", "PN 2297", "White Toyota HiAce", "Mr. Brooks", ["Orange Hill Road", "Hopewell Road"]],
-    ["mbus1", "Annotto Bay High School", "Annotto Bay High", "Bus 1", "PP 1290", "White Toyota Coaster", "Mr. Edwards", ["Fort George Road"]],
-    ["mbus2", "St Mary High School", "St Mary High", "Bus 2", "PP 2614", "Yellow Nissan Civilian", "Mrs. Wright", ["Chovey - Highgate Road"]],
-    ["mbus3", "St Mary Technical High School", "St Mary Technical", "Bus 3", "PP 3045", "White Toyota HiAce", "Mr. Graham", ["Border - Cane Heap Road"]],
-    ["mbus4", "Port Maria High School", "Port Maria High", "Bus 4", "PP 4471", "Blue Toyota Coaster", "Miss Pryce", ["Robin's Bay Road"]],
-    ["nbus1", "York Castle High School", "York Castle", "Bus 1", "PR 1517", "White Toyota Coaster", "Mr. Bennett", ["Brown's Town - Runaway Bay Road"]],
-    ["nbus2", "Ocho Rios High School", "Ocho Rios High", "Bus 2", "PR 2283", "Yellow Nissan Civilian", "Mrs. Lawrence", ["Exchange Road"]],
-    ["nbus3", "Ferncourt High School", "Ferncourt", "Bus 3", "PR 3664", "White Toyota HiAce", "Mr. Chambers", ["Grierfield Road"]],
-    ["nbus4", "St. Hilda's Diocesan High School", "St. Hilda's", "Bus 4", "PR 4019", "Blue Toyota Coaster", "Miss Watson", ["Linton Park Road"]],
-    ["lbus1", "William Knibb High School", "William Knibb", "Bus 1", "PS 1844", "White Toyota Coaster", "Mr. Cunningham", ["Deeside Road"]],
-    ["lbus2", "Westwood High School", "Westwood", "Bus 2", "PS 2106", "Blue Toyota Coaster", "Mrs. Nelson", ["Brown's Town - Jackson Town Road"]],
-    ["lbus3", "Cedric Titus Comp. High Sch.", "Cedric Titus", "Bus 3", "PS 3375", "White Toyota HiAce", "Mr. Lyn", ["Duncans - Clark's Town Road"]],
-    ["lbus4", "Troy High School", "Troy High", "Bus 4", "PS 4492", "Yellow Nissan Civilian", "Mr. Malcolm", ["Warsop Road"]],
-    ["lbus5", "Holland High School", "Holland High", "Bus 5", "PS 5530", "White Toyota Coaster", "Miss Campbell", ["Perth Town Road"]],
-    ["jbus1", "Cornwall College", "Cornwall College", "Bus 1", "PT 1625", "White Toyota Coaster", "Mr. Ferguson", ["Bogue Road"]],
-    ["jbus2", "Montego Bay High", "Montego Bay High", "Bus 2", "PT 2741", "Yellow Nissan Civilian", "Mrs. Reid", ["Fairfield Avenue"]],
-    ["jbus3", "St. James High School", "St. James High", "Bus 3", "PT 3198", "White Toyota HiAce", "Mr. Henry", ["Mafoota Road"]],
-    ["jbus4", "Green Pond High School", "Green Pond High", "Bus 4", "PT 4386", "Blue Toyota Coaster", "Miss Mullings", ["Salt Spring Road"]],
-    ["jbus5", "Herbert Morrison Technical High School", "Herbert Morrison", "Bus 5", "PT 5052", "White Toyota Coaster", "Mr. Wright", ["Chambers Road"]],
-    ["hbus1", "Ruseas High School Campus", "Rusea's High", "Bus 1", "PU 1374", "White Toyota Coaster", "Mr. Clarke", ["Savanna-la-Mar - Johnson Town Road"]],
-    ["hbus2", "Green Island High School", "Green Island High", "Bus 2", "PU 2659", "Yellow Nissan Civilian", "Mrs. Burke", ["Cacoon Road"]],
-    ["hbus3", "Merlene Ottey High School", "Merlene Ottey High", "Bus 3", "PU 3820", "White Toyota HiAce", "Mr. Tomlinson", ["Cascade - Kew Road"]],
-    ["ebus1", "Munro College", "Munro College", "Bus 1", "PV 1488", "White Toyota Coaster", "Mr. Gooden", ["Southfield - Portsea Road"]],
-    ["ebus2", "Black River High School", "Black River High", "Bus 2", "PV 2735", "Yellow Nissan Civilian", "Mrs. Myers", ["Fort Charles Road"]],
-    ["ebus3", "St. Elizabeth Technical High School", "STETHS", "Bus 3", "PV 3061", "White Toyota HiAce", "Mr. Nembhard", ["Stanmore Road"]],
-    ["ebus4", "B.B. Coke High School", "B.B. Coke High", "Bus 4", "PV 4214", "Blue Toyota Coaster", "Miss Tulloch", ["Hopeton Road"]],
-    ["ebus5", "Lewisville High School", "Lewisville High", "Bus 5", "PV 5597", "White Toyota Coaster", "Mr. Sinclair", ["Middle Quarters - Newmarket Road"]],
-    ["cbus1", "Manchester High School", "Manchester High", "Bus 1", "PW 1302", "White Toyota Coaster", "Mr. Lawson", ["Mike Town - Topsham Road"]],
-    ["cbus2", "deCarteret College", "DeCarteret", "Bus 2", "PW 2847", "Blue Toyota Coaster", "Mrs. Bailey", ["Melrose Hill Bypass"]],
-    ["cbus3", "Bishop Gibson High School for Girls", "Bishop Gibson", "Bus 3", "PW 3150", "White Toyota HiAce", "Mr. Dixon", ["Pratville Road"]],
-    ["cbus4", "Holmwood Technical High School", "Holmwood Technical", "Bus 4", "PW 4473", "Yellow Nissan Civilian", "Mr. Gayle", ["Silent Hill Road"]],
-    ["cbus5", "Porus High School", "Porus High", "Bus 5", "PW 5926", "White Toyota Coaster", "Miss Brown", ["Blue Mountain Road"]],
-    ["dbus1", "Glenmuir High School", "Glenmuir High", "Bus 1", "PX 1661", "White Toyota Coaster", "Mr. Daley", ["Gravel Ground Road"]],
-    ["dbus2", "Vere Technical High School", "Vere Technical", "Bus 2", "PX 2390", "Yellow Nissan Civilian", "Mrs. Henry", ["Salt River Road"]],
-    ["dbus3", "Denbigh High School", "Denbigh High", "Bus 3", "PX 3547", "White Toyota HiAce", "Mr. Mitchell", ["Rock Road"]],
-    ["dbus4", "Knox College", "Knox College", "Bus 4", "PX 4802", "Blue Toyota Coaster", "Miss James", ["Over Road"]],
-    ["dbus5", "Central High School", "Central High", "Bus 5", "PX 5134", "White Toyota Coaster", "Mr. Walker", ["Palmers Cross - Rosewell Road"]],
-    ["gbus1", "St. Jago High School", "St. Jago", "Bus 1", "PY 1735", "White Toyota Coaster", "Mr. Francis", ["Sligoville Road"]],
-    ["gbus2", "Spanish Town High School", "Spanish Town High", "Bus 2", "PY 2468", "Yellow Nissan Civilian", "Mrs. Salmon", ["Selassie Road"]],
-    ["gbus3", "Old Harbour High School", "Old Harbour High", "Bus 3", "PY 3019", "White Toyota HiAce", "Mr. Wynter", ["St. Johns Road"]],
-    ["gbus4", "Bridgeport High School", "Bridgeport High", "Bus 4", "PY 4592", "Blue Toyota Coaster", "Miss Ricketts", ["Port Henderson Road"]],
-    ["gbus5", "Charlemont High School", "Charlemont High", "Bus 5", "PY 5281", "White Toyota Coaster", "Mr. Grey", ["Point Hill Road"]],
-    ["gbus6", "Ascot High School", "Ascot High", "Bus 6", "PY 6643", "Yellow Nissan Civilian", "Mrs. Allen", ["Municipal Boulevard"]],
-  ].forEach(([id, name, short, number, plate, description, driver, stopNames], i) => {
-    const sc = schoolNamed(name);
-    sc.short = short;
-    const stops = stopNames.map((t, j) => ({ id: "s" + (j + 1), name: t, lat: CITY_STOPS[t][0], lng: CITY_STOPS[t][1] }));
-    buses.push({
-      id, schoolId: sc.id, number, plate, description, driver, driverPhone: `876-555-06${i + 10}`,
-      name: `${stopNames[0]} – ${short}`, short: `${stopNames[0]} route`, demoRoute: true,
-      route: ROAD_ROUTES[id], stops, water: [], parks: [],
-    });
-  });
   const rows = [
     ["Shanique Williams","c11b","Marcia Williams","876-555-0101","SMS",true,"bus1","s1"],
     ["Tajay Brown","c11b","Andrew Brown","876-555-0102","WhatsApp",false,"bus1","s2"],
@@ -4822,6 +4739,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
     ["Andre Walker","c10a","Dwayne Walker","876-555-0111","SMS",true,null,null],
     ["Jada McKenzie","c10a","Tanya McKenzie","876-555-0112","WhatsApp",false,"bus1","s1"],
     ["Jaden Brown","c10a","Andrew Brown","876-555-0102","WhatsApp",false,"bus1","s2"],
+    ["Jaden Williams","dhs:7A","Marcia Williams","876-555-0101","SMS",false,"bus2","s1"],
   ];
   // Alert-zone size: 200 m to 5 km on a log scale, so the slider's middle is 1 km.
   const R_MIN = 200, R_MAX = 5000;
@@ -4863,7 +4781,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
   // Your own details for trying the demo (see "Use my own phone number & email").
   let MINE = (() => { try { return JSON.parse(localStorage.getItem("sc-mine") || "null"); } catch (_) { return null; } })();
   const PHONE_ERR = "Enter a phone number, like 876-555-0150 (or +44 … from abroad).";
-  const SETUP_FEE = 50000, MONTHLY_FEE = 20000, ADMIN_PIN = "9753";
+  const SETUP_FEE = 50000, MONTHLY_FEE = 20000, ADMIN_PIN = null; // v10 A2: no shared PINs
   const SHOW_CLASS_POSITION = false; // school setting, off by default. [Owner to fill in: show class position to parents and students, yes or no]
   const jmd = (n) => "J$" + Number(n).toLocaleString("en-US");
   // The school year: Christmas term (Sep–Dec), Easter term (Jan–Mar), Summer term (Apr–Jun).
@@ -4903,7 +4821,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
     rows.forEach(([name, classId, pName, phone, channel, path, busId, stopId], i) => {
       let parent = parents.find((p) => p.phone === phone); // brothers and sisters share one parent
       if (!parent) { parent = { id: "p" + i, name: pName, phone, channel, radius: 1000, zone: null, notify: { text: true, push: true, sound: true } }; parents.push(parent); }
-      students.push({ id: "st" + i, no: makeNo(HOME, i + 1), pin: "1234", dob: "", schoolId: "dhs", name, classId, parentId: parent.id, path, busId, stopId });
+      students.push({ id: "st" + i, no: makeNo(HOME, i + 1), pin: "", dob: "", schoolId: "dhs", name, classId, parentId: parent.id, path, busId, stopId });
     });
     students.filter((k) => ["Kemar Campbell", "Alicia Thompson"].includes(k.name)).forEach((k) => (k.active = false));
     const pm = parents.find((x) => x.phone === "876-555-0101"), p2 = parents.find((x) => x !== pm);
@@ -4921,87 +4839,17 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
     // Demo families at the schools with demo buses (made-up names), one bus route each.
     const registry = [], seq = {};
     [
-      ["WML-1", "wbus1", "s2", "Paulette Gayle", "876-555-0401", [["Shanelle Gayle", 10, "B"]]],
-      ["WML-2", "wbus2", "s2", "Carl Lawrence", "876-555-0402", [["Romario Lawrence", 11, "A"]]],
-      ["WML-3", "wbus3", "s2", "Beverley Wright", "876-555-0403", [["Toni-Ann Wright", 9, "C"]]],
-      ["WML-4", "wbus4", "s2", "Kerry-Ann Reid", "876-555-0404", [["Jahmari Reid", 8, "A"]]],
-      ["WML-5", "wbus5", "s3", "Michael Forbes", "876-555-0405", [["Daniel Forbes", 11, "B"], ["Danielle Forbes", 9, "A"]]],
-      ["WML-6", "wbus6", "s3", "Yvonne Bennett", "876-555-0406", [["Shamar Bennett", 10, "A"]]],
-      ["WML-7", "wbus7", "s2", "Dalton Allen", "876-555-0407", [["Kerece Allen", 11, "C"]]],
-      ["WML-8", "wbus8", "s2", "Marcia Hylton", "876-555-0408", [["Odane Hylton", 12, "A"]]],
-      [schoolNamed("Kingston College").id, "kbus1", "s1", "Andre Walker", "876-555-0511", [["Jaheim Walker", 9, "B"]]],
-      [schoolNamed("St. George's College").id, "kbus2", "s2", "Simone Edwards", "876-555-0512", [["Kristoff Edwards", 10, "A"]]],
-      [schoolNamed("Wolmer's High School for Boys").id, "kbus3", "s2", "Garfield Mitchell", "876-555-0513", [["Tyrese Mitchell", 8, "C"]]],
-      [schoolNamed("Wolmer's High School for Girls").id, "kbus4", "s1", "Natalie Grant", "876-555-0514", [["Ashanti Grant", 11, "A"]]],
-      [schoolNamed("Camperdown High School").id, "kbus5", "s1", "Dwayne Henry", "876-555-0515", [["Shantol Henry", 10, "B"], ["Jordan Henry", 7, "A"]]],
-      [schoolNamed("Tivoli Gardens High").id, "kbus6", "s1", "Patricia Morris", "876-555-0516", [["Jevaun Morris", 9, "A"]]],
-      [schoolNamed("Vauxhall High School").id, "kbus7", "s1", "Owen Clarke", "876-555-0517", [["Rushane Clarke", 11, "B"]]],
-      [schoolNamed("Denham Town High School").id, "kbus8", "s1", "Claudette Brown", "876-555-0518", [["Kimani Brown", 8, "B"]]],
-      [schoolNamed("Jamaica College").id, "abus1", "s2", "Shauna Campbell", "876-555-0521", [["Javier Campbell", 10, "A"]]],
-      [schoolNamed("Campion College").id, "abus2", "s2", "Lloyd Morgan", "876-555-0522", [["Dejaun Morgan", 11, "C"]]],
-      [schoolNamed("Ardenne High School").id, "abus3", "s1", "Karen Williams", "876-555-0523", [["Tia Williams", 8, "B"]]],
-      [schoolNamed("Calabar High School").id, "abus4", "s1", "Errol Thomas", "876-555-0524", [["Akeem Thomas", 12, "A"]]],
-      [schoolNamed("Saint Andrew High School for Girls").id, "abus5", "s2", "Sophia Richards", "876-555-0525", [["Kayla Richards", 9, "B"], ["Kaleb Richards", 7, "C"]]],
-      [schoolNamed("Excelsior High School").id, "abus6", "s1", "Michelle Scott", "876-555-0526", [["Abigail Scott", 11, "A"]]],
-      [schoolNamed("Papine High School").id, "abus7", "s2", "Delroy Barnes", "876-555-0527", [["Shemar Barnes", 10, "C"]]],
-      [schoolNamed("Mona High School").id, "abus8", "s1", "Joan McKenzie", "876-555-0528", [["Rhianna McKenzie", 8, "A"]]],
-      [schoolNamed("Yallahs High School").id, "tbus1", "s1", "Hopeton Johnson", "876-555-0531", [["Shanique Johnson", 9, "A"]]],
-      [schoolNamed("St. Thomas Technical High School").id, "tbus2", "s2", "Marsha Powell", "876-555-0532", [["Damion Powell", 11, "B"]]],
-      [schoolNamed("Trinityville Primary").id, "tbus3", "s1", "Lorna Kerr", "876-555-0533", [["Asia Kerr", 4, "A"]]],
-      [schoolNamed("Titchfield High School").id, "pbus1", "s1", "Winston Grey", "876-555-0541", [["Tevin Grey", 10, "A"]]],
-      [schoolNamed("Port Antonio High School").id, "pbus2", "s1", "Angella Bryan", "876-555-0542", [["Monique Bryan", 9, "C"]]],
-      [schoolNamed("Fair Prospect High School").id, "pbus3", "s1", "Clive Anderson", "876-555-0543", [["Rojae Anderson", 11, "A"]]],
-      [schoolNamed("Annotto Bay High School").id, "mbus1", "s1", "Junior Lindsay", "876-555-0551", [["Kemoy Lindsay", 9, "B"]]],
-      [schoolNamed("St Mary High School").id, "mbus2", "s1", "Paulette Spencer", "876-555-0552", [["Ricardo Spencer", 10, "A"]]],
-      [schoolNamed("St Mary Technical High School").id, "mbus3", "s1", "Neville Ricketts", "876-555-0553", [["Tamoy Ricketts", 11, "C"]]],
-      [schoolNamed("Port Maria High School").id, "mbus4", "s1", "Sharon Daley", "876-555-0554", [["Jada Daley", 8, "A"]]],
-      [schoolNamed("York Castle High School").id, "nbus1", "s1", "Garth Senior", "876-555-0561", [["Malik Senior", 10, "B"]]],
-      [schoolNamed("Ocho Rios High School").id, "nbus2", "s1", "Andrea Fraser", "876-555-0562", [["Kimberly Fraser", 9, "A"]]],
-      [schoolNamed("Ferncourt High School").id, "nbus3", "s1", "Rohan Stephens", "876-555-0563", [["Dwight Stephens", 11, "A"]]],
-      [schoolNamed("St. Hilda's Diocesan High School").id, "nbus4", "s1", "Pauline Hamilton", "876-555-0564", [["Shania Hamilton", 8, "C"]]],
-      [schoolNamed("William Knibb High School").id, "lbus1", "s1", "Leroy Dyer", "876-555-0571", [["Jordane Dyer", 10, "A"]]],
-      [schoolNamed("Westwood High School").id, "lbus2", "s1", "Marcia Rowe", "876-555-0572", [["Alecia Rowe", 9, "B"]]],
-      [schoolNamed("Cedric Titus Comp. High Sch.").id, "lbus3", "s1", "Orville Smith", "876-555-0573", [["Tajay Smith", 8, "A"]]],
-      [schoolNamed("Troy High School").id, "lbus4", "s1", "Hyacinth Ellis", "876-555-0574", [["Romeo Ellis", 11, "B"]]],
-      [schoolNamed("Holland High School").id, "lbus5", "s1", "Desmond Forbes", "876-555-0575", [["Kadeem Forbes", 12, "A"]]],
-      [schoolNamed("Cornwall College").id, "jbus1", "s1", "Dennis Brooks", "876-555-0581", [["Javon Brooks", 10, "A"]]],
-      [schoolNamed("Montego Bay High").id, "jbus2", "s1", "Collette Parke", "876-555-0582", [["Sasha Parke", 9, "B"]]],
-      [schoolNamed("St. James High School").id, "jbus3", "s1", "Ian Coke", "876-555-0583", [["Chevaughn Coke", 11, "A"]]],
-      [schoolNamed("Green Pond High School").id, "jbus4", "s1", "Tanya Morris", "876-555-0584", [["Brianna Morris", 8, "B"]]],
-      [schoolNamed("Herbert Morrison Technical High School").id, "jbus5", "s1", "Wayne Lindo", "876-555-0585", [["Odain Lindo", 12, "B"]]],
-      [schoolNamed("Ruseas High School Campus").id, "hbus1", "s1", "Everton Barrett", "876-555-0591", [["Shawn Barrett", 10, "C"]]],
-      [schoolNamed("Green Island High School").id, "hbus2", "s1", "Janet Williams", "876-555-0592", [["Tashoya Williams", 9, "A"]]],
-      [schoolNamed("Merlene Ottey High School").id, "hbus3", "s1", "Ruel Grant", "876-555-0593", [["Damoy Grant", 11, "B"]]],
-      [schoolNamed("Munro College").id, "ebus1", "s1", "Glenroy Blake", "876-555-0601", [["Davian Blake", 10, "A"]]],
-      [schoolNamed("Black River High School").id, "ebus2", "s1", "Novelette Smith", "876-555-0602", [["Shanice Smith", 9, "B"]]],
-      [schoolNamed("St. Elizabeth Technical High School").id, "ebus3", "s1", "Carlton Rose", "876-555-0603", [["Andre Rose", 11, "C"]]],
-      [schoolNamed("B.B. Coke High School").id, "ebus4", "s1", "Merline Palmer", "876-555-0604", [["Kadian Palmer", 8, "A"]]],
-      [schoolNamed("Lewisville High School").id, "ebus5", "s1", "Hubert Green", "876-555-0605", [["Rojay Green", 12, "A"]]],
-      [schoolNamed("Manchester High School").id, "cbus1", "s1", "Trevor Hall", "876-555-0611", [["Jamal Hall", 10, "B"]]],
-      [schoolNamed("deCarteret College").id, "cbus2", "s1", "Donna Kerr", "876-555-0612", [["Chad Kerr", 9, "A"]]],
-      [schoolNamed("Bishop Gibson High School for Girls").id, "cbus3", "s1", "Lascelles Murray", "876-555-0613", [["Gabrielle Murray", 11, "A"]]],
-      [schoolNamed("Holmwood Technical High School").id, "cbus4", "s1", "Yvette Simpson", "876-555-0614", [["Odean Simpson", 8, "C"]]],
-      [schoolNamed("Porus High School").id, "cbus5", "s1", "Basil Wilson", "876-555-0615", [["Krystal Wilson", 10, "C"]]],
-      [schoolNamed("Glenmuir High School").id, "dbus1", "s1", "Clifton Brown", "876-555-0621", [["Shamari Brown", 10, "A"]]],
-      [schoolNamed("Vere Technical High School").id, "dbus2", "s1", "Lorraine Taylor", "876-555-0622", [["Kerry-Ann Taylor", 9, "C"]]],
-      [schoolNamed("Denbigh High School").id, "dbus3", "s1", "Mark Douglas", "876-555-0623", [["Jevon Douglas", 11, "B"]]],
-      [schoolNamed("Knox College").id, "dbus4", "s1", "Elaine Lyn", "876-555-0624", [["Nathan Lyn", 8, "A"]]],
-      [schoolNamed("Central High School").id, "dbus5", "s1", "Gregory Hines", "876-555-0625", [["Aliyah Hines", 12, "B"]]],
-      [schoolNamed("St. Jago High School").id, "gbus1", "s1", "Dwight Russell", "876-555-0631", [["Tyreek Russell", 10, "B"]]],
-      [schoolNamed("Spanish Town High School").id, "gbus2", "s1", "Camille Ward", "876-555-0632", [["Zara Ward", 9, "A"]]],
-      [schoolNamed("Old Harbour High School").id, "gbus3", "s1", "Patrick Dunn", "876-555-0633", [["Romaine Dunn", 11, "A"]]],
-      [schoolNamed("Bridgeport High School").id, "gbus4", "s1", "Kerene Shaw", "876-555-0634", [["Jahiem Shaw", 8, "B"]]],
-      [schoolNamed("Charlemont High School").id, "gbus5", "s1", "Lennox Hylton", "876-555-0635", [["Annalise Hylton", 10, "C"]]],
-      [schoolNamed("Ascot High School").id, "gbus6", "s1", "Sonia Pinnock", "876-555-0636", [["Kemar Pinnock", 9, "B"]]],
-      [schoolNamed("Savanna La Mar Primary School").id, null, null, "Nadine Clarke", "876-555-0651", [["Kayla Clarke", 4, "A", true]]],
-      // Shanique's younger brother at another school, on Marcia's number: she adds him with his student ID.
-      [schoolNamed("Kingston College").id, "kbus1", "s1", "Marcia Williams", "876-555-0101", [["Jaden Williams", 7, "A"]]],
+      // v10 A7: invented families at the invented Demo Westmoreland High only.
+      ["DWH", "wbus5", "s3", "Michael Forbes", "876-555-0405", [["Daniel Forbes", 11, "B"], ["Danielle Forbes", 9, "A"]]],
+      ["DWH", "wbus5", "s1", "Paulette Gayle", "876-555-0401", [["Shanelle Gayle", 10, "B"]]],
+      ["DWH", "wbus5", "s2", "Carl Lawrence", "876-555-0402", [["Romario Lawrence", 11, "A"]]],
+      ["DWH", null, null, "Beverley Wright", "876-555-0403", [["Toni-Ann Wright", 9, "C"]]],
     ].forEach(([schoolId, busId, stopId, pName, phone, kids], i) => {
       const parent = { id: "wp" + i, name: pName, phone, channel: i % 2 ? "WhatsApp" : "SMS", radius: 1500, zone: null, notify: { text: true, push: true, sound: true } };
       parents.push(parent);
       kids.forEach(([name, grade, L, path]) => {
         seq[schoolId] = seq[schoolId] || 1;
-        registry.push({ id: `w${i}${name[0]}`, no: makeNo(schoolById(schoolId), seq[schoolId]++), pin: "1234", dob: "", schoolId, name, classId: `${schoolId}:${grade}${L}`, parentId: parent.id, path: !!path, busId, stopId });
+        registry.push({ id: `w${i}-${registry.length}`, no: makeNo(schoolById(schoolId), seq[schoolId]++), pin: "", dob: "", schoolId, name, classId: `${schoolId}:${grade}${L}`, parentId: parent.id, path: !!path, busId, stopId });
       });
     });
     const cycle = ["submitted", "in_progress", "not_started", "submitted", "submitted", "in_progress"];
@@ -6796,7 +6644,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
         ${pc ? `<label class="field"><span class="field-label">Your school</span><select class="ios big-input" id="act-school"><option value="">Choose your school…</option>${list.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></label>` : ""}
         <p class="footnote" style="margin:0;text-align:center">Then you'll type the ID number on your school ID card.</p>
         <p class="footnote" style="margin:0;text-align:center">Primary school students don't sign in — your parent or guardian uses the app.</p>
-        <div class="hint">Demo: choose St. Andrew, then Demo High School, or Westmoreland, then Manning's High.</div>
+        <div class="hint">Demo: choose St. Andrew, then Demo High School, or Westmoreland, then Demo Westmoreland High.</div>
       </div></div>`; }
     if (a.step === 1) return `${backBtn("Back", "list")}
       <div class="auth">${authHero("Sign Up", esc(schoolById(a.school).name))}
@@ -7054,7 +6902,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
       ${pc ? (LOC.parish === pc ? locLine(`data-stu-parish-change="1"`) : `<div class="loc-line">${I.locate}<span>Parish: <b>${esc(parishName(pc))}</b></span><button type="button" class="link-btn" data-stu-parish-change="1">Change</button></div>`)
         : `<button type="button" class="btn tinted" data-stu-locate="1">${I.locate}Find My Parish</button><select class="ios" id="stu-parish"><option value="">Or choose your parish…</option>${PARISHES.map((x) => `<option value="${x.code}">${esc(x.name)}</option>`).join("")}</select>`}
       ${pc ? `<select class="ios big-input" id="stu-school"><option value="">Choose your school…</option>${list.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select>` : ""}
-      <span class="sub" style="font-size:13px">Demo: St. Andrew → Demo High School, or Westmoreland → Manning's High.</span><span class="sub" style="font-size:13px">Primary school students don't sign in — your parent or guardian uses the app.</span></div>`;
+      <span class="sub" style="font-size:13px">Primary school students don't sign in — your parent or guardian uses the app.</span></div>`;
   }
   function studentLanding() {
     const wx = S.registry.find((x) => x.name === "Daniel Forbes"), ex = S.students.find((x) => x.name === "Tajay Brown");
@@ -9490,7 +9338,9 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   const fnv = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const deviceName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) ? "iPad" : /Android/.test(u) ? (/Mobile/.test(u) ? "Android phone" : "Android tablet") : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows computer" : "This device"; };
   // ---------- PINs: reset through a verified phone or email, never the school office ----------
-  const pinOk = (sid, pin, def) => { const o = ls.get("sc-pins", {})[String(sid || "").trim().toUpperCase().replace(/\s/g, "")]; return o ? fnv(pin) === o : pin === def; };
+  // v10 A3: nothing about PINs is kept on this device. The demo has no PINs at all.
+  const pinOk = () => false;
+  try { localStorage.removeItem("sc-pins"); localStorage.removeItem("sc-pw"); localStorage.removeItem("sc-fails"); } catch (_) { /* optional */ }
   const WEAK_PINS = ["0000", "1111", "2222", "3333", "4444", "5555", "6666", "7777", "8888", "9999", "1234", "4321", "1212", "2580", "0852", "1122", "6969", "2000", "2001", "2020", "2024", "2025", "2026"];
   function forgotSheet() {
     const r = S.reset || (S.reset = { step: 1 });
@@ -9513,9 +9363,8 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
     if (!/^\d{4}$/.test(v.pin || "")) return formError("reset-error", "Use 4 digits.");
     if (WEAK_PINS.includes(v.pin)) return formError("reset-error", "That PIN is too easy to guess. Choose another.");
     if (v.pin !== v.pin2) return formError("reset-error", "The two PINs don't match.");
-    const all = ls.get("sc-pins", {}); all[r.sid] = fnv(v.pin); ls.set("sc-pins", all); ls.set("sc-fails", { ...ls.get("sc-fails", {}), [r.sid]: undefined });
     S.reset = null; closeSheet(); audit(`PIN reset for ${r.sid} (verified by code)`);
-    banner({ app: "ScholarHelm JA", title: "PIN changed", body: "Sign in with your new PIN. We've sent a note to your phone confirming the change." });
+    banner({ app: "ScholarHelm JA", title: "Demo: PIN not saved", body: "In the real app the new PIN is saved on the server, never on this phone. This demo signs in with Demo accounts." });
   }
   const forgotLink = () => `<button type="button" class="link-btn forgot" data-forgot="1">Forgot your PIN?</button>`;
   // ---------- Lock after failed attempts ----------
@@ -9596,11 +9445,11 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
     if (enrolled) { try { const ok = await bioGet([enrolled]); if (ok) { audit(`Opened ${what} (verified with ${bioName()})`); return then(); } } catch (_) { /* fall through to PIN */ } }
     S.rvThen = () => { audit(`Opened ${what} (verified with PIN)`); then(); };
     sheet(`<b>${I.shield} Confirm it's you</b><span class="sub">${esc(what)} ${what.endsWith("s") ? "are" : "is"} extra private. Enter your PIN every time ${what.endsWith("s") ? "they're" : "it's"} opened.</span>
-      <form id="rv-form" class="group" novalidate><input class="big-input pin-input" name="pin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" autofocus><div class="form-error" id="rv-error" role="alert"></div><button class="btn filled big" type="submit">Open</button></form>`);
+      <form id="rv-form" class="group" novalidate><p class="footnote" style="margin:0">Demo: tap Open. In the real app you confirm with Face ID, fingerprint or your own PIN.</p><div class="form-error" id="rv-error" role="alert"></div><button class="btn filled big" type="submit">Open</button></form>`);
   }
   function rvSubmit(f) {
     const pin = new FormData(f).get("pin"), adm = S.role === "admin" ? myAdmin() : null, key = adm ? adm.adminId : S.staffKind === "guide" ? "DHS-GUIDE" : S.staffKind === "dean" ? "DHS-DEAN" : staffIdOf(meTeacher()[2]);
-    if (!pinOk(key, pin, adm ? ADMIN_PIN : STAFF_PIN)) { formError("rv-error", "That PIN isn't right."); return noteFail(key); }
+    // v10 A2: the demo has no PINs; the real app confirms with Face ID, fingerprint or the person's own PIN.
     closeSheet(); const t = S.rvThen; S.rvThen = null; t && t();
   }
   // ---------- Staff access the principal controls ----------
@@ -9691,7 +9540,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
         <div class="row"><span class="main"><span class="title">Two-step verification</span><span class="detail">${tfaReq ? "Required for your role. A code by text or an authenticator app." : "Optional for you. Adds a code when you sign in on a new phone."}</span></span>${tfaReq ? `<span class="pill g">On</span>` : `<input type="checkbox" class="switch" data-tfa-opt="1" ${ls.get("sc-tfa-opt", {})[me ? me.key : ""] ? "checked" : ""}>`}</div>
         <div class="row"><span class="main"><span class="title">Automatic sign-out</span><span class="detail">After ${S.role === "parent" || S.role === "student" ? 60 : 15} minutes with no use${S.staffKind === "guide" ? "; 5 minutes in counselling notes" : ""}.</span></span></div>
         ${S.role !== "parent" && S.role !== "student" ? `<button class="row tap" data-forgot="1"><span class="title">Change my PIN</span>${I.chev}</button>` : ""}
-        <button class="row tap" data-pw="1"><span class="main"><span class="title">Backup password</span><span class="detail">${ls.get("sc-pw", {})[me ? me.key : ""] ? "Set ✓" : "For signing in with email when you don't have your phone"}</span></span>${I.chev}</button>
+        <button class="row tap" data-pw="1"><span class="main"><span class="title">Backup password</span><span class="detail">${"For signing in with email when you don't have your phone"}</span></span>${I.chev}</button>
       </div>${devicesHtml()}${tipCard()}`;
   }
   const tipCard = () => `<div class="card pad tip-card"><b>Security tip</b><span>${esc(TIPS[Math.floor(Date.now() / 864e5) % TIPS.length])}</span></div>`;
@@ -9699,7 +9548,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   const LEAKED = ["password", "password1", "password123", "123456", "12345678", "123456789", "qwerty", "qwerty123", "abc123", "111111", "iloveyou", "admin", "welcome", "welcome1", "letmein", "monkey", "dragon", "football", "baseball", "sunshine", "princess", "jamaica", "jamaica1", "jamaica123", "kingston", "school", "school123", "teacher", "teacher1", "student", "passw0rd", "p@ssw0rd", "changeme", "000000", "654321", "1q2w3e4r", "zaq12wsx", "blessed", "jesus1", "loveyou", "scholarhelm"];
   function pwScore(pw, name) {
     const p = String(pw || ""), low = p.toLowerCase(); if (!p) return { s: 0, msg: "" };
-    if (LEAKED.includes(low) || LEAKED.some((x) => x.length > 5 && low.startsWith(x) && low.length - x.length <= 2)) return { s: 0, msg: "This password has appeared in data leaks. Choose another.", leaked: true };
+    if (LEAKED.includes(low) || LEAKED.some((x) => x.length > 5 && low.startsWith(x) && low.length - x.length <= 2)) return { s: 0, msg: "This is a common password. Choose another.", leaked: true };
     if (name && name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && low.includes(w.replace(/[^a-z]/g, "")))) return { s: 1, msg: "Don't use your own name." };
     let s = 0; if (p.length >= 8) s++; if (p.length >= 12) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++; if (/(.)\1\1/.test(p)) s--;
     s = Math.max(0, Math.min(4, s - (p.length < 8 ? 2 : 0)));
@@ -9708,15 +9557,14 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   function pwSheet() {
     sheet(`<b>Backup password</b><span class="sub">Use this with your email when you don't have your phone. At least 10 characters; three random words work well.</span>
       <form id="pw-form" class="group" novalidate><input class="big-input" name="pw" type="password" id="pw-input" placeholder="New password" autocomplete="new-password">
-        <div class="pw-meter" id="pw-meter"><i></i><i></i><i></i><i></i></div><span class="sub" id="pw-msg">Checked against passwords known to have leaked.</span>
+        <div class="pw-meter" id="pw-meter"><i></i><i></i><i></i><i></i></div><span class="sub" id="pw-msg">Checked against common passwords.</span>
         <div class="form-error" id="pw-error" role="alert"></div><button class="btn filled big" type="submit">Save Password</button></form>`);
   }
   async function pwSubmit(f) {
     const pw = new FormData(f).get("pw"), me = bioIdentity() || { key: "student:" + S.stu.signedIn }, r = pwScore(pw, whoAmI() && whoAmI().name);
     if (r.leaked || r.s < 3 || pw.length < 10) return formError("pw-error", r.leaked ? r.msg : "Make it stronger: at least 10 characters with a mix of letters, numbers or symbols.");
-    let h = fnv(pw); try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pw)); h = b64(b); } catch (_) { /* fnv fallback */ }
-    ls.set("sc-pw", { ...ls.get("sc-pw", {}), [me.key]: h }); closeSheet(); audit("Backup password set"); refreshTool();
-    banner({ app: "ScholarHelm JA", title: "Password saved", body: "Only a scrambled copy is kept, never the password itself." });
+    closeSheet(); audit("Backup password checked (demo, not saved)"); refreshTool();
+    banner({ app: "ScholarHelm JA", title: "Demo: password not saved", body: "In the real app your password is kept only by the sign-in service, never on this phone." });
   }
   Object.assign(TOOL_TITLES, { security: "Security & Privacy" });
   // Counselling notes and child-protection reports are hidden in the phone's app switcher.
@@ -9988,7 +9836,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   // time in and out, and release early pickups only with the parent's code and photo ID.
   // The principal and admins see the whole gate log (read-only) in Front Gate.
   // =====================================================================================
-  const GATE_PIN = "1470";
+  const GATE_PIN = null; // v10 A2
   const GATE_STAFF = [{ id: "GATE-DHS-01", name: "Mr. Leroy Grant", shift: "Day shift · 6:30 am to 3:30 pm" }, { id: "GATE-DHS-02", name: "Ms. Sharon Dixon", shift: "Late shift · 12:00 pm to 6:00 pm" }];
   const ID_TYPES = [["nid", "National ID (NIDS)"], ["dl", "Driver's licence"], ["passport", "Passport"], ["staffcard", "Work ID / company card"]];
   const VISIT_WHY = ["Meeting with staff", "Parent visit", "Delivery", "Contractor or repairs", "Ministry or official visit", "Collecting a student", "Other"];
@@ -10638,7 +10486,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   // Parent: phone number + a one-time code texted to that phone (a child can't get it).
   // Teacher: staff ID + PIN from the school. Driver: driver ID (the bus plate) + PIN.
   // Student: student ID + PIN, or Face ID. Signing out goes back to "Who are you?".
-  const STAFF_PIN = "2468", DRIVER_PIN = "1357"; // demo PINs; real ones are set by each person
+  const STAFF_PIN = null, DRIVER_PIN = null; // v10 A2: no shared PINs; real sign-in is Supabase Auth
   const staffIdOf = (c) => `DHS-${c.name}`;
   function signOut() {
     const was = S.role;
@@ -10735,7 +10583,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     }
     const isT = S.role === "teacher";
     const ex = isT ? ["11B", "10A", "8C"].map((n) => classes.find((c) => c.schoolId === "dhs" && c.name === n)).map((c) => `<code>${staffIdOf(c)}</code> (${esc(c.teacher)})`).join(", ")
-      : ["bus1", "wbus5", "jbus1"].map((id) => bus(id)).map((b) => `<code>${esc(b.plate)}</code> (${esc(b.driver)}, ${esc(b.number)})`).join(", ");
+      : ["bus1", "wbus5"].map((id) => bus(id)).map((b) => `<code>${esc(b.plate)}</code> (${esc(b.driver)}, ${esc(b.number)})`).join(", ");
     return `${back}<div class="auth">${authHero("Sign In", isT ? "to ScholarHelm JA for Teachers" : "to ScholarHelm JA for Bus Drivers")}
       ${ssoButtons()}
       <form id="auth-form" class="group" autocomplete="off" novalidate>
@@ -10767,7 +10615,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   function authSubmit(f) {
     const v = Object.fromEntries(new FormData(f).entries()), lkKey = failKey(v), lk = lockedMsg(lkKey);
     if (lk) return formError("auth-error", lk);
-    const authFail = (id, msg) => { formError(id, msg); noteFail(lkKey); };
+    const authFail = (id, msg) => { formError(id, /PIN/.test(msg) ? "This demo has no PINs. Tap Demo accounts to sign in." : msg); noteFail(lkKey); };
     if (S.role === "security") {
       const g = GATE_STAFF.find((x) => x.id === (v.sid || "").trim().toUpperCase());
       if (!g || !pinOk(v.sid, v.pin, GATE_PIN)) return authFail("auth-error", "The gate ID or PIN is wrong.");
@@ -10838,7 +10686,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       S.auth.driver = b.id; S.driverBus = b.id; S.busParish = null; audit(`Driver ${acct.name} verified their phone and signed in (${b.number})`);
       banner({ app: "ScholarHelm JA", title: `Welcome, ${acct.name}`, body: `You drive ${b.number} · ${b.name}.` });
     } else if (S.role === "driver") {
-      const b = buses.find((x) => x.plate.replace(/\s/g, "") === (v.sid || "").replace(/\s/g, "").toUpperCase());
+      const b = buses.find((x) => ("DRV-" + x.id).toUpperCase() === (v.sid || "").replace(/\s/g, "").toUpperCase()); // v10 A2: Driver ID is never the plate
       if (!b || !pinOk(v.sid, v.pin, DRIVER_PIN)) return authFail("auth-error", "The driver ID or PIN is wrong.");
       if (S.trip && S.trip.busId !== b.id) return formError("auth-error", "Another bus's demo trip is running. End it first.");
       S.auth.driver = b.id; S.driverBus = b.id; S.busParish = null; S.driverAcct = (S.drivers.find((x) => x.busId === b.id && x.name === b.driver) || {}).id || null;
@@ -13236,7 +13084,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   document.addEventListener("input", (e) => {
     if (e.target.id === "gate-q") { S.gateQ = e.target.value; const pos = e.target.selectionStart; rerenderKeepScroll(); const i = $("#gate-q"); if (i) { i.focus(); i.setSelectionRange(pos, pos); } return; }
     if (e.target.id === "q-input") { S.q = e.target.value; const r = $("#q-results"); if (r) r.innerHTML = searchResults(S.q); return; }
-    if (e.target.id === "pw-input") { const r = pwScore(e.target.value, whoAmI() && whoAmI().name); $("#pw-meter").dataset.s = e.target.value ? r.s : ""; $("#pw-msg").textContent = r.msg || "Checked against passwords known to have leaked."; return; }
+    if (e.target.id === "pw-input") { const r = pwScore(e.target.value, whoAmI() && whoAmI().name); $("#pw-meter").dataset.s = e.target.value ? r.s : ""; $("#pw-msg").textContent = r.msg || "Checked against common passwords."; return; }
     const t = e.target;
     if (t.dataset.sipF) { const [i, f] = t.dataset.sipF.split("|"); S.sip.items[Number(i)][f] = f === "target" ? Number(t.value) : t.value; return; }
     if (t.dataset.lpD) { S.lpDraft[t.dataset.lpD] = t.value; return; }
@@ -13307,20 +13155,21 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     const c = classes.find((x) => x.id === "c11b"), b = bus("bus1"), adm = S.staff.find((x) => x.adminId === "ADM-DHS-01") || S.staff[0], g = GATE_STAFF[0];
     const code = (t) => `<code>${esc(t)}</code>`;
     const rows = [
-      ["parent", "Parent", par ? par.name : "", `Phone ${code("876-555-0101")}, then the 6-digit code shown on screen. Or email ${code(emailOf("parent", par))}.`],
-      ["parent2", "Parent (Manning's High)", par2 ? par2.name : "", `Phone ${code("876-555-0405")}, then the code shown on screen.`],
-      ["student", "Student", tj ? `${tj.name}, Demo High` : "", tj ? `Student ID ${code(tj.no)}, PIN ${code(tj.pin)}.` : ""],
-      ["student2", "Student (Manning's High)", dn ? dn.name : "", dn ? `Student ID ${code(dn.no)}, PIN ${code(dn.pin)}.` : ""],
-      ["teacher", "Teacher", c ? `${c.teacher}, form teacher of ${c.name}` : "", `Staff ID ${code(staffIdOf(c))}, PIN ${code(STAFF_PIN)}.`],
-      ["dean", "Dean of Discipline", STAFF_SPECIAL["DHS-DEAN"][1], `Staff ID ${code("DHS-DEAN")}, PIN ${code(STAFF_PIN)}, then the code shown on screen.`],
-      ["guide", "Guidance Counsellor", STAFF_SPECIAL["DHS-GUIDE"][1], `Staff ID ${code("DHS-GUIDE")}, PIN ${code(STAFF_PIN)}, then the code shown on screen.`],
-      ["driver", "Bus Driver", `${b.driver}, ${b.number}`, `Phone ${code(b.driverPhone)}, then the code shown on screen. Or Driver ID ${code(b.plate)}, PIN ${code(DRIVER_PIN)}.`],
-      ["admin", "School Admin", adm ? `${adm.name}, ${adm.title}` : "", `Admin ID ${code(adm.adminId)}, PIN ${code(ADMIN_PIN)}, then the code shown on screen.`],
-      ["security", "Gate Security", g.name, `Gate ID ${code(g.id)}, PIN ${code(GATE_PIN)}.`],
+      // v10: one tap, no PINs or passwords shown (Part 4, A2).
+      ["parent", "Parent", par ? `${par.name}, Demo High School` : "", "Two children at Demo High: Shanique (11B) and Jaden (7A)."],
+      ["parent2", "Parent (Demo Westmoreland High)", par2 ? par2.name : "", "Two children: Daniel (11B) and Danielle (9A)."],
+      ["student", "Student", tj ? `${tj.name}, Demo High School` : "", "Grade 11, on Bus 12."],
+      ["student2", "Student (Demo Westmoreland High)", dn ? dn.name : "", "Grade 11, on Bus 9."],
+      ["teacher", "Teacher", c ? `${c.teacher}, form teacher of ${c.name}` : "", "Demo High School."],
+      ["dean", "Dean of Discipline", STAFF_SPECIAL["DHS-DEAN"][1], "Demo High School."],
+      ["guide", "Guidance Counsellor", STAFF_SPECIAL["DHS-GUIDE"][1], "Demo High School."],
+      ["driver", "Bus Driver", `${b.driver}, ${b.number}`, "Demo High School."],
+      ["admin", "School Admin", adm ? `${adm.name}, ${adm.title}` : "", "Demo High School."],
+      ["security", "Gate Security", g.name, "Demo High School, front gate."],
       ["ministry", "Ministry Reports", "A tool inside School Admin", "Sign in as School Admin, then Overview, Principal's tools, Ministry reports. Totals only, never names."],
     ];
     const el = sheet(`<b>Demo accounts</b><span class="demo-acc-warn">${I.warn}Invented demo logins — not real</span>
-      <span class="sub">Everyone here is made up. Tap Use to sign in straight away, or type the details on the sign-in screen.</span>
+      <span class="sub">Everyone here is made up. Tap Use to sign in straight away.</span>
       <div class="card list demo-acc-list">${rows.map(([k, role, who, how]) => `<div class="row demo-acc-row"><span class="main"><span class="title">${esc(role)}</span>${who ? `<span class="detail">${esc(who)}</span>` : ""}<span class="detail">${how}</span></span><button type="button" class="btn tinted small" data-demo-acc="${k}" aria-label="Use the ${esc(role)} demo account">Use</button></div>`).join("")}</div>`);
     el.classList.add("demo-acc-sheet");
   }
@@ -14746,8 +14595,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     const kp = PR.parents.find((p) => p.phone === "876-555-0170"), t = PR.teachers.find((x) => x.staffId === "DPS-3B"), code = (x) => `<code>${esc(x)}</code>`;
     const rows = [
       ["prim-parent", "Parent · Demo Primary", `${kp.name}, mother of Amani (${prLabel(prCls("p3b") || PR.classes[0])}) and Jaheim`, `Phone ${code(kp.phone)}, then the code shown on screen.`],
-      ["prim-teacher", "Teacher · Demo Primary", `${t.name}, class teacher`, `Staff ID ${code(t.staffId)}, PIN ${code(STAFF_PIN)}.`],
-      ["prim-admin", "Admin · Demo Primary", `${PR.admin.name}, ${PR.admin.title}`, `Admin ID ${code(PR.admin.adminId)}, PIN ${code(ADMIN_PIN)}, then the code shown on screen.`],
+      ["prim-teacher", "Teacher · Demo Primary", `${t.name}, class teacher`, "Demo Primary School."],
+      ["prim-admin", "Admin · Demo Primary", `${PR.admin.name}, ${PR.admin.title}`, "Demo Primary School."],
     ];
     list.insertAdjacentHTML("afterend", `<div class="list-caption pr-acc-cap">Demo Primary School · grades 1 to 6</div><span class="sub pr-small">Primary children don't sign in. Parents, class teachers and the school admin do.</span>
       <div class="card list demo-acc-list">${rows.map(([k, role, who, how]) => `<div class="row demo-acc-row"><span class="main"><span class="title">${esc(role)}</span><span class="detail">${esc(who)}</span><span class="detail">${how}</span></span><button type="button" class="btn tinted small" data-demo-acc="${k}" aria-label="Use the ${esc(role)} demo account">Use</button></div>`).join("")}</div>`);
@@ -14822,8 +14671,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       : `<div class="largetitle">${steps(1)}<h1>Which parish is the school in?</h1><p>Choose once and we'll remember it. The schools open right here.</p></div>
         ${locAsk("pk")}<div class="card list pick">${fsParishRowsPk()}</div>`;
     return `<b class="sa-q">Which school do you go to?</b>
-      ${pc ? fsSchoolPart(ctx) : `<button type="button" class="btn tinted" data-stu-locate="1">${I.locate}Find My Parish</button><select class="ios" id="stu-parish"><option value="">Or choose your parish…</option>${PARISHES.map((x) => `<option value="${x.code}">${esc(x.name)}</option>`).join("")}</select>`}
-      <span class="sub" style="font-size:13px">Demo: St. Andrew → Demo High School, or Westmoreland → Manning's High.</span>`;
+      ${pc ? fsSchoolPart(ctx) : `<button type="button" class="btn tinted" data-stu-locate="1">${I.locate}Find My Parish</button><select class="ios" id="stu-parish"><option value="">Or choose your parish…</option>${PARISHES.map((x) => `<option value="${x.code}">${esc(x.name)}</option>`).join("")}</select>`}`; // v10 S3: no demo hint here
   }
   // Swap the screen's contents in place, with a soft fade-up (no page change).
   function fsSwap(ctx, part) {
@@ -14895,52 +14743,32 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     const r = document.getElementById(`fs-rows-${c}`); if (r) r.innerHTML = fsRows(c);
   }, true);
 
-  // Owner (10 Dec): once you've picked your parish and school, the app is about THAT
-  // school. The Demo accounts sheet signs you in at the school you picked: Demo High and
-  // Manning's High have their own demo families; for any other school, an invented
-  // student (and parent) at that school is made on this device, on that school's bus if
-  // it has one. Everything after that — home, bus, the name in the corner — is that school.
-  const FS_OWN = { dhs: ["parent", "student"], "WML-5": ["parent2", "student2"] };
+  // Owner (10 Dec), v10 A7: once you've picked your school, the Demo accounts sheet offers only
+  // that school's demo accounts. Demo people exist only at the invented demo schools (Demo High
+  // School, Demo Primary School, Demo Westmoreland High). Real schools are in the directory
+  // only, so picking one says there's no demo data there, and lists the demo schools.
+  const FS_OWN = { dhs: ["parent", "student"], DWH: ["parent2", "student2"] };
   const fsPicked = () => { const sid = S.stuSchool; const sc = sid && schoolById(sid); return sc && sc.id === sid && sc.type !== "primary" ? sc : null; };
-  function fsDemoKid(sc) {
-    const tag = "fsdemo-" + sc.id;
-    let st = everyone().find((x) => x.fsDemo === tag); if (st) return st;
-    let parent = S.parents.find((x) => x.phone === "876-555-0188");
-    if (!parent) { parent = { id: "p-fsdemo", name: "Mrs. Andrea Campbell", phone: "876-555-0188", channel: "text", radius: 1000, zone: null, notify: { text: true, push: true, sound: true } }; S.parents.push(parent); }
-    const grade = gradesFor(sc).includes(9) ? 9 : gradesFor(sc)[0], cls = getClass(classesFor(sc.id, grade)[0].id);
-    const b = buses.find((x) => x.schoolId === sc.id);
-    S.seq[sc.id] = S.seq[sc.id] || 1;
-    st = { id: "st-" + tag, fsDemo: tag, no: makeNo(sc, S.seq[sc.id]++), pin: "1357", active: true, dob: "2012-05-14", schoolId: sc.id, name: "Jordan Campbell", classId: cls.id, parentId: parent.id, path: false, busId: b ? b.id : null, stopId: b ? b.stops[0].id : null };
-    S.registry.push(st);
-    return st;
-  }
   const fsDemoAccounts0 = demoAccounts;
   demoAccounts = function () {
     fsDemoAccounts0();
     const sc = fsPicked(), list = document.querySelector(".demo-acc-sheet .demo-acc-list"); if (!sc || !list) return;
     const rowOf = (k) => { const b = list.querySelector(`[data-demo-acc="${k}"]`); return b && b.closest(".demo-acc-row"); };
-    const mine = FS_OWN[sc.id] || ["parent", "student"], others = ["parent", "student", "parent2", "student2"].filter((k) => !mine.includes(k));
-    others.forEach((k) => { const r = rowOf(k); if (r) r.remove(); }); // another school's families aren't offered
+    const sub = document.querySelector(".demo-acc-sheet .sub");
+    const mine = FS_OWN[sc.id];
+    if (!mine) {
+      if (sub && !document.querySelector(".fs-acc-note")) sub.insertAdjacentHTML("afterend", `<span class="sub fs-acc-note"><b>${esc(sc.name)}</b> is a real school, so it has no demo data. Demo families are at Demo High School (St. Andrew) and Demo Westmoreland High (Westmoreland).</span>`);
+      return;
+    }
+    ["parent", "student", "parent2", "student2"].filter((k) => !mine.includes(k)).forEach((k) => { const r = rowOf(k); if (r) r.remove(); });
     [...mine].reverse().forEach((k) => {
       const r = rowOf(k); if (!r) return; list.prepend(r);
       const t = r.querySelector(".title"); if (t) t.innerHTML = `${k.startsWith("parent") ? "Parent" : "Student"} <span class="pill b fs-mine">${esc(sc.short || sc.name)}</span>`;
-      if (!FS_OWN[sc.id]) { const d = r.querySelectorAll(".detail"); if (d[0]) d[0].textContent = k === "parent" ? `Mrs. Andrea Campbell, parent of Jordan at ${sc.name}` : `Jordan Campbell, ${sc.name}`; if (d[1]) d[1].textContent = `Invented for this demo. ${buses.some((x) => x.schoolId === sc.id) ? "On the school's bus." : "This school has no bus tracking yet."}`; }
     });
-    const sub = document.querySelector(".demo-acc-sheet .sub"); if (sub && !document.querySelector(".fs-acc-note")) sub.insertAdjacentHTML("afterend", `<span class="sub fs-acc-note">Showing accounts for <b>${esc(sc.name)}</b> (${esc(parishName(sc.parish))}), the school you picked.</span>`);
-  };
-  const fsUseDemo0 = useDemo;
-  useDemo = function (k) {
-    const sc = fsPicked();
-    if (sc && !FS_OWN[sc.id] && (k === "parent" || k === "student")) {
-      const st = fsDemoKid(sc); closeSheet();
-      S.authCode = null; S.authEmail = null; S.tfaCtx = null; S.onboard = null;
-      if (k === "student") { if (S.role !== "student") enterRole("student", true); return finishSignIn("student", st); }
-      if (S.role !== "parent") enterRole("parent", true); return finishSignIn("parent", S.parents.find((x) => x.id === st.parentId));
-    }
-    return fsUseDemo0(k);
+    if (sub && !document.querySelector(".fs-acc-note")) sub.insertAdjacentHTML("afterend", `<span class="sub fs-acc-note">Showing accounts for <b>${esc(sc.name)}</b> (${esc(parishName(sc.parish))}), the school you picked.</span>`);
   };
 
-  // The top corner names YOUR school (a Manning's High student saw "Demo High School").
+  // The top corner names YOUR school (a Demo Westmoreland High student saw "Demo High School").
   const fsRender0 = render;
   render = function () {
     fsRender0();

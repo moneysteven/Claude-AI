@@ -499,20 +499,21 @@ APP_JS = r'''
     const c = classes.find((x) => x.id === "c11b"), b = bus("bus1"), adm = S.staff.find((x) => x.adminId === "ADM-DHS-01") || S.staff[0], g = GATE_STAFF[0];
     const code = (t) => `<code>${esc(t)}</code>`;
     const rows = [
-      ["parent", "Parent", par ? par.name : "", `Phone ${code("876-555-0101")}, then the 6-digit code shown on screen. Or email ${code(emailOf("parent", par))}.`],
-      ["parent2", "Parent (Manning's High)", par2 ? par2.name : "", `Phone ${code("876-555-0405")}, then the code shown on screen.`],
-      ["student", "Student", tj ? `${tj.name}, Demo High` : "", tj ? `Student ID ${code(tj.no)}, PIN ${code(tj.pin)}.` : ""],
-      ["student2", "Student (Manning's High)", dn ? dn.name : "", dn ? `Student ID ${code(dn.no)}, PIN ${code(dn.pin)}.` : ""],
-      ["teacher", "Teacher", c ? `${c.teacher}, form teacher of ${c.name}` : "", `Staff ID ${code(staffIdOf(c))}, PIN ${code(STAFF_PIN)}.`],
-      ["dean", "Dean of Discipline", STAFF_SPECIAL["DHS-DEAN"][1], `Staff ID ${code("DHS-DEAN")}, PIN ${code(STAFF_PIN)}, then the code shown on screen.`],
-      ["guide", "Guidance Counsellor", STAFF_SPECIAL["DHS-GUIDE"][1], `Staff ID ${code("DHS-GUIDE")}, PIN ${code(STAFF_PIN)}, then the code shown on screen.`],
-      ["driver", "Bus Driver", `${b.driver}, ${b.number}`, `Phone ${code(b.driverPhone)}, then the code shown on screen. Or Driver ID ${code(b.plate)}, PIN ${code(DRIVER_PIN)}.`],
-      ["admin", "School Admin", adm ? `${adm.name}, ${adm.title}` : "", `Admin ID ${code(adm.adminId)}, PIN ${code(ADMIN_PIN)}, then the code shown on screen.`],
-      ["security", "Gate Security", g.name, `Gate ID ${code(g.id)}, PIN ${code(GATE_PIN)}.`],
+      // v10: one tap, no PINs or passwords shown (Part 4, A2).
+      ["parent", "Parent", par ? `${par.name}, Demo High School` : "", "Two children at Demo High: Shanique (11B) and Jaden (7A)."],
+      ["parent2", "Parent (Demo Westmoreland High)", par2 ? par2.name : "", "Two children: Daniel (11B) and Danielle (9A)."],
+      ["student", "Student", tj ? `${tj.name}, Demo High School` : "", "Grade 11, on Bus 12."],
+      ["student2", "Student (Demo Westmoreland High)", dn ? dn.name : "", "Grade 11, on Bus 9."],
+      ["teacher", "Teacher", c ? `${c.teacher}, form teacher of ${c.name}` : "", "Demo High School."],
+      ["dean", "Dean of Discipline", STAFF_SPECIAL["DHS-DEAN"][1], "Demo High School."],
+      ["guide", "Guidance Counsellor", STAFF_SPECIAL["DHS-GUIDE"][1], "Demo High School."],
+      ["driver", "Bus Driver", `${b.driver}, ${b.number}`, "Demo High School."],
+      ["admin", "School Admin", adm ? `${adm.name}, ${adm.title}` : "", "Demo High School."],
+      ["security", "Gate Security", g.name, "Demo High School, front gate."],
       ["ministry", "Ministry Reports", "A tool inside School Admin", "Sign in as School Admin, then Overview, Principal's tools, Ministry reports. Totals only, never names."],
     ];
     const el = sheet(`<b>Demo accounts</b><span class="demo-acc-warn">${I.warn}Invented demo logins — not real</span>
-      <span class="sub">Everyone here is made up. Tap Use to sign in straight away, or type the details on the sign-in screen.</span>
+      <span class="sub">Everyone here is made up. Tap Use to sign in straight away.</span>
       <div class="card list demo-acc-list">${rows.map(([k, role, who, how]) => `<div class="row demo-acc-row"><span class="main"><span class="title">${esc(role)}</span>${who ? `<span class="detail">${esc(who)}</span>` : ""}<span class="detail">${how}</span></span><button type="button" class="btn tinted small" data-demo-acc="${k}" aria-label="Use the ${esc(role)} demo account">Use</button></div>`).join("")}</div>`);
     el.classList.add("demo-acc-sheet");
   }
@@ -808,6 +809,9 @@ if _a < 0 or _b < 0 or html.count('or sign in straight away') != 1:
 html = html[:_a] + html[_b + len(_end_mark):]
 rep("r7 student: change role", '    return `<div class="auth">${authHero("Sign In", "to ScholarHelm JA for Students")}\n      ${stuSchoolPick()}',
     '    return `<div class="auth">${authHero("Sign In", "to ScholarHelm JA for Students")}\n      ${ROLE_LOCK ? "" : `<p class="role-remembered">Signing in as <b>Student</b>. This phone remembers. <button type="button" class="link-btn" data-role-back="1">Change role</button></p>`}\n      ${stuSchoolPick()}')
+
+# ---- v10 master prompt, Stage 1 patches (own file).
+exec(open(os.path.join(HERE, "demo-v10-patches.py"), encoding="utf-8").read())
 
 # ---- Parts: JS goes in just before start-up (inside the app's closure), CSS last in the stylesheet.
 PARTS = os.path.join(HERE, "demo-parts")

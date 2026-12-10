@@ -164,7 +164,7 @@ try {
   // Demo accounts (only when the demo school is loaded): teachers need the code; drivers once per phone.
   const DEMO_PW = 'Demo-only-2027';
   const DEMO_KEY = 'JBSWY3DPEHPK3PXP'; // DEMO only, seeded for the fake staff accounts
-  r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.teacher@example.com', password: DEMO_PW } });
+  r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.teacher@demohigh.example', password: DEMO_PW } });
   if (r.status !== 200) {
     console.log('# demo school not loaded: skipping the teacher and driver tests');
   } else {
@@ -183,7 +183,7 @@ try {
     r = await call('/rest/v1/attendance_marks?select=id&limit=5', { token: tt2 });
     check(r.status === 200 && r.json.length > 0, 'teacher with the code: reads their pupils\' records', `got ${r.status}`);
 
-    r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.driver@example.com', password: DEMO_PW } });
+    r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.driver@demohigh.example', password: DEMO_PW } });
     const d1 = r.json.access_token;
     const school = (await call('/rest/v1/rpc/my_context', { method: 'POST', token: d1, body: {} })).json.memberships[0].school.id;
     r = await call('/rest/v1/rpc/home_driver', { method: 'POST', token: d1, body: { p_school: school } });
@@ -194,7 +194,7 @@ try {
     const phone = r.json?.token;
     check(r.status === 200 && /^[0-9a-f]{64}$/.test(phone ?? ''), 'driver: the phone is remembered after the code', `got ${r.status}`);
     // A later sign-in on the same phone: password only, then the phone's secret.
-    r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.driver@example.com', password: DEMO_PW } });
+    r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.driver@demohigh.example', password: DEMO_PW } });
     const d3 = r.json.access_token;
     r = await call('/rest/v1/rpc/use_remembered_phone', { method: 'POST', token: d3, body: { p_token: phone } });
     check(r.status === 200 && r.json === true, 'driver: a later sign-in on the remembered phone needs no code', `got ${r.status} ${JSON.stringify(r.json)}`);
