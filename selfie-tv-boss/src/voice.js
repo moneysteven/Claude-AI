@@ -9,6 +9,7 @@ const config = require('./config');
 const store = require('./store');
 const phone = require('./phone');
 const { notifyOwner, sendText, validateTwilioRequest } = require('./twilio-client');
+const matchChoice = require('../simulator/match-choice');
 
 const router = express.Router();
 router.use(express.urlencoded({ extended: false }), validateTwilioRequest);
@@ -119,17 +120,25 @@ router.post('/menu', (req, res) => {
   }
   if (attempt > 1) speak(twiml, script, script.lines.noInput);
 
-  const gather = twiml.gather({ numDigits: 1, action: url('choice'), timeout: 8 });
+  // Callers can press a key OR say what they want ("hosting", "DJ", "send me the website").
+  const hints = [...script.options.flatMap((o) => o.say || []), ...((script.website && script.website.say) || [])];
+  const gather = twiml.gather({
+    input: 'dtmf speech', numDigits: 1, action: url('choice'), timeout: 8,
+    speechTimeout: 'auto', language: script.language || 'en-US', hints: hints.join(', '),
+  });
   speak(gather, script, script.lines.menu);
+  speak(gather, script, script.lines.menuSay);
   twiml.redirect(url(`menu?attempt=${attempt + 1}`));
   send(res, twiml);
 });
 
-// 3. Caller pressed a key.
+// 3. Caller pressed a key, or said what they want.
 router.post('/choice', (req, res) => {
   const script = loadScript();
   const twiml = new VoiceResponse();
-  const digit = req.body.Digits;
+  const said = String(req.body.SpeechResult || '').trim();
+  const digit = req.body.Digits || (said ? matchChoice(said, script) : null);
+  if (said) recordCall(req.body, { saidAtMenu: said.slice(0, 300) });
 
   if (digit === '*') {
     twiml.redirect(url('menu'));

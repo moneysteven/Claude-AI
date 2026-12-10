@@ -40,6 +40,7 @@ playing), and run `npm run voice-script` to refresh this list.
 |---|---|---|---|
 | ✅ | `01-greeting.mp3` | Start of every call | Hi there, and thank you for calling Selfie TV Boss Entertainment! We are so glad you reached out about booking Selfie TV Boss for your event. |
 | ✅ | `02-menu.mp3` | The options menu | So, how can I help you today? For project management, press 1. To book Selfie TV Boss as your host, press 2. For a D J, press 3. For entertainment, press 4. For movie and on-camera work, press 5. For promotions, press 6. If you'd like our website link sent to you by text, press 7. And to speak with Selfie TV Boss himself, press 0. You can press star at any time to hear these options again. |
+| ✅ | `05-menu-say.mp3` | menuSay | Or you can just say what you need, like hosting, or a D J. |
 | ✅ | `03-no-input.mp3` | Nobody pressed a key | Sorry, I didn't catch that. Let me go over the options one more time. |
 | ✅ | `04-invalid.mp3` | Wrong key pressed | That's not one of the options. Let's try that again. |
 | ✅ | `06-questions-intro.mp3` | After they pick a service, before the questions | Now, I just have a few quick questions, so Selfie TV Boss can get back to you with the right package. After each beep, go ahead and answer, then press the pound key when you are done. |

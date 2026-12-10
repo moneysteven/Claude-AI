@@ -166,7 +166,7 @@ router.get('/', (req, res) => {
       <td>${esc(when(c.updatedAt || c.createdAt))}</td>
       <td><strong>${esc(d.name || '')}</strong>${d.company ? `<br><small>${esc(d.company)}</small>` : ''}</td>
       <td><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></td>
-      <td><span class="tag">${esc(c.service)}</span></td>
+      <td><span class="tag">${esc(c.service)}</span>${c.saidAtMenu ? `<br><small style="color:#8a8f98">said “${esc(c.saidAtMenu)}”</small>` : ''}</td>
       <td>${esc(c.status)}${c.linkTexted ? '<br><small>✓ website link texted</small>' : c.linkError ? `<br><small>✗ link not texted: ${esc(c.linkError)}</small>` : ''}</td>
       <td class="answers">${answersHtml(c)}</td>
     </tr>`;
@@ -230,7 +230,7 @@ ${warnings.map((w) => `<p class="warn">⚠️ ${esc(w)}</p>`).join('')}
 
 <section class="card">
   <h2>🔥 Interested callers</h2>
-  ${leads.length ? `<div class="table"><table><thead><tr><th>When</th><th>Name</th><th>Phone</th><th>Wants</th><th>Status</th><th>Their answers</th></tr></thead><tbody>${leadRows}</tbody></table></div>` : '<p class="empty">No leads yet — they appear here when someone presses a service number.</p>'}
+  ${leads.length ? `<div class="table"><table><thead><tr><th>When</th><th>Name</th><th>Phone</th><th>Wants</th><th>Status</th><th>Their answers</th></tr></thead><tbody>${leadRows}</tbody></table></div>` : '<p class="empty">No leads yet — they appear here when someone presses or says a service.</p>'}
 </section>
 
 ${eventsCard(req.query.edit)}

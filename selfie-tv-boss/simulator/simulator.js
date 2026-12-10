@@ -69,6 +69,7 @@
     });
   }
   function hush() {
+    stopMenuListen();
     try { player.pause(); player.onended = player.onerror = null; } catch (e) { /* ignore */ }
     try { speechSynthesis.cancel(); } catch (e) { /* ignore */ }
   }
@@ -167,7 +168,35 @@
     setKeys('all');
     $('silent').hidden = false;
     await say(L.menu, my);
-    if (my === run) setCaption('Waiting for a key', 'Press a key on the keypad, or tap "Stay silent".');
+    if (L.menuSay) await say(L.menuSay, my);
+    if (my !== run) return;
+    var canTalk = await listenAtMenu(my);
+    setCaption('Waiting for the customer', canTalk ? 'Press a key, or just say what you need (like "hosting" or "a DJ").' : 'Press a key on the keypad, or tap "Stay silent".');
+  }
+
+  // At the menu the customer can say what they want instead of pressing a key.
+  var menuRecog = null, saidAtMenu = '';
+  function stopMenuListen() { if (menuRecog) { var r = menuRecog; menuRecog = null; try { r.abort(); } catch (e) { /* ignore */ } } }
+  async function listenAtMenu(my) {
+    if ((await getMic()) !== 'speech' || my !== run || phase !== 'menu') return false;
+    var r = new SR();
+    r.lang = 'en-US'; r.continuous = false; r.interimResults = true;
+    r.onresult = function (ev) {
+      var res = ev.results[ev.results.length - 1], text = res[0].transcript.trim();
+      setCaption('Customer is speaking…', '“' + text + '”');
+      if (!res.isFinal || my !== run || phase !== 'menu') return;
+      stopMenuListen();
+      var k = matchChoice(text, SCRIPT);
+      saidAtMenu = text;
+      if (k) return press(k);
+      addLine('you', 'Customer said', text);
+      var again = ++run; hush(); setKeys(''); phase = 'busy';
+      say(L.invalid, again).then(function () { return menu(again); }).catch(function () { /* cancelled */ });
+    };
+    r.onend = function () { if (menuRecog === r && my === run && phase === 'menu') { try { r.start(); } catch (e) { /* ignore */ } } };
+    menuRecog = r;
+    try { r.start(); } catch (e) { return false; }
+    return true;
   }
 
   var silent = guard(async function () {
@@ -185,8 +214,11 @@
       return;
     }
     if (phase !== 'menu') return;
+    stopMenuListen();
     var my = ++run; hush();
-    addLine('you', 'Customer pressed', k + (SUB[k] ? ' (' + SUB[k] + ')' : ''));
+    if (saidAtMenu) addLine('you', 'Customer said', '“' + saidAtMenu + '” → ' + k + (SUB[k] ? ' (' + SUB[k] + ')' : ''));
+    else addLine('you', 'Customer pressed', k + (SUB[k] ? ' (' + SUB[k] + ')' : ''));
+    saidAtMenu = '';
     $('silent').hidden = true;
     setKeys('');
     phase = 'busy';

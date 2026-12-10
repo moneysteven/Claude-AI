@@ -43,6 +43,7 @@ function render({ embedAudio = false, wrap = true, app = null } = {}) {
 <script type="application/json" id="call-script">${safeJson(script)}</script>
 <script type="application/json" id="call-audio">${safeJson(audio)}</script>
 <script>
+${fs.readFileSync(path.join(dir, 'match-choice.js'), 'utf8')}
 ${fs.readFileSync(path.join(dir, 'simulator.js'), 'utf8')}
 </script>
 `;
