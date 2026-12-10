@@ -111,3 +111,9 @@ rep("v10 A7/S3 activation hint names only demo schools",
     '<div class="hint">Demo: choose St. Andrew, then Demo High School, or Westmoreland, then Manning\'s High.</div>',
     '<div class="hint">Demo: choose St. Andrew, then Demo High School, or Westmoreland, then Demo Westmoreland High.</div>')
 rep("v10 S3 old student card hint", '<span class="sub" style="font-size:13px">Demo: St. Andrew → Demo High School, or Westmoreland → Manning\'s High.</span>', "")
+
+# ---------------------------------------------------------------------------------------------
+# Addendum (10 Dec): every map shows only the user's own school. No other school pins, for any role.
+rep("v10 addendum: no other school pins on any map",
+    '${/* Parents and students only see the school they picked; staff see every school. */ (S.role === "parent" || S.role === "student" ? [] : SCHOOLS).filter(',
+    '${/* v10 addendum: only the user\'s own school is drawn (the school marker below); never other schools. */ [].filter(')
