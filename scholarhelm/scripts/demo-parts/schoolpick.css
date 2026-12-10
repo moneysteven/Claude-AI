@@ -1,0 +1,20 @@
+
+/* Round 8: parish, then school, on one screen (Primary / High school). */
+.fs-wrap.fs-in, .fs-list.fs-in, .fs-note-slot.fs-in { animation: fs-in .38s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes fs-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.fs-seg { margin: 12px 0 10px; }
+.fs-seg.fs-none .seg-thumb { opacity: 0; }
+.fs-seg button { font-weight: 600; }
+.fs-hint { margin: 6px 4px 2px; color: var(--label2); font-size: 15px; text-align: center; }
+.fs-list .search { margin: 4px 0 10px; }
+.fs-rows .row .main { min-width: 0; }
+.fs-rows .fs-chev { margin-left: auto; color: var(--label3, #c7c7cc); display: inline-flex; transform: rotate(180deg); }
+.fs-rows .fs-chev svg { width: 14px; height: 14px; }
+#fs-wrap-card .fs-rows { max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; border-radius: 14px; }
+#fs-wrap-card .fs-rows .card { box-shadow: none; }
+.fs-note { display: grid; gap: 6px; margin-top: 10px; }
+.fs-note span { color: var(--label2); font-size: 15px; }
+.fs-note .btn { justify-self: start; }
+@media (prefers-reduced-motion: reduce) {
+  .fs-wrap.fs-in, .fs-list.fs-in, .fs-note-slot.fs-in { animation: none; }
+}

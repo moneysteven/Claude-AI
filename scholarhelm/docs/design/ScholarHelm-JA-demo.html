@@ -4315,6 +4315,26 @@ input.ios.pr-name-in:focus { outline: none; box-shadow: 0 0 0 3px var(--tint-sof
 .pr-thread-row .main { display: grid; gap: 2px; min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .pr-bar i, .pr-done-tick, .pr-done-tick svg { animation: none; stroke-dashoffset: 0; } }
 html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, html[data-motion="reduce"] .pr-done-tick svg { animation: none; stroke-dashoffset: 0; }
+
+/* Round 8: parish, then school, on one screen (Primary / High school). */
+.fs-wrap.fs-in, .fs-list.fs-in, .fs-note-slot.fs-in { animation: fs-in .38s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes fs-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.fs-seg { margin: 12px 0 10px; }
+.fs-seg.fs-none .seg-thumb { opacity: 0; }
+.fs-seg button { font-weight: 600; }
+.fs-hint { margin: 6px 4px 2px; color: var(--label2); font-size: 15px; text-align: center; }
+.fs-list .search { margin: 4px 0 10px; }
+.fs-rows .row .main { min-width: 0; }
+.fs-rows .fs-chev { margin-left: auto; color: var(--label3, #c7c7cc); display: inline-flex; transform: rotate(180deg); }
+.fs-rows .fs-chev svg { width: 14px; height: 14px; }
+#fs-wrap-card .fs-rows { max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; border-radius: 14px; }
+#fs-wrap-card .fs-rows .card { box-shadow: none; }
+.fs-note { display: grid; gap: 6px; margin-top: 10px; }
+.fs-note span { color: var(--label2); font-size: 15px; }
+.fs-note .btn { justify-self: start; }
+@media (prefers-reduced-motion: reduce) {
+  .fs-wrap.fs-in, .fs-list.fs-in, .fs-note-slot.fs-in { animation: none; }
+}
 </style>
 
 <header class="navbar" id="navbar">
@@ -14683,6 +14703,141 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (k === "prim-admin") return primEnter("padmin", PR.admin.id);
     return prUseDemo0(k);
   };
+  // ---------- Round 8 (owner, 10 December 2026): parish, then school, on ONE screen ----------
+  // Once the parish is known, the same screen turns into the school finder:
+  // two choices, Primary and High school; tap one and its schools list right
+  // there. Used by the student sign-in card, the student sign-up and a parent
+  // adding a child. Students who pick a primary school are told their parent
+  // uses the app (primary students don't sign in).
+  const FS_WANT = { primary: ["primary", "all-age", "early"], high: ["high", "all-age", "unknown"] };
+  // Schools the map lists without a type: shown under High school only when the
+  // name doesn't say pre-school, institute or similar (not for school children).
+  const FS_NOT_SCHOOL = /pre-?school|institute|architecture|training|university|college of/i;
+  const fsState = { type: {}, q: {} };
+  const fsParish = (ctx) => (ctx === "stu" ? S.reg.parish : ctx === "pk" ? S.pk.parish : S.stuParish || LOC.parish) || null;
+  const fsIsStudent = (ctx) => ctx === "stu" || ctx === "card";
+  function fsList(ctx) {
+    const pc = fsParish(ctx), t = fsState.type[ctx], q = (fsState.q[ctx] || "").trim().toLowerCase();
+    if (!pc || !t) return [];
+    return SCHOOLS.filter((x) => !x.dupOf && x.parish === pc && FS_WANT[t].includes(x.type || "unknown") && !((x.type || "unknown") === "unknown" && FS_NOT_SCHOOL.test(x.name)) && (!q || x.name.toLowerCase().includes(q)))
+      .sort((a, b) => (a.type === t ? 0 : 1) - (b.type === t ? 0 : 1) || a.name.localeCompare(b.name));
+  }
+  function fsRowAttr(ctx, sc) {
+    if (fsIsStudent(ctx) && (sc.type === "primary" || sc.type === "early")) return `data-fs-primary="${ctx}"`;
+    if (ctx === "stu") return `data-pick-school="${sc.id}"`;
+    if (ctx === "pk") return `data-pk-school="${sc.id}"`;
+    return `data-fs-card-school="${sc.id}"`;
+  }
+  function fsRows(ctx) {
+    const list = fsList(ctx), t = fsState.type[ctx];
+    if (!list.length) return `<div class="card"><div class="empty">${fsState.q[ctx] ? `No school matches “${esc(fsState.q[ctx])}”.` : `No ${t === "primary" ? "primary" : "high"} schools listed in ${esc(parishName(fsParish(ctx)))} yet.`}</div></div>`;
+    return `<div class="card list pick">${list.slice(0, 150).map((sc) => `<button class="row tap" type="button" ${fsRowAttr(ctx, sc)}><span class="main"><span class="title">${esc(sc.name)}</span><span class="detail">${esc(TYPE_LABEL[sc.type] || "School")}${sc.town ? ` · ${esc(sc.town)}` : ""}</span></span><span class="fs-chev" aria-hidden="true">${I.chev}</span></button>`).join("")}</div>`;
+  }
+  function fsListArea(ctx) {
+    const t = fsState.type[ctx];
+    if (!t) return `<p class="fs-hint">Tap <b>Primary</b> or <b>High school</b> to see the schools in ${esc(parishName(fsParish(ctx)))}.</p>`;
+    return `<input class="search" id="fs-q-${ctx}" type="search" placeholder="Search ${t === "primary" ? "primary" : "high"} schools" value="${esc(fsState.q[ctx] || "")}" autocomplete="off" aria-label="Search schools">
+      <div id="fs-rows-${ctx}" class="fs-rows">${fsRows(ctx)}</div>`;
+  }
+  function fsSeg(ctx) {
+    const t = fsState.type[ctx];
+    return `<div class="seg lg fs-seg${t ? "" : " fs-none"}" role="radiogroup" aria-label="Type of school" style="--n:2;--i:${t === "high" ? 1 : 0}">
+      <span class="seg-thumb" aria-hidden="true"></span>
+      ${[["primary", "Primary"], ["high", "High school"]].map(([v, l]) => `<button type="button" role="radio" aria-checked="${t === v}" data-fs-type="${ctx}:${v}">${l}</button>`).join("")}</div>`;
+  }
+  function fsParishLine(ctx) {
+    const pc = fsParish(ctx), gps = LOC.parish === pc && LOC.how === "gps";
+    return `<div class="loc-line">${I.locate}<span>${gps ? "From your location: " : "Parish: "}<b>${esc(parishName(pc))}</b></span><button type="button" class="link-btn" data-fs-change="${ctx}">Change</button></div>`;
+  }
+  function fsSchoolPart(ctx) {
+    return `${fsParishLine(ctx)}${fsSeg(ctx)}<div id="fs-list-${ctx}" class="fs-list">${fsListArea(ctx)}</div><div id="fs-note-${ctx}" class="fs-note-slot" aria-live="polite"></div>`;
+  }
+  const fsParishRowsPk = () => PARISHES.map((pa) => `<button class="row tap" type="button" data-pk-parish="${pa.code}"><span class="lbl"><span class="parish-badge" style="background:${parishColor(pa.code)}">${pa.code}</span><span class="main"><span class="title">${esc(pa.name)}</span><span class="detail">${pa.towns.slice(0, 3).map(esc).join(", ")}</span></span></span></button>`).join("");
+  function fsInner(ctx) {
+    const pc = fsParish(ctx);
+    if (ctx === "stu") return pc
+      ? `<div class="largetitle">${steps(2)}<h1>Which school do you attend?</h1><p>Schools in ${esc(parishName(pc))}.</p></div>${fsSchoolPart(ctx)}${REAL_SCHOOLS ? `<p class="footnote">School list and locations © OpenStreetMap contributors.</p>` : ""}`
+      : `<div class="largetitle">${steps(1)}<h1>Which parish are you in?</h1><p>Choose once and we'll remember it. Your schools open right here.</p></div>
+        ${locAsk("stu")}
+        <input class="search" id="parish-search" type="search" placeholder="Search parishes" value="${esc(S.stu.pq)}" autocomplete="off" aria-label="Search parishes">
+        <div class="card list pick" id="parish-list">${parishRows()}</div>`;
+    if (ctx === "pk") return pc
+      ? `<div class="largetitle">${steps(2)}<h1>Which school does your child go to?</h1><p>Schools in ${esc(parishName(pc))}.</p></div>${fsSchoolPart(ctx)}`
+      : `<div class="largetitle">${steps(1)}<h1>Which parish is the school in?</h1><p>Choose once and we'll remember it. The schools open right here.</p></div>
+        ${locAsk("pk")}<div class="card list pick">${fsParishRowsPk()}</div>`;
+    return `<b class="sa-q">Which school do you go to?</b>
+      ${pc ? fsSchoolPart(ctx) : `<button type="button" class="btn tinted" data-stu-locate="1">${I.locate}Find My Parish</button><select class="ios" id="stu-parish"><option value="">Or choose your parish…</option>${PARISHES.map((x) => `<option value="${x.code}">${esc(x.name)}</option>`).join("")}</select>`}
+      <span class="sub" style="font-size:13px">Demo: St. Andrew → Demo High School, or Westmoreland → Manning's High.</span>`;
+  }
+  // Swap the screen's contents in place, with a soft fade-up (no page change).
+  function fsSwap(ctx, part) {
+    const id = part === "list" ? `fs-list-${ctx}` : `fs-wrap-${ctx}`, w = document.getElementById(id);
+    if (!w) return render();
+    w.innerHTML = part === "list" ? fsListArea(ctx) : fsInner(ctx);
+    w.classList.remove("fs-in"); void w.offsetWidth; w.classList.add("fs-in");
+  }
+  function fsPrimaryNote(ctx) {
+    const n = document.getElementById(`fs-note-${ctx}`); if (!n) return;
+    n.innerHTML = `<div class="card pad fs-note"><b>Primary school students don't sign in.</b><span>Your parent or guardian uses the app to see how you're doing.</span><button type="button" class="btn tinted small" data-fs-parent="1">I'm a parent or guardian</button></div>`;
+    n.classList.remove("fs-in"); void n.offsetWidth; n.classList.add("fs-in");
+    n.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+  }
+
+  const fsParishView0 = parishView, fsAddKid0 = addKidView, fsCard0 = stuSchoolPick;
+  parishView = function () { return `${backBtn("Students", "list")}<div id="fs-wrap-stu" class="fs-wrap">${fsInner("stu")}</div>`; };
+  schoolView = parishView;
+  addKidView = function () {
+    if (S.pk.step !== "parish" && S.pk.step !== "school") return fsAddKid0();
+    return `<div class="thread-head"><button class="back" data-pk="cancel">${I.chev}${esc(myKids().length ? "My Children" : "Back")}</button></div><div id="fs-wrap-pk" class="fs-wrap">${fsInner("pk")}</div>`;
+  };
+  stuSchoolPick = function () {
+    let sc = S.stuSchool; if (!sc) { try { sc = S.stuSchool = localStorage.getItem("sc-stuschool") || null; } catch (_) { /* optional */ } }
+    if (sc && schoolById(sc)) return fsCard0();
+    return `<div class="card pad stu-school fs-wrap" id="fs-wrap-card">${fsInner("card")}</div>`;
+  };
+  void fsParishView0;
+
+  // Taps on this screen are handled here, before the app's own handlers, so
+  // the screen changes in place instead of opening a new page.
+  window.addEventListener("click", (e) => {
+    const el = e.target.closest && e.target.closest("[data-pick-parish],[data-pk-parish],[data-fs-change],[data-fs-type],[data-fs-card-school],[data-fs-primary],[data-fs-parent]");
+    if (!el) return;
+    const d = el.dataset, stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+    if (d.pickParish && document.getElementById("fs-wrap-stu")) {
+      stop(); setParish(d.pickParish);
+      if (S.reg.parish !== d.pickParish) { S.reg.schoolId = null; fsState.q.stu = ""; }
+      S.reg.parish = d.pickParish; S.stu.view = "school"; fsSwap("stu"); window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); return;
+    }
+    if (d.pkParish && document.getElementById("fs-wrap-pk")) {
+      stop(); setParish(d.pkParish); S.pk.parish = d.pkParish; S.pk.step = "school"; S.pk.q = ""; fsState.q.pk = "";
+      fsSwap("pk"); window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); return;
+    }
+    if (d.fsChange) {
+      stop(); const c = d.fsChange; fsState.type[c] = ""; fsState.q[c] = "";
+      if (c === "stu") { S.reg.parish = null; S.reg.schoolId = null; S.stu.view = "parish"; }
+      else if (c === "pk") { S.pk.parish = null; S.pk.step = "parish"; }
+      else { S.stuParish = null; LOC = {}; saveLoc(); }
+      fsSwap(c); return;
+    }
+    if (d.fsType) {
+      stop(); const [c, v] = d.fsType.split(":"); fsState.type[c] = v; fsState.q[c] = "";
+      const seg = el.closest(".fs-seg");
+      if (seg) { seg.classList.remove("fs-none"); seg.style.setProperty("--i", v === "high" ? 1 : 0); seg.querySelectorAll("[data-fs-type]").forEach((b) => b.setAttribute("aria-checked", String(b === el))); }
+      const note = document.getElementById(`fs-note-${c}`); if (note) note.innerHTML = "";
+      fsSwap(c, "list"); return;
+    }
+    if (d.fsCardSchool) {
+      stop(); S.stuSchool = d.fsCardSchool; try { localStorage.setItem("sc-stuschool", d.fsCardSchool); } catch (_) { /* optional */ }
+      if (S.act) S.act.school = d.fsCardSchool; return render();
+    }
+    if (d.fsPrimary) { stop(); return fsPrimaryNote(d.fsPrimary); }
+    if (d.fsParent) { stop(); return enterRole("parent"); }
+  }, true);
+  window.addEventListener("input", (e) => {
+    const id = e.target && e.target.id; if (!id || !id.startsWith("fs-q-")) return;
+    const c = id.slice(5); fsState.q[c] = e.target.value;
+    const r = document.getElementById(`fs-rows-${c}`); if (r) r.innerHTML = fsRows(c);
+  }, true);
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();
