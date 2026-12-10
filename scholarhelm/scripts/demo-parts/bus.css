@@ -48,8 +48,9 @@ body.bz-on .navbar .nav-title { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .bz-sheet { transition-duration: .01ms; } }
 
 /* Owner (10 Dec): the map is about your parish, your school and your bus. */
-.bz-where { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 4px; }
+.bz-where { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.25fr) minmax(0, .8fr); gap: 8px; margin: 10px 0 4px; }
 .bz-where > div { background: var(--fill, rgba(120,120,128,.12)); border-radius: 12px; padding: 8px 10px; min-width: 0; }
 .bz-where dt { font-size: 12px; color: var(--label2); margin: 0; }
-.bz-where dd { margin: 2px 0 0; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--label); overflow-wrap: anywhere; } /* v10 S4: parish names never truncate */
+.bz-where dd { margin: 2px 0 0; font-size: 14px; line-height: 19px; font-weight: 600; color: var(--label); overflow-wrap: normal; word-break: normal; } /* v10 S4: parish names never truncate, and words break only between words */
 .bz-map:not(.zoomed) .plbl:not(.mine) { opacity: 0.35; }
+@media (max-width: 359px) { .bz-where { grid-template-columns: 1fr 1fr; } .bz-where > div:first-child { grid-column: 1 / -1; } }

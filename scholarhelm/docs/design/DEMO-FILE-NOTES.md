@@ -394,6 +394,20 @@ You can also type these details on the normal Parent, Teacher and School Admin s
 - **The app follows the school you pick (later the same day):**
   - The Demo accounts sheet only offers the parent and student at the school you picked, and says which school and parish.
   - Demo High and Manning's High use their own demo families.
-  - For any other school, an invented student (Jordan Campbell) and parent (Mrs. Andrea Campbell, 876-555-0188) are made at that school on this device. They ride that school's bus if it has one.
+  - ~~For any other school, an invented student (Jordan Campbell) and parent were made at that school.~~ **Removed in v10 Stage 1:** real schools never get invented people. A real school now shows a note that it has no demo data.
   - Home, the corner name and Bus are then all that school's.
   - The bus panel shows three boxes: Parish, School, Bus. Other parishes' names are faded on the map.
+
+## 10 December 2026: v10 Stage 1 (critical fixes)
+
+The full report, with test results and before/after pictures, is in `docs/design/V10-STAGE-1-REPORT.md`.
+
+- **Real schools carry no invented people.** Manning's High and the other real schools keep only name, parish, type and place. The Westmoreland demo family (Michael Forbes, Daniel and Danielle) and Bus 9 now belong to the invented **Demo Westmoreland High**. Every bus at a real school was removed.
+- **No PINs anywhere in the demo.** Sign in with the Demo accounts sheet. Nothing secret is kept in the browser.
+- **Bus routes follow rules R1–R8,** and the admin sees them on the "Ready to drive" checklist. Bus 12 runs St. Catherine → Kingston → St. Andrew as an approved cross-parish route. Maps show only your own school.
+- **Directory problems:** the admin home lists 30 real schools whose map pin sits in a different parish from the one listed. Nothing was moved; each needs checking.
+- **Timetable:** no teacher is ever in two places at once (0 clashes across 38 classes × 5 days × 8 periods). Each block of eight classes has its own subject teachers. Other schools never show Demo High's teachers.
+- **Attendance** comes from a register for every school day this term (late counts as present; lates are shown on the report card). The same figure is used everywhere.
+- **Calendar** events have fixed dates in 2026–27. Adding an event on a weekend, a public holiday or outside term gives the admin a warning.
+- **Marks** a teacher types or imports are drafts until they tap Release. Families see only released marks, and each release is logged.
+- **Fees and balance** are back (no "auxiliary" wording). Parents see each child's items, payments and receipts. The admin records payments at the bursary, and receipts are numbered in order per school (DHS-000001…). Amounts are kept in cents. No card payments in the app.
