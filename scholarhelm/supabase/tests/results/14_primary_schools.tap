@@ -1,0 +1,35 @@
+ok 1 - primary: a child record cannot be linked to a login
+ok 2 - primary: a student membership cannot be created
+ok 3 - high school: a student membership is still allowed
+
+ok 4 - kind: the parent sees primary
+
+ok 5 - kind: another school's parent is told nothing
+
+ok 6 - progress: a teacher at another school cannot send
+
+ok 7 - progress: the class teacher sends one child's report
+ok 8 - progress: the note is limited to 1000 characters
+
+ok 9 - progress: the parent sees their child's report
+ok 10 - progress: with the teacher's note
+
+ok 11 - progress: another parent sees nothing
+
+ok 12 - progress: signed out cannot read
+
+ok 13 - overview: the admin sees the classes
+
+ok 14 - overview: another school's admin gets nothing
+
+ok 15 - overview: a teacher cannot open it
+
+ok 16 - classes: the admin renames 4B to 4 Blue
+ok 17 - classes: the new name is saved
+ok 18 - classes: grade 7 is refused at a primary school
+ok 19 - classes: a class with children cannot be removed
+
+ok 20 - classes: a teacher cannot rename
+
+ok 21 - classes: another school's admin cannot rename
+1..21
