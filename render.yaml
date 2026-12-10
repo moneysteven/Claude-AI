@@ -26,6 +26,19 @@ services:
       # transfers, and gets a text for every new booking.
       - key: OWNER_PHONE
         value: "+18764712854"
+      # Email alerts: every website booking and phone call is emailed here.
+      # Gmail: use smtp.gmail.com / 465, your Gmail address, and an app password
+      # (Google Account > Security > App passwords).
+      - key: OWNER_EMAIL
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
       - key: TIMEZONE
         value: America/Jamaica
       - key: ADMIN_USER

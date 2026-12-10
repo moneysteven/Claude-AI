@@ -10,6 +10,7 @@ const store = require('./store');
 const phone = require('./phone');
 const { notifyOwner, sendText, validateTwilioRequest } = require('./twilio-client');
 const matchChoice = require('../simulator/match-choice');
+const { emailOwner } = require('./email');
 
 const router = express.Router();
 router.use(express.urlencoded({ extended: false }), validateTwilioRequest);
@@ -111,6 +112,35 @@ function saveAnswer(body, q, patch) {
   return recordCall(body, { answers });
 }
 
+// Email the owner one summary per call: who called, what they want, and what
+// they said. Sent 90s after the call's last activity (an answer, a typed-out
+// answer arriving, the call ending), so it is complete even if the caller
+// hung up part way or the call ended without a status report.
+const EMAIL_DELAY_MS = (Number(process.env.CALL_EMAIL_DELAY_SECONDS) || 90) * 1000;
+const emailTimers = new Map();
+function scheduleCallEmail(callSid) {
+  if (!callSid) return;
+  clearTimeout(emailTimers.get(callSid));
+  emailTimers.set(callSid, setTimeout(async () => {
+    emailTimers.delete(callSid);
+    const call = store.readAll('calls').find((c) => c.callSid === callSid);
+    if (!call || call.emailed) return;
+    const answers = (call.answers || []).filter(Boolean);
+    if (!call.service && !call.saidAtMenu && !answers.length) return; // nothing worth an email
+    const ok = await emailOwner({
+      subject: `Phone call: ${call.phone}${call.service ? ` wants ${call.service}` : ''}`,
+      title: `Phone call from ${call.phone}`,
+      hash: '#inbox',
+      rows: [
+        ['Phone', call.phone], ['Wants', call.service], ['Said at the menu', call.saidAtMenu ? `“${call.saidAtMenu}”` : ''],
+        ['Call', call.status],
+        ...answers.map((a) => [a.question, a.transcript ? `“${a.transcript}”` : `(recording ${a.seconds ? `${a.seconds}s ` : ''}— listen in your dashboard)`]),
+      ],
+    });
+    if (ok) store.upsert('calls', 'callSid', callSid, { emailed: true });
+  }, EMAIL_DELAY_MS));
+}
+
 // 1. Call connects.
 router.post('/answer', (req, res) => {
   const script = loadScript();
@@ -170,6 +200,7 @@ router.post('/choice', (req, res) => {
 
   if (digit === '0') {
     recordCall(req.body, { status: 'asked for owner', service: 'Speak to Selfie TV Boss' });
+    scheduleCallEmail(req.body.CallSid);
     if (config.ownerPhone) {
       speak(twiml, script, script.lines.connecting);
       // Give up before his phone's own no-answer forwarding (set to 30s) kicks in, so a
@@ -184,6 +215,7 @@ router.post('/choice', (req, res) => {
 
   if (script.website && digit === script.website.digit) {
     const call = recordCall(req.body, { status: 'wanted website link', service: existingCall(req.body).service || 'Website link' });
+    scheduleCallEmail(req.body.CallSid);
     notifyOwner(`${call.phone} asked for your website link on the call system. It was texted to them.`);
     textWebsiteLink(req.body, script);
     speak(twiml, script, script.website);
@@ -199,6 +231,7 @@ router.post('/choice', (req, res) => {
   }
 
   const call = recordCall(req.body, { status: 'interested', service: option.service });
+  scheduleCallEmail(req.body.CallSid);
   notifyOwner(`New lead from the call system: ${call.phone} wants ${option.service}. Details in /admin.`);
   textWebsiteLink(req.body, script, option.service);
   speak(twiml, script, option);
@@ -232,6 +265,7 @@ router.post('/question', (req, res) => {
     const call = recordCall(req.body, { status: 'answered questions' });
     const answered = (call.answers || []).filter(Boolean).length;
     if (answered) notifyOwner(`${call.phone} answered your questions about ${call.service || 'an event'}. Listen in /admin.`);
+    scheduleCallEmail(req.body.CallSid);
     speak(twiml, script, script.lines.thanks);
     twiml.hangup();
     return send(res, twiml);
@@ -257,9 +291,11 @@ router.post('/reply', (req, res) => {
   const script = loadScript();
   const q = parseInt(req.query.q, 10) || 0;
   const question = questionsFor(script, req.body)[q] || {};
+  scheduleCallEmail(req.body.CallSid);
   saveAnswer(req.body, q, {
     question: question.label || question.text || `Question ${q + 1}`,
     recordingUrl: req.body.RecordingUrl ? `${req.body.RecordingUrl}.mp3` : '',
+    recordingSid: /^RE[0-9a-f]{32}$/.test(req.body.RecordingSid || '') ? req.body.RecordingSid : '',
     seconds: Number(req.body.RecordingDuration) || 0,
   });
   const twiml = new VoiceResponse();
@@ -272,6 +308,7 @@ router.post('/transcribed', (req, res) => {
   const q = parseInt(req.query.q, 10) || 0;
   if (req.body.TranscriptionStatus === 'completed') {
     saveAnswer(req.body, q, { transcript: String(req.body.TranscriptionText || '').slice(0, 2000) });
+    scheduleCallEmail(req.body.CallSid);
   }
   res.sendStatus(204);
 });
@@ -285,6 +322,7 @@ router.post('/status', (req, res) => {
     // Keep the more useful menu status if the call got that far.
     status: existing.status ? existing.status : req.body.CallStatus,
   });
+  if (req.body.CallStatus === 'completed') scheduleCallEmail(req.body.CallSid);
   res.sendStatus(204);
 });
 

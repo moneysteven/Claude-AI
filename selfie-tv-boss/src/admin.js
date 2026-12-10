@@ -11,6 +11,7 @@ const { getClient, isConfigured } = require('./twilio-client');
 const events = require('./events');
 const simulator = require('./simulator');
 const { missingRecordings } = require('./voice');
+const { isEmailConfigured } = require('./email');
 
 const router = express.Router();
 const draftFile = path.join(config.dataDir, 'contacts-draft.txt');
@@ -51,6 +52,13 @@ function flashRedirect(res, msg, hash = '') {
   res.redirect(`/admin?msg=${encodeURIComponent(msg)}${hash}`);
 }
 
+// Twilio recordings need the account login to play, so the dashboard fetches
+// them on the owner's behalf: /admin/recording/RE... plays in any browser.
+function recordingSrc(a) {
+  const sid = a.recordingSid || ((a.recordingUrl || '').match(/RE[0-9a-f]{32}/) || [])[0];
+  return sid && isConfigured() ? `/admin/recording/${sid}` : a.recordingUrl;
+}
+
 function answersHtml(c) {
   const answers = (c.answers || []).filter(Boolean);
   if (c.recordingUrl) answers.unshift({ question: 'Message', recordingUrl: c.recordingUrl }); // older calls
@@ -58,8 +66,62 @@ function answersHtml(c) {
   return answers.map((a) => `<div class="answer">
       <b>${esc(a.question)}</b>
       ${a.transcript ? `<q>${esc(a.transcript)}</q>` : ''}
-      ${a.recordingUrl ? `<audio controls preload="none" src="${esc(a.recordingUrl)}"></audio>` : ''}
+      ${a.recordingUrl ? `<audio controls preload="none" src="${esc(recordingSrc(a))}"></audio>` : ''}
     </div>`).join('');
+}
+
+// Everything that came in, from the website and the phone, newest first.
+function inboxItems(calls, bookings) {
+  const web = bookings.map((b) => ({ kind: 'web', id: b.id, time: b.createdAt, done: b.status === 'done', b }));
+  const phoneCalls = calls
+    .filter((c) => c.service || c.saidAtMenu || c.recordingUrl || (c.answers || []).some(Boolean))
+    .map((c) => ({ kind: 'call', id: c.callSid, time: c.createdAt || c.updatedAt, done: Boolean(c.handled), c }));
+  return [...web, ...phoneCalls].sort((x, y) => String(y.time).localeCompare(String(x.time)));
+}
+
+const waLink = (num) => {
+  const digits = phone.normalize(num).replace(/\D/g, '');
+  return digits ? `https://wa.me/${digits}` : '';
+};
+
+function inboxCard(it, dialed) {
+  const doneBtn = `<form method="post" action="/admin/inbox/${it.kind}/${esc(it.id)}/done"><button class="ghost small">${it.done ? '↩ Mark new' : '✓ Mark done'}</button></form>`;
+  if (it.kind === 'web') {
+    const b = it.b;
+    const wa = waLink(b.phone);
+    return `<article class="inbox-item${it.done ? ' done' : ''}">
+      <header><span class="src web">🌐 Website booking</span>${it.done ? '' : '<span class="new">NEW</span>'}<time>${esc(when(it.time))}</time></header>
+      <h3>${esc(b.name)}</h3>
+      <p>${b.services.map((x) => `<span class="tag">${esc(x)}</span>`).join(' ')}</p>
+      <dl>
+        ${b.eventName ? `<dt>Event</dt><dd>${esc(b.eventName)}</dd>` : ''}
+        ${b.eventDate ? `<dt>Date</dt><dd>${esc(b.eventDate)}</dd>` : ''}
+        ${b.venue ? `<dt>Venue</dt><dd>${esc(b.venue)}</dd>` : ''}
+        ${b.message ? `<dt>Message</dt><dd class="msg">${esc(b.message)}</dd>` : ''}
+      </dl>
+      <div class="actions">
+        ${b.phone ? `<a class="act" href="tel:${esc(b.phone)}">📞 Call ${esc(b.phone)}</a>` : ''}
+        ${wa ? `<a class="act" href="${esc(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}
+        ${b.email ? `<a class="act" href="mailto:${esc(b.email)}">✉️ ${esc(b.email)}</a>` : ''}
+        ${doneBtn}
+      </div>
+    </article>`;
+  }
+  const c = it.c;
+  const d = dialed[c.callSid] || {};
+  const wa = waLink(c.phone);
+  return `<article class="inbox-item${it.done ? ' done' : ''}">
+      <header><span class="src call">📞 Phone call${c.direction === 'inbound' ? ' in' : ' out'}</span>${it.done ? '' : '<span class="new">NEW</span>'}<time>${esc(when(it.time))}</time></header>
+      <h3>${esc(d.name || c.phone)}${d.company ? ` <small>${esc(d.company)}</small>` : ''}</h3>
+      <p>${c.service ? `<span class="tag">${esc(c.service)}</span>` : ''} <small>${esc(c.status || '')}${c.linkTexted ? ' · website link texted' : ''}</small></p>
+      ${c.saidAtMenu ? `<p class="said">At the menu they said: “${esc(c.saidAtMenu)}”</p>` : ''}
+      <div class="answers">${answersHtml(c)}</div>
+      <div class="actions">
+        <a class="act" href="tel:${esc(c.phone)}">📞 Call back ${esc(c.phone)}</a>
+        ${wa ? `<a class="act" href="${esc(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}
+        ${doneBtn}
+      </div>
+    </article>`;
 }
 
 const eventDate = (e) =>
@@ -152,37 +214,21 @@ router.get('/', (req, res) => {
   const bookings = store.readAll('bookings').slice().reverse();
   const dnc = store.readAll('do-not-call').slice().reverse();
   const leads = calls.filter((c) => c.service);
+  const inbox = inboxItems(calls, bookings);
+  const showAll = req.query.show === 'all';
+  const fresh = inbox.filter((it) => !it.done);
+  const shown = showAll ? inbox : fresh;
   const s = campaign.state;
   let draft = '';
   try { draft = fs.readFileSync(draftFile, 'utf8'); } catch { /* none saved yet */ }
 
   const warnings = [];
   if (config.admin.password === 'change-me-now') warnings.push('Change ADMIN_PASSWORD in your .env before going live.');
+  if (!isEmailConfigured()) warnings.push('Email alerts are off: set OWNER_EMAIL and SMTP_* so every website booking and phone call is also emailed to you. (Everything is still saved here.)');
   if (!isConfigured()) warnings.push('Twilio is not set up yet — calls are disabled. You can still do test runs.');
   const missing = missingRecordings();
   if (missing.length) warnings.push(`${missing.length} call line${missing.length > 1 ? 's have' : ' has'} no recording in Selfie TV Boss's voice, so ${missing.length > 1 ? 'they are' : 'it is'} skipped on calls: ${missing.map((l) => `"${l.text}" (${l.audio || 'no file set'})`).join('; ')}. Record ${missing.length > 1 ? 'them' : 'it'} and save to public/audio/.`);
   if (/localhost|example\.com/.test(config.publicUrl)) warnings.push(`PUBLIC_URL is "${config.publicUrl}" — Twilio can't reach that. Use your ngrok or live URL.`);
-
-  const leadRows = leads.map((c) => {
-    const d = dialed[c.callSid] || {};
-    return `<tr>
-      <td>${esc(when(c.updatedAt || c.createdAt))}</td>
-      <td><strong>${esc(d.name || '')}</strong>${d.company ? `<br><small>${esc(d.company)}</small>` : ''}</td>
-      <td><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></td>
-      <td><span class="tag">${esc(c.service)}</span>${c.saidAtMenu ? `<br><small style="color:#8a8f98">said “${esc(c.saidAtMenu)}”</small>` : ''}</td>
-      <td>${esc(c.status)}${c.linkTexted ? '<br><small>✓ website link texted</small>' : c.linkError ? `<br><small>✗ link not texted: ${esc(c.linkError)}</small>` : ''}</td>
-      <td class="answers">${answersHtml(c)}</td>
-    </tr>`;
-  }).join('');
-
-  const bookingRows = bookings.map((b) => `<tr>
-      <td>${esc(when(b.createdAt))}</td>
-      <td><strong>${esc(b.name)}</strong></td>
-      <td>${b.phone ? `<a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>` : ''}${b.email ? `<br><a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : ''}</td>
-      <td>${b.services.map((x) => `<span class="tag">${esc(x)}</span>`).join(' ')}</td>
-      <td>${esc(b.eventName)}${b.eventDate ? `<br><small>${esc(b.eventDate)}</small>` : ''}${b.venue ? `<br><small>${esc(b.venue)}</small>` : ''}</td>
-      <td class="msg">${esc(b.message)}</td>
-    </tr>`).join('');
 
   const callRows = calls.slice(0, 100).map((c) => `<tr>
       <td>${esc(when(c.createdAt))}</td>
@@ -208,10 +254,18 @@ ${req.query.msg ? `<p class="flash">${esc(req.query.msg)}</p>` : ''}
 ${warnings.map((w) => `<p class="warn">⚠️ ${esc(w)}</p>`).join('')}
 
 <section class="stats">
+  <div><b>${fresh.length}</b><span>New in your inbox</span></div>
   <div><b>${leads.length}</b><span>Interested callers</span></div>
   <div><b>${leads.filter((c) => (c.answers || []).some(Boolean) || c.recordingUrl).length}</b><span>Answered questions</span></div>
   <div><b>${bookings.length}</b><span>Website bookings</span></div>
   <div><b>${dnc.length}</b><span>Do-not-call</span></div>
+</section>
+
+<section class="card" id="inbox">
+  <h2>📥 Inbox <small>(website bookings and phone calls, newest first)</small></h2>
+  <nav class="tabs"><a href="/admin#inbox" class="${showAll ? '' : 'on'}">New (${fresh.length})</a><a href="/admin?show=all#inbox" class="${showAll ? 'on' : ''}">All (${inbox.length})</a></nav>
+  ${shown.length ? `<div class="inbox">${shown.map((it) => inboxCard(it, dialed)).join('')}</div>`
+    : `<p class="empty">${inbox.length ? 'All caught up. Everything is marked done.' : 'Nothing yet. Website bookings and phone calls appear here as soon as they come in.'}</p>`}
 </section>
 
 <section class="card">
@@ -231,17 +285,7 @@ ${warnings.map((w) => `<p class="warn">⚠️ ${esc(w)}</p>`).join('')}
   ${s.log.length ? `<pre class="log">${s.log.map(esc).join('\n')}</pre>` : ''}
 </section>
 
-<section class="card">
-  <h2>🔥 Interested callers</h2>
-  ${leads.length ? `<div class="table"><table><thead><tr><th>When</th><th>Name</th><th>Phone</th><th>Wants</th><th>Status</th><th>Their answers</th></tr></thead><tbody>${leadRows}</tbody></table></div>` : '<p class="empty">No leads yet — they appear here when someone presses or says a service.</p>'}
-</section>
-
 ${eventsCard(req.query.edit)}
-
-<section class="card">
-  <h2>🗓️ Website booking requests</h2>
-  ${bookings.length ? `<div class="table"><table><thead><tr><th>When</th><th>Name</th><th>Contact</th><th>Services</th><th>Event</th><th>Message</th></tr></thead><tbody>${bookingRows}</tbody></table></div>` : '<p class="empty">No bookings yet.</p>'}
-</section>
 
 <section class="card">
   <h2>📋 Call history <small>(latest 100)</small></h2>
@@ -258,6 +302,39 @@ ${eventsCard(req.query.edit)}
 </section>
 </main>
 </body></html>`);
+});
+
+// Play a caller's recorded answer. Twilio recordings need the account login,
+// so the dashboard fetches it and passes it through to the browser.
+router.get('/recording/:sid', async (req, res) => {
+  const sid = req.params.sid;
+  if (!/^RE[0-9a-f]{32}$/.test(sid) || !isConfigured()) return res.sendStatus(404);
+  try {
+    const { accountSid, authToken } = config.twilio;
+    const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Recordings/${sid}.mp3`, {
+      headers: { Authorization: `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString('base64')}` },
+    });
+    if (!r.ok) return res.sendStatus(r.status === 404 ? 404 : 502);
+    res.set({ 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' });
+    res.send(Buffer.from(await r.arrayBuffer()));
+  } catch (err) {
+    console.error('Could not fetch recording:', err.message);
+    res.sendStatus(502);
+  }
+});
+
+// Tick an inbox item done (or back to new).
+router.post('/inbox/:kind/:id/done', (req, res) => {
+  const { kind, id } = req.params;
+  if (kind === 'web') {
+    const b = store.readAll('bookings').find((x) => x.id === id);
+    if (b) store.upsert('bookings', 'id', id, { status: b.status === 'done' ? 'new' : 'done' });
+  } else if (kind === 'call') {
+    const c = store.readAll('calls').find((x) => x.callSid === id);
+    if (c) store.upsert('calls', 'callSid', id, { handled: !c.handled });
+  }
+  const back = (req.get('Referer') || '').includes('show=all') ? '/admin?show=all#inbox' : '/admin#inbox';
+  res.redirect(back);
 });
 
 // Try the phone call in the browser, answering questions out loud.

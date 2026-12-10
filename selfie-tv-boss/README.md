@@ -105,6 +105,30 @@ The website and dashboard work right away. Calls need the next step.
 6. Open `/admin` and press **"Call my phone to test"**. Your phone rings
    and you go through the whole menu yourself.
 
+
+## Your dashboard (`/admin`)
+
+Everything lands in one **📥 Inbox**, newest first:
+
+- **Website bookings:** name, services, event, date, venue and message, with
+  Call, WhatsApp and Email buttons.
+- **Phone calls:** the caller's number, the service they picked (or what they
+  *said* at the menu), and each answer typed out with a ▶ player for the
+  recording. Recordings play through the dashboard, so they work even though
+  Twilio keeps them behind your account login.
+- **Mark done** moves an item out of *New*; it stays under *All* for later.
+
+**Email alerts:** set `OWNER_EMAIL` and the `SMTP_*` settings (see
+`.env.example`; with Gmail you need an *app password*). Each website booking is
+emailed straight away (reply goes to the customer), and each phone call is
+emailed as one summary about 90 seconds after the call's last activity, once
+Twilio has typed out the answers. You also still get a text for each.
+
+For calls coming **in** to the Twilio number (including calls forwarded from
+your own phone), also set the number's *Call status changes* webhook in Twilio
+to `https://YOUR-SITE/voice/status` (HTTP POST) so the dashboard knows when
+each call ends.
+
 ## 4. Run a calling campaign
 
 1. In `/admin`, paste your contacts, one per line:

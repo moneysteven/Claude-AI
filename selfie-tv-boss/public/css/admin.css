@@ -67,3 +67,35 @@ td.answers { min-width: 260px; }
 .answer:last-child { border-bottom: 0; }
 .answer b { display: block; font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .answer q { display: block; margin: 2px 0 4px; }
+
+/* Inbox: website bookings and phone calls together */
+.tabs { display: flex; gap: 8px; margin: 0 0 14px; }
+.tabs a { color: var(--muted); text-decoration: none; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; font-weight: 600; font-size: .9rem; }
+.tabs a.on { color: #111; background: var(--gold); border-color: var(--gold); }
+.inbox { display: grid; gap: 12px; }
+.inbox-item { border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 12px; padding: 14px; background: var(--bg); }
+.inbox-item.done { border-left-color: var(--line); opacity: .7; }
+.inbox-item header { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0; border: 0; background: none; }
+.inbox-item time { margin-left: auto; color: var(--muted); font-size: .85rem; }
+.inbox-item h3 { margin: 8px 0 4px; font-size: 1.15rem; }
+.inbox-item h3 small { color: var(--muted); font-weight: 400; font-size: .85rem; }
+.inbox-item p { margin: 4px 0; }
+.src { font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; }
+.src.web { background: rgba(34,211,197,.14); color: #5fe3d6; }
+.src.call { background: rgba(139,92,246,.18); color: #c4b5fd; }
+.new { background: var(--red); color: #fff; font-size: .7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; letter-spacing: .06em; }
+.inbox-item dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 10px 0 0; }
+.inbox-item dt { color: var(--muted); font-size: .85rem; }
+.inbox-item dd { margin: 0; }
+.inbox-item dd.msg { white-space: pre-wrap; }
+.said { color: #e8e4f5; font-style: italic; }
+.inbox-item .answers { margin-top: 8px; display: grid; gap: 10px; }
+.answer b { display: block; font-size: .85rem; color: var(--muted); }
+.answer q { display: block; margin: 2px 0 4px; }
+.answer audio { width: 100%; max-width: 360px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+.actions form { margin-left: auto; }
+.act { color: var(--text); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: .9rem; }
+.act:hover { border-color: var(--gold); }
+button.small { padding: 7px 14px; font-size: .9rem; }
+@media (max-width: 560px) { .actions form { margin-left: 0; } .inbox-item time { margin-left: 0; width: 100%; } }

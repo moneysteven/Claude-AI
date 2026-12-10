@@ -35,6 +35,16 @@ module.exports = {
   },
 
   ownerPhone: env.OWNER_PHONE || '',
+
+  // Owner email alerts for website bookings and phone calls (any SMTP account).
+  email: {
+    to: env.OWNER_EMAIL || '',
+    from: env.EMAIL_FROM || '',
+    host: env.SMTP_HOST || '',
+    port: int(env.SMTP_PORT, 465),
+    user: env.SMTP_USER || '',
+    pass: env.SMTP_PASS || '',
+  },
   smsNotifyOwner: env.SMS_NOTIFY_OWNER !== 'false',
   transcribeAnswers: env.TRANSCRIBE_ANSWERS !== 'false',
 

@@ -3,6 +3,7 @@ const express = require('express');
 const store = require('./store');
 const phone = require('./phone');
 const { notifyOwner } = require('./twilio-client');
+const { emailOwner } = require('./email');
 
 const router = express.Router();
 router.use(express.json({ limit: '20kb' }));
@@ -53,6 +54,17 @@ router.post('/bookings', (req, res) => {
     `New booking request: ${booking.name} (${booking.phone || booking.email}) — ${booking.services.join(', ')}` +
       `${booking.eventDate ? ` on ${booking.eventDate}` : ''}${booking.eventName ? ` for "${booking.eventName}"` : ''}.`
   );
+  emailOwner({
+    subject: `New booking: ${booking.name} — ${booking.services.join(', ')}`,
+    title: 'New booking request from the website',
+    replyTo: /^\S+@\S+\.\S+$/.test(booking.email) ? booking.email : undefined,
+    hash: '#inbox',
+    rows: [
+      ['Name', booking.name], ['Phone', booking.phone], ['Email', booking.email],
+      ['Services', booking.services.join(', ')], ['Event', booking.eventName], ['Date', booking.eventDate],
+      ['Venue', booking.venue], ['Message', booking.message],
+    ],
+  });
   res.json({ ok: true, id: booking.id });
 });
 
