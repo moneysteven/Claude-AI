@@ -310,7 +310,7 @@ select is((select count(*)::int from public.audit_log where table_name = 'assess
 -- F1. Fees: sequential receipts per school; balance to the cent
 -- =====================================================================
 insert into public.fee_items (id, school_id, academic_year_id, name, amount_jmd, due_on) values
-  (tests.uid('fee_aux'), tests.uid('school_a'), tests.uid('year_a'), 'Auxiliary fee', 12345.67, '2027-01-15'),
+  (tests.uid('fee_aux'), tests.uid('school_a'), tests.uid('year_a'), 'School fee', 12345.67, '2027-01-15'),
   (tests.uid('fee_trip'), tests.uid('school_a'), tests.uid('year_a'), 'Trip', 1000.10, '2027-02-05');
 insert into public.fee_charges (school_id, student_id, fee_item_id, amount_jmd, due_on, created_by) values
   (tests.uid('school_a'), tests.uid('student_a1'), tests.uid('fee_aux'), 12345.67, '2027-01-15', tests.uid('admin_a')),

@@ -179,3 +179,11 @@ rep("v10 D6 gradebook release card",
 rep("v10 D1 gradebook and class report list only the classes this teacher teaches the subject to",
     'const [sub, name] = meTeacher(), cls = activeClasses(), cid',
     'const [sub, name] = meTeacher(), cls = v10MyClasses(sub, name), cid', count=2)
+
+# F1. Fees and balance come back as a tool (no "auxiliary" wording; the owner asked for that to go).
+rep("v10 F1 parent tool row",
+    ': S.role === "parent" ? [["pickup", I.people, "Early pickup",',
+    ': S.role === "parent" ? [["fees", I.doc, "Fees and balance", "What you owe, and your receipts", "var(--green)"], ["pickup", I.people, "Early pickup",')
+rep("v10 F1 admin tool row",
+    'const rows = S.role === "admin" ? [["staffatt",',
+    'const rows = S.role === "admin" ? [["fees", I.doc, "Fees", "Record payments, see balances", "var(--green)"], ["staffatt",')

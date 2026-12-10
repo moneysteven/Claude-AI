@@ -37,3 +37,9 @@
 .gb-release { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 .gb-release > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .gb-release .sub { color: var(--label-2, #6b7280); font-size: 14px; }
+/* v10 F1: fees */
+.fee-kid .row b, .fee-bal { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fee-owe, .fee-bal.owe { color: var(--orange-ink); } .fee-ok, .fee-bal.ok { color: var(--green-ink); }
+.fee-rcpt { display: block; font-size: 13px; }
+.fee-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; }
+.fee-sum b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; } .fee-sum span { font-size: 14px; color: var(--label-2, #6b7280); }

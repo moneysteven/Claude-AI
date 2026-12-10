@@ -302,10 +302,10 @@ begin
     (s, 'Mid-term exams begin (DEMO date)', '2027-03-01 08:00-05', '2027-03-01 15:00-05', true, 'students', admin_u);
 
   -- Fees (DEMO amounts, not a real school's fees). Every pupil owes the
-  -- auxiliary fee. Kemar has paid part of it, Jaheim all of it. Receipts
+  -- school fee. Kemar has paid part of it, Jaheim all of it. Receipts
   -- are numbered in order by the database (DHS-000001, DHS-000002).
   insert into public.fee_items (id, school_id, academic_year_id, name, amount_jmd, due_on)
-  values (pg_temp.u('fee1'), s, yr, 'Auxiliary fee 2026-2027 (DEMO)', 12000.00, '2026-10-02');
+  values (pg_temp.u('fee1'), s, yr, 'School fee 2026-2027 (DEMO)', 12000.00, '2026-10-02');
   insert into public.fee_charges (school_id, student_id, fee_item_id, amount_jmd, due_on, created_by)
   select s, pg_temp.u('student' || g), pg_temp.u('fee1'), 12000.00, '2026-10-02', admin_u from generate_series(1, 40) g;
   insert into public.payments (school_id, student_id, amount_jmd, method, receipt_number, received_on, recorded_by, recorded_at)
