@@ -744,10 +744,61 @@ rep("r5 map follow api", '      setPlacing(on) { api.placing = on; host.classLis
     '      nudgeTo(loc, k, off) { if (goal || pointers.size) return; const x = X(loc.lng), y = Y(loc.lat) + ((off || 0) / size.h) * cam.h, cx = cam.x0 + cam.w / 2, cy = cam.y0 + cam.h / 2; if (Math.hypot(x - cx, y - cy) < (cam.w / size.w) * 0.3) return; const nx = cx + (x - cx) * k, ny = cy + (y - cy) * k; cam = { x0: nx - cam.w / 2, y0: ny - cam.h / 2, w: cam.w, h: cam.h }; applyCam(); },\n'
     '      camW() { return cam.w; },')
 
+# =====================================================================
+# ROUND 6 (owner, 10 December 2026): primary schools look different.
+#   A primary school (grades 1 to 6) has no student sign-in (young children have
+#   no phone). Its only versions are Parent, Class teacher and School admin, in
+#   scripts/demo-parts/primary.js (internal roles "pparent", "pteacher", "padmin").
+#   The patches below only hook those versions into the existing app.
+# =====================================================================
+# The invented primary school, next to Demo High in the school list (St. Andrew).
+rep("r6 primary school", '''    address: "Half Way Tree, St. Andrew (demo)", phone: "876-555-0100", email: "office@demohigh.example", town: "Half Way Tree" }; // the school this demo runs''',
+    '''    address: "Half Way Tree, St. Andrew (demo)", phone: "876-555-0100", email: "office@demohigh.example", town: "Half Way Tree" }; // the school this demo runs
+  const PRIM_SCHOOL = { id: "dps", name: "Demo Primary School", short: "Demo Primary", parish: "STA", num: 2, type: "primary", category: "Primary school (grades 1 to 6)",
+    address: "Constant Spring, St. Andrew (demo)", phone: "876-555-0160", email: "office@demoprimary.example", town: "Constant Spring" }; // round 6: the invented primary school''')
+rep("r6 primary in school list", "  const SCHOOLS = [HOME, ...MOE_WML];", "  const SCHOOLS = [HOME, PRIM_SCHOOL, ...MOE_WML];")
+# The role picker still shows the six roles; the primary versions are reached by signing in.
+rep("r6 role grid", '<div class="role-grid">${Object.entries(ROLES).map(([k, r]) =>', '<div class="role-grid">${Object.entries(ROLES).filter(([, r]) => !r.primary).map(([k, r]) =>')
+# Who is signed in (Settings, the avatar button, the activity log).
+rep("r6 whoAmI", "  function whoAmI() {\n    if (!S.role || !signedIn(S.role)) return null;\n",
+    "  function whoAmI() {\n    if (!S.role || !signedIn(S.role)) return null;\n    if (isPrimRole()) return prWho(); // round 6: primary-school versions\n")
+rep("r6 no Face ID offer", 'const r = S.role; if (!r || r === "student" || !signedIn(r)) return null;', 'const r = S.role; if (!r || r === "student" || !signedIn(r) || isPrimRole(r)) return null;')
+rep("r6 no secondary tools", '    if (!S.role || !signedIn(S.role) || S.role === "driver" || S.role === "security") return "";', '    if (!S.role || !signedIn(S.role) || S.role === "driver" || S.role === "security" || isPrimRole()) return "";')
+rep("r6 no tour", '    if (!S.role || !signedIn(S.role) || S.tab !== tabsFor()[0][0] || tourDone() || S.tourHide) return "";', '    if (!S.role || isPrimRole() || !signedIn(S.role) || S.tab !== tabsFor()[0][0] || tourDone() || S.tourHide) return "";')
+rep("r6 settings security row", '${S.role && signedIn(S.role) ? `<div class="card list"><button class="row tap" data-tool="security">', '${S.role && signedIn(S.role) && !isPrimRole() ? `<div class="card list"><button class="row tap" data-tool="security">')
+# Primary school children don't sign in: the student school lists leave primary schools out and say why.
+PRIM_NOTE = "Primary school students don't sign in — your parent or guardian uses the app."
+rep("r6 student school pick", 'list = pc ? SCHOOLS.filter((x) => !x.dupOf && x.parish === pc).sort(', 'list = pc ? SCHOOLS.filter((x) => !x.dupOf && x.parish === pc && x.type !== "primary").sort(', count=2)  # sign-in and sign-up
+rep("r6 student sign-up note", '''        <p class="footnote" style="margin:0;text-align:center">Then you'll type the ID number on your school ID card.</p>''',
+    f'''        <p class="footnote" style="margin:0;text-align:center">Then you'll type the ID number on your school ID card.</p>\n        <p class="footnote" style="margin:0;text-align:center">{PRIM_NOTE}</p>''')
+rep("r6 student school pick note", '''      <span class="sub" style="font-size:13px">Demo: St. Andrew → Demo High School, or Westmoreland → Manning's High.</span></div>`;''',
+    f'''      <span class="sub" style="font-size:13px">Demo: St. Andrew → Demo High School, or Westmoreland → Manning's High.</span><span class="sub" style="font-size:13px">{PRIM_NOTE}</span></div>`;''')
+rep("r6 student school types", 'const types = ["", ...["high", "primary", "all-age", "early"].filter(', 'const types = ["", ...["high", "all-age", "early"].filter(')
+rep("r6 student school rows", 'const list = SCHOOLS.filter((x) => !x.dupOf && x.parish === S.reg.parish && (!S.stu.stype', 'const list = SCHOOLS.filter((x) => !x.dupOf && x.type !== "primary" && x.parish === S.reg.parish && (!S.stu.stype')
+rep("r6 student school rows note", '''      <div id="school-list" style="display:grid;gap:8px">${schoolRows()}</div>''',
+    f'''      <div id="school-list" style="display:grid;gap:8px">${{schoolRows()}}</div>\n      <p class="footnote">{PRIM_NOTE}</p>''')
+# The primary logins can also be typed on the normal sign-in screens (parent phone, staff ID, admin ID).
+rep("r6 parent phone", '''        if (!p || !everyone().some((k) => k.parentId === p.id)) return formError("auth-error", "No student is registered with this number. Ask your child's school to add it.");''',
+    '''        if ((!p || !everyone().some((k) => k.parentId === p.id)) && prParentByPhone(phone)) { S.authCode = { phone, prim: prParentByPhone(phone).id, code: String(100000 + Math.floor(Math.random() * 900000)) }; render(); banner({ app: "Messages", title: "ScholarHelm JA", body: `Your sign-in code is ${S.authCode.code}. (Demo: in the real app this is texted to ${phone}.)` }); return; } // round 6: a primary-school parent
+        if (!p || !everyone().some((k) => k.parentId === p.id)) return formError("auth-error", "No student is registered with this number. Ask your child's school to add it.");''')
+rep("r6 parent code", '''      if ((v.code || "").trim() !== S.authCode.code) return authFail("auth-error", "That code isn't right. Check the text and try again.");
+      const p = S.parents.find((x) => x.id === S.authCode.parentId);''', '''      if ((v.code || "").trim() !== S.authCode.code) return authFail("auth-error", "That code isn't right. Check the text and try again.");
+      if (S.authCode.prim) { const pid = S.authCode.prim; clearFails(lkKey); return primEnter("pparent", pid); } // round 6
+      const p = S.parents.find((x) => x.id === S.authCode.parentId);''')
+rep("r6 teacher staff ID", '''      S.staffKind = null; S.staffTitle = null;
+      const c = classes.find((x) => x.schoolId === "dhs" && staffIdOf(x) === (v.sid || "").trim().toUpperCase());''', '''      const pt = prTeacherBySid(v.sid); // round 6: a primary class teacher
+      if (pt) { if (!pinOk(v.sid, v.pin, STAFF_PIN)) return authFail("auth-error", "The staff ID or PIN is wrong."); clearFails(lkKey); return primEnter("pteacher", pt.id); }
+      S.staffKind = null; S.staffTitle = null;
+      const c = classes.find((x) => x.schoolId === "dhs" && staffIdOf(x) === (v.sid || "").trim().toUpperCase());''')
+rep("r6 admin ID", '''      const a = S.staff.find((x) => x.role === "admin" && x.adminId === (v.sid || "").trim().toUpperCase());''', '''      const pa = prAdminBySid(v.sid); // round 6: the primary school's admin
+      if (pa) { if (!pinOk(v.sid, v.pin, ADMIN_PIN)) return authFail("auth-error", "The admin ID or PIN is wrong."); clearFails(lkKey); return needTfa("admin:" + pa.id, pa.title, pa.phone, () => primEnter("padmin", pa.id)); }
+      const a = S.staff.find((x) => x.role === "admin" && x.adminId === (v.sid || "").trim().toUpperCase());''')
+rep("r6 any phone", '''    const isParent = S.parents.some((p) => (p.phone === phone''', '''    const isParent = !!prParentByPhone(phone) || S.parents.some((p) => (p.phone === phone''')
+
 # ---- Parts: JS goes in just before start-up (inside the app's closure), CSS last in the stylesheet.
 PARTS = os.path.join(HERE, "demo-parts")
-R5_JS = ["motion.js", "glass.js", "timetable-week.js", "grades.js", "bus.js", "picker.js"]
-R5_CSS = ["motion.css", "glass.css", "timetable-week.css", "grades.css", "bus.css", "picker.css"]
+R5_JS = ["motion.js", "glass.js", "timetable-week.js", "grades.js", "bus.js", "picker.js", "primary.js"]
+R5_CSS = ["motion.css", "glass.css", "timetable-week.css", "grades.css", "bus.css", "picker.css", "primary.css"]
 _js = "".join(open(os.path.join(PARTS, n), encoding="utf-8").read() for n in R5_JS)
 _css = "".join(open(os.path.join(PARTS, n), encoding="utf-8").read() for n in R5_CSS)
 if "</script" in _js.lower() or "</style" in _css.lower():
