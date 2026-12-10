@@ -73,8 +73,8 @@ export function GlassTabBar({ tabs, activeIndex }: Props) {
     bar.querySelectorAll<HTMLElement>('.sh-tab-icon').forEach((icon, i) => {
       const d = Math.abs(slot * (i + 0.5) - c) / slot; // 0 = under the centre
       const k = Math.max(0, 1 - d * 1.25);
-      icon.style.setProperty('--mag', drag.current?.moved ? String(1 + 0.3 * k) : '1');
-      icon.style.setProperty('--lift', drag.current?.moved ? `${-3 * k}px` : '0px');
+      icon.style.setProperty('--mag', drag.current?.moved ? String(1 + 0.38 * k) : '1');
+      icon.style.setProperty('--lift', drag.current?.moved ? `${-6 * k}px` : '0px');
     });
   }
 

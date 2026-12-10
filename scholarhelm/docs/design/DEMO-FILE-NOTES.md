@@ -267,3 +267,35 @@ Each role was signed in from the Demo accounts sheet in a fresh browser. The che
 **Errors this work caused**
 
 - One, found and fixed during testing: the date-in-words helper caused an observer loop.
+
+## Round 5 (owner, 9 and 10 December 2026)
+
+All of this is built by `scripts/build-polished-demo.py` from the untouched original. The bigger pieces live in `scripts/demo-parts/`: `motion.js/.css`, `glass.js/.css`, `timetable-week.js/.css`, `grades.js/.css` and `bus.js/.css`. They are added at the end of the app script and the stylesheet.
+
+**1. Movement everywhere.** Nothing jumps any more.
+- When a screen redraws in place (a segmented control, a filter, a switch, opening or closing a section, a list that changes), only the parts that changed fade and rise into place. Unchanged parts stay still. Tools in the full-screen panel do the same.
+- The thumb of every segmented control glides from where it was to the new choice.
+- Every button, row, tile and card shrinks a little when pressed and springs back.
+- Sheets and panels slide up with the iPhone curve and slide down when closed, and are only removed after they have finished moving. Toasts slide down from the top and back up.
+- The first time a screen shows, its big numbers count up and its rings and bars draw in. The greeting card on Home tilts a little (at most 4 degrees) under a mouse or pen, or with the phone's tilt where the browser allows it without asking.
+- Only position, size and see-through-ness are animated, 200 to 450 ms, with iPhone curves. With Reduce Motion (phone setting or Settings in the app) things only fade, or don't move at all.
+
+**2. Liquid glass.**
+- The tab bar is frosted glass with a bright top edge, a thin light rim, a light streak along its edge and a soft shadow. The selected pill is a glass "lens". Press it and drag it along the bar: it follows your finger, the icons near it grow (up to 1.3 times) and lift, and what is under it is bent like glass. Let go and it springs to the nearest tab and opens it. A plain tap still works, the phone gives a tiny buzz as the lens crosses each tab (where the phone allows it), and the arrow keys move between tabs.
+- The header (once you scroll), sheets, panels, alerts, toasts, segmented controls and cards are glass too. Cards stay mostly white so text keeps good contrast. A soft pastel wash sits behind the app so the glass has something to show.
+- In Chrome and Edge, the tab bar, the lens and the header bend what is under them at their edges (an SVG displacement filter). Other browsers get plain blur. A browser without blur gets solid bars.
+
+**3. Timetable as a week.** The Timetable now opens on a week grid: Monday to Friday across the top, the periods down the side, break and lunch as thin rows. Each lesson is a small coloured block with a short subject name and the room. Today's column is blue and the lesson on now has a blue outline. Tap a block for the subject, teacher, room and time. The old day timeline is still there under "Day", and teachers still ask for changes there. It fits a 390 px phone without sideways scrolling.
+
+**4. Grades, calmer.** Parents and students see one summary at the top (the average, big, with a small ring), then one row per subject with the mark, a small up, down or level arrow and a chevron. A subject opens on its own page (it slides in) with a simple chart of last term, the three tests and this term, the class average as a dashed line, and every assessment listed. Everything else is under "More": the full report (strengths, trends, test scores, the form teacher's comment), the report card, attendance and missing work, homework, and exams. Nothing was removed. Students keep the Marks / SBAs switch. Teachers' Grades screen has a quieter head, and "Import marks from a spreadsheet" moved below the class list.
+
+**5. Auxiliary fee removed.** The parent's fee card and "Pay Online" sheet, the principal's "Auxiliary fees" tool and its row, its search result, its title, the "Fees and balance" parent tool, the reminder and "Paid at Bursary" buttons, the weekly-reminder switch, the "Finance" part of the board pack (the sections are renumbered 1 to 4) and the mentions in the help text are all gone. The word "auxiliary" no longer appears in the file. Kept: the general "Fee reminders & meetings" tool under Notices (its example is now "Field trip fee", J$1,500) and the school's own ScholarHelm billing.
+
+**6. Bus tab (parents and students): just tracking.** The whole screen is the map, under the glass header and tab bar. The bus moves along its route (simulated, smooth, with a small arrow showing which way it is heading). A glass sheet at the bottom can be dragged between a small peek and half the screen. It shows only the bus and route, how far the bus is from your zone ("About 3 min from your zone · 1.2 km"), and when it last updated. With no zone it says the bus is on route and asks you to set your zone. "Set My Zone": tap the map to place a circle, then size it from 100 m to 2 km (or drag it). The zone is kept only in this browser (demo). When the bus enters your zone you get an alert at the top of the screen, a buzz where the phone allows it, and a phone notification if you allowed them. "Follow bus" keeps the map on the bus; moving the map yourself stops following. The child's stop, the stop list, the driver/parent phone frames, boarding and "on and off" lists are no longer on the parent or student Bus tab. Each person still only sees their own bus. The map is the app's own drawn map, so it works offline. The driver's screens are unchanged (they had no scanning or QR codes; the QR code in the app is the front-gate poster).
+
+**Playwright check (10 December 2026, 390 x 844).** Every demo account was signed in from the Demo accounts sheet. Every tab was opened; the week timetable, a lesson sheet (opened and closed), the grades list, a subject page and the full report were opened where they exist; a panel was opened and closed; the lens was dragged from the first tab to the last, and the last tab opened. This was run in light mode and again in dark mode with Reduce Motion. No page errors and no console errors for any role. No page scrolled sideways.
+
+**Not done / to know**
+- The bending glass needs Chrome or Edge. Safari and Firefox show plain frosted glass.
+- The bus arrow turns with the bus; the bus picture itself stays upright so it never shows upside down.
+- Parent and student Home cards that mention the bus were not changed in this round.

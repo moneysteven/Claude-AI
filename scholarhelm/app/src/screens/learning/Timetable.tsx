@@ -68,7 +68,7 @@ export default function Timetable() {
             <caption className="sr-only">Your week. Tap a lesson for details.</caption>
             <thead>
               <tr>
-                <th scope="col" className="w-12"><span className="sr-only">Time</span></th>
+                <th scope="col" className="w-[52px]"><span className="sr-only">Time</span></th>
                 {DAYS.map((d, i) => (
                   <th key={d} scope="col" aria-current={i + 1 === today ? 'date' : undefined}
                     className={`rounded-control py-1.5 text-caption font-semibold ${i + 1 === today ? 'bg-helm text-white' : 'text-ink-600'}`}>
@@ -80,7 +80,7 @@ export default function Timetable() {
             <tbody>
               {times.map((t) => (
                 <tr key={t}>
-                  <th scope="row" className="align-top pt-1.5 text-left text-[11px] font-semibold tabular-nums text-ink-600">{formatTime(t)}</th>
+                  <th scope="row" className="whitespace-nowrap align-top pt-1.5 text-left text-[10px] font-semibold tabular-nums text-ink-600">{formatTime(t)}</th>
                   {DAYS.map((d, i) => {
                     const here = at(i + 1, t);
                     return (
@@ -89,7 +89,7 @@ export default function Timetable() {
                           <button key={s.class_subjects.class_id} type="button" onClick={() => setOpen(s)}
                             className={`sh-week-cell block min-h-12 w-full rounded-[10px] px-1.5 py-1 text-left ${isNow(s) ? 'sh-week-now' : ''}`}
                             style={{ ['--hue' as string]: String(hue(s.class_subjects.subjects.name)) }}>
-                            <span className="block truncate text-[12px] font-semibold leading-tight">{s.class_subjects.subjects.name}</span>
+                            <span className="block truncate text-[12px] font-semibold leading-tight" title={s.class_subjects.subjects.name}>{shortName(s.class_subjects.subjects.name)}</span>
                             {' '}<span className="block truncate text-[11px] leading-tight">{showClass ? s.class_subjects.classes.name : s.room ?? ''}</span>
                             <span className="sr-only">, {d}, {formatTime(s.starts_at)}</span>
                           </button>
@@ -123,4 +123,15 @@ function hue(name: string): number {
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
   return h;
+}
+
+/** A short name that fits a narrow cell; the full name is in the details. */
+export function shortName(name: string): string {
+  const known: Record<string, string> = {
+    'Mathematics': 'Maths', 'English Language': 'English', 'English Literature': 'Lit.', 'Information Technology': 'IT',
+    'Integrated Science': 'Science', 'Social Studies': 'Soc. St.', 'Physical Education': 'PE', 'Physics': 'Physics',
+    'Chemistry': 'Chem.', 'Biology': 'Bio.', 'Geography': 'Geog.', 'History': 'History', 'Spanish': 'Spanish', 'French': 'French',
+  };
+  if (known[name]) return known[name];
+  return name.length <= 8 ? name : `${name.split(' ')[0]!.slice(0, 6)}.`;
 }

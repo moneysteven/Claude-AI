@@ -40,7 +40,7 @@ export function DemoBanner() {
   // Until we know, assume demo: it is safer to show the warning than to hide it.
   if (status?.live_mode) return null;
   return (
-    <div className="bg-gold px-4 py-1.5 text-center text-caption font-semibold text-black" role="note">
+    <div className="relative z-40 bg-gold px-4 py-1.5 text-center text-caption font-semibold text-black" role="note">
       {status?.banner ?? 'Demo data - not real'}
     </div>
   );

@@ -185,7 +185,7 @@ function FullMap({ bus, zone, placing, onPlace, follow, setFollow, label }: {
           </span>
         </span>
       )}
-      <div className="absolute right-3 top-[calc(4.5rem+env(safe-area-inset-top))] flex flex-col gap-2">
+      <div className="absolute right-3 top-[calc(9rem+env(safe-area-inset-top))] flex flex-col gap-2">
         <button type="button" className="sh-map-btn" aria-label="Zoom in" onPointerDown={(e) => e.stopPropagation()} onClick={() => zoom(1)}><Plus className="size-5" aria-hidden="true" /></button>
         <button type="button" className="sh-map-btn" aria-label="Zoom out" onPointerDown={(e) => e.stopPropagation()} onClick={() => zoom(-1)}><Minus className="size-5" aria-hidden="true" /></button>
         <button type="button" className={`sh-map-btn ${follow ? 'text-helm' : ''}`} aria-label="Follow the bus" aria-pressed={follow}
@@ -281,7 +281,7 @@ function ChildBusMap({ child, kids, pick }: { child: Child; kids: Child[]; pick:
       <FullMap bus={bus} zone={zone} placing={placing} onPlace={place} follow={follow} setFollow={setFollow} label={`Map: ${summary}`} />
 
       {banner && (
-        <div role="alert" className="sh-zone-banner fixed inset-x-3 top-[calc(4rem+env(safe-area-inset-top))] z-40 mx-auto flex max-w-md items-center gap-3 rounded-[20px] p-3">
+        <div role="alert" className="sh-zone-banner fixed inset-x-3 top-[calc(6rem+env(safe-area-inset-top))] z-40 mx-auto flex max-w-md items-center gap-3 rounded-[20px] p-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-helm text-white"><Bell className="size-5" aria-hidden="true" /></span>
           <span className="flex-1 font-semibold">{banner}</span>
           <button type="button" aria-label="Close" className="p-2" onClick={() => setBanner(null)}><X className="size-5" aria-hidden="true" /></button>
@@ -289,7 +289,7 @@ function ChildBusMap({ child, kids, pick }: { child: Child; kids: Child[]; pick:
       )}
 
       {placing && (
-        <p className="sh-glass-pill fixed inset-x-0 top-[calc(4.25rem+env(safe-area-inset-top))] z-20 mx-auto w-fit rounded-full px-4 py-2 text-subhead font-semibold">
+        <p className="sh-glass-pill fixed inset-x-0 top-[calc(6.25rem+env(safe-area-inset-top))] z-20 mx-auto w-fit rounded-full px-4 py-2 text-subhead font-semibold">
           <Crosshair className="mr-1.5 inline size-4" aria-hidden="true" />Tap the map where your zone should be
         </p>
       )}

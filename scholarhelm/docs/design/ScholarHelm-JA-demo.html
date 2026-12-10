@@ -3936,6 +3936,210 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
   .cal-panel { transition: opacity .15s; transform: none; } .cal-ev, .cal-grid.slide-l, .cal-grid.slide-r, .cal-d.pop .n { animation: none; }
   .cal-d .n, .cal-nav, .cal-today { transition: none; }
 }
+/* ======== Round 5: motion (iOS curves, transform and opacity only) ======== */
+:root { --ease: cubic-bezier(.32, .72, 0, 1); --spring: cubic-bezier(.34, 1.36, .64, 1); }
+/* Sheets spring up and slide away; the dimmed backdrop fades. */
+.bio-sheet { transition: opacity .32s var(--ease); }
+.sso-sheet .sso-box { transition: transform .46s var(--ease); will-change: transform; }
+.sso-sheet:not(.show) .sso-box { transition: transform .32s cubic-bezier(.4, 0, .9, .4); }
+.sso-box { transition: transform .4s var(--spring); }
+.panel { transition: transform .46s var(--ease); }
+.panel:not(.show) { transition: transform .36s cubic-bezier(.4, 0, .9, .4); }
+.ios-alert-wrap { animation: r5Fade .22s var(--ease) both; }
+/* Segmented controls: the thumb glides with a light spring. */
+.seg-thumb { transition: transform .42s var(--spring), background-color .25s; }
+.seg button { transition: color .25s var(--ease); }
+/* Expand and collapse: the opened part slides in. */
+details[open] > :not(summary) { animation: r5Down .32s var(--ease) both; }
+.chev { transition: transform .35s var(--spring); }
+details[open] > summary .chev { transform: rotate(90deg); }
+/* Toasts (iOS banners) slide down with a spring and slide back up. */
+.banner { animation: r5BannerIn .5s var(--spring) both; }
+.banner.out { animation: r5BannerOut .32s var(--ease) both; }
+@keyframes r5BannerIn { from { transform: translateY(-110%) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes r5BannerOut { to { transform: translateY(-110%) scale(.96); opacity: 0; } }
+@keyframes r5Down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes r5Fade { from { opacity: 0; } to { opacity: 1; } }
+/* Tab changes: a quicker, cleaner cross-fade with a small rise. */
+::view-transition-old(root) { animation: .22s var(--ease) both vtOut; }
+::view-transition-new(root) { animation: .38s var(--ease) both vtIn; }
+/* The greeting card's tilt eases back when the pointer leaves. */
+.home-hero { transition: transform .5s var(--ease); transform-style: preserve-3d; }
+.home-hero.tilting { transition: transform .12s linear; }
+/* Reduce Motion: fades only, nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  .sso-sheet .sso-box, .panel, .seg-thumb, #tabbar .tab-thumb, .home-hero { transition-duration: .01ms !important; }
+  details[open] > :not(summary) { animation: r5Fade .2s both; }
+  .banner, .banner.out { animation-name: r5Fade !important; }
+}
+:root[data-motion="reduce"] .home-hero { transform: none !important; }
+/* ======== Round 5: liquid glass across the app ========
+   Translucent white with blur + saturation, a bright inner top edge, a thin light
+   rim and a soft shadow. Cards stay mostly opaque (text contrast >= 4.5:1). In
+   Chromium the tab bar, its lens and the scrolled header bend what is under them
+   (SVG displacement, html.lg-svg). Without backdrop-filter everything is solid. */
+:root { --bg-solid: #f2f2f7; --card-solid: #ffffff; --card: rgba(255, 255, 255, .78);
+  --lg-fill: rgba(255, 255, 255, .56); --lg-sheet: rgba(250, 250, 252, .86); --lg-hi: rgba(255, 255, 255, .95); --lg-rim: rgba(255, 255, 255, .7);
+  --lg-line: rgba(15, 23, 42, .07); --lg-shadow: 0 10px 30px -10px rgba(15, 23, 42, .22), 0 2px 6px -2px rgba(15, 23, 42, .08); --lg-lens: rgba(255, 255, 255, .3); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg-solid: #000; --card-solid: #1c1c1e; --card: rgba(30, 30, 32, .8);
+  --lg-fill: rgba(44, 44, 48, .5); --lg-sheet: rgba(30, 30, 32, .86); --lg-hi: rgba(255, 255, 255, .2); --lg-rim: rgba(255, 255, 255, .12); --lg-line: rgba(0, 0, 0, .4); --lg-shadow: 0 12px 32px -10px rgba(0, 0, 0, .7); --lg-lens: rgba(255, 255, 255, .12); } }
+:root[data-theme="dark"] { --bg-solid: #000; --card-solid: #1c1c1e; --card: rgba(30, 30, 32, .8);
+  --lg-fill: rgba(44, 44, 48, .5); --lg-sheet: rgba(30, 30, 32, .86); --lg-hi: rgba(255, 255, 255, .2); --lg-rim: rgba(255, 255, 255, .12); --lg-line: rgba(0, 0, 0, .4); --lg-shadow: 0 12px 32px -10px rgba(0, 0, 0, .7); --lg-lens: rgba(255, 255, 255, .12); }
+html.lg-solid { --card: var(--card-solid); --lg-fill: color-mix(in srgb, var(--card-solid) 97%, transparent); --lg-sheet: var(--card-solid); }
+html.hc { --card: var(--card-solid); }
+/* The pastel wash behind everything, so the glass has something to show. */
+body:not(.auth-screen) .aurora { opacity: .5; }
+/* Cards, tiles: frosted, with a light top edge and rim. */
+.card, .tile, .pd-tile, .adm-stat, .stat, .kid-card { -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%); }
+.card:not(.imp-card):not(.sos-card):not(.plan-card), .tile, .pd-tile, .adm-stat, .stat { box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 .5px var(--lg-rim), var(--sh-card); }
+.card .card { -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* The tab bar: real glass, with a specular edge. */
+#tabbar.tabbar { background: var(--lg-fill); -webkit-backdrop-filter: blur(10px) saturate(190%) brightness(1.04); backdrop-filter: blur(10px) saturate(190%) brightness(1.04);
+  box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 -1px 0 rgba(255, 255, 255, .22), inset 0 0 0 .5px var(--lg-rim), var(--lg-shadow); touch-action: none; user-select: none; -webkit-user-select: none; view-transition-name: tabbar; }
+html.lg-svg #tabbar.tabbar { backdrop-filter: url(#lg-bar) blur(4px) saturate(190%) brightness(1.04); }
+#tabbar::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 3;
+  background: linear-gradient(115deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, .55));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); opacity: .8; }
+::view-transition-group(tabbar) { animation: none; }
+::view-transition-old(tabbar) { display: none; }
+::view-transition-new(tabbar) { animation: none; }
+/* The lens (the selected pill): glass above the icons, so they bend under it. */
+#tabbar .tab-thumb { z-index: 0; pointer-events: none; background: var(--lg-lens);
+  box-shadow: inset 0 1px 1px var(--lg-hi), inset 0 -1px 1px rgba(255, 255, 255, .3), inset 0 0 0 .5px var(--lg-rim), 0 4px 14px -4px rgba(15, 23, 42, .28);
+  transition: transform .55s var(--spring), opacity .2s, box-shadow .3s, background-color .3s; }
+/* At rest the lens sits under the icons so the open tab's name stays sharp;
+   while you drag it rises above them and bends what is under it. */
+#tabbar.lens-drag .tab-thumb, #tabbar.lens-press .tab-thumb { z-index: 2;
+  -webkit-backdrop-filter: blur(1px) saturate(160%) brightness(1.06); backdrop-filter: blur(1px) saturate(160%) brightness(1.06); }
+html.lg-svg #tabbar.lens-drag .tab-thumb { backdrop-filter: url(#lg-lens) saturate(160%) brightness(1.06); }
+#tabbar.lens-press .tab-thumb { transform: translateX(calc(var(--i, 0) * 100%)) scale(1.08, 1.12); }
+#tabbar.lens-drag .tab-thumb { transition: box-shadow .3s, background-color .3s; background: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 1px var(--lg-hi), inset 0 0 0 1px var(--lg-rim), 0 10px 26px -6px rgba(15, 23, 42, .35); }
+#tabbar .tab .icon, #tabbar .tab > span:not(.badge) { transform: translateY(calc((var(--mag, 1) - 1) * -14px)) scale(var(--mag, 1)); transition: transform .4s var(--spring); }
+#tabbar.lens-drag .tab .icon, #tabbar.lens-drag .tab > span:not(.badge) { transition: transform .1s linear; }
+#tabbar.lens-drag .tab.lens-over { color: var(--tint); }
+#tabbar .tab:focus-visible { outline: 2px solid var(--tint); outline-offset: -2px; }
+/* The header once you scroll: glass that bends what scrolls under it. */
+.navbar.scrolled { background: var(--lg-fill); -webkit-backdrop-filter: blur(14px) saturate(190%); backdrop-filter: blur(14px) saturate(190%);
+  box-shadow: inset 0 -1px 0 var(--lg-rim), 0 .5px 0 var(--lg-line), 0 8px 24px -16px rgba(15, 23, 42, .3); }
+html.lg-svg .navbar.scrolled { backdrop-filter: url(#lg-head) blur(6px) saturate(190%); }
+/* Sheets, panels, alerts, toasts. */
+.sso-box, .bio-box { background: var(--lg-sheet); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 .5px var(--lg-rim), var(--sh-sheet) !important; }
+.panel { background: color-mix(in srgb, var(--bg-solid) 90%, transparent); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); }
+.panel-bar { background: var(--lg-fill); -webkit-backdrop-filter: blur(20px) saturate(190%); backdrop-filter: blur(20px) saturate(190%); box-shadow: inset 0 -1px 0 var(--lg-rim); }
+.banner { background: var(--lg-sheet); box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 .5px var(--lg-rim), var(--sh-sheet) !important; }
+/* Segmented controls: a frosted track and a glass thumb. */
+.seg { background: rgba(118, 118, 128, .12); -webkit-backdrop-filter: blur(12px) saturate(180%); backdrop-filter: blur(12px) saturate(180%); box-shadow: inset 0 0 0 .5px var(--lg-rim); }
+.seg-thumb { box-shadow: inset 0 1px 0 var(--lg-hi), 0 3px 8px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
+/* Solid fallback when the browser has no backdrop-filter. */
+html.lg-solid #tabbar.tabbar, html.lg-solid .navbar.scrolled, html.lg-solid .panel-bar { background: var(--card-solid); }
+html.lg-solid .panel { background: var(--bg-solid); }
+/* ======== Round 5: timetable week grid ======== */
+.ttw-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; max-width: 100%; }
+.ttw-scroll::-webkit-scrollbar { display: none; }
+.ttw { display: grid; grid-template-columns: 42px repeat(5, minmax(56px, 1fr)); gap: 4px; min-width: 330px; }
+.ttw-corner { position: sticky; left: 0; z-index: 2; background: var(--bg-solid, var(--bg)); }
+.ttw-head { text-align: center; font-size: 13px; font-weight: 600; color: var(--label2); padding: 6px 0; border-radius: 999px; }
+.ttw-head.today { color: #fff; background: var(--tint); }
+.ttw-time { position: sticky; left: 0; z-index: 1; background: var(--bg-solid, var(--bg)); display: grid; align-content: center; justify-items: end; padding-right: 4px; font-variant-numeric: tabular-nums; }
+.ttw-time b { font-size: 12px; font-weight: 600; color: var(--label); } .ttw-time small { font-size: 12px; color: var(--label2); }
+.ttw-time-thin { min-height: 0; }
+.ttw-cell { min-width: 0; min-height: 54px; border: 0; border-radius: 10px; padding: 6px 4px 5px 7px; display: grid; align-content: start; gap: 1px; text-align: left; font: inherit; color: var(--label);
+  background: color-mix(in srgb, var(--c) 15%, var(--bg-solid, #fff)); box-shadow: inset 3px 0 0 var(--c); cursor: pointer; overflow: hidden; }
+.ttw-cell b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
+.ttw-cell span { font-size: 12px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttw-cell.tcol { background: color-mix(in srgb, var(--c) 24%, var(--bg-solid, #fff)); }
+.ttw-cell.now { box-shadow: inset 3px 0 0 var(--c), 0 0 0 2px var(--tint); }
+.ttw-cell.cancel { background: repeating-linear-gradient(135deg, var(--fill), var(--fill) 5px, transparent 5px, transparent 10px); box-shadow: none; }
+.ttw-cell.cancel b { color: var(--label2); }
+.ttw-cell.changed::after { content: ""; position: absolute; }
+.ttw-cell.off { display: grid; place-items: center; color: var(--label2); background: var(--fill); box-shadow: none; cursor: default; }
+.ttw-break { grid-column: 2 / -1; font-size: 12px; color: var(--label2); text-align: center; padding: 3px 0; border-radius: 999px; background: var(--fill); }
+.ttw-sheet-head { display: flex; align-items: center; gap: 10px; } .ttw-sheet-head b { font-size: 22px; }
+.ttw-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex: none; }
+.ttw-sheet .kv .row { flex-wrap: nowrap; }
+/* ======== Round 5: Grades, minimal (type ramp 34/22/17/15/13) ======== */
+.gr-sum { display: flex; align-items: center; gap: 16px; padding: 16px 18px; }
+.gr-ring { flex: none; transform: rotate(-90deg); }
+.gr-ring circle { fill: none; stroke-width: 7; }
+.gr-ring-track { stroke: var(--fill); } .gr-ring-bar { stroke: var(--tint); stroke-linecap: round; }
+.gr-sum-txt { display: grid; gap: 2px; min-width: 0; }
+.gr-cap { font-size: 13px; color: var(--label2); font-weight: 500; }
+.gr-big { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.gr-big small { font-size: 22px; color: var(--label2); font-weight: 600; margin-left: 1px; }
+.gr-sub { font-size: 15px; color: var(--label2); }
+.gr-group { display: grid; gap: 8px; }
+.gr-h { font-size: 22px; font-weight: 700; letter-spacing: -.01em; margin: 0 4px; }
+.gr-list .row { min-height: 52px; }
+.gr-row .main, .gr-more .main, .gr-arow .main { flex: 1; min-width: 0; }
+.gr-row .title, .gr-more .title, .gr-arow .title { font-size: 17px; }
+.gr-row .detail, .gr-more .detail, .gr-arow .detail { font-size: 13px; }
+.gr-val { display: grid; justify-items: end; gap: 0; } .gr-val b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; } .gr-val small { font-size: 13px; color: var(--label2); }
+.gr-tr { width: 16px; text-align: center; font-size: 15px; font-weight: 700; flex: none; }
+.gr-tr.up { color: var(--green-ink); } .gr-tr.down { color: var(--red-ink); } .gr-tr.flat { color: var(--label2); }
+.gr-back-row { margin-bottom: -16px; }
+.gr-title h1 { font-size: 34px; overflow-wrap: anywhere; }
+.gr-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.gr-grid { stroke: var(--sep); stroke-width: 1; }
+.gr-avg { stroke: var(--label2); stroke-width: 1; stroke-dasharray: 4 4; opacity: .7; }
+.gr-axis { font-size: 12px; fill: var(--label2); font-family: var(--font); }
+.gr-area { fill: color-mix(in srgb, var(--tint) 12%, transparent); }
+.gr-line { fill: none; stroke: var(--tint); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: grDraw .9s var(--ease) .1s both; }
+.gr-dot { fill: var(--card-solid, #fff); stroke: var(--tint); stroke-width: 2; } .gr-dot.last { fill: var(--tint); }
+@keyframes grDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .gr-line { animation: none; } }
+/* Teacher Grades: quieter head and spread. */
+.gb-head b { font-size: 22px; } .gb-head span { font-size: 15px; }
+.gb-avg b { font-size: 28px; } .gb-avg small { font-size: 13px; }
+.gb-dist { background: var(--card); border-radius: var(--r-card, 16px); padding: 10px 6px; }
+.gb-dist .grade { opacity: .9; }
+/* ======== Round 5: Bus tab = a full-screen map with a glass sheet ======== */
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0; }
+.vh-btn { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); border: 0; padding: 0; }
+.vh-btn:focus-visible { position: static; width: auto; height: auto; clip-path: none; padding: 4px 8px; border-radius: 8px; background: var(--fill); }
+.bz { position: fixed; inset: 0; z-index: 1; overflow: hidden; animation: r5Fade .35s var(--ease) both; }
+.bz[hidden] { display: none; }
+body.bz-on { overflow: hidden; }
+body.bz-on #view { pointer-events: none; }
+body.bz-on .navbar { background: var(--lg-fill); -webkit-backdrop-filter: blur(14px) saturate(190%); backdrop-filter: blur(14px) saturate(190%); box-shadow: inset 0 -1px 0 var(--lg-rim), 0 8px 24px -16px rgba(15, 23, 42, .3); }
+html.lg-svg body.bz-on .navbar { backdrop-filter: url(#lg-head) blur(6px) saturate(190%); }
+body.bz-on .navbar .nav-title { opacity: 1; transform: none; }
+.bz .map.bz-map { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; max-width: none; height: 100% !important; z-index: 0; touch-action: none; cursor: grab; }
+.bz .mc.expand, .bz .scalebar, .bz .zone-hint, .bz .stopdot, .bz .stoplbl, .bz .pin, .bz .pinlbl, .bz .me { display: none !important; }
+.bz .map.full .map-ctrl { top: calc(104px + env(safe-area-inset-top, 0px)); bottom: auto; }
+.bz .map-ctrl .mc.round { display: none; }
+.bz .map-ctrl .zoom { background: var(--lg-sheet); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); box-shadow: inset 0 1px 0 var(--lg-hi), 0 4px 14px -4px rgba(15, 23, 42, .3); }
+.bz .map-note { top: calc(66px + env(safe-area-inset-top, 0px)); left: 12px; right: auto; bottom: auto; font-size: 12px; }
+.bz .place-hint { top: calc(104px + env(safe-area-inset-top, 0px)); }
+.bz-map.bz-nozone .zone, .bz-map.bz-nozone .zone-move, .bz-map.bz-nozone .zone-size { display: none; }
+.bz .busmk { transition: none; }
+.bz .busmk::after { content: ""; position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 10px solid var(--tint);
+  transform: translate(-50%, -50%) rotate(var(--head, 0deg)) translateY(-27px); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
+.bz-sheet { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 560px; --peek: 232px; height: min(560px, max(56vh, 440px)); box-sizing: border-box;
+  padding: 6px 20px calc(100px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; display: grid; align-content: start; gap: 10px; z-index: 2;
+  background: var(--lg-sheet); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 .5px var(--lg-rim), 0 -10px 30px -12px rgba(15, 23, 42, .3);
+  transform: translateY(calc(100% - var(--peek))); transition: transform .55s var(--spring); will-change: transform; }
+.bz-sheet[data-state="half"] { transform: none; }
+.bz-sheet.dragging { transition: none; }
+.bz-grab { display: grid; place-items: center; height: 18px; cursor: grab; touch-action: none; }
+.bz-grab > span { width: 38px; height: 5px; border-radius: 3px; background: var(--label3, rgba(60, 60, 67, .3)); }
+.bz-head, .bz-eta, .bz-upd { touch-action: none; }
+.bz-head { display: flex; align-items: center; gap: 12px; }
+.bz-ico { width: 40px; height: 40px; border-radius: 12px; background: var(--tint); color: #fff; display: grid; place-items: center; flex: none; } .bz-ico .icon { width: 22px; height: 22px; }
+.bz-name { flex: 1; min-width: 0; display: grid; } .bz-name b { font-size: 17px; } .bz-name span { font-size: 13px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bz-eta { display: grid; gap: 2px; } .bz-eta b { font-size: 22px; font-weight: 700; letter-spacing: -.01em; } .bz-eta span { font-size: 15px; color: var(--label2); }
+.bz-upd { font-size: 13px; color: var(--label2); font-variant-numeric: tabular-nums; }
+.bz-zone { display: grid; gap: 8px; border-top: .5px solid var(--sep); padding-top: 12px; }
+.bz-zone h3 { margin: 0; font-size: 17px; font-weight: 600; }
+.bz-p { margin: 0; font-size: 15px; color: var(--label2); } .bz-p.small { font-size: 13px; }
+.bz-range { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; font-size: 15px; } .bz-range input { width: 100%; accent-color: var(--orange); } .bz-range b { font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; }
+.bz-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .bz-ok { font-size: 13px; color: var(--green-ink); font-weight: 600; }
+.bz-kids { display: flex; gap: 6px; flex-wrap: wrap; } .bz-kids .chip.on { background: var(--tint); color: #fff; }
+.bz-note { margin: 0; font-size: 13px; }
+.bz-follow { position: absolute; right: 16px; top: -56px; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 600; color: var(--tint);
+  background: var(--lg-sheet); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); box-shadow: inset 0 1px 0 var(--lg-hi), inset 0 0 0 .5px var(--lg-rim), 0 6px 18px -6px rgba(15, 23, 42, .35); cursor: pointer; }
+.bz-follow .icon { width: 18px; height: 18px; } .bz-follow.on { background: var(--tint); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .bz-sheet { transition-duration: .01ms; } }
 </style>
 
 <header class="navbar" id="navbar">
@@ -5419,6 +5623,9 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
         rAnim = requestAnimationFrame(step);
       },
       setPlacing(on) { api.placing = on; host.classList.toggle("placing", on); },
+      flyToLL(loc, w, dur, off) { w = Math.min(maxW(), Math.max(MIN_W, w)); const h = w / AR, x = X(loc.lng), y = Y(loc.lat) + ((off || 0) / size.h) * h; flyTo({ x0: x - w / 2, y0: y - h / 2, w, h }, dur); },
+      nudgeTo(loc, k, off) { if (goal || pointers.size) return; const x = X(loc.lng), y = Y(loc.lat) + ((off || 0) / size.h) * cam.h, cx = cam.x0 + cam.w / 2, cy = cam.y0 + cam.h / 2; if (Math.hypot(x - cx, y - cy) < (cam.w / size.w) * 0.3) return; const nx = cx + (x - cx) * k, ny = cy + (y - cy) * k; cam = { x0: nx - cam.w / 2, y0: ny - cam.h / 2, w: cam.w, h: cam.h }; applyCam(); },
+      camW() { return cam.w; },
       // "island" shows the whole of Jamaica; "route" zooms to this school's route.
       setView(v, dur = 1300) { flyTo(v === "route" ? routeBox() : islandBox(), dur); },
       recolor() { colors = null; requestDraw(); },
@@ -5732,7 +5939,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
         <span class="kid-top"><span class="avatar" style="--av:${avColor(k.name)}">${esc(initials(k.name))}</span><span class="main"><b>${esc(S.role === "student" ? "Today" : k.name)}</b><span>${esc(schoolById(k.schoolId).short || schoolById(k.schoolId).name)} · ${esc(cname(k.classId))}</span></span>${I.chev}</span>
         <span class="kid-rows"><span><i class="dot ${ac}"></i>Attendance: ${esc(al)}</span>${k.busId ? `<span><i class="dot ${bc}"></i>${esc(bl)}</span>` : ""}${nc ? `<span><i class="dot"></i>${esc(nc)}</span>` : ""}</span></button>`; };
     const tiles = S.role === "student"
-      ? [tile(I.bus, "Bus", `data-go="bus"`), tile(I.clock, "Timetable", `data-go="timetable" data-ttmode="day"`), tile(I.clock, "Calendar", `data-go="timetable" data-ttmode="cal"`), tile(I.sba, "Grades", `data-go="mygrades"`),
+      ? [tile(I.bus, "Bus", `data-go="bus"`), tile(I.clock, "Timetable", `data-go="timetable" data-ttmode="week"`), tile(I.clock, "Calendar", `data-go="timetable" data-ttmode="cal"`), tile(I.sba, "Grades", `data-go="mygrades"`),
          tile(I.doc, "Homework", `data-tool="homework"`), tile(I.bubble || I.texts, "Study Assistant", `data-tool="tutor"`), tile(I.doc, "Past Papers", `data-tool="papers"`), tile(I.cap || I.idcard, "Careers", `data-tool="careers"`), tile('<span style="font-size:22px;line-height:1">🧩</span>', "Brain Break", `data-tool="games"`),
          tile(I.idcard, "ID card", `data-go="students"`), tile(I.texts, "Messages", `data-go="school" data-scroll="#sec-msg"`), tile(I.bell, "Updates", `data-open-notes="1"`, unreadNotes().length || "")]
       : [tile(I.bus, "Bus", `data-go="bus"`), tile(I.clock, "Calendar", `data-go="timetable" data-ttmode="cal"`), tile(I.sba, "Grades", `data-go="grades"`), tile(I.doc, "Homework", `data-tool="homework"`),
@@ -6003,7 +6210,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
     el.addEventListener("click", (e) => { if (e.target === el || e.target.closest("[data-sheet-close]")) closeSheet(el); });
     return el;
   }
-  const closeSheet = (el) => { el = el || $(".sso-sheet.show"); if (!el) return; el.classList.remove("show"); setTimeout(() => el.remove(), 250); };
+  const closeSheet = (el) => { el = el || $(".sso-sheet.show"); if (!el) return; el.classList.remove("show"); setTimeout(() => el.remove(), 360); };
   const logTrip = (b, text) => S.tripLog.push({ busId: b.id, at: Date.now(), text });
   function driverAction(kind) {
     const b = bus(S.driverBus);
@@ -7272,7 +7479,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
   const TOOL_TITLES = { sip: "School Improvement Plan", reports: "Ministry Reports", ready: "Exam Readiness", lessons: "Lesson Plans", comments: "Report Comments", iep: "Individual Education Plans" };
   function openTool(kind, arg) { S.tool = { kind, arg }; openPanel(TOOL_TITLES[kind], toolHtml()); }
   function refreshTool() { const b = $("#panel-body"); if (!b || !S.tool) return; const y = b.scrollTop; b.innerHTML = toolHtml(); b.scrollTop = y; }
-  function toolHtml() { const t = S.tool; return { games: gamesHtml, leave: leaveHtml, calsync: calsyncHtml, staffatt: staffattHtml, snotice: snoticeHtml, boardpack: boardpackHtml, weekly: weeklyHtml, pickup: pickupHtml, gate: gateAdminHtml, meetbook: meetbookHtml, absnote: absnoteHtml, seating: seatingHtml, booking: bookingHtml, lost: lostHtml, surveys: surveysHtml, search: searchHtml, support: supportHtml, security: securityHtml, cpset: cpsetHtml, dean: deanHtml, guide: guideHtml, profile: profileHtml, monthly: monthlyHtml, pathw: pathwHtml, fees: feesHtml, compare: compareHtml, refer: referHtml, sauto: sautoHtml, tta: ttaHtml, sip: sipHtml, reports: ministryHtml, ready: examReadyHtml, lessons: lessonHtml, comments: commentsHtml, iep: iepHtml, homework: homeworkHtml, papers: papersHtml, tutor: tutorHtml, careers: careersHtml,
+  function toolHtml() { const t = S.tool; return { games: gamesHtml, leave: leaveHtml, calsync: calsyncHtml, staffatt: staffattHtml, snotice: snoticeHtml, boardpack: boardpackHtml, weekly: weeklyHtml, pickup: pickupHtml, gate: gateAdminHtml, meetbook: meetbookHtml, absnote: absnoteHtml, seating: seatingHtml, booking: bookingHtml, lost: lostHtml, surveys: surveysHtml, search: searchHtml, support: supportHtml, security: securityHtml, cpset: cpsetHtml, dean: deanHtml, guide: guideHtml, profile: profileHtml, monthly: monthlyHtml, pathw: pathwHtml, compare: compareHtml, refer: referHtml, sauto: sautoHtml, tta: ttaHtml, sip: sipHtml, reports: ministryHtml, ready: examReadyHtml, lessons: lessonHtml, comments: commentsHtml, iep: iepHtml, homework: homeworkHtml, papers: papersHtml, tutor: tutorHtml, careers: careersHtml,
     hwman: hwmanHtml, progress: progressHtml, analytics: analyticsHtml, reportcards: reportcardsHtml, exams: examsHtml, curriculum: curriculumHtml, qpaper: qpaperHtml, staff: staffHtml, cover: coverHtml, alerts: alertsHtml, pd: pdHtml }[t.kind](t.arg); }
   const toolIntro = (icon, title, text, btn) => `<div class="tool-intro"><span class="tool-ico">${icon}</span><h2>${title}</h2><p>${text}</p>${btn || ""}</div>`;
   function copyText(text, what) {
@@ -7603,7 +7810,7 @@ small, .sub, .footnote { font-size: max(12px, 1em); }
   const channelOf = (p) => ({ WhatsApp: "whatsapp", SMS: "sms", "App only": "app" }[p.channel] || (/^(whatsapp|sms|app)$/.test(p.channel) ? p.channel : "whatsapp"));
   const CHANNEL = { whatsapp: "WhatsApp", sms: "SMS", app: "the app" };
   function feeHtml() {
-    const d = S.feeDraft || (S.feeDraft = { kind: "fee", who: "all", label: "Auxiliary fee (contribution)", amt: 6000, due: addDays(todayISO(), 14), when: addDays(todayISO(), 7) + "T16:00", place: "School hall" });
+    const d = S.feeDraft || (S.feeDraft = { kind: "fee", who: "all", label: "Field trip fee", amt: 1500, due: addDays(todayISO(), 14), when: addDays(todayISO(), 7) + "T16:00", place: "School hall" });
     const grades = [...new Set(schoolStudents(admSchool().id).filter((k) => k.classId).map((k) => getClass(k.classId).grade))].sort((a, b) => a - b);
     return `<section class="group"><div class="group-head"><span class="group-title">Fee reminders & meetings</span><span class="sub" style="font-size:13px">Sent by WhatsApp or SMS</span></div>
       ${seg("feekind", "", [["fee", "Fee Reminder"], ["meeting", "Meeting"]], d.kind)}
@@ -7886,7 +8093,6 @@ Homework:\n${hw.join("\n") || "none"}\nSBAs:\n${sba.join("\n") || "none"}\nUpcom
         ${over.map((x) => `<button class="row tap" data-tool="homework"><span class="smart-dot r"></span><span class="main"><span class="title">${esc(x.p.subject)}: ${esc(x.p.title)}</span><span class="detail">Overdue since ${fmtDate(x.p.due)}</span></span>${I.chev}</button>`).join("")}
         ${sbaOwed.map((c) => `<div class="row"><span class="smart-dot ${daysUntil(c.due) < 0 ? "r" : "o"}"></span><span class="main"><span class="title">SBA · ${esc(c.subject)}: ${esc(c.title)}</span><span class="detail">${(SBA_STATUS[S.progress[c.id + "|" + k.id] || "not_started"] || ["Not started"])[0]} · due ${fmtDate(c.due)}</span></span></div>`).join("")}</div></section>` : ""}
       ${exams.length ? `<section class="group"><div class="group-head"><span class="group-title">Upcoming exams</span></div><div class="card list">${exams.slice(0, 4).map((e) => `<div class="row"><span class="plan-time">${fmtDate(e.date)}</span><span class="main"><span class="title">${esc(e.title)}</span><span class="detail">${esc([e.time, e.place].filter(Boolean).join(" · "))}</span></span></div>`).join("")}</div></section>` : ""}
-      <div class="card pad fee-card">${fees()[k.id] ? `<span class="pill st-g">✓ Paid</span><span>Auxiliary fee ${jmd(FEE)} · ${esc(fees()[k.id].via)} · receipt ${esc(fees()[k.id].ref)}</span>` : `<b>Auxiliary fee (contribution): ${jmd(FEE)}</b><span class="sub">Pay at the bursary by cash, cheque, bank transfer or card. Ask for a receipt. It shows here once the bursary records it.</span>`}</div>
       <button class="btn tinted" data-open-report="${k.id}">${I.doc}Open ${esc(first(k.name))}'s Report Card</button>`;
   }
   // Parents are told when work becomes overdue and a few days before exams (once each).
@@ -8061,7 +8267,7 @@ Homework:\n${hw.join("\n") || "none"}\nSBAs:\n${sba.join("\n") || "none"}\nUpcom
     const hw = hwItems(k).filter((x) => !x.done).slice(0, 3), subs = marksOf(k), avg = Math.round(avgOf(subs, (m) => m.term)), sorted = subs.slice().sort((a, b) => b.term - a.term);
     const exams = S.events.filter((e) => e.type === "exam" && daysUntil(e.date) >= 0 && (!e.who || forKid(e.who, k))).concat((S.exSched || []).filter((x) => x.shared && x.grade === getClass(k.classId).grade && daysUntil(x.date) >= 0).map((x) => ({ title: `${x.sub} ${x.paper}`, date: x.date, time: x.time }))).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
     const weak = weakTopics(k).slice(0, 3), res = assessOf(k).slice(-2);
-    return `<section class="home-group">${homeSec(live ? "Today's timetable" : "Monday's timetable", `<button class="link-btn" data-go="timetable" data-ttmode="day">Full timetable</button>`)}
+    return `<section class="home-group">${homeSec(live ? "Today's timetable" : "Monday's timetable", `<button class="link-btn" data-go="timetable" data-ttmode="week">Full timetable</button>`)}
         <div class="card list">${lessons.map((x) => { const now = live && x.start <= n && n < x.end, past = live && x.end <= n;
           return `<div class="row ${past ? "past" : ""}" style="flex-wrap:nowrap"><span class="plan-time">${hhmm(x.start)}</span><span class="tt-dot" style="--c:${SUBJECT_COLORS[x.sub] || "#8e8e93"}"></span><span class="main"><span class="title">${x.cancelled ? `${esc(x.was)} · cancelled` : esc(x.sub)}</span><span class="detail">${x.cancelled ? `Changed by ${esc(x.by || "the school")}${x.note ? ": " + esc(x.note) : ""}` : `${esc(x.teacher)} · ${esc(x.room || roomFor(x.sub, getClass(k.classId).name))}${x.changed ? ` · instead of ${esc(x.was)}` : ""}`}</span></span>${x.changed ? `<span class="pill o">Changed</span>` : now ? `<span class="pill b">Now</span>` : x === next ? `<span class="pill o">Next</span>` : ""}</div>`; }).join("")}
           ${(() => { const dm = daySlots(k.classId, wd).find((x) => x.kind === "early"); return dm ? `<div class="row"><span class="smart-dot r"></span><span class="main"><span class="title">Early dismissal at ${hhmm(dm.start)}</span></span></div>` : ""; })()}</div></section>
@@ -8534,10 +8740,10 @@ PRINCIPAL'S QUESTION: ${q}`;
 
   // =====================================================================
   // Dean of Discipline and Guidance Counsellor sections, the shared student picture, case
-  // meetings and the monthly board report; PATH attendance, auxiliary fees and the parish
+  // meetings and the monthly board report; PATH attendance and the parish
   // comparison for the principal.
   // =====================================================================
-  Object.assign(TOOL_TITLES, { cpset: "Child Protection Contacts", dean: "Discipline", guide: "Guidance", profile: "Student Profile", monthly: "Monthly Report", pathw: "PATH Attendance", fees: "Auxiliary Fees", compare: "Parish Comparison", refer: "Refer a Student" });
+  Object.assign(TOOL_TITLES, { cpset: "Child Protection Contacts", dean: "Discipline", guide: "Guidance", profile: "Student Profile", monthly: "Monthly Report", pathw: "PATH Attendance", compare: "Parish Comparison", refer: "Refer a Student" });
   const STAFF_SPECIAL = { "DHS-DEAN": ["dean", "Mr. Barrington Hall", "Dean of Discipline"], "DHS-GUIDE": ["guide", "Mrs. Nadine Walters", "Guidance Counsellor"] };
   const secRefresh = () => (S.tool && $("#panel") ? refreshTool() : rerenderKeepScroll());
   const kidsAll = () => S.students.filter((k) => k.schoolId === "dhs");
@@ -8766,27 +8972,6 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
       <div class="cxc-card card pad"><div><b>${list.filter((x) => x.att < 85).length}</b><span>below 85%</span></div><div><b>${list.filter((x) => x.att >= 85 && x.att < 88).length}</b><span>close to 85%</span></div></div>
       <div class="card list">${list.map(({ k, att }) => { const [l, c] = pathState(att); return `<div class="row" style="flex-wrap:nowrap"><span class="smart-dot ${c}"></span><span class="main"><span class="title">${esc(k.name)} · ${esc(cname(k.classId))}</span><span class="detail">${att}% attendance · ${l}</span></span>${c !== "g" ? `<button class="btn tinted small" data-path-alert="${k.id}">Alert Parent</button>` : ""}</div>`; }).join("") || `<div class="empty">No PATH students recorded.</div>`}</div>`;
   }
-  // ---------- Auxiliary fees, paid at the bursary (online payment off until a provider is chosen) ----------
-  const FEE = 6000;
-  const fees = () => S.feesPaid || (S.feesPaid = Object.fromEntries(kidsAll().filter((k, i) => i % 3 !== 1).map((k) => [k.id, { amt: FEE, at: Date.now() - 864e5 * (2 + (k.id.length % 9)), via: "Bursary", ref: "RC" + Math.abs(Math.round(rnd(k.id) * 1e6)) }])));
-  function feesHtml() {
-    const f = fees(), kids = kidsAll(), paid = kids.filter((k) => f[k.id]), un = kids.filter((k) => !f[k.id]);
-    return `${toolIntro(I.card || I.doc, "Auxiliary fees", `Who has paid the ${jmd(FEE)} contribution, paid at the bursary. Reminders go to unpaid families automatically each week. No student is ever turned away for not paying.`)}
-      <div class="cxc-card card pad"><div><b>${paid.length}/${kids.length}</b><span>paid · ${jmd(paid.length * FEE)}</span></div><div><b>${un.length}</b><span>still to pay · ${jmd(un.length * FEE)}</span></div></div>
-      <div class="tool-actions"><button class="btn filled small" data-fee-remind="1" ${un.length ? "" : "disabled"}>Remind ${un.length} Unpaid Famil${un.length === 1 ? "y" : "ies"} Now</button><label class="row" style="padding:0;gap:8px"><span class="sub">Weekly reminders</span><input type="checkbox" class="switch" data-fee-auto="1" ${S.feeAuto !== false ? "checked" : ""}></label></div>
-      <section class="group"><div class="group-head"><span class="group-title">Not paid yet</span></div><div class="card list">${un.map((k) => `<div class="row"><span class="title">${esc(k.name)}</span><span class="sub">${esc(cname(k.classId))}</span><button class="btn gray small" data-fee-mark="${k.id}">Paid at Bursary</button></div>`).join("") || `<div class="empty">Everyone has paid.</div>`}</div></section>
-      <section class="group"><div class="group-head"><span class="group-title">Paid</span></div><div class="card list">${paid.map((k) => `<div class="row"><span class="main"><span class="title">${esc(k.name)}</span><span class="detail">${jmd(f[k.id].amt)} · ${esc(f[k.id].via)} · ${fmtDate(jmISO(f[k.id].at))} · receipt ${esc(f[k.id].ref)}</span></span><span class="pill st-g">Paid</span></div>`).join("")}</div></section>
-      <p class="footnote">Online payment is switched off until the school chooses a provider. [Owner to fill in: payment provider]</p>`;
-  }
-  function payFeeSheet(kid) {
-    const k = findStudent(kid), el = document.createElement("div"); el.className = "ios-alert-wrap";
-    el.innerHTML = `<div class="ios-alert pay-sheet"><div class="ia-body"><span class="ia-ico">${I.card || I.doc}</span><b>Pay ${jmd(FEE)} for ${esc(first(k.name))}</b><span>Auxiliary fee (contribution), ${esc(SCHOOL)}. You'll finish on the payment company's secure page.</span></div>
-      <button data-pay="Fygaro">Pay with Fygaro</button><button data-pay="WiPay">Pay with WiPay</button><button data-pay="">Cancel</button></div>`;
-    document.body.appendChild(el);
-    el.addEventListener("click", (e) => { const b = e.target.closest("[data-pay]"); if (!b) return; el.remove(); if (!b.dataset.pay) return;
-      fees()[kid] = { amt: FEE, at: Date.now(), via: b.dataset.pay, ref: "RC" + Math.floor(100000 + Math.random() * 899999) }; audit(`Auxiliary fee paid for ${k.name} via ${b.dataset.pay}`);
-      banner({ app: "ScholarHelm JA", title: "Payment received ✓", body: `${jmd(FEE)} for ${first(k.name)} via ${b.dataset.pay}. Receipt ${fees()[kid].ref}. (Demo: no real payment was made.)` }); rerenderKeepScroll(); });
-  }
   // ---------- The parish comparison, without naming any school ----------
   function compareHtml() {
     const sch = toolSchool(), peers = SCHOOLS.filter((x) => !x.dupOf && x.parish === sch.parish && x.type === (sch.type || "high") && x.id !== sch.id), snap = schoolSnapshot();
@@ -8956,7 +9141,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
     ["grades marks results report card average", "Grades", `data-go="grades"`, "parent"], ["grades marks results report card average", "My grades", `data-go="mygrades"`, "student"], ["gradebook marks enter scores", "Gradebook", `data-go="gradebook"`, "teacher"],
     ["report card cards term report", "Report cards", `data-tool="reportcards"`, "teacher admin"], ["bus route driver where", "Bus", `data-go="bus"`, "parent student"], ["past papers csec cape exam", "Past papers", `data-tool="papers"`, "student parent"],
     ["study tutor help explain practice", "Study Assistant", `data-tool="tutor"`, "student"], ["career job university pathway", "Career guidance", `data-tool="careers"`, "student parent"], ["message parents text whatsapp sms", "Message parents", `data-go="texts" data-txmode="texts"`, "teacher"],
-    ["message school teacher contact", "Message the school", `data-go="school" data-scroll="#sec-msg"`, "parent student"], ["fees pay auxiliary payment", "Auxiliary fees", `data-tool="fees"`, "admin parent"], ["path attendance 85", "PATH attendance", `data-tool="pathw"`, "admin dean guide"],
+    ["message school teacher contact", "Message the school", `data-go="school" data-scroll="#sec-msg"`, "parent student"], ["path attendance 85", "PATH attendance", `data-tool="pathw"`, "admin dean guide"],
     ["incident discipline fight behaviour", "Discipline", `data-tool="dean"`, "admin dean"], ["referral guidance counselling wellbeing", "Guidance", `data-tool="guide"`, "admin guide dean"], ["lesson plan plans", "Lesson plans", `data-tool="lessons"`, "teacher"],
     ["question paper test quiz exam", "Question papers", `data-tool="qpaper"`, "teacher"], ["ai automation ask s mark photos", "S Automation", `data-tool="sauto"`, "teacher admin dean guide"], ["security privacy password face id devices login", "Security & privacy", `data-tool="security"`, "all"],
     ["settings text size dark mode contrast simple", "Settings", `data-go="settings"`, "all"], ["help support chat problem", "Chat with support", `data-tool="support"`, "all"], ["notice announcement", "Notices", `data-go="notices"`, "admin"], ["staff teachers people add remove access", "People & access", `data-go="people"`, "admin"]];
@@ -9022,7 +9207,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
     Shortcuts: ["Shortcuts", "Your everyday jobs, one tap away.", ["Each button has a picture and words.", "Tap one to go straight there.", "Use Back at the top to return."]],
     "Needs you": ["Needs you", "Things waiting for you, newest first.", ["Red is urgent.", "Tap a line to open it.", "When it's done it disappears."]],
     "Recent incidents": ["Incidents", "Every incident the Dean has logged, newest first. Tap one to see the student's full profile.", ["Log a new incident in the form above.", "Points add up automatically.", "Parents are told straight away if you leave the switch on."]],
-    "Principal's tools": ["Principal's tools", "Everything the principal needs for reports, discipline, guidance, PATH and fees.", ["S Automation answers questions about the school's records.", "Monthly report is ready for the board.", "Case notes stay private to the counsellor."]],
+    "Principal's tools": ["Principal's tools", "Everything the principal needs for reports, discipline, guidance and PATH.", ["S Automation answers questions about the school's records.", "Monthly report is ready for the board.", "Case notes stay private to the counsellor."]],
     "Teaching tools": ["Teaching tools", "Plans, papers, analytics and report cards.", ["Lesson plans follow the NSC.", "Question papers are written for you to check.", "Report cards fill themselves from your marks."]],
     "Sign-in": ["Face ID and fingerprint", "Lets you sign in by looking at your phone or touching the sensor, instead of a code or PIN.", ["Your face or fingerprint never leaves your phone.", "Turn it off any time here.", "If your phone is lost, sign it out from Devices."]],
     Reminders: ["Reminders", "Choose which reminders you get, so they help without being annoying.", ["Quiet hours stops non-urgent alerts at night.", "Urgent safety alerts always come through.", "The daily summary arrives at the time you pick."]],
@@ -9383,17 +9568,16 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   function boardStats() {
     const kids = kidsAll(), subs = {}; kids.forEach((k) => marksOf(k).forEach((m) => { (subs[m.sub] ||= []).push(m.term); }));
     const inc = incidents(), byType = {}; inc.forEach((x) => { byType[x.type] = (byType[x.type] || 0) + 1; });
-    return { kids, att: Math.round(kids.reduce((a, k) => a + attPct(k), 0) / kids.length), subs: Object.entries(subs).map(([s, a]) => [s, Math.round(a.reduce((x, y) => x + y, 0) / a.length)]).sort((a, b) => b[1] - a[1]), byType: Object.entries(byType).sort((a, b) => b[1] - a[1]), susp: (S.susps || []).length, path: pathKids(), paid: Object.keys(fees()).length };
+    return { kids, att: Math.round(kids.reduce((a, k) => a + attPct(k), 0) / kids.length), subs: Object.entries(subs).map(([s, a]) => [s, Math.round(a.reduce((x, y) => x + y, 0) / a.length)]).sort((a, b) => b[1] - a[1]), byType: Object.entries(byType).sort((a, b) => b[1] - a[1]), susp: (S.susps || []).length, path: pathKids() };
   }
   function boardpackHtml() {
     const b = boardStats();
-    return `${toolIntro(I.doc, "Board meeting pack", "Put together automatically each term from the school's records: attendance, results, discipline, PATH and fees. Check it, then download it for the board.")}
+    return `${toolIntro(I.doc, "Board meeting pack", "Put together automatically each term from the school's records: attendance, results, discipline and PATH. Check it, then download it for the board.")}
       <div class="card pad board-doc" id="board-doc"><div class="board-crest"><span class="app-icon brand" aria-hidden="true"></span><div><b>Demo High School</b><span>Board of Management · Term 1 report · ${fmtDate(T11(), true)}</span></div></div>
         <h3>1. Attendance</h3><p>Average attendance this term: <b>${b.att}%</b> across ${b.kids.length} students. ${b.path.filter((x) => x.att < 85).length} PATH students are below the 85% requirement.</p>
         <h3>2. Academic results</h3><table class="board-t"><tr><th>Subject</th><th>Average</th></tr>${b.subs.map(([s, a]) => `<tr><td>${esc(s)}</td><td>${a}%</td></tr>`).join("")}</table>
         <h3>3. Discipline</h3><p>${incidents().length} incidents logged, ${b.susp} suspension${b.susp === 1 ? "" : "s"}. Most common: ${b.byType.slice(0, 3).map(([t, n]) => `${t.toLowerCase()} (${n})`).join(", ")}.</p>
-        <h3>4. Finance</h3><p>Auxiliary fees: ${b.paid} of ${b.kids.length} families paid (${jmd(b.paid * FEE)}). No student was turned away for not paying.</p>
-        <h3>5. Staffing</h3><p>${staffList().length} teaching and support staff. ${staffAway().filter((x) => x.ok).length} away today.</p>
+        <h3>4. Staffing</h3><p>${staffList().length} teaching and support staff. ${staffAway().filter((x) => x.ok).length} away today.</p>
         <p class="sub">${esc(watermark())}</p></div>
       <div class="tool-actions"><button class="btn filled small" data-board-dl="1">${I.down || I.doc}Download for the Board</button><button class="btn gray small" data-board-copy="1">${I.copy}Copy</button></div>`;
   }
@@ -9577,7 +9761,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
     const sv = svFor().filter((v) => S.role !== "admin" && !v.mine[myKey11()]).length;
     const rows = S.role === "admin" ? [["staffatt", I.people, "Staff attendance & leave", "Who's in, who's away, leave to approve", "var(--tint)", staffAway().filter((x) => !x.ok).length || ""], ["snotice", I.texts, "Staff notices", "One tap to all staff, with read receipts", "var(--orange)"], ["boardpack", I.doc, "Board meeting pack", "Made for you each term", "var(--green)"], ["gate", I.shield, "Front Gate", "Visitor log and early pickups from gate security", "#5856d6", pickups().filter((x) => x.status === "pending" || x.status === "approved").length || ""], ["booking", I.office, "Room booking", "Computer lab, auditorium, projectors", "var(--teal, #30b0c7)"], ["surveys", I.check, "Surveys & polls", "Ask parents, staff or students", "#af52de"], ["lost", I.camera, "Lost and found", "Items with photos", "var(--label2)"]]
       : S.role === "teacher" ? [["seating", I.people, "Seating plan", "With names, also for substitutes", "var(--tint)"], ["snotice", I.texts, "Staff notices", "From the principal", "var(--orange)", unreadSn().length || ""], ["meetbook", I.clock, "Parent meetings", "Booked by parents", "var(--green)", bookings().filter((b) => b.teacher === S.auth.teacher).length || ""], ["absnote", I.doc, "Absence notes", "Sent by parents with photos", "#5856d6", absNotes().filter((n) => myTeachClasses().includes(findStudent(n.kid).classId)).length || ""], ["booking", I.office, "Room booking", "Labs, auditorium, projectors", "var(--teal, #30b0c7)"], ["leave", I.away || I.clock, "Report absence or leave", "The principal sees it in the morning briefing", "var(--red)"], ["surveys", I.check, "Surveys & polls", "Quick questions", "#af52de", sv || ""], ["lost", I.camera, "Lost and found", "Items with photos", "var(--label2)"]]
-      : S.role === "parent" ? [["pickup", I.people, "Early pickup", "Only approved adults can collect", "var(--orange)"], ["meetbook", I.clock, "Book a meeting", "With any of your child's teachers", "var(--green)"], ["absnote", I.camera, "Send an absence note", "Snap a photo of the note", "#5856d6"], ["calsync", I.clock, "Add school dates to my calendar", "Exams, holidays, PTA, sports day", "var(--tint)"], ["fees", I.card || I.doc, "Fees and balance", "Pay at the bursary", "var(--green)"], ["surveys", I.check, "Surveys & polls", "From the school", "#af52de", sv || ""], ["lost", I.camera, "Lost and found", "Items handed in", "var(--label2)"]]
+      : S.role === "parent" ? [["pickup", I.people, "Early pickup", "Only approved adults can collect", "var(--orange)"], ["meetbook", I.clock, "Book a meeting", "With any of your child's teachers", "var(--green)"], ["absnote", I.camera, "Send an absence note", "Snap a photo of the note", "#5856d6"], ["calsync", I.clock, "Add school dates to my calendar", "Exams, holidays, PTA, sports day", "var(--tint)"], ["surveys", I.check, "Surveys & polls", "From the school", "#af52de", sv || ""], ["lost", I.camera, "Lost and found", "Items handed in", "var(--label2)"]]
       : [["games", '<span style="font-size:16px">🧩</span>', "Brain Break games", "Puzzles and word games that work with no internet", "#af52de"], ["calsync", I.clock, "Add exams to my calendar", "Countdown on your phone", "var(--tint)"], ["surveys", I.check, "Surveys & polls", "From the school", "#af52de", sv || ""], ["lost", I.camera, "Lost and found", "Items handed in", "var(--label2)"]];
     return `<section class="group life-sec"><div class="group-head"><span class="group-title">School life</span></div><div class="card list tool-rows">${rows.map((r) => toolRow(...r)).join("")}</div></section>`;
   }
@@ -9674,11 +9858,11 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   // ---------- Support: fully automatic help, with email to the ScholarHelm team when it can't answer ----------
   const SUPPORT_EMAIL = "info@stevenscalesolutions.com";
   const APP_GUIDE = `ScholarHelm JA is a school app for Jamaica. Roles: Parent, Student, Teacher (plus Dean of Discipline and Guidance Counsellor), Bus Driver, Gate Security, School Admin/Principal.
-Parents: sign in with phone number and a texted code; Face ID in Settings; Today summary; weekly summary; live bus; grades; messages to the school; early pickup (approved adults only, code + ID at the gate); book a meeting; absence note by photo; fees paid at the bursary; add school calendar to phone; privacy page (copy of data, corrections).
+Parents: sign in with phone number and a texted code; Face ID in Settings; Today summary; weekly summary; live bus; grades; messages to the school; early pickup (approved adults only, code + ID at the gate); book a meeting; absence note by photo; add school calendar to phone; privacy page (copy of data, corrections).
 Students: sign in with school ID and PIN; timetable, homework, grades, exam countdown, study streak, Study Assistant, past papers, careers, bus.
 Teachers: staff ID and PIN; register (everyone starts present, tap who is absent or late, save; Undo); gradebook; homework; S Automation (mark photos, lesson plans, papers); report comments; seating plan; staff notices; parent meetings; absence notes; room booking; report absence or leave.
 Dean: log incidents, points, lateness, hotspots, suspensions, contracts. Counsellor: referrals, at-risk list, private case notes (PIN every time), wellbeing, child protection checklist (CPFSA 211).
-Principal/Admin: morning briefing, Today, ask questions in search, S Automation records, PATH, fees, board pack, staff notices, staff attendance, Security & Privacy (staff access, activity log), Front Gate log, People, Transport, Notices, Billing.
+Principal/Admin: morning briefing, Today, ask questions in search, S Automation records, PATH, board pack, staff notices, staff attendance, Security & Privacy (staff access, activity log), Front Gate log, People, Transport, Notices, Billing.
 Bus driver: start the run, tick students on, report delays, end the run. Gate security: log visitors with ID type, name, TRN or ID number; sign out; release early pickups.
 Settings: text size, simple mode, high contrast, dark mode, read aloud, reminders, quiet hours, Face ID, devices, backup password. Forgot PIN: "Forgot your PIN?" on the sign-in screen sends a code to your phone or email.
 No signal: everything is saved on the phone and syncs when signal returns.
@@ -9870,7 +10054,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     document.body.appendChild(el); requestAnimationFrame(() => { el.classList.add("show"); document.body.classList.add("sheet-open"); });
     sheetSwipe(el);
   }
-  function closePanel() { try { stopTimer(); } catch (_) { /* no game */ } const el = $("#panel"); document.body.classList.remove("sheet-open"); if (el) { el.style.transform = ""; el.classList.remove("show"); el.id = ""; setTimeout(() => el.remove(), 320); } }
+  function closePanel() { try { stopTimer(); } catch (_) { /* no game */ } const el = $("#panel"); document.body.classList.remove("sheet-open"); if (el) { el.style.transform = ""; el.classList.remove("show"); el.id = ""; setTimeout(() => el.remove(), 420); } }
   // Pull the sheet down by its top bar to close it, like on iPhone.
   function sheetSwipe(el) {
     const bar = el.querySelector(".panel-bar"); let y0 = null, dy = 0;
@@ -10695,7 +10879,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       <section class="group"><div class="group-head"><span class="group-title">Principal's tools</span></div>
         <div class="card list tool-rows">
           ${[["sauto", I.bubble || I.doc, "S Automation", "The school's record: ask for any figure or a summary for inspectors", "#ff9500"],
-            ["pathw", I.check, "PATH attendance", `${pathKids().filter((x) => x.att < 85).length} below 85% · ${pathKids().filter((x) => x.att >= 85 && x.att < 88).length} close`, "var(--orange)"], ["fees", I.card || I.doc, "Auxiliary fees", `${Object.keys(fees()).length} of ${kidsAll().length} paid · at the bursary`, "var(--green)"],
+            ["pathw", I.check, "PATH attendance", `${pathKids().filter((x) => x.att < 85).length} below 85% · ${pathKids().filter((x) => x.att >= 85 && x.att < 88).length} close`, "var(--orange)"],
             ["dean", I.bell, "Discipline", "Incidents, points, suspensions and hotspots", "var(--red)"], ["guide", I.people, "Guidance", "Referrals, early warning and wellbeing (case notes stay private)", "#af52de"],
             ["monthly", I.doc, "Monthly report", "For you and the board, generated automatically", "var(--tint)"],
             ["cpset", I.people, "Child protection contacts", cpContacts().confirmed ? `CPFSA: ${cpContacts().hotline} · confirmed ${fmtDate(cpContacts().confirmed.date)}` : "Confirm the CPFSA reporting numbers staff see", "#ff2d55"], ["compare", I.sba, "Parish comparison", "How the school compares, without naming others", "#30b0c7"], ["tta", I.clock, "Timetable", `Change and issue timetables${(S.ttRequests || []).some((r) => !r.done) ? ` · ${(S.ttRequests || []).filter((r) => !r.done).length} request(s) from teachers` : ""}`, "var(--tint)"], ["sip", I.sba, "School Improvement Plan", S.sip ? `${Math.round(avgOf(S.sip.items, sipProgress) * 100)}% of the way · ${S.sip.approved ? "approved by the board" : "draft"}` : "Draft one from your data, set out for the NEI", "var(--indigo)"],
@@ -11593,13 +11777,13 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     return `<div class="hint">${early ? `Early dismissal today at ${hhmm(early.start)}. ` : ""}${ch.map((x) => `Period ${x.period}: ${x.cancelled ? `${esc(x.was)} cancelled` : `${esc(x.sub)} instead of ${esc(x.was)}`}${x.by ? ` (changed by ${esc(x.by)}${x.note ? `: ${esc(x.note)}` : ""})` : ""}.`).join(" ")}</div>`;
   }
   views.timetable = () => {
-    const modes = S.role === "parent" ? [["cal", "Calendar"], ["day", "Timetable"]] : [["day", "Timetable"], ["cal", "Calendar"]];
+    const modes = S.role === "parent" ? [["cal", "Calendar"], ["week", "Timetable"], ["day", "Day"]] : [["week", "Week"], ["day", "Day"], ["cal", "Calendar"]];
     const mode = modes.some((m) => m[0] === S.ttMode) ? S.ttMode : modes[0][0], modeSeg = seg("ttmode", "", modes, mode, "lg");
     if (mode === "plan") { const me = findStudent(S.me);
       return `<div class="largetitle"><h1>Planner</h1><p>Today's classes, homework, SBAs and exams in one place.</p></div>${modeSeg}${me && me.schoolId === "dhs" ? plannerView(me) : `<div class="hint">Your school hasn't put its timetable on ScholarHelm JA yet.</div>`}<div class="tab-space"></div>`; }
     if (mode === "cal") { const people = myPeople();
       return `<div class="largetitle"><h1>Calendar</h1><p>Upcoming exams, meetings, events, holidays and deadlines${S.role === "parent" ? (myKids().length > 1 ? " for all your children" : ` for ${esc(first((myKids()[0] || { name: "your child" }).name))}`) : ""}.</p></div>${modeSeg}${calendarView(people)}<div class="tab-space"></div>`; }
-    return timetableDay(modeSeg);
+    return mode === "week" ? timetableWeek(modeSeg) : timetableDay(modeSeg);
   };
   function timetableDay(modeSeg) {
     const wd = S.ttDay ?? todayWd(), live = isSchoolDay() && wd === todayWd();
@@ -11645,7 +11829,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   }
   views.gradebook = () => { const v = S.gbView || "marks"; return `<div class="largetitle"><h1>Grades</h1><p>Enter Term 1 marks for your subject, see how each class is doing, and track SBAs.</p></div>
     ${seg("gbview", "", [["marks", "Term"], ["assess", "Tests"], ["report", "Report"], ["sba", "SBAs"]], v, "lg")}
-    ${v === "marks" ? importCard() + gradebookBody() : v === "assess" ? assessHtml() : v === "report" ? classReport() : views.sba().replace(/<div class="largetitle">[\s\S]*?<\/div>/, "")}<div class="tab-space"></div>`; };
+    ${v === "marks" ? gradebookBody() + importCard() : v === "assess" ? assessHtml() : v === "report" ? classReport() : views.sba().replace(/<div class="largetitle">[\s\S]*?<\/div>/, "")}<div class="tab-space"></div>`; };
   // ---------- Bulk marks: from a spreadsheet (CSV or Excel) or pasted from one ----------
   function importCard() {
     const im = S.gbImport, [sub] = meTeacher();
@@ -12117,9 +12301,6 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (d.extDone) { S.extRefs[Number(d.extDone)].done = true; secRefresh(); return true; }
     if (d.monthCopy) { const ta = $("[data-month-out]"); copyText(ta ? ta.value : "", "The monthly report"); return true; }
     if (d.pathAlert) { const k = findStudent(d.pathAlert), p = parentOf(k); if (p) send(p, `${SCHOOL}: ${p.name}, ${first(k.name)}'s attendance is ${attPct(k)}% this term. PATH requires at least 85%, so please make sure ${first(k.name)} comes to school every day. Call us if you need help.`, "Absent"); audit(`PATH attendance alert sent about ${k.name}`); banner({ app: "ScholarHelm JA", title: "Parent alerted", body: `${p ? p.name : "The parent"} has been told about the 85% PATH requirement.` }); return true; }
-    if (d.feeRemind) { const un = kidsAll().filter((k) => !fees()[k.id]); un.forEach((k) => { const p = parentOf(k); if (p) send(p, `${SCHOOL}: ${p.name}, a reminder about the ${jmd(FEE)} auxiliary fee (contribution) for ${first(k.name)}. Please pay at the bursary. Thank you.`, "Fees"); }); audit(`Fee reminders sent to ${un.length} families`); banner({ app: "ScholarHelm JA", title: "Reminders sent", body: `${un.length} families, by WhatsApp or SMS as they chose.` }); return true; }
-    if (d.feeMark) { fees()[d.feeMark] = { amt: FEE, at: Date.now(), via: "Bursary", ref: "B" + Math.floor(1000 + Math.random() * 8999) }; audit(`Auxiliary fee paid at the bursary for ${findStudent(d.feeMark).name}`); secRefresh(); return true; }
-    if (d.payFee) { payFeeSheet(d.payFee); return true; }
     if (d.wellAns) { const [mood, bullied, stress] = d.wellAns.split("|"), k = findStudent(S.me), w = wellbeing(); w.answers.push({ grade: getClass(k.classId).grade, mood: Number(mood), bullied: bullied === "1", stress: stress === "1" }); w.done[k.id] = 1; banner({ app: "ScholarHelm JA", title: "Thank you", body: "Your answers are anonymous. If you need to talk, the guidance counsellor is here for you." }); rerenderKeepScroll(); return true; }
     if (d.saAdminCopy) { copyText(S.saAdmin.out, "The answer"); return true; }
     if (d.saRecCopy || d.saRecCsv) { const a = S.saAdmin, list = allRecords().filter((r) => (!a.kind || r.kind === a.kind) && (!a.days || Date.now() - r.at < a.days * 864e5));
@@ -12245,7 +12426,6 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (el.dataset.binPurge) { const x = bin().find((y) => y.id === el.dataset.binPurge); if (S.role !== "admin") return; S.bin = bin().filter((y) => y !== x); audit(`Permanently deleted ${x.label}`); return refreshTool(); }
     if (el.dataset.pw) return pwSheet();
     if (el.dataset.calDl) return calSync();
-    if (el.dataset.tool === "fees" && S.role === "parent") { const k = myKids()[0]; if (k) { S.curKid = k.id; go("child"); setTimeout(() => { const t = $(".fee-card"); if (t) t.scrollIntoView({ block: "center" }); }, 450); } return; }
     if (el.dataset.leaveOk) { const x = staffAway().find((y) => y.name === el.dataset.leaveOk); x.ok = true; audit(`Approved leave for ${x.name}: ${x.why}`); return refreshTool(); }
     if (el.dataset.staffAway) { const n = el.dataset.staffAway, x = staffAway().find((y) => y.name === n && y.ok); if (x) S.staffAway = staffAway().filter((y) => y !== x); else staffAway().push({ name: n, why: "Away today", ok: true }); audit(`${n} marked ${x ? "in" : "away"} today`); return refreshTool(); }
     if (el.dataset.snRead) { const n = snotices().find((x) => x.id === el.dataset.snRead); n.reads[S.auth.teacher] = Date.now(); audit(`Read staff notice: ${n.title}`); refreshTool(); return rerenderKeepScroll(); }
@@ -12770,7 +12950,6 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (e.target.dataset.cpStep) { const r = S.cpDraft || (S.cpDraft = { steps: {} }); if (e.target.checked) r.steps[e.target.dataset.cpStep] = 1; else delete r.steps[e.target.dataset.cpStep]; r.ref = ($("#cp-ref") || {}).value || r.ref; return secRefresh(); }
     if (e.target.dataset.suspBoard) { S.susps.find((x) => x.id === e.target.dataset.suspBoard).board = e.target.checked; return; }
     if (e.target.dataset.meetDone) { const [id, i] = e.target.dataset.meetDone.split("|"); S.meetings.find((m) => m.id === id).actions[Number(i)].done = e.target.checked; return; }
-    if (e.target.dataset.feeAuto) { S.feeAuto = e.target.checked; return; }
     if (e.target.id === "sa-kind") { S.saAdmin.kind = e.target.value; return refreshTool(); }
     if (e.target.dataset.saTextfile) { const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const a = saState(), ta = $("#sa-run [name=text]"), ti = $("#sa-run [name=title]"); if (ti) a.title = ti.value; a.text = ((ta ? ta.value : a.text) ? (ta ? ta.value : a.text) + "\n\n" : "") + String(r.result).slice(0, 60000); refreshTool(); }; r.readAsText(f); return; }
     if (e.target.dataset.ttaEdit) { ttDraft().edits[e.target.dataset.ttaEdit] = e.target.value; return refreshTool(); }
@@ -12978,6 +13157,591 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   }
   new MutationObserver(() => dateWords(document)).observe(document.body, { childList: true, subtree: true });
   document.addEventListener("input", (e) => { if (e.target.matches && e.target.matches('input[type="date"], input[type="time"], input[type="datetime-local"]')) dateWords(e.target.parentElement); });
+  // ======== Round 5 (owner, 9 December 2026): motion everywhere ========
+  // Nothing should "teleport". Tab changes and tools already animate through go().
+  // Here: (1) a re-render of the same screen animates only what changed (a short
+  // fade and rise, iOS curves, transform and opacity only); (2) segmented-control
+  // thumbs glide from where they were; (3) every button, row and tile gives a small
+  // spring "press"; (4) numbers count up, rings and bars draw in, the first time a
+  // screen shows; (5) the greeting card tilts a little under the pointer.
+  // Reduce Motion (phone setting or Settings > Reduce Motion) turns all of it off.
+  const MO = { lastTab: null, lastRole: null, seen: {} };
+  const MO_EASE = "cubic-bezier(.32,.72,0,1)", MO_SPRING = "cubic-bezier(.34,1.36,.64,1)";
+  const moOK = () => !reduced && typeof Element.prototype.animate === "function";
+  function moSegRects(root) {
+    const m = {};
+    $$(".seg[data-seg]", root).forEach((s) => { const t = s.querySelector(".seg-thumb"); if (t) m[s.dataset.seg + "|" + (s.dataset.key || "")] = t.getBoundingClientRect(); });
+    return m;
+  }
+  function moSegFlip(before, root) {
+    if (!before) return;
+    $$(".seg[data-seg]", root).forEach((s) => {
+      const t = s.querySelector(".seg-thumb"), was = before[s.dataset.seg + "|" + (s.dataset.key || "")]; if (!t || !was) return;
+      const now = t.getBoundingClientRect(), dx = was.left - now.left; if (Math.abs(dx) < 1 || !now.width) return;
+      const cur = getComputedStyle(t).transform, base = cur && cur !== "none" ? cur : "";
+      t.animate([{ transform: `translateX(${dx}px) ${base}` }, { transform: base || "none" }], { duration: 420, easing: MO_SPRING });
+    });
+  }
+  // Animate the new nodes that differ from the old ones (matched by position, up to 3 levels deep).
+  function moDiff(oldKids, newKids, depth, budget) {
+    const oldHtml = oldKids.map((n) => n.outerHTML), seen = new Set(oldHtml);
+    newKids.forEach((n, i) => {
+      if (budget.n <= 0) return;
+      const h = n.outerHTML; if (seen.has(h)) return;
+      const o = oldKids[i];
+      if (o && depth < 3 && o.tagName === n.tagName && o.className === n.className && o.children.length && n.children.length && o.children.length === n.children.length) {
+        return moDiff([...o.children], [...n.children], depth + 1, budget);
+      }
+      budget.n--;
+      n.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: MO_EASE, delay: Math.min(6, 24 - budget.n) * 18, fill: "backwards" });
+    });
+  }
+  function moAnimateChange(container, oldKids) {
+    const budget = { n: 24 };
+    moDiff(oldKids, [...container.children], 0, budget);
+  }
+  // Numbers count up, rings and bars draw in (first time a screen shows in this visit).
+  function moCount(el) {
+    const tn = [...el.childNodes].find((n) => n.nodeType === 3 && /^\s*\d/.test(n.nodeValue)); if (!tn) return;
+    const m = tn.nodeValue.match(/^(\s*)(\d{1,6})([\s\S]*)$/); if (!m) return;
+    const to = Number(m[2]); if (to < 3) return;
+    const t0 = performance.now(), dur = 700;
+    const step = (t) => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); tn.nodeValue = m[1] + (p < 1 ? Math.round(to * e) : to) + m[3]; if (p < 1 && tn.isConnected) requestAnimationFrame(step); };
+    tn.nodeValue = m[1] + "0" + m[3]; requestAnimationFrame(step);
+  }
+  function moLife(root) {
+    if (!moOK()) return;
+    $$(".gr-big, .stat-value, .pd-tile > b, .adm-stat > b, .acad-big > b, .brief > b, .cxc-card b", root).slice(0, 12).forEach(moCount);
+    $$(".gr-ring-bar, .ring .bar", root).forEach((c) => { const full = c.getAttribute("stroke-dasharray"), off = c.getAttribute("stroke-dashoffset"); if (!full || off == null) return;
+      c.animate([{ strokeDashoffset: full }, { strokeDashoffset: off }], { duration: 900, easing: MO_EASE, delay: 120, fill: "backwards" }); });
+    $$(".acad-row .bar i, .gr-bar i", root).forEach((b, i) => b.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 650, easing: MO_EASE, delay: 80 + i * 30, fill: "backwards" }));
+  }
+  // Wrap render(): same screen re-rendered = animate the change; new screen = life.
+  const moRender0 = render;
+  render = function () {
+    const v = $("#view"), nav = document.documentElement.dataset.nav;
+    if (S.tab !== MO.lastTab || S.role !== MO.lastRole) S.grSub = null;
+    const same = !!v && S.tab === MO.lastTab && S.role === MO.lastRole && !nav && S.tab !== "bus";
+    const old = same && moOK() && v.children.length ? [...v.children] : null, segs = old ? moSegRects(v) : null;
+    moRender0();
+    const fresh = !same || !!nav;
+    MO.lastTab = S.tab; MO.lastRole = S.role;
+    if (old) { moAnimateChange(v, old); moSegFlip(segs, v); }
+    const key = S.role + ":" + S.tab + ":" + (S.grSub || "");
+    if (fresh && !MO.seen[key]) { MO.seen[key] = 1; moLife(v); }
+    if (typeof lgSync === "function") lgSync();
+  };
+  // Tools in the full-screen panel animate their own re-renders the same way.
+  const moRefreshTool0 = refreshTool;
+  refreshTool = function () {
+    const b = $("#panel-body"), old = b && moOK() ? [...b.children] : null, segs = old ? moSegRects(b) : null;
+    moRefreshTool0();
+    if (old && b.isConnected) { moAnimateChange(b, old); moSegFlip(segs, b); }
+  };
+  const moOpenPanel0 = openPanel;
+  openPanel = function (title, html) { moOpenPanel0(title, html); const b = $("#panel-body"); if (b) requestAnimationFrame(() => moLife(b)); };
+  // Press feedback: a small spring scale on everything you can tap. Uses the CSS
+  // "scale" property, so it never fights an element's own transform.
+  const MO_PRESS = "button, .btn, .row.tap, a.row, .tile, .pd-tile, .adm-stat, .chip, summary, label.btn, .role-card, .kid-card, [data-go], [data-tool]";
+  let moPressed = null;
+  const moRelease = () => {
+    const el = moPressed; moPressed = null; if (!el) return;
+    el.animate([{ scale: "0.97" }, { scale: "1" }], { duration: 420, easing: MO_SPRING });
+    el.style.scale = "";
+  };
+  document.addEventListener("pointerdown", (e) => {
+    if (!moOK() || e.button !== 0) return;
+    const el = e.target.closest(MO_PRESS); if (!el || el.disabled || el.closest("#tabbar") || el.matches("input, select, textarea")) return;
+    moPressed = el; el.style.scale = "0.97";
+    el.animate([{ scale: "1" }, { scale: "0.97" }], { duration: 140, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }, true);
+  ["pointerup", "pointercancel", "dragstart"].forEach((t) => document.addEventListener(t, moRelease, true));
+  document.addEventListener("pointermove", (e) => { if (moPressed && !moPressed.contains(document.elementFromPoint(e.clientX, e.clientY))) moRelease(); }, { passive: true, capture: true });
+  // Life: the greeting card tilts a little (at most 4 degrees) under a mouse or pen,
+  // or with the phone's tilt where the browser gives it without asking.
+  let moTiltEl = null, moTiltRaf = 0;
+  const moTilt = (el, rx, ry) => { cancelAnimationFrame(moTiltRaf); moTiltRaf = requestAnimationFrame(() => { el.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`; }); };
+  document.addEventListener("pointermove", (e) => {
+    if (reduced || e.pointerType === "touch") return;
+    const el = e.target.closest && e.target.closest(".home-hero");
+    if (moTiltEl && moTiltEl !== el) { moTiltEl.style.transform = ""; moTiltEl.classList.remove("tilting"); moTiltEl = null; }
+    if (!el) return;
+    moTiltEl = el; el.classList.add("tilting");
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    moTilt(el, -y * 6, x * 8);
+  }, { passive: true });
+  try {
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== "function" && matchMedia("(pointer: coarse)").matches) {
+      window.addEventListener("deviceorientation", (e) => {
+        if (reduced || e.gamma == null) return; const el = $(".home-hero"); if (!el) return;
+        const ry = Math.max(-4, Math.min(4, e.gamma / 8)), rx = Math.max(-4, Math.min(4, (e.beta - 45) / 10));
+        moTilt(el, rx, ry);
+      }, { passive: true });
+    }
+  } catch (_) { /* tilt is optional */ }
+  // A link inside a full-screen panel that changes the tab closes the panel first.
+  document.addEventListener("click", (e) => { const t = e.target.closest && e.target.closest("#panel [data-go]"); if (t) closePanel(); }, true);
+  // ======== Round 5: liquid glass (tab bar lens, header, sheets, cards) ========
+  // In Chromium the tab bar, its lens and the scrolled header use an SVG
+  // displacement filter as their backdrop, so what is under them bends at the
+  // edges (and is magnified under the lens). Other browsers get plain blur, and a
+  // browser without backdrop-filter gets solid bars (see glass.css).
+  const LG = { svg: false, maps: {} };
+  (function lgInit() {
+    const ua = navigator.userAgent, root = document.documentElement;
+    let sup = false; try { sup = CSS.supports("backdrop-filter", "url(#lg-x) blur(2px)"); } catch (_) { sup = false; }
+    LG.svg = sup && /(Chrome|Chromium|Edg)\//.test(ua) && !/(iPhone|iPad|iPod)/.test(ua);
+    if (LG.svg) root.classList.add("lg-svg");
+    let blur = false; try { blur = CSS.supports("backdrop-filter", "blur(2px)") || CSS.supports("-webkit-backdrop-filter", "blur(2px)"); } catch (_) { blur = false; }
+    if (!blur) root.classList.add("lg-solid");
+    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false"); svg.setAttribute("width", "0"); svg.setAttribute("height", "0");
+    svg.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;pointer-events:none";
+    svg.innerHTML = ["lg-lens", "lg-bar", "lg-head"].map((id) => `<filter id="${id}" x="0" y="0" width="10" height="10" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage x="0" y="0" width="10" height="10" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>`).join("");
+    document.body.appendChild(svg);
+  })();
+  // A displacement map for a rounded box: near the rim, pixels are taken from further
+  // in (so the edge bends); `lens` adds a gentle magnification towards the middle.
+  function lgMap(w, h, r, edge, lens) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d"); if (!x) return null;
+    const im = x.createImageData(w, h), d = im.data, cx = w / 2, cy = h / 2;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const px = i + 0.5, py = j + 0.5;
+      let dist, nx = 0, ny = 0;
+      if (r > 0) {
+        const qx = Math.max(r, Math.min(w - r, px)), qy = Math.max(r, Math.min(h - r, py)), vx = px - qx, vy = py - qy, len = Math.hypot(vx, vy);
+        if (len > 0.001) { dist = r - len; nx = vx / len; ny = vy / len; } else { const dt = py, db = h - py; dist = Math.min(dt, db) + r - Math.min(r, h / 2); ny = dt < db ? -1 : 1; }
+      } else { const dt = py, db = h - py; dist = Math.min(dt, db); ny = dt < db ? -1 : 1; }
+      const t = Math.max(0, Math.min(1, 1 - dist / edge)), a = t * t;
+      let ox = -nx * a, oy = -ny * a;
+      if (lens) { ox -= ((px - cx) / cx) * 0.22; oy -= ((py - cy) / cy) * 0.16; }
+      ox = Math.max(-1, Math.min(1, ox)); oy = Math.max(-1, Math.min(1, oy));
+      const k = (j * w + i) * 4; d[k] = Math.round(128 + ox * 127); d[k + 1] = Math.round(128 + oy * 127); d[k + 2] = 128; d[k + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    return c.toDataURL();
+  }
+  function lgSet(id, w, h, r, edge, lens, scale) {
+    if (!LG.svg) return;
+    w = Math.round(w); h = Math.round(h); if (w < 8 || h < 8) return;
+    const f = document.getElementById(id), key = `${w}x${h}`; if (!f || f.dataset.k === key) return;
+    const url = LG.maps[id + key] || (LG.maps[id + key] = lgMap(w, h, Math.min(r, h / 2), edge, lens)); if (!url) return;
+    f.dataset.k = key; f.setAttribute("width", w); f.setAttribute("height", h);
+    const fi = f.querySelector("feImage"), dm = f.querySelector("feDisplacementMap");
+    fi.setAttribute("width", w); fi.setAttribute("height", h); fi.setAttribute("href", url); fi.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", url);
+    dm.setAttribute("scale", scale);
+  }
+  function lgSync() {
+    if (!LG.svg) return;
+    const bar = $("#tabbar"), lens = bar && $(".tab-thumb", bar), nav = $("#navbar");
+    if (bar && !bar.hidden && bar.offsetWidth) lgSet("lg-bar", bar.offsetWidth, bar.offsetHeight, bar.offsetHeight / 2, 16, false, 22);
+    if (lens && lens.offsetWidth) lgSet("lg-lens", lens.offsetWidth, lens.offsetHeight, lens.offsetHeight / 2, 12, true, 26);
+    if (nav && nav.offsetWidth) lgSet("lg-head", nav.offsetWidth, nav.offsetHeight, 0, 18, false, 26);
+  }
+  let lgT = 0; window.addEventListener("resize", () => { clearTimeout(lgT); lgT = setTimeout(lgSync, 120); }, { passive: true });
+
+  // ---- The tab bar lens: press and drag it along the bar; icons under it magnify
+  //      and lift; let go and it springs to the nearest tab and opens it.
+  (function lensDrag() {
+    const bar = $("#tabbar"); if (!bar) return;
+    let st = null, swallow = false;
+    const tabs = () => $$(".tab", bar);
+    const geo = () => { const r = bar.getBoundingClientRect(), n = tabs().length || 1, pad = 5; return { r, n, pad, w: (r.width - pad * 2) / n }; };
+    const nearest = (g, x) => Math.max(0, Math.min(g.n - 1, Math.round(x / g.w)));
+    function mag(g, lensX) {
+      tabs().forEach((t, i) => {
+        if (lensX == null) { t.style.removeProperty("--mag"); t.classList.remove("lens-over"); return; }
+        const d = Math.abs(lensX - i * g.w) / g.w, s = 1 + 0.3 * Math.pow(Math.max(0, 1 - d / 1.15), 1.6);
+        t.style.setProperty("--mag", s.toFixed(3));
+      });
+    }
+    bar.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || bar.hidden) return;
+      const g = geo(), lens = $(".tab-thumb", bar); if (!lens || !tabs().length) return;
+      st = { id: e.pointerId, x0: e.clientX, moved: false, g, lens, over: null };
+      const on = e.target.closest(".tab"); if (on && on.getAttribute("aria-selected") === "true") bar.classList.add("lens-press");
+    });
+    bar.addEventListener("pointermove", (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      if (!st.moved && Math.abs(e.clientX - st.x0) < 6) return;
+      const g = st.g;
+      if (!st.moved) { st.moved = true; try { bar.setPointerCapture(e.pointerId); } catch (_) { /* fine */ } bar.classList.add("lens-drag"); lgSync(); }
+      const x = Math.max(0, Math.min((g.n - 1) * g.w, e.clientX - g.r.left - g.pad - g.w / 2));
+      st.lens.style.transform = `translateX(${x.toFixed(1)}px) scale(1.14, 1.2)`;
+      mag(g, x);
+      const i = nearest(g, x);
+      if (i !== st.over) {
+        if (st.over != null) { try { if (navigator.vibrate) navigator.vibrate(8); } catch (_) { /* no vibration */ } }
+        st.over = i; tabs().forEach((t, j) => t.classList.toggle("lens-over", j === i));
+      }
+      e.preventDefault();
+    });
+    function end(e, cancel) {
+      if (!st || e.pointerId !== st.id) return;
+      const s = st; st = null; bar.classList.remove("lens-press");
+      if (!s.moved) return; // a plain tap: the normal click opens the tab
+      swallow = true; setTimeout(() => { swallow = false; }, 450);
+      bar.classList.remove("lens-drag"); s.lens.style.transform = ""; mag(s.g, null);
+      if (cancel || s.over == null) return;
+      const t = tabs()[s.over]; if (!t) return;
+      bar.style.setProperty("--i", s.over); // the lens springs onto the tab straight away
+      if (t.dataset.tab !== S.tab) go(t.dataset.tab);
+    }
+    bar.addEventListener("pointerup", (e) => end(e, false));
+    bar.addEventListener("pointercancel", (e) => end(e, true));
+    bar.addEventListener("lostpointercapture", (e) => { if (st && st.moved) end(e, false); });
+    bar.addEventListener("click", (e) => { if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); } }, true);
+    // Keyboard: arrow keys move between tabs (Enter or Space opens one, as before).
+    bar.addEventListener("keydown", (e) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+      const list = tabs(), i = list.indexOf(document.activeElement); if (i < 0) return;
+      const j = e.key === "Home" ? 0 : e.key === "End" ? list.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + list.length) % list.length;
+      list[j].focus(); e.preventDefault();
+    });
+  })();
+  requestAnimationFrame(lgSync);
+  // ======== Round 5: the timetable as a week grid ========
+  // Monday to Friday across the top, the periods down the side. Each lesson is a
+  // small coloured block with a short subject name and the room. Today's column is
+  // highlighted and the lesson on now is outlined. Tap a block for the details.
+  // The old day timeline is still there under "Day".
+  const TTW_SHORT = { "English A": "English", Mathematics: "Maths", "Information Technology": "IT", "Principles of Business": "POB", "Integrated Science": "Sci.", "Social Studies": "Soc. St.", Spanish: "Span.", "Physical Education": "PE" };
+  const ttwShort = (s) => TTW_SHORT[s] || s;
+  const ttwRoom = (r) => String(r || "").replace(/^Room /, "Rm ").replace("Science Lab", "Lab").replace("Computer Lab", "Comp.").replace("Sports Field", "Field").replace("Language Room", "Lang.");
+  const TTW = { cid: null };
+  function timetableWeek(modeSeg) {
+    let cid, head, pick = "";
+    if (S.role === "teacher") {
+      const [, , form] = meTeacher(), view = S.ttClass || form.id, vc = getClass(view);
+      pick = `<div class="tt-pick">${seg("ttgrade", "", FORM_GRADES.map((g) => [String(g), g === 12 ? "L6" : g === 13 ? "U6" : String(g)]), String(vc.grade), "lg")}
+        ${seg("ttclass", "", FORM_LETTERS.map((L) => [classes.find((c) => c.schoolId === "dhs" && c.name === `${vc.grade}${L}`).id, L]), view, "lg")}
+        ${view !== form.id ? `<button class="btn tinted small" data-tt-mine="${form.id}">Back to My Class (${esc(form.name)})</button>` : ""}</div>`;
+      cid = view; head = `Class ${esc(vc.name)}${view === form.id ? " (your form class)" : ""}`;
+    } else {
+      const who = S.role === "student" ? findStudent(S.me) : curKid();
+      if (S.role === "parent") pick = kidSwitch();
+      if (!who || who.schoolId !== "dhs") {
+        const sch = who ? schoolById(who.schoolId).name : "The school";
+        return `<div class="largetitle"><h1>Timetable</h1><p>The school week at a glance.</p></div>${modeSeg}${pick}<div class="hint">${esc(sch)} hasn't put its timetable on ScholarHelm JA yet.</div>`;
+      }
+      cid = who.classId; head = `${S.role === "student" ? "My week" : `${esc(first(who.name))}'s week`} · ${esc(cname(who.classId))}`;
+    }
+    TTW.cid = cid;
+    const live = isSchoolDay(), today = todayWd(), d = new Date(), n = d.getHours() * 60 + d.getMinutes();
+    const days = DAYS.map((_, wd) => daySlots(cid, wd));
+    const ROWS = [1, 2, 3, "Break", 4, 5, "Lunch", 6, 7, 8];
+    const cell = (wd, p) => {
+      const sl = days[wd].find((x) => (x.kind === "lesson" || x.kind === "free") && x.period === p), tc = live && wd === today ? " tcol" : "";
+      if (!sl) return `<span class="ttw-cell off${tc}" aria-label="${DAYS[wd]}, period ${p}: no class (early dismissal)">–</span>`;
+      const now = live && wd === today && sl.start <= n && n < sl.end, cancel = sl.kind === "free";
+      const col = cancel ? "#8e8e93" : SUBJECT_COLORS[sl.sub] || "#8e8e93", room = cancel ? "" : roomFor(sl.sub, getClass(cid).name);
+      return `<button type="button" class="ttw-cell${tc}${now ? " now" : ""}${cancel ? " cancel" : ""}${sl.changed ? " changed" : ""}" style="--c:${col}" data-ttw="${wd}|${p}"
+        aria-label="${DAYS[wd]}, period ${p}, ${hhmm(sl.start)} to ${hhmm(sl.end)}: ${esc(cancel ? `cancelled (was ${sl.was})` : `${sl.sub}, ${room}`)}${now ? ", on now" : ""}">
+        <b>${esc(cancel ? "Cancelled" : ttwShort(sl.sub))}</b><span>${esc(cancel ? ttwShort(sl.was) : ttwRoom(room))}</span></button>`;
+    };
+    const grid = `<div class="ttw-scroll"><div class="ttw" role="grid" aria-label="Timetable for the week">
+      <span class="ttw-corner" aria-hidden="true"></span>
+      ${DAYS.map((dn, wd) => `<span class="ttw-head${live && wd === today ? " today" : ""}">${live && wd === today ? "Today" : dn.slice(0, 3)}</span>`).join("")}
+      ${ROWS.map((p) => {
+        if (typeof p === "string") { const [a, b] = p === "Break" ? ["10:25", "10:45"] : ["12:20", "1:00"]; return `<span class="ttw-time ttw-time-thin" aria-hidden="true"></span><span class="ttw-break">${p} · ${a}–${b}</span>`; }
+        const [a] = PERIODS[p - 1];
+        return `<span class="ttw-time"><b>${a}</b><small>P${p}</small></span>${DAYS.map((_, wd) => cell(wd, p)).join("")}`;
+      }).join("")}
+    </div></div>`;
+    return `<div class="largetitle"><h1>Timetable</h1><p>${head}</p></div>
+      ${modeSeg}${pick}${live ? nowCard(days[today], true) : ""}${grid}
+      ${live ? changesNote(days[today]) : ""}
+      <p class="footnote">Tap a lesson for the teacher, room and time.${live ? " Today's column is blue, and the lesson on now has a blue outline." : ""}${S.role === "teacher" ? " To ask for a change, open Day." : ""}</p><div class="tab-space"></div>`;
+  }
+  function ttwSheet(wd, p) {
+    const cid = TTW.cid; if (!cid) return;
+    const sl = daySlots(cid, wd).find((x) => (x.kind === "lesson" || x.kind === "free") && x.period === p); if (!sl) return;
+    const cancel = sl.kind === "free", room = cancel ? "" : roomFor(sl.sub, getClass(cid).name), col = cancel ? "#8e8e93" : SUBJECT_COLORS[sl.sub] || "#8e8e93";
+    const row = (k, v) => `<div class="row"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`;
+    const el = sheet(`<div class="ttw-sheet-head" style="--c:${col}"><span class="ttw-dot" aria-hidden="true"></span><b>${esc(cancel ? "Cancelled" : sl.sub)}</b></div>
+      <span class="sub">${DAYS[wd]} · Period ${p} · ${hhmm(sl.start)}–${hhmm(sl.end)}</span>
+      <div class="card list kv">${cancel ? row("Was", sl.was) : row("Teacher", sl.teacher) + row("Room", room)}${row("Time", `${hhmm(sl.start)} to ${hhmm(sl.end)}`)}${row("Class", cname(cid))}</div>
+      ${sl.changed ? `<p class="footnote" style="margin:0">Changed${sl.was && !cancel ? ` from ${esc(sl.was)}` : ""}${sl.by ? ` by ${esc(sl.by)}` : ""}${sl.note ? `: ${esc(sl.note)}` : ""}.</p>` : ""}`);
+    el.classList.add("ttw-sheet");
+    const c = el.querySelector(".sso-cancel"); if (c) c.textContent = "Done";
+  }
+  // ======== Round 5: Grades, calm and minimal ========
+  // One summary at the top (the average and a small ring), then one row per subject
+  // (mark, a small trend arrow, chevron). A subject opens on its own page with a
+  // simple chart and every assessment. Everything else (the full report with
+  // strengths, trends and the teacher's comment, the report card, attendance,
+  // homework, exams) is one tap away under "More". Nothing was removed.
+  const grRing = (pct) => { const r = 26, c = 2 * Math.PI * r;
+    return `<svg class="gr-ring" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" class="gr-ring-track"/><circle cx="32" cy="32" r="${r}" class="gr-ring-bar" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - Math.max(0, Math.min(100, pct)) / 100)).toFixed(1)}"/></svg>`; };
+  const grTrend = (d) => d >= 2 ? `<span class="gr-tr up" role="img" aria-label="Up ${d} points">↑</span>` : d <= -2 ? `<span class="gr-tr down" role="img" aria-label="Down ${-d} points">↓</span>` : `<span class="gr-tr flat" role="img" aria-label="Steady">→</span>`;
+  const grKid = () => S.role === "student" ? findStudent(S.me) || findStudent(S.stu.signedIn) : curKid();
+  const grRow = (title, detail, attrs) => `<button type="button" class="row tap gr-more" ${attrs}><span class="main"><span class="title">${title}</span><span class="detail">${detail}</span></span>${I.chev}</button>`;
+  function grMain(k) {
+    const subs = marksOf(k), avg = Math.round(avgOf(subs, (m) => m.term)), d = avg - Math.round(avgOf(subs, (m) => m.last)), par = S.role === "parent";
+    return `<div class="card gr-sum">${grRing(avg)}<div class="gr-sum-txt"><span class="gr-cap">Term 1 average</span><b class="gr-big">${avg}<small>%</small></b><span class="gr-sub">${letter(avg)} · ${d ? `${d > 0 ? "up" : "down"} ${Math.abs(d)} from last term` : "same as last term"}</span></div></div>
+      <section class="gr-group"><h2 class="gr-h">Subjects</h2><div class="card list gr-list">${subs.map((m) => `<button type="button" class="row tap gr-row" data-gr-sub="${esc(m.sub)}" aria-label="${esc(m.sub)}: ${m.term}%, ${letter(m.term)}. Open"><span class="main"><span class="title">${esc(m.sub)}</span><span class="detail">${esc(m.teacher)}</span></span><span class="gr-val"><b>${m.term}%</b><small>${letter(m.term)}</small></span>${grTrend(m.term - m.last)}${I.chev}</button>`).join("")}</div></section>
+      <section class="gr-group"><h2 class="gr-h">More</h2><div class="card list gr-list">
+        ${grRow("Full report", "Strengths, trends, test scores and the form teacher's comment", 'data-gr-more="report"')}
+        ${grRow("Report card", "Term 1 report card", `data-open-report="${k.id}"`)}
+        ${par ? grRow("Attendance, homework and exams", "Missing work and what's coming up", 'data-gr-more="overview"') : ""}
+        ${par ? grRow("Homework", "Assignments handed in and due", 'data-tool="homework"') : ""}
+        ${grRow("Exams and calendar", "Dates for tests and exams", 'data-go="timetable" data-ttmode="cal"')}
+      </div></section>`;
+  }
+  function grChart(pts, ca) {
+    const W = 320, H = 150, L = 30, R = 12, T = 14, B = 26, lo = Math.max(0, Math.floor((Math.min(...pts.map((p) => p[1]), ca) - 10) / 10) * 10), hi = 100;
+    const X = (i) => L + (i / (pts.length - 1)) * (W - L - R), Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    const line = pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(" ");
+    const area = `${line} L${X(pts.length - 1).toFixed(1)},${Y(lo).toFixed(1)} L${X(0).toFixed(1)},${Y(lo).toFixed(1)} Z`;
+    const ticks = [lo, Math.round((lo + hi) / 2), hi];
+    return `<svg class="gr-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Marks over time: ${pts.map((p) => `${p[0]} ${p[1]}%`).join(", ")}. Class average ${ca}%.">
+      ${ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" class="gr-grid"/><text x="${L - 6}" y="${(Y(t) + 4).toFixed(1)}" text-anchor="end" class="gr-axis">${t}</text>`).join("")}
+      <line x1="${L}" x2="${W - R}" y1="${Y(ca).toFixed(1)}" y2="${Y(ca).toFixed(1)}" class="gr-avg"/><text x="${W - R}" y="${(Y(ca) - 5).toFixed(1)}" text-anchor="end" class="gr-axis">Class ${ca}%</text>
+      <path d="${area}" class="gr-area"/><path d="${line}" class="gr-line" pathLength="1"/>
+      ${pts.map((p, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${i === pts.length - 1 ? 5 : 3.5}" class="gr-dot${i === pts.length - 1 ? " last" : ""}"/><text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="gr-axis">${p[3]}</text>`).join("")}
+    </svg>`;
+  }
+  function grSubject(k, sub) {
+    const m = marksOf(k).find((x) => x.sub === sub); if (!m) { S.grSub = null; return ""; }
+    const ca = Math.round(avgOf(S.students.filter((x) => x.classId === k.classId), (x) => marksOf(x).find((y) => y.sub === sub).term));
+    const pts = [["Last term", m.last, null, "Last"], ...m.tests.map((t, i) => [t.name, t.score, addDays(todayISO(), -t.daysAgo), ["T1", "Mid", "T2"][i] || "Test"]), ["Term 1 mark", m.term, null, "Now"]];
+    return `<div class="thread-head gr-back-row"><button type="button" class="back" data-gr-back="1">${I.chev}Grades</button></div>
+      <div class="largetitle gr-title"><h1>${esc(sub)}</h1><p>${esc(m.teacher)} · ${esc(cname(k.classId))}${S.role === "parent" ? ` · ${esc(first(k.name))}` : ""}</p></div>
+      <div class="card gr-sum">${grRing(m.term)}<div class="gr-sum-txt"><span class="gr-cap">Term 1 mark</span><b class="gr-big">${m.term}<small>%</small></b><span class="gr-sub">${letter(m.term)} · class average ${ca}%</span></div></div>
+      <section class="gr-group"><h2 class="gr-h">Progress</h2><div class="card pad gr-chart-card">${grChart(pts, ca)}</div></section>
+      <section class="gr-group"><h2 class="gr-h">Assessments</h2><div class="card list gr-list">${pts.slice().reverse().map((p) => `<div class="row gr-arow"><span class="main"><span class="title">${esc(p[0])}</span><span class="detail">${p[2] ? fmtDate(p[2]) : p[3] === "Now" ? "This term" : "Previous term"}</span></span><span class="gr-val"><b>${p[1]}%</b><small>${letter(p[1])}</small></span></div>`).join("")}</div></section>
+      ${m.by ? `<p class="footnote">Updated by ${esc(m.by)}.</p>` : ""}`;
+  }
+  function grNav(sub) {
+    const run = () => { S.grSub = sub; render(); window.scrollTo(0, 0); };
+    if (document.startViewTransition && !reduced) { document.documentElement.dataset.nav = sub ? "push" : "pop"; document.startViewTransition(run).finished.finally(() => delete document.documentElement.dataset.nav); } else run();
+  }
+  views.grades = () => {
+    const k = curKid(), sch = schoolById(k.schoolId);
+    if (k.schoolId !== "dhs") return `<div class="largetitle"><h1>Grades</h1></div>${kidSwitch()}<div class="hint">${esc(sch.name)} hasn't put grades on ScholarHelm JA yet. When ${esc(first(k.name))}'s teachers enter marks, they show up here.</div><div class="tab-space"></div>`;
+    if (S.grSub) return grSubject(k, S.grSub) + `<div class="tab-space"></div>`;
+    return `<div class="largetitle"><h1>Grades</h1><p>${esc(first(k.name))} · ${esc(cname(k.classId))} · Term 1</p></div>${kidSwitch()}${grMain(k)}<div class="tab-space"></div>`;
+  };
+  views.mygrades = () => {
+    const me = findStudent(S.me) || findStudent(S.stu.signedIn), view = S.myGbView === "sba" ? "sba" : "marks";
+    if (view === "marks" && S.grSub && me.schoolId === "dhs") return grSubject(me, S.grSub) + `<div class="tab-space"></div>`;
+    return `<div class="largetitle"><h1>Grades</h1><p>Term 1 · ${esc(cname(me.classId))}</p></div>
+      ${seg("mygbview", "", [["marks", "Marks"], ["sba", "SBAs"]], view, "lg")}
+      ${view === "sba" ? views.mysba().replace(/<div class="largetitle">[\s\S]*?<\/div>/, "") : me.schoolId === "dhs" ? grMain(me) : `<div class="hint">${esc(schoolById(me.schoolId).name)} hasn't put marks on ScholarHelm JA yet.</div>`}<div class="tab-space"></div>`;
+  };
+  // Swipe back from the left edge, or tap the Grades tab again, returns from a subject.
+  const grBack0 = backTarget;
+  backTarget = function () { if (S.grSub && (S.tab === "grades" || S.tab === "mygrades")) return () => grNav(null); return grBack0(); };
+  const grGo0 = go;
+  go = function (tab, back) { if (tab === S.tab && S.grSub) return grNav(null); return grGo0(tab, back); };
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest("[data-gr-sub], [data-gr-back], [data-gr-more], [data-ttw]"); if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    if (t.dataset.ttw) { const [wd, p] = t.dataset.ttw.split("|").map(Number); return ttwSheet(wd, p); }
+    if (t.dataset.grSub) return grNav(t.dataset.grSub);
+    if (t.dataset.grBack) return grNav(null);
+    const k = grKid(); if (!k) return;
+    if (t.dataset.grMore === "report") openPanel(`Full report · ${first(k.name)}`, reportFor(k));
+    else if (t.dataset.grMore === "overview") openPanel(`${first(k.name)} · attendance and work`, parentDash(k));
+  }, true);
+  // ======== Round 5: the Bus tab for parents and students is just tracking ========
+  // The whole screen is the map (under the glass header and tab bar). The bus moves
+  // along its route (simulated in this demo). A glass sheet at the bottom shows the
+  // bus, how far it is from YOUR zone, and when it last updated. You draw your own
+  // zone (a circle you place on the map, 100 m to 2 km); when the bus enters it you
+  // get an alert, so you know when to walk out to catch it. No stops, no scanning.
+  // Drivers keep their own screens. Parents and students only ever see their own bus.
+  const BZ = { el: null, map: null, busId: null, raf: 0, follow: true, placing: false, zone: null, inZone: null, s0: null, t0: 0, ping: 0, pts: null, cum: null, len: 0, sheet: "peek" };
+  const BZ_SPEED = 32, BZ_REAL = 25000 / 3600, BZ_PAUSE = 6; // demo metres per second; real bus speed for times (25 km/h); pause at school (s)
+  const bzMine = () => {
+    if (S.role === "student") { const me = findStudent(S.me) || findStudent(S.stu.signedIn); return me && me.busId ? [me] : []; }
+    if (S.role === "parent" && signedIn("parent")) return myKids().filter((k) => k.busId);
+    return [];
+  };
+  const bzActive = () => S.tab === "bus" && (S.role === "parent" || S.role === "student") && bzMine().length > 0;
+  const bzBus = () => { const mine = bzMine(), ids = mine.map((k) => k.busId); return bus(ids.includes(S.driverBus) ? S.driverBus : ids[0]); };
+  const bzKey = () => `sc-bz-zone:${S.role}:${S.role === "student" ? S.me : S.auth.parent}:${BZ.busId}`;
+  const bzLoad = () => { try { const z = JSON.parse(localStorage.getItem(bzKey()) || "null"); return z && isFinite(z.lat) && isFinite(z.lng) && isFinite(z.r) ? z : null; } catch (_) { return null; } };
+  const bzSave = () => { try { if (BZ.zone) localStorage.setItem(bzKey(), JSON.stringify(BZ.zone)); else localStorage.removeItem(bzKey()); } catch (_) { /* demo only: the zone is optional */ } };
+  const bzKm = (m) => m < 1000 ? `${Math.max(50, Math.round(m / 50) * 50)} m` : `${(m / 1000).toFixed(1)} km`;
+  // Where the simulated bus is at time t: along the route, then a pause at school, then round again.
+  function bzRoute(b) {
+    BZ.pts = routePoints(b.route, 25); BZ.cum = [0];
+    for (let i = 1; i < BZ.pts.length; i++) BZ.cum.push(BZ.cum[i - 1] + dist(BZ.pts[i - 1], BZ.pts[i]));
+    BZ.len = BZ.cum[BZ.cum.length - 1] || 1;
+    if (BZ.s0 == null) { BZ.s0 = BZ.len * 0.12; BZ.t0 = performance.now(); }
+  }
+  function bzAt(now) {
+    const cyc = BZ.len + BZ_SPEED * BZ_PAUSE, s = Math.min(BZ.len, (BZ.s0 + ((now - BZ.t0) / 1000) * BZ_SPEED) % cyc);
+    let lo = 0, hi = BZ.cum.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (BZ.cum[m] <= s) lo = m; else hi = m; }
+    const a = BZ.pts[lo], b = BZ.pts[hi] || a, seg = BZ.cum[hi] - BZ.cum[lo] || 1, k = Math.max(0, Math.min(1, (s - BZ.cum[lo]) / seg));
+    const loc = { lat: a.lat + (b.lat - a.lat) * k, lng: a.lng + (b.lng - a.lng) * k };
+    const ah = BZ.pts[Math.min(BZ.pts.length - 1, hi + 2)], bh = BZ.pts[Math.max(0, lo - 1)];
+    const head = (Math.atan2((ah.lng - bh.lng) * Math.cos((loc.lat * Math.PI) / 180), ah.lat - bh.lat) * 180) / Math.PI;
+    return { loc, head, s, atSchool: s >= BZ.len - 1 };
+  }
+  function bzHtml(b) {
+    const mine = bzMine(), buses2 = [...new Set(mine.map((k) => k.busId))];
+    return `<div class="map" id="bz-map"></div>
+      <div class="bz-sheet" id="bz-sheet" data-state="${BZ.sheet}" role="region" aria-label="Bus details">
+        <button type="button" class="bz-follow ${BZ.follow ? "on" : ""}" id="bz-follow" aria-pressed="${BZ.follow}">${I.locate}<span>Follow bus</span></button>
+        <div class="bz-grab" id="bz-grab"><span aria-hidden="true"></span><button type="button" class="vh-btn" id="bz-toggle" aria-expanded="${BZ.sheet === "half"}">Show more</button></div>
+        <div class="bz-head"><span class="bz-ico" aria-hidden="true">${I.bus}</span><div class="bz-name"><b>${esc(b.number)}</b><span>${esc(b.name)}</span></div><span class="pill b" id="bz-state">On route</span></div>
+        ${buses2.length > 1 ? `<div class="bz-kids">${buses2.map((id) => `<button type="button" class="chip ${id === b.id ? "on" : ""}" data-bz-bus="${id}">${esc(bus(id).number)} · ${esc(mine.filter((k) => k.busId === id).map((k) => first(k.name)).join(", "))}</button>`).join("")}</div>` : ""}
+        <div class="bz-eta" id="bz-eta" aria-live="polite"></div>
+        <div class="bz-upd" id="bz-upd">Updated just now</div>
+        <section class="bz-zone"><h3>My zone</h3><div id="bz-zone-body"></div></section>
+        <p class="footnote bz-note">Demo: the bus is simulated and moves faster than a real one. Your zone is kept on this device only.</p>
+      </div>`;
+  }
+  function bzZoneUi() {
+    const el = $("#bz-zone-body"); if (!el) return;
+    const canN = "Notification" in window, perm = canN ? Notification.permission : "unsupported";
+    if (BZ.placing) { el.innerHTML = `<p class="bz-p">Tap the map where you want your zone, for example around your home.</p><button type="button" class="btn gray" data-bz="cancel">Cancel</button>`; return; }
+    if (!BZ.zone) { el.innerHTML = `<p class="bz-p">Draw a circle around your home. When the bus enters it, you get an alert, so you know when to walk out.</p><button type="button" class="btn filled" data-bz="set">Set My Zone</button>`; return; }
+    el.innerHTML = `<label class="bz-range"><span>Size</span><input type="range" min="100" max="2000" step="50" value="${Math.round(BZ.zone.r)}" id="bz-r" aria-label="Zone size in metres"><b id="bz-rv">${bzKm(BZ.zone.r)}</b></label>
+      <div class="bz-btns"><button type="button" class="btn gray small" data-bz="move">Move Zone</button><button type="button" class="btn gray small" data-bz="remove">Remove</button>
+      ${perm === "default" ? `<button type="button" class="btn tinted small" data-bz="notify">Allow Notifications</button>` : perm === "granted" ? `<span class="bz-ok">Phone notifications on</span>` : ""}</div>
+      <p class="bz-p small">Drag the orange circle on the map to move it.</p>`;
+  }
+  function bzTick() {
+    BZ.raf = 0;
+    if (!BZ.map || !bzActive() || !BZ.el || BZ.el.hidden) return;
+    const now = performance.now(), st = bzAt(now), b = bus(BZ.busId);
+    BZ.map.setBus(st.loc);
+    const mk = BZ.el.querySelector(".busmk"); if (mk) mk.style.setProperty("--head", st.head.toFixed(1) + "deg");
+    if (BZ.follow && !BZ.placing) BZ.map.nudgeTo(st.loc, 0.08, BZ.sheetOff || 0);
+    // A new "GPS" reading every 4 seconds.
+    if (now - BZ.ping > 4000) BZ.ping = now;
+    if (!BZ.lastTxt || now - BZ.lastTxt > 500) {
+      BZ.lastTxt = now;
+      const upd = $("#bz-upd"), eta = $("#bz-eta"), state = $("#bz-state"), ago = Math.floor((now - BZ.ping) / 1000);
+      if (upd) upd.textContent = ago < 1 ? "Updated just now" : `Updated ${ago} s ago`;
+      if (state) state.textContent = st.atSchool ? "At school" : "On route";
+      if (eta) {
+        if (BZ.zone) {
+          const d = dist(st.loc, BZ.zone), edge = Math.max(0, d - BZ.zone.r), min = Math.max(1, Math.round((edge * 1.3) / BZ_REAL / 60));
+          const txt = d <= BZ.zone.r ? `<b>In your zone now</b><span>Time to head out to the bus.</span>` : `<b>About ${min} min from your zone</b><span>${bzKm(edge)} away</span>`;
+          if (eta.dataset.t !== txt) { eta.innerHTML = txt; eta.dataset.t = txt; }
+        } else {
+          const txt = `<b>${st.atSchool ? "At school" : "On route"}</b><span>Set your zone to see how far away it is.</span>`;
+          if (eta.dataset.t !== txt) { eta.innerHTML = txt; eta.dataset.t = txt; }
+        }
+      }
+    }
+    // Entered the zone: banner, vibration, and a phone notification if allowed.
+    if (BZ.zone) {
+      const inside = dist(st.loc, BZ.zone) <= BZ.zone.r;
+      if (BZ.inZone === false && inside) bzAlert(b);
+      BZ.inZone = inside;
+    }
+    BZ.raf = requestAnimationFrame(bzTick);
+  }
+  function bzAlert(b) {
+    const title = `${b.number} has entered your zone`, body = "Time to walk out to catch it.";
+    banner({ app: "ScholarHelm JA", title, body, urgent: true });
+    try { if (navigator.vibrate) navigator.vibrate([30, 60, 30]); } catch (_) { /* no vibration */ }
+    try { if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body, tag: "bz-" + b.id }); } catch (_) { /* notifications are optional */ }
+  }
+  function bzMount() {
+    const b = bzBus();
+    if (!BZ.el) { BZ.el = document.createElement("div"); BZ.el.className = "bz"; BZ.el.id = "bz"; BZ.el.hidden = true; document.body.insertBefore(BZ.el, $("#tabbar")); }
+    if (BZ.map && BZ.busId === b.id && BZ.el.querySelector("#bz-map")) return;
+    if (BZ.map) { BZ.map.destroy(); BZ.map = null; }
+    if (BZ.busId !== b.id) { BZ.s0 = null; BZ.inZone = null; }
+    BZ.busId = b.id; BZ.zone = bzLoad(); BZ.placing = false;
+    bzRoute(b);
+    BZ.el.innerHTML = bzHtml(b);
+    const host = $("#bz-map", BZ.el); host.classList.add("full", "bz-map");
+    const z = BZ.zone || { lat: BZ.pts[BZ.pts.length - 1].lat, lng: BZ.pts[BZ.pts.length - 1].lng, r: 1 };
+    BZ.map = makeMap(host, b, null, { ...z, r: BZ.zone ? z.r : 1 }, (zn, done) => {
+      if (!BZ.zone) return;
+      BZ.zone = { lat: zn.lat, lng: zn.lng, r: Math.round(zn.r) }; const r = $("#bz-r"), rv = $("#bz-rv");
+      if (r && document.activeElement !== r) r.value = BZ.zone.r; if (rv) rv.textContent = bzKm(BZ.zone.r);
+      if (done) { bzSave(); BZ.inZone = null; }
+    }, null);
+    host.classList.toggle("bz-nozone", !BZ.zone);
+    const hint = $(".place-hint", host); if (hint) hint.textContent = "Tap to place your zone";
+    BZ.map.onTap = (spot) => {
+      if (!BZ.placing) return;
+      BZ.placing = false; BZ.map.setPlacing(false);
+      const r = BZ.zone ? BZ.zone.r : 500;
+      if (!BZ.zone) BZ.map.setZone({ lat: spot.lat, lng: spot.lng, r: 1 });
+      BZ.zone = { lat: spot.lat, lng: spot.lng, r }; BZ.inZone = null; bzSave();
+      host.classList.remove("bz-nozone");
+      BZ.map.setZone({ lat: spot.lat, lng: spot.lng, r });
+      bzZoneUi(); bzSheet("half");
+    };
+    host.addEventListener("pointerdown", (e) => { if (!e.target.closest(".mc, .zone-move, .zone-size")) bzFollow(false); });
+    host.addEventListener("wheel", () => bzFollow(false), { passive: true });
+    bzZoneUi(); bzSheetDrag();
+    requestAnimationFrame(() => { if (!BZ.map) return; const st = bzAt(performance.now()); BZ.map.setBus(st.loc); BZ.map.flyToLL(st.loc, 4200, 1200, BZ.sheetOff || 0); });
+  }
+  function bzFollow(on) {
+    BZ.follow = on; const f = $("#bz-follow"); if (!f) return;
+    f.classList.toggle("on", on); f.setAttribute("aria-pressed", String(on));
+    if (on && BZ.map) { const st = bzAt(performance.now()); BZ.map.flyToLL(st.loc, Math.min(BZ.map.camW(), 6000), 700, BZ.sheetOff || 0); }
+  }
+  // The bottom sheet: a small peek or half the screen; drag it, or tap the handle.
+  function bzSheet(state) {
+    const sh = $("#bz-sheet"); if (!sh) return;
+    BZ.sheet = state; sh.dataset.state = state; sh.style.transform = "";
+    const t = $("#bz-toggle"); if (t) { t.setAttribute("aria-expanded", String(state === "half")); t.textContent = state === "half" ? "Show less" : "Show more"; }
+    BZ.sheetOff = state === "half" ? sh.offsetHeight * 0.25 : 60;
+  }
+  function bzSheetDrag() {
+    const sh = $("#bz-sheet"), grab = $("#bz-grab"); if (!sh || !grab) return;
+    bzSheet(BZ.sheet);
+    let y0 = null, base = 0, last = 0, lastT = 0, v = 0, onGrab = false;
+    const peekY = () => Math.max(0, sh.offsetHeight - (parseFloat(getComputedStyle(sh).getPropertyValue("--peek")) || 200));
+    const start = (e) => { if (e.button > 0 || e.target.closest("button:not(.vh-btn), input, label")) return; onGrab = !!e.target.closest(".bz-grab"); y0 = e.clientY; base = BZ.sheet === "half" ? 0 : peekY(); last = y0; lastT = performance.now(); v = 0; sh.classList.add("dragging"); try { sh.setPointerCapture(e.pointerId); } catch (_) { /* fine */ } };
+    sh.addEventListener("pointerdown", (e) => { if (e.target.closest(".bz-grab, .bz-head, .bz-eta, .bz-upd")) start(e); });
+    sh.addEventListener("pointermove", (e) => {
+      if (y0 == null) return;
+      const now = performance.now(); v = (e.clientY - last) / Math.max(1, now - lastT); last = e.clientY; lastT = now;
+      let y = base + (e.clientY - y0); const pk = peekY();
+      if (y < 0) y = y / 3; if (y > pk) y = pk + (y - pk) / 3;
+      sh.style.transform = `translateY(${y.toFixed(1)}px)`;
+    });
+    const end = (e) => {
+      if (y0 == null) return; const moved = Math.abs(e.clientY - y0); y0 = null; sh.classList.remove("dragging");
+      if (moved < 6) { if (onGrab) bzSheet(BZ.sheet === "half" ? "peek" : "half"); else sh.style.transform = ""; return; }
+      const pk = peekY(), y = new DOMMatrix(getComputedStyle(sh).transform).m42;
+      bzSheet(v < -0.4 ? "half" : v > 0.4 ? "peek" : y < pk / 2 ? "half" : "peek");
+    };
+    sh.addEventListener("pointerup", end); sh.addEventListener("pointercancel", end);
+  }
+  function bzSync() {
+    const on = bzActive();
+    document.body.classList.toggle("bz-on", on);
+    if (on) { bzMount(); BZ.el.hidden = false; if (!BZ.raf) BZ.raf = requestAnimationFrame(bzTick); if (BZ.map) requestAnimationFrame(() => BZ.map && BZ.map.recolor()); }
+    else if (BZ.el) { BZ.el.hidden = true; cancelAnimationFrame(BZ.raf); BZ.raf = 0; if (!(S.role === "parent" || S.role === "student") || !signedIn(S.role)) { if (BZ.map) BZ.map.destroy(); BZ.map = null; BZ.el.innerHTML = ""; BZ.busId = null; } }
+  }
+  const bzBusView0 = views.bus;
+  views.bus = () => bzMine().length && (S.role === "parent" || S.role === "student")
+    ? `<div class="bz-spacer" aria-hidden="true"></div><h1 class="vh">Bus</h1>`
+    : bzBusView0();
+  const bzRender0 = render;
+  render = function () { bzRender0(); bzSync(); };
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest("#bz [data-bz], #bz-follow, #bz-toggle, #bz [data-bz-bus]"); if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    if (t.id === "bz-follow") return bzFollow(!BZ.follow);
+    if (t.id === "bz-toggle") return bzSheet(BZ.sheet === "half" ? "peek" : "half");
+    if (t.dataset.bzBus) { const k = bzMine().find((x) => x.busId === t.dataset.bzBus); if (k && S.role === "parent") focusKid(k); S.driverBus = t.dataset.bzBus; BZ.map && BZ.map.destroy(); BZ.map = null; return bzSync(); }
+    const a = t.dataset.bz, host = $("#bz-map");
+    if (a === "set" || a === "move") { BZ.placing = true; bzFollow(false); BZ.map.setPlacing(true); bzZoneUi(); bzSheet("peek"); if (!BZ.zone) BZ.map.flyToLL(bzAt(performance.now()).loc, 5000, 700, 60); }
+    if (a === "cancel") { BZ.placing = false; BZ.map.setPlacing(false); bzZoneUi(); }
+    if (a === "remove") { BZ.zone = null; BZ.inZone = null; bzSave(); host.classList.add("bz-nozone"); bzZoneUi(); }
+    if (a === "notify") { try { Promise.resolve(Notification.requestPermission()).then(bzZoneUi, bzZoneUi); } catch (_) { bzZoneUi(); } }
+  }, true);
+  document.addEventListener("input", (e) => {
+    if (e.target.id !== "bz-r" || !BZ.zone || !BZ.map) return;
+    BZ.zone.r = Number(e.target.value); const rv = $("#bz-rv"); if (rv) rv.textContent = bzKm(BZ.zone.r);
+    BZ.map.setZone({ r: BZ.zone.r }); BZ.inZone = null;
+  });
+  document.addEventListener("change", (e) => { if (e.target.id === "bz-r") bzSave(); });
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();

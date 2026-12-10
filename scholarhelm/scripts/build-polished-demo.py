@@ -408,17 +408,7 @@ rep("4 seating for dean/guidance", 'const cls = S.role === "teacher" ? myTeachCl
 rep("3 Reset Demo in Settings", '${me ? `<div class="card list"><button class="row tap danger" id="sign-out">Sign Out</button></div>` : ""}',
     '<div class="card list"><button class="row tap" id="reset">Reset Demo</button></div><p class="footnote">Demo only: puts every invented record back to the start.</p>\n      ${me ? `<div class="card list"><button class="row tap danger" id="sign-out">Sign Out</button></div>` : ""}')
 
-# 4 Fees: "Pay at the bursary" (payments are switched off until the owner chooses a provider).
-rep("4 bursary parent card", '<span class="sub">Pay online with Fygaro or WiPay, or at the bursary.</span><button class="btn filled small" data-pay-fee="${k.id}">Pay Online</button>',
-    '<span class="sub">Pay at the bursary by cash, cheque, bank transfer or card. Ask for a receipt. It shows here once the bursary records it.</span>')
-rep("4 bursary tool row", '"Fees and balance", "Pay by card through Fygaro or WiPay"', '"Fees and balance", "Pay at the bursary"')
-rep("4 bursary admin intro", 'contribution, paid online through Fygaro or WiPay or at the bursary.', 'contribution, paid at the bursary.')
-rep("4 bursary admin note", 'Online payments need the school\'s own Fygaro or WiPay merchant account. In this demo, payments are simulated and no card details are ever asked for.',
-    'Online payment is switched off until the school chooses a provider. [Owner to fill in: payment provider]')
-rep("4 bursary admin row", '`${Object.keys(fees()).length} of ${kidsAll().length} paid · Fygaro and WiPay`', '`${Object.keys(fees()).length} of ${kidsAll().length} paid · at the bursary`')
-rep("4 bursary reminder", 'Pay online in ScholarHelm JA with Fygaro or WiPay, or at the bursary. Thank you.', 'Please pay at the bursary. Thank you.')
-rep("4 bursary guide", 'fees through Fygaro or WiPay;', 'fees paid at the bursary;')
-rep("4 bursary receipts", 'via: k.id.length % 2 ? "Fygaro" : "WiPay"', 'via: "Bursary"')
+# 4 Fees: the auxiliary fee is removed completely (round 5, see the section near the end).
 
 # 5 Security & Privacy: no blanket encryption claim in the demo.
 rep("5 no encryption claim", '[["Encryption", "All data is encrypted on the way and when stored, with extra encryption on counselling and child-protection records."],',
@@ -435,7 +425,6 @@ rep("5 sc-offline wipe on sign-out", 'try { localStorage.removeItem("sc-offline"
 # 5 qrcode-generator is bundled in the head, so the gate's fallback loader no longer reaches out to cdnjs.
 rep("5 qrcode no CDN fallback", 'try { if (!window.qrcode) await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });',
     'try { if (!window.qrcode) throw new Error("qrcode not bundled");')
-rep("4 fees comment", '// ---------- Auxiliary fees, paid online through Fygaro or WiPay ----------', '// ---------- Auxiliary fees, paid at the bursary (online payment off until a provider is chosen) ----------')
 
 # 5 pdf.js: bundled copy (no CDN) and isEvalSupported:false on every getDocument call (CVE-2024-4367).
 rep("5 pdf.js bundled loader", '''      const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
@@ -678,6 +667,93 @@ if html.count(_a) != 1 or html.count(_b) != 1 or html.index(_a) > html.index(_b)
 html = html[:html.index(_a)] + _cal_js + html[html.index(_b):]
 log.append("calendar: month grid replaces the month list")
 rep("calendar CSS", "\n</style>\n\n<header", "\n" + _cal_css + "</style>\n\n<header")
+
+# =====================================================================
+# ROUND 5 (owner, 9 December 2026)
+#   1 iPhone-style motion everywhere, 2 a liquid-glass tab bar with a lens you can drag,
+#   2b liquid glass across the app, 3 the timetable as a week grid, 4 a calmer Grades screen,
+#   5 the auxiliary fee removed completely. Big parts live in scripts/demo-parts/.
+# =====================================================================
+def drop_line(item, snippet):
+    """Remove the one whole line that contains `snippet` (it must occur exactly once)."""
+    global html
+    if html.count(snippet) != 1:
+        fail(f"[{item}] expected 1 match, found {html.count(snippet)}: {snippet[:100]!r}")
+    i = html.index(snippet)
+    a = html.rfind("\n", 0, i) + 1
+    b = html.index("\n", i) + 1
+    html = html[:a] + html[b:]
+    log.append(f"{item}: dropped line with {snippet[:60]!r}")
+
+
+def drop_between(item, start, end):
+    """Remove from `start` up to (not including) `end`; both must be unique."""
+    global html
+    if html.count(start) != 1 or html.count(end) != 1 or html.index(start) > html.index(end):
+        fail(f"[{item}] markers not found exactly once")
+    html = html[:html.index(start)] + html[html.index(end):]
+    log.append(f"{item}: removed block {start.strip()[:60]!r}")
+
+
+# ---- 5 Auxiliary fee: every mention and feature goes. The general "Fee reminders & meetings"
+#      tool (Notices) and the school's own ScholarHelm billing stay.
+rep("r5 fee draft label", 'label: "Auxiliary fee (contribution)", amt: 6000,', 'label: "Field trip fee", amt: 1500,')
+drop_line("r5 parent fee card", '<div class="card pad fee-card">${fees()[k.id] ?')
+rep("r5 tool title", ', fees: "Auxiliary Fees"', '')
+rep("r5 section comment", 'PATH attendance, auxiliary fees and the parish', 'PATH attendance and the parish')
+drop_between("r5 fee tool, intro and pay sheet", "  // ---------- Auxiliary fees, paid online through Fygaro or WiPay ----------\n",
+             "  // ---------- The parish comparison, without naming any school ----------\n")
+rep("r5 tool map", ' fees: feesHtml,', '')
+rep("r5 search entry", '["fees pay auxiliary payment", "Auxiliary fees", `data-tool="fees"`, "admin parent"], ', '')
+rep("r5 help text", 'reports, discipline, guidance, PATH and fees.', 'reports, discipline, guidance and PATH.')
+rep("r5 board stats", ', paid: Object.keys(fees()).length };', ' };')
+rep("r5 board intro", 'attendance, results, discipline, PATH and fees.', 'attendance, results, discipline and PATH.')
+drop_line("r5 board finance", '<h3>4. Finance</h3>')
+rep("r5 board renumber", '<h3>5. Staffing</h3>', '<h3>4. Staffing</h3>')
+rep("r5 parent tool row", '["fees", I.card || I.doc, "Fees and balance", "Pay by card through Fygaro or WiPay", "var(--green)"], ', '')
+rep("r5 admin row", ' ["fees", I.card || I.doc, "Auxiliary fees", `${Object.keys(fees()).length} of ${kidsAll().length} paid · Fygaro and WiPay`, "var(--green)"],', '')
+drop_line("r5 feeRemind", '    if (d.feeRemind) {')
+drop_line("r5 feeMark", '    if (d.feeMark) {')
+drop_line("r5 payFee", '    if (d.payFee) { payFeeSheet(d.payFee); return true; }')
+drop_line("r5 parent fees tool", '    if (el.dataset.tool === "fees" && S.role === "parent")')
+drop_line("r5 fee auto switch", '    if (e.target.dataset.feeAuto) {')
+rep("r5 guide parents", '; fees through Fygaro or WiPay;', ';')
+rep("r5 guide principal", 'PATH, fees, board pack', 'PATH, board pack')
+if re.search(r"auxiliary", html, re.I):
+    fail("[r5] 'auxiliary' is still in the file")
+if re.search(r"\bfees\(\)|feesHtml|payFeeSheet|\bFEE\b", html):
+    fail("[r5] a removed fee function is still referenced")
+
+# ---- 3 Timetable: a week grid (Mon to Fri across, periods down) is the default; the day view stays as a toggle.
+rep("r5 tt modes", 'const modes = S.role === "parent" ? [["cal", "Calendar"], ["day", "Timetable"]] : [["day", "Timetable"], ["cal", "Calendar"]];',
+    'const modes = S.role === "parent" ? [["cal", "Calendar"], ["week", "Timetable"], ["day", "Day"]] : [["week", "Week"], ["day", "Day"], ["cal", "Calendar"]];')
+rep("r5 tt week view", '    return timetableDay(modeSeg);\n  };', '    return mode === "week" ? timetableWeek(modeSeg) : timetableDay(modeSeg);\n  };')
+rep("r5 tt links to week", 'data-ttmode="day"', 'data-ttmode="week"', count=2)
+
+# ---- 4 Teacher Grades: the class list comes first; importing from a spreadsheet moves below it.
+rep("r5 gradebook import below", '${v === "marks" ? importCard() + gradebookBody()', '${v === "marks" ? gradebookBody() + importCard()')
+
+# ---- 1 Motion: sheets and panels finish their closing animation before they are removed.
+rep("r5 sheet close", 'const closeSheet = (el) => { el = el || $(".sso-sheet.show"); if (!el) return; el.classList.remove("show"); setTimeout(() => el.remove(), 250); };', 'const closeSheet = (el) => { el = el || $(".sso-sheet.show"); if (!el) return; el.classList.remove("show"); setTimeout(() => el.remove(), 360); };')
+rep("r5 panel close", 'el.classList.remove("show"); el.id = ""; setTimeout(() => el.remove(), 320); }', 'el.classList.remove("show"); el.id = ""; setTimeout(() => el.remove(), 420); }')
+
+# ---- Bus (owner): the map gets a camera that can fly to, and gently follow, the bus.
+rep("r5 map follow api", '      setPlacing(on) { api.placing = on; host.classList.toggle("placing", on); },',
+    '      setPlacing(on) { api.placing = on; host.classList.toggle("placing", on); },\n'
+    '      flyToLL(loc, w, dur, off) { w = Math.min(maxW(), Math.max(MIN_W, w)); const h = w / AR, x = X(loc.lng), y = Y(loc.lat) + ((off || 0) / size.h) * h; flyTo({ x0: x - w / 2, y0: y - h / 2, w, h }, dur); },\n'
+    '      nudgeTo(loc, k, off) { if (goal || pointers.size) return; const x = X(loc.lng), y = Y(loc.lat) + ((off || 0) / size.h) * cam.h, cx = cam.x0 + cam.w / 2, cy = cam.y0 + cam.h / 2; if (Math.hypot(x - cx, y - cy) < (cam.w / size.w) * 0.3) return; const nx = cx + (x - cx) * k, ny = cy + (y - cy) * k; cam = { x0: nx - cam.w / 2, y0: ny - cam.h / 2, w: cam.w, h: cam.h }; applyCam(); },\n'
+    '      camW() { return cam.w; },')
+
+# ---- Parts: JS goes in just before start-up (inside the app's closure), CSS last in the stylesheet.
+PARTS = os.path.join(HERE, "demo-parts")
+R5_JS = ["motion.js", "glass.js", "timetable-week.js", "grades.js", "bus.js"]
+R5_CSS = ["motion.css", "glass.css", "timetable-week.css", "grades.css", "bus.css"]
+_js = "".join(open(os.path.join(PARTS, n), encoding="utf-8").read() for n in R5_JS)
+_css = "".join(open(os.path.join(PARTS, n), encoding="utf-8").read() for n in R5_CSS)
+if "</script" in _js.lower() or "</style" in _css.lower():
+    fail("[r5 parts] a part closes its own tag")
+rep("r5 parts JS", '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;', _js + '  const h = (location.hash || "").slice(1);\n  if (views[h]) S.tab = h;')
+rep("r5 parts CSS", "\n</style>\n\n<header", "\n" + _css + "</style>\n\n<header")
 
 # =====================================================================
 open(OUT, "w", encoding="utf-8").write(html)

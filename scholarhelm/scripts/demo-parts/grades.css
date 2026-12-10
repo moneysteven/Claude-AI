@@ -1,0 +1,35 @@
+/* ======== Round 5: Grades, minimal (type ramp 34/22/17/15/13) ======== */
+.gr-sum { display: flex; align-items: center; gap: 16px; padding: 16px 18px; }
+.gr-ring { flex: none; transform: rotate(-90deg); }
+.gr-ring circle { fill: none; stroke-width: 7; }
+.gr-ring-track { stroke: var(--fill); } .gr-ring-bar { stroke: var(--tint); stroke-linecap: round; }
+.gr-sum-txt { display: grid; gap: 2px; min-width: 0; }
+.gr-cap { font-size: 13px; color: var(--label2); font-weight: 500; }
+.gr-big { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.gr-big small { font-size: 22px; color: var(--label2); font-weight: 600; margin-left: 1px; }
+.gr-sub { font-size: 15px; color: var(--label2); }
+.gr-group { display: grid; gap: 8px; }
+.gr-h { font-size: 22px; font-weight: 700; letter-spacing: -.01em; margin: 0 4px; }
+.gr-list .row { min-height: 52px; }
+.gr-row .main, .gr-more .main, .gr-arow .main { flex: 1; min-width: 0; }
+.gr-row .title, .gr-more .title, .gr-arow .title { font-size: 17px; }
+.gr-row .detail, .gr-more .detail, .gr-arow .detail { font-size: 13px; }
+.gr-val { display: grid; justify-items: end; gap: 0; } .gr-val b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; } .gr-val small { font-size: 13px; color: var(--label2); }
+.gr-tr { width: 16px; text-align: center; font-size: 15px; font-weight: 700; flex: none; }
+.gr-tr.up { color: var(--green-ink); } .gr-tr.down { color: var(--red-ink); } .gr-tr.flat { color: var(--label2); }
+.gr-back-row { margin-bottom: -16px; }
+.gr-title h1 { font-size: 34px; overflow-wrap: anywhere; }
+.gr-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.gr-grid { stroke: var(--sep); stroke-width: 1; }
+.gr-avg { stroke: var(--label2); stroke-width: 1; stroke-dasharray: 4 4; opacity: .7; }
+.gr-axis { font-size: 12px; fill: var(--label2); font-family: var(--font); }
+.gr-area { fill: color-mix(in srgb, var(--tint) 12%, transparent); }
+.gr-line { fill: none; stroke: var(--tint); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: grDraw .9s var(--ease) .1s both; }
+.gr-dot { fill: var(--card-solid, #fff); stroke: var(--tint); stroke-width: 2; } .gr-dot.last { fill: var(--tint); }
+@keyframes grDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .gr-line { animation: none; } }
+/* Teacher Grades: quieter head and spread. */
+.gb-head b { font-size: 22px; } .gb-head span { font-size: 15px; }
+.gb-avg b { font-size: 28px; } .gb-avg small { font-size: 13px; }
+.gb-dist { background: var(--card); border-radius: var(--r-card, 16px); padding: 10px 6px; }
+.gb-dist .grade { opacity: .9; }

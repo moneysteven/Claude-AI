@@ -1,0 +1,37 @@
+/* ======== Round 5: motion (iOS curves, transform and opacity only) ======== */
+:root { --ease: cubic-bezier(.32, .72, 0, 1); --spring: cubic-bezier(.34, 1.36, .64, 1); }
+/* Sheets spring up and slide away; the dimmed backdrop fades. */
+.bio-sheet { transition: opacity .32s var(--ease); }
+.sso-sheet .sso-box { transition: transform .46s var(--ease); will-change: transform; }
+.sso-sheet:not(.show) .sso-box { transition: transform .32s cubic-bezier(.4, 0, .9, .4); }
+.sso-box { transition: transform .4s var(--spring); }
+.panel { transition: transform .46s var(--ease); }
+.panel:not(.show) { transition: transform .36s cubic-bezier(.4, 0, .9, .4); }
+.ios-alert-wrap { animation: r5Fade .22s var(--ease) both; }
+/* Segmented controls: the thumb glides with a light spring. */
+.seg-thumb { transition: transform .42s var(--spring), background-color .25s; }
+.seg button { transition: color .25s var(--ease); }
+/* Expand and collapse: the opened part slides in. */
+details[open] > :not(summary) { animation: r5Down .32s var(--ease) both; }
+.chev { transition: transform .35s var(--spring); }
+details[open] > summary .chev { transform: rotate(90deg); }
+/* Toasts (iOS banners) slide down with a spring and slide back up. */
+.banner { animation: r5BannerIn .5s var(--spring) both; }
+.banner.out { animation: r5BannerOut .32s var(--ease) both; }
+@keyframes r5BannerIn { from { transform: translateY(-110%) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes r5BannerOut { to { transform: translateY(-110%) scale(.96); opacity: 0; } }
+@keyframes r5Down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes r5Fade { from { opacity: 0; } to { opacity: 1; } }
+/* Tab changes: a quicker, cleaner cross-fade with a small rise. */
+::view-transition-old(root) { animation: .22s var(--ease) both vtOut; }
+::view-transition-new(root) { animation: .38s var(--ease) both vtIn; }
+/* The greeting card's tilt eases back when the pointer leaves. */
+.home-hero { transition: transform .5s var(--ease); transform-style: preserve-3d; }
+.home-hero.tilting { transition: transform .12s linear; }
+/* Reduce Motion: fades only, nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  .sso-sheet .sso-box, .panel, .seg-thumb, #tabbar .tab-thumb, .home-hero { transition-duration: .01ms !important; }
+  details[open] > :not(summary) { animation: r5Fade .2s both; }
+  .banner, .banner.out { animation-name: r5Fade !important; }
+}
+:root[data-motion="reduce"] .home-hero { transform: none !important; }

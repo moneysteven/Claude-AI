@@ -1,0 +1,24 @@
+/* ======== Round 5: timetable week grid ======== */
+.ttw-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; max-width: 100%; }
+.ttw-scroll::-webkit-scrollbar { display: none; }
+.ttw { display: grid; grid-template-columns: 42px repeat(5, minmax(56px, 1fr)); gap: 4px; min-width: 330px; }
+.ttw-corner { position: sticky; left: 0; z-index: 2; background: var(--bg-solid, var(--bg)); }
+.ttw-head { text-align: center; font-size: 13px; font-weight: 600; color: var(--label2); padding: 6px 0; border-radius: 999px; }
+.ttw-head.today { color: #fff; background: var(--tint); }
+.ttw-time { position: sticky; left: 0; z-index: 1; background: var(--bg-solid, var(--bg)); display: grid; align-content: center; justify-items: end; padding-right: 4px; font-variant-numeric: tabular-nums; }
+.ttw-time b { font-size: 12px; font-weight: 600; color: var(--label); } .ttw-time small { font-size: 12px; color: var(--label2); }
+.ttw-time-thin { min-height: 0; }
+.ttw-cell { min-width: 0; min-height: 54px; border: 0; border-radius: 10px; padding: 6px 4px 5px 7px; display: grid; align-content: start; gap: 1px; text-align: left; font: inherit; color: var(--label);
+  background: color-mix(in srgb, var(--c) 15%, var(--bg-solid, #fff)); box-shadow: inset 3px 0 0 var(--c); cursor: pointer; overflow: hidden; }
+.ttw-cell b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
+.ttw-cell span { font-size: 12px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttw-cell.tcol { background: color-mix(in srgb, var(--c) 24%, var(--bg-solid, #fff)); }
+.ttw-cell.now { box-shadow: inset 3px 0 0 var(--c), 0 0 0 2px var(--tint); }
+.ttw-cell.cancel { background: repeating-linear-gradient(135deg, var(--fill), var(--fill) 5px, transparent 5px, transparent 10px); box-shadow: none; }
+.ttw-cell.cancel b { color: var(--label2); }
+.ttw-cell.changed::after { content: ""; position: absolute; }
+.ttw-cell.off { display: grid; place-items: center; color: var(--label2); background: var(--fill); box-shadow: none; cursor: default; }
+.ttw-break { grid-column: 2 / -1; font-size: 12px; color: var(--label2); text-align: center; padding: 3px 0; border-radius: 999px; background: var(--fill); }
+.ttw-sheet-head { display: flex; align-items: center; gap: 10px; } .ttw-sheet-head b { font-size: 22px; }
+.ttw-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex: none; }
+.ttw-sheet .kv .row { flex-wrap: nowrap; }
