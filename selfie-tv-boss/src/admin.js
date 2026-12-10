@@ -42,6 +42,19 @@ router.use((req, res, next) => {
 });
 router.use(express.urlencoded({ extended: false, limit: '8mb' })); // room for an event flyer photo
 
+// Small line icons (inline SVG) used across the dashboard.
+const ICON = {
+  phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+  globe: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z"/></svg>',
+  mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  ext: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>',
+};
+
 const esc = (v) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -62,11 +75,11 @@ function recordingSrc(a) {
 function answersHtml(c) {
   const answers = (c.answers || []).filter(Boolean);
   if (c.recordingUrl) answers.unshift({ question: 'Message', recordingUrl: c.recordingUrl }); // older calls
-  if (!answers.length) return '—';
+  if (!answers.length) return '';
   return answers.map((a) => `<div class="answer">
-      <b>${esc(a.question)}</b>
-      ${a.transcript ? `<q>${esc(a.transcript)}</q>` : ''}
-      ${a.recordingUrl ? `<audio controls preload="none" src="${esc(recordingSrc(a))}"></audio>` : ''}
+      <span class="answer-q">${esc(a.question)}</span>
+      ${a.transcript ? `<p class="answer-text">“${esc(a.transcript)}”</p>` : (a.recordingUrl ? '<p class="answer-text pending">Being typed out… press play to hear it.</p>' : '')}
+      ${a.recordingUrl ? `<div class="player" data-src="${esc(recordingSrc(a))}"><button type="button" class="player-btn" aria-label="Play recording">${ICON.play}</button><span class="player-bar"><i></i></span><span class="player-time">${a.seconds ? `0:${String(a.seconds).padStart(2, '0')}` : '▶'}</span></div>` : ''}
     </div>`).join('');
 }
 
@@ -79,30 +92,51 @@ function inboxItems(calls, bookings) {
   return [...web, ...phoneCalls].sort((x, y) => String(y.time).localeCompare(String(x.time)));
 }
 
+// +18765550177 -> (876) 555-0177 (other countries keep the + form).
+function prettyPhone(num) {
+  const n = phone.normalize(num) || String(num || '');
+  const m = n.match(/^\+1(\d{3})(\d{3})(\d{4})$/);
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : n;
+}
+
+// "Today, 5:26 PM" / "Yesterday, 9:10 AM" / "Dec 3, 4:00 PM" in Jamaica time.
+function friendlyWhen(iso) {
+  if (!iso) return '';
+  const tz = config.calling.timezone;
+  const day = (d) => d.toLocaleDateString('en-CA', { timeZone: tz });
+  const d = new Date(iso);
+  const now = new Date();
+  const time = d.toLocaleTimeString('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' });
+  if (day(d) === day(now)) return `Today, ${time}`;
+  if (day(d) === day(new Date(now - 864e5))) return `Yesterday, ${time}`;
+  return `${d.toLocaleDateString('en-US', { timeZone: tz, month: 'short', day: 'numeric' })}, ${time}`;
+}
+
 const waLink = (num) => {
   const digits = phone.normalize(num).replace(/\D/g, '');
   return digits ? `https://wa.me/${digits}` : '';
 };
 
 function inboxCard(it, dialed) {
-  const doneBtn = `<form method="post" action="/admin/inbox/${it.kind}/${esc(it.id)}/done"><button class="ghost small">${it.done ? '↩ Mark new' : '✓ Mark done'}</button></form>`;
+  const doneBtn = `<form method="post" action="/admin/inbox/${it.kind}/${esc(it.id)}/done"><button class="btn btn-text">${it.done ? `${ICON.undo} Mark as new` : `${ICON.check} Mark done`}</button></form>`;
+  const head = (src, label) => `<div class="item-head"><span class="src src-${src}">${src === 'web' ? ICON.globe : ICON.phone}${label}</span><time>${esc(friendlyWhen(it.time))}</time>${it.done ? '' : '<span class="dot" title="New"></span>'}</div>`;
   if (it.kind === 'web') {
     const b = it.b;
     const wa = waLink(b.phone);
-    return `<article class="inbox-item${it.done ? ' done' : ''}">
-      <header><span class="src web">🌐 Website booking</span>${it.done ? '' : '<span class="new">NEW</span>'}<time>${esc(when(it.time))}</time></header>
+    return `<article class="item${it.done ? ' is-done' : ''}">
+      ${head('web', 'Website booking')}
       <h3>${esc(b.name)}</h3>
-      <p>${b.services.map((x) => `<span class="tag">${esc(x)}</span>`).join(' ')}</p>
-      <dl>
-        ${b.eventName ? `<dt>Event</dt><dd>${esc(b.eventName)}</dd>` : ''}
-        ${b.eventDate ? `<dt>Date</dt><dd>${esc(b.eventDate)}</dd>` : ''}
-        ${b.venue ? `<dt>Venue</dt><dd>${esc(b.venue)}</dd>` : ''}
-        ${b.message ? `<dt>Message</dt><dd class="msg">${esc(b.message)}</dd>` : ''}
+      <div class="chips">${b.services.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>
+      <dl class="facts">
+        ${b.eventName ? `<div><dt>Event</dt><dd>${esc(b.eventName)}</dd></div>` : ''}
+        ${b.eventDate ? `<div><dt>Date</dt><dd>${esc(b.eventDate)}</dd></div>` : ''}
+        ${b.venue ? `<div><dt>Venue</dt><dd>${esc(b.venue)}</dd></div>` : ''}
       </dl>
-      <div class="actions">
-        ${b.phone ? `<a class="act" href="tel:${esc(b.phone)}">📞 Call ${esc(b.phone)}</a>` : ''}
-        ${wa ? `<a class="act" href="${esc(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}
-        ${b.email ? `<a class="act" href="mailto:${esc(b.email)}">✉️ ${esc(b.email)}</a>` : ''}
+      ${b.message ? `<blockquote class="note">${esc(b.message)}</blockquote>` : ''}
+      <div class="item-actions">
+        ${b.phone ? `<a class="btn btn-gold" href="tel:${esc(b.phone)}">${ICON.phone} Call ${esc(prettyPhone(b.phone))}</a>` : ''}
+        ${wa ? `<a class="btn btn-line" href="${esc(wa)}" target="_blank" rel="noopener">${ICON.chat} WhatsApp</a>` : ''}
+        ${b.email ? `<a class="btn btn-line" href="mailto:${esc(b.email)}">${ICON.mail} Email</a>` : ''}
         ${doneBtn}
       </div>
     </article>`;
@@ -110,15 +144,15 @@ function inboxCard(it, dialed) {
   const c = it.c;
   const d = dialed[c.callSid] || {};
   const wa = waLink(c.phone);
-  return `<article class="inbox-item${it.done ? ' done' : ''}">
-      <header><span class="src call">📞 Phone call${c.direction === 'inbound' ? ' in' : ' out'}</span>${it.done ? '' : '<span class="new">NEW</span>'}<time>${esc(when(it.time))}</time></header>
-      <h3>${esc(d.name || c.phone)}${d.company ? ` <small>${esc(d.company)}</small>` : ''}</h3>
-      <p>${c.service ? `<span class="tag">${esc(c.service)}</span>` : ''} <small>${esc(c.status || '')}${c.linkTexted ? ' · website link texted' : ''}</small></p>
-      ${c.saidAtMenu ? `<p class="said">At the menu they said: “${esc(c.saidAtMenu)}”</p>` : ''}
+  return `<article class="item${it.done ? ' is-done' : ''}">
+      ${head('call', c.direction === 'inbound' ? 'Phone call in' : 'Phone call out')}
+      <h3>${esc(d.name || prettyPhone(c.phone))}${d.company || d.name ? `<small>${esc([d.company, d.name ? prettyPhone(c.phone) : ''].filter(Boolean).join(' · '))}</small>` : ''}</h3>
+      <div class="chips">${c.service ? `<span class="chip">${esc(c.service)}</span>` : ''}<span class="chip chip-quiet">${esc(c.status || 'call')}</span>${c.linkTexted ? '<span class="chip chip-quiet">Website link texted</span>' : ''}</div>
+      ${c.saidAtMenu ? `<p class="said">${ICON.mic}<span>At the menu: “${esc(c.saidAtMenu)}”</span></p>` : ''}
       <div class="answers">${answersHtml(c)}</div>
-      <div class="actions">
-        <a class="act" href="tel:${esc(c.phone)}">📞 Call back ${esc(c.phone)}</a>
-        ${wa ? `<a class="act" href="${esc(wa)}" target="_blank" rel="noopener">💬 WhatsApp</a>` : ''}
+      <div class="item-actions">
+        <a class="btn btn-gold" href="tel:${esc(c.phone)}">${ICON.phone} Call back</a>
+        ${wa ? `<a class="btn btn-line" href="${esc(wa)}" target="_blank" rel="noopener">${ICON.chat} WhatsApp</a>` : ''}
         ${doneBtn}
       </div>
     </article>`;
@@ -138,20 +172,20 @@ function eventsCard(editId) {
   const past = all.filter((e) => events.isOver(e)).reverse();
   const ev = all.find((e) => e.id === editId) || {};
   const row = (e) => `<li class="event-row">
-      ${e.flyer ? `<img src="/flyers/${esc(e.flyer)}" alt="">` : '<div class="no-flyer">🎤</div>'}
+      ${e.flyer ? `<img src="/flyers/${esc(e.flyer)}" alt="">` : `<div class="no-flyer">${ICON.mic}</div>`}
       <div class="event-info">
         <strong>${esc(e.title)}</strong>
         <small>${esc(eventDate(e))}${e.time ? ` · ${esc(eventTime(e))}` : ''}${e.venue ? ` · ${esc(e.venue)}` : ''}${e.city ? `, ${esc(e.city)}` : ''}</small>
         ${e.role ? `<span class="tag">${esc(e.role)}</span>` : ''}
       </div>
       <div class="event-actions">
-        <a class="btn-link" href="/admin?edit=${esc(e.id)}#events">Edit</a>
-        <form method="post" action="/admin/events/${esc(e.id)}/delete" onsubmit="return confirm('Delete this event?')"><button class="link-danger">Delete</button></form>
+        <a class="btn btn-line btn-sm" href="/admin?edit=${esc(e.id)}#events">Edit</a>
+        <form method="post" action="/admin/events/${esc(e.id)}/delete" onsubmit="return confirm('Delete this event?')"><button class="btn btn-text btn-sm danger">Delete</button></form>
       </div>
     </li>`;
 
-  return `<section class="card" id="events">
-  <h2>🎤 Upcoming events <small>(shown on the website; each one hides automatically as soon as it ends)</small></h2>
+  return `<section class="panel" id="events">
+  <div class="panel-head"><span class="eyebrow">On the website</span><h2>Upcoming events</h2><p>Shown on your Events page. Each one hides by itself as soon as it ends.</p></div>
   <form method="post" action="/admin/events" id="event-form" class="event-form">
     <input type="hidden" name="id" value="${esc(ev.id)}">
     <input type="hidden" name="flyerData" id="flyer-data">
@@ -168,13 +202,13 @@ function eventsCard(editId) {
       ${ev.flyer ? `<div class="full current-flyer"><img src="/flyers/${esc(ev.flyer)}" alt=""><label class="check"><input type="checkbox" name="removeFlyer"> Remove this flyer</label></div>` : ''}
     </div>
     <div class="row">
-      <button id="event-submit">${ev.id ? 'Save changes' : 'Add event'}</button>
-      ${ev.id ? '<a class="btn-link" href="/admin#events">Cancel</a>' : ''}
+      <button class="btn btn-gold" id="event-submit">${ev.id ? 'Save changes' : 'Add event'}</button>
+      ${ev.id ? '<a class="btn btn-text" href="/admin#events">Cancel</a>' : ''}
       <span class="hint" id="flyer-status"></span>
     </div>
   </form>
   ${upcoming.length ? `<ul class="events">${upcoming.map(row).join('')}</ul>` : '<p class="empty">No upcoming events. Add one above and it appears on the website straight away.</p>'}
-  ${past.length ? `<details><summary>Past events (${past.length})</summary><ul class="events past">${past.map(row).join('')}</ul></details>` : ''}
+  ${past.length ? `<details class="past"><summary>Past events (${past.length})</summary><ul class="events past">${past.map(row).join('')}</ul></details>` : ''}
 </section>
 <script>
 // Shrink the flyer photo on the phone before uploading, so it's fast.
@@ -231,76 +265,137 @@ router.get('/', (req, res) => {
   if (/localhost|example\.com/.test(config.publicUrl)) warnings.push(`PUBLIC_URL is "${config.publicUrl}" — Twilio can't reach that. Use your ngrok or live URL.`);
 
   const callRows = calls.slice(0, 100).map((c) => `<tr>
-      <td>${esc(when(c.createdAt))}</td>
+      <td class="nowrap">${esc(friendlyWhen(c.createdAt))}</td>
       <td>${esc((dialed[c.callSid] || {}).name || '')}</td>
-      <td>${esc(c.phone)}</td>
-      <td>${esc(c.direction)}</td>
+      <td class="nowrap">${esc(prettyPhone(c.phone))}</td>
+      <td>${esc(c.direction === 'inbound' ? 'In' : 'Out')}</td>
       <td>${esc(c.status)}</td>
-      <td>${esc(c.durationSeconds ? `${c.durationSeconds}s` : '')}</td>
+      <td class="num">${esc(c.durationSeconds ? `${c.durationSeconds}s` : '')}</td>
     </tr>`).join('');
+
+  const hour = Number(new Date().toLocaleString('en-US', { timeZone: config.calling.timezone, hour: 'numeric', hour12: false }));
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const today = new Date().toLocaleDateString('en-US', { timeZone: config.calling.timezone, weekday: 'long', month: 'long', day: 'numeric' });
+  const answeredCount = leads.filter((c) => (c.answers || []).some(Boolean) || c.recordingUrl).length;
 
   res.send(`<!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#140b2a">
 ${s.running ? '<meta http-equiv="refresh" content="10">' : ''}
-<title>Boss Dashboard — Selfie TV Boss</title>
+<title>Dashboard · Selfie TV Boss</title>
 <link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icons/call-app-180.png">
+<link rel="preload" href="/fonts/BodoniModa-normal-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Manrope-normal-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/admin.css">
 </head><body>
-<header><a href="/" class="brand">SELFIE TV <span>BOSS</span></a><a class="btn-link" href="/admin/simulator">▶ Try the call</a></header>
-<main>
-${req.query.msg ? `<p class="flash">${esc(req.query.msg)}</p>` : ''}
-${warnings.map((w) => `<p class="warn">⚠️ ${esc(w)}</p>`).join('')}
-
-<section class="stats">
-  <div><b>${fresh.length}</b><span>New in your inbox</span></div>
-  <div><b>${leads.length}</b><span>Interested callers</span></div>
-  <div><b>${leads.filter((c) => (c.answers || []).some(Boolean) || c.recordingUrl).length}</b><span>Answered questions</span></div>
-  <div><b>${bookings.length}</b><span>Website bookings</span></div>
-  <div><b>${dnc.length}</b><span>Do-not-call</span></div>
-</section>
-
-<section class="card" id="inbox">
-  <h2>📥 Inbox <small>(website bookings and phone calls, newest first)</small></h2>
-  <nav class="tabs"><a href="/admin#inbox" class="${showAll ? '' : 'on'}">New (${fresh.length})</a><a href="/admin?show=all#inbox" class="${showAll ? 'on' : ''}">All (${inbox.length})</a></nav>
-  ${shown.length ? `<div class="inbox">${shown.map((it) => inboxCard(it, dialed)).join('')}</div>`
-    : `<p class="empty">${inbox.length ? 'All caught up. Everything is marked done.' : 'Nothing yet. Website bookings and phone calls appear here as soon as they come in.'}</p>`}
-</section>
-
-<section class="card">
-  <h2>📞 Call campaign</h2>
-  <p class="status ${s.running ? 'live' : ''}">${s.running ? `● RUNNING${s.dryRun ? ' (test run)' : ''}` : 'Not running'} — ${s.processed}/${s.total} processed, ${s.dialed} ${s.dryRun ? 'would be called' : 'called'}, ${s.skipped} skipped</p>
-  ${s.running ? '<form method="post" action="/admin/campaign/stop"><button class="danger">Stop campaign</button></form>' : `
-  <form method="post" action="/admin/campaign/start">
-    <label for="contacts">Contacts — one per line: <code>name,phone,company,notes</code> (or just phone numbers)</label>
-    <textarea id="contacts" name="contacts" rows="8" placeholder="name,phone,company,notes&#10;Jane Brown,876-555-0101,Vibez Promotions,Summer fest promoter&#10;8765550102">${esc(draft)}</textarea>
-    <label class="check"><input type="checkbox" name="dryRun" checked> Test run only (checks the list, makes no calls)</label>
-    <p class="hint">Calls only go out ${esc(config.calling.startHour)}:00–${esc(config.calling.endHour)}:00 (${esc(config.calling.timezone)}), one every ${esc(config.calling.delaySeconds)}s. Numbers on your do-not-call list and anyone called in the last ${esc(config.calling.recallAfterDays)} days are skipped automatically.</p>
-    <button>Start</button>
-  </form>`}
-  <div class="row">
-    <form method="post" action="/admin/test-call"><button class="ghost" ${config.ownerPhone ? '' : 'disabled'}>📲 Call my phone to test${config.ownerPhone ? ` (${esc(config.ownerPhone)})` : ' — set OWNER_PHONE'}</button></form>
+<header class="topbar">
+  <a href="/admin" class="brand"><span class="mono">S</span><span class="brand-text"><b>Selfie TV Boss</b><i>Dashboard</i></span></a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#inbox">Inbox${fresh.length ? `<span class="count">${fresh.length}</span>` : ''}</a><a href="#campaign">Campaign</a><a href="#events">Events</a><a href="#calls">Calls</a><a href="#dnc">Do-not-call</a>
+  </nav>
+  <div class="top-actions">
+    <a class="btn btn-line btn-sm" href="/admin/simulator">${ICON.phone}<span>Try the call</span></a>
+    <a class="btn btn-text btn-sm" href="/" target="_blank" rel="noopener">${ICON.ext}<span>Website</span></a>
   </div>
+</header>
+
+<main>
+${req.query.msg ? `<p class="toast">${esc(req.query.msg)}</p>` : ''}
+
+<section class="welcome">
+  <p class="eyebrow">${esc(today)}</p>
+  <h1>${greeting}, <em>Boss.</em></h1>
+  <p class="lede">${fresh.length ? `You have <b>${fresh.length}</b> new ${fresh.length === 1 ? 'request' : 'requests'} waiting in your inbox.` : 'You’re all caught up. New website bookings and phone calls will show up here.'}</p>
+</section>
+
+<section class="kpis" aria-label="At a glance">
+  <a href="#inbox" class="kpi kpi-hero"><b>${fresh.length}</b><span>New in your inbox</span></a>
+  <div class="kpi"><b>${leads.length}</b><span>Phone leads</span></div>
+  <div class="kpi"><b>${answeredCount}</b><span>Answered questions</span></div>
+  <div class="kpi"><b>${bookings.length}</b><span>Website bookings</span></div>
+</section>
+
+${warnings.length ? `<details class="setup"${warnings.length ? '' : ''}>
+  <summary><span class="setup-dot"></span>Setup checklist <small>${warnings.length} ${warnings.length === 1 ? 'thing' : 'things'} to finish</small></summary>
+  <ul>${warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
+</details>` : ''}
+
+<section class="panel" id="inbox">
+  <div class="panel-head panel-head-row">
+    <div><span class="eyebrow">Website + phone</span><h2>Inbox</h2></div>
+    <nav class="seg" aria-label="Filter"><a href="/admin#inbox" class="${showAll ? '' : 'on'}">New <span>${fresh.length}</span></a><a href="/admin?show=all#inbox" class="${showAll ? 'on' : ''}">All <span>${inbox.length}</span></a></nav>
+  </div>
+  ${shown.length ? `<div class="items">${shown.map((it) => inboxCard(it, dialed)).join('')}</div>`
+    : `<div class="empty-state"><span>${ICON.check}</span><p>${inbox.length ? 'All caught up. Everything is marked done.' : 'Nothing yet. Website bookings and phone calls appear here the moment they come in.'}</p>${inbox.length && !showAll ? '<a class="btn btn-text" href="/admin?show=all#inbox">See everything</a>' : ''}</div>`}
+</section>
+
+<section class="panel" id="campaign">
+  <div class="panel-head panel-head-row">
+    <div><span class="eyebrow">Automated calls</span><h2>Call campaign</h2></div>
+    <span class="status${s.running ? ' live' : ''}"><i></i>${s.running ? `Running${s.dryRun ? ' · test run' : ''}` : 'Not running'}</span>
+  </div>
+  <p class="muted">${s.processed}/${s.total} processed · ${s.dialed} ${s.dryRun ? 'would be called' : 'called'} · ${s.skipped} skipped</p>
+  ${s.running ? '<form method="post" action="/admin/campaign/stop"><button class="btn btn-danger">Stop campaign</button></form>' : `
+  <form method="post" action="/admin/campaign/start" class="stack">
+    <label for="contacts">Who to call <small>One per line: <code>name, phone, company, notes</code>, or just phone numbers.</small></label>
+    <textarea id="contacts" name="contacts" rows="7" placeholder="Jane Brown, 876-555-0101, Vibez Promotions, Summer fest promoter&#10;876-555-0102">${esc(draft)}</textarea>
+    <label class="check"><input type="checkbox" name="dryRun" checked><span>Test run only <small>(checks the list, makes no calls)</small></span></label>
+    <p class="hint">Calls only go out ${esc(config.calling.startHour)}:00–${esc(config.calling.endHour)}:00 Jamaica time, one every ${esc(config.calling.delaySeconds)} seconds. Your do-not-call list and anyone called in the last ${esc(config.calling.recallAfterDays)} days are skipped.</p>
+    <div class="row"><button class="btn btn-gold">Start campaign</button></div>
+  </form>`}
+  <form method="post" action="/admin/test-call" class="row"><button class="btn btn-line" ${config.ownerPhone ? '' : 'disabled'}>${ICON.phone} Call my phone to test${config.ownerPhone ? ` <small>${esc(config.ownerPhone)}</small>` : ' (set OWNER_PHONE)'}</button></form>
   ${s.log.length ? `<pre class="log">${s.log.map(esc).join('\n')}</pre>` : ''}
 </section>
 
 ${eventsCard(req.query.edit)}
 
-<section class="card">
-  <h2>📋 Call history <small>(latest 100)</small></h2>
-  ${calls.length ? `<div class="table"><table><thead><tr><th>When</th><th>Name</th><th>Phone</th><th>Direction</th><th>Result</th><th>Length</th></tr></thead><tbody>${callRows}</tbody></table></div>` : '<p class="empty">No calls yet.</p>'}
+<section class="panel" id="calls">
+  <div class="panel-head"><span class="eyebrow">Every call</span><h2>Call log</h2><p>The latest 100 calls, in and out.</p></div>
+  ${calls.length ? `<div class="table"><table><thead><tr><th>When</th><th>Name</th><th>Phone</th><th>Direction</th><th>Result</th><th class="num">Length</th></tr></thead><tbody>${callRows}</tbody></table></div>` : '<div class="empty-state"><p>No calls yet.</p></div>'}
 </section>
 
-<section class="card">
-  <h2>🚫 Do-not-call list</h2>
+<section class="panel" id="dnc">
+  <div class="panel-head"><span class="eyebrow">Respect</span><h2>Do-not-call list</h2><p>Anyone here is never called again.</p></div>
   <form method="post" action="/admin/dnc" class="row">
-    <input name="phone" placeholder="876-555-0101" inputmode="tel" required>
-    <button>Add number</button>
+    <input name="phone" placeholder="876-555-0101" inputmode="tel" required aria-label="Phone number">
+    <button class="btn btn-line">Add number</button>
   </form>
-  ${dnc.length ? `<ul class="dnc">${dnc.map((d) => `<li>${esc(d.phone)} <small>${esc(d.source)} · ${esc(when(d.createdAt))}</small></li>`).join('')}</ul>` : '<p class="empty">No numbers yet. Add anyone who asks not to be called again.</p>'}
+  ${dnc.length ? `<ul class="dnc">${dnc.map((d) => `<li><b>${esc(prettyPhone(d.phone))}</b><small>${esc(d.source)} · ${esc(when(d.createdAt))}</small></li>`).join('')}</ul>` : '<p class="muted">No numbers yet. Add anyone who asks not to be called again.</p>'}
 </section>
 </main>
+<footer class="foot">Selfie TV Boss Entertainment · Dashboard</footer>
+<script>
+// Gold mini player for callers' recorded answers (one plays at a time).
+(function () {
+  var current = null;
+  var PLAY = ${JSON.stringify(ICON.play)};
+  var PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/></svg>';
+  var fmt = function (t) { t = Math.max(0, Math.round(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  document.querySelectorAll('.player').forEach(function (p) {
+    var btn = p.querySelector('.player-btn'), bar = p.querySelector('.player-bar i'), time = p.querySelector('.player-time');
+    var audio = null;
+    var stop = function () { if (audio) audio.pause(); };
+    btn.addEventListener('click', function () {
+      if (!audio) {
+        audio = new Audio(p.dataset.src);
+        audio.addEventListener('timeupdate', function () { if (audio.duration) bar.style.width = (audio.currentTime / audio.duration * 100) + '%'; time.textContent = fmt(audio.currentTime); });
+        audio.addEventListener('play', function () { btn.innerHTML = PAUSE; p.classList.add('on'); });
+        audio.addEventListener('pause', function () { btn.innerHTML = PLAY; p.classList.remove('on'); });
+        audio.addEventListener('ended', function () { bar.style.width = '0'; time.textContent = fmt(audio.duration); });
+        audio.addEventListener('error', function () { time.textContent = 'Unavailable'; p.classList.add('err'); });
+      }
+      if (audio.paused) { if (current && current !== stop) current(); current = stop; audio.play().catch(function () {}); } else audio.pause();
+    });
+    p.querySelector('.player-bar').addEventListener('click', function (e) {
+      if (!audio || !audio.duration) return;
+      var r = this.getBoundingClientRect(); audio.currentTime = (e.clientX - r.left) / r.width * audio.duration;
+    });
+  });
+})();
+</script>
 </body></html>`);
 });
 
