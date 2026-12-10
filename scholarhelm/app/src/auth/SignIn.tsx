@@ -6,12 +6,13 @@
 // person can see is decided by the server from their account, never by this.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import { LogIn, Mail } from 'lucide-react';
+import { Fingerprint, LogIn, Mail, ScanFace } from 'lucide-react';
 import { Alert, Button, PasswordField, TextField } from '../design';
 import { supabase } from '../lib/supabase';
 import { isSharedDevice, setSharedDevice } from '../lib/sharedDevice';
 import { studentSignInEmail } from '../lib/studentEmail';
 import { AuthLayout } from './AuthLayout';
+import { biometricName, canUseBiometric, capital, wasCancelled } from './biometric';
 import { SIGNOUT_REASON_KEY, useAuth } from './AuthProvider';
 import { useAppStatus } from '../shell/DemoBanner';
 
@@ -143,6 +144,32 @@ export function SignIn() {
       /* ignore */
     }
   }
+
+  // Face ID / fingerprint: only offered when this phone can do it.
+  const [bioOk, setBioOk] = useState(false);
+  const [bioBusy, setBioBusy] = useState(false);
+  useEffect(() => {
+    void canUseBiometric().then(setBioOk);
+  }, []);
+  const bioWord = biometricName();
+  async function biometric() {
+    setError(null);
+    setBioBusy(true);
+    setSharedDevice(false);
+    const { error: err } = await supabase.auth.signInWithPasskey();
+    setBioBusy(false);
+    if (err && !wasCancelled(err)) {
+      setError(`${capital(bioWord)} did not work on this phone. Sign in with your password once, then turn it on in Settings, Security.`);
+    }
+  }
+  const bioButton = bioOk ? (
+    <button type="button" className={`${ssoBtn} border border-line bg-white text-ink`} onClick={() => void biometric()} disabled={bioBusy}>
+      {/iPhone|iPad|Macintosh/.test(navigator.userAgent)
+        ? <ScanFace aria-hidden="true" className="size-5" />
+        : <Fingerprint aria-hidden="true" className="size-5" />}
+      {bioBusy ? 'Checking…' : `Sign in with ${bioWord}`}
+    </button>
+  ) : null;
 
   async function oauth(provider: 'google' | 'apple') {
     setError(null);
@@ -293,7 +320,10 @@ export function SignIn() {
 
       <div className="mt-5 space-y-3">
         {mode === 'student' ? (
-          form
+          <>
+            {form}
+            {bioButton}
+          </>
         ) : (
           <>
             <button type="button" className={`${ssoBtn} bg-black text-white`}
@@ -320,6 +350,7 @@ export function SignIn() {
               <Mail aria-hidden="true" className="size-5" /> Continue with Email
             </button>
             {emailOpen && <div className="sh-card rounded-sheet border border-transparent bg-white p-4 shadow-card">{form}</div>}
+            {bioButton}
 
             <div className="flex items-center gap-3 py-2 text-caption text-ink-600" aria-hidden="true">
               <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />

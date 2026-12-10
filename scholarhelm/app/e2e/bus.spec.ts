@@ -56,16 +56,22 @@ test.describe.serial('school bus', () => {
     await signInWithEmail(page, 'demo.parent@example.com');
     await getThrough(page);
     await page.getByRole('navigation', { name: 'Main' }).last().getByRole('link', { name: 'Bus' }).click();
-    const kemar = page.getByRole('article').filter({ hasText: 'Kemar' });
-    await expect(kemar.getByText('On the bus now')).toBeVisible();
-    await expect(kemar.getByText('About 10 minutes late')).toBeVisible();
-    await expect(kemar.getByRole('list', { name: /check-ins today/ })).toContainText('On the bus');
-    // The live map: only Kemar's bus and Kemar's stop.
-    await expect(kemar.getByText(/The bus is about [\d.]+ (m|km) from Demo Stop/)).toBeVisible();
-    await expect(kemar.getByTestId('bus-map')).toBeVisible();
-    await expect(kemar.getByText('OpenStreetMap contributors')).toBeVisible();
+    // One full-screen map of Kemar's own bus, with a glass sheet in front.
+    await page.getByRole('tab', { name: 'Kemar' }).click();
+    const sheet = page.getByRole('region', { name: "Kemar's bus" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByText('About 10 minutes late')).toBeVisible();
+    await expect(page.getByTestId('bus-map')).toBeVisible();
+    await expect(sheet.getByText('OpenStreetMap contributors')).toBeVisible();
+    // The parent makes a zone: then the sheet says how far the bus is from it.
+    await sheet.getByRole('button', { name: 'Set my zone' }).click();
+    const map = page.getByTestId('bus-map');
+    const box = (await map.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    await expect(sheet.getByText(/from your zone|In your zone now/).first()).toBeVisible();
     expect(tiles.length).toBeGreaterThan(0);
-    expect(tiles.length).toBeLessThanOrEqual(9);
+    expect(tiles.length).toBeLessThanOrEqual(40);
   });
 
   // That the map stops once the route ends is tested in the database tests (test 12).

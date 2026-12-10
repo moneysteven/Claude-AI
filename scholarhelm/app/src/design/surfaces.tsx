@@ -129,8 +129,20 @@ export function Dialog({ open, title, children, onClose, actions }:
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
+    if (open && !d.open) {
+      d.removeAttribute('data-closing');
+      d.showModal();
+    }
+    if (!open && d.open) {
+      // Let it slide away before it goes (instant with reduce motion).
+      const quick = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      d.setAttribute('data-closing', '');
+      const t = window.setTimeout(() => {
+        d.removeAttribute('data-closing');
+        d.close();
+      }, quick ? 0 : 200);
+      return () => window.clearTimeout(t);
+    }
   }, [open]);
   return (
     <dialog

@@ -1,12 +1,77 @@
 // Change password; set up or see the authenticator code.
 import { useCallback, useEffect, useState } from 'react';
-import { ShieldCheck, Smartphone } from 'lucide-react';
+import { Fingerprint, ShieldCheck, Smartphone } from 'lucide-react';
+import { biometricName, canUseBiometric, capital, wasCancelled } from '../../auth/biometric';
+import type { PasskeyListItem } from '@supabase/auth-js';
 import { Alert, Button, Card, PageHeader } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { MfaSetup } from '../../auth/MfaScreens';
 import { NewPasswordForm } from '../../auth/PasswordScreens';
 import { clearPhoneSecret } from '../../lib/rememberedPhone';
 import { friendlyError, supabase } from '../../lib/supabase';
+
+/** Face ID / fingerprint: turn it on for this phone, see and remove phones. */
+function BiometricCard() {
+  const word = biometricName();
+  const [ok, setOk] = useState<boolean | null>(null);
+  const [list, setList] = useState<PasskeyListItem[] | null>(null);
+  const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.auth.passkey.list();
+    setList(error ? [] : (data ?? []));
+  }, []);
+  useEffect(() => {
+    void canUseBiometric().then(setOk);
+    void load();
+  }, [load]);
+  async function turnOn() {
+    setMsg(null);
+    setBusy(true);
+    const { error } = await supabase.auth.registerPasskey();
+    setBusy(false);
+    if (error) {
+      if (!wasCancelled(error)) setMsg({ tone: 'error', text: `${capital(word)} could not be turned on. Check that your phone has a screen lock with a face or finger set up, then try again.` });
+      return;
+    }
+    setMsg({ tone: 'success', text: `Done. Next time, tap "Sign in with ${word}" on the sign-in screen.` });
+    await load();
+  }
+  async function remove(id: string) {
+    const { error } = await supabase.auth.passkey.delete({ passkeyId: id });
+    if (error) return setMsg({ tone: 'error', text: friendlyError(error) });
+    setMsg({ tone: 'success', text: 'Removed. That phone now needs your password.' });
+    await load();
+  }
+  return (
+    <Card title={capital(word)}>
+      <div className="space-y-3">
+        <p>Sign in with your face or finger instead of typing your password. Your phone checks it; the school never sees your face or fingerprint.</p>
+        {msg && <Alert tone={msg.tone} title={msg.tone === 'success' ? 'Saved' : 'Not turned on'}>{msg.text}</Alert>}
+        {ok === false ? (
+          <p className="text-ink-600">This phone or browser cannot do it. Set up a screen lock with Face ID, Touch ID or a fingerprint, or try another phone.</p>
+        ) : (
+          <Button icon={Fingerprint} onClick={() => void turnOn()} disabled={busy || ok === null}>
+            {busy ? 'Waiting for your phone…' : `Turn on ${word} for this phone`}
+          </Button>
+        )}
+        {list && list.length > 0 && (
+          <ul className="divide-y divide-line" aria-label="Phones that can sign in this way">
+            {list.map((p) => (
+              <li key={p.id} className="flex items-center gap-3 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block">{p.friendly_name || 'Phone'}</span>
+                  <span className="block text-caption text-ink-600">Added {new Date(p.created_at).toLocaleDateString('en-JM', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                </span>
+                <Button variant="secondary" onClick={() => void remove(p.id)}>Remove</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Card>
+  );
+}
 
 interface Phone { label: string | null; created_at: string; expires_at: string }
 
@@ -66,6 +131,7 @@ export default function Security() {
             <NewPasswordForm onDone={() => setChanged(true)} />
           )}
         </Card>
+        <BiometricCard />
         <Card title="Authenticator app code">
           {hasVerifiedFactor ? (
             <Alert tone="success" title="Switched on">

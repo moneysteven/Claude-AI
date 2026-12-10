@@ -204,7 +204,7 @@ function NewFeeItem({ onDone }: { onDone: () => void }) {
   }
   return (
     <form className="space-y-4" onSubmit={save}>
-      <TextField label="Name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} help="For example: Auxiliary fee" />
+      <TextField label="Name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} help="The name parents will see" />
       <TextField label="Amount (J$)" inputMode="decimal" required value={amount} pattern="[0-9]+(\.[0-9]{1,2})?" onChange={(e) => setAmount(e.target.value)} />
       <div className="space-y-1">
         <label htmlFor="fee-grade" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Who pays it</label>

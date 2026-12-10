@@ -60,14 +60,19 @@ test.describe.serial('marks, homework and notices', () => {
     await signInAsStudent(page, 'DHS', 'DHS-0001');
     await getThrough(page);
     await page.goto('/marks');
+    await page.getByRole('button', { name: /Mathematics/ }).click();
     await expect(page.getByText('Fractions quiz (DEMO)')).toBeVisible();
-    await expect(page.getByText('85% · A')).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: 'Fractions quiz (DEMO)' }).last().getByText('85% · A')).toBeVisible();
     await page.goto('/homework');
     const row = page.getByRole('listitem').filter({ hasText: 'Fractions practice (DEMO)' });
     await row.getByRole('button', { name: 'Mark done' }).click();
     await expect(row.getByRole('button', { name: 'Done' })).toBeVisible();
     await page.goto('/timetable');
-    await expect(page.getByRole('tab', { name: /Mon/ })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: /Mon/ })).toBeVisible();
+    await page.getByRole('button', { name: /, Monday, / }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
   });
 
   test('admin posts a notice to all parents; a parent reads it', async ({ page, browser }) => {

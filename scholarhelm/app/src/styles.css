@@ -115,7 +115,7 @@ html[data-contrast="high"] a { text-decoration: underline; }
 
 /* Respect "reduce motion". */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after { animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
 @keyframes sh-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
@@ -161,3 +161,223 @@ html[data-contrast="high"] .sh-hero { background: #000000; }
 .sh-chips[data-more="end"] { mask-image: linear-gradient(to right, #000 85%, transparent); }
 .sh-chips[data-more="start"] { mask-image: linear-gradient(to left, #000 85%, transparent); }
 .sh-chips[data-more="both"] { mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); }
+
+/* ===================================================================
+   Motion (owner, 9 December 2026): nothing jumps. Every screen change,
+   press, sheet and loaded card moves with iPhone-style springs.
+   All of it turns into a plain fade or nothing with "reduce motion".
+   =================================================================== */
+:root {
+  --sh-spring: cubic-bezier(0.34, 1.36, 0.64, 1); /* small overshoot, like iOS */
+  --sh-ease: cubic-bezier(0.32, 0.72, 0, 1);      /* iOS sheet and push curve */
+}
+
+/* Screen changes. Deeper = slides in from the right; back = from the left;
+   another tab = rises and fades in. "backwards" leaves no transform behind. */
+@keyframes sh-page-fade { from { opacity: 0; transform: translateY(10px) scale(0.995); } }
+@keyframes sh-page-push { from { opacity: 0; transform: translateX(32px); } }
+@keyframes sh-page-pop { from { opacity: 0; transform: translateX(-32px); } }
+@keyframes sh-rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
+@keyframes sh-fade { from { opacity: 0; } }
+.sh-page { animation: sh-page-fade 0.42s var(--sh-ease) backwards; }
+.sh-page[data-dir="push"] { animation-name: sh-page-push; animation-duration: 0.46s; }
+.sh-page[data-dir="pop"] { animation-name: sh-page-pop; animation-duration: 0.46s; }
+/* Cards arrive one after another, also when they finish loading. */
+.sh-page :is(.space-y-6, .space-y-4, .grid) > :is(.sh-card, section, article, div),
+.sh-page > :not(:first-child) { animation: sh-rise 0.55s var(--sh-ease) backwards; }
+.sh-page :is(.space-y-6, .space-y-4, .grid) > :nth-child(2) { animation-delay: 50ms; }
+.sh-page :is(.space-y-6, .space-y-4, .grid) > :nth-child(3) { animation-delay: 100ms; }
+.sh-page :is(.space-y-6, .space-y-4, .grid) > :nth-child(4) { animation-delay: 150ms; }
+.sh-page :is(.space-y-6, .space-y-4, .grid) > :nth-child(n+5) { animation-delay: 190ms; }
+
+/* Press: everything you can tap gives a little and springs back. */
+:where(button, [role="button"], [role="tab"], summary, a[class*="min-h-"], label[class*="min-h-"]) {
+  transition: transform 0.42s var(--sh-spring), background-color 0.2s, color 0.2s, box-shadow 0.25s, opacity 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(button, [role="button"], [role="tab"], summary, a[class*="min-h-"], label[class*="min-h-"]):not(:disabled):active {
+  transform: scale(0.97); opacity: 0.88; transition-duration: 0.1s;
+}
+
+/* Sheets and pop-ups spring in; the page behind dims softly. */
+@keyframes sh-sheet-in { from { opacity: 0; transform: translateY(28px) scale(0.96); } }
+@keyframes sh-sheet-out { to { opacity: 0; transform: translateY(18px) scale(0.97); } }
+dialog[open] { animation: sh-sheet-in 0.5s var(--sh-spring); }
+dialog[open]::backdrop { animation: sh-fade 0.3s ease; }
+dialog[data-closing] { animation: sh-sheet-out 0.22s var(--sh-ease) forwards; }
+dialog[data-closing]::backdrop { animation: sh-fade 0.22s ease reverse forwards; }
+
+/* Messages that appear (alerts, notes) fade and drop in. */
+[role="alert"], [role="status"]:not(:has(.sh-skeleton)) { animation: sh-rise 0.4s var(--sh-ease) backwards; }
+
+/* Loading cards: a slow soft sweep instead of blinking. */
+.sh-skeleton { position: relative; overflow: hidden; animation: none; }
+.sh-skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  animation: sh-shimmer 1.6s ease-in-out infinite; }
+@keyframes sh-shimmer { to { transform: translateX(100%); } }
+
+/* ---------- Glass tab bar with a lens you can drag ---------- */
+.sh-tabbar {
+  background: rgba(250, 250, 252, 0.62);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  backdrop-filter: saturate(180%) blur(22px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),      /* bright top edge */
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.55),  /* thin light rim */
+    0 1px 2px rgba(0, 0, 0, 0.06),                /* contact shadow */
+    0 12px 32px rgba(0, 0, 0, 0.14);              /* soft lift */
+  touch-action: pan-y;
+  user-select: none; -webkit-user-select: none;
+}
+.sh-tabbar::before { /* faint specular sheen along the top */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 45%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sh-tabbar { background: rgba(250, 250, 252, 0.95); }
+}
+.sh-lens {
+  position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 999px; pointer-events: none; z-index: 2;
+  background: rgba(0, 102, 214, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 1px rgba(255, 255, 255, 0.35),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.7), 0 2px 10px rgba(0, 40, 120, 0.10);
+  transition: transform 0.55s var(--sh-spring), width 0.3s var(--sh-ease), background-color 0.25s, box-shadow 0.25s;
+  will-change: transform;
+}
+/* While dragging the lens lifts, clears and bends what is under it. */
+.sh-tabbar[data-drag] .sh-lens {
+  transition: width 0.2s var(--sh-ease), background-color 0.2s, box-shadow 0.2s;
+  background: rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(0.6px) saturate(170%) brightness(1.06);
+  backdrop-filter: blur(0.6px) saturate(170%) brightness(1.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 2px rgba(255, 255, 255, 0.5),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.9), 0 6px 18px rgba(0, 40, 120, 0.18);
+}
+.sh-tabbar[data-drag][data-refract] .sh-lens { backdrop-filter: url(#sh-lens-filter) blur(0.4px) saturate(170%) brightness(1.06); }
+.sh-tab-item { position: relative; z-index: 1; }
+.sh-tab-icon { transform: translateY(var(--lift, 0px)) scale(var(--mag, 1)); transition: transform 0.45s var(--sh-spring), color 0.2s; transform-origin: 50% 60%; }
+.sh-tabbar[data-drag] .sh-tab-icon { transition: transform 0.12s linear, color 0.2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-page, .sh-page :is(.space-y-6, .space-y-4, .grid) > *, .sh-page > *, dialog[open], dialog[open]::backdrop, [role="alert"], [role="status"] { animation: sh-fade 0.15s ease backwards !important; }
+  .sh-skeleton::after { display: none; }
+  .sh-lens, .sh-tab-icon { transition: none !important; }
+}
+
+/* ===================================================================
+   Liquid glass across the app (owner, 9 December 2026). The soft blue and
+   lilac sky from sign-in now sits behind every screen, and cards, the top
+   bar, the tab bar and pop-ups are frosted glass over it. In Chrome the top
+   bar and tab bar also bend what scrolls under them at their edges.
+   High contrast keeps plain white.
+   =================================================================== */
+.sh-aurora-app { z-index: -1; }
+[data-shell] .sh-card.bg-white {
+  background: rgba(255, 255, 255, 0.74);
+  -webkit-backdrop-filter: saturate(170%) blur(18px);
+  backdrop-filter: saturate(170%) blur(18px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.6),
+    0 1px 2px rgba(20, 30, 60, 0.05),
+    0 8px 24px rgba(20, 30, 60, 0.07);
+}
+dialog.sh-card.bg-white {
+  background: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 0.5px rgba(255, 255, 255, 0.7), 0 24px 60px rgba(10, 20, 50, 0.22);
+}
+dialog.sh-card::backdrop { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+[data-shell] header.sh-glass {
+  background: rgba(250, 250, 252, 0.6);
+  box-shadow: inset 0 -0.5px 0 rgba(255, 255, 255, 0.8), 0 1px 0 rgba(20, 30, 60, 0.04);
+}
+[data-shell][data-refract] header.sh-glass {
+  backdrop-filter: url(#sh-edge-filter) saturate(180%) blur(20px);
+}
+[data-shell][data-refract] .sh-tabbar:not([data-drag]) {
+  backdrop-filter: url(#sh-edge-filter) saturate(180%) blur(22px);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-shell] .sh-card.bg-white, dialog.sh-card.bg-white { background: #ffffff; }
+}
+html[data-contrast="high"] [data-shell] .sh-card.bg-white,
+html[data-contrast="high"] dialog.sh-card.bg-white { background: #ffffff; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+html[data-contrast="high"] [data-shell] header.sh-glass,
+html[data-contrast="high"] .sh-tabbar { background: #ffffff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* A little life: the greeting card catches the light once when it appears. */
+.sh-hero { position: relative; overflow: hidden; }
+.sh-hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
+  transform: translateX(-120%); animation: sh-sheen 1.6s 0.35s var(--sh-ease) 1 forwards;
+}
+@keyframes sh-sheen { to { transform: translateX(120%); } }
+/* Bars and progress fill in from the left when they appear. */
+@keyframes sh-grow { from { transform: scaleX(0); } }
+[role="progressbar"] > *, [role="meter"] > * { transform-origin: left center; animation: sh-grow 0.9s 0.15s var(--sh-ease) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .sh-hero::after { display: none; }
+  [role="progressbar"] > *, [role="meter"] > * { animation: none !important; }
+}
+
+/* Timetable week: days across, times down. Each subject keeps one soft colour. */
+.sh-week-cell { background: hsl(var(--hue) 70% 94%); color: hsl(var(--hue) 55% 24%); box-shadow: inset 3px 0 0 hsl(var(--hue) 60% 50%); }
+.sh-week-today .sh-week-cell { background: hsl(var(--hue) 75% 90%); }
+.sh-week-now { outline: 2px solid var(--color-helm); outline-offset: 1px; }
+html[data-contrast="high"] .sh-week-cell { background: #fff; color: #000; box-shadow: inset 0 0 0 2px #000; }
+
+/* Rows that open in place grow smoothly (no jump). */
+.sh-expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.42s var(--sh-ease); }
+.sh-expand[data-open] { grid-template-rows: 1fr; }
+.sh-expand[data-open] > div > * { animation: sh-rise 0.4s var(--sh-ease) backwards; }
+/* Rings draw in. */
+@keyframes sh-ring-in { from { stroke-dashoffset: var(--dash, 164); } }
+.sh-ring { transition: stroke-dashoffset 0.9s var(--sh-ease); animation: sh-ring-in 1s 0.15s var(--sh-ease) backwards; }
+/* iOS segmented control with a sliding white pill. */
+.sh-seg { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(118, 118, 128, 0.12); }
+.sh-seg > button { flex: 1; min-height: 36px; border-radius: 8px; font-weight: 600; font-size: 15px; color: var(--color-ink); transition: background-color 0.3s var(--sh-ease), box-shadow 0.3s var(--sh-ease); }
+.sh-seg > button[aria-selected="true"] { background: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); }
+@media (prefers-reduced-motion: reduce) { .sh-expand { transition: none; } .sh-ring { animation: none; } }
+
+/* ===================================================================
+   Bus: one full-screen map behind the glass top bar, tab bar and sheet.
+   =================================================================== */
+.sh-fullmap { position: fixed; inset: 0; z-index: 0; }
+.sh-page:has(.sh-fullmap) { animation: none; }
+.sh-page:has(.sh-fullmap) > * { animation: none; }
+.sh-map { background-color: #eef0ea; background-image:
+    linear-gradient(rgba(0,0,0,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.035) 1px, transparent 1px);
+  background-size: 64px 64px; touch-action: none; }
+.sh-map-glide { transition: transform 0.9s var(--sh-ease); }
+.sh-tile { opacity: 0; transition: opacity 0.35s ease; }
+.sh-tile[data-in] { opacity: 1; }
+.sh-bus-dot { left: 0; top: 0; transition: transform 2.4s var(--sh-ease); will-change: transform; z-index: 2; }
+.sh-bus-pulse { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(0, 102, 214, 0.22); animation: sh-bus-pulse 2.2s ease-out infinite; }
+@keyframes sh-bus-pulse { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+.sh-zone { background: rgba(52, 199, 89, 0.14); box-shadow: inset 0 0 0 2px rgba(31, 122, 58, 0.65);
+  transition: width 0.35s var(--sh-ease), height 0.35s var(--sh-ease), left 0.35s var(--sh-ease), top 0.35s var(--sh-ease);
+  animation: sh-zone-in 0.5s var(--sh-spring) backwards; pointer-events: none; }
+@keyframes sh-zone-in { from { transform: scale(0.6); opacity: 0; } }
+.sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-glass-pill {
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 0.5px rgba(255,255,255,.6), 0 10px 30px rgba(10, 20, 50, 0.16);
+}
+[data-refract] .sh-bus-sheet { backdrop-filter: url(#sh-edge-filter) saturate(180%) blur(22px); }
+.sh-map-btn { display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 14px; color: var(--color-ink); }
+.sh-bus-sheet { animation: sh-sheet-in 0.55s var(--sh-spring) backwards; transition: padding 0.35s var(--sh-ease); }
+.sh-zone-banner { animation: sh-banner-in 0.5s var(--sh-spring); }
+@keyframes sh-banner-in { from { transform: translateY(-120%); opacity: 0; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-glass-pill { background: rgba(255, 255, 255, 0.96); }
+}
+html[data-contrast="high"] :is(.sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-glass-pill) { background: #fff; border: 2px solid #000; backdrop-filter: none; }
+@media (prefers-reduced-motion: reduce) {
+  .sh-map-glide, .sh-bus-dot, .sh-zone, .sh-tile { transition: none !important; }
+  .sh-bus-pulse { display: none; }
+}

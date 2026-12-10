@@ -45,7 +45,7 @@ export function busLine(bus: NonNullable<Child['bus']>): string {
   }
   if (bus.trip_status === 'completed') return ev === 'dropped_off' ? 'Dropped off' : 'Route finished';
   if (bus.trip_status === 'cancelled') return 'Route cancelled today';
-  return `Stop: ${bus.stop}`;
+  return `Bus: ${bus.route}`;
 }
 
 const DOT: Record<Mark, string> = { present: 'bg-dot-green', late: 'bg-dot-orange', absent: 'bg-dot-red', excused: 'bg-ink-500' };

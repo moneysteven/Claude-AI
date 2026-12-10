@@ -1,7 +1,7 @@
 // The frame around every signed-in screen, as in the original demo: grey
 // page, frosted top bar, side menu (desktop) and a floating frosted tab bar
 // (phones, at most 5 tabs).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { Bell, LogOut, Repeat } from 'lucide-react';
 import { BrandMark } from '../design';
@@ -13,6 +13,23 @@ import { DemoBanner } from './DemoBanner';
 import { IdleWatcher } from './IdleWatcher';
 import { OfflineStrip } from './OfflineStrip';
 import { ErrorBoundary } from './ErrorBoundary';
+import { CAN_REFRACT, GlassFilters, GlassTabBar } from './GlassTabBar';
+
+// Which way the new screen comes in: deeper slides from the right, back from
+// the left, another tab rises in place.
+function useDirection(pathname: string): 'push' | 'pop' | 'fade' {
+  const prev = useRef(pathname);
+  const dir = useRef<'push' | 'pop' | 'fade'>('fade');
+  if (prev.current !== pathname) {
+    const depth = (p: string) => p.split('/').filter(Boolean).length;
+    const a = depth(prev.current);
+    const b = depth(pathname);
+    const sameRoot = prev.current.split('/')[1] === pathname.split('/')[1];
+    dir.current = sameRoot && b > a ? 'push' : sameRoot && b < a ? 'pop' : 'fade';
+    prev.current = pathname;
+  }
+  return dir.current;
+}
 
 function useUnreadCount(userId: string | undefined, pathname: string): number {
   const [n, setN] = useState(0);
@@ -31,6 +48,7 @@ export function AppShell() {
   const { active, ctx, signOut, session } = useAuth();
   const location = useLocation();
   const unread = useUnreadCount(session?.user.id, location.pathname);
+  const dir = useDirection(location.pathname);
 
   // Move focus to the new screen's title so screen-reader users hear where they are.
   // A screen that is still loading has no title yet: wait for it (up to 5 s),
@@ -60,7 +78,9 @@ export function AppShell() {
   const many = (ctx?.memberships.length ?? 0) > 1;
 
   return (
-    <div className="min-h-dvh pb-28 lg:pb-0" data-shell="">
+    <div className="isolate min-h-dvh pb-28 lg:pb-0" data-shell="" data-refract={CAN_REFRACT ? '' : undefined}>
+      <div className="sh-aurora sh-aurora-app" aria-hidden="true"><i /><i /><i /></div>
+      <GlassFilters />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-white focus:p-3">
         Skip to main content
       </a>
@@ -122,34 +142,16 @@ export function AppShell() {
           </div>
         </nav>
 
-        <main id="main" className="min-w-0 flex-1 px-4 py-5 lg:px-8">
+        <main id="main" className="relative z-[1] min-w-0 flex-1 px-4 py-5 lg:px-8">
           <ErrorBoundary resetKey={location.pathname}>
-            <Outlet />
+            <div key={location.pathname} className="sh-page" data-dir={dir}>
+              <Outlet />
+            </div>
           </ErrorBoundary>
         </main>
       </div>
 
-      <nav aria-label="Main" className="sh-glass fixed bottom-[calc(14px+env(safe-area-inset-bottom))] left-1/2 z-30 w-[min(520px,calc(100vw-24px))] -translate-x-1/2 rounded-full p-1 shadow-dialog lg:hidden">
-        <ul className="flex">
-          {tabs.map((t) => {
-            const on = isActive(t.to, location.pathname);
-            return (
-              <li key={t.to} className="flex-1">
-                <NavLink
-                  to={t.to}
-                  aria-current={on ? 'page' : undefined}
-                  className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full text-footnote font-semibold no-underline hover:no-underline ${
-                    on ? 'bg-ok-50 text-helm' : 'text-ink'
-                  }`}
-                >
-                  <t.icon aria-hidden="true" className="size-6" />
-                  {t.label}
-                </NavLink>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <GlassTabBar tabs={tabs} activeIndex={tabs.findIndex((t) => isActive(t.to, location.pathname))} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 // Weekly timetable for a student (their class) or a teacher (their lessons).
 import { useEffect, useState } from 'react';
 import { CalendarX } from 'lucide-react';
-import { Card, EmptyState, ErrorState, PageHeader, Skeleton } from '../../design';
+import { Button, Card, Dialog, EmptyState, ErrorState, PageHeader, Skeleton } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatTime, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -27,8 +27,7 @@ export default function Timetable() {
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const today = isoWeekday(todayJm());
-  const [day, setDay] = useState(today <= 5 ? today : 1);
-
+  
   useEffect(() => {
     if (!active || !session) return;
     (async () => {
@@ -49,39 +48,79 @@ export default function Timetable() {
     })();
   }, [active, session]);
 
-  const forDay = (slots ?? []).filter((s) => s.weekday === day);
+  const [open, setOpen] = useState<Slot | null>(null);
+  const all = slots ?? [];
+  // One row per lesson time, one column per school day.
+  const times = [...new Set(all.map((s) => s.starts_at))].sort();
+  const at = (d: number, t: string) => all.filter((s) => s.weekday === d && s.starts_at === t);
+  const showClass = active?.role !== 'student';
+  const nowHm = new Date().toLocaleTimeString('en-GB', { timeZone: 'America/Jamaica', hour: '2-digit', minute: '2-digit', hour12: false });
+  const isNow = (s: Slot) => s.weekday === today && s.starts_at.slice(0, 5) <= nowHm && nowHm < s.ends_at.slice(0, 5);
+
   return (
     <>
       <PageHeader title="Timetable" />
-      <div role="tablist" aria-label="Day" className="mb-4 grid grid-cols-5 gap-1 rounded-control bg-white p-1 shadow-card">
-        {DAYS.map((d, i) => (
-          <button key={d} role="tab" type="button" aria-selected={day === i + 1} onClick={() => setDay(i + 1)}
-            className={`min-h-12 rounded-control font-semibold ${day === i + 1 ? 'bg-helm text-white' : 'text-ink'}`}>
-            <span className="sm:hidden">{d.slice(0, 3)}</span><span className="hidden sm:inline">{d}</span>
-          </button>
-        ))}
-      </div>
-      {error ? <ErrorState message={error} /> : !slots ? <Skeleton lines={5} /> : (
-        <Card title={`${DAYS[day - 1]}${day === today ? ' (today)' : ''}`}>
-          {forDay.length === 0 ? <EmptyState icon={CalendarX} title="No lessons" /> : (
-            <ol className="divide-y divide-line">
-              {forDay.map((s) => (
-                <li key={`${s.starts_at}-${s.class_subjects.class_id}`} className="flex items-center gap-4 py-3">
-                  <span className="w-24 shrink-0 tabular-nums">
-                    <span className="font-semibold">{formatTime(s.starts_at)}</span>
-                    <span className="block text-caption text-ink-600">to {formatTime(s.ends_at)}</span>
-                  </span>
-                  <span className="flex-1">
-                    {s.class_subjects.subjects.name}
-                    {active?.role !== 'student' && <span className="text-ink-600"> · {s.class_subjects.classes.name}</span>}
-                  </span>
-                  {s.room && <span className="text-caption text-ink-600">{s.room}</span>}
-                </li>
+      {error ? <ErrorState message={error} /> : !slots ? <Skeleton lines={5} /> : all.length === 0 ? (
+        <Card><EmptyState icon={CalendarX} title="No lessons" /></Card>
+      ) : (
+        <div className="sh-card -mx-1 overflow-x-auto rounded-card border border-transparent bg-white p-2 shadow-card">
+          <table className="sh-week w-full min-w-[340px] table-fixed border-separate border-spacing-1">
+            <caption className="sr-only">Your week. Tap a lesson for details.</caption>
+            <thead>
+              <tr>
+                <th scope="col" className="w-12"><span className="sr-only">Time</span></th>
+                {DAYS.map((d, i) => (
+                  <th key={d} scope="col" aria-current={i + 1 === today ? 'date' : undefined}
+                    className={`rounded-control py-1.5 text-caption font-semibold ${i + 1 === today ? 'bg-helm text-white' : 'text-ink-600'}`}>
+                    <abbr title={d} className="no-underline">{d.slice(0, 3)}</abbr>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {times.map((t) => (
+                <tr key={t}>
+                  <th scope="row" className="align-top pt-1.5 text-left text-[11px] font-semibold tabular-nums text-ink-600">{formatTime(t)}</th>
+                  {DAYS.map((d, i) => {
+                    const here = at(i + 1, t);
+                    return (
+                      <td key={d} className={`align-top ${i + 1 === today ? 'sh-week-today' : ''}`}>
+                        {here.map((s) => (
+                          <button key={s.class_subjects.class_id} type="button" onClick={() => setOpen(s)}
+                            className={`sh-week-cell block min-h-12 w-full rounded-[10px] px-1.5 py-1 text-left ${isNow(s) ? 'sh-week-now' : ''}`}
+                            style={{ ['--hue' as string]: String(hue(s.class_subjects.subjects.name)) }}>
+                            <span className="block truncate text-[12px] font-semibold leading-tight">{s.class_subjects.subjects.name}</span>
+                            {' '}<span className="block truncate text-[11px] leading-tight">{showClass ? s.class_subjects.classes.name : s.room ?? ''}</span>
+                            <span className="sr-only">, {d}, {formatTime(s.starts_at)}</span>
+                          </button>
+                        ))}
+                      </td>
+                    );
+                  })}
+                </tr>
               ))}
-            </ol>
-          )}
-        </Card>
+            </tbody>
+          </table>
+        </div>
       )}
+      <Dialog open={!!open} title={open?.class_subjects.subjects.name ?? ''} onClose={() => setOpen(null)}
+        actions={<Button onClick={() => setOpen(null)}>Done</Button>}>
+        {open && (
+          <dl className="space-y-2">
+            <div className="flex justify-between gap-4"><dt className="text-ink-600">Day</dt><dd className="font-semibold">{DAYS[open.weekday - 1]}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-ink-600">Time</dt><dd className="font-semibold tabular-nums">{formatTime(open.starts_at)} to {formatTime(open.ends_at)}</dd></div>
+            {showClass && <div className="flex justify-between gap-4"><dt className="text-ink-600">Class</dt><dd className="font-semibold">{open.class_subjects.classes.name}</dd></div>}
+            {open.room && <div className="flex justify-between gap-4"><dt className="text-ink-600">Room</dt><dd className="font-semibold">{open.room}</dd></div>}
+          </dl>
+        )}
+      </Dialog>
     </>
   );
+}
+
+/** A steady colour per subject, so the same subject looks the same all week. */
+function hue(name: string): number {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
 }

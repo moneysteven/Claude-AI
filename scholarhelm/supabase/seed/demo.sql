@@ -290,18 +290,8 @@ begin
     (s, 'End of term (DEMO date)', '2026-12-18 08:00-05', '2026-12-18 12:00-05', true, 'everyone', admin_u),
     (s, 'Term starts (DEMO date)', '2027-01-06 08:00-05', '2027-01-06 15:00-05', true, 'everyone', admin_u);
 
-  -- Fees (DEMO amounts; each school sets its own), some paid
-  insert into public.fee_items (id, school_id, academic_year_id, name, amount_jmd)
-  values (pg_temp.u('fee1'), s, yr, 'Auxiliary fee (DEMO amount)', 6000);
-  for i in 1..40 loop
-    insert into public.fee_charges (school_id, student_id, fee_item_id, amount_jmd, due_on, created_by)
-    values (s, pg_temp.u('student' || i), pg_temp.u('fee1'), 6000, '2026-10-30', admin_u);
-    if i % 3 <> 0 then
-      insert into public.payments (school_id, student_id, amount_jmd, method, receipt_number, received_on, recorded_by)
-      values (s, pg_temp.u('student' || i), case when i % 5 = 0 then 3000 else 6000 end, 'cash',
-              'DEMO-R' || lpad(i::text, 5, '0'), ('2026-10-' || lpad((1 + i % 28)::text, 2, '0'))::date, admin_u);
-    end if;
-  end loop;
+  -- Fees: none set up in the demo.
+  -- Each school adds its own in Fees, Add a fee.
 
   -- Welfare: one shared incident summary for demo child 21
   insert into public.incidents (school_id, student_id, reported_by, occurred_at, category, description, status,
