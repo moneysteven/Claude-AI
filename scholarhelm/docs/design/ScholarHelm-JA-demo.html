@@ -14224,6 +14224,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   const prParent = (id) => PR.parents.find((p) => p.id === id);
   const prKidsIn = (cid) => PR.kids.filter((k) => k.classId === cid).sort((a, b) => a.name.localeCompare(b.name));
   const prPl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const prFams = (kids) => new Set(kids.map((k) => k.parentIds.slice().sort().join("+"))).size; // a household is the set of a child's parents
   const prFirst = (n) => first(n.replace(/^(Mr|Mrs|Ms|Miss|Dr)\.?\s+/, ""));
   const prShortT = (n) => n.replace(/^(Mr|Mrs|Ms|Miss)\.?\s+(\S+)\s+/, "$1 ").replace(/^(Mr|Mrs|Ms)\s/, "$1. "); // "Mrs. Sharon Whyte" -> "Mrs. Whyte"
   const prBand = (m) => PR_BANDS.find((b) => m >= b[0]);
@@ -14460,7 +14461,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   function prSendSheet(target) {
     const c = prMyClass(); if (!c) return;
     const kids = prKidsIn(c.id), one = target && target !== "all" ? prKid(target) : null;
-    const fams = (list) => new Set(list.flatMap((k) => k.parentIds)).size;
+    const fams = prFams;
     const el = sheet(`<b>Send progress to parents</b><span class="sub">${esc(prLabel(c))} · ${esc(prMeTeacher().name)}</span>
       <label class="field"><span class="field-label">Send to</span><select class="ios" id="pr-send-who"><option value="all" ${one ? "" : "selected"}>Every child in the class (${prPl(kids.length, "child", "children")})</option>${kids.map((k) => `<option value="${k.id}" ${one && one.id === k.id ? "selected" : ""}>Only ${esc(k.name)}'s parents</option>`).join("")}</select></label>
       <div class="pr-incl"><span class="pr-cap">Each family gets their own child's report</span><span>${TICK}Attendance this term</span><span>${TICK}Every subject's grade</span><span>${TICK}Your comment for each subject</span><span>${TICK}Your overall comment</span></div>
@@ -14479,10 +14480,10 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       PR.reports.push(r); sent.push(r);
       k.parentIds.forEach((pid) => PR.notes.push({ id: "n" + (++PR.seq), parentId: pid, reportId: r.id, at: now, read: false, title: `New progress report for ${first(k.name)}`, body: `From ${t.name}: attendance ${a.pct}%, average ${prBand(prAvg(k))[1]}. Tap to read.` }));
     });
-    const families = new Set(kids.flatMap((k) => k.parentIds)).size, parents = kids.reduce((n, k) => n + k.parentIds.length, 0);
+    const families = prFams(kids), parents = kids.reduce((n, k) => n + k.parentIds.length, 0);
     PR.sends.push({ classId: c.id, teacher: t.name, at: now, kids: kids.length, families, one: who !== "all" ? kids[0].name : null });
     audit(`${t.name} sent progress reports for ${prPl(kids.length, "child", "children")} in ${prLabel(c)}`);
-    closeSheet();
+    closeSheet(); closePanel();
     setTimeout(() => {
       const el = sheet(`<div class="pr-done"><span class="pr-done-tick" aria-hidden="true">${TICK}</span><b>Progress sent</b>
         <span class="sub">${who === "all" ? `${plural(kids.length, "report")} went to ${prPl(families, "family", "families")} (${plural(parents, "parent")}).` : `${esc(kids[0].name)}'s report went to ${plural(parents, "parent")}.`} They get a notification now, and a text or WhatsApp if they chose that.</span>
@@ -14652,7 +14653,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     const t = e.target;
     if (t.id === "pr-sub") { S.prSub = t.value; rerenderKeepScroll(); }
     if (t.id === "pr-send-who") { const kids = prKidsIn(prMyClass().id), b = $("#pr-send-go span"), k = t.value !== "all" && prKid(t.value);
-      if (b) b.textContent = k ? `Send to ${first(k.name)}'s parents` : `Send to ${prPl(new Set(kids.flatMap((x) => x.parentIds)).size, "family", "families")}`; }
+      if (b) b.textContent = k ? `Send to ${first(k.name)}'s parents` : `Send to ${prPl(prFams(kids), "family", "families")}`; }
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && e.target.id === "pr-msg") { e.preventDefault(); const b = $('[data-pr^="msg-send:"]'); if (b) b.click(); } });
   // Segmented controls: which child (parent) and the register (teacher).

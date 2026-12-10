@@ -299,3 +299,83 @@ All of this is built by `scripts/build-polished-demo.py` from the untouched orig
 - The bending glass needs Chrome or Edge. Safari and Firefox show plain frosted glass.
 - The bus arrow turns with the bus; the bus picture itself stays upright so it never shows upside down.
 - Parent and student Home cards that mention the bus were not changed in this round.
+
+## Round 6 – primary schools (owner, 10 December 2026)
+
+The app now looks different for a primary school. It is built the same way as before: `scripts/build-polished-demo.py` adds `scripts/demo-parts/primary.js` and `primary.css`, plus 19 small patches marked "r6" that link the new screens into the original app. Demo High and Manning's High work exactly as before.
+
+**The invented school.** "Demo Primary School", Constant Spring, St. Andrew, grades 1 to 6. It has 14 classes (1 Blue, 1 Yellow, 1 Red, 2 Blue, 2 Yellow, 3 Blue, 3 Yellow, 3 Red, 4 Blue, 4 Yellow, 5 Blue, 5 Yellow, 6 Blue, 6 Yellow), each with a class teacher, and 84 invented children. The office number is 876-555-0160. Every name, number and email is made up (876-555-01xx and example addresses).
+
+**No student sign-in.** Young children don't have phones. The student sign-in and sign-up school lists no longer show primary schools, and they say "Primary school students don't sign in — your parent or guardian uses the app." A primary school has only three versions: Parent, Class teacher and School admin. It has no bus and no student tools.
+
+**Demo accounts.** The Demo accounts sheet has a new "Demo Primary School" group:
+
+| Role | Demo login (invented) |
+|---|---|
+| Parent · Demo Primary | Mrs. Keisha Powell, mother of Amani (Grade 3 Blue) and Jaheim (Grade 1 Yellow): phone 876-555-0170, then the code shown on screen. |
+| Teacher · Demo Primary | Mrs. Sharon Whyte, class teacher of Grade 3 Blue: Staff ID DPS-3B, PIN 2468. |
+| Admin · Demo Primary | Mrs. Hyacinth Barrett, Principal: Admin ID ADM-DPS-01, PIN 9753, then the code shown on screen. |
+
+You can also type these details on the normal Parent, Teacher and School Admin sign-in screens.
+
+**Parent (tabs: Home, Progress, Messages, School).**
+- **Home:** a warm, simple home. Each child has a card showing:
+  - their class ("Grade 3 Blue") and teacher
+  - today's attendance (present, late or absent, with the time)
+  - the teacher's latest comment
+  - the latest progress report
+  New reports and register messages appear at the top under "New for you".
+- **Progress:**
+  - one switch per child
+  - an overall grade (A Excellent, B Good, C Satisfactory, D Needs support)
+  - every subject with its grade and the teacher's comment
+  - the teacher's overall comment
+  - attendance this term
+  - every progress report the teacher has sent. Tap one to read the full report.
+- **Messages:** threads with each child's class teacher and with the school office.
+- **School:**
+  - call or email the office (simulated)
+  - message the office
+  - message each class teacher
+  - dates coming up
+
+**Class teacher (tabs: My Class, Register, Marks, Messages).**
+- **My Class:**
+  - children at school today and the class average
+  - the class list (average, attendance, today's mark)
+  - a large **Send progress to parents** button
+- **Send progress to parents:** with one tap, the app builds a report for each child. The report has:
+  - attendance this term
+  - each subject's grade
+  - the teacher's comment for each subject
+  - the teacher's overall comment
+  - a note to every family (optional)
+  The report goes to that child's parents. A confirmation lists every child with "Sent". The report then appears in the parent's Progress tab and as a "New for you" notification, with a pop-up when the parent next signs in. To send to one family only, choose that child in "Send to", or tap a child and use "Send progress to … 's parents".
+- **Register:** Present, Late or Absent for each child, plus an "Everyone present" button. When the teacher saves, the parents of any child marked absent or late get a message.
+- **Marks:** choose a subject (or "Overall comment"), then type each child's mark and comment. The grade letter updates as you type.
+
+**School admin (tabs: Overview, Classes, Messages, Class names).**
+- **Overview:**
+  - attendance across the whole school today
+  - number of children and classes
+  - the school average
+  - every class with its teacher, how many children are in today, and its average
+  - children who need attention (attendance under 90%, an average below C, or a subject below 50%)
+  - progress the teachers have sent
+- **Classes:** tap a class to see its children. Tap a child to see their profile: marks, comments, attendance, parents' contact details and the reports sent.
+- **Messages:** messages from parents to the office.
+- **Class names:** rename any class (for example 1 Blue, 1 Yellow, 1 Red, or "3 Hummingbird"). Quick buttons offer colours. You can change a class's teacher, add a class to any grade from 1 to 6, or remove an empty class. A class that still has children cannot be removed. New names appear everywhere straight away: the teacher sees "Grade 3 Hummingbird" and so does the parent. Class names are a school setting with nothing personal in them, so they are kept on this device (`sc-prim-classes`). Reset Demo puts them back. Children's records, reports and messages stay in memory only, like the rest of the demo.
+
+**Playwright check (10 December 2026, 390 x 844).**
+- **Every account:** all 14 demo accounts were signed in from the Demo accounts sheet in a fresh browser: the 11 old accounts and the 3 new primary accounts. Every tab and Settings was opened. There were no page errors and no console errors, and no page scrolled sideways. The three primary accounts passed again in dark mode with Reduce Motion.
+- **Primary flow, in one page:**
+  1. The admin renamed 3 Blue to "3 Hummingbird", then added and removed a 6 Red class.
+  2. The teacher saw "Grade 3 Hummingbird", saved the register, changed a mark and sent progress to the whole class (8 reports, 8 families, 9 parents). She then sent progress to one child's parents.
+  3. The parent saw "Grade 3 Hummingbird" and the pop-up "New progress report for Amani". The new report was in Progress. It had the teacher's note and the new mark, and the parent replied to the teacher.
+  4. Typing the primary teacher's Staff ID and PIN on the normal sign-in screen also worked.
+- **Student school list:** St. Andrew offers Demo High but not Demo Primary.
+
+**Not done / to know**
+- The secondary parent's "add a child" flow can still pick Demo Primary School as a school, but it finds no children there. Primary families are linked by the school.
+- No bus tracking for the primary school (none was asked for).
+- "Grade" letters (A to D) and their cut-offs are fixed in the demo. Only class names can be changed. [Owner to fill in: each primary school's own grading words, if wanted]
