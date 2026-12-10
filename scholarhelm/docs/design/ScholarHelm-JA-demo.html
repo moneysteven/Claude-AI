@@ -7033,6 +7033,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
     const wx = S.registry.find((x) => x.name === "Daniel Forbes"), ex = S.students.find((x) => x.name === "Tajay Brown");
     if (S.authEmail) return emailView("");
     return `<div class="auth">${authHero("Sign In", "to ScholarHelm JA for Students")}
+      ${ROLE_LOCK ? "" : `<p class="role-remembered">Signing in as <b>Student</b>. This phone remembers. <button type="button" class="link-btn" data-role-back="1">Change role</button></p>`}
       ${stuSchoolPick()}
       ${bioButton()}
       ${ssoButtons()}
@@ -11757,26 +11758,9 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   }
   views.role = () => S.onboard ? onboardView() : S.authEmail ? emailView(`<div class="thread-head"><button class="back" data-email-cancel="1">${I.chev}Back</button></div>`) : `
     <div class="auth">${authHero("ScholarHelm JA", "Learn · Track · Achieve").replace("<!--bio-->", "")}</div>
-    ${bioaWelcome()}
     <div class="group"><div class="group-head"><span class="group-title">Who are you?</span></div>
     <div class="role-grid">${Object.entries(ROLES).filter(([, r]) => !r.primary).map(([k, r]) => `<button class="role-card${S.lastRole === k ? " last" : ""}" data-role="${k}"><span class="role-ico">${r.icon}</span><b>${esc(r.name)}</b><span>${esc(ROLE_SHORT[k] || r.blurb)}</span>${S.lastRole === k ? `<span class="pill b">Last used</span>` : ""}</button>`).join("")}</div>
     <p class="footnote">Pick once. This phone remembers your role and opens straight to your sign-in next time.</p></div>
-    <div class="or"><span>or sign in straight away</span></div>
-    <div class="auth">
-      <form id="any-form" class="card pad signin-box" autocomplete="off" novalidate>
-        <b>Sign In</b>
-        <label class="field"><span class="field-label">Your phone number</span><input class="big-input" name="phone" type="tel" inputmode="tel" placeholder="876-555-0000" autocomplete="tel"></label>
-        <div class="form-error" id="any-error" role="alert"></div>
-        <button class="btn filled big" type="submit">Text Me a Code</button>
-        <span class="sub">Parents, guardians and bus drivers: the number the school has for you. Students: <button type="button" class="link-btn" data-any-student="1" style="padding:0">sign in with your school ID</button>.</span>
-      </form>
-      <div class="or"><span>or</span></div>
-      ${ssoButtons().replace('<div class="or"><span>or</span></div>', "")}
-      <div class="form-error" id="auth-error" role="alert"></div>
-      ${mineBtn("any")}
-      <div class="hint">Apple, Google or Email takes you straight to your own version: the school has linked your account as a parent, student, teacher, driver or admin.</div>
-    </div>
-    <p class="footnote">Each version has its own sign-in, so a student can't open the parent, teacher or driver version.</p>
     <p class="brand-foot">A Smarter School Journey for Jamaica<br><span>Powered by Steven Scale Solutions &amp; SynFurnTech</span></p>`;
   // Demo only: pick which family or student you are.
   function whoPicker() {

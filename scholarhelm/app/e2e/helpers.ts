@@ -22,8 +22,26 @@ export function totp(secret = DEMO_TOTP_SECRET, at = Date.now()): string {
   return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }
 
+/** The first screen asks "Who are you?"; a remembered role skips it, and "Change role" brings it back. */
+export async function chooseRole(page: Page, label: string) {
+  const who = page.getByRole('heading', { name: 'Who are you?' });
+  const change = page.getByRole('button', { name: 'Change role' });
+  await expect(who.or(change).first()).toBeVisible();
+  if (!(await who.isVisible())) await change.click();
+  await page.getByRole('button', { name: new RegExp(`^${label}\\b`) }).click();
+}
+
+function roleFor(email: string): string {
+  if (/teacher|dean|guidance|counsellor/.test(email)) return 'Teacher';
+  if (/driver/.test(email)) return 'Bus driver';
+  if (/admin|principal|office/.test(email)) return 'School staff';
+  if (/ministry/.test(email)) return 'Ministry';
+  return 'Parent';
+}
+
 export async function signInWithEmail(page: Page, email: string) {
   await page.goto('/sign-in');
+  await chooseRole(page, roleFor(email));
   await page.getByRole('button', { name: 'Continue with Email' }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
@@ -32,8 +50,7 @@ export async function signInWithEmail(page: Page, email: string) {
 
 export async function signInAsStudent(page: Page, school: string, number: string) {
   await page.goto('/sign-in');
-  await page.getByRole('button', { name: 'Change role' }).click();
-  await page.getByRole('tab', { name: /student/i }).click();
+  await chooseRole(page, 'Student');
   await page.getByLabel('School code').fill(school);
   await page.getByLabel('Student number').fill(number);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);

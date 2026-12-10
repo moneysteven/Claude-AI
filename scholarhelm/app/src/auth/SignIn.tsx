@@ -1,12 +1,13 @@
-// Sign in, laid out as in the original demo: logo, "Sign In", the role this
-// phone remembers, Apple / Google / Email buttons, then the phone number.
+// Sign in, laid out as in the original demo. The first time, the screen only
+// asks "Who are you?" (owner, 10 December 2026); after a role is picked it
+// shows: logo, "Sign In", the role this phone remembers, Apple / Google / Email buttons, then the phone number.
 // Parents and staff sign in with their email; students with their school
 // code and student number. Accounts are created by the school only.
 // The remembered role only changes the wording on this screen: what a
 // person can see is decided by the server from their account, never by this.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import { Fingerprint, LogIn, Mail, ScanFace } from 'lucide-react';
+import { Building2, Bus, ChevronRight, Fingerprint, GraduationCap, Landmark, LogIn, Mail, ScanFace, School, Users } from 'lucide-react';
 import { Alert, Button, PasswordField, TextField } from '../design';
 import { supabase } from '../lib/supabase';
 import { isSharedDevice, setSharedDevice } from '../lib/sharedDevice';
@@ -20,24 +21,25 @@ type Mode = 'email' | 'student';
 
 /** The roles a person can say they are, for the wording on this screen only. */
 const ROLES = [
-  { key: 'parent', label: 'Parent', plural: 'Parents' },
-  { key: 'student', label: 'Student', plural: 'Students' },
-  { key: 'teacher', label: 'Teacher', plural: 'Teachers' },
-  { key: 'driver', label: 'Bus driver', plural: 'Bus Drivers' },
-  { key: 'admin', label: 'School staff', plural: 'School Staff' },
-  { key: 'ministry', label: 'Ministry', plural: 'the Ministry' },
+  { key: 'parent', label: 'Parent', plural: 'Parents', detail: 'Attendance, grades, the bus and messages', icon: Users, tint: 'bg-helm' },
+  { key: 'student', label: 'Student', plural: 'Students', detail: 'Your timetable, homework, grades and bus', icon: GraduationCap, tint: 'bg-[#5856d6]' },
+  { key: 'teacher', label: 'Teacher', plural: 'Teachers', detail: 'Register, marks and messages', icon: School, tint: 'bg-[#248a3d]' },
+  { key: 'driver', label: 'Bus driver', plural: 'Bus Drivers', detail: 'Start your route and check children on', icon: Bus, tint: 'bg-[#c93400]' },
+  { key: 'admin', label: 'School staff', plural: 'School Staff', detail: 'Principal and office: the whole school', icon: Building2, tint: 'bg-helm-dark' },
+  { key: 'ministry', label: 'Ministry', plural: 'the Ministry', detail: 'Attendance reports across schools', icon: Landmark, tint: 'bg-ink-600' },
 ] as const;
 type RoleKey = (typeof ROLES)[number]['key'];
 const ROLE_KEY = 'sh-signin-role';
 
-function rememberedRole(): RoleKey {
+/** The role this phone remembers, or null the first time (then the screen asks "Who are you?"). */
+function rememberedRole(): RoleKey | null {
   try {
     const r = localStorage.getItem(ROLE_KEY);
     if (r && ROLES.some((x) => x.key === r)) return r as RoleKey;
   } catch {
     /* private mode: no memory */
   }
-  return 'parent';
+  return null;
 }
 
 /** The Apple logo, drawn in code (no download). */
@@ -94,8 +96,7 @@ function signOutMessage(reason: string | null): string | null {
 }
 
 export function SignIn() {
-  const [role, setRole] = useState<RoleKey>(rememberedRole);
-  const [picking, setPicking] = useState(false);
+  const [role, setRole] = useState<RoleKey | null>(rememberedRole);
   const [emailOpen, setEmailOpen] = useState(false);
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
@@ -137,12 +138,27 @@ export function SignIn() {
     setError(null);
     setFieldError({});
     setUnavailable(null);
-    if (r !== 'student') setEmailOpen(true);
     try {
       if (!isSharedDevice()) localStorage.setItem(ROLE_KEY, r);
     } catch {
       /* ignore */
     }
+    window.scrollTo(0, 0);
+  }
+
+  /** "Change role": back to "Who are you?". */
+  function changeRole() {
+    setRole(null);
+    setError(null);
+    setFieldError({});
+    setUnavailable(null);
+    setEmailOpen(false);
+    try {
+      localStorage.removeItem(ROLE_KEY);
+    } catch {
+      /* ignore */
+    }
+    window.scrollTo(0, 0);
   }
 
   // Face ID / fingerprint: only offered when this phone can do it.
@@ -289,6 +305,43 @@ export function SignIn() {
     </form>
   );
 
+  if (!role) {
+    return (
+      <AuthLayout bare title="ScholarHelm JA" intro="Learn · Track · Achieve">
+        {notice && (
+          <div className="mb-4 text-left">
+            <Alert tone="info" title="Signed out">
+              {notice}
+            </Alert>
+          </div>
+        )}
+        <section aria-labelledby="who-are-you" className="text-left">
+          <h2 id="who-are-you" className="mb-2 px-1 text-title-sm font-bold">Who are you?</h2>
+          <ul className="sh-card overflow-hidden rounded-sheet border border-transparent bg-white shadow-card">
+            {ROLES.map((r) => (
+              <li key={r.key} className="border-b border-line/70 last:border-b-0">
+                <button type="button" onClick={() => chooseRole(r.key)}
+                  className="sh-control flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left">
+                  <span className={`grid size-10 shrink-0 place-items-center rounded-[12px] text-white ${r.tint}`} aria-hidden="true">
+                    <r.icon className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{r.label}</span>
+                    <span className="block text-caption text-ink-600">{r.detail}</span>
+                  </span>
+                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-ink-600" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 px-1 text-center text-caption text-ink-600">
+            Pick once. This phone remembers, and opens straight to your sign-in next time.
+          </p>
+        </section>
+      </AuthLayout>
+    );
+  }
+
   return (
     <AuthLayout bare title="Sign In" intro={`to ScholarHelm JA for ${roleInfo.plural}`}>
       {notice && (
@@ -301,22 +354,10 @@ export function SignIn() {
 
       <p className="text-center text-caption text-ink-600">
         Signing in as <strong className="text-ink">{roleInfo.label}</strong>. This phone remembers.{' '}
-        <button type="button" className="font-semibold text-helm" aria-expanded={picking} aria-controls="role-picker"
-          onClick={() => setPicking((p) => !p)}>
+        <button type="button" className="font-semibold text-helm" onClick={changeRole}>
           Change role
         </button>
       </p>
-      {picking && (
-        <div id="role-picker" role="tablist" aria-label="I am signing in as" className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {ROLES.map((r) => (
-            <button key={r.key} type="button" role="tab" aria-selected={role === r.key}
-              onClick={() => { chooseRole(r.key); setPicking(false); }}
-              className={`sh-control min-h-11 rounded-full px-3 text-caption font-semibold ${role === r.key ? 'bg-helm text-white' : 'bg-white text-ink shadow-card'}`}>
-              {r.label}
-            </button>
-          ))}
-        </div>
-      )}
 
       <div className="mt-5 space-y-3">
         {mode === 'student' ? (

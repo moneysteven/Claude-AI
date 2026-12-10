@@ -5,7 +5,7 @@
 // audit and the self-contained review file are built from these.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { test, type Page } from '@playwright/test';
-import { getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { chooseRole, getThrough, signInAsStudent, signInWithEmail } from './helpers';
 
 const OUT = process.env.CATALOGUE ?? '';
 test.skip(!OUT, 'Set CATALOGUE=<folder>');
@@ -45,8 +45,7 @@ test('sign-in screens', async ({ page }) => {
   mkdirSync(dir, { recursive: true });
   await page.goto('/sign-in');
   await save(page, dir, '/sign-in');
-  await page.getByRole('button', { name: 'Change role' }).click();
-  await page.getByRole('tab', { name: /student/i }).click();
+  await chooseRole(page, 'Student');
   await save(page, dir, '/sign-in-student');
   await page.goto('/forgot-password');
   await save(page, dir, '/forgot-password');

@@ -2,7 +2,7 @@
 // only open in school hours, so outside them the test checks the
 // "closed" message instead.
 import { expect, test, type Page } from '@playwright/test';
-import { getThrough, signInWithEmail } from './helpers';
+import { chooseRole, getThrough, signInWithEmail } from './helpers';
 
 async function messagingOpen(page: Page): Promise<boolean> {
   await page.goto('/messages');
@@ -56,8 +56,7 @@ test.describe.serial('messages', () => {
 
   test('a student has no Messages tab and cannot open it', async ({ page }) => {
     await page.goto('/sign-in');
-    await page.getByRole('button', { name: 'Change role' }).click();
-    await page.getByRole('tab', { name: /student/i }).click();
+    await chooseRole(page, 'Student');
     await page.getByLabel('School code').fill('DHS');
     await page.getByLabel('Student number').fill('DHS-0001');
     await page.getByLabel('Password', { exact: true }).fill('Demo-only-2027');

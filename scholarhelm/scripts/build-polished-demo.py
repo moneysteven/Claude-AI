@@ -795,6 +795,20 @@ rep("r6 admin ID", '''      const a = S.staff.find((x) => x.role === "admin" && 
       const a = S.staff.find((x) => x.role === "admin" && x.adminId === (v.sid || "").trim().toUpperCase());''')
 rep("r6 any phone", '''    const isParent = S.parents.some((p) => (p.phone === phone''', '''    const isParent = !!prParentByPhone(phone) || S.parents.some((p) => (p.phone === phone''')
 
+# ---- Round 7 (owner, 10 December 2026): the first screen is only "Who are you?".
+# Apple, Google, Email, phone and Face ID appear after a role is picked (each
+# role's own sign-in screen already has them).
+rep("r7 first screen: no Face ID list", '    ${bioaWelcome()}\n    <div class="group"><div class="group-head"><span class="group-title">Who are you?</span></div>',
+    '    <div class="group"><div class="group-head"><span class="group-title">Who are you?</span></div>')
+_a = html.find('    <div class="or"><span>or sign in straight away</span></div>')
+_end_mark = "    <p class=\"footnote\">Each version has its own sign-in, so a student can't open the parent, teacher or driver version.</p>\n"
+_b = html.find(_end_mark, _a)
+if _a < 0 or _b < 0 or html.count('or sign in straight away') != 1:
+    fail("[r7 first screen] sign-in block not found exactly once")
+html = html[:_a] + html[_b + len(_end_mark):]
+rep("r7 student: change role", '    return `<div class="auth">${authHero("Sign In", "to ScholarHelm JA for Students")}\n      ${stuSchoolPick()}',
+    '    return `<div class="auth">${authHero("Sign In", "to ScholarHelm JA for Students")}\n      ${ROLE_LOCK ? "" : `<p class="role-remembered">Signing in as <b>Student</b>. This phone remembers. <button type="button" class="link-btn" data-role-back="1">Change role</button></p>`}\n      ${stuSchoolPick()}')
+
 # ---- Parts: JS goes in just before start-up (inside the app's closure), CSS last in the stylesheet.
 PARTS = os.path.join(HERE, "demo-parts")
 R5_JS = ["motion.js", "glass.js", "timetable-week.js", "grades.js", "bus.js", "picker.js", "primary.js"]

@@ -1,7 +1,7 @@
 // With no signal: the app still opens from the phone, and screens show
 // the last saved copy, clearly marked. Signing out wipes the copies.
 import { expect, test } from '@playwright/test';
-import { getThrough, signInWithEmail } from './helpers';
+import { chooseRole, getThrough, signInWithEmail } from './helpers';
 
 test('a parent opens the app with no signal and sees the saved copy', async ({ page, context }) => {
   await signInWithEmail(page, 'demo.parent@example.com');
@@ -43,6 +43,7 @@ test('a parent opens the app with no signal and sees the saved copy', async ({ p
 
 test('"Shared computer, don\'t save": nothing is kept, and a new tab is signed out', async ({ page, context }) => {
   await page.goto('/sign-in');
+  await chooseRole(page, 'Teacher');
   await page.getByRole('button', { name: 'Continue with Email' }).click();
   await page.getByLabel('Email', { exact: true }).fill('demo.teacher@example.com');
   await page.getByLabel('Password', { exact: true }).fill('Demo-only-2027');

@@ -1,11 +1,12 @@
 // Each demo role signs in and sees its own Today screen, and cannot open
 // another role's pages. Uses only the fake demo accounts.
 import { expect, test } from '@playwright/test';
-import { enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+import { chooseRole, enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpers';
 
 test.describe('sign in and Today, per role', () => {
   test('wrong password gives a plain message', async ({ page }) => {
     await page.goto('/sign-in');
+    await chooseRole(page, 'Parent');
     await page.getByRole('button', { name: 'Continue with Email' }).click();
     await page.getByLabel('Email', { exact: true }).fill('demo.parent@example.com');
     await page.getByLabel('Password', { exact: true }).fill('not-the-password');
