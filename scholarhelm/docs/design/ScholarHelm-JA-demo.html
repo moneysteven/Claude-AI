@@ -13749,8 +13749,32 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (S.role === "parent" && signedIn("parent")) return myKids().filter((k) => k.busId);
     return [];
   };
-  const bzActive = () => S.tab === "bus" && (S.role === "parent" || S.role === "student") && bzMine().length > 0;
-  const bzBus = () => { const mine = bzMine(), ids = mine.map((k) => k.busId); return bus(ids.includes(S.driverBus) ? S.driverBus : ids[0]); };
+  // Owner (10 Dec): the map always opens on YOUR school's parish and YOUR school's bus.
+  // Never another school's bus (a Westmoreland family must not see a St. Andrew bus).
+  const bzSchoolId = () => {
+    if (S.role === "student") { const me = findStudent(S.me) || findStudent(S.stu.signedIn); return (me && me.schoolId) || S.stuSchool || null; }
+    if (S.role === "parent" && signedIn("parent")) { const ks = myKids(), k = ks.find((x) => x.id === S.curKid) || ks[0]; return k ? k.schoolId : null; }
+    return null;
+  };
+  // The buses to show: your own route(s); if you aren't on a route, your school's buses.
+  const bzList = () => {
+    const sid = bzSchoolId(), own = [...new Set(bzMine().map((k) => k.busId))].map(bus).filter((b) => b && (!sid || b.schoolId === sid || bzMine().some((k) => k.busId === b.id && k.schoolId === b.schoolId)));
+    return own.length ? own : sid ? buses.filter((b) => b.schoolId === sid) : [];
+  };
+  const bzOwn = (b) => bzMine().some((k) => k.busId === b.id);
+  const bzActive = () => S.tab === "bus" && (S.role === "parent" || S.role === "student") && signedIn(S.role) && !!bzSchoolId();
+  const bzBus = () => { const ids = bzList().map((b) => b.id); return ids.length ? bus(ids.includes(S.driverBus) ? S.driverBus : ids[0]) : null; };
+  // Where a school is: its own pin, else its town, else the middle of its parish.
+  function bzSchoolLL(sc) {
+    if (sc && isFinite(sc.lat) && isFinite(sc.lng) && sc.lat) return { lat: sc.lat, lng: sc.lng };
+    const t = sc && sc.town && (WTOWN[sc.town] || (MAP_TOWNS.find((x) => x[0] === sc.town) || []).slice(1, 3));
+    if (t && t.length) return { lat: t[0], lng: t[1] };
+    const g = sc && JM_GEO.parishes[PARISH_ISO[sc.parish]]; if (!g) return { lat: 18.11, lng: -77.3 };
+    const ring = Array.isArray(g[0][0]) ? g.reduce((a, r) => (r.length > a.length ? r : a), []) : g;
+    return { lat: ring.reduce((a, q) => a + q[1], 0) / ring.length, lng: ring.reduce((a, q) => a + q[0], 0) / ring.length };
+  }
+  // A stand-in "bus" with no route, so the map can open on a school that has no bus yet.
+  const bzNoBus = (sc) => { const ll = bzSchoolLL(sc); return { id: "none-" + sc.id, none: true, schoolId: sc.id, route: [[ll.lat, ll.lng - 0.0004], [ll.lat, ll.lng]], stops: [], water: [], parks: [] }; };
   const bzKey = () => `sc-bz-zone:${S.role}:${S.role === "student" ? S.me : S.auth.parent}:${BZ.busId}`;
   const bzLoad = () => { try { const z = JSON.parse(localStorage.getItem(bzKey()) || "null"); return z && isFinite(z.lat) && isFinite(z.lng) && isFinite(z.r) ? z : null; } catch (_) { return null; } };
   const bzSave = () => { try { if (BZ.zone) localStorage.setItem(bzKey(), JSON.stringify(BZ.zone)); else localStorage.removeItem(bzKey()); } catch (_) { /* demo only: the zone is optional */ } };
@@ -13772,16 +13796,24 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     return { loc, head, s, atSchool: s >= BZ.len - 1 };
   }
   function bzHtml(b) {
-    const mine = bzMine(), buses2 = [...new Set(mine.map((k) => k.busId))];
+    const mine = bzMine(), buses2 = bzList().map((x) => x.id), sc = schoolById(b.schoolId);
+    if (b.none) return `<div class="map" id="bz-map"></div>
+      <div class="bz-sheet" id="bz-sheet" data-state="half" role="region" aria-label="Bus details">
+        <div class="bz-grab"><span aria-hidden="true"></span></div>
+        <div class="bz-head"><span class="bz-ico" aria-hidden="true">${I.bus}</span><div class="bz-name"><b>${esc(sc.short || sc.name)}</b><span>${esc(parishName(sc.parish))}</span></div><span class="pill">No bus yet</span></div>
+        <div class="bz-eta"><b>No bus tracking yet</b><span>${esc(sc.name)} hasn't added its buses to ScholarHelm JA. When it does, you'll see the bus coming to your school here, live.</span></div>
+        <p class="footnote bz-note">Only ${esc(sc.short || sc.name)}'s own buses are shown here, never another school's.</p>
+      </div>`;
     return `<div class="map" id="bz-map"></div>
       <div class="bz-sheet" id="bz-sheet" data-state="${BZ.sheet}" role="region" aria-label="Bus details">
         <button type="button" class="bz-follow ${BZ.follow ? "on" : ""}" id="bz-follow" aria-pressed="${BZ.follow}">${I.locate}<span>Follow bus</span></button>
         <div class="bz-grab" id="bz-grab"><span aria-hidden="true"></span><button type="button" class="vh-btn" id="bz-toggle" aria-expanded="${BZ.sheet === "half"}">Show more</button></div>
-        <div class="bz-head"><span class="bz-ico" aria-hidden="true">${I.bus}</span><div class="bz-name"><b>${esc(b.number)}</b><span>${esc(b.name)}</span></div><span class="pill b" id="bz-state">On route</span></div>
-        ${buses2.length > 1 ? `<div class="bz-kids">${buses2.map((id) => `<button type="button" class="chip ${id === b.id ? "on" : ""}" data-bz-bus="${id}">${esc(bus(id).number)} · ${esc(mine.filter((k) => k.busId === id).map((k) => first(k.name)).join(", "))}</button>`).join("")}</div>` : ""}
+        <div class="bz-head"><span class="bz-ico" aria-hidden="true">${I.bus}</span><div class="bz-name"><b>${esc(b.number)}</b><span>${esc(b.name)} · ${esc(parishName(sc.parish))}</span></div><span class="pill b" id="bz-state">On route</span></div>
+        ${buses2.length > 1 ? `<div class="bz-kids">${buses2.map((id) => `<button type="button" class="chip ${id === b.id ? "on" : ""}" data-bz-bus="${id}">${esc(bus(id).number)} · ${esc(mine.filter((k) => k.busId === id).map((k) => first(k.name)).join(", ") || bus(id).short || bus(id).name)}</button>`).join("")}</div>` : ""}
         <div class="bz-eta" id="bz-eta" aria-live="polite"></div>
         <div class="bz-upd" id="bz-upd">Updated just now</div>
         <section class="bz-zone"><h3>My zone</h3><div id="bz-zone-body"></div></section>
+        ${bzOwn(b) ? "" : `<p class="footnote bz-note">${esc(sc.short || sc.name)}'s bus. You aren't on a route list yet; ask the school office to add you.</p>`}
         <p class="footnote bz-note">Demo: the bus is simulated and moves faster than a real one. Your zone is kept on this device only.</p>
       </div>`;
   }
@@ -13798,10 +13830,11 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   function bzTick() {
     BZ.raf = 0;
     if (!BZ.map || !bzActive() || !BZ.el || BZ.el.hidden) return;
+    if (BZ.none) return;
     const now = performance.now(), st = bzAt(now), b = bus(BZ.busId);
     BZ.map.setBus(st.loc);
     const mk = BZ.el.querySelector(".busmk"); if (mk) mk.style.setProperty("--head", st.head.toFixed(1) + "deg");
-    if (BZ.follow && !BZ.placing) BZ.map.nudgeTo(st.loc, 0.08, BZ.sheetOff || 0);
+    if (BZ.follow && !BZ.placing && now > (BZ.hold || 0)) BZ.map.nudgeTo(st.loc, 0.08, BZ.sheetOff || 0);
     // A new "GPS" reading every 4 seconds.
     if (now - BZ.ping > 4000) BZ.ping = now;
     if (!BZ.lastTxt || now - BZ.lastTxt > 500) {
@@ -13835,14 +13868,23 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     try { if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body, tag: "bz-" + b.id }); } catch (_) { /* notifications are optional */ }
   }
   function bzMount() {
-    const b = bzBus();
+    const b = bzBus() || bzNoBus(schoolById(bzSchoolId()));
     if (!BZ.el) { BZ.el = document.createElement("div"); BZ.el.className = "bz"; BZ.el.id = "bz"; BZ.el.hidden = true; document.body.insertBefore(BZ.el, $("#tabbar")); }
     if (BZ.map && BZ.busId === b.id && BZ.el.querySelector("#bz-map")) return;
+    BZ.none = !!b.none;
     if (BZ.map) { BZ.map.destroy(); BZ.map = null; }
     if (BZ.busId !== b.id) { BZ.s0 = null; BZ.inZone = null; }
-    BZ.busId = b.id; BZ.zone = bzLoad(); BZ.placing = false;
+    BZ.busId = b.id; BZ.zone = b.none ? null : bzLoad(); BZ.placing = false;
     bzRoute(b);
     BZ.el.innerHTML = bzHtml(b);
+    if (b.none) {
+      const host0 = $("#bz-map", BZ.el); host0.classList.add("full", "bz-map", "bz-nozone");
+      const ll = bzSchoolLL(schoolById(b.schoolId));
+      BZ.map = makeMap(host0, b, null, { ...ll, r: 1 }, () => {}, null);
+      BZ.map.setBus(null); BZ.sheetOff = 0;
+      requestAnimationFrame(() => BZ.map && BZ.map.flyToLL(ll, 9000, 1400, 0));
+      return;
+    }
     const host = $("#bz-map", BZ.el); host.classList.add("full", "bz-map");
     const z = BZ.zone || { lat: BZ.pts[BZ.pts.length - 1].lat, lng: BZ.pts[BZ.pts.length - 1].lng, r: 1 };
     BZ.map = makeMap(host, b, null, { ...z, r: BZ.zone ? z.r : 1 }, (zn, done) => {
@@ -13866,12 +13908,17 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     host.addEventListener("pointerdown", (e) => { if (!e.target.closest(".mc, .zone-move, .zone-size")) bzFollow(false); });
     host.addEventListener("wheel", () => bzFollow(false), { passive: true });
     bzZoneUi(); bzSheetDrag();
-    requestAnimationFrame(() => { if (!BZ.map) return; const st = bzAt(performance.now()); BZ.map.setBus(st.loc); BZ.map.flyToLL(st.loc, 4200, 1200, BZ.sheetOff || 0); });
+    BZ.hold = performance.now() + 2800;
+    requestAnimationFrame(() => {
+      if (!BZ.map) return; const st = bzAt(performance.now()); BZ.map.setBus(st.loc);
+      BZ.map.setView("route", reduced ? 0 : 1200); // first the whole route, in your parish
+      setTimeout(() => { if (BZ.map && BZ.follow && !BZ.placing) BZ.map.flyToLL(bzAt(performance.now()).loc, 4200, 1100, BZ.sheetOff || 0); }, reduced ? 0 : 2200);
+    });
   }
   function bzFollow(on) {
     BZ.follow = on; const f = $("#bz-follow"); if (!f) return;
     f.classList.toggle("on", on); f.setAttribute("aria-pressed", String(on));
-    if (on && BZ.map) { const st = bzAt(performance.now()); BZ.map.flyToLL(st.loc, Math.min(BZ.map.camW(), 6000), 700, BZ.sheetOff || 0); }
+    if (on && BZ.map && !BZ.none) { const st = bzAt(performance.now()); BZ.map.flyToLL(st.loc, Math.min(BZ.map.camW(), 6000), 700, BZ.sheetOff || 0); }
   }
   // The bottom sheet: a small peek or half the screen; drag it, or tap the handle.
   function bzSheet(state) {
@@ -13909,7 +13956,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     else if (BZ.el) { BZ.el.hidden = true; cancelAnimationFrame(BZ.raf); BZ.raf = 0; if (!(S.role === "parent" || S.role === "student") || !signedIn(S.role)) { if (BZ.map) BZ.map.destroy(); BZ.map = null; BZ.el.innerHTML = ""; BZ.busId = null; } }
   }
   const bzBusView0 = views.bus;
-  views.bus = () => bzMine().length && (S.role === "parent" || S.role === "student")
+  views.bus = () => (S.role === "parent" || S.role === "student") && signedIn(S.role) && bzSchoolId()
     ? `<div class="bz-spacer" aria-hidden="true"></div><h1 class="vh">Bus</h1>`
     : bzBusView0();
   const bzRender0 = render;
@@ -13919,7 +13966,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     e.preventDefault(); e.stopPropagation();
     if (t.id === "bz-follow") return bzFollow(!BZ.follow);
     if (t.id === "bz-toggle") return bzSheet(BZ.sheet === "half" ? "peek" : "half");
-    if (t.dataset.bzBus) { const k = bzMine().find((x) => x.busId === t.dataset.bzBus); if (k && S.role === "parent") focusKid(k); S.driverBus = t.dataset.bzBus; BZ.map && BZ.map.destroy(); BZ.map = null; return bzSync(); }
+    if (t.dataset.bzBus) { if (!bzList().some((x) => x.id === t.dataset.bzBus)) return; const k = bzMine().find((x) => x.busId === t.dataset.bzBus); if (k && S.role === "parent") focusKid(k); S.driverBus = t.dataset.bzBus; BZ.map && BZ.map.destroy(); BZ.map = null; return bzSync(); }
     const a = t.dataset.bz, host = $("#bz-map");
     if (a === "set" || a === "move") { BZ.placing = true; bzFollow(false); BZ.map.setPlacing(true); bzZoneUi(); bzSheet("peek"); if (!BZ.zone) BZ.map.flyToLL(bzAt(performance.now()).loc, 5000, 700, 60); }
     if (a === "cancel") { BZ.placing = false; BZ.map.setPlacing(false); bzZoneUi(); }
@@ -14838,6 +14885,37 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     const c = id.slice(5); fsState.q[c] = e.target.value;
     const r = document.getElementById(`fs-rows-${c}`); if (r) r.innerHTML = fsRows(c);
   }, true);
+
+  // Owner (10 Dec): once you've picked your parish or school, the Demo accounts sheet puts
+  // the accounts from that school (or parish) first, so you don't sign in to a family
+  // at a school on the other side of the island by mistake.
+  const fsDemoAccounts0 = demoAccounts;
+  demoAccounts = function () {
+    fsDemoAccounts0();
+    const sid = S.stuSchool || null, parish = (sid && schoolById(sid) ? schoolById(sid).parish : null) || S.stuParish || LOC.parish || null;
+    const schoolOf = { parent: "dhs", student: "dhs", parent2: "WML-5", student2: "WML-5" };
+    const list = document.querySelector(".demo-acc-sheet .demo-acc-list"); if (!list || !parish) return;
+    const rowOf = (k) => { const b = list.querySelector(`[data-demo-acc="${k}"]`); return b && b.closest(".demo-acc-row"); };
+    const match = Object.keys(schoolOf).filter((k) => sid ? schoolOf[k] === sid : schoolById(schoolOf[k]).parish === parish);
+    if (!match.length) return;
+    const first0 = list.firstElementChild;
+    match.forEach((k) => {
+      const r = rowOf(k); if (!r) return;
+      list.insertBefore(r, first0);
+      const t = r.querySelector(".title"); if (t && !t.querySelector(".fs-mine")) t.insertAdjacentHTML("beforeend", ` <span class="pill b fs-mine">${sid ? "Your school" : "Your parish"}</span>`);
+    });
+  };
+
+  // The top corner names YOUR school (a Manning's High student saw "Demo High School").
+  const fsRender0 = render;
+  render = function () {
+    fsRender0();
+    const ns = $(".nav-school"); if (!ns || !signedIn(S.role)) return;
+    let sid = null;
+    if (S.role === "student") { const me = findStudent(S.me) || findStudent(S.stu.signedIn); sid = me && me.schoolId; }
+    else if (S.role === "parent") { const ks = myKids(), k = ks.find((x) => x.id === S.curKid) || ks[0]; sid = k && k.schoolId; }
+    const sc = sid && schoolById(sid); if (sc && ns.textContent !== sc.name) ns.textContent = sc.name;
+  };
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();

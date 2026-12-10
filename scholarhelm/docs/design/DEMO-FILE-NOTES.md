@@ -379,3 +379,15 @@ You can also type these details on the normal Parent, Teacher and School Admin s
 - The secondary parent's "add a child" flow can still pick Demo Primary School as a school, but it finds no children there. Primary families are linked by the school.
 - No bus tracking for the primary school (none was asked for).
 - "Grade" letters (A to D) and their cut-offs are fixed in the demo. Only class names can be changed. [Owner to fill in: each primary school's own grading words, if wanted]
+
+## 10 December 2026: school picker and bus map
+
+- **Parish to school in one screen:** after you pick your parish, the same screen turns into the school list, with **Primary** and **High school** sections. This works on the student sign-in card, student sign-up, and a parent adding a child. Pre-schools, institutes and colleges are left out of the high school list. A student who taps a primary school is told primary students don't sign in, with a button to the parent sign-in.
+- **Bus map is always your own school's bus:**
+  - It shows your own route. If you aren't on a route, it shows your school's buses. It never shows another school's bus.
+  - The map flies from the whole island to your route in your parish, then follows the bus.
+  - The sheet names the parish, for example "Bus 9, Negril – Manning's · Westmoreland".
+  - If your school has no buses yet, the map opens on your school and says so.
+- **Top corner:** students and parents now see their own school's name there, not "Demo High School".
+- **Demo accounts:** once you've picked a school or parish, that school's demo accounts are listed first, marked "Your school" or "Your parish".
+- **Checks:** Westmoreland parent and student, St. Andrew parent and student, and a new student at a Westmoreland school with no bus (no Bus tab). Every role was opened, with no page errors.

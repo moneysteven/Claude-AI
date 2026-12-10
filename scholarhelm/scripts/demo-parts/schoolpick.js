@@ -133,3 +133,34 @@
     const c = id.slice(5); fsState.q[c] = e.target.value;
     const r = document.getElementById(`fs-rows-${c}`); if (r) r.innerHTML = fsRows(c);
   }, true);
+
+  // Owner (10 Dec): once you've picked your parish or school, the Demo accounts sheet puts
+  // the accounts from that school (or parish) first, so you don't sign in to a family
+  // at a school on the other side of the island by mistake.
+  const fsDemoAccounts0 = demoAccounts;
+  demoAccounts = function () {
+    fsDemoAccounts0();
+    const sid = S.stuSchool || null, parish = (sid && schoolById(sid) ? schoolById(sid).parish : null) || S.stuParish || LOC.parish || null;
+    const schoolOf = { parent: "dhs", student: "dhs", parent2: "WML-5", student2: "WML-5" };
+    const list = document.querySelector(".demo-acc-sheet .demo-acc-list"); if (!list || !parish) return;
+    const rowOf = (k) => { const b = list.querySelector(`[data-demo-acc="${k}"]`); return b && b.closest(".demo-acc-row"); };
+    const match = Object.keys(schoolOf).filter((k) => sid ? schoolOf[k] === sid : schoolById(schoolOf[k]).parish === parish);
+    if (!match.length) return;
+    const first0 = list.firstElementChild;
+    match.forEach((k) => {
+      const r = rowOf(k); if (!r) return;
+      list.insertBefore(r, first0);
+      const t = r.querySelector(".title"); if (t && !t.querySelector(".fs-mine")) t.insertAdjacentHTML("beforeend", ` <span class="pill b fs-mine">${sid ? "Your school" : "Your parish"}</span>`);
+    });
+  };
+
+  // The top corner names YOUR school (a Manning's High student saw "Demo High School").
+  const fsRender0 = render;
+  render = function () {
+    fsRender0();
+    const ns = $(".nav-school"); if (!ns || !signedIn(S.role)) return;
+    let sid = null;
+    if (S.role === "student") { const me = findStudent(S.me) || findStudent(S.stu.signedIn); sid = me && me.schoolId; }
+    else if (S.role === "parent") { const ks = myKids(), k = ks.find((x) => x.id === S.curKid) || ks[0]; sid = k && k.schoolId; }
+    const sc = sid && schoolById(sid); if (sc && ns.textContent !== sc.name) ns.textContent = sc.name;
+  };
