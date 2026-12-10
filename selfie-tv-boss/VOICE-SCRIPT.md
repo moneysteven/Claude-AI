@@ -7,8 +7,8 @@ the computer voice, so you can record them one at a time. ✅ = recording
 found, ⬜ = not recorded yet.
 
 The recordings in `public/audio/` are in **Selfie TV Boss's own voice**,
-except `07-thanks.mp3` and `40-hosting-question-event.mp3`, which are
-still the earlier Ainsley recordings until he records them. To swap any line,
+except `07-thanks.mp3`, which is still the earlier Ainsley recording until
+he records it. To swap any line,
 record it and overwrite that file.
 
 Want different wording or different questions? Edit `call-script.json`,
@@ -74,10 +74,9 @@ playing), and run `npm run voice-script` to refresh this list.
 
 | | # | Dashboard label | Answer time | File name | Say this |
 |---|---|---|---|---|---|
-| ✅ | 1 | Event & what it's about | 60s | `40-hosting-question-event.mp3` | What's the name of your event, and what's it about? |
-| ✅ | 2 | Date | 20s | `41-hosting-question-date.mp3` | What's the date? |
-| ✅ | 3 | Venue | 30s | `32-question-venue.mp3` | Where is the event? |
-| ✅ | 4 | Other details | 60s | `33-question-details.mp3` | Anything else we should know? |
+| ✅ | 1 | Event & date | 60s | `31-question-event-date.mp3` | What's the event, and what's the date? |
+| ✅ | 2 | Venue | 30s | `32-question-venue.mp3` | Where is the event? |
+| ✅ | 3 | Other details | 60s | `33-question-details.mp3` | Anything else we should know? |
 
 > The computer voice spells "D J" and "T V" with spaces so it pronounces
 > them as letters. When you record yourself, just say them normally.
