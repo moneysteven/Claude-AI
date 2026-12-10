@@ -224,6 +224,9 @@
   // to use the microphone, so point people to the standalone page instead.
   var EMBEDDED = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
   if (EMBEDDED) $('talk-elsewhere').hidden = false;
+  // On a phone browser (not yet installed), show how to add it to the home screen.
+  var INSTALLED = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (!EMBEDDED && !INSTALLED && /iPhone|iPad|Android/i.test(navigator.userAgent)) $('install-tip').hidden = false;
   var micStream, micMode, currentAnswer = null, muted = false, micProblem = '';
   function setMuted(m) {
     muted = m;
@@ -272,11 +275,14 @@
     'network': 'Turning speech into text needs an internet connection.',
   };
 
-  function startAnswer(mode) {
+  // onDone fires when the caller has finished talking (a short pause after their words),
+  // so answering is hands-free: no # needed, just like a real call.
+  function startAnswer(mode, onDone) {
     var finalText = '', interim = '', stopped = false, running = false;
     var recog = null, mr = null, chunks = [], onFinished = null;
+    var lastHeard = 0, pauseTimer = 0, PAUSE_MS = 2200;
     liveText.value = '';
-    var listening = 'Listening… speak your answer, then press <b>#</b>.';
+    var listening = '🎙 Listening… just say your answer. It moves on by itself when you stop talking (or press <b>#</b>).';
     var mutedMsg = 'Your microphone is muted. Tap the microphone button to talk, or press <b>#</b> to skip.';
     var show = function () {
       micStatus.innerHTML = micProblem ? micProblem
@@ -303,7 +309,12 @@
           else interim += t;
         }
         liveText.value = (finalText + interim).trim();
+        lastHeard = Date.now();
       };
+      pauseTimer = setInterval(function () {
+        if (stopped || muted || !lastHeard || !liveText.value.trim()) return;
+        if (Date.now() - lastHeard > PAUSE_MS) { clearInterval(pauseTimer); if (onDone) onDone(); }
+      }, 250);
       recog.onerror = function (ev) {
         if (MIC_ERRORS[ev.error]) { micProblem = MIC_ERRORS[ev.error]; show(); }
       };
@@ -329,6 +340,7 @@
       mode: mode,
       setMuted: function () {
         if (stopped) return;
+        if (!muted && lastHeard) lastHeard = Date.now(); // a fresh pause after unmuting
         show();
         if (recog) { if (muted) { try { recog.stop(); } catch (e) { /* ignore */ } } else listen(); }
         try {
@@ -339,6 +351,7 @@
       stop: function () {
         if (stopped) return Promise.resolve({ text: '', url: '' });
         stopped = true;
+        clearInterval(pauseTimer);
         return new Promise(function (resolve) {
           var settled = false;
           var finish = function () {
@@ -374,7 +387,7 @@
       answerWrap.hidden = false;
       setKeys('#');
       setCaption(qs[i].label + ' · up to ' + (qs[i].maxSeconds || 30) + 's', qs[i].text, true);
-      currentAnswer = startAnswer(mode);
+      currentAnswer = startAnswer(mode, function () { if (waitKey) waitKey(); });
       // Keyboard dictation and typing take as long as they take, so only a live mic is timed.
       var limit = mode === 'none' ? 0 : setTimeout(function () { if (waitKey) waitKey(); }, (qs[i].maxSeconds || 30) * 1000);
       await new Promise(function (resolve) { waitKey = resolve; });

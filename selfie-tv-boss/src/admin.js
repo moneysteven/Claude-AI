@@ -259,7 +259,14 @@ ${eventsCard(req.query.edit)}
 
 // Try the phone call in the browser, answering questions out loud.
 router.get('/simulator', (req, res) => {
-  res.set('Permissions-Policy', 'microphone=(self)').send(simulator.render());
+  res.set('Permissions-Policy', 'microphone=(self)')
+    .send(simulator.render({ app: { manifest: '/admin/call-app.webmanifest', icon: '/icons/call-app-180.png' } }));
+});
+
+// Home-screen app for the simulator (Add to Home Screen on the owner's phone).
+router.get('/call-app.webmanifest', (req, res) => {
+  res.type('application/manifest+json')
+    .send(JSON.stringify(simulator.appManifest({ startUrl: '/admin/simulator', scope: '/admin/', iconBase: '/icons/' })));
 });
 
 router.post('/campaign/start', (req, res) => {

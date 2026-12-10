@@ -1,0 +1,24 @@
+{
+  "name": "Selfie TV Boss Calls",
+  "short_name": "Boss Calls",
+  "description": "Try the Selfie TV Boss phone call and answer out loud.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#140b2a",
+  "theme_color": "#140b2a",
+  "icons": [
+    {
+      "src": "./call-app-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./call-app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

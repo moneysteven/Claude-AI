@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#140b2a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Boss Calls"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="call-app.webmanifest"><link rel="apple-touch-icon" href="call-app-180.png"></head><body>
 <title>Selfie TV Boss Call Simulator</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -125,6 +125,7 @@ header h1 b { color: var(--gold); font-weight: 400; }
         </div>
         <div class="keypad" id="keypad"></div>
         <button class="linkish" id="silent" type="button" hidden>Customer doesn't press anything</button>
+        <p class="talk-elsewhere" id="install-tip" hidden>📲 <b>Put this on your phone:</b> on iPhone tap <b>Share → Add to Home Screen</b>; on Android tap <b>⋮ → Add to Home screen</b>. Then open <b>Boss Calls</b> from your home screen and just talk to answer.</p>
         <p class="talk-elsewhere" id="talk-elsewhere" hidden>This preview can't use your microphone directly. To answer, tap the answer box and use the <b>🎤 on your phone's keyboard</b>. For hands-free answers, open <a href="https://moneysteven.github.io/Claude-AI/" target="_blank" rel="noopener">moneysteven.github.io/Claude-AI</a> in your phone's browser.</p>
         <div class="calls" id="start-buttons">
           <button class="btn go" id="start-out" type="button">📞 Start call</button>
@@ -388,6 +389,9 @@ header h1 b { color: var(--gold); font-weight: 400; }
   // to use the microphone, so point people to the standalone page instead.
   var EMBEDDED = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
   if (EMBEDDED) $('talk-elsewhere').hidden = false;
+  // On a phone browser (not yet installed), show how to add it to the home screen.
+  var INSTALLED = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (!EMBEDDED && !INSTALLED && /iPhone|iPad|Android/i.test(navigator.userAgent)) $('install-tip').hidden = false;
   var micStream, micMode, currentAnswer = null, muted = false, micProblem = '';
   function setMuted(m) {
     muted = m;
@@ -436,11 +440,14 @@ header h1 b { color: var(--gold); font-weight: 400; }
     'network': 'Turning speech into text needs an internet connection.',
   };
 
-  function startAnswer(mode) {
+  // onDone fires when the caller has finished talking (a short pause after their words),
+  // so answering is hands-free: no # needed, just like a real call.
+  function startAnswer(mode, onDone) {
     var finalText = '', interim = '', stopped = false, running = false;
     var recog = null, mr = null, chunks = [], onFinished = null;
+    var lastHeard = 0, pauseTimer = 0, PAUSE_MS = 2200;
     liveText.value = '';
-    var listening = 'Listening… speak your answer, then press <b>#</b>.';
+    var listening = '🎙 Listening… just say your answer. It moves on by itself when you stop talking (or press <b>#</b>).';
     var mutedMsg = 'Your microphone is muted. Tap the microphone button to talk, or press <b>#</b> to skip.';
     var show = function () {
       micStatus.innerHTML = micProblem ? micProblem
@@ -467,7 +474,12 @@ header h1 b { color: var(--gold); font-weight: 400; }
           else interim += t;
         }
         liveText.value = (finalText + interim).trim();
+        lastHeard = Date.now();
       };
+      pauseTimer = setInterval(function () {
+        if (stopped || muted || !lastHeard || !liveText.value.trim()) return;
+        if (Date.now() - lastHeard > PAUSE_MS) { clearInterval(pauseTimer); if (onDone) onDone(); }
+      }, 250);
       recog.onerror = function (ev) {
         if (MIC_ERRORS[ev.error]) { micProblem = MIC_ERRORS[ev.error]; show(); }
       };
@@ -493,6 +505,7 @@ header h1 b { color: var(--gold); font-weight: 400; }
       mode: mode,
       setMuted: function () {
         if (stopped) return;
+        if (!muted && lastHeard) lastHeard = Date.now(); // a fresh pause after unmuting
         show();
         if (recog) { if (muted) { try { recog.stop(); } catch (e) { /* ignore */ } } else listen(); }
         try {
@@ -503,6 +516,7 @@ header h1 b { color: var(--gold); font-weight: 400; }
       stop: function () {
         if (stopped) return Promise.resolve({ text: '', url: '' });
         stopped = true;
+        clearInterval(pauseTimer);
         return new Promise(function (resolve) {
           var settled = false;
           var finish = function () {
@@ -538,7 +552,7 @@ header h1 b { color: var(--gold); font-weight: 400; }
       answerWrap.hidden = false;
       setKeys('#');
       setCaption(qs[i].label + ' · up to ' + (qs[i].maxSeconds || 30) + 's', qs[i].text, true);
-      currentAnswer = startAnswer(mode);
+      currentAnswer = startAnswer(mode, function () { if (waitKey) waitKey(); });
       // Keyboard dictation and typing take as long as they take, so only a live mic is timed.
       var limit = mode === 'none' ? 0 : setTimeout(function () { if (waitKey) waitKey(); }, (qs[i].maxSeconds || 30) * 1000);
       await new Promise(function (resolve) { waitKey = resolve; });
