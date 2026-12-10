@@ -180,17 +180,28 @@ select s.school_id,
 -- ---------------------------------------------------------------
 -- Bus: route A1 (driver_a; riders student_a1 and pupil_a1),
 --      route A2 (driver_a2; rider pupil_a2)
+-- Both routes are "ready to drive" (v10 R1-R8): school A has an
+-- invented pin at Half Way Tree, each route ends at the school gate, and
+-- route A1 (Portmore, St. Catherine, to a St. Andrew school) is an
+-- approved cross-parish route.
 -- ---------------------------------------------------------------
+insert into public.school_locations (school_id, lat, lng, label, is_demo_pin) values
+  (tests.uid('school_a'), 18.012700, -76.796900, 'Test pin - Half Way Tree', true),
+  (tests.uid('school_b'), 18.430000, -77.200000, 'Test pin - St. Ann', true);
 insert into public.buses (id, school_id, name, plate_number, capacity) values
-  (tests.uid('bus_a1'), tests.uid('school_a'), 'Bus 1', 'PE 1234', 30),
-  (tests.uid('bus_a2'), tests.uid('school_a'), 'Bus 2', 'PE 5678', 30);
+  (tests.uid('bus_a1'), tests.uid('school_a'), 'Bus 1', 'TEST A1', 30),
+  (tests.uid('bus_a2'), tests.uid('school_a'), 'Bus 2', 'TEST A2', 30);
 insert into public.bus_routes (id, school_id, bus_id, name, direction) values
   (tests.uid('route_a1'), tests.uid('school_a'), tests.uid('bus_a1'), 'Portmore morning', 'to_school'),
   (tests.uid('route_a2'), tests.uid('school_a'), tests.uid('bus_a2'), 'Constant Spring morning', 'to_school');
 insert into public.route_stops (id, school_id, route_id, seq, name, lat, lng) values
   (tests.uid('stop_a1_1'), tests.uid('school_a'), tests.uid('route_a1'), 1, 'Demo Stop One', 17.960000, -76.880000),
   (tests.uid('stop_a1_2'), tests.uid('school_a'), tests.uid('route_a1'), 2, 'Demo Stop Two', 17.990000, -76.800000),
-  (tests.uid('stop_a2_1'), tests.uid('school_a'), tests.uid('route_a2'), 1, 'Demo Stop Three', 18.050000, -76.790000);
+  (tests.uid('stop_a2_1'), tests.uid('school_a'), tests.uid('route_a2'), 1, 'Demo Stop Three', 18.050000, -76.790000),
+  (tests.uid('stop_a1_gate'), tests.uid('school_a'), tests.uid('route_a1'), 3, 'School gate', 18.012700, -76.796900),
+  (tests.uid('stop_a2_gate'), tests.uid('school_a'), tests.uid('route_a2'), 2, 'School gate', 18.012700, -76.796900);
+update public.bus_routes set cross_parish = true, cross_parish_approved_by = tests.uid('admin_a'), cross_parish_approved_at = now()
+ where id = tests.uid('route_a1');
 insert into public.route_drivers (school_id, route_id, driver_membership_id, starts_on) values
   (tests.uid('school_a'), tests.uid('route_a1'), tests.uid('m:driver_a'), '2026-09-01'),
   (tests.uid('school_a'), tests.uid('route_a2'), tests.uid('m:driver_a2'), '2026-09-01');

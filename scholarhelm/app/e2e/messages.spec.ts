@@ -13,7 +13,7 @@ async function messagingOpen(page: Page): Promise<boolean> {
 
 test.describe.serial('messages', () => {
   test('parent starts a conversation with the form teacher', async ({ page }) => {
-    await signInWithEmail(page, 'demo.parent@example.com');
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     const open = await messagingOpen(page);
     await page.getByRole('link', { name: 'New message' }).click();
@@ -32,7 +32,7 @@ test.describe.serial('messages', () => {
   });
 
   test('teacher sees it, replies; the parent can report a message', async ({ page, browser }) => {
-    await signInWithEmail(page, 'demo.teacher@example.com');
+    await signInWithEmail(page, 'demo.teacher@demohigh.example');
     await getThrough(page);
     test.skip(!(await messagingOpen(page)), 'Outside messaging hours');
     await page.getByRole('link', { name: /Fractions homework \(DEMO\)/ }).click();
@@ -42,7 +42,7 @@ test.describe.serial('messages', () => {
 
     const ctx = await browser.newContext();
     const p2 = await ctx.newPage();
-    await signInWithEmail(p2, 'demo.parent@example.com');
+    await signInWithEmail(p2, 'demo.parent@demohigh.example');
     await getThrough(p2);
     await p2.goto('/messages');
     await p2.getByRole('link', { name: /Fractions homework \(DEMO\)/ }).click();

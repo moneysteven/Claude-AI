@@ -32,32 +32,32 @@ test('student screens', async ({ page }) => {
 });
 
 test('parent screens', async ({ page }) => {
-  await signInWithEmail(page, 'demo.parent@example.com');
+  await signInWithEmail(page, 'demo.parent@demohigh.example');
   await getThrough(page);
   for (const p of ['/today', '/attendance', '/bus', '/messages', '/fees', '/welfare', '/privacy', '/notifications']) await check(page, p);
 });
 
 test('teacher screens', async ({ page }) => {
-  await signInWithEmail(page, 'demo.teacher@example.com');
+  await signInWithEmail(page, 'demo.teacher@demohigh.example');
   await getThrough(page);
   for (const p of ['/today', '/register', '/classes', '/messages', '/welfare', '/settings']) await check(page, p);
 });
 
 test('admin screens', async ({ page }) => {
-  await signInWithEmail(page, 'demo.admin@example.com');
+  await signInWithEmail(page, 'demo.admin@demohigh.example');
   await enterCode(page);
   await getThrough(page);
   for (const p of ['/today', '/attendance', '/people', '/alerts', '/alerts/broadcast', '/fees', '/school-settings']) await check(page, p);
 });
 
 test('driver screens', async ({ page }) => {
-  await signInWithEmail(page, 'demo.driver@example.com');
+  await signInWithEmail(page, 'demo.driver@demohigh.example');
   await getThrough(page);
   for (const p of ['/today', '/roster']) await check(page, p);
 });
 
 test('Ministry screens', async ({ page }) => {
-  await signInWithEmail(page, 'demo.ministry@example.com');
+  await signInWithEmail(page, 'demo.ministry@ministry-demo.example');
   await enterCode(page);
   await getThrough(page);
   for (const p of ['/today', '/ministry/attendance', '/ministry/schools']) await check(page, p);

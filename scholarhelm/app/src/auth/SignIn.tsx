@@ -74,12 +74,12 @@ const APPLE_ON = import.meta.env.VITE_APPLE_SIGN_IN === 'on';
 const ssoBtn = 'sh-control relative inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-control px-4 text-body font-semibold select-none';
 
 const DEMO_LOGINS: { role: string; mode: Mode; email?: string; code?: string; number?: string }[] = [
-  { role: 'Parent', mode: 'email', email: 'demo.parent@example.com' },
-  { role: 'Teacher', mode: 'email', email: 'demo.teacher@example.com' },
+  { role: 'Parent', mode: 'email', email: 'demo.parent@demohigh.example' },
+  { role: 'Teacher', mode: 'email', email: 'demo.teacher@demohigh.example' },
   { role: 'Student', mode: 'student', code: 'DHS', number: 'DHS-0001' },
-  { role: 'Driver', mode: 'email', email: 'demo.driver@example.com' },
-  { role: 'Admin', mode: 'email', email: 'demo.admin@example.com' },
-  { role: 'Ministry', mode: 'email', email: 'demo.ministry@example.com' },
+  { role: 'Driver', mode: 'email', email: 'demo.driver@demohigh.example' },
+  { role: 'Admin', mode: 'email', email: 'demo.admin@demohigh.example' },
+  { role: 'Ministry', mode: 'email', email: 'demo.ministry@ministry-demo.example' },
 ];
 
 function signOutMessage(reason: string | null): string | null {

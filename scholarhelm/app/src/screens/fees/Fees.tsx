@@ -133,11 +133,12 @@ function RecordPayment({ studentId, onDone }: { studentId: string; onDone: () =>
     setError(null);
     setSaved(null);
     const { error: err } = await supabase.rpc('record_payment', {
-      p_student_id: studentId, p_amount_jmd: Number(amount), p_method: method, p_receipt_number: receipt, p_received_on: day,
+      p_student_id: studentId, p_amount_jmd: Number(amount), p_method: method, p_receipt_number: receipt.trim() || null, p_received_on: day,
     });
     setBusy(false);
     if (err) return setError(friendlyError(err));
-    setSaved(`${formatMoney(Number(amount))} recorded, receipt ${receipt.toUpperCase()}. The parents have been told.`);
+    const which = receipt.trim() ? `receipt ${receipt.trim().toUpperCase()}` : 'receipt numbered in order';
+    setSaved(`${formatMoney(Number(amount))} recorded, ${which}. The parents have been told.`);
     setAmount('');
     setReceipt('');
     onDone();
@@ -154,8 +155,8 @@ function RecordPayment({ studentId, onDone }: { studentId: string; onDone: () =>
             {(['cash', 'bank_transfer', 'cheque', 'card_in_person'] as PaymentMethod[]).map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
           </select>
         </div>
-        <TextField label="Receipt number" required value={receipt} maxLength={30} onChange={(e) => setReceipt(e.target.value)}
-          help="From the school's receipt book. Letters, numbers and dashes." />
+        <TextField label="Receipt number" value={receipt} maxLength={30} onChange={(e) => setReceipt(e.target.value)}
+          help="Leave blank and the app numbers it in order, or type the number from the school's receipt book." />
         <DateField label="Day it was paid" required value={day} max={todayJm()} onChange={(e) => setDay(e.target.value)} />
         {error && <Alert tone="error" title="Not recorded">{error}</Alert>}
         {saved && <Alert tone="success" title="Payment recorded">{saved}</Alert>}

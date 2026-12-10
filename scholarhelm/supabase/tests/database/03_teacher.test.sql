@@ -74,9 +74,9 @@ select throws_ok($$select public.submit_register(tests.uid('class_7a'), (now() a
                  'PT400', 'invalid_input', 'register: a future date is refused');
 select throws_ok($$select public.submit_register(tests.uid('class_7a'), '2026-12-01', jsonb_build_array(jsonb_build_object('student_id', tests.uid('student_a2'), 'status', 'absent')))$$,
                  'PT403', 'not_allowed', 'register: a student from another class in the list is refused');
-select throws_ok($$select public.submit_register(tests.uid('class_7a'), '2026-12-02', jsonb_build_array(jsonb_build_object('student_id', tests.uid('pupil_a3'), 'status', 'absent', 'minutes_late', 5)))$$,
+select throws_ok($$select public.submit_register(tests.uid('class_7a'), (now() at time zone 'America/Jamaica')::date - 2, jsonb_build_array(jsonb_build_object('student_id', tests.uid('pupil_a3'), 'status', 'absent', 'minutes_late', 5)))$$,
                  'PT400', 'invalid_input', 'register: minutes late on an absent pupil is refused');
-select throws_ok($$select public.submit_register(tests.uid('class_7a'), '2026-12-02', '[{"student_id":"not-a-uuid","status":"absent"}]')$$,
+select throws_ok($$select public.submit_register(tests.uid('class_7a'), (now() at time zone 'America/Jamaica')::date - 2, '[{"student_id":"not-a-uuid","status":"absent"}]')$$,
                  'PT400', 'invalid_input', 'register: a malformed student id is refused');
 
 -- Parents of absent or late pupils are told.

@@ -58,7 +58,7 @@ describe('student sign-in address', () => {
   it('builds the hidden address from school code and student number', () => {
     expect(studentSignInEmail(' dhs ', 'dhs-0001')).toBe('dhs-0001@dhs.students.scholarhelm.invalid');
     expect(isStudentEmail('dhs-0001@dhs.students.scholarhelm.invalid')).toBe(true);
-    expect(isStudentEmail('demo.parent@example.com')).toBe(false);
+    expect(isStudentEmail('demo.parent@demohigh.example')).toBe(false);
   });
   it('rejects nonsense', () => {
     expect(studentSignInEmail('', '123')).toBeNull();

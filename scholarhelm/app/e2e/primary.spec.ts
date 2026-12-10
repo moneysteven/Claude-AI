@@ -6,7 +6,7 @@ import { getThrough, signInWithEmail } from './helpers';
 test.describe.configure({ mode: 'serial' });
 
 test('primary teacher sends progress, parent sees it', async ({ page, browser }) => {
-  await signInWithEmail(page, 'demo.primary.teacher@example.com');
+  await signInWithEmail(page, 'demo.primary.teacher@demoprimary.example');
   await getThrough(page);
   await page.getByRole('link', { name: 'Progress' }).first().click();
   await expect(page.getByRole('list', { name: 'Children in 3 Blue' })).toBeVisible();
@@ -16,7 +16,7 @@ test('primary teacher sends progress, parent sees it', async ({ page, browser })
 
   const ctx = await browser.newContext();
   const parent = await ctx.newPage();
-  await signInWithEmail(parent, 'demo.primary.parent@example.com');
+  await signInWithEmail(parent, 'demo.primary.parent@demoprimary.example');
   await getThrough(parent);
   await expect(parent.getByRole('link', { name: 'Bus' })).toHaveCount(0);
   await parent.goto('/progress');
@@ -25,7 +25,7 @@ test('primary teacher sends progress, parent sees it', async ({ page, browser })
 });
 
 test('primary admin sees the school and can rename a class', async ({ page }) => {
-  await signInWithEmail(page, 'demo.primary.admin@example.com');
+  await signInWithEmail(page, 'demo.primary.admin@demoprimary.example');
   await getThrough(page);
   await page.goto('/overview');
   await expect(page.getByText('1 Blue').first()).toBeVisible();

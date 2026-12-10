@@ -27,10 +27,10 @@ test('sign-in', async ({ page }) => {
 });
 
 const SCREENS: [string, string, string[]][] = [
-  ['parent', 'demo.parent@example.com', ['/', '/attendance', '/learning', '/fees', '/privacy', '/notifications']],
-  ['teacher', 'demo.teacher@example.com', ['/', '/register', '/classes', '/messages']],
-  ['admin', 'demo.admin@example.com', ['/', '/people', '/school-settings', '/alerts']],
-  ['driver', 'demo.driver@example.com', ['/', '/roster', '/settings/security']],
+  ['parent', 'demo.parent@demohigh.example', ['/', '/attendance', '/learning', '/fees', '/privacy', '/notifications']],
+  ['teacher', 'demo.teacher@demohigh.example', ['/', '/register', '/classes', '/messages']],
+  ['admin', 'demo.admin@demohigh.example', ['/', '/people', '/school-settings', '/alerts']],
+  ['driver', 'demo.driver@demohigh.example', ['/', '/roster', '/settings/security']],
 ];
 for (const [who, email, paths] of SCREENS) {
   test(who, async ({ page }) => {

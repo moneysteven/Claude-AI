@@ -13,13 +13,13 @@ test.setTimeout(600_000);
 
 const ROLES: { role: string; signIn: (p: Page) => Promise<void> }[] = [
   { role: 'student', signIn: (p) => signInAsStudent(p, 'DHS', 'DHS-0001') },
-  { role: 'parent', signIn: (p) => signInWithEmail(p, 'demo.parent@example.com') },
-  { role: 'teacher', signIn: (p) => signInWithEmail(p, 'demo.teacher@example.com') },
-  { role: 'guidance', signIn: (p) => signInWithEmail(p, 'demo.teacher5@example.com') },
-  { role: 'dean', signIn: (p) => signInWithEmail(p, 'demo.teacher6@example.com') },
-  { role: 'school_admin', signIn: (p) => signInWithEmail(p, 'demo.admin@example.com') },
-  { role: 'driver', signIn: (p) => signInWithEmail(p, 'demo.driver@example.com') },
-  { role: 'ministry_viewer', signIn: (p) => signInWithEmail(p, 'demo.ministry@example.com') },
+  { role: 'parent', signIn: (p) => signInWithEmail(p, 'demo.parent@demohigh.example') },
+  { role: 'teacher', signIn: (p) => signInWithEmail(p, 'demo.teacher@demohigh.example') },
+  { role: 'guidance', signIn: (p) => signInWithEmail(p, 'demo.teacher5@demohigh.example') },
+  { role: 'dean', signIn: (p) => signInWithEmail(p, 'demo.teacher6@demohigh.example') },
+  { role: 'school_admin', signIn: (p) => signInWithEmail(p, 'demo.admin@demohigh.example') },
+  { role: 'driver', signIn: (p) => signInWithEmail(p, 'demo.driver@demohigh.example') },
+  { role: 'ministry_viewer', signIn: (p) => signInWithEmail(p, 'demo.ministry@ministry-demo.example') },
 ];
 
 const report: Record<string, { screens: Record<string, { buttons: string[]; disabled: string[] }>; badLinks: string[] }> = {};

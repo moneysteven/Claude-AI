@@ -2,8 +2,8 @@
 --
 -- Loads one fake school ("Demo High School") with invented people, so the
 -- app can be tried. Every name, phone number and email here is made up:
--- phones use the 876-555 range, emails use example.com (a domain reserved
--- for examples). Nothing here is a real person or school.
+-- phones use the 876-555 range, emails end in .example (a name reserved
+-- for examples, never .edu.jm). Nothing here is a real person or school.
 --
 -- Load it with scripts/load-demo.sh. It is NEVER loaded by
 -- `supabase db push`, and it refuses to run while live mode is on.
@@ -12,11 +12,11 @@
 --
 -- Demo logins (all marked DEMO; password for all: Demo-only-2027)
 --   Student   school code DHS, student number DHS-0001
---   Parent    demo.parent@example.com     (two children)
---   Teacher   demo.teacher@example.com    (form teacher of 7A, Mathematics)
---   Driver    demo.driver@example.com     (Route 1)
---   Admin     demo.admin@example.com      (principal; MFA required)
---   Ministry  demo.ministry@example.com   (national view; MFA required)
+--   Parent    demo.parent@demohigh.example     (two children)
+--   Teacher   demo.teacher@demohigh.example    (form teacher of 7A, Mathematics)
+--   Driver    demo.driver@demohigh.example     (Route 1)
+--   Admin     demo.admin@demohigh.example      (principal; MFA required)
+--   Ministry  demo.ministry@ministry-demo.example   (national view; MFA required)
 -- The admin and Ministry accounts come with a DEMO authenticator key,
 -- JBSWY3DPEHPK3PXP, so anyone trying the demo can add it to an
 -- authenticator app. A real account always sets up its own key.
@@ -54,7 +54,7 @@ begin
   insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
   values (v_id::text, v_id, jsonb_build_object('sub', v_id::text, 'email', p_email, 'email_verified', true), 'email', now(), now());
   insert into public.profiles (id, first_name, last_name, email, phone, is_demo)
-  values (v_id, p_first, p_last, case when p_email like '%@example.com' then p_email end, p_phone, true);
+  values (v_id, p_first, p_last, case when p_email like '%.example' then p_email end, p_phone, true);
   return v_id;
 end;
 $$;
@@ -110,9 +110,13 @@ declare
   admin_u uuid; ministry_u uuid; parent_u uuid; student_u uuid; ministry_m uuid;
 begin
   -- School, year, terms (term dates are DEMO values; each school sets its own)
+  -- [Owner to fill in: 2026-27 term dates from the Ministry calendar]
   insert into public.schools (id, name, short_code, parish, region, school_type, is_demo, dpo_name, dpo_email, dpo_phone)
-  values (s, 'Demo High School', 'DHS', 'st_andrew', null, 'secondary', true,
-          'DEMO Data Protection Contact', 'demo.dpo@example.com', '+18765550199');
+  values (s, 'Demo High School', 'DHS', 'st_andrew', null, 'high', true,
+          'DEMO Data Protection Contact', 'demo.dpo@demohigh.example', '+18765550199');
+  -- An invented DEMO pin at Half Way Tree (there is no real school here).
+  insert into public.school_locations (school_id, lat, lng, label, is_demo_pin)
+  values (s, 18.012700, -76.796900, 'Demo pin - Half Way Tree (not a real school)', true);
   insert into public.academic_years (id, school_id, label, starts_on, ends_on)
   values (yr, s, '2026-2027', '2026-09-07', '2027-07-02');
   insert into public.terms (id, school_id, academic_year_id, term_no, name, starts_on, ends_on) values
@@ -123,7 +127,7 @@ begin
   values (s, 85, '07:30', '16:30', true);
 
   -- Staff
-  admin_u := pg_temp.person('admin', 'Paula', 'Demogrant', 'demo.admin@example.com', '+18765550100');
+  admin_u := pg_temp.person('admin', 'Paula', 'Demogrant', 'demo.admin@demohigh.example', '+18765550100');
   perform pg_temp.member('admin', admin_u, s, 'school_admin', '{principal}', 'Principal (DEMO)');
   insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
   values (pg_temp.u('mfa:admin'), admin_u, 'DEMO key', 'totp', 'verified', 'JBSWY3DPEHPK3PXP', now(), now());
@@ -132,7 +136,7 @@ begin
     v := pg_temp.person('teacher' || i,
            (array['Marcia','Devon','Simone','Garfield','Yvonne','Clive'])[i],
            (array['Democampbell','Sampleton','Testwell','Mockridge','Placewood','Fakesbury'])[i],
-           case when i = 1 then 'demo.teacher@example.com' else 'demo.teacher' || i || '@example.com' end,
+           case when i = 1 then 'demo.teacher@demohigh.example' else 'demo.teacher' || i || '@demohigh.example' end,
            '+1876555' || lpad((110 + i)::text, 4, '0'));
     teacher := teacher || v;
     -- Teachers must use the authenticator app (owner decision): same DEMO key as the admin.
@@ -146,7 +150,7 @@ begin
   for i in 1..3 loop
     v := pg_temp.person('driver' || i,
            (array['Desmond','Winston','Errol'])[i], (array['Demobrown','Sampleford','Testmore'])[i],
-           case when i = 1 then 'demo.driver@example.com' else 'demo.driver' || i || '@example.com' end,
+           case when i = 1 then 'demo.driver@demohigh.example' else 'demo.driver' || i || '@demohigh.example' end,
            '+1876555' || lpad((130 + i)::text, 4, '0'));
     driver_m := driver_m || pg_temp.member('driver' || i, v, s, 'driver');
     -- Drivers confirm once per phone, which is then remembered for 30 days: same DEMO key.
@@ -154,7 +158,7 @@ begin
     values (pg_temp.u('mfa:driver' || i), v, 'DEMO key', 'totp', 'verified', 'JBSWY3DPEHPK3PXP', now(), now());
   end loop;
 
-  ministry_u := pg_temp.person('ministry', 'Morris', 'Demoministry', 'demo.ministry@example.com', null);
+  ministry_u := pg_temp.person('ministry', 'Morris', 'Demoministry', 'demo.ministry@ministry-demo.example', null);
   ministry_m := pg_temp.member('ministry', ministry_u, null, 'ministry_viewer', '{}', 'Ministry viewer (DEMO)');
   insert into public.ministry_scopes (membership_id, scope_level) values (ministry_m, 'national');
   insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
@@ -188,7 +192,7 @@ begin
 
   -- Students and their parents. Student 1 (7A) and student 21 (9A) share
   -- the demo parent. Student 1 is the demo student login.
-  parent_u := pg_temp.person('parent', 'Andrea', 'Demofamily', 'demo.parent@example.com', '+18765550101');
+  parent_u := pg_temp.person('parent', 'Andrea', 'Demofamily', 'demo.parent@demohigh.example', '+18765550101');
   perform pg_temp.member('parent', parent_u, s, 'parent');
   student_u := pg_temp.person('student', 'Kemar', 'Demofamily', 'dhs-0001@dhs.students.scholarhelm.invalid', null);
   perform pg_temp.member('student', student_u, s, 'student');
@@ -206,7 +210,7 @@ begin
     else
       v := pg_temp.person('parent' || i, (array['Sharon','Michael','Karen','Patrick','Natalie','Courtney','Sandra','Leon'])[1 + i % 8],
                           case when i in (1, 21) then 'Demofamily' else last_names[1 + i % 10] end,
-                          'demo.parent' || i || '@example.com', '+1876555' || lpad((200 + i)::text, 4, '0'));
+                          'demo.parent' || i || '@demohigh.example', '+1876555' || lpad((200 + i)::text, 4, '0'));
       perform pg_temp.member('parent' || i, v, s, 'parent');
     end if;
     insert into public.guardian_links (school_id, student_id, guardian_user_id, relationship, is_primary, receives_alerts,
@@ -225,8 +229,8 @@ begin
   for k in 1..3 loop
     insert into public.buses (id, school_id, name, plate_number, capacity)
     values (pg_temp.u('bus' || k), s, 'Bus ' || k, 'DEMO-' || (100 + k), 30);
-    insert into public.bus_routes (id, school_id, bus_id, name, direction)
-    values (pg_temp.u('route' || k), s, pg_temp.u('bus' || k), 'Route ' || k || ' (morning)', 'to_school');
+    insert into public.bus_routes (id, school_id, bus_id, name, direction, run_starts, run_ends)
+    values (pg_temp.u('route' || k), s, pg_temp.u('bus' || k), 'Route ' || k || ' (morning)', 'to_school', '06:30', '07:30');
     insert into public.route_drivers (school_id, route_id, driver_membership_id, starts_on)
     values (s, pg_temp.u('route' || k), driver_m[k], '2026-09-01');
     for j in 1..4 loop
@@ -236,6 +240,10 @@ begin
               18.000 + k * 0.012 + j * 0.006, -76.800 + k * 0.010 - j * 0.008,
               '06:40'::time + (j - 1) * interval '9 minutes');
     end loop;
+    -- Every route ends at the school gate (within 300 m of the school pin).
+    insert into public.route_stops (id, school_id, route_id, seq, name, lat, lng, planned_time)
+    values (pg_temp.u('stop' || k || '-gate'), s, pg_temp.u('route' || k), 5, 'Demo High School gate',
+            18.012700, -76.796900, '07:20');
   end loop;
   for i in 1..24 loop
     k := 1 + (i - 1) % 3;
@@ -288,10 +296,21 @@ begin
   values (s, '7A library visit (DEMO)', '7A visits the library on Wednesday during period 3. Bring your library card.', 'class', class_ids[1], now() - interval '5 hours', teacher[1]);
   insert into public.calendar_events (school_id, title, starts_at, ends_at, all_day, audience, created_by) values
     (s, 'End of term (DEMO date)', '2026-12-18 08:00-05', '2026-12-18 12:00-05', true, 'everyone', admin_u),
-    (s, 'Term starts (DEMO date)', '2027-01-06 08:00-05', '2027-01-06 15:00-05', true, 'everyone', admin_u);
+    (s, 'Term starts (DEMO date)', '2027-01-06 08:00-05', '2027-01-06 15:00-05', true, 'everyone', admin_u),
+    (s, 'Parent-teacher meeting (DEMO date)', '2027-01-21 16:00-05', '2027-01-21 18:00-05', false, 'parents', admin_u),
+    (s, 'Sports day (DEMO date)', '2027-02-19 08:00-05', '2027-02-19 15:00-05', true, 'everyone', admin_u),
+    (s, 'Mid-term exams begin (DEMO date)', '2027-03-01 08:00-05', '2027-03-01 15:00-05', true, 'students', admin_u);
 
-  -- Fees: none set up in the demo.
-  -- Each school adds its own in Fees, Add a fee.
+  -- Fees (DEMO amounts, not a real school's fees). Every pupil owes the
+  -- auxiliary fee. Kemar has paid part of it, Jaheim all of it. Receipts
+  -- are numbered in order by the database (DHS-000001, DHS-000002).
+  insert into public.fee_items (id, school_id, academic_year_id, name, amount_jmd, due_on)
+  values (pg_temp.u('fee1'), s, yr, 'Auxiliary fee 2026-2027 (DEMO)', 12000.00, '2026-10-02');
+  insert into public.fee_charges (school_id, student_id, fee_item_id, amount_jmd, due_on, created_by)
+  select s, pg_temp.u('student' || g), pg_temp.u('fee1'), 12000.00, '2026-10-02', admin_u from generate_series(1, 40) g;
+  insert into public.payments (school_id, student_id, amount_jmd, method, receipt_number, received_on, recorded_by, recorded_at)
+  values (s, pg_temp.u('student1'), 5000.00, 'cash', null, '2026-09-14', admin_u, '2026-09-14 10:00-05'),
+         (s, pg_temp.u('student21'), 12000.00, 'bank_transfer', null, '2026-09-21', admin_u, '2026-09-21 10:00-05');
 
   -- Welfare: one shared incident summary for demo child 21
   insert into public.incidents (school_id, student_id, reported_by, occurred_at, category, description, status,
@@ -354,7 +373,10 @@ declare
 begin
   insert into public.schools (id, name, short_code, parish, region, school_type, is_demo, dpo_name, dpo_email, dpo_phone)
   values (s, 'Demo Primary School', 'DPS', 'st_andrew', null, 'primary', true,
-          'DEMO Data Protection Contact', 'demo.dpo@example.com', '+18765550198');
+          'DEMO Data Protection Contact', 'demo.dpo@demoprimary.example', '+18765550198');
+  -- An invented DEMO pin near Papine (there is no real school here).
+  insert into public.school_locations (school_id, lat, lng, label, is_demo_pin)
+  values (s, 18.017500, -76.742000, 'Demo pin - Papine (not a real school)', true);
   insert into public.academic_years (id, school_id, label, starts_on, ends_on) values (yr, s, '2026-2027', '2026-09-07', '2027-07-02');
   insert into public.terms (id, school_id, academic_year_id, term_no, name, starts_on, ends_on) values
     (pg_temp.u('p:term1'), s, yr, 1, 'Christmas term', '2026-09-07', '2026-12-18'),
@@ -363,7 +385,7 @@ begin
   insert into public.school_settings (school_id, attendance_alert_percent, messaging_opens, messaging_closes, feature_bus)
   values (s, 85, '07:30', '16:30', false);
 
-  admin_u := pg_temp.person('p:admin', 'Beverley', 'Demoprincipal', 'demo.primary.admin@example.com', '+18765550160');
+  admin_u := pg_temp.person('p:admin', 'Beverley', 'Demoprincipal', 'demo.primary.admin@demoprimary.example', '+18765550160');
   perform pg_temp.member('p:admin', admin_u, s, 'school_admin', '{principal}', 'Principal (DEMO)');
   insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
   values (pg_temp.u('mfa:p:admin'), admin_u, 'DEMO key', 'totp', 'verified', 'JBSWY3DPEHPK3PXP', now(), now());
@@ -372,7 +394,7 @@ begin
     v := pg_temp.person('p:teacher' || i,
            (array['Hyacinth','Delroy','Claudette','Marlon','Joan','Trevor','Pauline'])[i],
            (array['Demowilliams','Sampleking','Testgordon','Mockfrancis','Placeholder','Fakeroberts','Specimenson'])[i],
-           case when i = 4 then 'demo.primary.teacher@example.com' else 'demo.primary.teacher' || i || '@example.com' end,
+           case when i = 4 then 'demo.primary.teacher@demoprimary.example' else 'demo.primary.teacher' || i || '@demoprimary.example' end,
            '+1876555' || lpad((160 + i)::text, 4, '0'));
     teacher := teacher || v;
     insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
@@ -394,7 +416,7 @@ begin
     end loop;
   end loop;
 
-  parent_u := pg_temp.person('p:parent', 'Tanya', 'Primfamily', 'demo.primary.parent@example.com', '+18765550170');
+  parent_u := pg_temp.person('p:parent', 'Tanya', 'Primfamily', 'demo.primary.parent@demoprimary.example', '+18765550170');
   perform pg_temp.member('p:parent', parent_u, s, 'parent');
   for i in 1..42 loop
     cls := 1 + (i - 1) / 6;
@@ -407,7 +429,7 @@ begin
       v := parent_u;
     else
       v := pg_temp.person('p:parent' || i, (array['Sharon','Michael','Karen','Patrick','Natalie','Courtney'])[1 + i % 6],
-                          last_names[1 + i % 6], 'demo.primary.parent' || i || '@example.com', '+1876555' || lpad((300 + i)::text, 4, '0'));
+                          last_names[1 + i % 6], 'demo.primary.parent' || i || '@demoprimary.example', '+1876555' || lpad((300 + i)::text, 4, '0'));
       perform pg_temp.member('p:parent' || i, v, s, 'parent');
     end if;
     insert into public.guardian_links (school_id, student_id, guardian_user_id, relationship, is_primary, receives_alerts,

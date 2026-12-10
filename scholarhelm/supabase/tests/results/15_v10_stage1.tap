@@ -1,0 +1,155 @@
+ok 1 - A1: a student id is a UUID
+ok 2 - A1: the database makes the id
+ok 3 - A1: Daniel and Danielle have two different ids
+
+ok 4 - A1: their parent sees both siblings
+ok 5 - A1: both siblings appear separately on the parent's home screen
+ok 6 - A1: every child on the home screen has its own id
+ok 7 - A2: no bus plate in the test data is one of the old demo PINs
+ok 8 - A5: school types primary, prep, infant, all-age, primary-junior-high and high exist
+ok 9 - A5: a primary school teaches grades 1 to 6
+ok 10 - A5: a grade 5 child cannot get a sign-in, not even from the database owner
+ok 11 - A5: a grade 8 child at a primary and junior high school can
+ok 12 - A5: a child with a sign-in cannot be moved into grade 5
+ok 13 - A5: a class with signed-in children cannot become grade 6
+ok 14 - A5: the school's range cannot drop below the children who sign in
+ok 15 - A5: a high school cannot have a grade 3 class
+ok 16 - A5: a school named "High" but typed primary is flagged for the admin
+ok 17 - A6: a second account cannot use a phone number that is already taken
+
+ok 18 - A6: a teacher cannot issue a link code
+
+ok 19 - A6: the office gets a 10-character code
+ok 20 - A6: the code itself is not stored, only its fingerprint
+
+ok 21 - A6: a wrong code links nothing
+ok 22 - A6: a wrong code reveals nothing about any child
+ok 23 - A6: the outsider still sees no child
+ok 24 - A6: the right code links the child
+ok 25 - A6: the new parent sees that one child
+ok 26 - A6: a used code gives the same answer as a wrong one
+
+
+ok 27 - A6: an expired code gives the same answer as a wrong one
+ok 28 - A6: try 2
+ok 29 - A6: try 3
+ok 30 - A6: try 4
+ok 31 - A6: try 5
+ok 32 - A6: the sixth try in 15 minutes is refused
+
+ok 33 - A6: unlinking needs a reason
+ok 34 - A6: the admin unlinks with a reason
+
+ok 35 - A6: after unlinking the parent sees nothing
+ok 36 - A6: the unlinking and its reason are logged
+ok 37 - B1: Row Level Security is on for every public table
+ok 38 - B1: every public view uses the reader's own read rules
+
+ok 39 - B1: a parent asking for another family's child gets nothing
+ok 40 - B1: ...nor that child's marks
+ok 41 - B1: ...nor attendance
+ok 42 - B1: ...nor fees
+
+ok 43 - B1: a driver asking for another route gets nothing
+ok 44 - B1: ...nor its stops
+ok 45 - B1: ...nor its riders
+ok 46 - B1: ...nor whether it is ready
+ok 47 - R1: every route belongs to a school
+ok 48 - R2: a Portmore stop is found to be in St. Catherine
+ok 49 - R2: a typed parish is replaced by the pin's parish
+
+ok 50 - R8: an approved cross-parish route is ready to drive
+ok 51 - R3: it shows every parish it serves
+ok 52 - R3: the admin takes away the cross-parish approval
+ok 53 - R8: it now names the failing rule in plain words
+
+ok 54 - R8: the driver cannot start a route that is not ready
+
+ok 55 - R3: the admin approves it as cross-parish
+ok 56 - R3: the approving admin is recorded
+
+ok 57 - R8: the driver sees it is ready again
+ok 58 - R8: and can start it
+ok 59 - R4: a child's stop must be on the child's route
+ok 60 - R4: the route must belong to the child's school
+ok 61 - R5: a driver from another school cannot be put on this route
+ok 62 - R5: only a bus driver can be put on a route
+ok 63 - R5: a driver cannot have two overlapping runs
+ok 64 - R5: a morning run and an afternoon run do not overlap
+ok 65 - R5: moving a run so the driver's runs overlap is refused
+
+ok 66 - R7: a route that ends far from the school is not ready
+
+ok 67 - R6: a school with a route needs a map pin
+ok 68 - R8: the admin sees every route's status
+
+ok 69 - R8: a teacher cannot
+
+ok 70 - R6: the admin sets the pin again
+ok 71 - Directory: a pin outside the school's listed parish is flagged, not moved
+ok 72 - D1: a teacher cannot teach two classes at the same time
+ok 73 - D1: two classes cannot use the same room at the same time
+ok 74 - D1: back-to-back periods are fine
+ok 75 - D1: giving a teacher a class at a time they already teach is refused
+ok 76 - D1: there are no clashes anywhere in the timetable
+ok 77 - D2: a teacher from another school cannot teach here
+
+ok 78 - D2: a teacher sees no other school's timetable
+
+ok 79 - D3: 3 school days, 2 present (1 of them late), 1 absent, 1 excused
+ok 80 - D3: attendance is 66.7 %, worked out from the register
+ok 81 - D3: the home screen shows the same number
+ok 82 - D4: public holidays are listed, marked as not yet confirmed
+
+ok 83 - D4: three events need a second look; a term-time Thursday does not
+ok 84 - D4: the weekend warning, with the date written day month year
+ok 85 - D4: the holiday-week warning
+ok 86 - D4: the public holiday warning
+
+ok 87 - D4: only the admin sees the warnings
+ok 88 - D6: a mark above the maximum (51 out of 50) is refused, even by the database owner
+ok 89 - D6: a mark below 0 is refused
+
+ok 90 - D6: before release the parent sees no mark
+
+ok 91 - D6: the teacher releases the marks
+
+ok 92 - D6: after release the parent sees it
+ok 93 - D6: the release is logged
+
+ok 94 - F1: the office records a payment without typing a receipt number
+ok 95 - F1: and another
+ok 96 - F1: a number from the paper receipt book is still accepted
+ok 97 - F1: receipts are numbered in order within the school
+ok 98 - F1: the admin voids a payment
+ok 99 - F1: balance to the cent: 13,345.77 due - 6,000.51 paid = 7,345.26 (the voided payment does not count)
+
+ok 100 - F1: another school records its first payment
+ok 101 - F1: each school has its own sequence
+
+ok 102 - F1: a parent sees only their own child's balance
+ok 103 - F1: the parent sees the same figures as the office
+
+ok 104 - F1: a teacher sees no fees
+
+ok 105 - F1: nobody sees another school's fees
+
+ok 106 - F1: no online (card) payments in the app
+
+ok 107 - Map: a parent gets only their child's school
+ok 108 - Map: and cannot read another school's pin
+
+ok 109 - Map: a parent at the other school gets only that school
+
+ok 110 - Map: a high school student gets their own school only
+
+ok 111 - Map: a teacher gets their own school only
+
+ok 112 - Map: a driver gets their own school only
+
+ok 113 - Map: a Ministry viewer gets no school pins
+
+ok 114 - Map: someone with no school gets none
+
+ok 115 - Map: siblings at two schools: the parent gets exactly those two schools
+1..115

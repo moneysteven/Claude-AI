@@ -10,7 +10,7 @@ test.describe.serial('school bus', () => {
     // The phone's location, for sharing later (an invented spot near the demo stops).
     await context.grantPermissions(['geolocation']);
     await context.setGeolocation({ latitude: 18.005, longitude: -76.795 });
-    await signInWithEmail(page, 'demo.driver@example.com');
+    await signInWithEmail(page, 'demo.driver@demohigh.example');
     await getThrough(page);
     await expect(page.getByRole('heading', { name: 'Route 1 (morning)' })).toBeVisible();
     const start = page.getByRole('button', { name: 'Start route' });
@@ -53,7 +53,7 @@ test.describe.serial('school bus', () => {
       tiles.push(r.request().url());
       return r.fulfill({ status: 200, contentType: 'image/png', body: PIXEL });
     });
-    await signInWithEmail(page, 'demo.parent@example.com');
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     await page.getByRole('navigation', { name: 'Main' }).last().getByRole('link', { name: 'Bus' }).click();
     // One full-screen map of Kemar's own bus, with a glass sheet in front.
@@ -77,7 +77,7 @@ test.describe.serial('school bus', () => {
   // That the map stops once the route ends is tested in the database tests (test 12).
 
   test('a parent cannot open the driver roster', async ({ page }) => {
-    await signInWithEmail(page, 'demo.parent@example.com');
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     await page.goto('/roster');
     await expect(page.locator('[data-shell] #page-title')).toHaveText('Page not found');

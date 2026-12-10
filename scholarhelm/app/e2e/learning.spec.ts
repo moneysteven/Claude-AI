@@ -6,7 +6,7 @@ const shellTitle = '[data-shell] #page-title';
 
 test.describe.serial('marks, homework and notices', () => {
   test('teacher creates a test, enters marks, sets homework', async ({ page }) => {
-    await signInWithEmail(page, 'demo.teacher@example.com');
+    await signInWithEmail(page, 'demo.teacher@demohigh.example');
     await getThrough(page);
     await page.goto('/classes');
     await page.getByRole('link', { name: '7A · Mathematics' }).click();
@@ -42,7 +42,7 @@ test.describe.serial('marks, homework and notices', () => {
 
     const ctx = await browser.newContext();
     const teacher = await ctx.newPage();
-    await signInWithEmail(teacher, 'demo.teacher@example.com');
+    await signInWithEmail(teacher, 'demo.teacher@demohigh.example');
     await getThrough(teacher);
     await teacher.goto('/classes');
     await teacher.getByRole('link', { name: '7A · Mathematics' }).click();
@@ -76,7 +76,7 @@ test.describe.serial('marks, homework and notices', () => {
   });
 
   test('admin posts a notice to all parents; a parent reads it', async ({ page, browser }) => {
-    await signInWithEmail(page, 'demo.admin@example.com');
+    await signInWithEmail(page, 'demo.admin@demohigh.example');
     await enterCode(page);
     await getThrough(page);
     await page.goto('/notices');
@@ -89,7 +89,7 @@ test.describe.serial('marks, homework and notices', () => {
 
     const ctx = await browser.newContext();
     const p2 = await ctx.newPage();
-    await signInWithEmail(p2, 'demo.parent@example.com');
+    await signInWithEmail(p2, 'demo.parent@demohigh.example');
     await getThrough(p2);
     await p2.goto('/notices');
     const saved = p2.waitForResponse((r) => r.url().includes('/rpc/mark_notice_read'));

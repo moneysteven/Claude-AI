@@ -77,12 +77,12 @@ All use the password `Demo-only-2027`. The sign-in page has DEMO buttons that fi
 
 | Role | Sign in with |
 |---|---|
-| Parent | demo.parent@example.com |
+| Parent | demo.parent@demohigh.example |
 | Student | Student tab: school code `DHS`, student number `DHS-0001` |
-| Teacher | demo.teacher@example.com, then the code |
-| School admin | demo.admin@example.com, then the code from an authenticator app set up with the DEMO key `JBSWY3DPEHPK3PXP` (the same DEMO key for teachers, drivers and the Ministry) |
-| Bus driver | demo.driver@example.com, then the code (once per phone) |
-| Ministry | demo.ministry@example.com, same DEMO authenticator key |
+| Teacher | demo.teacher@demohigh.example, then the code |
+| School admin | demo.admin@demohigh.example, then the code from an authenticator app set up with the DEMO key `JBSWY3DPEHPK3PXP` (the same DEMO key for teachers, drivers and the Ministry) |
+| Bus driver | demo.driver@demohigh.example, then the code (once per phone) |
+| Ministry | demo.ministry@ministry-demo.example, same DEMO authenticator key |
 
 Remove all demo data with `./scripts/load-demo.sh --remove`.
 

@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { chooseRole, getThrough, signInWithEmail } from './helpers';
 
 test('a parent opens the app with no signal and sees the saved copy', async ({ page, context }) => {
-  await signInWithEmail(page, 'demo.parent@example.com');
+  await signInWithEmail(page, 'demo.parent@demohigh.example');
   await getThrough(page);
   await expect(page.getByRole('heading', { name: 'Kemar Demofamily' }).first()).toBeVisible();
   // Wait until the app's own files are kept on the phone.
@@ -45,7 +45,7 @@ test('"Shared computer, don\'t save": nothing is kept, and a new tab is signed o
   await page.goto('/sign-in');
   await chooseRole(page, 'Teacher');
   await page.getByRole('button', { name: 'Continue with Email' }).click();
-  await page.getByLabel('Email', { exact: true }).fill('demo.teacher@example.com');
+  await page.getByLabel('Email', { exact: true }).fill('demo.teacher@demohigh.example');
   await page.getByLabel('Password', { exact: true }).fill('Demo-only-2027');
   await page.getByLabel("Shared computer, don't save").check();
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();

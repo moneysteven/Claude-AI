@@ -5,7 +5,7 @@ import { getThrough, signInWithEmail } from './helpers';
 
 test.describe.serial('attendance loop', () => {
   test('teacher takes the 7A register with Kemar absent', async ({ page }) => {
-    await signInWithEmail(page, 'demo.teacher@example.com');
+    await signInWithEmail(page, 'demo.teacher@demohigh.example');
     await getThrough(page);
     await page.getByRole('link', { name: /take the register/i }).click();
     await expect(page.locator('[data-shell] #page-title')).toHaveText('Register 7A');
@@ -20,7 +20,7 @@ test.describe.serial('attendance loop', () => {
   });
 
   test('parent sees the absence and sends a note', async ({ page }) => {
-    await signInWithEmail(page, 'demo.parent@example.com');
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     await expect(page.getByText('Kemar was marked absent')).toBeVisible();
     await page.getByRole('navigation', { name: 'Main' }).last().getByRole('link', { name: 'Attendance' }).click();
@@ -32,7 +32,7 @@ test.describe.serial('attendance loop', () => {
   });
 
   test('teacher approves; the day becomes excused', async ({ page }) => {
-    await signInWithEmail(page, 'demo.teacher@example.com');
+    await signInWithEmail(page, 'demo.teacher@demohigh.example');
     await getThrough(page);
     await page.goto('/register');
     await expect(page.getByText('Fever, saw the doctor (DEMO)')).toBeVisible();
@@ -44,7 +44,7 @@ test.describe.serial('attendance loop', () => {
   });
 
   test('a parent cannot open the register', async ({ page }) => {
-    await signInWithEmail(page, 'demo.parent@example.com');
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     await page.goto('/register');
     await expect(page.locator('[data-shell] #page-title')).toHaveText('Page not found');

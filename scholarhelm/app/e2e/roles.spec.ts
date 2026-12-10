@@ -8,7 +8,7 @@ test.describe('sign in and Today, per role', () => {
     await page.goto('/sign-in');
     await chooseRole(page, 'Parent');
     await page.getByRole('button', { name: 'Continue with Email' }).click();
-    await page.getByLabel('Email', { exact: true }).fill('demo.parent@example.com');
+    await page.getByLabel('Email', { exact: true }).fill('demo.parent@demohigh.example');
     await page.getByLabel('Password', { exact: true }).fill('not-the-password');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByRole('alert')).toContainText(/don.t match/i);
@@ -27,7 +27,7 @@ test.describe('sign in and Today, per role', () => {
   });
 
   test('parent sees both children and the consent prompt', async ({ page }) => {
-    await signInWithEmail(page, 'demo.parent@example.com');
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     await expect(page.getByRole('heading', { name: 'Kemar Demofamily' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Jaheim Demofamily' })).toBeVisible();
@@ -36,14 +36,14 @@ test.describe('sign in and Today, per role', () => {
   });
 
   test('teacher sees the form class register', async ({ page }) => {
-    await signInWithEmail(page, 'demo.teacher@example.com');
+    await signInWithEmail(page, 'demo.teacher@demohigh.example');
     await getThrough(page);
     await expect(page.getByRole('heading', { name: 'Form class 7A' })).toBeVisible();
     await expect(page.getByRole('link', { name: /(take|change) the register/i })).toBeVisible();
   });
 
   test('admin needs the authenticator code, then sees the school', async ({ page }) => {
-    await signInWithEmail(page, 'demo.admin@example.com');
+    await signInWithEmail(page, 'demo.admin@demohigh.example');
     await enterCode(page);
     await getThrough(page);
     await expect(page.getByText('Registers taken')).toBeVisible();
@@ -51,7 +51,7 @@ test.describe('sign in and Today, per role', () => {
   });
 
   test('driver starts the route and gets SOS', async ({ page }) => {
-    await signInWithEmail(page, 'demo.driver@example.com');
+    await signInWithEmail(page, 'demo.driver@demohigh.example');
     await getThrough(page);
     await expect(page.getByRole('heading', { name: 'Route 1 (morning)' })).toBeVisible();
     const start = page.getByRole('button', { name: 'Start route' });
@@ -63,7 +63,7 @@ test.describe('sign in and Today, per role', () => {
   });
 
   test('Ministry sees totals only', async ({ page }) => {
-    await signInWithEmail(page, 'demo.ministry@example.com');
+    await signInWithEmail(page, 'demo.ministry@ministry-demo.example');
     await enterCode(page);
     await getThrough(page);
     await expect(page.locator('[data-shell] #page-title')).toHaveText('Overview');
@@ -72,7 +72,7 @@ test.describe('sign in and Today, per role', () => {
   });
 
   test('sign out everywhere ends the session', async ({ page }) => {
-    await signInWithEmail(page, 'demo.teacher@example.com');
+    await signInWithEmail(page, 'demo.teacher@demohigh.example');
     await getThrough(page);
     await page.goto('/settings/devices');
     await expect(page.getByText('This device')).toBeVisible();

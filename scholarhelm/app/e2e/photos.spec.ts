@@ -21,7 +21,7 @@ test.describe.serial('absence-note photos (off by default)', () => {
 
   test('while off, the parent sees no photo field', async ({ page }) => {
     reset();
-    await signInWithEmail(page, 'demo.parent@example.com');
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     await page.goto('/attendance');
     const kemar = page.getByRole('region', { name: /Kemar Demofamily/ });
@@ -31,7 +31,7 @@ test.describe.serial('absence-note photos (off by default)', () => {
 
   test('the admin cannot switch photos on before the attorney signs off', async ({ page }) => {
     reset();
-    await signInWithEmail(page, 'demo.admin@example.com');
+    await signInWithEmail(page, 'demo.admin@demohigh.example');
     await getThrough(page);
     await page.goto('/school-settings');
     await expect(page.getByText("Waiting for the attorney's review")).toBeVisible();
@@ -42,7 +42,7 @@ test.describe.serial('absence-note photos (off by default)', () => {
     sql(`update public.app_settings set absence_photos_attorney_signoff_at = now(), absence_photos_attorney_signoff_by = 'Attorney (DEMO test)'`);
     const actx = await browser.newContext();
     const admin = await actx.newPage();
-    await signInWithEmail(admin, 'demo.admin@example.com');
+    await signInWithEmail(admin, 'demo.admin@demohigh.example');
     await getThrough(admin);
     await admin.goto('/school-settings');
     const sw = admin.getByRole('switch', { name: 'Allow photos with absence notes' });
@@ -51,7 +51,7 @@ test.describe.serial('absence-note photos (off by default)', () => {
     await expect(sw).toHaveAttribute('aria-checked', 'true');
     await actx.close();
 
-    await signInWithEmail(page, 'demo.parent@example.com');
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     await page.goto('/attendance');
     const kemar = page.getByRole('region', { name: /Kemar Demofamily/ });
@@ -62,7 +62,7 @@ test.describe.serial('absence-note photos (off by default)', () => {
 
     const ctx = await browser.newContext();
     const teacher = await ctx.newPage();
-    await signInWithEmail(teacher, 'demo.teacher@example.com');
+    await signInWithEmail(teacher, 'demo.teacher@demohigh.example');
     await getThrough(teacher);
     await teacher.goto('/register');
     const note = teacher.getByRole('listitem').filter({ hasText: 'Doctor visit, note attached (DEMO)' });

@@ -8,7 +8,7 @@ const receipt = `E2E-${Date.now().toString(36).toUpperCase()}`;
 
 test.describe.serial('welfare, alerts, broadcast, fees and people', () => {
   test('teacher reports an incident about a pupil they teach', async ({ page }) => {
-    await signInWithEmail(page, 'demo.teacher@example.com');
+    await signInWithEmail(page, 'demo.teacher@demohigh.example');
     await getThrough(page);
     await page.goto('/welfare');
     await expect(page.locator(shellTitle)).toHaveText('Welfare');
@@ -21,7 +21,7 @@ test.describe.serial('welfare, alerts, broadcast, fees and people', () => {
   });
 
   test('admin reviews it, shares a summary, sends a broadcast, records a payment', async ({ page }) => {
-    await signInWithEmail(page, 'demo.admin@example.com');
+    await signInWithEmail(page, 'demo.admin@demohigh.example');
     await enterCode(page);
     await getThrough(page);
 
@@ -71,7 +71,7 @@ test.describe.serial('welfare, alerts, broadcast, fees and people', () => {
   });
 
   test('parent sees the summary, the receipt and the broadcast', async ({ page }) => {
-    await signInWithEmail(page, 'demo.parent@example.com');
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
     await page.goto('/welfare');
     await expect(page.getByText('DEMO: reminded to walk indoors.')).toBeVisible();
@@ -97,7 +97,7 @@ test.describe.serial('welfare, alerts, broadcast, fees and people', () => {
   });
 
   test('admin sets the grading scale and the incident types; the teacher sees the new type', async ({ page, browser }) => {
-    await signInWithEmail(page, 'demo.admin@example.com');
+    await signInWithEmail(page, 'demo.admin@demohigh.example');
     await enterCode(page);
     await getThrough(page);
     await page.goto('/more');
@@ -127,7 +127,7 @@ test.describe.serial('welfare, alerts, broadcast, fees and people', () => {
 
     const ctx = await browser.newContext();
     const teacher = await ctx.newPage();
-    await signInWithEmail(teacher, 'demo.teacher@example.com');
+    await signInWithEmail(teacher, 'demo.teacher@demohigh.example');
     await getThrough(teacher);
     await teacher.goto('/welfare');
     await expect(teacher.getByLabel('Type').locator('option', { hasText: 'Fighting (DEMO)' })).toHaveCount(1);
