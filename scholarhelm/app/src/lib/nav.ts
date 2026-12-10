@@ -53,14 +53,44 @@ export const NAV: Record<Role, NavItem[]> = {
   ],
 };
 
+/** Primary schools (grades 1 to 6): parents, teachers and the admin only. */
+export const PRIMARY_NAV: Partial<Record<Role, NavItem[]>> = {
+  parent: [
+    { to: '/today', label: 'Today', icon: House },
+    { to: '/progress', label: 'Progress', icon: ChartColumn },
+    { to: '/attendance', label: 'Attendance', icon: ClipboardCheck },
+    { to: '/messages', label: 'Messages', icon: MessageSquare },
+    { to: '/more', label: 'More', icon: LayoutGrid },
+  ],
+  teacher: [
+    { to: '/today', label: 'Today', icon: House },
+    { to: '/register', label: 'Register', icon: ClipboardCheck },
+    { to: '/progress', label: 'Progress', icon: ChartColumn },
+    { to: '/messages', label: 'Messages', icon: MessageSquare },
+    { to: '/more', label: 'More', icon: LayoutGrid },
+  ],
+  school_admin: [
+    { to: '/today', label: 'Today', icon: House },
+    { to: '/overview', label: 'Overview', icon: ChartColumn },
+    { to: '/people', label: 'People', icon: Users },
+    { to: '/alerts', label: 'Alerts', icon: TriangleAlert },
+    { to: '/more', label: 'More', icon: LayoutGrid },
+  ],
+};
+
+/** The tabs for a role at this kind of school. */
+export function navFor(role: Role, kind: 'primary' | 'secondary' | null): NavItem[] {
+  return (kind === 'primary' && PRIMARY_NAV[role]) || NAV[role];
+}
+
 /** Every route a role may open (tabs plus pages reached from them). */
 export function allowedPaths(role: Role): string[] {
   const common = ['/today', '/more', '/me', '/settings', '/settings/devices', '/settings/security', '/help', '/about', '/privacy', '/notifications', '/broadcast'];
   // Pages a role reaches from inside another page, not from a tab.
   const extra: Partial<Record<Role, string[]>> = {
-    school_admin: ['/register', '/notices', '/messages', '/fees', '/school-settings'],
-    teacher: ['/notices', '/timetable', '/welfare', '/fees'],
-    parent: ['/notices', '/marks', '/fees', '/welfare'],
+    school_admin: ['/register', '/notices', '/messages', '/fees', '/school-settings', '/overview'],
+    teacher: ['/notices', '/timetable', '/welfare', '/fees', '/progress'],
+    parent: ['/notices', '/marks', '/fees', '/welfare', '/progress'],
     student: ['/marks'],
   };
   return [...new Set([...common, ...NAV[role].map((n) => n.to), ...(extra[role] ?? [])])];

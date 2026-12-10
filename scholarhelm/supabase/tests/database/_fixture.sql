@@ -104,7 +104,6 @@ insert into public.memberships (id, user_id, school_id, role, capabilities) valu
   (tests.uid('m:admin_b'), tests.uid('admin_b'), tests.uid('school_b'), 'school_admin', '{principal}'),
   (tests.uid('m:teacher_b'), tests.uid('teacher_b'), tests.uid('school_b'), 'teacher', '{}'),
   (tests.uid('m:parent_b'), tests.uid('parent_b'), tests.uid('school_b'), 'parent', '{}'),
-  (tests.uid('m:student_b1'), tests.uid('student_b1'), tests.uid('school_b'), 'student', '{}'),
   (tests.uid('m:ministry_nat'), tests.uid('ministry_nat'), null, 'ministry_viewer', '{}'),
   (tests.uid('m:ministry_stann'), tests.uid('ministry_stann'), null, 'ministry_viewer', '{}');
 insert into public.ministry_scopes (membership_id, scope_level, parish) values
@@ -132,7 +131,8 @@ insert into public.class_subjects (id, school_id, class_id, subject_id, teacher_
 insert into public.students (id, school_id, student_number, first_name, last_name, class_id, user_id) values
   (tests.uid('student_a1'), tests.uid('school_a'), 'DHS-0001', 'Sasha', 'Parentone', tests.uid('class_7a'), tests.uid('student_a1')),
   (tests.uid('student_a2'), tests.uid('school_a'), 'DHS-0002', 'Sam', 'Parenttwo', tests.uid('class_8b'), tests.uid('student_a2')),
-  (tests.uid('student_b1'), tests.uid('school_b'), 'DPS-0001', 'Bree', 'Parentb', tests.uid('class_4b'), tests.uid('student_b1'));
+  (tests.uid('student_b1'), tests.uid('school_b'), 'DPS-0001', 'Bree', 'Parentb', tests.uid('class_4b'), null);
+-- (Bree has no login: primary school children never sign in.)
 insert into public.students (id, school_id, student_number, first_name, last_name, class_id)
 select tests.uid('pupil_a' || g), tests.uid('school_a'), 'DHS-01' || lpad(g::text, 2, '0'), 'Pupil', 'Demo' || g, tests.uid('class_7a')
   from generate_series(1, 12) g;

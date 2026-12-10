@@ -6,7 +6,8 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { Bell, LogOut, Repeat } from 'lucide-react';
 import { BrandMark } from '../design';
 import { useAuth } from '../auth/AuthProvider';
-import { NAV, isActive } from '../lib/nav';
+import { isActive, navFor } from '../lib/nav';
+import { useSchoolKind } from '../lib/schoolKind';
 import { ROLE_LABEL } from '../lib/types';
 import { supabase } from '../lib/supabase';
 import { DemoBanner } from './DemoBanner';
@@ -49,6 +50,7 @@ export function AppShell() {
   const location = useLocation();
   const unread = useUnreadCount(session?.user.id, location.pathname);
   const dir = useDirection(location.pathname);
+  const kind = useSchoolKind(active?.school?.id);
 
   // Move focus to the new screen's title so screen-reader users hear where they are.
   // A screen that is still loading has no title yet: wait for it (up to 5 s),
@@ -74,7 +76,7 @@ export function AppShell() {
   }, [location.pathname]);
 
   if (!active) return null;
-  const tabs = NAV[active.role];
+  const tabs = navFor(active.role, kind);
   const many = (ctx?.memberships.length ?? 0) > 1;
 
   return (

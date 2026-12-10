@@ -35,6 +35,8 @@ const Homework = lazy(() => import('./screens/learning/Homework'));
 const Timetable = lazy(() => import('./screens/learning/Timetable'));
 const Notices = lazy(() => import('./screens/learning/Notices'));
 const Marks = lazy(() => import('./screens/grades/Marks'));
+const Progress = lazy(() => import('./screens/primary/Progress'));
+const Overview = lazy(() => import('./screens/primary/Overview'));
 const MessagesHome = lazy(() => import('./screens/messages/Messages').then((m) => ({ default: m.MessagesHome })));
 const NewConversation = lazy(() => import('./screens/messages/Messages').then((m) => ({ default: m.NewConversation })));
 const Conversation = lazy(() => import('./screens/messages/Messages').then((m) => ({ default: m.Conversation })));
@@ -108,6 +110,8 @@ export function App() {
         <Route path="/timetable" element={wrap('/timetable', <Timetable />)} />
         <Route path="/notices" element={wrap('/notices', <Notices />)} />
         <Route path="/marks" element={wrap('/marks', <Marks />)} />
+        <Route path="/progress" element={wrap('/progress', <Progress />)} />
+        <Route path="/overview" element={wrap('/overview', <Overview />)} />
         <Route path="/messages" element={wrap('/messages', <MessagesHome />)} />
         <Route path="/messages/new" element={wrap('/messages', <NewConversation />)} />
         <Route path="/messages/:id" element={wrap('/messages', <Conversation />)} />

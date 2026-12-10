@@ -1,4 +1,4 @@
-// School settings (school admin): the grading scale and the list of
+// School settings (school admin): class names, the grading scale and the list of
 // incident types. Both belong to the school; every change is recorded in
 // the audit log by the database.
 import { useCallback, useEffect, useState } from 'react';
@@ -7,6 +7,7 @@ import { Alert, Button, Card, ErrorState, PageHeader, Skeleton, TextField, Toggl
 import { useAuth } from '../../auth/AuthProvider';
 import { DEFAULT_SCALE, scaleError, sortBands, type GradeBand } from '../../lib/grades';
 import { friendlyError, supabase } from '../../lib/supabase';
+import { useSchoolKind } from '../../lib/schoolKind';
 
 interface BandDraft { min_percent: string; letter: string; label: string }
 type Result = { tone: 'success' | 'error'; text: string } | null;
@@ -188,13 +189,90 @@ function AbsencePhotos({ school }: { school: string }) {
   );
 }
 
+
+interface ClassName { id: string; name: string; grade_level: number }
+
+/** Class names: each school names its own classes (for example 1 Blue, 1 Yellow). */
+function ClassNames({ school, primary }: { school: string; primary: boolean }) {
+  const [rows, setRows] = useState<(ClassName & { draft: string })[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<Result>(null);
+  const [newName, setNewName] = useState('');
+  const [newGrade, setNewGrade] = useState('1');
+  const maxGrade = primary ? 6 : 13;
+  const load = useCallback(async () => {
+    const { data, error: e } = await supabase.from('classes').select('id, name, grade_level').eq('school_id', school).is('deleted_at', null).order('grade_level').order('name');
+    if (e) return setError(friendlyError(e));
+    setRows(((data as ClassName[]) ?? []).map((c) => ({ ...c, draft: c.name })));
+  }, [school]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  async function rename(c: ClassName & { draft: string }) {
+    setResult(null);
+    const { error: e } = await supabase.rpc('rename_class', { p_class_id: c.id, p_name: c.draft });
+    if (e) return setResult({ tone: 'error', text: friendlyError(e) });
+    setResult({ tone: 'success', text: `Renamed to ${c.draft.trim()}. Teachers and parents see the new name now.` });
+    await load();
+  }
+  async function add() {
+    setResult(null);
+    const { error: e } = await supabase.rpc('add_class', { p_school: school, p_name: newName, p_grade_level: Number(newGrade) });
+    if (e) return setResult({ tone: 'error', text: friendlyError(e) });
+    setResult({ tone: 'success', text: `${newName.trim()} added.` });
+    setNewName('');
+    await load();
+  }
+  async function remove(c: ClassName) {
+    setResult(null);
+    const { error: e } = await supabase.rpc('remove_class', { p_class_id: c.id });
+    if (e) return setResult({ tone: 'error', text: friendlyError(e) });
+    setResult({ tone: 'success', text: `${c.name} removed.` });
+    await load();
+  }
+  if (error) return <Card title="Class names"><ErrorState message={error} onRetry={load} /></Card>;
+  if (!rows) return <Card title="Class names"><Skeleton lines={4} /></Card>;
+  return (
+    <Card title="Class names">
+      <div id="classes" className="space-y-4">
+        <p>Use your school's own names, for example 1 Blue, 1 Yellow, 1 Red.{primary ? ' Primary school: grades 1 to 6.' : ''}</p>
+        {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : 'Not saved'}>{result.text}</Alert>}
+        <ul className="space-y-2" aria-label="Classes">
+          {rows.map((c, i) => (
+            <li key={c.id} className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <TextField label={`Grade ${c.grade_level} class`} value={c.draft} maxLength={20}
+                  onChange={(e) => setRows(rows.map((r, j) => (j === i ? { ...r, draft: e.target.value } : r)))} />
+              </div>
+              <Button variant="secondary" icon={Save} onClick={() => void rename(c)} disabled={c.draft.trim() === c.name || !c.draft.trim()} aria-label={`Save ${c.draft}`}>Save</Button>
+              <Button variant="secondary" icon={Trash2} onClick={() => void remove(c)} aria-label={`Remove ${c.name}`} />
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-wrap items-end gap-2 border-t border-line pt-4">
+          <div className="min-w-0 flex-1"><TextField label="New class" placeholder="1 Green" value={newName} maxLength={20} onChange={(e) => setNewName(e.target.value)} /></div>
+          <div>
+            <label htmlFor="new-grade" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Grade</label>
+            <select id="new-grade" value={newGrade} onChange={(e) => setNewGrade(e.target.value)} className="sh-control min-h-[52px] rounded-control border border-line bg-white px-3">
+              {Array.from({ length: maxGrade }, (_, g) => g + 1).map((g) => <option key={g} value={g}>{g}</option>)}
+            </select>
+          </div>
+          <Button icon={Plus} onClick={() => void add()} disabled={!newName.trim()}>Add class</Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export default function SchoolSettings() {
   const { active } = useAuth();
+  const kind = useSchoolKind(active?.school?.id);
   if (!active?.school) return null;
   return (
     <>
       <PageHeader title="School settings" subtitle={active.school.name} />
       <div className="space-y-4">
+        <ClassNames school={active.school.id} primary={kind === 'primary'} />
         <GradingScale school={active.school.id} />
         <IncidentTypes school={active.school.id} />
         <AbsencePhotos school={active.school.id} />

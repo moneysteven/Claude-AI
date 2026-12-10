@@ -325,4 +325,137 @@ begin
 end;
 $$;
 
+-- ---------------------------------------------------------------
+-- DEMO PRIMARY SCHOOL (grades 1 to 6). Children here have no sign-in:
+-- it is between the teacher and the parent; the admin sees everything.
+-- Class names are the school's own (the admin can rename them).
+-- ---------------------------------------------------------------
+do $$
+declare
+  s uuid := pg_temp.u('p:school');
+  yr uuid := pg_temp.u('p:year');
+  today date := (now() at time zone 'America/Jamaica')::date;
+  class_names text[] := array['1 Blue','1 Yellow','2 Red','3 Blue','4 Green','5 Yellow','6 Red'];
+  class_grades int[] := array[1,1,2,3,4,5,6];
+  first_names text[] := array['Zaria','Kai','Amari','Leah','Jayden','Ayanna','Elijah','Nia','Josiah','Imani','Micah','Aaliyah',
+                              'Noah','Zoe','Liam','Maya','Ethan','Ava','Caleb','Sienna','Isaac','Jada','Levi','Kayla',
+                              'Mason','Chloe','Aiden','Mia','Lucas','Ella','Jaden','Anaya','Owen','Lily','Xavier','Naomi',
+                              'Tristan','Grace','Ezra','Ruby','Adrian','Hannah'];
+  last_names text[] := array['Primford','Samplebury','Testington','Mockwood','Demoson','Fakely'];
+  subj_names text[] := array['Mathematics','English Language','Science','Social Studies'];
+  -- Two DEMO comments per subject (Maths, English, Science, Social Studies).
+  comments text[] := array['Good with adding and taking away.','Needs a little more practice with times tables.',
+                           'Reading is coming along well. Keep reading at home.','Neat handwriting. Try longer sentences.',
+                           'Asks good questions about plants and animals.','Enjoyed the weather project.',
+                           'Knows the parishes of Jamaica well.','Works well in a group.'];
+  teacher uuid[] := '{}'; teacher_m uuid[] := '{}'; class_ids uuid[] := '{}';
+  admin_u uuid; parent_u uuid; v uuid; st uuid; cls int; i int; j int; k int; d date; reg uuid; r float8;
+  status public.attendance_status;
+begin
+  insert into public.schools (id, name, short_code, parish, region, school_type, is_demo, dpo_name, dpo_email, dpo_phone)
+  values (s, 'Demo Primary School', 'DPS', 'st_andrew', null, 'primary', true,
+          'DEMO Data Protection Contact', 'demo.dpo@example.com', '+18765550198');
+  insert into public.academic_years (id, school_id, label, starts_on, ends_on) values (yr, s, '2026-2027', '2026-09-07', '2027-07-02');
+  insert into public.terms (id, school_id, academic_year_id, term_no, name, starts_on, ends_on) values
+    (pg_temp.u('p:term1'), s, yr, 1, 'Christmas term', '2026-09-07', '2026-12-18'),
+    (pg_temp.u('p:term2'), s, yr, 2, 'Easter term', '2027-01-06', '2027-04-01'),
+    (pg_temp.u('p:term3'), s, yr, 3, 'Summer term', '2027-04-19', '2027-07-02');
+  insert into public.school_settings (school_id, attendance_alert_percent, messaging_opens, messaging_closes, feature_bus)
+  values (s, 85, '07:30', '16:30', false);
+
+  admin_u := pg_temp.person('p:admin', 'Beverley', 'Demoprincipal', 'demo.primary.admin@example.com', '+18765550160');
+  perform pg_temp.member('p:admin', admin_u, s, 'school_admin', '{principal}', 'Principal (DEMO)');
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+  values (pg_temp.u('mfa:p:admin'), admin_u, 'DEMO key', 'totp', 'verified', 'JBSWY3DPEHPK3PXP', now(), now());
+
+  for i in 1..7 loop
+    v := pg_temp.person('p:teacher' || i,
+           (array['Hyacinth','Delroy','Claudette','Marlon','Joan','Trevor','Pauline'])[i],
+           (array['Demowilliams','Sampleking','Testgordon','Mockfrancis','Placeholder','Fakeroberts','Specimenson'])[i],
+           case when i = 4 then 'demo.primary.teacher@example.com' else 'demo.primary.teacher' || i || '@example.com' end,
+           '+1876555' || lpad((160 + i)::text, 4, '0'));
+    teacher := teacher || v;
+    insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, secret, created_at, updated_at)
+    values (pg_temp.u('mfa:p:teacher' || i), v, 'DEMO key', 'totp', 'verified', 'JBSWY3DPEHPK3PXP', now(), now());
+    teacher_m := teacher_m || pg_temp.member('p:teacher' || i, v, s, 'teacher');
+  end loop;
+
+  for j in 1..4 loop
+    insert into public.subjects (id, school_id, name, code, exam_track)
+    values (pg_temp.u('p:subj' || j), s, subj_names[j], (array['MATH','ENG','SCI','SOC'])[j], 'school');
+  end loop;
+  for cls in 1..7 loop
+    insert into public.classes (id, school_id, academic_year_id, name, grade_level, form_teacher_id, room)
+    values (pg_temp.u('p:class' || cls), s, yr, class_names[cls], class_grades[cls], teacher_m[cls], 'Room ' || cls);
+    class_ids := class_ids || pg_temp.u('p:class' || cls);
+    for j in 1..4 loop
+      insert into public.class_subjects (id, school_id, class_id, subject_id, teacher_id)
+      values (pg_temp.u('p:cs' || cls || '-' || j), s, pg_temp.u('p:class' || cls), pg_temp.u('p:subj' || j), teacher_m[cls]);
+    end loop;
+  end loop;
+
+  parent_u := pg_temp.person('p:parent', 'Tanya', 'Primfamily', 'demo.primary.parent@example.com', '+18765550170');
+  perform pg_temp.member('p:parent', parent_u, s, 'parent');
+  for i in 1..42 loop
+    cls := 1 + (i - 1) / 6;
+    st := pg_temp.u('p:student' || i);
+    insert into public.students (id, school_id, student_number, first_name, last_name, date_of_birth, class_id, enrolled_on)
+    values (st, s, 'DPS-' || lpad(i::text, 4, '0'), first_names[i],
+            case when i in (4, 19) then 'Primfamily' else last_names[1 + i % 6] end,
+            make_date(2020 - class_grades[cls], 1 + i % 12, 1 + i % 27), class_ids[cls], '2026-09-07');
+    if i in (4, 19) then
+      v := parent_u;
+    else
+      v := pg_temp.person('p:parent' || i, (array['Sharon','Michael','Karen','Patrick','Natalie','Courtney'])[1 + i % 6],
+                          last_names[1 + i % 6], 'demo.primary.parent' || i || '@example.com', '+1876555' || lpad((300 + i)::text, 4, '0'));
+      perform pg_temp.member('p:parent' || i, v, s, 'parent');
+    end if;
+    insert into public.guardian_links (school_id, student_id, guardian_user_id, relationship, is_primary, receives_alerts,
+                                       emergency_contact, verified_at, verified_by)
+    values (s, st, v, (array['mother','father','guardian','grandparent']::public.guardian_relationship[])[1 + i % 4],
+            true, true, true, now(), admin_u);
+    insert into public.consents (school_id, student_id, guardian_user_id, privacy_notice_id, purposes, given_at)
+    values (s, st, v, pg_temp.u('privacy_v1'), '{school_records,attendance_alerts}', now() - interval '60 days');
+  end loop;
+
+  -- Attendance for the last 15 school days
+  for k in 1..21 loop
+    d := today - k;
+    continue when extract(isodow from d) > 5 or d < '2026-09-07';
+    for cls in 1..7 loop
+      reg := pg_temp.u('p:reg' || cls || ':' || d);
+      insert into public.attendance_registers (id, school_id, class_id, register_date, session, taken_by, taken_at)
+      values (reg, s, class_ids[cls], d, 'day', teacher[cls], (d + time '08:05') at time zone 'America/Jamaica');
+      for i in (cls - 1) * 6 + 1 .. cls * 6 loop
+        r := pg_temp.r('p' || i || ':' || d);
+        status := case when r < case when i = 9 then 0.22 else 0.05 end then 'absent' when r < 0.1 then 'late' else 'present' end;
+        insert into public.attendance_marks (school_id, register_id, student_id, status, minutes_late, updated_by)
+        values (s, reg, pg_temp.u('p:student' || i), status, case when status = 'late' then 5 + (r * 100)::int % 20 end, teacher[cls]);
+      end loop;
+    end loop;
+  end loop;
+
+  -- One released piece of work per subject, with a mark and a comment
+  for cls in 1..7 loop
+    for j in 1..4 loop
+      insert into public.assessments (id, school_id, class_subject_id, term_id, title, kind, max_score, due_on, created_by, released_at, released_by)
+      values (pg_temp.u('p:assess' || cls || '-' || j), s, pg_temp.u('p:cs' || cls || '-' || j), pg_temp.u('p:term1'),
+              subj_names[j] || ' check-up', 'test', 20, today - 8, teacher[cls], now() - interval '5 days', teacher[cls]);
+      for i in (cls - 1) * 6 + 1 .. cls * 6 loop
+        insert into public.marks (school_id, assessment_id, student_id, score, comment, updated_by)
+        values (s, pg_temp.u('p:assess' || cls || '-' || j), pg_temp.u('p:student' || i),
+                case when i = 9 then 7 + floor(pg_temp.r('pm' || i || j) * 5) else 10 + floor(pg_temp.r('pm' || i || j) * 11) end,
+                comments[(j - 1) * 2 + 1 + (i % 2)], teacher[cls]);
+      end loop;
+    end loop;
+  end loop;
+
+  insert into public.notices (school_id, title, body, audience, publish_at, created_by) values
+    (s, 'Reading week (DEMO)', 'Next week is reading week. Please read with your child for 15 minutes each night.', 'parents', now() - interval '1 day', admin_u);
+  insert into public.grading_bands (school_id, min_percent, letter, label) values
+    (s, 85, 'A', 'Excellent (DEMO)'), (s, 70, 'B', 'Good (DEMO)'), (s, 55, 'C', 'Developing (DEMO)'), (s, 0, 'D', 'Needs support (DEMO)');
+  insert into public.incident_categories (school_id, name, sort) values (s, 'Behaviour', 1), (s, 'Lateness', 2), (s, 'Injury', 3), (s, 'Health', 4), (s, 'Other', 5);
+end;
+$$;
+
 commit;
