@@ -172,7 +172,9 @@ router.post('/choice', (req, res) => {
     recordCall(req.body, { status: 'asked for owner', service: 'Speak to Selfie TV Boss' });
     if (config.ownerPhone) {
       speak(twiml, script, script.lines.connecting);
-      const dial = twiml.dial({ callerId: config.twilio.phoneNumber, timeout: 25, action: url('after-dial') });
+      // Give up before his phone's own no-answer forwarding (set to 30s) kicks in, so a
+      // forwarded call can't loop back into this menu.
+      const dial = twiml.dial({ callerId: config.twilio.phoneNumber, timeout: 18, action: url('after-dial') });
       dial.number(config.ownerPhone);
     } else {
       startQuestions(twiml, script);
