@@ -4092,6 +4092,10 @@ html.lg-solid .panel { background: var(--bg-solid); }
 .gb-avg b { font-size: 28px; } .gb-avg small { font-size: 13px; }
 .gb-dist { background: var(--card); border-radius: var(--r-card, 16px); padding: 10px 6px; }
 .gb-dist .grade { opacity: .9; }
+/* v10 D6: marks release bar */
+.gb-release { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.gb-release > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gb-release .sub { color: var(--label-2, #6b7280); font-size: 14px; }
 /* ======== Round 5: Bus tab = a full-screen map with a glass sheet ======== */
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; padding: 0; }
 .vh-btn { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); border: 0; padding: 0; }
@@ -4877,17 +4881,18 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
       work: (() => { const w = (id, ...ks) => [id, Object.fromEntries(ks.map((k2) => [k2, { kind: "image", sample: true, name: "Work.jpg", score: 95, at: new Date(Date.now() - 864e5) }]))];
         return Object.fromEntries([w("post1", "st0", "st2"), w("post2", "st0", "st1", "st3"), w("post3", "st0"), w("post5", "st4", "st5")]); })(), upl: {}, openSubs: null,
       // The school calendar (the school's admins add to it), documents for parents, and the bus run's records.
-      events: [
-        { id: "ev1", date: weekday(addDays(t, 4)), type: "meeting", title: "PTA meeting", time: "4:00 pm", place: "School hall", who: "all" },
-        { id: "ev2", date: weekday(addDays(t, 6)), type: "event", title: "Field trip: Hope Gardens", time: "8:30 am", place: "Leaves from the front gate", who: "class:c11b" },
-        { id: "ev3", date: weekday(addDays(t, 9)), type: "exam", title: "Grade 11 mock exams begin", time: "8:00 am", place: "Exam room", who: "grade:11" },
-        { id: "ev4", date: weekday(addDays(t, 13)), type: "event", title: "Sports Day", time: "9:00 am", place: "School field", who: "all" },
-        { id: "ev5", date: weekday(addDays(t, 17)), type: "deadline", title: "CSEC exam fees due", time: "", place: "Bursary", who: "grade:11" },
-        { id: "ev6", date: weekday(addDays(t, 24)), type: "exam", title: "End-of-term exams begin", time: "8:00 am", place: "", who: "all" },
-        { id: "ev7", date: weekday(addDays(t, 38)), type: "holiday", title: "Christmas holiday begins", time: "", place: "School closes at 12:00", who: "all" },
+      events: [ // v10 D4: fixed dates. [Owner to fill in: 2026–27 term dates from the Ministry calendar]
+        { id: "ev1", date: "2026-12-14", type: "meeting", title: "PTA meeting", time: "4:00 pm", place: "School hall", who: "all" },
+        { id: "ev2", date: "2026-12-16", type: "event", title: "Field trip: Hope Gardens", time: "8:30 am", place: "Leaves from the front gate", who: "class:c11b" },
+        { id: "ev7", date: "2026-12-18", type: "holiday", title: "Christmas holiday begins", time: "", place: "School closes at 12:00", who: "all" },
+        { id: "ev8", date: "2027-01-04", type: "event", title: "Easter term begins (GUESS)", time: "8:00 am", place: "", who: "all" },
+        { id: "ev3", date: "2027-01-11", type: "exam", title: "Grade 11 mock exams begin", time: "8:00 am", place: "Exam room", who: "grade:11" },
+        { id: "ev5", date: "2027-01-15", type: "deadline", title: "CSEC exam fees due", time: "", place: "Bursary", who: "grade:11" },
+        { id: "ev4", date: "2027-02-12", type: "event", title: "Sports Day", time: "9:00 am", place: "School field", who: "all" },
+        { id: "ev6", date: "2027-03-15", type: "exam", title: "End-of-term exams begin", time: "8:00 am", place: "", who: "all" },
       ],
       docs: [
-        { id: "doc1", type: "slip", title: "Field trip: Hope Gardens", who: "class:c11b", due: weekday(addDays(t, 3)), fee: 1500,
+        { id: "doc1", type: "slip", title: "Field trip: Hope Gardens", who: "class:c11b", due: "2026-12-15", fee: 1500,
           body: "Class 11B will visit Hope Gardens and the Natural History Museum for Integrated Science. The bus leaves the front gate at 8:30 am and returns by 2:30 pm. Students wear full uniform and bring a packed lunch and water.", signed: {} },
         { id: "doc2", type: "notice", title: "Hurricane season: if school has to close", who: "all", at: addDays(t, -6),
           body: "If a hurricane watch or warning is issued, the school follows the Ministry of Education's instructions. We will send an alert through ScholarHelm JA by 6:00 am on any day the school is closed. Please make sure your phone number is up to date and that you have turned on School announcements in Settings." },
@@ -7527,7 +7532,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
   // =====================================================================
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const jmISO = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(ms)); // a date in Jamaica
-  const attPct = (k) => clampN(86 + rnd(k.id + "att") * 14, 80, 100); // the same figure as on the report card
+  const attPct = (k) => attPctV10(k); // the same figure as on the report card
   const toolSchool = () => (S.role === "admin" ? admSchool() : schoolById("dhs"));
   const toolKids = () => schoolStudents(toolSchool().id).filter((k) => k.classId);
   const endYear = () => { const t = todayISO(); return Number(t.slice(0, 4)) + (Number(t.slice(5, 7)) >= 8 ? 1 : 0); };
@@ -10142,12 +10147,12 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       <p class="footnote">Report cards, permission slips, notices and forms in one place, instead of on paper or in WhatsApp.</p></section>`;
   }
   function reportCardHtml(k) {
-    const subs = marksOf(k), avg = Math.round(avgOf(subs, (x) => x.term)), present = clampN(86 + rnd(k.id + "att") * 14, 80, 100);
+    const subs = marksOf(k), avg = Math.round(avgOf(subs, (x) => x.term)), present = attPctV10(k);
     const mates = S.students.filter((x) => x.classId === k.classId).map((x) => ({ id: x.id, a: avgOf(marksOf(x), (m) => m.term) })).sort((a, c) => c.a - a.a);
-    return `<div class="rc"><div class="rc-head"><b>Demo High School</b><span>Term 1 progress report · ${yearLabel(schoolYear(todayISO()))}</span></div>
+    return `<div class="rc"><div class="rc-head"><b>${esc(schoolById(k.schoolId).name)}</b><span>Term 1 progress report · ${yearLabel(schoolYear(todayISO()))}</span></div>
       <div class="rc-who"><div><span>Student</span><b>${esc(k.name)}</b></div><div><span>Class</span><b>${esc(cname(k.classId))}</b></div><div><span>Student ID</span><b>${esc(k.no)}</b></div><div><span>Form teacher</span><b>${esc(getClass(k.classId).teacher)}</b></div></div>
       <table class="rc-table"><thead><tr><th>Subject</th><th>Mark</th><th>Grade</th><th>Teacher</th></tr></thead><tbody>${subs.map((m) => `<tr><td>${esc(m.sub)}</td><td>${m.term}%</td><td><span class="grade ${gcls(m.term)}">${letter(m.term)}</span></td><td>${esc(m.teacher)}</td></tr>`).join("")}</tbody></table>
-      <div class="rc-sum"><div><span>Average</span><b>${avg}% · ${letter(avg)}</b></div><div><span>Position</span><b>${mates.findIndex((x) => x.id === k.id) + 1} of ${mates.length}</b></div><div><span>Attendance</span><b>${present}%</b></div></div>
+      <div class="rc-sum"><div><span>Average</span><b>${avg}% · ${letter(avg)}</b></div><div><span>Position</span><b>${mates.findIndex((x) => x.id === k.id) + 1} of ${mates.length}</b></div><div><span>Attendance</span><b>${present}%${attLateV10(k) ? ` · ${plural(attLateV10(k), "late")}` : ""}</b></div></div>
       <div class="rc-comment"><span>Form teacher's comment</span><p>${esc(approvedComment(k) || commentFor(k, 0, "full"))}</p><b>${esc(getClass(k.classId).teacher || "Form teacher")}</b></div>
       <p class="rc-note">Issued through ScholarHelm JA${(S.rcIssued || {})[k.classId] ? ` on ${fmtDate(S.rcIssued[k.classId], true)}` : ""}. Teachers' marks are as entered on ${fmtDate(todayISO(), true)}.</p></div>`;
   }
@@ -11206,7 +11211,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       audit(`${v.urgent ? "Urgent announcement" : "Announcement"} to ${whoLabel(v.who)}: ${body.slice(0, 60)}`);
       S.nDraft = {}; banner({ app: "ScholarHelm JA", title: "Announcement sent", body: `${plural(n, "parent")} and ${plural(kids.length, "student")} · ${whoLabel(v.who)}.` });
     } else if (f.id === "ev-form") {
-      S.nDraft = { ...S.nDraft, ...v }; if (!(v.title || "").trim()) return formError("ev-error", "Give the event a name."); if (!v.date) return formError("ev-error", "Choose the date.");
+      S.nDraft = { ...S.nDraft, ...v }; if (!(v.title || "").trim()) return formError("ev-error", "Give the event a name."); if (!v.date) return formError("ev-error", "Choose the date."); { const pb = v.type !== "holiday" && v10DateProblem(v.date); if (pb && S.v10EvWarned !== v.date) { S.v10EvWarned = v.date; return formError("ev-error", `${pb} Tap the button again to keep this date.`); } S.v10EvWarned = null; }
       S.events.push({ id: "ev" + Date.now(), date: v.date, type: v.type, title: v.title.trim(), time: (v.time || "").trim(), place: (v.place || "").trim(), who: v.who });
       audit(`Calendar: ${v.title.trim()} on ${fmtDate(v.date, true)} for ${whoLabel(v.who)}`); S.nDraft = {};
       banner({ app: "ScholarHelm JA", title: "Added to the calendar", body: `${v.title.trim()} · ${fmtDate(v.date, true)}. Parents and students see it now.` });
@@ -11860,17 +11865,17 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   setInterval(() => { if (S.tab === "timetable" && !document.hidden) rerenderKeepScroll(); }, 60000);
   // ---------- Gradebook: each teacher enters marks for the subject they teach ----------
   function gradebookBody() {
-    const [sub, name] = meTeacher(), cls = activeClasses(), cid = cls.some((c) => c.id === S.gbClass) ? S.gbClass : cls[0].id;
+    const [sub, name] = meTeacher(), cls = v10MyClasses(sub, name), cid = cls.some((c) => c.id === S.gbClass) ? S.gbClass : cls[0].id;
     const studs = S.students.filter((x) => x.classId === cid), marks = studs.map((x) => marksOf(x).find((m) => m.sub === sub).term);
     const avg = Math.round(avgOf(marks, (x) => x)), groups = ["A", "B", "C", "D", "F"].map((L) => [L, marks.filter((m) => letter(m)[0] === L).length]);
     return `<div class="card pad gb-head"><div><b>${esc(sub)}</b><span>${esc(name)} · only you can change ${esc(sub)} marks</span></div><div class="gb-avg"><b>${avg}%</b><span class="grade ${gcls(avg)}">${letter(avg)}</span><small>class average</small></div></div>
       ${seg("gbclass", "", cls.map((c) => [c.id, c.name]), cid, "lg")}
       <div class="gb-dist">${groups.map(([L, n]) => `<div><span class="grade g-${L}">${L}</span><b>${n}</b></div>`).join("")}</div>
       <div class="card list gb-list">${studs.map((x) => { const m = marksOf(x).find((y) => y.sub === sub); return `
-        <div class="row"><div class="main"><span class="title">${esc(x.name)}</span><span class="detail">${m.by ? `Entered by ${esc(m.by)}` : "Term 1 mark"}</span></div>
+        <div class="row"><div class="main"><span class="title">${esc(x.name)}</span><span class="detail">${m.by ? `Entered by ${esc(m.by)}${v10Pending(x.id, sub) ? " · not released yet" : ""}` : "Term 1 mark"}</span></div>
           <input class="gb-in" type="number" inputmode="numeric" min="0" max="100" value="${m.term}" data-gb="${x.id}|${esc(sub)}" aria-label="${esc(x.name)} ${esc(sub)} mark">
           <span class="grade ${gcls(m.term)}" data-gb-grade="${x.id}">${letter(m.term)}</span></div>`; }).join("")}</div>
-      <p class="footnote">Type a mark out of 100. The grade (A+ to F−) updates as you type, and students and parents see it in their Grades straight away.</p>`;
+      ${v10ReleaseCard(studs, sub)}<p class="footnote">Type a mark out of 100. The grade (A+ to F−) updates as you type. Students and parents see new marks only after you tap Release.</p>`;
   }
   views.gradebook = () => { const v = S.gbView || "marks"; return `<div class="largetitle"><h1>Grades</h1><p>Enter Term 1 marks for your subject, see how each class is doing, and track SBAs.</p></div>
     ${seg("gbview", "", [["marks", "Term"], ["assess", "Tests"], ["report", "Report"], ["sba", "SBAs"]], v, "lg")}
@@ -11949,7 +11954,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     "Principles of Business": ["Business organisation", "Marketing", "Finance"], "Integrated Science": ["Energy", "Living things", "Chemistry of the home"], "Social Studies": ["Family & society", "Government", "Economic growth"],
     Spanish: ["Speaking", "Reading", "Writing"], "Physical Education": ["Fitness", "Team sports", "Theory"] };
   function classReport() {
-    const [sub, name] = meTeacher(), cls = activeClasses(), cid = cls.some((c) => c.id === S.gbClass) ? S.gbClass : cls[0].id;
+    const [sub, name] = meTeacher(), cls = v10MyClasses(sub, name), cid = cls.some((c) => c.id === S.gbClass) ? S.gbClass : cls[0].id;
     const studs = S.students.filter((x) => x.classId === cid), ms = studs.map((k) => ({ k, m: marksOf(k).find((x) => x.sub === sub) }));
     const avg = Math.round(avgOf(ms, (x) => x.m.term)), pass = ms.filter((x) => x.m.term >= 50).length, hi = ms.slice().sort((a, b) => b.m.term - a.m.term);
     const topics = (TOPICS[sub] || TESTS).map((tp, i) => ({ tp, avg: Math.round(avgOf(ms, (x) => x.m.tests[i].score)) })), weakest = topics.slice().sort((a, b) => a.avg - b.avg)[0];
@@ -11995,7 +12000,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   function marksOf(k) {
     const base = 56 + rnd(k.id + "ability") * 32;
     return SUBJECTS.map(([sub, teacher]) => {
-      const made = clampN(base + (rnd(k.id + sub) - 0.5) * 26, 34, 98), set = S.marks[`${k.id}|${sub}`]; // a mark the subject teacher entered wins
+      const made = clampN(base + (rnd(k.id + sub) - 0.5) * 26, 34, 98), set = v10VisibleMark(k, sub); // a mark the subject teacher entered (and, for families, released) wins
       const term = set ? set.score : made, last = clampN(made + (rnd(k.id + sub + "last") - 0.55) * 16, 30, 98);
       const tests = TESTS.map((t, i) => ({ name: t, score: clampN(term + (rnd(k.id + sub + t) - 0.5) * 18, 25, 100), daysAgo: 40 - i * 16 }));
       return { sub, teacher, term, last, tests, by: set && set.by };
@@ -12005,7 +12010,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
   function reportFor(k) {
     const subs = marksOf(k), avg = avgOf(subs, (x) => x.term), lastAvg = avgOf(subs, (x) => x.last), diff = Math.round(avg - lastAvg);
     const mates = S.students.filter((x) => x.classId === k.classId).map((x) => ({ id: x.id, a: avgOf(marksOf(x), (m) => m.term) })).sort((a, c) => c.a - a.a);
-    const pos = mates.findIndex((x) => x.id === k.id) + 1, present = clampN(86 + rnd(k.id + "att") * 14, 80, 100);
+    const pos = mates.findIndex((x) => x.id === k.id) + 1, present = attPctV10(k);
     const best = subs.slice().sort((a, c) => c.term - a.term)[0], weak = subs.slice().sort((a, c) => a.term - c.term)[0];
     const comment = approvedComment(k) || (avg >= 78 ? `${first(k.name)} is an excellent student who works consistently hard. Keep it up, especially in ${best.sub}.`
       : avg >= 65 ? `${first(k.name)} is doing well and is strongest in ${best.sub}. More practice in ${weak.sub} will lift the overall average.`
@@ -12016,7 +12021,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
         <div class="acad-facts">
           <div><span>Term 1 average</span><b class="${diff > 0 ? "up" : diff < 0 ? "down" : ""}">${diff ? `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)} points from last term` : "Same as last term"}</b></div>
           ${SHOW_CLASS_POSITION ? `<div><span>Class position</span><b>${pos} of ${mates.length} in ${esc(cname(k.classId))}</b></div>` : ""}
-          <div><span>Attendance this term</span><b>${present}%</b></div>
+          <div><span>Attendance this term</span><b>${present}%${attLateV10(k) ? ` · ${plural(attLateV10(k), "late")}` : ""}</b></div>
         </div>
       </div>
       ${(() => { const sorted = subs.slice().sort((a, c) => c.term - a.term), chip = (m) => `<span class="sw-chip"><span class="grade ${gcls(m.term)}">${letter(m.term)}</span>${esc(m.sub)}</span>`;
@@ -12611,8 +12616,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (el.dataset.gbImportCancel) { S.gbImport = null; return rerenderKeepScroll(); }
     if (el.dataset.gbImportApply) {
       const [sub, name] = meTeacher(), ok = S.gbImport.rows.filter((r) => r.st && !r.err);
-      ok.forEach((r) => { S.marks[`${r.st.id}|${sub}`] = { score: r.mark, by: name, at: new Date() }; notifyGrade(r.st, sub, r.mark); });
-      S.gbImport = null; banner({ app: "ScholarHelm JA", title: `${plural(ok.length, "mark")} imported`, body: `${sub} marks saved. Students and parents see them now.` }); return rerenderKeepScroll();
+      ok.forEach((r) => v10Draft(r.st.id, sub, r.mark, name));
+      S.gbImport = null; banner({ app: "ScholarHelm JA", title: `${plural(ok.length, "mark")} imported`, body: `${sub} marks saved as drafts. Families see them after you tap Release.` }); return rerenderKeepScroll();
     }
     if (el.dataset.ttMode) { S.ttMode = el.dataset.ttMode; render(); window.scrollTo(0, 0); return; }
     if (el.dataset.remind) {
@@ -13046,9 +13051,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       if (e.target.value === "" || !(v >= 0 && v <= 100)) { banner({ app: "ScholarHelm JA", title: "Marks are out of 100", body: "Type a number from 0 to 100." }); return rerenderKeepScroll(); }
       if (sub !== meTeacher()[0]) return rerenderKeepScroll(); // only the subject's teacher
       const was = S.marks[`${sid}|${sub}`];
-      S.marks[`${sid}|${sub}`] = { score: v, by: meTeacher()[1], at: new Date() };
-      if (!was || was.score !== v) notifyGrade(findStudent(sid), sub, v); // only a real change reaches the parent
-      banner({ app: "ScholarHelm JA", title: `${first(findStudent(sid).name)}: ${v}% (${letter(v)})`, body: `${sub} mark saved. The student and their parents see it now.` });
+      v10Draft(sid, sub, v, meTeacher()[1]); // families are told when the teacher releases it
+      banner({ app: "ScholarHelm JA", title: `${first(findStudent(sid).name)}: ${v}% (${letter(v)})`, body: `${sub} mark saved as a draft. Families see it after you tap Release.` });
       return rerenderKeepScroll();
     }
     if (e.target.dataset.ttEdit) {
@@ -14106,7 +14110,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       { tid: `${kp.id}|office`, from: "staff", by: "School office", body: "Reminder: Sports Day is next Friday. Children wear their house T-shirt and bring a water bottle.", at: day(-1, "09:10") });
     const kw = parents.find((p) => /Watson$/.test(p.name));
     if (kw) st.msgs.push({ tid: `${kw.id}|office`, from: "parent", by: kw.name, body: "Good morning. Kemar has a doctor's appointment on Monday, so he will come in after lunch.", at: day(-1, "07:31") });
-    st.notices = [[addDays(todayISO(), 6), "Christmas concert", "10:00 am in the school hall. Parents and guardians are welcome."], [addDays(todayISO(), 8), "Sports Day", "Children wear their house T-shirt. Term ends at noon."], [addDays(todayISO(), 25), "Term 2 begins", "School opens at 8:00 am."]];
+    st.notices = [["2026-12-16", "Christmas concert", "10:00 am in the school hall. Parents and guardians are welcome."], ["2026-12-18", "Sports Day", "Children wear their house T-shirt. Term ends at noon."], ["2027-01-04", "Term 2 begins (GUESS)", "School opens at 8:00 am."]] /* v10 D4: fixed dates */;
     return st;
   }
   let PR = prFresh();
@@ -14856,6 +14860,140 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     sheet(`<b>Directory problems</b><span class="sub">Listed parish, then where the pin is. [Owner to fill in: confirm each against the Ministry school directory]</span>
       <div class="card list">${(V10_DIR || []).map(({ x, at }) => `<div class="row"><span class="main"><span class="title">${esc(x.name)}</span><span class="detail">Listed: ${esc(parishName(x.parish))} · Pin: ${esc(parishName(at))}</span></span></div>`).join("")}</div>`);
   }, true);
+
+  // ---------------------------------------------------------------------------------------------
+  // D1 + D2. A clash-free timetable, and teachers who belong to one school.
+  // Classes go in blocks of eight. Each block has its own eight subject teachers, and within a
+  // block the eight classes take the eight subjects in a rotation, so no teacher is ever in two
+  // rooms at once (checked by v10Clashes()). Demo High's first block keeps the original eight
+  // teachers (11B has Mr. Campbell for Mathematics); other blocks use the form teachers.
+  // Other schools get their own invented names, never Demo High's.
+  const V10_OTHER_NAMES = ["Barrett", "Brooks", "Clarke-Hall", "Dixon", "Ellington", "Ferguson", "Gayle", "Harris", "Ingram", "Jarrett", "Kerr", "Lindo",
+    "Malcolm", "Nelson", "Ormsby", "Palmer", "Quest", "Rose", "Sinclair", "Tulloch", "Vassell", "Whyte-Lee", "Archer", "Bogle", "Chin", "Dunkley", "Ebanks", "Foster", "Grey", "Hinds"];
+  const V10_TITLES = ["Mr.", "Mrs.", "Ms.", "Miss"];
+  let V10_DHS = null;
+  function v10Dhs() {
+    if (V10_DHS) return V10_DHS;
+    const gOrder = [11, 10, 9, 8, 7, 12, 13], legacy = (c) => (/^c\d/.test(c.id) ? 0 : 1);
+    const order = classes.filter((c) => c.schoolId === "dhs").sort((a, c) => legacy(a) - legacy(c) || gOrder.indexOf(a.grade) - gOrder.indexOf(c.grade) || a.name.localeCompare(c.name));
+    const base = SUBJECTS.map((x) => x[1]), pool = [];
+    order.forEach((c) => { if (c.teacher && !base.includes(c.teacher) && !pool.includes(c.teacher)) pool.push(c.teacher); });
+    ["Mrs. Daley", "Mr. Ellis", "Ms. Pryce", "Mr. Gooden", "Mrs. Lyn", "Mr. Bent"].forEach((n) => pool.push(n));
+    return (V10_DHS = { pos: new Map(order.map((c, i) => [c.id, i])), pool });
+  }
+  function v10Pos(classId) {
+    const c = getClass(classId);
+    if (c.schoolId === "dhs") { const i = v10Dhs().pos.get(classId); if (i != null) return { g: Math.floor(i / SUBJECTS.length), j: i % SUBJECTS.length }; }
+    const g = /^K/.test(c.name) ? 0 : parseInt(c.name, 10) || 0, L = Math.max(0, "ABCDE".indexOf(String(c.name).slice(-1)));
+    const i = g * 5 + L; return { g: Math.floor(i / SUBJECTS.length), j: i % SUBJECTS.length };
+  }
+  function subjTeacher(classId, sub) {
+    const s = Math.max(0, SUBJECTS.findIndex((x) => x[0] === sub)), { g } = v10Pos(classId), sch = getClass(classId).schoolId;
+    if (sch === "dhs") return g === 0 ? SUBJECTS[s][1] : v10Dhs().pool[(g - 1) * SUBJECTS.length + s] || SUBJECTS[s][1];
+    const k = g * SUBJECTS.length + s, off = Math.floor(rnd(sch + "staff") * V10_OTHER_NAMES.length);
+    return `${V10_TITLES[k % 4]} ${V10_OTHER_NAMES[(Math.floor(k / 4) + off) % V10_OTHER_NAMES.length]}`;
+  }
+  timetable = function (classId, wd = todayWd(), raw) {
+    const { j } = v10Pos(classId);
+    const base = PERIODS.map(([time, end], i) => { const sub = SUBJECTS[(i + j + wd * 3) % SUBJECTS.length][0]; return { period: i + 1, time, end, sub, teacher: subjTeacher(classId, sub) }; });
+    if (raw) return base;
+    return base.map((l) => {
+      const e = S.ttEdits[`${classId}|${wd}|${l.period}`]; if (!e) return l;
+      if (e.sub === "Cancelled") return { ...l, sub: "Cancelled", teacher: "", cancelled: true, changed: true, was: l.sub, by: e.by, note: e.note };
+      return { ...l, sub: e.sub, teacher: subjTeacher(classId, e.sub), changed: true, was: l.sub, by: e.by, note: e.note };
+    });
+  };
+  // Any teacher in two places in the same period, across every Demo High class and weekday.
+  function v10Clashes() {
+    const seen = new Map(), out = [];
+    classes.filter((c) => c.schoolId === "dhs").forEach((c) => [0, 1, 2, 3, 4].forEach((wd) => timetable(c.id, wd, true).forEach((l) => {
+      const key = `${l.teacher}|${wd}|${l.period}`; if (seen.has(key)) out.push(`${l.teacher}: ${seen.get(key)} and ${c.name}, day ${wd + 1} period ${l.period}`); else seen.set(key, c.name);
+    })));
+    return out;
+  }
+  window.v10Clashes = v10Clashes; // for the automatic check
+  const v10Marks0 = marksOf;
+  marksOf = function (k) { return v10Marks0(k).map((m) => ({ ...m, teacher: subjTeacher(k.classId, m.sub) })); };
+  const v10SchoolTeachers0 = schoolTeachers;
+  schoolTeachers = function (id) {
+    const list = v10SchoolTeachers0(id); if (id !== "dhs") return list;
+    const byName = new Map(list.map((t) => [t.name, t]));
+    classes.filter((c) => c.schoolId === "dhs").forEach((c) => SUBJECTS.forEach(([sub]) => {
+      const n = subjTeacher(c.id, sub), t = byName.get(n) || { name: n, subjects: [], forms: [], email: "", added: null };
+      if (!t.subjects.includes(sub)) t.subjects.push(sub); byName.set(n, t);
+    }));
+    return [...byName.values()].sort((a, c) => a.name.replace(/^\S+\s/, "").localeCompare(c.name.replace(/^\S+\s/, "")));
+  };
+
+  // ---------------------------------------------------------------------------------------------
+  // D3. Attendance from the register. Each child has a seeded register for every school day of
+  // the term so far (the same every time). Attendance = days present (late counts as present)
+  // ÷ school days so far. Term dates are a GUESS. [Owner to fill in: 2026–27 term dates]
+  const V10_TERMS = [["2026-09-07", "2026-12-18"], ["2027-01-04", "2027-03-31"], ["2027-04-12", "2027-07-02"]];
+  const V10_CLOSED = { "2026-10-19": "National Heroes Day", "2026-12-25": "Christmas Day", "2027-01-01": "New Year's Day", "2027-02-10": "Ash Wednesday",
+    "2027-03-26": "Good Friday", "2027-03-29": "Easter Monday" };
+  const v10Wd = (iso) => new Date(iso + "T12:00:00Z").getUTCDay();
+  function v10Term(iso) { return V10_TERMS.find(([a, b]) => iso >= a && iso <= b) || null; }
+  function v10DateProblem(iso) {
+    const wd = v10Wd(iso);
+    if (wd === 0 || wd === 6) return "That date is a weekend.";
+    if (V10_CLOSED[iso]) return `That date is a public holiday (${V10_CLOSED[iso]}).`;
+    if (!v10Term(iso)) return "That date is in a holiday week, outside term (term dates are a GUESS until the school adds them).";
+    return "";
+  }
+  const V10_REG = new Map();
+  function v10Register(k) {
+    const today = todayISO(), key = k.id + today; if (V10_REG.has(key)) return V10_REG.get(key);
+    const term = v10Term(today) || V10_TERMS.filter(([a]) => a <= today).pop() || V10_TERMS[0];
+    const last = addDays(today, -1) < term[1] ? addDays(today, -1) : term[1], chronic = rnd(k.id + "chronic") < 0.2, out = [];
+    for (let d = term[0]; d <= last; d = addDays(d, 1)) {
+      const wd = v10Wd(d); if (wd === 0 || wd === 6 || V10_CLOSED[d]) continue;
+      const r = rnd(k.id + d), edge = wd === 1 || wd === 5 ? 1.6 : 1, pa = (chronic ? 0.14 : 0.025) * edge, pl = chronic ? 0.18 : 0.05;
+      out.push({ d, wd, v: r < pa ? "absent" : r < pa + pl ? "late" : "present" });
+    }
+    V10_REG.set(key, out); return out;
+  }
+  function v10RegWithToday(k) { const r = v10Register(k).slice(); if (S.attendance[k.id] && v10Term(todayISO())) r.push({ d: todayISO(), wd: v10Wd(todayISO()), v: S.attendance[k.id] }); return r; }
+  function attPctV10(k) { const r = v10RegWithToday(k); return r.length ? Math.round((r.filter((x) => x.v !== "absent").length / r.length) * 100) : 100; }
+  function attLateV10(k) { return v10RegWithToday(k).filter((x) => x.v === "late").length; }
+  attHistory = function (k) {
+    const out = v10Register(k).slice(-20).reverse();
+    if (S.attendance[k.id]) out.unshift({ d: todayISO(), wd: new Date().getDay(), v: S.attendance[k.id] });
+    return out;
+  };
+
+  // ---------------------------------------------------------------------------------------------
+  // D6. Marks release. A teacher's new mark is a draft; families keep seeing the last released
+  // mark until the teacher taps Release, which tells them and is logged.
+  function v10VisibleMark(k, sub) {
+    const s = S.marks[`${k.id}|${sub}`]; if (!s) return null;
+    if (s.released === false && (S.role === "parent" || S.role === "student")) return s.prev || null;
+    return s;
+  }
+  function v10Draft(sid, sub, score, by) {
+    const key = `${sid}|${sub}`, was = S.marks[key];
+    const prev = was ? (was.released === false ? was.prev : was) : null;
+    S.marks[key] = { score, by, at: new Date(), released: false, prev };
+  }
+  function v10Pending(sid, sub) { const s = S.marks[`${sid}|${sub}`]; return !!(s && s.released === false); }
+  function v10ReleaseCard(studs, sub) {
+    const n = studs.filter((x) => v10Pending(x.id, sub)).length, log = (S.markReleases || []).filter((r) => r.sub === sub).slice(-1)[0];
+    return `<div class="card pad gb-release"><div><b>${n ? `${plural(n, "mark")} not released yet` : "All marks released"}</b><span class="sub">${n ? "Families can't see these marks until you release them." : log ? `Last released ${fmtDate(log.at.slice(0, 10), true)}, ${plural(log.n, "mark")}.` : "Families see every mark in this class."}</span></div>
+      ${n ? `<button type="button" class="btn filled small" data-v10-rel="${esc(sub)}" data-v10-rel-ids="${studs.map((x) => x.id).join(",")}">Release ${plural(n, "Mark")}</button>` : ""}</div>`;
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest("[data-v10-rel]"); if (!t || S.role !== "teacher") return;
+    e.preventDefault(); const sub = t.dataset.v10Rel, ids = t.dataset.v10RelIds.split(","), done = [];
+    ids.forEach((id) => { const s = S.marks[`${id}|${sub}`]; if (s && s.released === false) { s.released = true; s.relAt = new Date(); delete s.prev; done.push(id); notifyGrade(findStudent(id), sub, s.score); } });
+    if (!done.length) return;
+    const cls = cname(findStudent(done[0]).classId);
+    (S.markReleases || (S.markReleases = [])).push({ sub, cls, n: done.length, by: meTeacher()[1], at: new Date().toISOString() });
+    audit(`${sub} marks released for ${cls}: ${plural(done.length, "student")}`);
+    banner({ app: "ScholarHelm JA", title: `${plural(done.length, "mark")} released`, body: `${sub} · ${cls}. Students and parents see them now.` });
+    rerenderKeepScroll();
+  }, true);
+  // The classes a teacher teaches this subject to (falls back to every class if none, so the screen never empties).
+  function v10MyClasses(sub, name) { const all = activeClasses(), mine = all.filter((c) => subjTeacher(c.id, sub) === name); return mine.length ? mine : all; }
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();

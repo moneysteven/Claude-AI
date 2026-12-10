@@ -117,3 +117,65 @@ rep("v10 S3 old student card hint", '<span class="sub" style="font-size:13px">De
 rep("v10 addendum: no other school pins on any map",
     '${/* Parents and students only see the school they picked; staff see every school. */ (S.role === "parent" || S.role === "student" ? [] : SCHOOLS).filter(',
     '${/* v10 addendum: only the user\'s own school is drawn (the school marker below); never other schools. */ [].filter(')
+
+
+# ---------------------------------------------------------------------------------------------
+# D3. Attendance comes from the register: days present (late counts as present) over school
+# days so far this term. The same figure everywhere: Home, report card, Ministry totals.
+rep("v10 D3 attendance from the register (attPct, report card, report)",
+    'clampN(86 + rnd(k.id + "att") * 14, 80, 100)', 'attPctV10(k)', count=3)
+rep("v10 D3 report card shows lates separately (1)",
+    '<div><span>Attendance</span><b>${present}%</b></div>',
+    '<div><span>Attendance</span><b>${present}%${attLateV10(k) ? ` · ${plural(attLateV10(k), "late")}` : ""}</b></div>')
+rep("v10 D3 report card shows lates separately (2)",
+    '<div><span>Attendance this term</span><b>${present}%</b></div>',
+    '<div><span>Attendance this term</span><b>${present}%${attLateV10(k) ? ` · ${plural(attLateV10(k), "late")}` : ""}</b></div>')
+rep("v10 D2 report card names the child's own school",
+    '<div class="rc-head"><b>Demo High School</b>', '<div class="rc-head"><b>${esc(schoolById(k.schoolId).name)}</b>')
+
+# D4. Calendar events have real, fixed dates in the 2026–27 school year (weekdays, in term,
+# not on public holidays). Term dates are a GUESS until the owner supplies the Ministry calendar.
+_cut("v10 D4 fixed calendar dates", '      events: [\n        { id: "ev1"', '      docs: [', '''      events: [ // v10 D4: fixed dates. [Owner to fill in: 2026–27 term dates from the Ministry calendar]
+        { id: "ev1", date: "2026-12-14", type: "meeting", title: "PTA meeting", time: "4:00 pm", place: "School hall", who: "all" },
+        { id: "ev2", date: "2026-12-16", type: "event", title: "Field trip: Hope Gardens", time: "8:30 am", place: "Leaves from the front gate", who: "class:c11b" },
+        { id: "ev7", date: "2026-12-18", type: "holiday", title: "Christmas holiday begins", time: "", place: "School closes at 12:00", who: "all" },
+        { id: "ev8", date: "2027-01-04", type: "event", title: "Easter term begins (GUESS)", time: "8:00 am", place: "", who: "all" },
+        { id: "ev3", date: "2027-01-11", type: "exam", title: "Grade 11 mock exams begin", time: "8:00 am", place: "Exam room", who: "grade:11" },
+        { id: "ev5", date: "2027-01-15", type: "deadline", title: "CSEC exam fees due", time: "", place: "Bursary", who: "grade:11" },
+        { id: "ev4", date: "2027-02-12", type: "event", title: "Sports Day", time: "9:00 am", place: "School field", who: "all" },
+        { id: "ev6", date: "2027-03-15", type: "exam", title: "End-of-term exams begin", time: "8:00 am", place: "", who: "all" },
+      ],
+''')
+rep("v10 D4 field trip slip due before the trip",
+    'who: "class:c11b", due: weekday(addDays(t, 3)), fee: 1500,', 'who: "class:c11b", due: "2026-12-15", fee: 1500,')
+rep("v10 D4 warn the admin about holidays, weekends and holiday weeks",
+    'if (!v.date) return formError("ev-error", "Choose the date.");',
+    'if (!v.date) return formError("ev-error", "Choose the date."); { const pb = v.type !== "holiday" && v10DateProblem(v.date); if (pb && S.v10EvWarned !== v.date) { S.v10EvWarned = v.date; return formError("ev-error", `${pb} Tap the button again to keep this date.`); } S.v10EvWarned = null; }')
+
+# D6. Marks are 0–100 (already checked on entry). A new mark is a draft until the teacher
+# releases it; families see only released marks; every release is logged.
+rep("v10 D6 families see released marks only",
+    'set = S.marks[`${k.id}|${sub}`]; // a mark the subject teacher entered wins',
+    'set = v10VisibleMark(k, sub); // a mark the subject teacher entered (and, for families, released) wins')
+rep("v10 D6 typed mark is a draft",
+    '''      S.marks[`${sid}|${sub}`] = { score: v, by: meTeacher()[1], at: new Date() };
+      if (!was || was.score !== v) notifyGrade(findStudent(sid), sub, v); // only a real change reaches the parent''',
+    '''      v10Draft(sid, sub, v, meTeacher()[1]); // families are told when the teacher releases it''')
+rep("v10 D6 typed mark banner",
+    'body: `${sub} mark saved. The student and their parents see it now.` });',
+    'body: `${sub} mark saved as a draft. Families see it after you tap Release.` });')
+rep("v10 D6 imported marks are drafts",
+    'ok.forEach((r) => { S.marks[`${r.st.id}|${sub}`] = { score: r.mark, by: name, at: new Date() }; notifyGrade(r.st, sub, r.mark); });',
+    'ok.forEach((r) => v10Draft(r.st.id, sub, r.mark, name));')
+rep("v10 D6 imported marks banner",
+    'body: `${sub} marks saved. Students and parents see them now.` });',
+    'body: `${sub} marks saved as drafts. Families see them after you tap Release.` });')
+rep("v10 D6 gradebook row shows drafts",
+    '${m.by ? `Entered by ${esc(m.by)}` : "Term 1 mark"}',
+    '${m.by ? `Entered by ${esc(m.by)}${v10Pending(x.id, sub) ? " · not released yet" : ""}` : "Term 1 mark"}')
+rep("v10 D6 gradebook release card",
+    '<p class="footnote">Type a mark out of 100. The grade (A+ to F−) updates as you type, and students and parents see it in their Grades straight away.</p>',
+    '${v10ReleaseCard(studs, sub)}<p class="footnote">Type a mark out of 100. The grade (A+ to F−) updates as you type. Students and parents see new marks only after you tap Release.</p>')
+rep("v10 D1 gradebook and class report list only the classes this teacher teaches the subject to",
+    'const [sub, name] = meTeacher(), cls = activeClasses(), cid',
+    'const [sub, name] = meTeacher(), cls = v10MyClasses(sub, name), cid', count=2)

@@ -98,7 +98,7 @@
       { tid: `${kp.id}|office`, from: "staff", by: "School office", body: "Reminder: Sports Day is next Friday. Children wear their house T-shirt and bring a water bottle.", at: day(-1, "09:10") });
     const kw = parents.find((p) => /Watson$/.test(p.name));
     if (kw) st.msgs.push({ tid: `${kw.id}|office`, from: "parent", by: kw.name, body: "Good morning. Kemar has a doctor's appointment on Monday, so he will come in after lunch.", at: day(-1, "07:31") });
-    st.notices = [[addDays(todayISO(), 6), "Christmas concert", "10:00 am in the school hall. Parents and guardians are welcome."], [addDays(todayISO(), 8), "Sports Day", "Children wear their house T-shirt. Term ends at noon."], [addDays(todayISO(), 25), "Term 2 begins", "School opens at 8:00 am."]];
+    st.notices = [["2026-12-16", "Christmas concert", "10:00 am in the school hall. Parents and guardians are welcome."], ["2026-12-18", "Sports Day", "Children wear their house T-shirt. Term ends at noon."], ["2027-01-04", "Term 2 begins (GUESS)", "School opens at 8:00 am."]] /* v10 D4: fixed dates */;
     return st;
   }
   let PR = prFresh();
