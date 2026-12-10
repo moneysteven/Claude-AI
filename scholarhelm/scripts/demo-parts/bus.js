@@ -64,6 +64,7 @@
       <div class="bz-sheet" id="bz-sheet" data-state="half" role="region" aria-label="Bus details">
         <div class="bz-grab"><span aria-hidden="true"></span></div>
         <div class="bz-head"><span class="bz-ico" aria-hidden="true">${I.bus}</span><div class="bz-name"><b>${esc(sc.short || sc.name)}</b><span>${esc(parishName(sc.parish))}</span></div><span class="pill">No bus yet</span></div>
+        <dl class="bz-where"><div><dt>Parish</dt><dd>${esc(parishName(sc.parish))}</dd></div><div><dt>School</dt><dd title="${esc(sc.name)}">${esc(sc.short || sc.name)}</dd></div><div><dt>Bus</dt><dd>None yet</dd></div></dl>
         <div class="bz-eta"><b>No bus tracking yet</b><span>${esc(sc.name)} hasn't added its buses to ScholarHelm JA. When it does, you'll see the bus coming to your school here, live.</span></div>
         <p class="footnote bz-note">Only ${esc(sc.short || sc.name)}'s own buses are shown here, never another school's.</p>
       </div>`;
@@ -71,8 +72,9 @@
       <div class="bz-sheet" id="bz-sheet" data-state="${BZ.sheet}" role="region" aria-label="Bus details">
         <button type="button" class="bz-follow ${BZ.follow ? "on" : ""}" id="bz-follow" aria-pressed="${BZ.follow}">${I.locate}<span>Follow bus</span></button>
         <div class="bz-grab" id="bz-grab"><span aria-hidden="true"></span><button type="button" class="vh-btn" id="bz-toggle" aria-expanded="${BZ.sheet === "half"}">Show more</button></div>
-        <div class="bz-head"><span class="bz-ico" aria-hidden="true">${I.bus}</span><div class="bz-name"><b>${esc(b.number)}</b><span>${esc(b.name)} · ${esc(parishName(sc.parish))}</span></div><span class="pill b" id="bz-state">On route</span></div>
+        <div class="bz-head"><span class="bz-ico" aria-hidden="true">${I.bus}</span><div class="bz-name"><b>${esc(b.number)}</b><span>${esc(b.name)}</span></div><span class="pill b" id="bz-state">On route</span></div>
         ${buses2.length > 1 ? `<div class="bz-kids">${buses2.map((id) => `<button type="button" class="chip ${id === b.id ? "on" : ""}" data-bz-bus="${id}">${esc(bus(id).number)} · ${esc(mine.filter((k) => k.busId === id).map((k) => first(k.name)).join(", ") || bus(id).short || bus(id).name)}</button>`).join("")}</div>` : ""}
+        <dl class="bz-where"><div><dt>Parish</dt><dd>${esc(parishName(sc.parish))}</dd></div><div><dt>School</dt><dd title="${esc(sc.name)}">${esc(sc.short || sc.name)}</dd></div><div><dt>Bus</dt><dd>${esc(b.number)}</dd></div></dl>
         <div class="bz-eta" id="bz-eta" aria-live="polite"></div>
         <div class="bz-upd" id="bz-upd">Updated just now</div>
         <section class="bz-zone"><h3>My zone</h3><div id="bz-zone-body"></div></section>

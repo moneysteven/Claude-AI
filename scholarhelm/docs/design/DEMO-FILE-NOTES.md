@@ -391,3 +391,9 @@ You can also type these details on the normal Parent, Teacher and School Admin s
 - **Top corner:** students and parents now see their own school's name there, not "Demo High School".
 - **Demo accounts:** once you've picked a school or parish, that school's demo accounts are listed first, marked "Your school" or "Your parish".
 - **Checks:** Westmoreland parent and student, St. Andrew parent and student, and a new student at a Westmoreland school with no bus (no Bus tab). Every role was opened, with no page errors.
+- **The app follows the school you pick (later the same day):**
+  - The Demo accounts sheet only offers the parent and student at the school you picked, and says which school and parish.
+  - Demo High and Manning's High use their own demo families.
+  - For any other school, an invented student (Jordan Campbell) and parent (Mrs. Andrea Campbell, 876-555-0188) are made at that school on this device. They ride that school's bus if it has one.
+  - Home, the corner name and Bus are then all that school's.
+  - The bus panel shows three boxes: Parish, School, Bus. Other parishes' names are faded on the map.
