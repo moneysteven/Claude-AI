@@ -65,8 +65,8 @@ How to read a status:
   - Status: **Started.** Evidence from Stage 0:
     - The every-button test has a first demo version (11 December 2026, not yet in `scripts/`): signed in through the Sign In screen as each of the five demo accounts, it tapped all 380 controls on every screen and tool those accounts reach. Every tap had a visible effect, apart from tapping "Present" for a student already marked present, and nothing showed a "not built yet" message. The main forms were also filled in and sent end to end, with no page errors.
     - The single-file app was opened in a sandboxed frame stricter than the hosted page (scripts only: no forms, no hash changes, no clipboard). All five demo accounts signed in and used their screens. That is why the app now routes itself and sends forms their submit event directly.
-    - axe-core 4.14.1 (WCAG 2.2 AA tags) finds no violations on 13 routes, at 390×844 and 1280×800, in light and dark mode (52 checks): `npm run a11y`.
-    - Text over the Sign In logo background, which axe cannot judge, is measured against the real pixels behind every line: 156 lines, lowest 4.52:1 (`npm run a11y`). The intro's springs are tested in `tests/unit/spring.test.ts`.
+    - axe-core 4.14.1 (WCAG 2.2 AA tags) finds no violations on all 86 routes (every screen, tool and message thread, and the design page), at 390×844 and 1280×800, in light and dark mode (344 checks): `npm run a11y`.
+    - Text over the Sign In logo background, which axe cannot judge, is measured against the real pixels behind every line: 72 lines, lowest 4.52:1 (`npm run a11y`). The intro's springs are tested in `tests/unit/spring.test.ts`.
     - A unit test searches `src`, `scripts`, `public` and `index.html` and finds no demo PINs, no PIN keys, no browser storage and no raw HTML injection: `tests/unit/security.test.ts`.
     - A search of the built files (`dist/` and the single-file design page) finds no demo PINs, PIN keys, browser storage, private keys, tokens or passwords: `npm run search:build`.
     - Every headline on the six screens is computed from its rows and tested: `tests/unit/views.test.ts`.
