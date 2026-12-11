@@ -8,6 +8,7 @@ This folder is the rebuild from the v11 brief. It is separate from the rest of t
 
 - **The design-system page** (`#/design`): colours with their contrast ratios, the five type sizes, spacing, radii and shadows, every icon used, every component, every state, the four chart kinds, and the six mockup screens beside their mockups, in light and dark mode.
 - **The six mockup screens** as real components: Sign In, Parent Today, Child detail, Bus, Teacher Register and Admin Today.
+- **A working demo of every role** (your request of 11 December 2026): sign in with an invented account, then use the parent, student, teacher, admin and driver apps and every More tool. Everything is SIMULATED and stays on the phone; see `DECISIONS.md`, decision 4.
 - **Proposals waiting for a yes:** the five Ministry viewer screens (demo totals only).
 - **A static export** of the design page: `design/scholarhelm-design-system.html`. One file that opens from disk with no server and no network.
 
@@ -32,7 +33,9 @@ Then open the address Vite prints, for example `http://localhost:5173/#/design`.
 | Address | What it shows |
 | --- | --- |
 | `#/` | Sign In |
-| `#/s/<id>` | One screen: `signin`, `parent-today`, `child-detail`, `parent-bus`, `teacher-register`, `admin-today`, `ministry-overview`, `ministry-attendance`, `ministry-transport`, `ministry-safety`, `ministry-reports` |
+| `#/s/<id>` | One screen. The six mockups: `signin`, `parent-today`, `child-detail`, `parent-bus`, `teacher-register`, `admin-today`. The rest of each role's app: `parent-children`, `child-aaliyah`, `parent-messages`, `parent-more`, `parent-settings`, `student-today`, `student-timetable`, `student-work`, `student-grades`, `student-bus`, `student-more`, `student-settings`, `teacher-classes`, `teacher-marks`, `teacher-messages`, `teacher-more`, `teacher-settings`, `admin-people`, `admin-transport`, `admin-notices`, `admin-more`, `admin-settings`, `driver`, `driver-settings`. The Ministry proposal: `ministry-overview`, `ministry-attendance`, `ministry-transport`, `ministry-safety`, `ministry-reports`. The full list is `src/screens/registry.tsx`. |
+| `#/t/<id>` | One tool from a More list, for example `#/t/fees`. The list is `src/tools/tools.tsx`. |
+| `#/m/<id>` | One message conversation, for example `#/m/th-reid`. |
 | `#/design` | The design-system page |
 
 Add `?theme=light` or `?theme=dark` to force a mode, for example `#/s/admin-today?theme=dark`. Add `?chrome=1` to draw the preview status bar used in the comparisons.

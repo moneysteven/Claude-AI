@@ -16,7 +16,7 @@ export const DIFFERENCES: Partial<Record<ScreenId, string[]>> = {
     'The two small grey lines (“or use your phone number” and the demo note) use the next-darker grey here, because the palest grey would fall below 4.5:1 over the background.',
     'Phones set to reduce transparency or increase contrast get the plain page colour instead.',
     'The logo is a 152-pixel crop of the icon taken from the mockup image, slightly softened so the enlargement does not look blocky. It stays until you send the original high-resolution logo file, which will not be redrawn or recoloured.',
-    'The buttons do not sign anyone in yet. In Stage 0 each one shows “… is not built yet”. Real sign-in comes in Stage 1.',
+    'Your change (11 December 2026): every button works in the demo. Each opens a list of invented demo accounts (parent, student, teacher, principal, driver); the phone and email forms check what you type first. Nobody is really signed in and no code is sent (SIMULATED). Real sign-in comes in Stage 1.',
     'The status bar (9:41, signal, battery) is drawn by the preview frame for this comparison. It is not part of the app.',
   ],
   'parent-today': [
@@ -54,7 +54,8 @@ export const DIFFERENCES: Partial<Record<ScreenId, string[]>> = {
 /** For every protection or effect: REAL, SIMULATED or NOT AVAILABLE in this build. */
 export const HONESTY: Array<{ what: string; status: 'REAL' | 'SIMULATED' | 'NOT AVAILABLE'; note: string }> = [
   { what: 'Data', status: 'SIMULATED', note: 'Invented demo people at invented schools only. No real data anywhere.' },
-  { what: 'Sign-in', status: 'NOT AVAILABLE', note: 'Stage 0 shows the design only. Buttons say what is not built yet.' },
+  { what: 'Sign-in', status: 'SIMULATED', note: 'Every button opens a list of invented demo accounts. No code is sent and nobody is really signed in. Closing or reloading the app signs you out. Real sign-in (Apple, Google, email and phone codes) needs the server in Stage 1.' },
+  { what: 'Every action in the role apps', status: 'SIMULATED', note: 'Forms, messages, registers, marks, notices, payments and the driver’s run all work, and are kept on the phone until the app closes. Nothing is sent to anyone and no money moves; each confirmation says so.' },
   { what: 'Bus map', status: 'SIMULATED', note: 'A drawing in the approved map colours. Real tiles in Stage 2.' },
   { what: 'Live bus position', status: 'SIMULATED', note: 'A fixed demo position at 7:08 am.' },
   { what: 'Buses only in your child’s school and parish', status: 'SIMULATED', note: 'Applied to the demo data and tested. From Stage 1 the database enforces it, so other buses never reach the phone.' },
@@ -67,7 +68,7 @@ export const HONESTY: Array<{ what: string; status: 'REAL' | 'SIMULATED' | 'NOT 
   { what: 'Haptics', status: 'REAL', note: 'Android browsers only (vibration). iPhone Safari has none. Native haptics come with the Android and iPhone apps.' },
   { what: 'Text size', status: 'REAL', note: 'Sizes are in rem, so the browser’s text size and pinch-zoom work.' },
   { what: 'Fonts', status: 'REAL', note: 'System fonts only, none downloaded. Screenshots on the build machine use Inter as a stand-in for the iPhone font, as the mockups did.' },
-  { what: 'Offline, push, gate, payments', status: 'NOT AVAILABLE', note: 'Later stages.' },
+  { what: 'Offline, push, gate, real payments, file downloads', status: 'NOT AVAILABLE', note: 'Later stages. The hosted demo page blocks downloads, so reports and dates have a Copy button instead.' },
 ];
 
 /** The wording for each state, screen by screen. The states are drawn on this page; the screens use them from Stage 1. */

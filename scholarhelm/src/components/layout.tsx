@@ -3,11 +3,13 @@
  * the bottom sheet and the phone-preview chrome used on the design page.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { createPortal } from 'preact/compat';
 import { Icon, type IconName } from './Icon';
 import { cx } from './ui';
 import { haptic } from '../lib/haptics';
 import { useInPreview, useUid } from '../lib/preview';
+import { go } from '../lib/notify';
 
 /* ------------------------------------------------------------------ */
 /* Device and screen                                                    */
@@ -94,7 +96,7 @@ export function TabBar({
     if (tab.id !== selected) haptic('light');
     onSelect?.(tab.id);
     // Inside the design page the tabs only show their pressed state; they never navigate away.
-    if (tab.href && !preview) location.hash = tab.href;
+    if (tab.href && !preview) go(tab.href);
     if (focus) refs.current[i]?.focus();
   };
   const onKeyDown = (e: KeyboardEvent) => {
@@ -138,26 +140,34 @@ export function TabBar({
 
 export const PARENT_TABS: Tab[] = [
   { id: 'today', label: 'Today', icon: 'today', href: '#/s/parent-today' },
-  { id: 'children', label: 'Children', icon: 'people', href: '#/s/child-detail' },
+  { id: 'children', label: 'Children', icon: 'people', href: '#/s/parent-children' },
   { id: 'bus', label: 'Bus', icon: 'bus', href: '#/s/parent-bus' },
-  { id: 'messages', label: 'Messages', icon: 'messages' },
-  { id: 'more', label: 'More', icon: 'more' },
+  { id: 'messages', label: 'Messages', icon: 'messages', href: '#/s/parent-messages' },
+  { id: 'more', label: 'More', icon: 'more', href: '#/s/parent-more' },
+];
+
+export const STUDENT_TABS: Tab[] = [
+  { id: 'today', label: 'Today', icon: 'today', href: '#/s/student-today' },
+  { id: 'timetable', label: 'Timetable', icon: 'calendar', href: '#/s/student-timetable' },
+  { id: 'work', label: 'Work', icon: 'document', href: '#/s/student-work' },
+  { id: 'grades', label: 'Grades', icon: 'marks', href: '#/s/student-grades' },
+  { id: 'more', label: 'More', icon: 'more', href: '#/s/student-more' },
 ];
 
 export const TEACHER_TABS: Tab[] = [
   { id: 'register', label: 'Register', icon: 'register', href: '#/s/teacher-register' },
-  { id: 'classes', label: 'Classes', icon: 'calendar' },
-  { id: 'marks', label: 'Marks', icon: 'marks' },
-  { id: 'messages', label: 'Messages', icon: 'messages' },
-  { id: 'more', label: 'More', icon: 'more' },
+  { id: 'classes', label: 'Classes', icon: 'calendar', href: '#/s/teacher-classes' },
+  { id: 'marks', label: 'Marks', icon: 'marks', href: '#/s/teacher-marks' },
+  { id: 'messages', label: 'Messages', icon: 'messages', href: '#/s/teacher-messages' },
+  { id: 'more', label: 'More', icon: 'more', href: '#/s/teacher-more' },
 ];
 
 export const ADMIN_TABS: Tab[] = [
   { id: 'today', label: 'Today', icon: 'today', href: '#/s/admin-today' },
-  { id: 'people', label: 'People', icon: 'people' },
-  { id: 'transport', label: 'Transport', icon: 'bus' },
-  { id: 'notices', label: 'Notices', icon: 'messages' },
-  { id: 'more', label: 'More', icon: 'more' },
+  { id: 'people', label: 'People', icon: 'people', href: '#/s/admin-people' },
+  { id: 'transport', label: 'Transport', icon: 'bus', href: '#/s/admin-transport' },
+  { id: 'notices', label: 'Notices', icon: 'messages', href: '#/s/admin-notices' },
+  { id: 'more', label: 'More', icon: 'more', href: '#/s/admin-more' },
 ];
 
 /** Ministry viewer (Part 3 and 6.1): totals only. A proposal for the owner's approval. */
@@ -178,6 +188,11 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   const drag = useRef<{ startY: number; dy: number; t: number } | null>(null);
   const opener = useRef<Element | null>(null);
   const titleId = useUid('sheet-title');
+  // The sheet is drawn at the phone frame (.sh-device), so a sheet opened from inside
+  // a screen still covers the whole phone, tab bar included.
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [host, setHost] = useState<Element | null>(null);
+  useLayoutEffect(() => setHost(anchor.current?.closest('.sh-device') ?? null), []);
 
   useEffect(() => {
     if (!open) return;
@@ -214,7 +229,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     };
   }, [open]);
 
-  if (!open) return null;
+  const marker = <span ref={anchor} hidden />;
+  if (!open) return marker;
 
   const onPointerDown = (e: PointerEvent) => {
     drag.current = { startY: e.clientY, dy: 0, t: performance.now() };
@@ -234,7 +250,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     else sheetRef.current.style.transform = '';
   };
 
-  return (
+  const layer = (
     <div class="sh-sheet-layer">
       <div class="sh-scrim" onClick={onClose} aria-hidden="true" />
       <div class="sh-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={sheetRef}>
@@ -254,6 +270,12 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         {children}
       </div>
     </div>
+  );
+  return (
+    <>
+      {marker}
+      {host ? createPortal(layer, host) : layer}
+    </>
   );
 }
 

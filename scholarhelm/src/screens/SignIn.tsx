@@ -1,13 +1,19 @@
 /**
  * 01 Sign In (mockup 01). One screen for everyone; the account decides the role.
- * Stage 0 builds the look only. Real sign-in (Supabase Auth: phone one-time
- * code, Apple, Google, school ID) arrives in Stage 1, so the buttons here only
- * explain that.
+ *
+ * Demo build (SIMULATED): every way in (Apple, Google, email, phone, school ID)
+ * ends at a one-tap choice of invented accounts. No code is sent and no PIN or
+ * password is shown or kept. Real sign-in (Supabase Auth: phone and email
+ * one-time codes, Apple, Google, school ID) needs the app's server, in Stage 1.
  */
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Button, PhoneField } from '../components/ui';
-import { Screen } from '../components/layout';
+import { Screen, Sheet } from '../components/layout';
+import { Field } from '../components/form';
 import { IS_DEMO } from '../lib/env';
+import { DEMO_ACCOUNTS, signIn, type Account } from '../lib/session';
+import { resetStore } from '../lib/store';
+import { go, notify } from '../lib/notify';
 import { backdrop, motion, radius, size } from '../design/tokens';
 import { useInPreview, useUid } from '../lib/preview';
 import { spring } from '../lib/spring';
@@ -139,59 +145,166 @@ function useIntro(ref: { current: HTMLDivElement | null }, mode: IntroMode) {
   }, [mode]);
 }
 
-export function SignIn({ onNotYet, intro = 'auto' }: { onNotYet?: (what: string) => void; intro?: IntroMode }) {
-  const [phone, setPhone] = useState('');
-  const phoneId = useUid('phone');
-  const notYet = (what: string) => onNotYet?.(what);
+type Way = 'apple' | 'google' | 'email' | 'phone' | 'school-id';
+
+const WAY_LINE: Record<Way, string> = {
+  apple: 'Apple sign-in needs the app’s server, which comes in Stage 1. In this demo, choose an invented account to look around.',
+  google: 'Google sign-in needs the app’s server, which comes in Stage 1. In this demo, choose an invented account to look around.',
+  email: 'In the demo no email is sent. Choose an invented account to look around.',
+  phone: 'In the demo no code is sent to your phone. Choose an invented account to look around.',
+  'school-id': 'Students sign in with the ID the school gives them. In the demo, this opens Kemar’s invented student account.',
+};
+
+/** Seven digits after +1 876, spaces and dashes allowed. */
+export function phoneError(v: string): string | null {
+  const digits = v.replace(/[\s-]/g, '');
+  if (!digits) return 'Enter your phone number.';
+  if (!/^\d{7}$/.test(digits)) return 'Enter the 7 digits after +1 876.';
+  return null;
+}
+
+export function emailError(v: string): string | null {
+  const t = v.trim();
+  if (!t) return 'Enter your email address.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return 'Enter an email address like name@school.example.';
+  return null;
+}
+
+function enter(a: Account) {
+  resetStore();
+  signIn(a.id);
+  go(a.home);
+  notify(`Signed in as ${a.name}. Demo account.`);
+}
+
+function AccountList({ accounts }: { accounts: Account[] }) {
   return (
-    <Screen tabs={false} fill backdrop={<LogoBackdrop intro={intro} />}>
-      <div class="sh-signin">
-        <h1 class="t-display sh-signin__title">Sign in to ScholarHelm</h1>
-        <p class="t-sub sh-signin__sub">Your child’s school day, the bus and every school notice, in one place.</p>
-
-        <div class="sh-signin__buttons">
-          <Button variant="apple" block icon="apple" onClick={() => notYet('Apple sign-in')}>
-            Continue with Apple
-          </Button>
-          <Button variant="google" block icon="google" onClick={() => notYet('Google sign-in')}>
-            Continue with Google
-          </Button>
-          {/* Owner's decisions, 11 December 2026: email is a sign-in option, placed under Google. */}
-          <Button variant="secondary" block icon="email" onClick={() => notYet('Email sign-in')}>
-            Continue with Email
-          </Button>
-        </div>
-
-        <div class="sh-divider" role="separator" aria-label="or use your phone number">
-          <span aria-hidden="true">or use your phone number</span>
-        </div>
-
-        <form
-          class="sh-signin__phone"
-          onSubmit={(e) => {
-            e.preventDefault();
-            notYet('Text codes');
-          }}
-        >
-          <label class="sr-only" for={phoneId}>
-            Phone number
-          </label>
-          <PhoneField id={phoneId} value={phone} onInput={setPhone} />
-          <button type="submit" class="sh-btn sh-btn--primary sh-btn--block">
-            <span>Text Me a Code</span>
+    <div class="sh-accounts" role="list" aria-label="Demo accounts">
+      {accounts.map((a) => (
+        <div role="listitem">
+          <button type="button" class="sh-card sh-row sh-row--action sh-account" onClick={() => enter(a)}>
+            <span class="sh-row__main">
+              <span class="sh-row__title t-strong">{a.name}</span>
+              <span class="sh-row__sub">{a.sub}</span>
+            </span>
           </button>
-        </form>
+        </div>
+      ))}
+    </div>
+  );
+}
 
-        <p class="sh-signin__school-id t-sub">
-          Student or staff?{' '}
-          <a href="#/" class="sh-link" onClick={(e) => (e.preventDefault(), notYet('School ID sign-in'))}>
-            Sign in with your school ID
-          </a>
-        </p>
+function EmailStep({ onDone }: { onDone: () => void }) {
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <form
+      class="sh-form"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        const err = emailError(email);
+        setError(err);
+        if (!err) onDone();
+      }}
+    >
+      <Field spec={{ id: 'email', label: 'Email address', type: 'email', placeholder: 'name@school.example' }} value={email} error={error} onInput={setEmail} />
+      <button type="submit" class="sh-btn sh-btn--primary sh-btn--block">
+        <span>Email Me a Code</span>
+      </button>
+    </form>
+  );
+}
 
-        <div class="sh-signin__spacer" />
-        {IS_DEMO && <p class="t-cap c-ink-3 sh-signin__demo">Demo build · all names and data are invented</p>}
-      </div>
-    </Screen>
+export function SignIn({ intro = 'auto' }: { intro?: IntroMode; onNotYet?: (what: string) => void }) {
+  const [phone, setPhone] = useState('');
+  const [phoneErr, setPhoneErr] = useState<string | null>(null);
+  const [way, setWay] = useState<Way | null>(null);
+  const [emailDone, setEmailDone] = useState(false);
+  const phoneId = useUid('phone');
+  const preview = useInPreview();
+  const open = (w: Way) => {
+    if (preview) return;
+    setEmailDone(false);
+    setWay(w);
+  };
+  const accounts = way === 'school-id' ? DEMO_ACCOUNTS.filter((a) => a.role === 'student') : DEMO_ACCOUNTS;
+  return (
+    <>
+      <Screen tabs={false} fill backdrop={<LogoBackdrop intro={intro} />}>
+        <div class="sh-signin">
+          <h1 class="t-display sh-signin__title">Sign in to ScholarHelm</h1>
+          <p class="t-sub sh-signin__sub">Your child’s school day, the bus and every school notice, in one place.</p>
+
+          <div class="sh-signin__buttons">
+            <Button variant="apple" block icon="apple" onClick={() => open('apple')}>
+              Continue with Apple
+            </Button>
+            <Button variant="google" block icon="google" onClick={() => open('google')}>
+              Continue with Google
+            </Button>
+            {/* Owner's decisions, 11 December 2026: email is a sign-in option, placed under Google. */}
+            <Button variant="secondary" block icon="email" onClick={() => open('email')}>
+              Continue with Email
+            </Button>
+          </div>
+
+          <div class="sh-divider" role="separator" aria-label="or use your phone number">
+            <span aria-hidden="true">or use your phone number</span>
+          </div>
+
+          <form
+            class="sh-signin__phone"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              const err = phoneError(phone);
+              setPhoneErr(err);
+              if (!err) open('phone');
+            }}
+          >
+            <label class="sr-only" for={phoneId}>
+              Phone number
+            </label>
+            <div class={phoneErr ? 'sh-form__field--error' : undefined}>
+              <PhoneField id={phoneId} value={phone} onInput={(v) => (setPhone(v), phoneErr && setPhoneErr(null))} describedBy={phoneErr ? `${phoneId}-err` : undefined} />
+            </div>
+            {phoneErr && (
+              <p class="t-cap c-danger sh-form__error" id={`${phoneId}-err`} role="alert">
+                {phoneErr}
+              </p>
+            )}
+            <button type="submit" class="sh-btn sh-btn--primary sh-btn--block">
+              <span>Text Me a Code</span>
+            </button>
+          </form>
+
+          <p class="sh-signin__school-id t-sub">
+            Student or staff?{' '}
+            <a href="#/" class="sh-link" onClick={(e) => (e.preventDefault(), open('school-id'))}>
+              Sign in with your school ID
+            </a>
+          </p>
+
+          <div class="sh-signin__spacer" />
+          {IS_DEMO && <p class="t-cap c-ink-3 sh-signin__demo">Demo build · all names and data are invented</p>}
+        </div>
+      </Screen>
+      <Sheet open={way !== null} onClose={() => setWay(null)} title={way === 'email' && !emailDone ? 'Continue with Email' : 'Choose a demo account'}>
+        {way === 'email' && !emailDone ? (
+          <>
+            <p class="t-sub sh-sheet__intro">In the full app, a one-time code goes to this address and no password is needed. In this demo no email is sent: next you choose an invented account.</p>
+            <EmailStep onDone={() => setEmailDone(true)} />
+          </>
+        ) : (
+          way && (
+            <>
+              <p class="t-sub sh-sheet__intro">{WAY_LINE[way]}</p>
+              <AccountList accounts={accounts} />
+            </>
+          )
+        )}
+      </Sheet>
+    </>
   );
 }

@@ -4,8 +4,8 @@ The living checklist from Part 9 of the rebuild brief (v11). Each item's status 
 
 Target launch date: [Owner to fill in: target launch month in 2027]
 
-**Last updated:** end of Stage 0, Friday 11 December 2026 (with your changes: the intro where the logo becomes the Sign In background, buses limited to the child's school and parish, and "Continue with Email" on Sign In).
-**Ticked so far:** none. Stage 0 is the design system and the six mockup screens. No item below can be finished by design work alone.
+**Last updated:** end of Stage 0, Friday 11 December 2026 (with your changes: the intro where the logo becomes the Sign In background, buses limited to the child's school and parish, "Continue with Email" on Sign In, and every button working in demo form with invented accounts).
+**Ticked so far:** none. Stage 0 is the design system and the six mockup screens, now with a working demo of every role (SIMULATED, invented data). No item below can be finished by demo work alone.
 
 How to read a status:
 
@@ -53,7 +53,7 @@ How to read a status:
 - [ ] Store listings: name, description, screenshots from the final build, the privacy policy URL, age rating, and Apple's privacy "nutrition label" and Google's Data safety form filled in truthfully.
   - Status: **Not started** (after Stage 6).
 - [ ] Sign in with Apple configured (required on iPhone when Google sign-in is offered).
-  - Status: **Not started.** The Stage 0 Sign In screen draws the "Continue with Apple" button from the mockup. It signs no one in.
+  - Status: **Not started.** The "Continue with Apple" button opens the demo accounts (SIMULATED). It signs no one in with Apple.
 - [ ] TestFlight and Play internal testing with the pilot school's staff.
   - Status: **Not started.** The project is web only; there are no android or ios folders yet.
 - [ ] A gate-device plan: a school-owned Android device, kiosk set up per the printed guide.
@@ -62,7 +62,9 @@ How to read a status:
 ## Technical
 
 - [ ] All Stage 7 checks are green: zero mismatches, zero AA violations, every RLS test passing, the every-button test passing, no secrets in the build.
-  - Status: **Started.** Evidence from Stage 0, for the Stage 0 screens only:
+  - Status: **Started.** Evidence from Stage 0:
+    - The every-button test has a first demo version (11 December 2026, not yet in `scripts/`): signed in through the Sign In screen as each of the five demo accounts, it tapped all 380 controls on every screen and tool those accounts reach. Every tap had a visible effect, apart from tapping "Present" for a student already marked present, and nothing showed a "not built yet" message. The main forms were also filled in and sent end to end, with no page errors.
+    - The single-file app was opened in a sandboxed frame stricter than the hosted page (scripts only: no forms, no hash changes, no clipboard). All five demo accounts signed in and used their screens. That is why the app now routes itself and sends forms their submit event directly.
     - axe-core 4.14.1 (WCAG 2.2 AA tags) finds no violations on 13 routes, at 390×844 and 1280×800, in light and dark mode (52 checks): `npm run a11y`.
     - Text over the Sign In logo background, which axe cannot judge, is measured against the real pixels behind every line: 156 lines, lowest 4.52:1 (`npm run a11y`). The intro's springs are tested in `tests/unit/spring.test.ts`.
     - A unit test searches `src`, `scripts`, `public` and `index.html` and finds no demo PINs, no PIN keys, no browser storage and no raw HTML injection: `tests/unit/security.test.ts`.

@@ -60,8 +60,27 @@ Nothing else is shown: no other school's buses and no other parish's buses. If o
 
 **What you asked:** add an email option to sign in. This answers the open question from Stage 0 ("show Continue with Email, yes or no"): yes.
 
-**What was built:** Sign In always shows "Continue with Email" as a third button, under "Continue with Google", in the same white style with an envelope icon. You moved it there; the brief and the Stage 0 proposal had it as a text option under the phone field. The separate proposal screen is gone. In Stage 0 it says "Email sign-in is not built yet", like the other buttons.
+**What was built:** Sign In always shows "Continue with Email" as a third button, under "Continue with Google", in the same white style with an envelope icon. You moved it there; the brief and the Stage 0 proposal had it as a text option under the phone field. The separate proposal screen is gone. It opens an email form that checks the address, then the demo accounts (see decision 4).
 
 **For Stage 1:** "Continue with Email" opens an email address field and sends a one-time code, as the brief already plans for staff and admin.
 
 **Brief affected:** Part 3 puts parents and drivers on phone codes, and staff and admin on email or phone codes. [Owner to fill in: may parents and drivers also sign in with email, or only staff and admin?]
+
+### 4. Everything works in the demo
+
+**What you asked:** the buttons said "not built yet". Make everything functional.
+
+**What was built:** every button, tab and tool now does something. This brings forward a demo version of Stages 1 to 3 (sign-in, the core role apps and every More tool), with invented data and nothing sent anywhere.
+
+- **Sign In.** Apple, Google, Email, the phone code and the school ID link each open a list of five invented demo accounts: Andrea Campbell (parent), Kemar Campbell (student), Mr. Reid (teacher), Mrs. Chambers (principal) and Mr. Whyte (bus driver). The email and phone forms check what is typed first. No PIN is shown or asked for. Reloading signs out.
+- **Parent:** Today (sign the field trip form), Children (Kemar's detail with all 9 subjects; Aaliyah's primary-school page with Done or Help Needed on homework), Bus, Messages (conversations you can reply to), More (12 tools) and Settings.
+- **Student:** Today, Timetable (Monday to Friday), Work (hand in with a photo or file), Grades, the bus map, More (7 tools) and Settings.
+- **Teacher:** Register (switch between 10B, 10A and 11B), Classes, Marks (enter, save and release), Messages, More (16 tools) and Settings.
+- **Admin:** Today (Send a Notice, the transport and staff tiles, and "Needs you": assign cover, verify a guardian, check a route), People, Transport, Notices (write, preview, send), More (17 tools, including an audit log of what you did) and Settings.
+- **Driver:** start the morning run, tick children on at each stop, report a delay, end the run.
+
+**Honesty:** all of it is SIMULATED. Actions are kept on the phone until the app closes. Every confirmation that would reach someone says "In the demo, nothing leaves this phone." Payments say no money moved. Downloads are blocked on the hosted demo page, so reports and calendar dates have a Copy button. Unknown facts stay as [Owner to fill in] (support contacts, child-protection numbers, plan prices, the PATH rule, the final name for S Automation).
+
+**For Stage 1 onwards:** each of these becomes real in its own stage: sign-in and the database (Stage 1), the role apps (Stage 2), the More tools (Stage 3). The demo screens are the starting point, and the rules above (one parish for buses, the email button) still hold.
+
+**Brief affected:** none of the brief's rules change. The order of work changes: the screens now exist in demo form before their stage.

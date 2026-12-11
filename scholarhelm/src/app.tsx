@@ -3,7 +3,9 @@
  * Capacitor and in the single-file design export).
  *
  *   #/                 Sign in
- *   #/s/<screen>       One mockup screen (add ?chrome=1 for the phone status bar)
+ *   #/s/<screen>       One screen (add ?chrome=1 for the phone status bar)
+ *   #/t/<tool>         One tool from a role's More list
+ *   #/m/<thread>       One message conversation
  *   #/design           The design-system page (Stage 0)
  *   any route: ?theme=light|dark forces a theme; otherwise the system setting is used.
  */
@@ -12,12 +14,14 @@ import { useEffect, useState } from 'preact/hooks';
 import { Device } from './components/layout';
 import { Toast } from './components/ui';
 import { SCREENS, type ScreenId } from './screens/registry';
+import { ThreadScreen, ToolScreen } from './screens/common';
+import { currentHash, followBrowserHash, go, useToast } from './lib/notify';
 
 // The 'app' build leaves the design page (and its mockup images) out; #/design then opens Sign In.
 const DesignPage = import.meta.env.MODE === 'app' ? null : lazy(() => import('./design/DesignPage'));
 
 function parseHash(): { path: string; query: URLSearchParams } {
-  const raw = location.hash.replace(/^#/, '') || '/';
+  const raw = currentHash().replace(/^#/, '') || '/';
   const [path, qs] = raw.split('?');
   return { path: path || '/', query: new URLSearchParams(qs ?? '') };
 }
@@ -25,31 +29,44 @@ function parseHash(): { path: string; query: URLSearchParams } {
 function useRoute() {
   const [route, setRoute] = useState(parseHash);
   useEffect(() => {
-    const on = () => setRoute(parseHash());
-    addEventListener('hashchange', on);
-    return () => removeEventListener('hashchange', on);
+    const onHash = () => {
+      followBrowserHash();
+      setRoute(parseHash());
+    };
+    const onRoute = () => setRoute(parseHash());
+    // In-app links (#/...) go through go(), so they work even where the frame refuses hash changes.
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      // Submit buttons: a locked-down frame can block real form submission (and its submit
+      // event), so send the form its submit event directly. Enter in a field clicks the
+      // submit button too, so it comes through here as well.
+      const btn = (e.target as Element | null)?.closest?.('button');
+      if (btn instanceof HTMLButtonElement && btn.type === 'submit' && btn.form) {
+        e.preventDefault();
+        btn.form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        return;
+      }
+      const a = (e.target as Element | null)?.closest?.('a[href^="#/"]');
+      if (!a) return;
+      e.preventDefault();
+      go(a.getAttribute('href')!);
+    };
+    addEventListener('hashchange', onHash);
+    addEventListener('sh-route', onRoute);
+    document.addEventListener('click', onClick);
+    return () => {
+      removeEventListener('hashchange', onHash);
+      removeEventListener('sh-route', onRoute);
+      document.removeEventListener('click', onClick);
+    };
   }, []);
   return route;
-}
-
-/** "Not built yet" message for buttons whose feature arrives in a later stage. */
-export function useNotYet() {
-  const [msg, setMsg] = useState<string | null>(null);
-  useEffect(() => {
-    if (!msg) return;
-    const t = setTimeout(() => setMsg(null), 3200);
-    return () => clearTimeout(t);
-  }, [msg]);
-  return {
-    msg,
-    onNotYet: (what: string) => setMsg(`${what} is not built yet. Stage 0 shows the design only.`),
-  };
 }
 
 export function App() {
   const { path, query } = useRoute();
   const theme = query.get('theme');
-  const notYet = useNotYet();
+  const toast = useToast();
 
   useEffect(() => {
     const root = document.documentElement;
@@ -65,14 +82,19 @@ export function App() {
     );
   }
 
-  const id = (path.startsWith('/s/') ? path.slice(3) : 'signin') as ScreenId;
-  const entry = SCREENS[id] ?? SCREENS.signin;
   const chrome = query.get('chrome') === '1';
-  const C = entry.Component;
+  let page;
+  if (path.startsWith('/t/')) page = <ToolScreen key={path} toolId={path.slice(3)} />;
+  else if (path.startsWith('/m/')) page = <ThreadScreen key={path} threadId={path.slice(3)} />;
+  else {
+    const id = (path.startsWith('/s/') ? path.slice(3) : 'signin') as ScreenId;
+    const C = (SCREENS[id] ?? SCREENS.signin).Component;
+    page = <C key={id} />;
+  }
   return (
     <Device preview={chrome} chrome={chrome}>
-      <C key={id} onNotYet={notYet.onNotYet} />
-      {notYet.msg && <Toast icon="time">{notYet.msg}</Toast>}
+      {page}
+      {toast && <Toast key={toast.id}>{toast.text}</Toast>}
     </Device>
   );
 }

@@ -1300,3 +1300,134 @@
     padding-top: calc(var(--safe-top) + var(--s-8));
   }
 }
+
+/* ================================================================== */
+/* Forms (tools)                                                        */
+/* ================================================================== */
+
+.sh-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.sh-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.sh-input {
+  width: 100%;
+  min-height: var(--z-field);
+  padding: var(--s-3) var(--s-4);
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--c-card);
+  box-shadow: inset 0 0 0 var(--z-hairline) var(--c-line);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-line);
+  outline: none;
+  appearance: none;
+}
+
+.sh-input:focus-visible {
+  box-shadow: inset 0 0 0 var(--z-focus-ring) var(--c-accent);
+}
+
+.sh-input::placeholder {
+  color: var(--c-ink-3);
+}
+
+.sh-input--area {
+  resize: vertical;
+}
+
+.sh-input--file {
+  padding: var(--s-3);
+  color: var(--c-ink-2);
+}
+
+.sh-form__field--error .sh-input,
+.sh-form__field--error .sh-field {
+  box-shadow: inset 0 0 0 var(--z-focus-ring) var(--c-danger);
+}
+
+/* ================================================================== */
+/* Sub-screen header: back link and title                               */
+/* ================================================================== */
+
+.sh-subhead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+/* A plain block of text inside a card. */
+.sh-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+/* Chat bubbles in a message thread. */
+.sh-thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.sh-bubble {
+  max-width: 85%;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-card);
+  background: var(--c-card);
+  box-shadow: inset 0 0 0 var(--z-hairline) var(--c-line);
+}
+
+.sh-bubble--me {
+  align-self: flex-end;
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  box-shadow: none;
+}
+
+.sh-bubble__time {
+  display: block;
+  margin-top: var(--s-1);
+  opacity: 0.8;
+}
+
+.sh-compose {
+  display: flex;
+  gap: var(--s-2);
+  align-items: flex-end;
+}
+
+.sh-compose .sh-form__field {
+  flex: 1 1 auto;
+}
+
+/* Account picker on Sign In (demo build). */
+.sh-accounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.sh-sheet__intro {
+  margin-bottom: var(--s-4);
+}
+
+/* Two buttons side by side. */
+.sh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.sh-actions > * {
+  flex: 1 1 0;
+}

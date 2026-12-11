@@ -11,23 +11,24 @@ import { useRef, useState } from 'preact/hooks';
 import { Chip, EmptyState, SwitchRow } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { BusMap } from '../components/BusMap';
-import { PARENT_TABS, Screen, TabBar } from '../components/layout';
+import { PARENT_TABS, Screen, TabBar, type Tab } from '../components/layout';
 import { busEmptyLine, busView, demoChildren } from '../lib/views';
 import { useInPreview } from '../lib/preview';
 
-function NoBus({ childId }: { childId: string }) {
+function NoBus({ childId, tabs, selected }: { childId: string; tabs: Tab[]; selected: string }) {
   return (
     <>
       <Screen>
         <h1 class="t-display">Bus</h1>
         <EmptyState icon="bus" line={busEmptyLine(childId)} />
       </Screen>
-      <TabBar tabs={PARENT_TABS} selected="bus" />
+      <TabBar tabs={tabs} selected={selected} />
     </>
   );
 }
 
-export function ParentBus({ childId = demoChildren.KEMAR }: { childId?: string }) {
+/** The student app opens the same map with its own tab bar (tabs, selected). */
+export function ParentBus({ childId = demoChildren.KEMAR, tabs = PARENT_TABS, selected = 'bus' }: { childId?: string; tabs?: Tab[]; selected?: string }) {
   const v = busView(childId);
   const [alert, setAlert] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
@@ -47,7 +48,7 @@ export function ParentBus({ childId = demoChildren.KEMAR }: { childId?: string }
     if (sheet.current) sheet.current.style.transform = px === null ? '' : `translateY(${px}px)`;
   };
 
-  if (!v) return <NoBus childId={childId} />;
+  if (!v) return <NoBus childId={childId} tabs={tabs} selected={selected} />;
 
   return (
     <>
@@ -129,7 +130,7 @@ export function ParentBus({ childId = demoChildren.KEMAR }: { childId?: string }
           <SwitchRow title="Alert me 5 minutes before" sub="A notification when the bus is close" checked={alert} onChange={setAlert} />
         </div>
       </Main>
-      <TabBar tabs={PARENT_TABS} selected="bus" />
+      <TabBar tabs={tabs} selected={selected} />
     </>
   );
 }

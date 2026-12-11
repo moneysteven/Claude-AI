@@ -19,7 +19,7 @@ import { formatDateLong, formatDayMonth } from '../lib/format';
 import { chart } from '../design/tokens';
 import { demoClock, DEMO_TODAY } from '../lib/demo/data';
 import { useUid } from '../lib/preview';
-import type { NotYet } from './registry';
+import { go, notify } from '../lib/notify';
 
 const now = () => new Date(`${DEMO_TODAY}T${demoClock.adminToday}:00-05:00`);
 
@@ -68,7 +68,7 @@ function Shell({ tab, children }: { tab: string; children: ComponentChildren }) 
 
 /* ------------------------------------------------------------------ */
 
-export function MinistryOverview({ onNotYet }: NotYet) {
+export function MinistryOverview() {
   const v = ministryOverview();
   const [table, setTable] = useState(false);
   const uid = useUid('min-overview');
@@ -95,11 +95,11 @@ export function MinistryOverview({ onNotYet }: NotYet) {
           </ChartButton>
 
           <div class="sh-grid-2">
-            <Tile eyebrow="Chronic absence" value={v.chronic.value} caption={v.chronic.caption} onOpen={() => onNotYet?.('Chronic absence by school')} />
-            <Tile eyebrow="Registers" value={v.registers.value} caption={v.registers.caption} onOpen={() => onNotYet?.('Registers by school')} />
+            <Tile eyebrow="Chronic absence" value={v.chronic.value} caption={v.chronic.caption} onOpen={() => go('#/s/ministry-attendance')} />
+            <Tile eyebrow="Registers" value={v.registers.value} caption={v.registers.caption} onOpen={() => go('#/s/ministry-attendance')} />
           </div>
           <div class="sh-grid-2">
-            <Tile eyebrow="Buses" value={v.buses.value} caption={v.buses.caption} onOpen={() => onNotYet?.('Transport')} />
+            <Tile eyebrow="Buses" value={v.buses.value} caption={v.buses.caption} onOpen={() => go('#/s/ministry-transport')} />
             <Tile eyebrow="Schools" value={String(v.parishes.reduce((n, p) => n + p.schools, 0))} caption={`in ${v.parishes.length} parishes`} />
           </div>
 
@@ -109,7 +109,7 @@ export function MinistryOverview({ onNotYet }: NotYet) {
             </h2>
             <List label="Schools by parish">
               {v.parishes.map((p) => (
-                <Row title={p.parish} sub={p.line} chevron onClick={() => onNotYet?.(`${p.parish} schools`)} />
+                <Row title={p.parish} sub={p.line} chevron onClick={() => go('#/s/ministry-attendance')} />
               ))}
             </List>
           </section>
@@ -144,7 +144,7 @@ function PercentRows({ rows, label }: { rows: Array<{ label: string; value: numb
   );
 }
 
-export function MinistryAttendance({ onNotYet }: NotYet) {
+export function MinistryAttendance() {
   const v = ministryAttendance();
   const uid = useUid('min-att');
   return (
@@ -184,7 +184,7 @@ export function MinistryAttendance({ onNotYet }: NotYet) {
           </h2>
           <List label="Attendance by school">
             {v.schools.map((s) => (
-              <Row title={s.label} sub={`${s.parish} · ${s.sub}`} trail={<span class="t-sub c-ink-2 t-num">{s.shown}</span>} chevron onClick={() => onNotYet?.(`${s.label} totals`)} />
+              <Row title={s.label} sub={`${s.parish} · ${s.sub}`} trail={<span class="t-sub c-ink-2 t-num">{s.shown}</span>} chevron onClick={() => notify(`${s.label}, ${s.parish}: ${s.shown} attendance this week. Totals only, never names.`)} />
             ))}
           </List>
         </section>
@@ -195,7 +195,7 @@ export function MinistryAttendance({ onNotYet }: NotYet) {
 
 /* ------------------------------------------------------------------ */
 
-export function MinistryTransport({ onNotYet }: NotYet) {
+export function MinistryTransport() {
   const v = ministryTransport();
   const uid = useUid('min-tr');
   return (
@@ -217,7 +217,7 @@ export function MinistryTransport({ onNotYet }: NotYet) {
           </List>
         </section>
         <List label="Rules and incidents">
-          <Row title="Routes failing a rule" sub={v.failingLine} trail={<span class="t-sub c-ink-2 t-num">{v.failing}</span>} chevron onClick={() => onNotYet?.('Routes failing a rule')} />
+          <Row title="Routes failing a rule" sub={v.failingLine} trail={<span class="t-sub c-ink-2 t-num">{v.failing}</span>} chevron onClick={() => notify(`${v.failingLine}. Parents on these routes see no bus until the route passes.`)} />
           <Row title="Incidents" sub={v.incidentsLine} trail={<span class="t-sub c-ink-2 t-num">{v.incidents}</span>} />
         </List>
       </div>
@@ -259,7 +259,7 @@ export function MinistrySafety() {
 
 /* ------------------------------------------------------------------ */
 
-export function MinistryReports({ onNotYet }: NotYet) {
+export function MinistryReports() {
   const [format, setFormat] = useState<'csv' | 'pdf'>('pdf');
   const uid = useUid('min-rep');
   const from = new Date('2026-12-07T12:00:00-05:00');
@@ -286,7 +286,7 @@ export function MinistryReports({ onNotYet }: NotYet) {
               ]}
             />
           </div>
-          <Button variant="primary" block inCard onClick={() => onNotYet?.('Export')}>
+          <Button variant="primary" block inCard onClick={() => notify('Totals prepared. Downloads are switched off in the demo, so no file is made.')}>
             Export Totals
           </Button>
           <p class="t-cap c-ink-2 sh-min-note">The file says “Totals only, no personal data” with its date range. Every export is logged.</p>

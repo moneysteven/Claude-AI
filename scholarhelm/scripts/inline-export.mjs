@@ -40,9 +40,7 @@ html = html.replace(scripts[0][0], () => `${boot}<script type="module">${js}</sc
 // A short plain description for search where the app is hosted as a page.
 if (app) {
   const search =
-    'ScholarHelm JA, a school app for Jamaican parents, students and staff, shown as a phone app. ' +
-    'It opens with the logo growing into a soft, faded background, then a sign-in screen with Apple, Google and phone-number options. ' +
-    'This is an early demo build: the sign-in buttons are not working yet and all names are invented.';
+    'ScholarHelm JA, a school app for Jamaican parents, students and staff, shown as a phone app. It opens with the logo growing into a soft, faded background, then a sign-in screen. Choose an invented demo account to use the parent, student, teacher, principal or bus driver app: registers, marks, messages, notices, fees, homework and the morning bus run. A demo with invented data; nothing is sent.';
   html = html.replace('</title>', () => `</title>\n    <meta name="claude:search" content="${search}" />`);
 }
 

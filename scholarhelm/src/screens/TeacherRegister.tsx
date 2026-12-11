@@ -5,23 +5,33 @@
  * on. SMS is off, so the app never says "texted".
  */
 import { useMemo, useState } from 'preact/hooks';
-import { Avatar, RegisterControl, Toast, type Mark } from '../components/ui';
+import { Avatar, RegisterControl, type Mark } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { Screen, Sheet, TEACHER_TABS, TabBar } from '../components/layout';
 import { registerCounts, registerView } from '../lib/views';
 import { haptic } from '../lib/haptics';
+import { addLog } from '../lib/store';
+import { DEMO_NOTHING_SENT, notify } from '../lib/notify';
 
 export function TeacherRegister() {
-  const v = registerView();
+  const [classId, setClassId] = useState('form-10b');
+  const v = registerView(undefined, classId);
   const [marks, setMarks] = useState<Record<string, Mark>>(() => Object.fromEntries(v.rows.map((r) => [r.id, r.mark])));
   const [classSheet, setClassSheet] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
   const counts = useMemo(() => registerCounts(Object.values(marks)), [marks]);
+
+  const choose = (id: string) => {
+    setClassSheet(false);
+    if (id === classId) return;
+    const next = registerView(undefined, id);
+    setClassId(id);
+    setMarks(Object.fromEntries(next.rows.map((r) => [r.id, r.mark])));
+  };
 
   const save = () => {
     haptic('success');
-    setToast(counts.toast);
-    setTimeout(() => setToast(null), 3200);
+    addLog({ kind: 'register', title: `${v.title} register saved`, sub: `${counts.present} present, ${counts.late} late, ${counts.absent} absent` });
+    notify(counts.told === 0 ? counts.toast : `${counts.toast} ${DEMO_NOTHING_SENT}`);
   };
 
   return (
@@ -72,6 +82,8 @@ export function TeacherRegister() {
           ))}
         </div>
 
+        {v.note && <p class="t-cap c-ink-2 sh-section-tight">{v.note}</p>}
+
         <div class="sh-sticky-footer">
           <button type="button" class="sh-btn sh-btn--primary sh-btn--block" onClick={save}>
             <span>Save Register</span>
@@ -79,13 +91,12 @@ export function TeacherRegister() {
           <p class="t-cap c-ink-2 sh-register__caption">{counts.caption}</p>
         </div>
       </Screen>
-      {toast && <Toast>{toast}</Toast>}
       <TabBar tabs={TEACHER_TABS} selected="register" />
       <Sheet open={classSheet} onClose={() => setClassSheet(false)} title="Choose a class">
         <ul class="sh-list sh-list--flat">
           {v.classes.map((c) => (
             <li>
-              <button type="button" class="sh-row" onClick={() => setClassSheet(false)} aria-current={c.label === v.classLabel ? 'true' : undefined}>
+              <button type="button" class="sh-row" onClick={() => choose(c.id)} aria-current={c.label === v.classLabel ? 'true' : undefined}>
                 <span class="sh-row__main">
                   <span class="sh-row__title t-strong">{c.label}</span>
                   <span class="sh-row__sub">{c.sub}</span>

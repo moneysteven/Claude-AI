@@ -10,9 +10,10 @@ import { ChartButton, ChartTable, LineChart, Ring } from '../charts/charts';
 import { childDetail } from '../lib/views';
 import { useUid } from '../lib/preview';
 
-export function ChildDetail({ onNotYet }: { onNotYet?: (what: string) => void }) {
+export function ChildDetail() {
   const v = childDetail();
   const [table, setTable] = useState<null | 'attendance' | 'average'>(null);
+  const [all, setAll] = useState(false);
   const uid = useUid('child');
   return (
     <>
@@ -50,7 +51,7 @@ export function ChildDetail({ onNotYet }: { onNotYet?: (what: string) => void })
             <h2 class="t-body t-strong" id={`${uid}-subjects`}>
               Subjects
             </h2>
-            <button type="button" class="sh-btn sh-btn--text sh-btn--inline sh-hit sh-subjects__all" onClick={() => onNotYet?.('All subjects')}>
+            <button type="button" class="sh-btn sh-btn--text sh-btn--inline sh-hit sh-subjects__all" onClick={() => setAll(true)}>
               <span>{v.subjectsAll}</span>
             </button>
           </div>
@@ -102,6 +103,23 @@ export function ChildDetail({ onNotYet }: { onNotYet?: (what: string) => void })
       <Sheet open={table === 'average'} onClose={() => setTable(null)} title="Average by test">
         <p class="t-sub">{v.average.caption}. Each figure is the average of released marks in all subjects.</p>
         <ChartTable caption="Average by test this term" rows={v.average.series} />
+      </Sheet>
+      <Sheet open={all} onClose={() => setAll(false)} title={`${v.name}: all subjects`}>
+        <ul class="sh-subjects__list">
+          {v.subjects.map((s) => (
+            <li class="sh-subject">
+              <div class="sh-subject__row">
+                <span class="sh-row__main">
+                  <span class="sh-row__title">{s.name}</span>
+                  <span class="sh-row__sub sh-row__sub--cap">{s.teacher}</span>
+                </span>
+                {s.needsAttention && <Chip tone="warn">Needs attention</Chip>}
+                <span class="t-body t-strong sh-subject__mark">{s.mark}%</span>
+              </div>
+              <Progress value={s.mark} warn={s.needsAttention} label={`${s.name} ${s.mark}%`} />
+            </li>
+          ))}
+        </ul>
       </Sheet>
     </>
   );

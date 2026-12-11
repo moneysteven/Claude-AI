@@ -33,6 +33,7 @@ import {
   type Bus,
   type Mark,
 } from './demo/data';
+import { lessonRosters } from './demo/more';
 import { guess } from '../design/tokens';
 import {
   firstNameLastInitial,
@@ -277,15 +278,29 @@ export function registerCounts(marks: Mark[]) {
   };
 }
 
-export function registerView(now = at(demoClock.register)) {
-  const form = forms.find((f) => f.id === 'form-10b')!;
+export function registerView(now = at(demoClock.register), classId = 'form-10b') {
+  const form = forms.find((f) => f.id === classId) ?? forms.find((f) => f.id === 'form-10b')!;
   const session = jamaicaHour(now) < 12 ? 'MORNING' : 'AFTERNOON';
+  if (form.id !== 'form-10b') {
+    // A lesson register (Mathematics) for another class: a short demo list, everyone present to start.
+    const c = teacherClasses.find((t) => t.id === form.id)!;
+    const period = c.sub.split(' · ')[1] ?? '';
+    return {
+      eyebrow: `${formatDayMonth(now).toUpperCase()} · ${period.toUpperCase()}`,
+      title: `${form.name} Mathematics`,
+      classLabel: form.name,
+      classes: teacherClasses,
+      rows: (lessonRosters[form.id] ?? []).map((name) => ({ id: `${form.id}-${name}`, name, initials: initials(name), mark: 'P' as Mark })),
+      note: 'Demo list: 6 invented students',
+    };
+  }
   return {
     eyebrow: `${formatDayMonth(now).toUpperCase()} · ${session}`,
     title: `Form ${form.name}`,
     classLabel: form.name,
     classes: teacherClasses,
     rows: registerRows(form.id),
+    note: null as string | null,
   };
 }
 

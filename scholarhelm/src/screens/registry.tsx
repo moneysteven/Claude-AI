@@ -10,6 +10,8 @@ import { ParentBus } from './ParentBus';
 import { TeacherRegister } from './TeacherRegister';
 import { AdminToday } from './AdminToday';
 import { MinistryAttendance, MinistryOverview, MinistryReports, MinistrySafety, MinistryTransport } from './Ministry';
+import { MessagesScreen, MoreScreen, SettingsScreen } from './common';
+import { AdminNotices, AdminPeople, AdminTransport, ChildAaliyah, DriverRun, ParentChildren, StudentBus, StudentGrades, StudentTimetable, StudentToday, StudentWork, TeacherClasses, TeacherMarks } from './roles';
 
 export type NotYet = { onNotYet?: (what: string) => void };
 
@@ -24,9 +26,36 @@ export type ScreenId =
   | 'ministry-attendance'
   | 'ministry-transport'
   | 'ministry-safety'
-  | 'ministry-reports';
+  | 'ministry-reports'
+  // The rest of each role's app (no mockup; built in the mockups' style).
+  | 'parent-children'
+  | 'child-aaliyah'
+  | 'parent-messages'
+  | 'parent-more'
+  | 'parent-settings'
+  | 'student-today'
+  | 'student-timetable'
+  | 'student-work'
+  | 'student-grades'
+  | 'student-bus'
+  | 'student-more'
+  | 'student-settings'
+  | 'teacher-classes'
+  | 'teacher-marks'
+  | 'teacher-messages'
+  | 'teacher-more'
+  | 'teacher-settings'
+  | 'admin-people'
+  | 'admin-transport'
+  | 'admin-notices'
+  | 'admin-more'
+  | 'admin-settings'
+  | 'driver'
+  | 'driver-settings';
 
-export type ScreenEntry = { title: string; mockup: string | null; group: 'mockup' | 'proposal'; Component: ComponentType<NotYet> };
+export type ScreenEntry = { title: string; mockup: string | null; group: 'mockup' | 'proposal' | 'app'; Component: ComponentType<NotYet> };
+
+const app = (title: string, Component: ComponentType<NotYet>): ScreenEntry => ({ title, mockup: null, group: 'app', Component });
 
 export const SCREENS: Record<ScreenId, ScreenEntry> = {
   signin: { title: '01 Sign In', mockup: '01-sign-in.png', group: 'mockup', Component: SignIn },
@@ -40,4 +69,28 @@ export const SCREENS: Record<ScreenId, ScreenEntry> = {
   'ministry-transport': { title: 'Ministry viewer: Transport (proposal)', mockup: null, group: 'proposal', Component: MinistryTransport },
   'ministry-safety': { title: 'Ministry viewer: Safety (proposal)', mockup: null, group: 'proposal', Component: MinistrySafety },
   'ministry-reports': { title: 'Ministry viewer: Reports (proposal)', mockup: null, group: 'proposal', Component: MinistryReports },
+  'parent-children': app('Parent Children', ParentChildren),
+  'child-aaliyah': app('Child detail (primary)', ChildAaliyah),
+  'parent-messages': app('Parent Messages', () => <MessagesScreen role="parent" />),
+  'parent-more': app('Parent More', () => <MoreScreen role="parent" />),
+  'parent-settings': app('Parent Settings', () => <SettingsScreen role="parent" />),
+  'student-today': app('Student Today', StudentToday),
+  'student-timetable': app('Student Timetable', StudentTimetable),
+  'student-work': app('Student Work', StudentWork),
+  'student-grades': app('Student Grades', StudentGrades),
+  'student-bus': app('Student Bus', StudentBus),
+  'student-more': app('Student More', () => <MoreScreen role="student" />),
+  'student-settings': app('Student Settings', () => <SettingsScreen role="student" />),
+  'teacher-classes': app('Teacher Classes', TeacherClasses),
+  'teacher-marks': app('Teacher Marks', TeacherMarks),
+  'teacher-messages': app('Teacher Messages', () => <MessagesScreen role="teacher" />),
+  'teacher-more': app('Teacher More', () => <MoreScreen role="teacher" />),
+  'teacher-settings': app('Teacher Settings', () => <SettingsScreen role="teacher" />),
+  'admin-people': app('Admin People', AdminPeople),
+  'admin-transport': app('Admin Transport', AdminTransport),
+  'admin-notices': app('Admin Notices', AdminNotices),
+  'admin-more': app('Admin More', () => <MoreScreen role="admin" />),
+  'admin-settings': app('Admin Settings', () => <SettingsScreen role="admin" />),
+  driver: app('Driver Run', DriverRun),
+  'driver-settings': app('Driver Settings', () => <SettingsScreen role="driver" />),
 };

@@ -3,7 +3,7 @@
  *
  *   node scripts/a11y.mjs [baseUrl]
  *
- * Runs every screen route and the design page at 390×844 and 1280×800, in light
+ * Runs every screen, tool and message route and the design page at 390×844 and 1280×800, in light
  * and dark mode, and prints each violation. Exits with 1 if there is any.
  *
  * axe cannot judge text that sits over an image (it marks it "needs review"), so
@@ -24,20 +24,12 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const base = process.argv[2] ?? 'http://localhost:5199/';
 const axeSource = readFileSync(resolve(root, 'node_modules/axe-core/axe.min.js'), 'utf8');
 
-const routes = process.env.ROUTES ? process.env.ROUTES.split(",") : [
-  's/signin',
-  's/parent-today',
-  's/child-detail',
-  's/parent-bus',
-  's/teacher-register',
-  's/admin-today',
-  's/ministry-overview',
-  's/ministry-attendance',
-  's/ministry-transport',
-  's/ministry-safety',
-  's/ministry-reports',
-  'design',
-];
+// Every screen in the registry, every tool and every message thread, then the design page.
+const src = (f) => readFileSync(resolve(root, f), 'utf8');
+const screenIds = [...src('src/screens/registry.tsx').matchAll(/^\s+'?([a-z0-9-]+)'?: (?:\{ title|app\()/gm)].map((m) => `s/${m[1]}`);
+const toolIds = [...src('src/tools/tools.tsx').matchAll(/\{ id: '([a-z0-9-]+)', title: '[^']+', icon:/g)].map((m) => `t/${m[1]}`);
+const threadIds = [...src('src/lib/demo/more.ts').matchAll(/id: '(th-[a-z0-9-]+)'/g)].map((m) => `m/${m[1]}`);
+const routes = process.env.ROUTES ? process.env.ROUTES.split(',') : [...screenIds, ...toolIds, ...threadIds, 'design'];
 const viewports = [
   { width: 390, height: 844 },
   { width: 1280, height: 800 },

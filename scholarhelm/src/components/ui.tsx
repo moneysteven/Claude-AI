@@ -314,10 +314,10 @@ export function Switch({ checked, onChange, label, describedBy }: { checked: boo
 }
 
 /** A labelled row with a switch on the right (mockup 04, "Alert me 5 minutes before"). */
-export function SwitchRow({ title, sub, checked, onChange }: { title: string; sub?: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function SwitchRow({ title, sub, checked, onChange, listItem }: { title: string; sub?: string; checked: boolean; onChange: (v: boolean) => void; listItem?: boolean }) {
   const id = useId();
   return (
-    <div class="sh-row">
+    <div class="sh-row" role={listItem ? 'listitem' : undefined}>
       <span class="sh-row__main">
         <span class="sh-row__title" id={`${id}-t`}>
           {title}
@@ -353,7 +353,7 @@ export function Progress({ value, warn, label }: { value: number; warn?: boolean
   );
 }
 
-export function PhoneField({ value, onInput, id }: { value: string; onInput: (v: string) => void; id: string }) {
+export function PhoneField({ value, onInput, id, describedBy }: { value: string; onInput: (v: string) => void; id: string; describedBy?: string }) {
   return (
     <div class="sh-field">
       <span class="sh-field__prefix" aria-hidden="true">
@@ -367,6 +367,8 @@ export function PhoneField({ value, onInput, id }: { value: string; onInput: (v:
         autoComplete="tel-national"
         placeholder="555 0142"
         aria-label="Phone number, after +1 876"
+        aria-describedby={describedBy}
+        aria-invalid={describedBy ? true : undefined}
         value={value}
         onInput={(e) => onInput((e.currentTarget as HTMLInputElement).value)}
       />

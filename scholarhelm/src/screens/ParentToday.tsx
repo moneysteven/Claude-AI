@@ -10,11 +10,17 @@ import { PARENT_TABS, Screen, TabBar } from '../components/layout';
 import { parentToday } from '../lib/views';
 import { IS_DEMO } from '../lib/env';
 import { useUid } from '../lib/preview';
+import { useState } from 'preact/hooks';
+import { Sheet } from '../components/layout';
+import { signForm, useStore } from '../lib/store';
+import { DEMO_NOTHING_SENT, go, notify } from '../lib/notify';
 
 const ROW_ICON = { clock: 'time', book: 'lesson', bus: 'bus' } as const;
 
-export function ParentToday({ onNotYet }: { onNotYet?: (what: string) => void }) {
+export function ParentToday() {
   const v = parentToday();
+  const signed = useStore((s) => s.signedForms);
+  const [signing, setSigning] = useState<(typeof v.needsYou)[number] | null>(null);
   const [first, ...others] = v.children;
   const uid = useUid('today');
   return (
@@ -26,7 +32,7 @@ export function ParentToday({ onNotYet }: { onNotYet?: (what: string) => void })
           aside={
             <>
               {IS_DEMO && <span class="sh-chip sh-chip--neutral sh-demo-chip">Demo</span>}
-              <MyAvatar initials={v.userInitials} name="Andrea Campbell" onClick={() => onNotYet?.('Settings')} />
+              <MyAvatar initials={v.userInitials} name="Andrea Campbell" onClick={() => go('#/s/parent-settings')} />
             </>
           }
         />
@@ -57,7 +63,7 @@ export function ParentToday({ onNotYet }: { onNotYet?: (what: string) => void })
             </section>
           )}
 
-          {v.needsYou.map((n) => (
+          {v.needsYou.filter((n) => !signed.includes(n.id)).map((n) => (
             <section class="sh-card" aria-labelledby={`${uid}-${n.id}`}>
               <p class="t-eyebrow c-warn sh-needs__eyebrow">
                 <Icon name="document" size="row" />
@@ -67,7 +73,7 @@ export function ParentToday({ onNotYet }: { onNotYet?: (what: string) => void })
                 {n.title}
               </h2>
               <p class="t-sub">{n.sub}</p>
-              <Button variant="primary" block inCard class="sh-needs__action" onClick={() => onNotYet?.('Signing forms')}>
+              <Button variant="primary" block inCard class="sh-needs__action" onClick={() => setSigning(n)}>
                 {n.action}
               </Button>
             </section>
@@ -108,6 +114,23 @@ export function ParentToday({ onNotYet }: { onNotYet?: (what: string) => void })
         )}
       </Screen>
       <TabBar tabs={PARENT_TABS} selected="today" />
+      <Sheet open={signing !== null} onClose={() => setSigning(null)} title={signing?.title ?? ''}>
+        <div class="sh-card__body sh-sheet__intro">
+          <p class="t-body">Kemar may go on the Form 10 field trip on Tuesday 15 December. Students meet in the quadrangle at 7:30 am and return by 2:30 pm.</p>
+          <p class="t-sub">Signed as Andrea Campbell, Kemar’s parent. The school keeps the date and time you signed.</p>
+        </div>
+        <Button
+          variant="primary"
+          block
+          onClick={() => {
+            signForm(signing!.id);
+            notify(`Signed: ${signing!.title}. ${DEMO_NOTHING_SENT}`);
+            setSigning(null);
+          }}
+        >
+          Sign Form
+        </Button>
+      </Sheet>
     </>
   );
 }
