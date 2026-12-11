@@ -187,3 +187,23 @@ rep("v10 F1 parent tool row",
 rep("v10 F1 admin tool row",
     'const rows = S.role === "admin" ? [["staffatt",',
     'const rows = S.role === "admin" ? [["fees", I.doc, "Fees", "Record payments, see balances", "var(--green)"], ["staffatt",')
+
+# Owner comment (11 December 2026): tool panels open with one plain line, not an icon, a repeated title and a paragraph.
+rep("owner tool intro",
+    'const toolIntro = (icon, title, text, btn) => `<div class="tool-intro">',
+    'const toolIntro = (icon, title, text, btn) => toolIntroV2(icon, title, text, btn), toolIntroOld = (icon, title, text, btn) => `<div class="tool-intro">')
+
+# Owner comments (11 December 2026): remove Lunch everywhere. The lunch-collection feature, its
+# alerts to parents, its stat and its rows go. The lunch BREAK on the timetable stays (it is part
+# of the school day), as do incident times like "Lunch". PATH stays as an attendance programme.
+_cut("owner lunch: teacher home section", '        <section class="group">\n          <div class="group-head" id="lunch-anchor">',
+     'Here you can tap instead.</p>\n        </section>\n', '', keep_end=False)
+drop_line("owner lunch: teaching tools row", '<button class="row tap" data-scroll="#lunch-anchor">')
+drop_line("owner lunch: today at a glance stat", '<span class="stat-label">${I.fork}Lunch</span>')
+drop_line("owner lunch: student profile row", '<div class="row"><span class="k">Lunch</span>${lunchPill}</div>')
+drop_line("owner lunch: parent child card line", '${k.path ? `<div class="kid-line"><span class="k">Lunch</span>')
+rep("owner lunch: students page text", 'Their attendance, lunch, bus, SBAs and parent messages are all linked to it.', 'Their attendance, bus, SBAs and parent messages are all linked to it.')
+rep("owner lunch: other schools hint", "hasn't switched on attendance, lunch, buses or SBAs", "hasn't switched on attendance, buses or SBAs")
+rep("owner lunch: add-student switch", '<span style="width:auto">School lunch programme (PATH)</span>', '<span style="width:auto">PATH programme</span>')
+rep("owner lunch: edit-student switch", '<span style="width:auto">PATH (free lunch)</span>', '<span style="width:auto">PATH programme</span>')
+rep("owner lunch: summer pause text", "Buses, registers and lunch switch back on in September", "Buses and registers switch back on in September")

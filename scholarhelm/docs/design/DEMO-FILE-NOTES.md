@@ -411,3 +411,12 @@ The full report, with test results and before/after pictures, is in `docs/design
 - **Calendar** events have fixed dates in 2026–27. Adding an event on a weekend, a public holiday or outside term gives the admin a warning.
 - **Marks** a teacher types or imports are drafts until they tap Release. Families see only released marks, and each release is logged.
 - **Fees and balance** are back (no "auxiliary" wording). Parents see each child's items, payments and receipts. The admin records payments at the bursary, and receipts are numbered in order per school (DHS-000001…). Amounts are kept in cents. No card payments in the app.
+
+## 11 December 2026: owner comments on the teacher home
+
+- **Today card:** things that need you come first, as rows with a count or icon and a plain status ("Act now", "Keep an eye on it"). Items that are fine share one short green line. The colour key went, because each row says its status in words. Same items, same taps. This applies to every role's Today card.
+- **Your classes today:** a timeline with each subject's colour, start and end times, "Now" with a progress bar and minutes left, "In 25 min" for the next lesson, and "Done". Tap a lesson for the timetable.
+- **Quick actions panels:** every tool panel now opens with one plain line under its title, not a big icon, the title repeated and a paragraph. The five teacher panels (Homework, Lesson plans, Question papers, Alerts, Staff room) have new plain lines with no "the app writes it for you" wording.
+- **Register:** coloured initials, a coloured Present / Late / Absent switch, and the row tints orange or red. The tally is three coloured counters.
+- **Lunch removed everywhere:** the Lunch section and alerts, the Lunch tool row, the Lunch stat, the Lunch line on student profiles and children's cards, and lunch in other text. "PATH (free lunch)" is now "PATH programme". The lunch break on the timetable stays, because it is part of the school day.
+- **Today at a glance:** three coloured tiles in one row.

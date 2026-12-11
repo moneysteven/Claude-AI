@@ -1,0 +1,88 @@
+/* Owner comments, 11 December 2026: Today card, classes today, and a lift for the home screen. */
+.ts2 { gap: 14px; padding: 18px 16px 16px; }
+.ts2 .ts-head { align-items: flex-start; }
+.ts2-title { display: flex; flex-direction: column; gap: 2px; margin-right: auto; min-width: 0; }
+.ts2-title b { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.ts2-title span { font-size: 15px; color: var(--label2); }
+.ts2 .ts-sum { margin: 4px 0 0; }
+.ts2-list { display: grid; gap: 10px; }
+.ts2-row { --tc: var(--orange); display: flex; align-items: center; gap: 14px; border: 0; font: inherit; text-align: left; color: var(--label); width: 100%;
+  background: color-mix(in srgb, var(--tc) 9%, var(--card)); border-radius: 16px; padding: 12px 14px; min-height: 64px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tc) 18%, transparent); transition: transform .18s cubic-bezier(.2,.8,.2,1), background .2s; }
+.ts2-row:active { transform: scale(.98); }
+.ts2-row.r { --tc: var(--red); } .ts2-row.w { --tc: var(--label3, #8e8e93); }
+.ts2-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--tc); color: #fff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tc) 35%, transparent); }
+.ts2-ico b { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ts2-ico .icon { width: 21px; height: 21px; }
+.ts2-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ts2-txt b { font-size: 17px; font-weight: 600; line-height: 22px; }
+.ts2-txt small { font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--tc) 75%, var(--label)); }
+.ts2-row .chev { width: 14px; height: 14px; color: var(--label3); flex: none; }
+.ts2-fine { display: flex; align-items: flex-start; gap: 10px; padding: 2px 2px 0; }
+.ts2-ok { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #fff; margin-top: 3px; }
+.ts2-ok .icon { width: 14px; height: 14px; }
+.ts2-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.ts2-chip { border: 0; font: inherit; font-size: 14px; color: var(--green-ink); background: color-mix(in srgb, var(--green) 12%, transparent); border-radius: 999px; padding: 6px 12px; min-height: 32px; }
+.ts2 .ts-good { font-size: 15px; border-radius: 14px; padding: 11px 13px; }
+
+/* Your classes today: a timeline with the subject's colour, what's on now and what's next. */
+.tday-list { padding: 6px; display: grid; gap: 4px; }
+.tday-row { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; font: inherit; text-align: left; color: var(--label); background: transparent;
+  border-radius: 14px; padding: 10px 12px 10px 10px; position: relative; transition: background .2s, transform .18s cubic-bezier(.2,.8,.2,1); }
+.tday-row:active { transform: scale(.985); }
+.tday-row::before { content: ""; flex: none; width: 4px; align-self: stretch; border-radius: 4px; background: var(--c); order: 1; }
+.tday-time { order: 0; flex: none; width: 46px; display: flex; flex-direction: column; align-items: flex-end; }
+.tday-time b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; } .tday-time small { font-size: 12px; color: var(--label2); font-variant-numeric: tabular-nums; }
+.tday-main { order: 2; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tday-main b { font-size: 17px; font-weight: 600; } .tday-main small { font-size: 13px; color: var(--label2); }
+.tday-state { order: 3; flex: none; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 4px; }
+.tday-state .icon { width: 13px; height: 13px; }
+.tday-state.now { background: var(--c); color: #fff; } .tday-state.next { background: color-mix(in srgb, var(--orange) 16%, transparent); color: var(--orange-ink); }
+.tday-state.done { color: var(--label2); padding-right: 0; }
+.tday-row.now { background: color-mix(in srgb, var(--c) 10%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent); }
+.tday-row.done .tday-main, .tday-row.done .tday-time { opacity: .55; } .tday-row.done::before { opacity: .35; }
+.tday-prog { display: block; height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--c) 18%, transparent); margin-top: 6px; overflow: hidden; }
+.tday-prog i { display: block; height: 100%; border-radius: 6px; background: var(--c); }
+.tday-left { color: var(--c) !important; font-weight: 600; }
+
+/* The rest of the home screen: softer, deeper cards and coloured stat tiles. */
+#view .stats .stat { border-radius: 18px; padding: 15px 16px; position: relative; overflow: hidden;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 10%, var(--card)), var(--card) 60%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 14%, transparent); }
+#view .stats .stat-value { font-size: 34px; letter-spacing: -0.02em; }
+#view .stats .stat-label .icon { width: 18px; height: 18px; padding: 5px; border-radius: 9px; background: var(--c); color: #fff; box-sizing: content-box; }
+#view .tiles .tile { border-radius: 18px; transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+#view .tiles .tile:active { transform: scale(.96); }
+#view .teacher-card { border-radius: 18px; }
+@media (prefers-reduced-motion: reduce) { .ts2-row, .tday-row, #view .tiles .tile { transition: none; } }
+/* Tool panels: one plain line under the panel title, then the content. */
+.tool-intro2 { display: grid; gap: 12px; justify-items: start; padding: 2px 2px 14px; }
+.tool-intro2 h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+.tool-intro2 p { margin: 0; color: var(--label2); font-size: 15px; line-height: 1.4; max-width: 34em; }
+/* Register: a premium roll call. */
+#reg-anchor ~ .field .field-label { letter-spacing: .04em; }
+.reg-quick { background: var(--card); border-radius: 18px; padding: 12px; margin: 10px 0; box-shadow: 0 1px 0 rgba(0,0,0,.02), 0 8px 24px rgba(15, 23, 42, .06); }
+#reg-tally { display: flex; gap: 8px; }
+.reg2-count { --tc: var(--green); display: inline-flex; flex-direction: column; align-items: center; min-width: 58px; padding: 6px 8px; border-radius: 12px; font-size: 12px; font-weight: 600;
+  color: color-mix(in srgb, var(--tc) 70%, var(--label)); background: color-mix(in srgb, var(--tc) 12%, transparent); }
+.reg2-count b { font-size: 20px; line-height: 24px; font-variant-numeric: tabular-nums; color: var(--tc); }
+.reg2-count.o { --tc: var(--orange); } .reg2-count.r { --tc: var(--red); }
+#reg-list { border-radius: 20px; padding: 6px; display: grid; gap: 4px; box-shadow: 0 8px 28px rgba(15, 23, 42, .07); }
+#reg-list .reg2-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; border-radius: 14px; padding: 10px; border: 0;
+  transition: background .25s cubic-bezier(.2,.8,.2,1); }
+#reg-list .reg2-row::after { display: none; }
+#reg-list .reg2-row .main { flex: 1 1 120px; min-width: 0; }
+#reg-list .reg2-row .title { font-size: 17px; font-weight: 600; }
+#reg-list .reg2-av { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px;
+  background-color: var(--av); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 3px 10px color-mix(in srgb, var(--av) 35%, transparent); }
+.reg2-seg { flex: 1 1 220px; }
+.reg2-seg button[aria-checked="true"][data-tone="g"] { color: #fff; } .reg2-seg button[aria-checked="true"][data-tone="o"] { color: #fff; } .reg2-seg button[aria-checked="true"][data-tone="r"] { color: #fff; }
+.reg2-seg[data-tone="g"] .seg-thumb { background: var(--green); } .reg2-seg[data-tone="o"] .seg-thumb { background: var(--orange); } .reg2-seg[data-tone="r"] .seg-thumb { background: var(--red); }
+#reg-list .reg2-row:has([aria-checked="true"][data-tone="o"]) { background: color-mix(in srgb, var(--orange) 10%, transparent); }
+#reg-list .reg2-row:has([aria-checked="true"][data-tone="r"]) { background: color-mix(in srgb, var(--red) 9%, transparent); }
+#save-reg { border-radius: 16px; box-shadow: 0 10px 24px color-mix(in srgb, var(--tint) 30%, transparent); }
+@media (prefers-reduced-motion: reduce) { #reg-list .reg2-row { transition: none; } }
+#view .stats:has(> .stat:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#view .stats:has(> .stat:nth-child(3):last-child) .stat { padding: 13px 12px; }
+#view .stats:has(> .stat:nth-child(3):last-child) .stat-value { font-size: 30px; }
+#view .stats:has(> .stat:nth-child(3):last-child) .stat-label { font-size: 13px; gap: 5px; }

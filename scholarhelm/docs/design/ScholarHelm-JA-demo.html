@@ -4353,6 +4353,94 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
 @media (prefers-reduced-motion: reduce) {
   .fs-wrap.fs-in, .fs-list.fs-in, .fs-note-slot.fs-in { animation: none; }
 }
+/* Owner comments, 11 December 2026: Today card, classes today, and a lift for the home screen. */
+.ts2 { gap: 14px; padding: 18px 16px 16px; }
+.ts2 .ts-head { align-items: flex-start; }
+.ts2-title { display: flex; flex-direction: column; gap: 2px; margin-right: auto; min-width: 0; }
+.ts2-title b { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.ts2-title span { font-size: 15px; color: var(--label2); }
+.ts2 .ts-sum { margin: 4px 0 0; }
+.ts2-list { display: grid; gap: 10px; }
+.ts2-row { --tc: var(--orange); display: flex; align-items: center; gap: 14px; border: 0; font: inherit; text-align: left; color: var(--label); width: 100%;
+  background: color-mix(in srgb, var(--tc) 9%, var(--card)); border-radius: 16px; padding: 12px 14px; min-height: 64px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tc) 18%, transparent); transition: transform .18s cubic-bezier(.2,.8,.2,1), background .2s; }
+.ts2-row:active { transform: scale(.98); }
+.ts2-row.r { --tc: var(--red); } .ts2-row.w { --tc: var(--label3, #8e8e93); }
+.ts2-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--tc); color: #fff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tc) 35%, transparent); }
+.ts2-ico b { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ts2-ico .icon { width: 21px; height: 21px; }
+.ts2-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ts2-txt b { font-size: 17px; font-weight: 600; line-height: 22px; }
+.ts2-txt small { font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--tc) 75%, var(--label)); }
+.ts2-row .chev { width: 14px; height: 14px; color: var(--label3); flex: none; }
+.ts2-fine { display: flex; align-items: flex-start; gap: 10px; padding: 2px 2px 0; }
+.ts2-ok { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #fff; margin-top: 3px; }
+.ts2-ok .icon { width: 14px; height: 14px; }
+.ts2-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.ts2-chip { border: 0; font: inherit; font-size: 14px; color: var(--green-ink); background: color-mix(in srgb, var(--green) 12%, transparent); border-radius: 999px; padding: 6px 12px; min-height: 32px; }
+.ts2 .ts-good { font-size: 15px; border-radius: 14px; padding: 11px 13px; }
+
+/* Your classes today: a timeline with the subject's colour, what's on now and what's next. */
+.tday-list { padding: 6px; display: grid; gap: 4px; }
+.tday-row { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; font: inherit; text-align: left; color: var(--label); background: transparent;
+  border-radius: 14px; padding: 10px 12px 10px 10px; position: relative; transition: background .2s, transform .18s cubic-bezier(.2,.8,.2,1); }
+.tday-row:active { transform: scale(.985); }
+.tday-row::before { content: ""; flex: none; width: 4px; align-self: stretch; border-radius: 4px; background: var(--c); order: 1; }
+.tday-time { order: 0; flex: none; width: 46px; display: flex; flex-direction: column; align-items: flex-end; }
+.tday-time b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; } .tday-time small { font-size: 12px; color: var(--label2); font-variant-numeric: tabular-nums; }
+.tday-main { order: 2; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tday-main b { font-size: 17px; font-weight: 600; } .tday-main small { font-size: 13px; color: var(--label2); }
+.tday-state { order: 3; flex: none; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 4px; }
+.tday-state .icon { width: 13px; height: 13px; }
+.tday-state.now { background: var(--c); color: #fff; } .tday-state.next { background: color-mix(in srgb, var(--orange) 16%, transparent); color: var(--orange-ink); }
+.tday-state.done { color: var(--label2); padding-right: 0; }
+.tday-row.now { background: color-mix(in srgb, var(--c) 10%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent); }
+.tday-row.done .tday-main, .tday-row.done .tday-time { opacity: .55; } .tday-row.done::before { opacity: .35; }
+.tday-prog { display: block; height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--c) 18%, transparent); margin-top: 6px; overflow: hidden; }
+.tday-prog i { display: block; height: 100%; border-radius: 6px; background: var(--c); }
+.tday-left { color: var(--c) !important; font-weight: 600; }
+
+/* The rest of the home screen: softer, deeper cards and coloured stat tiles. */
+#view .stats .stat { border-radius: 18px; padding: 15px 16px; position: relative; overflow: hidden;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 10%, var(--card)), var(--card) 60%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 14%, transparent); }
+#view .stats .stat-value { font-size: 34px; letter-spacing: -0.02em; }
+#view .stats .stat-label .icon { width: 18px; height: 18px; padding: 5px; border-radius: 9px; background: var(--c); color: #fff; box-sizing: content-box; }
+#view .tiles .tile { border-radius: 18px; transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+#view .tiles .tile:active { transform: scale(.96); }
+#view .teacher-card { border-radius: 18px; }
+@media (prefers-reduced-motion: reduce) { .ts2-row, .tday-row, #view .tiles .tile { transition: none; } }
+/* Tool panels: one plain line under the panel title, then the content. */
+.tool-intro2 { display: grid; gap: 12px; justify-items: start; padding: 2px 2px 14px; }
+.tool-intro2 h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+.tool-intro2 p { margin: 0; color: var(--label2); font-size: 15px; line-height: 1.4; max-width: 34em; }
+/* Register: a premium roll call. */
+#reg-anchor ~ .field .field-label { letter-spacing: .04em; }
+.reg-quick { background: var(--card); border-radius: 18px; padding: 12px; margin: 10px 0; box-shadow: 0 1px 0 rgba(0,0,0,.02), 0 8px 24px rgba(15, 23, 42, .06); }
+#reg-tally { display: flex; gap: 8px; }
+.reg2-count { --tc: var(--green); display: inline-flex; flex-direction: column; align-items: center; min-width: 58px; padding: 6px 8px; border-radius: 12px; font-size: 12px; font-weight: 600;
+  color: color-mix(in srgb, var(--tc) 70%, var(--label)); background: color-mix(in srgb, var(--tc) 12%, transparent); }
+.reg2-count b { font-size: 20px; line-height: 24px; font-variant-numeric: tabular-nums; color: var(--tc); }
+.reg2-count.o { --tc: var(--orange); } .reg2-count.r { --tc: var(--red); }
+#reg-list { border-radius: 20px; padding: 6px; display: grid; gap: 4px; box-shadow: 0 8px 28px rgba(15, 23, 42, .07); }
+#reg-list .reg2-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; border-radius: 14px; padding: 10px; border: 0;
+  transition: background .25s cubic-bezier(.2,.8,.2,1); }
+#reg-list .reg2-row::after { display: none; }
+#reg-list .reg2-row .main { flex: 1 1 120px; min-width: 0; }
+#reg-list .reg2-row .title { font-size: 17px; font-weight: 600; }
+#reg-list .reg2-av { width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px;
+  background-color: var(--av); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 3px 10px color-mix(in srgb, var(--av) 35%, transparent); }
+.reg2-seg { flex: 1 1 220px; }
+.reg2-seg button[aria-checked="true"][data-tone="g"] { color: #fff; } .reg2-seg button[aria-checked="true"][data-tone="o"] { color: #fff; } .reg2-seg button[aria-checked="true"][data-tone="r"] { color: #fff; }
+.reg2-seg[data-tone="g"] .seg-thumb { background: var(--green); } .reg2-seg[data-tone="o"] .seg-thumb { background: var(--orange); } .reg2-seg[data-tone="r"] .seg-thumb { background: var(--red); }
+#reg-list .reg2-row:has([aria-checked="true"][data-tone="o"]) { background: color-mix(in srgb, var(--orange) 10%, transparent); }
+#reg-list .reg2-row:has([aria-checked="true"][data-tone="r"]) { background: color-mix(in srgb, var(--red) 9%, transparent); }
+#save-reg { border-radius: 16px; box-shadow: 0 10px 24px color-mix(in srgb, var(--tint) 30%, transparent); }
+@media (prefers-reduced-motion: reduce) { #reg-list .reg2-row { transition: none; } }
+#view .stats:has(> .stat:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#view .stats:has(> .stat:nth-child(3):last-child) .stat { padding: 13px 12px; }
+#view .stats:has(> .stat:nth-child(3):last-child) .stat-value { font-size: 30px; }
+#view .stats:has(> .stat:nth-child(3):last-child) .stat-label { font-size: 13px; gap: 5px; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -6440,7 +6528,6 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
           <button class="row tap" data-tool="refer"><span class="lbl"><span class="ico" style="background:#af52de">${I.people}</span><span class="main"><span class="title">Refer to Guidance</span><span class="detail">One tap; the counsellor sees it by urgency</span></span></span>${I.chev}</button>
           <button class="row tap" data-tool="profile"><span class="lbl"><span class="ico" style="background:var(--tint)">${I.idcard}</span><span class="main"><span class="title">Student profile</span><span class="detail">The whole picture for one student</span></span></span>${I.chev}</button>
           <button class="row tap" data-go="texts" data-txmode="report"><span class="lbl"><span class="ico" style="background:var(--red)">${I.bell}</span><span class="main"><span class="title">Report a student</span><span class="detail">Goes privately to that student's parent</span></span></span>${I.chev}</button>
-          <button class="row tap" data-scroll="#lunch-anchor"><span class="lbl"><span class="ico" style="background:#8e8e93">${I.fork}</span><span class="main"><span class="title">Lunch</span><span class="detail">Who has collected lunch today</span></span></span>${I.chev}</button>
         </div></section>
       <div class="cols">
         <section class="group">
@@ -6451,21 +6538,12 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
           <p class="footnote">${S.regLesson ? "One lesson: anyone absent for the day starts as absent. Tap who is late or absent, then save. Parents are texted which class their child missed." : "Everyone starts as present. Tap only who is absent or late, then save. It takes about 10 seconds."}</p>
           <div style="padding-top:6px"><button class="btn filled big" id="save-reg">Save Register &amp; Text Parents</button></div>
         </section>
-        <section class="group">
-          <div class="group-head" id="lunch-anchor"><span class="group-title">Lunch</span><button class="btn tinted small" id="lunch-alerts" ${waiting ? "" : "disabled"}>Text ${plural(waiting, "parent")}</button></div>
-          <div class="card list">${S.students.filter((s) => s.path).map((s) => { const a = att[s.id]; return `
-            <div class="row"><div class="main"><span class="title">${esc(s.name)}<span class="tag path">PATH</span></span><span class="detail">${a ? (a === "absent" ? "Absent today" : "At school") : "Register not taken"}</span></div>
-              ${S.lunch[s.id] ? `<span style="color:var(--green-ink);font-weight:600;font-size:14px;display:flex;gap:4px;align-items:center">${I.check}${fmtTime(S.lunch[s.id])}</span>` : S.lunchAlerted[s.id] ? `<span style="color:var(--red-ink);font-weight:600;font-size:14px">Parent texted</span>` : `<button class="btn gray small" data-lunch="${s.id}">Collected</button>`}
-            </div>`; }).join("")}</div>
-          <p class="footnote">Your kitchen system marks lunches automatically. Here you can tap instead.</p>
-        </section>
       </div>
 
       <div class="group-head"><span class="group-title">Today at a glance</span></div>
       <div class="stats">
         <div class="stat" style="--c:var(--green)"><span class="stat-label">${I.people}At school</span><span class="stat-value">${marked ? marked - absent : "–"}<small>/ ${S.students.length}</small></span><span class="stat-note">${marked ? "From today's registers" : "Register not taken yet"}</span></div>
         <div class="stat" style="--c:var(--red)"><span class="stat-label">${I.away}Absent</span><span class="stat-value">${absent}</span><span class="stat-note">${late} late</span></div>
-        <div class="stat" style="--c:var(--orange)"><span class="stat-label">${I.fork}Lunch</span><span class="stat-value">${Object.keys(S.lunch).length}</span><span class="stat-note">${waiting} at school, not collected</span></div>
         <div class="stat" style="--c:var(--tint)"><span class="stat-label">${I.bubble}Texts sent</span><span class="stat-value">${S.messages.length}</span><span class="stat-note">To parents today</span></div>
       </div>
       ${S.role === "teacher" ? teacherCard() : ""}
@@ -6628,7 +6706,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
     if (v === "card") return cardView(findStudent(S.stu.id));
     if (v === "profile") return profileView(findStudent(S.stu.id));
     return `
-      <div class="largetitle"><h1>Students</h1><p>Every student gets their own ID number when they register. Their attendance, lunch, bus, SBAs and parent messages are all linked to it.</p></div>
+      <div class="largetitle"><h1>Students</h1><p>Every student gets their own ID number when they register. Their attendance, bus, SBAs and parent messages are all linked to it.</p></div>
       <div class="stu-actions">
         <button class="btn filled big" data-stu="parish">Register a Student</button>
       </div>
@@ -7008,7 +7086,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
         <div class="card form-group">
           <label class="frow"><span>Full name</span><input name="name" placeholder="e.g. Ricardo Bailey" required></label>
           <label class="frow"><span>Date of birth</span><input name="dob" type="date"></label>
-          <label class="frow check"><span style="width:auto">School lunch programme (PATH)</span><input type="checkbox" class="switch" name="path"></label>
+          <label class="frow check"><span style="width:auto">PATH programme</span><input type="checkbox" class="switch" name="path"></label>
         </div>
         <div class="group-head"><span class="group-title">Parent or Guardian</span></div>
         <div class="card form-group">
@@ -7097,12 +7175,11 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
         <div class="row"><span class="k">Grade &amp; class</span><span class="v">${esc(gradeLabel(getClass(st.classId).grade))} · ${esc(cname(st.classId))}</span></div>
       </div>
       ${contactCard(school)}
-      ${here ? "" : `<div class="hint">${esc(school.name)} is on the national register but hasn't switched on attendance, lunch, buses or SBAs in this demo yet. Once the school does, they'll show up here automatically under this same ID.</div>`}
+      ${here ? "" : `<div class="hint">${esc(school.name)} is on the national register but hasn't switched on attendance, buses or SBAs in this demo yet. Once the school does, they'll show up here automatically under this same ID.</div>`}
       <div class="cols">
         <section class="group"><div class="group-head"><span class="group-title">Today</span></div>
           <div class="card list kv">
             <div class="row"><span class="k">Attendance</span>${attPill}</div>
-            <div class="row"><span class="k">Lunch</span>${lunchPill}</div>
             ${b ? `<div class="row"><span class="k">Bus</span>${busPill}</div>` : ""}
           </div></section>
         ${b ? `<section class="group"><div class="group-head"><span class="group-title">Bus</span></div>
@@ -7548,7 +7625,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
   function refreshTool() { const b = $("#panel-body"); if (!b || !S.tool) return; const y = b.scrollTop; b.innerHTML = toolHtml(); b.scrollTop = y; }
   function toolHtml() { const t = S.tool; return { games: gamesHtml, leave: leaveHtml, calsync: calsyncHtml, staffatt: staffattHtml, snotice: snoticeHtml, boardpack: boardpackHtml, weekly: weeklyHtml, pickup: pickupHtml, gate: gateAdminHtml, meetbook: meetbookHtml, absnote: absnoteHtml, seating: seatingHtml, booking: bookingHtml, lost: lostHtml, surveys: surveysHtml, search: searchHtml, support: supportHtml, security: securityHtml, cpset: cpsetHtml, dean: deanHtml, guide: guideHtml, profile: profileHtml, monthly: monthlyHtml, pathw: pathwHtml, compare: compareHtml, refer: referHtml, sauto: sautoHtml, tta: ttaHtml, sip: sipHtml, reports: ministryHtml, ready: examReadyHtml, lessons: lessonHtml, comments: commentsHtml, iep: iepHtml, homework: homeworkHtml, papers: papersHtml, tutor: tutorHtml, careers: careersHtml,
     hwman: hwmanHtml, progress: progressHtml, analytics: analyticsHtml, reportcards: reportcardsHtml, exams: examsHtml, curriculum: curriculumHtml, qpaper: qpaperHtml, staff: staffHtml, cover: coverHtml, alerts: alertsHtml, pd: pdHtml }[t.kind](t.arg); }
-  const toolIntro = (icon, title, text, btn) => `<div class="tool-intro"><span class="tool-ico">${icon}</span><h2>${title}</h2><p>${text}</p>${btn || ""}</div>`;
+  const toolIntro = (icon, title, text, btn) => toolIntroV2(icon, title, text, btn), toolIntroOld = (icon, title, text, btn) => `<div class="tool-intro"><span class="tool-ico">${icon}</span><h2>${title}</h2><p>${text}</p>${btn || ""}</div>`;
   function copyText(text, what) {
     const ok = () => banner({ app: "ScholarHelm JA", title: "Copied", body: `${what} is on your clipboard. Paste it into an email, Word or WhatsApp.` });
     try { navigator.clipboard.writeText(text).then(ok, () => fallbackCopy(text, ok)); } catch (_) { fallbackCopy(text, ok); }
@@ -11032,7 +11109,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
         <label class="frow"><span>Class</span><input name="cls" value="${esc(cname(k.classId))}" autocapitalize="characters"></label>
         <label class="frow"><span>Date of birth</span><input name="dob" type="date" value="${esc(k.dob || "")}"></label>
         <div class="frow"><span>Student ID</span><span style="flex:1;text-align:right" class="mono">${esc(k.no)}</span></div>
-        <label class="frow check"><span style="width:auto">PATH (free lunch)</span><input type="checkbox" class="switch" name="path" ${k.path ? "checked" : ""}></label>
+        <label class="frow check"><span style="width:auto">PATH programme</span><input type="checkbox" class="switch" name="path" ${k.path ? "checked" : ""}></label>
         <label class="frow"><span>School bus</span><select name="bus"><option value="">Doesn't take the bus</option>${buses.filter((x) => x.schoolId === sch.id).map((x) => `<option value="${x.id}" ${k.busId === x.id ? "selected" : ""}>${esc(x.number)} · ${esc(x.name)}</option>`).join("")}</select></label>
         ${k.busId ? `<label class="frow"><span>Pickup stop</span><select name="stop">${stops(k.busId).map((x) => `<option value="${x.id}" ${k.stopId === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>` : ""}
       </div>
@@ -11335,7 +11412,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       </div>
       ${paused ? `<div class="imp-card"><div class="imp-head"><span class="imp-badge">Access paused</span></div><p>Parents, students, teachers and drivers at ${esc(sch.name)} can't use ScholarHelm JA until this is paid. Admins can still sign in to pay.</p></div>` : ""}
       ${yearPlan(st)}
-      <div class="card pad pause-card"><b>☀️ How the summer pause works</b><span>From 1 July to 31 August nothing is charged and nothing renews. ScholarHelm JA stays open over the summer for notices, report cards and back-to-school registration. Buses, registers and lunch switch back on in September, and billing starts again on 1 September${st.cycle === "term" ? " with the Christmas term" : ""}.</span></div>
+      <div class="card pad pause-card"><b>☀️ How the summer pause works</b><span>From 1 July to 31 August nothing is charged and nothing renews. ScholarHelm JA stays open over the summer for notices, report cards and back-to-school registration. Buses and registers switch back on in September, and billing starts again on 1 September${st.cycle === "term" ? " with the Christmas term" : ""}.</span></div>
       <section class="group"><div class="group-head"><span class="group-title">Payment history</span></div>
         <div class="card list">${st.history.slice().reverse().map((h) => `<div class="row" style="flex-wrap:nowrap"><span class="main"><span class="title">${esc(h.what)}</span><span class="detail">${fmtDate(h.on, true)} · Receipt ${esc(h.no)}</span></span><span style="display:grid;justify-items:end;gap:2px"><b>${jmd(h.amt)}</b><span class="detail" style="color:var(--green-ink)">Paid</span></span></div>`).join("")}</div></section>
       <section class="group"><div class="group-head"><span class="group-title">Demo controls</span></div>
@@ -11695,7 +11772,6 @@ With no signal: keep working; every change is saved on the phone and syncs by it
           return `<div class="lesson"><span class="t">${l.time}</span><span class="s">${esc(l.sub)}<small>${esc(l.teacher)}${st && by && by !== l.teacher ? ` · marked by ${esc(by)}` : ""}</small></span><span class="pill ${tone}">${lab}</span></div>`;
         }).join("")}</div></div>` : ""}
         ${k.busId ? `<div class="kid-line"><span class="k">Bus</span><span class="d">${busOf(k)}${S.role === "parent" ? ` <button class="link-btn" data-kid-track="${k.id}">Track bus</button>` : ""}</span></div>` : ""}
-        ${k.path ? `<div class="kid-line"><span class="k">Lunch</span><span class="pill ${lunchOf(k).done ? "g" : ""}">${lunchOf(k).done ? "Collected" : "Not yet"}</span><span class="d">${lunchOf(k).text}</span></div>` : ""}
       </div>
       <div class="group-head"><span class="group-title">${esc(first(k.name))}'s SBAs</span></div>
       <div class="card list">${sbas.length ? sbas.map((c) => sbaRow(c, k)).join("") : `<div class="empty">No SBAs set for this class yet.</div>`}</div>
@@ -15108,6 +15184,80 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     banner({ app: "ScholarHelm JA", title: `Receipt ${p.receipt}`, body: `${money(cents)} for ${k.name}. ${feeBalance(k) ? `${money(feeBalance(k))} still to pay.` : "Now paid up."}` });
     refreshTool();
   }, true);
+
+  // ===============================================================================================
+  // Owner comments, 11 December 2026: the "Today" card and "Your classes today" upgraded.
+  // Same items, same taps, same order; a cleaner look. Things that need you come first as clear
+  // rows with a count or icon and a plain status; the "all fine" items share one short line.
+  const TS_ICON = (t) => /register|at school|absent|late/i.test(t) ? I.people : /homework|due/i.test(t) ? I.doc : /repl|update|message/i.test(t) ? I.bubble
+    : /help|flag|risk|referral|incident|points|PATH/i.test(t) ? I.bell : /visitor|pickup|signed in/i.test(t) ? I.shield : I.check;
+  const TS_STATE = { r: "Act now", o: "Keep an eye on it", "": "Waiting" };
+  todayStrip = function () {
+    if (!S.role || !signedIn(S.role) || S.role === "driver") return "";
+    const items = todayItems(), good = goodNews(), red = items.filter((x) => x.tone === "r").length, amber = items.filter((x) => x.tone === "o").length;
+    const say = items.map((x) => x.text).join(". ") + (good ? ". " + good : "");
+    const need = items.filter((x) => x.tone !== "g"), fine = items.filter((x) => x.tone === "g");
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const row = (x) => { const m = x.text.match(/^(\d+)\s+(.+)$/);
+      return `<button class="ts2-row ${x.tone || "w"}" ${x.attrs || ""}><span class="ts2-ico">${m ? `<b>${m[1]}</b>` : TS_ICON(x.text)}</span>
+        <span class="ts2-txt"><b>${esc(m ? cap(m[2]) : x.text)}</b><small>${TS_STATE[x.tone] || ""}</small></span>${I.chev}</button>`; };
+    const head = need.length ? `${plural(need.length, "thing")} to look at` : "Nothing needs you right now";
+    return `<section class="today-strip card ts2" id="today-strip"><div class="ts-head"><div class="ts2-title"><b>Today</b><span>${head}</span></div>
+        <span class="ts-sum ${red ? "r" : amber ? "o" : "g"}">${red ? "Act now" : amber ? "Keep an eye on" : "All fine"}</span>${listenBtn(say)}${helpQ("Today")}</div>
+      ${need.length ? `<div class="ts2-list">${need.map(row).join("")}</div>` : ""}
+      ${fine.length ? `<div class="ts2-fine"><span class="ts2-ok">${I.check}</span><span class="ts2-chips">${fine.map((x) => `<button class="ts2-chip" ${x.attrs || ""}>${esc(x.text)}</button>`).join("")}</span></div>` : ""}
+      ${good ? `<div class="ts-good">🎉 ${esc(good)}</div>` : ""}</section>`;
+  };
+
+  teachDayCard = function () {
+    const live = isSchoolDay(), wd = live ? todayWd() : 0, list = myTeachDay(wd), n = jmMins();
+    const next = live ? list.find((x) => x.start > n) : list[0], left = live ? list.filter((x) => x.end > n).length : list.length;
+    const sub = !list.length ? "" : !live ? plural(list.length, "lesson") : left ? `${plural(list.length, "lesson")} · ${left} to go` : `${plural(list.length, "lesson")} · all done`;
+    const short = (s) => (typeof TTW_SHORT !== "undefined" && TTW_SHORT[s]) || s;
+    return `<section class="group tday"><div class="group-head"><span class="group-title">${live ? "Your classes today" : "Your classes on Monday"}</span><span class="sub" style="font-size:13px">${sub}</span></div>
+      <div class="card tday-list">${list.length ? list.map((x) => {
+        const now = live && x.start <= n && n < x.end, done = live && x.end <= n, pct = now ? Math.round(((n - x.start) / (x.end - x.start)) * 100) : 0;
+        const state = now ? `<span class="tday-state now">Now</span>` : x === next ? `<span class="tday-state next">${live ? `In ${x.start - n >= 60 ? `${Math.floor((x.start - n) / 60)} h ${(x.start - n) % 60} min` : `${x.start - n} min`}` : "First"}</span>` : done ? `<span class="tday-state done">${I.check}Done</span>` : "";
+        return `<button class="tday-row ${now ? "now" : done ? "done" : ""}" data-go="timetable" style="--c:${SUBJECT_COLORS[x.sub] || "var(--tint)"}">
+          <span class="tday-time"><b>${hhmm(x.start)}</b><small>${hhmm(x.end)}</small></span>
+          <span class="tday-main"><b>${esc(short(x.sub))} · ${esc(x.cls.name)}</b><small>${esc(roomFor(x.sub, x.cls.name))} · Period ${x.period}</small>
+            ${now ? `<span class="tday-prog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Lesson progress"><i style="width:${pct}%"></i></span><small class="tday-left">${x.end - n} min left</small>` : ""}</span>
+          ${state}</button>`; }).join("") : `<div class="empty">No lessons.</div>`}</div></section>`;
+  };
+
+  // Owner comment: the tools behind Quick actions read "too AI-like" (a big icon, the title said
+  // twice, then a paragraph about what the tool does). Now: the panel bar carries the title, and
+  // the tool opens with one short, plain line, then straight into the content.
+  const TOOL_LINE = {
+    hwman: "What you've set, and who still owes work.",
+    lessons: "Plan a lesson for any week. It follows the 5E format, and nothing is shared until you've checked it.",
+    qpaper: "Practice tests and exam papers in the CXC style, with a mark scheme. Check every question before you set it.",
+    alerts: "Students to follow up: absence, missing work or falling marks.",
+    staff: "Staff only. Students and parents never see this.",
+  };
+  function toolIntroV2(icon, title, text, btn) {
+    const kind = S.tool && S.tool.kind, barTitle = (kind && TOOL_TITLES[kind]) || "";
+    const same = !!(kind && TOOL_LINE[kind]) || barTitle && barTitle.toLowerCase().replace(/[^a-z]/g, "") === String(title).toLowerCase().replace(/[^a-z]/g, "");
+    const line = (kind && TOOL_LINE[kind]) || text;
+    return `<div class="tool-intro2">${same ? "" : `<h2>${title}</h2>`}${line ? `<p>${line}</p>` : ""}${btn || ""}</div>`;
+  }
+
+  // Owner comment: the register, with a more exclusive look. Same controls and the same taps:
+  // each child has a photo-style initial, their status in words, and a coloured Present / Late /
+  // Absent switch; the row tints with the choice. The tally is three coloured counters.
+  regList = function () {
+    const l = currentLesson();
+    return S.students.filter((s) => s.classId === S.regClass).map((s) => {
+      const v = S.draftReg[s.id] || (l ? lessonAtt(s, l) || (S.attendance[s.id] === "absent" ? "absent" : "present") : S.attendance[s.id] || "present");
+      return `<div class="row reg2-row"><span class="avatar reg2-av" style="--av:${avColor(s.name)}">${esc(initials(s.name))}</span>
+        <div class="main"><span class="title">${esc(s.name)}${s.path ? '<span class="tag path">PATH</span>' : ""}</span></div>
+        ${seg("reg", s.id, [["present", "Present", "g"], ["late", "Late", "o"], ["absent", "Absent", "r"]], v, "reg2-seg")}</div>`;
+    }).join("");
+  };
+  regTally = function () {
+    const vals = S.students.filter((s) => s.classId === S.regClass).map(regValue), c = (v) => vals.filter((x) => x === v).length;
+    return `<span class="reg2-count g"><b>${c("present")}</b>present</span><span class="reg2-count o"><b>${c("late")}</b>late</span><span class="reg2-count r"><b>${c("absent")}</b>absent</span>`;
+  };
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();
