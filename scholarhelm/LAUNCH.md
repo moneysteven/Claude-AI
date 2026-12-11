@@ -4,7 +4,7 @@ The living checklist from Part 9 of the rebuild brief (v11). Each item's status 
 
 Target launch date: [Owner to fill in: target launch month in 2027]
 
-**Last updated:** end of Stage 0, Friday 11 December 2026 (with your changes: the intro where the logo becomes the Sign In background, and buses limited to the child's school and parish).
+**Last updated:** end of Stage 0, Friday 11 December 2026 (with your changes: the intro where the logo becomes the Sign In background, buses limited to the child's school and parish, and "Continue with Email" on Sign In).
 **Ticked so far:** none. Stage 0 is the design system and the six mockup screens. No item below can be finished by design work alone.
 
 How to read a status:

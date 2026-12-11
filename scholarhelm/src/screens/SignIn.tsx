@@ -139,7 +139,7 @@ function useIntro(ref: { current: HTMLDivElement | null }, mode: IntroMode) {
   }, [mode]);
 }
 
-export function SignIn({ showEmail = false, onNotYet, intro = 'auto' }: { showEmail?: boolean; onNotYet?: (what: string) => void; intro?: IntroMode }) {
+export function SignIn({ onNotYet, intro = 'auto' }: { onNotYet?: (what: string) => void; intro?: IntroMode }) {
   const [phone, setPhone] = useState('');
   const phoneId = useUid('phone');
   const notYet = (what: string) => onNotYet?.(what);
@@ -173,11 +173,10 @@ export function SignIn({ showEmail = false, onNotYet, intro = 'auto' }: { showEm
             Phone number
           </label>
           <PhoneField id={phoneId} value={phone} onInput={setPhone} />
-          {showEmail && (
-            <Button variant="text" onClick={() => notYet('Email codes')}>
-              Continue with Email
-            </Button>
-          )}
+          {/* Owner's decision, 11 December 2026: email is a sign-in option, as a text option under the phone field (brief, mockup 01 notes). */}
+          <Button variant="text" onClick={() => notYet('Email sign-in')}>
+            Continue with Email
+          </Button>
           <button type="submit" class="sh-btn sh-btn--primary sh-btn--block">
             <span>Text Me a Code</span>
           </button>

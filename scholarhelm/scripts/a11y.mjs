@@ -26,7 +26,6 @@ const axeSource = readFileSync(resolve(root, 'node_modules/axe-core/axe.min.js')
 
 const routes = process.env.ROUTES ? process.env.ROUTES.split(",") : [
   's/signin',
-  's/signin-email',
   's/parent-today',
   's/child-detail',
   's/parent-bus',

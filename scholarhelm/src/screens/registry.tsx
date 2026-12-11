@@ -15,7 +15,6 @@ export type NotYet = { onNotYet?: (what: string) => void };
 
 export type ScreenId =
   | 'signin'
-  | 'signin-email'
   | 'parent-today'
   | 'child-detail'
   | 'parent-bus'
@@ -31,7 +30,6 @@ export type ScreenEntry = { title: string; mockup: string | null; group: 'mockup
 
 export const SCREENS: Record<ScreenId, ScreenEntry> = {
   signin: { title: '01 Sign In', mockup: '01-sign-in.png', group: 'mockup', Component: SignIn },
-  'signin-email': { title: '01 Sign In, with "Continue with Email" (for you to decide)', mockup: null, group: 'proposal', Component: (p: NotYet) => <SignIn {...p} showEmail /> },
   'parent-today': { title: '02 Parent Today', mockup: '02-parent-home.png', group: 'mockup', Component: ParentToday },
   'child-detail': { title: '03 Child detail', mockup: '03-child-detail.png', group: 'mockup', Component: ChildDetail },
   'parent-bus': { title: '04 Bus', mockup: '04-bus.png', group: 'mockup', Component: ParentBus as ComponentType<NotYet> },

@@ -10,6 +10,7 @@ export const DIFFERENCES: Partial<Record<ScreenId, string[]>> = {
   signin: [
     'Your change (11 December 2026): when the app opens, the logo arrives in the middle as an app icon, pauses, then grows into the background like an app opening and fades. The sign-in content then rises into place one piece after another. It takes about 2 seconds, and a tap or key press skips it. Press Play Intro above to watch it in both phones.',
     'Your change (11 December 2026): there is no small logo in the top-left corner any more. After the intro the logo is only the background: the whole logo, as big as fits the screen, faded. Its edges fade into a heavily blurred copy of itself that fills the rest of the screen, so there is no hard edge and nothing important is cut off. The title moves up into the space the small logo used.',
+    'Your change (11 December 2026): “Continue with Email” is now always shown, as a text option under the phone field, where the brief asked for it. It is not in mockup 01, so “Text Me a Code” and the school ID line sit one row lower.',
     'The motion uses springs, the way Apple animates: the icon arrives with a slight overshoot, and the grow has no bounce. Phones set to reduce motion get a short fade instead.',
     'The background is faint (10% in light mode, 11% in dark) so every line of text stays readable. Every line is measured against the real pixels behind it and reaches at least 4.5:1.',
     'The two small grey lines (“or use your phone number” and the demo note) use the next-darker grey here, because the palest grey would fall below 4.5:1 over the background.',
@@ -47,9 +48,6 @@ export const DIFFERENCES: Partial<Record<ScreenId, string[]>> = {
     'The Monday to Wednesday bars use the pale accent tint, as in the mockup. That tint is below 3:1 against the card, so every value is also given as text in the table view.',
     'Route 2 is a draft route with no bus yet, so “2 of 2 on time” counts Bus 5 and Bus 12.',
     'Cards and text sit within 2 points of the mockup.',
-  ],
-  'signin-email': [
-    'Not in the mockups. You asked to see “Continue with Email” before it is added. It fits as a text button under the phone field without crowding. Your decision.',
   ],
 };
 
@@ -130,7 +128,6 @@ export const OWNER_ITEMS: string[] = [
   '[Owner to fill in: confirm the repository, and whether to keep the old branch claude/kind-pasteur-r8y0c3 untouched] Stage 0 is on the branch claude/nice-newton-clevaj, in a new scholarhelm folder, until you confirm rebuild/v11.',
   '[Owner to fill in: map tile provider, free tier checked] Needed for the real bus map in Stage 2.',
   '[Owner to fill in: homework status wording] “Not handed in” (mockup 03) or “Not started” (Part 3).',
-  '[Owner to fill in: show “Continue with Email” on Sign In, yes or no]',
   '[Owner to fill in: confirm the demo field-trip date] The mockup’s “Friday 12 December” is a Saturday in 2026; the demo uses Friday 11 December.',
   '[Owner to fill in: whether to include the Ministry viewer at launch] Its five screens are on this page as a proposal, with demo figures only.',
   '[Owner to fill in: chronic absence threshold] The Ministry Overview uses GUESS 90% until you or the Ministry confirm it.',

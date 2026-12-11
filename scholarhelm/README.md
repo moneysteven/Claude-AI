@@ -8,7 +8,7 @@ This folder is the rebuild from the v11 brief. It is separate from the rest of t
 
 - **The design-system page** (`#/design`): colours with their contrast ratios, the five type sizes, spacing, radii and shadows, every icon used, every component, every state, the four chart kinds, and the six mockup screens beside their mockups, in light and dark mode.
 - **The six mockup screens** as real components: Sign In, Parent Today, Child detail, Bus, Teacher Register and Admin Today.
-- **Proposals waiting for a yes:** the "Continue with Email" Sign In variant and the five Ministry viewer screens (demo totals only).
+- **Proposals waiting for a yes:** the five Ministry viewer screens (demo totals only).
 - **A static export** of the design page: `design/scholarhelm-design-system.html`. One file that opens from disk with no server and no network.
 
 Stack: Preact 11, TypeScript, Vite. Web only for now; there are no android or ios folders yet.
@@ -32,7 +32,7 @@ Then open the address Vite prints, for example `http://localhost:5173/#/design`.
 | Address | What it shows |
 | --- | --- |
 | `#/` | Sign In |
-| `#/s/<id>` | One screen: `signin`, `signin-email`, `parent-today`, `child-detail`, `parent-bus`, `teacher-register`, `admin-today`, `ministry-overview`, `ministry-attendance`, `ministry-transport`, `ministry-safety`, `ministry-reports` |
+| `#/s/<id>` | One screen: `signin`, `parent-today`, `child-detail`, `parent-bus`, `teacher-register`, `admin-today`, `ministry-overview`, `ministry-attendance`, `ministry-transport`, `ministry-safety`, `ministry-reports` |
 | `#/design` | The design-system page |
 
 Add `?theme=light` or `?theme=dark` to force a mode, for example `#/s/admin-today?theme=dark`. Add `?chrome=1` to draw the preview status bar used in the comparisons.

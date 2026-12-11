@@ -702,7 +702,7 @@ export default function DesignPage() {
     setToast(`${what} is not built yet. Stage 0 shows the design only.`);
     setTimeout(() => setToast(null), 3200);
   };
-  const mockupIds = (Object.keys(SCREENS) as ScreenId[]).filter((id) => SCREENS[id].group === 'mockup' || id === 'signin-email');
+  const mockupIds = (Object.keys(SCREENS) as ScreenId[]).filter((id) => SCREENS[id].group === 'mockup');
   const ministryIds = (Object.keys(SCREENS) as ScreenId[]).filter((id) => id.startsWith('ministry-'));
   return (
     <main id="main" class="dp-page" tabIndex={-1}>

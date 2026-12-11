@@ -55,3 +55,13 @@ Nothing else is shown: no other school's buses and no other parish's buses. If o
 **For Stage 1:** when a parent links a child, they choose the parish first, then the school from that parish's list. The Bus tab then shows only that school's bus in that parish.
 
 **Brief affected:** R3 lets an admin approve a route that crosses a parish line (for example Kingston and St. Andrew). Under this rule, parents never see those buses. [Owner to fill in: keep it that strict, or show admin-approved cross-parish routes?]
+
+### 3. "Continue with Email" is on Sign In
+
+**What you asked:** add an email option to sign in. This answers the open question from Stage 0 ("show Continue with Email, yes or no"): yes.
+
+**What was built:** Sign In always shows "Continue with Email" as a text option under the phone field, where the brief asked for it and where the Stage 0 proposal showed it. The separate proposal screen is gone. In Stage 0 it says "Email sign-in is not built yet", like the other buttons.
+
+**For Stage 1:** "Continue with Email" opens an email address field and sends a one-time code, as the brief already plans for staff and admin.
+
+**Brief affected:** Part 3 puts parents and drivers on phone codes, and staff and admin on email or phone codes. [Owner to fill in: may parents and drivers also sign in with email, or only staff and admin?]

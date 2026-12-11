@@ -36,7 +36,6 @@ const SCREENS = [
   ['parent-bus', '04-bus.png'],
   ['teacher-register', '05-teacher-register.png'],
   ['admin-today', '06-admin-overview.png'],
-  ['signin-email', null],
   ['ministry-overview', null],
   ['ministry-attendance', null],
   ['ministry-transport', null],
