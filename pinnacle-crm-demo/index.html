@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Pinnacle sales CRM</title>
+<meta name="claude:search" content="A working demo of a sales CRM for a luxury residences, villas and hotel development, filled with sample data. Sales staff track buyer inquiries, move deals along a pipeline board, place unit holds on a tower floor-by-floor inventory, schedule follow-ups and viewings, answer messages, track broker referrals and read reports. It looks like a modern SaaS CRM in the style of HubSpot or Salesforce, with an assistant that turns business cards and messages into leads.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f5f5,#0c1315);--panel:light-dark(#fff,#142023);--soft:light-dark(#f5f8f8,#1a282b);
+--ink:light-dark(#10262a,#e3eded);--muted:light-dark(#53686c,#98abae);--line:light-dark(#dde5e5,#24363a);
+--side:#08292f;--side2:#0f3a41;--sideink:#c8dedb;--sand:#e8d3a6;
+--accent:#df5238;--accentink:#fff;--link:light-dark(#13716a,#6cc8bd);
+--u0:light-dark(#e6f3f0,#1b3134);--u0b:light-dark(#b9dbd5,#2c4b4f);--u1:light-dark(#b7ddd6,#2b5955);--u2:light-dark(#5faea4,#4aa197);--u3:light-dark(#17615a,#a3e0d6);
+--u2ink:light-dark(#0c2522,#08201d);--u3ink:light-dark(#fff,#08201d);
+--hot:light-dark(#b8381f,#ff9a83);--hotbg:light-dark(#fde7e1,#3d1f19);
+--warm:light-dark(#8a5900,#f0c467);--warmbg:light-dark(#fbefd6,#382c13);
+--cold:light-dark(#2d5d8c,#9dc1e6);--coldbg:light-dark(#e5eef8,#1b2a3a);
+--good:light-dark(#13716a,#6cc8bd);--goodbg:light-dark(#e2f3f0,#173431);
+--shadow:0 1px 2px rgb(0 0 0/.05),0 8px 24px rgb(0 0 0/.06)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+html{overflow:hidden;overflow:clip}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overflow:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;line-height:1.2}
+h1{font-size:clamp(24px,3vw,30px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:16px;font-weight:600}
+h3{font-size:14px;font-weight:600;margin:22px 0 10px}
+a{color:var(--link)}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+
+.app{display:grid;grid-template-columns:252px minmax(0,1fr);height:100%}
+.side{background:var(--side);color:var(--sideink);display:flex;flex-direction:column;overflow-y:auto;padding:18px 12px 12px}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 10px 20px;border-bottom:1px solid rgb(255 255 255/.08);margin-bottom:12px}
+.mark{width:40px;height:40px;border-radius:10px;background:linear-gradient(160deg,#134a52,#0a3238);display:grid;place-items:center;color:var(--sand);flex:none}
+.mark svg{width:26px;height:26px}
+.brand b{display:block;font:700 23px/1 "Cormorant Garamond",Georgia,serif;color:#fff;letter-spacing:.01em}
+.brand small{display:block;color:var(--sand);font-size:13px;margin-top:3px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--sideink);cursor:pointer;text-align:left;font-weight:500}
+.nav button:hover{background:rgb(255 255 255/.06);color:#fff}
+.nav button.on{background:var(--side2);color:#fff;box-shadow:inset 3px 0 0 var(--accent)}
+.nav .n{margin-left:auto;background:var(--accent);color:#fff;font-size:13px;font-weight:600;border-radius:99px;padding:0 7px;line-height:20px}
+.navlabel{font-size:13px;color:#8fb0ac;padding:14px 12px 4px}
+.who{margin-top:auto;display:flex;align-items:center;gap:10px;padding:14px 10px 4px;border-top:1px solid rgb(255 255 255/.08)}
+.who .av{width:34px;height:34px;font-size:13px}
+.who b{display:block;color:#fff;font-size:14px}.who small{color:#8fb0ac;font-size:13px}
+.built{font-size:13px;color:#7d9f9b;padding:10px 10px 2px}
+
+.main{display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;padding:12px clamp(16px,3vw,28px);background:var(--panel);border-bottom:1px solid var(--line)}
+.search{position:relative;flex:1;max-width:560px}
+.search>.i{position:absolute;left:12px;top:50%;translate:0 -50%;color:var(--muted)}
+.search input{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 12px 0 40px;font-size:16px}
+.results{display:none;position:absolute;top:48px;left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;z-index:40;max-height:60vh;overflow:auto}
+.results.open{display:block}
+.results button{display:flex;gap:10px;align-items:center;width:100%;padding:8px 10px;border:0;background:none;border-radius:8px;text-align:left;cursor:pointer}
+.results button:hover{background:var(--soft)}
+.results small{display:block;color:var(--muted);font-size:13px}
+.results .none{margin:8px 10px;color:var(--muted)}
+.demo{font-size:13px;color:var(--muted);white-space:nowrap}
+.newwrap{position:relative;margin-left:auto}
+.menu{display:none;position:absolute;right:0;top:48px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;z-index:40;min-width:210px}
+.menu.open{display:block}
+.menu button{display:flex;gap:10px;align-items:center;width:100%;min-height:42px;padding:0 10px;border:0;background:none;border-radius:8px;cursor:pointer;text-align:left}
+.menu button:hover{background:var(--soft)}
+#menuBtn{display:none}
+#view{flex:1;overflow:auto;padding:24px clamp(16px,3vw,32px) 56px}
+.wrap{max-width:1320px;margin:0 auto}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accentink)}
+.btn.pri:hover{filter:brightness(.95)}
+.btn.ok{background:var(--good);border-color:var(--good);color:light-dark(#fff,#08201d)}
+.btn.sm{min-height:34px;padding:0 10px;font-size:14px}
+.iconbtn{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;flex:none}
+.lk{border:0;background:none;padding:0;color:var(--link);font-weight:500;cursor:pointer;text-align:left}
+.lk:hover{text-decoration:underline}
+
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
+.sub{color:var(--muted);margin:6px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ch span{color:var(--muted);font-size:13px;font-weight:400}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:14px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.kpi span{color:var(--muted);font-size:14px}
+.kpi b{display:block;font-size:30px;font-weight:700;letter-spacing:-.02em;margin:4px 0 2px}
+.kpi small{color:var(--muted);font-size:13px}
+.kpi.alert b{color:var(--hot)}
+.kpi.lead{background:var(--side);border-color:var(--side);color:#fff}
+.kpi.lead span,.kpi.lead small{color:var(--sand)}
+.g2{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.stackc{display:grid;gap:16px;align-content:start}
+@media(max-width:1100px){.g2{grid-template-columns:minmax(0,1fr)}}
+
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.tag i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.t-hot{background:var(--hotbg);color:var(--hot)}.t-warm{background:var(--warmbg);color:var(--warm)}.t-cold{background:var(--coldbg);color:var(--cold)}
+.st{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.ust i{width:10px;height:10px;border-radius:3px}
+.av{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:light-dark(#d8ebe8,#26403f);color:light-dark(#13504a,#bfe5df);font-size:13px;font-weight:600;flex:none}
+.due{font-size:13px;color:var(--muted);white-space:nowrap}
+.due.over{color:var(--hot);font-weight:600}.due.now{color:var(--ink);font-weight:600}
+
+.fu{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.fu:first-of-type{border-top:0}
+.fu b{display:block;font-weight:500}
+.fu .ft{font-size:14px;color:var(--muted)}
+.fu .ft b{color:var(--ink);font-size:15px}
+.fu .fm{display:flex;align-items:center;gap:10px}
+.fu.done b{text-decoration:line-through;color:var(--muted)}
+.chk{width:26px;height:26px;border-radius:7px;border:2px solid var(--u0b);background:var(--panel);display:grid;place-items:center;cursor:pointer;padding:0;color:#fff}
+.fu.done .chk{background:var(--good);border-color:var(--good)}
+.chk .i{width:15px;height:15px;stroke-width:3}
+.fi{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--soft);color:var(--link)}
+.fi .i{width:16px;height:16px}
+@media(max-width:600px){.fu{grid-template-columns:auto minmax(0,1fr)}.fu .fi{display:none}.fu .fm{grid-column:2}}
+
+.hold{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.hold:first-of-type{border-top:0}
+.inv{margin-top:6px}
+.inv+.inv{margin-top:16px}
+.invh{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:6px}
+.invh span{color:var(--muted)}
+.sbar{display:flex;gap:2px;height:14px;border-radius:4px;overflow:hidden}
+.sbar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.s-avail{background:var(--u0);color:var(--ink);box-shadow:inset 0 0 0 1px var(--u0b)}
+.s-hold{background:var(--u1);color:var(--ink);box-shadow:inset 0 0 0 2px var(--accent)}
+.s-res{background:var(--u2);color:var(--u2ink)}
+.s-sold{background:var(--u3);color:var(--u3ink)}
+
+.bars{display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
+.bar .bt{height:12px;background:var(--soft);border-radius:4px}
+.bar .bt i{display:block;height:100%;background:var(--u2);border-radius:0 4px 4px 0;min-width:3px}
+.bar .bv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.bar small{color:var(--muted);font-weight:400}
+.feed{display:grid;gap:0}
+.fe{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.fe:first-child{border-top:0}
+.fe .fi{width:28px;height:28px}
+.fe small{color:var(--muted);font-size:13px;white-space:nowrap}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:0 13px;border-radius:99px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:14px;font-weight:500}
+.chip.on{background:var(--side);border-color:var(--side);color:#fff}
+.field{height:40px;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:0 10px;font-size:16px}
+select.field{padding-right:28px}
+.tablew{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:13px;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--soft)}
+td small{display:block;color:var(--muted);font-size:13px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:700px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10px 4px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted);font-size:13px}.stack td:empty{display:none}.stack .num{text-align:start}}
+
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px;align-items:start}
+.col{background:light-dark(#e9efef,#111c1e);border-radius:14px;padding:10px;min-height:360px;transition:background .15s}
+.col.over{background:light-dark(#d5e8e4,#1d3335)}
+.colh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 6px 10px}
+.colh b{font-size:14px}.colh span{color:var(--muted);font-size:13px;white-space:nowrap}
+.dc{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px;margin-bottom:8px;cursor:grab;box-shadow:0 1px 2px rgb(0 0 0/.04)}
+.dc:hover{border-color:var(--u0b)}
+.dc.dragging{opacity:.5}
+.dc b{display:block}
+.dc .dm{color:var(--muted);font-size:13px;margin:2px 0 10px}
+.dc .dv{font-weight:600;font-variant-numeric:tabular-nums}
+.dc .df{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:8px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+
+.towers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin-bottom:16px}
+.th{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.th h2{font:700 24px/1.1 "Cormorant Garamond",Georgia,serif}
+.th span{color:var(--muted);font-size:13px}
+.tw-bar{margin:8px 0 14px}
+.fls{display:grid;gap:3px}
+.fl{display:grid;grid-template-columns:30px repeat(6,minmax(0,1fr));gap:3px;align-items:center}
+.fn{font-size:13px;color:var(--muted);text-align:right;padding-right:4px;font-variant-numeric:tabular-nums}
+.u{height:26px;border:0;border-radius:4px;font-size:13px;font-weight:600;cursor:pointer;padding:0;font-variant-numeric:tabular-nums;transition:opacity .15s}
+.u:hover{filter:brightness(1.06);outline:2px solid var(--ink);outline-offset:-2px}
+.u.dim{opacity:.18}
+.u.ph{grid-column:span 3}
+.stk{display:grid;grid-template-columns:30px repeat(6,minmax(0,1fr));gap:3px;font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
+.views{display:grid;grid-template-columns:30px 1fr 1fr;gap:3px;font-size:13px;color:var(--muted);text-align:center;margin-top:2px}
+.views span:nth-child(2){border-top:2px solid var(--u2)}.views span:nth-child(3){border-top:2px solid var(--u0b)}
+.villas{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}
+.villas .u{height:auto;padding:10px 6px;line-height:1.3}
+.villas .u small{display:block;font-weight:500;font-size:13px}
+
+.agenda{display:grid;gap:14px}
+.day h2{font-size:15px;margin-bottom:8px}
+.day h2 span{color:var(--muted);font-weight:400}
+.appt{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.appt time{font-weight:600;font-variant-numeric:tabular-nums}
+.appt small{display:block;color:var(--muted);font-size:13px}
+.noappt{color:var(--muted);font-size:14px;padding:4px 2px 8px}
+@media(max-width:600px){.appt{grid-template-columns:4.8em minmax(0,1fr)}.appt>:last-child{grid-column:2}}
+
+.inbox{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;min-height:560px}
+@media(max-width:900px){.inbox{grid-template-columns:minmax(0,1fr)}}
+.threads{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;align-self:start}
+.thr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;width:100%;padding:13px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.thr:last-child{border-bottom:0}
+.thr.on{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
+.thr b{display:block;font-size:14px}
+.thr p{margin:2px 0 0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thr small{color:var(--muted);font-size:13px}
+.unread{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block;margin-left:6px}
+.ch-ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--link)}
+.convo{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:520px}
+.convo .chh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.msgs{flex:1;padding:18px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.bub{max-width:78%;padding:10px 14px;border-radius:14px;font-size:14px;background:var(--soft)}
+.bub.me{align-self:flex-end;background:light-dark(#dff0ed,#1d3a38)}
+.bub small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.compose{border-top:1px solid var(--line);padding:12px 14px;display:grid;gap:10px}
+.compose textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:10px 12px;resize:vertical;font-size:16px}
+.compose .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+
+.chatwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:16px;align-items:start}
+@media(max-width:1000px){.chatwrap{grid-template-columns:minmax(0,1fr)}}
+.chat{padding:0;display:flex;flex-direction:column;height:calc(100dvh - 200px);min-height:480px}
+.log{position:relative;flex:1;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:88%;font-size:15px}
+.msg.me{align-self:flex-end}
+.msg.me>.mb{background:light-dark(#dff0ed,#1d3a38)}
+.mb{padding:11px 15px;border-radius:14px;background:var(--soft)}
+.mb p{margin:0 0 8px}.mb p:last-child{margin:0}
+.mb ol,.mb ul{margin:6px 0;padding-left:20px}
+.mb li{margin:5px 0}
+.typing{color:var(--muted);font-size:14px}
+.bcard{width:min(100%,340px);aspect-ratio:1.75;background:linear-gradient(135deg,#fff,#f1f1ee);color:#1d2b2e;border-radius:8px;box-shadow:0 6px 18px rgb(0 0 0/.18);padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;rotate:-2deg;margin:6px 0 10px auto;font-size:13px;border:1px solid #e3e3df}
+.bcard b{font-size:17px;display:block}
+.bcard .co{font-weight:600;letter-spacing:.02em;color:#2f5e8c}
+.bcard .hand{font:italic 600 15px Georgia,serif;color:#1f3f9c;rotate:-3deg}
+.paste{white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-left:3px solid #25a35a;border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:8px}
+.prop{background:var(--panel);border:1px solid var(--u0b);border-radius:12px;padding:14px 16px;margin-top:10px}
+.prop h3{margin:0 0 10px;font-size:15px}
+.prop h3 span{color:var(--link);font-weight:500}
+.pf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:560px){.pf{grid-template-columns:minmax(0,1fr)}}
+.pf label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.pf .field{width:100%;color:var(--ink)}
+.pf .wide{grid-column:1/-1}
+.pf textarea.field{height:auto;min-height:92px;padding:8px 10px;line-height:1.45}
+.pa{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.saved{display:flex;gap:8px;align-items:center;color:var(--good);font-weight:600;margin-top:10px}
+.mu{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.mu:first-child{border-top:0}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 14px}
+.ask{border-top:1px solid var(--line);padding:14px 16px;display:grid;gap:10px}
+.ask textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:10px 12px;resize:vertical;font-size:16px}
+.askb{display:flex;flex-wrap:wrap;gap:8px}
+.askb .pri{margin-left:auto}
+.side-help h2{margin-bottom:8px}
+.side-help ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px}
+.side-help li{margin:6px 0}
+
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(540px,100%);background:var(--panel);box-shadow:-10px 0 40px rgb(0 0 0/.18);transform:translateX(105%);transition:transform .22s ease;z-index:60;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.dh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 22px 14px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:22px}
+.db{flex:1;overflow:auto;padding:16px 22px 40px}
+.row{display:flex;gap:8px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.qa{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:16px 0 0}
+.facts dt{color:var(--muted);font-size:13px}
+.facts dd{margin:2px 0 0;font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.box{background:var(--soft);border-radius:12px;padding:14px 16px}
+.box+.box{margin-top:10px}
+.sched{display:grid;gap:0;margin-top:8px}
+.pay{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.pay:first-child{border-top:0}
+.ps{font-size:13px;font-weight:600;border-radius:99px;padding:1px 9px;white-space:nowrap}
+.ps.paid{background:var(--goodbg);color:var(--good)}.ps.due{background:var(--warmbg);color:var(--warm)}.ps.up{background:var(--panel);color:var(--muted);border:1px solid var(--line)}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.mini .field{width:100%}
+.mini .wide{grid-column:1/-1}
+.note{width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:10px 12px;resize:vertical;font-size:16px}
+.tl{list-style:none;margin:12px 0 0;padding:0}
+.tl li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.tl li:first-child{border-top:0}
+.tl small{display:block;color:var(--muted);font-size:13px}
+.scrim{position:fixed;inset:0;background:rgb(5 20 22/.38);opacity:0;pointer-events:none;transition:opacity .2s;z-index:55}
+.scrim.on{opacity:1;pointer-events:auto}
+
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100% - 32px));background:var(--panel);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.3)}
+dialog::backdrop{background:rgb(5 20 22/.45)}
+dialog form{padding:22px}
+dialog h2{font-size:20px;margin-bottom:16px}
+.fa{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 20px;background:var(--side);color:#fff;padding:12px 18px;border-radius:12px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s;z-index:80;font-size:14px;max-width:calc(100% - 32px)}
+.toast.on{opacity:1;translate:-50% 0}
+
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.funnel{display:grid;gap:8px}
+.fstep{display:grid;grid-template-columns:minmax(0,8em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.fstep .bt{height:28px;background:var(--soft);border-radius:6px}
+.fstep .bt i{display:flex;align-items:center;height:100%;background:var(--u3);border-radius:6px;color:var(--u3ink);font-weight:600;padding-left:10px;font-size:13px;min-width:38px}
+.fstep small{color:var(--muted);font-size:13px;white-space:nowrap}
+.cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:end;height:220px;padding-top:24px}
+.cl{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px;font-size:13px}
+.cl i{display:block;width:100%;max-width:56px;background:var(--u2);border-radius:4px 4px 0 0}
+.cl.cur i{background:var(--u3)}
+.cl b{font-size:13px;font-variant-numeric:tabular-nums}
+.cl span{color:var(--muted)}
+.big{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.set{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.set:first-of-type{border-top:0}
+.set small{display:block;color:var(--muted);font-size:13px}
+.on-tag{background:var(--goodbg);color:var(--good)}
+
+@media(max-width:860px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;inset:0 auto 0 0;width:276px;z-index:70;transform:translateX(-102%);transition:transform .22s ease}
+ .side.open{transform:none}
+ #menuBtn{display:grid}
+ .demo{display:none}
+ .btn{min-height:44px}
+ .facts{grid-template-columns:minmax(0,1fr)}
+ .kpi b{font-size:24px}
+ .kpi{padding:14px}
+}
+@media(max-width:480px){.newwrap .btn span{display:none}.newwrap .btn{padding:0 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side" aria-label="Main navigation">
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 27 16 5l13 22z"/><path d="M10 27l6-10 6 10"/></svg></div>
+      <div><b>The Pinnacle</b><small>Sales CRM</small></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="who"><span class="av">AR</span><div><b>Andrea Reid</b><small>Sales director</small></div></div>
+    <div class="built">Demo by Steven Scale Solutions</div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <button class="iconbtn" id="menuBtn" data-a="menu" aria-label="Open menu"></button>
+      <div class="search">
+        <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <label for="q" class="vh">Search</label>
+        <input id="q" type="search" placeholder="Search buyers, units, brokers…" autocomplete="off">
+        <div class="results" id="results"></div>
+      </div>
+      <span class="demo">Demo · sample data, nothing is saved</span>
+      <div class="newwrap">
+        <button class="btn pri" data-a="newmenu" aria-haspopup="true"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>New</span></button>
+        <div class="menu" id="newMenu"></div>
+      </div>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+<div class="scrim" id="scrim" data-a="closeAll"></div>
+<aside class="drawer" id="drawer" aria-label="Details"></aside>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICON={
+ home:'<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+ users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+ kanban:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7M12 7v4M16 7v9"/>',
+ building:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
+ bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+ calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+ briefcase:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+ inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+ chart:'<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>',
+ sparkles:'<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/>',
+ sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+ chat:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/>',
+ mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+ eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',
+ x:'<path d="M18 6 6 18M6 6l12 12"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ camera:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+ file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+ send:'<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+ dollar:'<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+ lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+ target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+ note:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+ video:'<path d="m22 8-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+ pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+ globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+ camera2:'<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>'
+};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]||''}</svg>`;
+$('#menuBtn').innerHTML=ic('menu');
+
+/* ---------- dates & formats ---------- */
+const T0=new Date();T0.setHours(0,0,0,0);
+const day=n=>{const d=new Date(T0);d.setDate(d.getDate()+n);return d};
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],DOWL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const short=n=>{const d=day(n);return `${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`};
+const dlabel=n=>n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':short(n);
+const dlow=n=>n>=-1&&n<=1?dlabel(n).toLowerCase():'on '+short(n);
+const ago=n=>n===0?'Today':n===-1?'Yesterday':n<0?`${-n} days ago`:dlabel(n);
+const t12=t=>{if(!t)return'';let[h,m]=t.split(':').map(Number);const ap=h>=12?'pm':'am';h=h%12||12;return `${h}:${String(m).padStart(2,'0')} ${ap}`};
+const usd=v=>'US$'+Math.round(v).toLocaleString('en-US');
+const usdK=v=>v>=1e6?'US$'+(v/1e6).toFixed(1).replace(/\.0$/,'')+'M':'US$'+Math.round(v/1e3)+'K';
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const initials=n=>n.replace(/&.*$/,'').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+
+/* ---------- sample data ---------- */
+const AG={ar:{n:'Andrea Reid',r:'Sales director'},mc:{n:'Marcus Campbell',r:'Sales executive'},ks:{n:'Kimberley Shaw',r:'Sales executive'},dw:{n:'Dwayne Williams',r:'Sales executive'}};
+const ME='ar';
+const av=ag=>`<span class="av" title="${esc(AG[ag].n)}">${initials(AG[ag].n)}</span>`;
+const STAGES=[['new','New inquiry'],['contacted','Contacted'],['viewing','Viewing'],['hold','Unit on hold'],['reserved','Reserved'],['signed','Agreement signed']];
+const SN=Object.fromEntries(STAGES),SI=k=>STAGES.findIndex(s=>s[0]===k);
+const TEMP={hot:'Hot',warm:'Warm',cold:'Cold'};
+const TW={SW:'The Swallowtail',CA:'The Canary',V:'The Villas',any:'Any tower'};
+const TY={'1BR':'1-bed','2BR':'2-bed','3BR':'3-bed',PH:'Penthouse',Villa:'Villa'};
+const UST={avail:'Available',hold:'On hold',res:'Reserved',sold:'Sold'};
+const OPEN={SW:'May 2027',CA:'2028',V:'2028'};
+
+let seed=20261211;
+const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const STK=[['01','3BR',3,1860,'Sea'],['02','2BR',2,1320,'Sea'],['03','1BR',1,880,'Sea'],['04','1BR',1,860,'Lagoon'],['05','2BR',2,1290,'Lagoon'],['06','3BR',3,1820,'Lagoon']];
+const UNITS=[],U={};
+const addU=u=>{u.lead=null;u.exp=0;UNITS.push(u);U[u.id]=u};
+[['SW',.58,1],['CA',.32,1.03]].forEach(([tw,p0,k])=>{
+  for(let f=4;f<=27;f++)STK.forEach(([s,ty,beds,sqft,view])=>{
+    const r=rnd(),p=p0*(view==='Sea'?1.15:.85)*(f>16?1.1:.95);
+    addU({id:`${tw}-${String(f).padStart(2,'0')}${s}`,tw,no:`${f}${s}`,fl:f,ty,beds,sqft,view,
+      price:Math.round(sqft*(view==='Sea'?530:500)*(1+(f-4)*.007)*k/500)*500,st:r<p?'sold':r<p+.06?'res':'avail'});
+  });
+  addU({id:`${tw}-PH1`,tw,no:'PH1',fl:28,ty:'PH',beds:4,sqft:3900,view:'Sea',price:Math.round(3150000*k/1000)*1000,st:'avail',por:true});
+  addU({id:`${tw}-PH2`,tw,no:'PH2',fl:28,ty:'PH',beds:5,sqft:4800,view:'Lagoon',price:Math.round(3600000*k/1000)*1000,st:'avail',por:true});
+});
+U['SW-PH2'].st='sold';U['CA-PH1'].st='res';
+[[4,5200,3400000,'sold'],[5,6400,4300000,'sold'],[4,5350,3500000,'sold'],[5,6600,4600000,'res'],[4,5200,3450000,'sold'],[5,6800,4800000,'avail'],[4,5600,3700000,'avail'],[4,5400,3550000,'avail'],[5,6500,4400000,'sold'],[4,5300,3500000,'avail'],[5,6700,4700000,'avail'],[4,5500,3650000,'avail']]
+ .forEach(([beds,sqft,price,st],i)=>addU({id:`V-${String(i+1).padStart(2,'0')}`,tw:'V',no:`Villa ${i+1}`,fl:0,ty:'Villa',beds,sqft,view:i<6?'Sea':'Lagoon',price,st}));
+
+const BR=[
+ {id:'ns',n:'Northshore Partners',city:'Miami, USA',c:'Carla Ruiz',leads:19,views:9,sales:5,value:4210000,paid:84300},
+ {id:'mp',n:'Maple & Palm Realty',city:'Toronto, Canada',c:'Grace Ho',leads:14,views:6,sales:3,value:1890000,paid:39600},
+ {id:'ck',n:'Coral Key Realty',city:'Kingston, Jamaica',c:'Damion Brown',leads:11,views:5,sales:2,value:1260000,paid:37800},
+ {id:'th',n:'Thameside Overseas Homes',city:'London, UK',c:'Oliver Pike',leads:10,views:5,sales:2,value:1420000,paid:21300},
+ {id:'bm',n:'Blue Mahoe Properties',city:'Montego Bay, Jamaica',c:'Sasha Lee',leads:8,views:4,sales:2,value:1510000,paid:22700}
+];
+const PH={JM:'+1 876 555 01',US:'+1 305 555 01',CA:'+1 416 555 01',UK:'+44 7700 900',TT:'+1 868 555 01',KY:'+1 345 555 01'};
+// id,name,city,country,phoneKey,source,broker,tower,type,view,budget,stage,agent,temp,created,lastContact,purpose,beds
+const LEADS=[
+ ['L1','Natalie Brown','Kingston','Jamaica','JM','Website',null,'SW','2BR','Sea',750000,'viewing','ks','hot',-12,-1,'Own use'],
+ ['L2','Michael Chen-Lyn','Montego Bay','Jamaica','JM','Sales gallery walk-in',null,'SW','3BR','Sea',1150000,'hold','ar','hot',-20,-1,'Own use'],
+ ['L3','Sandra & Paul Whitfield','Toronto','Canada','CA','Broker referral','mp','CA','1BR','',480000,'contacted','mc','warm',-6,-3,'Rental investment'],
+ ['L4','Omar Grant','Orlando','USA','US','Instagram',null,'SW','2BR','Sea',700000,'new','dw','warm',-1,null,'Holiday home'],
+ ['L5','Charlotte Okafor','London','UK','UK','Broker referral','th','SW','PH','Sea',3400000,'viewing','ar','hot',-18,-2,'Second home'],
+ ['L6','Rajiv Persaud','Port of Spain','Trinidad & Tobago','TT','Website',null,'CA','3BR','Sea',1000000,'reserved','ks','hot',-41,-2,'Own use'],
+ ['L7','Kerry-Ann Morrison','Mandeville','Jamaica','JM','Buyer referral',null,'SW','1BR','',450000,'signed','mc','hot',-70,-4,'Rental investment'],
+ ['L8','James & Lisa Hartley','Atlanta','USA','US','Diaspora expo',null,'CA','2BR','Lagoon',650000,'contacted','dw','warm',-9,-5,'Retirement'],
+ ['L9','Andre Facey','Kingston','Jamaica','JM','Website',null,'any','1BR','',430000,'new','ks','cold',0,null,'Rental investment'],
+ ['L10','Patricia Gayle','New York','USA','US','Facebook',null,'SW','2BR','Sea',800000,'viewing','ar','warm',-15,-3,'Holiday home'],
+ ['L11','Wei Zhang','Vancouver','Canada','CA','Broker referral','ns','V','Villa','',4600000,'contacted','ar','hot',-4,-2,'Second home',5],
+ ['L12','Tamara Ellis','Ocho Rios','Jamaica','JM','Sales gallery walk-in',null,'CA','2BR','Lagoon',690000,'reserved','dw','hot',-25,-1,'Own use'],
+ ['L13','Hugh Bennett','Montego Bay','Jamaica','JM','Buyer referral',null,'SW','3BR','Sea',1200000,'signed','ar','hot',-95,-10,'Own use'],
+ ['L14','Simone Clarke','Birmingham','UK','UK','Website',null,'CA','1BR','',470000,'new','mc','warm',-2,null,'Rental investment'],
+ ['L15','Daniel Mendes','Miami','USA','US','Broker referral','ns','SW','2BR','Sea',790000,'hold','ks','hot',-16,0,'Second home'],
+ ['L16','Grace Lindo','Kingston','Jamaica','JM','Instagram',null,'any','1BR','',440000,'contacted','dw','cold',-21,-8,'Own use'],
+ ['L17','Marlon Edwards','Brampton','Canada','CA','Diaspora expo',null,'CA','2BR','',680000,'viewing','mc','warm',-11,-2,'Retirement'],
+ ['L18','Elizabeth Ramsay','George Town','Cayman Islands','KY','Website',null,'CA','PH','',3200000,'contacted','ar','warm',-7,-3,'Second home'],
+ ['L19','Kevin Thompson','Spanish Town','Jamaica','JM','Sales gallery walk-in',null,'SW','1BR','',430000,'new','ks','warm',-1,null,'Own use'],
+ ['L20','Nadine Powell','Philadelphia','USA','US','Facebook',null,'any','2BR','',600000,'contacted','dw','cold',-30,-12,'Holiday home'],
+ ['L21','Robert & Joy Samuels','Montego Bay','Jamaica','JM','Buyer referral',null,'V','Villa','',3800000,'reserved','ar','hot',-33,-3,'Own use',4],
+ ['L22','Fiona McKenzie','Edinburgh','UK','UK','Broker referral','th','CA','2BR','Sea',640000,'new','mc','warm',-1,null,'Holiday home'],
+ ['L23','Courtney Reid','Kingston','Jamaica','JM','Website',null,'CA','3BR','',950000,'viewing','ks','warm',-14,-4,'Own use'],
+ ['L24','Jerome Watson','Brooklyn','USA','US','Instagram',null,'SW','1BR','',460000,'contacted','dw','warm',-5,-2,'Rental investment']
+].map((a,i)=>{const first=a[1].split(/[ &]/)[0];return{id:a[0],n:a[1],city:a[2],ctry:a[3],ph:PH[a[4]]+(a[4]==='UK'?String(100+i*7):String(20+i*3).padStart(2,'0')),em:`${first.toLowerCase()}.${a[1].split(' ').pop().toLowerCase().replace(/[^a-z]/g,'')}@example.com`,src:a[5],br:a[6],tw:a[7],ty:a[8],view:a[9],bud:a[10],st:a[11],ag:a[12],tp:a[13],cr:a[14],la:a[15],purpose:a[16],beds:a[17]||null,unit:null}});
+const LD=id=>LEADS.find(l=>l.id===id);
+const link=(lid,uid,st,exp=0)=>{const u=U[uid],l=LD(lid);u.st=st;u.lead=lid;u.exp=exp;l.unit=uid};
+link('L2','SW-2101','hold',20);link('L15','SW-1802','hold',40);link('L6','CA-1601','res');link('L12','CA-0805','res');link('L7','SW-0904','sold');link('L13','SW-2301','sold');link('L21','V-07','res');
+
+const FT={call:['phone','Call'],wa:['chat','WhatsApp'],email:['mail','Email'],viewing:['eye','Viewing'],docs:['file','Send documents'],pay:['dollar','Payment']};
+const FU=[];let fid=0;
+const addFU=(lead,type,due,time,text,kind)=>{const f={id:'F'+(++fid),lead,type,due,time,text,kind:kind||null,ag:LD(lead).ag,done:false};FU.push(f);return f};
+addFU('L2','call',0,'14:00','Confirm reservation fee before the hold expires');
+addFU('L4','wa',-1,'10:00','First reply: introduce The Pinnacle and send the brochure');
+addFU('L8','call',-2,'11:00','Follow up after the expo, they asked about financing');
+addFU('L20','email',-1,'09:00','Check in, no reply since the brochure');
+addFU('L3','docs',0,'09:30','Send Canary floor plans and the rental programme FAQ');
+addFU('L12','docs',0,'12:00','Attorney to send the draft Agreement for Sale');
+addFU('L14','wa',0,'16:00','Reply to her question about the rental programme');
+addFU('L19','call',0,'11:30','Call back, asked about mortgage options');
+addFU('L22','email',0,'10:00','Welcome email and broker introduction');
+addFU('L1','viewing',1,'11:00','Sales gallery viewing with her husband','Sales gallery');
+addFU('L17','viewing',1,'18:00','Virtual tour of 2-bed layouts','Virtual tour');
+addFU('L15','call',1,'10:30','Check the reservation fee wire has landed');
+addFU('L11','call',1,'16:00','Walk through the villa site plan and availability');
+addFU('L9','email',1,'09:00','Send price list and payment plan');
+addFU('L10','viewing',2,'10:00','Site tour, she is in Montego Bay for Christmas','Site tour');
+addFU('L18','call',2,'11:00','Penthouse options and private viewing');
+addFU('L24','wa',2,'15:00','Share rental income examples');
+addFU('L5','viewing',3,'15:00','Virtual tour of PH1 with floor-plan walkthrough','Virtual tour');
+addFU('L16','email',4,'09:00','Send the new 1-bed price sheet');
+addFU('L23','viewing',4,'14:00','Sales gallery viewing and show suite','Sales gallery');
+addFU('L6','pay',5,'10:00','Agreement for Sale signing at the attorney’s office');
+addFU('L21','pay',8,'11:00','Villa agreement, final review with attorney');
+addFU('L7','pay',12,'09:00','Second deposit (15%) due');
+
+const ACT=[];
+const act=(lead,d,type,text,ag)=>ACT.push({lead,d,type,text,ag:ag||LD(lead).ag,seq:ACT.length});
+LEADS.forEach(l=>act(l.id,l.cr,'target',`Inquiry received · ${l.src}${l.br?' ('+BR.find(b=>b.id===l.br).n+')':''}`));
+[['L1',-8,'mail','Sent brochure and 2-bed floor plans'],['L1',-1,'chat','Confirmed viewing for tomorrow at 11:00 am'],
+ ['L2',-14,'eye','Viewed the sales gallery and show suite'],['L2',-3,'phone','Wants a high floor with a sea view'],['L2',-1,'lock','Unit 2101 placed on a 48-hour hold'],
+ ['L6',-30,'video','Virtual tour of 3-bed sea-view layouts'],['L6',-9,'dollar','Reservation fee received · US$10,000'],['L6',-2,'mail','Sent attorney details for the Agreement for Sale'],
+ ['L7',-60,'kanban','Agreement for Sale signed'],['L7',-40,'dollar','Deposit 1 received'],['L7',-4,'phone','Asked how the rental programme is managed'],
+ ['L12',-10,'eye','Viewed the show suite with her sister'],['L12',-1,'dollar','Reservation fee received · US$10,000'],
+ ['L13',-80,'kanban','Agreement for Sale signed'],['L13',-50,'dollar','Deposit 1 received'],['L13',-10,'note','Chose the upgraded kitchen finish package'],
+ ['L15',-5,'video','Virtual tour with broker Carla Ruiz'],['L15',0,'lock','Unit 1802 placed on a 48-hour hold'],
+ ['L5',-2,'mail','Agreed a virtual tour for Monday, 3 pm London time'],['L8',-9,'note','Met at the diaspora expo, asked about financing for overseas buyers'],['L8',-5,'mail','Sent brochure'],
+ ['L11',-2,'phone','Prefers a 5-bed villa facing the sea'],['L21',-20,'eye','Walked the villa plots'],['L21',-3,'dollar','Reservation fee received · US$10,000'],
+ ['L3',-3,'mail','Broker sent their budget and timeline'],['L10',-3,'chat','Booked a site tour for when she is in Montego Bay'],['L17',-2,'mail','Sent virtual tour link'],
+ ['L18',-3,'phone','Intro call, interested in penthouses'],['L23',-4,'phone','Booked sales gallery viewing'],['L24',-2,'chat','Sent brochure on WhatsApp'],
+ ['L16',-8,'mail','Sent brochure and price list'],['L20',-12,'mail','Sent brochure']].forEach(a=>act(...a));
+
+const THREADS=[
+ {id:'T1',lead:'L15',ch:'wa',unread:true,msgs:[{me:1,d:0,t:'09:05',x:'Morning Daniel, just checking the reservation wire went through on your side?'},{me:0,d:0,t:'09:40',x:'Sent it yesterday afternoon, should land today. Can you confirm once it arrives?'}]},
+ {id:'T2',lead:'L14',ch:'wa',unread:true,msgs:[{me:0,d:0,t:'08:12',x:'Hi! Is the rental programme managed by the hotel operator? And how many weeks a year can owners stay?'}]},
+ {id:'T3',lead:'L2',ch:'email',unread:true,msgs:[{me:1,d:-1,t:'15:20',x:'Hi Michael, as discussed I have placed unit 2101 on hold for you for 48 hours. The reservation fee details are attached.'},{me:0,d:-1,t:'19:02',x:'Thanks Andrea. My bank needs the wire details on letterhead. Could you send that over?'}]},
+ {id:'T4',lead:'L1',ch:'wa',unread:false,msgs:[{me:1,d:-1,t:'10:15',x:'Hi Natalie, looking forward to seeing you and Mark tomorrow at 11 at the sales gallery.'},{me:0,d:-1,t:'10:31',x:'Perfect, see you then! Can we see the 2-bed sea-view layout?'}]},
+ {id:'T5',lead:'L4',ch:'ig',unread:true,msgs:[{me:0,d:-1,t:'21:47',x:'Hey, how much are the 2 bedrooms with a sea view?'}]},
+ {id:'T6',lead:'L5',ch:'email',unread:false,msgs:[{me:0,d:-2,t:'08:30',x:'Could we do the virtual tour on Monday afternoon, UK time?'},{me:1,d:-2,t:'09:05',x:'Of course, Monday at 3 pm London time works. I will send a Zoom link.'}]}
+];
+const CH={wa:['chat','WhatsApp'],email:['mail','Email'],ig:['camera2','Instagram']};
+const TPL=[
+ ['Brochure & floor plans',l=>`Hi ${first(l)}, thank you for your interest in The Pinnacle. I’ve attached the brochure and floor plans for the ${TY[l.ty]||'residence'} homes${l.tw!=='any'?' in '+TW[l.tw]:''}. Would you like to book a viewing at our sales gallery, or a virtual tour?`],
+ ['Confirm viewing',l=>{const f=FU.find(x=>x.lead===l.id&&x.type==='viewing'&&!x.done);return `Hi ${first(l)}, this is to confirm your ${f?`${f.kind==='Sales gallery'?'sales gallery viewing':f.kind.toLowerCase()} ${dlow(f.due)} at ${t12(f.time)}`:'viewing'}. Looking forward to showing you around.`}],
+ ['Payment reminder',l=>`Hi ${first(l)}, a friendly reminder that your next deposit is coming up. Your attorney has the payment details, and I’m happy to help with anything you need.`],
+ ['Construction update',l=>`Hi ${first(l)}, here is this month’s construction update for The Swallowtail. We remain on track for opening in May 2027. Photos attached.`]
+];
+const first=l=>l.n.split(/[ &]/)[0];
+
+/* ---------- helpers ---------- */
+const val=l=>l.unit?U[l.unit].price:l.bud;
+const interest=l=>l.ty==='Villa'?`Villa${l.beds?' · '+l.beds+'-bed':''}`:`${TY[l.ty]} · ${l.tw==='any'?'Any tower':TW[l.tw].replace('The ','')}${l.view?' · '+l.view+' view':''}`;
+const tempTag=t=>`<span class="tag t-${t}"><i></i>${TEMP[t]}</span>`;
+const stTag=s=>`<span class="tag st">${SN[s]}</span>`;
+const uTag=st=>`<span class="tag ust"><i class="s-${st}"></i>${UST[st]}</span>`;
+const nextFU=l=>FU.filter(f=>f.lead===l.id&&!f.done).sort((a,b)=>a.due-b.due||(a.time||'').localeCompare(b.time||''))[0];
+const dueLabel=f=>f.due<0?`<span class="due over">${-f.due===1?'1 day':-f.due+' days'} overdue</span>`:f.due===0?`<span class="due now">Today${f.time?' '+t12(f.time):''}</span>`:`<span class="due">${dlabel(f.due)}${f.time?' · '+t12(f.time):''}</span>`;
+const unitName=u=>u.tw==='V'?u.no:`Unit ${u.no}`;
+const uDesc=u=>`${u.ty==='Villa'?u.beds+'-bed villa':TY[u.ty]+(u.ty==='PH'?' · '+u.beds+'-bed':'')} · ${u.sqft.toLocaleString('en-US')} sq ft · ${u.view} view`;
+const matchUnits=l=>{
+  const ok=u=>u.st==='avail'&&u.ty===l.ty&&(l.tw==='any'||u.tw===l.tw)&&(!l.view||u.view===l.view)&&(!l.beds||u.beds===l.beds);
+  let m=UNITS.filter(u=>ok(u)&&u.price<=l.bud*1.1),over=false;
+  if(!m.length){m=UNITS.filter(ok);over=true}
+  return{over,list:m.sort((a,b)=>Math.abs(a.price-l.bud)-Math.abs(b.price-l.bud)).slice(0,4)};
+};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
+const empty=m=>`<p class="noappt">${m}</p>`;
+
+function fuRow(f,showLead=true){
+  const l=LD(f.lead);
+  return `<div class="fu ${f.done?'done':''}"><button class="chk" data-a="done" data-v="${f.id}" aria-label="${f.done?'Mark not done':'Mark done'}">${f.done?ic('check'):''}</button><span class="fi" title="${FT[f.type][1]}">${ic(FT[f.type][0])}</span><div class="ft"><b>${esc(f.text)}</b>${showLead?`<button class="lk" data-a="lead" data-v="${l.id}">${esc(l.n)}</button> · `:''}${esc(interest(l))}</div><div class="fm">${dueLabel(f)}${av(f.ag)}</div></div>`;
+}
+function invBar(tw){
+  const us=UNITS.filter(u=>u.tw===tw),c=k=>us.filter(u=>u.st===k).length,n=us.length;
+  const seg=['sold','res','hold','avail'].map(k=>c(k)?`<i class="s-${k}" style="width:${c(k)/n*100}%" title="${UST[k]}: ${c(k)}"></i>`:'').join('');
+  return `<div class="inv"><div class="invh"><b>${TW[tw]}</b><span>${Math.round(c('sold')/n*100)}% sold · ${c('avail')} of ${n} available</span></div><div class="sbar" role="img" aria-label="${TW[tw]}: ${c('sold')} sold, ${c('res')} reserved, ${c('hold')} on hold, ${c('avail')} available">${seg}</div></div>`;
+}
+const legend=()=>`<div class="legend">${['sold','res','hold','avail'].map(k=>`<span><i class="s-${k}"></i>${UST[k]}</span>`).join('')}</div>`;
+const bars=(rows,max)=>`<div class="bars">${rows.map(r=>`<div class="bar" title="${esc(r[0])}: ${esc(r[2]||r[1])}"><span>${esc(r[0])}</span><span class="bt"><i style="width:${r[1]/max*100}%"></i></span><span class="bv">${r[2]||r[1]}</span></div>`).join('')}</div>`;
+
+/* ---------- views ---------- */
+let route='dash';
+const NAV=[['dash','Dashboard','home'],['leads','Leads & buyers','users'],['pipeline','Sales pipeline','kanban'],['units','Residences','building'],['followups','Follow-ups','bell'],['viewings','Viewings','calendar'],['inbox','Inbox','inbox'],['brokers','Brokers','briefcase'],['reports','Reports','chart'],['assistant','Assistant','sparkles'],['-','Admin'],['settings','Settings','sliders']];
+function renderNav(){
+  const due=FU.filter(f=>!f.done&&f.due<=0).length,unread=THREADS.filter(t=>t.unread).length;
+  $('#nav').innerHTML=NAV.map(([k,n,i])=>k==='-'?`<div class="navlabel">${n}</div>`:`<button class="${route===k?'on':''}" data-a="go" data-v="${k}" ${route===k?'aria-current="page"':''}>${ic(i)}${n}${k==='followups'&&due?`<span class="n">${due}</span>`:''}${k==='inbox'&&unread?`<span class="n">${unread}</span>`:''}</button>`).join('');
+}
+
+const V={};
+V.dash=()=>{
+  const open=FU.filter(f=>!f.done),over=open.filter(f=>f.due<0),today=open.filter(f=>f.due===0);
+  const list=FU.filter(f=>f.due<=0&&(!f.done||f.doneToday)).sort((a,b)=>a.due-b.due||(a.time||'').localeCompare(b.time||''));
+  const sold=UNITS.filter(u=>u.st==='sold'),act2=LEADS.filter(l=>l.st!=='signed');
+  const views=open.filter(f=>f.type==='viewing'&&f.due>=0&&f.due<7);
+  const holds=UNITS.filter(u=>u.st==='hold').sort((a,b)=>a.exp-b.exp);
+  const h=new Date().getHours(),greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  const SRC=[['Website',38],['Broker referral',27],['Instagram',22],['Sales gallery walk-in',14],['Buyer referral',11],['Facebook',9],['Diaspora expo',8]];
+  const feed=[...ACT].sort((a,b)=>b.d-a.d||b.seq-a.seq).slice(0,7);
+  return `<div class="wrap">
+  <div class="head"><div><h1>${greet}, Andrea</h1><p class="sub">${DOWL[T0.getDay()]} ${T0.getDate()} ${MONL[T0.getMonth()]} · ${today.length} follow-ups today${over.length?`, ${over.length} overdue`:''} · ${holds.length} unit holds about to expire</p></div>
+  <button class="btn" data-a="go" data-v="assistant">${ic('sparkles')} Ask the assistant</button></div>
+  <div class="kpis">
+    <div class="kpi lead"><span>Sold to date</span><b>${usdK(sum(sold,u=>u.price))}</b><small>${sold.length} of ${UNITS.length} homes</small></div>
+    <div class="kpi"><span>Open deals</span><b>${usdK(sum(act2,val))}</b><small>${act2.length} buyers in the pipeline</small></div>
+    <div class="kpi"><span>Viewings, next 7 days</span><b>${views.length}</b><small>${views.filter(f=>f.due<=1).length} today and tomorrow</small></div>
+    <div class="kpi ${over.length?'alert':''}"><span>Follow-ups due today</span><b>${today.length}</b><small>${over.length?`${over.length} overdue from earlier`:'Nothing overdue'}</small></div>
+  </div>
+  <div class="g2">
+    <section class="card"><div class="ch"><h2>Today’s follow-ups</h2><button class="lk" data-a="go" data-v="followups">See all</button></div>${list.map(f=>fuRow(f)).join('')||empty('All caught up.')}</section>
+    <div class="stackc">
+      <section class="card"><div class="ch"><h2>Holds about to expire</h2><button class="lk" data-a="go" data-v="units">Residences</button></div>
+        ${holds.map(u=>{const l=LD(u.lead);return `<div class="hold"><div><button class="lk" data-a="unit" data-v="${u.id}">${unitName(u)}</button> · ${TW[u.tw].replace('The ','')}<br><button class="lk" data-a="lead" data-v="${l.id}">${esc(l.n)}</button> <small class="due">${usdK(u.price)}</small></div><span class="due ${u.exp<=24?'over':'now'}">${u.exp} h left</span></div>`}).join('')||empty('No units on hold.')}
+      </section>
+      <section class="card"><div class="ch"><h2>Inventory</h2><button class="lk" data-a="go" data-v="units">Floor plans</button></div>${invBar('SW')}${invBar('CA')}${invBar('V')}${legend()}</section>
+    </div>
+  </div>
+  <div class="g2">
+    <section class="card"><div class="ch"><h2>Where leads come from <span>· last 90 days</span></h2><button class="lk" data-a="go" data-v="reports">Reports</button></div>${bars(SRC,38)}</section>
+    <section class="card"><div class="ch"><h2>Recent activity</h2></div><div class="feed">${feed.map(a=>{const l=LD(a.lead);return `<div class="fe"><span class="fi">${ic(a.type)}</span><div><button class="lk" data-a="lead" data-v="${l.id}">${esc(l.n)}</button> · ${esc(a.text)}</div><small>${ago(a.d)}</small></div>`}).join('')}</div></section>
+  </div></div>`;
+};
+
+let lf='all',lq='',lag='all';
+const LF=[['all','All'],['hot','Hot'],['due','Due today'],['new','New this week'],['buyers','Buyers']];
+function leadRows(){
+  const s=lq.toLowerCase();
+  const rows=LEADS.filter(l=>(lag==='all'||l.ag===lag)&&(!s||(l.n+' '+l.city+' '+l.ctry+' '+l.em+' '+l.src+(l.br?' '+BR.find(b=>b.id===l.br).n:'')).toLowerCase().includes(s))&&
+    (lf==='all'||(lf==='hot'&&l.tp==='hot')||(lf==='due'&&FU.some(f=>f.lead===l.id&&!f.done&&f.due<=0))||(lf==='new'&&l.cr>=-7)||(lf==='buyers'&&SI(l.st)>=4)))
+   .sort((a,b)=>{const fa=nextFU(a),fb=nextFU(b);return(fa?fa.due:99)-(fb?fb.due:99)});
+  return rows.map(l=>{const f=nextFU(l),u=l.unit&&U[l.unit];return `<tr data-a="lead" data-v="${l.id}"><td><b>${esc(l.n)}</b><small>${esc(l.city)}, ${esc(l.ctry)}</small></td><td>${esc(interest(l))}<small>${esc(l.src)}</small></td><td class="num">${usd(val(l))}<small>${u?unitName(u):'Budget'}</small></td><td>${stTag(l.st)}</td><td>${tempTag(l.tp)}</td><td>${av(l.ag)}</td><td>${f?dueLabel(f)+`<small>${esc(f.text)}</small>`:'<span class="due">None set</span>'}</td></tr>`}).join('')||`<tr><td colspan="7">No leads match.</td></tr>`;
+}
+V.leads=()=>`<div class="wrap"><div class="head"><div><h1>Leads & buyers</h1><p class="sub">${LEADS.length} people · sorted by who needs attention first</p></div><button class="btn pri" data-a="new" data-v="lead">${ic('plus')} New lead</button></div>
+ <div class="toolbar"><div class="chips">${LF.map(([k,n])=>`<button class="chip ${lf===k?'on':''}" data-a="lf" data-v="${k}">${n}</button>`).join('')}</div>
+ <label class="vh" for="lq">Filter leads</label><input class="field" id="lq" placeholder="Filter by name, city, source" value="${esc(lq)}">
+ <label class="vh" for="lag">Agent</label><select class="field" id="lag"><option value="all">All agents</option>${Object.entries(AG).map(([k,a])=>`<option value="${k}" ${lag===k?'selected':''}>${a.n}</option>`).join('')}</select></div>
+ <div class="tablew"><table class="stack"><thead><tr><th>Name</th><th>Interested in</th><th class="num">Value</th><th>Stage</th><th>Interest</th><th>Agent</th><th>Next step</th></tr></thead><tbody id="ltb">${leadRows()}</tbody></table></div></div>`;
+
+let pag='all';
+V.pipeline=()=>{
+  const ls=LEADS.filter(l=>pag==='all'||l.ag===pag);
+  return `<div class="wrap" style="max-width:none"><div class="head"><div><h1>Sales pipeline</h1><p class="sub">${usdK(sum(ls.filter(l=>l.st!=='signed'),val))} in open deals · drag a card to move it to the next stage</p></div>
+  <div class="row"><label class="vh" for="pag">Agent</label><select class="field" id="pag"><option value="all">All agents</option>${Object.entries(AG).map(([k,a])=>`<option value="${k}" ${pag===k?'selected':''}>${a.n}</option>`).join('')}</select><button class="btn pri" data-a="new" data-v="lead">${ic('plus')} New lead</button></div></div>
+  <div class="board">${STAGES.map(([k,n])=>{const c=ls.filter(l=>l.st===k);return `<div class="col" data-stage="${k}"><div class="colh"><b>${n}</b><span>${c.length} · ${usdK(sum(c,val))}</span></div>${c.map(l=>{const f=nextFU(l),u=l.unit&&U[l.unit];return `<div class="dc" draggable="true" data-id="${l.id}" data-a="lead" data-v="${l.id}"><b>${esc(l.n)}</b><div class="dm">${u?esc(unitName(u)+' · '+TW[u.tw].replace('The ','')):esc(interest(l))}</div><div class="df"><span class="dv">${usdK(val(l))}</span>${tempTag(l.tp)}</div><div class="df">${f?dueLabel(f):'<span class="due">No next step</span>'}${av(l.ag)}</div></div>`}).join('')}</div>`}).join('')}</div></div>`;
+};
+
+let uf={ty:'all',view:'all'};
+const showU=u=>(uf.ty==='all'||u.ty===uf.ty)&&(uf.view==='all'||u.view===uf.view);
+const ucell=(u,cls='')=>`<button class="u s-${u.st} ${cls} ${showU(u)?'':'dim'}" data-a="unit" data-v="${u.id}" title="${esc(unitName(u)+' · '+uDesc(u)+' · '+(u.por?'Price on request':usd(u.price))+' · '+UST[u.st])}">${u.no}</button>`;
+V.units=()=>{
+  const tower=tw=>{const us=UNITS.filter(u=>u.tw===tw),fl=[];
+    fl.push(`<div class="fl"><span class="fn">PH</span>${ucell(U[tw+'-PH1'],'ph')}${ucell(U[tw+'-PH2'],'ph')}</div>`);
+    for(let f=27;f>=4;f--)fl.push(`<div class="fl"><span class="fn">${f}</span>${STK.map(s=>ucell(U[`${tw}-${String(f).padStart(2,'0')}${s[0]}`])).join('')}</div>`);
+    return `<section class="card"><div class="th"><h2>${TW[tw]}</h2><span>Opens ${OPEN[tw]} · ${us.length} homes</span></div><div class="tw-bar">${invBar(tw).replace('<b>'+TW[tw]+'</b>','<b>Sales</b>')}</div><div class="fls">${fl.join('')}</div>
+    <div class="stk"><span></span><span>3-bed</span><span>2-bed</span><span>1-bed</span><span>1-bed</span><span>2-bed</span><span>3-bed</span></div><div class="views"><span></span><span>Sea view</span><span>Lagoon view</span></div></section>`};
+  const sel=(id,cur,opts)=>`<select class="field" id="${id}">${opts.map(([v,n])=>`<option value="${v}" ${cur===v?'selected':''}>${n}</option>`).join('')}</select>`;
+  return `<div class="wrap"><div class="head"><div><h1>Residences</h1><p class="sub">Every home, floor by floor. Tap a unit to see its price, place a hold or open the buyer.</p></div></div>
+  <div class="toolbar"><label class="vh" for="uft">Type</label>${sel('uft',uf.ty,[['all','All types'],['1BR','1-bed'],['2BR','2-bed'],['3BR','3-bed'],['PH','Penthouses'],['Villa','Villas']])}
+  <label class="vh" for="ufv">View</label>${sel('ufv',uf.view,[['all','Any view'],['Sea','Sea view'],['Lagoon','Lagoon view']])}${legend().replace('legend','legend" style="margin:0')}</div>
+  <div class="towers">${tower('SW')}${tower('CA')}</div>
+  <section class="card"><div class="th"><h2>The Villas</h2><span>12 private villas</span></div><div class="tw-bar">${invBar('V').replace('<b>The Villas</b>','<b>Sales</b>')}</div>
+  <div class="villas">${UNITS.filter(u=>u.tw==='V').map(u=>`<button class="u s-${u.st} ${showU(u)?'':'dim'}" data-a="unit" data-v="${u.id}">${u.no}<small>${u.beds}-bed · ${usdK(u.price)}</small></button>`).join('')}</div></section>
+  <p class="hint" style="margin-top:12px">Sample layout and prices for the demo, not the real price list.</p></div>`;
+};
+
+let fag='all';
+V.followups=()=>{
+  const fs=FU.filter(f=>fag==='all'||f.ag===fag);
+  const G=[['Overdue',f=>!f.done&&f.due<0],['Today',f=>!f.done&&f.due===0],['Tomorrow',f=>!f.done&&f.due===1],['Later this week',f=>!f.done&&f.due>1&&f.due<7],['Later',f=>!f.done&&f.due>=7],['Done',f=>f.done]];
+  return `<div class="wrap"><div class="head"><div><h1>Follow-ups</h1><p class="sub">Calls, messages, documents and payments, so nobody slips through the cracks.</p></div><div class="row"><div class="chips">${[['all','Everyone'],[ME,'Mine']].map(([k,n])=>`<button class="chip ${fag===k?'on':''}" data-a="fag" data-v="${k}">${n}</button>`).join('')}</div><button class="btn pri" data-a="new" data-v="fu">${ic('plus')} Follow-up</button></div></div>
+  <div class="agenda">${G.map(([n,fn])=>{const g=fs.filter(fn).sort((a,b)=>a.due-b.due||(a.time||'').localeCompare(b.time||''));return g.length?`<section class="card"><div class="ch"><h2>${n} <span>· ${g.length}</span></h2></div>${g.map(f=>fuRow(f)).join('')}</section>`:''}).join('')}</div></div>`;
+};
+
+V.viewings=()=>{
+  const days=[...Array(7)].map((_,i)=>i);
+  const vs=FU.filter(f=>f.type==='viewing'&&!f.done);
+  return `<div class="wrap"><div class="head"><div><h1>Viewings</h1><p class="sub">Sales gallery visits, site tours and virtual tours for the next 7 days.</p></div><button class="btn pri" data-a="new" data-v="viewing">${ic('plus')} Book a viewing</button></div>
+  <div class="agenda">${days.map(d=>{const g=vs.filter(f=>f.due===d).sort((a,b)=>a.time.localeCompare(b.time));return `<div class="day"><h2>${dlabel(d)}${d<2?` <span>· ${short(d)}</span>`:''}</h2>${g.map(f=>{const l=LD(f.lead);return `<div class="appt"><time>${t12(f.time)}</time><div><button class="lk" data-a="lead" data-v="${l.id}">${esc(l.n)}</button><small>${esc(f.text)} · ${esc(interest(l))}</small></div><div class="row"><span class="tag st">${ic(f.kind==='Virtual tour'?'video':f.kind==='Site tour'?'pin':'building')} ${esc(f.kind)}</span>${av(f.ag)}</div></div>`}).join('')||`<p class="noappt">No viewings booked.</p>`}</div>`}).join('')}</div></div>`;
+};
+
+let cur='T1';
+V.inbox=()=>{
+  const t=THREADS.find(x=>x.id===cur)||THREADS[0],l=LD(t.lead);t.unread=false;
+  return `<div class="wrap"><div class="head"><div><h1>Inbox</h1><p class="sub">WhatsApp, email and Instagram in one place, each message filed under the right buyer.</p></div></div>
+  <div class="inbox"><div class="threads">${THREADS.map(x=>{const xl=LD(x.lead),m=x.msgs[x.msgs.length-1];return `<button class="thr ${x.id===t.id?'on':''}" data-a="thread" data-v="${x.id}"><span class="ch-ic" title="${CH[x.ch][1]}">${ic(CH[x.ch][0])}</span><span><b>${esc(xl.n)}${x.unread?'<span class="unread" aria-label="unread"></span>':''}</b><p>${m.me?'You: ':''}${esc(m.x)}</p></span><small>${m.d===0?t12(m.t):dlabel(m.d)}</small></button>`}).join('')}</div>
+  <div class="convo"><div class="chh"><div><b>${esc(l.n)}</b><div class="due">${CH[t.ch][1]} · ${esc(interest(l))}</div></div><button class="btn sm" data-a="lead" data-v="${l.id}">Open buyer</button></div>
+  <div class="msgs" id="msgs">${t.msgs.map(m=>`<div class="bub ${m.me?'me':''}">${esc(m.x)}<small>${m.me?AG[l.ag].n.split(' ')[0]+' · ':''}${dlabel(m.d)} ${t12(m.t)}</small></div>`).join('')}</div>
+  <div class="compose"><div class="chips">${TPL.map((p,i)=>`<button class="chip" data-a="tpl" data-v="${i}">${p[0]}</button>`).join('')}</div><label class="vh" for="cmp">Message</label><textarea id="cmp" placeholder="Write a reply, or pick a template above"></textarea><div class="row"><span class="due">Sent from the ${CH[t.ch][1]} account the team shares</span><button class="btn pri" data-a="send">${ic('send')} Send</button></div></div></div></div></div>`;
+};
+
+V.brokers=()=>{
+  const due=b=>Math.round(b.value*.03-b.paid);
+  return `<div class="wrap"><div class="head"><div><h1>Brokers</h1><p class="sub">Partner agencies, the buyers they send and the commission they’re owed.</p></div></div>
+  <div class="kpis"><div class="kpi"><span>Partner brokers</span><b>${BR.length}</b><small>Jamaica, USA, Canada, UK</small></div><div class="kpi"><span>Leads referred</span><b>${sum(BR,b=>b.leads)}</b><small>last 12 months</small></div><div class="kpi"><span>Sales through brokers</span><b>${usdK(sum(BR,b=>b.value))}</b><small>${sum(BR,b=>b.sales)} homes</small></div><div class="kpi"><span>Commission owed</span><b>${usdK(sum(BR,due))}</b><small>at 3% of sale price</small></div></div>
+  <div class="tablew"><table class="stack"><thead><tr><th>Brokerage</th><th>Contact</th><th class="num">Leads</th><th class="num">Viewings</th><th class="num">Sales</th><th class="num">Sales value</th><th class="num">Commission owed</th></tr></thead><tbody>${BR.map(b=>`<tr data-a="broker" data-v="${b.id}"><td><b>${esc(b.n)}</b><small>${esc(b.city)}</small></td><td>${esc(b.c)}</td><td class="num">${b.leads}</td><td class="num">${b.views}</td><td class="num">${b.sales}</td><td class="num">${usd(b.value)}</td><td class="num">${usd(due(b))}</td></tr>`).join('')}</tbody></table></div></div>`;
+};
+
+V.reports=()=>{
+  const F=[['Inquiries',129],['Contacted',104],['Viewed',46],['Reserved',18],['Signed',11]];
+  const M=[[4.1,6],[5.6,8],[3.3,5],[6.8,9],[8.2,11],[3.0,4]];
+  const mm=M.map((m,i)=>{const d=new Date(T0.getFullYear(),T0.getMonth()-5+i,1);return[MON[d.getMonth()],...m]});
+  const SRC=[['Buyer referral',11,3],['Broker referral',27,6],['Sales gallery walk-in',14,3],['Diaspora expo',8,1],['Website',38,4],['Instagram',22,1],['Facebook',9,0]];
+  const ORI=[['Jamaica',41],['USA',24],['Canada',15],['UK',12],['Rest of Caribbean',6],['Elsewhere',2]];
+  const AGR=[['ar',8,6.4],['ks',7,5.0],['mc',5,3.6],['dw',4,3.0]];
+  return `<div class="wrap"><div class="head"><div><h1>Reports</h1><p class="sub">Referrals turn into sales about four times as often as social media. Sample figures for the demo.</p></div></div>
+  <div class="rgrid">
+  <section class="card"><div class="ch"><h2>From inquiry to signed agreement <span>· last 90 days</span></h2></div><div class="funnel">${F.map((f,i)=>`<div class="fstep"><span>${f[0]}</span><span class="bt"><i style="width:${f[1]/129*100}%">${f[1]}</i></span><small>${i?Math.round(f[1]/F[i-1][1]*100)+'% of previous':''}</small></div>`).join('')}</div></section>
+  <section class="card"><div class="ch"><h2>Sales by month <span>· value signed</span></h2></div><div class="cols">${mm.map((m,i)=>`<div class="cl ${i===5?'cur':''}" title="${m[0]}: US$${m[1]}M, ${m[2]} homes"><b>$${m[1]}M</b><i style="height:${m[1]/8.2*100}%"></i><span>${m[0]}${i===5?' so far':''}</span></div>`).join('')}</div></section>
+  <section class="card"><div class="ch"><h2>Which sources turn into reservations</h2></div>${bars(SRC.map(s=>[s[0],s[2]/s[1]*100,Math.round(s[2]/s[1]*100)+'%']),30)}<p class="hint" style="margin:12px 0 0">Share of each source’s leads that reserved a unit, last 90 days.</p></section>
+  <section class="card"><div class="ch"><h2>Where buyers live <span>· homes sold to date</span></h2></div>${bars(ORI.map(o=>[o[0],o[1],o[1]+'%']),41)}</section>
+  <section class="card"><div class="ch"><h2>Team <span>· last 3 months</span></h2></div>${bars(AGR.map(a=>[AG[a[0]].n,a[2],'$'+a[2].toFixed(1)+'M']),6.4)}<p class="hint" style="margin:12px 0 0">${AGR.map(a=>`${AG[a[0]].n.split(' ')[0]} ${a[1]}`).join(' · ')} homes</p></section>
+  <section class="card"><div class="ch"><h2>Speed of first reply</h2></div><div class="big">3 h 40 min</div><p class="sub">Average time from inquiry to first reply. Goal: under 1 hour. Website inquiries wait longest at night and on weekends.</p></section>
+  </div></div>`;
+};
+
+V.settings=()=>{
+  const C=[['mail','Sales inbox','sales@thepinnaclejamaica.com · emails file themselves under the right buyer',1],['globe','Website inquiry form','New inquiries arrive as leads, assigned in turn',1],['chat','WhatsApp Business','Shared number for the sales team',1],['camera2','Instagram & Facebook','Direct messages and lead forms',1],['video','Zoom','Virtual tour links added to viewings',1],['dollar','Accounting','Reservation fees and deposits marked paid automatically',0]];
+  return `<div class="wrap"><div class="head"><div><h1>Settings</h1><p class="sub">Connected channels and team access.</p></div></div>
+  <div class="g2"><section class="card"><div class="ch"><h2>Connected channels</h2></div>${C.map(c=>`<div class="set"><span class="fi">${ic(c[0])}</span><div><b>${esc(c[1])}</b><small>${esc(c[2])}</small></div>${c[3]?'<span class="tag on-tag">Connected</span>':'<button class="btn sm" data-a="demo">Connect</button>'}</div>`).join('')}</section>
+  <section class="card"><div class="ch"><h2>Team</h2></div>${Object.entries(AG).map(([k,a])=>`<div class="set">${av(k)}<div><b>${a.n}</b><small>${a.r}</small></div><span class="tag st">${k===ME?'Full access':'Own buyers + shared'}</span></div>`).join('')}</section></div></div>`;
+};
+
+/* ---------- assistant ---------- */
+const SUGG=[['card','Snap a business card'],['wa','Paste a WhatsApp inquiry'],['calls','Who should I call today?'],['draft','Draft a follow-up for Natalie']];
+const CHAT=[];const PROPS={};let pid=0;
+V.assistant=()=>`<div class="wrap"><div class="head"><div><h1>Assistant</h1><p class="sub">Snap a business card, paste a message, or ask about your sales.</p></div></div>
+ <div class="chatwrap"><section class="card chat"><div class="log" id="log" aria-live="polite"></div>
+ <div class="sugg">${SUGG.map(s=>`<button class="chip" data-a="ex" data-v="${s[0]}">${s[1]}</button>`).join('')}</div>
+ <form class="ask" id="askf"><label class="vh" for="ask">Message the assistant</label><textarea id="ask" placeholder="e.g. “Which 2-bed sea-view units are left in the Swallowtail?”"></textarea>
+ <div class="askb"><button type="button" class="btn" data-a="ex" data-v="card">${ic('camera')} Take a photo</button><button type="button" class="btn" data-a="ex" data-v="wa">${ic('file')} Paste a message</button><button class="btn pri" type="submit">${ic('send')} Send</button></div></form></section>
+ <aside class="card side-help"><h2>What it can do</h2><ul><li>Turn a business card, email or WhatsApp message into a lead, with a follow-up</li><li>Find units that match a buyer’s budget and view</li><li>Tell you who to call first and why</li><li>Draft replies in your tone</li><li>Nothing is saved until you press Confirm</li></ul><p class="hint" style="margin:12px 0 0">In this demo the answers are scripted from the sample data.</p></aside></div></div>`;
+function msgEl(m){const d=document.createElement('div');d.className='msg '+m.who;d.innerHTML=`<div class="mb">${m.html}</div>`;m.el=d;return d}
+function paintChat(){const lg=$('#log');if(!lg)return;lg.replaceChildren(...CHAT.map(msgEl));lg.scrollTop=lg.scrollHeight}
+function say(who,html,delay=0){
+  const m={who,html:delay?'<span class="typing">Reading…</span>':html};CHAT.push(m);
+  const lg=$('#log'),go=()=>{const l=$('#log');if(l&&m.el&&l.contains(m.el))l.scrollTo({top:Math.max(0,m.el.offsetTop-12),behavior:'smooth'})};
+  if(lg){lg.append(msgEl(m));go()}
+  if(delay)setTimeout(()=>{m.html=html;if(m.el){m.el.querySelector('.mb').innerHTML=html;go()}},delay);
+}
+function freeze(card,note){
+  card.querySelectorAll('input,textarea,select').forEach(e=>{if(e.tagName==='INPUT')e.setAttribute('value',e.value);else if(e.tagName==='TEXTAREA')e.textContent=e.value;else e.querySelectorAll('option').forEach(o=>o.toggleAttribute('selected',o.selected));e.setAttribute('disabled','')});
+  card.querySelector('.pa').outerHTML=note;
+  const m=CHAT.find(x=>x.el&&x.el.contains(card));if(m)m.html=m.el.querySelector('.mb').innerHTML;
+}
+CHAT.push({who:'ai',html:`<p>Hi Andrea. I can turn business cards, emails and WhatsApp messages into leads, find units that fit a buyer, and tell you who to call first. Try an example below.</p>`});
+const opt=(arr,cur)=>arr.map(([v,n])=>`<option value="${v}" ${v===cur?'selected':''}>${n}</option>`).join('');
+function propCard(p){
+  const k=p.id;
+  return `<div class="prop" id="${k}"><h3>Add a lead <span>· ${esc(p.src)}</span></h3><div class="pf">
+  <label>Name<input class="field" id="${k}-n" value="${esc(p.n)}"></label>
+  <label>City<input class="field" id="${k}-c" value="${esc(p.city)}"></label>
+  <label>Phone<input class="field" id="${k}-p" value="${esc(p.ph)}"></label>
+  <label>Email<input class="field" id="${k}-e" value="${esc(p.em)}"></label>
+  <label>Interested in<select class="field" id="${k}-t">${opt([['1BR','1-bed'],['2BR','2-bed'],['3BR','3-bed'],['PH','Penthouse'],['Villa','Villa']],p.ty)}</select></label>
+  <label>Budget (US$)<input class="field" id="${k}-b" inputmode="numeric" value="${p.bud}"></label>
+  <label>Assign to<select class="field" id="${k}-a">${opt(Object.entries(AG).map(([v,a])=>[v,a.n]),p.ag)}</select></label>
+  <label>Follow-up<select class="field" id="${k}-f">${opt([['1','Tomorrow 10:00 am'],['0','Today 4:00 pm'],['3',dlabel(3)+' 10:00 am']],'1')}</select></label>
+  ${p.reply?`<label class="wide">Reply to send<textarea class="field" id="${k}-r">${esc(p.reply)}</textarea></label>`:''}
+  </div><div class="pa"><button class="btn ok" data-a="confirm" data-v="${k}">${ic('check')} Confirm and save</button><button class="btn" data-a="cancelp" data-v="${k}">Cancel</button></div></div>`;
+}
+function proposal(o){const p={id:'p'+(++pid),...o};PROPS[p.id]=p;return p}
+const EX={
+ card(){
+  say('me',`<div class="bcard"><div><b>Jordan Whyte</b>Managing Partner<div class="co">WHYTE HARBOUR CAPITAL</div></div><div class="hand">2 units, 2-bed, investment</div><div>+1 416 555 0148 · jordan.whyte@example.com · Toronto</div></div>Met him at the Toronto expo. Add him please.`);
+  const p=proposal({n:'Jordan Whyte',city:'Toronto, Canada',ph:'+1 416 555 0148',em:'jordan.whyte@example.com',ty:'2BR',bud:1300000,ag:'ks',src:'Diaspora expo',purpose:'Rental investment',tw:'any',reply:`Hi Jordan, great meeting you at the expo. As promised, here is our investor pack with the 2-bed floor plans, prices and rental programme details. Happy to set up a virtual tour whenever suits you.`});
+  say('ai',`<p>This is a business card from <b>Jordan Whyte</b>, Whyte Harbour Capital. He isn’t in the CRM yet. The note on the card says he wants <b>two 2-bed units as an investment</b>, so I set the budget at about US$1.3M for both and assigned him to Kimberley, who has the fewest new leads this week.</p>${propCard(p)}`,900);
+ },
+ wa(){
+  const msg='Hi, saw your post on Instagram. Do you still have any 2 bedroom with sea view in the Swallowtail? Budget is around 725k USD. I’m in Fort Lauderdale but can fly down in January.\n– Devon Lawrence, +1 954 555 0177';
+  say('me',`<div class="paste">${esc(msg)}</div>New WhatsApp, can you handle it?`);
+  const m=matchUnits({ty:'2BR',tw:'SW',view:'Sea',bud:725000});
+  const p=proposal({n:'Devon Lawrence',city:'Fort Lauderdale, USA',ph:'+1 954 555 0177',em:'',ty:'2BR',bud:725000,ag:'dw',src:'Instagram',purpose:'Holiday home',tw:'SW',view:'Sea',
+   reply:`Hi Devon, thanks for reaching out! Yes, we still have 2-bed sea-view homes in The Swallowtail${m.list.length?`, starting at ${usd(Math.min(...m.list.map(u=>u.price)))}`:''}. I’ve attached the floor plans. When in January are you coming down? I’d love to book you a viewing at our sales gallery.`});
+  say('ai',`<p>New inquiry from <b>Devon Lawrence</b> in Fort Lauderdale: 2-bed, sea view, The Swallowtail, about US$725K. ${m.list.length?`${m.over?'Nothing is left at that budget; the closest are':'These units match'}:`:'No 2-bed sea-view units are left in the Swallowtail.'}</p>
+  ${m.list.length?`<div class="box">${m.list.map(u=>`<div class="mu"><button class="lk" data-a="unit" data-v="${u.id}">${unitName(u)}</button><span>Floor ${u.fl} · ${u.sqft.toLocaleString('en-US')} sq ft</span><b>${usd(u.price)}</b></div>`).join('')}</div>`:''}
+  <p style="margin-top:10px">I prepared the lead and a reply. Check it and confirm.</p>${propCard(p)}`,1000);
+ },
+ calls(){
+  say('me','Who should I call today?');
+  const open=FU.filter(f=>!f.done&&f.due<=0&&['call','wa','email'].includes(f.type));
+  const score=f=>{const l=LD(f.lead);return(f.due<0?3:0)+(l.tp==='hot'?3:l.tp==='warm'?1:0)+(l.unit&&U[l.unit].st==='hold'?5:0)};
+  const top=open.sort((a,b)=>score(b)-score(a)).slice(0,5);
+  say('ai',`<p>Here’s who to call first, most urgent at the top:</p><ol>${top.map(f=>{const l=LD(f.lead),u=l.unit&&U[l.unit];const why=u&&u.st==='hold'?`their hold on ${unitName(u)} ends in ${u.exp} hours`:f.due<0?`this was due ${-f.due===1?'yesterday':-f.due+' days ago'}`:l.tp==='hot'?'hot lead, due today':'due today';return `<li><button class="lk" data-a="lead" data-v="${l.id}">${esc(l.n)}</button>, ${why}. <span class="due">${esc(f.text)}</span></li>`}).join('')}</ol><p>Michael Chen-Lyn matters most: if his fee doesn’t arrive, unit 2101 goes back on the market tomorrow.</p>`,800);
+ },
+ draft(){
+  say('me','Draft a follow-up for Natalie after tomorrow’s viewing.');
+  const l=LD('L1');
+  say('ai',`<p>Here’s a draft to send after the viewing. I used the details from her file: 2-bed, sea view, The Swallowtail, viewing with her husband Mark.</p><div class="box" id="draftTxt">Hi Natalie,<br><br>Thank you and Mark for coming to the sales gallery today. It was lovely to walk you through the 2-bed sea-view homes in The Swallowtail.<br><br>As promised, I’ve attached the floor plans for the units we discussed, along with the payment plan. Homes on the higher floors are moving quickly, so if one stood out, I can hold it for you for 48 hours while you decide.<br><br>Warm regards,<br>Kimberley</div><div class="pa"><button class="btn" data-a="copy">Copy</button><button class="btn ok" data-a="sendDraft" data-v="${l.id}">${ic('send')} Send from CRM</button></div>`,900);
+ }
+};
+function freeAsk(q){
+  say('me',esc(q));
+  const s=q.toLowerCase();
+  const l=LEADS.find(x=>x.n.toLowerCase().split(/[ &-]+/).some(w=>w.length>2&&s.includes(w)));
+  if(l){const f=nextFU(l),u=l.unit&&U[l.unit];return say('ai',`<p><button class="lk" data-a="lead" data-v="${l.id}">${esc(l.n)}</button> (${esc(l.city)}) is at <b>${SN[l.st]}</b>, interested in ${esc(interest(l))}${u?`, with ${unitName(u)} (${usd(u.price)}, ${UST[u.st].toLowerCase()})`:''}. Last contact: ${l.la==null?'none yet':ago(l.la).toLowerCase()}. Next step: ${f?esc(f.text)+', '+dlow(f.due):'none set'}.</p>`,700)}
+  const ty=s.match(/([123])[\s-]*(bed|br)/),tw=s.includes('canary')?'CA':s.includes('swallow')?'SW':null,vw=s.includes('sea')?'Sea':s.includes('lagoon')?'Lagoon':null;
+  if(ty||s.includes('available')||s.includes('left')){
+    const us=UNITS.filter(u=>u.st==='avail'&&(!ty||u.ty===ty[1]+'BR')&&(!tw||u.tw===tw)&&(!vw||u.view===vw)).sort((a,b)=>a.price-b.price);
+    return say('ai',`<p>${us.length} ${ty?ty[1]+'-bed ':''}${vw?vw.toLowerCase()+'-view ':''}home${us.length===1?' is':'s are'} available${tw?' in '+TW[tw]:''}${us.length?`, from ${usd(us[0].price)} to ${usd(us[us.length-1].price)}`:''}.</p>${us.length?`<div class="box">${us.slice(0,6).map(u=>`<div class="mu"><button class="lk" data-a="unit" data-v="${u.id}">${unitName(u)} · ${TW[u.tw].replace('The ','')}</button><b>${usd(u.price)}</b></div>`).join('')}</div>`:''}`,700);
+  }
+  if(s.includes('hold'))return EX.calls();
+  say('ai',`<p>In the full version I answer from your live CRM: any question about buyers, units, payments or the team. In this demo, try asking about a buyer by name, about available units (for example “2-bed sea view in the Canary”), or one of the examples above.</p>`,600);
+}
+
+/* ---------- drawers ---------- */
+let drawer=null;
+function dLead(l){
+  const u=l.unit&&U[l.unit],fus=FU.filter(f=>f.lead===l.id&&!f.done).sort((a,b)=>a.due-b.due),acts=ACT.filter(a=>a.lead===l.id).sort((a,b)=>b.d-a.d||b.seq-a.seq);
+  const br=l.br&&BR.find(b=>b.id===l.br);
+  let unitBox;
+  if(u){
+    const fee=10000,p=u.price,signed=l.st==='signed',pay=FU.find(f=>f.lead===l.id&&f.type==='pay'&&!f.done);
+    const rows=[['Reservation fee',fee,'paid','Paid'],['Deposit 1 · 15% on signing',p*.15,signed?'paid':u.st==='res'?'due':'up',signed?'Paid':u.st==='res'&&pay?dlabel(pay.due):'On signing'],
+      ['Deposit 2 · 15% at topping out',p*.15,l.id==='L13'?'paid':l.id==='L7'&&pay?'due':'up',l.id==='L13'?'Paid':l.id==='L7'&&pay?dlabel(pay.due):'Topping out'],['Balance on completion',p*.7-fee,'up',OPEN[u.tw]]];
+    unitBox=`<div class="box"><div class="row wrap" style="justify-content:space-between"><div><button class="lk" data-a="unit" data-v="${u.id}"><b>${unitName(u)}</b></button> · ${TW[u.tw]}<div class="due">${uDesc(u)}</div></div><b>${usd(p)}</b></div>
+    ${u.st==='hold'?`<p class="sub" style="margin:10px 0">${uTag('hold')} Hold ends in <b>${u.exp} hours</b> unless the reservation fee arrives.</p><div class="pa"><button class="btn ok" data-a="reserve" data-v="${u.id}">${ic('check')} Fee received, reserve it</button><button class="btn" data-a="release" data-v="${u.id}">Release hold</button></div>`:
+    `<h3 style="margin-top:14px">Payment plan</h3><div class="sched">${rows.map(r=>`<div class="pay"><span>${r[0]}</span><b class="num">${usd(r[1])}</b><span class="ps ${r[2]}">${r[3]}</span></div>`).join('')}</div>`}</div>`;
+  } else {
+    const m=matchUnits(l);
+    unitBox=m.list.length?`<div class="box">${m.over?'<p class="due" style="margin:0 0 6px">Nothing left within budget. Closest:</p>':''}${m.list.map(x=>`<div class="mu"><span><button class="lk" data-a="unit" data-v="${x.id}">${unitName(x)}</button> · ${TW[x.tw].replace('The ','')}<br><small class="due">${uDesc(x)}</small></span><span style="text-align:right"><b>${usd(x.price)}</b><br><button class="btn sm" data-a="hold" data-v="${x.id}">${ic('lock')} Hold 48 h</button></span></div>`).join('')}</div>`:`<p class="noappt">No matching units available.</p>`;
+  }
+  return `<div class="dh"><div><h2>${esc(l.n)}</h2><p class="sub">${esc(l.city)}, ${esc(l.ctry)} · ${esc(l.purpose)}</p></div><button class="iconbtn" data-a="close" aria-label="Close">${ic('x')}</button></div>
+  <div class="db"><div class="row wrap">${tempTag(l.tp)}<label class="vh" for="d-stage">Stage</label><select class="field" id="d-stage">${opt(STAGES,l.st)}</select><label class="vh" for="d-ag">Agent</label><select class="field" id="d-ag">${opt(Object.entries(AG).map(([k,a])=>[k,a.n]),l.ag)}</select></div>
+  <div class="qa"><button class="btn" data-a="log" data-v="call">${ic('phone')} Log call</button><button class="btn" data-a="log" data-v="wa">${ic('chat')} WhatsApp</button><button class="btn" data-a="log" data-v="email">${ic('mail')} Email</button></div>
+  <dl class="facts"><div><dt>Interested in</dt><dd>${esc(interest(l))}</dd></div><div><dt>Budget</dt><dd>${usd(l.bud)}</dd></div><div><dt>Phone</dt><dd>${esc(l.ph)}</dd></div><div><dt>Email</dt><dd>${esc(l.em||'Not given')}</dd></div><div><dt>Source</dt><dd>${esc(l.src)}${br?' · '+esc(br.n):''}</dd></div><div><dt>First contact</dt><dd>${ago(l.cr)}</dd></div></dl>
+  <h3>Next steps</h3>${fus.map(f=>fuRow(f,false)).join('')||empty('Nothing scheduled.')}
+  <div class="mini"><label class="vh" for="d-ft">Type</label><select class="field" id="d-ft">${opt(Object.entries(FT).map(([k,v])=>[k,v[1]]),'call')}</select><label class="vh" for="d-fd">When</label><select class="field" id="d-fd">${opt([0,1,2,3,7,14].map(n=>[String(n),n===7?'In a week':n===14?'In two weeks':dlabel(n)]),'1')}</select><label class="vh" for="d-fx">What</label><input class="field wide" id="d-fx" placeholder="What needs to happen?"><button class="btn wide" data-a="addfu">${ic('plus')} Add follow-up</button></div>
+  <h3>${u?'Their home':'Units that fit'}</h3>${unitBox}
+  <h3>Activity</h3><label class="vh" for="d-note">Note</label><textarea class="note" id="d-note" placeholder="Add a note, then press Save note or log a call, WhatsApp or email"></textarea><div class="pa"><button class="btn" data-a="log" data-v="note">${ic('note')} Save note</button></div>
+  <ul class="tl">${acts.map(a=>`<li><span class="fi">${ic(a.type)}</span><div>${esc(a.text)}<small>${ago(a.d)} · ${AG[a.ag].n}</small></div></li>`).join('')}</ul></div>`;
+}
+function dUnit(u){
+  const l=u.lead&&LD(u.lead);
+  const fans=u.st==='avail'?LEADS.filter(x=>!x.unit&&x.ty===u.ty&&(x.tw==='any'||x.tw===u.tw)&&(!x.view||x.view===u.view)&&(!x.beds||x.beds===u.beds)&&x.bud*1.15>=u.price):[];
+  return `<div class="dh"><div><h2>${unitName(u)}</h2><p class="sub">${TW[u.tw]}${u.fl?' · Floor '+(u.fl===28?'28, penthouse level':u.fl):''}</p></div><button class="iconbtn" data-a="close" aria-label="Close">${ic('x')}</button></div>
+  <div class="db"><div class="row wrap">${uTag(u.st)}${u.st==='hold'?`<span class="due over">${u.exp} h left</span>`:''}</div>
+  <dl class="facts"><div><dt>Type</dt><dd>${u.ty==='Villa'?'Villa':TY[u.ty]} · ${u.beds} bedroom${u.beds>1?'s':''}</dd></div><div><dt>Size</dt><dd>${u.sqft.toLocaleString('en-US')} sq ft</dd></div><div><dt>View</dt><dd>${u.view}</dd></div><div><dt>${u.por?'Guide price (price on request)':'Price'}</dt><dd>${usd(u.price)}</dd></div><div><dt>Price per sq ft</dt><dd>${usd(u.price/u.sqft)}</dd></div><div><dt>Completion</dt><dd>${OPEN[u.tw]}</dd></div></dl>
+  ${l?`<h3>Buyer</h3><div class="box"><button class="lk" data-a="lead" data-v="${l.id}"><b>${esc(l.n)}</b></button> · ${esc(l.city)}<div class="due">${SN[l.st]} · ${AG[l.ag].n}</div>${u.st==='hold'?`<div class="pa"><button class="btn ok" data-a="reserve" data-v="${u.id}">${ic('check')} Fee received, reserve it</button><button class="btn" data-a="release" data-v="${u.id}">Release hold</button></div>`:''}</div>`:
+   u.st==='avail'?`<h3>Buyers who might want it</h3>${fans.map(x=>`<div class="box row wrap" style="justify-content:space-between"><div><button class="lk" data-a="lead" data-v="${x.id}">${esc(x.n)}</button><div class="due">Budget ${usd(x.bud)} · ${SN[x.st]}</div></div><button class="btn sm" data-a="holdFor" data-v="${x.id}">${ic('lock')} Hold for ${esc(first(x))}</button></div>`).join('')||empty('No open leads match this unit yet.')}`:
+   `<h3>Buyer</h3><p class="noappt">Buyer on file (signed before the CRM demo data).</p>`}
+  </div>`;
+}
+function openDrawer(kind,id){drawer={kind,id};paintDrawer();$('#drawer').classList.add('open');$('#scrim').classList.add('on');$('#side').classList.remove('open')}
+function paintDrawer(){if(!drawer)return;const el=$('#drawer');const sc=el.querySelector('.db')?.scrollTop||0;el.innerHTML=drawer.kind==='lead'?dLead(LD(drawer.id)):dUnit(U[drawer.id]);const db=el.querySelector('.db');if(db)db.scrollTop=sc}
+function closeAll(){drawer=null;$('#drawer').classList.remove('open');$('#scrim').classList.remove('on');$('#side').classList.remove('open');$('#newMenu').classList.remove('open')}
+
+/* ---------- state changes ---------- */
+function refresh(){const v=$('#view'),st=v.scrollTop;if(route!=='assistant'){v.innerHTML=V[route]();v.scrollTop=st}renderNav();paintDrawer()}
+function setStage(l,k){if(l.st===k)return;l.st=k;act(l.id,0,'kanban',`Moved to ${SN[k]}`,ME);toast(`${l.n} moved to ${SN[k]}`);refresh()}
+function hold(u,l){u.st='hold';u.lead=l.id;u.exp=48;l.unit=u.id;if(SI(l.st)<SI('hold'))l.st='hold';act(l.id,0,'lock',`${unitName(u)} placed on a 48-hour hold`,ME);toast(`${unitName(u)} held for ${l.n} for 48 hours`);refresh()}
+let lid=100;
+function createLead(o){
+  const id='L'+(++lid);
+  const l={id,n:o.n,city:o.city||'',ctry:o.ctry||'',ph:o.ph||'',em:o.em||'',src:o.src||'Website',br:null,tw:o.tw||'any',ty:o.ty||'2BR',view:o.view||'',bud:+o.bud||0,st:'new',ag:o.ag||ME,tp:o.tp||'warm',cr:0,la:null,purpose:o.purpose||'Own use',beds:null,unit:null};
+  LEADS.unshift(l);act(id,0,'target',`Inquiry received · ${l.src}`,ME);return l;
+}
+
+/* ---------- forms ---------- */
+function openForm(kind,preset={}){
+  const d=$('#dlg'),agO=opt(Object.entries(AG).map(([k,a])=>[k,a.n]),preset.ag||ME),leadO=opt(LEADS.map(l=>[l.id,l.n]),preset.lead);
+  const dayO=opt([...Array(8)].map((_,i)=>[String(i),dlabel(i)]),'1');
+  const F={
+   lead:`<h2>New lead</h2><div class="pf"><label class="wide">Name<input class="field" id="f-n" required></label><label>Phone<input class="field" id="f-p" type="tel"></label><label>Email<input class="field" id="f-e" type="email"></label><label>City<input class="field" id="f-c"></label><label>Country<input class="field" id="f-k" value="Jamaica"></label><label>Source<select class="field" id="f-s">${opt(['Website','Instagram','Facebook','Sales gallery walk-in','Broker referral','Buyer referral','Diaspora expo','Phone call'].map(x=>[x,x]),'Website')}</select></label><label>Interested in<select class="field" id="f-t">${opt(Object.entries(TY),'2BR')}</select></label><label>Tower<select class="field" id="f-w">${opt(Object.entries(TW).filter(x=>x[0]!=='V'),'any')}</select></label><label>Budget (US$)<input class="field" id="f-b" inputmode="numeric" value="650000"></label><label>Assign to<select class="field" id="f-a">${agO}</select></label><label>First follow-up<select class="field" id="f-d">${opt([['0','Today'],['1','Tomorrow']],'0')}</select></label></div>`,
+   fu:`<h2>New follow-up</h2><div class="pf"><label class="wide">Buyer<select class="field" id="f-l">${leadO}</select></label><label>Type<select class="field" id="f-t">${opt(Object.entries(FT).filter(x=>x[0]!=='viewing').map(([k,v])=>[k,v[1]]),'call')}</select></label><label>When<select class="field" id="f-d">${dayO}</select></label><label>Time<input class="field" id="f-h" type="time" value="10:00"></label><label class="wide">What needs to happen<input class="field" id="f-x" required placeholder="e.g. Send the payment plan"></label></div>`,
+   viewing:`<h2>Book a viewing</h2><div class="pf"><label class="wide">Buyer<select class="field" id="f-l">${leadO}</select></label><label>Kind<select class="field" id="f-k">${opt(['Sales gallery','Site tour','Virtual tour'].map(x=>[x,x]),'Sales gallery')}</select></label><label>Day<select class="field" id="f-d">${dayO}</select></label><label>Time<input class="field" id="f-h" type="time" value="11:00"></label><label>With<select class="field" id="f-a">${agO}</select></label><label class="wide">Notes<input class="field" id="f-x" placeholder="e.g. Wants to see the 2-bed show suite"></label></div>`
+  };
+  d.innerHTML=`<form id="frm" data-kind="${kind}">${F[kind]}<div class="fa"><button type="button" class="btn" data-a="dlgClose">Cancel</button><button class="btn pri" type="submit">Save</button></div></form>`;
+  d.showModal();
+}
+function submitForm(kind){
+  const g=id=>$('#'+id)?.value?.trim()??'';
+  if(kind==='lead'){
+    if(!g('f-n'))return false;
+    const l=createLead({n:g('f-n'),ph:g('f-p'),em:g('f-e'),city:g('f-c'),ctry:g('f-k'),src:g('f-s'),ty:g('f-t'),tw:g('f-w'),bud:g('f-b').replace(/\D/g,''),ag:g('f-a')});
+    addFU(l.id,'call',+g('f-d'),'10:00','First call: introduce The Pinnacle and qualify');
+    toast(`${l.n} added with a first call scheduled`);refresh();openDrawer('lead',l.id);
+  }else if(kind==='fu'){
+    if(!g('f-x'))return false;
+    addFU(g('f-l'),g('f-t'),+g('f-d'),g('f-h'),g('f-x'));toast('Follow-up scheduled');refresh();
+  }else{
+    const l=LD(g('f-l')),f=addFU(l.id,'viewing',+g('f-d'),g('f-h')||'11:00',g('f-x')||`${g('f-k')} viewing`,g('f-k'));f.ag=g('f-a');
+    if(SI(l.st)<SI('viewing'))l.st='viewing';act(l.id,0,'eye',`${g('f-k')} booked for ${dlow(+g('f-d'))} at ${t12(f.time)}`,ME);toast(`Viewing booked for ${l.n}`);refresh();
+  }
+  return true;
+}
+
+/* ---------- events ---------- */
+const A={
+ go:v=>{closeAll();$('#results').classList.remove('open');location.hash='#/'+v},
+ menu:()=>{$('#side').classList.add('open');$('#scrim').classList.add('on')},
+ closeAll,close:closeAll,
+ lead:v=>{openDrawer('lead',v);$('#results').classList.remove('open')},
+ unit:v=>{openDrawer('unit',v);$('#results').classList.remove('open')},
+ broker:v=>{const b=BR.find(x=>x.id===v);lq=b.n;lf='all';lag='all';closeAll();if(route==='leads')refresh();else location.hash='#/leads'},
+ done:v=>{const f=FU.find(x=>x.id===v);f.done=!f.done;f.doneToday=f.done;if(f.done){act(f.lead,0,FT[f.type][0],`Done: ${f.text}`,ME);LD(f.lead).la=0;toast('Marked done')}refresh()},
+ newmenu:()=>{const m=$('#newMenu');m.innerHTML=[['lead','users','New lead'],['fu','bell','New follow-up'],['viewing','calendar','Book a viewing']].map(x=>`<button data-a="new" data-v="${x[0]}">${ic(x[1])}${x[2]}</button>`).join('');m.classList.toggle('open')},
+ new:v=>{$('#newMenu').classList.remove('open');openForm(v,drawer&&drawer.kind==='lead'?{lead:drawer.id}:{})},
+ dlgClose:()=>$('#dlg').close(),
+ lf:v=>{lf=v;refresh()},fag:v=>{fag=v;refresh()},
+ thread:v=>{cur=v;THREADS.find(t=>t.id===v).unread=false;refresh()},
+ tpl:v=>{const t=THREADS.find(x=>x.id===cur);$('#cmp').value=TPL[v][1](LD(t.lead))},
+ send:()=>{const x=$('#cmp').value.trim();if(!x)return toast('Write a message first');const t=THREADS.find(y=>y.id===cur),n=new Date();t.msgs.push({me:1,d:0,t:`${n.getHours()}:${String(n.getMinutes()).padStart(2,'0')}`,x});act(t.lead,0,CH[t.ch][0],`${CH[t.ch][1]} sent: ${x.slice(0,60)}${x.length>60?'…':''}`,ME);LD(t.lead).la=0;toast(`Sent on ${CH[t.ch][1]} and logged`);refresh()},
+ log:v=>{const l=LD(drawer.id),x=$('#d-note').value.trim();const M={call:['phone','Call'],wa:['chat','WhatsApp'],email:['mail','Email'],note:['note','Note']};if(v==='note'&&!x)return toast('Type a note first');act(l.id,0,M[v][0],x?`${M[v][1]}: ${x}`:`${M[v][1]} logged`,ME);if(v!=='note')l.la=0;toast(`${M[v][1]} saved to ${l.n}`);refresh()},
+ addfu:()=>{const l=LD(drawer.id),x=$('#d-fx').value.trim()||FT[$('#d-ft').value][1];addFU(l.id,$('#d-ft').value,+$('#d-fd').value,'10:00',x);toast('Follow-up added');refresh()},
+ hold:v=>hold(U[v],LD(drawer.id)),
+ holdFor:v=>hold(U[drawer.id],LD(v)),
+ reserve:v=>{const u=U[v],l=LD(u.lead);u.st='res';u.exp=0;l.st='reserved';act(l.id,0,'dollar','Reservation fee received · US$10,000',ME);toast(`${unitName(u)} reserved for ${l.n}`);refresh()},
+ release:v=>{const u=U[v],l=LD(u.lead);u.st='avail';u.lead=null;u.exp=0;l.unit=null;if(l.st==='hold')l.st='viewing';act(l.id,0,'lock',`Hold released on ${unitName(u)}`,ME);toast(`${unitName(u)} is available again`);refresh()},
+ ex:v=>EX[v](),
+ confirm:v=>{const p=PROPS[v],g=s=>$(`#${v}-${s}`)?.value?.trim()??'';
+   const [city,ctry]=g('c').split(',').map(s=>s.trim());
+   const l=createLead({n:g('n'),city,ctry,ph:g('p'),em:g('e'),ty:g('t'),bud:g('b').replace(/\D/g,''),ag:g('a'),src:p.src,purpose:p.purpose,tw:p.tw,view:p.view,tp:'hot'});
+   const due=+g('f'),f=addFU(l.id,'wa',due,due===0?'16:00':'10:00',p.src==='Diaspora expo'?'Thank him for stopping by and send the investor pack':'Follow up on the reply and offer a January viewing');
+   const reply=g('r');if(reply){l.st='contacted';l.la=0;act(l.id,0,'chat',`WhatsApp sent: ${reply.slice(0,60)}…`,ME)}
+   freeze($('#'+v),`<div class="saved">${ic('check')} Saved</div>`);
+   renderNav();toast(`${l.n} added`);
+   say('ai',`<p>Saved. <button class="lk" data-a="lead" data-v="${l.id}">${esc(l.n)}</button> is in Leads${reply?', the reply went out on WhatsApp,':''} and a follow-up is on ${AG[l.ag].n.split(' ')[0]}’s list ${f.due<=1?'for ':''}${dlow(f.due)} at ${t12(f.time)}.</p>`);
+ },
+ cancelp:v=>freeze($('#'+v),'<div class="saved" style="color:var(--muted)">Cancelled, nothing saved</div>'),
+ copy:()=>{navigator.clipboard?.writeText($('#draftTxt').innerText).then(()=>toast('Copied'),()=>toast('Copy not allowed here'))},
+ sendDraft:v=>{act(v,0,'mail','Email sent: thank you for viewing, floor plans attached',ME);toast('Email sent to Natalie and logged');say('ai','<p>Sent and logged on Natalie’s file.</p>')},
+ demo:()=>toast('In the live version this connects your account')
+};
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.search'))$('#results').classList.remove('open');
+  if(!e.target.closest('.newwrap'))$('#newMenu').classList.remove('open');
+  const a=e.target.closest('[data-a]');if(!a)return;
+  if(a.classList.contains('dc')&&a.dataset.dragged){delete a.dataset.dragged;return}
+  A[a.dataset.a]?.(a.dataset.v,a,e);
+});
+document.addEventListener('change',e=>{
+  const id=e.target.id,v=e.target.value;
+  if(id==='d-stage')setStage(LD(drawer.id),v);
+  else if(id==='d-ag'){const l=LD(drawer.id);l.ag=v;FU.filter(f=>f.lead===l.id&&!f.done).forEach(f=>f.ag=v);toast(`${l.n} assigned to ${AG[v].n}`);refresh()}
+  else if(id==='lag'){lag=v;refresh()}else if(id==='pag'){pag=v;refresh()}
+  else if(id==='uft'){uf.ty=v;refresh()}else if(id==='ufv'){uf.view=v;refresh()}
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='lq'){lq=e.target.value;$('#ltb').innerHTML=leadRows()}
+  if(e.target.id==='q'){
+    const s=e.target.value.trim().toLowerCase(),r=$('#results');
+    if(!s){r.classList.remove('open');return}
+    const out=[...LEADS.filter(l=>(l.n+' '+l.city+' '+l.ctry+' '+l.em).toLowerCase().includes(s)).slice(0,6).map(l=>`<button data-a="lead" data-v="${l.id}">${ic('users')}<span><b>${esc(l.n)}</b><small>${SN[l.st]} · ${esc(interest(l))}</small></span></button>`),
+      ...UNITS.filter(u=>(unitName(u)+' '+TW[u.tw]).toLowerCase().includes(s)).slice(0,5).map(u=>`<button data-a="unit" data-v="${u.id}">${ic('building')}<span><b>${unitName(u)} · ${TW[u.tw]}</b><small>${UST[u.st]} · ${usd(u.price)}</small></span></button>`),
+      ...BR.filter(b=>(b.n+' '+b.city+' '+b.c).toLowerCase().includes(s)).map(b=>`<button data-a="go" data-v="brokers">${ic('briefcase')}<span><b>${esc(b.n)}</b><small>Broker · ${esc(b.city)}</small></span></button>`)];
+    r.innerHTML=out.join('')||'<p class="none">No matches</p>';r.classList.add('open');
+  }
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id==='frm'){e.preventDefault();if(submitForm(e.target.dataset.kind))$('#dlg').close();else toast('Fill in the required field')}
+  if(e.target.id==='askf'){e.preventDefault();const q=$('#ask').value.trim();if(q){$('#ask').value='';freeAsk(q)}}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')closeAll();
+  if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='ask'){e.preventDefault();$('#askf').requestSubmit()}
+});
+document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.dc');if(!c)return;e.dataTransfer.setData('text/plain',c.dataset.id);e.dataTransfer.effectAllowed='move';c.classList.add('dragging')});
+document.addEventListener('dragend',e=>{const c=e.target.closest?.('.dc');if(c){c.classList.remove('dragging');c.dataset.dragged='1';setTimeout(()=>delete c.dataset.dragged,50)}document.querySelectorAll('.col.over').forEach(x=>x.classList.remove('over'))});
+document.addEventListener('dragover',e=>{const c=e.target.closest?.('.col');if(!c)return;e.preventDefault();document.querySelectorAll('.col.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')});
+document.addEventListener('drop',e=>{const c=e.target.closest?.('.col');if(!c)return;e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(id)setStage(LD(id),c.dataset.stage)});
+
+function render(){
+  const r=(location.hash.replace(/^#\/?/,'')||'dash');route=V[r]?r:'dash';
+  $('#view').innerHTML=V[route]();$('#view').scrollTop=0;renderNav();
+  if(route==='assistant')paintChat();
+  closeAll();
+}
+window.addEventListener('hashchange',render);
+render();
+}
+</script>
+</body>
+</html>
