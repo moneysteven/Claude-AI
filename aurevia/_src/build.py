@@ -31,7 +31,7 @@ def picture(m):
 body = re.sub(r'\{\{pic:([^}]+)\}\}', picture, read('body.html'))
 css, app, scenes, head = read('style.css'), read('app.js'), read('scenes.js'), read('head.html')
 wrap = lambda js: "document.addEventListener('DOMContentLoaded',function(){\n" + js + "\n});"
-libs = ['assets/js/three.r128.min.js', 'assets/js/supabase-2.45.4.js', 'assets/js/bottle.js']
+libs = ['assets/js/three.r128.min.js', 'assets/js/bottle.js']
 
 page = ('<!doctype html>\n<html lang="en" class="no-js">\n<head>\n' + head +
         '<script src="assets/js/config.js" defer></script>\n' + ''.join(f'<script src="{l}" defer></script>\n' for l in libs) +
@@ -47,7 +47,7 @@ def inline_font(m):
 pcss = re.sub(r'url\((assets/fonts/[^)]+\.woff2)\) format\("woff2"\)', inline_font, css)
 phead = re.sub(r'<meta charset[^>]*>\n|<meta name="viewport"[^>]*>\n|<link rel="preload" as="font"[^>]*>\n|<link rel="canonical"[^>]*>\n', '', head)
 phead = phead.replace('<title>Aurévia Hair Growth | Hair Growth Oil by Alisaundra Lewis</title>', '<title>Aurévia Website</title>\n<meta name="claude:viewport-fit-sides" content="cover">')
-os.makedirs(os.path.join(ROOT, '_preview', 'owner'), exist_ok=True)
+os.makedirs(os.path.join(ROOT, '_preview'), exist_ok=True)
 # Public sharing of a Claude Artifact only accepts JPEG/PNG/GIF/WebP images and doesn't review font files,
 # so the preview leaves out the AVIF copies and embeds the fonts. The live site keeps both.
 AVIF_SRC = '<source type="image/avif" srcset="${set(\'avif\')}" sizes="${sizes}">'
@@ -56,17 +56,10 @@ papp = app.replace(AVIF_SRC, '')
 pbody = re.sub(r'<source type="image/avif"[^>]*>', '', body)
 phead = re.sub(r'<link rel="preload" as="image" type="image/avif" imagesrcset="([^"]*)"',
                lambda m: '<link rel="preload" as="image" type="image/webp" imagesrcset="' + m.group(1).replace('.avif', '.webp') + '"', phead)
-frag = (phead + '<script>window.AUREVIA_CONFIG={SUPABASE_URL:"",SUPABASE_ANON_KEY:"",PREVIEW:true};</script>\n' +
-        ''.join(f'<script src="{l}"></script>\n' for l in libs if 'supabase' not in l) + '<style>\n' + pcss + '\n</style>\n' + pbody +
+frag = (phead + '<script>window.AUREVIA_CONFIG={PREVIEW:true};</script>\n' +
+        ''.join(f'<script src="{l}"></script>\n' for l in libs) + '<style>\n' + pcss + '\n</style>\n' + pbody +
         '\n<script>\n' + wrap(papp) + '\n</script>\n<script>\n' + wrap(scenes) + '\n</script>\n')
 open(os.path.join(ROOT, '_preview', 'page.html'), 'w', encoding='utf-8').write(frag)
-# owner dashboard for the preview: same files, fonts embedded, no font preloads
-ocss = open(os.path.join(ROOT, 'owner', 'owner.css'), encoding='utf-8').read()
-ocss = re.sub(r'url\("\.\./(assets/fonts/[^")]+\.woff2)"\) format\("woff2"\)', inline_font, ocss)
-ohtml = open(os.path.join(ROOT, 'owner', 'index.html'), encoding='utf-8').read()
-ohtml = re.sub(r'\s*<link rel="preload" href="\.\./assets/fonts/[^>]*>', '', ohtml)
-open(os.path.join(ROOT, '_preview', 'owner', 'owner.css'), 'w', encoding='utf-8').write(ocss)
-open(os.path.join(ROOT, '_preview', 'owner', 'index.html'), 'w', encoding='utf-8').write(ohtml)
-for name, text in (('page.html', frag), ('owner.css', ocss), ('owner/index.html', ohtml)):
+for name, text in (('page.html', frag),):
     assert '.avif' not in text and not re.search(r'url\([^)]*\.woff2', text), name + ' still references AVIF or font files'
-print('index.html', len(page) // 1024, 'KB · preview', len(frag) // 1024, 'KB · owner css', len(ocss) // 1024, 'KB')
+print('index.html', len(page) // 1024, 'KB · preview', len(frag) // 1024, 'KB')

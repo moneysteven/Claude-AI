@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Aurévia Hair Growth | Hair Growth Oil by Alisaundra Lewis</title>
-<meta name="description" content="Aurévia Hair Growth Oil by Alisaundra Lewis, with castor oil, rosemary oil and amla. Nourishes the scalp for longer, stronger-looking hair. Order online and pay by bank transfer or PayPal.">
+<title>Aurévia Hair Growth | Hair Growth Oil in Kingston, Jamaica</title>
+<meta name="description" content="Aurévia Hair Growth Oil by Alisaundra Lewis, with castor oil, rosemary oil and amla. Nourishes the scalp for longer, stronger-looking hair. Order online with pickup in Kingston or delivery island-wide and overseas.">
 <meta name="theme-color" content="#F7F2EC">
 <link rel="canonical" href="./">
 <meta property="og:type" content="website">
@@ -20,10 +20,10 @@
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/cinzel-latin-600-normal.woff2" crossorigin>
 <link rel="preload" as="image" type="image/avif" imagesrcset="assets/img/hero-640.avif 640w, assets/img/hero-1080.avif 1080w, assets/img/hero-1600.avif 1600w" imagesizes="(max-width:899px) 100vw, 68vw" fetchpriority="high">
 <script>(function(r){r.classList.remove('no-js');r.classList.add('js');if(matchMedia('(prefers-reduced-motion: reduce)').matches)r.classList.add('reduced');})(document.documentElement);</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Aurévia Hair Growth","description":"Hair growth oil by Alisaundra Lewis","logo":"assets/img/apple-touch-icon.png"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Aurévia Hair Growth","description":"Hair growth oil by Alisaundra Lewis","logo":"assets/img/apple-touch-icon.png","email":"lewisalisaundra@gmail.com","telephone":"+1-876-883-9057","address":{"@type":"PostalAddress","addressLocality":"August Town, Kingston","addressCountry":"JM"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Aurévia Hair Growth Oil","description":"Hair oil with castor oil, rosemary oil and amla. 2 fl oz (60 ml).","image":"assets/img/product-front-800.jpg","brand":{"@type":"Brand","name":"Aurévia Hair Growth"},"offers":{"@type":"Offer","price":"15.00","priceCurrency":"USD","availability":"https://schema.org/InStock"}}</script>
 <script src="assets/js/config.js" defer></script>
 <script src="assets/js/three.r128.min.js" defer></script>
-<script src="assets/js/supabase-2.45.4.js" defer></script>
 <script src="assets/js/bottle.js" defer></script>
 <style>
 /* ============================================================== Aurévia Hair Growth — site styles
@@ -561,7 +561,9 @@ button.chip{border:0;cursor:pointer;min-height:36px}
 .webgl .chrome .fallback-word{visibility:hidden}
 .chrome .tail{position:absolute;right:max(8%,16px);bottom:-18%;font:400 italic clamp(1.3rem,3vw,2.6rem)/1 var(--serif);color:var(--champagne)}
 .fcols{display:grid;gap:34px;grid-template-columns:repeat(2,minmax(0,1fr));padding-block:56px;border-top:1px solid rgba(200,176,138,.3)}
-@media (min-width:900px){.fcols{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (min-width:900px){.fcols{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:899px){.fcols>div:nth-child(3){grid-column:1/-1}}
+.fcols a[data-href="mailto"]{overflow-wrap:normal;word-break:normal}
 .fcols h3{margin:0 0 14px;font:600 .64rem/1.3 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--champagne)}
 .fcols ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .fcols a,.fcols button{color:rgba(247,242,236,.88);text-decoration:none;font-size:.92rem;background:none;border:0;padding:4px 0;text-align:left;overflow-wrap:anywhere}
@@ -617,6 +619,15 @@ button.chip{border:0;cursor:pointer;min-height:36px}
   .cursor{display:none}
 }
 
+/* order card: delivery note, on-page Whop checkout */
+.prep{margin:12px 0 0}
+.delnote{margin:14px 0 0}
+.qty1{font-size:.62rem;color:var(--mocha);white-space:nowrap}
+.whop-box{position:relative;margin:16px -6px 0;min-height:260px;border-radius:20px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);padding:6px 4px;overflow:hidden}
+.whop-box .whop-load{position:absolute;left:0;right:0;top:110px;text-align:center;margin:0}
+.whop-box.ready .whop-load{display:none}
+@media (max-width:420px){.whop-box{margin-left:-10px;margin-right:-10px}}
+
 </style>
 </head>
 <body>
@@ -629,7 +640,6 @@ button.chip{border:0;cursor:pointer;min-height:36px}
     <button class="btn btn-sm intro-skip" id="introSkip" type="button">Skip intro</button>
   </div>
 </div>
-<div class="pv" id="pv" hidden>Preview · <a href="owner/index.html?preview=1">Owner dashboard →</a></div>
 
 <header class="hdr" id="hdr">
   <div class="wrap">
@@ -655,11 +665,6 @@ button.chip{border:0;cursor:pointer;min-height:36px}
   </ol>
   <div class="menu-foot">
     <a class="btn btn-outline-ivory btn-block" href="#shop" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Shop now</a>
-    <div class="socials">
-      <a class="ibtn" data-social="INSTAGRAM" href="#about" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/></svg></a>
-      <a class="ibtn" data-social="TIKTOK" href="#about" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"/></svg></a>
-      <a class="ibtn" data-social="YOUTUBE" href="#about" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.5 9.5v5l4-2.5z"/></svg></a>
-    </div>
     <p class="caps"><span data-f="CITY">[city]</span>, <span data-f="COUNTRY">[country]</span> · Ships <span data-f="AREA">[delivery area]</span></p>
   </div>
 </div>
@@ -682,7 +687,7 @@ button.chip{border:0;cursor:pointer;min-height:36px}
       </div>
     </div>
     <div class="hero-pills enter">
-      <a class="chip chip-glass" data-social="INSTAGRAM" href="#about"><span data-f="INSTAGRAM" data-pre="@">[instagram]</span>&nbsp;on Instagram</a>
+      <a class="chip chip-glass" href="#shop">Orders open 24/7</a>
       <span class="pgroup"><button class="chip chip-glass vidtoggle" id="heroVidBtn" type="button" aria-label="Pause the video" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg><span>Pause</span></button><span class="chip chip-glass scrollcue"><i></i>Scroll</span></span>
       <span class="chip chip-glass">Ships&nbsp;<span data-f="AREA">[delivery area]</span></span>
     </div>
@@ -717,15 +722,15 @@ button.chip{border:0;cursor:pointer;min-height:36px}
       <p class="eyebrow">Shop</p>
       <h2 class="display" id="shopTitle">Shop the <em class="it-late">ritual</em></h2>
       <span class="chip"><span class="dot"></span>Ships&nbsp;<span data-f="AREA">[delivery area]</span></span>
-      <p class="lead">Add your delivery details below, then pay securely online. Questions? WhatsApp or text the number below, or email <a data-f="EMAIL" data-href="mailto">[Owner to fill in: email]</a>.</p>
+      <p class="lead">Choose pickup or delivery, add your details and pay securely right here on the site. Questions? WhatsApp or text the number below, or email <a data-f="EMAIL" data-href="mailto">[Owner to fill in: email]</a>.</p>
       <a class="bignum" data-f="PHONE" data-href="tel" data-big>[Owner to fill in: phone]</a>
       <div class="copyrow"><button class="btn btn-glass btn-sm" type="button" id="copyNum"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy number</button>
         <a class="btn btn-glass btn-sm" data-wa href="#shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.8A8 8 0 1 1 8 19z"/></svg>WhatsApp</a></div>
       <div class="rows">
         <div class="row"><span class="caps">Delivery</span><span data-f="DELIVERY_SUMMARY">[Owner to fill in: delivery areas, fees and times]</span></div>
         <div class="row"><span class="caps">Pickup</span><span data-f="PICKUP">[Owner to fill in: pickup address and times, or “none”]</span></div>
-        <div class="row"><span class="caps">Payment</span><span id="payRow">Secure checkout</span></div>
-        <div class="row"><span class="caps">Replies</span><span data-f="REPLY_HOURS">[Owner to fill in: reply hours]</span></div>
+        <div class="row"><span class="caps">Payment</span><span>Secure checkout by Whop, right on this page</span></div>
+        <div class="row"><span class="caps">Open</span><span data-f="REPLY_HOURS">[Owner to fill in: reply hours]</span></div>
       </div>
     </div>
     <div class="order rv" id="order" aria-label="Order form">
@@ -834,10 +839,6 @@ button.chip{border:0;cursor:pointer;min-height:36px}
       <h2 class="display" id="aboutTitle">Meet <em class="it-late" data-f="FIRST">Alisaundra</em></h2>
       <p class="lead" data-f="ABOUT_LEAD">Alisaundra Lewis has used Aurévia consistently to keep her hair natural and beautiful.</p>
       <div class="story"><p data-f="ABOUT_STORY">It’s the oil in her own routine, and the same bottle she now shares with you: for a scalp that feels nourished and natural hair that looks healthy and full.</p></div>
-      <div class="linkrow">
-        <div><span class="caps">Instagram</span><a data-social="INSTAGRAM" href="#about"><span data-f="INSTAGRAM" data-pre="@">[handle]</span></a></div>
-        <div><span class="caps" data-f="SOCIAL2_LABEL">TikTok / YouTube</span><a data-social="SOCIAL2" href="#about"><span data-f="SOCIAL2" data-pre="@">[handle]</span></a></div>
-      </div>
       <div class="inforow" style="grid-template-columns:repeat(2,minmax(0,1fr))">
         <div><span class="caps">Orders</span>Online, here on the site</div>
         <div><span class="caps">Questions</span><span data-f="PHONE">[phone]</span></div>
@@ -868,9 +869,8 @@ button.chip{border:0;cursor:pointer;min-height:36px}
     </div>
     <div class="chrome" id="chrome"><span class="fallback-word" aria-hidden="true">Aurévia</span><canvas id="chromeCanvas" aria-hidden="true"></canvas><span class="tail" aria-hidden="true">by Alisaundra</span></div>
     <div class="fcols">
-      <div><h3>Follow</h3><ul><li><a data-social="INSTAGRAM" href="#about">Instagram</a></li><li><a data-social="SOCIAL2" href="#about"><span data-f="SOCIAL2_LABEL">TikTok / YouTube</span></a></li></ul></div>
       <div><h3>Shop</h3><ul><li><a href="#shop">Shop now</a></li><li><a href="#collection">The collection</a></li><li id="fWholesale" hidden><a href="#collection">Wholesale</a></li></ul></div>
-      <div><h3>Help</h3><ul><li><a href="#shipping">Shipping &amp; Returns</a></li><li><a href="#faq">Questions</a></li><li><a data-wa data-msg="Hi, where's my order? My order reference is: " href="#shop">Where’s my order?</a></li></ul></div>
+      <div><h3>Help</h3><ul><li><a href="#shipping">Shipping &amp; Returns</a></li><li><a href="#faq">Questions</a></li><li><a data-mail data-subject="Where’s my order?" data-body="Hi, my order reference is: AUR-" href="#shop">Where’s my order?</a></li></ul></div>
       <div><h3>Contact</h3><ul><li><a data-f="PHONE" data-href="tel">[phone]</a></li><li><a data-f="EMAIL" data-href="mailto">[email]</a></li><li><span data-f="PICKUP">[pickup address]</span></li><li id="fMaps" hidden><a id="fApple" href="#" target="_blank" rel="noopener">Apple Maps</a> · <a id="fGoogle" href="#" target="_blank" rel="noopener">Google Maps</a></li></ul></div>
       <div><h3>The model</h3><ul><li><span data-f="MODEL">Alisaundra Lewis</span></li><li><span data-f="MODEL_TITLE">[one-line title]</span></li></ul></div>
     </div>
@@ -906,14 +906,14 @@ button.chip{border:0;cursor:pointer;min-height:36px}
     <p>Aurévia Hair Growth, <span data-f="CITY">[city]</span>, <span data-f="COUNTRY">[country]</span>. Email <span data-f="EMAIL">[email]</span> or call / WhatsApp <span data-f="PHONE">[phone]</span>.</p>
     <h3>What we collect and why</h3>
     <ul>
-      <li><b>Orders:</b> your name, phone number, email, delivery address and notes, how you’d like your confirmation, the products you chose, the order total and, if you upload one, your payment receipt. We use these to process, deliver and support your order and to keep the records the law requires.</li>
+      <li><b>Orders:</b> your name, phone number, email, your pickup or delivery choice and address, any notes, and what you bought. We use these to process, deliver and support your order and to keep the records the law requires.</li>
       <li><b>The Aurévia Club (optional):</b> your name, the email or phone number you chose, your birthday (day and month, optional), restock-reminder choice and whether you agreed to receive messages. We use these only to send the reminders and offers you asked for.</li>
       <li>We don’t collect card numbers, banking passwords, PINs or one-time codes. Payments are handled by Whop, our checkout provider.</li>
     </ul>
     <h3>Who else may see it</h3>
-    <p>Only the services we need to run the shop: Whop, our checkout and payment provider; FormSubmit, which emails your order details to us; WhatsApp/Meta when you send us your order or message us there; our database provider (Supabase) if we use it; and our website host. Some of these providers store data outside <span data-f="COUNTRY">[country]</span>; we use them because they protect data with safeguards appropriate to the law.</p>
+    <p>Only the services we need to run the shop: Whop, which runs the checkout on this page and processes your payment; FormSubmit, which emails your order details to us and a confirmation to you; the courier you choose (Knutsford Express or 876 On The Go), who receives your name, phone number and delivery details; WhatsApp/Meta if you message us there; and our website host. Some of these providers store data outside <span data-f="COUNTRY">[country]</span>; we use them because they protect data with safeguards appropriate to the law.</p>
     <h3>Cookies and storage on your device</h3>
-    <p>We don’t use tracking or analytics cookies. Your browser keeps only your bag (the products and quantities, for up to 7 days) so it isn’t lost if you leave the page. Your personal details aren’t stored on your device.</p>
+    <p>We don’t use tracking or analytics cookies, and we don’t store your details on your device. The Whop checkout runs Whop’s own secure-payment and fraud-prevention tools, under Whop’s privacy policy.</p>
     <h3>How long we keep it</h3>
     <p>Order records: <span class="ph">[Owner to confirm: e.g. 7 years for tax records]</span>. Club details: until you leave the club.</p>
     <h3>Your rights</h3>
@@ -925,7 +925,7 @@ button.chip{border:0;cursor:pointer;min-height:36px}
     <h3>Photos</h3>
     <p>Photos on this site are of <span data-f="MODEL">Alisaundra Lewis</span>, used with her permission. We only show a customer’s photo or review with their written permission.</p>
     <h3>Security</h3>
-    <p>Our database only lets the shop owner see orders and Club details, and payment receipts are kept in private storage. No system is perfect; if something goes wrong that affects your information, we’ll tell you and the regulator as the law requires.</p>
+    <p>Order and Club details are emailed only to the shop owner’s private inbox. Card and bank details go to Whop and never reach us. No system is perfect; if something goes wrong that affects your information, we’ll tell you and the regulator as the law requires.</p>
     <h3>Changes</h3>
     <p>If we change this policy we’ll update the date at the top of this page.</p>
     <p class="note">[Owner to confirm: have a local lawyer check these pages]</p>
@@ -939,11 +939,11 @@ button.chip{border:0;cursor:pointer;min-height:36px}
     <h3>Who we are</h3>
     <p>Aurévia Hair Growth, the hair-care brand of <span data-f="MODEL">Alisaundra Lewis</span>, <span data-f="CITY">[city]</span>, <span data-f="COUNTRY">[country]</span>. Contact: <span data-f="EMAIL">[email]</span> · <span data-f="PHONE">[phone]</span>.</p>
     <h3>Prices</h3>
-    <p>Prices are shown on the checkout page before you pay, and include <span class="ph">[Owner to confirm: taxes and delivery, if any]</span>.</p>
+    <p>The product price is shown in US dollars and charged by Whop; the checkout shows the total before you pay <span class="ph">[Owner to confirm: taxes, if any]</span>. Delivery is an extra charge in Jamaican dollars, shown when you choose delivery.</p>
     <h3>When your order is confirmed</h3>
-    <p>Your order is confirmed once your payment has gone through (on the Whop checkout page, or, if you paid by bank transfer, once we’ve checked it has arrived). We’ll then contact you by WhatsApp or email to arrange delivery. If a payment doesn’t go through, the order isn’t placed.</p>
+    <p>Your order is confirmed once your payment goes through in the checkout. Whop emails your receipt and we email you a confirmation. Please allow <span data-f="PREP_TIME">1–3 days</span> for us to prepare your order; we don’t offer same-day delivery. We’ll email you when it ships or is ready to collect. If a payment doesn’t go through, the order isn’t placed.</p>
     <h3>Payment</h3>
-    <p>You pay securely on the Whop checkout page using the payment options it offers. Whop processes the payment; we never see or store your card details, and we’ll never ask for your banking password or one-time codes.</p>
+    <p>You pay securely in the checkout on this site, provided by Whop, using the payment methods it offers. Whop processes the payment; we never see or store your card details, and we’ll never ask for your banking password or one-time codes. Unless a delivery fee is added in the checkout, we email you a secure link to pay it before your order ships.</p>
     <h3>Delivery</h3>
     <p>See <a href="#shipping">Shipping &amp; Returns</a> for areas, times and fees.</p>
     <h3>Using the products</h3>
@@ -967,6 +967,7 @@ button.chip{border:0;cursor:pointer;min-height:36px}
     <h3>Delivery</h3>
     <p><span data-f="DELIVERY_SUMMARY">[Owner to fill in: delivery areas, courier, fee for each area and how long it takes]</span></p>
     <p>Overseas: <span data-f="OVERSEAS">[Owner to fill in: yes or no, and how]</span></p>
+    <p>Courier fees are taken from each courier’s published starting rates for a small parcel. If a courier charges more for your area, we’ll tell you before your order ships.</p>
     <h3>Pickup</h3>
     <p><span data-f="PICKUP">[Owner to fill in: pickup address and times, or “none”]</span></p>
     <h3>Damaged or wrong items</h3>
@@ -986,31 +987,45 @@ document.addEventListener('DOMContentLoaded',function(){
    AURÉVIA HAIR GROWTH — site script
    ▸ Fill in SITE below (anything left as null shows as a labelled placeholder on the page).
    ▸ Add real, permission-given reviews to REVIEWS. The Kind Words section stays hidden while it is empty.
-   ▸ Products, prices, stock, delivery options and payment details are managed in the owner dashboard (/owner/).
+   ▸ Payment runs through Whop (see WHOP_… below). Order and Club details are emailed to EMAIL.
    ===================================================================================== */
 const SITE = {
   BRAND: 'Aurévia Hair Growth',
   MODEL: 'Alisaundra Lewis',  // her full name
   FIRST: 'Alisaundra',        // her first name
   TAGLINE: 'Nourish · Strengthen · *Grow*', // from the label; wrap one word in *stars* to set it in italic serif
-  CITY: null, COUNTRY: null,
-  AREA: null,             // e.g. 'island-wide'
-  PHONE: '+1 (876) 883-9057', // shown and used for calls, texts and WhatsApp
-  WHATSAPP: '18768839057',     // digits with country code (orders are sent here on WhatsApp)
-  EMAIL: 'lewisalisaundra@gmail.com',
-  // Checkout: "Purchase now" sends the order to EMAIL (automatically) and WhatsApp (customer taps Send), then opens this Whop link.
-  // Set to null to use the built-in bank transfer / PayPal checkout with the owner dashboard instead.
-  WHOP_CHECKOUT: 'https://whop.com/checkout/ch_533TVX1FAU0NyCK/',
-  PRICE: null,            // optional price text to show on the site, e.g. 'JMD 3,500' (Whop shows the real price at checkout)
+  CITY: 'Kingston', COUNTRY: 'Jamaica',
+  AREA: 'island-wide & overseas',
+  PHONE: '+1 (876) 883-9057', // shown and used for calls, texts and WhatsApp questions
+  WHATSAPP: '18768839057',     // digits with country code
+  EMAIL: 'lewisalisaundra@gmail.com', // order and Club emails go here (FormSubmit: activate once, see README)
   ORDER_EMAIL: null,      // inbox for order emails, if different from EMAIL
-  INSTAGRAM: null,        // handle without @
-  TIKTOK: null, YOUTUBE: null,
+
+  // ---- Payment: the Whop checkout appears right on the page (Whop Elements). Prices are set in Whop, not here.
+  WHOP_CHECKOUT: 'https://whop.com/checkout/ch_533TVX1FAU0NyCK/', // the checkout link (used if the on-page checkout can't load)
+  WHOP_CONFIG: 'ch_533TVX1FAU0NyCK', // the id at the end of that link
+  WHOP_PLAN: 'plan_aduAdmQyupmrQ',   // the oil's pricing option on Whop (Aurévia Hair care · Hair Growth Oil)
+  PRICE: 15, CURRENCY: 'USD',        // shown on the site; keep it the same as the price in Whop
+  MAX_QTY: 1,                        // Whop currently allows one per order. Raise it after allowing more in Whop.
+
+  // ---- Delivery. Fees are an extra charge on top of the product price (in JMD).
+  // To have a fee charged in the same Whop payment, create a pricing option for it in Whop and put its plan_… id in `plan`.
+  PREP_TIME: '1–3 days',
+  PICKUP_PLACE: 'August Town, Kingston',
+  DELIVERY_CURRENCY: 'JMD',
+  DELIVERY: [
+    { id: 'pickup', kind: 'pickup', label: 'Pickup', note: 'August Town, Kingston', fee: 0 },
+    { id: 'knutsford', kind: 'branch', courier: 'Knutsford Express', label: 'Knutsford Express', note: 'Collect at your nearest Knutsford Express office', fee: 700, plan: null },
+    { id: 'otg-branch', kind: 'branch', courier: '876 On The Go', label: '876 On The Go', note: 'Collect at a branch', fee: 500, plan: null },
+    { id: 'otg-door', kind: 'door', courier: '876 On The Go', label: '876 On The Go to your door', note: 'Door-to-door delivery in Jamaica', fee: 1500, from: true, plan: null },
+    { id: 'overseas', kind: 'overseas', label: 'Overseas', note: 'Shipping quoted for your country', fee: null }
+  ],
   RANGE_INTRO: 'One blend of oils and herbs, with castor oil, rosemary oil and amla, to nourish the scalp and add shine and strength.',
-  DELIVERY_SUMMARY: null, // e.g. 'Courier island-wide, JMD 800, 1–3 working days'
-  PICKUP: null,           // address and times, or 'None'
-  PICKUP_MAPS_QUERY: null,// address text for the Apple / Google Maps links
-  REPLY_HOURS: null,      // e.g. 'Mon–Sat, 9am–6pm'
-  OVERSEAS: null,         // e.g. 'Yes, quoted on WhatsApp' or 'No'
+  DELIVERY_SUMMARY: 'No same-day delivery: please allow 1–3 days for us to prepare your order. Knutsford Express (collect at your nearest office) JMD 700 · 876 On The Go JMD 500 to a branch, or from JMD 1,500 to your door · Overseas quoted by email. Delivery is an extra charge on top of the product price.',
+  PICKUP: 'August Town, Kingston. Free. We’ll email you when your order is ready to collect, with the exact spot.',
+  PICKUP_MAPS_QUERY: 'August Town, Kingston, Jamaica',
+  REPLY_HOURS: '24/7',
+  OVERSEAS: 'Yes. Choose Overseas when you order and we’ll email you a shipping quote and a secure link to pay it before your order ships.',
   ABOUT_LEAD: 'Alisaundra Lewis has used Aurévia consistently to keep her hair natural and beautiful.',
   ABOUT_STORY: 'It’s the oil in her own routine, and the same bottle she now shares with you: for a scalp that feels nourished and natural hair that looks healthy and full.',
   MODEL_TITLE: null,
@@ -1029,7 +1044,7 @@ const REVIEWS = [
 ];
 const REGIONS = { Jamaica: ['Kingston', 'St. Andrew', 'St. Thomas', 'Portland', 'St. Mary', 'St. Ann', 'Trelawny', 'St. James', 'Hanover', 'Westmoreland', 'St. Elizabeth', 'Manchester', 'Clarendon', 'St. Catherine'] };
 const SAFETY = 'Patch test 24 hours before first use. Do not use on broken or irritated skin. If you are pregnant, breastfeeding, have a scalp condition or take medication, ask your doctor first.';
-/* Product text shown before the database answers (and if it can't be reached). Prices are never kept here. */
+/* Product text (from the label). The price is PRICE above, set in Whop. */
 const SEED_PRODUCTS = [
   { id: 'growth-oil', name: 'Aurévia Hair Growth Oil', italic_word: 'Oil', product_type: 'Hair growth oil', size: '2 fl oz (60 ml)', price: null,
     short_desc: 'With castor oil, rosemary oil & amla.', who_for: 'Nourishes the scalp, helps reduce breakage and adds shine and strength, for longer, stronger, healthier-looking hair.',
@@ -1054,13 +1069,11 @@ const IMG = { /* responsive widths generated for each image */
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   root.classList.remove('no-js'); root.classList.add('js');
   if (reduced) root.classList.add('reduced');
-  if (PREVIEW) $('#pv').hidden = false;
 
   /* ------------------------------------------------------------------ facts → page */
   const digits = s => String(s || '').replace(/\D/g, '');
   const waNumber = () => digits(SITE.WHATSAPP || SITE.PHONE);
-  const social2 = SITE.TIKTOK ? ['TikTok', SITE.TIKTOK, h => `https://www.tiktok.com/@${h}`] : SITE.YOUTUBE ? ['YouTube', SITE.YOUTUBE, h => `https://www.youtube.com/@${h}`] : null;
-  const FACT = Object.assign({}, SITE, { SOCIAL2: social2 && social2[1], SOCIAL2_LABEL: social2 ? social2[0] : null });
+  const FACT = Object.assign({}, SITE);
   function bigPhone(p) { const d = digits(p); if (!d) return p; const g = []; let rest = d;
     if (rest.length > 10) { g.push(rest.slice(0, rest.length - 10)); rest = rest.slice(-10); }
     if (rest.length === 10) g.push(rest.slice(0, 3), rest.slice(3, 6), rest.slice(6)); else if (rest.length === 7) g.push(rest.slice(0, 3), rest.slice(3)); else g.push(rest);
@@ -1088,9 +1101,6 @@ const IMG = { /* responsive widths generated for each image */
   // mark untouched placeholders
   $$('[data-f]').forEach(el => { if (/^\[.*\]$/.test(el.textContent.trim())) el.classList.add('ph'); });
   fillFacts(doc); fitBig();
-  const socialUrl = { INSTAGRAM: SITE.INSTAGRAM && `https://www.instagram.com/${SITE.INSTAGRAM}/`, TIKTOK: SITE.TIKTOK && `https://www.tiktok.com/@${SITE.TIKTOK}`,
-    YOUTUBE: SITE.YOUTUBE && `https://www.youtube.com/@${SITE.YOUTUBE}`, SOCIAL2: social2 && social2[2](social2[1]) };
-  $$('[data-social]').forEach(a => { const u = socialUrl[a.dataset.social]; if (u) { a.href = u; a.target = '_blank'; a.rel = 'noopener'; } else if (a.classList.contains('ibtn')) a.hidden = true; });
   const waLink = msg => waNumber() ? `https://wa.me/${waNumber()}${msg ? '?text=' + encodeURIComponent(msg) : ''}` : null;
   const smsLink = msg => SITE.PHONE ? `sms:+${digits(SITE.PHONE)}${msg ? '?&body=' + encodeURIComponent(msg) : ''}` : null;
   const mailLink = (subj, body) => SITE.EMAIL ? `mailto:${SITE.EMAIL}?subject=${encodeURIComponent(subj || '')}${body ? '&body=' + encodeURIComponent(body) : ''}` : null;
@@ -1181,7 +1191,7 @@ const IMG = { /* responsive widths generated for each image */
   });
   const SECS = ['hero', 'shop', 'results', 'club', 'about'];
   function currentSection() { let cur = 'hero', best = Infinity; SECS.forEach(id => { const r = doc.getElementById(id).getBoundingClientRect(); const d = Math.abs(r.top); if (r.top < innerHeight * .5 && r.bottom > innerHeight * .3 && d < best) { best = d; cur = id; } }); return cur; }
-  fab.addEventListener('click', () => { const bag = $('#bagStep'); scrollToEl(bag && bagCount() ? bag : $('#order'), 90); });
+  fab.addEventListener('click', () => scrollToEl($('#order'), 90));
 
   /* ------------------------------------------------------------------ legal pages (#privacy #terms #shipping) */
   let legalReturnY = 0, legalFrom = null;
@@ -1291,303 +1301,236 @@ const IMG = { /* responsive widths generated for each image */
   const offl = () => { $('#offline').hidden = navigator.onLine !== false; };
   window.addEventListener('online', offl); window.addEventListener('offline', offl); offl();
 
-  /* ================================================================== DATA LAYER */
-  const PREVIEW_PRICE = 3500;
-  const previewDB = {
-    config: { shop_open: true, paused_message: null, currency: 'JMD', max_qty: 10, pay: { bank: true, paypal: true },
-      delivery: [{ id: 'courier', label: 'Courier delivery', kind: 'delivery', fee: 800, area: 'Sample area', eta: 'Sample: 1–3 working days' },
-                 { id: 'pickup', label: 'Pickup', kind: 'pickup', fee: 0, area: 'Owner adds the pickup place', eta: '' }] },
-    orders: []
-  };
-  const sb = (!PREVIEW && CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase) ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: false } }) : null;
-  const api = {
-    online: PREVIEW || !!sb,
-    async config() {
-      if (PREVIEW) return previewDB.config;
-      const { data, error } = await sb.rpc('get_shop_config'); if (error) throw error; return data;
-    },
-    async products() {
-      if (PREVIEW) return SEED_PRODUCTS.map(p => Object.assign({}, p, { price: PREVIEW_PRICE, sample: true }));
-      const { data, error } = await sb.from('products').select('id,name,italic_word,product_type,size,price,short_desc,who_for,key_ingredients,inci,how_to_use,warnings,image,in_stock,is_kit,kit_items,sort').eq('active', true).order('sort');
-      if (error) throw error; return data;
-    },
-    async submitOrder(p) {
-      if (PREVIEW) {
-        await wait(700);
-        const lines = p.items.map(i => { const pr = state.products.find(x => x.id === i.product_id); return { product_id: pr.id, name: pr.name, size: pr.size, unit_price: pr.price, qty: i.qty, line_total: pr.price * i.qty }; });
-        const del = previewDB.config.delivery.find(d => d.id === p.delivery_id); const sub = lines.reduce((s, l) => s + l.line_total, 0);
-        const ref = 'AUR-' + Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
-        return { ok: true, reference: ref, subtotal: sub, delivery_fee: del.fee, total: sub + del.fee, currency: 'JMD', lines, delivery_kind: del.kind,
-          pay: { bank_accounts: [{ bank: 'Sample Bank', account_name: '[Owner adds in the dashboard]', account_number: '[Owner adds in the dashboard]', branch: '[Owner adds]', account_type: '[Owner adds]', online_url: '' }],
-                 paypal_me: 'sample', usd_amount: Math.round((sub + del.fee) / 155 * 100) / 100 } };
-      }
-      const { data, error } = await sb.rpc('submit_order', { p }); if (error) throw error; return data;
-    },
-    async uploadReceipt(ref, file) {
-      if (PREVIEW) { await wait(500); return ref + '/receipt.' + extOf(file); }
-      const path = `${ref}/receipt-${Date.now()}.${extOf(file)}`;
-      const { error } = await sb.storage.from('receipts').upload(path, file, { contentType: file.type, upsert: false }); if (error) throw error; return path;
-    },
-    async paymentSent(ref, method, bank, path) {
-      if (PREVIEW) { await wait(500); return { ok: true }; }
-      const { data, error } = await sb.rpc('payment_sent', { p_reference: ref, p_method: method, p_bank: bank || null, p_receipt_path: path || null }); if (error) throw error; return data;
-    },
-    async joinClub(p) {
-      if (PREVIEW) { await wait(600); return { ok: true }; }
-      if (!sb) { // no database yet: email the new member to the owner instead
-        if (p.website) return { ok: true };
-        const ok = await emailOwner('New Aurévia Club member', { Name: p.name, 'Contact by': p.contact_method, Email: p.email || '—', Phone: p.phone || '—',
-          Birthday: p.birthday_day && p.birthday_month ? `${p.birthday_day}/${p.birthday_month}` : '—', 'Restock reminder': p.restock_reminder ? 'Yes' : 'No',
-          'Agreed to messages': p.consent ? 'Yes, ' + new Date().toISOString().slice(0, 10) : 'No', 'Interested in': p.interest || '—' });
-        if (ok) return { ok: true }; throw new Error('offline');
-      }
-      const { data, error } = await sb.rpc('join_club', { p }); if (error) throw error; return data;
-    }
-  };
+  /* ================================================================== NOTIFICATIONS
+     Order and Club emails go to SITE.EMAIL through FormSubmit (formsubmit.co: free, no account). The very first
+     submission sends a one-time "Activate" email to that inbox. Nothing is sent from the Claude preview. */
+  const ownerInbox = () => SITE.ORDER_EMAIL || SITE.EMAIL;
+  async function emailOwner(subject, fields) {
+    if (PREVIEW || !ownerInbox()) return false;
+    try {
+      const r = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(ownerInbox()), {
+        method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(Object.assign({ _subject: subject, _template: 'table' }, fields)) });
+      const j = await r.json().catch(() => ({}));
+      return String(j.success) === 'true';
+    } catch (e) { return false; }
+  }
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const extOf = f => ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' }[f.type] || 'bin');
+  async function joinClub(p) {
+    if (PREVIEW) { await wait(600); return { ok: true }; }
+    if (p.website) return { ok: true }; // honeypot: a bot filled the hidden field
+    const ok = await emailOwner('New Aurévia Club member', { Name: p.name, 'Contact by': p.contact_method, email: p.email || '—', Phone: p.phone || '—',
+      Birthday: p.birthday_day && p.birthday_month ? `${p.birthday_day}/${p.birthday_month}` : '—', 'Restock reminder': p.restock_reminder ? 'Yes' : 'No',
+      'Agreed to messages': p.consent ? 'Yes, ' + new Date().toISOString().slice(0, 10) : 'No', 'Interested in': p.interest || '—' });
+    if (ok) return { ok: true }; throw new Error('offline');
+  }
 
   /* ================================================================== STATE */
-  const state = { products: SEED_PRODUCTS.slice(), config: null, currency: null, ordering: false, bag: {}, stage: 1,
-    delivery: null, form: { name: '', phone: '', email: '', via: 'email', street: '', town: '', region: '', notes: '', terms: false }, order: null, payMethod: null, payBank: null, sending: false };
-  // bag kept on this device for 7 days (product ids and quantities only)
-  try { const b = JSON.parse(localStorage.getItem('ag_bag') || 'null'); if (b && Date.now() - b.t < 7 * 864e5 && b.items) state.bag = b.items; } catch (e) {}
-  function saveBag() { try { localStorage.setItem('ag_bag', JSON.stringify({ t: Date.now(), items: state.bag })); } catch (e) {} }
+  const state = { products: SEED_PRODUCTS.slice(), stage: 'form', qty: 1, delivery: null, ref: null, paymentId: null, returnStatus: null,
+    form: { name: '', phone: '', email: '', street: '', town: '', region: '', branch: '', city: '', country: '', postcode: '', notes: '', terms: false } };
   const prod = id => state.products.find(p => p.id === id);
-  const bagCount = () => Object.values(state.bag).reduce((a, b) => a + b, 0);
-  const money = n => (state.currency || '') + ' ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const priceHTML = p => p.price == null ? (state.whop ? (SITE.PRICE ? `<span class="num">${esc(SITE.PRICE)}</span>` : '<span class="small">Price shown at checkout</span>') : ph('price')) : `<span class="num">${esc(money(p.price))}</span>${p.sample ? ' <span class="chip chip-sample">Sample price</span>' : ''}`;
+  const MAXQ = Math.max(1, Math.floor(+SITE.MAX_QTY || 1));
+  const DELIV = SITE.DELIVERY || [];
+  const delOpt = () => DELIV.find(d => d.id === state.delivery) || null;
+  const fmtMoney = (cur, n, dec) => `${cur} ${Number(n).toLocaleString('en-US', { minimumFractionDigits: dec || 0, maximumFractionDigits: 2 })}`;
+  const priceText = q => SITE.PRICE != null ? fmtMoney(SITE.CURRENCY || 'USD', SITE.PRICE * (q || 1), 2) : null;
+  const priceHTML = () => priceText() ? `<span class="num">${esc(priceText())}</span>` : '<span class="small">Price shown at checkout</span>';
+  const feeText = d => d.fee == null ? 'Quoted' : +d.fee === 0 ? 'Free' : (d.from ? 'from ' : '') + fmtMoney(SITE.DELIVERY_CURRENCY || 'JMD', d.fee);
+  const feePaidInCheckout = d => !!(d && d.plan && SITE.WHOP_PLAN);
   const nameHTML = p => { const n = esc(p.name), w = p.italic_word && esc(p.italic_word); if (!w) return n; const i = n.lastIndexOf(w); return i < 0 ? n : n.slice(0, i) + '<em>' + w + '</em>' + n.slice(i + w.length); };
-  const subtotal = () => Object.entries(state.bag).reduce((s, [id, q]) => { const p = prod(id); return s + (p && p.price != null ? p.price * q : 0); }, 0);
   function picture(key, sizes, alt, cls) {
     if (!key) return `<div class="ph-box" role="img" aria-label="Photo to come">${ph('photo')}</div>`;
     if (/^(https?:)?\/\//.test(key) || key.indexOf('/') > -1) return `<img src="${esc(key)}" alt="${esc(alt)}" loading="lazy"${cls ? ` class="${cls}"` : ''}>`;
     const ws = IMG[key] || [800]; const set = ext => ws.map(w => `assets/img/${key}-${w}.${ext} ${w}w`).join(', ');
-    return `<picture><source type="image/avif" srcset="${set('avif')}" sizes="${sizes}"><source type="image/webp" srcset="${set('webp')}" sizes="${sizes}"><img src="assets/img/${key}-${ws[Math.min(1, ws.length - 1)]}.jpg" srcset="${set('jpg')}" sizes="${sizes}" alt="${esc(alt)}" loading="lazy" decoding="async"${cls ? ` class="${cls}"` : ''} width="${ws[0]}" height="${key === 'product-close' || key === 'product-thumb' ? ws[0] : Math.round(ws[0] * 4 / 3)}"></picture>`;
-  }
-
-  function setBag(id, q) {
-    const p = prod(id); if (!p) return;
-    const max = (state.config && state.config.max_qty) || 10;
-    q = Math.max(0, Math.min(max, q));
-    if (state.order && state.stage >= 5) return; // locked while paying; handled by caller
-    if (state.order) { state.order = null; state.payMethod = null; toast('Changing your products starts a new order'); }
-    if (q) state.bag[id] = q; else delete state.bag[id];
-    saveBag(); updateBagUI();
-  }
-  function addToBag(id, jump) {
-    const p = prod(id); if (!p) return;
-    if (!state.ordering) { toast('Online ordering isn’t available right now'); scrollToEl($('#order'), 90); return; }
-    if (p.price == null) { toast('This price hasn’t been added yet'); return; }
-    if (!p.in_stock) return;
-    if (state.stage >= 5) { state.order = null; state.payMethod = null; state.stage = 1; renderOrder(); toast('Starting a new order'); }
-    setBag(id, (state.bag[id] || 0) + 1); toast('Added to bag');
-    if (jump) setTimeout(() => scrollToEl($('#bagStep') || $('#order'), 90), 150);
+    return `<picture><source type="image/avif" srcset="${set('avif')}" sizes="${sizes}"><source type="image/webp" srcset="${set('webp')}" sizes="${sizes}"><img src="assets/img/${key}-${ws[Math.min(1, ws.length - 1)]}.jpg" srcset="${set('jpg')}" sizes="${sizes}" alt="${esc(alt)}" loading="lazy" decoding="async"${cls ? ` class="${cls}"` : ''}></picture>`;
   }
 
   /* ================================================================== COLLECTION */
+  const BAG_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>';
   function renderCollection() {
     const cards = $('#cards'); const html = [];
-    state.products.forEach((p, i) => {
+    state.products.forEach(p => {
       const steps = (p.how_to_use || []).filter(Boolean);
       html.push(`<article class="card lift pcard rv" data-cursor="SHOP" aria-labelledby="pn-${esc(p.id)}">
         <div class="ph-wrap settle">${picture(p.image || 'product-front', '(min-width:1000px) 30vw, (min-width:700px) 46vw, 92vw', `${p.name} bottle`)}<span class="chip chip-glass">${p.product_type ? esc(p.product_type) : ph('product type')}</span></div>
         <div class="pc-body">
           <h3 class="h3" id="pn-${esc(p.id)}">${nameHTML(p)}</h3>
-          <p class="pc-sub">${p.short_desc ? esc(p.short_desc) : ph('one-line description')} · ${p.size && p.size !== '[size]' ? esc(p.size) : ph('size')}</p>
+          <p class="pc-sub">${p.short_desc ? esc(p.short_desc) : ph('one-line description')} · ${p.size ? esc(p.size) : ph('size')}</p>
           <button class="toggle" type="button" aria-expanded="false" aria-controls="det-${esc(p.id)}">Details &amp; price <span class="pm-icon" aria-hidden="true"></span></button>
           <div class="collapse" id="det-${esc(p.id)}"><div><div class="details">
-            <div class="price">${priceHTML(p)}</div>
+            <div class="price">${priceHTML()}</div>
             <dl>
               <div><dt>What it’s for</dt><dd>${p.who_for ? esc(p.who_for) : ph('what it is for and who it is for')}</dd></div>
               <div><dt>Key ingredients</dt><dd>${p.key_ingredients ? esc(p.key_ingredients) : ph('key ingredients')}</dd></div>
               <div><dt>How to use</dt><dd>${steps.length ? `<ol>${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ph('how to use, 3 short steps')}</dd></div>
-              <div><dt>Size</dt><dd>${p.size && p.size !== '[size]' ? esc(p.size) : ph('size')}</dd></div>
+              <div><dt>Size</dt><dd>${p.size ? esc(p.size) : ph('size')}</dd></div>
             </dl>
             <button class="link" type="button" data-inci="${esc(p.id)}">Full ingredients</button>
             <p class="safety">${esc(SAFETY)}${p.warnings ? '<br>' + esc(p.warnings) : ''}</p>
-            <div class="btns">${p.in_stock && state.whop
-              ? `<a class="btn btn-dark" href="#order" data-purchase><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Purchase now</a>`
-              : p.in_stock
-              ? `<button class="btn btn-dark" type="button" data-add="${esc(p.id)}"${p.price == null ? ' aria-disabled="true"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add to bag</button><button class="btn btn-glass" type="button" data-buy="${esc(p.id)}"${p.price == null ? ' aria-disabled="true"' : ''}>Buy now</button>`
+            <div class="btns">${p.in_stock
+              ? `<a class="btn btn-dark" href="#order" data-purchase>${BAG_SVG}Purchase now</a>`
               : `<button class="btn btn-glass btn-block" type="button" data-notify="${esc(p.id)}">Sold out · tell me when it’s back</button>`}</div>
           </div></div></div>
         </div></article>`);
     });
     // fewer than three products: complete the row with photos of the oil in her hands
-    const tiles = [['hand-chin', 'The oil, <em>in hand</em>', 'Hair Growth Oil, held up to the camera'], ['hand-present', 'Roots to <em>ends</em>', 'Hair Growth Oil, presented in her open hand'], ['hand-dryer', 'Part of the <em>routine</em>', 'Hair Growth Oil beside her hair dryer']];
+    const tiles = [['hand-chin', 'The oil, <em>in hand</em>', 'Hair Growth Oil, held up to the camera'], ['hand-present', 'Roots to <em>ends</em>', 'Hair Growth Oil, presented in her open hand'], ['hand-dryer', 'Part of the <em>routine</em>', 'Hair Growth Oil and her hair dryer']];
     for (let i = state.products.length; i < 3 && i - state.products.length < tiles.length; i++) {
       const t = tiles[i - state.products.length];
       html.push(`<figure class="card ptile rv" data-cursor="VIEW"><div class="ph-wrap settle">${picture(t[0], '(min-width:1000px) 30vw, (min-width:700px) 46vw, 92vw', 'Alisaundra holding the Hair Growth Oil bottle')}</div><figcaption><b>${t[1]}</b>${esc(t[2])}</figcaption></figure>`);
     }
     if (SITE.WHOLESALE) {
       const msg = `Hi ${SITE.FIRST || ''}, I'm interested in wholesale. Business name: ___. Location: ___. Products and quantities: ___.`.replace('Hi ,', 'Hi,');
-      html.push(`<article class="card lift pcard rv"><div class="ph-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;background:none">${picture('hand-dryer', '15vw', 'Alisaundra holding the Hair Growth Oil beside her hair dryer')}${picture('product-close', '15vw', 'Hair Growth Oil bottle')}</div>
+      html.push(`<article class="card lift pcard rv"><div class="ph-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;background:none">${picture('hand-dryer', '15vw', 'Alisaundra holding the Hair Growth Oil beside her hair dryer')}${picture('product-close', '15vw', 'Close-up of the Hair Growth Oil bottle')}</div>
         <div class="pc-body"><h3 class="h3">Salons &amp; <em>wholesale</em></h3><p class="pc-sub">Priced on request. Every salon is different.</p>
         <div class="details"><div class="btns"><a class="btn btn-dark" data-wa data-msg="${esc(msg)}" href="#shop">Get a quote on WhatsApp</a><a class="btn btn-glass" data-mail data-subject="Wholesale enquiry" data-body="${esc(msg)}" href="#shop">Get a quote by email</a></div></div></div></article>`);
     }
     cards.innerHTML = html.join('');
     wireContactLinks(cards); observe(cards);
-    if (state.whop) $('#curNote').textContent = SITE.PRICE ? 'Payment is processed securely by Whop.' : 'Price shown at checkout. Payment is processed securely by Whop.';
-    else if ($('#curName')) { $('#curName').textContent = state.currency || ''; if (!state.currency) $('#curName').innerHTML = ph('currency'); }
+    $('#curNote').textContent = (SITE.CURRENCY ? `Price in ${SITE.CURRENCY}, paid securely through Whop. ` : 'Paid securely through Whop. ') + 'Delivery is an extra charge.';
   }
   $('#cards').addEventListener('click', e => {
-    if (e.target.closest('[data-purchase]')) { e.preventDefault(); e.stopPropagation(); scrollToEl($('#order'), 90); setTimeout(() => { const n = $('#o-name'); n && n.focus({ preventScroll: true }); }, reduced ? 0 : 950); return; }
+    if (e.target.closest('[data-purchase]')) { e.preventDefault(); e.stopPropagation(); scrollToEl($('#order'), 90); setTimeout(() => { const c = $('#delChoices .choice', ob()); c && c.focus({ preventScroll: true }); }, reduced ? 0 : 950); return; }
     const t = e.target.closest('button'); if (!t) return;
     if (t.classList.contains('toggle')) {
       const open = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', String(open));
       doc.getElementById(t.getAttribute('aria-controls')).classList.toggle('open', open);
-    } else if (t.dataset.add) { if (t.getAttribute('aria-disabled') === 'true') toast('This price hasn’t been added yet'); else addToBag(t.dataset.add, false); }
-    else if (t.dataset.buy) { if (t.getAttribute('aria-disabled') === 'true') toast('This price hasn’t been added yet'); else addToBag(t.dataset.buy, true); }
-    else if (t.dataset.inci) { const p = prod(t.dataset.inci);
+    } else if (t.dataset.inci) { const p = prod(t.dataset.inci);
       openSheet(`<h3 class="h3" id="sheetTitle">Full <em>ingredients</em></h3><p class="caps">${esc(p.name)}</p><p class="inci">${p.inci ? esc(p.inci) : ph('full ingredient list (INCI), exactly as on the label')}</p><p class="safety">${esc(SAFETY)}</p><div class="btns"><button class="btn btn-dark" type="button" data-sheet-close>Close</button></div>`); }
-    else if (t.dataset.notify) { const p = prod(t.dataset.notify); clubInterest = p.name; const ci = $('#clubInterest'); ci.hidden = false; ci.textContent = 'About: ' + p.name + ' restock'; scrollToEl($('#club'), 0); setTimeout(() => $('#c-name').focus({ preventScroll: true }), 950); }
+    else if (t.dataset.notify) { const p = prod(t.dataset.notify); clubInterest = p.name; const ci = $('#clubInterest'); ci.hidden = false; ci.textContent = 'About: ' + p.name + ' restock'; scrollToEl($('#club'), 0); setTimeout(() => $('#c-name').focus({ preventScroll: true }), reduced ? 0 : 950); }
   });
 
-  /* ================================================================== ORDER CARD */
+  /* ================================================================== ORDER CARD
+     1 Your order · 2 Delivery · 3 Your details · 4 Summary → 5 Pay securely (Whop checkout, right on the page) → Thank you.
+     The order is emailed to the owner when the customer continues to payment, and again (with a confirmation to the
+     customer) once Whop reports the payment. Prices come from Whop; nothing about the amount is set in the browser. */
   const ICON = {
     bag: '<path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
-    bank: '<path d="M3 10l9-5 9 5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
-    paypal: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/>',
+    lock: '<rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/>',
     arrow: '<path d="M9 6l6 6-6 6"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     wa: '<path d="M4 20l1.3-3.8A8 8 0 1 1 8 19z"/>', sms: '<rect x="3" y="5" width="18" height="13" rx="3"/><path d="M8 21l3-3"/>'
   };
   const svg = (n, cls) => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${ICON[n]}</svg>`;
-  const head = (n, title, back) => `<div class="ohead"><span class="stepno">${n}</span><span class="caps">${title}</span>${back ? `<button class="link" type="button" data-back="${back}">Back</button>` : ''}</div>`;
+  const head = (n, title, extra) => `<div class="ohead"><span class="stepno">${n}</span><span class="caps">${title}</span>${extra || ''}</div>`;
   const ob = () => $('#orderBody');
+  const newRef = () => 'AUR-' + Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+  const prepLine = () => `We don’t offer same-day delivery. Please allow ${SITE.PREP_TIME || '1–3 days'} for us to prepare your order before it ships or is ready to collect.`;
 
   function renderFallback(msg) {
     const first = SITE.FIRST || 'us';
     ob().innerHTML = `<div class="fallback"><p class="eyebrow">Ordering</p><h3 class="h3">Online ordering is having a <em>moment</em></h3>
-      <p>${esc(msg || `Please message ${first} on WhatsApp or text ${SITE.PHONE || 'the number on this page'} and ${SITE.FIRST ? 'she' : 'we'}’ll take your order.`)}</p>
-      <div class="btns" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px"><a class="btn btn-dark" data-wa data-msg="Hi, I'd like to order the Aurévia Hair Growth Oil." href="#shop">${svg('wa')}WhatsApp ${esc(SITE.FIRST || '')}</a>
-      <a class="btn btn-glass" data-sms data-msg="Hi, I'd like to order the Aurévia Hair Growth Oil." href="#shop">${svg('sms')}Text ${SITE.PHONE ? esc(SITE.PHONE) : 'us'}</a></div></div>`;
+      <p>${esc(msg || `Please email or call ${first} on ${SITE.PHONE || 'the number on this page'} and ${SITE.FIRST ? 'she' : 'we'}’ll take your order.`)}</p>
+      <div class="btns" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px"><a class="btn btn-dark" data-mail data-subject="Aurévia order" href="#shop">Email ${esc(SITE.FIRST || 'us')}</a>
+      <a class="btn btn-glass" data-wa data-msg="Hi, I'd like to order the Aurévia Hair Growth Oil." href="#shop">${svg('wa')}WhatsApp</a></div></div>`;
     wireContactLinks(ob());
   }
 
-  function step1HTML() {
-    const max = (state.config && state.config.max_qty) || 10;
-    const rows = state.products.map(p => {
-      const q = state.bag[p.id] || 0, can = p.in_stock && p.price != null;
-      return `<div class="prow${q ? ' has' : ''}" data-id="${esc(p.id)}">${picture('product-thumb', '62px', '')}
-        <div style="min-width:0"><div class="pn">${nameHTML(p)}</div><div class="pm"><span>${p.size && p.size !== '[size]' ? esc(p.size) : ph('size')}</span>${priceHTML(p)}${!p.in_stock ? '<span class="chip chip-sample">Sold out</span>' : ''}</div></div>
-        <div class="qty" role="group" aria-label="Quantity of ${esc(p.name)}"><button type="button" data-q="-1" aria-label="One fewer"${q ? '' : ' disabled'}>−</button><output aria-live="polite">${q}</output><button type="button" data-q="1" aria-label="One more"${can && q < max ? '' : ' disabled'}>+</button></div></div>`;
-    }).join('');
-    const wholesale = SITE.WHOLESALE ? `<div class="prow" style="grid-template-columns:1fr"><div><div class="pn">Salons &amp; <em>wholesale</em></div><div class="pm">Quote by WhatsApp or email</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn btn-glass btn-sm" data-wa data-msg="Hi, I'm interested in wholesale. Business name: ___. Location: ___. Products and quantities: ___." href="#shop">WhatsApp</a><a class="btn btn-glass btn-sm" data-mail data-subject="Wholesale enquiry" href="#shop">Email</a></div></div></div>` : '';
-    return `<div class="ostep" id="step1">${head(1, 'Choose your products')}${rows}${wholesale}</div>`;
+  function field(id, label, opts) {
+    const o = opts || {}, v = state.form[id] || '';
+    const input = o.select
+      ? `<select id="o-${id}"><option value="">Choose…</option>${o.select.map(r => `<option${v === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`
+      : o.area ? `<textarea id="o-${id}" maxlength="400">${esc(v)}</textarea>`
+      : `<input id="o-${id}"${o.type ? ` type="${o.type}"` : ''}${o.mode ? ` inputmode="${o.mode}"` : ''} autocomplete="${o.ac || 'off'}" maxlength="${o.max || 120}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''} value="${esc(v)}">`;
+    return `<div class="field" id="f-${id}"><label for="o-${id}">${label}</label>${input}${o.hint ? `<span class="hint">${o.hint}</span>` : ''}<span class="err"></span></div>`;
   }
-  function bagListHTML() {
-    const ids = Object.keys(state.bag);
-    if (!ids.length) return `<p class="empty">Your bag is empty. Add a product above.</p>`;
-    const del = state.delivery && state.config.delivery.find(d => d.id === state.delivery);
-    const sub = subtotal(), fee = del ? (del.kind === 'overseas' ? 0 : +del.fee || 0) : null;
-    return ids.map(id => { const p = prod(id); const q = state.bag[id]; return p ? `<div class="bagline"><div class="l"><div>${q} × ${nameHTML(p)}</div><button class="link" type="button" data-remove="${esc(id)}" style="min-height:32px">Remove</button></div><span class="num">${p.price != null ? esc(money(p.price * q)) : ''}</span></div>` : ''; }).join('') +
-      `<div class="bagsum"><div><span>Subtotal</span><span class="num">${esc(money(sub))}</span></div>
-       <div><span>Delivery</span><span>${fee == null ? '<span class="small">Calculated next</span>' : `<span class="num">${esc(money(fee))}</span>`}</span></div>
-       <div class="tot"><span class="caps" style="color:var(--espresso)">Total</span><span class="num">${esc(money(sub + (fee || 0)))}</span></div></div>`;
+  function delFieldsHTML() {
+    const d = delOpt(); if (!d) return '';
+    if (d.kind === 'pickup') return `<p class="small delnote">Collect in ${esc(SITE.PICKUP_PLACE || 'August Town, Kingston')}. We’ll email you when your order is ready, with the exact spot.</p>`;
+    if (d.kind === 'branch') return `<div class="formgrid">${field('branch', `Which ${esc(d.courier || d.label)} office or town?`, { ac: 'address-level2', hint: 'We ship to the office you name. Bring ID when you collect.' })}</div>`;
+    if (d.kind === 'door') return `<div class="formgrid">${field('street', 'Street address', { ac: 'address-line1', max: 160 })}
+      <div class="grid2">${field('town', 'Town / district', { ac: 'address-level2' })}${field('region', 'Parish', { select: REGIONS.Jamaica })}</div></div>`;
+    if (d.kind === 'overseas') return `<div class="formgrid">${field('street', 'Street address', { ac: 'address-line1', max: 160 })}
+      <div class="grid2">${field('city', 'City', { ac: 'address-level2' })}${field('postcode', 'Postcode / ZIP (optional)', { ac: 'postal-code', max: 20 })}</div>
+      ${field('country', 'Country', { ac: 'country-name' })}</div>`;
+    return '';
   }
-  function step2HTML() {
-    return `<div class="ostep" id="bagStep">${head(2, 'Your bag')}<div id="bagList">${bagListHTML()}</div>
-      ${state.stage === 1 ? `<button class="btn btn-dark btn-block" type="button" id="toDelivery" style="margin-top:20px"${bagCount() ? '' : ' disabled'}>Continue to delivery</button>` : ''}</div>`;
+  function feeNote(d) {
+    if (!d) return '';
+    if (d.kind === 'pickup') return 'Pickup is free.';
+    if (d.kind === 'overseas') return 'Overseas shipping is quoted for your country. We’ll email you the cost and a secure link to pay it before your order ships.';
+    if (feePaidInCheckout(d)) return 'The delivery fee is added to your payment in the checkout.';
+    return `Delivery (${feeText(d)}) is paid separately from the product. We’ll email you a secure link to pay it before your order ships.`;
   }
-  function step3HTML() {
-    const opts = (state.config.delivery || []);
-    const choices = opts.map(d => d.kind === 'overseas'
-      ? `<a class="choice" data-wa data-msg="Hi, I'd like a delivery quote for an overseas order of the Aurévia oil." href="#shop"><span class="rad" aria-hidden="true"></span><span class="ct">${esc(d.label || 'Overseas')}<small>Quote on WhatsApp</small></span>${svg('arrow', 'arr')}</a>`
-      : `<button class="choice" type="button" role="radio" aria-checked="${state.delivery === d.id}" data-del="${esc(d.id)}"><span class="rad" aria-hidden="true"></span><span class="ct">${esc(d.label)}${d.area || d.eta ? `<small>${esc([d.area, d.eta].filter(Boolean).join(' · '))}</small>` : ''}</span><span class="num">${+d.fee ? esc(money(d.fee)) : 'Free'}</span></button>`).join('');
-    const del = state.delivery && opts.find(d => d.id === state.delivery);
-    const regions = REGIONS[SITE.COUNTRY];
-    const addr = del && del.kind === 'delivery' ? `<div class="formgrid">
-      <div class="field" id="f-street"><label for="o-street">Street address</label><input id="o-street" autocomplete="address-line1" maxlength="160" value="${esc(state.form.street)}"><span class="err"></span></div>
-      <div class="grid2"><div class="field" id="f-town"><label for="o-town">Town / district</label><input id="o-town" autocomplete="address-level2" maxlength="80" value="${esc(state.form.town)}"><span class="err"></span></div>
-      <div class="field"><label for="o-region">${SITE.COUNTRY === 'Jamaica' ? 'Parish' : 'Region / parish'}</label>${regions
-        ? `<select id="o-region"><option value="">Choose…</option>${regions.map(r => `<option${state.form.region === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`
-        : `<input id="o-region" autocomplete="address-level1" maxlength="80" value="${esc(state.form.region)}">`}</div></div>
-      <div class="field"><label for="o-notes">Delivery notes (optional)</label><textarea id="o-notes" maxlength="400">${esc(state.form.notes)}</textarea></div></div>` : '';
-    return `<div class="ostep rise" id="step3">${head(3, 'Delivery', 1)}
-      ${opts.length ? `<div class="choices" role="radiogroup" aria-label="Delivery method">${choices}</div>` : `<p class="small">${ph('delivery options (added in the dashboard)')}</p>`}
-      <p class="err small" id="delErr" role="alert" hidden></p>${addr}
-      ${state.stage === 3 ? `<button class="btn btn-dark btn-block" type="button" id="toDetails" style="margin-top:22px">Continue to your details</button>` : ''}</div>`;
+  function summaryHTML() {
+    const p = state.products[0], d = delOpt(), q = state.qty;
+    const inCheckout = feePaidInCheckout(d);
+    return `<div class="bagsum" style="padding-top:0">
+      <div><span>${esc(p.name)}${q > 1 ? ` × ${q}` : ''}</span>${priceText(q) ? `<span class="num">${esc(priceText(q))}</span>` : '<span class="small">At checkout</span>'}</div>
+      <div><span>Delivery${d ? ' · ' + esc(d.label) : ''}</span><span>${d ? esc(feeText(d)) : '<span class="small">Choose above</span>'}</span></div>
+      <div class="tot"><span class="caps" style="color:var(--espresso)">Pay now</span><span class="num">${inCheckout ? 'Shown in checkout' : esc(priceText(q) || 'Shown in checkout')}</span></div></div>
+      ${d ? `<p class="small" style="margin:12px 0 0">${esc(feeNote(d))}</p>` : ''}`;
   }
-  function step4HTML() {
-    const f = state.form; const total = subtotal() + deliveryFee();
-    const methods = [['email', 'Email'], ['whatsapp', 'WhatsApp'], ['sms', 'Text (SMS)']];
-    return `<div class="ostep rise" id="step4">${head(4, 'Your details', 3)}
-      <form id="detailsForm" novalidate><div class="formgrid" style="margin-top:0">
-        <div class="field" id="f-name"><label for="o-name">Your name</label><input id="o-name" autocomplete="name" maxlength="80" value="${esc(f.name)}"><span class="err"></span></div>
-        <div class="field" id="f-phone"><label for="o-phone">Phone number</label><input id="o-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="876-555-0101" value="${esc(f.phone)}"><span class="err"></span></div>
-        <div class="field" id="f-email"><label for="o-email">Email</label><input id="o-email" type="email" inputmode="email" autocomplete="email" maxlength="160" value="${esc(f.email)}"><span class="hint">We use this for your order and your confirmation.</span><span class="err"></span></div>
-        <div class="field"><span class="lbl" id="o-via-l">How would you like to get your confirmation?</span>
-          <div class="seg" role="group" aria-labelledby="o-via-l" id="viaSeg">${methods.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${f.via === v}">${l}</button>`).join('')}</div>
-          <span class="hint">After ${esc(SITE.FIRST || 'we')} confirm${SITE.FIRST ? 's' : ''} your payment, ${SITE.FIRST ? 'she' : 'we'}’ll send it this way from ${SITE.FIRST ? 'her' : 'our'} own email, WhatsApp or Messages app.</span></div>
-        <label class="check" id="f-terms"><input type="checkbox" id="o-terms"${f.terms ? ' checked' : ''}><span class="box"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span>I agree to the <a href="#terms">Terms of Sale</a> and <a href="#shipping">Shipping &amp; Returns</a>.</span></label>
-        <p class="small" style="margin:0">By continuing you agree to our <a href="#privacy">Privacy Policy</a> and Terms.</p>
+  function formHTML() {
+    const p = state.products[0];
+    const qty = MAXQ > 1
+      ? `<div class="qty" role="group" aria-label="Quantity"><button type="button" data-wq="-1" aria-label="One fewer"${state.qty > 1 ? '' : ' disabled'}>−</button><output aria-live="polite">${state.qty}</output><button type="button" data-wq="1" aria-label="One more"${state.qty < MAXQ ? '' : ' disabled'}>+</button></div>`
+      : '<span class="caps qty1">Qty 1</span>';
+    return `<form id="orderForm" novalidate>
+    <div class="ostep" id="step1">${head(1, 'Your order')}
+      <div class="prow has" data-id="${esc(p.id)}">${picture('product-thumb', '62px', '')}
+        <div style="min-width:0"><div class="pn">${nameHTML(p)}</div><div class="pm">${p.size ? `<span>${esc(p.size)}</span>` : ''}${priceHTML()}</div></div>${qty}</div>
+      ${MAXQ > 1 ? '' : '<p class="small" style="margin:0">One bottle per order.</p>'}</div>
+    <div class="ostep" id="step2">${head(2, 'Delivery')}
+      <div class="choices" role="radiogroup" aria-label="Delivery or pickup" id="delChoices">${DELIV.map(o => `<button class="choice" type="button" role="radio" aria-checked="${state.delivery === o.id}" data-del="${esc(o.id)}"><span class="rad" aria-hidden="true"></span><span class="ct">${esc(o.label)}${o.note ? `<small>${esc(o.note)}</small>` : ''}</span><span class="num">${esc(feeText(o))}</span></button>`).join('')}</div>
+      <p class="err small" id="delErr" role="alert" hidden></p>
+      <p class="small prep">${esc(prepLine())}</p>
+      <div id="delFields">${delFieldsHTML()}</div></div>
+    <div class="ostep" id="step3">${head(3, 'Your details')}
+      <div class="formgrid" style="margin-top:0">
+        ${field('name', 'Your name', { ac: 'name', max: 80 })}
+        ${field('phone', 'Phone number', { type: 'tel', mode: 'tel', ac: 'tel', max: 20, ph: '876-555-0101' })}
+        ${field('email', 'Email', { type: 'email', mode: 'email', ac: 'email', max: 160, hint: 'Your confirmation and receipt are sent here.' })}
+        ${field('notes', 'Notes (optional)', { area: true })}
+        <label class="check" id="f-terms"><input type="checkbox" id="o-terms"${state.form.terms ? ' checked' : ''}><span class="box"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span>I agree to the <a href="#terms">Terms of Sale</a> and <a href="#shipping">Shipping &amp; Returns</a>.</span></label>
+        <p class="small" style="margin:0">By continuing you agree to our <a href="#privacy">Privacy Policy</a>.</p>
         <input class="hp" type="text" id="o-website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <button class="btn btn-dark btn-block" type="submit" id="placeBtn"${state.sending ? ' disabled' : ''}>${state.sending ? 'Saving…' : `Pay ${esc(money(total))} &amp; place order`}</button>
-        <p class="err small" id="placeErr" role="alert" hidden></p>
-      </div></form></div>`;
+      </div></div>
+    <div class="ostep" id="step4">${head(4, 'Summary')}<div id="sumBox">${summaryHTML()}</div>
+      <button class="btn btn-dark btn-block" type="submit" id="toPay" style="margin-top:20px">${svg('lock')}Continue to secure payment</button>
+      <p class="small" style="margin:10px 0 0">You’ll pay right here on this page. Payments are processed by Whop.</p></div>
+    </form>`;
   }
-  function deliveryFee() { const d = state.delivery && state.config && state.config.delivery.find(x => x.id === state.delivery); return d && d.kind !== 'overseas' ? (+d.fee || 0) : 0; }
-  function step5HTML() {
-    const o = state.order, pay = o.pay || {}, items = o.lines.reduce((s, l) => s + l.qty, 0);
-    const banks = (pay.bank_accounts || []).filter(b => b && b.bank);
-    const rows = banks.map((b, i) => `<button class="payrow" type="button" data-bank="${i}" aria-pressed="${state.payMethod === 'bank' && state.payBank === b.bank}"><span class="ico">${svg('bank')}</span><span class="pt"><b>${esc(b.bank)}</b><small>Bank transfer · tap for details</small></span>${svg('arrow', 'arr')}</button>`).join('') +
-      (pay.paypal_me && pay.usd_amount ? `<a class="payrow" data-paypal href="https://www.paypal.me/${encodeURIComponent(pay.paypal_me)}/${pay.usd_amount}USD" target="_blank" rel="noopener" aria-pressed="${state.payMethod === 'paypal'}"><span class="ico">${svg('paypal')}</span><span class="pt"><b>PayPal</b><small>USD ${esc(Number(pay.usd_amount).toFixed(2))} · opens PayPal</small></span>${svg('arrow', 'arr')}</a>` : '');
-    return `<div class="ostep rise" id="step5">${head(5, 'Choose how to pay', 4)}
-      <p class="small" style="margin:0 0 12px">${items} item${items === 1 ? '' : 's'} · <span class="num" style="color:var(--espresso)">${esc(money(o.total))}</span></p>
-      <div class="ref"><span class="caps">Order reference</span><span class="num">${esc(o.reference)}</span><button class="btn btn-glass btn-sm" type="button" id="copyRef">${svg('copy')}Copy</button></div>
-      <p class="small" style="margin-top:14px">Put your order reference in the transfer note so ${esc(SITE.FIRST || 'we')} can match your payment.</p>
-      <div class="paylist">${rows || `<p class="small">${ph('payment details (added in the dashboard)')} Please message ${esc(SITE.FIRST || 'us')} to pay.</p>`}</div>
-      <button class="btn btn-dark btn-block" type="button" id="paidBtn" style="margin-top:22px">I’ve sent the payment</button>
-      <p class="err small" id="paidErr" role="alert" hidden></p></div>`;
-  }
-  function step6HTML() {
-    return `<div class="ostep rise" id="step6">${head(5, 'Add your receipt (optional)', 5)}
-      <p class="small" style="margin:0">A screenshot or PDF of your transfer helps ${esc(SITE.FIRST || 'us')} find your payment faster. JPG, PNG or PDF, up to 5 MB.</p>
-      <div class="upload"><div class="field" id="f-file"><label for="o-file">Receipt</label><input id="o-file" type="file" accept="image/jpeg,image/png,application/pdf"><span class="err"></span></div>
-      <button class="btn btn-dark btn-block" type="button" id="finishBtn"${state.sending ? ' disabled' : ''}>${state.sending ? 'Sending…' : 'Finish'}</button>
-      <p class="err small" id="finishErr" role="alert" hidden></p></div></div>`;
+  function payHTML() {
+    const p = state.products[0], d = delOpt();
+    return `<div class="ostep rise" id="payStep" tabindex="-1">${head(5, 'Pay securely', '<button class="link" type="button" data-edit style="min-height:32px">Change details</button>')}
+      <p class="small" style="margin:0">Order <span class="num" style="color:var(--espresso)">${esc(state.ref)}</span> · ${esc(p.name)}${state.qty > 1 ? ' × ' + state.qty : ''} · ${esc(d.label)}</p>
+      <div class="whop-box" id="whopBox"><div id="whopMount"></div><p class="small whop-load" id="whopLoad" aria-live="polite">Loading secure checkout…</p></div>
+      <div id="whopFallback" hidden></div>
+      <p class="small" style="margin:16px 0 0">${esc(feeNote(d))}</p></div>`;
   }
   function thanksHTML() {
-    const o = state.order, via = { email: 'email', whatsapp: 'WhatsApp', sms: 'text message' }[state.form.via];
-    return `<div class="ostep rise thanks" id="thanks" tabindex="-1"><p class="eyebrow">Order received</p><h3 class="display">Thank you, <em>${esc(state.form.name.split(' ')[0])}</em>.</h3>
-      <p class="lead" style="font-size:1.05rem">Your order <span class="num">${esc(o.reference)}</span> is waiting for ${esc(SITE.FIRST || 'us')} to check your payment. ${SITE.FIRST ? 'She' : 'We'}’ll confirm by ${via}${SITE.REPLY_HOURS ? `, usually within ${esc(SITE.REPLY_HOURS)}` : ` ${ph('reply hours')}`}.</p>
+    const d = delOpt(), first = (state.form.name.trim().split(' ')[0]) || '';
+    const next = d && d.kind === 'pickup' ? `We’ll prepare it within ${SITE.PREP_TIME || '1–3 days'} and email you when it’s ready to collect in ${SITE.PICKUP_PLACE || 'August Town, Kingston'}.`
+      : `We’ll prepare it within ${SITE.PREP_TIME || '1–3 days'} and email you when it ships.`;
+    return `<div class="ostep rise thanks" id="thanks" tabindex="-1"><p class="eyebrow">Payment received</p><h3 class="display">Thank you${first ? `, <em>${esc(first)}</em>` : ''}.</h3>
+      <p class="lead" style="font-size:1.05rem">Your payment for order <span class="num">${esc(state.ref)}</span> went through. Whop has emailed your receipt${state.form.email ? ' to ' + esc(state.form.email.trim()) : ''}.</p>
+      <p>${esc(next)}</p>${d && d.kind !== 'pickup' && !feePaidInCheckout(d) ? `<p class="small">${esc(feeNote(d))}</p>` : ''}
       <button class="btn btn-dark" type="button" id="againBtn" style="margin-top:22px">${svg('bag')}Shop again</button>
-      <p class="small" style="margin-top:20px">Changed your mind? Text or call ${SITE.PHONE ? esc(SITE.PHONE) : ph('phone')} or email ${SITE.EMAIL ? esc(SITE.EMAIL) : ph('email')}. See <a href="#shipping">Shipping &amp; Returns</a>.</p></div>`;
+      <p class="small" style="margin-top:20px">Questions? Call or WhatsApp ${SITE.PHONE ? esc(SITE.PHONE) : ph('phone')} or email ${SITE.EMAIL ? esc(SITE.EMAIL) : ph('email')}. See <a href="#shipping">Shipping &amp; Returns</a>.</p></div>`;
+  }
+  function returnHTML() {
+    const s = state.returnStatus;
+    if (s === 'succeeded') return `<div class="ostep rise thanks" id="thanks" tabindex="-1"><p class="eyebrow">Payment received</p><h3 class="display">Thank <em>you</em>.</h3>
+      <p class="lead" style="font-size:1.05rem">Your payment for order <span class="num">${esc(state.ref)}</span> went through. Whop has emailed your receipt.</p>
+      <p>We’ll prepare your order within ${esc(SITE.PREP_TIME || '1–3 days')} and email you when it ships or is ready to collect.</p>
+      <button class="btn btn-dark" type="button" id="againBtn" style="margin-top:22px">${svg('bag')}Shop again</button></div>`;
+    if (s === 'failed' || s === 'canceled') return `<div class="ostep rise" id="thanks" tabindex="-1"><p class="eyebrow">Payment not completed</p><h3 class="h3">Your payment didn’t <em>go through</em></h3>
+      <p>No money was taken for order <span class="num">${esc(state.ref)}</span>. You can try again, with the same or another payment method.</p>
+      <button class="btn btn-dark" type="button" id="againBtn" style="margin-top:18px">${svg('bag')}Try again</button></div>`;
+    return `<div class="ostep rise" id="thanks" tabindex="-1"><p class="eyebrow">Almost there</p><h3 class="h3">Confirming your <em>payment</em></h3>
+      <p>Your payment for order <span class="num">${esc(state.ref)}</span> is still being processed. Whop will email you as soon as it’s confirmed.</p>
+      <button class="btn btn-glass" type="button" id="againBtn" style="margin-top:18px">Back to the shop</button></div>`;
   }
   function renderOrder(focusSel) {
-    if (!state.ordering) return;
-    if (state.whop) { ob().innerHTML = W.stage === 2 ? whopNextHTML() : whopFormHTML(); wireContactLinks(ob());
-      if (focusSel) { const el = $(focusSel, ob()); if (el) { scrollToEl(el, 100); el.setAttribute('tabindex', '-1'); setTimeout(() => el.focus({ preventScroll: true }), reduced ? 0 : 700); } }
-      updateFab(); return; }
-    let html = '';
-    if (state.config && state.config.shop_open === false) {
-      html = `<div class="fallback"><p class="eyebrow">Orders paused</p><h3 class="h3">Back <em>soon</em></h3><p>${esc(state.config.paused_message || 'Orders are paused for now.')}</p></div>`;
-    } else if (state.stage <= 4) {
-      html = step1HTML() + step2HTML() + (state.stage >= 3 ? step3HTML() : '') + (state.stage >= 4 ? step4HTML() : '');
-    } else if (state.stage === 5) html = step5HTML();
-    else if (state.stage === 6) html = step6HTML();
-    else html = thanksHTML();
-    ob().innerHTML = html; wireContactLinks(ob());
+    ob().innerHTML = state.stage === 'pay' ? payHTML() : state.stage === 'thanks' ? thanksHTML() : state.stage === 'return' ? returnHTML() : formHTML();
+    wireContactLinks(ob());
     if (focusSel) { const el = $(focusSel, ob()); if (el) { scrollToEl(el, 100); el.setAttribute('tabindex', '-1'); setTimeout(() => el.focus({ preventScroll: true }), reduced ? 0 : 700); } }
-    updateFab();
   }
-  function updateBagUI() {
-    $$('.prow[data-id]', ob()).forEach(r => { const id = r.dataset.id, q = state.bag[id] || 0, p = prod(id), max = (state.config && state.config.max_qty) || 10;
-      r.classList.toggle('has', !!q); $('output', r).textContent = q; $('[data-q="-1"]', r).disabled = !q; $('[data-q="1"]', r).disabled = !(p.in_stock && p.price != null && q < max); });
-    const bl = $('#bagList'); if (bl) bl.innerHTML = bagListHTML();
-    const td = $('#toDelivery'); if (td) td.disabled = !bagCount();
-    if (!bagCount() && state.stage > 1 && state.stage <= 4) { state.stage = 1; renderOrder(); }
-    const pb = $('#placeBtn'); if (pb && !state.sending) pb.innerHTML = `Pay ${esc(money(subtotal() + deliveryFee()))} &amp; place order`;
-    updateFab();
-  }
-  function updateFab() { const n = bagCount(), b = $('#fabCount'); b.hidden = !n; b.textContent = n; fab.setAttribute('aria-label', n ? `Go to your bag, ${n} item${n === 1 ? '' : 's'}` : 'Go to the shop'); }
+  function updateFab() { const b = $('#fabCount'); if (b) b.hidden = true; fab.setAttribute('aria-label', 'Go to the order form'); }
 
   function readForm() {
-    const v = id => { const el = doc.getElementById(id); return el ? el.value : undefined; };
     const f = state.form;
-    ['street', 'town', 'region', 'notes', 'name', 'phone', 'email'].forEach(k => { const x = v('o-' + k); if (x !== undefined) f[k] = x; });
+    Object.keys(f).forEach(k => { if (k === 'terms') return; const el = doc.getElementById('o-' + k); if (el) f[k] = el.value; });
     const t = doc.getElementById('o-terms'); if (t) f.terms = t.checked;
   }
   function fieldErr(id, msg) { const f = doc.getElementById(id); if (!f) return; f.classList.toggle('bad', !!msg); const e = $('.err', f); if (e) e.textContent = msg || ''; if (msg) { f.classList.remove('bad'); void f.offsetWidth; f.classList.add('bad'); } }
@@ -1596,94 +1539,135 @@ const IMG = { /* responsive widths generated for each image */
     else o = d.slice(0, d.length - 10) + '-' + d.slice(-10, -7) + '-' + d.slice(-7, -4) + '-' + d.slice(-4); return (plus ? '+' : '') + o; }
   const validEmail = s => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(s.trim());
   const validPhone = s => { const n = digits(s).length; return n >= 7 && n <= 15; };
+  const e164 = s => { const d = digits(s); return d.length === 10 ? '+1' + d : d.length === 11 && d[0] === '1' ? '+' + d : (s.trim().startsWith('+') ? '+' + d : ''); };
 
-  ob().addEventListener('input', e => { if (e.target.id === 'o-phone') { const pos = e.target.value.length; e.target.value = fmtPhone(e.target.value); } readForm();
-    const fd = e.target.closest('.field.bad'); if (fd && fd.id) fieldErr(fd.id); });
-  ob().addEventListener('change', e => { readForm(); if (e.target.id === 'o-terms' && e.target.checked) fieldErr('f-terms'); });
-  ob().addEventListener('click', async e => {
-    const b = e.target.closest('button, a'); if (!b) return;
-    if (state.whop && whopClick(b)) return;
-    if (b.dataset.q) { const id = b.closest('.prow').dataset.id; setBag(id, (state.bag[id] || 0) + +b.dataset.q); return; }
-    if (b.dataset.remove) { setBag(b.dataset.remove, 0); return; }
-    if (b.dataset.back) { readForm(); const to = +b.dataset.back; state.stage = to === 5 ? 5 : to === 4 ? 4 : to === 3 ? 3 : 1; renderOrder(to === 1 ? '#step1' : to === 3 ? '#step3' : to === 4 ? '#step4' : '#step5'); return; }
-    if (b.id === 'toDelivery') { if (!bagCount()) return; state.stage = 3; renderOrder('#step3'); return; }
-    if (b.dataset.del) { readForm(); state.delivery = b.dataset.del; const keep = state.stage; renderOrder(); state.stage = keep; const st = $('#step3'); st && st.classList.remove('rise'); $(`[data-del="${b.dataset.del}"]`, ob()).focus(); return; }
-    if (b.id === 'toDetails') { readForm(); if (!validateDelivery()) return; state.stage = 4; renderOrder('#step4'); return; }
-    if (b.closest('#viaSeg')) { state.form.via = b.dataset.v; $$('#viaSeg button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); return; }
-    if (b.dataset.bank !== undefined) { openBankSheet(+b.dataset.bank); return; }
-    if (b.hasAttribute('data-paypal')) { state.payMethod = 'paypal'; state.payBank = null; $$('.payrow', ob()).forEach(x => x.setAttribute('aria-pressed', String(x === b))); return; }
-    if (b.id === 'copyRef') { copyText(state.order.reference, 'Reference copied'); return; }
-    if (b.id === 'paidBtn') { if (!state.payMethod) { const er = $('#paidErr'); er.hidden = false; er.textContent = 'Choose how you paid first: tap your bank or PayPal above.'; return; } state.stage = 6; renderOrder('#step6'); return; }
-    if (b.id === 'finishBtn') { finish(); return; }
-    if (b.id === 'againBtn') { state.order = null; state.payMethod = null; state.stage = 1; state.delivery = null; renderOrder('#step1'); return; }
-  });
-  ob().addEventListener('submit', e => { if (e.target.id === 'detailsForm') { e.preventDefault(); placeOrder(); } if (e.target.id === 'whopForm') { e.preventDefault(); whopSubmit(); } });
-
-  function validateDelivery() {
-    const d = state.delivery && state.config.delivery.find(x => x.id === state.delivery);
-    const er = $('#delErr'); if (!d) { er.hidden = false; er.textContent = 'Choose delivery or pickup.'; return false; } er.hidden = true;
-    if (d.kind === 'delivery') { let ok = true, first = null;
-      if (!state.form.street.trim()) { fieldErr('f-street', 'Add your street address.'); ok = false; first = first || 'o-street'; } else fieldErr('f-street');
-      if (!state.form.town.trim()) { fieldErr('f-town', 'Add your town or district.'); ok = false; first = first || 'o-town'; } else fieldErr('f-town');
-      if (first) doc.getElementById(first).focus(); return ok; }
+  function validate() {
+    readForm(); const f = state.form, d = delOpt(), errs = [];
+    ['f-name', 'f-phone', 'f-email', 'f-terms', 'f-branch', 'f-street', 'f-town', 'f-region', 'f-city', 'f-country'].forEach(id => fieldErr(id));
+    const de = $('#delErr'); de.hidden = true;
+    if (!d) { de.hidden = false; de.textContent = 'Choose pickup or a delivery option.'; errs.push([null, $('#delChoices .choice')]); }
+    else if (d.kind === 'branch' && !f.branch.trim()) errs.push(['f-branch', 'Tell us which office or town to ship to.']);
+    else if (d.kind === 'door') { if (!f.street.trim()) errs.push(['f-street', 'Add your street address.']); if (!f.town.trim()) errs.push(['f-town', 'Add your town or district.']); if (!f.region) errs.push(['f-region', 'Choose your parish.']); }
+    else if (d.kind === 'overseas') { if (!f.street.trim()) errs.push(['f-street', 'Add your street address.']); if (!f.city.trim()) errs.push(['f-city', 'Add your city.']); if (!f.country.trim()) errs.push(['f-country', 'Add your country.']); }
+    if (f.name.trim().length < 2) errs.push(['f-name', 'Add your name.']);
+    if (!validPhone(f.phone)) errs.push(['f-phone', 'Check your phone number.']);
+    if (!validEmail(f.email)) errs.push(['f-email', 'Check your email address.']);
+    if (!f.terms) errs.push(['f-terms', 'Please agree to the terms to continue.']);
+    errs.forEach(([id, m]) => { if (id) fieldErr(id, m); });
+    if (errs.length) { const [id, el] = errs[0]; const target = id ? $('input, select, textarea', doc.getElementById(id)) : el; if (target) target.focus(); return false; }
     return true;
   }
-  const ERRORS = { name: ['f-name', 'Add your name.'], phone: ['f-phone', 'Check your phone number.'], email: ['f-email', 'Check your email address.'], terms: ['f-terms', 'Please agree to the terms to continue.'],
-    address: [null, 'Please add your delivery address (go back one step).'], rate_limited: [null, 'Too many orders from this phone or email in the last hour. Please message us instead.'],
-    shop_paused: [null, 'Orders are paused right now.'], stock: [null, 'Sorry, one of your products just sold out. Please update your bag.'], price_missing: [null, 'One price hasn’t been set yet. Please message us to order.'],
-    qty: [null, 'One quantity is too high. Please lower it.'], product: [null, 'One product is no longer available. Please update your bag.'], delivery: [null, 'Please choose delivery again.'], rejected: [null, 'Something went wrong. Please try again.'] };
-  async function placeOrder() {
-    if (state.sending) return; readForm();
-    const f = state.form, errs = [];
-    if (f.name.trim().length < 2) errs.push('name'); if (!validPhone(f.phone)) errs.push('phone'); if (!validEmail(f.email)) errs.push('email'); if (!f.terms) errs.push('terms');
-    ['f-name', 'f-phone', 'f-email', 'f-terms'].forEach(id => fieldErr(id));
-    if (errs.length) { errs.forEach(k => fieldErr(ERRORS[k][0], ERRORS[k][1])); const firstField = { name: 'o-name', phone: 'o-phone', email: 'o-email', terms: 'o-terms' }[errs[0]]; doc.getElementById(firstField).focus(); return; }
-    if (!validateDeliveryQuiet()) { state.stage = 3; renderOrder('#step3'); return; }
-    // an order already placed with the same bag: go straight back to paying
-    if (state.order) { state.stage = 5; renderOrder('#step5'); return; }
-    if (navigator.onLine === false) { showPlaceErr('You’re offline. Your bag is kept here. Check your connection and try again.'); return; }
-    state.sending = true; const pb = $('#placeBtn'); pb.disabled = true; pb.textContent = 'Saving…';
-    const d = state.config.delivery.find(x => x.id === state.delivery);
-    const payload = { name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim(), confirm_via: f.via, delivery_id: state.delivery, agreed_terms: true,
-      address_street: d.kind === 'delivery' ? f.street.trim() : null, address_town: d.kind === 'delivery' ? f.town.trim() : null, address_region: d.kind === 'delivery' ? f.region : null, delivery_notes: f.notes.trim() || null,
-      items: Object.entries(state.bag).map(([product_id, qty]) => ({ product_id, qty })), website: ($('#o-website') || {}).value || '' };
+  function addressText() {
+    const f = state.form, d = delOpt(); if (!d) return '';
+    if (d.kind === 'pickup') return 'Pickup, ' + (SITE.PICKUP_PLACE || 'August Town, Kingston');
+    if (d.kind === 'branch') return (d.courier || d.label) + ' office: ' + f.branch.trim();
+    if (d.kind === 'door') return [f.street, f.town, f.region, 'Jamaica'].map(s => (s || '').trim()).filter(Boolean).join(', ');
+    return [f.street, f.city, f.postcode, f.country].map(s => (s || '').trim()).filter(Boolean).join(', ');
+  }
+  function orderFields(status) {
+    const f = state.form, d = delOpt(), p = state.products[0];
+    return { Order: state.ref, Status: status, Product: p.name + (p.size ? ', ' + p.size : ''), Quantity: String(state.qty), Price: priceText(state.qty) || 'As shown on Whop',
+      Delivery: d.label, 'Delivery fee': feeText(d) + (d.kind === 'pickup' ? '' : feePaidInCheckout(d) ? ' (paid in checkout)' : ' (to be paid separately)'),
+      'Deliver to': addressText(), Name: f.name.trim(), Phone: f.phone.trim(), email: f.email.trim(), Notes: f.notes.trim() || '—' };
+  }
+  function goPay() {
+    if (!validate()) return;
+    if (($('#o-website') || {}).value) return; // honeypot
+    state.ref = newRef(); state.paymentId = null; state.stage = 'pay';
+    renderOrder('#payStep'); mountWhop();
+    emailOwner(`New Aurévia order ${state.ref} – waiting for payment`, orderFields('Waiting for payment on Whop'));
+  }
+  function paid(paymentId) {
+    if (state.stage !== 'pay') return;
+    state.paymentId = paymentId || ''; state.stage = 'thanks'; renderOrder('#thanks');
+    const f = orderFields('PAID on Whop'); f['Whop payment'] = state.paymentId;
+    const d = delOpt(), next = d.kind === 'pickup' ? `We'll email you when it's ready to collect in ${SITE.PICKUP_PLACE || 'August Town, Kingston'}.` : `We'll email you when it ships.${feePaidInCheckout(d) ? '' : ' ' + feeNote(d)}`;
+    f._autoresponse = `Thank you for your Aurévia order ${state.ref}. Your payment went through, and Whop has emailed your receipt. Please allow ${SITE.PREP_TIME || '1–3 days'} for us to prepare your order. ${next} Questions? Reply to this email or call ${SITE.PHONE || ''}.`;
+    emailOwner(`Paid ✓ Aurévia order ${state.ref}`, f);
+  }
+
+  /* ---- Whop checkout, mounted on the page (Whop Elements). Falls back to Whop's own checkout page if it can't load. */
+  const WHOP_SRC = 'https://cdn.whop.com/elements/amber/elements.js';
+  let whopReady = null, whopInst = null, whopHandle = null;
+  function loadWhop() {
+    if (window.WhopElements) return Promise.resolve();
+    if (whopReady) return whopReady;
+    whopReady = new Promise((res, rej) => {
+      const s = doc.createElement('script'); s.src = WHOP_SRC; s.async = true; s.setAttribute('data-whop-elements', '');
+      s.onload = () => window.WhopElements ? res() : rej(new Error('no WhopElements')); s.onerror = () => rej(new Error('script'));
+      doc.head.appendChild(s); setTimeout(() => rej(new Error('timeout')), 20000);
+    });
+    whopReady.catch(() => { whopReady = null; });
+    return whopReady;
+  }
+  function destroyWhop() { try { whopHandle && whopHandle.destroy(); } catch (e) {} whopHandle = null; }
+  function whopFallback(kind) {
+    const box = $('#whopBox'), fb = $('#whopFallback'); if (!fb) return;
+    if (box) box.hidden = true;
+    fb.hidden = false;
+    fb.innerHTML = `<p class="small" style="margin:16px 0 12px">${kind === 'preview' ? 'In this preview, the checkout opens on Whop’s secure page. On the live site it appears right here.' : 'The checkout couldn’t load here. You can pay on Whop’s secure page instead.'}</p>
+      <a class="btn btn-dark btn-block" href="${esc(SITE.WHOP_CHECKOUT)}" target="_blank" rel="noopener" id="whopLink">${svg('lock')}Open secure checkout</a>
+      <p class="small" style="margin:12px 0 0">Use the same email (${esc(state.form.email.trim())}) so we can match your payment to order ${esc(state.ref)}.</p>`;
+  }
+  async function mountWhop() {
+    destroyWhop();
+    if (PREVIEW || (!SITE.WHOP_CONFIG && !SITE.WHOP_PLAN)) { whopFallback('preview'); return; }
     try {
-      const r = await api.submitOrder(payload);
-      if (!r || !r.ok) { const m = ERRORS[r && r.error] || [null, 'Something went wrong. Please try again.']; if (m[0]) fieldErr(m[0], m[1]); showPlaceErr(r && r.error === 'shop_paused' && r.message ? r.message : m[1]); return; }
-      state.order = r; state.currency = r.currency || state.currency; state.stage = 5; state.payMethod = null; state.payBank = null;
-      state.sending = false; renderOrder('#step5');
-    } catch (err) { showPlaceErr('We couldn’t reach the shop. Your bag is kept here. Please try again, or message us to order.'); }
-    finally { state.sending = false; const p2 = $('#placeBtn'); if (p2) { p2.disabled = false; p2.innerHTML = `Pay ${esc(money(subtotal() + deliveryFee()))} &amp; place order`; } }
+      await loadWhop();
+      if (state.stage !== 'pay' || !$('#whopMount')) return;
+      if (!whopInst) whopInst = window.WhopElements({ locale: 'en' });
+      const f = state.form, d = delOpt();
+      const opts = {
+        metadata: { order: state.ref, delivery: d.label, deliver_to: addressText().slice(0, 300), phone: f.phone.trim() },
+        appearance: { theme: { appearance: 'light', accentColor: 'brown', grayColor: 'sand' } },
+        onComplete: c => { if (c && c.result === 'payment') paid(c.paymentId); }
+      };
+      const secure = location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+      if (secure) opts.returnUrl = location.origin + location.pathname + '?order=' + encodeURIComponent(state.ref);
+      if (feePaidInCheckout(d)) opts.items = [{ plan: SITE.WHOP_PLAN, quantity: state.qty }, { plan: d.plan, quantity: 1 }];
+      else if (SITE.WHOP_CONFIG) { opts.checkoutConfiguration = SITE.WHOP_CONFIG; if (state.qty > 1 && SITE.WHOP_PLAN) { opts.plan = SITE.WHOP_PLAN; opts.quantity = state.qty; } }
+      else { opts.plan = SITE.WHOP_PLAN; opts.quantity = state.qty; }
+      whopHandle = whopInst.checkout.create(opts);
+      const ship = d.kind === 'door' ? { name: f.name.trim(), line1: f.street.trim(), city: f.town.trim(), state: f.region, country: 'JM' }
+        : d.kind === 'overseas' ? { name: f.name.trim(), line1: f.street.trim(), city: f.city.trim(), postal_code: f.postcode.trim() }
+        : { name: f.name.trim(), country: 'JM' };
+      const el = whopHandle.create('checkout', {
+        defaultValues: Object.assign({ shippingAddress: ship }, e164(f.phone) ? { phone: e164(f.phone) } : {}),
+        onReady: () => { const b = $('#whopBox'); if (b) b.classList.add('ready'); },
+        onError: () => { if (!$('#whopBox.ready')) whopFallback('error'); }
+      });
+      el.mount('#whopMount');
+    } catch (e) { if (state.stage === 'pay') whopFallback('error'); }
   }
-  function validateDeliveryQuiet() { const d = state.delivery && state.config.delivery.find(x => x.id === state.delivery); if (!d) return false; if (d.kind === 'delivery') return !!(state.form.street.trim() && state.form.town.trim()); return true; }
-  function showPlaceErr(msg) { const e = $('#placeErr'); if (e) { e.hidden = false; e.textContent = msg; } }
-  function openBankSheet(i) {
-    const o = state.order, b = (o.pay.bank_accounts || []).filter(x => x && x.bank)[i]; if (!b) return;
-    state.payMethod = 'bank'; state.payBank = b.bank;
-    $$('.payrow', ob()).forEach(x => x.setAttribute('aria-pressed', String(x.dataset.bank === String(i))));
-    const rowsKV = [['Bank', b.bank], ['Account name', b.account_name], ['Account number', b.account_number], ['Branch', b.branch], ['Account type', b.account_type], ['Amount', money(o.total)], ['Transfer note', o.reference]];
-    const kv = rowsKV.map(([k, v]) => `<div><span class="caps">${esc(k)}</span><span${k === 'Amount' || k === 'Transfer note' || k === 'Account number' ? ' class="num" style="font-size:1.15rem"' : ''}>${v ? esc(v) : ph(k.toLowerCase())}</span></div>`).join('');
-    const all = rowsKV.map(([k, v]) => `${k}: ${v || ''}`).join('\n');
-    const s = openSheet(`<h3 class="h3" id="sheetTitle">Pay by <em>bank transfer</em></h3><p class="small">Send exactly the amount below and put <b>${esc(o.reference)}</b> in the transfer note.</p><div class="kv">${kv}</div>
-      <div class="btns"><button class="btn btn-dark" type="button" id="copyAll">${svg('copy')}Copy all details</button>${b.online_url ? `<a class="btn btn-glass" href="${esc(b.online_url)}" target="_blank" rel="noopener">Open ${esc(b.bank)} online banking</a>` : ''}<button class="btn btn-glass" type="button" data-sheet-close>Done</button></div>`);
-    $('#copyAll', s).addEventListener('click', () => copyText(all, 'Bank details copied'));
+  // back from an off-site payment step (3-D Secure, bank page): Whop adds ?order=…&payment=…&status=…
+  function handleReturn() {
+    const qs = new URLSearchParams(location.search), ref = qs.get('order') || '', status = qs.get('status') || '', pay = qs.get('payment') || '';
+    if (!/^AUR-[A-Z0-9]{6}$/.test(ref) || !status) return false;
+    state.ref = ref; state.returnStatus = status; state.paymentId = /^pay_[A-Za-z0-9]+$/.test(pay) ? pay : ''; state.stage = 'return';
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    if (status === 'succeeded' && state.paymentId) {
+      let seen = false; try { seen = sessionStorage.getItem('ag_paid_' + state.paymentId) === '1'; sessionStorage.setItem('ag_paid_' + state.paymentId, '1'); } catch (e) {}
+      if (!seen) emailOwner(`Paid ✓ Aurévia order ${ref}`, { Order: ref, Status: 'PAID on Whop (after a 3-D Secure / bank check)', 'Whop payment': state.paymentId, Note: 'The full order details are in the earlier “waiting for payment” email for this order.' });
+    }
+    return true;
   }
-  async function finish() {
-    if (state.sending) return;
-    const inp = $('#o-file'), file = inp && inp.files && inp.files[0];
-    fieldErr('f-file');
-    if (file) { if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type)) { fieldErr('f-file', 'Please choose a JPG, PNG or PDF file.'); inp.focus(); return; }
-      if (file.size > 5 * 1024 * 1024) { fieldErr('f-file', 'That file is over 5 MB. Please choose a smaller one.'); inp.focus(); return; } }
-    if (navigator.onLine === false) { const e = $('#finishErr'); e.hidden = false; e.textContent = 'You’re offline. Check your connection and try again.'; return; }
-    state.sending = true; const fb = $('#finishBtn'); fb.disabled = true; fb.textContent = 'Sending…';
-    try {
-      let path = null; if (file) path = await api.uploadReceipt(state.order.reference, file);
-      const r = await api.paymentSent(state.order.reference, state.payMethod, state.payBank, path);
-      if (!r || (!r.ok && r.error !== 'already')) throw new Error(r && r.error);
-      state.bag = {}; saveBag(); state.stage = 7; state.sending = false; renderOrder('#thanks');
-    } catch (err) { const e = $('#finishErr'); e.hidden = false; e.textContent = 'We couldn’t send that. Please try again, or message us your reference ' + state.order.reference + '.'; }
-    finally { state.sending = false; const f2 = $('#finishBtn'); if (f2) { f2.disabled = false; f2.textContent = 'Finish'; } }
-  }
+
+  ob().addEventListener('input', e => { if (e.target.id === 'o-phone') e.target.value = fmtPhone(e.target.value); readForm();
+    const fd = e.target.closest('.field.bad'); if (fd && fd.id) fieldErr(fd.id); });
+  ob().addEventListener('change', e => { readForm(); if (e.target.id === 'o-terms' && e.target.checked) fieldErr('f-terms'); const fd = e.target.closest('.field.bad'); if (fd && fd.id) fieldErr(fd.id); });
+  ob().addEventListener('click', e => {
+    const b = e.target.closest('button, a'); if (!b) return;
+    if (b.dataset.del) { readForm(); state.delivery = b.dataset.del;
+      $$('#delChoices .choice', ob()).forEach(x => x.setAttribute('aria-checked', String(x === b)));
+      $('#delErr').hidden = true; $('#delFields').innerHTML = delFieldsHTML(); $('#sumBox').innerHTML = summaryHTML(); return; }
+    if (b.dataset.wq) { state.qty = Math.max(1, Math.min(MAXQ, state.qty + +b.dataset.wq)); const r = $('.prow', ob()); $('output', r).textContent = state.qty;
+      $('[data-wq="-1"]', r).disabled = state.qty <= 1; $('[data-wq="1"]', r).disabled = state.qty >= MAXQ; $('#sumBox').innerHTML = summaryHTML(); return; }
+    if (b.hasAttribute('data-edit')) { destroyWhop(); state.stage = 'form'; renderOrder('#step2'); return; }
+    if (b.id === 'againBtn') { destroyWhop(); state.stage = 'form'; state.ref = null; state.paymentId = null; state.returnStatus = null;
+      if (b.closest('.thanks')) { state.delivery = null; Object.keys(state.form).forEach(k => { state.form[k] = k === 'terms' ? false : ''; }); }
+      renderOrder('#step1'); return; }
+  });
+  ob().addEventListener('submit', e => { if (e.target.id === 'orderForm') { e.preventDefault(); goPay(); } });
 
   /* ================================================================== CLUB */
   let clubVia = 'email', clubInterest = null;
@@ -1703,7 +1687,7 @@ const IMG = { /* responsive widths generated for each image */
     if (bad) { doc.getElementById(bad).focus(); return; }
     const btn = $('#clubBtn'); btn.disabled = true; btn.textContent = 'Saving…';
     try {
-      const r = await api.joinClub({ name, contact_method: clubVia, email: clubVia === 'email' ? email : null, phone: clubVia !== 'email' ? phone : null,
+      const r = await joinClub({ name, contact_method: clubVia, email: clubVia === 'email' ? email : null, phone: clubVia !== 'email' ? phone : null,
         birthday_day: dSel.value || null, birthday_month: mSel.value || null, restock_reminder: $('#c-restock').checked, restock_weeks: SITE.RESTOCK_WEEKS ? String(SITE.RESTOCK_WEEKS) : null,
         consent: $('#c-consent').checked, interest: clubInterest, website: $('#c-website').value });
       if (!r || !r.ok) throw new Error(r && r.error);
@@ -1726,10 +1710,10 @@ const IMG = { /* responsive widths generated for each image */
   (function () {
     const F = SITE.FIRST || 'we', She = SITE.FIRST ? 'she' : 'we';
     const items = [
-      ['How long does delivery take?', SITE.DELIVERY_SUMMARY ? esc(SITE.DELIVERY_SUMMARY) : ph('delivery times')],
-      ['How much is delivery?', SITE.WHOP_CHECKOUT && !SITE.DELIVERY_SUMMARY ? ph('delivery fees, and whether they are included in the checkout price') : SITE.DELIVERY_SUMMARY ? esc(SITE.DELIVERY_SUMMARY) + ' The exact fee is shown at checkout before you pay.' : ph('delivery fees') + ' The exact fee is shown at checkout before you pay.'],
-      ['How do I pay?', SITE.WHOP_CHECKOUT ? 'Tap Purchase now, add your delivery details, send your order on WhatsApp, then pay securely on the Whop checkout page.' : 'Place your order here on the site, then pay by bank transfer or PayPal using the details shown on the payment step. Put your order reference in the transfer note.'],
-      ['When is my order confirmed?', SITE.WHOP_CHECKOUT ? `Once your payment has gone through on the Whop checkout page. ${esc(F)} then contacts you by WhatsApp or email to arrange delivery. Please send your order on WhatsApp too, so ${She} has your delivery details.` : `Only after ${esc(F)} has checked that your payment has arrived. ${She[0].toUpperCase() + She.slice(1)}’ll then confirm by the method you chose (email, WhatsApp or text).`],
+      ['How long does delivery take?', esc(prepLine()) + ' We’ll email you when it ships, and the courier’s delivery time is added after that. Pickup in ' + esc(SITE.PICKUP_PLACE) + ' is free.'],
+      ['How much is delivery?', 'Delivery is an extra charge on top of the product price: ' + DELIV.filter(d => d.kind !== 'pickup').map(d => esc(d.label) + ' ' + esc(feeText(d))).join(' · ') + '. Pickup is free. Unless the fee is added in the checkout, we email you a secure link to pay it before your order ships.'],
+      ['How do I pay?', 'Tap Purchase now, choose pickup or delivery, add your details and pay securely in the checkout right here on the site. Payments are processed by Whop, and Whop emails your receipt.'],
+      ['When is my order confirmed?', `As soon as your payment goes through. You’ll see a thank-you on the page, Whop emails your receipt and we email you a confirmation. We email again when it ships or is ready to collect.`],
       ['Can I return a product?', SITE.RETURN_DAYS ? `Unopened products can be returned within ${esc(SITE.RETURN_DAYS)} days. See <a href="#shipping">Shipping &amp; Returns</a>.` : ph('returns policy') + ' See <a href="#shipping">Shipping &amp; Returns</a>.'],
       ['How do I use it?', 'Apply a small amount to scalp and hair, gently massage and style as desired (see <a href="#ritual">The ritual</a>). Patch test 24 hours before first use.'],
       ['When might I notice a difference?', (SITE.WHEN_DIFFERENCE ? esc(SITE.WHEN_DIFFERENCE) : ph('her honest answer')) + ' Everyone’s hair is different and results vary.'],
@@ -1828,116 +1812,12 @@ const IMG = { /* responsive widths generated for each image */
     }
   }
 
-  /* ================================================================== PURCHASE NOW (Whop checkout)
-     The customer adds their details and taps "Purchase now". The order is emailed to the owner automatically
-     (FormSubmit, no account needed: the first order sends a one-time "Activate" email to that inbox), WhatsApp
-     opens with the order written out for the customer to send to the owner, and they pay on the Whop checkout. */
-  const W = { qty: 1, ref: null, stage: 1, sent: null };
-  const ownerInbox = () => SITE.ORDER_EMAIL || SITE.EMAIL;
-  async function emailOwner(subject, fields) {
-    if (PREVIEW || !ownerInbox()) return false; // the preview can't send email
-    try {
-      const r = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(ownerInbox()), {
-        method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(Object.assign({ _subject: subject, _template: 'table' }, fields)) });
-      const j = await r.json().catch(() => ({}));
-      return String(j.success) === 'true';
-    } catch (e) { return false; }
-  }
-  const newRef = () => 'AUR-' + Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
-  function orderLines() {
-    const f = state.form, p = state.products[0];
-    return [['Order', W.ref], ['Product', p.name + (p.size ? `, ${p.size}` : '')], ['Quantity', String(W.qty)], ['Name', f.name.trim()],
-      ['Phone / WhatsApp', f.phone.trim()], ['Email', f.email.trim()], ['Delivery address', [f.street, f.town, f.region].map(s => (s || '').trim()).filter(Boolean).join(', ')],
-      ['Notes', f.notes.trim() || '—'], ['Payment', 'Whop checkout']];
-  }
-  const orderText = () => `Hi${SITE.FIRST ? ' ' + SITE.FIRST : ''}, here's my Aurévia order:\n\n` + orderLines().map(([k, v]) => `${k}: ${v}`).join('\n') + `\n\nI'm paying on Whop now. Thank you!`;
-  const priceLine = () => SITE.PRICE ? `<span class="num">${esc(SITE.PRICE)}</span>` : '<span>Price shown at checkout</span>';
-
-  function whopFormHTML() {
-    const p = state.products[0], f = state.form, regions = REGIONS[SITE.COUNTRY];
-    return `<div class="ostep" id="step1">${head(1, 'Your order')}
-      <div class="prow has" data-id="${esc(p.id)}">${picture('product-thumb', '62px', '')}
-        <div style="min-width:0"><div class="pn">${nameHTML(p)}</div><div class="pm">${p.size ? `<span>${esc(p.size)}</span>` : ''}${priceLine()}</div></div>
-        <div class="qty" role="group" aria-label="Quantity"><button type="button" data-wq="-1" aria-label="One fewer"${W.qty > 1 ? '' : ' disabled'}>−</button><output aria-live="polite">${W.qty}</output><button type="button" data-wq="1" aria-label="One more"${W.qty < 10 ? '' : ' disabled'}>+</button></div></div>
-      <p class="small" style="margin:0">Choose the same quantity on the checkout page.</p></div>
-    <div class="ostep" id="step2">${head(2, 'Your details')}
-      <form id="whopForm" novalidate><div class="formgrid" style="margin-top:0">
-        <div class="field" id="f-name"><label for="o-name">Your name</label><input id="o-name" autocomplete="name" maxlength="80" value="${esc(f.name)}"><span class="err"></span></div>
-        <div class="field" id="f-phone"><label for="o-phone">Phone / WhatsApp</label><input id="o-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="876-555-0101" value="${esc(f.phone)}"><span class="err"></span></div>
-        <div class="field" id="f-email"><label for="o-email">Email</label><input id="o-email" type="email" inputmode="email" autocomplete="email" maxlength="160" value="${esc(f.email)}"><span class="err"></span></div>
-        <div class="field" id="f-street"><label for="o-street">Delivery address</label><input id="o-street" autocomplete="address-line1" maxlength="160" value="${esc(f.street)}"><span class="err"></span></div>
-        <div class="grid2"><div class="field" id="f-town"><label for="o-town">Town / district</label><input id="o-town" autocomplete="address-level2" maxlength="80" value="${esc(f.town)}"><span class="err"></span></div>
-          <div class="field"><label for="o-region">${SITE.COUNTRY === 'Jamaica' ? 'Parish' : 'Region / parish'}</label>${regions
-            ? `<select id="o-region"><option value="">Choose…</option>${regions.map(r => `<option${f.region === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`
-            : `<input id="o-region" autocomplete="address-level1" maxlength="80" value="${esc(f.region)}">`}</div></div>
-        <div class="field"><label for="o-notes">Delivery notes (optional)</label><textarea id="o-notes" maxlength="400">${esc(f.notes)}</textarea></div>
-        <label class="check" id="f-terms"><input type="checkbox" id="o-terms"${f.terms ? ' checked' : ''}><span class="box"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span>I agree to the <a href="#terms">Terms of Sale</a> and <a href="#shipping">Shipping &amp; Returns</a>.</span></label>
-        <p class="small" style="margin:0">By continuing you agree to our <a href="#privacy">Privacy Policy</a>.</p>
-        <input class="hp" type="text" id="o-website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <button class="btn btn-dark btn-block" type="submit" id="purchaseBtn">${svg('bag')}Purchase now</button>
-        <p class="small" style="margin:0">Next, WhatsApp opens with your order for you to send to ${esc(SITE.FIRST || 'us')}, then you pay securely on Whop.</p>
-      </div></form></div>`;
-  }
-  function whopNextHTML() {
-    const wa = waLink(orderText());
-    const rows = orderLines().filter(([k]) => k !== 'Order' && k !== 'Payment').map(([k, v]) => `<div><span class="caps" style="flex:none">${esc(k)}</span><span style="text-align:right;overflow-wrap:anywhere;min-width:0">${esc(v)}</span></div>`).join('');
-    return `<div class="ostep rise" id="whopNext" tabindex="-1">
-      <p class="eyebrow">Almost done</p>
-      <h3 class="h3">Order <span class="num">${esc(W.ref)}</span> is <em>ready</em></h3>
-      <p class="small" id="whopSent" aria-live="polite">${W.sent ? `✓ Your order details were emailed to ${esc(SITE.FIRST || 'us')}.` : ''}</p>
-      <ol class="steps" style="margin-top:18px">
-        <li><span class="stepno">1</span><p><span class="caps">Send your order on WhatsApp</span>Your order is written out for you. Tap Send so ${esc(SITE.FIRST || 'we')} ${SITE.FIRST ? 'has' : 'have'} your delivery details.<br>
-          ${wa ? `<a class="btn btn-glass btn-sm" style="margin-top:12px" href="${esc(wa)}" target="_blank" rel="noopener">${svg('wa')}Open WhatsApp</a>` : ph('WhatsApp number')}</p></li>
-        <li><span class="stepno">2</span><p><span class="caps">Pay securely on Whop</span>Complete your payment on the Whop checkout page.<br>
-          <a class="btn btn-dark" style="margin-top:12px" href="${esc(SITE.WHOP_CHECKOUT)}" target="_blank" rel="noopener" id="whopPay">${svg('bag')}Pay now on Whop</a></p></li>
-      </ol>
-      <div class="bagsum" style="margin-top:22px">${rows}</div>
-      <p class="small" style="margin-top:18px">Questions? WhatsApp or text ${SITE.PHONE ? esc(SITE.PHONE) : ph('phone')}${SITE.EMAIL ? ` or email ${esc(SITE.EMAIL)}` : ''}. <button class="link" type="button" data-wback style="min-height:32px">Change my details</button></p></div>`;
-  }
-  function whopClick(b) {
-    if (b.dataset.wq) { W.qty = Math.max(1, Math.min(10, W.qty + +b.dataset.wq)); const r = $('.prow', ob()); $('output', r).textContent = W.qty;
-      $('[data-wq="-1"]', r).disabled = W.qty <= 1; $('[data-wq="1"]', r).disabled = W.qty >= 10; if (W.stage === 2) W.stage = 1; return true; }
-    if (b.hasAttribute('data-wback')) { W.stage = 1; renderOrder('#step2'); return true; }
-    return false;
-  }
-  function whopSubmit() {
-    readForm(); const f = state.form, errs = [];
-    ['f-name', 'f-phone', 'f-email', 'f-street', 'f-town', 'f-terms'].forEach(id => fieldErr(id));
-    if (f.name.trim().length < 2) errs.push(['f-name', 'o-name', 'Add your name.']);
-    if (!validPhone(f.phone)) errs.push(['f-phone', 'o-phone', 'Check your phone number.']);
-    if (!validEmail(f.email)) errs.push(['f-email', 'o-email', 'Check your email address.']);
-    if (!f.street.trim()) errs.push(['f-street', 'o-street', 'Add your delivery address.']);
-    if (!f.town.trim()) errs.push(['f-town', 'o-town', 'Add your town or district.']);
-    if (!f.terms) errs.push(['f-terms', 'o-terms', 'Please agree to the terms to continue.']);
-    if (errs.length) { errs.forEach(e => fieldErr(e[0], e[2])); doc.getElementById(errs[0][1]).focus(); return; }
-    if (($('#o-website') || {}).value) return; // honeypot: a bot filled the hidden field
-    W.ref = newRef();
-    // open WhatsApp straight away (it has to happen inside the tap), then show the next steps
-    const wa = waLink(orderText());
-    if (wa) { try { const w = window.open(wa, '_blank'); if (w) w.opener = null; } catch (e) {} }
-    W.stage = 2; W.sent = null; renderOrder('#whopNext');
-    const fields = Object.fromEntries(orderLines()); fields._replyto = f.email.trim();
-    emailOwner(`New Aurévia order ${W.ref}`, fields).then(ok => { W.sent = ok; const s = $('#whopSent'); if (s && ok) s.textContent = `✓ Your order details were emailed to ${SITE.FIRST || 'us'}.`; });
-  }
-
   /* ================================================================== BOOT */
-  async function boot() {
-    if (SITE.WHOP_CHECKOUT) { // Whop checkout: no database needed to take orders
-      state.whop = true; state.ordering = true; state.bag = {}; updateFab(); renderCollection(); renderOrder();
-      const pr = $('#payRow'); if (pr) pr.textContent = 'Secure checkout by Whop'; return;
-    }
-    const pr = $('#payRow'); if (pr) pr.textContent = 'Bank transfer or PayPal';
-    renderCollection();
-    if (!api.online) { state.ordering = false; renderFallback(); return; }
-    try {
-      const [cfg, prods] = await Promise.all([api.config(), api.products()]);
-      state.config = cfg || { delivery: [] }; state.currency = cfg && cfg.currency; state.ordering = true;
-      if (Array.isArray(prods) && prods.length) state.products = prods;
-      // drop bag entries for products that no longer exist
-      Object.keys(state.bag).forEach(id => { if (!prod(id)) delete state.bag[id]; }); saveBag();
-      renderCollection(); renderOrder();
-    } catch (e) { state.ordering = false; renderFallback(); }
+  function boot() {
+    updateFab(); renderCollection();
+    if (!SITE.WHOP_CONFIG && !SITE.WHOP_PLAN && !SITE.WHOP_CHECKOUT) { renderFallback(); return; }
+    const back = handleReturn(); renderOrder();
+    if (back) setTimeout(() => { scrollToEl($('#order'), 90); const t = $('#thanks'); t && t.focus({ preventScroll: true }); }, reduced ? 0 : 600);
   }
   boot();
   onHash();
@@ -1954,6 +1834,7 @@ const IMG = { /* responsive widths generated for each image */
   window.addEventListener('load', () => setTimeout(enter, window.__ag3d ? 1600 : 200));
   if (reduced) enter();
   window.__ag = { state, toast, scrollToEl };
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__agTestPaid = paid; // local testing only
 })();
 
 });
