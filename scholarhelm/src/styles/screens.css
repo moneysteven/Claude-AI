@@ -1,0 +1,496 @@
+/*
+ * Screen-specific layout for the six mockup screens. Tokens only.
+ */
+
+/* ---- 01 Sign In ---- */
+
+.sh-screen--fill {
+  display: flex;
+  flex-direction: column;
+}
+
+.sh-screen--fill.sh-screen--no-tabs {
+  padding-bottom: var(--safe-bottom);
+}
+
+.sh-signin {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.sh-app-icon {
+  width: var(--z-app-icon);
+  height: var(--z-app-icon);
+  margin-top: calc(var(--s-6) + var(--s-1));
+  border-radius: var(--r-app-icon);
+  box-shadow: var(--shadow-2);
+}
+
+.sh-signin__title {
+  margin-top: calc(var(--s-6) + var(--s-1));
+}
+
+.sh-signin__sub {
+  max-width: var(--z-measure);
+  margin-top: calc(var(--s-2) + var(--s-1) / 2);
+}
+
+.sh-signin__buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin-top: var(--s-7);
+}
+
+.sh-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  margin: var(--s-6) 0 var(--s-5);
+  color: var(--c-ink-3);
+  font-size: var(--t-cap-size);
+  line-height: var(--t-cap-line);
+  letter-spacing: 0;
+}
+
+.sh-divider::before,
+.sh-divider::after {
+  content: '';
+  flex: 1 1 auto;
+  height: var(--z-hairline);
+  background: var(--c-line);
+}
+
+.sh-signin__phone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.sh-signin__school-id {
+  margin-top: var(--s-5);
+  text-align: center;
+}
+
+.sh-link {
+  color: var(--c-accent);
+  font-weight: var(--t-body-strong);
+  text-decoration: none;
+}
+
+.sh-link:hover {
+  text-decoration: underline;
+}
+
+.sh-signin__spacer {
+  flex: 1 1 auto;
+  min-height: var(--s-7);
+}
+
+.sh-signin__demo {
+  text-align: center;
+}
+
+/* ---- 02 Parent Today ---- */
+
+.sh-header__title {
+  margin-top: 0;
+}
+
+.sh-demo-chip {
+  font-weight: var(--t-cap-weight);
+}
+
+.sh-child-card {
+  padding-bottom: calc(var(--s-1) * 1.5);
+}
+
+.sh-child-card__head,
+.sh-child-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: inherit;
+  text-decoration: none;
+}
+
+.sh-child-row {
+  padding-top: calc(var(--s-3) + var(--s-1) / 2);
+  padding-bottom: calc(var(--s-3) + var(--s-1) / 2);
+}
+
+.sh-child-card__head {
+  border-radius: var(--r-small);
+}
+
+.sh-child-card__rows {
+  margin-top: calc(var(--s-3) + var(--s-1) / 2);
+  --indent: calc(var(--icon-row) + var(--s-3));
+}
+
+.sh-row--glyph {
+  padding: 0;
+}
+
+.sh-row--glyph .sh-row__title {
+  min-width: 0;
+  font-size: var(--t-sub-size);
+  line-height: var(--t-sub-line);
+  letter-spacing: var(--t-sub-tracking);
+}
+
+.sh-needs__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.sh-needs__title {
+  margin-top: var(--s-2);
+}
+
+.sh-needs__action {
+  margin-top: var(--s-4);
+}
+
+.sh-section-tight {
+  margin-top: var(--z-card-gap);
+}
+
+/* ---- 03 Child detail ---- */
+
+.sh-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: var(--z-target);
+  margin-top: calc(-1 * (var(--s-3) + var(--s-1) / 2));
+  margin-left: calc(-1 * var(--s-1));
+  color: var(--c-accent);
+  text-decoration: none;
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-line);
+}
+
+.sh-detail__name {
+  margin-top: calc(var(--s-1) / 2);
+}
+
+.sh-detail__line {
+  margin-top: var(--s-1);
+}
+
+.sh-detail__stats .sh-stat {
+  height: 100%;
+  gap: 0;
+}
+
+.sh-detail__stats .sh-stat__value-row {
+  margin-top: var(--s-3);
+}
+
+.sh-detail__stats .sh-stat__big {
+  margin-top: var(--s-2);
+}
+
+.sh-detail__stats .sh-line {
+  height: var(--chart-line-height);
+  margin-top: var(--s-1);
+}
+
+.sh-detail__stats {
+  margin-top: var(--s-5);
+}
+
+.sh-detail__stats .sh-stat__caption {
+  margin-top: var(--s-3);
+}
+
+.t-cap-size {
+  font-size: var(--t-cap-size);
+  line-height: var(--t-cap-line);
+  letter-spacing: 0;
+}
+
+.sh-subjects {
+  margin-top: var(--z-card-gap);
+}
+
+.sh-subjects__all {
+  font-weight: var(--t-body-strong);
+}
+
+.sh-subjects .sh-card__head {
+  margin-bottom: var(--s-1);
+}
+
+.sh-subject {
+  position: relative;
+  padding: var(--s-3) 0;
+}
+
+.sh-subject + .sh-subject::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--z-hairline);
+  background: var(--c-line);
+}
+
+.sh-subject + .sh-subject {
+  margin-top: var(--z-hairline);
+}
+
+.sh-subject__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-bottom: var(--s-2);
+}
+
+.sh-subject:last-child {
+  padding-bottom: 0;
+}
+
+.sh-subject__mark {
+  min-width: calc(var(--s-7) + var(--s-3));
+  text-align: right;
+}
+
+.sh-homework {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding-block: calc(var(--s-3) + var(--s-1) / 2);
+}
+
+/* ---- 04 Bus ---- */
+
+.sh-bus-map-area {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 50%;
+}
+
+.sh-dot {
+  display: block;
+  width: calc(var(--s-3) - var(--z-hairline));
+  height: calc(var(--s-3) - var(--z-hairline));
+  margin-left: calc(var(--s-1) / 2);
+  border-radius: 50%;
+}
+
+.sh-dot--passed {
+  background: var(--c-accent);
+}
+
+.sh-dot--mine {
+  width: calc(var(--s-4) + var(--z-hairline));
+  height: calc(var(--s-4) + var(--z-hairline));
+  margin-left: calc(-1 * var(--z-hairline) * 1.5);
+  border: calc(var(--z-hairline) * 3.5) solid var(--c-accent);
+  background: var(--c-card);
+}
+
+.sh-dot--ahead {
+  border: calc(var(--z-hairline) * 2) solid var(--c-line);
+  background: var(--c-card);
+}
+
+.sh-bus-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.sh-bus-eta {
+  margin-top: var(--s-2);
+}
+
+.sh-bus-alert {
+  margin-top: var(--s-2);
+  border-top: var(--z-hairline) solid var(--c-line);
+}
+
+.sh-bus-alert .sh-row {
+  padding-block: var(--s-3);
+}
+
+/* ---- 05 Teacher Register ---- */
+
+.sh-register__head {
+  padding-top: var(--s-1);
+}
+
+.sh-register__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-1);
+}
+
+.sh-class-pill {
+  gap: var(--s-2);
+  font-weight: var(--t-body-strong);
+}
+
+.sh-register__counts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: var(--s-4);
+  margin-top: var(--s-3);
+}
+
+.sh-register__counts p {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s-4);
+}
+
+.sh-count strong {
+  font-weight: var(--t-body-strong);
+}
+
+.sh-mark-all {
+  min-height: 0;
+  font-size: var(--t-sub-size);
+  line-height: var(--t-sub-line);
+  letter-spacing: var(--t-sub-tracking);
+}
+
+.sh-register {
+  margin-top: var(--s-4);
+  padding-inline: var(--s-4) calc(var(--s-3) + var(--s-1) / 2);
+}
+
+.sh-register__row {
+  flex-wrap: wrap;
+  row-gap: var(--s-2);
+  /* 4 between a name and P / L / A, 12 after the avatar: room for longer names. */
+  column-gap: var(--s-1);
+}
+
+.sh-register__row .sh-avatar {
+  margin-right: var(--s-2);
+}
+
+.sh-register__row .sh-row__main {
+  flex: 1 1 calc(var(--s-8) * 3);
+}
+
+.sh-register__caption {
+  margin-top: var(--s-3);
+  text-align: center;
+}
+
+/* ---- 06 Admin Today ---- */
+
+.sh-admin__title {
+  margin-top: var(--s-1);
+}
+
+.sh-admin__line {
+  margin-top: calc(var(--s-1) / 2);
+}
+
+.sh-admin__body.sh-section {
+  margin-top: var(--s-5);
+}
+
+.sh-attendance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+
+.sh-attendance__big {
+  margin-top: var(--s-2);
+}
+
+.sh-attendance__registers {
+  margin-top: var(--s-1);
+}
+
+.sh-tile {
+  gap: 0;
+  padding: var(--z-card-pad-tight);
+}
+
+.sh-tile .sh-stat__eyebrow {
+  margin-bottom: var(--s-2);
+}
+
+.sh-tile .sh-stat__caption {
+  font-size: var(--t-cap-size);
+  line-height: var(--t-cap-line);
+  letter-spacing: 0;
+}
+
+.sh-list__head .sh-badge {
+  margin-right: calc(-1 * var(--s-1) / 2);
+}
+
+/* ---- Ministry viewer (proposal) ---- */
+
+.sh-min-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.sh-min-row__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: var(--s-2);
+}
+
+.sh-min-week .sh-line {
+  margin-top: var(--s-3);
+}
+
+.sh-min-note {
+  margin-top: var(--s-2);
+}
+
+.sh-min-format {
+  margin-block: var(--s-4);
+}
+
+.sh-min-format .sh-seg {
+  display: flex;
+}
+
+.sh-min-format .sh-seg__item {
+  flex: 1;
+}
+
+/* "View as table" under a chart */
+.sh-details {
+  margin-top: var(--s-3);
+}
+
+.sh-details > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--z-target);
+  color: var(--c-accent);
+  font-size: var(--t-sub-size);
+  line-height: var(--t-sub-line);
+  font-weight: var(--t-body-strong);
+  cursor: pointer;
+}
+
+.sh-details[open] > summary {
+  margin-bottom: var(--s-2);
+}

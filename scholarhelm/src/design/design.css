@@ -1,0 +1,403 @@
+/*
+ * The Stage 0 design page only. Uses the same tokens as the app (no literal
+ * colours or sizes); the width of three phones sets the page width.
+ */
+
+.dp-page {
+  max-width: calc(var(--z-preview-width) * 3 + var(--s-6) * 2 + var(--z-margin) * 2);
+  margin-inline: auto;
+  padding: calc(var(--safe-top) + var(--s-8)) var(--z-margin) calc(var(--safe-bottom) + var(--s-8));
+  background: var(--c-page);
+  color: var(--c-ink);
+}
+
+.dp-head .t-display {
+  margin-top: var(--s-1);
+}
+
+.dp-intro {
+  margin-top: var(--s-2);
+  max-width: var(--z-column);
+}
+
+.dp-toc {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s-5);
+  margin-top: var(--s-3);
+}
+
+.dp-toc .sh-btn {
+  min-height: var(--z-target);
+}
+
+.dp-section {
+  margin-top: var(--s-8);
+  scroll-margin-top: var(--s-5);
+}
+
+.dp-section > .t-title {
+  padding-top: var(--s-6);
+  border-top: var(--z-hairline) solid var(--c-line);
+}
+
+/* Light and dark panels, side by side on wide screens */
+.dp-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+  margin-top: var(--s-4);
+}
+
+@media (min-width: 900px) {
+  .dp-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .dp-about {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.dp-panel {
+  min-width: 0;
+  padding: var(--s-5);
+  border-radius: var(--r-card);
+  background: var(--c-page);
+  color: var(--c-ink);
+  box-shadow: inset 0 0 0 var(--z-hairline) var(--c-line);
+}
+
+.dp-panel__label {
+  margin-bottom: var(--s-4);
+}
+
+.dp-about {
+  display: grid;
+  gap: var(--s-4);
+  margin-top: var(--s-4);
+}
+
+.dp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+
+.dp-stack--tight {
+  gap: var(--s-3);
+}
+
+.dp-specimen__label {
+  margin-bottom: var(--s-2);
+}
+
+.dp-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.dp-wrap {
+  flex-wrap: wrap;
+}
+
+.dp-gap-top {
+  margin-top: var(--s-2);
+}
+
+.dp-note {
+  margin-top: var(--s-3);
+}
+
+.dp-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+/* Colours */
+.dp-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--s-8) * 3), 1fr));
+  gap: var(--s-3);
+}
+
+.dp-swatch {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dp-swatch__chip {
+  height: var(--s-8);
+  margin-bottom: var(--s-1);
+  border-radius: var(--r-small);
+  box-shadow: inset 0 0 0 var(--z-hairline) var(--c-line);
+}
+
+.dp-table {
+  margin-top: var(--s-5);
+}
+
+.dp-table th,
+.dp-table td {
+  vertical-align: top;
+}
+
+.dp-caption {
+  text-align: left;
+  padding-bottom: var(--s-2);
+}
+
+.dp-pairchip {
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--s-6) + var(--s-1));
+  height: var(--s-5);
+  border-radius: var(--r-small);
+  font-weight: var(--t-body-strong);
+  box-shadow: inset 0 0 0 var(--z-hairline) var(--c-line);
+}
+
+.dp-scroll-x {
+  overflow-x: auto;
+  margin-top: var(--s-4);
+}
+
+.dp-table--states {
+  min-width: var(--z-column);
+}
+
+.dp-table--states td:last-child,
+.dp-table--states th:last-child {
+  text-align: left;
+}
+
+/* Type */
+.dp-type {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+/* Spacing, radii, depth */
+.dp-space {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.dp-space__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.dp-space__name {
+  width: calc(var(--s-8) + var(--s-6));
+}
+
+.dp-space__bar {
+  height: var(--s-3);
+  border-radius: var(--r-capsule);
+  background: var(--c-accent);
+}
+
+.dp-radii,
+.dp-shadows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+}
+
+.dp-radius {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+}
+
+.dp-radius__box {
+  width: calc(var(--s-8) + var(--s-5));
+  height: calc(var(--s-8) + var(--s-5));
+  background: var(--c-accent-tint);
+  box-shadow: inset 0 0 0 var(--z-hairline) var(--c-accent);
+}
+
+.dp-shadow {
+  padding: var(--s-4);
+}
+
+.dp-glass-stage {
+  display: grid;
+  place-items: center;
+  padding: var(--s-5);
+  border-radius: var(--r-card);
+  background:
+    linear-gradient(90deg, transparent 45%, var(--c-map-road) 45%, var(--c-map-road) 55%, transparent 55%),
+    var(--c-map-park);
+}
+
+/* Icons */
+.dp-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--s-8) * 2), 1fr));
+  gap: var(--s-3);
+}
+
+.dp-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  padding: var(--s-3) var(--s-1);
+  border-radius: var(--r-small);
+  background: var(--c-card);
+}
+
+.dp-icon-sizes {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-4);
+  margin-top: var(--s-3);
+}
+
+/* Tab bar and sheet stages */
+.dp-tabbar-stage {
+  position: relative;
+  height: calc(var(--z-tabbar) + var(--s-4) * 2);
+  margin-bottom: var(--s-2);
+  border-radius: var(--r-card);
+  background: var(--c-fill);
+  --safe-bottom: 0px;
+}
+
+.dp-tabbar-stage .sh-tabbar {
+  bottom: var(--s-4);
+}
+
+.dp-sheet-stage {
+  position: relative;
+  height: calc(var(--z-preview-height) / 2);
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: var(--c-page);
+  box-shadow: inset 0 0 0 var(--z-hairline) var(--c-line);
+  --safe-top: 0px;
+  --safe-bottom: 0px;
+}
+
+.dp-sheet-open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+  margin-bottom: var(--s-3);
+}
+
+.dp-static,
+.dp-static * {
+  animation: none;
+}
+
+.dp-static .sh-scrim {
+  pointer-events: none;
+}
+
+.dp-static .sh-sheet {
+  pointer-events: none;
+}
+
+.dp-static {
+  pointer-events: none;
+}
+
+/* Charts */
+.dp-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+}
+
+.dp-chart {
+  margin: 0;
+}
+
+.dp-chart figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.dp-chart__plot {
+  margin-top: var(--s-4);
+}
+
+/* Screens beside mockups */
+.dp-compare {
+  margin-top: var(--s-7);
+}
+
+.dp-phones {
+  display: flex;
+  gap: var(--s-6);
+  margin-top: var(--s-3);
+  padding-bottom: var(--s-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.dp-phone-fig {
+  flex: 0 0 auto;
+  margin: 0;
+  scroll-snap-align: start;
+}
+
+.dp-phone-fig figcaption {
+  margin-bottom: var(--s-2);
+}
+
+.dp-phone {
+  display: block;
+  width: var(--z-preview-width);
+  height: var(--z-preview-height);
+  overflow: hidden;
+  border-radius: var(--r-sheet);
+  box-shadow: inset 0 0 0 var(--z-hairline) var(--c-line), var(--shadow-1);
+  background: var(--c-page);
+}
+
+.dp-phone .sh-device {
+  border-radius: var(--r-sheet);
+}
+
+.dp-diff-title {
+  margin-top: var(--s-2);
+}
+
+.dp-list {
+  margin-top: var(--s-2);
+  padding-left: var(--s-5);
+  max-width: var(--z-column);
+}
+
+.dp-list li + li {
+  margin-top: var(--s-2);
+}
+
+.sh-card.dp-list {
+  max-width: none;
+  padding-left: calc(var(--z-card-pad) + var(--s-4));
+}
+
+.dp-toast {
+  position: fixed;
+  left: var(--z-margin);
+  right: var(--z-margin);
+  bottom: calc(var(--safe-bottom) + var(--s-5));
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+}

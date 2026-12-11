@@ -1,0 +1,192 @@
+/*
+ * Base styles. Values come only from the tokens (virtual:tokens.css).
+ * No hex values, sizes, radii or shadows are written here.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--c-page);
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-line);
+  letter-spacing: var(--t-body-tracking);
+  font-weight: var(--t-body-weight);
+  color: var(--c-ink);
+  background: var(--c-page);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--c-accent);
+}
+
+img,
+svg {
+  display: block;
+}
+
+:focus-visible {
+  outline: var(--z-focus-ring) solid var(--c-accent);
+  outline-offset: var(--z-focus-ring);
+  border-radius: var(--r-small);
+}
+
+.sr-only {
+  position: absolute !important;
+  width: var(--z-hairline);
+  height: var(--z-hairline);
+  padding: 0;
+  margin: calc(-1 * var(--z-hairline));
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- The five type sizes ---- */
+
+.t-display {
+  max-width: var(--z-measure);
+  font-size: var(--t-display-size);
+  line-height: var(--t-display-line);
+  font-weight: var(--t-display-weight);
+  letter-spacing: var(--t-display-tracking);
+}
+
+.t-title {
+  font-size: var(--t-title-size);
+  line-height: var(--t-title-line);
+  font-weight: var(--t-title-weight);
+  letter-spacing: var(--t-title-tracking);
+}
+
+.t-body {
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-line);
+  font-weight: var(--t-body-weight);
+  letter-spacing: var(--t-body-tracking);
+}
+
+.t-strong {
+  font-weight: var(--t-body-strong);
+}
+
+.t-sub {
+  font-size: var(--t-sub-size);
+  line-height: var(--t-sub-line);
+  font-weight: var(--t-sub-weight);
+  letter-spacing: var(--t-sub-tracking);
+  color: var(--c-ink-2);
+}
+
+.t-cap {
+  font-size: var(--t-cap-size);
+  line-height: var(--t-cap-line);
+  font-weight: var(--t-cap-weight);
+  letter-spacing: 0;
+}
+
+.t-cap-strong {
+  font-weight: var(--t-cap-strong);
+}
+
+.t-eyebrow {
+  font-size: var(--t-cap-size);
+  line-height: var(--t-cap-line);
+  font-weight: var(--t-cap-strong);
+  letter-spacing: var(--t-eyebrow-tracking);
+  text-transform: uppercase;
+  color: var(--c-ink-2);
+}
+
+.c-ink {
+  color: var(--c-ink);
+}
+.c-ink-2 {
+  color: var(--c-ink-2);
+}
+.c-ink-3 {
+  color: var(--c-ink-3);
+}
+.c-accent {
+  color: var(--c-accent);
+}
+.c-warn {
+  color: var(--c-warn);
+}
+.c-danger {
+  color: var(--c-danger);
+}
+
+/* ---- Screen change: a short fade with a small slide ---- */
+
+@keyframes sh-screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--m-shift));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sh-screen-in {
+  animation: sh-screen-in var(--m-screen) var(--m-ease) both;
+}
+
+/* Figures that line up or change in place use tabular numbers. Running text keeps
+   proportional figures (with some fonts, tabular figures also widen hyphens). */
+.t-display,
+.t-title,
+.t-num,
+time,
+table,
+.sh-count,
+.sh-stop__time,
+.sh-chart,
+.sh-badge {
+  font-variant-numeric: tabular-nums;
+}

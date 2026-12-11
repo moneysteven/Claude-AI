@@ -1,0 +1,35 @@
+{
+  "name": "scholarhelm-ja",
+  "private": true,
+  "version": "0.0.0",
+  "description": "ScholarHelm JA, rebuilt from scratch (v11). Demo build: all names and data are invented.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "export:design": "vite build --mode export && node scripts/inline-export.mjs",
+    "shots": "node scripts/shots.mjs",
+    "a11y": "node scripts/a11y.mjs",
+    "search:build": "node scripts/search-build.mjs"
+  },
+  "dependencies": {
+    "lucide-preact": "^1.89.0",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.17",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/node": "^22.20.8",
+    "axe-core": "^4.14.1",
+    "preact-render-to-string": "^6.8.4",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}
