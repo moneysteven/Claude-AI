@@ -26,7 +26,7 @@ Search the built page for `Owner to fill in` / `Owner to confirm` to find anythi
 
 ## 2. How an order works
 
-1. **Purchase now** opens the order form: the product (one per order), pickup or delivery, then name, phone, email
+1. **Purchase now** opens the order form: the product (any number of bottles), pickup or delivery, then name, phone, email
    and notes.
 2. **Delivery options** (an extra charge on top of the product price):
    Pickup in August Town, Kingston (free) · Knutsford Express JMD 700 (collect at the nearest office) ·
@@ -55,7 +55,10 @@ create a pricing option for that fee on the same Whop product (one-time, same cu
 ### Whop settings used by the site
 - `WHOP_CONFIG: 'ch_533TVX1FAU0NyCK'` (from the checkout link) and `WHOP_PLAN: 'plan_aduAdmQyupmrQ'` (the oil).
 - `PRICE: 15, CURRENCY: 'USD'` is only what the site displays. Keep it the same as the price in Whop.
-- `MAX_QTY: 1` because the Whop product currently allows one per order. Allow more in Whop, then raise it.
+- `MAX_QTY: null` means no limit on the site. **In Whop, the Hair Growth Oil price must allow more than one per order**
+  (Whop calls this “allow multiple quantity”; also keep its stock unlimited). Until then Whop refuses orders for
+  2 or more, and the site shows the customer a “Try again / Change quantity / Email us” message instead of
+  sending them to a one-bottle payment page. To set a cap later, put a number here (e.g. `MAX_QTY: 10`).
 - If the checkout can't load (or in the Claude preview), the site shows an "Open secure checkout" button that opens
   the same Whop checkout link instead.
 - Whop lists every payment in its dashboard and emails the buyer an "Order Confirmation" receipt.

@@ -370,6 +370,8 @@ button.chip{border:0;cursor:pointer;min-height:36px}
 .qty button{width:44px;height:44px;border:0;background:transparent;border-radius:50%;display:grid;place-items:center;font-size:1.1rem;color:var(--espresso)}
 .qty button:disabled{opacity:.3;cursor:not-allowed}
 .qty output{min-width:22px;text-align:center;font:400 1.05rem/1 var(--serif)}
+.qty input{width:48px;height:44px;border:0;padding:0;background:transparent;text-align:center;font:400 1.05rem/1 var(--serif);color:var(--espresso);border-radius:10px}
+.qty input:focus-visible{outline:2px solid var(--mocha);outline-offset:-2px}
 @media (max-width:420px){.prow{grid-template-columns:52px 1fr;}.prow img{width:52px;height:52px}.prow .qty{grid-column:1/-1;justify-self:end}}
 .bagline{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .bagline .l{min-width:0}

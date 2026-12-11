@@ -21,7 +21,7 @@ const SITE = {
   WHOP_CONFIG: 'ch_533TVX1FAU0NyCK', // the id at the end of that link
   WHOP_PLAN: 'plan_aduAdmQyupmrQ',   // the oil's pricing option on Whop (Aurévia Hair care · Hair Growth Oil)
   PRICE: 15, CURRENCY: 'USD',        // shown on the site; keep it the same as the price in Whop
-  MAX_QTY: 1,                        // Whop currently allows one per order. Raise it after allowing more in Whop.
+  MAX_QTY: null,                     // null = no limit. In Whop, turn on “allow multiple quantity” for the oil’s price.
 
   // ---- Delivery. Fees are an extra charge on top of the product price (in JMD).
   // To have a fee charged in the same Whop payment, create a pricing option for it in Whop and put its plan_… id in `plan`.
@@ -344,7 +344,7 @@ const IMG = { /* responsive widths generated for each image */
   const state = { products: SEED_PRODUCTS.slice(), stage: 'form', qty: 1, delivery: null, ref: null, paymentId: null, returnStatus: null,
     form: { name: '', phone: '', email: '', street: '', town: '', region: '', branch: '', city: '', country: '', postcode: '', notes: '', terms: false } };
   const prod = id => state.products.find(p => p.id === id);
-  const MAXQ = Math.max(1, Math.floor(+SITE.MAX_QTY || 1));
+  const MAXQ = SITE.MAX_QTY ? Math.max(1, Math.floor(+SITE.MAX_QTY)) : 9999;
   const DELIV = SITE.DELIVERY || [];
   const delOpt = () => DELIV.find(d => d.id === state.delivery) || null;
   const fmtMoney = (cur, n, dec) => `${cur} ${Number(n).toLocaleString('en-US', { minimumFractionDigits: dec || 0, maximumFractionDigits: 2 })}`;
@@ -478,7 +478,7 @@ const IMG = { /* responsive widths generated for each image */
   function formHTML() {
     const p = state.products[0];
     const qty = MAXQ > 1
-      ? `<div class="qty" role="group" aria-label="Quantity"><button type="button" data-wq="-1" aria-label="One fewer"${state.qty > 1 ? '' : ' disabled'}>−</button><output aria-live="polite">${state.qty}</output><button type="button" data-wq="1" aria-label="One more"${state.qty < MAXQ ? '' : ' disabled'}>+</button></div>`
+      ? `<div class="qty" role="group" aria-label="Quantity"><button type="button" data-wq="-1" aria-label="One fewer"${state.qty > 1 ? '' : ' disabled'}>−</button><input id="o-qty" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="${String(MAXQ).length}" autocomplete="off" value="${state.qty}" aria-label="Number of bottles"><button type="button" data-wq="1" aria-label="One more"${state.qty < MAXQ ? '' : ' disabled'}>+</button></div>`
       : '<span class="caps qty1">Qty 1</span>';
     return `<form id="orderForm" novalidate>
     <div class="ostep" id="step1">${head(1, 'Your order')}
@@ -620,7 +620,13 @@ const IMG = { /* responsive widths generated for each image */
     const box = $('#whopBox'), fb = $('#whopFallback'); if (!fb) return;
     if (box) box.hidden = true;
     fb.hidden = false;
-    fb.innerHTML = `<p class="small" style="margin:16px 0 12px">${kind === 'preview' ? 'In this preview, the checkout opens on Whop’s secure page. On the live site it appears right here.' : 'The checkout couldn’t load here. You can pay on Whop’s secure page instead.'}</p>
+    if (kind !== 'preview' && state.qty > 1) {
+      fb.innerHTML = `<p class="small" style="margin:16px 0 12px">The secure checkout couldn’t open for ${state.qty} bottles just now. Your order ${esc(state.ref)} is saved with us. Try again, or change the quantity. You can also email us and we’ll send you a secure link for the full order.</p>
+        <button class="btn btn-dark btn-block" type="button" id="whopRetry">${svg('lock')}Try again</button>
+        <div class="btns" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px"><button class="btn btn-glass" type="button" data-edit="qty">Change quantity</button><a class="btn btn-glass" data-mail data-subject="${esc('Aurévia order ' + state.ref + ' · ' + state.qty + ' bottles')}" href="#shop">Email us</a></div>`;
+      wireContactLinks(fb); return;
+    }
+    fb.innerHTML = `<p class="small" style="margin:16px 0 12px">${kind === 'preview' ? `In this preview, the checkout opens on Whop’s secure page${state.qty > 1 ? ', which starts at 1 bottle' : ''}. On the live site it appears right here${state.qty > 1 ? `, with all ${state.qty} bottles` : ''}.` : 'The checkout couldn’t load here. You can pay on Whop’s secure page instead.'}</p>
       <a class="btn btn-dark btn-block" href="${esc(SITE.WHOP_CHECKOUT)}" target="_blank" rel="noopener" id="whopLink">${svg('lock')}Open secure checkout</a>
       <p class="small" style="margin:12px 0 0">Use the same email (${esc(state.form.email.trim())}) so we can match your payment to order ${esc(state.ref)}.</p>`;
   }
@@ -649,7 +655,7 @@ const IMG = { /* responsive widths generated for each image */
       const el = whopHandle.create('checkout', {
         defaultValues: Object.assign({ shippingAddress: ship }, e164(f.phone) ? { phone: e164(f.phone) } : {}),
         onReady: () => { const b = $('#whopBox'); if (b) b.classList.add('ready'); },
-        onError: () => { if (!$('#whopBox.ready')) whopFallback('error'); }
+        onError: e => { try { console.warn('Whop checkout:', e && (e.code || e.message)); } catch (x) {} if (!$('#whopBox.ready')) whopFallback('error'); }
       });
       el.mount('#whopMount');
     } catch (e) { if (state.stage === 'pay') whopFallback('error'); }
@@ -667,22 +673,30 @@ const IMG = { /* responsive widths generated for each image */
     return true;
   }
 
-  ob().addEventListener('input', e => { if (e.target.id === 'o-phone') e.target.value = fmtPhone(e.target.value); readForm();
+  function setQty(v, final) {
+    const n = parseInt(v, 10), r = $('.prow', ob()), inp = $('#o-qty');
+    if (n >= 1) state.qty = Math.min(MAXQ, n); else if (final && n === 0) state.qty = 1;
+    if (inp && (final || !(n >= 1) || n > MAXQ)) inp.value = final || n > MAXQ ? state.qty : String(v).replace(/\D/g, '');
+    if (r) { $('[data-wq="-1"]', r).disabled = state.qty <= 1; $('[data-wq="1"]', r).disabled = state.qty >= MAXQ; }
+    const sb = $('#sumBox'); if (sb) sb.innerHTML = summaryHTML();
+  }
+  ob().addEventListener('input', e => { if (e.target.id === 'o-qty') { setQty(e.target.value); return; } if (e.target.id === 'o-phone') e.target.value = fmtPhone(e.target.value); readForm();
     const fd = e.target.closest('.field.bad'); if (fd && fd.id) fieldErr(fd.id); });
-  ob().addEventListener('change', e => { readForm(); if (e.target.id === 'o-terms' && e.target.checked) fieldErr('f-terms'); const fd = e.target.closest('.field.bad'); if (fd && fd.id) fieldErr(fd.id); });
+  ob().addEventListener('change', e => { if (e.target.id === 'o-qty') { setQty(e.target.value, true); return; } readForm(); if (e.target.id === 'o-terms' && e.target.checked) fieldErr('f-terms'); const fd = e.target.closest('.field.bad'); if (fd && fd.id) fieldErr(fd.id); });
   ob().addEventListener('click', e => {
     const b = e.target.closest('button, a'); if (!b) return;
     if (b.dataset.del) { readForm(); state.delivery = b.dataset.del;
       $$('#delChoices .choice', ob()).forEach(x => x.setAttribute('aria-checked', String(x === b)));
       $('#delErr').hidden = true; $('#delFields').innerHTML = delFieldsHTML(); $('#sumBox').innerHTML = summaryHTML(); return; }
-    if (b.dataset.wq) { state.qty = Math.max(1, Math.min(MAXQ, state.qty + +b.dataset.wq)); const r = $('.prow', ob()); $('output', r).textContent = state.qty;
+    if (b.dataset.wq) { state.qty = Math.max(1, Math.min(MAXQ, state.qty + +b.dataset.wq)); const r = $('.prow', ob()); $('#o-qty').value = state.qty;
       $('[data-wq="-1"]', r).disabled = state.qty <= 1; $('[data-wq="1"]', r).disabled = state.qty >= MAXQ; $('#sumBox').innerHTML = summaryHTML(); return; }
-    if (b.hasAttribute('data-edit')) { destroyWhop(); state.stage = 'form'; renderOrder('#step2'); return; }
+    if (b.hasAttribute('data-edit')) { destroyWhop(); state.stage = 'form'; renderOrder(b.dataset.edit === 'qty' ? '#step1' : '#step2'); return; }
+    if (b.id === 'whopRetry') { const box = $('#whopBox'), fb = $('#whopFallback'); if (box) { box.hidden = false; box.classList.remove('ready'); } if (fb) { fb.hidden = true; fb.innerHTML = ''; } mountWhop(); return; }
     if (b.id === 'againBtn') { destroyWhop(); state.stage = 'form'; state.ref = null; state.paymentId = null; state.returnStatus = null;
       if (b.closest('.thanks')) { state.delivery = null; Object.keys(state.form).forEach(k => { state.form[k] = k === 'terms' ? false : ''; }); }
       renderOrder('#step1'); return; }
   });
-  ob().addEventListener('submit', e => { if (e.target.id === 'orderForm') { e.preventDefault(); goPay(); } });
+  ob().addEventListener('submit', e => { if (e.target.id === 'orderForm') { e.preventDefault(); if (doc.activeElement && doc.activeElement.id === 'o-qty') { setQty(doc.activeElement.value, true); return; } goPay(); } });
 
   /* ================================================================== CLUB */
   let clubVia = 'email', clubInterest = null;
