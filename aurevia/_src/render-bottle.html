@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:"Hanken Grotesk";font-weight:800;src:url(../assets/fonts/hanken-grotesk-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-weight:600;src:url(../assets/fonts/hanken-grotesk-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Bodoni Moda";font-style:italic;src:url(../assets/fonts/bodoni-moda-latin-400-italic.woff2) format("woff2")}
+html,body{margin:0;background:transparent}body.studio{background:radial-gradient(120% 80% at 30% 20%,#F7F2EC 0%,#EFE6DA 45%,#D9C8B4 100%)}canvas{display:block}</style></head><body>
+<script src="../assets/js/three.r128.min.js"></script><script src="../assets/js/bottle.js"></script>
+<script>
+(async function(){
+  var q=new URLSearchParams(location.search), W=+q.get('w')||900, H=+q.get('h')||1400;
+  var r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+  r.setPixelRatio(1); r.setSize(W,H); r.outputEncoding=THREE.sRGBEncoding; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=+q.get('exp')||1.05;
+  r.physicallyCorrectLights=true;
+  if(q.get('bg')) r.setClearColor(new THREE.Color(q.get('bg')),1); else r.setClearColor(0,0);
+  document.body.appendChild(r.domElement); if(q.get('studio')){document.body.className='studio'; r.setClearColor(0,0); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFShadowMap;}
+  var scene=new THREE.Scene(); scene.environment=AureviaBottle.studioEnv(THREE,r);
+  var ready; var labelP=new Promise(function(res){ready=res;}); var b=AureviaBottle.createBottle(THREE,{labelUrl:'../assets/img/label-wrap-2048.jpg',metalEnv:AureviaBottle.studioEnv(THREE,r,{dark:true}),onReady:function(){ready();}});
+  var h=b.userData.height; b.position.y=-h/2;
+  var piv=new THREE.Group(); piv.add(b); scene.add(piv);
+  piv.rotation.set(+q.get('rx')||0, +q.get('ry')||0, +q.get('rz')||0); if(q.get('tx')) piv.position.x=+q.get('tx'); if(q.get('py')) piv.position.y=+q.get('py');
+  var key=new THREE.DirectionalLight(0xfff1e0, +q.get('key')||2.2); key.position.set(+q.get('lx')||-4,+q.get('ly')||5,+q.get('lz')||6); scene.add(key);
+  if(q.get('studio')){key.castShadow=true; key.shadow.mapSize.set(2048,2048); key.shadow.radius=12; var sc=key.shadow.camera; sc.left=-8;sc.right=8;sc.top=8;sc.bottom=-8;sc.near=1;sc.far=40; b.traverse(function(o){if(o.isMesh)o.castShadow=true}); var fl=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:.13})); fl.rotation.x=-Math.PI/2; fl.position.y=-h/2-0.001; fl.receiveShadow=true; piv.add(fl);}
+  var rim=new THREE.DirectionalLight(0xffffff,1.2); rim.position.set(5,2,-4); scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xfff7ee,0x6e5646,0.6));
+  var cam=new THREE.PerspectiveCamera(+q.get('fov')||22,W/H,0.1,100); cam.position.set(0,+q.get('cy')||0,+q.get('dist')||22); cam.lookAt(0,+q.get('ty')||0,0);
+  await labelP; r.render(scene,cam); document.title='done';
+})();
+</script></body></html>
