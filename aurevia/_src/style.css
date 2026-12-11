@@ -54,10 +54,11 @@ button{cursor:pointer}
 .small{font-size:.86rem;line-height:1.55;color:var(--mocha)}
 .serif{font-family:var(--serif)}
 .num{font-family:var(--serif);font-weight:400;font-variant-numeric:lining-nums tabular-nums}
-.bignum{display:block;font:400 clamp(2.6rem,6vw,4.4rem)/1 var(--serif);letter-spacing:-.02em;color:var(--espresso);text-decoration:none;margin:34px 0 14px;font-variant-numeric:lining-nums}
+.bignum{display:block;white-space:nowrap;font:400 clamp(2.6rem,6vw,4.4rem)/1 var(--serif);letter-spacing:-.02em;color:var(--espresso);text-decoration:none;margin:34px 0 14px;font-variant-numeric:lining-nums}
 .bignum:hover{color:var(--mocha-deep)}
 /* placeholders the owner still has to fill in */
 .ph{font:600 .66em/1.3 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mocha);text-decoration:underline dashed var(--champagne);text-decoration-thickness:1px;text-underline-offset:.32em;font-style:normal;white-space:normal}
+.bignum.ph,.bignum:has(.ph){white-space:normal}
 .display .ph,.bignum .ph{font-size:.24em;letter-spacing:.12em;vertical-align:middle}
 .h3 .ph{font-size:.42em}
 

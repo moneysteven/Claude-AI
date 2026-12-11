@@ -1,7 +1,8 @@
 # Aurévia Hair Growth — website, shop and owner dashboard
 
-A premium, mobile-first shop for the Aurévia Hair Growth Oil by Alisaundra Lewis. Customers order as guests, pay by bank
-transfer or PayPal, and the owner confirms each payment herself in a private dashboard.
+A premium, mobile-first shop for the Aurévia Hair Growth Oil by Alisaundra Lewis. Customers order as guests: they tap
+**Purchase now**, add their delivery details and pay on the Whop checkout. Each order is emailed to Alisaundra and sent
+to her WhatsApp. (A built-in bank transfer / PayPal checkout with an owner dashboard is also included — see below.)
 
 ```
 index.html              the website (CSS and JS are inside it)
@@ -64,7 +65,40 @@ Upload `index.html`, `404.html`, `owner/` and `assets/` to `public_html` (File M
 `_preview/`, `setup.sql` or `supabase/`. Add HTTPS (free SSL in hPanel).
 Optional `.htaccess` lines for a friendly 404: `ErrorDocument 404 /404.html`.
 
-## How the money flow works
+## Purchase now (Whop checkout) — switched on
+
+Set in `_src/app.js` → `SITE`:
+
+```
+PHONE: '+1 (876) 883-9057'
+WHATSAPP: '18768839057'
+EMAIL: 'lewisalisaundra@gmail.com'
+WHOP_CHECKOUT: 'https://whop.com/checkout/ch_533TVX1FAU0NyCK/'
+PRICE: null          // optional, e.g. 'JMD 3,500' — Whop shows the real price at checkout
+ORDER_EMAIL: null    // only if orders should go to a different inbox than EMAIL
+```
+
+What happens when a customer taps **Purchase now**:
+1. They choose a quantity and fill in name, phone/WhatsApp, email, delivery address and notes (all checked).
+2. The order (reference `AUR-XXXXXX`, product, quantity, contact and address) is **emailed automatically** to
+   `EMAIL` through FormSubmit (formsubmit.co — free, no account; the customer's email is set as reply-to).
+3. **WhatsApp opens** to +1 (876) 883-9057 with the whole order already written out. The customer taps Send.
+   WhatsApp doesn't let a website send a message by itself; fully automatic WhatsApp needs the paid
+   WhatsApp Business API.
+4. They tap **Pay now on Whop** and pay on the Whop checkout. Whop sends its own receipt and payment notice.
+
+**One-time step:** the very first order sends an email from FormSubmit to lewisalisaundra@gmail.com asking to
+**Activate** the form. Click it once (check Spam/Promotions too). Until then, order emails aren't delivered — place one
+test order yourself right after uploading. Club sign-ups are emailed the same way while no database is set up.
+
+Good to know:
+- Match the order email/WhatsApp message to the Whop payment by the customer's name and email.
+- Whop sets the price. If the Whop product doesn't allow buying more than one, ask the customer to pay for each bottle
+  or change the Whop product settings.
+- Order emails aren't sent from the Claude preview (it blocks outside connections); they work on the real site.
+- To use the built-in bank transfer / PayPal checkout instead, set `WHOP_CHECKOUT: null` and set up Supabase.
+
+## How the built-in checkout works (when `WHOP_CHECKOUT` is null)
 1. The customer chooses products → delivery → details → **places the order** (status *Awaiting payment*).
    The database recalculates every price; whatever the browser sends is ignored.
 2. They see the bank details / PayPal link for the exact amount, pay in their own bank app, tap

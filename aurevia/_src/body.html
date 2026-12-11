@@ -7,7 +7,7 @@
     <button class="btn btn-sm intro-skip" id="introSkip" type="button">Skip intro</button>
   </div>
 </div>
-<div class="pv" id="pv" hidden>Preview · sample prices · nothing is saved · <a href="owner/index.html?preview=1">Owner dashboard →</a></div>
+<div class="pv" id="pv" hidden>Preview · <a href="owner/index.html?preview=1">Owner dashboard →</a></div>
 
 <header class="hdr" id="hdr">
   <div class="wrap">
@@ -55,7 +55,7 @@
     <div class="hero-bottom">
       <p class="hero-tag enter" data-f="TAGLINE" data-rich>[Owner to fill in: tagline]</p>
       <div class="hero-ctas enter">
-        <a class="btn btn-dark" href="#shop" data-cursor="SHOP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Shop now</a>
+        <a class="btn btn-dark" href="#shop" data-cursor="SHOP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Purchase now</a>
         <a class="btn btn-glass" href="#results"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>See the results</a>
       </div>
     </div>
@@ -95,13 +95,14 @@
       <p class="eyebrow">Shop</p>
       <h2 class="display" id="shopTitle">Shop the <em class="it-late">ritual</em></h2>
       <span class="chip"><span class="dot"></span>Ships&nbsp;<span data-f="AREA">[delivery area]</span></span>
-      <p class="lead">Choose your products, add your details and pay here on the site. Questions? WhatsApp or text the number below, or email <a data-f="EMAIL" data-href="mailto">[Owner to fill in: email]</a>.</p>
+      <p class="lead">Add your delivery details below, then pay securely online. Questions? WhatsApp or text the number below, or email <a data-f="EMAIL" data-href="mailto">[Owner to fill in: email]</a>.</p>
       <a class="bignum" data-f="PHONE" data-href="tel" data-big>[Owner to fill in: phone]</a>
       <div class="copyrow"><button class="btn btn-glass btn-sm" type="button" id="copyNum"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy number</button>
         <a class="btn btn-glass btn-sm" data-wa href="#shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-3.8A8 8 0 1 1 8 19z"/></svg>WhatsApp</a></div>
       <div class="rows">
         <div class="row"><span class="caps">Delivery</span><span data-f="DELIVERY_SUMMARY">[Owner to fill in: delivery areas, fees and times]</span></div>
         <div class="row"><span class="caps">Pickup</span><span data-f="PICKUP">[Owner to fill in: pickup address and times, or “none”]</span></div>
+        <div class="row"><span class="caps">Payment</span><span id="payRow">Secure checkout</span></div>
         <div class="row"><span class="caps">Replies</span><span data-f="REPLY_HOURS">[Owner to fill in: reply hours]</span></div>
       </div>
     </div>
@@ -241,7 +242,7 @@
       <h2 class="display">Ready to <em>grow</em>?</h2>
       <p>Order and pay here on the site. Questions? WhatsApp or text <span data-f="PHONE">[phone]</span>, or email <a data-f="EMAIL" data-href="mailto">[email]</a>.</p>
       <a class="bignum" data-f="PHONE" data-href="tel" data-big>[Owner to fill in: phone]</a>
-      <div><a class="btn btn-champ" href="#shop" data-cursor="SHOP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Shop now</a></div>
+      <div><a class="btn btn-champ" href="#shop" data-cursor="SHOP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Purchase now</a></div>
     </div>
     <div class="chrome" id="chrome"><span class="fallback-word" aria-hidden="true">Aurévia</span><canvas id="chromeCanvas" aria-hidden="true"></canvas><span class="tail" aria-hidden="true">by Alisaundra</span></div>
     <div class="fcols">
@@ -285,10 +286,10 @@
     <ul>
       <li><b>Orders:</b> your name, phone number, email, delivery address and notes, how you’d like your confirmation, the products you chose, the order total and, if you upload one, your payment receipt. We use these to process, deliver and support your order and to keep the records the law requires.</li>
       <li><b>The Aurévia Club (optional):</b> your name, the email or phone number you chose, your birthday (day and month, optional), restock-reminder choice and whether you agreed to receive messages. We use these only to send the reminders and offers you asked for.</li>
-      <li>We don’t collect card numbers, banking passwords, PINs or one-time codes. Payments happen in your own bank or PayPal.</li>
+      <li>We don’t collect card numbers, banking passwords, PINs or one-time codes. Payments are handled by Whop, our checkout provider.</li>
     </ul>
     <h3>Who else may see it</h3>
-    <p>Only the services we need to run the shop: our database provider (Supabase), our email-delivery provider (used only to alert us about new orders), PayPal or your bank when you pay, WhatsApp/Meta if you message us there, and our website host. Some of these providers store data outside <span data-f="COUNTRY">[country]</span>; we use them because they protect data with safeguards appropriate to the law.</p>
+    <p>Only the services we need to run the shop: Whop, our checkout and payment provider; FormSubmit, which emails your order details to us; WhatsApp/Meta when you send us your order or message us there; our database provider (Supabase) if we use it; and our website host. Some of these providers store data outside <span data-f="COUNTRY">[country]</span>; we use them because they protect data with safeguards appropriate to the law.</p>
     <h3>Cookies and storage on your device</h3>
     <p>We don’t use tracking or analytics cookies. Your browser keeps only your bag (the products and quantities, for up to 7 days) so it isn’t lost if you leave the page. Your personal details aren’t stored on your device.</p>
     <h3>How long we keep it</h3>
@@ -316,11 +317,11 @@
     <h3>Who we are</h3>
     <p>Aurévia Hair Growth, the hair-care brand of <span data-f="MODEL">Alisaundra Lewis</span>, <span data-f="CITY">[city]</span>, <span data-f="COUNTRY">[country]</span>. Contact: <span data-f="EMAIL">[email]</span> · <span data-f="PHONE">[phone]</span>.</p>
     <h3>Prices</h3>
-    <p>Prices are shown in <span class="cur-fill">[currency]</span> and include <span class="ph">[Owner to confirm: taxes, if any]</span>. Delivery is added at checkout.</p>
+    <p>Prices are shown on the checkout page before you pay, and include <span class="ph">[Owner to confirm: taxes and delivery, if any]</span>.</p>
     <h3>When your order is confirmed</h3>
-    <p>Placing an order on the site is a request to buy. Your order is confirmed only after we have checked that your payment has arrived in our account. We’ll then confirm by the method you chose (email, WhatsApp or text). If a payment doesn’t arrive, we may cancel the order.</p>
+    <p>Your order is confirmed once your payment has gone through (on the Whop checkout page, or, if you paid by bank transfer, once we’ve checked it has arrived). We’ll then contact you by WhatsApp or email to arrange delivery. If a payment doesn’t go through, the order isn’t placed.</p>
     <h3>Payment</h3>
-    <p>You pay by bank transfer or PayPal using the details shown on the payment step, with your order reference in the note. We never ask for your card number, banking password or one-time codes.</p>
+    <p>You pay securely on the Whop checkout page using the payment options it offers. Whop processes the payment; we never see or store your card details, and we’ll never ask for your banking password or one-time codes.</p>
     <h3>Delivery</h3>
     <p>See <a href="#shipping">Shipping &amp; Returns</a> for areas, times and fees.</p>
     <h3>Using the products</h3>

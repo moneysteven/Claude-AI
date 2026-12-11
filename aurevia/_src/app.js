@@ -11,9 +11,14 @@ const SITE = {
   TAGLINE: 'Nourish · Strengthen · *Grow*', // from the label; wrap one word in *stars* to set it in italic serif
   CITY: null, COUNTRY: null,
   AREA: null,             // e.g. 'island-wide'
-  PHONE: null,            // e.g. '1-876-000-0000' (shown and used for calls / texts)
-  WHATSAPP: null,         // digits with country code, e.g. '18760000000' (defaults to PHONE)
-  EMAIL: null,
+  PHONE: '+1 (876) 883-9057', // shown and used for calls, texts and WhatsApp
+  WHATSAPP: '18768839057',     // digits with country code (orders are sent here on WhatsApp)
+  EMAIL: 'lewisalisaundra@gmail.com',
+  // Checkout: "Purchase now" sends the order to EMAIL (automatically) and WhatsApp (customer taps Send), then opens this Whop link.
+  // Set to null to use the built-in bank transfer / PayPal checkout with the owner dashboard instead.
+  WHOP_CHECKOUT: 'https://whop.com/checkout/ch_533TVX1FAU0NyCK/',
+  PRICE: null,            // optional price text to show on the site, e.g. 'JMD 3,500' (Whop shows the real price at checkout)
+  ORDER_EMAIL: null,      // inbox for order emails, if different from EMAIL
   INSTAGRAM: null,        // handle without @
   TIKTOK: null, YOUTUBE: null,
   RANGE_INTRO: 'One blend of oils and herbs, with castor oil, rosemary oil and amla, to nourish the scalp and add shine and strength.',
@@ -76,6 +81,11 @@ const IMG = { /* responsive widths generated for each image */
     if (rest.length > 10) { g.push(rest.slice(0, rest.length - 10)); rest = rest.slice(-10); }
     if (rest.length === 10) g.push(rest.slice(0, 3), rest.slice(3, 6), rest.slice(6)); else if (rest.length === 7) g.push(rest.slice(0, 3), rest.slice(3)); else g.push(rest);
     return g.join(' – '); }
+  // the big phone number stays on one line: shrink it to fit its column if needed
+  function fitBig() { $$('.bignum').forEach(el => { el.style.fontSize = ''; if (el.classList.contains('ph') || el.querySelector('.ph')) return; const w = el.clientWidth, sw = el.scrollWidth;
+    if (w && sw > w) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * w / sw * .98).toFixed(1) + 'px'; }); }
+  let fitT; window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitBig, 150); }, { passive: true });
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fitBig);
   const richLine = t => esc(t).replace(/\*(.+?)\*/g, '<em>$1</em>');
   function fillFacts(scope) {
     $$('[data-f]', scope).forEach(el => {
@@ -93,7 +103,7 @@ const IMG = { /* responsive widths generated for each image */
   }
   // mark untouched placeholders
   $$('[data-f]').forEach(el => { if (/^\[.*\]$/.test(el.textContent.trim())) el.classList.add('ph'); });
-  fillFacts(doc);
+  fillFacts(doc); fitBig();
   const socialUrl = { INSTAGRAM: SITE.INSTAGRAM && `https://www.instagram.com/${SITE.INSTAGRAM}/`, TIKTOK: SITE.TIKTOK && `https://www.tiktok.com/@${SITE.TIKTOK}`,
     YOUTUBE: SITE.YOUTUBE && `https://www.youtube.com/@${SITE.YOUTUBE}`, SOCIAL2: social2 && social2[2](social2[1]) };
   $$('[data-social]').forEach(a => { const u = socialUrl[a.dataset.social]; if (u) { a.href = u; a.target = '_blank'; a.rel = 'noopener'; } else if (a.classList.contains('ibtn')) a.hidden = true; });
@@ -340,7 +350,13 @@ const IMG = { /* responsive widths generated for each image */
     },
     async joinClub(p) {
       if (PREVIEW) { await wait(600); return { ok: true }; }
-      if (!sb) throw new Error('offline');
+      if (!sb) { // no database yet: email the new member to the owner instead
+        if (p.website) return { ok: true };
+        const ok = await emailOwner('New Aurévia Club member', { Name: p.name, 'Contact by': p.contact_method, Email: p.email || '—', Phone: p.phone || '—',
+          Birthday: p.birthday_day && p.birthday_month ? `${p.birthday_day}/${p.birthday_month}` : '—', 'Restock reminder': p.restock_reminder ? 'Yes' : 'No',
+          'Agreed to messages': p.consent ? 'Yes, ' + new Date().toISOString().slice(0, 10) : 'No', 'Interested in': p.interest || '—' });
+        if (ok) return { ok: true }; throw new Error('offline');
+      }
       const { data, error } = await sb.rpc('join_club', { p }); if (error) throw error; return data;
     }
   };
@@ -356,7 +372,7 @@ const IMG = { /* responsive widths generated for each image */
   const prod = id => state.products.find(p => p.id === id);
   const bagCount = () => Object.values(state.bag).reduce((a, b) => a + b, 0);
   const money = n => (state.currency || '') + ' ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const priceHTML = p => p.price == null ? ph('price') : `<span class="num">${esc(money(p.price))}</span>${p.sample ? ' <span class="chip chip-sample">Sample price</span>' : ''}`;
+  const priceHTML = p => p.price == null ? (state.whop ? (SITE.PRICE ? `<span class="num">${esc(SITE.PRICE)}</span>` : '<span class="small">Price shown at checkout</span>') : ph('price')) : `<span class="num">${esc(money(p.price))}</span>${p.sample ? ' <span class="chip chip-sample">Sample price</span>' : ''}`;
   const nameHTML = p => { const n = esc(p.name), w = p.italic_word && esc(p.italic_word); if (!w) return n; const i = n.lastIndexOf(w); return i < 0 ? n : n.slice(0, i) + '<em>' + w + '</em>' + n.slice(i + w.length); };
   const subtotal = () => Object.entries(state.bag).reduce((s, [id, q]) => { const p = prod(id); return s + (p && p.price != null ? p.price * q : 0); }, 0);
   function picture(key, sizes, alt, cls) {
@@ -406,7 +422,9 @@ const IMG = { /* responsive widths generated for each image */
             </dl>
             <button class="link" type="button" data-inci="${esc(p.id)}">Full ingredients</button>
             <p class="safety">${esc(SAFETY)}${p.warnings ? '<br>' + esc(p.warnings) : ''}</p>
-            <div class="btns">${p.in_stock
+            <div class="btns">${p.in_stock && state.whop
+              ? `<a class="btn btn-dark" href="#order" data-purchase><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Purchase now</a>`
+              : p.in_stock
               ? `<button class="btn btn-dark" type="button" data-add="${esc(p.id)}"${p.price == null ? ' aria-disabled="true"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add to bag</button><button class="btn btn-glass" type="button" data-buy="${esc(p.id)}"${p.price == null ? ' aria-disabled="true"' : ''}>Buy now</button>`
               : `<button class="btn btn-glass btn-block" type="button" data-notify="${esc(p.id)}">Sold out · tell me when it’s back</button>`}</div>
           </div></div></div>
@@ -426,9 +444,11 @@ const IMG = { /* responsive widths generated for each image */
     }
     cards.innerHTML = html.join('');
     wireContactLinks(cards); observe(cards);
-    $('#curName').textContent = state.currency || ''; if (!state.currency) $('#curName').innerHTML = ph('currency');
+    if (state.whop) $('#curNote').textContent = SITE.PRICE ? 'Payment is processed securely by Whop.' : 'Price shown at checkout. Payment is processed securely by Whop.';
+    else if ($('#curName')) { $('#curName').textContent = state.currency || ''; if (!state.currency) $('#curName').innerHTML = ph('currency'); }
   }
   $('#cards').addEventListener('click', e => {
+    if (e.target.closest('[data-purchase]')) { e.preventDefault(); e.stopPropagation(); scrollToEl($('#order'), 90); setTimeout(() => { const n = $('#o-name'); n && n.focus({ preventScroll: true }); }, reduced ? 0 : 950); return; }
     const t = e.target.closest('button'); if (!t) return;
     if (t.classList.contains('toggle')) {
       const open = t.getAttribute('aria-expanded') !== 'true'; t.setAttribute('aria-expanded', String(open));
@@ -554,6 +574,9 @@ const IMG = { /* responsive widths generated for each image */
   }
   function renderOrder(focusSel) {
     if (!state.ordering) return;
+    if (state.whop) { ob().innerHTML = W.stage === 2 ? whopNextHTML() : whopFormHTML(); wireContactLinks(ob());
+      if (focusSel) { const el = $(focusSel, ob()); if (el) { scrollToEl(el, 100); el.setAttribute('tabindex', '-1'); setTimeout(() => el.focus({ preventScroll: true }), reduced ? 0 : 700); } }
+      updateFab(); return; }
     let html = '';
     if (state.config && state.config.shop_open === false) {
       html = `<div class="fallback"><p class="eyebrow">Orders paused</p><h3 class="h3">Back <em>soon</em></h3><p>${esc(state.config.paused_message || 'Orders are paused for now.')}</p></div>`;
@@ -590,10 +613,12 @@ const IMG = { /* responsive widths generated for each image */
   const validEmail = s => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(s.trim());
   const validPhone = s => { const n = digits(s).length; return n >= 7 && n <= 15; };
 
-  ob().addEventListener('input', e => { if (e.target.id === 'o-phone') { const pos = e.target.value.length; e.target.value = fmtPhone(e.target.value); } readForm(); });
-  ob().addEventListener('change', e => { readForm(); });
+  ob().addEventListener('input', e => { if (e.target.id === 'o-phone') { const pos = e.target.value.length; e.target.value = fmtPhone(e.target.value); } readForm();
+    const fd = e.target.closest('.field.bad'); if (fd && fd.id) fieldErr(fd.id); });
+  ob().addEventListener('change', e => { readForm(); if (e.target.id === 'o-terms' && e.target.checked) fieldErr('f-terms'); });
   ob().addEventListener('click', async e => {
     const b = e.target.closest('button, a'); if (!b) return;
+    if (state.whop && whopClick(b)) return;
     if (b.dataset.q) { const id = b.closest('.prow').dataset.id; setBag(id, (state.bag[id] || 0) + +b.dataset.q); return; }
     if (b.dataset.remove) { setBag(b.dataset.remove, 0); return; }
     if (b.dataset.back) { readForm(); const to = +b.dataset.back; state.stage = to === 5 ? 5 : to === 4 ? 4 : to === 3 ? 3 : 1; renderOrder(to === 1 ? '#step1' : to === 3 ? '#step3' : to === 4 ? '#step4' : '#step5'); return; }
@@ -608,7 +633,7 @@ const IMG = { /* responsive widths generated for each image */
     if (b.id === 'finishBtn') { finish(); return; }
     if (b.id === 'againBtn') { state.order = null; state.payMethod = null; state.stage = 1; state.delivery = null; renderOrder('#step1'); return; }
   });
-  ob().addEventListener('submit', e => { if (e.target.id === 'detailsForm') { e.preventDefault(); placeOrder(); } });
+  ob().addEventListener('submit', e => { if (e.target.id === 'detailsForm') { e.preventDefault(); placeOrder(); } if (e.target.id === 'whopForm') { e.preventDefault(); whopSubmit(); } });
 
   function validateDelivery() {
     const d = state.delivery && state.config.delivery.find(x => x.id === state.delivery);
@@ -718,9 +743,9 @@ const IMG = { /* responsive widths generated for each image */
     const F = SITE.FIRST || 'we', She = SITE.FIRST ? 'she' : 'we';
     const items = [
       ['How long does delivery take?', SITE.DELIVERY_SUMMARY ? esc(SITE.DELIVERY_SUMMARY) : ph('delivery times')],
-      ['How much is delivery?', SITE.DELIVERY_SUMMARY ? esc(SITE.DELIVERY_SUMMARY) + ' The exact fee is shown at checkout before you pay.' : ph('delivery fees') + ' The exact fee is shown at checkout before you pay.'],
-      ['How do I pay?', 'Place your order here on the site, then pay by bank transfer or PayPal using the details shown on the payment step. Put your order reference in the transfer note.'],
-      ['When is my order confirmed?', `Only after ${esc(F)} has checked that your payment has arrived. ${She[0].toUpperCase() + She.slice(1)}’ll then confirm by the method you chose (email, WhatsApp or text).`],
+      ['How much is delivery?', SITE.WHOP_CHECKOUT && !SITE.DELIVERY_SUMMARY ? ph('delivery fees, and whether they are included in the checkout price') : SITE.DELIVERY_SUMMARY ? esc(SITE.DELIVERY_SUMMARY) + ' The exact fee is shown at checkout before you pay.' : ph('delivery fees') + ' The exact fee is shown at checkout before you pay.'],
+      ['How do I pay?', SITE.WHOP_CHECKOUT ? 'Tap Purchase now, add your delivery details, send your order on WhatsApp, then pay securely on the Whop checkout page.' : 'Place your order here on the site, then pay by bank transfer or PayPal using the details shown on the payment step. Put your order reference in the transfer note.'],
+      ['When is my order confirmed?', SITE.WHOP_CHECKOUT ? `Once your payment has gone through on the Whop checkout page. ${esc(F)} then contacts you by WhatsApp or email to arrange delivery. Please send your order on WhatsApp too, so ${She} has your delivery details.` : `Only after ${esc(F)} has checked that your payment has arrived. ${She[0].toUpperCase() + She.slice(1)}’ll then confirm by the method you chose (email, WhatsApp or text).`],
       ['Can I return a product?', SITE.RETURN_DAYS ? `Unopened products can be returned within ${esc(SITE.RETURN_DAYS)} days. See <a href="#shipping">Shipping &amp; Returns</a>.` : ph('returns policy') + ' See <a href="#shipping">Shipping &amp; Returns</a>.'],
       ['How do I use it?', 'Apply a small amount to scalp and hair, gently massage and style as desired (see <a href="#ritual">The ritual</a>). Patch test 24 hours before first use.'],
       ['When might I notice a difference?', (SITE.WHEN_DIFFERENCE ? esc(SITE.WHEN_DIFFERENCE) : ph('her honest answer')) + ' Everyone’s hair is different and results vary.'],
@@ -819,8 +844,106 @@ const IMG = { /* responsive widths generated for each image */
     }
   }
 
+  /* ================================================================== PURCHASE NOW (Whop checkout)
+     The customer adds their details and taps "Purchase now". The order is emailed to the owner automatically
+     (FormSubmit, no account needed: the first order sends a one-time "Activate" email to that inbox), WhatsApp
+     opens with the order written out for the customer to send to the owner, and they pay on the Whop checkout. */
+  const W = { qty: 1, ref: null, stage: 1, sent: null };
+  const ownerInbox = () => SITE.ORDER_EMAIL || SITE.EMAIL;
+  async function emailOwner(subject, fields) {
+    if (PREVIEW || !ownerInbox()) return false; // the preview can't send email
+    try {
+      const r = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(ownerInbox()), {
+        method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(Object.assign({ _subject: subject, _template: 'table' }, fields)) });
+      const j = await r.json().catch(() => ({}));
+      return String(j.success) === 'true';
+    } catch (e) { return false; }
+  }
+  const newRef = () => 'AUR-' + Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+  function orderLines() {
+    const f = state.form, p = state.products[0];
+    return [['Order', W.ref], ['Product', p.name + (p.size ? `, ${p.size}` : '')], ['Quantity', String(W.qty)], ['Name', f.name.trim()],
+      ['Phone / WhatsApp', f.phone.trim()], ['Email', f.email.trim()], ['Delivery address', [f.street, f.town, f.region].map(s => (s || '').trim()).filter(Boolean).join(', ')],
+      ['Notes', f.notes.trim() || '—'], ['Payment', 'Whop checkout']];
+  }
+  const orderText = () => `Hi${SITE.FIRST ? ' ' + SITE.FIRST : ''}, here's my Aurévia order:\n\n` + orderLines().map(([k, v]) => `${k}: ${v}`).join('\n') + `\n\nI'm paying on Whop now. Thank you!`;
+  const priceLine = () => SITE.PRICE ? `<span class="num">${esc(SITE.PRICE)}</span>` : '<span>Price shown at checkout</span>';
+
+  function whopFormHTML() {
+    const p = state.products[0], f = state.form, regions = REGIONS[SITE.COUNTRY];
+    return `<div class="ostep" id="step1">${head(1, 'Your order')}
+      <div class="prow has" data-id="${esc(p.id)}">${picture('product-thumb', '62px', '')}
+        <div style="min-width:0"><div class="pn">${nameHTML(p)}</div><div class="pm">${p.size ? `<span>${esc(p.size)}</span>` : ''}${priceLine()}</div></div>
+        <div class="qty" role="group" aria-label="Quantity"><button type="button" data-wq="-1" aria-label="One fewer"${W.qty > 1 ? '' : ' disabled'}>−</button><output aria-live="polite">${W.qty}</output><button type="button" data-wq="1" aria-label="One more"${W.qty < 10 ? '' : ' disabled'}>+</button></div></div>
+      <p class="small" style="margin:0">Choose the same quantity on the checkout page.</p></div>
+    <div class="ostep" id="step2">${head(2, 'Your details')}
+      <form id="whopForm" novalidate><div class="formgrid" style="margin-top:0">
+        <div class="field" id="f-name"><label for="o-name">Your name</label><input id="o-name" autocomplete="name" maxlength="80" value="${esc(f.name)}"><span class="err"></span></div>
+        <div class="field" id="f-phone"><label for="o-phone">Phone / WhatsApp</label><input id="o-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="876-555-0101" value="${esc(f.phone)}"><span class="err"></span></div>
+        <div class="field" id="f-email"><label for="o-email">Email</label><input id="o-email" type="email" inputmode="email" autocomplete="email" maxlength="160" value="${esc(f.email)}"><span class="err"></span></div>
+        <div class="field" id="f-street"><label for="o-street">Delivery address</label><input id="o-street" autocomplete="address-line1" maxlength="160" value="${esc(f.street)}"><span class="err"></span></div>
+        <div class="grid2"><div class="field" id="f-town"><label for="o-town">Town / district</label><input id="o-town" autocomplete="address-level2" maxlength="80" value="${esc(f.town)}"><span class="err"></span></div>
+          <div class="field"><label for="o-region">${SITE.COUNTRY === 'Jamaica' ? 'Parish' : 'Region / parish'}</label>${regions
+            ? `<select id="o-region"><option value="">Choose…</option>${regions.map(r => `<option${f.region === r ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`
+            : `<input id="o-region" autocomplete="address-level1" maxlength="80" value="${esc(f.region)}">`}</div></div>
+        <div class="field"><label for="o-notes">Delivery notes (optional)</label><textarea id="o-notes" maxlength="400">${esc(f.notes)}</textarea></div>
+        <label class="check" id="f-terms"><input type="checkbox" id="o-terms"${f.terms ? ' checked' : ''}><span class="box"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span>I agree to the <a href="#terms">Terms of Sale</a> and <a href="#shipping">Shipping &amp; Returns</a>.</span></label>
+        <p class="small" style="margin:0">By continuing you agree to our <a href="#privacy">Privacy Policy</a>.</p>
+        <input class="hp" type="text" id="o-website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="btn btn-dark btn-block" type="submit" id="purchaseBtn">${svg('bag')}Purchase now</button>
+        <p class="small" style="margin:0">Next, WhatsApp opens with your order for you to send to ${esc(SITE.FIRST || 'us')}, then you pay securely on Whop.</p>
+      </div></form></div>`;
+  }
+  function whopNextHTML() {
+    const wa = waLink(orderText());
+    const rows = orderLines().filter(([k]) => k !== 'Order' && k !== 'Payment').map(([k, v]) => `<div><span class="caps" style="flex:none">${esc(k)}</span><span style="text-align:right;overflow-wrap:anywhere;min-width:0">${esc(v)}</span></div>`).join('');
+    return `<div class="ostep rise" id="whopNext" tabindex="-1">
+      <p class="eyebrow">Almost done</p>
+      <h3 class="h3">Order <span class="num">${esc(W.ref)}</span> is <em>ready</em></h3>
+      <p class="small" id="whopSent" aria-live="polite">${W.sent ? `✓ Your order details were emailed to ${esc(SITE.FIRST || 'us')}.` : ''}</p>
+      <ol class="steps" style="margin-top:18px">
+        <li><span class="stepno">1</span><p><span class="caps">Send your order on WhatsApp</span>Your order is written out for you. Tap Send so ${esc(SITE.FIRST || 'we')} ${SITE.FIRST ? 'has' : 'have'} your delivery details.<br>
+          ${wa ? `<a class="btn btn-glass btn-sm" style="margin-top:12px" href="${esc(wa)}" target="_blank" rel="noopener">${svg('wa')}Open WhatsApp</a>` : ph('WhatsApp number')}</p></li>
+        <li><span class="stepno">2</span><p><span class="caps">Pay securely on Whop</span>Complete your payment on the Whop checkout page.<br>
+          <a class="btn btn-dark" style="margin-top:12px" href="${esc(SITE.WHOP_CHECKOUT)}" target="_blank" rel="noopener" id="whopPay">${svg('bag')}Pay now on Whop</a></p></li>
+      </ol>
+      <div class="bagsum" style="margin-top:22px">${rows}</div>
+      <p class="small" style="margin-top:18px">Questions? WhatsApp or text ${SITE.PHONE ? esc(SITE.PHONE) : ph('phone')}${SITE.EMAIL ? ` or email ${esc(SITE.EMAIL)}` : ''}. <button class="link" type="button" data-wback style="min-height:32px">Change my details</button></p></div>`;
+  }
+  function whopClick(b) {
+    if (b.dataset.wq) { W.qty = Math.max(1, Math.min(10, W.qty + +b.dataset.wq)); const r = $('.prow', ob()); $('output', r).textContent = W.qty;
+      $('[data-wq="-1"]', r).disabled = W.qty <= 1; $('[data-wq="1"]', r).disabled = W.qty >= 10; if (W.stage === 2) W.stage = 1; return true; }
+    if (b.hasAttribute('data-wback')) { W.stage = 1; renderOrder('#step2'); return true; }
+    return false;
+  }
+  function whopSubmit() {
+    readForm(); const f = state.form, errs = [];
+    ['f-name', 'f-phone', 'f-email', 'f-street', 'f-town', 'f-terms'].forEach(id => fieldErr(id));
+    if (f.name.trim().length < 2) errs.push(['f-name', 'o-name', 'Add your name.']);
+    if (!validPhone(f.phone)) errs.push(['f-phone', 'o-phone', 'Check your phone number.']);
+    if (!validEmail(f.email)) errs.push(['f-email', 'o-email', 'Check your email address.']);
+    if (!f.street.trim()) errs.push(['f-street', 'o-street', 'Add your delivery address.']);
+    if (!f.town.trim()) errs.push(['f-town', 'o-town', 'Add your town or district.']);
+    if (!f.terms) errs.push(['f-terms', 'o-terms', 'Please agree to the terms to continue.']);
+    if (errs.length) { errs.forEach(e => fieldErr(e[0], e[2])); doc.getElementById(errs[0][1]).focus(); return; }
+    if (($('#o-website') || {}).value) return; // honeypot: a bot filled the hidden field
+    W.ref = newRef();
+    // open WhatsApp straight away (it has to happen inside the tap), then show the next steps
+    const wa = waLink(orderText());
+    if (wa) { try { const w = window.open(wa, '_blank'); if (w) w.opener = null; } catch (e) {} }
+    W.stage = 2; W.sent = null; renderOrder('#whopNext');
+    const fields = Object.fromEntries(orderLines()); fields._replyto = f.email.trim();
+    emailOwner(`New Aurévia order ${W.ref}`, fields).then(ok => { W.sent = ok; const s = $('#whopSent'); if (s && ok) s.textContent = `✓ Your order details were emailed to ${SITE.FIRST || 'us'}.`; });
+  }
+
   /* ================================================================== BOOT */
   async function boot() {
+    if (SITE.WHOP_CHECKOUT) { // Whop checkout: no database needed to take orders
+      state.whop = true; state.ordering = true; state.bag = {}; updateFab(); renderCollection(); renderOrder();
+      const pr = $('#payRow'); if (pr) pr.textContent = 'Secure checkout by Whop'; return;
+    }
+    const pr = $('#payRow'); if (pr) pr.textContent = 'Bank transfer or PayPal';
     renderCollection();
     if (!api.online) { state.ordering = false; renderFallback(); return; }
     try {
