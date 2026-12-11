@@ -4,7 +4,7 @@ The living checklist from Part 9 of the rebuild brief (v11). Each item's status 
 
 Target launch date: [Owner to fill in: target launch month in 2027]
 
-**Last updated:** end of Stage 0, Friday 11 December 2026 (with your two changes: the Sign In logo background, and buses limited to the child's school and parish).
+**Last updated:** end of Stage 0, Friday 11 December 2026 (with your changes: the intro where the logo becomes the Sign In background, and buses limited to the child's school and parish).
 **Ticked so far:** none. Stage 0 is the design system and the six mockup screens. No item below can be finished by design work alone.
 
 How to read a status:
@@ -64,7 +64,7 @@ How to read a status:
 - [ ] All Stage 7 checks are green: zero mismatches, zero AA violations, every RLS test passing, the every-button test passing, no secrets in the build.
   - Status: **Started.** Evidence from Stage 0, for the Stage 0 screens only:
     - axe-core 4.14.1 (WCAG 2.2 AA tags) finds no violations on 13 routes, at 390×844 and 1280×800, in light and dark mode (52 checks): `npm run a11y`.
-    - Text over the Sign In logo background, which axe cannot judge, is measured against the real pixels behind every line: 156 lines, lowest 5.40:1 (`npm run a11y`).
+    - Text over the Sign In logo background, which axe cannot judge, is measured against the real pixels behind every line: 156 lines, lowest 4.52:1 (`npm run a11y`). The intro's springs are tested in `tests/unit/spring.test.ts`.
     - A unit test searches `src`, `scripts`, `public` and `index.html` and finds no demo PINs, no PIN keys, no browser storage and no raw HTML injection: `tests/unit/security.test.ts`.
     - A search of the built files (`dist/` and the single-file design page) finds no demo PINs, PIN keys, browser storage, private keys, tokens or passwords: `npm run search:build`.
     - Every headline on the six screens is computed from its rows and tested: `tests/unit/views.test.ts`.

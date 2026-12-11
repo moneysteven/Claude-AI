@@ -8,13 +8,15 @@ import type { ScreenId } from '../screens/registry';
 /** Every difference between a rebuilt screen and its approved mockup, measured at 390×844. */
 export const DIFFERENCES: Partial<Record<ScreenId, string[]>> = {
   signin: [
-    'Your change (11 December 2026): the logo is now the background. The same image file, unchanged, fills the top of the screen, softened and faded into the page, with its colours as a light wash behind everything below. The app icon itself is untouched. Every line of text over it is measured against the real pixels behind it and reaches at least 5.4:1.',
+    'Your change (11 December 2026): when the app opens, the logo arrives in the middle as an app icon, pauses, then grows into the background like an app opening and fades. The sign-in content then rises into place one piece after another. It takes about 2 seconds, and a tap or key press skips it. Press Play Intro above to watch it in both phones.',
+    'Your change (11 December 2026): there is no small logo in the top-left corner any more. After the intro the logo is only the background: the whole logo, as big as fits the screen, faded. Its edges fade into a heavily blurred copy of itself that fills the rest of the screen, so there is no hard edge and nothing important is cut off. The title moves up into the space the small logo used.',
+    'The motion uses springs, the way Apple animates: the icon arrives with a slight overshoot, and the grow has no bounce. Phones set to reduce motion get a short fade instead.',
+    'The background is faint (10% in light mode, 11% in dark) so every line of text stays readable. Every line is measured against the real pixels behind it and reaches at least 4.5:1.',
     'The two small grey lines (“or use your phone number” and the demo note) use the next-darker grey here, because the palest grey would fall below 4.5:1 over the background.',
     'Phones set to reduce transparency or increase contrast get the plain page colour instead.',
-    'The logo is a 152-pixel crop of the icon taken from the mockup image. It stays until you send the original high-resolution logo file, which will not be redrawn or recoloured.',
+    'The logo is a 152-pixel crop of the icon taken from the mockup image, slightly softened so the enlargement does not look blocky. It stays until you send the original high-resolution logo file, which will not be redrawn or recoloured.',
     'The buttons do not sign anyone in yet. In Stage 0 each one shows “… is not built yet”. Real sign-in comes in Stage 1.',
     'The status bar (9:41, signal, battery) is drawn by the preview frame for this comparison. It is not part of the app.',
-    'Text and buttons sit within 2 points of the mockup.',
   ],
   'parent-today': [
     'The mockup says “Sign by Friday 12 December”, but 12 December 2026 is a Saturday. The demo form is due Friday 11 December instead.',
@@ -59,6 +61,7 @@ export const HONESTY: Array<{ what: string; status: 'REAL' | 'SIMULATED' | 'NOT 
   { what: 'Live bus position', status: 'SIMULATED', note: 'A fixed demo position at 7:08 am.' },
   { what: 'Buses only in your child’s school and parish', status: 'SIMULATED', note: 'Applied to the demo data and tested. From Stage 1 the database enforces it, so other buses never reach the phone.' },
   { what: 'Logo background on Sign In', status: 'REAL', note: 'Text contrast measured against the real pixels behind it. Plain page when the phone asks for less transparency or more contrast.' },
+  { what: 'Intro animation when the app opens', status: 'REAL', note: 'Runs in the browser with springs. Plays once each time the app opens; a tap skips it; a short fade when the phone asks for less motion.' },
   { what: 'Contrast ratios on this page', status: 'REAL', note: 'Worked out from the tokens when the page loads, and checked by a unit test.' },
   { what: 'Dark mode', status: 'REAL', note: 'Follows the phone’s setting. Each colour is chosen for dark, not inverted.' },
   { what: 'Reduced motion', status: 'REAL', note: 'Movement becomes short fades when the phone asks for less motion.' },

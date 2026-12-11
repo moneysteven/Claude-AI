@@ -38,6 +38,7 @@ import {
 import { Icon, ICONS, type IconName } from '../components/Icon';
 import { BarChart, ChartTable, LineChart, Ring } from '../charts/charts';
 import { SCREENS, type ScreenId } from '../screens/registry';
+import { SignIn } from '../screens/SignIn';
 import { adminToday, childDetail } from '../lib/views';
 
 const THEMES: Theme[] = ['light', 'dark'];
@@ -630,11 +631,21 @@ function ScreenCompare({ id, onNotYet }: { id: ScreenId; onNotYet: (what: string
   const C = entry.Component;
   const diffs = DIFFERENCES[id];
   const mock = entry.mockup ? mockupUrl(entry.mockup) : undefined;
+  // Sign In has the intro (owner's request, 11 December 2026): replay it in both phones.
+  const hasIntro = id === 'signin';
+  const [replays, setReplays] = useState(0);
   return (
     <article class="dp-compare" aria-labelledby={`cmp-${id}`}>
       <h3 class="t-body t-strong" id={`cmp-${id}`}>
         {entry.title}
       </h3>
+      {hasIntro && (
+        <div class="dp-replay">
+          <Button variant="secondary" icon="retry" onClick={() => setReplays((n) => n + 1)}>
+            Play Intro
+          </Button>
+        </div>
+      )}
       <div class="dp-phones">
         {mock && (
           <figure class="dp-phone-fig">
@@ -648,7 +659,7 @@ function ScreenCompare({ id, onNotYet }: { id: ScreenId; onNotYet: (what: string
             <div class="dp-phone" data-theme={t}>
               <PreviewContext.Provider value={true}>
                 <Device preview chrome label={`${entry.title}, ${themeName(t).toLowerCase()}`}>
-                  <C onNotYet={onNotYet} />
+                  {hasIntro && replays > 0 ? <SignIn key={replays} intro="play" onNotYet={onNotYet} /> : <C onNotYet={onNotYet} />}
                 </Device>
               </PreviewContext.Provider>
             </div>

@@ -4,38 +4,148 @@
  * code, Apple, Google, school ID) arrives in Stage 1, so the buttons here only
  * explain that.
  */
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Button, PhoneField } from '../components/ui';
 import { Screen } from '../components/layout';
 import { IS_DEMO } from '../lib/env';
-import { size } from '../design/tokens';
-import { useUid } from '../lib/preview';
+import { backdrop, motion, radius, size } from '../design/tokens';
+import { useInPreview, useUid } from '../lib/preview';
+import { spring } from '../lib/spring';
 import appIcon from '../assets/app-icon-mockup-crop.png';
 
+/** The intro plays once each time the app opens. */
+let introPlayed = false;
+
+/** auto: play when the app opens (never inside the design page); play: always (the design page's button); off: never. */
+export type IntroMode = 'auto' | 'play' | 'off';
+
 /**
- * The logo as the Sign In background (owner's request, 11 December 2026).
- * The same image file as the app icon, unchanged; the blur, size and fade are
- * applied on screen only, so it melts into the page. Decorative, so hidden from
- * screen readers. Plain page colour when the phone asks for less transparency or
- * more contrast.
+ * The logo as the Sign In background (owner's request, 11 December 2026): the same
+ * image file as the app icon, unchanged, whole, as big as fits the screen and faded,
+ * its edges melting into a blurred copy of itself that fills the rest of the screen. Decorative, so hidden from screen
+ * readers. Plain page colour when the phone asks for less transparency or more contrast.
  */
-function LogoBackdrop() {
+function LogoBackdrop({ intro }: { intro: IntroMode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useIntro(ref, intro);
   return (
-    <div class="sh-backdrop" aria-hidden="true">
+    <div class="sh-backdrop" aria-hidden="true" ref={ref}>
       <img class="sh-backdrop__wash" src={appIcon} alt="" />
-      <img class="sh-backdrop__hero" src={appIcon} alt="" />
+      <div class="sh-backdrop__logo">
+        <img src={appIcon} alt="" />
+      </div>
     </div>
   );
 }
 
-export function SignIn({ showEmail = false, onNotYet }: { showEmail?: boolean; onNotYet?: (what: string) => void }) {
+/**
+ * The intro when the app opens, animated the way Apple animates (springs, a short beat,
+ * content settling in piece by piece):
+ *  1. the logo arrives in the middle as an app icon, a little small and soft, and springs
+ *     to size with a slight overshoot;
+ *  2. a short beat;
+ *  3. it grows into the background like an app opening: corners square off, its edges
+ *     soften into the fill, it fades to its background strength, and the blurred fill
+ *     of its colours comes up around it;
+ *  4. the sign-in content rises, sharpens and fades in, one piece after another.
+ * Timings use each spring's response (Apple's "perceived duration"); each spring then
+ * settles on its own. A tap or key press skips to the end. The content cannot be tapped
+ * until it has appeared. Phones that ask for less motion get a short fade instead.
+ */
+function useIntro(ref: { current: HTMLDivElement | null }, mode: IntroMode) {
+  const preview = useInPreview();
+  useLayoutEffect(() => {
+    const bd = ref.current;
+    const scroll = bd?.parentElement;
+    const logo = bd?.querySelector<HTMLElement>('.sh-backdrop__logo');
+    const logoImg = logo?.querySelector<HTMLElement>('img');
+    const wash = bd?.querySelector<HTMLElement>('.sh-backdrop__wash');
+    const screen = scroll?.querySelector<HTMLElement>(':scope > .sh-screen');
+    if (!bd || !scroll || !logo || !logoImg || !wash || !screen || typeof logo.animate !== 'function') return;
+    if (mode === 'off' || (mode === 'auto' && (preview || introPlayed))) return;
+    if (mode === 'auto') introPlayed = true;
+
+    const anims: Animation[] = [];
+    let ready = 0;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      anims.push(screen.animate([{ opacity: 0 }, { opacity: 1 }], { duration: motion.reduced, easing: motion.ease, fill: 'backwards' }));
+      ready = motion.reduced;
+    } else {
+      const t = backdrop.intro;
+      const ms = (seconds: number) => seconds * 1000;
+      // The same springs without the bounce, for fades and blurs (a fade cannot overshoot).
+      const appearMove = spring(t.appear);
+      const appearFade = spring({ response: t.appear.response, damping: 1 });
+      const grow = spring(t.grow);
+      const contentMove = spring(t.content);
+      const contentFade = spring({ response: t.content.response, damping: 1 });
+      const growAt = ms(t.appear.response) + t.hold;
+      const contentAt = growAt + ms(t.grow.response) * t.content.startAt;
+
+      // The logo's final size is the background; as an icon it is logoSize points wide.
+      const s = t.logoSize / logo.getBoundingClientRect().width;
+      // Corners in the same proportion as the app icon's, before the scale.
+      const r = `${(radius.appIcon * t.logoSize) / size.appIcon / s}px`;
+      const logoTo = getComputedStyle(logo).opacity;
+      const featherTo = getComputedStyle(logo).getPropertyValue('--backdrop-feather').trim() || '0%';
+      const blurTo = getComputedStyle(logoImg).filter;
+      const washTo = getComputedStyle(wash).opacity;
+
+      anims.push(
+        // 1. Arrive: size (the scale property, so it adds to the grow below), fade and sharpen.
+        logo.animate([{ scale: `${t.appear.fromScale}` }, { scale: '1' }], { ...appearMove, fill: 'backwards' }),
+        logoImg.animate([{ opacity: 0, filter: `blur(${t.appear.fromBlur / s}px)` }, { opacity: 1, filter: blurTo }], { ...appearFade, fill: 'backwards' }),
+        // 3. Grow into the background (waits at icon size through the beat).
+        logo.animate(
+          [
+            { transform: `scale(${s})`, borderRadius: r, opacity: 1, '--backdrop-feather': '0%' },
+            { transform: 'scale(1)', borderRadius: '0px', opacity: logoTo, '--backdrop-feather': featherTo },
+          ],
+          { ...grow, delay: growAt, fill: 'backwards' },
+        ),
+        wash.animate([{ opacity: 0 }, { opacity: washTo }], { ...grow, delay: growAt, fill: 'backwards' }),
+      );
+
+      // 4. The content, top to bottom.
+      const parts = Array.from(screen.querySelectorAll<HTMLElement>('.sh-signin > :not(.sh-signin__spacer)'));
+      parts.forEach((el, i) => {
+        const delay = contentAt + i * t.content.stagger;
+        const cs = getComputedStyle(el);
+        anims.push(
+          el.animate([{ transform: `translateY(${t.content.shift}px)` }, { transform: cs.transform }], { ...contentMove, delay, fill: 'backwards' }),
+          el.animate([{ opacity: 0, filter: `blur(${t.content.fromBlur}px)` }, { opacity: cs.opacity, filter: cs.filter }], { ...contentFade, delay, fill: 'backwards' }),
+        );
+      });
+      ready = contentAt + ms(t.content.response);
+    }
+
+    // The content cannot be tapped until it has appeared; a tap or key press skips ahead.
+    screen.inert = true;
+    const skip = () => anims.forEach((a) => a.finish());
+    scroll.addEventListener('pointerdown', skip);
+    window.addEventListener('keydown', skip);
+    const release = () => {
+      screen.inert = false;
+      scroll.removeEventListener('pointerdown', skip);
+      window.removeEventListener('keydown', skip);
+    };
+    const timer = setTimeout(release, ready);
+    Promise.all(anims.map((a) => a.finished)).then(release, release);
+    return () => {
+      clearTimeout(timer);
+      anims.forEach((a) => a.cancel());
+      release();
+    };
+  }, [mode]);
+}
+
+export function SignIn({ showEmail = false, onNotYet, intro = 'auto' }: { showEmail?: boolean; onNotYet?: (what: string) => void; intro?: IntroMode }) {
   const [phone, setPhone] = useState('');
   const phoneId = useUid('phone');
   const notYet = (what: string) => onNotYet?.(what);
   return (
-    <Screen tabs={false} fill backdrop={<LogoBackdrop />}>
+    <Screen tabs={false} fill backdrop={<LogoBackdrop intro={intro} />}>
       <div class="sh-signin">
-        <img class="sh-app-icon" src={appIcon} alt="ScholarHelm JA" width={size.appIcon} height={size.appIcon} />
         <h1 class="t-display sh-signin__title">Sign in to ScholarHelm</h1>
         <p class="t-sub sh-signin__sub">Your child’s school day, the bus and every school notice, in one place.</p>
 

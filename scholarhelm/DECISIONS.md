@@ -4,22 +4,38 @@ The v11 brief is the plan. Where you have changed it, the change is recorded her
 
 ## Friday 11 December 2026
 
-### 1. The logo is the Sign In background
+### 1. The logo is the Sign In background, with an intro
 
-**What you asked:** on Sign In only, the background should not be plain white or black. Use the ScholarHelm logo as the background, softened so it blends in.
+**What you asked, in order:**
+
+- On Sign In only, the background should not be plain white or black. Use the ScholarHelm logo as the background, softened so it blends in.
+- When the app opens, the intro should be the logo becoming the background, faded, and fitting perfectly.
+- The animation should feel the way Apple would do it.
+- After the intro, the logo should not be in the top-left corner.
+- The background looked cropped: smooth it out and make it fill without looking odd.
 
 **What was built:**
 
-- The app icon is unchanged: same file, same size, same place.
-- Behind the screen, the same image file, unchanged, fills the top of the screen. It is enlarged, softened and faded into the page colour by the title.
-- Below that, the logo's colours show as a light wash across the whole screen. In light mode the wash keeps the page's brightness and adds only colour, so it never darkens the text.
-- The two small grey lines on Sign In use the next-darker grey, because the palest grey would fall below 4.5:1 over the background.
-- Phones set to reduce transparency or increase contrast get the plain page colour.
-- Every value lives in `src/design/tokens.ts` (`backdrop`).
+- **The intro.** When the app opens, the logo arrives in the middle of the screen as an app icon (120 points), a little small and soft, and springs to size with a slight overshoot. After a short pause it grows into the background like an app opening: the corners square off, its edges soften into the blurred fill, and it fades to its background strength. The sign-in content then rises, sharpens and fades in, one piece after another. It takes about 2 seconds. A tap or key press skips to the end. The content cannot be tapped until it has appeared.
+- **Apple-style motion.** Springs instead of fixed curves, described as Apple describes them (response and damping). They are worked out in `src/lib/spring.ts` and given to the browser as CSS `linear()` easing. Browsers without `linear()` get a close fixed curve.
+- **Plays once each time the app opens.** Phones set to reduce motion get a short fade instead.
+- **The final background.** The whole logo, as big as fits the screen (the shorter side), centred and faded, so nothing important is cut off. Its edges fade out over the outer 20%, into a heavily blurred copy of the same logo that covers the whole screen. Above the logo that copy carries on the sky colours, and below it the green banner, so the background reads as one smooth image with no hard edge. The image file is unchanged.
+- **Light and dark.** In light mode the blurred copy adds only the logo's colours and keeps the page's brightness, so it never darkens the text. In dark mode it shows normally at 12%.
+- **No small logo above the title.** After the intro the logo is only the background. The title moves up into the space the small logo used.
+- **Faint enough to read over.** 10% in light mode and 11% in dark. The two small grey lines use the next-darker grey.
+- **Plain page when the phone asks for it.** Phones set to reduce transparency or increase contrast get the plain page colour.
+- **Settings.** Every value lives in `src/design/tokens.ts` (`backdrop`, including `backdrop.intro`).
+- **Watch it.** The design page has a Play Intro button that replays it in both phones.
 
-**How it is checked:** `npm run a11y` hides the text, photographs the real background behind every line, and checks the text colour against every pixel there. The lowest result is 5.40:1 (4.5:1 is the minimum).
+**How it is checked:**
 
-**Brief affected:** Part 0, rule 1 (don't recolour or crop the logo). The image file is used as it is; the softening and fading happen on screen. On wide screens the background shows a band across the middle of the logo rather than the whole square.
+- `npm run a11y` hides the text, photographs the real background behind every line, and checks the text colour against every pixel there. The lowest result is 4.52:1 (4.5:1 is the minimum).
+- `tests/unit/spring.test.ts` checks that the springs start and settle correctly, that the grow never overshoots, and that the whole intro stays under 2.5 seconds.
+
+**Brief affected:**
+
+- Part 0, rule 1 (don't recolour or crop the logo). The image file is used as it is; the scaling and fading happen on screen.
+- Mockup 01 showed a small logo above the title. It has been removed at your request.
 
 ### 2. Parents see only their child's bus, in their school's parish
 

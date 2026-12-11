@@ -217,34 +217,54 @@ export const shadow = {
 } as const;
 
 /**
- * ADDED (owner's request, 11 December 2026): on Sign In only, the logo artwork is the
- * background. The image file is used exactly as it is; on screen it is enlarged,
- * softened and faded so it melts into the page colour instead of sitting on top.
- * Two layers: a soft "hero" copy across the top, and a heavily blurred wash of its
- * colours behind the whole screen, so the page is never plain white or black.
+ * ADDED (owner's request, 11 December 2026): the Sign In background and the intro.
+ * When the app opens, the logo appears in the middle as an app icon, then grows into
+ * the background and fades. It ends whole, as the largest square that fits the
+ * screen, faded so every line of text stays at 4.5:1 or more (measured by
+ * scripts/a11y.mjs). A heavily blurred copy of its colours fills the space around it.
+ * The image file is used exactly as it is; size, fade and softening are on screen only.
  */
 export const backdrop = {
-  /** Softens the enlarged hero (the stand-in file is only 152 pixels wide). */
-  heroBlur: 5,
-  /** Slight zoom so the blurred edges stay off screen. */
-  heroZoom: 1.1,
-  /** The hero shows at full strength down to here (percent of its height)... */
-  heroFadeFrom: 18,
-  /** ...and has melted into the page by here, before the sub line, so text stays readable. */
-  heroFadeTo: 60,
-  /** On wide screens the hero becomes a band this tall instead of a huge square. */
-  heroMaxHeight: 430,
-  /** The colour wash behind the whole screen. */
-  washBlur: 44,
+  /** A touch of softening to hide the enlargement (the stand-in file is only 152 pixels wide). */
+  logoBlur: 2,
+  /**
+   * How far in from each edge the logo fades out (percent of its width), so it melts
+   * into the fill around it instead of ending in a hard-edged square.
+   */
+  logoFeather: 20,
+  /**
+   * The fill: the same logo, enlarged to cover the whole screen and heavily blurred,
+   * so the space above and below the logo carries on its colours (the sky above, the
+   * green banner below). Zoomed so the blur never shows a pale edge.
+   */
+  washBlur: 30,
   washZoom: 1.3,
   /**
-   * How strongly each layer shows over the page colour, per mode. In light mode the
-   * wash takes only the logo's colours and keeps the page's brightness ("color"
-   * blending), so it tints the page without darkening the text behind it.
+   * How strongly each layer shows over the page colour, per mode (measured by
+   * scripts/a11y.mjs). In light mode the fill takes only the logo's colours and keeps
+   * the page's brightness ("color" blending), so it adds colour without darkening the text.
    */
   strength: {
-    light: { hero: 0.7, wash: 0.55, washBlend: 'color' },
-    dark: { hero: 0.55, wash: 0.26, washBlend: 'normal' },
+    light: { logo: 0.1, wash: 0.4, washBlend: 'color' },
+    dark: { logo: 0.11, wash: 0.12, washBlend: 'normal' },
+  },
+  /**
+   * The intro when the app opens, in the way Apple animates: springs instead of fixed
+   * curves (response = seconds for one swing, damping 1 = no bounce), a short beat,
+   * then the content settling in piece by piece. Phones that ask for less motion get
+   * a short fade instead.
+   */
+  intro: {
+    /** The logo's size while it is an icon in the middle of the screen (points). */
+    logoSize: 120,
+    /** The icon arrives: a little small and soft, then springs to size with a slight overshoot. */
+    appear: { response: 0.5, damping: 0.78, fromScale: 0.82, fromBlur: 10 },
+    /** A short beat with the icon in the middle (milliseconds). */
+    hold: 250,
+    /** The icon grows into the background and fades, with no bounce, like an app opening. */
+    grow: { response: 0.7, damping: 1 },
+    /** The content rises a little, sharpens and fades in, one piece after another. */
+    content: { response: 0.55, damping: 0.86, shift: 12, fromBlur: 6, stagger: 45, startAt: 0.4 },
   },
 } as const;
 
@@ -276,6 +296,8 @@ export const motion = {
   /** A spring-like curve with a slight overshoot. */
   spring: 'cubic-bezier(0.32, 1.25, 0.55, 1)',
   ease: 'cubic-bezier(0.25, 0.1, 0.25, 1)',
+  /** Slow in and slow out, for the intro's logo growing into the background. */
+  inOut: 'cubic-bezier(0.65, 0, 0.35, 1)',
 } as const;
 
 /** GUESS defaults (each becomes an admin setting in Stage 2). */
@@ -308,7 +330,7 @@ function colourVars(set: ColourSet): string {
   const b = backdrop.strength[theme];
   return [
     ...Object.entries(set).map(([k, v]) => `  --c-${kebab(k)}: ${v};`),
-    `  --backdrop-hero-strength: ${b.hero}; --backdrop-wash-strength: ${b.wash}; --backdrop-wash-blend: ${b.washBlend};`,
+    `  --backdrop-logo-strength: ${b.logo}; --backdrop-wash-strength: ${b.wash}; --backdrop-wash-blend: ${b.washBlend};`,
   ].join('\n');
 }
 
@@ -336,8 +358,8 @@ export function tokensToCss(): string {
     `  --m-shift: ${px(motion.screenShift)}; --m-press: ${motion.press};`,
     `  --m-spring: ${motion.spring}; --m-ease: ${motion.ease};`,
     ...Object.entries(brand).map(([k, v]) => `  --brand-${kebab(k)}: ${v};`),
-    `  --backdrop-hero-blur: ${px(backdrop.heroBlur)}; --backdrop-hero-zoom: ${backdrop.heroZoom}; --backdrop-hero-fade-from: ${backdrop.heroFadeFrom}%; --backdrop-hero-fade-to: ${backdrop.heroFadeTo}%;`,
-    `  --backdrop-wash-blur: ${px(backdrop.washBlur)}; --backdrop-wash-zoom: ${backdrop.washZoom}; --backdrop-hero-max-height: ${px(backdrop.heroMaxHeight)};`,
+    `  --backdrop-logo-blur: ${px(backdrop.logoBlur)}; --backdrop-logo-feather: ${backdrop.logoFeather}%;`,
+    `  --backdrop-wash-blur: ${px(backdrop.washBlur)}; --backdrop-wash-zoom: ${backdrop.washZoom};`,
     `  --safe-top: env(safe-area-inset-top, 0px);`,
     `  --safe-bottom: env(safe-area-inset-bottom, 0px);`,
   ];
