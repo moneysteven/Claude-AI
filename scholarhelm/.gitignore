@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-export/
+dist-app/
 # Full-length design-page screenshots: large, and rebuilt by `npm run shots`.
 design/page/
 *.log

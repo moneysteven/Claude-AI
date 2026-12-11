@@ -13,7 +13,8 @@ import { Device } from './components/layout';
 import { Toast } from './components/ui';
 import { SCREENS, type ScreenId } from './screens/registry';
 
-const DesignPage = lazy(() => import('./design/DesignPage'));
+// The 'app' build leaves the design page (and its mockup images) out; #/design then opens Sign In.
+const DesignPage = import.meta.env.MODE === 'app' ? null : lazy(() => import('./design/DesignPage'));
 
 function parseHash(): { path: string; query: URLSearchParams } {
   const raw = location.hash.replace(/^#/, '') || '/';
@@ -56,7 +57,7 @@ export function App() {
     else delete root.dataset.theme;
   }, [theme]);
 
-  if (path === '/design') {
+  if (path === '/design' && DesignPage) {
     return (
       <Suspense fallback={<p class="t-sub">Loading the design page</p>}>
         <DesignPage />

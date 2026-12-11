@@ -46,6 +46,7 @@ Add `?theme=light` or `?theme=dark` to force a mode, for example `#/s/admin-toda
 | `npm run typecheck` | Type-checks only. |
 | `npm test` | Runs the unit tests (tokens and contrast, no stray values in CSS, date and money formats, every headline against its rows, the PIN and secrets search, escaping). |
 | `npm run export:design` | Builds the single-file design page into `dist-export/` and copies it to `design/scholarhelm-design-system.html`. |
+| `npm run export:app` | Builds the app alone as one file, `dist-app/scholarhelm-app.html`, without the design page or its mockup images. It opens on Sign In, so the intro plays. This is the file behind the app link. |
 | `npm run search:build` | After `build` and `export:design`: searches the built files for demo PINs, PIN keys, browser storage, private keys, tokens and passwords. |
 | `npm run shots -- http://localhost:5199/` | With the dev server running on that address: screenshots of every screen at 390×844 in light and dark mode, the side-by-side comparisons with the mockups, the laptop-size screens at 1280×800, and the full design page. |
 | `npm run a11y -- http://localhost:5199/` | With the dev server running: axe-core (WCAG 2.2 AA tags) on every route at 390×844 and 1280×800, light and dark. Fails on any violation. |

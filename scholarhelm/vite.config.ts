@@ -57,19 +57,23 @@ function manifest(): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => ({
-  base: './',
-  plugins: [tokensCss(), manifest(), preact({ prerender: { enabled: false } })],
-  build: {
-    target: 'es2020',
-    outDir: mode === 'export' ? 'dist-export' : 'dist',
-    // The design-page export is one self-contained HTML file, so inline everything.
-    assetsInlineLimit: mode === 'export' ? Number.MAX_SAFE_INTEGER : 4096,
-    cssCodeSplit: mode !== 'export',
-    rollupOptions: mode === 'export' ? { output: { inlineDynamicImports: true } } : {},
-  },
-  test: {
-    environment: 'node',
-    include: ['tests/unit/**/*.test.{ts,tsx}'],
-  },
-}));
+export default defineConfig(({ mode }) => {
+  // Two single-file builds: 'export' (the design page) and 'app' (the app alone, opening on Sign In).
+  const single = mode === 'export' || mode === 'app';
+  return {
+    base: './',
+    plugins: [tokensCss(), manifest(), preact({ prerender: { enabled: false } })],
+    build: {
+      target: 'es2020',
+      outDir: mode === 'export' ? 'dist-export' : mode === 'app' ? 'dist-app' : 'dist',
+      // A single-file build is one self-contained HTML file, so inline everything.
+      assetsInlineLimit: single ? Number.MAX_SAFE_INTEGER : 4096,
+      cssCodeSplit: !single,
+      rollupOptions: single ? { output: { inlineDynamicImports: true } } : {},
+    },
+    test: {
+      environment: 'node',
+      include: ['tests/unit/**/*.test.{ts,tsx}'],
+    },
+  };
+});

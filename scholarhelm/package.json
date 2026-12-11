@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "export:design": "vite build --mode export && node scripts/inline-export.mjs",
+    "export:app": "vite build --mode app && node scripts/inline-export.mjs --app",
     "shots": "node scripts/shots.mjs",
     "a11y": "node scripts/a11y.mjs",
     "search:build": "node scripts/search-build.mjs"
