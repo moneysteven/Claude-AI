@@ -8,6 +8,9 @@ import type { ScreenId } from '../screens/registry';
 /** Every difference between a rebuilt screen and its approved mockup, measured at 390×844. */
 export const DIFFERENCES: Partial<Record<ScreenId, string[]>> = {
   signin: [
+    'Your change (11 December 2026): the logo is now the background. The same image file, unchanged, fills the top of the screen, softened and faded into the page, with its colours as a light wash behind everything below. The app icon itself is untouched. Every line of text over it is measured against the real pixels behind it and reaches at least 5.4:1.',
+    'The two small grey lines (“or use your phone number” and the demo note) use the next-darker grey here, because the palest grey would fall below 4.5:1 over the background.',
+    'Phones set to reduce transparency or increase contrast get the plain page colour instead.',
     'The logo is a 152-pixel crop of the icon taken from the mockup image. It stays until you send the original high-resolution logo file, which will not be redrawn or recoloured.',
     'The buttons do not sign anyone in yet. In Stage 0 each one shows “… is not built yet”. Real sign-in comes in Stage 1.',
     'The status bar (9:41, signal, battery) is drawn by the preview frame for this comparison. It is not part of the app.',
@@ -25,6 +28,7 @@ export const DIFFERENCES: Partial<Record<ScreenId, string[]>> = {
     'Cards and text sit within 3 points of the mockup.',
   ],
   'parent-bus': [
+    'Your rule (11 December 2026): a parent sees only the bus their child rides, only if it belongs to the child’s school, and only if every stop is in that school’s parish. A Westmoreland child never sees a St. Andrew bus. If a stop is outside the parish, the tab says the school is checking the route instead of showing the bus.',
     'The map is a drawing that stands in for a real map (SIMULATED). Real streets and tiles come in Stage 2, once you choose a free tile provider.',
     'The mockup draws a fourth marker on the route that is not in the stop list. The rebuild draws only the three stops in the list, and keeps the bend in the road.',
     '“Only Kemar’s school” uses the 12-point caption size. The mockup’s text is about 13 points, which is not one of the five type sizes.',
@@ -53,6 +57,8 @@ export const HONESTY: Array<{ what: string; status: 'REAL' | 'SIMULATED' | 'NOT 
   { what: 'Sign-in', status: 'NOT AVAILABLE', note: 'Stage 0 shows the design only. Buttons say what is not built yet.' },
   { what: 'Bus map', status: 'SIMULATED', note: 'A drawing in the approved map colours. Real tiles in Stage 2.' },
   { what: 'Live bus position', status: 'SIMULATED', note: 'A fixed demo position at 7:08 am.' },
+  { what: 'Buses only in your child’s school and parish', status: 'SIMULATED', note: 'Applied to the demo data and tested. From Stage 1 the database enforces it, so other buses never reach the phone.' },
+  { what: 'Logo background on Sign In', status: 'REAL', note: 'Text contrast measured against the real pixels behind it. Plain page when the phone asks for less transparency or more contrast.' },
   { what: 'Contrast ratios on this page', status: 'REAL', note: 'Worked out from the tokens when the page loads, and checked by a unit test.' },
   { what: 'Dark mode', status: 'REAL', note: 'Follows the phone’s setting. Each colour is chosen for dark, not inverted.' },
   { what: 'Reduced motion', status: 'REAL', note: 'Movement becomes short fades when the phone asks for less motion.' },
@@ -92,7 +98,7 @@ export const STATE_COPY: Array<{ screen: string; loading: string; empty: string;
   {
     screen: 'Bus',
     loading: 'Finding Bus 12',
-    empty: 'Kemar is not on a school bus route.',
+    empty: 'Kemar is not on a school bus route. Or, if a stop is outside the school’s parish: Kemar’s bus isn’t shown yet. The school is checking that every stop on its route is in St. Andrew.',
     error: 'Could not reach Bus 12. Showing where it was at 7:08 am.',
     offline: 'You’re offline. Showing the bus as it was at 7:08 am.',
     success: 'You’ll get an alert 5 minutes before the bus reaches Palm Avenue.',
@@ -127,6 +133,7 @@ export const OWNER_ITEMS: string[] = [
   '[Owner to fill in: chronic absence threshold] The Ministry Overview uses GUESS 90% until you or the Ministry confirm it.',
   '[Owner to fill in: suppression threshold, attorney to confirm] GUESS 5 children.',
   '[Owner to fill in: confirm the PATH attendance requirement before showing a threshold] The Reports screen shows no PATH counts until then.',
+  '[Owner to fill in: cross-parish routes] The brief lets an admin approve a route that crosses a parish line (for example Kingston and St. Andrew). Under your one-parish rule, parents never see those buses. Keep it that strict, or show admin-approved ones?',
   'GUESS defaults to confirm (each becomes an admin setting): “Needs attention” below 65%; a bus is “on time” within 5 minutes; dark-mode map colours.',
 ];
 

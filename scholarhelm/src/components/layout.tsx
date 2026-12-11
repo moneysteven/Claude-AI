@@ -28,9 +28,12 @@ export function Screen({
   wide,
   fill,
   footer,
+  backdrop,
   mainId = 'main',
 }: {
   children: ComponentChildren;
+  /** A decorative layer behind the whole screen (Sign In only). */
+  backdrop?: ComponentChildren;
   tabs?: boolean;
   wide?: boolean;
   /** Stretch the content to the screen height (sign-in, driver). */
@@ -42,7 +45,8 @@ export function Screen({
   const preview = useInPreview();
   const cls = cx('sh-screen', 'sh-screen-in', !tabs && 'sh-screen--no-tabs', wide && 'sh-screen--wide', fill && 'sh-screen--fill', footer && 'sh-screen--footer');
   return (
-    <div class="sh-scroll">
+    <div class={cx('sh-scroll', backdrop != null && 'sh-scroll--backdrop')}>
+      {backdrop}
       {preview ? (
         <div class={cls}>{children}</div>
       ) : (

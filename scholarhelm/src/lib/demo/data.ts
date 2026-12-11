@@ -28,6 +28,8 @@ export interface School {
 export const schools: School[] = [
   { id: 'school-demo-high', name: 'Demo High School', shortName: 'Demo High', parish: 'St. Andrew', type: 'high', gradeFrom: 7, gradeTo: 13 },
   { id: 'school-demo-primary', name: 'Demo Primary School', shortName: 'Demo Primary', parish: 'St. Andrew', type: 'primary', gradeFrom: 1, gradeTo: 6 },
+  // A school in another parish, so the tests can prove a parent never sees another parish's buses.
+  { id: 'school-demo-west', name: 'Demo Westmoreland High', shortName: 'Demo Westmoreland', parish: 'Westmoreland', type: 'high', gradeFrom: 7, gradeTo: 13 },
 ];
 
 export type Mark = 'P' | 'L' | 'A';
@@ -113,10 +115,12 @@ export const students: Student[] = [
     lastName,
   })),
   { id: 'stu-aaliyah-campbell', schoolId: 'school-demo-primary', formId: null, className: '4 Blue', grade: 4, firstName: 'Aaliyah', lastName: 'Campbell' },
+  { id: 'stu-west-tashana-morrison', schoolId: 'school-demo-west', formId: null, className: 'Form 9C', grade: 9, firstName: 'Tashana', lastName: 'Morrison' },
 ];
 
 export const KEMAR = 'stu-10b-kemar-campbell';
 export const AALIYAH = 'stu-aaliyah-campbell';
+export const TASHANA = 'stu-west-tashana-morrison';
 
 /** Thursday morning register for Form 10B, as the form teacher opened it. */
 export const register10B: Record<string, Mark> = Object.fromEntries(
@@ -209,6 +213,8 @@ export interface Bus {
   homeLeaves: string;
   /** This morning: when it reached school (for "on time" on the admin screen). */
   arrivedSchoolAt: string | null;
+  /** Bends in the road between stops (drawing only; real geometry comes from the map in Stage 2). */
+  via?: Array<{ x: number; y: number; after: string }>;
 }
 
 export const buses: Bus[] = [
@@ -224,6 +230,7 @@ export const buses: Bus[] = [
     ],
     homeLeaves: '15:15',
     arrivedSchoolAt: '07:38',
+    via: [{ x: 252, y: 195, after: 'stop-palm' }],
   },
   {
     id: 'bus-5',
@@ -234,25 +241,42 @@ export const buses: Bus[] = [
     homeLeaves: '15:20',
     arrivedSchoolAt: '07:31',
   },
+  {
+    // Demo Westmoreland High's bus. Every stop is in Westmoreland.
+    id: 'bus-3',
+    label: 'Bus 3',
+    schoolId: 'school-demo-west',
+    routeName: 'Route 1',
+    morningStops: [
+      { id: 'stop-w-hillside', name: 'Hillside Road', parish: 'Westmoreland', time: '06:58', x: 70, y: 300 },
+      { id: 'stop-w-river', name: 'River Lane', parish: 'Westmoreland', time: '07:09', x: 180, y: 230 },
+      { id: 'stop-w-school', name: 'Demo Westmoreland High', parish: 'Westmoreland', time: '07:28', x: 290, y: 125 },
+    ],
+    homeLeaves: '15:05',
+    arrivedSchoolAt: '07:27',
+  },
 ];
-
-/** Bends in Route 1 between stops (drawing only; real geometry comes from the map in Stage 2). */
-export const route1Via = [{ x: 252, y: 195, after: 'stop-palm' }];
 
 /** Which stop each child uses. */
 export const studentStops: Record<string, { busId: string; stopId: string }> = {
   [KEMAR]: { busId: 'bus-12', stopId: 'stop-palm' },
+  [TASHANA]: { busId: 'bus-3', stopId: 'stop-w-river' },
 };
 
-/** The live position of Bus 12 at 7:08 am (the moment shown on mockup 04). */
-export const bus12Live = {
-  at: '07:08',
+export interface BusLive {
+  at: string;
   /** Index of the last stop the bus has passed. */
-  passedIndex: 0,
+  passedIndex: number;
   /** The driver app's estimate for the next stop. */
-  etaNextStop: '07:14',
-  x: 128,
-  y: 262,
+  etaNextStop: string;
+  x: number;
+  y: number;
+}
+
+/** Each bus's live position this morning. Bus 12 at 7:08 am is the moment shown on mockup 04. */
+export const busLive: Record<string, BusLive> = {
+  'bus-12': { at: '07:08', passedIndex: 0, etaNextStop: '07:14', x: 128, y: 262 },
+  'bus-3': { at: '07:02', passedIndex: 0, etaNextStop: '07:09', x: 112, y: 272 },
 };
 
 /** Routes still being set up. Route 2 has no bus until it passes every rule (R8). */

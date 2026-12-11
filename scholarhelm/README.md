@@ -68,6 +68,7 @@ The two browser scripts use the Playwright and Chromium that come with the build
 | `tests/unit/` | The unit tests. |
 | `scripts/` | Screenshots, the accessibility check, the single-file export and the build search. |
 | `LAUNCH.md` | The launch-readiness checklist, updated at the end of every stage. |
+| `DECISIONS.md` | Your decisions that change the brief, dated, so later stages follow them. |
 
 ## Fonts
 

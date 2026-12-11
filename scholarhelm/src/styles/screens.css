@@ -92,6 +92,79 @@
   text-align: center;
 }
 
+/*
+ * Sign In background: the logo, enlarged, softened and faded into the page
+ * (owner's request, 11 December 2026). The backdrop and the screen share one grid
+ * cell, so the backdrop is always as tall as the content and scrolls with it.
+ */
+.sh-scroll--backdrop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(100%, auto);
+}
+
+.sh-scroll--backdrop > * {
+  grid-area: 1 / 1;
+}
+
+.sh-scroll--backdrop > .sh-screen {
+  position: relative;
+  width: 100%;
+}
+
+.sh-backdrop {
+  position: relative;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sh-backdrop img {
+  position: absolute;
+  display: block;
+  object-fit: cover;
+}
+
+/* Layer 1: the logo's colours as a soft wash behind the whole screen. */
+.sh-backdrop__wash {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: blur(var(--backdrop-wash-blur));
+  transform: scale(var(--backdrop-wash-zoom));
+  opacity: var(--backdrop-wash-strength);
+  mix-blend-mode: var(--backdrop-wash-blend);
+}
+
+/* Layer 2: the whole logo across the top, melting into the page by the title.
+   A mask uses only the alpha of its colours, so black here means "fully shown". */
+.sh-backdrop__hero {
+  top: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: var(--backdrop-hero-max-height);
+  object-position: center 30%;
+  filter: blur(var(--backdrop-hero-blur));
+  transform: scale(var(--backdrop-hero-zoom));
+  opacity: var(--backdrop-hero-strength);
+  -webkit-mask-image: linear-gradient(to bottom, black var(--backdrop-hero-fade-from), transparent var(--backdrop-hero-fade-to));
+  mask-image: linear-gradient(to bottom, black var(--backdrop-hero-fade-from), transparent var(--backdrop-hero-fade-to));
+}
+
+/* The palest grey only just reaches 4.5:1 on a plain page, so small grey text over
+   the background uses the next grey up (measured by scripts/a11y.mjs). */
+.sh-scroll--backdrop .sh-divider,
+.sh-scroll--backdrop .sh-signin__demo {
+  color: var(--c-ink-2);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .sh-backdrop {
+    display: none;
+  }
+}
+
 /* ---- 02 Parent Today ---- */
 
 .sh-header__title {

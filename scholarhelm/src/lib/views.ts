@@ -7,10 +7,11 @@ import {
   AALIYAH,
   DEMO_TODAY,
   KEMAR,
+  TASHANA,
   MID_TERM_ROUND,
   ROUNDS,
   arrivals,
-  bus12Live,
+  busLive,
   buses,
   demoClock,
   events,
@@ -22,7 +23,6 @@ import {
   kemarSubjects,
   kemarTerm,
   register10B,
-  route1Via,
   routeChecks,
   schools,
   staffAwayToday,
@@ -30,6 +30,7 @@ import {
   students,
   teacherClasses,
   thursday10B,
+  type Bus,
   type Mark,
 } from './demo/data';
 import { guess } from '../design/tokens';
@@ -67,9 +68,11 @@ export function parentToday(now = at(demoClock.parentToday)) {
     const s = studentById(id);
     const school = schoolById(s.schoolId);
     const arrival = arrivals[id];
-    const bus = arrival?.busId ? buses.find((b) => b.id === arrival.busId) : undefined;
+    // Only a bus this parent may see for this child is ever named (the parish rule, busesForChild).
+    const visible = busesForChild(id);
+    const bus = arrival?.busId ? visible.find((b) => b.id === arrival.busId) : undefined;
     const lesson = s.formId === 'form-10b' ? thursday10B.find((p) => now >= at(p.start) && now < at(p.end)) : undefined;
-    const homeBus = studentStops[id] ? buses.find((b) => b.id === studentStops[id]!.busId) : undefined;
+    const homeBus = visible[0];
     const rows: Array<{ icon: 'clock' | 'book' | 'bus'; parts: Array<{ text: string; strong?: boolean }> }> = [];
     if (arrival) {
       rows.push({
@@ -175,22 +178,59 @@ export function childDetail(childId = KEMAR) {
 /* 04 Bus                                                               */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Which buses a parent may see for one child (owner's rule, 11 December 2026):
+ * only the bus the child rides, only if it belongs to the child's school, and only
+ * if every stop on its route is in that school's parish. A child at a Westmoreland
+ * school never sees a St. Andrew bus, and the other way round, and no parent ever
+ * sees another school's buses.
+ *
+ * Stage 0 applies this rule to the demo data on the phone (SIMULATED). From Stage 1
+ * the database applies the same rule (RLS), so other buses never reach the phone.
+ */
+export function busesForChild(
+  childId: string,
+  allBuses: readonly Bus[] = buses,
+  links: Readonly<Record<string, { busId: string; stopId: string }>> = studentStops,
+): Bus[] {
+  const child = studentById(childId);
+  const school = schoolById(child.schoolId);
+  const link = links[childId];
+  if (!link) return [];
+  return allBuses.filter(
+    (b) => b.id === link.busId && b.schoolId === school.id && b.morningStops.length > 0 && b.morningStops.every((s) => s.parish === school.parish),
+  );
+}
+
+/** What the Bus tab says when there is no bus to show for a child. */
+export function busEmptyLine(childId: string): string {
+  const child = studentById(childId);
+  const school = schoolById(child.schoolId);
+  return studentStops[childId]
+    ? `${possessive(child.firstName)} bus isn’t shown yet. The school is checking that every stop on its route is in ${school.parish}.`
+    : `${child.firstName} is not on a school bus route.`;
+}
+
+/** The Bus tab for one child, or null when the parish rule leaves no bus to show. */
 export function busView(childId = KEMAR, now = at(demoClock.bus)) {
   const child = studentById(childId);
   const school = schoolById(child.schoolId);
+  const bus = busesForChild(childId)[0];
+  if (!bus) return null;
   const link = studentStops[childId]!;
-  const bus = buses.find((b) => b.id === link.busId)!;
+  const live = busLive[bus.id]!;
   const myIndex = bus.morningStops.findIndex((s) => s.id === link.stopId);
   const myStop = bus.morningStops[myIndex]!;
-  const eta = at(bus12Live.etaNextStop);
+  const lastIndex = bus.morningStops.length - 1;
+  const eta = at(live.etaNextStop);
   const lateBy = minutesBetween(at(myStop.time), eta);
   const onTime = lateBy <= guess.busOnTimeMinutes;
   const stops = bus.morningStops.map((s, i) => ({
     id: s.id,
     name: s.name,
     time: formatTime(at(s.time)),
-    state: (i <= bus12Live.passedIndex ? 'passed' : i === myIndex ? 'mine' : 'ahead') as 'passed' | 'mine' | 'ahead',
-    sub: i === myIndex ? `${child.firstName} gets on here` : s.id === 'stop-school' ? s.parish : undefined,
+    state: (i <= live.passedIndex ? 'passed' : i === myIndex ? 'mine' : 'ahead') as 'passed' | 'mine' | 'ahead',
+    sub: i === myIndex ? `${child.firstName} gets on here` : i === lastIndex ? s.parish : undefined,
   }));
   return {
     bus: bus.label,
@@ -199,11 +239,12 @@ export function busView(childId = KEMAR, now = at(demoClock.bus)) {
     schoolLabel: school.shortName,
     myStopLabel: `${possessive(child.firstName)} stop`,
     status: onTime ? { tone: 'ok' as Tone, label: 'On time' } : { tone: 'warn' as Tone, label: `${plural(lateBy, 'min')} late` },
-    updated: `Updated ${formatTime(at(bus12Live.at))}`,
+    updated: `Updated ${formatTime(at(live.at))}`,
     etaMinutes: minutesBetween(now, eta),
     etaLine: `to ${myStop.name}, ${possessive(child.firstName)} stop`,
     stops,
-    map: { stops: bus.morningStops, via: route1Via, bus: { x: bus12Live.x, y: bus12Live.y }, myStopId: myStop.id },
+    parish: school.parish,
+    map: { stops: bus.morningStops, via: bus.via ?? [], bus: { x: live.x, y: live.y }, myStopId: myStop.id },
   };
 }
 
@@ -333,4 +374,4 @@ export function adminToday(now = at(demoClock.adminToday)) {
   };
 }
 
-export const demoChildren = { KEMAR, AALIYAH };
+export const demoChildren = { KEMAR, AALIYAH, TASHANA };

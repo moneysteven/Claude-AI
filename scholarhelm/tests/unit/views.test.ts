@@ -4,7 +4,11 @@
  * a headline is caught here rather than on a screen.
  */
 import { describe, expect, it } from 'vitest';
-import { adminToday, busView, childDetail, parentToday, registerCounts, registerRows, registerView } from '../../src/lib/views';
+import { h } from 'preact';
+import { renderToString } from 'preact-render-to-string';
+import { adminToday, busEmptyLine, busView, busesForChild, childDetail, parentToday, registerCounts, registerRows, registerView } from '../../src/lib/views';
+import { AALIYAH, KEMAR, TASHANA, buses, schools, students, studentStops, type Bus } from '../../src/lib/demo/data';
+import { ParentBus } from '../../src/screens/ParentBus';
 import { childCount, childPercent, demoSchoolTotals, ministryAttendance, ministryOverview, ministrySafety, ministryTransport } from '../../src/lib/demo/ministry';
 import { guess } from '../../src/design/tokens';
 
@@ -58,7 +62,7 @@ describe('03 Child detail', () => {
 });
 
 describe('04 Bus', () => {
-  const v = busView();
+  const v = busView()!;
   it('says Bus 12 is on time, six minutes from Kemar’s stop', () => {
     expect(v.bus).toBe('Bus 12');
     expect(v.status.label).toBe('On time');
@@ -71,6 +75,70 @@ describe('04 Bus', () => {
     expect(states[0]).toBe('passed');
     expect(states.filter((s) => s === 'mine')).toHaveLength(1);
     expect(v.stops.find((s) => s.state === 'mine')!.sub).toBe('Kemar gets on here');
+  });
+});
+
+describe('Bus parish rule: a parent sees only their child’s bus, in their school’s parish', () => {
+  const parishOf = (schoolId: string) => schools.find((s) => s.id === schoolId)!.parish;
+  const schoolOf = (childId: string) => students.find((s) => s.id === childId)!.schoolId;
+
+  it('has buses in two parishes in the demo data, so the rule is really tested', () => {
+    const parishes = new Set(buses.map((b) => parishOf(b.schoolId)));
+    expect(parishes).toEqual(new Set(['St. Andrew', 'Westmoreland']));
+  });
+
+  it('shows Kemar (St. Andrew) only Bus 12, never a Westmoreland bus', () => {
+    const seen = busesForChild(KEMAR);
+    expect(seen.map((b) => b.label)).toEqual(['Bus 12']);
+    for (const b of seen) for (const stop of b.morningStops) expect(stop.parish).toBe('St. Andrew');
+  });
+
+  it('shows Tashana (Westmoreland) only Bus 3, never a St. Andrew bus', () => {
+    const seen = busesForChild(TASHANA);
+    expect(seen.map((b) => b.label)).toEqual(['Bus 3']);
+    for (const b of seen) for (const stop of b.morningStops) expect(stop.parish).toBe('Westmoreland');
+    const v = busView(TASHANA)!;
+    expect(v.bus).toBe('Bus 3');
+    expect(v.schoolLabel).toBe('Demo Westmoreland');
+    expect(v.etaLine).toBe('to River Lane, Tashana’s stop');
+    expect(v.map.stops.every((s) => s.parish === 'Westmoreland')).toBe(true);
+  });
+
+  it('never shows any child a bus from another school or another parish', () => {
+    for (const child of students) {
+      for (const b of busesForChild(child.id)) {
+        expect(b.schoolId).toBe(schoolOf(child.id));
+        expect(b.morningStops.every((s) => s.parish === parishOf(child.schoolId))).toBe(true);
+      }
+    }
+  });
+
+  it('hides the child’s own bus if any stop is outside the school’s parish', () => {
+    const bus12 = buses.find((b) => b.id === 'bus-12')!;
+    const crossing: Bus = { ...bus12, morningStops: bus12.morningStops.map((s, i) => (i === 0 ? { ...s, parish: 'St. Catherine' } : s)) };
+    expect(busesForChild(KEMAR, [crossing])).toEqual([]);
+    expect(busEmptyLine(KEMAR)).toBe('Kemar’s bus isn’t shown yet. The school is checking that every stop on its route is in St. Andrew.');
+  });
+
+  it('hides a bus of another school even if the child is linked to it by mistake', () => {
+    const bus3 = buses.find((b) => b.id === 'bus-3')!;
+    expect(busesForChild(KEMAR, buses, { ...studentStops, [KEMAR]: { busId: bus3.id, stopId: 'stop-w-river' } })).toEqual([]);
+  });
+
+  it('shows no bus, and says why, for a child with no bus route', () => {
+    expect(busesForChild(AALIYAH)).toEqual([]);
+    expect(busView(AALIYAH)).toBeNull();
+    expect(busEmptyLine(AALIYAH)).toBe('Aaliyah is not on a school bus route.');
+    const html = renderToString(h(ParentBus, { childId: AALIYAH }));
+    expect(html).toContain('Aaliyah is not on a school bus route.');
+    expect(html).not.toContain('Bus 12');
+  });
+
+  it('only names a bus on Parent Today when the parent may see it', () => {
+    const v = parentToday();
+    const aaliyah = v.children.find((c) => c.firstName === 'Aaliyah')!;
+    const text = aaliyah.rows.map((r) => r.parts.map((p) => p.text).join('')).join(' ');
+    expect(text).not.toMatch(/Bus \d/);
   });
 });
 

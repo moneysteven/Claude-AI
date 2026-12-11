@@ -2,17 +2,33 @@
  * 04 Bus (mockup 04): full-bleed map with only the child's school, route and
  * stop; two glass pills; and the bus sheet (status, ETA, stops, alert switch),
  * which sits above the tab bar (S4).
+ *
+ * Only the bus the child rides is shown, and only when it belongs to the child's
+ * school and every stop is in that school's parish (busesForChild). Otherwise the
+ * tab says why there is no bus to show.
  */
 import { useRef, useState } from 'preact/hooks';
-import { Chip, SwitchRow } from '../components/ui';
+import { Chip, EmptyState, SwitchRow } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { BusMap } from '../components/BusMap';
-import { PARENT_TABS, TabBar } from '../components/layout';
-import { busView } from '../lib/views';
+import { PARENT_TABS, Screen, TabBar } from '../components/layout';
+import { busEmptyLine, busView, demoChildren } from '../lib/views';
 import { useInPreview } from '../lib/preview';
 
-export function ParentBus() {
-  const v = busView();
+function NoBus({ childId }: { childId: string }) {
+  return (
+    <>
+      <Screen>
+        <h1 class="t-display">Bus</h1>
+        <EmptyState icon="bus" line={busEmptyLine(childId)} />
+      </Screen>
+      <TabBar tabs={PARENT_TABS} selected="bus" />
+    </>
+  );
+}
+
+export function ParentBus({ childId = demoChildren.KEMAR }: { childId?: string }) {
+  const v = busView(childId);
   const [alert, setAlert] = useState(true);
   const [collapsed, setCollapsed] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
@@ -30,6 +46,8 @@ export function ParentBus() {
   const setOffset = (px: number | null) => {
     if (sheet.current) sheet.current.style.transform = px === null ? '' : `translateY(${px}px)`;
   };
+
+  if (!v) return <NoBus childId={childId} />;
 
   return (
     <>

@@ -216,6 +216,38 @@ export const shadow = {
   blur: 'blur(20px) saturate(160%)',
 } as const;
 
+/**
+ * ADDED (owner's request, 11 December 2026): on Sign In only, the logo artwork is the
+ * background. The image file is used exactly as it is; on screen it is enlarged,
+ * softened and faded so it melts into the page colour instead of sitting on top.
+ * Two layers: a soft "hero" copy across the top, and a heavily blurred wash of its
+ * colours behind the whole screen, so the page is never plain white or black.
+ */
+export const backdrop = {
+  /** Softens the enlarged hero (the stand-in file is only 152 pixels wide). */
+  heroBlur: 5,
+  /** Slight zoom so the blurred edges stay off screen. */
+  heroZoom: 1.1,
+  /** The hero shows at full strength down to here (percent of its height)... */
+  heroFadeFrom: 18,
+  /** ...and has melted into the page by here, before the sub line, so text stays readable. */
+  heroFadeTo: 60,
+  /** On wide screens the hero becomes a band this tall instead of a huge square. */
+  heroMaxHeight: 430,
+  /** The colour wash behind the whole screen. */
+  washBlur: 44,
+  washZoom: 1.3,
+  /**
+   * How strongly each layer shows over the page colour, per mode. In light mode the
+   * wash takes only the logo's colours and keeps the page's brightness ("color"
+   * blending), so it tints the page without darkening the text behind it.
+   */
+  strength: {
+    light: { hero: 0.7, wash: 0.55, washBlend: 'color' },
+    dark: { hero: 0.55, wash: 0.26, washBlend: 'normal' },
+  },
+} as const;
+
 /** 2.9 CHARTS */
 export const chart = {
   lineStroke: 2.25,
@@ -258,7 +290,7 @@ export const guess = {
   chronicBelowPercent: 90,
 } as const;
 
-export const tokens = { light, dark, brand, type, space, size, icon, radius, shadow, chart, motion, guess } as const;
+export const tokens = { light, dark, brand, type, space, size, icon, radius, shadow, backdrop, chart, motion, guess } as const;
 
 export const colours: Record<Theme, ColourSet> = { light, dark };
 
@@ -272,9 +304,12 @@ const rem = (n: number) => `${n / 16}rem`;
 const em = (pxTracking: number, fontSize: number) => `${+(pxTracking / fontSize).toFixed(5)}em`;
 
 function colourVars(set: ColourSet): string {
-  return Object.entries(set)
-    .map(([k, v]) => `  --c-${kebab(k)}: ${v};`)
-    .join('\n');
+  const theme: Theme = set === light ? 'light' : 'dark';
+  const b = backdrop.strength[theme];
+  return [
+    ...Object.entries(set).map(([k, v]) => `  --c-${kebab(k)}: ${v};`),
+    `  --backdrop-hero-strength: ${b.hero}; --backdrop-wash-strength: ${b.wash}; --backdrop-wash-blend: ${b.washBlend};`,
+  ].join('\n');
 }
 
 /** Returns the full tokens stylesheet. Served to the app as "virtual:tokens.css". */
@@ -301,6 +336,8 @@ export function tokensToCss(): string {
     `  --m-shift: ${px(motion.screenShift)}; --m-press: ${motion.press};`,
     `  --m-spring: ${motion.spring}; --m-ease: ${motion.ease};`,
     ...Object.entries(brand).map(([k, v]) => `  --brand-${kebab(k)}: ${v};`),
+    `  --backdrop-hero-blur: ${px(backdrop.heroBlur)}; --backdrop-hero-zoom: ${backdrop.heroZoom}; --backdrop-hero-fade-from: ${backdrop.heroFadeFrom}%; --backdrop-hero-fade-to: ${backdrop.heroFadeTo}%;`,
+    `  --backdrop-wash-blur: ${px(backdrop.washBlur)}; --backdrop-wash-zoom: ${backdrop.washZoom}; --backdrop-hero-max-height: ${px(backdrop.heroMaxHeight)};`,
     `  --safe-top: env(safe-area-inset-top, 0px);`,
     `  --safe-bottom: env(safe-area-inset-bottom, 0px);`,
   ];

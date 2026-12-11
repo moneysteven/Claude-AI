@@ -12,12 +12,28 @@ import { size } from '../design/tokens';
 import { useUid } from '../lib/preview';
 import appIcon from '../assets/app-icon-mockup-crop.png';
 
+/**
+ * The logo as the Sign In background (owner's request, 11 December 2026).
+ * The same image file as the app icon, unchanged; the blur, size and fade are
+ * applied on screen only, so it melts into the page. Decorative, so hidden from
+ * screen readers. Plain page colour when the phone asks for less transparency or
+ * more contrast.
+ */
+function LogoBackdrop() {
+  return (
+    <div class="sh-backdrop" aria-hidden="true">
+      <img class="sh-backdrop__wash" src={appIcon} alt="" />
+      <img class="sh-backdrop__hero" src={appIcon} alt="" />
+    </div>
+  );
+}
+
 export function SignIn({ showEmail = false, onNotYet }: { showEmail?: boolean; onNotYet?: (what: string) => void }) {
   const [phone, setPhone] = useState('');
   const phoneId = useUid('phone');
   const notYet = (what: string) => onNotYet?.(what);
   return (
-    <Screen tabs={false} fill>
+    <Screen tabs={false} fill backdrop={<LogoBackdrop />}>
       <div class="sh-signin">
         <img class="sh-app-icon" src={appIcon} alt="ScholarHelm JA" width={size.appIcon} height={size.appIcon} />
         <h1 class="t-display sh-signin__title">Sign in to ScholarHelm</h1>
