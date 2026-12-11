@@ -21,6 +21,7 @@ import {
   House,
   Inbox,
   ListChecks,
+  Mail,
   MapPin,
   MessageCircle,
   RefreshCw,
@@ -56,6 +57,7 @@ export const ICONS = {
   back: ChevronLeft,
   expand: ChevronDown,
   send: Send,
+  email: Mail, // signing in with an email code
   offline: WifiOff,
   error: CircleAlert,
   empty: Inbox,

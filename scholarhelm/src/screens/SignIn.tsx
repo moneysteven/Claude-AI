@@ -156,6 +156,10 @@ export function SignIn({ onNotYet, intro = 'auto' }: { onNotYet?: (what: string)
           <Button variant="google" block icon="google" onClick={() => notYet('Google sign-in')}>
             Continue with Google
           </Button>
+          {/* Owner's decisions, 11 December 2026: email is a sign-in option, placed under Google. */}
+          <Button variant="secondary" block icon="email" onClick={() => notYet('Email sign-in')}>
+            Continue with Email
+          </Button>
         </div>
 
         <div class="sh-divider" role="separator" aria-label="or use your phone number">
@@ -173,10 +177,6 @@ export function SignIn({ onNotYet, intro = 'auto' }: { onNotYet?: (what: string)
             Phone number
           </label>
           <PhoneField id={phoneId} value={phone} onInput={setPhone} />
-          {/* Owner's decision, 11 December 2026: email is a sign-in option, as a text option under the phone field (brief, mockup 01 notes). */}
-          <Button variant="text" onClick={() => notYet('Email sign-in')}>
-            Continue with Email
-          </Button>
           <button type="submit" class="sh-btn sh-btn--primary sh-btn--block">
             <span>Text Me a Code</span>
           </button>

@@ -60,7 +60,7 @@ Nothing else is shown: no other school's buses and no other parish's buses. If o
 
 **What you asked:** add an email option to sign in. This answers the open question from Stage 0 ("show Continue with Email, yes or no"): yes.
 
-**What was built:** Sign In always shows "Continue with Email" as a text option under the phone field, where the brief asked for it and where the Stage 0 proposal showed it. The separate proposal screen is gone. In Stage 0 it says "Email sign-in is not built yet", like the other buttons.
+**What was built:** Sign In always shows "Continue with Email" as a third button, under "Continue with Google", in the same white style with an envelope icon. You moved it there; the brief and the Stage 0 proposal had it as a text option under the phone field. The separate proposal screen is gone. In Stage 0 it says "Email sign-in is not built yet", like the other buttons.
 
 **For Stage 1:** "Continue with Email" opens an email address field and sends a one-time code, as the brief already plans for staff and admin.
 
