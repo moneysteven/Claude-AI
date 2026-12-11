@@ -4,3 +4,5 @@ dist-export/
 # Full-length design-page screenshots: large, and rebuilt by `npm run shots`.
 design/page/
 *.log
+# Vitest reporter output.
+.vitest/
