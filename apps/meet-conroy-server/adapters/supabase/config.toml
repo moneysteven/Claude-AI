@@ -1,0 +1,13 @@
+# Supabase CLI settings for the two Edge Functions. Run the CLI with:  supabase --workdir adapters ...
+# (after `npm run supabase:sync`, which copies the server code into functions/_shared/mc).
+
+[functions.api]
+verify_jwt = true
+
+[functions.whop-webhooks]
+verify_jwt = false
+
+# The scheduler sends CRON_SECRET, not a Supabase session, so the gateway check is off; the app compares the
+# secret in constant time and serves nothing else from this function.
+[functions.internal-tick]
+verify_jwt = false

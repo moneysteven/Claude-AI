@@ -94,13 +94,13 @@ body.day .v-welcome .wl__words img{filter:brightness(.62) saturate(1.3)}
 .v-welcome .wl__speaker .eyebrow{margin:0}
 .v-welcome .wl__mini{flex:none}
 
-/* ---------------------------------------------------------------- 1 · make it yours: Language + Background (the colour circle) */
+/* ---------------------------------------------------------------- 1 · make it yours: Language + Country (one pair), Background (the colour circle) */
 .v-welcome .wl-mine{align-self:stretch;display:flex;flex-direction:column;gap:10px;margin-top:4px;text-align:start}
 .v-welcome .wl-mine__title{margin:0;color:var(--muted);font-size:.72rem;letter-spacing:.26em}
 .v-welcome .wl__panel[data-panel="hello"] .wl-mine__title{align-self:center}
-.v-welcome .wl-mine__row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.v-welcome .wl-mine__row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));gap:10px}   /* the pair: side by side, one under the other at 320 px */
 .v-welcome .wl-mine__hint{margin:0;color:var(--muted);font-size:var(--small);line-height:1.45;text-align:center;text-wrap:balance}
-/* the language button wears the colour circle's shape, so the two read as one row */
+/* the language and country buttons wear the colour circle's shape, so the three read as one set */
 .v-welcome .wl-lang{display:flex;align-items:center;gap:10px;min-width:0;width:100%;min-height:60px;padding:4px;padding-inline-end:12px;border-radius:var(--radius-pill);
   border:1px solid var(--line-strong);background:var(--char-2);color:var(--text);text-align:start;transition:border-color var(--fast),box-shadow var(--fast),transform var(--fast) var(--ease)}
 .v-welcome .wl-lang:hover{border-color:var(--gold-line)}
@@ -148,13 +148,19 @@ body.day .v-welcome .wl__words img{filter:brightness(.62) saturate(1.3)}
   box-shadow:inset 0 1px 0 var(--hi),0 12px 32px -16px rgba(226,184,94,.55)}
 .v-welcome .wl-path[aria-pressed="true"] .wl-path__ic{background:var(--metal);color:var(--on-gold);box-shadow:inset 0 1px 0 rgba(255,250,232,.7)}
 .v-welcome .wl-path[aria-pressed="true"] .wl-path__go{background:var(--metal);border-color:transparent;color:var(--on-gold)}
+/* the fourth path, "I only want the CRM": under the three, set a little apart */
+.v-welcome .wl-paths__crm{margin-top:4px;padding-top:16px;border-top:1px solid var(--line)}
+.v-welcome .wl-path--crm .wl-path__ic{color:var(--electric);background:linear-gradient(var(--char-3),var(--char-3)) padding-box,var(--neural) border-box;border:1px solid transparent;box-shadow:none}
+.v-welcome .wl-path--crm[aria-pressed="true"] .wl-path__ic{color:var(--on-gold)}
 
 /* ---------------------------------------------------------------- 2 · tell: the questions */
 .v-welcome .wl-form{display:flex;flex-direction:column;gap:18px;margin-top:2px}
 .v-welcome .wl-field .label{font-size:1rem;font-weight:800}
 .v-welcome .wl-field .hint{margin:-2px 0 2px;font-size:.9375rem;line-height:1.5}
 .v-welcome .wl-opt{font-weight:600;color:var(--muted)}
-.v-welcome .wl-does{min-height:96px;font-size:1.0625rem}
+/* the describing boxes: large, no limit, they grow as the person types (js grow(); no inner scroll, no cut-off) */
+.v-welcome .wl-does{min-height:168px;font-size:1.0625rem;line-height:1.6}
+.v-welcome .wl-grow{resize:none;overflow:hidden}
 .v-welcome .wl-form .input{font-size:1.0625rem}
 .v-welcome .wl-chips{margin-top:2px}
 .v-welcome .wl-chips .chip{min-height:44px}
@@ -197,6 +203,10 @@ body.day .v-welcome .wl__words img{filter:brightness(.62) saturate(1.3)}
 .v-welcome .wl-read__src{display:flex;align-items:flex-start;gap:8px;margin:0;color:var(--muted);font-size:var(--small);line-height:1.45}
 .v-welcome .wl-read__src svg{flex:none;margin-top:2px;color:var(--gold-text)}
 .v-welcome .wl-read__all{margin-top:2px}
+.v-welcome .wl-read__every{display:flex;align-items:flex-start;gap:8px;margin:0;color:var(--success);font:700 var(--small)/1.45 var(--font-body)}
+.v-welcome .wl-read__every svg{flex:none;margin-top:2px}
+.v-welcome .wl-read__next{display:flex;align-items:flex-start;gap:8px;margin:4px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--gold-text);font-weight:800;line-height:1.45}
+.v-welcome .wl-read__next svg{flex:none;margin-top:2px}
 @keyframes wlItem{to{opacity:1;transform:none}}
 
 /* three matches (I don't know yet) */
@@ -216,6 +226,77 @@ body.day .v-welcome .wl-match__said{color:var(--gold-text)}
 .v-welcome .wl-match__step{display:flex;flex-direction:column;gap:2px;margin:0;padding:12px 14px;border-radius:14px;background:var(--char-3);line-height:1.45}
 .v-welcome .wl-match__step strong{font:800 var(--eyebrow)/1.3 var(--font-body);letter-spacing:.18em;text-transform:uppercase;color:var(--gold-text)}
 .v-welcome .wl-match__go{margin-top:2px}
+
+/* ---------------------------------------------------------------- 3 · HERE'S WHAT I'LL DO: five actions (do → result) + anything else */
+.v-welcome .wl-plan{display:flex;flex-direction:column;gap:12px}
+.v-welcome .wl-acts{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.v-welcome .wl-act{display:flex;align-items:flex-start;gap:14px;padding:16px;border-radius:20px;border:1px solid var(--line);background:var(--sheen),var(--char);
+  box-shadow:inset 0 1px 0 var(--hi),var(--shadow-sm);opacity:0;transform:translate3d(0,8px,0);animation:wlItem .36s var(--ease) forwards;animation-delay:calc(.06s + var(--i,0) * 50ms)}
+.v-welcome .wl-act__n{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--metal);color:var(--on-gold);
+  font:800 .9375rem/1 var(--font-body);box-shadow:inset 0 1px 0 rgba(255,250,232,.7)}
+.v-welcome .wl-act__body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.v-welcome .wl-act__do{margin:0;font:800 1.0625rem/1.4 var(--font-body);color:var(--text);text-wrap:pretty;overflow-wrap:anywhere}
+.v-welcome .wl-act__res{display:flex;align-items:flex-start;gap:8px;margin:0;color:var(--gold-text);font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+.v-welcome .wl-act__res svg{flex:none;width:16px;height:16px;margin-top:3px}
+[dir="rtl"] .v-welcome .wl-act__res svg{scale:-1 1}
+.v-welcome .wl-more{display:flex;flex-direction:column;gap:10px;margin-top:4px;padding:16px;border-radius:20px;border:1px dashed var(--line-strong);background:var(--char-2)}
+.v-welcome .wl-more .label{font-size:1rem;font-weight:800}
+.v-welcome .wl-more .hint{margin:-4px 0 0;font-size:.9375rem;line-height:1.5}
+.v-welcome .wl-more__box{min-height:96px;font-size:1.0625rem;line-height:1.55}
+.v-welcome .wl-more__add{align-self:flex-start}
+.v-welcome .wl-more__h{margin:6px 0 0;font:800 var(--eyebrow)/1.3 var(--font-body);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.v-welcome .wl-extras{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.v-welcome .wl-extras:empty{display:none}
+.v-welcome .wl-extra{display:flex;align-items:flex-start;gap:10px;padding:4px;padding-inline:14px 4px;border-radius:14px;background:var(--char-3)}
+.v-welcome .wl-extra.is-pop{animation:wlItem .3s var(--ease) both}
+.v-welcome .wl-extra__ic{display:grid;flex:none;margin-top:13px;color:var(--success)}
+.v-welcome .wl-extra__t{flex:1;min-width:0;margin:0;padding-block:10px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.v-welcome .wl-extra__x{flex:none}
+
+/* ---------------------------------------------------------------- 2 → 3 · CRM only: departments, people per department, the Enterprise plan */
+.v-welcome .wl-depts{display:flex;flex-direction:column;gap:12px}
+.v-welcome .wl-depts__h{margin:4px 0 0;font-size:1rem;font-weight:800}
+.v-welcome .wl-dchips{gap:8px}
+.v-welcome .wl-dchips .chip{min-height:44px}
+.v-welcome .wl-dadd{display:flex;gap:8px;min-width:0}
+.v-welcome .wl-dadd .input{flex:1;min-width:0}
+.v-welcome .wl-dadd__btn{flex:none;min-height:52px}
+.v-welcome .wl-dlist{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.v-welcome .wl-dlist:empty{display:none}
+.v-welcome .wl-drow{display:flex;align-items:center;gap:6px;min-width:0}
+.v-welcome .wl-drow__name{flex:1;min-width:0;font-weight:700}
+.v-welcome .wl-drow__x{flex:none}
+.v-welcome .wl-dlist__none{margin:0;font-size:.9375rem}
+.v-welcome .wl-seats{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.v-welcome .wl-seat{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;padding:10px;padding-inline:16px 10px;border-radius:18px;
+  border:1px solid var(--line);background:var(--sheen),var(--char);box-shadow:inset 0 1px 0 var(--hi)}
+.v-welcome .wl-seat__name{flex:1;min-width:0;font:800 1rem/1.35 var(--font-body);overflow-wrap:anywhere}
+.v-welcome .wl-step{display:inline-flex;align-items:center;flex:none;border-radius:var(--radius-pill);background:var(--char-2);border:1px solid var(--line-strong);direction:ltr}
+.v-welcome .wl-step__b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--gold-text);transition:background-color var(--fast),transform var(--fast) var(--ease)}
+.v-welcome .wl-step__b svg{width:18px;height:18px}
+.v-welcome .wl-step__b:hover:not(:disabled){background:var(--gold-soft)}
+.v-welcome .wl-step__b:active:not(:disabled),.v-welcome .wl-step__b.is-pressed:not(:disabled){transform:scale(.9)}
+.v-welcome .wl-step__b:disabled{color:var(--muted);opacity:.45}
+.v-welcome .wl-step__n{width:3.6ch;min-width:44px;height:44px;padding:0;border:0;background:none;color:var(--text);text-align:center;font:800 1.0625rem/1 var(--font-body);
+  -moz-appearance:textfield;appearance:textfield}
+.v-welcome .wl-step__n::-webkit-outer-spin-button,.v-welcome .wl-step__n::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.v-welcome .wl-step__n:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:10px}
+.v-welcome .wl-seats__sum{margin:2px 0 0;color:var(--gold-text);font-weight:800;line-height:1.45}
+.v-welcome .wl-ent{display:flex;flex-direction:column;gap:12px;padding:22px}
+.v-welcome .wl-ent__head{display:flex;flex-direction:column;gap:4px}
+.v-welcome .wl-ent__head .eyebrow{margin:0}
+.v-welcome .wl-ent__co{margin:0;font:800 clamp(1.2rem,5vw,1.45rem)/1.25 var(--font-display);letter-spacing:.04em;color:var(--gold-text);overflow-wrap:anywhere}
+.v-welcome .wl-ent__price{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0}
+.v-welcome .wl-ent__amt{font:800 clamp(2.2rem,10vw,2.8rem)/1 var(--font-display);color:var(--text);unicode-bidi:isolate}
+.v-welcome .wl-ent__per{font:700 1rem/1.3 var(--font-body);color:var(--muted)}
+.v-welcome .wl-ent__sub{margin:-4px 0 0;font-weight:700;color:var(--text)}
+.v-welcome .wl-ent__rows{display:grid;margin:4px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.v-welcome .wl-ent__rows li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);line-height:1.4}
+.v-welcome .wl-ent__rows li>span:first-child{min-width:0;overflow-wrap:anywhere}
+.v-welcome .wl-ent__rows li>span:last-child{flex:none;font-weight:800}
+.v-welcome .wl-ent__total{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px;padding-top:4px}
+.v-welcome .wl-ent__calc{color:var(--muted);font-weight:700;unicode-bidi:isolate}
+.v-welcome .wl-ent__sum{font:800 1.375rem/1.2 var(--font-body);color:var(--gold-text);unicode-bidi:isolate}
 
 /* ---------------------------------------------------------------- 3 · I'm here for you: three promises + Face ID */
 .v-welcome .wl-pr{display:grid;gap:12px;margin:4px 0 0;padding:0;list-style:none}
@@ -308,7 +389,7 @@ body.day .v-welcome .wl-match__said{color:var(--gold-text)}
 
 @media (prefers-reduced-motion:reduce){
   .v-welcome .dial__ticks,.v-welcome .dial__orbit,.v-welcome .dial__c-wrap,.v-welcome .wl__halo{animation:none!important}
-  .v-welcome .wl__mark,.v-welcome .hh__dial,.v-welcome .wl__tag,.v-welcome .wl__in,.v-welcome .wl-read__list li,.v-welcome .wl-match{opacity:1!important;transform:none!important;clip-path:none!important;animation:none!important}
+  .v-welcome .wl__mark,.v-welcome .hh__dial,.v-welcome .wl__tag,.v-welcome .wl__in,.v-welcome .wl-read__list li,.v-welcome .wl-match,.v-welcome .wl-act,.v-welcome .wl-extra{opacity:1!important;transform:none!important;clip-path:none!important;animation:none!important}
   .v-welcome .wl__name>span{transform:none!important}
   .v-welcome .dial__c{stroke-dashoffset:0!important}
 }

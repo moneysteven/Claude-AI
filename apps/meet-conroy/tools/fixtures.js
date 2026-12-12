@@ -5,21 +5,21 @@ const STARTERS = {
   running: {
     id: 'b-fixture-running', name: "Marcia's Patty Corner", owner: 'Marcia', stage: 'running',
     does: 'Beef and callaloo patties, coco bread and lunch boxes', industry: 'Food and catering', area: 'Spanish Town',
-    about: 'A small patty shop by the bus park. Busy at lunch, quiet after three.', currency: 'JMD',
+    about: 'A small patty shop by the bus park. Busy at lunch, quiet after three.', currency: 'JMD', country: 'JM',
     ai: { summary: 'A lunch-time patty shop with a loyal weekday crowd.', focus: ['Sell more after 3pm', 'Take lunch-box orders on WhatsApp', 'Show prices in every post'], firstSteps: [], matches: [] },
     colors: { brand: '#C8452B' }, contact: { whatsapp: '' }, createdAt: '2026-12-01T10:00:00.000Z',
   },
   starting: {
     id: 'b-fixture-starting', name: 'Island Glow Candles', owner: 'Devon', stage: 'starting',
     does: 'Hand-poured soy candles with island scents', industry: 'Home goods', area: 'Montego Bay',
-    about: 'Making candles at home and ready to start selling.', currency: 'JMD',
+    about: 'Making candles at home and ready to start selling.', currency: 'JMD', country: 'JM',
     ai: { summary: 'A new candle brand getting ready for its first sales.', focus: ['Price the first three candles', 'Take photos that sell', 'Open a storefront'],
       firstSteps: ['Write down what each candle costs to make', 'Pick a name for each scent', 'Post the first photo'], matches: [] },
     colors: { brand: '#2F7D6D' }, contact: {}, createdAt: '2026-12-02T10:00:00.000Z',
   },
   exploring: {
     id: 'b-fixture-exploring', name: "Andre's next business", nameFrom: 'default', owner: 'Andre', stage: 'exploring',
-    does: '', industry: '', area: 'Mandeville', about: 'Good with cars and people. Has open weekends and a small budget.', currency: 'JMD',
+    does: '', industry: '', area: 'Mandeville', about: 'Good with cars and people. Has open weekends and a small budget.', currency: 'JMD', country: 'JM',
     ai: { summary: 'Looking for a business that fits weekends and a small budget.', focus: [], firstSteps: [],
       matches: [
         { name: 'Mobile car wash', why: 'Uses what you already know, small start-up cost', firstStep: 'Wash three cars for neighbours this Saturday' },

@@ -18,11 +18,16 @@
 // Tap: the same wheel as a small popover that stays open: drag the thumb, type a hex, Reset, Done.
 // Keyboard: Enter/Space opens it; Left/Right change the hue, Up/Down the richness (Shift = bigger steps), Enter or Esc
 // closes. The colour is announced as a plain name + hex ("Deep teal, #0F3D3E").
-// Modes: ground = the app background (hue × richness at the locked dark lightness, centre = the logo black; the wheel
-// shows the hues brighter than the real ground so they can be seen) · ink = any hue kept dark enough to scan and print
-// on light (centre = near black) · paper = kept light (centre = white) · any = full colour + a lightness slider.
-import { oklchToHex, hexToOklch, maxChroma, normHex, colorName, parseHex } from './color.js';
-import { groundHex } from './ground.js';
+// Modes (round 3 §R3.1: calm colours near the centre, vivid jewel colours in the outer half, the most chroma sRGB allows):
+//   ground = the app background. The circle paints EXACTLY the page colour each point gives in the current theme
+//            (js/ground.js groundInk): centre = the logo black, the inner half the calm grounds, the outer half royal blue,
+//            emerald, ruby, violet, teal, magenta … as bright as white text allows (AA proven by ground.js contrastReport).
+//   ink    = any hue kept dark enough to scan and print on light (at least 7:1 on white at the very edge; centre = near black).
+//   paper  = kept light (centre = white, a little more tint at the edge).
+//   any    = full colour. The edge is each hue's most vivid colour (pure blue, pure red, yellow …: the sRGB cusp); the
+//            Lightness slider moves the centre grey and the edge together: lower = deep vivid colours, higher = pastels.
+import { oklchToHex, hexToOklch, maxChroma, normHex, colorName, parseHex, cusp, maxChromaFast, darkAtLuminance, luminance, hueFamily } from './color.js';
+import { groundInk, CALM } from './ground.js';
 import { haptic, announce, reduceMotion, esc } from './ui.js';
 import { t } from './i18n.js';
 
@@ -31,38 +36,78 @@ const RES = 128;                     // the wheel is painted at 128 × 128 and s
 let uid = 0;
 
 /* ------------------------------------------------------------------ the colour model per mode (h: degrees, r: 0..1, l: lightness for 'any') */
+const lerp = (a, b, k) => a + (b - a) * k;
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const isDay = () => typeof document !== 'undefined' && !!document.body && document.body.classList.contains('day');
+/** Invert a model that is monotonic in r (lightness rises or falls with r): the r whose colour has lightness l. */
+function rForL(fn, h, l) {
+  const a = hexToOklch(fn(h, 0)).l, b = hexToOklch(fn(h, 1)).l, up = b >= a;
+  if (up ? l <= a : l >= a) return 0;
+  if (up ? l >= b : l <= b) return 1;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2, L = hexToOklch(fn(h, m)).l; if (up ? L < l : L > l) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+const INK_EDGE_Y = 0.095;            // luminance ≤ 0.1 → at least 7:1 on white: scannable, and still clear when printed
+function inkAt(h, r) {
+  if (r <= CALM) { const k = r / CALM, L = 0.18 + 0.06 * k; return oklchToHex({ l: L, c: k * 0.4 * maxChromaFast(L, h), h }); }
+  const k = (r - CALM) / (1 - CALM), L = lerp(0.24, Math.max(0.24, darkAtLuminance(INK_EDGE_Y, h, 1).l), k);
+  return oklchToHex({ l: L, c: lerp(0.4, 1, k) * maxChromaFast(L, h), h });
+}
+function paperAt(h, r) {
+  if (r <= CALM) { const k = r / CALM, L = 0.985 - 0.02 * k; return oklchToHex({ l: L, c: Math.min(maxChroma(L, h, 0.03), 0.03 * k), h }); }
+  const k = (r - CALM) / (1 - CALM), L = 0.965 - 0.025 * k;
+  return oklchToHex({ l: L, c: Math.min(maxChroma(L, h, 0.075), lerp(0.03, 0.075, k)), h });
+}
+const ANY_LO = 0.3, ANY_HI = 0.92;   // the Lightness slider's range (30 – 92)
+const anyEdgeL = (h, v) => { const Lc = cusp(h).L; return v <= 0.5 ? lerp(ANY_LO, Lc, v / 0.5) : lerp(Lc, Math.max(Lc, ANY_HI), (v - 0.5) / 0.5); };
+const anyL = (h, r, l) => lerp(l, anyEdgeL(h, clamp((l - ANY_LO) / (ANY_HI - ANY_LO), 0, 1)), r);
 const MODES = {
   ground: {
-    hex: (h, r) => groundHex({ h, c: r }),
-    show: (h, r) => { const L = 0.17 + 0.27 * r; return oklchToHex({ l: L, c: Math.min(maxChroma(L, h, 0.16), 0.16 * r), h }); },
+    hex: (h, r) => groundInk({ h, c: r }, isDay() ? 'day' : 'night'),
+    key: () => `ground:${isDay() ? 'day' : 'night'}`,
     from: v => {
-      if (v && typeof v === 'object') return { h: +v.h || 0, r: Math.min(1, Math.max(0, +v.c || 0)) };
+      if (v && typeof v === 'object') return { h: +v.h || 0, r: clamp(+v.c || 0, 0, 1) };
       const n = normHex(v); if (!n || n === '#0C0D13') return { h: 0, r: 0 };
-      const o = hexToOklch(n); return { h: o.h, r: Math.min(1, o.c / 0.06) };
+      const o = hexToOklch(n);
+      if (o.c <= 0.06 && o.l < 0.2) return { h: o.h, r: CALM * clamp(o.c / 0.06, 0, 1) };
+      let lo = CALM, hi = 1; const Y = luminance(n);                   // vivid: match the page's luminance along the hue
+      for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (luminance(groundInk({ h: o.h, c: m })) < Y) lo = m; else hi = m; }
+      return { h: o.h, r: (lo + hi) / 2 };
     },
   },
   ink: {
-    hex: (h, r) => { const L = 0.18 + 0.2 * r; return oklchToHex({ l: L, c: r * maxChroma(L, h, 0.3), h }); },
-    from: v => { const o = hexToOklch(normHex(v) || '#16151C'); return { h: o.h, r: Math.min(1, Math.max(0, (o.l - 0.18) / 0.2)) }; },
+    hex: inkAt,
+    from: v => { const o = hexToOklch(normHex(v) || '#16151C'); return { h: o.h, r: rForL(inkAt, o.h, o.l) }; },
   },
   paper: {
-    hex: (h, r) => { const L = 0.985 - 0.04 * r; return oklchToHex({ l: L, c: r * maxChroma(L, h, 0.07), h }); },
-    from: v => { const o = hexToOklch(normHex(v) || '#FFFFFF'); return { h: o.h, r: Math.min(1, Math.max(0, (0.985 - o.l) / 0.04)) }; },
+    hex: paperAt,
+    from: v => { const o = hexToOklch(normHex(v) || '#FFFFFF'); return { h: o.h, r: rForL(paperAt, o.h, o.l) }; },
   },
   any: {
-    hex: (h, r, l) => oklchToHex({ l, c: r * maxChroma(l, h, 0.37), h }),
-    from: v => { const o = hexToOklch(normHex(v) || '#E2B85E'); const m = maxChroma(o.l, o.h, 0.37) || 1; return { h: o.h, r: Math.min(1, o.c / m), l: o.l }; },
+    hex: (h, r, l) => { const L = anyL(h, r, l); return oklchToHex({ l: L, c: r * maxChromaFast(L, h), h }); },
+    from: v => {
+      const o = hexToOklch(normHex(v) || '#E2B85E'), m = maxChromaFast(o.l, o.h);
+      const r = m > 1e-4 ? clamp(o.c / m, 0, 1) : 0;
+      if (r < 1e-3) return { h: o.h, r: 0, l: clamp(o.l, ANY_LO, ANY_HI) };
+      let lo = 0, hi = 1;                                             // the slider position whose circle holds this colour
+      for (let i = 0; i < 24; i++) { const k = (lo + hi) / 2; if (anyL(o.h, r, lerp(ANY_LO, ANY_HI, k)) < o.l) lo = k; else hi = k; }
+      return { h: o.h, r, l: lerp(ANY_LO, ANY_HI, (lo + hi) / 2) };
+    },
   },
 };
+/** Names a ground has when its page colour is close to grey: it is still named by its hue ("Deep teal", "Pale teal"). */
+const NEUTRAL = new Set(['Black', 'White', 'Charcoal', 'Dark grey', 'Grey', 'Light grey', 'Warm white', 'Cream', 'Stone', 'Slate', 'Colour']);
 
 /* the wheel picture, painted once per mode (and lightness for 'any') */
 const pictures = new Map();
 function picture(mode, l = 0.65) {
-  const key = mode === 'any' ? `any:${l.toFixed(2)}` : mode;
+  const M = MODES[mode];
+  const key = mode === 'any' ? `any:${l.toFixed(2)}` : M.key ? M.key() : mode;
   if (pictures.has(key)) return pictures.get(key);
   const cv = document.createElement('canvas'); cv.width = cv.height = RES;
   const cx = cv.getContext('2d'), img = cx.createImageData(RES, RES), d = img.data;
-  const M = MODES[mode], show = M.show || M.hex;
+  const show = M.hex;                                                 // the circle paints exactly the colour each point gives
   for (let y = 0; y < RES; y++) for (let x = 0; x < RES; x++) {
     const dx = (x + 0.5) / RES * 2 - 1, dy = (y + 0.5) / RES * 2 - 1, dist = Math.hypot(dx, dy);
     if (dist > 1.04) continue;
@@ -82,7 +127,7 @@ function wheelEl(mode, l) {
   paint(w, mode, l);
   return w;
 }
-function paint(w, mode, l) { const c = w.querySelector('canvas'); c.getContext('2d').drawImage(picture(mode, l), 0, 0); }
+function paint(w, mode, l) { const c = w.querySelector('canvas'), cx = c.getContext('2d'); cx.clearRect(0, 0, RES, RES); cx.drawImage(picture(mode, l), 0, 0); }
 
 /**
  * colorWheel({ label, value, mode, onInput, onChange, onCancel, constrain, resetTo }) → HTMLElement (see the top of this file).
@@ -97,12 +142,21 @@ export function colorWheel({ label = 'Colour', value, mode = 'any', onInput, onC
   const set = v => { const f = M.from(v); s.h = f.h; s.r = f.r; if (f.l != null) s.l = Math.min(0.92, Math.max(0.3, f.l)); };
   set(value);
   const resetValue = resetTo ?? (mode === 'ground' ? { h: 0, c: 0 } : value);
+  // paint this mode's circle while the page is idle, so the first press or tap opens it at once (no waiting on taps)
+  const warm = () => { try { picture(mode, s.l); } catch (_) {} };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(warm, { timeout: 1500 }); else setTimeout(warm, 300);
   let pop = null;                    // the open popover, if any
 
   const raw = () => M.hex(s.h, s.r, s.l);
   const out = () => { const h = raw(); return normHex(constrain ? constrain(h) : h) || h; };
-  // a ground is very dark by design, so it is named by the hue the wheel shows ("Dark teal"), the centre is "Logo black"
-  const nameOf = h => (mode === 'ground' ? (s.r < 0.04 ? colorName('#0C0D13') : colorName(MODES.ground.show(s.h, Math.max(s.r, 0.35)))) : colorName(h));
+  // a ground is named for the colour the page really becomes ("Royal blue", "Emerald"); near grey it keeps its hue's name
+  // ("Deep teal" in Night, "Pale teal" in Day); the centre is "Logo black"
+  const nameOf = h => {
+    if (mode !== 'ground') return colorName(h);
+    if (s.r < 0.04) return colorName('#0C0D13');
+    const n = colorName(h);
+    return NEUTRAL.has(n) ? `${isDay() ? 'Pale' : 'Deep'} ${hueFamily(s.h)}` : n;
+  };
   let hex = out(), name = nameOf(hex);
   const detail = () => ({ hex, h: Math.round(s.h * 10) / 10, c: Math.round(s.r * 1000) / 1000, l: Math.round(s.l * 1000) / 1000, name, mode });
 
@@ -374,7 +428,7 @@ export function colorWheel({ label = 'Colour', value, mode = 'any', onInput, onC
       setTimeout(() => layer.remove(), reduceMotion() ? 0 : 180);
       if (btn.isConnected) btn.focus({ preventScroll: true });
     }
-    pop = { sync, close };
+    pop = { sync, close, repaint: () => paint(w, mode, s.l) };
     say();
   }
 
@@ -386,7 +440,15 @@ export function colorWheel({ label = 'Colour', value, mode = 'any', onInput, onC
   el.setValue = (v, { silent = true } = {}) => { set(v); hex = out(); name = lastName = nameOf(hex); render(); pop?.sync(); if (!silent) { onInput?.(hex, detail()); onChange?.(hex, detail()); } };
   el.open = open;
   el.close = () => pop?.close();
-  el.destroy = () => { pop?.close(); closeBloom(false); };
+  // a ground follows the theme: Night and Day paint different page colours for the same place on the circle
+  const themeAC = new AbortController();
+  if (mode === 'ground') {
+    document.addEventListener('mc:theme', () => requestAnimationFrame(() => {
+      hex = out(); name = lastName = nameOf(hex); render();
+      if (pop) { pop.repaint(); pop.sync(); }
+    }), { signal: themeAC.signal });
+  }
+  el.destroy = () => { themeAC.abort(); pop?.close(); closeBloom(false); };
   return el;
 }
 

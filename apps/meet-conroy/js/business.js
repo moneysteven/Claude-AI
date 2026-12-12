@@ -108,7 +108,8 @@ function normalise(p) {
     ...p,
     // a default name follows the stage ("My next business" → "My new business" once they start one)
     name: from === 'default' && isDefaultName(given) ? fallback : given || fallback, nameFrom: from,
-    stage, does: clean(p.does), industry: clean(p.industry).slice(0, 80), about: String(p.about ?? '').trim().slice(0, 4000),
+    // about: everything the person wrote about the business, never shortened (CHANGES-2026-12-12 §R3.2 "nothing they write is cut")
+    stage, does: clean(p.does), industry: clean(p.industry).slice(0, 80), about: String(p.about ?? '').trim(),
     owner: clean(p.owner).slice(0, 60) || undefined, currency: p.currency || 'JMD',
     ai: { summary: clean(ai.summary), focus: arr(ai.focus), firstSteps: arr(ai.firstSteps),
       matches: arr(ai.matches).map(m => (isObj(m) ? { name: clean(m.name), why: clean(m.why), firstStep: clean(m.firstStep) } : { name: clean(m), why: '', firstStep: '' })) },

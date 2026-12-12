@@ -10,6 +10,10 @@
 // files first" (a ZIP of its profile + what was made for it, js/made.js) and ends with an Undo toast; once the Undo window
 // closes, the files made for that business are cleared from this device. The sample salon can be removed and brought back.
 // Add another business → #welcome?add=1 (the Welcome builder's 3-choice setup).
+// Round 3 (CHANGES-2026-12-12 §R3.1, R3.4, R3.5; the CRM builder): Accounts (js/accounts.js: every account on this device,
+// switch, Open another account → #welcome?account=new; Your businesses lists the current account's own), Language &
+// region (Language + Country, js/country.js openCountrySheet), and Plan: Enterprise (US$25 per person a month, unlimited
+// seats) when the active business is CRM only (profile.kind 'crm'); other plan names stay [Owner to fill in].
 // Appearance: Language (the shared sheet), Background (colour circle, ground mode: the whole app ground changes live while
 // the finger moves; only the ground, gold and white stay), Night/Day tiles whose mini previews wear the chosen ground.
 // Security: the app PIN (js/pin.js; its sheets are js/lock.js: switch it on / off, Change PIN, Lock after, Forgot PIN?)
@@ -27,10 +31,13 @@ import { openPinOn, openPinOff, openPinChange, openForgot, pinEmailField } from 
 import { listMade } from '../made.js';
 import { schedulePurge, cancelPurge, purgeNow, sweepOrphans, runDuePurges } from '../purge.js';
 import { ask, lastError } from '../ai.js';
-import { dlButton, bindDownload } from '../ui.js';
+import { dlButton, bindDownload, keepAsWritten } from '../ui.js';
 import { slug } from '../downloads.js';
 import { person, businessZip, fitCaps, tKeep } from './my-data.js';
 import * as brain from '../brain.js';
+import * as country from '../country.js';
+import * as accounts from '../accounts.js';
+import * as crm from '../crm.js';
 
 export const meta = { title: 'Account', remountOnBusiness: false };
 
@@ -64,23 +71,46 @@ export async function mount(root, ctx) {
         <p class="eyebrow">Businesses</p>
         <h2 id="acc-biz-h" tabindex="-1">Your businesses</h2>
         <p class="acc-sub">Switch any time. Each one keeps its own plan and its own work.</p>
+        <p class="acc-sub acc-bizs__acct" data-biz-acct hidden></p>
       </div>
       <ul class="acc-bizs__list" role="list" data-bizs></ul>
       <div class="acc-kept" data-kept hidden></div>
+    </section>
+
+    <section class="card acc-accts" aria-labelledby="acc-accts-h">
+      <div class="acc-sec-head">
+        <p class="eyebrow">Accounts</p>
+        <h2 id="acc-accts-h" tabindex="-1">Your accounts</h2>
+        <p class="acc-sub">Each account has its own email and its own businesses. Switch any time.</p>
+      </div>
+      <ul class="list list--plain acc-list acc-accts__list" role="list" data-accts></ul>
+      <p class="acc-sub acc-accts__note">${icon('info')}<span>Prototype: accounts are kept on this device. In the real app each account signs in with its own email and PIN.</span></p>
+    </section>
+
+    <section class="card acc-region" aria-labelledby="acc-region-h">
+      <div class="acc-sec-head">
+        <p class="eyebrow">Language &amp; region</p>
+        <h2 id="acc-region-h">Your language and country</h2>
+        <p class="acc-sub">Conroy uses your country for money, tax and registering a business. Your language stays as it is.</p>
+      </div>
+      <ul class="list list--plain acc-list" role="list">
+        <li><button class="list-row" type="button" data-lang aria-describedby="acc-lang-now">
+          <span class="icon-tile">${icon('globe')}</span>
+          <span class="list-row__body"><span class="list-row__title">Language</span><span class="list-row__sub" id="acc-lang-now"><span translate="no" lang="${esc(langInfo().tag)}" dir="${esc(langInfo().dir)}">${esc(langInfo().name)}</span></span></span>
+          <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button></li>
+        <li><button class="list-row" type="button" data-country aria-describedby="acc-country-now">
+          <span class="icon-tile">${icon('map-pin')}</span>
+          <span class="list-row__body"><span class="list-row__title">Country</span><span class="list-row__sub" id="acc-country-now" data-country-now></span></span>
+          <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button></li>
+      </ul>
     </section>
 
     <section class="card acc-look" aria-labelledby="acc-look-h">
       <div class="acc-sec-head">
         <p class="eyebrow">Appearance</p>
         <h2 id="acc-look-h">Make it yours</h2>
-        <p class="acc-sub">The gold and the white always stay. Pick your language and your background.</p>
+        <p class="acc-sub">The gold and the white always stay. Pick your background, then Night or Day.</p>
       </div>
-      <ul class="list list--plain acc-list acc-list--look" role="list">
-        <li><button class="list-row" type="button" data-lang aria-describedby="acc-lang-now">
-          <span class="icon-tile">${icon('globe')}</span>
-          <span class="list-row__body"><span class="list-row__title">Language</span><span class="list-row__sub" id="acc-lang-now"><span translate="no" lang="${esc(langInfo().tag)}" dir="${esc(langInfo().dir)}">${esc(langInfo().name)}</span></span></span>
-          <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button></li>
-      </ul>
       <div class="acc-ground">
         <div class="acc-ground__row"><div class="acc-ground__wheel" data-wheel></div>
           <button class="btn btn--quiet btn--sm acc-ground__reset" type="button" data-ground-reset hidden>${icon('refresh')}<span>Logo black</span></button></div>
@@ -169,7 +199,8 @@ export async function mount(root, ctx) {
   function renderProfile() {
     const me = person(DEMO, business.list(), business.active());
     const since = me.since ? data.fmtDate(me.since, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-    const n = business.list().length, cur = business.active();
+    const n = accounts.businessesOf().length, cur = business.active();
+    const crmOnly = cur.kind === 'crm' && !cur.blank, org = crmOnly ? crm.get(cur.id) : null;
     profileEl.innerHTML = `
       <div class="acc-profile__top">
         <span class="avatar acc-avatar" aria-hidden="true" translate="no">${esc((me.name || cur.name || 'M').trim()[0].toUpperCase())}</span>
@@ -181,7 +212,8 @@ export async function mount(root, ctx) {
       <dl class="acc-profile__kv">
         ${me.sample ? `<div><dt>Email</dt><dd translate="no">${esc(me.email)}</dd></div>` : ''}
         <div><dt>Businesses</dt><dd class="tnum">${n}</dd></div>
-        <div><dt>Plan</dt><dd class="acc-owner">${esc(A.plan)}</dd></div>
+        <div><dt>Plan</dt>${crmOnly ? `<dd class="acc-plan">Enterprise · US$25 per person a month, unlimited seats</dd>` : `<dd class="acc-owner">${esc(A.plan)}</dd>`}</div>
+        ${org ? `<div><dt>Seats</dt><dd><a class="acc-seats" href="#crm">${esc(t('{n} seats · {total} a month', { n: crm.seats(org), total: data.usd(crm.monthlyUSD(org)) }))}</a></dd></div>` : ''}
         <div><dt>Left this month</dt><dd class="acc-owner">${esc(A.usage)}</dd></div>
         ${since ? `<div><dt>With Conroy since</dt><dd>${esc(since)}${me.sample ? ' <span class="muted">(sample)</span>' : ''}</dd></div>` : ''}
       </dl>`;
@@ -214,8 +246,12 @@ export async function mount(root, ctx) {
     </li>`;
   }
   function renderBizs({ fresh = null } = {}) {
-    const all = business.list(), cur = business.activeId(), kept = business.archived();
-    const sampleGone = !all.some(p => p.sample) && !kept.some(p => p.id === 'sample');
+    const acct = accounts.current(), first = acct.id === accounts.FIRST_ID;
+    const all = accounts.businessesOf(acct.id), cur = business.activeId(), kept = business.archived().filter(p => accounts.accountOf(p) === acct.id);
+    const sampleGone = first && !business.list().some(p => p.sample) && !business.archived().some(p => p.id === 'sample');
+    const many = accounts.list().length > 1, acctEl = root.querySelector('[data-biz-acct]');
+    acctEl.hidden = !many;
+    acctEl.innerHTML = many ? keepAs(t('In the account {name}', { name: accounts.label(acct) }), [accounts.label(acct)]) : '';
     listEl.innerHTML = all.map(p => bizItem(p, p.id === cur, p.id === fresh)).join('') + `
       <li class="acc-biz acc-biz--add"><a class="acc-add" href="#welcome?add=1">
         <span class="acc-add__plus" aria-hidden="true">${icon('plus', { stroke: 2.4 })}</span>
@@ -234,9 +270,10 @@ export async function mount(root, ctx) {
     root.querySelector('.acc-bizs').classList.toggle('is-empty', !all.length);
     renderKept(kept);
   }
+  const keepAs = (text, keep) => keepAsWritten(text, keep);
   /* Kept businesses (removed with "Keep everything"): Bring back · Delete everything (CHANGES 9) */
   const keptEl = root.querySelector('[data-kept]');
-  function renderKept(kept = business.archived()) {
+  function renderKept(kept = business.archived().filter(p => accounts.accountOf(p) === accounts.current().id)) {
     keptEl.hidden = !kept.length;
     keptEl.innerHTML = kept.length ? `
       <h3 class="acc-kept__h" id="acc-kept-h">Kept businesses</h3>
@@ -281,7 +318,7 @@ export async function mount(root, ctx) {
     s.closed.then(() => unbind());
     s.foot.querySelector('[data-confirm]').addEventListener('click', () => {
       s.close('confirmed');
-      business.eraseArchived(p.id); purgeNow(p.id);
+      business.eraseArchived(p.id); purgeNow(p.id); crm.forget(p.id);   // its CRM (team, customers, books) goes too
       ui.toast(t('Deleted everything for {name}', { name: p.name }), { icon: 'trash', keep: [p.name] });
       ui.announce(t('Deleted everything for {name}', { name: p.name }));
       requestAnimationFrame(() => bizHead.focus({ preventScroll: true }));
@@ -508,7 +545,81 @@ export async function mount(root, ctx) {
   }
 
   /* ================================================================ appearance: language */
-  root.querySelector('[data-lang]').addEventListener('click', () => { openLanguageSheet({ eyebrow: 'Appearance' }); }, { signal: ctx.signal });
+  root.querySelector('[data-lang]').addEventListener('click', () => { openLanguageSheet({ eyebrow: 'Language & region' }); }, { signal: ctx.signal });
+
+  /* ---------------------------------------------------------------- language & region: country (js/country.js) */
+  const ctryBtn = root.querySelector('[data-country]'), ctryNow = root.querySelector('[data-country-now]');
+  function paintCountry() {
+    const code = country.getCountry(), name = country.countryName(code), cur = country.currencyOf(code);
+    ctryNow.innerHTML = `<span translate="no"><bdi>${esc(name)}</bdi></span> · <span translate="no">${esc(cur)}</span>${country.hasChosenCountry() ? '' : ` · ${esc(t('Guessed from this device'))}`}`;
+  }
+  paintCountry();
+  ctryBtn.addEventListener('click', async () => {
+    const code = await country.openCountrySheet({ eyebrow: 'Language & region' });
+    paintCountry();
+    if (code) { const name = country.countryName(code); ui.toast(t('Country: {country}', { country: name }), { tone: 'success', icon: 'check', keep: [name] }); }
+    if (root.isConnected) ctryBtn.focus({ preventScroll: true });
+  }, { signal: ctx.signal });
+  window.addEventListener('mc:country', () => { if (root.isConnected) { paintCountry(); renderProfile(); } }, { signal: ctx.signal });
+
+  /* ---------------------------------------------------------------- accounts (js/accounts.js) */
+  const acctsEl = root.querySelector('[data-accts]'), acctsHead = root.querySelector('#acc-accts-h');
+  function renderAccts() {
+    const all = accounts.list(), cur = accounts.current();
+    acctsEl.innerHTML = all.map(a => {
+      const on = a.id === cur.id, n = accounts.businessesOf(a.id).length, title = accounts.label(a);
+      const kind = a.kind === 'crm' ? t('CRM & Accounting') : t('Business');
+      const bits = [a.name && a.email ? `<span translate="no"><bdi>${esc(a.email)}</bdi></span>` : '', !a.email ? esc(t('No email yet')) : '', esc(kind),
+        `<span class="tnum">${esc(n === 1 ? t('1 business') : t('{n} businesses', { n }))}</span>`].filter(Boolean).join(' · ');
+      const inner = `<span class="acc-acct__av" aria-hidden="true" translate="no">${esc((title.trim()[0] || '?').toUpperCase())}</span>
+        <span class="list-row__body"><span class="list-row__title"><span translate="no"><bdi>${esc(title)}</bdi></span>${on ? ` <span class="pill pill--gold acc-acct__on">In use</span>` : ''}</span>
+          <span class="list-row__sub">${bits}</span></span>`;
+      return on
+        ? `<li><div class="list-row acc-acct is-on" data-id="${esc(a.id)}" tabindex="-1">${inner}${a.email ? '' : `<span class="list-row__trail"><button class="btn btn--quiet btn--sm" type="button" data-acct-email>${icon('mail')}<span>Add email</span></button></span>`}</div></li>`
+        : `<li><button class="list-row acc-acct" type="button" data-account="${esc(a.id)}" aria-label="${esc(t('Switch to the account {name}', { name: title }))}">${inner}
+            <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button></li>`;
+    }).join('') + `
+      <li><a class="list-row acc-acct acc-acct--new" href="#welcome?account=new">
+        <span class="icon-tile icon-tile--gold">${icon('plus')}</span>
+        <span class="list-row__body"><span class="list-row__title">Open another account</span><span class="list-row__sub">For a new or existing business, under another email.</span></span>
+        <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></a></li>`;
+  }
+  acctsEl.addEventListener('click', e => {
+    const sw = e.target.closest('[data-account]');
+    if (sw) {
+      const a = accounts.switchTo(sw.dataset.account); if (!a) return;
+      const name = accounts.label(a);
+      ui.toast(t('Switched to {name}', { name }), { tone: 'success', icon: 'check', quiet: true, keep: [name] });
+      ui.announce(t('Switched to {name}', { name }));
+      requestAnimationFrame(() => acctsEl.querySelector('.acc-acct.is-on')?.focus({ preventScroll: true }));
+      return;
+    }
+    if (e.target.closest('[data-acct-email]')) openAcctEmail();
+  }, { signal: ctx.signal });
+  /** The account in use has no email yet (made before accounts existed): add one. Only the email is kept. */
+  function openAcctEmail() {
+    const a = accounts.current();
+    const body = document.createElement('div');
+    body.className = 'acc-mail';
+    body.innerHTML = `<div class="field"><label class="label" for="acc-a-mail">Email for this account</label>
+        <input class="input" id="acc-a-mail" type="email" autocomplete="email" maxlength="160" translate="no" aria-describedby="acc-a-mail-err acc-a-mail-hint">
+        <span class="hint acc-err" id="acc-a-mail-err" hidden>Type an email like name@example.com.</span>
+        <span class="hint" id="acc-a-mail-hint">In the real app you sign in with it. Nothing else is kept.</span></div>`;
+    const foot = `<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--gold" type="button" data-save>${icon('check')}<span>Save</span></button>`;
+    const s = ui.openSheet({ title: t('Add an email'), eyebrow: 'Accounts', body, foot, size: 'sm', className: 'acc-sheet', initialFocus: '#acc-a-mail' });
+    const inp = body.querySelector('#acc-a-mail'), err = body.querySelector('#acc-a-mail-err');
+    const save = () => {
+      const v = inp.value.trim();
+      if (!accounts.validEmail(v)) { err.hidden = false; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
+      accounts.update(a.id, { email: v });
+      s.close('saved');
+      ui.toast(t('Email saved'), { tone: 'success', icon: 'check' });
+      requestAnimationFrame(() => acctsHead.focus({ preventScroll: true }));
+    };
+    s.foot.querySelector('[data-save]').addEventListener('click', save);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+    inp.addEventListener('input', () => { if (!err.hidden && accounts.validEmail(inp.value)) { err.hidden = true; inp.removeAttribute('aria-invalid'); } });
+  }
 
   /* ---------------------------------------------------------------- appearance: background colour (ground) */
   const resetBtn = root.querySelector('[data-ground-reset]');
@@ -748,8 +859,10 @@ export async function mount(root, ctx) {
   }, { signal: ctx.signal });
 
   /* ================================================================ render + keep in step with the active business */
-  const renderAll = opts => { renderProfile(); renderBizs(opts); renderData(); };
+  const renderAll = opts => { renderProfile(); renderBizs(opts); renderAccts(); renderData(); };
   renderAll();
+  ctx.onCleanup(accounts.onChange(() => { if (root.isConnected) renderAll(); }));
+  ctx.onCleanup(crm.onChange(d => { if (root.isConnected && d && d.businessId === business.activeId()) renderProfile(); }));   // seats in Plan
   document.addEventListener('mc:business', () => { renderAll({ fresh: freshId }); freshId = null; }, { signal: ctx.signal });
   document.addEventListener('mc:made', () => renderBizs(), { signal: ctx.signal });
 

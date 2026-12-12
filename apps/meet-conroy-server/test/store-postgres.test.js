@@ -1,0 +1,292 @@
+// Contract test for adapters/sql/schema.sql + adapters/store-supabase.js against a REAL, throwaway Postgres
+// (no network: a unix socket in a temporary directory). The Supabase store talks to a fake PostgREST that runs
+// each RPC through psql as service_role, exactly as PostgREST would. Skipped when Postgres is not installed.
+
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync, execFileSync } from "node:child_process";
+import { mkdtempSync, chmodSync, chownSync, copyFileSync, existsSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
+import { createSupabaseStore } from "../adapters/store-supabase.js";
+import { createHarness } from "./helpers/harness.js";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const SERVICE_KEY = "test_service_key_not_real_0123456789";
+
+function findPgBin() {
+  const roots = ["/usr/lib/postgresql", "/usr/local/opt/postgresql/bin", "/opt/homebrew/opt/postgresql/bin"];
+  if (existsSync(roots[0])) {
+    const versions = readdirSync(roots[0]).filter((v) => /^\d+$/.test(v)).sort((a, b) => Number(b) - Number(a));
+    for (const v of versions) if (existsSync(join(roots[0], v, "bin", "initdb"))) return join(roots[0], v, "bin");
+  }
+  try {
+    const bin = execFileSync("pg_config", ["--bindir"], { encoding: "utf8" }).trim();
+    if (existsSync(join(bin, "initdb"))) return bin;
+  } catch {
+    // not installed
+  }
+  return null;
+}
+
+const PG = findPgBin();
+const isRoot = typeof process.getuid === "function" && process.getuid() === 0;
+let dir = null;
+let skipReason = PG ? null : "Postgres binaries not found";
+
+function run(cmd, args, input) {
+  const full = isRoot ? ["runuser", ["-u", "postgres", "--", cmd, ...args]] : [cmd, args];
+  return spawnSync(full[0], full[1], { input, encoding: "utf8", timeout: 30_000 });
+}
+
+function psql(sql, vars = {}) {
+  const args = ["-h", dir, "-U", "postgres", "-d", "postgres", "-X", "-q", "-t", "-A", "-v", "ON_ERROR_STOP=1"];
+  for (const [k, v] of Object.entries(vars)) args.push("-v", `${k}=${v}`);
+  return run(join(PG, "psql"), args, sql);
+}
+
+function sqlOk(sql, vars) {
+  const r = psql(sql, vars);
+  if (r.status !== 0) throw new Error(`psql failed: ${r.stderr}`);
+  return r.stdout.trim();
+}
+
+before(() => {
+  if (!PG) return;
+  if (isRoot && spawnSync("id", ["-u", "postgres"]).status !== 0) {
+    skipReason = "no postgres user to run the server as";
+    return;
+  }
+  dir = mkdtempSync(join(tmpdir(), "mcpg-"));
+  chmodSync(dir, 0o755);
+  if (isRoot) {
+    const uid = Number(execFileSync("id", ["-u", "postgres"], { encoding: "utf8" }).trim());
+    const gid = Number(execFileSync("id", ["-g", "postgres"], { encoding: "utf8" }).trim());
+    chownSync(dir, uid, gid);
+  }
+  let r = run(join(PG, "initdb"), ["-D", join(dir, "data"), "-A", "trust", "-U", "postgres", "--no-sync"]);
+  if (r.status !== 0) {
+    skipReason = `initdb failed: ${r.stderr.slice(0, 200)}`;
+    return;
+  }
+  r = run(join(PG, "pg_ctl"), ["-D", join(dir, "data"), "-o", `-k ${dir} -c listen_addresses='' -c fsync=off`, "-l", join(dir, "log"), "-w", "start"]);
+  if (r.status !== 0) {
+    skipReason = `pg_ctl failed: ${r.stderr.slice(0, 200)}`;
+    return;
+  }
+  for (const f of ["sql/supabase-shim.sql", "../adapters/sql/schema.sql"]) {
+    const dest = join(dir, f.split("/").pop());
+    copyFileSync(join(here, f), dest);
+    chmodSync(dest, 0o644);
+    const out = run(join(PG, "psql"), ["-h", dir, "-U", "postgres", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-c", "set client_min_messages = warning", "-f", dest]);
+    if (out.status !== 0) throw new Error(`loading ${f} failed: ${out.stderr}`);
+  }
+});
+
+after(() => {
+  if (!dir) return;
+  run(join(PG, "pg_ctl"), ["-D", join(dir, "data"), "-m", "immediate", "stop"]);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+/** A stand-in for PostgREST: checks what the adapter sends, then runs the function as service_role. */
+function fakePostgrest() {
+  const calls = [];
+  async function fetchFn(url, init) {
+    const u = new URL(url);
+    const m = /^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(u.pathname);
+    assert.equal(u.origin, "https://project.supabase.test");
+    assert.ok(m, `rpc path ${u.pathname}`);
+    assert.equal(init.method, "POST");
+    assert.equal(init.headers.apikey, SERVICE_KEY);
+    assert.equal(init.headers.Authorization, undefined, "a non-JWT secret key goes in apikey only");
+    assert.equal(init.headers["Content-Profile"], "mc_api");
+    assert.equal(init.redirect, "manual");
+    const body = JSON.parse(init.body);
+    assert.deepEqual(Object.keys(body), ["p"]);
+    calls.push(m[1]);
+    const r = psql(`set role service_role;\nselect mc_api.${m[1]}(:'p'::jsonb);\n`, { p: JSON.stringify(body.p) });
+    if (r.status !== 0) {
+      const code = /ERROR: {2}([^\n]*)/.exec(r.stderr);
+      return new Response(JSON.stringify({ code: "P0001", message: code ? code[1] : "error" }), { status: 400 });
+    }
+    const out = r.stdout.trim();
+    return new Response(out === "" ? "null" : out, { status: 200, headers: { "content-type": "application/json" } });
+  }
+  return { fetchFn, calls };
+}
+
+function pgHarness(t, opts = {}) {
+  const pr = fakePostgrest();
+  const store = createSupabaseStore({ url: "https://project.supabase.test", serviceRoleKey: SERVICE_KEY, fetchFn: pr.fetchFn });
+  store.seedUser = (id, { email, emailConfirmed = true }) => {
+    sqlOk(`insert into auth.users (id, email, email_confirmed_at) values (:'id', :'email', ${emailConfirmed ? "now()" : "null"});`, { id, email });
+  };
+  const clock = { now: () => Date.now(), advance: () => assert.fail("no fake time on the Postgres run") };
+  const h = createHarness(t, { store, clock, ...opts });
+  return { h, pr, store };
+}
+
+const maybe = (name, fn) => test(name, (t) => (skipReason ? t.skip(skipReason) : fn(t)));
+
+maybe("sql.full_flow: setup, sale, replayed webhook, download, refund and sales list work on Postgres", async (t) => {
+  const { h, store, pr } = pgHarness(t);
+  const seller = await h.seller("pgs");
+  const product = await h.product(seller, { priceCents: 1999 });
+  assert.equal(product.feeCents, 160);
+  const buyer = h.user("pgb");
+  const co = await h.checkout(buyer, product.id);
+  assert.equal(co.status, 201, co.text);
+  const again = await h.checkout(buyer, product.id);
+  assert.equal(again.status, 200, "the open order is reused");
+  const order = await store.getOrder(co.json.orderId);
+  const payment = h.fake.createPayment(order.whopCheckoutId);
+  const ev = await h.webhook("payment.succeeded", { id: payment.id }, { id: "msg_pg00000000000001" });
+  assert.equal(ev.status, 200, ev.text);
+  const replay = await h.webhook("payment.succeeded", { id: payment.id }, { id: "msg_pg00000000000001" });
+  assert.equal(replay.status, 200);
+  const other = await h.webhook("payment.succeeded", { id: payment.id }, { id: "msg_pg00000000000002" });
+  assert.equal(other.status, 200);
+  assert.equal(sqlOk(`select count(*) from mc_private.entitlements where order_id = :'o';`, { o: co.json.orderId }), "1");
+  assert.equal(sqlOk(`select count(*) from mc_private.audit_log where action = 'entitlement.granted' and subject_id = :'o';`, { o: co.json.orderId }), "1");
+  const dl = await h.req("POST", `/v1/orders/${co.json.orderId}/download`, { user: buyer });
+  assert.equal(dl.status, 200, dl.text);
+  assert.equal((await store.getOrder(co.json.orderId)).feeSeenCents, 160);
+
+  const key = h.newIdem();
+  const rf = await h.req("POST", `/v1/sales/${co.json.orderId}/refund`, { user: seller, body: { amountCents: 500 }, idem: key });
+  assert.equal(rf.status, 202, rf.text);
+  const rf2 = await h.req("POST", `/v1/sales/${co.json.orderId}/refund`, { user: seller, body: { amountCents: 500 }, idem: key });
+  assert.equal(rf2.headers.get("idempotent-replayed"), "true");
+  const rf3 = await h.req("POST", `/v1/sales/${co.json.orderId}/refund`, { user: seller, body: { amountCents: 600 }, idem: key });
+  assert.equal(rf3.json.error.code, "idempotency_key_reused");
+  assert.equal(h.fake.callsTo("refundPayment").length, 1);
+
+  // A sale made in Whop, then the list with a page size of 1 walks both kinds of rows.
+  const ext = h.fake.createExternalPayment(seller.bizId, 4500);
+  await h.webhook("payment.succeeded", { id: ext.id });
+  const p1 = await h.req("GET", "/v1/sales?status=all&limit=1", { user: seller });
+  assert.equal(p1.status, 200, p1.text);
+  assert.equal(p1.json.sales.length, 1);
+  assert.ok(p1.json.nextCursor);
+  const p2 = await h.req("GET", `/v1/sales?status=all&limit=1&cursor=${p1.json.nextCursor}`, { user: seller });
+  assert.equal(p2.json.sales.length, 1);
+  assert.equal(p2.json.nextCursor, null);
+  assert.deepEqual(new Set([p1.json.sales[0].source, p2.json.sales[0].source]), new Set(["app", "whop"]));
+
+  assert.deepEqual(await store.verifyAuditChain(), { ok: true, brokenAt: null, rows: Number(sqlOk("select count(*) from mc_private.audit_log;")) });
+  assert.ok(pr.calls.includes("apply_payment_state") && pr.calls.includes("idem_begin") && pr.calls.includes("rate_hit"));
+});
+
+maybe("sql.idor: another seller's ids return nothing from the SQL functions either", async (t) => {
+  const { h } = pgHarness(t);
+  const a = await h.seller("pga");
+  const b = await h.seller("pgc");
+  const pb = await h.product(b);
+  for (const [method, path, body] of [
+    ["PATCH", `/v1/products/${pb.id}`, { title: "mine" }],
+    ["POST", `/v1/products/${pb.id}/pause`],
+    ["POST", `/v1/products/${pb.id}/file-download`],
+  ]) {
+    const r = await h.req(method, path, { user: a, body });
+    assert.equal(r.status, 404, `${method} ${path}`);
+  }
+  assert.equal(sqlOk(`select title || '/' || status from mc_private.products where id = :'id';`, { id: pb.id }), "Braid care basics/active");
+});
+
+maybe("sql.constraints: the 8% fee, the US$9 minimum and buyer-is-not-seller hold even for direct writes", async () => {
+  const s = randomUUID();
+  const b = randomUUID();
+  const pid = randomUUID();
+  sqlOk(`insert into auth.users (id, email, email_confirmed_at) values (:'s', 's@x.test', now()), (:'b', 'b@x.test', now());
+         set role service_role;
+         select mc_api.begin_seller_create(jsonb_build_object('userId', :'s'));
+         select mc_api.create_product(jsonb_build_object('id', :'pid', 'sellerUserId', :'s', 'title', 'T', 'priceCents', 2000));`, { s, b, pid });
+  const order = (fee, buyer = b, price = 2000) =>
+    psql(`set role service_role; select mc_api.create_order(jsonb_build_object('row', jsonb_build_object('id', gen_random_uuid(), 'productId', :'pid', 'sellerUserId', :'s', 'buyerUserId', :'buyer', 'priceCents', ${price}, 'feeCents', ${fee}, 'expiresAt', now() + interval '1 day')));`, { pid, s, buyer });
+  assert.equal(order(160).status, 0);
+  let r = order(0);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /fee_is_8_percent/);
+  r = order(159);
+  assert.match(r.stderr, /fee_is_8_percent/);
+  r = order(160, s);
+  assert.match(r.stderr, /buyer_is_not_seller/);
+  r = order(72, b, 899);
+  assert.notEqual(r.status, 0);
+  r = psql(`set role service_role; select mc_api.create_product(jsonb_build_object('id', gen_random_uuid(), 'sellerUserId', :'s', 'title', 'T', 'priceCents', 899));`, { s });
+  assert.match(r.stderr, /price_cents_check/);
+  r = psql(`set role service_role; select mc_api.set_pending_file_key(jsonb_build_object('sellerUserId', :'s', 'productId', :'pid', 'key', :'k'));`, { s, pid, k: `${b}/${pid}/${"a".repeat(32)}` });
+  assert.match(r.stderr, /pending_key_in_seller_folder/, "a file key outside the seller's own folder is refused");
+});
+
+maybe("sql.audit_append_only: no role can update, delete or truncate the audit log; the chain verifies", async () => {
+  sqlOk(`set role service_role; select mc_api.append_audit('{"entry":{"actorType":"system","action":"test.row","details":{"n":1}}}');`);
+  let r = psql("set role service_role; update mc_private.audit_log set details = '{}';");
+  assert.match(r.stderr, /permission denied/);
+  r = psql("set role service_role; delete from mc_private.audit_log;");
+  assert.match(r.stderr, /permission denied/);
+  r = psql("update mc_private.audit_log set details = '{}';");
+  assert.match(r.stderr, /append-only/, "even the owner is stopped by the trigger");
+  r = psql("delete from mc_private.audit_log;");
+  assert.match(r.stderr, /append-only/);
+  r = psql("truncate mc_private.audit_log;");
+  assert.match(r.stderr, /append-only/);
+  const v = JSON.parse(sqlOk("set role service_role; select mc_api.verify_audit_chain('{}');"));
+  assert.equal(v.ok, true);
+  // Inserting with a forged hash or id does not stick: the trigger recomputes both.
+  sqlOk(`set role service_role; insert into mc_private.audit_log (id, actor_type, action, row_hash) values (999999, 'system', 'forged', '\\x01');`);
+  const last = sqlOk("select id || ':' || encode(row_hash, 'hex') from mc_private.audit_log order by id desc limit 1;");
+  assert.ok(!last.startsWith("999999:") && !last.endsWith(":01"));
+  assert.equal(JSON.parse(sqlOk("set role service_role; select mc_api.verify_audit_chain('{}');")).ok, true);
+});
+
+maybe("sql.anon_and_authenticated_are_denied: no function, schema or table is reachable with the public keys", async () => {
+  for (const role of ["anon", "authenticated"]) {
+    for (const stmt of [
+      "select mc_api.get_seller('{}'::jsonb);",
+      "select mc_api.apply_payment_state('{}'::jsonb);",
+      "select mc_api.get_user_contact('{}'::jsonb);",
+      "select * from mc_private.sellers;",
+      "select * from mc_private.audit_log;",
+      "insert into mc_private.processed_events values ('x','y',repeat('a',64),'applied',now());",
+      "select mc_private.audit('{}'::jsonb);",
+    ]) {
+      const r = psql(`set role ${role}; ${stmt}`);
+      assert.notEqual(r.status, 0, `${role}: ${stmt}`);
+      assert.match(r.stderr, /permission denied/, `${role}: ${stmt}`);
+    }
+  }
+  // Nothing was created in public.
+  assert.equal(sqlOk("select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public';"), "0");
+  assert.equal(sqlOk("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public';"), "0");
+  // Every table has RLS enabled and forced.
+  assert.equal(sqlOk("select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'mc_private' and c.relkind = 'r' and not (c.relrowsecurity and c.relforcerowsecurity);"), "0");
+  // Only get_user_contact is security definer.
+  assert.equal(sqlOk("select string_agg(proname, ',') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('mc_api','mc_private') and prosecdef;"), "get_user_contact");
+});
+
+maybe("sql.rls_defence_in_depth: if the schema were exposed by mistake, a signed-in user sees only their own rows and writes nothing", async () => {
+  const a = randomUUID();
+  const b = randomUUID();
+  sqlOk(`insert into auth.users (id, email, email_confirmed_at) values (:'a', 'a@x.test', now()), (:'b', 'b@x.test', now());
+         set role service_role;
+         select mc_api.begin_seller_create(jsonb_build_object('userId', :'a'));
+         select mc_api.begin_seller_create(jsonb_build_object('userId', :'b'));`, { a, b });
+  // Simulate the mistake inside a transaction that is rolled back.
+  const r = psql(`begin;
+    grant usage on schema mc_private to authenticated;
+    grant select, insert, update, delete on mc_private.sellers to authenticated;
+    set local role authenticated;
+    select set_config('request.jwt.claim.sub', :'a', true);
+    select count(*) || ':' || string_agg(user_id::text, ',') from mc_private.sellers;
+    update mc_private.sellers set can_withdraw = true;
+    select count(*) from mc_private.sellers where can_withdraw;
+    rollback;`, { a });
+  assert.equal(r.status, 0, r.stderr);
+  const lines = r.stdout.trim().split("\n").filter(Boolean);
+  assert.ok(lines.includes(`1:${a}`), `only the caller's own row is visible: ${lines}`);
+  assert.equal(lines.at(-1), "0", "no write policy: the update touched nothing");
+});

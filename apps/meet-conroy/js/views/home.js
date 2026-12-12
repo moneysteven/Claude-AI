@@ -6,16 +6,22 @@
 //     2. Daily Target (count-up number + gold ring, Download PDF) · 3. The Monday Bottleneck report (gold Download PDF)
 //     4. Run a Business health check · 5. Made this week (real sample files) · 6. The capability marquee
 //   ANY OTHER BUSINESS (the starter Home): the same living hero with their name and "I'M HERE FOR YOU.", then
-//     - Conroy's plan from the onboarding read-back (ai.focus / ai.firstSteps): steps you tick off, each with a way in
+//     - Conroy's plan (CHANGES 2026-12-12 §R3.2): profile.plan's five actions, each To do → Doing → Done (tap to move it
+//       along), the extras under them, "Anything else you'd like me to do?", and "Ask Conroy" on every action.
+//       Older businesses without profile.plan keep the onboarding read-back (ai.focus / ai.firstSteps): steps you tick off
 //     - Exploring: Conroy's three matches, each with "Start this one" (→ stage 'starting', Undo)
 //     - Set your daily target → log sales → the gold ring fills (per business, per day, on this device), Download PDF
 //     - Made by you (made.js), Health check, "Conroy remembers {n} things ›", a quiet "See a busy week in the sample salon"
+//   BOTH: the one-time "You're making money. Let's make it official." card (§R3.3, js/advice.js) when there are signs
+//     of income, naming the country's registry: "Show me how" asks Conroy at once, "Already registered", "Later" (14 days).
 // Sample data is labelled Sample; a starter Home never shows the salon's numbers, clients or files.
 import { makePDF, csv, slug } from '../downloads.js';
-import { fitDisplay, store } from '../ui.js';
+import { fitDisplay, store, keepAsWritten } from '../ui.js';
 import { listMade, getMadeBlob } from '../made.js';
 import * as brain from '../brain.js';
 import { DEMO, fmtDate, jaToday, jmd, money as moneyIn } from '../data.js';
+import { registerNudge, setRegisterNudge, registerQuestion, registryName, planOf, planPatch, planAddExtra, NEXT_STATUS } from '../advice.js';
+import { countryName } from '../country.js';
 
 export const meta = { title: 'Home' };
 
@@ -290,6 +296,8 @@ function mountSample(root, ctx) {
     </section>
   </div>
 
+  <div class="hm-reg-slot" data-reg-slot>${regFor(ctx, biz)}</div>
+
   <!-- Made this week -->
   <section class="hm-made" aria-labelledby="mw-h" data-reveal>
     <div class="section-head">
@@ -444,6 +452,7 @@ function mountSample(root, ctx) {
 
   wireRail(root, ctx);
   wireBrainLink(root, ctx, biz);
+  wireReg(root, ctx, () => biz);
 
   /* ---------------------------------------------------------------- the living hero */
   // The one orchestrated moment: the dial draws, the greeting rises line by line, then the target counts up.
@@ -552,7 +561,7 @@ function mountStarter(root, ctx) {
 
   let painted = false;
   function render({ fresh = false } = {}) {
-    const steps = planSteps();
+    const steps = planSteps(), five = planOf(biz);
     const exploring = biz.stage === 'exploring' && !biz.blank;
     const matches = (biz.ai?.matches || []).filter(m => m && m.name).slice(0, 3);
     const mine = listMade(id).slice(0, 10);
@@ -562,11 +571,12 @@ function mountStarter(root, ctx) {
       ${biz.blank ? setupHTML() : ''}
       ${exploring ? matchesHTML(matches) : ''}
       ${biz.blank ? '' : `
-      <div class="hm-grid hm-grid--starter${exploring ? ' hm-grid--duo' : ''}">
+      <div class="hm-grid hm-grid--starter${exploring && !five ? ' hm-grid--duo' : ''}">
         ${targetHTML()}
-        ${exploring ? '' : planHTML(steps, fresh)}
+        ${five ? fiveHTML(five, fresh) : exploring ? '' : planHTML(steps, fresh)}
         ${healthHTML()}
       </div>
+      <div class="hm-reg-slot" data-reg-slot>${regFor(ctx, biz)}</div>
       ${mineHTML(mine)}`}
       ${brainLinkHTML(ctx, biz)}
       <div class="hm-samplelink" data-reveal>
@@ -629,6 +639,115 @@ function mountStarter(root, ctx) {
         <a class="btn btn--quiet btn--sm" href="#conroy?ask=${encodeURIComponent(t('What should I do next for {name}?', { name: biz.name }))}">Ask me what’s next${icon('arrow-right', { cls: 'arrow' })}</a>
       </div>
     </section>`;
+  }
+
+  /* ---- Conroy's plan, five actions (Welcome §R3.2): each To do → Doing → Done, the extras under them */
+  const word = s => (s === 'doing' ? t('Doing') : s === 'done' ? t('Done') : t('To do'));
+  const askHref = text => `#conroy?ask=${encodeURIComponent(t('Help me with this: {step}', { step: text }))}&send=1`;
+  const statusLabel = (text, s) => t('{item}: {status}. Tap to mark it {next}.', { item: text, status: word(s), next: word(NEXT_STATUS[s]) });
+  function statusBtn(list, i, s, text) {
+    return `<button class="hm-status is-${s}" type="button" data-press data-status="${list}:${i}" aria-label="${esc(statusLabel(text, s))}">
+      <span class="hm-status__dot" aria-hidden="true"><svg viewBox="0 0 20 20"><circle class="hm-status__ring" cx="10" cy="10" r="8"/><path class="hm-status__half" d="M10 2a8 8 0 0 1 0 16z"/><path class="hm-status__tick" d="m6 10.4 2.7 2.7L14.2 7.5" pathLength="1"/></svg></span>
+      <span class="hm-status__w">${esc(word(s))}</span>
+    </button>`;
+  }
+  function actHTML(a, k) {
+    const w = wayFor(a.do), tool = w.href !== 'target' && !w.href.startsWith('#conroy');
+    return `<li class="hm-act is-${a.status}" style="--i:${k}" data-item>
+      <span class="hm-act__n" aria-hidden="true"><span class="tnum">${k + 1}</span>${icon('check', { size: 18 })}</span>
+      <div class="hm-act__body">
+        <p class="hm-act__t">${esc(a.do)}</p>
+        ${a.result ? `<p class="hm-act__r"><span class="sr-only">Result: </span>${icon('arrow-right', { size: 16, cls: 'arrow' })}<span>${esc(a.result)}</span></p>` : ''}
+        <div class="hm-act__row">
+          ${statusBtn('actions', a.i, a.status, a.do)}
+          <a class="hm-step__go" href="${esc(askHref(a.do))}" aria-label="${esc(t('Ask Conroy about: {item}', { item: a.do }))}">${icon('chat', { size: 16 })}<span>Ask Conroy</span></a>
+          ${w.href === 'target' ? `<button class="hm-step__go" type="button" data-go-target>${icon(w.icon, { size: 16 })}<span>${w.label}</span></button>`
+            : tool ? `<a class="hm-step__go" href="${esc(w.href)}">${icon(w.icon, { size: 16 })}<span>${w.label}</span></a>` : ''}
+        </div>
+      </div>
+    </li>`;
+  }
+  function extrasHTML(extras) {
+    if (!extras.length) return '';
+    return `<p class="hm-extras__h" id="pl-x">Also on your plan</p>
+      <ul class="hm-extras__list" role="list" aria-labelledby="pl-x">
+        ${extras.map(x => `<li class="hm-extra is-${x.status}" data-item>
+          ${statusBtn('extras', x.i, x.status, x.text)}
+          <p class="hm-extra__t" translate="no">${esc(x.text)}</p>
+          <a class="btn btn--icon btn--sm hm-extra__ask" href="${esc(askHref(x.text))}" aria-label="${esc(t('Ask Conroy about: {item}', { item: x.text }))}">${icon('chat', { size: 18 })}</a>
+        </li>`).join('')}
+      </ul>`;
+  }
+  const fiveCount = plan => plan.actions.filter(a => a.status === 'done').length;
+  const fiveTitle = all => (all ? 'All done. Proud of <span class="gold">you.</span>' : 'Here’s what I’ll <span class="gold">do.</span>');
+  function fiveHTML(plan, fresh) {
+    const n = fiveCount(plan), total = plan.actions.length, all = n === total;
+    return `<section class="card card--neural hm-plan hm-plan--five${fresh ? ' is-fresh' : ''}${all ? ' is-done' : ''}" aria-labelledby="pl-h" data-reveal data-five>
+      <div class="hm-plan__glow" aria-hidden="true"></div>
+      <div class="hm-plan__head">
+        <conroy-mark size="54" class="hm-plan__mark"></conroy-mark>
+        <div class="hm-plan__titles">
+          <p class="eyebrow eyebrow--neural">Conroy’s plan</p>
+          <h2 class="display display--h3 hm-plan__title" id="pl-h" tabindex="-1">${fiveTitle(all)}</h2>
+        </div>
+      </div>
+      <p class="hm-plan__lede">Five things I’ll do with you, for results. Tap a status to move it along.</p>
+      <ol class="hm-acts" role="list">${plan.actions.map(actHTML).join('')}</ol>
+      <div class="hm-extras" data-extras>${extrasHTML(plan.extras)}</div>
+      <form class="hm-extra-add" data-extra-add novalidate>
+        <label class="hm-extra-add__l" for="pl-extra">Anything else you’d like me to do?</label>
+        <div class="hm-extra-add__row">
+          <input class="input" id="pl-extra" name="extra" autocomplete="off" enterkeyhint="done">
+          <button class="btn btn--ghost" type="submit">${icon('plus')}<span>Add to my plan</span></button>
+        </div>
+      </form>
+      <div class="hm-plan__foot">
+        <div class="bar bar--neural hm-plan__bar" style="--v:${total ? n / total : 0}" aria-hidden="true"><span></span></div>
+        <p class="hm-plan__count" aria-live="polite"><span class="tnum">${n}</span> of <span class="tnum">${total}</span> done</p>
+        <a class="btn btn--quiet btn--sm" href="#conroy?ask=${encodeURIComponent(t('What should I do next for {name}?', { name: biz.name }))}">Ask me what’s next${icon('arrow-right', { cls: 'arrow' })}</a>
+      </div>
+    </section>`;
+  }
+  /** Tap a status: To do → Doing → Done → To do. Saved on the business; the card changes in place (focus stays put). */
+  function cycleStatus(btn) {
+    const [list, iStr] = btn.dataset.status.split(':'), i = Number(iStr);
+    const plan = planOf(biz); if (!plan || !plan[list]) return;
+    const item = plan[list].find(x => x.i === i); if (!item) return;
+    const next = NEXT_STATUS[item.status], text = item.do || item.text;
+    const patch = planPatch(biz, list, i, next); if (!patch) return;
+    quiet = true;
+    try { biz = business.update(id, patch) || biz; } finally { quiet = false; }
+    const li = btn.closest('[data-item]');
+    li.classList.remove('is-todo', 'is-doing', 'is-done'); li.classList.add(`is-${next}`);
+    btn.classList.remove('is-todo', 'is-doing', 'is-done'); btn.classList.add(`is-${next}`);
+    btn.querySelector('.hm-status__w').textContent = word(next);
+    btn.setAttribute('aria-label', statusLabel(text, next));
+    ui.announce(t('{item}: {status}', { item: text, status: word(next) }));
+    if (next === 'done') { li.classList.remove('is-pop'); void li.offsetWidth; li.classList.add('is-pop'); }
+    if (list !== 'actions') return;
+    const card = btn.closest('.hm-plan'), now = planOf(biz), n = fiveCount(now), total = now.actions.length, all = n === total;
+    card.querySelector('.hm-plan__bar').style.setProperty('--v', n / total);
+    card.querySelector('.hm-plan__count').innerHTML = `<span class="tnum">${n}</span> of <span class="tnum">${total}</span> done`;
+    const wasAll = card.classList.contains('is-done');
+    card.classList.toggle('is-done', all);
+    if (all !== wasAll) card.querySelector('.hm-plan__title').innerHTML = fiveTitle(all);
+    if (all && !wasAll) {
+      try { card.querySelector('.hm-plan__mark')?.success?.(); } catch (err) {}
+      ui.toast(t('Plan done. Ask me what’s next any time.'), { tone: 'neural', icon: 'sparkle' });
+    }
+  }
+  /** "Anything else you'd like me to do?" → one more extra on the plan, no limit on what they write. */
+  function addExtra(form) {
+    const input = form.querySelector('input'), text = input.value.trim();
+    if (!text) { input.focus(); ui.announce(t('Type what you’d like me to do first.')); return; }
+    const patch = planAddExtra(biz, text); if (!patch) return;
+    quiet = true;
+    try { biz = business.update(id, patch) || biz; } finally { quiet = false; }
+    const box = body.querySelector('[data-extras]');
+    if (box) { box.innerHTML = extrasHTML(planOf(biz).extras); box.querySelector('.hm-extra:last-child')?.classList.add('is-pop'); }
+    input.value = '';
+    input.focus();
+    ui.toast(t('Added to your plan. I’m on it with you.'), { tone: 'success', icon: 'check' });
   }
 
   /* ---- Exploring: the three matches */
@@ -843,6 +962,7 @@ function mountStarter(root, ctx) {
       TG.sales.push(sale); saveTarget();
       s.close();
       rerenderTarget({ from: before });
+      refreshReg();
       const after = clamp01(sofar() / TG.goal), left = Math.max(0, TG.goal - sofar());
       const live = body.querySelector('[data-tg-live]');
       const msg = after >= 1 && before < 1 ? t('You hit today’s target. I’m proud of you.') : after >= 1 ? t('Added {amount}. Target hit.', { amount: money(sale.amt) }) : t('Added {amount}. {left} to go.', { amount: money(sale.amt), left: money(left) });
@@ -867,8 +987,14 @@ function mountStarter(root, ctx) {
 
   const targetPDF = () => dailyTargetPDF(biz);            // reads what saveTarget() stored: the same document Tools makes
 
-  /* ---- plan steps: tick them off */
+  /* ---- plan steps: tick them off (older plans) · move a five-action status along */
+  body.addEventListener('submit', e => {
+    const f = e.target.closest('[data-extra-add]'); if (!f) return;
+    e.preventDefault(); addExtra(f);
+  }, { signal: ctx.signal });
   body.addEventListener('click', e => {
+    const sb = e.target.closest('[data-status]');
+    if (sb) { cycleStatus(sb); return; }
     const chk = e.target.closest('[data-step]');
     if (chk) {
       const s = chk.dataset.step, on = !done.has(s);
@@ -929,11 +1055,13 @@ function mountStarter(root, ctx) {
   }
 
   /* ---- live: the business changed (stage, name, plan), something was made, Conroy learned something */
+  let quiet = false;   // a change made right here (a plan status, an extra): the card already shows it, so no re-render
   document.addEventListener('mc:business', e => {
     const d = e.detail || {};
     if (d.activeChanged || d.active !== id || (d.id && d.id !== id)) return;   // the router re-mounts on a switch
     const now = business.get(id); if (!now) return;
     biz = now;
+    if (quiet) return;
     const h1 = root.querySelector('.hh__title');
     h1.innerHTML = greetingLines(ctx, who(), 'I’M HERE FOR YOU.');
     fitDisplay(h1);
@@ -961,6 +1089,14 @@ function mountStarter(root, ctx) {
     if (old && next) { next.classList.add('is-in'); old.replaceWith(next); } else if (old) old.remove();
   }, { signal: ctx.signal });
 
+  wireReg(body, ctx, () => biz);
+  /** A sale was just logged: if that's the first sign of income, the "make it official" card appears now. */
+  function refreshReg() {
+    const slot = body.querySelector('[data-reg-slot]'); if (!slot || slot.firstElementChild) return;
+    const html = regFor(ctx, biz); if (!html) return;
+    slot.innerHTML = html; slot.firstElementChild.classList.add('is-in');
+  }
+
   /* ---------------------------------------------------------------- first paint + the moment */
   render();
   playHero(root, ctx, () => {
@@ -972,6 +1108,55 @@ function mountStarter(root, ctx) {
       fillRingWhenSeen(ringEl, pct, ctx);
     }
   });
+}
+
+/* ==================================================================== the one-time "make it official" card (§R3.3) */
+// Signs of income (js/advice.js incomeSignals: paid invoices, logged sales, regular customers, the owner saying so) → one
+// card, kindly, naming this country's registry. "Show me how" opens Conroy with the question asked at once; "Already
+// registered" never shows it again; "Later" brings it back in 14 days. The sample salon decides from its sample data.
+function regFor(ctx, biz) {
+  if (!biz || biz.blank) return '';
+  const n = registerNudge(biz); if (!n.show) return '';
+  setRegisterNudge(biz, 'shown');
+  return regHTML(ctx, biz, n);
+}
+function regHTML(ctx, biz, n) {
+  const { icon, esc } = ctx;
+  const t = (s, named) => (ctx.t ? ctx.t(s, named) : s);
+  const office = registryName(biz), country = countryName(n.country);
+  return `<section class="card card--neural hm-reg" aria-labelledby="rg-h" data-reg data-reveal>
+    <div class="hm-reg__glow" aria-hidden="true"></div>
+    <div class="hm-reg__head">
+      <span class="hm-reg__seal" aria-hidden="true">${icon('shield', { size: 26 })}</span>
+      <div class="hm-reg__titles">
+        <div class="hm-reg__eyes"><p class="eyebrow eyebrow--neural">Conroy’s suggestion</p>${n.sample ? '<span class="pill pill--caps">Sample</span>' : ''}</div>
+        <h2 class="display display--h3 hm-reg__title" id="rg-h">You’re making money. Let’s make it <span class="gold">official.</span></h2>
+      </div>
+    </div>
+    <p class="hm-reg__p">${keepAsWritten(t('Registering with {office} protects you and opens the door to a business bank account and bigger customers. I’ll show you the steps for {country}.', { office, country }), [office])}</p>
+    ${n.why.length ? `<p class="hm-reg__why"><span class="hm-reg__k">Why I think so:</span> ${n.why.map(w => `<span class="hm-reg__w">${esc(w)}</span>`).join('<span aria-hidden="true" class="hm-reg__dot"> · </span>')}</p>` : ''}
+    <div class="hm-reg__acts">
+      <a class="btn btn--gold" href="#conroy?ask=${encodeURIComponent(registerQuestion(biz))}&amp;send=1" data-reg-act="how">${icon('sparkle')}<span>Show me how</span>${icon('arrow-right', { cls: 'arrow' })}</a>
+      <button type="button" class="btn btn--ghost" data-reg-act="done">${icon('check')}<span>Already registered</span></button>
+      <button type="button" class="btn btn--quiet" data-reg-act="later">Later</button>
+    </div>
+    <p class="hm-reg__note">General guidance for your country, not legal advice.</p>
+  </section>`;
+}
+function wireReg(host, ctx, getBiz) {
+  const t = (s, named) => (ctx.t ? ctx.t(s, named) : s);
+  host.addEventListener('click', e => {
+    const b = e.target.closest('[data-reg-act]'); if (!b) return;
+    const act = b.dataset.regAct, biz = getBiz(), card = b.closest('[data-reg]');
+    if (act === 'how') { setRegisterNudge(biz, 'asked'); return; }          // the link opens Conroy and asks at once
+    setRegisterNudge(biz, act === 'done' ? 'done' : 'later');
+    // focus goes to what comes next, so a keyboard or screen reader user isn't dropped at the top of the page
+    const next = card?.parentElement?.nextElementSibling?.querySelector('h2, a, button');
+    card?.remove();
+    if (next) { if (next.tagName === 'H2' && !next.hasAttribute('tabindex')) next.setAttribute('tabindex', '-1'); next.focus({ preventScroll: true }); }
+    if (act === 'done') ctx.ui.toast(t('Good. I won’t bring it up again.'), { tone: 'success', icon: 'check' });
+    else ctx.ui.toast(t('No problem. I’ll ask again in two weeks.'), { icon: 'clock' });
+  }, { signal: ctx.signal });
 }
 
 /* ==================================================================== small shared pieces */

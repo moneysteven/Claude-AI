@@ -28,6 +28,7 @@ export const ROUTES = {
   invoice: { title: 'Quotes & Invoices', tab: 'tools', nav: 'tools', back: 'tools' },
   card: { title: 'Business Card', tab: 'tools', nav: 'tools', back: 'tools' },
   qr: { title: 'QR Codes', tab: 'tools', nav: 'tools', back: 'tools' },
+  crm: { title: 'CRM & Accounting', tab: 'tools', nav: 'crm', back: 'tools' },
   autopost: { title: 'Auto Post', tab: 'create', nav: 'autopost', back: 'create' },
   notes: { title: 'Smart Notes', tab: 'library', nav: 'notes', back: 'library' },
   brain: { title: "Conroy's Brain", tab: 'conroy', nav: 'brain', back: 'conroy' },
@@ -62,8 +63,11 @@ let gate = showLock({ launch: launched });
 watchBackground(() => { gate = showLock(); });
 
 function parse(hash = location.hash) {
-  const raw = decodeURIComponent((hash || '').replace(/^#\/?/, ''));
-  const [path, query = ''] = raw.split('?');
+  // split on the first "?" BEFORE decoding, so an encoded "?" or "&" inside a value (#conroy?ask=How do I…%3F…&send=1)
+  // stays in that value; URLSearchParams decodes the query itself
+  const h = (hash || '').replace(/^#\/?/, ''), q = h.indexOf('?');
+  const dec = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };
+  const raw = dec(h), path = dec(q < 0 ? h : h.slice(0, q)), query = q < 0 ? '' : h.slice(q + 1);
   const id = (path || '').split('/')[0].trim().toLowerCase();
   return { id, sub: path.split('/').slice(1), params: new URLSearchParams(query), raw };
 }

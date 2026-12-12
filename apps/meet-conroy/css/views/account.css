@@ -6,7 +6,7 @@
    The About band stays the logo's own black on purpose: the logo picture carries that ground.
    ========================================================================= */
 .v-account .acc{position:relative;isolation:isolate;display:grid;gap:clamp(18px,3.4vw,28px);padding-top:6px;
-  grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "profile" "biz" "look" "sec" "data" "delete" "about"}
+  grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "profile" "biz" "accts" "region" "look" "sec" "data" "delete" "about"}
 .v-account .acc__glow{position:absolute;z-index:-1;top:calc(-1 * (var(--topbar-h) + 8px));left:calc(var(--pad) * -1);right:calc(var(--pad) * -1);height:640px;pointer-events:none;overflow:hidden}
 .v-account .acc__glow .ambient{inset:0 -10% auto;height:100%}
 .v-account .acc-hero{grid-area:hero}
@@ -17,9 +17,12 @@
 .v-account .acc-data{grid-area:data}
 .v-account .acc-delete{grid-area:delete}
 .v-account .acc-about{grid-area:about}
+.v-account .acc-accts{grid-area:accts}
+.v-account .acc-region{grid-area:region}
 @media (min-width:1024px){
   .v-account .acc{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);column-gap:28px;align-items:start;
-    grid-template-areas:"hero profile" "biz biz" "look sec" "look data" "delete delete" "about about"}
+    grid-template-areas:"hero profile" "biz biz" "accts region" "look sec" "look data" "delete delete" "about about"}
+  .v-account .acc-accts,.v-account .acc-region{align-self:stretch}
   .v-account .acc-hero{align-self:center}
   .v-account .acc-look{align-self:stretch}
   .v-account .acc-data{align-self:stretch}
@@ -125,6 +128,7 @@
 
 /* ================================================================ appearance */
 .v-account .acc-list--look{margin-bottom:6px}
+.v-account .acc-sec-head+.acc-ground{border-top:0;padding-top:0}
 .v-account .acc-ground{display:flex;flex-direction:column;gap:10px;padding:14px 0 4px;border-top:1px solid var(--line)}
 .v-account .acc-ground__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
 .v-account .acc-ground__wheel{min-width:0;max-width:100%}
@@ -204,6 +208,26 @@ html.acc-wipe::view-transition-new(root){animation:accWipe .6s cubic-bezier(.6,0
 .v-account .acc-list>li+li{border-top:1px solid var(--line)}
 .v-account .acc-list .list-row{padding:12px 10px;border-radius:16px;min-height:72px}
 .v-account .acc-list .list-row__sub{text-wrap:pretty}
+
+/* ---------------------------------------------------------------- round 3: plan, accounts, language & region */
+.v-account .acc-plan{color:var(--gold-text)}
+.v-account .acc-seats{color:var(--text);text-decoration:underline;text-decoration-color:var(--gold-line);text-underline-offset:3px}
+.v-account .acc-seats:hover{color:var(--gold-hi)}
+.v-account .acc-bizs__acct{color:var(--gold-text);font-weight:700}
+.v-account .acc-acct__av{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--char-3);border:1px solid var(--line-strong);
+  font:800 1.05rem/1 var(--font-body);color:var(--text)}
+.v-account .acc-acct.is-on{background:color-mix(in srgb,var(--gold) 7%,transparent);box-shadow:inset 3px 0 0 var(--gold)}
+[dir="rtl"] .v-account .acc-acct.is-on{box-shadow:inset -3px 0 0 var(--gold)}
+.v-account .acc-acct.is-on:focus{outline:none}
+.v-account .acc-acct.is-on:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.v-account .acc-acct.is-on .acc-acct__av{background:var(--metal);color:var(--on-gold);border-color:rgba(255,236,190,.55)}
+.v-account .acc-acct .list-row__title{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0;overflow-wrap:anywhere}
+.v-account .acc-acct__on{flex:none}
+.v-account .acc-acct .list-row__sub{overflow-wrap:anywhere}
+.v-account .acc-accts__note{display:flex;align-items:flex-start;gap:10px;margin-top:14px;line-height:1.5}
+.v-account .acc-accts__note svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--electric)}
+.acc-sheet .acc-mail{display:flex;flex-direction:column;gap:14px}
+.acc-sheet .acc-err{color:var(--danger-text)}
 
 /* ---------------------------------------------------------------- delete: calm, apart, in-page confirmation */
 .v-account .acc-delete{padding:clamp(18px,4vw,24px);border-radius:var(--radius);border:1px solid var(--line);background:transparent;transition:border-color var(--med),background-color var(--med)}

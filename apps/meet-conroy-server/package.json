@@ -1,0 +1,19 @@
+{
+  "name": "meet-conroy-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Meet Conroy's selling server: Whop subaccounts, products, checkout with the fixed 8% platform fee, signed webhooks.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node --env-file=.env adapters/node/server.mjs",
+    "whop:check": "node --env-file=.env scripts/whop-readonly-check.mjs",
+    "supabase:sync": "node scripts/sync-supabase.mjs",
+    "audit:verify": "node --env-file=.env scripts/verify-audit.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

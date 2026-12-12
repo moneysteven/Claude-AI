@@ -435,3 +435,23 @@ body.day .cx-past__m--conroy .cx-past__who span{color:var(--violet)}
 /* what a person typed and a caption draft keep their own reading direction: English or Patois words in an Arabic
    screen read left to right with "?" and "." on the right, Arabic words right to left (no effect in English) */
 .v-conroy :is(.cx-bubble,.cx-draft__text) :is(p,li),.v-conroy .cx-draft__text{unicode-bidi:plaintext}
+
+/* ================================================================ "YOU'RE MAKING MONEY. LET'S MAKE IT OFFICIAL." (CHANGES 2026-12-12 §R3.3)
+   Conroy's one-time suggestion, in the conversation where the chat opened: Show me how · Already registered · Later. */
+.v-conroy .cx-reg-li{align-self:stretch;max-width:700px}
+.v-conroy .cx-reg{display:flex;flex-direction:column;gap:10px;padding:16px 16px 14px;border-radius:24px}
+.v-conroy .cx-reg__head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:26px}
+.v-conroy .cx-reg__head .eyebrow{gap:8px;letter-spacing:.2em}
+.v-conroy .cx-reg__head .eyebrow svg{width:14px;height:14px;flex:none}
+.v-conroy .cx-reg__t{margin:0;font:700 clamp(1.15rem,4.8vw,1.45rem)/1.18 var(--font-display);letter-spacing:.03em;text-transform:uppercase;color:var(--text);overflow-wrap:anywhere}
+.v-conroy .cx-reg__p{margin:0;line-height:1.55;color:var(--text)}
+.v-conroy .cx-reg__why{margin:0;font-size:.875rem;line-height:1.5;color:var(--muted)}
+.v-conroy .cx-reg__k{font-weight:700}
+.v-conroy .cx-reg__acts{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.v-conroy .cx-reg__acts .btn{min-width:0}
+.v-conroy .cx-reg__acts .btn--solid svg{color:var(--gold-text)}
+[dir="rtl"] .v-conroy .cx-reg__acts .arrow{scale:-1 1}
+@media (min-width:640px){
+  .v-conroy .cx-reg-li{padding-inline-start:40px}
+  .v-conroy .cx-reg{padding:18px 20px 16px}
+}

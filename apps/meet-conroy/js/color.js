@@ -5,7 +5,8 @@
 //   import { hexToOklch, oklchToHex, contrast, colorName, clampChroma, mix, rgba } from './color.js';
 //   oklchToHex({ l: .62, c: .14, h: 200 })  → '#00A3B4'-ish (gamut-clamped)
 //   contrast('#F5F3EE', '#0C0D13')          → 17.4
-//   colorName('#0F3D3E')                     → 'Deep teal'
+//   colorName('#0F3D3E')                     → 'Dark teal'      colorName('#001E99') → 'Royal blue' (vivid: a jewel name)
+//   cusp(264) → { L, C } of the most vivid blue sRGB can show · darkAtLuminance(Y, h, f) → the vivid dark colour with luminance Y
 
 const clamp01 = v => Math.min(1, Math.max(0, v));
 const toLin = v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
@@ -81,6 +82,66 @@ export function maxChroma(l, h, want = 0.4) {
 }
 export const clampChroma = (l, c, h) => Math.min(c, maxChroma(l, h, c));
 
+/* ------------------------------------------------------------------ the gamut cusp (round 3: vivid colours) */
+// The most chroma sRGB can show at a hue sits on the RGB cube's hue hexagon (one channel 1, one 0). Below the cusp the
+// gamut edge is EXACTLY the straight line from black to the cusp: scaling linear RGB by k scales OKLab by k^(1/3). So
+// "the most chroma at lightness L" is cusp.C × L / cusp.L there, and luminance is (L / cusp.L)³ × the cusp-line luminance:
+// a vivid dark colour can be solved in closed form, with no searching (js/ground.js paints whole wheels with it).
+const HEX6 = [[1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1], [1, 0, 1]];
+const hueOfLin = lin => { const [, a, b] = linToOklab(lin); let h = Math.atan2(b, a) * 180 / Math.PI; return h < 0 ? h + 360 : h; };
+const HEX6_H = HEX6.map(hueOfLin);                                     // ≈ red 29, yellow 110, green 142, cyan 195, blue 264, magenta 328
+const cuspTable = new Map();
+function cuspExact(h) {
+  let i = 0;
+  for (let k = 0; k < 6; k++) {
+    const a = HEX6_H[k], b = HEX6_H[(k + 1) % 6] + (k === 5 ? 360 : 0);
+    const hh = h < a && k === 5 ? h + 360 : h;
+    if (hh >= a && hh <= b) { i = k; break; }
+  }
+  const A = HEX6[i], B = HEX6[(i + 1) % 6], ha = HEX6_H[i];
+  const rel = x => { let d = x - ha; if (d < -180) d += 360; if (d > 180) d -= 360; return d; };
+  const want = rel(h);
+  let lo = 0, hi = 1;
+  for (let n = 0; n < 30; n++) {
+    const s = (lo + hi) / 2, lin = A.map((v, j) => v + (B[j] - v) * s);
+    if (rel(hueOfLin(lin)) < want) lo = s; else hi = s;
+  }
+  const s = (lo + hi) / 2, [L, a, b] = linToOklab(A.map((v, j) => v + (B[j] - v) * s));
+  return { L, C: Math.hypot(a, b) };
+}
+const cuspAt = q => { let v = cuspTable.get(q); if (!v) { v = cuspExact((q / 4) % 360); cuspTable.set(q, v); } return v; };
+/**
+ * { L, C } of the most chromatic sRGB colour at hue h (degrees). cusp(264) → pure-ish blue, L ≈ .49, C ≈ .29.
+ * Exact at every quarter degree (searched once, then cached: at most 1440 entries), linear in between.
+ */
+export function cusp(h) {
+  h = ((+h || 0) % 360 + 360) % 360;
+  const q = h * 4, q0 = Math.floor(q), w = q - q0;
+  const a = cuspAt(q0); if (w < 1e-9) return a;
+  const b = cuspAt((q0 + 1) % 1440);
+  return { L: a.L + (b.L - a.L) * w, C: a.C + (b.C - a.C) * w };
+}
+/** The most chroma at lightness l and hue h: exact and instant below the cusp (the black→cusp line), searched above it. */
+export function maxChromaFast(l, h) {
+  const k = cusp(h);
+  return l <= k.L ? k.C * Math.max(0, l) / k.L : maxChroma(l, h, k.C);
+}
+/** Relative luminance (WCAG Y) of an OKLCH colour, without rounding to 8 bits. The colour must be inside sRGB. */
+export function oklchLuminance(l, c, h) {
+  const r = h * Math.PI / 180;
+  const [R, G, B] = oklabToLin([l, c * Math.cos(r), c * Math.sin(r)]).map(clamp01);
+  return 0.2126 * R + 0.7152 * G + 0.0722 * B;
+}
+/**
+ * A dark vivid colour: hue h, chroma fraction f (1 = the most sRGB allows at that lightness), with luminance Y.
+ * Closed form below the cusp: L = cusp.L × ∛(Y / Y(cusp.L, f × cusp.C)). → { l, c, h } (l never above the cusp).
+ */
+export function darkAtLuminance(Y, h, f = 1) {
+  const k = cusp(h), Yk = oklchLuminance(k.L, f * k.C, h);
+  const l = Yk > 0 ? Math.min(k.L, k.L * Math.cbrt(Math.max(0, Y) / Yk)) : k.L;
+  return { l, c: f * k.C * l / k.L, h };
+}
+
 /* ------------------------------------------------------------------ WCAG */
 export function luminance(hex) {
   const p = parseHex(hex) || [0, 0, 0];
@@ -113,12 +174,22 @@ const HUES = [[0, 'pink'], [5, 'rose'], [15, 'red'], [35, 'coral'], [50, 'orange
   [106, 'olive'], [120, 'lime'], [140, 'green'], [158, 'emerald'], [180, 'teal'], [205, 'cyan'], [225, 'sky blue'], [250, 'blue'],
   [268, 'indigo'], [290, 'violet'], [312, 'purple'], [330, 'magenta'], [345, 'pink']];
 const ADJ = ['Deep', 'Dark', 'Rich', 'Bright', 'Soft', 'Pale', 'Dusty'];
+// Round 3: a colour near the most chroma sRGB allows (the colour circle's outer half) gets its plain jewel name:
+// [hue family, name when darker, name when lighter (lightness .5 and up)]
+const JEWELS = [['pink', 'Ruby', 'Hot pink'], ['rose', 'Ruby', 'Hot pink'], ['red', 'Ruby', 'Scarlet'], ['coral', 'Rust', 'Sunset orange'],
+  ['orange', 'Rust', 'Sunset orange'], ['amber', 'Bronze', 'Amber'], ['gold', 'Bronze', 'Gold'], ['yellow', 'Olive', 'Yellow'],
+  ['olive', 'Olive', 'Olive'], ['lime', 'Forest green', 'Lime'], ['green', 'Emerald', 'Emerald'], ['emerald', 'Emerald', 'Emerald'], ['teal', 'Teal', 'Teal'],
+  ['cyan', 'Teal', 'Turquoise'], ['sky blue', 'Ocean blue', 'Ocean blue'], ['blue', 'Royal blue', 'Royal blue'], ['indigo', 'Indigo', 'Indigo'],
+  ['violet', 'Violet', 'Violet'], ['purple', 'Purple', 'Purple'], ['magenta', 'Magenta', 'Magenta']];
+/** The plain hue family of a hue in degrees: hueFamily(264) → 'blue' (lower case, as in the names). */
+export function hueFamily(h) { h = ((+h || 0) % 360 + 360) % 360; let fam = HUES[0][1]; for (const [deg, name] of HUES) if (h >= deg) fam = name; return fam; }
 /** Every name colorName() can return (the string extractor adds these to the dictionaries). */
 export const COLOR_NAMES = (() => {
   const out = ['Logo black', 'Black', 'White', 'Charcoal', 'Dark grey', 'Grey', 'Light grey', 'Warm white', 'Cream', 'Stone', 'Slate', 'Colour'];
   const fams = [...new Set(HUES.map(h => h[1]).concat(['brown', 'bronze', 'tan']))];
   ADJ.forEach(adj => fams.forEach(f => out.push(`${adj} ${f}`)));
-  return out;
+  JEWELS.forEach(j => out.push(j[1], j[2]));
+  return [...new Set(out)];
 })();
 /**
  * A plain colour name for people and screen readers: 'Deep teal', 'Bright gold', 'Pale pink', 'Charcoal'.
@@ -137,8 +208,11 @@ export function colorName(hex) {
     if (l < 0.97) return c > 0.008 && h > 40 && h < 120 ? 'Cream' : 'Warm white';
     return 'White';
   }
-  let fam = HUES[0][1];
-  for (const [deg, name] of HUES) if (h >= deg) fam = name;
+  let fam = hueFamily(h);
+  // vivid: at least 78% of the most chroma sRGB allows at this lightness, in the jewel band of lightness
+  if (c >= (l < 0.5 ? 0.05 : 0.1) && l >= 0.24 && l <= 0.72 && c >= 0.78 * maxChromaFast(l, h)) {
+    const j = JEWELS.find(x => x[0] === fam); if (j) return l < 0.5 ? j[1] : j[2];
+  }
   const warm = fam === 'orange' || fam === 'coral' || fam === 'amber';
   if (warm && l < 0.58 && c < 0.13) fam = 'brown';
   else if ((warm || fam === 'gold') && l >= 0.58 && c < 0.09) fam = 'tan';

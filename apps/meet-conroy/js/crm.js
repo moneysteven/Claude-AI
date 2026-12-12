@@ -17,7 +17,7 @@
 //   crm.onChange(detail => …)         → off()        (document event 'mc:crm', detail { businessId, type })
 // Helpers the screen uses (also fine for others): people(org), person(org, id), canSee(org, personId, area),
 // addDepartment / renameDepartment / removeDepartment, addPerson / updatePerson / removePerson,
-// addRow / updateRow / removeRow (lists: customers, deals, tasks, expenses), DEAL_STAGES + stageLabel(id),
+// addRow / updateRow / removeRow (lists: customers, deals, tasks, expenses, income, files), DEAL_STAGES + stageLabel(id),
 // EXPENSE_CATEGORIES, forget(businessId) (erase a business's CRM: for "Delete everything"), saved() (did the last
 // write reach storage?).
 //
@@ -25,6 +25,7 @@
 //   departments: [{ id, name, people: [{ id, name, email, role: 'manager'|'staff', areas: [] }] }],
 //   customers: [{ id, name, phone, email, notes, createdAt }], deals: [{ id, title, customer, value, stage, updatedAt }],
 //   tasks: [{ id, title, ownerId, due, done }], expenses: [{ id, date, desc, category, amount, kind: 'expense'|'bill', paid, due }],
+//   income: [{ id, date, desc, amount }] (sales without an invoice: cash, card, transfers),
 //   salesTax: { rate: number|null }, files: [{ id, name, size, from: 'crm'|'phone', addedAt }], filing: { [step]: true },
 //   createdAt, updatedAt, sample?: true }
 // Stored on this device only (localStorage 'mc-crm-<businessId>' via ui.store; an in-memory copy when storage is full or
@@ -126,6 +127,8 @@ function normalise(o) {
     expenses: arr(o.expenses).slice(0, 5000).map(e => ({ id: cleanS(e.id, 40) || newId('e'), date: iso(e.date) || jaToday(), desc: cleanS(e.desc, 140),
       category: cleanS(e.category, 60) || 'Other costs', amount: Math.max(0, num(e.amount)), kind: e.kind === 'bill' ? 'bill' : 'expense',
       paid: e.kind === 'bill' ? !!e.paid : true, due: iso(e.due), ...(e.sample ? { sample: true } : {}) })),
+    income: arr(o.income).slice(0, 5000).map(e => ({ id: cleanS(e.id, 40) || newId('i'), date: iso(e.date) || jaToday(), desc: cleanS(e.desc, 140),
+      amount: Math.max(0, num(e.amount)), ...(e.sample ? { sample: true } : {}) })),
     salesTax: { rate: rate != null && rate >= 0 && rate <= 100 ? rate : null },
     files: arr(o.files).slice(0, 200).map(f => ({ id: cleanS(f.id, 40) || newId('f'), name: cleanS(f.name, 160), size: Math.max(0, Math.round(num(f.size))),
       from: f.from === 'phone' ? 'phone' : 'crm', addedAt: f.addedAt || new Date().toISOString() })),
@@ -191,9 +194,14 @@ function sampleOrg() {
     { id: 'e-s-5', date: daysAgo(2, today), desc: 'Electricity bill', category: 'Utilities', amount: 14200, kind: 'bill', paid: false, due: daysAhead(6, today) },
     { id: 'e-s-6', date: daysAgo(1, today), desc: 'Water bill', category: 'Utilities', amount: 3800, kind: 'bill', paid: false, due: daysAhead(12, today) },
   ].map(e => ({ ...e, sample: true }));
+  const income = [
+    { id: 'i-s-1', date: daysAgo(1, today), desc: 'Cash and card sales', amount: 118500 },
+    { id: 'i-s-2', date: daysAgo(4, today), desc: 'Hair product sales', amount: 21600 },
+    { id: 'i-s-3', date: daysAgo(8, today), desc: 'Cash and card sales', amount: 142000 },
+  ].map(e => ({ ...e, sample: true }));
   return normalise({
     businessId: 'sample', company: b.name, currency: b.currency || 'JMD', country: 'JM',
-    owner: { name: A.name || b.owner, email: A.email }, departments, customers, deals, tasks, expenses,
+    owner: { name: A.name || b.owner, email: A.email }, departments, customers, deals, tasks, expenses, income,
     salesTax: { rate: null }, files: [], filing: {}, createdAt: `${A.since}T12:00:00.000Z`, sample: true,
   });
 }
@@ -218,7 +226,7 @@ export function create({ businessId = business.activeId(), company = '', owner =
   const o = normalise({
     businessId: id, company: cleanS(company, 120) || prof.name || '', currency: currency || prof.currency || 'JMD',
     country: country || prof.country || null, owner: { name: owner.name || prof.owner || '', email: owner.email || '' },
-    departments: depts, customers: [], deals: [], tasks: [], expenses: [], salesTax: { rate: null }, files: [], filing: {},
+    departments: depts, customers: [], deals: [], tasks: [], expenses: [], income: [], salesTax: { rate: null }, files: [], filing: {},
     createdAt: now, updatedAt: now,
   });
   return clone(write(id, o, 'create'));
@@ -317,9 +325,9 @@ export function removePerson(businessId, personId) {
   });
 }
 
-/* ------------------------------------------------------------------ rows: customers, deals, tasks, expenses */
-const LISTS = new Set(['customers', 'deals', 'tasks', 'expenses', 'files']);
-const PRE = { customers: 'c', deals: 'deal', tasks: 't', expenses: 'e', files: 'f' };
+/* ------------------------------------------------------------------ rows: customers, deals, tasks, expenses, income, files */
+const LISTS = new Set(['customers', 'deals', 'tasks', 'expenses', 'income', 'files']);
+const PRE = { customers: 'c', deals: 'deal', tasks: 't', expenses: 'e', income: 'i', files: 'f' };
 /** Add a row to a list (newest first). → the row's id, or null */
 export function addRow(businessId, list, row = {}) {
   if (!LISTS.has(list)) return null;

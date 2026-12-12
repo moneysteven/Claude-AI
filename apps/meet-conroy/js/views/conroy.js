@@ -23,13 +23,15 @@
 
 import { icon } from '../icons.js';
 import * as data from '../data.js';
-import { esc, store, announce, openSheet, openDownloadSheet, haptic, reduceMotion, setShell, dlButton, bindDownload } from '../ui.js';
+import { esc, store, announce, openSheet, openDownloadSheet, haptic, reduceMotion, setShell, dlButton, bindDownload, keepAsWritten, toast } from '../ui.js';
 import { makePDF, makeZip, slug, MIME } from '../downloads.js';
 import { ask, lastError } from '../ai.js';
 import * as brain from '../brain.js';
 import { t } from '../i18n.js';
-import { hasOwnName } from '../business.js';
+import { hasOwnName, get as getBusiness } from '../business.js';
 import { BLOCKS } from '../house-style.js';
+import { rulesFor, registerNudge, setRegisterNudge, registerQuestion, registerAnswer, registryName, ENTERPRISE_FACT, planOf, planPrompt } from '../advice.js';
+import { countryName } from '../country.js';
 
 export const meta = { title: 'Conroy', tabbar: false, back: 'home' };
 
@@ -97,33 +99,38 @@ function parseLive(text) {
 }
 
 /* ------------------------------------------------------------------ suggestions for a business (its industry + stage) */
+// Every industry gets a sales chip first (Conroy is a real salesperson, CHANGES 2026-12-12 §R3.3), then a digital,
+// low-cost way to find buyers, the price objection, and one of its own.
+const OBJECTION = "Answer 'it's too expensive'";
 const INDUSTRY = [
   { re: /food|restaurant|cook|cater|patt(y|ies)|bake|bakery|pastr|juice|snack|lunch|cafe|café|jerk|kitchen|drink|bar\b/i,
-    s: ['Write a lunch special post', 'How do I sell more after lunch?', 'Help me price my menu'] },
+    s: ['Write a sales message for my lunch special', 'Take lunch orders on WhatsApp', OBJECTION, 'Write a lunch special post'] },
   { re: /beauty|hair|salon|nail|barber|lash|make-?up|spa|braid|skin/i,
-    s: ['Write a post to fill my chairs', 'Help me set my prices', 'How do I get more regulars?'] },
+    s: ['Write a sales message that fills my chairs', 'Get 10 new clients online', OBJECTION, 'Help me set my prices'] },
   { re: /candle|craft|home goods|soap|jewel|art\b|handmade|cloth|fashion|retail|shop|store|boutique|gift/i,
-    s: ['Help me price my first product', 'Write a post for my first sale', 'Where should I sell online?'] },
+    s: ['Write a sales message that closes', 'Take pre-orders before I buy stock', 'Get my first 10 customers online', OBJECTION] },
   { re: /\bcar\b|cars|auto|mechanic|detail|wash|tyre|tire|battery/i,
-    s: ['Write a post for this weekend', 'Help me set my prices', 'How do I get repeat customers?'] },
+    s: ['Write a sales message for this weekend', 'Get repeat customers on WhatsApp', OBJECTION, 'Help me set my prices'] },
   { re: /tutor|teach|class|coach|lesson|school/i,
-    s: ['Write a post to find students', 'Help me price my lessons', 'How do I get more students?'] },
+    s: ['Write a message that signs up students', 'Sell my lessons online', OBJECTION, 'Help me price my lessons'] },
   { re: /clean|repair|plumb|electric|construct|hardware|build|handyman|landscap|garden/i,
-    s: ['Write a post about my service', 'Help me make a quote', 'How do I get more jobs?'] },
+    s: ['Write a quote follow-up that closes', 'Get my first 10 jobs online', OBJECTION, 'Help me make a quote'] },
   { re: /farm|agri|produce|fish|vegetable|fruit/i,
-    s: ['Write a post for this week’s harvest', 'Help me set my prices', 'Who could buy in bulk?'] },
+    s: ['Write a sales message for this week’s harvest', 'Take pre-orders for my harvest', 'Who could buy in bulk?', OBJECTION] },
   { re: /fitness|gym|trainer|wellness|yoga/i,
-    s: ['Write a post to fill my classes', 'Help me price a monthly plan', 'How do I keep clients coming back?'] },
+    s: ['Write a message that fills my classes', 'Sell a monthly plan online', OBJECTION, 'Help me price a monthly plan'] },
   { re: /event|wedding|party|tour|travel|taxi|transport|photo|video|design|media|market|web|tech|software/i,
-    s: ['Write a post about my service', 'Help me price a package', 'How do I get my first clients?'] },
+    s: ['Write a sales message that closes', 'Get my first 10 clients online', OBJECTION, 'Help me price a package'] },
 ];
 const STAGE_SUGGEST = {
-  running: ['Write a post for this week', 'How do I get more customers?', 'Help me get paid faster'],
-  starting: ['What do I do first?', 'Help me price what I sell', 'Write my first post'],
-  exploring: ['Which one fits me best?', 'What can I start this weekend?'],
+  running: ['Write a sales message that closes', 'Get more customers online', OBJECTION, 'Help me get paid faster', 'Write a post for this week'],
+  starting: ['Get my first 10 customers online', 'Write a sales message that closes', 'Help me price what I sell', 'What do I do first?'],
+  exploring: ['Which one fits me best?', 'What can I start this weekend with little money?'],
 };
 /** Four suggestion chips for a non-sample business: its industry first, then its stage. → [{ label, text }] */
-const TOPIC_OF = s => /pric|quote/i.test(s) ? 'price' : /\bpost\b/i.test(s) ? 'post' : /customer|client|student|regular|jobs|sell more|coming back/i.test(s) ? 'grow'
+const TOPIC_OF = s => /expensive|objection/i.test(s) ? 'objection' : /sales message|that closes|signs up|fills my|follow-up/i.test(s) ? 'sales'
+  : /pre-?order|orders on whatsapp/i.test(s) ? 'preorder'
+  : /pric|quote/i.test(s) ? 'price' : /\bpost\b/i.test(s) ? 'post' : /customer|client|student|regular|jobs|sell more|coming back/i.test(s) ? 'grow'
   : /\bfirst\b|start/i.test(s) ? 'first' : /paid|invoice/i.test(s) ? 'paid' : /online|storefront/i.test(s) ? 'online' : s;
 function suggestionsFor(biz) {
   const out = [];
@@ -140,6 +147,32 @@ function suggestionsFor(biz) {
   (STAGE_SUGGEST[biz.stage] || STAGE_SUGGEST.running).forEach(s => add(s));
   ['How do I get more customers?', 'Help me get paid faster', 'Make me a business card'].forEach(s => add(s));
   return out;
+}
+
+/* ------------------------------------------------------------------ selling (CHANGES 2026-12-12 §R3.3): what the person wants to sell */
+/** 'register' | 'objection' | 'preorder' | 'online' | 'bulk' | 'sales' | null, from a message (lower case, padded). */
+function salesIntent(tx) {
+  if (/\b(register|registration|registered|make it official|official|legal|legally|licen[cs]e|permit|gct|vat|trn|tax|taxes|companies office|incorporate|llc)\b/.test(tx)) return 'register';
+  if (/too expensive|too much|too dear|\bexpensive\b|cheaper|can'?t afford|discount|price objection|objection|out of (my|their) budget/.test(tx)) return 'objection';
+  if (/pre-?orders?|before (i|we) buy (stock|supplies)|take (lunch |my )?orders|orders on whatsapp|\bdeposits?\b/.test(tx)) return 'preorder';
+  if (/\bbulk\b|wholesale|supply (shops|restaurants|hotels|stores)/.test(tx)) return 'bulk';
+  if (/first (10|ten)\b|\b(10|ten|more|new|first)\b[^.?!]{0,24}\b(customers?|clients?|students?|jobs|buyers)\b[^.?!]{0,12}\bonline\b|\bsell\b[^.?!]{0,30}\bonline\b|(customers?|clients?) on whatsapp/.test(tx)) return 'online';
+  if (/sales message|message that (closes|sells|fills|signs)|follow-?up that closes|that closes|close (the|a|more|my) (sale|deal|sales)|closing line|\bpitch\b|convince|persuade|\bsell (it|this|more|my|them)\b|signs up students|fills my (classes|chairs)/.test(tx)) return 'sales';
+  return null;
+}
+const SAMPLE_PROFILE = () => getBusiness('sample') || { id: 'sample', sample: true, name: DEMO.business.name };
+/** A plain benefit line for a kind of business (local replies; never a review, a result or a number). */
+function benefitFor(hay) {
+  const h = String(hay || '');
+  if (/food|restaurant|cook|cater|patt|bake|pastr|juice|snack|lunch|cafe|café|jerk|kitchen|drink/i.test(h)) return 'Hot, fresh and ready when you are';
+  if (/beauty|hair|salon|nail|barber|lash|make-?up|spa|braid|skin/i.test(h)) return 'Walk out looking and feeling your best';
+  if (/candle|craft|soap|jewel|art\b|handmade|cloth|fashion|gift|home goods/i.test(h)) return 'Made by hand, in small batches';
+  if (/\bcar\b|cars|auto|mechanic|detail|wash|tyre|tire|battery/i.test(h)) return 'Done right, so you can get back on the road';
+  if (/tutor|teach|class|coach|lesson|school/i.test(h)) return 'Clear lessons that build real confidence';
+  if (/clean|repair|plumb|electric|construct|build|handyman|landscap|garden/i.test(h)) return 'Done properly the first time, with a clear price up front';
+  if (/farm|agri|produce|fish|vegetable|fruit/i.test(h)) return 'Picked fresh this week';
+  if (/fitness|gym|trainer|wellness|yoga/i.test(h)) return 'A plan that fits your week';
+  return 'Made with care, ready for you';
 }
 
 /* ------------------------------------------------------------------ the sample salon's local replies (from DEMO only) */
@@ -231,6 +264,27 @@ function sampleReply(raw, S) {
       drafts: [{ kind: 'message', label: `For ${who.name}`, caption: `Hi ${firstName(who.name)}, it's ${owner} from ${DEMO.business.name}. ${topic} Message me back and I'll book you in.` }], chips: ['Who owe mi money?'] };
   }
 
+  // selling: the words that close, the price objection, new clients online, registering (CHANGES 2026-12-12 §R3.3)
+  const sell = salesIntent(tx);
+  if (sell === 'register') { const r = registerAnswer(SAMPLE_PROFILE()); return { text: `${r.text}\n\n(Sample salon: the steps are real for Jamaica, the business is sample.)`, links: r.links, chips: ['Write a sales message that fills my chairs'] }; }
+  if (sell === 'objection') {
+    const sp = svc('silk-press'), ws = svc('wash-set');
+    return { text: `When someone says it's too expensive, don't drop the price. Agree, show what they get, then give them an easier yes. Here's a reply you can send (sample prices):`,
+      drafts: [{ kind: 'message', label: 'Reply to "too expensive"', caption: `I hear you, and I want it to be worth it for you. The ${SP()} silk press is the full service: ${(sp?.note || 'wash, blow-dry and press').toLowerCase()}, about ${Math.round((sp?.mins || 90) / 15) * 15} minutes, and it holds all week. If you'd like to start smaller, a wash & set is ${data.jmd(ws?.price || 3000)}. Which one should I book for you this Sunday?` }],
+      chips: ['Write a sales message that fills my chairs', 'Get 10 new clients online'] };
+  }
+  if (sell === 'online') {
+    return { text: `Here's a 7-day plan to get 10 new clients, using your phone and almost no money:\n\n- Day 1: send the message below to 30 people in your phone who would want a silk press.\n- Day 2: post your price list on WhatsApp Status and Instagram with "Reply to book".\n- Day 3: ask Simone and Shanique (your top regulars, sample) to share it with one friend each.\n- Day 4: post a real before-and-after, with the client's OK.\n- Days 5 to 7: follow up with everyone who replied but didn't book.\n\nCount every new booking and tell me the number. I'll remember.`,
+      drafts: [{ kind: 'message', label: 'WhatsApp message', caption: `Hi! It's ${owner} from ${DEMO.business.name}. Sunday chairs are open for a sleek silk press that holds all week, ${SP()}. Reply "Sunday" and I'll hold a chair for you.` }],
+      chips: [OBJECTION, 'Write a post for Sunday'] };
+  }
+  if (sell === 'preorder' || sell === 'sales') {
+    return { text: `Here's a message that sells, built the way people decide to buy: what they get first, the price, then one easy step. Send it to your regulars on WhatsApp. If they don't answer, send the follow-up tomorrow.`,
+      drafts: [{ kind: 'message', label: 'Sales message', caption: `Hi [NAME]! Sunday chairs are open at ${DEMO.business.name}. Walk out with sleek, shiny hair that holds all week: a silk press for ${SP()}, about 90 minutes. Reply "Sunday" and I'll hold your chair.` },
+        { kind: 'message', label: 'Follow-up', caption: `Hi [NAME], just checking in. Want me to hold a Sunday chair for you? The times still open are [Owner to fill in: the real open times]. Reply with the one that suits you and it's yours.` }],
+      chips: [OBJECTION, 'Get 10 new clients online'] };
+  }
+
   // posts, captions, promos
   if (/\b(post|caption|promo|promote|flyer|advert|ad|ads|tell people|instagram|facebook|status|announce|market)\b/.test(tx)) {
     if (/\b(price list|prices)\b/.test(tx)) return { text: `Here's a price list post. Pin it to your profile too, so nobody has to ask.`, drafts: [{ kind: 'caption', label: 'Price list', caption: priceListCaption() }] };
@@ -289,10 +343,10 @@ function sampleReply(raw, S) {
   if (/\b(make|new|create|send)\b.*\b(invoice|quote)\b/.test(tx)) return { text: `Quotes & Invoices makes the PDF right on your phone. Then you send it on WhatsApp.`, links: [{ label: 'Make an invoice', href: '#invoice', icon: 'receipt' }] };
 
   // hello, thanks
-  if (HELLO.test(tx)) return { text: `${data.greeting().word}, ${owner}. I'm good, thanks. What are we working on today?`, chips: ['Write a Sunday post', 'How mi a do today?', 'Who owe mi money?'], plain: true };
+  if (HELLO.test(tx)) return { text: `${data.greeting().word}, ${owner}. I'm good, thanks. What are we selling today?`, chips: ['Write a sales message that fills my chairs', 'Write a Sunday post', 'Who owe mi money?'], plain: true };
   if (THANKS.test(tx)) return { text: `Anytime, ${owner}. I'm right here.`, chips: ['Write one for Thursday', "What's slowing me down?"], plain: true };
 
-  return { text: `Got you. This is a demo, so I only know a few things here: posts, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.`, chips: ['Write a Sunday post', 'How mi a do today?', 'Who owe mi money?'], fallback: true };
+  return { text: `Got you. This is a demo, so I only know a few things here: posts, sales messages, prices, hours, invoices, your clients, your daily target and what's slowing the business. Try one of these.`, chips: ['Write a sales message that fills my chairs', 'Write a Sunday post', 'Who owe mi money?'], fallback: true };
 }
 /* ------------------------------------------------------------------ answers outlive the screen (CHANGES 10c) */
 // Leaving the chat while Conroy is answering never cancels the answer: it finishes, is saved to the chat, logged and
@@ -382,7 +436,7 @@ export function mount(root, ctx) {
   });
 
   const heroSize = ctx.isDesktop() ? 168 : 140;
-  const starters = sample ? ['Write a post for Sunday', 'How mi a do today?', 'Who owe mi money?', "What's slowing me down?"].map(s => ({ label: s, text: s })) : suggestions;
+  const starters = sample ? ['Write a post for Sunday', 'Write a sales message that fills my chairs', 'How mi a do today?', 'Who owe mi money?', OBJECTION].map(s => ({ label: s, text: s })) : suggestions;
   const sayThese = sample ? ['Mi need a post fi Thursday', 'How mi a do today?', 'Who owe mi money?'] : suggestions.slice(0, 3).map(s => s.text);
   const hintSeen = Number(store.get(KEY_HINT, 0)) || 0;
   store.set(KEY_HINT, hintSeen + 1);
@@ -576,9 +630,16 @@ export function mount(root, ctx) {
     } else {
       if (ai.summary) p(`<p><span class="cx-hello__k">What I know so far:</span> ${own(ai.summary)}</p>`, `What I know so far: ${ai.summary}`);
       else if (biz.does) p(`<p><span class="cx-hello__k">What I know so far:</span> ${own(biz.does)}</p>`, `What I know so far: ${biz.does}`);
+      const five = planOf(biz);
       const steps = biz.stage === 'starting' && ai.firstSteps?.length ? ai.firstSteps : null;
       const list = steps || ai.focus || [];
-      if (list.length) {
+      if (five) {
+        // the five things Conroy committed to in Welcome (§R3.2); the ones already done are left out
+        const open = five.actions.filter(a => a.status !== 'done');
+        const head = open.length ? "Here's what I'll do with you:" : 'All five are done. Proud of you.';
+        p(`<p class="cx-hello__k">${head}</p>${open.length ? `<ol class="cx-hello__list">${open.map(a => `<li>${esc(a.do)}</li>`).join('')}</ol>` : ''}`,
+          `${head}${open.length ? '\n' + open.map((a, i) => `${i + 1}. ${a.do}`).join('\n') : ''}`);
+      } else if (list.length) {
         const head = steps ? 'Your first steps:' : "Where I'll help first:";
         const tag = steps ? 'ol' : 'ul';
         p(`<p class="cx-hello__k">${head}</p><${tag} class="cx-hello__list">${list.slice(0, 4).map(x => `<li translate="no">${esc(x)}</li>`).join('')}</${tag}>`,
@@ -735,6 +796,44 @@ export function mount(root, ctx) {
     return chip;
   }
 
+  /* ---------------------------------------------------------------- the one-time "make it official" suggestion (§R3.3) */
+  // Signs of income (advice.incomeSignals) → Conroy suggests registering once, kindly, with this country's registry. It sits
+  // in the conversation where the chat opened; new messages come after it. "Later" brings it back in 14 days.
+  let reg = registerNudge(biz);
+  function regCardHTML() {
+    const office = registryName(biz), country = countryName(reg.country);
+    return `<li class="cx-reg-li" data-reg>
+      <aside class="card card--neural cx-reg" aria-labelledby="cx-reg-t">
+        <div class="cx-reg__head">
+          <p class="eyebrow eyebrow--neural">${icon('sparkle', { size: 14 })}<span>Conroy’s suggestion</span></p>
+          ${reg.sample ? '<span class="pill pill--caps pill--gold">Sample</span>' : ''}
+        </div>
+        <h3 class="cx-reg__t" id="cx-reg-t">You’re making money. Let’s make it <span class="gold">official.</span></h3>
+        <p class="cx-reg__p">${keepAsWritten(t('Registering with {office} protects you and opens the door to a business bank account and bigger customers. I’ll show you the steps for {country}.', { office, country }), [office])}</p>
+        ${reg.why.length ? `<p class="cx-reg__why"><span class="cx-reg__k">Why I think so:</span> ${reg.why.map(w => `<span class="cx-reg__w">${esc(w)}</span>`).join('<span aria-hidden="true" class="cx-reg__dot"> · </span>')}</p>` : ''}
+        <div class="cx-reg__acts">
+          <button type="button" class="btn btn--solid btn--sm" data-act="reg-how">${icon('arrow-right', { cls: 'arrow' })}<span>Show me how</span></button>
+          <button type="button" class="btn btn--ghost btn--sm" data-act="reg-done">${icon('check')}<span>Already registered</span></button>
+          <button type="button" class="btn btn--quiet btn--sm" data-act="reg-later">Later</button>
+        </div>
+      </aside>
+    </li>`;
+  }
+  function placeRegCard() {
+    if (!reg.show || thread.querySelector('[data-reg]')) return;
+    thread.insertAdjacentHTML('beforeend', regCardHTML());
+    setRegisterNudge(biz, 'shown');
+  }
+  function answerReg(state) {
+    setRegisterNudge(biz, state);
+    reg = { ...reg, show: false, state };
+    const li = thread.querySelector('[data-reg]');
+    if (li) li.remove();
+    input.focus({ preventScroll: true });
+    if (state === 'done') toast(t('Good. I won’t bring it up again.'), { tone: 'success', icon: 'check' });
+    else if (state === 'later') toast(t('No problem. I’ll ask again in two weeks.'), { icon: 'clock' });
+  }
+
   /* ---------------------------------------------------------------- scrolling */
   const nearBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 180;
   const toEnd = (smooth = true) => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: smooth && !reduce ? 'smooth' : 'auto' });
@@ -863,11 +962,16 @@ export function mount(root, ctx) {
       `You are Conroy, the AI business best friend inside the Meet Conroy app (meetconroy.si), made in Jamaica for small-business owners and founders. You are chatting with ${who}${biz.blank ? '' : `, who runs ${biz.name}`}.`,
       sample ? 'IMPORTANT: this is the built-in SAMPLE business. Every number below is sample data. Never present it as real outside this chat.'
         : "This is the person's own business. You only know their profile, what they tell you and what you remember. Never invent prices, numbers, reviews, results or facts about it; if something is unknown, say so plainly, ask, or write [Owner to fill in: …].",
-      'VOICE: a warm, sharp best friend who knows business. Short sentences. Plain words a 12-year-old can follow. Light Jamaican warmth only in a greeting, never forced. Never judgy, never salesy, no fake urgency, no hype. No emoji. Plain text only: no headings, no tables, no bold. If a list helps, use at most 5 short lines that start with "- ".',
+      'VOICE: a warm, sharp best friend who knows business and knows how to sell. Short sentences. Plain words a 12-year-old can follow. Light Jamaican warmth only in a greeting, never forced. Never judgy, never pushy with the owner, no fake urgency, no hype. No emoji. Plain text only: no headings, no tables, no bold. If a list helps, use at most 5 short lines that start with "- ".',
       'LANGUAGE: they may write in Jamaican Patois or any language. Understand it fully. Never correct their words and never translate them back to them. Answer in the language set below.',
       S.build ? 'MODE: Build mode is ON. They want a bigger job done: you may use up to 200 words, lay out steps, and give up to 3 caption drafts.'
         : 'MODE: Lowest usage mode. Keep answers under 70 words. One caption draft at most.',
-      'FACTS: Only use the business data and memories given here. Never make up stats, reviews or results. Never quote Meet Conroy plan prices or usage numbers. The Meet Conroy seller fee is 8% and the smallest product price on a storefront is US$9. Money looks like J$4,500 (JMD) or US$9.',
+      `FACTS: Only use the business data and memories given here. Never make up stats, reviews or results. Never quote Meet Conroy plan prices or usage numbers, except this one: ${ENTERPRISE_FACT}. The Meet Conroy seller fee is 8% and the smallest product price on a storefront is US$9. Money looks like J$4,500 (JMD) or US$9.`,
+      // how Conroy advises (CHANGES 2026-12-12 §R3.3): digital first, a real salesperson, honest, register when the money
+      // comes, country-aware; then this business's country and what Conroy knows about its income
+      rulesFor(biz),
+      // Conroy's five-action plan from Welcome (and where it stands on Home), so "Help me with this: …" picks up the thread
+      planPrompt(biz),
       'CAPTIONS: when they ask for a social media post, caption or promo, write each ready-to-post caption between a line [[CAPTION]] and a line [[/CAPTION]]. Under 280 characters, no emoji, at most 2 hashtags. If a price is unknown write [YOUR PRICE]. Put a one-line intro before the caption.',
       // the Studio style (CHANGES 0.8): every caption Conroy writes follows the house style's words block, silently
       `STUDIO STYLE for every caption, post or message you draft: ${String(BLOCKS.copy || '').replace(/^##[^\n]*\n+/, '').replace(/\s*\n\s*/g, ' ').trim()}`,
@@ -887,7 +991,7 @@ export function mount(root, ctx) {
     }
     if (g.text) L.push(g.text, 'When you use something you remember or something from an earlier conversation, say so naturally ("You told me…", "On 21 Nov you said…"). Never recite the list.');
     L.push('Reply to their latest message now.');
-    return L.join('\n\n');
+    return L.filter(Boolean).join('\n\n');
   }
   function buildTurns() {
     const msgs = S.thread.filter(m => m.status === 'done' && !m.hello && (m.text || m.drafts?.length)).slice(-16);
@@ -1099,7 +1203,7 @@ export function mount(root, ctx) {
         : `${when}Something new is coming from ${biz.name}. ${price}Message us on WhatsApp to hear first.${tag}`;
     };
     const priceOf = (opts = {}) => { const p = knownPrice(raw, g, S2.thread, opts); return p && !p.cost ? p : null; };
-    const planFor = (title, first) => `Here's a simple plan for ${title}:\n\n- This week: ${first ? lowerFirst(first).replace(/[.!]+$/, '') : 'try it once with three people you know'}.\n- Write down what one sale costs you, so you can set a price with profit.\n- Post about it once, and tell me what people said.\n\nCome back and tell me how it went. I'll remember.`;
+    const planFor = (title, first) => `Here's a simple plan for ${title}, digital first and with very little money:\n\n- This week: ${first ? lowerFirst(first).replace(/[.!]+$/, '') : 'try it once with three people you know'}.\n- Write down what one sale costs you, so you can set a price with profit.\n- Tell 20 people on WhatsApp and take pre-orders or a deposit before you spend on stock or equipment.\n- Ask for the sale: "Reply YES and I'll put you down for one."\n\nCome back and tell me how it went. I'll remember.`;
 
     if (YES.test(tx) && lastC?.ask) {
       const a = lastC.ask;
@@ -1109,6 +1213,7 @@ export function mount(root, ctx) {
           drafts: [{ kind: 'caption', label: 'Post', caption: caption(null, ' ', pr) }], chips: ['Make it shorter'] };
       }
       if (a.startsWith('plan:')) { const m = matches.find(x => x.name === a.slice(5)); return { text: planFor(m ? m.name : 'it', m?.firstStep) }; }
+      if (a === 'sales') return starterReply('write a sales message', { ...S2, thread: [] }, g);
     }
     if (NO.test(tx) && lastC?.ask) return { text: `No problem. I'm right here when you need me.`, ...chipsOf(sug.slice(0, 3)), plain: true };
 
@@ -1119,6 +1224,42 @@ export function mount(root, ctx) {
     if (matches.length && /\b(fit|best|which|choose|pick|weekend|start)\b/.test(tx)) {
       const lines = matches.map(x => `- ${x.name}${x.firstStep ? `: ${lowerFirst(x.firstStep).replace(/[.!]+$/, '')}` : ''}`).join('\n');
       return { text: `Pick the one you'd still enjoy on a slow week, and that you can test this weekend for very little money. A first step for each:\n\n${lines}\n\nTell me which one feels right and I'll help you start.`, chips: matches.slice(0, 3).map(x => t('Tell me more about {name}', { name: x.name })) };
+    }
+
+    // help with one action of Conroy's plan (Home › "Ask Conroy about this"): answer the action itself
+    const act = String(raw).match(/^\s*help me (?:with|do) this:\s*([\s\S]+)$/i);
+    if (act && !S2._planHelp) {
+      const step = act[1].trim();
+      const inner = starterReply(step, { ...S2, _planHelp: true }, g);
+      if (!inner.fallback) return inner;
+      return { text: `Let's do “${step}” today. Here's how I'd go about it:\n\n1. Decide who it's for and what they get. One clear offer, with the price.\n2. Do it on your phone first: WhatsApp, your Status and your Storefront link cost nothing extra.\n3. Ask for the sale at the end: "Reply YES and I'll ${verb === 'book' ? 'book you in' : 'put one aside for you'}."\n4. Follow up tomorrow with everyone who answered.\n\nWant me to write the message for it?`, ask: 'sales', chips: ['Yes, write it', OBJECTION] };
+    }
+
+    // selling: the words that close, the price objection, the first customers online, pre-orders, registering (§R3.3)
+    const sell = salesIntent(tx);
+    if (sell === 'register') { const r = registerAnswer(biz); return { text: r.text, links: r.links, chips: ['Write a sales message that closes'] }; }
+    if (sell && biz.stage === 'exploring' && !biz.does) return { text: `Let's pick the business first, then I'll write the words that sell it. Start with the one you could test this weekend for very little money.`, chips: matches.slice(0, 3).map(x => t('Tell me more about {name}', { name: x.name })) };
+    if (sell) {
+      const pr = priceOf({ loose: true }), what = biz.does ? capFirst(biz.does.replace(/[.!]+$/, '')) : biz.name;
+      const price = pr ? pr.amount : '[YOUR PRICE]', yes = verb === 'book' ? "I'll book you in" : "I'll put one aside for you";
+      const benefit = benefitFor(`${biz.industry} ${biz.does}`);
+      const priceNote = pr ? ` I used your price (${priceSay(pr)}).` : ' Fill in [YOUR PRICE] first: I never guess a price.';
+      if (sell === 'objection') return { text: `When someone says it's too expensive, don't drop the price. Agree, show what they get, then give them an easier yes.${priceNote} Here's a reply you can send:`,
+        drafts: [{ kind: 'message', label: 'Reply to "too expensive"', caption: `I hear you, and I want it to be worth it for you. For ${price} you get ${lowerFirst(what)}: ${lowerFirst(benefit)}. If you'd like to start smaller, I can do [a smaller option and its price]. Which one works for you?` }],
+        chips: ['Write a sales message that closes', 'Help me set my prices'] };
+      if (sell === 'preorder') return { text: `Take orders before you spend: you only buy stock for what's already sold, and a deposit keeps people committed. Post this, then send it on WhatsApp to everyone who has bought from you or asked about it.${priceNote}`,
+        drafts: [{ kind: 'caption', label: 'Pre-orders', caption: `Pre-orders are open: ${what} from ${biz.name}. ${benefit}. ${price}. Order by [DAY] and yours is ready [DAY]. A deposit of [AMOUNT] holds your order. Message us on WhatsApp to order.` }],
+        links: [{ label: 'Open your Storefront', href: '#store', icon: 'store' }], chips: ['Write a sales message that closes', OBJECTION] };
+      if (sell === 'bulk') return { text: `Bulk buyers are usually shops, restaurants, hotels, schools and offices near you. Make a list of 10, then send each one this. Offer a sample first, never a made-up discount.`,
+        drafts: [{ kind: 'message', label: 'To a bulk buyer', caption: `Good day! I'm ${owner || '[YOUR NAME]'} from ${biz.name}. We do ${lowerFirst(what)}. ${benefit}. I can supply you every week at ${price} [per unit]. Can I drop off a sample this week so you can try it?` }],
+        chips: ['Take pre-orders for my harvest', OBJECTION] };
+      if (sell === 'online') return { text: `Here's a 7-day plan to get your first 10 customers online, with your phone and almost no money:\n\n- Day 1: send the message below to 30 people in your phone who could buy.\n- Day 2: post it on WhatsApp Status and Instagram with "Reply to ${verb}".\n- Day 3: ask 3 people who like you to share it with one friend each.\n- Day 4: put your offer in your Storefront and share the link.\n- Days 5 to 7: follow up with everyone who replied but didn't buy.\n\nCount every sale and tell me the number. I'll remember.${priceNote}`,
+        drafts: [{ kind: 'message', label: 'WhatsApp message', caption: `Hi! I've started ${biz.name}: ${lowerFirst(what)}. ${benefit}. You're one of the first people I'm telling. ${price}. Reply "YES" and ${yes}.` }],
+        links: [{ label: 'Open your Storefront', href: '#store', icon: 'store' }], chips: [OBJECTION, 'Write a sales message that closes'] };
+      return { text: `Here's a message that sells, built the way people decide to buy: what they get first, the price, then one easy step. Send it on WhatsApp. If they don't answer, send the follow-up tomorrow.${priceNote}`,
+        drafts: [{ kind: 'message', label: 'Sales message', caption: `Hi [NAME]! ${what} from ${biz.name}. ${benefit}. ${price}. Reply "YES" and ${yes}.` },
+          { kind: 'message', label: 'Follow-up', caption: `Hi [NAME], just checking in about ${lowerFirst(what)}. Do you want me to keep one for you? Reply "YES" and it's yours.` }],
+        chips: [OBJECTION, 'Get my first 10 customers online'] };
     }
 
     // help with one of the focus points
@@ -1157,20 +1298,20 @@ export function mount(root, ctx) {
     }
     // customers / growth
     if (/\b(customer|customers|client|clients|regular|regulars|students|sell more|more sales|grow|get more|jobs|repeat|coming back)\b/.test(tx)) {
-      return { text: `Three things that work for small businesses:\n\n- Post three times a week, always with a price and how to buy.\n- Ask your happiest customers to share a post or bring a friend.\n- Follow up on WhatsApp with people who bought before.\n\nWant a post to start with?`, ask: 'post', chips: ['Yes, write one', 'Not now'] };
+      return { text: `Four things that bring customers without spending much:\n\n- Today, send a short offer to 30 people in your phone on WhatsApp: what it is, the price, how to buy.\n- Post three times a week, always with a price and "Reply to ${verb}".\n- Ask your happiest customers to share a post or bring a friend.\n- Follow up within a day with everyone who asks, and ask for the sale.\n\nWant me to write the WhatsApp message?`, ask: 'sales', chips: ['Yes, write it', 'Not now'] };
     }
     // first steps
     if (/\b(first|start|begin|steps|what do i do|where do i)\b/.test(tx)) {
       const list = steps.length ? steps : focus;
       if (list.length) return { text: `Here's where we start:\n\n${list.slice(0, 4).map((x, i) => `${i + 1}. ${x}`).join('\n')}\n\nDo the first one this week, then tell me how it went.`, chips: ['Write my first post', 'Help me price what I sell'] };
-      return { text: `Start small:\n\n1. Write down exactly what you sell and who buys it.\n2. Work out what one sale costs you.\n3. Post about it once and see who asks.\n\nTell me about the first one and I'll help.` };
+      return { text: `Start small, and digital first:\n\n1. Write down exactly what you sell, who buys it and what one costs you.\n2. Tell 30 people on WhatsApp and take pre-orders before you buy stock.\n3. Post it once with the price and "Reply to ${verb}", and see who asks.\n\nTell me about the first one and I'll help you sell it.`, chips: ['Get my first 10 customers online', 'Write a sales message that closes'] };
     }
     // money owed, invoices, quotes
     if (/\b(owe|owing|invoice|invoices|bill|unpaid|paid|payment|get paid|quote)\b/.test(tx)) {
       return { text: `You haven't made an invoice in the app yet. Quotes & Invoices makes a clean PDF on your phone, ready to send on WhatsApp. Once you send some, I'll help you follow up on who still owes you.`, links: [{ label: 'Make an invoice', href: '#invoice', icon: 'receipt' }] };
     }
     if (/\b(online|website|sell online|storefront|whop|shop online)\b/.test(tx)) {
-      return { text: `Your Storefront lets you sell online with a payment link, on Whop. Add a product, set the price (at least US$9) and share the link anywhere.`, links: [{ label: 'Open your Storefront', href: '#store', icon: 'store' }] };
+      return { text: `Your Storefront lets you sell online with a payment link, on Whop, before you ever rent a shop. Add one product, set the price (at least US$9), and share the link on WhatsApp, in your bio and in every post.`, links: [{ label: 'Open your Storefront', href: '#store', icon: 'store' }], chips: ['Get my first 10 customers online'] };
     }
     if (/\b(card|business card)\b/.test(tx)) return { text: `Your Business Card is one clean picture with a QR code on the front. Make it once, share it everywhere.`, links: [{ label: 'Make a business card', href: '#card', icon: 'card' }] };
     if (/\b(qr)\b/.test(tx)) return { text: `A QR code can open your WhatsApp, a payment link or your page. Make it as unique as you like.`, links: [{ label: 'Make a QR code', href: '#qr', icon: 'qr' }] };
@@ -1507,7 +1648,7 @@ export function mount(root, ctx) {
     s.foot.querySelector('[data-nc="go"]').addEventListener('click', () => {
       S.ctl?.abort(); S.threadId = brain.newThreadId();
       S.thread = sample ? [] : [helloMsg()];
-      saveThread(true); renderThread(); setPresence('idle'); s.close();
+      saveThread(true); renderThread(); placeRegCard(); setPresence('idle'); s.close();
       s.closed.then(() => { input.focus({ preventScroll: true }); announce('New chat started.'); });
     });
   }
@@ -1547,6 +1688,9 @@ export function mount(root, ctx) {
     else if (act === 'dl-chat') openChatDownload(el.dataset.fmt);
     else if (act === 'privacy') privacySheet();
     else if (act === 'new-chat') newChatSheet();
+    else if (act === 'reg-how') { answerReg('asked'); send(registerQuestion(biz), { confirmed: true }); }
+    else if (act === 'reg-done') answerReg('done');
+    else if (act === 'reg-later') answerReg('later');
     else if (act === 'unsave') { const m = S.thread.find(x => x.id === el.dataset.mid); if (m) unsave(m); }
     else if (act === 'pv-send') { const tx = pendingPrivate; closePrivacy(); send(tx, { confirmed: true, voice: S.listening }); }
     else if (act === 'pv-edit') { const tx = pendingPrivate; closePrivacy(); input.value = tx || input.value; autosize(); syncGo(); input.focus(); }
@@ -1576,6 +1720,7 @@ export function mount(root, ctx) {
 
   /* ---------------------------------------------------------------- first paint + the one orchestrated moment */
   renderThread();
+  placeRegCard();
   thread.querySelectorAll(':scope > li').forEach((li, i) => li.style.setProperty('--i', Math.min(i, 5)));
   const launching = document.documentElement.classList.contains('launch-on');
   const resumeAtEnd = S.thread.some(m => !m.seed && !m.hello);
@@ -1589,6 +1734,11 @@ export function mount(root, ctx) {
       cx.classList.remove('is-pre'); cx.classList.add('is-in');
       if (!reduce) later(() => { if (S.presence === 'idle' && !S.busy && !S.listening) marks.forEach(m => m.success?.()); }, 260);   // the gold glint: Conroy is awake
       if (ctx.params.get('voice') === '1') startListening();
+      // #conroy?ask=…&send=1 (Home's "Show me how", a plan action): ask it at once, then drop the params so a re-mount never asks twice
+      if (asked && ctx.params.get('send') === '1' && input.value.trim()) {
+        try { history.replaceState(history.state, '', '#conroy'); } catch (e) {}
+        submit();
+      }
       if (ctx.params.get('past') === '1') openPast();
     });
   });

@@ -17,6 +17,7 @@ import { makeZip, slug, canvasToBlob } from '../downloads.js';
 import * as create from './create.js';
 import { ask } from '../ai.js';
 import { copyPrompt } from '../house-style.js';
+import { rulesFor } from '../advice.js';
 import { addMade, listMade, thumbFrom } from '../made.js';
 
 export const meta = { title: 'Auto Post' };
@@ -121,13 +122,17 @@ export function mount(root, ctx) {
       draft.trim() ? `Improve this caption, keeping its meaning and any prices or placeholders exactly: "${draft.trim().slice(0, 600)}"` : `A ${platform || 'social'} post for ${biz.blank ? 'a new business' : biz.name}.`,
       day ? `It goes out on ${enDay(day)}${h ? `, when they are open ${data.fmtTime(h[0])} to ${data.fmtTime(h[1])}` : ''}${day && quietDays().includes(day) ? ', a quiet day they want to fill' : ''}.` : '',
       m.kind !== 'text' ? `It goes with this ${m.kind === 'video' ? 'video' : 'picture'}: ${m.title}.` : 'It is words only, no picture.',
+      // §R3.3: a real salesperson, digital first: benefit first, one clear offer, one call to action that asks for the sale
+      'Write it like a good salesperson: open with what the customer gets, make one clear offer, and end with one call to action that asks for the sale (book, order or pre-order on WhatsApp or the Storefront). Urgency only if it is real and given here (a day, the hours, a limit).',
       sample ? 'Use only facts given here; book on WhatsApp.' : 'If you need a price, write [YOUR PRICE]. Never invent prices, phone numbers, addresses or offers.',
       'Under 60 words. No hashtags. No emoji.',
     ].filter(Boolean).join(' ');
   }
   async function aiCaption(opts, { onText, signal } = {}) {
     const p = copyPrompt(brief(opts), biz, { kind: 'caption', platform: opts.platform || '' });
-    const r = await ask({ system: p.system, input: p.input, onText: onText ? s => onText(tidyCaption(s)) : undefined, signal, timeout: 20000 });
+    // how Conroy advises (js/advice.js): digital first, a real salesperson, honest (no made-up reviews, discounts or scarcity)
+    const system = `${p.system}\n\n${rulesFor(biz, { only: ['capital', 'sales', 'honesty'], country: false, income: false })}`;
+    const r = await ask({ system, input: p.input, onText: onText ? s => onText(tidyCaption(s)) : undefined, signal, timeout: 20000 });
     return r ? tidyCaption(r) : null;
   }
 

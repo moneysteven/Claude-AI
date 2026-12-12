@@ -1,0 +1,150 @@
+#!/usr/bin/env node
+// Read-only live check of a Whop API key. It NEVER writes to Whop: every request is a GET, and the request
+// function below cannot send anything else.
+//
+//   WHOP_API_KEY=... node scripts/whop-readonly-check.mjs           (or: npm run whop:check, which reads .env)
+//
+// Optional: WHOP_ENV=production|sandbox (default production), WHOP_PLATFORM_ACCOUNT_ID=biz_...
+//
+// It prints only HTTP status codes and non-secret fields: account id and title, the granted permission names,
+// and the platform's fee settings for subaccount payments. The key itself is never printed.
+
+import { API_VERSION_DATE, WHOP_BASE_URLS } from "../src/whop/client.js";
+import { createRedactor } from "../src/log.js";
+
+// The runtime key's permissions (docs/DESIGN.md section 13). Every one must be granted.
+export const RUNTIME_PERMISSIONS = [
+  "company:create_child",
+  "company:balance:read",
+  "access_pass:create",
+  "access_pass:update",
+  "checkout_configuration:create",
+  "checkout_configuration:delete",
+  "payment:basic:read",
+  "payment:manage",
+];
+
+// Must NOT be granted to the runtime key (names from the pinned spec's PermissionAction list).
+export const DO_NOT_TICK = [
+  "payment:charge", "company:update", "company:update_child_fees", "company:delete_child", "company:suspend_child",
+  "developer:manage_webhook", "developer:manage_api_key", "identity:read", "identity:write",
+  "payout:account:read", "payout:account:update", "payout:create_destination", "payout:delete_destination",
+  "payout:destination:read", "payout:transfer:export", "payout:transfer:read", "payout:transfer_funds",
+  "payout:update_destination", "payout:withdraw_funds", "payout:withdrawal:export", "payout:withdrawal:read",
+  "member:basic:export", "member:basic:read", "member:email:read", "member:journey:read", "member:manage",
+  "member:moderate", "member:payment_methods:manage", "member:payment_methods:read", "member:payment_methods:use",
+  "member:phone:read", "member:reporting_line:update", "member:stats:export", "member:stats:read",
+];
+
+const BIZ_RE = /^biz_[A-Za-z0-9]{4,64}$/;
+
+export function makeReader({ env, apiKey, fetchFn = (...a) => fetch(...a) }) {
+  const base = WHOP_BASE_URLS[env];
+  if (!base) throw new Error("WHOP_ENV must be production or sandbox");
+  if (typeof apiKey !== "string" || apiKey.length < 8 || /\s/.test(apiKey)) throw new Error("WHOP_API_KEY is missing or malformed");
+  /** GET only. There is no parameter for a method or a body. */
+  return async function get(path, query = {}) {
+    const url = new URL(base + path);
+    for (const [k, v] of Object.entries(query)) url.searchParams.set(k, String(v));
+    let res;
+    try {
+      res = await fetchFn(url.href, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${apiKey}`, "Api-Version-Date": API_VERSION_DATE, Accept: "application/json", "User-Agent": "meet-conroy-server/1 (readonly-check)" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      return { status: 0, json: null };
+    }
+    let json = null;
+    try {
+      json = await res.json();
+    } catch {
+      json = null;
+    }
+    return { status: res.status, json };
+  };
+}
+
+export async function runCheck({ env, apiKey, platformId, fetchFn, print = console.log }) {
+  const redact = createRedactor([apiKey]);
+  const out = (line) => print(redact(line));
+  const get = makeReader({ env, apiKey, fetchFn });
+  const result = { ok: true };
+
+  out(`Whop read-only check (${env}, Api-Version-Date ${API_VERSION_DATE}). Nothing is written.`);
+
+  // 1. Who does this key belong to?
+  const me = await get("/accounts/me");
+  out(`GET /accounts/me -> ${me.status}`);
+  let biz = BIZ_RE.test(platformId || "") ? platformId : null;
+  if (me.status === 200 && me.json) {
+    const id = BIZ_RE.test(me.json.id || "") ? me.json.id : "(unexpected id)";
+    const title = typeof me.json.title === "string" ? me.json.title.slice(0, 80) : "";
+    out(`  id: ${id}`);
+    out(`  title: ${title}`);
+    if (!biz && BIZ_RE.test(me.json.id || "")) biz = me.json.id;
+  } else if (me.status === 401) {
+    out("  The key was not accepted (wrong key, revoked, or the other environment).");
+    result.ok = false;
+  } else if (me.status === 403) {
+    out("  Expected for the runtime key: it has no company:basic:read. Set WHOP_PLATFORM_ACCOUNT_ID to continue.");
+  }
+  if (!biz) {
+    out("No platform account id: set WHOP_PLATFORM_ACCOUNT_ID=biz_... and run again.");
+    return { ...result, ok: false };
+  }
+
+  // 2. Which permissions does the key have on the platform account?
+  const actions = [...RUNTIME_PERMISSIONS, ...DO_NOT_TICK];
+  const perms = await get("/permissions", { resource_id: biz, actions: actions.join(",") });
+  out(`GET /permissions -> ${perms.status}`);
+  if (perms.status === 200 && perms.json && Array.isArray(perms.json.data)) {
+    const granted = new Set(perms.json.data.filter((g) => g && g.granted === true && typeof g.action === "string").map((g) => g.action));
+    const names = actions.filter((a) => granted.has(a));
+    out(`  granted: ${names.length ? names.join(", ") : "(none)"}`);
+    const missing = RUNTIME_PERMISSIONS.filter((a) => !granted.has(a));
+    const extra = DO_NOT_TICK.filter((a) => granted.has(a));
+    out(`  missing runtime permissions: ${missing.length ? missing.join(", ") : "none"}`);
+    out(`  granted but should NOT be on the runtime key: ${extra.length ? extra.join(", ") : "none"}`);
+    if (missing.includes("company:create_child")) out("  company:create_child is missing: Platforms may not be enabled on this account.");
+    result.missing = missing;
+    result.extra = extra;
+    if (missing.length || extra.length) result.ok = false;
+  } else {
+    result.ok = false;
+  }
+
+  // 3. The platform's fee settings for subaccount payments (the 8% backstop markup).
+  const fees = await get(`/accounts/${encodeURIComponent(biz)}/fees`);
+  out(`GET /accounts/{id}/fees -> ${fees.status}`);
+  if (fees.status === 200 && fees.json) {
+    const mode = typeof fees.json.subaccount_fee_mode === "string" ? fees.json.subaccount_fee_mode : "(not set)";
+    out(`  subaccount_fee_mode: ${mode}`);
+    const pay = fees.json.child_markups && fees.json.child_markups.payments;
+    if (pay && typeof pay === "object") {
+      const max = pay.maximum && typeof pay.maximum.percentage === "number" ? pay.maximum.percentage : "?";
+      out(`  child_markups.payments: percentage ${pay.percentage}, adjustable ${pay.adjustable === true}, maximum percentage ${max}, source ${pay.source}`);
+      result.backstopPercent = pay.percentage;
+    } else {
+      out("  child_markups.payments: (not present)");
+    }
+  } else if (fees.status === 403) {
+    out("  Expected for the runtime key (fees need company:basic:read or company:update_child_fees).");
+  }
+
+  out(result.ok ? "Result: OK" : "Result: needs attention (see above)");
+  return result;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const env = process.env.WHOP_ENV || "production";
+  try {
+    const r = await runCheck({ env, apiKey: process.env.WHOP_API_KEY, platformId: process.env.WHOP_PLATFORM_ACCOUNT_ID });
+    process.exitCode = r.ok ? 0 : 2;
+  } catch (err) {
+    console.error(err && err.message ? err.message : "check failed");
+    process.exitCode = 1;
+  }
+}

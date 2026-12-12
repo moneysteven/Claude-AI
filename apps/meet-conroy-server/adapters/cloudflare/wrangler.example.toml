@@ -1,0 +1,17 @@
+# Copy to wrangler.toml and fill in your own values. NEVER put a secret in this file:
+#   wrangler secret put WHOP_API_KEY        (and every other secret listed in .env.example)
+name = "meet-conroy-server"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[vars]
+APP_ORIGIN = "https://app.example.com"
+WHOP_ENV = "sandbox"
+AUTH_MODE = "jwks"
+STORE = "supabase"
+PRODUCT_FILES_BUCKET = "product-files"
+LOG_LEVEL = "info"
+
+[triggers]
+crons = ["*/10 * * * *"]

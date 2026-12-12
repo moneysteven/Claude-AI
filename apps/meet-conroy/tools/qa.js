@@ -313,6 +313,14 @@ const CANNED = {
   industry: 'Food and drink',
   focus: ['Post your menu with prices', 'Start a simple loyalty card', 'Take orders on WhatsApp'],
   firstSteps: ['Write down your first three products', 'Pick a name and one colour', 'Tell ten people this week'],
+  // round 3 (CHANGES-2026-12-12 §R3.2): the read and the explore plan answer with exactly five result actions
+  actions: [
+    { do: 'Write your menu with prices as a post', result: 'People know what to order' },
+    { do: 'Set up WhatsApp orders on your Storefront', result: 'Orders come in while you cook' },
+    { do: 'Plan a week of posts scheduled with Auto Post', result: 'People see you every day' },
+    { do: 'Draft a loyalty card message for regulars', result: 'Regulars come back more often' },
+    { do: 'Make a QR code sign for your stall', result: 'Passers-by order on the spot' },
+  ],
   matches: [
     { name: 'Weekend Curry Pop-up', industry: 'Food', why: 'You said people always ask for your curry.', firstStep: 'Cook one pot and sell ten plates on Saturday.' },
     { name: 'Birthday Cake Studio', industry: 'Baking', why: 'You enjoy baking cakes for birthdays.', firstStep: 'Bake one sample cake and take photos.' },
@@ -339,6 +347,16 @@ async function pinInWelcome(page, pin, email) {
   await typePin(pin);
   await page.waitForSelector('.wl-pin__email input', { timeout: 5000 });
   await page.fill('.wl-pin__email input', email);
+  await page.click('.wl__next');
+  return seen;
+}
+/**
+ * Welcome step 3 (round 3, §R3.2): "HERE'S WHAT I'LL DO." with exactly five result actions, then the next button.
+ * Returns { n, first, heading, next } as seen before the click.
+ */
+async function planInWelcome(page) {
+  await page.waitForSelector('.wl__panel[data-panel="plan"]:not([hidden]) .wl-act', { timeout: 15000 });
+  const seen = await page.evaluate(() => ({ n: document.querySelectorAll('.wl__panel[data-panel="plan"] .wl-act').length, first: (document.querySelector('.wl__panel[data-panel="plan"] .wl-act__do')?.textContent || '').trim(), heading: (document.querySelector('.wl__panel[data-panel="plan"] h2')?.textContent || '').replace(/\s+/g, ' ').trim(), next: document.querySelector('.wl__next')?.textContent.trim() }));
   await page.click('.wl__next');
   return seen;
 }
@@ -429,7 +447,9 @@ async function round2Flows(browser, base, url) {
         else check(r.local && r.summary.length > 10, where, `the local read stands in ("${r.summary.slice(0, 60)}")`);
         const name = p === 'explore' ? r.first : cfg.name;
         if (p === 'explore') { if (ai) check(name === CANNED.matches[0].name, where, `three matches from the AI, first "${name}"`); await page.click('[data-pick="0"]'); }
-        else await page.click('.wl__next');                              // read → here
+        else await page.click('.wl__next');                              // read → plan
+        const plan = await planInWelcome(page);                          // plan (five result actions) → here
+        check(plan.n === 5 && plan.heading === 'HERE’S WHAT I’LL DO.' && (!ai || plan.first === CANNED.actions[0].do), where, `step 3: "${plan.heading}" with ${plan.n} result actions, first "${plan.first}"`);
         await page.waitForSelector('[data-panel="here"]:not([hidden])', { timeout: 5000 });
         await page.click('.wl__next');                                   // Continue → one more thing: the app PIN
         await pinInWelcome(page, '582039', 'qa-owner@example.com');      // → Let's go → #home
@@ -450,6 +470,65 @@ async function round2Flows(browser, base, url) {
     }
   }
 
+  /* ---------- round 3 Welcome (§R3.2): Country beside Language, no length limits, "I only want the CRM", #welcome?account=new */
+  if (want('onboarding')) {
+    const where = 'onboarding round 3 @375';
+    console.log(`\n# ${where}`);
+    const ctx = await newContext(browser, 375, { welcomed: false });
+    const page = await ctx.newPage(); const drain = watch(page, base);
+    const LONG = Array.from({ length: 40 }, (_, i) => `Part ${i + 1}: I sell fresh juice and smoothies from my market stall and my regulars love the ginger one.`).join(' ') + '\n\nThe very end: LAST-WORDS.';
+    try {
+      await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+      const pair = await page.evaluate(() => { const a = document.querySelector('[data-lang-btn]')?.getBoundingClientRect(), b = document.querySelector('[data-country-btn]')?.getBoundingClientRect(); return a && b ? { row: Math.abs(a.top - b.top) < 2, same: Math.abs(a.height - b.height) < 1, name: document.querySelector('#wl-ctry-n')?.textContent.trim() } : null; });
+      check(pair && pair.row && pair.same && pair.name, where, `step 1: a Country button beside Language (${pair?.name})`);
+      await page.click('[data-country-btn]'); await openSheet(page);
+      check(!!await page.$('.sheet-layer.is-open input[type="search"], .sheet-layer.is-open #ctry-q'), where, 'the Country button opens the searchable country list');
+      await closeSheets(page);
+      // no limits: the describing box is a textarea with no maxlength, and everything is kept on the profile
+      await page.click('.wl__next'); await page.click('.wl-path[data-path="have"]');
+      const lim = await page.evaluate(() => ({ tag: document.querySelector('#wl-does').tagName, max: document.querySelector('#wl-does').hasAttribute('maxlength') || document.querySelector('#wl-ind').hasAttribute('maxlength') }));
+      check(lim.tag === 'TEXTAREA' && !lim.max, where, 'no length limit on "What does your business do?" (a growing textarea)');
+      await page.fill('#wl-does', LONG); await page.fill('#wl-name', 'QA Long Stall');
+      await page.click('.wl__next');
+      await page.waitForFunction(() => !!document.querySelector('[data-read] .wl-read__summary'), null, { timeout: 15000 });
+      await page.click('.wl__next'); await planInWelcome(page);
+      await page.waitForSelector('[data-panel="here"]:not([hidden])', { timeout: 5000 }); await page.click('.wl__next');
+      await page.waitForSelector('[data-panel="pin"]:not([hidden]) .pin', { timeout: 5000 });
+      await pinInWelcome(page, '582039', 'qa-owner@example.com'); await viewReady(page, 'home');
+      const kept = await page.evaluate(async () => { const b = await import('/js/business.js'); const a = b.active(); return { about: a.about, plan: a.plan?.actions?.length }; });
+      check(kept.about === LONG && kept.plan === 5, where, `nothing cut: all ${LONG.length} characters kept, and the five-action plan saved`);
+      // the CRM path: company → you → departments → people → Enterprise (seats × US$25) → (PIN on) → #crm
+      await page.goto(url('welcome?add=1'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+      await page.click('.wl-path[data-path="crm"]');
+      await page.fill('#wl-co', 'QA Supplies Ltd'); await page.click('.wl__next');
+      await page.fill('#wl-crm-name', 'Dana'); await page.fill('#wl-crm-email', 'dana@example.com'); await page.click('.wl__next');
+      await page.click('[data-dkey="Sales"]'); await page.click('[data-dkey="Accounting"]'); await page.click('.wl__next');
+      await page.waitForSelector('[data-panel="seats"]:not([hidden]) [data-sd="1"]');
+      await page.click('.wl-seat:first-child [data-sd="1"]'); await page.click('.wl__next');
+      await page.waitForSelector('[data-panel="enterprise"]:not([hidden]) .wl-ent__sum');
+      const ent = await page.evaluate(() => ({ calc: document.querySelector('.wl-ent__calc')?.textContent.trim(), sum: document.querySelector('.wl-ent__sum')?.textContent.trim() }));
+      check(ent.calc === '4 seats × US$25' && ent.sum === 'US$100 a month', where, `Enterprise: "${ent.calc}" = "${ent.sum}"`);
+      await page.click('.wl__next');
+      const toCrm = await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 8000 }).then(() => true, () => false);
+      const org = await page.evaluate(async () => { const b = await import('/js/business.js'), c = await import('/js/crm.js'); const p = b.active(); const o = c.get(p.id); return { kind: p.kind, name: p.name, seats: o ? c.seats(o) : 0, usd: o ? c.monthlyUSD(o) : 0 }; });
+      check(toCrm && org.kind === 'crm' && org.name === 'QA Supplies Ltd' && org.seats === 4 && org.usd === 100, where, `"I only want the CRM" makes a CRM business + org and opens #crm (${JSON.stringify(org)})`);
+      // #welcome?account=new: the new account's email first, then the paths
+      await page.mouse.move(1, 1);                                       // a hovered toast stays up; let "Your CRM … is ready." go
+      await page.waitForFunction(() => !document.querySelector('#toasts .toast'), null, { timeout: 8000 }).catch(() => {});
+      await page.goto(url('welcome?account=new'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+      check(await page.$eval('.wl', e => e.dataset.panel) === 'acct', where, '#welcome?account=new asks for the new account\'s email first');
+      await page.fill('#wl-acct-email', 'second@example.com'); await page.click('.wl__next');
+      await page.click('.wl-path[data-path="start"]'); await page.fill('#wl-does', 'Hand-poured candles with island scents'); await page.click('.wl__next');
+      await page.waitForFunction(() => !!document.querySelector('[data-read] .wl-read__summary'), null, { timeout: 15000 });
+      await page.click('.wl__next'); const ap = await planInWelcome(page);
+      await viewReady(page, 'home').catch(() => {});
+      const acc = await page.evaluate(async () => { const a = await import('/js/accounts.js'), b = await import('/js/business.js'); return { n: a.list().length, cur: a.current().email, linked: b.active().accountId === a.current().id }; });
+      check(ap.next === 'Open this account' && acc.n >= 2 && acc.cur === 'second@example.com' && acc.linked, where, `another account opened under another email (${JSON.stringify(acc)})`);
+    } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+    const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+    await ctx.close();
+  }
+
   /* ---------- Account: add via #welcome?add=1, switch, remove + Undo, keep + bring back, restore the sample */
   if (want('account')) {
     const where = 'account flow @375';
@@ -465,7 +544,9 @@ async function round2Flows(browser, base, url) {
       await page.fill('#wl-does', 'Hand-made soaps and body butter'); await page.fill('#wl-name', 'QA Soap Shop');
       await page.click('.wl__next');
       await page.waitForFunction(() => !!document.querySelector('[data-read] .wl-read__summary'), null, { timeout: 15000 });
-      await page.click('.wl__next');                                     // add mode: read → finish → back
+      await page.click('.wl__next');                                     // add mode: read → plan
+      const addPlan = await planInWelcome(page);                         // plan → "Add this business" → finish → back
+      check(addPlan.n === 5 && addPlan.next === 'Add this business', where, `add mode: five actions, then "${addPlan.next}"`);
       const back = await page.waitForFunction(() => location.hash === '#account', null, { timeout: 6000 }).then(() => true, () => false);
       check(back, where, `back on Account after adding (${page.url().replace(base, '/')})`);
       await viewReady(page, 'account'); await page.waitForTimeout(400);
@@ -580,6 +661,7 @@ async function round2Flows(browser, base, url) {
       await page.click('.wl__next');
       await page.waitForFunction(() => !!document.querySelector('[data-read] .wl-read__summary'), null, { timeout: 15000 });
       await page.click('.wl__next');
+      await planInWelcome(page);                                         // round 3: the five actions come first
       await page.waitForSelector('[data-panel="here"]:not([hidden])', { timeout: 5000 });
       check(/^Continue$/.test(await page.$eval('.wl__next', b => b.textContent.trim())), where, 'step 3 says "Continue" while the PIN step is still ahead');
       await page.click('.wl__next');
@@ -754,7 +836,7 @@ async function round2Flows(browser, base, url) {
       await page.fill('#wl-does', 'Fresh juice and smoothies from my stall in the market'); await page.fill('#wl-name', 'QA Juice Stall');
       await page.click('.wl__next');
       await page.waitForFunction(() => !!document.querySelector('[data-read] .wl-read__summary'), null, { timeout: 15000 });
-      await page.click('.wl__next'); await page.waitForSelector('[data-panel="here"]:not([hidden])', { timeout: 5000 });
+      await page.click('.wl__next'); await planInWelcome(page); await page.waitForSelector('[data-panel="here"]:not([hidden])', { timeout: 5000 });
       await page.click('.wl__next'); await page.waitForSelector('[data-panel="pin"]:not([hidden]) .pin', { timeout: 5000 }); await page.waitForTimeout(700);
       const bad = await page.evaluate(() => [...document.querySelectorAll('.wl-pin .pin__key:not(.pin__key--blank)')].filter(k => {
         const r = k.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !hit || !k.contains(hit);

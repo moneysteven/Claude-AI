@@ -1,27 +1,37 @@
-// Meet Conroy · the ground: the person picks the app's background colour (CHANGES 0.4).
+// Meet Conroy · the ground: the person picks the app's background colour (CHANGES 0.4, round 3 §R3.1).
 // ONLY the ground changes: the page background and its surface layers (--ink --char --char-2 --char-3) plus the glass
 // and scrim tints. Gold, the metallic gradient, white text, the neural blue/violet and every other token stay.
 //
-//   import { getGround, setGround, applyGround, resetGround, groundColors, groundHex, contrastReport } from './ground.js';
-//   getGround()                       → { h, c } (c = 0 is the logo's own near-black #0C0D13)
+//   import { getGround, setGround, applyGround, resetGround, groundColors, groundHex, groundInk, contrastReport } from './ground.js';
+//   getGround()                       → { h, c } (c = where on the colour circle: 0 = the centre = the logo's own near-black #0C0D13, 1 = the edge)
 //   setGround({ h: 190, c: .7 })      → applies now + saves 'mc-ground' (pass { persist: false } while a finger is moving)
 //   resetGround()                     → back to the logo black
-//   groundHex({ h, c })               → the Night page colour for that choice (what the colour circle shows)
-//   contrastReport()                  → { ok, worst, checked, failures } across every hue × richness (used by tools/qa.js)
+//   groundHex({ h, c })               → the Night page colour for that choice
+//   groundInk({ h, c }, 'day')        → the page colour in that theme: exactly what the colour circle paints at that point
+//   contrastReport()                  → { ok, worst, worstLarge, checked, failures } across every hue × richness (used by tools/qa.js)
 //
-// How: each surface keeps its original OKLab lightness; its hue/chroma move from the logo's own blue-black tint (c = 0)
-// toward the chosen hue at that layer's maximum richness (c = 1), clamped to sRGB. Night lightness is fixed, so white
-// text, muted text and gold text keep AA contrast on every layer for every hue (contrastReport proves it). In Day the
-// same hue gives a pale tint of the light page and the raised layer; cards stay white.
-// Saved as JSON in localStorage 'mc-ground': { h, c, v, css, ink, dayInk }. The <head> script injects `css` before
-// first paint (no flash); this module recomputes it on boot, so a stale cache heals itself.
-import { hexToOklab, oklabToHex, maxChroma, contrast, rgba } from './color.js';
+// The colour circle has two halves (round 3: "keep some calm colours, give me some bright ones"):
+//   · the calm inner half (c ≤ CALM): round 2's grounds. Each surface keeps its original OKLab lightness; its hue/chroma move
+//     from the logo's blue-black tint toward the chosen hue, up to that layer's calm richness;
+//   · the vivid outer half (c > CALM): jewel grounds. The page (--ink) climbs to the most luminance any text token allows and
+//     to the most chroma sRGB can show at that lightness (js/color.js darkAtLuminance: a closed form, no searching), so royal
+//     blue, emerald, ruby, violet, teal, magenta really are those colours. The panels on it (--char …) go the other way: deep,
+//     rich versions of the same hue, so cards, chips and sheets read as dark glass on the jewel page.
+// Every surface's luminance is capped by the text that sits on it (TEXT_NIGHT at 4.5:1, LARGE_NIGHT at 3:1, with a hair of
+// margin for 8-bit rounding), so AA holds BY CONSTRUCTION; contrastReport() proves it over the whole circle in Night and Day.
+// In Day the same choice gives a tint of the light page and of the raised layer (a little more at the edge); cards stay white.
+// Saved as JSON in localStorage 'mc-ground': { h, c, m, v, css, ink, dayInk }. The <head> script injects `css` before first
+// paint (no flash); this module recomputes it on boot, so a stale cache heals itself. Records from round 2 (no `m`) meant
+// c = 1 at today's CALM edge; they are read as c × CALM, which is the very same colour.
+import { hexToOklch, oklabToHex, oklchToHex, maxChroma, contrast, luminance, rgba, cusp, darkAtLuminance, hexToOklab } from './color.js';
 
-export const VERSION = 1;
+export const VERSION = 1;          // the <head> script's cache format (index.html reads v === 1 && css): unchanged
+export const MODEL = 3;            // round 3: calm centre + vivid edge
+export const CALM = 0.5;           // the inner half of the circle: the calm grounds
 const KEY = 'mc-ground';
 const STYLE_ID = 'mc-ground';
 
-/* The logo's ground (tokens.css). c = 0 reproduces these exactly. `max` = chroma at full richness. */
+/* The logo's ground (tokens.css). c = 0 reproduces these exactly. `max` = chroma at the calm edge. */
 const NIGHT = {
   ink: { hex: '#0C0D13', max: 0.060 },
   char: { hex: '#13151E', max: 0.066 },
@@ -32,10 +42,28 @@ const DAY = {
   ink: { hex: '#F7F5F0', max: 0.026 },
   char3: { hex: '#EEEAE2', max: 0.030 },
 };
-/* Text that must stay AA (4.5:1) on every surface layer. */
-export const TEXT_NIGHT = { text: '#F5F3EE', muted: '#ABA7B8', 'gold-text': '#E2B85E', 'gold-hi': '#F3D58C', 'danger-text': '#FF9C9C' };
-export const TEXT_DAY = { text: '#16151C', muted: '#5C586A', 'gold-text': '#8A5F2E', 'danger-text': '#B42318' };
+/* Text that must stay AA (4.5:1) on every surface layer: every token the CSS uses as words (tokens.css). */
+export const TEXT_NIGHT = { text: '#F5F3EE', muted: '#ABA7B8', 'gold-text': '#E2B85E', 'gold-hi': '#F3D58C', 'danger-text': '#FF9C9C',
+  electric: '#4FB4FF', violet: '#B98CFF', danger: '#FF6B6B', success: '#3DDC97', warn: '#F2C46B' };
+export const TEXT_DAY = { text: '#16151C', muted: '#5C586A', 'gold-text': '#8A5F2E', 'danger-text': '#B42318', success: '#0F6B41', warn: '#8A5300', violet: '#6A1B9A' };
+/* Large text, icons, focus rings and control edges: 3:1 (WCAG 1.4.3 large text, 1.4.11 non-text contrast). */
+export const LARGE_NIGHT = { focus: '#F3D58C', gold: '#E2B85E', 'tab-clip': '#FF8A65', 'tab-3d': '#4FB4FF', 'tab-video': '#B98CFF' };
+export const LARGE_DAY = { electric: '#1C6FB8', focus: '#8A5F2E' };
 export const AA = 4.5;
+export const AA_LARGE = 3;
+const MARGIN = 1.015;              // aim 1.5 % above the line, so rounding to 8-bit hex can never tip a pair under it
+
+/* The luminance window the text allows: Night surfaces at most NIGHT_YMAX, Day surfaces at least DAY_YMIN. */
+const yMaxFor = (texts, min) => Math.min(...Object.values(texts).map(fg => (luminance(fg) + 0.05) / (min * MARGIN) - 0.05));
+const yMinFor = (texts, min) => Math.max(...Object.values(texts).map(fg => (min * MARGIN) * (luminance(fg) + 0.05) - 0.05));
+export const NIGHT_YMAX = Math.min(yMaxFor(TEXT_NIGHT, AA), yMaxFor(LARGE_NIGHT, AA_LARGE));
+export const DAY_YMIN = Math.max(yMinFor(TEXT_DAY, AA), yMinFor(LARGE_DAY, AA_LARGE));
+
+/* Where each layer ends at the very edge of the circle. Night: y = share of NIGHT_YMAX, f = share of the most chroma at that
+   lightness. The page is the jewel; the panels on it are deep versions of it (their order among themselves is kept). */
+const NIGHT_EDGE = { ink: { y: 1, f: 1 }, char: { y: 0.30, f: 0.9 }, char2: { y: 0.42, f: 0.9 }, char3: { y: 0.62, f: 0.9 } };
+/* Day: the page tint and the raised layer at the edge (luminance, and a chroma ceiling so a tint never turns into a fill). */
+const DAY_EDGE = { ink: { y: 0.865, cmax: 0.048 }, char3: { y: DAY_YMIN, cmax: 0.058 } };
 
 const norm = g => {
   let h = Number(g && g.h); let c = Number(g && g.c);
@@ -43,16 +71,82 @@ const norm = g => {
   h = ((h % 360) + 360) % 360; c = Math.min(1, Math.max(0, c));
   return { h: Math.round(h * 10) / 10, c: Math.round(c * 1000) / 1000 };
 };
-function layer({ hex, max }, h, c, dL = 0) {
+
+/* ------------------------------------------------------------------ the calm half (round 2, unchanged colours) */
+function calmLayer({ hex, max }, h, k, dL = 0) {
   const o = hexToOklab(hex);
   const r = h * Math.PI / 180;
   const L = o.L + dL;
-  let a = o.a + (max * Math.cos(r) - o.a) * c, b = o.b + (max * Math.sin(r) - o.b) * c;
+  let a = o.a + (max * Math.cos(r) - o.a) * k, b = o.b + (max * Math.sin(r) - o.b) * k;
   // keep inside sRGB without shifting the hue: lower chroma if needed
   const C = Math.hypot(a, b), hh = Math.atan2(b, a) * 180 / Math.PI;
   const cm = maxChroma(L, hh, C);
-  if (cm < C) { const k = cm / C; a *= k; b *= k; }
+  if (cm < C) { const s = cm / C; a *= s; b *= s; }
   return oklabToHex({ L, a, b });
+}
+
+/* ------------------------------------------------------------------ the vivid half */
+const lerp = (a, b, t) => a + (b - a) * t;
+/* the vivid half arrives early (ease-out), so most of the outer ring reads as the jewel, not as a dark ramp toward it */
+const rise = t => 1 - Math.pow(1 - t, 1.8);
+/** chroma of hex as a share of the most sRGB allows at its lightness (dark side: the black → cusp line) */
+function chromaShare(hex, h) {
+  const o = hexToOklch(hex), k = cusp(h), m = k.C * Math.min(o.l, k.L) / k.L;
+  return m > 1e-6 ? Math.min(1, o.c / m) : 1;
+}
+const vividCache = new Map();
+/** Night layer at progress t (0 = the calm edge, 1 = the circle's edge). Luminance never above NIGHT_YMAX. */
+function vividNight(name, h, t) {
+  const q = Math.round(h * 4), key = `${name}:${q}`;                 // the start and end points, every quarter degree
+  let base = vividCache.get(key);
+  if (!base) {
+    const hq = q / 4, from = calmLayer(NIGHT[name], hq, 1), o = hexToOklch(from), f0 = chromaShare(from, hq);
+    const e = NIGHT_EDGE[name], to = darkAtLuminance(NIGHT_YMAX * e.y, hq, e.f);
+    base = { L0: o.l, f0, L1: to.l, f1: e.f };
+    vividCache.set(key, base);
+  }
+  const e = rise(t), f = lerp(base.f0, base.f1, e);
+  let L = lerp(base.L0, base.L1, e);
+  const cap = darkAtLuminance(NIGHT_YMAX, h, f).l;                 // the brightest this chroma share may be
+  if (L > cap) L = cap;
+  const k = cusp(h);
+  let hex = oklchToHex({ l: L, c: f * k.C * Math.min(L, k.L) / k.L, h });
+  for (let i = 0; i < 12 && luminance(hex) > NIGHT_YMAX; i++) { L -= 0.004; hex = oklchToHex({ l: L, c: f * k.C * Math.min(L, k.L) / k.L, h }); }   // never above the cap
+  return hex;
+}
+/** Day: the lightness + chroma of a layer's edge tint at an integer hue (searched once per hue, then cached). */
+const dayEdgeCache = new Map();
+function dayEdgeAt(name, hi) {
+  const key = `${name}:${hi}`; let hit = dayEdgeCache.get(key); if (hit) return hit;
+  const { y, cmax } = DAY_EDGE[name];
+  const at = L => { const c = Math.min(cmax, maxChroma(L, hi, cmax)); return { L, c, Y: luminance(oklchToHex({ l: L, c, h: hi })) }; };
+  let lo = 0.6, top = 1, best = at(1);
+  for (let i = 0; i < 26; i++) { const m = (lo + top) / 2, p = at(m); if (p.Y >= y) { best = p; top = m; } else lo = m; }
+  hit = { L: best.L, c: best.c };
+  dayEdgeCache.set(key, hit);
+  return hit;
+}
+const dayFromCache = new Map();
+function vividDay(name, h, t) {
+  const fk = `${name}:${Math.round(h * 4)}`;                          // the calm edge, every quarter degree
+  let from = dayFromCache.get(fk); if (!from) { from = hexToOklch(calmLayer(DAY[name], Math.round(h * 4) / 4, 1)); dayFromCache.set(fk, from); }
+  const h0 = Math.floor(h) % 360, h1 = (h0 + 1) % 360, w = h - Math.floor(h);
+  const a = dayEdgeAt(name, h0), b = dayEdgeAt(name, h1);
+  const L1 = lerp(a.L, b.L, w), c1 = lerp(a.c, b.c, w);
+  const e = rise(t);
+  let hex = oklchToHex({ l: lerp(from.l, L1, e), c: lerp(Math.min(from.c, c1), c1, e), h });
+  const floor = DAY_EDGE[name].y;                                 // never darker than the edge allows (text stays AA)
+  if (luminance(hex) < floor) hex = oklchToHex({ l: L1, c: c1, h });
+  return hex;
+}
+
+/** The page colour of a choice in a theme: exactly what the colour circle paints at that point. */
+export function groundInk(g, theme = 'night') {
+  const { h, c } = norm(g);
+  if (c === 0) return theme === 'day' ? DAY.ink.hex : NIGHT.ink.hex;
+  if (c <= CALM) return calmLayer((theme === 'day' ? DAY : NIGHT).ink, h, c / CALM);
+  const t = (c - CALM) / (1 - CALM);
+  return theme === 'day' ? vividDay('ink', h, t) : vividNight('ink', h, t);
 }
 
 /** The colours for a choice: { night: { ink, char, char2, char3, glass, scrim }, day: { ink, char, char2, char3 } } */
@@ -62,15 +156,17 @@ export function groundColors(g) {
     return { night: { ink: NIGHT.ink.hex, char: NIGHT.char.hex, char2: NIGHT.char2.hex, char3: NIGHT.char3.hex, glass: 'rgba(17,19,28,.72)', scrim: 'rgba(4,5,9,.66)' },
       day: { ink: DAY.ink.hex, char: '#FFFFFF', char2: '#FFFFFF', char3: DAY.char3.hex } };
   }
-  const night = {
-    ink: layer(NIGHT.ink, h, c), char: layer(NIGHT.char, h, c), char2: layer(NIGHT.char2, h, c), char3: layer(NIGHT.char3, h, c),
-  };
-  night.glass = rgba(layer(NIGHT.char, h, c, -0.009), 0.72);
-  night.scrim = rgba(layer({ hex: '#040509', max: 0.03 }, h, c), 0.66);
-  const day = { ink: layer(DAY.ink, h, c), char: '#FFFFFF', char2: '#FFFFFF', char3: layer(DAY.char3, h, c) };
+  const k = Math.min(1, c / CALM), t = Math.max(0, (c - CALM) / (1 - CALM));
+  const N = name => (t > 0 ? vividNight(name, h, t) : calmLayer(NIGHT[name], h, k));
+  const night = { ink: N('ink'), char: N('char'), char2: N('char2'), char3: N('char3') };
+  if (t > 0) { const o = hexToOklab(night.char); night.glass = rgba(oklabToHex({ L: o.L - 0.009, a: o.a, b: o.b }), 0.72); }
+  else night.glass = rgba(calmLayer(NIGHT.char, h, k, -0.009), 0.72);
+  night.scrim = rgba(calmLayer({ hex: '#040509', max: 0.03 }, h, k), 0.66);
+  const D = name => (t > 0 ? vividDay(name, h, t) : calmLayer(DAY[name], h, k));
+  const day = { ink: D('ink'), char: '#FFFFFF', char2: '#FFFFFF', char3: D('char3') };
   return { night, day };
 }
-/** The Night page colour of a choice (what the colour circle shows for the ground). */
+/** The Night page colour of a choice. */
 export const groundHex = g => groundColors(g).night.ink;
 
 /** The CSS that applies a choice (higher specificity than tokens.css, so its place in <head> does not matter). */
@@ -83,8 +179,18 @@ export function groundCSS(g) {
 
 /* ------------------------------------------------------------------ state (browser) */
 const hasDOM = typeof document !== 'undefined';
+let healed = false;
 function read() {
-  try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; }
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!v || typeof v !== 'object') return null;
+    if (v.m !== MODEL) {                                             // a round 2 record: c = 1 was today's calm edge
+      const up = { h: v.h, c: (Number(v.c) || 0) * CALM };
+      if (!healed && hasDOM) { healed = true; try { localStorage.setItem(KEY, JSON.stringify(groundRecord(up))); } catch (e) {} }
+      return up;
+    }
+    return v;
+  } catch (e) { return null; }
 }
 /** The saved choice, { h, c } (c = 0 → the logo black). */
 export function getGround() { const v = read(); return v ? norm(v) : { h: 0, c: 0 }; }
@@ -94,7 +200,7 @@ export const isCustom = () => getGround().c > 0;
 /** The record the <head> script reads before first paint. */
 export function groundRecord(g) {
   const n = norm(g), cols = groundColors(n);
-  return { h: n.h, c: n.c, v: VERSION, css: groundCSS(n), ink: cols.night.ink, dayInk: cols.day.ink };
+  return { h: n.h, c: n.c, m: MODEL, v: VERSION, css: groundCSS(n), ink: cols.night.ink, dayInk: cols.day.ink };
 }
 
 /** Apply a choice to the page now (default: the saved one). Fires 'mc:ground' on document. */
@@ -115,7 +221,7 @@ export function setGround(g, { persist = true } = {}) {
   const n = norm(g);
   applyGround(n);
   if (persist) {
-    try { if (n.c === 0) localStorage.removeItem(KEY); else localStorage.setItem(KEY, JSON.stringify(groundRecord(n))); } catch (e) {}
+    try { if (n.c === 0) localStorage.removeItem(KEY); else localStorage.setItem(KEY, JSON.stringify(groundRecord(n))); } catch (e) {}   // storage full / blocked: the colour still shows this session
   }
   return n;
 }
@@ -134,24 +240,27 @@ if (hasDOM) document.addEventListener('mc:ground', e => { live = { h: e.detail.h
 
 /* ------------------------------------------------------------------ the AA proof */
 /**
- * Every hue (0..359 step `hStep`) × richness (0..1 step `cStep`): text, muted and gold text against every surface
- * layer, in Night and Day. → { ok, worst: { ratio, theme, text, surface, h, c }, checked, failures: [...] }
+ * Every hue (0..359 step `hStep`) × place on the circle (0..1 step `cStep`): every text token at 4.5:1 and every large /
+ * non-text token at 3:1 against every surface layer, in Night and Day.
+ * → { ok, worst: { ratio, theme, text, surface, h, c } (text pairs), worstLarge, checked, failures: [...] }
  */
-export function contrastReport({ hStep = 5, cStep = 0.1, min = AA } = {}) {
-  let worst = { ratio: Infinity }, checked = 0; const failures = [];
+export function contrastReport({ hStep = 3, cStep = 0.05, min = AA, minLarge = AA_LARGE } = {}) {
+  let worst = { ratio: Infinity }, worstLarge = { ratio: Infinity }, checked = 0; const failures = [];
+  const layers = ['ink', 'char', 'char2', 'char3'];
   for (let h = 0; h < 360; h += hStep) {
     for (let i = 0; i <= Math.round(1 / cStep); i++) {
-      const c = Math.min(1, i * cStep);
+      const c = Math.min(1, +(i * cStep).toFixed(4));
       const { night, day } = groundColors({ h, c });
-      const sets = [['night', night, TEXT_NIGHT, ['ink', 'char', 'char2', 'char3']], ['day', day, TEXT_DAY, ['ink', 'char', 'char2', 'char3']]];
-      for (const [theme, surf, texts, layers] of sets) {
+      const sets = [['night', night, TEXT_NIGHT, min], ['night', night, LARGE_NIGHT, minLarge], ['day', day, TEXT_DAY, min], ['day', day, LARGE_DAY, minLarge]];
+      for (const [theme, surf, texts, need] of sets) {
         for (const L of layers) for (const [name, fg] of Object.entries(texts)) {
           const r = contrast(fg, surf[L]); checked++;
-          if (r < worst.ratio) worst = { ratio: +r.toFixed(2), theme, text: name, surface: L, h, c };
-          if (r < min) failures.push({ ratio: +r.toFixed(2), theme, text: name, surface: L, h, c, bg: surf[L] });
+          const rec = { ratio: +r.toFixed(2), theme, text: name, surface: L, h, c };
+          if (need === min) { if (r < worst.ratio) worst = rec; } else if (r < worstLarge.ratio) worstLarge = rec;
+          if (r < need) failures.push({ ...rec, need, bg: surf[L] });
         }
       }
     }
   }
-  return { ok: !failures.length, worst, checked, failures };
+  return { ok: !failures.length, worst, worstLarge, checked, failures };
 }
