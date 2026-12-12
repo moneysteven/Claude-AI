@@ -502,3 +502,13 @@ body.day .v-home .hm-brainlink__a{border-color:rgba(28,111,184,.22)}
   .v-home .hm-act.is-pop .hm-act__n,.v-home .hm-extra.is-pop{animation:none}
   .v-home .hm-brainlink__dot{animation:none}
 }
+
+/* ---- round 3 (integrator): a CRM-only business's Home keeps a door back to its CRM (#crm) */
+.v-home .hm-crm{display:flex;align-items:center;gap:16px;margin-bottom:clamp(16px,2.4vw,24px);padding:18px 18px 18px 16px;color:inherit;text-decoration:none}
+.v-home .hm-crm__ic{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:16px;color:var(--gold-hi);background:var(--gold-soft);box-shadow:inset 0 0 0 1.5px var(--gold-line)}
+.v-home .hm-crm__text{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.v-home .hm-crm__t{font:800 1.25rem/1.25 var(--font-body);overflow-wrap:anywhere}
+.v-home .hm-crm__d{color:var(--muted);line-height:1.45}
+.v-home .hm-crm__go{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:var(--gold-hi);background:var(--gold-soft)}
+.v-home .hm-crm__go svg{width:20px;height:20px}
+@media (max-width:420px){.v-home .hm-crm__go{display:none}.v-home .hm-crm__ic{width:48px;height:48px}}

@@ -1,7 +1,9 @@
 # Conroy CRM: API
 
 Design, 12 December 2026. Every endpoint, grouped by phase. Access rules are defined in
-[PERMISSIONS.md](PERMISSIONS.md); the tables are in [schema.sql](schema.sql).
+[PERMISSIONS.md](PERMISSIONS.md); the tables are in [schema.sql](schema.sql). Revised the same day after the design
+review: step-up is always a code, downloads use single-use grants, sign-up confirms the email with a code, idle time
+signs people out, and resetting two-step issues a new temporary password ([ARCHITECTURE.md](ARCHITECTURE.md) §16).
 
 This API exists only for the CRM's own pages. It is not a public API: there are no API keys, no CORS, no published
 documentation on the server, and unknown paths all get the same 404. A signed-in person can always see their own
@@ -34,11 +36,11 @@ belong to and what they may see.
 | Status | Code | Meaning (what the page says) |
 |---|---|---|
 | 400 | `invalid_input` | "Please check the highlighted boxes." (`fields` says which) |
-| 401 | `signed_out` / `locked` | Sign in again / "Welcome back, enter your password" |
+| 401 | `signed_out` | "You were signed out. Please sign in again." (also after the idle time the owner set) |
 | 403 | `csrf` | Refused (logged) |
 | 403 | `not_allowed` | "Your access level doesn't include this." (feature-level; reveals no record) |
-| 403 | `step_up_required` | Ask for a fresh code, call `POST /api/auth/step-up`, retry |
-| 403 | `password_change_required` / `two_step_setup_required` | Restricted session: finish set-up first |
+| 403 | `step_up_required` | Ask for a fresh code (`POST /api/auth/step-up`), then retry; a download retries with the new `grantId` |
+| 403 | `password_change_required` / `two_step_setup_required` / `email_confirm_required` | Restricted session: finish set-up first |
 | 404 | `not_found` | Missing **or** not yours: identical body and timing |
 | 409 | `changed_elsewhere` / `conflict` | Version mismatch / duplicate or state clash |
 | 413 | `too_large` | Body over the route's cap |
@@ -47,11 +49,19 @@ belong to and what they may see.
 | 500 | `server_error` | Only the request id |
 
 **Columns below.** *Who*: the permission needed (keys from PERMISSIONS.md §4–§5); "scope" means the record must be in
-the person's scope (else 404); **+code** means a fresh code within 5 minutes (step-up). *Audit*: the security-log
-event written (— means none). Records opened (`record.opened`) are logged once per person and record per 15 minutes,
-and customer opens count toward the unusual-activity check.
+the person's scope (else 404); **+code** means step-up (§2.1): a settings change needs a code typed in this session
+in the last 10 minutes, and every download needs its own single-use grant from a new code. A sign-in never counts as
+fresh, and the code is always a code (emailed, or from the authenticator app once two-step is on), never the password.
+The database enforces both: settings tables refuse writes without the fresh flag in the sealed request context, and a
+grant row is used up in the download's own transaction. *Audit*: the security-log event written (— means none).
+Records opened (`record.opened`) are logged once per person and record per 15 minutes. Customer opens, and customer
+rows shown in lists and search results (10 rows count as one open), count toward the unusual-activity check.
 
-**Downloads** are `POST` (so they carry the CSRF header, need +code and are logged). They return the file with
+**Downloads** are `POST` (so they carry the CSRF header and are logged). Each one needs a new code: the page calls
+`POST /api/auth/step-up` with `purpose: "download"`, the route and the filters, and gets a `grantId` that lasts 2
+minutes, works once, and only for that session, route and filter set (the server hashes the canonical filters). The
+download body carries `grantId`; the grant row is deleted in the same transaction that writes `data.downloaded`, so a
+download without a log row, or a second download from one code, cannot happen. They return the file with
 `Content-Disposition: attachment; filename="<business-slug>-<what>-<date>.csv"`. CSV is UTF-8 with BOM, CRLF, every
 cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with `'`.
 
@@ -62,12 +72,13 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 | Method | Path | Who | What | Audit |
 |---|---|---|---|---|
 | GET | `/` and every in-app route (`/customers`, `/deals`, ...) | public | The HTML shell (nonce CSP). The shell holds no data; data comes from `/api`. | — |
-| GET | `/sign-in`, `/sign-up`, `/reset`, `/verify-email` | public | Shell pages. Reset and verify tokens are in the URL fragment (`#t=...`) so they never reach logs. | — |
+| GET | `/sign-in`, `/sign-up`, `/reset`, `/email-change` | public | Shell pages. Reset and email-change tokens are in the URL fragment (`#t=...`) so they never reach logs. | — |
 | GET | `/s/:link` | public, rate-limited | Branded sign-in page shell. Unknown or old link → 404 page. | — |
 | GET | `/s/:link/logo-:hash-:size.png`, `/s/:link/icon-:hash-:size.png` | public, rate-limited | That business's current logo and favicons only (old hashes → 404). `Cache-Control: public, max-age=31536000, immutable`. | — |
 | GET | `/v/:build/*` | public | Static CSS, JS, vendor files, cached forever. | — |
 | GET | `/healthz` | public | `200 ok`, no details. | — |
-| GET, POST | `/u/:token` | public | One-click unsubscribe from the daily reminder (RFC 8058). Token = HMAC(user, purpose). | — |
+| GET | `/u/:token` | public | A page with one "Unsubscribe" button. GET changes nothing, so mail scanners that open links never unsubscribe anyone. Token = HMAC(user, purpose). | — |
+| POST | `/u/:token` | public | Unsubscribes (the page's button, or the mail app's one-click request, RFC 8058 `List-Unsubscribe=One-Click`). | — |
 | GET | `/quickbooks/launch` | public | Intuit's "launch URL": signed in as Full access → Settings › QuickBooks; else sign-in first. (Phase 5) | — |
 | GET | `/quickbooks/callback` | public | Static page that posts `code`, `state`, `realmId` to `/api/quickbooks/callback`, then clears the address bar. (Phase 5) | — |
 | GET | `/quickbooks/disconnected` | public | Plain page for disconnects started on Intuit's side. (Phase 5) | — |
@@ -82,16 +93,17 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 
 | Method | Path | Who | Input | Output | Audit |
 |---|---|---|---|---|---|
-| POST | `/api/signup` | public; 5 per IP per hour | `businessName` (1–80), `ownerName` (1–80), `email`, `password` (15–128, not on the blocklist or in a breach), `country` (ISO 2), `currency` (ISO 3), `timeZone` (IANA), `acceptTerms: true` | `201 {next: "logo"}` + session cookie. Same-looking `409 conflict` "This email can't be used here" if the email has an account. | `tenant.created`, `authn.signup` |
-| GET | `/api/session` | signed in (also restricted sessions) | — | `{person: {id, fullName, email, level, isOwner, twoStepOn}, business: {name, slug, signinLink*, accentColor, onAccent, logoHash, brandVersion, currency, timeZone, country, locale, emailVerified}, permissions: [...], scope: "all"/"dept"/"own", ui: {limitedUsersPresent, sampleData: "none"/"live", idleMinutes, appName}, restriction: null/"change_password"/"setup_two_step", csrfToken}` (*signinLink for Full access only) | — |
-| POST | `/api/auth/sign-in` | public; per-account and per-IP limits (§9 of research-security) | `email`, `password`, `link?` | `{next: "done"}` + cookie, or `{next: "code"}` + 5-minute pending cookie, or `{next: "change_password"}` / `{next: "setup_two_step"}` (restricted session). Wrong email or password: same `401` text and timing. | `authn.login_success` / `authn.login_fail` / `authn.login_locked` |
+| POST | `/api/signup` | public; 5 per IP per hour, 3 per email address per hour | `businessName` (1–80), `ownerName` (1–80), `email`, `password` (15–128, not on the blocklist or in a breach), `country` (ISO 2), `currency` (ISO 3), `timeZone` (IANA), `acceptTerms: true` | Always `202 {next: "confirm_email", sentTo: "a•••@example.com"}` + a cookie, with the same timing. New email: the business, owner and defaults are created in one transaction, a 6-digit code is emailed, and the cookie is a session restricted to `verify_email` (30 minutes). Email that already has an account: nothing is created, the cookie is a random value that matches no session, and that address gets "Someone tried to start a business with this email. If it was you, sign in, or use Open another account." Nobody can learn which emails are registered. | `tenant.created`, `authn.signup`, `authn.email_code_sent` |
+| POST | `/api/signup/verify-email` | the sign-up cookie; 5 tries per code, 10 per IP per 15 minutes | `code` (6 digits) | `{next: "logo"}` + a full session cookie (rotated). The code was just typed, so the settings window is open for 10 minutes. Wrong code: `400` "That code didn't work. Check the newest email, or send a new code." | `authn.email_verified` / `authn.email_code_fail` |
+| POST | `/api/signup/resend-code` | the sign-up cookie; 3 per 15 minutes | — | `202` (the old code stops working) | `authn.email_code_sent` |
+| GET | `/api/session` | signed in (also restricted sessions) | — | `{person: {id, fullName, email, level, isOwner, twoStepOn}, business: {name, slug, signinLink*, accentColor, onAccent, logoHash, brandVersion, currency, timeZone, country, locale, emailVerified}, permissions: [...], scope: "all"/"dept"/"own", ui: {limitedUsersPresent, sampleData: "none"/"live", idleMinutes, appName}, restriction: null/"verify_email"/"change_password"/"setup_two_step", settingsFreshUntil: null/"<moment>", csrfToken}` (*signinLink for Full access only) | — |
+| POST | `/api/auth/sign-in` | public; per-account and per-IP limits (§9 of research-security) | `email`, `password`, `link?` | `{next: "done"}` + cookie, or `{next: "code"}` + 5-minute pending cookie, or `{next: "verify_email"}` / `{next: "change_password"}` / `{next: "setup_two_step"}` (restricted session; `verify_email` also sends a new code). Wrong email or password: same `401` text and timing. A sign-in never opens the settings window. | `authn.login_success` / `authn.login_fail` / `authn.login_locked` |
 | POST | `/api/auth/sign-out` | signed in | — | `204`, expired cookie, `Clear-Site-Data: "cache", "cookies", "storage"` | `authn.logout` |
-| POST | `/api/auth/unlock` | locked session (idle) | `password` | `{ok}` + new cookie (rotated) | `authn.unlock` / `authn.unlock_fail` |
-| POST | `/api/auth/step-up` | signed in | `password` (Phase 1–2; people without two-step), or `code` / `recoveryCode` (Phase 3) | `{ok, freshUntil}` + new cookie (rotated) | `authn.step_up_success` / `authn.step_up_fail` (5 fails end the session: `authn.step_up_locked`) |
+| POST | `/api/auth/step-up/send-code` | signed in (full session; or restricted `setup_two_step`); 3 per 15 minutes | `purpose` (`settings`, `download`, `two_step_setup`) | `202 {sentTo: "a•••@example.com"}`. A 6-digit code for this session only: 10 minutes, 5 tries; a new one replaces the old. | `authn.email_code_sent` |
+| POST | `/api/auth/step-up` | signed in (full session) | `purpose` (`settings` or `download`); for a download also `route` and `filters`; and `code` (the emailed code; from Phase 3, people with two-step on type the authenticator code or a recovery code instead). Never a password. | settings: `{freshUntil}` (10 minutes, this session only). download: `{grantId, expiresAt}` (2 minutes, one use, this route and these filters only). Wrong code: `400`; 5 wrong codes in a session end that session. | `authn.step_up_success` / `authn.step_up_fail` / `authn.step_up_locked` |
 | POST | `/api/auth/forgot` | public; 3 per account, 10 per IP per hour | `email` | always `202` "If that email has an account, we've sent a link." | `authn.password_reset_requested` (only if the account exists) |
-| POST | `/api/auth/reset` | public (token) | `token`, `newPassword` | `{ok}`; all the person's sessions ended; next sign-in still asks for the two-step code | `authn.password_reset` |
-| POST | `/api/auth/verify-email` | public (token) | `token` | `{ok}` | `authn.email_verified` |
-| POST | `/api/auth/verify-email/resend` | signed in; 3 per hour | — | `202` | — |
+| POST | `/api/auth/reset` | public (token, 30 minutes, once) | `token`, `newPassword` | `{ok}`; all the person's sessions, pending sign-ins, devices and step-up grants end; next sign-in still asks for the two-step code | `authn.password_reset` |
+| POST | `/api/auth/email-change/confirm` | public (token from the link sent to the new address; 30 minutes, once) | `token` | `{ok}`; the person signs in again with the new address; a notice goes to the old address | `authn.email_changed` |
 
 ### 2.2 Branding (spec §1)
 
@@ -101,8 +113,8 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 | GET | `/api/brand` | signed in | — | `{name, accentColor, onAccent, tint, accentSource, logoKind, logoHash, initials, initialsColor, brandVersion}` | — |
 | GET | `/api/brand/logo-:hash-:size.png` | signed in | sizes 32, 64, 180, 192, 512 | PNG (own business only; `nosniff`, `sandbox` CSP) | — |
 | GET | `/api/brand/manifest.webmanifest` | signed in | — | Web manifest with the business name, icons and theme colour | — |
-| POST | `/api/brand/logo` | `settings.business` **+code**; during sign-up the onboarding window (first 60 minutes of the owner's first session) counts as fresh | body: one PNG ≤ 2 MB (browser-rasterised); header `X-CRM-Logo-Kind: upload` or `initials`; for initials also `X-CRM-Initials` and `X-CRM-Initials-Color` | `{logoHash, suggestedAccent, onAccent}` | `settings.brand_changed` (detail: logo) |
-| PUT | `/api/brand` | `settings.business` **+code** (onboarding window as above) | `name?`, `accentColor?` (`#rrggbb`, contrast-adjusted), `accentSource?` | `{brand}`; live event `brand` to the whole business | `settings.brand_changed` (old → new) |
+| POST | `/api/brand/logo` | `settings.business` **+code** (during sign-up the code typed at step 1b keeps the window open for 10 minutes; after that the page asks for a new code) | body: one PNG ≤ 6 MB that the browser made from the owner's file (the spec's 2 MB limit applies to that original PNG, JPG or SVG and is checked in the browser before converting); headers `X-CRM-Original-Type` (`image/png`, `image/jpeg`, `image/svg+xml`) and `X-CRM-Original-Bytes` (≤ 2,097,152, else `413`; recorded in the log detail), `X-CRM-Logo-Kind: upload` or `initials`; for initials also `X-CRM-Initials` and `X-CRM-Initials-Color`. The server checks the PNG signature and chunks, refuses more than 1024 × 1024 pixels or 16 million decoded bytes, and re-encodes it. | `{logoHash, suggestedAccent, onAccent}` | `settings.brand_changed` (detail: logo, original type and size) |
+| PUT | `/api/brand` | `settings.business` **+code** | `name?`, `accentColor?` (`#rrggbb`, contrast-adjusted), `accentSource?` | `{brand}`; live event `brand` to the whole business | `settings.brand_changed` (old → new) |
 | DELETE | `/api/brand/logo` | `settings.business` **+code** | — | back to an initials logo | `settings.brand_changed` |
 | POST | `/api/brand/signin-link/rotate` | `security.manage` **+code** | — | `{signinLink}` (old link stops at once) | `settings.signin_link_rotated` |
 
@@ -112,11 +124,11 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 |---|---|---|---|---|---|
 | GET | `/api/settings/business` | `settings.business` | — | `{name, country, currency, currencyLocked, timeZone, locale, reminderHour, remindersOn}` | — |
 | PUT | `/api/settings/business` | `settings.business` **+code** | `country?`, `currency?` (refused with `409` once amounts exist), `timeZone?`, `reminderHour?`, `remindersOn?` | `{settings}` | `settings.business_changed` |
-| GET | `/api/events` | signed in, passive | — | `text/event-stream`: `brand {v}`, `access`, `rules`, `signed_out`, `notification`, `import_done`, `qbo_status` (ids and versions only) | — |
+| GET | `/api/events` | signed in, passive | — | `text/event-stream`: `brand {v}`, `access`, `rules`, `signed_out`, `notification`, `import_done`, `qbo_status` (ids and versions only). The server re-checks the session every 60 seconds and at once on the database's `signed_out` notice, and closes the stream when the session has ended. | — |
 | GET | `/api/me` | signed in | — | `{fullName, email, phone, jobTitle, level, dailyReminder, twoStepOn, recoveryCodesLeft}` | — |
 | PATCH | `/api/me` | signed in | `fullName?`, `phone?`, `dailyReminder?` | `{me}` | — |
 | POST | `/api/me/password` | signed in **+code** | `currentPassword`, `newPassword`, `signOutOthers` (default true) | `{ok}` + rotated cookie | `authn.password_changed` |
-| POST | `/api/me/email` | signed in **+code** | `newEmail` | `202`; link to the new address, notice to the old | `authn.email_change_requested` |
+| POST | `/api/me/email` | signed in **+code** | `newEmail` | `202`; link to the new address (30 minutes), notice to the old | `authn.email_change_requested` |
 | GET | `/api/me/sessions` | signed in | — | `[{id (opaque), device, approxPlace, lastActive, current}]` | — |
 | DELETE | `/api/me/sessions/:id` and `/api/me/sessions` (all others) | signed in | — | `204` | `session.ended_by_self` |
 | GET | `/api/help/guide` | signed in | — | The written guide as structured sections (the pages render it with DOM calls) | — |
@@ -136,7 +148,7 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 | POST | `/api/customers` | `customers.edit` | `name`, `typeId?`, `phone?`, `whatsapp?` ("same as phone" allowed), `email?`, `address{line1, line2, city, region, postalCode, country}?`, `notes?`, `tagIds?`, `productIds?`, `ownerId?` (reps: forced to self; managers: Dept), `contact{name, jobTitle?, phone?, whatsapp?, email?}?` | `201 {customer}` | — |
 | GET | `/api/customers/:id` | `customers.view` (scope) | — | `{customer, contacts, tags, products, deals (open), nextFollowUp, retention, accounting?}` (`accounting` only with `accounting.view`) | `record.opened` (customer) |
 | PATCH | `/api/customers/:id` | `customers.edit` (scope) | any field above + `version` | `{customer}` | — |
-| POST | `/api/customers/:id/reassign` | `customers.reassign` (scope; Phase 3 adds others) | `toUserId`, `moveOpenDeals` (true), `moveOpenFollowUps` (true) | `{customer}` | `record.reassigned` |
+| POST | `/api/customers/:id/reassign` | `customers.reassign` (scope) | `toUserId`, `moveOpenDeals` (true), `moveOpenFollowUps` (true) | `{customer}`. Runs `crm.reassign_customers`, which checks the permission, the caller's scope and the receiver in the database, so a sales rep allowed to reassign can hand their own customers to someone else. | `record.reassigned` |
 | DELETE | `/api/customers/:id` | `records.delete` (scope) | — | `204` (to Recently deleted for 30 days) | `record.deleted` (with name) |
 | GET | `/api/customers/:id/timeline` | `customers.view` (scope) | `cursor` | Activities, follow-ups done, sales, deal moves, QuickBooks documents (if allowed), newest first | — |
 | POST | `/api/customers/:id/contacts` | `customers.edit` (scope) | `name`, `jobTitle?`, `phone?`, `whatsapp?`, `email?`, `isPrimary?` | `201 {contact}` | — |
@@ -185,7 +197,7 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 | GET | `/api/deals/:id` | `deals.view` (scope) | — | `{deal, lines, activities, followUps, stageHistory}` | `record.opened` (deal) |
 | PATCH | `/api/deals/:id` | `deals.edit` (scope) | fields, `lines?`, `version` | `{deal}` | — |
 | POST | `/api/deals/:id/move` | `deals.edit` (scope) | `stageId`, `beforeId?`, `afterId?` (drop position) | `{deal}` | — |
-| POST | `/api/deals/:id/won` | `deals.edit` (scope) | `reasonId`, `note?`, `qboAction?` (`estimate`, `invoice`, `none`; Phase 5, when the owner chose "ask each time") | `{deal, saleId?, qbo?}` | — |
+| POST | `/api/deals/:id/won` | `deals.edit` (scope) | `reasonId`, `note?`, `recordSale?` (lines), `qboAction?` (`estimate`, `invoice`, `none`; Phase 5, when the owner chose "ask each time") | `{deal, saleId?, qbo?}`. One QuickBooks document per won deal: when a sale is recorded with the win, the sale's invoice is the document and the won-deal setting adds nothing more (an estimate setting still makes the estimate, and the sale's invoice links to it). | — |
 | POST | `/api/deals/:id/lost` | `deals.edit` (scope) | `reasonId`, `note?` | `{deal}` | — |
 | POST | `/api/deals/:id/reopen` | `deals.edit` (scope) | `stageId` | `{deal}` | — |
 | DELETE | `/api/deals/:id` | `records.delete` (scope) | — | `204` | `record.deleted` |
@@ -240,15 +252,15 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 | PUT | `/api/imports/:id/mapping` | creator | `mapping {column → field}`, `duplicateRule` (`skip`, `update`, `add`) | `{preview: {newRows, matches, errors[...20]}}` | — |
 | POST | `/api/imports/:id/run` | creator | — | `202`; live event `import_done` | `data.imported` (kind, counts) |
 | GET | `/api/imports/:id` | creator, or `team.manage` | — | `{status, counts, errors: [{row, reason}]}` (no row contents) | — |
-| POST | `/api/downloads/customers.csv` | `data.download` **+code** | `filters?` (same as the list) | CSV of what the person can see | `data.downloaded` (kind, rows) |
-| POST | `/api/downloads/leads.csv`, `/deals.csv`, `/sales.csv`, `/activities.csv`, `/products.csv` | `data.download` **+code** | `filters?` | CSV | `data.downloaded` |
-| POST | `/api/downloads/print/:what` | `data.download` **+code** | `what` (`customers`, `report-sales`, `report-retention`), `filters` | One-time print data for the PDF layout (expires in 5 minutes) | `data.downloaded` (kind `pdf`) |
+| POST | `/api/downloads/customers.csv` | `data.download` **+code** (grant) | `grantId`, `filters?` (same as the list) | CSV of what the person can see | `data.downloaded` (kind, rows, grant) |
+| POST | `/api/downloads/leads.csv`, `/deals.csv`, `/sales.csv`, `/activities.csv`, `/products.csv` | `data.download` **+code** (grant) | `grantId`, `filters?` | CSV | `data.downloaded` |
+| POST | `/api/downloads/print/:what` | `data.download` **+code** (grant) | `grantId`, `what` (`customers`, `report-sales`, `report-retention`), `filters` | One-time print data for the PDF layout (expires in 5 minutes, opened once) | `data.downloaded` (kind `pdf`) |
 | GET | `/api/deleted` | `records.delete` | `type?` | `{items: [{type, id, label, deletedAt, deletedBy}]}` (30 days) | — |
 | POST | `/api/deleted/:type/:id/restore` | `records.delete` (scope) | — | `{restored}` | `record.restored` |
 | GET | `/api/sample-data` | `sample_data.manage` | — | `{state: "none"/"live", counts}` | — |
-| POST | `/api/sample-data` | `sample_data.manage` **+code** (onboarding window counts) | — | `201 {counts}` (25 customers, 15 leads, 12 deals, 60 activities, 20 follow-ups, 80 sales over 9 months; from Phase 3 also 3 sample people who can't sign in) | `sample.added` |
+| POST | `/api/sample-data` | `sample_data.manage` (no code: it only adds records marked as samples) | — | `201 {counts}` (25 customers, 15 leads, 12 deals, 60 activities, 20 follow-ups, 80 sales over 9 months; from Phase 3 also 3 sample people who can't sign in) | `sample.added` |
 | GET | `/api/sample-data/removal-preview` | `sample_data.manage` | — | `{sampleCounts, yourRecordsAttached}` ("This also removes 2 notes you added to sample customers.") | — |
-| DELETE | `/api/sample-data` | `sample_data.manage` **+code** | — | `204`; never touches real records except those attached to sample records (shown first) | `sample.removed` |
+| DELETE | `/api/sample-data` | `sample_data.manage` (one tap, no confirm box and no code, as the spec asks; the button's bar already says what else goes, from the preview) | — | `204`; never touches real records except those attached to sample records (shown first) | `sample.removed` (counts) |
 
 ---
 
@@ -262,11 +274,12 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 | POST | `/api/team/people` | `team.manage` **+code**; email verified | `fullName`, `email`, `jobTitle?`, `level`, `departmentId?`, `monthlyTarget?` | `201 {person, temporaryPassword}` (shown once: `K7QM-3XRT-9WPB-HC2D`, valid 72 h). Same-looking `409` "This email can't be used here." | `team.person_added`, `authn.temp_password_issued` |
 | GET | `/api/team/people/:id` | `team.view` (as above) | — | `{person, department, target, lastSignIn*, twoStepOn*, sessions*}` (*Full only) | — |
 | PATCH | `/api/team/people/:id` | `team.manage` **+code**; not the owner (except their own name and title) | `fullName?`, `jobTitle?`, `level?`, `departmentId?` | `{person}`; live event `access` to that person | `team.person_changed` (old → new level) |
-| POST | `/api/team/people/:id/pause` | `security.manage` **+code**; not the owner | `reason?` | `{person}`; their sessions deleted at once | `team.person_paused` |
+| POST | `/api/team/people/:id/pause` | `security.manage` **+code**; not the owner | `reason?` | `{person}`; a database trigger ends their sessions, pending sign-ins, devices, codes and grants at once, and open live streams close | `team.person_paused` |
 | POST | `/api/team/people/:id/unpause` | `security.manage` **+code** | — | `{person}` | `team.person_unpaused` |
 | POST | `/api/team/people/:id/sign-out-everywhere` | `security.manage` **+code**; not the owner | — | `204` | `session.ended_by_owner` |
-| POST | `/api/team/people/:id/reset-two-step` | `security.manage` **+code**; not the owner | — | `204`; secret and codes deleted, sessions ended, person emailed | `authn.two_step_reset` |
-| POST | `/api/team/people/:id/new-temporary-password` | `team.manage` **+code**; not the owner | — | `{temporaryPassword}` (shown once) | `authn.temp_password_issued` |
+| POST | `/api/team/people/:id/reset-two-step` | `team.manage` **+code**; not the owner, not yourself | — | `{temporaryPassword}` (shown once, 72 hours). Always issues a new temporary password too (`crm.reset_two_step`): the old password stops working, the two-step secret and recovery codes are deleted, and all access ends. The person must choose a new password and set up two-step again. Hand the temporary password over in person or by phone. The person is emailed that this happened (without the password). | `authn.two_step_reset`, `authn.temp_password_issued` |
+| POST | `/api/team/people/:id/new-temporary-password` | `team.manage` **+code**; not the owner | — | `{temporaryPassword}` (shown once); all access ends; the person is emailed that their password was reset by someone else | `authn.temp_password_issued` |
+| PUT | `/api/team/people/:id/access` | `access_rules.manage` **+code**; not people with Full access | `overrides: [{key, allowed: true/false/null}]` (null = back to the level's rule) | `{effective: [{key, allowed, source: "level"/"person"}]}`; live event `access` to that person | `settings.person_access_changed` |
 | GET | `/api/team/people/:id/handover-preview` | `team.manage` | — | `{customers, leads, openDeals, openFollowUps, suggestedTo}` | — |
 | POST | `/api/team/people/:id/deactivate` | `team.manage` **+code**; not the owner | `handOverTo` | `{moved: {...counts}}` | `team.person_deactivated`, `record.bulk_reassigned` |
 | POST | `/api/team/people/:id/reactivate` | `team.manage` **+code** | — | `{person, temporaryPassword}` | `team.person_reactivated` |
@@ -280,13 +293,13 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 
 | Method | Path | Who | Input | Output | Audit |
 |---|---|---|---|---|---|
-| POST | `/api/auth/sign-in/code` | pending sign-in cookie; 5 tries | `code` (6 digits) or `recoveryCode`, `trustDevice?` | `{next: "done"}` + session cookie (+ trusted-device cookie) | `authn.login_success` / `authn.code_fail` / `authn.recovery_code_used` |
+| POST | `/api/auth/sign-in/code` | pending sign-in cookie; 5 tries | `code` (6 digits) or `recoveryCode` | `{next: "done"}` + session cookie. The device cookie is set or refreshed so new-device sign-ins can be spotted; it never skips the code. After 100 wrong codes in a row the person is paused (the owner, or the last active Full-access person, instead has code sign-in locked for 24 hours, recovery codes still work); two-step is never switched off. | `authn.login_success` / `authn.code_fail` / `authn.recovery_code_used` / `authn.two_step_locked` |
 | POST | `/api/auth/change-temporary-password` | restricted session (`change_password`) | `newPassword` (full rules; not equal to the temporary one) | `{next: "done"/"setup_two_step"}` + rotated cookie | `authn.temp_password_used`, `authn.password_changed` |
-| POST | `/api/me/two-step/start` | signed in (or restricted `setup_two_step`) **+code** (password) | — | `{otpauthUri, secretGroups, expiresAt}` (`no-store`; QR drawn in the browser) | — |
+| POST | `/api/me/two-step/start` | signed in **+code**, or restricted `setup_two_step` with a code emailed to the person (so a stolen password alone cannot enrol an authenticator) | `code` | `{otpauthUri, secretGroups, expiresAt}` (`no-store`; QR drawn in the browser) | — |
 | POST | `/api/me/two-step/confirm` | same | `code` | `{recoveryCodes: [10]}` (shown once) + rotated cookie | `authn.two_step_enabled` |
 | POST | `/api/me/two-step/turn-off` | signed in **+code**; refused if the business requires it | — | `204` | `authn.two_step_disabled` |
 | POST | `/api/me/recovery-codes` | signed in **+code** | — | `{recoveryCodes: [10]}` (old set stops working) | `authn.recovery_codes_renewed` |
-| GET | `/api/me/devices` | signed in | — | `[{id, label, lastUsed}]` (trusted devices) | — |
+| GET | `/api/me/devices` | signed in | — | `[{id, label, lastUsed}]` (devices this person signed in from; used to flag new-device sign-ins, never to skip the code) | — |
 | DELETE | `/api/me/devices/:id` | signed in | — | `204` | — |
 
 ### 4.3 Security settings, access rules, security log, alerts, plan
@@ -300,12 +313,13 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 | PUT | `/api/settings/access-rules` | `access_rules.manage` **+code** | `rules: [{level, key, allowed}]`, `salesManagerScope?` | `{rules}`; live event `rules` | `settings.access_rules_changed` |
 | GET | `/api/security-log` | `security.log` | `from?`, `to?`, `personId?`, `event?`, `outcome?`, `cursor` | `{items: [{seq, at, actor, event (plain words + code), target, outcome, ip, device}]}` | — |
 | POST | `/api/downloads/security-log.csv` | `security.log` **+code** | filters | CSV | `security.log_downloaded` |
-| POST | `/api/security-log/verify` | `security.log` | — | `{intact: bool, firstBadSeq?, lastAnchor}` | `security.log_verified` |
+| POST | `/api/security-log/verify` | `security.log` | — | `{status: "intact"/"broken"/"anchor_mismatch"/"anchor_missing", firstBadSeq?, lastAnchor: {seq, at}}`. The chain is checked and its head compared with the newest anchor in the write-once store (written every 5 minutes), so even a rewrite of the whole chain by someone with database access shows as `anchor_mismatch`. | `security.log_verified` |
 | GET | `/api/security/alerts` | `security.manage` | `open?` | `{items: [{id, kind, person, detail, autoPaused, createdAt}]}` | — |
 | POST | `/api/security/alerts/:id/dismiss` | `security.manage` | `note?` | `204` | `security.alert_dismissed` |
-| GET | `/api/settings/plan` | `plan.manage` | — | `{plan: "Enterprise", pricePerSeat: {amount: 2500, currency: "USD"}, seats, monthlyTotal, billingStatus}` | — |
+| GET | `/api/settings/plan` | `plan.manage` | — | `{plan: "Enterprise", pricePerSeat: {amount: 2500, currency: "USD"}, seats, monthlyTotal, billingStatus}`. Seats = active people (paused and deactivated people are not counted); `monthlyTotal` = seats × US$25. | — |
 
-The unusual-activity check runs inside `GET /api/customers/:id` (and assistant reads). When a person crosses their
+The unusual-activity check runs inside `GET /api/customers/:id`, customer lists and search (10 rows shown count as one
+open) and assistant reads. When a person crosses their
 threshold the server logs `security.alert_records_opened`, alerts Full access (banner + email) and, if auto-pause is
 on, pauses them in the same request (`security.auto_paused`, response `423`).
 
@@ -383,23 +397,30 @@ person switch, daily limit, rate and concurrency limits, monthly budget.
 ## 8. Security-log event names (complete list)
 
 `tenant.created`, `tenant.closing` · `authn.signup`, `authn.login_success`, `authn.login_fail`, `authn.login_locked`,
-`authn.code_fail`, `authn.logout`, `authn.timeout`, `authn.unlock`, `authn.unlock_fail`, `authn.step_up_success`,
-`authn.step_up_fail`, `authn.step_up_locked`, `authn.password_changed`, `authn.password_reset_requested`,
-`authn.password_reset`, `authn.temp_password_issued`, `authn.temp_password_used`, `authn.email_verified`,
-`authn.email_change_requested`, `authn.two_step_enabled`, `authn.two_step_disabled`, `authn.two_step_reset`,
-`authn.two_step_disabled_by_failures`, `authn.recovery_code_used`, `authn.recovery_codes_renewed` ·
-`session.ended_by_self`, `session.ended_by_owner`, `session.signed_out_everyone` · `record.opened`, `record.deleted`,
+`authn.code_fail`, `authn.logout`, `authn.timeout` (idle sign-out or 12-hour limit), `authn.session_ended` (paused or closed business), `authn.email_code_sent`, `authn.email_code_fail`,
+`authn.step_up_success`, `authn.step_up_fail`, `authn.step_up_locked`, `authn.password_changed`,
+`authn.password_reset_requested`, `authn.password_reset`, `authn.temp_password_issued`, `authn.temp_password_used`,
+`authn.email_verified`, `authn.email_change_requested`, `authn.email_changed`, `authn.new_device`,
+`authn.two_step_enabled`, `authn.two_step_disabled`, `authn.two_step_reset`, `authn.two_step_locked`,
+`authn.recovery_code_used`, `authn.recovery_codes_renewed` · `session.ended_by_self`, `session.ended_by_owner`,
+`session.ended_by_pause`, `session.signed_out_everyone` · `record.opened`, `record.deleted`,
 `record.restored`, `record.voided`, `record.reassigned`, `record.bulk_reassigned` · `data.downloaded`,
 `data.imported` · `settings.brand_changed`, `settings.business_changed`, `settings.signin_link_rotated`,
 `settings.lists_changed`, `settings.stages_changed`, `settings.security_changed`, `settings.access_rules_changed`,
-`settings.retention_changed`, `settings.assistant_changed` · `team.person_added`, `team.person_changed`,
+`settings.retention_changed`, `settings.assistant_changed`, `settings.person_access_changed` · `team.person_added`,
+`team.person_changed`,
 `team.person_paused`, `team.person_unpaused`, `team.person_deactivated`, `team.person_reactivated`,
 `team.department_changed`, `team.target_set`, `team.ownership_transferred` · `security.alert_records_opened`,
-`security.alert_many_downloads`, `security.auto_paused`, `security.alert_dismissed`, `security.log_downloaded`,
-`security.log_verified` · `authz.denied` (403 `not_allowed`, sampled), `csrf.rejected` · `sample.added`,
+`security.alert_many_downloads`, `security.alert_many_code_failures`, `security.auto_paused`,
+`security.alert_dismissed`, `security.log_downloaded`, `security.log_verified` · `authz.denied` (403 `not_allowed`, sampled), `csrf.rejected` · `sample.added`,
 `sample.removed` · `qbo.connected`, `qbo.disconnected`, `qbo.needs_reconnect`, `qbo.settings_changed`,
 `qbo.customers_matched`, `qbo.document_approved`, `qbo.document_cancelled`, `qbo.retry`, `qbo.invoice_emailed_alert` ·
 `ai.draft_confirmed`, `ai.injection_suspected`.
 
 Never logged: passwords (even wrong ones), codes, recovery codes, tokens, two-step secrets, QuickBooks tokens, API keys,
 CSV contents, photos.
+
+Events before a session exists (`authn.login_fail`, `authn.login_locked`, `authn.code_fail`, `authn.password_reset*`)
+are written under a "pre-sign-in" database context that can only append `authn.*` rows to that one business's log and
+queue its emails; it reads nothing. Sign-up attempts with an email that already has an account write no business
+row and go to the platform log (`signup.existing_email`, hashed email only).

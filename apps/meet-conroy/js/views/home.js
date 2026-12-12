@@ -22,6 +22,7 @@ import * as brain from '../brain.js';
 import { DEMO, fmtDate, jaToday, jmd, money as moneyIn } from '../data.js';
 import { registerNudge, setRegisterNudge, registerQuestion, registryName, planOf, planPatch, planAddExtra, NEXT_STATUS } from '../advice.js';
 import { countryName } from '../country.js';
+import * as crm from '../crm.js';
 
 export const meta = { title: 'Home' };
 
@@ -72,7 +73,7 @@ export const dailyTargetFilename = biz => `daily-target-${slug(biz?.sample ? DEM
 export function dailyTargetPDF(biz, over = {}) {
   const sample = !!biz?.sample, today = jaToday();
   const st = { ...readTarget(biz), ...Object.fromEntries(Object.entries(over).filter(([, v]) => v != null)) };
-  const cur = sample ? 'JMD' : (biz?.currency === 'USD' ? 'USD' : 'JMD');
+  const cur = sample ? 'JMD' : (biz?.currency || 'JMD');                  // round 3: any currency (the business's country)
   const fmt = n => (sample ? jmd(n) : moneyIn(Math.round(n * 100) / 100, cur));
   const goal = Number(st.goal) || 0, sofar = Math.max(0, Number(st.sofar) || 0), left = Math.max(0, goal - sofar);
   const pct = goal ? Math.round(Math.min(1, sofar / goal) * 100) : 0;
@@ -495,9 +496,9 @@ function mountStarter(root, ctx) {
   const today = data.jaToday();
   const id = ctx.biz.id;
   let biz = ctx.biz;
-  const cur = () => (biz.currency === 'USD' ? 'USD' : 'JMD');
+  const cur = () => biz.currency || 'JMD';                                  // round 3: any currency (data.money / currencySign)
   const money = n => data.money(Math.round(n * 100) / 100, cur());
-  const sym = () => (cur() === 'USD' ? 'US$' : 'J$');
+  const sym = () => data.currencySign(cur());
   const fmtLong = iso => data.fmtDate(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   // target-<id> { goal, sofar, date } is shared with #tools (Daily Target tile); home-target-<id> keeps today's sale list
   const K = { plan: `home-plan-${id}`, target: `home-target-${id}`, shared: `target-${id}` };
@@ -570,6 +571,7 @@ function mountStarter(root, ctx) {
     body.innerHTML = `
       ${biz.blank ? setupHTML() : ''}
       ${exploring ? matchesHTML(matches) : ''}
+      ${biz.kind === 'crm' && !biz.blank ? crmCardHTML() : ''}
       ${biz.blank ? '' : `
       <div class="hm-grid hm-grid--starter${exploring && !five ? ' hm-grid--duo' : ''}">
         ${targetHTML()}
@@ -591,6 +593,20 @@ function mountStarter(root, ctx) {
     wireBrainLink(body, ctx, biz);
     if (painted) ui.reveal(body);
     painted = true;
+  }
+
+  /* ---- a CRM-only business ("I only want the CRM", §R3.4): the app opens on #crm; Home keeps a door back to it
+     (integrator, round 3) */
+  function crmCardHTML() {
+    let org = null; try { org = crm.get(id); } catch (e) {}
+    const n = org ? crm.seats(org) : 0;
+    return `<a class="card card--gold card--interactive circuit hm-crm" href="#crm" data-reveal>
+      <span class="hm-crm__ic" aria-hidden="true">${icon('org', { size: 28 })}</span>
+      <span class="hm-crm__text"><span class="eyebrow eyebrow--gold">CRM &amp; Accounting</span>
+        <span class="hm-crm__t" translate="no"><bdi>${esc((org && org.company) || biz.name)}</bdi></span>
+        <span class="hm-crm__d">${org ? `<span>${esc(n === 1 ? t('1 seat') : t('{n} seats', { n }))}</span> · ` : ''}<span>Your team, customers, deals and books.</span></span></span>
+      <span class="hm-crm__go" aria-hidden="true">${icon('arrow-right', { cls: 'arrow' })}</span>
+    </a>`;
   }
 
   /* ---- no business at all */

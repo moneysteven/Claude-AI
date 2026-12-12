@@ -2,7 +2,9 @@
 
 Design, 12 December 2026. Each decision has a recommended default, so building never waits: work goes ahead on the
 default, and changing it later is cheap unless the entry says otherwise. "Needed by" names the phase
-([PHASES.md](PHASES.md)) that needs the answer.
+([PHASES.md](PHASES.md)) that needs the answer. Revised the same day after the design review: seats count active
+people only (D8); sign-up confirms the email with a code, idle time signs people out, and the code before downloads
+and settings is always a code (D11).
 
 Summary:
 
@@ -15,7 +17,7 @@ Summary:
 | D5 | Email provider | Postmark (Resend as the alternative) | Phase 1 |
 | D6 | Anthropic account, key, budget, model | Your own Anthropic account; included in the seat; 15 questions and 5 photos a day; US$6 per seat a month platform cap; Claude Opus 5.5 | Phase 6 |
 | D7 | Intuit developer account and production review | Account in your company's name; unlisted app first | Phase 5 (development keys); before QuickBooks goes live (production keys) |
-| D8 | Taking payment for the US$25 seats | Billed monthly; the owner counts as a seat; pilot businesses not billed until payments are set up | Before public launch |
+| D8 | Taking payment for the US$25 seats | Billed monthly; seats = active people (the owner counts; paused and deactivated people don't); pilot businesses not billed until payments are set up | Before public launch |
 | D9 | Legal texts and who runs the service | Terms, privacy policy, end-user licence, in your company's name | Before outside testers use staging; before Intuit production |
 | D10 | Cloud computer for the tax website | Later add-on, designed separately after phase 6 | After phase 6 |
 | D11 | Security choices | As listed below | Phases 1–3 |
@@ -107,7 +109,7 @@ Summary:
 - **Defaults to confirm:**
   - billed **monthly**, in US dollars;
   - **the owner counts as a seat**;
-  - **paused people count** (their account still exists); **deactivated people and sample people don't**;
+  - **only active people count** (spec part B: "seats = active people"): paused, deactivated and sample people don't;
   - people added mid-month are charged for the rest of the month (prorated by the payment provider);
   - the wording never uses the word "free" in any language. If you want a trial, it is called "Try it for 14 days".
 - **Payment provider.** Your choice, depending on where your company is registered: the provider Meet Conroy uses if it
@@ -136,8 +138,13 @@ Summary:
 | Inactivity sign-out range the business owner can pick | 5, 15, 30 or 60 minutes; default 30 | NIST's limit for this level of security is 1 hour. Longer (for shop-floor tablets) would be a deliberate exception. |
 | New staff passwords | Temporary password shown once to the person adding them, never emailed; works 3 days | Email can be read by others; showing once is safer. |
 | Two-step sign-in | Each business owner decides whether to require it; strongly suggested on the owner's own account at sign-up | The spec lets the owner require it. |
-| Email confirmation at sign-up | By link, not blocking; inviting staff and sending emails wait until confirmed | Keeps sign-up to the spec's steps. |
-| One email = one account | Yes. "Open another account" means signing up with another email; the device remembers your accounts for switching | Spec part B. The app may reveal that an email already has an account, so the wording is generic and attempts are limited. |
+| Email confirmation at sign-up | A 6-digit code emailed right after "Create my account", typed on the same page before the logo step (about 20 seconds) | Proves the email belongs to the person before a business exists under it, and lets sign-up answer the same way whether or not the email already has an account. You can change this back to a non-blocking link; the cost is that sign-up would then reveal which emails have accounts. |
+| One email = one account | Yes. "Open another account" means signing up with another email; the device remembers your accounts for switching | Spec part B. Sign-up gives the same answer for an email that already has an account (that address gets an email instead), so nobody can find out who uses the CRM. |
+| Inactivity | Signs the person out (the spec's words); no "welcome back" unlock screen | An unlock screen that takes only the password would let anyone who knows the password carry on for up to 12 hours. |
+| The "fresh code" before downloads and settings | Every download asks for a new code. Settings changes ask once and then not again for 10 minutes. Signing in never counts. People without two-step get the code by email; a password is never accepted | Spec §3: "Ask for a fresh code before downloads or settings changes." The 10-minute settings window is a convenience you can shorten to "every change". |
+| Two-step after many wrong codes | After 100 wrong codes in a row the person is paused; for you (the owner) code sign-in waits 24 hours and recovery codes still work. Two-step is never switched off | Switching it off would hand the account to whoever has the password. |
+| Resetting someone's two-step sign-in | Always also gives them a new temporary password, handed over in person; they are emailed that it happened | Otherwise whoever stole the old password could set up their own authenticator. |
+| "Trust this device" | Not offered; the code is asked at every sign-in. Devices are remembered only to warn about new ones | The spec asks for two-step sign-in; skipping it on some devices would weaken it. |
 | Unusual-activity auto-pause | Off for new businesses; alert at 60 records an hour (up to 200 for heavy users) | The owner turns it on when they're ready. The owner and the last Full-access person are never paused automatically. |
 | Leaked-password check | On (sends only the first 5 characters of a scrambled password to Have I Been Pwned) | Stops passwords known from other leaks. |
 | Passkeys (sign-in with the phone's fingerprint or face) | Later add-on | NIST asks services to offer one phishing-resistant option; the spec asks for an authenticator app first. |

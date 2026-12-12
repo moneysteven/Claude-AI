@@ -86,7 +86,7 @@ function nightOK(bg, m = 1) {
   }
   return true;
 }
-/* The text-free upper bound (plain words only): no Night surface is ever brighter than this. */
+/* The upper bound from the plain text tokens alone (no tints): no Night surface is ever brighter than this. */
 const yMaxFor = (texts, min) => Math.min(...Object.values(texts).map(fg => (luminance(fg) + 0.05) / (min * MARGIN) - 0.05));
 const yMinFor = (texts, min) => Math.max(...Object.values(texts).map(fg => (min * MARGIN) * (luminance(fg) + 0.05) - 0.05));
 export const NIGHT_YMAX = Math.min(yMaxFor(TEXT_NIGHT, AA), yMaxFor(LARGE_NIGHT, AA_LARGE));
@@ -193,10 +193,16 @@ function vividDay(name, h, t) {
   const h0 = Math.floor(h) % 360, h1 = (h0 + 1) % 360, w = h - Math.floor(h);
   const a = dayEdgeAt(name, h0), b = dayEdgeAt(name, h1);
   const L1 = lerp(a.L, b.L, w), c1 = lerp(a.c, b.c, w);
-  const e = rise(t);
-  let hex = oklchToHex({ l: lerp(from.l, L1, e), c: lerp(Math.min(from.c, c1), c1, e), h });
+  const e = rise(t), c = lerp(Math.min(from.c, c1), c1, e);
+  let L = lerp(from.l, L1, e), hex = oklchToHex({ l: L, c, h });
+  // never darker than the edge allows (text stays AA): lift the lightness just enough, keeping the hue and the tint. A smooth
+  // lift (not a jump to the edge colour), so the circle has no seam at the calm edge and no stripes in the outer half.
   const floor = Math.min(luminance(oklchToHex({ l: a.L, c: a.c, h: h0 })), luminance(oklchToHex({ l: b.L, c: b.c, h: h1 })));
-  if (luminance(hex) < floor) hex = oklchToHex({ l: L1, c: c1, h });   // never darker than the edge allows (text stays AA)
+  if (luminance(hex) < floor) {
+    let lo = L, top = 1;
+    for (let i = 0; i < 14; i++) { const m = (lo + top) / 2; if (luminance(oklchToHex({ l: m, c: Math.min(c, maxChroma(m, h, c)), h })) >= floor) top = m; else lo = m; }
+    hex = oklchToHex({ l: top, c: Math.min(c, maxChroma(top, h, c)), h });
+  }
   return hex;
 }
 

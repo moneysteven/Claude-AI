@@ -2,6 +2,7 @@
 // Six cinematic tiles, each with a small living artwork, what it downloads as, and a Download:
 //   Business Card → #card · Client List → sheet + CSV · Quotes & Invoices → #invoice · Expense & Sales Log → sheet + CSV
 //   Daily Target → sheet + PDF · QR Codes → #qr
+// Round 3 (CHANGES-2026-12-12 §R3.4): a wide CRM & Accounting tile under the six → #crm (the company's seats when it has one).
 // The sample salon shows its sample data (labelled Sample). Any other business gets its own starter tools, prefilled from
 // its profile: its real card and QR code in the tiles, and a client list, a log and a daily target it fills in itself
 // (kept on this phone, per business). The one orchestrated moment: the toolkit assembles (tiles rise, 40 ms apart) and
@@ -10,6 +11,7 @@ import { DEMO, jaToday, daysAgo, daysBetween, relDay, fmtDate, jmd, money, openN
 import { csv, qrSVG, qrPNG, slug } from '../downloads.js';
 import { esc, icon, dlButton, bindDownload, openDownloadSheet, openSheet, ring, countUp, store, toast, haptic, fitDisplay, announce, keepAsWritten } from '../ui.js';
 import * as business from '../business.js';
+import * as crm from '../crm.js';
 import { mix } from '../color.js';
 import { t } from '../i18n.js';
 
@@ -120,6 +122,21 @@ export async function mount(root, ctx) {
       art: `<div class="ta-qr"><span class="ta-qr__c ta-qr__c--tl"></span><span class="ta-qr__c ta-qr__c--tr"></span><span class="ta-qr__c ta-qr__c--bl"></span><span class="ta-qr__c ta-qr__c--br"></span><span class="ta-qr__plate"><span class="ta-qr__code"></span></span><span class="ta-qr__beam"></span></div>` },
   ];
   const dlHTML = tl => (tl.dl ? dlButton({ variant: 'icon', name: tl.title, format: tl.fmts.join(' or ') }) : '');
+  // round 3: CRM & Accounting, one wide tile (the team, customers, deals, tasks and the books) → #crm
+  function crmTile() {
+    let org = null; try { org = biz.blank ? null : crm.get(id); } catch (e) {}
+    const n = org ? crm.seats(org) : 0;
+    const sub = org ? `<span translate="no"><bdi>${esc(org.company || bizName)}</bdi></span> · <span>${esc(n === 1 ? t('1 seat') : t('{n} seats', { n }))}</span>`
+      : 'Run your team, customers and accounts in one place.';
+    return `<a class="card card--gold card--interactive circuit tl-crm" href="#crm">
+    <span class="tl-crm__ic" aria-hidden="true">${icon('org', { size: 28 })}</span>
+    <span class="tl-crm__text"><span class="tl-crm__eyes"><span class="eyebrow eyebrow--gold">Enterprise</span>${org?.sample ? '<span class="pill pill--caps">Sample</span>' : ''}</span>
+      <span class="tl-crm__t">CRM &amp; Accounting</span>
+      <span class="tl-crm__d">${sub}</span>
+      <span class="tl-crm__p">US$25 per person a month · as many seats as you need</span></span>
+    <span class="tl-crm__go" aria-hidden="true">${icon('arrow-right')}</span>
+  </a>`;
+  }
 
   root.innerHTML = `
   <header class="tl-hero">
@@ -156,6 +173,8 @@ export async function mount(root, ctx) {
       <span class="tl__go" aria-hidden="true">${icon('arrow-up-right')}</span>
     </li>`).join('')}
   </ul>
+
+  ${crmTile()}
 
   <a class="card card--neural card--interactive tl-ask" href="#conroy">
     <conroy-mark size="54" static></conroy-mark>

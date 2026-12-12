@@ -32,7 +32,7 @@ const OUT = path.join(ROOT, 'content', 'strings.en.json');
 const args = process.argv.slice(2);
 const has = k => args.includes(`--${k}`);
 const CRAWL_AT = new Date('2026-12-03T15:30:00Z');     // Thursday 3 December 2026, 10:30 in Jamaica (the salon is open)
-const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'autopost', 'notes', 'brain', 'purchases', 'store', 'health', 'account', 'my-data'];
+const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'crm', 'autopost', 'notes', 'brain', 'purchases', 'store', 'health', 'account', 'my-data'];   // crm: round 3
 const BIZ = ['sample', 'running', 'starting', 'exploring'];
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',

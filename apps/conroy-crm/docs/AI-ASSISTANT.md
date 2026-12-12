@@ -1,6 +1,9 @@
 # Conroy CRM: the AI assistant (spec part A §6)
 
-Research notes and design, 12 December 2026. Built on Anthropic's Claude API.
+Research notes and design, 12 December 2026. Built on Anthropic's Claude API. Revised the same day after the design
+review: every tool transaction now starts with the database's own request check (`crm.begin_request` with the
+session cookie), so the assistant gets the same sealed business, permissions and scope as the screens, and accounting,
+privacy and scope are enforced by row-level security for the assistant's reader role too (§6.1, §6.3, §8.2).
 
 Sources: the bundled `claude-api` skill (models, SDK, tool use, streaming, prompt caching, model migration), the live
 Anthropic docs pages listed in §15, and the typings of `@anthropic-ai/sdk@1.14.0` (unpacked and read in the
@@ -344,16 +347,16 @@ No names, emails or business names are needed here, so none are sent.
 ### 6.1 Rules every tool follows
 
 1. **Identity from the session only.**
-   - `run(tx, ctx, input)` gets `ctx = {tenantId, userId, level, teamIds, tz, currency, locale}` from the authenticated session.
+   - `run(tx, ctx, input)` gets `ctx = {tenantId, userId, level, permissions, scope, tz, currency, locale}`. The database makes it: each tool transaction starts with `crm.begin_request(<session cookie>, 'passive')`, which checks the session, computes the permissions and the scope, and seals them into the transaction. If the person was signed out, paused or lowered meanwhile, the tool sees that at once.
    - No tool input names a tenant or a user. The model can pass "me", "my team" or "everyone", and the server narrows that to what the level allows.
 2. **The app's one permission module.**
    - Tools call the same `scopeFor(ctx, entity)` and `can(ctx, action, entity)` functions as the screens and the same report functions as the dashboard.
    - So the assistant's numbers match the screens, and the assistant adds no rules of its own except narrower field lists.
 3. **Three layers against cross-tenant reads:**
    - **(a)** Every query has `tenant_id = $ctx.tenantId` plus the level's scope predicate.
-   - **(b)** The transaction sets `app.tenant_id` / `app.user_id`, and Postgres row-level security policies on every tenant table enforce them.
+   - **(b)** The transaction's context is the sealed one from `crm.begin_request` (the server cannot set or change it), and Postgres row-level security on every tenant table enforces the business, the person's scope (customers, leads, deals, their children, balances, QuickBooks documents, files), accounting (`accounting.view` for balances and QuickBooks documents) and privacy (only the person's own conversations, messages and drafts). Proved on PostgreSQL 16.15: as the reader role, Operations sees 0 balances and 0 QuickBooks documents, a rep keeps their scope, and users, sessions and QuickBooks connections are refused.
    - **(c)** The transaction runs `SET LOCAL ROLE crm_ai_reader`. That role has SELECT only, with column-level grants that exclude secrets: password hashes, TOTP secrets, recovery codes, sessions, QuickBooks tokens, the security log. So even a buggy tool query cannot read them.
-4. **Read-only and bounded:** `BEGIN READ ONLY`, `SET LOCAL statement_timeout = '3s'`, at most 25 rows.
+4. **Read-only and bounded:** `SET TRANSACTION READ ONLY` right after the request check (proved: an insert then fails with 25006), `SET LOCAL statement_timeout = '3s'`, at most 25 rows.
    - Every list has a total count and a `see_all` app link to the matching screen with filters.
    - The assistant offers no export.
 5. **Explicit column lists per access level.** Never `SELECT *`. The allow-list per level:
@@ -524,7 +527,7 @@ export async function chatTurn({ ai, cfg, pool, ctx, convo, userText, page, emit
   }
 }
 
-async function runTool({ pool, ctx, block, overLimit, tools, emit }) {
+async function runTool({ pool, ctx, sessionToken, block, overLimit, tools, emit }) {
   const t0 = Date.now();
   const impl = TOOL_IMPL[block.name];
   let out; let isError = true;
@@ -536,7 +539,7 @@ async function runTool({ pool, ctx, block, overLimit, tools, emit }) {
     else if (!impl.allowed(ctx)) out = { error: impl.deniedText };   // e.g. "Team figures aren't part of this person's access."
     else {
       try {
-        out = await readOnlyTenantTx(pool, ctx, (tx) => impl.run(tx, ctx, block.input));
+        out = await readOnlyRequestTx(pool, sessionToken, (tx, ctx) => impl.run(tx, ctx, block.input));
         isError = false;
         if (out.rows?.length) emit('results', { tool: block.name, rows: out.rows, seeAll: out.see_all });
         if (out.openedIds?.length) await logRecordsOpened(ctx, out.openedIds, 'assistant'); // security log + hourly alert
@@ -547,16 +550,20 @@ async function runTool({ pool, ctx, block, overLimit, tools, emit }) {
   return { type: 'tool_result', tool_use_id: block.id, is_error: isError, content: JSON.stringify(forModel(out)) };
 }
 
-async function readOnlyTenantTx(pool, ctx, fn) {
+// sessionToken: the raw session cookie of this request, kept in the route's closure (never in ctx, never logged,
+// never sent to the model). The database hashes it and makes the sealed context itself.
+async function readOnlyRequestTx(pool, sessionToken, fn) {
   const c = await pool.connect();
   try {
-    await c.query('BEGIN READ ONLY');
-    await c.query("SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)", [ctx.tenantId, ctx.userId]);
+    await c.query('BEGIN');
+    const { rows: [r] } = await c.query('SELECT * FROM crm.begin_request($1, $2)', [sessionToken, 'passive']);
+    if (r.status !== 'ok') throw new SignedOutError(r.status);   // stream ends with "You've been signed out"
+    await c.query('SET TRANSACTION READ ONLY');                    // allowed after the check; no write can follow
     await c.query("SET LOCAL statement_timeout = '3s'");
-    await c.query('SET LOCAL ROLE crm_ai_reader');        // SELECT-only, column grants exclude secrets
-    const r = await fn(c);
+    await c.query('SET LOCAL ROLE crm_ai_reader');                 // SELECT-only, column grants exclude secrets
+    const out = await fn(c, contextFrom(r));                        // permissions and scope as of this moment
     await c.query('COMMIT');
-    return r;
+    return out;
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; }
   finally { c.release(); }
 }
@@ -803,11 +810,11 @@ reading; keep tool output in `tool_result` blocks; say where third-party text ca
 
 - Session to `ctx`: tenant and user come only from the server-side session. The model never supplies them.
 - Tool SQL has the tenant predicate, row-level security on every tenant table, and the SELECT-only `crm_ai_reader` role with column grants (§6.1).
-- Conversations and drafts are loaded with `WHERE id = $1 AND tenant_id = $2 AND user_id = $3`. Another person's conversation is "not found", even for the owner (see the open questions).
+- Conversations and drafts are loaded with `WHERE id = $1 AND tenant_id = $2 AND user_id = $3`, and the database's privacy policies on `ai_conversations`, `ai_messages` and `ai_drafts` allow only the person's own rows, so a route bug cannot show them either. Another person's conversation is "not found", even for the owner (see the open questions).
 - A person in two businesses ("open another account") has a session for one business at a time. Conversations belong to that business, and switching business switches the list.
 - The prompt cache's shared prefix holds no business data (§5.2). Conversation tails are unique per conversation, and a hit needs byte-identical content.
 - With `AI_USER_PROFILES=on`, each business has its own Anthropic user profile (§8.6). An enforcement action can then apply to one business, not the whole platform.
-- When access changes (level lowered, account paused, signed out everywhere, deactivated): active assistant streams for that person are aborted, and their open conversations are closed, because old tool results may hold data from the old scope.
+- When access changes (level lowered, account paused, signed out everywhere, deactivated, idle sign-out): active assistant streams for that person are aborted, and their open conversations are closed, because old tool results may hold data from the old scope. The server learns of it from the database's `signed_out` and `access` notices, and every tool call re-checks the session through `crm.begin_request` anyway.
 - Tests prove it: two businesses, cross-tenant IDs in every tool, rep against full access, Operations without balances (§13).
 
 ### 8.3 Keeping personal data to a minimum

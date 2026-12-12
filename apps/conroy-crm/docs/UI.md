@@ -2,6 +2,9 @@
 
 Design, 12 December 2026. Every screen, phone first (390 px wide) and then desktop (1440 px). Spec part A "Design", §1
 and §2. The calls behind each screen are in [API.md](API.md); who sees what is in [PERMISSIONS.md](PERMISSIONS.md).
+Revised the same day after the design review: the email code at sign-up (§2.1), sign-out after idle time instead of a
+lock screen (§3.7), a code (never the password) for downloads and settings, one-tap sample removal (§2.5), no product
+name on the branded sign-in page (§3.1), per-person access (§13.3) and the QuickBooks wording rule (§19).
 
 ---
 
@@ -69,9 +72,10 @@ place when the owner changes the branding.
 
 ## 2. Sign-up (spec §1)
 
-A neutral page: no business branding yet. The product name ("Conroy CRM", from `APP_NAME`) appears only in small text.
-Four short steps with a step counter ("Step 2 of 4"). Each step saves before the next, so a closed tab resumes where it
-stopped.
+A neutral page: no business branding yet. The product name ("Conroy CRM", from `APP_NAME`) appears only in small text
+(part B: on this page and in email footers, nowhere else). Four short steps with a step counter ("Step 2 of 4"); step
+1 ends with the email code. Each step saves before the next, so a closed tab resumes where it stopped (signing in again
+asks for a new email code if the email is not confirmed yet).
 
 ### 2.1 Step 1: "Tell us about your business"
 
@@ -86,8 +90,14 @@ stopped.
 | Time zone | Filled from the device, else from the country. Shown in plain words: "Jamaica (Kingston) — now 9:14 am". |
 | ☐ I agree to the Terms and Privacy policy | Links open in a new tab. |
 
-Button: **Create my account**. Then a note: "We've sent a link to ann@ocean.test to confirm your email. You can carry on
-now."
+Button: **Create my account**.
+
+**Step 1b, same page: "Check your email".** "We sent a 6-digit code to a•••@ocean.test. Type it here to carry on." One
+box with the numeric keypad; it accepts a pasted code and the phone's one-time-code suggestion. **Send a new code**
+(after 30 seconds; "We sent a new code. Only the newest one works."). Wrong code: "That code didn't work. Check the
+newest email, or send a new code." After 5 wrong tries: "Please send a new code." Link: **Wrong email? Start again**.
+The page looks exactly the same if the email already has an account (that address gets an email instead, and no code
+will work), so nobody can use sign-up to find out who has an account.
 
 ### 2.2 Step 2: "Add your logo"
 
@@ -96,6 +106,10 @@ now."
 - After choosing: the logo is fitted automatically (kept in proportion, centred, transparent edges). Below it, three
   live previews: **the menu header**, **the sign-in page**, **the browser tab**.
 - Too big: "This file is 3.4 MB. Please choose one under 2 MB." Wrong type: "Please choose a PNG, JPG or SVG picture."
+  (The 2 MB limit is checked on the file the owner chose, before the browser turns it into a PNG, so a 2 MB JPG is
+  never refused after conversion.)
+- The code typed at step 1b covers the logo and colour for 10 minutes. If the owner takes longer (a closed tab, a
+  phone call), **Save logo** first shows the code panel (§3.7) with the code already sent.
 - Link: **Skip: make a logo from my initials**. This shows the initials ("OG") in a rounded square with 12 colour
   swatches and **More colours…**. Letters switch between white and near-black automatically so they stay readable.
 - Button: **Save logo**. Secondary: **Back**.
@@ -125,9 +139,11 @@ now."
 - While sample data is in the CRM, a slim bar sits under the top bar on every screen: "You're looking at sample data.
   **Remove sample data**".
 - Sample records carry a small grey "Sample" label.
-- **Remove sample data** opens: "This removes 25 sample customers, 15 leads, 12 deals and their history. Your own
-  records stay." If the person added things to sample records: "It also removes 2 notes you added to sample customers."
-  Button: **Remove sample data** (asks for a fresh code). Done: "Sample data removed."
+- The bar itself says what the button removes, so one tap is enough (spec: "a one-click Remove sample data"): "Removes
+  25 sample customers, 15 leads, 12 deals and their history. Your own records stay." If the person added things to
+  sample records, the bar adds: "Also removes 2 notes you added to sample customers." Tapping **Remove sample data**
+  removes them at once: no confirm box and no code (it only removes records marked as samples and what was attached to
+  them, and it is written to the security log). Done: "Sample data removed."
 - In Settings › Sample data the owner can add it again while it's absent.
 
 ---
@@ -138,7 +154,8 @@ now."
 
 - The business's logo (large), name and accent-coloured button. Boxes: Email, Password (with **Show**).
 - Links: **Forgot your password?**
-- Footer, small: "Secured sign-in" and the product name.
+- Footer, small: "Secured sign-in". The product name is not shown here: this page belongs to the business (part B
+  allows the product name only on the sign-up page and in email footers).
 
 ### 3.2 Neutral sign-in page (`/sign-in`)
 
@@ -151,10 +168,14 @@ now."
 
 - "Open your authenticator app (Google or Microsoft Authenticator) and type the 6-digit code for *Ocean Grill*."
 - One box with the numeric keypad; it accepts a pasted code and fills from the phone's one-time-code suggestion.
-- ☐ "Trust this device for 30 days" (only on the person's own device).
+- There is no "trust this device" box: the code is asked at every sign-in. The CRM quietly remembers devices the
+  person has used, only to warn them ("New sign-in to your Ocean Grill account from Chrome on Windows") when a new one
+  appears.
 - Link: **Use a recovery code instead**.
 - Wrong code: "That code didn't work. Codes change every 30 seconds — try the newest one." After 5 tries: "Too many
-  tries. Please sign in again in 15 minutes."
+  tries. Please sign in again in 15 minutes." After 100 wrong codes in a row the account is paused for safety ("Your
+  account has been paused after many wrong codes. Please contact Ocean Grill's owner."); for the owner, code sign-in
+  waits 24 hours and recovery codes still work. Two-step sign-in is never switched off by wrong codes.
 
 ### 3.4 First sign-in (new staff)
 
@@ -164,6 +185,9 @@ now."
 
 ### 3.5 Turning on two-step sign-in
 
+0. When this comes straight after a sign-in (first sign-in, or the owner now requires it): "We sent a 6-digit code to
+   s•••@ocean.test. Type it to continue." This proves the person also has their email, so a stolen password alone can't
+   set up someone else's phone. When already signed in: the usual code panel (§3.7).
 1. "Install Google Authenticator or Microsoft Authenticator on your phone." (Links to both app stores.)
 2. A QR code (drawn on the page, never fetched from anywhere) and, under it, **Can't scan? Type this key instead** with
    the key in groups of four.
@@ -182,12 +206,17 @@ now."
 
 - **Idle warning**, 1 minute before the owner's time limit: "You'll be signed out in 60 seconds to keep your data
   safe." **Stay signed in**.
-- **Lock screen** after the limit: the page content is removed. "Welcome back, Sam. Type your password to carry on."
-  Unsaved form text is kept on the device until then. After 12 hours, a full sign-in is needed.
-- **Fresh code** (before downloads and settings changes): a small panel: "To keep your business safe, please type
-  your 6-digit code." (or password, for people without two-step). It then finishes the action.
+- **Signed out after the limit** (spec: "sign people out after a period of inactivity"): the page content is removed
+  and the session ends on the server. "You were signed out after 30 minutes without activity, to keep Ocean Grill's
+  data safe. Please sign in again." Text typed into a form that wasn't saved is not kept on the device (nothing about
+  records stays in the browser), which is why the warning comes first. After 12 hours a new sign-in is needed anyway.
+- **Fresh code** (before downloads and settings changes): a small panel: "To keep your business safe, we sent a
+  6-digit code to a•••@ocean.test. Type it here." People with two-step sign-in on see "Type the 6-digit code from your
+  authenticator app." It then finishes the action. Every download asks for a new code. Settings changes ask once, then
+  not again for 10 minutes. Signing in never counts, and a password is never accepted here.
 - **Paused:** "Your account has been paused. Please contact Ocean Grill's owner." (No details.)
-- **Signed out by the owner:** "You've been signed out. Please sign in again."
+- **Signed out by the owner:** "You've been signed out. Please sign in again." Open pages switch to this within
+  seconds (the live connection is closed by the server).
 
 ---
 
@@ -261,7 +290,7 @@ that person has). Empty states teach: "No follow-ups today. Add one from any cus
 
 ### 5.6 Download
 
-"Download customers (the 1,204 you can see) as a spreadsheet file (CSV)." Fresh code, then the file. Also **Print or
+"Download customers (the 1,204 you can see) as a spreadsheet file (CSV)." A new code each time, then the file. Also **Print or
 save as PDF** for a list.
 
 ---
@@ -392,8 +421,15 @@ days. Sam will choose their own at first sign-in." **Copy** · **Done**. The pas
 ### 13.3 Person page
 
 Details, target, last sign-in, two-step status (Full access only). Buttons (with plain explanations): **Change details
-or access** · **Pause account** · **Sign out everywhere** · **Reset two-step sign-in** · **New temporary password** ·
-**Deactivate**. The owner's own page has none of the actions others may not take on the owner.
+or access** · **Access for Sam** · **Pause account** · **Sign out everywhere** · **Reset two-step sign-in** · **New
+temporary password** · **Deactivate**. The owner's own page has none of the actions others may not take on the owner.
+
+- **Access for Sam** (hidden when everyone has Full access, and for Full-access people): the switches from
+  PERMISSIONS.md §4.1, each showing "Same as Sales rep" or "Changed for Sam", with **Back to the level's rule**.
+- **Reset two-step sign-in:** "Sam will get a new temporary password and must set up two-step sign-in again. Their
+  current password and authenticator stop working, and they are signed out everywhere." Then the same one-time
+  temporary password screen as §13.2. Sam gets an email saying this happened (without the password).
+- **New temporary password:** the same screen; Sam gets an email saying their password was reset by someone else.
 
 ### 13.4 Deactivate and hand over
 
@@ -421,13 +457,14 @@ A list of sections; each opens its own page. Only sections the person can use ar
 | **Access rules** | Hidden when everyone has Full access. A table of the switches in PERMISSIONS.md §4.1 per level, in plain words, with "Back to the usual settings". "Sales managers see: their departments' records / all records". |
 | **Security** | Require two-step sign-in for everyone (shows "3 people haven't set it up yet"); sign people out after 5 / 15 / 30 / 60 minutes; unusual activity: "Tell me when someone opens more than [60] customer records in an hour" and "Pause their account automatically" (off by default); **Sign everyone out now**. |
 | **Security log** | §14.1. |
-| **Plan** | "Enterprise — US$25 per person a month. 7 people → US$175 a month." List of who counts. |
+| **Plan** | "Enterprise — US$25 per person a month. 7 people → US$175 a month." List of who counts: active people only ("Paused and deactivated people don't count"). |
 | **QuickBooks** | §15. |
 | **Assistant** | On/off for the business; daily questions and photos per person (defaults 15 and 5); per-person changes; usage this month. |
 | **Sample data** | Add or remove. |
 | **Close this business account** | Owner only. Typed business name, fresh code, and a "Download everything first" button. |
 
-Every change asks for a fresh code and shows "Saved. Everyone in Ocean Grill sees this now." where that applies.
+Changes ask for a code (once, then not again for 10 minutes) and show "Saved. Everyone in Ocean Grill sees this now."
+where that applies. Sample data is the one exception: one tap (§2.5).
 
 ### 14.1 Security log
 
@@ -435,8 +472,9 @@ Every change asks for a fresh code and shows "Saved. Everyone in Ocean Grill see
   changes, Team changes), result.
 - Rows in plain words: "Sam Brown opened customer *Ocean Grill* · 10:42 · iPhone, Kingston". "Someone tried to sign in
   as ann@ocean.test with a wrong password · 03:12 · Unknown device".
-- **Check the log has not been changed** → "The log is complete and has not been changed." (or a clear warning).
-- **Download** (fresh code). There is no edit or delete anywhere.
+- **Check the log has not been changed** → "The log is complete and matches the copy kept outside the CRM (last copied
+  3 minutes ago)." (or a clear warning: "Part of the log doesn't match. Contact support with this code: …").
+- **Download** (a new code each time). There is no edit or delete anywhere.
 
 ### 14.2 Alerts
 
@@ -450,7 +488,7 @@ much more than usual. **Review**". The review page offers **Pause Sam's account*
 
 - **Not connected:** "Connect your QuickBooks Online company so customers and sales go there automatically." Button
   **Connect to QuickBooks** (Intuit's own button style, as Intuit requires). Also: "Don't use QuickBooks Online? You
-  can still bring in and download spreadsheets in QuickBooks' layout."
+  can still bring in spreadsheets, and download spreadsheets ready to bring into QuickBooks Online."
 - **After connecting:** "Connected to *Ocean Grill Ltd*." Warnings in plain words (for example "Your QuickBooks company
   uses US dollars but your CRM uses Jamaican dollars. Sales won't be sent until these match.").
 - **Match customers** (first time): pairs "Ocean Grill (CRM) ↔ Ocean Grill Ltd (QuickBooks) — same email" with ticks;
@@ -488,9 +526,9 @@ much more than usual. **Review**". The review page offers **Pause Sam's account*
 
 ## 17. My account, notifications, search, Recently deleted
 
-- **My account:** name, phone, email (change needs a fresh code and a confirmation link), password, two-step sign-in (on,
-  off if allowed, new recovery codes), trusted devices, signed-in devices (**Sign out** each, or **Sign out all other
-  devices**), daily reminder on/off.
+- **My account:** name, phone, email (change needs a code and a confirmation link sent to the new address), password,
+  two-step sign-in (on, off if allowed, new recovery codes), your devices (where you have signed in; a new one is
+  flagged by email), signed-in devices (**Sign out** each, or **Sign out all other devices**), daily reminder on/off.
 - **Notifications:** a list (follow-ups given to you, imports finished, QuickBooks problems, alerts for Full access),
   with **Mark all as read**.
 - **Search:** results grouped as Customers, Leads, Deals with name, phone and the person who looks after them. Matches
@@ -530,16 +568,20 @@ much more than usual. **Review**". The review page offers **Pause Sam's account*
 | Export / import | Download / bring in from a spreadsheet |
 | MFA, 2FA, TOTP | Two-step sign-in, 6-digit code |
 | Session expired | You've been signed out to keep your data safe |
-| Re-authenticate, step-up | Please type your code (or password) |
+| Re-authenticate, step-up | Please type your code |
 | Audit log | Security log |
 | Soft delete / trash | Recently deleted |
 | Churned / at risk | Lapsed / At risk |
-| Sync, queue, failed job | Sent to QuickBooks, waiting, didn't go through |
+| Sync, queue, failed job | Sent to QuickBooks Online, waiting, didn't go through |
 | OAuth | Sign in with Intuit |
 | Error 4xx/5xx | A plain sentence and what to do |
 
-The word "free" is never used, in any language. "QuickBooks" appears only where it names the real QuickBooks Online
-connection or its file layout.
+The word "free" is never used, in any language (a wording test scans every screen string, email template, the guide
+and the translations). "QuickBooks" appears only where it names Intuit's real QuickBooks Online: the connection screens
+and messages, and the downloads made to be brought into QuickBooks Online, which spec §5 asks for ("Spreadsheet to
+bring into QuickBooks Online"). It is never used for the CRM's own sales or documents, or as a general word for
+accounting. A wording test checks that every "QuickBooks" in screen strings, emails and the guide is followed by
+"Online" or sits in the QuickBooks screens.
 
 ---
 
@@ -549,8 +591,9 @@ connection or its file layout.
   DOM calls and `textContent` only (no `innerHTML`), so record text can never become code.
 - A tiny router (`history.pushState`) maps paths to screen modules. Each screen exports `render(root, params)` and
   `dispose()`.
-- `api.js` adds the CSRF header, handles `401 locked` (lock screen), `403 step_up_required` (code panel, then retry the
-  same call once), `409` and offline.
+- `api.js` adds the CSRF header, handles `401 signed_out` (sign-in page with the reason), `403 step_up_required` (code
+  panel, then retry the same call once; downloads retry with the new `grantId`), `403 email_confirm_required`, `409`
+  and offline.
 - `brand.js` applies `--accent`, header logo, title and favicon from `/api/brand`, and listens on `/api/events`.
 - Nothing about other businesses is ever in the page. The "accounts on this device" list stores only links, names and
   logo addresses the person has used, in `localStorage`, and can be cleared from the sign-in page.

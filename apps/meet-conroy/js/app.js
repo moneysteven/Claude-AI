@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import './orb.js';
 import { runLaunch } from './launch.js';
 import * as business from './business.js';
+import './accounts.js';                          // round 3: keeps the current account in step with the business switcher
 import { applyGround } from './ground.js';
 import { initI18n, setTitle, t, getLang } from './i18n.js';
 import { showLock } from './lock.js';
@@ -40,6 +41,10 @@ export const ROUTES = {
 };
 const TAB_ORDER = ['home', 'conroy', 'create', 'library', 'tools'];
 const DEFAULT = 'home';
+/* a CRM-only business ("I only want the CRM", profile.kind 'crm') opens on its CRM (CHANGES-2026-12-12 §R3.4); the rest
+   of the shell (tabs, sidebar, Home) stays usable */
+const crmOnly = (p = business.active()) => !!p && !p.blank && p.kind === 'crm';
+const homeFor = () => (crmOnly() ? 'crm' : DEFAULT);
 const FADE = 160;                                // cross-fade between screens (ms, CHANGES 0.2: ≤ 180)
 
 const R = document.documentElement;
@@ -82,9 +87,10 @@ let firstMounted; const firstMountedP = new Promise(r => { firstMounted = r; });
 
 async function route({ force = false } = {}) {
   const p = parse();
-  if (!p.id) { location.replace('#' + (firstRun() ? 'welcome' : DEFAULT)); return; }
-  if (!ROUTES[p.id]) { location.replace('#' + DEFAULT); return; }
+  if (!p.id) { location.replace('#' + (firstRun() ? 'welcome' : homeFor())); return; }
+  if (!ROUTES[p.id]) { location.replace('#' + homeFor()); return; }
   if (firstRender && p.id === DEFAULT && firstRun()) { location.replace('#welcome'); return; }
+  if (firstRender && p.id === DEFAULT && !p.params.toString() && crmOnly()) { location.replace('#crm'); return; }   // the app opens on the CRM
   if (!force && current && current.raw === p.raw) return;
 
   const my = ++token;
@@ -268,7 +274,7 @@ function paintBusiness() {
   document.querySelectorAll('[data-biz-name]').forEach(n => { n.textContent = p.blank ? 'Add your business' : p.name; });
   document.querySelectorAll('[data-biz-mono]').forEach(n => { n.textContent = mono.slice(0, 2); });
   const sub = document.querySelector('[data-biz-sub]');
-  if (sub) sub.textContent = p.blank ? 'Tap to start' : p.sample ? 'Sample business' : business.stageLabel(p.stage);
+  if (sub) sub.textContent = p.blank ? 'Tap to start' : p.sample ? 'Sample business' : crmOnly(p) ? 'CRM & Accounting' : business.stageLabel(p.stage);
   R.style.setProperty('--biz-brand', p.colors?.brand || '#E2B85E');
   R.classList.toggle('biz-sample', !!p.sample);
 }
@@ -278,6 +284,7 @@ document.getElementById('sidebar-biz')?.addEventListener('click', () => business
 document.addEventListener('mc:business', e => {
   paintBusiness();
   const d = e.detail || {};
+  if (d.activeChanged && current && !firstRender && current.id === DEFAULT && crmOnly()) { location.hash = '#crm'; return; }   // a CRM-only business opens on its CRM
   if (d.activeChanged && current && current.meta?.remountOnBusiness !== false && !firstRender) route({ force: true });
 });
 // a new language: the DOM translator swaps the words already on screen; re-mounting rebuilds what views made with t()

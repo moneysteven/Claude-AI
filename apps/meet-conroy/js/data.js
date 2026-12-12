@@ -344,7 +344,27 @@ export const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const fmtN = (n, dp) => new Intl.NumberFormat('en-JM', { minimumFractionDigits: dp, maximumFractionDigits: dp }).format(n);
 export function jmd(n) { const dp = Math.round(n) === n ? 0 : 2; return `J$${fmtN(n, dp)}`; }
 export function usd(n) { const dp = Math.round(n) === n ? 0 : 2; return `US$${fmtN(n, dp)}`; }
-export function money(n, cur = 'JMD') { return cur === 'USD' ? usd(n) : jmd(n); }
+/* round 3 (CHANGES-2026-12-12 §R3.2): a business's currency follows its country (js/country.js), so money() takes any
+   ISO 4217 code: J$ / US$ as before, the Caribbean dollars with their local prefix (TT$, Bds$, B$, G$, CI$, EC$ …),
+   a narrow symbol where there is one (€, £, ₦, ₹), else the code ('AED 4,500'). Same output as country.money(). */
+const CUR_PREFIX = { JMD: 'J$', USD: 'US$', TTD: 'TT$', BBD: 'Bds$', BSD: 'B$', GYD: 'G$', KYD: 'CI$', XCD: 'EC$', BZD: 'BZ$', BMD: 'BD$', CAD: 'CA$', AUD: 'A$', NZD: 'NZ$', HKD: 'HK$', SGD: 'S$', TWD: 'NT$' };
+/** The sign written before an amount: 'J$', 'TT$', '€', '₦', or the code ('AED') when there is no symbol. */
+export function currencySign(cur = 'JMD') {
+  const c = String(cur || 'JMD').toUpperCase();
+  if (CUR_PREFIX[c]) return CUR_PREFIX[c];
+  try {
+    const sym = new Intl.NumberFormat('en-US', { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find(x => x.type === 'currency')?.value;
+    if (sym && sym !== '$' && sym !== c) return sym;
+  } catch (e) {}
+  return c;
+}
+export function money(n, cur = 'JMD') {
+  const c = String(cur || 'JMD').toUpperCase();
+  if (c === 'USD') return usd(n);
+  if (c === 'JMD') return jmd(n);
+  const dp = Math.round(n) === n ? 0 : 2, s = currencySign(c);
+  return /[A-Z]$/.test(s) ? `${s} ${fmtN(n, dp)}` : `${s}${fmtN(n, dp)}`;
+}
 export function lineTotal(item) { return (Number(item.qty) || 0) * (Number(item.price) || 0); }
 export function invoiceTotal(inv) { return (inv.items || []).reduce((s, it) => s + lineTotal(it), 0); }
 export const findInvoice = id => DEMO.invoices.find(i => i.id === id);

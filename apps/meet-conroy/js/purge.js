@@ -8,11 +8,13 @@
 //                              sample salon's demo Brain whenever the sample is brought back
 //
 // What "erase" means: what was made for the business (js/made.js: files + list) and everything Conroy kept about it
-// (js/brain.js: memories, every conversation, the processing runs). Pending purges are stored in localStorage
+// (js/brain.js: memories, every conversation, the processing runs), and, from round 3, its CRM & Accounting (js/crm.js)
+// and what Conroy noted about registering it (js/advice.js 'mc-advice-*-<id>'). Pending purges are stored in localStorage
 // 'mc-purge' as { id: dueAt (ms) }, so closing or reloading the app inside the Undo window never leaves data behind.
 import * as business from './business.js';
 import { listMade, removeMade } from './made.js';
 import * as brain from './brain.js';
+import { forget as forgetCRM } from './crm.js';
 
 const KEY = 'mc-purge';
 const timers = new Map();
@@ -33,6 +35,8 @@ const present = id => !!business.get(id) || business.archived().some(p => p.id =
 export function purgeNow(id) {
   listMade(id).forEach(r => removeMade(r.id).catch(() => {}));
   try { brain.forgetBusiness(id); } catch (e) {}
+  try { forgetCRM(id); } catch (e) {}
+  for (const k of [`mc-advice-register-${id}`, `mc-advice-income-${id}`]) { try { localStorage.removeItem(k); } catch (e) {} }
   cancelPurge(id);
 }
 /** Is a purge waiting for this business (inside its Undo window)? */
@@ -70,6 +74,13 @@ export function sweepOrphans() {
   let ids = [];
   try { ids = brain.businessIds(); } catch (e) {}
   ids.forEach(id => { if (!keep(id)) { try { brain.forgetBusiness(id); } catch (e) {} } });
+  // round 3: a CRM or advice notes left by a business that is gone
+  let keys = [];
+  try { keys = Object.keys(localStorage); } catch (e) {}
+  for (const k of keys) {
+    const m = k.match(/^mc-(?:crm|advice-register|advice-income)-(.+)$/);
+    if (m && OURS.test(m[1]) && !keep(m[1])) { if (k.startsWith('mc-crm-')) { try { forgetCRM(m[1]); } catch (e) {} } else { try { localStorage.removeItem(k); } catch (e) {} } }
+  }
 }
 
 let installed = false;

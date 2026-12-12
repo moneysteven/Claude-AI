@@ -65,12 +65,16 @@ export function businessContext(p = business.active()) {
   if (p.does) L.push(`- What it does: ${p.does}`);
   if (p.industry) L.push(`- Industry: ${p.industry}`);
   if (p.area) L.push(`- Area: ${p.area}`);
-  if (p.about) L.push(`- In their words: ${p.about.slice(0, 1200)}`);
+  if (p.kind === 'crm') L.push('- Uses Meet Conroy for: CRM & Accounting (a CRM-only account: team, customers, deals, tasks, books)');
+  if (p.country) { let n = p.country; try { n = new Intl.DisplayNames(['en'], { type: 'region' }).of(p.country) || p.country; } catch (e) {} L.push(`- Country: ${n}`); }
+  // everything they wrote, never shortened (CHANGES-2026-12-12 §R3.2: "everything is sent to Conroy")
+  if (p.about) L.push(`- In their words: ${p.about}`);
   if (p.ai?.summary) L.push(`- Conroy's summary: ${p.ai.summary}`);
   if (p.ai?.focus?.length) L.push(`- Focus first: ${p.ai.focus.join('; ')}`);
   if (p.ai?.matches?.length) L.push(`- Business ideas Conroy matched: ${p.ai.matches.map(m => m.name).filter(Boolean).join('; ')}`);
   if (p.colors?.brand) L.push(`- Brand colour: ${p.colors.brand}`);
-  L.push(`Money is in ${p.currency === 'USD' ? 'US$' : 'J$ (Jamaican dollars)'} unless they say otherwise. Time zone: America/Jamaica.`);
+  const cur = p.currency || 'JMD';
+  L.push(`Money is in ${cur === 'USD' ? 'US$' : cur === 'JMD' ? 'J$ (Jamaican dollars)' : cur} unless they say otherwise.${p.sample || !p.country || p.country === 'JM' ? ' Time zone: America/Jamaica.' : ''}`);
   L.push('Never invent facts about this business (prices, reviews, numbers, addresses). If something is unknown, write [Owner to fill in: …].');
   return L.join('\n');
 }

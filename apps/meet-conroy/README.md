@@ -27,6 +27,12 @@ Open http://localhost:8080. It must be served over http(s); opening `index.html`
 Tabs: **Home · Conroy · Create · Library · Tools** (a sidebar on screens 1024 px and wider).
 Every route is listed in `content/app.json` and `js/app.js` (`ROUTES`).
 
+**CRM & Accounting** (`#crm`, under More in the sidebar and as a tile in Tools) is the Enterprise plan: an org chart
+of departments and people, "View as" a person, customers, deals, tasks, money in, expenses and bills, reports, the
+country's sales tax, and a preview of the cloud computer for filing tax. A person can sign up for the CRM alone
+(Welcome › "I only want the CRM"); that business opens on `#crm`. Enterprise is US$25 per person a month, as many
+seats as needed. Several accounts (one per email) live side by side: Account › Accounts › "Open another account".
+
 Every Download button makes a real file on the device: PNG, JPG, MP4, PDF, CSV, vCard, SVG, TXT, Markdown and ZIP.
 PDFs (jsPDF), ZIPs (JSZip) and QR codes (qrcode-generator, drawn in any style by `js/qr-art.js` and read back with
 jsQR to check they scan) are made on the phone; those libraries are in `vendor/` and load only when first needed.
@@ -50,6 +56,11 @@ jsQR to check they scan) are made on the phone; those libraries are in `vendor/`
 | The background colour a person picks | `js/ground.js` (with the colour circle, `js/color-wheel.js`) |
 | Face ID / fingerprint unlock | `js/unlock.js` |
 | The app PIN (asked each time the app opens; "Forgot PIN?" changes it with a code by email) and the lock screen | `js/pin.js`, `js/lock.js` |
+| Countries: the list, the guess from the device, currencies, sales-tax names, business registry and tax office links, the country picker | `js/country.js` (`[Owner to confirm the official links before launch]`) |
+| Conroy's advice rules (digital first, a real salesperson, register when the money comes, honesty, the Enterprise price), the register suggestion, Conroy's five-action plan | `js/advice.js` |
+| The CRM data (org chart, seats, customers, deals, tasks, money in and out) and its screen | `js/crm.js`; screen `js/views/crm.js` |
+| Several accounts, one per email | `js/accounts.js` |
+| Security notes, the Content Security Policy and the secrets check | `docs/SECURITY.md`, the `<meta http-equiv="Content-Security-Policy">` in `index.html` (QA checks its script hashes) |
 
 ### Swap the media
 
@@ -72,7 +83,12 @@ Download button gives a real, non-empty file, the word rule (never "free"), tap-
 colours' contrast, onboarding, Account, Arabic (right to left), Face ID / fingerprint, the app PIN (the lock,
 wrong tries and waits, "Forgot PIN?" by email), QR codes that scan, the
 Business Card, the Storefront and the dictionaries. A full run takes about 15 minutes. Screenshots go to `qa/`
-(not committed).
+(not committed). It also scans every shipped file for key-shaped text (API keys, tokens, private keys) and checks
+that the Content Security Policy in `index.html` still allows its inline scripts.
+
+```bash
+node tools/qa.js --r2=r3   # round 3 only: country, no length limits, five-action plan, CRM-only sign-up, register card, View as, cloud computer, vivid colours
+```
 
 After changing any words on screen:
 
@@ -108,11 +124,12 @@ the manifest or the service worker) and prints the `files` map. Publish it as a 
 index.html  manifest.webmanifest  sw.js
 css/        tokens, base, components, views/<route>.css
 js/         app (router), ui, orb, launch, downloads, data, icons, business, brain, ai, house-style, i18n (+ i18n/<code>.js),
-            ground, color, color-wheel, made, purge, qr-art, qr-loader, unlock, pin, lock, views/<route>.js
+            ground, color, color-wheel, made, purge, qr-art, qr-loader, unlock, pin, lock, country, advice, crm, accounts,
+            views/<route>.js
 vendor/     jspdf, jszip, qrcode-generator, jsqr (with licences)
 assets/     brand/, icons/, img/, video/
 content/    app.json, house-style.md (the Studio style prompt), strings.en.json (every English UI string)
-docs/       VIEW-CONTRACT.md, CHANGES-2026-12-03.md, kit.html
+docs/       VIEW-CONTRACT.md, CHANGES-2026-12-03.md, CHANGES-2026-12-12.md (round 3), SECURITY.md, kit.html
 tools/      qa.js, shot.js, navbench.js, unlock_test.js, extract_strings.js, dict_chunks.js, build_dict.js,
             build_house_style.js, fixtures.js, build_preview.py, make_brand.py, make_media.sh, render_samples.js,
             optimize_images.py

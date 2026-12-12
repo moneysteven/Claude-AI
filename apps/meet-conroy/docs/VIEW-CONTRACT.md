@@ -47,11 +47,15 @@ own sheet/overlay class).
 | `account` | Account | – | Home | – | |
 | `my-data` | Download all my data | – | Account | – | |
 | `store` | Storefront | Library | Library | – | Whop seller side (CHANGES §7). Sidebar: More › Storefront. |
+| `crm` | CRM & Accounting | Tools | Tools | – | Round 3 (CHANGES-2026-12-12 §R3.4). Sidebar: More › CRM & Accounting; a wide tile in Tools. A CRM-only business (`kind: 'crm'`) opens on it. `#crm?tab=deals` picks a tab. |
 
 `#welcome?add=1` opens Welcome to add another business (the route stays `welcome`; read `ctx.params.get('add')`).
+`#welcome?account=new` opens Welcome to open another account under another email (round 3, §15.4).
+`#conroy?ask=<text>&send=1` opens Conroy and asks at once (the router splits on the first `?` before decoding, so an
+encoded `?` or `&` inside the question stays in it).
 
 **Never** use these hash names anywhere (links, ids you navigate to): `settings`, `sidebar`, `customize`, `upgrade`,
-`downloads`, `comment-*`. Unknown hashes fall back to `#home`. Query params are fine: `#invoice?id=INV-0042`,
+`downloads`, `comment-*`. Unknown hashes fall back to `#home` (`#crm` for a CRM-only business). Query params are fine: `#invoice?id=INV-0042`,
 `#library?item=promo-clip` → `ctx.params.get('id')`. Changing only the params remounts your view.
 
 **Never use `href="#something"` for in-page jumps** (it changes the route). Use a `<button>` + `el.scrollIntoView()`.
@@ -152,7 +156,8 @@ Long work → show skeletons (`ui.skeleton('card', 2)`), never a blank spinner. 
   play pause file pdf image video cube clip note receipt card users user target qr chart pulse bag send2 autopost zip
   copy edit trash plus minus close search chevron-left chevron-right chevron-down arrow-right arrow-up-right more
   refresh wifi-off cloud sun moon info alert bolt hammer wand phone message-share mail map-pin globe link eye palette
-  filter grid select heart logout gear scissors wave layers money store). "Send on WhatsApp" = `message-share` + words.
+  filter grid select heart logout gear scissors wave layers money store org (+ later additions; `org` = the CRM's org
+  chart, round 3). "Send on WhatsApp" = `message-share` + words.
 - Sample media: `assets/img/promo-silk-press(-square)-{480,960}.webp` + `.jpg`, original `.png`;
   `assets/video/promo-clip.mp4` + `assets/img/promo-clip-poster.jpg`; e-book cover `assets/img/ebook-salon-pricing-*`.
   Always set `width`/`height`, `loading="lazy"` below the fold, and label generated items **Sample**.
@@ -421,7 +426,9 @@ every `<img>` (empty `alt=""` when decorative) · live results/counts in an `ari
 never throws) and `ui.session` (sessionStorage). Taken: `mc-theme`, `mc-welcomed`, `mc-launch-seen`, and in round 2
 `mc-ground`, `mc-lang`, `mc-businesses`, `mc-made` (+ IndexedDB `meet-conroy`), `mc-unlock`, session `mc-unlocked`,
 and for the app PIN (CHANGES 0.11) `mc-pin` (a hash, never the PIN; never in "Download all my data"), session
-`mc-pin-open` + `mc-pin-bg`.
+`mc-pin-open` + `mc-pin-bg`. Round 3 (§15): `mc-country`, `mc-accounts`, `mc-crm-<businessId>`, `mc-crm-tab`,
+session `mc-crm-viewas-<businessId>`, `mc-advice-register-<businessId>`, `mc-advice-income-<businessId>`, and Welcome's
+drafts `mc-welcome-draft` / `mc-welcome-add-draft` / `mc-welcome-acct-draft`. None of them holds a tax login, a PIN or a code.
 Prefix yours with your view id: `ui.store.set('conroy-draft', text)`. Anything that belongs to one business is stored
 per business: `ui.store.set(`invoice-draft-${ctx.biz.id}`, …)`.
 
@@ -774,3 +781,107 @@ route, sidebar link and a stub exist; Smart Notes shows only the owner's notes, 
 steps and the "What I'm processing" sheet when the brain is tapped mid-answer (CHANGES 10c). The "Right now / Last thing
 I processed" card on `#brain` → home builder.
 Account's keep/delete sheet and Kept businesses → account builder. Welcome's onboarding memories → welcome builder.
+
+---
+
+## 15. Round 3 shared modules (CHANGES-2026-12-12.md)
+
+Built, wired into the shell (`js/app.js` imports `js/accounts.js` at boot so the shell's business switcher keeps the
+current account in step) and cached offline (`sw.js` SHELL). Import from a view with `../<module>.js`. The round 3
+house rules on top of §14: every prompt follows `advice.RULES`; Conroy may state one plan price only (Enterprise, US$25
+per person a month, as many seats as needed); the 8% seller fee and the US$9 minimum never change; no tax login, PIN or
+code is ever stored.
+
+| builder | owns |
+|---|---|
+| brain | `js/country.js`, `js/advice.js`, `js/views/conroy.js` + `.css`, `js/views/home.js` + `.css`, Auto Post's prompt text |
+| CRM | `js/crm.js`, `js/accounts.js`, `js/views/crm.js` + `.css`, `js/views/account.js` + `.css` |
+| welcome | `js/views/welcome.js` + `.css` |
+| colour + security | `js/color-wheel.js`, `js/color.js`, `js/ground.js`, `docs/SECURITY.md`, the CSP in `index.html` |
+
+### 15.1 The country: `js/country.js` (§R3.2, §R3.3) — `[Owner to confirm the official links before launch]`
+
+```js
+import { COUNTRIES, getCountry, setCountry, countryName, countryInfo, openCountrySheet, onCountry, money } from '../country.js';
+COUNTRIES                       // every ISO 3166-1 alpha-2 code (249), frozen
+guessCountry()                  // the device time zone (America/Jamaica → 'JM'), then the language's region, else 'JM'
+getCountry() · hasChosenCountry()   // the stored choice (localStorage 'mc-country'), else the guess · was it picked?
+setCountry('TT')                // stores it; fires 'mc:country' { detail: { code } } on window and document → code | null
+onCountry(code => …)            // → off()
+countryName(code = getCountry(), lang = getLang())   // Intl.DisplayNames in the app language, English fallback
+countryInfo(code = getCountry())  // { code, name, currency, salesTax, registry: { name, url } | null, tax: { name, url } | null,
+                                  //   known, steps: [], note, salesTaxNote }   (url: null when not sure; never invented)
+await openCountrySheet({ eyebrow })   // searchable sheet (local name, English name or code), current country first,
+                                      // arrow / Home / End keys, result count announced → the code picked, or null
+money(4500, 'TTD')              // 'TT$4,500' · isKnown(code) · KNOWN · currencyOf(code) · countryForTimeZone(tz)
+```
+Curated packs: Jamaica, Trinidad and Tobago, Barbados, Bahamas, Guyana, Haiti, Dominican Republic, Cayman Islands, United
+States, Canada, United Kingdom, Ireland, Nigeria, Ghana, Kenya, South Africa, India, Philippines, Brazil, Mexico, Spain,
+France, Germany, Italy, Netherlands, Turkey, China, Japan, South Korea, Vietnam, United Arab Emirates, Saudi Arabia.
+Every other country gets `known: false` and Conroy says it doesn't know the details and names the kind of office to ask.
+Country is account-wide; a business also keeps `profile.country` (and `profile.currency`) from when it was made.
+
+### 15.2 How Conroy advises: `js/advice.js` (§R3.3, §R3.5)
+
+```js
+import { RULES, rulesFor, countryContext, incomeSignals, registerNudge, setRegisterNudge, planOf } from '../advice.js';
+RULES / RULE_PARTS              // English AI instructions: capital (digital first), sales, honesty, register, country, plans
+rulesFor(profile, { only, country = true, income = true })   // the rules (or some parts) + country context + income line
+countryContext(code)            // one paragraph: the country, its registry, tax office and sales-tax name (or "not known")
+incomeSignals(profile)          // { making, why[] }: paid invoices, logged sales, regular customers, "I made money"
+registerNudge(profile)          // { show, state, why, country, making, sample }: the one-time "make it official" card
+setRegisterNudge(profile, 'done' | 'later' | 'shown' | 'asked')   // 'later' / 'asked' come back after 14 days; fires 'mc:advice'
+registerQuestion(profile) · registryName(profile) · registerAnswer(profile)   // "Show me how" question · office · local answer
+planOf(profile) · planPatch(profile, list, i, status) · planAddExtra(profile, text) · planPrompt(profile)
+ENTERPRISE_FACT ('Enterprise is US$25 per person a month, as many seats as needed') · ENTERPRISE_SEAT_USD (25)
+```
+Stored: `mc-advice-register-<id>` (the card's state) and `mc-advice-income-<id>` (which kinds of signal were seen).
+
+### 15.3 Conroy's plan and the CRM-only business (fields on a business profile, via `business.update`)
+
+```js
+profile.plan = { actions: [{ id: 'a1'…'a5', do, result, status: 'todo'|'doing'|'done' }],   // exactly 5 (Welcome writes it)
+                 extras:  [{ id: 'x1'…, text, status }],                                       // "Anything else you'd like me to do?"
+                 madeAt: ISO }
+profile.kind = 'crm'      // "I only want the CRM": name = the company's name; the app opens on #crm
+profile.country · profile.currency · profile.accountId      // set at creation (accountId: §15.4)
+profile.about             // everything they wrote, never shortened (business.js no longer cuts it)
+```
+Readers fall back to the older `profile.ai.focus` / `profile.ai.firstSteps` when there is no `plan` (old saved businesses).
+Home shows the plan (To do → Doing → Done, extras, "Add to my plan"); Conroy's prompt gets `planPrompt(biz)`.
+
+### 15.4 CRM & Accounting: `js/crm.js` · accounts: `js/accounts.js` (§R3.4, §R3.5)
+
+```js
+import * as crm from '../crm.js';
+crm.SEAT_PRICE_USD (25) · crm.SUGGESTED_DEPARTMENTS · crm.AREAS · crm.AREA_LABELS · crm.areaLabel(id) · crm.defaultAreas(dept)
+crm.create({ businessId, company, owner: { name, email }, departments: [{ name, seats }], currency, country }) → org
+crm.get(businessId = business.activeId()) → org | null   // the sample salon gets a sample org (rows sample: true)
+crm.update(id, patch) · crm.forget(id) · crm.seats(org) · crm.monthlyUSD(org) (= seats × 25) · crm.onChange(fn) ('mc:crm')
+crm.people(org) · crm.person(org, id) · crm.canSee(org, personId, area) · add/rename/removeDepartment · add/update/removePerson
+crm.addRow / updateRow / removeRow(id, 'customers'|'deals'|'tasks'|'expenses'|'income'|'files', …) · DEAL_STAGES · EXPENSE_CATEGORIES
+
+import * as accounts from '../accounts.js';
+accounts.list() · accounts.current() · accounts.add({ email, name, kind: 'business'|'crm' }) · accounts.switchTo(id)
+accounts.update(id, { email, name }) · accounts.accountOf(profile) · accounts.businessesOf(accountId) · accounts.onChange(fn) ('mc:accounts')
+```
+Storage: `mc-crm-<businessId>` (the org; in memory when storage is full), `mc-accounts` ({ list, current }: ids, emails
+and names only), `mc-crm-tab`, session `mc-crm-viewas-<businessId>`. Businesses without an `accountId` belong to the
+first account (`'a-main'`), so everything saved before accounts existed stays put. "Delete everything" (js/purge.js)
+also erases the business's CRM and its advice keys.
+Prototype notes the screens must keep: "In the real app each person signs in with their own email and PIN, and the
+server enforces what they can see." · "The cloud computer runs in the real app." · "Meet Conroy never stores your tax
+login." · `[Owner to confirm the provider]` · `[Owner to confirm: billed monthly; the owner counts as a seat]`.
+
+### 15.5 Security (§R3.6): `docs/SECURITY.md`
+
+`index.html` carries a Content-Security-Policy (scripts from this site plus the two inline scripts by sha256). After any
+edit to an inline script, recompute its hash (`node tools/qa.js` prints the new one). No key-shaped text in any shipped
+file (the QA static step fails the build). `t('…', { x })` does NOT escape its values: `esc()` user text yourself.
+
+### 15.6 Checks (round 3)
+
+`node tools/qa.js --r2=r3` runs the round 3 flows only (country button + sheet + persistence + the Account row; the
+describing box with no maxlength keeping a 3,000-word paste through the draft to the saved business; the CRM-only path
+end to end to `#crm`; the five actions + "Anything else" on Home; the register card; CRM "View as" and the cloud computer
+preview). The static step always runs the secrets check, the CSP hash check and the ground contrast proof.

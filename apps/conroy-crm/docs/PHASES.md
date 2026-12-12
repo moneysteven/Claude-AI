@@ -2,7 +2,10 @@
 
 Design, 12 December 2026. The owner's order, exactly: "BUILD IT IN THIS ORDER, and make sure each part works before
 starting the next." Each phase below has its scope, the tests that must pass before the next phase starts, the guide
-pages it adds, and a short demo script for the owner on the staging site ([PREVIEW.md](PREVIEW.md)).
+pages it adds, and a short demo script for the owner on the staging site ([PREVIEW.md](PREVIEW.md)). Phase 1 has its
+own exact build brief: [PHASE-1-BRIEF.md](PHASE-1-BRIEF.md). Revised the same day after the design review
+(ARCHITECTURE.md §16): new tests for the sealed database context, step-up codes and grants, the email code at sign-up,
+idle sign-out, wording, open-another-account, lead statuses, seat counting and the won-deal-plus-sale case.
 
 1. Sign-up, branding and keeping each business's data separate
 2. Customers, leads, pipeline, communication history, follow-ups, dashboard
@@ -20,7 +23,9 @@ A phase is finished only when all of these are true:
 1. **All tests pass in CI** on Node 22 and Node 24: unit, API, row-level security, and Playwright end-to-end at
    **phone 390 × 844** and **desktop 1440 × 900**. Every earlier phase's tests still pass. No test is skipped.
 2. **The security tests pass** (tag `security`, THREAT-MODEL.md §4) for everything the phase adds, including
-   `routes.inventory_complete`, `api.matrix_every_route_every_level`, `rls.coverage` and `secrets.leak_crawl`.
+   `routes.inventory_complete`, `api.matrix_every_route_every_level`, `rls.coverage`, `secrets.leak_crawl` and the
+   wording tests (`wording.no_free_word`, `wording.product_name_only_signup_and_email_footer`,
+   `wording.quickbooks_only_names_qbo`), which scan every screen string, email template, guide page and translation.
 3. **Coverage:** at least 90% of lines in `server/auth`, `server/db`, `server/audit` and the phase's services
    (`node --test --experimental-test-coverage`).
 4. **Screens checked** by the Playwright layout checks at both sizes: no sideways scrolling, tap targets ≥ 44 px, box
@@ -32,7 +37,8 @@ A phase is finished only when all of these are true:
    written down as later changes.
 
 Tests run against a real PostgreSQL 16 started for the test run as a dedicated OS user (postgres refuses to run as
-root), loaded from the migrations as `crm_migrator`, and used as `crm_app` and `crm_jobs`, exactly as in production.
+root), loaded from the migrations by the admin role (the assert key loaded by `crm_migrator`), and used as `crm_app` and
+`crm_jobs` with statements signed by `server/db/assert.js`, exactly as in production.
 Fake servers stand in for the mail provider, Intuit, Anthropic and Have I Been Pwned. The dev mail outbox lets tests
 read every email.
 
@@ -51,9 +57,9 @@ read every email.
 - Fakes and the Playwright harness (both viewports, request interception that fails on outside hosts).
 - CI: Node 22 and 24, Postgres 16, unit + API + RLS + e2e, coverage, `npm audit signatures`.
 
-**Passes when:** `boot.refuses_unsafe_role`, `boot.refuses_outbox_in_production`, `headers.present_on_every_response`,
-`csrf.*`, `limits.body_caps`, `logs.redaction`, `routes.inventory_complete`, `api.errors_have_no_detail` and
-`deps.pinned_exact` pass.
+**Passes when:** `boot.refuses_unsafe_role`, `boot.refuses_outbox_in_production`, `boot.assert_key_matches_database`,
+`headers.present_on_every_response`, `csrf.*`, `limits.body_caps`, `logs.redaction`, `routes.inventory_complete`,
+`api.errors_have_no_detail`, `deps.pinned_exact` and the wording tests pass.
 
 ---
 
@@ -61,19 +67,25 @@ read every email.
 
 ### Scope
 
-- Sign-up in four steps (UI.md §2): business name, owner's name, email, password, country, currency, time zone → "Add
-  your logo" (PNG, JPG or SVG up to 2 MB, fitted automatically, or initials in a chosen colour) → accent colour picked
-  from the logo, changeable → "You're all set".
+- Sign-up in four steps (UI.md §2): business name, owner's name, email, password, country, currency, time zone → the
+  6-digit code emailed to confirm the email → "Add your logo" (PNG, JPG or SVG up to 2 MB, fitted automatically, or
+  initials in a chosen colour) → accent colour picked from the logo, changeable → "You're all set".
 - Branding everywhere: menu header, branded sign-in page (`/s/<link>`), tab title, favicon and home-screen icons from the
-  logo, emails (verification, password reset) with logo and colour. CSV and PDF downloads arrive in phase 2 and use
-  the same brand code.
+  logo, emails (password reset, codes once the logo exists, security notices) with logo, name and colour. CSV and PDF
+  downloads arrive in phase 2 and use the same brand code (the CSV carries the business name in its file name; the
+  print layout carries logo, name and colour).
 - Settings › Business and branding: change name, logo, colour, sign-in link, country, currency (locked once amounts
   exist), time zone. **Changes show straight away for everyone in the business** (live events, no reload).
 - Keeping data separate: all three locks, composite keys, the same 404, file store prefixes, live events per business.
-- Security foundation: scrypt passwords with the full rules and breach check, sessions with idle lock (default 30
-  minutes) and 12-hour limit, step-up by password, CSRF, headers, rate limits and lockout, email confirmation,
-  forgot password. The security log is **written** from day one (sign-ins, failures, settings changes), so the history
-  is complete when the log screen arrives in phase 3.
+- Security foundation: the database-made, sealed request context (`crm.begin_request` and the other entry points,
+  signed statements from `server/db/assert.js`), guard triggers and row-level security; scrypt passwords with the full
+  rules and breach check; sessions signed out after the owner's idle time (default 30 minutes) and after 12 hours;
+  step-up by an emailed 6-digit code (never the password; sign-in never counts); CSRF, headers, rate limits and
+  lockout; email confirmation by code at sign-up; forgot password. The security log is **written** from day one
+  (sign-ups, sign-ins, failures, codes, settings changes) in `crm_log`, chained and anchored outside every 5 minutes,
+  so the history is complete and provable when the log screen arrives in phase 3.
+- **Open another account** (account menu → sign-up with another email) and "Your accounts on this device" on the
+  neutral sign-in page (part B).
 - Mailer (dev outbox + provider adapter) and file store (disk + S3-compatible).
 - My account: name, password, signed-in devices.
 - Help page with the guide's phase-1 sections (no assistant yet).
@@ -81,12 +93,14 @@ read every email.
 
 ### Acceptance tests
 
+The complete, authoritative list (with what each test does) is in [PHASE-1-BRIEF.md](PHASE-1-BRIEF.md) §9. In short:
+
 | Kind | Tests |
 |---|---|
-| Unit | `accent.picks_dominant_hue`, `accent.contrast_4_5`, `accent.greyscale_logo_dark_neutral`, `png.validate_and_reencode`, `upload.*` (THREAT-MODEL T28), `money.minor_units_and_format` (JMD, USD, JPY, KWD), `dates.business_today_across_dst`, `auth.password_rules`, `auth.breach_check_fake_server`, `crypto.*`, `mail.header_injection`, `mail.html_escaped`, `slug.signin_link_format` |
-| API | `signup.creates_business_owner_session`, `signup.rate_limit`, `signup.duplicate_email_generic`, `brand.logo_upload_sizes`, `brand.put_bumps_version_and_logs`, `brand.signin_link_rotate_old_404`, `settings.currency_locked_after_amounts`, `auth.*` (sign-in, lockout, reset, unlock, step-up), `session.*`, `stepup.required_routes`, `api.no_route_accepts_tenant_id`, `api.other_business_id_is_404`, `api.matrix_every_route_every_level`, `public.unknown_link_same_404`, `store.refuses_other_prefix`, `secrets.leak_crawl`, `log.writes_signin_and_settings` |
-| Row-level security | `rls.coverage`, `rls.no_context_zero_rows`, `rls.cross_tenant_matrix` (two businesses, every table, select/insert/update/delete), `rls.composite_fk`, `rls.pool_reuse_clears_context`, `rls.login_lookup_only_users`, `log.app_cannot_update_delete_truncate`, `log.chain_verify`, `log.tamper_detected` |
-| End-to-end, phone and desktop | `e2e.signup_with_png_logo`, `e2e.signup_with_jpg_logo`, `e2e.signup_with_svg_logo`, `e2e.signup_skip_initials_logo` (each checks header, tab title, favicon and sign-in page), `e2e.accent_change_shows_live_in_second_browser` (two browser contexts, same business: the second updates without reload), `e2e.other_business_never_sees_brand` (third context, other business), `e2e.branded_signin_page`, `e2e.forgot_password_via_outbox`, `e2e.idle_lock_and_unlock`, `e2e.xss_payloads_render_as_text` (business name `<img src=x onerror=alert(1)>`), `e2e.layout_checks` |
+| Unit | `accent.picks_dominant_hue`, `accent.contrast_4_5`, `accent.greyscale_logo_dark_neutral`, `png.validate_and_reencode`, `upload.*` (THREAT-MODEL T28), `money.minor_units_and_format` (JMD, USD, JPY, KWD), `dates.business_today_across_dst`, `auth.password_rules`, `auth.breach_check_fake_server`, `crypto.*`, `assert.format_matches_database`, `mail.header_injection`, `mail.html_escaped`, `slug.signin_link_format`, `wording.*` |
+| API | `signup.creates_business_owner_session`, `signup.restricted_until_code`, `signup.verify_email_code`, `signup.code_limits`, `signup.rate_limit`, `signup.duplicate_email_generic` (same status, body, cookie shape and timing; nothing created; the address emailed), `brand.logo_upload_sizes`, `brand.logo_2mb_original_6mb_png`, `brand.put_bumps_version_and_logs`, `brand.signin_link_rotate_old_404`, `settings.currency_locked_after_amounts`, `auth.*` (sign-in, lockout, hard cap, reset), `session.idle_signs_out`, `session.absolute_12h`, `session.rotation`, `session.passive_does_not_extend`, `stepup.required_routes`, `stepup.signin_not_fresh`, `stepup.settings_window_from_code_only`, `stepup.never_password`, `email_code.limits_and_session_bound`, `api.no_route_accepts_tenant_id`, `api.other_business_id_is_404`, `api.matrix_every_route_every_level`, `public.unknown_link_same_404`, `store.refuses_other_prefix`, `events.never_cross_business`, `events.stream_closes_on_signed_out`, `secrets.leak_crawl`, `log.writes_signup_signin_and_settings` |
+| Row-level security (database, as the real logins) | `rls.coverage`, `rls.no_context_zero_rows`, `rls.cross_tenant_matrix` (two businesses, every table, select/insert/update/delete), `rls.composite_fk`, `rls.set_config_ignored`, `rls.forged_or_copied_context_zero_rows`, `rls.reseal_refused`, `rls.context_gone_after_commit`, `rls.keys_unreadable`, `rls.no_temp`, `rls.restricted_session_own_rows_only`, `rls.preauth_context_log_only`, `rls.vertical_phase1` (branding and settings need the permission and a fresh code; sessions only your own; users only through the checked functions), `assert.wrong_pid_refused`, `assert.old_minute_refused`, `log.app_cannot_update_delete_truncate`, `log.migrator_cannot_alter_or_rechain`, `log.chain_verify`, `log.tamper_detected`, `log.superuser_rechain_caught_by_anchor`, `log.anchor_job` |
+| End-to-end, phone and desktop | `e2e.signup_with_png_logo`, `e2e.signup_with_jpg_logo`, `e2e.signup_with_svg_logo`, `e2e.signup_skip_initials_logo` (each goes through the email code and checks header, tab title, favicon, manifest and sign-in page), `e2e.accent_change_shows_live_in_second_browser` (two browser contexts, same business: the second updates without reload), `e2e.other_business_never_sees_brand` (third context, other business), `e2e.branded_signin_page`, `e2e.branding_in_emails` (reset email in the outbox has the logo, name and colour; the footer has the product name), `e2e.forgot_password_via_outbox`, `e2e.idle_sign_out`, `e2e.settings_change_asks_code_once`, `e2e.open_another_account_and_switch`, `e2e.xss_payloads_render_as_text` (business name `<img src=x onerror=alert(1)>`), `e2e.layout_checks` |
 
 ### Guide pages
 
@@ -102,12 +116,16 @@ name, logo and colour, Your account and password.
 4. See the colour picked from your logo. Try another colour, then go back.
 5. Choose **Start with an empty CRM** (sample data arrives in phase 2). Your logo and name are at the top; the browser
    tab shows your name and logo.
-6. Open the confirmation email: it carries your logo and colour.
+6. On the branded sign-in page, press **Forgot your password?** and open the email: it carries your logo, name and
+   colour.
 7. On your computer, sign in with the branded link from step 4 of sign-up. Keep both open.
-8. On the computer, go to Settings › Business and branding and change the colour. Watch the phone change at once.
-9. Create a second business with a different email in a private window. Show that neither can see the other's
-   name, logo or settings.
-10. Leave the phone alone for the idle time: see the warning, then the "Welcome back" screen.
+8. On the computer, go to Settings › Business and branding and change the colour (it asks for a code we email you).
+   Watch the phone change at once.
+9. In a private window, use **Open another account** with a different email to create a second business. Show that
+   neither can see the other's name, logo or settings, and that the sign-in page lists both under "Your accounts on
+   this device".
+10. Leave the phone alone for the idle time: see the warning, then the sign-in page with "You were signed out after
+    30 minutes without activity".
 
 ---
 
@@ -117,7 +135,7 @@ name, logo and colour, Your account and password.
 
 - Customers with every field in the spec (business name, contact person, phone, WhatsApp, email, address, customer
   type, products they buy, tags, notes, who looks after them); contacts; search by name, phone or email; CSV import
-  with column matching and CSV download (with the fresh password check and the log).
+  with column matching and CSV download (a new emailed code for each download, a single-use grant, and the log).
 - Products.
 - Leads with source and estimated value, statuses New, Contacted, Qualified, Lost; **turn a lead into a customer and a
   deal in one step**.
@@ -140,9 +158,9 @@ name, logo and colour, Your account and password.
 | Kind | Tests |
 |---|---|
 | Unit | `phone.normalise_and_whatsapp_digits` (local numbers get the business country code), `csv.parse_strict`, `csv.formula_prefix`, `csv.bom_crlf_quoted`, `tasks.next_repeat_dates` (month ends, 31st → 30th/28th/29th), `money.line_totals_round_half_up`, `reorder.simple_rule`, `rank.board_positions` |
-| API | `customers.crud_and_version_conflict`, `customers.search_name_phone_email`, `customers.duplicate_check`, `leads.convert_one_step_atomic`, `deals.move_won_lost_reason_required`, `stages.rename_reorder_delete_moves_deals`, `activities.log_on_customer_lead_deal`, `tasks.done_creates_next_once` (double tap), `sales.totals_server_side`, `imports.mapping_preview_run`, `downloads.need_permission_stepup_and_log`, `deleted.restore_within_30_days`, `sample.add_and_remove_leaves_real_records`, `reminders.local_hour_once_per_day`, `reminders.unsubscribe_one_click`, `dashboard.cards_numbers_match_seed`, `api.matrix_every_route_every_level` (new routes), `secrets.leak_crawl` |
+| API | `customers.crud_and_version_conflict`, `customers.search_name_phone_email`, `customers.duplicate_check`, `leads.status_new_contacted_qualified_lost` (lost needs a reason; converted is set only by convert), `leads.convert_one_step_atomic`, `deals.move_won_lost_reason_required`, `stages.rename_reorder_delete_moves_deals`, `activities.log_on_customer_lead_deal`, `tasks.done_creates_next_once` (double tap), `sales.totals_server_side`, `imports.mapping_preview_run`, `downloads.need_permission_stepup_and_log`, `stepup.download_needs_new_code_each_time`, `stepup.grant_single_use_bound_to_route`, `stepup.grant_used_up_with_log_row`, `downloads.csv_filename_has_business_slug`, `deleted.restore_within_30_days`, `sample.add_and_remove_leaves_real_records`, `sample.remove_one_tap_no_code`, `reminders.local_hour_once_per_day`, `reminders.unsubscribe_get_shows_page_post_acts`, `dashboard.cards_numbers_match_seed`, `api.matrix_every_route_every_level` (new routes), `secrets.leak_crawl` |
 | Row-level security | `rls.coverage` (new tables), `rls.cross_tenant_matrix` (new tables), `rls.composite_fk` (deal → other business's customer refused), `rls.scope_rep_sees_own`, `rls.scope_rep_cannot_update_other`, `rls.scope_rep_cannot_insert_for_other`, `rls.scope_manager_dept_and_unassigned` (run now with test people, even though the team screens come in phase 3) |
-| End-to-end, phone and desktop | `e2e.add_customer_and_search`, `e2e.one_tap_call_and_whatsapp_links` (checks the `tel:` and `wa.me` addresses and the "How did it go?" sheet), `e2e.lead_to_customer_and_deal`, `e2e.board_drag_desktop`, `e2e.board_move_sheet_phone`, `e2e.board_keyboard_move`, `e2e.won_lost_with_reason`, `e2e.follow_up_repeat_weekly`, `e2e.daily_reminder_email_in_outbox`, `e2e.record_sale_with_lines`, `e2e.csv_import_and_download`, `e2e.sample_data_try_and_remove`, `e2e.recently_deleted_restore`, `e2e.dashboard_cards`, `e2e.layout_checks` |
+| End-to-end, phone and desktop | `e2e.add_customer_and_search`, `e2e.one_tap_call_and_whatsapp_links` (checks the `tel:` and `wa.me` addresses and the "How did it go?" sheet), `e2e.lead_statuses`, `e2e.lead_to_customer_and_deal`, `e2e.board_drag_desktop`, `e2e.board_move_sheet_phone`, `e2e.board_keyboard_move`, `e2e.won_lost_with_reason`, `e2e.follow_up_repeat_weekly`, `e2e.daily_reminder_email_in_outbox`, `e2e.record_sale_with_lines`, `e2e.csv_import_and_download` (asks a new code for a second download), `e2e.print_layout_has_logo_name_accent`, `e2e.sample_data_try_and_remove` (one tap), `e2e.recently_deleted_restore`, `e2e.dashboard_cards`, `e2e.layout_checks` |
 
 ### Guide pages
 
@@ -161,9 +179,9 @@ The daily reminder email, Sales, Your dashboard, Recently deleted, Sample data.
 6. Rename the stage "Talking" to "Visited" in Settings. See the board change.
 7. Add a weekly follow-up and mark it done: see the next one appear.
 8. Record a sale with two product lines.
-9. Download customers as a spreadsheet (asks for your password first) and open it.
+9. Download customers as a spreadsheet (asks for a code we email you) and open it.
 10. Check tomorrow morning's reminder email (staging sends to your address).
-11. Tap **Remove sample data**: your own lead and sale stay.
+11. Tap **Remove sample data** once: your own lead and sale stay.
 
 ---
 
@@ -175,15 +193,19 @@ The daily reminder email, Sales, Your dashboard, Recently deleted, Sample data.
   sign-in forces a new password (and two-step if required). Departments as teams with managers; the org chart (company
   → owner → departments → manager → staff). Deactivate and hand over customers, leads, deals and follow-ups.
 - Access levels Full access, Operations, Sales manager, Sales rep with scope (PERMISSIONS.md); Settings › Access rules
-  with the adjustable switches; **hide the limited-user options when everyone has Full access**.
-- Two-step sign-in with an authenticator app: QR code, typed key, **10 recovery codes**, trusted devices; the owner can
-  **require it for everyone**. Step-up now asks for the code.
-- Security log screen (filters, plain words, download, "Check the log"); hourly anchors.
+  with the adjustable switches, and **one person's access** (PERMISSIONS.md §4.5); **hide the limited-user options when
+  everyone has Full access**.
+- Two-step sign-in with an authenticator app: QR code, typed key, **10 recovery codes**, device list (new-device emails;
+  it never skips the code); the owner can **require it for everyone**. Step-up asks for the authenticator code from
+  people with two-step on (the emailed code otherwise). 100 wrong codes pause the person (never switch two-step off).
+- Security log screen (filters, plain words, download, "Check the log" against the outside anchors written since
+  phase 1).
 - Unusual-activity alert (records opened in an hour) with optional **auto-pause**.
-- Owner controls: pause an account, sign someone out everywhere, reset their two-step sign-in, new temporary password,
-  **sign everyone out at once**, inactivity time (5, 15, 30 or 60 minutes).
-- Settings › Plan: Enterprise, US$25 per person a month, seat count and monthly total (payment collection is an owner
-  decision; OWNER-DECISIONS.md).
+- Owner controls: pause an account, sign someone out everywhere, reset their two-step sign-in (always with a new
+  temporary password, handed over in person), new temporary password (the person is emailed), **sign everyone out at
+  once**, inactivity time (5, 15, 30 or 60 minutes).
+- Settings › Plan: Enterprise, US$25 per person a month, seat count (active people only) and monthly total (payment
+  collection is an owner decision; OWNER-DECISIONS.md).
 - Sample data gains three sample people (who can't sign in) so the levels can be explored.
 
 ### Acceptance tests
@@ -191,9 +213,9 @@ The daily reminder email, Sales, Your dashboard, Recently deleted, Sample data.
 | Kind | Tests |
 |---|---|
 | Unit | `totp.rfc6238_vectors`, `totp.window_plus_minus_one`, `totp.replay_rejected`, `recovery.format_and_hash`, `otpauth.uri_format`, `permissions.defaults_match_doc` (PERMISSIONS.md §4 and §5 tables parsed and compared), `scope.compute_per_level`, `anomaly.threshold_formula` |
-| API | `team.add_person_temp_password_once`, `auth.temp_password_forced_change`, `team.change_level_live_event`, `team.deactivate_hands_over_atomic`, `team.deactivate_ends_everything`, `departments.manager_level_rule`, `api.owner_untouchable`, `api.transfer_ownership_owner_only`, `rules.change_applies_live_and_logs`, `ui.limited_users_present_flag`, `totp.parallel_same_code_one_wins`, `totp.limits`, `recovery.single_use`, `recovery.renew_invalidates_old`, `security.require_two_step_restricts_sessions`, `session.sign_out_everywhere`, `session.sign_everyone_out`, `session.pause_immediate`, `anomaly.floor_59_60_61`, `anomaly.baseline_after_20_hours`, `anomaly.ceiling_caps_poisoned_baseline`, `anomaly.auto_pause_in_crossing_request`, `anomaly.owner_never_paused`, `anomaly.last_full_never_paused`, `log.list_filters_and_verify`, `log.anchor_job`, `api.field_allowlist_per_level`, `api.matrix_every_route_every_level` (all four levels and another business on every route), `secrets.leak_crawl` |
-| Row-level security | `rls.scope_*` across every child table (contacts, activities, follow-ups, sales, lines, deal lines, stage history), `rls.manager_sees_department_after_move`, `rls.rep_loses_customer_on_reassign`, `log.superuser_update_refused`, `log.purge_only_old_rows_by_owner_role` |
-| End-to-end, phone and desktop | `e2e.add_staff_and_first_sign_in` (temporary password → own password → two-step when required), `e2e.two_step_enrol_qr_and_codes` (the test computes codes from the secret), `e2e.sign_in_with_recovery_code`, `e2e.require_two_step_for_everyone`, `e2e.rep_sees_only_own_customers`, `e2e.manager_sees_department`, `e2e.operations_no_downloads_or_settings`, `e2e.access_rule_turned_on_shows_button_live`, `e2e.hide_limited_options_when_all_full`, `e2e.pause_signs_out_open_tab`, `e2e.sign_everyone_out`, `e2e.unusual_activity_alert_and_auto_pause`, `e2e.security_log_plain_words_and_check`, `e2e.deactivate_and_hand_over`, `e2e.org_chart`, `e2e.layout_checks` |
+| API | `team.add_person_temp_password_once`, `auth.temp_password_forced_change`, `team.change_level_live_event`, `team.deactivate_hands_over_atomic`, `team.deactivate_ends_everything`, `departments.manager_level_rule`, `api.owner_untouchable`, `api.transfer_ownership_owner_only`, `rules.change_applies_live_and_logs`, `ui.limited_users_present_flag`, `totp.parallel_same_code_one_wins`, `totp.limits`, `recovery.single_use`, `recovery.renew_invalidates_old`, `security.require_two_step_restricts_sessions`, `session.sign_out_everywhere`, `session.sign_everyone_out`, `session.pause_immediate`, `anomaly.floor_59_60_61`, `anomaly.baseline_after_20_hours`, `anomaly.ceiling_caps_poisoned_baseline`, `anomaly.auto_pause_in_crossing_request`, `anomaly.owner_never_paused`, `anomaly.last_full_never_paused`, `log.list_filters_and_verify`, `api.field_allowlist_per_level`, `api.matrix_every_route_every_level` (all four levels and another business on every route), `auth.reset_two_step_issues_temp_password`, `auth.old_password_fails_after_reset_two_step`, `auth.setup_two_step_needs_email_code`, `auth.person_emailed_on_reset_by_other`, `totp.hundred_failures_pause_not_disable`, `totp.owner_locked_24h_recovery_works`, `session.end_access_clears_pending_devices_grants`, `rules.person_override_applies_live_and_logs`, `customers.rep_reassign_own_via_function`, `anomaly.lists_and_search_counted`, `plan.seats_count_active_only`, `plan.monthly_total_25_per_seat`, `secrets.leak_crawl` |
+| Row-level security | `rls.scope_*` across every child table (contacts, activities, follow-ups, sales, lines, deal lines, stage history, files), `rls.manager_sees_department_after_move`, `rls.rep_loses_customer_on_reassign`, `rls.vertical_*` (rep cannot set own level, delete others' sessions, turn off required two-step, grant themselves rules or overrides, rename the business, read the log; a second Full-access person cannot act on the owner), `log.purge_only_old_rows` |
+| End-to-end, phone and desktop | `e2e.add_staff_and_first_sign_in` (temporary password → own password → two-step when required), `e2e.two_step_enrol_qr_and_codes` (the test computes codes from the secret), `e2e.sign_in_with_recovery_code`, `e2e.require_two_step_for_everyone`, `e2e.rep_sees_only_own_customers`, `e2e.manager_sees_department`, `e2e.operations_no_downloads_or_settings`, `e2e.access_rule_turned_on_shows_button_live`, `e2e.person_access_switch`, `e2e.reset_two_step_hands_new_temp_password`, `e2e.plan_seats_and_total`, `e2e.hide_limited_options_when_all_full`, `e2e.pause_signs_out_open_tab`, `e2e.sign_everyone_out`, `e2e.unusual_activity_alert_and_auto_pause`, `e2e.security_log_plain_words_and_check`, `e2e.deactivate_and_hand_over`, `e2e.org_chart`, `e2e.layout_checks` |
 
 ### Guide pages
 
@@ -210,8 +232,8 @@ handing over, Plan and seats.
 3. In a private window (or another phone), sign in as Sam: choose a new password. Sam sees only the customers they
    look after.
 4. Back as owner: hand three customers to Sam. Sam's screen shows them without a reload.
-5. As Sam, try to download customers: the button isn't there. Turn on "Download data" for Sales reps in Access rules;
-   it appears for Sam at once. Turn it off again.
+5. As Sam, try to download customers: the button isn't there. Turn on "Download data" for Sam only (Team › Sam ›
+   Access for Sam); it appears for Sam at once. Turn it off again.
 6. Turn on **Require two-step sign-in for everyone**: Sam must set it up before carrying on.
 7. Set "Tell me above 20 records an hour" and turn on auto-pause. As Sam, open many customers: Sam is paused and you
    get the alert.
@@ -273,8 +295,8 @@ settings, Downloading and printing reports.
 - Invoices, payments and balances come back **every 15 minutes** (Change Data Capture), plus webhooks as a nudge and a
   nightly check. What each customer bought and owes shows on the customer (with "See accounting").
 - **Never emails invoices to customers** (no code path; alert if QuickBooks reports one).
-- For businesses without QuickBooks Online: CSV import of customers and sales; CSV downloads in QuickBooks' import
-  layout (customers, products, invoices).
+- For businesses without QuickBooks Online: CSV import of customers and sales; CSV downloads ready to bring into
+  QuickBooks Online (its import layout: customers, products, invoices).
 - Intuit production review material (launch URL, disconnect URL, privacy policy, terms, security questionnaire).
 
 ### Acceptance tests (against a fake QuickBooks server that follows Intuit's documented behaviour; plus a sandbox run)
@@ -282,7 +304,7 @@ settings, Downloading and printing reports.
 | Kind | Tests |
 |---|---|
 | Unit | `qbo.query_escape`, `qbo.mappers_customer_invoice_estimate` (field limits: DocNumber 21, DisplayName unique, line ItemRef required), `qbo.no_global_tax_for_us`, `qbo.cloudevents_and_legacy_parse`, `qbo.webhook_hmac_constant_time`, `qbo.error_classification` (401, 429 003001, 400 6240, 5010, invalid_grant), `qbo.no_send_code_path` |
-| API | `qbo.state_bound_to_session`, `qbo.state_single_use_and_expiry`, `qbo.callback_requires_same_session`, `qbo.tokens_sealed`, `qbo.refresh_under_lock_saves_new_pair`, `qbo.invalid_grant_needs_reconnect`, `qbo.match_proposals`, `qbo.customer_create_and_update_synctoken`, `qbo.duplicate_name_6240_shows_plain_error`, `qbo.retry_reuses_requestid`, `qbo.unknown_outcome_looks_up_first`, `qbo.sale_becomes_invoice_once` (timeouts and double submits), `qbo.won_deal_estimate_or_invoice_setting`, `qbo.approval_switch`, `qbo.cdc_every_15_min_with_overlap`, `qbo.cdc_window_halves_at_1000`, `qbo.cdc_older_than_29_days_full_resync`, `qbo.webhook_bad_signature_401`, `qbo.webhook_replay_ignored`, `qbo.webhook_never_trusted_as_data`, `qbo.email_status_not_set`, `qbo.emailed_event_alerts`, `qbo.disconnect_revokes_and_deletes`, `qbo.outage_queues`, `qbo.call_meter`, `csv.qbo_layout_exports`, `imports.sales_csv`, `api.matrix_every_route_every_level`, `secrets.leak_crawl` |
+| API | `qbo.state_bound_to_session`, `qbo.state_single_use_and_expiry`, `qbo.callback_requires_same_session`, `qbo.tokens_sealed`, `qbo.refresh_under_lock_saves_new_pair`, `qbo.invalid_grant_needs_reconnect`, `qbo.match_proposals`, `qbo.customer_create_and_update_synctoken`, `qbo.duplicate_name_6240_shows_plain_error`, `qbo.retry_reuses_requestid`, `qbo.unknown_outcome_looks_up_first`, `qbo.sale_becomes_invoice_once` (timeouts and double submits), `qbo.won_deal_estimate_or_invoice_setting`, `qbo.won_deal_with_sale_makes_one_invoice`, `qbo.approval_switch`, `qbo.cdc_every_15_min_with_overlap`, `qbo.cdc_window_halves_at_1000`, `qbo.cdc_older_than_29_days_full_resync`, `qbo.webhook_bad_signature_401`, `qbo.webhook_replay_ignored`, `qbo.webhook_never_trusted_as_data`, `qbo.email_status_not_set`, `qbo.emailed_event_alerts`, `qbo.disconnect_revokes_and_deletes`, `qbo.outage_queues`, `qbo.call_meter`, `csv.qbo_layout_exports`, `imports.sales_csv`, `api.matrix_every_route_every_level`, `secrets.leak_crawl` |
 | Row-level security | `qbo.realm_one_business`, `rls.coverage` (QuickBooks tables), `rls.cross_tenant_matrix` (QuickBooks tables), `rls.scope_qbo_documents_follow_customer` |
 | End-to-end, phone and desktop | `e2e.qbo_connect_and_match` (fake Intuit sign-in page), `e2e.qbo_sale_to_invoice_and_back`, `e2e.qbo_approval_queue`, `e2e.qbo_failed_and_retry`, `e2e.qbo_customer_owes_on_page`, `e2e.qbo_reconnect_banner`, `e2e.csv_qbo_layout_download`, `e2e.layout_checks` |
 | Sandbox (manual run with development keys, recorded) | Connect a QuickBooks sandbox company; push 20 customers and 20 sales; edit an invoice in QuickBooks and see it in 15 minutes; record a payment and see the balance; force a timeout and check there's no duplicate; confirm no invoice email was sent (EmailStatus NotSet). |
@@ -290,8 +312,8 @@ settings, Downloading and printing reports.
 ### Guide pages
 
 Connecting QuickBooks Online, Matching customers, What goes to QuickBooks, Won deals: estimates or invoices, Checking
-documents before they go, When something didn't go through, What customers owe, Disconnecting, Without QuickBooks
-Online: spreadsheets in QuickBooks' layout.
+documents before they go, When something didn't go through, What customers owe, Disconnecting, Without a QuickBooks
+Online connection: spreadsheets to bring into QuickBooks Online.
 
 ### Demo script for the owner (15 minutes; needs a QuickBooks sandbox company or the owner's test company)
 
@@ -304,7 +326,8 @@ Online: spreadsheets in QuickBooks' layout.
    **Retry**.
 7. In QuickBooks, record a payment. Within 15 minutes the customer page shows the new balance.
 8. Win a deal with "estimate" chosen: an estimate appears in QuickBooks.
-9. Download invoices in QuickBooks' layout.
+9. Download invoices as a spreadsheet ready to bring into QuickBooks Online.
+10. Win a deal and record its sale in the same step: only one invoice appears in QuickBooks.
 
 ---
 
@@ -322,7 +345,7 @@ A final review of the written guide so it covers every feature of phases 1–6.
 | Kind | Tests |
 |---|---|
 | Unit and API | Every test in AI-ASSISTANT.md §13 (fake model client): cache layout, tool permissions per level and per business, escaping and labels, loop behaviour (no tools after a refusal or cut-off), limits (30 parallel reserves against 15 → exactly 15), cost, photo checks and metadata stripping, confirm (double submit saves once, permission re-checked, expired draft), safe renderer, secrets. Plus `ai.tools_read_only_role`, `ai.columns_never_secret`, `ai.budget_stop`, `ai.cache_prefix_identical_across_businesses`, `api.matrix_every_route_every_level`, `secrets.leak_crawl`. |
-| Row-level security | `ai.tool_permissions_matrix` run as `crm_ai_reader` with every level's scope; `rls.coverage` (assistant tables) |
+| Row-level security | `ai.tool_permissions_matrix` run as `crm_ai_reader` with every level's scope; `rls.reader_no_accounting_without_permission`, `rls.reader_keeps_scope`, `rls.reader_privacy_conversations_drafts`, `rls.reader_transaction_read_only`; `rls.coverage` (assistant tables) |
 | End-to-end, phone and desktop | The Playwright list in AI-ASSISTANT.md §13: help answer, data answer with results list, photo → card → edit → Confirm → saved, Cancel saves nothing, assistant off → guide only, daily limit reached, supplier-bill warning, layout checks, no request to outside hosts. |
 | Live (opt-in, real key, before launch) | Cache hit on the second identical question; schema accepted; one generated invoice photo read correctly; the eval set (40 questions, 25 photos) graded and shown to the owner. |
 | Guide review | `guide.every_feature_has_a_page` (route table and settings list compared with the guide's index), screenshots refreshed. |

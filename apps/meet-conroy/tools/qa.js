@@ -40,10 +40,22 @@
 // QR PNGs that decode with jsQR to the right text in three styles (logo + gradient among them); the Business Card is ONE
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 8%); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
-//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,qr,card,store,create,pdf,words]   only the static + round 2 checks
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,qr,card,store,create,pdf,words,r3]   only the static + round 2 (+ round 3) checks
 // Round 2 B: a QR stress step (every shape combo + 60 seeded Surprise me looks × 8 kinds of content must read straight
 // on at 1024 and 640 px, and scanCheck must agree; --no-qr-stress skips it), and every language in the picker has a
 // switched-on dictionary covering every source string (tools/build_dict.js --all --check).
+// Round 3 (§R3.6, docs/SECURITY.md), in the static step: no key-shaped text (apik_, sk_live/sk_test, pk_live, AIza, xox?-,
+// ghp_, Bearer tokens, PRIVATE KEY, ws_/whsec_/sb_secret_, JWTs) in any shipped file, and the CSP's inline-script hashes match.
+// Round 3 flows (CHANGES-2026-12-12, --r2=r3): the country (beside Language, every country in a searchable sheet, kept
+// after a reload, Account › Language & region with the keyboard, the 32 curated packs, office links https or null); no
+// limits (a 3,000-word paste kept intact through the saved draft to profile.about and Conroy's context; the word count
+// never warns); exactly five actions + "Anything else" → Conroy's plan on Home (To do → Doing → Done, one more extra,
+// kept); "I only want the CRM" end to end at 375 and 1440 (country → company → you → departments, renamed and their own →
+// people → Enterprise = seats × US$25 → the PIN → #crm with the company's name; the next session opens on #crm; the shell
+// stays usable; the cloud computer opens that country's tax site); the register card (sample: Later → back after 14
+// days, Already registered → never, Show me how → Conroy asks at once; a starter business sees it once it says it made
+// money); CRM "View as" shows only that person's areas; the cloud computer preview is labelled; the vivid ground on a
+// real page (vivid edge, AA text, calm centre, kept, Day). #crm is also in every route × width pass and the Download sweep.
 //   --strict    kept for compatibility (the word rule always counts now)
 // Exit code 1 when anything is wrong.
 const { chromium } = require('playwright');
@@ -52,7 +64,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'qa');
 const DL_DIR = path.join(OUT, 'downloads');
-const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'autopost', 'notes', 'brain', 'purchases', 'store', 'health', 'account', 'my-data'];
+const ROUTES = ['welcome', 'home', 'conroy', 'create', 'library', 'tools', 'invoice', 'card', 'qr', 'crm', 'autopost', 'notes', 'brain', 'purchases', 'store', 'health', 'account', 'my-data'];
 /** CHANGES 0.1: never in anything a person sees or hears */
 const BANNED_WORDS = /\bfree\b|\bno[- ]cost\b|\bfree of charge\b/i;
 const FORBIDDEN_HASH = /^(settings|sidebar|customize|upgrade|downloads|comment-)/;
@@ -527,6 +539,375 @@ async function round2Flows(browser, base, url) {
     } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
     const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
     await ctx.close();
+  }
+
+  /* ---------- round 3 (CHANGES-2026-12-12): the country, no limits, five actions + "Anything else", CRM only end to end,
+     the register card, CRM "View as" + the cloud computer preview, and the vivid ground on a real page */
+  if (want('r3')) {
+    const PIN = '582039';
+    const lsJSON = (page, k) => page.evaluate(key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return undefined; } }, k);
+    const newSession = async page => { await page.evaluate(() => { sessionStorage.removeItem('mc-pin-open'); sessionStorage.removeItem('mc-pin-bg'); }); await page.reload({ waitUntil: 'networkidle' }); };
+    const unlock = async page => {
+      if (!await page.waitForSelector('#lock .pin', { timeout: 8000 }).then(() => true, () => false)) return false;
+      await page.waitForTimeout(450); await typeOnPad(page, PIN);
+      return page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 8000 }).then(() => true, () => false);
+    };
+    const pickCountry = async (page, opener, query, code, { keyboard = false } = {}) => {
+      await page.click(opener); await openSheet(page);
+      await page.fill('.sheet-layer.is-open #ctry-q', query); await page.waitForTimeout(250);
+      if (keyboard) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(80); await page.keyboard.press('Enter'); }
+      else await page.click(`.sheet-layer.is-open .ctry__row[data-country="${code}"]`);
+      await page.waitForFunction(() => !document.querySelector('.sheet-layer.is-open'), null, { timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(300);
+    };
+
+    /* A · the country: beside Language, a searchable sheet of every country, kept, and in Account › Language & region */
+    {
+      const where = 'round 3 · country @375';
+      console.log(`\n# ${where}`);
+      const ctx = await newContext(browser, 375, { welcomed: false }); const page = await ctx.newPage(); const drain = watch(page, base);
+      try {
+        await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        const pair = await page.evaluate(() => {
+          const a = document.querySelector('[data-lang-btn]')?.getBoundingClientRect(), b = document.querySelector('[data-country-btn]')?.getBoundingClientRect();
+          return a && b ? { row: Math.abs(a.top - b.top) < 2, h: Math.abs(a.height - b.height) < 1, w: Math.abs(a.width - b.width) < 2, big: b.height >= 44 } : null;
+        });
+        check(pair && pair.row && pair.h && pair.w && pair.big, where, `step 1: Country sits beside Language, the same size (${JSON.stringify(pair)})`);
+        await page.click('[data-country-btn]'); await openSheet(page);
+        const sh = await page.evaluate(() => ({ rows: document.querySelectorAll('.sheet-layer.is-open .ctry__row').length, first: document.querySelector('.sheet-layer.is-open .ctry__row')?.getAttribute('aria-pressed'),
+          label: !!document.querySelector('.sheet-layer.is-open #ctry-q')?.getAttribute('placeholder') }));
+        check(sh.rows >= 240 && sh.first === 'true' && sh.label, where, `the sheet lists every country (${sh.rows}), the current one first, with a search box`);
+        await page.fill('.sheet-layer.is-open #ctry-q', 'trinid'); await page.waitForTimeout(250);
+        const hits = await page.$$eval('.sheet-layer.is-open .ctry__row', rs => rs.filter(r => r.getClientRects().length).map(r => r.dataset.country));
+        check(hits.length === 1 && hits[0] === 'TT', where, `search "trinid" → ${JSON.stringify(hits)}`);
+        await page.click('.sheet-layer.is-open .ctry__row[data-country="TT"]');
+        await page.waitForFunction(() => !document.querySelector('.sheet-layer.is-open'), null, { timeout: 5000 }).catch(() => {});
+        const shown = (await page.$eval('#wl-ctry-n', e => e.textContent.trim()).catch(() => '')), stored = await lsJSON(page, 'mc-country');
+        check(shown === 'Trinidad and Tobago' && stored === 'TT', where, `picked: the button says "${shown}", stored ${JSON.stringify(stored)}`);
+        await page.reload({ waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        check(await page.$eval('#wl-ctry-n', e => e.textContent.trim()).catch(() => '') === 'Trinidad and Tobago', where, 'kept after a reload');
+        await page.evaluate(() => { localStorage.setItem('mc-welcomed', 'true'); });
+        await page.goto(url('account'), { waitUntil: 'networkidle' }); await viewReady(page, 'account'); await page.waitForTimeout(300);
+        const row = await page.$eval('.v-account [data-country-now]', e => e.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
+        check(/Trinidad and Tobago/.test(row) && /TTD/.test(row) && !/Guessed/.test(row), where, `Account › Language & region › Country: "${row}"`);
+        await pickCountry(page, '.v-account button[data-country]', 'barba', 'BB', { keyboard: true });
+        const row2 = await page.$eval('.v-account [data-country-now]', e => e.textContent.replace(/\s+/g, ' ').trim()).catch(() => '');
+        check(/Barbados/.test(row2) && /BBD/.test(row2) && await lsJSON(page, 'mc-country') === 'BB', where, `changed with the keyboard (search, ↓, Enter): "${row2}"`);
+        const facts = await page.evaluate(async () => {
+          const c = await import('/js/country.js');
+          const need = ['JM', 'TT', 'BB', 'BS', 'GY', 'HT', 'DO', 'KY', 'US', 'CA', 'GB', 'IE', 'NG', 'GH', 'KE', 'ZA', 'IN', 'PH', 'BR', 'MX', 'ES', 'FR', 'DE', 'IT', 'NL', 'TR', 'CN', 'JP', 'KR', 'VN', 'AE', 'SA'];
+          const jm = c.countryInfo('JM'), badUrl = [];
+          for (const k of c.KNOWN) { const i = c.countryInfo(k); for (const o of [i.registry, i.tax]) if (o && o.url !== null && !/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(o.url)) badUrl.push(`${k}: ${o.url}`); }
+          return { n: c.COUNTRIES.length, missing: need.filter(k => !c.isKnown(k)), badUrl, jm: { reg: jm.registry?.url, tax: jm.tax?.url, gct: jm.salesTax, cur: jm.currency },
+            unknown: c.countryInfo('MN').known, es: c.countryName('TT', 'es'), guess: c.countryForTimeZone('America/Jamaica') };
+        });
+        check(facts.n === 249 && !facts.missing.length, where, facts.missing.length ? `no curated pack for ${facts.missing.join(', ')}` : `249 countries; curated packs for all 32 named in the spec`);
+        check(facts.jm.reg === 'https://www.orcjamaica.com' && facts.jm.tax === 'https://www.jamaicatax.gov.jm' && facts.jm.gct === 'GCT' && facts.jm.cur === 'JMD', where, `Jamaica: Companies Office of Jamaica, Tax Administration Jamaica, GCT, JMD`);
+        check(!facts.badUrl.length && facts.unknown === false, where, facts.badUrl.length ? `office links that are not plain https: ${facts.badUrl.join(', ')}` : 'every office link is https or null (never made up); a country without a pack says known: false');
+        check(facts.es === 'Trinidad y Tobago' && facts.guess === 'JM', where, `names in the app language ("${facts.es}"); America/Jamaica → ${facts.guess}`);
+        const a = await page.evaluate(auditSrc());
+        check(!a.words.length && !a.noName.length && !a.small.length, where, a.words.length || a.noName.length || a.small.length ? `Account: ${[...a.words.map(x => x.text), ...a.noName, ...a.small].join(' | ')}` : 'Account: no banned words, every control named, 44 px targets');
+      } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+      const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      await ctx.close();
+    }
+
+    /* B · no limits (a 3,000-word paste kept through the draft to the saved business and Conroy's context), five actions,
+       "Anything else" → Conroy's plan on Home (To do → Doing → Done, one more extra) */
+    {
+      const where = 'round 3 · no limits + five actions @375';
+      console.log(`\n# ${where}`);
+      const ctx = await newContext(browser, 375, { welcomed: false }); const page = await ctx.newPage(); const drain = watch(page, base);
+      const VOC = ['fresh', 'ginger', 'juice', 'market', 'stall', 'regulars', 'love', 'sorrel', 'mango', 'bottles', 'Saturday', 'customers', 'order', 'WhatsApp', 'deliver', 'island'];
+      const WORDS = Array.from({ length: 3000 }, (_, i) => VOC[(i * 7) % VOC.length] + (i % 150 === 149 ? '.\n\n' : i % 12 === 11 ? '.' : ''));
+      const LONG = (WORDS.join(' ') + ' The very end: LAST-WORDS-3000.').replace(/ +\n/g, '\n');
+      const X1 = 'Find me a wholesale buyer for my ginger juice', X2 = 'Plan a tasting day at the market', X3 = 'Write my price list for the stall';
+      try {
+        await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        await page.click('.wl__next'); await page.click('.wl-path[data-path="have"]');
+        const box = await page.evaluate(() => { const e = document.querySelector('#wl-does'); return { tag: e.tagName, max: e.hasAttribute('maxlength') || e.maxLength > 0 }; });
+        check(box.tag === 'TEXTAREA' && !box.max, where, 'the describing box is a textarea with no maxlength');
+        await page.focus('#wl-does'); await page.keyboard.insertText(LONG);                 // one insertion, like a paste
+        await page.waitForTimeout(500);
+        const got = await page.evaluate(() => { const e = document.querySelector('#wl-does'); return { len: e.value.length, h: e.getBoundingClientRect().height, count: (document.querySelector('#wl-does-c [data-count]')?.textContent || '').trim() }; });
+        const draft = await lsJSON(page, 'mc-welcome-draft');
+        check(got.len === LONG.length && got.h > 150, where, `the box holds all ${LONG.length.toLocaleString()} characters and grows (${Math.round(got.h)} px)`);
+        check(/^3[,.\s\u202f\u00a0]?0\d\d words\. Keep going if you like\. I read every word\.$/.test(got.count), where, `the word count encourages, never warns ("${got.count}")`);
+        check(draft && draft.does === LONG, where, `the saved draft (mc-welcome-draft) keeps the 3,000-word paste intact (${(draft?.does || '').length.toLocaleString()} characters)`);
+        await page.fill('#wl-name', 'QA Long Juice'); await page.fill('#wl-owner', 'Dana');
+        await page.click('.wl__next');
+        await page.waitForFunction(() => !!document.querySelector('[data-read] .wl-read__summary'), null, { timeout: 15000 });
+        await page.click('.wl__next');
+        await page.waitForSelector('.wl__panel[data-panel="plan"]:not([hidden]) .wl-act', { timeout: 15000 });
+        const acts = await page.$$eval('.wl__panel[data-panel="plan"] .wl-act', ls => ls.map(l => ({ d: (l.querySelector('.wl-act__do')?.textContent || '').trim(), r: (l.querySelector('.wl-act__res')?.textContent || '').trim() })));
+        check(acts.length === 5 && acts.every(x => x.d && x.r), where, `exactly 5 actions, each with a result (first: "${acts[0]?.d}" → "${acts[0]?.r}")`);
+        await page.fill('#wl-more', X1); await page.click('[data-add-extra]'); await page.waitForTimeout(200);
+        const ex = await page.$$eval('.wl-extras .wl-extra__t', ls => ls.map(l => l.textContent.trim()));
+        check(ex.includes(X1) && await page.$eval('#wl-more', e => e.value) === '', where, `"Anything else you'd like me to do?" → "Add to my plan" lists it`);
+        await page.fill('#wl-more', X2);                                             // typed, not added: kept on Continue
+        await page.click('.wl__next');
+        await page.waitForSelector('[data-panel="here"]:not([hidden])', { timeout: 5000 }); await page.click('.wl__next');
+        await pinInWelcome(page, PIN, 'qa-owner@example.com'); await viewReady(page, 'home'); await page.waitForTimeout(500);
+        const prof = await page.evaluate(async () => { const b = await import('/js/business.js'), ai = await import('/js/ai.js'); const p = b.active(); return { about: p.about, plan: p.plan, ctx: ai.businessContext(p) }; });
+        // Welcome tidies spaces around line breaks (never words): compare word for word, and the paragraph breaks
+        const words = x => String(x || '').trim().split(/\s+/), paras = x => String(x || '').split(/\n\s*\n/).length;
+        const sameWords = (a, b) => { const A = words(a), B = words(b); return A.length === B.length && A.every((w, i) => w === B[i]); };
+        check(sameWords(prof.about, LONG) && paras(prof.about) === paras(LONG), where, `nothing cut: profile.about keeps all ${words(prof.about).length.toLocaleString()} words and ${paras(prof.about)} paragraphs, word for word`);
+        const inCtx = (prof.ctx.match(/- In their words: ([\s\S]*?)\n(?:- |Money is in )/) || [])[1] || '';
+        check(sameWords(inCtx, LONG) && prof.ctx.includes('LAST-WORDS-3000'), where, `everything is sent to Conroy (ai.businessContext carries all ${words(inCtx).length.toLocaleString()} words)`);
+        const P = prof.plan || {};
+        check(Array.isArray(P.actions) && P.actions.length === 5 && P.actions.every(x => x.do && x.result && x.status === 'todo') && P.madeAt, where, 'profile.plan: 5 actions { do, result, status: "todo" } and madeAt');
+        check(Array.isArray(P.extras) && P.extras.some(x => x.text === X1) && P.extras.some(x => x.text === X2), where, `profile.plan.extras keeps both extras (the added one and the one left in the box)`);
+        const hv = await page.evaluate(() => ({ five: document.querySelectorAll('.v-home .hm-plan--five .hm-act').length, title: (document.querySelector('.v-home .hm-plan--five .hm-plan__title')?.textContent || '').trim(),
+          extras: [...document.querySelectorAll('.v-home .hm-extra__t')].map(e => e.textContent.trim()), count: (document.querySelector('.v-home .hm-plan__count')?.textContent || '').replace(/\s+/g, ' ').trim() }));
+        check(hv.five === 5 && /Here.s what I.ll do\./.test(hv.title) && hv.extras.includes(X1) && hv.extras.includes(X2) && hv.count === '0 of 5 done', where, `Home shows Conroy's plan: "${hv.title}", ${hv.five} actions, the extras, "${hv.count}"`);
+        await page.fill('.v-home #pl-extra', X3); await page.click('.v-home [data-extra-add] button[type="submit"]'); await page.waitForTimeout(300);
+        const after = await page.evaluate(async () => { const b = await import('/js/business.js'); return { dom: [...document.querySelectorAll('.v-home .hm-extra__t')].map(e => e.textContent.trim()), saved: b.active().plan.extras.map(x => x.text) }; });
+        check(after.dom.includes(X3) && after.saved.includes(X3), where, 'Home › "Anything else you\'d like me to do?" adds one more to the plan (shown and saved)');
+        const st = '.v-home .hm-acts .hm-act:first-child [data-status]';
+        await page.click(st); await page.waitForTimeout(150); await page.click(st); await page.waitForTimeout(300);
+        const s1 = await page.evaluate(async () => { const b = await import('/js/business.js'); return { status: b.active().plan.actions[0].status, count: document.querySelector('.v-home .hm-plan__count').textContent.replace(/\s+/g, ' ').trim(), focus: !!document.activeElement?.matches('[data-status]') }; });
+        check(s1.status === 'done' && s1.count === '1 of 5 done' && s1.focus, where, `To do → Doing → Done in place (saved "${s1.status}", "${s1.count}", focus stays on the button)`);
+        await page.reload({ waitUntil: 'networkidle' }); await viewReady(page, 'home').catch(() => {});
+        if (await page.$('#lock')) await unlock(page);
+        await viewReady(page, 'home'); await page.waitForTimeout(300);
+        check(await page.$eval('.v-home .hm-acts .hm-act:first-child', e => e.classList.contains('is-done')).catch(() => false), where, 'the status is kept after a reload');
+        await page.screenshot({ path: path.join(OUT, 'r3-plan-home-375.png'), fullPage: true });
+      } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+      const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      await ctx.close();
+    }
+
+    /* C · "I only want the CRM", first run, end to end: country → company → you → departments (a renamed one and one of
+       their own) → people per department → Enterprise (seats × US$25) → the app PIN → #crm with the company's name; the
+       app opens on #crm next time; the shell stays usable; the cloud computer opens that country's tax site */
+    for (const w of [375, 1440]) {
+      const where = `round 3 · CRM only end to end @${w}`;
+      console.log(`\n# ${where}`);
+      const ctx = await newContext(browser, w, { welcomed: false }); const page = await ctx.newPage(); const drain = watch(page, base);
+      const CO = 'QA Island Supplies Ltd';
+      try {
+        await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        await pickCountry(page, '[data-country-btn]', 'trinid', 'TT');
+        await page.click('.wl__next'); await page.click('.wl-path[data-path="crm"]');
+        await page.fill('#wl-co', CO); await page.click('.wl__next');
+        await page.fill('#wl-crm-name', 'Dana Brown'); await page.fill('#wl-crm-email', 'dana@example.com'); await page.click('.wl__next');
+        await page.click('[data-dkey="Sales"]'); await page.click('[data-dkey="Accounting"]');
+        await page.fill('#wl-dnew', 'Deliveries'); await page.click('[data-dadd]');
+        const accId = await page.evaluate(() => [...document.querySelectorAll('[data-dname]')].find(i => i.value === 'Accounting')?.dataset.dname);
+        await page.fill(`[data-dname="${accId}"]`, 'Accounts and Tax');
+        await page.click('.wl__next');
+        await page.waitForSelector('[data-panel="seats"]:not([hidden]) [data-sn]');
+        const ids = await page.$$eval('[data-panel="seats"] [data-sn]', es => es.map(e => e.dataset.sn));
+        await page.fill(`[data-sn="${ids[0]}"]`, '3');                              // typed: Sales 3
+        await page.click(`[data-sd="1"][data-sid="${ids[2]}"]`);                    // + : Deliveries 2 (Accounts and Tax stays 1)
+        await page.click('.wl__next');
+        await page.waitForSelector('[data-panel="enterprise"]:not([hidden]) .wl-ent__sum');
+        const ent = await page.evaluate(() => ({ calc: document.querySelector('.wl-ent__calc')?.textContent.trim(), sum: document.querySelector('.wl-ent__sum')?.textContent.trim(),
+          rows: document.querySelectorAll('.wl-ent__rows li').length, txt: document.querySelector('[data-panel="enterprise"]').textContent.replace(/\s+/g, ' ') }));
+        check(ent.calc === '7 seats × US$25' && ent.sum === 'US$175 a month' && ent.rows >= 3, where, `Enterprise: "${ent.calc}" = "${ent.sum}" (you + 6 people, ${ent.rows} rows)`);
+        check(/per person a month/.test(ent.txt) && /As many seats as you need/.test(ent.txt) && /Owner to confirm/.test(ent.txt), where, 'the plan says US$25 per person a month, as many seats as you need, and [Owner to confirm …]');
+        await page.click('.wl__next');
+        await page.waitForSelector('[data-panel="pin"]:not([hidden]) .pin', { timeout: 5000 });
+        for (const d of PIN) await page.keyboard.press(d); await page.waitForTimeout(120);
+        for (const d of PIN) await page.keyboard.press(d); await page.waitForTimeout(120);
+        await page.waitForSelector('.wl-pin__email input', { timeout: 5000 });
+        const pre = await page.$eval('.wl-pin__email input', e => e.value);
+        check(pre === 'dana@example.com', where, `the PIN step's reset email is the CRM email ("${pre}")`);
+        await page.click('.wl__next');
+        const onCrm = await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 10000 }).then(() => true, () => false);
+        await viewReady(page, 'crm').catch(() => {}); await page.waitForTimeout(400);
+        const v = await page.evaluate(async () => {
+          const b = await import('/js/business.js'), c = await import('/js/crm.js'), k = await import('/js/country.js');
+          const p = b.active(), o = c.get(p.id);
+          return { h1: (document.querySelector('#view > [data-view="crm"] h1')?.textContent || '').replace(/\s+/g, ' ').trim(), kind: p.kind, name: p.name, country: p.country, currency: p.currency,
+            ttCur: k.countryInfo('TT').currency, seats: o ? c.seats(o) : 0, usd: o ? c.monthlyUSD(o) : 0, depts: o ? o.departments.map(d => `${d.name}:${d.people.length}`) : [],
+            chip: (document.querySelector('[data-biz-name]')?.textContent || '').trim(), sub: (document.querySelector('[data-biz-sub]')?.textContent || '').trim(),
+            pinRec: !!localStorage.getItem('mc-pin') };
+        });
+        check(onCrm && v.h1.includes(CO), where, `"Let's go" opens #crm with the company's name at the top ("${v.h1}")`);
+        check(v.kind === 'crm' && v.name === CO && v.country === 'TT' && v.currency === v.ttCur && v.pinRec, where, `a CRM-only business (kind "crm", country ${v.country}, ${v.currency}) with the app PIN on`);
+        check(v.seats === 7 && v.usd === 175 && v.depts.join() === 'Sales:3,Accounts and Tax:1,Deliveries:2', where, `the org: ${v.depts.join(', ')} + the owner = ${v.seats} seats, US$${v.usd} a month`);
+        check(v.chip === CO && v.sub === 'CRM & Accounting', where, `the shell names it: "${v.chip}" · "${v.sub}"`);
+        const nav = await page.evaluate(w => {
+          const lit = w < 1024 ? document.querySelector('.tabbar__item[aria-current="page"]')?.dataset.tab : document.querySelector('.sidebar__link[aria-current="page"]')?.dataset.nav;
+          const bar = w < 1024 ? document.getElementById('tabbar') : document.querySelector('.sidebar');
+          return { lit, shown: !!bar && getComputedStyle(bar).display !== 'none' && bar.getBoundingClientRect().height > 0 };
+        }, w);
+        check(nav.shown && nav.lit === (w < 1024 ? 'tools' : 'crm'), where, `the ${w < 1024 ? 'tab bar' : 'sidebar'} is there and lights ${nav.lit}`);
+        // the cloud computer: a labelled preview of that country's tax website
+        await page.click('#view [data-tab="cloud"]'); await page.waitForTimeout(300);
+        const cc = await page.evaluate(async () => {
+          const k = await import('/js/country.js'); const tax = k.countryInfo('TT').tax;
+          const el = document.querySelector('.crm-cc'); const txt = el ? el.textContent.replace(/\s+/g, ' ') : '';
+          return { url: (document.querySelector('.crm-cc__url')?.textContent || '').trim(), want: tax && tax.url ? new URL(tax.url).host.replace(/^www\./, '') : null,
+            pv: (document.querySelector('.crm-cc__pv')?.textContent || '').trim(), real: /The cloud computer runs in the real app\./.test(txt), login: /Meet Conroy never stores your tax login\./.test(txt),
+            wiped: /wiped when you close it/.test(txt), provider: /Owner to confirm the provider/.test(document.querySelector('#view').textContent) };
+        });
+        check(cc.pv === 'Preview' && cc.real && cc.login && cc.wiped, where, 'the cloud computer is a labelled preview: "Preview", "The cloud computer runs in the real app.", never stores the tax login, wiped on close');
+        check(cc.want ? cc.url === cc.want : cc.url.length > 0, where, `its address bar opens Trinidad and Tobago's tax site ("${cc.url}")`);
+        check(cc.provider, where, 'it carries [Owner to confirm the provider]');
+        const a = await page.evaluate(auditSrc());
+        check(!a.words.length && !a.noName.length && !a.small.length && a.sw <= w, where, a.words.length || a.noName.length || a.small.length || a.sw > w ? `#crm: ${[...a.words.map(x => x.text), ...a.noName, ...a.small, a.sw > w ? `scrollWidth ${a.sw}` : ''].filter(Boolean).join(' | ')}` : '#crm: no banned words, controls named, 44 px targets, no sideways scroll');
+        await page.screenshot({ path: path.join(OUT, `r3-crm-only-${w}.png`), fullPage: true });
+        // next time: a new session opens on #crm, behind the lock (the app's start URL is #home)
+        await page.evaluate(() => { location.hash = '#home'; }); await viewReady(page, 'home');
+        await newSession(page);
+        const opened = await unlock(page);
+        await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 8000 }).catch(() => {});
+        await viewReady(page, 'crm').catch(() => {});
+        const again = await page.evaluate(() => ({ hash: location.hash, h1: (document.querySelector('#view > [data-view="crm"] h1')?.textContent || '').trim() }));
+        check(opened && again.hash === '#crm' && again.h1.includes(CO), where, `the app opens on the CRM next time (start URL #home → ${again.hash}, after the PIN)`);
+        // the rest of the shell stays usable: Home, then Conroy
+        await page.click(w < 1024 ? '.tabbar__item[data-tab="home"]' : '.sidebar__link[data-nav="home"]');
+        const home = await viewReady(page, 'home').then(() => true, () => false);
+        await page.click(w < 1024 ? '.tabbar__item[data-tab="conroy"]' : '.sidebar__link[data-nav="conroy"]');
+        const cx = await viewReady(page, 'conroy').then(() => true, () => false);
+        check(home && cx && /#conroy/.test(page.url()), where, 'Home and Conroy still open from the shell (a tap on Home stays on Home)');
+      } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+      const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      await ctx.close();
+    }
+
+    /* D · the register card: "You're making money. Let's make it official." once, with "Show me how" / "Already
+       registered" / "Later" (back after 14 days); a starter business sees it once it has a sign of income */
+    {
+      const where = 'round 3 · register card @375';
+      console.log(`\n# ${where}`);
+      const ctx = await newContext(browser, 375); const page = await ctx.newPage(); const drain = watch(page, base);
+      const KEY = 'mc-advice-register-sample';
+      const card = () => page.$('.v-home [data-reg]');
+      const goHome = async () => {                                     // a real reload (goto to the same #home would only be a fragment change)
+        if (/#home$/.test(page.url())) await page.reload({ waitUntil: 'networkidle' }); else await page.goto(url('home'), { waitUntil: 'networkidle' });
+        await viewReady(page, 'home'); await page.waitForTimeout(400);
+      };
+      const age = days => page.evaluate(({ k, d }) => { const v = JSON.parse(localStorage.getItem(k) || 'null'); if (v) { v.at = Date.now() - d * 864e5; localStorage.setItem(k, JSON.stringify(v)); } }, { k: KEY, d: days });
+      try {
+        await goHome();
+        const c0 = await page.evaluate(() => { const c = document.querySelector('.v-home [data-reg]'); return c ? { t: c.textContent.replace(/\s+/g, ' ').trim(), sample: !!c.querySelector('.pill'),
+          acts: [...c.querySelectorAll('[data-reg-act]')].map(b => b.dataset.regAct), href: c.querySelector('[data-reg-act="how"]')?.getAttribute('href') || '' } : null; });
+        check(c0 && /You.re making money\. Let.s make it official\./.test(c0.t) && c0.sample && /Companies Office of Jamaica/.test(c0.t), where, `the sample Home shows the card (Sample, names the Companies Office of Jamaica)`);
+        check(c0 && c0.acts.join() === 'how,done,later' && /^#conroy\?ask=.+&send=1$/.test(c0.href), where, '"Show me how" (asks Conroy at once), "Already registered", "Later"');
+        check(c0 && /General guidance/.test(c0.t), where, 'it says it is general guidance, not legal advice');
+        await page.click('.v-home [data-reg-act="later"]');
+        await page.waitForFunction(() => !document.querySelector('.v-home [data-reg]'), null, { timeout: 4000 }).catch(() => {});
+        const st1 = await lsJSON(page, KEY);
+        check(!await card() && st1?.state === 'later', where, '"Later" puts it away (state "later")');
+        await goHome(); check(!await card(), where, 'still away after a reload');
+        await age(13); await goHome(); check(!await card(), where, 'still away after 13 days');
+        await age(15); await goHome(); check(!!await card(), where, 'back after 14 days');
+        await page.click('.v-home [data-reg-act="done"]'); await page.waitForTimeout(400);
+        check(!await card() && (await lsJSON(page, KEY))?.state === 'done', where, '"Already registered" puts it away for good (state "done")');
+        await age(400); await goHome(); check(!await card(), where, '…and it never comes back (400 days later)');
+        await page.evaluate(k => localStorage.removeItem(k), KEY); await goHome();
+        await page.click('.v-home [data-reg-act="how"]');
+        await viewReady(page, 'conroy');
+        const asked = await page.waitForFunction(() => [...document.querySelectorAll('.v-conroy .cx-msg--owner .cx-bubble')].some(b => /register my business in Jamaica/i.test(b.textContent)), null, { timeout: 8000 }).then(() => true, () => false);
+        await page.waitForTimeout(400);
+        check(asked && /#conroy$/.test(page.url()), where, `"Show me how" opens Conroy and asks "How do I register my business in Jamaica? …" at once (then the link is cleared: ${page.url().replace(base, '/')})`);
+        const reply = await page.waitForFunction(() => { const m = [...document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking) .cx-msg__body')].pop(); return m && /Companies Office of Jamaica|orcjamaica/i.test(m.textContent) ? m.textContent.slice(0, 80) : false; }, null, { timeout: 10000 }).then(h => h.jsonValue(), () => '');
+        check(!!reply, where, `Conroy answers with Jamaica's office (local answer: "${String(reply).replace(/\s+/g, ' ').slice(0, 60)}…")`);
+        check((await lsJSON(page, KEY))?.state === 'asked', where, 'asking counts as seen (state "asked": back in 14 days if still not registered)');
+      } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+      let caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      await ctx.close();
+      // a starter business: no card until there is a sign of income (here: the owner tells Conroy they made money)
+      const where2 = 'round 3 · register card (starting business) @375';
+      console.log(`\n# ${where2}`);
+      const ctx2 = await bizContext(browser, 375, 'starting'); const p2 = await ctx2.newPage(); const drain2 = watch(p2, base);
+      try {
+        await p2.goto(url('home'), { waitUntil: 'networkidle' }); await viewReady(p2, 'home'); await p2.waitForTimeout(400);
+        check(!await p2.$('.v-home [data-reg]'), where2, 'a business just starting, with no sign of income, sees no card');
+        await p2.goto(url('conroy'), { waitUntil: 'networkidle' }); await viewReady(p2, 'conroy'); await p2.waitForTimeout(300);
+        await p2.fill('#cx-input', 'I made J$20,000 this week selling candles at the craft fair.'); await p2.keyboard.press('Enter');
+        await p2.waitForFunction(() => document.querySelectorAll('.v-conroy .cx-msg--conroy:not(.is-thinking)').length >= 2, null, { timeout: 10000 }).catch(() => {});
+        await p2.waitForTimeout(600);
+        await p2.goto(url('home'), { waitUntil: 'networkidle' }); await viewReady(p2, 'home'); await p2.waitForTimeout(400);
+        const c2 = await p2.evaluate(() => { const c = document.querySelector('.v-home [data-reg]'); return c ? { t: c.textContent.replace(/\s+/g, ' '), why: (c.querySelector('.hm-reg__why')?.textContent || '').replace(/\s+/g, ' ').trim(), sample: !!c.querySelector('.pill--caps') } : null; });
+        check(c2 && /You told me you made money/.test(c2.t) && /Companies Office of Jamaica/.test(c2.t) && !c2.sample, where2, `after "I made J$20,000 this week…" the card shows, with "${c2 ? c2.why : 'no card'}"`);
+      } catch (e) { problem(where2, `could not finish: ${e.message.split('\n')[0]}`); }
+      caught = drain2(); check(!caught.length, where2, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      await ctx2.close();
+    }
+
+    /* E · CRM "View as" (owner only) shows only that person's areas; the cloud computer preview on the sample salon */
+    for (const w of [375, 1440]) {
+      const where = `round 3 · CRM View as @${w}`;
+      console.log(`\n# ${where}`);
+      const ctx = await newContext(browser, w); const page = await ctx.newPage(); const drain = watch(page, base);
+      const tabs = () => page.$$eval('#view [data-view="crm"] [role="tab"]', ts => ts.map(x => x.dataset.tab));
+      try {
+        await page.goto(url('crm'), { waitUntil: 'networkidle' }); await viewReady(page, 'crm'); await page.waitForTimeout(400);
+        const t0 = await tabs();
+        check(t0.join() === 'customers,deals,tasks,accounting,cloud', where, `the owner sees every area: ${t0.join(', ')}`);
+        const team0 = await page.evaluate(() => ({ chart: document.querySelectorAll('#view [data-team] .crm-dept, #view [data-team] [data-dept]').length, plan: (document.querySelector('#view [data-plan]')?.textContent || '').replace(/\s+/g, ' ') }));
+        check(/US\$25 per person a month/.test(team0.plan) && /as many seats as you need/i.test(team0.plan), where, 'Seats & plan: "Enterprise · US$25 per person a month · as many seats as you need"');
+        await page.click('#view [data-act="viewas"]'); await openSheet(page);
+        const note = await page.$eval('.sheet-layer.is-open', e => /each person signs in with their own email and PIN, and the server enforces what they can see/.test(e.textContent)).catch(() => false);
+        check(note, where, 'the View as sheet carries the prototype note (the server enforces it in the real app)');
+        const pickId = await page.evaluate(async () => { const c = await import('/js/crm.js'); const o = c.get('sample'); return c.people(o).find(p => p.areas.includes('tax') && !p.areas.includes('customers'))?.id; });
+        await page.click(`.sheet-layer.is-open [data-pick="${pickId}"]`); await page.waitForTimeout(500);
+        const as = await page.evaluate(async id => {
+          const c = await import('/js/crm.js'); const o = c.get('sample'); const p = c.person(o, id);
+          const want = [['customers', ['customers']], ['deals', ['deals']], ['tasks', ['tasks']], ['accounting', ['invoices', 'expenses', 'reports', 'tax']], ['cloud', ['tax']]].filter(([, a]) => a.some(x => p.areas.includes(x))).map(([k]) => k);
+          const v = document.querySelector('#view [data-view="crm"]');
+          return { want, got: [...v.querySelectorAll('[role="tab"]')].map(x => x.dataset.tab), banner: (v.querySelector('.crm-viewing')?.textContent || '').replace(/\s+/g, ' ').trim(),
+            back: !!v.querySelector('[data-act="viewas-off"]'), noViewAs: !v.querySelector('[data-act="viewas"]'), cust: !!v.querySelector('#crm-p-customers'),
+            seatsBtn: [...v.querySelectorAll('button, a')].some(b => /Add seats|Add a department|Rename company/.test(b.textContent)) };
+        }, pickId);
+        check(as.got.join() === as.want.join() && !as.cust, where, `viewing as Marlon D. (Accounting): only ${as.got.join(', ')} (expected ${as.want.join(', ')}); Customers is not there at all`);
+        check(/Viewing as/.test(as.banner) && as.back && as.noViewAs && !as.seatsBtn, where, `a "Viewing as …" banner, "Back to my view", and no owner controls (seats, departments, rename)`);
+        await page.click('#view [data-act="viewas-off"]'); await page.waitForTimeout(400);
+        check((await tabs()).join() === 'customers,deals,tasks,accounting,cloud', where, '"Back to my view" brings every area back');
+        await page.click('#view [data-tab="cloud"]'); await page.waitForTimeout(300);
+        const cc = await page.evaluate(() => { const t = (document.querySelector('.crm-cc')?.textContent || '').replace(/\s+/g, ' '); return { url: (document.querySelector('.crm-cc__url')?.textContent || '').trim(), site: (document.querySelector('.crm-cc__site')?.textContent || '').trim(), pv: (document.querySelector('.crm-cc__pv')?.textContent || '').trim(), real: /The cloud computer runs in the real app\./.test(t) }; });
+        check(cc.url === 'jamaicatax.gov.jm' && cc.site === 'Tax Administration Jamaica' && cc.pv === 'Preview' && cc.real, where, `the cloud computer preview: "${cc.url}", "${cc.site}", labelled Preview and "runs in the real app"`);
+        const a = await page.evaluate(auditSrc());
+        check(!a.words.length && !a.noName.length && !a.small.length && a.sw <= w, where, a.words.length || a.noName.length || a.small.length || a.sw > w ? `${[...a.words.map(x => x.text), ...a.noName, ...a.small, a.sw > w ? `scrollWidth ${a.sw}` : ''].filter(Boolean).join(' | ')}` : 'no banned words, controls named, 44 px targets, no sideways scroll');
+        await page.screenshot({ path: path.join(OUT, `r3-crm-cloud-${w}.png`), fullPage: true });
+      } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+      const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      await ctx.close();
+    }
+
+    /* F · the colour circle's vivid edge on a real page: the background really is that colour (not near-black), and the
+       words on it keep AA; the calm centre stays calm; kept across a reload (the <head> script) */
+    {
+      const where = 'round 3 · vivid ground @375';
+      console.log(`\n# ${where}`);
+      const ctx = await newContext(browser, 375); const page = await ctx.newPage(); const drain = watch(page, base);
+      try {
+        await page.goto(url('home'), { waitUntil: 'networkidle' }); await viewReady(page, 'home');
+        const read = () => page.evaluate(() => {
+          const rgb = s => (s.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
+          const L = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+          const probe = document.createElement('span'); probe.style.color = 'var(--muted)'; document.body.append(probe);
+          const bg = rgb(getComputedStyle(document.body).backgroundColor), fg = rgb(getComputedStyle(document.body).color), mu = rgb(getComputedStyle(probe).color); probe.remove();
+          const cr = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+          return { bg, spread: Math.max(...bg) - Math.min(...bg), text: +cr(fg, bg).toFixed(2), muted: +cr(mu, bg).toFixed(2) };
+        });
+        const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+        const inkOf = (h, c, th = 'night') => page.evaluate(async ({ h, c, th }) => { const g = await import('/js/ground.js'); return g.groundColors({ h, c })[th].ink; }, { h, c, th });
+        const out = [];
+        for (const h of [264, 340, 158]) {
+          await page.evaluate(async h => { const g = await import('/js/ground.js'); g.setGround({ h, c: 1 }); }, h); await page.waitForTimeout(120);
+          out.push({ h, edge: await read(), want: hexRGB(await inkOf(h, 1)) });
+          await page.evaluate(async h => { const g = await import('/js/ground.js'); g.setGround({ h, c: 0.3 }); }, h); await page.waitForTimeout(120);
+          out[out.length - 1].calm = await read();
+        }
+        const bad = out.filter(o => o.edge.bg.join() !== o.want.join() || o.edge.spread < 40 || o.edge.spread < 2 * o.calm.spread || o.edge.text < 4.5 || o.edge.muted < 4.5);
+        check(!bad.length, where, bad.length ? `vivid edge: ${JSON.stringify(bad)}` : `the page really is the colour the circle shows (${out.map(o => `rgb(${o.edge.bg.join(',')})`).join(', ')}): vivid (channel spread ${out.map(o => o.edge.spread).join(', ')}, at least twice the calm centre's ${out.map(o => o.calm.spread).join(', ')}), text ≥ 4.5:1 (${out.map(o => o.edge.text).join(', ')}), muted ≥ 4.5:1 (${out.map(o => o.edge.muted).join(', ')})`);
+        await page.evaluate(async () => { const g = await import('/js/ground.js'); g.setGround({ h: 264, c: 1 }); });
+        await page.reload({ waitUntil: 'networkidle' }); await viewReady(page, 'home');
+        const kept = await read();
+        check(kept.spread >= 64 && kept.bg.join() === out[0].edge.bg.join(), where, `kept after a reload (rgb ${kept.bg.join(', ')})`);
+        await page.evaluate(async () => { const u = await import('/js/ui.js'); u.setTheme('day'); }); await page.waitForTimeout(150);
+        const day = await read();
+        check(day.text >= 4.5 && day.muted >= 4.5 && day.bg.some(v => v < 250), where, `Day: a light tint (rgb ${day.bg.join(', ')}) with text ${day.text}:1, muted ${day.muted}:1`);
+      } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+      const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      await ctx.close();
+    }
   }
 
   /* ---------- Account: add via #welcome?add=1, switch, remove + Undo, keep + bring back, restore the sample */
@@ -1103,6 +1484,35 @@ async function round2Flows(browser, base, url) {
     const hits = [];
     for (const f of shared) fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((l, i) => { if (BANNED_WORDS.test(l)) hits.push(`${f}:${i + 1}`); });
     check(!hits.length, where, hits.length ? `banned word in shared files: ${hits.join(', ')}` : `no banned words in ${shared.length} shared files`);
+    // round 3 §R3.6 (docs/SECURITY.md): no key-shaped string in anything we ship (what tools/build_preview.py ships: css/ js/
+    // vendor/ assets/, plus index.html, sw.js, the manifest and the built preview page). Keys live on the server only.
+    const SECRET_PATTERNS = [['Whop key', /apik_[0-9A-Za-z_-]{8,}/], ['Stripe secret key', /sk_(live|test)_[0-9A-Za-z]{8,}/], ['Stripe live key', /pk_live_[0-9A-Za-z]{8,}/],
+      ['Google API key', /AIza[0-9A-Za-z_-]{35}/], ['Slack token', /xox[abp]-[0-9A-Za-z-]{10,}/], ['GitHub token', /gh[pousr]_[0-9A-Za-z]{36}/],
+      ['Bearer token', /Bearer\s+[A-Za-z0-9._~+/-]{16,}=*/], ['private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/], ['Whop webhook secret', /ws_[0-9a-f]{32,}/],
+      ['webhook signing secret', /whsec_[0-9A-Za-z+/=]{16,}/], ['Supabase secret key', /sb_secret_[0-9A-Za-z_-]{16,}/], ['signed token (JWT)', /eyJ[0-9A-Za-z_-]{10,}\.eyJ[0-9A-Za-z_-]{10,}\.[0-9A-Za-z_-]{10,}/]];
+    const keyHits = text => SECRET_PATTERNS.filter(([, re]) => re.test(text)).map(([name]) => name);
+    // self-test: each pattern must catch a made-up sample (built here at run time, so this file holds no key-shaped text)
+    const fake = (a, b, n, ch = 'x') => a + b + ch.repeat(n);
+    const samples = [fake('apik', '_', 24), fake('sk_', 'live_', 24), fake('sk_', 'test_', 24), fake('pk_', 'live_', 24), fake('AI', 'za', 35), fake('xo', 'xb-', 20, '1'),
+      fake('gh', 'p_', 36), fake('Bear', 'er ', 32, 'a'), `-----BEGIN ${'PRIVATE'} KEY-----`, fake('ws', '_', 40, 'a'), fake('wh', 'sec_', 24), fake('sb_', 'secret_', 24), `${fake('ey', 'J', 12)}.${fake('ey', 'J', 12)}.${'x'.repeat(12)}`];
+    const missed = samples.filter(s => !keyHits(s).length);
+    check(!missed.length, where, missed.length ? `secrets check misses ${missed.length} sample(s): ${missed.map(s => s.slice(0, 6) + '…').join(', ')}` : `secrets check self-test: all ${samples.length} sample key shapes caught`);
+    const shipped = ['index.html', 'sw.js', 'manifest.webmanifest', '_preview/index.html'].filter(f => fs.existsSync(path.join(ROOT, f)));
+    const walkShip = d => { const abs = path.join(ROOT, d); if (!fs.existsSync(abs)) return; for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
+      if (e.name.startsWith('.')) continue;
+      if (e.isDirectory()) { if (!['_source', '_preview', 'qa', 'tools', 'docs', 'node_modules'].includes(e.name)) walkShip(`${d}/${e.name}`); }
+      else if (!/\.(md|map)$/.test(e.name)) shipped.push(`${d}/${e.name}`);
+    } };
+    ['css', 'js', 'vendor', 'assets'].forEach(walkShip);
+    const secretHits = [];
+    for (const f of shipped) { const txt = fs.readFileSync(path.join(ROOT, f)).toString('latin1'); const k = keyHits(txt); if (k.length) secretHits.push(`${f} (${k.join(', ')})`); }
+    check(!secretHits.length, where, secretHits.length ? `key-shaped text in shipped files: ${secretHits.join('; ')}` : `secrets: no key-shaped text in ${shipped.length} shipped files`);
+    // the Content-Security-Policy in index.html allows the two inline scripts by hash: an edited inline script must update its hash
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const cspMeta = (html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/) || [])[1] || '';
+    const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${require('crypto').createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+    const unlisted = inline.filter(hsh => !cspMeta.includes(hsh));
+    if (cspMeta) check(!unlisted.length && !/'unsafe-eval'|script-src[^;]*'unsafe-inline'/.test(cspMeta), where, unlisted.length ? `index.html CSP: ${unlisted.length} inline script(s) not allowed by hash (recompute: ${unlisted.join(' ')})` : `CSP: every inline script in index.html (${inline.length}) is allowed by its sha256; no unsafe-inline / unsafe-eval scripts`);
   }
 
   /* ============ 1. every route × width (the sample salon), and every route at 375 for a running starter business */

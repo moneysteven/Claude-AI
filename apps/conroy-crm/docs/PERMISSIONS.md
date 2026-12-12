@@ -1,7 +1,10 @@
 # Conroy CRM: access levels and permissions
 
 Design, 12 December 2026. Spec part A §3 (access levels, owner control), part B (departments as teams with managers).
-The database side is in [schema.sql](schema.sql) (PART 12, policies). The routes are in [API.md](API.md).
+The database side is in [schema.sql](schema.sql) (PART 5b request context, PART 11 checked functions and guards,
+PART 12 policies). The routes are in [API.md](API.md). Revised the same day after the design review: the database
+now computes permissions and scope itself, Operations no longer sees the team or manages products by default, the
+owner can fine-tune one person's access (§4.5), and step-up is always a new code (§5.7).
 
 Everything here is enforced **on the server, on every request**. Hiding a button is only a courtesy. A person who
 calls a route they may not use gets `403 not_allowed`. A person who asks for a record outside their scope gets
@@ -18,7 +21,8 @@ calls a route they may not use gets `403 not_allowed`. A person who asks for a r
 | **Sales manager** | The customers, leads and deals of the department they manage, plus their own. Team reports. |
 | **Sales rep** | Only their own customers (defined exactly in §3). Their own figures. |
 
-Each person has exactly one level. The owner can fine-tune what the three limited levels may do (§4).
+Each person has exactly one level. The owner can fine-tune what the three limited levels may do (§4), and where one
+person needs something different from the rest of their level, that one person's switches (§4.5).
 
 ## 2. The owner
 
@@ -31,6 +35,10 @@ Each person has exactly one level. The owner can fine-tune what the three limite
     lower the owner's level or deactivate the owner.
 - The owner can never be paused automatically (unusual activity). Neither can the last active Full-access person.
   This keeps a business from being locked out of its own CRM.
+- These protections are in the database, not only in the routes: the guard trigger on memberships refuses any change
+  to the owner's row by anyone but the owner, and the sign-out, pause, reset and new-password functions refuse the
+  owner as a target unless the owner calls them (proved: a second Full-access person cannot pause the owner, delete
+  the owner's sessions or reset the owner's two-step sign-in).
 
 ## 3. Scope: which records a person can see
 
@@ -61,6 +69,10 @@ A sales rep can see:
 8. **QuickBooks invoices and payments** of a customer they can see, only if the owner turned on "See accounting"
    for sales reps.
 9. The **product list** (names and prices). Everyone needs it to record a sale.
+10. **Files** (photos, attachments) linked to a customer, lead or deal they can see, plus the business's logo. Files
+    linked to someone else's records are invisible (row-level security on `files`, proved).
+11. **Names of active people** in pickers (`people.pick`: id and name only), so they can see who looks after a record
+    they share and choose a person when handing a customer over (if allowed).
 
 A sales rep cannot see unassigned records, other people's records, other people's figures, or the team list (they
 see their own profile only).
@@ -76,13 +88,17 @@ Edge cases, decided:
 
 ### 3.3 How the three locks enforce scope
 
-1. **App layer.** The request context carries `scope = {mode: 'all' | 'list', users: [...], unassigned: bool}`, made
-   from the session on every request. Every query adds the scope condition.
-2. **Database row-level security.** The same scope is set per transaction (`app.scope`, `app.scope_users`,
-   `app.scope_unassigned`). RESTRICTIVE policies on customers, leads and deals check it. Children (contacts, deals,
-   activities, follow-ups, sales, lines, QuickBooks documents) are visible only if their parent is. With no scope set,
-   these tables show nothing. Proved on PostgreSQL 16: a rep sees 1 of 3 customers, cannot update another rep's
-   customer (0 rows), and cannot create a customer for someone else (policy error).
+1. **App layer.** The request context carries `scope = {mode: 'all' | 'list', users: [...], unassigned: bool}`, which
+   the database returns from `crm.begin_request` at the start of every request. Every query adds the scope condition.
+2. **Database row-level security.** The server does not tell the database the scope. `crm.begin_request` reads the
+   session row, the membership, the departments and the access rules, computes the permissions and the scope, and
+   seals them into the transaction's request context (an HMAC bound to the connection and the transaction, with a key
+   SQL cannot read). The app cannot change them with `set_config`: an edited, forged or copied context reads as "no
+   context". RESTRICTIVE policies on customers, leads, deals and files check the scope. Children (contacts, deals,
+   activities, follow-ups, sales, lines, QuickBooks documents, balances, files) are visible only if their parent is.
+   With no context, these tables show nothing. Proved on PostgreSQL 16.15: a rep sees 1 of 3 customers in each of 7
+   tables, cannot update another rep's customer (0 rows), cannot create a customer for someone else (policy error),
+   and cannot raise their own level, change access rules or delete anyone's sessions (refused).
 3. **Same answer for "missing" and "not yours".** Record routes answer `404` with the same body and timing.
 
 The business boundary (tenant) is a separate, outer lock: see [THREAT-MODEL.md](THREAT-MODEL.md) T1–T4.
@@ -100,12 +116,14 @@ rules in Settings." These are the switches. Each one is per level. Full access a
 | `records.delete` | Delete records | Off | Off | Off |
 | `records.import` | Bring in data from a spreadsheet | Off | Off | Off |
 | `settings.business` | Change business settings (name, logo, colour, deal stages, lists, reminder time) | Off | Off | Off |
-| `products.manage` | Add and change products | **On** | Off | Off |
+| `products.manage` | Add and change products | Off | Off | Off |
 | `accounting.view` | See accounting (invoices, payments, what customers owe) | Off | Off | Off |
-| `customers.reassign` | Hand customers to someone else | **On** | **On** (within their department) | Off |
+| `customers.reassign` | Hand customers to someone else | **On** | **On** (within their department) | Off (when on: only customers they look after, to someone else) |
 | `qbo.approve` | Approve documents before they go to QuickBooks, and press Retry | Off | Off | Off |
 
-- Defaults follow the spec. Only differences from the defaults are stored (`crm.permission_rules`).
+- Defaults follow the spec ("Operations: no accounting, downloads, team or settings"; limited people "can't download
+  data, delete records or change settings"). They live in the database (`crm.permission_defaults`, 32 keys × 4
+  levels); only differences are stored (`crm.permission_rules`).
 - A change applies at once to everyone at that level (their open pages reload their access through the live event
   `rules`).
 - Changing a rule needs a fresh code and is written to the security log (`settings.access_rules_changed`, with the
@@ -141,10 +159,26 @@ key. Records are still limited by scope (§3).
 | `sales.view`, `sales.edit` | Yes | Yes | Yes | Yes |
 | `products.view` | Yes | Yes | Yes | Yes |
 | `dashboard.view`, `reports.view` | Yes | Yes | Yes | Yes |
-| `team.view` | Yes (everyone) | Yes (names and titles) | Yes (their departments) | Yes (self) |
+| `people.pick` (names of active people, for "looked after by" and "give to" pickers) | Yes | Yes | Yes | Yes |
+| `team.view` (the Team page and org chart) | Yes (everyone) | No | Yes (their departments) | No (their own profile is under Account) |
 | `assistant.use` | Yes | Yes | Yes | Yes |
 | `team.manage`, `security.manage`, `security.log`, `access_rules.manage`, `plan.manage`, `qbo.manage`, `sample_data.manage`, `assistant.settings` | Yes | No | No | No |
 | `owner` (transfer ownership, close the business) | Owner only | No | No | No |
+
+### 4.5 One person's access (Team › person › Access)
+
+Part B: "each person gets the access they need". The level sets the starting point; the owner (or anyone with Full
+access) can turn any adjustable switch from §4.1 on or off for one person, for example "Sam may download data" while
+other sales reps may not.
+
+- Only the §4.1 switches can be adjusted per person. Base keys, scope and Full-access-only keys cannot.
+- People with Full access cannot be adjusted (they always have everything).
+- The person's page shows each switch with "Same as Sales rep" or "Changed for Sam", and "Back to the level's rule".
+- Order: the level's default (`permission_defaults`), then the level rule (`permission_rules`), then the person's
+  override (`person_permission_overrides`). The database applies this order in `crm.begin_request`.
+- A change needs a fresh code, applies to that person's open pages at once (live event `access`), and is logged
+  (`settings.person_access_changed`, old → new).
+- §8's `limited_users_present` is unchanged by overrides: a person is limited if their level is not Full access.
 
 ## 5. The matrix
 
@@ -160,7 +194,7 @@ sales manager manages, plus their own and unassigned records.
 | Search by name, phone or email | All | All | Dept | Own |
 | Add a customer | Yes | Yes | Yes (looked after by them or their department) | Yes (looked after by them) |
 | Edit a customer | All | All | Dept | Own |
-| Choose who looks after a customer | Yes | On\* | On\* (within Dept) | Off\* (only away from themselves) |
+| Choose who looks after a customer | Yes | On\* | On\* (within Dept) | Off\* (when on: their own customers, to someone else, through `crm.reassign_customers`) |
 | Delete a customer (to Recently deleted) | Yes | Off\* | Off\* | Off\* |
 | Restore from Recently deleted | Yes | with `records.delete` | with `records.delete` | with `records.delete` |
 | Import customers from CSV | Yes | Off\* | Off\* | Off\* |
@@ -173,7 +207,7 @@ sales manager manages, plus their own and unassigned records.
 | Rename, add, reorder, remove deal stages | Yes | Off\* (`settings.business`) | Off\* | Off\* |
 | Edit lists (customer types, lead sources, won/lost reasons, tags) | Yes | Off\* (`settings.business`) | Off\* | Off\* |
 | See products and prices | Yes | Yes | Yes | Yes |
-| Add or change products | Yes | On\* | Off\* | Off\* |
+| Add or change products | Yes | Off\* | Off\* | Off\* |
 
 ### 5.2 Conversations, follow-ups, sales, dashboard
 
@@ -210,13 +244,14 @@ sales manager manages, plus their own and unassigned records.
 
 | Action | Full | Operations | Sales manager | Sales rep |
 |---|---|---|---|---|
-| See the team (org chart) | Everyone, with emails | Names and job titles | Their departments | Themselves |
+| See the team (org chart) | Everyone, with emails | No (names only in pickers) | Their departments | No (their own profile) |
 | Add staff (temporary password), change job title, department, level | Yes | No | No | No |
 | Set monthly sales targets | Yes | No | No | No |
 | Create, rename, remove departments; choose a manager | Yes | No | No | No |
 | Deactivate someone and hand their customers to someone else | Yes | No | No | No |
 | Pause or unpause an account | Yes (not the owner) | No | No | No |
-| Sign someone out everywhere; reset their two-step sign-in; new temporary password | Yes (not the owner) | No | No | No |
+| Sign someone out everywhere; reset their two-step sign-in (always with a new temporary password); new temporary password | Yes (not the owner) | No | No | No |
+| Adjust one person's access (§4.5) | Yes (not Full-access people) | No | No | No |
 | Sign everyone out at once | Yes | No | No | No |
 | Require two-step for everyone; inactivity time; unusual-activity settings | Yes | No | No | No |
 | See unusual-activity alerts | Yes | No | No | No |
@@ -257,10 +292,24 @@ the person's Confirm saves ([AI-ASSISTANT.md](AI-ASSISTANT.md) §6–§7).
 
 ### 5.7 Step-up ("a fresh code") applies on top
 
-Even when a level allows an action, these need a code from the last 5 minutes (a password if the person has no
-two-step sign-in): every download; every Settings, team, security, access-rule and plan change; QuickBooks connect,
-disconnect and settings; sample data; and the person's own email, password and two-step changes. A sign-in counts as
-fresh.
+Spec §3: "Ask for a fresh code before downloads or settings changes." Even when a level or a person's switch allows
+the action:
+
+- **Every download** (spreadsheets, print/PDF, QuickBooks import layouts, the security log) needs its own new code.
+  The code buys one grant for that download route and those filters. The grant lasts 2 minutes, works once, and is
+  used up in the same database transaction that writes the `data.downloaded` log row. There is no reuse window.
+- **Settings changes** (business, branding, lists and stages, team, security, access rules, one person's access, plan,
+  QuickBooks connect, disconnect and settings, assistant settings) and the person's own email, password and two-step
+  changes need a code typed in this session in the last 10 minutes. The window starts only when a code is typed for
+  it (`crm.grant_step_up('settings')`); a sign-in never opens it.
+- **The code is always a code, never the password.** Until the person has two-step sign-in (and in Phases 1–2, before
+  it exists), it is a 6-digit code emailed to them: 10 minutes, 5 tries, 3 sends per 15 minutes, this session only.
+  With two-step on, it is the authenticator code (or a recovery code).
+- **The database enforces it.** Guard triggers on the business, its settings, branding files, access rules, people's
+  access and team rows refuse writes unless the sealed request context says "fresh"; `crm.grant_step_up` is the only
+  way to make a download grant, and it needs `data.download` (or `security.log` for the security log).
+- **Sample data** (add or remove) needs no code: the spec asks for a one-click "Remove sample data", and it touches
+  only sample records and what was attached to them, which the button's bar lists first.
 
 ## 6. Fields: what each level sees on a record
 
@@ -313,19 +362,27 @@ hidden.
 1. Full access opens the person and presses **Deactivate**.
 2. The app shows what they look after: customers, leads, open deals, open follow-ups. It suggests their department
    manager as the new person. The owner can pick anyone who can see those records.
-3. On Confirm (fresh code), in one transaction: everything moves; the person's sessions are deleted; their status
-   becomes `deactivated`; one security-log row records the counts (`team.person_deactivated`, `record.bulk_reassigned`).
-4. Their history stays: activities still show who logged them. They no longer count as a seat.
+3. On Confirm (fresh code), in one transaction: everything moves (`crm.hand_over_all`); their status becomes
+   `deactivated`, and a database trigger then ends their sessions, pending sign-ins, devices, codes and grants; one
+   security-log row records the counts (`team.person_deactivated`, `record.bulk_reassigned`).
+4. Their history stays: activities still show who logged them. They no longer count as a seat (seats = active people;
+   paused people do not count either).
 5. Reactivating restores access with a new temporary password. Records are not moved back.
 
 ## 10. How the server checks (for builders)
 
 - Every route declares `{auth, perm, stepUp, scope}` in the route table. A test fails if a route has no declaration
   (`routes.inventory_complete`).
-- `permissions(level, tenantRules)` returns a frozen Set from the defaults in `server/auth/permissions.js` plus the
-  stored rules. Unknown keys fail closed.
-- Scope is computed once per request: `all` for Full and Operations; for Sales manager, the member ids of departments
-  they manage plus themselves (or `all` if the owner chose that); for Sales rep, themselves only.
+- The database computes the permissions and the scope in `crm.begin_request` (defaults, then level rules, then the
+  person's overrides, plus `owner` for the owner) and returns them; the server freezes them into the request context
+  (`server/auth/context.js`). The server never computes or sends permissions to the database. Unknown keys fail
+  closed on both sides.
+- Scope: `all` for Full and Operations; for Sales manager, the member ids of departments they manage plus themselves
+  and unassigned records (or `all` if the owner chose that); for Sales rep, themselves only.
+- Vertical checks are in the database too: guard triggers (`crm.require_perm`, `crm.require_fresh`) on tenants,
+  settings, access rules, overrides, memberships, users, branding files, "looked after by" changes and deletions, and
+  RESTRICTIVE policies for accounting, private rows (notifications, assistant conversations and drafts, imports) and
+  list tables. A route bug cannot grant what the level does not have (`rls.vertical_*`).
 - The API matrix test calls every route as each of the four levels, and as a person from another business, and checks
   the expected status (`api.matrix_every_route_every_level`).
 - The row-level-security suite repeats the scope checks directly in SQL (`rls.scope_*`).

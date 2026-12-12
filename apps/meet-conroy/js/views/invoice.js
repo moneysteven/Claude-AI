@@ -7,7 +7,7 @@
 // the SAME document model and colours as the PDF (docModel + docTheme), an accent colour on the colour circle (the band
 // recolours live under the finger), a real Download PDF (jsPDF, made on the phone, house document style) and
 // "Send on WhatsApp". Exports invoiceState(), invoicePDF() and invoiceFilename() for Tools and Library.
-import { DEMO, jaToday, addDays, daysBetween, fmtDate, money, lineTotal } from '../data.js';
+import { DEMO, jaToday, addDays, daysBetween, fmtDate, money, lineTotal, currencySign } from '../data.js';
 import { makePDF, docTheme, slug } from '../downloads.js';
 import { store, esc, icon, dlButton, bindDownload, openSheet, toast, announce, reduceMotion, keepAsWritten } from '../ui.js';
 import * as business from '../business.js';
@@ -27,8 +27,8 @@ const num = v => { const n = parseFloat(String(v ?? '').replace(/[^0-9.]/g, ''))
 const fmtN = n => new Intl.NumberFormat('en-JM', { maximumFractionDigits: 2 }).format(n || 0);
 const longDate = iso => fmtDate(iso, { day: 'numeric', month: 'short', year: 'numeric' });
 const isSample = biz => business.isSample(biz);
-const cur = biz => (biz.currency === 'USD' ? 'USD' : 'JMD');
-const curSign = biz => (cur(biz) === 'USD' ? 'US$' : 'J$');
+const cur = biz => (biz.sample ? 'JMD' : biz.currency || 'JMD');                     // round 3: the business's country's currency
+const curSign = biz => currencySign(cur(biz));
 const fmtFor = biz => n => money(n, cur(biz));
 
 /* ------------------------------------------------------------------ where things are kept (this phone) */

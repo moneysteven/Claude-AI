@@ -210,7 +210,7 @@ export function colorName(hex) {
   }
   let fam = hueFamily(h);
   // vivid: at least 78% of the most chroma sRGB allows at this lightness, in the jewel band of lightness
-  if (c >= (l < 0.5 ? 0.05 : 0.1) && l >= 0.24 && l <= 0.72 && c >= 0.78 * maxChromaFast(l, h)) {
+  if (c >= (l < 0.5 ? 0.04 : 0.1) && l >= 0.24 && l <= 0.72 && c >= 0.78 * maxChromaFast(l, h)) {
     const j = JEWELS.find(x => x[0] === fam); if (j) return l < 0.5 ? j[1] : j[2];
   }
   const warm = fam === 'orange' || fam === 'coral' || fam === 'amber';

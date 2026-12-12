@@ -92,6 +92,8 @@ const P = {
   'chevron-up-down': '<path d="m8 9.5 4-4 4 4M8 14.5l4 4 4-4"/>',
   brain: '<path d="M9.5 4.2A2.8 2.8 0 0 0 6.6 7v.2A3 3 0 0 0 4.5 10a3 3 0 0 0 .9 2.1 3 3 0 0 0-.4 1.5 3 3 0 0 0 2.2 2.9A3 3 0 0 0 9.8 19.8a2.6 2.6 0 0 0 2.2-1.2V6.4a2.6 2.6 0 0 0-2.5-2.2Z"/><path d="M14.5 4.2A2.8 2.8 0 0 1 17.4 7v.2a3 3 0 0 1 2.1 2.8 3 3 0 0 1-.9 2.1 3 3 0 0 1 .4 1.5 3 3 0 0 1-2.2 2.9 3 3 0 0 1-2.6 3.3 2.6 2.6 0 0 1-2.2-1.2"/><path d="M8.2 9.6c.9 0 1.6.5 1.9 1.3M15.8 9.6c-.9 0-1.6.5-1.9 1.3M8.6 14.6c.8-.2 1.6.1 2 .8M15.4 14.6c-.8-.2-1.6.1-2 .8"/>',
   store: '<path d="M4 9.5 5.5 4h13L20 9.5"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/><path d="M5.5 11.5v8.5h13v-8.5"/><path d="M10 20v-5h4v5"/>',
+  // round 3: CRM & Accounting (an organisation chart: the owner, then the departments)
+  org: '<rect x="9" y="3" width="6" height="5" rx="1.5"/><rect x="3" y="16" width="6" height="5" rx="1.5"/><rect x="15" y="16" width="6" height="5" rx="1.5"/><path d="M12 8v4M6 16v-2.5A1.5 1.5 0 0 1 7.5 12h9a1.5 1.5 0 0 1 1.5 1.5V16"/>',
 };
 
 export const ICONS = Object.keys(P);

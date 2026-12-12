@@ -1,6 +1,7 @@
 # Conroy CRM: architecture
 
-Design, 12 December 2026. A new multi-business CRM web app in `apps/conroy-crm/`.
+Design, 12 December 2026, revised the same day after the design critic's review (§16 lists every change).
+A new multi-business CRM web app in `apps/conroy-crm/`. Phase 1 is briefed in [PHASE-1-BRIEF.md](PHASE-1-BRIEF.md).
 
 - The owner's spec and build decisions: [SPEC.md](SPEC.md). Part A is followed exactly.
 - Companion documents: [schema.sql](schema.sql) · [API.md](API.md) · [PERMISSIONS.md](PERMISSIONS.md) ·
@@ -21,6 +22,8 @@ The word "free" is never used.
 |---|---|---|
 | 1 | **One Node.js server** (`node:http` + a small router, built-in `crypto`), serving the API, the static front end and the background jobs. | Few moving parts. One thing to deploy, watch and patch. |
 | 2 | **PostgreSQL 16** with row-level security **enabled and forced** on every business table, a non-owner `NOBYPASSRLS` app role and composite foreign keys. | A bug that forgets a filter still cannot show another business's data. Proved locally. |
+| 2a | **The database makes the request context itself** (`crm.begin_request(cookie)`), seals it with a key SQL cannot read, and checks who may change what (guards). The app cannot choose a business with `set_config`. | SQL injection or a wrong line of app code cannot switch business, raise a level or turn off a security setting. Proved: 130 checks (§16). |
+| 2b | **The security log belongs to a role no login can use** (`crm_log_owner`), and its chain head is copied every 5 minutes to a write-once bucket in another account. | Not even the deploy login can edit or re-chain it; a superuser rewrite is caught by the outside copy. |
 | 3 | **Three locks on data:** app filter → database business policy → database access-scope policy. Plus `404` for "not yours". | The owner asked for "almost impossible to get in". Each lock is tested on its own. |
 | 4 | **Vanilla ES-module front end, no build step**, built with DOM calls only (no `innerHTML`), under a nonce CSP with Trusted Types. | Like `apps/meet-conroy`. Nothing to compile; whole classes of script injection are blocked by the browser. |
 | 5 | **Own sign-in**: scrypt passwords (15+ characters), TOTP two-step with 10 recovery codes, opaque session cookie, step-up codes. | The spec's owner controls (require two-step, pause, sign everyone out, idle time, security log) need to live in one system. |
@@ -44,9 +47,10 @@ The word "free" is never used.
         v
  Conroy CRM server (Node 24 LTS in production, node:http)
    http/        limits, request id, security headers, router, CSRF gate, rate limits, body caps, JSON schemas
-   auth/        sessions, passwords (scrypt), TOTP, recovery codes, step-up, permissions, scope
+   auth/        sessions, passwords (scrypt), emailed codes, TOTP, recovery codes, step-up, request context
    services/    customers, leads, deals, activities, tasks, sales, reports, retention, team, branding, settings
-   db/          pool + tx(ctx): sets tenant, user and scope per transaction; migrations
+   db/          pool + tx(token): crm.begin_request seals the context per transaction; assert.js signs
+                statements for the sign-in and job entry points; migrations
    audit/       security log writer, unusual-activity check
    ports/       mailer, file store, clock, ids, breach checker, AI client, QuickBooks client
    jobs/        scheduler (leader lock): reminders, QuickBooks sync and outbox, retention, anchors, clean-up
@@ -55,8 +59,9 @@ The word "free" is never used.
         v                      v                      v                        v
  PostgreSQL 16           File store (private)     Mail provider (HTTP)    Outside services (allow-list)
  (Supabase project)      S3-compatible bucket     sending domain with      Intuit OAuth + Accounting API
- roles: crm_app,         keys t/<tenant>/...      SPF, DKIM, DMARC         api.anthropic.com
- crm_jobs, crm_ai_reader                                                   api.pwnedpasswords.com
+ logins: crm_app,        keys t/<tenant>/...      SPF, DKIM, DMARC         api.anthropic.com
+ crm_jobs, crm_migrator                                                    api.pwnedpasswords.com
+ (crm_auth, crm_log_owner: no login)
 ```
 
 **Code layout** (no build step; the server and the browser share small pure modules from `shared/`):
@@ -67,8 +72,9 @@ apps/conroy-crm/
     index.js              boot: load and check config, check DB role, start http + events + jobs
     config.js             reads env once, validates, freezes, deletes secrets from process.env
     http/                 server.js, router.js, headers.js, csrf.js, ratelimit.js, body.js, schema.js, errors.js
-    auth/                 sessions.js, passwords.js, totp.js, recovery.js, stepup.js, permissions.js, scope.js
-    db/                   pool.js, tx.js, migrate.js, migrations/0001_phase1.sql ... 0006_phase6.sql
+    auth/                 sessions.js, passwords.js, codes.js, totp.js, recovery.js, stepup.js, context.js
+                          (context.js freezes the permissions and scope the database returned; nothing computes them here)
+    db/                   pool.js, tx.js, assert.js, migrate.js, migrations/0001_phase1.sql ... 0006_phase6.sql
     services/             one file per area (customers.js, leads.js, deals.js, ...), plus csv.js, png.js, print.js
     audit/                log.js, anomaly.js, anchor.js
     events/               listen.js, sse.js
@@ -89,7 +95,7 @@ apps/conroy-crm/
 
 | Package | Where | Why it is needed | Why not something else |
 |---|---|---|---|
-| `pg@8.23.1` | server | The PostgreSQL driver (accepted by the brief). Proved with `set_config(..., true)` per transaction. | Writing a Postgres wire client is not worth the risk. |
+| `pg@8.23.1` | server | The PostgreSQL driver (accepted by the brief). Proved with the sealed request context (`crm.begin_request`) per transaction; bind parameters keep cookies and signatures out of SQL text. | Writing a Postgres wire client is not worth the risk. |
 | `@anthropic-ai/sdk@1.14.0` | server, phase 6 | Official Claude SDK: retries, streaming parser, typed errors. Every field used was checked in its typings. | Raw `fetch` loses those; 1.20.0 is only two days old. |
 | `qrcode-generator@2.0.4` | browser, vendored into `public/vendor/`, phase 3 | Draws the two-step QR code on the device. MIT, zero dependencies. | A QR web service would see the secret. |
 | Playwright (preinstalled) | tests only | End-to-end tests at 390×844 and 1440×900. | — |
@@ -113,12 +119,12 @@ and a test checks the table (`routes.inventory_complete`).
 | 3. Route | Exact match on method + path from a static table. Each route declares `auth`, `perm`, `stepUp`, body type and size cap, input schema, output schema, rate bucket and audit event. | `404` JSON, identical for every unknown path |
 | 4. Origin gate (CSRF) | For `/api/*`: `Sec-Fetch-Site` must be `same-origin` when present; otherwise `Origin` must equal `APP_ORIGIN`. Signed webhooks are the only exceptions. No CORS headers are ever sent. | `403 csrf` |
 | 5. Rate limit | Before sign-in: by HMAC of IP (and of email for sign-in routes). After: by session. Counters in Postgres so several instances agree. | `429` with `Retry-After` |
-| 6. Body | Streamed with the route's cap (JSON 100 KB, CSV 5 MB, logo 2 MB, photo 5 MB). JSON keys `__proto__`, `constructor`, `prototype` refused. Strict schema: types, lengths, allowed values; unknown fields refused. | `413`, `400 invalid_input` |
-| 7. Session | Cookie → SHA-256 → one transaction: look up the session by hash (`app.token_hash`), then set `app.tenant_id` and load the person, business, settings and rules. Checks: business active; person active (paused → `423`); 12-hour limit; idle limit (→ locked, "Welcome back"); restrictions (must change password, must set up two-step). Activity time is updated at most once a minute, never for passive calls (`X-CRM-Passive: 1`). | `401 signed_out`, `423 paused`, `403 password_change_required`, `403 two_step_setup_required`, `401 locked` |
+| 6. Body | Streamed with the route's cap (JSON 100 KB, CSV 5 MB, logo 6 MB for the converted PNG (the person's original file is limited to 2 MB, see §4.2), photo 5 MB). JSON keys `__proto__`, `constructor`, `prototype` refused. Strict schema: types, lengths, allowed values; unknown fields refused. | `413`, `400 invalid_input` |
+| 7. Session | The transaction starts with `SELECT * FROM crm.begin_request($cookie, 'active' or 'passive')`. The database hashes the cookie, finds the session, checks the business and person are active, the 12-hour limit and the idle limit, works out the level, permissions (defaults + the business's rules + the person's own settings) and scope, and seals that context for this transaction only. Idle time **signs the person out** (the session row is deleted; `authn.timeout`). Restrictions (confirm email, change temporary password, set up two-step) give a restricted context that sees only the person's own rows. Passive calls (`X-CRM-Passive: 1`) never count as activity. | `401 signed_out` (none, timed out, expired), `423 paused`, `403 email_confirm_required`, `403 password_change_required`, `403 two_step_setup_required` |
 | 8. CSRF token | `X-CRM-CSRF` must equal `HMAC(CRM_HMAC_KEY, "csrf|" + session hash)`, compared in constant time. | `403 csrf` |
-| 9. Context | A frozen `ctx`: `tenantId, userId, level, isOwner, permissions (Set), scope {mode, users, unassigned}, teamIds, steppedUpAt, twoStepOk, sessionRef, requestId, ip, currency, timeZone, locale`. This is the only way to reach the data layer. | — |
-| 10. Permission | `route.perm` must be in `ctx.permissions` (`403 not_allowed`, which reveals no record). Step-up routes need `steppedUpAt` within 5 minutes. | `403 not_allowed`, `403 step_up_required` |
-| 11. Handler | Calls services with `ctx`. `db.tx(ctx, fn)` opens a transaction and runs one statement that sets `app.tenant_id`, `app.user_id`, `app.scope`, `app.scope_users`, `app.scope_unassigned` with `set_config(..., true)`. Services also write `tenant_id = $1` and the scope condition in every query. A record outside scope is simply not found. | `404 not_found` (same body and timing as missing) |
+| 9. Context | A frozen `ctx` built from what `begin_request` returned: `tenantId, userId, level, isOwner, permissions (Set), scope {mode, users, unassigned}, settingsFresh, sessionRef, requestId, ip, currency, timeZone, locale`. The same transaction stays open for the handler, so the app's view and the database's view are the same context. | — |
+| 10. Permission | `route.perm` must be in `ctx.permissions` (`403 not_allowed`, which reveals no record). Settings routes need `settingsFresh` (a code entered in the last 10 minutes; a sign-in never counts). Download routes need a single-use grant made by `POST /api/auth/step-up` for that route and those filters (API.md §0). The database repeats both checks (guards and `crm.step_up_grants`). | `403 not_allowed`, `403 step_up_required` |
+| 11. Handler | Calls services with `ctx` inside the request's transaction. Services also write `tenant_id = $1` and the scope condition in every query (the first lock); the database's business, scope, permission and privacy policies are the second and third. A record outside scope is simply not found. | `404 not_found` (same body and timing as missing) |
 | 12. Audit | Inside the same transaction: `audit(q, ctx, event, target, detail)` inserts into `security_log`, which chains it. An action and its log row commit together. Denials and failed sign-ins are written in their own transaction, so a rollback cannot erase them. | — |
 | 13. Respond | Output built from the route's allowlist for the person's level (never `SELECT *` to JSON). Money as integer minor units plus currency; dates ISO. Header `X-CRM-Brand-Version`. One structured log line with no bodies, secrets redacted. | `500 server_error` with only the request id |
 
@@ -126,26 +132,39 @@ Sketch of the data-layer entry point:
 
 ```js
 // server/db/tx.js
-export async function tx(ctx, fn) {
-  if (!ctx?.tenantId) throw new Error('tenant context required');      // fails before any SQL
+export async function withRequest(cookie, mode, fn) {
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
-    await c.query(
-      `SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true),
-              set_config('app.scope', $3, true), set_config('app.scope_users', $4, true),
-              set_config('app.scope_unassigned', $5, true)`,
-      [ctx.tenantId, ctx.userId ?? '', ctx.scope.mode, ctx.scope.users.join(','), ctx.scope.unassigned ? 'on' : '']);
-    const out = await fn(c);
+    const { rows: [s] } = await c.query('SELECT * FROM crm.begin_request($1, $2)', [cookie, mode]);
+    if (s.status !== 'ok' && s.status !== 'restricted') {                 // timed_out, expired, ended: log it
+      if (s.tenant_id) await audit(c, preauthCtx(s), `authn.${s.status === 'ended' ? 'session_ended' : 'timeout'}`);
+      await c.query('COMMIT');
+      throw new HttpError(s.status === 'ended' ? 423 : 401, 'signed_out');
+    }
+    const out = await fn(c, freezeCtx(s));                               // same transaction, same sealed context
     await c.query('COMMIT');
     return out;
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; }
-  finally { c.release(); }                                                // settings vanish at COMMIT/ROLLBACK
+  finally { c.release(); }                                                // the context vanishes at COMMIT/ROLLBACK
+}
+
+// server/db/assert.js: statements signed by the server for the entry points that take no cookie
+// (sign-up, sign-in lookup, new session, jobs, credential changes, step-up). Key: CRM_DB_ASSERT_KEY.
+export function assertion(client, purpose, payload) {
+  const minute = Math.floor(Date.now() / 60000);
+  const mac = createHmac('sha256', key).update(`${purpose}|${payload}|${client.processID}|${minute}`).digest();
+  return [minute, mac];                                                   // always sent as bind parameters
 }
 ```
 
-At boot the server runs `SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user` and checks it owns
-no table. If anything is unsafe it refuses to start.
+The signature is bound to the database connection (backend process id) and to the minute (2 minutes either way), so
+a copy is useless anywhere else. The server connects directly or through a session-mode pooler, never a
+transaction-mode pooler, so the process id stays the same for the whole connection.
+
+At boot the server checks: its login is not superuser or `BYPASSRLS` and owns no table; it cannot create temporary
+tables; `crm_auth` and `crm_log_owner` have no login and no members; and `SELECT crm_log.check_assertion(...)` accepts
+a test statement (the database holds the same `CRM_DB_ASSERT_KEY`). If anything is unsafe it refuses to start.
 
 ---
 
@@ -160,15 +179,26 @@ no table. If anything is unsafe it refuses to start.
   this device, and opens sign-up. The sign-in page lists "Your accounts on this device" so people can switch back.
   The device stores only the businesses' sign-in links and names (not secret), never tokens.
 
-### 3.2 Sign-up (one transaction)
+### 3.2 Sign-up (one transaction, then a 6-digit email code)
 
-1. The server makes a new `tenant_id`, sets `app.tenant_id` to it, and inserts the business with its country, currency,
-   time zone, a slug from the name and a sign-in link (§3.3).
+1. The server makes a new `tenant_id` and calls `crm.begin_signup(tenant_id, minute, mac)` with a statement it signed.
+   The database seals a sign-up context for that one new business. It inserts the business with its country,
+   currency, time zone, a slug from the name and a sign-in link (§3.3).
 2. It inserts the owner's `users` row (password hashed, then sealed) and `memberships` row (Full access, owner).
 3. It inserts the default settings, plan (Enterprise, US$25 per seat), pipeline with stages (New, Talking, Quote sent,
    Negotiating), won and lost reasons, lead sources and customer types.
-4. It writes `authn.signup` and `tenant.created` to the security log, queues the "confirm your email" message, and
-   creates the session. The page moves on to "Add your logo".
+4. It writes `authn.signup` and `tenant.created` to the security log and creates a session restricted to "confirm
+   your email" (`crm.create_session`, signed), then commits. A second transaction, opened with the new cookie
+   (`crm.begin_request` gives the restricted context, which may write only the person's own code rows and queue their
+   email), stores the HMAC of a new 6-digit code (`crm.email_codes`, purpose `verify_email`) and queues the code email.
+   If that second step fails, the page offers "Send a new code".
+5. The owner types the code (same page, step 1b). The server checks it, marks the email confirmed
+   (`crm.set_credentials`), and replaces the restricted session with a full one whose settings window is open for 10
+   minutes (the code was just entered). The page moves on to "Add your logo". If the window closes before the logo and
+   colour are saved, the page asks for a new code (one tap, sent by email).
+
+If the email already has an account, the page says the same "We sent a code to your email" and the existing owner
+gets an email saying someone tried to sign up with their address. Nobody learns which emails are registered.
 
 ### 3.3 Slug and the branded sign-in page
 
@@ -184,6 +214,8 @@ no table. If anything is unsafe it refuses to start.
 | Layer | What it does | Test |
 |---|---|---|
 | Session-only tenant | `ctx.tenantId` from the session row; no route accepts a business id | `api.no_route_accepts_tenant_id` |
+| Sealed context | Made by the database from the cookie (or a server-signed statement), sealed with a key SQL cannot read, bound to the connection and the transaction. Forged, edited or copied contexts read as "no context". | `rls.forged_context_zero_rows`, `rls.copied_context_zero_rows`, `rls.reseal_refused`, `rls.set_config_switch_ignored` |
+| Who may change what | Guard triggers and RESTRICTIVE policies: levels, sessions, security settings, access rules, deletions, accounting, private rows | `rls.rep_vertical_privilege_refused`, `rls.owner_untouchable`, `rls.accounting_needs_permission` |
 | App filter | `tenant_id = $1` in every statement; data layer throws without a tenant | `db.tx_requires_tenant` |
 | Business policy | RLS enabled and forced on every table with `tenant_id`; no context → no rows | `rls.coverage`, `rls.no_context_zero_rows`, `rls.cross_tenant_matrix` |
 | Composite foreign keys | `(tenant_id, x_id)` everywhere; one business can't point at another's row | `rls.composite_fk`, schema check (b) |
@@ -192,7 +224,7 @@ no table. If anything is unsafe it refuses to start.
 | Files | Keys `t/<tenant_id>/...`; the store refuses any other prefix; files served only through signed-in routes | `store.refuses_other_prefix` |
 | Jobs | One transaction per business with its own context | `jobs.one_tenant_per_tx` |
 | Live events | Payload has ids only; each server sends an event only to that business's connections | `events.never_cross_business` |
-| Assistant | Same `ctx`; read-only role; no business data in the shared prompt | AI-ASSISTANT.md §13 |
+| Assistant | Same sealed context (`begin_request(cookie, 'passive')`), then `SET TRANSACTION READ ONLY` and the reader role; accounting, scope and privacy enforced by the database; no business data in the shared prompt | AI-ASSISTANT.md §13, `rls.reader_respects_accounting` |
 
 ---
 
@@ -213,15 +245,24 @@ no table. If anything is unsafe it refuses to start.
 | PDF downloads | Reports and lists have a print layout with logo, name, accent colour, date range and the business's time zone. "Download PDF" opens it and uses the device's own Save as PDF. It counts as a download (permission, fresh code, security log). No PDF library needed, and every language prints correctly. |
 | Everything else | Neutral greys. The accent colour is used only for buttons, links, highlights and the active menu item. |
 
+Tests for the places not seen in the app itself: `email.brand_header_logo_name_footer` (every email kind in the dev
+outbox has the business name in From, the logo as an inline image, the accent bar, and the product name only in the
+footer), `csv.file_name_has_business_slug`, `e2e.print_layout_shows_logo_name_accent` (phone and desktop; checks the
+print page's logo, name, colour and time zone before the Save as PDF step), and `e2e.manifest_uses_business_icons`.
+
 ### 4.2 The logo pipeline
 
-1. **Browser.** Accepts PNG, JPG or SVG up to 2 MB. It draws the file onto a canvas fitted inside 1024 × 1024 (keeps
-   proportions, transparent padding) and exports one PNG. SVG is drawn as an image, which browsers run without scripts
+1. **Browser.** Accepts PNG, JPG or SVG up to 2 MB **as chosen by the person** (the 2 MB limit is checked on the
+   original file, before anything else, with "This file is bigger than 2 MB. Please pick a smaller one."). It draws the
+   file onto a canvas fitted inside 1024 × 1024 (keeps proportions, transparent padding) and exports one PNG. The
+   converted PNG can be larger than the original (a 2 MB photo-like JPG can become a 3–4 MB PNG), so the server accepts
+   the converted file up to 6 MB; the original's type and size travel in the request (`X-CRM-Original-Type`,
+   `X-CRM-Original-Bytes`) and are refused above 2 MB, and are logged. SVG is drawn as an image, which browsers run without scripts
    or outside fetches. If a browser cannot draw an SVG, the page asks for PNG or JPG.
 2. **"Skip: make a logo from my initials".** The browser draws up to two initials ("Ocean Grill" → "OG") in a rounded
    square of the chosen colour, with white or near-black letters (whichever reads better), and uploads it the same way.
    One upload path for both.
-3. **Server** (`POST /api/brand/logo`): checks the PNG signature, chunk CRCs, size (1–1024 px), 8-bit RGB or RGBA,
+3. **Server** (`POST /api/brand/logo`, body cap 6 MB): checks the PNG signature, chunk CRCs, size (1–1024 px), 8-bit RGB or RGBA,
    inflates with a hard output cap (stops decompression bombs), then re-encodes fresh PNGs with only IHDR, IDAT and
    IEND (drops metadata and anything hidden after the image) at 512, 192, 180, 64 and 32 px. Originals and SVG are
    never stored or served.
@@ -254,7 +295,9 @@ contrast is adjusted, with the message "We darkened it a little so text stays ea
    on its next call. Emails and downloads read the brand at the moment they are made.
 
 The same channel carries `access` (one person's level or status changed: their pages reload their access, or sign out)
-and `rules` (the access rules changed, or the first limited user was added).
+and `rules` (the access rules changed, or the first limited user was added), and `signed_out` (a session was
+deleted: sign-out, idle time, pause, reset; the page and any assistant stream for that session close at once). Open
+streams also re-check their session every 60 seconds with `begin_request(cookie, 'passive')`.
 
 ---
 
@@ -307,7 +350,8 @@ and `rules` (the access rules changed, or the first limited user was added).
 - People with nothing to do get no email. People who turned it off get no email. `dedupeKey =
   daily_reminder|<user>|<local date>` makes it once a day even after restarts.
 - Subject: "Ocean Grill: 3 follow-ups today, 1 overdue". One-click unsubscribe (`List-Unsubscribe` and
-  `List-Unsubscribe-Post`) turns off only this email.
+  `List-Unsubscribe-Post`) turns off only this email. The link in the email body opens a page with one button: a GET
+  never changes anything (mail scanners open links), the button's POST does.
 
 ---
 
@@ -389,7 +433,8 @@ Full design: [AI-ASSISTANT.md](AI-ASSISTANT.md). In short:
 
 All jobs run in the server process. A scheduler takes a Postgres advisory lock on a dedicated connection; only the
 lock holder runs jobs, so two instances never double-run. Each job works one business at a time, in its own
-transaction with that business's context (scope `all`, actor "system"), connected as `crm_jobs`.
+transaction that starts with `crm.begin_job(tenant_id, job_name, minute, mac)` (a statement signed by the server;
+only `crm_jobs` may call it), connected as `crm_jobs`. A job context acts for that one business as a whole.
 
 | Job | When | What |
 |---|---|---|
@@ -400,10 +445,10 @@ transaction with that business's context (scope `all`, actor "system"), connecte
 | `qbo-reconcile` | nightly, 02:00 business time | Open invoices and balances check; token keep-alive. |
 | `retention` | nightly, 03:00 business time; and after each sale | Recompute customer statuses and the month's snapshot (phase 4). |
 | `anomaly-baseline` | nightly | Recompute each person's unusual-activity threshold. |
-| `security-anchor` | hourly | Write each business's log head (seq, hash) to the write-once anchor store. |
+| `security-anchor` | every 5 min | Read every business's log head (`crm_log.heads_for_anchor()`: ids and hashes only), write them to the write-once anchor bucket (separate account, object lock 400 days), then record what was shipped (`crm_log.record_anchor`). "Check the log" compares the chain with the latest outside anchor (`crm_log.verify(seq, hash)`). |
 | `seats` | daily | Store the day's active seat count. |
-| `cleanup` | hourly | Expired sessions, sign-in tokens, rate counters, temporary files, assistant drafts and conversations; Recently deleted older than 30 days; raw record-access rows older than 2 days. |
-| `log-retention` | monthly | Remove security-log rows older than 13 months (as `crm_owner`, through the migrator login, in the backup job's process, not the web server). |
+| `cleanup` | hourly | Expired sessions, sign-in tokens, emailed codes, step-up grants, rate counters, temporary files, assistant drafts and conversations; Recently deleted older than 30 days; raw record-access rows older than 2 days. |
+| `log-retention` | nightly | `SELECT crm_log.purge_expired()` through the migrator login, in the backup job's process, not the web server. The function (owned by `crm_log_owner`) deletes only rows older than 13 months and moves each chain's starting point; it is the only delete the log allows. |
 
 ---
 
@@ -425,7 +470,8 @@ every static file and calls every route as each level, and fails if any response
 | `MIGRATION_DATABASE_URL` | yes | `crm_migrator` login. Deploy and maintenance jobs only, never the web process. |
 | `BACKUP_DATABASE_URL`, `BACKUP_ENCRYPTION_KEY`, `BACKUP_BUCKET_*` | yes | Backup job only (separate service). |
 | `CRM_DATA_KEYS`, `CRM_DATA_KEY_ID` | yes | AES-256-GCM key ring (`id:base64,...`) and the current key id. Per-purpose subkeys by HKDF: `pwhash`, `totp`, `qbo`, `mail`, `ai`, `billing`. |
-| `CRM_HMAC_KEY` | yes | CSRF tokens, rate-limit keys, realm lookups, unsubscribe tokens; assistant user ids are derived from it. |
+| `CRM_HMAC_KEY` | yes | CSRF tokens, rate-limit keys, emailed codes, realm lookups, unsubscribe tokens; assistant user ids are derived from it. |
+| `CRM_DB_ASSERT_KEY` | yes | 32+ random bytes. Signs statements for the database entry points (§2). The deploy job loads the same key into the database with `crm_log.set_assert_key()` (the previous key stays valid until the next change, so keys can be rotated without downtime). Held by the web and job processes, never by the browser, never in SQL text. |
 | `MAILER`, `MAIL_API_KEY`, `MAIL_WEBHOOK_SECRET`, `MAIL_FROM_DOMAIN` | key, secret | Mail adapter and sending domain. |
 | `FILE_STORE`, `FILE_STORE_DIR`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | keys | File store adapter. |
 | `ANCHOR_STORE_*` | yes | Write-once bucket for security-log anchors (separate account from the main bucket). |
@@ -452,7 +498,9 @@ Processes run as a non-root user with `node --disallow-code-generation-from-stri
   encrypted with a key that the web server does not hold, kept 35 days in a separate write-once bucket, monthly copies
   for 12 months.
 - Supabase does not keep passwords of custom roles in daily backups: after a restore, set new passwords for the
-  `crm_*` logins, delete all sessions, and run the role check and `security_log_verify()` for every business.
+  `crm_*` logins, load `CRM_DB_ASSERT_KEY` again (`crm_log.set_assert_key`), rotate the context key
+  (`crm_log.rotate_context_key()`), delete all sessions, and run the role check and `crm_log.verify()` against the
+  latest outside anchor for every business.
 - A quarterly restore drill into a scratch project, target 4 hours.
 
 ---
@@ -506,10 +554,13 @@ Processes run as a non-root user with `node --disallow-code-generation-from-stri
    manager.
    - Project settings: **turn off the Data API**; enforce SSL; under Network Restrictions, allow only Render's
      published outbound addresses for the Virginia region and the operator's own address.
-   - Run `tools/migrate.mjs` once as the `postgres` admin: it creates the `crm_*` roles and applies the migrations.
-     Set strong passwords for `crm_app`, `crm_jobs`, `crm_migrator` and `crm_backup`.
+   - Run `tools/migrate.mjs` once as the `postgres` admin: it creates the `crm_*` roles, grants itself `SET` on
+     `crm_owner`, `crm_auth` and `crm_log_owner` for the run, applies the migrations, loads `CRM_DB_ASSERT_KEY`, and
+     revokes its own `SET` at the end (schema check (g) fails otherwise). Set strong passwords for `crm_app`,
+     `crm_jobs`, `crm_migrator` and `crm_backup`. `crm_auth` and `crm_log_owner` never get a password or login.
    - Render's network is IPv4, so connect through Supabase's shared pooler in **session mode** (port 5432). It keeps
-     one server connection per client connection, so per-transaction settings and `LISTEN` work. (The direct
+     one server connection per client connection, so the sealed per-transaction context, the connection-bound
+     signatures and `LISTEN` work. (The direct
      connection needs IPv6 or the IPv4 add-on.) Check at setup that custom roles connect through the pooler.
    - Storage: create a **private** bucket `crm-files` and S3 access keys for the server.
 2. **Render.** Create a Web Service from the repository, root `apps/conroy-crm`, runtime Node 24, region Virginia,
@@ -559,3 +610,56 @@ buying; this session could not open those pages.
 | Render only (Render Postgres + a bucket elsewhere) | One vendor for the CRM | Splits the CRM from the Meet Conroy data account; files still need a bucket. |
 | Fly.io + Supabase | Cheap small machines | More hands-on (command-line deploys, machine management). |
 | A rented virtual server | Cheapest | The owner would be responsible for patching, backups and TLS. Not recommended for this security bar. |
+
+---
+
+## 16. Changes after the design review
+
+The design critic loaded `schema.sql` on a fresh PostgreSQL 16.15 cluster (69 tables, 88 policies, catalogue checks
+passing) and attacked it as the real logins. Every cross-business check passed. It then listed findings. The copy of
+its report that reached this revision was cut off after the second "must" finding, so the rows below marked
+"reconstructed" come from the report's proof notes and its coverage table (every "partial" or "missing" entry), not
+from finding text. All of them are treated as must or should and fixed.
+
+**Result of the revision:** `schema.sql` loads with `ON_ERROR_STOP=1` on PostgreSQL 16.15 (75 tables: 71 in `crm`, 4
+in `crm_log`; 182 policies; 75 functions, 38 of them `SECURITY DEFINER`; 44 triggers); its own catalogue checks
+(PART 14, (a)–(j)) pass; and the design proof `scratchpad/crm/p1/proof.js` passes 136 of 136 checks, attacking as
+`crm_app`, `crm_ai_reader`, `crm_jobs`, `crm_migrator` and a superuser.
+
+| # | Finding | Source | Fix | Where |
+|---|---|---|---|---|
+| 1 | A download could skip the fresh code: a 5-minute reuse window, sign-in counted as fresh, a 60-minute onboarding window, and a password instead of a code for people without two-step | critic, must | Every download needs a single-use grant (`crm.step_up_grants`) bound to the session, route and filter hash, 2 minutes, deleted in the same transaction as the `data.downloaded` row. Sign-in never counts; no onboarding window. Settings: a 10-minute window (`sessions.settings_fresh_until`) that only `crm.grant_step_up('settings')` opens, after a code. The code is always a code: emailed 6-digit (`crm.email_codes`, HMAC, 10 min, 5 tries, 3 sends per 15 min, session-bound) until two-step is on. Guard triggers refuse settings, branding, rules, team and logo writes without the fresh flag | schema PART 4, 11b (`grant_step_up`), 11d; API §0, §2.1, §3.10; PERMISSIONS §5.7; UI §3.7; THREAT T24 |
+| 2 | "Reset two-step sign-in" handed the account to whoever held the password | critic, must | `crm.reset_two_step` always sets a new temporary password (72 h, must change), deletes the secret and recovery codes and ends all access; the person is emailed; enrolling from a restricted "set up two-step" session needs an emailed code; playbook rewritten (Pause → reset with new temporary password → hand over in person → unpause) | schema 11b; API §4.1, §4.2; UI §3.5, §13.3; THREAT T12, §7 |
+| 3 | The person should be emailed whenever someone else resets their password or two-step | critic, must (text cut off) | Security notice email on both actions, without the password | API §4.1; UI §13.3 |
+| 4 | `crm_app` could switch business mid-transaction with `set_config` | critic proof | The database makes the request context: `crm.begin_request(cookie)` hashes the cookie, checks the session, computes permissions and scope, and seals `crm.ctx` with an HMAC bound to the backend pid and the transaction, under a key in `crm_log.keys` that SQL cannot read. Other entry points take statements the server signs with `CRM_DB_ASSERT_KEY` (bound to pid and minute). Edited, forged or copied contexts read as "no context" | schema PART 1, 5b, 11b; §2; THREAT T2, T4, T56 |
+| 5 | In a rep's context the database accepted: own level set to Full, the owner's sessions deleted, required two-step turned off, reps granted `data.download` | critic proof | Guard triggers (`crm.require_perm`, `crm.require_fresh`) on tenants, settings, rules, per-person overrides, memberships, users, branding files, "looked after by" and deletions; sessions and devices: own rows (or `team.manage`, never the owner unless you are the owner); credentials only through `crm.set_credentials` and `crm.reset_two_step` with signed statements | schema 11d, PART 12; PERMISSIONS §2, §10; THREAT T26, T27a |
+| 6 | The assistant's reader role read balances and QuickBooks documents | critic proof | Balances moved to `customer_balances`; RESTRICTIVE accounting policies (`accounting.view`) and scope on `customer_balances` and `qbo_documents`; the assistant's tool transaction starts with `crm.begin_request` | schema PART 12; AI-ASSISTANT §6.1, §6.3; THREAT T41 |
+| 7 | Files linked to another rep's customer were visible | critic proof | Scope policy on `files` (attached record must be in scope; business-wide files such as the logo stay visible); both-or-none check on the attachment columns | schema PART 3, 12; PERMISSIONS §3.2 |
+| 8 | `crm_app` kept TEMP on the database | critic proof | TEMP and CREATE revoked from PUBLIC on the database; CREATE revoked on `public`; default privileges revoke EXECUTE from PUBLIC | schema PART 0, 1 |
+| 9 | Deleting a person's sessions left pending sign-ins, trusted devices and open streams | critic proof, coverage | `crm.auth_end_access` deletes sessions, pending sign-ins, devices, step-up grants, email codes and reset tokens; a trigger runs it when a membership becomes paused or deactivated; a sessions trigger sends `signed_out`; streams re-check every 60 s | schema 11b, 11d; API §2.3, §4.1; THREAT T17, T27 |
+| 10 | A rep allowed `customers.reassign` was refused by the scope WITH CHECK when handing customers away | critic proof | `crm.reassign_customers` (checked definer function: permission, caller's scope, receiver active and, for managers, in their departments); the route uses it | schema 11c; API §3.1; PERMISSIONS §5.1 |
+| 11 | The deploy login could turn off the log's protections, rewrite and re-chain it, and verify still said "intact" | critic proof | The log moved to schema `crm_log`, owned by `crm_log_owner` (NOLOGIN, no members); anchors every 5 minutes to a write-once bucket; `crm_log.verify(anchor)` reports `anchor_mismatch` after any re-chain (proved with a superuser re-chain) | schema PART 6; §10; API §4.3; THREAT T32 |
+| 12 | Idle time locked the session (unlock by password for up to 12 h) instead of signing out | reconstructed (coverage) | Idle time deletes the session (`begin_request` returns `timed_out`); no unlock route or screen | schema 11b; API §0, §2.1; UI §3.7; THREAT T16, T17; OWNER-DECISIONS D11 |
+| 13 | 100 wrong codes switched two-step off | reconstructed (coverage) | The person is paused; the owner or the last active Full-access person gets a 24-hour code lock (recovery codes still work); alert `two_step_locked` | schema 11b (`note_code_failure`); API §4.2; UI §3.3; THREAT T10 |
+| 14 | "Trust this device" was ambiguous | reconstructed (coverage) | Removed. The device cookie is automatic, only gives the person's own device its own counter and new-device emails, and never skips the code | schema `trusted_devices` comment; API §4.2; UI §3.3; THREAT T7 |
+| 15 | The 2 MB limit was applied to the browser's PNG, so a valid 2 MB JPG could be refused | reconstructed (coverage) | 2 MB checked on the original file in the browser; the server takes the converted PNG up to 6 MB and records the original type and size | §4.2; API §2.2; schema `files.bytes`; UI §2.2; THREAT T28 |
+| 16 | Branding in emails, the CSV file name and the print layout was not tested | reconstructed (coverage) | Tests `e2e.branding_in_emails`, `downloads.csv_filename_has_business_slug`, `e2e.print_layout_has_logo_name_accent` | §4.1; PHASES |
+| 17 | List and search paging were not counted by the unusual-activity check | reconstructed (coverage) | `access_hourly.weighted` = opens + listed rows / 10; threshold uses it | schema PART 6; API §0, §4.3; THREAT T25 |
+| 18 | Operations had `team.view` (names) and `products.manage` On, against "no team or settings" | reconstructed (coverage) | Both Off by default; a base key `people.pick` gives names for pickers only | schema `permission_defaults`; PERMISSIONS §4.1, §4.4, §5 |
+| 19 | The assistant's context lacked scope; conversations and drafts were private only in route code | reconstructed (coverage) | Tool transactions use `begin_request(cookie, 'passive')`, then `SET TRANSACTION READ ONLY` and `SET LOCAL ROLE crm_ai_reader`; privacy policies on conversations, messages and drafts | AI-ASSISTANT §6.1, §6.3, §8.2; schema PART 12 |
+| 20 | Removing sample data needed a confirm box and a code, against "one-click" | reconstructed (coverage) | One tap; the bar states what goes; logged | API §3.10; UI §2.5; PERMISSIONS §5.7 |
+| 21 | A won deal that also recorded a sale made two QuickBooks documents | reconstructed (coverage) | One document per won deal: the sale's invoice; an estimate setting still makes the estimate and links it; test `qbo.won_deal_with_sale_makes_one_invoice` | API §3.5; PHASES phase 5 |
+| 22 | No per-person access ("each person gets the access they need") | reconstructed (coverage) | `person_permission_overrides`, applied by the database after level rules; route `PUT /api/team/people/:id/access`; person page switches | schema PART 4; API §4.1; PERMISSIONS §4.5; UI §13.3 |
+| 23 | Seats counted paused people, against "seats = active people"; no tests | reconstructed (coverage) | Active people only; tests `plan.seats_count_active_only`, `plan.monthly_total_25_per_seat`, `e2e.plan_seats_and_total` | OWNER-DECISIONS D8; API §4.3; UI §14; PHASES phase 3 |
+| 24 | No test for "open another account" | reconstructed (coverage) | `e2e.open_another_account_and_switch` in phase 1 | PHASES; PHASE-1-BRIEF |
+| 25 | The branded sign-in page showed the product name | reconstructed (coverage) | Removed; test `wording.product_name_only_signup_and_email_footer` | UI §3.1 |
+| 26 | No test for "never the word free" | reconstructed (coverage) | `wording.no_free_word` over screens, emails, guide and translations, in every phase's gate | PHASES gate; UI §19 |
+| 27 | "QuickBooks" was widened to "or its file layout" | reconstructed (coverage) | Only as "QuickBooks Online", naming Intuit's product: the connection screens and the downloads made to be brought into it (spec §5); test `wording.quickbooks_only_names_qbo` | UI §15, §19; PHASES phase 5 |
+| 28 | Lead statuses had no dedicated test | reconstructed (coverage) | `leads.status_new_contacted_qualified_lost`, `e2e.lead_statuses` | PHASES phase 2 |
+| 29 | Sign-up answered an existing email with a "same-looking" 409, which still reveals registered emails | found while fixing | Always `202` with a cookie and the same timing; nothing created for an existing email; that address is told | API §2.1; §3.2; UI §2.1; THREAT T14 |
+| 30 | Email confirmation by link did not block, and emailed step-up codes need a confirmed address | found while fixing | A 6-digit code at sign-up (step 1b) before anything else works (restricted `verify_email` session) | §3.2; API §2.1; UI §2.1; OWNER-DECISIONS D11 |
+| 31 | The unsubscribe link acted on GET, so mail scanners could unsubscribe people | found while fixing | GET shows a page; POST acts (RFC 8058 one-click uses POST) | §6.2; API §1 |
+
+Earlier decisions that did not change: one email = one account; departments as teams with managers; Enterprise at
+US$25 a person a month; the stack (Node 22/24, PostgreSQL 16, vanilla ES modules, `pg@8.23.1` as the only database
+dependency); the mailer and file-store ports.
