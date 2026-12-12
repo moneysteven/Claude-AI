@@ -11,7 +11,7 @@ read = lambda p: open(os.path.join(HERE, p), encoding='utf-8').read()
 # responsive image sets that exist in assets/img: name -> (widths, w, h of the source)
 META = {
     'hero': ([640, 1080, 1600], 1932, 2576), 'roots': ([640, 1080, 1600], 1932, 2576), 'ends': ([640, 1080, 1600], 1932, 2576),
-    'about': ([600, 1000, 1400], 1932, 2576), 'hand-ritual': ([600, 900, 1200], 1218, 1639), 'hand-chin': ([600, 900, 1200], 1215, 1639),
+    'meet': ([600, 1000, 1400], 1500, 2000), 'hand-ritual': ([600, 900, 1200], 1218, 1639), 'hand-chin': ([600, 900, 1200], 1215, 1639),
     'hand-dryer': ([600, 900, 1200], 1218, 1624), 'hand-present': ([600, 900, 1200], 1215, 1624),
     'product-front': ([480, 800, 1200], 1200, 1600), 'product-close': ([480, 800, 1200], 1200, 1200),
 }
