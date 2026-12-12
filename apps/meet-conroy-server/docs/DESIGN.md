@@ -168,8 +168,12 @@ needs no scope and checks whichever key calls it.
 **Checks that keep it honest:**
 - The DB rejects an order whose `fee_cents` is not 8% of `price_cents` (section 8).
 - After each paid order, the server reads the payment's list item (`listPayments` with `query = pay_…`) and compares
-  `application_fee.amount` with our `fee_cents`. A mismatch is audit-logged and alerted. It does not block the
-  buyer's file, because the buyer has paid.
+  `application_fee.amount` with our `fee_cents`. A mismatch is audit-logged and alerted. A fee read back **below**
+  8% (or missing) also puts the buyer's access on hold (`paused`) until the owner reviews it, because a payment that
+  slipped past the 8% must not deliver the file silently. A fee read that **fails** (Whop unreachable) never blocks
+  the buyer: the scheduled job retries it.
+- A payment that carries a promo code, or whose `total` is below the price, never unlocks (section 5.4), so a
+  100%-off code cannot turn into a $0 sale with no 8%.
 - The setup script refuses to set B unless `payments` is `adjustable` and its `maximum` allows 8%, and unless no
   `payment_methods` or `card_regions` row has a custom markup (correction 9).
 - Sandbox test: one app checkout shows exactly one 8% deduction (an `application_fee`) and no
@@ -187,14 +191,27 @@ view-only (`subaccount_team_view_only`, Q5), so sales can only start from the ap
 1. The app calls `POST /v1/seller` with consent to share the seller's email and country with Whop.
 2. The server reads the seller's **confirmed** email from our user records. The request never carries an email.
 3. If our store already has a `biz_` for this user, it returns the status. No account is created.
-4. Otherwise it inserts a `sellers` row in state `creating` (one row per user, so two taps cannot create two accounts).
+4. Otherwise it **claims a lease** on the user's `sellers` row (`begin_seller_create`: insert or claim, under a row
+   lock, for 60 seconds). A second request while the lease is live gets 409 `request_in_progress` and never reaches
+   Whop, so a double tap cannot create two accounts or race into a false conflict. A request that fails releases the
+   lease; an expired lease (a crashed request) can be claimed again.
 5. It calls `createAccount` with `Idempotency-Key: mc:seller:v1:<userId>`:
    `{ email, title, external_id: <userId>, metadata: { mc_user_id }, country?, send_customer_emails: true }`.
    - "Retrying with the same `email` and `external_id` returns the existing account." So even a lost response is safe.
-   - A different email with the same `external_id` returns 409. We show "contact support". We never send
-     `reassign_external_id`.
-6. It checks the response: `id` matches `^biz_…`, and `parent_account.id` equals `WHOP_PLATFORM_ACCOUNT_ID`.
-7. It saves the `biz_` and writes an audit row.
+   - A 409 whose error type says the same key is still being processed (`idempotency…`, `in_progress`,
+     `concurrent…`) is our 409 `request_in_progress`, never a conflict.
+   - Any other 409 (a different email with the same `external_id`) first tries **recovery**: `listAccounts` with
+     `external_id=<userId>` (exact match). If exactly one subaccount is returned and it passes the ownership check in
+     step 6, it is linked (`seller.recovered`). Otherwise the row is marked `conflict` (only by the lease holder) and
+     the user sees "contact support". The `conflict` state is not a dead end: every later `POST /v1/seller` runs the
+     same recovery first. We never send `reassign_external_id`.
+6. It checks the response: `id` matches `^biz_…`, `parent_account.id` equals `WHOP_PLATFORM_ACCOUNT_ID`, **and the
+   account is this user's**: `external_id` and `metadata.mc_user_id` both equal the caller's user ID. Anything else is
+   alerted (`whop.subaccount_owner_mismatch`), audited (`seller.owner_mismatch`) and answered 502
+   `upstream_rejected`; nothing is stored. `GET /v1/seller` makes the same ownership check on every status read.
+7. It saves the `biz_` and writes an audit row. `set_seller_account` never re-points a row that already holds a
+   different `biz_`: a second subaccount (Whop not deduping) is alerted (`whop.duplicate_subaccount`) and the first
+   link stays.
 8. The app then asks for an onboarding link (`POST /v1/seller/onboarding-link`) and opens it as a top-level page.
 9. Coming back to `return_url` means nothing by itself. The app calls `GET /v1/seller`, which reads the status from
    Whop (`retrieveAccount`).
@@ -204,7 +221,10 @@ view-only (`subaccount_team_view_only`, Q5), so sales can only start from the ap
 - Create: the server checks the price, creates our product row, then calls `createProduct` with
   `{ account_id, title, description }` and `Idempotency-Key: mc:product:v1:<productId>`.
 - The price lives only in our database. Whop gets it on each checkout. (`POST /variants` has no fee field.)
-- Edit title or description: `updateProduct`. Edit price: our database only. New checkouts use the new price.
+- Edit title or description: `updateProduct`. Edit price: our database only. New checkouts use the new price, and
+  every open checkout link at the old price is deleted at once (as on pause), so nobody can keep a cheap link and pay
+  it later. The audit row records how many links were closed. A link being made while the price changes is closed
+  right after it is made (the checkout handler re-reads the product).
 - Pause: set `status = paused`, then delete every open (unpaid) checkout link for that product with
   `deleteCheckoutConfiguration` ("so its checkout URL can no longer be used"). Resume: set `status = active`.
 - Never sent: `trial_period_days`, `renewal_price`, `billing_period`, any affiliate field, `visibility` on create.
@@ -219,7 +239,11 @@ view-only (`subaccount_team_view_only`, Q5), so sales can only start from the ap
 3. It refuses a buyer who is the seller, and a buyer who already owns the product. If the same buyer has an open
    order for the same product at the same price from the last hour, that order is returned instead of a new one,
    so repeated taps do not pile up checkout links.
-4. It creates an order: `price_cents` copied from the product, `fee_cents = feeCents(price)`, status `created`.
+4. It creates an order: `price_cents` copied from the product, `fee_cents = feeCents(price)`, status `created`. The
+   order ID is derived from the buyer, the client's `Idempotency-Key` **and the product ID**, so a key reused later
+   for another product never finds the old order. If an order with that ID already exists, it must be for the same
+   product and seller, still open (`created` or `failed`), unexpired and at the product's current price; otherwise
+   422 `idempotency_key_reused`. The Whop body is built from that order's own product and seller rows only.
 5. It calls `createCheckoutConfiguration` with `Idempotency-Key: mc:checkout:v1:<orderId>`:
 
 ```json
@@ -227,6 +251,7 @@ view-only (`subaccount_team_view_only`, Q5), so sales can only start from the ap
   "account_id": "<seller biz_, from our store>",
   "mode": "payment",
   "variant": {
+    "force_create_new_plan": true,
     "currency": "usd",
     "billing_type": "one_time",
     "initial_price": 20,
@@ -241,8 +266,11 @@ view-only (`subaccount_team_view_only`, Q5), so sales can only start from the ap
 }
 ```
 
-6. It checks `purchase_url` is `https` on a Whop host, saves the `ch_` ID and the variant `plan_` ID on the order,
-   and returns them.
+6. It checks `purchase_url` is `https` on a Whop host, **and that the returned variant is exactly what was asked for**:
+   `billing_type` `one_time`, `initial_price` equal to the price, no trial (`trial_period_days` null or 0), no
+   `renewal_price`, `release_method` `buy_now`, `visibility` `hidden`, currency USD. (`force_create_new_plan` stops
+   Whop from "finding" an existing plan.) Any difference is alerted, the configuration is deleted, and the buyer gets
+   502 `upstream_rejected`. Then it saves the `ch_` ID and the variant `plan_` ID on the order and returns them.
 7. The front end either redirects to `purchase_url` or mounts Whop's embedded checkout with the `ch_` ID (that needs
    no token). The return page shows "Waiting for Whop to confirm" and polls `GET /v1/orders/{id}`.
 8. Open orders expire after 24 hours. The scheduled job deletes their checkout links. A payment that still arrives
@@ -255,17 +283,28 @@ Only a signed webhook can unlock a file. Steps for `payment.succeeded` (section 
 2. Re-read the payment: `retrievePayment(data.id)` (3-second timeout on this path).
 3. Find our order by `metadata.mc_order_id`. Load the seller from **our** order, not from the payload.
 4. All of these must hold, or nothing unlocks:
-   - `status == "paid"`;
+   - `status == "paid"` (if Whop's re-read does not show `paid` yet, the event is **not** recorded and the answer is
+     503 with `Retry-After`, so Whop delivers it again; Whop sends `payment.succeeded` only once);
    - `account_id` equals the seller's `biz_` in our store;
    - `checkout_configuration_id` equals the order's `ch_`;
    - `metadata.mc_order_id` equals the order ID;
    - `currency == "usd"`;
-   - `subtotal` equals the order's `price_cents`.
+   - `subtotal` equals the order's `price_cents`;
+   - `promo_code_id` is null (no promo codes on our sales: a 100%-off code would make a $0 "paid" payment and Whop
+     caps the fee at what is left, so the 8% would be lost);
+   - `total` is present and at least `price_cents` (tax added on top or a surcharge only raises it).
 5. In one database transaction: record the event ID, set the order to `paid`, grant the entitlement, write the audit
-   row.
-6. A mismatch is recorded as `payment.mismatch` in the audit log, alerted, and answered with 200 (so Whop does not
-   retry forever).
-7. Then, outside the transaction, the fee check from section 4.
+   row. Re-reads are ordered by **Whop's own clock**: the payment's `updated_at` is stored on the order, and a re-read
+   older than the stored one is `stale` (read again once, then 503). `refunded_cents` never goes down, `refunded` and
+   `dispute_lost` are terminal order states, and a `revoked` entitlement is final.
+6. `whop_payment_id` is pinned only by a **paid** payment, so a declined first attempt does not block the buyer's
+   paid retry on the same link. A second, different **paid** payment for an order that is already paid is refunded
+   in full automatically (`Idempotency-Key: mc:refund-dup:v1:<payId>`), alerted and recorded as a `second_payment`
+   mismatch. If that refund call fails, the answer is 503 so Whop retries.
+7. Any other mismatch is recorded as `payment.mismatch` in the audit log, alerted, and answered with 200 (so Whop does
+   not retry forever).
+8. Then, outside the transaction, the fee check from section 4. A fee read back **below** the 8% puts the
+   entitlement on hold (`paused`, audit `entitlement.paused` with reason `fee_hold`) until the owner reviews it.
 
 A payment with no `mc_order_id` (a sale made directly in Whop) is stored as an external sale. It is listed for the
 seller as "Sold on Whop" and never unlocks anything.
@@ -274,17 +313,24 @@ seller as "Sold on Whop" and never unlocks anything.
 
 1. The seller calls `POST /v1/sales/{saleId}/refund` with an `Idempotency-Key` header. Body: optional `amountCents`.
 2. The sale is loaded from our store **where `seller_user_id` = the caller**. Not found → 404.
+   The route needs a recent sign-in (section 9.2) and a seller that is not `disconnected`.
 3. The server re-reads the payment and refuses unless: `account_id` is the seller's `biz_`, `refundable` is true, the
    payment is not disputed, and the amount is at most what is left.
-4. It creates our refund row, then calls `refundPayment` with `Idempotency-Key: mc:refund:v1:<refundId>`,
-   `partial_amount` only for a partial refund, and `metadata { mc_refund_id, mc_order_id }`.
+4. It creates our refund row (ID derived from the seller, the client key **and the sale ID**), then calls
+   `refundPayment` with `Idempotency-Key: mc:refund:v1:<refundId>`, `partial_amount` only for a partial refund, and
+   `metadata { mc_refund_id, mc_order_id }`. **One open refund per sale**: while another refund for the same sale is
+   `requested` or `pending` (opened in the last 15 minutes), a new one gets 409 `refund_in_progress`, so a double tap
+   with two keys cannot refund twice. A clear "no" from Whop marks the refund `failed` so the seller can try again.
 5. Whop emails the buyer. The final state arrives through `refund.created` / `refund.updated` and a payment re-read.
-6. A full refund revokes the buyer's download access. A partial refund keeps it. (Owner defaults, Q9.)
+6. A full refund revokes the buyer's download access. A partial refund keeps it. (Owner defaults, Q9.) A partial
+   refund of 90% or more of what is left is alerted (`refund.nearly_full_partial`) so the owner can see a sale being
+   moved off the platform; the threshold for revoking is an owner decision (Q20).
 
 ### 5.6 Disputes
 
 - `dispute.created` / `dispute.updated`: re-read the payment and derive the state (section 6.4).
-- While a dispute is open, downloads are paused. A won dispute restores them. A lost dispute revokes them.
+- While a dispute or a Resolution Center case is open, downloads are paused. A won case restores them. A lost
+  dispute or a lost case revokes them for good.
 - A disputed payment cannot be refunded, so the refund endpoint refuses it.
 
 ---
@@ -320,6 +366,13 @@ Order of checks. Any failure gives **401** with a generic body, and nothing is p
 Only after that: parse the JSON; check `id` equals the `webhook-id` header, `api_version == "v1"`, `type` is on our
 list, and `data` is an object.
 
+**The signature is checked first, before any IP limit or block.** Whop delivers from shared addresses, and anyone can
+point a webhook of their own at our public URL, so IP reputation must never refuse a correctly signed delivery.
+Blocks and caps apply only to requests whose signature **failed**: 30 bad signatures from one IP key in 10 minutes
+block that IP key's further *unsigned* posts for 15 minutes (429), and rejected posts are audited (at most a few per
+IP key). A validly signed delivery from a blocked address is still processed. Reading at most 256 KB and one HMAC
+per request is cheap.
+
 ### 6.3 Idempotency and order
 
 - Fast path: if `processed_events` already has the event ID, answer 200.
@@ -329,6 +382,13 @@ list, and `data` is an object.
   hours, per Whop's skill). The scheduled reconcile job is a second safety net.
 - Delivery order is not guaranteed. So the server never applies the payload as a delta. It always re-reads the
   payment or account and derives the current state from it.
+- Two deliveries can also be processed at the same time (separate edge invocations). Their re-reads are ordered by
+  Whop's `payment.updated_at`, stored on the order: `apply_payment_state` refuses a re-read older than the stored one
+  (`stale`; the handler reads again once, then answers 503). `refunded_cents` never decreases, `refunded` and
+  `dispute_lost` are terminal, and `revoked` is final. Whop's own `total` and `refunded_amount` are stored in their own
+  columns (`whop_total_cents`, `whop_refunded_cents`) with no cap to our price, because tax added on top and
+  surcharges make them larger than the price; "refunded" is decided from `refunded ≥ total` or the substatus. No
+  shape constraint can turn a revocation into a permanent 503.
 - Unknown event types are recorded as `ignored` and answered with 200.
 
 ### 6.4 Events we subscribe to, and what each changes
@@ -337,24 +397,27 @@ list, and `data` is an object.
 |---|---|---|
 | `payment.created`, `payment.pending`, `payment.requires_action` | `retrievePayment` | Order → `waiting` ("Waiting for Whop to confirm"). File stays locked. |
 | `payment.succeeded` | `retrievePayment` | Section 5.4: order → `paid`, entitlement granted, fee check. |
-| `payment.failed`, `payment.canceled` | `retrievePayment` | Buyer sees "Payment didn't go through". The order stays open, so the buyer can try again. |
+| `payment.failed`, `payment.canceled` | `retrievePayment` | Buyer sees "Payment didn't go through". The order stays open (and is not pinned to the failed payment), so the buyer can try again. |
 | `refund.created`, `refund.updated` | `retrievePayment` (from `data.payment.id`) | `refunded_amount ≥ total` → `refunded`, entitlement revoked. Less → `partly_refunded`, access kept. Our refund row is updated. |
-| `dispute.created`, `dispute.updated` | `retrievePayment` (from `data.payment`) | Open dispute → `disputed`, downloads paused. `dispute_won` → back to paid. `dispute_lost` → revoked. Seller and owner alerted. |
+| `dispute.created`, `dispute.updated` | `retrievePayment` (from `data.payment`) | Open dispute or case → `disputed`, downloads paused. `dispute_won`/`resolution_won` → back to paid. `dispute_lost`/`resolution_lost` → revoked for good. Seller and owner alerted. |
 | `dispute_alert.created` | none | Early warning to the seller. No state change. |
 | `account.updated`, `verification.succeeded`, `identity_profile.updated`, `identity_profile.approved`, `identity_profile.rejected`, `identity_profile.needs_action`, `payout_account.status_updated` | `retrieveAccount` | Refresh the seller's cached verification state, `can_accept_payments`, `can_withdraw` and required actions. |
 | `account.deleted` | none | Seller → `disconnected`, products paused. Buyers keep their files. |
 
-**Deriving an order's state from a re-read payment** (a pure, tested function):
+**Deriving an order's state from a re-read payment** (a pure, tested function, `src/derive.js`). It is an
+**allow-list**: access is given only for the substatuses named below, and every other value of Whop's 30-value
+`FriendlyReceiptStatus` (and any value added later) pauses access and alerts the owner. A table test covers every
+value of the pinned enum.
 
 | Payment | Order state | Entitlement |
 |---|---|---|
-| `status` is `open`, `draft`, `pending`, `authorized` or `unresolved` | `waiting` | none |
-| `status` is `void` or `uncollectible` | `failed` | none |
-| `paid`, `substatus` in `dispute_needs_response`, `dispute_under_review`, `open_dispute` | `disputed` | paused |
-| `paid`, `substatus` is `dispute_lost` | `dispute_lost` | revoked |
-| `paid`, refunded ≥ total | `refunded` | revoked |
-| `paid`, 0 < refunded < total | `partly_refunded` | active |
-| `paid`, otherwise | `paid` | active |
+| `status` is not `paid`, and it is `void`/`uncollectible` or `substatus` is `failed`, `canceled`, `blocked`, `price_too_low` or `uncollectible` | `failed` | none |
+| `status` is not `paid` (any other value) | `waiting` | none |
+| `paid`, `substatus` is `dispute_lost` or `resolution_lost` | `dispute_lost` | revoked |
+| `paid`, `substatus` is `refunded` or `auto_refunded`, or refunded ≥ total | `refunded` | revoked |
+| `paid`, `substatus` in `succeeded`, `partially_refunded`, `dispute_won`, `dispute_warning_closed`, `resolution_won`, and refunded < total | `paid` (or `partly_refunded` when 0 < refunded) | active |
+| `paid`, a dispute or case is open (`dispute_warning*`, `dispute_needs_response`, `dispute_under_review`, `open_dispute`, `dispute_closed`, `open_resolution`, `resolution_needs_response`, `resolution_under_review`) | `disputed` | paused |
+| `paid`, any other substatus (`requires_capture`, values not seen yet, …) | `waiting` | paused, owner alerted |
 
 ---
 
@@ -369,19 +432,20 @@ One interface. Every method that changes money state is **atomic**.
 
 | Area | Methods |
 |---|---|
-| Users | `getUserContact(userId)` → `{ email, emailConfirmed }` |
-| Sellers | `getSeller(userId)`, `getSellerByWhopAccount(bizId)`, `beginSellerCreate(userId, country)` → `created` or `exists`, `setSellerAccount(userId, bizId)`, `markSellerConflict(userId)`, `updateSellerStatus(userId, fields)` |
+| Users | `getUserContact(userId)` → `{ email, emailConfirmed }`; `getSessionStatus(userId, sessionId)` → `active` or `inactive` (session not signed out, revoked or past `not_after`; user not banned or deleted) |
+| Sellers | `getSeller(userId)`, `getSellerByWhopAccount(bizId)`, `beginSellerCreate(userId, { country, leaseId, leaseSeconds })` → `claimed`, `in_progress` or `exists`, `releaseSellerLease(userId, leaseId)`, `setSellerAccount(userId, bizId)` (null if already linked to a different `biz_`), `markSellerConflict(userId, leaseId)` (only by the lease holder), `updateSellerStatus(userId, fields)` |
 | Products | `createProduct(row)`, `setWhopProductId(id, prodId)`, `getProductForSeller(sellerId, id)`, `getActiveProduct(id)`, `listProductsForSeller(sellerId, cursor)`, `updateProduct(sellerId, id, patch)`, `setProductStatus(sellerId, id, status)` |
 | Orders | `createOrder(row)`, `setOrderCheckout(orderId, chId, planId)`, `getOrderForBuyer(buyerId, orderId)`, `getOrder(orderId)`, `findOpenOrder(buyerId, productId)`, `listOpenOrdersForProduct(productId)`, `listSalesForSeller(sellerId, filter, cursor)`, `expireOrder(orderId)` |
-| Money events | `applyPaymentState({ eventId, eventType, bodySha256, orderId, paymentId, state, refundedCents, actor })` — records the event, updates the order and entitlement, appends audit, all in one transaction; returns `applied` or `duplicate`. `recordExternalPayment(…)`, `recordIgnoredEvent(…)`, `hasProcessedEvent(eventId)` |
-| Refunds | `createRefund(row)`, `setRefundWhopId(id, refundId)`, `updateRefundState(id, state)` |
+| Money events | `applyPaymentState({ eventId, eventType, bodySha256, orderId, paymentId, paymentStatus, orderState, entitlement, allowGrant, refundedCents, totalCents, whopUpdatedAt, … })` — records the event, updates the order and entitlement, appends audit, all in one transaction; returns `applied`, `duplicate`, `ignored`, `stale` (an older re-read: nothing recorded) or `second_payment` (another paid payment already paid this order: nothing recorded). `setOrderFeeSeen(orderId, cents, audit, { hold })`, `recordExternalPayment(…)`, `recordIgnoredEvent(…)`, `hasProcessedEvent(eventId)` |
+| Refunds | `createRefund(row)` → `{ outcome: created \| existing \| in_progress, refund }` (one open refund per sale), `setRefundWhopId(id, refundId)`, `updateRefundState(id, state)` |
 | Entitlements | `getEntitlement(buyerId, orderId)`, `getEntitlementForProduct(buyerId, productId)` |
 | Idempotency | `idemBegin(userId, scope, key, requestSha256, now)` → `new`, `replay` (with stored response), `mismatch` or `in_progress`; `idemFinish(…, status, body)`; `idemRelease(…)` |
 | Rate limits | `rateHit(bucket, windowSeconds, limit, now)` → `{ allowed, retryAfterSeconds }` |
 | Audit | `appendAudit({ actorType, actorId, action, subjectType, subjectId, requestId, details })` |
 
 Adapters:
-- `store-memory` — for tests and local runs. It refuses to start when `WHOP_ENV=production`.
+- `store-memory` — for tests and local Node runs. It refuses to start when `WHOP_ENV=production`, and on Supabase
+  Edge Functions and Cloudflare Workers in every environment.
 - `store-supabase` — calls Postgres functions through Supabase's REST endpoint (`POST /rest/v1/rpc/<function>`) with
   `fetch`. No database driver, so still zero dependencies. Each Store method is one SQL function, so each runs in one
   transaction.
@@ -389,7 +453,7 @@ Adapters:
 
 ### 7.2 AuthVerifier
 
-`verify(authorizationHeader)` → `{ userId, aal }` or throws `Unauthenticated`.
+`verify(authorizationHeader)` → `{ userId, aal, sessionId, authTime }` or throws `Unauthenticated`.
 
 Default adapter `auth-jwt` (WebCrypto only):
 - Header must be `Bearer <token>`. Token at most 8 KB, three base64url parts.
@@ -399,13 +463,19 @@ Default adapter `auth-jwt` (WebCrypto only):
   - Mode `hs256`: `HS256` only, key from `AUTH_JWT_SECRET` (at least 32 bytes).
   - A token whose `alg` belongs to the other mode is refused (no algorithm confusion).
 - Claims: `iss` equals `AUTH_ISSUER` exactly; `aud` contains `AUTH_AUDIENCE`; `exp` in the future; `nbf` and `iat`
-  not in the future; 30 seconds of clock skew allowed; `exp − iat` at most 24 hours.
+  not in the future; 30 seconds of clock skew allowed; `exp − iat` at most **1 hour** (Supabase's default).
 - `sub` must be a UUID. `role` must be `authenticated`. (A Supabase project's public `anon` key is itself a JWT, with
   role `anon`. It must never pass as a user.)
+- `is_anonymous` must be absent or `false`. Supabase anonymous sign-ins also carry role `authenticated`; if the
+  project ever turns them on, anyone could mint unlimited identities, so they are refused everywhere.
+- `session_id`, when present, must be a UUID. The app then checks it against our database on every request
+  (section 9.2); a token with no session ID is refused there.
+- `authTime` is the newest real sign-in in `amr` (methods such as `password`, `otp`, `totp`, `oauth`; never
+  `token_refresh` or `anonymous`), falling back to `auth_time`. It drives the step-up rule in section 9.2.
 - For Supabase: `AUTH_ISSUER = https://<project>.supabase.co/auth/v1`, `AUTH_AUDIENCE = authenticated`,
   `AUTH_JWKS_URL = https://<project>.supabase.co/auth/v1/.well-known/jwks.json`.
 
-Later phases (PIN, passkey) can require `aal2` for refunds and payout links. The field is already returned.
+Money and permission routes already use `aal` and `authTime` (section 9.2).
 
 ### 7.3 Clock and Ids
 
@@ -434,20 +504,27 @@ fields**.
 | `createProduct` | `mc:product:v1:<productId>` | Our product ID is created once per client Idempotency-Key |
 | `createCheckoutConfiguration` | `mc:checkout:v1:<orderId>` | |
 | `refundPayment` | `mc:refund:v1:<refundId>` | |
+| `refundPayment` (a duplicate paid payment) | `mc:refund-dup:v1:<payId>` | One automatic full refund per duplicate payment, whatever Whop retries |
 | `createAccountLink`, `updateProduct`, `deleteCheckoutConfiguration` | `mc:link:v1:<uuid>`, `mc:product-update:v1:<uuid>`, `mc:checkout-delete:v1:<uuid>` | A random UUID per logical request, reused across its retries |
 
 - Errors become `WhopError { status, type, requestId (x-request-id), operationId }`. Whop's message is logged after
   redaction. It is never sent to a client.
-- Mapping to our errors: 409 on `createAccount` → our 409 `seller_conflict`. 401/403 → 503 `upstream_unavailable` and
+- Mapping to our errors: 409 on `createAccount` → our 409 `request_in_progress` when its type says the same key is still
+  being processed, otherwise recovery by `external_id` and then 409 `seller_conflict` (section 5.1). 401/403 → 503 `upstream_unavailable` and
   an owner alert naming the operation and its scope. 429 or 5xx after retries → 503 with `Retry-After`. Other 4xx →
   502 `upstream_rejected` and an alert.
 - Response checks: IDs match their patterns; URLs we hand on (`url`, `purchase_url`) are `https` on `whop.com` or a
-  subdomain of it.
+  subdomain of it; a subaccount must be the caller's own (section 5.1); a checkout configuration's variant must be
+  exactly what was asked for (section 5.3).
+- Whop's error message is stripped of the API key **before** it is shortened, so a cut can never leave half a key.
 
 ### 7.5 FileStore
 
 `createUploadUrl(key, contentType, maxBytes)`, `createDownloadUrl(key, ttlSeconds, fileName)`, `exists(key)`.
-- Adapter `files-supabase`: a **private** Storage bucket, signed URLs through Storage's REST API with `fetch`.
+- Adapter `files-supabase`: a **private** Storage bucket, signed URLs through Storage's REST API with `fetch`. Before
+  the first signed URL it reads the bucket (`GET /storage/v1/bucket/<name>`) and refuses to sign anything unless the
+  answer says `public: false`. It fails closed (a missing field, an error or a public bucket all refuse) and asks
+  again on the next request.
 - Download links last 60 seconds. Keys are `<sellerId>/<productId>/<random 32 hex>`, never a user-chosen name.
 
 ### 7.6 RateLimiter and Logger
@@ -488,6 +565,8 @@ create table mc_private.sellers (
   can_accept_payments boolean not null default false,
   can_withdraw        boolean not null default false,
   status_checked_at   timestamptz,
+  lease_id            uuid,          -- the request that may call createAccount now (section 5.1)
+  claimed_at          timestamptz,   -- when it claimed the lease; a lease older than 60 s can be taken over
   created_at          timestamptz not null default now(),
   updated_at          timestamptz not null default now()
 );
@@ -518,8 +597,13 @@ create table mc_private.orders (
   whop_checkout_id    text unique check (whop_checkout_id ~ '^ch_[A-Za-z0-9]{4,64}$'),
   whop_variant_id     text check (whop_variant_id ~ '^plan_[A-Za-z0-9]{4,64}$'),
   whop_payment_id     text unique check (whop_payment_id ~ '^pay_[A-Za-z0-9]{4,64}$'),
-  refunded_cents      integer not null default 0 check (refunded_cents >= 0),
+  refunded_cents      integer not null default 0 check (refunded_cents >= 0 and refunded_cents <= price_cents),
+                                             -- min(Whop's refunded_amount, price): our view, never decreases
+  whop_total_cents    integer,               -- Whop's total (tax on top and surcharges included): no cap
+  whop_refunded_cents integer not null default 0 check (whop_refunded_cents >= 0), -- Whop's refunded_amount: no cap
+  whop_updated_at     timestamptz,           -- payment.updated_at of the newest re-read applied (orders re-reads)
   fee_seen_cents      integer,               -- application_fee.amount read back from Whop
+  fee_hold            boolean not null default false, -- fee below 8%: entitlement held for the owner
   created_at          timestamptz not null default now(),
   expires_at          timestamptz not null,
   paid_at             timestamptz,
@@ -650,8 +734,18 @@ revoke execute on all functions in schema mc_api from public, anon, authenticate
 grant  execute on all functions in schema mc_api to service_role;
 ```
 
-Functions are `security invoker` with `set search_path = ''`, and use fully qualified names. `getUserContact` is the
-one `security definer` function: it reads only `email` and `email_confirmed_at` from `auth.users` for one ID.
+Functions are `security invoker` with `set search_path = ''`, and use fully qualified names. Two functions are
+`security definer`, each reading one row of `auth.*`: `get_user_contact` (only `email` and `email_confirmed_at` for
+one ID) and `get_session_status` (only whether one session of one user is live and the user is not banned or
+deleted; it returns `active` or `inactive`, nothing else). A test asserts that exactly these two are definer
+functions, and that `anon` and `authenticated` can call neither.
+
+The money functions lock the order row (`select … for update`) and apply the rules of section 6.3: a re-read older
+than `whop_updated_at` returns `stale` before anything is recorded; `whop_payment_id` is set only by a paid payment;
+a second paid payment returns `second_payment`; `revoked` is final. `create_refund` locks the order row and returns
+`in_progress` while another refund for it is open. `begin_seller_create` and `set_seller_account` implement the
+lease and the never-re-point rule of section 5.1. The SQL contract tests (`test/store-postgres.test.js`) run the same
+attacks as the memory-store tests against a real Postgres, so the two stores cannot drift apart.
 
 Housekeeping (Supabase `pg_cron`): delete idempotency keys after expiry, rate-limit windows older than one day, and
 processed events older than 90 days. The audit log is never deleted.
@@ -663,8 +757,19 @@ processed events older than 90 days. The audit log is never deleted.
 ### 9.1 Secrets
 - The Whop runtime key exists only in the server's environment as `WHOP_API_KEY`. Never in code, tests, fixtures,
   logs, errors, the repo or the front end. Tests use fake values such as `test_key_not_real`.
-- `.env.example` lists variable **names only**. `.env` is already ignored by the repo's `.gitignore`.
+- `.env.example` lists variable **names only**. `.env`, `.env.*`, `*.env` (such as `supabase.env`), `.envrc`,
+  `.dev.vars` and `.dev.vars.*` are git-ignored; a test checks each name, and the secret scan also reads any env-like
+  file that git does not ignore.
 - At start-up the server validates its configuration and fails with a generic message. It never prints a value.
+  It refuses, by name:
+  - secrets we choose ourselves (`WHOP_WEBHOOK_SECRET[_NEXT]`, `AUTH_JWT_SECRET`, `CRON_SECRET`, `IP_HASH_KEY`) that
+    are too short, look like a placeholder (`change-this…`, `changeme`, `your-…`, `example`, `<…>`, `dummy`, …) or
+    have fewer than 10 different characters;
+  - any two secrets with the same value (`X (must differ from Y)`): one leaked value must never open a second door;
+  - in production, test values (`…not_real…`, `fake`, `test_…`) and `LOG_LEVEL=debug`;
+  - a `PRODUCT_FILES_BUCKET` the files adapter would not accept (`^[a-z0-9][a-z0-9-]{1,62}$`);
+  - `STORE=memory` on a hosted runtime (Supabase Edge Functions, Cloudflare Workers), in every environment: isolates
+    share no memory, so idempotency records, rate limits and processed webhook IDs would silently be lost.
 - A test scans the repo (this folder and `apps/meet-conroy`) for key-shaped strings (`apik_`, `ws_`, `whsec_`,
   `sb_secret_`, long `eyJ…` tokens) and fails if it finds one.
 - Rotation runbook: create a new key with the same permissions → set the secret → redeploy → delete the old key. For
@@ -683,6 +788,18 @@ processed events older than 90 days. The audit log is never deleted.
   - orders and downloads with `buyer_user_id = caller`.
 - Something that exists but is not yours gives **404**, the same as something that does not exist. No enumeration.
 - No cookies are used, so there is no CSRF surface.
+- **A signature is not enough.** On every user route, after the token verifies, the server asks our database
+  (`mc_api.get_session_status`, a `security definer` function that reads one row of `auth.sessions` and
+  `auth.users`) whether the token's `session_id` still exists, is not past `not_after`, and belongs to a user who is
+  not banned or deleted. A signed-out, revoked or expired session, a banned or deleted user, or a token with no
+  `session_id` gets 401 (and counts as a failed sign-in for the IP block).
+- **Step-up on money and permission routes.** `POST /v1/seller/onboarding-link`, `POST /v1/seller/payouts-link` and
+  `POST /v1/sales/{id}/refund` need `aal2` (MFA) **or** a real sign-in (`amr`, not a token refresh) in the last
+  10 minutes. Otherwise 403 `reauth_required`, and the app asks the user to sign in again. One stolen token (a shared
+  device, a leaked log) can no longer mint a payouts-portal link or refund a seller's revenue.
+- Tokens live at most one hour; anonymous Supabase users are refused (section 7.2).
+- A seller whose Whop account was removed (`disconnected`) cannot get upload URLs, confirm files or request refunds
+  (409 `seller_not_ready`). They can still download their own files, and buyers keep theirs.
 
 ### 9.3 Input validation
 - `Content-Type: application/json` is required on bodies (415 otherwise). This also blocks "simple" cross-site form
@@ -739,11 +856,20 @@ Fixed windows in the Store. Every 429 carries `Retry-After`.
 | `POST /v1/checkouts` | 20 per 10 minutes per buyer |
 | Downloads | 30 per 10 minutes per buyer |
 | Refunds | 10 per hour per seller |
-| Webhook, per IP | 1,200 per minute; bad signatures 30 per 10 minutes, then blocked for 15 minutes |
+| Webhook, per IP (requests whose signature failed only) | 1,200 per minute; bad signatures 30 per 10 minutes, then that IP's unsigned posts are blocked for 15 minutes. A correctly signed delivery is never limited or blocked by IP (section 6.2). |
 
-The client IP comes from the platform's own header only: `CF-Connecting-IP` on Cloudflare, the first
-`X-Forwarded-For` entry on Supabase, the socket address on local Node. IPs are stored only as an HMAC with
-`IP_HASH_KEY`.
+**The client IP** comes from what the platform's edge sets, never from what a client can write:
+- Cloudflare: `CF-Connecting-IP` (set and overwritten by Cloudflare).
+- Supabase (`CLIENT_IP_SOURCE`, default `x-forwarded-for`): proxies **append** to `X-Forwarded-For`, so the left-most
+  entries are whatever the client sent. The server walks the list from the **right**, skips `TRUSTED_PROXY_HOPS`
+  entries added by the operator's own proxies (default 0), skips private and internal addresses, and takes the first
+  public address. Anything malformed in the walk is `unknown` (one shared bucket), never an attacker's choice. If the
+  sandbox check in section 14 shows Supabase passes an edge-set header, set `CLIENT_IP_SOURCE=cf-connecting-ip` or
+  `x-real-ip` instead.
+- Local Node: the socket address.
+
+IPv4-mapped IPv6 is folded to IPv4, and IPv6 clients share one limit per `/64`, so rotating addresses inside one
+allocation does not help. IPs are stored only as an HMAC with `IP_HASH_KEY`.
 
 ### 9.7 Errors
 - Clients get `{ "error": { "code", "message", "requestId" } }`. The `code` comes from a fixed list (API.md). The
@@ -754,11 +880,17 @@ The client IP comes from the platform's own header only: `CF-Connecting-IP` on C
 ### 9.8 Logging and redaction
 - JSON lines: time, level, request ID, route, status, duration, user ID (our UUID), operationId. No emails, no raw IPs.
 - Every string is redacted before writing:
-  - the exact values of `WHOP_API_KEY`, the webhook secrets, the Supabase service key, `CRON_SECRET` and
-    `AUTH_JWT_SECRET`;
-  - `Bearer …`, `apik_…`, `ws_…`, `whsec_…`, `sb_secret_…`, anything that looks like a JWT;
-  - email addresses.
-- Upstream bodies are truncated to 2 KB after redaction.
+  - the exact values of `WHOP_API_KEY`, the webhook secrets, the Supabase service key, `CRON_SECRET`,
+    `AUTH_JWT_SECRET` and `IP_HASH_KEY`, also URL-encoded and JSON-escaped, replaced over the **whole** string before
+    anything is cut (so a cut can never leave half a secret);
+  - `Bearer …`, `Basic …`, `apik_…`, `ws_…`, `whsec_…`, `sb_secret_…`, anything that looks like a JWT, and
+    credential-like URL query values (`key=`, `token=`, `secret=`, `signature=`, …);
+  - email addresses (a bounded pattern, linear time on any input);
+  - values under keys that name credentials (`authorization`, `apiKey`, `secret`, `token`, `password`, `passphrase`,
+    `cookie`, `credential`, `signingKey`, `hmac…`, `…hashKey`, `signature`, `jwt`).
+- Strings are cut to 8 KB before the patterns run and to 2 KB after redaction, so no input can make the logger slow.
+  The request method is logged at most 16 characters long; the local Node server answers methods it does not route
+  (`TRACE`, made-up methods) with 405 and the full security headers.
 
 ### 9.9 Audit log
 Append-only and hash-chained (section 8). One row for each of these actions:
@@ -766,7 +898,9 @@ Append-only and hash-chained (section 8). One row for each of these actions:
 `product.updated`, `product.price_changed`, `product.paused`, `product.resumed`, `checkout.created`, `order.waiting`,
 `order.paid`, `order.fee_checked`, `order.fee_mismatch`, `payment.mismatch`, `order.refunded`, `order.disputed`,
 `entitlement.granted`, `entitlement.paused`, `entitlement.revoked`, `refund.requested`, `refund.updated`,
-`webhook.rejected` (counted, at most one row per IP per minute), `config.started` (version and environment name only).
+`webhook.rejected` (counted, at most one row per IP per minute), `config.started` (version and environment name only),
+`seller.recovered`, `seller.owner_mismatch`, `seller.duplicate_subaccount`, `checkout.rejected` (a variant that was not
+what we asked for).
 
 ### 9.10 Our own idempotency
 - `POST /v1/checkouts`, `POST /v1/sales/{id}/refund`, `POST /v1/products` and `POST /v1/seller` require an
@@ -775,6 +909,10 @@ Append-only and hash-chained (section 8). One row for each of these actions:
 - Same key and same body → the stored response is replayed. Same key and a different body → 422
   `idempotency_key_reused`. Still running → 409 `request_in_progress`. A stale `in_progress` (over 60 seconds) can be
   taken over.
+- The rows a key creates (orders, refunds) are derived from the key **and the subject** (product, sale), so a key
+  reused after its 24 hours for something else never brings back an old row.
+- Two requests with different keys are still serialised where money is at stake: one onboarding lease per user, one
+  open refund per sale.
 
 ### 9.11 Supply chain
 - `package.json` has empty `dependencies` and `devDependencies`. A test asserts this.
@@ -799,6 +937,7 @@ apps/meet-conroy-server/
     http/                   body reader with cap, JSON, CORS, security headers, errors, request IDs
     auth/jwt.js             JWT verify (jwks | hs256), WebCrypto
     money.js                cents, fee, Whop money parse and format
+    ip.js                   client IP from proxy headers (right-most public entry), IPv6 /64 keys
     validate.js             schemas, strict objects
     webhooks/verify.js      Standard Webhooks check, Whop key rule
     webhooks/handle.js      event routing, payment state derivation
@@ -849,12 +988,14 @@ apps/meet-conroy-server/
 | `WHOP_WEBHOOK_SECRET`, `WHOP_WEBHOOK_SECRET_NEXT` | Signing secret, plus the next one during rotation. |
 | `AUTH_MODE` | `jwks` (default) or `hs256`. |
 | `AUTH_ISSUER`, `AUTH_AUDIENCE`, `AUTH_JWKS_URL`, `AUTH_JWT_SECRET` | Token checks (the last only for `hs256`). |
-| `STORE` | `supabase` or `memory` (`memory` is refused in production). |
+| `STORE` | `supabase` or `memory` (`memory` is refused in production and on every hosted runtime). |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Store and file adapters (injected automatically on Supabase). |
-| `PRODUCT_FILES_BUCKET` | Name of the private Storage bucket. |
+| `PRODUCT_FILES_BUCKET` | Name of the private Storage bucket (`^[a-z0-9][a-z0-9-]{1,62}$`; checked private before use). |
 | `CRON_SECRET` | Authenticates the tick route. |
 | `IP_HASH_KEY` | Key for hashing IPs in rate limits and logs. |
-| `LOG_LEVEL` | `info` by default. |
+| `LOG_LEVEL` | `info` by default (`debug` is refused in production). |
+| `CLIENT_IP_SOURCE` | Where the client IP comes from on Supabase: `x-forwarded-for` (default: right-most public entry), `cf-connecting-ip` or `x-real-ip` (section 9.6). |
+| `TRUSTED_PROXY_HOPS` | `0`–`5`: how many right-most `X-Forwarded-For` entries the operator's own proxies add (default `0`). |
 | `WHOP_SETUP_API_KEY` | **Never set on the server.** Only in the owner's shell while running `tools/setup.mjs`. |
 
 **The tick job** (every 10 minutes):
@@ -862,6 +1003,10 @@ apps/meet-conroy-server/
 - reconcile `created` and `waiting` orders older than 15 minutes with `listPayments` (by seller, product and time,
   matched on `checkout_configuration_id`);
 - re-run fee checks that failed.
+
+The job never unlocks a file: only a verified `payment.succeeded` does. (Letting the job grant when Whop's own
+records say paid would be a server-to-Whop check, never the browser, but it changes this documented rule, so it waits
+for the owner's decision, Q21.)
 
 ---
 
@@ -916,6 +1061,36 @@ Each row names a test the build must include. Tests live in `test/` and run with
 | E6 | Redirects | Open redirect through return URLs | URLs built only from `APP_ORIGIN`. No URL input. | `static.no_url_inputs`, `seller.link_urls_from_app_origin` |
 | E7 | Supply chain | A malicious package | Zero dependencies | `package.no_dependencies` |
 
+**Attack review, round 1** (three reviewers; every finding is a test in `test/security-*.test.js` and, for the SQL
+store, in `test/store-postgres.test.js`, named after the finding):
+
+| # | Threat found | Control | Test |
+|---|---|---|---|
+| A1 | Per-IP limits and blocks bypassed by writing the left-most `X-Forwarded-For` entry | Right-most public entry, configurable source and trusted hops (9.6) | `security.AUTHZ-1`, `security.AUTHZ-1b` |
+| A2 | Double tap on onboarding: two `createAccount` calls, false permanent conflict, row re-pointed | Lease, in-progress 409 mapping, recovery by `external_id`, never re-point (5.1) | `security.AUTHZ-2` … `2e`, `sql.security.AUTHZ-2` |
+| A3 | Another user's subaccount linked from a Whop answer | Ownership check on create and every status read (5.1) | `security.AUTHZ-3`, `3b` |
+| A4 | Supabase anonymous users accepted | `is_anonymous` refused (7.2) | `security.AUTHZ-4` |
+| A5 | One stolen token mints payouts links and refunds; revoked sessions and banned users still accepted; 24 h tokens | Step-up, live-session and ban check, 1 h lifetime (9.2) | `security.AUTHZ-5`, `5b`, `5c`, `sql.security.AUTHZ-5` |
+| A6 | Old-price links kept after a price rise | Price change deletes open links (5.2) | `security.AUTHZ-6` |
+| A7 | A reused client key mixes an old order with another product | Subject in the derived ID, strict reuse checks (5.3) | `security.AUTHZ-7`, `security.PAY-11` |
+| A8 | Disconnected seller still adds files and refunds | `seller_not_ready` (9.2) | `security.AUTHZ-8` |
+| P1 | $0 or discounted payment unlocks; 8% lost | `promo_code_id` null and `total ≥ price`; fee hold (5.4) | `security.PAY-1` … `1d`, `sql.security.PAY-1` |
+| P2 | Webhook fulfilment switched off by forged posts from Whop's IP | Verify first; IP block only for failed signatures (6.2) | `security.PAY-2`, `webhook.bad_signature_flood_blocks_ip` |
+| P3 | Stale re-read overwrites a refund; revoked restored | Ordering by `updated_at`, monotonic refunds, final revoke (6.3) | `security.PAY-3`, `3b`, `sql.security.PAY-3` |
+| P4 | Refund with tax on top fails a constraint forever | Whop numbers in their own columns (6.3) | `sql.security.PAY-4` |
+| P5 | Default-allow substatus mapping | Allow-list, unknown pauses (6.4) | `security.PAY-5`, `5b`, `5c` |
+| P6 | `payment.succeeded` consumed while Whop still says pending | 503, not recorded (5.4) | `security.PAY-6` |
+| P7 | Declined attempt pins the order; a real duplicate payment kept | Pin on paid only; duplicate refunded automatically (5.4) | `security.PAY-7`, `7b`, `sql.security.PAY-7_9` |
+| P8 | Reused or edited variant (trial, renewal, other price) accepted | `force_create_new_plan`; response checked, deleted if wrong (5.3) | `security.PAY-8` |
+| P9 | Two partial refunds at once | One open refund per sale (5.5) | `security.PAY-9`, `sql.security.PAY-7_9` |
+| P10 | Near-full partial refund keeps access (fee dodge) | Alert now; threshold is Q20 | `security.PAY-10` |
+| C1 | Half a key logged after a 2 KB cut; encoded and Basic secrets; slow email pattern; huge method; missing key names | Redaction rules in 9.8 | `security.SECRETS-1` … `5` |
+| C2 | Weak, placeholder, reused secrets; debug logs and test values in production; bucket-name mismatch; memory store on hosted runtimes | Start-up refusals in 9.1 | `security.CONFIG-1` … `3` |
+| C3 | Public bucket would make every link permanent | Bucket checked private before signing (7.5) | `security.CONFIG-4` |
+| C4 | Local server's fallback answers without headers | 405 with headers (9.8) | `security.CONFIG-5` |
+| C5 | Over-granted key passes the read-only check | Asks about all 314 permission names (13) | `security.CONFIG-6` |
+| C6 | Secrets files the README names are not git-ignored | `.gitignore` and the repo scan (9.1) | `security.CONFIG-7`, `repo.no_secrets` |
+
 ---
 
 ## 13. Least-privilege Whop permissions
@@ -925,7 +1100,7 @@ Each row names a test the build must include. Tests live in `test/` and run with
 | Permission | Why | operationId |
 |---|---|---|
 | `company:create_child` | Create a seller's subaccount | `createAccount` |
-| `company:balance:read` | Read a seller's status, including `capabilities` and `required_actions` (filled in only with this scope) | `retrieveAccount` |
+| `company:balance:read` | Read a seller's status, including `capabilities` and `required_actions` (filled in only with this scope); find a seller's own subaccount by `external_id` when Whop reports a conflict | `retrieveAccount`, `listAccounts` |
 | `access_pass:create` | Create a product on a seller's subaccount | `createProduct` |
 | `access_pass:update` | Edit a product's title and description | `updateProduct` |
 | `checkout_configuration:create` | Create a checkout link with the 8% fee | `createCheckoutConfiguration` |
@@ -956,8 +1131,10 @@ Admin.
 **What the setup script does** (it stops at the first failure and prints no secret):
 1. `retrieveRequestingAccount` with the setup key against both hosts. The one that answers shows the environment.
    Print the `biz_` for `WHOP_PLATFORM_ACCOUNT_ID`.
-2. `listPermissions(resource_id = biz_, actions = <runtime list + "do not tick" list>)` **with the runtime key**.
-   Every runtime permission must be granted. Every "do not tick" permission must be absent. If
+2. `listPermissions(resource_id = biz_, actions = <every one of the 314 permission names in the pinned spec>)`
+   **with the runtime key** (in batches of 60 if Whop refuses one long URL). Every runtime permission must be
+   granted. Every other permission must be absent, including names this check does not know yet.
+   (`npm run whop:check` makes the same check, read-only, at any time.) If
    `company:create_child` is missing, Platforms is not enabled for this account (Q1).
 3. `retrieveAccountFees`. Print `subaccount_fee_mode` and the `child_markups.payments` row (`adjustable`, `maximum`).
 4. If allowed: `updateAccountFees` with `{ "child_markups": { "payments": { "percentage": 8, "fixed": 0 } } }`. Read
@@ -994,7 +1171,16 @@ payouts.
    answers Q3.
 10. Replay one delivery: the state changes once. Send a tampered body: 401.
 11. Same checkout Idempotency-Key twice: one order and one `ch_`.
-12. Pause a product: its open checkout link stops working.
+12. Pause a product: its open checkout link stops working. Change its price: the same.
+13. **Client IP on Supabase.** Deploy, then send `curl -H 'X-Forwarded-For: 1.2.3.4' https://<project>.supabase.co/functions/v1/api/v1/health`
+    and read the function's log of the raw `X-Forwarded-For`, `cf-connecting-ip` and `x-real-ip` it received
+    (temporarily, sandbox only). If `1.2.3.4` is the left-most entry and your real IP is the right-most, keep the
+    default. If a single edge-set header carries your real IP, set `CLIENT_IP_SOURCE` to it. If proxies of your own
+    sit in front, set `TRUSTED_PROXY_HOPS`.
+14. Declined card `4000 0000 0000 0002`, then `4242 4242 4242 4242` on the same link: the order unlocks. Note whether
+    Whop made a new payment or a new attempt on the same one.
+15. A seller with MFA off: payouts link and refund work right after signing in, and ask for a new sign-in after
+    10 minutes (403 `reauth_required`).
 
 Then a production smoke test with the owner's own test seller: one real US$9.00 sale, the hosted pages, one real
 payout, then a refund.
@@ -1038,6 +1224,13 @@ The build cannot settle these. Defaults are what the server does until the owner
 18. **Installed app behaviour.** Whop's hosted pages inside an installed iPhone app (standalone PWA) or in-app
     browsers are untested. They open as full pages; the sandbox and smoke tests will show any problem.
 19. **Hosting.** Supabase is recommended (section 11). Please confirm.
+20. **Near-full partial refunds.** A seller and buyer working together could refund 99% through the app, keep the
+    file with the buyer and settle the rest elsewhere (if Whop returns the 8% in proportion, Q3). Today a partial
+    refund of 90% or more of what is left is alerted to you. Should access end above a threshold (for example 50%),
+    or should partial refunds through the app be capped? Default: alert only.
+21. **Unlock from the scheduled job.** If Whop ever loses a `payment.succeeded`, the buyer waits for you to step in.
+    The 10-minute job could grant access when Whop's own records say paid (a server-to-Whop check, never the
+    browser). Default: no, only the webhook unlocks.
 
 ---
 
@@ -1047,4 +1240,6 @@ The build cannot settle these. Defaults are what the server does until the owner
   would then need the payout scopes those tokens carry. Hosted pages avoid that.
 - An owner earnings view (`listFinancialActivity`, `company:balance:read`) and the second, platform-level webhook.
 - Promo codes, affiliates, invoices, subscriptions.
-- MFA (`aal2`) for refunds and payout links. This comes with the PIN and passkey phase.
+- Promo codes stay out: a payment that carries one never unlocks (section 5.4).
+- Enrolling MFA in the app (the PIN and passkey phase). The server already accepts `aal2` as the step-up for
+  refunds and payout links, and asks for a fresh sign-in until then (section 9.2).

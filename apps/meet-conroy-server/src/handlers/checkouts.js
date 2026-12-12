@@ -5,6 +5,7 @@
 import { ApiError } from "../http/errors.js";
 import { schemas, emptyBody, isWhopId } from "../validate.js";
 import { CURRENCY, feeCents } from "../money.js";
+import { deleteOpenCheckouts } from "./products.js";
 import { deriveId } from "../crypto.js";
 import { withIdempotency, readIdempotencyKey } from "../idempotency.js";
 import { isWhopUrl } from "../whop/client.js";
@@ -45,10 +46,18 @@ export async function checkoutsCreate(ctx) {
       if (owned && owned.state !== "revoked") throw new ApiError("already_owned");
 
       const now = ctx.clock.now();
-      const orderId = await deriveId("order", buyerId, k);
+      // The product is part of the derived id, so a key reused for another product never finds this order.
+      const orderId = await deriveId("order", buyerId, `${k}:${product.id}`);
       let order = await ctx.store.getOrder(orderId);
       let status = 201;
       if (order && order.buyerUserId !== buyerId) throw new ApiError("not_found");
+      if (order) {
+        // An order found by the key must be this exact purchase, still open, at today's price. Otherwise the
+        // client is reusing an old key (for example after the 24-hour idempotency record has gone).
+        const reusable = order.productId === product.id && order.sellerUserId === product.sellerUserId &&
+          (order.status === "created" || order.status === "failed") && order.expiresAt > iso(now) && order.priceCents === product.priceCents;
+        if (!reusable) throw new ApiError("idempotency_key_reused");
+      }
       if (!order) {
         const open = await ctx.store.findOpenOrder(buyerId, product.id, product.priceCents, iso(now - REUSE_WINDOW_MS), iso(now));
         if (open && open.whopCheckoutId && open.purchaseUrl) {
@@ -66,6 +75,7 @@ export async function checkoutsCreate(ctx) {
       }
       if (order.whopCheckoutId && order.purchaseUrl) return { status, body: checkoutBody(order, order.purchaseUrl) };
 
+      // Everything sent to Whop comes from this order and its own product and seller rows.
       const config = await callWhop(ctx, () =>
         ctx.whop.createCheckoutConfiguration(
           {
@@ -75,13 +85,26 @@ export async function checkoutsCreate(ctx) {
             priceCents: order.priceCents,
             feeCents: order.feeCents,
             redirectUrl: `${ctx.config.appOrigin}/whop/return?order=${order.id}`,
-            metadata: { mc_order_id: order.id, mc_product_id: product.id },
+            metadata: { mc_order_id: order.id, mc_product_id: order.productId },
           },
           { idempotencyKey: `mc:checkout:v1:${order.id}` },
         ),
       );
       if (!config || !isWhopId("ch", config.id) || !isWhopUrl(config.purchase_url) || config.account_id !== seller.whopAccountId) {
         ctx.logger.alert("whop.bad_checkout_configuration", { requestId: ctx.requestId, operationId: "createCheckoutConfiguration" });
+        throw new ApiError("upstream_rejected");
+      }
+      // The plan Whop attached must be exactly what we asked for: one-time, hidden, buy now, our price, no
+      // trial, no renewal. Anything else is deleted and never shown to a buyer.
+      const problems = checkoutVariantProblems(config, order.priceCents);
+      if (problems.length) {
+        ctx.logger.alert("whop.checkout_variant_mismatch", { requestId: ctx.requestId, operationId: "createCheckoutConfiguration", problems });
+        try {
+          await ctx.whop.deleteCheckoutConfiguration(config.id, { idempotencyKey: `mc:checkout-delete:v1:${ctx.ids.uuid()}` });
+        } catch (err) {
+          ctx.logger.alert("whop.checkout_delete_failed", { requestId: ctx.requestId, operationId: "deleteCheckoutConfiguration", err });
+        }
+        await ctx.audit("checkout.rejected", "order", order.id, { problems });
         throw new ApiError("upstream_rejected");
       }
       const variantId = config.variant && isWhopId("plan", config.variant.id) ? config.variant.id : null;
@@ -92,9 +115,32 @@ export async function checkoutsCreate(ctx) {
         feeCents: order.feeCents,
         whopCheckoutId: config.id,
       });
+      // If the seller changed the price or paused the product while this link was being made, the link is
+      // closed at once (the price-change path may have run before this order had a link to close).
+      const latest = await ctx.store.getProduct(product.id);
+      if (!latest || latest.status !== "active" || latest.priceCents !== order.priceCents) {
+        await deleteOpenCheckouts(ctx, product.id);
+        throw new ApiError(latest && latest.status !== "active" ? "product_paused" : "request_in_progress");
+      }
       return { status, body: checkoutBody(order, config.purchase_url) };
     },
   );
+}
+
+/** What is wrong with the plan Whop attached to a new checkout configuration (empty = all good). */
+export function checkoutVariantProblems(config, priceCents) {
+  const v = config && config.variant;
+  if (!v || typeof v !== "object") return ["variant"];
+  const problems = [];
+  if (config.mode !== undefined && config.mode !== "payment") problems.push("mode");
+  if (v.billing_type !== "one_time") problems.push("billing_type");
+  if (typeof v.initial_price !== "number" || Math.round(v.initial_price * 100) !== priceCents) problems.push("initial_price");
+  if (!(v.trial_period_days === null || v.trial_period_days === undefined || v.trial_period_days === 0)) problems.push("trial_period_days");
+  if (!(v.renewal_price === null || v.renewal_price === undefined || v.renewal_price === 0)) problems.push("renewal_price");
+  if (v.release_method !== "buy_now") problems.push("release_method");
+  if (v.visibility !== "hidden") problems.push("visibility");
+  if (v.currency !== undefined && v.currency !== null && v.currency !== "usd") problems.push("currency");
+  return problems;
 }
 
 async function ownOrder(ctx) {

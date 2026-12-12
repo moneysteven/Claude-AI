@@ -14,7 +14,7 @@
 //   (redacting) server log only and never reaches a client.
 
 import { centsToWhopAmount } from "../money.js";
-import { WHOP_ID_RE } from "../validate.js";
+import { UUID_RE, WHOP_ID_RE } from "../validate.js";
 
 export const API_VERSION_DATE = "2026-12-09-3";
 export const WHOP_BASE_URLS = Object.freeze({
@@ -176,7 +176,11 @@ export function createWhopTransport(opts) {
           try {
             const parsed = JSON.parse(await readCapped(res));
             type = parsed && parsed.error && typeof parsed.error.type === "string" ? parsed.error.type.slice(0, 64) : null;
-            upstreamMessage = parsed && parsed.error && typeof parsed.error.message === "string" ? parsed.error.message.slice(0, 2048) : null;
+            // The key is cut out of Whop's text BEFORE it is shortened, so a cut can never leave half a key
+            // that the logger's exact-value redaction would then miss.
+            upstreamMessage = parsed && parsed.error && typeof parsed.error.message === "string"
+              ? parsed.error.message.split(apiKey).join("[REDACTED]").slice(0, 2048)
+              : null;
           } catch {
             // ignore unreadable error bodies
           }
@@ -227,6 +231,16 @@ export function createWhopClient(transport) {
       return r({ operationId: "createAccount", method: "POST", path: "/accounts", body, idempotencyKey });
     },
 
+    /**
+     * listAccounts: GET /accounts?external_id= (company:balance:read). Used only to find the subaccount we
+     * made for one user (external_id = our user UUID, matched exactly). parent_account_id is never sent: it
+     * needs payout:account:read, which the runtime key does not have.
+     */
+    listAccounts({ externalId, first = 2 }, { pathKind = "user" } = {}) {
+      if (typeof externalId !== "string" || !UUID_RE.test(externalId)) throw new WhopError({ status: 0, type: "invalid_local_id", operationId: "listAccounts" });
+      return r({ operationId: "listAccounts", method: "GET", path: "/accounts", query: { external_id: externalId, first: Math.min(10, Math.max(1, first)) }, path_kind: pathKind });
+    },
+
     /** retrieveAccount: GET /accounts/{id} (company:balance:read) */
     retrieveAccount(bizId, { pathKind = "user" } = {}) {
       return r({ operationId: "retrieveAccount", method: "GET", path: `/accounts/${checkId("biz", bizId, "retrieveAccount")}`, path_kind: pathKind });
@@ -267,6 +281,9 @@ export function createWhopClient(transport) {
         account_id: accountId,
         mode: "payment",
         variant: {
+          // Always a NEW hidden one-time plan: Whop's inline variant otherwise "creates or finds" one, and a
+          // found plan could be recurring, carry a trial or have another price.
+          force_create_new_plan: true,
           currency: "usd",
           billing_type: "one_time",
           initial_price: centsToWhopAmount(priceCents),
@@ -307,10 +324,10 @@ export function createWhopClient(transport) {
     },
 
     /** refundPayment: POST /payments/{id}/refund (payment:manage). partialAmountCents omitted = the rest. */
-    refundPayment(payId, { partialAmountCents, metadata }, { idempotencyKey }) {
+    refundPayment(payId, { partialAmountCents, metadata }, { idempotencyKey, pathKind = "user" }) {
       const body = { metadata };
       if (partialAmountCents !== undefined && partialAmountCents !== null) body.partial_amount = centsToWhopAmount(partialAmountCents);
-      return r({ operationId: "refundPayment", method: "POST", path: `/payments/${checkId("pay", payId, "refundPayment")}/refund`, body, idempotencyKey });
+      return r({ operationId: "refundPayment", method: "POST", path: `/payments/${checkId("pay", payId, "refundPayment")}/refund`, body, idempotencyKey, path_kind: pathKind });
     },
   };
 }
@@ -319,6 +336,7 @@ export function createWhopClient(transport) {
 export const OPERATION_SCOPES = Object.freeze({
   createAccount: "company:create_child",
   retrieveAccount: "company:balance:read",
+  listAccounts: "company:balance:read",
   createAccountLink: "(API key only)",
   createProduct: "access_pass:create",
   updateProduct: "access_pass:update",

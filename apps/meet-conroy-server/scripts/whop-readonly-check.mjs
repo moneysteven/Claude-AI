@@ -9,8 +9,15 @@
 // It prints only HTTP status codes and non-secret fields: account id and title, the granted permission names,
 // and the platform's fee settings for subaccount payments. The key itself is never printed.
 
+import { readFileSync } from "node:fs";
 import { API_VERSION_DATE, WHOP_BASE_URLS } from "../src/whop/client.js";
 import { createRedactor } from "../src/log.js";
+
+// Every permission name in the pinned spec (written by scripts/dev/extract-openapi-subset.mjs). The check
+// asks Whop about ALL of them, so a key granted anything beyond RUNTIME_PERMISSIONS is reported.
+export const ALL_PERMISSION_ACTIONS = Object.freeze(
+  JSON.parse(readFileSync(new URL("./whop-permission-actions.json", import.meta.url), "utf8")).actions,
+);
 
 // The runtime key's permissions (docs/DESIGN.md section 13). Every one must be granted.
 export const RUNTIME_PERMISSIONS = [
@@ -24,7 +31,8 @@ export const RUNTIME_PERMISSIONS = [
   "payment:manage",
 ];
 
-// Must NOT be granted to the runtime key (names from the pinned spec's PermissionAction list).
+// The most dangerous names, listed in the README for the owner. Every name outside RUNTIME_PERMISSIONS
+// counts as "should not be on the runtime key", these and all the others.
 export const DO_NOT_TICK = [
   "payment:charge", "company:update", "company:update_child_fees", "company:delete_child", "company:suspend_child",
   "developer:manage_webhook", "developer:manage_api_key", "identity:read", "identity:write",
@@ -96,16 +104,31 @@ export async function runCheck({ env, apiKey, platformId, fetchFn, print = conso
     return { ...result, ok: false };
   }
 
-  // 2. Which permissions does the key have on the platform account?
-  const actions = [...RUNTIME_PERMISSIONS, ...DO_NOT_TICK];
-  const perms = await get("/permissions", { resource_id: biz, actions: actions.join(",") });
+  // 2. Which permissions does the key have on the platform account? Every name Whop defines is asked about.
+  const actions = [...new Set([...RUNTIME_PERMISSIONS, ...DO_NOT_TICK, ...ALL_PERMISSION_ACTIONS])];
+  let perms = await get("/permissions", { resource_id: biz, actions: actions.join(",") });
   out(`GET /permissions -> ${perms.status}`);
-  if (perms.status === 200 && perms.json && Array.isArray(perms.json.data)) {
-    const granted = new Set(perms.json.data.filter((g) => g && g.granted === true && typeof g.action === "string").map((g) => g.action));
+  let data = perms.status === 200 && perms.json && Array.isArray(perms.json.data) ? perms.json.data : null;
+  if (!data && (perms.status === 414 || perms.status === 400)) {
+    // The full list was too long for one URL: ask in batches instead.
+    data = [];
+    for (let i = 0; i < actions.length && data; i += 60) {
+      perms = await get("/permissions", { resource_id: biz, actions: actions.slice(i, i + 60).join(",") });
+      if (perms.status === 200 && perms.json && Array.isArray(perms.json.data)) data.push(...perms.json.data);
+      else data = null;
+    }
+    out(`GET /permissions (in batches) -> ${data ? 200 : perms.status}`);
+  }
+  if (data) {
+    const granted = new Set(data.filter((g) => g && g.granted === true && typeof g.action === "string").map((g) => g.action));
     const names = actions.filter((a) => granted.has(a));
     out(`  granted: ${names.length ? names.join(", ") : "(none)"}`);
     const missing = RUNTIME_PERMISSIONS.filter((a) => !granted.has(a));
-    const extra = DO_NOT_TICK.filter((a) => granted.has(a));
+    const extra = actions.filter((a) => !RUNTIME_PERMISSIONS.includes(a) && granted.has(a));
+    // Names Whop granted that the pinned list does not have (a newer API): also "should not be there".
+    const unasked = [...granted].filter((a) => !actions.includes(a)).slice(0, 20).map((a) => a.replace(/[^a-z0-9:_]/gi, "").slice(0, 64));
+    if (unasked.length) out(`  granted names this check does not know: ${unasked.join(", ")}`);
+    extra.push(...unasked);
     out(`  missing runtime permissions: ${missing.length ? missing.join(", ") : "none"}`);
     out(`  granted but should NOT be on the runtime key: ${extra.length ? extra.join(", ") : "none"}`);
     if (missing.includes("company:create_child")) out("  company:create_child is missing: Platforms may not be enabled on this account.");

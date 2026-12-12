@@ -3,14 +3,37 @@
 
 import { MoneyError, parseWhopMoney } from "./money.js";
 
-const WAITING = new Set(["open", "draft", "pending", "authorized", "unresolved"]);
-const FAILED = new Set(["void", "uncollectible"]);
-const FAILED_SUBSTATUS = new Set(["failed", "canceled", "blocked"]);
-const DISPUTE_OPEN = new Set(["dispute_needs_response", "dispute_under_review", "open_dispute"]);
+// Whop's FriendlyReceiptStatus (pinned spec) has 30 values. Access is an ALLOW-list: only these give it.
+export const ACTIVE_SUBSTATUSES = Object.freeze(["succeeded", "partially_refunded", "dispute_won", "dispute_warning_closed", "resolution_won"]);
+// These end access for good (the entitlement becomes "revoked", which is final).
+export const REVOKE_SUBSTATUSES = Object.freeze(["refunded", "auto_refunded", "dispute_lost", "resolution_lost"]);
+// An open case: access is paused until Whop says how it ended.
+export const CASE_OPEN_SUBSTATUSES = Object.freeze([
+  "dispute_warning", "dispute_needs_response", "dispute_warning_needs_response", "dispute_under_review",
+  "dispute_warning_under_review", "open_dispute", "dispute_closed", "resolution_needs_response", "resolution_under_review",
+  "open_resolution",
+]);
+// Every value the pinned spec lists. Anything else is new to us: access is paused and the owner alerted.
+export const KNOWN_SUBSTATUSES = Object.freeze([
+  ...ACTIVE_SUBSTATUSES, ...REVOKE_SUBSTATUSES, ...CASE_OPEN_SUBSTATUSES,
+  "requires_capture", "pending", "failed", "blocked", "past_due", "canceled", "price_too_low", "uncollectible",
+  "drafted", "incomplete", "unresolved",
+]);
+
+const ACTIVE = new Set(ACTIVE_SUBSTATUSES);
+const REVOKE = new Set(REVOKE_SUBSTATUSES);
+const CASE_OPEN = new Set(CASE_OPEN_SUBSTATUSES);
+const KNOWN = new Set(KNOWN_SUBSTATUSES);
+const FAILED_STATUS = new Set(["void", "uncollectible"]);
+const FAILED_SUBSTATUS = new Set(["failed", "canceled", "blocked", "price_too_low", "uncollectible"]);
 
 /**
- * Payment -> { orderState, entitlement, refundedCents, totalCents }.
+ * Payment -> { orderState, entitlement, refundedCents, totalCents, known }.
  * entitlement: "none" | "active" | "paused" | "revoked"
+ *  - not paid: "waiting" or "failed", no entitlement
+ *  - paid: active ONLY for an allow-listed substatus with less than the total refunded; revoked for a full
+ *    refund, a lost dispute or a lost case; paused for everything else, including values not seen before
+ *    (known: false, so the caller alerts the owner).
  * Throws MoneyError on money it cannot read exactly (the caller treats that as a mismatch).
  */
 export function derivePaymentState(payment) {
@@ -18,23 +41,23 @@ export function derivePaymentState(payment) {
   const substatus = payment.substatus;
   const totalCents = parseWhopMoney(payment.total, { currency: payment.currency });
   const refundedCents = parseWhopMoney(payment.refunded_amount, { currency: payment.currency }) || 0;
-  if (WAITING.has(status)) {
-    if (FAILED_SUBSTATUS.has(substatus)) return { orderState: "failed", entitlement: "none", refundedCents, totalCents };
-    return { orderState: "waiting", entitlement: "none", refundedCents, totalCents };
+  const known = KNOWN.has(substatus);
+  const out = (orderState, entitlement) => ({ orderState, entitlement, refundedCents, totalCents, known });
+  if (status !== "paid") {
+    if (FAILED_STATUS.has(status) || FAILED_SUBSTATUS.has(substatus)) return out("failed", "none");
+    return out("waiting", "none");
   }
-  if (FAILED.has(status)) return { orderState: "failed", entitlement: "none", refundedCents, totalCents };
-  if (status !== "paid") return { orderState: "waiting", entitlement: "none", refundedCents, totalCents };
-  if (DISPUTE_OPEN.has(substatus)) return { orderState: "disputed", entitlement: "paused", refundedCents, totalCents };
-  if (substatus === "dispute_lost") return { orderState: "dispute_lost", entitlement: "revoked", refundedCents, totalCents };
-  if (totalCents !== null && refundedCents >= totalCents && totalCents > 0) {
-    return { orderState: "refunded", entitlement: "revoked", refundedCents, totalCents };
-  }
-  if (refundedCents > 0) return { orderState: "partly_refunded", entitlement: "active", refundedCents, totalCents };
-  return { orderState: "paid", entitlement: "active", refundedCents, totalCents };
+  if (substatus === "dispute_lost" || substatus === "resolution_lost") return out("dispute_lost", "revoked");
+  if (REVOKE.has(substatus)) return out("refunded", "revoked");
+  if (totalCents !== null && totalCents > 0 && refundedCents >= totalCents) return out("refunded", "revoked");
+  if (ACTIVE.has(substatus)) return out(refundedCents > 0 ? "partly_refunded" : "paid", "active");
+  if (CASE_OPEN.has(substatus)) return out("disputed", "paused");
+  return out("waiting", "paused");
 }
 
+/** True while a dispute or case is open, or after one was lost: no refund through the app then. */
 export function isDisputed(payment) {
-  return DISPUTE_OPEN.has(payment.substatus) || payment.substatus === "dispute_lost";
+  return CASE_OPEN.has(payment.substatus) || payment.substatus === "dispute_lost" || payment.substatus === "resolution_lost";
 }
 
 const KNOWN_ACTIONS = new Set([

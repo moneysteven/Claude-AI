@@ -91,12 +91,15 @@ export function createSupabaseStore(opts) {
     rpc,
 
     getUserContact: (userId) => rpc("get_user_contact", { userId }),
+    getSessionStatus: (userId, sessionId) => rpc("get_session_status", { userId, sessionId }),
 
     getSeller: (userId) => rpc("get_seller", { userId }),
     getSellerByWhopAccount: (bizId) => rpc("get_seller_by_whop_account", { bizId }),
-    beginSellerCreate: (userId, { country } = {}) => rpc("begin_seller_create", { userId, country: country || null }),
+    beginSellerCreate: (userId, { country, leaseId, leaseSeconds } = {}) =>
+      rpc("begin_seller_create", { userId, country: country || null, leaseId: leaseId || null, leaseSeconds: leaseSeconds || null }),
+    releaseSellerLease: (userId, leaseId) => rpc("release_seller_lease", { userId, leaseId }),
     setSellerAccount: (userId, bizId) => rpc("set_seller_account", { userId, bizId }),
-    markSellerConflict: (userId) => rpc("mark_seller_conflict", { userId }),
+    markSellerConflict: (userId, leaseId) => rpc("mark_seller_conflict", { userId, leaseId }),
     updateSellerStatus: (userId, fields) => rpc("update_seller_status", { userId, fields }),
 
     createProduct: (row) => rpc("create_product", row),
@@ -123,7 +126,7 @@ export function createSupabaseStore(opts) {
     listStaleOpenOrders: (beforeIso, limit) => rpc("list_stale_open_orders", { beforeIso, limit }),
     setOrderDisplayState: (orderId, state) => rpc("set_order_display_state", { orderId, state }),
     listOrdersNeedingFeeCheck: (limit) => rpc("list_orders_needing_fee_check", { limit }),
-    setOrderFeeSeen: (orderId, cents, audit) => rpc("set_order_fee_seen", { orderId, cents, audit: audit || null }),
+    setOrderFeeSeen: (orderId, cents, audit, { hold = false } = {}) => rpc("set_order_fee_seen", { orderId, cents, audit: audit || null, hold }),
 
     listSalesForSeller: (sellerUserId, { status = "all", limit = 20, after = null } = {}) =>
       rpc("list_sales_for_seller", { sellerUserId, status, limit, after }),
@@ -138,7 +141,7 @@ export function createSupabaseStore(opts) {
     getEntitlement: (buyerUserId, orderId) => rpc("get_entitlement", { buyerUserId, orderId }),
     getEntitlementForProduct: (buyerUserId, productId) => rpc("get_entitlement_for_product", { buyerUserId, productId }),
 
-    createRefund: (row) => rpc("create_refund", { ...row, amountCents: row.amountCents ?? null }),
+    createRefund: (row) => rpc("create_refund", { ...row, amountCents: row.amountCents ?? null }),  // -> { outcome, refund }
     updateRefundState: (refundId, { state, whopRefundId } = {}) => rpc("update_refund_state", { refundId, state, whopRefundId: whopRefundId || null }),
     getRefund: (refundId) => rpc("get_refund", { refundId }),
 

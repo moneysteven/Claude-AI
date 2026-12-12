@@ -14,6 +14,12 @@ features "by Whop". Whop's hosted pages show Whop's own branding and terms. The 
 
 **Sign-in.** Every request sends `Authorization: Bearer <access token>`. The token is the one the app's sign-in
 (Supabase Auth) issued. Exceptions: `GET /v1/health`, the Whop webhook, and the scheduler's tick.
+- The token must live at most one hour (Supabase's default), must not belong to an anonymous Supabase user, and must
+  carry its `session_id`. The server checks on every request that this session still exists (not signed out or
+  revoked) and that the user is not banned or deleted. Otherwise 401.
+- **Recent sign-in for money and permissions.** `POST /v1/seller/onboarding-link`, `POST /v1/seller/payouts-link`
+  and `POST /v1/sales/{saleId}/refund` need MFA (`aal2`) or a sign-in within the last 10 minutes (a token refresh
+  does not count). Otherwise **403 `reauth_required`**: ask the person to sign in again, then retry.
 
 **Bodies.**
 - JSON only, with `Content-Type: application/json`, at most 16 KB.
@@ -37,7 +43,9 @@ end. Unknown query parameters give 400.
 - Same key and same body → you get the first response again.
 - Same key and a different body → 422 `idempotency_key_reused`.
 - Still running → 409 `request_in_progress`.
-- Keys last 24 hours.
+- Keys last 24 hours. A key reused after that for something else (another product, another sale) never brings back
+  the old order or refund; reusing it for the same thing once the old order has expired gives 422
+  `idempotency_key_reused`. Make a new key per action and this never happens.
 
 **Response headers.** Every response carries `X-Request-Id` and the security headers listed in DESIGN.md §9.5. A 429
 carries `Retry-After` (seconds).
@@ -69,6 +77,7 @@ A 400 `invalid_request` may also list fields. It never echoes what you sent:
 | 400 | `idempotency_key_required` | Please try again. |
 | 401 | `unauthenticated` | Please sign in again. |
 | 403 | `email_not_confirmed` | Please confirm your email first. |
+| 403 | `reauth_required` | For your safety, please sign in again to continue. |
 | 403 | `forbidden` | You can't do that from here. |
 | 404 | `not_found` | We couldn't find that. |
 | 405 | `method_not_allowed` | That isn't supported. |
@@ -81,6 +90,7 @@ A 400 `invalid_request` may also list fields. It never echoes what you sent:
 | 409 | `download_locked` | This unlocks after Whop confirms your payment. |
 | 409 | `download_unavailable` | This download is no longer available. |
 | 409 | `refund_not_possible` | Whop can't refund this sale. |
+| 409 | `refund_in_progress` | A refund for this sale is already on its way. |
 | 409 | `request_in_progress` | That's still being processed. Please wait a moment. |
 | 413 | `payload_too_large` | That's too large to send. |
 | 415 | `unsupported_media_type` | Please send JSON. |
@@ -139,24 +149,24 @@ These must be real https paths on the app's host (not `#hash` routes), each open
 | Method and path | Who | Idempotency-Key | Whop calls (operationId) |
 |---|---|---|---|
 | `GET /v1/health` | anyone | — | none |
-| `POST /v1/seller` | signed-in user | required | `createAccount` (first time only), `retrieveAccount` |
+| `POST /v1/seller` | signed-in user | required | `createAccount` (first time only), `retrieveAccount`, `listAccounts` (only after Whop's 409) |
 | `GET /v1/seller` | signed-in user | — | `retrieveAccount` |
-| `POST /v1/seller/onboarding-link` | seller | — | `createAccountLink` |
-| `POST /v1/seller/payouts-link` | seller | — | `createAccountLink` |
+| `POST /v1/seller/onboarding-link` | seller, recent sign-in or MFA | — | `createAccountLink` |
+| `POST /v1/seller/payouts-link` | seller, recent sign-in or MFA | — | `createAccountLink` |
 | `GET /v1/products` | seller | — | none |
 | `POST /v1/products` | seller | required | `createProduct` |
-| `PATCH /v1/products/{productId}` | the product's seller | — | `updateProduct` (title or description only) |
+| `PATCH /v1/products/{productId}` | the product's seller | — | `updateProduct` (title or description only), `deleteCheckoutConfiguration` (each open link, on a price change) |
 | `POST /v1/products/{productId}/pause` | the product's seller | — | `deleteCheckoutConfiguration` (each open link) |
 | `POST /v1/products/{productId}/resume` | the product's seller | — | none |
 | `POST /v1/products/{productId}/file-upload-url` | the product's seller | — | none (file storage) |
 | `POST /v1/products/{productId}/file-confirm` | the product's seller | — | none (file storage) |
 | `POST /v1/products/{productId}/file-download` | the product's seller | — | none (file storage) |
-| `POST /v1/checkouts` | signed-in buyer | required | `createCheckoutConfiguration` |
+| `POST /v1/checkouts` | signed-in buyer | required | `createCheckoutConfiguration` (`deleteCheckoutConfiguration` if Whop's answer is refused) |
 | `GET /v1/orders/{orderId}` | the order's buyer | — | none |
 | `POST /v1/orders/{orderId}/download` | the order's buyer | — | none (file storage) |
 | `GET /v1/sales` | seller | — | none |
-| `POST /v1/sales/{saleId}/refund` | the sale's seller | required | `retrievePayment`, `refundPayment` |
-| `POST /v1/webhooks/whop` | Whop (signed) | — | `retrievePayment`, `listPayments`, `retrieveAccount` |
+| `POST /v1/sales/{saleId}/refund` | the sale's seller, recent sign-in or MFA | required | `retrievePayment`, `refundPayment` |
+| `POST /v1/webhooks/whop` | Whop (signed) | — | `retrievePayment`, `listPayments`, `retrieveAccount`, `refundPayment` (a duplicate payment only) |
 | `POST /v1/internal/tick` | the scheduler | — | `deleteCheckoutConfiguration`, `listPayments`, `retrievePayment` |
 
 "Seller" means a signed-in user who has a Whop subaccount in our records. Otherwise the answer is 409
@@ -226,22 +236,30 @@ Creates the seller's Whop subaccount the first time. After that it just returns 
   - `createAccount` — `POST /accounts`, scope `company:create_child`, `Idempotency-Key: mc:seller:v1:<userId>`.
     Body `{ email, title, external_id: <userId>, metadata: { mc_user_id }, country?, send_customer_emails: true }`.
     Never `reassign_external_id`, never a parent field.
-  - The response must have `parent_account.id == WHOP_PLATFORM_ACCOUNT_ID`.
+  - The response must have `parent_account.id == WHOP_PLATFORM_ACCOUNT_ID`, and `external_id` and
+    `metadata.mc_user_id` equal to the caller's user ID. Otherwise 502 `upstream_rejected` and nothing is stored.
   - Then `retrieveAccount` for the status.
+  - On Whop's 409 for a different email: `listAccounts` — `GET /accounts?external_id=<userId>`, scope
+    `company:balance:read`. Exactly one subaccount that is the caller's own is linked (200).
+- **One at a time:** while one set-up request for this user is talking to Whop, another (even with a different
+  Idempotency-Key, such as a double tap) gets 409 `request_in_progress` and should simply retry a moment later.
 - **Errors:** 400 `invalid_request`, 401, 403 `email_not_confirmed`, 409 `seller_conflict` (Whop's 409: same
-  `external_id`, different email), 409 `request_in_progress`, 422 `idempotency_key_reused`, 429, 502, 503.
+  `external_id`, different email, and no subaccount of this user's could be found; retrying later runs the same
+  recovery), 409 `request_in_progress` (another set-up request is running, or Whop is still processing the first),
+  422 `idempotency_key_reused`, 429, 502, 503.
 
 ### `GET /v1/seller` — seller status
 
 - **Auth:** signed-in user. **Rate limit:** 60 per minute.
 - **200:** the seller object, read live from Whop. The result is also saved as the seller's cached state.
 - **Whop call:** `retrieveAccount` — `GET /accounts/{biz}`, scope `company:balance:read`. `capabilities` and
-  `required_actions` are only filled in for that scope.
-- **Errors:** 401, 429, 503.
+  `required_actions` are only filled in for that scope. The account must still be the caller's own subaccount of our
+  platform (502 `upstream_rejected` otherwise).
+- **Errors:** 401, 429, 502, 503.
 
 ### `POST /v1/seller/onboarding-link` — open Whop's verification page
 
-- **Auth:** seller. **Body:** empty. **Rate limit:** 20 per hour.
+- **Auth:** seller, signed in within the last 10 minutes or with MFA. **Body:** empty. **Rate limit:** 20 per hour.
 - **200:** `{ "url": "https://whop.com/…", "expiresAt": "2026-12-12T18:05:00Z" }`
 - **Rules:**
   - A new link every time. The server never stores it.
@@ -250,12 +268,13 @@ Creates the seller's Whop subaccount the first time. After that it just returns 
 - **Whop call:** `createAccountLink` — `POST /account_links`. All four fields are required:
   `{ account_id: <biz from our records>, use_case: "account_onboarding", return_url: "<APP_ORIGIN>/whop/onboarding-return", refresh_url: "<APP_ORIGIN>/whop/onboarding-refresh" }`.
   No scope beyond an API key.
-- **Errors:** 401, 409 `seller_not_ready`, 429, 502, 503.
+- **Errors:** 401, 403 `reauth_required`, 409 `seller_not_ready`, 429, 502, 503.
 
 ### `POST /v1/seller/payouts-link` — open Whop's payouts portal
 
 Same as above, with `use_case: "payouts_portal"`, `return_url: "<APP_ORIGIN>/whop/payouts-return"` and
 `refresh_url: "<APP_ORIGIN>/whop/payouts-refresh"`. Withdrawals happen on Whop's page. Our server never moves money.
+It needs the same recent sign-in (403 `reauth_required` otherwise).
 
 ---
 
@@ -313,9 +332,10 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
 - **Auth:** the product's seller. **Body:** at least one of `title`, `description`, `priceCents` (same rules as
   above).
 - **200:** the product object.
-- A price change applies to new checkouts only. Open checkouts keep the price they were made with.
-- **Whop call:** `updateProduct` — `PATCH /products/{prod}`, scope `access_pass:update`. Only when `title` or
-  `description` changed.
+- A price change applies to new checkouts only. Every open, unpaid checkout link at the old price is deleted at once
+  (as on pause), so the next tap makes a link at the new price.
+- **Whop calls:** `updateProduct` — `PATCH /products/{prod}`, scope `access_pass:update`, only when `title` or
+  `description` changed; `deleteCheckoutConfiguration` once per open link when `priceCents` changed.
 - **Errors:** 400, 401, 404, 422 `price_below_minimum`, 422 `price_above_maximum`, 429, 502, 503.
 
 ### `POST /v1/products/{productId}/pause`
@@ -343,16 +363,18 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
 - **200:** `{ "uploadUrl": "https://…", "expiresAt": "…", "maxBytes": 209715200 }`
 - The file goes to a **private** bucket under a server-made name. Upload with a plain PUT to `uploadUrl`, then call
   `file-confirm`.
+- **Errors:** 400, 401, 404, 409 `seller_not_ready` (no Whop account, or it was removed), 429, 503.
 
 ### `POST /v1/products/{productId}/file-confirm`
 
 - **Auth:** the product's seller. **Body:** empty.
 - **200:** the product object with `hasFile: true`, once the server has checked the upload exists.
-- **Errors:** 404, 409 `product_not_ready` (nothing uploaded yet).
+- **Errors:** 404, 409 `product_not_ready` (nothing uploaded yet), 409 `seller_not_ready`.
 
 ### `POST /v1/products/{productId}/file-download` — the seller's own copy
 
-- **Auth:** the product's seller. Sellers can always download their own files.
+- **Auth:** the product's seller. Sellers can always download their own files, even after their Whop account was
+  removed.
 - **200:** `{ "url": "https://…", "expiresAt": "…" }`. The link works for 60 seconds.
 
 ---
@@ -378,6 +400,8 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
 
 - If this buyer already has an open order for this product at the same price, made in the last hour, that order is
   returned with **200** instead of a new one.
+- The order belongs to this product only: the order ID is derived from the buyer, the Idempotency-Key and the
+  product.
 - The app either redirects to `purchaseUrl` or mounts Whop's embedded checkout with `checkoutConfigurationId` (no
   token is needed). Either way it then shows "Waiting for Whop to confirm".
 - **Whop call:** `createCheckoutConfiguration` — `POST /checkout_configurations`, scope
@@ -388,6 +412,7 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
   "account_id": "<seller biz_, from our records>",
   "mode": "payment",
   "variant": {
+    "force_create_new_plan": true,
     "currency": "usd",
     "billing_type": "one_time",
     "initial_price": 20,
@@ -403,10 +428,13 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
 ```
 
   `initial_price` and `application_fee_amount` are in dollars, as Whop expects ("5.00 means $5.00 for USD"). They are
-  converted from the order's cents at this boundary only.
+  converted from the order's cents at this boundary only. The answer's `variant` must be exactly this (one-time, this
+  price, no trial, no renewal price, `buy_now`, hidden); otherwise the configuration is deleted and the buyer gets
+  502 `upstream_rejected`.
 - **Errors:** 400, 401, 404 `not_found`, 409 `product_paused`, 409 `product_not_ready`, 409 `cannot_buy_own_product`,
   409 `already_owned`, 409 `seller_not_ready` (the seller is disconnected or cannot take payments),
-  409 `request_in_progress`, 422 `idempotency_key_reused`, 429, 502, 503.
+  409 `request_in_progress` (also when the seller changed the price while the link was being made: tap again),
+  422 `idempotency_key_reused` (the key was used before for an order that is no longer open), 429, 502, 503.
 
 ### `GET /v1/orders/{orderId}` — order status for the buyer
 
@@ -496,7 +524,8 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
 
 ### `POST /v1/sales/{saleId}/refund` — refund one of your sales
 
-- **Auth:** the sale's seller only. A buyer, or another seller, gets 404.
+- **Auth:** the sale's seller only, signed in within the last 10 minutes or with MFA (403 `reauth_required`
+  otherwise). A buyer, or another seller, gets 404.
 - **Idempotency-Key:** required. **Rate limit:** 10 per hour.
 - **Body:** `{ "amountCents": 500 }` for a partial refund, or `{}` to refund everything that is left.
   `amountCents` is an integer of at least 1.
@@ -512,15 +541,19 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
   - the sale is an app sale of this seller;
   - the re-read payment's `account_id` is the seller's `biz_`;
   - `refundable` is true and the payment is not disputed;
-  - `amountCents` ≤ what is left.
+  - `amountCents` ≤ what is left;
+  - no other refund for this sale is still on its way (one at a time, whatever the Idempotency-Key);
+  - the seller's Whop account was not removed.
 - **Whop calls:**
   - `retrievePayment` — `GET /payments/{pay}`, scope `payment:basic:read`;
   - `refundPayment` — `POST /payments/{pay}/refund`, scope `payment:manage`,
     `Idempotency-Key: mc:refund:v1:<refundId>`. Body `{ partial_amount?: <dollars>, metadata: { mc_refund_id, mc_order_id } }`.
     `partial_amount` is left out for a full refund.
-- **Errors:** 400, 401, 404, 409 `refund_not_possible` (not refundable, disputed, already fully refunded, or a
-  `source: "whop"` sale — refund those in Whop), 409 `request_in_progress`, 422 `refund_amount_too_high`,
-  422 `idempotency_key_reused`, 429, 502, 503.
+- **Errors:** 400, 401, 403 `reauth_required`, 404, 409 `refund_not_possible` (not refundable, disputed, already
+  fully refunded, or a `source: "whop"` sale — refund those in Whop), 409 `refund_in_progress` (another refund for
+  this sale is still on its way: wait for it), 409 `seller_not_ready` (the seller's Whop account was removed),
+  409 `request_in_progress`, 422 `refund_amount_too_high`, 422 `idempotency_key_reused` (the key was used for another
+  sale), 429, 502, 503.
 
 ---
 
@@ -535,6 +568,9 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
   - The key is the UTF-8 bytes of the whole `ws_…` secret.
   - Only `v1,<base64>` entries count, compared in constant time.
   - The timestamp must be within ±300 seconds.
+  - The signature is checked before any IP limit: a correctly signed delivery is never blocked by IP. Only posts
+    whose signature failed count towards the per-IP block (30 in 10 minutes block that IP's unsigned posts for
+    15 minutes, 429).
   - Details in DESIGN.md §6.2.
 - **Answers:**
 
@@ -543,7 +579,8 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
 | 200 `{"ok":true}` | Applied, already processed, ignored type, or a mismatch that was recorded | Stops |
 | 401 (generic body) | Missing headers, bad signature, timestamp out of range | Retries. Retrying cannot help. |
 | 413 | Body over 256 KB | Retries |
-| 503 | Our Whop re-read or database failed. Nothing was recorded. | Retries later (same `webhook-id`) |
+| 429 | An unsigned post from an IP that sent too many bad signatures | Retries |
+| 503 | Our Whop re-read or database failed; or a `payment.succeeded` whose re-read does not show `paid` yet; or the re-read was older than one already applied; or the automatic refund of a duplicate payment failed. Nothing was recorded. | Retries later (same `webhook-id`) |
 
 - **Events** (subscribed by the setup script, on the platform account with `child_resource_events: true`):
   `payment.created`, `payment.pending`, `payment.requires_action`, `payment.succeeded`, `payment.failed`,
@@ -553,6 +590,8 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
   `payout_account.status_updated`. What each one changes is in DESIGN.md §6.4.
 - **Whop calls:**
   - `retrievePayment` — the re-read before any state change;
+  - `refundPayment` — only to refund, in full, a second paid payment for an order that is already paid
+    (`Idempotency-Key: mc:refund-dup:v1:<payId>`, metadata `{ mc_order_id, mc_reason: "duplicate_payment" }`);
   - `listPayments` with `query = pay_…` — to read back `application_fee.amount` after a paid order;
   - `retrieveAccount` — for account and verification events.
   - All have a 3-second timeout and no retries on this path.
@@ -582,14 +621,15 @@ Prices are one-time payments only. There are no subscriptions and no trial perio
 |---|---|---|---|---|
 | `createAccount` | `POST /accounts` | `company:create_child` | `POST /v1/seller` | `mc:seller:v1:<userId>` |
 | `retrieveAccount` | `GET /accounts/{id}` | `company:balance:read` | `GET /v1/seller`, `POST /v1/seller`, webhook | — |
+| `listAccounts` | `GET /accounts?external_id=<userId>&first=2` | `company:balance:read` | `POST /v1/seller` (recovery after Whop's 409) | — |
 | `createAccountLink` | `POST /account_links` | API key only | onboarding and payouts links | `mc:link:v1:<uuid>` |
 | `createProduct` | `POST /products` | `access_pass:create` | `POST /v1/products` | `mc:product:v1:<productId>` |
 | `updateProduct` | `PATCH /products/{id}` | `access_pass:update` | `PATCH /v1/products/{id}` | `mc:product-update:v1:<uuid>` |
 | `createCheckoutConfiguration` | `POST /checkout_configurations` | `checkout_configuration:create` | `POST /v1/checkouts` | `mc:checkout:v1:<orderId>` |
-| `deleteCheckoutConfiguration` | `DELETE /checkout_configurations/{id}` | `checkout_configuration:delete` | pause, tick | `mc:checkout-delete:v1:<uuid>` |
+| `deleteCheckoutConfiguration` | `DELETE /checkout_configurations/{id}` | `checkout_configuration:delete` | pause, price change, tick, a refused checkout answer | `mc:checkout-delete:v1:<uuid>` |
 | `retrievePayment` | `GET /payments/{id}` | `payment:basic:read` | refunds, webhook, tick | — |
 | `listPayments` | `GET /payments` | `payment:basic:read` | webhook (fee read-back), tick | — |
-| `refundPayment` | `POST /payments/{id}/refund` | `payment:manage` | `POST /v1/sales/{id}/refund` | `mc:refund:v1:<refundId>` |
+| `refundPayment` | `POST /payments/{id}/refund` | `payment:manage` | `POST /v1/sales/{id}/refund`; webhook (duplicate payment) | `mc:refund:v1:<refundId>`; `mc:refund-dup:v1:<payId>` |
 
 Every Whop call sends `Authorization: Bearer <WHOP_API_KEY>` and `Api-Version-Date: 2026-12-09-3`, and goes only to
 `https://api.whop.com/api/v1` or `https://sandbox-api.whop.com/api/v1`, chosen by `WHOP_ENV`.

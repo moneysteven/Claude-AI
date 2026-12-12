@@ -63,7 +63,9 @@ export function signWebhook(secret, id, timestamp, body) {
 
 /**
  * @param {import("node:test").TestContext} [t]
- * @param {{ env?: object, limits?: object, mode?: string, tickRoute?: boolean, clock?: object, store?: object }} [opts]
+ * @param {{ env?: object, limits?: object, mode?: string, tickRoute?: boolean, clock?: object, store?: object,
+ *           fetchWrap?: (fakeFetch: typeof fetch) => typeof fetch }} [opts]
+ *   fetchWrap lets a test hold or change what the fake Whop answers (races, odd responses).
  */
 export function createHarness(t, opts = {}) {
   const clock = opts.clock || fakeClock();
@@ -73,7 +75,8 @@ export function createHarness(t, opts = {}) {
   const store = opts.store || createMemoryStore({ clock });
   const files = createMemoryFiles({ clock });
   const fake = createFakeWhop({ apiKey: config.whopApiKey, platformId: config.platformAccountId, appOrigin: config.appOrigin, env: config.whopEnv, clock });
-  const transport = createWhopTransport({ env: config.whopEnv, apiKey: config.whopApiKey, fetchFn: fake.fetch, sleep: async () => {}, random: () => 0.5, now: clock.now });
+  const fetchFn = opts.fetchWrap ? opts.fetchWrap(fake.fetch) : fake.fetch;
+  const transport = createWhopTransport({ env: config.whopEnv, apiKey: config.whopApiKey, fetchFn, sleep: async () => {}, random: () => 0.5, now: clock.now });
   const whop = createWhopClient(transport);
   const auth = createJwtVerifier({ mode: "hs256", issuer: config.auth.issuer, audience: config.auth.audience, jwtSecret: config.auth.jwtSecret, clock });
   const app = createApp({ config, store, files, auth, whop, clock, ids: { uuid: () => randomUUID() }, logger, limits: opts.limits, mode: opts.mode, tickRoute: opts.tickRoute });
@@ -85,9 +88,23 @@ export function createHarness(t, opts = {}) {
     });
   }
 
+  // One live sign-in session per user, as Supabase keeps in auth.sessions. Tokens carry its id and a
+  // fresh password sign-in time (amr), like a token right after signing in.
+  const sessionIds = new Map();
+  function sessionFor(userId) {
+    if (!sessionIds.has(userId)) {
+      const sid = randomUUID();
+      sessionIds.set(userId, sid);
+      store.seedSession(userId, sid);
+    }
+    return sessionIds.get(userId);
+  }
   function token(userId, claims = {}) {
     const now = Math.floor(clock.now() / 1000);
-    return signHs256({ iss: ISSUER, aud: AUDIENCE, sub: userId, role: "authenticated", iat: now, exp: now + 3600, aal: "aal1", ...claims });
+    return signHs256({
+      iss: ISSUER, aud: AUDIENCE, sub: userId, role: "authenticated", iat: now, exp: now + 3600, aal: "aal1",
+      session_id: sessionFor(userId), amr: [{ method: "password", timestamp: now }], ...claims,
+    });
   }
 
   let userCount = 0;
@@ -184,6 +201,6 @@ export function createHarness(t, opts = {}) {
 
   return {
     app, store, files, fake, clock, config, logs, responses, logger,
-    token, user, req, webhook, seller, product, checkout, pay, newIdem,
+    token, user, req, webhook, seller, product, checkout, pay, newIdem, sessionFor,
   };
 }

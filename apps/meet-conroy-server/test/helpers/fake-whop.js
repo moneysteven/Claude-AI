@@ -21,7 +21,7 @@ const IDEM_FORMATS = {
   updateProduct: new RegExp(`^mc:product-update:v1:${UUID}$`),
   createCheckoutConfiguration: new RegExp(`^mc:checkout:v1:${UUID}$`),
   deleteCheckoutConfiguration: new RegExp(`^mc:checkout-delete:v1:${UUID}$`),
-  refundPayment: new RegExp(`^mc:refund:v1:${UUID}$`),
+  refundPayment: new RegExp(`^(mc:refund:v1:${UUID}|mc:refund-dup:v1:pay_[A-Za-z0-9]{4,64})$`),
 };
 // What the design says each body may contain (a strict subset of the spec's properties).
 const OUR_BODY_FIELDS = {
@@ -32,7 +32,7 @@ const OUR_BODY_FIELDS = {
   createCheckoutConfiguration: ["account_id", "mode", "variant", "redirect_url", "metadata"],
   refundPayment: ["partial_amount", "metadata"],
 };
-const OUR_VARIANT_FIELDS = ["currency", "billing_type", "initial_price", "application_fee_amount", "product_id", "title", "visibility", "unlimited_stock"];
+const OUR_VARIANT_FIELDS = ["force_create_new_plan", "currency", "billing_type", "initial_price", "application_fee_amount", "product_id", "title", "visibility", "unlimited_stock"];
 
 const ops = Object.values(SPEC.operations).map((op) => ({
   ...op,
@@ -114,6 +114,12 @@ function errorJson(status, type, message) {
 export function createFakeWhop(opts) {
   const base = opts.env === "sandbox" ? "https://sandbox-api.whop.com/api/v1" : "https://api.whop.com/api/v1";
   const nowIso = () => new Date(opts.clock.now()).toISOString();
+  // Whop's payment.updated_at moves forward on every change, even when the test clock stands still.
+  let lastUpdate = 0;
+  const bumpIso = () => {
+    lastUpdate = Math.max(opts.clock.now(), lastUpdate + 1);
+    return new Date(lastUpdate).toISOString();
+  };
   const state = {
     accounts: new Map(),
     products: new Map(),
@@ -204,6 +210,14 @@ export function createFakeWhop(opts) {
       return { status: 200, json: accountJson(a) };
     },
 
+    listAccounts(req) {
+      const q = req.query;
+      if (q.parent_account_id !== undefined) violate("listAccounts", "parent_account_id needs payout:account:read: never sent");
+      if (!new RegExp(`^${UUID}$`).test(q.external_id || "")) violate("listAccounts", "external_id must be our user UUID (exact match)");
+      const items = [...state.accounts.values()].filter((a) => a.external_id === q.external_id);
+      return { status: 200, json: { data: items.slice(0, Number(q.first || 10)).map(accountJson), page_info: { end_cursor: null, start_cursor: null, has_next_page: false, has_previous_page: false } } };
+    },
+
     retrieveRequestingAccount() {
       return { status: 200, json: { id: opts.platformId, title: "Meet Conroy", parent_account: null } };
     },
@@ -267,6 +281,7 @@ export function createFakeWhop(opts) {
       if (v.currency !== "usd" || v.billing_type !== "one_time" || v.visibility !== "hidden" || v.unlimited_stock !== true) {
         violate("createCheckoutConfiguration", "variant must be usd, one_time, hidden, unlimited_stock");
       }
+      if (v.force_create_new_plan !== true) violate("createCheckoutConfiguration", "variant.force_create_new_plan must be true (never reuse a plan)");
       if (!maxTwoDecimals(v.initial_price) || !maxTwoDecimals(v.application_fee_amount)) violate("createCheckoutConfiguration", "money must have at most two decimals");
       const priceCents = Math.round(v.initial_price * 100);
       const feeCents = Math.round(v.application_fee_amount * 100);
@@ -339,11 +354,21 @@ export function createFakeWhop(opts) {
       const p = state.payments.get(req.pathParams[0]);
       if (!p) return errorJson(404, "not_found", "payment not found");
       const b = req.body;
-      if (!b.metadata || !new RegExp(`^${UUID}$`).test(b.metadata.mc_refund_id || "") || !new RegExp(`^${UUID}$`).test(b.metadata.mc_order_id || "")) {
-        violate("refundPayment", "metadata must carry mc_refund_id and mc_order_id");
+      const duplicate = /^mc:refund-dup:v1:/.test(req.idempotencyKey || "");
+      if (duplicate) {
+        // The automatic refund of a second payment for an already-paid order.
+        if (req.idempotencyKey !== `mc:refund-dup:v1:${p.id}`) violate("refundPayment", "Idempotency-Key must be mc:refund-dup:v1:<payId>");
+        if (!b.metadata || !new RegExp(`^${UUID}$`).test(b.metadata.mc_order_id || "") || b.metadata.mc_reason !== "duplicate_payment") {
+          violate("refundPayment", "a duplicate-payment refund carries mc_order_id and mc_reason");
+        }
+        if (b.partial_amount !== undefined) violate("refundPayment", "a duplicate payment is refunded in full");
+      } else {
+        if (!b.metadata || !new RegExp(`^${UUID}$`).test(b.metadata.mc_refund_id || "") || !new RegExp(`^${UUID}$`).test(b.metadata.mc_order_id || "")) {
+          violate("refundPayment", "metadata must carry mc_refund_id and mc_order_id");
+        }
+        if (req.idempotencyKey !== `mc:refund:v1:${b.metadata && b.metadata.mc_refund_id}`) violate("refundPayment", "Idempotency-Key must be mc:refund:v1:<refundId>");
       }
       for (const v of Object.values(b.metadata || {})) if (typeof v !== "string") violate("refundPayment", "metadata values must be strings");
-      if (req.idempotencyKey !== `mc:refund:v1:${b.metadata && b.metadata.mc_refund_id}`) violate("refundPayment", "Idempotency-Key must be mc:refund:v1:<refundId>");
       if (b.partial_amount !== undefined && !maxTwoDecimals(b.partial_amount)) violate("refundPayment", "partial_amount must have at most two decimals");
       if (!p.refundable) return errorJson(400, "invalid_request", "payment is not refundable");
       const total = Math.round(Number(p.total.amount) * 100);
@@ -351,6 +376,7 @@ export function createFakeWhop(opts) {
       const amount = b.partial_amount !== undefined ? Math.round(b.partial_amount * 100) : total - refunded;
       if (amount <= 0 || refunded + amount > total) return errorJson(400, "invalid_request", "refund amount too high");
       p.refunded_amount = money(refunded + amount);
+      p.updated_at = bumpIso();
       p.substatus = refunded + amount >= total ? "refunded" : "partially_refunded";
       p.refundable = refunded + amount < total;
       p.__refunds = [...(p.__refunds || []), { id: id("rfnd"), amount, metadata: b.metadata, status: "pending" }];
@@ -506,7 +532,9 @@ export function createFakeWhop(opts) {
         total: money(cents),
         refunded_amount: money(0),
         metadata: structuredClone(ch.metadata),
+        promo_code_id: null,
         created_at: nowIso(),
+        updated_at: bumpIso(),
         paid_at: status === "paid" ? nowIso() : null,
         ...overrides,
       };
@@ -518,14 +546,14 @@ export function createFakeWhop(opts) {
       const p = {
         id: id("pay"), status: "paid", substatus: "succeeded", refundable: true, account_id: bizId,
         checkout_configuration_id: null, product_id: null, variant_id: null, currency: "usd",
-        subtotal: money(cents), total: money(cents), refunded_amount: money(0), metadata: null,
-        created_at: nowIso(), paid_at: nowIso(),
+        subtotal: money(cents), total: money(cents), refunded_amount: money(0), metadata: null, promo_code_id: null,
+        created_at: nowIso(), updated_at: bumpIso(), paid_at: nowIso(),
       };
       state.payments.set(p.id, p);
       return p;
     },
     updatePayment(payId, patch) {
-      Object.assign(state.payments.get(payId), patch);
+      Object.assign(state.payments.get(payId), { updated_at: bumpIso() }, patch);
     },
     money,
   };

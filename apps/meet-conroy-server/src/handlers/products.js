@@ -92,18 +92,24 @@ export async function productsUpdate(ctx) {
   if (!updated) throw new ApiError("not_found");
   if (textChanged) await ctx.audit("product.updated", "product", product.id, { fields: Object.keys(input).filter((f) => f !== "priceCents") });
   if (input.priceCents !== undefined && input.priceCents !== before) {
-    await ctx.audit("product.price_changed", "product", product.id, { fromCents: before, toCents: input.priceCents });
+    // Links made at the old price must not stay payable: a buyer could keep one to lock in a lower price.
+    const closed = await deleteOpenCheckouts(ctx, product.id);
+    await ctx.audit("product.price_changed", "product", product.id, { fromCents: before, toCents: input.priceCents, openLinksClosed: closed });
   }
   return { status: 200, body: { product: productView(updated) } };
 }
 
-/** Deletes the open (unpaid, not yet in payment) checkout links of a product. A Whop 404 counts as done. */
+/**
+ * Deletes the open (unpaid, not yet in payment) checkout links of a product and expires their orders.
+ * A Whop 404 counts as done. Returns how many were closed.
+ */
 export async function deleteOpenCheckouts(ctx, productId) {
   const open = await ctx.store.listOpenOrdersForProduct(productId);
   let failed = null;
+  let closed = 0;
   for (const order of open) {
     if (!order.whopCheckoutId) {
-      await ctx.store.expireOrder(order.id);
+      if (await ctx.store.expireOrder(order.id)) closed++;
       continue;
     }
     try {
@@ -114,9 +120,10 @@ export async function deleteOpenCheckouts(ctx, productId) {
         continue;
       }
     }
-    await ctx.store.expireOrder(order.id);
+    if (await ctx.store.expireOrder(order.id)) closed++;
   }
   if (failed) throw mapWhopError(failed, ctx);
+  return closed;
 }
 
 /** POST /v1/products/{productId}/pause — our own gate, plus deleting open checkout links. */
@@ -145,6 +152,8 @@ export async function productsResume(ctx) {
 export async function productsFileUploadUrl(ctx) {
   await ctx.rate.hit("uploads", ctx.user.userId);
   const input = schemas.fileUpload(await ctx.readJson());
+  // A seller whose Whop account was removed (state "disconnected") cannot add files to the private bucket.
+  await requireSeller(ctx);
   const product = await ownProduct(ctx);
   const key = `${ctx.user.userId}/${product.id}/${randomHex(16)}`;
   const upload = await ctx.files.createUploadUrl(key, input.contentType, input.sizeBytes);
@@ -155,6 +164,7 @@ export async function productsFileUploadUrl(ctx) {
 /** POST /v1/products/{productId}/file-confirm */
 export async function productsFileConfirm(ctx) {
   emptyBody(await ctx.readJson());
+  await requireSeller(ctx);
   const product = await ownProduct(ctx);
   if (!product.pendingFileKey || !(await ctx.files.exists(product.pendingFileKey))) {
     if (product.fileKey) return { status: 200, body: { product: productView(product) } };

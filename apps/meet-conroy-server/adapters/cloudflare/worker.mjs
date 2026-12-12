@@ -4,20 +4,26 @@
 // - The 10-minute job runs from the Cron Trigger (scheduled), so the HTTP tick route is switched off.
 // - STORE must be "supabase" (Workers have no shared memory between requests).
 
-import { buildApp } from "../bootstrap.js";
+import { buildApp, clientIpFromHeaders } from "../bootstrap.js";
 
-let built = null;
-
-function app(env) {
-  if (!built) built = buildApp(env, { tickRoute: false }).app;
-  return built;
+/**
+ * @param {{ store?: object, files?: object }} [ports] prebuilt store and files, for tests only. The deployed
+ *   Worker is the default export, which always builds them from the environment (STORE=supabase).
+ */
+export function createWorker(ports = {}) {
+  let built = null;
+  const app = (env) => {
+    if (!built) built = buildApp(env, { tickRoute: false, runtime: "cloudflare", ...ports }).app;
+    return built;
+  };
+  return {
+    async fetch(request, env) {
+      return app(env).fetch(request, { clientIp: clientIpFromHeaders(request, { source: "cf-connecting-ip" }) });
+    },
+    async scheduled(_event, env, ctx) {
+      ctx.waitUntil(app(env).tick());
+    },
+  };
 }
 
-export default {
-  async fetch(request, env) {
-    return app(env).fetch(request, { clientIp: request.headers.get("cf-connecting-ip") || "unknown" });
-  },
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil(app(env).tick());
-  },
-};
+export default createWorker();

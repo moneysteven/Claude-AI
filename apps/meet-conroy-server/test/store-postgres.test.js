@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { createSupabaseStore } from "../adapters/store-supabase.js";
 import { createHarness } from "./helpers/harness.js";
+import { gates, isGet } from "./helpers/gates.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SERVICE_KEY = "test_service_key_not_real_0123456789";
@@ -123,6 +124,10 @@ function pgHarness(t, opts = {}) {
   const store = createSupabaseStore({ url: "https://project.supabase.test", serviceRoleKey: SERVICE_KEY, fetchFn: pr.fetchFn });
   store.seedUser = (id, { email, emailConfirmed = true }) => {
     sqlOk(`insert into auth.users (id, email, email_confirmed_at) values (:'id', :'email', ${emailConfirmed ? "now()" : "null"});`, { id, email });
+  };
+  // A live sign-in session, as Supabase Auth keeps in auth.sessions.
+  store.seedSession = (userId, sessionId) => {
+    sqlOk(`insert into auth.sessions (id, user_id) values (:'s', :'u');`, { s: sessionId, u: userId });
   };
   const clock = { now: () => Date.now(), advance: () => assert.fail("no fake time on the Postgres run") };
   const h = createHarness(t, { store, clock, ...opts });
@@ -249,6 +254,7 @@ maybe("sql.anon_and_authenticated_are_denied: no function, schema or table is re
       "select mc_api.get_seller('{}'::jsonb);",
       "select mc_api.apply_payment_state('{}'::jsonb);",
       "select mc_api.get_user_contact('{}'::jsonb);",
+      "select mc_api.get_session_status('{}'::jsonb);",
       "select * from mc_private.sellers;",
       "select * from mc_private.audit_log;",
       "insert into mc_private.processed_events values ('x','y',repeat('a',64),'applied',now());",
@@ -264,8 +270,8 @@ maybe("sql.anon_and_authenticated_are_denied: no function, schema or table is re
   assert.equal(sqlOk("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public';"), "0");
   // Every table has RLS enabled and forced.
   assert.equal(sqlOk("select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'mc_private' and c.relkind = 'r' and not (c.relrowsecurity and c.relforcerowsecurity);"), "0");
-  // Only get_user_contact is security definer.
-  assert.equal(sqlOk("select string_agg(proname, ',') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('mc_api','mc_private') and prosecdef;"), "get_user_contact");
+  // Only get_session_status and get_user_contact are security definer (each reads one row of auth.*).
+  assert.equal(sqlOk("select string_agg(proname, ',' order by proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('mc_api','mc_private') and prosecdef;"), "get_session_status,get_user_contact");
 });
 
 maybe("sql.rls_defence_in_depth: if the schema were exposed by mistake, a signed-in user sees only their own rows and writes nothing", async () => {
@@ -289,4 +295,130 @@ maybe("sql.rls_defence_in_depth: if the schema were exposed by mistake, a signed
   const lines = r.stdout.trim().split("\n").filter(Boolean);
   assert.ok(lines.includes(`1:${a}`), `only the caller's own row is visible: ${lines}`);
   assert.equal(lines.at(-1), "0", "no write policy: the update touched nothing");
+});
+
+// ---- Security regression contract (the same attacks as test/security-*.test.js, on the real SQL) ---------
+
+async function pgSale(h, priceCents = 2000) {
+  const seller = await h.seller("pgsec");
+  const product = await h.product(seller, { priceCents });
+  const buyer = h.user("pgbuy");
+  const co = await h.checkout(buyer, product.id);
+  assert.equal(co.status, 201, co.text);
+  return { seller, buyer, order: await h.store.getOrder(co.json.orderId), orderId: co.json.orderId };
+}
+
+maybe("sql.security.PAY-4: a full refund of a total with tax on top is applied and revokes (no constraint error, no endless 503)", async (t) => {
+  const { h, store } = pgHarness(t);
+  const { buyer, order, orderId } = await pgSale(h);
+  const p = h.fake.createPayment(order.whopCheckoutId, { overrides: { total: h.fake.money(2150) } });
+  const ok = await h.webhook("payment.succeeded", { id: p.id });
+  assert.equal(ok.status, 200, ok.text);
+  assert.equal((await store.getEntitlement(buyer.id, orderId)).state, "active");
+  h.fake.updatePayment(p.id, { substatus: "refunded", refunded_amount: h.fake.money(2150), refundable: false });
+  const r = await h.webhook("refund.created", { id: "rfnd_tax1", status: "succeeded", payment: { id: p.id } }, { id: "msg_refundtax000000001" });
+  assert.equal(r.status, 200, r.text);
+  const o = await store.getOrder(orderId);
+  assert.equal(o.status, "refunded");
+  assert.equal(o.whopTotalCents, 2150);
+  assert.equal(o.whopRefundedCents, 2150);
+  assert.ok(o.refundedCents <= o.priceCents);
+  assert.equal((await store.getEntitlement(buyer.id, orderId)).state, "revoked");
+  const dl = await h.req("POST", `/v1/orders/${orderId}/download`, { user: buyer });
+  assert.notEqual(dl.status, 200);
+});
+
+maybe("sql.security.PAY-3: a stale payment.succeeded re-read never overwrites a newer refund on the real SQL store", async (t) => {
+  const g = gates();
+  const { h, store } = pgHarness(t, { fetchWrap: g.wrap });
+  const { buyer, order, orderId } = await pgSale(h);
+  const p = h.fake.createPayment(order.whopCheckoutId);
+  const hold = g.gate((url, init) => url.endsWith(`/payments/${p.id}`) && isGet(init));
+  const A = h.webhook("payment.succeeded", { id: p.id });
+  await hold.reached;
+  h.fake.updatePayment(p.id, { substatus: "refunded", refunded_amount: h.fake.money(2000), refundable: false });
+  const B = await h.webhook("refund.created", { id: "rfnd_sql1", status: "succeeded", payment: { id: p.id } });
+  assert.equal(B.status, 200, B.text);
+  hold.release();
+  const a = await A;
+  assert.ok(a.status === 200 || a.status === 503, a.text);
+  const o = await store.getOrder(orderId);
+  assert.equal(o.status, "refunded");
+  const ent = await store.getEntitlement(buyer.id, orderId);
+  assert.ok(ent === null || ent.state === "revoked", JSON.stringify(ent));
+  // Revoked is final in SQL too.
+  h.fake.updatePayment(p.id, { substatus: "succeeded", refunded_amount: h.fake.money(0), refundable: true });
+  await h.webhook("dispute.updated", { id: "dspt_sql", payment: { id: p.id } });
+  const after = await store.getEntitlement(buyer.id, orderId);
+  assert.ok(after === null || after.state === "revoked");
+});
+
+maybe("sql.security.PAY-7_9: a declined attempt does not pin the order; one open refund per sale", async (t) => {
+  const { h, store } = pgHarness(t);
+  const { seller, buyer, order, orderId } = await pgSale(h);
+  const declined = h.fake.createPayment(order.whopCheckoutId, { status: "open", substatus: "failed" });
+  await h.webhook("payment.failed", { id: declined.id });
+  assert.equal((await store.getOrder(orderId)).whopPaymentId, null);
+  const good = h.fake.createPayment(order.whopCheckoutId);
+  await h.webhook("payment.succeeded", { id: good.id });
+  assert.equal((await store.getEntitlement(buyer.id, orderId)).state, "active");
+  const first = await h.req("POST", `/v1/sales/${orderId}/refund`, { user: seller, body: { amountCents: 500 }, idem: h.newIdem() });
+  assert.equal(first.status, 202, first.text);
+  const second = await h.req("POST", `/v1/sales/${orderId}/refund`, { user: seller, body: { amountCents: 500 }, idem: h.newIdem() });
+  assert.equal(second.status, 409, second.text);
+  assert.equal(second.json.error.code, "refund_in_progress");
+  assert.equal(h.fake.callsTo("refundPayment").length, 1);
+});
+
+maybe("sql.security.AUTHZ-2: the onboarding lease and the never-re-point rule hold in SQL", async (t) => {
+  const { h, store } = pgHarness(t);
+  const u = h.user("pglease");
+  const a = randomUUID();
+  const b = randomUUID();
+  const now = Date.now();
+  assert.equal(await store.beginSellerCreate(u.id, { country: "JM", leaseId: a, nowMs: now, leaseSeconds: 60 }), "claimed");
+  assert.equal(await store.beginSellerCreate(u.id, { country: "JM", leaseId: b, nowMs: now, leaseSeconds: 60 }), "in_progress");
+  assert.equal(await store.markSellerConflict(u.id, b), false, "only the lease holder may mark a conflict");
+  await store.releaseSellerLease(u.id, a);
+  assert.equal(await store.beginSellerCreate(u.id, { country: "JM", leaseId: b, nowMs: now, leaseSeconds: 60 }), "claimed");
+  const linked = await store.setSellerAccount(u.id, "biz_PgFirst000001");
+  assert.equal(linked.whopAccountId, "biz_PgFirst000001");
+  assert.equal(await store.setSellerAccount(u.id, "biz_PgSecond00001"), null);
+  assert.equal((await store.getSeller(u.id)).whopAccountId, "biz_PgFirst000001");
+  assert.equal(await store.beginSellerCreate(u.id, { country: "JM", leaseId: randomUUID(), nowMs: now, leaseSeconds: 60 }), "exists");
+});
+
+maybe("sql.security.AUTHZ-5: a revoked or expired session and a banned or deleted user are refused by the SQL check", async (t) => {
+  const { h } = pgHarness(t);
+  const u = h.user("pgsess");
+  assert.equal((await h.req("GET", "/v1/seller", { user: u })).status, 200);
+  sqlOk(`update auth.sessions set not_after = now() - interval '1 second' where user_id = :'u';`, { u: u.id });
+  assert.equal((await h.req("GET", "/v1/seller", { user: u })).status, 401);
+  const banned = h.user("pgban");
+  sqlOk(`update auth.users set banned_until = now() + interval '1 hour' where id = :'u';`, { u: banned.id });
+  assert.equal((await h.req("GET", "/v1/seller", { user: banned })).status, 401);
+  const gone = h.user("pggone");
+  sqlOk(`update auth.users set deleted_at = now() where id = :'u';`, { u: gone.id });
+  assert.equal((await h.req("GET", "/v1/seller", { user: gone })).status, 401);
+  const signedOut = h.user("pgout");
+  sqlOk(`delete from auth.sessions where user_id = :'u';`, { u: signedOut.id });
+  assert.equal((await h.req("GET", "/v1/seller", { user: signedOut })).status, 401);
+});
+
+maybe("sql.security.PAY-1: a promo payment never unlocks; a low fee holds the file; a second paid payment is refunded", async (t) => {
+  const { h, store } = pgHarness(t);
+  const { buyer, order, orderId } = await pgSale(h);
+  const promo = h.fake.createPayment(order.whopCheckoutId, { overrides: { total: h.fake.money(0), promo_code_id: "promo_HundredPercentOff" } });
+  await h.webhook("payment.succeeded", { id: promo.id });
+  assert.equal(await store.getEntitlement(buyer.id, orderId), null);
+  const low = h.fake.createPayment(order.whopCheckoutId);
+  h.fake.state.payments.get(low.id).__fee_override = { id: "apfee_low", amount: 0.5, amount_captured: 0.5, amount_refunded: 0, currency: "usd", created_at: low.created_at };
+  await h.webhook("payment.succeeded", { id: low.id });
+  assert.equal((await store.getEntitlement(buyer.id, orderId)).state, "paused");
+  assert.equal(sqlOk(`select count(*) from mc_private.audit_log where action = 'entitlement.paused' and subject_id = :'o';`, { o: orderId }), "1");
+  const dup = h.fake.createPayment(order.whopCheckoutId);
+  const r = await h.webhook("payment.succeeded", { id: dup.id });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(h.fake.callsTo("refundPayment").at(-1).headers["idempotency-key"], `mc:refund-dup:v1:${dup.id}`);
+  assert.equal((await store.getOrder(orderId)).whopPaymentId, low.id);
 });

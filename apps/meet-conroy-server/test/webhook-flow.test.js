@@ -112,7 +112,8 @@ test("webhook.payload_is_never_trusted: events that are not a verified payment.s
   // The payload says paid; Whop says the payment is still open.
   const open = h.fake.createPayment(order.whopCheckoutId, { status: "open", substatus: "pending" });
   let r = await h.webhook("payment.succeeded", { id: open.id, status: "paid", substatus: "succeeded" });
-  assert.equal(r.status, 200);
+  // Not recorded: 503 so Whop delivers it again once its own records say paid (Whop sends it only once).
+  assert.equal(r.status, 503);
   assert.equal(await h.store.getEntitlement(buyer.id, orderId), null);
   assert.equal((await h.store.getOrder(orderId)).status, "waiting");
 
@@ -248,19 +249,21 @@ test("webhook.fee_check: a failed fee read never blocks the unlock; a wrong fee 
   assert.ok(h.logs.some((l) => l.includes('"order.fee_mismatch"') && l.includes('"alert":true')));
 });
 
-test("webhook.bad_signature_flood_blocks_ip: 30 bad signatures in 10 minutes block that IP for 15 minutes", async (t) => {
+test("webhook.bad_signature_flood_blocks_ip: 30 bad signatures in 10 minutes block that IP's forged posts for 15 minutes; signed deliveries always pass", async (t) => {
   const { h, buyer, orderId, order } = await setup(t);
   const p = h.fake.createPayment(order.whopCheckoutId);
   for (let i = 0; i < 31; i++) {
     const r = await h.webhook("payment.succeeded", { id: p.id }, { secret: "ws_attacker_secret_0123456789", ip: "192.0.2.66" });
-    assert.equal(r.status, 401);
+    assert.equal(r.status, 401, `forged post ${i + 1}`);
   }
-  const blocked = await h.webhook("payment.succeeded", { id: p.id }, { ip: "192.0.2.66" });
-  assert.equal(blocked.status, 429);
+  // Now blocked: the next forged post from that IP is refused before anything else.
+  const forged = await h.webhook("payment.succeeded", { id: p.id }, { secret: "ws_attacker_secret_0123456789", ip: "192.0.2.66" });
+  assert.equal(forged.status, 429);
   assert.equal(await h.store.getEntitlement(buyer.id, orderId), null);
-  // Whop's own deliveries from another address are unaffected.
-  const fromWhop = await h.webhook("payment.succeeded", { id: p.id }, { ip: "198.51.100.9" });
-  assert.equal(fromWhop.status, 200);
+  assert.ok(h.store._audit().some((a) => a.action === "webhook.rejected" && a.subjectType === "ip"));
+  // Whop's IPs are shared, so the block never applies to a correctly signed delivery, even from that IP.
+  const fromWhop = await h.webhook("payment.succeeded", { id: p.id }, { ip: "192.0.2.66" });
+  assert.equal(fromWhop.status, 200, fromWhop.text);
   assert.equal((await h.store.getEntitlement(buyer.id, orderId)).state, "active");
 });
 

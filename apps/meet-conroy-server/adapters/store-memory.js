@@ -58,7 +58,8 @@ export function createMemoryStore({ clock, whopEnv } = {}) {
   if (whopEnv === "production") throw new Error("The memory store is refused in production.");
   const nowIso = () => new Date(clock.now()).toISOString();
 
-  const users = new Map(); // userId -> { email, emailConfirmed }
+  const users = new Map(); // userId -> { email, emailConfirmed, bannedUntilMs, deleted }
+  const sessions = new Map(); // sessionId -> { userId, notAfterMs, revoked }
   const sellers = new Map(); // userId -> seller
   const products = new Map(); // id -> product
   const orders = new Map(); // id -> order
@@ -99,6 +100,13 @@ export function createMemoryStore({ clock, whopEnv } = {}) {
     return auditChain.then(() => clone(row));
   }
 
+  // The lease fields are internal to the store, as in the SQL seller_json.
+  function sellerOut(s) {
+    if (!s) return null;
+    const { leaseId, claimedAtMs, ...rest } = s;
+    return clone(rest);
+  }
+
   function touch(row) {
     row.updatedAt = nowIso();
     return row;
@@ -117,7 +125,23 @@ export function createMemoryStore({ clock, whopEnv } = {}) {
 
     // ---- test/local helpers (not part of the Store interface) -----------------------------------
     seedUser(userId, { email, emailConfirmed = true }) {
-      users.set(userId, { email, emailConfirmed });
+      users.set(userId, { email, emailConfirmed, bannedUntilMs: null, deleted: false });
+    },
+    /** A live sign-in session (Supabase auth.sessions). Without one, every user route is refused. */
+    seedSession(userId, sessionId, { notAfterMs = null } = {}) {
+      sessions.set(sessionId, { userId, notAfterMs, revoked: false });
+    },
+    _revokeSession(sessionId) {
+      const s = sessions.get(sessionId);
+      if (s) s.revoked = true;
+    },
+    _banUser(userId, untilMs) {
+      const u = users.get(userId);
+      if (u) u.bannedUntilMs = untilMs;
+    },
+    _deleteUser(userId) {
+      const u = users.get(userId);
+      if (u) u.deleted = true;
     },
     _audit: () => audit.map(clone),
     _tamperAudit(index, details) {
@@ -129,48 +153,90 @@ export function createMemoryStore({ clock, whopEnv } = {}) {
 
     // ---- users -----------------------------------------------------------------------------------
     async getUserContact(userId) {
-      return clone(users.get(userId) || null);
+      const u = users.get(userId);
+      return u ? { email: u.email, emailConfirmed: u.emailConfirmed } : null;
+    },
+    /** "active" only when the session exists for this user, has not ended, and the user is not banned or deleted. */
+    async getSessionStatus(userId, sessionId) {
+      const u = users.get(userId);
+      const s = sessions.get(sessionId);
+      const now = clock.now();
+      if (!u || u.deleted || (u.bannedUntilMs !== null && u.bannedUntilMs > now)) return "inactive";
+      if (!s || s.userId !== userId || s.revoked || (s.notAfterMs !== null && s.notAfterMs <= now)) return "inactive";
+      return "active";
     },
 
     // ---- sellers ---------------------------------------------------------------------------------
     async getSeller(userId) {
-      return clone(sellers.get(userId) || null);
+      return sellerOut(sellers.get(userId));
     },
     async getSellerByWhopAccount(bizId) {
-      for (const s of sellers.values()) if (s.whopAccountId === bizId) return clone(s);
+      for (const s of sellers.values()) if (s.whopAccountId === bizId) return sellerOut(s);
       return null;
     },
-    async beginSellerCreate(userId, { country }) {
-      if (sellers.has(userId)) return "exists";
-      const t = nowIso();
-      sellers.set(userId, {
-        userId, whopAccountId: null, state: "creating", country: country || null, verification: "not_started",
-        canAcceptPayments: false, canWithdraw: false, statusCheckedAt: null, createdAt: t, updatedAt: t,
-      });
-      return "created";
+    /**
+     * Claims the right to call Whop's createAccount for this user (a lease of `leaseSeconds`).
+     * "claimed": go ahead. "in_progress": another request holds a live lease. "exists": already linked.
+     */
+    async beginSellerCreate(userId, { country, leaseId, nowMs, leaseSeconds = 120 } = {}) {
+      const s = sellers.get(userId);
+      const now = nowMs ?? clock.now();
+      if (!s) {
+        const t = nowIso();
+        sellers.set(userId, {
+          userId, whopAccountId: null, state: "creating", country: country || null, verification: "not_started",
+          canAcceptPayments: false, canWithdraw: false, statusCheckedAt: null, createdAt: t, updatedAt: t,
+          leaseId: leaseId || null, claimedAtMs: now,
+        });
+        return "claimed";
+      }
+      if (s.whopAccountId) return "exists";
+      if (s.leaseId && s.claimedAtMs !== null && now - s.claimedAtMs < leaseSeconds * 1000) return "in_progress";
+      s.leaseId = leaseId || null;
+      s.claimedAtMs = now;
+      if (country && !s.country) s.country = country;
+      touch(s);
+      return "claimed";
     },
+    async releaseSellerLease(userId, leaseId) {
+      const s = sellers.get(userId);
+      if (s && !s.whopAccountId && s.leaseId === leaseId) {
+        s.leaseId = null;
+        s.claimedAtMs = null;
+        touch(s);
+      }
+    },
+    /** Links the Whop account. Never re-points a seller that is already linked to a different account. */
     async setSellerAccount(userId, bizId) {
       const s = sellers.get(userId);
       if (!s) throw new Error("seller missing");
+      if (s.whopAccountId && s.whopAccountId !== bizId) return null;
       for (const other of sellers.values()) if (other !== s && other.whopAccountId === bizId) throw new Error("whop_account_id unique");
       s.whopAccountId = bizId;
-      s.state = "active";
+      if (s.state !== "disconnected") s.state = "active";
+      s.leaseId = null;
+      s.claimedAtMs = null;
       touch(s);
-      return clone(s);
+      return sellerOut(s);
     },
-    async markSellerConflict(userId) {
+    /** Marks a real email conflict, only while this request still holds the lease. */
+    async markSellerConflict(userId, leaseId) {
       const s = sellers.get(userId);
-      if (s && !s.whopAccountId) {
+      if (s && !s.whopAccountId && s.leaseId === leaseId) {
         s.state = "conflict";
+        s.leaseId = null;
+        s.claimedAtMs = null;
         touch(s);
+        return true;
       }
+      return false;
     },
     async updateSellerStatus(userId, fields) {
       const s = sellers.get(userId);
       if (!s) return null;
       for (const k of ["verification", "canAcceptPayments", "canWithdraw", "statusCheckedAt"]) if (fields[k] !== undefined) s[k] = fields[k];
       touch(s);
-      return clone(s);
+      return sellerOut(s);
     },
 
     // ---- products --------------------------------------------------------------------------------
@@ -254,6 +320,7 @@ export function createMemoryStore({ clock, whopEnv } = {}) {
         priceCents: row.priceCents, feeCents: row.feeCents, currency: "usd", status: "created",
         whopCheckoutId: null, whopVariantId: null, whopPaymentId: null, purchaseUrl: null,
         refundedCents: 0, feeSeenCents: null, createdAt: t, expiresAt: row.expiresAt, paidAt: null, updatedAt: t,
+        whopTotalCents: null, whopRefundedCents: 0, whopUpdatedAt: null, feeHold: false,
       };
       orders.set(o.id, o);
       return clone(o);
@@ -321,12 +388,22 @@ export function createMemoryStore({ clock, whopEnv } = {}) {
         .slice(0, limit)
         .map(clone);
     },
-    async setOrderFeeSeen(orderId, cents, auditEntry) {
+    /** Records the fee Whop reports. With hold, access is paused until the owner has looked (docs/DESIGN.md 4). */
+    async setOrderFeeSeen(orderId, cents, auditEntry, { hold = false } = {}) {
       const o = orders.get(orderId);
       if (!o) return;
       o.feeSeenCents = cents;
+      if (hold) o.feeHold = true;
       touch(o);
-      if (auditEntry) await appendAuditSync(auditEntry);
+      if (auditEntry) appendAuditSync(auditEntry);
+      const ent = entitlements.get(orderId);
+      if (hold && ent && ent.state === "active") {
+        ent.state = "paused";
+        ent.changedAt = nowIso();
+        ent.reason = "fee_hold";
+        appendAuditSync({ actorType: "system", action: "entitlement.paused", subjectType: "order", subjectId: o.id, requestId: auditEntry ? auditEntry.requestId : null, details: { reason: "fee_hold" } });
+      }
+      await auditChain;
     },
 
     // ---- sales -----------------------------------------------------------------------------------
@@ -363,40 +440,78 @@ export function createMemoryStore({ clock, whopEnv } = {}) {
       if (auditEntry) await appendAuditSync(auditEntry);
       return "applied";
     },
+    /**
+     * Applies one re-read of a Whop payment to an order, in one step (adapters/sql/schema.sql
+     * apply_payment_state is the same logic). Results:
+     *  "duplicate"      the event id was already processed
+     *  "applied"        state changed (or confirmed) and the event id recorded
+     *  "stale"          an older read than the one already applied (Whop's updated_at is older, or less is
+     *                   refunded): nothing changed, the event is NOT recorded, the caller re-reads
+     *  "second_payment" another payment is already the paid one for this order: nothing changed, NOT recorded
+     *  "ignored"        an unpaid attempt on an order that is already paid by another payment: recorded only
+     * Rules: the order is pinned to a payment only once Whop says that payment is paid; "revoked" is final;
+     * refunded and dispute_lost orders stay so; a fee hold keeps the entitlement paused.
+     */
     async applyPaymentState(input) {
-      const { eventId, eventType, bodySha256, orderId, paymentId, orderState, entitlement, allowGrant, refundedCents, paidAt, refund, requestId } = input;
+      const {
+        eventId, eventType, bodySha256, orderId, paymentId, paymentStatus, orderState, entitlement, allowGrant,
+        refundedCents, totalCents, whopUpdatedAt, paidAt, refund, requestId,
+      } = input;
       if (seen(eventId)) return "duplicate";
       const o = orders.get(orderId);
       if (!o) throw new Error("order missing");
-      if (o.whopPaymentId && o.whopPaymentId !== paymentId) throw new Error("second payment for order");
+      const isPaid = paymentStatus === "paid";
+      if (o.whopPaymentId && o.whopPaymentId !== paymentId) {
+        if (isPaid) return "second_payment";
+        markProcessed({ eventId, eventType, bodySha256, outcome: "ignored" });
+        return "ignored";
+      }
+      const pinned = o.whopPaymentId === paymentId;
+      const newRefunded = Number.isSafeInteger(refundedCents) && refundedCents > 0 ? refundedCents : 0;
+      if (pinned) {
+        const newAt = whopUpdatedAt ? Date.parse(whopUpdatedAt) : NaN;
+        const oldAt = o.whopUpdatedAt ? Date.parse(o.whopUpdatedAt) : NaN;
+        if ((Number.isFinite(newAt) && Number.isFinite(oldAt) && newAt < oldAt) || newRefunded < o.whopRefundedCents) return "stale";
+      }
       const pending = [];
       const prev = o.status;
-      o.status = orderState;
-      o.whopPaymentId = paymentId;
-      o.refundedCents = refundedCents;
+      const terminal = prev === "refunded" || prev === "dispute_lost";
+      const next = terminal ? prev : orderState;
+      o.status = next;
+      if (isPaid || pinned) {
+        o.whopPaymentId = paymentId;
+        o.whopRefundedCents = Math.max(o.whopRefundedCents, newRefunded);
+        if (Number.isSafeInteger(totalCents)) o.whopTotalCents = totalCents;
+        if (whopUpdatedAt && (!o.whopUpdatedAt || Date.parse(whopUpdatedAt) >= Date.parse(o.whopUpdatedAt))) o.whopUpdatedAt = whopUpdatedAt;
+        // What we show: never more than the price (tax or a surcharge on top is Whop's to handle).
+        o.refundedCents = Math.min(o.whopRefundedCents, o.priceCents);
+      }
       if (!o.paidAt && paidAt && entitlement !== "none") o.paidAt = paidAt;
       touch(o);
-      if (prev !== orderState && ORDER_AUDIT[orderState]) {
-        pending.push({ actorType: "whop", action: ORDER_AUDIT[orderState], subjectType: "order", subjectId: o.id, requestId, details: { from: prev, to: orderState, eventType } });
+      if (prev !== next && ORDER_AUDIT[next]) {
+        pending.push({ actorType: "whop", action: ORDER_AUDIT[next], subjectType: "order", subjectId: o.id, requestId, details: { from: prev, to: next, eventType } });
       }
+      // A fee hold (the 8% did not arrive) keeps access paused until the owner has looked.
+      const want = entitlement === "active" && o.feeHold ? "paused" : entitlement;
       const ent = entitlements.get(orderId);
       const t = nowIso();
       if (!ent) {
-        if (allowGrant && (entitlement === "active" || entitlement === "paused")) {
-          entitlements.set(orderId, { orderId, buyerUserId: o.buyerUserId, productId: o.productId, state: entitlement, grantedAt: t, changedAt: t, reason: eventType });
-          pending.push({ actorType: "whop", action: ENT_AUDIT[entitlement], subjectType: "order", subjectId: o.id, requestId, details: { eventType } });
+        if (allowGrant && (want === "active" || want === "paused")) {
+          entitlements.set(orderId, { orderId, buyerUserId: o.buyerUserId, productId: o.productId, state: want, grantedAt: t, changedAt: t, reason: eventType });
+          pending.push({ actorType: "whop", action: ENT_AUDIT[want], subjectType: "order", subjectId: o.id, requestId, details: { eventType } });
         }
-      } else if (entitlement !== "none" && ent.state !== entitlement) {
-        ent.state = entitlement;
+      } else if (want !== "none" && ent.state !== want && ent.state !== "revoked") {
+        ent.state = want;
         ent.changedAt = t;
         ent.reason = eventType;
-        pending.push({ actorType: "whop", action: ENT_AUDIT[entitlement], subjectType: "order", subjectId: o.id, requestId, details: { eventType } });
+        pending.push({ actorType: "whop", action: ENT_AUDIT[want], subjectType: "order", subjectId: o.id, requestId, details: { eventType } });
       }
       if (refund) {
         const r = refunds.get(refund.id);
         if (r && r.orderId === o.id) {
           r.state = refund.state;
-          if (refund.whopRefundId && !r.whopRefundId) r.whopRefundId = refund.whopRefundId;
+          const taken = refund.whopRefundId && [...refunds.values()].some((x) => x !== r && x.whopRefundId === refund.whopRefundId);
+          if (refund.whopRefundId && !r.whopRefundId && !taken) r.whopRefundId = refund.whopRefundId;
           touch(r);
           pending.push({ actorType: "whop", action: "refund.updated", subjectType: "refund", subjectId: r.id, requestId, details: { state: r.state } });
         }
@@ -457,20 +572,34 @@ export function createMemoryStore({ clock, whopEnv } = {}) {
     },
 
     // ---- refunds ---------------------------------------------------------------------------------
-    async createRefund({ id, orderId, requestedBy, amountCents }) {
+    /**
+     * Creates a refund row. Returns { outcome, refund }:
+     *  "created"     a new row
+     *  "existing"    this id already exists (a replay of the same request)
+     *  "in_progress" another refund for this order is still requested or pending and was touched within
+     *                `openWindowMs`: one open refund per order, so a double tap cannot refund twice
+     */
+    async createRefund({ id, orderId, requestedBy, amountCents, openWindowMs = 15 * 60 * 1000 }) {
       const existing = refunds.get(id);
-      if (existing) return clone(existing);
+      if (existing) return { outcome: "existing", refund: clone(existing) };
       if (amountCents !== null && amountCents !== undefined && !(Number.isSafeInteger(amountCents) && amountCents > 0)) throw new Error("amount_cents check");
+      const cutoff = new Date(clock.now() - openWindowMs).toISOString();
+      for (const r of refunds.values()) {
+        if (r.orderId === orderId && (r.state === "requested" || r.state === "pending") && r.updatedAt >= cutoff) {
+          return { outcome: "in_progress", refund: null };
+        }
+      }
       const t = nowIso();
       const r = { id, orderId, requestedBy, amountCents: amountCents ?? null, whopRefundId: null, state: "requested", createdAt: t, updatedAt: t };
       refunds.set(id, r);
-      return clone(r);
+      return { outcome: "created", refund: clone(r) };
     },
     async updateRefundState(refundId, { state, whopRefundId }) {
       const r = refunds.get(refundId);
       if (!r) return null;
       r.state = state;
-      if (whopRefundId) r.whopRefundId = whopRefundId;
+      const taken = whopRefundId && [...refunds.values()].some((x) => x !== r && x.whopRefundId === whopRefundId);
+      if (whopRefundId && !taken) r.whopRefundId = whopRefundId;
       touch(r);
       return clone(r);
     },

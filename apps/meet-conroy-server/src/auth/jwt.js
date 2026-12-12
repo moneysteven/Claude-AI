@@ -1,9 +1,12 @@
 // Default AuthVerifier: verifies the sign-in provider's access token with WebCrypto only
 // (docs/DESIGN.md section 7.2).
-//   verify(authorizationHeader) -> { userId, aal }   or throws AuthError
+//   verify(authorizationHeader) -> { userId, aal, sessionId, authTime }   or throws AuthError
 // Checks: Bearer format and size, alg allow-list per mode (no "none", no HS/RS confusion), signature,
-// iss exact, aud contains, exp/nbf/iat with 30 s skew, exp - iat <= 24 h, sub is a UUID,
-// role is "authenticated" (a Supabase anon key is itself a JWT with role "anon": it never passes).
+// iss exact, aud contains, exp/nbf/iat with 30 s skew, exp - iat <= 1 h, sub is a UUID,
+// role is "authenticated" (a Supabase anon key is itself a JWT with role "anon": it never passes), and
+// the user is not a Supabase anonymous user (is_anonymous: true carries role "authenticated" too).
+// sessionId (Supabase's session_id) lets the app check that the session was not signed out or revoked;
+// authTime is when the user last really signed in (from amr), for the fresh sign-in money routes need.
 
 import { base64UrlToBytes, utf8 } from "../crypto.js";
 import { UUID_RE } from "../validate.js";
@@ -18,13 +21,36 @@ export class AuthError extends Error {
 
 const MAX_TOKEN = 8192;
 const SKEW_S = 30;
-const MAX_LIFETIME_S = 24 * 3600;
+// Supabase's default access-token lifetime. A stolen token is useful for at most this long.
+const MAX_LIFETIME_S = 3600;
+// amr methods that are not a sign-in by the person (a refresh, or an anonymous identity).
+const NOT_A_SIGN_IN = new Set(["token_refresh", "anonymous"]);
 const JWKS_TTL_MS = 10 * 60 * 1000;
 const JWKS_REFETCH_MIN_MS = 60 * 1000;
 const JWKS_MAX_KEYS = 10;
 const JWKS_MAX_BYTES = 64 * 1024;
 
 const TOKEN_RE = /^Bearer ([A-Za-z0-9_-]{2,4096}\.[A-Za-z0-9_-]{2,4096}\.[A-Za-z0-9_-]{2,4096})$/;
+
+/**
+ * When the person last really signed in, in seconds: the newest amr entry that is a sign-in (Supabase
+ * lists each method with its timestamp), else the OIDC auth_time claim, else null. A time in the future
+ * (beyond the skew) is ignored.
+ */
+function authTimeOf(claims, now) {
+  let best = null;
+  if (Array.isArray(claims.amr)) {
+    for (const entry of claims.amr.slice(0, 20)) {
+      if (!entry || typeof entry !== "object" || typeof entry.method !== "string" || NOT_A_SIGN_IN.has(entry.method)) continue;
+      const t = entry.timestamp;
+      if (typeof t === "number" && Number.isFinite(t) && t <= now + SKEW_S && (best === null || t > best)) best = t;
+    }
+  }
+  if (best === null && typeof claims.auth_time === "number" && Number.isFinite(claims.auth_time) && claims.auth_time <= now + SKEW_S) {
+    best = claims.auth_time;
+  }
+  return best;
+}
 
 function decodeJsonPart(part) {
   const bytes = base64UrlToBytes(part);
@@ -179,8 +205,16 @@ export function createJwtVerifier(opts) {
       if (claims.exp - claims.iat > MAX_LIFETIME_S) throw new AuthError("lifetime");
       if (typeof claims.sub !== "string" || !UUID_RE.test(claims.sub)) throw new AuthError("sub");
       if (claims.role !== "authenticated") throw new AuthError("role");
+      // Anonymous users can be minted by anyone with one unauthenticated call: never accepted. Any value
+      // other than absent or false (a string "true", say) is refused too.
+      if (claims.is_anonymous !== undefined && claims.is_anonymous !== false) throw new AuthError("anonymous");
+      let sessionId = null;
+      if (claims.session_id !== undefined) {
+        if (typeof claims.session_id !== "string" || !UUID_RE.test(claims.session_id)) throw new AuthError("session");
+        sessionId = claims.session_id.toLowerCase();
+      }
       const aal = claims.aal === "aal2" ? "aal2" : "aal1";
-      return { userId: claims.sub, aal };
+      return { userId: claims.sub, aal, sessionId, authTime: authTimeOf(claims, now) };
     },
   };
 }

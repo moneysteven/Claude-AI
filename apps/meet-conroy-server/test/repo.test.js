@@ -5,6 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,6 +24,12 @@ function walk(dir, skip = new Set(["node_modules", ".git", "_shared"])) {
 }
 
 const TEXT = /\.(js|mjs|cjs|ts|json|sql|md|toml|html|css|txt|example|yml|yaml)$|(^|\/)\.(gitignore|env\.example)$/;
+// Files that usually hold secrets. One that git would NOT ignore is scanned too: it could be committed.
+const ENV_LIKE = /(^|\/)(\.env(\..+)?|[^/]+\.env|\.envrc|\.dev\.vars(\..+)?)$/;
+function gitIgnored(f) {
+  const r = spawnSync("git", ["check-ignore", "-q", f], { cwd: dirname(f) });
+  return r.status === 0;
+}
 
 // Real-looking credentials. Test fakes are built at runtime or are obviously fake ("test_key_not_real").
 const KEY_PATTERNS = [
@@ -36,7 +43,8 @@ const KEY_PATTERNS = [
 ];
 
 test("repo.no_secrets: no key-shaped strings in the server folder or the app folder", () => {
-  const files = [...walk(root), ...(existsSync(appDir) ? walk(appDir) : [])].filter((f) => TEXT.test(f));
+  const files = [...walk(root), ...(existsSync(appDir) ? walk(appDir) : [])]
+    .filter((f) => TEXT.test(f) || (ENV_LIKE.test(f) && !f.endsWith(".env.example") && !gitIgnored(f)));
   assert.ok(files.length > 30);
   const hits = [];
   for (const f of files) {

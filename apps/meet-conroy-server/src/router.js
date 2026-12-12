@@ -16,13 +16,15 @@ const PARAM = {
  *  - "user": verified user token required
  *  - "webhook": Standard Webhooks signature
  *  - "cron": CRON_SECRET
+ * Every "user" route also needs a live session (not signed out, user not banned). Routes marked `stepUp`
+ * open payouts or move money: they also need MFA (aal2) or a sign-in within the last 10 minutes.
  */
 export const ROUTES = [
   { method: "GET", path: "/v1/health", name: "health", kind: "public" },
   { method: "POST", path: "/v1/seller", name: "sellerCreate", kind: "user", idempotent: true },
   { method: "GET", path: "/v1/seller", name: "sellerGet", kind: "user" },
-  { method: "POST", path: "/v1/seller/onboarding-link", name: "sellerOnboardingLink", kind: "user" },
-  { method: "POST", path: "/v1/seller/payouts-link", name: "sellerPayoutsLink", kind: "user" },
+  { method: "POST", path: "/v1/seller/onboarding-link", name: "sellerOnboardingLink", kind: "user", stepUp: true },
+  { method: "POST", path: "/v1/seller/payouts-link", name: "sellerPayoutsLink", kind: "user", stepUp: true },
   { method: "GET", path: "/v1/products", name: "productsList", kind: "user", query: ["status", "limit", "cursor"] },
   { method: "POST", path: "/v1/products", name: "productsCreate", kind: "user", idempotent: true },
   { method: "PATCH", path: "/v1/products/:productId", name: "productsUpdate", kind: "user" },
@@ -35,7 +37,7 @@ export const ROUTES = [
   { method: "GET", path: "/v1/orders/:orderId", name: "ordersGet", kind: "user" },
   { method: "POST", path: "/v1/orders/:orderId/download", name: "ordersDownload", kind: "user" },
   { method: "GET", path: "/v1/sales", name: "salesList", kind: "user", query: ["status", "limit", "cursor"] },
-  { method: "POST", path: "/v1/sales/:saleId/refund", name: "salesRefund", kind: "user", idempotent: true },
+  { method: "POST", path: "/v1/sales/:saleId/refund", name: "salesRefund", kind: "user", idempotent: true, stepUp: true },
   { method: "POST", path: "/v1/webhooks/whop", name: "whopWebhook", kind: "webhook" },
   { method: "POST", path: "/v1/internal/tick", name: "tick", kind: "cron" },
 ];

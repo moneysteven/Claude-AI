@@ -11,6 +11,7 @@ import { matchRoute, normalisePath, pathExists } from "./router.js";
 import { createRateLimiter } from "./ratelimit.js";
 import { hmacSha256, toHex, utf8 } from "./crypto.js";
 import { AuthError } from "./auth/jwt.js";
+import { ipRateKey } from "./ip.js";
 import { health } from "./handlers/health.js";
 import { sellerCreate, sellerGet, sellerOnboardingLink, sellerPayoutsLink } from "./handlers/seller.js";
 import {
@@ -30,14 +31,26 @@ const HANDLERS = {
 };
 
 const MAX_URL = 2048;
+// A step-up route accepts MFA (aal2) or a sign-in at most this long ago (docs/DESIGN.md section 9.2).
+export const STEP_UP_MAX_AGE_S = 600;
+const SKEW_S = 30;
 
 /**
  * @param {{
- *   config: any, store: any, files: any, auth: { verify(h: string|null): Promise<{userId: string, aal: string}> },
+ *   config: any, store: any, files: any,
+ *   auth: { verify(h: string|null): Promise<{userId: string, aal: string, sessionId: string|null, authTime: number|null}> },
  *   whop: any, clock: { now(): number }, ids: { uuid(): string }, logger: any,
  *   limits?: object, mode?: "all"|"api"|"webhook"|"tick", tickRoute?: boolean
  * }} ports
  */
+/** MFA, or a real sign-in (not a token refresh) within STEP_UP_MAX_AGE_S. */
+export function freshEnough(user, nowMs) {
+  if (user.aal === "aal2") return true;
+  if (typeof user.authTime !== "number") return false;
+  const age = Math.floor(nowMs / 1000) - user.authTime;
+  return age <= STEP_UP_MAX_AGE_S && age >= -SKEW_S;
+}
+
 export function createApp(ports) {
   const { config, store, files, auth, whop, clock, ids, logger } = ports;
   const mode = ports.mode || "all";
@@ -53,7 +66,7 @@ export function createApp(ports) {
 
   async function ipKeyFor(ip) {
     if (!ipKeyMaterial) ipKeyMaterial = utf8(config.ipHashKey);
-    return toHex(await hmacSha256(ipKeyMaterial, String(ip || "unknown"))).slice(0, 32);
+    return toHex(await hmacSha256(ipKeyMaterial, ipRateKey(ip))).slice(0, 32);
   }
 
   function baseCtx(requestId) {
@@ -122,6 +135,19 @@ export function createApp(ports) {
       }
       state.userId = ctx.user.userId;
       await rate.hit("userAll", ctx.user.userId);
+      // A signature alone is not enough: the session must still exist (not signed out or revoked) and the
+      // user must not be banned or deleted. This is a read from our own database, never from the token.
+      const session = ctx.user.sessionId ? await store.getSessionStatus(ctx.user.userId, ctx.user.sessionId) : "missing";
+      if (session !== "active") {
+        logger.info("auth.rejected", { requestId: state.requestId, reason: `session_${session === "missing" ? "missing" : "inactive"}` });
+        const within = await rate.count("authFail", ipKey);
+        if (!within) await rate.block("authBlock", ipKey, rate.limits.authBlockSeconds);
+        throw new ApiError("unauthenticated");
+      }
+      if (route.stepUp && !freshEnough(ctx.user, clock.now())) {
+        logger.info("auth.step_up_required", { requestId: state.requestId, route: route.name });
+        throw new ApiError("reauth_required");
+      }
     }
 
     const result = await HANDLERS[route.name](ctx);
@@ -155,7 +181,7 @@ export function createApp(ports) {
       }
       logger.info("request", {
         requestId: state.requestId,
-        method: request.method,
+        method: String(request.method).slice(0, 16),
         route: state.route,
         status: response.status,
         durationMs: clock.now() - started,

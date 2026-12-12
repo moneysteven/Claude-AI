@@ -8,6 +8,16 @@
 import { createServer } from "node:http";
 import { Readable } from "node:stream";
 import { buildApp } from "../bootstrap.js";
+import { SECURITY_HEADERS } from "../../src/http/headers.js";
+
+// Methods the app routes; anything else (TRACE, CONNECT, made-up methods) is answered here with 405.
+const KNOWN_METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
+
+/** A fixed JSON error with the same security headers the app puts on every response. */
+export function fallbackResponse(res, status, code, message) {
+  if (!res.headersSent) res.writeHead(status, { ...SECURITY_HEADERS, "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify({ error: { code, message } }));
+}
 
 const MAX_BODY = 300 * 1024; // a hard ceiling above the app's own limits (16 KB API, 256 KB webhooks)
 
@@ -54,14 +64,17 @@ export function startServer(env = process.env) {
   const host = env.HOST || "127.0.0.1";
   const port = Number(env.PORT || 8787);
   const server = createServer(async (req, res) => {
+    if (!KNOWN_METHODS.has(req.method)) {
+      fallbackResponse(res, 405, "method_not_allowed", "That isn't supported.");
+      return;
+    }
     try {
       const request = toRequest(req, `http://${host}:${port}`);
       const response = await app.fetch(request, { clientIp: req.socket.remoteAddress || "unknown" });
       await writeResponse(res, response);
     } catch (err) {
       logger.error("node.request_failed", { err });
-      if (!res.headersSent) res.writeHead(500, { "content-type": "application/json", "cache-control": "no-store" });
-      res.end('{"error":{"code":"internal_error","message":"Something went wrong on our side. Please try again."}}');
+      fallbackResponse(res, 500, "internal_error", "Something went wrong on our side. Please try again.");
     }
   });
   server.headersTimeout = 10_000;

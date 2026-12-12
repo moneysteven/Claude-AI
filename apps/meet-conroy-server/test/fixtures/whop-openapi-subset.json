@@ -63,6 +63,130 @@
     ]
    }
   },
+  "listAccounts": {
+   "operationId": "listAccounts",
+   "method": "GET",
+   "path": "/accounts",
+   "scopes": [
+    [
+     "company:basic:read"
+    ],
+    [
+     "company:balance:read"
+    ]
+   ],
+   "headers": [
+    "Api-Version-Date"
+   ],
+   "pathParams": [],
+   "query": {
+    "first": {
+     "required": false,
+     "type": "integer",
+     "maximum": 50
+    },
+    "after": {
+     "required": false,
+     "type": "string"
+    },
+    "last": {
+     "required": false,
+     "type": "integer",
+     "maximum": 50
+    },
+    "before": {
+     "required": false,
+     "type": "string"
+    },
+    "order": {
+     "required": false,
+     "type": "string",
+     "enum": [
+      "created_at",
+      "volume",
+      "dispute_rate"
+     ]
+    },
+    "direction": {
+     "required": false,
+     "type": "string",
+     "enum": [
+      "asc",
+      "desc"
+     ]
+    },
+    "status": {
+     "required": false,
+     "type": "string",
+     "enum": [
+      "active",
+      "suspended"
+     ]
+    },
+    "query": {
+     "required": false,
+     "type": "string"
+    },
+    "created_after": {
+     "required": false,
+     "type": "string",
+     "format": "date-time"
+    },
+    "created_before": {
+     "required": false,
+     "type": "string",
+     "format": "date-time"
+    },
+    "external_id": {
+     "required": false,
+     "type": "string"
+    },
+    "volume_min": {
+     "required": false,
+     "type": "number"
+    },
+    "volume_max": {
+     "required": false,
+     "type": "number"
+    },
+    "parent_account_id": {
+     "required": false,
+     "type": "string"
+    },
+    "owner_id": {
+     "required": false,
+     "type": "string"
+    }
+   },
+   "response": {
+    "status": 200,
+    "type": "object",
+    "properties": {
+     "data": {
+      "type": "array"
+     },
+     "page_info": {
+      "type": "object",
+      "propertyNames": [
+       "end_cursor",
+       "has_next_page",
+       "has_previous_page",
+       "start_cursor"
+      ],
+      "required": [
+       "end_cursor",
+       "start_cursor",
+       "has_next_page",
+       "has_previous_page"
+      ]
+     }
+    },
+    "required": [
+     "data",
+     "page_info"
+    ]
+   }
+  },
   "createAccount": {
    "operationId": "createAccount",
    "method": "POST",
@@ -9905,6 +10029,52 @@
     "amount_refunded",
     "currency",
     "created_at"
+   ]
+  },
+  "FriendlyReceiptStatus": {
+   "enum": [
+    "succeeded",
+    "requires_capture",
+    "pending",
+    "failed",
+    "blocked",
+    "past_due",
+    "canceled",
+    "price_too_low",
+    "uncollectible",
+    "refunded",
+    "auto_refunded",
+    "partially_refunded",
+    "dispute_warning",
+    "dispute_needs_response",
+    "dispute_warning_needs_response",
+    "resolution_needs_response",
+    "dispute_under_review",
+    "dispute_warning_under_review",
+    "resolution_under_review",
+    "dispute_won",
+    "dispute_warning_closed",
+    "resolution_won",
+    "dispute_lost",
+    "dispute_closed",
+    "resolution_lost",
+    "drafted",
+    "incomplete",
+    "unresolved",
+    "open_dispute",
+    "open_resolution"
+   ]
+  },
+  "ReceiptStatus": {
+   "enum": [
+    "draft",
+    "open",
+    "authorized",
+    "paid",
+    "pending",
+    "uncollectible",
+    "unresolved",
+    "void"
    ]
   }
  },

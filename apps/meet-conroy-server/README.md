@@ -31,14 +31,15 @@ A price under US$9.00 gets `422 price_below_minimum` with the message "The lowes
 ## Layout
 
 ```
-src/                 the app: router, handlers, validation, money, Whop client, webhooks, auth, rate limits, logs
+src/                 the app: router, handlers, validation, money, Whop client, webhooks, auth, rate limits, logs,
+                     client IP (ip.js)
   http/              body cap, errors, CORS and security headers
   auth/jwt.js        session token check (JWKS: ES256/RS256, or HS256) with WebCrypto
   whop/client.js     Whop REST client: pinned Api-Version-Date, Idempotency-Key on every write, timeouts, retries
   webhooks/          Standard Webhooks signature check, event handling
   handlers/          seller, products, checkouts, orders, sales, refunds, tick, health
 adapters/
-  store-memory.js    in-memory store (tests and local runs only; refused in production)
+  store-memory.js    in-memory store (tests and local Node runs only; refused in production and on hosted runtimes)
   store-supabase.js  Postgres store through Supabase's REST RPC
   files-memory.js, files-supabase.js   private file storage with short signed links
   sql/schema.sql     the database: private tables, row-level security, append-only hash-chained audit log
@@ -51,7 +52,9 @@ scripts/
   verify-audit.mjs          checks the audit log's hash chain in the database
   sync-supabase.mjs         copies src/ into the Supabase functions folder before a deploy
   dev/extract-openapi-subset.mjs   rebuilds the test fixture from Whop's pinned OpenAPI file
-test/                node:test suites, a fake Whop that checks every request against the OpenAPI shapes
+test/                node:test suites, a fake Whop that checks every request against the OpenAPI shapes;
+                     security-*.test.js is the security regression suite
+scripts/whop-permission-actions.json   every permission name in the pinned spec (for the read-only check)
 ```
 
 ## Run the tests
@@ -66,6 +69,11 @@ Needs Node 20 or later. No network is used: Whop is replaced by a fake that chec
 
 `test/store-postgres.test.js` also runs the real `adapters/sql/schema.sql` on a throwaway local PostgreSQL
 (16 or later) when one is installed, and is skipped otherwise.
+
+`test/security-*.test.js` is the security regression suite: every attack found in the review (onboarding races,
+stolen or anonymous tokens, forged client IPs, discounted or stale payments, double refunds, leaked or weak
+secrets, …) is a test named after its finding, and the SQL store runs the same attacks in
+`test/store-postgres.test.js` (`sql.security.*`). See docs/DESIGN.md section 12.
 
 ## Run locally
 
@@ -89,20 +97,32 @@ Names only are listed in `.env.example`. Values go in the host's secret store, n
 | `WHOP_API_KEY` | yes | The runtime Whop key, with exactly the permissions below. |
 | `WHOP_PLATFORM_ACCOUNT_ID` | yes | The owner's platform account id (`biz_...`). Every subaccount's parent is checked against it. |
 | `WHOP_WEBHOOK_SECRET` | yes | The webhook's signing secret (`ws_...`), shown once by Whop when the webhook is created. |
-| `WHOP_WEBHOOK_SECRET_NEXT` | no | The next signing secret, only while rotating. |
+| `WHOP_WEBHOOK_SECRET_NEXT` | no | The next signing secret, only while rotating. Must differ from the current one. |
 | `AUTH_MODE` | no | `jwks` (default) or `hs256`. |
 | `AUTH_ISSUER` | yes | The token issuer. Supabase: `https://<project-ref>.supabase.co/auth/v1` |
 | `AUTH_AUDIENCE` | yes | The token audience. Supabase: `authenticated` |
 | `AUTH_JWKS_URL` | jwks | Supabase: `https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json` (same host as the issuer) |
 | `AUTH_JWT_SECRET` | hs256 | Only for `hs256`: the shared JWT secret, at least 32 bytes. Prefer `jwks`. |
-| `STORE` | no | `supabase` (default) or `memory`. `memory` is refused when `WHOP_ENV=production`. |
+| `STORE` | no | `supabase` (default) or `memory`. `memory` is refused when `WHOP_ENV=production` and on Supabase and Cloudflare in every environment (isolates share no memory). |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | supabase | Injected automatically inside Supabase Edge Functions. Set them yourself only on Node or Cloudflare. |
-| `PRODUCT_FILES_BUCKET` | no | The private Storage bucket. Default `product-files` (created by `schema.sql`). |
+| `PRODUCT_FILES_BUCKET` | no | The private Storage bucket. Default `product-files` (created by `schema.sql`). Lower-case letters, digits and `-`. The server checks the bucket is private before it signs any link. |
 | `CRON_SECRET` | yes | 32 to 512 characters. Authenticates the 10-minute job. Make one with `openssl rand -hex 32`. |
 | `IP_HASH_KEY` | yes | At least 32 characters. Keys the IP hashes used by rate limits and logs. `openssl rand -hex 32`. |
-| `LOG_LEVEL` | no | `debug`, `info` (default), `warn` or `error`. |
+| `LOG_LEVEL` | no | `debug`, `info` (default), `warn` or `error`. `debug` is refused in production. |
+| `CLIENT_IP_SOURCE` | no | Where the client IP comes from: `x-forwarded-for` (default; the right-most public entry, which the edge appends), `cf-connecting-ip` or `x-real-ip`. Set it after the check in "Client IP on Supabase" below. Cloudflare always uses `CF-Connecting-IP`. |
+| `TRUSTED_PROXY_HOPS` | no | `0` (default) to `5`: how many right-most `X-Forwarded-For` entries your own proxies add in front of the server. |
 
 `WHOP_SETUP_API_KEY` must **never** be set on the server: the server refuses to start if it is.
+
+The server also refuses to start, naming the variable but never its value, when a secret you choose
+(`WHOP_WEBHOOK_SECRET`, `AUTH_JWT_SECRET`, `CRON_SECRET`, `IP_HASH_KEY`) is short, a placeholder such as
+`change-this...`, or one character repeated; when any two secrets are the same value; and, in production, when a
+value looks like a test value (`..._not_real`, `fake`, `test_...`). Make each one with `openssl rand -hex 32`.
+
+Session tokens: the server accepts tokens that live at most one hour (Supabase's default JWT expiry, 3600 seconds;
+do not raise it), refuses Supabase anonymous users, and checks on every request that the token's session still
+exists and the user is not banned. Payout links, onboarding links and refunds also need MFA or a sign-in within the
+last 10 minutes; otherwise the app gets `403 reauth_required` and asks the person to sign in again.
 
 ## Whop permissions
 
@@ -113,7 +133,7 @@ Create it in Whop under Developer, API keys, named "Meet Conroy server". Tick ex
 | Permission | Why | Whop operation |
 |---|---|---|
 | `company:create_child` | Create a seller's subaccount | `createAccount` |
-| `company:balance:read` | Read a seller's status, capabilities and required actions | `retrieveAccount` |
+| `company:balance:read` | Read a seller's status, capabilities and required actions; find a seller's own subaccount by `external_id` if Whop reports a conflict | `retrieveAccount`, `listAccounts` |
 | `access_pass:create` | Create a product on a seller's subaccount | `createProduct` |
 | `access_pass:update` | Change a product's title and description | `updateProduct` |
 | `checkout_configuration:create` | Create a checkout link with the 8% fee | `createCheckoutConfiguration` |
@@ -127,7 +147,8 @@ Create it in Whop under Developer, API keys, named "Meet Conroy server". Tick ex
 **Do not tick** on the runtime key: any `payout:*` permission, `payment:charge`, `company:update`,
 `company:update_child_fees`, `company:delete_child`, `company:suspend_child`, `developer:manage_webhook`,
 `developer:manage_api_key`, any `identity:*` or `member:*` permission, or a role such as Owner or Admin.
-`npm run whop:check` reports any of these that are granted.
+`npm run whop:check` asks Whop about every one of the 314 permission names in the pinned spec and reports any
+granted permission that is not in the table above.
 
 ### Setup key (one-time, never on the server)
 
@@ -159,7 +180,8 @@ when the app goes live (check supabase.com/pricing).
    ```
 
    Keep `supabase.env` outside the repo (or delete it right after), or set each name with
-   `supabase secrets set NAME=value`.
+   `supabase secrets set NAME=value`. (`*.env`, `.env*`, `.envrc` and `.dev.vars*` are git-ignored here as a
+   safety net, and a test checks it.)
 7. **Copy the code and deploy the three functions:**
 
    ```
@@ -193,9 +215,23 @@ when the app goes live (check supabase.com/pricing).
    $$);
    ```
 
-9. **Point the app at the API:** `https://<project-ref>.supabase.co/functions/v1/api` followed by the paths in
+9. **Client IP on Supabase** (sandbox, once). Per-IP limits must key on the address the edge saw, not on
+   anything a client can write. Temporarily log the three headers in the `api` function (for example
+   `console.log(request.headers.get("x-forwarded-for"), request.headers.get("cf-connecting-ip"), request.headers.get("x-real-ip"))`),
+   redeploy, then run:
+
+   ```
+   curl -H 'X-Forwarded-For: 1.2.3.4' https://<project-ref>.supabase.co/functions/v1/api/v1/health
+   ```
+
+   - `1.2.3.4` first and your real IP last in `x-forwarded-for`: keep the default (`CLIENT_IP_SOURCE` unset).
+   - Your real IP alone in `cf-connecting-ip` or `x-real-ip`: set `CLIENT_IP_SOURCE` to that header name.
+   - More entries after your real IP that belong to proxies you run: set `TRUSTED_PROXY_HOPS` to their count.
+
+   Then remove the log line and redeploy.
+10. **Point the app at the API:** `https://<project-ref>.supabase.co/functions/v1/api` followed by the paths in
    `docs/API.md` (for example `.../functions/v1/api/v1/seller`).
-10. **Whop setup** (next section), then `npm run whop:check`, then the sandbox test plan in DESIGN.md section 14
+11. **Whop setup** (next section), then `npm run whop:check`, then the sandbox test plan in DESIGN.md section 14
     before switching `WHOP_ENV` to `production`.
 
 ## Whop setup (once)
@@ -264,7 +300,8 @@ WHOP_ENV=sandbox npm run whop:check      # the sandbox host
 
 It only sends GET requests (`/accounts/me`, `/permissions`, `/accounts/<biz>/fees`) and prints status codes, the
 account id and title, the granted permission names (missing runtime permissions and any that should not be
-there), and the fee mode and payments markup. It never prints the key and never writes to Whop. A 403 on
+there: it asks about every permission name Whop defines, in batches if needed), and the fee mode and payments
+markup. It never prints the key and never writes to Whop. A 403 on
 `/accounts/me` is expected for the runtime key (it has no `company:basic:read`): set `WHOP_PLATFORM_ACCOUNT_ID`.
 It exits with code 2 when something needs attention.
 
@@ -304,14 +341,25 @@ automatically. On Cloudflare or Node, update `SUPABASE_SERVICE_ROLE_KEY` yoursel
 ## Security in short
 
 - The Whop key, webhook secret, service key and cron secret exist only in the host's secret store. Logs redact
-  them (and emails, bearer tokens and key-shaped strings); clients get generic errors with a request id and never a
-  stack trace (`test/secrets.test.js`, `test/repo.test.js`).
-- Every user route needs a valid session token: signature, expiry, audience, issuer, role and a UUID subject are
-  checked with WebCrypto (`test/auth.test.js`).
+  them (also URL-encoded or JSON-escaped, before any cut), and emails, bearer and basic credentials, credential-like
+  query values and key-shaped strings; clients get generic errors with a request id and never a stack trace
+  (`test/secrets.test.js`, `test/repo.test.js`, `test/security-config.test.js`). Weak, placeholder or reused
+  secrets stop the server at start-up.
+- Every user route needs a valid session token: signature, expiry (at most one hour), audience, issuer, role and a
+  UUID subject are checked with WebCrypto; anonymous users are refused; the session must still exist and the user
+  must not be banned; money and permission routes need MFA or a recent sign-in (`test/auth.test.js`,
+  `test/security-authz.test.js`).
+- Per-IP limits use the address the edge saw (the right-most `X-Forwarded-For` entry, or `CF-Connecting-IP`),
+  never an entry a client can write.
 - One seller can never read, change, refund or get links for another seller's records: ids are looked up within
   the caller's own records, and anything else is 404 (`test/idor.test.js`).
-- Webhooks: Standard Webhooks signature with HMAC-SHA256, constant-time compare, a 5-minute window, stored event
-  ids, and a re-read from Whop before any change (`test/webhook-verify.test.js`, `test/webhook-flow.test.js`).
+- Webhooks: Standard Webhooks signature with HMAC-SHA256 checked first (no IP block ever stops a signed delivery),
+  constant-time compare, a 5-minute window, stored event ids, and a re-read from Whop before any change. Re-reads are
+  ordered by Whop's own clock, so an old one never overwrites a newer refund; a revoked file stays revoked; a
+  payment with a promo code or a total below the price never unlocks; a fee below 8% holds the file for review
+  (`test/webhook-verify.test.js`, `test/webhook-flow.test.js`, `test/security-payments.test.js`).
+- One onboarding request at a time per user, one open refund per sale, and a subaccount is linked only if Whop
+  shows it is this user's own.
 - Strict CORS for `APP_ORIGIN` only, security headers on every response, a 16 KB JSON body cap, strict input
   validation (https URLs only, ids by pattern, unknown fields refused), and rate limits per user and per IP
   (`test/http.test.js`).

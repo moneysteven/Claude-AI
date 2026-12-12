@@ -94,7 +94,7 @@ test("whop.client.responses: redirects are errors; oversized and non-JSON bodies
 });
 
 test("whop.client.scopes: every runtime operation is in the pinned spec with the scope the README lists", () => {
-  const runtime = ["createAccount", "retrieveAccount", "createAccountLink", "createProduct", "updateProduct", "createCheckoutConfiguration", "deleteCheckoutConfiguration", "retrievePayment", "listPayments", "refundPayment"];
+  const runtime = ["createAccount", "retrieveAccount", "listAccounts", "createAccountLink", "createProduct", "updateProduct", "createCheckoutConfiguration", "deleteCheckoutConfiguration", "retrievePayment", "listPayments", "refundPayment"];
   assert.deepEqual(Object.keys(OPERATION_SCOPES).sort(), [...runtime].sort());
   // In the spec, scopes are alternatives: [[a], [b, c]] means "a" OR "b and c". [[]] means none needed.
   for (const op of runtime) {

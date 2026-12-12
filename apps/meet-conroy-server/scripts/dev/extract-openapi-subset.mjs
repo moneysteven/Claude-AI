@@ -15,7 +15,7 @@ import { dirname, join } from "node:path";
 
 const OPS = [
   // runtime key
-  "createAccount", "retrieveAccount", "createAccountLink", "createProduct", "updateProduct",
+  "createAccount", "retrieveAccount", "listAccounts", "createAccountLink", "createProduct", "updateProduct",
   "createCheckoutConfiguration", "deleteCheckoutConfiguration", "retrievePayment", "listPayments", "refundPayment",
   // read-only check and setup key
   "retrieveRequestingAccount", "listPermissions", "retrieveAccountFees", "updateAccountFees",
@@ -151,6 +151,9 @@ const subset = {
   schemas: {
     Money: lite(spec.components.schemas.Money, 1),
     PaymentListItemApplicationFee: lite(spec.components.schemas.PaymentListItem.properties.application_fee, 1),
+    // Every payment substatus and status Whop can send: the derive tests walk all of them.
+    FriendlyReceiptStatus: { enum: res(spec.components.schemas.FriendlyReceiptStatus).enum.filter((v) => v !== null) },
+    ReceiptStatus: { enum: res(spec.components.schemas.ReceiptStatus).enum.filter((v) => v !== null) },
   },
   webhookEvents: Object.keys(spec.webhooks),
   createWebhookEvents: res(res(spec.paths["/webhooks"].post.requestBody).content["application/json"].schema.properties.events.items).enum,
@@ -160,3 +163,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const outFile = join(here, "..", "..", "test", "fixtures", "whop-openapi-subset.json");
 writeFileSync(outFile, JSON.stringify(subset, null, 1) + "\n");
 console.log("wrote", outFile, "from spec sha256", sha256);
+
+// Every permission name Whop defines: the read-only check asks about ALL of them, so a key granted
+// anything beyond the runtime list is caught (scripts/whop-readonly-check.mjs).
+const actionsFile = join(here, "..", "whop-permission-actions.json");
+const actions = res(spec.components.schemas.PermissionAction).enum.filter((v) => typeof v === "string");
+writeFileSync(actionsFile, JSON.stringify({ source: subset.source, sha256, actions }, null, 1) + "\n");
+console.log("wrote", actionsFile, `(${actions.length} names)`);

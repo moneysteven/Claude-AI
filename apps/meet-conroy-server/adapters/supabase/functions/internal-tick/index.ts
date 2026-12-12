@@ -5,8 +5,8 @@
 //
 // URL for Supabase Cron: https://<project>.supabase.co/functions/v1/internal-tick/v1/internal/tick
 
-import { buildApp, firstForwardedFor } from "../_shared/mc/adapters/bootstrap.js";
+import { buildApp } from "../_shared/mc/adapters/bootstrap.js";
 
-const { app } = buildApp({ ...Deno.env.toObject(), BASE_PATH: "/internal-tick" }, { mode: "tick" });
+const { app, clientIp } = buildApp({ ...Deno.env.toObject(), BASE_PATH: "/internal-tick" }, { runtime: "supabase", mode: "tick" });
 
-Deno.serve((request: Request) => app.fetch(request, { clientIp: firstForwardedFor(request) }));
+Deno.serve((request: Request) => app.fetch(request, { clientIp: clientIp(request) }));

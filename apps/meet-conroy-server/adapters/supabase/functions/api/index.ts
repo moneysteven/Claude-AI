@@ -4,9 +4,9 @@
 //
 // URL: https://<project>.supabase.co/functions/v1/api/v1/...
 
-import { buildApp, firstForwardedFor } from "../_shared/mc/adapters/bootstrap.js";
+import { buildApp } from "../_shared/mc/adapters/bootstrap.js";
 
 // Supabase passes the function name as the first path segment, so this function's base path is /api.
-const { app } = buildApp({ ...Deno.env.toObject(), BASE_PATH: "/api" }, { mode: "api" });
+const { app, clientIp } = buildApp({ ...Deno.env.toObject(), BASE_PATH: "/api" }, { runtime: "supabase", mode: "api" });
 
-Deno.serve((request: Request) => app.fetch(request, { clientIp: firstForwardedFor(request) }));
+Deno.serve((request: Request) => app.fetch(request, { clientIp: clientIp(request) }));

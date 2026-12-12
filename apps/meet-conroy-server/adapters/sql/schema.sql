@@ -52,6 +52,9 @@ create table if not exists mc_private.sellers (
   updated_at          timestamptz not null default date_trunc('milliseconds', now()),
   constraint active_has_account check (state <> 'active' or whop_account_id is not null)
 );
+-- Onboarding lease (docs/DESIGN.md 5.1): one request at a time may call Whop's createAccount for a user.
+alter table mc_private.sellers add column if not exists lease_id uuid;
+alter table mc_private.sellers add column if not exists claimed_at timestamptz;
 
 create table if not exists mc_private.products (
   id               uuid primary key,
@@ -93,6 +96,14 @@ create table if not exists mc_private.orders (
   constraint fee_is_8_percent check (fee_cents = (price_cents * 8 + 50) / 100),
   constraint buyer_is_not_seller check (buyer_user_id <> seller_user_id)
 );
+-- Whop's own numbers for the paid payment, uncapped (tax added on top and card surcharges make them larger
+-- than price_cents), and Whop's updated_at, so an older re-read can never overwrite a newer one.
+-- refunded_cents above is what we show: least(whop_refunded_cents, price_cents), so its check never fires.
+alter table mc_private.orders add column if not exists whop_total_cents bigint check (whop_total_cents >= 0);
+alter table mc_private.orders add column if not exists whop_refunded_cents bigint not null default 0 check (whop_refunded_cents >= 0);
+alter table mc_private.orders add column if not exists whop_updated_at timestamptz;
+-- Set when the 8% fee Whop reports is lower than ours: access stays paused until the owner has looked.
+alter table mc_private.orders add column if not exists fee_hold boolean not null default false;
 create index if not exists orders_seller_created on mc_private.orders (seller_user_id, created_at desc, id desc);
 create index if not exists orders_buyer_product on mc_private.orders (buyer_user_id, product_id, created_at desc);
 create index if not exists orders_open on mc_private.orders (status, expires_at) where status in ('created','waiting','failed');
@@ -132,6 +143,7 @@ create table if not exists mc_private.refunds (
   created_at     timestamptz not null default date_trunc('milliseconds', now()),
   updated_at     timestamptz not null default date_trunc('milliseconds', now())
 );
+create index if not exists refunds_order_state on mc_private.refunds (order_id, state);
 
 create table if not exists mc_private.processed_events (
   event_id    text primary key check (char_length(event_id) between 1 and 255),
@@ -253,7 +265,8 @@ language sql stable set search_path = '' as $$
     'whopCheckoutId', o.whop_checkout_id, 'whopVariantId', o.whop_variant_id, 'whopPaymentId', o.whop_payment_id,
     'purchaseUrl', o.purchase_url, 'refundedCents', o.refunded_cents, 'feeSeenCents', o.fee_seen_cents,
     'createdAt', mc_private.ts(o.created_at), 'expiresAt', mc_private.ts(o.expires_at), 'paidAt', mc_private.ts(o.paid_at),
-    'updatedAt', mc_private.ts(o.updated_at)) end
+    'updatedAt', mc_private.ts(o.updated_at), 'whopTotalCents', o.whop_total_cents, 'whopRefundedCents', o.whop_refunded_cents,
+    'whopUpdatedAt', mc_private.ts(o.whop_updated_at), 'feeHold', o.fee_hold) end
 $$;
 
 create or replace function mc_private.external_json(e mc_private.external_payments) returns jsonb
@@ -349,6 +362,19 @@ language sql stable security definer set search_path = '' as $$
           from auth.users u where u.id = (p->>'userId')::uuid)
 $$;
 
+create or replace function mc_api.get_session_status(p jsonb) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  -- The second security-definer function: says only whether ONE session of ONE user is still live
+  -- (not signed out or revoked, not past not_after) and the user is not banned or deleted. Nothing else.
+  select to_jsonb((case when exists (
+    select 1 from auth.sessions s join auth.users u on u.id = s.user_id
+    where s.id = (p->>'sessionId')::uuid and s.user_id = (p->>'userId')::uuid
+      and (s.not_after is null or s.not_after > now())
+      and (u.banned_until is null or u.banned_until <= now())
+      and u.deleted_at is null
+  ) then 'active' else 'inactive' end)::text)
+$$;
+
 create or replace function mc_api.get_seller(p jsonb) returns jsonb
 language sql stable set search_path = '' as $$
   select (select mc_private.seller_json(s) from mc_private.sellers s where s.user_id = (p->>'userId')::uuid)
@@ -361,28 +387,59 @@ $$;
 
 create or replace function mc_api.begin_seller_create(p jsonb) returns jsonb
 language plpgsql set search_path = '' as $$
+-- Claims the right to call Whop's createAccount for this user: 'claimed', 'in_progress' (another request
+-- holds a live lease) or 'exists' (already linked). The row lock makes two first calls take turns.
+declare
+  s mc_private.sellers;
+  lease_s integer := least(greatest(coalesce((p->>'leaseSeconds')::integer, 120), 10), 600);
 begin
-  insert into mc_private.sellers (user_id, country) values ((p->>'userId')::uuid, nullif(p->>'country', ''))
+  insert into mc_private.sellers (user_id, country, lease_id, claimed_at)
+  values ((p->>'userId')::uuid, nullif(p->>'country', ''), (p->>'leaseId')::uuid, now())
   on conflict (user_id) do nothing;
-  return to_jsonb((case when found then 'created' else 'exists' end)::text);
+  if found then return to_jsonb('claimed'::text); end if;
+  select * into s from mc_private.sellers where user_id = (p->>'userId')::uuid for update;
+  if s.whop_account_id is not null then return to_jsonb('exists'::text); end if;
+  if s.lease_id is not null and s.claimed_at > now() - make_interval(secs => lease_s) then
+    return to_jsonb('in_progress'::text);
+  end if;
+  update mc_private.sellers set lease_id = (p->>'leaseId')::uuid, claimed_at = now(),
+    country = coalesce(country, nullif(p->>'country', '')), updated_at = date_trunc('milliseconds', now())
+  where user_id = s.user_id;
+  return to_jsonb('claimed'::text);
+end $$;
+
+create or replace function mc_api.release_seller_lease(p jsonb) returns jsonb
+language plpgsql set search_path = '' as $$
+begin
+  update mc_private.sellers set lease_id = null, claimed_at = null, updated_at = date_trunc('milliseconds', now())
+  where user_id = (p->>'userId')::uuid and whop_account_id is null and lease_id = (p->>'leaseId')::uuid;
+  return null;
 end $$;
 
 create or replace function mc_api.set_seller_account(p jsonb) returns jsonb
 language plpgsql set search_path = '' as $$
+-- Links the Whop account. Never re-points a seller already linked to a DIFFERENT account (returns null).
 declare s mc_private.sellers;
 begin
-  update mc_private.sellers set whop_account_id = p->>'bizId', state = 'active', updated_at = date_trunc('milliseconds', now())
-  where user_id = (p->>'userId')::uuid returning * into s;
-  if not found then raise exception 'seller missing'; end if;
+  update mc_private.sellers set whop_account_id = p->>'bizId',
+    state = case when state = 'disconnected' then state else 'active' end,
+    lease_id = null, claimed_at = null, updated_at = date_trunc('milliseconds', now())
+  where user_id = (p->>'userId')::uuid and (whop_account_id is null or whop_account_id = p->>'bizId')
+  returning * into s;
+  if not found then
+    if not exists (select 1 from mc_private.sellers where user_id = (p->>'userId')::uuid) then raise exception 'seller missing'; end if;
+    return null;
+  end if;
   return mc_private.seller_json(s);
 end $$;
 
 create or replace function mc_api.mark_seller_conflict(p jsonb) returns jsonb
 language plpgsql set search_path = '' as $$
+-- Only the request that holds the lease may mark a conflict.
 begin
-  update mc_private.sellers set state = 'conflict', updated_at = date_trunc('milliseconds', now())
-  where user_id = (p->>'userId')::uuid and whop_account_id is null;
-  return null;
+  update mc_private.sellers set state = 'conflict', lease_id = null, claimed_at = null, updated_at = date_trunc('milliseconds', now())
+  where user_id = (p->>'userId')::uuid and whop_account_id is null and lease_id = (p->>'leaseId')::uuid;
+  return to_jsonb(found);
 end $$;
 
 create or replace function mc_api.update_seller_status(p jsonb) returns jsonb
@@ -610,10 +667,22 @@ $$;
 
 create or replace function mc_api.set_order_fee_seen(p jsonb) returns jsonb
 language plpgsql set search_path = '' as $$
+-- Records the fee Whop reports. With hold, access is paused until the owner has looked (docs/DESIGN.md 4).
+declare hold boolean := coalesce((p->>'hold')::boolean, false);
 begin
-  update mc_private.orders set fee_seen_cents = (p->>'cents')::integer, updated_at = date_trunc('milliseconds', now())
+  update mc_private.orders set fee_seen_cents = (p->>'cents')::integer, fee_hold = fee_hold or hold,
+    updated_at = date_trunc('milliseconds', now())
   where id = (p->>'orderId')::uuid;
-  if found then perform mc_private.audit(p->'audit'); end if;
+  if not found then return null; end if;
+  perform mc_private.audit(p->'audit');
+  if hold then
+    update mc_private.entitlements set state = 'paused', changed_at = date_trunc('milliseconds', now()), reason = 'fee_hold'
+    where order_id = (p->>'orderId')::uuid and state = 'active';
+    if found then
+      perform mc_private.audit(jsonb_build_object('actorType', 'system', 'action', 'entitlement.paused', 'subjectType', 'order',
+        'subjectId', p->>'orderId', 'requestId', p->'audit'->>'requestId', 'details', jsonb_build_object('reason', 'fee_hold')));
+    end if;
+  end if;
   return null;
 end $$;
 
@@ -695,55 +764,92 @@ end $$;
 
 create or replace function mc_api.apply_payment_state(p jsonb) returns jsonb
 language plpgsql set search_path = '' as $$
+-- Applies one re-read of a Whop payment to an order, in one transaction. The same rules as the memory store:
+--  'duplicate'       the event id was already processed
+--  'applied'         state changed (or confirmed) and the event id recorded
+--  'stale'           an older read than the one applied (Whop's updated_at older, or less refunded): no change,
+--                    the event is NOT recorded (the caller re-reads)
+--  'second_payment'  another payment is already this order's paid one: no change, NOT recorded
+--  'ignored'         an unpaid attempt on an order another payment already paid: recorded only
+-- The order is pinned to a payment only once Whop says it is paid; 'revoked' is final; refunded and
+-- dispute_lost orders stay so; a fee hold keeps access paused. Whop's numbers go in uncapped columns.
 declare
   o mc_private.orders;
   e mc_private.entitlements;
   prev text;
+  next_state text;
   new_state text := p->>'orderState';
   ent text := p->>'entitlement';
+  want text;
+  is_paid boolean := (p->>'paymentStatus') = 'paid';
+  pinned boolean;
+  new_refunded bigint := greatest(coalesce((p->>'refundedCents')::bigint, 0), 0);
+  new_total bigint := (p->>'totalCents')::bigint;
+  new_at timestamptz := (p->>'whopUpdatedAt')::timestamptz;
   order_audit jsonb := '{"waiting":"order.waiting","paid":"order.paid","partly_refunded":"order.refunded","refunded":"order.refunded","disputed":"order.disputed","dispute_lost":"order.disputed","failed":"order.failed"}';
   ent_audit jsonb := '{"active":"entitlement.granted","paused":"entitlement.paused","revoked":"entitlement.revoked"}';
   refund jsonb := p->'refund';
   rid uuid;
 begin
-  if not mc_private.mark_processed(p, 'applied') then return to_jsonb('duplicate'::text); end if;
+  if exists (select 1 from mc_private.processed_events where event_id = p->>'eventId') then return to_jsonb('duplicate'::text); end if;
   select * into o from mc_private.orders where id = (p->>'orderId')::uuid for update;
   if not found then raise exception 'order missing'; end if;
-  if o.whop_payment_id is not null and o.whop_payment_id <> p->>'paymentId' then raise exception 'second payment for order'; end if;
+  if o.whop_payment_id is not null and o.whop_payment_id <> p->>'paymentId' then
+    if is_paid then return to_jsonb('second_payment'::text); end if;
+    if not mc_private.mark_processed(p, 'ignored') then return to_jsonb('duplicate'::text); end if;
+    return to_jsonb('ignored'::text);
+  end if;
+  pinned := o.whop_payment_id is not null and o.whop_payment_id = p->>'paymentId';
+  if pinned and ((new_at is not null and o.whop_updated_at is not null and new_at < o.whop_updated_at)
+                 or new_refunded < o.whop_refunded_cents) then
+    return to_jsonb('stale'::text);
+  end if;
+  if not mc_private.mark_processed(p, 'applied') then return to_jsonb('duplicate'::text); end if;
   prev := o.status;
+  next_state := case when prev in ('refunded','dispute_lost') then prev else new_state end;
   update mc_private.orders set
-    status = new_state,
-    whop_payment_id = p->>'paymentId',
-    refunded_cents = (p->>'refundedCents')::integer,
+    status = next_state,
+    whop_payment_id = case when is_paid or pinned then p->>'paymentId' else whop_payment_id end,
+    whop_refunded_cents = case when is_paid or pinned then greatest(whop_refunded_cents, new_refunded) else whop_refunded_cents end,
+    whop_total_cents = case when (is_paid or pinned) and new_total is not null then new_total else whop_total_cents end,
+    whop_updated_at = case when (is_paid or pinned) and new_at is not null and (whop_updated_at is null or new_at >= whop_updated_at)
+                           then new_at else whop_updated_at end,
+    refunded_cents = case when is_paid or pinned then least(greatest(whop_refunded_cents, new_refunded), price_cents)::integer
+                          else refunded_cents end,
     paid_at = case when paid_at is null and p->>'paidAt' is not null and ent <> 'none' then (p->>'paidAt')::timestamptz else paid_at end,
     updated_at = date_trunc('milliseconds', now())
-  where id = o.id;
-  if prev <> new_state and order_audit ? new_state then
-    perform mc_private.audit(jsonb_build_object('actorType', 'whop', 'action', order_audit->>new_state, 'subjectType', 'order',
-      'subjectId', o.id, 'requestId', p->>'requestId', 'details', jsonb_build_object('from', prev, 'to', new_state, 'eventType', p->>'eventType')));
+  where id = o.id
+  returning * into o;
+  if prev <> next_state and order_audit ? next_state then
+    perform mc_private.audit(jsonb_build_object('actorType', 'whop', 'action', order_audit->>next_state, 'subjectType', 'order',
+      'subjectId', o.id, 'requestId', p->>'requestId', 'details', jsonb_build_object('from', prev, 'to', next_state, 'eventType', p->>'eventType')));
   end if;
 
+  want := case when ent = 'active' and o.fee_hold then 'paused' else ent end;
   select * into e from mc_private.entitlements where order_id = o.id for update;
   if not found then
     -- Only a verified payment.succeeded may create an entitlement.
-    if (p->>'allowGrant')::boolean and ent in ('active','paused') then
+    if (p->>'allowGrant')::boolean and want in ('active','paused') then
       insert into mc_private.entitlements (order_id, buyer_user_id, product_id, state, reason)
-      values (o.id, o.buyer_user_id, o.product_id, ent, left(p->>'eventType', 100));
-      perform mc_private.audit(jsonb_build_object('actorType', 'whop', 'action', ent_audit->>ent, 'subjectType', 'order',
+      values (o.id, o.buyer_user_id, o.product_id, want, left(p->>'eventType', 100));
+      perform mc_private.audit(jsonb_build_object('actorType', 'whop', 'action', ent_audit->>want, 'subjectType', 'order',
         'subjectId', o.id, 'requestId', p->>'requestId', 'details', jsonb_build_object('eventType', p->>'eventType')));
     end if;
-  elsif ent <> 'none' and e.state <> ent then
-    update mc_private.entitlements set state = ent, changed_at = date_trunc('milliseconds', now()), reason = left(p->>'eventType', 100)
+  elsif want <> 'none' and e.state <> want and e.state <> 'revoked' then
+    update mc_private.entitlements set state = want, changed_at = date_trunc('milliseconds', now()), reason = left(p->>'eventType', 100)
     where order_id = o.id;
-    perform mc_private.audit(jsonb_build_object('actorType', 'whop', 'action', ent_audit->>ent, 'subjectType', 'order',
+    perform mc_private.audit(jsonb_build_object('actorType', 'whop', 'action', ent_audit->>want, 'subjectType', 'order',
       'subjectId', o.id, 'requestId', p->>'requestId', 'details', jsonb_build_object('eventType', p->>'eventType')));
   end if;
 
   if refund is not null and jsonb_typeof(refund) = 'object' then
-    update mc_private.refunds set state = refund->>'state',
-      whop_refund_id = coalesce(whop_refund_id, refund->>'whopRefundId'), updated_at = date_trunc('milliseconds', now())
-    where id = (refund->>'id')::uuid and order_id = o.id
-    returning id into rid;
+    update mc_private.refunds r set state = refund->>'state',
+      whop_refund_id = case when r.whop_refund_id is null and not exists (
+          select 1 from mc_private.refunds x where x.whop_refund_id = refund->>'whopRefundId' and x.id <> r.id)
+        then refund->>'whopRefundId' else r.whop_refund_id end,
+      updated_at = date_trunc('milliseconds', now())
+    where r.id = (refund->>'id')::uuid and r.order_id = o.id
+    returning r.id into rid;
     if rid is not null then
       perform mc_private.audit(jsonb_build_object('actorType', 'whop', 'action', 'refund.updated', 'subjectType', 'refund',
         'subjectId', rid, 'requestId', p->>'requestId', 'details', jsonb_build_object('state', refund->>'state')));
@@ -817,22 +923,37 @@ $$;
 
 create or replace function mc_api.create_refund(p jsonb) returns jsonb
 language plpgsql set search_path = '' as $$
-declare r mc_private.refunds;
+-- One open refund per order: the order row lock makes concurrent requests take turns, and a refund that
+-- is still requested or pending (touched within openWindowMs) refuses a second one ('in_progress').
+declare
+  r mc_private.refunds;
+  win_ms bigint := least(greatest(coalesce((p->>'openWindowMs')::bigint, 900000), 60000), 86400000);
 begin
+  select * into r from mc_private.refunds where id = (p->>'id')::uuid;
+  if found then return jsonb_build_object('outcome', 'existing', 'refund', mc_private.refund_json(r)); end if;
+  perform 1 from mc_private.orders where id = (p->>'orderId')::uuid for update;
+  if not found then raise exception 'order missing'; end if;
+  if exists (select 1 from mc_private.refunds x where x.order_id = (p->>'orderId')::uuid and x.state in ('requested','pending')
+             and x.updated_at > now() - make_interval(secs => win_ms / 1000.0)) then
+    return jsonb_build_object('outcome', 'in_progress', 'refund', null);
+  end if;
   insert into mc_private.refunds (id, order_id, requested_by, amount_cents)
   values ((p->>'id')::uuid, (p->>'orderId')::uuid, (p->>'requestedBy')::uuid, (p->>'amountCents')::integer)
   on conflict (id) do nothing;
   select * into r from mc_private.refunds where id = (p->>'id')::uuid;
-  return mc_private.refund_json(r);
+  return jsonb_build_object('outcome', 'created', 'refund', mc_private.refund_json(r));
 end $$;
 
 create or replace function mc_api.update_refund_state(p jsonb) returns jsonb
 language plpgsql set search_path = '' as $$
 declare r mc_private.refunds;
 begin
-  update mc_private.refunds set state = p->>'state', whop_refund_id = coalesce(p->>'whopRefundId', whop_refund_id),
+  update mc_private.refunds x set state = p->>'state',
+    whop_refund_id = case when p->>'whopRefundId' is not null and not exists (
+        select 1 from mc_private.refunds y where y.whop_refund_id = p->>'whopRefundId' and y.id <> x.id)
+      then p->>'whopRefundId' else x.whop_refund_id end,
     updated_at = date_trunc('milliseconds', now())
-  where id = (p->>'refundId')::uuid returning * into r;
+  where x.id = (p->>'refundId')::uuid returning * into r;
   if not found then return null; end if;
   return mc_private.refund_json(r);
 end $$;

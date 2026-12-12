@@ -8,7 +8,8 @@ import { deriveId } from "../crypto.js";
 import { isDisputed } from "../derive.js";
 import { withIdempotency, readIdempotencyKey } from "../idempotency.js";
 import { decodeCursor, page } from "../cursor.js";
-import { callWhop, requireSeller } from "./common.js";
+import { WhopError } from "../whop/client.js";
+import { callWhop, mapWhopError, requireSeller } from "./common.js";
 
 function saleView(item) {
   if (item.source === "whop") {
@@ -73,6 +74,8 @@ export async function salesRefund(ctx) {
   if (!order) throw new ApiError("not_found");
   const seller = await ctx.store.getSeller(sellerId);
   if (!seller || !seller.whopAccountId) throw new ApiError("not_found");
+  // A seller whose Whop account was removed (fraud, closure) cannot move money through the app.
+  if (seller.state === "disconnected") throw new ApiError("seller_not_ready");
 
   return withIdempotency(
     { store: ctx.store, clock: ctx.clock, userId: sellerId, scope: "sales.refund", key, path: ctx.path, body: input },
@@ -102,15 +105,32 @@ export async function salesRefund(ctx) {
       // A "partial" amount that covers everything left is a full refund.
       const partial = amount !== undefined && amount < remaining ? amount : null;
 
-      const refundId = await deriveId("refund", sellerId, k);
-      const refund = await ctx.store.createRefund({ id: refundId, orderId: order.id, requestedBy: sellerId, amountCents: partial });
-      await callWhop(ctx, () =>
-        ctx.whop.refundPayment(
+      // The sale is part of the derived id, so a key reused for another sale never finds this refund.
+      const refundId = await deriveId("refund", sellerId, `${k}:${order.id}`);
+      const created = await ctx.store.createRefund({ id: refundId, orderId: order.id, requestedBy: sellerId, amountCents: partial });
+      // One open refund per sale: a double tap (two keys) cannot refund twice.
+      if (created.outcome === "in_progress") throw new ApiError("refund_in_progress");
+      const refund = created.refund;
+      if (!refund || refund.orderId !== order.id) throw new ApiError("idempotency_key_reused");
+      if (partial !== null && remaining > 0 && partial * 10 >= remaining * 9) {
+        // Owner policy (docs/DESIGN.md 5.5): a partial refund keeps access. One that leaves almost nothing
+        // is flagged so the owner can see a sale being moved off the platform.
+        ctx.logger.alert("refund.nearly_full_partial", { requestId: ctx.requestId, orderId: order.id, amountCents: partial, remainingCents: remaining });
+      }
+      try {
+        await ctx.whop.refundPayment(
           order.whopPaymentId,
           { partialAmountCents: partial, metadata: { mc_refund_id: refund.id, mc_order_id: order.id } },
           { idempotencyKey: `mc:refund:v1:${refund.id}` },
-        ),
-      );
+        );
+      } catch (err) {
+        // A clear "no" from Whop closes this refund so the seller can try again; an unclear failure (network,
+        // timeout, 5xx) leaves it open: a retry with the same key reaches Whop with the same Idempotency-Key.
+        if (err instanceof WhopError && err.status >= 400 && err.status < 500 && err.status !== 408 && err.status !== 409 && err.status !== 429) {
+          await ctx.store.updateRefundState(refund.id, { state: "failed" });
+        }
+        throw mapWhopError(err, ctx);
+      }
       await ctx.store.updateRefundState(refund.id, { state: "pending" });
       await ctx.audit("refund.requested", "order", order.id, { refundId: refund.id, amountCents: partial });
       return { status: 202, body: { refund: { id: refund.id, saleId: order.id, amountCents: partial, status: "requested" } } };

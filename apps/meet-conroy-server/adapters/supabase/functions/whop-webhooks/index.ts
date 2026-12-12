@@ -5,8 +5,8 @@
 //
 // URL to register in Whop: https://<project>.supabase.co/functions/v1/whop-webhooks/v1/webhooks/whop
 
-import { buildApp, firstForwardedFor } from "../_shared/mc/adapters/bootstrap.js";
+import { buildApp } from "../_shared/mc/adapters/bootstrap.js";
 
-const { app } = buildApp({ ...Deno.env.toObject(), BASE_PATH: "/whop-webhooks" }, { mode: "webhook" });
+const { app, clientIp } = buildApp({ ...Deno.env.toObject(), BASE_PATH: "/whop-webhooks" }, { runtime: "supabase", mode: "webhook" });
 
-Deno.serve((request: Request) => app.fetch(request, { clientIp: firstForwardedFor(request) }));
+Deno.serve((request: Request) => app.fetch(request, { clientIp: clientIp(request) }));

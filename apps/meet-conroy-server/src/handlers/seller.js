@@ -5,8 +5,27 @@ import { ApiError } from "../http/errors.js";
 import { schemas, emptyBody, isWhopId } from "../validate.js";
 import { deriveSellerStatus } from "../derive.js";
 import { withIdempotency, readIdempotencyKey } from "../idempotency.js";
-import { isWhopUrl } from "../whop/client.js";
-import { callWhop, requireSeller, sellerView, iso } from "./common.js";
+import { isWhopUrl, WhopError } from "../whop/client.js";
+import { callWhop, mapWhopError, requireSeller, sellerView, iso } from "./common.js";
+
+// How long one request may hold the right to call createAccount for a user (docs/DESIGN.md 5.1).
+export const SELLER_LEASE_SECONDS = 60;
+
+/**
+ * True only for a subaccount of OUR platform that WE made for THIS user: Whop echoes the external_id and
+ * metadata we sent. Anything else (another user's subaccount returned by a dedupe or a stale replay) is
+ * never linked.
+ */
+export function ownsAccount(account, userId, platformAccountId) {
+  return !!account && isWhopId("biz", account.id) && !!account.parent_account && account.parent_account.id === platformAccountId &&
+    account.external_id === userId && !!account.metadata && account.metadata.mc_user_id === userId;
+}
+
+async function ownerMismatch(ctx, userId, operationId, account) {
+  ctx.logger.alert("whop.subaccount_owner_mismatch", { requestId: ctx.requestId, operationId });
+  await ctx.audit("seller.owner_mismatch", "seller", userId, { operationId, whopAccountId: account && isWhopId("biz", account.id) ? account.id : null });
+  return new ApiError("upstream_rejected");
+}
 
 async function refreshStatus(ctx, seller, { pathKind = "user" } = {}) {
   const account = await callWhop(ctx, () => ctx.whop.retrieveAccount(seller.whopAccountId, { pathKind }));
@@ -14,6 +33,8 @@ async function refreshStatus(ctx, seller, { pathKind = "user" } = {}) {
     ctx.logger.alert("whop.account_mismatch", { requestId: ctx.requestId, operationId: "retrieveAccount" });
     throw new ApiError("upstream_rejected");
   }
+  // Defence in depth: the linked account must still be this user's own subaccount of our platform.
+  if (!ownsAccount(account, seller.userId, ctx.config.platformAccountId)) throw await ownerMismatch(ctx, seller.userId, "retrieveAccount", account);
   const status = deriveSellerStatus(account);
   const updated = await ctx.store.updateSellerStatus(seller.userId, {
     verification: status.verification,
@@ -23,6 +44,46 @@ async function refreshStatus(ctx, seller, { pathKind = "user" } = {}) {
   });
   return { seller: updated || seller, status };
 }
+
+/** Links a verified-own subaccount to the user. Never re-points a seller already linked elsewhere. */
+async function linkAccount(ctx, userId, account, createdStatus) {
+  const holder = await ctx.store.getSellerByWhopAccount(account.id);
+  if (holder && holder.userId !== userId) throw await ownerMismatch(ctx, userId, "createAccount", account);
+  let seller = await ctx.store.setSellerAccount(userId, account.id);
+  if (!seller) {
+    // Our row already points at a DIFFERENT subaccount: a second one exists at Whop. Keep the first.
+    const current = await ctx.store.getSeller(userId);
+    ctx.logger.alert("whop.duplicate_subaccount", { requestId: ctx.requestId, operationId: "createAccount" });
+    await ctx.audit("seller.duplicate_subaccount", "seller", userId, { whopAccountId: account.id, linkedAccountId: current ? current.whopAccountId : null });
+    return { status: 200, body: { seller: sellerView(current) } };
+  }
+  await ctx.audit("seller.created", "seller", userId, { whopAccountId: account.id });
+  let status = null;
+  try {
+    ({ seller, status } = await refreshStatus(ctx, seller));
+  } catch (err) {
+    // The subaccount exists; the status can be read again later with GET /v1/seller.
+    ctx.logger.warn("seller.status_after_create_failed", { requestId: ctx.requestId, err });
+  }
+  return { status: createdStatus, body: { seller: sellerView(seller, status) } };
+}
+
+/**
+ * The recovery path for a conflict: Whop says a subaccount of our platform already holds this user's
+ * external_id. If exactly one does and it is this user's own (we made it earlier, perhaps under an older
+ * email), it is linked. Otherwise null.
+ */
+async function recoverByExternalId(ctx, userId) {
+  const list = await callWhop(ctx, () => ctx.whop.listAccounts({ externalId: userId, first: 2 }));
+  const matches = Array.isArray(list && list.data) ? list.data.filter((a) => a && a.external_id === userId) : [];
+  if (matches.length !== 1) return null;
+  if (!ownsAccount(matches[0], userId, ctx.config.platformAccountId)) throw await ownerMismatch(ctx, userId, "listAccounts", matches[0]);
+  await ctx.audit("seller.recovered", "seller", userId, { whopAccountId: matches[0].id });
+  return linkAccount(ctx, userId, matches[0], 200);
+}
+
+// A 409 that means "the same Idempotency-Key is still being processed", not an email conflict.
+const IN_PROGRESS_TYPE = /(idempoten|in[_-]?progress|concurren)/i;
 
 /** POST /v1/seller — set up selling with Whop (creates the subaccount the first time). */
 export async function sellerCreate(ctx) {
@@ -37,56 +98,72 @@ export async function sellerCreate(ctx) {
       if (!contact || !contact.emailConfirmed || typeof contact.email !== "string") throw new ApiError("email_not_confirmed");
 
       const existing = await ctx.store.getSeller(userId);
-      if (existing && existing.state === "conflict") throw new ApiError("seller_conflict");
       if (existing && existing.whopAccountId) {
         if (existing.state === "disconnected") return { status: 200, body: { seller: sellerView(existing) } };
         const { seller, status } = await refreshStatus(ctx, existing);
         return { status: 200, body: { seller: sellerView(seller, status) } };
       }
+      if (existing && existing.state === "conflict") {
+        const recovered = await recoverByExternalId(ctx, userId);
+        if (recovered) return recovered;
+        throw new ApiError("seller_conflict");
+      }
 
       await ctx.audit("seller.consent", "seller", userId, { country: input.country || null });
-      await ctx.store.beginSellerCreate(userId, { country: input.country || null });
+      // One request at a time: a double tap gets 409 request_in_progress and never reaches Whop.
+      const leaseId = ctx.ids.uuid();
+      const claim = await ctx.store.beginSellerCreate(userId, { country: input.country || null, leaseId, nowMs: ctx.clock.now(), leaseSeconds: SELLER_LEASE_SECONDS });
+      if (claim === "in_progress") throw new ApiError("request_in_progress");
+      if (claim === "exists") {
+        const linked = await ctx.store.getSeller(userId);
+        return { status: 200, body: { seller: sellerView(linked) } };
+      }
 
       let account;
       try {
-        account = await callWhop(
-          ctx,
-          () =>
-            ctx.whop.createAccount(
-              {
-                email: contact.email,
-                title: input.displayName || "Meet Conroy seller",
-                externalId: userId,
-                metadata: { mc_user_id: userId },
-                country: input.country,
-              },
-              { idempotencyKey: `mc:seller:v1:${userId}` },
-            ),
-          { conflictCode: "seller_conflict" },
+        account = await ctx.whop.createAccount(
+          {
+            email: contact.email,
+            title: input.displayName || "Meet Conroy seller",
+            externalId: userId,
+            metadata: { mc_user_id: userId },
+            country: input.country,
+          },
+          { idempotencyKey: `mc:seller:v1:${userId}` },
         );
       } catch (err) {
-        if (err instanceof ApiError && err.code === "seller_conflict") {
-          await ctx.store.markSellerConflict(userId);
-          await ctx.audit("seller.conflict", "seller", userId, {});
+        if (err instanceof WhopError && err.status === 409) {
+          ctx.logger.warn("whop.conflict", { requestId: ctx.requestId, operationId: err.operationId, type: err.type, upstreamMessage: err.upstreamMessage });
+          if (IN_PROGRESS_TYPE.test(err.type || "")) {
+            await ctx.store.releaseSellerLease(userId, leaseId);
+            throw new ApiError("request_in_progress");
+          }
+          let recovered = null;
+          try {
+            recovered = await recoverByExternalId(ctx, userId);
+          } catch (recoverErr) {
+            await ctx.store.releaseSellerLease(userId, leaseId);
+            throw recoverErr;
+          }
+          if (recovered) return recovered;
+          // A real conflict: another subaccount of ours holds this external_id under another email.
+          if (await ctx.store.markSellerConflict(userId, leaseId)) await ctx.audit("seller.conflict", "seller", userId, {});
+          throw new ApiError("seller_conflict");
         }
-        throw err;
+        await ctx.store.releaseSellerLease(userId, leaseId);
+        throw mapWhopError(err, ctx);
       }
 
       if (!account || !isWhopId("biz", account.id) || !account.parent_account || account.parent_account.id !== ctx.config.platformAccountId) {
         ctx.logger.alert("whop.subaccount_parent_mismatch", { requestId: ctx.requestId, operationId: "createAccount" });
+        await ctx.store.releaseSellerLease(userId, leaseId);
         throw new ApiError("upstream_rejected");
       }
-      let seller = await ctx.store.setSellerAccount(userId, account.id);
-      await ctx.audit("seller.created", "seller", userId, { whopAccountId: account.id });
-
-      let status = null;
-      try {
-        ({ seller, status } = await refreshStatus(ctx, seller));
-      } catch (err) {
-        // The subaccount exists; the status can be read again later with GET /v1/seller.
-        ctx.logger.warn("seller.status_after_create_failed", { requestId: ctx.requestId, err });
+      if (!ownsAccount(account, userId, ctx.config.platformAccountId)) {
+        await ctx.store.releaseSellerLease(userId, leaseId);
+        throw await ownerMismatch(ctx, userId, "createAccount", account);
       }
-      return { status: 201, body: { seller: sellerView(seller, status) } };
+      return linkAccount(ctx, userId, account, 201);
     },
   );
 }

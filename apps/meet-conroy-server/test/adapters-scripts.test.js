@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import { createSupabaseStore, StoreError } from "../adapters/store-supabase.js";
 import { createSupabaseFiles } from "../adapters/files-supabase.js";
-import { buildApp, firstForwardedFor } from "../adapters/bootstrap.js";
+import { buildApp, clientIpFromHeaders } from "../adapters/bootstrap.js";
 import { toRequest } from "../adapters/node/server.mjs";
-import worker from "../adapters/cloudflare/worker.mjs";
+import worker, { createWorker } from "../adapters/cloudflare/worker.mjs";
+import { createMemoryStore } from "../adapters/store-memory.js";
+import { createMemoryFiles } from "../adapters/files-memory.js";
 import { runCheck, RUNTIME_PERMISSIONS } from "../scripts/whop-readonly-check.mjs";
 import { testEnv, TEST_API_KEY, APP_ORIGIN } from "./helpers/harness.js";
 
@@ -24,13 +26,13 @@ test("adapters.store_supabase: https origin only; secret keys in apikey; legacy 
     return new Response('"created"', { status: 200 });
   };
   const s1 = createSupabaseStore({ url: SB, serviceRoleKey: NEW_KEY, fetchFn });
-  assert.equal(await s1.beginSellerCreate("u", { country: "JM" }), "created");
+  assert.equal(await s1.beginSellerCreate("u", { country: "JM", leaseId: "11111111-1111-4111-8111-111111111111", leaseSeconds: 60 }), "created");
   assert.equal(seen[0].url, `${SB}/rest/v1/rpc/begin_seller_create`);
   assert.equal(seen[0].init.headers.apikey, NEW_KEY);
   assert.equal(seen[0].init.headers.Authorization, undefined);
   assert.equal(seen[0].init.headers["Content-Profile"], "mc_api");
   assert.equal(seen[0].init.redirect, "manual");
-  assert.deepEqual(JSON.parse(seen[0].init.body), { p: { userId: "u", country: "JM" } });
+  assert.deepEqual(JSON.parse(seen[0].init.body), { p: { userId: "u", country: "JM", leaseId: "11111111-1111-4111-8111-111111111111", leaseSeconds: 60 } });
   const err = await s1.getSeller("u").catch((e) => e);
   assert.ok(err instanceof StoreError);
   assert.equal(err.message, "store_get_seller_403_42501");
@@ -46,7 +48,11 @@ test("adapters.files_supabase: server-made keys only; signed URLs must point bac
   let reply;
   const calls = [];
   const fetchFn = async (url, init) => {
-    calls.push({ url, body: JSON.parse(init.body) });
+    // The adapter first checks, once, that the bucket is private (GET /bucket/<name>).
+    if ((init.method || "GET") === "GET" && url === `${SB}/storage/v1/bucket/product-files`) {
+      return new Response(JSON.stringify({ id: "product-files", name: "product-files", public: false }), { status: 200 });
+    }
+    calls.push({ url, body: init.body === undefined ? undefined : JSON.parse(init.body) });
     return new Response(JSON.stringify(reply), { status: 200 });
   };
   const files = createSupabaseFiles({ url: SB, serviceRoleKey: NEW_KEY, bucket: "product-files", clock, fetchFn });
@@ -77,9 +83,9 @@ test("adapters.bootstrap: builds from env; refuses bad env naming variables only
   assert.equal(r.status, 200);
   assert.throws(() => buildApp({ ...testEnv(), WHOP_API_KEY: "" }), (e) => /WHOP_API_KEY/.test(e.message) && !e.message.includes(TEST_API_KEY));
   assert.throws(() => buildApp({ ...testEnv(), WHOP_ENV: "production" }), /STORE/);
-  assert.equal(firstForwardedFor(new Request("https://x", { headers: { "x-forwarded-for": "198.51.100.4, 10.0.0.1" } })), "198.51.100.4");
-  assert.equal(firstForwardedFor(new Request("https://x", { headers: { "x-forwarded-for": "<script>" } })), "unknown");
-  assert.equal(firstForwardedFor(new Request("https://x")), "unknown");
+  assert.equal(clientIpFromHeaders(new Request("https://x", { headers: { "x-forwarded-for": "198.51.100.4, 10.0.0.1" } })), "198.51.100.4");
+  assert.equal(clientIpFromHeaders(new Request("https://x", { headers: { "x-forwarded-for": "<script>" } })), "unknown");
+  assert.equal(clientIpFromHeaders(new Request("https://x")), "unknown");
   // Supabase function base paths
   const { app: api } = buildApp({ ...testEnv(), BASE_PATH: "/api" }, { mode: "api", sink: () => {} });
   assert.equal((await api.fetch(new Request("https://p.supabase.co/api/v1/health"))).status, 200);
@@ -99,14 +105,18 @@ test("adapters.node_server: the request body is capped while streaming", async (
 
 test("adapters.cloudflare_worker: serves routes, takes the IP from CF-Connecting-IP, and has no HTTP tick route", async () => {
   const env = testEnv();
-  let r = await worker.fetch(new Request("https://api.example/v1/health", { headers: { "cf-connecting-ip": "203.0.113.9" } }), env);
+  // The deployed Worker refuses STORE=memory (isolates share no memory).
+  await assert.rejects(worker.fetch(new Request("https://api.example/v1/health"), env), /STORE \(memory is refused on a hosted runtime\)/);
+  const clock = { now: () => Date.now() };
+  const testWorker = createWorker({ store: createMemoryStore({ clock, whopEnv: "sandbox" }), files: createMemoryFiles({ clock, whopEnv: "sandbox" }) });
+  let r = await testWorker.fetch(new Request("https://api.example/v1/health", { headers: { "cf-connecting-ip": "203.0.113.9" } }), env);
   assert.equal(r.status, 200);
-  r = await worker.fetch(new Request("https://api.example/v1/internal/tick", { method: "POST", headers: { authorization: `Bearer ${env.CRON_SECRET}` } }), env);
+  r = await testWorker.fetch(new Request("https://api.example/v1/internal/tick", { method: "POST", headers: { authorization: `Bearer ${env.CRON_SECRET}` } }), env);
   assert.equal(r.status, 404);
-  r = await worker.fetch(new Request("https://api.example/v1/seller", { headers: { origin: "https://evil.example" } }), env);
+  r = await testWorker.fetch(new Request("https://api.example/v1/seller", { headers: { origin: "https://evil.example" } }), env);
   assert.equal(r.status, 403);
   let waited = null;
-  await worker.scheduled({}, env, { waitUntil: (p) => (waited = p) });
+  await testWorker.scheduled({}, env, { waitUntil: (p) => (waited = p) });
   assert.deepEqual(Object.keys(await waited).sort(), ["expired", "feeChecked", "ok", "reconciled"]);
   void APP_ORIGIN;
 });
