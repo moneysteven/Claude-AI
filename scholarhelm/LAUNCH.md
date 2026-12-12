@@ -4,7 +4,7 @@ The living checklist from Part 9 of the rebuild brief (v11). Each item's status 
 
 Target launch date: [Owner to fill in: target launch month in 2027]
 
-**Last updated:** Saturday 12 December 2026, still Stage 0 (with your changes: the intro where the logo becomes the Sign In background, buses limited to the child's school and parish, "Continue with Email" on Sign In, every button working in demo form with invented accounts, and the platform overview built as one connected demo school: see DECISIONS.md, decision 5).
+**Last updated:** end of Stage 0, Friday 11 December 2026 (with your changes: the intro where the logo becomes the Sign In background, buses limited to the child's school and parish, "Continue with Email" on Sign In, and every button working in demo form with invented accounts).
 **Ticked so far:** none. Stage 0 is the design system and the six mockup screens, now with a working demo of every role (SIMULATED, invented data). No item below can be finished by demo work alone.
 
 How to read a status:
@@ -65,7 +65,7 @@ How to read a status:
   - Status: **Started.** Evidence from Stage 0:
     - The every-button test has a first demo version (11 December 2026, not yet in `scripts/`): signed in through the Sign In screen as each of the five demo accounts, it tapped all 380 controls on every screen and tool those accounts reach. Every tap had a visible effect, apart from tapping "Present" for a student already marked present, and nothing showed a "not built yet" message. The main forms were also filled in and sent end to end, with no page errors.
     - The single-file app was opened in a sandboxed frame stricter than the hosted page (scripts only: no forms, no hash changes, no clipboard). All five demo accounts signed in and used their screens. That is why the app now routes itself and sends forms their submit event directly.
-    - axe-core 4.14.1 (WCAG 2.2 AA tags) finds no violations on all 112 routes (every screen, tool and message thread, two student records, and the design page), at 390×844 and 1280×800, in light and dark mode (448 checks): `npm run a11y`. A second run checked 19 screens again after a morning of actions across all five accounts (filled notification lists, the bell count): no violations.
+    - axe-core 4.14.1 (WCAG 2.2 AA tags) finds no violations on all 86 routes (every screen, tool and message thread, and the design page), at 390×844 and 1280×800, in light and dark mode (344 checks): `npm run a11y`.
     - Text over the Sign In logo background, which axe cannot judge, is measured against the real pixels behind every line: 72 lines, lowest 4.52:1 (`npm run a11y`). The intro's springs are tested in `tests/unit/spring.test.ts`.
     - A unit test searches `src`, `scripts`, `public` and `index.html` and finds no demo PINs, no PIN keys, no browser storage and no raw HTML injection: `tests/unit/security.test.ts`.
     - A search of the built files (`dist/` and the single-file design page) finds no demo PINs, PIN keys, browser storage, private keys, tokens or passwords: `npm run search:build`.

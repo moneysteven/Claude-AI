@@ -24,14 +24,12 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const base = process.argv[2] ?? 'http://localhost:5199/';
 const axeSource = readFileSync(resolve(root, 'node_modules/axe-core/axe.min.js'), 'utf8');
 
-// Every screen in the registry, every tool, every message thread and two student records, then the design page.
+// Every screen in the registry, every tool and every message thread, then the design page.
 const src = (f) => readFileSync(resolve(root, f), 'utf8');
 const screenIds = [...src('src/screens/registry.tsx').matchAll(/^\s+'?([a-z0-9-]+)'?: (?:\{ title|app\()/gm)].map((m) => `s/${m[1]}`);
-const toolIds = ['src/tools/tools.tsx', 'src/tools/platform.tsx'].flatMap((f) => [...src(f).matchAll(/\{ id: '([a-z0-9-]+)', title: '[^']+', icon:/g)].map((m) => `t/${m[1]}`));
-// A student's record for staff: one with full demo marks, one without.
-const profileIds = ['p/stu-10b-kemar-campbell', 'p/stu-10b-jaheim-ferguson'];
+const toolIds = [...src('src/tools/tools.tsx').matchAll(/\{ id: '([a-z0-9-]+)', title: '[^']+', icon:/g)].map((m) => `t/${m[1]}`);
 const threadIds = [...src('src/lib/demo/more.ts').matchAll(/id: '(th-[a-z0-9-]+)'/g)].map((m) => `m/${m[1]}`);
-const routes = process.env.ROUTES ? process.env.ROUTES.split(',') : [...screenIds, ...toolIds, ...threadIds, ...profileIds, 'design'];
+const routes = process.env.ROUTES ? process.env.ROUTES.split(',') : [...screenIds, ...toolIds, ...threadIds, 'design'];
 const viewports = [
   { width: 390, height: 844 },
   { width: 1280, height: 800 },

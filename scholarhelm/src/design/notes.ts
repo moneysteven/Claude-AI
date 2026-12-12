@@ -54,11 +54,8 @@ export const DIFFERENCES: Partial<Record<ScreenId, string[]>> = {
 /** For every protection or effect: REAL, SIMULATED or NOT AVAILABLE in this build. */
 export const HONESTY: Array<{ what: string; status: 'REAL' | 'SIMULATED' | 'NOT AVAILABLE'; note: string }> = [
   { what: 'Data', status: 'SIMULATED', note: 'Invented demo people at invented schools only. No real data anywhere.' },
-  { what: 'Sign-in', status: 'SIMULATED', note: 'Every button opens a list of invented demo accounts. No code is sent and nobody is really signed in. Closing or reloading the app signs you out and starts the demo again. Real sign-in (Apple, Google, email and phone codes) needs the server in Stage 1.' },
+  { what: 'Sign-in', status: 'SIMULATED', note: 'Every button opens a list of invented demo accounts. No code is sent and nobody is really signed in. Closing or reloading the app signs you out. Real sign-in (Apple, Google, email and phone codes) needs the server in Stage 1.' },
   { what: 'Every action in the role apps', status: 'SIMULATED', note: 'Forms, messages, registers, marks, notices, payments and the driver’s run all work, and are kept on the phone until the app closes. Nothing is sent to anyone and no money moves; each confirmation says so.' },
-  { what: 'Notifications between roles', status: 'SIMULATED', note: 'What one demo account does reaches the others in the app, on this phone: a late mark reaches the parent, homework reaches the student, a hand-in reaches the teacher. Nothing goes out by push, email or text. Real push and email come with the server.' },
-  { what: 'Picked up and dropped off', status: 'SIMULATED', note: 'The driver’s own tick, not a verified scan. Which verification system is approved: [Owner to fill in].' },
-  { what: 'Roles and permissions', status: 'SIMULATED', note: 'Shown in the admin’s Roles and permissions, not enforced in the demo. From Stage 1 the database enforces them on every request.' },
   { what: 'Bus map', status: 'SIMULATED', note: 'A drawing in the approved map colours. Real tiles in Stage 2.' },
   { what: 'Live bus position', status: 'SIMULATED', note: 'A fixed demo position at 7:08 am.' },
   { what: 'Buses only in your child’s school and parish', status: 'SIMULATED', note: 'Applied to the demo data and tested. From Stage 1 the database enforces it, so other buses never reach the phone.' },
@@ -138,8 +135,7 @@ export const OWNER_ITEMS: string[] = [
   '[Owner to fill in: suppression threshold, attorney to confirm] GUESS 5 children.',
   '[Owner to fill in: confirm the PATH attendance requirement before showing a threshold] The Reports screen shows no PATH counts until then.',
   '[Owner to fill in: cross-parish routes] The brief lets an admin approve a route that crosses a parish line (for example Kingston and St. Andrew). Under your one-parish rule, parents never see those buses. Keep it that strict, or show admin-approved ones?',
-  '[Owner to fill in: which verification system, if any, is approved for bus boarding] Your overview says parents are told a child was picked up or dropped off “where supported by an approved verification system”. The demo uses the driver’s tick and says so.',
-  'GUESS defaults to confirm (each becomes an admin setting): “Needs attention” below 65% (also on report cards); a bus is “on time” within 5 minutes; deadline reminders 3 days before; dark-mode map colours.',
+  'GUESS defaults to confirm (each becomes an admin setting): “Needs attention” below 65%; a bus is “on time” within 5 minutes; dark-mode map colours.',
 ];
 
 export const STACK_NOTE = {

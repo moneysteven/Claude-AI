@@ -12,6 +12,7 @@ import { Screen, Sheet } from '../components/layout';
 import { Field } from '../components/form';
 import { IS_DEMO } from '../lib/env';
 import { DEMO_ACCOUNTS, signIn, type Account } from '../lib/session';
+import { resetStore } from '../lib/store';
 import { go, notify } from '../lib/notify';
 import { backdrop, motion, radius, size } from '../design/tokens';
 import { useInPreview, useUid } from '../lib/preview';
@@ -169,8 +170,8 @@ export function emailError(v: string): string | null {
   return null;
 }
 
-/** What earlier accounts did in this visit is kept, so the next person sees it (a teacher's register reaches the parent). */
 function enter(a: Account) {
+  resetStore();
   signIn(a.id);
   go(a.home);
   notify(`Signed in as ${a.name}. Demo account.`);

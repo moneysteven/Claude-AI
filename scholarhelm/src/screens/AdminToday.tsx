@@ -14,7 +14,6 @@ import { useUid } from '../lib/preview';
 import { Field } from '../components/form';
 import { addLog, useValue } from '../lib/store';
 import { DEMO_NOTHING_SENT, go, notify } from '../lib/notify';
-import { NotifyBell } from './common';
 
 const COVER_STAFF = ['Mr. Bennett', 'Mrs. Hall', 'Ms. Gordon', 'Mrs. Facey'];
 
@@ -44,12 +43,9 @@ export function AdminToday() {
         <header>
           <div class="sh-header">
             <p class="t-eyebrow">{v.eyebrow}</p>
-            <div class="sh-header__aside">
-              <NotifyBell role="admin" onlyWhenUnread />
-              <Button variant="primary" pill small icon="send" onClick={() => go('#/s/admin-notices')}>
-                Send a Notice
-              </Button>
-            </div>
+            <Button variant="primary" pill small icon="send" onClick={() => go('#/s/admin-notices')}>
+              Send a Notice
+            </Button>
           </div>
           <h1 class="t-display sh-admin__title">{v.title}</h1>
           <p class="t-sub sh-admin__line">{v.line}</p>

@@ -14,7 +14,6 @@ import { useState } from 'preact/hooks';
 import { Sheet } from '../components/layout';
 import { signForm, useStore } from '../lib/store';
 import { DEMO_NOTHING_SENT, go, notify } from '../lib/notify';
-import { NotifyBell } from './common';
 
 const ROW_ICON = { clock: 'time', book: 'lesson', bus: 'bus' } as const;
 
@@ -33,7 +32,6 @@ export function ParentToday() {
           aside={
             <>
               {IS_DEMO && <span class="sh-chip sh-chip--neutral sh-demo-chip">Demo</span>}
-              <NotifyBell role="parent" onlyWhenUnread />
               <MyAvatar initials={v.userInitials} name="Andrea Campbell" onClick={() => go('#/s/parent-settings')} />
             </>
           }

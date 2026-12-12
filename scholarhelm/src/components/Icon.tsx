@@ -4,7 +4,6 @@
  * concept can never pick up a second icon by accident.
  */
 import {
-  Bell,
   Book,
   BusFront,
   Calendar,
@@ -29,7 +28,6 @@ import {
   Send,
   Shield,
   ShieldCheck,
-  Upload,
   Users,
   WifiOff,
 } from 'lucide-preact';
@@ -64,8 +62,6 @@ export const ICONS = {
   error: CircleAlert,
   empty: Inbox,
   retry: RefreshCw,
-  notifications: Bell, // the notifications inbox
-  upload: Upload, // uploading notes, files and photos
 } as const;
 
 export type IconName = keyof typeof ICONS;

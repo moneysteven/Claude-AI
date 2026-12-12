@@ -60,22 +60,17 @@ describe('More tools', () => {
     for (const t of TOOLS) expect(t.roles.length, t.id).toBeGreaterThan(0);
   });
 
-  it('each role has its list (the counts in DECISIONS.md, decisions 4 and 5)', () => {
-    expect(toolsFor('parent')).toHaveLength(16);
-    expect(toolsFor('student')).toHaveLength(11);
-    expect(toolsFor('teacher')).toHaveLength(19);
-    expect(toolsFor('admin')).toHaveLength(25);
+  it('each role has its list (the counts in DECISIONS.md, decision 4)', () => {
+    expect(toolsFor('parent')).toHaveLength(12);
+    expect(toolsFor('student')).toHaveLength(7);
+    expect(toolsFor('teacher')).toHaveLength(16);
+    expect(toolsFor('admin')).toHaveLength(17);
     expect(toolsFor('driver')).toHaveLength(0);
   });
 
   it('staff-only tools never reach parents or students', () => {
     const familyTools = [...toolsFor('parent'), ...toolsFor('student')].map((t) => t.id);
-    for (const staffOnly of ['staff-room', 'refer', 'report-student', 'ieps', 'audit', 'fees-ledger', 'child-protection', 'guidance', 'set-work', 'roles-permissions', 'report-cards-admin', 'timetables', 'admin-messages']) expect(familyTools).not.toContain(staffOnly);
-  });
-
-  it('every tool id is used once', () => {
-    const ids = TOOLS.map((t) => t.id);
-    expect(new Set(ids).size).toBe(ids.length);
+    for (const staffOnly of ['staff-room', 'refer', 'report-student', 'ieps', 'audit', 'fees-ledger', 'child-protection', 'guidance']) expect(familyTools).not.toContain(staffOnly);
   });
 
   it('finds a tool by id', () => {
@@ -113,7 +108,7 @@ describe('form checks', () => {
 });
 
 describe('the in-memory store', () => {
-  it('keeps actions until it is reset ("Start the Demo Again"), and never uses browser storage', () => {
+  it('keeps actions until it is reset (signing out), and never uses browser storage', () => {
     signForm('form-field-trip');
     addLog({ kind: 'notice', title: 'Sports day moved', sub: 'Parents only' });
     setValue('driver.state', 'running');

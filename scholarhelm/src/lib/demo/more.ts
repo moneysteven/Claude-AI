@@ -6,41 +6,42 @@
  */
 import { AALIYAH, KEMAR } from './data';
 
-export interface Party {
-  /** A demo account id, or an invented contact with no account (for example "staff-johnson"). */
-  id: string;
-  name: string;
-  /** How the other person sees them: "Kemar · Form teacher, Mathematics". */
-  about: string;
-}
-
-/** One conversation between two people. Each side sees it from their own account. */
 export interface Thread {
   id: string;
-  parties: [Party, Party];
-  messages: Array<{ from: string; text: string; time: string }>;
+  /** Which demo account sees it. */
+  owner: 'acct-parent' | 'acct-teacher';
+  with: string;
+  about: string;
+  messages: Array<{ from: 'me' | 'them'; text: string; time: string }>;
 }
-
-const ANDREA_KEMAR: Party = { id: 'acct-parent', name: 'Andrea Campbell', about: 'Parent of Kemar Campbell, 10B' };
 
 export const threads: Thread[] = [
   {
     id: 'th-reid',
-    parties: [{ id: 'acct-teacher', name: 'Mr. Reid', about: 'Kemar · Form teacher, Mathematics' }, ANDREA_KEMAR],
+    owner: 'acct-parent',
+    with: 'Mr. Reid',
+    about: 'Kemar · Form teacher, Mathematics',
     messages: [
-      { from: 'acct-teacher', text: 'Good morning, Mrs. Campbell. Kemar did well on the December test. Exercise 5B is due on Monday.', time: 'Wednesday 9 December, 3:40 pm' },
-      { from: 'acct-parent', text: 'Thank you, Mr. Reid. I will make sure he hands it in.', time: 'Wednesday 9 December, 6:12 pm' },
+      { from: 'them', text: 'Good morning, Mrs. Campbell. Kemar did well on the December test. Exercise 5B is due on Monday.', time: 'Wednesday 9 December, 3:40 pm' },
+      { from: 'me', text: 'Thank you, Mr. Reid. I will make sure he hands it in.', time: 'Wednesday 9 December, 6:12 pm' },
     ],
   },
   {
     id: 'th-johnson',
-    parties: [{ id: 'staff-johnson', name: 'Miss Johnson', about: 'Aaliyah · Class teacher, 4 Blue' }, { id: 'acct-parent', name: 'Andrea Campbell', about: 'Parent of Aaliyah Campbell, 4 Blue' }],
-    messages: [{ from: 'staff-johnson', text: 'Aaliyah read her story to the class today. She was very confident.', time: 'Tuesday 8 December, 2:15 pm' }],
+    owner: 'acct-parent',
+    with: 'Miss Johnson',
+    about: 'Aaliyah · Class teacher, 4 Blue',
+    messages: [{ from: 'them', text: 'Aaliyah read her story to the class today. She was very confident.', time: 'Tuesday 8 December, 2:15 pm' }],
   },
   {
-    id: 'th-office',
-    parties: [{ id: 'acct-admin', name: 'Demo High office', about: 'Principal and school office' }, ANDREA_KEMAR],
-    messages: [{ from: 'acct-admin', text: 'Thank you for paying the auxiliary fee. Your receipt is in the app under Fees and receipts.', time: 'Tuesday 15 September, 10:05 am' }],
+    id: 'th-campbell',
+    owner: 'acct-teacher',
+    with: 'Andrea Campbell',
+    about: 'Parent of Kemar Campbell, 10B',
+    messages: [
+      { from: 'me', text: 'Good morning, Mrs. Campbell. Kemar did well on the December test. Exercise 5B is due on Monday.', time: 'Wednesday 9 December, 3:40 pm' },
+      { from: 'them', text: 'Thank you, Mr. Reid. I will make sure he hands it in.', time: 'Wednesday 9 December, 6:12 pm' },
+    ],
   },
 ];
 

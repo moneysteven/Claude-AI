@@ -33,9 +33,8 @@ Then open the address Vite prints, for example `http://localhost:5173/#/design`.
 | Address | What it shows |
 | --- | --- |
 | `#/` | Sign In |
-| `#/s/<id>` | One screen. The six mockups: `signin`, `parent-today`, `child-detail`, `parent-bus`, `teacher-register`, `admin-today`. The rest of each role's app: `parent-children`, `child-aaliyah`, `parent-messages`, `parent-more`, `parent-settings`, `student-today`, `student-timetable`, `student-work`, `student-grades`, `student-bus`, `student-more`, `student-settings`, `teacher-classes`, `teacher-marks`, `teacher-messages`, `teacher-more`, `teacher-settings`, `admin-people`, `admin-transport`, `admin-notices`, `admin-more`, `admin-settings`, `driver`, `driver-settings`, and each role's notifications (`parent-notifications`, `student-notifications`, `teacher-notifications`, `admin-notifications`, `driver-notifications`). The Ministry proposal: `ministry-overview`, `ministry-attendance`, `ministry-transport`, `ministry-safety`, `ministry-reports`. The full list is `src/screens/registry.tsx`. |
-| `#/t/<id>` | One tool from a More list, for example `#/t/fees`. The lists are `src/tools/tools.tsx` and, for the tools that connect the roles, `src/tools/platform.tsx`. |
-| `#/p/<id>` | One student's record for staff, for example `#/p/stu-10b-kemar-campbell`. |
+| `#/s/<id>` | One screen. The six mockups: `signin`, `parent-today`, `child-detail`, `parent-bus`, `teacher-register`, `admin-today`. The rest of each role's app: `parent-children`, `child-aaliyah`, `parent-messages`, `parent-more`, `parent-settings`, `student-today`, `student-timetable`, `student-work`, `student-grades`, `student-bus`, `student-more`, `student-settings`, `teacher-classes`, `teacher-marks`, `teacher-messages`, `teacher-more`, `teacher-settings`, `admin-people`, `admin-transport`, `admin-notices`, `admin-more`, `admin-settings`, `driver`, `driver-settings`. The Ministry proposal: `ministry-overview`, `ministry-attendance`, `ministry-transport`, `ministry-safety`, `ministry-reports`. The full list is `src/screens/registry.tsx`. |
+| `#/t/<id>` | One tool from a More list, for example `#/t/fees`. The list is `src/tools/tools.tsx`. |
 | `#/m/<id>` | One message conversation, for example `#/m/th-reid`. |
 | `#/design` | The design-system page |
 
@@ -68,8 +67,6 @@ The two browser scripts use the Playwright and Chromium that come with the build
 | `src/charts/` | The ring, line, bar and progress charts, each with a text summary and a table view. |
 | `src/lib/views.ts` | Works out every figure a screen shows from the demo rows. |
 | `src/lib/demo/` | The invented demo data, and the Ministry totals built from it. |
-| `src/lib/school.ts` | The demo school as one connected system: who is told about what (notifications), homework, notes, notices, exams, attendance history, feedback, report cards, timetables, terms, staff and the bus. |
-| `src/lib/store.ts`, `src/lib/session.ts` | What the demo accounts did this visit (in memory only), and who is signed in. |
 | `design/mockups/` | The six approved mockups. |
 | `design/screens/`, `design/compare/`, `design/wide/` | Screenshots from `npm run shots`. |
 | `tests/unit/` | The unit tests. |
