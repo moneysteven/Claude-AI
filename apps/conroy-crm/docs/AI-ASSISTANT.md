@@ -236,7 +236,7 @@ export function makeAiClient(env) {
 - It is served as the `/help` page (table of contents plus search) and fed word for word to the model.
 - A test keeps the two in step: every feature in the app's feature registry must have a guide section, and every `app:/help#…` link the guide uses must exist.
 - Expected size: 15K to 25K tokens.
-- The guide uses the product name from `APP_NAME`. That name is the same for every business, so it does not break the shared cache. It never contains the word "free".
+- The guide says "the CRM", never the product name: part B keeps the product name to the sign-up page and email footers (critic #14; OWNER-DECISIONS D16). The text is the same for every business, so it does not break the shared cache. The banned-word wording test (`wording.no_free_word`) scans it too.
 
 ### 5.2 Request layout for caching
 
@@ -288,10 +288,10 @@ Why the 1-hour TTL:
 - The conversation records its model. If `AI_MODEL_CHAT` changes, open conversations are closed and the next question starts a new one.
 - Content is encrypted at rest with the app's existing envelope helper (AES-256-GCM, the key the QuickBooks tokens use), because tool results can hold customer details.
 
-### 5.5 System prompt (draft, frozen; product name from APP_NAME)
+### 5.5 System prompt (draft, frozen; no product name, critic #14)
 
 ```text
-You are the assistant inside {APP_NAME}, a CRM that small businesses use for customers, leads, deals, sales and
+You are the assistant inside the CRM that small businesses use for customers, leads, deals, sales and
 follow-ups. You help the one person using the app right now. You have two jobs:
 
 1. "How do I..." questions: answer from the help guide below. Give short numbered steps using the exact button and
@@ -368,7 +368,7 @@ No names, emails or business names are needed here, so none are sent.
 6. **IDs are re-checked, and "not found" and "not allowed" look the same:** "No customer with that ID that you can see". This stops probing for IDs in other businesses or other reps' records.
 7. **Opened records are logged.**
    - `get_customer` writes a "record opened (via assistant)" entry to the security log, which the spec lists, and counts toward the hourly unusual-access alert (spec §3), including the automatic pause.
-   - List results carry only name, town and dates, and are not counted as opens.
+   - List results carry only name, town and dates. Each customer row a tool returns counts as a listed row for the same check (10 rows = 1 open), exactly as lists and search do in the app (critic #9). The read-only tool transaction cannot write, so the server writes the `record_access` rows (`via: 'assistant'`) in a short transaction of its own right after it, under a fresh `crm.begin_request`; tool calls count toward the person's 100 list pages an hour.
 8. **Results are untrusted text when sent back.**
    - Results go only in `tool_result` blocks.
    - Every string value has `<` and `>` replaced with `&lt;` and `&gt;`.

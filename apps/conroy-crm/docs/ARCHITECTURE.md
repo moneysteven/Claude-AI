@@ -23,7 +23,7 @@ The word "free" is never used.
 | 1 | **One Node.js server** (`node:http` + a small router, built-in `crypto`), serving the API, the static front end and the background jobs. | Few moving parts. One thing to deploy, watch and patch. |
 | 2 | **PostgreSQL 16** with row-level security **enabled and forced** on every business table, a non-owner `NOBYPASSRLS` app role and composite foreign keys. | A bug that forgets a filter still cannot show another business's data. Proved locally. |
 | 2a | **The database makes the request context itself** (`crm.begin_request(cookie)`), seals it with a key SQL cannot read, and checks who may change what (guards). The app cannot choose a business with `set_config`. | SQL injection or a wrong line of app code cannot switch business, raise a level or turn off a security setting. Proved: 130 checks (§16). |
-| 2b | **The security log belongs to a role no login can use** (`crm_log_owner`), and its chain head is copied every 5 minutes to a write-once bucket in another account. | Not even the deploy login can edit or re-chain it; a superuser rewrite is caught by the outside copy. |
+| 2b | **The security log belongs to a role no login can use** (`crm_log_owner`), its chain head is copied every minute to a write-once bucket in another account, and a tripwire checks every minute that its protections are still on. | Not even the deploy login can edit or re-chain it; a superuser rewrite is caught by the outside copy, and switching a protection off is reported within a minute. |
 | 3 | **Three locks on data:** app filter → database business policy → database access-scope policy. Plus `404` for "not yours". | The owner asked for "almost impossible to get in". Each lock is tested on its own. |
 | 4 | **Vanilla ES-module front end, no build step**, built with DOM calls only (no `innerHTML`), under a nonce CSP with Trusted Types. | Like `apps/meet-conroy`. Nothing to compile; whole classes of script injection are blocked by the browser. |
 | 5 | **Own sign-in**: scrypt passwords (15+ characters), TOTP two-step with 10 recovery codes, opaque session cookie, step-up codes. | The spec's owner controls (require two-step, pause, sign everyone out, idle time, security log) need to live in one system. |
@@ -60,7 +60,8 @@ The word "free" is never used.
  PostgreSQL 16           File store (private)     Mail provider (HTTP)    Outside services (allow-list)
  (Supabase project)      S3-compatible bucket     sending domain with      Intuit OAuth + Accounting API
  logins: crm_app,        keys t/<tenant>/...      SPF, DKIM, DMARC         api.anthropic.com
- crm_jobs, crm_migrator                                                    api.pwnedpasswords.com
+ crm_jobs, crm_migrator,                                                   api.pwnedpasswords.com
+ crm_maint, crm_backup
  (crm_auth, crm_log_owner: no login)
 ```
 
@@ -371,8 +372,12 @@ Summary; details in `research-qbo.md` §2–§10.
 - **CRM → QuickBooks (outbox):** saving a customer, a sale, or a won deal adds a `qbo_outbox` row in the same
   transaction. One writer per business (advisory lock). Each logical write has one stable `requestid`, reused on every
   transport retry. Look up before creating when an earlier try's result is unknown (customer by DisplayName, item by
-  Name, invoice by DocNumber or our `[crm:<id>]` memo marker). The link table is unique both ways. Result: **no
-  duplicate customers or invoices.**
+  Name, invoice by DocNumber or our `[crm:<id>]` memo marker). The link table is unique both ways. **One invoice per
+  deal** (critic #11): each outbox row gets the deal it belongs to from the database (`qbo_outbox.deal_id`, set by a
+  trigger from the deal or from the sale's deal), and a unique index allows one invoice and one estimate per deal
+  unless the first was cancelled. A sale recorded with a won deal is that deal's invoice; an estimate setting adds the
+  estimate and the sale's invoice is made from it (API.md §3.5, OWNER-DECISIONS D12). Result: **no duplicate
+  customers or invoices.**
 - **Approval switch:** when on, invoices and estimates wait as `waiting_approval` until someone with `qbo.approve`
   approves.
 - **Failed list:** anything that did not go through shows the plain reason and a **Retry** button (a new generation if
@@ -445,10 +450,11 @@ only `crm_jobs` may call it), connected as `crm_jobs`. A job context acts for th
 | `qbo-reconcile` | nightly, 02:00 business time | Open invoices and balances check; token keep-alive. |
 | `retention` | nightly, 03:00 business time; and after each sale | Recompute customer statuses and the month's snapshot (phase 4). |
 | `anomaly-baseline` | nightly | Recompute each person's unusual-activity threshold. |
-| `security-anchor` | every 5 min | Read every business's log head (`crm_log.heads_for_anchor()`: ids and hashes only), write them to the write-once anchor bucket (separate account, object lock 400 days), then record what was shipped (`crm_log.record_anchor`). "Check the log" compares the chain with the latest outside anchor (`crm_log.verify(seq, hash)`). |
+| `security-anchor` | every 1 min | Read every business's log head (`crm_log.heads_for_anchor()`: ids and hashes only), write the heads that moved to the write-once anchor bucket (separate account, object lock 400 days), then record what was shipped (`crm_log.record_anchor`). "Check the log" compares the chain with the latest outside anchor (`crm_log.verify(seq, hash)`). The same run calls `crm_log.integrity_check()` (also called at boot, where any row stops the start): any row (row-level security off or not forced, a log trigger disabled, a log table or function with a new owner, a login that can act as `crm_log_owner` or `crm_auth`, an app login with superuser or BYPASSRLS) emails the platform operator and writes `platform_log` (critic #4). |
 | `seats` | daily | Store the day's active seat count. |
 | `cleanup` | hourly | Expired sessions, sign-in tokens, emailed codes, step-up grants, rate counters, temporary files, assistant drafts and conversations; Recently deleted older than 30 days; raw record-access rows older than 2 days. |
-| `log-retention` | nightly | `SELECT crm_log.purge_expired()` through the migrator login, in the backup job's process, not the web server. The function (owned by `crm_log_owner`) deletes only rows older than 13 months and moves each chain's starting point; it is the only delete the log allows. |
+| `log-retention` | monthly | `SELECT crm_log.purge_expired()` through its own login, `crm_maint` (`MAINT_DATABASE_URL`), in the Cron Job service, not the web server. `crm_maint` may execute that one function and nothing else; the deploy login can no longer run it (critic #4). The function (owned by `crm_log_owner`) deletes only rows older than 13 months and moves each chain's starting point; it is the only delete the log allows. |
+| `business-closure` | daily (phase 3) | For a business in `closing` for 30 days: through `crm_maint`, a checked function `crm.close_business(tenant)` (owned by `crm_owner`, built and proved in phase 3) deletes its records, people, sessions, files (and their stored objects) and settings, and leaves the `tenants` row as `closed` with the name blanked. Its security log stays, readable by no one, until `log-retention` has removed the last rows after 13 months; then the `tenants` row goes too (critic #19; OWNER-DECISIONS D13). |
 
 ---
 
@@ -467,7 +473,8 @@ every static file and calls every route as each level, and fails if any response
 | `PORT`, `TRUST_PROXY_HOPS` | | Listen port; number of proxies in front (for the client IP). |
 | `DATABASE_URL` | yes | `crm_app` login, `sslmode=verify-full`. |
 | `JOBS_DATABASE_URL` | yes | `crm_jobs` login. |
-| `MIGRATION_DATABASE_URL` | yes | `crm_migrator` login. Deploy and maintenance jobs only, never the web process. |
+| `MIGRATION_DATABASE_URL` | yes | `crm_migrator` login. The deploy step only, never the web process or the scheduled jobs. |
+| `MAINT_DATABASE_URL` | yes | `crm_maint` login: the monthly log retention (and, from phase 3, business closure). Cron Job service only (critic #4). |
 | `BACKUP_DATABASE_URL`, `BACKUP_ENCRYPTION_KEY`, `BACKUP_BUCKET_*` | yes | Backup job only (separate service). |
 | `CRM_DATA_KEYS`, `CRM_DATA_KEY_ID` | yes | AES-256-GCM key ring (`id:base64,...`) and the current key id. Per-purpose subkeys by HKDF: `pwhash`, `totp`, `qbo`, `mail`, `ai`, `billing`. |
 | `CRM_HMAC_KEY` | yes | CSRF tokens, rate-limit keys, emailed codes, realm lookups, unsubscribe tokens; assistant user ids are derived from it. |
@@ -552,12 +559,19 @@ Processes run as a non-root user with `node --disallow-code-generation-from-stri
 1. **Supabase.** In the existing Meet Conroy organisation (or a new one) on the Pro plan, create project
    `conroy-crm-prod`, region East US (North Virginia), Small compute. Save the database password in the owner's password
    manager.
-   - Project settings: **turn off the Data API**; enforce SSL; under Network Restrictions, allow only Render's
-     published outbound addresses for the Virginia region and the operator's own address.
+   - Check the database version: the project must run **PostgreSQL 16 or later** (`SELECT version()`); the schema
+     uses PostgreSQL 16 grant options (`WITH INHERIT FALSE, SET TRUE`). CI runs the proof and the tests on the same
+     major version the project runs, and a host upgrade is tested on staging first (critic #17).
+   - Project settings: **turn off the Data API**; enforce SSL; under Network Restrictions, allow Render's published
+     outbound addresses for the Virginia region and the operator's own address. That list only narrows who can try:
+     the addresses are shared with other Render customers. The real protection is TLS `verify-full` plus a long random
+     password for every login, and CONNECT on the database only for the CRM's own logins (critic #17, #18). A dedicated
+     static outbound address is the upgrade if wanted.
    - Run `tools/migrate.mjs` once as the `postgres` admin: it creates the `crm_*` roles, grants itself `SET` on
      `crm_owner`, `crm_auth` and `crm_log_owner` for the run, applies the migrations, loads `CRM_DB_ASSERT_KEY`, and
-     revokes its own `SET` at the end (schema check (g) fails otherwise). Set strong passwords for `crm_app`,
-     `crm_jobs`, `crm_migrator` and `crm_backup`. `crm_auth` and `crm_log_owner` never get a password or login.
+     revokes its own `SET` at the end (schema check (g) fails otherwise). Set long random passwords (32+ characters)
+     for `crm_app`, `crm_jobs`, `crm_migrator`, `crm_maint` and `crm_backup`. `crm_auth` and `crm_log_owner` never get
+     a password or login.
    - Render's network is IPv4, so connect through Supabase's shared pooler in **session mode** (port 5432). It keeps
      one server connection per client connection, so the sealed per-transaction context, the connection-bound
      signatures and `LISTEN` work. (The direct
@@ -568,7 +582,7 @@ Processes run as a non-root user with `node --disallow-code-generation-from-stri
    Health check `/healthz`. Secrets in an environment group (never in the repository).
    - Add the custom domain (for example `crm.<owner's domain>`); Render issues the TLS certificate.
    - Create a **Cron Job** service for the nightly encrypted backup and the monthly log retention. Only it holds
-     `BACKUP_*` and `MIGRATION_DATABASE_URL`.
+     `BACKUP_*` and `MAINT_DATABASE_URL`. `MIGRATION_DATABASE_URL` lives only in the deploy step.
 3. **Backup and anchor buckets.** In a separate account (Backblaze B2 or Cloudflare R2), create two buckets with object
    lock (write-once): one for nightly dumps, one for security-log anchors.
 4. **Email.** Create the provider account, add the sending subdomain `mail.<domain>` with SPF, DKIM and DMARC
@@ -622,9 +636,14 @@ its report that reached this revision was cut off after the second "must" findin
 from finding text. All of them are treated as must or should and fixed.
 
 **Result of the revision:** `schema.sql` loads with `ON_ERROR_STOP=1` on PostgreSQL 16.15 (75 tables: 71 in `crm`, 4
-in `crm_log`; 182 policies; 75 functions, 38 of them `SECURITY DEFINER`; 44 triggers); its own catalogue checks
-(PART 14, (a)–(j)) pass; and the design proof `scratchpad/crm/p1/proof.js` passes 136 of 136 checks, attacking as
-`crm_app`, `crm_ai_reader`, `crm_jobs`, `crm_migrator` and a superuser.
+in `crm_log`; 182 policies; 78 functions, 41 of them `SECURITY DEFINER`; 45 triggers); its own catalogue checks
+(PART 14, (a)–(l)) pass; and the design proof `docs/rls-proof.js` passes 179 of 179 checks, attacking as `crm_app`,
+`crm_ai_reader`, `crm_jobs`, `crm_migrator`, `crm_maint` and a superuser.
+
+**Second pass (rows 32 onward).** The full critic report (20 findings, 70 coverage rows) was then read in full and every
+finding and every "partial" coverage row checked against the documents, the schema and the proof. Rows 1–31 already
+resolved findings #1, #2, #6, #7, #8, #12, #13 and #16; the rows below close what was still open, cite the finding as
+"critic #N", and name the proof check that holds each new database rule.
 
 | # | Finding | Source | Fix | Where |
 |---|---|---|---|---|
@@ -659,6 +678,19 @@ in `crm_log`; 182 policies; 75 functions, 38 of them `SECURITY DEFINER`; 44 trig
 | 29 | Sign-up answered an existing email with a "same-looking" 409, which still reveals registered emails | found while fixing | Always `202` with a cookie and the same timing; nothing created for an existing email; that address is told | API §2.1; §3.2; UI §2.1; THREAT T14 |
 | 30 | Email confirmation by link did not block, and emailed step-up codes need a confirmed address | found while fixing | A 6-digit code at sign-up (step 1b) before anything else works (restricted `verify_email` session) | §3.2; API §2.1; UI §2.1; OWNER-DECISIONS D11 |
 | 31 | The unsubscribe link acted on GET, so mail scanners could unsubscribe people | found while fixing | GET shows a page; POST acts (RFC 8058 one-click uses POST) | §6.2; API §1 |
+| 32 | 100 wrong codes in a row ended in a 24-hour lock for the owner, after which guessing could go on; the database did not stop a password-only session for a person with two-step, and a temporary password still produced a full session after the code | critic #3 (must) | The authenticator is locked with no end date (`two_step_locked_until = infinity`) until a recovery code or a reset (owner: recovery code or platform support, D14); everyone but the owner and the last active Full-access person is also paused; event renamed `authn.two_step_locked_by_failures`. `crm.create_session` refuses any session for a person with two-step unless it replaces that person's own session that passed two-step (rotation); `crm.begin_request` holds a person with a temporary password to `change_password`. Proof section 25 (owner locked, staff paused and locked, alert, TOTP refused, password-only full and set-up sessions refused, recovery code opens, rotation allowed) and section 26 | schema 11b (`note_code_failure`, `create_session`, `begin_request`); API §4.2, §8; UI §3.3; THREAT T10, §7; OWNER-DECISIONS D11, D14; PHASES phase 3; PHASE-1-BRIEF §2, §4, §9.3 |
+| 33 | The deploy login ran the log retention, anchors were every 5 minutes, and nothing reported a switched-off log protection | critic #4 (must) | New login `crm_maint` (EXECUTE on `crm_log.purge_expired()` only, CONNECT, nothing else); EXECUTE taken from `crm_migrator`; anchors every minute for heads that moved; tripwire `crm_log.integrity_check()` (granted to `crm_jobs`) run every minute and at boot; schema checks (k), (l). Proof sections 21 and 23 (`crm_migrator` refused the purge; `crm_maint` may purge but cannot read the log, customers, keys or heads; tripwire clean, then reports a disabled log trigger, unforced RLS and a new `crm_log_owner` member, then clean again) | schema PART 0, 6, 13, 14; §0, §10, §11, §15.2; API §4.3; THREAT T32, §6; PHASE-1-BRIEF §3, §4, §7, §9 |
+| 34 | "Sign out everywhere" left unused email-change links, and other device cookies when the current session was kept | critic #5 (must) | `crm.auth_end_access` deletes unused `email_tokens` and `password_reset_tokens` every time, and with a kept session deletes every device cookie except that session's own. Proof section 27 | schema 11b; THREAT T17; PHASE-1-BRIEF §2, §9.3 |
+| 35 | A rep allowed to reassign could not hand leads or deals away; a rep or manager could hand a deal on their own customer to anyone with a direct UPDATE, because deals stay visible through their customer | critic #10 (should), found while proving | `crm.reassign_records('lead'/'deal', ids, to)` with the `reassign_customers` checks (open deals only; their open follow-ups move); `guard_owner_change` lets a direct change name only an active person inside the caller's own scope; routes `POST /api/leads/reassign`, `POST /api/deals/reassign`. Proof sections 8–10 | schema 11c, 11d, 13; API §3.4, §3.5; PERMISSIONS §4.1, §5; THREAT T27b; PHASES phase 2–3 |
+| 36 | "One QuickBooks document per won deal" was only a route rule | critic #11 (should); spec conflict noted | `qbo_outbox.deal_id` (trigger-filled from the deal or the sale's deal, app value ignored) and unique index `qbo_outbox_one_document_per_deal` (one invoice, one estimate per deal unless cancelled); `qbo_links` already allows one Invoice and one Estimate link per deal. Rule: invoice → the sale's invoice; estimate → estimate, then the sale's invoice made from it; nothing → the sale's invoice (spec §5: recorded sales become invoices; the reviewer's "estimate only / nothing" is in D12 for the owner). Proof section 28 | schema PART 9; §7; API §3.5; THREAT T38; OWNER-DECISIONS D12; PHASES phase 5 |
+| 37 | Assistant list results were "not counted"; no cap on list paging; no log event for bulk listing | critic #9 (should) | Assistant list rows count as listed rows (10 = 1 open), written by the server after the read-only tool transaction; 100 list or search pages a person an hour (`429`), first refusal logs `record.listed_bulk`; tests `anomaly.list_page_cap_and_listed_bulk_logged`, `ai.list_results_counted` | AI-ASSISTANT §6.1; API §0, §4.3, §8; THREAT T25; PHASES phase 3, 6 |
+| 38 | The guide and the assistant used the product name; neutral sign-in pages undecided; "QuickBooks" wording not confirmed | critic #14 (should); spec conflict noted | The guide, system prompt and neutral pages (`/sign-in`, `/reset`, `/email-change`) show no product name; the spec's "QuickBooks' import layout" downloads keep "Spreadsheet to bring into QuickBooks Online" until the owner chooses (D16) | AI-ASSISTANT §5.1, §5.5; UI §3.2, §16, §19; OWNER-DECISIONS D16 |
+| 39 | Removing sample data had no Undo | critic #15 (should) | One tap, then 10 seconds with **Undo**; the DELETE is sent when the time ends or with `keepalive` when the page is left; test `e2e.sample_data_remove_one_tap_with_undo` | API §3.10; UI §2.5; PHASES phase 2 |
+| 40 | The host's PostgreSQL version was not stated; Render's shared outbound addresses were treated as a boundary | critic #17 (should) | The Supabase project must run PostgreSQL 16 or later (checked at setup; CI uses the same major); the database's protection is TLS `verify-full` plus long random passwords and CONNECT only for the CRM's logins; the address list only narrows who can try | §15.2; THREAT T31, §6, §8; PHASE-1-BRIEF §3, §7.7 |
+| 41 | PUBLIC could connect to the database; the log hashed `host(ip)`, which drops the prefix | critic #18 (nice) | `REVOKE CONNECT ... FROM PUBLIC`, CONNECT granted to the CRM logins only (check (k)); `crm_log.canonical` hashes `ip::text`. Proof sections 23 (a non-CRM login cannot connect) and 24 (a /32 to /8 change breaks the chain; putting it back restores it) | schema PART 0, 6, 14; THREAT T31, T32; PHASE-1-BRIEF §4, §7.9, §9.3 |
+| 42 | Sign-in page images were cached as `public, immutable`; the manifest link lacked `crossorigin`; the closure job was undefined | critic #19 (nice) | `Cache-Control: private, max-age=86400` on `/s/` images; `crossorigin="use-credentials"` on the manifest link; closure job defined (through `crm_maint`, log kept 13 months, function built in phase 3) | API §1; UI §20; §10; OWNER-DECISIONS D13; PHASES phase 3; PHASE-1-BRIEF §3, §5.1 |
+| 43 | Add staff still tells a Full-access person that an email has an account elsewhere; B could see another business's bounce as "suppressed"; Operations defaults unconfirmed | critic #20 (nice) | Same answer for every refusal, 5 refusals per business a day, each logged (`team.person_add_refused`), listed as a residual risk; status shows only "Email delivered / not delivered"; Operations defaults put to the owner in D12 | API §4.1, §8; UI §13.2; THREAT §6; OWNER-DECISIONS D12 |
+| 44 | A sales rep's own context could create a department, write the assistant settings or start an assistant conversation as someone else, according to the critic's coverage notes | critic #7, #13 (already fixed by rows 5 and 19) | No change to the rules; proof checks added so they stay fixed (section 8: department insert refused, QuickBooks connection update touches 0 rows, assistant settings insert refused, no other person's conversations visible, conversation as someone else refused) | rls-proof.js section 8 |
 
 Earlier decisions that did not change: one email = one account; departments as teams with managers; Enterprise at
 US$25 a person a month; the stack (Node 22/24, PostgreSQL 16, vanilla ES modules, `pg@8.23.1` as the only database

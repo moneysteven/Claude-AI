@@ -143,7 +143,9 @@ will work), so nobody can use sign-up to find out who has an account.
   25 sample customers, 15 leads, 12 deals and their history. Your own records stay." If the person added things to
   sample records, the bar adds: "Also removes 2 notes you added to sample customers." Tapping **Remove sample data**
   removes them at once: no confirm box and no code (it only removes records marked as samples and what was attached to
-  them, and it is written to the security log). Done: "Sample data removed."
+  them, and it is written to the security log). The bar then reads "Sample data removed. **Undo**" for 10 seconds;
+  Undo puts everything back as it was, because the removal is only sent when the 10 seconds end (or straight away if
+  the person leaves the page) (critic #15).
 - In Settings › Sample data the owner can add it again while it's absent.
 
 ---
@@ -163,6 +165,9 @@ will work), so nobody can use sign-up to find out who has an account.
   from this device before (kept on the device only, never sent to the server as a list). Tap one to go to its branded
   page. This is how one person with two accounts (two emails) switches.
 - Link: **Open another account** → sign-up ("Use a different email for each account").
+- The neutral pages (`/sign-in`, `/reset` and `/email-change`) show no business and no product name: a plain "Sign
+  in" heading and the small footer "Secured sign-in" (critic #14; part B allows the product name only on the sign-up
+  page and in email footers). Tab title: "Sign in".
 
 ### 3.3 Two-step code
 
@@ -173,9 +178,12 @@ will work), so nobody can use sign-up to find out who has an account.
   appears.
 - Link: **Use a recovery code instead**.
 - Wrong code: "That code didn't work. Codes change every 30 seconds — try the newest one." After 5 tries: "Too many
-  tries. Please sign in again in 15 minutes." After 100 wrong codes in a row the account is paused for safety ("Your
-  account has been paused after many wrong codes. Please contact Ocean Grill's owner."); for the owner, code sign-in
-  waits 24 hours and recovery codes still work. Two-step sign-in is never switched off by wrong codes.
+  tries. Please sign in again in 15 minutes." After 100 wrong codes in a row the authenticator is locked for safety
+  (critic #3): "Codes from your authenticator app are locked after many wrong tries. Use one of your recovery codes, or
+  ask Ocean Grill's owner to reset your two-step sign-in." Everyone except the owner (and the last person with Full
+  access) is also paused. For the owner: "Use one of your recovery codes. If you don't have them, contact support." The
+  password alone never signs anyone in, and two-step sign-in is never switched off by wrong codes. The person and the
+  owner get an email, and Full access sees an alert.
 
 ### 3.4 First sign-in (new staff)
 
@@ -417,6 +425,9 @@ Name · Email · Job title · Access level (four choices, each with one plain li
 customers they look after") · Department · Monthly sales target. Button: **Add person**. Then a screen that shows the
 temporary password once, large, in groups: "Give Sam this temporary password in person or by phone. It works for 3
 days. Sam will choose their own at first sign-in." **Copy** · **Done**. The password is never emailed.
+If the address can't be added, for any reason, the answer is the same: "This email can't be used here. Ask Sam for
+another address." After 5 of these in a day the form waits until tomorrow (critic #20). A person's email status shows
+only "Email delivered" or "Email not delivered" (never why, and nothing learned from other businesses).
 
 ### 13.3 Person page
 
@@ -521,6 +532,8 @@ much more than usual. **Review**". The review page offers **Pause Sam's account*
   Sales, Reports, Team, Security, QuickBooks, Assistant, Your account), each page with numbered steps and screenshots
   from the real app (made by the Playwright tests). Its own search works without the assistant.
 - Every screen has a small "?" link to its guide page.
+- The guide and the assistant say "the CRM", never the product name (critic #14; part B keeps the product name to the
+  sign-up page and email footers).
 
 ---
 
@@ -579,7 +592,7 @@ much more than usual. **Review**". The review page offers **Pause Sam's account*
 The word "free" is never used, in any language (a wording test scans every screen string, email template, the guide
 and the translations). "QuickBooks" appears only where it names Intuit's real QuickBooks Online: the connection screens
 and messages, and the downloads made to be brought into QuickBooks Online, which spec §5 asks for ("Spreadsheet to
-bring into QuickBooks Online"). It is never used for the CRM's own sales or documents, or as a general word for
+bring into QuickBooks Online"; the owner's OK for this wording is asked in OWNER-DECISIONS D16). It is never used for the CRM's own sales or documents, or as a general word for
 accounting. A wording test checks that every "QuickBooks" in screen strings, emails and the guide is followed by
 "Online" or sits in the QuickBooks screens.
 
@@ -594,7 +607,9 @@ accounting. A wording test checks that every "QuickBooks" in screen strings, ema
 - `api.js` adds the CSRF header, handles `401 signed_out` (sign-in page with the reason), `403 step_up_required` (code
   panel, then retry the same call once; downloads retry with the new `grantId`), `403 email_confirm_required`, `409`
   and offline.
-- `brand.js` applies `--accent`, header logo, title and favicon from `/api/brand`, and listens on `/api/events`.
+- `brand.js` applies `--accent`, header logo, title and favicon from `/api/brand`, and listens on `/api/events`. The
+  manifest link is `<link rel="manifest" href="/api/brand/manifest.webmanifest" crossorigin="use-credentials">`;
+  without the attribute the browser fetches it without the cookie and gets `401` (critic #19).
 - Nothing about other businesses is ever in the page. The "accounts on this device" list stores only links, names and
   logo addresses the person has used, in `localStorage`, and can be cleared from the sign-in page.
 - Playwright checks every screen at 390 × 844 and 1440 × 900: no sideways scrolling, tap targets ≥ 44 px, text ≥ 16 px

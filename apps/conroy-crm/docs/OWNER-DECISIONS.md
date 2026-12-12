@@ -4,7 +4,9 @@ Design, 12 December 2026. Each decision has a recommended default, so building n
 default, and changing it later is cheap unless the entry says otherwise. "Needed by" names the phase
 ([PHASES.md](PHASES.md)) that needs the answer. Revised the same day after the design review: seats count active
 people only (D8); sign-up confirms the email with a code, idle time signs people out, and the code before downloads
-and settings is always a code (D11).
+and settings is always a code (D11). Revised again after the full review report arrived: 100 wrong codes lock the
+authenticator with no end date (D11, D14), the won-deal rule keeps "recorded sales become invoices" (D12), what happens
+when a business closes is spelled out (D13), and two wording questions are added (D16).
 
 Summary:
 
@@ -25,6 +27,7 @@ Summary:
 | D13 | How long data is kept | As listed below | Phase 1 (privacy policy) |
 | D14 | Support and owner account recovery | A support email you read; identity checks by you or a named person | Phase 3 |
 | D15 | Language and countries | English; every country and currency available | Phase 1 |
+| D16 | Two wording questions | "Spreadsheet to bring into QuickBooks Online"; "the CRM" inside the app | Phase 2 (downloads); Phase 1 (guide) |
 
 ---
 
@@ -142,7 +145,7 @@ Summary:
 | One email = one account | Yes. "Open another account" means signing up with another email; the device remembers your accounts for switching | Spec part B. Sign-up gives the same answer for an email that already has an account (that address gets an email instead), so nobody can find out who uses the CRM. |
 | Inactivity | Signs the person out (the spec's words); no "welcome back" unlock screen | An unlock screen that takes only the password would let anyone who knows the password carry on for up to 12 hours. |
 | The "fresh code" before downloads and settings | Every download asks for a new code. Settings changes ask once and then not again for 10 minutes. Signing in never counts. People without two-step get the code by email; a password is never accepted | Spec §3: "Ask for a fresh code before downloads or settings changes." The 10-minute settings window is a convenience you can shorten to "every change". |
-| Two-step after many wrong codes | After 100 wrong codes in a row the person is paused; for you (the owner) code sign-in waits 24 hours and recovery codes still work. Two-step is never switched off | Switching it off would hand the account to whoever has the password. |
+| Two-step after many wrong codes | After 100 wrong codes in a row the authenticator is locked until a recovery code is used or two-step is reset; the password alone never signs anyone in. Everyone except you (and the last Full-access person) is also paused. For you: a recovery code, or platform support (D14). You and the person are emailed | Switching it off, or letting the lock run out, would hand the account to whoever has the password and keeps guessing. (Changed from "24 hours" after the review.) |
 | Resetting someone's two-step sign-in | Always also gives them a new temporary password, handed over in person; they are emailed that it happened | Otherwise whoever stole the old password could set up their own authenticator. |
 | "Trust this device" | Not offered; the code is asked at every sign-in. Devices are remembered only to warn about new ones | The spec asks for two-step sign-in; skipping it on some devices would weaken it. |
 | Unusual-activity auto-pause | Off for new businesses; alert at 60 records an hour (up to 200 for heavy users) | The owner turns it on when they're ready. The owner and the last Full-access person are never paused automatically. |
@@ -160,6 +163,8 @@ Summary:
 | Sales reps seeing what customers owe (QuickBooks) | Off; the business owner can turn it on |
 | Customer details changed in QuickBooks | The CRM shows "QuickBooks has different details" on the customer and lets a person choose; invoices and payments always follow QuickBooks |
 | Won deal in QuickBooks | The business owner chooses estimate, invoice, ask each time, or nothing; default "ask each time" |
+| Won deal recorded with a sale | One invoice per deal: the sale's. "Invoice" → the sale's invoice is the deal's invoice. "Estimate" → the estimate, then the sale's invoice made from it. "Nothing" → the sale's invoice only. The reviewer suggested "estimate only" and "nothing at all" for the last two; we kept your spec's "sales recorded in the CRM become QuickBooks invoices" (spec §5), and the database refuses a second invoice for the same deal. Say if you want the reviewer's version |
+| What Operations can do | Everything with customers, leads, deals, follow-ups and sales; no accounting, downloads, team or settings (spec §3). Seeing team names and changing products are Off; names still show in "looked after by" pickers. Please confirm |
 | Default deal stages | New, Talking, Quote sent, Negotiating (then Won or Lost); renamable |
 | Sample data | Offered on every new account; removable with one tap |
 
@@ -171,7 +176,7 @@ Summary:
 | Security log | 13 months |
 | Assistant conversations | 30 days |
 | Assistant photos and unconfirmed cards | 24 hours (unless kept with a record) |
-| A closed business account | Removed 30 days after closing (downloads offered first) |
+| A closed business account | Sign-in stops at once. After 30 days (downloads offered first) its records, people, files and settings are removed by the platform's closure job; only the security log stays, unreadable by anyone, until its 13 months are up, so a dispute can still be checked |
 | Backups | 35 days; monthly copies 12 months |
 | Server logs (no personal data in them) | 30 days |
 
@@ -183,9 +188,22 @@ Summary:
   two-step sign-in. Default: platform support restores access only after identity checks (for example a video call
   matching the owner's ID to the account, and a confirmation from the account's email), and the action is written to
   that business's security log. Please name who does this.
+- The same applies when an owner's authenticator is locked after 100 wrong codes and no recovery code is left (D11):
+  only a recovery code or platform support opens it, never time alone.
 
 ## D15. Language and countries
 
 - **Default.** English at launch. Every country, currency and time zone is available at sign-up, with Jamaica and the
   Caribbean near the top. Money shows in the business's currency and dates in its time zone.
 - Translations can come later; the screens keep all words in one place to make that easy.
+
+## D16. Two wording questions
+
+- **Downloads for businesses without QuickBooks Online.** Spec §5 asks for "CSV export in QuickBooks' import layout",
+  and the wording rule keeps the word "QuickBooks" for the real QuickBooks Online. **Default:** the buttons say
+  "Spreadsheet to bring into QuickBooks Online" (it names Intuit's product the file is made for, and nothing else).
+  The alternative is a neutral label, "Accounting spreadsheet (import layout)", which is harder to find. The reviewer
+  asked for your OK; the spec wins until you choose.
+- **The product name inside the app.** Part B shows the product name only on the sign-up page and in email footers.
+  **Default:** the help guide and the assistant say "the CRM", and the neutral sign-in, reset and email-change pages
+  show no product name. Say if you want the name in the guide.

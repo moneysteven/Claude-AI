@@ -1,10 +1,10 @@
 // Phase-1 design proof for the revised schema: seeds two businesses through the real database entry points
 // (server-signed statements made here in Node, exactly as server/db/assert.js will), then attacks as crm_app,
-// crm_ai_reader, crm_jobs, crm_migrator and a superuser. Prints PASS/FAIL lines and exits 1 on any FAIL.
+// crm_ai_reader, crm_jobs, crm_migrator, crm_maint and a superuser. Prints PASS/FAIL lines and exits 1 on any FAIL.
 // How to run: load docs/schema.sql (psql -v ON_ERROR_STOP=1 -d crm -f schema.sql) as the postgres OS user on an empty
 // PostgreSQL 16 cluster listening on 127.0.0.1:54329 with trust auth for the local test roles, then
 //   CRM_PG_MODULE=/path/to/node_modules/pg node docs/rls-proof.js
-// Result on PostgreSQL 16.15, 12 December 2026: 136 passed, 0 failed. PHASE-1-BRIEF.md §9.3 turns this into
+// Result on PostgreSQL 16.15, 12 December 2026: 179 passed, 0 failed. PHASE-1-BRIEF.md §9.3 turns this into
 // test/rls/*.test.js.
 'use strict';
 const crypto = require('node:crypto');
@@ -20,6 +20,9 @@ const U = { ANN: 'a0000000-0000-0000-0000-000000000001', BEN: 'a0000000-0000-000
   BOB: 'b0000000-0000-0000-0000-000000000001' };
 const C = { BEN: 'c0000000-0000-0000-0000-0000000000a1', CARA: 'c0000000-0000-0000-0000-0000000000a2',
   NONE: 'c0000000-0000-0000-0000-0000000000a3', BOB: 'c0000000-0000-0000-0000-0000000000b1' };
+const D = { BEN: 'd0000000-0000-0000-0000-0000000000a1', CARA: 'd0000000-0000-0000-0000-0000000000a2' };
+const L = { BEN: '1e000000-0000-0000-0000-0000000000a1' };
+const S = { BEN: '5a000000-0000-0000-0000-0000000000a1' };
 const tok = {}; for (const n of ['ann', 'ann2', 'ben', 'cara', 'max', 'olga', 'fay', 'bob', 'restricted'])
   tok[n] = crypto.randomBytes(32).toString('base64url');
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest();
@@ -45,16 +48,23 @@ async function begin(c, token, mode = 'active') {
   await c.query('BEGIN');
   return one(c, 'SELECT * FROM crm.begin_request($1, $2)', [token, mode]);
 }
-async function session(c, token, user, opts = {}) {
+const SESSION_SQL = 'SELECT crm.create_session($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) AS r';
+function sessionArgs(c, token, user, opts = {}) {
   const h = sha(token);
   const p = `${h.toString('hex')}|${user}|${opts.restriction || '-'}|${!!opts.twoStep}|${!!opts.fresh}|${opts.device ? sha(opts.device).toString('hex') : '-'}`;
-  return (await one(c, 'SELECT crm.create_session($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) AS r',
-    [h, user, opts.restriction || null, !!opts.twoStep, !!opts.fresh, opts.device ? sha(opts.device) : null, 'Proof device',
-     '127.0.0.1', 'proof', minute(), mac(c, 'session', p)])).r;
+  return [h, user, opts.restriction || null, !!opts.twoStep, !!opts.fresh, opts.device ? sha(opts.device) : null, 'Proof device',
+    '127.0.0.1', 'proof', minute(), mac(c, 'session', p)];
 }
+async function session(c, token, user, opts = {}) { return (await one(c, SESSION_SQL, sessionArgs(c, token, user, opts))).r; }
 
 async function main() {
   const su = await connect('postgres');
+  // Test set-up only: a superuser change with triggers off (session_replication_role), standing in for a step the
+  // proof does not need to repeat through the app.
+  const setup = async (sql, params) => {
+    await su.query('BEGIN'); await su.query('SET LOCAL session_replication_role = replica');
+    await su.query(sql, params); await su.query('COMMIT');
+  };
   const mig = await connect('crm_migrator');
   await mig.query('SELECT crm_log.set_assert_key($1)', [KEY]);
   pass('migrator loads the server statement key (crm_log.set_assert_key)');
@@ -100,6 +110,7 @@ async function main() {
     ($1,'d0000000-0000-0000-0000-0000000000a1','e1000000-0000-0000-0000-0000000000a1','e2000000-0000-0000-0000-0000000000a1','Ben deal',$2,'JMD',$3),
     ($1,'d0000000-0000-0000-0000-0000000000a2','e1000000-0000-0000-0000-0000000000a1','e2000000-0000-0000-0000-0000000000a1','Cara deal',$4,'JMD',$5)`,
     [A, C.BEN, U.BEN, C.CARA, U.CARA]);
+  await app.query(`INSERT INTO crm.leads (tenant_id,id,name,owner_user_id) VALUES ($1,$2,'Ben lead',$3)`, [A, L.BEN, U.BEN]);
   await app.query(`INSERT INTO crm.activities (tenant_id,kind,summary,customer_id,created_by) VALUES ($1,'call','x',$2,$3),($1,'call','y',$4,$5)`,
     [A, C.BEN, U.BEN, C.CARA, U.CARA]);
   await app.query(`INSERT INTO crm.tasks (tenant_id,title,due_on,assigned_to,customer_id) VALUES ($1,'Ben task',current_date,$2,$3),($1,'Cara task',current_date,$4,$5)`,
@@ -160,6 +171,9 @@ async function main() {
   await session(app, tok.restricted, U.CARA, { restriction: 'verify_email' });
   await su.query(`INSERT INTO crm.pending_signins (token_hash,tenant_id,user_id,expires_at) VALUES ($1,$2,$3,now()+interval '5 minutes')`, [sha('ben-pending'), A, U.BEN]);
   pass('sessions for every person made through create_session');
+  // Staff were added with temporary passwords; here each has since chosen their own. (While a temporary password is
+  // set, every session is held to "change password": section 26.)
+  await setup('UPDATE crm.users SET must_change_password = false WHERE tenant_id = $1 AND id <> $2', [A, U.ANN]);
 
   // ---------------- tables crm_app can read ----------------
   const tables = (await su.query(`SELECT n.nspname||'.'||c.relname AS t,
@@ -284,6 +298,14 @@ async function main() {
   await expectErr('rep cannot create a session row', app, `INSERT INTO crm.sessions (token_hash,tenant_id,user_id,absolute_expires_at) VALUES ($1,$2,$3,now()+interval '1 day')`, [sha('x'), A, U.BEN], '42501');
   await expectErr('rep cannot read pending sign-ins', app, 'SELECT * FROM crm.pending_signins', [], '42501');
   await expectErr('rep cannot call begin_job', app, 'SELECT crm.begin_job($1,$2,$3,$4)', [A, 'x', minute(), crypto.randomBytes(32)], '42501');
+  // critic #7 and #13: level-only settings and other people's assistant data
+  await expectErr('rep cannot create a department (team.manage)', app, `INSERT INTO crm.teams (tenant_id,name) VALUES ($1,'Mine')`, [A], '42501');
+  check('rep cannot change the QuickBooks connection (0 rows)', (await app.query('UPDATE crm.qbo_connections SET updated_at = now()')).rowCount === 0);
+  await expectErr('rep cannot write the assistant settings (assistant.settings)', app, 'INSERT INTO crm.ai_settings (tenant_id) VALUES ($1)', [A], '42501');
+  check('rep sees no one else\'s assistant conversations', await n(app, 'SELECT count(*) FROM crm.ai_conversations') === 0);
+  await expectErr('rep cannot start an assistant conversation as someone else', app,
+    `INSERT INTO crm.ai_conversations (tenant_id,user_id,model,expires_at) VALUES ($1,$2,'claude',now()+interval '1 day')`, [A, U.ANN], '42501');
+  await expectErr('rep reassign_records refused while customers.reassign is off', app, 'SELECT crm.reassign_records($1,$2,$3)', ['lead', [L.BEN], U.CARA], '42501');
   await app.query('ROLLBACK');
 
   // 9. Rep reassign when the owner allows it (through the checked function)
@@ -300,6 +322,20 @@ async function main() {
   await begin(app, tok.ben);
   await expectErr('rep cannot hand over another rep customer', app, 'SELECT crm.reassign_customers($1,$2)', [[C.CARA], U.BEN], 'P0002');
   await app.query('ROLLBACK');
+  // critic #10: leads and deals go through crm.reassign_records with the same checks
+  await begin(app, tok.ben);
+  await expectErr('rep direct UPDATE of his lead owner refused', app, 'UPDATE crm.leads SET owner_user_id=$1 WHERE id=$2', [U.CARA, L.BEN], '42501');
+  await expectErr('rep direct UPDATE of the owner of a deal on his own customer refused (guard)', app, 'UPDATE crm.deals SET owner_user_id=$1 WHERE id=$2', [U.CARA, D.BEN], '42501');
+  const rl = (await one(app, 'SELECT crm.reassign_records($1,$2,$3) AS r', ['lead', [L.BEN], U.CARA])).r;
+  const rdl = (await one(app, 'SELECT crm.reassign_records($1,$2,$3) AS r', ['deal', [D.BEN], U.CARA])).r;
+  check('rep hands his lead and his open deal away through crm.reassign_records', rl.records === 1 && rdl.records === 1, { rl, rdl });
+  check('the lead leaves his list; the deal now belongs to Cara (he still sees it through his customer)',
+    await n(app, 'SELECT count(*) FROM crm.leads') === 0
+    && (await one(app, 'SELECT owner_user_id FROM crm.deals WHERE id=$1', [D.BEN])).owner_user_id === U.CARA);
+  await app.query('ROLLBACK');
+  await begin(app, tok.ben);
+  await expectErr('rep cannot hand over another rep deal', app, 'SELECT crm.reassign_records($1,$2,$3)', ['deal', [D.CARA], U.BEN], 'P0002');
+  await app.query('ROLLBACK');
   await begin(app, tok.ann);
   await app.query(`DELETE FROM crm.permission_rules WHERE tenant_id=$1`, [A]);
   await app.query('COMMIT');
@@ -308,6 +344,9 @@ async function main() {
   r = await begin(app, tok.max);
   check('manager sees own department + unassigned (Ben + unassigned = 2)', await n(app, 'SELECT count(*) FROM crm.customers') === 2, r.scope);
   await expectErr('manager cannot hand a customer to someone outside the department', app, 'SELECT crm.reassign_customers($1,$2)', [[C.BEN], U.CARA], '42501');
+  await expectErr('manager cannot hand a lead to someone outside the department', app, 'SELECT crm.reassign_records($1,$2,$3)', ['lead', [L.BEN], U.CARA], '42501');
+  await expectErr('manager cannot hand a department deal to someone outside it with a direct UPDATE', app,
+    'UPDATE crm.deals SET owner_user_id=$1 WHERE id=$2', [U.CARA, D.BEN], '42501');
   await app.query('ROLLBACK');
   r = await begin(app, tok.olga);
   check('operations sees all customers but not team.view or products.manage', await n(app, 'SELECT count(*) FROM crm.customers') === 3
@@ -485,7 +524,7 @@ async function main() {
     ['SET ROLE crm_auth', 'SET ROLE crm_auth']]) {
     await expectErr(`crm_migrator cannot ${name} on the security log`, mig, sql, [], null);
   }
-  check('crm_migrator may run the 13-month purge (nothing that young to delete)', Number((await one(mig, 'SELECT crm_log.purge_expired() AS n')).n) === 0);
+  await expectErr('crm_migrator cannot run the 13-month purge (only crm_maint may)', mig, 'SELECT crm_log.purge_expired()', [], '42501');
   await mig.query('ROLLBACK');
 
   // 22. Even a superuser rewrite (re-chained, head moved) is caught by the outside anchor
@@ -514,13 +553,174 @@ async function main() {
   check('superuser re-chain fools the chain alone (as the critic found)', v1.status === 'intact', v1);
   check('...but the outside anchor catches it: anchor_mismatch', v2.status === 'anchor_mismatch', v2);
 
-  // 23. Catalogue counts
+  // 23. Retention runs through its own login; a tripwire reports switched-off protections (critic #4, #18)
+  const maint = await connect('crm_maint');
+  await maint.query('BEGIN');
+  check('crm_maint may run the 13-month purge (nothing that young to delete)', Number((await one(maint, 'SELECT crm_log.purge_expired() AS n')).n) === 0);
+  await expectErr('crm_maint cannot read the security log', maint, 'SELECT count(*) FROM crm_log.security_log', [], '42501');
+  await expectErr('crm_maint cannot read business tables', maint, 'SELECT count(*) FROM crm.customers', [], '42501');
+  await expectErr('crm_maint cannot load a statement key', maint, 'SELECT crm_log.set_assert_key($1)', [KEY], '42501');
+  await expectErr('crm_maint cannot read the chain heads', maint, 'SELECT * FROM crm_log.heads_for_anchor()', [], '42501');
+  await maint.query('ROLLBACK');
+  await app.query('BEGIN');
+  await expectErr('crm_app cannot run the tripwire', app, 'SELECT * FROM crm_log.integrity_check()', [], '42501');
+  await app.query('ROLLBACK');
+  check('tripwire (crm_jobs) finds nothing on the loaded schema', (await jobs.query('SELECT * FROM crm_log.integrity_check()')).rows.length === 0);
+  await su.query('ALTER TABLE crm_log.security_log DISABLE TRIGGER security_log_no_update');
+  await su.query('ALTER TABLE crm.customers NO FORCE ROW LEVEL SECURITY');
+  await su.query('GRANT crm_log_owner TO crm_migrator');
+  const trip = (await jobs.query('SELECT problem FROM crm_log.integrity_check()')).rows.map((x) => x.problem);
+  await su.query('ALTER TABLE crm_log.security_log ENABLE TRIGGER security_log_no_update');
+  await su.query('ALTER TABLE crm.customers FORCE ROW LEVEL SECURITY');
+  await su.query('REVOKE crm_log_owner FROM crm_migrator');
+  check('tripwire reports a disabled log trigger, RLS not forced, and a login that can act as crm_log_owner',
+    trip.includes('trigger_off: security_log_no_update') && trip.includes('rls_off: crm.customers')
+    && trip.includes('member: crm_migrator in crm_log_owner'), trip);
+  check('tripwire is clean again after the repair', (await jobs.query('SELECT * FROM crm_log.integrity_check()')).rows.length === 0);
+  await su.query('CREATE ROLE crm_probe LOGIN');
+  try { const pr = await connect('crm_probe'); await pr.end(); fail('a login that is not a CRM role cannot connect', 'connected'); }
+  catch (e) { check('a login that is not a CRM role cannot connect (CONNECT revoked from PUBLIC)', e.code === '42501', { code: e.code, msg: e.message }); }
+  await su.query('DROP ROLE crm_probe');
+
+  // 24. The chain covers the whole address, prefix included (critic #18)
+  await begin(app, tok.bob);
+  await app.query(`INSERT INTO crm_log.security_log (tenant_id,event,outcome,ip) VALUES ($1,'authn.signin_success','success','10.1.2.3')`, [B]);
+  await app.query('COMMIT');
+  const setIp = async (from, to) => {
+    await su.query('BEGIN');
+    await su.query('ALTER TABLE crm_log.security_log DISABLE TRIGGER USER');
+    await su.query('UPDATE crm_log.security_log SET ip = $3::inet WHERE tenant_id = $1 AND ip = $2::inet', [B, from, to]);
+    await su.query('ALTER TABLE crm_log.security_log ENABLE TRIGGER USER');
+    await su.query('COMMIT');
+  };
+  await setIp('10.1.2.3/32', '10.1.2.3/8');
+  await begin(app, tok.bob);
+  const vb = (await one(app, 'SELECT crm_log.verify() AS v')).v;
+  await app.query('ROLLBACK');
+  check('changing only the address prefix (/32 to /8) breaks the chain', vb.status === 'broken', vb);
+  await setIp('10.1.2.3/8', '10.1.2.3/32');
+  await begin(app, tok.bob);
+  const vb2 = (await one(app, 'SELECT crm_log.verify() AS v')).v;
+  await app.query('ROLLBACK');
+  check('...and putting it back makes it intact again', vb2.status === 'intact', vb2);
+
+  // 25. 100 wrong codes in a row lock the authenticator; the password alone never signs in (critic #3)
+  await setup(`UPDATE crm.users SET totp_secret_enc = 'v1.k1.TOTP', totp_enabled_at = now() - interval '1 day',
+    totp_consecutive_failures = 99 WHERE id = ANY($1)`, [[U.ANN, U.OLGA]]);
+  const pend = {}, lockOut = {};
+  for (const k of ['ANN', 'OLGA']) {
+    pend[k] = crypto.randomBytes(32).toString('base64url');
+    const ph = sha(pend[k]).toString('hex');
+    await app.query('BEGIN');
+    await app.query('SELECT crm.create_pending($1,$2,$3,$4,$5)', [sha(pend[k]), U[k], '127.0.0.1', minute(), mac(app, 'pending', `${ph}|${U[k]}`)]);
+    lockOut[k] = await one(app, 'SELECT * FROM crm.note_code_failure($1,$2,$3)', [pend[k], minute(), mac(app, 'code_failure', ph)]);
+    await app.query('COMMIT');
+  }
+  const lk = await one(su, `SELECT (SELECT two_step_locked_until = 'infinity' FROM crm.users WHERE id=$1) ann_locked,
+      (SELECT totp_enabled_at IS NOT NULL FROM crm.users WHERE id=$1) ann_totp,
+      (SELECT status FROM crm.memberships WHERE user_id=$1) ann_status,
+      (SELECT two_step_locked_until = 'infinity' FROM crm.users WHERE id=$2) olga_locked,
+      (SELECT status FROM crm.memberships WHERE user_id=$2) olga_status,
+      (SELECT count(*) FROM crm.security_alerts WHERE kind = 'two_step_locked') alerts`, [U.ANN, U.OLGA]);
+  check('owner: the 100th wrong code locks the authenticator with no end date; two-step stays on, she stays active',
+    lockOut.ANN.outcome === 'locked' && lk.ann_locked && lk.ann_totp && lk.ann_status === 'active', { lockOut, lk });
+  check('anyone else: the 100th wrong code locks the authenticator and pauses them',
+    lockOut.OLGA.outcome === 'paused' && lk.olga_locked && lk.olga_status === 'paused', { lockOut, lk });
+  check('Full access is alerted for both', Number(lk.alerts) === 2, lk);
+  const annTok = crypto.randomBytes(32).toString('base64url');
+  const CTS = 'SELECT crm.complete_two_step($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) AS r';
+  const ctsArgs = (pt, st, step, set, slot) => {
+    const pl = `${sha(pt).toString('hex')}|${sha(st).toString('hex')}|${step ?? '-'}|${set ?? '-'}|${slot ?? '-'}|-`;
+    return [pt, sha(st), step ?? null, set ?? null, slot ?? null, null, null, '127.0.0.1', 'proof', minute(), mac(app, 'two_step', pl)];
+  };
+  await app.query('BEGIN');
+  await expectErr('locked: a correct authenticator code is refused', app, CTS, ctsArgs(pend.ANN, annTok, minute() * 2), '42501');
+  await app.query('ROLLBACK');
+  await app.query('BEGIN');
+  await one(app, 'SELECT * FROM crm.signin_lookup($1,$2,$3)', ['ann@ocean.test', minute(), mac(app, 'signin', 'ann@ocean.test')]);
+  await expectErr('two-step person: a full session from the password alone is refused (create_session)', app, SESSION_SQL,
+    sessionArgs(app, crypto.randomBytes(32).toString('base64url'), U.ANN, { twoStep: true }), '42501');
+  await expectErr('two-step person: a "set up two-step" session from the password alone is refused too', app, SESSION_SQL,
+    sessionArgs(app, crypto.randomBytes(32).toString('base64url'), U.ANN, { restriction: 'setup_two_step' }), '42501');
+  await app.query('ROLLBACK');
+  const annHalf = crypto.randomBytes(32).toString('base64url');
+  await setup(`INSERT INTO crm.sessions (token_hash,tenant_id,user_id,two_step_ok,absolute_expires_at)
+    VALUES ($1,$2,$3,false,now()+interval '12 hours')`, [sha(annHalf), A, U.ANN]);
+  await begin(app, annHalf);
+  await expectErr('two-step person: a session that never passed the code cannot make a new full one', app, SESSION_SQL,
+    sessionArgs(app, crypto.randomBytes(32).toString('base64url'), U.ANN, { twoStep: true }), '42501');
+  await app.query('ROLLBACK');
+  await setup('DELETE FROM crm.sessions WHERE token_hash = $1', [sha(annHalf)]);
+  const setId = crypto.randomUUID();
+  await su.query(`INSERT INTO crm.recovery_codes (tenant_id,user_id,set_id,slot,params,salt,code_hash) VALUES ($1,$2,$3,1,'ln=17,r=8,p=1',$4,$5)`,
+    [A, U.ANN, setId, crypto.randomBytes(16), sha('recovery-1')]);
+  await app.query('BEGIN');
+  const rref = (await one(app, CTS, ctsArgs(pend.ANN, annTok, null, setId, 1))).r;
+  await app.query('COMMIT');
+  const opened = await one(su, 'SELECT two_step_locked_until IS NULL AS open FROM crm.users WHERE id=$1', [U.ANN]);
+  check('a recovery code still signs the owner in and opens the lock', !!rref && opened.open, { rref, opened });
+  r = await begin(app, annTok);
+  await session(app, crypto.randomBytes(32).toString('base64url'), U.ANN, { twoStep: true });
+  await app.query('COMMIT');
+  check('from a session that passed two-step, the session may be replaced (rotation)', r.status === 'ok', r);
+  await setup(`UPDATE crm.users SET totp_secret_enc = NULL, totp_enabled_at = NULL, two_step_locked_until = NULL,
+    totp_consecutive_failures = 0 WHERE id = ANY($1)`, [[U.ANN, U.OLGA]]);
+
+  // 26. A temporary password never gives a full session (critic #3: reset two-step hands one over in person)
+  const benTok = crypto.randomBytes(32).toString('base64url');
+  await session(app, benTok, U.BEN, {});
+  r = await begin(app, benTok);
+  check('temporary password: even a full session is held to "change password"', r.status === 'restricted' && r.restriction === 'change_password', r);
+  check('...and sees no business data', await n(app, 'SELECT count(*) FROM crm.customers') === 0);
+  const fb = '{"password_enc":"v1.k1.BENOWN","must_change_password":false,"temp_password_expires_at":null}';
+  await app.query('SELECT crm.set_credentials($1,$2,$3,$4)', [U.BEN, fb, minute(), mac(app, 'credentials', `${U.BEN}|${sha(fb).toString('hex')}`)]);
+  await app.query('COMMIT');
+  r = await begin(app, benTok); await app.query('ROLLBACK');
+  check('after he chooses his own password the session is full', r.status === 'ok', r);
+
+  // 27. Sign out everywhere also ends other device cookies and unused email and reset links (critic #5)
+  const bobKeep = crypto.randomBytes(32).toString('base64url');
+  await session(app, bobKeep, U.BOB, { device: 'bob-phone' });
+  await session(app, crypto.randomBytes(32).toString('base64url'), U.BOB, { device: 'bob-laptop' });
+  await su.query(`INSERT INTO crm.email_tokens (token_hash,tenant_id,user_id,purpose,new_email_norm,expires_at)
+    VALUES ($1,$2,$3,'change_email','bob2@bay.test',now()+interval '30 minutes')`, [sha('bob-email'), B, U.BOB]);
+  await su.query(`INSERT INTO crm.password_reset_tokens (token_hash,tenant_id,user_id,expires_at) VALUES ($1,$2,$3,now()+interval '30 minutes')`,
+    [sha('bob-reset'), B, U.BOB]);
+  r = await begin(app, bobKeep);
+  await app.query('SELECT crm.end_access($1,$2)', [U.BOB, r.session_ref]);
+  await app.query('COMMIT');
+  const so = await one(su, `SELECT (SELECT count(*) FROM crm.sessions WHERE user_id=$1) s,
+      (SELECT count(*) FROM crm.trusted_devices WHERE user_id=$1) d,
+      (SELECT count(*) FROM crm.trusted_devices t JOIN crm.sessions x ON x.device_id = t.id WHERE t.user_id=$1) kept,
+      (SELECT count(*) FROM crm.email_tokens WHERE user_id=$1) e,
+      (SELECT count(*) FROM crm.password_reset_tokens WHERE user_id=$1) pr`, [U.BOB]);
+  check('sign out everywhere: other sessions, other device cookies, email-change and reset links gone; this session and its device stay',
+    Number(so.s) === 1 && Number(so.d) === 1 && Number(so.kept) === 1 && Number(so.e) === 0 && Number(so.pr) === 0, so);
+
+  // 28. One QuickBooks document per deal, from the won deal or from the sale recorded with it (critic #11)
+  await begin(app, tok.ann);
+  await app.query('UPDATE crm.sales SET deal_id = $1 WHERE id = $2', [D.BEN, S.BEN]);
+  const OB = `INSERT INTO crm.qbo_outbox (tenant_id,kind,crm_type,crm_id,status,request_id,deal_id)
+              VALUES ($1,$2,$3,$4,'queued',$5,$6) RETURNING id, deal_id`;
+  const est = await one(app, OB, [A, 'estimate_create', 'deal', D.BEN, 'r-est', null]);
+  const inv = await one(app, OB, [A, 'invoice_create', 'deal', D.BEN, 'r-inv', null]);
+  check('a won deal queues its estimate and invoice; the database sets deal_id', est.deal_id === D.BEN && inv.deal_id === D.BEN, { est, inv });
+  await expectErr('the sale recorded with that deal cannot queue a second invoice', app, OB, [A, 'invoice_create', 'sale', S.BEN, 'r-sale', null], '23505');
+  await expectErr('nor can the deal queue a second estimate', app, OB, [A, 'estimate_create', 'deal', D.BEN, 'r-est2', null], '23505');
+  const cu = await one(app, OB, [A, 'customer_upsert', 'customer', C.BEN, 'r-cust', D.CARA]);
+  check('a deal_id supplied by the app is ignored', cu.deal_id === null, cu);
+  await app.query(`UPDATE crm.qbo_outbox SET status = 'cancelled' WHERE id = $1`, [inv.id]);
+  const inv2 = await one(app, OB, [A, 'invoice_create', 'sale', S.BEN, 'r-sale2', null]);
+  check('after the deal invoice is cancelled, the sale invoice becomes the one invoice for the deal', inv2.deal_id === D.BEN, inv2);
+  await app.query('ROLLBACK');
+
+  // 29. Catalogue counts
   const cat = await one(su, `SELECT (SELECT count(*) FROM pg_tables WHERE schemaname IN ('crm','crm_log')) t,
     (SELECT count(*) FROM pg_policies WHERE schemaname IN ('crm','crm_log')) p`);
   console.log('INFO tables', cat.t, 'policies', cat.p);
 
   console.log(`\n${passes} passed, ${fails} failed`);
-  await Promise.all([su, mig, app, app2, jobs].map((c) => c.end()));
+  await Promise.all([su, mig, maint, app, app2, jobs].map((c) => c.end()));
   process.exit(fails ? 1 : 0);
 }
 async function expectErrOutside(name, c, fn) {

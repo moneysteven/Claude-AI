@@ -55,7 +55,9 @@ fresh, and the code is always a code (emailed, or from the authenticator app onc
 The database enforces both: settings tables refuse writes without the fresh flag in the sealed request context, and a
 grant row is used up in the download's own transaction. *Audit*: the security-log event written (— means none).
 Records opened (`record.opened`) are logged once per person and record per 15 minutes. Customer opens, and customer
-rows shown in lists and search results (10 rows count as one open), count toward the unusual-activity check.
+rows shown in lists and search results (10 rows count as one open), count toward the unusual-activity check, from the
+app and from the assistant alike. Each person may load at most 100 list or search pages an hour (`429 too_many`
+after that); the first refusal in an hour writes `record.listed_bulk` to the security log (critic #9).
 
 **Downloads** are `POST` (so they carry the CSRF header and are logged). Each one needs a new code: the page calls
 `POST /api/auth/step-up` with `purpose: "download"`, the route and the filters, and gets a `grantId` that lasts 2
@@ -74,7 +76,7 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 | GET | `/` and every in-app route (`/customers`, `/deals`, ...) | public | The HTML shell (nonce CSP). The shell holds no data; data comes from `/api`. | — |
 | GET | `/sign-in`, `/sign-up`, `/reset`, `/email-change` | public | Shell pages. Reset and email-change tokens are in the URL fragment (`#t=...`) so they never reach logs. | — |
 | GET | `/s/:link` | public, rate-limited | Branded sign-in page shell. Unknown or old link → 404 page. | — |
-| GET | `/s/:link/logo-:hash-:size.png`, `/s/:link/icon-:hash-:size.png` | public, rate-limited | That business's current logo and favicons only (old hashes → 404). `Cache-Control: public, max-age=31536000, immutable`. | — |
+| GET | `/s/:link/logo-:hash-:size.png`, `/s/:link/icon-:hash-:size.png` | public, rate-limited | That business's current logo and favicons only (old hashes → 404). `Cache-Control: private, max-age=86400`, so shared caches never keep a business's sign-in images and a rotated link stops showing them within a day (critic #19). | — |
 | GET | `/v/:build/*` | public | Static CSS, JS, vendor files, cached forever. | — |
 | GET | `/healthz` | public | `200 ok`, no details. | — |
 | GET | `/u/:token` | public | A page with one "Unsubscribe" button. GET changes nothing, so mail scanners that open links never unsubscribe anyone. Token = HMAC(user, purpose). | — |
@@ -181,6 +183,7 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 | POST | `/api/leads` | `leads.edit` | `name`, `companyName?`, `phone?`, `whatsapp?`, `email?`, `sourceId?`, `sourceDetail?`, `estimatedValue?`, `notes?`, `ownerId?` | `201 {lead}` | — |
 | GET | `/api/leads/:id` | `leads.view` (scope) | — | `{lead, activities, followUps}` | `record.opened` (lead) |
 | PATCH | `/api/leads/:id` | `leads.edit` (scope) | fields, `status?`, `lostReason?` (required for `lost`), `version` | `{lead}` | — |
+| POST | `/api/leads/reassign` | `customers.reassign` (scope) | `ids` (1–5,000), `toUserId` | `{records, tasks}`. Runs `crm.reassign_records('lead', ...)`, with the same database checks as customers (critic #10); open follow-ups on those leads move too. A direct change of "looked after by" may only name an active person inside your own scope. | `record.bulk_reassigned` |
 | POST | `/api/leads/:id/convert` | `leads.edit` (scope) and `customers.edit` and `deals.edit` | `customer{...prefilled, editable}`, `deal{title, value, stageId, expectedCloseOn?}`, `linkToCustomerId?` (existing customer instead) | `201 {customerId, dealId}`; lead becomes `converted`; its history shows on the customer | — |
 | DELETE | `/api/leads/:id` | `records.delete` (scope) | — | `204` | `record.deleted` |
 
@@ -197,7 +200,8 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 | GET | `/api/deals/:id` | `deals.view` (scope) | — | `{deal, lines, activities, followUps, stageHistory}` | `record.opened` (deal) |
 | PATCH | `/api/deals/:id` | `deals.edit` (scope) | fields, `lines?`, `version` | `{deal}` | — |
 | POST | `/api/deals/:id/move` | `deals.edit` (scope) | `stageId`, `beforeId?`, `afterId?` (drop position) | `{deal}` | — |
-| POST | `/api/deals/:id/won` | `deals.edit` (scope) | `reasonId`, `note?`, `recordSale?` (lines), `qboAction?` (`estimate`, `invoice`, `none`; Phase 5, when the owner chose "ask each time") | `{deal, saleId?, qbo?}`. One QuickBooks document per won deal: when a sale is recorded with the win, the sale's invoice is the document and the won-deal setting adds nothing more (an estimate setting still makes the estimate, and the sale's invoice links to it). | — |
+| POST | `/api/deals/reassign` | `customers.reassign` (scope) | `ids` (open deals, 1–5,000), `toUserId` | `{records, tasks}`. Runs `crm.reassign_records('deal', ...)` (critic #10). Won and lost deals keep who closed them. | `record.bulk_reassigned` |
+| POST | `/api/deals/:id/won` | `deals.edit` (scope) | `reasonId`, `note?`, `recordSale?` (lines), `qboAction?` (`estimate`, `invoice`, `none`; Phase 5, when the owner chose "ask each time") | `{deal, saleId?, qbo?}`. One QuickBooks invoice per deal (critic #11). With a sale recorded with the win: setting **invoice** → the sale's invoice is the deal's one invoice, linked to both; **estimate** → the estimate is made and the sale's invoice is made from it (linked, as QuickBooks does when an estimate becomes an invoice); **nothing** → the sale's invoice only, because the spec says recorded sales become invoices. Without a sale: the setting alone decides. The database refuses a second invoice or a second estimate for the same deal (`qbo_outbox_one_document_per_deal`) unless the first was cancelled. | — |
 | POST | `/api/deals/:id/lost` | `deals.edit` (scope) | `reasonId`, `note?` | `{deal}` | — |
 | POST | `/api/deals/:id/reopen` | `deals.edit` (scope) | `stageId` | `{deal}` | — |
 | DELETE | `/api/deals/:id` | `records.delete` (scope) | — | `204` | `record.deleted` |
@@ -260,7 +264,7 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 | GET | `/api/sample-data` | `sample_data.manage` | — | `{state: "none"/"live", counts}` | — |
 | POST | `/api/sample-data` | `sample_data.manage` (no code: it only adds records marked as samples) | — | `201 {counts}` (25 customers, 15 leads, 12 deals, 60 activities, 20 follow-ups, 80 sales over 9 months; from Phase 3 also 3 sample people who can't sign in) | `sample.added` |
 | GET | `/api/sample-data/removal-preview` | `sample_data.manage` | — | `{sampleCounts, yourRecordsAttached}` ("This also removes 2 notes you added to sample customers.") | — |
-| DELETE | `/api/sample-data` | `sample_data.manage` (one tap, no confirm box and no code, as the spec asks; the button's bar already says what else goes, from the preview) | — | `204`; never touches real records except those attached to sample records (shown first) | `sample.removed` (counts) |
+| DELETE | `/api/sample-data` | `sample_data.manage` (one tap, no confirm box and no code, as the spec asks; the button's bar already says what else goes, from the preview) | — | `204`; never touches real records except those attached to sample records (shown first). The page waits 10 seconds with an **Undo** button before sending it (critic #15), and sends it at once with `fetch(..., {keepalive: true})` if the page is left; Undo simply never sends it. | `sample.removed` (counts) |
 
 ---
 
@@ -271,7 +275,7 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 | Method | Path | Who | Input | Output | Audit |
 |---|---|---|---|---|---|
 | GET | `/api/team` | `team.view` (Full: all; Operations: names; Sales manager: Dept; rep: self) | — | `{company: {name}, owner: {...}, departments: [{id, name, manager, people: [{id, fullName, jobTitle, level, status}]}], unassigned: [...]}` | — |
-| POST | `/api/team/people` | `team.manage` **+code**; email verified | `fullName`, `email`, `jobTitle?`, `level`, `departmentId?`, `monthlyTarget?` | `201 {person, temporaryPassword}` (shown once: `K7QM-3XRT-9WPB-HC2D`, valid 72 h). Same-looking `409` "This email can't be used here." | `team.person_added`, `authn.temp_password_issued` |
+| POST | `/api/team/people` | `team.manage` **+code**; email verified | `fullName`, `email`, `jobTitle?`, `level`, `departmentId?`, `monthlyTarget?` | `201 {person, temporaryPassword}` (shown once: `K7QM-3XRT-9WPB-HC2D`, valid 72 h). Same-looking `409` "This email can't be used here." for any address that cannot be added, whatever the reason. Because this still tells a Full-access person that the address has an account somewhere, refusals are limited to 5 per business per day (then `429`), each is logged, and the residual risk is listed in THREAT-MODEL §6 (critic #20). | `team.person_added`, `authn.temp_password_issued`; refused: `team.person_add_refused` |
 | GET | `/api/team/people/:id` | `team.view` (as above) | — | `{person, department, target, lastSignIn*, twoStepOn*, sessions*}` (*Full only) | — |
 | PATCH | `/api/team/people/:id` | `team.manage` **+code**; not the owner (except their own name and title) | `fullName?`, `jobTitle?`, `level?`, `departmentId?` | `{person}`; live event `access` to that person | `team.person_changed` (old → new level) |
 | POST | `/api/team/people/:id/pause` | `security.manage` **+code**; not the owner | `reason?` | `{person}`; a database trigger ends their sessions, pending sign-ins, devices, codes and grants at once, and open live streams close | `team.person_paused` |
@@ -293,7 +297,7 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 
 | Method | Path | Who | Input | Output | Audit |
 |---|---|---|---|---|---|
-| POST | `/api/auth/sign-in/code` | pending sign-in cookie; 5 tries | `code` (6 digits) or `recoveryCode` | `{next: "done"}` + session cookie. The device cookie is set or refreshed so new-device sign-ins can be spotted; it never skips the code. After 100 wrong codes in a row the person is paused (the owner, or the last active Full-access person, instead has code sign-in locked for 24 hours, recovery codes still work); two-step is never switched off. | `authn.login_success` / `authn.code_fail` / `authn.recovery_code_used` / `authn.two_step_locked` |
+| POST | `/api/auth/sign-in/code` | pending sign-in cookie; 5 tries | `code` (6 digits) or `recoveryCode` | `{next: "done"}` + session cookie. The device cookie is set or refreshed so new-device sign-ins can be spotted; it never skips the code. After 100 wrong codes in a row the authenticator is **locked** (critic #3): authenticator codes are refused until a recovery code is used or two-step is reset (by Full access; for the owner, by platform support, OWNER-DECISIONS D14). The password alone never signs the person in: the database refuses any session for a person with two-step except through this route. Everyone except the owner and the last active Full-access person is also paused. Full access is alerted and the person and the owner are emailed. Two-step is never switched off. | `authn.login_success` / `authn.code_fail` / `authn.recovery_code_used` / `authn.two_step_locked_by_failures` |
 | POST | `/api/auth/change-temporary-password` | restricted session (`change_password`) | `newPassword` (full rules; not equal to the temporary one) | `{next: "done"/"setup_two_step"}` + rotated cookie | `authn.temp_password_used`, `authn.password_changed` |
 | POST | `/api/me/two-step/start` | signed in **+code**, or restricted `setup_two_step` with a code emailed to the person (so a stolen password alone cannot enrol an authenticator) | `code` | `{otpauthUri, secretGroups, expiresAt}` (`no-store`; QR drawn in the browser) | — |
 | POST | `/api/me/two-step/confirm` | same | `code` | `{recoveryCodes: [10]}` (shown once) + rotated cookie | `authn.two_step_enabled` |
@@ -313,13 +317,15 @@ cell quoted, and cells starting with `=`, `+`, `-`, `@`, tab or CR prefixed with
 | PUT | `/api/settings/access-rules` | `access_rules.manage` **+code** | `rules: [{level, key, allowed}]`, `salesManagerScope?` | `{rules}`; live event `rules` | `settings.access_rules_changed` |
 | GET | `/api/security-log` | `security.log` | `from?`, `to?`, `personId?`, `event?`, `outcome?`, `cursor` | `{items: [{seq, at, actor, event (plain words + code), target, outcome, ip, device}]}` | — |
 | POST | `/api/downloads/security-log.csv` | `security.log` **+code** | filters | CSV | `security.log_downloaded` |
-| POST | `/api/security-log/verify` | `security.log` | — | `{status: "intact"/"broken"/"anchor_mismatch"/"anchor_missing", firstBadSeq?, lastAnchor: {seq, at}}`. The chain is checked and its head compared with the newest anchor in the write-once store (written every 5 minutes), so even a rewrite of the whole chain by someone with database access shows as `anchor_mismatch`. | `security.log_verified` |
+| POST | `/api/security-log/verify` | `security.log` | — | `{status: "intact"/"broken"/"anchor_mismatch"/"anchor_missing", firstBadSeq?, lastAnchor: {seq, at}}`. The chain is checked and its head compared with the newest anchor in the write-once store (written every minute when the head moved), so even a rewrite of the whole chain by someone with database access shows as `anchor_mismatch`. The same job runs `crm_log.integrity_check()` every minute, which reports any log protection that was switched off (critic #4). | `security.log_verified` |
 | GET | `/api/security/alerts` | `security.manage` | `open?` | `{items: [{id, kind, person, detail, autoPaused, createdAt}]}` | — |
 | POST | `/api/security/alerts/:id/dismiss` | `security.manage` | `note?` | `204` | `security.alert_dismissed` |
 | GET | `/api/settings/plan` | `plan.manage` | — | `{plan: "Enterprise", pricePerSeat: {amount: 2500, currency: "USD"}, seats, monthlyTotal, billingStatus}`. Seats = active people (paused and deactivated people are not counted); `monthlyTotal` = seats × US$25. | — |
 
 The unusual-activity check runs inside `GET /api/customers/:id`, customer lists and search (10 rows shown count as one
-open) and assistant reads. When a person crosses their
+open) and assistant reads (opens and list results alike, written in a short transaction of the server's own after the
+assistant's read-only one). Past 100 list or search pages in an hour a person gets `429` and `record.listed_bulk` is
+logged once that hour (critic #9). When a person crosses their
 threshold the server logs `security.alert_records_opened`, alerts Full access (banner + email) and, if auto-pause is
 on, pauses them in the same request (`security.auto_paused`, response `423`).
 
@@ -379,7 +385,7 @@ person switch, daily limit, rate and concurrency limits, monthly budget.
 | Method | Path | Who | Input | Output | Audit |
 |---|---|---|---|---|---|
 | GET | `/api/assistant/status` | `assistant.use` | — | `{available, reason?, questionsLeft, photosLeft, resetsAt}` | — |
-| POST | `/api/assistant/chat` | `assistant.use` | `conversationId?`, `message` (≤ 2,000), `page` (route name) | `text/event-stream`: status lines, answer text, result lists (rows straight from tools), `done` | — (records opened through tools: `record.opened`, via `assistant`) |
+| POST | `/api/assistant/chat` | `assistant.use` | `conversationId?`, `message` (≤ 2,000), `page` (route name) | `text/event-stream`: status lines, answer text, result lists (rows straight from tools), `done` | — (records opened through tools: `record.opened`, via `assistant`; list results count as listed rows for the unusual-activity check, critic #9) |
 | GET | `/api/assistant/conversations` | the person's own | `cursor` | `[{id, title, lastAt}]` | — |
 | GET | `/api/assistant/conversations/:id` | the person's own | — | text turns only | — |
 | DELETE | `/api/assistant/conversations/:id` | the person's own | — | `204` | — |
@@ -401,14 +407,14 @@ person switch, daily limit, rate and concurrency limits, monthly budget.
 `authn.step_up_success`, `authn.step_up_fail`, `authn.step_up_locked`, `authn.password_changed`,
 `authn.password_reset_requested`, `authn.password_reset`, `authn.temp_password_issued`, `authn.temp_password_used`,
 `authn.email_verified`, `authn.email_change_requested`, `authn.email_changed`, `authn.new_device`,
-`authn.two_step_enabled`, `authn.two_step_disabled`, `authn.two_step_reset`, `authn.two_step_locked`,
+`authn.two_step_enabled`, `authn.two_step_disabled`, `authn.two_step_reset`, `authn.two_step_locked_by_failures`,
 `authn.recovery_code_used`, `authn.recovery_codes_renewed` · `session.ended_by_self`, `session.ended_by_owner`,
-`session.ended_by_pause`, `session.signed_out_everyone` · `record.opened`, `record.deleted`,
+`session.ended_by_pause`, `session.signed_out_everyone` · `record.opened`, `record.listed_bulk`, `record.deleted`,
 `record.restored`, `record.voided`, `record.reassigned`, `record.bulk_reassigned` · `data.downloaded`,
 `data.imported` · `settings.brand_changed`, `settings.business_changed`, `settings.signin_link_rotated`,
 `settings.lists_changed`, `settings.stages_changed`, `settings.security_changed`, `settings.access_rules_changed`,
 `settings.retention_changed`, `settings.assistant_changed`, `settings.person_access_changed` · `team.person_added`,
-`team.person_changed`,
+`team.person_changed`, `team.person_add_refused`,
 `team.person_paused`, `team.person_unpaused`, `team.person_deactivated`, `team.person_reactivated`,
 `team.department_changed`, `team.target_set`, `team.ownership_transferred` · `security.alert_records_opened`,
 `security.alert_many_downloads`, `security.alert_many_code_failures`, `security.auto_paused`,

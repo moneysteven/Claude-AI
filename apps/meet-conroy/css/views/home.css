@@ -388,7 +388,11 @@ body.day .v-home .hm-status.is-doing{border-color:rgba(28,111,184,.45)}
 .v-home .hm-extra-add{display:flex;flex-direction:column;gap:8px}
 .v-home .hm-extra-add__l{font-weight:700;color:var(--text)}
 .v-home .hm-extra-add__row{display:flex;flex-wrap:wrap;gap:8px}
-.v-home .hm-extra-add__row .input{flex:1 1 200px;min-width:0}
+.v-home .hm-extra-add__row .input,.v-home .hm-extra-add__row .textarea{flex:1 1 200px;min-width:0}
+.v-home .hm-extra-add__in{min-height:52px;max-height:40vh;padding:13px 16px;resize:none;overflow-y:auto;line-height:1.5}
+.v-home .hm-extra-add__h{margin:-4px 0 0;font-size:.875rem;line-height:1.45;color:var(--muted)}
+.v-home .hm-extra__t{white-space:pre-line;overflow-wrap:anywhere}
+.v-home .hm-extra-add__row{align-items:flex-start}
 .v-home .hm-extra-add__row .btn{flex:0 0 auto}
 @media (max-width:420px){.v-home .hm-extra-add__row .btn{flex:1 1 100%}}
 html.js .v-home .hm-plan[data-reveal]:not(.is-in) .hm-act{opacity:0;transform:translateY(10px)}

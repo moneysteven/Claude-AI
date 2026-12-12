@@ -8,6 +8,13 @@
 --   psql -v ON_ERROR_STOP=1 -d crm -f schema.sql
 -- In the real build this file is split into numbered migrations (server/db/migrations/0001_*.sql ...), one per phase.
 -- The build keeps this file as the reference and a test checks that the migrations produce the same catalogue.
+-- How it splits (PHASE-1-BRIEF.md §4): each PART header names its phase. Inside the phase-1 PARTs (0-6, 11, 11b, 11d,
+-- 12, 13, 14), a comment line that starts with the marker "[from phase N]" puts the statements that follow it, up to
+-- the next blank line, in migration N instead (they name tables or functions that arrive later); the marker
+-- "[each phase]" marks catalogue-driven statements that every migration repeats (they skip what already exists). SET ROLE, RESET ROLE and
+-- SET search_path are kept in every migration. So 0001 is the unmarked statements of the phase-1 PARTs, unchanged and
+-- in file order; rls-proof.js section 30 builds it that way, loads it on an empty database and compares it with this
+-- file.
 --
 -- Rules every table follows (see THREAT-MODEL.md T1-T4):
 --   * Every business table has tenant_id uuid NOT NULL. Tenant = one business.
@@ -69,6 +76,10 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'crm_migrator') THEN
     CREATE ROLE crm_migrator LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;           -- deploy job only
   END IF;
+  -- Maintenance login (monthly log retention): may run crm_log.purge_expired() and nothing else (critic #4).
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'crm_maint') THEN
+    CREATE ROLE crm_maint LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION;
+  END IF;
   -- Backups need BYPASSRLS (pg_dump as crm_app fails by design). Some managed hosts do not let the admin create it.
   -- Then the nightly dump runs as the host's admin role from the backup job only (ARCHITECTURE.md §12).
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'crm_backup') THEN
@@ -93,12 +104,20 @@ ALTER ROLE crm_app  SET idle_in_transaction_session_timeout = '30s';
 ALTER ROLE crm_app  SET lock_timeout = '5s';
 ALTER ROLE crm_jobs SET statement_timeout = '120s';
 ALTER ROLE crm_jobs SET idle_in_transaction_session_timeout = '60s';
+ALTER ROLE crm_maint SET statement_timeout = '600s';
 
 -- No role may create objects: no TEMP on the database (temporary tables could shadow names), no CREATE on public.
+-- Only the CRM's own logins may connect (critic #18). On Supabase the Data API is off (ARCHITECTURE.md §15.2), so no
+-- platform role needs CONNECT; superusers and the host admin are not affected by this grant.
 DO $db$
 BEGIN
   EXECUTE format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC', current_database());
   EXECUTE format('REVOKE CREATE ON DATABASE %I FROM PUBLIC', current_database());
+  EXECUTE format('REVOKE CONNECT ON DATABASE %I FROM PUBLIC', current_database());
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO crm_app, crm_jobs, crm_migrator, crm_maint', current_database());
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'crm_backup') THEN
+    EXECUTE format('GRANT CONNECT ON DATABASE %I TO crm_backup', current_database());
+  END IF;
 END
 $db$;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
@@ -117,7 +136,7 @@ GRANT CREATE ON SCHEMA crm TO crm_auth;        -- only while this file runs; rev
 
 CREATE SCHEMA crm_log AUTHORIZATION crm_log_owner;
 REVOKE ALL ON SCHEMA crm_log FROM PUBLIC;
-GRANT USAGE ON SCHEMA crm_log TO crm_rw, crm_ai_reader, crm_auth, crm_owner, crm_migrator;
+GRANT USAGE ON SCHEMA crm_log TO crm_rw, crm_ai_reader, crm_auth, crm_owner, crm_migrator, crm_maint;
 
 ALTER ROLE crm_app  SET search_path = crm, extensions;
 ALTER ROLE crm_jobs SET search_path = crm, extensions;
@@ -897,11 +916,13 @@ CREATE TABLE crm_log.security_log_anchors (
   PRIMARY KEY (tenant_id, anchored_at)
 );
 
+-- The address is hashed with its prefix length (ip::text, "10.1.2.3/32"): host() would drop it, so a rewrite of
+-- /32 to /8 would not change the hash (critic #18).
 CREATE FUNCTION crm_log.canonical(r crm_log.security_log) RETURNS text
   LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
   SELECT jsonb_build_array(r.tenant_id, r.seq, to_char(r.at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
            r.actor_user_id, r.actor_level, r.actor_label, r.event, r.target_type, r.target_id, r.target_label,
-           r.outcome, host(r.ip), r.user_agent, r.session_ref, r.request_id, r.detail)::text
+           r.outcome, r.ip::text, r.user_agent, r.session_ref, r.request_id, r.detail)::text
 $$;
 
 -- Assigns seq, time and the chain hash; whatever the inserter put in those columns is overwritten. Runs as
@@ -1011,8 +1032,9 @@ CREATE FUNCTION crm_log.latest_anchor() RETURNS TABLE (seq bigint, hash bytea, e
   WHERE a.tenant_id = crm_log.ctx_tenant() ORDER BY a.anchored_at DESC LIMIT 1
 $$;
 
--- 13-month retention for every business, run nightly by the maintenance job (crm_migrator may execute it, nothing
--- else). Deletes only rows older than 13 months and moves each head's starting point so verification still works.
+-- 13-month retention for every business, run monthly by the maintenance job through its own login, crm_maint, which
+-- may execute this and nothing else (critic #4; the deploy login crm_migrator may not). Deletes only rows older than
+-- 13 months and moves each head's starting point so verification still works.
 CREATE FUNCTION crm_log.purge_expired() RETURNS integer
   LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE
@@ -1040,6 +1062,40 @@ BEGIN
   PERFORM set_config('crm_log.purge', 'off', true);
   RETURN n;
 END $$;
+
+-- Tripwire (critic #4): the anchor job (crm_jobs) calls this every minute and the server at boot. Any row is an alert
+-- to the platform operator and fails the boot: row-level security switched off or not forced on a business table, a
+-- security-log trigger missing or disabled, a log table or function no longer owned by crm_log_owner, a login that can
+-- act as crm_log_owner or crm_auth, or an app login with superuser or BYPASSRLS. It reads only the catalogue.
+CREATE FUNCTION crm_log.integrity_check() RETURNS TABLE (problem text)
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  SELECT 'rls_off: ' || n.nspname || '.' || c.relname
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname IN ('crm', 'crm_log') AND c.relkind = 'r' AND c.relname <> 'tenant_registry'
+     AND EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped)
+     AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity)
+  UNION ALL
+  SELECT 'trigger_off: ' || x.tg
+    FROM unnest(ARRAY['security_log_chain', 'security_log_no_update', 'security_log_no_truncate']) AS x(tg)
+   WHERE NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = 'crm_log.security_log'::regclass
+                     AND t.tgname = x.tg AND t.tgenabled IN ('O', 'A'))
+  UNION ALL
+  SELECT 'owner: ' || c.oid::regclass::text
+    FROM pg_class c WHERE c.relnamespace = 'crm_log'::regnamespace AND c.relkind IN ('r', 'p')
+     AND c.relowner <> 'crm_log_owner'::regrole
+  UNION ALL
+  SELECT 'function_owner: ' || p.oid::regprocedure::text
+    FROM pg_proc p WHERE p.pronamespace = 'crm_log'::regnamespace AND p.proowner <> 'crm_log_owner'::regrole
+  UNION ALL
+  SELECT 'member: ' || r.rolname || ' in ' || g.rolname
+    FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid JOIN pg_roles r ON r.oid = m.member
+   WHERE g.rolname IN ('crm_log_owner', 'crm_auth') AND NOT r.rolsuper AND (m.set_option OR m.inherit_option)
+  UNION ALL
+  SELECT 'role_flags: ' || r.rolname FROM pg_roles r
+   WHERE r.rolname IN ('crm_app', 'crm_jobs', 'crm_migrator', 'crm_maint', 'crm_auth', 'crm_log_owner', 'crm_owner',
+                       'crm_ai_reader')
+     AND (r.rolsuper OR r.rolbypassrls)
+$$;
 
 -- Row-level security on crm_log (crm_log_owner owns these tables, so FORCE makes the policies apply to it too).
 ALTER TABLE crm_log.security_log ENABLE ROW LEVEL SECURITY;
@@ -1758,15 +1814,34 @@ CREATE TABLE crm.qbo_outbox (
   approved_by     uuid,
   approved_at     timestamptz,
   cancelled_by    uuid,
+  deal_id         uuid,           -- the deal this document belongs to; set by trigger qbo_outbox_deal, never by the app
   created_at      timestamptz NOT NULL DEFAULT now(),
   updated_at      timestamptz NOT NULL DEFAULT now(),
   sent_at         timestamptz,
   PRIMARY KEY (id),
   UNIQUE (tenant_id, id),
-  FOREIGN KEY (tenant_id) REFERENCES crm.qbo_connections (tenant_id)
+  FOREIGN KEY (tenant_id) REFERENCES crm.qbo_connections (tenant_id),
+  FOREIGN KEY (tenant_id, deal_id) REFERENCES crm.deals (tenant_id, id)
 );
 CREATE UNIQUE INDEX qbo_outbox_one_pending ON crm.qbo_outbox (tenant_id, kind, crm_id)
   WHERE status IN ('waiting_approval', 'queued', 'in_progress', 'failed');
+-- One QuickBooks invoice and at most one estimate per deal, whether it comes from the won deal or from the sale
+-- recorded with it (critic #11, API.md §3.5): a second one is refused unless the first was cancelled.
+CREATE UNIQUE INDEX qbo_outbox_one_document_per_deal ON crm.qbo_outbox (tenant_id, deal_id, kind)
+  WHERE deal_id IS NOT NULL AND kind IN ('invoice_create', 'estimate_create') AND status <> 'cancelled';
+-- Fills deal_id from the record itself: the deal, or the sale's deal. Runs as crm_owner so the caller's scope
+-- cannot hide the sale's deal and the app cannot leave it empty.
+CREATE FUNCTION crm.qbo_outbox_deal() RETURNS trigger
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+  NEW.deal_id := CASE NEW.crm_type
+    WHEN 'deal' THEN NEW.crm_id
+    WHEN 'sale' THEN (SELECT x.deal_id FROM crm.sales x WHERE x.tenant_id = NEW.tenant_id AND x.id = NEW.crm_id)
+    ELSE NULL END;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER qbo_outbox_deal BEFORE INSERT OR UPDATE OF crm_type, crm_id, deal_id ON crm.qbo_outbox
+  FOR EACH ROW EXECUTE FUNCTION crm.qbo_outbox_deal();
 CREATE INDEX qbo_outbox_due_idx ON crm.qbo_outbox (tenant_id, next_attempt_at) WHERE status = 'queued';
 CREATE TRIGGER qbo_outbox_touch BEFORE UPDATE ON crm.qbo_outbox FOR EACH ROW EXECUTE FUNCTION crm.touch_updated_at();
 
@@ -1986,7 +2061,7 @@ CREATE TABLE crm.email_outbox (
 CREATE UNIQUE INDEX email_outbox_dedupe ON crm.email_outbox (tenant_id, dedupe_key) WHERE dedupe_key IS NOT NULL;
 CREATE INDEX email_outbox_due_idx ON crm.email_outbox (status, next_attempt_at) WHERE status = 'queued';
 
--- Duplicate check across the whole business for people who cannot see every customer (sales reps).
+-- [from phase 2] Duplicate check across the whole business for people who cannot see every customer (sales reps).
 -- Returns only yes/no, never the record. Runs as crm_owner, which gets the business policy but not the scope policy.
 CREATE FUNCTION crm.customer_exists_in_business(p_phone_digits text, p_email_norm text) RETURNS boolean
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
@@ -1997,7 +2072,7 @@ CREATE FUNCTION crm.customer_exists_in_business(p_phone_digits text, p_email_nor
         OR (p_email_norm IS NOT NULL AND c.email_norm = p_email_norm)))
 $$;
 
--- Next per-business number (S-000123). Row lock keeps numbers unique and in order.
+-- [from phase 2] Next per-business number (S-000123). Row lock keeps numbers unique and in order.
 CREATE FUNCTION crm.next_sale_number() RETURNS text LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 DECLARE v bigint;
 BEGIN
@@ -2074,15 +2149,20 @@ CREATE FUNCTION crm.auth_scope(p_tenant uuid, p_user uuid, p_level text, p_manag
   END
 $$;
 
--- Ends everything that lets a person in: sessions (except p_keep), pending sign-ins, device cookies, step-up grants,
--- emailed codes and reset links. Deleting a session row also tells open pages and assistant streams to close
--- (trigger sessions_signed_out, PART 11d). p_user NULL = everyone in the business (owner spared if p_spare_owner).
+-- Ends everything that lets a person in: sessions (except p_keep), pending sign-ins, device cookies (all of them, or
+-- all but the kept session's own device), step-up grants, emailed codes, and unused reset and email links (critic #5).
+-- Deleting a session row also tells open pages and assistant streams to close (trigger sessions_signed_out, PART
+-- 11d). p_user NULL = everyone in the business (owner spared if p_spare_owner).
 CREATE FUNCTION crm.auth_end_access(p_tenant uuid, p_user uuid, p_keep text, p_spare_owner boolean DEFAULT false)
   RETURNS integer LANGUAGE plpgsql VOLATILE SET search_path = pg_catalog, pg_temp AS $$
-DECLARE n integer; spared uuid;
+DECLARE n integer; spared uuid; kept_device uuid;
 BEGIN
   IF p_spare_owner THEN
     SELECT m.user_id INTO spared FROM crm.memberships m WHERE m.tenant_id = p_tenant AND m.is_owner;
+  END IF;
+  IF p_keep IS NOT NULL THEN
+    SELECT s.device_id INTO kept_device FROM crm.sessions s
+     WHERE s.tenant_id = p_tenant AND encode(substring(s.token_hash FROM 1 FOR 8), 'hex') = p_keep;
   END IF;
   DELETE FROM crm.sessions s
    WHERE s.tenant_id = p_tenant AND (p_user IS NULL OR s.user_id = p_user)
@@ -2092,13 +2172,15 @@ BEGIN
   DELETE FROM crm.pending_signins x WHERE x.tenant_id = p_tenant AND (p_user IS NULL OR x.user_id = p_user)
      AND (spared IS NULL OR x.user_id <> spared);
   DELETE FROM crm.trusted_devices x WHERE x.tenant_id = p_tenant AND (p_user IS NULL OR x.user_id = p_user)
-     AND (spared IS NULL OR x.user_id <> spared) AND p_keep IS NULL;
+     AND (spared IS NULL OR x.user_id <> spared) AND x.id IS DISTINCT FROM kept_device;
   DELETE FROM crm.step_up_grants x WHERE x.tenant_id = p_tenant AND (p_user IS NULL OR x.user_id = p_user)
      AND (spared IS NULL OR x.user_id <> spared) AND (p_keep IS NULL OR x.session_ref <> p_keep);
   DELETE FROM crm.email_codes x WHERE x.tenant_id = p_tenant AND (p_user IS NULL OR x.user_id = p_user)
      AND (spared IS NULL OR x.user_id <> spared) AND (p_keep IS NULL OR x.session_ref <> p_keep);
   DELETE FROM crm.password_reset_tokens x WHERE x.tenant_id = p_tenant AND (p_user IS NULL OR x.user_id = p_user)
-     AND (spared IS NULL OR x.user_id <> spared) AND p_keep IS NULL;
+     AND (spared IS NULL OR x.user_id <> spared) AND x.used_at IS NULL;
+  DELETE FROM crm.email_tokens x WHERE x.tenant_id = p_tenant AND (p_user IS NULL OR x.user_id = p_user)
+     AND (spared IS NULL OR x.user_id <> spared) AND x.used_at IS NULL;
   RETURN n;
 END $$;
 
@@ -2183,6 +2265,9 @@ BEGIN
   access_level := m.access_level; is_owner := m.is_owner; brand_version := tn.brand_version;
 
   restr := s.restriction;
+  IF restr IS NULL AND EXISTS (SELECT 1 FROM crm.users u WHERE u.id = s.user_id AND u.must_change_password) THEN
+    restr := 'change_password';                      -- a temporary password is never a full sign-in (critic #3)
+  END IF;
   IF restr IS NULL AND coalesce(ts.require_two_step, false) AND NOT s.two_step_ok THEN
     restr := 'setup_two_step';                       -- the owner turned on "require two-step" after this sign-in
   END IF;
@@ -2275,11 +2360,15 @@ END $$;
 -- ---- 6. create_session --------------------------------------------------------------------------------------------
 -- assertion 'session' | <hex token hash>|<person id>|<restriction or ->|<two_step_ok>|<settings_fresh>|<hex device or ->
 -- (booleans as true/false). The person must be active in an active business.
+-- A person with two-step sign-in never gets a session from a password alone (critic #3): for them this function
+-- only replaces a session they already hold (rotation after a password change or after setting up two-step), from
+-- inside that session, when it passed two-step or two-step was switched on during it. Sign-in goes through
+-- create_pending and complete_two_step.
 CREATE FUNCTION crm.create_session(p_token_hash bytea, p_user uuid, p_restriction text, p_two_step_ok boolean,
     p_settings_fresh boolean, p_device_hash bytea, p_device_label text, p_ip inet, p_user_agent text,
     p_minute bigint, p_mac bytea) RETURNS text
   LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-DECLARE t uuid;
+DECLARE t uuid; totp_on timestamptz;
 BEGIN
   IF NOT crm_log.check_assertion('session',
        encode(p_token_hash, 'hex') || '|' || p_user::text || '|' || coalesce(p_restriction, '-') || '|'
@@ -2287,12 +2376,20 @@ BEGIN
        || coalesce(encode(p_device_hash, 'hex'), '-'), p_minute, p_mac) THEN
     PERFORM crm.auth_refuse('assertion');
   END IF;
-  SELECT u.tenant_id INTO t
+  SELECT u.tenant_id, u.totp_enabled_at INTO t, totp_on
     FROM crm.users u
     JOIN crm.memberships m ON m.tenant_id = u.tenant_id AND m.user_id = u.id AND m.status = 'active'
     JOIN crm.tenants b ON b.id = u.tenant_id AND b.status = 'active'
    WHERE u.id = p_user AND NOT u.is_sample;
   IF t IS NULL THEN PERFORM crm.auth_refuse('cannot sign in'); END IF;
+  IF totp_on IS NOT NULL AND NOT EXISTS (
+       SELECT 1 FROM crm.sessions s
+        WHERE crm_log.ctx_kind() IN ('session', 'restricted') AND crm_log.ctx_user() = p_user
+          AND s.tenant_id = t AND s.user_id = p_user
+          AND encode(substring(s.token_hash FROM 1 FOR 8), 'hex') = crm_log.ctx_session_ref()
+          AND (s.two_step_ok OR totp_on >= s.created_at)) THEN
+    PERFORM crm.auth_refuse('two-step sign-in needs the code');
+  END IF;
   RETURN crm.auth_insert_session(p_token_hash, t, p_user, p_restriction, p_two_step_ok, p_settings_fresh,
                                  p_device_hash, p_device_label, p_ip, p_user_agent);
 END $$;
@@ -2571,9 +2668,12 @@ BEGIN
 END $$;
 
 -- note_code_failure: assertion 'code_failure' | <hex sha256 of the pending cookie>.
--- 5 wrong codes close this pending sign-in. 100 in a row (NIST SP 800-63B): two-step is never switched off. The
--- person is paused and the owner alerted; for the owner or the last active Full-access person, codes are locked for
--- 24 hours instead (recovery codes still work), so the business is never locked out of its own CRM.
+-- 5 wrong codes close this pending sign-in. 100 in a row (NIST SP 800-63B): the authenticator is locked with no end
+-- date (critic #3). Two-step is never switched off and the password alone never signs in (create_session refuses a
+-- person with two-step). Only a recovery code (complete_two_step), a reset by Full access (reset_two_step) or, for
+-- the owner, platform support (OWNER-DECISIONS D14) opens it again. Everyone but the owner and the last active
+-- Full-access person is also paused; those two stay active so the business is never locked out of its own CRM.
+-- Full access is alerted (security_alerts) and the person and the owner are emailed (the route queues both).
 CREATE FUNCTION crm.note_code_failure(p_token text, p_minute bigint, p_mac bytea)
   RETURNS TABLE (pending_failures integer, total_failures integer, outcome text)
   LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
@@ -2598,10 +2698,9 @@ BEGIN
     SELECT m.is_owner OR (m.access_level = 'full' AND NOT EXISTS (SELECT 1 FROM crm.memberships o
              WHERE o.tenant_id = m.tenant_id AND o.user_id <> m.user_id AND o.access_level = 'full' AND o.status = 'active'))
       INTO protected FROM crm.memberships m WHERE m.tenant_id = p.tenant_id AND m.user_id = p.user_id;
+    UPDATE crm.users u SET two_step_locked_until = 'infinity', totp_consecutive_failures = 0 WHERE u.id = p.user_id;
     IF protected THEN
-      UPDATE crm.users u SET two_step_locked_until = now() + interval '24 hours', totp_consecutive_failures = 0
-       WHERE u.id = p.user_id;
-      outcome := 'locked_24h';
+      outcome := 'locked';
     ELSE
       UPDATE crm.memberships m SET status = 'paused', paused_reason = 'two_step_failures', paused_at = now(), paused_by = NULL
        WHERE m.tenant_id = p.tenant_id AND m.user_id = p.user_id;
@@ -2744,6 +2843,61 @@ BEGIN
   RETURN jsonb_build_object('customers', nc, 'deals', nd, 'tasks', nt);
 END $$;
 
+-- Hand leads or open deals to someone else (critic #10, PERMISSIONS.md §5.1): the same checks as
+-- reassign_customers. p_type 'lead' or 'deal'. Open follow-ups on those records that the previous person had move
+-- with them. Returns {"records": n, "tasks": n}. The route writes record.bulk_reassigned in the same transaction.
+CREATE FUNCTION crm.reassign_records(p_type text, p_ids uuid[], p_to uuid) RETURNS jsonb
+  LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+  t  uuid  := crm_log.ctx_tenant();
+  sc jsonb := crm_log.ctx_scope();
+  nr integer; nt integer;
+BEGIN
+  IF t IS NULL OR NOT crm_log.ctx_has('customers.reassign') THEN
+    RAISE EXCEPTION 'not allowed (customers.reassign)' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF p_type IS NULL OR p_type NOT IN ('lead', 'deal') THEN
+    RAISE EXCEPTION 'type must be lead or deal' USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+  IF p_ids IS NULL OR cardinality(p_ids) = 0 OR cardinality(p_ids) > 5000 THEN
+    RAISE EXCEPTION 'between 1 and 5000 records' USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM crm.memberships m WHERE m.tenant_id = t AND m.user_id = p_to AND m.status = 'active') THEN
+    RAISE EXCEPTION 'the new person must be active in this business' USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+  IF crm_log.ctx_level() = 'sales_manager' AND NOT crm.scope_ok(p_to, sc) THEN
+    RAISE EXCEPTION 'a sales manager can hand records only to someone in their departments'
+      USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  IF p_type = 'lead' THEN
+    IF EXISTS (SELECT 1 FROM unnest(p_ids) i LEFT JOIN crm.leads l ON l.tenant_id = t AND l.id = i
+               WHERE l.id IS NULL OR l.deleted_at IS NOT NULL OR NOT crm.scope_ok(l.owner_user_id, sc)) THEN
+      RAISE EXCEPTION 'not found' USING ERRCODE = 'no_data_found';   -- same answer for missing and not yours
+    END IF;
+    UPDATE crm.tasks k SET assigned_to = p_to FROM crm.leads l
+     WHERE l.tenant_id = t AND l.id = ANY (p_ids) AND k.tenant_id = t AND k.lead_id = l.id AND k.status = 'open'
+       AND k.deleted_at IS NULL AND k.assigned_to = l.owner_user_id AND k.assigned_to <> p_to;
+    GET DIAGNOSTICS nt = ROW_COUNT;
+    UPDATE crm.leads l SET owner_user_id = p_to, version = l.version + 1
+     WHERE l.tenant_id = t AND l.id = ANY (p_ids) AND l.owner_user_id IS DISTINCT FROM p_to;
+    GET DIAGNOSTICS nr = ROW_COUNT;
+  ELSE
+    IF EXISTS (SELECT 1 FROM unnest(p_ids) i LEFT JOIN crm.deals d ON d.tenant_id = t AND d.id = i
+               WHERE d.id IS NULL OR d.deleted_at IS NOT NULL OR d.status <> 'open'
+                  OR NOT crm.scope_ok(d.owner_user_id, sc)) THEN
+      RAISE EXCEPTION 'not found' USING ERRCODE = 'no_data_found';   -- closed deals keep who won or lost them
+    END IF;
+    UPDATE crm.tasks k SET assigned_to = p_to FROM crm.deals d
+     WHERE d.tenant_id = t AND d.id = ANY (p_ids) AND k.tenant_id = t AND k.deal_id = d.id AND k.status = 'open'
+       AND k.deleted_at IS NULL AND k.assigned_to = d.owner_user_id AND k.assigned_to <> p_to;
+    GET DIAGNOSTICS nt = ROW_COUNT;
+    UPDATE crm.deals d SET owner_user_id = p_to, version = d.version + 1
+     WHERE d.tenant_id = t AND d.id = ANY (p_ids) AND d.owner_user_id IS DISTINCT FROM p_to;
+    GET DIAGNOSTICS nr = ROW_COUNT;
+  END IF;
+  RETURN jsonb_build_object('records', nr, 'tasks', nt);
+END $$;
+
 -- Deactivate-and-hand-over (PERMISSIONS.md §9): everything a person looks after moves to someone else in one step.
 -- team.manage only; the route then sets the person's status to deactivated in the same transaction.
 CREATE FUNCTION crm.hand_over_all(p_from uuid, p_to uuid) RETURNS jsonb
@@ -2786,17 +2940,18 @@ BEGIN
   RETURN FOUND;
 END $$;
 
--- Is this person the owner? (used by policies; reads memberships under the caller's own row-level security)
-CREATE FUNCTION crm.is_owner_member(p_tenant uuid, p_user uuid) RETURNS boolean
-  LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
-  SELECT coalesce((SELECT m.is_owner FROM crm.memberships m WHERE m.tenant_id = p_tenant AND m.user_id = p_user), false)
-$$;
-
 -- =====================================================================================================================
 -- PART 11d. Who may change what inside a business: guard triggers (vertical privilege; PERMISSIONS.md §4.3, §5.4)
 -- The app checks the same rules first; these make the database refuse even if app code is wrong or injected.
 -- crm.require_perm() passes for crm_owner and crm_auth (the checked functions above, which check for themselves).
 -- =====================================================================================================================
+
+-- Is this person the owner? (used by the phase-1 sessions and device policies in PART 12d; reads memberships under
+-- the caller's own row-level security)
+CREATE FUNCTION crm.is_owner_member(p_tenant uuid, p_user uuid) RETURNS boolean
+  LANGUAGE sql STABLE SET search_path = pg_catalog, pg_temp AS $$
+  SELECT coalesce((SELECT m.is_owner FROM crm.memberships m WHERE m.tenant_id = p_tenant AND m.user_id = p_user), false)
+$$;
 
 -- Businesses: created only by sign-up; business details and branding need settings.business and a fresh code;
 -- status and ownership only by the owner (ownership) or the system.
@@ -2948,17 +3103,29 @@ BEGIN
 END $$;
 CREATE TRIGGER a_guard BEFORE INSERT OR UPDATE OR DELETE ON crm.files FOR EACH ROW EXECUTE FUNCTION crm.guard_files();
 
--- Choosing who looks after a record: customers.reassign (sales reps go through crm.reassign_customers).
+-- [from phase 2] Choosing who looks after a record: customers.reassign. A direct change may only name an active
+-- person inside the caller's own scope; handing work outside it (a sales rep handing his own records away) goes
+-- through crm.reassign_customers or crm.reassign_records (critic #10). Deals stay visible through their customer, so
+-- without this a rep or manager could hand a deal on their own customer to anyone.
 CREATE FUNCTION crm.guard_owner_change() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
-  IF NEW.owner_user_id IS DISTINCT FROM OLD.owner_user_id THEN PERFORM crm.require_perm('customers.reassign'); END IF;
+  IF NEW.owner_user_id IS DISTINCT FROM OLD.owner_user_id THEN
+    PERFORM crm.require_perm('customers.reassign');
+    IF current_user NOT IN ('crm_owner', 'crm_auth') AND NEW.owner_user_id IS NOT NULL
+       AND (NOT crm.scope_ok(NEW.owner_user_id, (SELECT crm_log.ctx_scope()))
+            OR NOT EXISTS (SELECT 1 FROM crm.memberships m WHERE m.tenant_id = NEW.tenant_id
+                           AND m.user_id = NEW.owner_user_id AND m.status = 'active')) THEN
+      RAISE EXCEPTION 'records are handed to someone else through Reassign' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+  END IF;
   RETURN NEW;
 END $$;
 CREATE TRIGGER a_guard_owner BEFORE UPDATE OF owner_user_id ON crm.customers FOR EACH ROW EXECUTE FUNCTION crm.guard_owner_change();
 CREATE TRIGGER a_guard_owner BEFORE UPDATE OF owner_user_id ON crm.leads FOR EACH ROW EXECUTE FUNCTION crm.guard_owner_change();
 CREATE TRIGGER a_guard_owner BEFORE UPDATE OF owner_user_id ON crm.deals FOR EACH ROW EXECUTE FUNCTION crm.guard_owner_change();
 
--- Deleting (to Recently deleted) and restoring: records.delete. Hard deletes are limited by policy (PART 12g).
+-- [from phase 2] Deleting (to Recently deleted) and restoring: records.delete. Hard deletes are limited by policy
+-- (PART 12g).
 CREATE FUNCTION crm.guard_soft_delete() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
 BEGIN
   IF NEW.deleted_at IS DISTINCT FROM OLD.deleted_at THEN PERFORM crm.require_perm('records.delete'); END IF;
@@ -2989,6 +3156,8 @@ CREATE TRIGGER sessions_signed_out AFTER DELETE ON crm.sessions FOR EACH ROW EXE
 -- in "(SELECT ...)" so it runs once per statement.
 -- =====================================================================================================================
 -- 12a. Standard business policy on every table with tenant_id, except the ones with their own policy sets below.
+--      [each phase] Every migration repeats this block: it covers the tables that exist and skips any that already
+--      have the policy.
 DO $rls$
 DECLARE t text;
 BEGIN
@@ -2999,6 +3168,7 @@ BEGIN
       AND c.relname NOT IN ('tenant_registry', 'qbo_realm_directory', 'email_outbox', 'sessions', 'pending_signins',
                             'trusted_devices', 'password_reset_tokens', 'email_tokens', 'email_codes',
                             'step_up_grants', 'recovery_codes')
+      AND NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'tenant_isolation')
     ORDER BY c.relname
   LOOP
     EXECUTE format('ALTER TABLE crm.%I ENABLE ROW LEVEL SECURITY', t);
@@ -3007,7 +3177,7 @@ BEGIN
                    'WITH CHECK (tenant_id = (SELECT crm_log.ctx_tenant()))', t);
   END LOOP;
   FOR t IN SELECT unnest(ARRAY['sessions', 'pending_signins', 'trusted_devices', 'password_reset_tokens', 'email_tokens',
-                               'email_codes', 'step_up_grants', 'recovery_codes', 'email_outbox', 'qbo_realm_directory'])
+                               'email_codes', 'step_up_grants', 'recovery_codes', 'email_outbox'])
   LOOP
     EXECUTE format('ALTER TABLE crm.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('ALTER TABLE crm.%I FORCE ROW LEVEL SECURITY', t);
@@ -3107,6 +3277,9 @@ CREATE POLICY send_delete ON crm.email_outbox FOR DELETE
 
 -- 12f. Realm directory: global lookup (HMAC -> business id) for webhook routing; each business writes only its own
 --      row, with qbo.manage.
+--      [from phase 5]
+ALTER TABLE crm.qbo_realm_directory ENABLE ROW LEVEL SECURITY;
+ALTER TABLE crm.qbo_realm_directory FORCE ROW LEVEL SECURITY;
 CREATE POLICY realm_lookup ON crm.qbo_realm_directory FOR SELECT USING (true);
 CREATE POLICY realm_insert ON crm.qbo_realm_directory FOR INSERT
   WITH CHECK (tenant_id = (SELECT crm_log.ctx_tenant()) AND (SELECT crm_log.ctx_has('qbo.manage')));
@@ -3114,14 +3287,30 @@ CREATE POLICY realm_delete ON crm.qbo_realm_directory FOR DELETE
   USING (tenant_id = (SELECT crm_log.ctx_tenant()) AND (SELECT crm_log.ctx_has('qbo.manage')));
 
 -- 12g. Who may change what (RESTRICTIVE, for the app, jobs and the assistant reader). Jobs and sign-up pass every
---      permission check inside their one business.
+--      permission check inside their one business. One block per phase, so each migration takes its own unchanged.
 DO $perm$
 DECLARE r record;
 BEGIN
   FOR r IN SELECT * FROM (VALUES
       ('teams', 'team.manage'), ('targets', 'team.manage'), ('tenant_plans', 'plan.manage'),
-      ('seat_snapshots', 'plan.manage'), ('sample_batches', 'sample_data.manage'), ('qbo_connections', 'qbo.manage'),
-      ('ai_settings', 'assistant.settings'), ('ai_person_limits', 'assistant.settings'),
+      ('seat_snapshots', 'plan.manage'), ('sample_batches', 'sample_data.manage')) AS v(tbl, perm)
+  LOOP
+    EXECUTE format('CREATE POLICY perm_insert ON crm.%I AS RESTRICTIVE FOR INSERT TO crm_scoped '
+                   'WITH CHECK ((SELECT crm_log.ctx_has(%L)))', r.tbl, r.perm);
+    EXECUTE format('CREATE POLICY perm_update ON crm.%I AS RESTRICTIVE FOR UPDATE TO crm_scoped '
+                   'USING ((SELECT crm_log.ctx_has(%L))) WITH CHECK ((SELECT crm_log.ctx_has(%L)))', r.tbl, r.perm, r.perm);
+    EXECUTE format('CREATE POLICY perm_delete ON crm.%I AS RESTRICTIVE FOR DELETE TO crm_scoped '
+                   'USING ((SELECT crm_log.ctx_has(%L)))', r.tbl, r.perm);
+  END LOOP;
+END
+$perm$;
+
+-- [from phase 2] Lists, products, and hard deletes of the main records: records.delete (soft delete is guarded by
+-- trigger, PART 11d).
+DO $perm2$
+DECLARE r record;
+BEGIN
+  FOR r IN SELECT * FROM (VALUES
       ('pipelines', 'settings.business'), ('pipeline_stages', 'settings.business'),
       ('lead_sources', 'settings.business'), ('customer_types', 'settings.business'),
       ('outcome_reasons', 'settings.business'), ('products', 'products.manage')) AS v(tbl, perm)
@@ -3133,13 +3322,35 @@ BEGIN
     EXECUTE format('CREATE POLICY perm_delete ON crm.%I AS RESTRICTIVE FOR DELETE TO crm_scoped '
                    'USING ((SELECT crm_log.ctx_has(%L)))', r.tbl, r.perm);
   END LOOP;
-  -- Hard deletes of the main records: records.delete (soft delete is guarded by trigger, PART 11d).
   FOR r IN SELECT unnest(ARRAY['customers', 'leads', 'deals', 'activities', 'tasks', 'sales']) AS tbl LOOP
     EXECUTE format('CREATE POLICY perm_delete ON crm.%I AS RESTRICTIVE FOR DELETE TO crm_scoped '
                    'USING ((SELECT crm_log.ctx_has(%L)))', r.tbl, 'records.delete');
   END LOOP;
 END
-$perm$;
+$perm2$;
+
+-- [from phase 5] The QuickBooks connection: qbo.manage.
+CREATE POLICY perm_insert ON crm.qbo_connections AS RESTRICTIVE FOR INSERT TO crm_scoped
+  WITH CHECK ((SELECT crm_log.ctx_has('qbo.manage')));
+CREATE POLICY perm_update ON crm.qbo_connections AS RESTRICTIVE FOR UPDATE TO crm_scoped
+  USING ((SELECT crm_log.ctx_has('qbo.manage'))) WITH CHECK ((SELECT crm_log.ctx_has('qbo.manage')));
+CREATE POLICY perm_delete ON crm.qbo_connections AS RESTRICTIVE FOR DELETE TO crm_scoped
+  USING ((SELECT crm_log.ctx_has('qbo.manage')));
+
+-- [from phase 6] Assistant settings and per-person limits: assistant.settings.
+CREATE POLICY perm_insert ON crm.ai_settings AS RESTRICTIVE FOR INSERT TO crm_scoped
+  WITH CHECK ((SELECT crm_log.ctx_has('assistant.settings')));
+CREATE POLICY perm_update ON crm.ai_settings AS RESTRICTIVE FOR UPDATE TO crm_scoped
+  USING ((SELECT crm_log.ctx_has('assistant.settings'))) WITH CHECK ((SELECT crm_log.ctx_has('assistant.settings')));
+CREATE POLICY perm_delete ON crm.ai_settings AS RESTRICTIVE FOR DELETE TO crm_scoped
+  USING ((SELECT crm_log.ctx_has('assistant.settings')));
+CREATE POLICY perm_insert ON crm.ai_person_limits AS RESTRICTIVE FOR INSERT TO crm_scoped
+  WITH CHECK ((SELECT crm_log.ctx_has('assistant.settings')));
+CREATE POLICY perm_update ON crm.ai_person_limits AS RESTRICTIVE FOR UPDATE TO crm_scoped
+  USING ((SELECT crm_log.ctx_has('assistant.settings'))) WITH CHECK ((SELECT crm_log.ctx_has('assistant.settings')));
+CREATE POLICY perm_delete ON crm.ai_person_limits AS RESTRICTIVE FOR DELETE TO crm_scoped
+  USING ((SELECT crm_log.ctx_has('assistant.settings')));
+
 -- Plan and seat counts are read only by plan.manage.
 CREATE POLICY perm_read ON crm.tenant_plans AS RESTRICTIVE FOR SELECT TO crm_scoped
   USING ((SELECT crm_log.ctx_has('plan.manage')));
@@ -3168,6 +3379,16 @@ CREATE POLICY own_update ON crm.notifications AS RESTRICTIVE FOR UPDATE TO crm_s
   USING (user_id = (SELECT crm_log.ctx_user()) OR (SELECT crm_log.ctx_is_system()));
 CREATE POLICY own_delete ON crm.notifications AS RESTRICTIVE FOR DELETE TO crm_scoped
   USING (user_id = (SELECT crm_log.ctx_user()) OR (SELECT crm_log.ctx_is_system()));
+
+-- [from phase 2] Imports.
+CREATE POLICY own ON crm.imports AS RESTRICTIVE TO crm_scoped
+  USING (created_by = (SELECT crm_log.ctx_user()) OR (SELECT crm_log.ctx_is_system()));
+
+-- [from phase 5] QuickBooks connect states.
+CREATE POLICY own ON crm.qbo_oauth_states AS RESTRICTIVE TO crm_scoped
+  USING (user_id = (SELECT crm_log.ctx_user()) OR (SELECT crm_log.ctx_is_system()));
+
+-- [from phase 6] Assistant conversations, messages, drafts and usage.
 CREATE POLICY own ON crm.ai_conversations AS RESTRICTIVE TO crm_scoped
   USING (user_id = (SELECT crm_log.ctx_user()) OR (SELECT crm_log.ctx_is_system()));
 CREATE POLICY own ON crm.ai_drafts AS RESTRICTIVE TO crm_scoped
@@ -3175,10 +3396,6 @@ CREATE POLICY own ON crm.ai_drafts AS RESTRICTIVE TO crm_scoped
 CREATE POLICY own ON crm.ai_messages AS RESTRICTIVE TO crm_scoped
   USING (EXISTS (SELECT 1 FROM crm.ai_conversations c WHERE c.tenant_id = ai_messages.tenant_id
                  AND c.id = ai_messages.conversation_id));
-CREATE POLICY own ON crm.qbo_oauth_states AS RESTRICTIVE TO crm_scoped
-  USING (user_id = (SELECT crm_log.ctx_user()) OR (SELECT crm_log.ctx_is_system()));
-CREATE POLICY own ON crm.imports AS RESTRICTIVE TO crm_scoped
-  USING (created_by = (SELECT crm_log.ctx_user()) OR (SELECT crm_log.ctx_is_system()));
 CREATE POLICY own_read ON crm.ai_daily_usage AS RESTRICTIVE FOR SELECT TO crm_scoped
   USING (user_id = (SELECT crm_log.ctx_user()) OR (SELECT crm_log.ctx_has('assistant.settings')));
 CREATE POLICY own_read ON crm.ai_usage AS RESTRICTIVE FOR SELECT TO crm_scoped
@@ -3186,6 +3403,7 @@ CREATE POLICY own_read ON crm.ai_usage AS RESTRICTIVE FOR SELECT TO crm_scoped
 
 -- 12i. Accounting ("See accounting", accounting.view): QuickBooks documents and what customers owe. Applies to the
 --      assistant's reader role as well, so the assistant cannot read balances for a person who may not see them.
+--      [from phase 5]
 CREATE POLICY accounting ON crm.qbo_documents AS RESTRICTIVE TO crm_scoped
   USING ((SELECT crm_log.ctx_has('accounting.view')));
 CREATE POLICY accounting ON crm.customer_balances AS RESTRICTIVE TO crm_scoped
@@ -3194,6 +3412,7 @@ CREATE POLICY accounting ON crm.customer_balances AS RESTRICTIVE TO crm_scoped
 -- 12j. Access scope (third lock, PERMISSIONS.md §3): RESTRICTIVE, so it narrows the business policy.
 --      Applies to crm_app, crm_jobs and crm_ai_reader (members of crm_scoped), not to crm_owner.
 --      Children follow their parent: EXISTS on the parent is itself filtered by the parent's policies.
+--      [from phase 2] Customers, leads, deals and their children; sales and lines; activities and follow-ups.
 CREATE POLICY scope ON crm.customers AS RESTRICTIVE TO crm_scoped
   USING (crm.scope_ok(owner_user_id, (SELECT crm_log.ctx_scope())))
   WITH CHECK (crm.scope_ok(owner_user_id, (SELECT crm_log.ctx_scope())));
@@ -3211,8 +3430,6 @@ CREATE POLICY scope ON crm.customer_tags AS RESTRICTIVE TO crm_scoped
   USING (EXISTS (SELECT 1 FROM crm.customers c WHERE c.tenant_id = customer_tags.tenant_id AND c.id = customer_tags.customer_id));
 CREATE POLICY scope ON crm.customer_products AS RESTRICTIVE TO crm_scoped
   USING (EXISTS (SELECT 1 FROM crm.customers c WHERE c.tenant_id = customer_products.tenant_id AND c.id = customer_products.customer_id));
-CREATE POLICY scope ON crm.customer_balances AS RESTRICTIVE TO crm_scoped
-  USING (EXISTS (SELECT 1 FROM crm.customers c WHERE c.tenant_id = customer_balances.tenant_id AND c.id = customer_balances.customer_id));
 CREATE POLICY scope ON crm.sales AS RESTRICTIVE TO crm_scoped
   USING (EXISTS (SELECT 1 FROM crm.customers c WHERE c.tenant_id = sales.tenant_id AND c.id = sales.customer_id));
 CREATE POLICY scope ON crm.sale_lines AS RESTRICTIVE TO crm_scoped
@@ -3230,11 +3447,24 @@ CREATE POLICY scope ON crm.tasks AS RESTRICTIVE TO crm_scoped
       OR (customer_id IS NOT NULL AND EXISTS (SELECT 1 FROM crm.customers c WHERE c.tenant_id = tasks.tenant_id AND c.id = tasks.customer_id))
       OR (lead_id IS NOT NULL AND EXISTS (SELECT 1 FROM crm.leads l WHERE l.tenant_id = tasks.tenant_id AND l.id = tasks.lead_id))
       OR (deal_id IS NOT NULL AND EXISTS (SELECT 1 FROM crm.deals d WHERE d.tenant_id = tasks.tenant_id AND d.id = tasks.deal_id)));
+
+-- [from phase 5] QuickBooks documents and balances follow their customer.
+CREATE POLICY scope ON crm.customer_balances AS RESTRICTIVE TO crm_scoped
+  USING (EXISTS (SELECT 1 FROM crm.customers c WHERE c.tenant_id = customer_balances.tenant_id AND c.id = customer_balances.customer_id));
 CREATE POLICY scope ON crm.qbo_documents AS RESTRICTIVE TO crm_scoped
   USING ((customer_id IS NULL AND crm.scope_ok(NULL, (SELECT crm_log.ctx_scope())))
       OR EXISTS (SELECT 1 FROM crm.customers c WHERE c.tenant_id = qbo_documents.tenant_id AND c.id = qbo_documents.customer_id));
+
 -- Files follow what they are attached to. Unattached files: logos and icons for the business; photos and import
--- files only for the person who added them (and jobs).
+-- files only for the person who added them (and jobs). Phase 1 has no records to attach a file to, so 0001 makes
+-- only the unattached part (a file pointing at a record is refused); phase 2 replaces it with the whole rule below,
+-- once customers, leads, deals, sales and activities exist (PHASE-1-BRIEF.md §4).
+CREATE POLICY scope ON crm.files AS RESTRICTIVE TO crm_scoped
+  USING (attached_id IS NULL AND (purpose IN ('logo', 'icon') OR created_by = (SELECT crm_log.ctx_user())
+                                  OR (SELECT crm_log.ctx_is_system())));
+
+-- [from phase 2] The whole rule: attached files follow their record.
+DROP POLICY scope ON crm.files;
 CREATE POLICY scope ON crm.files AS RESTRICTIVE TO crm_scoped
   USING ((attached_id IS NULL AND (purpose IN ('logo', 'icon') OR created_by = (SELECT crm_log.ctx_user())
                                    OR (SELECT crm_log.ctx_is_system())))
@@ -3247,6 +3477,7 @@ CREATE POLICY scope ON crm.files AS RESTRICTIVE TO crm_scoped
 -- =====================================================================================================================
 -- PART 13. Grants. Nothing is granted to PUBLIC. No TRUNCATE, REFERENCES or TRIGGER for app roles.
 -- =====================================================================================================================
+-- [each phase] Nothing for PUBLIC on any table or crm_owner function that exists.
 REVOKE ALL ON ALL TABLES IN SCHEMA crm FROM PUBLIC;
 DO $own$
 DECLARE f regprocedure;
@@ -3259,6 +3490,7 @@ END
 $own$;
 
 -- 13a. App group: read and write business tables, minus the special ones.
+--      [each phase]
 DO $grants$
 DECLARE t text;
 BEGIN
@@ -3273,22 +3505,30 @@ BEGIN
   END LOOP;
 END
 $grants$;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA crm TO crm_rw;
+
 GRANT SELECT, INSERT, UPDATE ON crm.tenants TO crm_rw;                     -- never deleted by the app
 GRANT SELECT, INSERT ON crm.users TO crm_rw;                                -- changes only via PART 11b functions
 GRANT SELECT, DELETE ON crm.sessions, crm.trusted_devices, crm.step_up_grants TO crm_rw;
 GRANT SELECT ON crm.permission_defaults TO crm_rw, crm_ai_reader;
 GRANT INSERT ON crm.platform_log TO crm_rw;
-GRANT SELECT, INSERT, DELETE ON crm.qbo_realm_directory TO crm_rw;
 GRANT SELECT ON crm.tenant_registry TO crm_jobs;                            -- jobs only, not web requests
-GRANT USAGE ON ALL SEQUENCES IN SCHEMA crm TO crm_rw;
+
+-- [from phase 5]
+GRANT SELECT, INSERT, DELETE ON crm.qbo_realm_directory TO crm_rw;
 
 -- 13b. Functions. Entry points (PART 11b) for the app; begin_job for jobs only.
 GRANT EXECUTE ON FUNCTION crm.scope_ok(uuid, jsonb), crm.require_perm(text), crm.require_fresh(),
-  crm.touch_updated_at(), crm.is_owner_member(uuid, uuid), crm.customer_exists_in_business(text, text),
-  crm.next_sale_number(), crm.reassign_customers(uuid[], uuid, boolean, boolean), crm.hand_over_all(uuid, uuid),
-  crm.pause_self_for_unusual_activity()
-  TO crm_rw;
+  crm.touch_updated_at(), crm.is_owner_member(uuid, uuid) TO crm_rw;
 GRANT EXECUTE ON FUNCTION crm.scope_ok(uuid, jsonb), crm.is_owner_member(uuid, uuid) TO crm_ai_reader;
+
+-- [from phase 2] Duplicate check, sale numbers, handing customers, leads and deals to someone else.
+GRANT EXECUTE ON FUNCTION crm.customer_exists_in_business(text, text), crm.next_sale_number(),
+  crm.reassign_customers(uuid[], uuid, boolean, boolean), crm.reassign_records(text, uuid[], uuid) TO crm_rw;
+
+-- [from phase 3] Hand-over when someone leaves; the unusual-activity pause.
+GRANT EXECUTE ON FUNCTION crm.hand_over_all(uuid, uuid), crm.pause_self_for_unusual_activity() TO crm_rw;
+
 RESET ROLE;
 SET ROLE crm_auth;
 -- crm_auth's own functions: nothing for PUBLIC (default privileges already say so; this makes it explicit).
@@ -3317,7 +3557,8 @@ GRANT EXECUTE ON FUNCTION crm.begin_job(uuid, text, bigint, bytea) TO crm_jobs;
 RESET ROLE;
 
 -- 13c. crm_log: context accessors for everyone who runs policies; seal and assertions for crm_auth only; the log
---      for the app (read and append), anchors for jobs, retention and keys for the deploy login.
+--      for the app (read and append), anchors and the tripwire for jobs, keys for the deploy login, retention for the
+--      maintenance login.
 SET ROLE crm_log_owner;
 REVOKE ALL ON ALL TABLES IN SCHEMA crm_log FROM PUBLIC;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA crm_log FROM PUBLIC;
@@ -3328,9 +3569,10 @@ GRANT EXECUTE ON FUNCTION crm_log.ctx(), crm_log.ctx_tenant(), crm_log.ctx_self_
   TO crm_rw, crm_ai_reader, crm_auth, crm_owner;
 GRANT EXECUTE ON FUNCTION crm_log.seal(jsonb), crm_log.check_assertion(text, text, bigint, bytea) TO crm_auth;
 GRANT EXECUTE ON FUNCTION crm_log.verify(bigint, bytea), crm_log.latest_anchor() TO crm_rw;
-GRANT EXECUTE ON FUNCTION crm_log.heads_for_anchor(), crm_log.record_anchor(uuid, bigint, bytea, text) TO crm_jobs;
-GRANT EXECUTE ON FUNCTION crm_log.purge_expired(), crm_log.set_assert_key(bytea), crm_log.rotate_context_key()
-  TO crm_migrator;
+GRANT EXECUTE ON FUNCTION crm_log.heads_for_anchor(), crm_log.record_anchor(uuid, bigint, bytea, text),
+  crm_log.integrity_check() TO crm_jobs;
+GRANT EXECUTE ON FUNCTION crm_log.set_assert_key(bytea), crm_log.rotate_context_key() TO crm_migrator;
+GRANT EXECUTE ON FUNCTION crm_log.purge_expired() TO crm_maint;        -- retention only; never the deploy login
 RESET ROLE;
 
 -- 13d. Assistant reader: SELECT on allow-listed columns only, always inside a sealed context and a READ ONLY
@@ -3341,6 +3583,8 @@ GRANT SELECT (id, name, country, currency, time_zone, locale) ON crm.tenants TO 
 GRANT SELECT (tenant_id, user_id, full_name, job_title, access_level, team_id, status) ON crm.memberships TO crm_ai_reader;
 GRANT SELECT (tenant_id, id, name, manager_user_id) ON crm.teams TO crm_ai_reader;
 GRANT SELECT (tenant_id, user_id, month, amount_minor) ON crm.targets TO crm_ai_reader;
+
+-- [from phase 6] The business records the assistant may read, when the assistant arrives.
 GRANT SELECT (tenant_id, id, name, customer_type_id, phone, phone_digits, whatsapp, whatsapp_digits, email, email_norm,
               address_line1, address_line2, city, region, postal_code, country, notes, owner_user_id, order_count,
               first_order_on, last_order_on, usual_gap_days, usual_gap_override_days, next_order_due_on,
@@ -3353,6 +3597,7 @@ GRANT SELECT ON crm.customer_types, crm.tags, crm.customer_tags, crm.products, c
   TO crm_ai_reader;
 
 -- 13e. Backups: read everything (BYPASSRLS role, SELECT only).
+--      [each phase]
 DO $backup$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'crm_backup') THEN
@@ -3362,6 +3607,7 @@ BEGIN
   END IF;
 END
 $backup$;
+
 RESET ROLE;
 SET ROLE crm_log_owner;
 DO $backup_log$
@@ -3383,6 +3629,7 @@ RESET ROLE;
 -- PART 14. Checks. They run at the end of this file (the file fails if any finds a row) and again in the test suite
 -- (test/rls/coverage.test.js).
 -- =====================================================================================================================
+-- [each phase] Every migration ends with these checks.
 DO $checks$
 DECLARE bad text;
 BEGIN
@@ -3404,11 +3651,12 @@ BEGIN
   IF bad IS NOT NULL THEN RAISE EXCEPTION 'check (b) single-column FK: %', bad; END IF;
   -- (c) App roles are not superuser or BYPASSRLS and own nothing (the server also checks at boot).
   SELECT string_agg(rolname, ', ') INTO bad FROM pg_roles
-   WHERE rolname IN ('crm_app', 'crm_jobs', 'crm_migrator', 'crm_auth', 'crm_log_owner', 'crm_owner', 'crm_ai_reader')
+   WHERE rolname IN ('crm_app', 'crm_jobs', 'crm_migrator', 'crm_maint', 'crm_auth', 'crm_log_owner', 'crm_owner',
+                     'crm_ai_reader')
      AND (rolsuper OR rolbypassrls);
   IF bad IS NOT NULL THEN RAISE EXCEPTION 'check (c) role flags: %', bad; END IF;
   SELECT string_agg(schemaname || '.' || tablename, ', ') INTO bad FROM pg_tables
-   WHERE schemaname IN ('crm', 'crm_log') AND tableowner IN ('crm_app', 'crm_jobs', 'crm_migrator', 'crm_ai_reader');
+   WHERE schemaname IN ('crm', 'crm_log') AND tableowner IN ('crm_app', 'crm_jobs', 'crm_migrator', 'crm_maint', 'crm_ai_reader');
   IF bad IS NOT NULL THEN RAISE EXCEPTION 'check (c) app role owns: %', bad; END IF;
   -- (d) No app role holds TRUNCATE, REFERENCES or TRIGGER on any crm or crm_log table.
   SELECT string_agg(table_schema || '.' || table_name || ':' || privilege_type || ':' || grantee, ', ') INTO bad
@@ -3444,9 +3692,17 @@ BEGIN
   IF bad IS NOT NULL THEN RAISE EXCEPTION 'check (i) policy reads a setting: %', bad; END IF;
   -- (j) No app role may create objects in crm, crm_log or public.
   SELECT string_agg(r || ':' || s, ', ') INTO bad
-    FROM unnest(ARRAY['crm_app', 'crm_jobs', 'crm_ai_reader', 'crm_auth']) r, unnest(ARRAY['crm', 'crm_log', 'public']) s
+    FROM unnest(ARRAY['crm_app', 'crm_jobs', 'crm_ai_reader', 'crm_auth', 'crm_maint']) r,
+         unnest(ARRAY['crm', 'crm_log', 'public']) s
    WHERE has_schema_privilege(r, s, 'CREATE');
   IF bad IS NOT NULL THEN RAISE EXCEPTION 'check (j) can create objects: %', bad; END IF;
+  -- (k) Only the CRM's own logins may connect (critic #18).
+  IF has_database_privilege('public', current_database(), 'CONNECT') THEN
+    RAISE EXCEPTION 'check (k) PUBLIC can connect';
+  END IF;
+  -- (l) The tripwire finds nothing on a fresh load (critic #4).
+  SELECT string_agg(problem, ', ') INTO bad FROM crm_log.integrity_check();
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'check (l) integrity: %', bad; END IF;
 END
 $checks$;
 -- =====================================================================================================================

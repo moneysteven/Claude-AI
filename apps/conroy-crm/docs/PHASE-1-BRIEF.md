@@ -42,7 +42,8 @@ Ground rules:
    arrives with Security settings in phase 3) and after 12 hours, My account (name, phone, password, email change,
    signed-in devices).
 6. **Security foundation** (§7) that later phases build on, including the security log written from the first
-   sign-up and anchored outside the database every 5 minutes.
+   sign-up, anchored outside the database every minute, and checked by a tripwire that reports a switched-off log
+   protection (critic #4).
 7. **Help page** with the phase-1 guide sections and a search that needs no AI.
 8. **Staging** deployed (ARCHITECTURE.md §15, PREVIEW.md).
 
@@ -69,13 +70,13 @@ parameters, accepted for ±2 minutes on that one connection only.
 |---|---|---|
 | `crm.begin_request(token, mode)` | every signed-in request, `/api/events` re-checks | none (the cookie is the proof) |
 | `crm.begin_signup(tenant, minute, mac)` | `POST /api/signup` | `signup` · `<new business id>` |
-| `crm.create_session(...)` | sign-up, sign-in, verify-email, password change | `session` · `<hex token hash>|<person id>|<restriction or ->|<two_step_ok>|<settings_fresh>|<hex device hash or ->` |
+| `crm.create_session(...)` | sign-up, sign-in, verify-email, password change | `session` · `<hex token hash>|<person id>|<restriction or ->|<two_step_ok>|<settings_fresh>|<hex device hash or ->`. For a person with two-step on, the database also requires the caller's own sealed session for that person to have passed the code (or to predate two-step being switched on), so a password alone never makes a session (critic #3) |
 | `crm.signin_lookup(email_norm, minute, mac)` | sign-in, forgot password, sign-up with an existing email | `signin` · `<normalised email>` (seals a pre-sign-in context: log `authn.*` rows and queue that business's emails only) |
 | `crm.note_signin_failure(user, minute, mac)` | wrong password | `signin_failure` · `<person id>` |
 | `crm.request_password_reset(...)` / `crm.redeem_password_reset(token, password_enc)` | forgot / reset | `reset` · `<email>|<hex token hash>` / the raw link token |
 | `crm.set_credentials(user, fields, minute, mac)` | confirm email, change password | `credentials` · `<person id>|<hex sha256 of fields>` |
 | `crm.grant_step_up(purpose, route, filter_hash, minute, mac)` | `POST /api/auth/step-up` | `step_up` · `<session ref>|<purpose>|<route or ->|<hex filter hash or ->` |
-| `crm.end_access(user, keep)` | "Sign out all other devices" | none (sealed context) |
+| `crm.end_access(user, keep)` | "Sign out all other devices" | none (sealed context). Also deletes every half-finished sign-in, every unused reset and email-change link, and every remembered device except the one the kept session uses (critic #5) |
 | `crm.request_email_change(...)` / `crm.redeem_email_token(token)` | My account email change | `email_change` · `<new email>|<hex token hash>` / the raw link token |
 | `crm.public_brand(link)` | branded sign-in page | none (the unguessable link) |
 | `crm.begin_job(tenant, job, minute, mac)` | jobs (as `crm_jobs`) | `job` · `<business id>|<job name>` |
@@ -145,9 +146,11 @@ apps/conroy-crm/
                           signed_out; closes ended streams
     jobs/scheduler.js     advisory-lock leader; runs each job per business in its own transaction (withJob)
     jobs/mail-sender.js   every 30 s: queued emails → mailer port; retries with backoff; suppression list
-    jobs/anchors.js       every 5 minutes: chain heads to the write-once anchor store
+    jobs/anchors.js       every minute: heads that moved go to the write-once anchor store; then
+                          crm_log.integrity_check() (any row → platform alert to the platform owner)
     jobs/cleanup.js       hourly: expired sessions, codes, grants, reset and email tokens, rate counters,
-                          logo files no longer current (after 24 h); nightly crm_log.purge_expired()
+                          logo files no longer current (after 24 h). The 13-month log purge is not here: it runs
+                          monthly in the Cron Job service as crm_maint (MAINT_DATABASE_URL), never as crm_jobs
     mail/render.js        header-safe subjects (no CR/LF, RFC 2047), HTML escaping, text part, footer with APP_NAME
     mail/templates.js     email_code, password_reset, signup_attempt, security_notice (new device, password changed,
                           email change requested), each with the business's logo, name and accent colour
@@ -164,6 +167,7 @@ apps/conroy-crm/
     js/api.js             fetch wrapper: CSRF header, X-CRM-Passive, 401/403/409/413/423/429 handling, code panel retry
     js/dom.js             element builders with textContent only; Trusted Types: no HTML sinks used
     js/brand.js           applies accent variables, header logo, title, favicon links, manifest link
+                          (crossorigin="use-credentials", so the browser sends the cookie for /api/manifest)
     js/events.js          EventSource('/api/events'); brand → refetch /api/brand; signed_out → sign-in page
     js/idle.js            idle warning at limit − 60 s; "Stay signed in" sends one active call
     js/codepanel.js       "We sent a 6-digit code to a•••@…"; one-time-code input; send again
@@ -182,7 +186,8 @@ apps/conroy-crm/
   help/guide.md           Getting started, Signing in, Your sign-in link, Changing your name, logo and colour, Your
                           account and password, Opening another account
   test/
-    helpers/cluster.js    starts a throwaway PostgreSQL 16 as the postgres OS user (postgres refuses root), private
+    helpers/cluster.js    starts a throwaway PostgreSQL of the host's major version (16) as the postgres OS user
+                          (postgres refuses root), private
                           port, loads migrations as the admin role, loads the assert key as crm_migrator, removes it after
     helpers/app.js        starts the server in-process with fakes (outbox mailer, disk store, disk anchors, fake HIBP)
     helpers/sign.js       the same assertion() as the server, for database tests
@@ -207,19 +212,19 @@ apps/conroy-crm/
 
 | Part | What phase 1 takes |
 |---|---|
-| PART 0 | All roles: `crm_owner`, `crm_auth`, `crm_log_owner` (no login), `crm_rw`, `crm_scoped`, `crm_ai_reader`, `crm_app`, `crm_jobs`, `crm_migrator`, `crm_backup`; TEMP and CREATE revoked from PUBLIC on the database; CREATE revoked on `public`. |
+| PART 0 | All roles: `crm_owner`, `crm_auth`, `crm_log_owner` (no login), `crm_rw`, `crm_scoped`, `crm_ai_reader`, `crm_app`, `crm_jobs`, `crm_migrator`, `crm_maint`, `crm_backup`; TEMP, CREATE and CONNECT revoked from PUBLIC on the database (CONNECT granted back to the CRM's logins only); CREATE revoked on `public`. |
 | PART 1 | Schemas `crm` and `crm_log`; default privileges; `crm_log.keys`, `put_key`, `hmac`, `rotate_context_key`, `set_assert_key`, `binding`, `ctx`, `seal`, `check_assertion`, the `ctx_*` accessors; `crm.scope_ok`, `crm.require_perm`, `crm.require_fresh`, `crm.touch_updated_at`; the context key generation. |
 | PART 2 | `schema_migrations`, `rate_counters`, `platform_log`, `email_suppressions`, `permission_defaults` (with its 128-row seed). |
 | PART 3 | `tenants` (with the time-zone check, brand-version bump and `brand` notify triggers), `tenant_registry`, `tenant_settings`, `permission_rules`, `tenant_plans`, `seat_snapshots`, `tenant_counters`, `sample_batches`, `files`. |
 | PART 4 | `users`, `teams`, `memberships`, `targets`, `person_permission_overrides` (with the `access` notify trigger). |
 | PART 5 | `sessions`, `pending_signins`, `trusted_devices`, `password_reset_tokens`, `email_tokens`, `recovery_codes`, `email_codes`, `step_up_grants`. |
-| PART 6 | `crm_log.security_log`, `security_log_head`, `security_log_anchors` and their functions (`canonical`, `chain`, `deny`, `verify`, `heads_for_anchor`, `record_anchor`, `latest_anchor`, `purge_expired`); `record_access`, `access_hourly`, `user_access_baseline`, `security_alerts`, `notifications`. |
+| PART 6 | `crm_log.security_log`, `security_log_head`, `security_log_anchors` and their functions (`canonical`, `chain`, `deny`, `verify`, `heads_for_anchor`, `record_anchor`, `latest_anchor`, `purge_expired`, `integrity_check`; `canonical` hashes the full address with its prefix, `ip::text`); `record_access`, `access_hourly`, `user_access_baseline`, `security_alerts`, `notifications`. |
 | PART 11 | `email_outbox`. |
 | PART 11b | Every entry point and helper (the two-step ones are created but no phase-1 route calls them). |
 | PART 11d | Guard triggers on `tenants`, `tenant_settings`, `permission_rules`, `person_permission_overrides`, `memberships` (and `memberships_end_access`), `users`, `files`; the `sessions_signed_out` notify trigger. |
 | PART 12 | Policies for every table above. |
 | PART 13 | Grants for every table and function above. |
-| PART 14 | All checks (a)–(j); they read the catalogue, so they check whatever exists. |
+| PART 14 | All checks (a)–(l); they read the catalogue, so they check whatever exists ((k): PUBLIC has no CONNECT; (l): `crm_log.integrity_check()` returns nothing). |
 
 That is 37 tables (33 in `crm`, 4 in `crm_log`). Tables that phase 1 never writes (two-step, alerts, notifications,
 targets, overrides, plans' seat snapshots) are created now because the phase-1 functions, policies and triggers refer
@@ -252,7 +257,7 @@ unknown fields refused, the error body with a request id, identical 404s.
 | GET | `/`, `/home`, `/settings/business`, `/account`, `/help` | HTML shell (nonce CSP). No data in the HTML. |
 | GET | `/sign-up`, `/sign-in`, `/reset`, `/email-change` | Shell. Tokens only in the URL fragment (`#t=…`). |
 | GET | `/s/:link` | Branded sign-in shell; unknown or old link → the same 404 page. Rate-limited. |
-| GET | `/s/:link/logo-:hash-:size.png`, `/s/:link/icon-:hash-:size.png` | That business's current logo/icons only; old hashes 404; `immutable`, `nosniff`, sandbox CSP. |
+| GET | `/s/:link/logo-:hash-:size.png`, `/s/:link/icon-:hash-:size.png` | That business's current logo/icons only; old hashes 404; `Cache-Control: private, max-age=86400` (not `public`/`immutable`, so a shared cache never keeps a business's logo after the link changes; critic #19), `nosniff`, sandbox CSP. |
 | GET | `/v/:build/*` | Static files, cached forever; anything outside `public/` is 404. |
 | GET | `/healthz` | `200 ok`, nothing else. |
 | POST | `/webhooks/mail` | Provider signature checked; bounces and complaints → `email_suppressions`; platform log. |
@@ -384,9 +389,14 @@ font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; ob
 require-trusted-types-for 'script'; trusted-types 'none'; report-uri /api/csp-report`.
 
 **7.7 Database**
-- The sealed request context, roles and boot checks of §2. Logins: `crm_app` (web), `crm_jobs` (jobs); TLS
-  `verify-full`; `statement_timeout` 5 s (web) and 60 s (jobs); never superuser, never `BYPASSRLS`, own nothing,
-  no CREATE, no TEMP.
+- The sealed request context, roles and boot checks of §2. Logins: `crm_app` (web), `crm_jobs` (jobs), `crm_maint`
+  (the monthly log purge in the Cron Job service; EXECUTE on `crm_log.purge_expired()` and nothing else); TLS
+  `verify-full`; `statement_timeout` 5 s (web), 60 s (jobs) and 600 s (maint); never superuser, never `BYPASSRLS`,
+  own nothing, no CREATE, no TEMP. The deploy login `crm_migrator` cannot run the purge (critic #4).
+- Only the CRM's logins may connect (CONNECT revoked from PUBLIC). The database's protection is TLS `verify-full`
+  plus long random passwords; the host's address list only narrows (staging and production share outbound
+  addresses with other customers of the host). Setup refuses a database older than PostgreSQL 16, and the test
+  cluster uses the host's major version (critic #17).
 - Row-level security ENABLED and FORCED on every table with `tenant_id`; no context = no rows; composite foreign keys
   `(tenant_id, id)`; RESTRICTIVE permission policies; guard triggers for who may change what; credentials only through
   the checked functions. PART 14 checks run at the end of the migration and in the test suite.
@@ -409,10 +419,13 @@ require-trusted-types-for 'script'; trusted-types 'none'; report-uri /api/csp-re
   4.5 : 1 against the on-accent colour, adjusted if needed).
 
 **7.9 Security log**: `crm_log.security_log` (owned by a no-login role), hash-chained per business by a trigger, no
-UPDATE/DELETE/TRUNCATE for anyone; the anchor job ships each business's head every 5 minutes to the write-once
+UPDATE/DELETE/TRUNCATE for anyone; the anchor job ships each business's head every minute (heads that moved) to the write-once
 anchor store (staging and production: an S3-compatible bucket with Object Lock in compliance mode, in a separate
 account; development and tests: a local append-only directory). `tools/verify-log.mjs` checks every chain against
-the latest anchor.
+the latest anchor. After each anchor run, `crm_log.integrity_check()` (EXECUTE for `crm_jobs` only) reports a log
+trigger switched off, row-level security turned off or not forced on a business table, a changed log owner, or a
+login made a member of `crm_log_owner` or `crm_auth`; any row raises a platform alert (critic #4). The chain hashes
+the full address with its prefix, so changing `10.1.2.3/32` to `/8` breaks it (critic #18).
 
 **7.10 Secrets and configuration**: everything in ARCHITECTURE.md §11; weak or missing secrets stop the boot;
 secrets deleted from `process.env` after reading; never in logs, error bodies, HTML, JS or the manifest; the server
@@ -506,7 +519,7 @@ fail.
 
 ### 9.3 Database attacks (the cross-business and privilege proofs)
 
-`test/rls/` starts from [rls-proof.js](rls-proof.js), which passes 136 of 136 checks on PostgreSQL 16.15 against the
+`test/rls/` starts from [rls-proof.js](rls-proof.js), which passes 179 of 179 checks on PostgreSQL 16.15 against the
 full schema. For phase 1, run every check whose tables exist in `0001_phase1.sql`, seeding through the real entry
 points with two businesses (A: an owner, a second Full-access person, and test people with each level inserted by a
 job context so the scope and vertical checks have someone to attack with; B: an owner), and keep the rest for the
@@ -514,7 +527,7 @@ phase that adds their tables. Required in phase 1:
 
 | Test | Attack and expected result |
 |---|---|
-| `rls.coverage` | PART 14 checks (a)–(j) on the migrated database: every tenant table has RLS forced and a policy; every FK carries `tenant_id`; app roles own nothing, have no TRUNCATE/REFERENCES/TRIGGER, no TEMP, no CREATE; definers pin `search_path`; nothing executable by PUBLIC; nobody can act as `crm_auth` or `crm_log_owner`; no policy reads a setting directly |
+| `rls.coverage` | PART 14 checks (a)–(l) on the migrated database: every tenant table has RLS forced and a policy; every FK carries `tenant_id`; app roles own nothing, have no TRUNCATE/REFERENCES/TRIGGER, no TEMP, no CREATE; definers pin `search_path`; nothing executable by PUBLIC; nobody can act as `crm_auth` or `crm_log_owner`; no policy reads a setting directly; PUBLIC has no CONNECT; the tripwire is clean |
 | `rls.no_context_zero_rows` | As `crm_app` with no context: every readable table returns 0 rows (only `permission_defaults` and the platform lookups are readable) |
 | `rls.cross_tenant_matrix` | With A's context: 0 rows of B in every table; UPDATE/DELETE aimed at B's tenant row, settings, users, sessions, files touch 0 rows; INSERT into B, moving a row into B, writing B's log are refused (42501) |
 | `rls.composite_fk` | A row in A pointing at B's row is refused (23503) |
@@ -530,7 +543,14 @@ phase that adds their tables. Required in phase 1:
 | `session.idle_deletes_row` | An idle session reads as `timed_out` and its row is gone |
 | `session.password_reset_ends_all` | Redeeming a reset link ends every session; the link works once |
 | `log.app_cannot_update_delete_truncate` | UPDATE, DELETE, TRUNCATE of the log and touching its head are refused; forged seq, time and hash are overwritten; verify says intact |
-| `log.migrator_cannot_alter_or_rechain` | As `crm_migrator`: NO FORCE RLS, DISABLE TRIGGER, UPDATE, DELETE, TRUNCATE, DROP, moving the head, SET ROLE to `crm_log_owner` or `crm_auth`, calling `seal`, reading the keys, replacing a log function: all refused; the retention purge is allowed |
+| `log.migrator_cannot_alter_or_rechain` | As `crm_migrator`: NO FORCE RLS, DISABLE TRIGGER, UPDATE, DELETE, TRUNCATE, DROP, moving the head, SET ROLE to `crm_log_owner` or `crm_auth`, calling `seal`, reading the keys, replacing a log function, running the 13-month purge: all refused (critic #4) |
+| `log.purge_only_by_maint` | `crm_maint` may run `crm_log.purge_expired()`; it cannot read the log, the businesses' tables, `set_assert_key` or `heads_for_anchor`; `crm_app` cannot run the tripwire |
+| `log.tripwire_reports_disabled_protections` | `integrity_check()` is clean after the migration; after a superuser disables `security_log_no_update`, sets NO FORCE on a business table and makes `crm_migrator` a member of `crm_log_owner`, it reports all three; clean again after the repair |
+| `log.ip_prefix_in_chain` | Changing a logged address from `/32` to `/8` (superuser, triggers off) makes `verify` say broken; restoring it says intact (critic #18) |
+| `db.connect_only_crm_logins` | A new login role that is not one of the CRM's is refused CONNECT (42501) |
+| `auth.temp_password_session_restricted` | A session for a person whose password is temporary is restricted `change_password` whatever the caller asked for: it sees no business rows; after `set_credentials` sets a new password, a new session is full (critic #3) |
+| `auth.two_step_person_no_session_without_code` | For a person with two-step on, `create_session` with a correct signed statement is still refused from a pre-sign-in context or from a session that has not passed the code; 100 wrong codes lock two-step (owner and last Full: lock only; others also paused) and never fall back to the password alone; a recovery code still works (critic #3) |
+| `session.sign_out_everywhere_clears_pending_and_devices` | `end_access(me, keep)` leaves only the kept session and its device, and removes unused email-change and reset links (critic #5) |
 | `log.chain_verify`, `log.tamper_detected`, `log.superuser_rechain_caught_by_anchor`, `log.anchor_job` | The chain verifies; a superuser edit is caught; a superuser re-chain fools the chain but `verify(anchor)` says `anchor_mismatch`; the anchor job records heads |
 | `jobs.one_tenant_per_tx` | `crm_jobs` sees nothing without a context and only B with B's |
 

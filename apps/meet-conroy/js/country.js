@@ -20,7 +20,7 @@
 // tax and the law (js/advice.js), and which tax website the CRM's cloud computer opens (js/crm.js).
 import { store, openSheet, announce, esc } from './ui.js';
 import { icon } from './icons.js';
-import { getLang, langInfo } from './i18n.js';
+import { getLang, langInfo, t } from './i18n.js';
 
 const KEY = 'country';                     // → localStorage 'mc-country' (ui.store adds the prefix)
 
@@ -374,7 +374,7 @@ export function openCountrySheet({ eyebrow = 'Make it yours' } = {}) {
     let n = 0;
     btns.forEach(b => { const on = !v || hay.get(b).includes(v); b.parentElement.hidden = !on; if (on) n++; });
     empty.hidden = n > 0;
-    announce(n === 1 ? '1 country' : `${n} countries`);
+    announce(n === 1 ? t('1 country') : t('{n} countries', { n }));
   });
   // keyboard: ↓ from the search box goes to the first match; ↑ / ↓ / Home / End move through the list
   q.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); shown()[0]?.focus(); } });

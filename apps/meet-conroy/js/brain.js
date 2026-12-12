@@ -189,7 +189,8 @@ function writeLog() {
 }
 export const newThreadId = () => 't-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 export function logMessage(businessId, { role, text, thread = 'main', at } = {}) {
-  text = String(text ?? '').trim().slice(0, 4000);
+  // the whole message is kept (CHANGES-2026-12-12 §R3.2 "nothing they write is cut"); writeLog drops the oldest when full
+  text = String(text ?? '').trim();
   if (!businessId || !text) return null;
   const m = { businessId, role: role === 'conroy' ? 'conroy' : 'owner', text, thread, at: at || new Date().toISOString() };
   readLog().msgs.push(m); writeLog();
@@ -394,7 +395,7 @@ export async function learnFrom({ businessId, userText = '', conroyText = '', so
   if (!isOn() || !businessId || !String(userText).trim()) return [];
   let found = null;
   try {
-    const ans = await ask({ system: EXTRACT_PROMPT, input: `OWNER: ${userText}\n\nCONROY: ${conroyText}`.slice(0, 6000), json: true, signal, timeout: 15000 });
+    const ans = await ask({ system: EXTRACT_PROMPT, input: `OWNER: ${userText}\n\nCONROY: ${conroyText}`.slice(0, 24000), json: true, signal, timeout: 15000 });
     if (ans && Array.isArray(ans.memories)) found = ans.memories;
   } catch (e) {}
   if (!found) found = heuristicExtract(userText);

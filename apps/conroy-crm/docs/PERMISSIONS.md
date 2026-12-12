@@ -118,7 +118,7 @@ rules in Settings." These are the switches. Each one is per level. Full access a
 | `settings.business` | Change business settings (name, logo, colour, deal stages, lists, reminder time) | Off | Off | Off |
 | `products.manage` | Add and change products | Off | Off | Off |
 | `accounting.view` | See accounting (invoices, payments, what customers owe) | Off | Off | Off |
-| `customers.reassign` | Hand customers to someone else | **On** | **On** (within their department) | Off (when on: only customers they look after, to someone else) |
+| `customers.reassign` | Hand customers, leads and open deals to someone else | **On** | **On** (within their department) | Off (when on: only records they look after, to someone else) |
 | `qbo.approve` | Approve documents before they go to QuickBooks, and press Retry | Off | Off | Off |
 
 - Defaults follow the spec ("Operations: no accounting, downloads, team or settings"; limited people "can't download
@@ -194,7 +194,7 @@ sales manager manages, plus their own and unassigned records.
 | Search by name, phone or email | All | All | Dept | Own |
 | Add a customer | Yes | Yes | Yes (looked after by them or their department) | Yes (looked after by them) |
 | Edit a customer | All | All | Dept | Own |
-| Choose who looks after a customer | Yes | On\* | On\* (within Dept) | Off\* (when on: their own customers, to someone else, through `crm.reassign_customers`) |
+| Choose who looks after a customer, lead or deal | Yes | On\* | On\* (within Dept) | Off\* (when on: their own records, to someone else, through `crm.reassign_customers` and `crm.reassign_records`; a direct change may only name an active person inside the caller's own scope, critic #10) |
 | Delete a customer (to Recently deleted) | Yes | Off\* | Off\* | Off\* |
 | Restore from Recently deleted | Yes | with `records.delete` | with `records.delete` | with `records.delete` |
 | Import customers from CSV | Yes | Off\* | Off\* | Off\* |

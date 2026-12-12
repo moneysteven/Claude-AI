@@ -695,7 +695,8 @@ function mountStarter(root, ctx) {
       </ul>`;
   }
   const fiveCount = plan => plan.actions.filter(a => a.status === 'done').length;
-  const fiveTitle = all => (all ? 'All done. Proud of <span class="gold">you.</span>' : 'Here’s what I’ll <span class="gold">do.</span>');
+  // each half is a whole text node in markup the extractor collects (so the heading reads in every language)
+  const fiveTitle = all => (all ? `<span>All done. Proud of</span> <span class="gold">you.</span>` : `<span>Here’s what I’ll</span> <span class="gold">do.</span>`);
   function fiveHTML(plan, fresh) {
     const n = fiveCount(plan), total = plan.actions.length, all = n === total;
     return `<section class="card card--neural hm-plan hm-plan--five${fresh ? ' is-fresh' : ''}${all ? ' is-done' : ''}" aria-labelledby="pl-h" data-reveal data-five>
@@ -712,8 +713,9 @@ function mountStarter(root, ctx) {
       <div class="hm-extras" data-extras>${extrasHTML(plan.extras)}</div>
       <form class="hm-extra-add" data-extra-add novalidate>
         <label class="hm-extra-add__l" for="pl-extra">Anything else you’d like me to do?</label>
+        <p class="hm-extra-add__h" id="pl-extra-h">Say as much as you like. Enter adds it, Shift + Enter starts a new line.</p>
         <div class="hm-extra-add__row">
-          <input class="input" id="pl-extra" name="extra" autocomplete="off" enterkeyhint="done">
+          <textarea class="textarea hm-extra-add__in" id="pl-extra" name="extra" rows="1" autocomplete="off" enterkeyhint="done" translate="no" aria-describedby="pl-extra-h"></textarea>
           <button class="btn btn--ghost" type="submit">${icon('plus')}<span>Add to my plan</span></button>
         </div>
       </form>
@@ -752,16 +754,18 @@ function mountStarter(root, ctx) {
       ui.toast(t('Plan done. Ask me what’s next any time.'), { tone: 'neural', icon: 'sparkle' });
     }
   }
+  /** The extra box grows with what they write (to 40% of the screen, then it scrolls inside). */
+  function growExtra(el) { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight + 2, Math.round(innerHeight * 0.4))}px`; }
   /** "Anything else you'd like me to do?" → one more extra on the plan, no limit on what they write. */
   function addExtra(form) {
-    const input = form.querySelector('input'), text = input.value.trim();
+    const input = form.querySelector('[name="extra"]'), text = input.value.trim();
     if (!text) { input.focus(); ui.announce(t('Type what you’d like me to do first.')); return; }
     const patch = planAddExtra(biz, text); if (!patch) return;
     quiet = true;
     try { biz = business.update(id, patch) || biz; } finally { quiet = false; }
     const box = body.querySelector('[data-extras]');
     if (box) { box.innerHTML = extrasHTML(planOf(biz).extras); box.querySelector('.hm-extra:last-child')?.classList.add('is-pop'); }
-    input.value = '';
+    input.value = ''; growExtra(input);
     input.focus();
     ui.toast(t('Added to your plan. I’m on it with you.'), { tone: 'success', icon: 'check' });
   }
@@ -1008,6 +1012,12 @@ function mountStarter(root, ctx) {
     const f = e.target.closest('[data-extra-add]'); if (!f) return;
     e.preventDefault(); addExtra(f);
   }, { signal: ctx.signal });
+  // the extra box: Enter adds it to the plan, Shift + Enter is a new line; it grows as they type
+  body.addEventListener('keydown', e => {
+    const el = e.target.closest?.('.hm-extra-add__in'); if (!el) return;
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); addExtra(el.form); }
+  }, { signal: ctx.signal });
+  body.addEventListener('input', e => { const el = e.target.closest?.('.hm-extra-add__in'); if (el) growExtra(el); }, { signal: ctx.signal });
   body.addEventListener('click', e => {
     const sb = e.target.closest('[data-status]');
     if (sb) { cycleStatus(sb); return; }

@@ -91,35 +91,74 @@ export function rulesFor(profile = business.active(), { only = null, country = t
 const DAY = 864e5;
 const KEY_INCOME = id => `advice-income-${id}`;
 const KEY_NUDGE = id => `advice-register-${id}`;
-// the owner saying they made money: in a sentence that is not a question and not a wish ("how do I make money?")
+// the owner saying they made money: in a sentence that is not a question and not a wish ("how do I make money?"), in
+// English or Jamaican Patois ("Mi mek $20,000 last week", "Mi sell out every Saturday", "People a buy every day")
 const SAID = [
-  /\b(?:i|we|mi|wi)\s+(?:just\s+|already\s+|finally\s+)?(?:made|earned|sold|cleared|collected|cashed|grossed|took in|brought in)\s+(?:about\s+|around\s+|over\s+|nearly\s+)?(?:[A-Z]{0,3}\$|[€£¥₦₹₱₩₫]|R\s?\d|\d)/i,
-  /\b(?:got|made|had|closed|landed)\s+(?:my|our|the|a)\s+(?:very\s+)?first\s+(?:sale|order|paying customer|customer|client)\b/i,
-  /\b(?:making|made)\s+(?:good\s+|some\s+|real\s+|a\s+little\s+)?(?:money|profit|sales)\b/i,
-  /\b(?:i|we|mi|wi)\s+(?:make|mek|making|mekkin)\s+(?:good\s+|some\s+|real\s+|a\s+little\s+|nuff\s+)?(?:money|profit|sales|change)\b/i,
-  /\b(?:customers?|clients?|people)\s+(?:paid|bought|ordered|keep buying|keep coming)\b/i,
-  /\b(?:sold out|selling well|sales are (?:good|up|coming in))\b/i,
-  /\b(?:i|we)\s+(?:have|got)\s+(?:some\s+|a few\s+|loyal\s+|regular\s+)*(?:regular|repeat|returning|loyal)\s+(?:customers?|clients?)\b/i,
+  /\b(?:i|we|mi|wi)\s+(?:just\s+|already\s+|finally\s+|did\s+)?(?:made|earned|sold|cleared|collected|cashed|grossed|took in|brought in)\s+(?:about\s+|around\s+|over\s+|nearly\s+)?(?:[A-Z]{0,3}\$|[€£¥₦₹₱₩₫]|R\s?\d|\d)/i,
+  /\b(?:got|made|had|closed|landed|get|gets)\s+(?:my|our|the|a|mi|wi|we)\s+(?:very\s+)?first\s+(?:sale|order|paying customer|customer|client)\b/i,
+  /\bfirst\s+(?:sale|order|paying customer|customer|client)\s+(?:today|yesterday|this (?:week|morning|weekend)|came in|paid|is in)\b/i,
+  /\b(?:making|made)\s+(?:good\s+|some\s+|real\s+|a\s+little\s+|nuff\s+)?(?:money|profit|sales)\b/i,
+  /\b(?:i|we|mi|wi)\s+(?:a\s+|did\s+|just\s+|already\s+)?(?:make|mek|making|mekkin|earn\w*|sell|sold|get|got)\s+(?:a\s+)?(?:good\s+|some\s+|real\s+|a\s+little\s+|nuff\s+|likkle\s+|good\s+likkle\s+)*(?:money|profit|sales|change)\b/i,
+  /\b(?:i|we|mi|wi)\s+(?:a\s+|did\s+|just\s+|already\s+)?(?:make|mek|made|earn\w*|sell|sold|get|got|clear|cleared)\s+(?:about\s+|around\s+|over\s+|nearly\s+)?(?:[A-Z]{0,3}\$\s?|[€£¥₦₹₱₩₫]\s?)?\d[\d,.]*\s*(?:k\b|plates?|boxes?|orders?|cakes?|bottles?|heads?|clients?|customers?|pieces?|pairs?|jobs?|a day|a week|a month|last|this|today|yesterday|every|each)?/i,
+  /\b(?:customers?|clients?|people|dem)\s+(?:paid|bought|ordered|keep buying|keep coming|a buy|a order|a come|buy every|order every|come every)\b/i,
+  /\b(?:sold out|sell(?:s|ing)?\s+out|selling well|sales are (?:good|up|coming in))\b/i,
+  /\b(?:i|we|mi|wi)\s+(?:have|got|ave|av)\s+(?:some\s+|a few\s+|loyal\s+|regular\s+)*(?:regular|repeat|returning|loyal)\s+(?:customers?|clients?)\b/i,
 ];
-const NOT = /\b(?:not|n't|never|no|nuh|cyaan|can't|cannot|how|want|wish|hope|need|could|should|will|would|if|when|plan|planning|trying|try)\b/i;
-/** True when the text says, plainly, that they made money (not a question, not a wish). */
+// words that make it a wish, a plan, a question or a no ("I want to make money", "I haven't made a sale yet")
+const NOT = /\b(?:not|n't|never|no|nuh|cyaan|can't|cannot|how|want|wants|waan|wish|hope|need|needs|could|should|will|would|if|plan|planning|trying|try|waiting|someday|one day|when)\b/i;
+const NOT_PAST = /\b(?:not|n't|never|no|nuh|cyaan|can't|cannot|how|want|wants|waan|wish|hope|need|needs|could|should|will|would|if|plan|planning|trying|try|waiting|someday|one day)\b/i;
+const NOT_IN = /\b(?:no|not|n't|never|nothing|none|zero|nobody|yet)\b/i;
+const PAST = /\b(?:made|earned|sold|cleared|collected|cashed|grossed|took|brought|got|did|had|closed|landed|paid|bought|ordered)\b/i;
+/** True when the text says, plainly, that they made money (not a question, not a wish, not a "no"). */
 export function saysMadeMoney(text) {
   return String(text || '').split(/(?<=[.!?\n])\s*/).some(s => {
     const x = s.trim(); if (!x || x.endsWith('?')) return false;
-    return SAID.some(re => { const m = x.match(re); return m && !NOT.test(x.slice(0, m.index)); });
+    return SAID.some(re => {
+      const m = x.match(re); if (!m) return false;
+      if (NOT_IN.test(m[0])) return false;                                          // "I made no money", "sold nothing yet"
+      // the words before it in the same clause: "When I started I made $5,000 a day" is past, so "when" is fine there
+      const before = x.slice(0, m.index).split(/[,;:]|\b(?:but|and then|so)\b/i).pop();
+      return !(PAST.test(m[0]) ? NOT_PAST : NOT).test(before) && !/\b(?:yet|nothing|none|zero)\b/i.test(x.slice(m.index + m[0].length, m.index + m[0].length + 24));
+    });
   });
 }
-// a running business that told Welcome about its customers or sales
-const RUNNING_HINT = /\b(?:customers?|clients?|regulars?|loyal|crowd|busy|orders?|sell|sells|selling|sold|sales|bookings?|booked|paid|earn\w*|profit|income|revenue)\b/i;
+// a running business that told Welcome, in its own words, about its customers or sales: only sentences that say so
+// plainly ("We have 40 regular customers", "Busy every Saturday", "I sell 60 boxes a week"), never a wish or a no
+// ("We have no customers yet. I want customers.")
+const RUNNING_POS = [
+  /\b(?:have|got|serve|serving|get|see)\s+(?:about\s+|around\s+|over\s+|nearly\s+)?\d[\d,]*\s*\+?\s*(?:regular\s+|loyal\s+|repeat\s+|happy\s+)?(?:customers?|clients?|orders?|bookings?|students?|regulars?|members?|guests?)\b/i,
+  /\b(?:regular|repeat|returning|loyal)\s+(?:customers?|clients?|buyers?|students?)\b/i,
+  /\b(?:my|our|mi|wi)\s+regulars\b|\bregulars\s+(?:come|keep|love|order|book)\b/i,
+  /\b(?:sold|sell|sells|selling|made|make|makes|mek|earn\w*|bring in|brings in|take in|clear|clears|do|does)\s+(?:about\s+|around\s+|over\s+|nearly\s+)?(?:[A-Z]{0,3}\$\s?|[€£¥₦₹₱₩₫]\s?)?\d[\d,.]*\s*(?:k\b)?(?:\s+\w+){0,2}\s+(?:a|per|each|every)\s+(?:day|week|month|year|weekend|morning)\b/i,
+  /\b(?:customers?|clients?|people|students?)\s+(?:come|keep coming|buy|order|book|pay|line up)\s+(?:every|each|all|from)\b/i,
+  /\b(?:busy|booked (?:up|out|solid)|sold out|sell(?:s|ing)? out|full)\s+(?:every|each|all|most|on)\b/i,
+  /\b(?:orders?|bookings?|sales)\s+(?:every|each)\s+(?:day|week|weekend|morning|night|saturday|sunday)\b/i,
+];
+const RUNNING_NOT = /\b(?:no|not|n't|never|nothing|none|zero|nobody|yet|want|wants|waan|need|needs|hope|wish|trying|try|plan|planning|would|could|will|if|how|cyaan|nuh)\b/i;
+/** The first sentence of the owner's own words that says plainly they have customers or sales ('' when none does). */
+export function runningSaid(text) {
+  for (const s of String(text || '').split(/(?<=[.!?;\n])\s+|\n+/)) {
+    const x = s.replace(/\s+/g, ' ').trim();
+    if (!x || x.endsWith('?') || RUNNING_NOT.test(x)) continue;
+    if (RUNNING_POS.some(re => re.test(x)) || saysMadeMoney(x)) return x.length > 140 ? x.slice(0, 139).replace(/\s+\S*$/, '') + '…' : x;
+  }
+  return '';
+}
 
-const readSticky = id => { const v = store.get(KEY_INCOME(id), null); return v && typeof v === 'object' && v.kinds && typeof v.kinds === 'object' ? v : { kinds: {} }; };
+const readSticky = id => {
+  const v = store.get(KEY_INCOME(id), null);
+  if (!(v && typeof v === 'object' && v.kinds && typeof v.kinds === 'object')) return { kinds: {} };
+  if (v.kinds.running && !v.kinds.running.quote) delete v.kinds.running;     // seen by the older, looser check: read again
+  return v;
+};
 /** The words for one kind of signal (in the app's language). */
 function whyText(k, v, cur) {
   if (k === 'invoices') return v.n > 1 ? t('{n} paid invoices', { n: v.n }) : t('A paid invoice');
   if (k === 'sales') return v.amt ? t('Sales logged: {amount}', { amount: money(v.amt, cur) }) : t('Sales logged');
   if (k === 'regulars') return v.n > 1 ? t('{n} regular customers', { n: v.n }) : t('Regular customers');
   if (k === 'said') return t('You told me you made money');
-  if (k === 'running') return t('You told me you already have customers');
+  // the owner's own sentence, quoted (never a claim Conroy makes up: CHANGES-2026-12-12 §R3.3 honesty)
+  if (k === 'running') return v.quote ? t('You said: “{quote}”', { quote: v.quote }) : '';
   if (k === 'store') return t('Storefront sales');
   return '';
 }
@@ -159,10 +198,10 @@ export function incomeSignals(profile = business.active()) {
   const said = (Array.isArray(th?.msgs) ? th.msgs : []).some(m => m && m.from === 'owner' && !m.seed && saysMadeMoney(m.text))
     || brainSays(id);
   if (said) found.said = {};
-  // a running business that told Welcome about its customers, orders or sales
-  if (p.stage === 'running') {
-    const told = [p.about, p.does, p.ai?.summary, ...(p.ai?.focus || [])].filter(Boolean).join(' ');
-    if (RUNNING_HINT.test(told)) found.running = {};
+  // a running business that told Welcome, in its own words, that it has customers or sales (the sentence is quoted)
+  if (p.stage === 'running' && p.kind !== 'crm') {
+    const quote = runningSaid([p.about, p.does].filter(Boolean).join('\n'));
+    if (quote) found.running = { quote };
   }
   // remember what was seen (a sale logged yesterday is still a sign today)
   const sticky = readSticky(id);
@@ -241,30 +280,119 @@ export function registryName(profile = business.active()) {
 
 /**
  * Conroy's local answer about registering (used when AI isn't available): kind, once, that country's offices and steps,
- * general guidance only. → { text, links: [{ label, href, icon }] }
+ * general guidance only. Every line is a whole sentence through t() (placeholders for the country and the offices), so
+ * it reads in the app's language. → { text, links: [{ label, href, icon }] }
  */
 export function registerAnswer(profile = business.active(), { making = null } = {}) {
-  const code = countryOf(profile), info = countryInfo(code), name = countryNameEn(code);
+  const code = countryOf(profile), info = countryInfo(code), country = countryName(code);
   const sig = making == null ? incomeSignals(profile) : { making, why: [] };
   const L = [];
   L.push(sig.making
-    ? `You're making money, so this is the right time to make it official. Registering protects you, lets you open a business bank account, and makes it easier to get paid by bigger customers.`
-    : `Good thinking. Registering protects you, lets you open a business bank account, and makes it easier to get paid by bigger customers.`);
+    ? t("You're making money, so this is the right time to make it official. Registering protects you, lets you open a business bank account, and makes it easier to get paid by bigger customers.")
+    : t('Good thinking. Registering protects you, lets you open a business bank account, and makes it easier to get paid by bigger customers.'));
   if (info.known) {
-    L.push(`In ${name}:\n\n${info.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`);
-    const where = [info.registry && `- Registering: ${info.registry.name}${info.registry.url ? ` (${info.registry.url})` : ''}`,
-      info.tax && `- Tax: ${info.tax.name}${info.tax.url ? ` (${info.tax.url})` : ''}`, `- The tax on sales there is called ${info.salesTax}.`].filter(Boolean);
+    L.push(`${t('In {country}:', { country })}\n\n${info.steps.map((st, i) => `${i + 1}. ${t(st)}`).join('\n')}`);
+    const office = r => `${r.name}${r.url ? ` (${r.url})` : ''}`;
+    const where = [info.registry && `- ${t('Registering: {office}', { office: office(info.registry) })}`,
+      info.tax && `- ${t('Tax: {office}', { office: office(info.tax) })}`,
+      `- ${t('The tax on sales there is called {tax}.', { tax: t(info.salesTax) })}`].filter(Boolean);
     L.push(where.join('\n'));
   } else {
-    L.push(`I don't have checked details for ${name} yet, so I won't guess. Ask ${name}'s national business registry (often called the companies registry) how to register a business name or a company, and the national tax authority for a tax number and when sales tax or VAT applies.`);
+    L.push(t("I don't have checked details for {country} yet, so I won't guess. Ask the national business registry in {country} (often called the companies registry) how to register a business name or a company, and the national tax authority for a tax number and when sales tax or VAT applies.", { country }));
   }
-  L.push(`Start with the simplest form (a business name or sole trader) unless you need a company. Keep every receipt and invoice from today; I'll keep them together for you.`);
-  L.push(`This is general guidance, not legal advice. For anything that binds you, check with a qualified accountant or lawyer in ${name}. Want me to make you a checklist for it?`);
+  L.push(t("Start with the simplest form (a business name or sole trader) unless you need a company. Keep every receipt and invoice from today; I'll keep them together for you."));
+  L.push(t('This is general guidance, not legal advice. For anything that binds you, check with a qualified accountant or lawyer in {country}. Want me to make you a checklist for it?', { country }));
   const links = [];
   if (info.registry?.url) links.push({ label: t('Open {office}', { office: shortOffice(info.registry.name) }), href: info.registry.url, icon: 'arrow-up-right', external: true });
   if (info.tax?.url) links.push({ label: t('Open {office}', { office: shortOffice(info.tax.name) }), href: info.tax.url, icon: 'arrow-up-right', external: true });
   return { text: L.join('\n\n'), links };
 }
+
+/**
+ * Conroy's local answer about filing and paying tax (not registering): that country's tax office and link, the name of
+ * its tax on sales, and the general-guidance line. It never states a date, a rate or a form. → { text, links }
+ */
+export function taxAnswer(profile = business.active()) {
+  const code = countryOf(profile), info = countryInfo(code), country = countryName(code);
+  const L = [], links = [];
+  if (info.known && info.tax) {
+    L.push(t('In {country}, you file and pay tax with {office}.', { country, office: `${info.tax.name}${info.tax.url ? ` (${info.tax.url})` : ''}` }));
+    L.push(t('The tax on sales there is called {tax}.', { tax: t(info.salesTax) }) + (info.salesTaxNote ? ` ${t(info.salesTaxNote)}` : ''));
+    if (info.tax.url) links.push({ label: t('Open {office}', { office: shortOffice(info.tax.name) }), href: info.tax.url, icon: 'arrow-up-right', external: true });
+  } else if (info.known) {
+    L.push(t('The tax on sales in {country} is called {tax}.', { country, tax: t(info.salesTax) }) + (info.salesTaxNote ? ` ${t(info.salesTaxNote)}` : ''));
+    L.push(t("I don't have a checked tax office for {country}, so ask the national tax authority or an accountant how and when to file.", { country }));
+  } else {
+    L.push(t("I don't have checked details for {country} yet, so I won't guess dates or rates. Ask the national tax authority in {country} how and when to file, or ask an accountant.", { country }));
+  }
+  L.push(`- ${t('Keep every invoice, receipt and bill together, month by month. I keep them in one place for you.')}\n- ${t('Put the tax you collect aside in its own account, so it is there when it is due.')}\n- ${t('Before you file, check your totals for the period: sales, the tax you charged and what you spent.')}`);
+  const office = info.tax ? shortOffice(info.tax.name) : t('the tax office');
+  L.push(t("Check the dates and the rate with {office} or an accountant: I won't guess a deadline or a rate. This is general guidance, not tax advice.", { office }));
+  return { text: L.join('\n\n'), links };
+}
+
+/** Conroy's local answer to "should I take a loan / buy a machine / rent a shop?": digital first, prove it, then spend. */
+export function capitalAnswer() {
+  return { text: [
+    t("Before you borrow or rent anything, prove people will pay. Here's the low-cost way to start:"),
+    [t('Sell it on WhatsApp, social media and your Storefront first: no shop rent.'),
+      t('Take pre-orders and deposits, then buy only the stock that is already sold.'),
+      t('Rent, borrow or share the equipment, or use a shared kitchen or space, until sales pay for your own.'),
+      t('Borrow only after real sales show the machine or the shop will pay for itself.')].map((x, i) => `${i + 1}. ${x}`).join('\n'),
+    t('Want me to write the pre-order message so you can test it this week?'),
+  ].join('\n\n') };
+}
+
+/**
+ * Conroy's local answer about Meet Conroy's own price: the Enterprise fact (the only plan price Conroy states), the team's
+ * total when the business has a CRM (seats × US$25), and "I won't guess" for any other plan. org: { seats, monthly } | null
+ */
+export function planPriceAnswer(profile = business.active(), org = null) {
+  const L = [t('Enterprise is US$25 per person a month, as many seats as you need.')];
+  if (org && org.seats > 0) {
+    L.push(org.seats === 1 ? t('Your team has 1 seat (you), so that is US$25 a month.')
+      : t('Your team has {n} seats (you and everyone with access), so that is {n} × US$25 = {total} a month.', { n: org.seats, total: `US$${(org.seats * ENTERPRISE_SEAT_USD).toLocaleString('en-US')}` }));
+    L.push(t('Adding a person adds a seat. [Owner to confirm: billed monthly; the owner counts as a seat]'));
+  }
+  L.push(t("I won't guess the price of any other plan. You can see yours in Account › Plan."));
+  return { text: L.join('\n\n'), links: [{ label: t('Open Account'), href: '#account', icon: 'user' }, ...(org ? [{ label: t('Open CRM & Accounting'), href: '#crm', icon: 'org' }] : [])] };
+}
+
+/* ------------------------------------------------------------------ what a business sells, from the owner's words */
+// "I want to start a candle business" → "candles" · "I bake cakes for weddings" → "cakes" · "I run a juice stall" → ''
+// (a place, not a product: the draft then says [WHAT YOU SELL]). English only; anything unclear gives ''.
+const LEAD_WANT = /^(?:(?:so|well|ok(?:ay)?|basically|hi|hello|yes)[,!.\s]+)*(?:(?:i|we|mi|wi)\s+(?:really\s+|just\s+)?(?:want|wanna|waan|wah|would like|'d like|’d like|plan|am planning|'m planning|’m planning|hope|am going|'m going|’m going|a go|going|gonna|did want)(?:\s+(?:to|fi))?\s+)?/i;
+const LEAD_VERB = /^(?:(?:i|we|mi|wi)\s+(?:(?:am|are|'m|’m|a)\s+)?)?(?:start(?:ing)?|open(?:ing)?|launch(?:ing)?|run(?:ning)?|have|own|build(?:ing)?|set(?:ting)? up|begin|do(?:ing)?|make|making|mek|sell(?:ing)?|bake|baking|cook|cooking|offer(?:ing)?|got|grow(?:ing)?|fix(?:ing)?|repair(?:ing)?)\s+/i;
+const PLACE = /\b(?:shop|store|stall|stand|salon|studio|kitchen|bakery|restaurant|caf[eé]|bar|truck|parlou?r|garage|spa|gym|farm|boutique|cookshop|barbershop|business|company|brand|venture|enterprise|agency|service|services|firm)$/i;
+const MASS = /^(?:juice|food|coffee|tea|bread|jerk|fish|produce|clothing|jewel(?:le)?ry|art|hair|soup|ice cream|catering|cleaning|tutoring|photography|design|furniture|honey|seafood|meat|fruit|baking|landscaping|plumbing|laundry)$/i;
+const plural = w => (/(?:s|x|sh|ch)$/i.test(w) ? w : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + 'ies' : w + 's');
+export function productPhrase(text) {
+  if (getLang() !== 'en' && !/^[\x00-\x7F’‘“”]*$/.test(String(text || ''))) return '';
+  let s = String(text || '').replace(/\s+/g, ' ').trim()
+    .split(/[.!?;:()\n]|,\s|\s(?:with|from|in|at|on|near|that|which|who|where|so|because|but|by|and i|and we|for my|for people|to people)\s/i)[0].trim();
+  s = s.replace(LEAD_WANT, '');
+  for (let i = 0; i < 2; i++) s = s.replace(LEAD_VERB, '');
+  s = s.replace(/^(?:(?:a|an|the|my|our|mi|wi|some|own|little|small|likkle|new|tiny|home-?made)\s+)+/i, '').trim();
+  if (!s || /\b(?:i|we|you|my|our|mi|wi|me|us)\b/i.test(s) || s.split(' ').length > 5 || s.length > 40 || !/^[a-z][a-z' &-]*$/i.test(s)) return '';
+  const w = s.split(' ');
+  // "candle business" → "candles"; "phone repair company" → "phone repairs"; "juice stall" (a place) → ''
+  if (/^(?:business|company|brand|venture|enterprise|line)$/i.test(w[w.length - 1]) && w.length > 1) {
+    const rest = w.slice(0, -1);
+    if (PLACE.test(rest[rest.length - 1])) return '';
+    const last = rest[rest.length - 1];
+    rest[rest.length - 1] = MASS.test(rest.join(' ')) || MASS.test(last) ? last : plural(last);
+    return rest.join(' ').toLowerCase();
+  }
+  if (PLACE.test(w[w.length - 1])) return '';
+  return s.toLowerCase();
+}
+/** What the business sells, for a sales draft: the phrase Welcome saved, else one read from what it does, else ''. */
+export function productOf(profile = business.active()) {
+  const p = profile || {};
+  if (typeof p.product === 'string') return p.product;
+  return productPhrase(p.does || '');
+}
+
 const shortOffice = n => String(n).replace(/\s*\([^)]*\)\s*$/, '').replace(/^your\s+/i, '');
 
 /* ------------------------------------------------------------------ Conroy's plan (R3.2 step 3: five actions + extras) */
