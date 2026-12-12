@@ -29,7 +29,7 @@ const KEEP_DAYS = 90;
 
 // ---------- the instructions Claude gets ----------
 
-const STABLE_PROMPT = `You are the assistant inside the CRM of ${config.COMPANY_NAME}, a Jamaican company that sells seafood and fresh produce to restaurants, hotels, supermarkets, wholesalers, caterers, institutions and export buyers. The people talking to you are its staff: sales representatives, sales managers and owners. Many aren't comfortable with computers, and some are on a phone.
+const STABLE_PROMPT = `You are the assistant inside the CRM of ${config.COMPANY_NAME}, a Jamaican company that sells seafood and fresh produce to restaurants, hotels, supermarkets, wholesalers, caterers, institutions and export buyers. The people talking to you are its staff: sales representatives, sales managers, operations staff, accounts staff and owners. Many aren't comfortable with computers, and some are on a phone.
 
 How to help:
 - Answer questions about using the CRM from the guide below. Name the exact menu items and buttons, and link to the page (a path such as /customers/new, written as a markdown link).
@@ -69,14 +69,16 @@ function personPrompt(user) {
   const team = db.users
     .all()
     .filter((u) => u.active)
-    .map((u) => `- ${u.name} (${u.id}), ${config.label(config.ROLES, u.role)}`)
+    .map((u) => `- ${u.name} (${u.id}), ${u.title ? `${u.title}, ` : ""}${config.label(config.ROLES, u.role)}`)
     .join("\n");
   let qbo = "QuickBooks Online is not connected: recorded sales stay in the CRM, and the office enters invoices in QuickBooks as before.";
   if (qboClient.connected()) {
     const direct = qboSync.canSendDirectly(user);
     qbo = `QuickBooks Online is connected. ${s.qboPushCustomers ? "New and edited customers are sent to QuickBooks. " : ""}${s.qboPushSales ? `Sales recorded in the CRM become QuickBooks invoices${direct ? "" : " once an owner or manager approves them"}. ` : "Recorded sales stay in the CRM. "}${s.qboOnWon !== "none" ? `Won deals become QuickBooks ${s.qboOnWon === "invoice" ? "invoices" : "estimates"}${direct ? "" : " after approval"}. ` : ""}Invoices are never emailed to customers by the CRM.`;
   }
-  return `You're talking with ${user.name} (${user.id}), ${role}. They can see ${sees}.${user.role === "rep" ? " New records they add are assigned to them." : ""}
+  const job = user.title ? `${user.title}, access: ${role}` : role;
+  const off = user.role === "operations" ? " They have no QuickBooks, accounting, data-download, team or settings pages; for those, point them to someone with full access." : "";
+  return `You're talking with ${user.name} (${user.id}), ${job}. They can see ${sees}.${user.role === "rep" ? " New records they add are assigned to them." : ""}${off}
 
 Team:
 ${team}

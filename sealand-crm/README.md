@@ -131,19 +131,62 @@ data folder, and start it again.
 
 ## Roles
 
-These are the defaults. The owner can change the rows marked *Settings*.
+These are the defaults. The rows marked *Settings* can be changed by anyone
+with full access. A person's **job title** (for example "CEO" or
+"Accounts") is shown beside their name; their **role** sets what they can do.
 
-| | Sales rep | Sales manager | Owner |
-| --- | :---: | :---: | :---: |
-| See customers, leads and deals | Only their own (*Settings*) | All | All |
-| Log conversations, create follow-ups, leads and deals | ✓ | ✓ | ✓ |
-| Edit leads, deals and tasks | Their own | All | All |
-| See performance reports | Own figures | Whole team | Whole team |
-| Delete records (*Settings*) | | ✓ | ✓ |
-| QuickBooks import | | ✓ | ✓ |
-| Download customer lists and other data (*Settings*) | | | ✓ |
-| Add people, change roles and targets, reassign work | | | ✓ |
-| Settings, Security page, pause or sign out an account | | | ✓ |
+| | Sales rep | Sales manager | Operations | Owner (full access) |
+| --- | :---: | :---: | :---: | :---: |
+| See customers, leads and deals | Only their own (*Settings*) | All | All | All |
+| Log conversations, create follow-ups, leads and deals | ✓ | ✓ | ✓ | ✓ |
+| Edit customers, leads, deals and tasks | Their own | All | All | All |
+| Move accounts between reps | | ✓ | ✓ | ✓ |
+| See performance reports | Own figures | Whole team | Whole team | Whole team |
+| Delete records (*Settings*) | | ✓ | ✓ | ✓ |
+| QuickBooks: sync, approve, import | | ✓ | | ✓ |
+| QuickBooks: connect or disconnect | | | | ✓ |
+| Download customer lists and other data (*Settings*) | | (*Settings*) | | ✓ |
+| Add people, change roles and targets | | | | ✓ |
+| Settings, Security page, pause or sign out an account | | | | ✓ |
+
+**Operations** is for the people who run the day-to-day: they can see and
+change everything about customers and sales, but QuickBooks and the
+accounting side, data downloads, the team, settings and security stay with
+full-access accounts. If invoices and estimates are set to wait for
+approval (Settings), Operations' documents wait for a full-access person or
+a sales manager to approve them.
+
+### Adding your team
+
+One at a time: **Team → Add team member**. Tick "Ask them to choose their own
+password" and give them the starting password in person or by phone call.
+
+Several at once, on the server: make a CSV file with a header row and one
+person per line,
+
+```
+name,email,role,title
+Jane Example,jane@example.com,full,Accounts
+Sam Example,sam@example.com,operations,Operations
+```
+
+where role is `full`, `operations`, `manager` or `rep`, then stop the CRM and
+run:
+
+```
+npm run add-people -- people.csv
+```
+
+It prints each person's temporary password once. At their first sign-in
+they choose their own password, then set up two-step verification. Anyone
+whose email is already on the team is skipped, so running it twice is safe.
+Delete the CSV and the printed passwords afterwards.
+
+**Two people, one email inbox.** Every login needs its own email address. If
+two people share a Gmail inbox, give the second one a "plus" address:
+`office+sam@gmail.com` is delivered to `office@gmail.com`, but it is a
+separate login with its own password and its own two-step code on that
+person's phone.
 
 ## Security and owner control
 
@@ -416,7 +459,8 @@ routes/            one file per area (customers, leads, deals, tasks, team,
                    reports, data, quickbooks, assistant, settings, security)
 views/             EJS templates
 public/            stylesheet, small client script, logo
-scripts/           sample-data seeder, emergency two-step reset
+scripts/           sample-data seeder, adding people from a CSV, emergency
+                   two-step reset
 data/              JSON data files and assistant conversations (not committed)
 ```
 

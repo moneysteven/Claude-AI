@@ -105,11 +105,11 @@ const PERMISSIONS = {
   "team.manage": () => ["admin"],
   "settings.manage": () => ["admin"],
   "security.view": () => ["admin"],
-  "records.editAll": () => ["admin", "manager"],
-  "reports.team": () => ["admin", "manager"],
+  "records.editAll": () => ["admin", "operations", "manager"],
+  "reports.team": () => ["admin", "operations", "manager"],
   "data.import": () => ["admin", "manager"],
   "data.export": () => (settings.get().exportRoles === "managers" ? ["admin", "manager"] : ["admin"]),
-  "records.delete": () => (settings.get().deleteRoles === "owner" ? ["admin"] : ["admin", "manager"]),
+  "records.delete": () => (settings.get().deleteRoles === "owner" ? ["admin"] : ["admin", "operations", "manager"]),
 };
 
 function can(user, permission) {
@@ -225,6 +225,7 @@ function loadUser(req, res, next) {
     } else if (valid) {
       req.user = user;
       if (now - (s.seen || 0) > 60 * 1000) req.session.seen = now; // refresh at most once a minute
+      req.needsPasswordChange = Boolean(user.mustChangePassword);
       req.needs2faSetup = settings.get().require2fa && !has2fa(user);
     } else {
       req.session = null;
@@ -236,6 +237,8 @@ function loadUser(req, res, next) {
 
 // Pages anyone signed in may use before finishing two-step setup.
 const SETUP_PATHS = ["/account/two-step"];
+// Someone given a temporary password replaces it here before anything else.
+const PASSWORD_PATH = "/account/password";
 
 function requireLogin(req, res, next) {
   if (!req.user) {
@@ -243,6 +246,9 @@ function requireLogin(req, res, next) {
     return res.redirect(`/login${back}`);
   }
   const fullPath = (req.baseUrl || "") + req.path;
+  if (req.needsPasswordChange) {
+    return fullPath === PASSWORD_PATH ? next() : res.redirect(PASSWORD_PATH);
+  }
   if (req.needs2faSetup && !SETUP_PATHS.some((p) => fullPath.startsWith(p))) {
     return res.redirect("/account/two-step/setup");
   }

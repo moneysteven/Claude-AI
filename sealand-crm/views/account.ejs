@@ -1,5 +1,5 @@
 <%- include('partials/top') %>
-<div class="page-head"><div><h1>My account</h1><p class="muted"><%= currentUser.email %> · <%= roleLabel(currentUser.role) %></p></div></div>
+<div class="page-head"><div><h1>My account</h1><p class="muted"><%= currentUser.email %><% if (currentUser.title) { %> · <%= currentUser.title %><% } %> · <%= roleLabel(currentUser.role) %></p></div></div>
 <% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
 <div class="grid-2 align-start">
   <form method="post" action="/account" class="card form-card">

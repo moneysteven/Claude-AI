@@ -84,9 +84,10 @@ router.post("/", manage, (req, res) => {
   const password = String(req.body.password || "");
   const error = validateMember(fields, password);
   if (error) return res.status(400).render("team/form", { title: "Add team member", member: { ...fields, active: true }, error });
-  const member = db.users.insert({ ...fields, active: true, passwordHash: auth.hashPassword(password), sessionVersion: 1 });
+  const mustChangePassword = req.body.mustChangePassword === "1";
+  const member = db.users.insert({ ...fields, active: true, passwordHash: auth.hashPassword(password), sessionVersion: 1, mustChangePassword });
   audit.log(req, "user.created", { kind: "user", id: member.id, label: member.name }, `Role: ${config.label(config.ROLES, member.role)}`);
-  req.flash("success", `${member.name} can now sign in with ${member.email} and the password you set.${settings.get().require2fa ? " They'll set up two-step verification the first time." : ""}`);
+  req.flash("success", `${member.name} can now sign in with ${member.email} and the password you set.${mustChangePassword ? " They'll choose their own password the first time." : ""}${settings.get().require2fa ? " They'll set up two-step verification the first time." : ""}`);
   res.redirect(`/team/${member.id}`);
 });
 
@@ -130,6 +131,7 @@ router.post("/:id", manage, load, (req, res) => {
   const changes = { ...fields, active };
   if (password || !active) changes.sessionVersion = (m.sessionVersion || 1) + 1; // signs them out everywhere
   if (password) changes.passwordHash = auth.hashPassword(password);
+  if (password) changes.mustChangePassword = req.body.mustChangePassword === "1";
   db.users.update(m.id, changes);
   if (m.id === req.user.id && changes.sessionVersion && active) req.session.sv = changes.sessionVersion;
   const target = { kind: "user", id: m.id, label: m.name };

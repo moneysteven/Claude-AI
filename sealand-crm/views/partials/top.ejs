@@ -35,7 +35,7 @@
       }
       // While two-step verification still has to be set up, nothing else is reachable.
       const setupOnly = Boolean(locals.setupOnly); %>
-      <% if (setupOnly) { %><p class="side-note">Finish setting up two-step verification to open the CRM.</p><% } %>
+      <% if (setupOnly) { %><p class="side-note"><%= locals.setupStep === 'password' ? 'Choose your own password to open the CRM.' : 'Finish setting up two-step verification to open the CRM.' %></p><% } %>
       <% if (!setupOnly) links.forEach(function (l, i) { %>
         <% if (l.owner && !(links[i - 1] || {}).owner) { %><span class="side-label">Owner</span><% } %>
         <a href="<%= l.href %>" class="<%= nav === l.key ? 'active' : '' %>" <%= nav === l.key ? 'aria-current=page' : '' %>>
@@ -51,7 +51,7 @@
     <div class="side-user">
       <a href="/account" class="side-user-link">
         <span class="avatar"><%= initials(currentUser.name) %></span>
-        <span><strong><%= currentUser.name %></strong><small><%= roleLabel(currentUser.role) %></small></span>
+        <span><strong><%= currentUser.name %></strong><small><%= currentUser.title || roleLabel(currentUser.role) %></small></span>
       </a>
       <form method="post" action="/logout"><button type="submit" class="icon-btn" title="Sign out" aria-label="Sign out"><%- icon('logout') %></button></form>
     </div>

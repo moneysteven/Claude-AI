@@ -16,7 +16,7 @@
     <fieldset>
       <legend>What sales reps can see</legend>
       <label class="choice"><input type="radio" name="repAccess" value="own" <%= s.repAccess !== 'all' ? 'checked' : '' %> />
-        <span><strong>Only their own customers, leads and deals</strong> (recommended)<span class="muted">Each rep sees the accounts assigned to them. A rep who leaves can't take the whole client list. Sales managers and owners still see everything.</span></span></label>
+        <span><strong>Only their own customers, leads and deals</strong> (recommended)<span class="muted">Each rep sees the accounts assigned to them. A rep who leaves can't take the whole client list. Owners, Operations and sales managers still see everything.</span></span></label>
       <label class="choice"><input type="radio" name="repAccess" value="all" <%= s.repAccess === 'all' ? 'checked' : '' %> />
         <span><strong>The whole customer database</strong><span class="muted">Reps can look up any customer, for example to cover for each other. They can still only change their own leads and deals.</span></span></label>
     </fieldset>
@@ -31,7 +31,7 @@
     <fieldset>
       <legend>Who can delete customers, leads and deals</legend>
       <label class="choice"><input type="radio" name="deleteRoles" value="owner" <%= s.deleteRoles === 'owner' ? 'checked' : '' %> /><span><strong>Owners only</strong></span></label>
-      <label class="choice"><input type="radio" name="deleteRoles" value="managers" <%= s.deleteRoles !== 'owner' ? 'checked' : '' %> /><span><strong>Owners and sales managers</strong></span></label>
+      <label class="choice"><input type="radio" name="deleteRoles" value="managers" <%= s.deleteRoles !== 'owner' ? 'checked' : '' %> /><span><strong>Owners, Operations and sales managers</strong></span></label>
       <p class="fine">Sales reps can never delete records.</p>
     </fieldset>
 
@@ -80,7 +80,7 @@
     <fieldset>
       <legend>Whose invoices and estimates go straight to QuickBooks</legend>
       <label class="choice"><input type="radio" name="qboSendRoles" value="everyone" <%= s.qboSendRoles === 'everyone' ? 'checked' : '' %> /><span><strong>Everyone's</strong></span></label>
-      <label class="choice"><input type="radio" name="qboSendRoles" value="managers" <%= s.qboSendRoles === 'managers' ? 'checked' : '' %> /><span><strong>Owners' and sales managers'</strong><span class="muted">Sales reps' documents wait on the QuickBooks &amp; data page for an owner or manager to approve.</span></span></label>
+      <label class="choice"><input type="radio" name="qboSendRoles" value="managers" <%= s.qboSendRoles === 'managers' ? 'checked' : '' %> /><span><strong>Owners' and sales managers'</strong><span class="muted">Sales reps' and Operations' documents wait on the QuickBooks &amp; data page for an owner or sales manager to approve.</span></span></label>
       <label class="choice"><input type="radio" name="qboSendRoles" value="owner" <%= s.qboSendRoles === 'owner' ? 'checked' : '' %> /><span><strong>Owners' only</strong><span class="muted">Everyone else's wait for approval.</span></span></label>
     </fieldset>
     <label>Product or service used for lines that don't name one of yours

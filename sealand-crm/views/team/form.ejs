@@ -35,11 +35,12 @@
     <label><%= editing ? 'Set a new password' : 'Password *' %> <span class="muted">(10+ characters<%= editing ? '; leave blank to keep the current one. Setting one signs them out everywhere' : '' %>)</span>
       <input type="password" name="password" minlength="10" autocomplete="new-password" <%= editing ? '' : 'required' %> />
     </label>
+    <label class="check"><input type="checkbox" name="mustChangePassword" value="1" checked /> Ask them to choose their own password when they next sign in<%= editing ? ' (only if you set a new one above)' : '' %></label>
     <% if (editing) { %>
       <label class="check"><input type="hidden" name="active" value="0" /><input type="checkbox" name="active" value="1" <%= m.active ? 'checked' : '' %> /> Active: can sign in</label>
       <p class="fine">Deactivating someone signs them out at once and keeps their history. Hand their customers, leads, deals and follow-ups to someone else from their profile page.</p>
     <% } else { %>
-      <p class="fine">Give them this password in person; they can change it under My account.</p>
+      <p class="fine">Give them this password in person or by phone call, not in an email or text message.</p>
     <% } %>
   </fieldset>
   <div class="form-actions"><button type="submit" class="btn btn-primary"><%= editing ? 'Save' : 'Add to team' %></button><a class="link-quiet" href="<%= editing ? '/team/' + m.id : '/team' %>">Cancel</a></div>

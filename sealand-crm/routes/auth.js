@@ -212,6 +212,32 @@ function accountPage(req, res, status, error) {
 
 router.get("/account", (req, res) => accountPage(req, res, 200, null));
 
+// First sign-in with a temporary password the owner set: choose your own.
+function passwordPage(req, res, status, error) {
+  res.status(status).render("twostep/password", { title: "Choose your password", error });
+}
+
+router.get("/account/password", (req, res) => {
+  if (!req.user.mustChangePassword) return res.redirect("/account");
+  passwordPage(req, res, 200, null);
+});
+
+router.post("/account/password", (req, res) => {
+  const user = req.user;
+  if (!user.mustChangePassword) return res.redirect("/account");
+  const password = String(req.body.newPassword || "");
+  if (auth.verifyPassword(password, user.passwordHash)) return passwordPage(req, res, 400, "Choose a new password, not the temporary one you were given.");
+  const problem = auth.passwordProblem(password, user);
+  if (problem) return passwordPage(req, res, 400, problem);
+  if (password !== String(req.body.confirmPassword || "")) return passwordPage(req, res, 400, "The two passwords don't match.");
+  const sessionVersion = (user.sessionVersion || 1) + 1;
+  db.users.update(user.id, { passwordHash: auth.hashPassword(password), mustChangePassword: false, sessionVersion });
+  req.session.sv = sessionVersion; // anyone else who signed in with the temporary password is signed out
+  audit.log(req, "password.changed", null, "Replaced the temporary password");
+  req.flash("success", "Your password is saved.");
+  res.redirect("/");
+});
+
 router.post("/account", (req, res) => {
   const user = req.user;
   const name = str(req.body.name, 120);

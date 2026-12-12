@@ -97,8 +97,18 @@ const ARTICLES = [
 - You're signed out after a while without activity, to protect a phone or computer left open.`,
   },
   {
+    id: "roles",
+    title: "Who can do what",
+    body: `Everyone signs in with their own email address, password and two-step code. Your access is shown on [My account](/account).
+- **Owner (full access):** everything, including QuickBooks and the accounting options, the team, settings, data downloads and the Security page.
+- **Operations:** sees and can change every customer, lead, deal, follow-up and conversation, and sees team reports. QuickBooks, downloads, the team, settings and security stay with full-access people.
+- **Sales manager:** every customer, lead and deal, team reports and QuickBooks imports.
+- **Sales representative:** their own customers, leads, deals and follow-ups, and their own figures.
+- An owner can change anyone's access on the Team page.`,
+  },
+  {
     id: "owner",
-    title: "For owners",
+    title: "For owners (full access)",
     body: `- [Team](/team): add people, set roles and targets, pause or deactivate someone, sign them out everywhere, reset their two-step sign-in, or hand their customers to someone else.
 - [Settings](/settings): two-step rules, what sales reps can see, who can download or delete, the unusual-activity alert, QuickBooks sync choices, the assistant, and the choices offered in forms.
 - [Security](/security): sign-ins, failed attempts, downloads, deletions, assistant actions and alerts.

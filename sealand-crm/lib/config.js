@@ -51,10 +51,12 @@ const TASK_REPEATS = [
   { key: "monthly", label: "Every month" },
 ];
 
-// The "admin" role is the owner: full control, including the team, security
-// settings, data downloads and the security log. There can be more than one.
+// The "admin" role is the owner: full control, including QuickBooks, the team,
+// security settings, data downloads and the security log. There can be more
+// than one. "operations" runs the day-to-day without the accounting side.
 const ROLES = [
-  { key: "admin", label: "Owner", description: "Full control: team, security settings, data downloads and the security log." },
+  { key: "admin", label: "Owner (full access)", description: "Everything, including QuickBooks and the accounting options, the team, settings, data downloads and the security log." },
+  { key: "operations", label: "Operations", description: "Runs the day-to-day: sees and can change every customer, lead, deal, follow-up and conversation, and sees team reports. No QuickBooks or accounting options, data downloads, or team, settings and security pages." },
   { key: "manager", label: "Sales manager", description: "All customers, leads and deals, team reports and QuickBooks imports. Downloads and deleting only if the owner allows it." },
   { key: "rep", label: "Sales representative", description: "Works their own customers, leads, deals and follow-ups (or the whole customer list, if the owner allows it); sees their own performance." },
 ];

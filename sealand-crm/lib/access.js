@@ -1,4 +1,4 @@
-// Which records a person may see. Owners and sales managers see everything.
+// Which records a person may see. Owners, Operations and sales managers see everything.
 // Sales reps see only their own customers, leads and deals (plus the history
 // and follow-ups on them), unless the owner sets Settings → "Sales reps can
 // see" to the whole customer database.
