@@ -636,3 +636,6 @@ body.plain { background: var(--navy); }
   .chat-log { max-height: none; }
   .msg { max-width: 92%; }
 }
+.more-roles { margin-top: 10px; }
+.more-roles summary { cursor: pointer; color: var(--ink-2); font-size: 14px; padding: 4px 0; }
+.more-roles[open] summary { margin-bottom: 8px; }

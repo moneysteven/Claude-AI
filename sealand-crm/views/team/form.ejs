@@ -22,11 +22,19 @@
   </fieldset>
   <fieldset>
     <legend>Access & target</legend>
-    <div class="radio-cards">
-      <% config.ROLES.forEach(function (r) { %>
+    <% const roleCard = function (r) { %>
         <label class="radio-card"><input type="radio" name="role" value="<%= r.key %>" <%= m.role === r.key ? 'checked' : '' %> required /><span><strong><%= r.label %></strong><small><%= r.description %></small></span></label>
-      <% }) %>
-    </div>
+    <% }; %>
+    <% if (limitedAccess || (m.role && m.role !== 'admin')) { %>
+    <div class="radio-cards"><% config.ROLES.forEach(roleCard); %></div>
+    <% } else { %>
+    <%# Everyone has full access: the limited levels stay tucked away until needed. %>
+    <div class="radio-cards"><% config.ROLES.filter(function (r) { return r.key === 'admin'; }).forEach(roleCard); %></div>
+    <details class="more-roles">
+      <summary>Limited access, for someone who shouldn't see everything</summary>
+      <div class="radio-cards"><% config.ROLES.filter(function (r) { return r.key !== 'admin'; }).forEach(roleCard); %></div>
+    </details>
+    <% } %>
     <label>Monthly sales target (<%= config.CURRENCY %>)<input type="number" name="monthlyTarget" min="0" step="1000" value="<%= m.monthlyTarget || 0 %>" /></label>
     <p class="fine">Measured against <%= config.TARGET_BASIS === 'sales' ? 'invoiced sales on their accounts' : 'the value of deals they mark Won' %>. Leave at 0 for no target.</p>
   </fieldset>
