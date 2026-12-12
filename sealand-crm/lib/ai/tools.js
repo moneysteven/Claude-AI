@@ -394,7 +394,7 @@ const changes = {
           field("segment", "Customer type", fields.segment, "select", { options: config.SEGMENTS }),
           field("notes", "Notes", fields.notes, "textarea"),
         ],
-        facts: [["Products", fields.interests.join(", ") || "—"], ["Account rep", models.userName(fields.ownerId)]],
+        facts: [["Products", fields.interests.join(", ") || "—"], ["Looked after by", models.userName(fields.ownerId)]],
         note: qboNote("customer", user),
       };
     },

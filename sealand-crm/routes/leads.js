@@ -22,7 +22,7 @@ function load(req, res, next) {
 
 function requireEdit(req, res, next) {
   if (auth.canEdit(req.user, "lead", req.lead)) return next();
-  req.flash("error", "This lead belongs to another representative. Ask a manager to reassign it if you need to work on it.");
+  req.flash("error", "This lead belongs to someone else on the team. Ask a manager to reassign it if you need to work on it.");
   res.redirect(`/leads/${req.lead.id}`);
 }
 

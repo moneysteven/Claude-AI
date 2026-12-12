@@ -14,7 +14,7 @@
 </div>
 
 <form class="filters" method="get" action="/reports/retention">
-  <select name="owner" aria-label="Account rep">
+  <select name="owner" aria-label="Looked after by">
     <option value="">All accounts</option>
     <option value="me" <%= f.owner === 'me' ? 'selected' : '' %>>My accounts</option>
     <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= f.owner === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
@@ -96,7 +96,7 @@
     <% if (!list.rows.length) { %><p class="empty padded">Nobody here.</p><% } else { %>
       <div class="table-scroll">
       <table class="table">
-        <thead><tr><th>Customer</th><th>Account rep</th><th>Last purchase</th><th>Usually every</th><th class="num">Revenue (all time)</th><th class="num">Last 90 days</th><th>Last contact</th><th></th></tr></thead>
+        <thead><tr><th>Customer</th><th>Looked after by</th><th>Last purchase</th><th>Usually every</th><th class="num">Revenue (all time)</th><th class="num">Last 90 days</th><th>Last contact</th><th></th></tr></thead>
         <tbody>
           <% list.rows.slice(0, 50).forEach(function (row) { const cu = row.customer, st = row.stats; %>
             <tr>

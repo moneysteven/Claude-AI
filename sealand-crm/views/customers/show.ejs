@@ -7,7 +7,7 @@
     <p class="head-meta">
       <%- retentionPill(st.status) %>
       <% if (st.overdueReorder && st.status !== 'lapsed') { %><span class="pill tone-warning"><span aria-hidden="true">↻</span> Due to reorder</span><% } %>
-      <span class="muted"><%= c.segment %><%= c.city ? ' · ' + c.city : '' %> · Account rep: <%= c.ownerId ? userName(c.ownerId) : 'none' %></span>
+      <span class="muted"><%= c.segment %><%= c.city ? ' · ' + c.city : '' %> · Looked after by: <%= c.ownerId ? userName(c.ownerId) : 'nobody yet' %></span>
       <%- qboChip(c) %>
     </p>
   </div>

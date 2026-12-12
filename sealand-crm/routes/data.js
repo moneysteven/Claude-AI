@@ -103,7 +103,7 @@ router.get("/export/customers-quickbooks.csv", canExport, (req, res) => {
 
 router.get("/export/customers.csv", canExport, (req, res) => {
   const stats = metrics.customerStats();
-  const header = ["ID", "Name", "Contact", "Contact title", "Email", "Phone", "Other phone", "Address", "City", "Country", "Segment", "Interests", "Tags", "Account rep", "QuickBooks name", "Status", "Last purchase", "Purchases", "Invoiced revenue", "Won deals value", "Created"];
+  const header = ["ID", "Name", "Contact", "Contact title", "Email", "Phone", "Other phone", "Address", "City", "Country", "Segment", "Interests", "Tags", "Looked after by", "QuickBooks name", "Status", "Last purchase", "Purchases", "Invoiced revenue", "Won deals value", "Created"];
   const rows = db.customers.all().map((c) => {
     const st = stats.get(c.id);
     return [c.id, c.name, c.contactName, c.contactTitle, c.email, c.phone, c.altPhone, c.address, c.city, c.country, c.segment, (c.interests || []).join("; "), (c.tags || []).join("; "), models.userName(c.ownerId), c.quickbooksName, metrics.retentionMeta(st.status).label, st.lastPurchase, st.purchaseCount, st.revenue, st.wonValue, time.localDate(c.createdAt)];

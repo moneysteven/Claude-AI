@@ -50,14 +50,14 @@
     <legend>Account</legend>
     <div class="form-row">
       <% if (can('records.editAll')) { %>
-      <label class="grow">Account rep
+      <label class="grow">Looked after by
         <select name="ownerId">
           <option value="">No one yet</option>
           <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= c.ownerId === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
         </select>
       </label>
       <% } else { %>
-      <div class="grow"><span class="label-text">Account rep</span><p><%= c.id ? userName(c.ownerId) : currentUser.name %></p><p class="fine">A sales manager or owner can move the account to someone else.</p></div>
+      <div class="grow"><span class="label-text">Looked after by</span><p><%= c.id ? userName(c.ownerId) : currentUser.name %></p><p class="fine">A sales manager or owner can move the account to someone else.</p></div>
       <% } %>
       <label class="grow">Name in QuickBooks <span class="muted">(if different)</span><input type="text" name="quickbooksName" value="<%= c.quickbooksName || '' %>" maxlength="200" /></label>
     </div>

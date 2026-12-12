@@ -60,8 +60,6 @@ function page(res, status, error, values) {
     qboItems: qboClient.state().items || [],
     qboConnected: qboClient.connected(),
     aiReady: ai.configured(),
-    // Choices that only tell roles apart are shown once someone has less than full access.
-    limitedAccess: db.users.all().some((u) => u.active && u.role !== "admin"),
   });
 }
 

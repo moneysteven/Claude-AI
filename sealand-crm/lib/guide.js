@@ -18,11 +18,11 @@ const ARTICLES = [
     id: "customers",
     title: "Customers",
     body: `Add one with **New → Customer**, or from [Customers](/customers). Only the business name is required.
-- The **account rep** is the salesperson who looks after the customer. Sales reps see only their own customers unless the owner allows otherwise.
+- **Looked after by** is the person on the team who looks after the customer. If you ever add sales reps with limited access, they see only their own customers unless an owner allows otherwise.
 - On a customer's page: call or WhatsApp buttons, their **communication history**, open deals, follow-ups and sales.
 - **Retention status** (Active, At risk, Lapsed) is worked out from when they last bought.
 - To record a sale by hand, use the **Sales** card on the customer's page. With QuickBooks Online connected it also becomes a QuickBooks invoice.
-- Sales reps can't delete customers; ask an owner or manager.`,
+- People with limited access can't delete customers; ask someone with full access.`,
   },
   {
     id: "leads",
@@ -30,7 +30,7 @@ const ARTICLES = [
     body: `A lead is a business that might buy but hasn't yet. Add one with **New → Lead**.
 - Move it along with its **Status**: New, Contacted, Qualified or Not a fit.
 - When they're ready to buy, open the lead and press **Convert to customer**. Its history comes along, and you can open a deal at the same time.
-- Leads nobody has picked up yet can be taken by any rep with **Assign to me**.`,
+- Leads nobody has picked up yet can be taken by anyone with **Assign to me**.`,
   },
   {
     id: "pipeline",
@@ -61,9 +61,9 @@ const ARTICLES = [
   {
     id: "reports",
     title: "Reports",
-    body: `- [Sales performance](/reports/sales): each rep's sales against target, won and lost deals, win rate, and where leads come from.
+    body: `- [Sales performance](/reports/sales): each person's sales against target, won and lost deals, win rate, and where leads come from.
 - [Customer retention](/reports/retention): how many customers are Active, At risk or Lapsed, the retention rate, and the **due to reorder** list: regular buyers who have gone quiet compared with how often they usually order.
-- Sales reps see their own figures; managers and owners see the whole team.`,
+- Everyone with full access sees the whole team; people with limited access see their own figures.`,
   },
   {
     id: "quickbooks",
@@ -71,7 +71,7 @@ const ARTICLES = [
     body: `QuickBooks keeps the accounting: invoicing, payments, expenses, payroll, financial reports and tax. The CRM shares customers and sales with it.
 - With **QuickBooks Online connected** (an owner does this once, on [QuickBooks & data](/data)): new and edited customers, won deals and sales recorded in the CRM go to QuickBooks by themselves, and invoices, sales receipts and unpaid balances come back every 15 minutes.
 - The CRM never emails invoices to customers. The office reviews and sends them from QuickBooks.
-- If the owner chose so, sales reps' invoices wait for an owner or manager to approve them on the QuickBooks & data page.
+- If an owner chose so, invoices from people with limited access wait for approval on the QuickBooks & data page.
 - Without QuickBooks Online (or with QuickBooks Desktop), use the file imports and exports on the same page.`,
   },
   {
@@ -102,15 +102,14 @@ const ARTICLES = [
     body: `Everyone signs in with their own email address, password and two-step code. Your access is shown on [My account](/account).
 - **Owner (full access):** everything, including QuickBooks and the accounting options, the team, settings, data downloads and the Security page.
 - **Operations:** sees and can change every customer, lead, deal, follow-up and conversation, and sees team reports. QuickBooks, downloads, the team, settings and security stay with full-access people.
-- **Sales manager:** every customer, lead and deal, team reports and QuickBooks imports.
-- **Sales representative:** their own customers, leads, deals and follow-ups, and their own figures.
+- **Sales manager** and **Sales representative:** for a sales team, if you ever have one. Managers see everyone's customers; reps see only their own.
 - An owner can change anyone's access on the Team page.`,
   },
   {
     id: "owner",
     title: "For owners (full access)",
     body: `- [Team](/team): add people, set roles and targets, pause or deactivate someone, sign them out everywhere, reset their two-step sign-in, or hand their customers to someone else.
-- [Settings](/settings): two-step rules, what sales reps can see, who can download or delete, the unusual-activity alert, QuickBooks sync choices, the assistant, and the choices offered in forms.
+- [Settings](/settings): two-step rules, what people with limited access can see, download or delete, the unusual-activity alert, QuickBooks sync choices, the assistant, and the choices offered in forms.
 - [Security](/security): sign-ins, failed attempts, downloads, deletions, assistant actions and alerts.
 - [QuickBooks & data](/data): connect QuickBooks Online, approve invoices that are waiting, import and export files.`,
   },

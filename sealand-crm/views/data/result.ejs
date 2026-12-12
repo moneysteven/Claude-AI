@@ -16,7 +16,7 @@
     <dl class="facts">
       <dt>Invoices / sales added</dt><dd><%= result.created %></dd>
       <dt>Already imported before</dt><dd><%= result.duplicates %> <span class="muted small">(skipped)</span></dd>
-      <% if (result.customersCreated) { %><dt>New customers created</dt><dd><%= result.customersCreated %> <span class="muted small">(give them a segment and account rep on the Customers page)</span></dd><% } %>
+      <% if (result.customersCreated) { %><dt>New customers created</dt><dd><%= result.customersCreated %> <span class="muted small">(give them a segment and someone to look after them on the Customers page)</span></dd><% } %>
       <% const other = Object.entries(result.otherTypes); if (other.length) { %>
         <dt>Left out (not sales)</dt><dd><%= other.map(function (o) { return o[1] + ' ' + o[0]; }).join(', ') %></dd>
       <% } %>

@@ -170,6 +170,8 @@ function locals(req, res, next) {
     nav: "",
     dueBadge: user ? metrics.dueTaskCount(user.id) : 0,
     securityBadge: auth.can(user, "security.view") ? audit.recentAlertCount() : 0,
+    // Choices that only tell access levels apart show once someone has less than full access.
+    limitedAccess: db.users.all().some((u) => u.active && u.role !== "admin"),
     setupOnly: Boolean(req.needs2faSetup || req.needsPasswordChange),
     setupStep: req.needsPasswordChange ? "password" : "two-step",
     qboConnected: qboClient.connected(),

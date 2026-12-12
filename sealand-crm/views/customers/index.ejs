@@ -18,10 +18,10 @@
     <% ['new', 'active', 'at-risk', 'lapsed', 'prospect'].forEach(function (k) { %><option value="<%= k %>" <%= f.status === k ? 'selected' : '' %>><%= retention(k).label %></option><% }) %>
   </select>
   <% if (!ownOnly) { %>
-  <select name="owner" aria-label="Account rep">
-    <option value="">Any account rep</option>
+  <select name="owner" aria-label="Looked after by">
+    <option value="">Looked after by anyone</option>
     <option value="me" <%= f.owner === 'me' ? 'selected' : '' %>>My accounts</option>
-    <option value="none" <%= f.owner === 'none' ? 'selected' : '' %>>No rep assigned</option>
+    <option value="none" <%= f.owner === 'none' ? 'selected' : '' %>>Not assigned to anyone</option>
     <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= f.owner === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %>
   </select>
   <% } %>
@@ -49,7 +49,7 @@
 <div class="card flush">
   <table class="table">
     <thead>
-      <tr><th>Customer</th><th>Segment</th><th>Account rep</th><th>Status</th><th>Last purchase</th><th class="num">Revenue</th><th></th></tr>
+      <tr><th>Customer</th><th>Segment</th><th>Looked after by</th><th>Status</th><th>Last purchase</th><th class="num">Revenue</th><th></th></tr>
     </thead>
     <tbody>
       <% rows.forEach(function (r) { const c = r.customer, st = r.stats; %>

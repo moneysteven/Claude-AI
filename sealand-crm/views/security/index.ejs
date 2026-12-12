@@ -30,11 +30,16 @@
   <div class="tile">
     <p class="tile-label">Data downloads, last 7 days</p>
     <p class="tile-value"><%= summary.exports %></p>
-    <p class="tile-sub"><%= s.exportRoles === 'managers' ? 'Owners and sales managers can download' : 'Only owners can download' %></p>
+    <p class="tile-sub"><%= !limitedAccess ? 'Everyone can download' : s.exportRoles === 'managers' ? 'Owners and sales managers can download' : 'Only owners can download' %></p>
   </div>
   <div class="tile">
+    <% if (limitedAccess) { %>
     <p class="tile-label">What reps can see</p>
     <p class="tile-value small-value"><%= s.repAccess === 'all' ? 'All customers' : 'Own accounts only' %></p>
+    <% } else { %>
+    <p class="tile-label">Access</p>
+    <p class="tile-value small-value">Everyone has full access</p>
+    <% } %>
     <p class="tile-sub">Signed out after <%= s.idleMinutes %> min idle</p>
   </div>
 </section>

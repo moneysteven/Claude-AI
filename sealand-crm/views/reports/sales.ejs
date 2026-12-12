@@ -120,7 +120,7 @@
         </tbody></table>
       </details>
     <% } else { %>
-      <p class="empty">No invoice data yet. Import your invoices from QuickBooks<%= can('data.import') ? '' : ' (a manager can do this)' %> to see actual sales per month and per account rep.<% if (can('data.import')) { %> <a href="/data">Go to QuickBooks &amp; data</a><% } %></p>
+      <p class="empty">No invoice data yet. Import your invoices from QuickBooks<%= can('data.import') ? '' : ' (a manager can do this)' %> to see actual sales per month and per person.<% if (can('data.import')) { %> <a href="/data">Go to QuickBooks &amp; data</a><% } %></p>
     <% } %>
   </section>
 </div>

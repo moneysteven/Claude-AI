@@ -202,7 +202,7 @@ function salesReport({ from, to, repIds = null }, ref = time.today()) {
     return {
       id,
       user,
-      name: user ? user.name : "No account rep",
+      name: user ? user.name : "Not assigned to anyone",
       target,
       achieved,
       attainment: target > 0 ? achieved / target : null,
