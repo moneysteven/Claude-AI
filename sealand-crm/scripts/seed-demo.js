@@ -3,6 +3,14 @@
 //
 //   npm run seed-demo
 //
+// By default it also adds a made-up sales team (a manager and three reps).
+// To use your own team instead, put them in a CSV file (name,email,role,
+// title, as for npm run add-people) and run:
+//
+//   DEMO_TEAM=people.csv npm run seed-demo
+//
+// Everyone it adds can sign in with the password "demo-password".
+//
 // Run it while the CRM server is stopped, then start the server: a running
 // server keeps its own copy of the data in memory and would not see (and
 // could later overwrite) what this script writes.
@@ -43,15 +51,37 @@ const people = [
   { name: "Kerry-Ann Brown", title: "Sales Representative – North Coast", role: "rep", monthlyTarget: 1500000 },
   { name: "Shanice Williams", title: "Sales Representative – South & West", role: "rep", monthlyTarget: 900000 },
 ];
-const team = people.map((p, i) => {
-  const email = `${p.name.split(" ")[0].toLowerCase().replace(/[^a-z]/g, "")}@sealand.example`;
-  return (
-    auth.findUserByEmail(email) ||
-    db.users.insert({ ...p, email, phone: `876-555-0${110 + i * 20 + between(0, 9)}`, active: true, passwordHash: auth.hashPassword(DEMO_PASSWORD), sessionVersion: 1, hireDate: dayAgo(between(200, 900)), createdAt: iso(dayAgo(400)) })
-  );
-});
-const [manager, andre, kerry, shanice] = team;
-const reps = [andre, kerry, shanice];
+function teamFromFile(file) {
+  let list;
+  try {
+    list = require("../lib/peoplefile").read(file);
+  } catch (err) {
+    console.error(`Couldn't read DEMO_TEAM ${file}: ${err.message}`);
+    process.exit(1);
+  }
+  list.problems.forEach((p) => console.warn(p));
+  return list.people.map((p) => {
+    const existing = auth.findUserByEmail(p.email);
+    if (existing) return db.users.update(existing.id, { title: p.title || existing.title });
+    return db.users.insert({ name: p.name, email: p.email, title: p.title, role: p.role, monthlyTarget: 0, phone: p.phone, active: true, passwordHash: auth.hashPassword(DEMO_PASSWORD), sessionVersion: 1, hireDate: dayAgo(between(200, 900)), createdAt: iso(dayAgo(400)) });
+  });
+}
+const team = process.env.DEMO_TEAM
+  ? teamFromFile(process.env.DEMO_TEAM)
+  : people.map((p, i) => {
+      const email = `${p.name.split(" ")[0].toLowerCase().replace(/[^a-z]/g, "")}@sealand.example`;
+      return (
+        auth.findUserByEmail(email) ||
+        db.users.insert({ ...p, email, phone: `876-555-0${110 + i * 20 + between(0, 9)}`, active: true, passwordHash: auth.hashPassword(DEMO_PASSWORD), sessionVersion: 1, hireDate: dayAgo(between(200, 900)), createdAt: iso(dayAgo(400)) })
+      );
+    });
+if (!team.length) {
+  console.error("The DEMO_TEAM file has nobody in it.");
+  process.exit(1);
+}
+// Accounts go to the sales reps; a team with none shares them out among everyone.
+const reps = team.filter((u) => u.role === "rep").length ? team.filter((u) => u.role === "rep") : team;
+const manager = team.find((u) => u.role === "manager") || team.find((u) => u.role === "admin") || team[0];
 
 const customers = [
   ["Coral Cove Restaurant", "Restaurant", "Kingston", ["Shrimp", "Fish", "Lobster"], 7, [45000, 90000]],
@@ -87,7 +117,7 @@ let invoiceNo = 4100;
 const sales = [];
 
 customers.forEach(([name, segment, city, interests, cadence, [lo, hi]], i) => {
-  const owner = i % 7 === 6 ? null : reps[i % 3];
+  const owner = i % 7 === 6 ? null : reps[i % reps.length];
   const pattern = patterns[i];
   const startAgo = pattern === "new" ? between(10, 25) : between(240, 365);
   const stopAgo = { lapsed: between(110, 200), atrisk: between(50, 80), slipping: between(18, 30), late: Math.round(cadence * 2.2) }[pattern] || between(0, Math.min(5, cadence));
@@ -198,7 +228,7 @@ const leadNames = [
 ];
 const statuses = ["new", "new", "contacted", "contacted", "qualified", "qualified", "unqualified", "new", "contacted", "qualified", "converted", "new"];
 leadNames.forEach(([name, segment, city, source], i) => {
-  const owner = i % 5 === 0 ? null : reps[i % 3];
+  const owner = i % 5 === 0 ? null : reps[i % reps.length];
   const createdAgo = between(1, 75);
   const lead = db.leads.insert({
     name,
@@ -263,7 +293,7 @@ allCustomers.forEach((c) => {
 
 // Follow-ups for everyone: some overdue, some today, some coming up.
 const taskIdeas = ["Call for this week's order", "Send price list", "Check on last delivery", "Chase quote decision", "Book tasting with chef", "Confirm Christmas order quantities"];
-reps.concat(manager).forEach((u) => {
+[...new Set(reps.concat(manager))].forEach((u) => {
   const mine = allCustomers.filter((c) => c.ownerId === u.id);
   for (let k = 0; k < 6; k++) {
     const c = mine.length ? pick(mine) : pick(allCustomers);
@@ -304,7 +334,7 @@ const visible = (u) => allCustomers.filter((c) => c.ownerId === u.id);
 const sampleLog = [];
 for (let d = 6; d >= 1; d--) {
   if (owner) sampleLog.push(() => logAs(owner, d, 8, "login.ok", null, "", "laptop"));
-  team.forEach((u) => {
+  team.filter((u) => !owner || u.id !== owner.id).forEach((u) => {
     if (u.role === "rep" && d % 3 === 0) return;
     sampleLog.push(() => logAs(u, d, between(7, 9), "login.ok", null, "", u.role === "manager" ? "laptop" : "phone"));
     const mine = u.role === "rep" ? visible(u) : allCustomers;
@@ -315,8 +345,11 @@ for (let d = 6; d >= 1; d--) {
   });
 }
 {
-  sampleLog.push(() => audit.log(fakeReq("phone", "198.51.100.23"), "login.failed", null, "Wrong password", { as: shanice, at: at(4, 7) }));
-  sampleLog.push(() => logAs(shanice, 3, 15, "alert.bulk_views", { kind: "user", id: shanice.id, label: shanice.name }, "43 different client records opened within an hour"));
+  const mistyped = team[team.length - 1];
+  sampleLog.push(() => audit.log(fakeReq("phone", "198.51.100.23"), "login.failed", null, "Wrong password", { as: mistyped, at: at(4, 7) }));
+  // Only people with limited access set off the unusual-activity alert.
+  const watched = team.filter((u) => u.role !== "admin").pop();
+  if (watched) sampleLog.push(() => logAs(watched, 3, 15, "alert.bulk_views", { kind: "user", id: watched.id, label: watched.name }, "43 different client records opened within an hour"));
 }
 if (owner) sampleLog.push(() => logAs(owner, 2, 17, "data.export", { kind: "file", id: "sealand-customers.csv", label: "sealand-customers.csv" }, `${allCustomers.length} rows`, "laptop"));
 sampleLog.forEach((write) => write());

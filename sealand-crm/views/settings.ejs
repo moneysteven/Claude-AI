@@ -13,6 +13,7 @@
       <p class="small"><strong><%= people.with2fa %> of <%= people.total %></strong> active people have it on<% if (people.without.length) { %>; still to set up: <%= people.without.map(function (u) { return u.name; }).join(', ') %><% } %>.</p>
     </fieldset>
 
+    <% if (limitedAccess) { %>
     <fieldset>
       <legend>What sales reps can see</legend>
       <label class="choice"><input type="radio" name="repAccess" value="own" <%= s.repAccess !== 'all' ? 'checked' : '' %> />
@@ -34,6 +35,16 @@
       <label class="choice"><input type="radio" name="deleteRoles" value="managers" <%= s.deleteRoles !== 'owner' ? 'checked' : '' %> /><span><strong>Owners, Operations and sales managers</strong></span></label>
       <p class="fine">Sales reps can never delete records.</p>
     </fieldset>
+
+    <% } else { %>
+    <fieldset>
+      <legend>Limited access</legend>
+      <p class="fine">Everyone on the team has full access. If you later add someone with less (on Team → Add team member), the choices about what they can see, download and delete appear here.</p>
+      <input type="hidden" name="repAccess" value="<%= s.repAccess %>" />
+      <input type="hidden" name="exportRoles" value="<%= s.exportRoles %>" />
+      <input type="hidden" name="deleteRoles" value="<%= s.deleteRoles %>" />
+    </fieldset>
+    <% } %>
 
     <fieldset>
       <legend>Sessions and alerts</legend>
@@ -77,12 +88,16 @@
       <label class="choice"><input type="radio" name="qboOnWon" value="invoice" <%= s.qboOnWon === 'invoice' ? 'checked' : '' %> /><span><strong>Create an invoice</strong></span></label>
       <label class="choice"><input type="radio" name="qboOnWon" value="none" <%= s.qboOnWon === 'none' ? 'checked' : '' %> /><span><strong>Nothing</strong></span></label>
     </fieldset>
+    <% if (limitedAccess) { %>
     <fieldset>
       <legend>Whose invoices and estimates go straight to QuickBooks</legend>
       <label class="choice"><input type="radio" name="qboSendRoles" value="everyone" <%= s.qboSendRoles === 'everyone' ? 'checked' : '' %> /><span><strong>Everyone's</strong></span></label>
       <label class="choice"><input type="radio" name="qboSendRoles" value="managers" <%= s.qboSendRoles === 'managers' ? 'checked' : '' %> /><span><strong>Owners' and sales managers'</strong><span class="muted">Sales reps' and Operations' documents wait on the QuickBooks &amp; data page for an owner or sales manager to approve.</span></span></label>
       <label class="choice"><input type="radio" name="qboSendRoles" value="owner" <%= s.qboSendRoles === 'owner' ? 'checked' : '' %> /><span><strong>Owners' only</strong><span class="muted">Everyone else's wait for approval.</span></span></label>
     </fieldset>
+    <% } else { %>
+    <input type="hidden" name="qboSendRoles" value="<%= s.qboSendRoles %>" />
+    <% } %>
     <label>Product or service used for lines that don't name one of yours
       <select name="qboItemId">
         <option value="">Choose automatically (an item called “Sales” or “Services”, or the first one)</option>

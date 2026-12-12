@@ -55,7 +55,7 @@ router.get("/", (req, res) => {
 });
 
 router.get("/new", manage, (req, res) => {
-  res.render("team/form", { title: "Add team member", member: { role: "rep", active: true, monthlyTarget: 0 }, error: null });
+  res.render("team/form", { title: "Add team member", member: { role: "", active: true, monthlyTarget: 0 }, error: null });
 });
 
 function memberFields(body) {

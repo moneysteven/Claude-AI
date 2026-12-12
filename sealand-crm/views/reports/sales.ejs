@@ -17,7 +17,7 @@
     <input type="date" name="from" value="<%= period.from %>" aria-label="From" /> – <input type="date" name="to" value="<%= period.to %>" aria-label="To" />
   </span>
   <% if (teamView) { %>
-    <select name="rep" aria-label="Representative">
+    <select name="rep" aria-label="Team member">
       <option value="">Whole team</option>
       <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= rep === u.id ? 'selected' : '' %>><%= u.name %><%= u.active ? '' : ' (inactive)' %></option><% }) %>
     </select>
@@ -57,7 +57,7 @@
   <table class="table">
     <thead>
       <tr>
-        <th>Representative</th><th class="num">Target</th><th><%= basis %> vs target</th><th class="num">Won / lost</th><th class="num">Win rate</th>
+        <th>Team member</th><th class="num">Target</th><th><%= basis %> vs target</th><th class="num">Won / lost</th><th class="num">Win rate</th>
         <th class="num">Avg deal</th><th class="num">Days to close</th><th class="num">Invoiced sales</th><th class="num">Conversations</th><th class="num">Leads in / converted</th><th class="num">Open pipeline</th>
       </tr>
     </thead>

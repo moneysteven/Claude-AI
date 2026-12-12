@@ -21,10 +21,10 @@
     <label>Start date<input type="date" name="hireDate" value="<%= m.hireDate || '' %>" /></label>
   </fieldset>
   <fieldset>
-    <legend>Role & target</legend>
+    <legend>Access & target</legend>
     <div class="radio-cards">
       <% config.ROLES.forEach(function (r) { %>
-        <label class="radio-card"><input type="radio" name="role" value="<%= r.key %>" <%= (m.role || 'rep') === r.key ? 'checked' : '' %> /><span><strong><%= r.label %></strong><small><%= r.description %></small></span></label>
+        <label class="radio-card"><input type="radio" name="role" value="<%= r.key %>" <%= m.role === r.key ? 'checked' : '' %> required /><span><strong><%= r.label %></strong><small><%= r.description %></small></span></label>
       <% }) %>
     </div>
     <label>Monthly sales target (<%= config.CURRENCY %>)<input type="number" name="monthlyTarget" min="0" step="1000" value="<%= m.monthlyTarget || 0 %>" /></label>

@@ -103,6 +103,11 @@ This also adds a sample team (password `demo-password`):
 week of sample entries in the security log. Each sample account is asked to
 set up two-step verification at its first sign-in, like a real one.
 
+To try the sample data with your own team instead of the made-up one, list
+them in a CSV file (the same layout as for `npm run add-people`, below) and
+run `DEMO_TEAM=people.csv npm run seed-demo`. The sample customers are shared
+out among them, and each can sign in with `demo-password`.
+
 To go back to an empty CRM, stop the server, delete the `.json` files in the
 data folder, and start it again.
 
