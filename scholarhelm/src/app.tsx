@@ -6,6 +6,7 @@
  *   #/s/<screen>       One screen (add ?chrome=1 for the phone status bar)
  *   #/t/<tool>         One tool from a role's More list
  *   #/m/<thread>       One message conversation
+ *   #/p/<student>      One student's record (staff)
  *   #/design           The design-system page (Stage 0)
  *   any route: ?theme=light|dark forces a theme; otherwise the system setting is used.
  */
@@ -15,6 +16,7 @@ import { Device } from './components/layout';
 import { Toast } from './components/ui';
 import { SCREENS, type ScreenId } from './screens/registry';
 import { ThreadScreen, ToolScreen } from './screens/common';
+import { StudentProfile } from './screens/profile';
 import { currentHash, followBrowserHash, go, useToast } from './lib/notify';
 
 // The 'app' build leaves the design page (and its mockup images) out; #/design then opens Sign In.
@@ -86,6 +88,7 @@ export function App() {
   let page;
   if (path.startsWith('/t/')) page = <ToolScreen key={path} toolId={path.slice(3)} />;
   else if (path.startsWith('/m/')) page = <ThreadScreen key={path} threadId={path.slice(3)} />;
+  else if (path.startsWith('/p/')) page = <StudentProfile key={path} studentId={path.slice(3)} />;
   else {
     const id = (path.startsWith('/s/') ? path.slice(3) : 'signin') as ScreenId;
     const C = (SCREENS[id] ?? SCREENS.signin).Component;

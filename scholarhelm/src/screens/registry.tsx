@@ -10,7 +10,7 @@ import { ParentBus } from './ParentBus';
 import { TeacherRegister } from './TeacherRegister';
 import { AdminToday } from './AdminToday';
 import { MinistryAttendance, MinistryOverview, MinistryReports, MinistrySafety, MinistryTransport } from './Ministry';
-import { MessagesScreen, MoreScreen, SettingsScreen } from './common';
+import { MessagesScreen, MoreScreen, NotificationsScreen, SettingsScreen } from './common';
 import { AdminNotices, AdminPeople, AdminTransport, ChildAaliyah, DriverRun, ParentChildren, StudentBus, StudentGrades, StudentTimetable, StudentToday, StudentWork, TeacherClasses, TeacherMarks } from './roles';
 
 export type NotYet = { onNotYet?: (what: string) => void };
@@ -51,7 +51,12 @@ export type ScreenId =
   | 'admin-more'
   | 'admin-settings'
   | 'driver'
-  | 'driver-settings';
+  | 'driver-settings'
+  | 'parent-notifications'
+  | 'student-notifications'
+  | 'teacher-notifications'
+  | 'admin-notifications'
+  | 'driver-notifications';
 
 export type ScreenEntry = { title: string; mockup: string | null; group: 'mockup' | 'proposal' | 'app'; Component: ComponentType<NotYet> };
 
@@ -93,4 +98,9 @@ export const SCREENS: Record<ScreenId, ScreenEntry> = {
   'admin-settings': app('Admin Settings', () => <SettingsScreen role="admin" />),
   driver: app('Driver Run', DriverRun),
   'driver-settings': app('Driver Settings', () => <SettingsScreen role="driver" />),
+  'parent-notifications': app('Parent Notifications', () => <NotificationsScreen role="parent" />),
+  'student-notifications': app('Student Notifications', () => <NotificationsScreen role="student" />),
+  'teacher-notifications': app('Teacher Notifications', () => <NotificationsScreen role="teacher" />),
+  'admin-notifications': app('Admin Notifications', () => <NotificationsScreen role="admin" />),
+  'driver-notifications': app('Driver Notifications', () => <NotificationsScreen role="driver" />),
 };

@@ -10,7 +10,7 @@ import { Icon } from '../components/Icon';
 import { Screen, Sheet, TEACHER_TABS, TabBar } from '../components/layout';
 import { registerCounts, registerView } from '../lib/views';
 import { haptic } from '../lib/haptics';
-import { addLog } from '../lib/store';
+import { saveRegister } from '../lib/school';
 import { DEMO_NOTHING_SENT, notify } from '../lib/notify';
 
 export function TeacherRegister() {
@@ -30,7 +30,7 @@ export function TeacherRegister() {
 
   const save = () => {
     haptic('success');
-    addLog({ kind: 'register', title: `${v.title} register saved`, sub: `${counts.present} present, ${counts.late} late, ${counts.absent} absent` });
+    saveRegister(classId, v.title, marks);
     notify(counts.told === 0 ? counts.toast : `${counts.toast} ${DEMO_NOTHING_SENT}`);
   };
 

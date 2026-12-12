@@ -8,7 +8,7 @@ import type { IconName } from '../components/Icon';
 import { Button } from '../components/ui';
 import type { Role } from '../lib/session';
 import { events, kemarSubjects, staffAwayToday, guardianVerifications, routeChecks, forms, students, KEMAR } from '../lib/demo/data';
-import { aaliyahHomework, documents, fees, lostFound, receipts, studentWork, surveys } from '../lib/demo/more';
+import { aaliyahHomework, documents, fees, lostFound, receipts, surveys } from '../lib/demo/more';
 import { formatDateLong, formatDayMonth, formatMoney, jamaicaTime, plural } from '../lib/format';
 import { adminToday, childDetail } from '../lib/views';
 import { ChecklistTool, FormTool, InfoCard, ListTool, PollTool, type ListItem } from './kit';
@@ -17,6 +17,8 @@ import { useSession } from '../lib/session';
 import { guess } from '../design/tokens';
 import { gradebook10A } from '../lib/demo/more';
 import { copyText, go, notify } from '../lib/notify';
+import { PLATFORM_TOOLS } from './platform';
+import { tellStaff, useWork } from '../lib/school';
 
 export interface Tool {
   id: string;
@@ -135,6 +137,10 @@ const pickup = () => (
       { id: 'reason', label: 'Reason', type: 'text', optional: true },
     ]}
     submit="Request Early Pickup"
+    run={(v) => {
+      addLog({ kind: 'early-pickup', title: `${v.child} · ${day(v.date)} at ${v.time}`, sub: `Collected by ${v.who}` });
+      if (v.child === 'Kemar') tellStaff('Mrs. Chambers', `Early pickup: Kemar, ${day(v.date)} at ${v.time}`, `Collected by ${v.who} · from Andrea Campbell`, '#/t/admin-messages');
+    }}
     done={(v) => ({ title: `${v.child} · ${day(v.date)} at ${v.time}`, sub: `Collected by ${v.who}`, toast: `Early pickup requested for ${v.child}.` })}
   />
 );
@@ -149,6 +155,10 @@ const meeting = () => (
       { id: 'about', label: 'What it is about', type: 'textarea', optional: true },
     ]}
     submit="Book Meeting"
+    run={(v) => {
+      addLog({ kind: 'meeting', title: `${v.teacher.split(' (')[0]} · ${day(v.date)} at ${v.slot}`, sub: v.about || 'No note' });
+      if (v.teacher.startsWith('Mr. Reid')) tellStaff('Mr. Reid', `Meeting request: ${day(v.date)} at ${v.slot}`, `From Andrea Campbell, Kemar’s mother${v.about ? ` · ${v.about}` : ''}`, '#/m/th-reid');
+    }}
     done={(v) => ({ title: `${v.teacher.split(' (')[0]} · ${day(v.date)} at ${v.slot}`, sub: v.about || 'No note', toast: `Meeting request sent to ${v.teacher.split(' (')[0]}.` })}
   />
 );
@@ -164,6 +174,10 @@ const absence = () => (
       { id: 'file', label: 'Doctor’s note or photo', type: 'file', optional: true },
     ]}
     submit="Send Absence Note"
+    run={(v) => {
+      addLog({ kind: 'absence', title: `${v.child} · from ${day(v.from)}`, sub: `${v.reason}${v.file ? ` · ${v.file}` : ''}` });
+      if (v.child === 'Kemar') tellStaff('Mr. Reid', `Absence note: Kemar from ${day(v.from)}`, `${v.reason} · from Andrea Campbell`, '#/p/stu-10b-kemar-campbell');
+    }}
     done={(v) => ({ title: `${v.child} · from ${day(v.from)}`, sub: `${v.reason}${v.file ? ` · ${v.file}` : ''}`, toast: `Absence note for ${v.child} saved.` })}
   />
 );
@@ -185,6 +199,7 @@ const lost = () => (
 
 function Weekly() {
   const k = childDetail(KEMAR);
+  const studentWork = useWork();
   return (
     <>
       <InfoCard
@@ -340,19 +355,6 @@ const csec = () => (
       { title: 'Mock exam sat', trail: '29 of 29', tone: 'ok' },
       { title: 'Registered', trail: '29 of 29', tone: 'ok' },
     ]}
-  />
-);
-
-const exams = () => (
-  <FormTool
-    kind="exams"
-    fields={[
-      { id: 'class', label: 'Class', type: 'select', options: ['10A', '10B', '11B'] },
-      { id: 'date', label: 'Exam date', type: 'date', check: schoolDay },
-      { id: 'room', label: 'Room', type: 'text' },
-    ]}
-    submit="Schedule Exam"
-    done={(v) => ({ title: `${v.class} · ${day(v.date)}`, sub: `Room ${v.room}`, toast: 'Exam scheduled. Students and families will see it.' })}
   />
 );
 
@@ -526,7 +528,7 @@ const directory = () => (
 
 const audit = () => {
   const log = useStore((s) => s.log);
-  return <ListTool title="Recent actions" items={log.length ? log.map((e) => ({ title: e.title, sub: `${e.sub} · Mrs. Chambers` })) : [{ title: 'Signed in', sub: 'Mrs. Chambers · this visit' }]} />;
+  return <ListTool title="Recent actions" items={log.length ? log.map((e) => ({ title: e.title, sub: `${e.sub ? `${e.sub} · ` : ''}${e.by}` })) : [{ title: 'Signed in', sub: 'Mrs. Chambers · this visit' }]} />;
 };
 
 const consentRecords = () => <ListTool title="Families" items={[{ title: 'Photos in notices', trail: '41% agreed', tone: 'neutral' }, { title: 'Weekly summary', trail: '88% agreed', tone: 'ok' }]} />;
@@ -584,6 +586,8 @@ function MinistryReportsTool() {
 const surveysTool = () => <PollTool kind={surveys[0]!.id} question={surveys[0]!.question} options={surveys[0]!.options} />;
 
 export const TOOLS: Tool[] = [
+  // The tools that connect the roles come first in each More list.
+  ...PLATFORM_TOOLS,
   // Parent
   { id: 'calendar', title: 'Calendar', icon: 'calendar', sub: 'School dates and events', roles: ['parent', 'student'], Body: Calendar },
   { id: 'fees', title: 'Fees and receipts', icon: 'document', sub: 'What is due, and what you paid', roles: ['parent'], Body: Fees },
@@ -608,7 +612,6 @@ export const TOOLS: Tool[] = [
   { id: 'performance', title: 'Performance tracker', icon: 'trend', sub: 'Who needs help, who improved', roles: ['teacher'], Body: Performance },
   { id: 'analytics', title: 'Class analytics', icon: 'marks', sub: 'Averages by class', roles: ['teacher'], Body: analytics },
   { id: 'csec', title: 'CSEC readiness', icon: 'school', sub: 'SBAs, mocks and registration', roles: ['teacher'], Body: csec },
-  { id: 'exams', title: 'Exam management', icon: 'calendar', sub: 'Schedule exams and rooms', roles: ['teacher'], Body: exams },
   { id: 'ieps', title: 'IEPs', icon: 'people', sub: 'Support plans for your students', roles: ['teacher'], Body: ieps },
   { id: 'cover', title: 'Substitute cover', icon: 'time', sub: 'Lessons needing cover today', roles: ['teacher'], Body: cover },
   { id: 'refer', title: 'Refer to Guidance', icon: 'privacy', sub: 'Private to the counsellor', roles: ['teacher'], Body: referGuidance },

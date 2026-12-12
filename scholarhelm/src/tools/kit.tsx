@@ -10,6 +10,7 @@ import { Button, Chip, List, Row, SwitchRow } from '../components/ui';
 import { Sheet } from '../components/layout';
 import { Field, validate, type FieldSpec } from '../components/form';
 import { addLog, useStore, useValue } from '../lib/store';
+import { useSession } from '../lib/session';
 import { DEMO_NOTHING_SENT, notify } from '../lib/notify';
 import type { IconName } from '../components/Icon';
 import type { Tone } from '../lib/views';
@@ -23,6 +24,7 @@ export function FormTool({
   intro,
   sends = true,
   historyTitle = 'Done so far',
+  run,
 }: {
   kind: string;
   fields: FieldSpec[];
@@ -33,11 +35,15 @@ export function FormTool({
   /** True when the action would reach other people (then the toast says nothing was sent). */
   sends?: boolean;
   historyTitle?: string;
+  /** Does the real work (lib/school.ts), which records it under `kind` and tells the people concerned. Without it, the form only records it. */
+  run?: (v: Record<string, string>) => void;
 }) {
   const blank = Object.fromEntries(fields.map((f) => [f.id, ''])) as Record<string, string>;
   const [values, setValues] = useState<Record<string, string>>(blank);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const history = useStore((s) => s.log.filter((e) => e.kind === kind));
+  // Each person sees what they did (the log is shared by every demo account on this phone).
+  const me = useSession()?.name;
+  const history = useStore((s) => s.log.filter((e) => e.kind === kind && (!me || e.by === me)));
   return (
     <>
       {intro && <div class="sh-card sh-card__body">{intro}</div>}
@@ -50,7 +56,8 @@ export function FormTool({
           setErrors(errs);
           if (Object.keys(errs).length) return;
           const d = done(values);
-          addLog({ kind, title: d.title, sub: d.sub });
+          if (run) run(values);
+          else addLog({ kind, title: d.title, sub: d.sub });
           notify(sends ? `${d.toast} ${DEMO_NOTHING_SENT}` : d.toast);
           setValues(blank);
         }}
