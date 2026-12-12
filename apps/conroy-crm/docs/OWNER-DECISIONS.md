@@ -1,0 +1,184 @@
+# Conroy CRM: decisions only the owner can make
+
+Design, 12 December 2026. Each decision has a recommended default, so building never waits: work goes ahead on the
+default, and changing it later is cheap unless the entry says otherwise. "Needed by" names the phase
+([PHASES.md](PHASES.md)) that needs the answer.
+
+Summary:
+
+| # | Decision | Recommended default | Needed by |
+|---|---|---|---|
+| D1 | App name | "Conroy CRM" until you choose | Before public launch (and before the Intuit app is registered) |
+| D2 | Web address | `crm.<your domain>` and `staging.crm.<your domain>` | Phase 1 (staging) |
+| D3 | Hosting accounts | Supabase (same organisation as Meet Conroy) + Render, US East | Phase 1 (staging) |
+| D4 | Backup level | Daily backups now; point-in-time recovery when the first business pays | Before the first paying business |
+| D5 | Email provider | Postmark (Resend as the alternative) | Phase 1 |
+| D6 | Anthropic account, key, budget, model | Your own Anthropic account; included in the seat; 15 questions and 5 photos a day; US$6 per seat a month platform cap; Claude Opus 5.5 | Phase 6 |
+| D7 | Intuit developer account and production review | Account in your company's name; unlisted app first | Phase 5 (development keys); before QuickBooks goes live (production keys) |
+| D8 | Taking payment for the US$25 seats | Billed monthly; the owner counts as a seat; pilot businesses not billed until payments are set up | Before public launch |
+| D9 | Legal texts and who runs the service | Terms, privacy policy, end-user licence, in your company's name | Before outside testers use staging; before Intuit production |
+| D10 | Cloud computer for the tax website | Later add-on, designed separately after phase 6 | After phase 6 |
+| D11 | Security choices | As listed below | Phases 1–3 |
+| D12 | How some features behave | As listed below | Phases 2–6 |
+| D13 | How long data is kept | As listed below | Phase 1 (privacy policy) |
+| D14 | Support and owner account recovery | A support email you read; identity checks by you or a named person | Phase 3 |
+| D15 | Language and countries | English; every country and currency available | Phase 1 |
+
+---
+
+## D1. App name
+
+- **Question.** What is the product called? (The spec's `[APP NAME]`.)
+- **Default.** "Conroy CRM", from one setting (`APP_NAME`). Each business sees its own name and logo everywhere; the
+  product name shows only in small text on the sign-up page and in email footers.
+- **Cost of changing later.** Small inside the app (one setting). Larger outside it: the web address (D2), the Intuit app
+  name and review (D7), legal texts (D9) and the email sending domain. So decide before those go live.
+
+## D2. Web address
+
+- **Question.** Which domain will the CRM live on?
+- **Default.** A subdomain of a domain you already own: `crm.<your domain>` for the real site,
+  `staging.crm.<your domain>` for testing, and `mail.<your domain>` for sending email. Meet Conroy's "I only want the
+  CRM" button will point here once it is live.
+- **What you do.** Add a few DNS records when asked (the operator gives you the exact lines).
+
+## D3. Hosting accounts
+
+- **Question.** Which accounts host the CRM, and who pays?
+- **Default.** Supabase for the database and files, in the **same organisation as the Meet Conroy server** (its design
+  recommends Supabase; please also confirm its question Q19) but a **separate project**; Render for the Node server;
+  both in US East (Virginia). Accounts in your company's name, paid by your company card, with two-step sign-in on, and
+  the operator invited as a member (not given your password).
+- **Cost.** About US$75–110 a month for production and staging before point-in-time recovery (ARCHITECTURE.md §15.3).
+  Prices to be checked on the providers' pricing pages before buying.
+- **Alternatives.** ARCHITECTURE.md §15.4.
+
+## D4. Backup level
+
+- **Question.** How much recent data can you afford to lose if something goes badly wrong?
+- **Default.** At the start: Supabase's daily backups (7 days) plus our own nightly encrypted copy in a separate
+  account (35 days, monthly copies for a year). When the first business pays: turn on point-in-time recovery (about
+  2 minutes of data at risk, 7 days back), about US$100 a month more.
+
+## D5. Email provider
+
+- **Question.** Which service sends the CRM's emails (confirmations, password resets, daily reminders, alerts)?
+- **Default.** **Postmark**: it is built for this kind of email (not marketing), has a strong delivery record and a
+  simple HTTP API. **Resend** is the alternative. Either works through the same mailer port; switching later is a
+  configuration change.
+- **What you do.** Create the account in your company's name, add the DNS records for `mail.<your domain>`, and give
+  the operator a send-only key through the hosting secrets (never by chat or email).
+
+## D6. Anthropic account, key, budget and model (the assistant)
+
+- **Account and key.** Your own Anthropic account (organisation in your company's name), a workspace just for the CRM,
+  one key for production and one for staging, each with a monthly spend limit. The key lives only in the server's
+  settings; it never reaches a browser.
+- **Is the assistant part of the US$25 seat?** Default: **yes, included**, with daily limits per person of
+  **15 questions and 5 photos** (each business owner can lower them or turn the assistant off).
+- **Budget.** Default platform cap: **US$6 per seat per month**, pooled across the platform. Expected use is about US$4
+  per seat per month; a person using the full daily limits every working day costs about US$15. The cap stops the
+  assistant (the guide still works) if spending runs ahead.
+- **Model.** Default **Claude Opus 5.5** for both chat and photo reading (most accurate at reading paperwork and least
+  likely to state figures it can't support). Moving chat or photos to a cheaper model (Sonnet 5.5 about half the cost,
+  Haiku 5.5 about a thirtieth) is **your** decision, after the evaluation in AI-ASSISTANT.md §13 shows the difference.
+- **Refusal fallback.** On by default: if Opus declines a request on policy grounds, Anthropic's server retries it once
+  on another model. You are told because it is on.
+- **Other.** US-only processing (+10%): default off. Business owners can't read their staff's conversations: default
+  (privacy); they see counts only. Full list: AI-ASSISTANT.md §16.
+
+## D7. Intuit developer account and production review (QuickBooks)
+
+- **Account.** An Intuit developer account in your company's name (the app's name shown to businesses at Intuit's
+  sign-in is the product name, D1).
+- **Development keys** (for staging with a QuickBooks sandbox company): needed at the start of phase 5. Instant.
+- **Production keys** (for real businesses): Intuit asks for the end-user licence and privacy policy addresses (D9),
+  the host domain, launch and disconnect addresses (the build provides them), HTTPS redirect addresses, where the app is
+  hosted, and an app assessment questionnaire, plus a yearly security assessment (medium or higher findings fixed within
+  2 weeks).
+- **Default.** An **unlisted** app first (businesses connect from inside the CRM). A QuickBooks App Store listing can
+  come later; it adds Intuit's technical, security and marketing reviews.
+- **Cost.** Intuit's Builder tier: no fee; its read-call allowance covers roughly 150 connected businesses. Beyond
+  that, a paid tier (to be checked with Intuit).
+
+## D8. Taking payment for the US$25 seats
+
+- **Plan.** Enterprise, US$25 per person a month, as many people as needed (spec part B).
+- **Defaults to confirm:**
+  - billed **monthly**, in US dollars;
+  - **the owner counts as a seat**;
+  - **paused people count** (their account still exists); **deactivated people and sample people don't**;
+  - people added mid-month are charged for the rest of the month (prorated by the payment provider);
+  - the wording never uses the word "free" in any language. If you want a trial, it is called "Try it for 14 days".
+- **Payment provider.** Your choice, depending on where your company is registered: the provider Meet Conroy uses if it
+  supports per-seat monthly subscriptions; otherwise a merchant-of-record service such as Paddle (it handles sales tax
+  and VAT for you); or Stripe if your company is in a country Stripe supports. Card details go only to the provider,
+  never through the CRM's server.
+- **Until payments are set up:** the CRM runs as an invite-only pilot; pilot businesses are not billed, and Settings ›
+  Plan shows the seat count and the monthly amount they would pay.
+
+## D9. Legal texts and who runs the service
+
+- **Needed:** Terms of service, Privacy policy (what is stored, where — US East — how long, D13 — and which outside
+  services see what: Supabase, Render, the mail provider, Intuit, Anthropic, Have I Been Pwned), an end-user licence
+  (Intuit requires its address), and a data processing agreement for businesses that ask.
+- **Default.** In your company's name, with your company address and a support email (D14). A lawyer should review
+  them; the build team drafts plain-language versions based on what the system really does.
+
+## D10. Cloud computer for the tax website
+
+- From Meet Conroy round 3. Not part of phases 1–6. **Default:** design it separately after phase 6, as an add-on.
+
+## D11. Security choices
+
+| Choice | Default | Why |
+|---|---|---|
+| Inactivity sign-out range the business owner can pick | 5, 15, 30 or 60 minutes; default 30 | NIST's limit for this level of security is 1 hour. Longer (for shop-floor tablets) would be a deliberate exception. |
+| New staff passwords | Temporary password shown once to the person adding them, never emailed; works 3 days | Email can be read by others; showing once is safer. |
+| Two-step sign-in | Each business owner decides whether to require it; strongly suggested on the owner's own account at sign-up | The spec lets the owner require it. |
+| Email confirmation at sign-up | By link, not blocking; inviting staff and sending emails wait until confirmed | Keeps sign-up to the spec's steps. |
+| One email = one account | Yes. "Open another account" means signing up with another email; the device remembers your accounts for switching | Spec part B. The app may reveal that an email already has an account, so the wording is generic and attempts are limited. |
+| Unusual-activity auto-pause | Off for new businesses; alert at 60 records an hour (up to 200 for heavy users) | The owner turns it on when they're ready. The owner and the last Full-access person are never paused automatically. |
+| Leaked-password check | On (sends only the first 5 characters of a scrambled password to Have I Been Pwned) | Stops passwords known from other leaks. |
+| Passkeys (sign-in with the phone's fingerprint or face) | Later add-on | NIST asks services to offer one phishing-resistant option; the spec asks for an authenticator app first. |
+| Runtime | Deploy on Node 24 LTS | Node 22 stops getting security fixes on 30 April 2027. |
+
+## D12. How some features behave
+
+| Choice | Default |
+|---|---|
+| What sales managers see | Their departments' records (plus their own and unassigned ones); the business owner can switch to "all records" |
+| What counts toward targets | Won deals and recorded sales; a sale made from a won deal counts once |
+| Customer retention | At risk after 1½ times the customer's usual time between orders; Lapsed after 3 times; 30 days until a customer has 3 orders |
+| Sales reps seeing what customers owe (QuickBooks) | Off; the business owner can turn it on |
+| Customer details changed in QuickBooks | The CRM shows "QuickBooks has different details" on the customer and lets a person choose; invoices and payments always follow QuickBooks |
+| Won deal in QuickBooks | The business owner chooses estimate, invoice, ask each time, or nothing; default "ask each time" |
+| Default deal stages | New, Talking, Quote sent, Negotiating (then Won or Lost); renamable |
+| Sample data | Offered on every new account; removable with one tap |
+
+## D13. How long data is kept
+
+| Data | Default |
+|---|---|
+| Recently deleted records | 30 days, then removed |
+| Security log | 13 months |
+| Assistant conversations | 30 days |
+| Assistant photos and unconfirmed cards | 24 hours (unless kept with a record) |
+| A closed business account | Removed 30 days after closing (downloads offered first) |
+| Backups | 35 days; monthly copies 12 months |
+| Server logs (no personal data in them) | 30 days |
+
+## D14. Support and owner account recovery
+
+- **Support email** that you or a named person reads (for example `support@<your domain>`). It appears in emails and
+  on the sign-in pages.
+- **If a business owner loses both their phone and their recovery codes**, nobody in their business can reset their
+  two-step sign-in. Default: platform support restores access only after identity checks (for example a video call
+  matching the owner's ID to the account, and a confirmation from the account's email), and the action is written to
+  that business's security log. Please name who does this.
+
+## D15. Language and countries
+
+- **Default.** English at launch. Every country, currency and time zone is available at sign-up, with Jamaica and the
+  Caribbean near the top. Money shows in the business's currency and dates in its time zone.
+- Translations can come later; the screens keep all words in one place to make that easy.

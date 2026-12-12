@@ -1,0 +1,558 @@
+# Conroy CRM: screens and wording
+
+Design, 12 December 2026. Every screen, phone first (390 px wide) and then desktop (1440 px). Spec part A "Design", §1
+and §2. The calls behind each screen are in [API.md](API.md); who sees what is in [PERMISSIONS.md](PERMISSIONS.md).
+
+---
+
+## 0. Principles
+
+**For people who aren't comfortable with computers**
+- One main action per screen, as a big accent-coloured button with a verb on it: "Save customer", not "Submit".
+- Plain words everywhere (glossary in §17). No codes, no ids, no "error 500". Every message says what happened and what
+  to do next.
+- Labels above boxes, always visible (no text that disappears when you start typing). Examples under the box in grey.
+- Icons always come with a word. Nothing important hides behind a long-press or a hover.
+- Anything that removes something asks first, says exactly what will go, and can be undone for 30 days
+  (Recently deleted), except closing the business.
+- After every save, a short message at the bottom: "Customer saved." with **Undo** for 10 seconds where possible.
+
+**Phone first**
+- Built at 390 × 844 first. Works from 320 px. No sideways scrolling on any screen (a test checks this).
+- Tap targets at least 44 × 44 px with 8 px between them. Text at least 16 px (so phones don't zoom into boxes).
+- The main button sits at the bottom, in reach of a thumb. Forms open as full screens on phones and as side panels on
+  desktop.
+- Phone number boxes open the number keypad, email boxes the email keyboard, amounts the decimal keypad.
+
+**Look**
+- The business's logo, name and accent colour; everything else neutral greys (spec). System fonts only (no font
+  downloads). Light theme; a dark theme follows the device setting, with the accent adjusted for contrast.
+- CSS variables: `--accent`, `--on-accent`, `--accent-tint`, plus fixed neutrals. A branding change only changes these
+  variables (ARCHITECTURE.md §4.4), so it shows at once without a reload.
+- Status colours are fixed and always paired with a word: green "Active", amber "At risk", red "Lapsed" / "Overdue",
+  grey "Done". They never use the accent colour, so a red or green logo can't confuse them.
+
+**Breakpoints**
+- Phone: under 600 px. Top bar + bottom bar.
+- Tablet: 600–1023 px. Phone layout with two columns where it helps (list beside detail on 900 px and up).
+- Desktop: 1024 px and up. Left side menu (240 px), content up to 1200 px wide, list and detail side by side.
+
+---
+
+## 1. Navigation
+
+### 1.1 Phone
+
+- **Top bar:** the business's logo (32 px) and name on the left (tap = Home). On the right: search (magnifier),
+  notifications (bell with a number), and the person's initials (tap = My account).
+- **Bottom bar** (5 items, icon + word): **Home** · **Customers** · **Deals** · **Follow-ups** · **More**.
+- **"+" button** (round, accent colour, above the bottom bar on the right): opens "Add…": Customer, Lead, Deal,
+  Follow-up, Log a call or visit, Sale, and (Phase 6) "Photo of paperwork".
+- **More** opens a list: Leads, Sales, Products, Reports, Team, Help & assistant, Settings, Recently deleted, Sign out.
+  Items the person can't use are left out (not greyed).
+
+### 1.2 Desktop
+
+- **Left side menu:** logo (64 px) and business name at the top. Then Home, Customers, Leads, Deals, Follow-ups, Sales,
+  Products, Reports, Team, Help & assistant. Settings and the person's name at the bottom. The active item has an
+  accent bar and tint.
+- **Top of the content area:** a search box ("Search customers, leads and deals by name, phone or email"), "+ Add"
+  menu, notifications, and the person's menu.
+- Keyboard: `/` focuses search, `n` opens Add. Every action also works with a mouse or touch alone.
+
+### 1.3 Tab title and icon
+
+`<page> · <business name>`, for example "Follow-ups · Ocean Grill". The icon is the business's logo. Both change in
+place when the owner changes the branding.
+
+---
+
+## 2. Sign-up (spec §1)
+
+A neutral page: no business branding yet. The product name ("Conroy CRM", from `APP_NAME`) appears only in small text.
+Four short steps with a step counter ("Step 2 of 4"). Each step saves before the next, so a closed tab resumes where it
+stopped.
+
+### 2.1 Step 1: "Tell us about your business"
+
+| Box | Notes |
+|---|---|
+| Business name | "As your customers know it." Up to 80 characters. |
+| Your name | "You'll be the owner of this account." |
+| Email | Used to sign in. |
+| Password | At least 15 characters. A **Show** button. A live line under the box: "15 characters or more. A short sentence is easy to remember: *blue boats at Port Royal*." Refused passwords say why: "This password has appeared in a data leak elsewhere. Please choose another." |
+| Country | A searchable list. Choosing it fills in the next two. |
+| Currency | Filled from the country (Jamaica → Jamaican dollar, J$). Can be changed. "Money in your CRM will show in this currency." |
+| Time zone | Filled from the device, else from the country. Shown in plain words: "Jamaica (Kingston) — now 9:14 am". |
+| ☐ I agree to the Terms and Privacy policy | Links open in a new tab. |
+
+Button: **Create my account**. Then a note: "We've sent a link to ann@ocean.test to confirm your email. You can carry on
+now."
+
+### 2.2 Step 2: "Add your logo"
+
+- A large drop area: "Choose a picture of your logo — PNG, JPG or SVG, up to 2 MB". On phones: **Choose from photos**
+  and **Take a photo**.
+- After choosing: the logo is fitted automatically (kept in proportion, centred, transparent edges). Below it, three
+  live previews: **the menu header**, **the sign-in page**, **the browser tab**.
+- Too big: "This file is 3.4 MB. Please choose one under 2 MB." Wrong type: "Please choose a PNG, JPG or SVG picture."
+- Link: **Skip: make a logo from my initials**. This shows the initials ("OG") in a rounded square with 12 colour
+  swatches and **More colours…**. Letters switch between white and near-black automatically so they stay readable.
+- Button: **Save logo**. Secondary: **Back**.
+
+### 2.3 Step 3: "Your colour"
+
+- "We picked this colour from your logo for buttons and highlights." A sample button and a sample highlighted menu item
+  in that colour.
+- Swatches: the picked colour first, then two or three other colours found in the logo, then 12 neutral-friendly
+  standards, then **More colours…**.
+- If a chosen colour is too light for white text: "We darkened it a little so text stays easy to read." (shows before
+  and after).
+- Button: **Use this colour**. "You can change your name, logo and colour any time in Settings."
+
+### 2.4 Step 4: "You're all set"
+
+- The CRM's header now shows their logo and name (the change is visible right here).
+- Two big choices:
+  - **Try with sample data** — "We'll add example customers, deals and follow-ups so you can look around. Remove them
+    with one tap when you're ready."
+  - **Start with an empty CRM**
+- Below: "Your sign-in page: `crm.example.com/s/ocean-grill-7k2m9q4xwd` — **Copy link**." "Share this with your
+  staff. It shows your logo."
+
+### 2.5 Sample data
+
+- While sample data is in the CRM, a slim bar sits under the top bar on every screen: "You're looking at sample data.
+  **Remove sample data**".
+- Sample records carry a small grey "Sample" label.
+- **Remove sample data** opens: "This removes 25 sample customers, 15 leads, 12 deals and their history. Your own
+  records stay." If the person added things to sample records: "It also removes 2 notes you added to sample customers."
+  Button: **Remove sample data** (asks for a fresh code). Done: "Sample data removed."
+- In Settings › Sample data the owner can add it again while it's absent.
+
+---
+
+## 3. Signing in
+
+### 3.1 Branded sign-in page (`/s/<link>`)
+
+- The business's logo (large), name and accent-coloured button. Boxes: Email, Password (with **Show**).
+- Links: **Forgot your password?**
+- Footer, small: "Secured sign-in" and the product name.
+
+### 3.2 Neutral sign-in page (`/sign-in`)
+
+- Same form without a logo. Under it: **Your accounts on this device** — the logos and names of businesses signed into
+  from this device before (kept on the device only, never sent to the server as a list). Tap one to go to its branded
+  page. This is how one person with two accounts (two emails) switches.
+- Link: **Open another account** → sign-up ("Use a different email for each account").
+
+### 3.3 Two-step code
+
+- "Open your authenticator app (Google or Microsoft Authenticator) and type the 6-digit code for *Ocean Grill*."
+- One box with the numeric keypad; it accepts a pasted code and fills from the phone's one-time-code suggestion.
+- ☐ "Trust this device for 30 days" (only on the person's own device).
+- Link: **Use a recovery code instead**.
+- Wrong code: "That code didn't work. Codes change every 30 seconds — try the newest one." After 5 tries: "Too many
+  tries. Please sign in again in 15 minutes."
+
+### 3.4 First sign-in (new staff)
+
+1. "Welcome to Ocean Grill's CRM, Sam. Please choose your own password." (Temporary password can't be reused.)
+2. If the owner requires two-step sign-in, enrolment follows at once (§3.5). The person can't use the CRM until both
+   are done.
+
+### 3.5 Turning on two-step sign-in
+
+1. "Install Google Authenticator or Microsoft Authenticator on your phone." (Links to both app stores.)
+2. A QR code (drawn on the page, never fetched from anywhere) and, under it, **Can't scan? Type this key instead** with
+   the key in groups of four.
+3. "Type the 6-digit code your app shows." → **Turn on**.
+4. **Your 10 recovery codes.** "Each code works once if you lose your phone. Keep them somewhere safe, like a drawer —
+   not in your email." Buttons: **Copy**, **Download**, **Print**. ☐ "I've saved my codes" before **Done**.
+
+### 3.6 Forgot password
+
+- "Type your email and we'll send a link." Always answers: "If that email has an account, we've sent a link. It works
+  for 30 minutes."
+- The link opens "Choose a new password". After saving: "Password changed. You've been signed out on your other
+  devices."
+
+### 3.7 Staying signed in safely
+
+- **Idle warning**, 1 minute before the owner's time limit: "You'll be signed out in 60 seconds to keep your data
+  safe." **Stay signed in**.
+- **Lock screen** after the limit: the page content is removed. "Welcome back, Sam. Type your password to carry on."
+  Unsaved form text is kept on the device until then. After 12 hours, a full sign-in is needed.
+- **Fresh code** (before downloads and settings changes): a small panel: "To keep your business safe, please type
+  your 6-digit code." (or password, for people without two-step). It then finishes the action.
+- **Paused:** "Your account has been paused. Please contact Ocean Grill's owner." (No details.)
+- **Signed out by the owner:** "You've been signed out. Please sign in again."
+
+---
+
+## 4. Home (dashboard)
+
+Phone: one column of cards in this order. Desktop: a 3-column grid (follow-ups wide on the left).
+
+1. **Greeting:** "Good morning, Sam" and today's date in the business's time zone.
+2. **Today's follow-ups:** Overdue (red count) and Due today. Each row: title, customer, a **Done** tick, and Call /
+   WhatsApp buttons when there's a number. "See all".
+3. **Sales this month:** a bar against target ("J$1,240,000 of J$2,000,000 — 62%"). Full access and managers can switch
+   to each person.
+4. **Pipeline by stage:** a horizontal bar per stage with count and value. Tap a stage → the board on that stage.
+5. **Due to reorder:** up to 5 regular customers past their usual time ("Ocean Grill — usually every 14 days, last
+   order 23 days ago"). Call / WhatsApp buttons.
+6. **New leads:** this week's, with source.
+7. **Recent activity:** the last 10 things logged, with who and when ("Sam called Ocean Grill · 10:42").
+
+If limited users exist (PERMISSIONS.md §8), a switch at the top: **Me · My department · Everyone** (only the choices
+that person has). Empty states teach: "No follow-ups today. Add one from any customer with **+ Follow-up**."
+
+---
+
+## 5. Customers
+
+### 5.1 List
+
+- Phone: a search box at the top ("Name, phone or email"), then filter chips: **Type**, **Tag**, **Looked after by**,
+  **Status** (Active / At risk / Lapsed). Rows: business name, contact person, a status label, and on the right a
+  **Call** and a **WhatsApp** button.
+- Desktop: a table (Name, Contact, Phone, Type, Tags, Looked after by, Status, Last order) with the detail opening on
+  the right.
+- Top-right menu "⋯": **Bring in from a spreadsheet** (import), **Download** (CSV), shown only with permission.
+
+### 5.2 Customer page
+
+- **Header:** name, type, tags, "Looked after by Sam", status label ("At risk — usually orders every 14 days").
+- **Big buttons (phone):** **Call** · **WhatsApp** · **Log** · **Follow-up**. On desktop, the same in a row.
+- **Sections** (tabs on desktop, stacked on phones): Details (contact people, phone, WhatsApp, email, address, notes,
+  products they buy) · History (everything logged, newest first) · Deals · Sales · Follow-ups · Accounting (only with
+  "See accounting": what they owe, invoices, payments).
+- **⋯ menu:** Edit, Hand to someone else, Delete (with permission).
+
+### 5.3 One-tap Call and WhatsApp (spec §2)
+
+- **Call** opens `tel:+18765551234` (phones dial at once; desktops offer their calling app).
+- **WhatsApp** opens `https://wa.me/18765551234` (digits only, with the country code; a local number gets the business
+  country's code). If the customer's WhatsApp number is "same as phone", the phone number is used.
+- When the person comes back to the CRM (the page becomes visible again within 2 hours), a sheet asks: "How did the
+  call with Ocean Grill go?" Quick choices: **Spoke to them** · **No answer** · **Left a message** · **Not now**, an
+  optional note, and "Add a follow-up?". One tap logs it. "Not now" logs nothing.
+- Buttons are hidden when there's no number. On desktop, Call shows the number to copy as well.
+
+### 5.4 Add or edit a customer
+
+- Boxes in this order: Business name · Contact person (name, job title) · Phone · WhatsApp (☐ "Same as phone") · Email ·
+  Address (one "Address" box that expands into lines, town, parish/state, postcode) · Customer type (list) · Products
+  they buy (pick from products) · Tags (pick or type to add) · Notes · Looked after by (sales reps see only
+  themselves).
+- While typing a name, phone or email: "Ocean Grill is already in your CRM. **Open it**" — or, for a record the person
+  can't see: "This customer may already be looked after by someone in your business. Ask your manager."
+- Button: **Save customer**.
+
+### 5.5 Bring in from a spreadsheet (import)
+
+1. "Choose a CSV file (up to 10,000 rows). Most spreadsheet apps can save as CSV." Link: **Download a sample file**.
+2. "Match your columns": each column of the file with its first values and a list of CRM fields (best guess filled in).
+3. "If a customer is already in your CRM": **Skip it** · **Update it** · **Add it anyway**.
+4. Preview: "312 new customers, 14 already in your CRM, 3 rows have problems (see why)." **Bring them in**.
+5. Progress, then "Done: 312 added, 14 skipped. 3 rows weren't brought in." with the reasons per row number.
+
+### 5.6 Download
+
+"Download customers (the 1,204 you can see) as a spreadsheet file (CSV)." Fresh code, then the file. Also **Print or
+save as PDF** for a list.
+
+---
+
+## 6. Leads
+
+- **List:** status tabs **New · Contacted · Qualified · Lost** (and "Converted" under ⋯). Rows: name, company, source,
+  estimated value, looked after by.
+- **Add a lead:** Name · Company · Phone · WhatsApp · Email · Where they came from (list: Walk-in, Referral, Facebook,
+  Instagram, Website, Phone call, Event, Other) · Estimated value · Notes.
+- **Lead page:** Call / WhatsApp / Log / Follow-up buttons; status buttons; history.
+- **Turn into a customer** (one step): one screen showing the customer details (filled from the lead, editable) and a
+  new deal (title, value from the estimate, stage, expected close date). If a matching customer exists: "Add the deal
+  to Ocean Grill instead?" Button: **Create customer and deal**. The lead's history moves with it.
+- **Lost:** asks for a reason (chips plus "Other").
+
+---
+
+## 7. Deals (pipeline board)
+
+### 7.1 Desktop
+
+- Columns = the owner's stages (default: New · Talking · Quote sent · Negotiating), each with a count and total value.
+- Cards: deal title, customer, value, expected close date (red when past), owner's initials.
+- **Drag and drop** between and within columns. Keyboard alternative: focus a card, press Space, move with arrow keys,
+  Space to drop. Screen readers hear "Moved to Quote sent, position 2 of 5".
+- At the right: **Won** and **Lost** drop areas.
+
+### 7.2 Phone
+
+- Stage tabs across the top (swipe sideways between them), cards in one column.
+- Dragging on a small screen is error-prone, so each card has a **Move** button that opens a sheet with the stages and
+  **Won** / **Lost**. Long-press drag also works.
+
+### 7.3 Won or lost
+
+- **Won:** "Why did you win it?" chips (Best price, Good relationship, Quality, Fast delivery, Other) and a note. If the
+  business uses QuickBooks and the owner chose "Ask each time": "Also create in QuickBooks: an estimate · an invoice ·
+  nothing". Then a short message: "Deal won. Well done!"
+- **Lost:** "Why was it lost?" chips (Price too high, Went with a competitor, No budget, No reply, Other) — a reason is
+  required.
+- Won and lost deals leave the board; **Show won and lost** lists them, with **Reopen**.
+
+### 7.4 Deal page
+
+Title, customer, value, expected close date, stage (as a step bar), products (optional lines), history, follow-ups.
+
+---
+
+## 8. Logging a conversation
+
+The **Log** sheet (from any customer, lead or deal, or from "+"):
+
+- "What happened?" big choices: **Call** · **WhatsApp** · **Email** · **Visit** · **Meeting** · **Note**.
+- "When?" (now by default) · "How long?" (calls, visits, meetings) · "What was said?" · Outcome chips.
+- ☐ "Add a follow-up" → title, date (Today, Tomorrow, Next week, or pick), priority.
+- **Save**. The history shows an icon, who, when (business time zone) and the text.
+
+---
+
+## 9. Follow-ups
+
+- Tabs: **Overdue** (red count) · **Today** · **Upcoming** · **Done**.
+- Rows: a round tick button to mark done, title, linked customer/lead/deal, due date, priority label (High in red text,
+  Normal, Low), a repeat icon with "Every week".
+- Marking a repeating follow-up done: "Done. The next one is on Thursday 19 December."
+- **Add a follow-up:** What · When (date, optional time) · Priority (High / Normal / Low) · Repeat (No · Every week ·
+  Every month) · For whom (themselves by default; others if allowed) · Linked to.
+- **Daily reminder email** (each morning at the business's chosen hour): the business's logo and colour, "Good morning
+  Sam — 3 overdue, 5 due today", the list with links, and "Turn off these emails" at the bottom.
+
+---
+
+## 10. Sales
+
+- **List:** number (S-000123), customer, date, total, and with "See accounting" a QuickBooks label ("In QuickBooks",
+  "Waiting for approval", "Didn't go through").
+- **Record a sale:** Customer · Date · Lines (Product · Quantity · Price, filled from the product and editable; **+ Add
+  a line**) · Notes · Total (worked out live in the business's currency). Button: **Save sale**.
+- On phones each line is a small card; on desktop a table.
+- A sale already in QuickBooks can't be changed here: "This sale is in QuickBooks. Make changes there."
+
+---
+
+## 11. Products
+
+List with name, code, unit and price; search. **Add a product:** Name · Code (optional) · Unit (each, case, kg, hour…)
+· Price · Description. Inactive products are hidden from pickers but kept on old sales.
+
+---
+
+## 12. Reports and retention (Phase 4)
+
+- **Sales performance:** period buttons (**This week · This month · This quarter · This year · Choose dates**), then
+  cards: Won (value and count) against target, Win rate, Average deal size, Days to close, Invoiced sales (with
+  permission), Conversations. Charts: a bar chart per period, a bar per person (won against target line), and "Where
+  leads come from" as horizontal bars (leads, converted, won value). Every chart has a table view and plain-language
+  summary ("Sales in December are 12% above November").
+- **By person:** a table (desktop) or one card per person (phone).
+- **Customer retention:** the retention rate as a big number with a trend line; counts of Active / At risk / Lapsed /
+  No orders yet (tap to list); the **Due to reorder** list.
+- How each status is worked out, shown under an "i" link in plain words: "A customer is **At risk** when it's been more
+  than 1½ times as long as they usually wait between orders, and **Lapsed** after 3 times. New customers use 30 days
+  until they have 3 orders."
+- On a customer, "Usual time between orders: 14 days (worked out) — **Change**" lets a person set it by hand.
+- **Download** (CSV) and **Print or save as PDF** (print layout with logo, name, accent colour, dates).
+- Charts are drawn as plain SVG by the app's own code (no chart library), with patterns as well as colour.
+
+---
+
+## 13. Team (Phase 3)
+
+### 13.1 Org chart
+
+- Top: the business name and logo. Under it: the owner. Under that: each department as a box with its manager first
+  and line staff under them; then "Not in a department".
+- Phone: departments as expandable sections. Desktop: a tree with lines.
+- Each person: initials circle, name, job title, access level label (hidden when everyone has Full access), and
+  "Paused" when paused.
+
+### 13.2 Add a person
+
+Name · Email · Job title · Access level (four choices, each with one plain line: "**Sales rep** — sees only the
+customers they look after") · Department · Monthly sales target. Button: **Add person**. Then a screen that shows the
+temporary password once, large, in groups: "Give Sam this temporary password in person or by phone. It works for 3
+days. Sam will choose their own at first sign-in." **Copy** · **Done**. The password is never emailed.
+
+### 13.3 Person page
+
+Details, target, last sign-in, two-step status (Full access only). Buttons (with plain explanations): **Change details
+or access** · **Pause account** · **Sign out everywhere** · **Reset two-step sign-in** · **New temporary password** ·
+**Deactivate**. The owner's own page has none of the actions others may not take on the owner.
+
+### 13.4 Deactivate and hand over
+
+"Sam looks after 42 customers, 6 leads, 9 open deals and 14 open follow-ups. Who should look after them now?" (suggests
+the department manager). **Deactivate and hand over** (fresh code). "Sam can no longer sign in. Their history stays."
+
+### 13.5 Departments
+
+Settings › Departments: suggested chips (Sales, Accounting, Customer service, Operations, Marketing, Human resources) and
+**+ Your own**. Each: name, manager (picker), people.
+
+---
+
+## 14. Settings
+
+A list of sections; each opens its own page. Only sections the person can use are shown.
+
+| Section | Contents |
+|---|---|
+| **Business and branding** | Name, logo (change / make from initials / remove), colour (swatches, picker, contrast note), live previews, sign-in link (Copy, **Make a new link** with "The old link will stop working"). Country, currency (locked with an explanation once amounts exist), time zone. |
+| **Deal stages** | The stages in order. Rename (tap the name), drag to reorder (or Up/Down buttons), **+ Add a stage**, Remove ("Move its 4 deals to: …"). |
+| **Lists** | Customer types, lead sources, won reasons, lost reasons, tags. |
+| **Reminders** | Daily reminder email on/off for the business, time of day. |
+| **Departments** | §13.5. |
+| **Access rules** | Hidden when everyone has Full access. A table of the switches in PERMISSIONS.md §4.1 per level, in plain words, with "Back to the usual settings". "Sales managers see: their departments' records / all records". |
+| **Security** | Require two-step sign-in for everyone (shows "3 people haven't set it up yet"); sign people out after 5 / 15 / 30 / 60 minutes; unusual activity: "Tell me when someone opens more than [60] customer records in an hour" and "Pause their account automatically" (off by default); **Sign everyone out now**. |
+| **Security log** | §14.1. |
+| **Plan** | "Enterprise — US$25 per person a month. 7 people → US$175 a month." List of who counts. |
+| **QuickBooks** | §15. |
+| **Assistant** | On/off for the business; daily questions and photos per person (defaults 15 and 5); per-person changes; usage this month. |
+| **Sample data** | Add or remove. |
+| **Close this business account** | Owner only. Typed business name, fresh code, and a "Download everything first" button. |
+
+Every change asks for a fresh code and shows "Saved. Everyone in Ocean Grill sees this now." where that applies.
+
+### 14.1 Security log
+
+- Filters: dates, person, kind of event (Sign-ins, Failed sign-ins, Records opened, Downloads, Deletions, Settings
+  changes, Team changes), result.
+- Rows in plain words: "Sam Brown opened customer *Ocean Grill* · 10:42 · iPhone, Kingston". "Someone tried to sign in
+  as ann@ocean.test with a wrong password · 03:12 · Unknown device".
+- **Check the log has not been changed** → "The log is complete and has not been changed." (or a clear warning).
+- **Download** (fresh code). There is no edit or delete anywhere.
+
+### 14.2 Alerts
+
+A red banner for Full access when an alert is open: "Sam Brown opened 214 customer records in the last hour. That's
+much more than usual. **Review**". The review page offers **Pause Sam's account**, **Sign Sam out everywhere** and
+**It's fine** (dismiss, with a note).
+
+---
+
+## 15. QuickBooks (Phase 5)
+
+- **Not connected:** "Connect your QuickBooks Online company so customers and sales go there automatically." Button
+  **Connect to QuickBooks** (Intuit's own button style, as Intuit requires). Also: "Don't use QuickBooks Online? You
+  can still bring in and download spreadsheets in QuickBooks' layout."
+- **After connecting:** "Connected to *Ocean Grill Ltd*." Warnings in plain words (for example "Your QuickBooks company
+  uses US dollars but your CRM uses Jamaican dollars. Sales won't be sent until these match.").
+- **Match customers** (first time): pairs "Ocean Grill (CRM) ↔ Ocean Grill Ltd (QuickBooks) — same email" with ticks;
+  unmatched lists. **Link these**.
+- **Choices:** "When a deal is won, create: an estimate · an invoice · ask each time · nothing". "Check documents
+  before they go to QuickBooks" on/off. Default product/service, income account, tax handling.
+- **Waiting for approval** and **Didn't go through** lists: each row says what and why in plain words ("The customer
+  name is already used by a supplier in QuickBooks. Change the name in the CRM, then press Retry."). Buttons:
+  **Approve**, **Cancel**, **Retry**.
+- **Status line:** "Last updated from QuickBooks 4 minutes ago. **Update now**". If the connection lapses: "QuickBooks
+  needs you to sign in again. **Reconnect**".
+- The CRM never offers "Email invoice to customer". A note says so: "Invoices are never emailed to customers from here.
+  Send them from QuickBooks when you're ready."
+
+---
+
+## 16. Help & assistant (Phase 6; the written guide from Phase 1)
+
+- **Top:** a box "Ask a question in your own words" with examples as chips: "How do I add a customer?", "Who's due to
+  reorder?", "What were sales this month?". A camera button: **Photo of paperwork**.
+- **Answers** appear as chat bubbles. When the answer lists records, they're shown as tappable rows that come straight
+  from the CRM (not retyped by the assistant). Status lines while it works: "Looking at your customers…".
+- **Photo of paperwork:** take or choose a photo, then "What should I do with it?" (chips: "Record this order", "Add as
+  a lead", "Add as a customer", "Add a follow-up"). The result is a **card** with every field editable, warnings in amber
+  ("The total on the paper (J$12,400) doesn't match the lines (J$12,000)"), the matched customer ("Ocean Grill — is this
+  right?"). Buttons: **Confirm** (saves) and **Cancel** (saves nothing). Nothing is saved before Confirm.
+- **Limits:** "You have 12 questions and 4 photos left today." When off or used up: "The assistant isn't available right
+  now. The guide below still answers most questions."
+- **The written guide:** below the box, a contents list by topic (Getting started, Customers, Leads, Deals, Follow-ups,
+  Sales, Reports, Team, Security, QuickBooks, Assistant, Your account), each page with numbered steps and screenshots
+  from the real app (made by the Playwright tests). Its own search works without the assistant.
+- Every screen has a small "?" link to its guide page.
+
+---
+
+## 17. My account, notifications, search, Recently deleted
+
+- **My account:** name, phone, email (change needs a fresh code and a confirmation link), password, two-step sign-in (on,
+  off if allowed, new recovery codes), trusted devices, signed-in devices (**Sign out** each, or **Sign out all other
+  devices**), daily reminder on/off.
+- **Notifications:** a list (follow-ups given to you, imports finished, QuickBooks problems, alerts for Full access),
+  with **Mark all as read**.
+- **Search:** results grouped as Customers, Leads, Deals with name, phone and the person who looks after them. Matches
+  on any part of a name, and on phone numbers typed with or without spaces and dashes.
+- **Recently deleted:** what was deleted in the last 30 days, by whom, with **Restore**.
+
+---
+
+## 18. States every screen handles
+
+| State | What the person sees |
+|---|---|
+| Loading | Grey placeholder rows (no spinners longer than 300 ms without a word: "Loading customers…"). |
+| Empty | A one-line explanation and the main action ("No leads yet. **Add a lead**"). |
+| Saved | "Saved." at the bottom, with Undo where possible. |
+| Problem with a box | The box outlined in red, the reason under it, the page scrolled to it. |
+| Changed by someone else | "Someone else just changed this. Here is the latest version." Their text is kept to re-apply. |
+| Not allowed | "Your access level doesn't include this. Ask your business's owner." (hidden when everyone has Full access, because it can't happen). |
+| Not found | "We couldn't find that. It may have been deleted." |
+| No connection | "You're offline. We'll try again when you're back." Forms keep their text. |
+| Something went wrong | "Something went wrong on our side. Please try again. If it keeps happening, tell your owner this code: 7F3K-92QD." |
+
+---
+
+## 19. Plain words (glossary used in the app and guide)
+
+| Instead of | We say |
+|---|---|
+| Account owner / tenant | Your business |
+| User, seat | Person (on the Plan page: "people") |
+| Role, permission | Access level, "what they can do" |
+| Owner (of a record), assignee | Looked after by / For |
+| Task, reminder | Follow-up |
+| Opportunity | Deal |
+| Pipeline stage | Stage |
+| Activity, interaction | Call, WhatsApp, email, visit, meeting, note ("history") |
+| Export / import | Download / bring in from a spreadsheet |
+| MFA, 2FA, TOTP | Two-step sign-in, 6-digit code |
+| Session expired | You've been signed out to keep your data safe |
+| Re-authenticate, step-up | Please type your code (or password) |
+| Audit log | Security log |
+| Soft delete / trash | Recently deleted |
+| Churned / at risk | Lapsed / At risk |
+| Sync, queue, failed job | Sent to QuickBooks, waiting, didn't go through |
+| OAuth | Sign in with Intuit |
+| Error 4xx/5xx | A plain sentence and what to do |
+
+The word "free" is never used, in any language. "QuickBooks" appears only where it names the real QuickBooks Online
+connection or its file layout.
+
+---
+
+## 20. Front-end build notes (for builders)
+
+- Vanilla ES modules, no build step, loaded from `/v/<build>/` with a nonce CSP and Trusted Types. Pages are built with
+  DOM calls and `textContent` only (no `innerHTML`), so record text can never become code.
+- A tiny router (`history.pushState`) maps paths to screen modules. Each screen exports `render(root, params)` and
+  `dispose()`.
+- `api.js` adds the CSRF header, handles `401 locked` (lock screen), `403 step_up_required` (code panel, then retry the
+  same call once), `409` and offline.
+- `brand.js` applies `--accent`, header logo, title and favicon from `/api/brand`, and listens on `/api/events`.
+- Nothing about other businesses is ever in the page. The "accounts on this device" list stores only links, names and
+  logo addresses the person has used, in `localStorage`, and can be cleared from the sign-in page.
+- Playwright checks every screen at 390 × 844 and 1440 × 900: no sideways scrolling, tap targets ≥ 44 px, text ≥ 16 px
+  in boxes, contrast of accent text ≥ 4.5 : 1, keyboard reach, and a screenshot for the guide and for review.

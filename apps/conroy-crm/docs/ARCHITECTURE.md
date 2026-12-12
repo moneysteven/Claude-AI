@@ -433,6 +433,7 @@ every static file and calls every route as each level, and fails if any response
 | `QBO_ENVIRONMENT`, `QBO_CLIENT_ID`, `QBO_CLIENT_SECRET`, `QBO_REDIRECT_URI`, `QBO_WEBHOOK_VERIFIER_TOKEN` | secret, token | Intuit app (phase 5). Endpoints are hard-coded, not configurable. |
 | `ANTHROPIC_API_KEY` and `AI_*` | key | Assistant (phase 6); the full list is in AI-ASSISTANT.md §4. `ANTHROPIC_BASE_URL` must be unset. |
 | `LOG_LEVEL` | | `info` by default. |
+| `STAGING_SIGNUP_ALLOWLIST`, `MAIL_RECIPIENT_ALLOWLIST` | | Staging only: who may sign up, and who may receive email (everything else is held in the outbox). The server refuses to start in production with either set (PREVIEW.md §1). |
 
 Outbound calls go through one `fetch` wrapper with a host allow-list: Intuit's OAuth and API hosts,
 `api.anthropic.com`, `api.pwnedpasswords.com`, the mail provider and the bucket endpoint. The server never fetches a

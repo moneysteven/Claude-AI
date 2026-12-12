@@ -17,13 +17,16 @@
 //     to the most chroma sRGB can show at that lightness (js/color.js darkAtLuminance: a closed form, no searching), so royal
 //     blue, emerald, ruby, violet, teal, magenta really are those colours. The panels on it (--char …) go the other way: deep,
 //     rich versions of the same hue, so cards, chips and sheets read as dark glass on the jewel page.
-// Every surface's luminance is capped by the text that sits on it (TEXT_NIGHT at 4.5:1, LARGE_NIGHT at 3:1, with a hair of
-// margin for 8-bit rounding), so AA holds BY CONSTRUCTION; contrastReport() proves it over the whole circle in Night and Day.
-// In Day the same choice gives a tint of the light page and of the raised layer (a little more at the edge); cards stay white.
+// Every surface's luminance is capped, hue by hue, by the words that sit on it: every text token on the plain surface, and the
+// words the CSS puts on the soft fills (pills, chips, tinted cards: TINTS_NIGHT / ON_TINT_NIGHT), at 4.5:1; large text and
+// non-text tokens at 3:1; with a hair of margin for 8-bit rounding. So AA holds BY CONSTRUCTION, and contrastReport() proves
+// it over the whole circle in Night and Day. The hero light (.ambient) softens on a vivid ground (it would lift the page).
+// In Day the same choice gives a tint of the light page and of the raised layer: never darker than round 2's calm edge (so
+// every Day pair stays where round 2 had it), with a little more tint at the edge; cards stay white.
 // Saved as JSON in localStorage 'mc-ground': { h, c, m, v, css, ink, dayInk }. The <head> script injects `css` before first
 // paint (no flash); this module recomputes it on boot, so a stale cache heals itself. Records from round 2 (no `m`) meant
 // c = 1 at today's CALM edge; they are read as c × CALM, which is the very same colour.
-import { hexToOklch, oklabToHex, oklchToHex, maxChroma, contrast, luminance, rgba, cusp, darkAtLuminance, hexToOklab } from './color.js';
+import { hexToOklch, oklabToHex, oklchToHex, maxChroma, contrast, luminance, rgba, cusp, darkAtLuminance, hexToOklab, over } from './color.js';
 
 export const VERSION = 1;          // the <head> script's cache format (index.html reads v === 1 && css): unchanged
 export const MODEL = 3;            // round 3: calm centre + vivid edge
@@ -53,17 +56,74 @@ export const AA = 4.5;
 export const AA_LARGE = 3;
 const MARGIN = 1.015;              // aim 1.5 % above the line, so rounding to 8-bit hex can never tip a pair under it
 
-/* The luminance window the text allows: Night surfaces at most NIGHT_YMAX, Day surfaces at least DAY_YMIN. */
+/* Night: the soft fills the CSS lays under words (tokens.css: --gold-soft …, the --sheen on raised buttons), and the words
+   that sit on each (components.css pills, chips and tinted cards). Checked composited over every surface layer. */
+export const TINTS_NIGHT = { 'gold-soft': ['#E2B85E', 0.13], 'electric-soft': ['#4FB4FF', 0.14], 'violet-soft': ['#B98CFF', 0.15],
+  'success-soft': ['#3DDC97', 0.13], 'warn-soft': ['#F2C46B', 0.13], 'danger-soft': ['#FF6B6B', 0.13], sheen: ['#FFFFFF', 0.045] };
+const BODY = ['text', 'muted', 'gold-text', 'gold-hi'];
+export const ON_TINT_NIGHT = { 'gold-soft': BODY, 'electric-soft': [...BODY, 'electric'], 'violet-soft': [...BODY, 'electric'],
+  'success-soft': [...BODY, 'success'], 'warn-soft': [...BODY, 'warn'], 'danger-soft': [...BODY, 'danger-text'], sheen: [...BODY, 'electric', 'success', 'warn'] };
+/** Every Night pair: [name, fg, tint | null, minimum ratio]. */
+export const NIGHT_PAIRS = [
+  ...Object.entries(TEXT_NIGHT).map(([n, fg]) => [n, fg, null, AA]),
+  ...Object.entries(LARGE_NIGHT).map(([n, fg]) => [n, fg, null, AA_LARGE]),
+  ...Object.entries(ON_TINT_NIGHT).flatMap(([tn, names]) => names.map(n => [n, TEXT_NIGHT[n], tn, AA])),
+];
+const onSurface = (tn, bg) => (tn ? over(TINTS_NIGHT[tn][0], TINTS_NIGHT[tn][1], bg) : bg);
+/* the same test, fast (it runs for every point of the painted circle): an 8-bit → linear table, the text luminances once,
+   and each tint composited exactly as color.js over() does it (in sRGB, rounded to 8 bits) */
+const LIN = Array.from({ length: 256 }, (_, i) => { const v = i / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const yOf = ([r, g, b]) => 0.2126 * LIN[r] + 0.7152 * LIN[g] + 0.0722 * LIN[b];
+const FAST = NIGHT_PAIRS.map(([, fg, tn, need]) => ({ y: luminance(fg), need, tint: tn ? { rgb: rgbOf(TINTS_NIGHT[tn][0]), a: TINTS_NIGHT[tn][1] } : null }));
+const SAFE_Y = 0.019;              // below this luminance every Night pair passes on any dark colour (scanned over hue × lightness × chroma)
+function nightOK(bg, m = 1) {
+  const rgb = rgbOf(bg), y0 = yOf(rgb);
+  if (y0 <= SAFE_Y && m <= MARGIN) return true;
+  for (const p of FAST) {
+    const yb = p.tint ? yOf(rgb.map((v, i) => Math.round(Math.min(255, Math.max(0, p.tint.rgb[i] * p.tint.a + v * (1 - p.tint.a)))))) : y0;
+    if ((Math.max(p.y, yb) + 0.05) / (Math.min(p.y, yb) + 0.05) < p.need * m) return false;
+  }
+  return true;
+}
+/* The text-free upper bound (plain words only): no Night surface is ever brighter than this. */
 const yMaxFor = (texts, min) => Math.min(...Object.values(texts).map(fg => (luminance(fg) + 0.05) / (min * MARGIN) - 0.05));
 const yMinFor = (texts, min) => Math.max(...Object.values(texts).map(fg => (min * MARGIN) * (luminance(fg) + 0.05) - 0.05));
 export const NIGHT_YMAX = Math.min(yMaxFor(TEXT_NIGHT, AA), yMaxFor(LARGE_NIGHT, AA_LARGE));
 export const DAY_YMIN = Math.max(yMinFor(TEXT_DAY, AA), yMinFor(LARGE_DAY, AA_LARGE));
+/** The brightest a vivid Night page may be at hue h (every pair above passes, with MARGIN): searched per degree, cached. */
+const capCache = new Map();
+function capAt(hi) {
+  let v = capCache.get(hi); if (v != null) return v;
+  let lo = 0, top = NIGHT_YMAX;
+  for (let i = 0; i < 18; i++) {
+    const m = (lo + top) / 2, p = darkAtLuminance(m, hi, 1);
+    if (nightOK(oklchToHex({ l: p.l, c: p.c, h: hi }), MARGIN)) lo = m; else top = m;
+  }
+  capCache.set(hi, lo);
+  return lo;
+}
+/** A Night surface colour, made just dark enough (OKLab lightness down, hue kept) that every Night pair passes. Cached. */
+const guardCache = new Map();
+function guardNight(hex) {
+  let v = guardCache.get(hex); if (v) return v;
+  v = hex;
+  if (!nightOK(hex, 1.004)) {
+    const o = hexToOklab(hex);
+    for (let i = 1; i < 60; i++) { v = oklabToHex({ L: o.L - 0.003 * i, a: o.a, b: o.b }); if (nightOK(v, 1.004)) break; }
+  }
+  if (guardCache.size > 20000) guardCache.clear();
+  guardCache.set(hex, v);
+  return v;
+}
+/** The vivid Night page's luminance ceiling at any hue (the lower of the two neighbouring whole degrees: never optimistic). */
+export function nightCap(h) { h = ((h % 360) + 360) % 360; const a = Math.floor(h) % 360; return Math.min(capAt(a), capAt((a + 1) % 360)); }
 
-/* Where each layer ends at the very edge of the circle. Night: y = share of NIGHT_YMAX, f = share of the most chroma at that
-   lightness. The page is the jewel; the panels on it are deep versions of it (their order among themselves is kept). */
+/* Where each layer ends at the very edge of the circle. Night: y = share of the hue's ceiling, f = share of the most chroma at
+   that lightness. The page is the jewel; the panels on it are deep versions of it (their order among themselves is kept). */
 const NIGHT_EDGE = { ink: { y: 1, f: 1 }, char: { y: 0.30, f: 0.9 }, char2: { y: 0.42, f: 0.9 }, char3: { y: 0.62, f: 0.9 } };
-/* Day: the page tint and the raised layer at the edge (luminance, and a chroma ceiling so a tint never turns into a fill). */
-const DAY_EDGE = { ink: { y: 0.865, cmax: 0.048 }, char3: { y: DAY_YMIN, cmax: 0.058 } };
+/* Day: a chroma ceiling for the edge tint (so a tint never turns into a fill); its luminance stays at round 2's calm edge. */
+const DAY_EDGE = { ink: { cmax: 0.048 }, char3: { cmax: 0.058 } };
 
 const norm = g => {
   let h = Number(g && g.h); let c = Number(g && g.c);
@@ -101,24 +161,24 @@ function vividNight(name, h, t) {
   let base = vividCache.get(key);
   if (!base) {
     const hq = q / 4, from = calmLayer(NIGHT[name], hq, 1), o = hexToOklch(from), f0 = chromaShare(from, hq);
-    const e = NIGHT_EDGE[name], to = darkAtLuminance(NIGHT_YMAX * e.y, hq, e.f);
+    const e = NIGHT_EDGE[name], to = darkAtLuminance(nightCap(hq) * e.y, hq, e.f);
     base = { L0: o.l, f0, L1: to.l, f1: e.f };
     vividCache.set(key, base);
   }
-  const e = rise(t), f = lerp(base.f0, base.f1, e);
+  const e = rise(t), f = lerp(base.f0, base.f1, e), Ymax = nightCap(h);
   let L = lerp(base.L0, base.L1, e);
-  const cap = darkAtLuminance(NIGHT_YMAX, h, f).l;                 // the brightest this chroma share may be
+  const cap = darkAtLuminance(Ymax, h, f).l;                       // the brightest this chroma share may be
   if (L > cap) L = cap;
   const k = cusp(h);
   let hex = oklchToHex({ l: L, c: f * k.C * Math.min(L, k.L) / k.L, h });
-  for (let i = 0; i < 12 && luminance(hex) > NIGHT_YMAX; i++) { L -= 0.004; hex = oklchToHex({ l: L, c: f * k.C * Math.min(L, k.L) / k.L, h }); }   // never above the cap
+  for (let i = 0; i < 12 && luminance(hex) > Ymax; i++) { L -= 0.004; hex = oklchToHex({ l: L, c: f * k.C * Math.min(L, k.L) / k.L, h }); }   // never above the cap
   return hex;
 }
 /** Day: the lightness + chroma of a layer's edge tint at an integer hue (searched once per hue, then cached). */
 const dayEdgeCache = new Map();
 function dayEdgeAt(name, hi) {
   const key = `${name}:${hi}`; let hit = dayEdgeCache.get(key); if (hit) return hit;
-  const { y, cmax } = DAY_EDGE[name];
+  const { cmax } = DAY_EDGE[name], y = Math.max(DAY_YMIN, luminance(calmLayer(DAY[name], hi, 1)));   // round 2's calm-edge luminance
   const at = L => { const c = Math.min(cmax, maxChroma(L, hi, cmax)); return { L, c, Y: luminance(oklchToHex({ l: L, c, h: hi })) }; };
   let lo = 0.6, top = 1, best = at(1);
   for (let i = 0; i < 26; i++) { const m = (lo + top) / 2, p = at(m); if (p.Y >= y) { best = p; top = m; } else lo = m; }
@@ -135,8 +195,8 @@ function vividDay(name, h, t) {
   const L1 = lerp(a.L, b.L, w), c1 = lerp(a.c, b.c, w);
   const e = rise(t);
   let hex = oklchToHex({ l: lerp(from.l, L1, e), c: lerp(Math.min(from.c, c1), c1, e), h });
-  const floor = DAY_EDGE[name].y;                                 // never darker than the edge allows (text stays AA)
-  if (luminance(hex) < floor) hex = oklchToHex({ l: L1, c: c1, h });
+  const floor = Math.min(luminance(oklchToHex({ l: a.L, c: a.c, h: h0 })), luminance(oklchToHex({ l: b.L, c: b.c, h: h1 })));
+  if (luminance(hex) < floor) hex = oklchToHex({ l: L1, c: c1, h });   // never darker than the edge allows (text stays AA)
   return hex;
 }
 
@@ -144,9 +204,8 @@ function vividDay(name, h, t) {
 export function groundInk(g, theme = 'night') {
   const { h, c } = norm(g);
   if (c === 0) return theme === 'day' ? DAY.ink.hex : NIGHT.ink.hex;
-  if (c <= CALM) return calmLayer((theme === 'day' ? DAY : NIGHT).ink, h, c / CALM);
-  const t = (c - CALM) / (1 - CALM);
-  return theme === 'day' ? vividDay('ink', h, t) : vividNight('ink', h, t);
+  if (theme === 'day') return c <= CALM ? calmLayer(DAY.ink, h, c / CALM) : vividDay('ink', h, (c - CALM) / (1 - CALM));
+  return guardNight(c <= CALM ? calmLayer(NIGHT.ink, h, c / CALM) : vividNight('ink', h, (c - CALM) / (1 - CALM)));
 }
 
 /** The colours for a choice: { night: { ink, char, char2, char3, glass, scrim }, day: { ink, char, char2, char3 } } */
@@ -157,7 +216,7 @@ export function groundColors(g) {
       day: { ink: DAY.ink.hex, char: '#FFFFFF', char2: '#FFFFFF', char3: DAY.char3.hex } };
   }
   const k = Math.min(1, c / CALM), t = Math.max(0, (c - CALM) / (1 - CALM));
-  const N = name => (t > 0 ? vividNight(name, h, t) : calmLayer(NIGHT[name], h, k));
+  const N = name => guardNight(t > 0 ? vividNight(name, h, t) : calmLayer(NIGHT[name], h, k));
   const night = { ink: N('ink'), char: N('char'), char2: N('char2'), char3: N('char3') };
   if (t > 0) { const o = hexToOklab(night.char); night.glass = rgba(oklabToHex({ L: o.L - 0.009, a: o.a, b: o.b }), 0.72); }
   else night.glass = rgba(calmLayer(NIGHT.char, h, k, -0.009), 0.72);
@@ -173,8 +232,12 @@ export const groundHex = g => groundColors(g).night.ink;
 export function groundCSS(g) {
   const { night: n, day: d } = groundColors(g);
   const { h, c } = norm(g);
-  return `:root:root{--ink:${n.ink};--char:${n.char};--char-2:${n.char2};--char-3:${n.char3};--glass:${n.glass};--scrim:${n.scrim};--day-ink:${d.ink};--ground-h:${h};--ground-c:${c}}`
-    + `:root body.day{--ink:${d.ink};--char:${d.char};--char-2:${d.char2};--char-3:${d.char3}}`;
+  // on a vivid Night page the hero light (.ambient, base.css) would lift the words over it past their ceiling: soften it as
+  // the page brightens (to .15 at the edge). --ground-glow carries the same factor for any view's own glow layer.
+  const t = Math.max(0, (c - CALM) / (1 - CALM)), glow = +(1 - 0.85 * rise(t)).toFixed(3);
+  return `:root:root{--ink:${n.ink};--char:${n.char};--char-2:${n.char2};--char-3:${n.char3};--glass:${n.glass};--scrim:${n.scrim};--day-ink:${d.ink};--ground-h:${h};--ground-c:${c};--ground-glow:${glow}}`
+    + `:root body.day{--ink:${d.ink};--char:${d.char};--char-2:${d.char2};--char-3:${d.char3};--ground-glow:1}`
+    + (t > 0 ? `:root:root body:not(.day) .ambient{opacity:${glow}}` : '');
 }
 
 /* ------------------------------------------------------------------ state (browser) */
@@ -240,24 +303,28 @@ if (hasDOM) document.addEventListener('mc:ground', e => { live = { h: e.detail.h
 
 /* ------------------------------------------------------------------ the AA proof */
 /**
- * Every hue (0..359 step `hStep`) × place on the circle (0..1 step `cStep`): every text token at 4.5:1 and every large /
- * non-text token at 3:1 against every surface layer, in Night and Day.
- * → { ok, worst: { ratio, theme, text, surface, h, c } (text pairs), worstLarge, checked, failures: [...] }
+ * Every hue (0..359 step `hStep`) × place on the circle (0..1 step `cStep`), against every surface layer:
+ *   Night: every text token at 4.5:1, every large / non-text token at 3:1, and the words on each soft fill (TINTS_NIGHT,
+ *          composited over the layer) at 4.5:1;
+ *   Day:   every text token at 4.5:1, every large / non-text token at 3:1.
+ * → { ok, worst: { ratio, theme, text, surface, h, c } (4.5:1 pairs), worstLarge (3:1 pairs), checked, failures: [...] }
  */
 export function contrastReport({ hStep = 3, cStep = 0.05, min = AA, minLarge = AA_LARGE } = {}) {
   let worst = { ratio: Infinity }, worstLarge = { ratio: Infinity }, checked = 0; const failures = [];
   const layers = ['ink', 'char', 'char2', 'char3'];
+  const dayPairs = [...Object.entries(TEXT_DAY).map(([n, fg]) => [n, fg, null, min]), ...Object.entries(LARGE_DAY).map(([n, fg]) => [n, fg, null, minLarge])];
+  const nightPairs = NIGHT_PAIRS.map(([n, fg, tn, need]) => [n, fg, tn, need === AA ? min : minLarge]);
   for (let h = 0; h < 360; h += hStep) {
     for (let i = 0; i <= Math.round(1 / cStep); i++) {
       const c = Math.min(1, +(i * cStep).toFixed(4));
       const { night, day } = groundColors({ h, c });
-      const sets = [['night', night, TEXT_NIGHT, min], ['night', night, LARGE_NIGHT, minLarge], ['day', day, TEXT_DAY, min], ['day', day, LARGE_DAY, minLarge]];
-      for (const [theme, surf, texts, need] of sets) {
-        for (const L of layers) for (const [name, fg] of Object.entries(texts)) {
-          const r = contrast(fg, surf[L]); checked++;
-          const rec = { ratio: +r.toFixed(2), theme, text: name, surface: L, h, c };
+      for (const [theme, surf, pairs] of [['night', night, nightPairs], ['day', day, dayPairs]]) {
+        for (const L of layers) for (const [name, fg, tn, need] of pairs) {
+          const bg = tn ? onSurface(tn, surf[L]) : surf[L];
+          const r = contrast(fg, bg); checked++;
+          const rec = { ratio: +r.toFixed(2), theme, text: name, surface: tn ? `${L} + ${tn}` : L, h, c };
           if (need === min) { if (r < worst.ratio) worst = rec; } else if (r < worstLarge.ratio) worstLarge = rec;
-          if (r < need) failures.push({ ...rec, need, bg: surf[L] });
+          if (r < need) failures.push({ ...rec, need, bg });
         }
       }
     }
