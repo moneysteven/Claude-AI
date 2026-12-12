@@ -18,6 +18,7 @@ const cookieSession = require("cookie-session");
 const store = require("./lib/store");
 const { SECTIONS, OCCASIONS, EVENT_TYPES, sanitizeSection, str, email: cleanEmail, date: cleanDate, time: cleanTime } = require("./lib/content");
 const notify = require("./lib/notify");
+const whatsapp = require("./lib/whatsapp");
 const H = require("./public/js/hours");
 
 const PORT = Number(process.env.PORT) || 4000;
@@ -212,6 +213,8 @@ app.post("/api/orders", limiter(8, 60 * 60 * 1000), (req, res) => {
   if (r.error) return res.status(400).json({ error: r.error });
   const order = store.orders.add(Object.assign(r.value, { status: "new" }));
   notify.newOrder(order, store.getContent()).catch((e) => console.warn("Order email failed:", e.message));
+  // The restaurant gets the order on WhatsApp from the server, so the customer never leaves the website.
+  whatsapp.newOrder(order, store.getContent()).catch((e) => console.warn("Order WhatsApp failed:", e.message));
   res.status(201).json({ ok: true, id: order.id });
 });
 
@@ -240,7 +243,10 @@ app.post("/api/admin/login", limiter(10, 15 * 60 * 1000), (req, res) => {
   res.json({ ok: true });
 });
 app.post("/api/admin/logout", (req, res) => { req.session = null; res.json({ ok: true }); });
-app.get("/api/admin/me", (req, res) => res.json({ signedIn: !!(req.session && req.session.admin) }));
+app.get("/api/admin/me", (req, res) => {
+  const signedIn = !!(req.session && req.session.admin);
+  res.json(signedIn ? { signedIn, whatsappAlerts: whatsapp.enabled() } : { signedIn });
+});
 
 app.use("/api/admin", (req, res, next) => {
   if (!(req.session && req.session.admin)) return res.status(401).json({ error: "Please sign in." });
@@ -340,4 +346,5 @@ app.listen(PORT, () => {
   console.log("  Website:   http://localhost:" + PORT);
   console.log("  Dashboard: http://localhost:" + PORT + "/admin");
   console.log("  Data:      " + store.dir);
+  console.log("  Order WhatsApp alerts: " + (whatsapp.enabled() ? "on (" + whatsapp.provider() + ")" : "off (see README, Order alerts on WhatsApp)"));
 });

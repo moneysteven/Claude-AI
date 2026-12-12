@@ -40,12 +40,24 @@ Run it on any host that runs Node, such as Render, Railway, Fly.io or a small VP
 2. Serve it over HTTPS. In production, the sign-in cookie only travels over HTTPS.
 3. Keep the `data/` folder on a persistent disk. Bookings, orders, event requests, sign-ups and your edits live there as JSON files.
 4. To get an email for each booking, order and event request, fill in the `SMTP_` settings and `NOTIFY_EMAIL`. Each one still appears in the dashboard either way.
+5. To get each order on WhatsApp too, add a WhatsApp key (see "Order alerts on WhatsApp" below).
+
+### Order alerts on WhatsApp
+
+With the server, guests place orders, book tables and send event requests on the website without ever leaving it. Everything lands in the dashboard, which checks for new ones every 30 seconds, even in a background tab, and plays a short chime when one arrives (after any click on the page, since browsers only allow sound after that).
+
+The server can also send each order to the orders WhatsApp number, (876) 385-0648 (Settings, Orders, in the dashboard). Nothing happens on the guest's phone: the message comes from the server. Turn it on with **one** of these in the host's environment settings (or `.env`), then restart the app:
+
+- **CallMeBot** (free, quickest): follow the WhatsApp steps on callmebot.com from the phone that has the orders WhatsApp. It sends back an API key. Set `CALLMEBOT_APIKEY` to that key. CallMeBot can only message the number that asked for the key. It's a free outside service, not part of WhatsApp, and the order details pass through it.
+- **WhatsApp Cloud API** (Meta's official service): needs a Meta business account and a second number for the messages to come from. Set `WHATSAPP_TOKEN` (a permanent access token) and `WHATSAPP_PHONE_NUMBER_ID` (the sending number's ID). Set `WHATSAPP_TEMPLATE` to an approved message template with one `{{1}}` in its body, otherwise WhatsApp only delivers if the orders phone has messaged the sending number in the last 24 hours.
+
+When the app starts, its log says "Order WhatsApp alerts: on" or "off". The dashboard says the same under Settings, Orders. If a message fails, the order is still saved and the log says why. The code is in `lib/whatsapp.js`.
 
 ## Without a server
 
 The `public/` folder also works as a plain static site, on any host that serves files. With no server:
 
-- The booking form, the order form and the event request form open WhatsApp with everything already written out. Orders go to the order WhatsApp number, (876) 385-0648; bookings and event requests go to the main number.
+- There is nowhere to keep a form, so the booking form, the order form and the event request form open WhatsApp on the guest's phone with everything already written out. Orders go to the order WhatsApp number, (876) 385-0648; bookings and event requests go to the main number. To keep guests on the website, run the server.
 - The newsletter form opens an email, and shows the address in case it doesn't open.
 - Content comes from `public/js/site-data.js`, so edit that file by hand. The dashboard needs the server.
 
@@ -57,7 +69,7 @@ The `public/` folder also works as a plain static site, on any host that serves 
 **Real details**:
 
 - The phone number, (876) 337-4170, which is also used for WhatsApp.
-- The order WhatsApp number, (876) 385-0648. Every order from the website is sent there.
+- The order WhatsApp number, (876) 385-0648. With WhatsApp alerts switched on, the server sends every order there.
 - The Google Maps link for the exact location. "Get directions" opens that link.
 - The Instagram account, [@streetlightbarandgrill](https://www.instagram.com/streetlightbarandgrill). It's linked in the Events section and in the contact list.
 - The logo from the staff shirts, redrawn as a vector. It's in the top bar, the hero, the footer, the dashboard, the browser icon and the share picture.
@@ -69,8 +81,9 @@ The `public/` folder also works as a plain static site, on any host that serves 
 
 The dishes are cooked every day, so instead of a different special each night, the website has an "Order before you come" section under the menu. Guests first choose **Dine in** (the food comes on a plate at their table) or **Take out** (it's packed in a box to collect). The plate photos show what they'll get either way. Then they choose how many of each dish with + and −, pick a day and a time from the open hours, and add their name and number. The day list runs as far ahead as bookings do. The words follow the choice: "plates" and "Time you'll arrive" for dine in, "boxes" and "Pick-up time" for take out.
 
-- Pressing **Send order on WhatsApp** opens WhatsApp with the whole order written out (dishes, dine in or take out, the time, the name and number, and the total once prices are set), addressed to the order WhatsApp number, (876) 385-0648. The guest presses send there. Change the number in the dashboard under Settings, Orders, or as `order.whatsapp` in `public/js/site-data.js`. Orders can be for today; table bookings start tomorrow (see below).
-- With the server, each order is also saved, and appears in the dashboard under **Orders**, marked Dine in or Take out, and on **Tonight** under "New orders" until someone confirms it. Open an order to call or WhatsApp the guest, and to move it from New to Confirmed, Ready, Collected (Served, for dine in) or Cancelled. **Tonight** also adds up the dishes to cook today.
+- With the server, pressing **Place order** sends the order from the page; the guest stays on the website and sees "Your order is in." It appears in the dashboard under **Orders**, marked Dine in or Take out, and on **Tonight** under "New orders" until someone confirms it. If WhatsApp alerts are on, the server also sends the whole order (dishes, dine in or take out, the time, the name and number, and the total once prices are set) to the order WhatsApp number, (876) 385-0648. Change the number in the dashboard under Settings, Orders. Orders can be for today; table bookings start tomorrow (see below).
+- Without the server, the button reads **Send order on WhatsApp** and opens WhatsApp on the guest's phone with the order written out, addressed to `order.whatsapp` in `public/js/site-data.js`.
+- In the dashboard, open an order to call or WhatsApp the guest, and to move it from New to Confirmed, Ready, Collected (Served, for dine in) or Cancelled. **Tonight** also adds up the dishes to cook today.
 - Change the plates under **Plates**: the name, description, photo and price, and whether it is available. Switch a plate off and the website shows it as sold out. A plate can have a stand-in for the months it's out of season, such as lobster.
 - With no prices set, the website says the price is confirmed when the team replies. Once every plate in an order has a price, it shows the total.
 

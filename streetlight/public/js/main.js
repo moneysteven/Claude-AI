@@ -402,6 +402,12 @@
     var daySel = $("#ord-day"), timeSel = $("#ord-time"), err = $("#ord-error"), submit = $("#ord-submit"), bar = $("#order-bar");
     if (!form) return;
     var O = S.order || {}, MAX = 200;
+    // With the StreetLight server, an order is sent from the page and the customer never leaves the website.
+    // A plain copy of the site with no server falls back to WhatsApp, written out for them.
+    if (!O.endpoint) {
+      submit.textContent = "Send order on WhatsApp";
+      $("#ord-fine").textContent = "Your order opens in WhatsApp, written out for you. Press send and we’ll reply to confirm it and the price.";
+    }
     var plates = platesOn(Number(now.date.slice(5, 7)));
     var qty = plates.map(function () { return 0; });
 
@@ -531,27 +537,39 @@
       };
       var when = H.longDate(order.date) + " at " + H.hm(H.toMin(order.time));
       var summary = takeOut() ? platesText(count()) + " to take out, ready " + when + "." : platesText(count()) + " to eat in, " + when + ".";
+      if (O.endpoint) {
+        submit.disabled = true; submit.textContent = "Sending…";
+        postJSON(O.endpoint, order)
+          .then(function () { done("sent", summary, phone, null); })
+          .catch(function (e2) { err.textContent = failText(e2); })
+          .then(function () { submit.disabled = false; submit.textContent = "Place order"; });
+        return;
+      }
       var priced = c.every(function (x) { return x.p.price > 0; });
       var sum = c.reduce(function (a, x) { return a + x.p.price * x.n; }, 0);
-      // Every order goes to the order WhatsApp, written out in full. WhatsApp opens straight from the tap,
+      // No server: the order goes to the order WhatsApp, written out in full. WhatsApp opens straight from the tap,
       // so a pop-up blocker lets it through; the button on the next screen opens it again if not.
       var url = waURL("Hi StreetLight, I'd like to order " + (takeOut() ? "to take out" : "to eat in") + ":\n\n" +
         c.map(function (x) { return x.n + " x " + x.p.dish + (x.p.price ? " (" + money(x.p.price * x.n) + ")" : ""); }).join("\n") +
         (priced ? "\nTotal: " + money(sum) + " JMD" : "") +
         "\n\n" + (takeOut() ? "Take out, pick up: " : "Dine in, arriving: ") + when + "\nName: " + name + "\nPhone: " + phone + (email ? "\nEmail: " + email : "") + (order.notes ? "\nNotes: " + order.notes : ""), O.whatsapp);
       try { window.open(url, "_blank", "noopener"); } catch (e3) { /* pop-up blocked: the button below still works */ }
-      // With the StreetLight server, the order is also saved so it shows in the dashboard.
-      if (O.endpoint) postJSON(O.endpoint, order).catch(function (e2) { if (window.console) console.warn("[StreetLight] order not saved", e2); });
-      done(summary, url);
+      done("whatsapp", summary, phone, url);
     });
 
-    function done(summary, url) {
+    function done(mode, summary, phone, url) {
       form.hidden = true; updateBar();
       $("#ordered-summary").textContent = summary;
-      $("#ordered-title").textContent = "Almost there.";
-      $("#ordered-next").textContent = "Your order is written out in WhatsApp. Press send there and we’ll confirm shortly. If WhatsApp didn’t open, use the button below.";
       var wa = $("#ordered-wa");
-      wa.href = url; wa.hidden = false;
+      if (mode === "sent") {
+        $("#ordered-title").textContent = "Your order is in.";
+        $("#ordered-next").textContent = "Thank you. We’ll confirm it and the price on WhatsApp or by text at " + phone + ", usually within a few minutes.";
+        wa.hidden = true;
+      } else {
+        $("#ordered-title").textContent = "Almost there.";
+        $("#ordered-next").textContent = "Your order is written out in WhatsApp. Press send there and we’ll confirm shortly. If WhatsApp didn’t open, use the button below.";
+        wa.href = url; wa.hidden = false;
+      }
       showDone($("#ordered"));
     }
     $("#ordered-again").addEventListener("click", function () {

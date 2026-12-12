@@ -83,6 +83,7 @@
   var C = null, bookings = [], orders = [], reqs = [], subs = [], view = "tonight", sheetCtx = null;
   var ui = { bkFilter: "upcoming", bkSearch: "", ordFilter: "upcoming", cat: { menu: 0, bar: 0 } };
   var seenPending = {}, seenOrders = {}, seenReqs = {};
+  var alertsOn = false; // whether the server sends each order to the orders WhatsApp
   var lastHours = {}; // so switching a day off and on again brings its times back
   var dlg = $("#sheet");
 
@@ -124,8 +125,8 @@
   }
   function loadAll() {
     return Promise.all([api("GET", "/api/admin/content"), api("GET", "/api/admin/bookings"), api("GET", "/api/admin/subscribers"),
-      api("GET", "/api/admin/orders"), api("GET", "/api/admin/event-requests")])
-      .then(function (r) { C = normalise(r[0]); bookings = r[1]; subs = r[2]; orders = r[3]; reqs = r[4]; });
+      api("GET", "/api/admin/orders"), api("GET", "/api/admin/event-requests"), api("GET", "/api/admin/me").catch(function () { return {}; })])
+      .then(function (r) { C = normalise(r[0]); bookings = r[1]; subs = r[2]; orders = r[3]; reqs = r[4]; alertsOn = !!r[5].whatsappAlerts; });
   }
 
   // Autosave: a short pause after the last change, then one request per section.
@@ -570,7 +571,8 @@
     var byDate = {}, order = [];
     list.forEach(function (o) { if (!byDate[o.date]) { byDate[o.date] = []; order.push(o.date); } byDate[o.date].push(o); });
     var wa = C.order.whatsapp ? "+" + C.order.whatsapp.replace(/^(1)(\d{3})(\d{3})(\d{4})$/, "$1 ($2) $3-$4") : "";
-    return head("Orders", upcoming + " upcoming " + (upcoming === 1 ? "order" : "orders") + ", to eat in or take out." + (wa ? " Each one is also sent to " + esc(wa) + " on WhatsApp." : "")) +
+    return head("Orders", upcoming + " upcoming " + (upcoming === 1 ? "order" : "orders") + ", to eat in or take out. New orders from the website appear here on their own" +
+      (wa && alertsOn ? ", and each one is also sent to " + esc(wa) + " on WhatsApp." : ".")) +
       '<div class="toolbar"><div class="seg" role="group" aria-label="Show">' +
       Object.keys(F).map(function (k) { return '<button type="button" data-act="ord-filter" data-f="' + k + '" aria-pressed="' + (f === k) + '">' + F[k] + "</button>"; }).join("") + "</div></div>" +
       (order.length ? order.map(function (d) {
@@ -664,7 +666,9 @@
       group("Contact", f("Phone to dial", "phone", "+18765550142", "tel") + f("Phone as shown", "phoneDisplay", "(876) 555-0142") + f("WhatsApp number", "whatsapp", "18765550142", "tel") +
         f("Email", "email", "", "email") + f("Events email", "eventsEmail", "", "email") + f("Parking", "parking")) +
       group("Orders", frow("WhatsApp for orders", '<input class="inp-r" id="{id}" type="tel" data-bind="order.whatsapp" value="' + esc(C.order.whatsapp) + '" placeholder="18763850648">'),
-        { foot: "Every order from the website opens in WhatsApp, written out and addressed to this number. Country code first, digits only." }) +
+        { foot: (alertsOn ? "Customers place orders on the website without leaving it. Each new order comes in here, and the server sends it to this number on WhatsApp."
+          : "Customers place orders on the website without leaving it, and each new order comes in here. WhatsApp alerts to this number aren’t switched on yet: they need a key on the server (see the README).") +
+          " Country code first, digits only." }) +
       group("Social links", c.social.map(function (s, i) {
         return '<div class="row"><input class="inp" data-bind="social" data-i="' + i + '" data-k="label" value="' + esc(s.label) + '" placeholder="Name" aria-label="Link name" style="max-width:140px">' +
           '<input class="inp" data-bind="social" data-i="' + i + '" data-k="url" value="' + esc(s.url) + '" placeholder="https://" aria-label="Link address">' +
@@ -1140,12 +1144,43 @@
   });
 
   /* ---------- New bookings arrive while you work ---------- */
+  // A short two-note chime, made in the browser. Browsers only allow sound after a tap or key press on the page,
+  // which signing in or any click gives.
+  var audio = null;
+  function unlockSound() {
+    try {
+      var A = window.AudioContext || window.webkitAudioContext;
+      if (!audio && A) audio = new A();
+      if (audio && audio.state === "suspended") audio.resume();
+    } catch (e) { /* no sound on this browser */ }
+  }
+  document.addEventListener("pointerdown", unlockSound, { passive: true });
+  document.addEventListener("keydown", unlockSound);
+  function chime() {
+    if (!audio || audio.state !== "running") return;
+    var t = audio.currentTime;
+    [[880, 0], [1318.5, 0.16]].forEach(function (n) {
+      var o = audio.createOscillator(), g = audio.createGain();
+      o.type = "sine"; o.frequency.value = n[0];
+      g.gain.setValueAtTime(0.0001, t + n[1]);
+      g.gain.exponentialRampToValueAtTime(0.25, t + n[1] + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + 0.5);
+      o.connect(g); g.connect(audio.destination);
+      o.start(t + n[1]); o.stop(t + n[1] + 0.55);
+    });
+  }
+  // While the dashboard is in a background tab, the tab's title counts what came in.
+  var baseTitle = document.title, unseen = 0;
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) { unseen = 0; document.title = baseTitle; }
+  });
+
   function startPolling() {
     bookings.forEach(function (b) { if (b.status === "pending") seenPending[b.id] = 1; });
     orders.forEach(function (o) { seenOrders[o.id] = 1; });
     reqs.forEach(function (r) { seenReqs[r.id] = 1; });
     setInterval(function () {
-      if (document.hidden || $("#app").hidden) return;
+      if ($("#app").hidden) return;   // keeps checking in a background tab too, so new orders still chime
       Promise.all([api("GET", "/api/admin/bookings"), api("GET", "/api/admin/orders"), api("GET", "/api/admin/event-requests")]).then(function (r) {
         var nb = r[0].filter(function (b) { return b.status === "pending" && !seenPending[b.id]; });
         var no = r[1].filter(function (o) { return !seenOrders[o.id]; });
@@ -1161,6 +1196,8 @@
         if (nr.length) msg.push(nr.length === 1 ? "an event request from " + nr[0].name : nr.length + " event requests");
         if (msg.length) {
           var text = "New: " + msg.join(", ") + ".";
+          chime();
+          if (document.hidden) { unseen += nb.length + no.length + nr.length; document.title = "(" + unseen + ") New at StreetLight"; }
           toast(text, false, { label: "View", href: nb.length ? "#tonight" : no.length ? "#orders" : "#requests" });
           var typing = P.isOpen() || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
           if (["tonight", "bookings", "orders", "requests"].indexOf(view) !== -1 && !dlg.open && !typing) render();
