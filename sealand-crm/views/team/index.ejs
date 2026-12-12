@@ -2,7 +2,7 @@
 <div class="page-head">
   <div>
     <h1>Team</h1>
-    <p class="muted">Sales representatives, managers and owners<%= seeStats ? ' · figures are for this month' : '' %></p>
+    <p class="muted">Everyone who signs in<%= seeStats ? ' · figures are for this month' : '' %></p>
   </div>
   <% if (can('team.manage')) { %><a class="btn btn-primary" href="/team/new"><%- icon('plus', 16) %> Add team member</a><% } %>
 </div>
