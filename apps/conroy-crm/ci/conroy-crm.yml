@@ -1,0 +1,96 @@
+# Conroy CRM: the phase-1 gate on Node 22 and Node 24 (PHASE-1-BRIEF.md §9: every test passes on both before phase 2).
+# Ready to use: copy this file to .github/workflows/conroy-crm.yml at the repository root (this phase does not touch
+# the root .github folder). Tests marked `security` are part of these suites; none may fail.
+name: Conroy CRM
+
+on:
+  push:
+    paths: ['apps/conroy-crm/**']
+  pull_request:
+    paths: ['apps/conroy-crm/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: conroy-crm-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/conroy-crm
+
+jobs:
+  test:
+    name: Unit, API and database tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: apps/conroy-crm/package-lock.json
+      - name: PostgreSQL 16 programs (the tests start their own throwaway cluster)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-16
+          sudo systemctl stop postgresql || true
+          echo "PG_BIN=/usr/lib/postgresql/16/bin" >> "$GITHUB_ENV"
+      - run: npm ci --ignore-scripts
+      - name: The committed 0001 is still the cut of schema.sql
+        run: npm run cut-migrations -- --check
+      - run: npm test
+        env:
+          CRM_TEST_CONCURRENCY: '2'
+
+  e2e:
+    name: End-to-end, phone and desktop (Node ${{ matrix.node }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: apps/conroy-crm/package-lock.json
+      - name: PostgreSQL 16 programs
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-16
+          sudo systemctl stop postgresql || true
+          echo "PG_BIN=/usr/lib/postgresql/16/bin" >> "$GITHUB_ENV"
+      - run: npm ci --ignore-scripts
+      # Playwright is a tool of the test machine, never a dependency of the app: installed globally, found through
+      # NODE_PATH.
+      - name: Playwright and Chromium
+        run: |
+          npm install -g playwright@1.63.0
+          npx -y playwright@1.63.0 install --with-deps chromium
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+      - run: npm run test:e2e
+        env:
+          CRM_SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
+      - name: Screenshots for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-node${{ matrix.node }}
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: ignore
+          retention-days: 14

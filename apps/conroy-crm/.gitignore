@@ -1,0 +1,10 @@
+# Conroy CRM: never committed
+node_modules/
+var/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+test-results/
+screenshots/

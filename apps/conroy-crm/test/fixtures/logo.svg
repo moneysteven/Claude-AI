@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg [
+  <!ENTITY outside SYSTEM "http://example.invalid/never-loaded.txt">
+]>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="240" viewBox="0 0 600 240">
+  <title>Purple Plum Cafe</title>
+  <desc>&outside;</desc>
+  <script>document.title = 'the logo script ran'; window.logoScriptRan = true;</script>
+  <rect x="10" y="10" width="220" height="220" rx="44" fill="#7c3aed"/>
+  <circle cx="120" cy="120" r="58" fill="#ffffff"/>
+  <circle cx="120" cy="120" r="30" fill="#7c3aed"/>
+  <rect x="262" y="66" width="320" height="42" rx="10" fill="#5b21b6"/>
+  <rect x="262" y="132" width="220" height="42" rx="10" fill="#a78bfa"/>
+</svg>

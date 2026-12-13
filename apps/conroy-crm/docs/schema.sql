@@ -123,6 +123,12 @@ BEGIN
 END
 $db$;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
+-- Large objects sit outside row-level security and outside each business's files, so no CRM login may make one
+-- (finding T7). The functions belong to the bootstrap superuser: on a host whose admin is not a superuser the REVOKE
+-- changes nothing (PostgreSQL only warns), and PART 14 check (m) then notes it instead of failing.
+-- (The server-side lo_import is already closed to PUBLIC by PostgreSQL itself.)
+REVOKE EXECUTE ON FUNCTION pg_catalog.lo_create(oid), pg_catalog.lo_creat(integer),
+  pg_catalog.lo_from_bytea(oid, bytea) FROM PUBLIC;
 
 -- =====================================================================================================================
 -- PART 1. Schemas, extensions, the sealed request context, helper functions
@@ -1065,10 +1071,87 @@ BEGIN
   RETURN n;
 END $$;
 
+-- Catalogue seal (finding T3, T4). The deploy login is a member of crm_owner, so it can change functions, triggers
+-- and policies on the tables crm_auth's entry points write; code planted there would run as crm_auth. A CRM login can
+-- also lift its own role timeouts (ALTER ROLE ... SET). Neither can be prevented by grants, so every migration ends by
+-- recording what the catalogue holds (a REFRESH of crm_log.catalogue_seal, run by the admin as crm_log_owner, which no
+-- login can act as), and the tripwire below reports any difference. One row per object, so the alert names what changed:
+--   functions (owner, body, settings, rights), tables, views and sequences (owner, row-level security, rights, view
+--   text), triggers, policies, rules, column defaults, constraints, types, the two schemas (owner, rights) and the
+--   role settings of the CRM logins (timeouts, search_path).
+CREATE FUNCTION crm_log.catalogue_items() RETURNS TABLE (item text, digest text)
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+  WITH ns AS (SELECT oid FROM pg_namespace WHERE nspname IN ('crm', 'crm_log'))
+  SELECT 'schema ' || n.nspname, md5(concat_ws('|', n.nspowner::regrole::text, n.nspacl::text))
+    FROM pg_namespace n WHERE n.oid IN (SELECT oid FROM ns)
+  UNION ALL
+  SELECT 'function ' || p.oid::regprocedure::text,
+         md5(concat_ws('|', p.proowner::regrole::text, p.prokind, p.prosecdef, p.proleakproof, p.proisstrict,
+                       p.provolatile, p.prolang::text, p.prorettype::regtype::text,
+                       array_to_string(ARRAY(SELECT x FROM unnest(p.proconfig) x ORDER BY 1), ','),
+                       p.prosrc, p.probin, p.proacl::text))
+    FROM pg_proc p WHERE p.pronamespace IN (SELECT oid FROM ns)
+  UNION ALL
+  -- (row-level security on business tables, and the three log triggers being on, have their own rows below)
+  SELECT 'relation ' || c.oid::regclass::text,
+         md5(concat_ws('|', c.relkind, c.relowner::regrole::text,
+                       CASE WHEN c.relname = 'tenant_registry' OR NOT EXISTS (SELECT 1 FROM pg_attribute a
+                              WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped)
+                            THEN c.relrowsecurity::text || c.relforcerowsecurity::text END,
+                       c.relacl::text, c.reloptions::text,
+                       CASE WHEN c.relkind IN ('v', 'm') THEN pg_get_viewdef(c.oid) END))
+    FROM pg_class c WHERE c.relnamespace IN (SELECT oid FROM ns) AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
+     -- the transient copy a REFRESH of the seal makes next to it (only crm_log_owner can create in crm_log)
+     AND NOT (c.relnamespace = 'crm_log'::regnamespace AND c.relname LIKE 'pg\_temp\_%')
+  UNION ALL
+  SELECT 'trigger ' || t.tgrelid::regclass::text || ' ' || t.tgname,
+         md5(pg_get_triggerdef(t.oid) || '|' || CASE WHEN t.tgrelid = 'crm_log.security_log'::regclass
+               AND t.tgname IN ('security_log_chain', 'security_log_no_update', 'security_log_no_truncate')
+               THEN '' ELSE t.tgenabled::text END)
+    FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+   WHERE c.relnamespace IN (SELECT oid FROM ns) AND NOT t.tgisinternal
+  UNION ALL
+  SELECT 'policy ' || pl.polrelid::regclass::text || ' ' || pl.polname,
+         md5(concat_ws('|', pl.polcmd, pl.polpermissive,
+                       (SELECT string_agg(CASE WHEN r = 0 THEN 'public' ELSE r::regrole::text END, ',' ORDER BY 1)
+                          FROM unnest(pl.polroles) r),
+                       pg_get_expr(pl.polqual, pl.polrelid), pg_get_expr(pl.polwithcheck, pl.polrelid)))
+    FROM pg_policy pl JOIN pg_class c ON c.oid = pl.polrelid WHERE c.relnamespace IN (SELECT oid FROM ns)
+  UNION ALL
+  SELECT 'rule ' || r.ev_class::regclass::text || ' ' || r.rulename, md5(pg_get_ruledef(r.oid) || '|' || r.ev_enabled::text)
+    FROM pg_rewrite r JOIN pg_class c ON c.oid = r.ev_class
+   WHERE c.relnamespace IN (SELECT oid FROM ns) AND r.rulename <> '_RETURN'
+  UNION ALL
+  SELECT 'default ' || d.adrelid::regclass::text || '.' || a.attname, md5(pg_get_expr(d.adbin, d.adrelid))
+    FROM pg_attrdef d JOIN pg_class c ON c.oid = d.adrelid
+    JOIN pg_attribute a ON a.attrelid = d.adrelid AND a.attnum = d.adnum
+   WHERE c.relnamespace IN (SELECT oid FROM ns)
+  UNION ALL
+  SELECT 'constraint ' || CASE WHEN co.conrelid <> 0 THEN co.conrelid::regclass::text ELSE co.contypid::regtype::text END
+           || ' ' || co.conname, md5(pg_get_constraintdef(co.oid))
+    FROM pg_constraint co WHERE co.connamespace IN (SELECT oid FROM ns)
+  UNION ALL
+  SELECT 'type ' || ty.oid::regtype::text,
+         md5(concat_ws('|', ty.typtype, ty.typowner::regrole::text, ty.typbasetype::regtype::text, ty.typacl::text,
+                       (SELECT string_agg(e.enumlabel::text, ',' ORDER BY e.enumsortorder) FROM pg_enum e WHERE e.enumtypid = ty.oid)))
+    FROM pg_type ty WHERE ty.typnamespace IN (SELECT oid FROM ns) AND ty.typrelid = 0 AND ty.typelem = 0
+  UNION ALL
+  SELECT 'role_setting ' || r.rolname || CASE WHEN s.setdatabase = 0 THEN '' ELSE ' in this database' END,
+         md5(array_to_string(ARRAY(SELECT x FROM unnest(s.setconfig) x ORDER BY 1), ','))
+    FROM pg_db_role_setting s JOIN pg_roles r ON r.oid = s.setrole
+   WHERE r.rolname IN ('crm_app', 'crm_jobs', 'crm_maint', 'crm_migrator', 'crm_backup')
+     AND s.setdatabase IN (0, (SELECT d.oid FROM pg_database d WHERE d.datname = current_database()))
+$$;
+
+-- The seal: a materialized view holds the snapshot taken at its last REFRESH, which only its owner (crm_log_owner)
+-- may run. Every migration ends with that REFRESH (PART 13f). It is not a table, so the brief's table count holds.
+CREATE MATERIALIZED VIEW crm_log.catalogue_seal AS SELECT i.item, i.digest FROM crm_log.catalogue_items() i;
+
 -- Tripwire (critic #4): the anchor job (crm_jobs) calls this every minute and the server at boot. Any row is an alert
 -- to the platform operator and fails the boot: row-level security switched off or not forced on a business table, a
 -- security-log trigger missing or disabled, a log table or function no longer owned by crm_log_owner, a login that can
--- act as crm_log_owner or crm_auth, or an app login with superuser or BYPASSRLS. It reads only the catalogue.
+-- act as crm_log_owner or crm_auth, an app login with superuser or BYPASSRLS, or anything in the catalogue that differs
+-- from what the last migration sealed (at most 20 such rows). It reads only the catalogue.
 CREATE FUNCTION crm_log.integrity_check() RETURNS TABLE (problem text)
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
   SELECT 'rls_off: ' || n.nspname || '.' || c.relname
@@ -1097,6 +1180,15 @@ CREATE FUNCTION crm_log.integrity_check() RETURNS TABLE (problem text)
    WHERE r.rolname IN ('crm_app', 'crm_jobs', 'crm_migrator', 'crm_maint', 'crm_auth', 'crm_log_owner', 'crm_owner',
                        'crm_ai_reader')
      AND (r.rolsuper OR r.rolbypassrls)
+  UNION ALL
+  SELECT 'catalogue: not sealed' WHERE NOT EXISTS (SELECT 1 FROM crm_log.catalogue_seal)
+  UNION ALL
+  (SELECT 'catalogue: ' || CASE WHEN s.item IS NULL THEN 'added ' || n.item
+                                WHEN n.item IS NULL THEN 'removed ' || s.item
+                                ELSE 'changed ' || n.item END
+     FROM crm_log.catalogue_items() n FULL JOIN crm_log.catalogue_seal s ON s.item = n.item
+    WHERE n.digest IS DISTINCT FROM s.digest AND EXISTS (SELECT 1 FROM crm_log.catalogue_seal)
+    ORDER BY coalesce(n.item, s.item) LIMIT 20)
 $$;
 
 -- Row-level security on crm_log (crm_log_owner owns these tables, so FORCE makes the policies apply to it too).
@@ -1110,9 +1202,12 @@ ALTER TABLE crm_log.security_log_anchors FORCE ROW LEVEL SECURITY;
 CREATE POLICY log_read ON crm_log.security_log FOR SELECT
   USING (tenant_id = (SELECT crm_log.ctx_tenant()) AND (SELECT crm_log.ctx_has('security.log')));
 -- Appending: any sealed context of that business. Before full sign-in (preauth, restricted) only sign-in events.
+-- Before full sign-in a row names no person or the context's own (finding T6).
 CREATE POLICY log_append ON crm_log.security_log FOR INSERT
   WITH CHECK (tenant_id = (SELECT crm_log.ctx_log_tenant())
-              AND ((SELECT crm_log.ctx_tenant()) IS NOT NULL OR event LIKE 'authn.%'));
+              AND ((SELECT crm_log.ctx_tenant()) IS NOT NULL
+                   OR (event LIKE 'authn.%'
+                       AND (actor_user_id IS NULL OR actor_user_id = (SELECT crm_log.ctx_user())))));
 CREATE POLICY log_owner_read ON crm_log.security_log FOR SELECT TO crm_log_owner USING (true);
 CREATE POLICY log_retention ON crm_log.security_log FOR DELETE TO crm_log_owner
   USING (at < now() - interval '13 months');
@@ -2058,6 +2153,7 @@ CREATE TABLE crm.email_outbox (
   sent_at         timestamptz,
   PRIMARY KEY (id),
   UNIQUE (tenant_id, id),
+  FOREIGN KEY (tenant_id, to_user_id) REFERENCES crm.users (tenant_id, id),   -- only a person of the same business
   CHECK (to_user_id IS NOT NULL OR to_email_enc IS NOT NULL)
 );
 CREATE UNIQUE INDEX email_outbox_dedupe ON crm.email_outbox (tenant_id, dedupe_key) WHERE dedupe_key IS NOT NULL;
@@ -3267,8 +3363,12 @@ CREATE POLICY own_codes ON crm.recovery_codes TO crm_scoped
 -- pending_signins, password_reset_tokens, email_tokens: crm_auth only (no policy, and no grant, for anyone else).
 
 -- 12e. Email outbox: any sealed context of the business may queue a message (also before sign-in: reset links,
---      security notices); only jobs read, send and clear them.
-CREATE POLICY queue ON crm.email_outbox FOR INSERT WITH CHECK (tenant_id = (SELECT crm_log.ctx_log_tenant()));
+--      security notices); only jobs read, send and clear them. Before full sign-in (preauth, restricted) a context
+--      may queue only for its own person, at the address on file (finding T6).
+CREATE POLICY queue ON crm.email_outbox FOR INSERT
+  WITH CHECK (tenant_id = (SELECT crm_log.ctx_log_tenant())
+              AND ((SELECT crm_log.ctx_kind()) NOT IN ('preauth', 'restricted')
+                   OR (to_user_id = (SELECT crm_log.ctx_user()) AND to_email_enc IS NULL)));
 CREATE POLICY send ON crm.email_outbox FOR SELECT
   USING (tenant_id = (SELECT crm_log.ctx_tenant()) AND (SELECT crm_log.ctx_is_system()));
 CREATE POLICY send_update ON crm.email_outbox FOR UPDATE
@@ -3627,6 +3727,12 @@ SET ROLE crm_owner;
 REVOKE CREATE ON SCHEMA crm FROM crm_auth;
 RESET ROLE;
 
+-- [each phase] 13f. The last step of every migration: seal the catalogue as it now stands (the tripwire compares
+-- against it; PART 6). It runs as crm_log_owner, which no login can act as, so the deploy login cannot re-seal.
+SET ROLE crm_log_owner;
+REFRESH MATERIALIZED VIEW crm_log.catalogue_seal;
+RESET ROLE;
+
 -- =====================================================================================================================
 -- PART 14. Checks. They run at the end of this file (the file fails if any finds a row) and again in the test suite
 -- (test/rls/coverage.test.js).
@@ -3705,6 +3811,19 @@ BEGIN
   -- (l) The tripwire finds nothing on a fresh load (critic #4).
   SELECT string_agg(problem, ', ') INTO bad FROM crm_log.integrity_check();
   IF bad IS NOT NULL THEN RAISE EXCEPTION 'check (l) integrity: %', bad; END IF;
+  -- (m) No CRM login can make a large object (finding T7). Only the functions' owner can take the right away: on a
+  --     host whose admin is not a superuser this is a notice for the platform operator, not a failure.
+  SELECT string_agg(r || ':' || f, ', ') INTO bad
+    FROM unnest(ARRAY['crm_app', 'crm_jobs', 'crm_maint', 'crm_migrator']) r,
+         unnest(ARRAY['lo_create(oid)', 'lo_creat(integer)', 'lo_from_bytea(oid,bytea)', 'lo_import(text)',
+                      'lo_import(text,oid)']) f
+   WHERE has_function_privilege(r, 'pg_catalog.' || f, 'EXECUTE');
+  IF bad IS NOT NULL THEN
+    IF (SELECT rolsuper FROM pg_roles WHERE rolname = session_user) THEN
+      RAISE EXCEPTION 'check (m) can make large objects: %', bad;
+    END IF;
+    RAISE NOTICE 'check (m) the host keeps large objects open to every login (ask the host to revoke): %', bad;
+  END IF;
 END
 $checks$;
 -- =====================================================================================================================

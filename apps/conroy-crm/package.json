@@ -1,0 +1,24 @@
+{
+  "name": "conroy-crm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A CRM that any small business can sign up for and use as its own, with its own name and logo.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node --disallow-code-generation-from-strings --permission --allow-fs-read=. --allow-fs-write=./var server/index.js",
+    "migrate": "node tools/migrate.mjs",
+    "cut-migrations": "node tools/cut-migrations.mjs",
+    "verify-log": "node tools/verify-log.mjs",
+    "test": "node tools/run-tests.mjs unit api rls",
+    "test:e2e": "node tools/run-tests.mjs e2e",
+    "test:all": "node tools/run-tests.mjs unit api rls e2e",
+    "test:coverage": "node tools/run-tests.mjs --coverage unit api rls"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
+  }
+}
