@@ -14,7 +14,8 @@ Ground rules:
 - Build in `apps/conroy-crm/` only. Do not edit `apps/meet-conroy` or `apps/meet-conroy-server`. Do not commit or push
   unless the owner asks.
 - Node.js 22 LTS for development and CI (CI also runs Node 24, the deploy target), `node:http`, built-in `crypto` and
-  `zlib`. PostgreSQL 16. Front end: vanilla ES modules, no build step.
+  `zlib`. PostgreSQL 16 or later: the host's major version, which the tests use too. Front end: vanilla ES modules,
+  no build step.
 - One runtime dependency in phase 1: `pg@8.23.1` (exact pin, `npm ci --ignore-scripts`). Playwright is preinstalled
   and used only by the tests (`require('playwright')`, `chromium.launch()`).
 - Product name from `APP_NAME` (default "Conroy CRM"), shown only in small text on the sign-up page and in email
@@ -124,13 +125,14 @@ apps/conroy-crm/
     auth/codes.js         6-digit emailed codes: make, HMAC, store, check, attempts, send limits
     auth/stepup.js        send-code and step-up routes, grant_step_up, grant use for downloads (phase 2 routes)
     auth/context.js       freezes what begin_request returned into ctx
-    db/pool.js            two pools: crm_app (web) and crm_jobs (jobs), TLS verify-full, statement_timeout,
-                          application_name; LISTEN client
+    db/pool.js            two pools: crm_app (web) and crm_jobs (jobs), TLS verify-full, application_name; LISTEN
+                          client. Timeouts are the roles' own (schema.sql PART 0); the pools do not override them
     db/tx.js              withRequest(cookie, mode, fn), withSigned(purpose, payload, fn) for public entry points,
                           withJob(tenantId, job, fn)
     db/assert.js          assertion(client, purpose, payload) → [minute, mac]
     db/migrate.js         migration runner (schema_migrations; one transaction per file)
-    db/migrations/0001_phase1.sql   the phase-1 subset of schema.sql (§4), byte-for-byte the same statements
+    db/migrations/0001_phase1.sql   cut from docs/schema.sql by tools/cut-migrations.mjs (§4) and committed. What
+                          must match is the catalogue it produces, not the text (`migrations.phase1_matches_schema`)
     services/signup.js    sign-up, verify-email, resend, duplicate-email path
     services/brand.js     brand read/update, logo upload/remove, sign-in link rotate, manifest, public brand
     services/png.js       PNG reader (signature, chunks, CRC, IHDR rules), inflate with output cap, box-filter resize,
@@ -167,7 +169,8 @@ apps/conroy-crm/
     js/api.js             fetch wrapper: CSRF header, X-CRM-Passive, 401/403/409/413/423/429 handling, code panel retry
     js/dom.js             element builders with textContent only; Trusted Types: no HTML sinks used
     js/brand.js           applies accent variables, header logo, title, favicon links, manifest link
-                          (crossorigin="use-credentials", so the browser sends the cookie for /api/manifest)
+                          (crossorigin="use-credentials", so the browser sends the cookie for
+                          /api/brand/manifest.webmanifest)
     js/events.js          EventSource('/api/events'); brand → refetch /api/brand; signed_out → sign-in page
     js/idle.js            idle warning at limit − 60 s; "Stay signed in" sends one active call
     js/codepanel.js       "We sent a 6-digit code to a•••@…"; one-time-code input; send again
@@ -186,9 +189,9 @@ apps/conroy-crm/
   help/guide.md           Getting started, Signing in, Your sign-in link, Changing your name, logo and colour, Your
                           account and password, Opening another account
   test/
-    helpers/cluster.js    starts a throwaway PostgreSQL of the host's major version (16) as the postgres OS user
-                          (postgres refuses root), private
-                          port, loads migrations as the admin role, loads the assert key as crm_migrator, removes it after
+    helpers/cluster.js    starts a throwaway PostgreSQL of the host's major version (16 or later) as the postgres
+                          OS user (postgres refuses root) on a private port, loads migrations as the admin role,
+                          loads the assert key as crm_migrator, removes it after
     helpers/app.js        starts the server in-process with fakes (outbox mailer, disk store, disk anchors, fake HIBP)
     helpers/sign.js       the same assertion() as the server, for database tests
     helpers/outbox.js     reads emails from the outbox directory (codes, links)
@@ -200,6 +203,8 @@ apps/conroy-crm/
     unit/*.test.js, api/*.test.js, rls/*.test.js, e2e/*.test.js   (node:test; e2e drives Playwright)
   tools/
     pg-test-cluster.js    the cluster helper for local runs
+    cut-migrations.mjs    cuts docs/schema.sql into db/migrations/000N_*.sql by the PART phases and markers (§4); the
+                          same rules as rls-proof.js section 30
     migrate.mjs           deploy migrations (grants itself SET on crm_auth/crm_log_owner for the run, revokes after)
     verify-log.mjs        verifies every business's chain against the latest outside anchor
 ```
@@ -208,7 +213,26 @@ apps/conroy-crm/
 
 ## 4. Database: the phase-1 subset of schema.sql
 
-`0001_phase1.sql` contains these parts of [schema.sql](schema.sql), unchanged:
+`0001_phase1.sql` is cut from [schema.sql](schema.sql) by rule, never edited by hand (`tools/cut-migrations.mjs`, the
+same rules as [rls-proof.js](rls-proof.js) section 30):
+
+- It takes the statements of the PARTs in the table below, copied unchanged and in file order.
+- Inside those PARTs, a comment line that starts with `[from phase N]` moves the statements after it, up to the next
+  blank line, to migration N, because they name tables or functions that arrive later: the duplicate check and sale
+  numbers (PART 11), the owner-change and soft-delete guards on phase-2 tables (PART 11d), the later phases'
+  permission, privacy, accounting and scope policies (PART 12: phases 2, 5 and 6) and their grants (PART 13: phases 2,
+  3, 5 and 6).
+- A comment line that starts with `[each phase]` marks the catalogue-driven statements that every migration repeats;
+  each covers the tables that exist by then and skips what is already there: the standard business policy loop (12a),
+  PART 13's PUBLIC revokes and the app group's table grants (13a), the backup grants (13e) and the PART 14 checks.
+- `SET ROLE`, `RESET ROLE` and `SET search_path` go into every migration, so each statement runs as the same role as in
+  schema.sql.
+- Statements that used to mix phases are split in schema.sql itself: the PART 12g permission policies are one block
+  per phase, and PART 13 grants phase-1 tables and functions apart from later ones. So 0001 never names a later table,
+  and no later migration repeats a phase-1 statement other than the `[each phase]` ones.
+
+0001 is therefore not the whole of PARTs 12 and 13 as they stand: it is their unmarked statements. What it must equal
+is the resulting catalogue (the migration test below).
 
 | Part | What phase 1 takes |
 |---|---|
@@ -219,28 +243,43 @@ apps/conroy-crm/
 | PART 4 | `users`, `teams`, `memberships`, `targets`, `person_permission_overrides` (with the `access` notify trigger). |
 | PART 5 | `sessions`, `pending_signins`, `trusted_devices`, `password_reset_tokens`, `email_tokens`, `recovery_codes`, `email_codes`, `step_up_grants`. |
 | PART 6 | `crm_log.security_log`, `security_log_head`, `security_log_anchors` and their functions (`canonical`, `chain`, `deny`, `verify`, `heads_for_anchor`, `record_anchor`, `latest_anchor`, `purge_expired`, `integrity_check`; `canonical` hashes the full address with its prefix, `ip::text`); `record_access`, `access_hourly`, `user_access_baseline`, `security_alerts`, `notifications`. |
-| PART 11 | `email_outbox`. |
+| PART 11 | `email_outbox` (`customer_exists_in_business` and `next_sale_number` are marked for phase 2). |
 | PART 11b | Every entry point and helper (the two-step ones are created but no phase-1 route calls them). |
-| PART 11d | Guard triggers on `tenants`, `tenant_settings`, `permission_rules`, `person_permission_overrides`, `memberships` (and `memberships_end_access`), `users`, `files`; the `sessions_signed_out` notify trigger. |
-| PART 12 | Policies for every table above. |
-| PART 13 | Grants for every table and function above. |
-| PART 14 | All checks (a)–(l); they read the catalogue, so they check whatever exists ((k): PUBLIC has no CONNECT; (l): `crm_log.integrity_check()` returns nothing). |
+| PART 11d | Guard triggers on `tenants`, `tenant_settings`, `permission_rules`, `person_permission_overrides`, `memberships` (and `memberships_end_access`), `users`, `files`; the `sessions_signed_out` notify trigger. The guards on PART 7 tables (`a_guard_owner`, `a_guard_delete`) are marked for phase 2. |
+| PART 12 | The unmarked policies, covering every table above. `files.scope` is made in its **phase-1 form**: unattached files only (logos and icons for the business; other files only for the person who added them and for jobs), so a file pointing at a record is refused. `0002_phase2.sql` drops it and creates the whole rule (attached files follow their customer, lead, deal, sale or activity) once those tables exist. It is the one phase-1 object whose final form arrives later. |
+| PART 13 | The unmarked grants, covering every table and function above. |
+| PART 14 | All checks (a)–(l), an `[each phase]` block; they read the catalogue, so they check whatever exists ((k): PUBLIC has no CONNECT; (l): `crm_log.integrity_check()` returns nothing). |
 
 That is 37 tables (33 in `crm`, 4 in `crm_log`). Tables that phase 1 never writes (two-step, alerts, notifications,
 targets, overrides, plans' seat snapshots) are created now because the phase-1 functions, policies and triggers refer
 to them; they stay empty. PARTs 7–10, 11c, the guards on PART 7 tables (`a_guard_owner`, `a_guard_delete`),
 `customer_exists_in_business` and `next_sale_number` arrive with phases 2–6. Phase 2's migration also fills each
 existing business's default pipeline, stages, reasons, lead sources and customer types (sign-up starts doing that in
-phase 2).
+phase 2). The later migrations are cut by the same rules: a later PART goes to the phase its header names (PART 7:
+phase 2; PART 9: phase 5; PART 10: phase 6), and markers move the rest. PARTs 8 and 11c name several phases in their
+headers, so they get their `[from phase N]` markers when phase 2 is briefed, before 0002 is cut.
 
 Phase-1 sign-up writes: `tenants` (country, currency, time zone, slug, sign-in link, accent `#334155` until a logo or
 colour is chosen, `logo_kind` none), `users` (sealed password hash), `memberships` (owner, Full access),
 `tenant_settings` (defaults), `tenant_plans` (Enterprise, 2,500 US cents per seat), the session, and the log rows.
 
-The migration test (`migrations.phase1_matches_schema`) loads `0001_phase1.sql` into one database and `schema.sql`
-into another and compares the catalogue of the phase-1 objects (columns, constraints, indexes, policies, grants,
-function bodies, triggers). From phase 2 on the same test covers each new migration; after phase 6 the whole
-catalogue must match.
+The migration test (`migrations.phase1_matches_schema`) checks what 0001 produces, as rls-proof.js section 30 does:
+
+1. It re-cuts schema.sql and fails if the committed `0001_phase1.sql` differs from the cut.
+2. It loads 0001 alone on an empty database, in one transaction (as the runner does), and checks there are the 37
+   tables and that no function body names a later table (PostgreSQL does not check a PL/pgSQL body when it is
+   created).
+3. It loads `schema.sql` into a second database and compares the catalogue of every object 0001 made: columns,
+   constraints, indexes, policies, triggers, function bodies and owners, table, column and function grants, RLS flags,
+   schemas, default privileges, who may connect, and the permission-defaults seed. Every phase-1 object must be the
+   same, except `files.scope`, which must be the phase-1 form above.
+4. On 0001 alone it signs up a business through the real entry points and checks that a file pointing at a record is
+   refused.
+5. It loads the later statements on top and requires the whole catalogue to equal schema.sql's, `files.scope`'s whole
+   rule included.
+
+From phase 2 on, the same test runs after each new migration against the objects that exist by then; the phase-2 run
+requires `files.scope` to be the whole rule. After phase 6 nothing may differ.
 
 ---
 
@@ -391,7 +430,8 @@ require-trusted-types-for 'script'; trusted-types 'none'; report-uri /api/csp-re
 **7.7 Database**
 - The sealed request context, roles and boot checks of §2. Logins: `crm_app` (web), `crm_jobs` (jobs), `crm_maint`
   (the monthly log purge in the Cron Job service; EXECUTE on `crm_log.purge_expired()` and nothing else); TLS
-  `verify-full`; `statement_timeout` 5 s (web), 60 s (jobs) and 600 s (maint); never superuser, never `BYPASSRLS`,
+  `verify-full`; `statement_timeout` 10 s (web), 120 s (jobs) and 600 s (maint), set on the roles in schema.sql PART 0
+  with the idle-in-transaction and lock timeouts (the pools do not override them); never superuser, never `BYPASSRLS`,
   own nothing, no CREATE, no TEMP. The deploy login `crm_migrator` cannot run the purge (critic #4).
 - Only the CRM's logins may connect (CONNECT revoked from PUBLIC). The database's protection is TLS `verify-full`
   plus long random passwords; the host's address list only narrows (staging and production share outbound
@@ -462,10 +502,10 @@ keys.
 
 ## 9. Acceptance tests (all must pass on Node 22 and 24 before phase 2 starts)
 
-Tests run against a real PostgreSQL 16 started for the run as the postgres OS user, migrated by the admin role, and
-used as `crm_app` and `crm_jobs` with signed statements, exactly as in production. Fakes stand in for the mail
-provider and Have I Been Pwned; the outbox lets tests read every email. Tag `security` marks the tests CI never lets
-fail.
+Tests run against a real PostgreSQL of the host's major version (16 or later) started for the run as the postgres OS
+user, migrated by the admin role, and used as `crm_app` and `crm_jobs` with signed statements, exactly as in
+production. Fakes stand in for the mail provider and Have I Been Pwned; the outbox lets tests read every email. Tag
+`security` marks the tests CI never lets fail.
 
 ### 9.1 Unit
 
@@ -515,11 +555,11 @@ fail.
 | `secrets.leak_crawl` | Distinctive fake secrets never appear in any static file or any route's response, as any caller |
 | `log.writes_signup_signin_and_settings` | Every phase-1 event in §5 is written with the right outcome and nothing secret |
 | `boot.refuses_unsafe_role`, `boot.assert_key_matches_database`, `boot.refuses_outbox_in_production` | The server will not start unsafely |
-| `migrations.phase1_matches_schema` | §4 |
+| `migrations.phase1_matches_schema` | §4: the committed 0001 equals the cut of schema.sql; it loads alone in one transaction; 37 tables and no function body naming a later table; its catalogue equals schema.sql's phase-1 objects, with only `files.scope` different (its phase-1 form); sign-up works on it and a file pointing at a record is refused; with the later statements on top, the whole catalogue equals schema.sql (rls-proof.js section 30) |
 
 ### 9.3 Database attacks (the cross-business and privilege proofs)
 
-`test/rls/` starts from [rls-proof.js](rls-proof.js), which passes 179 of 179 checks on PostgreSQL 16.15 against the
+`test/rls/` starts from [rls-proof.js](rls-proof.js), which passes 187 of 187 checks on PostgreSQL 16.15 against the
 full schema. For phase 1, run every check whose tables exist in `0001_phase1.sql`, seeding through the real entry
 points with two businesses (A: an owner, a second Full-access person, and test people with each level inserted by a
 job context so the scope and vertical checks have someone to attack with; B: an owner), and keep the rest for the
@@ -594,7 +634,8 @@ and said to go on.
 |---|---|
 | Sign-up confirms the email with a 6-digit code before the logo step | Lets sign-up answer the same way for registered emails, and makes emailed step-up codes safe (OWNER-DECISIONS D11) |
 | Idle limit fixed at 30 minutes in phase 1 | The owner's choice (5–60) arrives with Security settings in phase 3 |
-| Currency can be changed freely in phase 1 | No amounts exist yet; the lock arrives with the first amounts in phase 2 |
+| Currency can be changed at any time in phase 1 | No amounts exist yet; the lock arrives with the first amounts in phase 2 |
+| `0001_phase1.sql` is cut from schema.sql by rule and compared by catalogue, not kept as a hand-made copy | One source for the database rules; the cut and the test say exactly which statements wait for later phases (§4) |
 | Default accent before a logo: slate `#334155` | Neutral, 4.5 : 1 with white text |
 | Anchor store in development and tests: a local append-only directory | The real write-once bucket is configured on staging (D3) |
 | Blocklist: the 100,000 most common passwords from a public list | Size and source noted in the file header; checked case-insensitively |

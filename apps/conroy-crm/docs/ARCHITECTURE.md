@@ -87,7 +87,8 @@ apps/conroy-crm/
   shared/                 money.js, dates.js, phone.js, accent.js, validate.js, plain-words.js
   help/guide.md           the written help guide (every feature), also the assistant's guide
   test/                   unit/, api/, rls/, e2e/, fakes/ (fake QuickBooks, fake mail provider, fake Claude, fake HIBP)
-  tools/                  pg-test-cluster.js, migrate.mjs, backup.mjs, verify-log.mjs, ai-usage-report.mjs
+  tools/                  pg-test-cluster.js, cut-migrations.mjs, migrate.mjs, backup.mjs, verify-log.mjs,
+                          ai-usage-report.mjs
   package.json            "type": "module", engines node >= 22, exact versions, package-lock.json committed
   .env.example            names only
 ```
@@ -637,7 +638,7 @@ from finding text. All of them are treated as must or should and fixed.
 
 **Result of the revision:** `schema.sql` loads with `ON_ERROR_STOP=1` on PostgreSQL 16.15 (75 tables: 71 in `crm`, 4
 in `crm_log`; 182 policies; 78 functions, 41 of them `SECURITY DEFINER`; 45 triggers); its own catalogue checks
-(PART 14, (a)–(l)) pass; and the design proof `docs/rls-proof.js` passes 179 of 179 checks, attacking as `crm_app`,
+(PART 14, (a)–(l)) pass; and the design proof `docs/rls-proof.js` passes 187 of 187 checks, attacking as `crm_app`,
 `crm_ai_reader`, `crm_jobs`, `crm_migrator`, `crm_maint` and a superuser.
 
 **Second pass (rows 32 onward).** The full critic report (20 findings, 70 coverage rows) was then read in full and every
@@ -691,6 +692,7 @@ resolved findings #1, #2, #6, #7, #8, #12, #13 and #16; the rows below close wha
 | 42 | Sign-in page images were cached as `public, immutable`; the manifest link lacked `crossorigin`; the closure job was undefined | critic #19 (nice) | `Cache-Control: private, max-age=86400` on `/s/` images; `crossorigin="use-credentials"` on the manifest link; closure job defined (through `crm_maint`, log kept 13 months, function built in phase 3) | API §1; UI §20; §10; OWNER-DECISIONS D13; PHASES phase 3; PHASE-1-BRIEF §3, §5.1 |
 | 43 | Add staff still tells a Full-access person that an email has an account elsewhere; B could see another business's bounce as "suppressed"; Operations defaults unconfirmed | critic #20 (nice) | Same answer for every refusal, 5 refusals per business a day, each logged (`team.person_add_refused`), listed as a residual risk; status shows only "Email delivered / not delivered"; Operations defaults put to the owner in D12 | API §4.1, §8; UI §13.2; THREAT §6; OWNER-DECISIONS D12 |
 | 44 | A sales rep's own context could create a department, write the assistant settings or start an assistant conversation as someone else, according to the critic's coverage notes | critic #7, #13 (already fixed by rows 5 and 19) | No change to the rules; proof checks added so they stay fixed (section 8: department insert refused, QuickBooks connection update touches 0 rows, assistant settings insert refused, no other person's conversations visible, conversation as someone else refused) | rls-proof.js section 8 |
+| 45 | PHASE-1-BRIEF promised a "byte-for-byte" `0001_phase1.sql` that could not load: the files scope policy named phase-2 tables, and the PART 12g permission loop and PART 13's grants mixed phase-1 tables with later ones, so the migration test could not pass as written. Also: §7.7's timeouts differed from the roles', the manifest path was wrong, and the brief said only "PostgreSQL 16" | verifier (should), after rows 32–44 | schema.sql marks each statement in a phase-1 PART that waits for a later phase (`[from phase N]`) or that every migration repeats (`[each phase]`); 12g is one block per phase; PART 13's grants are split by phase; `files.scope` is made in a phase-1 form (unattached files only), which phase 2 drops and replaces with the whole rule. 0001 is cut by rule (`tools/cut-migrations.mjs`) and compared by catalogue, not text. Proof section 30: the cut 0001 loads alone in one transaction, has the 37 tables, no function body names a later table, its catalogue equals the phase-1 objects of schema.sql with only `files.scope` different, sign-up works on it and a file pointing at a record is refused; with the later statements on top, the whole catalogue equals schema.sql. §7.7 gives the role timeouts (10 s, 120 s, 600 s; the pools do not override them); the manifest link is `/api/brand/manifest.webmanifest`; the brief and PHASES say "16 or later, the host's major version" | schema header, PART 12g, 12j, 13; rls-proof.js §30; PHASE-1-BRIEF §1, §3, §4, §7.7, §9, §10; PHASES phase 0 |
 
 Earlier decisions that did not change: one email = one account; departments as teams with managers; Enterprise at
 US$25 a person a month; the stack (Node 22/24, PostgreSQL 16, vanilla ES modules, `pg@8.23.1` as the only database

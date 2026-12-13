@@ -4,10 +4,15 @@
 // How to run: load docs/schema.sql (psql -v ON_ERROR_STOP=1 -d crm -f schema.sql) as the postgres OS user on an empty
 // PostgreSQL 16 cluster listening on 127.0.0.1:54329 with trust auth for the local test roles, then
 //   CRM_PG_MODULE=/path/to/node_modules/pg node docs/rls-proof.js
-// Result on PostgreSQL 16.15, 12 December 2026: 179 passed, 0 failed. PHASE-1-BRIEF.md §9.3 turns this into
+// Section 30 also cuts phase 1's migration (0001) out of schema.sql by its markers, loads it alone on an empty database,
+// compares its catalogue with the whole file's, then loads the later phases' statements on top (databases crm_cut_0001
+// and crm_cut_full, created and dropped by the run).
+// Result on PostgreSQL 16.15, 13 December 2026: 187 passed, 0 failed. PHASE-1-BRIEF.md §9.3 turns this into
 // test/rls/*.test.js.
 'use strict';
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const { Client } = require(process.env.CRM_PG_MODULE || 'pg');
 
 const CONN = { host: '127.0.0.1', port: 54329, database: 'crm' };
@@ -33,7 +38,9 @@ function pass(name) { passes++; console.log('PASS', name); }
 function fail(name, d) { fails++; console.log('FAIL', name, d === undefined ? '' : JSON.stringify(d)); }
 function check(name, cond, d) { cond ? pass(name) : fail(name, d); }
 
-async function connect(user) { const c = new Client({ ...CONN, user }); await c.connect(); c.pid = c.processID; return c; }
+async function connect(user, database = CONN.database) {
+  const c = new Client({ ...CONN, database, user }); await c.connect(); c.pid = c.processID; return c;
+}
 function mac(c, purpose, payload, min = minute(), pid = c.pid) {
   return crypto.createHmac('sha256', KEY).update(`${purpose}|${payload}|${pid}|${min}`, 'utf8').digest();
 }
@@ -56,6 +63,137 @@ function sessionArgs(c, token, user, opts = {}) {
     '127.0.0.1', 'proof', minute(), mac(c, 'session', p)];
 }
 async function session(c, token, user, opts = {}) { return (await one(c, SESSION_SQL, sessionArgs(c, token, user, opts))).r; }
+
+// ---------------- cutting the migrations out of schema.sql (PHASE-1-BRIEF.md §4) ----------------
+// 0001 = the statements of the phase-1 PARTs that carry no "[from phase N]" marker, plus the "[each phase]" statements
+// and the SET ROLE / RESET ROLE / SET search_path lines, unchanged and in file order. "later" = every other statement
+// (PARTs 7-10 and 11c, and the marked ones), plus the same "[each phase]" statements and role lines, in file order.
+// A marker on a comment line covers the statements after it up to the next blank line.
+const PHASE1_PARTS = new Set(['0', '1', '2', '3', '4', '5', '6', '11', '11b', '11d', '12', '13', '14']);
+function splitStatements(text) {
+  const out = []; let start = 0, i = 0; const len = text.length;
+  while (i < len) {
+    const ch = text[i];
+    if (ch === '-' && text[i + 1] === '-') { while (i < len && text[i] !== '\n') i++; continue; }
+    if (ch === "'") {
+      i++;
+      while (i < len) { if (text[i] === "'") { if (text[i + 1] === "'") { i += 2; continue; } break; } i++; }
+      i++; continue;
+    }
+    if (ch === '"') { const e = text.indexOf('"', i + 1); i = (e < 0 ? len : e) + 1; continue; }
+    if (ch === '$') {
+      const m = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(text.slice(i, i + 64));
+      if (m) {
+        const e = text.indexOf(m[0], i + m[0].length);
+        if (e < 0) throw new Error(`unclosed ${m[0]}`);
+        i = e + m[0].length; continue;
+      }
+    }
+    if (ch === ';') { out.push(text.slice(start, i + 1)); start = i + 1; }
+    i++;
+  }
+  if (text.slice(start).replace(/--[^\n]*/g, '').trim()) throw new Error('statement without a closing semicolon');
+  return out;
+}
+function cutMigrations(text) {
+  const src = text.replace(/^\\[^\n]*$/gm, (m) => `-- ${m}`);       // psql lines (\set ON_ERROR_STOP) become comments
+  let part = null, mark = null; const p1 = [], later = []; let total = 0;
+  for (const s of splitStatements(src)) {
+    const lead = /^(?:[ \t]*(?:--[^\n]*)?\n)*/.exec(s)[0];
+    // The first piece ends the previous statement's line; the last is the indent before this statement's first word.
+    for (const l of lead.split('\n').slice(1, -1)) {
+      const h = /^-- PART (\d+[a-z]?)\./.exec(l);
+      if (h) { part = h[1]; mark = null; }
+      if (!l.trim()) mark = null;
+      const m = /^\s*--\s*\[(?:from phase ([2-6])|(each) phase)\]/.exec(l);
+      if (m) mark = m[1] ? Number(m[1]) : 'each';
+    }
+    const body = s.slice(lead.length);
+    total++;
+    const role = /^\s*(SET ROLE|RESET ROLE|SET search_path)\b/i.test(body);
+    const phase1Part = PHASE1_PARTS.has(part);
+    if (role || (phase1Part && (mark === null || mark === 'each'))) p1.push(s);
+    if (role || !phase1Part || mark !== null) later.push(s);
+  }
+  return { p1: p1.join('\n'), later: later.join('\n'), total, p1Count: p1.length, laterCount: later.length };
+}
+// What a migration produces, object by object: columns, constraints, indexes, policies, triggers, functions (body,
+// owner, grants), table and column grants, RLS flags, owners, schemas, default privileges, the database's CONNECT
+// list and the seeded permission defaults. Grants are compared as sorted lists, so grant order does not matter.
+const ACL = (col) => `(SELECT string_agg(CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE x.grantee::regrole::text END || ':' ||
+  x.privilege_type || ':' || x.grantor::regrole::text || ':' || x.is_grantable, ',' ORDER BY 1) FROM aclexplode(${col}) x)`;
+const CATALOGUE_SQL = `
+  SELECT 'table' AS kind, n.nspname || '.' || c.relname AS parent, n.nspname || '.' || c.relname AS key,
+         concat_ws('|', c.relkind, c.relrowsecurity, c.relforcerowsecurity, pg_get_userbyid(c.relowner), ${ACL('c.relacl')}) AS value
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname IN ('crm', 'crm_log') AND c.relkind IN ('r', 'p', 'v', 'm', 'S', 'f')
+  UNION ALL
+  SELECT 'column', n.nspname || '.' || c.relname, n.nspname || '.' || c.relname || '.' || a.attname,
+         concat_ws('|', a.attnum, format_type(a.atttypid, a.atttypmod), a.attnotnull, pg_get_expr(d.adbin, d.adrelid),
+                   a.attidentity, a.attgenerated, ${ACL('a.attacl')})
+    FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+    LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+   WHERE n.nspname IN ('crm', 'crm_log') AND c.relkind IN ('r', 'p', 'v', 'm', 'f') AND a.attnum > 0 AND NOT a.attisdropped
+  UNION ALL
+  SELECT 'constraint', n.nspname || '.' || c.relname, n.nspname || '.' || c.relname || '.' || k.conname,
+         k.contype::text || '|' || pg_get_constraintdef(k.oid)
+    FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname IN ('crm', 'crm_log')
+  UNION ALL
+  SELECT 'index', n.nspname || '.' || t.relname, n.nspname || '.' || i.relname, pg_get_indexdef(i.oid)
+    FROM pg_index x JOIN pg_class i ON i.oid = x.indexrelid JOIN pg_class t ON t.oid = x.indrelid
+    JOIN pg_namespace n ON n.oid = t.relnamespace
+   WHERE n.nspname IN ('crm', 'crm_log')
+  UNION ALL
+  SELECT 'policy', n.nspname || '.' || c.relname, n.nspname || '.' || c.relname || '.' || p.polname,
+         concat_ws('|', p.polcmd, p.polpermissive,
+           (SELECT string_agg(CASE WHEN r = 0 THEN 'public' ELSE r::regrole::text END, ',' ORDER BY 1) FROM unnest(p.polroles) r),
+           pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid))
+    FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname IN ('crm', 'crm_log')
+  UNION ALL
+  SELECT 'trigger', n.nspname || '.' || c.relname, n.nspname || '.' || c.relname || '.' || g.tgname,
+         g.tgenabled::text || '|' || pg_get_triggerdef(g.oid)
+    FROM pg_trigger g JOIN pg_class c ON c.oid = g.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname IN ('crm', 'crm_log') AND NOT g.tgisinternal
+  UNION ALL
+  SELECT 'function', p.oid::regprocedure::text, p.oid::regprocedure::text,
+         concat_ws('|', md5(pg_get_functiondef(p.oid)), pg_get_userbyid(p.proowner), ${ACL('p.proacl')})
+    FROM pg_proc p WHERE p.pronamespace IN ('crm'::regnamespace, 'crm_log'::regnamespace)
+  UNION ALL
+  SELECT 'schema', n.nspname, n.nspname, pg_get_userbyid(n.nspowner) || '|' || coalesce(${ACL('n.nspacl')}, '')
+    FROM pg_namespace n WHERE n.nspname IN ('crm', 'crm_log', 'extensions', 'public')
+  UNION ALL
+  SELECT 'extension', e.extname, e.extname, e.extversion || '|' || e.extnamespace::regnamespace::text FROM pg_extension e
+  UNION ALL
+  SELECT 'default_acl', 'default_acl', d.defaclrole::regrole::text || '.' || coalesce(d.defaclnamespace::regnamespace::text, '-')
+         || '.' || d.defaclobjtype::text, ${ACL('d.defaclacl')}
+    FROM pg_default_acl d
+  UNION ALL
+  SELECT 'database', 'database', 'database', ${ACL('b.datacl')} FROM pg_database b WHERE b.datname = current_database()
+  UNION ALL
+  SELECT 'data', 'crm.permission_defaults', 'crm.permission_defaults',
+         (SELECT md5(string_agg(t::text, ';' ORDER BY t::text)) FROM crm.permission_defaults t)`;
+async function catalogue(c) {
+  const m = new Map();
+  for (const r of (await c.query(CATALOGUE_SQL)).rows) {
+    const key = `${r.kind} ${r.key}`;
+    if (m.has(key)) throw new Error(`catalogue key twice: ${key}`);
+    m.set(key, r);
+  }
+  return m;
+}
+// Differences between a migrated database (a) and the whole file (b). With onlyPhase1, objects of b count only when
+// their table or function exists in a, so later phases' objects are left out.
+function catalogueDiff(a, b, onlyPhase1) {
+  const parents = new Set([...a.values()].map((r) => r.parent)); const diffs = [];
+  for (const [k, r] of a) {
+    if (!b.has(k)) diffs.push(`only in the migration: ${k}`);
+    else if (b.get(k).value !== r.value) diffs.push(`differs: ${k}`);
+  }
+  for (const [k, r] of b) if (!a.has(k) && (!onlyPhase1 || parents.has(r.parent))) diffs.push(`missing from the migration: ${k}`);
+  return diffs;
+}
 
 async function main() {
   const su = await connect('postgres');
@@ -718,6 +856,94 @@ async function main() {
   const cat = await one(su, `SELECT (SELECT count(*) FROM pg_tables WHERE schemaname IN ('crm','crm_log')) t,
     (SELECT count(*) FROM pg_policies WHERE schemaname IN ('crm','crm_log')) p`);
   console.log('INFO tables', cat.t, 'policies', cat.p);
+
+  // 30. Phase 1's migration: cut from this schema by its markers, it loads alone, matches, and phase 2 completes it
+  //     (PHASE-1-BRIEF.md §3, §4; the verifier's finding on the brief). The files scope policy is the one phase-1 object
+  //     that differs: 0001 makes the unattached-files form, which names no later table; the later statements replace it.
+  const DB1 = 'crm_cut_0001', DBF = 'crm_cut_full';
+  const schemaText = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+  const cut = cutMigrations(schemaText);
+  console.log('INFO statements', cut.total, '0001', cut.p1Count, 'later', cut.laterCount);
+  for (const db of [DB1, DBF]) {
+    await su.query(`DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
+    await su.query(`CREATE DATABASE ${db}`);
+  }
+  const loadAll = async (db, sql) => {                       // one transaction per file, as db/migrate.js runs it
+    const c = await connect('postgres', db);
+    try { await c.query('BEGIN'); await c.query(sql); await c.query('COMMIT'); return null; }
+    catch (e) { await c.query('ROLLBACK').catch(() => {}); return { code: e.code, msg: e.message }; }
+    finally { await c.end(); }
+  };
+  const fullErr = await loadAll(DBF, schemaText.replace(/^\\[^\n]*$/gm, (m) => `-- ${m}`));
+  const p1Err = await loadAll(DB1, cut.p1);
+  check('0001 (the phase-1 statements cut from schema.sql) loads alone on an empty database, in one transaction',
+    !p1Err && !fullErr, { p1Err, fullErr });
+  if (!p1Err && !fullErr) {
+    const c1 = await connect('postgres', DB1), cf = await connect('postgres', DBF);
+    const tabs = await one(c1, `SELECT count(*) FILTER (WHERE n.nspname = 'crm') AS crm, count(*) FILTER (WHERE n.nspname = 'crm_log') AS log
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname IN ('crm', 'crm_log') AND c.relkind = 'r'`);
+    check('0001 makes the 37 phase-1 tables (33 in crm, 4 in crm_log) and no later table',
+      Number(tabs.crm) === 33 && Number(tabs.log) === 4 && await n(c1, `SELECT count(*) FROM pg_class WHERE oid = to_regclass('crm.customers')`) === 0, tabs);
+    const laterTables = (await cf.query(`SELECT c.relname FROM pg_class c WHERE c.relnamespace = 'crm'::regnamespace AND c.relkind = 'r'
+      ORDER BY 1`)).rows.map((x) => x.relname);
+    const have = new Set((await c1.query(`SELECT relname FROM pg_class WHERE relnamespace = 'crm'::regnamespace AND relkind = 'r'`)).rows.map((x) => x.relname));
+    const missing = laterTables.filter((t) => !have.has(t));
+    const named = (await c1.query(`SELECT p.oid::regprocedure::text AS f, (regexp_matches(p.prosrc, 'crm\\.(' || $1 || ')\\M', 'g'))[1] AS t
+      FROM pg_proc p WHERE p.pronamespace IN ('crm'::regnamespace, 'crm_log'::regnamespace)`, [missing.join('|')])).rows;
+    check('no function body in 0001 names a table that arrives later (a PL/pgSQL body is not checked when created)', named.length === 0, named);
+    const cat1 = await catalogue(c1), catF = await catalogue(cf);
+    const d1 = catalogueDiff(cat1, catF, true);
+    console.log('INFO 0001 objects', cat1.size, 'whole file', catF.size);
+    check('0001 makes exactly the phase-1 objects of schema.sql (columns, constraints, indexes, policies, triggers, functions, grants); only files.scope differs',
+      d1.length === 1 && d1[0] === 'differs: policy crm.files.scope', d1);
+    const fs1 = cat1.get('policy crm.files.scope');
+    check('0001 files.scope is the phase-1 form: unattached files only, no later table named',
+      !!fs1 && /attached_id IS NULL/.test(fs1.value) && !/customers|leads|deals|sales|activities/.test(fs1.value), fs1 && fs1.value);
+    await Promise.all([c1.end(), cf.end()]);
+
+    // Phase-1 sign-up through the real entry points works on 0001 alone, and a file cannot point at a record yet.
+    const T = '33333333-3333-3333-3333-333333333333', TU = 'c3000000-0000-0000-0000-000000000001';
+    const ttok = crypto.randomBytes(32).toString('base64url');
+    const migC = await connect('crm_migrator', DB1);
+    await migC.query('SELECT crm_log.set_assert_key($1)', [KEY]);
+    const appC = await connect('crm_app', DB1);
+    try {
+      await appC.query('BEGIN');
+      await appC.query('SELECT crm.begin_signup($1,$2,$3)', [T, minute(), mac(appC, 'signup', T)]);
+      await appC.query(`INSERT INTO crm.tenants (id,name,slug,signin_link,country,currency,time_zone,accent_color)
+                        VALUES ($1,'Cut Cafe','cut-cafe','cut-cafe-m4kq8xrt2w','JM','JMD','America/Jamaica','#334155')`, [T]);
+      await appC.query(`INSERT INTO crm.users (tenant_id,id,email_norm,email,password_enc) VALUES ($1,$2,'cut@cafe.test','cut@cafe.test','v1.k1.SEALED')`, [T, TU]);
+      await appC.query(`INSERT INTO crm.memberships (tenant_id,user_id,full_name,access_level,is_owner) VALUES ($1,$2,'Owner','full',true)`, [T, TU]);
+      await appC.query('UPDATE crm.tenants SET owner_user_id = $2 WHERE id = $1', [T, TU]);
+      await appC.query('INSERT INTO crm.tenant_settings (tenant_id) VALUES ($1)', [T]);
+      await appC.query('INSERT INTO crm.tenant_plans (tenant_id) VALUES ($1)', [T]);
+      await appC.query(`INSERT INTO crm_log.security_log (tenant_id,event,outcome) VALUES ($1,'signup.business_created','success')`, [T]);
+      await appC.query(`INSERT INTO crm.files (tenant_id,key,purpose,content_type,bytes,sha256,created_by) VALUES ($1,$2,'logo','image/png',10,$3,$4)`,
+        [T, `t/${T}/logo/cut.png`, sha('cut-logo'), TU]);
+      await session(appC, ttok, TU, { fresh: true });
+      await appC.query('COMMIT');
+      const rc = await begin(appC, ttok);
+      check('0001 alone: sign-up through begin_signup and create_session works; the owner sees the logo',
+        rc.status === 'ok' && rc.is_owner && await n(appC, `SELECT count(*) FROM crm.files WHERE purpose = 'logo'`) === 1, rc);
+      await expectErr('0001 alone: a file pointing at a record is refused (no record can be in scope before phase 2)', appC,
+        `INSERT INTO crm.files (tenant_id,key,purpose,content_type,bytes,sha256,created_by,attached_type,attached_id)
+         VALUES ($1,$2,'photo','image/jpeg',10,$3,$4,'customer',$5)`, [T, `t/${T}/photo/p.jpg`, sha('cut-photo'), TU, crypto.randomUUID()], '42501');
+      await appC.query('ROLLBACK');
+    } catch (e) { fail('0001 alone: phase-1 sign-up', { code: e.code, msg: e.message }); await appC.query('ROLLBACK').catch(() => {}); }
+    await Promise.all([migC.end(), appC.end()]);
+
+    // The later phases' statements on top (one transaction), then the whole catalogue must equal the file's.
+    const laterErr = await loadAll(DB1, cut.later);
+    let d2 = ['not loaded'];
+    if (!laterErr) {
+      const c2 = await connect('postgres', DB1), cf2 = await connect('postgres', DBF);
+      d2 = catalogueDiff(await catalogue(c2), await catalogue(cf2), false);
+      await Promise.all([c2.end(), cf2.end()]);
+    }
+    check('the later phases\' statements load on top of 0001 (with its data) and the whole catalogue then equals schema.sql, files.scope\'s whole rule included',
+      !laterErr && d2.length === 0, laterErr || d2);
+  }
+  for (const db of [DB1, DBF]) await su.query(`DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
 
   console.log(`\n${passes} passed, ${fails} failed`);
   await Promise.all([su, mig, maint, app, app2, jobs].map((c) => c.end()));

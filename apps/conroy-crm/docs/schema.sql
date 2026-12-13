@@ -6,15 +6,17 @@
 -- How to run (once, on an empty database, as an admin role that may create roles and SET ROLE to them; locally: the
 -- postgres OS user):
 --   psql -v ON_ERROR_STOP=1 -d crm -f schema.sql
--- In the real build this file is split into numbered migrations (server/db/migrations/0001_*.sql ...), one per phase.
--- The build keeps this file as the reference and a test checks that the migrations produce the same catalogue.
--- How it splits (PHASE-1-BRIEF.md §4): each PART header names its phase. Inside the phase-1 PARTs (0-6, 11, 11b, 11d,
--- 12, 13, 14), a comment line that starts with the marker "[from phase N]" puts the statements that follow it, up to
--- the next blank line, in migration N instead (they name tables or functions that arrive later); the marker
--- "[each phase]" marks catalogue-driven statements that every migration repeats (they skip what already exists). SET ROLE, RESET ROLE and
--- SET search_path are kept in every migration. So 0001 is the unmarked statements of the phase-1 PARTs, unchanged and
--- in file order; rls-proof.js section 30 builds it that way, loads it on an empty database and compares it with this
--- file.
+-- In the real build this file is cut into numbered migrations (server/db/migrations/0001_*.sql ...), one per phase,
+-- by tools/cut-migrations.mjs. The build keeps this file as the reference; a test checks that the migrations produce
+-- the same catalogue. How it is cut (PHASE-1-BRIEF.md §4): each PART header names its phase. Inside the phase-1 PARTs
+-- (0-6, 11, 11b, 11d, 12, 13, 14), a comment line that starts with the marker "[from phase N]" puts the statements
+-- that follow it, up to the next blank line, in migration N instead (they name tables or functions that arrive
+-- later); the marker "[each phase]" marks catalogue-driven statements that every migration repeats (they skip what
+-- already exists). SET ROLE, RESET ROLE and SET search_path are kept in every migration. So 0001 is the unmarked
+-- statements of the phase-1 PARTs plus the "[each phase]" ones, unchanged and in file order. rls-proof.js section 30
+-- cuts it that way, loads it alone on an empty database and compares its catalogue with this file's: the files scope
+-- policy (PART 12j) is the one phase-1 object that differs, because 0001 makes its phase-1 form. It then loads the
+-- rest on top and finds the whole catalogue equal.
 --
 -- Rules every table follows (see THREAT-MODEL.md T1-T4):
 --   * Every business table has tenant_id uuid NOT NULL. Tenant = one business.

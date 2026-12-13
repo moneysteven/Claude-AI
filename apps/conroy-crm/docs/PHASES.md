@@ -37,9 +37,10 @@ A phase is finished only when all of these are true:
 7. **Deployed to staging**, and the owner has seen the demo and said to go on. The owner's comments are either fixed or
    written down as later changes.
 
-Tests run against a real PostgreSQL 16 started for the test run as a dedicated OS user (postgres refuses to run as
-root), loaded from the migrations by the admin role (the assert key loaded by `crm_migrator`), and used as `crm_app` and
-`crm_jobs` with statements signed by `server/db/assert.js`, exactly as in production.
+Tests run against a real PostgreSQL of the host's major version (16 or later) started for the test run as a dedicated
+OS user (postgres refuses to run as root), loaded from the migrations by the admin role (the assert key loaded by
+`crm_migrator`), and used as `crm_app` and `crm_jobs` with statements signed by `server/db/assert.js`, exactly as in
+production.
 Fake servers stand in for the mail provider, Intuit, Anthropic and Have I Been Pwned. The dev mail outbox lets tests
 read every email.
 
@@ -48,15 +49,17 @@ read every email.
 ## Phase 0: the base (first days of phase 1, nothing for the owner to see yet)
 
 - Repository skeleton (ARCHITECTURE.md §1), `package.json` with exact pins, lockfile, `npm ci --ignore-scripts`.
-- `tools/pg-test-cluster.js`: starts a throwaway PostgreSQL 16 in a temporary directory owned by a dedicated OS user,
-  on a private socket and port, and removes it afterwards.
-- Migration runner; `schema.sql` split into `0001_phase1.sql` … `0006_phase6.sql` (each phase adds its tables, policies
-  and grants; `rls.coverage` runs after each).
+- `tools/pg-test-cluster.js`: starts a throwaway PostgreSQL of the host's major version (16 or later) in a temporary
+  directory owned by a dedicated OS user, on a private socket and port, and removes it afterwards.
+- Migration runner; `schema.sql` cut into `0001_phase1.sql` … `0006_phase6.sql` by `tools/cut-migrations.mjs` (the PART
+  phases and markers of PHASE-1-BRIEF.md §4; each phase adds its tables, policies and grants; `rls.coverage` and
+  `migrations.phase1_matches_schema`, which compares the catalogue with schema.sql's, run after each).
 - `node:http` server with the request steps (ARCHITECTURE.md §2), route table, headers, CSRF gate, body caps, schemas,
   error shape, rate counters, request logging with redaction.
 - Config loader that refuses weak or missing secrets; boot role check.
 - Fakes and the Playwright harness (both viewports, request interception that fails on outside hosts).
-- CI: Node 22 and 24, Postgres 16, unit + API + RLS + e2e, coverage, `npm audit signatures`.
+- CI: Node 22 and 24, PostgreSQL of the host's major version (16 or later), unit + API + RLS + e2e, coverage,
+  `npm audit signatures`.
 
 **Passes when:** `boot.refuses_unsafe_role`, `boot.refuses_outbox_in_production`, `boot.assert_key_matches_database`,
 `headers.present_on_every_response`, `csrf.*`, `limits.body_caps`, `logs.redaction`, `routes.inventory_complete`,

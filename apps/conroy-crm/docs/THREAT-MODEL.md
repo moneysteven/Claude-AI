@@ -14,7 +14,7 @@ Related: [ARCHITECTURE.md](ARCHITECTURE.md) §2 (request steps), [schema.sql](sc
 Revised the same day after the design review (ARCHITECTURE.md §16). The biggest change: the database now makes the
 request context itself (from the session cookie, or from a statement the server signs with a key SQL cannot read) and
 seals it to the connection and transaction, so code in the server can no longer pick a business with `set_config`.
-The proof (`docs/rls-proof.js`, 179 checks on PostgreSQL 16.15, all passing) attacks the real roles.
+The proof (`docs/rls-proof.js`, 187 checks on PostgreSQL 16.15, all passing) attacks the real roles.
 
 ---
 
