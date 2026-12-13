@@ -109,7 +109,8 @@ function normalise(p) {
     // a default name follows the stage ("My next business" → "My new business" once they start one)
     name: from === 'default' && isDefaultName(given) ? fallback : given || fallback, nameFrom: from,
     // about: everything the person wrote about the business, never shortened (CHANGES-2026-12-12 §R3.2 "nothing they write is cut")
-    stage, does: clean(p.does), industry: clean(p.industry).slice(0, 80), about: String(p.about ?? '').trim(),
+    // does: what it does, in their words, whole (spaces tidied, never cut: CHANGES-2026-12-12 §R3.2)
+    stage, does: String(p.does ?? '').replace(/\s+/g, ' ').trim(), industry: clean(p.industry).slice(0, 80), about: String(p.about ?? '').trim(),
     owner: clean(p.owner).slice(0, 60) || undefined, currency: p.currency || 'JMD',
     ai: { summary: clean(ai.summary), focus: arr(ai.focus), firstSteps: arr(ai.firstSteps),
       matches: arr(ai.matches).map(m => (isObj(m) ? { name: clean(m.name), why: clean(m.why), firstStep: clean(m.firstStep) } : { name: clean(m), why: '', firstStep: '' })) },
@@ -253,19 +254,32 @@ if (typeof window !== 'undefined') addEventListener('storage', e => { if (e.key 
  * openBusinessSwitcher() → Promise<id|null>: the list (active one marked), tap to switch, "Add another business"
  * (→ #welcome?add=1) and "Manage businesses" (→ #account).
  */
-export function openBusinessSwitcher() {
+export async function openBusinessSwitcher() {
   const cur = activeId();
   const all = list();
-  const body = document.createElement('div');
-  body.className = 'bizs';
-  body.innerHTML = `
-    <ul class="list bizs__list" role="list">${all.map(p => `
+  // round 3 (CHANGES-2026-12-12 §R3.4): with more than one account on this device, each account's businesses sit under
+  // its own name or email, the account in use first, so another account's businesses never look like this one's.
+  // js/accounts.js is already loaded by the shell (app.js), so this import is instant.
+  let acc = null;
+  try { acc = await import('./accounts.js'); } catch (e) { acc = null; }
+  const accts = acc ? acc.list() : [];
+  const now = acc && accts.length > 1 ? acc.current().id : null;
+  const groups = now ? [accts.find(a => a.id === now), ...accts.filter(a => a.id !== now)].filter(Boolean)
+    .map(a => ({ a, items: all.filter(p => acc.accountOf(p) === a.id) })).filter(g => g.items.length) : [];
+  if (!groups.length) groups.push({ a: null, items: all });
+  const sub = p => (p.sample ? 'Sample business · demo data' : p.kind === 'crm' ? 'CRM & Accounting' : stageLabel(p.stage));
+  const row = p => `
       <li><button type="button" class="list-row bizs__row" data-biz="${esc(p.id)}" aria-pressed="${p.id === cur}">
         <span class="bizs__mono" aria-hidden="true" style="--brand:${esc(p.colors?.brand || DEFAULT_BRAND)}" translate="no">${esc(monogram(p.name))}</span>
         <span class="list-row__body"><span class="list-row__title" translate="no">${esc(p.name)}</span>
-          <span class="list-row__sub">${p.sample ? 'Sample business · demo data' : esc(stageLabel(p.stage))}</span></span>
+          <span class="list-row__sub">${esc(sub(p))}</span></span>
         <span class="list-row__trail">${p.id === cur ? `<span class="pill pill--gold">Active</span>` : ''}${icon(p.id === cur ? 'check' : 'chevron-right', { cls: 'list-row__chev' })}</span>
-      </button></li>`).join('') || `<li class="bizs__none"><p class="muted">No business yet. Add one and Conroy will help you set it up.</p></li>`}</ul>`;
+      </button></li>`;
+  const body = document.createElement('div');
+  body.className = 'bizs';
+  body.innerHTML = groups.map((g, i) => `
+    ${g.a ? `<h3 class="bizs__acct" id="bizs-a-${i}"><span class="bizs__acct-n" translate="no"><bdi>${esc(acc.label(g.a))}</bdi></span>${g.a.id === now ? `<span class="pill">${esc(t('In use'))}</span>` : ''}</h3>` : ''}
+    <ul class="list bizs__list" role="list"${g.a ? ` aria-labelledby="bizs-a-${i}"` : ''}>${g.items.map(row).join('') || `<li class="bizs__none"><p class="muted">No business yet. Add one and Conroy will help you set it up.</p></li>`}</ul>`).join('');
   const foot = `<a class="btn btn--gold btn--block" href="#welcome?add=1" data-biz-add>${icon('plus')}<span>Add another business</span></a>
     <a class="btn btn--ghost btn--block" href="#account" data-biz-manage>${icon('gear')}<span>Manage businesses</span></a>`;
   let picked = null;

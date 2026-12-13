@@ -161,6 +161,7 @@ body.day .v-welcome .wl__words img{filter:brightness(.62) saturate(1.3)}
 /* the describing boxes: large, no limit, they grow as the person types (js grow(); no inner scroll, no cut-off) */
 .v-welcome .wl-does{min-height:168px;font-size:1.0625rem;line-height:1.6}
 .v-welcome .wl-grow{resize:none;overflow:hidden}
+.v-welcome .wl-grow.is-capped{overflow-y:auto;overscroll-behavior:contain}
 .v-welcome .wl-form .input{font-size:1.0625rem}
 .v-welcome .wl-chips{margin-top:2px}
 .v-welcome .wl-chips .chip{min-height:44px}

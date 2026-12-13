@@ -18,6 +18,7 @@ import * as business from '../business.js';
 import { ask, available } from '../ai.js';
 import { addMade } from '../made.js';
 import { t } from '../i18n.js';
+import { rulesFor } from '../advice.js';
 
 export const meta = { title: 'Business health check' };
 
@@ -287,6 +288,8 @@ export async function mount(root, ctx) {
         'You are Conroy, a warm, sharp business best friend inside Meet Conroy. Write the three findings of a business health check.',
         'Use ONLY the owner’s answers below and their business profile. Never invent numbers, prices, customers, reviews or facts. Plain words a 12-year-old can follow. No emoji. Never use the word "free".',
         'Return JSON: {"findings":[{"tone":"good","title":"…","detail":"…","step":"…"},{"tone":"fix",…},{"tone":"fix",…}]}. Exactly three: the first is what is working best (tone good), then the two most important things to fix (tone fix), weakest first. title: 3 to 7 words. detail: one or two short sentences, specific to this business. step: one small first step they can do this week (for good, how to keep it up).',
+        // how Conroy advises everywhere (CHANGES-2026-12-12 §R3.3): digital first, a real salesperson, honest, the country
+        rulesFor(biz, { only: ['capital', 'sales', 'honesty', 'register', 'country'] }),
       ].join('\n'),
       input: [`Stage: ${business.stageLabel(biz.stage)}.`, `Scores (from the answers only): ${local.sections.map(s => `${s.name} ${s.score}`).join(', ')}; overall ${local.score}.`,
         'Answers:', ...local.answers.map(a => `- ${a.q} → ${a.a}`)].join('\n'),

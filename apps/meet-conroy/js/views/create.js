@@ -24,6 +24,7 @@ import { colorWheel } from '../color-wheel.js';
 import { normHex, textOn, ensureContrast, contrast, mix, rgba, hexToOklch, oklchToHex, maxChroma } from '../color.js';
 import { addMade, listMade, getMadeBlob, removeMade, thumbFrom } from '../made.js';
 import { store } from '../ui.js';
+import { rulesFor } from '../advice.js';
 
 export const meta = { title: 'Create' };
 
@@ -1243,7 +1244,9 @@ export async function mount(root, ctx) {
       if (ai && await available().catch(() => false) && !ctl.signal.aborted) {
         thinking(true, "Conroy's art director is designing it…");
         ui.announce(tr('Conroy is designing it'));
-        raw = await ask({ ...artDirectorPrompt(S.prompt, bizNow(), { aspect: S.aspect, kind: 'promo' }), signal: ctl.signal, timeout: 22000 });
+        const ad = artDirectorPrompt(S.prompt, bizNow(), { aspect: S.aspect, kind: 'promo' });
+        // the words on a design sell honestly (CHANGES-2026-12-12 §R3.3): no invented reviews, results, discounts or prices
+        raw = await ask({ ...ad, system: `${ad.system}\n\n${rulesFor(bizNow(), { only: ['sales', 'honesty'], country: false, income: false })}`, signal: ctl.signal, timeout: 22000 });
         if (raw == null) why = lastError()?.code || null;
       }
     } catch (e) { why = 'error'; }

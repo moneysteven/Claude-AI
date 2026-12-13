@@ -230,7 +230,9 @@ function mountMain(root, ctx) {
   const today = data.jaToday(), month = today.slice(0, 7);
   const inMonth = iso => String(iso || '').slice(0, 7) === month;
   const monthLabel = () => data.fmtDate(`${month}-01`, { month: 'long', year: 'numeric' });
-  const info = () => countryInfo(sampleBiz ? 'JM' : undefined);
+  // the org's own country (set when the CRM was made, changed with the business in Account), then the business's, then the
+  // account's: the same order Conroy uses (advice.countryOf), so the CRM and Conroy always name the same offices
+  const info = () => countryInfo(sampleBiz ? 'JM' : (org.country || biz.country || undefined));
   const isOwner = () => S.viewAs === 'owner';
   const can = area => crm.canSee(org, S.viewAs, area);
   const me = () => crm.person(org, S.viewAs) || crm.person(org, 'owner');
@@ -309,7 +311,14 @@ function mountMain(root, ctx) {
         ${isOwner() ? `<button class="btn btn--solid btn--sm" type="button" data-act="viewas" data-fk="viewas">${icon('eye')}<span>View as</span></button>
           <button class="btn btn--icon" type="button" data-act="menu" data-fk="menu" aria-haspopup="dialog" aria-label="CRM menu">${icon('more')}</button>`
         : `<button class="btn btn--solid btn--sm" type="button" data-act="viewas-off" data-fk="viewas-off"><span class="crm-mirror" data-mirror>${icon('chevron-left')}</span><span>Back to my view</span></button>`}
-      </div>`;
+      </div>
+      ${jumpHTML()}`;
+  }
+  /** The work areas, one tap from the top (the chart can be long for a big team): each opens its tab and goes to it. */
+  function jumpHTML() {
+    const tabs = TABS.filter(x => x.ok()); if (!tabs.length) return '';
+    return `<nav class="crm-jump" aria-label="Go to an area"><span class="crm-jump__l" aria-hidden="true">Go to</span>
+      <ul class="crm-jump__list" role="list">${tabs.map(x => `<li><button class="chip crm-jump__b" type="button" data-act="jump" data-to="${x.id}" data-fk="jump-${x.id}">${icon(x.ic)}<span>${esc(tabLabel(x.id))}</span></button></li>`).join('')}</ul></nav>`;
   }
 
   /* ================================================================ "View as" banner */
@@ -343,6 +352,56 @@ function mountMain(root, ctx) {
         <span class="crm-node__areas">${areas ? esc(areas) : esc(t('No areas yet'))}</span>
       </span></${tag}>`;
   }
+  /**
+   * One department in the chart (CHANGES-2026-12-12 §R3.4, an organisation chart that scales): its head, the manager, then
+   * the people under the manager (indented, with a connector line). Unnamed seats are ONE row ("{n} open seats", with
+   * "Name a person", which opens the next open seat). A department with more than two rows under the manager starts
+   * folded behind "{n} people · {m} open seats"; the choice is kept for this session.
+   */
+  function deptHTMLFull(d) {
+    const named = d.people.filter(p => p.name), open = d.people.filter(p => !p.name);
+    let lead = named.filter(p => p.role === 'manager');
+    if (!lead.length) { const om = open.find(p => p.role === 'manager'); if (om) lead = [om]; }
+    const staff = named.filter(p => !lead.includes(p)), seats = open.filter(p => !lead.includes(p));
+    const edit = can('team');
+    const seatsRow = !seats.length ? '' : seats.length === 1 ? `<li>${nodeHTML(seats[0], d)}</li>`
+      : `<li><div class="crm-node crm-node--open crm-node--seats">
+          <span class="crm-av crm-av--open" aria-hidden="true">${icon('users')}</span>
+          <span class="crm-node__body">
+            <span class="crm-node__top"><span class="crm-node__name tnum">${esc(t('{n} open seats', { n: seats.length }))}</span></span>
+            <span class="crm-node__areas">${esc(t('Seats paid for, waiting for a name.'))}</span>
+          </span>
+          ${edit ? `<button class="btn btn--ghost btn--sm crm-node__name-btn" type="button" data-act="person" data-id="${esc(seats[0].id)}" data-fk="seat-${esc(d.id)}" aria-describedby="crm-d-${esc(d.id)}">${icon('plus')}<span>Name a person</span></button>` : ''}</div></li>`;
+    const rows = staff.length + (seats.length ? 1 : 0);
+    const key = `crm-fold-${bizId}`, folds = ui.session.get(key, {}) || {};
+    const shut = rows > 2 ? folds[d.id] !== false : folds[d.id] === true;
+    const parts = [staff.length ? (staff.length === 1 ? t('1 person') : t('{n} people', { n: staff.length })) : '',
+      seats.length ? (seats.length === 1 ? t('1 open seat') : t('{n} open seats', { n: seats.length })) : ''].filter(Boolean).join(' · ');
+    const under = rows ? `
+            ${rows > 2 || folds[d.id] != null ? `<button class="crm-dept__fold" type="button" data-act="fold" data-id="${esc(d.id)}" data-fk="fold-${esc(d.id)}" aria-expanded="${!shut}" aria-controls="crm-ds-${esc(d.id)}">
+              <span class="crm-dept__chev" aria-hidden="true">${icon('chevron-down', { size: 18 })}</span><span class="tnum">${esc(parts)}</span><span class="sr-only"> · ${deptHTML(d.name)}</span></button>` : ''}
+            <ul class="crm-dept__staff" id="crm-ds-${esc(d.id)}" role="list"${shut ? ' hidden' : ''}>${staff.map(p => `<li>${nodeHTML(p, d)}</li>`).join('')}${seatsRow}</ul>` : '';
+    return `
+          <li class="crm-dept${shut ? ' is-shut' : ''}" data-dept="${esc(d.id)}">
+            <div class="crm-dept__head">
+              <h3 class="crm-dept__name" id="crm-d-${esc(d.id)}">${deptHTML(d.name)}</h3>
+              <span class="crm-dept__n tnum">${esc(d.people.length === 1 ? t('1 seat') : t('{n} seats', { n: d.people.length }))}</span>
+              <button class="btn btn--icon btn--quiet crm-dept__more" type="button" data-act="dept" data-id="${esc(d.id)}" data-fk="dept-${esc(d.id)}" aria-label="${esc(t('{dept}: department options', { dept: deptText(d.name) }))}">${icon('more')}</button>
+            </div>
+            ${lead.length ? `<ul class="crm-dept__people crm-dept__lead" role="list">${lead.map(p => `<li>${nodeHTML(p, d)}</li>`).join('')}</ul>` : ''}
+            ${under}
+            <button class="crm-dept__add" type="button" data-act="add-person" data-dept="${esc(d.id)}" data-fk="add-${esc(d.id)}" aria-describedby="crm-d-${esc(d.id)}">${icon('plus')}<span>Add a person</span></button>
+          </li>`;
+  }
+  /** From 1024 px the chart draws connector lines when every department fits in one row; with more, the departments wrap
+   *  into rows (never a sideways scroller that hides some of them). */
+  function fitChart() {
+    const box = teamEl.querySelector('.crm-org'), list = box?.querySelector('.crm-org__depts'); if (!box) return;
+    const n = list ? list.children.length : 0, w = box.clientWidth;
+    box.classList.toggle('is-row', n > 0 && n * 232 <= w);
+    box.classList.toggle('is-wrap', n > 0 && n * 232 > w);
+  }
+  if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(() => fitChart()); ro.observe(teamEl); ctx.onCleanup(() => ro.disconnect()); }
   function renderTeam() {
     if (!can('team')) {
       // a person without "Team & settings" sees only where they sit
@@ -373,18 +432,10 @@ function mountMain(root, ctx) {
             </span>
           ${isOwner() ? '</button>' : '</div>'}
         </div>
-        ${org.departments.length ? `<ol class="crm-org__depts" role="list" style="--n:${org.departments.length}">${org.departments.map(d => `
-          <li class="crm-dept">
-            <div class="crm-dept__head">
-              <h3 class="crm-dept__name" id="crm-d-${esc(d.id)}">${deptHTML(d.name)}</h3>
-              <span class="crm-dept__n tnum">${esc(d.people.length === 1 ? t('1 seat') : t('{n} seats', { n: d.people.length }))}</span>
-              <button class="btn btn--icon btn--quiet crm-dept__more" type="button" data-act="dept" data-id="${esc(d.id)}" data-fk="dept-${esc(d.id)}" aria-label="${esc(t('{dept}: department options', { dept: deptText(d.name) }))}">${icon('more')}</button>
-            </div>
-            <ul class="crm-dept__people" role="list">${d.people.map(p => `<li>${nodeHTML(p, d)}</li>`).join('')}</ul>
-            <button class="crm-dept__add" type="button" data-act="add-person" data-dept="${esc(d.id)}" data-fk="add-${esc(d.id)}" aria-describedby="crm-d-${esc(d.id)}">${icon('plus')}<span>Add a person</span></button>
-          </li>`).join('')}</ol>` : '<p class="crm-sub crm-org__none">No departments yet. Add one to start your chart.</p>'}
+        ${org.departments.length ? `<ol class="crm-org__depts" role="list" style="--n:${org.departments.length}">${org.departments.map(deptHTMLFull).join('')}</ol>` : '<p class="crm-sub crm-org__none">No departments yet. Add one to start your chart.</p>'}
         <button class="crm-org__add" type="button" data-act="add-dept" data-fk="add-dept">${icon('plus')}<span>Add a department</span></button>
       </div>`;
+    fitChart();
   }
 
   /* ================================================================ the workspace (tabs) */
@@ -570,15 +621,18 @@ function mountMain(root, ctx) {
     if (can('tax')) rest.push(`
       <article class="card crm-card crm-tax" aria-labelledby="crm-a-tax">
         <div class="crm-card__head"><span class="icon-tile icon-tile--gold">${icon('chart')}</span><div><p class="eyebrow">Sales tax</p><h3 id="crm-a-tax"${/^(GCT|VAT|GST|IVA|TVA|KDV|ITBIS|IVU|HST|PST|MwSt)$/.test(taxName) ? ' translate="no"' : ''}>${esc(t(taxName))}</h3></div></div>
+        ${ci.salesTaxNote ? `<p class="crm-tax__note">${icon('info')}<span>${esc(t(ci.salesTaxNote))}</span></p>` : ''}
+        ${ci.noSalesTax ? `<p class="crm-sub">${esc(t('There is no rate to enter here. Keep your import papers with your expenses, and ask a local accountant if you are unsure.'))}</p>` : `
         <form class="crm-tax__form" data-form="tax" novalidate>
           <div class="field"><label class="label" for="crm-tax-rate">${esc(t('Your {tax} rate (%)', { tax: t(taxName) }))}</label>
             <input class="input input--num" id="crm-tax-rate" inputmode="decimal" autocomplete="off" placeholder="Your rate" value="${org.salesTax.rate != null ? esc(org.salesTax.rate) : ''}" aria-describedby="crm-tax-hint"></div>
           <button class="btn btn--solid btn--sm" type="submit">${icon('check')}<span>Save rate</span></button>
         </form>
-        <p class="crm-sub" id="crm-tax-hint">${ci.tax ? keepAsWritten(t('Enter the rate yourself. Conroy never assumes it. Check the current rate with {office}.', { office: ci.tax.name }), [ci.tax.name])
+        <p class="crm-sub" id="crm-tax-hint">${ci.code === 'US' ? esc(t('Enter the rate yourself. Conroy never assumes it. Your state (and sometimes your city) sets it: check with your state’s revenue department.'))
+          : ci.tax ? keepAsWritten(t('Enter the rate yourself. Conroy never assumes it. Check the current rate with {office}.', { office: ci.tax.name }), [ci.tax.name])
           : esc(t('Enter the rate yourself. Conroy never assumes it. Check the current rate with your tax office.'))}</p>
         <p class="crm-tax__out" aria-live="polite">${B.rate == null ? esc(t('Add your rate to see what to set aside each month.'))
-          : esc(t('On {sales} of sales in {month}, {tax} at {rate}% is {amount}, if your prices don\'t already include it.', { sales: money(B.sales), month: monthLabel(), tax: t(taxName), rate: B.rate, amount: money(B.tax) }))}</p>
+          : esc(t('On {sales} of sales in {month}, {tax} at {rate}% is {amount}, if your prices don\'t already include it.', { sales: money(B.sales), month: monthLabel(), tax: t(taxName), rate: B.rate, amount: money(B.tax) }))}</p>`}
       </article>`);
     el.innerHTML = `<div class="crm-acct">${flow.length ? `<div class="crm-acct__flow">${flow.join('')}</div>` : ''}${mid.join('')}${rest.length ? `<div class="crm-acct__pair">${rest.join('')}</div>` : ''}</div>`;
     el.querySelector('[data-form="tax"]')?.addEventListener('submit', e => {
@@ -722,6 +776,24 @@ function mountMain(root, ctx) {
       case 'dept': return openDept(id);
       case 'add-dept': return openAddDept();
       case 'add-person': return openPerson(null, a.dataset.dept);
+      case 'jump': {
+        const tab = root.querySelector(`#crm-t-${CSS.escape(a.dataset.to)}`); if (!tab) return;
+        tab.click();                                                // ui.wireTabs: selects it and shows its panel
+        const top = workEl.getBoundingClientRect().top + scrollY - ((document.querySelector('.topbar')?.offsetHeight || 0) + 12);
+        scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        tab.focus({ preventScroll: true });
+        return;
+      }
+      case 'fold': {
+        const key = `crm-fold-${bizId}`, folds = { ...(ui.session.get(key, {}) || {}) };
+        const open = a.getAttribute('aria-expanded') !== 'true';
+        folds[id] = open ? false : true;                           // stored as "shut": false = open
+        ui.session.set(key, folds);
+        a.setAttribute('aria-expanded', String(open));
+        const list = root.querySelector(`#crm-ds-${CSS.escape(id)}`); if (list) list.hidden = !open;
+        a.closest('.crm-dept')?.classList.toggle('is-shut', !open);
+        return;
+      }
       case 'add-customer': return openCustomer(null);
       case 'customer': return openCustomer(id);
       case 'add-deal': return openDeal(null);

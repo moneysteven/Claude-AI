@@ -339,6 +339,14 @@ body.day .acc-sheet .acc-edit__preview{background:var(--char-3)}
 .acc-sheet .acc-edit__two{display:grid;gap:18px}
 @media (min-width:520px){.acc-sheet .acc-edit__two{grid-template-columns:1fr 1fr}}
 .acc-sheet .acc-edit__stage>button{padding:0 8px}
+.acc-sheet .acc-edit__grow{resize:none;overflow-y:auto;line-height:1.5}
+.acc-sheet .acc-edit__does{min-height:52px}
+.acc-sheet .acc-edit__about{min-height:120px}
+.acc-sheet .acc-edit__count{font-weight:700;color:var(--gold-text)}
+.acc-sheet .acc-edit__ctry{width:100%;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--char)}
+body.day .acc-sheet .acc-edit__ctry{background:var(--char-3)}
+.acc-sheet .acc-edit__ctry:hover{border-color:var(--gold-line)}
+.acc-sheet .acc-ctry-q{display:flex;flex-direction:column;gap:10px;line-height:1.55}
 .acc-sheet .acc-read{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:18px}
 .acc-sheet .acc-read__head{display:flex;align-items:center;gap:12px}
 .acc-sheet .acc-read__head conroy-mark{flex:none}

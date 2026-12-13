@@ -2,7 +2,8 @@
    #crm · CRM & Accounting (CHANGES-2026-12-12 §R3.4). Owned by the CRM builder.
    Every rule is scoped to .v-crm, or to .crm-sheet (the CRM's own sheets, which live in #sheet-root).
    Phones: the organisation chart reads top to bottom (owner → a gold rail → each department → its people).
-   Computers (≥ 1024 px): a real chart: the owner on top, a gold bus, departments side by side, people under each.
+   Computers (≥ 1024 px): a real chart: the owner on top, a gold bus, departments side by side (or in rows when there are
+   many), the manager of each, then the people under the manager.
    Ground: surfaces use --char / --char-2 / --char-3 so the chosen background reaches every card.
    ========================================================================= */
 .v-crm .crm{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:clamp(24px,4vw,40px);padding-top:6px}
@@ -90,30 +91,56 @@
 .v-crm .crm-node__areas{font-size:.8125rem;line-height:1.45;color:var(--muted)}
 .v-crm .crm-role{min-height:24px;padding:0 10px;font-size:.8125rem;font-weight:800}
 
-/* computers: a real chart */
+/* the people under the manager: indented, a thin connector from the manager down to each of them (§R3.4) */
+.v-crm .crm-dept__lead{margin-bottom:0}
+.v-crm .crm-dept__fold{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:8px;padding:0 12px;border-radius:var(--radius-sm);
+  background:var(--char-2);border:1px solid var(--line);color:var(--text);font-weight:800;font-size:.9375rem;text-align:start}
+.v-crm .crm-dept__fold:hover{border-color:var(--gold-line)}
+.v-crm .crm-dept__chev{display:inline-flex;color:var(--gold-text);transition:transform var(--fast) var(--ease)}
+.v-crm .crm-dept__fold[aria-expanded="false"] .crm-dept__chev{transform:rotate(-90deg)}
+:root[dir="rtl"] .v-crm .crm-dept__fold[aria-expanded="false"] .crm-dept__chev{transform:rotate(90deg)}
+.v-crm .crm-dept__staff{--twig:color-mix(in srgb,var(--gold) 34%,transparent);position:relative;list-style:none;margin:8px 0 0;padding:0;padding-inline-start:24px;display:flex;flex-direction:column;gap:8px}
+.v-crm .crm-dept__staff[hidden]{display:none}
+.v-crm .crm-dept__staff::before{content:"";position:absolute;top:-8px;bottom:30px;inset-inline-start:19px;border-inline-start:2px solid var(--twig)}
+.v-crm .crm-dept__staff>li{position:relative}
+.v-crm .crm-dept__staff>li::before{content:"";position:absolute;top:30px;inset-inline-start:-5px;width:5px;border-top:2px solid var(--twig)}
+.v-crm .crm-node--seats{flex-wrap:wrap;align-items:flex-start}
+.v-crm .crm-node__name-btn{flex:1 1 100%;justify-content:center;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.v-crm .crm-dept__chev{transition:none}}
+
+/* the work areas, one tap from the top */
+.v-crm .crm-jump{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:4px}
+.v-crm .crm-jump__l{font-size:var(--small);font-weight:800;color:var(--muted)}
+.v-crm .crm-jump__list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.v-crm .crm-jump__b svg{width:16px;height:16px;color:var(--gold-text)}
+
+/* computers (≥ 1024 px): a real chart. When every department fits in one row (.is-row): the owner on top, a gold bus and
+   the departments side by side, each with its people under it. More departments (.is-wrap): they wrap into rows of
+   cards under a gold bar, so none is ever hidden off to the side (LA-3). */
 @media (min-width:1024px){
   .v-crm .crm-org{align-items:stretch}
   .v-crm .crm-org__top{display:flex;justify-content:center;padding-bottom:26px}
   .v-crm .crm-org__top::after{inset-inline-start:50%;height:26px;margin-inline-start:-1px}
   .v-crm .crm-org__top .crm-node--owner{width:min(360px,100%)}
-  .v-crm .crm-org__depts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:0;border:0;margin:0;padding:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
-  .v-crm .crm-dept{margin:0!important;padding:30px 8px 4px;background:none;border:0;border-radius:0}
-  .v-crm .crm-dept::before{top:0;inset-inline:0;width:auto;border-top:2px solid var(--rail)}
-  .v-crm .crm-dept:first-child::before{inset-inline-start:50%}
-  .v-crm .crm-dept:last-child::before{inset-inline-end:50%}
-  .v-crm .crm-dept:only-child::before{display:none}
-  .v-crm .crm-dept::after{content:"";position:absolute;top:0;inset-inline-start:50%;height:30px;margin-inline-start:-1px;border-inline-start:2px solid var(--rail)}
-  .v-crm .crm-dept__head{position:relative;flex-wrap:wrap;justify-content:center;text-align:center;gap:4px 8px;padding:12px 44px;margin:0 0 12px;border-radius:var(--radius-sm);
-    background:var(--char);border:1px solid var(--gold-line);box-shadow:var(--shadow-sm)}
-  .v-crm .crm-dept__name{flex:1 1 100%}
-  .v-crm .crm-dept__more{position:absolute;top:50%;inset-inline-end:2px;translate:0 -50%}
-  .v-crm .crm-dept__people{position:relative;gap:10px;padding-inline-start:16px}
-  .v-crm .crm-dept__people::before{content:"";position:absolute;top:-12px;bottom:28px;inset-inline-start:4px;border-inline-start:2px solid color-mix(in srgb,var(--gold) 30%,transparent)}
-  .v-crm .crm-dept__people>li{position:relative}
-  .v-crm .crm-dept__people>li::before{content:"";position:absolute;top:30px;inset-inline-start:-12px;width:12px;border-top:2px solid color-mix(in srgb,var(--gold) 30%,transparent)}
-  .v-crm .crm-node{padding:10px}
-  .v-crm .crm-dept__add{width:calc(100% - 16px);margin-inline-start:16px}
   .v-crm .crm-org__add{align-self:center}
+  .v-crm .crm-node{padding:10px}
+
+  .v-crm .crm-org.is-row .crm-org__depts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;border:0;margin:0;padding:0}
+  .v-crm .crm-org.is-row .crm-dept{margin:0!important;padding:30px 8px 4px;background:none;border:0;border-radius:0}
+  .v-crm .crm-org.is-row .crm-dept::before{top:0;inset-inline:0;width:auto;border-top:2px solid var(--rail)}
+  .v-crm .crm-org.is-row .crm-dept:first-child::before{inset-inline-start:50%}
+  .v-crm .crm-org.is-row .crm-dept:last-child::before{inset-inline-end:50%}
+  .v-crm .crm-org.is-row .crm-dept:only-child::before{display:none}
+  .v-crm .crm-org.is-row .crm-dept::after{content:"";position:absolute;top:0;inset-inline-start:50%;height:30px;margin-inline-start:-1px;border-inline-start:2px solid var(--rail)}
+
+  .v-crm .crm-org.is-wrap .crm-org__depts{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:18px;margin:0;padding:22px 0 0;border:0;border-top:2px solid var(--rail);border-radius:0}
+  .v-crm .crm-org.is-wrap .crm-dept{margin:0!important;padding:0 8px 4px;background:none;border:0;border-radius:0}
+  .v-crm .crm-org.is-wrap .crm-dept::before{display:none}
+
+  .v-crm :is(.is-row,.is-wrap) .crm-dept__head{position:relative;flex-wrap:wrap;justify-content:center;text-align:center;gap:4px 8px;padding:12px 44px;margin:0 0 12px;border-radius:var(--radius-sm);
+    background:var(--char);border:1px solid var(--gold-line);box-shadow:var(--shadow-sm)}
+  .v-crm :is(.is-row,.is-wrap) .crm-dept__name{flex:1 1 100%}
+  .v-crm :is(.is-row,.is-wrap) .crm-dept__more{position:absolute;top:50%;inset-inline-end:2px;translate:0 -50%}
 }
 
 /* someone without "Team & settings": where they sit */
@@ -237,6 +264,8 @@
 .v-crm .crm-tax__form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
 .v-crm .crm-tax__form .field{flex:1 1 200px}
 .v-crm .crm-tax__out{font-weight:700;line-height:1.5}
+.v-crm .crm-tax__note{display:flex;align-items:flex-start;gap:8px;margin:0;font-size:var(--small);line-height:1.5;color:var(--text)}
+.v-crm .crm-tax__note svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--gold-text)}
 
 /* ---------------------------------------------------------------- the cloud computer (a labelled preview) */
 .v-crm .crm-cc{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}

@@ -29,6 +29,7 @@ import { ask } from '../ai.js';
 import { BOOKS, bookPDF } from './purchases.js';
 import { WHOP } from '../data.js';
 import { t } from '../i18n.js';   // for module-level labels (mount() uses ctx.t)
+import { rulesFor } from '../advice.js';
 
 export const meta = { title: 'Storefront' };
 
@@ -953,7 +954,8 @@ export async function mount(root, ctx) {
       hint.textContent = t('Conroy is writing…');
       const before = descIn.value;
       const { system, input: task } = copyPrompt(`A digital product called "${name}" (${st.kind}, delivered as a file) sold by ${biz.name}.${before ? ` The seller's notes: ${before}` : ''} Keep it under 60 words. No prices, no invented results, reviews or numbers.`, biz, { kind: 'product' });
-      const text = await ask({ system, input: task, signal: aiCtl.signal, onText: s2 => { descIn.value = s2; } });
+      // how Conroy sells (CHANGES-2026-12-12 §R3.3): a real salesperson, never an invented review, result or price
+      const text = await ask({ system: `${system}\n\n${rulesFor(biz, { only: ['sales', 'honesty'], country: false, income: false })}`, input: task, signal: aiCtl.signal, onText: s2 => { descIn.value = s2; } });
       const stopped = aiCtl.signal.aborted; aiCtl = null;
       b.removeAttribute('aria-busy'); b.querySelector('.neural-text').textContent = t('Write it for me');
       if (text) { descIn.value = String(text).trim().replace(/^"|"$/g, ''); hint.textContent = t('Written by Conroy in the Studio style. Change anything you like.'); return; }
@@ -1013,7 +1015,8 @@ export async function mount(root, ctx) {
     btn.setAttribute('aria-busy', 'true'); btn.querySelector('.neural-text').textContent = t('Thinking… tap to stop');
     status.textContent = t('Conroy is thinking about what you could sell…');
     const r = await ask({
-      system: 'You are Conroy, a warm, sharp business best friend inside Meet Conroy. Suggest digital products a small business could sell on its own storefront: guides, e-books, templates, checklists or short video courses that come from what the owner already knows. Never suggest prices. Never invent results or numbers.',
+      system: 'You are Conroy, a warm, sharp business best friend inside Meet Conroy. Suggest digital products a small business could sell on its own storefront: guides, e-books, templates, checklists or short video courses that come from what the owner already knows. Never suggest prices. Never invent results or numbers.\n\n'
+        + rulesFor(biz, { only: ['capital', 'sales', 'honesty'], country: false, income: false }),
       input: 'Suggest 3 products for this business. Return {"ideas":[{"title":"2 to 5 words","kind":"E-book|Guide|Template|Course|Other","why":"one short sentence"}]}',
       json: true, signal: ideasCtl.signal,
     });

@@ -38,6 +38,7 @@ import * as brain from '../brain.js';
 import * as country from '../country.js';
 import * as accounts from '../accounts.js';
 import * as crm from '../crm.js';
+import { rulesFor } from '../advice.js';
 
 export const meta = { title: 'Account', remountOnBusiness: false };
 
@@ -371,15 +372,22 @@ export async function mount(root, ctx) {
           ${Object.keys(business.STAGES).map(s => `<button type="button" role="radio" data-stage="${s}" aria-checked="false">${esc(business.stageLabel(s, true))}</button>`).join('')}
         </div></div>
       <div class="field"><label class="label" for="acc-e-does">What it does</label>
-        <input class="input" id="acc-e-does" maxlength="200" placeholder="Silk presses and braids from my home salon"></div>
+        <textarea class="textarea acc-edit__grow acc-edit__does" id="acc-e-does" rows="1" placeholder="Silk presses and braids from my home salon"></textarea></div>
       <div class="acc-edit__two">
         <div class="field"><label class="label" for="acc-e-ind">Industry</label><input class="input" id="acc-e-ind" maxlength="80" placeholder="Beauty and hair"></div>
         <div class="field"><label class="label" for="acc-e-area">Town or parish</label><input class="input" id="acc-e-area" maxlength="60" autocomplete="address-level2" placeholder="Kingston"></div>
       </div>
       <div class="field"><label class="label" for="acc-e-owner">Your name</label><input class="input" id="acc-e-owner" maxlength="60" autocomplete="given-name"></div>
+      ${p.sample ? '' : `<div class="field"><span class="label" id="acc-e-ctry-l">Country</span>
+        <button class="list-row acc-edit__ctry" type="button" data-e-country aria-labelledby="acc-e-ctry-l acc-e-ctry-v" aria-describedby="acc-e-ctry-h">
+          <span class="icon-tile">${icon('map-pin')}</span>
+          <span class="list-row__body"><span class="list-row__title" id="acc-e-ctry-v" data-e-ctry-v></span></span>
+          <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button>
+        <span class="hint" id="acc-e-ctry-h">Conroy uses this business’s country for registering, tax and its money.</span></div>`}
       <div class="field"><label class="label" for="acc-e-about">In your words</label>
-        <textarea class="textarea" id="acc-e-about" rows="3" maxlength="4000" aria-describedby="acc-e-about-h"></textarea>
-        <span class="hint" id="acc-e-about-h">Anything that helps Conroy understand it: your customers, your hours, what you want next.</span></div>
+        <textarea class="textarea acc-edit__grow acc-edit__about" id="acc-e-about" rows="4" aria-describedby="acc-e-about-h acc-e-about-n"></textarea>
+        <span class="hint" id="acc-e-about-h">Say as much as you like. There’s no limit. Your customers, your hours, what you want next: the more you tell me, the better I can help.</span>
+        <span class="hint acc-edit__count tnum" id="acc-e-about-n" data-e-count></span></div>
       <div class="field acc-edit__brand"><span class="label" id="acc-e-brand-l">Brand colour</span><div data-brand></div>
         <span class="hint">Used on your monogram, invoices and designs. Gold stays as the accent.</span></div>
       <section class="card card--neural acc-read" aria-labelledby="acc-read-h">
@@ -399,6 +407,26 @@ export async function mount(root, ctx) {
     const mono = $('.acc-edit__mono'), pvName = $('.acc-edit__pvname'), pvSub = $('.acc-edit__pvsub'), err = $('.acc-edit__err');
     const draft = () => ({ ...p, name: f.name.value.trim(), does: f.does.value.trim(), industry: f.industry.value.trim(), area: f.area.value.trim(),
       owner: f.owner.value.trim(), about: f.about.value.trim(), stage: d.stage, colors: { ...(p.colors || {}), brand: d.brand }, ai: { ...ai0, ...d.ai } });
+    /* the describing boxes grow with what they hold (no limit, CHANGES-2026-12-12 §R3.2), to about half the screen, then
+       scroll inside; the word count only encourages */
+    const growBox = el => { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight + 2, Math.max(160, Math.round(innerHeight * 0.5)))}px`; };
+    const countEl = $('[data-e-count]');
+    const paintCount = () => {
+      const n = (f.about.value.match(/\S+/g) || []).length;
+      countEl.textContent = n === 0 ? t('Start anywhere. Even one line helps.') : n === 1 ? t('1 word. Keep going if you like.') : t('{n} words. Keep going if you like. I read every word.', { n });
+    };
+    /* the business's own country (CHANGES-2026-12-12 §R3.3): what Conroy and the CRM say about registering and tax, and
+       the money sign. The account's country (Language & region) is the default for new businesses only. */
+    const ctryOf = x => (x.country && country.isCountry(x.country) ? String(x.country).toUpperCase() : country.getCountry());
+    d.country = ctryOf(p);
+    const ctryBtnE = $('[data-e-country]'), ctryV = $('[data-e-ctry-v]');
+    const paintCtry = () => { if (ctryV) ctryV.innerHTML = `<span translate="no"><bdi>${esc(country.countryName(d.country))}</bdi></span> · <span translate="no">${esc(country.currencyOf(d.country))}</span>`; };
+    paintCtry();
+    ctryBtnE?.addEventListener('click', async () => {
+      const code = await country.openCountrySheet({ eyebrow: 'This business', current: d.country, save: false });
+      if (code) { d.country = code; paintCtry(); }
+      if (s.layer.isConnected) ctryBtnE.focus({ preventScroll: true });
+    });
     function preview() {
       const x = draft();
       mono.textContent = business.monogram(x.name || p.name);
@@ -415,8 +443,14 @@ export async function mount(root, ctx) {
         const n = stages[(i + dirK + stages.length) % stages.length]; n.focus(); n.click();
       });
     });
-    Object.values(f).forEach(el => el.addEventListener('input', () => { if (el === f.name) err.hidden = true; preview(); }));
-    paintStage(); preview();
+    Object.values(f).forEach(el => el.addEventListener('input', () => {
+      if (el === f.name) err.hidden = true;
+      if (el.tagName === 'TEXTAREA') growBox(el);
+      if (el === f.about) paintCount();
+      preview();
+    }));
+    paintStage(); preview(); paintCount();
+    requestAnimationFrame(() => { growBox(f.does); growBox(f.about); });
 
     const cw = colorWheel({ label: 'Brand colour', mode: 'any', value: d.brand, resetTo: GOLD,
       onInput: hex => { d.brand = hex; preview(); }, onChange: hex => { d.brand = hex; preview(); } });
@@ -445,7 +479,9 @@ export async function mount(root, ctx) {
       const r = await ask({
         system: 'You are Conroy, a warm, sharp business best friend for small-business owners in Jamaica. The person just updated '
           + `their business details. Say back in one short, plain sentence what you understood about the business${k === 'focus' ? ', then the three things you will help with first' : k === 'firstSteps' ? ', then the first three small steps to start it' : ''}. `
-          + 'Use only what they wrote. Never invent prices, numbers, reviews or places.',
+          + 'Use only what they wrote. Never invent prices, numbers, reviews or places.\n\n'
+          // how Conroy advises everywhere (CHANGES-2026-12-12 §R3.3), with this business's country
+          + rulesFor({ ...x, country: d.country || x.country }, { only: ['capital', 'sales', 'honesty', 'country'] }),
         input: `Business details:\n- Name: ${x.name || '(none yet)'}\n- Stage: ${business.stageLabel(x.stage)}\n- What it does: ${x.does || '(not given)'}\n`
           + `- Industry: ${x.industry || '(not given)'}\n- Area: ${x.area || '(not given)'}\n- In their words: ${x.about || '(not given)'}\n\n`
           + `Answer as JSON: {"summary": "one sentence"${k ? `, "${k}": ["short item", "short item", "short item"]` : ''}}`,
@@ -477,7 +513,10 @@ export async function mount(root, ctx) {
       if (!x.name) { err.hidden = false; f.name.focus(); return; }
       const patch = { name: x.name, stage: x.stage, does: x.does, industry: x.industry, area: x.area, owner: x.owner, about: x.about, colors: { brand: d.brand } };
       if (aiChanged) patch.ai = { summary: d.ai.summary, focus: d.ai.focus, firstSteps: d.ai.firstSteps };
+      // a new country for this business: its currency, and its CRM, follow (Conroy reads profile.country)
+      if (!p.sample && d.country && (d.country !== ctryOf(p) || !p.country)) Object.assign(patch, { country: d.country, currency: country.currencyOf(d.country) });
       business.update(p.id, patch);
+      if (patch.country) setOrgCountry(p.id, patch.country);
       s.close('saved');
       ui.toast(t('Saved the details for {name}', { name: x.name }), { tone: 'success', icon: 'check', keep: [x.name] });
     });
@@ -557,9 +596,38 @@ export async function mount(root, ctx) {
   ctryBtn.addEventListener('click', async () => {
     const code = await country.openCountrySheet({ eyebrow: 'Language & region' });
     paintCountry();
+    if (code && root.isConnected && await offerBizCountry(code)) return;
     if (code) { const name = country.countryName(code); ui.toast(t('Country: {country}', { country: name }), { tone: 'success', icon: 'check', keep: [name] }); }
     if (root.isConnected) ctryBtn.focus({ preventScroll: true });
   }, { signal: ctx.signal });
+  /**
+   * The account's country changed, and the business in use is set to another one (CHANGES-2026-12-12 §R3.3: the country
+   * shapes what Conroy and the CRM say): ask once, "Use {country} for this business too?". Yes → the business's country
+   * and currency, and its CRM, follow. → true when the question was asked (it says what happened itself).
+   */
+  async function offerBizCountry(code) {
+    const p = business.active();
+    if (!p || p.sample || p.blank || !p.country || !country.isCountry(p.country) || String(p.country).toUpperCase() === code) return false;
+    const was = String(p.country).toUpperCase(), name = country.countryName(code), old = country.countryName(was);
+    const body = document.createElement('div');
+    body.className = 'acc-ctry-q';
+    body.innerHTML = `<p>${keepAsWritten(t('{business} is set to {old}. Conroy’s advice on registering and tax, and the money it shows, follow the business’s country.', { business: p.name, old }), [p.name])}</p>
+      <p class="acc-sub">${esc(t('You can change it any time in Edit details.'))}</p>`;
+    const foot = `<button class="btn btn--ghost" type="button" data-keep>${esc(t('Keep {country}', { country: old }))}</button>
+      <button class="btn btn--gold" type="button" data-use>${icon('check')}<span>${esc(t('Use {country}', { country: name }))}</span></button>`;
+    let use = false;
+    const sh = ui.openSheet({ title: 'Use this country for your business too?', eyebrow: 'Language & region', body, foot, size: 'sm', className: 'acc-sheet', initialFocus: '[data-use]' });
+    sh.foot.querySelector('[data-use]').addEventListener('click', () => { use = true; sh.close('use'); });
+    sh.foot.querySelector('[data-keep]').addEventListener('click', () => sh.close('keep'));
+    await sh.closed;
+    if (use) {
+      business.update(p.id, { country: code, currency: country.currencyOf(code) });
+      setOrgCountry(p.id, code);
+      ui.toast(t('{business} now uses {country}.', { business: p.name, country: name }), { tone: 'success', icon: 'check', keep: [p.name, name] });
+    } else ui.toast(t('Country: {country}', { country: name }), { tone: 'success', icon: 'check', keep: [name] });
+    if (root.isConnected) ctryBtn.focus({ preventScroll: true });
+    return true;
+  }
   window.addEventListener('mc:country', () => { if (root.isConnected) { paintCountry(); renderProfile(); } }, { signal: ctx.signal });
 
   /* ---------------------------------------------------------------- accounts (js/accounts.js) */
@@ -898,6 +966,10 @@ export async function mount(root, ctx) {
 }
 
 /** The giant wordmark spans the band: measure "MEETCONROY" in Cinzel once fonts are in, store the width in em. */
+/** A business's CRM follows the business's country: its tax office, the sales-tax name and the currency (§R3.3, §R3.4). */
+function setOrgCountry(id, code) {
+  try { const o = crm.get(id); if (o && !o.sample) crm.update(id, { country: code, currency: country.currencyOf(code) }); } catch (e) {}
+}
 function fitWord(el) {
   if (!el) return;
   const run = () => {

@@ -39,7 +39,7 @@ import { support as unlockSupport, enable as unlockEnable, disable as unlockDisa
 import * as pin from '../pin.js';
 import { pinPad, pinChooser, pinEmailField } from '../lock.js';
 import { getCountry, countryName, countryInfo, openCountrySheet, money } from '../country.js';
-import { RULES, countryContext } from '../advice.js';
+import { RULES, countryContext, productPhrase } from '../advice.js';
 import * as crm from '../crm.js';
 import * as accounts from '../accounts.js';
 
@@ -286,8 +286,12 @@ function shortLine(s) {
 }
 /** "I bake cakes from my kitchen" → "You bake cakes from your kitchen" (Conroy reads it back to them) */
 function secondPerson(s) {
-  return clean(s).replace(/\b(I am|I'm|I’m|we are|we're|we’re)\b/gi, 'you are').replace(/\b(I|we)\b/g, 'you').replace(/^(i|we)\b/i, 'you')
+  const patois = /\b(?:mi|wi)\s+(?:waan|a|did|nuh|cyaan|mek|sell|cook|bake|ave|av)\b|\b(?:likkle|dem|fi|nuff)\b/i.test(s);
+  let out = clean(s).replace(/\b(I am|I'm|I’m|we are|we're|we’re)\b/gi, 'you are').replace(/\b(I|we)\b/g, 'you').replace(/^(i|we)\b/i, 'you')
     .replace(/\b(my|our)\b/gi, 'your').replace(/\b(me|us)\b/gi, 'you').replace(/\bmyself\b/gi, 'yourself');
+  // Jamaican Patois read back in Patois: "mi waan" → "yuh waan", "mi likkle shop" → "yuh likkle shop" (never "you waan")
+  if (patois) out = out.replace(/\b(?:mi|wi)\b/gi, m => (m[0] === 'M' || m[0] === 'W' ? 'Yuh' : 'yuh')).replace(/\byou\b/g, 'yuh').replace(/\bYou\b/g, 'Yuh');
+  return out;
 }
 /* Explicit skills outweigh loose words: "I fix phones" is a skill (tech), while "sell" or "kids" on their own say little.
    SKILLS: a phrase → the kind it proves (worth 3 words) and the words it uses up (so "fix" in "fix phones" is not also
@@ -350,7 +354,8 @@ function quoteAround(text, word) {
 const listFmt = items => { try { return new Intl.ListFormat(langInfo().tag, { type: 'conjunction' }).format(items); } catch (e) { return items.join(', '); } };
 /** [do, result] pairs → plan actions (English sources; `ai: true` marks words the AI wrote in the person's language) */
 const pairs = list => list.map(([d, r]) => ({ do: d, result: r }));
-const START_RX = /^(?:(?:i|we)\s+(?:want|would like|wanna|plan|hope|am planning|'d like|’d like)\s+to\s+)?(?:start|open|run|have|build|launch|do)\s+(?=\S)/i;
+// "I want to start …" / "We'd like to open …" and the Jamaican Patois forms ("Mi waan start …", "Mi a go open …", "Wi want fi start …")
+const START_RX = /^(?:(?:(?:i|we)\s+(?:want|would like|wanna|plan|hope|am planning|'d like|’d like)\s+to|(?:mi|wi|me)\s+(?:waan|want|wah|a\s+go|ago|gwine|did\s+waan)(?:\s+(?:fi|to))?)\s+)?(?:start|open|run|have|build|launch|do|mek|set\s+up)\s+(?=\S)/i;
 
 /** Conroy's quick read, made on this device, from EVERYTHING they wrote:
  *  { source:'local', summary, industry, actions[5] (have / start), matches[] (explore), words } */
@@ -390,8 +395,10 @@ function localRead(d) {
     const thing = opening(all).replace(START_RX, '');
     const s = secondPerson(thing);
     const th = lcfirst(s).replace(/[.!]+$/, '');
-    summary = /^you\b/i.test(s) ? sentence(s)
-      : /^(a|an|the|your|some)\b/i.test(th) ? t('You want to start {thing}.', { thing: th }) : t('You want to build a business around {thing}.', { thing: th });
+    // nothing left once "I want to start" is taken off: say it from the industry, never echo a half sentence
+    summary = !th ? (industry ? t('You want to start a business in {industry}.', { industry: lcfirst(industry) }) : t('You want to start something of your own.'))
+      : /^(?:you|yuh)\b/i.test(s) ? sentence(s)
+      : /^(a|an|the|your|yuh|some)\b/i.test(th) ? t('You want to start {thing}.', { thing: th }) : t('You want to build a business around {thing}.', { thing: th });
   } else summary = sentence(secondPerson(opening(all)));
   return { source: 'local', summary: (summary + tail).trim(), industry, actions, matches: [], words: words(all) };
 }
@@ -402,7 +409,7 @@ const BIZ_NOUN = /^(?:business|shop|store|salon|studio|services?|company|kitchen
 function workingName(text) {
   let s = clean(text)
     .replace(START_RX, '')
-    .replace(/^(?:(?:a|an|the|my|our|some)\s+)+(?:(?:own|little|small|new)\s+)*/i, '')
+    .replace(/^(?:(?:a|an|the|my|our|some|mi|wi)\s+)+(?:(?:own|little|small|new|likkle|tiny)\s+)*/i, '')
     .split(/[.!?;:,()\n]|\s(?:with|for|from|in|at|on|near|that|which|who|where|so|because|but|to|by)\s/i)[0].trim();
   const w = s.split(' ');
   const noun = w.findIndex(x => BIZ_NOUN.test(x));
@@ -855,11 +862,14 @@ export function mount(root, ctx) {
     const out = root.querySelector(`#${el.id}-e`); if (out) out.hidden = true;
     el.setAttribute('aria-describedby', (el.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== `${el.id}-e`).join(' '));
   }
-  /** a box that grows as they type (no cut-off, no inner scroll) */
+  /** a box that grows as they type (no cut-off, no limit): up to about 60% of the screen, then it scrolls inside, so the
+   *  word count and Continue stay close by however much they write */
   function grow(el) {
     if (!el || el.tagName !== 'TEXTAREA' || !el.isConnected || el.closest('[hidden]')) return;
     el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight + 2}px`;
+    const cap = Math.max(220, Math.round(innerHeight * 0.6)), h = el.scrollHeight + 2;
+    el.style.height = `${Math.min(h, cap)}px`;
+    el.classList.toggle('is-capped', h > cap);
   }
   let growT = 0;
   addEventListener('resize', () => { clearTimeout(growT); growT = setTimeout(() => panels[cur]?.querySelectorAll('.wl-grow').forEach(grow), 120); }, { signal: ctx.signal });
@@ -1551,7 +1561,9 @@ export function mount(root, ctx) {
     const work = typed ? '' : workingName(draft.does) || (indName && words(indName) <= 4 && indName.length <= 32 ? ucfirst(t('{thing} business', { thing: lcfirst(indName) })) : '');
     const name = typed || work || (owner ? (stage === 'starting' ? t('{name}’s new business', { name: owner }) : t('{name}’s business', { name: owner })) : '');
     const nameFrom = typed ? 'owner' : work ? 'idea' : 'default';
-    return { ...base, name, nameFrom, stage, does: shortLine(draft.does), industry,
+    // product: what they sell, read from their words ("I want to start a candle business" → "candles"; '' when unclear):
+    // Conroy's sales drafts use it, or [WHAT YOU SELL], never their first sentence (js/advice.js productPhrase)
+    return { ...base, name, nameFrom, stage, does: shortLine(draft.does), product: productPhrase(draft.does), industry,
       ai: { summary: r.summary, focus: dos.slice(0, 3), firstSteps: stage === 'starting' ? dos.slice(0, 3) : [], matches: [] } };
   }
   /** CRM only: the business (kind 'crm', the company's name) and its CRM; the account gets the owner's email if it has none. */

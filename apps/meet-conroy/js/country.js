@@ -11,8 +11,9 @@
 //   setCountry('TT')             → stores it and fires 'mc:country' { detail: { code } } on window (and on document)
 //   countryName('JM', 'es')      → 'Jamaica' in that language (Intl.DisplayNames), English when the browser can't
 //   countryInfo('JM')            → { code, name, currency, salesTax, registry: { name, url } | null, tax: { name, url } | null,
-//                                    known, steps: [], note, salesTaxNote }   (name in English; the app shows countryName())
+//                                    known, steps: [], note, salesTaxNote, noSalesTax }   (name in English; the app shows countryName())
 //   await openCountrySheet({ eyebrow })  → the searchable sheet (current country first) → the code picked, or null
+//                                    ({ current, save: false }: pick for one business without changing the account's)
 //   money(4500, 'TTD')           → 'TT$4,500' (local symbols for the Caribbean dollars, Intl for the rest)
 //   isKnown(code) · KNOWN        → whether the app has a checked pack for a country · the codes that have one
 //
@@ -105,7 +106,7 @@ const PACKS = {
     steps: ['Register your business with the Ministère du Commerce et de l’Industrie.', 'Get your tax number (NIF) from the Direction Générale des Impôts.'] },
   DO: { salesTax: 'ITBIS', registry: R('Cámara de Comercio y Producción (Registro Mercantil)'), tax: R('Dirección General de Impuestos Internos (DGII)', 'https://dgii.gov.do'),
     steps: ['Register your trade name with ONAPI.', 'Register your business in the Registro Mercantil at your Cámara de Comercio.', 'Get your RNC (tax number) from the DGII and ask when ITBIS applies to you.'] },
-  KY: { salesTax: 'Import duty', salesTaxNote: 'The Cayman Islands has no VAT or general sales tax. Duty is paid on goods brought in.',
+  KY: { salesTax: 'Import duty', noSalesTax: true, salesTaxNote: 'The Cayman Islands has no VAT or general sales tax. Duty is paid on goods brought in.',
     registry: R('General Registry (Registrar of Companies)'), tax: null,
     steps: ['Register your company or business name with the General Registry.', 'Get a trade and business licence from the Department of Commerce and Investment.'] },
   US: { salesTax: 'Sales tax', salesTaxNote: 'Sales tax is set by each state (and some cities), not nationally.',
@@ -306,7 +307,7 @@ const GENERIC_STEPS = [
 ];
 /**
  * countryInfo('JM') → { code, name, currency, salesTax, registry: { name, url } | null, tax: { name, url } | null, known,
- *                        steps: string[], note: string, salesTaxNote: string }
+ *                        steps: string[], note: string, salesTaxNote: string, noSalesTax: boolean }
  * name is English (the app shows countryName(code) on screen). Unknown countries: registry and tax are null, known false.
  */
 export function countryInfo(code = getCountry()) {
@@ -321,6 +322,7 @@ export function countryInfo(code = getCountry()) {
     steps: [...(p?.steps || GENERIC_STEPS)],
     note: p?.note || '',
     salesTaxNote: p?.salesTaxNote || '',
+    noSalesTax: !!p?.noSalesTax,                   // no VAT or general sales tax (the Cayman Islands): no rate to enter
   };
 }
 
@@ -346,9 +348,11 @@ const fold = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-�
  * openCountrySheet({ eyebrow }) → Promise<code|null>. A searchable list of every country, names in the app's language
  * (English name underneath, also searchable), the current country first and marked. Arrow keys move through the list;
  * picking one saves it at once (setCountry) and closes.
+ * openCountrySheet({ current: 'TT', save: false }) picks a country for one business (Account › Edit details): that
+ * country is marked, and the account's own country is left as it is.
  */
-export function openCountrySheet({ eyebrow = 'Make it yours' } = {}) {
-  const cur = getCountry(), lang = getLang(), tag = langInfo(lang)?.tag || 'en';
+export function openCountrySheet({ eyebrow = 'Make it yours', current = null, save = true } = {}) {
+  const cur = VALID.has(norm(current)) ? norm(current) : getCountry(), lang = getLang(), tag = langInfo(lang)?.tag || 'en';
   let coll; try { coll = new Intl.Collator(tag); } catch (e) { coll = new Intl.Collator('en'); }
   const rows = COUNTRIES.map(c => ({ c, name: countryName(c, lang), en: EN.get(c) }))
     .sort((a, b) => (a.c === cur ? -1 : b.c === cur ? 1 : coll.compare(a.name, b.name)));
@@ -389,7 +393,7 @@ export function openCountrySheet({ eyebrow = 'Make it yours' } = {}) {
   btns.forEach(b => b.addEventListener('click', () => {
     picked = b.dataset.country;
     btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    setCountry(picked);
+    if (save) setCountry(picked);
     s.close('picked');
   }));
   return s.closed.then(() => picked);
