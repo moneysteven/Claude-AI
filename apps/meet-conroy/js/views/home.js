@@ -250,7 +250,7 @@ function mountSample(root, ctx) {
           <div class="bn__row">
             ${rankBadge(b.rank)}
             <div class="bn__text">
-              <h3 class="bn__title"><span class="sr-only">Number ${b.rank}: </span>${esc(b.title)}</h3>
+              <h3 class="bn__title"><span class="sr-only">${esc(ctx.t('Number {n}:', { n: b.rank }))} </span>${esc(b.title)}</h3>
               <p class="bn__impact">${icon('alert', { size: 16 })}<span class="tnum">${esc(b.impact)}</span></p>
             </div>
           </div>

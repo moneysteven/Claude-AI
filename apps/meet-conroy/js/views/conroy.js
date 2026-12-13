@@ -30,7 +30,7 @@ import * as brain from '../brain.js';
 import { t } from '../i18n.js';
 import { hasOwnName, get as getBusiness } from '../business.js';
 import { BLOCKS } from '../house-style.js';
-import { rulesFor, registerNudge, setRegisterNudge, registerQuestion, registerAnswer, registryName, ENTERPRISE_FACT, planOf, planPrompt, countryOf, saysMadeMoney, taxAnswer, capitalAnswer, planPriceAnswer, productOf } from '../advice.js';
+import { rulesFor, registerNudge, setRegisterNudge, registerQuestion, registerAnswer, registryName, ENTERPRISE_FACT, planOf, planPrompt, countryOf, saysMadeMoney, taxAnswer, capitalAnswer, planPriceAnswer, productOf, takeArmedAsk } from '../advice.js';
 import * as crm from '../crm.js';
 import { countryName, countryNameEn, countryInfo, money as moneyIn } from '../country.js';
 
@@ -748,7 +748,7 @@ export function mount(root, ctx) {
   }
   function tagFor(m) {
     if (m.seed) return '<span class="cx-tag">Sample</span>';
-    if (m.demo) return '<span class="cx-tag">Demo reply</span>';
+    if (m.demo) return `<span class="cx-tag">${esc(t('Demo reply'))}</span>`;
     if (m.live) return '<span class="cx-tag cx-tag--live">Live</span>';
     return '';
   }
@@ -934,7 +934,10 @@ export function mount(root, ctx) {
   }
   const restored = store.get(KEY_DRAFT, '');
   const asked = ctx.params.get('ask');
-  if (asked) input.value = asked.slice(0, 500);
+  // asked at once only after a tap inside the app (advice.armAsk): the same link from outside just fills in the box
+  const armedAsk = asked ? takeArmedAsk() : '';
+  const askTrusted = !!asked && !!armedAsk && armedAsk === asked.trim();
+  if (asked) input.value = askTrusted ? asked : asked.slice(0, 2000);
   else if (typeof restored === 'string' && restored.trim()) { input.value = restored; requestAnimationFrame(() => showSaved('Draft kept')); }
   requestAnimationFrame(autosize);
   syncGo();
@@ -1851,9 +1854,14 @@ export function mount(root, ctx) {
       if (!reduce) later(() => { if (S.presence === 'idle' && !S.busy && !S.listening) marks.forEach(m => m.success?.()); }, 260);   // the gold glint: Conroy is awake
       if (ctx.params.get('voice') === '1') startListening();
       // #conroy?ask=…&send=1 (Home's "Show me how", a plan action): ask it at once, then drop the params so a re-mount never asks twice
-      if (asked && ctx.params.get('send') === '1' && input.value.trim()) {
+      if (asked && askTrusted && ctx.params.get('send') === '1' && input.value.trim()) {
         try { history.replaceState(history.state, '', '#conroy'); } catch (e) {}
         submit();
+      } else if (asked && ctx.params.get('send') === '1') {
+        // a link from outside the app: the words wait in the box until the owner reads them and presses Send
+        try { history.replaceState(history.state, '', '#conroy'); } catch (e) {}
+        toast(t('I put the message from the link in the box. Read it, then send it if you want to.'), { icon: 'info' });
+        input.focus({ preventScroll: true });
       }
       if (ctx.params.get('past') === '1') openPast();
     });

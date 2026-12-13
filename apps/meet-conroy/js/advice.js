@@ -20,6 +20,7 @@
 //   planPatch / planAddExtra       → business.update patches for a status change or one more extra (NEXT_STATUS cycles)
 //   planPrompt(profile?)           → the plan and where it stands, for a Conroy system prompt
 //   ENTERPRISE_FACT · ENTERPRISE_SEAT_USD
+//   armAsk(text) / takeArmedAsk()  → an in-app tap arms "ask Conroy at once"; a link from outside only fills the box
 //
 // Nothing sensitive is stored: only the nudge's state per business ('mc-advice-register-<id>') and the kinds of income
 // signal seen ('mc-advice-income-<id>'), so a sale logged yesterday still counts today.
@@ -28,6 +29,24 @@ import { store } from './ui.js';
 import { t, getLang } from './i18n.js';
 import { DEMO, jmd } from './data.js';
 import { getCountry, countryInfo, countryNameEn, countryName, money, isCountry } from './country.js';
+
+/* ------------------------------------------------------------------ "ask Conroy at once" links (#conroy?ask=…&send=1) */
+// Home's "Show me how" and a plan's "Ask Conroy" open Conroy with the question asked at once. Only a tap inside the app
+// does that: the tap arms the question here (in memory, never stored), and Conroy sends it only when it matches. The same
+// link from outside the app (a message, another site, a new tab) only fills in the box, so nothing is ever said in the
+// owner's name, or remembered in Conroy's Brain, without them pressing Send (docs/SECURITY.md).
+let armed = null;
+/** Arm a question for Conroy to ask at once (an in-app tap). */
+export function armAsk(text) { armed = { text: String(text ?? '').trim(), at: Date.now() }; }
+/** The armed question, once (within a minute of the tap), or ''. */
+export function takeArmedAsk() { const a = armed; armed = null; return a && Date.now() - a.at < 60000 ? a.text : ''; }
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', e => {
+    const a = e.target?.closest?.('a[href*="#conroy?"]'); if (!a || !e.isTrusted) return;
+    const href = a.getAttribute('href') || '', q = href.slice(href.indexOf('?') + 1);
+    try { const p = new URLSearchParams(q); if (p.get('send') === '1' && p.get('ask')) armAsk(p.get('ask')); } catch (err) {}
+  }, true);
+}
 
 /* ------------------------------------------------------------------ plans and prices (R3.5) */
 export const ENTERPRISE_SEAT_USD = 25;

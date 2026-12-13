@@ -123,7 +123,7 @@ export function mount(root, ctx) {
       day ? `It goes out on ${enDay(day)}${h ? `, when they are open ${data.fmtTime(h[0])} to ${data.fmtTime(h[1])}` : ''}${day && quietDays().includes(day) ? ', a quiet day they want to fill' : ''}.` : '',
       m.kind !== 'text' ? `It goes with this ${m.kind === 'video' ? 'video' : 'picture'}: ${m.title}.` : 'It is words only, no picture.',
       // §R3.3: a real salesperson, digital first: benefit first, one clear offer, one call to action that asks for the sale
-      'Write it like a good salesperson: open with what the customer gets, make one clear offer, and end with one call to action that asks for the sale (book, order or pre-order on WhatsApp or the Storefront). Urgency only if it is real and given here (a day, the hours, a limit).',
+      'SELL: Write it like a good salesperson: open with what the customer gets, make one clear offer, and end with one call to action that asks for the sale (book, order or pre-order on WhatsApp or the Storefront). Urgency only if it is real and given here (a day, the hours, a limit).',
       sample ? 'Use only facts given here; book on WhatsApp.' : 'If you need a price, write [YOUR PRICE]. Never invent prices, phone numbers, addresses or offers.',
       'Under 60 words. No hashtags. No emoji.',
     ].filter(Boolean).join(' ');

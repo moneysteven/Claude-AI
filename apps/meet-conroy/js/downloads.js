@@ -168,9 +168,12 @@ export const loadJSZip = () => loadScript(VENDOR.jszip, () => window.JSZip);
 export const loadQR = () => loadScript(VENDOR.qr, () => window.qrcode);
 
 /* ------------------------------------------------------------------ text formats */
-/** CSV (RFC 4180, CRLF, UTF-8 BOM so Excel reads J$ and accents). rows: arrays, or objects + headers. */
+/** CSV (RFC 4180, CRLF, UTF-8 BOM so Excel reads J$ and accents). rows: arrays, or objects + headers.
+ *  A text cell a spreadsheet would run as a formula (it starts with = @ + - or a tab: "CSV injection", e.g. a customer
+ *  named =HYPERLINK(…)) gets a leading ' so it opens as plain text. Numbers and phone numbers (+1 876 555 0100, -250) stay as they are. */
+const formulaSafe = s => (/^[=@\t\r]/.test(s) || (/^[+-]/.test(s) && !/^[+-][\d\s().,]*$/.test(s)) ? `'${s}` : s);
 export function csv(rows, headers) {
-  const cell = v => { const s = v == null ? '' : String(v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const cell = v => { const s = v == null ? '' : typeof v === 'number' ? String(v) : formulaSafe(String(v)); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   let lines = [];
   if (rows.length && !Array.isArray(rows[0])) {
     const keys = headers || Object.keys(rows[0]);

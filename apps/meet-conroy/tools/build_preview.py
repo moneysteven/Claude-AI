@@ -28,10 +28,11 @@ for d in ("css", "js", "vendor", "assets"):
     for base, dirs, names in os.walk(os.path.join(ROOT, d)):
         dirs[:] = [x for x in dirs if x not in SKIP_DIRS]
         for n in sorted(names):
-            if n.startswith(".") or n in SKIP_FILES or n.endswith((".md", ".map")):
-                continue
             full = os.path.join(base, n)
             rel = os.path.relpath(full, ROOT).replace(os.sep, "/")
+            # SKIP_FILES are root files, matched by path: js/i18n/sw.js is the Swahili dictionary, not the service worker
+            if n.startswith(".") or rel in SKIP_FILES or n.endswith((".md", ".map")):
+                continue
             files[rel] = full
 total = sum(os.path.getsize(p) for p in files.values())
 print(json.dumps(files, indent=1))

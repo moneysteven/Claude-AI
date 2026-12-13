@@ -20,6 +20,8 @@ import { getLang, langInfo, t } from '../i18n.js';
 import { isEnabled as unlockOn } from '../unlock.js';
 import * as brain from '../brain.js';
 import { DEMO as DEMO_DATA, jaToday } from '../data.js';
+import * as crm from '../crm.js';
+import * as accounts from '../accounts.js';
 
 export const meta = { title: 'Download all my data' };
 
@@ -398,7 +400,10 @@ export async function mount(root, ctx) {
       background: g.c > 0 ? { hue: g.h, richness: g.c, colour: groundHex(g) } : 'Logo black (the original)', unlockWithDevice: unlockOn() };
   }
   function accountRecord() {
-    return { name: me.name || null, ...(me.sample ? { email: A.email, sample: true } : {}), plan: A.plan, usage: A.usage, since: me.since || null, settings: settings() };
+    let accts = [];
+    try { accts = accounts.list().map(a => ({ name: a.name || null, email: a.email || null, kind: a.kind || 'business', current: a.id === accounts.current()?.id })); } catch (e) {}
+    return { name: me.name || null, ...(me.sample ? { email: A.email, sample: true } : {}), plan: A.plan, usage: A.usage, since: me.since || null, settings: settings(),
+      ...(accts.length > 1 || accts.some(a => a.email) ? { accounts: accts } : {}) };
   }
   function allDataJSON(madeOut) {
     return json({
@@ -436,6 +441,7 @@ export async function mount(root, ctx) {
       `  ${pad('<business>/conroys-brain.md', 26)}What Conroy remembers about it (Conroy's Brain).`,
       `  ${pad('<business>/auto-post/', 26)}Your own Auto Post posts and drafts, if any.`,
       `  ${pad('<business>/notes/', 26)}Your Smart Notes in full, if any.`,
+      `  ${pad('<business>/crm/', 26)}CRM & Accounting, if you use it: your team, customers, deals, tasks, money in and expenses.`,
       ...(S ? ['',
         'THE SAMPLE SALON',
         `${S.name} is the built-in sample business. Its folder also holds its demo week:`,
@@ -465,6 +471,20 @@ export async function mount(root, ctx) {
       const notes = (ui.store.get(`notes-mine-${p.id}`, []) || []).filter(n => n && typeof n.text === 'string');
       if (notes.length) add('businesses', `${F}/notes/my-notes.json`, json(notes.map(n => ({ title: n.title || '', made: n.made || null, edited: n.edited || null,
         text: n.text, summary: Array.isArray(n.summary) ? n.summary : [], todo: Array.isArray(n.todo) ? n.todo : [], summarisedBy: n.by === 'ai' ? 'Conroy (AI)' : 'Conroy (on this device)' }))));
+      // its CRM & Accounting (js/crm.js): the team, customers, deals, tasks and the books, in full and as spreadsheets
+      let org = null;
+      try { org = crm.get(p.id); } catch (e) {}
+      if (org) {
+        add('businesses', `${F}/crm/crm.json`, json(org));
+        const people = crm.people(org);
+        add('businesses', `${F}/crm/team.csv`, csv(people.map(x => ({ Name: x.name || 'Open seat', Email: x.email || '', Role: x.role, Department: x.departmentName || '', Areas: (x.areas || []).join(' ') }))));
+        if ((org.customers || []).length) add('businesses', `${F}/crm/customers.csv`, csv(org.customers.map(c => ({ Name: c.name, Phone: c.phone || '', Email: c.email || '', Notes: c.notes || '', Added: String(c.createdAt || '').slice(0, 10) }))));
+        if ((org.deals || []).length) add('businesses', `${F}/crm/deals.csv`, csv(org.deals.map(d => ({ Deal: d.title || d.name || '', Customer: d.customer || '', Stage: d.stage, [`Value (${org.currency || 'JMD'})`]: d.value }))));
+        const cur = org.currency || 'JMD';
+        if ((org.expenses || []).length) add('businesses', `${F}/crm/expenses.csv`, csv(org.expenses.map(e => ({ Date: e.date || '', What: e.desc || '', Category: e.category || '', Kind: e.kind === 'bill' ? 'Bill' : 'Expense', Paid: e.paid ? 'yes' : 'no', Due: e.due || '', [`Amount (${cur})`]: e.amount }))));
+        if ((org.income || []).length) add('businesses', `${F}/crm/money-in.csv`, csv(org.income.map(e => ({ Date: e.date || '', What: e.desc || '', [`Amount (${cur})`]: e.amount }))));
+        if ((org.tasks || []).length) add('businesses', `${F}/crm/tasks.csv`, csv(org.tasks.map(x => ({ Task: x.title, Who: crm.person(org, x.ownerId)?.name || '', Due: x.due || '', Done: x.done ? 'yes' : 'no' }))));
+      }
     });
     if (!S) return out;
 

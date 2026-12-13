@@ -225,7 +225,7 @@ export async function mount(root, ctx) {
   const nid = id => `acc-bn-${String(id).replace(/[^\w-]/g, '')}`;
   function bizItem(p, on, fresh) {
     const made = listMade(p.id).length;
-    const sub = p.sample ? 'Sample business · demo data' : business.stageLabel(p.stage);
+    const sub = p.sample ? 'Sample business · demo data' : p.kind === 'crm' ? 'CRM & Accounting' : business.stageLabel(p.stage);   // a CRM-only business reads like the switcher (§R3.4)
     const sum = p.ai?.summary || p.does || '';
     const matches = !p.sample && p.stage === 'exploring' ? (p.ai?.matches || []).filter(m => m.name).length : 0;
     const inner = `
@@ -432,7 +432,7 @@ export async function mount(root, ctx) {
       mono.textContent = business.monogram(x.name || p.name);
       mono.style.setProperty('--brand', d.brand);
       pvName.textContent = x.name || t('Your business');
-      pvSub.textContent = [p.sample ? t('Sample business') : t(business.stageLabel(d.stage)), x.area].filter(Boolean).join(' · ');
+      pvSub.textContent = [p.sample ? t('Sample business') : p.kind === 'crm' ? t('CRM & Accounting') : t(business.stageLabel(d.stage)), x.area].filter(Boolean).join(' · ');
     }
     function paintStage() { stages.forEach(b => { const on = b.dataset.stage === d.stage; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }); }
     stages.forEach((b, i) => {
@@ -477,7 +477,7 @@ export async function mount(root, ctx) {
       out.classList.add('is-busy'); note.hidden = true; mark.state = 'thinking';
       const k = listKey();
       const r = await ask({
-        system: 'You are Conroy, a warm, sharp business best friend for small-business owners in Jamaica. The person just updated '
+        system: 'You are Conroy, a warm, sharp business best friend for small-business owners in Jamaica, the Caribbean and beyond. The person just updated '
           + `their business details. Say back in one short, plain sentence what you understood about the business${k === 'focus' ? ', then the three things you will help with first' : k === 'firstSteps' ? ', then the first three small steps to start it' : ''}. `
           + 'Use only what they wrote. Never invent prices, numbers, reviews or places.\n\n'
           // how Conroy advises everywhere (CHANGES-2026-12-12 §R3.3), with this business's country
@@ -535,7 +535,7 @@ export async function mount(root, ctx) {
     body.innerHTML = `
       <div class="acc-rm__who">
         <span class="acc-biz__mono" aria-hidden="true" translate="no" style="--brand:${esc(hexOr(p.colors?.brand))}">${esc(business.monogram(p.name))}</span>
-        <span class="acc-rm__text"><span class="acc-rm__name" translate="no">${esc(p.name)}</span><span class="acc-sub">${esc(p.sample ? t('Sample business · demo data') : t(business.stageLabel(p.stage)))}</span>
+        <span class="acc-rm__text"><span class="acc-rm__name" translate="no">${esc(p.name)}</span><span class="acc-sub">${esc(p.sample ? t('Sample business · demo data') : p.kind === 'crm' ? t('CRM & Accounting') : t(business.stageLabel(p.stage)))}</span>
           <span class="acc-sub tnum">${esc([made ? (made === 1 ? t('1 file') : t('{n} files', { n: made })) : '', mem ? (mem === 1 ? t('1 memory') : t('{n} memories', { n: mem })) : ''].filter(Boolean).join(' · ') || t('Nothing made for it yet'))}</span></span>
       </div>
       <p class="acc-rm__lead" id="acc-rm-q">What should happen to everything you made for it?</p>

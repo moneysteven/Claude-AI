@@ -479,7 +479,8 @@ const p = ctx.business.add({ name, stage, does, industry, about, owner, area, ai
 ctx.business.update(p.id, { colors: { brand: '#0F6B5E' } })        // deep-merges ai / colors / contact (the sample too)
 const undo = ctx.business.remove(p.id);  …  undo();                  // put Undo in your toast
 ctx.business.restoreSample({ activate: true })
-ctx.business.openBusinessSwitcher()                                  // the shell's sheet (Add another business → #welcome?add=1)
+ctx.business.openBusinessSwitcher()                                  // the shell's sheet (Add another business → #welcome?add=1); async:
+                                                                     // with more than one account it groups businesses under each account
 ctx.business.STAGES · stageLabel(stage, short) · monogram(name) · BLANK · onChange(fn) → off
 ctx.business.hasOwnName(ctx.biz)  // true when the person typed the name: only then greet the business by name
 ctx.business.nameSource(ctx.biz)  // 'owner' | 'idea' (a working name from their idea, "Candle business") | 'default' ("My new business")
@@ -810,16 +811,23 @@ setCountry('TT')                // stores it; fires 'mc:country' { detail: { cod
 onCountry(code => …)            // → off()
 countryName(code = getCountry(), lang = getLang())   // Intl.DisplayNames in the app language, English fallback
 countryInfo(code = getCountry())  // { code, name, currency, salesTax, registry: { name, url } | null, tax: { name, url } | null,
-                                  //   known, steps: [], note, salesTaxNote }   (url: null when not sure; never invented)
-await openCountrySheet({ eyebrow })   // searchable sheet (local name, English name or code), current country first,
-                                      // arrow / Home / End keys, result count announced → the code picked, or null
+                                  //   known, steps: [], note, salesTaxNote, noSalesTax }   (url: null when not sure; never invented;
+                                  //   noSalesTax: true where there is no VAT / general sales tax, e.g. the Cayman Islands)
+await openCountrySheet({ eyebrow, current = null, save = true })   // searchable sheet (local name, English name or code),
+                                      // `current` (else the account's country) first, arrow / Home / End keys, the result count
+                                      // announced through t('{n} countries') → the code picked, or null. save: false only picks
+                                      // (Account › Edit details uses it for one business's country)
 money(4500, 'TTD')              // 'TT$4,500' · isKnown(code) · KNOWN · currencyOf(code) · countryForTimeZone(tz)
 ```
 Curated packs: Jamaica, Trinidad and Tobago, Barbados, Bahamas, Guyana, Haiti, Dominican Republic, Cayman Islands, United
 States, Canada, United Kingdom, Ireland, Nigeria, Ghana, Kenya, South Africa, India, Philippines, Brazil, Mexico, Spain,
 France, Germany, Italy, Netherlands, Turkey, China, Japan, South Korea, Vietnam, United Arab Emirates, Saudi Arabia.
 Every other country gets `known: false` and Conroy says it doesn't know the details and names the kind of office to ask.
-Country is account-wide; a business also keeps `profile.country` (and `profile.currency`) from when it was made.
+Country is account-wide; a business also keeps `profile.country` (and `profile.currency`) from when it was made, and that
+wins for everything about the business (`advice.countryOf(profile)`: profile.country → the sample salon's JM → the account's
+country). The CRM reads `org.country`, then `profile.country`, the same way. When the account's country changes, Account
+asks "Use this country for your business too?" and, on yes, updates `profile.country`, `profile.currency` and the
+org's `country` / `currency`; Account › Edit details changes one business's country the same way.
 
 ### 15.2 How Conroy advises: `js/advice.js` (§R3.3, §R3.5)
 
@@ -832,6 +840,12 @@ incomeSignals(profile)          // { making, why[] }: paid invoices, logged sale
 registerNudge(profile)          // { show, state, why, country, making, sample }: the one-time "make it official" card
 setRegisterNudge(profile, 'done' | 'later' | 'shown' | 'asked')   // 'later' / 'asked' come back after 14 days; fires 'mc:advice'
 registerQuestion(profile) · registryName(profile) · registerAnswer(profile)   // "Show me how" question · office · local answer
+countryOf(profile)              // the business's country (profile.country → sample 'JM' → getCountry())
+saysMadeMoney(text)             // "they told me they made money" (English and Patois; wishes, questions and "no … yet" never count)
+taxAnswer(profile) · capitalAnswer() · planPriceAnswer(profile, { seats } | null)   // local answers: filing tax, loans/equipment, plan price
+productPhrase(text) · productOf(profile)   // what the business sells ("candles"), '' when unsure → sales drafts use [WHAT YOU SELL]
+armAsk(text) · takeArmedAsk()   // #conroy?ask=…&send=1 sends at once only after a tap inside the app (advice.js arms it from
+                                // a capture-phase click listener); from outside the app the same link only fills the box
 planOf(profile) · planPatch(profile, list, i, status) · planAddExtra(profile, text) · planPrompt(profile)
 ENTERPRISE_FACT ('Enterprise is US$25 per person a month, as many seats as needed') · ENTERPRISE_SEAT_USD (25)
 ```
@@ -846,6 +860,8 @@ profile.plan = { actions: [{ id: 'a1'…'a5', do, result, status: 'todo'|'doing'
 profile.kind = 'crm'      // "I only want the CRM": name = the company's name; the app opens on #crm
 profile.country · profile.currency · profile.accountId      // set at creation (accountId: §15.4)
 profile.about             // everything they wrote, never shortened (business.js no longer cuts it)
+profile.does              // the first line, no longer cut to 400 characters either (Account › Edit details has no maxlength)
+profile.product           // what they sell, read by Welcome from what they wrote ("candles"), '' when unsure
 ```
 Readers fall back to the older `profile.ai.focus` / `profile.ai.firstSteps` when there is no `plan` (old saved businesses).
 Home shows the plan (To do → Doing → Done, extras, "Add to my plan"); Conroy's prompt gets `planPrompt(biz)`.
@@ -868,7 +884,8 @@ accounts.update(id, { email, name }) · accounts.accountOf(profile) · accounts.
 Storage: `mc-crm-<businessId>` (the org; in memory when storage is full), `mc-accounts` ({ list, current }: ids, emails
 and names only), `mc-crm-tab`, session `mc-crm-viewas-<businessId>`. Businesses without an `accountId` belong to the
 first account (`'a-main'`), so everything saved before accounts existed stays put. "Delete everything" (js/purge.js)
-also erases the business's CRM and its advice keys.
+erases the business's CRM and every other `mc-<what>-<business id>` key in localStorage and sessionStorage, so name
+any per-business key that way. Session `mc-crm-fold-<businessId>` remembers which departments are folded.
 Prototype notes the screens must keep: "In the real app each person signs in with their own email and PIN, and the
 server enforces what they can see." · "The cloud computer runs in the real app." · "Meet Conroy never stores your tax
 login." · `[Owner to confirm the provider]` · `[Owner to confirm: billed monthly; the owner counts as a seat]`.
@@ -878,10 +895,22 @@ login." · `[Owner to confirm the provider]` · `[Owner to confirm: billed month
 `index.html` carries a Content-Security-Policy (scripts from this site plus the two inline scripts by sha256). After any
 edit to an inline script, recompute its hash (`node tools/qa.js` prints the new one). No key-shaped text in any shipped
 file (the QA static step fails the build). `t('…', { x })` does NOT escape its values: `esc()` user text yourself.
+`csv()` (js/downloads.js) makes a text cell that starts with = @ + - or a tab safe with a leading ' (numbers and phone
+numbers stay as they are). A link that makes Conroy send at once must be an `<a href="#conroy?ask=…&send=1">` tapped
+inside the app (see `armAsk`).
 
 ### 15.6 Checks (round 3)
 
 `node tools/qa.js --r2=r3` runs the round 3 flows only (country button + sheet + persistence + the Account row; the
 describing box with no maxlength keeping a 3,000-word paste through the draft to the saved business; the CRM-only path
 end to end to `#crm`; the five actions + "Anything else" on Home; the register card; CRM "View as" and the cloud computer
-preview). The static step always runs the secrets check, the CSP hash check and the ground contrast proof.
+preview; and the review fixes: income heard in English and Patois and never from "no customers yet", the country
+question and Edit details › Country, Edit details with no limits, plan / tax / capital answers, "I made money" answered
+at once, a 3,200-word message reaching the AI whole, an outside `send=1` link not sending, and a 56-seat chart at 375,
+1024 and 1440 with folds, "Go to" and the US sales-tax note). The static step always runs the secrets check, the CSP
+hash check and the ground contrast proof.
+Strings (round 3 freeze): every visible sentence is a literal `t('…')` (placeholders `{n}` `{country}` …), or whole literal
+text in a template's markup; never a sentence glued from pieces around a `${}`. AI instructions are never collected: start
+them with a caps label (`'SELL: …'`, like `RULE_PARTS`) or keep them in one template literal with a `${}` in it. Bare names
+of sample people are left out of `content/strings.en.json` (tools/extract_strings.js reads the sample salon's clients and
+its CRM team and customers as names).

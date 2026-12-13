@@ -602,7 +602,7 @@ function mountMain(root, ctx) {
         <div class="crm-card__head"><span class="icon-tile">${icon('layers')}</span><div><h3 id="crm-a-coa">Accounts</h3><p class="crm-sub">${esc(t('A simple chart of accounts for {month}. It fills in from your invoices, sales, expenses and bills.', { month: monthLabel() }))}</p></div></div>
         <div class="crm-coa__groups">
           <div class="crm-coa__g"><h4>Income</h4><dl class="kv crm-kv"><dt>Paid invoices</dt><dd>${esc(money(B.salesInv))}</dd><dt>Cash, card and transfers</dt><dd>${esc(money(B.salesOther))}</dd><dt class="total">Total income</dt><dd class="total">${esc(money(B.sales))}</dd></dl></div>
-          <div class="crm-coa__g"><h4>Costs</h4><dl class="kv crm-kv">${catRows.map(([c, v]) => `<dt>${catHTML(c)}</dt><dd>${esc(money(v))}</dd>`).join('') || `<dt>No costs yet</dt><dd>${esc(money(0))}</dd>`}<dt class="total">Total costs</dt><dd class="total">${esc(money(B.costs))}</dd></dl></div>
+          <div class="crm-coa__g"><h4>Costs</h4><dl class="kv crm-kv">${catRows.map(([c, v]) => `<dt>${catHTML(c)}</dt><dd>${esc(money(v))}</dd>`).join('') || `<dt>Nothing spent yet</dt><dd>${esc(money(0))}</dd>`}<dt class="total">Total costs</dt><dd class="total">${esc(money(B.costs))}</dd></dl></div>
           <div class="crm-coa__g"><h4>Assets</h4><dl class="kv crm-kv"><dt>Money owed to you</dt><dd>${esc(money(B.owedToYou))}</dd><dt>Equipment bought</dt><dd>${esc(money(B.equipment))}</dd></dl></div>
           <div class="crm-coa__g"><h4>Owing</h4><dl class="kv crm-kv"><dt>Bills to pay</dt><dd>${esc(money(B.billsDue))}</dd><dt>${esc(t('{tax} to set aside', { tax: t(taxName) }))}</dt><dd>${B.tax == null ? `<span class="crm-sub">${esc(t('Add your rate'))}</span>` : esc(money(B.tax))}</dd></dl></div>
         </div>
@@ -886,12 +886,20 @@ function mountMain(root, ctx) {
   }
 
   function openViewAs() {
-    const ppl = crm.people(org).filter(p => p.id !== 'owner');
+    // open seats that would show the same thing (same department, role and areas) are one row with a count, so a team
+    // with 40 open seats is still a short list
+    const ppl = [], same = new Map();
+    for (const p of crm.people(org)) {
+      if (p.id === 'owner') continue;
+      const k = p.name ? '' : `${p.departmentId}|${p.role}|${p.areas.join(',')}`;
+      if (k && same.has(k)) { same.get(k).n++; continue; }
+      const row = { p, n: 1 }; ppl.push(row); if (k) same.set(k, row);
+    }
     const body = document.createElement('div');
     body.innerHTML = `<p class="crm-sub">Pick a person. The CRM shows only the areas they can use.</p>
-      ${ppl.length ? `<ul class="list list--plain crm-pick" role="list">${ppl.map(p => `<li><button class="list-row" type="button" data-pick="${esc(p.id)}">
+      ${ppl.length ? `<ul class="list list--plain crm-pick" role="list">${ppl.map(({ p, n }) => `<li><button class="list-row" type="button" data-pick="${esc(p.id)}">
         <span class="crm-av${p.name ? '' : ' crm-av--open'}" aria-hidden="true" translate="no">${p.name ? esc(initials(p.name)) : icon('user')}</span>
-        <span class="list-row__body"><span class="list-row__title">${nameHTML(p)}</span><span class="list-row__sub">${esc(roleText(p.role))} · ${deptHTML(p.departmentName)}</span>
+        <span class="list-row__body"><span class="list-row__title">${nameHTML(p)}${n > 1 ? ` <span class="pill pill--quiet">${esc(t('{n} open seats', { n }))}</span>` : ''}</span><span class="list-row__sub">${esc(roleText(p.role))} · ${deptHTML(p.departmentName)}</span>
           <span class="list-row__sub">${esc(p.areas.map(a => crm.areaLabel(a)).join(' · ') || t('No areas yet'))}</span></span></button></li>`).join('')}</ul>`
       : `<p class="crm-none">Add a person to your team first.</p>`}
       <p class="crm-note">${icon('info')}<span>In the real app each person signs in with their own email and PIN, and the server enforces what they can see.</span></p>`;
@@ -1221,7 +1229,7 @@ function mountMain(root, ctx) {
           { h: 'Money in' },
           { table: { head: ['What', 'Amount'], rows: [[t('Paid invoices'), money(B.salesInv)], [t('Cash, card and transfers'), money(B.salesOther)]], align: ['left', 'right'], widths: [3, 1] } },
           { h: 'Costs' },
-          { table: { head: ['Category', 'Amount'], rows: Object.entries(B.cats).sort((a, b) => b[1] - a[1]).map(([c, v]) => [catText(c), money(v)]).concat(Object.keys(B.cats).length ? [] : [[t('No costs yet'), money(0)]]), align: ['left', 'right'], widths: [3, 1] } },
+          { table: { head: ['Category', 'Amount'], rows: Object.entries(B.cats).sort((a, b) => b[1] - a[1]).map(([c, v]) => [catText(c), money(v)]).concat(Object.keys(B.cats).length ? [] : [[t('Nothing spent yet'), money(0)]]), align: ['left', 'right'], widths: [3, 1] } },
           { summary: { rows: [['Money in', money(B.sales)], ['Costs', money(B.costs)]], total: { label: B.profit >= 0 ? 'Profit' : 'Loss', value: money(Math.abs(B.profit)), sub: m } } },
           ...(B.tax != null ? [{ note: t('{tax} at {rate}% on these sales: {amount}, if your prices don\'t already include it.', { tax: taxName, rate: B.rate, amount: money(B.tax) }), title: taxName }] : []),
         ] });

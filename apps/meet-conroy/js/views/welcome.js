@@ -438,11 +438,9 @@ const systemPrompt = () => [VOICE,
   + 'Speak to them as "you". Be specific to what they wrote. Never invent facts they did not give (no prices, numbers, places, names or reviews). '
   + 'No emoji. Never use the words "free" or "no cost". Keep the JSON keys in English.',
   RULES, countryContext(getCountry())].join('\n\n');
-const ACTIONS_SPEC = '"actions": exactly 5 things YOU (Conroy) will do with them, starting now, for results. Each one gets their product or service in front of buyers, brings customers or makes sales. '
-  + 'Each is digital first and needs little or no money up front (WhatsApp, social media, the phone camera, pre-orders and deposits, booking links, the Meet Conroy Storefront, Auto Post, QR codes, quotes and invoices). '
-  + 'Each is one concrete deliverable, never a menu of options and never vague advice like "build your brand". '
-  + '"do": what you will do, starting with a verb, at most 16 words, specific to their business (for example "Write your launch post and schedule it for Friday 7 pm"). '
-  + '"result": what it gets them, at most 10 words (for example "People see you this week"). Never promise numbers or sales you cannot know.';
+// an AI instruction, never shown: one template literal (with its numbers filled in) so the string freeze never takes it for UI text
+const ACTIONS_N = 5;
+const ACTIONS_SPEC = `"actions": exactly ${ACTIONS_N} things YOU (Conroy) will do with them, starting now, for results. Each one gets their product or service in front of buyers, brings customers or makes sales. Each is digital first and needs little or no money up front (WhatsApp, social media, the phone camera, pre-orders and deposits, booking links, the Meet Conroy Storefront, Auto Post, QR codes, quotes and invoices). Each is one concrete deliverable, never a menu of options and never vague advice like "build your brand". "do": what you will do, starting with a verb, at most ${16} words, specific to their business (for example "Write your launch post and schedule it for Friday 7 pm"). "result": what it gets them, at most ${10} words (for example "People see you this week"). Never promise numbers or sales you cannot know.`;
 const ACTIONS_JSON = '"actions": [{"do": "…", "result": "…"}, … exactly 5]';
 function aiInput(d) {
   const owner = clean(d.owner) ? `Their first name: ${clean(d.owner)}\n` : '';
@@ -538,7 +536,7 @@ export function mount(root, ctx) {
       : { hello: 1, where: 2, tell: 2, read: 2, company: 2, owner: 2, depts: 2, seats: 2, plan: 3, enterprise: 3, here: 3, pin: 3 };
   const startAt = acctMode ? 'acct' : addMode ? 'where' : 'hello';
   const speaker = (eyebrow, extra = '') => `<div class="wl__speaker wl__in" style="--i:0"><conroy-mark class="wl__mini" size="48"></conroy-mark><p class="eyebrow eyebrow--gold"${extra}>${eyebrow}</p></div>`;
-  const stepEyebrow = panel => `Step ${STEP[panel] || 3} of 3`;
+  const stepEyebrow = panel => esc(t('Step {n} of 3', { n: STEP[panel] || 3 }));
   const field = (id, label, control, { hint = '', optional = false } = {}) => `
     <div class="field wl-field" data-field="${id}">
       <label class="label" for="${id}">${label}${optional ? ` <span class="wl-opt">(optional)</span>` : ''}</label>
@@ -829,17 +827,18 @@ export function mount(root, ctx) {
     to.querySelectorAll('.wl-grow').forEach(grow);              // a box that grows: its height is known once it shows
     if (focus) to.querySelector('h2').focus({ preventScroll: true });
   }
+  // each label a literal t('…'), so the string freeze collects every one (some only show deep in the flow)
   function nextText() {
-    if (cur === 'plan') return addMode ? 'Add this business' : acctMode ? 'Open this account' : 'Let’s do it';
-    if (cur === 'enterprise') return pinStep() ? 'Continue' : 'Open my CRM';
-    if (cur === 'here') return pinStep() ? 'Continue' : 'Let’s go';
-    return NEXT[cur] || 'Continue';
+    if (cur === 'plan') return addMode ? t('Add this business') : acctMode ? t('Open this account') : t('Let’s do it');
+    if (cur === 'enterprise') return pinStep() ? t('Continue') : t('Open my CRM');
+    if (cur === 'here') return pinStep() ? t('Continue') : t('Let’s go');
+    return cur === 'hello' ? t('Get started') : cur === 'read' ? t('Looks right') : cur === 'pin' ? t('Let’s go') : t('Continue');
   }
   function paintFoot() {
     back.hidden = cur === 'hello' || cur === 'acct' || (addMode && cur === 'where');
     backLabel.textContent = cur === 'read' ? t('Edit') : t('Back');
     next.hidden = cur === 'where' || (cur === 'read' && draft.path === 'explore') || (cur === 'pin' && pinAt !== 'email' && pinAt !== 'off');
-    nextLabel.textContent = t(nextText());
+    nextLabel.textContent = nextText();
     next.disabled = (cur === 'read' && !draft.read) || (cur === 'plan' && !draft.plan);
     wl.classList.toggle('wl--solo', next.hidden);
     // "Skip" (→ the sample salon) only before the business is described: from Conroy's read-back on, it would throw
@@ -960,7 +959,7 @@ export function mount(root, ctx) {
       const have = p === 'have';
       form.innerHTML = `
         ${field('wl-does', have ? 'What does your business do?' : 'What kind of business do you want to start?',
-    `<div class="wl-love"><textarea class="textarea wl-does wl-grow" id="wl-does" name="does" rows="5" translate="no" aria-describedby="wl-does-h wl-does-c" placeholder="${have ? 'For example: Silk presses and braids from my home salon. My regulars come on Saturdays, and I want more weekday clients.' : 'For example: Hand-poured candles with island scents. I’d sell them online and at weekend markets.'}"></textarea>
+    `<div class="wl-love"><textarea class="textarea wl-does wl-grow" id="wl-does" name="does" rows="5" translate="no" aria-describedby="wl-does-h wl-does-c" placeholder="${esc(have ? t('For example: Silk presses and braids from my home salon. My regulars come on Saturdays, and I want more weekday clients.') : t('For example: Hand-poured candles with island scents. I’d sell them online and at weekend markets.'))}"></textarea>
           ${countBox('wl-does')}</div>`,
     { hint: 'Say as much as you like. There’s no limit. The more you tell me, the better I can help.' })}
         ${field('wl-ind', have ? 'What industry is it in?' : 'What industry?',
@@ -1012,12 +1011,17 @@ export function mount(root, ctx) {
     if ((n === 20 || n === 60 || n === 150) && paintCount.last !== n) ui.announce(out.textContent);
     paintCount.last = n;
   }
+  // with a very long text (a whole document pasted in), measuring the box and counting every word on each key press
+  // makes typing lag, so past 20,000 characters both wait for a short pause in the typing
+  let heavyT = 0;
+  ctx.onCleanup(() => clearTimeout(heavyT));
   form.addEventListener('input', e => {
     const el = e.target; if (!el.name) return;
     draft[el.name] = el.value; draft.read = null; draft.plan = null; save();
     clearErr(el);
-    if (el.classList.contains('wl-grow')) grow(el);
-    if (el.name === 'love' || el.name === 'does') paintCount();
+    const measure = () => { if (el.classList.contains('wl-grow')) grow(el); if (el.name === 'love' || el.name === 'does') paintCount(); };
+    clearTimeout(heavyT);
+    if (el.value.length > 20000) heavyT = setTimeout(measure, 180); else measure();
     if (el.name === 'does' || el.name === 'name') { clearTimeout(chipT); chipT = setTimeout(paintChips, 220); }
     if (el.name === 'industry') form.querySelectorAll('[data-chip]').forEach(c => c.setAttribute('aria-pressed', String(c.textContent.trim().toLowerCase() === clean(el.value).toLowerCase())));
   }, { signal: ctx.signal });

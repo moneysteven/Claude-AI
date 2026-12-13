@@ -82,7 +82,7 @@ function uiLiterals() {
   walk(path.join(ROOT, 'js'));
   const UI = s => s.length <= 400 && /^[A-Z¿¡“"‘]/.test(s) && /\p{Ll}/u.test(s) && /\S \S/.test(s)
     && !/[<>{}=;|\\#@\n]|\(\?|=>|https?:|\b[\w-]+\.(?:js|css|png|jpe?g|svg|json|webp|woff2)\b|system-ui|var\(--|^[A-Z_]+\b[ (]|", "|\b(?:Noto|Sans|Serif|Hiragino|YaHei|monospace|serif)\b/.test(s)
-    && !/\b(?:free|no cost|json)\b/i.test(s) && !/^[A-Z]{2,}:|^You are (?:Conroy|the Studio)\b|\band nothing else\b|^Write one /.test(s);   // AI instructions, never shown
+    && !/\b(?:free|no cost|json)\b/i.test(s) && !/^[A-Z]{2,}:|^You are (?:Conroy|the Studio)\b|\band nothing else\b|^Write one [^:]*\(/.test(s);   // AI instructions, never shown ("Write one … (under 70 words)"; a plan action like "Write one clear offer: …" is UI)
   const KW = new Set(['return', 'typeof', 'case', 'do', 'else', 'in', 'of', 'new', 'delete', 'void', 'throw', 'yield', 'await', 'instanceof']);
   const out = new Set();
   // Static markup inside a template literal (the parts between ${}): whole text nodes (>Cancel<) and the translated
@@ -171,10 +171,13 @@ const viewReady = (page, id) => page.waitForFunction(i => { const v = document.q
 // ("Rich teal, #0F6B5E", built from a colour name already listed + its hex), so crawling it there only caught it on
 // some runs. Elsewhere the announcer is crawled: an announcement written as plain English (the Health check's
 // "Report ready. Your score is …") has no other way into the list.
+// The colour circle's "<colour name>, #hex" can still be sitting in the announcer when a LATER screen is collected (it
+// is spoken ~0.4 s after the circle opens), so that line is always left out: its name is t()'d before it is spoken.
 const collect = (page, { quiet = false } = {}) => page.evaluate(async quiet => {
-  const live = quiet ? [...document.querySelectorAll('body > p.sr-only[aria-live]')] : [], said = live.map(n => n.textContent);
+  const { collectStrings } = await import('/js/i18n.js');   // first: no await between clearing the announcer and the walk
+  const live = [...document.querySelectorAll('body > p.sr-only[aria-live]')].filter(n => quiet || /,\s*#[0-9a-f]{3,8}\s*$/i.test(n.textContent)), said = live.map(n => n.textContent);
   live.forEach(n => { n.textContent = ''; });
-  try { return (await import('/js/i18n.js')).collectStrings(document.body); } finally { live.forEach((n, i) => { n.textContent = said[i]; }); }
+  try { return collectStrings(document.body); } finally { live.forEach((n, i) => { n.textContent = said[i]; }); }
 }, quiet);
 async function closeAll(page) {
   for (let i = 0; i < 4; i++) {
@@ -293,6 +296,8 @@ async function closeAll(page) {
     // its own is never a key, so no dictionary can change it (the sample data in js/data.js is read as plain literals)
     const { DEMO } = await import('/js/data.js');
     const names = [DEMO.business.name, DEMO.business.owner, DEMO.account?.name, ...(DEMO.clients || []).map(c => c.name), ...people];
+    // round 3: the sample salon's CRM team and customers (js/crm.js sample org) are names too
+    try { const crm = await import('/js/crm.js'); const so = crm.get('sample'); if (so) names.push(so.company, ...crm.people(so).map(x => x.name), ...(so.customers || []).map(c => c.name), ...(so.deals || []).map(d => d.customer)); } catch (e) {}
     return { keys: list.map(s => normalize(s).key).filter(Boolean), names: names.filter(Boolean) };
   }, [[...sourceLiterals(), ...uiLiterals()], Object.values(STARTERS).flatMap(p => [p.name, p.owner])]);
   add(extra.keys);

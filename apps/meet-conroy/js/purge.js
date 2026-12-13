@@ -8,8 +8,9 @@
 //                              sample salon's demo Brain whenever the sample is brought back
 //
 // What "erase" means: what was made for the business (js/made.js: files + list) and everything Conroy kept about it
-// (js/brain.js: memories, every conversation, the processing runs), and, from round 3, its CRM & Accounting (js/crm.js)
-// and what Conroy noted about registering it (js/advice.js 'mc-advice-*-<id>'). Pending purges are stored in localStorage
+// (js/brain.js: memories, every conversation, the processing runs), its CRM & Accounting (js/crm.js), and every other key
+// a screen keeps for it (all named 'mc-<what>-<business id>': the chat and its draft, notes, invoices, QR content, card
+// details, targets, Auto Post, the Storefront, what Conroy noted about registering it …). Pending purges are stored in localStorage
 // 'mc-purge' as { id: dueAt (ms) }, so closing or reloading the app inside the Undo window never leaves data behind.
 import * as business from './business.js';
 import { listMade, removeMade } from './made.js';
@@ -36,8 +37,19 @@ export function purgeNow(id) {
   listMade(id).forEach(r => removeMade(r.id).catch(() => {}));
   try { brain.forgetBusiness(id); } catch (e) {}
   try { forgetCRM(id); } catch (e) {}
-  for (const k of [`mc-advice-register-${id}`, `mc-advice-income-${id}`]) { try { localStorage.removeItem(k); } catch (e) {} }
+  dropKeys(k => k.endsWith(`-${id}`));
   cancelPurge(id);
+}
+/* Every screen keeps its own per-business keys, always named 'mc-<what>-<business id>' (the chat and its unsent draft,
+   notes, invoices, the QR content (a Wi-Fi password can be in it), the card details, targets, Auto Post, the Storefront,
+   the CRM, the register notes …). "Delete everything" erases all of them, in localStorage and sessionStorage, so no
+   screen's leftovers survive, including keys a later screen adds. */
+function dropKeys(match) {
+  for (const st of [globalThis.localStorage, globalThis.sessionStorage]) {
+    let keys = [];
+    try { keys = Object.keys(st); } catch (e) { continue; }
+    for (const k of keys) if (k.startsWith('mc-') && k !== KEY && match(k)) { try { st.removeItem(k); } catch (e) {} }
+  }
 }
 /** Is a purge waiting for this business (inside its Undo window)? */
 export const isPending = id => id in state();
@@ -74,13 +86,12 @@ export function sweepOrphans() {
   let ids = [];
   try { ids = brain.businessIds(); } catch (e) {}
   ids.forEach(id => { if (!keep(id)) { try { brain.forgetBusiness(id); } catch (e) {} } });
-  // round 3: a CRM or advice notes left by a business that is gone
-  let keys = [];
-  try { keys = Object.keys(localStorage); } catch (e) {}
-  for (const k of keys) {
-    const m = k.match(/^mc-(?:crm|advice-register|advice-income)-(.+)$/);
-    if (m && OURS.test(m[1]) && !keep(m[1])) { if (k.startsWith('mc-crm-')) { try { forgetCRM(m[1]); } catch (e) {} } else { try { localStorage.removeItem(k); } catch (e) {} } }
+  // any screen's keys ('mc-<what>-b-<id>') left by a business that is gone, the CRM and register notes included
+  const gone = new Set();
+  for (const st of [globalThis.localStorage, globalThis.sessionStorage]) {
+    try { Object.keys(st).forEach(k => { const m = k.match(/^mc-.+-(b-[a-z0-9]+)$/); if (m && !keep(m[1])) gone.add(m[1]); }); } catch (e) {}
   }
+  gone.forEach(id => { try { forgetCRM(id); } catch (e) {} dropKeys(k => k.endsWith(`-${id}`)); });
 }
 
 let installed = false;
