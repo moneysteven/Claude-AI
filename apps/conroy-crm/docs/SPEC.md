@@ -128,3 +128,19 @@ build.
   Intuit's QuickBooks Online.
 - **Nothing secret in the browser.** The Claude API key, Intuit's client secret and the encryption key live only in the
   server's environment.
+
+## C. The owner's industries request (13 December 2026), word for word
+
+> Okay, so in addition to what I already have for the benefits of this, my unique CRM, I want you to add all the
+> industries that uses CRM and their features to this specific CRM, so that when someone clicks CRM only, they can see
+> where they would fall into play. So have all sectors that uses CRM with their feature, with my additional feature as
+> well, making their work easier.
+
+How it is read (owner can change):
+- "All sectors that use a CRM": every industry where CRMs are commonly sold or used, grouped by sector, each with the
+  CRM features that industry relies on, and with the owner's own features (the Conroy extras) shown for that industry.
+- "When someone clicks CRM only": Meet Conroy's "I only want the CRM" path gets an industry step and an industry
+  browser, so a person can see where they fit before setting up. The CRM web app gets the same choice at sign-up and in
+  Settings, and the choice shapes the CRM (what customers are called, pipeline stages, extra fields, sample data).
+- Honesty rule: every feature shown is marked with when it arrives (ready now, a numbered build step, or the later
+  "Industry tools" step). Nothing is shown as working before it is built.
