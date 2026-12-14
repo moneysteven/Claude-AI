@@ -97,9 +97,7 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) clearInterval(timer); else restart();
   });
-  // start the slideshow once the opening bonfire has finished
-  if (document.getElementById('intro')) document.addEventListener('fiwi:intro-done', restart, { once: true });
-  else restart();
+  restart();
 
   // ---- Merch order modal ----
   var overlay = document.getElementById('bookModalOverlay');

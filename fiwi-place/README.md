@@ -33,16 +33,17 @@ The browser-tab icon is the flame from the same artwork.
 - All motion is switched off for visitors who set "reduce motion" on their
   device.
 
-## Opening bonfire
+## Holiday snow
 
-- `js/intro.js` plays a short opening when the site is opened: logs come
-  together and catch (drawn live), the fire flares up into the bonfire photo
-  (`assets/photos/bonfire-night.jpg`) with the FiWi logo and "Bonfire Coming
-  Up", then it fades away to the site after 10 seconds, with "NYE · 31.12.26" and "Book on this website" under it.
-- A tap or key press skips it, and it is skipped for visitors whose device
-  is set to reduce motion. `DURATION` in `js/intro.js` sets the length; the
-  wording is in the `.intro-text` block in `index.html`. The hero slideshow
-  starts once it ends.
+- `js/snow.js` draws soft snowflakes drifting down over the whole page (a
+  fixed `canvas.snow` layer, `.snow` in `css/style.css`). It ignores taps and
+  clicks, sits under the booking forms and pop-ups, and is skipped for
+  visitors whose device is set to reduce motion.
+- Seasonal: to take it down, delete the `<script src="js/snow.js">` line at
+  the bottom of `index.html`.
+- The opening bonfire ("Bonfire Coming Up", NYE 31.12.26) and its Upcoming
+  Events card were taken down in December 2026 at the owner's request; they
+  are in the git history if ever needed again.
 
 ## Photos and video
 
@@ -171,6 +172,5 @@ Or run it the way Hostinger does: `npm install` then `npm start` in
   "call us" messages and the Yard View video's closing card; WhatsApp
   +1 (876) 858-5172 (footer WhatsApp line). Address: Old Hope, Little
   London, Westmoreland, Jamaica.
-- [ ] Upcoming Events: Bonfire (NYE, 31.12.26, "Next Up"; the date is also
-      under "Bonfire Coming Up" in the opening) and Kidz Fest (April 2027).
+- [ ] Upcoming Events: Kidz Fest (April 2027, "Next Up").
 - [ ] Review nav links, section copy, and event list for accuracy.

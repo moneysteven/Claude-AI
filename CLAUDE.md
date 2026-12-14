@@ -16,12 +16,10 @@
   - The owner clicks FormSubmit's one-time activation email in that inbox.
   Forms only deliver after activation.
 
-## Opening bonfire ("Bonfire Coming Up")
+## Holiday snow and the old bonfire opening
 
-- The owner wants the 10-second opening bonfire (`fiwi-place/js/intro.js`,
-  the `#intro` block at the top of `index.html`, `.intro*` styles in
-  `css/style.css`, photo `assets/photos/bonfire-night.jpg`) kept on the site
-  permanently. Keep it until the owner asks to take it down.
-- To take it down: delete the `#intro` block and the
-  `<script src="js/intro.js"></script>` line from `index.html`. The hero
-  slideshow starts on its own when `#intro` is missing.
+- The owner asked (December 2026) for falling snowflakes on the page:
+  `fiwi-place/js/snow.js`, loaded by the last script line in `index.html`.
+  It is seasonal; to take it down, delete that script line.
+- The opening bonfire and the Bonfire upcoming event were taken down at the
+  owner's request (December 2026). Don't bring them back unless asked.

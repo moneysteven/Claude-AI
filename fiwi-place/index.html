@@ -13,18 +13,6 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<!-- ============ OPENING BONFIRE (10 seconds, js/intro.js) ============ -->
-<div class="intro" id="intro" aria-hidden="true">
-  <canvas></canvas>
-  <img class="intro-photo-bg" src="assets/photos/bonfire-night.jpg" srcset="assets/photos/bonfire-night-718.webp 718w" sizes="(min-aspect-ratio: 3/5) 56vh, 100vw" decoding="async" alt="" width="718" height="1280">
-  <img class="intro-photo" src="assets/photos/bonfire-night.jpg" srcset="assets/photos/bonfire-night-718.webp 718w" sizes="(min-aspect-ratio: 3/5) 56vh, 100vw" decoding="async" alt="" width="718" height="1280">
-  <div class="intro-flash"></div>
-  <div class="intro-text">
-    <img class="intro-logo" src="assets/logo-light.png" alt="" width="320" height="328">
-    <p class="intro-title"><span class="intro-script">Bonfire</span><span class="intro-sub">Coming Up</span><span class="intro-date">NYE &middot; 31.12.26</span><span class="intro-cta">Book on this website</span></p>
-  </div>
-</div>
-<script src="js/intro.js"></script>
 
 <div class="scenery" aria-hidden="true"></div>
 
@@ -366,17 +354,9 @@
 <section class="upcoming" id="upcoming">
   <div class="upcoming-ring" aria-hidden="true"></div>
   <p class="upcoming-eyebrow">Upcoming Events</p>
-  <div class="upcoming-cards">
-    <div class="upcoming-card upcoming-card--bonfire">
-      <p class="upcoming-badge">Next Up</p>
-      <h2 class="upcoming-title">Bonfire</h2>
-      <p class="upcoming-date"><span>NYE</span><strong>31.12.26</strong></p>
-      <p class="upcoming-note">Close out the year around the fire at FiWi Place on New Year&rsquo;s Eve.</p>
-      <div class="hero-actions center">
-        <button type="button" class="btn btn-primary" data-book="Bonfire">Book Now</button>
-      </div>
-    </div>
+  <div class="upcoming-cards upcoming-cards--single">
     <div class="upcoming-card">
+      <p class="upcoming-badge">Next Up</p>
       <h2 class="upcoming-title">Kidz Fest</h2>
       <p class="upcoming-date"><span>April</span><strong>2027</strong></p>
       <p class="upcoming-note">A fun-filled day for the kids at FiWi Place. Date and details coming soon.</p>
@@ -1364,5 +1344,6 @@
 
 <script src="js/reviews.js"></script>
 <script src="js/main.js"></script>
+<script src="js/snow.js"></script>
 </body>
 </html>
