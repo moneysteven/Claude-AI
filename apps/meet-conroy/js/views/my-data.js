@@ -3,8 +3,11 @@
 //
 // What's included → "Prepare my download" → building (the gold C-ring fills while each kind of data is really packed
 // into a JSZip archive and its tile ticks) → ready (a gold glint, the real size and file count) → "Download ZIP".
-// The ZIP holds EVERY business on this device (profile + Conroy's plan + what was made for it, from js/made.js), the
-// account and its settings, and, while the sample salon is in the list, its demo week (notes, chats, invoices, …).
+// The ZIP holds every business of THE ACCOUNT IN USE (profile + Conroy's plan + what was made for it, from js/made.js,
+// Conroy's Brain, its CRM & Accounting), that account and its settings, and, while the sample salon is in its list, its
+// demo week (notes, chats, invoices, …). Never another account's businesses, CRM or email: on a device with several
+// accounts each one opens with its own lock (a CRM account's password, js/password.js), so each one downloads only its
+// own data (docs/CHANGES-2026-12-13.md "Several accounts on one device"). Never a PIN, password, hash or code.
 // No artificial waits (CHANGES 0.2): the ring moves exactly as fast as the real packing.
 // The one orchestrated moment is that build. Honesty line: downloading keeps a copy; it doesn't delete the account.
 // In the real app the ZIP is built on the server and sent through a short-lived link; this demo builds it on the
@@ -43,7 +46,7 @@ export function tKeep(str, named, esc) {
  * Who the account belongs to. While the person has their own business, it's them (never the sample's Tasha);
  * otherwise the sample account. → { name, email, since, sample }
  */
-export function person(DEMO = DEMO_DATA, all = business.list(), active = business.active()) {
+export function person(DEMO = DEMO_DATA, all = accounts.businessesOf(), active = business.active()) {
   const own = all.filter(p => !p.sample);
   if (!own.length) return { name: DEMO.account.name, email: DEMO.account.email, since: DEMO.account.since, sample: true };
   const owner = (!active.sample && active.owner) || own.find(p => p.owner)?.owner || '';
@@ -129,7 +132,7 @@ export async function mount(root, ctx) {
   const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
   /* ---------------------------------------------------------------- what goes in the ZIP */
-  const all = business.list();
+  const all = accounts.businessesOf(accounts.current().id);   // the account in use only (each account has its own lock)
   const S = all.find(p => p.sample) || null;                 // the sample salon: its demo week rides along while it's in the list
   const own = all.filter(p => !p.sample);
   const me = person(DEMO, all, ctx.biz);
@@ -400,10 +403,11 @@ export async function mount(root, ctx) {
       background: g.c > 0 ? { hue: g.h, richness: g.c, colour: groundHex(g) } : 'Logo black (the original)', unlockWithDevice: unlockOn() };
   }
   function accountRecord() {
-    let accts = [];
-    try { accts = accounts.list().map(a => ({ name: a.name || null, email: a.email || null, kind: a.kind || 'business', current: a.id === accounts.current()?.id })); } catch (e) {}
+    // this account only: the other accounts on the device are theirs, behind their own locks
+    let acct = null;
+    try { const a = accounts.current(); acct = { name: a.name || null, email: a.email || null, kind: a.kind || 'business' }; } catch (e) {}
     return { name: me.name || null, ...(me.sample ? { email: A.email, sample: true } : {}), plan: A.plan, usage: A.usage, since: me.since || null, settings: settings(),
-      ...(accts.length > 1 || accts.some(a => a.email) ? { accounts: accts } : {}) };
+      ...(acct && acct.email ? { signIn: acct } : {}) };
   }
   function allDataJSON(madeOut) {
     return json({
@@ -447,7 +451,7 @@ export async function mount(root, ctx) {
         `${S.name} is the built-in sample business. Its folder also holds its demo week:`,
         'notes, chats, invoices and quotes, clients, Auto Post, purchases, reports, and its images and videos if you kept them in.',
         'All of it is made up.'] : []),
-      ...(!all.length ? ['', 'There is no business on this device yet.'] : []),
+      ...(!all.length ? ['', 'There is no business in this account yet.'] : []),
       '',
       'A COPY, NOT A DELETE',
       "Downloading keeps a copy for you. It doesn't delete your account.",

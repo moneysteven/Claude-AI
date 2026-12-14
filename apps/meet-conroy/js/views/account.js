@@ -18,6 +18,11 @@
 // the finger moves; only the ground, gold and white stay), Night/Day tiles whose mini previews wear the chosen ground.
 // Security: the app PIN (js/pin.js; its sheets are js/lock.js: switch it on / off, Change PIN, Lock after, Forgot PIN?)
 // and unlock with Face ID / Touch ID / fingerprint (js/unlock.js), with the honest prototype note (CHANGES 0.9, 0.11).
+// A CRM account (docs/CHANGES-2026-12-13.md "Password for CRM accounts", js/password.js) shows its password instead:
+// Change password (the current one, then the new one), Forgot password? (the reset email), Lock after; every PIN
+// control is hidden (only an older CRM account still guarded by the PIN keeps it, until it creates its password).
+// Face ID / fingerprint is per account (js/unlock.js): switching it on asks for this account's own lock first
+// (js/lock.js confirmLock: its password, or the PIN when another account on this device uses a password).
 // The one orchestrated moment: About. When it scrolls in, the full logo wakes (the brain glows), the giant MEETCONROY
 // wordmark rises out of the band's edge with a metallic glint, and the Steven Scale Solutions credit settles in.
 // Delete my account: a calm, in-page confirmation (never alert/confirm). It's a demo, so nothing is deleted.
@@ -25,9 +30,10 @@ import { colorWheel } from '../color-wheel.js';
 import { normHex } from '../color.js';
 import { getGround, setGround, applyGround, resetGround, groundColors, isCustom } from '../ground.js';
 import { getLang, langInfo, openLanguageSheet, t } from '../i18n.js';
-import { support, enable, disable, isEnabled, friendlyLabel, labelText } from '../unlock.js';
+import { support, enable, disable, isEnabled, deviceHasPasskey, friendlyLabel, labelText } from '../unlock.js';
 import * as pin from '../pin.js';
-import { openPinOn, openPinOff, openPinChange, openForgot, pinEmailField } from '../lock.js';
+import * as password from '../password.js';
+import { openPinOn, openPinOff, openPinChange, openForgot, pinEmailField, openPasswordCreate, openPasswordChange, confirmLock } from '../lock.js';
 import { listMade } from '../made.js';
 import { schedulePurge, cancelPurge, purgeNow, sweepOrphans, runDuePurges } from '../purge.js';
 import { ask, lastError } from '../ai.js';
@@ -85,7 +91,7 @@ export async function mount(root, ctx) {
         <p class="acc-sub">Each account has its own email and its own businesses. Switch any time.</p>
       </div>
       <ul class="list list--plain acc-list acc-accts__list" role="list" data-accts></ul>
-      <p class="acc-sub acc-accts__note">${icon('info')}<span>Prototype: accounts are kept on this device. In the real app each account signs in with its own email and PIN.</span></p>
+      <p class="acc-sub acc-accts__note">${icon('info')}<span>Prototype: accounts are kept on this device. In the real app each account signs in with its own email, and its own PIN or password.</span></p>
     </section>
 
     <section class="card acc-region" aria-labelledby="acc-region-h">
@@ -198,7 +204,7 @@ export async function mount(root, ctx) {
   /* ================================================================ you (the profile card) */
   const profileEl = root.querySelector('[data-profile]');
   function renderProfile() {
-    const me = person(DEMO, business.list(), business.active());
+    const me = person(DEMO, accounts.businessesOf(), business.active());   // this account's own (never another account's owner)
     const since = me.since ? data.fmtDate(me.since, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
     const n = accounts.businessesOf().length, cur = business.active();
     const crmOnly = cur.kind === 'crm' && !cur.blank, org = crmOnly ? crm.get(cur.id) : null;
@@ -752,11 +758,46 @@ export async function mount(root, ctx) {
   const secEl = root.querySelector('[data-sec]');
   const label = friendlyLabel();                    // the same words as Welcome step 3 (js/unlock.js)
   const how = { 'Face ID': t('Open Meet Conroy with a glance.'), 'Touch ID': t('Open Meet Conroy with a touch.'), 'fingerprint or face unlock': t('Open Meet Conroy with a touch or a glance.'),
-    'Windows Hello': t('Open Meet Conroy with your face, fingerprint or PIN.') }[label] || t('Open Meet Conroy with your device\'s own lock.');
+    'Windows Hello': t('Open Meet Conroy with Windows Hello: your face, fingerprint or Windows PIN.') }[label] || t('Open Meet Conroy with your device\'s own lock.');
   secEl.innerHTML = `
     <div class="acc-sec-head">
       <p class="eyebrow">Security</p>
       <h2 id="acc-sec-h">Your app lock</h2>
+    </div>
+    <div class="acc-pin acc-pw" data-pw-block hidden>
+      <div class="acc-unlock">
+        <span class="icon-tile icon-tile--gold acc-unlock__ic">${icon('lock')}</span>
+        <span class="acc-unlock__t" id="acc-pw-t">Password</span>
+        <span class="acc-pw__on" data-pw-on hidden>${icon('check-circle', { size: 18 })}<span>On</span></span>
+      </div>
+      <p class="acc-sub acc-unlock__s" id="acc-pw-s" data-pw-sub></p>
+      <button class="btn btn--gold acc-pw__create" type="button" data-pw-create hidden>${icon('lock')}<span>Create your password</span></button>
+      <div class="acc-pin__more" data-pw-more hidden>
+        <form class="acc-pin__email" data-pw-email novalidate hidden>
+          <div class="field pin-email-field">
+            <label class="label" for="acc-pw-email">Your email, for password resets</label>
+            <input class="input" id="acc-pw-email" type="email" inputmode="email" autocomplete="email" spellcheck="false" placeholder="you@example.com" dir="ltr">
+            <p class="small muted">If you forget your password, the code to choose a new one goes here.</p>
+          </div>
+          <p class="pin__msg" role="status" aria-live="polite"></p>
+          <button class="btn btn--solid" type="submit">Save</button>
+        </form>
+        <ul class="acc-list acc-pin__rows" role="list">
+          <li><button class="list-row" type="button" data-pw-change><span class="icon-tile">${icon('edit')}</span>
+            <span class="list-row__body"><span class="list-row__title">Change password</span><span class="list-row__sub">Your current password first</span></span>
+            <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button></li>
+          <li><button class="list-row" type="button" data-pw-forgot><span class="icon-tile">${icon('mail')}</span>
+            <span class="list-row__body"><span class="list-row__title">Forgot password?</span><span class="list-row__sub" data-pw-mail translate="no"></span></span>
+            <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button></li>
+        </ul>
+        <div class="acc-pin__after">
+          <p class="label" id="acc-pw-after">Lock after</p>
+          <div class="chips" role="radiogroup" aria-labelledby="acc-pw-after" aria-describedby="acc-pw-after-s" data-pw-after>
+            ${password.LOCK_AFTER.map(o => `<button class="chip" type="button" role="radio" data-ms="${o.ms}" aria-checked="false">${esc({ 0: t('Immediately'), 60000: t('After 1 minute'), 300000: t('After 5 minutes'), 900000: t('After 15 minutes') }[o.ms] || o.label)}</button>`).join('')}
+          </div>
+          <p class="acc-sub" id="acc-pw-after-s">How long the app can sit in the background before it asks for your password again.</p>
+        </div>
+      </div>
     </div>
     <div class="acc-pin" data-pin-block>
       <div class="acc-unlock">
@@ -797,7 +838,7 @@ export async function mount(root, ctx) {
     <p class="acc-sub acc-unlock__s" id="acc-unlock-s" data-unlock-sub>${esc(how)}</p>
     <p class="acc-unlock__msg" role="status" aria-live="polite" data-unlock-msg></p>
     </div>
-    <p class="acc-honest">${icon('info')}<span>Prototype: your PIN and passkey are checked on this device only. The real app checks them on the server, and the iPhone and Android apps use the phone's own Face ID or fingerprint.</span></p>`;
+    <p class="acc-honest">${icon('info')}<span data-honest>Prototype: your PIN and passkey are checked on this device only. The real app checks them on the server, and the iPhone and Android apps use the phone's own Face ID or fingerprint.</span></p>`;
   const sw = secEl.querySelector('[data-unlock]'), msg = secEl.querySelector('[data-unlock-msg]'), subEl = secEl.querySelector('[data-unlock-sub]');
   let sup = null;
   const paintUnlock = () => {
@@ -810,15 +851,25 @@ export async function mount(root, ctx) {
   };
   support().then(r => { sup = r; if (root.isConnected) paintUnlock(); }).catch(() => {});
   document.addEventListener('mc:unlock', paintUnlock, { signal: ctx.signal });
+  document.addEventListener('mc:accounts', () => { if (root.isConnected) paintUnlock(); }, { signal: ctx.signal });   // the passkey is per account
   sw.addEventListener('click', async () => {
     if (sw.getAttribute('aria-busy') === 'true') return;
-    if (isEnabled()) { disable(); msg.textContent = ''; ui.toast('Unlock is off on this device', { icon: 'check' }); return; }
+    if (isEnabled()) {
+      disable(); msg.textContent = '';
+      ui.toast(deviceHasPasskey() ? t('Unlock is off for this account') : t('Unlock is off on this device'), { icon: 'check' });
+      return;
+    }
     if (sup && !sup.available) {                                   // say why, where it is already written (no second copy)
       ui.announce(t(sup.message));
       subEl.classList.remove('is-flash'); void subEl.offsetWidth; subEl.classList.add('is-flash');
       return;
     }
-    sw.setAttribute('aria-busy', 'true'); msg.textContent = t('Follow the prompt on your device…');
+    // the account's own lock first (js/lock.js confirmLock): a passkey only ever joins an account by its owner
+    sw.setAttribute('aria-busy', 'true');
+    const sure = await confirmLock();
+    if (!root.isConnected) return;
+    if (!sure) { sw.removeAttribute('aria-busy'); sw.focus({ preventScroll: true }); return; }
+    msg.textContent = t('Follow the prompt on your device…');
     const r = await enable();
     sw.removeAttribute('aria-busy');
     if (!root.isConnected) return;
@@ -851,6 +902,67 @@ export async function mount(root, ctx) {
   paintPin();
   document.addEventListener('mc:pin', paintPin, { signal: ctx.signal });
   document.addEventListener('mc:business', paintPin, { signal: ctx.signal });   // a new own business: ask for the person's email
+
+  /* a CRM account's password (docs/CHANGES-2026-12-13.md): it replaces the PIN for this account */
+  const pwBlock = secEl.querySelector('[data-pw-block]'), pwSub = secEl.querySelector('[data-pw-sub]'), pwOn = secEl.querySelector('[data-pw-on]');
+  const pwCreate = secEl.querySelector('[data-pw-create]'), pwMore = secEl.querySelector('[data-pw-more]'), pwMail = secEl.querySelector('[data-pw-mail]');
+  const pwEmail = secEl.querySelector('[data-pw-email]'), pwChips = [...secEl.querySelectorAll('[data-pw-after] .chip')];
+  const honest = secEl.querySelector('[data-honest]');
+  const paintPw = () => {
+    const st = password.state();
+    pwBlock.hidden = !st.uses;
+    // the stronger lock wins: a CRM account never shows the PIN, unless the PIN still guards it (made before passwords)
+    pinBlock.hidden = st.uses && (st.on || !pin.isSet());
+    honest.textContent = st.uses ? t("Prototype: your password and passkey are checked on this device only. The real app checks them on the server, and the iPhone and Android apps use the phone's own Face ID or fingerprint.")
+      : t("Prototype: your PIN and passkey are checked on this device only. The real app checks them on the server, and the iPhone and Android apps use the phone's own Face ID or fingerprint.");
+    if (!st.uses) return;
+    pwOn.hidden = !st.on;
+    pwCreate.hidden = st.on || !st.available;
+    pwBlock.classList.toggle('is-blocked', !st.available && !st.on);
+    pwSub.textContent = !st.available && !st.on ? t(password.UNAVAILABLE_MESSAGE)
+      : st.on ? t('On. Asked each time the app opens, and after the app has been in the background.')
+        : pin.isSet() ? t('Until you create one, your app PIN guards this account.')
+          : t('You’ll mostly use your CRM on a computer, so it’s protected with a password you type.');
+    pwMore.hidden = !st.on;
+    const m = st.email ? password.masked(st.email) : '';
+    const line = m ? t('We’ll email a code to {email}', { email: m }) : t('Choose a new one with a code by email'), at = m ? line.indexOf(m) : -1;
+    pwMail.innerHTML = at < 0 ? esc(line) : `${esc(line.slice(0, at))}<span class="pin-email" dir="ltr">${esc(m)}</span>${esc(line.slice(at + m.length))}`;
+    pwEmail.hidden = !st.on || st.hasEmail;
+    pwChips.forEach(c => { const on = Number(c.dataset.ms) === st.lockAfter; c.setAttribute('aria-checked', String(on)); c.tabIndex = on ? 0 : -1; });
+  };
+  paintPw();
+  ['mc:password', 'mc:accounts', 'mc:business', 'mc:pin'].forEach(ev => document.addEventListener(ev, () => { if (root.isConnected) paintPw(); }, { signal: ctx.signal }));
+  document.addEventListener('mc:lang', () => { if (root.isConnected) paintPw(); }, { signal: ctx.signal });
+  pwCreate.addEventListener('click', async () => {
+    await openPasswordCreate();
+    if (root.isConnected) { paintPw(); if (password.isSet()) secEl.querySelector('[data-pw-change]').focus({ preventScroll: true }); }
+  }, { signal: ctx.signal });
+  secEl.querySelector('[data-pw-change]').addEventListener('click', () => openPasswordChange().then(() => root.isConnected && paintPw()), { signal: ctx.signal });
+  secEl.querySelector('[data-pw-forgot]').addEventListener('click', async () => {
+    const changed = await openForgot({ kind: 'password' });
+    if (changed) ui.toast(t('Password changed.'), { tone: 'success', icon: 'lock' });
+  }, { signal: ctx.signal });
+  pwEmail.addEventListener('submit', e => {
+    e.preventDefault();
+    const input = pwEmail.querySelector('input'), m = pwEmail.querySelector('.pin__msg');
+    if (!password.setEmail(input.value)) { m.textContent = t('Type an email like name@example.com.'); m.dataset.tone = 'bad'; input.focus(); return; }
+    m.textContent = ''; delete m.dataset.tone; input.value = '';
+    paintPw();
+    ui.toast(t('Saved'), { tone: 'success', icon: 'check' });
+    secEl.querySelector('[data-pw-forgot]').focus({ preventScroll: true });
+  }, { signal: ctx.signal });
+  const pickPwAfter = c => {
+    if (password.setLockAfter(Number(c.dataset.ms))) { paintPw(); ui.announce(t('Lock after: {when}', { when: c.textContent.trim() })); }
+  };
+  pwChips.forEach((c, i) => {
+    c.addEventListener('click', () => pickPwAfter(c), { signal: ctx.signal });
+    c.addEventListener('keydown', e => {
+      const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!k) return;
+      e.preventDefault();
+      const dir = getComputedStyle(c).direction === 'rtl' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') ? -k : k;
+      const n = pwChips[(i + dir + pwChips.length) % pwChips.length]; n.focus(); pickPwAfter(n);
+    }, { signal: ctx.signal });
+  });
   pinSw.addEventListener('click', async () => {
     if (pinSw.getAttribute('aria-busy') === 'true') return;
     if (pinSw.getAttribute('aria-disabled') === 'true') {

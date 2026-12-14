@@ -1,24 +1,46 @@
-// Meet Conroy · the lock screen and the PIN pad (CHANGES 0.9 + 0.11). One lock for three cases:
+// Meet Conroy · the lock screen, the PIN pad and the password box (CHANGES 0.9 + 0.11; docs/CHANGES-2026-12-13.md
+// "Password for CRM accounts"). One lock for four cases, chosen for the ACCOUNT IN USE (lockKind()):
+//   · a password (a CRM account) → "Welcome back.", the company, the email, the password box with Show / Hide, "Unlock",
+//                               "Forgot password?" (and "Unlock with Face ID" when that is on too)
 //   · the app PIN only        → "Welcome back.", the business name, "Enter your PIN", six dots, the number pad, "Forgot PIN?"
 //   · Face ID / fingerprint only (0.9, unchanged) → one gold "Unlock with Face ID" and "Use another way"
-//   · both                    → the PIN pad, with the Face ID / fingerprint key bottom-left: the quick way past the same lock
+//   · PIN + Face ID           → the PIN pad, with the Face ID / fingerprint key bottom-left: the quick way past the same lock
+// Which account uses which lock (the PIN belongs to the device, a password to one CRM account; the stronger lock wins
+// for an account with both a CRM-only and a normal business) is written at the top of js/password.js. Switching to
+// another account asks for that account's lock unless it was opened in this app session (watchLock()).
 // The app behind it is inert and hidden; Esc and the back gesture never get past it; focus stays inside; a physical
-// keyboard types digits and Backspace. The PIN itself lives in js/pin.js, the passkey in js/unlock.js.
+// keyboard types digits and Backspace on the pad, and the password box takes any key (Enter unlocks). The PIN lives in
+// js/pin.js, the password in js/password.js, the passkey in js/unlock.js.
 //
-//   import { showLock, pinPad, pinChooser, openForgot, openPinOn, openPinOff, openPinChange } from './lock.js';
+//   import { showLock, watchLock, lockKind, pinPad, pinChooser, passwordBox, openForgot, openPinOn, openPinOff, openPinChange,
+//            openPasswordCreate, openPasswordChange } from './lock.js';
 //   showLock({ launch })     → Promise that resolves when the person is in (at once when no lock is needed). Idempotent:
-//                              app.js calls it at boot and again when the app comes back from the background.
+//                              app.js calls it at boot, after the background and when another account comes into use.
+//   watchLock(onLock)        → stop()   onLock() when the app should lock again: back from the background after "Lock
+//                              after" (the PIN's and the password's), or another account in use that still needs its lock
+//   lockKind()               → 'password' | 'pin' | 'face' | null   the lock the account in use has
 //   pinPad({ label, bio, size }) → a number pad: { el, value, state, onFull, clear(), setLabel(textOrFn), say(text, tone),
 //                              reject(msg), busy(on), wait(until, { onEnd }), block(msg), success(), handleKey(e), refresh(), destroy() }
 //   pinChooser(pad, { first, again, onStep, onDone }) → { step, back(), relabel() }   "Create your app PIN" → "Type it again"
 //   afterWrong(pad, r)       → paints a wrong pin.verify() answer: "{n} tries left", a wait with its countdown, or blocked
-//   openForgot({ top })      → Promise<boolean>  the "Forgot PIN?" sheet: email a code → "Check your email" → a new PIN
+//   passwordBox({ mode: 'new'|'current', email, names, label }) → the password box (Show / Hide, Caps Lock, the live
+//                              checklist for 'new', a hidden username field with the email for password managers)
+//   openForgot({ top, kind }) → Promise<boolean>  "Forgot PIN?" (kind 'pin') or "Forgot password?" (kind 'password'):
+//                              email a code → "Check your email" → a new PIN / a new password
 //   openPinOn() · openPinOff() · openPinChange() → Promise<boolean>   the Account › Security › App PIN sheets
+//   openPasswordCreate() · openPasswordChange() → Promise<boolean>    the Account › Security › Password sheets (CRM accounts)
+//   confirmLock({ accountId }) → Promise<boolean>   the account's own lock again before Face ID / fingerprint is switched on
+//                              for it (its password; the PIN when another account here uses a password; else true)
+// Several accounts: the PIN and password locks offer "Use another account" when this device has more than one; picking
+// one switches to it and asks for ITS lock (never a way past a lock). Face ID / fingerprint is offered on an account's
+// lock only when that account switched it on itself (js/unlock.js).
 //   pinEmailField(id)        → HTML for "Your email, for PIN resets" (Welcome and Account use it when there is no email)
-// Prototype honesty: no email is sent (a "Preview inbox" card shows the email as it would look), and the PIN and
-// passkey are checked on this device only. The real app checks them on the server (CHANGES 0.11).
+// Prototype honesty: no email is sent (a "Preview inbox" card shows the email as it would look), and the PIN, the
+// password and the passkey are checked on this device only. The real app checks them on the server (CHANGES 0.11).
 import * as pin from './pin.js';
+import * as password from './password.js';
 import * as unlock from './unlock.js';
+import * as accounts from './accounts.js';
 import { trapFocus, focusables, esc, openSheet, haptic, toast, reduceMotion } from './ui.js';
 import { icon } from './icons.js';
 import { t, getLang, ready as langReady } from './i18n.js';
@@ -35,8 +57,9 @@ function withEmail(text, email) {
   return `${esc(text.slice(0, i))}<span class="pin-email" translate="no" dir="ltr">${esc(email)}</span>${esc(text.slice(i + email.length))}`;
 }
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-const bioInfo = () => {
-  if (!unlock.isEnabled()) return null;
+/** Face ID / fingerprint for this account's lock: only when this account switched it on itself (js/unlock.js). */
+const bioInfo = (accountId = password.currentId()) => {
+  if (!unlock.isEnabled(accountId)) return null;
   const label = unlock.enabledLabel();
   return {
     label: () => (label === 'screen lock' ? t('Unlock with your screen lock') : t('Unlock with {label}', { label: unlock.labelText(label) })),
@@ -239,6 +262,228 @@ export function pinEmailField(id = 'pin-email') {
     </div>`;
 }
 
+/* ================================================================== the password box (CRM accounts) */
+let pwSeq = 0;
+const PW_RULES = [
+  { k: 'len', text: () => t('At least 15 characters') },
+  { k: 'name', text: () => t('Not your name or your company’s name') },
+  { k: 'common', text: () => t('Not a common password') },
+];
+/**
+ * passwordBox({ mode: 'new' | 'current', email, names: () => [...], label: string | () => string })
+ * One password box, typed on a keyboard (docs/CHANGES-2026-12-13.md): Show / Hide, "Caps Lock is on.", and for a new
+ * password the live checklist (15+ characters · not your name or your company's name · not a common password) that
+ * turns green as each rule passes. No "type it again" box: Show lets the person check what they typed. Pasting is
+ * allowed (password managers). With an email, a hidden username field carries it, so the browser's password manager
+ * saves the password under that email and fills it on the lock. The caller wraps it in a <form> with a submit
+ * button, so Enter submits.
+ * → { el, input, value, check(), focus(), say(text, tone), clear(), shake(), busy(on), wait(until, { onEnd }),
+ *     block(text), tried(), hide(), refresh(), destroy(), controls: [] (buttons a wait or a block also holds) }
+ */
+export function passwordBox({ mode = 'new', email = '', names = () => [], label = null } = {}) {
+  const id = `pw-${++pwSeq}`;
+  const isNew = mode === 'new';
+  const labelFn = typeof label === 'function' ? label : () => label || (isNew ? t('Create a password') : t('Password'));
+  const el = document.createElement('div');
+  el.className = `pw pw--${isNew ? 'new' : 'current'}`;
+  // The email is the sign-in name: a read-only field the person sees as a line of text ("Email dana@…"), rendered, so
+  // every password manager (Chrome, Safari Keychain, 1Password, Bitwarden) pairs the password with it. passwordrules
+  // lets Safari suggest a password that fits; no maxlength, so a pasted password is never cut short without a word.
+  el.innerHTML = `
+    ${email ? `<p class="pw__who"><label class="pw__who-k" for="${id}-user">Email</label><input class="pw__who-v" id="${id}-user" type="email" name="username"
+      autocomplete="username" value="${esc(email)}" size="${Math.max(8, [...email].length)}" readonly tabindex="-1" spellcheck="false" translate="no" dir="ltr"></p>` : ''}
+    <label class="label pw__label" for="${id}"></label>
+    <div class="pw__field">
+      <input class="input pw__input" id="${id}" name="${isNew ? 'new-password' : 'password'}" type="password"
+        autocomplete="${isNew ? 'new-password' : 'current-password'}" spellcheck="false" autocapitalize="off" autocorrect="off"
+        ${isNew ? `passwordrules="minlength: ${password.MIN}; maxlength: ${password.MAX};" ` : ''}dir="ltr" translate="no" aria-describedby="${id}-caps${isNew ? ` ${id}-rules` : ''} ${id}-msg">
+      <button class="btn btn--quiet pw__eye" type="button" aria-controls="${id}" data-eye></button>
+    </div>
+    <p class="pw__caps" id="${id}-caps" aria-live="polite"></p>
+    ${isNew ? `<ul class="pw__rules" role="list" id="${id}-rules">${PW_RULES.map(r => `
+      <li class="pw__rule" data-rule="${r.k}" data-state="todo"><span class="pw__tick" aria-hidden="true">${icon('check', { size: 16, stroke: 3 })}${icon('close', { size: 16, stroke: 3 })}</span><span class="pw__rule-t" aria-hidden="true"></span>${r.k === 'len' ? '<span class="pw__count tnum" aria-hidden="true"><bdi dir="ltr"></bdi></span>' : ''}<span class="sr-only" data-sr></span></li>`).join('')}
+    </ul>` : ''}
+    <p class="pin__msg pw__msg" id="${id}-msg" role="status" aria-live="polite"></p>
+    <p class="sr-only" aria-live="polite" aria-atomic="true" data-live></p>
+    <p class="pw__clock tnum" dir="ltr" aria-hidden="true" hidden></p>`;
+  const $ = q => el.querySelector(q);
+  const input = $('.pw__input'), eye = $('[data-eye]'), caps = $('.pw__caps'), msg = $('.pw__msg'), field = $('.pw__field'), clock = $('.pw__clock');
+  const live = $('[data-live]');
+  let shown = false, tried = false, state = 'idle', timer = 0, busyT = 0, wrongT = 0, capsOn = false, sayT = 0, selectNext = false;
+  // the checklist as a screen reader last heard it: a change is read out once typing pauses (never each key, never n/15)
+  let heard = { len: 'todo', name: 'todo', common: 'todo' }, now = { ...heard };
+  const ruleText = k => PW_RULES.find(x => x.k === k).text();
+  const ruleSaid = (k, st) => (st === 'ok' ? t('{rule}: done.', { rule: ruleText(k) }) : st === 'bad' ? t('{rule}: not met. Change this.', { rule: ruleText(k) })
+    : t('{rule}: not yet.', { rule: ruleText(k) }));
+  const speak = text => { live.textContent = ''; if (text) requestAnimationFrame(() => { live.textContent = text; }); };
+  function sayChanges() {
+    clearTimeout(sayT); sayT = 0;
+    const keys = Object.keys(now), changed = keys.filter(k => now[k] !== heard[k] && now[k] !== 'todo');
+    const all = keys.every(k => now[k] === 'ok'), wasAll = keys.every(k => heard[k] === 'ok');
+    heard = { ...now };
+    if (all && !wasAll) speak(t('All three rules are met.'));
+    else if (changed.length) speak(changed.map(k => ruleSaid(k, now[k])).join(' '));
+  }
+  const hush = () => { clearTimeout(sayT); sayT = 0; heard = { ...now }; live.textContent = ''; };
+
+  function paintEye() {
+    eye.innerHTML = `${icon(shown ? 'eye-off' : 'eye', { size: 20 })}<span>${esc(shown ? t('Hide') : t('Show'))}</span>`;
+    eye.setAttribute('aria-label', shown ? t('Hide password') : t('Show password'));
+  }
+  function paintCaps() {
+    caps.innerHTML = capsOn ? `${icon('alert', { size: 16 })}<span>${esc(t('Caps Lock is on.'))}</span>` : '';
+    caps.classList.toggle('is-on', capsOn);
+  }
+  /** Paint the checklist. typing: true from a key (a change is read out once typing pauses); else what is painted counts
+   *  as heard (a refused try already says why in the message under the box). */
+  function paintRules({ typing = false } = {}) {
+    if (!isNew) return;
+    const r = password.rules(input.value, { names: names() });
+    const has = input.value.length > 0;
+    const st = {
+      len: r.len === 'ok' ? 'ok' : r.len === 'long' || tried ? 'bad' : 'todo',
+      // red as soon as a name is inside; green only once the length is met (a first letter is no reason for praise)
+      name: !has ? 'todo' : !r.name ? 'bad' : r.len === 'ok' ? 'ok' : 'todo',
+      common: r.len !== 'ok' ? 'todo' : r.common ? 'ok' : 'bad',          // judged once it is long enough
+    };
+    el.querySelectorAll('.pw__rule').forEach(li => {
+      const k = li.dataset.rule;
+      li.dataset.state = st[k];
+      li.querySelector('.pw__rule-t').textContent = ruleText(k);
+      li.querySelector('[data-sr]').textContent = ruleSaid(k, st[k]);
+    });
+    const count = $('.pw__count bdi');
+    if (count) count.textContent = `${Math.min(r.length, 999)}/${password.MIN}`;
+    el.classList.toggle('is-ready', r.ok);
+    now = st;
+    if (typing) { clearTimeout(sayT); sayT = setTimeout(sayChanges, 800); } else if (!sayT) heard = { ...st };
+  }
+  function say(text = '', tone = '') {
+    msg.textContent = text;
+    if (tone) msg.dataset.tone = tone; else delete msg.dataset.tone;
+    if (tone === 'bad') input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+  }
+  const setCaps = e => {
+    if (typeof e.getModifierState !== 'function') return;
+    const on = !!e.getModifierState('CapsLock');
+    if (on !== capsOn) { capsOn = on; paintCaps(); }
+  };
+  input.addEventListener('keydown', setCaps);
+  input.addEventListener('keyup', setCaps);
+  // Enter sends the form, also where the form has no button of its own (Welcome's "Open my CRM" sits in the foot)
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    const f = input.form;
+    if (f && !f.querySelector('button[type="submit"], input[type="submit"]')) { e.preventDefault(); f.requestSubmit(); }
+  });
+  input.addEventListener('pointerdown', setCaps);
+  input.addEventListener('blur', () => { if (capsOn) { capsOn = false; paintCaps(); } });
+  input.addEventListener('input', () => {
+    field.classList.remove('is-wrong');
+    selectNext = false;
+    input.removeAttribute('aria-invalid');
+    if (msg.dataset.tone === 'bad' && state === 'idle') say('');
+    paintRules({ typing: true });
+  });
+  eye.addEventListener('click', () => {
+    shown = !shown;
+    input.type = shown ? 'text' : 'password';
+    paintEye();
+    // the button's own name changes too, but many screen readers don't read a name change on the focused button
+    clearTimeout(sayT); sayT = 0; heard = { ...now };
+    speak(shown ? t('Your password is showing.') : t('Your password is hidden.'));
+  });
+  const holds = on => {
+    input.readOnly = on;
+    eye.disabled = false;
+    api.controls.forEach(b => { if (b) b.setAttribute('aria-disabled', on ? 'true' : 'false'); });
+    el.classList.toggle('is-held', on);
+  };
+
+  const api = {
+    el, input,
+    controls: [],
+    get value() { return input.value; },
+    get state() { return state; },
+    /** The rules as they stand (names: the company's and the person's). Sending the form: nothing more is read out. */
+    check() { hush(); return password.rules(input.value, { names: names() }); },
+    /** Focus the box (after a wrong password, its text is selected: typing replaces it, Show shows the typo). */
+    focus() { input.focus({ preventScroll: true }); if (selectNext) { input.select(); selectNext = false; } },
+    say,
+    clear() { input.value = ''; input.removeAttribute('aria-invalid'); paintRules(); },
+    /** After a submit that failed a rule: the rules not yet met turn red, and stay honest as the person types. */
+    tried() { tried = true; paintRules(); },
+    /** A wrong password: the box shakes (only the message under reduced motion); the text stays, selected, so a long
+     *  password with one typo is not typed again from scratch (Show lets the person find it; typing replaces it). */
+    shake() {
+      paintRules();
+      clearTimeout(wrongT); field.classList.remove('is-wrong'); void field.offsetWidth; field.classList.add('is-wrong');
+      haptic([40, 70, 40]);
+      wrongT = setTimeout(() => field.classList.remove('is-wrong'), reduceMotion() ? 0 : 480);
+      selectNext = true; input.select();
+    },
+    /** While the password is checked (600,000 rounds take a moment): "Checking…" joins when it takes longer than a blink. */
+    busy(on) {
+      if (state === 'wait' || state === 'block') return;
+      state = on ? 'busy' : 'idle';
+      input.readOnly = !!on;
+      el.classList.toggle('is-busy', !!on);
+      api.controls.forEach(b => { if (!b) return; if (on) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy'); b.classList.toggle('is-busy', !!on); });
+      clearTimeout(busyT);
+      if (on) busyT = setTimeout(() => { if (state === 'busy') say(t('Checking…')); }, 120);
+      else if (msg.textContent === t('Checking…')) say('');
+    },
+    /** Too many tries: the box waits until `until` (the steady clock), with a countdown under it. */
+    wait(until, { onEnd } = {}) {
+      clearInterval(timer); clearTimeout(busyT);
+      const end = performance.now() + Math.max(0, until - Date.now());
+      const left = () => Math.max(0, end - performance.now());
+      if (!left()) return;
+      state = 'wait'; input.value = ''; paintRules(); holds(true); el.classList.remove('is-busy'); el.classList.add('is-waiting');
+      const secs = Math.ceil(left() / 1000);
+      say(secs <= 60 ? t('Too many tries. Try again in {n} seconds.', { n: secs }) : t('Too many tries. Try again in {n} minutes.', { n: Math.ceil(secs / 60) }), 'wait');
+      clock.hidden = false;
+      const tick = () => {
+        const ms = left();
+        if (ms > 0) { clock.textContent = mmss(Math.ceil(ms / 1000)); return; }
+        clearInterval(timer); timer = 0;
+        state = 'idle'; el.classList.remove('is-waiting'); clock.hidden = true; holds(false);
+        say(t('You can try again now.'));
+        onEnd?.();
+      };
+      tick(); timer = setInterval(tick, 250);
+    },
+    /** After 20 wrong passwords: only "Forgot password?" opens the account. */
+    block(text) {
+      clearInterval(timer); clearTimeout(busyT); state = 'block'; input.value = ''; paintRules();
+      holds(true); el.classList.remove('is-busy', 'is-waiting'); el.classList.add('is-blocked'); clock.hidden = true;
+      say(text, 'bad');
+    },
+    /** Back to dots before the form is sent, so the browser saves it as a password. */
+    hide() { if (shown) { shown = false; input.type = 'password'; paintEye(); } },
+    refresh() { $('.pw__label').textContent = labelFn(); paintEye(); paintCaps(); paintRules(); },
+    destroy() { clearInterval(timer); clearTimeout(busyT); clearTimeout(wrongT); clearTimeout(sayT); },
+  };
+  api.refresh();
+  return api;
+}
+/** Paint a wrong password.verify() answer on the box. Returns 'wrong' | 'wait' | 'blocked'. */
+function pwWrong(box, r, { onEnd } = {}) {
+  if (r.blocked) { box.block(t('Too many tries. Use “Forgot password?” to choose a new one by email.')); return 'blocked'; }
+  if (r.waitUntil > Date.now()) { box.wait(r.waitUntil, { onEnd }); return 'wait'; }
+  box.shake();
+  box.say(r.left === 1 ? t("That password doesn't match. 1 try left.") : t("That password doesn't match. {n} tries left.", { n: r.left }), 'bad');
+  return 'wrong';
+}
+/** Start a box in the state the stored tries leave it in (a wait that survived a reload, or blocked). */
+function resumePwTries(box, accountId, { onEnd } = {}) {
+  const s = password.state(accountId);
+  if (s.blocked) box.block(t('Too many tries. Use “Forgot password?” to choose a new one by email.'));
+  else if (s.waitUntil) box.wait(s.waitUntil, { onEnd });
+}
+/** A new password's words for the first rule it breaks (a password.rules() answer, or a refused prepare() / change()). */
+const pwProblem = r => t(r.message || password.problemMessage(r.problem || r.reason));
+
 /* ================================================================== the lock screen */
 const NOT_HELD = new Set(['lock', 'launch', 'sheet-root']);          // body children the lock never holds (sheets are held one by one)
 const QUIET_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'TEMPLATE', 'NOSCRIPT']);
@@ -246,17 +491,52 @@ const SHELL_BEHIND_SHEETS = ['app', 'tabbar', 'fab-mic'];          // what an op
 let current = null;
 
 /**
- * showLock({ launch }) → Promise that resolves when the person is in. Resolves at once when no lock is needed: the PIN
- * is off and Face ID / fingerprint is off (or this session is already open). The launch plays first, over the lock.
+ * The lock the account in use has (js/password.js "Which lock an account uses"): its password when it has one, else
+ * the app PIN, else Face ID / fingerprint only, else null.
+ */
+export function lockKind() {
+  if (password.isSet()) return 'password';
+  if (pin.isSet()) return 'pin';
+  if (unlock.isEnabled()) return 'face';                       // switched on by this account itself (js/unlock.js)
+  return null;
+}
+/** Should the lock show now (this app session has not opened the account in use with its lock, or "Lock after" ran out)? */
+export function needsLockNow(kind = lockKind()) {
+  if (kind === 'password') return password.needsLock();
+  if (kind === 'pin') return pin.needsLock();
+  if (kind === 'face') return !unlock.isUnlocked();
+  return false;
+}
+/**
+ * showLock({ launch }) → Promise that resolves when the person is in. Resolves at once when no lock is needed: no
+ * password, PIN or Face ID / fingerprint (or this session already opened it). The launch plays first, over the lock.
  */
 export function showLock({ launch = Promise.resolve() } = {}) {
   // a lock that is still fading out may already be stale ("Lock after: Immediately" and the app went away during the
-  // fade): once it is gone, lock again if the session closed meanwhile
-  if (current) return current.then(ok => (pin.isSet() && pin.needsLock() ? showLock() : ok));
-  const pinOn = pin.isSet();
-  if (pinOn ? !pin.needsLock() : unlock.isUnlocked()) return Promise.resolve(true);
-  current = (pinOn ? pinLock : faceLock)({ launch }).finally(() => { current = null; });
+  // fade, or another account came into use): once it is gone, lock again if that account still needs its lock
+  if (current) return current.then(ok => (needsLockNow() ? showLock() : ok));
+  const kind = lockKind();
+  if (!needsLockNow(kind)) return Promise.resolve(true);
+  current = (kind === 'password' ? passwordLock : kind === 'pin' ? pinLock : faceLock)({ launch }).finally(() => { current = null; });
   return current;
+}
+/**
+ * watchLock(onLock) → stop(). Calls onLock(reason) when the app should lock again: back from the background after the
+ * PIN's or the password's "Lock after" ('hidden' | 'back'), or another account came into use (Account › Accounts, the
+ * business switcher, another tab) whose lock this app session has not opened ('account'). app.js: gate = showLock().
+ */
+export function watchLock(onLock) {
+  const stops = [pin.watchBackground(onLock), password.watchBackground(onLock)];
+  let last = password.currentId();
+  const onAccounts = () => {
+    const id = password.currentId();
+    if (id === last) return;
+    last = id;
+    // after the handler that changed the account has finished (Welcome keeps a new account's password in the same task)
+    queueMicrotask(() => { if (password.currentId() === id && needsLockNow()) onLock('account'); });
+  };
+  document.addEventListener('mc:accounts', onAccounts);
+  return () => { stops.forEach(stop => stop()); document.removeEventListener('mc:accounts', onAccounts); };
 }
 export const isLocked = () => !!document.getElementById('lock');
 
@@ -311,11 +591,16 @@ function mountLock({ cls, html, launch, initial, onKey: routeKey }) {
   // the launch plays over the lock; when it is done, keep the app inert and move focus inside
   Promise.resolve(launch).then(() => { if (!el.isConnected) return; hold(); release = trapFocus(el, { initial: initial?.() || el }); });
 
-  const finish = () => new Promise(res => {
+  const stop = () => {
     removeEventListener('keydown', onKey, true);
     watcher.disconnect();
     document.removeEventListener('focusin', onFocusIn, true);
     release();
+  };
+  /** Gone without letting the person in: another account's lock takes its place in the same task (no frame between). */
+  const dispose = () => { stop(); held.forEach(n => { n.inert = false; }); el.remove(); };
+  const finish = () => new Promise(res => {
+    stop();
     el.querySelector('conroy-mark')?.success?.();
     el.classList.add('is-out');
     // a sheet still open (it was open when the app locked) keeps the app behind it inert until it closes
@@ -341,7 +626,7 @@ function mountLock({ cls, html, launch, initial, onKey: routeKey }) {
       res(true);
     }, reduceMotion() ? 0 : 420);
   });
-  return { el, finish };
+  return { el, finish, dispose };
 }
 const bizName = () => { const b = activeBusiness(); return b.blank ? 'Meet Conroy' : b.name; };
 /** "Welcome back." as one sentence (so every language words it whole), its last word in gold where words are spaced. */
@@ -352,6 +637,43 @@ function welcomeBack() {
   const i = s.trimEnd().lastIndexOf(' ');
   return i > 0 ? `<span>${esc(s.slice(0, i))}</span> <span class="gold">${esc(s.slice(i + 1))}</span>` : `<span class="gold">${esc(s)}</span>`;
 }
+/* ------------------------------------------------------------------ "Use another account" (several accounts on one device) */
+// A lock is never a dead end for the person who uses ANOTHER account on this device (the PIN account's person in front
+// of a CRM account's password, or the other way round): "Use another account" lists the other accounts, and picking one
+// switches to it and asks for THAT account's own lock (its password, the device PIN, Face ID / fingerprint if it switched
+// that on itself), unless this app session has opened it already. Nothing opens without its own lock.
+const others = id => { try { return accounts.list().filter(a => a.id !== id); } catch (e) { return []; } };
+const otherButton = id => (others(id).length ? '<button class="btn btn--quiet lock__switch" type="button" data-other-account>Use another account</button>' : '');
+/** The sheet over the lock: the other accounts (name and masked email). → Promise<account id | null> (after it closed) */
+function pickAccount(id) {
+  const list = others(id);
+  const body = document.createElement('div');
+  body.className = 'pin-flow lock-accts';
+  body.innerHTML = `<p class="pin-step__lead">${esc(t('Pick the account to open. It asks for its own password or PIN.'))}</p>
+    <ul class="acc-list" role="list">${list.map(a => {
+      const m = a.email ? pin.masked(a.email) : '';
+      return `<li><button class="list-row" type="button" data-pick="${esc(a.id)}"><span class="icon-tile">${icon(password.uses(a.id) ? 'lock' : 'user')}</span>
+        <span class="list-row__body"><span class="list-row__title" translate="no">${esc(accounts.label(a))}</span>${m && m !== accounts.label(a) ? `<span class="list-row__sub pin-email" translate="no" dir="ltr">${esc(m)}</span>` : ''}</span>
+        <span class="list-row__trail">${icon('chevron-right', { cls: 'list-row__chev' })}</span></button></li>`;
+    }).join('')}</ul>`;
+  clearToasts();
+  const s = openSheet({ title: t('Use another account'), body, size: 'sm', className: 'pin-sheet pin-sheet--top' });
+  let picked = null;
+  body.addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (!b) return; picked = b.dataset.pick; s.close('pick'); });
+  return s.closed.then(() => picked);
+}
+/**
+ * Leave this lock for another account's: switch to it, then that account's own lock takes this one's place in the same
+ * task (or the app opens when this session has opened it already). → the next lock's promise.
+ */
+async function swapTo(id, { finish, dispose }) {
+  if (!accounts.switchTo(id)) return false;
+  const kind = lockKind();
+  if (!needsLockNow(kind)) { await finish(); return true; }
+  dispose();
+  return (kind === 'password' ? passwordLock : kind === 'pin' ? pinLock : faceLock)({ launch: Promise.resolve() });
+}
+
 /** Toasts sit over sheets on phones: a PIN sheet clears them, so no toast lies over its keys. */
 function clearToasts() {
   document.querySelectorAll('#toasts .toast:not(.is-out)').forEach(n => { n.classList.add('is-out'); setTimeout(() => n.remove(), reduceMotion() ? 0 : 260); });
@@ -382,11 +704,12 @@ function faceLock({ launch }) {
     </div>`,
   });
   const go = el.querySelector('.lock__go'), other = el.querySelector('.lock__other'), msg = el.querySelector('.lock__msg'), alt = el.querySelector('.lock__alt');
+  const accId = password.currentId();
   return new Promise(resolve => {
-    const done = async () => { pin.clearTries(); unlock.markUnlocked(); await finish(); resolve(true); };
+    const done = async () => { pin.clearTries(); unlock.markUnlocked(accId); await finish(); resolve(true); };
     go.addEventListener('click', async () => {
       go.disabled = true; msg.textContent = t('Checking…');
-      const r = await unlock.unlock();
+      const r = await unlock.unlock({ accountId: accId });
       go.disabled = false;
       if (r.ok) { msg.textContent = t('Unlocked.'); done(); }
       else msg.textContent = r.code === 'cancelled' ? t('No problem. Tap to try again, or use another way.') : r.code === 'frame' ? `${t(unlock.APP_MESSAGE)} ${t('Use another way for now.')}` : t(r.message);
@@ -398,9 +721,10 @@ function faceLock({ launch }) {
 
 /** The app PIN (with the Face ID / fingerprint key when that is on too). */
 function pinLock({ launch }) {
-  const bio = bioInfo();
+  const accId = password.currentId();                  // the account this lock opens (the PIN is the device's)
+  const bio = bioInfo(accId);
   const pad = pinPad({ label: () => t('Enter your PIN'), bio });
-  const { el, finish } = mountLock({
+  const { el, finish, dispose } = mountLock({
     cls: 'lock--pin', launch, initial: () => null,
     onKey: e => pad.handleKey(e),
     html: `
@@ -413,12 +737,13 @@ function pinLock({ launch }) {
       </div>
       <div class="lock__pad" data-pad></div>
       <button class="btn btn--quiet lock__forgot" type="button" data-forgot>Forgot PIN?</button>
+      ${otherButton(accId)}
       <p class="lock__note">${esc(bio ? t('Prototype: your PIN and passkey are checked on this device only. The real app checks them on the server.')
         : t('Prototype: your PIN is checked on this device only. The real app checks it on the server.'))}</p>
     </div>`,
   });
   el.querySelector('[data-pad]').appendChild(pad.el);
-  const forgot = el.querySelector('[data-forgot]');
+  const forgot = el.querySelector('[data-forgot]'), other = el.querySelector('[data-other-account]');
   const onLang = () => { pad.refresh(); el.querySelector('#lock-t').innerHTML = welcomeBack(); };
   langReady().then(onLang);                                               // the dictionary may load after the lock is up
   document.addEventListener('mc:lang', onLang);
@@ -429,7 +754,7 @@ function pinLock({ launch }) {
       if (finished) return; finished = true;
       document.removeEventListener('mc:lang', onLang);
       pin.clearTries();                                // a Face ID / fingerprint unlock clears the wrong-PIN count, like the right PIN
-      pin.markOpen(); unlock.markUnlocked();
+      pin.markOpen(); unlock.markUnlocked(accId);
       pad.success(); pad.say(t('Unlocked.'));
       await finish();
       pad.destroy();
@@ -449,7 +774,7 @@ function pinLock({ launch }) {
       if (pad.state === 'block' || pad.state === 'busy') return;
       const waiting = () => pad.state === 'wait';                          // during a wait the countdown message stays
       if (!waiting()) pad.say(t('Checking…'));
-      const r = await unlock.unlock();
+      const r = await unlock.unlock({ accountId: accId });
       if (!el.isConnected || finished) return;
       if (r.ok) { done(); return; }
       if (!waiting()) pad.say(r.code === 'cancelled' ? t('No problem. Type your PIN, or try again.')
@@ -459,28 +784,165 @@ function pinLock({ launch }) {
       const changed = await openForgot({ top: true });
       if (changed && el.isConnected) done({ changed: true });
     });
+    other?.addEventListener('click', async () => {
+      const to = await pickAccount(accId);
+      if (!to || finished || !el.isConnected) return;
+      finished = true;
+      document.removeEventListener('mc:lang', onLang);
+      pad.destroy();
+      resolve(swapTo(to, { finish, dispose }));
+    });
   });
 }
 
-/** "PIN changed." with a look at the second email ("Your Meet Conroy PIN was changed…") the real app sends. */
-function pinChangedToast(text) {
-  toast(text, { tone: 'success', duration: 6500, action: { label: t('See the email'), onClick: showChangedEmail } });
+/**
+ * A CRM account's password (docs/CHANGES-2026-12-13.md): "Welcome back.", the company, the email, the password box with
+ * Show / Hide, gold "Unlock" (Enter works), "Unlock with Face ID" when that is on too, and "Forgot password?". Wrong
+ * passwords wait as wrong PINs do. Desktop first: the box has focus from the start, and a letter typed while focus sits
+ * on the lock itself goes into the box.
+ */
+function passwordLock({ launch }) {
+  const id = password.currentId();                     // this lock opens this account, even if another tab switches meanwhile
+  const bio = bioInfo(id);
+  const box = passwordBox({ mode: 'current', email: password.email(id), label: () => t('Password') });
+  const { el, finish, dispose } = mountLock({
+    // a computer: straight into the box; a phone: the lock itself, so the keyboard waits for a tap on the box
+    cls: 'lock--pw', launch, initial: () => (matchMedia('(pointer: fine)').matches ? box.input : null),
+    onKey: e => {
+      // focus on the lock itself (not a button): a typed character starts the password
+      if ((e.target === el || e.target === document.body) && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && box.state === 'idle') box.focus();
+      return false;
+    },
+    html: `
+    <div class="ambient ambient--gold" aria-hidden="true"></div>
+    <div class="lock__stage">
+      <div class="lock__head">
+        <conroy-mark size="72"></conroy-mark>
+        <h2 class="display display--h3 lock__title lock__title--row" id="lock-t" translate="no" dir="auto">${welcomeBack()}</h2>
+        <p class="lock__biz" translate="no">${esc(bizName())}</p>
+      </div>
+      <form class="lock__pw" novalidate data-form>
+        <div data-box></div>
+        <button class="btn btn--gold btn--lg btn--block lock__go" type="submit" data-unlock>${icon('lock')}<span>Unlock</span></button>
+      </form>
+      ${bio ? `<button class="btn btn--solid btn--block lock__bio" type="button" data-bio>${icon(bio.icon)}<span data-bio-t></span></button>` : ''}
+      <button class="btn btn--quiet lock__forgot" type="button" data-forgot>Forgot password?</button>
+      ${otherButton(id)}
+      <p class="lock__note">${esc(bio ? t('Prototype: your password and passkey are checked on this device only. The real app checks them on the server.')
+        : t('Prototype: your password is checked on this device only. The real app checks it on the server.'))}</p>
+    </div>`,
+  });
+  el.querySelector('[data-box]').appendChild(box.el);
+  const form = el.querySelector('[data-form]'), go = el.querySelector('[data-unlock]'), forgot = el.querySelector('[data-forgot]');
+  const other = el.querySelector('[data-other-account]');
+  const bioBtn = el.querySelector('[data-bio]');
+  box.controls.push(go);
+  const onLang = () => {
+    box.refresh(); el.querySelector('#lock-t').innerHTML = welcomeBack();
+    if (bioBtn) bioBtn.querySelector('[data-bio-t]').textContent = bio.label();
+  };
+  langReady().then(onLang);
+  document.addEventListener('mc:lang', onLang);
+
+  return new Promise(resolve => {
+    let finished = false;
+    const done = async ({ changed = false } = {}) => {
+      if (finished) return; finished = true;
+      document.removeEventListener('mc:lang', onLang);
+      password.clearTries(id);                        // Face ID / fingerprint clears the wrong-password count, like the right password
+      password.markOpen(id); unlock.markUnlocked(id);
+      box.hide(); box.say(t('Unlocked.'));
+      el.classList.add('is-ok');
+      await finish();
+      box.destroy();
+      if (changed) changedToast(t("Password changed. You're in."), { kind: 'password', accountId: id });
+      resolve(true);
+    };
+    const blocked = () => { if (bioBtn) bioBtn.hidden = true; forgot.focus(); };
+    resumePwTries(box, id, { onEnd: () => box.focus() });
+    if (box.state === 'block' && bioBtn) bioBtn.hidden = true;
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (finished || box.state !== 'idle') { if (box.state === 'block') forgot.focus(); return; }
+      if (!box.value) { box.say(t('Type your password.'), 'bad'); box.focus(); return; }
+      box.busy(true);
+      const r = await password.verify(box.value, { accountId: id });
+      if (!el.isConnected || finished) return;
+      box.busy(false);
+      if (r.ok) { done(); return; }
+      if (r.waiting && r.waitUntil) { box.wait(r.waitUntil, { onEnd: () => box.focus() }); return; }
+      const how = pwWrong(box, r, { onEnd: () => box.focus() });
+      if (how === 'blocked') blocked(); else if (how === 'wrong') box.focus();
+    });
+    bioBtn?.addEventListener('click', async () => {
+      if (box.state === 'block' || box.state === 'busy') return;
+      const waiting = () => box.state === 'wait';
+      if (!waiting()) box.say(t('Checking…'));
+      const r = await unlock.unlock({ accountId: id });
+      if (!el.isConnected || finished) return;
+      if (r.ok) { done(); return; }
+      if (!waiting()) box.say(r.code === 'cancelled' ? t('No problem. Type your password, or try again.')
+        : r.code === 'frame' ? `${t(unlock.APP_MESSAGE)} ${t('Type your password for now.')}` : t(r.message));
+    });
+    forgot.addEventListener('click', async () => {
+      const changed = await openForgot({ top: true, kind: 'password', accountId: id });
+      if (changed && el.isConnected) done({ changed: true });
+    });
+    other?.addEventListener('click', async () => {
+      const to = await pickAccount(id);
+      if (!to || finished || !el.isConnected) return;
+      finished = true;
+      document.removeEventListener('mc:lang', onLang);
+      box.destroy();
+      resolve(swapTo(to, { finish, dispose }));
+    });
+  });
 }
-function showChangedEmail() {
-  const to = pin.masked();
+
+/** "PIN changed." / "Password changed." with a look at the second email the real app sends. */
+function changedToast(text, { kind = 'pin', accountId } = {}) {
+  toast(text, { tone: 'success', duration: 6500, action: { label: t('See the email'), onClick: () => showChangedEmail({ kind, accountId }) } });
+}
+const pinChangedToast = text => changedToast(text, { kind: 'pin' });
+function showChangedEmail({ kind = 'pin', accountId } = {}) {
+  const pw = kind === 'password';
+  const to = pw ? password.masked(password.email(accountId)) : pin.masked();
   openSheet({
     title: t('Preview inbox'), size: 'sm', className: 'pin-sheet',
     body: `<div class="pin-flow">${inboxHTML({
-      to, subject: t('Your Meet Conroy PIN was changed'),
-      body: `<p>${esc(t("Your Meet Conroy PIN was changed. If this wasn't you, reply to this email."))}</p>`,
+      to, subject: pw ? t('Your Meet Conroy password was changed') : t('Your Meet Conroy PIN was changed'),
+      body: `<p>${esc(pw ? t("Your Meet Conroy password was changed. If this wasn't you, reply to this email.") : t("Your Meet Conroy PIN was changed. If this wasn't you, reply to this email."))}</p>`,
     })}</div>`,
   });
 }
 
-/* ================================================================== "Forgot PIN?": a code by email */
-let lastPreview = null;                     // { code, sentAt } of the last code this page "sent", for the Preview inbox
+/* ================================================================== "Forgot PIN?" / "Forgot password?": a code by email */
+let lastPreview = null;                     // { kind, code, sentAt } of the last code this page "sent", for the Preview inbox
 /** The code the Preview inbox can show for the pending reset (only if this page sent it), else ''. */
-const previewFor = p => (lastPreview && p && lastPreview.sentAt === p.sentAt ? lastPreview.code : '');
+const previewFor = (p, kind = 'pin') => (lastPreview && p && lastPreview.kind === kind && lastPreview.sentAt === p.sentAt ? lastPreview.code : '');
+/** What "Forgot PIN?" and "Forgot password?" each call and say (the PIN's words are the ones it always had). */
+function forgotKind(kind, accountId) {
+  if (kind === 'password') {
+    const id = accountId || password.currentId();
+    return {
+      email: () => password.email(id), masked: () => password.masked(password.email(id)),
+      sendCode: o => password.sendCode({ ...o, accountId: id }), resetPending: () => password.resetPending(id),
+      checkCode: c => password.checkCode(c, { accountId: id }),
+      title: () => t('Choose a new password by email'), eyebrow: () => t('Forgot password?'),
+      noEmail: () => t("There is no email for password resets on this device, so a code can't be sent."),
+      subject: () => t('Reset your Meet Conroy password'), button: () => t('Choose a new password'),
+      ignore: () => t("Didn't ask for this? Ignore this email. Your password stays the same."),
+    };
+  }
+  return {
+    email: () => pin.email(), masked: () => pin.masked(),
+    sendCode: o => pin.sendCode(o), resetPending: () => pin.resetPending(), checkCode: c => pin.checkCode(c),
+    title: () => t('Change your PIN by email'), eyebrow: () => t('Forgot PIN?'),
+    noEmail: () => t("There is no email for PIN resets on this device, so a code can't be sent."),
+    subject: () => t('Change your Meet Conroy PIN'), button: () => t('Change my PIN'),
+    ignore: () => t("Didn't ask for this? Ignore this email. Your PIN stays the same."),
+  };
+}
 
 /** The email as it would look in the person's inbox (the preview cannot send email). */
 function inboxHTML({ to, subject, body }) {
@@ -496,22 +958,25 @@ function inboxHTML({ to, subject, body }) {
 }
 
 /**
- * openForgot({ top }) → Promise<boolean> (true once a new PIN is set). top: true when it opens over the lock screen.
- *   1 "Change your PIN by email" · "We'll send a code to s•••••@gmail.com." · gold "Email me a code"
+ * openForgot({ top, kind, accountId }) → Promise<boolean> (true once a new PIN / password is set). top: true when it opens
+ * over the lock screen. kind: 'pin' (default) or 'password' (a CRM account; accountId: which one, default the account in use).
+ *   1 "Change your PIN by email" / "Choose a new password by email" · "We'll send a code to s•••••@gmail.com." · "Email me a code"
  *   2 "Check your email": six code boxes (paste works), "The code works for 15 minutes.", "Send it again" after 30 s;
- *     a Preview inbox card shows the email (its "Change my PIN" button goes straight to step 3)
- *   3 "Choose a new PIN" → "Type it again" → done
+ *     a Preview inbox card shows the email (its "Change my PIN" / "Choose a new password" button goes straight to step 3)
+ *   3 "Choose a new PIN" → "Type it again" → done · or "Choose a new password": the password box (the same rules) → done
  */
-export function openForgot({ top = false } = {}) {
+export function openForgot({ top = false, kind = 'pin', accountId } = {}) {
+  const K = forgotKind(kind, accountId);
+  const isPw = kind === 'password';
   return new Promise(resolve => {
     const body = document.createElement('div');
     body.className = 'pin-flow';
     clearToasts();
-    const s = openSheet({ title: t('Change your PIN by email'), eyebrow: t('Forgot PIN?'), body, size: 'sm', className: `pin-sheet${top ? ' pin-sheet--top' : ''}` });
+    const s = openSheet({ title: K.title(), eyebrow: K.eyebrow(), body, size: 'sm', className: `pin-sheet${top ? ' pin-sheet--top' : ''}` });
     const titleEl = s.sheet.querySelector('.sheet__title');
     const toTop = () => { s.body.scrollTop = 0; };                  // each step starts at its top (the last one may have been scrolled)
-    let result = false, pad = null, tick = 0;
-    const stop = () => { clearInterval(tick); tick = 0; pad?.destroy(); pad = null; };
+    let result = false, pad = null, tick = 0, box = null;
+    const stop = () => { clearInterval(tick); tick = 0; pad?.destroy(); pad = null; box?.destroy(); box = null; };
     s.closed.then(() => { stop(); resolve(result); });
     s.sheet.addEventListener('keydown', e => { if (pad && !e.target.closest('input,textarea')) pad.handleKey(e); });
     const setTitle = text => { titleEl.textContent = text; };
@@ -525,8 +990,8 @@ export function openForgot({ top = false } = {}) {
     /* 1 · ask */
     function ask(note = '') {
       stop();
-      const to = pin.email(), m = pin.masked(to);
-      setTitle(t('Change your PIN by email'));
+      const to = K.email(), m = K.masked();
+      setTitle(K.title());
       body.innerHTML = to ? `
         <div class="pin-step">
           <span class="pin-step__icon" aria-hidden="true">${icon('mail', { size: 28 })}</span>
@@ -536,21 +1001,21 @@ export function openForgot({ top = false } = {}) {
         </div>` : `
         <div class="pin-step">
           <span class="pin-step__icon" aria-hidden="true">${icon('mail', { size: 28 })}</span>
-          <p class="pin-step__lead">There is no email for PIN resets on this device, so a code can't be sent.</p>
+          <p class="pin-step__lead">${esc(K.noEmail())}</p>
           <p class="pin-step__small">The real app sends the code to your sign-in email.</p>
         </div>`;
       toTop();
       const send = body.querySelector('[data-send]');
       send?.addEventListener('click', async () => {
         send.setAttribute('aria-busy', 'true'); send.classList.add('is-busy');
-        let r = await pin.sendCode();
+        let r = await K.sendCode();
         // a code is waiting, but its email can't be shown on this page (it reloaded): the preview sends a new one at
         // once, so the Preview inbox always has the newest code (the real app's email would still be in the inbox)
-        if (r.code === 'too-soon' && !previewFor(pin.resetPending())) r = await pin.sendCode({ previewLost: true });
+        if (r.code === 'too-soon' && !previewFor(K.resetPending(), kind)) r = await K.sendCode({ previewLost: true });
         send.removeAttribute('aria-busy'); send.classList.remove('is-busy');
-        if (r.ok) { lastPreview = { code: r.previewCode, sentAt: r.sentAt }; code(); return; }
+        if (r.ok) { lastPreview = { kind, code: r.previewCode, sentAt: r.sentAt }; code(); return; }
         if (r.code === 'too-soon') { code(); return; }
-        body.querySelector('.pin__msg').textContent = r.code === 'no-email' ? t("There is no email for PIN resets on this device, so a code can't be sent.") : t("That didn't work. Try again.");
+        body.querySelector('.pin__msg').textContent = r.code === 'no-email' ? K.noEmail() : t("That didn't work. Try again.");
       });
       focusIn('[data-send]');
     }
@@ -558,9 +1023,9 @@ export function openForgot({ top = false } = {}) {
     /* 2 · check your email */
     function code({ note = '' } = {}) {
       stop();
-      const m = pin.masked();
-      const p = pin.resetPending();
-      const preview = previewFor(p);
+      const m = K.masked();
+      const p = K.resetPending();
+      const preview = previewFor(p, kind);
       const lost = !preview && !!p && !p.expired;                   // its email can't be shown here: "Send it again" works at once
       setTitle(t('Check your email'));
       body.innerHTML = `
@@ -577,11 +1042,11 @@ export function openForgot({ top = false } = {}) {
           </div>
         </div>
         ${preview ? inboxHTML({
-          to: m, subject: t('Change your Meet Conroy PIN'),
+          to: m, subject: K.subject(),
           body: `<p>${esc(t('Here is your code. It works for 15 minutes.'))}</p>
             <p class="pin-inbox__code" dir="ltr" translate="no">${preview.slice(0, 3)} ${preview.slice(3)}</p>
-            <button class="btn btn--gold btn--sm pin-inbox__go" type="button" data-change>Change my PIN</button>
-            <p class="pin-inbox__small">${esc(t("Didn't ask for this? Ignore this email. Your PIN stays the same."))}</p>`,
+            <button class="btn btn--gold btn--sm pin-inbox__go" type="button" data-change>${esc(K.button())}</button>
+            <p class="pin-inbox__small">${esc(K.ignore())}</p>`,
         }) : lost ? `
         <section class="pin-inbox" aria-label="${esc(t('Preview inbox'))}">
           <p class="pin-inbox__tag">${icon('mail', { size: 18 })}<span>Preview inbox</span></p>
@@ -627,10 +1092,10 @@ export function openForgot({ top = false } = {}) {
       async function check(v) {
         if (checking) return;
         checking = true; group.classList.add('is-busy'); msg.textContent = t('Checking…'); delete msg.dataset.tone;
-        const r = await pin.checkCode(v);
+        const r = await K.checkCode(v);
         checking = false; group.classList.remove('is-busy');
         if (!body.isConnected) return;
-        if (r.ok) { choose(); return; }
+        if (r.ok) { (isPw ? choosePassword : choose)(); return; }
         const words = {
           wrong: t("That code doesn't match. Check the newest email."),
           'too-many': t('Too many wrong codes. Send a new one.'),
@@ -645,7 +1110,7 @@ export function openForgot({ top = false } = {}) {
       }
       function paintResend() {
         if (lost) { resend.disabled = false; waitEl.textContent = ''; return; }
-        const pend = pin.resetPending();
+        const pend = K.resetPending();
         const at = pend ? pend.resendAt : 0;
         const left = Math.max(0, Math.ceil((at - Date.now()) / 1000));
         resend.disabled = left > 0;
@@ -656,8 +1121,8 @@ export function openForgot({ top = false } = {}) {
       resend.addEventListener('click', async () => {
         if (resend.disabled) return;
         resend.disabled = true;
-        const r = await pin.sendCode({ previewLost: lost });
-        if (r.ok) { lastPreview = { code: r.previewCode, sentAt: r.sentAt }; code({ note: t('We sent a new code. Use the newest email.') }); }
+        const r = await K.sendCode({ previewLost: lost });
+        if (r.ok) { lastPreview = { kind, code: r.previewCode, sentAt: r.sentAt }; code({ note: t('We sent a new code. Use the newest email.') }); }
         else paintResend();
       });
       body.querySelector('[data-change]')?.addEventListener('click', async e => {
@@ -696,8 +1161,38 @@ export function openForgot({ top = false } = {}) {
       s.sheet.focus({ preventScroll: true });
     }
 
-    const pend = pin.resetPending();
-    if (pend && !pend.expired && previewFor(pend)) code(); else ask();
+    /* 3 · a new password (a CRM account): one box, the live checklist, the same rules */
+    function choosePassword() {
+      stop();
+      const id = accountId || password.currentId();
+      setTitle(t('Choose a new password'));
+      body.innerHTML = `<form class="pin-flow pin-flow--form pw-form" novalidate>
+          <div data-box></div>
+          <button class="btn btn--gold btn--lg btn--block" type="submit">${icon('lock')}<span>Save my new password</span></button>
+        </form>`;
+      const form = body.querySelector('form'), btn = form.querySelector('button[type="submit"]');
+      box = passwordBox({ mode: 'new', email: password.email(id), names: () => password.namesFor(id), label: () => t('New password') });
+      box.controls.push(btn);
+      form.querySelector('[data-box]').appendChild(box.el);
+      toTop();
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!box || box.state !== 'idle') return;
+        const c = box.check();
+        if (!c.ok) { box.tried(); box.say(pwProblem(c), 'bad'); box.focus(); return; }
+        box.busy(true);
+        const r = await password.setAfterReset(box.value, { accountId: id });
+        if (!box) return;
+        box.busy(false);
+        if (r.ok) { result = true; box.hide(); s.close('done'); return; }
+        if (r.code === 'expired') { code({ note: t('That took too long. Send a new code.') }); return; }
+        box.say(r.reason || r.message ? pwProblem(r) : t("That didn't work. Try again."), 'bad');
+      });
+      focusIn('.pw__input');
+    }
+
+    const pend = K.resetPending();
+    if (pend && !pend.expired && previewFor(pend, kind)) code(); else ask();
   });
 }
 
@@ -814,6 +1309,140 @@ export function openPinChange() {
           pad.reject(c.message ? t(c.message) : t("That didn't work. Try again."));
         },
       });
+    };
+  });
+}
+
+/* ================================================================== Account › Security › Password (CRM accounts) */
+/** A password sheet: a form with its boxes and one gold button. Esc closes it (it never opens over the lock). */
+function pwSheet({ title, eyebrow = t('Password'), lead = '', button, forgot = false }) {
+  const body = document.createElement('form');
+  body.className = 'pin-flow pin-flow--form pw-form';
+  body.noValidate = true;
+  body.innerHTML = `${lead ? `<p class="pin-step__lead">${esc(lead)}</p>` : ''}<div data-boxes></div>
+    <button class="btn btn--gold btn--lg btn--block" type="submit">${icon('lock')}<span>${esc(button)}</span></button>
+    ${forgot ? '<button class="btn btn--quiet pin-flow__forgot" type="button" data-forgot>Forgot password?</button>' : ''}`;
+  clearToasts();
+  const s = openSheet({ title, eyebrow, body, size: 'sm', className: 'pin-sheet pw-sheet', initialFocus: '.pw__input' });
+  return { s, form: body, btn: body.querySelector('button[type="submit"]') };
+}
+
+/** Create the password (a CRM account without one yet: made before passwords, or where the browser kept nothing). */
+export function openPasswordCreate({ accountId = password.currentId() } = {}) {
+  if (!password.available()) { toast(t(password.UNAVAILABLE_MESSAGE), { tone: 'warn', icon: 'info' }); return Promise.resolve(false); }
+  return new Promise(resolve => {
+    const { s, form, btn } = pwSheet({ title: t('Create your password'), lead: t('You’ll mostly use your CRM on a computer, so it’s protected with a password you type.'), button: t('Save my password') });
+    const box = passwordBox({ mode: 'new', email: password.email(accountId), names: () => password.namesFor(accountId) });
+    box.controls.push(btn);
+    form.querySelector('[data-boxes]').appendChild(box.el);
+    let ok = false;
+    s.closed.then(() => { box.destroy(); resolve(ok); });
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (box.state !== 'idle') return;
+      const c = box.check();
+      if (!c.ok) { box.tried(); box.say(pwProblem(c), 'bad'); box.focus(); return; }
+      box.busy(true);
+      const r = await password.set(box.value, { accountId });
+      box.busy(false);
+      if (r.ok) { ok = true; box.hide(); s.close('done'); toast(t('Your password is set.'), { tone: 'success', icon: 'lock' }); return; }
+      box.say(r.reason || r.message ? pwProblem(r) : t("That didn't work. Try again."), 'bad');
+    });
+  });
+}
+
+/** Change the password: the current one, then the new one (the same rules), in one form; or "Forgot password?". */
+export function openPasswordChange({ accountId = password.currentId() } = {}) {
+  return new Promise(resolve => {
+    const { s, form, btn } = pwSheet({ title: t('Change password'), button: t('Save my new password'), forgot: true });
+    const email = password.email(accountId);
+    const cur = passwordBox({ mode: 'current', email, label: () => t('Current password') });
+    const next = passwordBox({ mode: 'new', names: () => password.namesFor(accountId), label: () => t('New password') });
+    cur.controls.push(btn);
+    const boxes = form.querySelector('[data-boxes]');
+    boxes.append(cur.el, next.el);
+    // Enter after the current password, with the new one still empty: on to the new box, no scolding (a keyboard habit)
+    cur.input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.isComposing || !cur.value || next.value) return;
+      e.preventDefault(); next.focus();
+    });
+    let ok = false, forgotten = false;
+    s.closed.then(() => { cur.destroy(); next.destroy(); if (!forgotten) resolve(ok); });
+    resumePwTries(cur, accountId);
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (cur.state !== 'idle' || next.state !== 'idle') return;
+      if (!cur.value) { cur.say(t('Type your password.'), 'bad'); cur.focus(); return; }
+      const c = next.check();
+      if (!c.ok) { next.tried(); next.say(pwProblem(c), 'bad'); next.focus(); return; }
+      cur.busy(true);
+      const r = await password.change(cur.value, next.value, { accountId });
+      cur.busy(false);
+      if (r.ok) { ok = true; cur.hide(); next.hide(); s.close('done'); changedToast(t('Password changed.'), { kind: 'password', accountId }); return; }
+      if (r.code === 'weak') { next.tried(); next.say(pwProblem(r), 'bad'); next.focus(); return; }
+      if (r.code === 'storage') { next.say(t(r.message), 'bad'); return; }
+      if (pwWrong(cur, r, { onEnd: () => cur.focus() }) === 'wrong') cur.focus();
+      else form.querySelector('[data-forgot]')?.focus();
+    });
+    form.querySelector('[data-forgot]').addEventListener('click', () => {
+      forgotten = true;
+      s.close('forgot');
+      s.closed.then(async () => {
+        const changed = await openForgot({ kind: 'password', accountId });
+        if (changed) changedToast(t('Password changed.'), { kind: 'password', accountId });
+        resolve(changed);
+      });
+    });
+  });
+}
+
+/* ================================================================== Account › Security › Face ID / fingerprint */
+/**
+ * confirmLock({ accountId }) → Promise<boolean>. Before Face ID / fingerprint is switched on for an account, that
+ * account's own lock is asked again (js/unlock.js binds the passkey to the accounts that switched it on): a CRM
+ * account's password; the device PIN when another account on this device uses a password (so the passkey a PIN holder
+ * adds is theirs alone, and a computer left open never gains one for someone else); else nothing to ask (true at once).
+ * Wrong tries count with the same waits as the lock.
+ */
+export function confirmLock({ accountId = password.currentId() } = {}) {
+  if (password.isSet(accountId)) return confirmPassword(accountId);
+  if (pin.isSet() && others(accountId).some(a => password.uses(a.id))) return confirmPin();
+  return Promise.resolve(true);
+}
+function confirmPassword(accountId) {
+  return new Promise(resolve => {
+    const { s, form, btn } = pwSheet({ title: t('Check it’s you'), lead: t('Type your password first, so only you can switch this on.'), button: t('Continue') });
+    const box = passwordBox({ mode: 'current', email: password.email(accountId), label: () => t('Password') });
+    box.controls.push(btn);
+    form.querySelector('[data-boxes]').appendChild(box.el);
+    let ok = false;
+    s.closed.then(() => { box.destroy(); resolve(ok); });
+    resumePwTries(box, accountId);
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (box.state !== 'idle') return;
+      if (!box.value) { box.say(t('Type your password.'), 'bad'); box.focus(); return; }
+      box.busy(true);
+      const r = await password.verify(box.value, { accountId });
+      box.busy(false);
+      if (r.ok) { ok = true; box.hide(); s.close('done'); return; }
+      if (r.waiting && r.waitUntil) { box.wait(r.waitUntil, { onEnd: () => box.focus() }); return; }
+      if (pwWrong(box, r, { onEnd: () => box.focus() }) === 'wrong') box.focus();
+    });
+  });
+}
+function confirmPin() {
+  return new Promise(resolve => {
+    const { s, pad } = padSheet({ title: t('Check it’s you'), lead: t('Type your PIN first, so only you can switch this on.') });
+    let ok = false;
+    s.closed.then(() => resolve(ok));
+    resumeTries(pad);
+    pad.onFull = async v => {
+      pad.busy(true);
+      const r = await pin.verify(v);
+      pad.busy(false);
+      if (r.ok) { ok = true; pad.success(); s.close('done'); return; }
+      afterWrong(pad, r);
     };
   });
 }

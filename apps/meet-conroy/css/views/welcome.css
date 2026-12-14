@@ -317,6 +317,11 @@ body.day .v-welcome .wl-match__said{color:var(--gold-text)}
 .v-welcome .wl-unlock .switch[aria-disabled="true"]{cursor:default}
 .v-welcome .wl-unlock .switch[aria-disabled="true"] .switch__track{opacity:.5}
 
+/* ---------------------------------------------------------------- 3 · CRM only: create your password (js/lock.js passwordBox) */
+.v-welcome .wl-pw{width:100%;max-width:520px;padding:20px 20px 12px;border-radius:24px;border:1px solid var(--line-strong);background:var(--char)}
+body.day .v-welcome .wl-pw{background:var(--char-2)}
+@media (max-width:480px){.v-welcome .wl-pw{padding:16px 14px 8px}}
+
 /* ---------------------------------------------------------------- 3 · one more thing: the app PIN (the pad is js/lock.js, css/components.css .pin) */
 .v-welcome .wl-pin{display:flex;flex-direction:column;align-items:center;width:100%;max-width:420px;padding:18px 12px 14px;border-radius:24px;
   border:1px solid var(--line-strong);background:var(--char-2)}

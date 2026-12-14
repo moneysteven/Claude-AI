@@ -335,7 +335,7 @@ function mountMain(root, ctx) {
           </div>
         </div>
         <p class="crm-viewing__areas">${areas.length ? `${esc(t('Sees:'))} ${esc(areas.join(' · '))}` : esc(t('No areas yet. Nothing in the CRM is open to this person.'))}</p>
-        <p class="crm-note">${icon('info')}<span>In the real app each person signs in with their own email and PIN, and the server enforces what they can see.</span></p>
+        <p class="crm-note">${icon('info')}<span>In the real app each person signs in with their own email and password, and the server enforces what they can see.</span></p>
       </div>`;
   }
 
@@ -902,7 +902,7 @@ function mountMain(root, ctx) {
         <span class="list-row__body"><span class="list-row__title">${nameHTML(p)}${n > 1 ? ` <span class="pill pill--quiet">${esc(t('{n} open seats', { n }))}</span>` : ''}</span><span class="list-row__sub">${esc(roleText(p.role))} · ${deptHTML(p.departmentName)}</span>
           <span class="list-row__sub">${esc(p.areas.map(a => crm.areaLabel(a)).join(' · ') || t('No areas yet'))}</span></span></button></li>`).join('')}</ul>`
       : `<p class="crm-none">Add a person to your team first.</p>`}
-      <p class="crm-note">${icon('info')}<span>In the real app each person signs in with their own email and PIN, and the server enforces what they can see.</span></p>`;
+      <p class="crm-note">${icon('info')}<span>In the real app each person signs in with their own email and password, and the server enforces what they can see.</span></p>`;
     const s = sheet({ title: t('View as'), eyebrow: t('Owner only'), body, size: 'md' });
     body.addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (!b) return; s.close('picked'); setViewAs(b.dataset.pick); });
   }
@@ -947,7 +947,7 @@ function mountMain(root, ctx) {
     body.className = 'crm-person';
     body.innerHTML = `
       ${field('crm-p-name', esc(t('Name')), '<input class="input" id="crm-p-name" maxlength="80" autocomplete="off" translate="no">', `<span class="hint">${esc(t('Leave it empty to keep an open seat for someone you\'ll add later.'))}</span>`)}
-      ${field('crm-p-email', esc(t('Email')), '<input class="input" id="crm-p-email" type="email" maxlength="160" autocomplete="off" translate="no">', `<span class="hint crm-err" hidden>${esc(t('Type an email like name@example.com.'))}</span><span class="hint">${esc(t('In the real app they sign in with this email and their own PIN.'))}</span>`)}
+      ${field('crm-p-email', esc(t('Email')), '<input class="input" id="crm-p-email" type="email" maxlength="160" autocomplete="off" translate="no">', `<span class="hint crm-err" hidden>${esc(t('Type an email like name@example.com.'))}</span><span class="hint">${esc(t('In the real app they sign in with this email and their own password.'))}</span>`)}
       ${field('crm-p-dept', esc(t('Department')), `<select class="select" id="crm-p-dept">${org.departments.map(d => `<option value="${esc(d.id)}"${d.id === d0 ? ' selected' : ''}>${esc(deptText(d.name))}</option>`).join('')}</select>`)}
       <div class="field"><span class="label" id="crm-p-role-l">Role</span>
         <div class="seg" role="radiogroup" aria-labelledby="crm-p-role-l">

@@ -40,7 +40,7 @@
 // QR PNGs that decode with jsQR to the right text in three styles (logo + gradient among them); the Business Card is ONE
 // PNG with a QR that decodes; Storefront (US$8.99 refused, US$9 accepted, the fee line says 8%); a Studio design as a
 // real 1080 × 1350 PNG; real, non-empty Invoice and Health check PDFs.
-//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,qr,card,store,create,pdf,words,r3]   only the static + round 2 (+ round 3) checks
+//   --r2[=nav,colour,onboarding,account,rtl,unlock,pin,password,qr,card,store,create,pdf,words,r3]   only the static + round 2 (+ round 3) checks
 // Round 2 B: a QR stress step (every shape combo + 60 seeded Surprise me looks × 8 kinds of content must read straight
 // on at 1024 and 640 px, and scanCheck must agree; --no-qr-stress skips it), and every language in the picker has a
 // switched-on dictionary covering every source string (tools/build_dict.js --all --check).
@@ -51,11 +51,30 @@
 // limits (a 3,000-word paste kept intact through the saved draft to profile.about and Conroy's context; the word count
 // never warns); exactly five actions + "Anything else" → Conroy's plan on Home (To do → Doing → Done, one more extra,
 // kept); "I only want the CRM" end to end at 375 and 1440 (country → company → you → departments, renamed and their own →
-// people → Enterprise = seats × US$25 → the PIN → #crm with the company's name; the next session opens on #crm; the shell
+// people → Enterprise = seats × US$25 → "Create your password" → #crm with the company's name; the next session opens on #crm; the shell
 // stays usable; the cloud computer opens that country's tax site); the register card (sample: Later → back after 14
 // days, Already registered → never, Show me how → Conroy asks at once; a starter business sees it once it says it made
 // money); CRM "View as" shows only that person's areas; the cloud computer preview is labelled; the vivid ground on a
 // real page (vivid edge, AA text, calm centre, kept, Day). #crm is also in every route × width pass and the Download sweep.
+// A password for CRM accounts (docs/CHANGES-2026-12-13.md, --r2=password): the CRM-only path ends on "Create your
+// password" and never shows a PIN pad (1440 with Tab and Enter only: focus shows, one box, autocomplete "new-password",
+// passwordrules, a rendered read-only username field with the email, the live checklist read out after a pause, a name
+// rule that is red at once and green only once long enough, aria-invalid after a refusal); 14 characters refused, 15
+// accepted, the company's or the person's name refused, a long common one and obvious patterns refused (their own
+// message); Caps Lock; Show / Hide (read out); Enter and "Open my CRM" both send the form (a submit event); only a
+// PBKDF2-SHA-256 hash (600,000 rounds, 16-byte salt) is kept, never the password or a try, not in "Download all my data",
+// not touched by the purge; the password lock (the email, no pad, Esc stays, Tab order, "Type your password.", "tries
+// left", a wrong one stays selected, 5 wrong → a 30 s wait that survives a reload); "Forgot password?" → the Preview
+// inbox code typed → "Choose a new password" (same rules) → in, waits cleared, the old one refused next time; Account ›
+// Security (no PIN controls, Change password: Enter after the current one moves on quietly, a wrong then the right
+// current one, Lock after with the arrows, Esc closes the sheet); several accounts (a normal account keeps the PIN lock,
+// switching to the CRM account asks for its password, "Open another account" → CRM gets the password step; one account's
+// lock never opens another: Lock after counts per account while another is in use, an existing email asks for that
+// account's own lock before anything is set or added, "Use another account" on both locks, "Download all my data" holds
+// the account in use only, Face ID / fingerprint joins an account only after its own lock (Windows Hello wording), the
+// account's own names are refused); private mode (no box, the step only says it can't, the CRM still opens); and 375
+// Night / Day, Arabic at 1440 and 375 (fits, named, 44 px, Show / Hide beside the box, the n/15 count at the line's far
+// end, a visible focus ring in Day).
 //   --strict    kept for compatibility (the word rule always counts now)
 // Exit code 1 when anything is wrong.
 const { chromium } = require('playwright');
@@ -509,7 +528,7 @@ async function round2Flows(browser, base, url) {
       await pinInWelcome(page, '582039', 'qa-owner@example.com'); await viewReady(page, 'home');
       const kept = await page.evaluate(async () => { const b = await import('/js/business.js'); const a = b.active(); return { about: a.about, plan: a.plan?.actions?.length }; });
       check(kept.about === LONG && kept.plan === 5, where, `nothing cut: all ${LONG.length} characters kept, and the five-action plan saved`);
-      // the CRM path: company → you → departments → people → Enterprise (seats × US$25) → (PIN on) → #crm
+      // the CRM path: company → you → departments → people → Enterprise (seats × US$25) → "Create your password" → #crm
       await page.goto(url('welcome?add=1'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
       await page.click('.wl-path[data-path="crm"]');
       await page.fill('#wl-co', 'QA Supplies Ltd'); await page.click('.wl__next');
@@ -521,7 +540,11 @@ async function round2Flows(browser, base, url) {
       const ent = await page.evaluate(() => ({ calc: document.querySelector('.wl-ent__calc')?.textContent.trim(), sum: document.querySelector('.wl-ent__sum')?.textContent.trim() }));
       check(ent.calc === '4 seats × US$25' && ent.sum === 'US$100 a month', where, `Enterprise: "${ent.calc}" = "${ent.sum}"`);
       await page.click('.wl__next');
-      const toCrm = await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 8000 }).then(() => true, () => false);
+      // "Add a business" → CRM into an account that used the PIN: it gets its password now (docs/CHANGES-2026-12-13.md)
+      const pwStep = await page.waitForSelector('[data-panel="password"]:not([hidden]) .pw__input', { timeout: 6000 }).then(() => true, () => false);
+      check(pwStep && !await page.$('[data-panel="password"] .pin'), where, '"Add a business" → CRM ends on "Create your password" (no PIN pad)');
+      await page.click('[data-panel="password"] .pw__input'); await page.keyboard.type('juice and ledgers every day'); await page.keyboard.press('Enter');
+      const toCrm = await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 15000 }).then(() => true, () => false);
       const org = await page.evaluate(async () => { const b = await import('/js/business.js'), c = await import('/js/crm.js'); const p = b.active(); const o = c.get(p.id); return { kind: p.kind, name: p.name, seats: o ? c.seats(o) : 0, usd: o ? c.monthlyUSD(o) : 0 }; });
       check(toCrm && org.kind === 'crm' && org.name === 'QA Supplies Ltd' && org.seats === 4 && org.usd === 100, where, `"I only want the CRM" makes a CRM business + org and opens #crm (${JSON.stringify(org)})`);
       // #welcome?account=new: the new account's email first, then the paths
@@ -546,7 +569,13 @@ async function round2Flows(browser, base, url) {
   if (want('r3')) {
     const PIN = '582039';
     const lsJSON = (page, k) => page.evaluate(key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return undefined; } }, k);
-    const newSession = async page => { await page.evaluate(() => { sessionStorage.removeItem('mc-pin-open'); sessionStorage.removeItem('mc-pin-bg'); }); await page.reload({ waitUntil: 'networkidle' }); };
+    const newSession = async page => { await page.evaluate(() => ['mc-pin-open', 'mc-pin-bg', 'mc-pw-open', 'mc-pw-bg'].forEach(k => sessionStorage.removeItem(k))); await page.reload({ waitUntil: 'networkidle' }); };
+    const CRM_PW = 'trade winds carry ocean goods';                // none of the company's or Dana Brown's words ("island" would be refused)
+    const unlockPw = async (page, v) => {
+      if (!await page.waitForSelector('#lock.lock--pw .pw__input', { timeout: 8000 }).then(() => true, () => false)) return false;
+      await page.waitForTimeout(450); await page.click('#lock .pw__input'); await page.keyboard.type(v); await page.keyboard.press('Enter');
+      return page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 10000 }).then(() => true, () => false);
+    };
     const unlock = async page => {
       if (!await page.waitForSelector('#lock .pin', { timeout: 8000 }).then(() => true, () => false)) return false;
       await page.waitForTimeout(450); await typeOnPad(page, PIN);
@@ -679,8 +708,9 @@ async function round2Flows(browser, base, url) {
     }
 
     /* C · "I only want the CRM", first run, end to end: country → company → you → departments (a renamed one and one of
-       their own) → people per department → Enterprise (seats × US$25) → the app PIN → #crm with the company's name; the
-       app opens on #crm next time; the shell stays usable; the cloud computer opens that country's tax site */
+       their own) → people per department → Enterprise (seats × US$25) → "Create your password" (docs/CHANGES-2026-12-13.md,
+       not the app PIN) → #crm with the company's name; the app opens on #crm next time, after the password; the shell
+       stays usable; the cloud computer opens that country's tax site */
     for (const w of [375, 1440]) {
       const where = `round 3 · CRM only end to end @${w}`;
       console.log(`\n# ${where}`);
@@ -708,14 +738,12 @@ async function round2Flows(browser, base, url) {
         check(ent.calc === '7 seats × US$25' && ent.sum === 'US$175 a month' && ent.rows >= 3, where, `Enterprise: "${ent.calc}" = "${ent.sum}" (you + 6 people, ${ent.rows} rows)`);
         check(/per person a month/.test(ent.txt) && /As many seats as you need/.test(ent.txt) && /Owner to confirm/.test(ent.txt), where, 'the plan says US$25 per person a month, as many seats as you need, and [Owner to confirm …]');
         await page.click('.wl__next');
-        await page.waitForSelector('[data-panel="pin"]:not([hidden]) .pin', { timeout: 5000 });
-        for (const d of PIN) await page.keyboard.press(d); await page.waitForTimeout(120);
-        for (const d of PIN) await page.keyboard.press(d); await page.waitForTimeout(120);
-        await page.waitForSelector('.wl-pin__email input', { timeout: 5000 });
-        const pre = await page.$eval('.wl-pin__email input', e => e.value);
-        check(pre === 'dana@example.com', where, `the PIN step's reset email is the CRM email ("${pre}")`);
+        await page.waitForSelector('[data-panel="password"]:not([hidden]) .pw__input', { timeout: 5000 });
+        const pre = await page.evaluate(() => ({ user: document.querySelector('[data-panel="password"] input[autocomplete="username"]')?.value, pad: !!document.querySelector('.wl .pin') }));
+        check(pre.user === 'dana@example.com' && !pre.pad, where, `the password step (no PIN pad) signs in with the CRM email ("${pre.user}")`);
+        await page.click('[data-panel="password"] .pw__input'); await page.keyboard.type(CRM_PW);
         await page.click('.wl__next');
-        const onCrm = await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 10000 }).then(() => true, () => false);
+        const onCrm = await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 15000 }).then(() => true, () => false);
         await viewReady(page, 'crm').catch(() => {}); await page.waitForTimeout(400);
         const v = await page.evaluate(async () => {
           const b = await import('/js/business.js'), c = await import('/js/crm.js'), k = await import('/js/country.js');
@@ -723,10 +751,10 @@ async function round2Flows(browser, base, url) {
           return { h1: (document.querySelector('#view > [data-view="crm"] h1')?.textContent || '').replace(/\s+/g, ' ').trim(), kind: p.kind, name: p.name, country: p.country, currency: p.currency,
             ttCur: k.countryInfo('TT').currency, seats: o ? c.seats(o) : 0, usd: o ? c.monthlyUSD(o) : 0, depts: o ? o.departments.map(d => `${d.name}:${d.people.length}`) : [],
             chip: (document.querySelector('[data-biz-name]')?.textContent || '').trim(), sub: (document.querySelector('[data-biz-sub]')?.textContent || '').trim(),
-            pinRec: !!localStorage.getItem('mc-pin') };
+            pwRec: !!JSON.parse(localStorage.getItem('mc-pw') || '{}').accounts?.['a-main'], pinRec: !!localStorage.getItem('mc-pin') };
         });
-        check(onCrm && v.h1.includes(CO), where, `"Let's go" opens #crm with the company's name at the top ("${v.h1}")`);
-        check(v.kind === 'crm' && v.name === CO && v.country === 'TT' && v.currency === v.ttCur && v.pinRec, where, `a CRM-only business (kind "crm", country ${v.country}, ${v.currency}) with the app PIN on`);
+        check(onCrm && v.h1.includes(CO), where, `"Open my CRM" opens #crm with the company's name at the top ("${v.h1}")`);
+        check(v.kind === 'crm' && v.name === CO && v.country === 'TT' && v.currency === v.ttCur && v.pwRec && !v.pinRec, where, `a CRM-only business (kind "crm", country ${v.country}, ${v.currency}) with its password on, and no app PIN`);
         check(v.seats === 7 && v.usd === 175 && v.depts.join() === 'Sales:3,Accounts and Tax:1,Deliveries:2', where, `the org: ${v.depts.join(', ')} + the owner = ${v.seats} seats, US$${v.usd} a month`);
         check(v.chip === CO && v.sub === 'CRM & Accounting', where, `the shell names it: "${v.chip}" · "${v.sub}"`);
         const nav = await page.evaluate(w => {
@@ -753,11 +781,11 @@ async function round2Flows(browser, base, url) {
         // next time: a new session opens on #crm, behind the lock (the app's start URL is #home)
         await page.evaluate(() => { location.hash = '#home'; }); await viewReady(page, 'home');
         await newSession(page);
-        const opened = await unlock(page);
+        const opened = await unlockPw(page, CRM_PW);
         await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 8000 }).catch(() => {});
         await viewReady(page, 'crm').catch(() => {});
         const again = await page.evaluate(() => ({ hash: location.hash, h1: (document.querySelector('#view > [data-view="crm"] h1')?.textContent || '').trim() }));
-        check(opened && again.hash === '#crm' && again.h1.includes(CO), where, `the app opens on the CRM next time (start URL #home → ${again.hash}, after the PIN)`);
+        check(opened && again.hash === '#crm' && again.h1.includes(CO), where, `the app opens on the CRM next time (start URL #home → ${again.hash}, after the password)`);
         // the rest of the shell stays usable: Home, then Conroy
         await page.click(w < 1024 ? '.tabbar__item[data-tab="home"]' : '.sidebar__link[data-nav="home"]');
         const home = await viewReady(page, 'home').then(() => true, () => false);
@@ -845,7 +873,7 @@ async function round2Flows(browser, base, url) {
         const team0 = await page.evaluate(() => ({ chart: document.querySelectorAll('#view [data-team] .crm-dept, #view [data-team] [data-dept]').length, plan: (document.querySelector('#view [data-plan]')?.textContent || '').replace(/\s+/g, ' ') }));
         check(/US\$25 per person a month/.test(team0.plan) && /as many seats as you need/i.test(team0.plan), where, 'Seats & plan: "Enterprise · US$25 per person a month · as many seats as you need"');
         await page.click('#view [data-act="viewas"]'); await openSheet(page);
-        const note = await page.$eval('.sheet-layer.is-open', e => /each person signs in with their own email and PIN, and the server enforces what they can see/.test(e.textContent)).catch(() => false);
+        const note = await page.$eval('.sheet-layer.is-open', e => /each person signs in with their own email and password, and the server enforces what they can see/.test(e.textContent)).catch(() => false);
         check(note, where, 'the View as sheet carries the prototype note (the server enforces it in the real app)');
         const pickId = await page.evaluate(async () => { const c = await import('/js/crm.js'); const o = c.get('sample'); return c.people(o).find(p => p.areas.includes('tax') && !p.areas.includes('customers'))?.id; });
         await page.click(`.sheet-layer.is-open [data-pick="${pickId}"]`); await page.waitForTimeout(500);
@@ -1373,6 +1401,564 @@ async function round2Flows(browser, base, url) {
     } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
     const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
     await ctx.close();
+  }
+
+  /* ---------- a password for CRM accounts (docs/CHANGES-2026-12-13.md "Password for CRM accounts"): the CRM-only path
+     ends on "Create your password" (one box, Show / Hide, the live checklist, Caps Lock, Enter), at 1440 with the keyboard
+     only; 14 characters refused, 15 accepted, the company's name refused, a long common one refused; only a PBKDF2 hash
+     is kept (600,000 rounds, a 16-byte salt), never the password, not in "Download all my data", untouched by the purge;
+     the password lock (no PIN pad: the email, the box, Unlock, Enter, Esc stays, wrong ones counted with the PIN's waits,
+     a wait that survives a reload); "Forgot password?" with the Preview inbox code → a new password → in; Account ›
+     Security (Change password, Lock after, every PIN control hidden; Esc closes the sheet); several accounts on one
+     device (a normal account keeps the PIN, switching to the CRM account asks for its password, "Open another account"
+     → CRM gets the password step); Arabic and Day; and the phone (375) */
+  if (want('password')) {
+    const PW = 'river lantern 4 quiet mornings', PW2 = 'seven green kites over the bay', PW3 = 'copper drum and a slow tide';
+    const PIN = '582039', CO = 'QA Ocean Grill Ltd', EMAIL = 'dana@example.com';
+    const tabTo = async (page, sel, max = 40) => {
+      for (let i = 0; i < max; i++) { if (await page.evaluate(s => !!document.activeElement?.matches(s), sel)) return true; await page.keyboard.press('Tab'); }
+      return page.evaluate(s => !!document.activeElement?.matches(s), sel);
+    };
+    const focusShows = page => page.evaluate(() => { const e = document.activeElement; if (!e || e === document.body) return false; const cs = getComputedStyle(e);
+      return (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || (cs.boxShadow && cs.boxShadow !== 'none'); });
+    const pwIdle = (page, root) => page.waitForFunction(r => !document.querySelector(`${r} .pw.is-busy`), root, { timeout: 12000 }).catch(() => {});
+    const pwMsg = (page, root) => page.$eval(`${root} .pw__msg`, e => e.textContent.trim()).catch(() => '');
+    const rulesOf = (page, root) => page.$$eval(`${root} .pw__rule`, ls => ls.map(l => l.dataset.state).join(','));
+    const typeIn = async (page, sel, v) => { await page.fill(sel, ''); await page.focus(sel); await page.keyboard.type(v); };
+    const storageHolds = (page, words) => page.evaluate(ws => {
+      const all = []; for (const s of [localStorage, sessionStorage]) for (let i = 0; i < s.length; i++) all.push(`${s.key(i)}=${s.getItem(s.key(i))}`);
+      return ws.filter(w => all.some(v => v.includes(w)));
+    }, words);
+    const newSession = page => page.evaluate(() => ['mc-pw-open', 'mc-pw-bg', 'mc-pin-open', 'mc-pin-bg', 'mc-unlocked'].forEach(k => sessionStorage.removeItem(k)))
+      .then(() => page.reload({ waitUntil: 'networkidle' }));
+    const pwLock = page => page.waitForSelector('#lock.lock--pw .pw__input', { timeout: 8000 }).then(() => page.waitForTimeout(500)).then(() => true, () => false);
+    const unlockPw = async (page, v) => {
+      if (!await pwLock(page)) return false;
+      await page.focus('#lock .pw__input'); await page.keyboard.type(v); await page.keyboard.press('Enter');
+      return page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 10000 }).then(() => true, () => false);
+    };
+    const crmPath = async (page, { co = CO, name = 'Dana Brown', email = EMAIL } = {}) => {
+      await page.click('.wl-path[data-path="crm"]');
+      await page.fill('#wl-co', co); await page.click('.wl__next');
+      await page.fill('#wl-crm-name', name); await page.fill('#wl-crm-email', email); await page.click('.wl__next');
+      await page.click('[data-dkey="Sales"]'); await page.click('.wl__next');
+      await page.waitForSelector('[data-panel="seats"]:not([hidden]) [data-sn]'); await page.click('.wl__next');
+      await page.waitForSelector('[data-panel="enterprise"]:not([hidden]) .wl-ent__sum');
+    };
+
+    /* A · 1440, keyboard only: the CRM-only Welcome, the password step, the lock, "Forgot password?", Account */
+    {
+      const where = 'password · CRM account @1440 keyboard';
+      console.log(`\n# ${where}`);
+      const ctx = await newContext(browser, 1440, { welcomed: false }); const page = await ctx.newPage(); const drain = watch(page, base);
+      try {
+        await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        let keys = await tabTo(page, '.wl__next'); await page.keyboard.press('Enter');
+        await page.waitForSelector('[data-panel="where"]:not([hidden])');
+        keys = await tabTo(page, '.wl-path[data-path="crm"]') && keys; await page.keyboard.press('Enter');
+        await page.waitForSelector('[data-panel="company"]:not([hidden])');
+        keys = await tabTo(page, '#wl-co') && keys; await page.keyboard.type(CO); await page.keyboard.press('Enter');
+        await page.waitForSelector('[data-panel="owner"]:not([hidden])');
+        keys = await tabTo(page, '#wl-crm-name') && keys; await page.keyboard.type('Dana Brown');
+        keys = await tabTo(page, '#wl-crm-email') && keys; await page.keyboard.press('Control+A'); await page.keyboard.type(EMAIL); await page.keyboard.press('Enter');
+        await page.waitForSelector('[data-panel="depts"]:not([hidden])');
+        keys = await tabTo(page, '[data-dkey="Sales"]') && keys; await page.keyboard.press('Enter');
+        keys = await tabTo(page, '.wl__next') && keys; await page.keyboard.press('Enter');
+        await page.waitForSelector('[data-panel="seats"]:not([hidden])');
+        keys = await tabTo(page, '.wl__next') && keys; await page.keyboard.press('Enter');
+        await page.waitForSelector('[data-panel="enterprise"]:not([hidden]) .wl-ent__sum');
+        const entNext = await page.$eval('.wl__next', e => e.textContent.trim());
+        const entNote = await page.$eval('[data-panel="enterprise"]', e => e.textContent.replace(/\s+/g, ' '));
+        keys = await tabTo(page, '.wl__next') && keys; await page.keyboard.press('Enter');
+        check(keys, where, 'Welcome\'s CRM path, start to the plan, with Tab and Enter only');
+        check(entNext === 'Continue' && /each person signs in with their own email and password/.test(entNote), where, `the plan says "email and password" and goes on with "${entNext}"`);
+        const onPw = await page.waitForSelector('[data-panel="password"]:not([hidden]) .pw__input', { timeout: 6000 }).then(() => true, () => false);
+        const s0 = await page.evaluate(() => {
+          const p = document.querySelector('.wl__panel[data-panel="password"]'), i = p.querySelector('.pw__input'), u = p.querySelector('input[autocomplete="username"]');
+          return { pad: !!document.querySelector('.wl .pin, .wl .pin__key'), h: p.querySelector('h2').textContent.replace(/\s+/g, ' ').trim(), lede: p.querySelector('.wl__lede').textContent.trim(),
+            eyebrow: p.querySelector('.eyebrow').textContent.trim(), focus: document.activeElement === i, ac: i.autocomplete, type: i.type, max: i.hasAttribute('maxlength'),
+            user: u ? { v: u.value, ro: u.readOnly && u.tabIndex === -1, shown: !u.hidden && u.getClientRects().length > 0 && getComputedStyle(u).visibility !== 'hidden',
+              named: !!(u.labels && u.labels[0] && u.labels[0].textContent.trim()) } : null, who: p.querySelector('.pw__who-v')?.value, boxes: p.querySelectorAll('input[type="password"]').length,
+            rulesAttr: i.getAttribute('passwordrules'), list: p.querySelector('.pw__rules')?.getAttribute('role'), live: p.querySelector('.pw [data-live]')?.getAttribute('aria-live'),
+            sr: [...p.querySelectorAll('.pw__rule [data-sr]')].map(e => e.textContent.trim()), visHidden: [...p.querySelectorAll('.pw__rule-t')].every(e => e.getAttribute('aria-hidden') === 'true'),
+            next: document.querySelector('.wl__next').textContent.trim(), skip: !document.querySelector('[data-skip]') || document.querySelector('[data-skip]').hidden,
+            rules: [...p.querySelectorAll('.pw__rule')].map(l => l.querySelector('.pw__rule-t').textContent.trim()), label: p.querySelector('.pw__label').textContent.trim() };
+        });
+        check(onPw && !s0.pad && s0.h === 'CREATE YOUR PASSWORD.' && s0.eyebrow === 'Step 3 of 3', where, `after the plan: "${s0.h}" (step 3 of 3), and no PIN pad anywhere`);
+        check(s0.lede === 'You’ll mostly use your CRM on a computer, so it’s protected with a password you type.', where, `one line says why: "${s0.lede}"`);
+        check(s0.focus && await focusShows(page), where, 'on a computer, focus goes straight into the password box, and it shows');
+        check(s0.ac === 'new-password' && s0.type === 'password' && !s0.max && s0.boxes === 1 && s0.user && s0.user.v === EMAIL && s0.user.ro && s0.user.shown && s0.user.named && s0.who === EMAIL,
+          where, `one box (autocomplete "new-password", no length cap, no "type it again"), and the email ${s0.user?.v} as a rendered, read-only, labelled username field (out of the Tab order) for every password manager`);
+        check(s0.rulesAttr === 'minlength: 15; maxlength: 128;', where, `a new password carries passwordrules ("${s0.rulesAttr}") so Safari suggests one that fits`);
+        check(s0.list === 'list' && s0.live === 'polite' && s0.visHidden && s0.sr.join(' | ') === 'At least 15 characters: not yet. | Not your name or your company’s name: not yet. | Not a common password: not yet.',
+          where, `the checklist is a list (role="list") read as sentences ("${s0.sr[0]}"), with a polite live region in the box`);
+        // one letter: no early praise (the name rule waits for the length); a name inside: red at once
+        await page.keyboard.type('x'); await page.waitForTimeout(60);
+        const one = await rulesOf(page, '.wl');
+        await page.keyboard.press('Backspace'); await page.keyboard.type('ocean'); await page.waitForTimeout(60);
+        const nm = await rulesOf(page, '.wl');
+        check(one === 'todo,todo,todo' && nm === 'todo,bad,todo', where, `one letter: nothing turns green yet (${one}); a name inside turns that rule red at once (${nm})`);
+        await page.waitForTimeout(1000);
+        const heardName = await page.$eval('.wl .pw [data-live]', e => e.textContent.trim());
+        check(heardName === 'Not your name or your company’s name: not met. Change this.', where, `once typing pauses, a screen reader hears only what changed: "${heardName}"`);
+        await page.fill('.wl .pw__input', ''); await page.focus('.wl .pw__input'); await page.waitForTimeout(900);
+        check(s0.rules.join(' · ') === 'At least 15 characters · Not your name or your company’s name · Not a common password' && s0.next === 'Open my CRM' && s0.skip, where, `the checklist: ${s0.rules.join(' · ')}; "${s0.next}"; no Skip`);
+        // the rules, sent with Enter: 14 characters refused, 15 accepted, the company's name refused, a long common one refused
+        await page.keyboard.type('Blue kettle 12');
+        await page.keyboard.press('Enter'); await page.waitForTimeout(250);
+        const r14 = { msg: await pwMsg(page, '.wl'), rules: await rulesOf(page, '.wl'), panel: await page.$eval('.wl', e => e.dataset.panel) };
+        check(r14.panel === 'password' && r14.msg === 'Use at least 15 characters. A short sentence is easy to remember.' && r14.rules.startsWith('bad'), where, `14 characters + Enter: refused, "${r14.msg}"`);
+        const inv = await page.$eval('.wl .pw__input', e => ({ inv: e.getAttribute('aria-invalid'), live: e.closest('.pw').querySelector('[data-live]').textContent.trim() }));
+        check(inv.inv === 'true' && inv.live === '', where, 'refused: the box is marked aria-invalid="true", and the live region stays quiet (the message says why)');
+        await page.keyboard.type('3');
+        const r15 = await rulesOf(page, '.wl');
+        const inv2 = await page.$eval('.wl .pw__input', e => e.getAttribute('aria-invalid'));
+        const live0 = await page.$eval('.wl .pw [data-live]', e => e.textContent.trim());
+        await page.waitForTimeout(1000);
+        const live1 = await page.$eval('.wl .pw [data-live]', e => e.textContent.trim());
+        check(r15 === 'ok,ok,ok' && await pwMsg(page, '.wl') === '' && inv2 === null, where, `15 characters: every rule turns green (${r15}), the message and aria-invalid clear`);
+        check(live0 === '' && live1 === 'All three rules are met.', where, `read out once typing pauses (not on the key itself): "${live1}", never the n/15 count`);
+        await typeIn(page, '.wl .pw__input', 'my ocean grill rocks'); await page.keyboard.press('Enter'); await page.waitForTimeout(250);
+        const rco = { msg: await pwMsg(page, '.wl'), rules: await rulesOf(page, '.wl') };
+        check(rco.msg === 'Leave your name and your company’s name out of your password.' && rco.rules === 'ok,bad,ok', where, `the company's name inside: refused, "${rco.msg}"`);
+        await typeIn(page, '.wl .pw__input', 'dana brown sells fish'); await page.waitForTimeout(80);
+        check((await rulesOf(page, '.wl')).split(',')[1] === 'bad', where, 'the person\'s name inside: refused too');
+        await typeIn(page, '.wl .pw__input', 'qwertyuiopasdfgh'); await page.keyboard.press('Enter'); await page.waitForTimeout(250);
+        const rcm = { msg: await pwMsg(page, '.wl'), rules: await rulesOf(page, '.wl') };
+        check(rcm.msg === 'Lots of people use this password, so it’s easy to guess. Choose another.' && rcm.rules === 'ok,ok,bad', where, `a long common one (16 characters, on the list): refused, "${rcm.msg}"`);
+        await typeIn(page, '.wl .pw__input', '123456789012345'); await page.keyboard.press('Enter'); await page.waitForTimeout(250);
+        const runMsg = await pwMsg(page, '.wl');
+        check(runMsg === 'Patterns like this are easy to guess. Choose another.', where, `a run (123456789012345) gets the pattern's own words: "${runMsg}"`);
+        const run = await rulesOf(page, '.wl');
+        await typeIn(page, '.wl .pw__input', 'aaaaaaaaaaaaaaaa');
+        check(run === 'ok,ok,bad' && await rulesOf(page, '.wl') === 'ok,ok,bad', where, 'obvious patterns too: 123456789012345, one letter over and over');
+        // Caps Lock, then Show / Hide with the keyboard
+        await page.evaluate(() => document.querySelector('.wl .pw__input').dispatchEvent(new KeyboardEvent('keydown', { key: 'A', bubbles: true, modifierCapsLock: true })));
+        const caps = await page.$eval('.wl .pw__caps', e => e.textContent.trim());
+        await page.evaluate(() => document.querySelector('.wl .pw__input').dispatchEvent(new KeyboardEvent('keyup', { key: 'a', bubbles: true, modifierCapsLock: false })));
+        check(caps === 'Caps Lock is on.' && await page.$eval('.wl .pw__caps', e => e.textContent.trim()) === '', where, `"${caps}" while Caps Lock is on, gone when it is off`);
+        await typeIn(page, '.wl .pw__input', PW);
+        await page.keyboard.press('Tab');
+        const eye1 = await page.evaluate(() => ({ on: document.activeElement?.matches('[data-eye]'), label: document.activeElement?.getAttribute('aria-label'), text: document.activeElement?.textContent.trim() }));
+        await page.keyboard.press('Enter');
+        const eye2 = await page.evaluate(() => ({ type: document.querySelector('.wl .pw__input').type, label: document.querySelector('.wl [data-eye]').getAttribute('aria-label'), text: document.querySelector('.wl [data-eye]').textContent.trim() }));
+        const said1 = await page.$eval('.wl .pw [data-live]', e => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(e.textContent.trim())))));
+        await page.keyboard.press('Space');
+        const eye3 = await page.$eval('.wl .pw__input', e => e.type);
+        const said2 = await page.$eval('.wl .pw [data-live]', e => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(e.textContent.trim())))));
+        check(eye1.on && eye1.text === 'Show' && eye1.label === 'Show password' && eye2.type === 'text' && eye2.text === 'Hide' && eye2.label === 'Hide password' && eye3 === 'password', where, 'Tab → "Show" (Show password) shows it, "Hide" hides it again');
+        check(said1 === 'Your password is showing.' && said2 === 'Your password is hidden.', where, `Show / Hide is read out too: "${said1}" · "${said2}"`);
+        await page.screenshot({ path: path.join(OUT, 'password-welcome-1440.png') });
+        // Enter in the box sends it → #crm, the password kept as a hash only
+        await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Enter');
+        const toCrm = await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 15000 }).then(() => true, () => false);
+        const toast = await page.waitForSelector('#toasts .toast', { timeout: 4000 }).then(e => e.textContent()).catch(() => '');
+        check(toCrm && /Your CRM is ready, and your password is set\./.test(toast), where, `Enter in the box opens #crm ("${toast.replace(/See the email/, '').trim()}")`);
+        const rec = await page.evaluate(() => { const v = JSON.parse(localStorage.getItem('mc-pw') || 'null'); const r = v && v.accounts && Object.values(v.accounts)[0];
+          const b64 = s => { try { return atob(s).length; } catch (e) { return 0; } };
+          return r ? { kdf: r.kdf, iter: r.iter, salt: b64(r.salt), hash: b64(r.hash), email: r.email, keys: Object.keys(r).sort().join(), ids: Object.keys(v.accounts), pin: !!localStorage.getItem('mc-pin') } : null; });
+        check(rec && rec.kdf === 'PBKDF2-SHA-256' && rec.iter === 600000 && rec.salt === 16 && rec.hash === 32 && rec.email === EMAIL && rec.ids.join() === 'a-main' && !rec.pin, where,
+          `kept: a PBKDF2-SHA-256 hash (600,000 rounds, a 16-byte salt, 32 bytes) for the account, its reset email, no PIN (${rec?.keys})`);
+        const leaks = await storageHolds(page, [PW, 'Blue kettle 12', 'my ocean grill rocks', 'qwertyuiopasdfgh']);
+        check(!leaks.length, where, leaks.length ? `storage holds what was typed: ${leaks.join(', ')}` : 'local and session storage never hold the password, or any try');
+        // the purge sweep and "Download all my data" never touch or carry it
+        const before = await page.evaluate(() => localStorage.getItem('mc-pw'));
+        await page.evaluate(async () => { const p = await import('/js/purge.js'); p.sweepOrphans(); p.runDuePurges?.(); });
+        check(await page.evaluate(() => localStorage.getItem('mc-pw')) === before, where, 'the purge sweep (removing a business) leaves the password alone');
+        await page.goto(url('my-data'), { waitUntil: 'networkidle' }); await viewReady(page, 'my-data');
+        await page.click('.v-my-data [data-prepare]');
+        if (await page.waitForSelector('.v-my-data .dl', { timeout: 20000 }).then(() => true, () => false)) {
+          const z = await grab(page, () => page.click('.v-my-data .dl'), where, 'My data · Download ZIP', 'zip');
+          const JSZip = (() => { try { return require(path.join(ROOT, 'vendor', 'jszip.min.js')); } catch (e) { return null; } })();
+          if (z && JSZip) {
+            const zip = await JSZip.loadAsync(z.buf); const salt = JSON.parse(before).accounts['a-main'].salt, hash = JSON.parse(before).accounts['a-main'].hash;
+            const texts = await Promise.all(Object.values(zip.files).filter(f => !f.dir).map(f => f.async('string')));
+            const bad = texts.filter(x => x.includes(salt) || x.includes(hash) || x.includes(PW) || /mc-pw|PBKDF2/.test(x)).length;
+            check(!bad, where, bad ? `"Download all my data" carries the password hash in ${bad} file(s)` : '"Download all my data" carries no password, hash or salt');
+          }
+        } else problem(where, 'My data: "Prepare my download" did not finish');
+
+        // B · the password lock: a new session
+        await newSession(page);
+        const up = await pwLock(page);
+        const L = await page.evaluate(() => {
+          const l = document.getElementById('lock'), i = l?.querySelector('.pw__input'), u = l?.querySelector('input[autocomplete="username"]');
+          return l ? { pad: !!l.querySelector('.pin, .pin__key'), focus: document.activeElement === i, ac: i.autocomplete, user: u?.value, who: l.querySelector('.pw__who-v')?.value,
+            biz: l.querySelector('.lock__biz')?.textContent.trim(), inert: document.getElementById('app').inert, hidden: getComputedStyle(document.getElementById('app')).visibility === 'hidden',
+            forgot: l.querySelector('[data-forgot]')?.textContent.trim(), go: l.querySelector('[data-unlock]')?.textContent.trim(), note: l.querySelector('.lock__note')?.textContent.trim() } : null;
+        });
+        check(up && L && !L.pad && L.who === EMAIL && L.user === EMAIL && L.ac === 'current-password' && L.biz === CO, where, `a new session: the password lock (${L?.biz}, ${L?.who}, autocomplete "current-password"), no PIN pad`);
+        check(L && L.focus && L.inert && L.hidden && await focusShows(page), where, 'the app is inert and hidden behind it, focus is in the box and shows');
+        check(L && L.go === 'Unlock' && L.forgot === 'Forgot password?' && /your password is checked on this device only/.test(L.note), where, `"${L?.go}", "${L?.forgot}", and the honest note`);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+        const order = [];
+        for (let i = 0; i < 3; i++) { await page.keyboard.press('Tab'); order.push(await page.evaluate(() => document.activeElement?.dataset && Object.keys(document.activeElement.dataset)[0] || document.activeElement?.className)); }
+        check(await page.$('#lock') && order.join() === 'eye,unlock,forgot', where, `Esc stays on the lock; Tab goes box → Show → Unlock → Forgot password? (${order.join(' → ')})`);
+        await page.focus('#lock .pw__input'); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+        check(await pwMsg(page, '#lock') === 'Type your password.', where, 'Enter with nothing typed: "Type your password."');
+        await page.keyboard.type('not my password at all'); await page.keyboard.press('Enter'); await pwIdle(page, '#lock'); await page.waitForTimeout(100);
+        const w1 = await pwMsg(page, '#lock');
+        const w1b = await page.$eval('#lock .pw__input', e => ({ kept: e.value === 'not my password at all', all: e.selectionStart === 0 && e.selectionEnd === e.value.length, focus: document.activeElement === e, inv: e.getAttribute('aria-invalid') }));
+        check(w1 === "That password doesn't match. 4 tries left." && w1b.kept && w1b.all && w1b.focus && w1b.inv === 'true', where, `a wrong password + Enter: "${w1}" (the text stays, selected, so typing replaces it and Show finds a typo; aria-invalid; focus stays)`);
+        for (let i = 2; i <= 5; i++) { await page.keyboard.type(`wrong guess number ${i}`); await page.keyboard.press('Enter'); await pwIdle(page, '#lock'); await page.waitForTimeout(80); }
+        const w5 = { msg: await pwMsg(page, '#lock'), clock: await page.$eval('#lock .pw__clock', e => !e.hidden && e.textContent.trim()), ro: await page.$eval('#lock .pw__input', e => e.readOnly),
+          held: await page.$eval('#lock [data-unlock]', e => e.getAttribute('aria-disabled')), until: await page.evaluate(() => JSON.parse(localStorage.getItem('mc-pw')).accounts['a-main'].waitUntil - Date.now()) };
+        check(/^Too many tries\. Try again in (30|29) seconds\.$/.test(w5.msg) && /^0:(30|29)$/.test(w5.clock) && w5.ro && w5.held === 'true' && w5.until > 25000, where, `5 wrong: "${w5.msg}" with a ${w5.clock} countdown, the box and Unlock wait`);
+        await page.reload({ waitUntil: 'networkidle' }); await pwLock(page);
+        check(/^Too many tries\./.test(await pwMsg(page, '#lock')), where, 'the wait survives a reload');
+        await page.screenshot({ path: path.join(OUT, 'password-lock-wait-1440.png') });
+        // "Forgot password?" → the code from the Preview inbox, typed → "Choose a new password" (same rules) → in
+        keys = await tabTo(page, '#lock [data-forgot]'); await page.keyboard.press('Enter');
+        await page.waitForSelector('.sheet-layer.is-open .pin-sheet--top [data-send]', { timeout: 6000 }); await page.waitForTimeout(450);
+        const f1 = await page.evaluate(() => ({ t: document.querySelector('.sheet-layer.is-open .sheet__title').textContent.trim(), e: document.querySelector('.sheet-layer.is-open .eyebrow')?.textContent.trim(), lead: document.querySelector('.sheet-layer.is-open .pin-step__lead').textContent.trim() }));
+        check(keys && f1.t === 'Choose a new password by email' && f1.e === 'Forgot password?' && /d•+@example\.com/.test(f1.lead), where, `"Forgot password?" (keyboard): "${f1.t}" · "${f1.lead}"`);
+        await tabTo(page, '.sheet-layer.is-open [data-send]'); await page.keyboard.press('Enter');
+        await page.waitForSelector('.sheet-layer.is-open .pin-inbox__code', { timeout: 8000 });
+        const inbox = await page.evaluate(() => ({ subj: document.querySelector('.pin-inbox__subj').textContent.trim(), code: document.querySelector('.pin-inbox__code').textContent.replace(/\s/g, ''),
+          btn: document.querySelector('[data-change]').textContent.trim(), small: document.querySelector('.pin-inbox__small').textContent.trim() }));
+        check(inbox.subj === 'Reset your Meet Conroy password' && /^\d{6}$/.test(inbox.code) && inbox.btn === 'Choose a new password' && /Your password stays the same/.test(inbox.small), where, `the Preview inbox: "${inbox.subj}", a 6-digit code, "${inbox.btn}"`);
+        await page.waitForTimeout(300);
+        await page.focus('.sheet-layer.is-open .pin-code__box'); await page.keyboard.type(inbox.code);
+        await page.waitForSelector('.sheet-layer.is-open .pw__input', { timeout: 8000 }); await page.waitForTimeout(300);
+        const f3 = await page.evaluate(() => ({ t: document.querySelector('.sheet-layer.is-open .sheet__title').textContent.trim(), ac: document.querySelector('.sheet-layer.is-open .pw__input').autocomplete,
+          focus: document.activeElement?.classList.contains('pw__input'), rules: document.querySelectorAll('.sheet-layer.is-open .pw__rule').length }));
+        check(f3.t === 'Choose a new password' && f3.ac === 'new-password' && f3.focus && f3.rules === 3, where, `the code typed → "${f3.t}" with the checklist, focus in the box`);
+        await page.keyboard.type('short one'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+        check(/at least 15 characters/.test(await pwMsg(page, '.sheet-layer.is-open')), where, 'the same rules: a short one is refused');
+        await typeIn(page, '.sheet-layer.is-open .pw__input', PW2); await page.keyboard.press('Enter');
+        const inAgain = await page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 10000 }).then(() => true, () => false);
+        const t2 = await page.waitForSelector('#toasts .toast', { timeout: 4000 }).then(e => e.textContent()).catch(() => '');
+        const r2 = await page.evaluate(() => JSON.parse(localStorage.getItem('mc-pw')).accounts['a-main']);
+        check(inAgain && /Password changed\. You.re in\./.test(t2) && r2.fails === 0 && !r2.waitUntil && !r2.reset, where, `a new password → in ("${t2.replace(/See the email/, '').trim()}"), the waits cleared, the code gone (single use)`);
+        await newSession(page);
+        await pwLock(page); await page.focus('#lock .pw__input'); await page.keyboard.type(PW); await page.keyboard.press('Enter'); await pwIdle(page, '#lock'); await page.waitForTimeout(100);
+        const oldNo = /doesn't match/.test(await pwMsg(page, '#lock'));
+        await typeIn(page, '#lock .pw__input', PW2); await page.keyboard.press('Enter');
+        const newYes = await page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 10000 }).then(() => true, () => false);
+        check(oldNo && newYes, where, 'next session: the old password no longer opens it, the new one does (Enter)');
+
+        // C · Account › Security: Change password (current, then new), Lock after, no PIN controls; Esc closes the sheet
+        await page.goto(url('account'), { waitUntil: 'networkidle' }); await viewReady(page, 'account');
+        const A = await page.evaluate(() => ({ pw: !document.querySelector('[data-pw-block]').hidden, pin: document.querySelector('[data-pin-block]').hidden,
+          pinCtl: [...document.querySelectorAll('[data-pin-switch], [data-pin-change], [data-pin-forgot], [data-pin-after] .chip')].filter(e => e.getClientRects().length).length,
+          after: [...document.querySelectorAll('[data-pw-after] .chip')].map(c => `${c.textContent.trim()}${c.getAttribute('aria-checked') === 'true' ? '*' : ''}`).join(' · '),
+          mail: document.querySelector('[data-pw-mail]').textContent.trim(), honest: document.querySelector('[data-honest]').textContent.trim(),
+          accts: document.querySelector('.acc-accts__note')?.textContent.trim() }));
+        check(A.pw && A.pin && A.pinCtl === 0, where, 'Account › Security: the password, and every PIN control hidden');
+        check(A.after === 'Immediately · After 1 minute · After 5 minutes* · After 15 minutes' && /d•+@example\.com/.test(A.mail) && /your password and passkey/.test(A.honest), where, `Lock after: ${A.after}; "Forgot password?" → ${A.mail}`);
+        keys = await tabTo(page, '[data-pw-change]', 80); await page.keyboard.press('Enter'); await openSheet(page);
+        const c0 = await page.evaluate(() => ({ t: document.querySelector('.sheet-layer.is-open .sheet__title').textContent.trim(), focus: document.activeElement?.name,
+          names: [...document.querySelectorAll('.sheet-layer.is-open .pw__input')].map(i => `${i.name}:${i.autocomplete}`).join(), user: document.querySelector('.sheet-layer.is-open input[autocomplete="username"]')?.value }));
+        check(keys && c0.t === 'Change password' && c0.focus === 'password' && c0.names === 'password:current-password,new-password:new-password' && c0.user === EMAIL, where, `"${c0.t}" (keyboard): the current password, then the new one (${c0.names})`);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+        check(!await page.$('.sheet-layer.is-open'), where, 'Esc closes the sheet');
+        await page.focus('[data-pw-change]'); await page.keyboard.press('Enter'); await openSheet(page);
+        // Enter after the current password, the new box still empty: on to it, no scolding
+        await page.keyboard.type('a wrong current one'); await page.keyboard.press('Enter'); await page.waitForTimeout(250);
+        const ce = await page.evaluate(() => ({ focus: document.activeElement?.name, msg: document.querySelector('.sheet-layer.is-open .pw--new .pw__msg').textContent.trim(),
+          rules: [...document.querySelectorAll('.sheet-layer.is-open .pw--new .pw__rule')].map(l => l.dataset.state).join(), fails: JSON.parse(localStorage.getItem('mc-pw')).accounts['a-main'].fails || 0 }));
+        check(ce.focus === 'new-password' && ce.msg === '' && ce.rules === 'todo,todo,todo' && ce.fails === 0, where, `Change password: Enter after the current one moves on to "New password" without a word (no red rule, nothing checked yet)`);
+        await page.keyboard.type(PW3); await page.keyboard.press('Enter');
+        await pwIdle(page, '.sheet-layer.is-open'); await page.waitForTimeout(150);
+        const cw = await page.$eval('.sheet-layer.is-open .pw--current .pw__msg', e => e.textContent.trim()).catch(() => '');
+        check(/^That password doesn't match\. \d tries left\.$/.test(cw), where, `a wrong current password: "${cw}"`);
+        await page.screenshot({ path: path.join(OUT, 'password-change-1440.png') });
+        await typeIn(page, '.sheet-layer.is-open [name="password"]', PW2); await page.keyboard.press('Enter');
+        const changed = await page.waitForFunction(() => !document.querySelector('.sheet-layer.is-open .pw'), null, { timeout: 10000 }).then(() => true, () => false);
+        const t3 = await page.waitForSelector('#toasts .toast', { timeout: 4000 }).then(e => e.textContent()).catch(() => '');
+        check(changed && /Password changed\./.test(t3), where, `the right one + a new one + Enter: "${t3.replace(/See the email/, '').trim()}"`);
+        await page.waitForTimeout(600);                                  // the sheet hands focus back to "Change password" first
+        await page.focus('[data-pw-after] .chip[aria-checked="true"]'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
+        check(await page.evaluate(() => JSON.parse(localStorage.getItem('mc-pw')).accounts['a-main'].lockAfter) === 900000, where, 'Lock after with the arrow keys: After 15 minutes');
+        await page.$eval('[data-sec]', e => e.scrollIntoView()); await page.waitForTimeout(300);
+        await page.screenshot({ path: path.join(OUT, 'password-account-1440.png') });
+        await newSession(page);
+        check(await unlockPw(page, PW3), where, 'the changed password opens the next session');
+
+        // D · several accounts: a normal account keeps the PIN; switching to the CRM account asks for its password;
+        //     "Open another account" → the CRM path gets the password step
+        await page.goto(url('welcome?account=new'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        await page.fill('#wl-acct-email', 'second@example.com'); await page.click('.wl__next');
+        await page.click('.wl-path[data-path="start"]'); await page.fill('#wl-does', 'Hand-poured candles with island scents'); await page.click('.wl__next');
+        await page.waitForFunction(() => !!document.querySelector('[data-read] .wl-read__summary'), null, { timeout: 15000 });
+        await page.click('.wl__next'); await planInWelcome(page); await viewReady(page, 'home').catch(() => {});
+        const second = await page.evaluate(async () => (await import('/js/accounts.js')).current().id);
+        check(second !== 'a-main' && !await page.$('#lock') && !await page.$('.pw'), where, 'a normal account opened beside it: no password step, no lock');
+        await page.evaluate(async p => (await import('/js/pin.js')).set(p, { email: 'second@example.com' }), PIN);
+        await newSession(page);
+        const pinUp = await page.waitForSelector('#lock.lock--pin .pin', { timeout: 8000 }).then(() => true, () => false);
+        check(pinUp && !await page.$('#lock .pw'), where, 'the normal account still gets the six-digit PIN lock');
+        if (pinUp) { await page.waitForTimeout(450); await typeOnPad(page, PIN); }
+        await page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 8000 }).catch(() => {});
+        await page.goto(url('account'), { waitUntil: 'networkidle' }); await viewReady(page, 'account');
+        check(await page.evaluate(() => document.querySelector('[data-pw-block]').hidden && !document.querySelector('[data-pin-block]').hidden), where, 'its Account › Security shows the PIN, not a password');
+        await page.click('.acc-accts [data-account="a-main"]');
+        const sw = await pwLock(page);
+        check(sw && !await page.$('#lock .pin'), where, 'switching to the CRM account asks for its password (the PIN never opens it)');
+        check(sw && await unlockPw(page, PW3), where, 'its password opens it');
+        await page.evaluate(async id => (await import('/js/accounts.js')).switchTo(id), second); await page.waitForTimeout(500);
+        check(!await page.$('#lock'), where, 'back to the normal account in the same session: no lock (it was opened already)');
+        await page.goto(url('welcome?account=new'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        await page.fill('#wl-acct-email', 'third@example.com'); await page.click('.wl__next');
+        await crmPath(page, { co: 'QA Third Traders', name: 'Sam Lee', email: 'third@example.com' }); await page.click('.wl__next');
+        const third = await page.waitForSelector('[data-panel="password"]:not([hidden]) .pw__input', { timeout: 6000 }).then(() => true, () => false);
+        check(third && await page.$eval('.wl__panel[data-panel="password"] .wl__speaker .eyebrow', e => e.textContent.trim()) === 'Step 3 of 3', where, '"Open another account" → "I only want the CRM" also ends on "Create your password"');
+        await page.focus('[data-panel="password"] .pw__input'); await page.keyboard.type('sam keeps forty ledgers'); await page.keyboard.press('Enter');
+        await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 15000 }).catch(() => {});
+        const t3a = await page.evaluate(async () => { const a = await import('/js/accounts.js'); const v = JSON.parse(localStorage.getItem('mc-pw')); return { cur: a.current().id, email: a.current().email, ids: Object.keys(v.accounts), lock: !!document.getElementById('lock') }; });
+        check(t3a.email === 'third@example.com' && t3a.ids.includes(t3a.cur) && t3a.ids.length === 2 && !t3a.lock, where, `the new CRM account has its own password (${t3a.ids.length} accounts with one), and opens without asking again`);
+      } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+      const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      await ctx.close();
+    }
+
+    /* E · several accounts on one device: one account's lock never opens another (docs/CHANGES-2026-12-13.md "Several
+       accounts on one device"). a-main = the sample account with the device PIN; A2 = a CRM account with a password,
+       made with "Open another account". D: A2's own Lock after counts while a-main is in use. C / E: "Open another
+       account" with an email that has an account here asks for THAT account's own lock first, and adds nothing until it
+       opens. "Use another account" on both locks (Esc closes its sheet). A: "Download all my data" holds the account in
+       use only. B: Face ID / fingerprint belongs to the accounts that switched it on, each after its own lock (Windows
+       Hello wording). F: Welcome's password step knows the account's own names. Served on localhost (a passkey needs a
+       host name), with a CDP virtual authenticator and a Windows browser. */
+    {
+      const where = 'password · several accounts @1440';
+      console.log(`\n# ${where}`);
+      const lbase = `http://localhost:${port}/`, lurl = r => `${lbase}index.html#${r}`;
+      const STAFF = 'staff@example.com', SECRET = 'Zebediah Quartermaine', OWNER = 'tasha@tashas-salon.example';
+      const ctx = await browser.newContext({ ...deviceFor(1440), userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36' });
+      await ctx.addInitScript(() => { try { sessionStorage.setItem('mc-launch-seen', '1'); localStorage.setItem('mc-welcomed', 'true'); } catch (e) {} });
+      const page = await ctx.newPage(); const drain = watch(page, lbase);
+      const st = () => page.evaluate(async () => { const a = await import('/js/accounts.js'), b = await import('/js/business.js');
+        return { cur: a.current().id, lock: document.getElementById('lock')?.className.replace(/\bis-\S+/g, '').trim() || null, pw: Object.keys(JSON.parse(localStorage.getItem('mc-pw') || '{"accounts":{}}').accounts),
+          biz: Object.fromEntries(a.list().map(x => [x.id, a.businessesOf(x.id).map(p => p.name).join(' + ')])) }; });
+      const lockIs = (kind, timeout = 8000) => page.waitForSelector(`#lock.lock--${kind}`, { timeout }).then(() => page.waitForTimeout(450)).then(() => true, () => false);
+      const noLock = () => page.waitForFunction(() => !document.getElementById('lock'), null, { timeout: 10000 }).then(() => true, () => false);
+      const switchTo = id => page.evaluate(async i => (await import('/js/accounts.js')).switchTo(i), id).then(() => page.waitForTimeout(700));
+      const pickOther = async id => {                                   // "Use another account" → its sheet → that account
+        await page.waitForFunction(() => !document.querySelector('.sheet-layer'), null, { timeout: 5000 }).catch(() => {});
+        await page.click('#lock [data-other-account]'); await openSheet(page);
+        await page.click(`.sheet-layer.is-open [data-pick="${id}"]`); await page.waitForTimeout(900);
+      };
+      try {
+        const cdp = await ctx.newCDPSession(page);
+        await cdp.send('WebAuthn.enable');
+        await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
+        // setup: the device PIN on the sample account; A2 with "Open another account" → CRM → its password; a customer only A2 has
+        await page.goto(lurl('home'), { waitUntil: 'networkidle' }); await viewReady(page, 'home');
+        await page.evaluate(async ([p, e]) => (await import('/js/pin.js')).set(p, { email: e }), [PIN, OWNER]);
+        await page.goto(lurl('welcome?account=new'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        await page.fill('#wl-acct-email', STAFF); await page.click('.wl__next');
+        await crmPath(page, { co: 'QA Harbour Deli Traders', name: 'Sam Staff', email: STAFF }); await page.click('.wl__next');
+        await page.waitForSelector('[data-panel="password"]:not([hidden]) .pw__input', { timeout: 6000 });
+        await page.fill('[data-panel="password"] .pw__input', PW); await page.click('.wl__next');
+        await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 15000 });
+        const A2 = await page.evaluate(async name => { const a = await import('/js/accounts.js'), c = await import('/js/crm.js');
+          const id = a.current().id, biz = a.businessesOf(id).find(p => p.kind === 'crm'); c.addRow(biz.id, 'customers', { name }); return id; }, SECRET);
+        const s0 = await st();
+        check(A2 !== 'a-main' && s0.pw.join() === A2, where, `setup: the sample account keeps the PIN, ${A2} has a password (${s0.biz[A2]})`);
+
+        // D · A2: Lock after "Immediately" → a-main in use → the app goes to the background and back → A2 asks again
+        await page.evaluate(async () => (await import('/js/password.js')).setLockAfter(0));
+        await switchTo('a-main');
+        if (await page.$('#lock.lock--pin')) { await page.waitForTimeout(400); await typeOnPad(page, PIN); await noLock(); }
+        const vis = v => page.evaluate(v => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); Object.defineProperty(document, 'hidden', { value: v === 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+        await vis('hidden'); await page.waitForTimeout(250);
+        const dHidden = await page.evaluate(id => JSON.parse(sessionStorage.getItem('mc-pw-open') || '[]').includes(id), A2);
+        await vis('visible'); await page.waitForTimeout(500);
+        if (await page.$('#lock.lock--pin')) { await typeOnPad(page, PIN); await noLock(); }
+        await switchTo(A2);
+        const dLock = await lockIs('pw');
+        check(!dHidden && dLock, where, `A2's Lock after "Immediately" counts while another account is in use: back from the background, switching to it asks for its password (${dLock ? 'password lock' : JSON.stringify(await st())})`);
+        if (dLock) check(await unlockPw(page, PW), where, 'its password opens it');
+        await page.evaluate(async () => { const p = await import('/js/password.js'); p.setLockAfter(5 * 60000); });
+
+        // C · from A2, "Open another account" with the PIN account's email: its own lock (the PIN) first, nothing set on it
+        await newSession(page); await unlockPw(page, PW);
+        const before = await st();
+        await page.goto(lurl('welcome?account=new'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        await page.fill('#wl-acct-email', OWNER);
+        const hint = await page.$eval('.wl-acct__known', e => !e.hidden && e.textContent.trim()).catch(() => '');
+        check(hint === 'This email already has an account on this device. What you set up next goes into it, after its own password or PIN.', where, `an email that has an account here: "${hint}"`);
+        await page.click('.wl__next');
+        const cPin = await lockIs('pin');
+        check(cPin && !await page.$('#lock .pw__input'), where, 'Continue with the PIN account\'s email: that account\'s own lock (the six-digit PIN) comes first, no password step');
+        // UX-03: "Use another account" (Esc closes its sheet, the lock stays) → A2, already opened in this session
+        const cOther = await page.$eval('#lock [data-other-account]', e => e.textContent.trim()).catch(() => '');
+        if (cOther) { await page.click('#lock [data-other-account]'); await openSheet(page); }
+        const cList = await page.$$eval('.sheet-layer.is-open [data-pick]', bs => bs.map(b => b.dataset.pick + ':' + b.querySelector('.list-row__title').textContent.trim())).catch(() => []);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+        const cEsc = !await page.$('.sheet-layer.is-open') && !!await page.$('#lock.lock--pin');
+        check(cOther === 'Use another account' && cList.length === 1 && cList[0].startsWith(A2 + ':') && cEsc, where, `the PIN lock: "${cOther}" lists the other account (${cList.join(', ')}); Esc closes the sheet and the lock stays`);
+        if (cOther) await pickOther(A2);
+        const cAfter = await st();
+        const cErr = await page.$eval('#wl-acct-email-e', e => !e.hidden && e.textContent.trim()).catch(() => '');
+        check(!cAfter.lock && cAfter.cur === A2 && cErr === 'That account didn’t open. Unlock it with its own password or PIN, or use another email.', where, `picking A2 opens it (opened already); Welcome stays on the email: "${cErr}" (${JSON.stringify({ lock: cAfter.lock, cur: cAfter.cur })})`);
+        check(!cAfter.pw.includes('a-main') && cAfter.biz['a-main'] === before.biz['a-main'] && await page.evaluate(() => !!localStorage.getItem('mc-pin')), where, 'the PIN account got no password and no business, and keeps its PIN (no takeover)');
+
+        // E · from the PIN account, "Open another account" with A2's email: A2's password first, nothing added before it
+        await switchTo('a-main'); await newSession(page);
+        if (await lockIs('pin')) { await typeOnPad(page, PIN); await noLock(); }
+        await page.goto(lurl('welcome?account=new'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        await page.fill('#wl-acct-email', STAFF); await page.click('.wl__next');
+        const ePw = await lockIs('pw');
+        check(ePw && !await page.$('#lock .pin'), where, 'Continue with the CRM account\'s email: its own password comes first (the PIN never opens it)');
+        // Tab goes box → Show → Unlock → Forgot password? → Use another account → back to the box (never the read-only email line)
+        const eTabs = [];
+        if (ePw) { await page.focus('#lock .pw__input'); for (let i = 0; i < 5; i++) { await page.keyboard.press('Tab'); eTabs.push(await page.evaluate(() => { const e = document.activeElement, d = e?.dataset || {};
+          return 'otherAccount' in d ? 'other' : 'forgot' in d ? 'forgot' : 'unlock' in d ? 'unlock' : 'eye' in d ? 'eye' : e?.classList.contains('pw__input') ? 'box' : e?.classList.contains('pw__who-v') ? 'email line' : (e?.className || e?.tagName); })); } }
+        check(eTabs.join() === 'eye,unlock,forgot,other,box', where, `with two accounts, Tab on the password lock: ${eTabs.join(' → ')}`);
+        const eOther = await page.$('#lock.lock--pw [data-other-account]');
+        check(!!eOther, where, 'the password lock is no dead end: "Use another account" is there too');
+        if (eOther) await pickOther('a-main');
+        const eAfter = await st();
+        const eErr = await page.$eval('#wl-acct-email-e', e => !e.hidden && e.textContent.trim()).catch(() => '');
+        check(!eAfter.lock && eAfter.cur === 'a-main' && /didn’t open/.test(eErr) && eAfter.biz[A2] === before.biz[A2], where, `back to the PIN account (opened already), Welcome says it didn't open ("${eErr}"); nothing was added to A2 (${eAfter.biz[A2]}; ${JSON.stringify({ lock: eAfter.lock, cur: eAfter.cur })})`);
+
+        // A · "Download all my data" from the PIN account: its own data only (no A2 folder, customer or email)
+        await page.goto(lurl('my-data'), { waitUntil: 'networkidle' }); await viewReady(page, 'my-data');
+        await page.click('.v-my-data [data-prepare]');
+        if (await page.waitForSelector('.v-my-data .dl', { timeout: 20000 }).then(() => true, () => false)) {
+          const z = await grab(page, () => page.click('.v-my-data .dl'), where, 'My data (the PIN account) · Download ZIP', 'zip');
+          const JSZip = (() => { try { return require(path.join(ROOT, 'vendor', 'jszip.min.js')); } catch (e) { return null; } })();
+          if (z && JSZip) {
+            const zip = await JSZip.loadAsync(z.buf), names = Object.keys(zip.files);
+            const texts = await Promise.all(Object.values(zip.files).filter(f => !f.dir).map(async f => [f.name, await f.async('string')]));
+            const leak = [...names.filter(n => /harbour-deli/i.test(n)), ...texts.filter(([, x]) => x.includes(SECRET) || x.includes(STAFF) || x.includes('Harbour Deli')).map(([n]) => n)];
+            check(!leak.length, where, leak.length ? `the ZIP carries the other account's data: ${[...new Set(leak)].slice(0, 6).join(', ')}` : 'the ZIP holds the account in use only: no folder, customer or email of the other account');
+          }
+        } else problem(where, 'My data: "Prepare my download" did not finish');
+
+        // B · Face ID / fingerprint belongs to the account that switched it on, after its own lock
+        await page.goto(lurl('account'), { waitUntil: 'networkidle' }); await viewReady(page, 'account');
+        await page.waitForFunction(() => document.querySelector('[data-unlock]')?.getAttribute('aria-disabled') === 'false', null, { timeout: 5000 }).catch(() => {});
+        const how = await page.$eval('[data-unlock-sub]', e => e.textContent.trim()).catch(() => '');
+        check(how === 'Open Meet Conroy with Windows Hello: your face, fingerprint or Windows PIN.', where, `Windows: "${how}" (the Windows PIN, not the app's)`);
+        await page.click('[data-unlock]');
+        const bAsk = await page.waitForSelector('.sheet-layer.is-open .pin', { timeout: 5000 }).then(() => true, () => false);
+        const bAskT = bAsk ? await page.$eval('.sheet-layer.is-open .sheet__title, .sheet-layer.is-open h2', e => e.textContent.trim()).catch(() => '') : '';
+        check(bAsk && bAskT === 'Check it’s you' && !await page.evaluate(() => localStorage.getItem('mc-unlock')), where, `the PIN account (another account here uses a password): "${bAskT}" asks for the PIN before Face ID / fingerprint is on`);
+        if (bAsk) { await page.waitForTimeout(400); await typeOnPad(page, PIN, '.sheet-layer.is-open'); }
+        const bOn = await page.waitForFunction(() => document.querySelector('[data-unlock]')?.getAttribute('aria-checked') === 'true', null, { timeout: 8000 }).then(() => true, () => false);
+        const rec1 = await page.evaluate(() => JSON.parse(localStorage.getItem('mc-unlock') || 'null'));
+        check(bOn && rec1 && JSON.stringify(rec1.accounts) === '["a-main"]', where, `the PIN typed → on, for this account only (${JSON.stringify(rec1?.accounts)})`);
+        await switchTo(A2);
+        const bLock = await lockIs('pw');
+        check(bLock && !await page.$('#lock [data-bio]'), where, 'A2\'s password lock offers no Face ID / fingerprint (the PIN account\'s passkey never opens it)');
+        if (bLock) await unlockPw(page, PW);
+        await page.goto(lurl('account'), { waitUntil: 'networkidle' }); await viewReady(page, 'account');
+        await page.waitForFunction(() => document.querySelector('[data-unlock]')?.getAttribute('aria-disabled') === 'false', null, { timeout: 5000 }).catch(() => {});
+        const bOff = await page.$eval('[data-unlock]', e => e.getAttribute('aria-checked'));
+        await page.click('[data-unlock]');
+        const bPw = await page.waitForSelector('.sheet-layer.is-open .pw__input', { timeout: 5000 }).then(() => true, () => false);
+        check(bOff === 'false' && bPw, where, 'A2: Face ID / fingerprint is off for it, and switching it on asks for A2\'s password first');
+        if (bPw) { await page.waitForTimeout(300); await page.focus('.sheet-layer.is-open .pw__input'); await page.keyboard.type(PW); await page.keyboard.press('Enter'); }
+        await page.waitForFunction(() => document.querySelector('[data-unlock]')?.getAttribute('aria-checked') === 'true', null, { timeout: 15000 }).catch(() => {});
+        const rec2 = await page.evaluate(() => JSON.parse(localStorage.getItem('mc-unlock') || 'null'));
+        check(rec2 && rec2.id === rec1?.id && [...rec2.accounts].sort().join() === [A2, 'a-main'].sort().join(), where, `its password typed → the same passkey now opens both (${JSON.stringify(rec2?.accounts)})`);
+        // next session on A2: the passkey key on its lock; "Use another account" → the PIN account's own lock
+        await newSession(page);
+        const nLock = await lockIs('pw');
+        check(nLock && !!await page.$('#lock [data-bio]'), where, 'next session: A2\'s password lock has its Face ID / fingerprint key');
+        if (nLock) await pickOther('a-main');
+        const nPin = await lockIs('pin');
+        check(nPin && !!await page.$('#lock .pin [data-bio]'), where, '"Use another account" → the PIN account: its own lock (the PIN pad, with its own passkey key)');
+        if (nPin) { await typeOnPad(page, PIN); await noLock(); }
+        await switchTo(A2);
+        if (await lockIs('pw')) { await page.click('#lock [data-bio]'); }
+        check(await noLock() && (await st()).cur === A2, where, 'A2\'s Face ID / fingerprint key opens A2');
+
+        // F · "Add a business" → CRM in the PIN account: the password step knows the account's own names
+        await switchTo('a-main');
+        await page.evaluate(async () => (await import('/js/business.js')).add({ name: 'QA Spice Kitchen', owner: 'Priya Raman', accountId: 'a-main' }, { activate: false }));
+        await page.goto(lurl('welcome?add=1'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        await crmPath(page, { co: 'QA Ocean Grill Ltd', name: 'Dana Brown', email: EMAIL }); await page.click('.wl__next');
+        await page.waitForSelector('[data-panel="password"]:not([hidden]) .pw__input', { timeout: 6000 });
+        await page.focus('[data-panel="password"] .pw__input'); await page.keyboard.type('priya ramans long secret');
+        const fRules = await rulesOf(page, '[data-panel="password"]');
+        check(fRules.split(',')[1] === 'bad', where, `the account's own name (Priya Raman, its other business) is refused here too (${fRules})`);
+      } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+      const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      await ctx.close();
+    }
+
+    /* F · private mode (storage that won't keep): the password step says only that it can't, and "Open my CRM" goes on */
+    {
+      const where = 'password · private mode @1440';
+      console.log(`\n# ${where}`);
+      const ctx = await newContext(browser, 1440, { welcomed: false });
+      await ctx.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'mc-pin-test') throw new Error('QuotaExceededError'); return set.call(this, k, v); }; });
+      const page = await ctx.newPage(); const drain = watch(page, base);
+      try {
+        await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        await page.click('.wl__next'); await crmPath(page); await page.click('.wl__next');
+        await page.waitForSelector('[data-panel="password"]:not([hidden])', { timeout: 6000 });
+        const pv = await page.evaluate(() => { const p = document.querySelector('[data-panel="password"]'), lede = p.querySelector('.wl__lede, .wl-pin__lede, [data-pw-lede]');
+          return { box: !!p.querySelector('.pw__input'), lede: lede && !lede.hidden && lede.getClientRects().length ? lede.textContent.trim() : '', note: p.querySelector('.wl-pin__note')?.textContent.trim() || '' }; });
+        check(!pv.box && !pv.lede && /can’t keep a password/.test(pv.note), where, `private mode: no box, no "protected with a password" line, only "${pv.note.slice(0, 60)}…"`);
+        await page.click('.wl__next');
+        check(await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 15000 }).then(() => true, () => false), where, '"Open my CRM" still opens the CRM (nobody is locked out)');
+      } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+      const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      await ctx.close();
+    }
+
+    /* B · the phone (375), Day, and Arabic: the step, the lock and Account fit, nothing spills, controls are named and 44 px */
+    for (const [w, look] of [[375, 'night'], [375, 'day'], [1440, 'ar'], [375, 'ar']]) {
+      const where = `password · ${look} @${w}`;
+      console.log(`\n# ${where}`);
+      const ctx = await newContext(browser, w, { welcomed: false }); const page = await ctx.newPage(); const drain = watch(page, base);
+      const fit = root => page.evaluate(r => {
+        const box = document.querySelector(r); if (!box) return { missing: true };
+        const W = innerWidth, out = [], small = [], noName = [];
+        box.querySelectorAll('*').forEach(e => { const b = e.getBoundingClientRect(); if (b.width > 1 && (b.right > W + 1 || b.left < -1) && getComputedStyle(e).position !== 'fixed' && !e.closest('.ambient,.wl__bg,.sr-only,[hidden]')) out.push(`${e.className || e.tagName} "${e.textContent.trim().slice(0, 30)}" ${Math.round(b.left)}–${Math.round(b.right)}`); });
+        box.querySelectorAll('button, input:not([hidden]), a[href]').forEach(e => { const b = e.getBoundingClientRect(); if (!b.width) return;
+          // the read-only username line (out of the Tab order, never tapped) is text for password managers, not a target
+          if (!e.matches('input[readonly][tabindex="-1"]') && (b.height < 44 - 0.5 || (e.tagName !== 'INPUT' && b.width < 44 - 0.5))) small.push(e.textContent.trim() || e.getAttribute('aria-label') || e.className);
+          const name = e.getAttribute('aria-label') || e.textContent.trim() || (e.id && document.querySelector(`label[for="${e.id}"]`)?.textContent.trim()); if (!name) noName.push(e.outerHTML.slice(0, 60)); });
+        return { out: out.slice(0, 5), small, noName, sw: document.documentElement.scrollWidth };
+      }, root);
+      try {
+        await page.goto(url('welcome'), { waitUntil: 'networkidle' }); await viewReady(page, 'welcome');
+        if (look === 'day') await page.evaluate(async () => (await import('/js/ui.js')).setTheme('day'));
+        if (look === 'ar') { await page.evaluate(async () => (await import('/js/i18n.js')).setLang('ar')); await page.waitForTimeout(600); }
+        await page.click('.wl__next'); await crmPath(page); await page.click('.wl__next');
+        await page.waitForSelector('[data-panel="password"]:not([hidden]) .pw__input', { timeout: 6000 });
+        await page.click('[data-panel="password"] .pw__input'); await page.keyboard.type(PW);
+        const f1 = await fit('.wl');
+        const rtl = look === 'ar' ? await page.evaluate(() => { const i = document.querySelector('.wl .pw__input').getBoundingClientRect(), e = document.querySelector('.wl [data-eye]').getBoundingClientRect(); return { dir: document.documentElement.dir, eyeLeft: e.right <= i.left + 1 }; }) : null;
+        check(!f1.out.length && !f1.small.length && !f1.noName.length && f1.sw <= w, where, f1.out.length || f1.small.length || f1.noName.length || f1.sw > w ? `the password step: ${JSON.stringify(f1)}` : 'the password step fits: no sideways scroll, named controls, 44 px targets');
+        if (rtl) check(rtl.dir === 'rtl' && rtl.eyeLeft, where, 'right to left: Show / Hide sits at the line\'s end (left), beside the box, never over it');
+        // the n/15 count sits at the far end of its line (the left in right to left), not beside the rule's words
+        const cnt = await page.evaluate(() => { const li = document.querySelector('.wl .pw__rule[data-rule="len"]'), c = li?.querySelector('.pw__count'); if (!c) return null;
+          const a = li.getBoundingClientRect(), b = c.getBoundingClientRect(); return { rtl: document.documentElement.dir === 'rtl', start: Math.round(b.left - a.left), end: Math.round(a.right - b.right), text: c.textContent.trim() }; });
+        check(cnt && /^\d+\/15$/.test(cnt.text) && (cnt.rtl ? cnt.start < 2 : cnt.end < 2), where, `the count "${cnt?.text}" sits at the far end of its line (${cnt?.rtl ? 'left' : 'right'}: ${cnt ? (cnt.rtl ? cnt.start : cnt.end) : '?'} px from the edge)`);
+        if (look === 'day') {
+          const ring = await page.$eval('[data-panel="password"] .pw__input', e => { e.focus(); return getComputedStyle(e).boxShadow; });
+          check(ring && ring !== 'none' && !/inset/.test(ring), where, `Day: the focused password box shows a ring (box-shadow ${ring})`);
+        }
+        await page.screenshot({ path: path.join(OUT, `password-welcome-${look}-${w}.png`) });
+        if (look === 'night') {
+          // "Open my CRM" sends the form for real (a submit event), so password managers offer to save it, as Enter does
+          await page.evaluate(() => { window.__pwSubmits = 0; document.querySelector('[data-pw-host]').addEventListener('submit', () => { window.__pwSubmits++; }); });
+          await page.click('.wl__next');
+          await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 15000 });
+          check(await page.evaluate(() => window.__pwSubmits) === 1, where, '"Open my CRM" sends the password form (one submit event), so password managers offer to save it');
+        } else {
+          await page.focus('[data-panel="password"] .pw__input'); await page.keyboard.press('Enter');
+          await page.waitForFunction(() => location.hash === '#crm', null, { timeout: 15000 });
+        }
+        await newSession(page);
+        await pwLock(page);
+        const f2 = await fit('#lock');
+        const ph = w < 768 ? await page.evaluate(() => ({ focus: document.activeElement?.classList.contains('pw__input'), go: document.querySelector('#lock [data-unlock]').getBoundingClientRect().bottom <= innerHeight })) : null;
+        check(!f2.out.length && !f2.small.length && !f2.noName.length && f2.sw <= w, where, f2.out.length || f2.small.length || f2.noName.length || f2.sw > w ? `the lock: ${JSON.stringify(f2)}` : 'the password lock fits: no sideways scroll, named controls, 44 px targets');
+        if (ph) check(!ph.focus && ph.go, where, 'on a phone the lock waits for a tap on the box (no keyboard over it at once), Unlock on screen');
+        await page.screenshot({ path: path.join(OUT, `password-lock-${look}-${w}.png`) });
+        check(await unlockPw(page, PW), where, 'the password opens it');
+      } catch (e) { problem(where, `could not finish: ${e.message.split('\n')[0]}`); }
+      const caught = drain(); check(!caught.length, where, caught.length ? `console / network: ${[...new Set(caught)].join(' | ')}` : 'console clean');
+      await ctx.close();
+    }
   }
 
   /* ---------- QR, Card, Store, Create, PDFs (1440: everything on one screen) */

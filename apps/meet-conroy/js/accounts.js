@@ -16,8 +16,10 @@
 // Also: get(id), FIRST_ID, accountOf(profileOrId), businessesOf(accountId = current().id), link(businessId, accountId),
 // update(id, { email, name }), label(account), validEmail(e).
 // Stored on this device only: localStorage 'mc-accounts' { list, current } via ui.store (in memory when storage is
-// blocked). Only an email and a name per account: never a password, a PIN or a code.
-// Prototype: in the real app each account signs in with its own email (and PIN / passkey) on the server.
+// blocked). Only an email and a name per account: never a password, a PIN or a code (a CRM account's password hash
+// lives in js/password.js, keyed by the account's id).
+// Prototype: in the real app each account signs in with its own email (and its PIN, or for a CRM account its password,
+// and passkey) on the server. Which lock each account on this device uses: the top of js/password.js.
 import { DEMO } from './data.js';
 import { store } from './ui.js';
 import * as business from './business.js';

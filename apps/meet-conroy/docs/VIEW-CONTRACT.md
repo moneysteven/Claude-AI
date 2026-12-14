@@ -428,7 +428,10 @@ never throws) and `ui.session` (sessionStorage). Taken: `mc-theme`, `mc-welcomed
 and for the app PIN (CHANGES 0.11) `mc-pin` (a hash, never the PIN; never in "Download all my data"), session
 `mc-pin-open` + `mc-pin-bg`. Round 3 (§15): `mc-country`, `mc-accounts`, `mc-crm-<businessId>`, `mc-crm-tab`,
 session `mc-crm-viewas-<businessId>`, `mc-advice-register-<businessId>`, `mc-advice-income-<businessId>`, and Welcome's
-drafts `mc-welcome-draft` / `mc-welcome-add-draft` / `mc-welcome-acct-draft`. None of them holds a tax login, a PIN or a code.
+drafts `mc-welcome-draft` / `mc-welcome-add-draft` / `mc-welcome-acct-draft`. A password for CRM accounts
+(CHANGES-2026-12-13.md, §14.8c): `mc-pw` (per account: a PBKDF2 hash, never the password; never in "Download all my
+data"; not per business, so removing a business never touches it), session `mc-pw-open` + `mc-pw-bg`. None of them holds
+a tax login, a PIN, a password or a code.
 Prefix yours with your view id: `ui.store.set('conroy-draft', text)`. Anything that belongs to one business is stored
 per business: `ui.store.set(`invoice-draft-${ctx.biz.id}`, …)`.
 
@@ -710,6 +713,42 @@ never longer than their own step and count down on the steady clock; wrong tries
 (`navigator.locks`). The keypad, dots and code boxes stay left to right in Arabic. A view never shows its own lock. Tested by `node tools/qa.js --r2=pin` (+ `unlock` for PIN + Face ID); `node tools/shot.js home --pin`
 shoots the lock.
 
+### 14.8c A password for CRM accounts: `js/password.js` + `js/lock.js` (CHANGES-2026-12-13.md "Password for CRM accounts")
+
+```js
+import * as password from '../password.js';
+password.MIN (15) · password.MAX (128) · password.rules(pw, { names }) → { length, len, name, common, commonKind, problem, message, ok }
+password.problem(pw, { names }) → null | 'too_short' | 'too_long' | 'contains_name' | 'common' · password.problemMessage(code, why?)
+password.wanted(id?) · password.isSet(id?) · password.uses(id?) · password.namesFor(id?)   // default: the account in use
+await password.prepare(pw, { names }) → { ok, rec } · password.store(prepared, { accountId, email }) · await password.set(pw, { accountId, email })
+await password.verify(pw, { accountId }) → { ok } | { ok: false, left, waitUntil, blocked }   // the PIN's waits
+await password.change(current, next, { accountId }) · password.state(id?) · password.getLockAfter / setLockAfter (default 5 minutes)
+await password.sendCode({ accountId }) · password.resetPending(id?) · await password.checkCode(code, { accountId }) · await password.setAfterReset(next, { accountId })
+password.needsLock(id?) · password.isOpen(id?) · password.markOpen(id?) · password.close(id?) · password.watchBackground(onLock)   // every open account
+document.addEventListener('mc:password', e => e.detail)  // { on, what: 'set'|'changed'|'reset'|'fails'|'lockAfter'|'email'|'code', accountId }
+
+import { passwordBox, lockKind, watchLock, openForgot, openPasswordCreate, openPasswordChange, confirmLock } from '../lock.js';
+const box = passwordBox({ mode: 'new' | 'current', email, names: () => [company, name] });   // Show / Hide, Caps Lock, the checklist
+box.check() → rules · box.tried() · box.say(text, tone) · box.busy(on) · box.hide() · box.refresh()    // wrap it in a <form>: Enter submits
+lockKind() → 'password' | 'pin' | 'face' | null   ·   watchLock(onLock)   // the shell: back from the background, or another account
+await openForgot({ kind: 'password', accountId }) · await openPasswordCreate() · await openPasswordChange()
+await confirmLock({ accountId })   // the account's own lock again (before Face ID / fingerprint is switched on for it)
+// js/unlock.js: the passkey is per account: isEnabled(id?) · isUnlocked(id?) · markUnlocked(id?) · enable({ accountId }) ·
+// disable({ accountId }) · unlock({ accountId }) · deviceHasPasskey()
+```
+
+A CRM-only account (a business with `kind: 'crm'`, or an account opened as `kind: 'crm'`) uses a password typed on a
+keyboard, never the PIN: 15–128 characters after NFC, not the company's or the person's name, not a common one (the
+Conroy CRM web app's rules). The PIN belongs to the device; a password to one account; an account with both a CRM-only
+and a normal business uses the password (the stronger lock) and hides its PIN controls. The lock asks for the account in
+use: its password, else the PIN, else Face ID / fingerprint, else nothing; switching to another account asks for that
+account's lock unless this app session opened it (`watchLock`). Welcome's CRM path ends on "Create your password" when
+the account it goes into has none (first run, `?add=1`, `?account=new`). `?account=new` with an email that already has an
+account here asks for that account's own lock before anything is added to it. A view never asks for a password itself,
+and a view that exports or shows data reads the account in use only (`accounts.businessesOf()`, never
+`business.list()` across accounts: "Download all my data" is per account). The locks offer "Use another account".
+Tested by `node tools/qa.js --r2=password`.
+
 ### 14.9 Who owns what (round 2)
 
 | builder | owns (edit only these) |
@@ -886,8 +925,8 @@ and names only), `mc-crm-tab`, session `mc-crm-viewas-<businessId>`. Businesses 
 first account (`'a-main'`), so everything saved before accounts existed stays put. "Delete everything" (js/purge.js)
 erases the business's CRM and every other `mc-<what>-<business id>` key in localStorage and sessionStorage, so name
 any per-business key that way. Session `mc-crm-fold-<businessId>` remembers which departments are folded.
-Prototype notes the screens must keep: "In the real app each person signs in with their own email and PIN, and the
-server enforces what they can see." · "The cloud computer runs in the real app." · "Meet Conroy never stores your tax
+Prototype notes the screens must keep: "In the real app each person signs in with their own email and password, and
+the server enforces what they can see." · "The cloud computer runs in the real app." · "Meet Conroy never stores your tax
 login." · `[Owner to confirm the provider]` · `[Owner to confirm: billed monthly; the owner counts as a seat]`.
 
 ### 15.5 Security (§R3.6): `docs/SECURITY.md`

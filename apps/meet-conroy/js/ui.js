@@ -113,7 +113,9 @@ export function keepAsWritten(text, keep = []) {
 
 /* ------------------------------------------------------------------ focus trap */
 const FOCUSABLE = 'a[href],area[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),audio[controls],video[controls],[contenteditable="true"]';
-export const focusables = root => $$(FOCUSABLE, root).filter(el => el.offsetParent !== null || el.getClientRects().length);
+// a control taken out of the Tab order on purpose (tabindex="-1": a read-only username line kept for password managers,
+// the other radios of a roving group) is never where Tab wraps to, nor what a sheet focuses first
+export const focusables = root => $$(FOCUSABLE, root).filter(el => el.getAttribute('tabindex') !== '-1' && (el.offsetParent !== null || el.getClientRects().length));
 /** Keep Tab inside `root`. Returns release(). */
 export function trapFocus(root, { initial } = {}) {
   const onKey = e => {

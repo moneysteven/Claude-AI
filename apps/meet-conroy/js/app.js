@@ -11,8 +11,7 @@ import * as business from './business.js';
 import './accounts.js';                          // round 3: keeps the current account in step with the business switcher
 import { applyGround } from './ground.js';
 import { initI18n, setTitle, t, getLang } from './i18n.js';
-import { showLock } from './lock.js';
-import { watchBackground } from './pin.js';
+import { showLock, watchLock } from './lock.js';
 
 /* ------------------------------------------------------------------ routes
    tab: which bottom tab lights up (phones) · nav: which sidebar link lights up (computers)
@@ -61,11 +60,12 @@ const langReady = initI18n();
 ui.installPress(document);
 downloads.capability();                          // warm the Artifact downloads capability (no-op elsewhere)
 const launched = runLaunch();
-// the app PIN and/or Face ID (js/lock.js): after the launch, before the app; again after the background ("Lock after",
-// CHANGES 0.11). `gate` resolves when the person is in: views get it as part of ctx.launch, so nothing a view does on
+// the password (a CRM account), the app PIN and/or Face ID (js/lock.js): after the launch, before the app; again after
+// the background ("Lock after", CHANGES 0.11) or when another account comes into use (docs/CHANGES-2026-12-13.md).
+// `gate` resolves when the person is in: views get it as part of ctx.launch, so nothing a view does on
 // arrival (a deep link that opens a sheet or the viewer, listening, a glint) happens behind the lock.
 let gate = showLock({ launch: launched });
-watchBackground(() => { gate = showLock(); });
+watchLock(() => { gate = showLock(); });      // back from the background, or another account (PIN / password: js/password.js)
 
 function parse(hash = location.hash) {
   // split on the first "?" BEFORE decoding, so an encoded "?" or "&" inside a value (#conroy?ask=How do I…%3F…&send=1)

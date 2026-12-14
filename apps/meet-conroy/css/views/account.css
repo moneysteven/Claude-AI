@@ -187,6 +187,9 @@ html.acc-wipe::view-transition-new(root){animation:accWipe .6s cubic-bezier(.6,0
 .v-account :is(.acc-face,.acc-pin).is-blocked .switch{opacity:.45;cursor:not-allowed}
 /* the app PIN (CHANGES 0.11): its rows open js/lock.js sheets; Face ID / fingerprint sits under it */
 .v-account .acc-pin__more{display:flex;flex-direction:column;gap:16px;margin-top:12px}
+.v-account .acc-pw__on{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--success)}
+.v-account .acc-pw__create{margin-top:12px}
+.v-account .acc-pw:not([hidden]) + .acc-pin:not([hidden]){margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}   /* an older CRM account: the PIN still guards it */
 .v-account .acc-pin__rows{margin-block:0}
 .v-account .acc-pin__rows .list-row{min-height:64px}
 .v-account .acc-pin__rows .pin-email{font-weight:inherit}          /* the address in "We’ll email a code to …": a quiet subtitle */

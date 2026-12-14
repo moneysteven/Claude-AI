@@ -30,7 +30,8 @@
 //   createdAt, updatedAt, sample?: true }
 // Stored on this device only (localStorage 'mc-crm-<businessId>' via ui.store; an in-memory copy when storage is full or
 // blocked). Nothing sensitive: never a tax login, a PIN or a code. People's emails are the business's own records.
-// Prototype: in the real app each person signs in with their own email and PIN, and the server enforces their areas.
+// Prototype: in the real app each person signs in with their own email and password, and the server enforces their areas.
+// On this device the CRM account itself is locked with a password typed on a keyboard, not the app PIN (js/password.js).
 import { DEMO, daysAgo, daysAhead, jaToday } from './data.js';
 import { store } from './ui.js';
 import * as business from './business.js';

@@ -62,8 +62,22 @@ can't enforce anything between people. The rules below are about not making mist
 - **How we check:**
   - the app PIN and the "Forgot PIN" email code are kept only as PBKDF2-SHA-256 hashes (210,000 rounds, a random salt;
     `js/pin.js`). `tools/qa.js` (pin step) checks that storage never holds the PIN's digits.
-  - Face ID / fingerprint keeps only the passkey's public id and a label (`js/unlock.js`). The private key never
-    leaves the phone's secure chip.
+  - a CRM account's password (CHANGES-2026-12-13.md "Password for CRM accounts") is kept only as a PBKDF2-SHA-256 hash
+    with WebCrypto: 600,000 rounds (OWASP's current figure), a random 16-byte salt, compared in constant time
+    (`js/password.js`, `localStorage 'mc-pw'`, per account). Its "Forgot password?" code is hashed like the PIN's.
+    `tools/qa.js` (password step) checks that storage never holds the password or any try, that "Download all my
+    data" carries no password, hash or salt, and that the purge sweep leaves it alone.
+    Reviewed and accepted (the same as the Conroy CRM web app, `apps/conroy-crm/shared/password-rules.js`, which this
+    prototype mirrors and does not change): the length rule counts code points after NFC, so invisible characters
+    (zero-width spaces, other `\p{Cf}`) and combining marks count toward the 15. A password that shows as one letter
+    followed by 14 zero-width spaces passes the rule. It is still a 15-character secret to guess, and nobody types it
+    by accident; if the CRM's rule ever changes (count without `\p{Cf}` and `\p{M}`, or ask for about 8 different
+    visible characters), change both files the same day so they stay identical.
+  - Face ID / fingerprint keeps only the passkey's public id, a label and the accounts that switched it on
+    (`js/unlock.js`). The private key never leaves the phone's secure chip. The passkey opens only those accounts: on a
+    shared computer the system's face, fingerprint or Windows Hello check belongs to whoever is signed in to the
+    computer, so a passkey switched on in one account never opens another account's lock, and switching it on asks for
+    that account's own lock first (its password; the PIN when another account on the device uses a password).
   - accounts keep an email and a name (`js/accounts.js`). The CRM's cloud computer has no login form: the person signs
     in to the tax website themselves, inside the cloud computer, in the real app. Meet Conroy never sees or stores
     the tax login.
@@ -77,12 +91,17 @@ can't enforce anything between people. The rules below are about not making mist
   `mc-<what>-<business id>` key in `localStorage` and `sessionStorage` (the Conroy chat and its unsent draft, notes,
   invoices, the QR content, card details, targets, Auto Post, the Storefront, the CRM, the register notes), plus what
   was made for it and Conroy's Brain (`js/purge.js`). The start-up sweep clears what a removed business left behind.
-  "Download all my data" includes the CRM (team, customers, deals, tasks, money in, expenses) and the list of
-  accounts, and never the PIN, its hash, the reset email or the Wi-Fi password.
+  "Download all my data" includes the CRM (team, customers, deals, tasks, money in, expenses) of the account in use,
+  and never the PIN, a CRM account's password, their hashes, the reset email or the Wi-Fi password. On a device with
+  several accounts it holds the account in use only: another account's businesses, CRM, Brain and email sit behind
+  that account's own lock, so they never ride along in someone else's download (CHANGES-2026-12-13.md "Several
+  accounts on one device").
 - **Why:** a person who deletes a business expects its notes, chats and customers to be gone from the phone; a person
   who downloads their data expects all of it.
 - **How we check:** a round 3 test filled eight screens' keys for a business, chose "Delete everything" and found none
   left; another built the export with a CRM, a second account, a PIN and a Wi-Fi QR and read every text file in it.
+  `tools/qa.js` (password step, "several accounts") downloads the PIN account's data on a device that also has a CRM
+  account and finds none of the CRM account's folder, customers or email in it.
 
 ### 1.3b A link from outside never speaks for the owner
 - **What:** `#conroy?ask=…&send=1` (Home's "Show me how" and a plan action's "Ask Conroy") sends the question at once
@@ -131,8 +150,10 @@ can't enforce anything between people. The rules below are about not making mist
 
 ### 1.6 Honest notes in the app
 Where the preview can't do the real thing, the app says so: real per-person sign-in, the cloud computer, CRM access
-areas checked by a server, and payments. The CRM says: *"Prototype: in the real app each person signs in with their
-own email and PIN, and the server enforces their areas."*
+areas checked by a server, and payments. The CRM says: *"In the real app each person signs in with their own email and
+password, and the server enforces what they can see."* The lock says *"Prototype: your password is checked on this
+device only. The real app checks it on the server."* On this device a CRM account is locked with a password typed on a
+keyboard (15–128 characters, not the company's or the person's name, not a common one), never the app PIN.
 
 ---
 
@@ -158,10 +179,11 @@ own email and PIN, and the server enforces their areas."*
   goes in the audit log. The key that was once pasted in chat is rotated before launch.
 
 ### 2.3 Every person signs in as themselves
-- **What:** each person (owner and every CRM seat) has their own sign-in: email plus a passkey (Face ID /
-  fingerprint) or a 6-digit app PIN on their own phone. Owners and anyone with Accounting, Tax or Team access must
-  also use a second factor (a passkey, or an authenticator app). Sessions are short and end on sign-out, on a PIN
-  change and when an owner removes the person.
+- **What:** each person (owner and every CRM seat) has their own sign-in: email plus a password (CRM accounts, mostly
+  used on a computer: 15–128 characters, not their name or the company's, not a common one; the Conroy CRM web app's
+  rules) or a passkey (Face ID / fingerprint) or a 6-digit app PIN on their own phone (other accounts). Owners and
+  anyone with Accounting, Tax or Team access must also use a second factor (a passkey, or an authenticator app).
+  Sessions are short and end on sign-out, on a password or PIN change and when an owner removes the person.
 - **Why:** shared logins hide who did what and can't be taken away from one person. Owners can move money and add
   staff, so their accounts need the strongest lock.
 - **How we check:** sign-in is done by the identity provider (Supabase Auth in the server design). The server checks
@@ -207,10 +229,11 @@ own email and PIN, and the server enforces their areas."*
 
 ### 2.8 Rate limits and lockouts
 - **What:** limits per person and per network address on every route, stricter on sign-in, PIN entry, password
-  reset, checkout, refunds and webhook failures. Wrong PINs: waits of 30 seconds, 5 minutes and 15 minutes after 5, 10 and 15 wrong tries, and after 20
-  only "Forgot PIN?" (the prototype already does this on the phone; the real app also counts on the server).
+  reset, checkout, refunds and webhook failures. Wrong PINs and wrong CRM passwords: waits of 30 seconds, 5 minutes and
+  15 minutes after 5, 10 and 15 wrong tries, and after 20 only "Forgot PIN?" / "Forgot password?" (the prototype
+  already does this on the device; the real app also counts on the server).
   Reset codes expire in 15 minutes and work once.
-- **Why:** to stop guessing PINs, flooding the API, and running up our bills with Whop and the AI provider.
+- **Why:** to stop guessing PINs and passwords, flooding the API, and running up our bills with Whop and the AI provider.
 - **How we check:** the limits table in `DESIGN.md` 9.6 and `src/ratelimit.js`; tests show a 429 with `Retry-After`
   at each limit. Network addresses are stored only as a keyed hash.
 
@@ -287,7 +310,7 @@ own email and PIN, and the server enforces their areas."*
   switches are checked at the same time.
 
 ### 2.17 Owner accounts are protected the most
-- **What:** owners use a passkey or an authenticator app as well as their PIN; adding staff, changing payout details
+- **What:** owners use a passkey or an authenticator app as well as their PIN or password; adding staff, changing payout details
   and rotating keys need a fresh second factor; owners get an email for each new sign-in and each payout change.
 - **Why:** an owner's account can move money and add people.
 - **How we check:** the server refuses those actions without a recent second factor (a test does this).
@@ -353,7 +376,7 @@ Content-Type, Idempotency-Key` (`DESIGN.md` 9.4).
 - [ ] Rotate every key that was ever shared in chat or email.
 - [ ] Least-privilege keys made for live, compared with `DESIGN.md` section 13.
 - [ ] Headers in part 3 live on the app and the API, checked with a header scanner.
-- [ ] Sign-in with passkey or PIN for every seat; a second factor for owners.
+- [ ] Sign-in with a password (CRM seats), passkey or PIN for every seat; a second factor for owners.
 - [ ] CRM areas enforced on the server, with tests for each area.
 - [ ] Webhook signature, replay and repeat tests pass against the live secret.
 - [ ] Backups on, and one restore drill done.

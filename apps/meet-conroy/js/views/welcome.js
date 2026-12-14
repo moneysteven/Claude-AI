@@ -19,14 +19,25 @@
 //               → profile.plan = { actions: [{ id, do, result, status }] ×5, extras: [{ id, text, status }], madeAt }
 //       here    I'M HERE / FOR YOU. Three promises, the Face ID / fingerprint row (js/unlock.js), "Continue"
 //       pin     ONE MORE THING: / YOUR APP PIN. (js/pin.js + the js/lock.js pad). Not on the Skip path, not in "Add a
-//               business" / "Open another account", not when a PIN is already on.
+//               business" / "Open another account", not when a PIN is already on, never on the CRM path.
 //               → business.add() (becomes active) → #home
 //   CRM only (2 → 3): company · your name + email · departments (suggested chips, rename, "Name a department") · people
-//               per department (a stepper) · the Enterprise plan (US$25 per person a month, seats × 25) · the app PIN
-//               → business.add({ kind: 'crm', … }) + crm.create(…) → #crm
+//               per department (a stepper) · the Enterprise plan (US$25 per person a month, seats × 25)
+//       password CREATE YOUR / PASSWORD. (docs/CHANGES-2026-12-13.md "Password for CRM accounts": the CRM is mostly used
+//               on a computer, so it's protected with a password typed on a keyboard, not the PIN). One box with Show /
+//               Hide and the live checklist (js/lock.js passwordBox, js/password.js rules), the owner's email as the
+//               sign-in name. Whenever the account the CRM goes into has no password yet: the first run, "Add a business"
+//               and "Open another account" too. Never on the Skip path. Only its hash is kept, never in the draft.
+//               → business.add({ kind: 'crm', … }) + crm.create(…) + password.store(…) → #crm
 // #welcome?add=1         (Account, the business switcher): where → … → plan, titled "Add a business", then back.
 // #welcome?account=new   (Account, the CRM menu): "Open another account": the new account's email first, then the paths;
 //                        at the end accounts.add({ email, name, kind }) and the new business belongs to that account.
+//                        An email that already has an account on this device: Welcome switches to that account and
+//                        its own lock shows (its password, or the device PIN) BEFORE the next step; only once it is
+//                        open does the flow go on, and then it adds to that account like "Add a business". A person
+//                        who can't open it stays on the email step ("Use another account" on the lock goes back).
+//                        Welcome never sets or replaces the password of an account that exists and was not opened
+//                        with its own lock (docs/CHANGES-2026-12-13.md "Several accounts on one device").
 // The one orchestrated moment: each panel's words rise through line masks while the living mark changes state
 // (idle → listening → thinking → a gold glint when Conroy has read you). Nothing waits in front of a tap.
 import { langInfo, openLanguageSheet, t } from '../i18n.js';
@@ -37,7 +48,8 @@ import { VOICE } from '../house-style.js';
 import * as brain from '../brain.js';
 import { support as unlockSupport, enable as unlockEnable, disable as unlockDisable, isEnabled as unlockIsOn, deviceLabel, friendlyLabel, labelText } from '../unlock.js';
 import * as pin from '../pin.js';
-import { pinPad, pinChooser, pinEmailField } from '../lock.js';
+import * as password from '../password.js';
+import { pinPad, pinChooser, pinEmailField, passwordBox, showLock, needsLockNow } from '../lock.js';
 import { getCountry, countryName, countryInfo, openCountrySheet, money } from '../country.js';
 import { RULES, countryContext, productPhrase } from '../advice.js';
 import * as crm from '../crm.js';
@@ -530,10 +542,17 @@ export function mount(root, ctx) {
   const mono = l => `lang="${esc(l.tag)}" dir="${esc(l.dir)}"`;
   // the app PIN step follows "here" (or the CRM plan) unless a PIN is already on (CHANGES 0.11)
   const pinStep = () => !extraMode && !pin.isSet();
+  // the CRM path ends on "Create your password" when the account the CRM goes into has none yet (js/password.js)
+  const knownAccount = e => { const v = clean(e).toLowerCase(); return (v && accounts.list().find(a => a.email && a.email === v)) || null; };
+  const pwTarget = () => {
+    if (!acctMode) return accounts.current().id;
+    return knownAccount(draft.acct.email)?.id || null;       // null: a new account (an existing one was opened with its own lock)
+  };
+  const pwStep = () => draft.path === 'crm' && !(pwTarget() && password.isSet(pwTarget()));
   const NEXT = { hello: 'Get started', read: 'Looks right', pin: 'Let’s go' };
-  const STEP = acctMode ? { acct: 1, where: 1, tell: 2, read: 2, company: 2, owner: 2, depts: 2, seats: 2, plan: 3, enterprise: 3 }
-    : addMode ? { where: 1, tell: 2, read: 2, company: 2, owner: 2, depts: 2, seats: 2, plan: 3, enterprise: 3 }
-      : { hello: 1, where: 2, tell: 2, read: 2, company: 2, owner: 2, depts: 2, seats: 2, plan: 3, enterprise: 3, here: 3, pin: 3 };
+  const STEP = acctMode ? { acct: 1, where: 1, tell: 2, read: 2, company: 2, owner: 2, depts: 2, seats: 2, plan: 3, enterprise: 3, password: 3 }
+    : addMode ? { where: 1, tell: 2, read: 2, company: 2, owner: 2, depts: 2, seats: 2, plan: 3, enterprise: 3, password: 3 }
+      : { hello: 1, where: 2, tell: 2, read: 2, company: 2, owner: 2, depts: 2, seats: 2, plan: 3, enterprise: 3, password: 3, here: 3, pin: 3 };
   const startAt = acctMode ? 'acct' : addMode ? 'where' : 'hello';
   const speaker = (eyebrow, extra = '') => `<div class="wl__speaker wl__in" style="--i:0"><conroy-mark class="wl__mini" size="48"></conroy-mark><p class="eyebrow eyebrow--gold"${extra}>${eyebrow}</p></div>`;
   const stepEyebrow = panel => esc(t('Step {n} of 3', { n: STEP[panel] || 3 }));
@@ -612,9 +631,9 @@ export function mount(root, ctx) {
             <p class="wl__lede wl__in" style="--i:2">A new account for a new or existing business, under another email. Your other accounts stay just as they are.</p>
             <form class="wl-form wl__in" style="--i:3" novalidate data-acct-form>
               ${field('wl-acct-email', 'Email for this account', `<input class="input" id="wl-acct-email" name="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" maxlength="160" dir="ltr" translate="no" placeholder="you@example.com" aria-describedby="wl-acct-email-n">
-                <p class="hint wl-acct__known" id="wl-acct-email-n" hidden>This email already has an account on this device. What you set up next goes into it.</p>`)}
+                <p class="hint wl-acct__known" id="wl-acct-email-n" hidden>This email already has an account on this device. What you set up next goes into it, after its own password or PIN.</p>`)}
               ${field('wl-acct-name', 'Your name', `<input class="input" id="wl-acct-name" name="name" autocomplete="name" maxlength="80" translate="no" placeholder="Your name">`, { optional: true })}
-              <p class="wl-note">${icon('info', { size: 16 })}<span>Prototype: in the real app each account signs in with its own email and PIN.</span></p>
+              <p class="wl-note">${icon('info', { size: 16 })}<span>Prototype: in the real app each account signs in with its own email, and its own PIN or password.</span></p>
             </form>
           </section>
 
@@ -734,7 +753,15 @@ export function mount(root, ctx) {
             <h2 class="display wl__title wl__title--sm" id="wl-t12" tabindex="-1"><span class="mask"><span>YOUR</span></span> <span class="mask"><span class="gold">PLAN.</span></span></h2>
             <div class="card card--neural wl-ent wl__in" style="--i:2" data-ent></div>
             <p class="wl-note wl__in" style="--i:3">${icon('info', { size: 16 })}<span>Owner to confirm: billed monthly, and the owner counts as a seat.</span></p>
-            <p class="wl-note wl__in" style="--i:4">${icon('shield', { size: 16 })}<span>Nothing is charged in this preview. In the real app each person signs in with their own email and PIN, and the server decides what they can see.</span></p>
+            <p class="wl-note wl__in" style="--i:4">${icon('shield', { size: 16 })}<span>Nothing is charged in this preview. In the real app each person signs in with their own email and password, and the server decides what they can see.</span></p>
+          </section>
+
+          <!-- 3 · CRM only: create your password (docs/CHANGES-2026-12-13.md) -->
+          <section class="wl__panel" data-panel="password" aria-labelledby="wl-t13" hidden>
+            ${speaker(stepEyebrow('password'))}
+            <h2 class="display wl__title wl__title--sm" id="wl-t13" tabindex="-1"><span class="mask"><span>CREATE YOUR</span></span> <span class="mask"><span class="gold">PASSWORD.</span></span></h2>
+            <p class="wl__lede wl__in" style="--i:2">You’ll mostly use your CRM on a computer, so it’s protected with a password you type.</p>
+            <form class="wl-pw wl__in" style="--i:3" novalidate data-pw-host></form>
           </section>
 
           <!-- 3 · I'm here for you -->
@@ -830,7 +857,8 @@ export function mount(root, ctx) {
   // each label a literal t('…'), so the string freeze collects every one (some only show deep in the flow)
   function nextText() {
     if (cur === 'plan') return addMode ? t('Add this business') : acctMode ? t('Open this account') : t('Let’s do it');
-    if (cur === 'enterprise') return pinStep() ? t('Continue') : t('Open my CRM');
+    if (cur === 'enterprise') return pwStep() ? t('Continue') : t('Open my CRM');
+    if (cur === 'password') return t('Open my CRM');
     if (cur === 'here') return pinStep() ? t('Continue') : t('Let’s go');
     return cur === 'hello' ? t('Get started') : cur === 'read' ? t('Looks right') : cur === 'pin' ? t('Let’s go') : t('Continue');
   }
@@ -843,7 +871,7 @@ export function mount(root, ctx) {
     wl.classList.toggle('wl--solo', next.hidden);
     // "Skip" (→ the sample salon) only before the business is described: from Conroy's read-back on, it would throw
     // away what the person just told Conroy (and next to the PIN pad it reads as "skip the PIN")
-    if (skip) skip.hidden = !extraMode && ['read', 'plan', 'here', 'pin', 'enterprise'].includes(cur);
+    if (skip) skip.hidden = !extraMode && ['read', 'plan', 'here', 'pin', 'enterprise', 'password'].includes(cur);
   }
 
   /* ---------------------------------------------------------------- errors on any field (by id) */
@@ -913,12 +941,27 @@ export function mount(root, ctx) {
   }, { signal: ctx.signal });
   acctForm.addEventListener('submit', e => { e.preventDefault(); submitAcct(); }, { signal: ctx.signal });
   acctForm.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); submitAcct(); } }, { signal: ctx.signal });
-  function submitAcct() {
+  let acctOpening = false;
+  /** The account under this email is the one in use, opened with its own lock in this app session. */
+  const openedHere = acc => !!acc && acc.id === accounts.current().id && !needsLockNow();
+  const notOpened = () => err('wl-acct-email', t('That account didn’t open. Unlock it with its own password or PIN, or use another email.'));
+  async function submitAcct() {
+    if (acctOpening) return;
     const email = clean(acctEmail.value);
     if (!accounts.validEmail(email)) return err('wl-acct-email', t('Type an email like name@example.com.'));
     draft.acct = { email, name: clean(acctName.value).slice(0, 80) };
     if (!clean(draft.owner) && draft.acct.name) draft.owner = draft.acct.name.split(' ')[0].slice(0, 60);
     save();
+    // An email that already has an account here: that account's own lock first (its password, or the device PIN), and
+    // nothing is added to it, nor its password set, until it is open. Switching makes the app ask (js/lock.js watchLock).
+    const known = knownAccount(email);
+    if (known && !openedHere(known)) {
+      acctOpening = true; next.setAttribute('aria-busy', 'true');
+      try { if (known.id !== accounts.current().id) accounts.switchTo(known.id); await showLock(); } catch (e) {}
+      acctOpening = false; next.removeAttribute('aria-busy');
+      if (!root.isConnected) return;
+      if (!openedHere(known)) { notOpened(); acctEmail.focus(); return; }
+    }
     show('where');
   }
 
@@ -1527,6 +1570,53 @@ export function mount(root, ctx) {
     pad.handleKey(e);
   }, { signal: ctx.signal });
 
+  /* ---------------------------------------------------------------- 3 · CRM only: create your password (docs/CHANGES-2026-12-13.md) */
+  const pwHost = root.querySelector('[data-pw-host]');
+  let pwBox = null, pwOff = false, pwSaving = false;
+  ctx.onCleanup(() => pwBox?.destroy());
+  // the names typed here, and those the account already has (its name, its businesses' owners and CRM companies)
+  const pwNames = () => [...new Set([C.company, C.name, draft.acct.name, ...(pwTarget() ? password.namesFor(pwTarget()) : [])])].filter(Boolean);
+  function renderPassword() {
+    pwBox?.destroy(); pwBox = null;
+    pwOff = !password.available();
+    // where the browser keeps nothing, the line about the password would contradict the one that follows: only that one
+    const lede = panels.password.querySelector('.wl__lede'); if (lede) lede.hidden = pwOff;
+    if (pwOff) {
+      pwHost.innerHTML = `<p class="wl-pin__note">${icon('info')}<span>${esc(t(password.UNAVAILABLE_MESSAGE))}</span></p>`;
+      return paintFoot();
+    }
+    pwHost.innerHTML = '';
+    pwBox = passwordBox({ mode: 'new', email: clean(C.email), names: pwNames });
+    pwHost.appendChild(pwBox.el);
+    paintFoot();
+  }
+  function goPassword() {
+    renderPassword();
+    // with a keyboard and a mouse (a computer), straight into the box; on a phone the heading, so the keyboard waits
+    const fine = matchMedia('(pointer: fine)').matches;
+    show('password', { focus: !fine || !pwBox });
+    if (fine && pwBox) pwBox.focus();
+  }
+  pwHost.addEventListener('submit', e => { e.preventDefault(); savePassword(); }, { signal: ctx.signal });
+  /** Check the rules, make the hash (600,000 rounds: a moment), then finish: the hash is kept with the new account. */
+  async function savePassword() {
+    if (pwSaving) return;
+    if (pwOff || !pwBox) return finish();
+    const c = pwBox.check();
+    if (!c.ok) { pwBox.tried(); pwBox.say(t(c.message), 'bad'); pwBox.focus(); return; }
+    pwSaving = true; pwBox.busy(true); next.setAttribute('aria-busy', 'true'); next.classList.add('is-busy');
+    const prep = await password.prepare(pwBox.value, { names: pwNames() });
+    pwSaving = false; next.removeAttribute('aria-busy'); next.classList.remove('is-busy');
+    if (!root.isConnected || !pwBox) return;
+    pwBox.busy(false);
+    if (!prep.ok) {
+      if (prep.code === 'storage') { renderPassword(); return; }
+      pwBox.tried(); pwBox.say(t(prep.message || "That didn't work. Try again."), 'bad'); pwBox.focus(); return;
+    }
+    pwBox.hide();
+    finish({ pw: prep });
+  }
+
   /* ---------------------------------------------------------------- finish: the new business becomes active */
   /** the plan for the profile: five actions (in the person's language) + their extras, all 'todo' */
   function planFor() {
@@ -1589,29 +1679,44 @@ export function mount(root, ctx) {
       setTimeout(() => { if (location.hash === h0) ctx.navigate(cameFrom); }, 400);      // nothing to go back to: go there instead
     } else ctx.navigate('#home');
   }
-  function finish({ pinOn = false } = {}) {
+  function finish({ pinOn = false, pw = null } = {}) {
     if (!draft.path) return goSample();
     stopReading(); stopPlanning();
     const isCRM = draft.path === 'crm';
-    // "Open another account": the account is opened now (Cancel before this point leaves nothing behind)
-    let acc = null;
+    // "Open another account": the account is opened now (Cancel before this point leaves nothing behind). An email that
+    // already has an account here: only into that account once it is the one in use, opened with its own lock
+    // (submitAcct asked for it); else nothing is added and the email step says why.
+    let acc = null, created = false;
     if (acctMode && accounts.validEmail(draft.acct.email)) {
-      try { acc = accounts.add({ email: draft.acct.email, name: draft.acct.name || (isCRM ? C.name : clean(draft.owner)), kind: isCRM ? 'crm' : 'business' }); } catch (e) { acc = null; }
+      const known = knownAccount(draft.acct.email);
+      if (known) {
+        if (!openedHere(known)) { show('acct', { dir: -1 }); notOpened(); return; }
+        acc = known;
+      } else {
+        try { acc = accounts.add({ email: draft.acct.email, name: draft.acct.name || (isCRM ? C.name : clean(draft.owner)), kind: isCRM ? 'crm' : 'business' }); } catch (e) { acc = null; }
+        created = !!acc;
+      }
     }
     const p = isCRM ? finishCRM(acc) : business.add({ ...profile(), ...(acc ? { accountId: acc.id } : {}) });   // stored, and active
+    // the CRM account's password (its hash), in the same task as the account and the business, so the lock that
+    // watches for another account (js/lock.js watchLock) finds it already set and opened. Only for the account just
+    // made, or the account in use opened with its own lock that has no password yet: never one that exists elsewhere.
+    const pwId = acc ? acc.id : accounts.current().id;
+    const mayStore = created || (pwId === accounts.current().id && !needsLockNow() && !password.isSet(pwId));
+    const pwOn = isCRM && !!pw && mayStore && password.store(pw, { accountId: pwId, email: clean(C.email) });
     rememberOnboarding(p);
     ui.store.remove(DRAFT);
     draft.path = ''; draft.acct.email = '';          // the cleanup must not save it again
     glint(); ui.haptic([10, 40, 16]);
     if (isCRM) {
-      ui.toast(pinOn ? t('Your CRM is ready. Your app PIN is on.') : t('Your CRM for {company} is ready.', { company: p.name }), { tone: 'success', icon: 'check' });
+      ui.toast(pwOn ? t('Your CRM is ready, and your password is set.') : t('Your CRM for {company} is ready.', { company: p.name }), { tone: 'success', icon: 'check' });
       return ctx.navigate('#crm');
     }
     if (addMode) {
       ui.toast(t('Added {name}. It’s your active business now.', { name: p.name }), { tone: 'success', icon: 'check' });
       return goBack();
     }
-    if (acctMode) ui.toast(t('Your new account is open: {email}', { email: acc?.email || '' }), { tone: 'success', icon: 'check' });
+    if (acctMode) ui.toast(created ? t('Your new account is open: {email}', { email: acc?.email || '' }) : t('Added {name}. It’s your active business now.', { name: p.name }), { tone: 'success', icon: 'check' });
     else if (pinOn) ui.toast(t('Your app PIN is on.'), { tone: 'success', icon: 'lock' });
     ctx.navigate('#home');
   }
@@ -1670,7 +1775,8 @@ export function mount(root, ctx) {
     if (cur === 'owner') return submitOwner();
     if (cur === 'depts') return submitDepts();
     if (cur === 'seats') return submitSeats();
-    if (cur === 'enterprise') return pinStep() ? goPin() : finish();
+    if (cur === 'enterprise') return pwStep() ? goPassword() : finish();
+    if (cur === 'password') return pwHost.requestSubmit();     // a real submit, so every browser offers to save the password
     if (cur === 'here') return pinStep() ? goPin() : finish();
     if (cur === 'pin') return pinAt === 'email' ? savePin() : finish();
   }, { signal: ctx.signal });
@@ -1685,6 +1791,7 @@ export function mount(root, ctx) {
     if (cur === 'depts') { renderOwner(); return show('owner', b); }
     if (cur === 'seats') { renderDepts(); return show('depts', b); }
     if (cur === 'enterprise') { renderSeats(); return show('seats', b); }
+    if (cur === 'password') { pwBox?.destroy(); pwBox = null; renderEnterprise(); return show('enterprise', b); }
     if (cur === 'here') { if (draft.plan) { renderPlan(); return show('plan', b); } if (draft.read) { renderRead(); return show('read', b); } return show('tell', b); }
     if (cur === 'pin') {
       if (pinAt === 'again' && chooser?.back()) return;                // "Type it again" → "Create your app PIN"
@@ -1702,7 +1809,7 @@ export function mount(root, ctx) {
 
   /* ---------------------------------------------------------------- a new language: the translator swaps the markup; rebuild what code wrote */
   document.addEventListener('mc:lang', () => {
-    paintLang(); paintCountry(); paintFoot(); paintUnlock(); chooser?.relabel();
+    paintLang(); paintCountry(); paintFoot(); paintUnlock(); chooser?.relabel(); pwBox?.refresh();
     if (draft.path && draft.path !== 'crm') { paintTellWords(); heading(panels.read.querySelector('h2'), READ(draft.path)); }
     if (cur === 'tell') { paintChips(); paintCount(); }
     if (cur === 'read' && draft.read && draft.read.source === 'local') { draft.read = localRead(draft); renderRead(); }
