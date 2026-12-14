@@ -1,6 +1,7 @@
 /*
  * Holiday snow: soft flakes drifting down over the whole page.
- * The layer ignores taps and clicks, and is skipped for visitors who ask
+ * The layer ignores taps and clicks, sits under the header and menu, rests
+ * while a booking form is open, and is skipped for visitors who ask
  * their device to reduce motion. To take it down after the season, delete the
  * js/snow.js script line at the bottom of index.html.
  */
@@ -50,8 +51,7 @@
     }
   });
 
-  var dpr = Math.min(window.devicePixelRatio || 1, 2);
-  var w = 0, h = 0, flakes = [];
+  var dpr = 1, w = 0, h = 0, flakes = [];
 
   function rand(a, b) { return a + Math.random() * (b - a); }
   function makeFlake(anywhere) {
@@ -72,8 +72,13 @@
     };
   }
   function resize() {
+    var oldW = w, oldH = h;
     w = window.innerWidth; h = window.innerHeight;
+    // re-read the pixel ratio each time: zooming or moving to another screen changes it
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    // spread the falling flakes over the new size instead of leaving new space empty
+    if (oldW && oldH) flakes.forEach(function (f) { f.x *= w / oldW; f.y *= h / oldH; });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // gentle density: about 30 flakes on a phone, up to 100 on a large screen
     var count = Math.round(Math.min(100, Math.max(30, (w * h) / 13000)));
@@ -83,6 +88,12 @@
 
   var last = 0, t = 0;
   function frame(now) {
+    // while a booking, quote or review page covers the screen, rest instead of drawing
+    if (document.querySelector('.quote-page.is-open')) {
+      last = 0;
+      window.setTimeout(function () { window.requestAnimationFrame(frame); }, 300);
+      return;
+    }
     var dt = last ? Math.min((now - last) / 1000, 0.05) : 0;
     last = now; t += dt;
     var wind = Math.sin(t * 0.13) * 10;
@@ -93,7 +104,9 @@
       f.x += wind * dt * (f.size / 8);
       f.angle += f.spin * dt;
       if (f.y > h + f.size) { flakes[i] = f = makeFlake(false); }
-      if (f.x < -20) f.x += w + 40; else if (f.x > w + 20) f.x -= w + 40;
+      // wrap round the sides only once the flake (with its sway) is fully out of sight
+      var edge = f.sway + f.size + 2;
+      if (f.x < -edge) f.x += w + edge * 2; else if (f.x > w + edge) f.x -= w + edge * 2;
       var x = f.x + Math.sin(t * f.swaySpeed + f.phase) * f.sway;
       ctx.globalAlpha = f.alpha;
       if (f.spin) {

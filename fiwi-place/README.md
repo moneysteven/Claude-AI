@@ -1,14 +1,17 @@
 # Fiwi Place — Website Template
 
 Static template for Fiwi Place Restaurant's events venue site (baby showers,
-birthdays, wedding brunch, private dinners, and other events). Not live yet —
-this is the working template.
+birthdays, wedding brunch, private dinners, and other events). Live at
+https://fiwiplacejamaica.com (see Live website below).
 
 ## Structure
 
 - `index.html` — all page content/sections
 - `css/style.css` — styles (colors, fonts, layout, background effects)
 - `js/main.js` — hero carousel (with swipe), mobile menu, sticky header, Book Now modal
+- `js/reviews.js` — approved guest reviews shown on the FiWi Experience wall
+- `js/snow.js` — seasonal falling snow (see Holiday snow)
+- `server.js`, `package.json` — small Express server used by Hostinger
 
 ## Logo
 
@@ -37,7 +40,8 @@ The browser-tab icon is the flame from the same artwork.
 
 - `js/snow.js` draws soft snowflakes drifting down over the whole page (a
   fixed `canvas.snow` layer, `.snow` in `css/style.css`). It ignores taps and
-  clicks, sits under the booking forms and pop-ups, and is skipped for
+  clicks, sits under the header, phone menu, booking forms and pop-ups,
+  rests while a booking, quote or review page is open, and is skipped for
   visitors whose device is set to reduce motion.
 - Seasonal: to take it down, delete the `<script src="js/snow.js">` line at
   the bottom of `index.html`.
