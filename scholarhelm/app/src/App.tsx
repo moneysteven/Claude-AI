@@ -54,6 +54,11 @@ const People = lazy(() => import('./screens/people/People'));
 const SchoolSettings = lazy(() => import('./screens/account/SchoolSettings'));
 const MinistryAttendance = lazy(() => import('./screens/home/MinistryAttendance'));
 const MinistrySchools = lazy(() => import('./screens/home/MinistrySchools'));
+const Sba = lazy(() => import('./screens/academics/Sba'));
+const SbaGrid = lazy(() => import('./screens/academics/Sba').then((m) => ({ default: m.SbaGrid })));
+const Study = lazy(() => import('./screens/academics/Study'));
+const Merits = lazy(() => import('./screens/academics/Merits'));
+const EarlyWarning = lazy(() => import('./screens/academics/EarlyWarning'));
 // Development only: the design check page (not in the phone build).
 const Gallery = import.meta.env.DEV ? lazy(() => import('./design/Gallery')) : null;
 
@@ -129,6 +134,11 @@ export function App() {
         <Route path="/welfare" element={wrap('/welfare', <Welfare />)} />
         <Route path="/people" element={wrap('/people', <People />)} />
         <Route path="/school-settings" element={wrap('/school-settings', <SchoolSettings />)} />
+        <Route path="/sba" element={wrap('/sba', <Sba />)} />
+        <Route path="/sba/:id" element={wrap('/sba/:id', <SbaGrid />)} />
+        <Route path="/study" element={wrap('/study', <Study />)} />
+        <Route path="/merits" element={wrap('/merits', <Merits />)} />
+        <Route path="/early-warning" element={wrap('/early-warning', <EarlyWarning />)} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

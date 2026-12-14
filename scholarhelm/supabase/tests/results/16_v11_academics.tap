@@ -1,0 +1,151 @@
+
+ok 1 - sba: the 7A maths teacher creates an SBA with 4 stages
+ok 2 - sba: 4 stages were saved, in order
+ok 3 - sba: it is an assessment of kind sba
+ok 4 - sba: cannot create for a class they do not teach
+ok 5 - sba: stages must be in date order
+ok 6 - sba: at least one stage is needed
+ok 7 - sba: a stage cannot be due in the past
+
+ok 8 - sba: the teacher ticks stage 1 for a student
+ok 9 - sba: ticking twice is harmless
+ok 10 - sba: cannot tick a student from another class
+ok 11 - sba: the teacher sees the class grid
+ok 12 - sba: the parent was told once when stage 1 was ticked
+
+ok 13 - sba: a teacher who does not teach the subject cannot tick
+ok 14 - sba: nor see the grid
+ok 15 - sba: an 8B teacher sees no 7A ticks
+
+ok 16 - sba: a student cannot tick their own stage
+ok 17 - sba: the student sees stage 1 done
+ok 18 - sba: a student sees only themselves
+ok 19 - sba: the student reads only their own ticks
+
+ok 20 - sba: an 8B student sees no 7A SBA
+ok 21 - sba: an 8B student cannot read 7A stages
+
+ok 22 - sba: the parent sees both children (two schools)
+ok 23 - sba: the parent reads the stages of the child's SBA
+
+ok 24 - sba: another parent sees no 7A SBA
+ok 25 - sba: another parent sees no ticks
+
+ok 26 - sba: another school's admin sees nothing
+ok 27 - sba: nor the teacher list of another school
+
+ok 28 - sba: the school admin sees the SBA
+
+ok 29 - sba: the teacher sees 1 student done with stage 1
+ok 30 - sba: the teacher can untick
+ok 31 - sba: untick removes it
+
+ok 32 - study: the 7A maths teacher posts 3 topics (blank lines ignored)
+ok 33 - study: 3 topics saved
+ok 34 - study: cannot post for a class they do not teach
+ok 35 - study: at least 1 topic
+ok 36 - study: at most 12 topics
+ok 37 - study: the test date cannot be in the past
+ok 38 - study: one notification, for the one 7A parent who has an account (student_a1's parent)
+ok 39 - study: it went to the 7A parent
+ok 40 - study: the 8B parent was not told
+
+ok 41 - study: the student ticks topic 1
+ok 42 - study: and topic 2
+ok 43 - study: the student sees their ticks
+
+ok 44 - study: an 8B student cannot tick a 7A topic
+ok 45 - study: an 8B student cannot see the 7A list
+
+ok 46 - study: a parent cannot tick for the child
+ok 47 - study: the parent sees 2 of 3 topics ticked
+
+ok 48 - study: another parent sees no ticks
+ok 49 - study: another parent sees no 7A list
+
+ok 50 - study: nobody has revised all topics yet
+
+ok 51 - study: the student ticks the last topic
+
+ok 52 - study: the teacher sees 1 student revised all
+ok 53 - study: out of 13 in 7A
+
+ok 54 - study: the 8B teacher does not see the 7A list
+
+ok 55 - study: another school's admin is refused
+
+ok 56 - study: the primary teacher posts for 4B
+
+ok 57 - study: the parent with children in two schools sees both lists
+
+ok 58 - study: the 4B parent sees only the 4B list
+
+ok 59 - merits: the 7A teacher gives 2 points
+ok 60 - merits: and 3 more
+ok 61 - merits: at most 3 points at a time
+ok 62 - merits: at least 1 point
+ok 63 - merits: not to a student they do not teach
+
+ok 64 - merits: not from another school
+
+ok 65 - merits: the admin does not give points (teachers do)
+
+ok 66 - merits: a parent cannot give points
+ok 67 - merits: the parent sees a total of 5 this term
+ok 68 - merits: and the list of 2
+
+ok 69 - merits: the student sees their total
+ok 70 - merits: the student reads only their own
+
+ok 71 - merits: another student sees none
+
+ok 72 - merits: another parent sees none
+
+ok 73 - merits: the admin sees 5 points for 7A
+
+ok 74 - merits: the admin needs the authenticator code
+
+ok 75 - merits: another school's admin is refused
+ok 76 - merits: another school's admin reads none
+
+ok 77 - merits: a teacher does not see the class totals
+ok 78 - merits: the teacher sees the student's total
+ok 79 - merits: the parent was told each time
+ok 80 - merits: so was the student
+
+ok 81 - early warning: the form teacher sees their form class
+ok 82 - early warning: the student with 0% attendance is listed
+ok 83 - early warning: the reason says the attendance
+ok 84 - early warning: marks down in 2 subjects, with the numbers
+ok 85 - early warning: down in only 1 subject is not listed
+ok 86 - early warning: unreleased marks are not used
+ok 87 - early warning: only the form class
+
+ok 88 - early warning: a teacher with no form class sees the classes they teach
+ok 89 - early warning: only 8B for them
+
+ok 90 - early warning: guidance sees the whole school
+
+ok 91 - early warning: the dean sees the whole school
+
+ok 92 - early warning: guidance without the authenticator code is refused (staff need it)
+
+ok 93 - early warning: the school admin sees the whole school
+
+ok 94 - early warning: another school's admin is refused
+
+ok 95 - early warning: another school's teacher is refused
+
+ok 96 - early warning: a parent is refused
+
+ok 97 - early warning: a student is refused
+
+ok 98 - tables: no direct insert into merit points
+ok 99 - tables: no direct delete from study ticks
+ok 100 - tables: no direct update of SBA stages
+
+ok 101 - signed-out: cannot read merit points
+ok 102 - signed-out: cannot call study_family
+ok 103 - signed-out: cannot call early_warning
+ok 104 - audit: changes to the new tables are logged
+1..104

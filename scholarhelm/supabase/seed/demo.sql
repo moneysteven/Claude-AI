@@ -341,6 +341,88 @@ begin
   insert into public.notifications (school_id, user_id, kind, title, body, link, created_at)
   select s, parent_u, 'attendance_absent', 'Jaheim was marked absent', 'Marked absent at registration. Tap to send an absence note.',
          '/attendance', now() - interval '2 days';
+
+  -- ---------------------------------------------------------------
+  -- V11 Academics (DEMO): SBA stages, What to study, merit points,
+  -- and marks that put one 7A pupil on the early-warning list.
+  -- ---------------------------------------------------------------
+  -- Mathematics SBAs for 7A and 9A, four stages each. Stage 1 is done
+  -- for most pupils (including Kemar and Jaheim), so they are on
+  -- "Stage 2 of 4: Collect information, due Monday 11 January 2027".
+  for cls in 1..4 loop
+    continue when cls not in (1, 3);
+    insert into public.assessments (id, school_id, class_subject_id, term_id, title, kind, max_score, due_on, created_by)
+    values (pg_temp.u('sba' || cls), s, pg_temp.u('cs' || cls || '-1'), pg_temp.u('term2'),
+            'Mathematics SBA: our school survey (DEMO)', 'sba', 100, '2027-03-08', teacher[1]);
+    insert into public.sba_stages (id, school_id, assessment_id, seq, title, due_on) values
+      (pg_temp.u('sba' || cls || '-1'), s, pg_temp.u('sba' || cls), 1, 'Plan and topic', '2026-12-04'),
+      (pg_temp.u('sba' || cls || '-2'), s, pg_temp.u('sba' || cls), 2, 'Collect information', '2027-01-11'),
+      (pg_temp.u('sba' || cls || '-3'), s, pg_temp.u('sba' || cls), 3, 'First draft', '2027-02-08'),
+      (pg_temp.u('sba' || cls || '-4'), s, pg_temp.u('sba' || cls), 4, 'Final copy', '2027-03-08');
+    for i in (cls - 1) * 10 + 1 .. cls * 10 loop
+      continue when i % 10 in (5, 8);   -- two pupils per class have not finished stage 1
+      insert into public.sba_stage_done (stage_id, student_id, school_id, ticked_by, done_at)
+      values (pg_temp.u('sba' || cls || '-1'), pg_temp.u('student' || i), s, teacher[1], '2026-12-04 14:00-05');
+    end loop;
+  end loop;
+
+  -- What to study: a Mathematics test for 7A and 9A next week.
+  d := today + 4;
+  while extract(isodow from d) > 5 loop d := d + 1; end loop;
+  for cls in 1..4 loop
+    continue when cls not in (1, 3);
+    insert into public.study_lists (id, school_id, class_subject_id, test_on, note, posted_by, created_at)
+    values (pg_temp.u('study' || cls), s, pg_temp.u('cs' || cls || '-1'), d, 'Bring a ruler and a calculator. (DEMO)', teacher[1], now() - interval '1 day');
+    for j in 1..5 loop
+      insert into public.study_topics (id, school_id, list_id, seq, topic)
+      values (pg_temp.u('study' || cls || '-' || j), s, pg_temp.u('study' || cls), j,
+              (array['Adding and subtracting fractions', 'Multiplying fractions', 'Fractions to decimals', 'Percentages', 'Word problems'])[j]);
+    end loop;
+    -- Kemar and Jaheim have revised 2 topics; three pupils per class have revised all 5.
+    for i in (cls - 1) * 10 + 1 .. cls * 10 loop
+      k := case when i in (1, 21) then 2 when i % 10 in (2, 3, 4) then 5 else 0 end;
+      for j in 1..k loop
+        insert into public.study_ticks (topic_id, student_id, school_id, ticked_at)
+        values (pg_temp.u('study' || cls || '-' || j), pg_temp.u('student' || i), s, now() - interval '5 hours');
+      end loop;
+    end loop;
+  end loop;
+  insert into public.notifications (school_id, user_id, kind, title, body, link, created_at)
+  values (s, parent_u, 'study_list', 'What to study: Mathematics',
+          'Test on ' || trim(to_char(d, 'FMDay')) || ' ' || to_char(d, 'FMDD') || ' ' || trim(to_char(d, 'FMMonth')) || ' ' || to_char(d, 'YYYY') || '. 5 topics to revise.',
+          '/study', now() - interval '1 day');
+
+  -- Merit points this term (Christmas term), from the class teachers.
+  for i in 1..40 loop
+    continue when i % 3 = 0 and i not in (1, 21);
+    cls := 1 + (i - 1) / 10;
+    insert into public.merit_points (school_id, student_id, term_id, points, reason, given_by, given_at)
+    values (s, pg_temp.u('student' || i), pg_temp.u('term1'), 1 + (i % 3),
+            (array['excellent_work','big_effort','helping_others','good_conduct','leadership','most_improved']::public.merit_reason[])[1 + i % 6],
+            teacher[cls], now() - (i || ' days')::interval);
+  end loop;
+  insert into public.merit_points (school_id, student_id, term_id, points, reason, given_by, given_at) values
+    (s, pg_temp.u('student1'), pg_temp.u('term1'), 3, 'excellent_work', teacher[1], now() - interval '2 days'),
+    (s, pg_temp.u('student21'), pg_temp.u('term1'), 2, 'helping_others', teacher[3], now() - interval '3 days');
+
+  -- Early warning: two released English and two released Science tests
+  -- for 7A. Tyrese (DHS-0003) drops in both; everyone else holds steady.
+  for j in 2..3 loop
+    for k in 1..2 loop
+      insert into public.assessments (id, school_id, class_subject_id, term_id, title, kind, max_score, due_on, created_by,
+                                      created_at, released_at, released_by)
+      values (pg_temp.u('ew' || j || '-' || k), s, pg_temp.u('cs1-' || j), pg_temp.u('term1'),
+              (array['', 'English class test', 'Science class test'])[j] || ' ' || k || ' (DEMO)', 'test', 50, today - 30 + k * 14,
+              teacher[j], now() - ((32 - k * 14) || ' days')::interval, now() - ((30 - k * 14) || ' days')::interval, teacher[j]);
+      for i in 1..10 loop
+        insert into public.marks (school_id, assessment_id, student_id, score, updated_by)
+        values (s, pg_temp.u('ew' || j || '-' || k), pg_temp.u('student' || i),
+                case when i = 3 then (case k when 1 then 38 else 28 end) - (j - 2) * 3
+                     else 30 + floor(pg_temp.r('ew' || i || j) * 15) + k end,
+                teacher[j]);
+      end loop;
+    end loop;
+  end loop;
 end;
 $$;
 

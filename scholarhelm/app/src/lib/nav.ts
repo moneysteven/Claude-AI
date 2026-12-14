@@ -83,15 +83,23 @@ export function navFor(role: Role, kind: 'primary' | 'secondary' | null): NavIte
   return (kind === 'primary' && PRIMARY_NAV[role]) || NAV[role];
 }
 
+/** The Academics pages each role may open (rows at the top of More / Me). */
+export const ACADEMICS: Record<'student' | 'parent' | 'teacher' | 'school_admin', string[]> = {
+  student: ['/sba', '/study', '/merits'],
+  parent: ['/sba', '/study', '/merits'],
+  teacher: ['/sba', '/sba/:id', '/study', '/merits', '/early-warning'],
+  school_admin: ['/merits', '/early-warning'],
+};
+
 /** Every route a role may open (tabs plus pages reached from them). */
 export function allowedPaths(role: Role): string[] {
   const common = ['/today', '/more', '/me', '/settings', '/settings/devices', '/settings/security', '/help', '/about', '/privacy', '/notifications', '/broadcast'];
   // Pages a role reaches from inside another page, not from a tab.
   const extra: Partial<Record<Role, string[]>> = {
-    school_admin: ['/register', '/notices', '/messages', '/fees', '/school-settings', '/overview'],
-    teacher: ['/notices', '/timetable', '/welfare', '/fees', '/progress'],
-    parent: ['/notices', '/marks', '/fees', '/welfare', '/progress'],
-    student: ['/marks'],
+    school_admin: ['/register', '/notices', '/messages', '/fees', '/school-settings', '/overview', ...ACADEMICS.school_admin],
+    teacher: ['/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
+    parent: ['/notices', '/marks', '/fees', '/welfare', '/progress', ...ACADEMICS.parent],
+    student: ['/marks', ...ACADEMICS.student],
   };
   return [...new Set([...common, ...NAV[role].map((n) => n.to), ...(extra[role] ?? [])])];
 }

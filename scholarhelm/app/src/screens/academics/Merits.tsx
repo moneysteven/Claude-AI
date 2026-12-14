@@ -1,0 +1,180 @@
+// Merit points. Teachers give 1 to 3 points with a reason to students
+// they teach. Students and parents see this term's total and the list.
+// The school admin sees totals by class.
+import { useMemo, useState } from 'react';
+import { Award, Star } from 'lucide-react';
+import { Alert, Button, Card, Chip, ChipRow, EmptyState, Loadable, PageHeader, Stat } from '../../design';
+import { useAuth } from '../../auth/AuthProvider';
+import { useRpc } from '../../lib/useRpc';
+import { formatDay } from '../../lib/format';
+import { friendlyError, supabase } from '../../lib/supabase';
+import { MERIT_REASONS, SelectField, kidTitle, pointsLabel, type MeritReason } from './shared';
+
+interface MeritItem { id: string; points: number; reason_label: string; given_at: string; given_by: string | null }
+interface MeritKid { student_id: string; name: string; school: string; term: string | null; total: number; items: MeritItem[] }
+
+export default function Merits() {
+  const { active } = useAuth();
+  const school = active?.school?.id ?? '';
+  if (active?.role === 'school_admin') return <AdminMerits schoolId={school} />;
+  if (active?.role === 'teacher') return <TeacherMerits schoolId={school} />;
+  return <FamilyMerits />;
+}
+
+function FamilyMerits() {
+  const state = useRpc<MeritKid[]>('merits_family');
+  return (
+    <>
+      <PageHeader title="Merit points" subtitle="Points from teachers this term." />
+      <Loadable state={state} lines={3}>
+        {(kids) => kids.length === 0 ? (
+          <Card><EmptyState icon={Award} title="No merit points yet">Points from teachers show here.</EmptyState></Card>
+        ) : (
+          <div className="space-y-4">
+            {kids.map((kid) => (
+              <div key={kid.student_id} className="space-y-3">
+                <Stat label={kids.length > 1 ? kidTitle(kid, kids) : `Total${kid.term ? `, ${kid.term}` : ' this term'}`}
+                  value={pointsLabel(kid.total)} detail={kids.length > 1 && kid.term ? kid.term : undefined} />
+                <Card title="This term">
+                  {kid.items.length === 0 ? (
+                    <p className="text-ink-600">No points yet this term.</p>
+                  ) : (
+                    <ul className="divide-y divide-line">
+                      {kid.items.map((m) => (
+                        <li key={m.id} className="flex items-start gap-3 py-2">
+                          <Star aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-helm" />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold">{pointsLabel(m.points)}: {m.reason_label}</p>
+                            <p className="text-caption text-ink-600">{formatDay(m.given_at)}{m.given_by ? ` · ${m.given_by}` : ''}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
+              </div>
+            ))}
+          </div>
+        )}
+      </Loadable>
+    </>
+  );
+}
+
+interface TeacherData {
+  term: string | null;
+  students: { id: string; name: string; class: string; total: number }[];
+  recent: { id: string; student: string; points: number; reason_label: string; given_at: string }[];
+}
+
+function TeacherMerits({ schoolId }: { schoolId: string }) {
+  const state = useRpc<TeacherData>('merits_teacher', { p_school: schoolId });
+  const [student, setStudent] = useState('');
+  const [points, setPoints] = useState(1);
+  const [reason, setReason] = useState<MeritReason>('excellent_work');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+
+  async function give(e: React.FormEvent, name: string) {
+    e.preventDefault();
+    setBusy(true);
+    setResult(null);
+    const { error } = await supabase.rpc('give_merit', { p_student_id: student, p_points: points, p_reason: reason });
+    setBusy(false);
+    if (error) return setResult({ tone: 'error', text: friendlyError(error) });
+    setResult({ tone: 'success', text: `${pointsLabel(points)} given to ${name}. The family has been told.` });
+    state.reload();
+  }
+
+  return (
+    <>
+      <PageHeader title="Merit points" subtitle="Give points to students you teach." />
+      <Loadable state={state} lines={3}>
+        {(d) => <TeacherBody d={d} student={student} setStudent={setStudent} points={points} setPoints={setPoints}
+          reason={reason} setReason={setReason} busy={busy} result={result} give={give} />}
+      </Loadable>
+    </>
+  );
+}
+
+function TeacherBody({ d, student, setStudent, points, setPoints, reason, setReason, busy, result, give }: {
+  d: TeacherData; student: string; setStudent: (v: string) => void; points: number; setPoints: (n: number) => void;
+  reason: MeritReason; setReason: (r: MeritReason) => void; busy: boolean;
+  result: { tone: 'success' | 'error'; text: string } | null; give: (e: React.FormEvent, name: string) => void;
+}) {
+  const byClass = useMemo(() => {
+    const m = new Map<string, TeacherData['students']>();
+    for (const s of d.students) m.set(s.class, [...(m.get(s.class) ?? []), s]);
+    return [...m.entries()];
+  }, [d.students]);
+  const chosen = d.students.find((s) => s.id === student);
+  if (d.students.length === 0) {
+    return <Card><EmptyState icon={Award} title="No students">You can give points to students in the classes you teach.</EmptyState></Card>;
+  }
+  return (
+    <div className="space-y-4">
+      <Card title="Give points">
+        <form onSubmit={(e) => give(e, chosen?.name ?? '')} className="space-y-4">
+          <SelectField label="Student" required value={student} onChange={setStudent}>
+            <option value="">Choose a student</option>
+            {byClass.map(([cls, list]) => (
+              <optgroup key={cls} label={cls}>
+                {list.map((s) => <option key={s.id} value={s.id}>{s.name} ({pointsLabel(s.total)} this term)</option>)}
+              </optgroup>
+            ))}
+          </SelectField>
+          <ChipRow label="Points">
+            {[1, 2, 3].map((n) => <Chip key={n} selected={points === n} onClick={() => setPoints(n)}>{pointsLabel(n)}</Chip>)}
+          </ChipRow>
+          <ChipRow label="Reason">
+            {MERIT_REASONS.map((r) => <Chip key={r.value} selected={reason === r.value} onClick={() => setReason(r.value)}>{r.label}</Chip>)}
+          </ChipRow>
+          {result && <Alert tone={result.tone} title={result.tone === 'success' ? 'Points given' : 'Not given'}>{result.text}</Alert>}
+          <Button type="submit" busy={busy} disabled={!student}>Give {pointsLabel(points)}</Button>
+        </form>
+      </Card>
+      <Card title="You gave recently">
+        {d.recent.length === 0 ? <p className="text-ink-600">Nothing yet.</p> : (
+          <ul className="divide-y divide-line">
+            {d.recent.map((m) => (
+              <li key={m.id} className="py-2">
+                <p className="font-semibold">{m.student}: {pointsLabel(m.points)}</p>
+                <p className="text-caption text-ink-600">{m.reason_label} · {formatDay(m.given_at)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+interface AdminData { term: string | null; classes: { class_id: string; class: string; students: number; points: number; students_with_points: number }[] }
+
+function AdminMerits({ schoolId }: { schoolId: string }) {
+  const state = useRpc<AdminData>('merit_totals_by_class', { p_school: schoolId });
+  return (
+    <>
+      <PageHeader title="Merit points" subtitle="Totals by class this term." />
+      <Loadable state={state} lines={3}>
+        {(d) => (
+          <Card title={d.term ?? 'This term'}>
+            {d.classes.length === 0 ? <EmptyState icon={Award} title="No classes yet" /> : (
+              <ul className="divide-y divide-line">
+                {d.classes.map((c) => (
+                  <li key={c.class_id} className="flex items-center gap-3 py-3">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{c.class}</span>
+                      <span className="block text-caption text-ink-600">{c.students_with_points} of {c.students} students have points</span>
+                    </span>
+                    <span className="font-semibold tabular-nums">{pointsLabel(c.points)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        )}
+      </Loadable>
+    </>
+  );
+}
