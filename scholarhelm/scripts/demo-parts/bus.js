@@ -132,7 +132,33 @@
     try { if (navigator.vibrate) navigator.vibrate([30, 60, 30]); } catch (_) { /* no vibration */ }
     try { if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body, tag: "bz-" + b.id }); } catch (_) { /* notifications are optional */ }
   }
+  // V12 (owner, 14 Dec): no GPS trackers on the buses yet, so no live bus. The tab is the map,
+  // opened on your parish with your school and your bus's route; the live bus comes later.
+  function bzMapOnlyHtml(b) {
+    const sc = schoolById(b.schoolId), routes = bzList();
+    return `<div class="map" id="bz-map"></div>
+      <div class="bz-sheet v12-bz" id="bz-sheet" data-state="half" role="region" aria-label="Bus">
+        <div class="bz-grab"><span aria-hidden="true"></span></div>
+        <div class="bz-head"><span class="bz-ico" aria-hidden="true">${I.bus}</span><div class="bz-name"><b>${esc(sc.short || sc.name)}</b><span>${esc(routeParishLabel(b))}</span></div></div>
+        ${routes.length > 1 ? `<div class="bz-kids">${routes.map((x) => `<button type="button" class="chip ${x.id === b.id ? "on" : ""}" data-bz-bus="${x.id}">${esc(x.number)}</button>`).join("")}</div>` : ""}
+        <div class="bz-eta"><b>${esc(b.number)} · ${esc(b.name)}</b><span>Live bus tracking will appear here once your school's buses have GPS trackers. For now, the map shows your bus's route and the schools near you.</span></div>
+      </div>`;
+  }
   function bzMount() {
+    const real = bzBus();
+    if (real) {
+      if (!BZ.el) { BZ.el = document.createElement("div"); BZ.el.className = "bz"; BZ.el.id = "bz"; BZ.el.hidden = true; document.body.insertBefore(BZ.el, $("#tabbar")); }
+      if (BZ.map && BZ.busId === real.id && BZ.el.querySelector("#bz-map")) return;
+      if (BZ.map) { BZ.map.destroy(); BZ.map = null; }
+      BZ.busId = real.id; BZ.none = true; BZ.zone = null; BZ.placing = false;
+      BZ.el.innerHTML = bzMapOnlyHtml(real);
+      const h = $("#bz-map", BZ.el); h.classList.add("full", "bz-map", "bz-nozone");
+      const ll = bzSchoolLL(schoolById(real.schoolId));
+      BZ.map = makeMap(h, real, null, { ...ll, r: 1 }, () => {}, null);
+      BZ.map.setBus(null); BZ.sheetOff = 0;
+      requestAnimationFrame(() => BZ.map && BZ.map.setView("route", reduced ? 0 : 1200));
+      return;
+    }
     const b = bzBus() || bzNoBus(schoolById(bzSchoolId()));
     if (!BZ.el) { BZ.el = document.createElement("div"); BZ.el.className = "bz"; BZ.el.id = "bz"; BZ.el.hidden = true; document.body.insertBefore(BZ.el, $("#tabbar")); }
     if (BZ.map && BZ.busId === b.id && BZ.el.querySelector("#bz-map")) return;

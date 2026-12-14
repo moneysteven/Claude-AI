@@ -4589,6 +4589,138 @@ button.v11-topic { cursor: pointer; }
 .gr-area { fill: var(--fill) !important; }
 .home-hero { display: flex !important; flex-direction: column; align-items: center; justify-content: center; }
 .home-hero > * { text-align: center; max-width: 36em; }
+/* ===================================================================
+   V12 makeover (owner, 14 December 2026): calm, roomy, uncluttered.
+   See docs/design/V12-MAKEOVER.md.
+   =================================================================== */
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, Roboto, "Segoe UI", sans-serif;
+  --v12-group: #ffffff; --v12-page: #f5f5f7; --v12-line: #e5e5ea; --v12-press: rgba(0, 0, 0, 0.04);
+  --v12-r: #d92d20; --v12-o: #c46a00; --v12-g: #138a52;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --v12-group: #16181c; --v12-page: #000000; --v12-line: #2f3336; --v12-press: rgba(255, 255, 255, 0.06); --v12-r: #ff6b5e; --v12-o: #f0a040; --v12-g: #3ccf8e; }
+}
+:root[data-theme="dark"] { --v12-group: #16181c; --v12-page: #000000; --v12-line: #2f3336; --v12-press: rgba(255, 255, 255, 0.06); --v12-r: #ff6b5e; --v12-o: #f0a040; --v12-g: #3ccf8e; }
+
+/* A soft grey page with white groups, like iOS Settings and Reminders. */
+html, body { background: var(--v12-page) !important; }
+body { font-family: var(--font) !important; letter-spacing: -0.005em; }
+.card { background: var(--v12-group) !important; border: 0 !important; border-radius: 14px !important; }
+.card .card { background: var(--v12-page) !important; }
+#view { padding-left: 20px !important; padding-right: 20px !important; }
+
+/* Noise removed: no search bar, no "new sign-in" card, no help bubbles or loud summary badges. */
+.search-bar, .newdev-card, .help-q, .ts-sum, .listen-btn { display: none !important; }
+
+/* ---------- Home header ---------- */
+.v12-head { text-align: center; padding: 18px 8px 4px; display: grid; gap: 4px; }
+.v12-head span { font-size: 13px; font-weight: 500; color: var(--label2); }
+.v12-head h1 { font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; margin: 0; color: var(--label); }
+.v12-head p { margin: 2px 0 0; font-size: 15px; color: var(--label2); }
+
+/* ---------- Groups and rows ---------- */
+.v12-group { margin-top: 28px; }
+.v12-sec { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px 8px; }
+.v12-sec h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--label2); letter-spacing: 0.01em; }
+.v12-link { background: none; border: 0; padding: 0; font: 500 14px/1 var(--font); color: var(--label); cursor: pointer; }
+.v12-list { background: var(--v12-group); border-radius: 14px; overflow: hidden; }
+.v12-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 12px 16px; background: none; border: 0; text-align: left; font: inherit; color: var(--label); cursor: pointer; position: relative; }
+.v12-row + .v12-row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--v12-line); transform: scaleY(0.6); }
+.v12-row:active { background: var(--v12-press); }
+.v12-row > svg { width: 16px; height: 16px; color: var(--label3); flex: none; }
+.v12-rt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.v12-rt b { font-size: 16px; font-weight: 500; line-height: 1.3; }
+.v12-rt small { font-size: 14px; color: var(--label2); line-height: 1.35; }
+.v12-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--label3); flex: none; display: inline-block; }
+.v12-dot.r { background: var(--v12-r); } .v12-dot.o { background: var(--v12-o); } .v12-dot.g { background: var(--v12-g); }
+.v12-dot.sub { background: var(--c); margin-right: 8px; vertical-align: 2px; }
+.v12-st { font-weight: 500; } .v12-st.r { color: var(--v12-r); } .v12-st.o { color: var(--v12-o); } .v12-st.g { color: var(--v12-g); }
+.v12-av { width: 40px; height: 40px; border-radius: 50%; background: var(--fill); color: var(--label); display: grid; place-items: center; font-size: 15px; font-weight: 600; flex: none; }
+.v12-empty { display: flex; align-items: center; gap: 10px; padding: 16px; color: var(--label2); font-size: 15px; }
+.v12-empty svg { width: 18px; height: 18px; color: var(--v12-g); }
+.v12-fine { margin: 8px 4px 0; font-size: 13px; color: var(--label2); line-height: 1.5; }
+.v12-plain { display: block; margin: 24px auto 0; background: none; border: 0; font: 500 15px/1 var(--font); color: var(--label2); padding: 10px; cursor: pointer; }
+
+/* The one big thing on a student's Home: the lesson now or next. */
+.v12-hero { display: grid; gap: 4px; width: 100%; text-align: left; background: var(--v12-group); border: 0; border-radius: 14px; padding: 18px 18px 18px 20px; font: inherit; color: var(--label); cursor: pointer; position: relative; overflow: hidden; }
+.v12-hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c, var(--label3)); }
+.v12-hero b { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.v12-hero span { font-size: 14px; color: var(--label2); }
+.v12-hero .v12-hero-time { font-size: 13px; font-weight: 500; }
+
+/* Quick links: four round icons in a row. */
+.v12-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; background: var(--v12-group); border-radius: 14px; padding: 16px 8px; }
+.v12-q { display: grid; justify-items: center; gap: 8px; background: none; border: 0; font: inherit; color: var(--label); cursor: pointer; padding: 0; }
+.v12-q span:last-child { font-size: 12px; font-weight: 500; text-align: center; line-height: 1.25; }
+.v12-ico { width: 48px; height: 48px; border-radius: 50%; background: var(--fill); display: grid; place-items: center; }
+.v12-ico svg { width: 22px; height: 22px; color: var(--label); }
+.v12-q:active .v12-ico { transform: scale(0.94); transition: transform 0.15s ease-out; }
+
+/* ---------- Timetable: day strip and agenda ---------- */
+.v12-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 16px 0 4px; }
+.v12-day { display: grid; justify-items: center; gap: 6px; padding: 8px 0; background: none; border: 0; border-radius: 12px; font: inherit; color: var(--label); cursor: pointer; }
+.v12-day span { font-size: 12px; font-weight: 500; color: var(--label2); }
+.v12-day b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 600; transition: background 0.2s ease-out, color 0.2s ease-out; }
+.v12-day.today b { color: var(--v12-r); }
+.v12-day.on b { background: var(--label); color: var(--v12-group); }
+.v12-dayname { margin: 12px 4px 8px; font-size: 13px; font-weight: 600; color: var(--label2); }
+.v12-agenda { background: var(--v12-group); border-radius: 14px; overflow: hidden; }
+.v12-les { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; background: none; border: 0; text-align: left; font: inherit; color: var(--label); cursor: pointer; position: relative; }
+.v12-les:active { background: var(--v12-press); }
+.v12-agenda > * + *::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--v12-line); transform: scaleY(0.6); }
+.v12-lt { display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+.v12-lt b { font-size: 15px; font-weight: 600; }
+.v12-lt small { font-size: 13px; color: var(--label2); }
+.v12-lm { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--c); min-width: 0; }
+.v12-lm b { font-size: 16px; font-weight: 500; }
+.v12-lm small { font-size: 14px; color: var(--label2); }
+.v12-les.done { opacity: 0.45; }
+.v12-les.now { background: var(--v12-press); }
+.v12-les.cancel .v12-lm b { text-decoration: line-through; color: var(--label2); }
+.v12-now { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--label); color: var(--v12-group); }
+.v12-brk { display: flex; align-items: center; gap: 12px; padding: 8px 16px; position: relative; font-size: 13px; color: var(--label3); }
+.v12-brk span { width: 64px; font-variant-numeric: tabular-nums; }
+.v12-brk em { font-style: normal; }
+.tt-pick .v12-plain { margin: 8px 0 0; }
+
+/* ---------- Segmented controls and section titles: quieter ---------- */
+.largetitle h1 { font-size: 30px !important; letter-spacing: -0.02em; }
+.largetitle p { font-size: 15px !important; color: var(--label2) !important; }
+.seg { background: var(--fill) !important; }
+
+/* ---------- Admin briefing and teacher cards: no tinted boxes ---------- */
+.brief, .brief-grid > * { background: var(--v12-page) !important; border: 0 !important; }
+.ts2-row, .ts-row { background: transparent !important; border: 0 !important; }
+.pill.b { background: var(--fill) !important; color: var(--label) !important; }
+
+/* ---------- Bus sheet without live tracking ---------- */
+.v12-bz .bz-eta b { font-size: 16px; }
+.v12-bz .bz-eta span { font-size: 14px; color: var(--label2); line-height: 1.45; }
+
+/* ---------- Calm motion ---------- */
+.v12-row, .v12-les, .v12-q, .v12-hero { transition: background 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .v12-day b, .v12-row, .v12-les, .v12-q, .v12-hero { transition: none !important; } }
+
+/* Teachers pick whose timetable from one menu, not two rows of buttons. */
+.v12-selrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 6px 6px 6px 16px; background: var(--v12-group); border-radius: 14px; }
+.v12-selrow > span { font-size: 15px; color: var(--label2); }
+.v12-sel { max-width: 62%; border: 0 !important; background: transparent !important; font: 500 16px/1.2 var(--font) !important; color: var(--label) !important; text-align: right; }
+
+/* The "Demo data – not real" label sits in the top bar, not over the titles. */
+@media (max-width: 860px) {
+  body:not(.role-none) .demo-pill { position: static !important; box-shadow: none !important; font-size: 11px; padding: 3px 8px; margin-right: 4px; align-self: center; }
+}
+.largetitle { padding-top: 8px !important; }
+
+/* Bus sheet: as tall as its content, plain background. */
+.v12-bz { background: var(--v12-group) !important; height: auto !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.v12-bz .bz-head { margin-bottom: 8px; }
+@media (max-width: 860px) {
+  body:not(.role-none) .nav-title { display: none !important; }
+  body:not(.role-none) .demo-pill { order: -1; }
+}
+.nav-school { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -13960,7 +14092,33 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     try { if (navigator.vibrate) navigator.vibrate([30, 60, 30]); } catch (_) { /* no vibration */ }
     try { if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body, tag: "bz-" + b.id }); } catch (_) { /* notifications are optional */ }
   }
+  // V12 (owner, 14 Dec): no GPS trackers on the buses yet, so no live bus. The tab is the map,
+  // opened on your parish with your school and your bus's route; the live bus comes later.
+  function bzMapOnlyHtml(b) {
+    const sc = schoolById(b.schoolId), routes = bzList();
+    return `<div class="map" id="bz-map"></div>
+      <div class="bz-sheet v12-bz" id="bz-sheet" data-state="half" role="region" aria-label="Bus">
+        <div class="bz-grab"><span aria-hidden="true"></span></div>
+        <div class="bz-head"><span class="bz-ico" aria-hidden="true">${I.bus}</span><div class="bz-name"><b>${esc(sc.short || sc.name)}</b><span>${esc(routeParishLabel(b))}</span></div></div>
+        ${routes.length > 1 ? `<div class="bz-kids">${routes.map((x) => `<button type="button" class="chip ${x.id === b.id ? "on" : ""}" data-bz-bus="${x.id}">${esc(x.number)}</button>`).join("")}</div>` : ""}
+        <div class="bz-eta"><b>${esc(b.number)} · ${esc(b.name)}</b><span>Live bus tracking will appear here once your school's buses have GPS trackers. For now, the map shows your bus's route and the schools near you.</span></div>
+      </div>`;
+  }
   function bzMount() {
+    const real = bzBus();
+    if (real) {
+      if (!BZ.el) { BZ.el = document.createElement("div"); BZ.el.className = "bz"; BZ.el.id = "bz"; BZ.el.hidden = true; document.body.insertBefore(BZ.el, $("#tabbar")); }
+      if (BZ.map && BZ.busId === real.id && BZ.el.querySelector("#bz-map")) return;
+      if (BZ.map) { BZ.map.destroy(); BZ.map = null; }
+      BZ.busId = real.id; BZ.none = true; BZ.zone = null; BZ.placing = false;
+      BZ.el.innerHTML = bzMapOnlyHtml(real);
+      const h = $("#bz-map", BZ.el); h.classList.add("full", "bz-map", "bz-nozone");
+      const ll = bzSchoolLL(schoolById(real.schoolId));
+      BZ.map = makeMap(h, real, null, { ...ll, r: 1 }, () => {}, null);
+      BZ.map.setBus(null); BZ.sheetOff = 0;
+      requestAnimationFrame(() => BZ.map && BZ.map.setView("route", reduced ? 0 : 1200));
+      return;
+    }
     const b = bzBus() || bzNoBus(schoolById(bzSchoolId()));
     if (!BZ.el) { BZ.el = document.createElement("div"); BZ.el.className = "bz"; BZ.el.id = "bz"; BZ.el.hidden = true; document.body.insertBefore(BZ.el, $("#tabbar")); }
     if (BZ.map && BZ.busId === b.id && BZ.el.querySelector("#bz-map")) return;
@@ -15680,6 +15838,203 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     else if (S.role === "admin") rows = toolRow("merits", I.check, "Merit points", "Totals by class", "var(--fill)");
     return rows ? `<section class="group life-sec"><div class="group-head"><span class="group-title">Academics</span></div><div class="card list tool-rows">${rows}</div></section>${h}` : h;
   };
+  // ===================================================================
+  // V12 makeover (owner, 14 December 2026): calm and uncluttered.
+  // See docs/design/V12-MAKEOVER.md. One idea per screen, plain rows,
+  // colour only for status, no noise on open, no emoji, timetable as a
+  // day strip and agenda, bus as a map until buses have GPS trackers.
+  // ===================================================================
+
+  // ---------- No noise on open ----------
+  // Sign-in greetings and "while you were away" digests are dropped; real alerts still show.
+  const v12Banner0 = banner;
+  banner = function (o) {
+    const t = (o && o.title) || "";
+    if (/^Welcome( back)?,|while you were away$|^Students who need you$/.test(t)) return;
+    return v12Banner0(o);
+  };
+
+  // ---------- No emoji in the interface ----------
+  const V12_EMO = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍(?:\p{Extended_Pictographic})️?)*\s?/gu;
+  function v12Strip(root) {
+    if (!root) return;
+    if (root.nodeType === 3) { if (V12_EMO.test(root.nodeValue)) root.nodeValue = root.nodeValue.replace(V12_EMO, ""); V12_EMO.lastIndex = 0; return; }
+    if (root.nodeType !== 1 || root.closest("input, textarea, script, style")) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { V12_EMO.lastIndex = 0; if (V12_EMO.test(n.nodeValue)) { V12_EMO.lastIndex = 0; n.nodeValue = n.nodeValue.replace(V12_EMO, ""); } }
+    V12_EMO.lastIndex = 0;
+  }
+  try {
+    new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach(v12Strip); if (m.type === "characterData") v12Strip(m.target); }))
+      .observe(document.body, { childList: true, subtree: true, characterData: true });
+    v12Strip(document.body);
+  } catch (_) { /* older browsers keep the text as it is */ }
+
+  // ---------- Small building blocks ----------
+  const v12Sec = (title, right = "") => `<div class="v12-sec"><h2>${esc(title)}</h2>${right}</div>`;
+  const v12Row = (attrs, title, meta = "", tone = "", lead = "") =>
+    `<button class="v12-row" ${attrs || ""}>${lead || (tone !== null ? `<i class="v12-dot ${tone || ""}" aria-hidden="true"></i>` : "")}<span class="v12-rt"><b>${title}</b>${meta ? `<small>${meta}</small>` : ""}</span>${I.chev}</button>`;
+  const v12Ico = (ic) => `<span class="v12-ico" aria-hidden="true">${ic}</span>`;
+  const v12Cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const v12Head = (date, title, sub) => `<header class="v12-head"><span>${date}</span><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}</header>`;
+
+  // ---------- Today list (all roles): plain rows, a dot for status ----------
+  todayStrip = function () {
+    if (!S.role || !signedIn(S.role) || S.role === "driver") return "";
+    const items = todayItems(), need = items.filter((x) => x.tone !== "g"), fine = items.filter((x) => x.tone === "g");
+    const row = (x) => v12Row(x.attrs, esc(v12Cap(x.text)), "", x.tone);
+    return `<section class="v12-group" id="today-strip">${v12Sec("Today")}
+      <div class="v12-list">${need.length ? need.map(row).join("") : `<div class="v12-empty">${I.check}<span>Nothing needs you right now.</span></div>`}</div>
+      ${fine.length ? `<p class="v12-fine">${fine.map((x) => esc(x.text)).join(" · ")}</p>` : ""}</section>`;
+  };
+
+  // ---------- Home for parents and students ----------
+  const v12Home0 = views.home;
+  function v12NextLesson(k) {
+    if (!k || k.schoolId !== "dhs") return null;
+    const live = isSchoolDay(), wd = live ? todayWd() : 0, n = live ? jmMins() : -1;
+    const ls = daySlots(k.classId, wd).filter((x) => x.kind === "lesson");
+    const cur = ls.find((x) => x.start <= n && n < x.end), nx = ls.find((x) => x.start > n);
+    return { cur, nx, live, done: live && !cur && !nx };
+  }
+  function v12UpNext(k) {
+    const u = v12NextLesson(k); if (!u) return "";
+    const l = u.cur || u.nx;
+    if (!l) return `<section class="v12-group">${v12Sec("Up next")}<div class="v12-hero"><b>Classes are over for today</b><span>${esc(DAYS[(todayWd() + 1) % 5])} starts at 7:45 am.</span></div></section>`;
+    const room = roomFor(l.sub, getClass(k.classId).name);
+    return `<section class="v12-group">${v12Sec(u.cur ? "Now" : u.live ? "Up next" : "Monday", `<button class="v12-link" data-go="timetable" data-ttmode="week">Timetable</button>`)}
+      <button class="v12-hero" data-ttw="${u.live ? todayWd() : 0}|${l.period}" style="--c:${SUBJECT_COLORS[l.sub] || "var(--label2)"}">
+        <span class="v12-hero-time">${hhmm(l.start)}–${hhmm(l.end)}${u.cur ? ` · ${l.end - jmMins()} min left` : u.live ? ` · in ${l.start - jmMins()} min` : ""}</span>
+        <b><i class="v12-dot sub" aria-hidden="true"></i>${esc(l.sub)}</b><span>${esc(l.teacher)} · ${esc(room)}</span></button></section>`;
+  }
+  function v12KidRow(k) {
+    const [al, ac] = attLine(k), nc = nextClass(k), sch = schoolById(k.schoolId);
+    return v12Row(`data-go="child" data-kid="${k.id}"`, esc(k.name), `${esc(sch.short || sch.name)} · ${esc(cname(k.classId))}<br><span class="v12-st ${ac}">${esc(al)}</span>${nc ? ` · ${esc(nc)}` : ""}`, null,
+      `<span class="v12-av" aria-hidden="true">${esc(initials(k.name))}</span>`);
+  }
+  views.home = () => {
+    if (!(S.role === "parent" || S.role === "student") || !signedIn(S.role)) return v12Home0();
+    const me = whoAmI(), kids = myPeople().filter(Boolean), stu = S.role === "student" ? kids[0] : null;
+    const name = me ? first(me.name.replace(/^(Mr|Mrs|Ms|Miss|Dr)\.? /, "")) : "";
+    const ti = todayItems(), fine = ti.filter((x) => x.tone === "g"), seen = new Set();
+    const all = [...attention(kids).map(([text, tone, attrs]) => ({ text, tone, attrs })), ...ti.filter((x) => x.tone !== "g")]
+      .sort((a, b) => ({ r: 0, o: 1 }[a.tone] ?? 2) - ({ r: 0, o: 1 }[b.tone] ?? 2))
+      .filter((x) => { const k = x.text.replace(/^\d+\s+/, "").slice(0, 12).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+    const n = all.length;
+    const quick = stu
+      ? [[I.doc, "Homework", `data-tool="homework"`], [I.sba, "SBAs", `data-go="mysba"`], [I.doc, "What to study", `data-tool="study"`], [I.texts, "Messages", `data-go="school" data-scroll="#sec-msg"`]]
+      : [[I.doc, "Homework", `data-tool="homework"`], [I.doc, "What to study", `data-tool="study"`], [I.doc, "Documents", `data-go="school" data-scroll="#sec-docs"`], [I.texts, "Messages", `data-go="school" data-scroll="#sec-msg"`]];
+    return `${v12Head(fmtDate(todayISO(), true), `${greet()}${name ? ", " + esc(name) : ""}`, n ? `${plural(n, "thing")} for you today` : "You're all caught up")}
+      ${stu ? v12UpNext(stu) : `<section class="v12-group">${v12Sec(kids.length > 1 ? "Your children" : "Your child")}<div class="v12-list">${kids.map(v12KidRow).join("")}</div></section>`}
+      <section class="v12-group" id="today-strip">${v12Sec("Today")}<div class="v12-list">${all.length ? all.map((x) => v12Row(x.attrs, esc(v12Cap(x.text)), "", x.tone)).join("") : `<div class="v12-empty">${I.check}<span>Nothing needs you right now.</span></div>`}</div>
+        ${fine.length ? `<p class="v12-fine">${fine.map((x) => esc(x.text)).join(" · ")}</p>` : ""}</section>
+      <section class="v12-group">${v12Sec("Quick links")}<div class="v12-quick">${quick.map(([ic, l, a]) => `<button class="v12-q" ${a}>${v12Ico(ic)}<span>${esc(l)}</span></button>`).join("")}</div></section>
+      ${S.role === "parent" ? `<button class="v12-plain" data-go="child">Add or manage children</button>` : ""}
+      <div class="tab-space"></div>`;
+  };
+
+  // Parents with several children: just first names in the switcher.
+  kidSwitch = function (busOnly) {
+    if (S.role !== "parent") return "";
+    const kids = myKids().filter((k) => !busOnly || k.busId);
+    if (kids.length < 2) return "";
+    return `<div class="kid-switch">${seg("kid", "", kids.map((k) => [k.id, first(k.name)]), curKid().id, "lg")}</div>`;
+  };
+
+  // ---------- Timetable: a day strip and that day's lessons ----------
+  function v12WeekDates() {
+    const d = new Date(), dow = d.getDay(), mon = new Date(d);
+    mon.setDate(d.getDate() + (dow === 0 ? 1 : dow === 6 ? 2 : 1 - dow));
+    return DAYS.map((_, i) => { const x = new Date(mon); x.setDate(mon.getDate() + i); return x; });
+  }
+  function v12Agenda(modeSeg) {
+    let cid, head, pick = "";
+    if (S.role === "teacher") {
+      const [, , form] = meTeacher(), view = S.ttClass || form.id, vc = getClass(view);
+      pick = v12TtSel();
+      cid = view; head = `Class ${esc(vc.name)}${view === form.id ? " · your form class" : ""}`;
+    } else {
+      const who = S.role === "student" ? findStudent(S.me) : curKid();
+      if (S.role === "parent") pick = kidSwitch();
+      if (!who || who.schoolId !== "dhs") {
+        const sch = who ? schoolById(who.schoolId).name : "The school";
+        return `<div class="largetitle"><h1>Timetable</h1></div>${modeSeg}${pick}<div class="v12-empty card">${esc(sch)} hasn't put its timetable on ScholarHelm JA yet.</div><div class="tab-space"></div>`;
+      }
+      cid = who.classId; head = `${S.role === "student" ? "My lessons" : `${esc(first(who.name))}'s lessons`} · ${esc(cname(who.classId))}`;
+    }
+    TTW.cid = cid;
+    const live = isSchoolDay(), today = todayWd(), wd = S.ttDay ?? (live ? today : 0), dates = v12WeekDates(), n = jmMins();
+    const isToday = live && wd === today;
+    const strip = `<div class="v12-strip" role="tablist" aria-label="Day">${DAYS.map((d, i) =>
+      `<button type="button" role="tab" aria-selected="${i === wd}" class="v12-day${i === wd ? " on" : ""}${live && i === today ? " today" : ""}" data-v12-day="${i}"><span>${d.slice(0, 3)}</span><b>${dates[i].getDate()}</b></button>`).join("")}</div>`;
+    const slots = daySlots(cid, wd);
+    const rows = slots.map((sl) => {
+      if (sl.kind === "lesson" || sl.kind === "free") {
+        const cancel = sl.kind === "free", now = isToday && sl.start <= n && n < sl.end, done = isToday && sl.end <= n;
+        const room = cancel ? "" : roomFor(sl.sub, getClass(cid).name), col = cancel ? "var(--label3)" : SUBJECT_COLORS[sl.sub] || "var(--label2)";
+        return `<button type="button" class="v12-les${now ? " now" : ""}${done ? " done" : ""}${cancel ? " cancel" : ""}" data-ttw="${wd}|${sl.period}" style="--c:${col}">
+          <span class="v12-lt"><b>${hhmm(sl.start)}</b><small>${hhmm(sl.end)}</small></span>
+          <span class="v12-lm"><b>${esc(cancel ? `Cancelled: ${sl.was}` : sl.sub)}</b><small>${cancel ? "Free period" : `${esc(sl.teacher)} · ${esc(room)}`}${sl.changed && !cancel ? " · changed" : ""}</small></span>
+          ${now ? `<span class="v12-now">Now</span>` : ""}</button>`;
+      }
+      if (sl.kind === "dismiss") return `<div class="v12-brk"><span>${hhmm(sl.start)}</span><em>Home time</em></div>`;
+      return `<div class="v12-brk"><span>${hhmm(sl.start)}</span><em>${esc(sl.label.replace("Devotion & register", "Devotion and register"))}</em></div>`;
+    }).join("");
+    return `<div class="largetitle"><h1>Timetable</h1><p>${head}</p></div>
+      ${modeSeg}${pick}${strip}
+      <p class="v12-dayname">${DAYS[wd]} ${dates[wd].getDate()} ${dates[wd].toLocaleString("en-GB", { month: "long" })}${isToday ? " · today" : ""}</p>
+      <div class="v12-agenda">${rows}</div>${changesNote(slots)}<div class="tab-space"></div>`;
+  }
+  const v12Tt0 = views.timetable;
+  views.timetable = () => {
+    const modes = S.role === "parent" ? [["cal", "Calendar"], ["week", "Lessons"]] : S.role === "teacher" ? [["week", "Lessons"], ["day", "Timeline"], ["cal", "Calendar"]] : [["week", "Lessons"], ["cal", "Calendar"]];
+    if (!modes.some((m) => m[0] === S.ttMode)) S.ttMode = modes[0][0];
+    const modeSeg = seg("ttmode", "", modes, S.ttMode, "lg");
+    if (S.ttMode === "week") return v12Agenda(modeSeg);
+    if (S.ttMode === "day") return timetableDay(modeSeg);
+    return v12Tt0().replace(/<div class="seg lg" role="radiogroup" data-seg="ttmode"[\s\S]*?<\/button><\/div>/, modeSeg);
+  };
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest("[data-v12-day]"); if (!t) return;
+    S.ttDay = Number(t.dataset.v12Day); rerenderKeepScroll();
+  });
+
+  // Teachers: a short line under the greeting.
+  const v12Office0 = views.office;
+  views.office = (...a) => String(v12Office0(...a)).replace(/ · parents are texted automatically when you mark someone absent or late/, "");
+
+  function v12TtSel() {
+    const view = S.v12TtView || "mine";
+    const opts = classes.filter((c) => c.schoolId === "dhs").sort((a, b) => a.grade - b.grade || a.name.localeCompare(b.name));
+    const [, , form] = meTeacher();
+    return `<label class="v12-selrow"><span>Showing</span><select class="ios v12-sel" data-v12-ttview aria-label="Whose timetable">
+      <option value="mine" ${view === "mine" ? "selected" : ""}>My lessons</option>
+      ${opts.map((c) => `<option value="${c.id}" ${view === c.id ? "selected" : ""}>Class ${esc(c.name)}${c.id === form.id ? " (form class)" : ""}</option>`).join("")}</select></label>`;
+  }
+  // Teachers' timetable: their own lessons by default, or any class from one menu.
+  const v12Agenda0 = v12Agenda;
+  v12Agenda = function (modeSeg) {
+    if (S.role !== "teacher") return v12Agenda0(modeSeg);
+    const view = S.v12TtView || "mine";
+    if (view !== "mine") { S.ttClass = view; return v12Agenda0(modeSeg); }
+    const sel = v12TtSel();
+    const live = isSchoolDay(), today = todayWd(), wd = S.ttDay ?? (live ? today : 0), dates = v12WeekDates(), n = jmMins(), isToday = live && wd === today;
+    const strip = `<div class="v12-strip" role="tablist" aria-label="Day">${DAYS.map((d, i) =>
+      `<button type="button" role="tab" aria-selected="${i === wd}" class="v12-day${i === wd ? " on" : ""}${live && i === today ? " today" : ""}" data-v12-day="${i}"><span>${d.slice(0, 3)}</span><b>${dates[i].getDate()}</b></button>`).join("")}</div>`;
+    const list = myTeachDay(wd);
+    const rows = list.length ? list.map((x) => { const now = isToday && x.start <= n && n < x.end, done = isToday && x.end <= n;
+      return `<button type="button" class="v12-les${now ? " now" : ""}${done ? " done" : ""}" data-go="office" style="--c:${SUBJECT_COLORS[x.sub] || "var(--label2)"}">
+        <span class="v12-lt"><b>${hhmm(x.start)}</b><small>${hhmm(x.end)}</small></span>
+        <span class="v12-lm"><b>${esc(x.sub)} · ${esc(x.cls.name)}</b><small>${esc(roomFor(x.sub, x.cls.name))} · Period ${x.period}</small></span>${now ? `<span class="v12-now">Now</span>` : ""}</button>`; }).join("")
+      : `<div class="v12-empty">No lessons this day.</div>`;
+    return `<div class="largetitle"><h1>Timetable</h1><p>${plural(list.length, "lesson")} · ${DAYS[wd]}</p></div>
+      ${modeSeg}${sel}${strip}<p class="v12-dayname">${DAYS[wd]} ${dates[wd].getDate()} ${dates[wd].toLocaleString("en-GB", { month: "long" })}${isToday ? " · today" : ""}</p>
+      <div class="v12-agenda">${rows}</div><div class="tab-space"></div>`;
+  };
+  document.addEventListener("change", (e) => {
+    if (!e.target.matches || !e.target.matches("[data-v12-ttview]")) return;
+    S.v12TtView = e.target.value; if (e.target.value !== "mine") S.ttClass = e.target.value; rerenderKeepScroll();
+  });
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();
