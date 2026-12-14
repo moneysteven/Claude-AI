@@ -16,13 +16,14 @@
 
   // ---------- No emoji in the interface ----------
   const V12_EMO = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍(?:\p{Extended_Pictographic})️?)*\s?/gu;
+  // Plain copy: no emoji, and no em dashes (a comma reads the same and looks less machine-made).
+  const v12Copy = (t) => (/[—\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(t) ? t.replace(V12_EMO, "").replace(/\s+—\s+/g, ", ").replace(/—/g, ", ") : t);
   function v12Strip(root) {
     if (!root) return;
-    if (root.nodeType === 3) { if (V12_EMO.test(root.nodeValue)) root.nodeValue = root.nodeValue.replace(V12_EMO, ""); V12_EMO.lastIndex = 0; return; }
+    if (root.nodeType === 3) { const v = v12Copy(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; return; }
     if (root.nodeType !== 1 || root.closest("input, textarea, script, style")) return;
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    for (let n = w.nextNode(); n; n = w.nextNode()) { V12_EMO.lastIndex = 0; if (V12_EMO.test(n.nodeValue)) { V12_EMO.lastIndex = 0; n.nodeValue = n.nodeValue.replace(V12_EMO, ""); } }
-    V12_EMO.lastIndex = 0;
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const v = v12Copy(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
   }
   try {
     new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach(v12Strip); if (m.type === "characterData") v12Strip(m.target); }))
@@ -195,3 +196,17 @@
     if (!e.target.matches || !e.target.matches("[data-v12-ttview]")) return;
     S.v12TtView = e.target.value; if (e.target.value !== "mine") S.ttClass = e.target.value; rerenderKeepScroll();
   });
+
+  // Each screen's sections rise in, one after another, when you open a tab (not on every refresh).
+  let v12LastTab = null;
+  const v12Render0 = render;
+  render = function () {
+    v12Render0();
+    const v = document.getElementById("view"); if (!v) return;
+    const key = `${S.role}|${S.tab}|${S.ttMode || ""}`;
+    if (key !== v12LastTab) {
+      v12LastTab = key;
+      [...v.children].slice(0, 8).forEach((el, i) => { el.style.setProperty("--v12-i", i); el.classList.add("v12-in"); });
+      setTimeout(() => v.querySelectorAll(".v12-in").forEach((el) => el.classList.remove("v12-in")), 900);
+    }
+  };

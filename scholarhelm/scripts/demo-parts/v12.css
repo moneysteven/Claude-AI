@@ -130,3 +130,38 @@ body { font-family: var(--font) !important; letter-spacing: -0.005em; }
   body:not(.role-none) .demo-pill { order: -1; }
 }
 .nav-school { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* ===================================================================
+   V12.1 (owner's design guide, 14 December 2026): one accent for the
+   main action, a display face for titles, calm entrances everywhere.
+   =================================================================== */
+:root { --v12-accent: #0b6b4f; --v12-accent-ink: #ffffff; --v12-display: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; --v12-mono: ui-monospace, "SF Mono", Menlo, monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --v12-accent: #3ccf8e; --v12-accent-ink: #00140c; } }
+:root[data-theme="dark"] { --v12-accent: #3ccf8e; --v12-accent-ink: #00140c; }
+
+/* The main action on a screen is the only coloured button. */
+.btn.filled, .btn.primary, button.filled { background: var(--v12-accent) !important; color: var(--v12-accent-ink) !important; border-color: transparent !important; }
+.btn.filled svg, .btn.primary svg { color: currentColor !important; }
+.btn, .v12-row, .v12-les, .v12-q, .v12-hero, .chip { transition: transform 0.15s ease-out, background 0.2s ease-out; }
+.btn:active, .chip:active, .v12-hero:active { transform: scale(0.97); }
+
+/* Titles in a display face; times and numbers in a steady mono. */
+.v12-head h1, .largetitle h1, .auth-hero h1, h1.brand { font-family: var(--v12-display) !important; font-weight: 700 !important; letter-spacing: -0.02em !important; }
+.v12-lt, .v12-brk span, .v12-hero-time, .receipt-no { font-family: var(--v12-mono); font-size: 0.92em; letter-spacing: 0; }
+.v12-lt b { font-size: 14px; } .v12-lt small { font-size: 12px; }
+
+/* Entrances: each section rises in, 40 ms after the one before. */
+.v12-in { animation: v12Rise 0.26s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--v12-i, 0) * 40ms); }
+@keyframes v12Rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* Progress draws itself. */
+.v12-day b { transition: background 0.25s ease-out, color 0.25s ease-out, transform 0.2s ease-out; }
+.v12-day:active b { transform: scale(0.92); }
+@media (prefers-reduced-motion: reduce) {
+  .v12-in { animation: none !important; }
+  .btn:active, .chip:active, .v12-hero:active, .v12-day:active b { transform: none !important; }
+}
+:root[data-motion="reduce"] .v12-in { animation: none !important; }
+/* Teacher and admin greetings match the parent and student ones. */
+.home-hero .hh-date { text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; font-weight: 500 !important; color: var(--label2) !important; }
+.home-hero h1 { font-family: var(--v12-display) !important; font-size: 30px !important; line-height: 1.15 !important; letter-spacing: -0.02em !important; }
+.home-hero { padding-bottom: 0 !important; min-height: 0 !important; }

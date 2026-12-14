@@ -4721,6 +4721,41 @@ body { font-family: var(--font) !important; letter-spacing: -0.005em; }
   body:not(.role-none) .demo-pill { order: -1; }
 }
 .nav-school { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* ===================================================================
+   V12.1 (owner's design guide, 14 December 2026): one accent for the
+   main action, a display face for titles, calm entrances everywhere.
+   =================================================================== */
+:root { --v12-accent: #0b6b4f; --v12-accent-ink: #ffffff; --v12-display: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; --v12-mono: ui-monospace, "SF Mono", Menlo, monospace; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --v12-accent: #3ccf8e; --v12-accent-ink: #00140c; } }
+:root[data-theme="dark"] { --v12-accent: #3ccf8e; --v12-accent-ink: #00140c; }
+
+/* The main action on a screen is the only coloured button. */
+.btn.filled, .btn.primary, button.filled { background: var(--v12-accent) !important; color: var(--v12-accent-ink) !important; border-color: transparent !important; }
+.btn.filled svg, .btn.primary svg { color: currentColor !important; }
+.btn, .v12-row, .v12-les, .v12-q, .v12-hero, .chip { transition: transform 0.15s ease-out, background 0.2s ease-out; }
+.btn:active, .chip:active, .v12-hero:active { transform: scale(0.97); }
+
+/* Titles in a display face; times and numbers in a steady mono. */
+.v12-head h1, .largetitle h1, .auth-hero h1, h1.brand { font-family: var(--v12-display) !important; font-weight: 700 !important; letter-spacing: -0.02em !important; }
+.v12-lt, .v12-brk span, .v12-hero-time, .receipt-no { font-family: var(--v12-mono); font-size: 0.92em; letter-spacing: 0; }
+.v12-lt b { font-size: 14px; } .v12-lt small { font-size: 12px; }
+
+/* Entrances: each section rises in, 40 ms after the one before. */
+.v12-in { animation: v12Rise 0.26s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--v12-i, 0) * 40ms); }
+@keyframes v12Rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* Progress draws itself. */
+.v12-day b { transition: background 0.25s ease-out, color 0.25s ease-out, transform 0.2s ease-out; }
+.v12-day:active b { transform: scale(0.92); }
+@media (prefers-reduced-motion: reduce) {
+  .v12-in { animation: none !important; }
+  .btn:active, .chip:active, .v12-hero:active, .v12-day:active b { transform: none !important; }
+}
+:root[data-motion="reduce"] .v12-in { animation: none !important; }
+/* Teacher and admin greetings match the parent and student ones. */
+.home-hero .hh-date { text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; font-weight: 500 !important; color: var(--label2) !important; }
+.home-hero h1 { font-family: var(--v12-display) !important; font-size: 30px !important; line-height: 1.15 !important; letter-spacing: -0.02em !important; }
+.home-hero { padding-bottom: 0 !important; min-height: 0 !important; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -15856,13 +15891,14 @@ With no signal: keep working; every change is saved on the phone and syncs by it
 
   // ---------- No emoji in the interface ----------
   const V12_EMO = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|‍(?:\p{Extended_Pictographic})️?)*\s?/gu;
+  // Plain copy: no emoji, and no em dashes (a comma reads the same and looks less machine-made).
+  const v12Copy = (t) => (/[—\u{1F000}-\u{1FAFF}\u2600-\u27BF]/u.test(t) ? t.replace(V12_EMO, "").replace(/\s+—\s+/g, ", ").replace(/—/g, ", ") : t);
   function v12Strip(root) {
     if (!root) return;
-    if (root.nodeType === 3) { if (V12_EMO.test(root.nodeValue)) root.nodeValue = root.nodeValue.replace(V12_EMO, ""); V12_EMO.lastIndex = 0; return; }
+    if (root.nodeType === 3) { const v = v12Copy(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; return; }
     if (root.nodeType !== 1 || root.closest("input, textarea, script, style")) return;
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    for (let n = w.nextNode(); n; n = w.nextNode()) { V12_EMO.lastIndex = 0; if (V12_EMO.test(n.nodeValue)) { V12_EMO.lastIndex = 0; n.nodeValue = n.nodeValue.replace(V12_EMO, ""); } }
-    V12_EMO.lastIndex = 0;
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const v = v12Copy(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
   }
   try {
     new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach(v12Strip); if (m.type === "characterData") v12Strip(m.target); }))
@@ -16035,6 +16071,20 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (!e.target.matches || !e.target.matches("[data-v12-ttview]")) return;
     S.v12TtView = e.target.value; if (e.target.value !== "mine") S.ttClass = e.target.value; rerenderKeepScroll();
   });
+
+  // Each screen's sections rise in, one after another, when you open a tab (not on every refresh).
+  let v12LastTab = null;
+  const v12Render0 = render;
+  render = function () {
+    v12Render0();
+    const v = document.getElementById("view"); if (!v) return;
+    const key = `${S.role}|${S.tab}|${S.ttMode || ""}`;
+    if (key !== v12LastTab) {
+      v12LastTab = key;
+      [...v.children].slice(0, 8).forEach((el, i) => { el.style.setProperty("--v12-i", i); el.classList.add("v12-in"); });
+      setTimeout(() => v.querySelectorAll(".v12-in").forEach((el) => el.classList.remove("v12-in")), 900);
+    }
+  };
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();
