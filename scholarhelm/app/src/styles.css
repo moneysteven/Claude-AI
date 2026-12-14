@@ -27,7 +27,9 @@
   --color-ink-600: #536471;     /* secondary text (demo rgba(60,60,67,.62), made solid and deeper) */
   --color-ink-500: #8e8e93;     /* input borders */
   --color-line: #eff3f4;        /* hairlines */
-  --color-page: #ffffff;        /* grey page background */
+  --color-page: #f5f5f7;        /* page background: never pure white (owner, 14 December 2026); true black in dark mode */
+  --color-accent: #0b6b4f;      /* the one accent: main call-to-action buttons only */
+  --color-on-accent: #ffffff;
   --color-fill: #eff3f4;        /* search bars, segmented controls */
   --color-danger: #c0281e;      /* red text (demo #ff3b30, deepened) */
   --color-danger-50: #ffecea;
@@ -37,6 +39,8 @@
   --color-dot-orange: #ff9500;
   --color-dot-red: #ff3b30;
 
+  --font-display: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; /* large page titles and the Home greeting, at 700 */
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace; /* small labels and time stamps, tabular numbers */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, system-ui, sans-serif; /* the phone's own font: no download */
 
   /* One type scale, from the iOS text styles: 12 13 15 17 20 22 28 34 px.
@@ -45,6 +49,10 @@
   --text-footnote--line-height: 1rem;
   --text-caption: 0.8125rem;    /* 13: details under a row, help text */
   --text-caption--line-height: 1.125rem;
+  --text-meta: 0.875rem;        /* 14: grey meta under a row (V12 brief) */
+  --text-meta--line-height: 1.25rem;
+  --text-row: 1rem;             /* 16: row titles (V12 brief, used medium) */
+  --text-row--line-height: 1.375rem;
   --text-subhead: 0.9375rem;    /* 15: chips, secondary lines */
   --text-subhead--line-height: 1.25rem;
   --text-body: 1.0625rem;       /* 17: body and buttons */
@@ -59,8 +67,8 @@
   --text-title--line-height: 2.125rem;
   --text-display: 1.75rem;      /* 28: big numbers on summary tiles */
   --text-display--line-height: 2.125rem;
-  --text-large: 2.125rem;       /* 34: large page titles */
-  --text-large--line-height: 2.5rem;
+  --text-large: 1.875rem;       /* 30: large page titles (V12 brief: 30/700) */
+  --text-large--line-height: 2.25rem;
 
   /* Corners: 8 chips and small images, 12 buttons and fields, 16 cards and
      grouped lists, 22 the app icon and sheets, fully round for dots and pills. */
@@ -80,6 +88,8 @@ html[data-text="large"] { font-size: 125%; }
 
 /* High contrast (required by the brief). */
 html[data-contrast="high"] {
+  --color-accent: #000000;
+  --color-on-accent: #ffffff;
   --color-helm: #000000;
   --color-helm-dark: #000000;
   --color-ink-600: #000000;
@@ -90,6 +100,43 @@ html[data-contrast="high"] {
   --color-good: #000000;
   --color-danger: #8a0000;
 }
+/* ===================================================================
+   Dark mode (V12 brief, rule 10): follows the phone setting. True black
+   page, #16181c groups, #2f3336 separators, #e7e9ea text, #71767b
+   secondary text. "white" is the colour of a group or sheet, so every
+   bg-white surface turns #16181c, and text-white on an ink button turns
+   dark (a light button with dark text, as in X). High contrast stays light.
+   =================================================================== */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-contrast="high"]) {
+    color-scheme: dark;
+    --color-white: #16181c;
+    --color-helm: #e7e9ea;
+    --color-helm-dark: #ffffff;
+    --color-tint: #71767b;
+    --color-deep: #2f3336;
+    --color-ok-50: #202327;
+    --color-good: #00ba7c;
+    --color-good-50: #0d2219;
+    --color-gold-ink: #f5c400;
+    --color-gold-50: #241f06;
+    --color-ink: #e7e9ea;
+    --color-ink-600: #71767b;
+    --color-ink-500: #5b6268;
+    --color-line: #2f3336;
+    --color-page: #000000;
+    --color-accent: #3ccf8e;
+    --color-on-accent: #0f1419;
+    --color-fill: #202327;
+    --color-danger: #ff6b6b;
+    --color-danger-50: #2a1214;
+    --color-warn: #ffad1f;
+    --color-warn-50: #2a1f0a;
+    --shadow-card: none;
+    --shadow-dialog: 0 12px 40px rgba(0, 0, 0, 0.6);
+  }
+}
+
 html[data-contrast="high"] .sh-card,
 html[data-contrast="high"] .sh-control { border-width: 2px; border-color: #000000; }
 html[data-contrast="high"] a { text-decoration: underline; }
@@ -116,6 +163,7 @@ html[data-contrast="high"] a { text-decoration: underline; }
 /* Respect "reduce motion". */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  :where(button, [role="button"], [role="tab"], summary, a[class*="min-h-"], label[class*="min-h-"]):active { transform: none !important; }
 }
 
 @keyframes sh-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
@@ -124,7 +172,7 @@ html[data-contrast="high"] a { text-decoration: underline; }
 .sh-progress { animation: sh-progress 1.1s linear infinite; }
 
 /* One icon stroke everywhere (the demo's 1.9). */
-svg.lucide { stroke-width: 1.9; }
+svg.lucide { stroke-width: 1.75; } /* V12 brief: one stroke weight, 1.75 */
 
 /* Frosted glass: the floating tab bar and the top bar. */
 .sh-glass {
@@ -136,7 +184,7 @@ html[data-contrast="high"] .sh-glass { background: #ffffff; border: 2px solid #0
 
 /* The soft blue and lilac background on sign-in screens (the demo's aurora).
    It drifts once when the screen opens, then stays still. */
-.sh-aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: #ffffff; }
+.sh-aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: var(--color-page); }
 .sh-aurora i { position: absolute; width: 80vmax; height: 80vmax; border-radius: 50%; opacity: 0.32; }
 .sh-aurora i:nth-child(1) { background: radial-gradient(closest-side, #007aff, transparent); top: -45vmax; left: -30vmax; animation: sh-drift1 6s ease-out 1 both; }
 .sh-aurora i:nth-child(2) { background: radial-gradient(closest-side, #af52de, transparent); top: -35vmax; right: -40vmax; animation: sh-drift2 6s ease-out 1 both; }
@@ -168,52 +216,56 @@ html[data-contrast="high"] .sh-hero { background: #000000; }
    All of it turns into a plain fade or nothing with "reduce motion".
    =================================================================== */
 :root {
-  --sh-spring: cubic-bezier(0.34, 1.36, 0.64, 1); /* small overshoot, like iOS */
-  --sh-ease: cubic-bezier(0.32, 0.72, 0, 1);      /* iOS sheet and push curve */
+  /* V12 brief, rule 11: short and calm, 200-280 ms ease-out, no bounces. */
+  --sh-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sh-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Screen changes. Deeper = slides in from the right; back = from the left;
    another tab = rises and fades in. "backwards" leaves no transform behind. */
-@keyframes sh-page-fade { from { opacity: 0; transform: translateY(10px) scale(0.995); } }
-@keyframes sh-page-push { from { opacity: 0; transform: translateX(32px); } }
-@keyframes sh-page-pop { from { opacity: 0; transform: translateX(-32px); } }
-@keyframes sh-rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
+@keyframes sh-page-fade { from { opacity: 0; transform: translateY(6px); } }
+@keyframes sh-page-push { from { opacity: 0; transform: translateX(24px); } }
+@keyframes sh-page-pop { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes sh-rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes sh-fade { from { opacity: 0; } }
-.sh-page { animation: sh-page-fade 0.42s var(--sh-ease) backwards; }
-.sh-page[data-dir="push"] { animation-name: sh-page-push; animation-duration: 0.46s; }
-.sh-page[data-dir="pop"] { animation-name: sh-page-pop; animation-duration: 0.46s; }
-/* Cards arrive one after another, also when they finish loading. */
-.sh-page :is(.space-y-6, .space-y-4, .grid) > :is(.sh-card, section, article, div),
-.sh-page > :not(:first-child) { animation: sh-rise 0.55s var(--sh-ease) backwards; }
-.sh-page :is(.space-y-6, .space-y-4, .grid) > :nth-child(2) { animation-delay: 50ms; }
-.sh-page :is(.space-y-6, .space-y-4, .grid) > :nth-child(3) { animation-delay: 100ms; }
-.sh-page :is(.space-y-6, .space-y-4, .grid) > :nth-child(4) { animation-delay: 150ms; }
-.sh-page :is(.space-y-6, .space-y-4, .grid) > :nth-child(n+5) { animation-delay: 190ms; }
+.sh-page { animation: sh-page-fade 0.24s var(--sh-ease) backwards; }
+.sh-page[data-dir="push"] { animation-name: sh-page-push; animation-duration: 0.28s; }
+.sh-page[data-dir="pop"] { animation-name: sh-page-pop; animation-duration: 0.28s; }
+/* Sections fade up one after another (owner, 14 December 2026): 260 ms
+   ease-out, 8 px, 40 ms apart, at most 6 steps. */
+@keyframes sh-section-in { from { opacity: 0; transform: translateY(8px); } }
+.sh-page > *,
+.sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > * { animation: sh-section-in 0.26s ease-out backwards; }
+.sh-page > :nth-child(2), .sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > :nth-child(2) { animation-delay: 40ms; }
+.sh-page > :nth-child(3), .sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > :nth-child(3) { animation-delay: 80ms; }
+.sh-page > :nth-child(4), .sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > :nth-child(4) { animation-delay: 120ms; }
+.sh-page > :nth-child(5), .sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > :nth-child(5) { animation-delay: 160ms; }
+.sh-page > :nth-child(n+6), .sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > :nth-child(n+6) { animation-delay: 200ms; }
 
 /* Press: everything you can tap gives a little and springs back. */
 :where(button, [role="button"], [role="tab"], summary, a[class*="min-h-"], label[class*="min-h-"]) {
-  transition: transform 0.42s var(--sh-spring), background-color 0.2s, color 0.2s, box-shadow 0.25s, opacity 0.2s;
+  transition: transform 0.2s var(--sh-ease), background-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
   -webkit-tap-highlight-color: transparent;
 }
 :where(button, [role="button"], [role="tab"], summary, a[class*="min-h-"], label[class*="min-h-"]):not(:disabled):active {
-  transform: scale(0.97); opacity: 0.88; transition-duration: 0.1s;
+  transform: scale(0.97); opacity: 0.85; transition-duration: 0.1s;
 }
 
 /* Sheets and pop-ups spring in; the page behind dims softly. */
-@keyframes sh-sheet-in { from { opacity: 0; transform: translateY(28px) scale(0.96); } }
-@keyframes sh-sheet-out { to { opacity: 0; transform: translateY(18px) scale(0.97); } }
-dialog[open] { animation: sh-sheet-in 0.5s var(--sh-spring); }
-dialog[open]::backdrop { animation: sh-fade 0.3s ease; }
+@keyframes sh-sheet-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes sh-sheet-out { to { opacity: 0; transform: translateY(12px); } }
+dialog[open] { animation: sh-sheet-in 0.26s var(--sh-ease); }
+dialog[open]::backdrop { animation: sh-fade 0.24s ease-out; }
 dialog[data-closing] { animation: sh-sheet-out 0.22s var(--sh-ease) forwards; }
 dialog[data-closing]::backdrop { animation: sh-fade 0.22s ease reverse forwards; }
 
 /* Messages that appear (alerts, notes) fade and drop in. */
-[role="alert"], [role="status"]:not(:has(.sh-skeleton)) { animation: sh-rise 0.4s var(--sh-ease) backwards; }
+[role="alert"], [role="status"]:not(:has(.sh-skeleton)) { animation: sh-rise 0.24s var(--sh-ease) backwards; }
 
 /* Loading cards: a slow soft sweep instead of blinking. */
 .sh-skeleton { position: relative; overflow: hidden; animation: none; }
 .sh-skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  background: linear-gradient(90deg, transparent, var(--sh-shimmer, rgba(255, 255, 255, 0.7)), transparent);
   animation: sh-shimmer 1.6s ease-in-out infinite; }
 @keyframes sh-shimmer { to { transform: translateX(100%); } }
 
@@ -239,10 +291,8 @@ dialog[data-closing]::backdrop { animation: sh-fade 0.22s ease reverse forwards;
 }
 .sh-lens {
   position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 999px; pointer-events: none; z-index: 2;
-  background: rgba(0, 102, 214, 0.10);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 1px rgba(255, 255, 255, 0.35),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.7), 0 2px 10px rgba(0, 40, 120, 0.10);
-  transition: transform 0.55s var(--sh-spring), width 0.3s var(--sh-ease), background-color 0.25s, box-shadow 0.25s;
+  background: rgba(15, 20, 25, 0.07);
+  transition: transform 0.28s var(--sh-ease), width 0.24s var(--sh-ease), background-color 0.2s, box-shadow 0.2s;
   will-change: transform;
 }
 /* While dragging the lens lifts, clears and bends what is under it. */
@@ -257,11 +307,12 @@ dialog[data-closing]::backdrop { animation: sh-fade 0.22s ease reverse forwards;
 }
 .sh-tabbar[data-drag][data-refract] .sh-lens { backdrop-filter: url(#sh-lens-filter) blur(0.4px) saturate(170%) brightness(1.06); }
 .sh-tab-item { position: relative; z-index: 1; }
-.sh-tab-icon { transform: translateY(var(--lift, 0px)) scale(var(--mag, 1)); transition: transform 0.45s var(--sh-spring), color 0.2s; transform-origin: 50% 60%; }
+.sh-tab-icon { transform: translateY(var(--lift, 0px)) scale(var(--mag, 1)); transition: transform 0.24s var(--sh-ease), color 0.2s; transform-origin: 50% 60%; }
 .sh-tabbar[data-drag] .sh-tab-icon { transition: transform 0.12s linear, color 0.2s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sh-page, .sh-page :is(.space-y-6, .space-y-4, .grid) > *, .sh-page > *, dialog[open], dialog[open]::backdrop, [role="alert"], [role="status"] { animation: sh-fade 0.15s ease backwards !important; }
+  /* Reduce motion: no movement at all, the final state is shown straight away. */
+  .sh-page, .sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > *, .sh-page > *, dialog[open], dialog[open]::backdrop, [role="alert"], [role="status"] { animation: none !important; }
   .sh-skeleton::after { display: none; }
   .sh-lens, .sh-tab-icon { transition: none !important; }
 }
@@ -274,27 +325,12 @@ dialog[data-closing]::backdrop { animation: sh-fade 0.22s ease reverse forwards;
    High contrast keeps plain white.
    =================================================================== */
 .sh-aurora-app { z-index: -1; }
-[data-shell] .sh-card.bg-white {
-  background: rgba(255, 255, 255, 0.74);
-  -webkit-backdrop-filter: saturate(170%) blur(18px);
-  backdrop-filter: saturate(170%) blur(18px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.6),
-    0 1px 2px rgba(20, 30, 60, 0.05),
-    0 8px 24px rgba(20, 30, 60, 0.07);
-}
-dialog.sh-card.bg-white {
-  background: rgba(255, 255, 255, 0.86);
-  -webkit-backdrop-filter: saturate(180%) blur(28px);
-  backdrop-filter: saturate(180%) blur(28px);
-  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 0.5px rgba(255, 255, 255, 0.7), 0 24px 60px rgba(10, 20, 50, 0.22);
-}
+/* V12 brief, rule 3: a group is one plain surface with a hairline edge.
+   No glass, no tint, no lift. */
+[data-shell] .sh-card.bg-white { background: var(--color-white); border-color: var(--color-line); box-shadow: none; }
+dialog.sh-card.bg-white { background: var(--color-white); box-shadow: var(--shadow-dialog); }
 dialog.sh-card::backdrop { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-[data-shell] header.sh-glass {
-  background: rgba(250, 250, 252, 0.6);
-  box-shadow: inset 0 -0.5px 0 rgba(255, 255, 255, 0.8), 0 1px 0 rgba(20, 30, 60, 0.04);
-}
+[data-shell] header.sh-glass { background: rgba(255, 255, 255, 0.85); box-shadow: none; }
 [data-shell][data-refract] header.sh-glass {
   backdrop-filter: url(#sh-edge-filter) saturate(180%) blur(20px);
 }
@@ -302,7 +338,7 @@ dialog.sh-card::backdrop { -webkit-backdrop-filter: blur(4px); backdrop-filter: 
   backdrop-filter: url(#sh-edge-filter) saturate(180%) blur(22px);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  [data-shell] .sh-card.bg-white, dialog.sh-card.bg-white { background: #ffffff; }
+  [data-shell] .sh-card.bg-white, dialog.sh-card.bg-white { background: var(--color-white); }
 }
 html[data-contrast="high"] [data-shell] .sh-card.bg-white,
 html[data-contrast="high"] dialog.sh-card.bg-white { background: #ffffff; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
@@ -311,23 +347,21 @@ html[data-contrast="high"] .sh-tabbar { background: #ffffff; backdrop-filter: no
 
 /* A little life: the greeting card catches the light once when it appears. */
 .sh-hero { position: relative; overflow: hidden; }
-.sh-hero::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.22) 50%, transparent 65%);
-  transform: translateX(-120%); animation: sh-sheen 1.6s 0.35s var(--sh-ease) 1 forwards;
-}
+.sh-hero::after { content: none; }
 @keyframes sh-sheen { to { transform: translateX(120%); } }
 /* Bars and progress fill in from the left when they appear. */
 @keyframes sh-grow { from { transform: scaleX(0); } }
-[role="progressbar"] > *, [role="meter"] > * { transform-origin: left center; animation: sh-grow 0.9s 0.15s var(--sh-ease) backwards; }
+[role="progressbar"] > *, [role="meter"] > * { transform-origin: left center; animation: sh-grow 0.6s 0.1s ease-out backwards; }
 @media (prefers-reduced-motion: reduce) {
   .sh-hero::after { display: none; }
   [role="progressbar"] > *, [role="meter"] > * { animation: none !important; }
 }
 
-/* Timetable week: days across, times down. Each subject keeps one soft colour. */
-.sh-week-cell { background: hsl(var(--hue) 70% 94%); color: hsl(var(--hue) 55% 24%); box-shadow: inset 3px 0 0 hsl(var(--hue) 60% 50%); }
-.sh-week-today .sh-week-cell { background: hsl(var(--hue) 75% 90%); }
+/* Timetable week: days across, times down. Neutral (V12 brief, rule 8):
+   no colour tiles, only the subject's small dot. */
+.sh-week-cell { background: var(--color-fill); color: var(--color-ink); }
+.sh-week-today .sh-week-cell { background: var(--color-ok-50); box-shadow: inset 0 0 0 1px var(--color-line); }
+.sh-dot { background: hsl(var(--hue) 55% 50%); }
 .sh-week-now { outline: 2px solid var(--color-helm); outline-offset: 1px; }
 html[data-contrast="high"] .sh-week-cell { background: #fff; color: #000; box-shadow: inset 0 0 0 2px #000; }
 
@@ -337,11 +371,11 @@ html[data-contrast="high"] .sh-week-cell { background: #fff; color: #000; box-sh
 .sh-expand[data-open] > div > * { animation: sh-rise 0.4s var(--sh-ease) backwards; }
 /* Rings draw in. */
 @keyframes sh-ring-in { from { stroke-dashoffset: var(--dash, 164); } }
-.sh-ring { transition: stroke-dashoffset 0.9s var(--sh-ease); animation: sh-ring-in 1s 0.15s var(--sh-ease) backwards; }
+.sh-ring { transition: stroke-dashoffset 0.6s ease-out; animation: sh-ring-in 0.6s 0.1s ease-out backwards; }
 /* iOS segmented control with a sliding white pill. */
 .sh-seg { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(118, 118, 128, 0.12); }
 .sh-seg > button { flex: 1; min-height: 36px; border-radius: 8px; font-weight: 600; font-size: 15px; color: var(--color-ink); transition: background-color 0.3s var(--sh-ease), box-shadow 0.3s var(--sh-ease); }
-.sh-seg > button[aria-selected="true"] { background: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); }
+.sh-seg > button[aria-selected="true"] { background: var(--sh-seg-on, #fff); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); }
 @media (prefers-reduced-motion: reduce) { .sh-expand { transition: none; } .sh-ring { animation: none; } }
 
 /* ===================================================================
@@ -364,14 +398,15 @@ html[data-contrast="high"] .sh-week-cell { background: #fff; color: #000; box-sh
   transition: width 0.35s var(--sh-ease), height 0.35s var(--sh-ease), left 0.35s var(--sh-ease), top 0.35s var(--sh-ease);
   animation: sh-zone-in 0.5s var(--sh-spring) backwards; pointer-events: none; }
 @keyframes sh-zone-in { from { transform: scale(0.6); opacity: 0; } }
-.sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-glass-pill {
-  background: rgba(255, 255, 255, 0.72);
+.sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-glass-pill, .sh-map-label {
+  background: rgba(255, 255, 255, 0.86);
   -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 0.5px rgba(255,255,255,.6), 0 10px 30px rgba(10, 20, 50, 0.16);
 }
 [data-refract] .sh-bus-sheet { backdrop-filter: url(#sh-edge-filter) saturate(180%) blur(22px); }
 .sh-map-btn { display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: 14px; color: var(--color-ink); }
-.sh-bus-sheet { animation: sh-sheet-in 0.55s var(--sh-spring) backwards; transition: padding 0.35s var(--sh-ease); }
+.sh-bus-sheet { animation: sh-sheet-in 0.26s var(--sh-ease) backwards; transition: padding 0.24s var(--sh-ease); }
+.sh-map-label { color: var(--color-ink); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
 .sh-zone-banner { animation: sh-banner-in 0.5s var(--sh-spring); }
 @keyframes sh-banner-in { from { transform: translateY(-120%); opacity: 0; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -382,3 +417,41 @@ html[data-contrast="high"] :is(.sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-
   .sh-map-glide, .sh-bus-dot, .sh-zone, .sh-tile { transition: none !important; }
   .sh-bus-pulse { display: none; }
 }
+
+/* ===================================================================
+   Dark mode: the few surfaces drawn with fixed colours (glass, map).
+   =================================================================== */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-contrast="high"]) {
+    --sh-shimmer: rgba(255, 255, 255, 0.06);
+    --sh-seg-on: #2f3336;
+  }
+  :root:not([data-contrast="high"]) .sh-glass,
+  :root:not([data-contrast="high"]) [data-shell] header.sh-glass { background: rgba(0, 0, 0, 0.72); }
+  :root:not([data-contrast="high"]) .sh-tabbar {
+    background: rgba(22, 24, 28, 0.78);
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.6);
+  }
+  :root:not([data-contrast="high"]) .sh-tabbar::before { display: none; }
+  :root:not([data-contrast="high"]) .sh-lens { background: rgba(255, 255, 255, 0.1); }
+  :root:not([data-contrast="high"]) .sh-tabbar[data-drag] .sh-lens { background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
+  :root:not([data-contrast="high"]) .sh-seg { background: #202327; }
+  :root:not([data-contrast="high"]) .sh-map { background-color: #15171a; background-image:
+    linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); }
+  /* Map pictures are drawn for daytime: dim and invert them so the map is dark too. */
+  :root:not([data-contrast="high"]) .sh-tile[data-in] { opacity: 1; filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }
+  :root:not([data-contrast="high"]) :is(.sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-glass-pill, .sh-map-label) {
+    background: rgba(22, 24, 28, 0.9);
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+  :root:not([data-contrast="high"]) dialog::backdrop { background: rgba(91, 112, 131, 0.35); }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root:not([data-contrast="high"]) :is(.sh-tabbar, .sh-map-btn, .sh-bus-sheet, .sh-glass-pill) { background: #16181c; }
+  }
+}
+
+/* Type trio (owner, 14 December 2026; no web fonts): a rounded display face
+   for large titles, the system sans for reading, a monospace for small
+   labels and time stamps. */
+.sh-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; }
+.sh-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }

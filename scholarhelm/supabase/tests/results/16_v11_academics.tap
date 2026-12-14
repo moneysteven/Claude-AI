@@ -119,33 +119,36 @@ ok 83 - early warning: the reason says the attendance
 ok 84 - early warning: marks down in 2 subjects, with the numbers
 ok 85 - early warning: down in only 1 subject is not listed
 ok 86 - early warning: unreleased marks are not used
-ok 87 - early warning: only the form class
+ok 87 - early warning: a drop of under 5 points in each subject is not listed
+ok 88 - early warning: 5 points down in one subject and 4.5 in another is only 1 subject down
+ok 89 - early warning: exactly 5 points down in 2 subjects is listed
+ok 90 - early warning: only the form class
 
-ok 88 - early warning: a teacher with no form class sees the classes they teach
-ok 89 - early warning: only 8B for them
+ok 91 - early warning: a teacher with no form class sees the classes they teach
+ok 92 - early warning: only 8B for them
 
-ok 90 - early warning: guidance sees the whole school
+ok 93 - early warning: guidance sees the whole school
 
-ok 91 - early warning: the dean sees the whole school
+ok 94 - early warning: the dean sees the whole school
 
-ok 92 - early warning: guidance without the authenticator code is refused (staff need it)
+ok 95 - early warning: guidance without the authenticator code is refused (staff need it)
 
-ok 93 - early warning: the school admin sees the whole school
+ok 96 - early warning: the school admin sees the whole school
 
-ok 94 - early warning: another school's admin is refused
+ok 97 - early warning: another school's admin is refused
 
-ok 95 - early warning: another school's teacher is refused
+ok 98 - early warning: another school's teacher is refused
 
-ok 96 - early warning: a parent is refused
+ok 99 - early warning: a parent is refused
 
-ok 97 - early warning: a student is refused
+ok 100 - early warning: a student is refused
 
-ok 98 - tables: no direct insert into merit points
-ok 99 - tables: no direct delete from study ticks
-ok 100 - tables: no direct update of SBA stages
+ok 101 - tables: no direct insert into merit points
+ok 102 - tables: no direct delete from study ticks
+ok 103 - tables: no direct update of SBA stages
 
-ok 101 - signed-out: cannot read merit points
-ok 102 - signed-out: cannot call study_family
-ok 103 - signed-out: cannot call early_warning
-ok 104 - audit: changes to the new tables are logged
-1..104
+ok 104 - signed-out: cannot read merit points
+ok 105 - signed-out: cannot call study_family
+ok 106 - signed-out: cannot call early_warning
+ok 107 - audit: changes to the new tables are logged
+1..107

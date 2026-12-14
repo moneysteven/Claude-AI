@@ -75,7 +75,7 @@ function StatementView({ s, canVoid, onChanged }: { s: Statement; canVoid: boole
                 <div className="flex justify-between gap-3">
                   <span className={p.voided ? 'line-through' : undefined}>
                     {formatDay(p.received_on)} · {METHOD_LABEL[p.method]}
-                    <span className="block text-caption text-ink-600">Receipt {p.receipt_number}</span>
+                    <span className="block text-caption text-ink-600">Receipt <span className="sh-mono">{p.receipt_number}</span></span>
                   </span>
                   <span className={`font-semibold ${p.voided ? 'line-through' : ''}`}>{formatMoney(Number(p.amount_jmd))}</span>
                 </div>

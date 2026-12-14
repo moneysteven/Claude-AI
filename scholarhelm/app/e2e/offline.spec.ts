@@ -6,7 +6,7 @@ import { chooseRole, getThrough, signInWithEmail } from './helpers';
 test('a parent opens the app with no signal and sees the saved copy', async ({ page, context }) => {
   await signInWithEmail(page, 'demo.parent@demohigh.example');
   await getThrough(page);
-  await expect(page.getByRole('heading', { name: 'Kemar Demofamily' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /Kemar Demofamily/ }).first()).toBeVisible();
   // Wait until the app's own files are kept on the phone.
   await page.evaluate('navigator.serviceWorker.ready.then(() => true)');
 
@@ -18,7 +18,7 @@ test('a parent opens the app with no signal and sees the saved copy', async ({ p
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByText(/Saved copy from/).first()).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('heading', { name: 'Kemar Demofamily' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /Kemar Demofamily/ }).first()).toBeVisible();
   await expect(page.getByText("You're offline.", { exact: false })).toBeVisible();
 
   // Back online: "Try again" loads fresh data and the note goes away.

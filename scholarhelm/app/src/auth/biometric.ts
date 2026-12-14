@@ -17,7 +17,7 @@ export async function canUseBiometric(): Promise<boolean> {
 /** The words for this phone: "Face ID" on Apple, "fingerprint" elsewhere. */
 export function biometricName(ua: string = typeof navigator !== 'undefined' ? navigator.userAgent : ''): string {
   if (/iPhone|iPad|iPod|Macintosh/.test(ua)) return 'Face ID or Touch ID';
-  if (/Android/.test(ua)) return 'fingerprint or face unlock';
+  if (/Android/.test(ua)) return 'fingerprint or face recognition';
   if (/Windows/.test(ua)) return 'Windows Hello';
   return 'face or fingerprint';
 }

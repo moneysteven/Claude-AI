@@ -20,7 +20,7 @@ export function AuthLayout({ title, intro, children, wide = false, bare = false,
           <div className="flex flex-col items-center pt-6 text-center">
             <img src="/brand/logo-192.webp" fetchPriority="high" alt="ScholarHelm JA logo" width={96} height={96}
               className="size-24 rounded-sheet object-cover shadow-dialog" />
-            <h1 className="mt-5 text-large font-extrabold tracking-tight" id="page-title" tabIndex={-1}>
+            <h1 className="sh-display mt-5 text-large" id="page-title" tabIndex={-1}>
               {title}
             </h1>
             {intro && <div className="mt-1 text-body text-ink-600">{intro}</div>}

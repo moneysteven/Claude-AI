@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { percentOf, scoreError } from '../grades/Classes';
 import { bySubject } from '../grades/Marks';
 import { dueLabel } from '../learning/Homework';
-import { isoWeekday } from '../learning/Timetable';
+import { isoWeekday, weekDates } from '../learning/Timetable';
+import { isNowJm } from '../home/rows';
 import { exceptionsFrom } from '../attendance/data';
 
 describe('gradebook checks', () => {
@@ -38,6 +39,17 @@ describe('homework and timetable', () => {
   it('knows the weekday', () => {
     expect(isoWeekday('2026-12-07')).toBe(1);
     expect(isoWeekday('2026-12-13')).toBe(7);
+  });
+  it('day strip: Monday to Friday of this week, or the coming week at the weekend', () => {
+    expect(weekDates('2026-12-16')).toEqual(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18']);
+    expect(weekDates('2026-12-14')[0]).toBe('2026-12-14');
+    expect(weekDates('2026-12-19')[0]).toBe('2026-12-21');
+    expect(weekDates('2026-12-20')[4]).toBe('2026-12-25');
+  });
+  it('marks the lesson on now (Jamaica time)', () => {
+    const at = new Date('2026-12-14T13:10:00Z'); // 8:10 am in Jamaica
+    expect(isNowJm('08:00:00', '08:45:00', at)).toBe(true);
+    expect(isNowJm('08:45:00', '09:30:00', at)).toBe(false);
   });
 });
 

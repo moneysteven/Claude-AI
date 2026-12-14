@@ -1,5 +1,7 @@
 // Early warning. Students whose attendance this term is under 90%, or
-// whose marks went down in 2 or more subjects (released marks only),
+// whose marks went down in 2 or more subjects (released marks only). A
+// subject is "down" when the latest mark is 5 percentage points or more
+// below the one before (owner decision, 14 December 2026),
 // with the reasons. Teachers see their form class (or the classes they
 // teach); deans, guidance and the school admin see the whole school.
 import { ShieldCheck } from 'lucide-react';
@@ -30,25 +32,25 @@ export default function EarlyWarning() {
   const state = useRpc<WarningData>('early_warning', { p_school: active?.school?.id ?? '' });
   return (
     <>
-      <PageHeader title="Early warning" subtitle="Attendance under 90% this term, or marks down in 2 or more subjects." />
+      <PageHeader title="Early warning" subtitle="Attendance under 90% this term, or marks down 5 points or more in 2 or more subjects." />
       <Loadable state={state} lines={4}>
         {(d) => (
-          <Card title={`${SCOPE_WORDS[d.scope]}${d.term ? ` · ${d.term.name}` : ''}`}>
+          <Card title={`${SCOPE_WORDS[d.scope]}${d.term ? ` · ${d.term.name}` : ''}`} flush>
             {d.students.length === 0 ? (
               <EmptyState icon={ShieldCheck} title="No one on the list">Nobody is under 90% attendance or down in 2 or more subjects.</EmptyState>
             ) : (
               <ul className="divide-y divide-line">
                 {d.students.map((s) => (
-                  <li key={s.student_id} className="space-y-1 py-3">
+                  <li key={s.student_id} className="space-y-1 py-3.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="min-w-0 flex-1 font-semibold">{s.name}</span>
-                      <span className="text-caption text-ink-600">{s.class}</span>
+                      <span className="min-w-0 flex-1 text-row font-medium">{s.name}</span>
+                      <span className="text-meta text-ink-600">{s.class}</span>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-x-4 gap-y-1">
                       {s.attendance_percent != null && s.attendance_percent < d.threshold && <Badge kind="absent">Attendance {formatPercent(s.attendance_percent)}</Badge>}
                       {s.subjects_down >= 2 && <Badge kind="warning">Down in {s.subjects_down} subjects</Badge>}
                     </div>
-                    <ul className="list-disc pl-6 text-ink-600">
+                    <ul className="space-y-0.5 text-meta text-ink-600">
                       {s.reasons.map((r, i) => <li key={i}>{r}</li>)}
                     </ul>
                   </li>

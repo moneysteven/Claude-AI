@@ -1,13 +1,15 @@
-// Parent or guardian home, laid out as in the original demo: a compact
-// greeting card, then "Today" (what needs attention, with a status dot per
-// child), then each child's day, then alerts from the school.
+// Parent or guardian home (V12 makeover): the greeting, then three plain
+// groups of rows: "Today" (each child's register and anything to decide),
+// "Your children" (attendance this term) and alerts from the school.
+// The bus is not shown here: there is no live bus until the schools fit
+// GPS trackers (busLine is kept for when they do).
 import { useState } from 'react';
-import { Link } from 'react-router';
-import { Bell, Bus, ClipboardCheck, ShieldAlert, TrendingDown, UserRound } from 'lucide-react';
-import { Badge, Button, ButtonLink, Card, EmptyState, ListRow, Loadable, type BadgeKind } from '../../design';
+import { UserRound } from 'lucide-react';
+import { Badge, Card, EmptyState, Loadable, type BadgeKind } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatPercent, relativeTime } from '../../lib/format';
 import { GreetingCard } from './GreetingCard';
+import { EmptyRow, Row, type Status } from './rows';
 import { supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 
@@ -48,45 +50,17 @@ export function busLine(bus: NonNullable<Child['bus']>): string {
   return `Bus: ${bus.route}`;
 }
 
-const DOT: Record<Mark, string> = { present: 'bg-dot-green', late: 'bg-dot-orange', absent: 'bg-dot-red', excused: 'bg-ink-500' };
+const STATUS: Record<Mark, Status> = { present: 'green', late: 'orange', absent: 'red', excused: null };
 
 function isLow(child: Child, fallbackAlert: number | null): { low: boolean; alertAt: number | null } {
   const alertAt = child.alert_percent ?? fallbackAlert;
   return { low: alertAt != null && child.attendance_rate != null && child.attendance_rate < alertAt, alertAt };
 }
 
-/** One child's day: attendance this term and the bus. Today's register is in "Today" above. */
-function ChildCard({ child, fallbackAlert }: { child: Child; fallbackAlert: number | null }) {
-  const { low, alertAt } = isLow(child, fallbackAlert);
-  return (
-    <Card as="article" title={`${child.first_name} ${child.last_name}`} action={child.class ? <span className="text-caption text-ink-600">{child.class}</span> : undefined}>
-      <ul className="divide-y divide-line">
-        <li className="flex min-h-12 items-center gap-3 py-2">
-          <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${low ? 'bg-dot-red' : 'bg-dot-green'}`} />
-          <span className="flex-1">Attendance this term</span>
-          <span className={`font-semibold ${low ? 'text-danger' : ''}`}>{formatPercent(child.attendance_rate)}</span>
-        </li>
-        {child.bus && (
-          <li className="flex min-h-12 items-center gap-3 py-2">
-            <Bus aria-hidden="true" className="size-5 shrink-0 text-helm" />
-            <span className="flex-1">{child.bus.route}</span>
-            <span className="text-right text-ink-600">{busLine(child.bus)}</span>
-          </li>
-        )}
-      </ul>
-      {low && (
-        <p className="mt-2 text-caption text-danger">
-          Below the school's {formatPercent(alertAt)} target. <Link to="/attendance">See the days missed</Link>.
-        </p>
-      )}
-    </Card>
-  );
-}
-
 function todayText(c: Child): string {
   const m = c.attendance_today;
-  if (!m) return `${c.first_name}: register not taken yet`;
-  return `${c.first_name}: ${MARK_TEXT[m.status].toLowerCase()} today${m.minutes_late ? `, ${m.minutes_late} min` : ''}`;
+  if (!m) return 'Register not taken yet';
+  return `${MARK_TEXT[m.status]} today${m.minutes_late ? `, ${m.minutes_late} min` : ''}`;
 }
 
 export function FamilyHome() {
@@ -112,74 +86,59 @@ export function FamilyHome() {
       <GreetingCard name={ctx?.profile?.first_name ?? ''} dateLine={d ? formatDay(d.today) : undefined} needs={needs} />
       <Loadable state={state}>
         {(d) => (
-          <div className="space-y-6">
-            <section aria-labelledby="today-h">
-              <h2 id="today-h" className="mb-2 px-1 text-title-sm font-bold">Today</h2>
-              {d.children.length === 0 ? (
-                <Card>
-                  <EmptyState icon={UserRound} title="No children linked yet">
-                    The school links your children to your account. If one is missing, contact the school office.
-                  </EmptyState>
-                </Card>
-              ) : (
-                <div className="sh-card divide-y divide-line rounded-card border border-transparent bg-white px-4 shadow-card">
+          <div className="space-y-8">
+            {d.children.length === 0 ? (
+              <Card>
+                <EmptyState icon={UserRound} title="No children linked yet">
+                  The school links your children to your account. If one is missing, contact the school office.
+                </EmptyState>
+              </Card>
+            ) : (
+              <Card title="Today" flush>
+                <div className="divide-y divide-line">
                   {d.children.map((c) => {
                     const m = c.attendance_today;
                     return (
-                      <div key={`t-${c.id}`} className="flex min-h-12 items-center gap-3 py-3">
-                        <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${m ? DOT[m.status] : 'bg-ink-500'}`} />
-                        <span className="min-w-0 flex-1">{todayText(c)}</span>
-                        {m && <Badge kind={m.status as BadgeKind}>{MARK_TEXT[m.status]}</Badge>}
-                      </div>
+                      <Row key={`t-${c.id}`} status={m ? STATUS[m.status] : null} title={c.first_name} detail={todayText(c)}
+                        trailing={m ? <Badge kind={m.status as BadgeKind}>{MARK_TEXT[m.status]}</Badge> : undefined} />
                     );
                   })}
                   {consent.map((c) => (
-                    <div key={`c-${c.id}`} className="flex gap-3 py-3">
-                      <ShieldAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-warn" />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold">Consent needed for {c.first_name}</p>
-                        <p className="text-caption text-ink-600">The school needs your decision on how {c.first_name}'s information is used.</p>
-                        <ButtonLink to="/privacy" variant="secondary" className="mt-2">Review and decide</ButtonLink>
-                      </div>
-                    </div>
-                  ))}
-                  {low.map((c) => (
-                    <ListRow key={`l-${c.id}`} to="/attendance" icon={TrendingDown}
-                      title={`${c.first_name}'s attendance is ${formatPercent(c.attendance_rate)}`}
-                      detail="Below the school's target. See the days missed." />
+                    <Row key={`c-${c.id}`} to="/privacy" status="orange" title={`Consent needed for ${c.first_name}`}
+                      detail={`Decide how ${c.first_name}'s information is used`} />
                   ))}
                 </div>
-              )}
-            </section>
-
-            {d.children.length > 0 && (
-              <section aria-labelledby="kids-h">
-                <h2 id="kids-h" className="mb-2 px-1 text-title-sm font-bold">{d.children.length === 1 ? `${d.children[0]?.first_name ?? ''}'s day` : "Your children's day"}</h2>
-                <div className="grid gap-4 lg:grid-cols-2">
-                  {d.children.map((c) => (
-                    <ChildCard key={c.id} child={c} fallbackAlert={fallback} />
-                  ))}
-                </div>
-              </section>
+              </Card>
             )}
 
-            <Card
-              title="Alerts from the school"
-              action={d.unread > 0 ? <Button variant="ghost" busy={busy} onClick={markAllRead}>Mark all read</Button> : undefined}
-            >
+            {d.children.length > 0 && (
+              <Card title={d.children.length === 1 ? 'Your child' : 'Your children'} flush>
+                <div className="divide-y divide-line">
+                  {d.children.map((c) => {
+                    const { low, alertAt } = isLow(c, fallback);
+                    return (
+                      <Row key={c.id} to="/attendance" status={low ? 'red' : null}
+                        title={`${c.first_name} ${c.last_name}`}
+                        detail={`${c.class ? `${c.class} · ` : ''}Attendance this term${low ? `, below the ${formatPercent(alertAt)} target` : ''}`}
+                        trailing={<span className={`text-row font-semibold tabular-nums ${low ? 'text-danger' : 'text-ink'}`}>{formatPercent(c.attendance_rate)}</span>} />
+                    );
+                  })}
+                </div>
+              </Card>
+            )}
+
+            <Card title="Alerts from the school" flush
+              action={d.unread > 0 ? (
+                <button type="button" className="font-semibold text-ink disabled:opacity-60" disabled={busy} onClick={markAllRead}>Mark all read</button>
+              ) : undefined}>
               {d.alerts.length === 0 ? (
-                <EmptyState icon={Bell} title="No alerts">You will see absences, bus updates and school notices here.</EmptyState>
+                <EmptyRow>No alerts. Absences and school notices show here.</EmptyRow>
               ) : (
                 <div className="divide-y divide-line">
                   {d.alerts.map((a) => (
-                    <ListRow
-                      key={a.id}
-                      to={a.link ?? '/notifications'}
-                      icon={a.kind.startsWith('attendance') ? ClipboardCheck : a.kind.startsWith('bus') ? Bus : Bell}
-                      title={a.title}
+                    <Row key={a.id} to={a.link ?? '/notifications'} title={a.title}
                       detail={`${a.body ? `${a.body} · ` : ''}${relativeTime(a.created_at)}`}
-                      trailing={a.read ? undefined : <Badge kind="pending">New</Badge>}
-                    />
+                      trailing={a.read ? undefined : <span className="size-2 shrink-0 rounded-full bg-helm" role="img" aria-label="New" />} />
                   ))}
                 </div>
               )}

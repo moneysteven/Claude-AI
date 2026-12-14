@@ -29,8 +29,9 @@ test.describe('sign in and Today, per role', () => {
   test('parent sees both children and the consent prompt', async ({ page }) => {
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
-    await expect(page.getByRole('heading', { name: 'Kemar Demofamily' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Jaheim Demofamily' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your children' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Kemar Demofamily/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Jaheim Demofamily/ })).toBeVisible();
     await expect(page.getByText('Consent needed for Jaheim')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Alerts from the school' })).toBeVisible();
   });

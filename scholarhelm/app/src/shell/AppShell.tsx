@@ -102,7 +102,7 @@ export function AppShell() {
             <Link
               to="/notifications"
               className="relative inline-flex min-h-12 min-w-12 items-center justify-center rounded-full text-helm hover:bg-fill"
-              aria-label={unread ? `Alerts, ${unread} unread` : 'Alerts'}
+              aria-label={unread ? `Alerts, ${unread > 9 ? '9+' : unread} unread` : 'Alerts'}
             >
               <Bell aria-hidden="true" className="size-6" />
               {unread > 0 && (

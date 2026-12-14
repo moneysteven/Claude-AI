@@ -68,6 +68,9 @@ test.describe.serial('marks, homework and notices', () => {
     await row.getByRole('button', { name: 'Mark done' }).click();
     await expect(row.getByRole('button', { name: 'Done' })).toBeVisible();
     await page.goto('/timetable');
+    // Day view first (day strip and agenda); the week grid is one tap away.
+    await expect(page.getByRole('tablist', { name: 'Day' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Week' }).click();
     await expect(page.getByRole('columnheader', { name: /Mon/ })).toBeVisible();
     await page.getByRole('button', { name: /, Monday, / }).first().click();
     await expect(page.getByRole('dialog')).toBeVisible();

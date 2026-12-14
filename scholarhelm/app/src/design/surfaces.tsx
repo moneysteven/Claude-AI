@@ -6,22 +6,28 @@ import {
   Check, ChevronRight, CircleAlert, CircleCheck, Clock, Info, TriangleAlert, X, type LucideIcon,
 } from 'lucide-react';
 
-export function Card({ title, action, children, className = '', as: Tag = 'section' }:
-  { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; as?: 'section' | 'div' | 'article' }) {
+/**
+ * A group (V12 brief, rules 3 and 5): one plain surface with a hairline
+ * edge. Its title sits above it in small grey text, as in iOS Settings.
+ * "flush" is for lists of rows: no padding above and below, so the
+ * hairline separators run to the edge.
+ */
+export function Card({ title, action, children, className = '', as: Tag = 'section', flush = false }:
+  { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; as?: 'section' | 'div' | 'article'; flush?: boolean }) {
   const id = useId();
+  const box = `sh-card rounded-card border border-transparent bg-white shadow-card ${flush ? 'px-4 py-1' : 'p-4 lg:p-5'}`;
+  if (!title && !action) return <Tag className={`${box} ${className}`}>{children}</Tag>;
   return (
-    <Tag className={`sh-card rounded-card border border-transparent bg-white p-4 shadow-card lg:p-5 ${className}`} aria-labelledby={title ? id : undefined}>
-      {(title || action) && (
-        <div className="mb-3 flex items-center justify-between gap-3">
-          {title && (
-            <h2 id={id} className="min-w-0 text-title-sm font-bold">
-              {title}
-            </h2>
-          )}
-          {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
-        </div>
-      )}
-      {children}
+    <Tag className={className} aria-labelledby={title ? id : undefined}>
+      <div className="mb-2 flex min-h-6 items-end justify-between gap-3 px-4">
+        {title && (
+          <h2 id={id} className="min-w-0 text-caption font-semibold text-ink-600">
+            {title}
+          </h2>
+        )}
+        {action && <div className="shrink-0 whitespace-nowrap text-caption">{action}</div>}
+      </div>
+      <div className={box}>{children}</div>
     </Tag>
   );
 }
@@ -49,24 +55,26 @@ export function Alert({ tone = 'info', title, children, action }: { tone?: Tone;
 }
 
 export type BadgeKind = 'present' | 'absent' | 'late' | 'excused' | 'pending' | 'approved' | 'paid' | 'overdue' | 'neutral' | 'warning';
+// Colour means status only (V12 brief, rule 4): a badge is a coloured
+// word with a small icon, never a filled pill.
 const badgeStyle: Record<BadgeKind, { cls: string; icon: LucideIcon | null }> = {
-  present: { cls: 'bg-good-50 text-good', icon: Check },
-  approved: { cls: 'bg-good-50 text-good', icon: Check },
-  paid: { cls: 'bg-good-50 text-good', icon: Check },
-  absent: { cls: 'bg-danger-50 text-danger', icon: X },
-  overdue: { cls: 'bg-danger-50 text-danger', icon: TriangleAlert },
-  late: { cls: 'bg-warn-50 text-warn', icon: Clock },
-  warning: { cls: 'bg-warn-50 text-warn', icon: TriangleAlert },
-  pending: { cls: 'bg-gold-50 text-gold-ink', icon: Clock },
-  excused: { cls: 'bg-fill text-ink', icon: Info },
-  neutral: { cls: 'bg-fill text-ink', icon: null },
+  present: { cls: 'text-good', icon: Check },
+  approved: { cls: 'text-good', icon: Check },
+  paid: { cls: 'text-good', icon: Check },
+  absent: { cls: 'text-danger', icon: X },
+  overdue: { cls: 'text-danger', icon: TriangleAlert },
+  late: { cls: 'text-warn', icon: Clock },
+  warning: { cls: 'text-warn', icon: TriangleAlert },
+  pending: { cls: 'text-ink-600', icon: Clock },
+  excused: { cls: 'text-ink-600', icon: Info },
+  neutral: { cls: 'text-ink-600', icon: null },
 };
 
 /** A status is always an icon and a word, never colour alone. */
 export function Badge({ kind, children }: { kind: BadgeKind; children: ReactNode }) {
   const { cls, icon: Icon } = badgeStyle[kind];
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-caption font-semibold ${cls}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap text-caption font-semibold ${cls}`}>
       {Icon && <Icon aria-hidden="true" className="size-4" />}
       {children}
     </span>
@@ -78,16 +86,16 @@ export function ListRow({ to, onClick, icon: Icon, title, detail, trailing }:
   { to?: string; onClick?: () => void; icon?: LucideIcon; title: ReactNode; detail?: ReactNode; trailing?: ReactNode }) {
   const inner = (
     <>
-      {Icon && <Icon aria-hidden="true" className="size-5 shrink-0 text-helm" />}
+      {Icon && <Icon aria-hidden="true" className="size-5 shrink-0 text-ink-600" />}
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold text-ink">{title}</span>
-        {detail && <span className="block text-caption text-ink-600">{detail}</span>}
+        <span className="block text-row font-medium text-ink">{title}</span>
+        {detail && <span className="block text-meta text-ink-600">{detail}</span>}
       </span>
       {trailing}
-      {(to || onClick) && <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-ink-600" />}
+      {(to || onClick) && <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ink-500" />}
     </>
   );
-  const cls = 'flex min-h-14 w-full items-center gap-3 px-1 py-2 text-left no-underline hover:no-underline hover:bg-page rounded-chip';
+  const cls = 'flex min-h-14 w-full items-center gap-3 py-2.5 text-left no-underline hover:no-underline';
   if (to) return <Link to={to} className={cls}>{inner}</Link>;
   if (onClick) return <button type="button" onClick={onClick} className={cls}>{inner}</button>;
   return <div className={cls}>{inner}</div>;
@@ -106,9 +114,9 @@ export function Stat({ label, value, detail, tone }: { label: string; value: Rea
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 pt-1">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-3 px-1 pt-2">
       <div>
-        <h1 className="text-large font-bold tracking-tight" tabIndex={-1} id="page-title">
+        <h1 className="sh-display text-large" tabIndex={-1} id="page-title">
           {title}
         </h1>
         {subtitle && <p className="text-ink-600">{subtitle}</p>}

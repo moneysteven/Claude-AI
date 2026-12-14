@@ -12,7 +12,8 @@ const base =
   'sh-control relative inline-flex items-center justify-center gap-2 rounded-control font-semibold select-none text-center ' +
   'transition-colors disabled:cursor-not-allowed disabled:opacity-60 overflow-hidden';
 const variants: Record<Variant, string> = {
-  primary: 'bg-helm text-white hover:bg-helm-dark active:bg-helm-dark border border-helm',
+  // The one accent (owner, 14 December 2026): main call-to-action buttons only.
+  primary: 'bg-accent text-on-accent hover:brightness-95 active:brightness-90 border border-accent',
   secondary: 'bg-ok-50 text-helm border border-transparent hover:brightness-95',
   danger: 'bg-danger text-white border border-danger hover:brightness-95',
   ghost: 'bg-transparent text-helm hover:bg-ok-50 border border-transparent',

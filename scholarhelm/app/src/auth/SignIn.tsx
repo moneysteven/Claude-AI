@@ -364,7 +364,7 @@ export function SignIn() {
           </>
         ) : (
           <>
-            <button type="button" className={`${ssoBtn} bg-black text-white`}
+            <button type="button" className={`${ssoBtn} bg-ink text-page`}
               onClick={() => (APPLE_ON ? void oauth('apple') : setUnavailable('apple'))}>
               <AppleLogo /> Continue with Apple
             </button>

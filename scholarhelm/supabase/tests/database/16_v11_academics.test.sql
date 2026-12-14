@@ -236,7 +236,23 @@ insert into public.marks (school_id, assessment_id, student_id, score, updated_b
   (tests.uid('school_a'), tests.uid('ew_s2'), tests.uid('pupil_a4'), 90, tests.uid('teacher_a1')),
   -- pupil_a5: a drop only on marks that are NOT released (not listed).
   (tests.uid('school_a'), tests.uid('ew_s2'), tests.uid('pupil_a5'), 90, tests.uid('teacher_a1')),
-  (tests.uid('school_a'), tests.uid('ew_s3'), tests.uid('pupil_a5'), 10, tests.uid('teacher_a1'));
+  (tests.uid('school_a'), tests.uid('ew_s3'), tests.uid('pupil_a5'), 10, tests.uid('teacher_a1')),
+  -- V12 rule: only a drop of 5 percentage points or more counts.
+  -- pupil_a6: down 4 points in both subjects (normal variation, not listed).
+  (tests.uid('school_a'), tests.uid('ew_m1'), tests.uid('pupil_a6'), 80, tests.uid('teacher_a1')),
+  (tests.uid('school_a'), tests.uid('ew_m2'), tests.uid('pupil_a6'), 76, tests.uid('teacher_a1')),
+  (tests.uid('school_a'), tests.uid('ew_s1'), tests.uid('pupil_a6'), 75, tests.uid('teacher_a1')),
+  (tests.uid('school_a'), tests.uid('ew_s2'), tests.uid('pupil_a6'), 71, tests.uid('teacher_a1')),
+  -- pupil_a7: down exactly 5 points in Maths (counts) but 4.5 in Science (does not).
+  (tests.uid('school_a'), tests.uid('ew_m1'), tests.uid('pupil_a7'), 70, tests.uid('teacher_a1')),
+  (tests.uid('school_a'), tests.uid('ew_m2'), tests.uid('pupil_a7'), 65, tests.uid('teacher_a1')),
+  (tests.uid('school_a'), tests.uid('ew_s1'), tests.uid('pupil_a7'), 60, tests.uid('teacher_a1')),
+  (tests.uid('school_a'), tests.uid('ew_s2'), tests.uid('pupil_a7'), 55.5, tests.uid('teacher_a1')),
+  -- pupil_a8: down exactly 5 points in both subjects (listed).
+  (tests.uid('school_a'), tests.uid('ew_m1'), tests.uid('pupil_a8'), 70, tests.uid('teacher_a1')),
+  (tests.uid('school_a'), tests.uid('ew_m2'), tests.uid('pupil_a8'), 65, tests.uid('teacher_a1')),
+  (tests.uid('school_a'), tests.uid('ew_s1'), tests.uid('pupil_a8'), 60, tests.uid('teacher_a1')),
+  (tests.uid('school_a'), tests.uid('ew_s2'), tests.uid('pupil_a8'), 55, tests.uid('teacher_a1'));
 -- pupil_a3 was present on the register, so only marks put them on the list.
 
 :login('teacher_a1');
@@ -253,6 +269,13 @@ select is((select count(*)::int from ew1, jsonb_array_elements(j -> 'students') 
   'early warning: down in only 1 subject is not listed');
 select is((select count(*)::int from ew1, jsonb_array_elements(j -> 'students') s where s ->> 'student_id' = tests.uid('pupil_a5')::text), 0,
   'early warning: unreleased marks are not used');
+select is((select count(*)::int from ew1, jsonb_array_elements(j -> 'students') s where s ->> 'student_id' = tests.uid('pupil_a6')::text), 0,
+  'early warning: a drop of under 5 points in each subject is not listed');
+select is((select count(*)::int from ew1, jsonb_array_elements(j -> 'students') s where s ->> 'student_id' = tests.uid('pupil_a7')::text), 0,
+  'early warning: 5 points down in one subject and 4.5 in another is only 1 subject down');
+select is((select s -> 'reasons' ->> 0 from ew1, jsonb_array_elements(j -> 'students') s where s ->> 'student_id' = tests.uid('pupil_a8')::text),
+  'Marks down in 2 subjects: Mathematics 70% to 65%, Science 60% to 55%.',
+  'early warning: exactly 5 points down in 2 subjects is listed');
 select is((select count(*)::int from ew1, jsonb_array_elements(j -> 'students') s where s ->> 'class' <> '7A'), 0,
   'early warning: only the form class');
 
