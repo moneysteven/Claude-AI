@@ -600,6 +600,25 @@ CREATE TABLE crm.files (
 CREATE INDEX files_attached_idx ON crm.files (tenant_id, attached_type, attached_id) WHERE attached_id IS NOT NULL;
 CREATE INDEX files_expiry_idx ON crm.files (expires_at) WHERE expires_at IS NOT NULL;
 
+-- [from phase 2] Photos and PDF files on customers, leads and deals (OWNER-DECISIONS D24, PHASE-2-BRIEF.md §4.4).
+-- Photos keep purpose 'photo' (JPEG only, re-encoded and stripped of metadata; phase 6's assistant photos use the same
+-- pipeline); PDFs are purpose 'document', always attached to a record, never shown inline. Removing one sends it to
+-- Recently deleted (records.delete, guard in PART 11d); the purge job deletes the stored object after 30 days.
+-- Every byte stored counts against the business's quota (crm.tenant_storage, PART 7).
+ALTER TABLE crm.files DROP CONSTRAINT files_purpose_check,
+  ADD CONSTRAINT files_purpose_check CHECK (purpose IN ('logo', 'icon', 'photo', 'import', 'document'));
+ALTER TABLE crm.files DROP CONSTRAINT files_content_type_check,
+  ADD CONSTRAINT files_content_type_check
+    CHECK (content_type IN ('image/png', 'image/jpeg', 'image/webp', 'text/csv', 'application/pdf'));
+ALTER TABLE crm.files
+  ADD COLUMN display_name text CHECK (display_name IS NULL OR char_length(display_name) BETWEEN 1 AND 120),
+  ADD COLUMN deleted_at timestamptz,
+  ADD COLUMN deleted_by uuid,
+  ADD CONSTRAINT files_document_is_pdf CHECK ((purpose = 'document') = (content_type = 'application/pdf')),
+  ADD CONSTRAINT files_document_attached CHECK (purpose <> 'document' OR attached_id IS NOT NULL),
+  ADD CONSTRAINT files_attached_kinds CHECK (attached_id IS NULL OR purpose IN ('photo', 'document'));
+CREATE INDEX files_deleted_idx ON crm.files (tenant_id, deleted_at) WHERE deleted_at IS NOT NULL;
+
 -- =====================================================================================================================
 -- PART 4. People: sign-in identity, place in the business, departments (teams)         [Phase 1 owner, Phase 3 staff]
 -- =====================================================================================================================
@@ -1673,8 +1692,12 @@ CREATE TABLE crm.tasks (
   due_on            date NOT NULL,                             -- business time zone
   due_time          time,
   priority          text NOT NULL DEFAULT 'normal' CHECK (priority IN ('high', 'normal', 'low')),
-  repeat            text NOT NULL DEFAULT 'none' CHECK (repeat IN ('none', 'weekly', 'monthly')),
-  repeat_day        smallint CHECK (repeat_day BETWEEN 1 AND 31),   -- monthly: the day first chosen (31 -> month end)
+  -- Repeats (OWNER-DECISIONS D23): every N weeks (1-52), every N months (1-24), or once a year. The next date is
+  -- counted from the due date, not from when it was ticked off (PHASE-2-BRIEF.md §4.3).
+  repeat            text NOT NULL DEFAULT 'none' CHECK (repeat IN ('none', 'weekly', 'monthly', 'yearly')),
+  repeat_every      smallint NOT NULL DEFAULT 1,
+  repeat_day        smallint CHECK (repeat_day BETWEEN 1 AND 31),   -- monthly, yearly: the day first chosen (31 -> month end)
+  repeat_month      smallint CHECK (repeat_month BETWEEN 1 AND 12), -- yearly: the month (29 February -> 28th in other years)
   series_id         uuid,                                      -- same for every occurrence of a repeat
   assigned_to       uuid NOT NULL,
   customer_id       uuid,
@@ -1697,13 +1720,139 @@ CREATE TABLE crm.tasks (
   FOREIGN KEY (tenant_id, deal_id) REFERENCES crm.deals (tenant_id, id),
   FOREIGN KEY (tenant_id, sample_batch_id) REFERENCES crm.sample_batches (tenant_id, id),
   CHECK ((status = 'done') = (completed_at IS NOT NULL)),
-  CHECK (repeat = 'none' OR series_id IS NOT NULL)
+  CHECK (repeat = 'none' OR series_id IS NOT NULL),
+  CONSTRAINT tasks_repeat_shape CHECK (
+       (repeat = 'none'    AND repeat_every = 1 AND repeat_day IS NULL AND repeat_month IS NULL)
+    OR (repeat = 'weekly'  AND repeat_every BETWEEN 1 AND 52 AND repeat_day IS NULL AND repeat_month IS NULL)
+    OR (repeat = 'monthly' AND repeat_every BETWEEN 1 AND 24 AND repeat_day IS NOT NULL AND repeat_month IS NULL)
+    OR (repeat = 'yearly'  AND repeat_every = 1 AND repeat_day IS NOT NULL AND repeat_month IS NOT NULL))
 );
 CREATE INDEX tasks_open_idx ON crm.tasks (tenant_id, assigned_to, due_on) WHERE status = 'open' AND deleted_at IS NULL;
 CREATE INDEX tasks_customer_idx ON crm.tasks (tenant_id, customer_id) WHERE customer_id IS NOT NULL;
 CREATE UNIQUE INDEX tasks_one_open_per_series ON crm.tasks (tenant_id, series_id)
   WHERE status = 'open' AND series_id IS NOT NULL AND deleted_at IS NULL;   -- a double tap on Done adds one repeat
 CREATE TRIGGER tasks_touch BEFORE UPDATE ON crm.tasks FOR EACH ROW EXECUTE FUNCTION crm.touch_updated_at();
+
+-- The business's industry (OWNER-DECISIONS D17-D22, PHASE-2-BRIEF.md §4.2). One row once chosen at sign-up or in
+-- Settings > Your industry; no row, or industry_key NULL ("Something else"), means the plain words and stages. The
+-- words are copied from the catalogue version the business chose, so a later catalogue never changes them silently.
+-- Writes: settings.business; a change after the first choice also needs a fresh code (guard in PART 11d).
+CREATE TABLE crm.tenant_industry (
+  tenant_id          uuid PRIMARY KEY REFERENCES crm.tenants (id),
+  industry_key       text CHECK (industry_key ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND char_length(industry_key) <= 60),
+  catalogue_version  integer NOT NULL CHECK (catalogue_version >= 1),
+  customer_word_one  text NOT NULL DEFAULT 'customer' CHECK (char_length(customer_word_one) BETWEEN 1 AND 30),
+  customer_word_many text NOT NULL DEFAULT 'customers' CHECK (char_length(customer_word_many) BETWEEN 1 AND 30),
+  deal_word_one      text NOT NULL DEFAULT 'deal' CHECK (char_length(deal_word_one) BETWEEN 1 AND 30),
+  deal_word_many     text NOT NULL DEFAULT 'deals' CHECK (char_length(deal_word_many) BETWEEN 1 AND 30),
+  -- The catalogue's last two stages name the Won and Lost buttons ("Collected", "Did not buy"); deals.status stays
+  -- won or lost, so reports never depend on these words (PHASE-2-BRIEF.md §2.2).
+  won_label          text NOT NULL DEFAULT 'Won' CHECK (char_length(won_label) BETWEEN 1 AND 22),
+  lost_label         text NOT NULL DEFAULT 'Lost' CHECK (char_length(lost_label) BETWEEN 1 AND 22),
+  chosen_by          uuid,
+  chosen_at          timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (tenant_id, chosen_by) REFERENCES crm.memberships (tenant_id, user_id),
+  CHECK ((customer_word_one || customer_word_many || deal_word_one || deal_word_many || won_label || lost_label)
+         !~ '[[:cntrl:]<>]')
+);
+
+-- Extra fields on customer cards, brought by the industry (catalogue "fields"). The key is "<name_slug>:<kind>", so a
+-- field of the same name but another kind is a different field. A field the owner turns off, or that a new industry
+-- does not bring, is hidden (enabled = false) and its values are kept: never dropped (INDUSTRIES.md §9.3).
+CREATE TABLE crm.extra_fields (
+  tenant_id         uuid NOT NULL REFERENCES crm.tenants (id),
+  id                uuid NOT NULL DEFAULT gen_random_uuid(),
+  field_key         text NOT NULL CHECK (field_key ~ '^[a-z0-9]+(_[a-z0-9]+)*:(text|date|choice|yesno|money|number|phone)$'
+                                         AND char_length(field_key) <= 60),
+  kind              text NOT NULL CHECK (kind IN ('text', 'date', 'choice', 'yesno', 'money', 'number', 'phone')),
+  label             text NOT NULL CHECK (char_length(label) BETWEEN 1 AND 30),
+  hint              text CHECK (char_length(hint) <= 120),
+  options           jsonb NOT NULL DEFAULT '[]'
+                      CHECK (jsonb_typeof(options) = 'array' AND jsonb_array_length(options) <= 40
+                             AND octet_length(options::text) <= 4000),   -- choice: the list; [] = the owner's own list
+  position          integer NOT NULL DEFAULT 0,
+  enabled           boolean NOT NULL DEFAULT true,
+  industry_key      text CHECK (char_length(industry_key) <= 60),      -- the industry that brought it
+  catalogue_version integer NOT NULL CHECK (catalogue_version >= 1),
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  updated_at        timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (id),
+  UNIQUE (tenant_id, id),
+  UNIQUE (tenant_id, field_key),
+  CHECK (split_part(field_key, ':', 2) = kind),
+  CHECK (kind = 'choice' OR options = '[]'::jsonb)
+);
+CREATE TRIGGER extra_fields_touch BEFORE UPDATE ON crm.extra_fields FOR EACH ROW EXECUTE FUNCTION crm.touch_updated_at();
+
+-- One value per field per customer, in the column for the field's kind (text, phone and choice in value_text; money
+-- in minor units of the business currency). Follows the customer's scope (PART 12j); goes with the customer when the
+-- customer is finally removed.
+CREATE TABLE crm.extra_field_values (
+  tenant_id    uuid NOT NULL REFERENCES crm.tenants (id),
+  field_id     uuid NOT NULL,
+  customer_id  uuid NOT NULL,
+  value_text   text CHECK (char_length(value_text) <= 2000),
+  value_number numeric(18,4),
+  value_minor  bigint,
+  value_date   date,
+  value_bool   boolean,
+  updated_by   uuid,
+  updated_at   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tenant_id, field_id, customer_id),
+  FOREIGN KEY (tenant_id, field_id) REFERENCES crm.extra_fields (tenant_id, id),
+  FOREIGN KEY (tenant_id, customer_id) REFERENCES crm.customers (tenant_id, id) ON DELETE CASCADE,
+  FOREIGN KEY (tenant_id, updated_by) REFERENCES crm.memberships (tenant_id, user_id),
+  CHECK (num_nonnulls(value_text, value_number, value_minor, value_date, value_bool) = 1)
+);
+CREATE INDEX extra_field_values_customer_idx ON crm.extra_field_values (tenant_id, customer_id);
+CREATE INDEX extra_field_values_date_idx ON crm.extra_field_values (tenant_id, field_id, value_date)
+  WHERE value_date IS NOT NULL;                                         -- "birthdays this month" and phase 4 reports
+-- The value must sit in the column for its field's kind.
+CREATE FUNCTION crm.check_extra_value() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+DECLARE k text; ok boolean;
+BEGIN
+  SELECT f.kind INTO k FROM crm.extra_fields f WHERE f.tenant_id = NEW.tenant_id AND f.id = NEW.field_id;
+  ok := CASE k
+          WHEN 'text' THEN NEW.value_text IS NOT NULL WHEN 'phone' THEN NEW.value_text IS NOT NULL
+          WHEN 'choice' THEN NEW.value_text IS NOT NULL WHEN 'number' THEN NEW.value_number IS NOT NULL
+          WHEN 'money' THEN NEW.value_minor IS NOT NULL WHEN 'date' THEN NEW.value_date IS NOT NULL
+          WHEN 'yesno' THEN NEW.value_bool IS NOT NULL ELSE false END;
+  IF NOT coalesce(ok, false) THEN
+    RAISE EXCEPTION 'value does not match the field kind' USING ERRCODE = 'check_violation';
+  END IF;
+  NEW.updated_at := now();
+  RETURN NEW;
+END $$;
+CREATE TRIGGER extra_field_values_kind BEFORE INSERT OR UPDATE ON crm.extra_field_values
+  FOR EACH ROW EXECUTE FUNCTION crm.check_extra_value();
+
+-- Stored file bytes per business (OWNER-DECISIONS D24): photos, PDFs, logos and import files all count. Kept by the
+-- trigger below only (no request or job may write it: PART 12g); the platform raises a business's quota by support
+-- action. An upload that would pass the quota is refused in the same transaction ("storage_full").
+CREATE TABLE crm.tenant_storage (
+  tenant_id   uuid PRIMARY KEY REFERENCES crm.tenants (id),
+  used_bytes  bigint NOT NULL DEFAULT 0 CHECK (used_bytes >= 0),
+  quota_bytes bigint NOT NULL DEFAULT 2147483648 CHECK (quota_bytes BETWEEN 0 AND 1099511627776),   -- 2 GB
+  updated_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE FUNCTION crm.count_file_bytes() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+  SET search_path = pg_catalog, pg_temp AS $$
+DECLARE used bigint; quota bigint;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    INSERT INTO crm.tenant_storage AS s (tenant_id, used_bytes) VALUES (NEW.tenant_id, NEW.bytes)
+      ON CONFLICT (tenant_id) DO UPDATE SET used_bytes = s.used_bytes + EXCLUDED.used_bytes, updated_at = now()
+      RETURNING s.used_bytes, s.quota_bytes INTO used, quota;
+    IF used > quota THEN
+      RAISE EXCEPTION 'storage_full' USING ERRCODE = 'program_limit_exceeded';
+    END IF;
+  ELSE
+    UPDATE crm.tenant_storage SET used_bytes = greatest(used_bytes - OLD.bytes, 0), updated_at = now()
+      WHERE tenant_id = OLD.tenant_id;
+  END IF;
+  RETURN NULL;
+END $$;
+CREATE TRIGGER files_count_bytes AFTER INSERT OR DELETE ON crm.files FOR EACH ROW EXECUTE FUNCTION crm.count_file_bytes();
 
 -- =====================================================================================================================
 -- PART 8. Sales (orders) with lines, retention snapshots, imports                                [Phase 2 / 4 / 5]
@@ -1769,7 +1918,7 @@ CREATE TABLE crm.sale_lines (
 CREATE INDEX sale_lines_sale_idx ON crm.sale_lines (tenant_id, sale_id);
 CREATE INDEX sale_lines_product_idx ON crm.sale_lines (tenant_id, product_id);
 
--- Month-end retention figures for the trend chart (spec §4).
+-- [from phase 4] Month-end retention figures for the trend chart (spec §4).
 CREATE TABLE crm.retention_snapshots (
   tenant_id      uuid NOT NULL REFERENCES crm.tenants (id),
   month          date NOT NULL CHECK (extract(day FROM month) = 1),
@@ -2996,8 +3145,8 @@ BEGIN
   RETURN jsonb_build_object('records', nr, 'tasks', nt);
 END $$;
 
--- Deactivate-and-hand-over (PERMISSIONS.md §9): everything a person looks after moves to someone else in one step.
--- team.manage only; the route then sets the person's status to deactivated in the same transaction.
+-- [from phase 3] Deactivate-and-hand-over (PERMISSIONS.md §9): everything a person looks after moves to someone else
+-- in one step. team.manage only; the route then sets the person's status to deactivated in the same transaction.
 CREATE FUNCTION crm.hand_over_all(p_from uuid, p_to uuid) RETURNS jsonb
   LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE t uuid := crm_log.ctx_tenant(); nc integer; nl integer; nd integer; nt integer;
@@ -3020,8 +3169,8 @@ BEGIN
   RETURN jsonb_build_object('customers', nc, 'leads', nl, 'deals', nd, 'tasks', nt);
 END $$;
 
--- Unusual activity with auto-pause on (PERMISSIONS.md §4.2, THREAT-MODEL T25): the request that crosses the
--- threshold pauses its own person. Never the owner or the last active Full-access person. Returns true if paused.
+-- [from phase 3] Unusual activity with auto-pause on (PERMISSIONS.md §4.2, THREAT-MODEL T25): the request that
+-- crosses the threshold pauses its own person. Never the owner or the last active Full-access person. Returns true if paused.
 CREATE FUNCTION crm.pause_self_for_unusual_activity() RETURNS boolean
   LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
 DECLARE t uuid := crm_log.ctx_tenant(); u uuid := crm_log.ctx_user(); m crm.memberships;
@@ -3232,12 +3381,24 @@ END $$;
 DO $soft$
 DECLARE t text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['products', 'customers', 'leads', 'deals', 'activities', 'tasks', 'sales'] LOOP
+  FOREACH t IN ARRAY ARRAY['products', 'customers', 'leads', 'deals', 'activities', 'tasks', 'sales', 'files'] LOOP
     EXECUTE format('CREATE TRIGGER a_guard_delete BEFORE UPDATE OF deleted_at ON crm.%I '
                    'FOR EACH ROW EXECUTE FUNCTION crm.guard_soft_delete()', t);
   END LOOP;
 END
 $soft$;
+
+-- [from phase 2] The business's industry: settings.business; changing it after the first choice (Settings > Your
+-- industry) also needs a fresh code. The first choice at sign-up comes right after the emailed code.
+CREATE FUNCTION crm.guard_tenant_industry() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $$
+BEGIN
+  IF current_user IN ('crm_owner', 'crm_auth') THEN RETURN coalesce(NEW, OLD); END IF;
+  PERFORM crm.require_perm('settings.business');
+  IF TG_OP <> 'INSERT' THEN PERFORM crm.require_fresh(); END IF;
+  RETURN coalesce(NEW, OLD);
+END $$;
+CREATE TRIGGER a_guard BEFORE INSERT OR UPDATE OR DELETE ON crm.tenant_industry
+  FOR EACH ROW EXECUTE FUNCTION crm.guard_tenant_industry();
 
 -- Ending a session (sign out, idle, paused, reset) tells that page's live-events stream and any assistant stream to
 -- close at once. Payload: ids only.
@@ -3360,6 +3521,29 @@ CREATE POLICY own_session_use ON crm.step_up_grants FOR DELETE TO crm_scoped
 CREATE POLICY own_codes ON crm.recovery_codes TO crm_scoped
   USING (tenant_id = (SELECT crm_log.ctx_self_tenant()) AND user_id = (SELECT crm_log.ctx_user()))
   WITH CHECK (tenant_id = (SELECT crm_log.ctx_self_tenant()) AND user_id = (SELECT crm_log.ctx_user()));
+
+-- [from phase 2] The hourly clean-up (OWNER-DECISIONS D25). A job context of one business (crm_jobs only) may read
+-- that business's expired or used emailed codes and expired step-up grants (the phase-1 policies above already let
+-- a job delete them), and may read and delete its expired pending sign-ins and expired or used reset and
+-- email-change links, never one that still works and never another business's. Before this, the clean-up's
+-- DELETE ... WHERE expires_at < now() matched nothing (a job could not read the rows), so they stayed until the
+-- person's next sign-in or reset. (The phase-1 note below is about every other role: still no policy, no grant.)
+CREATE POLICY job_cleanup_read ON crm.email_codes FOR SELECT TO crm_jobs
+  USING (tenant_id = (SELECT crm_log.ctx_tenant()) AND (SELECT crm_log.ctx_kind()) = 'job'
+         AND (expires_at < now() OR used_at IS NOT NULL));
+CREATE POLICY job_cleanup_read ON crm.step_up_grants FOR SELECT TO crm_jobs
+  USING (tenant_id = (SELECT crm_log.ctx_tenant()) AND (SELECT crm_log.ctx_kind()) = 'job' AND expires_at < now());
+CREATE POLICY job_cleanup ON crm.pending_signins TO crm_jobs
+  USING (tenant_id = (SELECT crm_log.ctx_tenant()) AND (SELECT crm_log.ctx_kind()) = 'job' AND expires_at < now())
+  WITH CHECK (false);
+CREATE POLICY job_cleanup ON crm.password_reset_tokens TO crm_jobs
+  USING (tenant_id = (SELECT crm_log.ctx_tenant()) AND (SELECT crm_log.ctx_kind()) = 'job'
+         AND (expires_at < now() OR used_at IS NOT NULL))
+  WITH CHECK (false);
+CREATE POLICY job_cleanup ON crm.email_tokens TO crm_jobs
+  USING (tenant_id = (SELECT crm_log.ctx_tenant()) AND (SELECT crm_log.ctx_kind()) = 'job'
+         AND (expires_at < now() OR used_at IS NOT NULL))
+  WITH CHECK (false);
 -- pending_signins, password_reset_tokens, email_tokens: crm_auth only (no policy, and no grant, for anyone else).
 
 -- 12e. Email outbox: any sealed context of the business may queue a message (also before sign-in: reset links,
@@ -3415,7 +3599,8 @@ BEGIN
   FOR r IN SELECT * FROM (VALUES
       ('pipelines', 'settings.business'), ('pipeline_stages', 'settings.business'),
       ('lead_sources', 'settings.business'), ('customer_types', 'settings.business'),
-      ('outcome_reasons', 'settings.business'), ('products', 'products.manage')) AS v(tbl, perm)
+      ('outcome_reasons', 'settings.business'), ('products', 'products.manage'),
+      ('tenant_industry', 'settings.business'), ('extra_fields', 'settings.business')) AS v(tbl, perm)
   LOOP
     EXECUTE format('CREATE POLICY perm_insert ON crm.%I AS RESTRICTIVE FOR INSERT TO crm_scoped '
                    'WITH CHECK ((SELECT crm_log.ctx_has(%L)))', r.tbl, r.perm);
@@ -3430,6 +3615,13 @@ BEGIN
   END LOOP;
 END
 $perm2$;
+-- [from phase 2] Stored bytes are kept by the files trigger (crm.count_file_bytes, owned by crm_owner) and nothing
+-- else; an attached photo or PDF is finally removed only with records.delete (the purge job passes as a job).
+CREATE POLICY perm_insert ON crm.tenant_storage AS RESTRICTIVE FOR INSERT TO crm_scoped WITH CHECK (false);
+CREATE POLICY perm_update ON crm.tenant_storage AS RESTRICTIVE FOR UPDATE TO crm_scoped USING (false);
+CREATE POLICY perm_delete ON crm.tenant_storage AS RESTRICTIVE FOR DELETE TO crm_scoped USING (false);
+CREATE POLICY perm_delete ON crm.files AS RESTRICTIVE FOR DELETE TO crm_scoped
+  USING (attached_id IS NULL OR (SELECT crm_log.ctx_has('records.delete')));
 
 -- [from phase 5] The QuickBooks connection: qbo.manage.
 CREATE POLICY perm_insert ON crm.qbo_connections AS RESTRICTIVE FOR INSERT TO crm_scoped
@@ -3532,6 +3724,8 @@ CREATE POLICY scope ON crm.customer_tags AS RESTRICTIVE TO crm_scoped
   USING (EXISTS (SELECT 1 FROM crm.customers c WHERE c.tenant_id = customer_tags.tenant_id AND c.id = customer_tags.customer_id));
 CREATE POLICY scope ON crm.customer_products AS RESTRICTIVE TO crm_scoped
   USING (EXISTS (SELECT 1 FROM crm.customers c WHERE c.tenant_id = customer_products.tenant_id AND c.id = customer_products.customer_id));
+CREATE POLICY scope ON crm.extra_field_values AS RESTRICTIVE TO crm_scoped
+  USING (EXISTS (SELECT 1 FROM crm.customers c WHERE c.tenant_id = extra_field_values.tenant_id AND c.id = extra_field_values.customer_id));
 CREATE POLICY scope ON crm.sales AS RESTRICTIVE TO crm_scoped
   USING (EXISTS (SELECT 1 FROM crm.customers c WHERE c.tenant_id = sales.tenant_id AND c.id = sales.customer_id));
 CREATE POLICY scope ON crm.sale_lines AS RESTRICTIVE TO crm_scoped
@@ -3615,6 +3809,9 @@ GRANT SELECT, DELETE ON crm.sessions, crm.trusted_devices, crm.step_up_grants TO
 GRANT SELECT ON crm.permission_defaults TO crm_rw, crm_ai_reader;
 GRANT INSERT ON crm.platform_log TO crm_rw;
 GRANT SELECT ON crm.tenant_registry TO crm_jobs;                            -- jobs only, not web requests
+
+-- [from phase 2] The hourly clean-up reads and deletes expired sign-in rows (policies in PART 12d).
+GRANT SELECT, DELETE ON crm.pending_signins, crm.password_reset_tokens, crm.email_tokens TO crm_jobs;
 
 -- [from phase 5]
 GRANT SELECT, INSERT, DELETE ON crm.qbo_realm_directory TO crm_rw;

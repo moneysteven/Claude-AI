@@ -7,7 +7,11 @@ lock screen (§3.7), a code (never the password) for downloads and settings, one
 name on the branded sign-in page (§3.1), per-person access (§13.3) and the QuickBooks wording rule (§19). Revised 14
 December 2026 for the owner's industries request (SPEC.md part C; [INDUSTRIES.md](INDUSTRIES.md)): the industry picker
 and "Where you fit" (§21), the industry step in sign-up (§2), Settings › Your industry and Industry tools (§14), and
-the industry's own words in menus (§1.1).
+the industry's own words in menus (§1.1). Revised again 14 December 2026 for phase 2
+([PHASE-2-BRIEF.md](PHASE-2-BRIEF.md), OWNER-DECISIONS D22–D27): extra details on the customer form (§5.4), photos and
+PDF files (§5.7), printing a record (§5.8), the Won and Lost words of the industry (§7.3), repeats every N weeks, every
+N months and every year (§9), the unsubscribe page (§9.1), the "Test site" ribbon (§0), report groupings by tag,
+customer type and town (§12, phase 4) and the owner's read-only "View as" (§13.3, phase 3).
 
 ---
 
@@ -37,6 +41,11 @@ the industry's own words in menus (§1.1).
   variables (ARCHITECTURE.md §4.4), so it shows at once without a reload.
 - Status colours are fixed and always paired with a word: green "Active", amber "At risk", red "Lapsed" / "Overdue",
   grey "Done". They never use the accent colour, so a red or green logo can't confuse them.
+
+**Test site**
+- On the staging site only, every page (sign-in, sign-up and the branded sign-in page included) has a slim fixed bar
+  at the very top: "Test site: not the real CRM. Nothing here is kept." in black on amber, with the content pushed
+  down so nothing is covered. It is never in production; the layout checks run with it on.
 
 **Breakpoints**
 - Phone: under 600 px. Top bar + bottom bar.
@@ -253,6 +262,10 @@ Phone: one column of cards in this order. Desktop: a 3-column grid (follow-ups w
 6. **New leads:** this week's, with source.
 7. **Recent activity:** the last 10 things logged, with who and when ("Sam called Ocean Grill · 10:42").
 
+From phase 2: a business with no customers yet sees **Try with sample data** at the top (§2.5), and a business made
+in phase 1, before industries existed, sees once "Tell us what kind of business it is, and we'll use its words and
+stages. **Choose your industry** · Not now", which opens Settings › Your industry (§21.5).
+
 If limited users exist (PERMISSIONS.md §8), a switch at the top: **Me · My department · Everyone** (only the choices
 that person has). Empty states teach: "No follow-ups today. Add one from any customer with **+ Follow-up**."
 
@@ -274,9 +287,10 @@ that person has). Empty states teach: "No follow-ups today. Add one from any cus
 - **Header:** name, type, tags, "Looked after by Sam", status label ("At risk — usually orders every 14 days").
 - **Big buttons (phone):** **Call** · **WhatsApp** · **Log** · **Follow-up**. On desktop, the same in a row.
 - **Sections** (tabs on desktop, stacked on phones): Details (contact people, phone, WhatsApp, email, address, notes,
-  products they buy) · History (everything logged, newest first) · Deals · Sales · Follow-ups · Accounting (only with
+  products they buy, then the industry's **Extra details** that are switched on, empty ones shown as "Add") · Photos
+  and files (§5.7) · History (everything logged, newest first) · Deals · Sales · Follow-ups · Accounting (only with
   "See accounting": what they owe, invoices, payments).
-- **⋯ menu:** Edit, Hand to someone else, Delete (with permission).
+- **⋯ menu:** Edit, Print (§5.8), Hand to someone else, Delete (with permission).
 
 ### 5.3 One-tap Call and WhatsApp (spec §2)
 
@@ -294,6 +308,10 @@ that person has). Empty states teach: "No follow-ups today. Add one from any cus
   Address (one "Address" box that expands into lines, town, parish/state, postcode) · Customer type (list) · Products
   they buy (pick from products) · Tags (pick or type to add) · Notes · Looked after by (sales reps see only
   themselves).
+- Then, from phase 2, **Extra details** (the industry's fields the owner left on, in the owner's order): a date box
+  for dates (birthdays and renewals offer "Add a yearly follow-up?" once saved), a list for choices, Yes / No buttons,
+  an amount box in the business's currency, a number box, a phone box. Each has its label and the industry's hint in
+  grey under it. None is required.
 - While typing a name, phone or email: "Ocean Grill is already in your CRM. **Open it**" — or, for a record the person
   can't see: "This customer may already be looked after by someone in your business. Ask your manager."
 - Button: **Save customer**.
@@ -301,7 +319,9 @@ that person has). Empty states teach: "No follow-ups today. Add one from any cus
 ### 5.5 Bring in from a spreadsheet (import)
 
 1. "Choose a CSV file (up to 10,000 rows). Most spreadsheet apps can save as CSV." Link: **Download a sample file**.
-2. "Match your columns": each column of the file with its first values and a list of CRM fields (best guess filled in).
+2. "Match your columns": each column of the file with its first values and a list of CRM fields, including the
+   extra details that are on, and **Leave out** (best guess filled in, from the column's name, common names such as
+   "Mobile" or "Company", and the business's own words).
 3. "If a customer is already in your CRM": **Skip it** · **Update it** · **Add it anyway**.
 4. Preview: "312 new customers, 14 already in your CRM, 3 rows have problems (see why)." **Bring them in**.
 5. Progress, then "Done: 312 added, 14 skipped. 3 rows weren't brought in." with the reasons per row number.
@@ -312,6 +332,34 @@ that person has). Empty states teach: "No follow-ups today. Add one from any cus
 save as PDF** for a list.
 
 ---
+
+### 5.7 Photos and files
+
+On customers, leads and deals (OWNER-DECISIONS D24).
+
+- A grid of small pictures and a list of PDF files (name, size, date, who added it). Buttons: **Add a photo** (on
+  phones: **Take a photo** and **Choose from photos**) and **Add a PDF**.
+- Photos are made smaller on the device before they are sent (at most 2048 px), and the place and camera details in
+  them are removed. A PDF can be up to 6 MB.
+- Under the buttons, always: "Do not add medical records, ID cards or bank papers here." For an industry with a "Good
+  to know" note, that note too.
+- Tapping a photo opens it full screen with **Rename**, **Remove** (with permission) and **Close**. Tapping a PDF
+  downloads it so the phone or computer opens it in its own viewer; PDFs never open inside the CRM.
+- Refusals in plain words: "This PDF can't be added because it contains parts that run by themselves (such as
+  scripts). Save it again as a plain PDF and try again." · "This PDF is locked with a password. Save it without the
+  password and try again." · "This file is 8.2 MB. Please choose one under 6 MB." · "Your business has used its 2 GB
+  for photos and files. Remove some you no longer need, or ask us for more room." · "This record already has 50
+  photos and files."
+- Removing one sends it to Recently deleted for 30 days.
+
+### 5.8 Print
+
+- **Print** in the ⋯ menu of a customer, lead or deal opens the device's print dialog with a printed page: the
+  business's logo and name at the top with an accent-coloured line, the record's details and extra details, open
+  follow-ups, the last 50 history entries, and up to 12 photos, two to a row, with the names of its PDF files. No
+  menus, buttons or "Test site" bar on paper.
+- Printing a list or a report is a download: **Print or save as PDF** in the list's ⋯ menu asks for a code each time
+  (§5.6).
 
 ## 6. Leads
 
@@ -345,6 +393,9 @@ save as PDF** for a list.
 
 ### 7.3 Won or lost
 
+- The two buttons and drop areas use the industry's own words, for example **Collected** and **Cancelled** for a
+  bakery (§21.2: the last two of the industry's stages), with **Won** and **Lost** for "Something else". The deal still
+  counts as won or lost in reports.
 - **Won:** "Why did you win it?" chips (Best price, Good relationship, Quality, Fast delivery, Other) and a note. If the
   business uses QuickBooks and the owner chose "Ask each time": "Also create in QuickBooks: an estimate · an invoice ·
   nothing". Then a short message: "Deal won. Well done!"
@@ -373,12 +424,26 @@ The **Log** sheet (from any customer, lead or deal, or from "+"):
 
 - Tabs: **Overdue** (red count) · **Today** · **Upcoming** · **Done**.
 - Rows: a round tick button to mark done, title, linked customer/lead/deal, due date, priority label (High in red text,
-  Normal, Low), a repeat icon with "Every week".
-- Marking a repeating follow-up done: "Done. The next one is on Thursday 19 December."
-- **Add a follow-up:** What · When (date, optional time) · Priority (High / Normal / Low) · Repeat (No · Every week ·
-  Every month) · For whom (themselves by default; others if allowed) · Linked to.
-- **Daily reminder email** (each morning at the business's chosen hour): the business's logo and colour, "Good morning
-  Sam — 3 overdue, 5 due today", the list with links, and "Turn off these emails" at the bottom.
+  Normal, Low), a repeat icon with its words ("Every 2 weeks", "Every 3 months", "Every year on 14 March").
+- Marking a repeating follow-up done: "Done. The next one is on Thursday 19 December." The next date is counted from
+  the date it was due, so a birthday stays on the birthday; if that date has already passed, the next one after today
+  is used.
+- **Add a follow-up:** What (with **Suggested for your business**: the industry's suggested follow-ups as chips; a tap
+  fills the box, nothing is added by itself) · When (date, optional time) · Priority (High / Normal / Low) · Repeat:
+  **Does not repeat** · **Every week** · **Every 2 weeks** · **Every month** · **Every 3 months** · **Every year** ·
+  **Other…** (opens "Every [ 1 ] [weeks / months]", weeks 1 to 52, months 1 to 24). Monthly repeats keep the day of the
+  month ("on the 31st, or the last day of shorter months"); yearly repeats keep the date ("29 February: on 28 February
+  in other years"). · For whom (themselves by default; others if allowed) · Linked to.
+- **Daily reminder email** (each morning at the business's chosen hour, only when something is due): the business's
+  logo and colour, "Good morning Sam — 3 overdue, 5 due today", the list with links, and "Turn off these emails" at the
+  bottom.
+
+### 9.1 Turning off the reminder email
+
+"Turn off these emails" opens a page (no sign-in needed) with the business's logo and name: "Stop the daily reminder
+email for Sam?" and one button, **Stop these emails**. Opening the page changes nothing (so mail scanners that open
+links never unsubscribe anyone). After the tap: "Done. You won't get the daily reminder any more. You can turn it back
+on in My account." Mail apps that offer their own "Unsubscribe" button do the same in one step.
 
 ---
 
@@ -408,6 +473,10 @@ List with name, code, unit and price; search. **Add a product:** Name · Code (o
   leads come from" as horizontal bars (leads, converted, won value). Every chart has a table view and plain-language
   summary ("Sales in December are 12% above November").
 - **By person:** a table (desktop) or one card per person (phone).
+- **Group by** (OWNER-DECISIONS D27): sales performance, "Where leads come from" and retention can also be shown by
+  **Tag**, **Customer type** or **Town** (the town in the customer's address, matched without capitals or extra
+  spaces), each as a table and bars, with "No tag", "No type" or "No town" as its own row. A customer with two tags
+  counts under each, and the table says so: "A customer with more than one tag is counted under each."
 - **Customer retention:** the retention rate as a big number with a trend line; counts of Active / At risk / Lapsed /
   No orders yet (tap to list); the **Due to reorder** list.
 - How each status is worked out, shown under an "i" link in plain words: "A customer is **At risk** when it's been more
@@ -451,6 +520,11 @@ temporary password** · **Deactivate**. The owner's own page has none of the act
   current password and authenticator stop working, and they are signed out everywhere." Then the same one-time
   temporary password screen as §13.2. Sam gets an email saying this happened (without the password).
 - **New temporary password:** the same screen; Sam gets an email saying their password was reset by someone else.
+- **View as Sam** (owner only; OWNER-DECISIONS D26): "See the CRM exactly as Sam sees it, for up to 15 minutes. You
+  can't change anything while you do, and it is written to the security log." After a code, every screen shows a fixed
+  bar "Viewing as Sam: read only · **Stop**" in place of the menu header; buttons that save, download or change
+  settings are hidden, and any that slip through get "You're viewing as Sam, so nothing can be changed." Sam's Account
+  page lists "The owner viewed the CRM as you on 3 March, 10:42."
 
 ### 13.4 Deactivate and hand over
 
@@ -476,6 +550,7 @@ A list of sections; each opens its own page. Only sections the person can use ar
 | **Industry tools** (Phase 7) | Each tool on or off, with one plain line about what it does and "Used by your industry" where it applies. Turning one off: "Hidden. What you've recorded stays, and comes back if you turn it on." Only tools that are built are listed. |
 | **Lists** | Customer types, lead sources, won reasons, lost reasons, tags. |
 | **Reminders** | Daily reminder email on/off for the business, time of day. |
+| **Photos and files** (Phase 2) | "1.2 GB of 2 GB used" with a bar, and "Need more room? Tell us." Recently deleted photos and files still count until they are removed for good after 30 days. |
 | **Departments** | §13.5. |
 | **Access rules** | Hidden when everyone has Full access. A table of the switches in PERMISSIONS.md §4.1 per level, in plain words, with "Back to the usual settings". "Sales managers see: their departments' records / all records". |
 | **Security** | Require two-step sign-in for everyone (shows "3 people haven't set it up yet"); sign people out after 5 / 15 / 30 / 60 minutes; unusual activity: "Tell me when someone opens more than [60] customer records in an hour" and "Pause their account automatically" (off by default); **Sign everyone out now**. |
@@ -558,7 +633,8 @@ much more than usual. **Review**". The review page offers **Pause Sam's account*
   with **Mark all as read**.
 - **Search:** results grouped as Customers, Leads, Deals with name, phone and the person who looks after them. Matches
   on any part of a name, and on phone numbers typed with or without spaces and dashes.
-- **Recently deleted:** what was deleted in the last 30 days, by whom, with **Restore**.
+- **Recently deleted:** what was deleted in the last 30 days (records, and photos and files), by whom, with
+  **Restore**.
 
 ---
 

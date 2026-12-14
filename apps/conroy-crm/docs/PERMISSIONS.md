@@ -4,7 +4,9 @@ Design, 12 December 2026. Spec part A §3 (access levels, owner control), part B
 The database side is in [schema.sql](schema.sql) (PART 5b request context, PART 11 checked functions and guards,
 PART 12 policies). The routes are in [API.md](API.md). Revised the same day after the design review: the database
 now computes permissions and scope itself, Operations no longer sees the team or manages products by default, the
-owner can fine-tune one person's access (§4.5), and step-up is always a new code (§5.7).
+owner can fine-tune one person's access (§4.5), and step-up is always a new code (§5.7). Updated 14 December 2026
+for phase 2 ([PHASE-2-BRIEF.md](PHASE-2-BRIEF.md)): the industry, extra fields, photos and PDF files, the storage
+quota (§5.1, §5.4), and the owner's read-only "View as" planned for phase 3 (§5.8, OWNER-DECISIONS D26).
 
 Everything here is enforced **on the server, on every request**. Hiding a button is only a courtesy. A person who
 calls a route they may not use gets `403 not_allowed`. A person who asks for a record outside their scope gets
@@ -69,9 +71,11 @@ A sales rep can see:
 8. **QuickBooks invoices and payments** of a customer they can see, only if the owner turned on "See accounting"
    for sales reps.
 9. The **product list** (names and prices). Everyone needs it to record a sale.
-10. **Files** (photos, attachments) linked to a customer, lead or deal they can see, plus the business's logo. Files
+10. **Files** (photos and PDF files) linked to a customer, lead or deal they can see, plus the business's logo. Files
     linked to someone else's records are invisible (row-level security on `files`, proved).
-11. **Names of active people** in pickers (`people.pick`: id and name only), so they can see who looks after a record
+11. **Extra fields** (the industry's fields, such as "Birthday" or "Table preference") of a customer they can see. The
+    list of fields is the same for everyone in the business; the values follow the customer (proved).
+12. **Names of active people** in pickers (`people.pick`: id and name only), so they can see who looks after a record
     they share and choose a person when handing a customer over (if allowed).
 
 A sales rep cannot see unassigned records, other people's records, other people's figures, or the team list (they
@@ -115,7 +119,7 @@ rules in Settings." These are the switches. Each one is per level. Full access a
 | `data.download` | Download data (spreadsheets and PDFs) | Off | Off | Off |
 | `records.delete` | Delete records | Off | Off | Off |
 | `records.import` | Bring in data from a spreadsheet | Off | Off | Off |
-| `settings.business` | Change business settings (name, logo, colour, deal stages, lists, reminder time) | Off | Off | Off |
+| `settings.business` | Change business settings (name, logo, colour, industry, extra fields, deal stages, lists, reminder time) | Off | Off | Off |
 | `products.manage` | Add and change products | Off | Off | Off |
 | `accounting.view` | See accounting (invoices, payments, what customers owe) | Off | Off | Off |
 | `customers.reassign` | Hand customers, leads and open deals to someone else | **On** | **On** (within their department) | Off (when on: only records they look after, to someone else) |
@@ -208,6 +212,13 @@ sales manager manages, plus their own and unassigned records.
 | Edit lists (customer types, lead sources, won/lost reasons, tags) | Yes | Off\* (`settings.business`) | Off\* | Off\* |
 | See products and prices | Yes | Yes | Yes | Yes |
 | Add or change products | Yes | Off\* | Off\* | Off\* |
+| Choose or change the industry (Settings › Your industry) | Yes (with a fresh code; the choice in sign-up needs none) | Off\* (`settings.business`) | Off\* | Off\* |
+| Turn extra fields on or off, reorder them, fill in "your own list" choices | Yes | Off\* (`settings.business`) | Off\* | Off\* |
+| Fill in extra fields on a customer | All | All | Dept | Own |
+| Add photos and PDF files to a customer, lead or deal | All | All | Dept | Own |
+| Open photos and PDF files | All | All | Dept | Own |
+| Rename a photo or file | All | All | Dept | Own |
+| Remove a photo or file (to Recently deleted), restore it | Yes | Off\* (`records.delete`) | Off\* | Off\* |
 
 ### 5.2 Conversations, follow-ups, sales, dashboard
 
@@ -260,6 +271,8 @@ sales manager manages, plus their own and unassigned records.
 | Business name, logo, colour, sign-in link, country, currency, time zone | Yes | Off\* | Off\* | Off\* |
 | Plan and seats (US$25 per person a month) | Yes | No | No | No |
 | Add or remove sample data | Yes | No | No | No |
+| See how much of the photo and file room is used | Yes | Off\* (`settings.business`) | Off\* | Off\* |
+| Raise the photo and file room (quota) | No one in the business: only Conroy, on request | No | No | No |
 | Hand ownership to someone else; close the business | Owner only | No | No | No |
 | Their own password, two-step sign-in, recovery codes, devices | Yes | Yes | Yes | Yes |
 
@@ -308,8 +321,27 @@ the action:
 - **The database enforces it.** Guard triggers on the business, its settings, branding files, access rules, people's
   access and team rows refuse writes unless the sealed request context says "fresh"; `crm.grant_step_up` is the only
   way to make a download grant, and it needs `data.download` (or `security.log` for the security log).
+- **The industry** needs `settings.business` and, once chosen, a fresh code to change (the database guard on
+  `crm.tenant_industry` refuses a change without one). The first choice, in sign-up straight after the email code,
+  needs no second code. Turning extra fields on or off is a settings change (fresh code).
+- **Photos and PDF files** need no code to add or open (they are records, not downloads); removing one needs
+  `records.delete`, like removing a record. Opening one counts as opening its record for the unusual-activity check.
 - **Sample data** (add or remove) needs no code: the spec asks for a one-click "Remove sample data", and it touches
   only sample records and what was attached to them, which the button's bar lists first.
+
+### 5.8 "View as" (phase 3, OWNER-DECISIONS D26)
+
+| Action | Full | Operations | Sales manager | Sales rep |
+|---|---|---|---|---|
+| See the CRM exactly as one person sees it (their scope, permissions and fields), read-only | Owner only | No | No | No |
+
+- Only the owner, never another Full-access person, and never as the owner. It needs a fresh code, lasts at most 15
+  minutes, shows a fixed bar "Viewing as Sam: read only · Stop", and every save, download, code, setting and
+  assistant question is refused while it is on (phase 3 adds a read-only mark to the sealed request context, so the database refuses the writes too).
+- Every start and stop is in the security log (`security.view_as_started`, `security.view_as_stopped`), and each record
+  opened during it counts toward the owner's own unusual-activity check, not the person's.
+- It is not a way to act as someone: nothing is done in the person's name, their own sessions are untouched, and their
+  Account page shows "The owner viewed the CRM as you on 3 March".
 
 ## 6. Fields: what each level sees on a record
 
@@ -318,6 +350,8 @@ the action:
 | Name, contact person, phone, WhatsApp, email, address, type, tags, notes, products they buy, who looks after them | Yes | Yes | Yes (Dept) | Yes (Own) |
 | Deal values, expected close dates, sale amounts | Yes | Yes | Yes | Yes |
 | Retention status, usual time between orders, next order due | Yes | Yes | Yes | Yes |
+| The industry's extra fields (only the ones the owner left on) | Yes | Yes | Yes (Dept) | Yes (Own) |
+| Photos and PDF files | Yes | Yes | Yes (Dept) | Yes (Own) |
 | Balance owed, invoices, payments, QuickBooks status | Yes | `accounting.view` | `accounting.view` | `accounting.view` |
 | Other people's targets and results | Yes | Business totals only | Dept members | No |
 | Other people's email and phone | Yes | No | No | No |
@@ -380,9 +414,9 @@ hidden.
 - Scope: `all` for Full and Operations; for Sales manager, the member ids of departments they manage plus themselves
   and unassigned records (or `all` if the owner chose that); for Sales rep, themselves only.
 - Vertical checks are in the database too: guard triggers (`crm.require_perm`, `crm.require_fresh`) on tenants,
-  settings, access rules, overrides, memberships, users, branding files, "looked after by" changes and deletions, and
-  RESTRICTIVE policies for accounting, private rows (notifications, assistant conversations and drafts, imports) and
-  list tables. A route bug cannot grant what the level does not have (`rls.vertical_*`).
+  settings, access rules, overrides, memberships, users, branding files, the industry, "looked after by" changes and
+  deletions (including photos and files), and RESTRICTIVE policies for accounting, private rows (notifications,
+  assistant conversations and drafts, imports), list tables, extra fields and the storage counter. A route bug cannot grant what the level does not have (`rls.vertical_*`).
 - The API matrix test calls every route as each of the four levels, and as a person from another business, and checks
   the expected status (`api.matrix_every_route_every_level`).
 - The row-level-security suite repeats the scope checks directly in SQL (`rls.scope_*`).

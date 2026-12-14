@@ -9,6 +9,10 @@ idle sign-out, wording, open-another-account, lead statuses, seat counting and t
 14 December 2026 for the owner's industries request (SPEC.md part C): phase 2 gains the **industry pack**, and a new
 **phase 7, Industry tools**, follows the assistant. What each industry gets is in [INDUSTRIES.md](INDUSTRIES.md); the
 catalogue both apps read is [industries.json](industries.json); the defaults are OWNER-DECISIONS.md D17 to D21.
+Revised again 14 December 2026 with phase 2's exact brief, [PHASE-2-BRIEF.md](PHASE-2-BRIEF.md), and the lead's
+decisions D22 to D27: the industry pack in detail (D22), repeats every N weeks, every N months and every year (D23),
+photos and PDF files on records (D24), the phase-1 leftovers (D25), the owner's read-only "View as" in phase 3 (D26)
+and report groupings by tag, customer type and town in phase 4 (D27).
 
 1. Sign-up, branding and keeping each business's data separate
 2. Customers, leads, pipeline, communication history, follow-ups, dashboard
@@ -151,16 +155,27 @@ name, logo and colour, Your account and password.
 - Products.
 - Leads with source and estimated value, statuses New, Contacted, Qualified, Lost; **turn a lead into a customer and a
   deal in one step**.
-- Pipeline board with drag and drop (and the phone "Move" sheet), stages the owner can rename, add, reorder and remove;
-  deal value and expected close date; won or lost with a reason.
+- Pipeline board with drag and drop (and the phone "Move" sheet, and keyboard moves), stages the owner can rename,
+  add, reorder and remove; deal value and expected close date; won or lost with a reason.
 - Communication history on customers, leads and deals; **one-tap Call and WhatsApp** with the "How did it go?" prompt.
-- Follow-ups with due dates, priority and weekly or monthly repeats; overdue and due today on the dashboard; **daily
-  reminder email** for each person at the business's local hour, with one-click unsubscribe.
+- Follow-ups with due dates, priority and repeats **every N weeks (1–52), every N months (1–24) or every year**
+  (OWNER-DECISIONS D23: birthdays, renewals, yearly service; the next date counts from the due date); overdue and due
+  today on the dashboard; **daily reminder email** for each person at the business's local hour, with one-click
+  unsubscribe.
+- **Photos and PDF files** on customers, leads and deals (D24): photos made smaller and stripped of location details
+  on the device and checked again on the server; PDFs up to 6 MB, refused if they contain parts that run by themselves,
+  always downloaded, never shown inside the CRM; 50 per record; a per-business room of 2 GB; Recently deleted; no
+  health records (D19).
 - Sales (orders with product lines), needed for "due to reorder" and for QuickBooks later.
 - Dashboard: today's follow-ups, sales against target (business target and the owner's own; per-person targets in
   phase 3), pipeline by stage, customers due to reorder (simple rule now, full retention in phase 4), new leads, recent
   activity.
-- Recently deleted (30 days) and Restore; print-to-PDF layouts with branding.
+- Recently deleted (30 days) and Restore; print-to-PDF layouts with branding (a customer, lead or deal prints with
+  the business's logo, name and colour, its details, history and photos).
+- **Phase 1's leftovers** (D25): the production mail sender (Postmark-style HTTP), the S3 file store and the S3 Object
+  Lock store for log anchors, written with no new dependency and tested against local fake servers; the staging site's
+  `noindex` header and "Test site" ribbon (PREVIEW.md); the hourly clean-up of expired codes, step-up grants, pending
+  sign-ins and links; and the `lint.no_string_built_sql` test.
 - **Try with sample data** and one-click **Remove sample data**.
 - In this phase every person is Full access (only the owner exists). Scope code and policies are already in place and
   tested; phase 3 adds the people who use them.
@@ -184,9 +199,13 @@ name, logo and colour, Your account and password.
     fields unless the owner says so.
   - **Honest labels:** "Where you fit" shows every feature with when it arrives, worked out from the steps that are
     really live (UI.md §21.3). Nothing from phase 7 appears in the CRM's menus before it is built.
+  - **How the catalogue reaches the page** (D22): a build step makes a small picker index (about 70 KB) and one file
+    per industry (about 3.5 KB), loaded when tapped; the server reads the same files, so the page and the server never
+    disagree (PHASE-2-BRIEF.md §2.2).
   - **Before this phase starts:** option lists for choice fields and stable field keys are added to the catalogue
     (INDUSTRIES.md §9.3), and API.md, schema.sql and THREAT-MODEL.md gain the industry settings, field definitions and
-    field values (with row-level security, like every other table).
+    field values (with row-level security, like every other table). Done in the brief for the schema, the proof and
+    the documents; the catalogue's option lists are build step 1.
 
 ### Acceptance tests
 
@@ -199,14 +218,18 @@ name, logo and colour, Your account and password.
 | Unit (industry pack) | `industry.catalogue_valid` (every rule in INDUSTRIES.md §9.2, run on `docs/industries.json`), `industry.words_one_and_many` (singular, plural and capitals in menus, buttons and messages), `industry.stage_rule_last_two_won_lost`, `industry.field_keys_name_and_kind`, `industry.welcome_map_covers_meet_conroy` (all 16 Welcome guesses point to real industries), `wording.*` (the catalogue's shown text is scanned like every screen string) |
 | API (industry pack) | `industry.signup_choice_sets_words_and_stages`, `industry.something_else_keeps_defaults`, `industry.settings_change_needs_permission_and_code`, `industry.change_keeps_data`, `industry.fields_hidden_not_dropped` (switch away and back: every value is still there), `industry.field_turned_off_hidden_kept`, `industry.change_stages_matching_moves_open_deals` (no deal is lost; won and lost deals are untouched), `industry.catalogue_version_pinned_per_business`, `industry.suggested_follow_ups_never_added_alone`, `industry.change_logged`, `sample.matches_industry` (the sample business's name, fields filled in, deals across its stages), `reports.won_lost_unchanged_by_stage_names`, `api.matrix_every_route_every_level` (new routes), `secrets.leak_crawl` |
 | Row-level security (industry pack) | `rls.coverage` and `rls.cross_tenant_matrix` (industry settings, field definitions and field values), `rls.scope_rep_sees_own` (field values follow their customer's scope), `rls.composite_fk` (a field value on another business's customer is refused) |
+| Unit (added by PHASE-2-BRIEF.md) | `tasks.next_repeat_dates` (also every N weeks, every N months, yearly on 29 February, a late tick), `industry.packs_match_catalogue`, `jpeg.strips_metadata_and_trailing_data`, `pdf.refuses_active_content`, `files.content_disposition_safe`, `csv.column_matching`, `sigv4.aws_test_vectors`, `lint.no_string_built_sql`, `words.defaults_and_industry` |
+| API (added by PHASE-2-BRIEF.md) | `industry.unknown_id_refused`, `industry.phase1_business_without_row_uses_defaults`, `setup_phase2.adds_defaults_once`, `files.upload_photo_and_pdf_on_customer_lead_deal`, `files.scope_404_for_other_rep`, `files.quota_storage_full_message`, `files.remove_restore_purge_returns_bytes`, `files.response_headers`, `files.health_note_for_regulated_industry`, `mail.postmark_adapter_fake_server`, `store.s3_adapter_fake_server`, `anchors.object_lock_adapter_fake_server`, `boot.refuses_dev_adapters_in_production`, `staging.noindex_and_ribbon`, `staging.not_in_production`, `cleanup.expired_signin_rows_removed_per_business`, `imports.column_matching_preview_and_extra_fields`, `print.record_payload_has_photos_and_extra_fields`, `migrations.phase2_matches_schema` |
+| Row-level security (added by PHASE-2-BRIEF.md; proof sections 30–32) | `rls.extra_values_cross_business`, `rls.extra_value_kind_checked`, `rls.files_attach_cross_business`, `rls.files_kind_rules`, `rls.storage_counter_trigger_only`, `rls.industry_change_needs_fresh_code`, `rls.rep_industry_fields_storage`, `rls.rep_extra_values_scope`, `rls.rep_files_scope_and_delete`, `rls.tasks_repeat_shape`, `rls.cleanup_job_policies` |
+| End-to-end (added by PHASE-2-BRIEF.md) | `e2e.attach_photo_and_pdf_phone_and_desktop` (a photo with GPS arrives without it; the PDF downloads, never opens inline), `e2e.repeat_every_two_weeks_and_yearly`, `e2e.how_did_it_go_after_call`, `e2e.unsubscribe_page`, `e2e.staging_ribbon_layout`, `e2e.industry_settings_turn_field_off_and_on`, `e2e.print_record_with_photos` |
 | End-to-end, phone and desktop (industry pack) | `e2e.industry_picker_search_and_sectors` (searching "braids" finds the salon; a sector chip narrows the cards; no result offers **Something else**), `e2e.industry_where_you_fit_labels` (every feature shows when it arrives; nothing from phase 7 shows as ready), `e2e.signup_with_industry_then_logo`, `e2e.signup_skip_industry_something_else`, `e2e.sample_data_matches_industry`, `e2e.industry_fields_on_customer_form`, `e2e.industry_change_in_settings_keeps_data`, `e2e.industry_words_in_menus_and_email` (the daily reminder email says "clients" for a salon), `e2e.layout_checks` (the picker at both sizes) |
 
 ### Guide pages
 
 Customers, Contacts, Searching, Bringing in and downloading spreadsheets, Products, Leads, Turning a lead into a
 customer, Deals and stages, Won and lost, Logging calls and visits, Call and WhatsApp buttons, Follow-ups and repeats,
-The daily reminder email, Sales, Your dashboard, Recently deleted, Sample data, Choosing your industry, Your industry's
-fields.
+The daily reminder email (and turning it off), Sales, Your dashboard, Recently deleted, Sample data, Choosing your
+industry, Your industry's fields, Photos and files, Printing a customer, lead or deal.
 
 ### Demo script for the owner (20 minutes)
 
@@ -229,6 +252,9 @@ fields.
     colour formula.
 14. In Settings › Your industry, change to **Nails, lashes and brows**. The clients and bookings stay; "Colour formula"
     is hidden. Change back: it is there again, with every value.
+15. On the phone, open a client and **Take a photo**; add a PDF. Open the photo full screen; tap the PDF and see it
+    open in the phone's own viewer. Print the client: logo, colour, details and the photo are on the page.
+16. Add a follow-up "Birthday" that repeats **Every year**, and one that repeats **Every 2 weeks**.
 
 ---
 
@@ -256,21 +282,25 @@ fields.
 - Settings › Plan: Enterprise, US$25 per person a month, seat count (active people only) and monthly total (payment
   collection is an owner decision; OWNER-DECISIONS.md).
 - Sample data gains three sample people (who can't sign in) so the levels can be explored.
+- **View as** (OWNER-DECISIONS D26): on a person's page the owner, and only the owner, can see the CRM exactly as that
+  person sees it, read-only, for up to 15 minutes, after a code; a fixed bar says "Viewing as Sam: read only · Stop";
+  the database refuses every write, download and setting while it is on; start and stop are in the security log, and
+  the person's Account page lists each time (PERMISSIONS.md §5.8, THREAT-MODEL T26a).
 
 ### Acceptance tests
 
 | Kind | Tests |
 |---|---|
 | Unit | `totp.rfc6238_vectors`, `totp.window_plus_minus_one`, `totp.replay_rejected`, `recovery.format_and_hash`, `otpauth.uri_format`, `permissions.defaults_match_doc` (PERMISSIONS.md §4 and §5 tables parsed and compared), `scope.compute_per_level`, `anomaly.threshold_formula` |
-| API | `team.add_person_temp_password_once`, `auth.temp_password_forced_change`, `team.change_level_live_event`, `team.deactivate_hands_over_atomic`, `team.deactivate_ends_everything`, `departments.manager_level_rule`, `api.owner_untouchable`, `api.transfer_ownership_owner_only`, `rules.change_applies_live_and_logs`, `ui.limited_users_present_flag`, `totp.parallel_same_code_one_wins`, `totp.limits`, `recovery.single_use`, `recovery.renew_invalidates_old`, `security.require_two_step_restricts_sessions`, `session.sign_out_everywhere`, `session.sign_everyone_out`, `session.pause_immediate`, `anomaly.floor_59_60_61`, `anomaly.baseline_after_20_hours`, `anomaly.ceiling_caps_poisoned_baseline`, `anomaly.auto_pause_in_crossing_request`, `anomaly.owner_never_paused`, `anomaly.last_full_never_paused`, `log.list_filters_and_verify`, `api.field_allowlist_per_level`, `api.matrix_every_route_every_level` (all four levels and another business on every route), `auth.reset_two_step_issues_temp_password`, `auth.old_password_fails_after_reset_two_step`, `auth.setup_two_step_needs_email_code`, `auth.person_emailed_on_reset_by_other`, `totp.hundred_failures_locks_never_password_only` (staff paused and locked; owner locked with no end date, recovery code opens it; a password-only session refused in the database), `auth.two_step_person_no_session_without_code`, `session.end_access_clears_pending_devices_grants`, `rules.person_override_applies_live_and_logs`, `customers.rep_reassign_own_via_function`, `anomaly.lists_and_search_counted`, `anomaly.list_page_cap_and_listed_bulk_logged` (critic #9), `team.add_refusals_limited_and_logged` (critic #20), `business.closure_job_after_30_days` (critic #19: records, people and files gone, the log kept 13 months and unreadable, then purged), `plan.seats_count_active_only`, `plan.monthly_total_25_per_seat`, `secrets.leak_crawl` |
-| Row-level security | `rls.scope_*` across every child table (contacts, activities, follow-ups, sales, lines, deal lines, stage history, files), `rls.manager_sees_department_after_move`, `rls.rep_loses_customer_on_reassign`, `rls.vertical_*` (rep cannot set own level, delete others' sessions, turn off required two-step, grant themselves rules or overrides, rename the business, read the log; a second Full-access person cannot act on the owner), `log.purge_only_old_rows` |
-| End-to-end, phone and desktop | `e2e.add_staff_and_first_sign_in` (temporary password → own password → two-step when required), `e2e.two_step_enrol_qr_and_codes` (the test computes codes from the secret), `e2e.sign_in_with_recovery_code`, `e2e.require_two_step_for_everyone`, `e2e.rep_sees_only_own_customers`, `e2e.manager_sees_department`, `e2e.operations_no_downloads_or_settings`, `e2e.access_rule_turned_on_shows_button_live`, `e2e.person_access_switch`, `e2e.reset_two_step_hands_new_temp_password`, `e2e.plan_seats_and_total`, `e2e.hide_limited_options_when_all_full`, `e2e.pause_signs_out_open_tab`, `e2e.sign_everyone_out`, `e2e.unusual_activity_alert_and_auto_pause`, `e2e.security_log_plain_words_and_check`, `e2e.deactivate_and_hand_over`, `e2e.org_chart`, `e2e.layout_checks` |
+| API | `team.add_person_temp_password_once`, `auth.temp_password_forced_change`, `team.change_level_live_event`, `team.deactivate_hands_over_atomic`, `team.deactivate_ends_everything`, `departments.manager_level_rule`, `api.owner_untouchable`, `api.transfer_ownership_owner_only`, `rules.change_applies_live_and_logs`, `ui.limited_users_present_flag`, `totp.parallel_same_code_one_wins`, `totp.limits`, `recovery.single_use`, `recovery.renew_invalidates_old`, `security.require_two_step_restricts_sessions`, `session.sign_out_everywhere`, `session.sign_everyone_out`, `session.pause_immediate`, `anomaly.floor_59_60_61`, `anomaly.baseline_after_20_hours`, `anomaly.ceiling_caps_poisoned_baseline`, `anomaly.auto_pause_in_crossing_request`, `anomaly.owner_never_paused`, `anomaly.last_full_never_paused`, `log.list_filters_and_verify`, `api.field_allowlist_per_level`, `api.matrix_every_route_every_level` (all four levels and another business on every route), `auth.reset_two_step_issues_temp_password`, `auth.old_password_fails_after_reset_two_step`, `auth.setup_two_step_needs_email_code`, `auth.person_emailed_on_reset_by_other`, `totp.hundred_failures_locks_never_password_only` (staff paused and locked; owner locked with no end date, recovery code opens it; a password-only session refused in the database), `auth.two_step_person_no_session_without_code`, `session.end_access_clears_pending_devices_grants`, `rules.person_override_applies_live_and_logs`, `customers.rep_reassign_own_via_function`, `anomaly.lists_and_search_counted`, `anomaly.list_page_cap_and_listed_bulk_logged` (critic #9), `team.add_refusals_limited_and_logged` (critic #20), `business.closure_job_after_30_days` (critic #19: records, people and files gone, the log kept 13 months and unreadable, then purged), `plan.seats_count_active_only`, `plan.monthly_total_25_per_seat`, `viewas.owner_only_read_only_logged` (another Full-access person gets `403`; viewing as the owner is refused; 15-minute limit; start and stop logged; listed on the person's Account page), `secrets.leak_crawl` |
+| Row-level security | `rls.scope_*` across every child table (contacts, activities, follow-ups, sales, lines, deal lines, stage history, files), `rls.manager_sees_department_after_move`, `rls.rep_loses_customer_on_reassign`, `rls.vertical_*` (rep cannot set own level, delete others' sessions, turn off required two-step, grant themselves rules or overrides, rename the business, read the log; a second Full-access person cannot act on the owner), `log.purge_only_old_rows`, `rls.view_as_refuses_writes` (a View-as context sees exactly the person's rows and is refused every INSERT, UPDATE, DELETE, code and grant) |
+| End-to-end, phone and desktop | `e2e.add_staff_and_first_sign_in` (temporary password → own password → two-step when required), `e2e.two_step_enrol_qr_and_codes` (the test computes codes from the secret), `e2e.sign_in_with_recovery_code`, `e2e.require_two_step_for_everyone`, `e2e.rep_sees_only_own_customers`, `e2e.manager_sees_department`, `e2e.operations_no_downloads_or_settings`, `e2e.access_rule_turned_on_shows_button_live`, `e2e.person_access_switch`, `e2e.reset_two_step_hands_new_temp_password`, `e2e.plan_seats_and_total`, `e2e.hide_limited_options_when_all_full`, `e2e.pause_signs_out_open_tab`, `e2e.sign_everyone_out`, `e2e.unusual_activity_alert_and_auto_pause`, `e2e.security_log_plain_words_and_check`, `e2e.deactivate_and_hand_over`, `e2e.org_chart`, `e2e.view_as_read_only_bar` (the bar shows, save buttons are gone, Stop returns to the owner's own view), `e2e.layout_checks` |
 
 ### Guide pages
 
 Your team, Adding staff, Departments and managers, Access levels, Access rules, Two-step sign-in, Recovery codes,
 Requiring two-step sign-in, The security log, Unusual-activity alerts, Pausing and signing people out, Deactivating and
-handing over, Plan and seats.
+handing over, Plan and seats, Seeing the CRM as someone else sees it.
 
 ### Demo script for the owner (15 minutes)
 
@@ -288,8 +318,10 @@ handing over, Plan and seats.
    get the alert.
 8. Open the security log: see Sam's sign-ins, the records opened, the pause, and your settings changes in plain words.
    Press **Check the log has not been changed**.
-9. Deactivate Sam and hand everything to Pat.
-10. Press **Sign everyone out** and see the other windows go to the sign-in page.
+9. Open Team › Pat › **View as Pat**: see exactly Pat's customers, with no save buttons; press **Stop**. The security
+   log shows it.
+10. Deactivate Sam and hand everything to Pat.
+11. Press **Sign everyone out** and see the other windows go to the sign-in page.
 
 ---
 
@@ -303,21 +335,25 @@ handing over, Plan and seats.
 - Customer retention: Active, At risk, Lapsed from each customer's usual time between orders (median of the gaps once
   there are 3 orders; the default of 30 days before that; thresholds 1.5× and 3×, adjustable); retention rate and trend;
   the full **due to reorder** list; per-customer override.
+- **Group by tag, customer type or town** (OWNER-DECISIONS D27): sales performance, where leads come from and
+  retention can each be shown per tag, per customer type and per town (from the customer's address, matched without
+  capitals or extra spaces), with "No tag", "No type" and "No town" rows; a customer with two tags counts under each,
+  and the table says so.
 - Report downloads as CSV and printable PDF with branding.
 
 ### Acceptance tests
 
 | Kind | Tests |
 |---|---|
-| Unit | `retention.usual_gap_median`, `retention.status_thresholds`, `retention.new_customer_default`, `retention.rate_definition`, `reports.win_rate`, `reports.days_to_close`, `reports.target_counting_once` (a sale from a won deal counts once), `charts.svg_has_table_and_labels` |
-| API | `reports.sales_numbers_match_fixture` (a fixed data set with hand-computed answers), `reports.scope_per_level`, `reports.invoiced_needs_accounting_view`, `retention.recompute_after_sale`, `retention.nightly_job_business_time`, `retention.settings_change_logs_and_recomputes`, `downloads.report_csv_and_print`, `api.matrix_every_route_every_level`, `perf.reports_10k_customers` |
+| Unit | `retention.usual_gap_median`, `retention.status_thresholds`, `retention.new_customer_default`, `retention.rate_definition`, `reports.win_rate`, `reports.days_to_close`, `reports.target_counting_once` (a sale from a won deal counts once), `charts.svg_has_table_and_labels`, `reports.town_key_normalised` |
+| API | `reports.sales_numbers_match_fixture` (a fixed data set with hand-computed answers), `reports.scope_per_level`, `reports.invoiced_needs_accounting_view`, `retention.recompute_after_sale`, `retention.nightly_job_business_time`, `retention.settings_change_logs_and_recomputes`, `downloads.report_csv_and_print`, `reports.group_by_tag_type_town` (fixture answers per group; multi-tag customers under each tag; the "No …" rows; scope per level), `api.matrix_every_route_every_level`, `perf.reports_10k_customers` |
 | Row-level security | `rls.coverage` (snapshots), `rls.cross_tenant_matrix` (snapshots), `rls.scope_reports_rep_own_only` |
-| End-to-end, phone and desktop | `e2e.sales_report_periods_and_charts`, `e2e.by_person_table_and_cards`, `e2e.lead_sources_chart`, `e2e.retention_statuses_and_rate`, `e2e.due_to_reorder_call_buttons`, `e2e.retention_override`, `e2e.report_download_and_print`, `e2e.layout_checks` |
+| End-to-end, phone and desktop | `e2e.sales_report_periods_and_charts`, `e2e.by_person_table_and_cards`, `e2e.lead_sources_chart`, `e2e.retention_statuses_and_rate`, `e2e.due_to_reorder_call_buttons`, `e2e.retention_override`, `e2e.report_download_and_print`, `e2e.report_group_by_tag_type_town`, `e2e.layout_checks` |
 
 ### Guide pages
 
 Sales reports, Reports by person, Where leads come from, Customer retention, Due to reorder, Changing retention
-settings, Downloading and printing reports.
+settings, Reports by tag, type and town, Downloading and printing reports.
 
 ### Demo script for the owner (10 minutes)
 
@@ -327,7 +363,8 @@ settings, Downloading and printing reports.
 4. Open Customer retention: the rate, the trend, and Active / At risk / Lapsed counts.
 5. Open "Due to reorder": tap **Call** on the top customer.
 6. Change "At risk after" from 1½ times to 2 times: the counts change.
-7. Print a report: your logo and colour are on it.
+7. Group the sales report by **Town**, then by **Tag**.
+8. Print a report: your logo and colour are on it.
 
 ---
 

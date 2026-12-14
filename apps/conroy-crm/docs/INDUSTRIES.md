@@ -55,7 +55,7 @@ How this answers it:
 In numbers:
 
 - 14 sectors and 145 industries.
-- 1,248 features: 407 in step 2, 25 in step 3, 130 in step 4, 37 in step 5, 19 in step 6, 598 with Industry tools in
+- 1,248 features: 421 in step 2, 25 in step 3, 130 in step 4, 37 in step 5, 19 in step 6, 584 with Industry tools in
   step 7, and 32 that wait for later.
 - 25 Industry tools, each shared by several industries.
 - 14 Conroy extras, shown 3 to 5 at a time for each industry.
@@ -563,12 +563,12 @@ Features:
 - **Client cards with sizes and wishes** (step 2): Ring size, metals, stones, wish list and important dates on every
   client.
 - **Custom and repair stages** (step 2): From design or quote to deposit, making or fixing, ready and collected.
+- **Birthday and anniversary reminders** (step 2): A reminder weeks before each date, so the partner hears from you
+  first.
 - **Clients ready for their next piece** (step 4): See good clients you haven't seen in a while.
 - **Sales by staff member** (step 4): Who sells the most each month, against their target, and how fast they close.
 - **Repair envelopes** (step 7, Requests and repairs): Item, damage noted at drop-off, photos, price and status for
   every repair.
-- **Birthday and anniversary reminders** (step 7, Group messages and special dates): A reminder weeks before each date,
-  so the partner hears from you first.
 - **Wish list matches** (step 7, Listings and units): When a matching piece comes in, see every client who wished for
   it.
 - **Appraisals and certificates** (step 7, Your trade's own records): Keep valuations and stone certificates with each
@@ -659,9 +659,9 @@ Features:
   follow-ups that repeat.
 - **Funeral-home and hotel accounts** (step 2): Funeral homes, churches and hotels that order often, with contacts and
   usual order.
+- **Occasion reminders** (step 2): A reminder before each customer's Valentine's, Mother's Day, birthday or anniversary
+  order.
 - **Best sellers by month** (step 6): Ask 'Which arrangements sold most this month?', so you buy the right stems.
-- **Occasion reminders** (step 7, Group messages and special dates): A reminder before each customer's Valentine's,
-  Mother's Day, birthday or anniversary order.
 - **Same-day delivery runs** (step 7, Deliveries and routes): Today's deliveries by area and time, with the card message
   and a photo at the door.
 - **Holiday pre-orders with deposits** (step 7, Deposits and payment plans): Valentine's and Mother's Day pre-orders
@@ -937,6 +937,8 @@ Features:
 - **Customer records** (step 2): Every customer with past orders, favourite flavours, occasions and every message.
 - **Order stages** (step 2): Each custom order from enquiry to deposit to baking to pick-up, with price and date.
 - **Standing orders from shops** (step 2): Shops and cafes that take bread or patties each week, with their usual order.
+- **Next year's occasion reminder** (step 2): A reminder a few weeks before each customer's birthday or anniversary
+  comes round.
 - **Busy seasons** (step 4): See which months sell most: Christmas, Mother's Day, graduation.
 - **Baking calendar** (step 7, Projects and progress): Every cake due each day, so you never take more orders than you
   can bake.
@@ -944,8 +946,6 @@ Features:
   one order.
 - **Deposit and balance** (step 7, Deposits and payment plans): Deposit taken, balance due at pick-up, and who still
   owes.
-- **Next year's occasion reminder** (step 7, Group messages and special dates): A reminder a few weeks before each
-  customer's birthday or anniversary comes round.
 
 Conroy extras:
 
@@ -1552,6 +1552,8 @@ Features:
 - **Customer and job history** (step 2): Every visit, quote and call for a customer in one place, before you knock.
 - **Quote follow-ups** (step 2): A follow-up for each quote, and a reminder email each morning of who to call.
 - **Repeat service follow-ups** (step 2): Monthly AC cleaning for offices set as a follow-up that repeats on its own.
+- **Certificates on file** (step 2): Keep electrical work and inspection certificates with the job, ready for the power
+  company.
 - **Customers who stopped calling** (step 4): See regular customers who haven't booked in a long time and win them back.
 - **Equipment at each address** (step 7, Equipment and warranties): Each AC unit, water heater or panel with brand,
   model, serial, install date and warranty.
@@ -1561,8 +1563,6 @@ Features:
   whose plan needs renewing.
 - **Job sheet with photos and sign-off** (step 7, Jobs and site visits): Note parts used, take before and after photos,
   and get the customer's sign-off.
-- **Certificates on file** (step 7, Paperwork checklists): Keep electrical work and inspection certificates with the
-  job, ready for the power company.
 - **Quotes with parts and labour** (step 7, Quotes, prices and measurements): Build a quote from parts and labour at
   your prices, and send it the same day.
 
@@ -1690,6 +1690,7 @@ Features:
 - **Regular visits that repeat** (step 2): Weekly or monthly visits set as follow-ups that repeat, with a reminder email
   each morning.
 - **Quote follow-ups** (step 2): A follow-up for each quote so the job doesn't go to someone else.
+- **Job photos** (step 2): Before and after photos on each job, ready to show the client.
 - **Clients you could lose** (step 4): See regular clients who stopped booking and are At risk.
 - **Quotes from yard measurements** (step 7, Quotes, prices and measurements): Price from yard size, beds and hedges,
   with good, better and best options.
@@ -1697,7 +1698,6 @@ Features:
   road.
 - **Contract renewals** (step 7, Policies, contracts and renewals): Hotel and scheme contracts flagged before they end,
   so they don't go to another bidder.
-- **Job photos** (step 7, Jobs and site visits): Before and after photos on each job, ready to show the client.
 
 Conroy extras:
 
@@ -1952,14 +1952,13 @@ Features:
 - **Customer records** (step 2): Every customer with their addresses, dates, items and calls in one place.
 - **Quote follow-ups** (step 2): A follow-up for each quote, so you book the date before another mover does.
 - **Storage rent follow-ups** (step 2): A follow-up that repeats each month for every storage customer.
+- **Damage notes with photos** (step 2): Photos at pickup and delivery, to settle any damage claim fairly.
 - **Who owes storage rent** (step 5): Storage invoices, payments and balances kept in step with QuickBooks.
 - **Item list and quote** (step 7, Quotes, prices and measurements): List each room's items, boxes and big pieces, and
   price the move from it.
 - **Move calendar and trucks** (step 7, Rentals and vehicles): See which trucks and crews are booked each day, so you
   never double-book.
 - **Storage units** (step 7, Listings and units): Each unit, who rents it, since when, and which units are empty.
-- **Damage notes with photos** (step 7, Jobs and site visits): Photos at pickup and delivery, to settle any damage claim
-  fairly.
 
 Conroy extras:
 
@@ -2088,13 +2087,12 @@ Features:
 - **Client and site records** (step 2): Each client with their sites, contacts and every call and visit.
 - **Quote follow-ups** (step 2): A follow-up for each quote, in your morning email.
 - **Next service follow-ups** (step 2): A follow-up dated for each site's next service, set again after each visit.
+- **Certificates on file** (step 2): Service certificates for each site, ready when the fire inspector visits.
 - **Billing and balances** (step 5): Service invoices, payments and balances kept in step with QuickBooks Online.
 - **Equipment at each site** (step 7, Equipment and warranties): Each extinguisher, panel and sprinkler with its next
   service date.
 - **Inspection job sheets** (step 7, Jobs and site visits): What was checked, refilled or replaced at each visit, with
   the client's sign-off.
-- **Certificates on file** (step 7, Paperwork checklists): Service certificates for each site, ready when the fire
-  inspector visits.
 - **Yearly renewals** (step 7, Policies, contracts and renewals): Service contracts and certificates flagged before they
   run out.
 
@@ -3125,6 +3123,7 @@ Features:
 - **Price requests to orders** (step 2): Follow every price request from first ask to quote, sample and confirmed order.
 - **Orders on the shop-floor board** (step 2): Move each order to In production and Delivered so office and floor see
   where it is.
+- **Drawings and specs on each order** (step 2): Keep the customer's drawings, photos and sign-off with the order.
 - **Each person sees their own customers** (step 3): Sales and floor staff each see the customers given to them; the
   owner sees all.
 - **Repeat orders coming up** (step 4): See which customers usually reorder this month, so you can buy materials in
@@ -3135,8 +3134,6 @@ Features:
   and the delivery time you can promise.
 - **Sample tracking** (step 7, Stock, batches and special orders): Record which sample went to whom and get reminded to
   ask for their answer.
-- **Drawings and specs on each order** (step 7, Projects and progress): Keep the customer's drawings, photos and
-  sign-off with the order.
 - **Batch and quality records** (step 7, Stock, batches and special orders): Which batch went to which customer, with
   quality checks, so a complaint is traced fast.
 
@@ -3556,6 +3553,7 @@ Features:
 - **Client and job records** (step 2): Every client with their sites, estimates, calls and notes in one place.
 - **Estimate follow-ups** (step 2): A follow-up for every estimate so no job goes quiet, and a reminder email each
   morning.
+- **Site diary with photos** (step 2): Daily notes and photos from site, so you and the client agree on progress.
 - **Each foreman sees their own sites** (step 3): Foremen see only their sites and clients; the owner sees everything.
 - **How many estimates you win** (step 4): See how many estimates you win, by month and by where the client came from.
 - **Progress payments** (step 5): Deposit, progress and final invoices with balances, kept in step with QuickBooks.
@@ -3563,8 +3561,6 @@ Features:
   steel, cement and labour lines, and print it with your logo.
 - **Changes the client asks for** (step 7, Projects and progress): Write down every change, the extra cost and the
   client's yes, before doing the work.
-- **Site diary with photos** (step 7, Projects and progress): Daily notes and photos from site, so you and the client
-  agree on progress.
 - **Subcontractors list** (step 7, Staff, volunteers and shifts): Your masons, steelworkers, plumbers and electricians,
   with rates and who is busy.
 
@@ -3598,12 +3594,12 @@ Features:
 - **Customer and roof records** (step 2): Every customer with their roof type, past jobs, calls and notes in one place.
 - **Estimate follow-ups** (step 2): A follow-up for each estimate, and a reminder email each morning.
 - **Storm call list** (step 2): Tag customers by area so you can call them first after a hurricane.
+- **Inspection photo reports** (step 2): Photos of every problem with notes, put into a report for the owner or the
+  insurer.
 - **How many estimates you win** (step 4): See how many estimates you win, by salesperson and by where the customer came
   from.
 - **Estimates from roof size** (step 7, Quotes, prices and measurements): Price by roof size, pitch and material, with
   options to repair or replace.
-- **Inspection photo reports** (step 7, Jobs and site visits): Photos of every problem with notes, put into a report for
-  the owner or the insurer.
 - **Insurance claim tracker** (step 7, Cases and files): Track the adjuster's visit, the approval and the payment for
   storm jobs.
 - **Warranties and yearly checks** (step 7, Equipment and warranties): Warranty end dates, and a roof check offered
@@ -3726,6 +3722,7 @@ Features:
 
 - **Customer and job records** (step 2): Every customer with their jobs, designs, calls and notes in one place.
 - **Quote follow-ups** (step 2): A follow-up for each quote, and a reminder email each morning.
+- **Install photos** (step 2): Photos of each finished job to show new customers your work.
 - **Where customers come from** (step 4): See which jobs come from referrals, social media or passers-by.
 - **Deposits and balances** (step 5): Deposits and balances for each job kept in step with QuickBooks.
 - **Measurements and designs** (step 7, Quotes, prices and measurements): Each opening's size with the design photo, so
@@ -3733,7 +3730,6 @@ Features:
 - **Material list for each job** (step 7, Quotes, prices and measurements): Steel, rods, hinges and paint for each job,
   so you buy once.
 - **Workshop board** (step 7, Projects and progress): See which jobs are being cut, welded, painted or ready to install.
-- **Install photos** (step 7, Jobs and site visits): Photos of each finished job to show new customers your work.
 
 Conroy extras:
 
@@ -5430,17 +5426,15 @@ Features:
 - **Family records** (step 2): Each client with spouse, children, goals and every meeting, call and message.
 - **Sales stages** (step 2): Move each enquiry from first meeting to plan presented to accepted.
 - **Follow-ups after meetings** (step 2): A follow-up after every meeting and plan, and a reminder email each morning.
+- **Yearly reviews** (step 2): Every client's review date, with a reminder to book it and notes from the last one.
+- **Advice records** (step 2): What you recommended, why it suits them and their signed agreement, kept on file.
 - **Clients overdue for a review** (step 4): Clients past their usual time between paid reviews, so you can book the
   next one.
 - **Fees and commissions** (step 5): Fees billed and paid for each client kept in step with QuickBooks.
-- **Yearly reviews** (step 7, Appointments and bookings): Every client's review date, with a reminder to book it and
-  notes from the last one.
 - **Life event check-ins** (step 7, Group messages and special dates): Prompts after a birth, marriage, new job or
   retirement to look at the plan again.
 - **ID and paperwork checks** (step 7, Paperwork checklists): ID, proof of address and source of money for each client,
   with expiry reminders.
-- **Advice records** (step 7, Cases and files): What you recommended, why it suits them and their signed agreement, kept
-  on file.
 
 Conroy extras:
 
@@ -6798,6 +6792,7 @@ Features:
 - **Arrangements in stages** (step 2): Each arrangement from first call to service held and paid in full.
 - **Follow-ups for each family** (step 2): Follow-ups for documents, payments and aftercare, in your morning email.
 - **Packages, caskets and extras** (step 2): Caskets, programmes and repasts as products to build each family's package.
+- **Aftercare and anniversaries** (step 2): Check on families after the service and remember the anniversary.
 - **Family balances** (step 5): Each family's payments and balance, kept in step with QuickBooks Online.
 - **Service checklist** (step 7, Events and tickets): Each funeral's tasks: permits, church, grave, programme, hearse
   and flowers.
@@ -6805,8 +6800,6 @@ Features:
   behind.
 - **Family abroad and bringing remains home** (step 7, Cases and files): Track remains flown home and relatives paying
   from overseas.
-- **Aftercare and anniversaries** (step 7, Group messages and special dates): Check on families after the service and
-  remember the anniversary.
 
 Conroy extras:
 
@@ -6986,7 +6979,7 @@ Changing industry never removes anything:
 
 ## 7. Industry tools (step 7)
 
-25 tools cover the 598 step 7 features. Each tool serves several industries, so one calendar, one renewals list or one
+25 tools cover the 584 step 7 features. Each tool serves several industries, so one calendar, one renewals list or one
 deposits screen works for many kinds of business, in each one's own words. When step 7 arrives, a business has the tools
 its industry uses switched on; any business can turn any tool on or off in Settings › Industry tools, and turning one
 off hides it without removing what was recorded.
@@ -6998,21 +6991,21 @@ first). They are built in five batches of five; each batch passes the gate in PH
 
 | Order | Tool | Industries | Features |
 |---|---|---|---|
-| 1 (batch 1) | [Group messages and special dates](#group-messages-and-special-dates) | 37 | 39 |
+| 1 (batch 1) | [Group messages and special dates](#group-messages-and-special-dates) | 33 | 35 |
 | 2 (batch 1) | [Events and tickets](#events-and-tickets) | 32 | 41 |
 | 3 (batch 1) | [Deposits and payment plans](#deposits-and-payment-plans) | 32 | 38 |
 | 4 (batch 1) | [Quotes, prices and measurements](#quotes-prices-and-measurements) | 30 | 32 |
 | 5 (batch 1) | [Policies, contracts and renewals](#policies-contracts-and-renewals) | 29 | 31 |
-| 6 (batch 2) | [Appointments and bookings](#appointments-and-bookings) | 27 | 31 |
+| 6 (batch 2) | [Appointments and bookings](#appointments-and-bookings) | 26 | 30 |
 | 7 (batch 2) | [Memberships and packages](#memberships-and-packages) | 26 | 30 |
 | 8 (batch 2) | [Deliveries and routes](#deliveries-and-routes) | 25 | 29 |
-| 9 (batch 2) | [Projects and progress](#projects-and-progress) | 24 | 36 |
-| 10 (batch 2) | [Paperwork checklists](#paperwork-checklists) | 24 | 24 |
-| 11 (batch 3) | [Partners and commissions](#partners-and-commissions) | 22 | 23 |
-| 12 (batch 3) | [Jobs and site visits](#jobs-and-site-visits) | 21 | 27 |
-| 13 (batch 3) | [Forms, consent and waivers](#forms-consent-and-waivers) | 19 | 20 |
-| 14 (batch 3) | [Stock, batches and special orders](#stock-batches-and-special-orders) | 18 | 20 |
-| 15 (batch 3) | [Cases and files](#cases-and-files) | 17 | 24 |
+| 9 (batch 2) | [Projects and progress](#projects-and-progress) | 23 | 34 |
+| 10 (batch 2) | [Partners and commissions](#partners-and-commissions) | 22 | 23 |
+| 11 (batch 3) | [Paperwork checklists](#paperwork-checklists) | 22 | 22 |
+| 12 (batch 3) | [Forms, consent and waivers](#forms-consent-and-waivers) | 19 | 20 |
+| 13 (batch 3) | [Stock, batches and special orders](#stock-batches-and-special-orders) | 18 | 20 |
+| 14 (batch 3) | [Jobs and site visits](#jobs-and-site-visits) | 17 | 23 |
+| 15 (batch 3) | [Cases and files](#cases-and-files) | 16 | 23 |
 | 16 (batch 4) | [Your trade's own records](#your-trades-own-records) | 15 | 17 |
 | 17 (batch 4) | [Rooms, tables and seats](#rooms-tables-and-seats) | 15 | 16 |
 | 18 (batch 4) | [Equipment and warranties](#equipment-and-warranties) | 14 | 18 |
@@ -7040,16 +7033,16 @@ first). They are built in five batches of five; each batch passes the gate in PH
 
 Message the right group at once, and remember birthdays, anniversaries and 'it's ready' news.
 
-- **Used by** 37 industries (39 features): Retail shops and boutiques · Online stores and social sellers · Phone and
-  electronics shops · Jewellers and watch shops · Direct sellers and home-based reps · Florists and gift baskets ·
-  Higglers and informal importers · Restaurants, bars and cafes · Catering and food trucks · Bakeries and cake makers ·
-  Hotels and guesthouses · Villas and short-term rentals · Tattoo and piercing studios · Pet grooming and boarding ·
-  Physiotherapy and rehab · Veterinary clinics · Farms and fresh produce · Farm supply and feed stores · Coworking and
-  shared offices · Tour operators and attractions · Couriers, delivery and freight · Boat charters and water sports ·
-  Carnival bands and mas camps · Fun parks and kids' party places · Gaming lounges, casinos and betting · Theatres and
-  performing arts · Insurance agents and brokers · Banks, credit unions and co-ops · Money transfer and cambios ·
-  Financial advisers and planners · Mortgage and loan brokers · Partner and savings groups · Telecom, cable and internet
-  providers · Power, water and fuel providers · Schools and prep schools · Churches and faith groups · Funeral homes.
+- **Used by** 33 industries (35 features): Retail shops and boutiques · Online stores and social sellers · Phone and
+  electronics shops · Direct sellers and home-based reps · Higglers and informal importers · Restaurants, bars and cafes
+  · Catering and food trucks · Hotels and guesthouses · Villas and short-term rentals · Tattoo and piercing studios ·
+  Pet grooming and boarding · Physiotherapy and rehab · Veterinary clinics · Farms and fresh produce · Farm supply and
+  feed stores · Coworking and shared offices · Tour operators and attractions · Couriers, delivery and freight · Boat
+  charters and water sports · Carnival bands and mas camps · Fun parks and kids' party places · Gaming lounges, casinos
+  and betting · Theatres and performing arts · Insurance agents and brokers · Banks, credit unions and co-ops · Money
+  transfer and cambios · Financial advisers and planners · Mortgage and loan brokers · Partner and savings groups ·
+  Telecom, cable and internet providers · Power, water and fuel providers · Schools and prep schools · Churches and
+  faith groups.
 - **For example:** "New stock messages to the right people" (Retail shops and boutiques); "Review requests after
   delivery" (Online stores and social sellers); "Upgrade-ready list" (Phone and electronics shops).
 
@@ -7121,13 +7114,13 @@ Policies, contracts, licences and IDs with their end dates, and a reminder in ti
 
 A calendar by person, chair or room, online booking, reminders, deposits to hold a slot and waitlists.
 
-- **Used by** 27 industries (31 features): Car dealers · Catering and food trucks · Hair salons and barbershops · Nails,
+- **Used by** 26 industries (30 features): Car dealers · Catering and food trucks · Hair salons and barbershops · Nails,
   lashes and brows · Spas and massage · Makeup artists and bridal beauty · Aesthetic and skin clinics · Tattoo and
   piercing studios · Solar sellers and installers · Medical clinics and doctors · Dental clinics · Pharmacies · Labs and
   diagnostic centres · Counselling and mental health · Chiropractors · Fashion, tailoring and sewing · Real estate sales
   · Coworking and shared offices · DJs, bands and entertainers · Photographers and videographers · Talent, modelling and
-  booking agencies · Financial advisers and planners · Notaries, signing agents and JPs · Self-employed and side hustles
-  · Consultants and business coaches · Recruitment and staffing agencies · Driving schools.
+  booking agencies · Notaries, signing agents and JPs · Self-employed and side hustles · Consultants and business
+  coaches · Recruitment and staffing agencies · Driving schools.
 - **For example:** "Test drive bookings" (Car dealers); "Event and truck calendar" (Catering and food trucks); "Booking
   calendar with walk-ins" (Hair salons and barbershops).
 
@@ -7163,30 +7156,15 @@ Each day's stops grouped by area, pick-up lists, parcel status and proof of deli
 
 Each order or project through its steps: proofs, approvals, workshop board, changes and handover.
 
-- **Used by** 24 industries (36 features): Furniture and appliance stores · Bakeries and cake makers · Optometrists and
+- **Used by** 23 industries (34 features): Furniture and appliance stores · Bakeries and cake makers · Optometrists and
   opticians · Hearing care and audiology · Fashion, tailoring and sewing · Printing, signs and business centres ·
-  Manufacturing and factories · Construction and contractors · Architects, engineers and interiors · Land surveyors and
-  valuers · Welding, grills and gates · Cabinet and furniture makers · Photographers and videographers · Graphic
-  designers and creative studios · Media, publishing and content creators · Recording studios and music artists ·
-  Artists and art galleries · Film and TV production · Assessors and loss adjusters · Self-employed and side hustles ·
-  IT services and software companies · Marketing, advertising and PR agencies · Call centres and outsourcing (BPO) ·
-  Franchise brands.
+  Construction and contractors · Architects, engineers and interiors · Land surveyors and valuers · Welding, grills and
+  gates · Cabinet and furniture makers · Photographers and videographers · Graphic designers and creative studios ·
+  Media, publishing and content creators · Recording studios and music artists · Artists and art galleries · Film and TV
+  production · Assessors and loss adjusters · Self-employed and side hustles · IT services and software companies ·
+  Marketing, advertising and PR agencies · Call centres and outsourcing (BPO) · Franchise brands.
 - **For example:** "Made-to-order tracking" (Furniture and appliance stores); "Baking calendar" (Bakeries and cake
   makers); "Lab tracking and 'ready' messages" (Optometrists and opticians).
-
-#### Paperwork checklists
-
-The papers each deal needs, ticked off as they come in, with reminders for what is missing.
-
-- **Used by** 24 industries (24 features): Car dealers · Plumbing, electrical and AC services · Solar sellers and
-  installers · Waste collection, recycling and scrap · Fire safety and equipment servicing · Private hospitals and
-  medical travel · Importers and exporters · Customs brokers and freight forwarders · Real estate sales · Architects,
-  engineers and interiors · Travel agencies · Marinas and yacht services · Air charter and island flights · Film and TV
-  production · Accountants, bookkeepers and tax help · Law firms and attorneys · Banks, credit unions and co-ops ·
-  Financial advisers and planners · Mortgage and loan brokers · Immigration, visa and study-abroad help · Corporate and
-  trust service providers · Citizenship by investment agents · Franchise brands · Colleges and universities.
-- **For example:** "Loan and paperwork checklist" (Car dealers); "Certificates on file" (Plumbing, electrical and AC
-  services); "Loan and connection paperwork" (Solar sellers and installers).
 
 #### Partners and commissions
 
@@ -7202,18 +7180,19 @@ Hotels, agents, employers and referrers who send you work, and the commission ow
 - **For example:** "Partner referrals" (Cannabis dispensaries and herb houses); "Travel agent and booking-site
   commissions" (Hotels and guesthouses); "Owner statements" (Villas and short-term rentals).
 
-#### Jobs and site visits
+#### Paperwork checklists
 
-Crew and technician schedules, job sheets with photos, on-site checklists and the customer's sign-off.
+The papers each deal needs, ticked off as they come in, with reminders for what is missing.
 
-- **Used by** 21 industries (27 features): Plumbing, electrical and AC services · Cleaning services · Landscaping and
-  gardening · Appliance repair · Solar sellers and installers · Pest control · Pools, water tanks and pumps · Security
-  guards and alarm companies · Moving and storage · Fire safety and equipment servicing · Veterinary clinics · Printing,
-  signs and business centres · Rentals and property management · Roofing and waterproofing · Land surveyors and valuers
-  · Welding, grills and gates · Cabinet and furniture makers · Marinas and yacht services · Assessors and loss adjusters
-  · Telecom, cable and internet providers · Power, water and fuel providers.
-- **For example:** "Job calendar for each technician" (Plumbing, electrical and AC services); "Crew schedule" (Cleaning
-  services); "Job photos" (Landscaping and gardening).
+- **Used by** 22 industries (22 features): Car dealers · Solar sellers and installers · Waste collection, recycling and
+  scrap · Private hospitals and medical travel · Importers and exporters · Customs brokers and freight forwarders · Real
+  estate sales · Architects, engineers and interiors · Travel agencies · Marinas and yacht services · Air charter and
+  island flights · Film and TV production · Accountants, bookkeepers and tax help · Law firms and attorneys · Banks,
+  credit unions and co-ops · Financial advisers and planners · Mortgage and loan brokers · Immigration, visa and
+  study-abroad help · Corporate and trust service providers · Citizenship by investment agents · Franchise brands ·
+  Colleges and universities.
+- **For example:** "Loan and paperwork checklist" (Car dealers); "Loan and connection paperwork" (Solar sellers and
+  installers); "Seller ID records for scrap" (Waste collection, recycling and scrap).
 
 #### Forms, consent and waivers
 
@@ -7241,15 +7220,27 @@ Special orders, samples, consignment, batches and pick lists, followed until col
 - **For example:** "Standing orders that copy themselves" (Supermarkets and grocery shops); "Pre-orders and restock
   lists" (Online stores and social sellers); "Special orders" (Hardware and building supplies).
 
+#### Jobs and site visits
+
+Crew and technician schedules, job sheets with photos, on-site checklists and the customer's sign-off.
+
+- **Used by** 17 industries (23 features): Plumbing, electrical and AC services · Cleaning services · Appliance repair ·
+  Solar sellers and installers · Pest control · Pools, water tanks and pumps · Security guards and alarm companies ·
+  Fire safety and equipment servicing · Veterinary clinics · Printing, signs and business centres · Rentals and property
+  management · Land surveyors and valuers · Cabinet and furniture makers · Marinas and yacht services · Assessors and
+  loss adjusters · Telecom, cable and internet providers · Power, water and fuel providers.
+- **For example:** "Job calendar for each technician" (Plumbing, electrical and AC services); "Crew schedule" (Cleaning
+  services); "Visit schedule" (Appliance repair).
+
 #### Cases and files
 
 Each case, claim or application with its people, key dates, status and papers on one page.
 
-- **Used by** 17 industries (24 features): Mechanics, auto repair and detailing · Medical clinics and doctors ·
+- **Used by** 16 industries (23 features): Mechanics, auto repair and detailing · Medical clinics and doctors ·
   Pharmacies · Roofing and waterproofing · Accountants, bookkeepers and tax help · Law firms and attorneys · Insurance
-  agents and brokers · Financial advisers and planners · Mortgage and loan brokers · Notaries, signing agents and JPs ·
-  Immigration, visa and study-abroad help · Citizenship by investment agents · Assessors and loss adjusters · Debt
-  collection agencies · Colleges and universities · Professional bodies, unions and chambers · Funeral homes.
+  agents and brokers · Mortgage and loan brokers · Notaries, signing agents and JPs · Immigration, visa and study-abroad
+  help · Citizenship by investment agents · Assessors and loss adjusters · Debt collection agencies · Colleges and
+  universities · Professional bodies, unions and chambers · Funeral homes.
 - **For example:** "Insurance jobs" (Mechanics, auto repair and detailing); "Referrals to specialists and labs" (Medical
   clinics and doctors); "Repeat prescription requests" (Pharmacies).
 

@@ -128,7 +128,7 @@
       "name": "Departments and org chart",
       "line": "Each person sees only their part of the business; the owner can \"View as\" anyone.",
       "when": "step3",
-      "whenNote": "Meet Conroy preview has \"View as\"; CRM step 3 has departments and access levels"
+      "whenNote": "CRM step 3: departments, access levels and the owner's read-only View as"
     },
     {
       "id": "security",
@@ -200,7 +200,6 @@
         "djs-musicians-entertainers",
         "photographers-videographers",
         "talent-modelling-agencies",
-        "financial-advisers",
         "notaries-jps",
         "self-employed-side-hustles",
         "consultants-coaches",
@@ -253,20 +252,16 @@
       "industries": [
         "plumbing-electrical-ac",
         "cleaning-services",
-        "landscaping-gardening",
         "appliance-repair",
         "solar-energy",
         "pest-control",
         "pools-water-tanks",
         "security-alarms",
-        "moving-storage",
         "fire-safety-servicing",
         "veterinary",
         "printing-signs",
         "property-management",
-        "roofing-waterproofing",
         "land-surveyors-valuers",
-        "welding-grills-gates",
         "cabinets-furniture",
         "marinas-yacht-services",
         "assessors-loss-adjusters",
@@ -354,7 +349,6 @@
         "hearing-care",
         "fashion-tailoring",
         "printing-signs",
-        "manufacturing",
         "construction-contractors",
         "architecture-interior-design",
         "land-surveyors-valuers",
@@ -457,7 +451,6 @@
         "accounting-tax",
         "law-firms",
         "insurance-agents",
-        "financial-advisers",
         "mortgage-loan-brokers",
         "notaries-jps",
         "immigration-study-abroad",
@@ -494,10 +487,8 @@
       "line": "The papers each deal needs, ticked off as they come in, with reminders for what is missing",
       "industries": [
         "car-dealers",
-        "plumbing-electrical-ac",
         "solar-energy",
         "waste-recycling-scrap",
-        "fire-safety-servicing",
         "private-hospitals-medical-travel",
         "import-export",
         "customs-brokers",
@@ -686,13 +677,10 @@
         "retail-shops",
         "online-stores",
         "phones-electronics",
-        "jewellers",
         "direct-sellers",
-        "florists-gift-baskets",
         "higglers-informal-importers",
         "restaurants-bars-cafes",
         "catering-food-trucks",
-        "bakeries-cake-makers",
         "hotels-guesthouses",
         "villas-short-term-rentals",
         "tattoo-piercing",
@@ -718,8 +706,7 @@
         "telecom-internet",
         "energy-water-utilities",
         "schools",
-        "churches-faith-groups",
-        "funeral-homes"
+        "churches-faith-groups"
       ]
     },
     {
@@ -2257,8 +2244,8 @@
         {
           "name": "Birthday and anniversary reminders",
           "line": "A reminder weeks before each date, so the partner hears from you first",
-          "when": "step7",
-          "module": "messages-and-occasions"
+          "when": "step2",
+          "movedBy": "D23"
         },
         {
           "name": "Wish list matches",
@@ -2582,8 +2569,8 @@
         {
           "name": "Occasion reminders",
           "line": "A reminder before each customer's Valentine's, Mother's Day, birthday or anniversary order",
-          "when": "step7",
-          "module": "messages-and-occasions"
+          "when": "step2",
+          "movedBy": "D23"
         },
         {
           "name": "Same-day delivery runs",
@@ -3482,8 +3469,8 @@
         {
           "name": "Next year's occasion reminder",
           "line": "A reminder a few weeks before each customer's birthday or anniversary comes round",
-          "when": "step7",
-          "module": "messages-and-occasions"
+          "when": "step2",
+          "movedBy": "D23"
         },
         {
           "name": "Busy seasons",
@@ -5570,8 +5557,8 @@
         {
           "name": "Certificates on file",
           "line": "Keep electrical work and inspection certificates with the job, ready for the power company",
-          "when": "step7",
-          "module": "checklists-and-paperwork"
+          "when": "step2",
+          "movedBy": "D24"
         },
         {
           "name": "Quotes with parts and labour",
@@ -6058,8 +6045,8 @@
         {
           "name": "Job photos",
           "line": "Before and after photos on each job, ready to show the client",
-          "when": "step7",
-          "module": "jobs-and-site-visits"
+          "when": "step2",
+          "movedBy": "D24"
         }
       ],
       "extras": [
@@ -7024,8 +7011,8 @@
         {
           "name": "Damage notes with photos",
           "line": "Photos at pickup and delivery, to settle any damage claim fairly",
-          "when": "step7",
-          "module": "jobs-and-site-visits"
+          "when": "step2",
+          "movedBy": "D24"
         }
       ],
       "extras": [
@@ -7471,8 +7458,8 @@
         {
           "name": "Certificates on file",
           "line": "Service certificates for each site, ready when the fire inspector visits",
-          "when": "step7",
-          "module": "checklists-and-paperwork"
+          "when": "step2",
+          "movedBy": "D24"
         },
         {
           "name": "Yearly renewals",
@@ -10984,8 +10971,8 @@
         {
           "name": "Drawings and specs on each order",
           "line": "Keep the customer's drawings, photos and sign-off with the order",
-          "when": "step7",
-          "module": "projects-and-milestones"
+          "when": "step2",
+          "movedBy": "D24"
         },
         {
           "name": "Repeat orders coming up",
@@ -12425,8 +12412,8 @@
         {
           "name": "Site diary with photos",
           "line": "Daily notes and photos from site, so you and the client agree on progress",
-          "when": "step7",
-          "module": "projects-and-milestones"
+          "when": "step2",
+          "movedBy": "D24"
         },
         {
           "name": "Subcontractors list",
@@ -12571,8 +12558,8 @@
         {
           "name": "Inspection photo reports",
           "line": "Photos of every problem with notes, put into a report for the owner or the insurer",
-          "when": "step7",
-          "module": "jobs-and-site-visits"
+          "when": "step2",
+          "movedBy": "D24"
         },
         {
           "name": "Insurance claim tracker",
@@ -13052,8 +13039,8 @@
         {
           "name": "Install photos",
           "line": "Photos of each finished job to show new customers your work",
-          "when": "step7",
-          "module": "jobs-and-site-visits"
+          "when": "step2",
+          "movedBy": "D24"
         }
       ],
       "extras": [
@@ -18851,8 +18838,8 @@
         {
           "name": "Yearly reviews",
           "line": "Every client's review date, with a reminder to book it and notes from the last one",
-          "when": "step7",
-          "module": "appointments-and-bookings"
+          "when": "step2",
+          "movedBy": "D23"
         },
         {
           "name": "Life event check-ins",
@@ -18869,8 +18856,8 @@
         {
           "name": "Advice records",
           "line": "What you recommended, why it suits them and their signed agreement, kept on file",
-          "when": "step7",
-          "module": "cases-and-matters"
+          "when": "step2",
+          "movedBy": "D24"
         },
         {
           "name": "Clients overdue for a review",
@@ -23539,8 +23526,8 @@
         {
           "name": "Aftercare and anniversaries",
           "line": "Check on families after the service and remember the anniversary",
-          "when": "step7",
-          "module": "messages-and-occasions"
+          "when": "step2",
+          "movedBy": "D23"
         }
       ],
       "extras": [

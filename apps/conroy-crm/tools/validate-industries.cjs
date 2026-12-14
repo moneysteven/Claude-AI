@@ -60,6 +60,14 @@ for (const i of c.industries) {
     if (f.when === "step7") { specific++; if (!f.module) E(`${w}: step7 feature without module: ${f.name}`); else if (!moduleIds.has(f.module)) E(`${w}: module ${f.module} does not exist`); else if (!c.modules.find((m) => m.id === f.module).industries.includes(w)) E(`${w}: not listed in module ${f.module}`); }
     else if (f.module) E(`${w}: module on non-step7 feature ${f.name}`);
     if (f.when === "later") specific++;
+    // movedBy: the owner decision that brought an industry-specific feature forward from step 7 (OWNER-DECISIONS
+    // D23 yearly and every-N repeats, D24 photos and PDFs on records, D26 View as, D27 report groupings). It still
+    // counts as industry-specific; it must name a real decision and no longer sit in step 7.
+    if (f.movedBy !== undefined) {
+      if (!["D23", "D24", "D26", "D27"].includes(f.movedBy)) E(`${w}: movedBy ${f.movedBy} is not D23, D24, D26 or D27 on ${f.name}`);
+      else if (f.when === "step7") E(`${w}: movedBy on a step 7 feature: ${f.name}`);
+      else specific++;
+    }
   }
   if (specific < 3) E(`${w}: only ${specific} industry-specific features`);
   if (i.features.some((f) => f.when === "later") && /health|medical|clinic|licen|card/i.test(JSON.stringify(i.features.filter((f) => f.when === "later"))) && !i.regulated) W(`${w}: later feature about health/licence/cards but no regulated note`);
@@ -104,18 +112,20 @@ for (const [p, s] of strings) {
 }
 for (const i of c.industries) for (const u of i.sources) if (/free/i.test(u)) W(`${i.id}: source URL has "free": ${u}`);
 
-// Honesty warnings (critic ST-05): what steps 2-6 cannot do
+// Honesty warnings (critic ST-05): what steps 2-6 cannot do. Step 2 (PHASE-2-BRIEF.md) has follow-ups that repeat
+// every N weeks, every N months or yearly (D23) and photos and PDF files on customers, leads and deals (D24); it has no
+// school-term repeats, no video or sound files, no signing on screen and no message written for you to send.
 const ASK_STEP7 = /licen[cs]e|polic(y|ies)|lease|package|session|visit|contract|promise|\bID\b|renew|owe|late\b|missed|expire|in (St|Clarendon|division)|haven't been in|waiting on|without papers/i;
 const PHOTO_BAD = /\bID\b(?! photos are not read)|passport(?! photos are not read)|serial|IMEI|measurement|register\b|sheet|label|bill of lading|payslip|timesheet|transcript|(each|every) (supporter|newcomer|student)/i;
 for (const i of c.industries) {
-  for (const f of i.features) if (f.when === "step2" && /\byear(ly|s)?\b|every \d|(every|each) term|photo|\bfiles?\b/i.test(f.name + " " + f.line) && !/set again|dated|year end/i.test(f.line)) W(`${i.id}: step2 feature may promise what step 2 lacks (yearly or term repeats, photos, files): ${f.name} | ${f.line}`);
-  for (const f of i.fields) if (f.kind === "file") W(`${i.id}: field "${f.name}" is a file; step 2 has no files on records`);
+  for (const f of i.features) if (f.when === "step2" && /(every|each) (term|semester)|\bvideos?\b|\baudio\b|voice note|\be-?sign|signature|ready to send|message ready|written for you/i.test(f.name + " " + f.line) && !/dated|set again/i.test(f.line)) W(`${i.id}: step2 feature may promise what step 2 lacks (term repeats, video or sound, signing on screen, messages sent for you): ${f.name} | ${f.line}`);
+  for (const f of i.fields) if (f.kind === "file") W(`${i.id}: field "${f.name}" is a file; an extra field is never a file (attach the photo or PDF to the record instead, D24)`);
   for (const x of i.extras) {
     if (x.id === "ask" && ASK_STEP7.test(x.line)) W(`${i.id}: ask extra may need step 7 data: ${x.line}`);
     if (x.id === "photo" && PHOTO_BAD.test(x.line.replace(/;[^;]*not read[^;]*$/i, ""))) W(`${i.id}: photo extra reads more than step 6 does: ${x.line}`);
     if (x.id === "country" && /(US|Jamaican) (or|and) (US|Jamaican) dollars|two currencies/i.test(x.line)) W(`${i.id}: country extra promises two currencies: ${x.line}`);
     if (x.id === "team" && /view as/i.test(x.line) && !/(the|account|you|your) owner can|you can ['"]?view as/i.test(x.line)) W(`${i.id}: team extra gives "View as" to someone other than the owner: ${x.line}`);
-    if (x.id === "followups" && /year|every (term|\d)|each term/i.test(x.line) && !/dated|year end/i.test(x.line)) W(`${i.id}: followups extra repeats beyond weekly or monthly: ${x.line}`);
+    if (x.id === "followups" && /(every|each) (term|semester)|every \d+ days/i.test(x.line) && !/dated|set again/i.test(x.line)) W(`${i.id}: followups extra repeats in a way step 2 does not (weeks, months or yearly only): ${x.line}`);
   }
 }
 

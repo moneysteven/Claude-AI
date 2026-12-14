@@ -9,7 +9,10 @@ authenticator with no end date (D11, D14), the won-deal rule keeps "recorded sal
 when a business closes is spelled out (D13), and two wording questions are added (D16). Revised 14 December 2026 for
 your industries request (SPEC.md part C; [INDUSTRIES.md](INDUSTRIES.md)): industry packs (D17), Industry tools as
 phase 7 (D18), health records and card details (D19), where the industry list lives (D20), and the Conroy extras that
-live in Meet Conroy (D21).
+live in Meet Conroy (D21). Revised again 14 December 2026 with phase 2's exact brief
+([PHASE-2-BRIEF.md](PHASE-2-BRIEF.md)): six decisions taken by the build lead so phase 2 can start, each on a default
+you can change (D22 to D27): how the industry pack works in detail, longer repeats, photos and PDF files on records,
+phase 1's leftovers, the owner's "View as" in phase 3 and three more report groupings in phase 4.
 
 Summary:
 
@@ -36,6 +39,12 @@ Summary:
 | D19 | Health records and card details | Wait for a privacy review; not built in phases 1–7 | Before a health business keeps more than contacts and bookings; before phase 7, batch 3 |
 | D20 | Where the industry list lives | One file, `docs/industries.json`, for both apps | Phase 2 |
 | D21 | Conroy extras that live in Meet Conroy | Labelled "in Meet Conroy"; not promised inside the CRM web app | Before phase 6 |
+| D22 | The industry pack in detail | In phase 2: asked in sign-up after the email code, before the logo, skippable as "Something else"; Settings › Your industry; sets words, stages, Won and Lost words, extra fields (each can be turned off: hidden, never deleted), suggested follow-ups, sample data; the list reaches phones as a small index plus one industry at a time | Phase 2 |
+| D23 | Longer repeats for follow-ups | Every N weeks (1–52), every N months (1–24), every year; counted from the due date | Phase 2 |
+| D24 | Photos and PDF files on records | Yes, on customers, leads and deals: photos made smaller and cleaned; PDFs up to 6 MB, checked, always downloaded; 50 per record; 2 GB per business; no health records | Phase 2 |
+| D25 | Phase 1's leftovers | Finished in phase 2: real email sending, file and log-anchor storage for the live site; "Test site" ribbon and no search engines on staging; hourly clean-up of expired codes and links; a test that no database command is built from typed text | Phase 2 |
+| D26 | "View as" for the owner | In phase 3: owner only, read-only, 15 minutes at most, after a code, written to the security log and shown to the person | Phase 3 |
+| D27 | More report groupings | In phase 4: reports can also be grouped by tag, customer type and town | Phase 4 |
 
 ---
 
@@ -286,3 +295,106 @@ Summary:
 - **How to change it.** Conroy the salesperson could join the CRM's assistant (phase 6 or later) to write follow-up
   messages and offers; Sell online through Whop could link from the CRM once the Whop server is finished. Each needs
   its own design and a place in the phases. Say which you want, before phase 6 for the salesperson.
+
+## D22. The industry pack in detail (phase 2)
+
+- **Question.** D17 put industry packs in phase 2. How exactly do they work, and how does a list of 145 industries
+  reach a phone without making it slow?
+- **Default.**
+  - Sign-up asks "What kind of business is it?" after step 1 and its email code, before "Add your logo"; **Something
+    else** skips it and keeps the plain words (customers, deals) and the default stages. The same choice is in
+    Settings › Your industry, where changing it asks for a code. A business made before phase 2 sees a one-time card
+    on Home to choose.
+  - The choice sets: the words for customers and deals; the board's stages (all but the industry's last two stages);
+    the words on the **Won** and **Lost** buttons (the last two stages, for example "Collected" and "Cancelled" for a
+    bakery; reports still count won and lost the same way); the extra fields on customers (each can be turned off:
+    hidden, never deleted, and back with every value when turned on); suggested follow-ups (offered with one tap, never
+    added by themselves); and the sample data (the industry's sample business).
+  - Changing industry: you choose **Use the new stages** or **Keep my stages**; with new stages, a short screen shows
+    where each stage's open deals will go before anything moves.
+  - The list reaches the phone as a small index (about 70 KB: names, sectors, who each is for, the words) and then one
+    industry's details (about 3.5 KB) when it is tapped, made from `docs/industries.json` by a build step that also
+    checks they match. The server reads the same files, so the page and the server can never disagree.
+  - Extra fields are on customers only in phase 2.
+- **Why.** Fast on any phone, one source of truth, and no change to a business's data without the owner seeing it
+  first.
+- **How to change it.** (a) Extra fields on deals and leads too: possible in phase 7 with the industry tools, or
+  earlier at the cost of a few more screens. (b) Keep the plain Won and Lost words for every industry: one setting. (c)
+  Ask the industry after sign-up instead (D17 option a).
+
+## D23. Longer repeats for follow-ups (phase 2)
+
+- **Question.** Phase 2 planned weekly and monthly repeats. Birthdays, renewals and yearly services need more.
+- **Default.** A follow-up can repeat every week, every N weeks (up to 52), every month, every N months (up to 24), or
+  every year. The form offers: Does not repeat · Every week · Every 2 weeks · Every month · Every 3 months · Every
+  year · Other. The next date is counted from the date it was due (so a birthday stays on the birthday); a monthly
+  repeat on the 31st uses the last day of shorter months; a yearly one on 29 February uses 28 February in other
+  years; if the next date has already passed when the follow-up is ticked off, the next one after today is used, so
+  late ticks never pile up.
+- **Why.** These cover the industries' birthday, anniversary, renewal and yearly-review reminders now, instead of
+  waiting for phase 7 (5 features moved earlier, PHASE-2-BRIEF.md §12).
+- **How to change it.** (a) "Every N years" (for example every 2 years): a small change. (b) Repeats by school term:
+  needs the term dates, so it stays with the phase 7 tools. (c) Counting from the day it was ticked off instead of
+  the due date: one rule, cheap to change before phase 2 ends.
+
+## D24. Photos and PDF files on customers, leads and deals (phase 2)
+
+- **Question.** Should people be able to keep photos and documents with a customer, a lead or a deal from phase 2?
+- **Default.** Yes.
+  - Photos: made smaller on the phone (at most 2048 pixels) and saved as JPEG, with the place and camera details
+    removed; the server checks and cleans them again.
+  - PDF files: up to 6 MB; refused if locked with a password or if they contain parts that run by themselves (scripts,
+    actions, attached files); always downloaded to open in the phone's or computer's own viewer, never shown inside
+    the CRM.
+  - Up to 50 per record; 2 GB per business for all photos and files together (the business is told in plain words
+    when it is full); removing one sends it to Recently deleted for 30 days; it needs the "Delete records" permission
+    like removing a record.
+  - Stored under each business's own folder: on the server's disk while testing, in a private S3 bucket on the live
+    site.
+  - No health records (D19): the panel says "Do not add medical records, ID cards or bank papers here."
+- **Why.** Install photos, certificates, damage notes, drawings and advice records appear across many industries in
+  the catalogue; with this, 9 of their features move from phase 7 to phase 2 (PHASE-2-BRIEF.md §12).
+- **How to change it.** (a) A bigger or smaller room per business (2 GB is a guess): one setting per business, and
+  part of the price question in D8. (b) Word or Excel files as well: not recommended (they can carry macros), but
+  possible with checks of their own. (c) Small preview pictures for PDFs: a later step.
+
+## D25. Phase 1's leftovers are finished in phase 2
+
+- **Question.** Phase 1 was built with stand-ins for the live site and left a few known gaps. When are they closed?
+- **Default.** In phase 2, before the staging site is shown to anyone outside:
+  - real email sending through the provider in D5 (a Postmark-style web service), file storage in S3, and the
+    write-once S3 store for the security log's anchors (in another account, locked so nothing can change or delete
+    them), all written without any new software package and tested against local stand-ins;
+  - the staging site tells search engines to stay away and shows a "Test site" ribbon on every page, and its emails
+    start with "[Test]";
+  - expired sign-in codes, step-up codes, half-finished sign-ins and old reset and email-change links are removed
+    every hour (until now they were only ignored);
+  - a test fails the build if any database command is ever built from typed text (only fixed text, and fixed lists of
+    column names in the code, are allowed).
+- **Why.** These are needed for the live site, and the clean-up keeps less data that could be misused.
+- **How to change it.** Choose another email provider (D5) or file storage host (D3) before phase 2's staging demo;
+  the adapters are small.
+
+## D26. "View as" for the owner (phase 3)
+
+- **Question.** Should the owner be able to see the CRM exactly as one of the staff sees it, to check their access?
+- **Default.** Yes, in phase 3, with limits: only the owner (not other Full-access people); only after a code; at most
+  15 minutes at a time; read-only (the database refuses every save, download and setting while it is on); a fixed bar
+  "Viewing as Sam: read only · Stop" on every screen; written to the security log; and the person's own Account page
+  lists each time it was used. It does not exist for Conroy's own staff (support never sees business data this way).
+- **Why.** Owners can check that a sales rep sees only what they should, without asking for their password.
+- **How to change it.** (a) Let every Full-access person use it: one switch, but it widens who can look. (b) Do not
+  tell the person: not recommended (it hides access from the people it concerns). (c) Leave it out: phase 3 is then
+  slightly smaller.
+
+## D27. More report groupings (phase 4)
+
+- **Question.** Phase 4 reports group by period and by person. Should they also group by tag, customer type and town?
+- **Default.** Yes. Sales performance, where leads come from and retention can each be shown per tag, per customer
+  type and per town (the town in the customer's address, matched without capitals or extra spaces). Customers with no
+  tag, no type or no town get their own row; a customer with two tags counts under each, and the table says so.
+- **Why.** It answers "which areas and kinds of customer buy most, and which are slipping away" with details phase 2
+  already collects.
+- **How to change it.** (a) Group by parish or state instead of town: the address has both, so it is a small change.
+  (b) Add more groupings (for example by lead source, already in "Where leads come from", or by product): each is a
+  small change once phase 4 is built.

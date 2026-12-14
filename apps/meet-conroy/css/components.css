@@ -839,6 +839,8 @@ body.day .pw__caps{color:var(--gold-deep)}
 .pw__count{margin-inline-start:auto;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted)}
 .pw .pw__msg{min-height:1.45em;max-width:none;text-align:start;text-wrap:pretty}
 .pw__clock{font:800 1.5rem/1 var(--font-body);font-variant-numeric:tabular-nums;letter-spacing:.04em;color:var(--gold-text)}
+/* the clock's digits stay left to right (dir="ltr"), but it lines up under the message: on the right in right to left */
+[dir="rtl"] .pw__clock{text-align:right}
 .pw-form{gap:16px}
 .pw-form [data-boxes]{display:flex;flex-direction:column;gap:20px}
 .pw-form .pin-step__lead{max-width:none;text-align:start;color:var(--muted);font-size:.9688rem}

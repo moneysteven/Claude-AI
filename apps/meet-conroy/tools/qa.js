@@ -74,7 +74,7 @@
 // the account in use only, Face ID / fingerprint joins an account only after its own lock (Windows Hello wording), the
 // account's own names are refused); private mode (no box, the step only says it can't, the CRM still opens); and 375
 // Night / Day, Arabic at 1440 and 375 (fits, named, 44 px, Show / Hide beside the box, the n/15 count at the line's far
-// end, a visible focus ring in Day).
+// end, the wait clock under its message, a visible focus ring in Day).
 //   --strict    kept for compatibility (the word rule always counts now)
 // Exit code 1 when anything is wrong.
 const { chromium } = require('playwright');
@@ -1950,6 +1950,15 @@ async function round2Flows(browser, base, url) {
         await newSession(page);
         await pwLock(page);
         const f2 = await fit('#lock');
+        // the wait clock (after 5 wrong) lines up under the message: its digits at the line's start (the right in right to left)
+        const clk = await page.evaluate(() => {
+          const c = document.querySelector('#lock .pw__clock'), box = c?.closest('.pw'); if (!c || !box) return null;
+          c.hidden = false; c.textContent = '0:29';
+          const rg = document.createRange(); rg.selectNodeContents(c); const r = rg.getBoundingClientRect(), b = box.getBoundingClientRect();
+          const out = { rtl: document.documentElement.dir === 'rtl', gap: Math.round(document.documentElement.dir === 'rtl' ? b.right - r.right : r.left - b.left) };
+          c.hidden = true; c.textContent = ''; return out;
+        });
+        check(clk && clk.gap < 2, where, `the wait clock starts where the message starts (${clk?.rtl ? 'right' : 'left'}: ${clk?.gap ?? '?'} px from the box's edge)`);
         const ph = w < 768 ? await page.evaluate(() => ({ focus: document.activeElement?.classList.contains('pw__input'), go: document.querySelector('#lock [data-unlock]').getBoundingClientRect().bottom <= innerHeight })) : null;
         check(!f2.out.length && !f2.small.length && !f2.noName.length && f2.sw <= w, where, f2.out.length || f2.small.length || f2.noName.length || f2.sw > w ? `the lock: ${JSON.stringify(f2)}` : 'the password lock fits: no sideways scroll, named controls, 44 px targets');
         if (ph) check(!ph.focus && ph.go, where, 'on a phone the lock waits for a tap on the box (no keyboard over it at once), Unlock on screen');

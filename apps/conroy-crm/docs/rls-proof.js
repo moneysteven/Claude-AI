@@ -1,21 +1,25 @@
-// Phase-1 design proof for the revised schema: seeds two businesses through the real database entry points
+// Design proof for the schema (phase 1, and phase 2 since PHASE-2-BRIEF.md): seeds two businesses through the real database entry points
 // (server-signed statements made here in Node, exactly as server/db/assert.js will), then attacks as crm_app,
 // crm_ai_reader, crm_jobs, crm_migrator, crm_maint and a superuser. Prints PASS/FAIL lines and exits 1 on any FAIL.
 // How to run: load docs/schema.sql (psql -v ON_ERROR_STOP=1 -d crm -f schema.sql) as the postgres OS user on an empty
-// PostgreSQL 16 cluster listening on 127.0.0.1:54329 with trust auth for the local test roles, then
-//   CRM_PG_MODULE=/path/to/node_modules/pg node docs/rls-proof.js
+// PostgreSQL 16 cluster listening on 127.0.0.1:54329 (or CRM_PG_PORT) with trust auth for the local test roles, then
+//   CRM_PG_MODULE=/path/to/node_modules/pg [CRM_PG_PORT=54329] node docs/rls-proof.js
 // Section 30 also cuts phase 1's migration (0001) out of schema.sql by its markers, loads it alone on an empty database,
 // compares its catalogue with the whole file's, then loads the later phases' statements on top (databases crm_cut_0001
-// and crm_cut_full, created and dropped by the run).
-// Result on PostgreSQL 16.15, 13 December 2026: 187 passed, 0 failed. PHASE-1-BRIEF.md §9.3 turns this into
-// test/rls/*.test.js.
+// and crm_cut_full, created and dropped by the run), then cuts phase 2's migration (0002) by the rule in
+// PHASE-2-BRIEF.md §4.1 and loads 0002, then 0003-0006, each on top of the last.
+// Sections 31-32 attack the phase-2 tables (industry, extra fields, attachments, storage quota, repeats) and the
+// hourly clean-up's new policies (OWNER-DECISIONS D22-D25).
+// Result on PostgreSQL 16.15, 13 December 2026 (phase 1 only): 187 passed, 0 failed. With phase 2, 14 December 2026:
+// 236 passed, 0 failed. PHASE-1-BRIEF.md §9.3 and PHASE-2-BRIEF.md §9.3 turn this into test/rls/*.test.js. The file is
+// CommonJS while package.json says "type": "module": run a copy named rls-proof.cjs next to a copy of schema.sql.
 'use strict';
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { Client } = require(process.env.CRM_PG_MODULE || 'pg');
 
-const CONN = { host: '127.0.0.1', port: 54329, database: 'crm' };
+const CONN = { host: '127.0.0.1', port: Number(process.env.CRM_PG_PORT || 54329), database: 'crm' };
 const KEY = crypto.randomBytes(32);
 const A = '11111111-1111-1111-1111-111111111111';
 const B = '22222222-2222-2222-2222-222222222222';
@@ -28,6 +32,8 @@ const C = { BEN: 'c0000000-0000-0000-0000-0000000000a1', CARA: 'c0000000-0000-00
 const D = { BEN: 'd0000000-0000-0000-0000-0000000000a1', CARA: 'd0000000-0000-0000-0000-0000000000a2' };
 const L = { BEN: '1e000000-0000-0000-0000-0000000000a1' };
 const S = { BEN: '5a000000-0000-0000-0000-0000000000a1' };
+const F = { A1: 'f1000000-0000-0000-0000-0000000000a1', A2: 'f1000000-0000-0000-0000-0000000000a2',
+  B1: 'f1000000-0000-0000-0000-0000000000b1' };                  // extra fields (phase 2)
 const tok = {}; for (const n of ['ann', 'ann2', 'ben', 'cara', 'max', 'olga', 'fay', 'bob', 'restricted'])
   tok[n] = crypto.randomBytes(32).toString('base64url');
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest();
@@ -117,11 +123,40 @@ function cutMigrations(text) {
   }
   return { p1: p1.join('\n'), later: later.join('\n'), total, p1Count: p1.length, laterCount: later.length };
 }
+// One migration per phase (PHASE-2-BRIEF.md §4.1). A statement goes to: every migration if it is a role line or
+// "[each phase]"; phase N if a "[from phase N]" marker covers it; otherwise phase 1 in a phase-1 PART, or the first
+// phase its PART's header tag names ("[Phase 2]", "[Phase 2 / 4 / 5]" -> 2, "[Phase 5]" -> 5; the tag may sit on the
+// header's second line). Each migration keeps file order.
+function cutPhases(text) {
+  const src = text.replace(/^\\[^\n]*$/gm, (m) => `-- ${m}`);
+  let part = null, partPhase = 1, mark = null; const out = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+  for (const s of splitStatements(src)) {
+    const lead = /^(?:[ \t]*(?:--[^\n]*)?\n)*/.exec(s)[0];
+    for (const l of lead.split('\n').slice(1, -1)) {
+      const h = /^-- PART (\d+[a-z]?)\./.exec(l);
+      if (h) { part = h[1]; mark = null; partPhase = PHASE1_PARTS.has(part) ? 1 : null; }
+      if (partPhase === null) { const t = /\[Phase (\d)/.exec(l); if (t) partPhase = Number(t[1]); }
+      if (!l.trim()) mark = null;
+      const m = /^\s*--\s*\[(?:from phase ([2-6])|(each) phase)\]/.exec(l);
+      if (m) mark = m[1] ? Number(m[1]) : 'each';
+    }
+    const body = s.slice(lead.length);
+    const role = /^\s*(SET ROLE|RESET ROLE|SET search_path)\b/i.test(body);
+    if (partPhase === null) throw new Error(`PART ${part} has no [Phase N] tag`);
+    for (let n = 1; n <= 6; n++) {
+      if (role || mark === 'each' || mark === n || (mark === null && partPhase === n)) out[n].push(s);
+    }
+  }
+  return Object.fromEntries(Object.entries(out).map(([n, list]) => [n, list.join('\n')]));
+}
 // What a migration produces, object by object: columns, constraints, indexes, policies, triggers, functions (body,
 // owner, grants), table and column grants, RLS flags, owners, schemas, default privileges, the database's CONNECT
 // list and the seeded permission defaults. Grants are compared as sorted lists, so grant order does not matter.
-const ACL = (col) => `(SELECT string_agg(CASE WHEN x.grantee = 0 THEN 'PUBLIC' ELSE x.grantee::regrole::text END || ':' ||
-  x.privilege_type || ':' || x.grantor::regrole::text || ':' || x.is_grantable, ',' ORDER BY 1) FROM aclexplode(${col}) x)`;
+// (Sorted by the entry itself: "ORDER BY 1" inside an aggregate orders by the constant 1, i.e. not at all, which hid
+// nothing in phase 1 but made two equal grant sets differ once phase 2 added grants to an existing table.)
+const ACL = (col) => `(SELECT string_agg(e, ',' ORDER BY e) FROM (SELECT CASE WHEN x.grantee = 0 THEN 'PUBLIC'
+  ELSE x.grantee::regrole::text END || ':' || x.privilege_type || ':' || x.grantor::regrole::text || ':' || x.is_grantable AS e
+  FROM aclexplode(${col}) x) y)`;
 const CATALOGUE_SQL = `
   SELECT 'table' AS kind, n.nspname || '.' || c.relname AS parent, n.nspname || '.' || c.relname AS key,
          concat_ws('|', c.relkind, c.relrowsecurity, c.relforcerowsecurity, pg_get_userbyid(c.relowner), ${ACL('c.relacl')}) AS value
@@ -266,6 +301,16 @@ async function main() {
     ($1,'t/${A}/photo/x1.jpg','photo','image/jpeg',10,$2,$3,'customer',$4),
     ($1,'t/${A}/logo/abc.png','logo','image/png',10,$2,$3,NULL,NULL)`, [A, sha('x'), U.ANN, C.CARA]);
   await app.query(`INSERT INTO crm_log.security_log (tenant_id,event,outcome,actor_user_id) VALUES ($1,'authn.signin_success','success',$2),($1,'record.opened','success',$2)`, [A, U.ANN]);
+  // phase 2: the industry, two extra fields with values on Ben's and Cara's customers, a PDF on Cara's customer
+  await app.query(`INSERT INTO crm.tenant_industry (tenant_id,industry_key,catalogue_version,customer_word_one,customer_word_many,
+    deal_word_one,deal_word_many,chosen_by) VALUES ($1,'restaurants-bars-cafes',1,'guest','guests','booking','bookings',$2)`, [A, U.ANN]);
+  await app.query(`INSERT INTO crm.extra_fields (tenant_id,id,field_key,kind,label,industry_key,catalogue_version) VALUES
+    ($1,$2,'birthday:date','date','Birthday','restaurants-bars-cafes',1),($1,$3,'table_preference:text','text','Table preference','restaurants-bars-cafes',1)`,
+    [A, F.A1, F.A2]);
+  await app.query(`INSERT INTO crm.extra_field_values (tenant_id,field_id,customer_id,value_date) VALUES ($1,$2,$3,'1990-05-01'),($1,$2,$4,'1985-07-09')`,
+    [A, F.A1, C.BEN, C.CARA]);
+  await app.query(`INSERT INTO crm.files (tenant_id,key,purpose,content_type,bytes,sha256,created_by,attached_type,attached_id,display_name) VALUES
+    ($1,'t/${A}/document/d1.pdf','document','application/pdf',10,$2,$3,'customer',$4,'Signed quote.pdf')`, [A, sha('d1'), U.ANN, C.CARA]);
   await app.query('COMMIT');
 
   r = await begin(app, tok.bob);
@@ -286,6 +331,11 @@ async function main() {
   await app.query(`INSERT INTO crm.files (tenant_id,key,purpose,content_type,bytes,sha256,created_by,attached_type,attached_id) VALUES
     ($1,'t/${B}/photo/x2.jpg','photo','image/jpeg',10,$2,$3,'customer',$4)`, [B, sha('y'), U.BOB, C.BOB]);
   await app.query(`INSERT INTO crm_log.security_log (tenant_id,event,outcome) VALUES ($1,'authn.signin_success','success')`, [B]);
+  await app.query(`INSERT INTO crm.tenant_industry (tenant_id,industry_key,catalogue_version,chosen_by) VALUES ($1,'bakeries-cake-makers',1,$2)`, [B, U.BOB]);
+  await app.query(`INSERT INTO crm.extra_fields (tenant_id,id,field_key,kind,label,catalogue_version) VALUES ($1,$2,'birthday:date','date','Birthday',1)`, [B, F.B1]);
+  await app.query(`INSERT INTO crm.extra_field_values (tenant_id,field_id,customer_id,value_date) VALUES ($1,$2,$3,'1970-01-02')`, [B, F.B1, C.BOB]);
+  await app.query(`INSERT INTO crm.files (tenant_id,key,purpose,content_type,bytes,sha256,created_by,attached_type,attached_id) VALUES
+    ($1,'t/${B}/document/d2.pdf','document','application/pdf',10,$2,$3,'customer',$4)`, [B, sha('d2'), U.BOB, C.BOB]);
   await app.query('COMMIT');
 
   const jobs = await connect('crm_jobs');
@@ -423,6 +473,8 @@ async function main() {
     && await n(app, 'SELECT count(*) FROM crm.customer_balances') === 0);
   check('rep sees no file attached to another rep customer (logo only)', await n(app, `SELECT count(*) FROM crm.files WHERE purpose='photo'`) === 0
     && await n(app, `SELECT count(*) FROM crm.files WHERE purpose='logo'`) === 1);
+  check('rep sees no PDF on another rep customer, and only his own customer\'s extra field values (phase 2)',
+    await n(app, `SELECT count(*) FROM crm.files WHERE purpose='document'`) === 0 && await n(app, 'SELECT count(*) FROM crm.extra_field_values') === 1);
   await expectErr('rep set_credentials for the owner with a forged MAC is refused', app, 'SELECT crm.set_credentials($1,$2,$3,$4)',
     [U.ANN, '{"password_enc":"v1.x"}', minute(), crypto.randomBytes(32)], '42501');
   const f1 = '{"password_enc":"v1.x","must_change_password":true}';
@@ -894,8 +946,21 @@ async function main() {
     const cat1 = await catalogue(c1), catF = await catalogue(cf);
     const d1 = catalogueDiff(cat1, catF, true);
     console.log('INFO 0001 objects', cat1.size, 'whole file', catF.size);
-    check('0001 makes exactly the phase-1 objects of schema.sql (columns, constraints, indexes, policies, triggers, functions, grants); only files.scope differs',
-      d1.length === 1 && d1[0] === 'differs: policy crm.files.scope', d1);
+    // What later phases add to phase-1 tables (PHASE-2-BRIEF.md §4.1): files.scope's whole rule, the attachment columns
+    // and checks on files (D24), the clean-up's policies and grants on the sign-in tables (D25). Nothing else may differ.
+    const P2_ON_P1 = ['differs: policy crm.files.scope', 'differs: constraint crm.files.files_purpose_check',
+      'differs: constraint crm.files.files_content_type_check', 'differs: table crm.pending_signins',
+      'differs: table crm.password_reset_tokens', 'differs: table crm.email_tokens',
+      ...['column crm.files.display_name', 'column crm.files.deleted_at', 'column crm.files.deleted_by',
+        'constraint crm.files.files_display_name_check', 'constraint crm.files.files_document_is_pdf',
+        'constraint crm.files.files_document_attached', 'constraint crm.files.files_attached_kinds',
+        'index crm.files_deleted_idx', 'trigger crm.files.files_count_bytes', 'trigger crm.files.a_guard_delete',
+        'policy crm.files.perm_delete', 'policy crm.email_codes.job_cleanup_read', 'policy crm.step_up_grants.job_cleanup_read',
+        'policy crm.pending_signins.job_cleanup', 'policy crm.password_reset_tokens.job_cleanup',
+        'policy crm.email_tokens.job_cleanup'].map((k) => `missing from the migration: ${k}`)].sort();
+    check('0001 makes exactly the phase-1 objects of schema.sql; the only differences are what phase 2 adds to phase-1 tables',
+      JSON.stringify([...d1].sort()) === JSON.stringify(P2_ON_P1), { unexpected: d1.filter((x) => !P2_ON_P1.includes(x)),
+        absent: P2_ON_P1.filter((x) => !d1.includes(x)) });
     const fs1 = cat1.get('policy crm.files.scope');
     check('0001 files.scope is the phase-1 form: unattached files only, no later table named',
       !!fs1 && /attached_id IS NULL/.test(fs1.value) && !/customers|leads|deals|sales|activities/.test(fs1.value), fs1 && fs1.value);
@@ -932,18 +997,210 @@ async function main() {
     } catch (e) { fail('0001 alone: phase-1 sign-up', { code: e.code, msg: e.message }); await appC.query('ROLLBACK').catch(() => {}); }
     await Promise.all([migC.end(), appC.end()]);
 
-    // The later phases' statements on top (one transaction), then the whole catalogue must equal the file's.
-    const laterErr = await loadAll(DB1, cut.later);
+    // Phase 2's migration (0002, PHASE-2-BRIEF.md §4.1) on top of 0001 with its data: exactly the phase-2 tables, and
+    // every object of the whole file on a table or function that now exists, files.scope's whole rule included.
+    const phases = cutPhases(schemaText);
+    check('the per-phase cut gives the same 0001 as the phase-1 cut', phases[1] === cut.p1);
+    console.log('INFO 0002 statements', splitStatements(phases[2]).length);
+    const p2Err = await loadAll(DB1, phases[2]);
+    let p2Tables = [], d3 = ['not loaded'], readerGrants = -1;
+    // Phase 6 grants the assistant reader SELECT on phase-2 tables and columns; those grants are left out here and
+    // checked to be absent after 0002.
+    const dropReader = (m) => new Map([...m].map(([k, r]) => [k, { ...r, value: String(r.value).split('|')
+      .map((f) => f.split(',').filter((e) => !e.startsWith('crm_ai_reader:')).join(',')).join('|').replace(/\|+$/, '') }]));
+    if (!p2Err) {
+      const c2 = await connect('postgres', DB1), cf2 = await connect('postgres', DBF);
+      p2Tables = (await c2.query(`SELECT relname FROM pg_class WHERE relnamespace = 'crm'::regnamespace AND relkind = 'r'
+        AND relname <> ALL ($1) ORDER BY 1`, [[...have]])).rows.map((x) => x.relname);
+      const cat2 = await catalogue(c2);
+      const newTables = new Set(p2Tables.map((t) => `crm.${t}`));
+      readerGrants = [...cat2.values()].filter((x) => newTables.has(x.parent) && /(^|[|,])crm_ai_reader:/.test(String(x.value))).length;
+      d3 = catalogueDiff(dropReader(cat2), dropReader(await catalogue(cf2)), true);
+      await Promise.all([c2.end(), cf2.end()]);
+    }
+    const P2_TABLES = ['activities', 'contacts', 'customer_products', 'customer_tags', 'customer_types', 'customers', 'deal_lines',
+      'deal_stage_history', 'deals', 'extra_field_values', 'extra_fields', 'imports', 'lead_sources', 'leads', 'outcome_reasons',
+      'pipeline_stages', 'pipelines', 'products', 'sale_lines', 'sales', 'tags', 'tasks', 'tenant_industry', 'tenant_storage'];
+    check('0002 loads on top of 0001 (with its data) and makes exactly the 24 phase-2 tables (no retention, QuickBooks or assistant table)',
+      !p2Err && JSON.stringify(p2Tables) === JSON.stringify(P2_TABLES), p2Err || p2Tables);
+    check('after 0002 every object of schema.sql on an existing table or function is there and the same (files.scope whole rule included)',
+      !p2Err && d3.length === 0, p2Err || d3);
+    check('0002 gives the assistant reader nothing on business records (that is phase 6)', readerGrants === 0, readerGrants);
+    // Phases 3-6 on top, one transaction each, then the whole catalogue must equal the file's.
+    let laterErr = null;
+    for (const n of [3, 4, 5, 6]) { laterErr = laterErr || await loadAll(DB1, phases[n]); if (laterErr) laterErr.phase = n; }
     let d2 = ['not loaded'];
     if (!laterErr) {
       const c2 = await connect('postgres', DB1), cf2 = await connect('postgres', DBF);
       d2 = catalogueDiff(await catalogue(c2), await catalogue(cf2), false);
       await Promise.all([c2.end(), cf2.end()]);
     }
-    check('the later phases\' statements load on top of 0001 (with its data) and the whole catalogue then equals schema.sql, files.scope\'s whole rule included',
+    check('0003-0006 load on top of 0002 in turn and the whole catalogue then equals schema.sql',
       !laterErr && d2.length === 0, laterErr || d2);
+    // The old two-way cut (0001 + everything later in one file) still gives the same database.
+    const DB2 = 'crm_cut_later';
+    await su.query(`DROP DATABASE IF EXISTS ${DB2} WITH (FORCE)`); await su.query(`CREATE DATABASE ${DB2}`);
+    const e1 = await loadAll(DB2, cut.p1), e2 = e1 || await loadAll(DB2, cut.later);
+    let d4 = ['not loaded'];
+    if (!e2) {
+      const c2 = await connect('postgres', DB2), cf2 = await connect('postgres', DBF);
+      d4 = catalogueDiff(await catalogue(c2), await catalogue(cf2), false);
+      await Promise.all([c2.end(), cf2.end()]);
+    }
+    await su.query(`DROP DATABASE IF EXISTS ${DB2} WITH (FORCE)`);
+    check('0001 then all later statements in one file also equals schema.sql', !e2 && d4.length === 0, e2 || d4);
   }
   for (const db of [DB1, DBF]) await su.query(`DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
+
+  // 31. Phase 2 (PHASE-2-BRIEF.md §4, §9.3): industry, extra fields, attachments, the storage quota, repeats.
+  //     New sessions: earlier sections reset Ben's two-step (temporary password) and ended other sessions.
+  await setup('UPDATE crm.users SET must_change_password = false WHERE id = $1', [U.BEN]);
+  for (const k of ['p2owner', 'p2plain', 'p2rep']) tok[k] = crypto.randomBytes(32).toString('base64url');
+  await session(app, tok.p2owner, U.ANN, { fresh: true });
+  await session(app, tok.p2plain, U.ANN, {});
+  await session(app, tok.p2rep, U.BEN, {});
+  const FILE = `INSERT INTO crm.files (tenant_id,key,purpose,content_type,bytes,sha256,created_by,attached_type,attached_id)
+                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`;
+  const fkey = (t, p, x) => `t/${t}/${p}/${x}`;
+  r = await begin(app, tok.p2owner);
+  check('phase-2 sessions: owner (fresh code) and rep are signed in', r.status === 'ok' && r.settings_fresh, r);
+  await expectErr('owner cannot write an extra field value into business B (B\'s field is not found: refused before the row policy)', app,
+    `INSERT INTO crm.extra_field_values (tenant_id,field_id,customer_id,value_date) VALUES ($1,$2,$3,current_date)`, [B, F.B1, C.BOB], '23514');
+  await expectErr('an extra field value cannot sit on a business-B customer', app,
+    `INSERT INTO crm.extra_field_values (tenant_id,field_id,customer_id,value_date) VALUES ($1,$2,$3,current_date)`, [A, F.A1, C.BOB], '42501');
+  await expectErr('an extra field value cannot use a business-B field (the field is not found)', app,
+    `INSERT INTO crm.extra_field_values (tenant_id,field_id,customer_id,value_date) VALUES ($1,$2,$3,current_date)`, [A, F.B1, C.NONE], '23514');
+  await expectErr('a value must sit in the column for its field kind (text on a date field)', app,
+    `INSERT INTO crm.extra_field_values (tenant_id,field_id,customer_id,value_text) VALUES ($1,$2,$3,'May')`, [A, F.A1, C.NONE], '23514');
+  await expectErr('a file cannot be attached to a business-B customer', app, FILE,
+    [A, fkey(A, 'document', 'x.pdf'), 'document', 'application/pdf', 10, sha('x'), U.ANN, 'customer', C.BOB], '42501');
+  await expectErr('a file key outside the business\'s own prefix is refused', app, FILE,
+    [A, fkey(B, 'document', 'y.pdf'), 'document', 'application/pdf', 10, sha('y'), U.ANN, 'customer', C.BEN], '23514');
+  await expectErr('a PDF is always purpose document (not a photo)', app, FILE,
+    [A, fkey(A, 'photo', 'p.pdf'), 'photo', 'application/pdf', 10, sha('p'), U.ANN, 'customer', C.BEN], '23514');
+  await expectErr('a document is always a PDF', app, FILE,
+    [A, fkey(A, 'document', 'd.jpg'), 'document', 'image/jpeg', 10, sha('d'), U.ANN, 'customer', C.BEN], '23514');
+  await expectErr('a document is always attached to a record', app, FILE,
+    [A, fkey(A, 'document', 'u.pdf'), 'document', 'application/pdf', 10, sha('u'), U.ANN, null, null], '23514');
+  await expectErr('a logo cannot be attached to a record', app, FILE,
+    [A, fkey(A, 'logo', 'l.png'), 'logo', 'image/png', 10, sha('l'), U.ANN, 'customer', C.BEN], '23514');
+  check('the files trigger keeps the bytes stored per business (A: 30, B: 20)',
+    await n(su, 'SELECT used_bytes FROM crm.tenant_storage WHERE tenant_id = $1', [A]) === 30
+    && await n(su, 'SELECT used_bytes FROM crm.tenant_storage WHERE tenant_id = $1', [B]) === 20);
+  await app.query('ROLLBACK');
+  await setup('UPDATE crm.tenant_storage SET quota_bytes = used_bytes + 5 WHERE tenant_id = $1', [A]);
+  await begin(app, tok.p2owner);
+  await expectErr('an upload that would pass the business\'s quota is refused (storage_full)', app, FILE,
+    [A, fkey(A, 'photo', 'q1.jpg'), 'photo', 'image/jpeg', 10, sha('q1'), U.ANN, 'customer', C.BEN], '54000');
+  await app.query('ROLLBACK');
+  await begin(app, tok.p2owner);
+  const small = await one(app, FILE, [A, fkey(A, 'photo', 'q2.jpg'), 'photo', 'image/jpeg', 5, sha('q2'), U.ANN, 'customer', C.BEN]);
+  const used1 = await n(app, 'SELECT used_bytes FROM crm.tenant_storage');
+  await app.query('DELETE FROM crm.files WHERE id = $1', [small.id]);
+  check('an upload up to the quota is kept; removing a file gives its bytes back', used1 === 35 && await n(app, 'SELECT used_bytes FROM crm.tenant_storage') === 30);
+  check('nobody writes the storage row directly, not even the owner (0 rows)',
+    (await app.query('UPDATE crm.tenant_storage SET quota_bytes = 10000000000')).rowCount === 0);
+  await app.query('ROLLBACK');
+  await setup('UPDATE crm.tenant_storage SET quota_bytes = 2147483648 WHERE tenant_id = $1', [A]);
+
+  await begin(app, tok.p2plain);                                  // Ann signed in, no fresh code
+  await expectErr('changing the industry needs a fresh code, even for the owner', app,
+    `UPDATE crm.tenant_industry SET industry_key = 'bakeries-cake-makers'`, [], '42501');
+  await app.query('ROLLBACK');
+  await begin(app, tok.p2owner);
+  check('the owner with a fresh code changes the industry', (await app.query(`UPDATE crm.tenant_industry SET industry_key = 'bakeries-cake-makers',
+    customer_word_one = 'customer', customer_word_many = 'customers', deal_word_one = 'order', deal_word_many = 'orders'`)).rowCount === 1);
+  await expectErr('industry words cannot carry markup or control characters', app,
+    `UPDATE crm.tenant_industry SET deal_word_one = '<b>order'`, [], '23514');
+  check('the owner sets the Won and Lost labels of the industry', (await app.query(`UPDATE crm.tenant_industry SET won_label = 'Collected',
+    lost_label = 'Cancelled'`)).rowCount === 1);
+  await expectErr('Won and Lost labels cannot carry control characters', app,
+    `UPDATE crm.tenant_industry SET won_label = E'Paid\\n'`, [], '23514');
+  await app.query('ROLLBACK');
+
+  r = await begin(app, tok.p2rep);
+  check('rep cannot change the industry (0 rows)', (await app.query(`UPDATE crm.tenant_industry SET industry_key = 'retail-shops'`)).rowCount === 0);
+  check('rep cannot turn an extra field off (0 rows)', (await app.query('UPDATE crm.extra_fields SET enabled = false')).rowCount === 0);
+  await expectErr('rep cannot add an extra field', app,
+    `INSERT INTO crm.extra_fields (tenant_id,field_key,kind,label,catalogue_version) VALUES ($1,'secret:text','text','Secret',1)`, [A], '42501');
+  check('rep fills in an extra field on his own customer',
+    (await app.query(`INSERT INTO crm.extra_field_values (tenant_id,field_id,customer_id,value_text) VALUES ($1,$2,$3,'By the window')`,
+      [A, F.A2, C.BEN])).rowCount === 1);
+  await expectErr('rep cannot fill in an extra field on another rep\'s customer', app,
+    `INSERT INTO crm.extra_field_values (tenant_id,field_id,customer_id,value_text) VALUES ($1,$2,$3,'x')`, [A, F.A2, C.CARA], '42501');
+  check('rep cannot change another rep\'s customer\'s extra field values (0 rows)',
+    (await app.query(`UPDATE crm.extra_field_values SET value_date = '2000-01-01' WHERE customer_id = $1`, [C.CARA])).rowCount === 0);
+  await expectErr('rep cannot attach a PDF to another rep\'s customer', app, FILE,
+    [A, fkey(A, 'document', 'b1.pdf'), 'document', 'application/pdf', 10, sha('b1'), U.BEN, 'customer', C.CARA], '42501');
+  const benDoc = await one(app, FILE, [A, fkey(A, 'document', 'b2.pdf'), 'document', 'application/pdf', 10, sha('b2'), U.BEN, 'deal', D.BEN]);
+  check('rep attaches a PDF to his own deal and sees only that one', !!benDoc && await n(app, `SELECT count(*) FROM crm.files WHERE purpose = 'document'`) === 1);
+  await expectErr('rep cannot send an attachment to Recently deleted (records.delete)', app,
+    'UPDATE crm.files SET deleted_at = now(), deleted_by = $2 WHERE id = $1', [benDoc.id, U.BEN], '42501');
+  check('rep cannot finally remove an attachment (0 rows)', (await app.query('DELETE FROM crm.files WHERE id = $1', [benDoc.id])).rowCount === 0);
+  check('rep cannot raise the storage quota (0 rows)', (await app.query('UPDATE crm.tenant_storage SET quota_bytes = quota_bytes * 100')).rowCount === 0);
+  await expectErr('rep cannot make a storage row', app, 'INSERT INTO crm.tenant_storage (tenant_id) VALUES ($1)', [A], '42501');
+  const TASK = `INSERT INTO crm.tasks (tenant_id,title,due_on,assigned_to,customer_id,repeat,repeat_every,repeat_day,repeat_month,series_id)
+                VALUES ($1,'Repeat',current_date,$2,$3,$4,$5,$6,$7,gen_random_uuid())`;
+  check('follow-ups repeat every 3 weeks, every 2 months, and yearly on 29 February (D23)',
+    (await app.query(TASK, [A, U.BEN, C.BEN, 'weekly', 3, null, null])).rowCount === 1
+    && (await app.query(TASK, [A, U.BEN, C.BEN, 'monthly', 2, 31, null])).rowCount === 1
+    && (await app.query(TASK, [A, U.BEN, C.BEN, 'yearly', 1, 29, 2])).rowCount === 1);
+  await expectErr('a yearly repeat is every 1 year', app, TASK, [A, U.BEN, C.BEN, 'yearly', 2, 1, 6], '23514');
+  await expectErr('a monthly repeat needs its day', app, TASK, [A, U.BEN, C.BEN, 'monthly', 1, null, null], '23514');
+  await expectErr('a weekly repeat is at most every 52 weeks', app, TASK, [A, U.BEN, C.BEN, 'weekly', 53, null, null], '23514');
+  await app.query('ROLLBACK');
+
+  // 32. The hourly clean-up (D25): a job context reads and deletes its own business's expired sign-in rows only
+  const past = "now() - interval '1 hour'", future = "now() + interval '1 hour'";
+  for (const t of [A, B]) {
+    const u = t === A ? U.BEN : U.BOB;
+    for (const [when, tag] of [[past, 'old'], [future, 'live']]) {
+      await setup(`INSERT INTO crm.email_codes (tenant_id,user_id,purpose,session_ref,code_hmac,expires_at) VALUES ($1,$2,'step_up','00000000000000aa',$3,${when})`, [t, u, sha(`${t}${tag}c`)]);
+      await setup(`INSERT INTO crm.step_up_grants (tenant_id,user_id,session_ref,route,filter_hash,expires_at) VALUES ($1,$2,'00000000000000aa','/api/downloads/customers.csv',$3,${when})`, [t, u, sha(`${t}${tag}g`)]);
+      await setup(`INSERT INTO crm.pending_signins (token_hash,tenant_id,user_id,expires_at) VALUES ($1,$2,$3,${when})`, [sha(`${t}${tag}p`), t, u]);
+      await setup(`INSERT INTO crm.password_reset_tokens (token_hash,tenant_id,user_id,expires_at) VALUES ($1,$2,$3,${when})`, [sha(`${t}${tag}r`), t, u]);
+      await setup(`INSERT INTO crm.email_tokens (token_hash,tenant_id,user_id,purpose,expires_at) VALUES ($1,$2,$3,'verify_email',${when})`, [sha(`${t}${tag}e`), t, u]);
+    }
+  }
+  const SIGNIN = ['email_codes', 'step_up_grants', 'pending_signins', 'password_reset_tokens', 'email_tokens'];
+  const left = async () => {
+    const o = {};
+    for (const t of SIGNIN) {
+      o[t] = (await su.query(`SELECT tenant_id = $1 AS a, expires_at < now() AS old, count(*)::int AS k FROM crm.${t} GROUP BY 1, 2`, [A])).rows
+        .map((x) => `${x.a ? 'A' : 'B'}${x.old ? 'old' : 'live'}=${x.k}`).sort().join(' ');
+    }
+    return o;
+  };
+  const signinBefore = await left();
+  await jobs.query('BEGIN');
+  let gone = 0;
+  for (const t of SIGNIN) gone += (await jobs.query(`DELETE FROM crm.${t} WHERE expires_at < now()`)).rowCount;
+  check('crm_jobs without a context cleans up nothing', gone === 0);
+  await jobs.query('ROLLBACK');
+  await jobs.query('BEGIN');
+  await jobs.query('SELECT crm.begin_job($1,$2,$3,$4)', [A, 'cleanup', minute(), mac(jobs, 'job', `${A}|cleanup`)]);
+  const del = {};
+  for (const t of SIGNIN) del[t] = (await jobs.query(`DELETE FROM crm.${t} WHERE expires_at < now()`)).rowCount;
+  check('the clean-up job for business A deletes each of A\'s expired sign-in rows (codes, grants, pending sign-ins, links)',
+    Object.values(del).every((k) => k >= 1), del);
+  check('a bare DELETE of pending sign-ins and links still leaves the live ones (the policy itself is "expired only")',
+    (await jobs.query('DELETE FROM crm.pending_signins')).rowCount === 0 && (await jobs.query('DELETE FROM crm.password_reset_tokens')).rowCount === 0
+    && (await jobs.query('DELETE FROM crm.email_tokens')).rowCount === 0);
+  check('the clean-up job cannot read a live reset or email-change link', await n(jobs, 'SELECT count(*) FROM crm.password_reset_tokens') === 0
+    && await n(jobs, 'SELECT count(*) FROM crm.email_tokens') === 0);
+  await expectErr('the clean-up job cannot make a pending sign-in', jobs,
+    `INSERT INTO crm.pending_signins (token_hash,tenant_id,user_id,expires_at) VALUES ($1,$2,$3,now() + interval '1 hour')`, [sha('job-made'), A, U.BEN], '42501');
+  await jobs.query('ROLLBACK');
+  await jobs.query('BEGIN');
+  await jobs.query('SELECT crm.begin_job($1,$2,$3,$4)', [A, 'cleanup', minute(), mac(jobs, 'job', `${A}|cleanup`)]);
+  for (const t of SIGNIN) await jobs.query(`DELETE FROM crm.${t} WHERE expires_at < now()`);
+  await jobs.query('COMMIT');
+  const signinAfter = await left();
+  check('after the run: A\'s live rows and all of B\'s rows are still there', SIGNIN.every((t) =>
+    signinAfter[t] === signinBefore[t].split(' ').filter((x) => !x.startsWith('Aold')).join(' ')), { signinBefore, signinAfter });
+  await begin(app, tok.p2owner);
+  await expectErr('the web login still cannot read reset links (no grant)', app, 'SELECT count(*) FROM crm.password_reset_tokens', [], '42501');
+  await app.query('ROLLBACK');
 
   console.log(`\n${passes} passed, ${fails} failed`);
   await Promise.all([su, mig, maint, app, app2, jobs].map((c) => c.end()));
