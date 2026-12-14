@@ -26,19 +26,18 @@ const SITE = {
   // ---- Delivery. Fees are an extra charge on top of the product price (in JMD).
   // To have a fee charged in the same Whop payment, create a pricing option for it in Whop and put its plan_… id in `plan`.
   PREP_TIME: '1–3 days',
-  PICKUP_PLACE: 'August Town, Kingston',
+  PICKUP_PLACE: 'Kingston',
   DELIVERY_CURRENCY: 'JMD',
   DELIVERY: [
-    { id: 'pickup', kind: 'pickup', label: 'Pickup', note: 'August Town, Kingston', fee: 0 },
+    { id: 'pickup', kind: 'pickup', label: 'Kingston pickup', note: 'Fee depends on where you collect', fee: null, feeLabel: 'Varies' },
     { id: 'knutsford', kind: 'branch', courier: 'Knutsford Express', label: 'Knutsford Express', note: 'Collect at your nearest Knutsford Express office', fee: 700, plan: null },
-    { id: 'otg-branch', kind: 'branch', courier: '876 On The Go', label: '876 On The Go', note: 'Collect at a branch', fee: 500, plan: null },
-    { id: 'otg-door', kind: 'door', courier: '876 On The Go', label: '876 On The Go to your door', note: 'Door-to-door delivery in Jamaica', fee: 1500, from: true, plan: null },
     { id: 'overseas', kind: 'overseas', label: 'Overseas', note: 'Shipping quoted for your country', fee: null }
   ],
   RANGE_INTRO: 'One blend of oils and herbs, with castor oil, rosemary oil and amla, to nourish the scalp and add shine and strength.',
-  DELIVERY_SUMMARY: 'No same-day delivery: please allow 1–3 days for us to prepare your order. Knutsford Express (collect at your nearest office) JMD 700 · 876 On The Go JMD 500 to a branch, or from JMD 1,500 to your door · Overseas quoted by email. Delivery is an extra charge on top of the product price.',
-  PICKUP: 'August Town, Kingston. Free. We’ll email you when your order is ready to collect, with the exact spot.',
-  PICKUP_MAPS_QUERY: 'August Town, Kingston, Jamaica',
+  DELIVERY_SUMMARY: 'No same-day delivery: please allow 1–3 days for us to prepare your order. Kingston pickup (the fee depends on where you collect) · Knutsford Express JMD 700 (collect at your nearest office) · Overseas quoted by email. These fees are an extra charge on top of the product price.',
+  PICKUP: 'Kingston. The fee depends on where in Kingston you’d like to collect. We’ll email you the fee, a secure link to pay it, and when your order is ready.',
+  PICKUP_SHORT: 'Pickup in Kingston',
+  PICKUP_MAPS_QUERY: null,
   REPLY_HOURS: '24/7',
   OVERSEAS: 'Yes. Choose Overseas when you order and we’ll email you a shipping quote and a secure link to pay it before your order ships.',
   ABOUT_LEAD: 'Alisaundra Lewis has used Aurévia consistently to keep her hair natural and beautiful.',
@@ -342,7 +341,7 @@ const IMG = { /* responsive widths generated for each image */
 
   /* ================================================================== STATE */
   const state = { products: SEED_PRODUCTS.slice(), stage: 'form', qty: 1, delivery: null, ref: null, paymentId: null, returnStatus: null,
-    form: { name: '', phone: '', email: '', street: '', town: '', region: '', branch: '', city: '', country: '', postcode: '', notes: '', terms: false } };
+    form: { name: '', phone: '', email: '', street: '', town: '', region: '', branch: '', spot: '', city: '', country: '', postcode: '', notes: '', terms: false } };
   const prod = id => state.products.find(p => p.id === id);
   const MAXQ = SITE.MAX_QTY ? Math.max(1, Math.floor(+SITE.MAX_QTY)) : 9999;
   const DELIV = SITE.DELIVERY || [];
@@ -350,7 +349,7 @@ const IMG = { /* responsive widths generated for each image */
   const fmtMoney = (cur, n, dec) => `${cur} ${Number(n).toLocaleString('en-US', { minimumFractionDigits: dec || 0, maximumFractionDigits: 2 })}`;
   const priceText = q => SITE.PRICE != null ? fmtMoney(SITE.CURRENCY || 'USD', SITE.PRICE * (q || 1), 2) : null;
   const priceHTML = () => priceText() ? `<span class="num">${esc(priceText())}</span>` : '<span class="small">Price shown at checkout</span>';
-  const feeText = d => d.fee == null ? 'Quoted' : +d.fee === 0 ? 'Free' : (d.from ? 'from ' : '') + fmtMoney(SITE.DELIVERY_CURRENCY || 'JMD', d.fee);
+  const feeText = d => d.feeLabel ? d.feeLabel : d.fee == null ? 'Quoted' : +d.fee === 0 ? 'Free' : (d.from ? 'from ' : '') + fmtMoney(SITE.DELIVERY_CURRENCY || 'JMD', d.fee);
   const feePaidInCheckout = d => !!(d && d.plan && SITE.WHOP_PLAN);
   const nameHTML = p => { const n = esc(p.name), w = p.italic_word && esc(p.italic_word); if (!w) return n; const i = n.lastIndexOf(w); return i < 0 ? n : n.slice(0, i) + '<em>' + w + '</em>' + n.slice(i + w.length); };
   function picture(key, sizes, alt, cls) {
@@ -389,7 +388,7 @@ const IMG = { /* responsive widths generated for each image */
         </div></article>`);
     });
     // fewer than three products: complete the row with photos of the oil in her hands
-    const tiles = [['hand-chin', 'The oil, <em>in hand</em>', 'Hair Growth Oil, held up to the camera'], ['hand-present', 'Roots to <em>ends</em>', 'Hair Growth Oil, presented in her open hand'], ['hand-dryer', 'Part of the <em>routine</em>', 'Hair Growth Oil and her hair dryer']];
+    const tiles = [['hand-chin', 'Nourish the <em>scalp</em>', 'Castor oil, rosemary oil and amla, blended with fenugreek, hibiscus and peppermint.'], ['hand-present', 'Stronger-looking <em>lengths</em>', 'Helps reduce breakage and adds shine, for longer, healthier-looking hair.'], ['hand-dryer', 'Apply, massage, <em>style</em>', 'A small amount on scalp and hair, massage it in, then style as usual.']];
     for (let i = state.products.length; i < 3 && i - state.products.length < tiles.length; i++) {
       const t = tiles[i - state.products.length];
       html.push(`<figure class="card ptile rv" data-cursor="VIEW"><div class="ph-wrap settle">${picture(t[0], '(min-width:1000px) 30vw, (min-width:700px) 46vw, 92vw', 'Alisaundra holding the Hair Growth Oil bottle')}</div><figcaption><b>${t[1]}</b>${esc(t[2])}</figcaption></figure>`);
@@ -450,7 +449,7 @@ const IMG = { /* responsive widths generated for each image */
   }
   function delFieldsHTML() {
     const d = delOpt(); if (!d) return '';
-    if (d.kind === 'pickup') return `<p class="small delnote">Collect in ${esc(SITE.PICKUP_PLACE || 'August Town, Kingston')}. We’ll email you when your order is ready, with the exact spot.</p>`;
+    if (d.kind === 'pickup') return `<div class="formgrid">${field('spot', `Where in ${esc(SITE.PICKUP_PLACE || 'Kingston')} would you like to collect?`, { max: 120, hint: 'Name an area or a landmark. The pickup fee depends on the spot, and we’ll email it to you.' })}</div>`;
     if (d.kind === 'branch') return `<div class="formgrid">${field('branch', `Which ${esc(d.courier || d.label)} office or town?`, { ac: 'address-level2', hint: 'We ship to the office you name. Bring ID when you collect.' })}</div>`;
     if (d.kind === 'door') return `<div class="formgrid">${field('street', 'Street address', { ac: 'address-line1', max: 160 })}
       <div class="grid2">${field('town', 'Town / district', { ac: 'address-level2' })}${field('region', 'Parish', { select: REGIONS.Jamaica })}</div></div>`;
@@ -461,7 +460,7 @@ const IMG = { /* responsive widths generated for each image */
   }
   function feeNote(d) {
     if (!d) return '';
-    if (d.kind === 'pickup') return 'Pickup is free.';
+    if (d.kind === 'pickup') return `The pickup fee depends on where in ${SITE.PICKUP_PLACE || 'Kingston'} you collect. We’ll email you the fee and a secure link to pay it, and let you know when your order is ready.`;
     if (d.kind === 'overseas') return 'Overseas shipping is quoted for your country. We’ll email you the cost and a secure link to pay it before your order ships.';
     if (feePaidInCheckout(d)) return 'The delivery fee is added to your payment in the checkout.';
     return `Delivery (${feeText(d)}) is paid separately from the product. We’ll email you a secure link to pay it before your order ships.`;
@@ -515,11 +514,11 @@ const IMG = { /* responsive widths generated for each image */
   }
   function thanksHTML() {
     const d = delOpt(), first = (state.form.name.trim().split(' ')[0]) || '';
-    const next = d && d.kind === 'pickup' ? `We’ll prepare it within ${SITE.PREP_TIME || '1–3 days'} and email you when it’s ready to collect in ${SITE.PICKUP_PLACE || 'August Town, Kingston'}.`
+    const next = d && d.kind === 'pickup' ? `We’ll prepare it within ${SITE.PREP_TIME || '1–3 days'} and email you the pickup fee and when it’s ready to collect in ${SITE.PICKUP_PLACE || 'Kingston'}.`
       : `We’ll prepare it within ${SITE.PREP_TIME || '1–3 days'} and email you when it ships.`;
     return `<div class="ostep rise thanks" id="thanks" tabindex="-1"><p class="eyebrow">Payment received</p><h3 class="display">Thank you${first ? `, <em>${esc(first)}</em>` : ''}.</h3>
       <p class="lead" style="font-size:1.05rem">Your payment for order <span class="num">${esc(state.ref)}</span> went through. Whop has emailed your receipt${state.form.email ? ' to ' + esc(state.form.email.trim()) : ''}.</p>
-      <p>${esc(next)}</p>${d && d.kind !== 'pickup' && !feePaidInCheckout(d) ? `<p class="small">${esc(feeNote(d))}</p>` : ''}
+      <p>${esc(next)}</p>${d && d.kind !== 'pickup' && d.fee !== 0 && !feePaidInCheckout(d) ? `<p class="small">${esc(feeNote(d))}</p>` : ''}
       <button class="btn btn-dark" type="button" id="againBtn" style="margin-top:22px">${svg('bag')}Shop again</button>
       <p class="small" style="margin-top:20px">Questions? Call or WhatsApp ${SITE.PHONE ? esc(SITE.PHONE) : ph('phone')} or email ${SITE.EMAIL ? esc(SITE.EMAIL) : ph('email')}. See <a href="#shipping">Shipping &amp; Returns</a>.</p></div>`;
   }
@@ -558,9 +557,10 @@ const IMG = { /* responsive widths generated for each image */
 
   function validate() {
     readForm(); const f = state.form, d = delOpt(), errs = [];
-    ['f-name', 'f-phone', 'f-email', 'f-terms', 'f-branch', 'f-street', 'f-town', 'f-region', 'f-city', 'f-country'].forEach(id => fieldErr(id));
+    ['f-name', 'f-phone', 'f-email', 'f-terms', 'f-branch', 'f-spot', 'f-street', 'f-town', 'f-region', 'f-city', 'f-country'].forEach(id => fieldErr(id));
     const de = $('#delErr'); de.hidden = true;
     if (!d) { de.hidden = false; de.textContent = 'Choose pickup or a delivery option.'; errs.push([null, $('#delChoices .choice')]); }
+    else if (d.kind === 'pickup' && !f.spot.trim()) errs.push(['f-spot', 'Tell us where in ' + (SITE.PICKUP_PLACE || 'Kingston') + ' you’d like to collect.']);
     else if (d.kind === 'branch' && !f.branch.trim()) errs.push(['f-branch', 'Tell us which office or town to ship to.']);
     else if (d.kind === 'door') { if (!f.street.trim()) errs.push(['f-street', 'Add your street address.']); if (!f.town.trim()) errs.push(['f-town', 'Add your town or district.']); if (!f.region) errs.push(['f-region', 'Choose your parish.']); }
     else if (d.kind === 'overseas') { if (!f.street.trim()) errs.push(['f-street', 'Add your street address.']); if (!f.city.trim()) errs.push(['f-city', 'Add your city.']); if (!f.country.trim()) errs.push(['f-country', 'Add your country.']); }
@@ -574,7 +574,7 @@ const IMG = { /* responsive widths generated for each image */
   }
   function addressText() {
     const f = state.form, d = delOpt(); if (!d) return '';
-    if (d.kind === 'pickup') return 'Pickup, ' + (SITE.PICKUP_PLACE || 'August Town, Kingston');
+    if (d.kind === 'pickup') return 'Pickup in ' + (SITE.PICKUP_PLACE || 'Kingston') + ': ' + f.spot.trim();
     if (d.kind === 'branch') return (d.courier || d.label) + ' office: ' + f.branch.trim();
     if (d.kind === 'door') return [f.street, f.town, f.region, 'Jamaica'].map(s => (s || '').trim()).filter(Boolean).join(', ');
     return [f.street, f.city, f.postcode, f.country].map(s => (s || '').trim()).filter(Boolean).join(', ');
@@ -582,7 +582,7 @@ const IMG = { /* responsive widths generated for each image */
   function orderFields(status) {
     const f = state.form, d = delOpt(), p = state.products[0];
     return { Order: state.ref, Status: status, Product: p.name + (p.size ? ', ' + p.size : ''), Quantity: String(state.qty), Price: priceText(state.qty) || 'As shown on Whop',
-      Delivery: d.label, 'Delivery fee': feeText(d) + (d.kind === 'pickup' ? '' : feePaidInCheckout(d) ? ' (paid in checkout)' : ' (to be paid separately)'),
+      Delivery: d.label, 'Delivery fee': (d.kind === 'pickup' ? 'Depends on the pickup spot' : feeText(d)) + (d.fee === 0 ? '' : feePaidInCheckout(d) ? ' (paid in checkout)' : ' (to be paid separately)'),
       'Deliver to': addressText(), Name: f.name.trim(), Phone: f.phone.trim(), email: f.email.trim(), Notes: f.notes.trim() || '—' };
   }
   function goPay() {
@@ -596,7 +596,7 @@ const IMG = { /* responsive widths generated for each image */
     if (state.stage !== 'pay') return;
     state.paymentId = paymentId || ''; state.stage = 'thanks'; renderOrder('#thanks');
     const f = orderFields('PAID on Whop'); f['Whop payment'] = state.paymentId;
-    const d = delOpt(), next = d.kind === 'pickup' ? `We'll email you when it's ready to collect in ${SITE.PICKUP_PLACE || 'August Town, Kingston'}.` : `We'll email you when it ships.${feePaidInCheckout(d) ? '' : ' ' + feeNote(d)}`;
+    const d = delOpt(), next = d.kind === 'pickup' ? feeNote(d) : `We'll email you when it ships.${feePaidInCheckout(d) ? '' : ' ' + feeNote(d)}`;
     f._autoresponse = `Thank you for your Aurévia order ${state.ref}. Your payment went through, and Whop has emailed your receipt. Please allow ${SITE.PREP_TIME || '1–3 days'} for us to prepare your order. ${next} Questions? Reply to this email or call ${SITE.PHONE || ''}.`;
     emailOwner(`Paid ✓ Aurévia order ${state.ref}`, f);
   }
@@ -739,8 +739,8 @@ const IMG = { /* responsive widths generated for each image */
   (function () {
     const F = SITE.FIRST || 'we', She = SITE.FIRST ? 'she' : 'we';
     const items = [
-      ['How long does delivery take?', esc(prepLine()) + ' We’ll email you when it ships, and the courier’s delivery time is added after that. Pickup in ' + esc(SITE.PICKUP_PLACE) + ' is free.'],
-      ['How much is delivery?', 'Delivery is an extra charge on top of the product price: ' + DELIV.filter(d => d.kind !== 'pickup').map(d => esc(d.label) + ' ' + esc(feeText(d))).join(' · ') + '. Pickup is free. Unless the fee is added in the checkout, we email you a secure link to pay it before your order ships.'],
+      ['How long does delivery take?', esc(prepLine()) + ' We’ll email you when it ships, and the courier’s delivery time is added after that. For pickup in ' + esc(SITE.PICKUP_PLACE) + ', we’ll email you when it’s ready.'],
+      ['How much is delivery?', 'Delivery and pickup are an extra charge on top of the product price: ' + DELIV.map(d => esc(d.label) + ' ' + esc(d.kind === 'pickup' ? 'depends on where you collect' : d.kind === 'overseas' ? 'quoted for your country' : feeText(d))).join(' · ') + '. Unless the fee is added in the checkout, we email you a secure link to pay it before your order ships or is ready to collect.'],
       ['How do I pay?', 'Tap Purchase now, choose pickup or delivery, add your details and pay securely in the checkout right here on the site. Payments are processed by Whop, and Whop emails your receipt.'],
       ['When is my order confirmed?', `As soon as your payment goes through. You’ll see a thank-you on the page, Whop emails your receipt and we email you a confirmation. We email again when it ships or is ready to collect.`],
       ['Can I return a product?', SITE.RETURN_DAYS ? `Unopened products can be returned within ${esc(SITE.RETURN_DAYS)} days. See <a href="#shipping">Shipping &amp; Returns</a>.` : ph('returns policy') + ' See <a href="#shipping">Shipping &amp; Returns</a>.'],

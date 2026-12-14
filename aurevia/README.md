@@ -1,6 +1,6 @@
 # Aurévia Hair Growth — website and shop
 
-A premium, mobile-first shop for the Aurévia Hair Growth Oil by Alisaundra Lewis (August Town, Kingston, Jamaica).
+A premium, mobile-first shop for the Aurévia Hair Growth Oil by Alisaundra Lewis (Kingston, Jamaica).
 Customers tap **Purchase now**, choose pickup or delivery, add their details and pay in the Whop checkout, which
 appears right on the page. Every order is emailed to Alisaundra, and the customer gets a confirmation email.
 
@@ -29,8 +29,8 @@ Search the built page for `Owner to fill in` / `Owner to confirm` to find anythi
 1. **Purchase now** opens the order form: the product (any number of bottles), pickup or delivery, then name, phone, email
    and notes.
 2. **Delivery options** (an extra charge on top of the product price):
-   Pickup in August Town, Kingston (free) · Knutsford Express JMD 700 (collect at the nearest office) ·
-   876 On The Go JMD 500 to a branch, or from JMD 1,500 to the door · Overseas (quoted by email).
+   Kingston pickup (fee depends on where the customer collects; they name the spot and you email the fee) ·
+   Knutsford Express JMD 700 (collect at the nearest office) · Overseas (quoted by email).
    No same-day delivery: the site asks customers to allow 1–3 days for the order to be prepared (`PREP_TIME`).
 3. **Continue to secure payment**: the order is emailed to `EMAIL` (subject "New Aurévia order AUR-XXXXXX – waiting
    for payment") and the Whop checkout loads in the order card. Whop asks for the email, phone and shipping address
