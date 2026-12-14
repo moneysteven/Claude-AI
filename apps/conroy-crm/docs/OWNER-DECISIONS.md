@@ -6,7 +6,10 @@ default, and changing it later is cheap unless the entry says otherwise. "Needed
 people only (D8); sign-up confirms the email with a code, idle time signs people out, and the code before downloads
 and settings is always a code (D11). Revised again after the full review report arrived: 100 wrong codes lock the
 authenticator with no end date (D11, D14), the won-deal rule keeps "recorded sales become invoices" (D12), what happens
-when a business closes is spelled out (D13), and two wording questions are added (D16).
+when a business closes is spelled out (D13), and two wording questions are added (D16). Revised 14 December 2026 for
+your industries request (SPEC.md part C; [INDUSTRIES.md](INDUSTRIES.md)): industry packs (D17), Industry tools as
+phase 7 (D18), health records and card details (D19), where the industry list lives (D20), and the Conroy extras that
+live in Meet Conroy (D21).
 
 Summary:
 
@@ -28,6 +31,11 @@ Summary:
 | D14 | Support and owner account recovery | A support email you read; identity checks by you or a named person | Phase 3 |
 | D15 | Language and countries | English; every country and currency available | Phase 1 |
 | D16 | Two wording questions | "Spreadsheet to bring into QuickBooks Online"; "the CRM" inside the app | Phase 2 (downloads); Phase 1 (guide) |
+| D17 | Industry packs | Arrive in phase 2: an industry question at sign-up (can be skipped) and in Settings; it sets the words, stages, extra fields, suggested follow-ups and sample data, and never removes data | Phase 2 |
+| D18 | Industry tools | A new phase 7 after the assistant, in five batches, the tools serving the most industries first; WhatsApp one tap at a time, no bulk messaging service | Phase 7, batch 1 |
+| D19 | Health records and card details | Wait for a privacy review; not built in phases 1–7 | Before a health business keeps more than contacts and bookings; before phase 7, batch 3 |
+| D20 | Where the industry list lives | One file, `docs/industries.json`, for both apps | Phase 2 |
+| D21 | Conroy extras that live in Meet Conroy | Labelled "in Meet Conroy"; not promised inside the CRM web app | Before phase 6 |
 
 ---
 
@@ -207,3 +215,74 @@ Summary:
 - **The product name inside the app.** Part B shows the product name only on the sign-up page and in email footers.
   **Default:** the help guide and the assistant say "the CRM", and the neutral sign-in, reset and email-change pages
   show no product name. Say if you want the name in the guide.
+
+## D17. Industry packs arrive in phase 2
+
+- **Question.** When does a business's industry start shaping its CRM?
+- **Default.** In phase 2. Sign-up asks "What kind of business is it?" after step 1 and its email code, before "Add
+  your logo" (UI.md §21), and it can be skipped with **Something else**. The same choice is in Settings › Your
+  industry. The choice sets what customers and deals are called, the default sales stages, the extra fields on each
+  customer (you can turn each one off), the suggested follow-ups and the sample data. Changing industry later never
+  removes data: fields are hidden, not dropped, and come back when you switch back. Details: INDUSTRIES.md §6.
+- **Why.** Phase 2 builds the customers, stages, fields and sample data that the pack shapes, so doing it then avoids
+  building those screens twice.
+- **How to change it.** Tell the operator before phase 2 starts. Options: (a) move the industry question to after
+  sign-up (a card on the dashboard) to keep sign-up at four steps; (b) move the whole pack to after phase 6, so every
+  business starts with the plain words until then (sample data and the guide are then redone later); (c) make the
+  question required (not recommended: **Something else** is for businesses that are not listed).
+
+## D18. Industry tools become phase 7, after the assistant
+
+- **Question.** When are the industry-specific tools built (appointment calendars, renewals, class lists, deposits, job
+  sheets and the rest), and in what order?
+- **Default.** A new phase 7 after phase 6, in five batches of five tools, the tools that serve the most industries
+  first (batch 1: Group messages and special dates; Events and tickets; Deposits and payment plans; Quotes, prices and
+  measurements; Policies, contracts and renewals). Each batch passes the gate and your demo before the next
+  (PHASES.md, phase 7; the full order is INDUSTRIES.md §7.1). Your order for phases 1–6 is unchanged.
+- **Messages.** Emails go from the CRM's mail service. WhatsApp goes one tap at a time from the person's phone, with a
+  **Next person** button for a group. Sending WhatsApp or text messages in bulk needs a paid messaging service (the
+  official WhatsApp Business Platform through a provider, or a text-message provider), with a charge per message and
+  rules about who has agreed to receive messages. **Default:** not included.
+- **How to change it.** (a) Name the industries you want served first (for example salons and barbers): their tools
+  move to batch 1 and others move back. (b) Bring one tool in before phase 6: possible, but it changes your "build it in
+  this order" rule, so say so in writing. (c) Choose a messaging service for bulk WhatsApp or text messages before batch
+  1 starts; it adds a monthly cost and its own sign-up.
+
+## D19. Health records and card details wait for a privacy review
+
+- **Question.** Should the CRM keep health records (clinical notes, results, charts, X-rays, prescriptions, care and
+  medicine records) or card details (card numbers, card holds)?
+- **Default.** Not in phases 1–7. The features that need them are among the 32 marked "later" (INDUSTRIES.md §8.2).
+  Health businesses use the CRM for contact details, bookings, follow-ups and reminders, and each industry's "Good to
+  know" line says what stays in their own records system. Card payments go through a payment provider or a Whop
+  checkout link; no card number is ever stored. Signed forms in phase 7 (batch 3, Forms, consent and waivers) leave out
+  health questions unless the review below has said yes by then.
+- **Why.** Health details are sensitive data under laws such as Jamaica's Data Protection Act, and card numbers fall
+  under the card companies' security rules. Both need consent records, tighter access and a lawyer's review before
+  anything is built.
+- **How to change it.** Ask a privacy lawyer who knows Jamaica's Data Protection Act (and the rules in the other
+  countries you sell to) to review the plan. If the review says yes, a later phase designs these records with consent,
+  a log of who opened each one, and how long they are kept. Card numbers stay with the payment provider in any case.
+
+## D20. The industry list lives in `docs/industries.json`
+
+- **Question.** Where does the list of sectors, industries, features and Conroy extras live?
+- **Default.** One file, [industries.json](industries.json) (version 1, 14 December 2026), is the single source of
+  truth for both apps: the CRM reads it when it is built, and Meet Conroy uses a copy made from it (never edited by
+  hand). Each change goes through review and must pass `industry.catalogue_valid` (INDUSTRIES.md §9.2). Each business
+  keeps the version it chose from, so a newer list never changes its stages or fields without the owner saying so.
+  The sample business names are made up; if one turns out to match a real business, it is renamed.
+- **How to change it.** Adding, renaming or removing an industry, moving it to another sector, or changing its words,
+  stages, fields, features, extras, follow-ups or sample business is cheap: tell the operator. Later, an admin screen
+  and a database table could replace the file so you can edit industries without a new release (not planned before
+  phase 7).
+
+## D21. Conroy extras that live in Meet Conroy
+
+- **Question.** Four of your extras (Conroy the salesperson, Money in one place, Digital first and Sell online through
+  Whop) are in the Meet Conroy app, not in the CRM web app. How should the CRM show them?
+- **Default.** Each industry's page labels them "in Meet Conroy", and the CRM web app does not promise them. The other
+  ten extras arrive in CRM steps 1–6 and are labelled with their step.
+- **How to change it.** Conroy the salesperson could join the CRM's assistant (phase 6 or later) to write follow-up
+  messages and offers; Sell online through Whop could link from the CRM once the Whop server is finished. Each needs
+  its own design and a place in the phases. Say which you want, before phase 6 for the salesperson.

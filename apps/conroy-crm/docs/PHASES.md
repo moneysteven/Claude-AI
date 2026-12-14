@@ -5,7 +5,10 @@ starting the next." Each phase below has its scope, the tests that must pass bef
 pages it adds, and a short demo script for the owner on the staging site ([PREVIEW.md](PREVIEW.md)). Phase 1 has its
 own exact build brief: [PHASE-1-BRIEF.md](PHASE-1-BRIEF.md). Revised the same day after the design review
 (ARCHITECTURE.md §16): new tests for the sealed database context, step-up codes and grants, the email code at sign-up,
-idle sign-out, wording, open-another-account, lead statuses, seat counting and the won-deal-plus-sale case.
+idle sign-out, wording, open-another-account, lead statuses, seat counting and the won-deal-plus-sale case. Revised
+14 December 2026 for the owner's industries request (SPEC.md part C): phase 2 gains the **industry pack**, and a new
+**phase 7, Industry tools**, follows the assistant. What each industry gets is in [INDUSTRIES.md](INDUSTRIES.md); the
+catalogue both apps read is [industries.json](industries.json); the defaults are OWNER-DECISIONS.md D17 to D21.
 
 1. Sign-up, branding and keeping each business's data separate
 2. Customers, leads, pipeline, communication history, follow-ups, dashboard
@@ -13,6 +16,10 @@ idle sign-out, wording, open-another-account, lead statuses, seat counting and t
 4. Reports and customer retention
 5. QuickBooks Online connection
 6. AI assistant
+
+Added after the owner's six, in the same build-and-check order:
+
+7. Industry tools (the industry-specific tools that steps 1–6 do not build)
 
 ---
 
@@ -157,6 +164,29 @@ name, logo and colour, Your account and password.
 - **Try with sample data** and one-click **Remove sample data**.
 - In this phase every person is Full access (only the owner exists). Scope code and policies are already in place and
   tested; phase 3 adds the people who use them.
+- **Industry pack** (SPEC.md part C; every industry's words, stages, fields and suggestions are in
+  [INDUSTRIES.md](INDUSTRIES.md) §5, read from [industries.json](industries.json)):
+  - **An industry question in sign-up**, after step 1 and its email code and before "Add your logo": "What kind of
+    business is it?", with a search box, sector chips, industry cards and a "Where you fit" page (UI.md §21). It can be
+    skipped with **Something else**, which keeps the plain defaults (customers, deals, and the stages New, Talking,
+    Quote sent, Negotiating). Sign-up becomes five steps. The same choice is in **Settings › Your industry**.
+  - **The choice sets** the words for customers and deals (menus, buttons, headings, empty states, emails, the guide);
+    the default sales stages (all but the last two become the board's stages; the last two name the won and lost
+    outcomes, which stay won and lost underneath, so reports, targets and QuickBooks work the same); the extra fields
+    on customers (7 to 10 per industry; the owner can turn each one off); suggested follow-ups (offered with one tap,
+    never added on their own); and the sample data (the industry's sample business, its fields filled in, deals across
+    its stages).
+  - **Changing industry later never removes data.** Words change at once. Stages change only if the owner says yes,
+    through a matching screen for open deals; a stage that still holds deals stays until it is empty. Fields the new
+    industry doesn't use are hidden, not dropped, and come back with their values when the owner switches back. The
+    change is written to the security log.
+  - **Each business keeps the catalogue version it chose from**, so a newer catalogue never changes its stages or
+    fields unless the owner says so.
+  - **Honest labels:** "Where you fit" shows every feature with when it arrives, worked out from the steps that are
+    really live (UI.md §21.3). Nothing from phase 7 appears in the CRM's menus before it is built.
+  - **Before this phase starts:** option lists for choice fields and stable field keys are added to the catalogue
+    (INDUSTRIES.md §9.3), and API.md, schema.sql and THREAT-MODEL.md gain the industry settings, field definitions and
+    field values (with row-level security, like every other table).
 
 ### Acceptance tests
 
@@ -166,14 +196,19 @@ name, logo and colour, Your account and password.
 | API | `customers.crud_and_version_conflict`, `customers.search_name_phone_email`, `customers.duplicate_check`, `leads.status_new_contacted_qualified_lost` (lost needs a reason; converted is set only by convert), `leads.convert_one_step_atomic`, `deals.move_won_lost_reason_required`, `stages.rename_reorder_delete_moves_deals`, `activities.log_on_customer_lead_deal`, `tasks.done_creates_next_once` (double tap), `sales.totals_server_side`, `imports.mapping_preview_run`, `downloads.need_permission_stepup_and_log`, `stepup.download_needs_new_code_each_time`, `stepup.grant_single_use_bound_to_route`, `stepup.grant_used_up_with_log_row`, `downloads.csv_filename_has_business_slug`, `deleted.restore_within_30_days`, `sample.add_and_remove_leaves_real_records`, `sample.remove_one_tap_no_code`, `leads.reassign_via_function`, `deals.reassign_via_function` (critic #10), `reminders.local_hour_once_per_day`, `reminders.unsubscribe_get_shows_page_post_acts`, `dashboard.cards_numbers_match_seed`, `api.matrix_every_route_every_level` (new routes), `secrets.leak_crawl` |
 | Row-level security | `rls.coverage` (new tables), `rls.cross_tenant_matrix` (new tables), `rls.composite_fk` (deal → other business's customer refused), `rls.scope_rep_sees_own`, `rls.scope_rep_cannot_update_other`, `rls.scope_rep_cannot_insert_for_other`, `rls.scope_manager_dept_and_unassigned` (run now with test people, even though the team screens come in phase 3), `rls.owner_change_only_inside_own_scope` (a deal on one's own customer cannot be handed outside one's scope with a direct UPDATE; proof sections 9–10) |
 | End-to-end, phone and desktop | `e2e.add_customer_and_search`, `e2e.one_tap_call_and_whatsapp_links` (checks the `tel:` and `wa.me` addresses and the "How did it go?" sheet), `e2e.lead_statuses`, `e2e.lead_to_customer_and_deal`, `e2e.board_drag_desktop`, `e2e.board_move_sheet_phone`, `e2e.board_keyboard_move`, `e2e.won_lost_with_reason`, `e2e.follow_up_repeat_weekly`, `e2e.daily_reminder_email_in_outbox`, `e2e.record_sale_with_lines`, `e2e.csv_import_and_download` (asks a new code for a second download), `e2e.print_layout_has_logo_name_accent`, `e2e.sample_data_try_and_remove` (one tap), `e2e.sample_data_remove_one_tap_with_undo` (Undo within 10 seconds keeps everything; leaving the page still removes), `e2e.recently_deleted_restore`, `e2e.dashboard_cards`, `e2e.layout_checks` |
+| Unit (industry pack) | `industry.catalogue_valid` (every rule in INDUSTRIES.md §9.2, run on `docs/industries.json`), `industry.words_one_and_many` (singular, plural and capitals in menus, buttons and messages), `industry.stage_rule_last_two_won_lost`, `industry.field_keys_name_and_kind`, `industry.welcome_map_covers_meet_conroy` (all 16 Welcome guesses point to real industries), `wording.*` (the catalogue's shown text is scanned like every screen string) |
+| API (industry pack) | `industry.signup_choice_sets_words_and_stages`, `industry.something_else_keeps_defaults`, `industry.settings_change_needs_permission_and_code`, `industry.change_keeps_data`, `industry.fields_hidden_not_dropped` (switch away and back: every value is still there), `industry.field_turned_off_hidden_kept`, `industry.change_stages_matching_moves_open_deals` (no deal is lost; won and lost deals are untouched), `industry.catalogue_version_pinned_per_business`, `industry.suggested_follow_ups_never_added_alone`, `industry.change_logged`, `sample.matches_industry` (the sample business's name, fields filled in, deals across its stages), `reports.won_lost_unchanged_by_stage_names`, `api.matrix_every_route_every_level` (new routes), `secrets.leak_crawl` |
+| Row-level security (industry pack) | `rls.coverage` and `rls.cross_tenant_matrix` (industry settings, field definitions and field values), `rls.scope_rep_sees_own` (field values follow their customer's scope), `rls.composite_fk` (a field value on another business's customer is refused) |
+| End-to-end, phone and desktop (industry pack) | `e2e.industry_picker_search_and_sectors` (searching "braids" finds the salon; a sector chip narrows the cards; no result offers **Something else**), `e2e.industry_where_you_fit_labels` (every feature shows when it arrives; nothing from phase 7 shows as ready), `e2e.signup_with_industry_then_logo`, `e2e.signup_skip_industry_something_else`, `e2e.sample_data_matches_industry`, `e2e.industry_fields_on_customer_form`, `e2e.industry_change_in_settings_keeps_data`, `e2e.industry_words_in_menus_and_email` (the daily reminder email says "clients" for a salon), `e2e.layout_checks` (the picker at both sizes) |
 
 ### Guide pages
 
 Customers, Contacts, Searching, Bringing in and downloading spreadsheets, Products, Leads, Turning a lead into a
 customer, Deals and stages, Won and lost, Logging calls and visits, Call and WhatsApp buttons, Follow-ups and repeats,
-The daily reminder email, Sales, Your dashboard, Recently deleted, Sample data.
+The daily reminder email, Sales, Your dashboard, Recently deleted, Sample data, Choosing your industry, Your industry's
+fields.
 
-### Demo script for the owner (15 minutes)
+### Demo script for the owner (20 minutes)
 
 1. On a new account, tap **Try with sample data**. Look around the dashboard.
 2. Search for a customer by part of a phone number.
@@ -187,6 +222,13 @@ The daily reminder email, Sales, Your dashboard, Recently deleted, Sample data.
 9. Download customers as a spreadsheet (asks for a code we email you) and open it.
 10. Check tomorrow morning's reminder email (staging sends to your address).
 11. Tap **Remove sample data** once: your own lead and sale stay.
+12. Use **Open another account** to make a second business. At "What kind of business is it?", type "braids" and pick
+    **Hair salons and barbershops**. Look at "Where you fit": every feature says when it arrives. Carry on to the logo.
+    The menus say **Clients** and **Bookings**, and the board shows the salon's stages.
+13. Tap **Try with sample data**: Crown and Glory Hair Studio Half Way Tree, with each client's stylist, hair type and
+    colour formula.
+14. In Settings › Your industry, change to **Nails, lashes and brows**. The clients and bookings stay; "Colour formula"
+    is hidden. Change back: it is there again, with every value.
 
 ---
 
@@ -346,12 +388,15 @@ As [AI-ASSISTANT.md](AI-ASSISTANT.md) §14: "Help & assistant" page; how-to answ
 questions through read-only, permission-checked tools; photo of paperwork → editable card → **Confirm** saves (nothing
 before); the owner can turn it off and set daily limits per person; usage screen; Claude API through the server only.
 A final review of the written guide so it covers every feature of phases 1–6.
+The industry features marked step 6 in [INDUSTRIES.md](INDUSTRIES.md) (for example "Which parts sold most this
+month?" for an auto parts shop) are questions to this assistant, answered by `sales_summary` grouped by product or by
+customer; the phase 4 Reports page shows sales by period and by person, not by item or customer.
 
 ### Acceptance tests
 
 | Kind | Tests |
 |---|---|
-| Unit and API | Every test in AI-ASSISTANT.md §13 (fake model client): cache layout, tool permissions per level and per business, escaping and labels, loop behaviour (no tools after a refusal or cut-off), limits (30 parallel reserves against 15 → exactly 15), cost, photo checks and metadata stripping, confirm (double submit saves once, permission re-checked, expired draft), safe renderer, secrets. Plus `ai.tools_read_only_role`, `ai.columns_never_secret`, `ai.budget_stop`, `ai.cache_prefix_identical_across_businesses`, `ai.list_results_counted` (critic #9), `ai.stream_stops_on_revoke`, `wording.guide_and_prompt_have_no_product_name` (critic #14), `api.matrix_every_route_every_level`, `secrets.leak_crawl`. |
+| Unit and API | Every test in AI-ASSISTANT.md §13 (fake model client): cache layout, tool permissions per level and per business, escaping and labels, loop behaviour (no tools after a refusal or cut-off), limits (30 parallel reserves against 15 → exactly 15), cost, photo checks and metadata stripping, confirm (double submit saves once, permission re-checked, expired draft), safe renderer, secrets. Plus `ai.tools_read_only_role`, `ai.columns_never_secret`, `ai.budget_stop`, `ai.cache_prefix_identical_across_businesses`, `ai.list_results_counted` (critic #9), `ai.stream_stops_on_revoke`, `ai.sales_summary_by_product_and_customer` (the step 6 industry questions, within the person's scope), `wording.guide_and_prompt_have_no_product_name` (critic #14), `api.matrix_every_route_every_level`, `secrets.leak_crawl`. |
 | Row-level security | `ai.tool_permissions_matrix` run as `crm_ai_reader` with every level's scope; `rls.reader_no_accounting_without_permission`, `rls.reader_keeps_scope`, `rls.reader_privacy_conversations_drafts`, `rls.reader_transaction_read_only`; `rls.coverage` (assistant tables) |
 | End-to-end, phone and desktop | The Playwright list in AI-ASSISTANT.md §13: help answer, data answer with results list, photo → card → edit → Confirm → saved, Cancel saves nothing, assistant off → guide only, daily limit reached, supplier-bill warning, layout checks, no request to outside hosts. |
 | Live (opt-in, real key, before launch) | Cache hit on the second identical question; schema accepted; one generated invoice photo read correctly; the eval set (40 questions, 25 photos) graded and shown to the owner. |
@@ -376,9 +421,115 @@ card, Assistant settings and daily limits; plus the full guide review.
 
 ---
 
-## After phase 6 (not in this build)
+## Phase 7: Industry tools
+
+Added 14 December 2026 for the owner's industries request (SPEC.md part C). These are the industry-specific tools that
+phases 1–6 do not build: 25 tools covering 598 features across 145 industries ([INDUSTRIES.md](INDUSTRIES.md) §7).
+They come in **five batches of five**. **The gate at the top of this file applies to each batch**: a batch is finished
+only when every gate rule is met and the owner has seen its demo and said to go on, and the next batch starts only
+then. Every earlier phase's tests keep passing.
+
+### Scope
+
+- **Settings › Industry tools:** each tool on or off for the business. When a batch goes live, the tools the business's
+  industry uses are switched on and the owner is told what is new; turning a tool off hides it and keeps its records.
+  "Where you fit" changes a feature from "Coming in step 7" to "Ready" only when its tool is live.
+- **Shared building blocks**, each built with the first tool that needs it and reused after: a calendar of dated slots
+  (bookings, rooms, classes, rentals, technicians), money owed against a record (deposits, payment plans, dues),
+  dated renewals with reminders, picking a group of customers for a message, files and signed forms on a record, and
+  public pages (online booking, tickets) on the business's own link, with rate limits.
+- **The tools, in build order** (the most industries served first; INDUSTRIES.md §7.1):
+  - **Batch 1:** Group messages and special dates (37 industries); Events and tickets (32); Deposits and payment plans
+    (32); Quotes, prices and measurements (30); Policies, contracts and renewals (29).
+  - **Batch 2:** Appointments and bookings (27); Memberships and packages (26); Deliveries and routes (25); Projects
+    and progress (24); Paperwork checklists (24).
+  - **Batch 3:** Partners and commissions (22); Jobs and site visits (21); Forms, consent and waivers (19); Stock,
+    batches and special orders (18); Cases and files (17).
+  - **Batch 4:** Your trade's own records (15); Rooms, tables and seats (15); Equipment and warranties (14); Staff,
+    volunteers and shifts (14); Requests and repairs (12).
+  - **Batch 5:** Loyalty and gift cards (12); Classes and enrolment (10); Rentals and vehicles (9); Listings and units
+    (7); Donations and giving (5).
+- **Every tool** speaks the business's own words, follows the access levels and scope (PERMISSIONS.md), shows its
+  numbers in Reports where it has them (deposits owed, renewals due, attendance), and can be read by the assistant's
+  read-only tools within the person's scope.
+- **Messages and money:** emails go through the CRM's mail service; WhatsApp goes one tap at a time from the person's
+  phone (a **Next person** button walks through a group); WhatsApp or text messages in bulk only if the owner chooses a
+  paid messaging service (OWNER-DECISIONS.md D18). Money is recorded, not taken: card payments go through a payment
+  provider or a Whop checkout link, and no card number is ever stored.
+- **Not in this phase:** the "later" items, health records and card details (INDUSTRIES.md §8; OWNER-DECISIONS.md D19).
+- **Before each batch starts:** its tables, routes and screens are added to schema.sql, API.md, PERMISSIONS.md,
+  THREAT-MODEL.md and UI.md, and reviewed like phases 1–6.
+
+### Acceptance tests (outline; each batch lists its own in full before it starts)
+
+| Kind | Tests |
+|---|---|
+| Unit | `tools.modules_match_catalogue` (each tool's industries match `docs/industries.json`), and for each tool its date and money rules, for example `slots.no_overlap`, `renewals.reminder_dates` (90, 60 and 30 days; month ends), `payments.plan_schedule_and_balance` (minor units), `memberships.sessions_left`, `loyalty.points_rounding`; `wording.*` on every new screen |
+| API | `tools.on_off_hides_and_keeps_data`, `tools.industry_defaults_on_at_go_live`, `slots.parallel_booking_one_wins` (two people take the same slot at once: exactly one succeeds), `renewals.reminder_once_per_date`, `payments.deposit_against_record`, `public_booking.shows_only_open_times`, `public_booking.rate_limited`, `public_booking.other_business_same_404`, `messages.group_respects_scope`, `forms.signed_copy_cannot_change`, `api.matrix_every_route_every_level`, `secrets.leak_crawl` |
+| Row-level security | `rls.coverage` and `rls.cross_tenant_matrix` (every new table), `rls.scope_*` (each tool's records follow their customer's scope), `rls.composite_fk` |
+| End-to-end, phone and desktop | The main path of every tool, for example `e2e.salon_booking_with_deposit`, `e2e.policy_renewal_reminder`, `e2e.ticket_check_in_at_gate`, `e2e.villa_calendar_no_double_booking`, `e2e.lesson_register`; plus `e2e.where_you_fit_follows_live_tools`, `e2e.tool_turned_off_hidden`, `e2e.layout_checks` |
+| Assistant | `ai.reads_tool_records_within_scope` (for example "Who renews this month?" answers only from records the person may see) |
+
+### Guide pages
+
+Turning industry tools on and off; then one page for each tool as its batch arrives: Group messages and special dates,
+Events and tickets, Deposits and payment plans, Quotes, prices and measurements, Policies, contracts and renewals,
+Appointments and bookings, Memberships and packages, Deliveries and routes, Projects and progress, Paperwork
+checklists, Partners and commissions, Jobs and site visits, Forms, consent and waivers, Stock, batches and special
+orders, Cases and files, Your trade's own records, Rooms, tables and seats, Equipment and warranties, Staff,
+volunteers and shifts, Requests and repairs, Loyalty and gift cards, Classes and enrolment, Rentals and vehicles,
+Listings and units, Donations and giving.
+
+### Demo script for the owner (about 10 minutes per batch, with sample data for each industry)
+
+Batch 1:
+
+1. As a boutique, pick everyone who buys size 10 and send "New stock in your size": the emails go at once; WhatsApp
+   goes one person at a time with **Next person**.
+2. As a party promoter, sell two early-bird tickets, then tick one off at the gate on your phone.
+3. As a furniture store, take a deposit on an order and see each payment and the balance left.
+4. As a caterer, build a quote from the menu and a guest count of 120.
+5. As an insurance broker, add a policy that renews in 60 days and see its reminder on the right date.
+
+Batch 2:
+
+1. As a salon, book a client on the calendar with a deposit, and add a walk-in to the queue.
+2. As a gym, check a member in at the door and pause another's membership for travel.
+3. As a water delivery business, see today's stops in order for a driver, and record a drop with empties collected.
+4. As a printer, send a proof and record the customer's yes; move the job along the production board.
+5. As a mortgage broker, tick off a buyer's papers on the lender's checklist and see what is still missing.
+
+Batch 3:
+
+1. As a tour operator, see the bookings each hotel desk sent and the commission owed.
+2. As an AC technician, fill in a job sheet with before and after photos and the customer's sign-off.
+3. As a tattoo studio, have a client sign the consent form on the phone.
+4. As a hardware store, follow a special order from deposit to "it has landed".
+5. As a law firm, run a conflict check by name, then open a case with its court dates.
+
+Batch 4:
+
+1. As a mechanic, keep a taxi owner's three vehicles, each with its own history.
+2. As a villa manager, see each villa's booked nights and try to book a taken night: it is refused.
+3. As a solar installer, record a system's panels and battery with warranty end dates.
+4. As a home care agency, match a caregiver to a family and see a missed visit flagged.
+5. As an internet provider, log a fault, hand it to a technician and mark it fixed.
+
+Batch 5:
+
+1. As a restaurant, give a regular a stamp and see the reward when they pay.
+2. As a tutor, take the register for a lesson and send a parent the monthly note.
+3. As a car rental, see which car is out on which days, and record the return check.
+4. As a real estate agent, add a listing and see the buyers who want that area and price.
+5. As a church, record a member's giving by fund and print the yearly statement.
+
+---
+
+## After phase 7 (not in this build)
 
 - Payment collection for seats (provider chosen by the owner).
 - Passkeys as an extra sign-in option.
 - The cloud computer for the tax website (spec part B: a later add-on).
 - Optional: running the Meet Conroy server in the same Render account.
+- The industry items marked "later": health records, card details, licensed systems' own records and connections to
+  outside booking websites and catalogues ([INDUSTRIES.md](INDUSTRIES.md) §8).

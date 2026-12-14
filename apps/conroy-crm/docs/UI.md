@@ -4,7 +4,10 @@ Design, 12 December 2026. Every screen, phone first (390 px wide) and then deskt
 and §2. The calls behind each screen are in [API.md](API.md); who sees what is in [PERMISSIONS.md](PERMISSIONS.md).
 Revised the same day after the design review: the email code at sign-up (§2.1), sign-out after idle time instead of a
 lock screen (§3.7), a code (never the password) for downloads and settings, one-tap sample removal (§2.5), no product
-name on the branded sign-in page (§3.1), per-person access (§13.3) and the QuickBooks wording rule (§19).
+name on the branded sign-in page (§3.1), per-person access (§13.3) and the QuickBooks wording rule (§19). Revised 14
+December 2026 for the owner's industries request (SPEC.md part C; [INDUSTRIES.md](INDUSTRIES.md)): the industry picker
+and "Where you fit" (§21), the industry step in sign-up (§2), Settings › Your industry and Industry tools (§14), and
+the industry's own words in menus (§1.1).
 
 ---
 
@@ -49,6 +52,8 @@ name on the branded sign-in page (§3.1), per-person access (§13.3) and the Qui
 - **Top bar:** the business's logo (32 px) and name on the left (tap = Home). On the right: search (magnifier),
   notifications (bell with a number), and the person's initials (tap = My account).
 - **Bottom bar** (5 items, icon + word): **Home** · **Customers** · **Deals** · **Follow-ups** · **More**.
+  From phase 2, **Customers** and **Deals** use the business's own words from its industry (§21), for example
+  **Clients** and **Bookings**, and so does every heading, button and message that names them, on every screen.
 - **"+" button** (round, accent colour, above the bottom bar on the right): opens "Add…": Customer, Lead, Deal,
   Follow-up, Log a call or visit, Sale, and (Phase 6) "Photo of paperwork".
 - **More** opens a list: Leads, Sales, Products, Reports, Team, Help & assistant, Settings, Recently deleted, Sign out.
@@ -75,7 +80,9 @@ place when the owner changes the branding.
 A neutral page: no business branding yet. The product name ("Conroy CRM", from `APP_NAME`) appears only in small text
 (part B: on this page and in email footers, nowhere else). Four short steps with a step counter ("Step 2 of 4"); step
 1 ends with the email code. Each step saves before the next, so a closed tab resumes where it stopped (signing in again
-asks for a new email code if the email is not confirmed yet).
+asks for a new email code if the email is not confirmed yet). From phase 2 a fifth step, "What kind of business is
+it?" (§21), comes after step 1 and its email code and before "Add your logo"; it can be skipped with **Something
+else**. The counter then reads "Step 2 of 5", and the steps below count one higher on screen.
 
 ### 2.1 Step 1: "Tell us about your business"
 
@@ -147,6 +154,9 @@ will work), so nobody can use sign-up to find out who has an account.
   Undo puts everything back as it was, because the removal is only sent when the 10 seconds end (or straight away if
   the person leaves the page) (critic #15).
 - In Settings › Sample data the owner can add it again while it's absent.
+- From phase 2, sample data follows the business's industry (§21; INDUSTRIES.md §6.2): the industry's sample business,
+  its words and stages, its extra details filled in, and its suggested follow-ups. With **Something else**, the general
+  sample data.
 
 ---
 
@@ -462,6 +472,8 @@ A list of sections; each opens its own page. Only sections the person can use ar
 |---|---|
 | **Business and branding** | Name, logo (change / make from initials / remove), colour (swatches, picker, contrast note), live previews, sign-in link (Copy, **Make a new link** with "The old link will stop working"). Country, currency (locked with an explanation once amounts exist), time zone. |
 | **Deal stages** | The stages in order. Rename (tap the name), drag to reorder (or Up/Down buttons), **+ Add a stage**, Remove ("Move its 4 deals to: …"). |
+| **Your industry** (Phase 2) | §21.5: the current industry, **Change industry**, **See where you fit**, and the industry's extra details, each with an on/off switch. |
+| **Industry tools** (Phase 7) | Each tool on or off, with one plain line about what it does and "Used by your industry" where it applies. Turning one off: "Hidden. What you've recorded stays, and comes back if you turn it on." Only tools that are built are listed. |
 | **Lists** | Customer types, lead sources, won reasons, lost reasons, tags. |
 | **Reminders** | Daily reminder email on/off for the business, time of day. |
 | **Departments** | §13.5. |
@@ -588,6 +600,9 @@ much more than usual. **Review**". The review page offers **Pause Sam's account*
 | Sync, queue, failed job | Sent to QuickBooks Online, waiting, didn't go through |
 | OAuth | Sign in with Intuit |
 | Error 4xx/5xx | A plain sentence and what to do |
+| Vertical, industry template, industry pack | Your industry, "What kind of business is it?" |
+| Custom fields | Extra details |
+| Module, add-on | Industry tool |
 
 The word "free" is never used, in any language (a wording test scans every screen string, email template, the guide
 and the translations). "QuickBooks" appears only where it names Intuit's real QuickBooks Online: the connection screens
@@ -614,3 +629,111 @@ accounting. A wording test checks that every "QuickBooks" in screen strings, ema
   logo addresses the person has used, in `localStorage`, and can be cleared from the sign-in page.
 - Playwright checks every screen at 390 × 844 and 1440 × 900: no sideways scrolling, tap targets ≥ 44 px, text ≥ 16 px
   in boxes, contrast of accent text ≥ 4.5 : 1, keyboard reach, and a screenshot for the guide and for review.
+
+---
+
+## 21. Choosing your industry (Phase 2; the same browser in Meet Conroy)
+
+Spec part C. Every industry, with its words, stages, extra details, features and Conroy extras, comes from
+[industries.json](industries.json), explained in [INDUSTRIES.md](INDUSTRIES.md). The picker looks and works the same
+in three places: sign-up ("Step 2 of 5", after step 1 and its email code, before "Add your logo"), Settings › Your
+industry (§21.5), and Meet Conroy's "I only want the CRM" path (§21.6). On the neutral sign-up page it uses the neutral
+look; inside the CRM, the business's accent colour.
+
+### 21.1 The picker on a phone
+
+- **Heading:** "What kind of business is it?" Under it: "We'll set up your CRM with the words, stages and details your
+  kind of business uses. You can change this any time in Settings."
+- **Search box** at the top, with its label always visible: "Search for your kind of business". In grey under the box:
+  "For example: braids, villa, cambio, church, extra lessons". It matches industry names, their examples, who they are
+  for, and the matching words Meet Conroy's Welcome uses, on any part of a word, ignoring capitals and accents. Results
+  update as the person types; screen readers hear "12 kinds of business found".
+- **Sector chips** under the search box: **All**, then the 14 sectors, each with its count ("Health and care · 14").
+  On phones the chips wrap: two rows show, then **More sectors**. One chip is on at a time; with words in the search
+  box, a chip narrows the results to that sector.
+- **Industry cards**, one column, grouped under sector headings: the industry name in bold, who it is for in grey (two
+  lines at most), and its words ("Clients · Bookings"). The whole card is one button, at least 64 px tall. Tapping it
+  opens "Where you fit" (§21.2).
+- **Suggested for you:** before anything is typed, a short row at the top: Welcome's guess in Meet Conroy, or a match
+  on the business name at CRM sign-up (for example "Seagrape Villas" suggests Villas and short-term rentals). Nothing
+  shows when nothing matches.
+- **Something else** is always the last card, and a secondary button in the bottom bar. Its card says: "Not listed, or
+  rather not say? We'll use plain words: customers and deals, and the stages New, Talking, Quote sent and Negotiating.
+  You can choose later in Settings."
+- **Nothing found:** "We couldn't find that. Try another word, pick a sector, or choose **Something else**."
+- **Back** returns to step 1, with everything typed still there.
+
+### 21.2 "Where you fit"
+
+A full screen on phones, a side panel on desktop (§21.4). From top to bottom:
+
+1. The industry name, its sector in grey, who it is for, and its examples as small grey chips.
+2. **Your CRM will say:** "Clients instead of customers · Bookings instead of deals".
+3. **Your sales stages:** the stages as a step bar (wrapping onto a second line on phones), then "Won: Done and
+   rebooked · Lost: Did not book". "You can rename them any time."
+4. **Extra details on each client:** each field's name, with its reason in grey ("Colour formula: so any stylist can
+   repeat it"). "You can turn any of these off."
+5. **What you get, and when:** every feature, grouped by when it arrives (§21.3), each with its name in bold and its
+   line under it.
+6. **Conroy extras for you:** 3 to 5 extras, each with its name, the industry's own sentence and its label.
+7. **Good to know** (only when the industry has one): a neutral grey box with an "i" and the note. Never red: it is
+   guidance, not a warning.
+8. Bottom bar: the main button **This is my business**, and **Back to the list**. In Settings the main button says
+   **Change to this industry** (§21.5).
+
+### 21.3 When each feature arrives
+
+- Groups, in this order, each with a heading and a label in words (never colour alone):
+  - **Ready**, with a tick: features of steps that are live now.
+  - **Coming in step 3** (then 4, 5 and 6): one group for each step that is not live yet.
+  - **Coming with Industry tools (step 7)**: each feature shows its tool's name in grey ("Appointments and bookings").
+  - **Not in this build**: the "later" features, each with its reason (INDUSTRIES.md §8).
+- "Ready" is worked out from the list of live steps and live tools that the server sends with the page, never from the
+  catalogue alone, so nothing shows as ready before it is built. When a phase 7 batch goes live, its tools' features
+  move to **Ready**.
+- Conroy extras carry "Ready" or "Coming in step N" the same way, or "In Meet Conroy" for the four that live there
+  (OWNER-DECISIONS.md D21). Inside Meet Conroy, those four say "In this app".
+- Labels use the fixed status colours with their words (§0): green tick for Ready, grey for the rest, never the accent.
+
+### 21.4 The picker on a desktop
+
+- The page widens to 1200 px for this step. Left: the sectors as a list (**All** first, each with its count), and
+  **Something else** under them. Middle: the search box across the top, then the cards in a three-column grid, under
+  sector headings.
+- "Where you fit" opens as a side panel (480 px) on the right, with the cards still visible beside it. **Close** or
+  Esc closes it and puts the focus back on the card.
+- Keyboard: `/` puts the cursor in the search box; Tab and the arrow keys move between cards; Enter opens one.
+
+### 21.5 Settings › Your industry
+
+- The current industry as a card ("Hair salons and barbershops · chosen 14 December 2026"), with **Change industry**
+  and **See where you fit**. With **Something else**: "No industry chosen. **Choose your industry**".
+- **Your industry's extra details:** each field with an on/off switch and its reason. Turning one off says "Hidden.
+  What you've saved stays, and comes back if you turn it on."
+- **Change industry** opens the picker (§21.1). After choosing, a summary shows before anything changes:
+  - "Your CRM will say clients and bookings."
+  - "Sales stages: **Use the new stages** · **Keep my stages**". Choosing the new ones opens a short matching screen:
+    each stage that holds open deals, with a picker for its new stage, a best guess filled in ("Booked, 4 bookings →
+    Booked"). A stage that still holds deals stays until it is empty.
+  - "Extra details: 8 added. 8 hidden: Colour formula, Hair type and 6 more. What you've saved in them stays, and comes
+    back if you switch back." (A salon changing to Nails, lashes and brows.)
+  - The button **Change industry** asks for a code once, like other settings (§3.7), then: "Saved. Everyone in Glam
+    Lashes and Nails sees this now."
+- Shown only to people who may change settings (§14).
+
+### 21.6 In Meet Conroy
+
+- The "I only want the CRM" path gets this browser as its own step, with the same search, chips, cards and "Where you
+  fit", in Meet Conroy's own look and from the same catalogue.
+- Welcome's guess (one of its 16 kinds of business) opens it with that industry suggested: "We think you're: Hair
+  salons and barbershops. **Yes** · **Choose another**".
+- Once the CRM is hosted, the path's link to CRM sign-up carries the chosen industry's id (for example
+  `?industry=salons-barbers`); sign-up shows it already chosen, with **Change**. An unknown id is ignored.
+
+### 21.7 Accessibility and checks
+
+- Cards are buttons named by the industry; chips are toggle buttons that say whether they are on; the number of results
+  is announced; opening "Where you fit" moves the focus to its heading, and closing it moves the focus back.
+- The checks in §20 apply at 390 × 844, 320 px and 1440 × 900: no sideways scrolling (the chips wrap), tap targets
+  ≥ 44 px, text ≥ 16 px in the search box.
+- Every word on these screens comes from the catalogue or the screen strings, and the wording tests scan both.
