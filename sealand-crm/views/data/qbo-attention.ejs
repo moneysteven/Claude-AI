@@ -1,0 +1,54 @@
+<%# Records waiting for approval, or that QuickBooks refused (Online and Desktop). %>
+<%
+  const kindLabel = { customer: 'Customer', deal: 'Won deal', sale: 'Sale' };
+  function recordLink(item) {
+    const r = item.record;
+    if (item.kind === 'customer') return { href: '/customers/' + r.id, text: r.name };
+    if (item.kind === 'deal') return { href: '/deals/' + r.id, text: r.title };
+    const c = getCustomer(r.customerId);
+    return { href: '/customers/' + r.customerId + '#sales', text: (c ? c.name : 'Customer') + ' · ' + moneyShort(r.amount) + (r.number ? ' · no. ' + r.number : '') };
+  }
+%>
+<% if (qbo.approval.length || qbo.failed.length) { %>
+  <div id="qbo-attention">
+  <% if (qbo.approval.length) { %>
+    <h3 class="sub-title">Waiting for your OK (<%= qbo.approval.length %>)</h3>
+    <p class="fine">Settings say documents from these people need an owner's or manager's approval before they go to QuickBooks.</p>
+    <table class="table compact">
+      <thead><tr><th>What</th><th>By</th><th></th></tr></thead>
+      <tbody>
+      <% qbo.approval.slice(0, 30).forEach(function (item) { const l = recordLink(item); %>
+        <tr>
+          <td><span class="muted small"><%= kindLabel[item.kind] %></span><br /><a href="<%= l.href %>"><%= l.text %></a></td>
+          <td class="small"><%= userName(item.record.createdBy || item.record.ownerId) %></td>
+          <td class="actions-cell">
+            <form method="post" action="/quickbooks/<%= item.kind %>/<%= item.record.id %>/approve"><button class="btn small btn-primary" type="submit">Send to QuickBooks</button></form>
+            <form method="post" action="/quickbooks/<%= item.kind %>/<%= item.record.id %>/skip"><button class="link-btn" type="submit">Don't send</button></form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+  <% if (qbo.failed.length) { %>
+    <h3 class="sub-title">Couldn't be sent (<%= qbo.failed.length %>)</h3>
+    <p class="fine">QuickBooks refused these. The reason is shown; fix the record (or the matching item in QuickBooks), then try again.</p>
+    <table class="table compact">
+      <thead><tr><th>What</th><th>Reason</th><th></th></tr></thead>
+      <tbody>
+      <% qbo.failed.slice(0, 30).forEach(function (item) { const l = recordLink(item); %>
+        <tr>
+          <td><span class="muted small"><%= kindLabel[item.kind] %></span><br /><a href="<%= l.href %>"><%= l.text %></a></td>
+          <td class="small"><%= item.record.qbo.error %></td>
+          <td class="actions-cell">
+            <form method="post" action="/quickbooks/<%= item.kind %>/<%= item.record.id %>/retry"><button class="btn small" type="submit">Try again</button></form>
+            <form method="post" action="/quickbooks/<%= item.kind %>/<%= item.record.id %>/skip"><button class="link-btn" type="submit">Don't send</button></form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+  </div>
+<% } %>
+

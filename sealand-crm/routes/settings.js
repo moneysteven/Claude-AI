@@ -7,7 +7,7 @@ const auth = require("../lib/auth");
 const db = require("../lib/db");
 const audit = require("../lib/audit");
 const settings = require("../lib/settings");
-const qboClient = require("../lib/qbo/client");
+const qboSync = require("../lib/qbo/sync");
 const ai = require("../lib/ai/claude");
 
 const router = express.Router();
@@ -57,8 +57,8 @@ function page(res, status, error, values) {
     error,
     listLabels: LIST_LABELS,
     people: people(),
-    qboItems: qboClient.state().items || [],
-    qboConnected: qboClient.connected(),
+    qboItems: qboSync.items(),
+    qboConnected: qboSync.linked(),
     aiReady: ai.configured(),
   });
 }
@@ -97,7 +97,7 @@ router.post("/", auth.requireRecentAuth, (req, res) => {
     qboOnWon: ["estimate", "invoice", "none"].includes(b.qboOnWon) ? b.qboOnWon : current.qboOnWon,
     qboPushSales: b.qboPushSales === "1",
     qboSendRoles: ["everyone", "managers", "owner"].includes(b.qboSendRoles) ? b.qboSendRoles : current.qboSendRoles,
-    qboItemId: (qboClient.state().items || []).some((i) => i.id === b.qboItemId) ? b.qboItemId : "",
+    qboItemId: qboSync.items().some((i) => i.id === b.qboItemId) ? b.qboItemId : "",
     aiEnabled: b.aiEnabled === "1",
     aiDailyLimit: int(b.aiDailyLimit, 0, 1000, current.aiDailyLimit),
   };

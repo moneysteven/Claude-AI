@@ -1,0 +1,109 @@
+<%
+  const isOwner = can('settings.manage');
+  const d = qbo.desktop;
+  const run = d.lastRun;
+  const never = d.enabled && !d.lastContactAt;
+  const pill = !d.enabled ? ['neutral', '', 'Not set up']
+    : never ? ['info', '…', 'Waiting for Web Connector']
+    : d.quiet ? ['warning', '!', 'Not checking in']
+    : d.lastError ? ['warning', '!', 'Working, with a problem']
+    : ['good', '✓', 'Working'];
+%>
+<section class="card qbo-card" id="quickbooks-desktop">
+  <div class="qbo-head">
+    <h2 class="card-title"><%- icon('data', 16) %> QuickBooks Desktop: automatic sync</h2>
+    <span class="pill tone-<%= pill[0] %>"><% if (pill[1]) { %><span aria-hidden="true"><%= pill[1] %></span> <% } %><%= pill[2] %></span>
+  </div>
+
+  <% if (!d.enabled) { %>
+    <p>For QuickBooks Desktop (Pro, Premier or Enterprise) on your own computer or server. Intuit's free <strong>Web Connector</strong>, on the computer with QuickBooks, checks in with the CRM every 5 minutes:</p>
+    <ul class="qbo-flow small">
+      <li><strong>Sales team work goes into QuickBooks:</strong> new customers, won deals (as estimates or invoices) and sales recorded in the CRM, including ones read from a photo by the assistant. Nobody types them again.</li>
+      <li><strong>QuickBooks comes into the CRM:</strong> customers, invoices, sales receipts and payments, so unpaid balances, retention and revenue match the books.</li>
+      <li>The CRM never emails invoices to customers and never deletes anything in QuickBooks.</li>
+    </ul>
+    <% if (isOwner) { %>
+      <form method="post" action="/quickbooks/desktop/setup" class="stack">
+        <label>Address Web Connector will use to reach the CRM
+          <input type="text" name="appUrl" value="<%= qbdSuggestUrl %>" required autocomplete="off" spellcheck="false" />
+        </label>
+        <p class="fine">If Web Connector runs on the same computer as the CRM, keep <code>http://localhost:<%= port %>/qbwc</code>. If it runs on another computer, use the CRM's <strong>https://</strong> address (Web Connector won't use plain http between computers).</p>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Set up the QuickBooks Desktop connection</button></div>
+      </form>
+      <p class="fine">Next you'll get a file to add to Web Connector and a password to type into it.</p>
+    <% } else { %>
+      <p class="small muted">An owner can set this up from this page.</p>
+    <% } %>
+
+  <% } else { %>
+    <% if (d.companyName || d.productName) { %>
+      <p><strong><%= d.companyName || 'Your QuickBooks company' %></strong>
+        <span class="muted small"><% if (d.productName) { %>· <%= d.productName %><% } %></span></p>
+    <% } %>
+
+    <% if (never) { %>
+      <p>Set up <%= fmtDate(d.setUpAt) %><% if (d.setUpBy) { %> by <%= userName(d.setUpBy) %><% } %>. Web Connector hasn't checked in yet. On the computer with QuickBooks:</p>
+      <ol class="steps small">
+        <li>Download the Web Connector file<% if (isOwner) { %> (<a href="/quickbooks/desktop/qwc">download it</a>)<% } %>.</li>
+        <li>In QuickBooks, signed in as the Admin in single-user mode, choose <strong>File → Update Web Services</strong> and click <strong>Add an application</strong>. Choose the file.</li>
+        <li>When QuickBooks asks, choose <strong>“Yes, always; allow access even if QuickBooks is not running”</strong> and the QuickBooks user the CRM should use.</li>
+        <li>In Web Connector, type the password you were shown in the <strong>Password</strong> box, press Enter and choose Yes to save it.</li>
+        <li>Tick <strong>Auto-Run</strong>, then click <strong>Update Selected</strong>.</li>
+      </ol>
+      <% if (isOwner) { %><p class="fine">Lost the password? Make a new one below.</p><% } %>
+    <% } else { %>
+      <ul class="qbo-flow small">
+        <li><strong>To QuickBooks, automatically:</strong>
+          <%= settings.qboPushCustomers ? 'new and edited customers' : '' %><%= settings.qboPushCustomers && (settings.qboOnWon !== 'none' || settings.qboPushSales) ? ', ' : '' %><%= settings.qboOnWon !== 'none' ? 'won deals (as ' + (settings.qboOnWon === 'invoice' ? 'invoices' : 'estimates') + ')' : '' %><%= settings.qboOnWon !== 'none' && settings.qboPushSales ? ', ' : '' %><%= settings.qboPushSales ? 'sales recorded in the CRM (as invoices)' : '' %><%= !settings.qboPushCustomers && settings.qboOnWon === 'none' && !settings.qboPushSales ? 'nothing (turned off in Settings)' : '' %>.</li>
+        <li><strong>From QuickBooks, every 15 minutes:</strong> customers, invoices, sales receipts, payments and products.</li>
+      </ul>
+      <p class="small muted">
+        Last check-in <%= fmtDateTime(d.lastContactAt) %>.
+        <% if (run) { %>Last update <%= fmtDateTime(run.at) %>: <%= run.salesCreated %> new invoice<%= run.salesCreated === 1 ? '' : 's' %>, <%= run.customersCreated %> new customer<%= run.customersCreated === 1 ? '' : 's' %>, <%= run.sent %> sent to QuickBooks.<% } %>
+        <% if (qbo.queued.length) { %> <strong><%= qbo.queued.length %></strong> waiting to be sent.<% } %>
+      </p>
+      <p class="fine">Web Connector updates every 5 minutes while the QuickBooks computer is on. To update straight away, click <strong>Update Selected</strong> in Web Connector there.</p>
+    <% } %>
+
+    <% if (d.quiet && !never) { %>
+      <div class="flash flash-error small" role="alert">Web Connector hasn't checked in since <%= fmtDateTime(d.lastContactAt) %>. Check that the computer with QuickBooks is on and signed in to Windows, and that Web Connector is open with Auto-Run ticked. Nothing is lost: changes wait here until it's back.</div>
+    <% } else if (d.lastError) { %>
+      <div class="flash flash-error small" role="alert">Last problem (<%= fmtDateTime(d.lastErrorAt) %>): <%= d.lastError %></div>
+    <% } %>
+
+    <div class="button-row">
+      <% if (isOwner && qbo.unsentCustomers && !never) { %>
+        <form method="post" action="/quickbooks/send-customers" data-confirm="Send the <%= qbo.unsentCustomers %> CRM customers that QuickBooks doesn't have yet? Customers QuickBooks already has under the same name are linked, not duplicated.">
+          <button type="submit" class="btn">Send <%= qbo.unsentCustomers %> existing customer<%= qbo.unsentCustomers === 1 ? '' : 's' %> to QuickBooks</button>
+        </form>
+      <% } %>
+      <% if (isOwner) { %><a class="btn" href="/settings#quickbooks">Sync settings</a><% } %>
+    </div>
+
+    <%- include('qbo-attention') %>
+
+    <% if (isOwner) { %>
+      <details class="qbo-more">
+        <summary>Web Connector file, password and address</summary>
+        <p class="small">Web Connector signs in as <code><%= d.username || 'sealand-crm' %></code> and calls <code><%= d.appUrl %></code>.<% if (d.passwordSetAt) { %> Password made <%= fmtDate(d.passwordSetAt) %>.<% } %></p>
+        <div class="button-row">
+          <a class="btn" href="/quickbooks/desktop/qwc">Download the Web Connector file</a>
+          <form method="post" action="/quickbooks/desktop/password" data-confirm="Make a new Web Connector password? The old one stops working straight away; you'll type the new one into Web Connector.">
+            <button type="submit" class="btn">Make a new password</button>
+          </form>
+        </div>
+        <form method="post" action="/quickbooks/desktop/address" class="stack">
+          <label>Change the address
+            <input type="text" name="appUrl" value="<%= d.appUrl %>" required autocomplete="off" spellcheck="false" />
+          </label>
+          <p class="fine">After changing it, download the file again, remove the old entry in Web Connector and add the new file.</p>
+          <div class="form-actions"><button type="submit" class="btn">Save address</button></div>
+        </form>
+        <p class="small" style="margin-top: 14px">Turning it off stops all syncing straight away. Customers and sales already in the CRM stay, and so does everything in QuickBooks.</p>
+        <form method="post" action="/quickbooks/desktop/off" data-confirm="Turn off the QuickBooks Desktop connection? Web Connector will be refused until an owner sets it up again.">
+          <button type="submit" class="btn btn-quiet-danger">Turn off</button>
+        </form>
+      </details>
+    <% } %>
+  <% } %>
+</section>

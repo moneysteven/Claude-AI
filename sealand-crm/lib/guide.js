@@ -21,7 +21,7 @@ const ARTICLES = [
 - **Looked after by** is the person on the team who looks after the customer. If you ever add sales reps with limited access, they see only their own customers unless an owner allows otherwise.
 - On a customer's page: call or WhatsApp buttons, their **communication history**, open deals, follow-ups and sales.
 - **Retention status** (Active, At risk, Lapsed) is worked out from when they last bought.
-- To record a sale by hand, use the **Sales** card on the customer's page. With QuickBooks Online connected it also becomes a QuickBooks invoice.
+- To record a sale by hand, use the **Sales** card on the customer's page. With QuickBooks connected it also becomes a QuickBooks invoice.
 - People with limited access can't delete customers; ask someone with full access.`,
   },
   {
@@ -69,10 +69,13 @@ const ARTICLES = [
     id: "quickbooks",
     title: "QuickBooks",
     body: `QuickBooks keeps the accounting: invoicing, payments, expenses, payroll, financial reports and tax. The CRM shares customers and sales with it.
-- With **QuickBooks Online connected** (an owner does this once, on [QuickBooks & data](/data)): new and edited customers, won deals and sales recorded in the CRM go to QuickBooks by themselves, and invoices, sales receipts and unpaid balances come back every 15 minutes.
-- The CRM never emails invoices to customers. The office reviews and sends them from QuickBooks.
+- Once an owner connects QuickBooks on [QuickBooks & data](/data), new and edited customers, won deals and sales recorded in the CRM go to QuickBooks by themselves, and invoices, sales receipts and unpaid balances come back.
+- **QuickBooks Desktop** (installed on a computer or server) connects through Intuit's free Web Connector on the computer with QuickBooks. It checks in every 5 minutes while that computer is on, so changes reach QuickBooks within a few minutes. If that computer is off, nothing is lost: changes wait in the CRM.
+- **QuickBooks Online** connects with a sign-in to Intuit; changes go straight away.
+- The CRM never emails invoices to customers and never deletes anything in QuickBooks. The office reviews and sends invoices from QuickBooks.
+- If something couldn't be sent (for example, QuickBooks didn't recognise a product), it's listed on the QuickBooks & data page with the reason and a **Try again** button.
 - If an owner chose so, invoices from people with limited access wait for approval on the QuickBooks & data page.
-- Without QuickBooks Online (or with QuickBooks Desktop), use the file imports and exports on the same page.`,
+- Without a connection, use the file imports and exports on the same page.`,
   },
   {
     id: "assistant",
@@ -111,7 +114,7 @@ const ARTICLES = [
     body: `- [Team](/team): add people, set roles and targets, pause or deactivate someone, sign them out everywhere, reset their two-step sign-in, or hand their customers to someone else.
 - [Settings](/settings): two-step rules, what people with limited access can see, download or delete, the unusual-activity alert, QuickBooks sync choices, the assistant, and the choices offered in forms.
 - [Security](/security): sign-ins, failed attempts, downloads, deletions, assistant actions and alerts.
-- [QuickBooks & data](/data): connect QuickBooks Online, approve invoices that are waiting, import and export files.`,
+- [QuickBooks & data](/data): connect QuickBooks (Desktop or Online), approve invoices that are waiting, import and export files.`,
   },
 ];
 

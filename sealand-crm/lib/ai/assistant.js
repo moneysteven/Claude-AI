@@ -15,7 +15,6 @@ const time = require("../time");
 const audit = require("../audit");
 const access = require("../access");
 const guide = require("../guide");
-const qboClient = require("../qbo/client");
 const qboSync = require("../qbo/sync");
 const claude = require("./claude");
 const tools = require("./tools");
@@ -71,10 +70,12 @@ function personPrompt(user) {
     .filter((u) => u.active)
     .map((u) => `- ${u.name} (${u.id}), ${u.title ? `${u.title}, ` : ""}${config.label(config.ROLES, u.role)}`)
     .join("\n");
-  let qbo = "QuickBooks Online is not connected: recorded sales stay in the CRM, and the office enters invoices in QuickBooks as before.";
-  if (qboClient.connected()) {
+  let qbo = "QuickBooks is not connected: recorded sales stay in the CRM, and the office enters invoices in QuickBooks as before.";
+  const qbMode = qboSync.mode();
+  if (qbMode) {
     const direct = qboSync.canSendDirectly(user);
-    qbo = `QuickBooks Online is connected. ${s.qboPushCustomers ? "New and edited customers are sent to QuickBooks. " : ""}${s.qboPushSales ? `Sales recorded in the CRM become QuickBooks invoices${direct ? "" : " once an owner or manager approves them"}. ` : "Recorded sales stay in the CRM. "}${s.qboOnWon !== "none" ? `Won deals become QuickBooks ${s.qboOnWon === "invoice" ? "invoices" : "estimates"}${direct ? "" : " after approval"}. ` : ""}Invoices are never emailed to customers by the CRM.`;
+    const which = qbMode === "desktop" ? "QuickBooks Desktop is linked through Web Connector, which updates every 5 minutes or so while the QuickBooks computer is on." : "QuickBooks Online is connected.";
+    qbo = `${which} ${s.qboPushCustomers ? "New and edited customers are sent to QuickBooks. " : ""}${s.qboPushSales ? `Sales recorded in the CRM become QuickBooks invoices${direct ? "" : " once an owner or manager approves them"}. ` : "Recorded sales stay in the CRM. "}${s.qboOnWon !== "none" ? `Won deals become QuickBooks ${s.qboOnWon === "invoice" ? "invoices" : "estimates"}${direct ? "" : " after approval"}. ` : ""}Invoices are never emailed to customers by the CRM.`;
   }
   const job = user.title ? `${user.title}, access: ${role}` : role;
   const off = user.role === "operations" ? " They have no QuickBooks, accounting, data-download, team or settings pages; for those, point them to someone with full access." : "";

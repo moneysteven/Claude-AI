@@ -1,5 +1,6 @@
 // Keeps the CRM and QuickBooks Online in step, so nobody types the same
-// thing into both.
+// thing into both. (QuickBooks Desktop uses the same queue and the same
+// record states, but is reached through Web Connector: see lib/qbd/run.js.)
 //
 // CRM -> QuickBooks (as soon as it happens, through a small retrying queue):
 //   - customers added or edited in the CRM become / update QuickBooks customers
@@ -27,10 +28,24 @@ const settings = require("../settings");
 const time = require("../time");
 const models = require("../models");
 const client = require("./client");
+const desktop = require("../qbd/state");
 
 const TABLES = { customer: db.customers, deal: db.deals, sale: db.sales };
 const BACKOFF_MIN = [1, 5, 15, 60, 240];
 const PULL_EVERY_MS = 15 * 60 * 1000;
+
+// ---------- which QuickBooks the CRM is linked to ----------
+
+// "online", "desktop" or "" (none). Only one at a time.
+function mode() {
+  if (client.connected()) return "online";
+  if (desktop.enabled()) return "desktop";
+  return "";
+}
+
+function linked() {
+  return Boolean(mode());
+}
 
 // ---------- who may send documents straight to QuickBooks ----------
 
@@ -60,12 +75,12 @@ function hold(kind, id) {
 }
 
 events.on("customer.saved", ({ customer }) => {
-  if (!client.connected() || !settings.get().qboPushCustomers) return;
+  if (!linked() || !settings.get().qboPushCustomers) return;
   queue("customer", customer.id);
 });
 
 events.on("deal.won", ({ deal, user }) => {
-  if (!client.connected() || settings.get().qboOnWon === "none") return;
+  if (!linked() || settings.get().qboOnWon === "none") return;
   if (deal.qbo && deal.qbo.id) return; // already has its document
   if (!deal.customerId || !(deal.value > 0)) return;
   if (canSendDirectly(user)) queue("deal", deal.id);
@@ -73,7 +88,7 @@ events.on("deal.won", ({ deal, user }) => {
 });
 
 events.on("sale.created", ({ sale, user }) => {
-  if (!client.connected() || !settings.get().qboPushSales || sale.source !== "manual") return;
+  if (!linked() || !settings.get().qboPushSales || sale.source !== "manual") return;
   if (canSendDirectly(user)) queue("sale", sale.id);
   else hold("sale", sale.id);
 });
@@ -108,7 +123,7 @@ function customerBody(c) {
 }
 
 function items() {
-  return client.state().items || [];
+  return (mode() === "desktop" ? desktop.state().items : client.state().items) || [];
 }
 
 function defaultItem() {
@@ -369,13 +384,16 @@ async function customerFor(qboId, cache, result) {
 
 const SALE_TYPES = { Invoice: "Invoice", SalesReceipt: "Sales Receipt" };
 
-async function takeSales(entity, rows, result, cache) {
+// rows are QuickBooks Online shaped (Desktop converts its own first);
+// customerOf(id) finds or brings in the CRM customer for a QuickBooks one.
+async function takeSales(entity, rows, result, customerOf) {
   for (const r of rows) {
     const id = String(r.Id);
     const existing = byQboId(db.sales, id, entity);
-    // QuickBooks keeps a voided invoice at zero with the note "Voided"; it
-    // shouldn't count as a purchase, so treat it like a deleted one.
-    const voided = Number(r.TotalAmt) === 0 && /^voided/i.test(String(r.PrivateNote || ""));
+    // QuickBooks keeps a voided invoice at zero with the note "Voided" (Online)
+    // or "VOID:" (Desktop); it shouldn't count as a purchase, so treat it like
+    // a deleted one.
+    const voided = Number(r.TotalAmt) === 0 && /^void/i.test(String(r.PrivateNote || ""));
     if (r.status === "Deleted" || voided) {
       if (existing) {
         db.sales.remove(existing.id);
@@ -383,7 +401,7 @@ async function takeSales(entity, rows, result, cache) {
       }
       continue;
     }
-    const customer = r.CustomerRef ? await customerFor(r.CustomerRef.value, cache, result) : null;
+    const customer = r.CustomerRef ? await customerOf(r.CustomerRef.value) : null;
     if (!customer) {
       result.salesSkipped++;
       continue;
@@ -458,8 +476,9 @@ async function pull({ full = false } = {}) {
       }
       for (const r of data.Customer || []) if (r.status !== "Deleted") takeCustomer(r, result);
       const cache = new Map();
-      await takeSales("Invoice", data.Invoice || [], result, cache);
-      await takeSales("SalesReceipt", data.SalesReceipt || [], result, cache);
+      const customerOf = (id) => customerFor(id, cache, result);
+      await takeSales("Invoice", data.Invoice || [], result, customerOf);
+      await takeSales("SalesReceipt", data.SalesReceipt || [], result, customerOf);
       const changes = { lastPullAt: started, lastPull: result, lastError: "" };
       if (data.Item) changes.items = takeItems(data.Item, !incremental);
       if (!s.companyName) changes.companyName = await client.companyName();
@@ -526,7 +545,27 @@ function waiting(status) {
 
 function status() {
   const s = client.state();
+  const d = desktop.state();
   return {
+    mode: mode(),
+    linked: linked(),
+    desktop: {
+      enabled: Boolean(d.enabled),
+      appUrl: d.appUrl || "",
+      companyName: d.companyName || "",
+      productName: d.productName || "",
+      companyFile: d.companyFile || "",
+      setUpAt: d.setUpAt || "",
+      setUpBy: d.setUpBy || "",
+      passwordSetAt: d.passwordSetAt || "",
+      lastContactAt: d.lastContactAt || "",
+      lastRunAt: d.lastRunAt || "",
+      lastRun: d.lastRun || null,
+      lastPullAt: d.lastPullAt || "",
+      lastError: d.lastError || "",
+      lastErrorAt: d.lastErrorAt || "",
+      quiet: desktopQuiet(),
+    },
     configured: client.configured(),
     connected: client.connected(),
     needsReconnect: Boolean(s.needsReconnect),
@@ -547,8 +586,35 @@ function status() {
   };
 }
 
+// Web Connector checks in every 5 minutes while the QuickBooks computer is
+// on. Silence for hours during the working day usually means that computer
+// is off or Web Connector was closed.
+const QUIET_MS = 3 * 3600 * 1000;
+
+function desktopQuiet() {
+  const d = desktop.state();
+  if (!d.enabled) return false;
+  const last = Date.parse(d.lastContactAt || d.setUpAt || 0) || 0;
+  return Date.now() - last > QUIET_MS;
+}
+
+function checkDesktop() {
+  const d = desktop.state();
+  if (!d.enabled || !d.lastContactAt || !desktopQuiet()) return;
+  const hour = time.localHour();
+  if (hour < 8 || hour >= 18) return;
+  if (d.quietWarnedAt && Date.now() - Date.parse(d.quietWarnedAt) < 24 * 3600 * 1000) return;
+  desktop.save({ quietWarnedAt: new Date().toISOString() });
+  const { notifyOwners } = require("../reminders");
+  notifyOwners(
+    "QuickBooks hasn't updated for a while",
+    `QuickBooks Web Connector last checked in with the CRM at ${time.fmtDateTime(d.lastContactAt)}, so new customers, won deals and sales are waiting to go to QuickBooks. Check that the computer with QuickBooks is on and signed in to Windows, and that Web Connector is open with Auto-Run ticked.`
+  ).catch(() => {});
+}
+
 function start() {
   const tick = setInterval(() => {
+    checkDesktop();
     if (!client.connected()) return;
     processQueue().catch((err) => console.error("[qbo] queue:", err.message));
     const last = Date.parse(client.state().lastPullAt || 0) || 0;
@@ -560,6 +626,16 @@ function start() {
 module.exports = {
   start,
   status,
+  mode,
+  linked,
+  items,
+  setState,
+  TABLES,
+  clean,
+  takeCustomer,
+  takeSales,
+  takeItems,
+  afterCustomer,
   pull,
   processQueue,
   syncNow,

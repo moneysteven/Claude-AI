@@ -8,7 +8,7 @@ const metrics = require("./metrics");
 const { keep } = require("./models");
 const audit = require("./audit");
 const settings = require("./settings");
-const qboClient = require("./qbo/client");
+const qboSync = require("./qbo/sync");
 const aiClaude = require("./ai/claude");
 
 function money(n, { cents = false } = {}) {
@@ -174,7 +174,7 @@ function locals(req, res, next) {
     limitedAccess: db.users.all().some((u) => u.active && u.role !== "admin"),
     setupOnly: Boolean(req.needs2faSetup || req.needsPasswordChange),
     setupStep: req.needsPasswordChange ? "password" : "two-step",
-    qboConnected: qboClient.connected(),
+    qboConnected: qboSync.linked(),
     qboSettings: settings.get(),
     assistantOn: aiClaude.configured() && Boolean(settings.get().aiEnabled),
     qboChip,

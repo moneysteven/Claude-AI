@@ -8,7 +8,8 @@ const access = require("../lib/access");
 const audit = require("../lib/audit");
 
 const router = express.Router();
-router.use((req, res, next) => {
+// Mounted at "/", so only mark the menu for the pipeline's own pages.
+router.use(["/pipeline", "/deals"], (req, res, next) => {
   res.locals.nav = "pipeline";
   next();
 });

@@ -31,6 +31,16 @@ function batches() {
   return [...map.values()].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10);
 }
 
+// Web Connector accepts https anywhere, or http only on the same computer.
+function suggestWebConnectorUrl(req) {
+  const site = String(process.env.SITE_URL || "").replace(/\/$/, "");
+  if (/^https:\/\//.test(site)) return `${site}/qbwc`;
+  const host = String(req.get("host") || "");
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return `http://${host}/qbwc`;
+  if (req.protocol === "https") return `https://${host}/qbwc`;
+  return `http://localhost:${Number(process.env.PORT) || 4000}/qbwc`;
+}
+
 router.get("/", (req, res) => {
   res.render("data/index", {
     title: "QuickBooks & data",
@@ -39,6 +49,8 @@ router.get("/", (req, res) => {
     qbo: qboSync.status(),
     settings: settings.get(),
     redirectUri: process.env.QBO_REDIRECT_URI || `${req.protocol}://${req.get("host")}/quickbooks/callback`,
+    qbdSuggestUrl: suggestWebConnectorUrl(req),
+    port: Number(process.env.PORT) || 4000,
     counts: {
       customers: db.customers.all().length,
       notInQuickBooks: db.customers.all().filter((c) => !c.quickbooksName).length,

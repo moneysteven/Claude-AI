@@ -5,11 +5,12 @@ Customer relationship management for **Sealand Foods International Co. Ltd.**,
 
 The CRM covers the selling side of the business. **QuickBooks stays the
 system for money**: invoicing, expenses and purchases, income, payroll,
-financial reports and tax. With QuickBooks Online connected, the two share
+financial reports and tax. Once QuickBooks is connected, the two share
 customers and sales automatically: what the sales team records in the CRM
 reaches QuickBooks without anyone retyping it, and invoices and balances
-from QuickBooks show up in the CRM. QuickBooks Desktop users exchange the
-same data through CSV files instead.
+from QuickBooks show up in the CRM. Both QuickBooks Online and QuickBooks
+Desktop (through Intuit's free Web Connector) are supported, and CSV files
+still work without a connection.
 
 | Lives in the CRM | Stays in QuickBooks |
 | --- | --- |
@@ -57,10 +58,12 @@ same data through CSV files instead.
   when someone opens an unusual number of client records, and an owner-only
   **Settings** page so the owner can change how the CRM works without a
   developer. See [Security and owner control](#security-and-owner-control).
-- **Automatic QuickBooks Online sync**: new and edited customers, won deals
-  (as estimates or invoices) and sales recorded in the CRM go to QuickBooks on
-  their own, and QuickBooks invoices, sales receipts and unpaid balances come
-  back every 15 minutes. See [Working with QuickBooks](#working-with-quickbooks).
+- **Automatic QuickBooks sync, Online or Desktop**: new and edited
+  customers, won deals (as estimates or invoices) and sales recorded in the
+  CRM go to QuickBooks on their own, and QuickBooks invoices, sales receipts,
+  payments and unpaid balances come back every 15 minutes. QuickBooks Desktop
+  connects through Intuit's free Web Connector. See
+  [Working with QuickBooks](#working-with-quickbooks).
 - **Help & assistant**: a built-in help guide, plus an AI assistant anyone can
   ask how to do something, or ask to do it for them. Take a photo of an order
   form, delivery slip or business card, say what to do with it ("record this
@@ -116,7 +119,7 @@ data folder, and start it again.
 | Setting | What it does |
 | --- | --- |
 | `COMPANY_NAME` | Shown in the app and emails. |
-| `SITE_URL` | The CRM's public address, used for links in reminder emails. |
+| `SITE_URL` | The CRM's public address, used for links in reminder emails and, if it's https, to suggest the QuickBooks Web Connector address. |
 | `PORT` | Port to listen on (default 4000). |
 | `SESSION_SECRET` | Long random string that signs login cookies. **Required in production**: the server refuses to start without a real one. |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | The owner account, created only when there are no users yet. The password needs at least 10 characters. |
@@ -337,10 +340,125 @@ someone disconnected the app inside QuickBooks), the page says **Reconnect**
 and nothing is lost: changes made in the meantime wait and go across after
 reconnecting. The owner can disconnect at any time.
 
-### QuickBooks Desktop, or without a connection: CSV files
+### QuickBooks Desktop: automatic sync through Web Connector
 
-The same page keeps the file-based exchange (imports: managers and the owner;
-downloads: the owner, unless Settings allow managers too).
+For QuickBooks Desktop Pro, Premier or Enterprise, US editions, version 15.0
+(2015) or later. It uses Intuit's free **QuickBooks Web Connector**, a small
+Windows program that runs beside QuickBooks and checks in with the CRM every
+5 minutes. No Intuit developer account is needed. The CRM speaks qbXML 13.0,
+the newest version QuickBooks 2015 understands; later QuickBooks versions
+accept it too, so upgrading QuickBooks doesn't break the connection.
+
+It moves the same things as the Online sync above, and the same **Settings**
+apply (what goes across, won deals as estimates or invoices, who needs
+approval, the default product):
+
+- **To QuickBooks**: new and edited customers, won deals and sales recorded
+  in the CRM. A customer QuickBooks already has under the same name is
+  linked, not duplicated. If the name is taken by a vendor or employee, the
+  customer is added as "Name (customer)". A paper order number of up to 11
+  characters becomes the invoice number; a longer one goes in the memo.
+  Every invoice and estimate says in its memo that it came from the CRM, who
+  recorded it and the CRM's record number.
+- **From QuickBooks, every 15 minutes**: customers (jobs and sub-customers
+  count towards their parent customer), products and services, invoices and
+  sales receipts, and payments, so a paid invoice stops showing as owed.
+  Invoices deleted or voided in QuickBooks are removed from the CRM. The first
+  update brings in the last 12 months, and once a week it re-checks
+  everything from the last 12 months in case something was missed.
+- **No duplicates if the line drops.** If Web Connector loses the answer to
+  a request, the CRM checks QuickBooks for the invoice before sending it
+  again.
+- The CRM never emails invoices and never deletes or voids anything in
+  QuickBooks.
+
+Changes reach QuickBooks at the next check-in, so within about 5 minutes
+while the QuickBooks computer is on. While it's off, nothing is lost: changes
+wait in the CRM. If Web Connector hasn't checked in for 3 hours during the
+working day (8:00 to 18:00), the owners get one email about it a day, and the
+QuickBooks & data page says so.
+
+**Where Web Connector runs**
+
+Web Connector must run on a Windows computer that has QuickBooks Desktop
+installed and can open the company file. If the company file sits on a server
+that only runs the QuickBooks Database Server Manager, run Web Connector on a
+workstation with QuickBooks installed instead. That computer must be on and
+signed in to Windows, with Web Connector running (it can start with Windows).
+
+- **On the same computer as the CRM**: use the address
+  `http://localhost:<PORT>/qbwc`. This is the simplest choice.
+- **On a different computer**: Web Connector only accepts an `https://`
+  address between computers. Give the CRM an https address the QuickBooks
+  computer trusts, for example through Cloudflare Tunnel or a reverse proxy
+  with a proper certificate, and use `https://<that address>/qbwc`.
+
+**Setting it up (once)**
+
+1. *Recommended:* in QuickBooks, add a user called `CRM` (*Company* → *Set
+   Up Users and Passwords*) with access to customers, sales and accounts
+   receivable. Web Connector signs in as that user, so QuickBooks' audit
+   trail shows which changes came from the CRM.
+2. The owner opens **QuickBooks & data**, checks the suggested address and
+   presses **Set up the QuickBooks Desktop connection** (after a fresh
+   two-step code). The CRM shows a Web Connector password **once**, and
+   offers the Web Connector file (`sealand-foods-crm.qwc`).
+3. On the QuickBooks computer, open the company file signed in as the
+   **Admin**, in single-user mode (*File* → *Switch to Single-user Mode*).
+4. Choose *File* → *Update Web Services*, click **Add an application** and
+   choose the file. When QuickBooks asks, choose **"Yes, always; allow access
+   even if QuickBooks is not running"** and pick the `CRM` user.
+5. In Web Connector, type the password in the **Password** box next to
+   "Sealand Foods CRM", press Enter and choose Yes to save it.
+6. Tick the row and **Auto-Run**, then click **Update Selected**. Switch
+   QuickBooks back to multi-user mode.
+7. Optionally press **Send existing customers to QuickBooks** to link
+   everyone already in the CRM.
+
+If someone has the company file open in single-user mode later, Web
+Connector can't get in and tries again at the next check-in.
+
+**Try it on a copy first**
+
+The CRM remembers which QuickBooks records it linked to, so don't test with
+the real CRM. Instead:
+
+1. Make a copy of the company file (back it up and restore it under a new
+   name), and run a second, test copy of the CRM with its own empty
+   `DATA_DIR` and its own port.
+2. Connect the test CRM to the copied company file as above, record a few
+   customers and sales, and check them in QuickBooks. Compare four or five
+   customers' invoices and balances between the two.
+3. Remove the test entry from Web Connector, delete the test CRM's data
+   folder, then connect the real CRM to the real company file.
+
+**Looking after it**
+
+- Under **Web Connector file, password and address**, the owner can download
+  the file again, make a new password (the old one stops working at once),
+  change the address, or **Turn off** the connection. Turning it off keeps
+  everything already in the CRM and in QuickBooks.
+- After 10 wrong Web Connector passwords in 15 minutes, Web Connector is
+  locked out for 15 minutes. Wrong passwords, password changes and turning
+  the connection on or off are recorded in the **Security** log.
+- The CRM links to one QuickBooks at a time: QuickBooks Online and Desktop
+  can't both be connected.
+- Anything QuickBooks refuses is listed under **Couldn't be sent** with the
+  reason in plain words, as with Online.
+- For history older than 12 months, use the sales file import below.
+  Invoices the connection already brought in are recognised by their number
+  and skipped, so overlapping dates are safe.
+
+### Without a connection: CSV files
+
+The same page keeps the file-based exchange. With a connection, it's only
+needed for history older than 12 months. Imports are for managers and the
+owner; downloads are for the owner, unless Settings allow managers too.
+
+On QuickBooks Desktop, the customer list is under *Customers* → *Customer
+Center* → *Excel* → *Export Customer List*, and the sales report under
+*Reports* → *Sales* → *Sales by Customer Detail* → *Excel* → *Create New
+Worksheet* → *Create a comma separated values (.csv) file*.
 
 **Bring your customers in (once, then whenever you like)**
 In QuickBooks, export the customer list (*Customers* → *Export*, or the
@@ -447,6 +565,10 @@ Mailgun, SendGrid and so on). The email goes out once a day after
 - Run one copy of the server only: each copy keeps the data in memory, so
   two would overwrite each other's changes, and both would try to sync with
   QuickBooks.
+- If you use QuickBooks Desktop, decide where Web Connector runs (see
+  [QuickBooks Desktop](#quickbooks-desktop-automatic-sync-through-web-connector)).
+  Running the CRM on the same Windows computer as QuickBooks is simplest;
+  otherwise the CRM needs an https address that computer trusts.
 - If you use QuickBooks Online, set `QBO_REDIRECT_URI` to the CRM's public
   address followed by `/quickbooks/callback` and add the same address to the
   Intuit app.
@@ -458,7 +580,9 @@ server.js          app setup, security headers, routes
 lib/               data store, auth, two-step codes, access rules, security log,
                    settings, metrics, QuickBooks import, charts, reminders,
                    help guide
-lib/qbo/           QuickBooks Online connection and automatic sync
+lib/qbo/           QuickBooks Online connection and the shared sync queue
+lib/qbd/           QuickBooks Desktop: Web Connector service, qbXML requests
+                   and replies, the update run, connection settings
 lib/ai/            the assistant: Claude calls, its tools and change cards
 routes/            one file per area (customers, leads, deals, tasks, team,
                    reports, data, quickbooks, assistant, settings, security)

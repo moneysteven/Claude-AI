@@ -11,17 +11,24 @@
   <div><h2 class="card-title">In this CRM</h2><p class="small">Leads &amp; the sales pipeline · every call, WhatsApp, email and visit · follow-up reminders · who looks after which account · sales targets &amp; performance · spotting customers who've stopped ordering</p></div>
 </div>
 
-<%- include('qbo') %>
+<% if (qbo.mode === 'online') { %>
+  <%- include('qbo') %>
+<% } else if (qbo.mode === 'desktop') { %>
+  <%- include('qbd') %>
+<% } else { %>
+  <%- include('qbd') %>
+  <%- include('qbo') %>
+<% } %>
 
 <% if (can('data.import') || can('data.export')) { %>
-<h2 class="section-title"><%= qbo.connected ? 'Files (not needed while QuickBooks Online is connected)' : 'Files: import from and export to QuickBooks' %></h2>
+<h2 class="section-title"><%= qbo.linked ? 'Files: only needed for history older than 12 months' : 'Files: import from and export to QuickBooks' %></h2>
 <% } %>
 <% if (can('data.import')) { %>
 <div class="grid-2">
   <section class="card">
     <h2 class="card-title">1. Import customers from QuickBooks</h2>
     <ol class="steps small">
-      <li>In QuickBooks Online go to <strong>Sales → Customers</strong> (or <strong>Get paid &amp; pay → Customers</strong>).</li>
+      <li>In QuickBooks Online go to <strong>Sales → Customers</strong> (or <strong>Get paid &amp; pay → Customers</strong>). In QuickBooks Desktop: <strong>Customers → Customer Center → Excel → Export Customer List</strong>, as a comma-separated (.csv) file.</li>
       <li>Click the <strong>Export</strong> icon above the list (or run the <strong>Customer Contact List</strong> report and export it). Save it as CSV: if QuickBooks gives you an Excel file, open it and <em>Save As → CSV</em>.</li>
       <li>Choose the file below. Customers already in the CRM are matched by name or email and only blank details are filled in; nothing your team typed is overwritten.</li>
     </ol>
@@ -39,7 +46,7 @@
     <h2 class="card-title">2. Import invoices (sales history)</h2>
     <ol class="steps small">
       <li>In QuickBooks open <strong>Reports</strong> and run <strong>Invoice List</strong> (or <strong>Sales by Customer Detail</strong>; <strong>Transaction List by Customer</strong> also works) for the dates you want, e.g. the last 12 months.</li>
-      <li><strong>Export → Export to CSV</strong> (or Excel, then Save As CSV).</li>
+      <li><strong>Export → Export to CSV</strong> (or Excel, then Save As CSV). In QuickBooks Desktop: <strong>Excel → Create New Worksheet</strong> and choose a comma-separated values (.csv) file.</li>
       <li>Choose the file below. Invoices and sales receipts are imported; payments, credit memos and other entries are left out. Importing the same report again is safe: invoices already imported are skipped.</li>
     </ol>
     <form method="post" action="/data/import/sales" class="stack" data-csv-form>
@@ -80,7 +87,7 @@
 <div class="grid-2">
   <section class="card">
     <h2 class="card-title">3. Send new customers to QuickBooks</h2>
-    <p class="small">Customers won in the CRM need a QuickBooks record before you can invoice them. Download them in QuickBooks' import layout, then in QuickBooks go to <strong>Customers → New customer ▾ → Import customers</strong> and upload the file.</p>
+    <p class="small">Customers won in the CRM need a QuickBooks record before you can invoice them. <% if (qbo.linked) { %>The automatic connection does this for you; this download is only a backup. <% } %>Download them in QuickBooks' import layout, then in QuickBooks Online go to <strong>Customers → New customer ▾ → Import customers</strong> and upload the file.</p>
     <p>
       <a class="btn btn-primary" href="/data/export/customers-quickbooks.csv?onlyNew=1">Download <%= counts.notInQuickBooks %> customer<%= counts.notInQuickBooks === 1 ? '' : 's' %> not yet in QuickBooks</a>
     </p>

@@ -74,7 +74,7 @@
 
   <section class="card" id="quickbooks">
     <h2 class="card-title"><%- icon('data', 16) %> QuickBooks Online sync</h2>
-    <p class="fine"><% if (qboConnected) { %>Connected. <% } else { %>These apply once QuickBooks Online is connected on the <a href="/data">QuickBooks &amp; data</a> page. <% } %>QuickBooks stays in charge of accounting: the CRM never emails invoices to customers, and never deletes anything in QuickBooks.</p>
+    <p class="fine"><% if (qboConnected) { %>Connected. <% } else { %>These apply once QuickBooks (Online, or Desktop through Web Connector) is connected on the <a href="/data">QuickBooks &amp; data</a> page. <% } %>QuickBooks stays in charge of accounting: the CRM never emails invoices to customers, and never deletes anything in QuickBooks.</p>
     <fieldset>
       <legend>Send to QuickBooks automatically</legend>
       <label class="choice"><input type="checkbox" name="qboPushCustomers" value="1" <%= s.qboPushCustomers ? 'checked' : '' %> />
@@ -101,7 +101,8 @@
     <label>Product or service used for lines that don't name one of yours
       <select name="qboItemId">
         <option value="">Choose automatically (an item called “Sales” or “Services”, or the first one)</option>
-        <% qboItems.forEach(function (i) { %><option value="<%= i.id %>" <%= s.qboItemId === i.id ? 'selected' : '' %>><%= i.name %><%= i.type ? ' (' + i.type + ')' : '' %></option><% }) %>
+        <% const itemType = { Service: 'service', NonInventory: 'non-inventory', Inventory: 'inventory', InventoryAssembly: 'assembly', OtherCharge: 'other charge' }; %>
+        <% qboItems.forEach(function (i) { %><option value="<%= i.id %>" <%= s.qboItemId === i.id ? 'selected' : '' %>><%= i.name %><%= i.type ? ' (' + (itemType[i.type] || i.type) + ')' : '' %></option><% }) %>
       </select>
     </label>
     <% if (!qboItems.length) { %><p class="fine">Your QuickBooks products and services appear here after the first sync.</p><% } %>

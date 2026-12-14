@@ -41,6 +41,9 @@ app.use((req, res, next) => {
 });
 
 app.use(express.static(path.join(__dirname, "public"), { maxAge: production ? "7d" : 0 }));
+// QuickBooks Web Connector (QuickBooks Desktop) signs in with its own
+// password, not a browser session, so it's mounted before sessions.
+app.use("/qbwc", require("./lib/qbd/soap"));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 app.use(

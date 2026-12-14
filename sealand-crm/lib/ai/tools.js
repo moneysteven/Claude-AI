@@ -19,7 +19,6 @@ const metrics = require("../metrics");
 const time = require("../time");
 const guard = require("../guard");
 const settings = require("../settings");
-const qboClient = require("../qbo/client");
 const qboSync = require("../qbo/sync");
 
 // ---------- small helpers ----------
@@ -105,7 +104,7 @@ function teamMember(id, user) {
 }
 
 function qboNote(kind, user) {
-  if (!qboClient.connected()) return "";
+  if (!qboSync.linked()) return "";
   const s = settings.get();
   const wait = !qboSync.canSendDirectly(user);
   if (kind === "customer") return s.qboPushCustomers ? "Also added to QuickBooks." : "";
@@ -319,8 +318,8 @@ const lookups = {
     description: "The products and services set up in QuickBooks (names and prices), to use as invoice line names when recording a sale.",
     input_schema: { type: "object", properties: {} },
     run() {
-      if (!qboClient.connected()) return { connected: false, note: "QuickBooks Online isn't connected, so there's no product list. Lines are kept in the CRM only." };
-      return { connected: true, products: (qboClient.state().items || []).slice(0, 200).map((i) => ({ name: i.name, type: i.type, price: i.price })) };
+      if (!qboSync.linked()) return { connected: false, note: "QuickBooks isn't connected, so there's no product list. Lines are kept in the CRM only." };
+      return { connected: true, products: qboSync.items().slice(0, 200).map((i) => ({ name: i.name, type: i.type, price: i.price })) };
     },
   },
 };
