@@ -7,7 +7,7 @@
 // person can see is decided by the server from their account, never by this.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
-import { Building2, Bus, ChevronRight, Fingerprint, GraduationCap, Landmark, LogIn, Mail, ScanFace, School, Users } from 'lucide-react';
+import { Building2, ChevronRight, Fingerprint, GraduationCap, LogIn, Mail, ScanFace, School, Users } from 'lucide-react';
 import { Alert, Button, PasswordField, TextField } from '../design';
 import { supabase } from '../lib/supabase';
 import { isSharedDevice, setSharedDevice } from '../lib/sharedDevice';
@@ -19,14 +19,13 @@ import { useAppStatus } from '../shell/DemoBanner';
 
 type Mode = 'email' | 'student';
 
-/** The roles a person can say they are, for the wording on this screen only. */
+/** The roles a person can say they are, for the wording on this screen only.
+ *  Owner, 14 December 2026: only parents, students, teachers and school admins. */
 const ROLES = [
-  { key: 'parent', label: 'Parent', plural: 'Parents', detail: 'Attendance, grades, the bus and messages', icon: Users, tint: 'bg-helm' },
-  { key: 'student', label: 'Student', plural: 'Students', detail: 'Your timetable, homework, grades and bus', icon: GraduationCap, tint: 'bg-[#5856d6]' },
-  { key: 'teacher', label: 'Teacher', plural: 'Teachers', detail: 'Register, marks and messages', icon: School, tint: 'bg-[#248a3d]' },
-  { key: 'driver', label: 'Bus driver', plural: 'Bus Drivers', detail: 'Start your route and check children on', icon: Bus, tint: 'bg-[#c93400]' },
-  { key: 'admin', label: 'School staff', plural: 'School Staff', detail: 'Principal and office: the whole school', icon: Building2, tint: 'bg-helm-dark' },
-  { key: 'ministry', label: 'Ministry', plural: 'the Ministry', detail: 'Attendance reports across schools', icon: Landmark, tint: 'bg-ink-600' },
+  { key: 'parent', label: 'Parent', plural: 'Parents', detail: 'Attendance, grades, the bus and messages', icon: Users, tint: 'bg-fill' },
+  { key: 'student', label: 'Student', plural: 'Students', detail: 'Your timetable, homework, grades and bus', icon: GraduationCap, tint: 'bg-fill' },
+  { key: 'teacher', label: 'Teacher', plural: 'Teachers', detail: 'Register, marks and messages', icon: School, tint: 'bg-fill' },
+  { key: 'admin', label: 'School admin', plural: 'School Admins', detail: 'Principal and office: the whole school', icon: Building2, tint: 'bg-fill' },
 ] as const;
 type RoleKey = (typeof ROLES)[number]['key'];
 const ROLE_KEY = 'sh-signin-role';
@@ -77,9 +76,7 @@ const DEMO_LOGINS: { role: string; mode: Mode; email?: string; code?: string; nu
   { role: 'Parent', mode: 'email', email: 'demo.parent@demohigh.example' },
   { role: 'Teacher', mode: 'email', email: 'demo.teacher@demohigh.example' },
   { role: 'Student', mode: 'student', code: 'DHS', number: 'DHS-0001' },
-  { role: 'Driver', mode: 'email', email: 'demo.driver@demohigh.example' },
   { role: 'Admin', mode: 'email', email: 'demo.admin@demohigh.example' },
-  { role: 'Ministry', mode: 'email', email: 'demo.ministry@ministry-demo.example' },
 ];
 
 function signOutMessage(reason: string | null): string | null {
@@ -228,7 +225,7 @@ export function SignIn() {
   }
 
   function fillDemo(d: (typeof DEMO_LOGINS)[number]) {
-    const key: RoleKey = d.role === 'Admin' ? 'admin' : d.role === 'Driver' ? 'driver' : (d.role.toLowerCase() as RoleKey);
+    const key: RoleKey = d.role === 'Admin' ? 'admin' : (d.role.toLowerCase() as RoleKey);
     chooseRole(key);
     setEmailOpen(true);
     setEmail(d.email ?? '');
@@ -307,7 +304,7 @@ export function SignIn() {
 
   if (!role) {
     return (
-      <AuthLayout bare title="ScholarHelm JA" intro="Learn · Track · Achieve">
+      <AuthLayout bare title="ScholarHelm JA" intro="A smarter school journey for Jamaica">
         {notice && (
           <div className="mb-4 text-left">
             <Alert tone="info" title="Signed out">
@@ -322,7 +319,7 @@ export function SignIn() {
               <li key={r.key} className="border-b border-line/70 last:border-b-0">
                 <button type="button" onClick={() => chooseRole(r.key)}
                   className="sh-control flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left">
-                  <span className={`grid size-10 shrink-0 place-items-center rounded-[12px] text-white ${r.tint}`} aria-hidden="true">
+                  <span className={`grid size-10 shrink-0 place-items-center rounded-full text-ink ${r.tint}`} aria-hidden="true">
                     <r.icon className="size-5" />
                   </span>
                   <span className="min-w-0 flex-1">

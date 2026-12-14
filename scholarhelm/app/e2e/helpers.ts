@@ -33,9 +33,10 @@ export async function chooseRole(page: Page, label: string) {
 
 function roleFor(email: string): string {
   if (/teacher|dean|guidance|counsellor/.test(email)) return 'Teacher';
-  if (/driver/.test(email)) return 'Bus driver';
-  if (/admin|principal|office/.test(email)) return 'School staff';
-  if (/ministry/.test(email)) return 'Ministry';
+  if (/admin|principal|office/.test(email)) return 'School admin';
+  // Owner, 14 December 2026: no Driver or Ministry tile on "Who are you?". Their
+  // existing accounts still sign in by email; the tile only sets the wording.
+  if (/ministry|driver/.test(email)) return 'School admin';
   return 'Parent';
 }
 

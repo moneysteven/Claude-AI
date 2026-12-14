@@ -12,23 +12,23 @@
   --color-white: #ffffff;
   --color-black: #000000;
   --color-transparent: transparent;
-  --color-helm: #0066d6;        /* accent: buttons, links, selected tab (demo #007aff, deepened for text contrast) */
-  --color-helm-dark: #0052ad;   /* pressed */
-  --color-tint: #007aff;        /* the demo's blue, for fills and decoration */
+  --color-helm: #0f1419;        /* accent: ink, as in X (owner, 14 December 2026: neutral, not colourful) */
+  --color-helm-dark: #000000;   /* pressed */
+  --color-tint: #536471;        /* quiet grey for fills and decoration */
   --color-deep: #1c1c1e;        /* near-black (Continue with Apple) */
   --color-flag: #34c759;        /* green dot: decoration only, never text */
-  --color-ok-50: #e5f0ff;       /* soft blue: selected rows and tabs */
+  --color-ok-50: #eff3f4;       /* soft grey: selected rows and tabs */
   --color-good: #1f7a3a;        /* green text: present, paid, done */
   --color-good-50: #e8f6ec;
   --color-gold: #ffd60a;        /* demo banner */
   --color-gold-ink: #7a5c00;
   --color-gold-50: #fff8e1;
-  --color-ink: #000000;         /* main text */
-  --color-ink-600: #6a6a72;     /* secondary text (demo rgba(60,60,67,.62), made solid and deeper) */
+  --color-ink: #0f1419;         /* main text */
+  --color-ink-600: #536471;     /* secondary text (demo rgba(60,60,67,.62), made solid and deeper) */
   --color-ink-500: #8e8e93;     /* input borders */
-  --color-line: #e2e2e7;        /* hairlines */
-  --color-page: #f2f2f7;        /* grey page background */
-  --color-fill: #e9e9ee;        /* search bars, segmented controls */
+  --color-line: #eff3f4;        /* hairlines */
+  --color-page: #ffffff;        /* grey page background */
+  --color-fill: #eff3f4;        /* search bars, segmented controls */
   --color-danger: #c0281e;      /* red text (demo #ff3b30, deepened) */
   --color-danger-50: #ffecea;
   --color-warn: #b45309;        /* orange text (demo #ff9500, deepened) */
@@ -136,7 +136,7 @@ html[data-contrast="high"] .sh-glass { background: #ffffff; border: 2px solid #0
 
 /* The soft blue and lilac background on sign-in screens (the demo's aurora).
    It drifts once when the screen opens, then stays still. */
-.sh-aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: #f2f2f7; }
+.sh-aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: #ffffff; }
 .sh-aurora i { position: absolute; width: 80vmax; height: 80vmax; border-radius: 50%; opacity: 0.32; }
 .sh-aurora i:nth-child(1) { background: radial-gradient(closest-side, #007aff, transparent); top: -45vmax; left: -30vmax; animation: sh-drift1 6s ease-out 1 both; }
 .sh-aurora i:nth-child(2) { background: radial-gradient(closest-side, #af52de, transparent); top: -35vmax; right: -40vmax; animation: sh-drift2 6s ease-out 1 both; }
@@ -144,11 +144,11 @@ html[data-contrast="high"] .sh-glass { background: #ffffff; border: 2px solid #0
 @keyframes sh-drift1 { from { transform: translate(-3vmax, -2vmax) scale(0.97); } to { transform: none; } }
 @keyframes sh-drift2 { from { transform: translate(3vmax, -3vmax) scale(0.96); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sh-aurora i { animation: none !important; } }
-html[data-contrast="high"] .sh-aurora i { display: none; }
+.sh-aurora i { display: none; } /* owner, 14 December 2026: no coloured blobs */
 
 /* Parent home greeting card: sky and hills drawn in code (no photo to download). */
 /* Deep enough everywhere for white text (5.8 : 1 at the top, 4.8 : 1 at the bottom). */
-.sh-hero { background: linear-gradient(180deg, #2a64b8 0%, #3a73c2 100%); }
+.sh-hero { background: transparent; }
 html[data-contrast="high"] .sh-hero { background: #000000; }
 
 /* Small logo: a square crop of the graduate's head from the same artwork,
