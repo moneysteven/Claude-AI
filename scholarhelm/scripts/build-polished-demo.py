@@ -812,11 +812,12 @@ rep("r7 student: change role", '    return `<div class="auth">${authHero("Sign I
 
 # ---- v10 master prompt, Stage 1 patches (own file).
 exec(open(os.path.join(HERE, "demo-v10-patches.py"), encoding="utf-8").read())
+exec(open(os.path.join(HERE, "demo-v11-patches.py"), encoding="utf-8").read())
 
 # ---- Parts: JS goes in just before start-up (inside the app's closure), CSS last in the stylesheet.
 PARTS = os.path.join(HERE, "demo-parts")
-R5_JS = ["motion.js", "glass.js", "timetable-week.js", "grades.js", "bus.js", "picker.js", "primary.js", "schoolpick.js", "v10.js", "fees.js", "home-today.js", "extras.js"]
-R5_CSS = ["motion.css", "glass.css", "timetable-week.css", "grades.css", "bus.css", "picker.css", "primary.css", "schoolpick.css", "home-today.css", "extras.css"]
+R5_JS = ["motion.js", "glass.js", "timetable-week.js", "grades.js", "bus.js", "picker.js", "primary.js", "schoolpick.js", "v10.js", "fees.js", "home-today.js", "extras.js", "v11.js"]
+R5_CSS = ["motion.css", "glass.css", "timetable-week.css", "grades.css", "bus.css", "picker.css", "primary.css", "schoolpick.css", "home-today.css", "extras.css", "v11.css"]
 _js = "".join(open(os.path.join(PARTS, n), encoding="utf-8").read() for n in R5_JS)
 _css = "".join(open(os.path.join(PARTS, n), encoding="utf-8").read() for n in R5_CSS)
 if "</script" in _js.lower() or "</style" in _css.lower():

@@ -1,0 +1,127 @@
+/* ===================================================================
+   V11 (owner, 14 December 2026): a neutral look like the big apps.
+   White or black, grey levels, hairlines, one quiet accent. Colour
+   only where it means something: green done, orange due, red absent.
+   =================================================================== */
+:root {
+  --bg: #ffffff; --bg-solid: #ffffff; --card: #ffffff; --card-solid: #ffffff; --card2: #f7f9f9;
+  --fill: rgba(15, 20, 25, 0.06); --fill2: rgba(15, 20, 25, 0.1);
+  --sep: #eff3f4; --label: #0f1419; --label2: #536471; --label3: #8b98a5;
+  --tint: #0f1419; --tint-soft: rgba(15, 20, 25, 0.06); --indigo: #536471;
+  --green: #00a36c; --green-ink: #00794f; --orange: #d97706; --orange-ink: #a85a00; --red: #e0245e;
+  --glass: rgba(255, 255, 255, 0.86); --glass-shadow: 0 1px 0 #eff3f4, 0 8px 24px rgba(15, 20, 25, 0.06);
+  --x11-line: #eff3f4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #000000; --bg-solid: #000000; --card: #000000; --card-solid: #000000; --card2: #16181c;
+    --fill: rgba(231, 233, 234, 0.08); --fill2: rgba(231, 233, 234, 0.14);
+    --sep: #2f3336; --label: #e7e9ea; --label2: #71767b; --label3: #536471;
+    --tint: #e7e9ea; --tint-soft: rgba(231, 233, 234, 0.08);
+    --glass: rgba(0, 0, 0, 0.82); --glass-shadow: 0 -1px 0 #2f3336; --x11-line: #2f3336;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #000000; --bg-solid: #000000; --card: #000000; --card-solid: #000000; --card2: #16181c;
+  --fill: rgba(231, 233, 234, 0.08); --fill2: rgba(231, 233, 234, 0.14);
+  --sep: #2f3336; --label: #e7e9ea; --label2: #71767b; --label3: #536471;
+  --tint: #e7e9ea; --tint-soft: rgba(231, 233, 234, 0.08);
+  --glass: rgba(0, 0, 0, 0.82); --glass-shadow: 0 -1px 0 #2f3336; --x11-line: #2f3336;
+}
+html, body { background: var(--bg) !important; }
+.aurora { display: none !important; }
+
+/* Cards: flat, with a hairline instead of shadows. */
+.card { box-shadow: none !important; border: 1px solid var(--x11-line) !important; background: var(--card) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.card .card { border-color: var(--x11-line) !important; }
+
+/* Icon tiles: grey circles with ink icons, not a rainbow. */
+.role-ico, .tool-ico, .lbl .ico, .tile .ico, .tiles .ico, .row .ico { background: var(--fill) !important; color: var(--label) !important; }
+.role-ico svg, .tool-ico svg, .lbl .ico svg, .tile .ico svg, .tiles .ico svg { color: var(--label) !important; stroke: currentColor; }
+
+/* Buttons: filled = ink, tinted = outline. */
+.btn.filled { background: var(--label) !important; color: var(--bg) !important; }
+.btn.tinted, .btn.gray { background: transparent !important; color: var(--label) !important; box-shadow: inset 0 0 0 1px var(--sep) !important; }
+.link-btn, a { color: var(--label); }
+
+/* Greeting: plain and centred, no picture. */
+.home-hero.x11-hero { background: none !important; color: var(--label) !important; text-align: center; padding: 18px 8px 10px; min-height: 0 !important; box-shadow: none !important; border: 0 !important; }
+.home-hero.x11-hero h1 { color: var(--label) !important; font-size: 28px; letter-spacing: -0.02em; margin: 4px 0 2px; text-shadow: none !important; }
+.home-hero.x11-hero .hh-date { color: var(--label2) !important; text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; text-shadow: none !important; }
+.home-hero.x11-hero .hh-sub { color: var(--label2) !important; font-size: 15px; text-shadow: none !important; }
+
+/* Centre the page titles; lists stay left-aligned. */
+.largetitle { text-align: center; }
+.largetitle p { margin-left: auto; margin-right: auto; max-width: 34em; }
+.auth, .auth-hero, .brand-foot, .hint, .empty { text-align: center; }
+.group-head { justify-content: space-between; }
+
+/* Who are you: four plain rows. */
+.role-card { background: var(--card) !important; border: 1px solid var(--x11-line) !important; box-shadow: none !important; }
+.role-card[data-role="driver"], .role-card[data-role="security"] { display: none !important; }
+
+/* Pills: quiet greys unless they carry a status. */
+.pill:not(.g):not(.o):not(.r), .pill.b { background: var(--fill) !important; color: var(--label2) !important; }
+.pill.g { background: color-mix(in srgb, var(--green) 12%, transparent) !important; color: var(--green-ink) !important; }
+.pill.o { background: color-mix(in srgb, var(--orange) 12%, transparent) !important; color: var(--orange-ink) !important; }
+.pill.r { background: color-mix(in srgb, var(--red) 10%, transparent) !important; color: var(--red) !important; }
+
+/* Segmented controls and chips. */
+.seg { background: var(--fill) !important; }
+.seg-thumb { background: var(--card) !important; box-shadow: 0 1px 2px rgba(15, 20, 25, 0.12) !important; }
+.chip, .chips button, .filter-chip { background: transparent !important; border: 1px solid var(--sep) !important; color: var(--label) !important; }
+
+/* Tab bar: ink for the selected tab. */
+#tabbar [aria-current="page"], #tabbar .on, #tabbar .active { color: var(--label) !important; }
+.tile-badge, .badge { background: var(--red) !important; color: #fff !important; }
+
+/* The "Demo data – not real" label stays, in grey. */
+.demo-badge, .demo-label, [class*="demo-tag"] { background: var(--fill) !important; color: var(--label2) !important; }
+/* What to study */
+.v11-study { display: grid; gap: 10px; margin-bottom: 10px; }
+.v11-study-head { display: flex; align-items: flex-start; gap: 10px; }
+.v11-study-head .main { display: grid; gap: 2px; flex: 1; }
+.v11-topics { display: grid; gap: 6px; }
+.v11-topic { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--x11-line); background: transparent; color: var(--label); font: inherit; font-size: 15px; transition: background .2s ease, border-color .2s ease; }
+button.v11-topic { cursor: pointer; }
+.v11-topic i { width: 22px; height: 22px; border-radius: 11px; border: 1.5px solid var(--label3); display: inline-flex; align-items: center; justify-content: center; flex: none; transition: background .2s ease, border-color .2s ease; }
+.v11-topic i svg { width: 14px; height: 14px; color: #fff; }
+.v11-topic.on i { background: var(--green); border-color: var(--green); }
+.v11-topic.on span { color: var(--label2); text-decoration: line-through; text-decoration-color: var(--label3); }
+.v11-prog { font-size: 13px; }
+/* Merit and stage colours follow the neutral palette. */
+.x11-pts { color: var(--label) !important; background: var(--fill) !important; }
+/* Remaining blue: buttons, avatar, tab, help, tiles, hero scenes. */
+.demo-acc-btn { color: var(--label) !important; border-color: var(--sep) !important; background: transparent !important; }
+.role-btn.me-btn, .role-btn.me-btn.gear, .avatar.me { background: var(--label) !important; color: var(--bg) !important; }
+#tabbar .tab, .tab { border-color: transparent !important; }
+#tabbar .tab[aria-current="page"], #tabbar .tab.on, #tabbar .tab.active, .tab[aria-selected="true"] { color: var(--label) !important; }
+.help-q { color: var(--label2) !important; border-color: var(--sep) !important; background: transparent !important; }
+.tile-ico, .tile-ico svg { color: var(--label) !important; border-color: transparent !important; }
+.tile-ico { background: var(--fill) !important; }
+.smart-dot:not(.g):not(.o):not(.r) { background: var(--label3) !important; }
+.home-hero { background: none !important; color: var(--label) !important; text-align: center; box-shadow: none !important; border: 0 !important; min-height: 0 !important; }
+.home-hero > svg, .home-hero .hh-scene { display: none !important; }
+.home-hero h1, .home-hero .hh-date, .home-hero .hh-sub { color: inherit !important; text-shadow: none !important; }
+.home-hero .hh-date, .home-hero .hh-sub { color: var(--label2) !important; }
+.due.late, .due.over, .due.overdue { color: var(--red) !important; }
+.due.soon { color: var(--orange-ink) !important; }
+/* Bus: ink marker and buttons; the route line stays as the one accent on the map. */
+.busmk { background: var(--label) !important; color: var(--bg) !important; }
+.bz-follow, .bz-follow.on { background: var(--label) !important; color: var(--bg) !important; }
+.bz-ico { background: var(--fill) !important; color: var(--label) !important; }
+.bz-ico svg { color: var(--label) !important; }
+/* Primary and grade colours, avatars, rings. */
+.pr-quote { background: var(--card2) !important; color: var(--label) !important; }
+.pr-rep-ico { background: var(--fill) !important; color: var(--label) !important; }
+.pr-rep-ico svg { color: var(--label) !important; }
+.avatar { background: var(--fill2) !important; background-color: var(--fill2) !important; color: var(--label) !important; }
+.grade { background: var(--fill) !important; color: var(--label) !important; }
+.ring circle:last-child, svg.ring circle + circle, .ring .fg, .ring-fg { stroke: var(--label) !important; }
+/* The "Demo data – not real" label sits above centred titles, not over them. */
+.largetitle { padding-top: 22px; }
+.gr-ring-bar, .gr-line, .gr-dot { stroke: var(--label) !important; }
+.gr-dot.last { fill: var(--label) !important; }
+.gr-area { fill: var(--fill) !important; }
+.home-hero { display: flex !important; flex-direction: column; align-items: center; justify-content: center; }
+.home-hero > * { text-align: center; max-width: 36em; }

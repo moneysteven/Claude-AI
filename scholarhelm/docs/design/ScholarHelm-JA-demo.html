@@ -3873,7 +3873,7 @@ html.hc:not([data-theme="dark"]) { --label2: #3a3a40; }
 /* 3 Grades: one quiet line colour with an up or down arrow and number. */
 .spark path { stroke: var(--label2) !important; } .spark circle { fill: var(--label2) !important; }
 .trend-d.up::before { content: "▲ "; } .trend-d.down::before { content: "▼ "; }
-/* 3 School tab filter chips and S Automation suggestions wrap instead of running off the edge. */
+/* 3 School tab filter chips and Assistant suggestions wrap instead of running off the edge. */
 .jump { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
 .ask-chips { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; } .ask-chips .chip { white-space: normal; text-align: left; }
 /* 3 Timetable lines and long details wrap instead of being clipped. */
@@ -4462,6 +4462,133 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
 .x11-steps button.on { background: var(--green); border-color: var(--green); color: #fff; }
 .x11-steps button:active { transform: scale(.92); }
 @media (max-width: 380px) { .x11-stages { grid-template-columns: 1fr 1fr; } }
+/* ===================================================================
+   V11 (owner, 14 December 2026): a neutral look like the big apps.
+   White or black, grey levels, hairlines, one quiet accent. Colour
+   only where it means something: green done, orange due, red absent.
+   =================================================================== */
+:root {
+  --bg: #ffffff; --bg-solid: #ffffff; --card: #ffffff; --card-solid: #ffffff; --card2: #f7f9f9;
+  --fill: rgba(15, 20, 25, 0.06); --fill2: rgba(15, 20, 25, 0.1);
+  --sep: #eff3f4; --label: #0f1419; --label2: #536471; --label3: #8b98a5;
+  --tint: #0f1419; --tint-soft: rgba(15, 20, 25, 0.06); --indigo: #536471;
+  --green: #00a36c; --green-ink: #00794f; --orange: #d97706; --orange-ink: #a85a00; --red: #e0245e;
+  --glass: rgba(255, 255, 255, 0.86); --glass-shadow: 0 1px 0 #eff3f4, 0 8px 24px rgba(15, 20, 25, 0.06);
+  --x11-line: #eff3f4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #000000; --bg-solid: #000000; --card: #000000; --card-solid: #000000; --card2: #16181c;
+    --fill: rgba(231, 233, 234, 0.08); --fill2: rgba(231, 233, 234, 0.14);
+    --sep: #2f3336; --label: #e7e9ea; --label2: #71767b; --label3: #536471;
+    --tint: #e7e9ea; --tint-soft: rgba(231, 233, 234, 0.08);
+    --glass: rgba(0, 0, 0, 0.82); --glass-shadow: 0 -1px 0 #2f3336; --x11-line: #2f3336;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #000000; --bg-solid: #000000; --card: #000000; --card-solid: #000000; --card2: #16181c;
+  --fill: rgba(231, 233, 234, 0.08); --fill2: rgba(231, 233, 234, 0.14);
+  --sep: #2f3336; --label: #e7e9ea; --label2: #71767b; --label3: #536471;
+  --tint: #e7e9ea; --tint-soft: rgba(231, 233, 234, 0.08);
+  --glass: rgba(0, 0, 0, 0.82); --glass-shadow: 0 -1px 0 #2f3336; --x11-line: #2f3336;
+}
+html, body { background: var(--bg) !important; }
+.aurora { display: none !important; }
+
+/* Cards: flat, with a hairline instead of shadows. */
+.card { box-shadow: none !important; border: 1px solid var(--x11-line) !important; background: var(--card) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.card .card { border-color: var(--x11-line) !important; }
+
+/* Icon tiles: grey circles with ink icons, not a rainbow. */
+.role-ico, .tool-ico, .lbl .ico, .tile .ico, .tiles .ico, .row .ico { background: var(--fill) !important; color: var(--label) !important; }
+.role-ico svg, .tool-ico svg, .lbl .ico svg, .tile .ico svg, .tiles .ico svg { color: var(--label) !important; stroke: currentColor; }
+
+/* Buttons: filled = ink, tinted = outline. */
+.btn.filled { background: var(--label) !important; color: var(--bg) !important; }
+.btn.tinted, .btn.gray { background: transparent !important; color: var(--label) !important; box-shadow: inset 0 0 0 1px var(--sep) !important; }
+.link-btn, a { color: var(--label); }
+
+/* Greeting: plain and centred, no picture. */
+.home-hero.x11-hero { background: none !important; color: var(--label) !important; text-align: center; padding: 18px 8px 10px; min-height: 0 !important; box-shadow: none !important; border: 0 !important; }
+.home-hero.x11-hero h1 { color: var(--label) !important; font-size: 28px; letter-spacing: -0.02em; margin: 4px 0 2px; text-shadow: none !important; }
+.home-hero.x11-hero .hh-date { color: var(--label2) !important; text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; text-shadow: none !important; }
+.home-hero.x11-hero .hh-sub { color: var(--label2) !important; font-size: 15px; text-shadow: none !important; }
+
+/* Centre the page titles; lists stay left-aligned. */
+.largetitle { text-align: center; }
+.largetitle p { margin-left: auto; margin-right: auto; max-width: 34em; }
+.auth, .auth-hero, .brand-foot, .hint, .empty { text-align: center; }
+.group-head { justify-content: space-between; }
+
+/* Who are you: four plain rows. */
+.role-card { background: var(--card) !important; border: 1px solid var(--x11-line) !important; box-shadow: none !important; }
+.role-card[data-role="driver"], .role-card[data-role="security"] { display: none !important; }
+
+/* Pills: quiet greys unless they carry a status. */
+.pill:not(.g):not(.o):not(.r), .pill.b { background: var(--fill) !important; color: var(--label2) !important; }
+.pill.g { background: color-mix(in srgb, var(--green) 12%, transparent) !important; color: var(--green-ink) !important; }
+.pill.o { background: color-mix(in srgb, var(--orange) 12%, transparent) !important; color: var(--orange-ink) !important; }
+.pill.r { background: color-mix(in srgb, var(--red) 10%, transparent) !important; color: var(--red) !important; }
+
+/* Segmented controls and chips. */
+.seg { background: var(--fill) !important; }
+.seg-thumb { background: var(--card) !important; box-shadow: 0 1px 2px rgba(15, 20, 25, 0.12) !important; }
+.chip, .chips button, .filter-chip { background: transparent !important; border: 1px solid var(--sep) !important; color: var(--label) !important; }
+
+/* Tab bar: ink for the selected tab. */
+#tabbar [aria-current="page"], #tabbar .on, #tabbar .active { color: var(--label) !important; }
+.tile-badge, .badge { background: var(--red) !important; color: #fff !important; }
+
+/* The "Demo data – not real" label stays, in grey. */
+.demo-badge, .demo-label, [class*="demo-tag"] { background: var(--fill) !important; color: var(--label2) !important; }
+/* What to study */
+.v11-study { display: grid; gap: 10px; margin-bottom: 10px; }
+.v11-study-head { display: flex; align-items: flex-start; gap: 10px; }
+.v11-study-head .main { display: grid; gap: 2px; flex: 1; }
+.v11-topics { display: grid; gap: 6px; }
+.v11-topic { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--x11-line); background: transparent; color: var(--label); font: inherit; font-size: 15px; transition: background .2s ease, border-color .2s ease; }
+button.v11-topic { cursor: pointer; }
+.v11-topic i { width: 22px; height: 22px; border-radius: 11px; border: 1.5px solid var(--label3); display: inline-flex; align-items: center; justify-content: center; flex: none; transition: background .2s ease, border-color .2s ease; }
+.v11-topic i svg { width: 14px; height: 14px; color: #fff; }
+.v11-topic.on i { background: var(--green); border-color: var(--green); }
+.v11-topic.on span { color: var(--label2); text-decoration: line-through; text-decoration-color: var(--label3); }
+.v11-prog { font-size: 13px; }
+/* Merit and stage colours follow the neutral palette. */
+.x11-pts { color: var(--label) !important; background: var(--fill) !important; }
+/* Remaining blue: buttons, avatar, tab, help, tiles, hero scenes. */
+.demo-acc-btn { color: var(--label) !important; border-color: var(--sep) !important; background: transparent !important; }
+.role-btn.me-btn, .role-btn.me-btn.gear, .avatar.me { background: var(--label) !important; color: var(--bg) !important; }
+#tabbar .tab, .tab { border-color: transparent !important; }
+#tabbar .tab[aria-current="page"], #tabbar .tab.on, #tabbar .tab.active, .tab[aria-selected="true"] { color: var(--label) !important; }
+.help-q { color: var(--label2) !important; border-color: var(--sep) !important; background: transparent !important; }
+.tile-ico, .tile-ico svg { color: var(--label) !important; border-color: transparent !important; }
+.tile-ico { background: var(--fill) !important; }
+.smart-dot:not(.g):not(.o):not(.r) { background: var(--label3) !important; }
+.home-hero { background: none !important; color: var(--label) !important; text-align: center; box-shadow: none !important; border: 0 !important; min-height: 0 !important; }
+.home-hero > svg, .home-hero .hh-scene { display: none !important; }
+.home-hero h1, .home-hero .hh-date, .home-hero .hh-sub { color: inherit !important; text-shadow: none !important; }
+.home-hero .hh-date, .home-hero .hh-sub { color: var(--label2) !important; }
+.due.late, .due.over, .due.overdue { color: var(--red) !important; }
+.due.soon { color: var(--orange-ink) !important; }
+/* Bus: ink marker and buttons; the route line stays as the one accent on the map. */
+.busmk { background: var(--label) !important; color: var(--bg) !important; }
+.bz-follow, .bz-follow.on { background: var(--label) !important; color: var(--bg) !important; }
+.bz-ico { background: var(--fill) !important; color: var(--label) !important; }
+.bz-ico svg { color: var(--label) !important; }
+/* Primary and grade colours, avatars, rings. */
+.pr-quote { background: var(--card2) !important; color: var(--label) !important; }
+.pr-rep-ico { background: var(--fill) !important; color: var(--label) !important; }
+.pr-rep-ico svg { color: var(--label) !important; }
+.avatar { background: var(--fill2) !important; background-color: var(--fill2) !important; color: var(--label) !important; }
+.grade { background: var(--fill) !important; color: var(--label) !important; }
+.ring circle:last-child, svg.ring circle + circle, .ring .fg, .ring-fg { stroke: var(--label) !important; }
+/* The "Demo data – not real" label sits above centred titles, not over them. */
+.largetitle { padding-top: 22px; }
+.gr-ring-bar, .gr-line, .gr-dot { stroke: var(--label) !important; }
+.gr-dot.last { fill: var(--label) !important; }
+.gr-area { fill: var(--fill) !important; }
+.home-hero { display: flex !important; flex-direction: column; align-items: center; justify-content: center; }
+.home-hero > * { text-align: center; max-width: 36em; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -6101,7 +6228,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
     </svg>`;
     return (HERO_CACHE[slot] = { slot, svg });
   }
-  const heroCard = (date, title, sub, extra = "") => { const sc = heroScene(); return `<div class="home-hero hs-${sc.slot}">${sc.svg}<span class="hh-date">${date}</span><h1>${title}</h1><span class="hh-sub">${sub}</span>${extra}</div>`; };
+  const heroCard = (date, title, sub, extra = "") => { const sc = heroScene(); return `<div class="home-hero x11-hero"><span class="hh-date">${date}</span><h1>${title}</h1><span class="hh-sub">${sub}</span>${extra}</div>`; };
   // A small heading between groups on Home, so each part has room.
   const homeSec = (title, note = "") => `<div class="home-sec"><h2>${esc(title)}</h2>${note ? `<span>${note}</span>` : ""}</div>`;
   views.home = () => {
@@ -6515,9 +6642,9 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
 
   views.office = () => {
     if (S.staffKind) { const dean = S.staffKind === "dean", sc = heroScene();
-      return `<div class="home-hero hs-${sc.slot}">${sc.svg}<span class="hh-date">${fmtDate(todayISO(), true)}</span><h1>${greet()}, ${esc(S.auth.teacher.replace(/^(Mr|Mrs|Ms|Miss)\.? /, "").split(" ")[0])}</h1><span class="hh-sub">${esc(S.staffTitle)} · ${dean ? `${incidents().filter((x) => x.date === todayISO()).length} incidents today, ${kidsAll().filter((k) => pointsOf(k.id) >= 20).length} students at 20+ points` : `${referrals().filter((r) => r.status === "new").length} new referrals, ${kidsAll().map(riskOf).filter((x) => x.score >= 3).length} students at high risk`}</span></div>
+      return `<div class="home-hero x11-hero"><span class="hh-date">${fmtDate(todayISO(), true)}</span><h1>${greet()}, ${esc(S.auth.teacher.replace(/^(Mr|Mrs|Ms|Miss)\.? /, "").split(" ")[0])}</h1><span class="hh-sub">${esc(S.staffTitle)} · ${dean ? `${incidents().filter((x) => x.date === todayISO()).length} incidents today, ${kidsAll().filter((k) => pointsOf(k.id) >= 20).length} students at 20+ points` : `${referrals().filter((r) => r.status === "new").length} new referrals, ${kidsAll().map(riskOf).filter((x) => x.score >= 3).length} students at high risk`}</span></div>
         ${searchBar()}${todayStrip()}${dailyCards()}${shortcuts()}
-        <button class="card pad sa-launch" data-tool="sauto"><span class="tool-ico">${I.bubble || I.doc}</span><span class="main"><b>S Automation</b><span>${dean ? "Tell it or say it: draft a suspension letter, summarise incidents, write a behaviour contract…" : "Tell it or say it: summarise referrals, write a referral letter, plan a guidance lesson…"}</span></span>${I.chev}</button>
+        <button class="card pad sa-launch" data-tool="sauto"><span class="tool-ico">${I.bubble || I.doc}</span><span class="main"><b>Assistant</b><span>${dean ? "Tell it or say it: draft a suspension letter, summarise incidents, write a behaviour contract…" : "Tell it or say it: summarise referrals, write a referral letter, plan a guidance lesson…"}</span></span>${I.chev}</button>
         ${dean ? deanHtml() : guideHtml()}
         <section class="group"><div class="group-head"><span class="group-title">Shared with ${dean ? "Guidance" : "the Dean"}</span></div><div class="card list tool-rows">
           ${[["profile", I.idcard, "Student profile", "Attendance, grades, discipline, support and PATH in one place", "var(--tint)"], [dean ? "guide" : "dean", dean ? I.people : I.bell, dean ? "Guidance referrals" : "Discipline record", dean ? "Refer a student, see who's receiving support" : "Incidents and points (read only)", dean ? "#af52de" : "var(--red)"],
@@ -6533,7 +6660,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
     return `
       ${S.role === "teacher" ? `<div class="home-hero hs-${heroScene().slot}">${heroScene().svg}<span class="hh-date">${fmtDate(todayISO(), true)}</span><h1>${greet()}, ${esc(meTeacher()[1])}</h1><span class="hh-sub">Form teacher of ${esc(meTeacher()[2].name)} · parents are texted automatically when you mark someone absent or late</span></div>`
         : `<div class="largetitle"><h1>Today</h1><p>${fmtDate(todayISO(), true)}. Parents of absent or late students are texted automatically.</p></div>`}
-      ${S.role === "teacher" ? searchBar() + todayStrip() + dailyCards() : ""}${(interventionNotify(), "")}<button class="card pad sa-launch" data-tool="sauto"><span class="tool-ico">${I.bubble || I.doc}</span><span class="main"><b>S Automation</b><span>What would you like to do? Mark work, give feedback, plan lessons, calculate grades, prepare worksheets and exams, write report comments.</span></span>${I.chev}</button>
+      ${S.role === "teacher" ? searchBar() + todayStrip() + dailyCards() : ""}${(interventionNotify(), "")}<button class="card pad sa-launch" data-tool="sauto"><span class="tool-ico">${I.bubble || I.doc}</span><span class="main"><b>Assistant</b><span>What would you like to do? Mark work, give feedback, plan lessons, calculate grades, prepare worksheets and exams, write report comments.</span></span>${I.chev}</button>
       ${homeSec("Quick actions")}
       <div class="tiles tiles-4">
         ${[[I.check, "Take Register", `data-scroll="#reg-anchor"`], [I.doc, "Homework", `data-tool="hwman"`], [I.sba, "Enter Marks", `data-go="gradebook"`], [I.texts, "Message Parents", `data-go="texts" data-txmode="texts"`],
@@ -7451,7 +7578,7 @@ html[data-motion="reduce"] .pr-bar i, html[data-motion="reduce"] .pr-done-tick, 
     const me = whoAmI(), rec = { at: Date.now(), who: me ? me.name : S.role ? ROLES[S.role].name : "System", role: S.role, text };
     S.audit.unshift(rec);
     if (typeof isOffline === "function" && isOffline()) { pendingSync().push(rec); setTimeout(offlinePill, 0); return; }
-    // Every activity also goes to the school's cloud record, where S Automation can find it later.
+    // Every activity also goes to the school's cloud record, where Assistant can find it later.
     try { cloudSave({ ...rec, role: rec.role || "", kind: actKind(text), school: S.role === "admin" ? admSchool().id : "dhs" }); } catch (_) { /* not ready yet */ }
   }
   // Students get their own alerts: new homework, grades, bus delays, school announcements.
@@ -8664,11 +8791,11 @@ Return ONLY JSON: {"paper": "the full paper as plain text with numbered question
   }
 
   // =====================================================================
-  // S Automation: one AI workspace for every department. Say what you'd like done, upload the
+  // Assistant: one AI workspace for every department. Say what you'd like done, upload the
   // information with a title, and it does the work: feedback on students' work, lesson plans,
   // marking, grade calculations, worksheets and exams, and report card comments.
   // =====================================================================
-  Object.assign(TOOL_TITLES, { sauto: "S Automation" });
+  Object.assign(TOOL_TITLES, { sauto: "Assistant" });
   const SA_DEPTS = () => [...SUBJECTS.map(([x]) => x), "Administration", "Discipline", "Guidance & Counselling"];
   const SA_TASKS = [
     ["Give feedback on students' work", "Feedback on a student's work"],
@@ -8685,9 +8812,9 @@ Return ONLY JSON: {"paper": "the full paper as plain text with numbered question
   async function saCaps() { try { if (SAMPLE && SAMPLE.limits) { const c = await SAMPLE.limits(); SA_IMAGES = c && c.images ? c.images : null; } } catch (_) { SA_IMAGES = null; } }
   function sautoHtml() {
     if (S.role === "admin") return sautoAdminHtml();
-    if (S.role !== "teacher") return toolIntro(I.bubble || I.doc, "S Automation", "S Automation is for teachers. Sign in with a teacher account to use it.");
+    if (S.role !== "teacher") return toolIntro(I.bubble || I.doc, "Assistant", "Assistant is for teachers. Sign in with a teacher account to use it.");
     const a = saState(), ai = !!SAMPLE && !isOffline();
-    const head = `${toolIntro(I.bubble || I.doc, "S Automation", "Your department's AI assistant. Tell it what you'd like done, give it the information, and it does the work for you to check.")}
+    const head = `${toolIntro(I.bubble || I.doc, "Assistant", "Your department's AI assistant. Tell it what you'd like done, give it the information, and it does the work for you to check.")}
       <label class="field"><span class="field-label">Department</span><select class="ios" id="sa-dept">${SA_DEPTS().map((x) => `<option ${x === a.dept ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>
       <div class="sa-steps">${["What to do", "Information", "Result"].map((t, i) => `<span class="${["ask", "upload", "result"].indexOf(a.step) >= i ? "on" : ""}">${i + 1}. ${t}</span>`).join("")}</div>`;
     if (a.step === "ask") return `${head}
@@ -8695,7 +8822,7 @@ Return ONLY JSON: {"paper": "the full paper as plain text with numbered question
         <textarea class="ios" name="what" rows="3" placeholder="e.g. Mark these Grade 10 Mathematics scripts out of 40 and give each student feedback">${esc(a.what)}</textarea>
         <div class="ask-chips sa-chips">${saTasks().map(([t]) => `<button type="button" class="chip" data-sa-pick="${esc(t)}">${esc(t)}</button>`).join("")}</div>
         <div class="form-error" id="sa-ask-error" role="alert"></div><div class="sa-go">${micBtn()}<button class="btn filled big" type="submit">Next</button></div></form>
-      ${!ai ? `<p class="footnote">Coming later: AI help in S Automation is not available in this demo file. Here it can still calculate grades from marks you paste and write report comments for students on ScholarHelm JA.</p>` : ""}
+      ${!ai ? `<p class="footnote">Coming later: AI help in Assistant is not available in this demo file. Here it can still calculate grades from marks you paste and write report comments for students on ScholarHelm JA.</p>` : ""}
       ${saHistory()}`;
     if (a.step === "upload") return `${head}
       <div class="card pad sa-card"><span class="sub">You asked:</span><b>${esc(a.what)}</b><button class="link-btn" data-sa-step="ask" style="padding:0;justify-self:start">Change</button></div>
@@ -8706,13 +8833,13 @@ Return ONLY JSON: {"paper": "the full paper as plain text with numbered question
         <label class="field"><span class="field-label">Or paste text, marks or a mark scheme</span><textarea class="ios" name="text" rows="5" placeholder="e.g. Shanique Williams 34&#10;Tajay Brown 27">${esc(a.text)}</textarea></label>
         <label class="btn gray small upl-btn" style="justify-self:start">${I.doc}<span>Add a CSV or Text File</span><input type="file" accept=".csv,.txt,.tsv,text/plain,text/csv" data-sa-textfile="1" hidden></label>
         <div class="form-error" id="sa-run-error" role="alert"></div>
-        <div class="tool-actions"><button class="btn gray small" type="button" data-sa-step="ask">Back</button><button class="btn filled" type="submit" ${a.busy ? "disabled" : ""}>Run S Automation</button></div></form>`;
+        <div class="tool-actions"><button class="btn gray small" type="button" data-sa-step="ask">Back</button><button class="btn filled" type="submit" ${a.busy ? "disabled" : ""}>Run Assistant</button></div></form>`;
     return `${head}
       <div class="card pad sa-card"><b>${esc(a.title || "Result")}</b><span class="sub">${esc(a.dept)} · ${esc(a.what)}</span></div>
       ${a.busy && !a.out ? `<div class="card pad"><span class="sub">Working on it… this can take up to a minute.</span></div>` : ""}
       <textarea class="ios sa-out" id="sa-out" rows="18" data-sa-out="1">${esc(a.out)}</textarea>
       <div class="tool-actions"><button class="btn tinted small" data-sa-copy="1">${I.copy}Copy</button><button class="btn tinted small" data-sa-share="1">Share to Staff Room</button><button class="btn gray small" data-sa-step="upload">Change the Information</button><button class="btn filled small" data-sa-new="1">New Task</button></div>
-      <p class="footnote">S Automation reads every page, works each answer out, then checks every answer a second time. Anything it isn't sure of is marked “⚠ Check this one”. Always look over the result before you use it.</p>`;
+      <p class="footnote">Assistant reads every page, works each answer out, then checks every answer a second time. Anything it isn't sure of is marked “⚠ Check this one”. Always look over the result before you use it.</p>`;
   }
   // Every photo or PDF added so far: as many as the teacher needs, for any subject.
   function saFiles() {
@@ -8741,13 +8868,13 @@ Return ONLY JSON: {"paper": "the full paper as plain text with numbered question
   async function saRun() {
     const a = saState(); a.busy = true; a.out = ""; a.step = "result"; refreshTool();
     const files = a.files;
-    const done = () => { a.busy = false; a.history.unshift({ dept: a.dept, what: a.what, title: a.title || a.what, out: a.out, at: Date.now() }); a.history = a.history.slice(0, 30); audit(`S Automation (${a.dept}): ${a.title || a.what}`); refreshTool(); };
+    const done = () => { a.busy = false; a.history.unshift({ dept: a.dept, what: a.what, title: a.title || a.what, out: a.out, at: Date.now() }); a.history = a.history.slice(0, 30); audit(`Assistant (${a.dept}): ${a.title || a.what}`); refreshTool(); };
     if (!SAMPLE || isOffline()) { a.out = saLocal(a); return done(); }
     const pages = SA_IMAGES ? files.flatMap((f) => attImages(f.att)) : [], per = Math.max(1, (SA_IMAGES && SA_IMAGES.maxCount) || 5), batches = [];
     for (let i = 0; i < pages.length; i += per) batches.push(pages.slice(i, i + per));
     if (!batches.length) batches.push([]);
     const show = (t) => { a.out = t; const el = $("#sa-out"); if (el) el.value = t; };
-    const brief = `You are S Automation, the expert AI assistant for the ${a.dept} department at a Jamaican high school (CSEC/CAPE, Ministry of Education and NSC context). You are an expert teacher and examiner in every subject.
+    const brief = `You are Assistant, the expert AI assistant for the ${a.dept} department at a Jamaican high school (CSEC/CAPE, Ministry of Education and NSC context). You are an expert teacher and examiner in every subject.
 A teacher asked: "${a.what}"
 Title of the instruction: "${a.title || a.what}".
 ${a.text ? `Information they pasted:\n${a.text}\n` : ""}${!SA_IMAGES && files.length ? "They uploaded photos you can't see in this view; work from the text only and say so if more is needed.\n" : ""}
@@ -8773,12 +8900,12 @@ Plain text only (no markdown tables).${saRoleContext()}`;
         const first = (await SAMPLE(p1, opts(imgs, ({ text: t }) => show(head(t))))).text;
         // A second, independent check of every answer before the teacher sees it.
         show(head(first + "\n\nDouble-checking every answer…"));
-        const p2 = `${brief}\n${imgs.length ? "The same image(s) are attached again. " : ""}Below is a first draft. Check EVERY answer and mark independently against the questions${imgs.length ? " in the images" : ""}: redo each calculation, check each fact, and fix any mistake. Then give the corrected final version only, ending with a line "Checked twice by S Automation." and listing any "⚠ Check this one" items.\n\nFIRST DRAFT:\n${first}`;
+        const p2 = `${brief}\n${imgs.length ? "The same image(s) are attached again. " : ""}Below is a first draft. Check EVERY answer and mark independently against the questions${imgs.length ? " in the images" : ""}: redo each calculation, check each fact, and fix any mistake. Then give the corrected final version only, ending with a line "Checked twice by Assistant." and listing any "⚠ Check this one" items.\n\nFIRST DRAFT:\n${first}`;
         const checked = (await SAMPLE(p2, opts(imgs, ({ text: t }) => show(head(t))))).text;
         done2 = head(checked);
       }
       a.out = done2;
-    } catch (e) { a.out = (done2 ? done2 + "\n\n" : "") + (e && e.code === "not_granted" ? "S Automation needs your OK to use Claude. Run it again and choose Allow." : e && (e.code === "image_rejected" || e.code === "images_unavailable") ? `Claude couldn't read some of the photos here. Try clearer photos or fewer at once.\n\n${saLocal(a)}` : e && e.code === "rate_limited" ? "That's a lot at once. Wait a minute, then tap Run again: the pages already done are kept above." : (e && e.text) || "Something went wrong. Try again in a moment."); }
+    } catch (e) { a.out = (done2 ? done2 + "\n\n" : "") + (e && e.code === "not_granted" ? "Assistant needs your OK to use Claude. Run it again and choose Allow." : e && (e.code === "image_rejected" || e.code === "images_unavailable") ? `Claude couldn't read some of the photos here. Try clearer photos or fewer at once.\n\n${saLocal(a)}` : e && e.code === "rate_limited" ? "That's a lot at once. Wait a minute, then tap Run again: the pages already done are kept above." : (e && e.text) || "Something went wrong. Try again in a moment."); }
     done();
   }
 
@@ -8795,7 +8922,7 @@ Plain text only (no markdown tables).${saRoleContext()}`;
       (b.dataset.ia === "no" ? deny : allow)(); });
   }
   // =====================================================================
-  // S Automation for the principal and admins: the school's record. Every activity in the app
+  // Assistant for the principal and admins: the school's record. Every activity in the app
   // is recorded and saved to the school's cloud record; ask in plain words for any figure
   // (a class or the whole school's average, attendance, SBAs, who needs support) or for a
   // summary ready for inspectors and education officers.
@@ -8813,7 +8940,7 @@ Plain text only (no markdown tables).${saRoleContext()}`;
   }
   const ACT_KINDS = [["Attendance", /register|attendance|absent|late\b/i], ["Grades & reports", /mark|result|grade|report card|comment|practice plan/i], ["Homework", /homework|handed in|Posted to|Reminded|Extended/i],
     ["Timetable & exams", /timetable|exam/i], ["Notices & documents", /document|slip|form|notice|announcement|calendar|fee|meeting|posted/i], ["Transport", /bus|driver|route|stop|delay|emergency|test run|pickup/i],
-    ["Students & families", /IEP|guardian|student added|student record|signed up|parent|family/i], ["Teaching tools", /S Automation|lesson plan|cover|workshop|PD|curriculum|staff/i]];
+    ["Students & families", /IEP|guardian|student added|student record|signed up|parent|family/i], ["Teaching tools", /Assistant|lesson plan|cover|workshop|PD|curriculum|staff/i]];
   const actKind = (t) => (ACT_KINDS.find(([, re]) => re.test(t)) || ["Other"])[0];
   // Everything recorded: this visit's activity plus what's saved in the cloud, newest first.
   function allRecords() {
@@ -8821,7 +8948,7 @@ Plain text only (no markdown tables).${saRoleContext()}`;
     [...S.audit.map((x) => ({ at: x.at, who: x.who, role: x.role, text: x.text })), ...(S.cloudRecs || [])].forEach((x) => { const k = x.at + "|" + x.text; if (seen.has(k)) return; seen.add(k); out.push({ ...x, kind: x.kind || actKind(x.text) }); });
     return out.sort((a, b) => b.at - a.at);
   }
-  // The figures S Automation answers from.
+  // The figures Assistant answers from.
   function classFigures(c) {
     const studs = S.students.filter((k) => k.classId === c.id), subs = SUBJECTS.map(([sub]) => ({ sub, avg: Math.round(avgOf(studs, (k) => marksOf(k).find((m) => m.sub === sub).term)) }));
     const avgs = studs.map((k) => ({ name: k.name, avg: Math.round(avgOf(marksOf(k), (m) => m.term)) })).sort((a, b) => b.avg - a.avg);
@@ -8870,9 +8997,9 @@ ACTIVITY RECORD: ${recs.length} activities recorded in ScholarHelm JA (registers
     const sch = toolSchool(), a = S.saAdmin || (S.saAdmin = { q: "", out: "", busy: false, view: "ask", kind: "", days: 7 }), recs = allRecords();
     const cloud = DB ? (S.cloudDenied ? ["Saved on this device only (only the school's account can save to the cloud)", "o"] : S.cloudOk === false ? ["Cloud not reachable right now · saved on this device", "o"] : ["Saved to the school's cloud record ✓", "g"]) : ["Kept on this page only · cloud saving is coming later", "o"];
     const list = recs.filter((r) => (!a.kind || r.kind === a.kind) && (!a.days || Date.now() - r.at < a.days * 864e5));
-    return `${toolIntro(I.bubble || I.doc, "S Automation", `${esc(sch.name)}'s record. Every activity uploaded to the app is kept here. Ask for anything you need for inspectors, education officers or the board: a class or the school's average, attendance, SBAs, who needs support, or a full summary.`)}
+    return `${toolIntro(I.bubble || I.doc, "Assistant", `${esc(sch.name)}'s record. Every activity uploaded to the app is kept here. Ask for anything you need for inspectors, education officers or the board: a class or the school's average, attendance, SBAs, who needs support, or a full summary.`)}
       <div class="loc-line"><span class="smart-dot ${cloud[1]}"></span><span>${esc(cloud[0])} · ${recs.length} ${recs.length === 1 ? "activity" : "activities"} recorded</span></div>
-      ${seg("saview", "", [["ask", "Ask S Automation"], ["record", "Activity Record"]], a.view, "lg")}
+      ${seg("saview", "", [["ask", "Ask Assistant"], ["record", "Activity Record"]], a.view, "lg")}
       ${a.view === "ask" ? `<form id="sa-admin-form" class="card pad sa-card" autocomplete="off"><b class="sa-q">What would you like to know?</b>
           <textarea class="ios" name="q" rows="2" placeholder="e.g. What is the overall average grade for 11B?">${esc(a.q)}</textarea>
           <div class="ask-chips sa-chips">${["What is the overall average for the school?", "What is the average grade for 11B?", "Attendance by class this term", "Which students need intervention?", "How many SBAs are still outstanding?", "Summarise everything uploaded this week", "Prepare a summary for the NEI inspector"].map((x) => `<button type="button" class="chip" data-sa-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>
@@ -8889,7 +9016,7 @@ ACTIVITY RECORD: ${recs.length} activities recorded in ScholarHelm JA (registers
     const a = S.saAdmin; a.q = q; a.busy = true; a.out = ""; refreshTool();
     if (!SAMPLE || isOffline()) { a.out = schoolLocalAnswer(q); a.busy = false; return refreshTool(); }
     const snap = schoolSnapshot(), recs = allRecords().slice(0, 150).map((r) => `${jmISO(r.at)} ${fmtTime(new Date(r.at))} · ${r.who} · ${r.kind}: ${r.text}`);
-    const prompt = `You are S Automation, the records assistant for the principal of ${snap.school}, a Jamaican high school. Answer the principal's question using ONLY the school data below (it is the school's own record from ScholarHelm JA). Give exact figures, say which class/subject they refer to, and never invent numbers. If something isn't in the data, say so. For inspector, board or education-officer requests, write a clear, professional summary with headings in plain text. Plain text only, no markdown tables.
+    const prompt = `You are Assistant, the records assistant for the principal of ${snap.school}, a Jamaican high school. Answer the principal's question using ONLY the school data below (it is the school's own record from ScholarHelm JA). Give exact figures, say which class/subject they refer to, and never invent numbers. If something isn't in the data, say so. For inspector, board or education-officer requests, write a clear, professional summary with headings in plain text. Plain text only, no markdown tables.
 
 SCHOOL DATA (JSON):
 ${JSON.stringify(snap)}
@@ -8899,7 +9026,7 @@ ${recs.join("\n")}
 
 PRINCIPAL'S QUESTION: ${q}`;
     try { const { text } = await SAMPLE(prompt, { modelTier: "default", cache: false, onText: ({ text: t }) => { a.out = t; const el = $("#sa-admin-out"); if (el) el.value = t; } }); a.out = text; }
-    catch (e) { a.out = `${e && e.code === "not_granted" ? "S Automation needs your OK to use Claude for this. Here's the answer from the school's figures:\n\n" : ""}${schoolLocalAnswer(q)}`; }
+    catch (e) { a.out = `${e && e.code === "not_granted" ? "Assistant needs your OK to use Claude for this. Here's the answer from the school's figures:\n\n" : ""}${schoolLocalAnswer(q)}`; }
     a.busy = false; refreshTool();
   }
 
@@ -9148,7 +9275,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
       <div class="card pad sa-card"><b>Attendance: ${mine.att}% · ${rank("att")} of ${vals.length + 1}</b><span class="sub">Parish middle: ${med("att")}%</span>${strip("att", 80, 100)}</div>
       <p class="footnote">Each grey dot is another school in the parish; the blue dot is you. Demo: other schools' figures are simulated until they join ScholarHelm JA, so they aren't real results.</p>`;
   }
-  // ---------- S Automation adapts to whoever is using it ----------
+  // ---------- Assistant adapts to whoever is using it ----------
   function saTasks() {
     if (S.staffKind === "dean") return [["Draft a suspension letter for a student", "Suspension letter"], ["Summarise this week's incidents for the principal", "Incident summary"], ["Write a behaviour contract", "Behaviour contract"], ["Suggest where to put duty teachers", "Duty roster"], ["Write a letter to parents about uniform and grooming", "Letter to parents"], ["Prepare the discipline report for the board", "Board report"]];
     if (S.staffKind === "guide") return [["Summarise my open referrals by urgency", "Referral summary"], ["Write a referral letter to an outside service", "External referral letter"], ["Plan a guidance lesson on exam stress", "Guidance lesson"], ["Advise a Grade 9 student on CSEC subjects", "Subject advice"], ["Draft a wellbeing message to parents", "Parent message"], ["Prepare the guidance report for the board", "Board report"]];
@@ -9160,7 +9287,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
     if (S.staffKind === "guide") return `\nYou are working for the Guidance Counsellor (confidential). Open referrals: ${referrals().filter((r) => r.status !== "closed").map((r) => `${findStudent(r.kid).name} (${r.urgency}): ${r.reason}`).join("; ") || "none"}.\nStudents flagged early: ${kidsAll().map(riskOf).filter((x) => x.why.length).map((x) => `${x.k.name}: ${x.why.join(", ")}`).join("; ") || "none"}.\nCases: ${Object.entries(cases()).map(([id, c]) => `${findStudent(id).name}: ${c.notes.map((n) => n.text).join(" / ")}`).join("; ") || "none"}.\n`;
     return "";
   }
-  // ---------- Talk to S Automation ----------
+  // ---------- Talk to Assistant ----------
   let VOICE = null;
   function voiceInput(field, form) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition, btn = form && form.querySelector("[data-voice]");
@@ -9168,7 +9295,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
     if (!SR) { field.focus(); return fallback("Voice isn't available in this browser."); }
     if (VOICE) { VOICE.stop(); return; }
     const r = new SR(); VOICE = r; r.lang = "en-JM"; r.interimResults = true; r.continuous = false; let said = "";
-    if (btn) btn.classList.add("on"); field.placeholder = "Listening… say what you'd like S Automation to do";
+    if (btn) btn.classList.add("on"); field.placeholder = "Listening… say what you'd like Assistant to do";
     r.onresult = (e) => { said = Array.from(e.results).map((x) => x[0].transcript).join(" "); field.value = said; field.dispatchEvent(new Event("input", { bubbles: true })); };
     r.onerror = (e) => { VOICE = null; if (btn) btn.classList.remove("on"); if (e.error === "not-allowed" || e.error === "service-not-allowed") fallback("The microphone is blocked on this page."); else if (e.error !== "no-speech" && e.error !== "aborted") fallback("Couldn't hear that."); };
     r.onend = () => { VOICE = null; if (btn) btn.classList.remove("on"); if (said.trim() && form) form.requestSubmit(); };
@@ -9288,7 +9415,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   }
   // ---------- Big shortcuts for daily jobs (icon and words, never an icon alone) ----------
   function shortcuts() {
-    const list = S.role === "admin" ? [[I.people, "Students absent today", `data-go="people" data-pmode="attendance"`], [I.texts, "Send a notice", `data-go="notices"`], [I.bubble, "Ask S Automation", `data-tool="sauto"`], [I.shield, "Security & privacy", `data-tool="security"`]]
+    const list = S.role === "admin" ? [[I.people, "Students absent today", `data-go="people" data-pmode="attendance"`], [I.texts, "Send a notice", `data-go="notices"`], [I.bubble, "Ask Assistant", `data-tool="sauto"`], [I.shield, "Security & privacy", `data-tool="security"`]]
       : S.staffKind === "dean" ? [[I.pencil || I.doc, "Log incident", `data-shortcut="dean:log"`], [I.clock, "Late today", `data-shortcut="dean:gate"`], [I.idcard, "Student profile", `data-tool="profile"`], [I.doc, "Monthly report", `data-tool="monthly"`]]
       : S.staffKind === "guide" ? [[I.people, "New referrals", `data-shortcut="guide:inbox"`], [I.bell, "Students at risk", `data-shortcut="guide:risk"`], [I.pencil || I.doc, "Case notes", `data-shortcut="guide:cases"`], [I.idcard, "Student profile", `data-tool="profile"`]]
       : null;
@@ -9308,7 +9435,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
     ["study tutor help explain practice", "Study Assistant", `data-tool="tutor"`, "student"], ["career job university pathway", "Career guidance", `data-tool="careers"`, "student parent"], ["message parents text whatsapp sms", "Message parents", `data-go="texts" data-txmode="texts"`, "teacher"],
     ["message school teacher contact", "Message the school", `data-go="school" data-scroll="#sec-msg"`, "parent student"], ["path attendance 85", "PATH attendance", `data-tool="pathw"`, "admin dean guide"],
     ["incident discipline fight behaviour", "Discipline", `data-tool="dean"`, "admin dean"], ["referral guidance counselling wellbeing", "Guidance", `data-tool="guide"`, "admin guide dean"], ["lesson plan plans", "Lesson plans", `data-tool="lessons"`, "teacher"],
-    ["question paper test quiz exam", "Question papers", `data-tool="qpaper"`, "teacher"], ["ai automation ask s mark photos", "S Automation", `data-tool="sauto"`, "teacher admin dean guide"], ["security privacy password face id devices login", "Security & privacy", `data-tool="security"`, "all"],
+    ["question paper test quiz exam", "Question papers", `data-tool="qpaper"`, "teacher"], ["ai automation ask s mark photos", "Assistant", `data-tool="sauto"`, "teacher admin dean guide"], ["security privacy password face id devices login", "Security & privacy", `data-tool="security"`, "all"],
     ["settings text size dark mode contrast simple", "Settings", `data-go="settings"`, "all"], ["help support chat problem", "Chat with support", `data-tool="support"`, "all"], ["notice announcement", "Notices", `data-go="notices"`, "admin"], ["staff teachers people add remove access", "People & access", `data-go="people"`, "admin"]];
   const roleTag = () => S.role === "teacher" && S.staffKind ? S.staffKind : S.role;
   function searchRun(q) {
@@ -9372,7 +9499,7 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
     Shortcuts: ["Shortcuts", "Your everyday jobs, one tap away.", ["Each button has a picture and words.", "Tap one to go straight there.", "Use Back at the top to return."]],
     "Needs you": ["Needs you", "Things waiting for you, newest first.", ["Red is urgent.", "Tap a line to open it.", "When it's done it disappears."]],
     "Recent incidents": ["Incidents", "Every incident the Dean has logged, newest first. Tap one to see the student's full profile.", ["Log a new incident in the form above.", "Points add up automatically.", "Parents are told straight away if you leave the switch on."]],
-    "Principal's tools": ["Principal's tools", "Everything the principal needs for reports, discipline, guidance and PATH.", ["S Automation answers questions about the school's records.", "Monthly report is ready for the board.", "Case notes stay private to the counsellor."]],
+    "Principal's tools": ["Principal's tools", "Everything the principal needs for reports, discipline, guidance and PATH.", ["Assistant answers questions about the school's records.", "Monthly report is ready for the board.", "Case notes stay private to the counsellor."]],
     "Teaching tools": ["Teaching tools", "Plans, papers, analytics and report cards.", ["Lesson plans follow the NSC.", "Question papers are written for you to check.", "Report cards fill themselves from your marks."]],
     "Sign-in": ["Face ID and fingerprint", "Lets you sign in by looking at your phone or touching the sensor, instead of a code or PIN.", ["Your face or fingerprint never leaves your phone.", "Turn it off any time here.", "If your phone is lost, sign it out from Devices."]],
     Reminders: ["Reminders", "Choose which reminders you get, so they help without being annoying.", ["Quiet hours stops non-urgent alerts at night.", "Urgent safety alerts always come through.", "The daily summary arrives at the time you pick."]],
@@ -10025,9 +10152,9 @@ WELLBEING: average mood ${mood} of 5 from ${well.answers.length} anonymous answe
   const APP_GUIDE = `ScholarHelm JA is a school app for Jamaica. Roles: Parent, Student, Teacher (plus Dean of Discipline and Guidance Counsellor), Bus Driver, Gate Security, School Admin/Principal.
 Parents: sign in with phone number and a texted code; Face ID in Settings; Today summary; weekly summary; live bus; grades; messages to the school; early pickup (approved adults only, code + ID at the gate); book a meeting; absence note by photo; add school calendar to phone; privacy page (copy of data, corrections).
 Students: sign in with school ID and PIN; timetable, homework, grades, exam countdown, study streak, Study Assistant, past papers, careers, bus.
-Teachers: staff ID and PIN; register (everyone starts present, tap who is absent or late, save; Undo); gradebook; homework; S Automation (mark photos, lesson plans, papers); report comments; seating plan; staff notices; parent meetings; absence notes; room booking; report absence or leave.
+Teachers: staff ID and PIN; register (everyone starts present, tap who is absent or late, save; Undo); gradebook; homework; Assistant (mark photos, lesson plans, papers); report comments; seating plan; staff notices; parent meetings; absence notes; room booking; report absence or leave.
 Dean: log incidents, points, lateness, hotspots, suspensions, contracts. Counsellor: referrals, at-risk list, private case notes (PIN every time), wellbeing, child protection checklist (CPFSA 211).
-Principal/Admin: morning briefing, Today, ask questions in search, S Automation records, PATH, board pack, staff notices, staff attendance, Security & Privacy (staff access, activity log), Front Gate log, People, Transport, Notices, Billing.
+Principal/Admin: morning briefing, Today, ask questions in search, Assistant records, PATH, board pack, staff notices, staff attendance, Security & Privacy (staff access, activity log), Front Gate log, People, Transport, Notices, Billing.
 Bus driver: start the run, tick students on, report delays, end the run. Gate security: log visitors with ID type, name, TRN or ID number; sign out; release early pickups.
 Settings: text size, simple mode, high contrast, dark mode, read aloud, reminders, quiet hours, Face ID, devices, backup password. Forgot PIN: "Forgot your PIN?" on the sign-in screen sends a code to your phone or email.
 No signal: everything is saved on the phone and syncs when signal returns.
@@ -11049,7 +11176,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       </div>
       <section class="group"><div class="group-head"><span class="group-title">Principal's tools</span></div>
         <div class="card list tool-rows">
-          ${[["sauto", I.bubble || I.doc, "S Automation", "The school's record: ask for any figure or a summary for inspectors", "#ff9500"],
+          ${[["sauto", I.bubble || I.doc, "Assistant", "The school's record: ask for any figure or a summary for inspectors", "#ff9500"],
             ["pathw", I.check, "PATH attendance", `${pathKids().filter((x) => x.att < 85).length} below 85% · ${pathKids().filter((x) => x.att >= 85 && x.att < 88).length} close`, "var(--orange)"],
             ["dean", I.bell, "Discipline", "Incidents, points, suspensions and hotspots", "var(--red)"], ["guide", I.people, "Guidance", "Referrals, early warning and wellbeing (case notes stay private)", "#af52de"],
             ["monthly", I.doc, "Monthly report", "For you and the board, generated automatically", "var(--tint)"],
@@ -11727,7 +11854,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       <div class="card list"><button class="row tap" id="reset">Reset Demo</button></div><p class="footnote">Demo only: puts every invented record back to the start.</p>
       ${me ? `<div class="card list"><button class="row tap danger" id="sign-out">Sign Out</button></div>` : ""}
       <p class="footnote">Saved on this phone. Each person's phone keeps its own look.</p>
-      <p class="brand-foot">ScholarHelm JA · Learn · Track · Achieve<br><span>Powered by Steven Scale Solutions &amp; SynFurnTech</span></p>`;
+      <p class="brand-foot">A smarter school journey for Jamaica<br><span>Powered by Steven Scale Solutions</span></p>`;
   };
 
   // ---------- Role versions ----------
@@ -11742,11 +11869,11 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (!quiet) { render(); window.scrollTo(0, 0); }
   }
   views.role = () => S.onboard ? onboardView() : S.authEmail ? emailView(`<div class="thread-head"><button class="back" data-email-cancel="1">${I.chev}Back</button></div>`) : `
-    <div class="auth">${authHero("ScholarHelm JA", "Learn · Track · Achieve").replace("<!--bio-->", "")}</div>
+    <div class="auth">${authHero("ScholarHelm JA", "A smarter school journey for Jamaica").replace("<!--bio-->", "")}</div>
     <div class="group"><div class="group-head"><span class="group-title">Who are you?</span></div>
     <div class="role-grid">${Object.entries(ROLES).filter(([, r]) => !r.primary).map(([k, r]) => `<button class="role-card${S.lastRole === k ? " last" : ""}" data-role="${k}"><span class="role-ico">${r.icon}</span><b>${esc(r.name)}</b><span>${esc(ROLE_SHORT[k] || r.blurb)}</span>${S.lastRole === k ? `<span class="pill b">Last used</span>` : ""}</button>`).join("")}</div>
     <p class="footnote">Pick once. This phone remembers your role and opens straight to your sign-in next time.</p></div>
-    <p class="brand-foot">A Smarter School Journey for Jamaica<br><span>Powered by Steven Scale Solutions &amp; SynFurnTech</span></p>`;
+    <p class="brand-foot">A smarter school journey for Jamaica<br><span>Powered by Steven Scale Solutions</span></p>`;
   // Demo only: pick which family or student you are.
   function whoPicker() {
     if (S.role === "student") return "";
@@ -12465,7 +12592,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (d.saAddfile) { const u = S.upl.sa; if (!u || !u.att) { banner({ app: "ScholarHelm JA", title: "Add a file first", body: "Take a photo or choose a photo or PDF, then tap Keep." }); return true; } const a = saState(); a.files.push({ name: u.att.name || `File ${a.files.length + 1}`, att: u.att }); delete S.upl.sa; const ta = $("#sa-run [name=text]"), ti = $("#sa-run [name=title]"); if (ta) a.text = ta.value; if (ti) a.title = ti.value; refreshTool(); return true; }
     if (d.saRmfile) { saState().files.splice(Number(d.saRmfile), 1); const box = $("#sa-files"); if (box) box.outerHTML = saFiles(); return true; }
     if (d.saCopy) { copyText(saState().out, saState().title || "The result"); return true; }
-    if (d.saShare) { const a = saState(); (S.staffPosts || (staffHtml(), S.staffPosts)).unshift({ at: Date.now(), by: meName(), text: `S Automation · ${a.dept}: ${a.title || a.what}\n\n${a.out.slice(0, 1200)}`, link: "" }); banner({ app: "ScholarHelm JA", title: "Shared", body: "It's in the Staff Room." }); return true; }
+    if (d.saShare) { const a = saState(); (S.staffPosts || (staffHtml(), S.staffPosts)).unshift({ at: Date.now(), by: meName(), text: `Assistant · ${a.dept}: ${a.title || a.what}\n\n${a.out.slice(0, 1200)}`, link: "" }); banner({ app: "ScholarHelm JA", title: "Shared", body: "It's in the Staff Room." }); return true; }
     if (d.saNew) { const a = saState(); Object.assign(a, { step: "ask", what: "", title: "", text: "", files: [], out: "", busy: false }); delete S.upl.sa; refreshTool(); $("#panel-body").scrollTop = 0; return true; }
     if (d.saOpen) { const a = saState(), h = a.history[Number(d.saOpen)]; Object.assign(a, { step: "result", what: h.what, title: h.title, out: h.out, busy: false }); refreshTool(); return true; }
     if (d.ttaIssue) { const n = $("#tta-note"); if (n) ttDraft().note = n.value; ttIssue(); return true; }
@@ -13032,7 +13159,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       audit(`Confirmed child protection reporting contacts: ${S.cpContacts.hotline}; ${S.cpContacts.phones}; ${S.cpContacts.email}`); banner({ app: "ScholarHelm JA", title: "Contacts confirmed", body: "Staff see these in the child protection checklist." }); return refreshTool(); }
     if (["inc-form", "contract-form", "case-form", "sess-form", "gl-form", "ext-form", "meet-form", "refer-form"].includes(e.target.id)) { e.preventDefault(); return secSubmit(e.target); }
     if (e.target.id === "sa-admin-form") { e.preventDefault(); const q = e.target.q.value.trim(); if (q) schoolAsk(q); return; }
-    if (e.target.id === "sa-ask") { e.preventDefault(); const a = saState(), w = e.target.what.value.trim(); if (!w) return formError("sa-ask-error", "Type what you'd like S Automation to do.");
+    if (e.target.id === "sa-ask") { e.preventDefault(); const a = saState(), w = e.target.what.value.trim(); if (!w) return formError("sa-ask-error", "Type what you'd like Assistant to do.");
       a.what = w; const t = saTasks().find(([x]) => x === w); if (!a.title) a.title = t ? `${t[1]} · ${a.dept}` : w.slice(0, 60); a.step = "upload"; refreshTool(); $("#panel-body").scrollTop = 0; return; }
     if (e.target.id === "sa-run") { e.preventDefault(); const a = saState(); a.title = e.target.title.value.trim() || a.what.slice(0, 60); a.text = e.target.text.value; if (S.upl.sa && S.upl.sa.busy) return formError("sa-run-error", "Wait a moment: the file is still being checked."); return saRun(); }
     if (["as-form", "ex-form", "qp-form", "staff-form", "cover-form", "pp-add", "ws-form", "pd-form", "cover-code-form"].includes(e.target.id) && (e.target.id !== "staff-form" || e.target.closest("#panel-body"))) { e.preventDefault(); return toolSubmit(e.target); }
@@ -15432,6 +15559,127 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (k && c) audit(`SBA ${c.subject}: ${k.name} at stage ${n} of 4`);
     rerenderKeepScroll(); if (S.tool) refreshTool();
   }, true);
+  // ===================================================================
+  // V11 (owner, 14 December 2026): four roles only (parent, student,
+  // teacher, school admin); academics first; a parent with children at
+  // two schools; "What to study". See docs/design/V11-OWNER-PROMPT.md.
+  // ===================================================================
+  const V11_GONE = ["dean", "guide", "driver", "security", "ministry"];
+  const v11Acc0 = demoAccounts;
+  demoAccounts = function () {
+    v11Acc0();
+    V11_GONE.forEach((k) => { const b = document.querySelector(`.demo-acc-sheet [data-demo-acc="${k}"]`); const r = b && b.closest(".demo-acc-row"); if (r) r.remove(); });
+  };
+  const v11Use0 = useDemo;
+  useDemo = function (k) {
+    if (V11_GONE.includes(k)) return;
+    const r = v11Use0(k);
+    if (k === "parent") { const t = v11Tia(); if (t && !(S.myKids || []).includes(t.id)) { S.myKids = [...(S.myKids || []), t.id]; render(); } }
+    return r;
+  };
+
+  // ---------- One parent, two schools ----------
+  // Marcia Williams has Shanique and Jaden at Demo High (St. Andrew) and Tia at the
+  // invented Demo Westmoreland High. Invented people at invented schools only.
+  function v11Tia() {
+    let t = S.registry.find((x) => x.id === "w-tia"); if (t) return t;
+    const m = S.parents.find((p) => p.phone === "876-555-0101"); if (!m) return null;
+    t = { id: "w-tia", no: "DWH-2026-0090", pin: "", dob: "", schoolId: "DWH", name: "Tia Williams", classId: "DWH:9A", parentId: m.id, path: false, busId: "wbus5", stopId: "s2" };
+    S.registry.push(t); return t;
+  }
+  try { v11Tia(); } catch (_) { /* state not ready */ }
+
+  // ---------- What to study ----------
+  const V11_TOPICS = {
+    Mathematics: ["Simultaneous equations", "Factorising quadratics", "Word problems with fractions"],
+    "English A": ["Finding the main idea", "Tone and the writer's purpose", "Summary writing in 120 words"],
+    English: ["Nouns, verbs and adjectives", "Finding the main idea", "Writing a short story plan"],
+    "Integrated Science": ["Photosynthesis", "Food chains and webs", "Separating mixtures"],
+  };
+  function v11Study() {
+    if (S.v11Study) return S.v11Study;
+    const out = [];
+    classes.filter((c) => c.schoolId === "dhs" || c.schoolId === "DWH").forEach((c, i) => {
+      const hs = (c.grade || 0) >= 10 || /1[01]/.test(c.name || "");
+      [[hs ? "English A" : "English", "2027-01-12"], ["Mathematics", "2027-01-14"], ["Integrated Science", "2027-01-19"]].forEach(([sub, date], j) => {
+        let by = ""; try { by = subjTeacher(c.id, sub) || ""; } catch (_) { by = ""; }
+        out.push({ id: `st-${c.id}-${j}`, classId: c.id, sub, date, title: `${sub} test`, topics: V11_TOPICS[sub], by: by || "Subject teacher", posted: addDays(todayISO(), -2 - j) });
+      });
+      if (c.id === "c11b") out.push({ id: "st-c11b-q", classId: c.id, sub: "Mathematics", date: "2026-12-16", title: "Mathematics quiz", topics: ["Angles in polygons", "Area of a trapezium"], by: (() => { try { return subjTeacher(c.id, "Mathematics"); } catch (_) { return "Subject teacher"; } })() || "Subject teacher", posted: addDays(todayISO(), -1) });
+    });
+    return (S.v11Study = out);
+  }
+  const v11Done = () => S.v11StudyDone || (S.v11StudyDone = {});
+  const v11DaysLeft = (iso) => { const d = daysUntil(iso); return d < 0 ? "Done" : d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d} days`; };
+  function v11StudyCard(it, k, canTick) {
+    const done = it.topics.filter((_, i) => v11Done()[`${it.id}|${k.id}|${i}`]).length, d = daysUntil(it.date);
+    return `<div class="card pad v11-study"><div class="v11-study-head"><span class="main"><b>${esc(it.title)}</b><span class="sub">${fmtDate(it.date, true)} · ${esc(it.by)}</span></span><span class="pill ${d <= 2 ? "o" : ""}">${v11DaysLeft(it.date)}</span></div>
+      <div class="v11-topics">${it.topics.map((t, i) => { const on = !!v11Done()[`${it.id}|${k.id}|${i}`]; return canTick ? `<button type="button" class="v11-topic${on ? " on" : ""}" data-v11-topic="${it.id}|${k.id}|${i}" aria-pressed="${on}"><i>${on ? I.check : ""}</i><span>${esc(t)}</span></button>` : `<div class="v11-topic${on ? " on" : ""}"><i>${on ? I.check : ""}</i><span>${esc(t)}</span></div>`; }).join("")}</div>
+      <span class="sub v11-prog">${done} of ${it.topics.length} topics revised</span></div>`;
+  }
+  function studyHtml() {
+    const up = (cid) => v11Study().filter((it) => it.classId === cid && daysUntil(it.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
+    if (S.role === "student" || S.role === "parent") {
+      const kids = S.role === "parent" ? myKids() : visibleKids().slice(0, 1), stu = S.role === "student";
+      return `${toolIntro(I.doc, "What to study", stu ? "Topics your teachers set for each test. Tick each one when you've revised it." : "Topics the teachers set for each test, and how many your child has revised.")}
+        ${kids.map((k) => { const list = up(k.classId); return `<section class="group">${kids.length > 1 ? `<div class="group-head"><span class="group-title">${esc(first(k.name))} · ${esc(schoolById(k.schoolId).short || schoolById(k.schoolId).name)}</span></div>` : ""}${list.length ? list.map((it) => v11StudyCard(it, k, stu)).join("") : `<div class="hint">No tests coming up for ${esc(cname(k.classId))}.</div>`}</section>`; }).join("")}`;
+    }
+    const mine = myTeachClasses(), sub = (meTeacher() || [])[0] || "Mathematics";
+    const posted = v11Study().filter((it) => mine.includes(it.classId) && daysUntil(it.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
+    return `${toolIntro(I.doc, "What to study", "Tell a class what to revise before a test. Students and parents see it straight away.")}
+      <form id="v11-study-form" class="group" novalidate><div class="card list form-card">
+        <label class="frow"><span>Class</span><select class="ios" name="cls">${mine.map((id) => `<option value="${id}">${esc(cname(id))}</option>`).join("")}</select></label>
+        <label class="frow"><span>Subject</span><input class="ios" name="sub" value="${esc(sub)}" autocomplete="off"></label>
+        <label class="frow"><span>Test date</span><input class="ios" name="date" type="date" min="${todayISO()}"></label>
+        <label class="frow" style="align-items:flex-start"><span>Topics</span><textarea class="ios" name="topics" rows="4" placeholder="One topic on each line"></textarea></label></div>
+        <div class="form-error" id="v11-study-error" role="alert"></div>
+        <button class="btn filled big" type="submit" ${mine.length ? "" : "disabled"}>Send to the Class</button></form>
+      <section class="group"><div class="group-head"><span class="group-title">Coming up in your classes</span></div>
+        ${posted.length ? `<div class="card list">${posted.map((it) => { const ks = S.students.filter((k) => k.classId === it.classId); const n = ks.filter((k) => it.topics.every((_, i) => v11Done()[`${it.id}|${k.id}|${i}`])).length; return `<div class="row"><span class="main"><span class="title">${esc(it.title)} · ${esc(cname(it.classId))}</span><span class="detail">${fmtDate(it.date)} · ${plural(it.topics.length, "topic")} · ${n} of ${ks.length} students revised all</span></span><span class="pill">${v11DaysLeft(it.date)}</span></div>`; }).join("")}</div>` : `<div class="hint">Nothing posted yet.</div>`}</section>`;
+  }
+  TOOL_TITLES.study = "What to Study";
+  const v11Tool0 = toolHtml;
+  toolHtml = function () { return S.tool && S.tool.kind === "study" ? studyHtml() : v11Tool0(); };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-v11-topic]"); if (!b || S.role !== "student") return;
+    e.preventDefault(); e.stopPropagation();
+    const key = b.dataset.v11Topic; v11Done()[key] = !v11Done()[key]; refreshTool();
+  }, true);
+  document.addEventListener("submit", (e) => {
+    const f = e.target; if (f.id !== "v11-study-form") return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (S.role !== "teacher") return;
+    const v = Object.fromEntries(new FormData(f).entries()), topics = String(v.topics || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    if (!myTeachClasses().includes(v.cls)) return formError("v11-study-error", "Choose one of your classes.");
+    if (!String(v.sub || "").trim()) return formError("v11-study-error", "Type the subject.");
+    if (!v.date || v.date < todayISO()) return formError("v11-study-error", "Choose the test date (today or later).");
+    if (!topics.length) return formError("v11-study-error", "Type at least one topic, one on each line.");
+    if (topics.length > 12) return formError("v11-study-error", "Keep it to 12 topics or fewer.");
+    const by = S.auth.teacher || S.meTeacherName || "Subject teacher", sub = String(v.sub).trim().slice(0, 40);
+    v11Study().push({ id: "st-" + Date.now(), classId: v.cls, sub, date: v.date, title: `${sub} test`, topics: topics.map((t) => t.slice(0, 80)), by, posted: todayISO() });
+    const ks = S.students.filter((k) => k.classId === v.cls); let n = 0;
+    ks.forEach((k) => { const p = parentOf(k); if (p) { n++; send(p, `${SCHOOL}: ${first(k.name)} has a ${sub} test on ${fmtDate(v.date, true)}. Topics to revise: ${topics.join(", ")}.`, "Study"); } });
+    audit(`Posted what to study for ${sub}, ${cname(v.cls)}, test on ${v.date}`);
+    banner({ app: "ScholarHelm JA", title: `Sent to ${cname(v.cls)}`, body: `${plural(ks.length, "student")} and ${plural(n, "parent")} can see the topics now.` });
+    refreshTool();
+  }, true);
+
+  // ---------- Academics first ----------
+  // The SBA screens open from Academics, with a Back button.
+  SUB_TABS.teacher = [...(SUB_TABS.teacher || []), "sba"]; SUB_TABS.student = [...(SUB_TABS.student || []), "mysba"];
+  const v11GoRow = (t, ic, l, d) => toolRow(t, ic, l, d, "var(--fill)").replace(`data-tool="${t}"`, `data-go="${t}"`);
+  const v11Life0 = lifeSection;
+  lifeSection = function () {
+    let h = v11Life0(); if (!h) return h;
+    const drop = (t) => { h = h.replace(new RegExp(`<button class="row tap" data-tool="${t}">[\\s\\S]*?</button>`), ""); };
+    ["gate", "warn", "merits"].forEach(drop);
+    let rows = "";
+    if (S.role === "teacher") { const n = x11WarnKids().list.length; rows = v11GoRow("sba", I.sba || I.doc, "SBA tracker", "Every student, stage by stage") + toolRow("study", I.doc, "What to study", "Topics for the next test", "var(--fill)") + toolRow("warn", I.bell, "Early warning", "Children slipping in attendance or marks", "var(--fill)", n || "") + toolRow("merits", I.check, "Merit points", "Give points for good work", "var(--fill)"); }
+    else if (S.role === "student") rows = v11GoRow("mysba", I.sba || I.doc, "My SBAs", "Each stage and when it's due") + toolRow("study", I.doc, "What to study", "Topics for your next tests", "var(--fill)") + toolRow("merits", I.check, "My merit points", "What you were recognised for", "var(--fill)");
+    else if (S.role === "parent") rows = v11GoRow("child", I.sba || I.doc, "SBAs and progress", "Each child's SBAs, stage by stage") + toolRow("study", I.doc, "What to study", "Topics for the next tests", "var(--fill)") + toolRow("merits", I.check, "Merit points", "What your children were recognised for", "var(--fill)");
+    else if (S.role === "admin") rows = toolRow("merits", I.check, "Merit points", "Totals by class", "var(--fill)");
+    return rows ? `<section class="group life-sec"><div class="group-head"><span class="group-title">Academics</span></div><div class="card list tool-rows">${rows}</div></section>${h}` : h;
+  };
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();
