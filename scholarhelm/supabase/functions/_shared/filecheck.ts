@@ -4,15 +4,20 @@
 // * The kind of file comes from its first bytes, never from its name or
 //   the type the browser stated.
 // * SVG (and any other markup) is refused everywhere.
-// * Images (PNG or JPEG) are decoded and encoded again, with a pinned WASM
-//   image library, at most 2 megapixels and 2 MB. The size in the header
+// * Images (PNG or JPEG) are decoded and encoded again with pinned WASM
+//   codecs (jSquash: the Squoosh app's mozjpeg, PNG and resize codecs,
+//   Apache-2.0), at most 2 megapixels and 2 MB. The size in the header
 //   is checked before decoding, so a small file that claims to be huge is
 //   refused without spending memory on it.
 // * PDFs are parsed with a pinned PDF library, which also opens compressed
 //   object streams, and refused if any object holds /JavaScript, /JS,
 //   /Launch, /OpenAction, /AA, /EmbeddedFile(s), /RichMedia or /XFA. A PDF
 //   the library cannot read (or an encrypted one) is refused too.
-import { Image } from 'npm:imagescript@1.3.0';
+import jpegDecode, { init as initJpegDecode } from 'npm:@jsquash/jpeg@1.6.0/decode.js';
+import jpegEncode, { init as initJpegEncode } from 'npm:@jsquash/jpeg@1.6.0/encode.js';
+import pngDecode, { init as initPngDecode } from 'npm:@jsquash/png@3.1.1/decode.js';
+import pngEncode, { init as initPngEncode } from 'npm:@jsquash/png@3.1.1/encode.js';
+import resize, { initResize } from 'npm:@jsquash/resize@2.1.1';
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFRef, PDFStream } from 'npm:pdf-lib@1.17.1';
 
 export type Kind = 'png' | 'jpeg' | 'pdf' | 'svg' | 'unknown';
@@ -59,30 +64,70 @@ export class Refused extends Error {
   constructor(public code: string, public detail?: string) { super(code); }
 }
 
+// The codecs load their WASM files from inside their own package. Where
+// the package is a local file (the Edge Runtime), read and compile it here;
+// otherwise each codec fetches its own file on first use.
+async function wasmOf(spec: string, file: string): Promise<WebAssembly.Module | undefined> {
+  try {
+    const base = import.meta.resolve(spec);
+    if (!base.startsWith('file:')) return undefined;
+    return await WebAssembly.compile(await Deno.readFile(new URL(file, base)));
+  } catch {
+    return undefined;
+  }
+}
+let codecsReady: Promise<unknown> | null = null;
+function codecs(): Promise<unknown> {
+  if (!codecsReady) {
+    const jpeg = 'npm:@jsquash/jpeg@1.6.0', png = 'npm:@jsquash/png@3.1.1', rs = 'npm:@jsquash/resize@2.1.1';
+    codecsReady = Promise.all([
+      wasmOf(jpeg, './codec/dec/mozjpeg_dec.wasm').then((m) => m ? initJpegDecode(m) : undefined),
+      wasmOf(jpeg, './codec/enc/mozjpeg_enc.wasm').then((m) => m ? initJpegEncode(m) : undefined),
+      wasmOf(png, './codec/pkg/squoosh_png_bg.wasm').then((m) => m ? Promise.all([initPngDecode(m), initPngEncode(m)]) : undefined),
+      wasmOf(rs, './lib/resize/pkg/squoosh_resize_bg.wasm').then((m) => m ? initResize(m) : undefined),
+    ]);
+  }
+  return codecsReady;
+}
+
 /**
  * Decodes and encodes an image again. `out` is the format to write;
- * `maxSide` shrinks the longer side (a crest needs no more than 512 px).
+ * `maxSide` shrinks the longer side (a crest needs no more than 512 px;
+ * other pictures are already at most 2 megapixels, so they are rarely resized).
+ * Only the pixels survive: anything hidden in the file (extra data after
+ * the picture, metadata, location) is left behind.
  */
-export async function reencodeImage(b: Uint8Array, kind: Kind, out: 'png' | 'jpeg', maxSide = 1600):
+export async function reencodeImage(b: Uint8Array, kind: Kind, out: 'png' | 'jpeg', maxSide = 2048):
   Promise<{ bytes: Uint8Array; width: number; height: number }> {
   if (kind !== 'png' && kind !== 'jpeg') throw new Refused('wrong_type');
   if (b.length > MAX_IMAGE_BYTES) throw new Refused('too_large', 'Images can be at most 2 MB.');
   const size = imageSize(b, kind);
   if (!size || size.width < 1 || size.height < 1) throw new Refused('unreadable');
   if (size.width * size.height > MAX_PIXELS) throw new Refused('too_large', 'Images can be at most 2 megapixels.');
-  let img: Image;
+  await codecs();
+  let img: ImageData;
   try {
-    img = await Image.decode(b) as Image;
+    const copy = b.slice().buffer;
+    img = kind === 'png' ? await pngDecode(copy) : await jpegDecode(copy);
   } catch {
     throw new Refused('unreadable');
   }
-  if (!(img instanceof Image) || img.width * img.height > MAX_PIXELS) throw new Refused('unreadable');
+  if (!img || img.width * img.height > MAX_PIXELS || img.width !== size.width || img.height !== size.height) {
+    throw new Refused('unreadable');
+  }
   const longest = Math.max(img.width, img.height);
   if (longest > maxSide) {
     const scale = maxSide / longest;
-    img.resize(Math.max(1, Math.round(img.width * scale)), Math.max(1, Math.round(img.height * scale)));
+    img = await resize(img, {
+      width: Math.max(1, Math.round(img.width * scale)), height: Math.max(1, Math.round(img.height * scale)),
+      method: 'triangle', fitMethod: 'stretch', premultiply: true, linearRGB: false,
+    });
   }
-  const bytes = out === 'png' ? await img.encode(3) : await img.encodeJPEG(85);
+  const bytes = new Uint8Array(out === 'png' ? await pngEncode(img) : await jpegEncode(img, {
+    // Baseline JPEG without the slower mozjpeg passes: about 40% less CPU
+    // for a few percent more bytes (measured 2026-12-15, docs/API.md).
+    quality: 85, progressive: false, trellis_multipass: false, trellis_opt_zero: false, trellis_opt_table: false, trellis_loops: 1,
+  }));
   if (bytes.length > MAX_IMAGE_BYTES) throw new Refused('too_large', 'Images can be at most 2 MB.');
   return { bytes, width: img.width, height: img.height };
 }

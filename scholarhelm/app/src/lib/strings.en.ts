@@ -411,7 +411,7 @@ export const EN = {
   'auth.noAccount': 'No account? Your school sends you an invitation.',
   'auth.help': 'Help',
   'auth.demoTitle': 'Try the demo (DEMO accounts, fake data)',
-  'auth.demoBody': 'Fills in a demo login. Password for all: Demo-only-2027.',
+  'auth.demoBody': 'Fills in a demo login. Password for all: Demo-only-2027-JA.',
   'auth.demoAs': 'DEMO {role}',
   'auth.emailLabel': 'Email',
   'auth.emailPlaceholder': 'name@example.com',

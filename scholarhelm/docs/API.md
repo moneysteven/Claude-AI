@@ -1,6 +1,6 @@
 # ScholarHelm JA: server functions (API)
 
-Written 15 December 2026 from `supabase/migrations/` (the last definition of each function wins). There are **116** functions in `public` plus the request guard, and **1** Edge Function. The original plan, with numbering, is `docs/stage-2/SERVER-FUNCTIONS.md`; this page lists what exists now.
+Written 15 December 2026 from `supabase/migrations/` (the last definition of each function wins). There are **116** functions in `public` plus the request guard, and **4** Edge Functions (step 3 added `pin`, `reset` and `upload`; see the step 3 section at the end). The original plan, with numbering, is `docs/stage-2/SERVER-FUNCTIONS.md`; this page lists what exists now.
 
 ## How every function works
 
@@ -175,10 +175,101 @@ There is no online payment function, webhook or provider. Payments are recorded 
 
 | Function | Who | Inputs | Checks | Output | Status |
 |---|---|---|---|---|---|
-| `send-push` (`supabase/functions/send-push/index.ts`) | A Supabase database webhook on new `notifications` rows | `{type, table, record.user_id, record.link}` | POST only; `x-webhook-secret` header compared in constant time; only INSERT on `notifications`; link must start with `/` | Generic "You have a new alert" to up to 10 saved devices; removes dead devices | Built, switched off, not tested end to end. Uses the service key from Supabase's own secrets. |
+| `send-push` (`supabase/functions/send-push/index.ts`, logic in `handler.ts`) | A Supabase database webhook on new `notifications` rows | `{type, table, record.user_id, record.link}` | POST only; `x-webhook-secret` header compared in constant time; only INSERT on `notifications`; user id must be a UUID; link must start with `/`; https push services only | Generic "You have a new alert" to up to 10 saved devices; removes dead devices (404/410) | Built, switched off. Tested with a fake push service (`supabase/functions/tests/push.test.ts`, step 3). Uses the service key from Supabase's own secrets. |
+| `pin` | phone app | see "Phone PIN" below | | | Step 3. Built and tested (Deno and API). |
+| `reset` | sign-in page | see "Password reset with an emailed code" below | | | Step 3. Local mail catcher only until the owner picks an email service. |
+| `upload` | app, signed in | see "Uploads" below | | | Step 3. Built and tested (Deno and API). |
 
 The Stage 2 plan's other Edge Functions (sign-in with lockout, CSV import, staff invites, student password reset, child data export, Ministry invite, create school) are **not built**.
 
 ## Test coverage of this list
 
 115 of 116 functions are called by name in a pgTAP, API or schema test. The exception is `school_setup_problems`. Line-by-line coverage of SQL is not measured (no tool installed for it), so the "90% of core server code" target cannot be proven yet.
+
+
+## Step 3: locks and keys (added 15 December 2026)
+
+From `supabase/migrations/20261215000100` to `20261215000600` and `supabase/functions/`. Tests: `supabase/tests/database/19_step3_locks_and_keys.test.sql` (pgTAP), `scripts/api-step3-test.mjs` (API), `supabase/functions/tests/*.test.ts` (Deno, run with `scripts/test-functions.sh`).
+
+### New error codes
+
+| Code | HTTP | Meaning | What the app does |
+|---|---|---|---|
+| `reauth_required` | 403 | The sign-in is older than 5 minutes (staff: the authenticator code is older than 5 minutes). Read from the token's `amr` timestamps. | Ask for the password (staff: the code) again, then retry. |
+| `wait` | 429 | Growing wait after wrong codes: 1, 2, 4, 8 s and so on, at most 15 minutes. `wait_seconds` says how long. | Show a countdown. Never a hard lock. |
+
+### Fresh sign-in (5 minutes) is checked by
+
+`set_grading_scale`, `set_incident_categories`, `set_absence_photos`, `set_school_pin`, `remember_this_phone`, `set_school_brand`, `upload_check('crest')`, `pin_begin` (setting a PIN). A people import (not built yet) must call `private.require_fresh_sign_in()` first. A password change goes through Supabase Auth, which needs a sign-in within 24 hours (`secure_password_change`); MFA factor changes are Supabase Auth's own (they need the code).
+
+### Records watch and read limits
+
+| Function | Who | Inputs | Checks | Returns |
+|---|---|---|---|---|
+| `open_student_record` | S (own), P (own child), T (teaches), A | `p_student`, `p_parts` (any of `profile`, `marks`, `attendance`, `incidents`) | **POST only** (a GET is a read-only transaction and fails, so no unlogged read); 600 reads a minute per person; same rights as the read rules; each open written to `audit_log` (`record_open`); more than 60 different students in 10 minutes alerts the school admins and the platform owner (once per 10 minutes) | `{student_id, profile?, marks?[≤500], attendance?[≤400], incidents?[≤100]}`. `marks` rows keep the old nested shape (`assessments.title`, `class_subjects.subjects.name`) |
+| `register_marks` | T, A | `p_register` | POST; read limit; rights of the register's class | marks of one register (≤200) |
+| `assessment_marks` | T, A | `p_assessment` | POST; read limit; teaches the subject | marks of one assessment (≤300) |
+| `my_reported_incidents` | T, A | `p_limit` (default 30, at most 100) | POST; read limit | incidents the person reported |
+
+`marks`, `attendance_marks`, `incidents`, the `attendance_summary` view and `students.date_of_birth` can no longer be read directly by browser roles (`SELECT` revoked). Home screens and dashboard summaries (`home_*`, `early_warning`, `admin_alerts`, `attendance_summary()`) still read them, unlogged, as counts and short lists.
+
+### Request size
+
+`api_guard.pre_request` refuses any API request over 1 MB, a request with a nonsense `Content-Length`, and a chunked request with no length (`invalid_input`, 400). The Edge Functions read at most 16 KB of JSON (`upload` 2 KB, `reset` 4 KB) and refuse more.
+
+### Phone PIN (Edge Function `pin`)
+
+`POST /functions/v1/pin` with JSON. CORS: the app's origins. The PIN is never stored on the phone; the phone keeps only a **non-extractable ECDSA P-256 device key** (WebCrypto, in IndexedDB) and the saved sign-in **sealed** with AES-GCM under a **256-bit wrapping key** that only the server holds. Signatures are WebCrypto's format (P1363, r‖s, 64 bytes), base64. Public keys are SPKI, base64.
+
+| Action | Token | Request | Success | Errors |
+|---|---|---|---|---|
+| `set` | the person's (fresh: under 5 minutes; staff need the code) | `{action:'set', pin:'493817', public_key, signature, label?}`, where `signature` signs the text `scholarhelm-pin-set\n<public_key>` | 200 `{device_id, wrapping_key}` (wrapping key: 32 bytes, base64; seal the saved sign-in with it, then forget it) | 401 `not_signed_in`; 403 `reauth_required`, `mfa_required`; 429 `rate_limited` (10 a day); 400 `easy_pin` (repeats, runs, common PINs, fewer than 3 different digits), `invalid_input` (not 6 digits), `bad_device` (signature does not match) |
+| `challenge` | none | `{action:'challenge', device_id}` | 200 `{nonce}` (64 hex, valid 2 minutes, one use) | 429 `{error:'wait', wait_seconds}`; 404 `pin_not_set` (removed, wiped or never set: sign in with the password) |
+| `unlock` | none | `{action:'unlock', device_id, nonce, pin, signature}`, where `signature` signs `scholarhelm-pin-unlock\n<device_id>\n<nonce>` | 200 `{wrapping_key}` | 401 `{error:'pin_wrong', tries_left, wait_seconds}`; 401 `{error:'pin_reset', tries_left:0}` (fifth wrong PIN: key and PIN deleted, that sign-in ended on the server; the sealed copy can never be opened, sign in with the password); 401 `bad_device` (wrong device key: does not count as a PIN try); 409 `challenge_expired`; 404 `pin_not_set` |
+| `remove` | the person's | `{action:'remove', all?:true}` | 200 `{removed}` | 401 |
+
+Server side: scrypt N=2^16, r=8, p=1, 32-byte output, 16-byte salt, stored as `scrypt$N$r$p$salt$hash` in `private.trusted_phones` (not reachable from the browser). Measured 2026-12-15: about 0.45–0.55 s per hash in Deno on the build computer, inside the Edge Function CPU limit (see `docs/THREAT-MODEL.md` for the limit). The slow hash runs only after the device signature checks out. The PIN row is tied to the sign-in (session): when that sign-in ends (sign out, sign out everywhere, the fifth wrong PIN, Supabase revoking it), the wrapping key is deleted by a trigger on `auth.sessions`. At most 5 PIN phones per person; a PIN lasts 30 days from last use. Other functions: `pin_begin` (called by the Edge Function with the person's token), `pin_remove(p_all)`, `my_pin_phones()` (browser); `pin_save`, `pin_challenge`, `pin_lookup`, `pin_finish` (service key only).
+
+### Password reset with an emailed code (Edge Function `reset`)
+
+1. The app calls `supabase.auth.resetPasswordForEmail(email, { captchaToken })` (Turnstile answer when CAPTCHA is on). Supabase Auth emails a 6-digit code (template `supabase/templates/recovery.html`), valid 15 minutes.
+2. The app sends `POST /functions/v1/reset` `{email, code, password}` (no token).
+
+| Result | Meaning |
+|---|---|
+| 200 `{ok:true}` | Password changed (15 to 128 characters); every sign-in of the account ended. Sign in with the new password. |
+| 400 `weak_password` | Under 15 characters (checked before the code is used up), or refused by Supabase Auth. |
+| 400 `{error:'code_wrong', wait_seconds}` | Wrong or expired code. |
+| 400 `new_code_needed` | Fifth wrong code: the code was cancelled; ask for a new one. |
+| 429 `{error:'wait', wait_seconds}` | Wait before the next try (1, 2, 4, 8 s … 15 minutes). |
+
+Service-only helpers: `code_try_check`, `code_try_record`, `reset_code_cancel`. Set-up codes (`accept_guardian_invite`) use the same growing waits and return `{linked:false, wait_seconds, message}`.
+
+### Sign out everywhere
+
+`sign_out_everywhere()` (any signed-in person, POST): ends every Supabase sign-in of the account (`auth.sessions`), forgets remembered phones and PIN phones, audited. Returns the number of sign-ins ended. The app also calls `supabase.auth.signOut({ scope: 'global' })`.
+
+### Uploads (Edge Function `upload`)
+
+Direct uploads to `crests`, `absence-notes`, `homework` and `reports` are refused. Every file goes through the private `inbox` bucket (PNG, JPEG or PDF by stated type, 5 MB; nobody can read it back):
+
+1. Upload to `inbox/<school>/<own user id>/<random uuid>.bin` (Storage API, the person's token).
+2. `POST /functions/v1/upload` with the person's token: `{purpose, school_id, ref_id, inbox_path}`. `purpose`: `crest` (admin, fresh sign-in, no `ref_id`), `absence_note` (`ref_id` = the child; guardian; photos switched on), `homework` (`ref_id` = the homework; its teacher or an admin).
+3. The function runs `upload_check` as the person, reads and **always deletes** the inbox copy, and decides the kind from the first bytes:
+   * SVG or any markup: 415 `svg_refused`. Anything else not allowed for the purpose: 415 `wrong_type`.
+   * PNG/JPEG: header size checked first (at most 2 megapixels, 2 MB), then decoded and re-encoded with pinned WASM codecs (jSquash 1.6.0 / 3.1.1 / 2.1.1). Crests stay PNG (or JPEG), at most 512 px; other pictures become baseline JPEG (quality 85), kept at their size (at most 2 megapixels). 413 `too_large`, 422 `unreadable`.
+   * PDF (homework): parsed with pdf-lib 1.17.1, including compressed object streams; refused with 422 `{error:'pdf_active_content', found:[...]}` for `/JavaScript /JS /Launch /OpenAction /AA /EmbeddedFile(s) /RichMedia /XFA`; 422 `pdf_unreadable` for damaged, empty or encrypted PDFs.
+4. Stores the clean copy, records it (`upload_record`), then for a crest calls `set_school_brand` and for homework `attach_homework_file`, as the person.
+5. Returns 200 `{bucket, path, kind, bytes, width?, height?}`. An absence photo's `path` is then passed to `submit_absence_note`, which accepts only a path the upload check made for that parent and child.
+
+| Function | Who | Inputs | Checks | Returns |
+|---|---|---|---|---|
+| `upload_check` | P, T, A | purpose, school, ref | as above; 30 an hour | `{bucket, folder, kinds, max_side}` |
+| `set_school_brand` | A (fresh) | school, crest path or null | path made by the upload check for this admin within 1 hour; PNG or JPEG name; 20 an hour; audited | `{crest_path}` |
+| `attach_homework_file` | T, A | homework, path | teaches it; path made by the upload check | nothing |
+
+Homework files can be opened only by the class (its students, their parents, its teachers) and the school admin.
+
+### CAPTCHA (Cloudflare Turnstile)
+
+Supabase Auth checks a Turnstile answer on sign-in with a password, password reset emails and OTP requests when `auth.captcha.enabled` is true. The app passes it as `options.captchaToken`. Locally the config holds Cloudflare's published **test** secret (`1x0000000000000000000000000000000AA`, always passes; site key `1x00000000000000000000AA`); it is switched off by default because Supabase Auth must reach `challenges.cloudflare.com`. `scripts/test-captcha.sh` switches it on to test that a sign-in without an answer is refused. On the hosted project it stays off until the owner gives a real key (Dashboard > Authentication > Bot and Abuse Protection); real keys never go in the repository.

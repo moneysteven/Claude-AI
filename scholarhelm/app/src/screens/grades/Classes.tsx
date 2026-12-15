@@ -205,20 +205,20 @@ export function EnterMarks() {
     try {
       // The assessment comes with its class's pupils, and the marks are asked
       // for at the same time, so nothing waits for anything else.
-      const [as, ms] = await Promise.all([
+      const [as, ms, pl] = await Promise.all([
         supabase.from('assessments')
-          .select('id, title, kind, max_score, due_on, created_at, released_at, class_subject_id, terms(name), class_subjects(class_id, classes(students(id, first_name, last_name, preferred_name, student_number, status, deleted_at)))')
+          .select('id, title, kind, max_score, due_on, created_at, released_at, class_subject_id, terms(name), class_subjects(class_id)')
           .eq('id', assessmentId).maybeSingle(),
         supabase.rpc('assessment_marks', { p_assessment: assessmentId }),
+        // Names come only through the server's counted, logged list.
+        supabase.rpc('pupil_list', { p_assessment: assessmentId }),
       ]);
       const { data: ad, error: ae } = as;
       if (ae) throw ae;
       if (!ad) throw new Error('not_found');
-      type WithPupils = { class_subjects: { classes: { students: (Pupil & { status: string; deleted_at: string | null })[] } | null } };
-      const ps: Pupil[] = ((ad as unknown as WithPupils).class_subjects.classes?.students ?? [])
-        .filter((p) => p.status === 'enrolled' && !p.deleted_at)
-        .map(({ status: _s, deleted_at: _d, ...p }) => p)
-        .sort((x, y) => x.last_name.localeCompare(y.last_name) || x.first_name.localeCompare(y.first_name));
+      if (pl.error) throw pl.error;
+      const ps: Pupil[] = ((pl.data as (Pupil & { class_id?: string; class_name?: string })[]) ?? [])
+        .map(({ class_id: _c, class_name: _n, ...p }) => p);
       if (ms.error) throw ms.error;
       const map = new Map(((ms.data as MarkRow[]) ?? []).map((m) => [m.student_id, m]));
       setA(ad as unknown as Assessment & { class_subject_id: string });

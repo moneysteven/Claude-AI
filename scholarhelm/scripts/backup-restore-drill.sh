@@ -50,7 +50,7 @@ fi
 eval "$($SB status -o env 2>/dev/null | grep -E '^(API_URL|ANON_KEY)=')"
 code=$(curl -s -o "$work/token.json" -w '%{http_code}' "$API_URL/auth/v1/token?grant_type=password" \
   -H "apikey: $ANON_KEY" -H 'Content-Type: application/json' \
-  -d '{"email":"demo.parent@demohigh.example","password":"Demo-only-2027"}')
+  -d '{"email":"demo.parent@demohigh.example","password":"Demo-only-2027-JA"}')
 [ "$code" = "200" ] && echo "6. A demo parent signs in with their old password after the restore." || { echo "6. Sign-in after restore FAILED ($code)"; exit 1; }
 
 echo "7. Full database and API tests on the restored copy:"

@@ -346,7 +346,7 @@ select is((select string_agg(receipt_number || '#' || receipt_seq, ', ' order by
           'DHS-000001#1, DHS-000002#2, BOOK-17#3', 'F1: receipts are numbered in order within the school');
 select lives_ok($$select public.void_payment((select id from public.payments where receipt_number = 'BOOK-17'), 'Entered twice')$$,
   'F1: the admin voids a payment');
-select is((select balance_jmd from public.fee_balances where student_id = tests.uid('student_a1')), 7345.26::numeric(12,2),
+select is((public.fee_statement(tests.uid('student_a1')) ->> 'balance')::numeric(12,2), 7345.26::numeric(12,2),
           'F1: balance to the cent: 13,345.77 due - 6,000.51 paid = 7,345.26 (the voided payment does not count)');
 :login('admin_b');
 select lives_ok($$select public.record_payment(tests.uid('student_b1'), 250, 'cash', null, (now() at time zone 'America/Jamaica')::date)$$,

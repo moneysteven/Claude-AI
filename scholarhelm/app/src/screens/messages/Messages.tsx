@@ -98,10 +98,9 @@ export function NewConversation() {
           .map((c) => ({ id: c.id, name: `${c.first_name} ${c.last_name}` })));
       } else if (active?.school) {
         // Staff: pupils they can see (their classes; the office sees all).
-        const { data } = await supabase.from('students').select('id, first_name, last_name, classes(name)').eq('school_id', active.school.id)
-          .eq('status', 'enrolled').is('deleted_at', null).order('last_name').limit(500);
-        setKids(((data as unknown as { id: string; first_name: string; last_name: string; classes: { name: string } | null }[]) ?? [])
-          .map((s) => ({ id: s.id, name: `${s.first_name} ${s.last_name}${s.classes ? ` (${s.classes.name})` : ''}` })));
+        const { data } = await supabase.rpc('pupil_list', { p_school: active.school.id });
+        setKids(((data as { id: string; first_name: string; last_name: string; class_name: string | null }[]) ?? [])
+          .map((s) => ({ id: s.id, name: `${s.first_name} ${s.last_name}${s.class_name ? ` (${s.class_name})` : ''}` })));
       }
     })();
   }, [isParent, active]);

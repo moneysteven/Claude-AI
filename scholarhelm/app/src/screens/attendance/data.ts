@@ -30,24 +30,15 @@ export function displayName(p: Pick<Pupil, 'first_name' | 'last_name' | 'preferr
 }
 
 export async function pupilsOfClass(classId: string): Promise<Pupil[]> {
-  const { data, error } = await supabase
-    .from('students')
-    .select('id, first_name, last_name, preferred_name, student_number')
-    .eq('class_id', classId)
-    .eq('status', 'enrolled')
-    .is('deleted_at', null)
-    .order('last_name')
-    .order('first_name');
+  // Names come only through the server's counted, logged list.
+  const { data, error } = await supabase.rpc('pupil_list', { p_class: classId });
   if (error) throw error;
   return (data as Pupil[]) ?? [];
 }
 
 export async function pupilsById(ids: string[]): Promise<Map<string, Pupil>> {
   if (ids.length === 0) return new Map();
-  const { data, error } = await supabase
-    .from('students')
-    .select('id, first_name, last_name, preferred_name, student_number')
-    .in('id', [...new Set(ids)]);
+  const { data, error } = await supabase.rpc('pupil_list', { p_ids: [...new Set(ids)].slice(0, 500) });
   if (error) throw error;
   return new Map(((data as Pupil[]) ?? []).map((p) => [p.id, p]));
 }

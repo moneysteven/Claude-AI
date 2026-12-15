@@ -81,7 +81,8 @@ select throws_ok($$select public.admin_change_mark(tests.uid('mark_a1'), 45, 'Re
                  'admin without MFA: cannot change a mark');
 
 :login('admin_a');
-select is((select count(*)::int from public.students where school_id = tests.uid('school_a')), 14, 'admin with MFA: sees all 14 students of their school');
+select is((select count(*)::int from public.pupil_list(tests.uid('school_a'))), 14, 'admin with MFA: sees all 14 students of their school');
+select is((select count(*)::int from public.students), 0, 'lists › the admin reads no names from the students table directly');
 select lives_ok($$select public.admin_change_mark(tests.uid('mark_a1'), 45, 'Remark after appeal', 1)$$,
                 'admin with MFA: can change a mark with a reason');
 :postgres

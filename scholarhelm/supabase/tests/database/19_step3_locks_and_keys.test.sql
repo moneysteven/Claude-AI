@@ -117,7 +117,7 @@ create temp table pin19 on commit drop as
                          'scrypt$65536$8$1$c2FsdHNhbHRzYWx0$aGFzaGhhc2hoYXNoaGFzaA==', 'Test phone') as r;
 reset role;
 select ok(length(decode((select r ->> 'wrapping_key' from pin19), 'base64')) = 32, 'pin: a 256-bit wrapping key is made');
-select is((select count(*)::int from private.trusted_phones where kind = 'pin' and pin_hash like 'scrypt$65536$8$1$%'), 1,
+select is((select count(*)::int from private.trusted_phones where user_id = tests.uid('parent_a1') and kind = 'pin' and pin_hash like 'scrypt$65536$8$1$%'), 1,
   'pin › stored only as a slow hash on the server');
 set local role service_role;
 select throws_ok($$select public.pin_save(tests.uid('parent_a1'), gen_random_uuid(), repeat('C', 120), 'scrypt$1$1$1$a$b')$$,
@@ -144,7 +144,7 @@ select is(public.pin_finish((select r ->> 'device_id' from pin19)::uuid, public.
 reset role;
 select is((select count(*)::int from auth.sessions where id = tests.uid('session:parent_a1')), 0,
   'pin › fifth wrong pin ends the session on the server');
-select is((select count(*)::int from private.trusted_phones where kind = 'pin' and (wrapping_key is not null or pin_hash is not null)), 0,
+select is((select count(*)::int from private.trusted_phones where user_id = tests.uid('parent_a1') and kind = 'pin' and (wrapping_key is not null or pin_hash is not null)), 0,
   'pin: the fifth wrong PIN deletes the wrapping key and the PIN');
 set local role service_role;
 select tests.wait_passes();
@@ -158,7 +158,18 @@ create temp table pin19b on commit drop as
   select public.pin_save(tests.uid('parent_a1'), tests.uid('session:parent_a1b'), repeat('D', 120), 'scrypt$65536$8$1$c2FsdA==$aGFzaA==') as r;
 select is(public.pin_finish((select r ->> 'device_id' from pin19b)::uuid, public.pin_challenge((select r ->> 'device_id' from pin19b)::uuid) ->> 'nonce', true) ->> 'wrapping_key',
   (select r ->> 'wrapping_key' from pin19b), 'pin: the right PIN returns the wrapping key');
+-- Attack (found 2026-12-15): someone who learnt the device id but has no
+-- phone sends unlocks signed with their own key. They are refused and use
+-- up the challenge, but do not count as PIN tries, so they cannot wipe the
+-- person's PIN or end their sign-in.
+select is(public.pin_finish((select r ->> 'device_id' from pin19b)::uuid, public.pin_challenge((select r ->> 'device_id' from pin19b)::uuid) ->> 'nonce', false, false) ->> 'error',
+  'bad_device', 'attack: an unlock signed with the wrong device key is refused')
+  from generate_series(1, 6);
 reset role;
+select isnt((select wrapping_key from private.trusted_phones where id = (select r ->> 'device_id' from pin19b)::uuid), null,
+  'attack: six unlocks with the wrong device key do not wipe the PIN');
+select is((select count(*)::int from auth.sessions where id = tests.uid('session:parent_a1b')), 1,
+  'attack: and do not end the person''s sign-in');
 -- Ending the sign-in some other way forgets the PIN too.
 delete from auth.sessions where id = tests.uid('session:parent_a1b');
 select is((select wrapping_key from private.trusted_phones where id = (select r ->> 'device_id' from pin19b)::uuid), null,
@@ -345,7 +356,7 @@ select is(public.set_school_brand(tests.uid('school_a'), tests.uid('school_a') |
 :postgres
 select is((select crest_path from public.schools where id = tests.uid('school_a')), tests.uid('school_a') || '/crests/crest-' || tests.uid('crest1') || '.png',
   'crest: the school now has it');
-select is((select count(*)::int from public.audit_log where note = 'School crest changed'), 1, 'crest: the change is logged');
+select is((select count(*)::int from public.audit_log where note = 'School crest changed' and school_id = tests.uid('school_a')), 1, 'crest: the change is logged');
 
 -- =====================================================================
 -- rls › homework file only for the class

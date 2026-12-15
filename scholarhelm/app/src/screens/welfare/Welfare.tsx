@@ -129,10 +129,9 @@ function CounsellorNotes() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.from('students').select('id, first_name, last_name, preferred_name, classes(name)').is('deleted_at', null)
-      .eq('status', 'enrolled').order('last_name').limit(2000)
-      .then(({ data }) => setPupils(((data ?? []) as unknown as { id: string; first_name: string; last_name: string; preferred_name: string | null; classes: { name: string } | null }[])
-        .map((s) => ({ student_id: s.id, name: `${s.preferred_name ?? s.first_name} ${s.last_name}`, class: s.classes?.name ?? 'No class' }))));
+    supabase.rpc('pupil_list', {})
+      .then(({ data }) => setPupils(((data ?? []) as { id: string; first_name: string; last_name: string; preferred_name: string | null; class_name: string | null }[])
+        .map((s) => ({ student_id: s.id, name: `${s.preferred_name ?? s.first_name} ${s.last_name}`, class: s.class_name ?? 'No class' }))));
   }, []);
 
   async function open() {

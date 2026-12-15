@@ -59,7 +59,7 @@ test.describe.serial('messages', () => {
     await chooseRole(page, 'Student');
     await page.getByLabel('School code').fill('DHS');
     await page.getByLabel('Student number').fill('DHS-0001');
-    await page.getByLabel('Password', { exact: true }).fill('Demo-only-2027');
+    await page.getByLabel('Password', { exact: true }).fill('Demo-only-2027-JA');
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await getThrough(page);
     await page.goto('/messages');

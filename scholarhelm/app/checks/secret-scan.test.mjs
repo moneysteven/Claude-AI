@@ -33,7 +33,7 @@ describe('secret-scan', () => {
       git('config', 'user.name', 'test');
       // Made up for this test; shaped like real keys so the rules match.
       const fake = 'sb_secret_' + 'Zx8Qm2Lr7Vt4Np9Ks3Hd6Wj1'; // split so this file is not itself a finding
-      writeFileSync(path.join(dir, 'config.js'), `export const key = "${fake}";\nexport const demo = "Demo-only-2027";\n`);
+      writeFileSync(path.join(dir, 'config.js'), `export const key = "${fake}";\nexport const demo = "Demo-only-2027-JA";\n`);
       git('add', '.');
       git('commit', '-q', '-m', 'plant');
       const report = path.join(dir, '..', `${path.basename(dir)}.json`);

@@ -17,6 +17,6 @@ keywords = ["sb_secret_"]
 description = "The two public demo values, and nothing else"
 regexTarget = "match"
 regexes = [
-  '''Demo-only-2027''',     # demo password for every fake account
+  '''Demo-only-2027''',     # demo password for every fake account (now Demo-only-2027-JA; the old 14-character one is still in history)
   '''JBSWY3DPEHPK3PXP''',   # demo authenticator key for the fake staff accounts
 ]

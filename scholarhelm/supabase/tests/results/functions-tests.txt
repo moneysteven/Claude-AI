@@ -1,0 +1,26 @@
+running 1 test from ./tests/packages.test.ts
+packages › every import pinned to an exact version ... ok (4ms)
+running 2 tests from ./tests/pin.test.ts
+pin › easy pins refused ... ok (1ms)
+pin › stored only as a slow hash on the server ...
+------- post-test output -------
+scrypt N=2^16 r=8 p=1: 558 ms on this computer
+----- post-test output end -----
+pin › stored only as a slow hash on the server ... ok (2s)
+running 4 tests from ./tests/push.test.ts
+push › send-push delivers to a fake push service ... ok (39ms)
+push: a device the push service no longer knows is forgotten ... ok (7ms)
+push: a call without the webhook secret is refused ... ok (1ms)
+push: http push addresses are not used outside tests ... ok (2ms)
+running 8 tests from ./tests/upload.test.ts
+upload › wrong magic bytes refused ... ok (82ms)
+upload › svg crest refused ... ok (0ms)
+upload › pdf with javascript refused ... ok (38ms)
+upload › pdf with embedded file refused ... ok (10ms)
+upload: the other kinds of active content are found too ... ok (46ms)
+upload: a clean PDF passes; a damaged or locked one is refused ... ok (4ms)
+upload › image re-encoded ... ok (408ms)
+upload › oversized image refused ... ok (452ms)
+
+ok | 15 passed | 0 failed (3s)
+

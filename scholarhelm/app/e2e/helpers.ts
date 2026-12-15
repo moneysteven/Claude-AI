@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 
-export const PASSWORD = 'Demo-only-2027';
+export const PASSWORD = 'Demo-only-2027-JA';
 export const DEMO_TOTP_SECRET = 'JBSWY3DPEHPK3PXP'; // DEMO only, seeded for the fake admin, Ministry, teacher and driver accounts
 
 function base32(s: string): Buffer {

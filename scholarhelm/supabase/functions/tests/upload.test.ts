@@ -2,7 +2,7 @@
 // `upload` Edge Function; scripts/api-step3-test.mjs also sends real files
 // through the served function.
 import { assert, assertEquals, assertRejects } from 'jsr:@std/assert@1.0.13';
-import { Image } from 'npm:imagescript@1.3.0';
+import pngEncode from 'npm:@jsquash/png@3.1.1/encode.js';
 import { PDFDocument, PDFName, PDFString } from 'npm:pdf-lib@1.17.1';
 import { imageSize, reencodeImage, Refused, scanPdf, sniff } from '../_shared/filecheck.ts';
 
@@ -11,8 +11,9 @@ const concat = (a: Uint8Array, b: Uint8Array) => { const o = new Uint8Array(a.le
 const has = (b: Uint8Array, s: string) => new TextDecoder('latin1').decode(b).includes(s);
 
 async function png(w: number, h: number): Promise<Uint8Array> {
-  const img = new Image(w, h); img.fill(0x2e7d32ff);
-  return await img.encode();
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < data.length; i += 4) data.set([0x2e, 0x7d, 0x32, 0xff], i);
+  return new Uint8Array(await pngEncode({ data, width: w, height: h, colorSpace: 'srgb' } as ImageData));
 }
 
 async function pdfWith(extra?: (doc: PDFDocument) => void | Promise<void>): Promise<Uint8Array> {
@@ -104,7 +105,8 @@ Deno.test('upload › oversized image refused', async () => {
   // Over 2 MB of bytes.
   const heavy = concat(await png(10, 10), new Uint8Array(2 * 1024 * 1024));
   await assertRejects(() => reencodeImage(heavy, 'png', 'jpeg'), Refused, 'too_large');
-  // Exactly at the limit is fine (2000 x 1000).
+  // Exactly at the limit is fine (2000 x 1000), and kept at its size.
   const ok = await reencodeImage(await png(2000, 1000), 'png', 'jpeg');
-  assertEquals([ok.width, ok.height], [1600, 800]);
+  assertEquals([ok.width, ok.height], [2000, 1000]);
+  assertEquals(sniff(ok.bytes), 'jpeg');
 });
