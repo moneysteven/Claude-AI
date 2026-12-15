@@ -9,6 +9,8 @@ const audit = require("../lib/audit");
 const settings = require("../lib/settings");
 const qboSync = require("../lib/qbo/sync");
 const ai = require("../lib/ai/claude");
+const backup = require("../lib/backup");
+const time = require("../lib/time");
 
 const router = express.Router();
 router.use(auth.requirePermission("settings.manage"), (req, res, next) => {
@@ -125,6 +127,24 @@ function describe(key, value) {
   if (typeof value === "boolean") return value ? "on" : "off";
   return String(value);
 }
+
+// Everything in the data folder as one .zip file, for keeping somewhere safe
+// or moving to another server (scripts/restore-backup.js puts it back).
+router.get("/backup.zip", auth.requireRecentAuth, async (req, res, next) => {
+  const name = `sealand-crm-backup-${time.today()}.zip`;
+  audit.log(req, "data.backup", { kind: "file", id: name, label: name });
+  res.setHeader("Content-Type", "application/zip");
+  res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    await backup.writeZip(db.DATA_DIR, res);
+    res.end();
+  } catch (err) {
+    if (!res.headersSent) return next(err);
+    console.error("[backup]", err);
+    res.destroy(err);
+  }
+});
 
 // Ends every session except the owner's current one: for a lost laptop or a
 // suspected break-in.

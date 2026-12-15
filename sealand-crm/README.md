@@ -570,7 +570,7 @@ payment date.
 | **Anthropic (Claude)** | The AI assistant and reading photos of paperwork | Pay as you go, prepaid credit in US dollars. No monthly fee. | [Claude Console](https://platform.claude.com) → *Settings* → *Billing*. Turn on auto-reload, and set a monthly limit under *Settings* → *Limits*. | The question, any photo or PDF attached, and the CRM records needed to answer, for the person asking. Not used to train Anthropic's models. |
 | **QuickBooks (Intuit)** | Accounting; shares customers and sales with the CRM | Already owned. Web Connector and the connection are free. QuickBooks Online is a monthly Intuit subscription. | Desktop: Intuit's [account portal](https://camps.intuit.com). Online: ⚙ → *Subscriptions and billing*. | Customers and sales only. Never bank, payroll, expenses or tax data. On the same server, nothing leaves the building. |
 | **Email account** | Daily follow-up reminders and owner alerts | Free with Gmail; otherwise part of your email plan. | Your email provider. | The reminder and alert emails it sends. |
-| **Server and internet** | Runs the CRM and stores all its data | No hosting bill on your own server: power and internet you already pay. A web address of your own is renewed yearly with whoever sold it. | Your internet provider and domain registrar. | Everything: all CRM data lives in the data folder on this server. |
+| **Server** | Runs the CRM and stores all its data. **The only bill that stops the CRM if it goes unpaid.** | On Render: about US$7.25 a month, no setup fee (see [Putting it online](#putting-it-online)). On your own computer: no hosting bill, just power and internet. A web address of your own is renewed yearly with whoever sold it. | Render: *Billing* in the Render dashboard. Your own computer: your internet provider. | Everything: all CRM data lives on the server's disk. |
 
 **Reminders.** With a next payment date filled in, owners get a note in the
 menu and on the dashboard, and an email a week before and on the day. After
@@ -588,28 +588,109 @@ CRM's own count of what it sent and received, at Anthropic's published
 prices for the model in use. The Claude Console's billing page has the
 exact amount.
 
-## Going live
+## Putting it online
 
-- Set `NODE_ENV=production`, a real `SESSION_SECRET`, and serve the CRM over
-  HTTPS (login cookies are marked secure in production).
-- **Keep the data folder on a persistent disk.** The CRM stores its data as
-  JSON files in `DATA_DIR`. Hosts that wipe the app folder on each deploy
-  (Render, Railway, Fly.io and similar) need a mounted volume, with
-  `DATA_DIR` pointing at it, for example `/var/data`. A small VPS or an office
-  PC works as is.
-- **Back up** the data folder regularly. Copying its `.json` and `.jsonl`
-  files, and the `assistant` folder, is a complete backup. The CSV exports are a handy second copy. Keep
-  backups as private as the CRM itself: they contain the client list.
-- Run one copy of the server only: each copy keeps the data in memory, so
-  two would overwrite each other's changes, and both would try to sync with
-  QuickBooks.
-- If you use QuickBooks Desktop, decide where Web Connector runs (see
+The CRM runs as one small Node.js program with a folder of data files. It
+can run on a rented cloud server (the ready-made setup below is for Render)
+or on a computer the company already has.
+
+Whichever you choose, **only one bill can stop the CRM: the server's.** If
+the AI credit runs out, only the assistant pauses; if the email account
+stops, reminders still show inside the CRM; QuickBooks has no bill for the
+connection. Owners see all of this under **Services & billing**.
+
+### On Render (a rented cloud server)
+
+`render.yaml`, at the top of the repository, sets everything up: one web
+service on the Starter plan, a 1 GB disk for the data, Jamaican dollars and
+Jamaica time, a health check, and a random `SESSION_SECRET`.
+
+**Cost** (Render's published prices, in US dollars; check
+[render.com/pricing](https://render.com/pricing) before signing up): no
+setup fee; about **$7.25 a month**, which is the Starter instance ($7) plus
+the 1 GB disk ($0.25). The free Hobby workspace includes some bandwidth each
+month, far more than a CRM for a small team uses. The free instance type
+can't have a disk, so it won't do.
+
+**Setting it up** (about 30 minutes):
+
+1. **Accounts in the company's name.** Sign up at Render with an email the
+   company controls, turn on two-step sign-in, and add the company's card
+   under *Billing*. Keep the code in a GitHub account the company can reach
+   too (its own, or yours with the company's account added).
+2. **Create the service.** In Render: *New* → *Blueprint*, connect GitHub,
+   pick this repository and the branch that holds the CRM. Render reads
+   `render.yaml` and asks for the values it can't guess:
+   - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`: the first owner's
+     sign-in. Use a long temporary password; the CRM makes them change it.
+   - `SITE_URL`: leave it for now.
+   - `ANTHROPIC_API_KEY`: a key from the company's own
+     [Claude Console](https://platform.claude.com) account (optional; the
+     assistant stays off without it).
+   - `SMTP_*`: the email account reminders are sent from (optional).
+3. Press *Apply*. The first build takes a few minutes. Render then shows
+   the CRM's address, such as `https://sealand-crm.onrender.com`.
+4. Under *Environment*, set `SITE_URL` to that address (it goes into
+   reminder emails), and delete `ADMIN_PASSWORD`: it's only used while
+   there are no users. Save; Render restarts the CRM.
+5. Sign in as the first owner, change the password, set up two-step, and
+   add the rest of the team from the Team page (or with
+   `npm run add-people`, from the service's *Shell* tab).
+6. Open **Services & billing** and fill in each service's account and next
+   payment date, so owners get a reminder before each bill.
+
+**Updates.** Automatic deploys are off, so nothing changes by surprise.
+After new code is pushed, press *Manual Deploy* → *Deploy latest commit*.
+The data folder is on the disk, so it survives every deploy.
+
+**QuickBooks Desktop with a cloud CRM.** Web Connector, on the computer
+that runs QuickBooks, calls the CRM over the internet:
+- Set it up on **QuickBooks & data** with the address
+  `https://<your-address>/qbwc`.
+- Web Connector must be version 2.2.0.34 or later. Older versions can't
+  make the secure connection Render requires (TLS 1.2).
+- Windows on that computer needs TLS 1.2 turned on. Intuit's *QuickBooks
+  Tool Hub* has a check for it.
+- Try it on a copy of the company file first (see
   [QuickBooks Desktop](#quickbooks-desktop-automatic-sync-through-web-connector)).
-  Running the CRM on the same Windows computer as QuickBooks is simplest;
-  otherwise the CRM needs an https address that computer trusts.
+
+### On a computer the company already has
+
+- Install Node.js 22 (LTS), copy the `sealand-crm` folder, run
+  `npm ci --omit=dev`, fill in `.env`, and start it with `npm start`. Use a
+  service manager (NSSM or Task Scheduler on Windows, systemd on Linux) so it
+  starts again after a restart.
+- Set `NODE_ENV=production` and a long random `SESSION_SECRET`.
+- In production, sign-in cookies only travel over https. Inside the office,
+  put it behind https (for example Caddy), or reach it from outside through
+  a tunnel such as Cloudflare Tunnel rather than opening a port.
+- Running the CRM on the same Windows computer as QuickBooks is simplest:
+  Web Connector can then use `http://localhost:4000/qbwc`.
 - If you use QuickBooks Online, set `QBO_REDIRECT_URI` to the CRM's public
   address followed by `/quickbooks/callback` and add the same address to the
   Intuit app.
+
+### Either way
+
+- **Run one copy only.** Each copy keeps the data in memory, so two would
+  overwrite each other's changes, and both would try to sync with
+  QuickBooks.
+- **Backups.** Render copies the disk every day and keeps the copies for at
+  least 7 days (restore them from the service's *Disks* page). On your own
+  computer, include the data folder in its normal backups. In both cases,
+  an owner should also download a **full backup** from *Settings* each
+  month and keep it somewhere private: it holds the whole client list. To
+  put a backup back:
+
+  ```
+  npm run restore-backup -- sealand-crm-backup-2026-12-15.zip
+  ```
+
+  Stop the CRM first. If there's already data, add `--replace`; the current
+  data is moved aside into a `_before-restore-…` folder rather than deleted.
+  On Render, run it from the *Shell* tab and then restart the service.
+- **A health check** answers at `/healthz` with `ok`, for any uptime
+  monitor.
 
 ## Project layout
 
@@ -629,8 +710,10 @@ routes/            one file per area (customers, leads, deals, tasks, team,
                    billing)
 views/             EJS templates
 public/            stylesheet, small client script, logo
+lib/backup.js      the full backup download (a zip of the data folder)
 scripts/           sample-data seeder, adding people from a CSV, emergency
-                   two-step reset
+                   two-step reset, restoring a backup
+../render.yaml     the Render setup (at the top of the repository)
 data/              JSON data files and assistant conversations (not committed)
 ```
 

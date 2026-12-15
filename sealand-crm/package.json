@@ -9,10 +9,11 @@
     "dev": "node --watch server.js",
     "seed-demo": "node scripts/seed-demo.js",
     "reset-2fa": "node scripts/reset-2fa.js",
-    "add-people": "node scripts/add-people.js"
+    "add-people": "node scripts/add-people.js",
+    "restore-backup": "node scripts/restore-backup.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12"
   },
   "license": "UNLICENSED",
   "dependencies": {

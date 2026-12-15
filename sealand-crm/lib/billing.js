@@ -99,6 +99,7 @@ function aiService() {
     cost: "Pay as you go. You buy prepaid credit in US dollars, and each question or photo uses a little. There's no monthly fee.",
     sees: "The question typed, any photo or PDF attached, and the CRM records needed to answer (for example a customer's name, recent sales and follow-ups), only for the person asking. Anthropic doesn't use this to train its AI.",
     where: "Claude Console (platform.claude.com) → Settings → Billing. Turn on auto-reload there so credit never runs out, and set a monthly limit under Settings → Limits.",
+    ifUnpaid: "Only the assistant and photo reading pause. Everything else in the CRM keeps working and nothing is lost; the assistant starts again as soon as there's credit.",
     defaultLink: CONSOLE_BILLING,
     linkLabel: "Open the Claude Console billing page",
     problem,
@@ -126,6 +127,7 @@ function quickbooksService() {
       cost: `${d.productName || "QuickBooks Desktop"} is already paid for. Web Connector, which links it to the CRM, is free from Intuit. The connection adds nothing to your bill.`,
       sees: `Customers and sales only (customers, products, invoices, sales receipts and payments). The CRM never sees bank, payroll, expenses or tax data.${sameComputer ? " The two talk on the same computer, so this information doesn't leave your server." : " It travels between the two computers over a secure (https) connection."}`,
       where: "QuickBooks Desktop licences, upgrades and support plans are billed by Intuit, in its Customer Account Management Portal (camps.intuit.com). QuickBooks 2015 no longer gets updates from Intuit, so an upgrade would be a new purchase or subscription.",
+      ifUnpaid: "There's no bill for the connection. The CRM keeps working whatever happens with QuickBooks; only the sync waits.",
       defaultLink: "https://camps.intuit.com",
       linkLabel: "Open Intuit's account portal",
     };
@@ -141,6 +143,7 @@ function quickbooksService() {
       cost: "QuickBooks Online is a monthly subscription billed by Intuit. The connection to the CRM adds nothing to it.",
       sees: "Customers and sales only (customers, products, invoices, sales receipts and payments). The CRM never sees bank, payroll, expenses or tax data.",
       where: "In QuickBooks Online: ⚙ (top right) → Subscriptions and billing.",
+      ifUnpaid: "Intuit locks QuickBooks Online, so the sync stops. The CRM itself keeps working.",
       defaultLink: "https://qbo.intuit.com",
       linkLabel: "Open QuickBooks Online",
     };
@@ -155,6 +158,7 @@ function quickbooksService() {
     cost: "Nothing extra. The automatic connection is free once it's set up (on the QuickBooks & data page); until then, files can be moved by hand.",
     sees: "Nothing yet.",
     where: "QuickBooks itself is billed by Intuit (camps.intuit.com for QuickBooks Desktop).",
+    ifUnpaid: "Nothing: there's no bill for the connection.",
     defaultLink: "https://camps.intuit.com",
     linkLabel: "Open Intuit's account portal",
   };
@@ -172,6 +176,7 @@ function emailService() {
     cost: p ? p.cost : "Nothing. Until an email account is set up for the CRM to send from (a free Gmail account works), reminders and alerts show in the CRM only.",
     sees: "The emails it sends: each person's follow-ups (with customer names) and alerts for the owners.",
     where: p ? (p.link ? "Billed by Microsoft, in the Microsoft 365 admin centre → Billing." : "Nothing to pay for a free Gmail account.") : "Set up by whoever runs the server, in the CRM's settings file.",
+    ifUnpaid: "Reminder and alert emails stop. Reminders still show inside the CRM, and everything else keeps working.",
     defaultLink: p ? p.link : "",
     linkLabel: p ? p.linkLabel : "",
   };
@@ -186,20 +191,38 @@ function serverService() {
     host = "";
   }
   const ownName = host && !/^(localhost|127\.0\.0\.1|\d+\.\d+\.\d+\.\d+)$/.test(host) && !/\.(onrender\.com|railway\.app|fly\.dev|trycloudflare\.com)$/.test(host);
+  const hosted = process.env.HOSTING_PROVIDER || "";
+  if (hosted) {
+    return {
+      key: "server",
+      name: "Server (hosting)",
+      provider: hosted,
+      icon: "shield",
+      status: { tone: "good", text: "Running" },
+      paid: true,
+      essential: true,
+      cost: `A monthly bill from ${hosted} for the server and the disk that holds the CRM's data, charged to the card on the ${hosted} account. There's no setup fee.${ownName ? ` The web address ${host} is renewed separately each year with the company it was bought from.` : ""}`,
+      sees: `Everything in the CRM is stored on this server's disk. ${hosted} keeps a copy of the disk every day; owners can also download a full backup under Settings.`,
+      where: `${hosted} dashboard → Billing. Keep a card on file that won't expire soon, and add a second owner to the ${hosted} account so someone else can pay if needed.`,
+      ifUnpaid: `This is the one bill that keeps the CRM running. If it goes unpaid, ${hosted} switches the CRM off for everyone until it's paid. Never let it lapse.`,
+      defaultLink: process.env.HOSTING_BILLING_URL || "",
+      linkLabel: `Open the ${hosted} billing page`,
+    };
+  }
   return {
     key: "server",
     name: "Server, internet and web address",
-    provider: process.env.HOSTING_PROVIDER || "Your own server",
+    provider: "Your own server",
     icon: "shield",
     status: { tone: "good", text: "Running" },
     paid: false,
-    cost: process.env.HOSTING_PROVIDER
-      ? `The CRM runs at ${process.env.HOSTING_PROVIDER}, which bills for it.`
-      : `No hosting bill: the CRM runs on ${config.COMPANY_NAME.replace(/ Co\. Ltd\.?$/, "")}'s own server. What it costs is the server's power and the office internet, which you already pay.${ownName ? ` The web address ${host} has to be renewed each year with the company it was bought from.` : ""}`,
-    sees: "Everything in the CRM is stored on this server, in its data folder. Back that folder up regularly.",
+    essential: true,
+    cost: `No hosting bill: the CRM runs on ${config.COMPANY_NAME.replace(/ Co\. Ltd\.?$/, "")}'s own server. What it costs is the server's power and the office internet, which you already pay.${ownName ? ` The web address ${host} has to be renewed each year with the company it was bought from.` : ""}`,
+    sees: "Everything in the CRM is stored on this server, in its data folder. Back that folder up regularly; owners can also download a full backup under Settings.",
     where: ownName ? "Add the web address renewal below as its own bill, with its yearly date, so you get a reminder." : "Nothing to pay here. If staff reach the CRM from outside the office through Cloudflare, its free plan is enough.",
-    defaultLink: process.env.HOSTING_BILLING_URL || "",
-    linkLabel: process.env.HOSTING_BILLING_URL ? "Open the hosting bill" : "",
+    ifUnpaid: "If the server is switched off or loses its internet connection, nobody can open the CRM until it's back. Nothing is lost.",
+    defaultLink: "",
+    linkLabel: "",
   };
 }
 

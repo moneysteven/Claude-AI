@@ -34,6 +34,7 @@ const ACTIONS = {
   "user.signed_out": { label: "Signed a team member out", group: "team" },
   "user.reassigned": { label: "Handed over a team member's work", group: "team" },
   "data.export": { label: "Downloaded data", group: "data", tone: "warning" },
+  "data.backup": { label: "Downloaded a full backup", group: "data", tone: "warning" },
   "data.import": { label: "Imported from QuickBooks", group: "data" },
   "data.import_undone": { label: "Undid an import", group: "data" },
   "record.deleted": { label: "Deleted a record", group: "data", tone: "warning" },

@@ -664,3 +664,6 @@ body.plain { background: var(--navy); }
 }
 .bill-note { display: flex; gap: 10px; align-items: flex-start; }
 .bill-note svg { flex: none; margin-top: 2px; }
+.bill-summary p { margin: 0 0 6px; }
+.bill-summary p:last-child { margin-bottom: 0; }
+.bill-facts dd.bill-essential { color: var(--critical); font-weight: 600; }

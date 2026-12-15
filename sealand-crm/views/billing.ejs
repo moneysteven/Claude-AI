@@ -13,6 +13,12 @@
 </div>
 <% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
 
+<% const server = services.find(function (s) { return s.key === 'server'; }); %>
+<section class="card bill-summary">
+  <p><strong>What keeps the CRM running:</strong> <%= server.paid ? 'the server bill from ' + server.provider + '. If it goes unpaid, the CRM switches off for everyone until it is paid.' : 'your own server, switched on and connected to the internet. There is no hosting bill.' %></p>
+  <p><strong>Everything else is optional:</strong> if the AI credit runs out, only the assistant pauses; if email stops, reminders still show in the CRM; QuickBooks has no bill for the connection. Nobody is stopped from working.</p>
+</section>
+
 <% if (due.length) { %>
   <section class="card bill-due" aria-labelledby="due-title">
     <h2 class="card-title" id="due-title"><%- icon('bell', 16) %> Payments coming up</h2>
@@ -58,6 +64,7 @@
         </dd>
       <% } %>
       <dt>What it sees</dt><dd><%= s.sees %></dd>
+      <dt>If it isn't paid</dt><dd class="<%= s.essential && s.paid ? 'bill-essential' : '' %>"><%= s.ifUnpaid %></dd>
       <dt>Where to pay</dt>
       <dd>
         <%= s.where %>

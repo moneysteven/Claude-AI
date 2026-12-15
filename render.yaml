@@ -1,0 +1,59 @@
+# Render Blueprint for the Sealand Foods CRM (the sealand-crm folder).
+# Render reads this when you choose New → Blueprint and pick this repository.
+# It creates one web service with a 1 GB disk for the CRM's data, and asks
+# for the values marked "sync: false" (the owner's sign-in and the keys).
+# Setup steps and costs: sealand-crm/README.md, "Putting it online".
+services:
+  - type: web
+    name: sealand-crm
+    runtime: node
+    plan: starter
+    region: virginia
+    rootDir: sealand-crm
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: false
+    disk:
+      name: crm-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: COMPANY_NAME
+        value: Sealand Foods International Co. Ltd.
+      - key: CURRENCY
+        value: JMD
+      - key: STORE_TIMEZONE
+        value: America/Jamaica
+      - key: HOSTING_PROVIDER
+        value: Render
+      - key: HOSTING_BILLING_URL
+        value: https://dashboard.render.com/billing
+      # The CRM's address, e.g. https://sealand-crm.onrender.com
+      - key: SITE_URL
+        sync: false
+      # The first owner's sign-in (used only while there are no users yet).
+      - key: ADMIN_NAME
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # From the Claude Console, in Sealand's own account. Optional.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Optional: an email account the CRM sends reminders from.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false

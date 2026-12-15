@@ -130,6 +130,13 @@
   <div class="form-actions"><button type="submit" class="btn btn-primary">Save settings</button></div>
 </form>
 
+<section class="card" id="backup">
+  <h2 class="card-title"><%- icon('data', 16) %> Full backup</h2>
+  <p>Download everything in the CRM as one file: customers, sales, the team, settings, the security log and the assistant's conversations. Keep it somewhere only owners can reach, such as a company USB drive or a private cloud folder. Don't send it by email or WhatsApp: it holds the whole client list and everyone's sign-in details.</p>
+  <p class="fine"><%= process.env.HOSTING_PROVIDER ? process.env.HOSTING_PROVIDER + ' also keeps a copy of the server disk every day. ' : '' %>A monthly download is a good habit; it's also how the CRM moves to another server.</p>
+  <div class="button-row"><a class="btn" href="/settings/backup.zip">Download a full backup</a></div>
+</section>
+
 <section class="card">
   <h2 class="card-title"><%- icon('lock', 16) %> Emergency</h2>
   <p>Lost a phone or laptop, or think someone else got in? Sign everyone else out of every device. They'll need their password and code to get back in. To lock out one person, pause or deactivate them on the Team page.</p>
