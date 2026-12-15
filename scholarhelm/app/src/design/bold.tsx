@@ -82,7 +82,8 @@ export function HeroNumber({ value, unit }: { value: number | null; unit?: strin
   }, [value]);
   if (value == null) return <p className="sh-hero-num mt-4">{t('common.noData')}</p>;
   return (
-    <p className="sh-hero-num mt-4" aria-label={`${value.toFixed(decimals).replace(/\.0$/, '')}${unit ?? ''}`}>
+    <p className="sh-hero-num mt-4">
+      <span className="sr-only">{`${value.toFixed(decimals).replace(/\.0$/, '')}${unit ?? ''}`}</span>
       <span aria-hidden="true">{(shown ?? 0).toFixed(decimals).replace(/\.0$/, '')}</span>
       {unit && <small aria-hidden="true" className="ml-0.5 text-title-sm font-semibold">{unit}</small>}
     </p>
@@ -224,17 +225,22 @@ export function Ring({ pct, size = 76, tone, children }: { pct: number | null; s
 
 /* ------------------------------------------------------------ day chips (C) */
 export interface DayChip { key: number; name: string; num: string; label: string }
-export function DayChips({ days, selected, onSelect, today }: { days: DayChip[]; selected: number; onSelect: (k: number) => void; today?: number }) {
+export function DayChips({ days, selected, onSelect, today, label, tabs = false }:
+  { days: DayChip[]; selected: number; onSelect: (k: number) => void; today?: number; label?: string; tabs?: boolean }) {
   return (
-    <div role="group" aria-label={t('timetable.days')} className="grid grid-cols-5 gap-2">
+    <div role={tabs ? 'tablist' : 'group'} aria-label={label ?? t('timetable.days')} className="grid grid-cols-5 gap-2">
       {days.map((d) => {
         const on = d.key === selected;
         return (
-          <button key={d.key} type="button" aria-pressed={on} aria-label={d.label} aria-current={d.key === today ? 'date' : undefined}
+          <button key={d.key} type="button" role={tabs ? 'tab' : undefined}
+            aria-pressed={tabs ? undefined : on} aria-selected={tabs ? on : undefined}
+            aria-current={d.key === today ? 'date' : undefined}
             onClick={() => onSelect(d.key)}
-            className={`flex min-h-[64px] flex-col items-center justify-center rounded-[18px] border-2 border-b-4 pb-1 pt-1.5 ${on ? 'border-ink bg-ink text-page' : 'border-line bg-white text-ink'}`}>
-            <span className={`text-caption ${on ? 'font-semibold' : 'text-ink-600'}`}>{d.name}</span>
-            <span className="sh-display text-title-sm tabular-nums">{d.num}</span>
+            className={`relative flex min-h-[64px] flex-col items-center justify-center rounded-[18px] border-2 border-b-4 pb-1 pt-1.5 ${on ? 'border-ink bg-ink text-page' : 'border-line bg-white text-ink'}`}>
+            <span className="sr-only">{d.label}</span>
+            <span aria-hidden="true" className={`text-caption ${on ? 'font-semibold' : 'text-ink-600'}`}>{d.name}</span>
+            <span aria-hidden="true" className="sh-display text-title-sm tabular-nums">{d.num}</span>
+            {d.key === today && !on && <i aria-hidden="true" className="absolute bottom-1.5 size-1.5 rounded-full bg-accent" />}
           </button>
         );
       })}
@@ -243,11 +249,14 @@ export function DayChips({ days, selected, onSelect, today }: { days: DayChip[];
 }
 
 /* ------------------------------------------------------------ lesson cards (C) */
-export function LessonCard({ icon: Icon, title, meta, state, nowText, progress }:
-  { icon: LucideIcon; title: string; meta: string; state: 'done' | 'now' | 'later'; nowText?: string; progress?: number }) {
+export function LessonCard({ icon: Icon, title, meta, state, nowText, progress, onClick }:
+  { icon: LucideIcon; title: string; meta: string; state: 'done' | 'now' | 'later'; nowText?: string; progress?: number; onClick?: () => void }) {
+  // With onClick the whole card is one button (the timetable opens the lesson's details).
+  const Box = (onClick ? 'button' : 'div') as 'div';
+  const tap = onClick ? { type: 'button', onClick, 'data-tap': '' } : {};
   if (state === 'now') {
     return (
-      <div className="sh-chunky sh-chunky-now flex items-start gap-3.5 px-4 py-[18px]" aria-current="time">
+      <Box {...tap} className="sh-chunky sh-chunky-now flex w-full items-start gap-3.5 px-4 py-[18px] text-left" aria-current="time">
         <span aria-hidden="true" className="grid size-[52px] shrink-0 place-items-center rounded-2xl bg-accent text-on-accent"><Icon className="size-6" /></span>
         <span className="min-w-0 flex-1">
           {nowText && <StatusPill tone="now">{nowText}</StatusPill>}
@@ -259,12 +268,12 @@ export function LessonCard({ icon: Icon, title, meta, state, nowText, progress }
             </span>
           )}
         </span>
-      </div>
+      </Box>
     );
   }
   const done = state === 'done';
   return (
-    <div className={`sh-chunky flex min-h-[72px] items-center gap-3.5 px-4 py-3 ${done ? 'sh-chunky-done' : ''}`}>
+    <Box {...tap} className={`sh-chunky flex min-h-[72px] w-full items-center gap-3.5 px-4 py-3 text-left ${done ? 'sh-chunky-done' : ''}`}>
       <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${done ? 'bg-white text-ink-600' : 'bg-fill text-ink'}`}><Icon className="size-[22px]" /></span>
       <span className="min-w-0 flex-1">
         <span className={`sh-display block text-row ${done ? 'text-ink-600' : ''}`}>{title}</span>
@@ -275,7 +284,7 @@ export function LessonCard({ icon: Icon, title, meta, state, nowText, progress }
           <Check aria-hidden="true" className="size-4" />
         </span>
       )}
-    </div>
+    </Box>
   );
 }
 

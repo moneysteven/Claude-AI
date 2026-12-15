@@ -197,7 +197,7 @@ html[data-contrast="high"] a { text-decoration: underline; }
     --color-map: #15171a;
     --color-map-grid: rgba(255, 255, 255, 0.04);
     --color-shimmer: rgba(255, 255, 255, 0.06);
-    --color-seg-on: #2f3336;
+    --color-seg-on: #3d4247;
     --color-seg-shadow: rgba(0, 0, 0, 0);
   }
 }

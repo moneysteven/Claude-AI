@@ -96,8 +96,9 @@ export function AppShell() {
       <IdleWatcher />
       <header className="sh-topbar sticky top-0 z-30">
         <div className="mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-5 lg:px-8">
-          <Link to={account} className="inline-flex min-h-11 min-w-11 items-center no-underline hover:no-underline lg:hidden" aria-label={t('shell.account', { name: fullName })}>
+          <Link to={account} className="inline-flex min-h-11 min-w-11 items-center no-underline hover:no-underline lg:hidden">
             <Initials name={fullName} />
+            <span className="sr-only">{t('shell.account', { name: fullName })}</span>
           </Link>
           <Link to="/today" className="hidden min-h-11 items-center no-underline hover:no-underline lg:inline-flex" aria-label={t('shell.brandHome')}>
             <BrandMark />
