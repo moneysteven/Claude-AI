@@ -136,7 +136,7 @@ try {
     // password change: within 24 hours, or a code sent by email).
     sql(`update auth.sessions set created_at = now() - interval '25 hours' where id = '${claims(s.access_token).session_id}'`);
     r = await call('/auth/v1/user', { method: 'PUT', token: s.access_token, body: { password: 'A-new-fake-pass-2027' } });
-    check(r.status >= 400 && /reauthenticat/i.test(JSON.stringify(r.json)), 'reauth › password change needs a recent sign-in', show(r));
+    check(r.status >= 400 && /reauthenticat/i.test(JSON.stringify(r.json)), 'reauth: password change needs a recent sign-in (Supabase Auth, 24 hours)', show(r));
   }
 
   // ---------------------------------------------------------------- size
@@ -153,7 +153,7 @@ try {
 
     // ------------------------------------------------------------ audit over HTTP
     r = await call('/rest/v1/marks?select=id', { token: t });
-    check(r.status === 401 || r.status === 403, 'audit › direct table read of marks refused (over HTTP)', show(r));
+    check(r.status === 401 || r.status === 403, 'audit: direct table read of marks refused (over HTTP)', show(r));
     r = await call('/rest/v1/attendance_marks?select=id', { token: t });
     check(r.status === 401 || r.status === 403, 'audit: direct read of attendance refused (over HTTP)', show(r));
     r = await call(`/rest/v1/rpc/open_student_record?p_student=${crypto.randomUUID()}`, { token: t });
@@ -174,7 +174,7 @@ try {
     const key = await deviceKey();
     const setSig = await key.sign(`scholarhelm-pin-set\n${key.pub}`);
     let r = await fn('pin', { action: 'set', pin: '123456', public_key: key.pub, signature: setSig }, s.access_token);
-    check(r.status === 400 && r.json?.error === 'easy_pin', 'pin › easy pins refused (by the server)', show(r));
+    check(r.status === 400 && r.json?.error === 'easy_pin', 'pin: easy PINs refused by the served function', show(r));
     const other = await deviceKey();
     r = await fn('pin', { action: 'set', pin: '493817', public_key: key.pub, signature: await other.sign(`scholarhelm-pin-set\n${key.pub}`) }, s.access_token);
     check(r.status === 400 && r.json?.error === 'bad_device', 'pin: a PIN for a device key the phone does not hold is refused', show(r));
@@ -182,15 +182,15 @@ try {
     check(r.status === 401, 'pin: setting a PIN needs a sign-in', show(r));
     r = await fn('pin', { action: 'set', pin: '493817', public_key: key.pub, signature: setSig }, s.access_token);
     check(r.status === 200 && /^[0-9a-f-]{36}$/.test(r.json?.device_id ?? '') && Buffer.from(r.json?.wrapping_key ?? '', 'base64').length === 32,
-      'pin › the server gives a 256-bit wrapping key', show(r));
+      'pin: the server gives a 256-bit wrapping key', show(r));
     const device = r.json.device_id, wrapping = r.json.wrapping_key;
     const stored = sql(`select pin_hash from private.trusted_phones where id = '${device}'`);
-    check(/^scrypt\$65536\$8\$1\$/.test(stored) && !stored.includes('493817'), 'pin › stored only as a slow hash on the server (over HTTP)', stored.slice(0, 30));
+    check(/^scrypt\$65536\$8\$1\$/.test(stored) && !stored.includes('493817'), 'pin: stored only as a slow hash (over HTTP)', stored.slice(0, 30));
 
     r = await unlock(device, key, '493817');
-    check(r.status === 200 && r.json?.wrapping_key === wrapping, 'pin › right pin unlocks', show(r));
+    check(r.status === 200 && r.json?.wrapping_key === wrapping, 'pin: the right PIN unlocks', show(r));
     r = await unlock(device, other, '493817');
-    check(r.status === 401 && r.json?.error === 'bad_device', 'pin: the right PIN from another device is refused', show(r));
+    check(r.status === 401 && r.json?.error === 'bad_device', 'pin › wrong device key refused', show(r));
     await untilNoWait(device);
     // Two unlocks with one challenge: only one can use it.
     const ch = await fn('pin', { action: 'challenge', device_id: device });
@@ -209,8 +209,8 @@ try {
         waited = early.status === 429 && early.json?.wait_seconds >= 1;
       }
     }
-    check(waited, 'lockout › growing delay between wrong PINs (over HTTP)');
-    check(last.status === 401 && last.json?.error === 'pin_reset', 'pin › fifth wrong pin wipes the key', show(last));
+    check(waited, 'lockout: growing delay between wrong PINs (over HTTP)');
+    check(last.status === 401 && last.json?.error === 'pin_reset', 'pin: the fifth wrong PIN wipes the key', show(last));
     r = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh_token } });
     check(r.status >= 400, 'pin › fifth wrong pin ends the session on the server', show(r));
     await untilNoWait(device);
@@ -220,7 +220,7 @@ try {
     // Sign out everywhere ends every sign-in and forgets the PIN phones.
     const s2 = (await signIn(u.email)).json, s3 = (await signIn(u.email)).json;
     r = await call('/rest/v1/rpc/sign_out_everywhere', { method: 'POST', token: s2.access_token, body: {} });
-    check(r.status === 200 && r.json >= 2, 'session › sign out everywhere ends every sign-in', show(r));
+    check(r.status === 200 && r.json >= 2, 'session › sign out everywhere', show(r));
     r = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s3.refresh_token } });
     check(r.status >= 400, 'session: the other phone\'s sign-in no longer refreshes', show(r));
   }
@@ -232,12 +232,12 @@ try {
     const u = await makeUser('reset');
     let r = await call('/auth/v1/recover', { method: 'POST', body: { email: u.email } });
     const mail = await mailCode(u.email);
-    check(r.status === 200 && /^\d{6}$/.test(mail.code ?? '') && /reset code/i.test(mail.subject ?? ''), 'reset › emailed 6-digit code', `${r.status} ${JSON.stringify(mail)}`);
+    check(r.status === 200 && /^\d{6}$/.test(mail.code ?? '') && /reset code/i.test(mail.subject ?? ''), 'reset: the code arrives by email (6 digits)', `${r.status} ${JSON.stringify(mail)}`);
     const newPw = 'Another-fake-pass-2027';
     r = await fn('reset', { email: u.email, code: mail.code, password: 'Fourteen-chars' });
     check(r.status === 400 && r.json?.error === 'weak_password', 'reset: a 14-character new password is refused', show(r));
     r = await fn('reset', { email: u.email, code: mail.code, password: newPw });
-    check(r.status === 200 && r.json?.ok === true, 'reset › code resets the password', show(r));
+    check(r.status === 200 && r.json?.ok === true, 'reset › emailed code resets password', show(r));
     r = await signIn(u.email, newPw);
     check(r.status === 200, 'reset: the new password works', show(r));
     r = await signIn(u.email, password);
@@ -263,12 +263,12 @@ try {
       res.push(await fn('reset', { email: u.email, code: wrong, password: newPw + 'x' }));
     }
     check(res.slice(0, 4).every((x) => x.json?.error === 'code_wrong') && res[4].json?.error === 'new_code_needed',
-      'lockout › new code needed after 5 wrong tries', res.map(show).join(' | '));
+      'reset › wrong code five times needs a new code', res.map(show).join(' | '));
     const quick = await fn('reset', { email: u.email, code: mail2.code, password: newPw + 'x' });
-    check(quick.status === 429 && quick.json?.wait_seconds >= 1, 'lockout › growing delay after wrong codes (reset, over HTTP)', show(quick));
+    check(quick.status === 429 && quick.json?.wait_seconds >= 1, 'lockout › growing delay after wrong codes', show(quick));
     sql(`update private.code_tries set wait_until = now() - interval '1 second' where kind = 'reset' and subject = '${subject}'`);
     r = await fn('reset', { email: u.email, code: mail2.code, password: newPw + 'x' });
-    check(r.status === 400, 'reset › the right code no longer works after five wrong ones', show(r));
+    check(r.status === 400, 'reset: the right code no longer works after five wrong ones', show(r));
     r = await signIn(u.email, newPw);
     check(r.status === 200, 'lockout: the account itself is never locked', show(r));
   }
@@ -315,7 +315,7 @@ try {
     check(left.status >= 400, 'upload: the inbox copy is deleted after the check', `got ${left.status}`);
     r = await put(ta, admin.id, Buffer.concat([Buffer.from('MZ'), crypto.randomBytes(200)]), 'image/png');
     f = await fn('upload', { purpose: 'crest', school_id: school, inbox_path: r.path }, ta);
-    check(f.status === 415 && f.json?.error === 'wrong_type', 'upload › wrong magic bytes refused (program named as a picture)', show(f));
+    check(f.status === 415 && f.json?.error === 'wrong_type', 'upload › wrong magic bytes refused', show(f));
     r = await put(ta, admin.id, Buffer.from('%PDF-1.4\n%%EOF'), 'application/pdf');
     f = await fn('upload', { purpose: 'crest', school_id: school, inbox_path: r.path }, ta);
     check(f.status === 415 && f.json?.error === 'wrong_type', 'upload: a PDF is not a crest', show(f));
@@ -328,12 +328,12 @@ try {
     // The real thing: a PNG crest, with junk hidden after the picture.
     r = await put(ta, admin.id, Buffer.concat([png, Buffer.from('<script>alert(1)</script>')]), 'image/png');
     f = await fn('upload', { purpose: 'crest', school_id: school, inbox_path: r.path }, ta);
-    check(f.status === 200 && f.json?.bucket === 'crests' && f.json?.kind === 'png', 'upload › crest re-encoded and set on the school', show(f));
+    check(f.status === 200 && f.json?.bucket === 'crests' && f.json?.kind === 'png', 'upload: crest re-encoded and set on the school', show(f));
     const crest = sql(`select crest_path from public.schools where id = '${school}'`);
     check(crest === f.json?.path, 'upload: set_school_brand saved the crest', crest);
     const got = await fetch(`${API}/storage/v1/object/authenticated/crests/${crest}`, { headers: { apikey: ANON, Authorization: `Bearer ${ta}` } });
     const bytes = Buffer.from(await got.arrayBuffer());
-    check(got.status === 200 && bytes[0] === 0x89 && !bytes.includes(Buffer.from('<script>')), 'upload › image re-encoded (hidden part removed)', `got ${got.status}`);
+    check(got.status === 200 && bytes[0] === 0x89 && !bytes.includes(Buffer.from('<script>')), 'upload: image re-encoded over HTTP (hidden part removed)', `got ${got.status}`);
     r = await call('/rest/v1/rpc/set_school_brand', { method: 'POST', token: ta, body: { p_school: school, p_crest_path: `${school}/crests/crest-${crypto.randomUUID()}.png` } });
     check(r.status === 400, 'upload: set_school_brand refuses a file the upload check never saw', show(r));
 

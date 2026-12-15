@@ -117,7 +117,7 @@ create temp table pin19 on commit drop as
                          'scrypt$65536$8$1$c2FsdHNhbHRzYWx0$aGFzaGhhc2hoYXNoaGFzaA==', 'Test phone') as r;
 reset role;
 select ok(length(decode((select r ->> 'wrapping_key' from pin19), 'base64')) = 32, 'pin: a 256-bit wrapping key is made');
-select is((select count(*)::int from private.trusted_phones where kind = 'pin' and pin_hash like 'scrypt$65536$8$1$%'), 1,
+select is((select count(*)::int from private.trusted_phones where user_id = tests.uid('parent_a1') and kind = 'pin' and pin_hash like 'scrypt$65536$8$1$%'), 1,
   'pin › stored only as a slow hash on the server');
 set local role service_role;
 select throws_ok($$select public.pin_save(tests.uid('parent_a1'), gen_random_uuid(), repeat('C', 120), 'scrypt$1$1$1$a$b')$$,
@@ -144,7 +144,7 @@ select is(public.pin_finish((select r ->> 'device_id' from pin19)::uuid, public.
 reset role;
 select is((select count(*)::int from auth.sessions where id = tests.uid('session:parent_a1')), 0,
   'pin › fifth wrong pin ends the session on the server');
-select is((select count(*)::int from private.trusted_phones where kind = 'pin' and (wrapping_key is not null or pin_hash is not null)), 0,
+select is((select count(*)::int from private.trusted_phones where user_id = tests.uid('parent_a1') and kind = 'pin' and (wrapping_key is not null or pin_hash is not null)), 0,
   'pin: the fifth wrong PIN deletes the wrapping key and the PIN');
 set local role service_role;
 select tests.wait_passes();

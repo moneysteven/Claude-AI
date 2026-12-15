@@ -49,6 +49,13 @@ begin
   delete from public.rate_limit_counters
    where subject in (select unnest(v_schools)::text union all select unnest(v_users)::text);
   delete from public.audit_log where actor_user_id = any (v_users);
+  -- Private rows. Foreign keys are paused here, so "on delete cascade"
+  -- does not run: without these lines a reloaded demo (same ids) found the
+  -- old remembered phones and PIN wrapping keys still in place.
+  delete from private.trusted_phones where user_id = any (v_users);
+  delete from private.trusted_sessions where user_id = any (v_users);
+  delete from private.uploads where user_id = any (v_users) or school_id = any (v_schools);
+  delete from private.record_watch_alerts where user_id = any (v_users) or school_id = any (v_schools);
   delete from public.privacy_notices where body_md like '**DEMO privacy notice%';
   delete from public.profiles where id = any (v_users);
   delete from auth.mfa_factors where user_id = any (v_users);
