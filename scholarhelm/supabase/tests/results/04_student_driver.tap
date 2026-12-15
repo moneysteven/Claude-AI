@@ -1,27 +1,41 @@
 
 ok 1 - student: sees only themselves
+scholarhelm_record_reader
 ok 2 - student: sees only their own marks
+authenticated
+scholarhelm_record_reader
 ok 3 - student: sees no other pupil's attendance
+authenticated
 ok 4 - student: no access to conversations
 ok 5 - student: no access to messages
 ok 6 - student: cannot read guardian links
+scholarhelm_record_reader
 ok 7 - student: cannot read incident reports
+authenticated
 ok 8 - student: cannot edit their own grade directly
 ok 9 - student: cannot edit their own attendance directly
 ok 10 - student: cannot insert a grade
 ok 11 - student: upsert_marks refused
 ok 12 - student: submit_register refused
+scholarhelm_record_reader
 ok 13 - student: correct_attendance refused
+authenticated
 ok 14 - student: admin_change_mark refused
 ok 15 - student: cannot start a conversation with a teacher
 ok 16 - student: sees their class notice, not the parents or staff notices
 
 ok 17 - driver: cannot read the students table
+scholarhelm_record_reader
 ok 18 - driver: cannot see grades
+authenticated
+scholarhelm_record_reader
 ok 19 - driver: cannot see attendance
+authenticated
 ok 20 - driver: cannot read guardian links
 ok 21 - driver: cannot read other people's profiles
+scholarhelm_record_reader
 ok 22 - driver: cannot see incidents
+authenticated
 ok 23 - driver: sees only their own route
 ok 24 - schema: students have no home address column at all
 ok 25 - schema: students have no health data column at all

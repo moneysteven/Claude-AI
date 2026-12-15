@@ -2,14 +2,22 @@
 ok 1 - parent: sees exactly one student, their own child
 ok 2 - parent: cannot read another parent's child in the same school
 ok 3 - parent: cannot read any student of another school
+scholarhelm_record_reader
 ok 4 - parent: sees only their child's attendance (1 mark)
+authenticated
+scholarhelm_record_reader
 ok 5 - parent: no attendance of other children
+authenticated
+scholarhelm_record_reader
 ok 6 - parent: sees only their child's mark
+authenticated
 ok 7 - parent: attendance summary works for own child
 ok 8 - parent: attendance summary refused for another child
 ok 9 - parent: sees only their own guardian link
 ok 10 - parent: cannot read another parent's profile
+scholarhelm_record_reader
 ok 11 - parent: cannot read incident reports directly
+authenticated
 ok 12 - parent: sees only the shared incident summary, not the full report or the private one
 ok 13 - parent: cannot read incident summaries of another child
 ok 14 - parent: cannot read counsellor notes

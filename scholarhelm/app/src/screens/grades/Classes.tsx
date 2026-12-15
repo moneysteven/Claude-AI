@@ -208,7 +208,7 @@ export function EnterMarks() {
         supabase.from('assessments')
           .select('id, title, kind, max_score, due_on, created_at, released_at, class_subject_id, terms(name), class_subjects(class_id, classes(students(id, first_name, last_name, preferred_name, student_number, status, deleted_at)))')
           .eq('id', assessmentId).maybeSingle(),
-        supabase.from('marks').select('id, student_id, score, comment, version').eq('assessment_id', assessmentId),
+        supabase.rpc('assessment_marks', { p_assessment: assessmentId }),
       ]);
       const { data: ad, error: ae } = as;
       if (ae) throw ae;

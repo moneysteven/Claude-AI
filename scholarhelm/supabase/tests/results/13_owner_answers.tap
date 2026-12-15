@@ -1,11 +1,17 @@
 
+scholarhelm_record_reader
 ok 1 - teacher without the code: reads no pupil records
+authenticated
+scholarhelm_record_reader
 ok 2 - teacher without the code: reads no marks
+authenticated
 ok 3 - teacher without the code: cannot enter marks
 ok 4 - teacher: the app is told the code is required
 ok 5 - teacher: at every sign-in
 
+scholarhelm_record_reader
 ok 6 - teacher with the code: reads their pupils' marks
+authenticated
 
 ok 7 - driver without the code: not treated as on route
 ok 8 - driver without the code: sees no route

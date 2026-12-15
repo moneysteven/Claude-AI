@@ -71,7 +71,9 @@ select throws_ok($$select * from public.ministry_attendance('2026-11-01', '2026-
 -- ---------------------------------------------------------------
 :login('admin_a', 'aal1');
 select is_empty('select 1 from public.students', 'admin without MFA: sees no students');
+:reader
 select is_empty('select 1 from public.marks', 'admin without MFA: sees no marks');
+:unreader
 select throws_ok($$select * from public.audit_search(tests.uid('school_a'))$$, 'PT403', null, 'admin without MFA: cannot search the audit log');
 select throws_ok($$select public.send_emergency_broadcast(tests.uid('school_a'), 'closure', 'Closed', 'School closed today.')$$,
                  'PT403', null, 'admin without MFA: cannot send an emergency broadcast');

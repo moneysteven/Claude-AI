@@ -79,15 +79,18 @@ export function TakeRegister() {
       const [ps, cls, reg] = await Promise.all([
         pupilsOfClass(classId),
         supabase.from('classes').select('name').eq('id', classId).maybeSingle(),
-        // Today's register comes with its marks, so nothing waits for anything else.
-        supabase.from('attendance_registers').select('id, version, taken_at, attendance_marks(student_id, status)')
+        // Today's register; its marks come through register_marks, which logs the opening (step 3).
+        supabase.from('attendance_registers').select('id, version, taken_at')
           .eq('class_id', classId).eq('register_date', today).eq('session', 'day').maybeSingle(),
       ]);
       if (reg.error) throw reg.error;
       const start: Record<string, Mark> = Object.fromEntries(ps.map((p) => [p.id, 'present' as Mark]));
-      const found = reg.data as (Existing & { attendance_marks: { student_id: string; status: Mark }[] | null }) | null;
-      const ex: Existing | null = found ? { id: found.id, version: found.version, taken_at: found.taken_at } : null;
-      for (const m of found?.attendance_marks ?? []) if (m.student_id in start) start[m.student_id] = m.status;
+      const ex = reg.data as Existing | null;
+      if (ex) {
+        const { data, error } = await supabase.rpc('register_marks', { p_register: ex.id });
+        if (error) throw error;
+        for (const m of (data as { student_id: string; status: Mark }[]) ?? []) if (m.student_id in start) start[m.student_id] = m.status;
+      }
       setPupils(ps);
       setClassName((cls.data as { name: string } | null)?.name ?? '');
       setExisting(ex);

@@ -9,10 +9,14 @@ select results_eq('select id from public.students', $$values (tests.uid('student
                   'teacher of 8B: sees only the 8B student');
 select is_empty($$select 1 from public.students where class_id = tests.uid('class_7a')$$,
                 'teacher of 8B: cannot read students of 7A (a class that is not theirs)');
+:reader
 select is_empty($$select 1 from public.attendance_marks where student_id = tests.uid('student_a1')$$,
                 'teacher of 8B: cannot read 7A attendance');
+:unreader
+:reader
 select is_empty($$select 1 from public.marks where student_id = tests.uid('student_a1')$$,
                 'teacher of 8B: cannot read 7A marks');
+:unreader
 select is_empty($$select 1 from public.profiles where id = tests.uid('parent_a1')$$,
                 'teacher of 8B: cannot read the profile of a 7A parent');
 select isnt_empty($$select 1 from public.profiles where id = tests.uid('parent_a2')$$,
@@ -37,8 +41,10 @@ select throws_ok($$delete from public.attendance_marks$$, '42501', null, 'teache
 select throws_ok('select * from public.counsellor_notes', '42501', null, 'teacher: cannot read counsellor notes');
 select throws_ok($$select * from public.read_counsellor_notes(tests.uid('student_a2'))$$, 'PT403', 'not_allowed',
                  'teacher (not counsellor): read_counsellor_notes refused');
+:reader
 select is_empty($$select 1 from public.incidents where reported_by <> auth.uid()$$,
                 'teacher: cannot read incident reports written by other teachers');
+:unreader
 select is_empty('select 1 from public.payments', 'teacher (not fees clerk): cannot read payments');
 select throws_ok($$select * from public.audit_search(tests.uid('school_a'))$$, 'PT403', 'not_allowed',
                  'teacher: cannot search the audit log');
@@ -55,9 +61,11 @@ select public.submit_register(tests.uid('class_7a'), (now() at time zone 'Americ
                            jsonb_build_object('student_id', tests.uid('pupil_a1'), 'status', 'late', 'minutes_late', 12)),
          'day', null, tests.uid('event-1')) as r;
 select is((select (r ->> 'changed')::int from reg), 13, 'register: all 13 pupils get a mark from one call');
+:reader
 select is((select count(*)::int from public.attendance_marks m join public.attendance_registers g on g.id = m.register_id
             where g.register_date = (now() at time zone 'America/Jamaica')::date and m.status = 'present'), 11,
           'register: the 11 not listed are marked present');
+:unreader
 
 -- Offline re-send of the same tap: ignored, nothing duplicated.
 select is((public.submit_register(tests.uid('class_7a'), (now() at time zone 'America/Jamaica')::date, '[]', 'day', 1, tests.uid('event-1')) ->> 'duplicate')::boolean,
@@ -88,11 +96,13 @@ select is((select count(*)::int from public.notifications where kind like 'atten
 
 -- Correct a mark: old value kept in the audit log.
 :login('teacher_a1');
+:reader
 select lives_ok($$select public.correct_attendance(
     (select m.id from public.attendance_marks m join public.attendance_registers g on g.id = m.register_id
       where m.student_id = tests.uid('student_a1') and g.register_date = (now() at time zone 'America/Jamaica')::date),
     'present', 'Arrived after the register was taken', 1)$$,
   'teacher: can correct today''s mark with a reason');
+:unreader
 :postgres
 select ok(exists (select 1 from public.audit_log a where a.table_name = 'attendance_marks' and a.action = 'update'
                    and a.old_data ->> 'status' = 'absent' and a.new_data ->> 'status' = 'present'
@@ -110,8 +120,10 @@ select is((public.upsert_marks(tests.uid('assess_7a'), jsonb_build_array(jsonb_b
 select is(jsonb_array_length(public.upsert_marks(tests.uid('assess_7a'),
             jsonb_build_array(jsonb_build_object('student_id', tests.uid('student_a1'), 'score', 45, 'expected_version', 7))) -> 'conflicts'),
           1, 'marks: an edit based on an old version comes back as a conflict, not saved');
+:reader
 select results_eq($$select score from public.marks where id = tests.uid('mark_a1')$$, $$values (40.00::numeric)$$,
                   'marks: the conflicting edit did not overwrite the existing mark');
+:unreader
 
 -- Teachers cannot use admin-only correction.
 select throws_ok($$select public.admin_change_mark(tests.uid('mark_a1'), 10, 'Because', 1)$$, 'PT403', 'not_allowed',

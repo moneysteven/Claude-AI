@@ -24,7 +24,9 @@ ok 15 - Ministry without MFA: refused
 ok 16 - a school principal: cannot use the Ministry view
 
 ok 17 - admin without MFA: sees no students
+scholarhelm_record_reader
 ok 18 - admin without MFA: sees no marks
+authenticated
 ok 19 - admin without MFA: cannot search the audit log
 ok 20 - admin without MFA: cannot send an emergency broadcast
 ok 21 - admin without MFA: cannot change a mark

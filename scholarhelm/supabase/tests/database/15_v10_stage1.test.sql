@@ -95,6 +95,7 @@ create temp table wrong on commit drop as select public.accept_guardian_invite('
 select is((select r ->> 'linked' from wrong), 'false', 'A6: a wrong code links nothing');
 select is((select r - 'message' from wrong), '{"linked": false}'::jsonb, 'A6: a wrong code reveals nothing about any child');
 select is((select count(*)::int from public.students), 0, 'A6: the outsider still sees no child');
+select tests.wait_passes();
 select is(public.accept_guardian_invite((select r ->> 'code' from inv)) ->> 'first_name', 'Pupil', 'A6: the right code links the child');
 select is((select count(*)::int from public.students), 1, 'A6: the new parent sees that one child');
 select is(public.accept_guardian_invite((select r ->> 'code' from inv)), (select r from wrong), 'A6: a used code gives the same answer as a wrong one');
@@ -106,10 +107,15 @@ update public.guardian_invites set created_at = now() - interval '10 days', expi
  where student_id = tests.uid('pupil_a6');
 :login('parent_b');
 select is(public.accept_guardian_invite((select r ->> 'code' from inv2)), (select r from wrong), 'A6: an expired code gives the same answer as a wrong one');
+select tests.wait_passes();
 select is(public.accept_guardian_invite('BBBBB-BBBBB') ->> 'linked', 'false', 'A6: try 2');
+select tests.wait_passes();
 select is(public.accept_guardian_invite('CCCCC-CCCCC') ->> 'linked', 'false', 'A6: try 3');
+select tests.wait_passes();
 select is(public.accept_guardian_invite('DDDDD-DDDDD') ->> 'linked', 'false', 'A6: try 4');
+select tests.wait_passes();
 select is(public.accept_guardian_invite('EEEEE-EEEEE') ->> 'linked', 'false', 'A6: try 5');
+select tests.wait_passes();
 select throws_ok($$select public.accept_guardian_invite('FFFFF-FFFFF')$$, 'PT429', 'rate_limited', 'A6: the sixth try in 15 minutes is refused');
 
 :login('admin_a');
@@ -133,8 +139,12 @@ select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c
           'B1: every public view uses the reader''s own read rules');
 :login('parent_a1');
 select is((select count(*)::int from public.students where id = tests.uid('student_a2')), 0, 'B1: a parent asking for another family''s child gets nothing');
+:reader
 select is((select count(*)::int from public.marks where student_id = tests.uid('student_a2')), 0, 'B1: ...nor that child''s marks');
+:unreader
+:reader
 select is((select count(*)::int from public.attendance_summary where student_id = tests.uid('student_a2')), 0, 'B1: ...nor attendance');
+:unreader
 select is((select count(*)::int from public.fee_balances where student_id = tests.uid('student_a2')), 0, 'B1: ...nor fees');
 :login('driver_a');
 select is((select count(*)::int from public.bus_routes where id = tests.uid('route_a2')), 0, 'B1: a driver asking for another route gets nothing');
@@ -258,14 +268,20 @@ insert into public.attendance_marks (school_id, register_id, student_id, status,
   (tests.uid('school_a'), tests.uid('reg_d3_2'), tests.uid('student_a1'), 'present', null, tests.uid('teacher_a1')),
   (tests.uid('school_a'), tests.uid('reg_d3_3'), tests.uid('student_a1'), 'excused', null, tests.uid('teacher_a1'));
 :login('parent_a1');
+:reader
 select is((select school_days::text || '/' || days_present || '/' || days_late || '/' || days_absent || '/' || days_excused
              from public.attendance_summary where student_id = tests.uid('student_a1') and term_id = tests.uid('term_a')),
           '3/2/1/1/1', 'D3: 3 school days, 2 present (1 of them late), 1 absent, 1 excused');
+:unreader
+:reader
 select is((select attendance_percent from public.attendance_summary where student_id = tests.uid('student_a1') and term_id = tests.uid('term_a')),
           66.7::numeric, 'D3: attendance is 66.7 %, worked out from the register');
+:unreader
+:reader
 select is((public.home_family() -> 'children' -> 0 ->> 'attendance_rate')::numeric,
           (select attendance_percent from public.attendance_summary where student_id = tests.uid('student_a1') and term_id = tests.uid('term_a')),
           'D3: the home screen shows the same number');
+:unreader
 
 -- =====================================================================
 -- D4. Real dates; warnings for weekends, public holidays and holidays
@@ -297,11 +313,15 @@ select throws_ok($$update public.marks set score = 51 where id = tests.uid('mark
 select throws_ok($$update public.marks set score = -1 where id = tests.uid('mark_a1')$$, '23514', null, 'D6: a mark below 0 is refused');
 update public.assessments set released_at = null, released_by = null where id = tests.uid('assess_7a');
 :login('parent_a1');
+:reader
 select is((select count(*)::int from public.marks where student_id = tests.uid('student_a1')), 0, 'D6: before release the parent sees no mark');
+:unreader
 :login('teacher_a1');
 select lives_ok($$select public.release_marks(tests.uid('assess_7a'))$$, 'D6: the teacher releases the marks');
 :login('parent_a1');
+:reader
 select is((select count(*)::int from public.marks where student_id = tests.uid('student_a1')), 1, 'D6: after release the parent sees it');
+:unreader
 :postgres
 select is((select count(*)::int from public.audit_log where table_name = 'assessments' and row_id = tests.uid('assess_7a')::text
              and note = 'Released marks to students and parents'), 1, 'D6: the release is logged');

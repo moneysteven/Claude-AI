@@ -14,10 +14,16 @@ select is_empty($$select 1 from public.students where school_id = tests.uid('sch
                 'parent: cannot read any student of another school');
 
 -- Attendance and marks
+:reader
 select is((select count(*)::int from public.attendance_marks), 1, 'parent: sees only their child''s attendance (1 mark)');
+:unreader
+:reader
 select is((select count(*)::int from public.attendance_marks where student_id <> tests.uid('student_a1')), 0,
           'parent: no attendance of other children');
+:unreader
+:reader
 select results_eq('select score from public.marks', $$values (40.00::numeric)$$, 'parent: sees only their child''s mark');
+:unreader
 select is((public.attendance_summary(tests.uid('student_a1'), '2026-09-01', '2026-12-31') ->> 'absent')::int, 1,
           'parent: attendance summary works for own child');
 select throws_ok($$select public.attendance_summary(tests.uid('student_a2'), '2026-09-01', '2026-12-31')$$,
@@ -27,7 +33,9 @@ select throws_ok($$select public.attendance_summary(tests.uid('student_a2'), '20
 select is((select count(*)::int from public.guardian_links), 1, 'parent: sees only their own guardian link');
 select is_empty($$select 1 from public.profiles where id = tests.uid('parent_a2')$$,
                 'parent: cannot read another parent''s profile');
+:reader
 select is_empty('select 1 from public.incidents', 'parent: cannot read incident reports directly');
+:unreader
 select results_eq($$select summary from public.parent_incident_summaries(tests.uid('student_a1'))$$,
                   $$values ('Late three times this week.'::text)$$,
                   'parent: sees only the shared incident summary, not the full report or the private one');

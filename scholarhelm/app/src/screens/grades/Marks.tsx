@@ -155,24 +155,21 @@ export default function Marks() {
     (async () => {
       // The school's grading scale, fetched alongside the rest. Without one, only percentages are shown.
       const bands = supabase.from('grading_bands').select('school_id, min_percent, letter, label').then((r) => r);
-      // The children and their marks are asked for at the same time: the
-      // marks are limited on the server to this person's own children (or
-      // themselves), through the same link the children list uses.
-      const MARKS = 'student_id, school_id, score, comment, assessments(title, kind, max_score, created_at, class_subjects(subjects(name)))';
-      const [kidsRes, marksRes] = active.role === 'student'
-        ? await Promise.all([
-          supabase.from('students').select('id, first_name, last_name').eq('user_id', session.user.id),
-          supabase.from('marks').select(`${MARKS}, students!inner(user_id)`).eq('students.user_id', session.user.id),
-        ])
-        : await Promise.all([
-          supabase.rpc('home_family'),
-          supabase.from('marks').select(`${MARKS}, students!inner(guardian_links!inner(guardian_user_id))`)
-            .eq('students.guardian_links.guardian_user_id', session.user.id),
-        ]);
-      if (kidsRes.error) return setError(friendlyError(kidsRes.error));
-      const list: Kid[] = active.role === 'student' ? ((kidsRes.data as Kid[]) ?? []) : (((kidsRes.data as { children: Kid[] }).children) ?? []);
-      const { data: m, error: me } = marksRes;
+      let list: Kid[];
+      if (active.role === 'student') {
+        const { data, error: e } = await supabase.from('students').select('id, first_name, last_name').eq('user_id', session.user.id);
+        if (e) return setError(friendlyError(e));
+        list = (data as Kid[]) ?? [];
+      } else {
+        const { data, error: e } = await supabase.rpc('home_family');
+        if (e) return setError(friendlyError(e));
+        list = ((data as { children: Kid[] }).children ?? []);
+      }
+      // Each child's marks come through open_student_record, which logs the opening (step 3).
+      const opened = await Promise.all(list.map((k) => supabase.rpc('open_student_record', { p_student: k.id, p_parts: ['marks'] })));
+      const me = opened.find((r) => r.error)?.error;
       if (me) return setError(friendlyError(me));
+      const m = opened.flatMap((r) => ((r.data as { marks?: MarkRow[] } | null)?.marks ?? []));
       const { data: g } = await bands;
       const map: Scales = new Map();
       for (const b of (g as (GradeBand & { school_id: string })[] | null) ?? []) map.set(b.school_id, [...(map.get(b.school_id) ?? []), b]);
