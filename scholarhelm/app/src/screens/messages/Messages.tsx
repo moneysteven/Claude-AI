@@ -1,9 +1,13 @@
 // Parent-teacher messages. One parent, one staff member, about one child.
 // Only during the school's messaging hours; every message is kept.
+// Step 2b: conversations are chunky cards with initials; my messages are
+// green bubbles, theirs white chunky bubbles; an empty list shows a drawing.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { Clock, Flag, MessageSquare, Plus, Send } from 'lucide-react';
-import { Alert, Button, ButtonLink, Card, Dialog, EmptyState, ErrorState, ListRow, PageHeader, Skeleton, TextField } from '../../design';
+import { Clock, Flag, Plus, Send } from 'lucide-react';
+import { Alert, Button, ButtonLink, Card, Dialog, ErrorState, PageHeader, Skeleton, TextField } from '../../design';
+import { EmptyIllustrated, Initials, StatusPill } from '../../design/bold';
+import { t } from '../../lib/i18n';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatTime, relativeTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -30,34 +34,43 @@ function HoursNote() {
   const open = useRpc<boolean | null>(active?.school ? 'messaging_open_now' : null, { p_school: active?.school?.id });
   if (open.data !== false) return null;
   return (
-    <Alert tone="info" title="Messaging is closed right now">
-      Messages can be sent {hoursText(active?.settings)}. You can still read earlier messages. For an emergency, phone the school.
+    <Alert tone="info" title={t('messages.closedTitle')}>
+      {t('messages.closedBody', { hours: hoursText(active?.settings) })}
     </Alert>
   );
 }
 
-/** /messages */
+/** /messages: each conversation is a chunky card (step 2b) with the other person's initials, the subject and the last message. */
 export function MessagesHome() {
   const state = useRpc<Conversation[]>('my_conversations');
   return (
     <>
-      <PageHeader title="Messages" action={<ButtonLink to="/messages/new" icon={Plus}>New message</ButtonLink>} />
+      <PageHeader title={t('messages.title')} action={<ButtonLink to="/messages/new" icon={Plus}>{t('messages.new')}</ButtonLink>} />
       <div className="space-y-4">
         <HoursNote />
-        <Card>
-          {state.error ? <ErrorState message={state.error} onRetry={state.reload} /> : !state.data ? <Skeleton lines={4} /> : state.data.length === 0 ? (
-            <EmptyState icon={MessageSquare} title="No messages yet">Start one with New message.</EmptyState>
-          ) : (
-            <div className="divide-y divide-line">
-              {state.data.map((c) => (
-                <ListRow key={c.id} to={`/messages/${c.id}`} icon={MessageSquare}
-                  title={`${c.subject} · ${c.with}`}
-                  detail={`About ${c.student} · ${c.last_from_me ? 'You: ' : ''}${c.last_body ?? ''} · ${relativeTime(c.last_at)}`} />
-              ))}
-            </div>
-          )}
-        </Card>
-        <p className="text-caption text-ink-600">Messages are kept on record and the school can review them. Students cannot be messaged privately.</p>
+        {state.error ? <ErrorState message={state.error} onRetry={state.reload} /> : !state.data ? <Skeleton lines={4} /> : state.data.length === 0 ? (
+          <EmptyIllustrated kind="no-messages" title={t('empty.noMessages')}>{t('messages.noneBody')}</EmptyIllustrated>
+        ) : (
+          <ul className="space-y-3" aria-label={t('messages.title')}>
+            {state.data.map((c) => (
+              <li key={c.id}>
+                <Link to={`/messages/${c.id}`} className="sh-chunky flex min-h-[76px] items-center gap-3.5 px-4 py-3 text-ink no-underline hover:no-underline">
+                  <Initials name={c.with} className="size-11 text-subhead" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="sh-display line-clamp-2 min-w-0 text-row leading-snug">{c.subject}</span>
+                      <span className="shrink-0 text-caption text-ink-600">{relativeTime(c.last_at)}</span>
+                    </span>
+                    <span className="block truncate text-meta text-ink-600">{t('messages.withAbout', { with: c.with, student: c.student })}</span>
+                    {c.last_body && <span className="block truncate text-meta text-ink-600">{c.last_from_me ? t('messages.you', { body: c.last_body }) : c.last_body}</span>}
+                  </span>
+                  {c.closed && <StatusPill tone="date">{t('messages.closedPill')}</StatusPill>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="px-1 text-caption text-ink-600">{t('messages.recordNote')}</p>
       </div>
     </>
   );
@@ -228,19 +241,19 @@ export function Conversation() {
       <PageHeader title={meta?.subject ?? 'Message'} subtitle={<><Link to="/messages">Messages</Link>{meta ? ` · with ${meta.with} · about ${meta.student}` : ''}</>} />
       <div className="space-y-4">
         {reportResult && <Alert tone="info" title="Report">{reportResult}</Alert>}
-        <ol className="space-y-3" aria-label="Messages">
+        <ol className="space-y-3" aria-label={t('messages.title')}>
           {msgs.map((m) => {
             const mine = m.sender_user_id === uid;
             return (
               <li key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[85%] rounded-card border p-3 ${mine ? 'border-helm bg-ok-50' : 'border-line bg-white'}`}>
-                  <p className={`whitespace-pre-line ${m.hidden_at ? 'italic text-ink-600' : ''}`}>{m.body}</p>
-                  <p className="mt-1 flex items-center gap-2 text-caption text-ink-600">
+                <div className={`max-w-[85%] px-4 py-3 ${mine ? 'rounded-[20px] rounded-br-md bg-accent text-on-accent' : 'sh-chunky rounded-bl-md'}`}>
+                  <p className={`whitespace-pre-line ${m.hidden_at ? 'italic opacity-75' : ''}`}>{m.body}</p>
+                  <p className={`mt-1 flex flex-wrap items-center gap-x-2 text-caption ${mine ? 'opacity-85' : 'text-ink-600'}`}>
                     <Clock aria-hidden="true" className="size-4" />
-                    {mine ? 'You' : meta?.with ?? 'Them'} · {relativeTime(m.created_at)}
+                    <span className="whitespace-nowrap">{mine ? t('messages.youShort') : meta?.with ?? t('messages.them')}{` · ${relativeTime(m.created_at)}`}</span>
                     {!mine && !m.hidden_at && (
-                      <button type="button" className="ml-2 inline-flex min-h-11 min-w-11 items-center gap-1 underline" onClick={() => setReporting(m)}>
-                        <Flag aria-hidden="true" className="size-4" /> Report
+                      <button type="button" className="-my-2 ml-1 inline-flex min-h-11 min-w-11 items-center gap-1 rounded-full px-2 font-semibold text-ink hover:bg-fill" onClick={() => setReporting(m)}>
+                        <Flag aria-hidden="true" className="size-4" /> {t('messages.report')}
                       </button>
                     )}
                   </p>
@@ -254,7 +267,7 @@ export function Conversation() {
         {meta?.closed ? <Alert tone="info" title="This conversation is closed" /> : (
           <form onSubmit={send} className="space-y-2">
             <label htmlFor="reply" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Reply</label>
-            <textarea id="reply" required rows={3} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
+            <textarea id="reply" required rows={3} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-2xl border-[1.5px] border-ink-500 bg-white p-3.5 focus:border-2 focus:border-accent" />
             {sendError && <Alert tone="error" title="Not sent">{sendError}</Alert>}
             <Button type="submit" icon={Send} busy={busy}>Send</Button>
           </form>

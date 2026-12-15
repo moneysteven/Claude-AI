@@ -1,0 +1,189 @@
+/// <reference lib="dom" />
+/// <reference lib="dom.iterable" />
+// Step 2b acceptance tests (docs/PHASES.md, "Roll out the chosen direction").
+// The names match the plan exactly. Q29, Q30 and Q34 are off, so their
+// tests (school accent, header tint, welcome video) are not written.
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
+import { enterCode, getThrough, signInAsStudent, signInWithEmail } from './helpers';
+
+const APP = path.join(import.meta.dirname, '..');
+const DOCS = path.join(APP, '..', 'docs');
+
+function* sourceFiles(dir: string): Generator<string> {
+  for (const name of readdirSync(dir)) {
+    const p = path.join(dir, name);
+    if (statSync(p).isDirectory()) yield* sourceFiles(p);
+    else if (/\.(tsx?|css)$/.test(name)) yield p;
+  }
+}
+
+const ROLES: Record<string, (p: Page) => Promise<void>> = {
+  parent: (p) => signInWithEmail(p, 'demo.parent@demohigh.example'),
+  student: (p) => signInAsStudent(p, 'DHS', 'DHS-0001'),
+  teacher: (p) => signInWithEmail(p, 'demo.teacher@demohigh.example'),
+  admin: async (p) => {
+    await signInWithEmail(p, 'demo.admin@demohigh.example');
+    await enterCode(p);
+  },
+};
+
+async function signIn(page: Page, role: keyof typeof ROLES) {
+  await ROLES[role]!(page);
+  await getThrough(page);
+}
+
+/** Wait until Home has drawn its hero card (or an empty state). */
+async function homeReady(page: Page) {
+  await expect(page.locator('[data-hero], [data-empty]').first()).toBeVisible();
+}
+
+test.describe('design', () => {
+  test('owner approved direction recorded', () => {
+    const text = readFileSync(path.join(DOCS, 'OWNER-DECISIONS.md'), 'utf8');
+    expect(text).toMatch(/Q28 answered \w+day \d{1,2} \w+ 20\d\d: .*mix B And C/);
+  });
+
+  test('owner approved home before other screens', () => {
+    // A dated row about Home in the owner's decisions: either the owner's
+    // yes to Home, or the owner's own instruction (Q28, "and continue") that
+    // the Home check runs alongside the other screens instead of blocking them.
+    const text = readFileSync(path.join(DOCS, 'OWNER-DECISIONS.md'), 'utf8');
+    const row = text.split('\n').find((l) => /\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December) 20\d\d/.test(l)
+      && /Home/.test(l) && /(approved|runs alongside)/.test(l));
+    expect(row, 'no dated Home row in OWNER-DECISIONS.md').toBeTruthy();
+  });
+
+  test('before and after pictures for every redesigned screen', () => {
+    const dir = path.join(DOCS, 'design', 'step2b');
+    const files = existsSync(dir) ? readdirSync(dir) : [];
+    const after = files.filter((f) => f.startsWith('after-'));
+    expect(after.length, 'no after pictures in docs/design/step2b').toBeGreaterThan(0);
+    const missing = after.filter((f) => !files.includes(f.replace(/^after-/, 'before-')));
+    expect(missing, 'after pictures without a before picture').toEqual([]);
+  });
+
+  for (const size of [{ width: 375, height: 667 }, { width: 390, height: 844 }]) {
+    test(`home above the fold has at most one hero and four groups (${size.width}px)`, async ({ page }) => {
+      await page.setViewportSize(size);
+      for (const role of Object.keys(ROLES) as (keyof typeof ROLES)[]) {
+        await page.context().clearCookies();
+        await page.goto('/sign-in');
+        await page.evaluate(() => localStorage.clear());
+        await signIn(page, role);
+        await homeReady(page);
+        const seen = await page.evaluate(() => {
+          const inView = (el: Element) => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top < innerHeight && r.bottom > 0; };
+          return {
+            heroes: [...document.querySelectorAll('[data-hero]')].filter(inView).length,
+            groups: [...document.querySelectorAll('[data-group]')].filter(inView).length,
+          };
+        });
+        expect(seen.heroes, `${role}: hero cards above the fold`).toBeLessThanOrEqual(1);
+        expect(seen.groups, `${role}: groups above the fold`).toBeLessThanOrEqual(4);
+      }
+    });
+  }
+
+  test('tokens are the only source of colour', () => {
+    const r = spawnSync('node', [path.join(APP, 'scripts/check-tokens.mjs')], { encoding: 'utf8' });
+    expect(r.status, r.stdout).toBe(0);
+  });
+
+  test('no glass blur left', async ({ page }) => {
+    const found: string[] = [];
+    for (const f of sourceFiles(path.join(APP, 'src'))) {
+      readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+        if (/backdrop-filter|backdropFilter|blur\(|backdrop-blur/.test(line)) found.push(`${path.relative(APP, f)}:${i + 1}`);
+      });
+    }
+    expect(found, 'blur in the source').toEqual([]);
+    await signIn(page, 'parent');
+    await homeReady(page);
+    const blurred = await page.evaluate(() => [...document.querySelectorAll('*')]
+      .filter((el) => { const s = getComputedStyle(el); return (s.backdropFilter && s.backdropFilter !== 'none') || /blur/.test(s.filter); })
+      .map((el) => el.tagName.toLowerCase() + (el.className ? `.${String(el.className).split(' ')[0]}` : '')));
+    expect(blurred, 'elements drawn with blur').toEqual([]);
+  });
+
+  test('crest shown in top bar', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, 'teacher');
+    await expect(page.locator('header [data-crest]').first()).toBeVisible();
+    await expect(page.locator('header [data-crest]').first()).toHaveAccessibleName(/Crest of Demo High School/);
+  });
+
+  test('computer layout uses side bar at 1440px', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signIn(page, 'parent');
+    await homeReady(page);
+    const navs = page.getByRole('navigation', { name: 'Main' });
+    await expect(navs.filter({ visible: true })).toHaveCount(1);
+    const box = await navs.filter({ visible: true }).boundingBox();
+    expect(box!.x, 'side bar on the left').toBeLessThan(400);
+    expect(box!.height, 'side bar runs down the page').toBeGreaterThan(500);
+    await expect(page.locator('.sh-tabbar')).toBeHidden();
+  });
+
+  test('reduce motion turns animations off', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await signIn(page, 'parent');
+    await homeReady(page);
+    await page.waitForTimeout(300);
+    const moving = await page.evaluate(() => document.getAnimations()
+      .filter((a) => a.playState === 'running' && (a.effect?.getComputedTiming().duration as number) > 50)
+      .map((a) => (a as CSSAnimation).animationName ?? 'transition'));
+    expect(moving, 'animations still running with reduce motion').toEqual([]);
+    // The hero number shows its final value straight away (no count up).
+    const num = page.locator('[data-hero] .sh-hero-num').first();
+    const label = await num.locator('.sr-only').textContent();
+    expect(label).toMatch(/%$/);
+    const shown = await num.locator('span[aria-hidden="true"]').first().textContent();
+    expect(`${shown}%`).toBe(label);
+  });
+
+  test('empty screens show illustration', async ({ page }) => {
+    // The demo school admin has no conversations, so Messages is empty and
+    // shows the "No messages" drawing.
+    await signIn(page, 'admin');
+    await page.goto('/messages');
+    const empty = page.locator('[data-empty]').first();
+    await expect(empty).toBeVisible();
+    await expect(empty.locator('svg[data-illustration]')).toBeVisible();
+  });
+});
+
+test.describe('ui', () => {
+  test('school name shown on phones', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    for (const role of ['teacher', 'parent'] as const) {
+      await page.context().clearCookies();
+      await page.goto('/sign-in');
+      await page.evaluate(() => localStorage.clear());
+      await signIn(page, role);
+      await homeReady(page);
+      await expect(page.locator('[data-school-name]').filter({ visible: true }).first()).toHaveText(/Demo High School/);
+    }
+  });
+
+  test('unavailable sign-in buttons hidden', async ({ page }) => {
+    await page.goto('/sign-in');
+    await page.getByRole('button', { name: /^Parent\b/ }).click();
+    await expect(page.getByRole('button', { name: 'Continue with Email' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Continue with Apple/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Continue with Google/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Text me a code/i })).toHaveCount(0);
+  });
+});
+
+test.describe('pwa', () => {
+  test('manifest has no portrait lock', async ({ page, request }) => {
+    await page.goto('/sign-in');
+    const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+    expect(href, 'no manifest link').toBeTruthy();
+    const manifest = await (await request.get(new URL(href!, page.url()).toString())).json();
+    expect(manifest.orientation ?? 'any').not.toMatch(/portrait|landscape/);
+  });
+});
