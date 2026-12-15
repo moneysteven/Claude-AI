@@ -88,13 +88,27 @@ test.describe.serial('absence-note photos (off by default)', () => {
   });
 
   test('upload › a large photo is shrunk to 2 megapixels on the phone before it is sent', async ({ page }) => {
-    // Photos are on from the test before. A 6-megapixel picture would be refused by the server (over 2 MP).
-    let sent: { w: number; h: number } | null = null;
-    page.on('request', (r) => {
-      if (r.method() === 'POST' && r.url().includes('/storage/v1/object/inbox/')) {
-        const b = r.postDataBuffer();
-        if (b && b.subarray(1, 4).toString() === 'PNG') sent = { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
-      }
+    // Photos are on from the test before. A 6-megapixel picture would cost the server more CPU to re-encode.
+    // Note the picture size the phone sends to the inbox (the browser does
+    // not show a Blob body to the test any other way).
+    await page.addInitScript(() => {
+      const w = window as unknown as { __sent?: { w: number; h: number }; fetch: typeof fetch };
+      const real = w.fetch.bind(window);
+      w.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (url.includes('/storage/v1/object/inbox/') && init?.body instanceof Blob) {
+          const b = new Uint8Array(await init.body.arrayBuffer());
+          const v = new DataView(b.buffer);
+          if (b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) w.__sent = { w: v.getUint32(16), h: v.getUint32(20) }; // PNG
+          else for (let i = 2; i + 9 < b.length; ) { // JPEG: find the frame header
+            if (b[i] !== 0xff) break;
+            const m = b[i + 1]!;
+            if (m >= 0xc0 && m <= 0xc2) { w.__sent = { w: v.getUint16(i + 7), h: v.getUint16(i + 5) }; break; }
+            i += 2 + v.getUint16(i + 2);
+          }
+        }
+        return real(input, init);
+      };
     });
     await signInWithEmail(page, 'demo.parent@demohigh.example');
     await getThrough(page);
@@ -104,8 +118,9 @@ test.describe.serial('absence-note photos (off by default)', () => {
     await kemar.getByLabel(/Photo of a note/).setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: bigPng(3000, 2000) });
     await kemar.getByRole('button', { name: 'Send absence note' }).click();
     await expect(kemar.getByText('Note sent')).toBeVisible();
-    expect(sent).not.toBeNull();
-    const s = sent as unknown as { w: number; h: number };
+    const s = await page.evaluate(() => (window as unknown as { __sent?: { w: number; h: number } }).__sent);
+    expect(s).toBeTruthy();
+    if (!s) return;
     expect(s.w * s.h).toBeLessThanOrEqual(2_000_000);
     expect(Math.abs(s.w / s.h - 1.5)).toBeLessThan(0.01);
   });

@@ -75,6 +75,6 @@ A signed-out visitor can read only the published privacy notice and call `app_st
 ## Known wider-than-needed rights (to tighten)
 
 1. **Homework files:** any student, parent or staff member at the school can open any homework file of that school, not just their class (`20261207001800_ministry_storage_jobs.sql:159`). The rows are class-scoped; the files are not.
-2. **Teachers read parents' names and phones** for every pupil they teach in any subject, not only their form class. Matches the Stage 2 matrix, but worth a decision.
+2. **Teachers read parents' names and phones** for every pupil they teach in any subject, not only their form class. Matches the Stage 2 matrix, but worth a decision. Since the loopholes round they no longer read the `profiles` table directly (only their own row); names come through the logged list functions.
 3. **Ministry grouping:** a parish total minus the shown schools can reveal a hidden school (`docs/stage-3/SECURITY-REVIEW.md`, limitation 1). Not relevant while the Ministry role is hidden.
-4. **Reads are not logged** (except counsellor notes and audit searches), so a teacher who opens every pupil record leaves no trace. See `docs/THREAT-MODEL.md`.
+4. ~~**Reads are not logged**~~ Closed: records open through `open_student_record` (step 3), and every list and summary is logged with its row count (loopholes round). See `docs/THREAT-MODEL.md` rows 12 and 13.

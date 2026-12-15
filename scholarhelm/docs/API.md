@@ -212,7 +212,15 @@ From `supabase/migrations/20261215000100` to `20261215000600` and `supabase/func
 | `assessment_marks` | T, A | `p_assessment` | POST; read limit; teaches the subject | marks of one assessment (≤300) |
 | `my_reported_incidents` | T, A | `p_limit` (default 30, at most 100) | POST; read limit | incidents the person reported |
 
-`marks`, `attendance_marks`, `incidents`, the `attendance_summary` view and `students.date_of_birth` can no longer be read directly by browser roles (`SELECT` revoked). Home screens and dashboard summaries (`home_*`, `early_warning`, `admin_alerts`, `attendance_summary()`) still read them, unlogged, as counts and short lists.
+`marks`, `attendance_marks`, `incidents`, the `attendance_summary` view and `students.date_of_birth` can no longer be read directly by browser roles (`SELECT` revoked).
+
+**Lists and summaries (loopholes round, 15 December 2026).** Names come only through functions now: browser roles read only their own `students` row (a student) or their children's (a parent), and only their own `profiles` row.
+
+| Function | Who | Inputs | Checks | Returns |
+|---|---|---|---|---|
+| `pupil_list` | everyone signed in (only pupils they may see) | one of `p_school`, `p_class`, `p_ids` (at most 500), or none (all they may see); optional `p_assessment` | POST only; read limit; logged | `id, first_name, last_name, preferred_name, student_number, class_id, class_name`, at most 2,000 rows |
+
+Every list and summary function (`pupil_list`, `my_pupils`, `people_directory`, `message_contacts`, `my_conversations`, `home_admin`, `home_teacher`, `home_family`, `home_student`, `home_driver`, `school_overview`, `early_warning`, `admin_alerts`, `attendance_summary()`, `fee_overview`, `fee_statement`, `merit_totals_by_class`, `merits_family`, `merits_teacher`, `sba_family`, `sba_teacher`, `sba_grid`, `study_family`, `study_teacher`, `driver_roster`, `broadcast_status`, `parent_incident_summaries`, `ministry_*`) is **POST only** (a GET returns 405), counts against the 600-a-minute read limit and writes one `audit_log` row (`list_open`, `new_data = {fn, rows}`). More than 3,000 rows in 10 minutes alerts the school admins and the platform owner ("Many names and lists opened", once per 10 minutes); more than 20,000 rows in an hour is refused (`rate_limited`). Both numbers are guesses, in `private.list_watch_settings`.
 
 ### Request size
 
@@ -229,7 +237,7 @@ From `supabase/migrations/20261215000100` to `20261215000600` and `supabase/func
 | `unlock` | none | `{action:'unlock', device_id, nonce, pin, signature}`, where `signature` signs `scholarhelm-pin-unlock\n<device_id>\n<nonce>` | 200 `{wrapping_key}` | 401 `{error:'pin_wrong', tries_left, wait_seconds}`; 401 `{error:'pin_reset', tries_left:0}` (fifth wrong PIN: key and PIN deleted, that sign-in ended on the server; the sealed copy can never be opened, sign in with the password); 401 `bad_device` (wrong device key: does not count as a PIN try); 409 `challenge_expired`; 404 `pin_not_set` |
 | `remove` | the person's | `{action:'remove', all?:true}` | 200 `{removed}` | 401 |
 
-Server side: scrypt N=2^16, r=8, p=1, 32-byte output, 16-byte salt, stored as `scrypt$N$r$p$salt$hash` in `private.trusted_phones` (not reachable from the browser). Measured 2026-12-15: about 0.45–0.55 s per hash in Deno on the build computer, inside the Edge Function CPU limit (see `docs/THREAT-MODEL.md` for the limit). The slow hash runs only after the device signature checks out. The PIN row is tied to the sign-in (session): when that sign-in ends (sign out, sign out everywhere, the fifth wrong PIN, Supabase revoking it), the wrapping key is deleted by a trigger on `auth.sessions`. At most 5 PIN phones per person; a PIN lasts 30 days from last use. Other functions: `pin_begin` (called by the Edge Function with the person's token), `pin_remove(p_all)`, `my_pin_phones()` (browser); `pin_save`, `pin_challenge`, `pin_lookup`, `pin_finish` (service key only).
+Server side: scrypt N=2^14, r=8, p=1, 32-byte output, 16-byte salt, stored as `scrypt$N$r$p$salt$hash` in `private.trusted_phones` (not reachable from the browser). N was 2^16 until the loopholes round; lowered to stay under a 200 ms CPU limit (41–64 ms measured in the local Edge Runtime; the trade-off is in `docs/THREAT-MODEL.md`). Hashes stored with N=2^16 still check, because N is read from the stored value. The slow hash runs only after the device signature checks out. The PIN row is tied to the sign-in (session): when that sign-in ends (sign out, sign out everywhere, the fifth wrong PIN, Supabase revoking it), the wrapping key is deleted by a trigger on `auth.sessions`. At most 5 PIN phones per person; a PIN lasts 30 days from last use. Other functions: `pin_begin` (called by the Edge Function with the person's token), `pin_remove(p_all)`, `my_pin_phones()` (browser); `pin_save`, `pin_challenge`, `pin_lookup`, `pin_finish` (service key only).
 
 ### Password reset with an emailed code (Edge Function `reset`)
 
