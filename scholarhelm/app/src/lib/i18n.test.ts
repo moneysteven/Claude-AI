@@ -16,6 +16,8 @@ export const REDESIGNED = [
   'src/shell/AppShell.tsx',
   'src/shell/TabBar.tsx',
   'src/shell/DemoBanner.tsx',
+  'src/auth/SignIn.tsx',
+  'src/auth/AuthLayout.tsx',
   'src/screens/home/FamilyHome.tsx',
   'src/screens/home/StudentHome.tsx',
   'src/screens/home/TeacherHome.tsx',

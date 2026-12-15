@@ -19,13 +19,13 @@ export function Card({ title, action, children, className = '', as: Tag = 'secti
   if (!title && !action) return <Tag className={`${box} ${className}`}>{children}</Tag>;
   return (
     <Tag className={className} aria-labelledby={title ? id : undefined}>
-      <div className="mb-2 flex min-h-6 items-end justify-between gap-3 px-4">
+      <div className="mb-2.5 flex min-h-6 items-end justify-between gap-3 px-1">
         {title && (
-          <h2 id={id} className="min-w-0 text-caption font-semibold text-ink-600">
+          <h2 id={id} className="sh-display min-w-0 text-lead text-ink">
             {title}
           </h2>
         )}
-        {action && <div className="shrink-0 whitespace-nowrap text-caption">{action}</div>}
+        {action && <div className="shrink-0 whitespace-nowrap text-subhead">{action}</div>}
       </div>
       <div className={box}>{children}</div>
     </Tag>
