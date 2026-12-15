@@ -134,6 +134,7 @@ The owner replied "go" to the plan in `docs/PHASES.md` (step 0) with no changes.
 - Q35 Turnstile key: off on the live app until the owner creates one; on in tests.
 - Q36 downloads: none in this plan.
 - Q37 PIN with no signal: off.
+- Q28 answered Tuesday 15 December 2026: "mix B And C and continue". The mix is written down in `docs/design/STEP2-MIX-BC.md`. Because the owner said "continue", the Home check runs alongside the rest of step 2b rather than blocking it: Home pictures are sent first, and later screens are adjusted if the owner asks.
 
 ## Open questions (only the owner can answer)
 
