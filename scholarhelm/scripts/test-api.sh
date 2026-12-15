@@ -19,4 +19,8 @@ first="${PIPESTATUS[0]}"
 API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" DB_URL="${DB_URL:-}" MAILPIT_URL="${MAILPIT_URL:-}" \
   node scripts/api-step3-test.mjs | tee supabase/tests/results/api-step3-tests.txt
 second="${PIPESTATUS[0]}"
-[ "$first" = 0 ] && [ "$second" = 0 ]
+# Sign-in v2: trusted devices, unlock (Edge Function unlock), Devices signed in.
+API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+  node scripts/api-signin-test.mjs | tee supabase/tests/results/api-signin-tests.txt
+third="${PIPESTATUS[0]}"
+[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ]
