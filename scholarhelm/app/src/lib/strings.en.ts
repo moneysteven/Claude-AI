@@ -275,6 +275,7 @@ export const EN = {
   'teacher.takenLine': '{absent} absent, {late} late · {n} pupils',
   'teacher.takeRegister': 'Take the register',
   'teacher.changeRegister': 'Change the register',
+  'teacher.registerTaken': 'Register taken.',
   'teacher.noMoreLessons': 'No more lessons today',
   'teacher.allRegisters': 'Registers done',
   'teacher.needsDoing': 'Needs doing',

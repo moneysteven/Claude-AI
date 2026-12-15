@@ -87,7 +87,7 @@ export function TeacherHome({ school }: { school: string | null }) {
                           </span>
                         </span>
                         <Link to={`/register/${c.id}`} className="inline-flex min-h-11 items-center text-subhead font-semibold text-ink">
-                          {c.register ? t('teacher.changeRegister') : t('teacher.takeRegister')}
+                          {c.register ? <><span className="sr-only">{t('teacher.registerTaken')} </span>{t('teacher.changeRegister')}</> : t('teacher.takeRegister')}
                         </Link>
                       </div>
                     </section>
