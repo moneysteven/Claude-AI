@@ -128,5 +128,29 @@ select throws_ok($$select private.refuse_formula_cell(E'\t=1+1')$$, 'PT400', nul
 select throws_ok($$select private.refuse_formula_cell('@SUM(A1)')$$, 'PT400', null, 'import: @ is refused');
 select throws_ok($$select private.refuse_formula_cell('-2+3')$$, 'PT400', null, 'import: - is refused');
 
+
+-- =====================================================================
+-- perf › the busiest row rules work out the person's facts once
+-- =====================================================================
+select is_empty($$
+  select tablename from pg_policies
+   where schemaname = 'public'
+     and tablename in ('attendance_registers', 'attendance_marks', 'marks', 'assessments', 'homework', 'study_lists', 'merit_points',
+                       'homework_completions', 'sba_stage_done', 'study_ticks', 'guardian_links', 'memberships', 'classes',
+                       'class_subjects', 'timetable_slots', 'students', 'incidents', 'absence_notes', 'progress_reports',
+                       'academic_years', 'terms', 'subjects', 'grading_bands', 'grading_scales', 'notifications')
+     and (qual ~ 'rls\.(is_admin|has_role|is_staff|can_read_student|can_read_class|teaches_student|teaches_class|is_guardian_of|is_student_self|in_class_family|has_cap|class_of_class_subject)\('
+          or qual ~ 'records\.register_has_visible_mark'
+          or replace(qual, 'SELECT auth.uid()', '') ~ 'auth\.uid\(\)')$$,
+  'perf › the busiest row rules work out the person''s facts once (no helper call per row)');
+select is_empty($$
+  select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'rls' and p.proname like 'my\_%' and (p.provolatile <> 's' or not p.prosecdef
+     or not exists (select 1 from unnest(p.proconfig) c where c = 'search_path=""'))$$,
+  'perf: the new helpers are STABLE, run with a fixed empty search_path');
+:login('parent_a1');
+select is((select count(*)::int from public.attendance_registers), 1, 'perf: a parent still sees exactly the register with their child''s mark');
+:postgres
+
 select * from finish();
 rollback;
