@@ -140,16 +140,15 @@ function ChildAttendance({ child }: { child: Child }) {
   const load = useCallback(async () => {
     setError(null);
     const [m, n] = await Promise.all([
-      supabase.from('attendance_marks').select('status, attendance_registers!inner(register_date)')
-        .eq('student_id', child.id).neq('status', 'present')
-        .gte('attendance_registers.register_date', from)
-        .order('register_date', { referencedTable: 'attendance_registers', ascending: false }),
+      // Through open_student_record, which logs the opening (step 3).
+      supabase.rpc('open_student_record', { p_student: child.id, p_parts: ['attendance'] }),
       supabase.from('absence_notes').select('id, student_id, from_date, to_date, reason, status, review_comment, created_at')
         .eq('student_id', child.id).is('deleted_at', null).order('created_at', { ascending: false }).limit(10),
     ]);
     if (m.error || n.error) return setError(friendlyError(m.error ?? n.error));
-    const rows = ((m.data ?? []) as unknown as { status: Mark; attendance_registers: { register_date: string } }[])
-      .map((r) => ({ status: r.status, register_date: r.attendance_registers.register_date }))
+    const rows = (((m.data as { attendance?: DayMark[] } | null)?.attendance ?? []))
+      .filter((r) => r.status !== 'present' && r.register_date >= from)
+      .map((r) => ({ status: r.status, register_date: r.register_date }))
       .sort((a, b) => b.register_date.localeCompare(a.register_date));
     setDays(rows);
     setNotes((n.data as AbsenceNote[]) ?? []);

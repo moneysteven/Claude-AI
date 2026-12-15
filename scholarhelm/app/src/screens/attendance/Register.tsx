@@ -85,7 +85,7 @@ export function TakeRegister() {
       const start: Record<string, Mark> = Object.fromEntries(ps.map((p) => [p.id, 'present' as Mark]));
       const ex = reg.data as Existing | null;
       if (ex) {
-        const { data, error } = await supabase.from('attendance_marks').select('student_id, status').eq('register_id', ex.id);
+        const { data, error } = await supabase.rpc('register_marks', { p_register: ex.id });
         if (error) throw error;
         for (const m of (data as { student_id: string; status: Mark }[]) ?? []) if (m.student_id in start) start[m.student_id] = m.status;
       }

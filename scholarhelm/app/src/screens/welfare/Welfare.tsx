@@ -198,8 +198,7 @@ function StaffWelfare() {
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       if (!data.user) return;
-      supabase.from('incidents').select('id, student_id, occurred_at, category, status').eq('reported_by', data.user.id)
-        .order('occurred_at', { ascending: false }).limit(30)
+      supabase.rpc('my_reported_incidents', { p_limit: 30 })
         .then(({ data: rows }) => setMine((rows as MyIncident[]) ?? []));
     });
   }, [tick, uid]);

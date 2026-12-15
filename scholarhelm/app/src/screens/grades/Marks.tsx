@@ -165,10 +165,11 @@ export default function Marks() {
         if (e) return setError(friendlyError(e));
         list = ((data as { children: Kid[] }).children ?? []);
       }
-      const { data: m, error: me } = await supabase.from('marks')
-        .select('student_id, school_id, score, comment, assessments(title, kind, max_score, created_at, class_subjects(subjects(name)))')
-        .in('student_id', list.map((k) => k.id).concat('00000000-0000-0000-0000-000000000000'));
+      // Each child's marks come through open_student_record, which logs the opening (step 3).
+      const opened = await Promise.all(list.map((k) => supabase.rpc('open_student_record', { p_student: k.id, p_parts: ['marks'] })));
+      const me = opened.find((r) => r.error)?.error;
       if (me) return setError(friendlyError(me));
+      const m = opened.flatMap((r) => ((r.data as { marks?: MarkRow[] } | null)?.marks ?? []));
       const { data: g } = await bands;
       const map: Scales = new Map();
       for (const b of (g as (GradeBand & { school_id: string })[] | null) ?? []) map.set(b.school_id, [...(map.get(b.school_id) ?? []), b]);

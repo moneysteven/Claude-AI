@@ -206,7 +206,7 @@ export function EnterMarks() {
       const classId = (ad as unknown as { class_subjects: { class_id: string } }).class_subjects.class_id;
       const [ps, ms] = await Promise.all([
         pupilsOfClass(classId),
-        supabase.from('marks').select('id, student_id, score, comment, version').eq('assessment_id', assessmentId),
+        supabase.rpc('assessment_marks', { p_assessment: assessmentId }),
       ]);
       if (ms.error) throw ms.error;
       const map = new Map(((ms.data as MarkRow[]) ?? []).map((m) => [m.student_id, m]));
