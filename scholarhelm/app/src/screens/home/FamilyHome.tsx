@@ -154,7 +154,7 @@ export function FamilyHome() {
           const shownTodo = todo.slice(0, Math.max(0, 4 - consent.length));
           const shownStages = stages.slice(0, Math.max(0, 4 - consent.length - shownTodo.length));
           return (
-            <div className="space-y-8">
+            <div className="space-y-8" data-home="">
               <ChildSwitcher kids={d.children} selected={kid.id} />
               <div className="space-y-6">
                 <Hero title={t('family.heroTitle', { name: kid.first_name })}

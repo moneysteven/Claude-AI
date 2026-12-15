@@ -426,3 +426,15 @@ html[data-contrast="high"] :is(.sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-
   .sh-bus-pulse { display: none; }
   a.sh-chunky:active, button.sh-chunky:active, .sh-btn-chunky:active { transform: none !important; }
 }
+
+/* ===================================================================
+   Computer layout (step 2b): Home in two columns from 1280 px. The hero
+   and quick actions stay in the left column, the lists flow on
+   the right.
+   =================================================================== */
+@media (min-width: 1280px) {
+  [data-home]::after { content: ""; display: block; clear: both; }
+  [data-home] > :first-child { float: left; width: calc(51% - 16px); }
+  [data-home] > :not(:first-child) { margin-left: 51%; }
+  [data-home] > :nth-child(2) { margin-top: 0 !important; }
+}

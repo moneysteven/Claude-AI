@@ -70,7 +70,7 @@ export function AdminHome({ school }: { school: string | null }) {
             { to: '/alerts', n: d.incidents_open, icon: ShieldAlert, title: tn('admin.incidents', d.incidents_open), pill: 'waiting' as const },
           ].filter((w) => w.n > 0);
           return (
-            <div className="space-y-8">
+            <div className="space-y-8" data-home="">
               {d.open_sos > 0 && (
                 <Alert tone="error" title={t('admin.sos', { n: d.open_sos })} action={<ButtonLink to="/alerts" variant="danger" icon={Siren}>{t('admin.openNow')}</ButtonLink>}>
                   {t('admin.sosBody')}

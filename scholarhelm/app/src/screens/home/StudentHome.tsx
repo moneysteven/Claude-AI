@@ -57,7 +57,7 @@ export function StudentHome() {
           const points = (merits.data ?? [])[0];
           const things = homework.length + stages.length + revise.length;
           return (
-            <div className="space-y-8">
+            <div className="space-y-8" data-home="">
               <div className="space-y-6">
                 <Hero title={t('student.heroTitle')}
                   label={lesson ? <HeroNowLabel pill={now ? t('timetable.now') : t('timetable.next')} times={t('timetable.range', { from: formatTime(lesson.starts_at), to: formatTime(lesson.ends_at) })} /> : t('student.noMoreLessons')}>

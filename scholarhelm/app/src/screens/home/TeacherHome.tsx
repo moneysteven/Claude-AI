@@ -46,7 +46,7 @@ export function TeacherHome({ school }: { school: string | null }) {
           const others = d.form_classes.filter((c) => c !== pending);
           const waiting = d.absence_notes_waiting + d.unread;
           return (
-            <div className="space-y-8">
+            <div className="space-y-8" data-home="">
               <div className="space-y-6">
                 {pending ? (
                   <Hero heading title={t('teacher.formClass', { name: pending.name })} label={t('teacher.formClass', { name: pending.name })} aside={t('teacher.registerToday')}>
