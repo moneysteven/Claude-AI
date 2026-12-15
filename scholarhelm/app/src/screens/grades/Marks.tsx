@@ -1,9 +1,18 @@
 // Marks for a student (their own) or a parent (each child), by subject.
+// Step 2b "B and C mixed" (docs/design/STEP2-MIX-BC.md): the hero card (B)
+// holds the average so far as the one big number, its grade and a bar; each
+// subject is a chunky card (C) with its icon, latest grade and trend, and
+// opens to show every piece of work. Parents with more than one child pick
+// the child with tabs, which share the child chosen on Home.
 import { useEffect, useState } from 'react';
-import { BookOpen, ChevronRight, TrendingDown, TrendingUp } from 'lucide-react';
-import { EmptyState, ErrorState, PageHeader, Skeleton } from '../../design';
+import { ChevronDown, TrendingDown, TrendingUp } from 'lucide-react';
+import { ErrorState, PageHeader, Skeleton } from '../../design';
+import { EmptyIllustrated, Hero, HeroBar, HeroNumber, Section } from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay } from '../../lib/format';
+import { setSelectedChild, useSelectedChild } from '../../lib/child';
+import { t, tn } from '../../lib/i18n';
+import { subjectIcon } from '../../lib/subjects';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { percentOf } from './Classes';
 import { DEFAULT_SCALE, letterFor, type GradeBand } from '../../lib/grades';
@@ -44,84 +53,90 @@ function averageOf(list: MarkRow[]): number | null {
   return pcs.length ? Math.round(pcs.reduce((a, b) => a + b, 0) / pcs.length) : null;
 }
 
-/** A small ring that fills to the percent (Apple Activity style). */
-function Ring({ pc }: { pc: number | null }) {
-  const r = 26;
-  const c = 2 * Math.PI * r;
-  return (
-    <svg viewBox="0 0 64 64" className="size-16 shrink-0 -rotate-90" aria-hidden="true">
-      <circle cx="32" cy="32" r={r} fill="none" strokeWidth="7" className="stroke-line" />
-      <circle cx="32" cy="32" r={r} fill="none" strokeWidth="7" strokeLinecap="round" className="sh-ring stroke-helm"
-        strokeDasharray={c} style={{ ['--dash' as string]: String(c), strokeDashoffset: c * (1 - (pc ?? 0) / 100) }} />
-    </svg>
-  );
-}
-
-function KidMarks({ kid, rows, scales }: { kid: Kid; rows: MarkRow[]; scales: Scales }) {
+function KidMarks({ kid, rows, scales, named }: { kid: Kid; rows: MarkRow[]; scales: Scales; named: boolean }) {
   const mine = rows.filter((r) => r.student_id === kid.id);
   const groups = bySubject(mine);
   const [open, setOpen] = useState<string | null>(null);
   const avg = averageOf(mine);
   const bands = scales.get(mine[0]?.school_id ?? '');
-  if (groups.length === 0) return <EmptyState icon={BookOpen} title="No marks yet" />;
+  if (groups.length === 0) {
+    return <EmptyIllustrated kind="no-homework" title={t('marks.none')}>{t('marks.noneBody')}</EmptyIllustrated>;
+  }
+  const letter = avg == null ? null : gradeText(avg, bands).split(' · ')[1] ?? null;
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4 px-1">
-        <Ring pc={avg} />
-        <div>
-          <p className="text-caption font-semibold uppercase tracking-wide text-ink-600">Average so far</p>
-          <p className="text-[34px] font-bold leading-tight tabular-nums">{avg == null ? '–' : `${avg}%`}</p>
-          {avg != null && <p className="text-caption text-ink-600">{gradeText(avg, bands).split(' · ')[1] ?? ''} across {groups.length} {groups.length === 1 ? 'subject' : 'subjects'}</p>}
-        </div>
-      </div>
+    <div className="space-y-8">
+      <Hero title={t('marks.heroTitle')} label={named ? t('marks.averageNamed', { name: kid.first_name }) : t('marks.average')}>
+        <HeroNumber value={avg} unit="%" />
+        <p className="sh-hero-sub text-subhead">
+          {letter ? t('marks.gradeAcross', { grade: letter, subjects: tn('marks.subjects', groups.length) }) : tn('marks.subjects', groups.length)}
+        </p>
+        <HeroBar pct={avg ?? 0} tone={avg != null && avg < 50 ? 'red' : 'green'} label={t('marks.average')} />
+      </Hero>
 
-      <ul className="sh-card overflow-hidden rounded-card border border-transparent bg-white shadow-card" aria-label="Subjects">
-        {groups.map(([subject, list], gi) => {
-          const latest = list.find((m) => m.score != null);
-          const prev = list.filter((m) => m.score != null)[1];
-          const lpc = latest ? percentOf(latest.score, Number(latest.assessments!.max_score)) : null;
-          const ppc = prev ? percentOf(prev.score, Number(prev.assessments!.max_score)) : null;
-          const trend = lpc != null && ppc != null ? (lpc > ppc ? 'up' : lpc < ppc ? 'down' : 'same') : null;
-          const isOpen = open === subject;
-          const panel = `sub-${kid.id}-${gi}`;
-          return (
-            <li key={subject} className={gi ? 'border-t border-line' : ''}>
-              <button type="button" aria-expanded={isOpen} aria-controls={panel} onClick={() => setOpen(isOpen ? null : subject)}
-                className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left">
-                <span className="min-w-0 flex-1 truncate text-body font-semibold">{subject}</span>
-                {trend === 'up' && <TrendingUp aria-label="Going up" className="size-4 text-good" />}
-                {trend === 'down' && <TrendingDown aria-label="Going down" className="size-4 text-danger" />}
-                <span className="tabular-nums text-ink-600">{lpc == null ? 'Not marked' : gradeText(lpc, scales.get(latest!.school_id))}</span>
-                <ChevronRight aria-hidden="true" className={`size-5 text-ink-600 transition-transform duration-300 ${isOpen ? 'rotate-90' : ''}`} />
-              </button>
-              <div id={panel} className="sh-expand" data-open={isOpen ? '' : undefined}>
-                <div className="overflow-hidden">
-                  <ul className="mx-4 mb-3 rounded-control bg-page/70" hidden={!isOpen}>
-                    {list.map((m, i) => {
-                      const a = m.assessments!;
-                      const pc = percentOf(m.score, Number(a.max_score));
-                      return (
-                        <li key={i} className={`flex items-center gap-3 px-3 py-2.5 ${i ? 'border-t border-line/70' : ''}`}>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-subhead">{a.title}</span>
-                            <span className="block text-caption text-ink-600">{formatDay(a.created_at)}{m.comment ? ` · ${m.comment}` : ''}</span>
-                          </span>
-                          <span className="text-right tabular-nums">
-                            {m.score == null ? <span className="text-caption text-ink-600">Not marked</span> : (
-                              <><span className="font-semibold">{Number(m.score)}</span><span className="text-ink-600"> / {Number(a.max_score)}</span>
-                                <span className="block text-caption text-ink-600">{gradeText(pc, scales.get(m.school_id))}</span></>
-                            )}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
+      <Section title={t('marks.subjectsTitle')} count={groups.length}>
+        <ul className="space-y-3" aria-label={t('marks.subjectsTitle')}>
+          {groups.map(([subject, list], gi) => {
+            const marked = list.filter((m) => m.score != null);
+            const latest = marked[0];
+            const prev = marked[1];
+            const lpc = latest ? percentOf(latest.score, Number(latest.assessments!.max_score)) : null;
+            const ppc = prev ? percentOf(prev.score, Number(prev.assessments!.max_score)) : null;
+            const trend = lpc != null && ppc != null ? (lpc > ppc ? 'up' : lpc < ppc ? 'down' : 'same') : null;
+            const isOpen = open === subject;
+            const panel = `sub-${kid.id}-${gi}`;
+            const Icon = subjectIcon(subject);
+            return (
+              <li key={subject} className="sh-chunky overflow-hidden">
+                <button type="button" aria-expanded={isOpen} aria-controls={panel} onClick={() => setOpen(isOpen ? null : subject)}
+                  className="flex min-h-[72px] w-full items-center gap-3.5 px-4 py-3 text-left">
+                  <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-fill text-ink"><Icon className="size-[22px]" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="sh-display block text-row leading-snug">{subject}</span>
+                    <span className="flex items-center gap-1.5 text-meta text-ink-600">
+                      {trend === 'up' && <TrendingUp aria-label={t('marks.up')} className="size-4 shrink-0 text-good" />}
+                      {trend === 'down' && <TrendingDown aria-label={t('marks.down')} className="size-4 shrink-0 text-danger" />}
+                      <span className="truncate">{tn('marks.pieces', list.length)}</span>
+                    </span>
+                  </span>
+                  {lpc == null ? <span className="shrink-0 text-meta text-ink-600">{t('marks.notMarked')}</span> : (
+                    <span className="shrink-0 text-right tabular-nums">
+                      <span className="sh-display block text-title-sm leading-tight">{`${lpc}%`}</span>
+                      {gradeText(lpc, scales.get(latest!.school_id)).includes(' · ') && (
+                        <span className="block text-caption text-ink-600">{t('marks.grade', { grade: gradeText(lpc, scales.get(latest!.school_id)).split(' · ')[1]! })}</span>
+                      )}
+                    </span>
+                  )}
+                  <ChevronDown aria-hidden="true" className={`size-5 shrink-0 text-ink-600 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+                </button>
+                <div id={panel} className="sh-expand" data-open={isOpen ? '' : undefined}>
+                  <div className="overflow-hidden">
+                    <ul className="mx-3 mb-3 rounded-2xl bg-fill" hidden={!isOpen}>
+                      {list.map((m, i) => {
+                        const a = m.assessments!;
+                        const pc = percentOf(m.score, Number(a.max_score));
+                        return (
+                          <li key={i} className={`flex items-center gap-3 px-3.5 py-3 ${i ? 'border-t border-line' : ''}`}>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-subhead font-semibold">{a.title}</span>
+                              <span className="block text-caption text-ink-600">{formatDay(a.created_at)}{m.comment ? ` · ${m.comment}` : ''}</span>
+                            </span>
+                            <span className="text-right tabular-nums">
+                              {m.score == null ? <span className="text-caption text-ink-600">{t('marks.notMarked')}</span> : (
+                                <><span className="font-semibold">{Number(m.score)}</span><span className="text-ink-600">{` / ${Number(a.max_score)}`}</span>
+                                  <span className="block text-caption text-ink-600">{gradeText(pc, scales.get(m.school_id))}</span></>
+                              )}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
                 </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
     </div>
   );
 }
@@ -132,7 +147,8 @@ export default function Marks() {
   const [rows, setRows] = useState<MarkRow[]>([]);
   const [scales, setScales] = useState<Scales>(new Map());
   const [error, setError] = useState<string | null>(null);
-  const [kidIx, setKidIx] = useState(0);
+  const selectedId = useSelectedChild(kids?.map((k) => k.id) ?? []);
+  const kid = kids?.find((k) => k.id === selectedId) ?? null;
 
   useEffect(() => {
     if (!active || !session) return;
@@ -163,20 +179,22 @@ export default function Marks() {
 
   return (
     <>
-      <PageHeader title="Marks" />
-      {error ? <ErrorState message={error} /> : !kids ? <Skeleton lines={5} /> : kids.length === 0 ? <EmptyState icon={BookOpen} title="No marks yet" /> : (
+      <PageHeader title={t('marks.title')} />
+      {error ? <ErrorState message={error} /> : !kids ? <Skeleton lines={5} /> : !kid ? (
+        <EmptyIllustrated kind="no-homework" title={t('marks.none')}>{t('marks.noneBody')}</EmptyIllustrated>
+      ) : (
         <>
           {kids.length > 1 && (
-            <div role="tablist" aria-label="Child" className="sh-seg mb-5">
-              {kids.map((k, i) => (
-                <button key={k.id} role="tab" type="button" aria-selected={kidIx === i} onClick={() => setKidIx(i)}>{k.first_name}</button>
+            <div role="tablist" aria-label={t('marks.child')} className="sh-seg mb-6">
+              {kids.map((k) => (
+                <button key={k.id} role="tab" type="button" aria-selected={k.id === kid.id} onClick={() => setSelectedChild(k.id)}>{k.first_name}</button>
               ))}
             </div>
           )}
-          {kids[kidIx] && <KidMarks key={kids[kidIx]!.id} kid={kids[kidIx]!} rows={rows} scales={scales} />}
+          <KidMarks key={kid.id} kid={kid} rows={rows} scales={scales} named={kids.length > 1} />
         </>
       )}
-      <p className="mt-6 px-1 text-caption text-ink-600">Tap a subject to see each piece of work. Only released marks are shown.</p>
+      <p className="mt-6 px-1 text-caption text-ink-600">{t('marks.footnote')}</p>
     </>
   );
 }

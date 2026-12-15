@@ -4,9 +4,11 @@
 // chips, lesson cards and the hand-drawn empty-state drawings.
 // Markup and sizes follow docs/design/mockups/build-step2a.mjs.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { Check, ChevronDown, type LucideIcon } from 'lucide-react';
 import { t } from '../lib/i18n';
+import { setSelectedChild } from '../lib/child';
 import type { SchoolRef } from '../lib/types';
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -289,6 +291,18 @@ export function LessonCard({ icon: Icon, title, meta, state, nowText, progress, 
 }
 
 /* ------------------------------------------------------------ child switcher (B) */
+/** For parents with more than one child: the switcher pill in the centre of the top bar. Shared by every screen that shows one child. */
+export function ChildSwitcher({ kids, selected }: { kids: { id: string; first_name: string }[]; selected: string }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById('sh-topbar-centre')), []);
+  if (!slot || kids.length < 2) return null;
+  return createPortal(
+    <SwitcherPill label={t('family.chooseChild')} value={selected} onChange={setSelectedChild}
+      options={kids.map((k) => ({ value: k.id, text: k.first_name }))} />,
+    slot,
+  );
+}
+
 /** A pill like an account switcher. A native select sits on top, so phones show their own picker. */
 export function SwitcherPill({ label, value, options, onChange }:
   { label: string; value: string; options: { value: string; text: string }[]; onChange: (v: string) => void }) {

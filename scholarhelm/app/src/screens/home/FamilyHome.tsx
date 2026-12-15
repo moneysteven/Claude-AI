@@ -7,13 +7,12 @@
 // The bus is not shown here: there is no live bus until the schools fit
 // GPS trackers (busLine is kept for when they do).
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { Bell, FileText, FlaskConical, MessageCircle, Megaphone, NotebookPen, Send, ShieldCheck, UserRound, Wallet } from 'lucide-react';
 import { EmptyState, Loadable } from '../../design';
 import {
   EmptyIllustrated, Greeting, Hero, HeroBar, HeroButton, HeroNumber, QuickActions, Ring, Section, StatusPill,
-  SwitcherPill, TaskCard, Crest,
+  ChildSwitcher, TaskCard, Crest,
 } from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatPercent, greeting, relativeTime, todayJm } from '../../lib/format';
@@ -107,17 +106,6 @@ function useChildHomework(children: Child[] | undefined, today: string | undefin
 }
 
 /** The child switcher, put in the middle of the top bar (only with more than one child). */
-function ChildSwitcher({ kids, selected }: { kids: Child[]; selected: string }) {
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => setSlot(document.getElementById('sh-topbar-centre')), []);
-  if (!slot || kids.length < 2) return null;
-  return createPortal(
-    <SwitcherPill label={t('family.chooseChild')} value={selected} onChange={setSelectedChild}
-      options={kids.map((k) => ({ value: k.id, text: k.first_name }))} />,
-    slot,
-  );
-}
-
 export function FamilyHome() {
   const { ctx, active } = useAuth();
   const state = useRpc<FamilyToday>('home_family');

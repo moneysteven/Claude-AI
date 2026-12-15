@@ -322,7 +322,7 @@ export function SignIn() {
                     <r.icon className="size-[22px]" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="sh-display block text-row">{t(`auth.role.${r.key}` as StringKey)}</span>
+                    <span className="sh-display block text-row">{t(`auth.role.${r.key}` as StringKey)}</span>{' '}
                     <span className="block text-meta text-ink-600">{t(`auth.roleDetail.${r.key}` as StringKey)}</span>
                   </span>
                   <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-ink-500" />
