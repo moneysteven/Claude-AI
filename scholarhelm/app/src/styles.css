@@ -5,11 +5,12 @@
 
 
 @theme {
-  /* Step 2b, "B and C mixed" (owner, Tuesday 15 December 2026; docs/design/STEP2-MIX-BC.md).
-     Neutral page, white chunky cards, ink hero card, one green accent.
-     Tokens copied from docs/design/mockups/build-step2a.mjs (.day / .night). */
+  /* Step 2b, "B and C mixed" (owner, Tuesday 15 December 2026; docs/design/STEP2-MIX-BC.md),
+     with the V14 "luxury + iOS" finish on top (owner, same day; scripts/demo-parts/v14.css):
+     warm ivory page, white cards with soft shadows, a deep hero with a champagne rim,
+     one green accent, frosted bars. */
   --color-*: initial;
-  --color-white: #ffffff;       /* a card or sheet surface (turns #16181c at night) */
+  --color-white: #ffffff;       /* a card or sheet surface (turns #141416 at night) */
   --color-black: #000000;
   --color-transparent: transparent;
   --color-helm: #0f1419;        /* ink accent: links, active tab, focus ring */
@@ -17,22 +18,22 @@
   --color-tint: #536471;        /* quiet grey for decoration */
   --color-deep: #1c1c1e;        /* near-black */
   --color-flag: #34c759;        /* green dot: decoration only, never text */
-  --color-ok-50: #eceef1;       /* selected rows and tabs */
+  --color-ok-50: #ebe8e2;       /* selected rows and tabs */
   --color-good: #1f7a3a;        /* green text: present, paid, done */
   --color-good-50: #e8f6ec;
   --color-gold: #fff4c2;        /* demo label */
   --color-gold-ink: #6b4f00;
   --color-gold-50: #fff4c2;
-  --color-ink: #0f1419;         /* main text */
-  --color-ink-600: #536471;     /* secondary text */
+  --color-ink: #14161a;         /* main text */
+  --color-ink-600: #5f6670;     /* secondary text (5.3:1 on the ivory page) */
   --color-ink-500: #8e8e93;     /* input borders, chevrons */
-  --color-line: #dcdee2;        /* hairlines and the chunky card edge */
-  --color-page: #f2f2f7;        /* the grey page */
+  --color-line: rgba(20, 22, 26, 0.09); /* hairlines */
+  --color-page: #f4f2ee;        /* the warm ivory page */
   --color-accent: #0b6b4f;      /* the one accent: the main button on a screen */
   --color-accent-edge: #064a36; /* the darker bottom edge of the green button */
   --color-on-accent: #ffffff;
-  --color-fill: #eceef1;        /* round icons, chips, search bars, segmented controls */
-  --color-track: #e6e8eb;       /* empty part of bars and rings */
+  --color-fill: #ebe8e2;        /* round icons, chips, search bars, segmented controls */
+  --color-track: #e4e1da;       /* empty part of bars and rings */
   --color-danger: #c0281e;      /* red text */
   --color-danger-50: #fdecea;
   --color-warn: #a84a00;        /* orange text */
@@ -40,19 +41,30 @@
   --color-dot-green: #34c759;
   --color-dot-orange: #ff9500;
   --color-dot-red: #e5372c;     /* red bars, rings and dots */
-  /* The hero card: ink in Day, white at Night (direction B). */
-  --color-hero: #0f1419;
-  --color-hero-ink: #ffffff;
-  --color-hero-sub: #aab4bd;
-  --color-hero-track: #2f3640;
-  --color-hero-red: #ff8a80;
-  --color-hero-bar: #ff6b61;
+  /* The hero card: deep ink in Day and Night (V14), a champagne rim and label. */
+  --color-hero: #121417;
+  --color-hero-ink: #f6f3ec;
+  --color-hero-sub: #b0a99c;
+  --color-hero-track: rgba(255, 255, 255, 0.14);
+  --color-hero-red: #ff9b8f;
+  --color-hero-bar: #ff7a6e;
   --color-hero-btn: #3ccf8e;
-  --color-hero-on: #0f1419;
+  --color-hero-on: #0c1a13;
+  --color-hero-gold: #d2b483;   /* small uppercase label on the hero (8.9:1) */
+  --color-hero-rim: rgba(168, 135, 90, 0.38);
+  --color-hero-sheen: rgba(232, 209, 166, 0.7);
+  --color-hero-glow: rgba(210, 180, 131, 0.16);
+  --color-hero-glow-green: rgba(60, 207, 142, 0.08);
+  --color-gold-label: #7a5f33;  /* small uppercase label on the page (5.6:1) */
+  --color-bar: rgba(247, 245, 241, 0.78); /* frosted top bar, tab bar and sheet bar */
+  --color-switch: #34c759;      /* iOS switch, on */
+  --color-shadow-a: rgba(20, 22, 26, 0.04);
+  --color-shadow-b: rgba(20, 22, 26, 0.16);
+  --color-shadow-c: rgba(20, 22, 26, 0.24);
   --color-scrim: rgba(15, 20, 25, 0.4); /* behind sheets */
 
-  /* Rounded headings (direction C), the system font for reading. No downloads. */
-  --font-display: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  /* iOS display face for titles and big numbers (V14), the system font for reading. No downloads. */
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, Roboto, "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, system-ui, sans-serif;
 
@@ -94,11 +106,12 @@
   /* Corners: 12 rows and controls, 20 cards; pills fully round. */
   --radius-chip: 8px;
   --radius-control: 12px;
-  --radius-card: 20px;
+  --radius-card: 22px;
   --radius-sheet: 24px;
 
-  /* Two elevations: flat with a line (cards), raised (sheets). */
-  --shadow-card: 0 3px 0 var(--color-line);
+  /* Soft iOS elevations (V14): cards, lifted (the current lesson, a chosen day), sheets. */
+  --shadow-card: 0 0.5px 0 var(--color-shadow-a), 0 1px 2px var(--color-shadow-a), 0 10px 28px -14px var(--color-shadow-b);
+  --shadow-lift: 0 1px 2px var(--color-shadow-a), 0 18px 40px -16px var(--color-shadow-c);
   --shadow-dialog: 0 12px 40px rgba(0, 0, 0, 0.16);
 }
 
@@ -126,47 +139,47 @@ html[data-contrast="high"] {
   --color-hero-on: #000000;
 }
 /* ===================================================================
-   Night (follows the phone setting). True black page, #16181c cards,
-   #2f3336 lines, #e7e9ea text, #8b98a5 grey text (4.5:1 or better on
-   black and on cards). The hero card turns white. High contrast stays light.
+   Night (follows the phone setting). True black page, #141416 cards,
+   hairlines, #f2efe8 text, #9a9fa6 grey text (4.5:1 or better on black
+   and on cards). The hero stays deep (V14). High contrast stays light.
    =================================================================== */
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
     color-scheme: dark;
-    --color-white: #16181c;
+    --color-white: #141416;
     --color-helm: #e7e9ea;
     --color-helm-dark: #ffffff;
     --color-tint: #8b98a5;
     --color-deep: #2f3336;
-    --color-ok-50: #202327;
+    --color-ok-50: #1f1f22;
     --color-good: #00ba7c;
     --color-good-50: #0d2219;
     --color-gold: #2b2405;
     --color-gold-ink: #f5c400;
     --color-gold-50: #2b2405;
-    --color-ink: #e7e9ea;
-    --color-ink-600: #8b98a5;
+    --color-ink: #f2efe8;
+    --color-ink-600: #9a9fa6;
     --color-ink-500: #5b6268;
-    --color-line: #2f3336;
+    --color-line: rgba(255, 255, 255, 0.09);
     --color-page: #000000;
     --color-accent: #3ccf8e;
     --color-accent-edge: #1f8a5b;
     --color-on-accent: #0f1419;
-    --color-fill: #202327;
+    --color-fill: #1f1f22;
     --color-track: #2a2d31;
     --color-danger: #ff6b6b;
     --color-danger-50: #2a1214;
     --color-warn: #ffad1f;
     --color-warn-50: #2a1f0a;
     --color-dot-red: #ff5a52;
-    --color-hero: #ffffff;
-    --color-hero-ink: #0f1419;
-    --color-hero-sub: #536471;
-    --color-hero-track: #e6e8eb;
-    --color-hero-red: #c0281e;
-    --color-hero-bar: #e5372c;
-    --color-hero-btn: #0b6b4f;
-    --color-hero-on: #ffffff;
+    --color-hero: #1a1a1d;
+    --color-hero-sub: #a8a398;
+    --color-gold-label: #d2b483;
+    --color-bar: rgba(18, 18, 20, 0.74);
+    --color-switch: #30d158;
+    --color-shadow-a: rgba(255, 255, 255, 0.06);
+    --color-shadow-b: rgba(0, 0, 0, 0);
+    --color-shadow-c: rgba(0, 0, 0, 0.8);
     --color-scrim: rgba(91, 112, 131, 0.35);
     --shadow-dialog: 0 12px 40px rgba(0, 0, 0, 0.6);
   }
@@ -185,6 +198,7 @@ html[data-contrast="high"] a { text-decoration: underline; }
   --color-zone-edge: rgba(31, 122, 58, 0.65);
   --color-shimmer: rgba(255, 255, 255, 0.7);
   --color-seg-on: #ffffff;
+  --color-knob: #ffffff;
   --color-seg-shadow: rgba(0, 0, 0, 0.12);
   --color-google-red: #ea4335;
   --color-google-blue: #4285f4;
@@ -266,9 +280,11 @@ svg.lucide { stroke-width: 1.75; }
 .sh-page { animation: sh-page-fade 0.24s var(--sh-ease) backwards; }
 .sh-page[data-dir="push"] { animation-name: sh-page-push; animation-duration: 0.28s; }
 .sh-page[data-dir="pop"] { animation-name: sh-page-pop; animation-duration: 0.28s; }
-@keyframes sh-section-in { from { opacity: 0; transform: translateY(8px); } }
+/* V14: on a tab change the content rises in softly, with the iOS spring. */
+:root { --sh-ios: cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes sh-section-in { from { opacity: 0; transform: translateY(10px); } }
 .sh-page > *,
-.sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > * { animation: sh-section-in 0.26s ease-out backwards; }
+.sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > * { animation: sh-section-in 0.55s var(--sh-ios) backwards; }
 .sh-page > :nth-child(2), .sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > :nth-child(2) { animation-delay: 40ms; }
 .sh-page > :nth-child(3), .sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > :nth-child(3) { animation-delay: 80ms; }
 .sh-page > :nth-child(4), .sh-page :is(.space-y-8, .space-y-6, .space-y-4, .grid) > :nth-child(4) { animation-delay: 120ms; }
@@ -281,13 +297,13 @@ svg.lucide { stroke-width: 1.75; }
   -webkit-tap-highlight-color: transparent;
 }
 :where(button, [role="button"], [role="tab"], summary, a[class*="min-h-"], label[class*="min-h-"]):not(:disabled):active {
-  transform: scale(0.97); opacity: 0.85; transition-duration: 0.1s;
+  transform: scale(0.97); opacity: 0.88; transition-duration: 0.1s;
 }
 
-/* Sheets spring in; the page behind dims (no blur). */
-@keyframes sh-sheet-in { from { opacity: 0; transform: translateY(16px); } }
-@keyframes sh-sheet-out { to { opacity: 0; transform: translateY(12px); } }
-dialog[open] { animation: sh-sheet-in 0.26s var(--sh-ease); }
+/* Sheets spring in with the iOS curve (V14); the page behind dims. */
+@keyframes sh-sheet-in { from { opacity: 0; transform: translateY(24px); } }
+@keyframes sh-sheet-out { to { opacity: 0; transform: translateY(16px); } }
+dialog[open] { animation: sh-sheet-in 0.5s var(--sh-ios); }
 dialog::backdrop { background: var(--color-scrim); }
 dialog[open]::backdrop { animation: sh-fade 0.24s ease-out; }
 dialog[data-closing] { animation: sh-sheet-out 0.22s var(--sh-ease) forwards; }
@@ -302,9 +318,16 @@ dialog[data-closing]::backdrop { animation: sh-fade 0.22s ease reverse forwards;
   animation: sh-shimmer 1.6s ease-in-out infinite; }
 @keyframes sh-shimmer { to { transform: translateX(100%); } }
 
-/* ---------- Top bar and tab bar: flat, solid, a hairline edge (no glass) ---------- */
-.sh-topbar { background: var(--color-page); }
-.sh-tabbar { background: var(--color-white); border-top: 0.5px solid var(--color-line); }
+/* ---------- Top bar and tab bar: frosted like iOS (V14) ----------
+   The tab bar is always frosted; the top bar frosts once the page has scrolled. */
+.sh-topbar { background: var(--color-page); transition: background-color 0.25s ease, box-shadow 0.25s ease; }
+.sh-topbar[data-scrolled], .sh-tabbar, .sh-frost {
+  background: var(--color-bar); -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px);
+}
+.sh-topbar[data-scrolled] { box-shadow: 0 0.5px 0 var(--color-line); }
+.sh-tabbar { border-top: 0.5px solid var(--color-line); }
+.sh-tabbar svg { transition: transform 0.35s var(--sh-ios); }
+.sh-tabbar a:active svg { transform: scale(0.86); }
 /* A child switcher put in the middle of the top bar replaces the school name there. */
 .sh-centre:has(.sh-switch) { justify-content: center; }
 .sh-centre:has(.sh-switch) .sh-centre-default { display: none; }
@@ -312,11 +335,20 @@ html[data-contrast="high"] .sh-tabbar,
 html[data-contrast="high"] .sh-topbar { background: var(--color-white); border-color: var(--color-black); }
 
 /* A group: one plain surface with a hairline edge. */
-/* Step 2b: every card is a chunky card (direction C): a 1.5 px line and a 3 px darker bottom edge. */
-[data-shell] .sh-card.bg-white, .sh-card.bg-white { background: var(--color-white); border: 1.5px solid var(--color-line); border-radius: 20px; box-shadow: 0 3px 0 var(--color-line); }
-.sh-btn-quiet { box-shadow: 0 3px 0 var(--color-line); }
-.sh-btn-quiet:not(:disabled):active { transform: translateY(2px) !important; box-shadow: 0 1px 0 var(--color-line); opacity: 1 !important; }
-dialog.sh-card.bg-white, [data-shell] dialog.sh-card.bg-white { background: var(--color-white); border-color: transparent; border-radius: 24px; box-shadow: var(--shadow-dialog); }
+/* V14: every card is an iOS card: no outline, a soft shadow, 22 px corners. */
+[data-shell] .sh-card.bg-white, .sh-card.bg-white { background: var(--color-white); border: 0; border-radius: 22px; box-shadow: var(--shadow-card); }
+.sh-btn-quiet { box-shadow: var(--shadow-card); border-color: transparent !important; }
+dialog.sh-card.bg-white, [data-shell] dialog.sh-card.bg-white { background: var(--color-page); border: 0; border-radius: 14px; box-shadow: var(--shadow-dialog); padding-top: 0; overflow: hidden; }
+/* The sheet's title sits in a frosted bar, as in iOS. */
+.sh-sheet-bar { margin: 0 -24px 16px; padding: 14px 24px; box-shadow: 0 0.5px 0 var(--color-line);
+  font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+/* Grouped lists: a small uppercase grey label above the group, as in iOS Settings. */
+.sh-group-title { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--color-ink-600); }
+/* iOS large titles. */
+.sh-large-title { font-family: var(--font-display); font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.03em; }
+.sh-greeting-title { font-family: var(--font-display); font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -0.028em; }
+/* A small uppercase gold label (school name under the greeting). */
+.sh-gold-label { font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-gold-label); }
 
 /* ===================================================================
    Step 2b components (src/design/bold.tsx): the hero card (B), chunky
@@ -325,7 +357,15 @@ dialog.sh-card.bg-white, [data-shell] dialog.sh-card.bg-white { background: var(
 .sh-display { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.015em; }
 .sh-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 
-.sh-hero-card { background: var(--color-hero); color: var(--color-hero-ink); border-radius: 24px; padding: 20px; }
+.sh-hero-card { position: relative; overflow: hidden; color: var(--color-hero-ink); border-radius: 28px; padding: 24px 22px;
+  background: radial-gradient(120% 80% at 100% 0%, var(--color-hero-glow), transparent 55%),
+    radial-gradient(90% 70% at 0% 100%, var(--color-hero-glow-green), transparent 60%), var(--color-hero);
+  box-shadow: inset 0 0 0 1px var(--color-hero-rim), var(--shadow-lift); }
+/* The champagne sheen along the top edge. */
+.sh-hero-card::after { content: ""; position: absolute; left: 24px; right: 24px; top: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--color-hero-sheen), transparent); }
+.sh-hero-card .sh-hero-tag { color: var(--color-hero-gold); letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; line-height: 16px; }
+.sh-hero-card .sh-display { font-weight: 500; letter-spacing: -0.025em; }
 .sh-hero-card .sh-hero-sub { color: var(--color-hero-sub); }
 .sh-hero-card .sh-hero-red { color: var(--color-hero-red); }
 .sh-hero-card .sh-hero-track { background: var(--color-hero-track); }
@@ -334,19 +374,27 @@ dialog.sh-card.bg-white, [data-shell] dialog.sh-card.bg-white { background: var(
 .sh-hero-card .sh-hero-mark { background: var(--color-hero-ink); }
 .sh-hero-card .sh-hero-line { border-color: var(--color-hero-track); }
 .sh-hero-card :focus-visible { outline-color: var(--color-hero-ink); }
-.sh-hero-btn { background: var(--color-hero-btn); color: var(--color-hero-on); }
+.sh-hero-btn { background: var(--color-hero-btn); color: var(--color-hero-on); border-radius: 16px; min-height: 52px; letter-spacing: -0.01em; }
 .sh-hero-pill { background: var(--color-hero-btn); color: var(--color-hero-on); }
-.sh-hero-num { font-size: var(--text-hero); line-height: var(--text-hero--line-height); font-weight: 600; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.sh-hero-num { font-family: var(--font-display); font-size: 56px; line-height: 60px; font-weight: 300; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.sh-hero-num small { font-weight: 400; color: var(--color-hero-sub); }
 
-.sh-chunky { background: var(--color-white); border: 1.5px solid var(--color-line); border-radius: 20px; box-shadow: 0 3px 0 var(--color-line); }
-a.sh-chunky, button.sh-chunky { transition: transform 0.16s var(--sh-ease), box-shadow 0.16s var(--sh-ease); }
-a.sh-chunky:active, button.sh-chunky:active { transform: translateY(2px) !important; box-shadow: 0 1px 0 var(--color-line); opacity: 1 !important; }
-.sh-chunky-done { background: var(--color-fill); border-color: transparent; box-shadow: none; }
-.sh-chunky-now { border-color: var(--color-accent); box-shadow: 0 3px 0 var(--color-accent-edge); }
-.sh-btn-chunky { box-shadow: 0 4px 0 var(--color-accent-edge); }
-.sh-btn-chunky:not(:disabled):active { transform: translateY(3px) !important; box-shadow: 0 1px 0 var(--color-accent-edge); opacity: 1 !important; }
+/* V14 cards (the class keeps its step 2b name): no outline, a soft shadow; press = a slight shrink and dim. */
+.sh-chunky { background: var(--color-white); border: 0; border-radius: 22px; box-shadow: var(--shadow-card); }
+a.sh-chunky, button.sh-chunky { transition: transform 0.35s var(--sh-ios), opacity 0.2s ease, box-shadow 0.35s var(--sh-ios); }
+a.sh-chunky:active, button.sh-chunky:active { transform: scale(0.975) !important; opacity: 0.82 !important; }
+.sh-chunky-done { background: transparent; box-shadow: none; }
+.sh-chunky-now { box-shadow: inset 0 0 0 1.5px var(--color-accent), var(--shadow-lift); }
+.sh-btn-chunky { border-radius: 14px !important; }
+.sh-daychip { background: var(--color-white); color: var(--color-ink); border-radius: 16px; box-shadow: var(--shadow-card); }
+.sh-daychip[aria-selected="true"], .sh-daychip[aria-pressed="true"] { background: var(--color-ink); color: var(--color-page); box-shadow: var(--shadow-lift); }
+.sh-quick { background: var(--color-white); box-shadow: var(--shadow-card); }
+a:active .sh-quick { transform: scale(0.92); }
+.sh-quick { transition: transform 0.35s var(--sh-ios); }
+.sh-tick { background: var(--color-white); color: transparent; box-shadow: var(--shadow-card), inset 0 0 0 1.5px var(--color-line); }
+.sh-tick[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); box-shadow: var(--shadow-card); }
 
-.sh-empty-dashed { border: 2px dashed var(--color-line); border-radius: 24px; }
+.sh-empty-dashed { border: 1px dashed var(--color-hero-rim); border-radius: 24px; }
 .sh-illo path, .sh-illo circle { stroke-linecap: round; stroke-linejoin: round; }
 .sh-illo .il-soft { fill: none; stroke: var(--color-line); stroke-width: 3; }
 .sh-illo .il-fill { fill: var(--color-fill); stroke: var(--color-ink); stroke-width: 2.2; }
@@ -378,9 +426,15 @@ html[data-contrast="high"] .sh-week-cell { background: var(--color-white); color
 .sh-expand[data-open] { grid-template-rows: 1fr; }
 .sh-expand[data-open] > div > * { animation: sh-rise 0.4s var(--sh-ease) backwards; }
 /* Segmented control with a sliding pill. */
-.sh-seg { display: flex; gap: 2px; padding: 2px; border-radius: 12px; background: var(--color-fill); }
-.sh-seg > button { flex: 1; min-height: 44px; border-radius: 10px; font-weight: 600; font-size: 15px; color: var(--color-ink); transition: background-color 0.3s var(--sh-ease), box-shadow 0.3s var(--sh-ease); }
-.sh-seg > button[aria-selected="true"] { background: var(--color-seg-on); box-shadow: 0 3px 8px var(--color-seg-shadow); }
+/* iOS segmented control (V14): a white thumb on a fill track. */
+.sh-seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--color-fill); }
+.sh-seg > button { flex: 1; min-height: 44px; border-radius: 7px; font-weight: 500; font-size: 13px; color: var(--color-ink); transition: background-color 0.4s var(--sh-ios), box-shadow 0.4s var(--sh-ios); }
+.sh-seg > button[aria-selected="true"] { font-weight: 600; background: var(--color-seg-on); box-shadow: 0 3px 8px var(--color-seg-shadow), 0 3px 1px var(--color-shadow-a); }
+/* iOS switch (V14). */
+.sh-switch-track { background: var(--color-track); transition: background-color 0.3s var(--sh-ios); }
+.sh-switch-knob { background: var(--color-knob); box-shadow: 0 3px 8px var(--color-seg-shadow), 0 3px 1px var(--color-shadow-a); transition: transform 0.3s var(--sh-ios); }
+[aria-checked="true"] > .sh-switch-track { background: var(--color-switch); }
+[aria-checked="true"] > .sh-switch-track > .sh-switch-knob { transform: translateX(20px); }
 
 /* ===================================================================
    Bus: one full-screen map; buttons and the sheet are solid cards.
@@ -403,7 +457,7 @@ html[data-contrast="high"] .sh-week-cell { background: var(--color-white); color
   animation: sh-zone-in 0.5s var(--sh-spring) backwards; pointer-events: none; }
 @keyframes sh-zone-in { from { transform: scale(0.6); opacity: 0; } }
 .sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-glass-pill, .sh-map-label {
-  background: var(--color-white); border: 1.5px solid var(--color-line); box-shadow: 0 3px 0 var(--color-line);
+  background: var(--color-white); border: 0; box-shadow: var(--shadow-lift);
 }
 .sh-map-btn { display: flex; width: 48px; height: 48px; align-items: center; justify-content: center; border-radius: 16px; color: var(--color-ink); }
 .sh-bus-sheet { animation: sh-sheet-in 0.26s var(--sh-ease) backwards; transition: padding 0.24s var(--sh-ease); }
@@ -424,7 +478,8 @@ html[data-contrast="high"] :is(.sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-
   .sh-expand { transition: none; }
   .sh-map-glide, .sh-bus-dot, .sh-zone, .sh-tile { transition: none !important; }
   .sh-bus-pulse { display: none; }
-  a.sh-chunky:active, button.sh-chunky:active, .sh-btn-chunky:active { transform: none !important; }
+  a.sh-chunky:active, button.sh-chunky:active, .sh-btn-chunky:active, a:active .sh-quick, .sh-tabbar a:active svg { transform: none !important; }
+  .sh-switch-knob, .sh-switch-track, .sh-seg > button, .sh-topbar { transition: none !important; }
 }
 
 /* ===================================================================

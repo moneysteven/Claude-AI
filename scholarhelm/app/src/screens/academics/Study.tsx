@@ -81,7 +81,7 @@ function FamilyStudy({ student }: { student: boolean }) {
                             <button type="button" aria-pressed={tp.done} disabled={busy === tp.id}
                               aria-label={tp.done ? t('study.revisedTopic', { topic: tp.topic }) : t('study.tick', { topic: tp.topic })}
                               onClick={() => toggle(tp.id, !tp.done)}
-                              className={`grid size-11 shrink-0 place-items-center rounded-full border-2 border-b-4 ${tp.done ? 'border-accent-edge bg-accent text-on-accent' : 'border-line bg-white text-transparent'}`}>
+                              className="sh-tick grid size-11 shrink-0 place-items-center rounded-full">
                               <Check aria-hidden="true" className="size-5" strokeWidth={3} />
                             </button>
                           ) : (

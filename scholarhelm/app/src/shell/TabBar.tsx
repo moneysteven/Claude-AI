@@ -1,5 +1,5 @@
-// The phone tab bar (at most 5 tabs): flat, solid, a hairline on top, as in
-// the step 2b mock-ups. No glass. Computers use the side bar instead.
+// The phone tab bar (at most 5 tabs): frosted like iOS with a hairline on
+// top, the active tab in the green accent (V14). Computers use the side bar.
 import { NavLink } from 'react-router';
 import type { NavItem } from '../lib/nav';
 import { t } from '../lib/i18n';
@@ -16,7 +16,7 @@ export function TabBar({ tabs, activeIndex }: { tabs: NavItem[]; activeIndex: nu
                 to={tab.to}
                 aria-current={on ? 'page' : undefined}
                 className={`flex min-h-[54px] flex-col items-center justify-center gap-[3px] rounded-control text-footnote tracking-[0.01em] no-underline hover:no-underline ${
-                  on ? 'font-semibold text-ink' : 'text-ink-600'
+                  on ? 'font-semibold text-accent' : 'text-ink-600'
                 }`}
               >
                 <tab.icon aria-hidden="true" className="size-[26px]" strokeWidth={on ? 2 : 1.75} />

@@ -93,17 +93,27 @@ test.describe('design', () => {
   });
 
   test('no glass blur left', async ({ page }) => {
+    // The glass cards and lens of V12 are gone. The one blur allowed is the
+    // iOS frosted bar the owner asked for on 15 December 2026 (V14): the top
+    // bar once scrolled, the tab bar and a sheet's title bar, all from the one
+    // rule in styles.css. No card, sheet body or picture may be blurred.
     const found: string[] = [];
     for (const f of sourceFiles(path.join(APP, 'src'))) {
       readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
         if (/backdrop-filter|backdropFilter|blur\(|backdrop-blur/.test(line)) found.push(`${path.relative(APP, f)}:${i + 1}`);
       });
     }
-    expect(found, 'blur in the source').toEqual([]);
+    const allowed = readFileSync(path.join(APP, 'src', 'styles.css'), 'utf8').split('\n')
+      .map((line, i) => ({ line, at: `src/styles.css:${i + 1}` }))
+      .filter(({ line }) => /^\s+background: var\(--color-bar\); -webkit-backdrop-filter: saturate\(180%\) blur\(22px\); backdrop-filter: saturate\(180%\) blur\(22px\);$/.test(line))
+      .map(({ at }) => at);
+    expect(allowed.length, 'the one frosted-bar rule').toBe(1);
+    expect(found.filter((f) => !allowed.includes(f)), 'blur in the source').toEqual([]);
     await signIn(page, 'parent');
     await homeReady(page);
     const blurred = await page.evaluate(() => [...document.querySelectorAll('*')]
       .filter((el) => { const s = getComputedStyle(el); return (s.backdropFilter && s.backdropFilter !== 'none') || /blur/.test(s.filter); })
+      .filter((el) => !el.matches('.sh-tabbar, .sh-topbar, .sh-frost'))
       .map((el) => el.tagName.toLowerCase() + (el.className ? `.${String(el.className).split(' ')[0]}` : '')));
     expect(blurred, 'elements drawn with blur').toEqual([]);
   });

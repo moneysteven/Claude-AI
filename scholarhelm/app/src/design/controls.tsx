@@ -158,11 +158,12 @@ export function Toggle({ label, help, checked, onChange }: { label: string; help
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`sh-control inline-flex min-h-11 min-w-20 items-center justify-center gap-1 rounded-full border px-3 text-caption font-semibold ${
-          checked ? 'border-good bg-good text-white' : 'border-transparent bg-fill text-ink'
-        }`}
+        className="inline-flex min-h-11 min-w-[51px] shrink-0 items-center justify-center rounded-full"
       >
-        {checked ? 'On' : 'Off'}
+        {/* An iOS switch (V14): green track and a white knob when on. */}
+        <span aria-hidden="true" className="sh-switch-track relative block h-[31px] w-[51px] rounded-full p-[2px]">
+          <span className="sh-switch-knob block size-[27px] rounded-full" />
+        </span>
       </button>
     </div>
   );
