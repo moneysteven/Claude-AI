@@ -1,8 +1,20 @@
 // Loading skeletons, empty states and error states. Every screen that
 // loads data shows one of these; never a blank screen or a lone spinner.
 import type { ReactNode } from 'react';
-import { RotateCw, WifiOff, CircleAlert, type LucideIcon } from 'lucide-react';
+import {
+  Bell, BookOpen, BookOpenCheck, CalendarCheck, CalendarX, ClipboardList, FileText, Megaphone, MessageSquare,
+  RotateCw, WifiOff, CircleAlert, type LucideIcon,
+} from 'lucide-react';
 import { Button } from './controls';
+import { Illustration, type IlloKind } from './bold';
+
+/** Which hand-drawn picture an empty screen shows (step 2b), from the icon it was given. */
+function kindFor(icon: LucideIcon): IlloKind {
+  if ([BookOpen, BookOpenCheck, ClipboardList, FileText].includes(icon)) return 'no-homework';
+  if ([Bell, Megaphone, MessageSquare].includes(icon)) return 'no-messages';
+  if ([CalendarCheck, CalendarX].includes(icon)) return 'no-lessons';
+  return 'caught-up';
+}
 
 export function Skeleton({ lines = 3, label = 'Loading' }: { lines?: number; label?: string }) {
   return (
@@ -18,15 +30,15 @@ export function Skeleton({ lines = 3, label = 'Loading' }: { lines?: number; lab
   );
 }
 
-export function EmptyState({ icon: Icon, title, children, action }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
+/** An empty screen or list: a hand-drawn line picture (step 2b), a rounded title and one calm line. */
+export function EmptyState({ icon, title, children, action, kind }:
+  { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode; kind?: IlloKind }) {
   return (
-    <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
-      <span aria-hidden="true" className="mb-1 flex size-12 items-center justify-center rounded-full bg-ok-50 text-helm">
-        <Icon className="size-6" />
-      </span>
-      <p className="text-lead font-semibold">{title}</p>
-      {children && <p className="max-w-sm text-ink-600">{children}</p>}
-      {action && <div className="pt-2">{action}</div>}
+    <div className="flex flex-col items-center gap-1.5 px-4 pb-7 pt-5 text-center" data-empty="">
+      <Illustration kind={kind ?? kindFor(icon)} />
+      <p className="sh-display text-title-sm">{title}</p>
+      {children && <p className="max-w-sm text-subhead text-ink-600">{children}</p>}
+      {action && <div className="pt-3">{action}</div>}
     </div>
   );
 }
