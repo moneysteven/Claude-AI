@@ -1,10 +1,24 @@
 // ScholarHelm JA - the PIN's slow hash: scrypt from Deno's built-in
-// node:crypto (no outside package). N = 2^16, r = 8, p = 1 uses 64 MiB of
-// memory and about 0.3 to 0.5 s of CPU per try (measured in docs/API.md),
-// inside the free plan's 2 s CPU and 256 MB memory per request.
+// node:crypto (no outside package).
+//
+// N = 2^14, r = 8, p = 1 (16 MiB of memory). Measured 15 December 2026 in
+// the local Edge Runtime, median of 7, three runs: N=2^16 176-266 ms,
+// N=2^15 87-122 ms, N=2^14 41-64 ms, N=2^13 20-29 ms. Supabase may limit
+// an Edge Function to 200 ms of CPU, and the hosted CPU can be slower than
+// this computer, so 2^14 is the strongest setting that stays safely under
+// it with the rest of the request (signature check, database calls).
+//
+// The trade-off: a 6-digit PIN has only a million values, so no setting
+// of scrypt stops someone who has stolen the hash from trying them all
+// (about 14 CPU-hours at 2^14, 56 at 2^16). What protects the PIN is that
+// the hash and the wrapping key never leave the server, the server's own
+// per-device counter (growing waits), and the fifth wrong PIN wiping the
+// key and ending the sign-in. The hash only has to stop a quick look.
+// Hashes stored earlier with N=2^16 still check (N is read from the
+// stored value).
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 
-export const SCRYPT = { N: 65536, r: 8, p: 1, keylen: 32 };
+export const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 32 };
 
 function run(pin: string, salt: Uint8Array, N: number, r: number, p: number, keylen: number): Promise<Uint8Array> {
   return new Promise((resolve, reject) => {

@@ -12,18 +12,26 @@ Deno.test('pin › easy pins refused', () => {
   for (const p of ['493817', '205839', '730162']) assertEquals(pinProblem(p), null, p);
 });
 
-Deno.test('pin › stored only as a slow hash on the server', async () => {
-  const t = performance.now();
-  const stored = await hashPin('493817');
-  const ms = performance.now() - t;
+Deno.test('pin › slow hash under 200 ms; stored only as a slow hash on the server', async () => {
+  await hashPin('000001'); // warm up
+  const times: number[] = [];
+  let stored = '';
+  for (let i = 0; i < 5; i++) {
+    const t = performance.now();
+    stored = await hashPin('493817');
+    times.push(performance.now() - t);
+  }
+  const ms = times.sort((a, b) => a - b)[2];
   assert(stored.startsWith(`scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$`), stored);
-  assertEquals(SCRYPT.N, 65536);
+  assertEquals(SCRYPT.N, 16384);
   assert(!stored.includes('493817'), 'the PIN itself is not stored');
   assert(await checkPin('493817', stored), 'the right PIN matches');
   assert(!(await checkPin('493818', stored)), 'a wrong PIN does not');
   assert(stored !== (await hashPin('493817')), 'each hash has its own salt');
-  console.log(`scrypt N=2^16 r=8 p=1: ${ms.toFixed(0)} ms on this computer`);
-  assert(ms < 2000, 'inside the 2-second CPU limit');
+  console.log(`scrypt N=2^14 r=8 p=1: ${ms.toFixed(0)} ms on this computer (median of 5)`);
+  // pin › slow hash stays under the 200 ms CPU limit. Plain Deno is about
+  // twice as slow as the Edge Runtime here, so this has room to spare.
+  assert(ms < 200, `slow hash took ${ms.toFixed(0)} ms, over the 200 ms CPU limit`);
   // A stored value asking for more work than the limits allow is not run.
   assert(!(await checkPin('493817', 'scrypt$1048576$8$1$c2FsdA==$aGFzaA==')));
 });

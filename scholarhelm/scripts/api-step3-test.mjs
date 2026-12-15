@@ -185,7 +185,7 @@ try {
       'pin: the server gives a 256-bit wrapping key', show(r));
     const device = r.json.device_id, wrapping = r.json.wrapping_key;
     const stored = sql(`select pin_hash from private.trusted_phones where id = '${device}'`);
-    check(/^scrypt\$65536\$8\$1\$/.test(stored) && !stored.includes('493817'), 'pin: stored only as a slow hash (over HTTP)', stored.slice(0, 30));
+    check(/^scrypt\$16384\$8\$1\$/.test(stored) && !stored.includes('493817'), 'pin: stored only as a slow hash (over HTTP)', stored.slice(0, 30));
 
     r = await unlock(device, key, '493817');
     check(r.status === 200 && r.json?.wrapping_key === wrapping, 'pin: the right PIN unlocks', show(r));
