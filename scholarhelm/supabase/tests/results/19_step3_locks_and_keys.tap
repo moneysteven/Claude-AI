@@ -7,13 +7,13 @@ ok 5 - reauth: school crest refuses a stale sign-in
 ok 6 - reauth: crest upload refuses a stale sign-in
 
 ok 7 - reauth: a sign-in 4 minutes old is fresh enough
-{"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "session_id" : "7a3d8077-0210-3b51-7e87-22c16375cb38", "amr" : [{"method" : "totp", "timestamp" : 1797359172}, {"method" : "password", "timestamp" : 1797362772}]}
+{"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "session_id" : "7a3d8077-0210-3b51-7e87-22c16375cb38", "amr" : [{"method" : "totp", "timestamp" : 1797359837}, {"method" : "password", "timestamp" : 1797363437}]}
 authenticated
 ok 8 - reauth: staff need a fresh authenticator code, not just a fresh password
 {"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2"}
 authenticated
 ok 9 - reauth: a token without sign-in times is refused
-{"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "amr" : [{"method" : "totp", "timestamp" : 1797449172}]}
+{"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "amr" : [{"method" : "totp", "timestamp" : 1797449837}]}
 authenticated
 ok 10 - reauth: a sign-in time in the future is refused
 {"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "amr" : [{"method":"totp","timestamp":"soon"}]}
@@ -161,7 +161,7 @@ ok 113 - upload: absence photos stay off until switched on
 
 ok 114 - crest: an SVG path is refused
 ok 115 - crest: a file the upload check never made is refused
-aa848bda-b0b0-4f27-95a8-c15b64a5535b
+e67a3290-82d3-4ea0-a251-af138619cd6b
 
 ok 116 - crest: a teacher cannot set it
 
@@ -191,7 +191,7 @@ ok 129 - homework file: a file the upload check never made is refused
 ok 130 - homework file: the subject teacher may upload
 
 ok 131 - homework file: another teacher may not
-2a7c9887-ed05-4a83-9c7b-70d36b5d8602
+70a6d538-2f05-4874-b62e-3572354ac86f
 
 ok 132 - homework file: the checked file is attached
 ok 133 - attack: the API cannot switch to the record reader role
@@ -200,4 +200,7 @@ ok 135 - attack: the private schema stays closed
 ok 136 - attack: the record data cannot be read without the logged function
 
 ok 137 - attack: a read-only call (GET) cannot open a record without logging it
-1..137
+ok 138 - functions: the service key passes the request guard
+ok 139 - pin: only the pin function can look up a phone's public key
+ok 140 - upload: the inbox takes PNG, JPEG and PDF only
+1..140

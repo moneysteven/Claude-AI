@@ -402,5 +402,19 @@ set transaction read only;
 select throws_ok($$select public.open_student_record(tests.uid('student_a1'))$$, '25006', null,
   'attack: a read-only call (GET) cannot open a record without logging it');
 
+-- Edge Functions call the API with the service key. Before 20261215000500
+-- every such call failed in the request guard (permission denied for
+-- schema api_guard), so send-push, pin, reset and upload could not work.
+:postgres
+select ok(has_schema_privilege('service_role', 'api_guard', 'usage')
+  and has_function_privilege('service_role', 'api_guard.pre_request()', 'execute'),
+  'functions: the service key passes the request guard');
+select ok(not has_function_privilege('authenticated', 'public.pin_lookup(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.pin_lookup(uuid)', 'execute'),
+  'pin: only the pin function can look up a phone''s public key');
+select is((select allowed_mime_types from storage.buckets where id = 'inbox'),
+  array['image/png', 'image/jpeg', 'application/pdf'],
+  'upload: the inbox takes PNG, JPEG and PDF only');
+
 select * from finish();
 rollback;
