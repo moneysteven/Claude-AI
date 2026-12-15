@@ -1,5 +1,6 @@
-// The authenticator code: teachers type it at every sign-in, and so do
-// drivers since step 3 (the remembered driver phone is retired).
+// The authenticator code: staff must have one. Since the owner's change of
+// 15 December 2026 (sign-in v2) it is asked on the first sign-in on a new
+// device only; the server then recognises that device (app/e2e/signin.spec.ts).
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { enterCode, getThrough, signInWithEmail } from './helpers';
@@ -8,7 +9,7 @@ const DB = process.env.SCHOLARHELM_DB_URL ?? 'postgresql://postgres:postgres@127
 const forgetDemoPhones = () => execFileSync('psql', [DB, '-qAtc',
   `delete from private.trusted_phones where user_id in (select id from auth.users where email like 'demo.driver%@demohigh.example')`]);
 
-test.describe.serial('authenticator code: required at every sign-in', () => {
+test.describe.serial('authenticator code: required for staff, once per device', () => {
   test.afterAll(() => forgetDemoPhones());
 
   test('a teacher is asked for the code, with no "Not now"', async ({ page }) => {
@@ -20,12 +21,14 @@ test.describe.serial('authenticator code: required at every sign-in', () => {
     await expect(page.locator('[data-shell] #page-title')).toBeVisible();
   });
 
-  // Step 3 (docs/PHASES.md): the remembered driver phone was retired with the
-  // driver role (decision 69, replaced 14 December 2026). A driver now types
-  // the code at every sign-in, and an old secret left on the phone is removed.
-  test('a driver types the code at every sign-in; an old remembered-phone secret is removed', async ({ page }) => {
+  // Replaced 15 December 2026 (owner's change, sign-in v2): this test used to
+  // check that a driver types the code at every sign-in. Now the code is asked
+  // once per device: signing in again on the same phone needs only the
+  // password. The old driver remembered-phone secret is still removed.
+  test('a driver types the code once on this phone; an old remembered-phone secret is removed', async ({ page }) => {
     forgetDemoPhones();
     await signInWithEmail(page, 'demo.driver@demohigh.example');
+    await expect(page.getByLabel(/6-digit code/i)).toBeVisible();
     await enterCode(page);
     await getThrough(page);
     await page.evaluate(() => localStorage.setItem('scholarhelm-phone:old', JSON.stringify({ token: 'a'.repeat(64), expires_at: '2099-01-01T00:00:00Z' })));
@@ -34,7 +37,9 @@ test.describe.serial('authenticator code: required at every sign-in', () => {
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await page.waitForURL(/sign-in/);
     await signInWithEmail(page, 'demo.driver@demohigh.example');
-    await expect(page.getByLabel(/6-digit code/i)).toBeVisible();
+    // No getThrough here: it would type the code if one were asked.
+    await expect(page.locator('[data-shell] #page-title')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByLabel(/6-digit code/i)).toHaveCount(0);
     expect(await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('scholarhelm-phone:')))).toBe(false);
   });
 

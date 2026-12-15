@@ -7,7 +7,7 @@ ok 2 - teacher without the code: reads no marks
 authenticated
 ok 3 - teacher without the code: cannot enter marks
 ok 4 - teacher: the app is told the code is required
-ok 5 - teacher: at every sign-in
+ok 5 - teacher: the code on the first sign-in on a new device
 
 scholarhelm_record_reader
 ok 6 - teacher with the code: reads their pupils' marks
@@ -16,11 +16,11 @@ authenticated
 ok 7 - driver without the code: not treated as on route
 ok 8 - driver without the code: sees no route
 ok 9 - driver without the code: cannot start the route
-ok 10 - driver: the app is told it is once per phone
+ok 10 - driver: the app is told it is once per device
 ok 11 - a phone is remembered only after the code
 
 ok 12 - remembered: the phone gets a 64-character secret
-ok 13 - remembered: for 30 days
+ok 13 - remembered: for a year after last use
 ok 14 - only a fingerprint of the secret is stored
 ok 15 - the secret itself is not stored
 ok 16 - remembering a phone is audited
@@ -44,15 +44,15 @@ ok 28 - the driver sees their remembered phone
 ok 29 - the driver forgets it
 ok 30 - forgotten: this sign-in needs the code again
 
-ok 31 - a teacher's phone is not remembered
+ok 31 - a teacher's device is trusted after the code too
 
-ok 32 - students: 24 hours
+ok 32 - students: no sign-out time
 
-ok 33 - families: 7 days
+ok 33 - families: no sign-out time
 
-ok 34 - teachers: 30 minutes
+ok 34 - teachers: no sign-out time
 
-ok 35 - admins: 15 minutes
+ok 35 - admins: no sign-out time
 ok 36 - every change: at most 120 a minute per person
 
 ok 37 - SOS 1 of 5 in 10 minutes

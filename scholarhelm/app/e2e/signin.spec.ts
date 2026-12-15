@@ -79,10 +79,20 @@ async function throughToApp(page: Page) {
 
 const savedSignIn = (page: Page) => page.evaluate(() => localStorage.getItem('scholarhelm-auth') ?? '');
 
+const DB = process.env.SCHOLARHELM_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const sql = (q: string) => execFileSync('psql', [DB, '-qAtc', q], { encoding: 'utf8' }).trim();
+// Other test files type the demo teacher's code many times, and each correct
+// code trusts that browser, so the server's daily limits on trusting devices
+// (10 per person, in the function and in the API guard) can be used up before these tests run. Local test database
+// only: start these tests with those counters cleared for demo people.
+const clearTrustLimit = () => sql(`delete from public.rate_limit_counters where bucket in ('remember_phone', 'fn_remember_this_phone', 'fn_use_remembered_phone')
+  and subject in (select id::text from auth.users where email like 'demo.%@demohigh.example')`);
+
 // The test session › stays signed in after a long time away (app) is in security.spec.ts.
 
 // ===================================================================== mfa
 test.describe('mfa', () => {
+  test.beforeEach(() => { clearTrustLimit(); });
   test('code asked on new device only', async ({ browser }) => {
     test.setTimeout(240_000);
     const phone = await browser.newContext({ ...devices['Pixel 7'], baseURL: `http://127.0.0.1:${PORT}` });
@@ -269,8 +279,6 @@ async function newPhone(browser: Browser): Promise<{ ctx: BrowserContext; page: 
   await getThrough(page);
   return { ctx, page };
 }
-const DB = process.env.SCHOLARHELM_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
-const sql = (q: string) => execFileSync('psql', [DB, '-qAtc', q], { encoding: 'utf8' }).trim();
 const refreshToken = async (page: Page) => JSON.parse(await savedSignIn(page) || '{}').refresh_token as string;
 const refreshWorks = async (token: string) => (await fetch(`${API}/auth/v1/token?grant_type=refresh_token`, {
   method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify({ refresh_token: token }),

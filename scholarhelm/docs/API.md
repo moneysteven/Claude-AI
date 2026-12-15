@@ -179,6 +179,7 @@ There is no online payment function, webhook or provider. Payments are recorded 
 | `pin` | phone app | see "Phone PIN" below | | | Step 3. Built and tested (Deno and API). |
 | `reset` | sign-in page | see "Password reset with an emailed code" below | | | Step 3. Local mail catcher only until the owner picks an email service. |
 | `upload` | app, signed in | see "Uploads" below | | | Step 3. Built and tested (Deno and API). |
+| `unlock` | app, signed in | see "Sign-in v2" below | | | 15 December 2026. Built and tested (Deno and API). |
 
 The Stage 2 plan's other Edge Functions (sign-in with lockout, CSV import, staff invites, student password reset, child data export, Ministry invite, create school) are **not built**.
 
@@ -273,3 +274,36 @@ Homework files can be opened only by the class (its students, their parents, its
 ### CAPTCHA (Cloudflare Turnstile)
 
 Supabase Auth checks a Turnstile answer on sign-in with a password, password reset emails and OTP requests when `auth.captcha.enabled` is true. The app passes it as `options.captchaToken`. Locally the config holds Cloudflare's published **test** secret (`1x0000000000000000000000000000000AA`, always passes; site key `1x00000000000000000000AA`); it is switched off by default because Supabase Auth must reach `challenges.cloudflare.com`. `scripts/test-captcha.sh` switches it on to test that a sign-in without an answer is refused. On the hosted project it stays off until the owner gives a real key (Dashboard > Authentication > Bot and Abuse Protection); real keys never go in the repository.
+
+## Sign-in v2: stay signed in, unlock, devices (added 15 December 2026)
+
+Design and owner steps: `docs/OWNER-SETUP-SIGNIN.md`. Tests: `supabase/tests/database/21_signin_v2.test.sql`, `scripts/api-signin-test.mjs`, `supabase/functions/tests/unlock.test.ts`, `app/e2e/signin.spec.ts`.
+
+### Trusted devices (authenticator code on a new device only)
+
+- `rls.aal2()` is now `rls.code_aal2() or rls.on_trusted_phone()`. `rls.on_trusted_phone()` is true only when the signed token's session id is linked to a remembered device of the same person that is not revoked or expired, and the person still has a verified authenticator.
+- `remember_this_phone` (existing name): after a fresh code (`aal2` from the code itself, not from a trusted device) returns `{token, expires_at}`, a one-time 256-bit secret; the server keeps its SHA-256 only. Lasts 365 days from last use; keeps the 10 newest per person. Audited.
+- `use_remembered_phone(p_token text)`: links the current sign-in to that trusted device and renews it. Returns true when the device is still trusted.
+- `my_context()` no longer returns time-out fields; `mfa_rule` is `once_per_device` for staff and `optional` for families.
+
+### Unlock (Edge Function `unlock`, gateway JWT check off, it checks the person itself)
+
+POST JSON `{action, ...}` with the person's own bearer token.
+
+| Action | Inputs | Output |
+|---|---|---|
+| `register` (bearer token needed) | `credential_id`, `public_key` (SPKI, base64), `alg` (-7 or -257), optional `label` | `{device_id, wrapping_key}`: the 256-bit key for this sign-in |
+| `challenge` | `device_id` | `{nonce, credential_id}`, one use, 2 minutes; 429 `wait` after too many tries |
+| `unlock` | `device_id`, `nonce`, `credential_id`, `authenticator_data`, `client_data_json`, `signature` | `{wrapping_key}` only after the signature, challenge, origin (`APP_ORIGINS`), rpId hash and user-present plus user-verified flags all check out; otherwise 401 `not_verified`. 10 bad signatures revoke the record. |
+| `remove` (bearer token needed) | optional `all: true` | `{removed}` |
+
+SQL behind it: `unlock_begin` (signed-in person), `unlock_save`, `unlock_challenge`, `unlock_lookup`, `unlock_finish` (service role only), `unlock_remove`. The key is deleted when its sign-in ends.
+
+### Devices signed in
+
+- `my_devices()`: `[{id, user_agent, signed_in_at, last_used_at, this_device, unlock}]` from the person's own Supabase sign-ins. No internet address.
+- `sign_out_device(p_session uuid)`: ends one of the person's own sign-ins (its refresh tokens stop working at once) and forgets its trusted-device link and unlock key. Audited.
+- `sign_out_everywhere()`: as before, now also revokes every trusted device and unlock key. Audited "Signed out of all devices".
+- `admin_sign_out_staff(p_membership uuid)`: a school admin of that membership's school only; the membership must be a staff role (`school_admin`, `teacher`, `driver`). Ends every sign-in of that person and forgets their trusted devices and unlock keys. Refuses other schools, family memberships and non-admins (`PT403 not_allowed`). Rate limited and audited with the school id.
+- `list_my_sessions` now returns `ip` as null.
+

@@ -32,31 +32,32 @@ ok 20 - admin without MFA: cannot send an emergency broadcast
 ok 21 - admin without MFA: cannot change a mark
 
 ok 22 - admin with MFA: sees all 14 students of their school
-ok 23 - admin with MFA: can change a mark with a reason
-ok 24 - audit: the grade change is logged with old score, new score and reason
-ok 25 - audit log: cannot be edited, even by the database owner
-ok 26 - audit log: cannot be deleted, even by the database owner
+ok 23 - lists › the admin reads no names from the students table directly
+ok 24 - admin with MFA: can change a mark with a reason
+ok 25 - audit: the grade change is logged with old score, new score and reason
+ok 26 - audit log: cannot be edited, even by the database owner
+ok 27 - audit log: cannot be deleted, even by the database owner
 
-ok 27 - counsellor: can write a note
-ok 28 - counsellor note: stored encrypted (the words are not in the database row)
-ok 29 - counsellor note: the text is not copied into the audit log
+ok 28 - counsellor: can write a note
+ok 29 - counsellor note: stored encrypted (the words are not in the database row)
+ok 30 - counsellor note: the text is not copied into the audit log
 
-ok 30 - counsellor: can read the note back
-ok 31 - counsellor note: the read is logged (who and which student)
+ok 31 - counsellor: can read the note back
+ok 32 - counsellor note: the read is logged (who and which student)
 
-ok 32 - counsellor without MFA: cannot read notes
+ok 33 - counsellor without MFA: cannot read notes
 
-ok 33 - form teacher of the child: cannot read counsellor notes
+ok 34 - form teacher of the child: cannot read counsellor notes
 
-ok 34 - principal: cannot read counsellor notes while the school setting is off (default)
+ok 35 - principal: cannot read counsellor notes while the school setting is off (default)
 
-ok 35 - principal: can read only when the school turns the setting on
+ok 36 - principal: can read only when the school turns the setting on
 
-ok 36 - principal of another school: cannot read the note
+ok 37 - principal of another school: cannot read the note
 
-ok 37 - admin with MFA: can search their school's audit log
-ok 38 - audit search: counsellor note entries show no content
-ok 39 - audit search: the search itself is logged
+ok 38 - admin with MFA: can search their school's audit log
+ok 39 - audit search: counsellor note entries show no content
+ok 40 - audit search: the search itself is logged
 
-ok 40 - admin of another school: cannot search this school's audit log
-1..40
+ok 41 - admin of another school: cannot search this school's audit log
+1..41
