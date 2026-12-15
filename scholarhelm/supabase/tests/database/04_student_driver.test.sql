@@ -9,13 +9,19 @@ select * from no_plan();
 -- ---------------------------------------------------------------
 :login('student_a1', 'aal1');
 select results_eq('select id from public.students', $$values (tests.uid('student_a1'))$$, 'student: sees only themselves');
+:reader
 select results_eq('select student_id from public.marks', $$values (tests.uid('student_a1'))$$, 'student: sees only their own marks');
+:unreader
+:reader
 select is((select count(*)::int from public.attendance_marks where student_id <> tests.uid('student_a1')), 0,
           'student: sees no other pupil''s attendance');
+:unreader
 select is_empty('select 1 from public.conversations', 'student: no access to conversations');
 select is_empty('select 1 from public.messages', 'student: no access to messages');
 select is_empty('select 1 from public.guardian_links', 'student: cannot read guardian links');
+:reader
 select is_empty('select 1 from public.incidents', 'student: cannot read incident reports');
+:unreader
 
 -- Cannot change grades or attendance, directly or through functions.
 select throws_ok($$update public.marks set score = 50 where student_id = tests.uid('student_a1')$$, '42501', null,
@@ -29,8 +35,10 @@ select throws_ok($$select public.upsert_marks(tests.uid('assess_7a'), jsonb_buil
                  'PT403', 'not_allowed', 'student: upsert_marks refused');
 select throws_ok($$select public.submit_register(tests.uid('class_7a'), '2026-12-01', '[]')$$, 'PT403', 'not_allowed',
                  'student: submit_register refused');
+:reader
 select throws_ok($$select public.correct_attendance((select id from public.attendance_marks limit 1), 'present', 'I was here', 1)$$,
                  'PT403', 'not_allowed', 'student: correct_attendance refused');
+:unreader
 select throws_ok($$select public.admin_change_mark(tests.uid('mark_a1'), 50, 'please', 1)$$, 'PT403', 'not_allowed',
                  'student: admin_change_mark refused');
 
@@ -47,11 +55,17 @@ select results_eq('select id from public.notices', $$values (tests.uid('notice_7
 -- ---------------------------------------------------------------
 :login('driver_a');
 select is_empty('select 1 from public.students', 'driver: cannot read the students table');
+:reader
 select is_empty('select 1 from public.marks', 'driver: cannot see grades');
+:unreader
+:reader
 select is_empty('select 1 from public.attendance_marks', 'driver: cannot see attendance');
+:unreader
 select is_empty('select 1 from public.guardian_links', 'driver: cannot read guardian links');
 select is_empty('select 1 from public.profiles where id <> auth.uid()', 'driver: cannot read other people''s profiles');
+:reader
 select is_empty('select 1 from public.incidents', 'driver: cannot see incidents');
+:unreader
 select results_eq('select id from public.bus_routes', $$values (tests.uid('route_a1'))$$, 'driver: sees only their own route');
 
 :postgres

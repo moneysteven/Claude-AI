@@ -137,8 +137,10 @@ select throws_ok($$select public.review_absence_note(tests.uid('note_1'), true)$
 :login('teacher_a1');
 select lives_ok($$select public.review_absence_note(tests.uid('note_1'), true, 'Thank you')$$,
   'absence note: the pupil''s teacher approves it');
+:reader
 select is((select m.status::text from public.attendance_marks m where m.register_id = tests.uid('reg_7a_past') and m.student_id = tests.uid('student_a1')),
   'excused', 'absence note: approving turns the absence into "excused"');
+:unreader
 select throws_ok($$select public.review_absence_note(tests.uid('note_1'), false)$$, 'PT409', null,
   'absence note: a note cannot be reviewed twice');
 select lives_ok($$select public.review_absence_note(tests.uid('note_2'), false)$$,

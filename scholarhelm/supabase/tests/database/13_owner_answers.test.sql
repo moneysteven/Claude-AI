@@ -12,7 +12,9 @@ as $$
 begin
   perform set_config('request.jwt.claims', json_build_object(
     'sub', tests.uid(p_name), 'role', 'authenticated', 'aal', p_aal,
-    'session_id', tests.uid('session:' || p_session))::text, true);
+    'session_id', tests.uid('session:' || p_session),
+    'amr', json_build_array(json_build_object('method', case when p_aal = 'aal2' then 'totp' else 'password' end,
+                                              'timestamp', extract(epoch from now())::bigint)))::text, true);
   perform set_config('role', 'authenticated', true);
 end;
 $$;
@@ -22,15 +24,21 @@ grant execute on function tests.login_session(text, text, text) to authenticated
 -- Teachers: the code at every sign-in
 -- ---------------------------------------------------------------
 :login('teacher_a1', 'aal1');
+:reader
 select is((select count(*)::int from public.attendance_marks), 0, 'teacher without the code: reads no pupil records');
+:unreader
+:reader
 select is((select count(*)::int from public.marks), 0, 'teacher without the code: reads no marks');
+:unreader
 select throws_ok($$select public.upsert_marks(tests.uid('assess_7a'), '[]')$$, 'PT403', null, 'teacher without the code: cannot enter marks');
 select is((select (m ->> 'needs_mfa')::boolean from jsonb_array_elements(public.my_context() -> 'memberships') m), true,
           'teacher: the app is told the code is required');
 select is((select m ->> 'mfa_rule' from jsonb_array_elements(public.my_context() -> 'memberships') m), 'every_sign_in',
           'teacher: at every sign-in');
 :login('teacher_a1');
+:reader
 select ok((select count(*)::int from public.marks) > 0, 'teacher with the code: reads their pupils'' marks');
+:unreader
 
 -- ---------------------------------------------------------------
 -- Drivers: the code once per phone, remembered for 30 days

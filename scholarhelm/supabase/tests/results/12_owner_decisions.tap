@@ -1,9 +1,15 @@
 
+scholarhelm_record_reader
 ok 1 - release: the student cannot see a mark before it is released
+authenticated
 
+scholarhelm_record_reader
 ok 2 - release: nor can the parent
+authenticated
 
+scholarhelm_record_reader
 ok 3 - release: the teacher sees it at once
+authenticated
 
 ok 4 - release: a teacher who does not teach the subject cannot release
 
@@ -13,12 +19,16 @@ ok 6 - release: the teacher releases 1 mark
 ok 7 - release: only once
 ok 8 - release: recorded in the audit log, with who did it
 
+scholarhelm_record_reader
 ok 9 - release: the student now sees it
+authenticated
 ok 10 - release: the student is told
 
 ok 11 - release: the parent is told
 
+scholarhelm_record_reader
 ok 12 - release: another student still sees nothing of it
+authenticated
 
 ok 13 - release: not before any mark is entered
 
@@ -41,38 +51,40 @@ ok 24 - map: the stored position is hidden too once the route has ended
 ok 25 - photos: switched off by default
 ok 26 - photos: a note with a photo is refused while off
 ok 27 - photos: a typed reason still works
+8a174ddf-7e94-4114-89c1-7e3d0a04d769
 
-ok 28 - photos: accepted once the owner switches them on
-ok 29 - photos: a bad photo path is still refused
+ok 28 - photos: a photo the upload check never saw is refused
+ok 29 - photos: accepted once the owner switches them on
+ok 30 - photos: a bad photo path is still refused
 
-ok 30 - grades: a teacher cannot set the scale
+ok 31 - grades: a teacher cannot set the scale
 
-ok 31 - grades: the lowest grade must start at 0%
-ok 32 - grades: a letter can be used once
-ok 33 - grades: percentages from 0 to 100 only
-ok 34 - grades: the admin sets a 4-grade scale
-ok 35 - grades: letters are stored in capitals
+ok 32 - grades: the lowest grade must start at 0%
+ok 33 - grades: a letter can be used once
+ok 34 - grades: percentages from 0 to 100 only
+ok 35 - grades: the admin sets a 4-grade scale
+ok 36 - grades: letters are stored in capitals
 
-ok 36 - grades: parents can read their school's scale
+ok 37 - grades: parents can read their school's scale
 
-ok 37 - grades: not another school's
+ok 38 - grades: not another school's
 
-ok 38 - grades: another school's admin cannot change it
+ok 39 - grades: another school's admin cannot change it
 
-ok 39 - types: with no list, any type is accepted
-ok 40 - types: a teacher cannot change the list
+ok 40 - types: with no list, any type is accepted
+ok 41 - types: a teacher cannot change the list
 
-ok 41 - types: the admin sets 3 types
-ok 42 - types: and can remove one
+ok 42 - types: the admin sets 3 types
+ok 43 - types: and can remove one
 
-ok 43 - types: teachers read the active list in order
-ok 44 - types: a type not on the list is refused
-ok 45 - types: a type on the list is accepted
+ok 44 - types: teachers read the active list in order
+ok 45 - types: a type not on the list is refused
+ok 46 - types: a type on the list is accepted
 
-ok 46 - types: parents do not read the list
+ok 47 - types: parents do not read the list
 
-ok 47 - void: the admin voids with a reason
-ok 48 - void: recorded in the audit log with the reason
-ok 49 - void: the principal is told, with the reason
-ok 50 - void: nobody else is told
-1..50
+ok 48 - void: the admin voids with a reason
+ok 49 - void: recorded in the audit log with the reason
+ok 50 - void: the principal is told, with the reason
+ok 51 - void: nobody else is told
+1..51

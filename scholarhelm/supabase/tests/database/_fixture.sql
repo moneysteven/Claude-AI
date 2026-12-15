@@ -18,12 +18,19 @@ create function tests.uid(p_name text) returns uuid language sql immutable
 as $$ select md5(p_name)::uuid $$;
 
 -- Sign in as a test person. aal2 = signed in with the authenticator app.
-create function tests.login(p_name text, p_aal text default 'aal2') returns void language plpgsql
+-- p_ago: how long ago the person signed in (the `amr` claim Supabase
+-- puts in the token); a fresh sign-in by default.
+create function tests.login(p_name text, p_aal text default 'aal2', p_ago interval default '0 seconds') returns void language plpgsql
 as $$
+declare v_at bigint := extract(epoch from now() - p_ago)::bigint;
 begin
   perform set_config('request.jwt.claims', json_build_object(
     'sub', tests.uid(p_name), 'role', 'authenticated', 'aal', p_aal,
-    'session_id', tests.uid('session:' || p_name))::text, true);
+    'session_id', tests.uid('session:' || p_name),
+    'amr', case when p_aal = 'aal2'
+                then json_build_array(json_build_object('method', 'totp', 'timestamp', v_at),
+                                      json_build_object('method', 'password', 'timestamp', v_at))
+                else json_build_array(json_build_object('method', 'password', 'timestamp', v_at)) end)::text, true);
   perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('role', 'authenticated', true);
 end;
@@ -36,7 +43,13 @@ begin
   perform set_config('role', 'anon', true);
 end;
 $$;
-grant execute on all functions in schema tests to anon, authenticated;
+-- Time passes: any growing wait after wrong codes is over (a test runs
+-- inside one transaction, where now() does not move).
+create function tests.wait_passes() returns void language sql security definer
+as $$ update private.code_tries set wait_until = now() - interval '1 second' $$;
+
+grant usage on schema tests to service_role;
+grant execute on all functions in schema tests to anon, authenticated, service_role;
 
 -- Results scratch table for loops over many tables.
 create table tests.findings (who text, table_name text, rows_seen int);
@@ -268,3 +281,10 @@ grant execute on function tests.count_visible(text, uuid) to anon, authenticated
 \set login 'reset role; select tests.login'
 \set anon 'reset role; select tests.as_anon();'
 \set postgres 'reset role;'
+-- Since step 3 the browser roles cannot read the detail tables (marks,
+-- attendance_marks, incidents) directly; open_student_record and the list
+-- functions read them as scholarhelm_record_reader, with the same row
+-- rules and the same signed-in person. These two switch to that role and
+-- back, to test the row rules themselves.
+\set reader 'select set_config(''role'', ''scholarhelm_record_reader'', true);'
+\set unreader 'select set_config(''role'', ''authenticated'', true);'

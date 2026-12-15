@@ -52,7 +52,9 @@ ok 39 - create assessment: the class teacher creates it
 ok 40 - absence note: a teacher who does not teach the pupil cannot review it
 
 ok 41 - absence note: the pupil's teacher approves it
+scholarhelm_record_reader
 ok 42 - absence note: approving turns the absence into "excused"
+authenticated
 ok 43 - absence note: a note cannot be reviewed twice
 ok 44 - absence note: the teacher can turn a note down
 ok 45 - absence note: the parent is told the note was approved

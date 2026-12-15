@@ -15,14 +15,20 @@ insert into public.marks (school_id, assessment_id, student_id, score, updated_b
   (tests.uid('school_a'), tests.uid('assess_new'), tests.uid('student_a1'), 17, tests.uid('teacher_a1'));
 
 :login('student_a1', 'aal1');
+:reader
 select is((select count(*)::int from public.marks where assessment_id = tests.uid('assess_new')), 0,
           'release: the student cannot see a mark before it is released');
+:unreader
 :login('parent_a1');
+:reader
 select is((select count(*)::int from public.marks where assessment_id = tests.uid('assess_new')), 0,
           'release: nor can the parent');
+:unreader
 :login('teacher_a1');
+:reader
 select is((select count(*)::int from public.marks where assessment_id = tests.uid('assess_new')), 1,
           'release: the teacher sees it at once');
+:unreader
 :login('teacher_a2');
 select throws_ok($$select public.release_marks(tests.uid('assess_new'))$$, 'PT403', 'not_allowed',
                  'release: a teacher who does not teach the subject cannot release');
@@ -37,13 +43,17 @@ select ok(exists (select 1 from public.audit_log where table_name = 'assessments
                     and note = 'Released marks to students and parents' and actor_user_id = tests.uid('teacher_a1')),
           'release: recorded in the audit log, with who did it');
 :login('student_a1', 'aal1');
+:reader
 select is((select score from public.marks where assessment_id = tests.uid('assess_new')), 17.00, 'release: the student now sees it');
+:unreader
 select ok(exists (select 1 from public.notifications where kind = 'marks_released'), 'release: the student is told');
 :login('parent_a1');
 select ok(exists (select 1 from public.notifications where kind = 'marks_released'), 'release: the parent is told');
 :login('student_a2', 'aal1');
+:reader
 select is((select count(*)::int from public.marks where assessment_id = tests.uid('assess_new')), 0,
           'release: another student still sees nothing of it');
+:unreader
 
 -- An assessment with no marks cannot be released.
 :postgres
@@ -89,9 +99,16 @@ select lives_ok($$select public.submit_absence_note(tests.uid('student_a1'), cur
 :postgres
 update public.app_settings set absence_photos_attorney_signoff_at = now(), absence_photos_attorney_signoff_by = 'test';
 update public.school_settings set feature_absence_photos = true where school_id = tests.uid('school_a');
+-- Since step 3 a photo must have been checked by the upload Edge Function,
+-- which records it like this.
+select public.upload_record(tests.uid('parent_a1'), tests.uid('school_a'), 'absence_note', tests.uid('student_a1'),
+                            'absence-notes', tests.uid('school_a') || '/absence-notes/' || tests.uid('photo12') || '.jpg', 1000, 'jpeg');
 :login('parent_a1');
-select lives_ok($$select public.submit_absence_note(tests.uid('student_a1'), current_date - 1, current_date - 1, 'Doctor',
+select throws_ok($$select public.submit_absence_note(tests.uid('student_a1'), current_date - 1, current_date - 1, 'Doctor',
                     tests.uid('school_a') || '/absence-notes/' || gen_random_uuid() || '.jpg')$$,
+                 'PT400', 'invalid_input', 'photos: a photo the upload check never saw is refused');
+select lives_ok($$select public.submit_absence_note(tests.uid('student_a1'), current_date - 1, current_date - 1, 'Doctor',
+                    tests.uid('school_a') || '/absence-notes/' || tests.uid('photo12') || '.jpg')$$,
                 'photos: accepted once the owner switches them on');
 select throws_ok($$select public.submit_absence_note(tests.uid('student_a1'), current_date, current_date, 'Doctor', 'not-a-valid-path.exe')$$,
                  'PT400', 'invalid_input', 'photos: a bad photo path is still refused');

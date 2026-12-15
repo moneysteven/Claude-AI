@@ -25,16 +25,22 @@ ok 20 - A6: the code itself is not stored, only its fingerprint
 ok 21 - A6: a wrong code links nothing
 ok 22 - A6: a wrong code reveals nothing about any child
 ok 23 - A6: the outsider still sees no child
+
 ok 24 - A6: the right code links the child
 ok 25 - A6: the new parent sees that one child
 ok 26 - A6: a used code gives the same answer as a wrong one
 
 
 ok 27 - A6: an expired code gives the same answer as a wrong one
+
 ok 28 - A6: try 2
+
 ok 29 - A6: try 3
+
 ok 30 - A6: try 4
+
 ok 31 - A6: try 5
+
 ok 32 - A6: the sixth try in 15 minutes is refused
 
 ok 33 - A6: unlinking needs a reason
@@ -46,8 +52,12 @@ ok 37 - B1: Row Level Security is on for every public table
 ok 38 - B1: every public view uses the reader's own read rules
 
 ok 39 - B1: a parent asking for another family's child gets nothing
+scholarhelm_record_reader
 ok 40 - B1: ...nor that child's marks
+authenticated
+scholarhelm_record_reader
 ok 41 - B1: ...nor attendance
+authenticated
 ok 42 - B1: ...nor fees
 
 ok 43 - B1: a driver asking for another route gets nothing
@@ -96,9 +106,15 @@ ok 77 - D2: a teacher from another school cannot teach here
 
 ok 78 - D2: a teacher sees no other school's timetable
 
+scholarhelm_record_reader
 ok 79 - D3: 3 school days, 2 present (1 of them late), 1 absent, 1 excused
+authenticated
+scholarhelm_record_reader
 ok 80 - D3: attendance is 66.7 %, worked out from the register
+authenticated
+scholarhelm_record_reader
 ok 81 - D3: the home screen shows the same number
+authenticated
 ok 82 - D4: public holidays are listed, marked as not yet confirmed
 
 ok 83 - D4: three events need a second look; a term-time Thursday does not
@@ -110,11 +126,15 @@ ok 87 - D4: only the admin sees the warnings
 ok 88 - D6: a mark above the maximum (51 out of 50) is refused, even by the database owner
 ok 89 - D6: a mark below 0 is refused
 
+scholarhelm_record_reader
 ok 90 - D6: before release the parent sees no mark
+authenticated
 
 ok 91 - D6: the teacher releases the marks
 
+scholarhelm_record_reader
 ok 92 - D6: after release the parent sees it
+authenticated
 ok 93 - D6: the release is logged
 
 ok 94 - F1: the office records a payment without typing a receipt number
