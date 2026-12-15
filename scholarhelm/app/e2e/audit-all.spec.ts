@@ -29,6 +29,13 @@ const nav = (await import(NAV_FILE)) as {
 };
 const { allowedPaths, navFor } = nav;
 
+// axe as shipped, plus one setting for a second look: where a decorative
+// layer (a CSS ::before or ::after) stops axe deciding the background, look
+// past it. On these screens that layer only lightens the glass tab bar in
+// Day, so looking past it gives a darker background: the stricter answer.
+const AXE_SOURCE = readFileSync(path.join(import.meta.dirname, '../node_modules/axe-core/axe.min.js'), 'utf8');
+const AXE_PAST_PSEUDO = `${AXE_SOURCE}\n;axe.configure({ checks: [{ id: 'color-contrast', options: { ignorePseudo: true } }] });`;
+
 const PROBE = readFileSync(path.join(import.meta.dirname, 'audit-probe.js'), 'utf8');
 const APP_TSX = readFileSync(path.join(import.meta.dirname, '../src/App.tsx'), 'utf8');
 const RESULTS_DIR = path.join(import.meta.dirname, '../test-results/audit');
@@ -350,6 +357,19 @@ async function visitRole(browser: Browser, info: TestInfo, def: RoleDef, out: Re
         s.contrast = axe.violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${(n.any[0]?.message ?? v.help).slice(0, 200)}`));
         s.contrastIncomplete = axe.incomplete.reduce((a, v) => a + v.nodes.length, 0);
         s.contrastUnsure = axe.incomplete.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${(n.any[0]?.message ?? v.help).slice(0, 200)}`));
+        if (axe.incomplete.length) {
+          // Second look at the undecided ones, past decorative layers.
+          const again = await new AxeBuilder({ page, axeSource: AXE_PAST_PSEUDO }).withRules(['color-contrast']).analyze();
+          const known = new Set(s.contrast.map((c) => c.split(': ')[0]));
+          for (const v of again.violations) {
+            for (const n of v.nodes) {
+              const t = n.target.join(' ');
+              if (!known.has(t)) s.contrast.push(`${t}: ${(n.any[0]?.message ?? v.help).slice(0, 200)} (seen past a decorative layer)`);
+            }
+          }
+          s.contrastUnsure = again.incomplete.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${(n.any[0]?.message ?? v.help).slice(0, 200)}`));
+          s.contrastIncomplete = s.contrastUnsure.length;
+        }
         // Links found here, to open next.
         for (const { on, link } of def.follow ?? []) {
           if (!on.test(url)) continue;
@@ -439,11 +459,30 @@ test.describe('audit-all', () => {
     // One conversation, one school alert and a running route, so the detail
     // screens have something to open (local demo only; see the SQL file).
     if (!/127\.0\.0\.1|localhost/.test(DB_URL)) throw new Error('the check script only runs against the local demo database');
-    const fx = spawnSync('psql', ['-X', '-q', DB_URL, '-f', path.join(import.meta.dirname, 'fixtures/audit-extra.sql')], { encoding: 'utf8' });
-    expect(fx.status, `demo extras could not be added:\n${fx.stderr}`).toBe(0);
+    const extras = () => {
+      const fx = spawnSync('psql', ['-X', '-q', DB_URL, '-f', path.join(import.meta.dirname, 'fixtures/audit-extra.sql')], { encoding: 'utf8' });
+      expect(fx.status, `demo extras could not be added:\n${fx.stderr}`).toBe(0);
+    };
     const timed = new Set<string>();
     try {
-      for (const def of ACCOUNTS) await visitRole(browser, info, def, out, timed);
+      for (const def of ACCOUNTS) {
+        // Before each role, in case the demo was loaded again meanwhile
+        // (it removes the extras). If signing in fails, try once more after
+        // 20 seconds; a second failure is reported as a fault.
+        extras();
+        const before = out.screens.length;
+        await visitRole(browser, info, def, out, timed);
+        const failed = out.screens.slice(before).find((s) => s.path === '(sign in)');
+        if (failed) {
+          out.notes.push(`${def.key}: signing in failed once (${failed.openError}); tried again after 20 seconds`);
+          out.screens.splice(before);
+          timed.clear();
+          for (const s of out.screens) if (s.openTimeMs !== undefined || s.openTimeError) timed.add(s.route);
+          await new Promise((r) => setTimeout(r, 20_000));
+          extras();
+          await visitRole(browser, info, def, out, timed);
+        }
+      }
       // Every route in App.tsx was opened by at least one role.
       const opened = new Set(out.screens.filter((s) => s.opened).map((s) => s.route));
       out.missingRoutes = ROUTES.filter((r) => !NOT_IN_BUILD.includes(r) && !opened.has(r));
