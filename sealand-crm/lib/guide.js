@@ -89,7 +89,9 @@ const ARTICLES = [
 
 **Paperwork from a photo:** press **Take a photo** (or **Choose a file** for a photo or PDF already on your phone or computer), then say what to do with it, for example "record this order for Ocean Grill" or "add this business card as a lead". The assistant reads the paper and prepares the entries.
 
-**Nothing is saved until you press Confirm.** Each change appears as a card you can check and correct first. The assistant only sees the records you're allowed to see.`,
+**Nothing is saved until you press Confirm.** Each change appears as a card you can check and correct first. The assistant only sees the records you're allowed to see.
+
+**"The assistant is paused"** means the company's AI account needs topping up. Everything else keeps working; an owner tops it up from Services & billing.`,
   },
   {
     id: "account",
@@ -114,7 +116,19 @@ const ARTICLES = [
     body: `- [Team](/team): add people, set roles and targets, pause or deactivate someone, sign them out everywhere, reset their two-step sign-in, or hand their customers to someone else.
 - [Settings](/settings): two-step rules, what people with limited access can see, download or delete, the unusual-activity alert, QuickBooks sync choices, the assistant, and the choices offered in forms.
 - [Security](/security): sign-ins, failed attempts, downloads, deletions, assistant actions and alerts.
-- [QuickBooks & data](/data): connect QuickBooks (Desktop or Online), approve invoices that are waiting, import and export files.`,
+- [QuickBooks & data](/data): connect QuickBooks (Desktop or Online), approve invoices that are waiting, import and export files.
+- [Services & billing](/billing): the outside services the CRM uses, what each costs, what it sees and where to pay. Add the account and next payment date to get a reminder a week before and on the day.`,
+  },
+  {
+    id: "billing",
+    title: "Services & billing: what the CRM runs on and who you pay",
+    body: `The CRM itself has no subscription. In the background it uses:
+- **AI assistant and photo reading (Anthropic, Claude):** the only one that bills by use. You buy prepaid credit in the Claude Console (platform.claude.com → Settings → Billing). Turn on auto-reload so it never runs out, and set a monthly limit under Settings → Limits. The CRM shows roughly what it's used this month.
+- **QuickBooks (Intuit):** you already own QuickBooks; the connection to the CRM costs nothing extra.
+- **Reminder emails:** sent from an email account; a free Gmail account works.
+- **The server:** the CRM runs on your own server, so there's no hosting bill.
+
+Owners open [Services & billing](/billing) (in the menu, under Owner) for each service's billing page. Add the account it's under and the next payment date: you get a reminder in the CRM and by email a week before and on the day, and **Paid** moves the date on. Add anything else (a web address renewal, a support plan) under **Other bills**. Never type passwords or card numbers there.`,
   },
 ];
 

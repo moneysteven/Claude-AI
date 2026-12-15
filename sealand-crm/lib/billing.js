@@ -1,0 +1,328 @@
+// Services & billing: the outside services the CRM uses in the background,
+// what each costs, what it sees and where the owners pay for it, plus any
+// other bills the owners want reminding about (web address, support plan,
+// internet...). Owners keep the account, next payment date and notes here,
+// and get a reminder before each payment is due.
+
+const db = require("./db");
+const time = require("./time");
+const config = require("./config");
+const settings = require("./settings");
+const usage = require("./ai/usage");
+
+const REPEATS = [
+  { value: "monthly", label: "Every month" },
+  { value: "yearly", label: "Every year" },
+  { value: "none", label: "Once" },
+];
+const SOON_DAYS = 7;
+const FIELDS = ["account", "link", "nextDue", "repeat", "amount", "notes"];
+
+const CONSOLE_BILLING = "https://platform.claude.com/settings/billing";
+
+function store() {
+  const s = db.meta.get("billing") || {};
+  return { services: s.services || {}, extra: s.extra || [], notified: s.notified || {} };
+}
+
+function save(s) {
+  db.meta.set("billing", s);
+}
+
+// Only http(s) links, so nothing typed here can run as a script.
+function cleanLink(value) {
+  const v = String(value || "").trim();
+  if (!v) return "";
+  try {
+    const u = new URL(/^[a-z]+:\/\//i.test(v) ? v : `https://${v}`);
+    return ["http:", "https:"].includes(u.protocol) ? u.toString().slice(0, 500) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Checks a form's fields; returns { values } or { error }.
+function clean(body, { needName = false } = {}) {
+  const values = {
+    account: String(body.account || "").trim().slice(0, 200),
+    amount: String(body.amount || "").trim().slice(0, 100),
+    notes: String(body.notes || "").trim().slice(0, 1000),
+    repeat: REPEATS.some((r) => r.value === body.repeat) ? body.repeat : "monthly",
+    nextDue: String(body.nextDue || "").trim(),
+  };
+  if (values.nextDue && !time.isDay(values.nextDue)) return { error: "The next payment date isn't a date." };
+  const link = cleanLink(body.link);
+  if (link === null) return { error: "The billing page link should be a web address starting with https://." };
+  values.link = link;
+  if (needName) {
+    values.name = String(body.name || "").trim().slice(0, 100);
+    values.payTo = String(body.payTo || "").trim().slice(0, 100);
+    if (!values.name) return { error: "Give the bill a name, for example “Web address renewal”." };
+  }
+  return { values };
+}
+
+// ---------- the services the CRM itself uses ----------
+
+function emailProvider() {
+  const host = String(process.env.SMTP_HOST || "").toLowerCase();
+  if (!host) return null;
+  if (/gmail|google/.test(host)) {
+    return { name: "Gmail (Google)", cost: "Free with a Gmail account. A paid Google Workspace account is billed by Google.", link: "", linkLabel: "" };
+  }
+  if (/office365|outlook|microsoft|live\.com|hotmail/.test(host)) {
+    return { name: "Microsoft 365 / Outlook", cost: "Part of your Microsoft 365 or Outlook account. Billed by Microsoft.", link: "https://admin.microsoft.com", linkLabel: "Open the Microsoft 365 admin centre" };
+  }
+  return { name: process.env.SMTP_HOST, cost: "Whatever your email provider charges for the mailbox the CRM sends from.", link: "", linkLabel: "" };
+}
+
+function aiService() {
+  const s = settings.get();
+  const key = Boolean(process.env.ANTHROPIC_API_KEY);
+  const problem = usage.problem();
+  const thisMonth = usage.month(time.monthKey(time.today())) || null;
+  const lastMonth = usage.month(time.monthKey(time.addMonths(time.today(), -1))) || null;
+  const status = !key
+    ? { tone: "neutral", text: "Not set up" }
+    : problem
+      ? { tone: "critical", text: "Needs topping up" }
+      : !s.aiEnabled
+        ? { tone: "neutral", text: "Turned off in Settings" }
+        : { tone: "good", text: "Working" };
+  return {
+    key: "ai",
+    name: "AI assistant and photo reading",
+    provider: "Anthropic (Claude)",
+    icon: "sparkle",
+    status,
+    paid: true,
+    cost: "Pay as you go. You buy prepaid credit in US dollars, and each question or photo uses a little. There's no monthly fee.",
+    sees: "The question typed, any photo or PDF attached, and the CRM records needed to answer (for example a customer's name, recent sales and follow-ups), only for the person asking. Anthropic doesn't use this to train its AI.",
+    where: "Claude Console (platform.claude.com) → Settings → Billing. Turn on auto-reload there so credit never runs out, and set a monthly limit under Settings → Limits.",
+    defaultLink: CONSOLE_BILLING,
+    linkLabel: "Open the Claude Console billing page",
+    problem,
+    thisMonth,
+    lastMonth,
+    dailyLimit: Number(s.aiDailyLimit) || 0,
+    configured: key,
+  };
+}
+
+function quickbooksService() {
+  const sync = require("./qbo/sync");
+  const desktop = require("./qbd/state");
+  const mode = sync.mode();
+  const d = desktop.state();
+  if (mode === "desktop") {
+    const sameComputer = /^http:\/\/(localhost|127\.0\.0\.1)/.test(d.appUrl || "");
+    return {
+      key: "quickbooks",
+      name: "QuickBooks",
+      provider: "Intuit",
+      icon: "data",
+      status: { tone: "good", text: "Desktop, connected" },
+      paid: false,
+      cost: `${d.productName || "QuickBooks Desktop"} is already paid for. Web Connector, which links it to the CRM, is free from Intuit. The connection adds nothing to your bill.`,
+      sees: `Customers and sales only (customers, products, invoices, sales receipts and payments). The CRM never sees bank, payroll, expenses or tax data.${sameComputer ? " The two talk on the same computer, so this information doesn't leave your server." : " It travels between the two computers over a secure (https) connection."}`,
+      where: "QuickBooks Desktop licences, upgrades and support plans are billed by Intuit, in its Customer Account Management Portal (camps.intuit.com). QuickBooks 2015 no longer gets updates from Intuit, so an upgrade would be a new purchase or subscription.",
+      defaultLink: "https://camps.intuit.com",
+      linkLabel: "Open Intuit's account portal",
+    };
+  }
+  if (mode === "online") {
+    return {
+      key: "quickbooks",
+      name: "QuickBooks",
+      provider: "Intuit",
+      icon: "data",
+      status: { tone: "good", text: "Online, connected" },
+      paid: true,
+      cost: "QuickBooks Online is a monthly subscription billed by Intuit. The connection to the CRM adds nothing to it.",
+      sees: "Customers and sales only (customers, products, invoices, sales receipts and payments). The CRM never sees bank, payroll, expenses or tax data.",
+      where: "In QuickBooks Online: ⚙ (top right) → Subscriptions and billing.",
+      defaultLink: "https://qbo.intuit.com",
+      linkLabel: "Open QuickBooks Online",
+    };
+  }
+  return {
+    key: "quickbooks",
+    name: "QuickBooks",
+    provider: "Intuit",
+    icon: "data",
+    status: { tone: "neutral", text: "Not connected" },
+    paid: false,
+    cost: "Nothing extra. The automatic connection is free once it's set up (on the QuickBooks & data page); until then, files can be moved by hand.",
+    sees: "Nothing yet.",
+    where: "QuickBooks itself is billed by Intuit (camps.intuit.com for QuickBooks Desktop).",
+    defaultLink: "https://camps.intuit.com",
+    linkLabel: "Open Intuit's account portal",
+  };
+}
+
+function emailService() {
+  const p = emailProvider();
+  return {
+    key: "email",
+    name: "Reminder and alert emails",
+    provider: p ? p.name : "",
+    icon: "mail",
+    status: p ? { tone: "good", text: "Sending" } : { tone: "neutral", text: "Not set up" },
+    paid: false,
+    cost: p ? p.cost : "Nothing. Until an email account is set up for the CRM to send from (a free Gmail account works), reminders and alerts show in the CRM only.",
+    sees: "The emails it sends: each person's follow-ups (with customer names) and alerts for the owners.",
+    where: p ? (p.link ? "Billed by Microsoft, in the Microsoft 365 admin centre → Billing." : "Nothing to pay for a free Gmail account.") : "Set up by whoever runs the server, in the CRM's settings file.",
+    defaultLink: p ? p.link : "",
+    linkLabel: p ? p.linkLabel : "",
+  };
+}
+
+function serverService() {
+  const site = String(process.env.SITE_URL || "");
+  let host = "";
+  try {
+    host = site ? new URL(site).hostname : "";
+  } catch {
+    host = "";
+  }
+  const ownName = host && !/^(localhost|127\.0\.0\.1|\d+\.\d+\.\d+\.\d+)$/.test(host) && !/\.(onrender\.com|railway\.app|fly\.dev|trycloudflare\.com)$/.test(host);
+  return {
+    key: "server",
+    name: "Server, internet and web address",
+    provider: process.env.HOSTING_PROVIDER || "Your own server",
+    icon: "shield",
+    status: { tone: "good", text: "Running" },
+    paid: false,
+    cost: process.env.HOSTING_PROVIDER
+      ? `The CRM runs at ${process.env.HOSTING_PROVIDER}, which bills for it.`
+      : `No hosting bill: the CRM runs on ${config.COMPANY_NAME.replace(/ Co\. Ltd\.?$/, "")}'s own server. What it costs is the server's power and the office internet, which you already pay.${ownName ? ` The web address ${host} has to be renewed each year with the company it was bought from.` : ""}`,
+    sees: "Everything in the CRM is stored on this server, in its data folder. Back that folder up regularly.",
+    where: ownName ? "Add the web address renewal below as its own bill, with its yearly date, so you get a reminder." : "Nothing to pay here. If staff reach the CRM from outside the office through Cloudflare, its free plan is enough.",
+    defaultLink: process.env.HOSTING_BILLING_URL || "",
+    linkLabel: process.env.HOSTING_BILLING_URL ? "Open the hosting bill" : "",
+  };
+}
+
+// Each service with what the owners saved for it.
+function services() {
+  const saved = store().services;
+  return [aiService(), quickbooksService(), emailService(), serverService()].map((s) => {
+    const own = saved[s.key] || {};
+    const link = own.link || s.defaultLink || "";
+    return { ...s, saved: own, link, linkLabel: own.link ? "Open the billing page" : s.linkLabel || (link ? "Open the billing page" : "") };
+  });
+}
+
+function extras() {
+  return store().extra;
+}
+
+// ---------- changes ----------
+
+function updateService(key, values, by) {
+  const s = store();
+  s.services[key] = { ...pick(values), updatedAt: new Date().toISOString(), updatedBy: by };
+  save(s);
+}
+
+function addExtra(values, by) {
+  const s = store();
+  const item = { id: `BILL-${Date.now().toString(36).toUpperCase()}`, name: values.name, payTo: values.payTo, ...pick(values), updatedAt: new Date().toISOString(), updatedBy: by };
+  s.extra.push(item);
+  save(s);
+  return item;
+}
+
+function updateExtra(id, values, by) {
+  const s = store();
+  const i = s.extra.findIndex((e) => e.id === id);
+  if (i < 0) return null;
+  s.extra[i] = { ...s.extra[i], name: values.name, payTo: values.payTo, ...pick(values), updatedAt: new Date().toISOString(), updatedBy: by };
+  save(s);
+  return s.extra[i];
+}
+
+function removeExtra(id) {
+  const s = store();
+  const item = s.extra.find((e) => e.id === id);
+  if (!item) return null;
+  s.extra = s.extra.filter((e) => e.id !== id);
+  save(s);
+  return item;
+}
+
+// "Paid": moves the next payment date on by a month or a year (or clears it).
+function markPaid(key, by) {
+  const s = store();
+  const item = s.services[key] || s.extra.find((e) => e.id === key);
+  if (!item || !item.nextDue) return null;
+  const was = item.nextDue;
+  item.nextDue = item.repeat === "yearly" ? time.addMonths(was, 12) : item.repeat === "none" ? "" : time.addMonths(was, 1);
+  item.lastPaid = { due: was, at: new Date().toISOString(), by };
+  save(s);
+  return { was, next: item.nextDue };
+}
+
+function pick(values) {
+  const out = {};
+  for (const f of FIELDS) out[f] = values[f] || "";
+  if (!out.repeat) out.repeat = "monthly";
+  return out;
+}
+
+// ---------- what needs attention ----------
+
+// Payments due within a week, or overdue, with the service's name.
+function due(ref = time.today()) {
+  const s = store();
+  const names = { ai: "AI assistant (Claude Console)", quickbooks: "QuickBooks", email: "Email", server: "Server and web address" };
+  const list = [];
+  for (const [key, v] of Object.entries(s.services)) if (v && v.nextDue) list.push({ key, name: names[key] || key, nextDue: v.nextDue, amount: v.amount || "" });
+  for (const e of s.extra) if (e.nextDue) list.push({ key: e.id, name: e.name, nextDue: e.nextDue, amount: e.amount || "" });
+  return list
+    .map((x) => ({ ...x, daysLeft: time.daysBetween(ref, x.nextDue) }))
+    .filter((x) => x.daysLeft <= SOON_DAYS)
+    .sort((a, b) => a.daysLeft - b.daysLeft);
+}
+
+// For the owners' menu badge and dashboard note.
+function attention() {
+  const items = due();
+  const problem = usage.problem();
+  return { items, problem, count: items.length + (problem ? 1 : 0) };
+}
+
+// Emails the owners a week before a payment and again on the day, once each.
+function checkDue() {
+  const hour = time.localHour();
+  if (hour < 8 || hour >= 18) return;
+  const s = store();
+  const send = [];
+  for (const x of due()) {
+    const stage = x.daysLeft <= 0 ? "due" : "soon";
+    const mark = `${x.key}|${x.nextDue}|${stage}`;
+    if (s.notified[mark]) continue;
+    s.notified[mark] = new Date().toISOString();
+    send.push({ ...x, stage });
+  }
+  if (!send.length) return;
+  // Forget reminders older than a year so the list stays short.
+  const cutoff = Date.now() - 400 * 86400000;
+  for (const [k, at] of Object.entries(s.notified)) if (Date.parse(at) < cutoff) delete s.notified[k];
+  save(s);
+  const lines = send.map((x) => `- ${x.name}${x.amount ? ` (${x.amount})` : ""}: ${x.daysLeft < 0 ? `was due ${time.fmtDate(x.nextDue)}` : x.daysLeft === 0 ? "due today" : `due ${time.fmtDate(x.nextDue)}`}`);
+  const { notifyOwners } = require("./reminders");
+  notifyOwners(
+    send.length === 1 ? `Payment due: ${send[0].name}` : `${send.length} payments due`,
+    `These payments for services the CRM uses are coming up:\n\n${lines.join("\n")}\n\nThe Services & billing page has the link to each billing page. After paying, press Paid there so the next date moves on.`,
+    { path: "/billing", label: "Services & billing" }
+  ).catch(() => {});
+}
+
+function start() {
+  const t = setInterval(checkDue, 60 * 60 * 1000);
+  t.unref?.();
+  setTimeout(checkDue, 15 * 1000).unref?.();
+}
+
+module.exports = { services, extras, clean, updateService, addExtra, updateExtra, removeExtra, markPaid, due, attention, checkDue, start, REPEATS, SOON_DAYS, CONSOLE_BILLING };

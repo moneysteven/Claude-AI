@@ -13,6 +13,16 @@
   <% } %>
 </div>
 
+<% if (locals.billingNote && billingNote.count) { %>
+  <div class="flash flash-info bill-note" role="status">
+    <%- icon('bell', 16) %>
+    <span>
+      <% if (billingNote.problem) { %><strong>The AI assistant needs its account topped up.</strong> <% } %>
+      <% if (billingNote.items.length) { const x = billingNote.items[0]; %><strong><%= x.name %></strong> <%= x.daysLeft < 0 ? 'payment is overdue' : x.daysLeft === 0 ? 'payment is due today' : 'payment is due ' + fmtDate(x.nextDue) %><% if (billingNote.items.length > 1) { %>, and <%= billingNote.items.length - 1 %> more<% } %>. <% } %>
+      <a href="/billing">Services &amp; billing →</a>
+    </span>
+  </div>
+<% } %>
 <section class="tiles">
   <div class="tile">
     <p class="tile-label"><%= basisLabel %> this month</p>

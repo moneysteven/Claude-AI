@@ -136,6 +136,7 @@ data folder, and start it again.
 | `ANTHROPIC_API_KEY` | Turns on the AI assistant. Leave blank to keep only the help guide. |
 | `AI_MODEL` | Optional. The Claude model the assistant uses (default `claude-opus-5-5`). |
 | `AI_FALLBACKS` | Optional. Set to `off` to stop the assistant falling back to another Claude model when the main one is busy. |
+| `HOSTING_PROVIDER`, `HOSTING_BILLING_URL` | Optional. Only if the CRM is hosted by a company rather than on your own server: its name and billing page, shown on **Services & billing**. |
 
 ## Roles
 
@@ -497,8 +498,9 @@ customer list into the CRM to link the two records.
 It works without any setup.
 
 **The assistant** answers questions about the CRM and does the typing for
-people. It needs an Anthropic API key in `ANTHROPIC_API_KEY` (create one at
-[console.anthropic.com](https://console.anthropic.com)). People can:
+people. It needs an Anthropic API key in `ANTHROPIC_API_KEY` (create one in
+the [Claude Console](https://platform.claude.com) under *Settings* → *API
+keys*, in an account in the company's name). People can:
 
 - ask how to do something ("how do I hand a customer to another rep?");
 - ask about their own work ("who should I call today?", "which customers are
@@ -532,7 +534,12 @@ and deleted after 90 days without use; people can delete their own sooner.
 
 **Costs.** Anthropic charges per use, billed to the account that owns the
 API key; reading a photo costs more than a short question. The daily limit
-caps how much each person can use it.
+caps how much each person can use it. **Services & billing** shows the
+month's use and an estimated cost; see
+[Running costs and where to pay](#running-costs-and-where-to-pay). If the
+account runs out of credit, people see "the assistant is paused", the owners
+get an email (at most once a day) and a note on their dashboard, and the
+assistant works again as soon as it's topped up.
 
 The assistant uses the model in `AI_MODEL` (default `claude-opus-5-5`). When
 that model is busy, Anthropic answers with another Claude model so people
@@ -549,6 +556,37 @@ service (Gmail or Google Workspace with an app password, Microsoft 365,
 Mailgun, SendGrid and so on). The email goes out once a day after
 `REMINDER_HOUR`. A manager or the owner can also send it immediately from
 **Follow-ups**.
+
+## Running costs and where to pay
+
+The CRM itself has no licence or subscription. In the background it uses a
+few outside services. Owners see all of them under **Services & billing**
+in the menu: what each costs, what information it sees, a button to its
+billing page, and a place to note the account it's under and the next
+payment date.
+
+| Service | What it does | Cost | Where to pay | What it sees |
+| --- | --- | --- | --- | --- |
+| **Anthropic (Claude)** | The AI assistant and reading photos of paperwork | Pay as you go, prepaid credit in US dollars. No monthly fee. | [Claude Console](https://platform.claude.com) → *Settings* → *Billing*. Turn on auto-reload, and set a monthly limit under *Settings* → *Limits*. | The question, any photo or PDF attached, and the CRM records needed to answer, for the person asking. Not used to train Anthropic's models. |
+| **QuickBooks (Intuit)** | Accounting; shares customers and sales with the CRM | Already owned. Web Connector and the connection are free. QuickBooks Online is a monthly Intuit subscription. | Desktop: Intuit's [account portal](https://camps.intuit.com). Online: ⚙ → *Subscriptions and billing*. | Customers and sales only. Never bank, payroll, expenses or tax data. On the same server, nothing leaves the building. |
+| **Email account** | Daily follow-up reminders and owner alerts | Free with Gmail; otherwise part of your email plan. | Your email provider. | The reminder and alert emails it sends. |
+| **Server and internet** | Runs the CRM and stores all its data | No hosting bill on your own server: power and internet you already pay. A web address of your own is renewed yearly with whoever sold it. | Your internet provider and domain registrar. | Everything: all CRM data lives in the data folder on this server. |
+
+**Reminders.** With a next payment date filled in, owners get a note in the
+menu and on the dashboard, and an email a week before and on the day. After
+paying, **Paid** moves the date on by a month or a year. **Other bills** holds
+anything else worth a reminder, such as a web address renewal or a support
+plan. Don't store passwords or card numbers there.
+
+**Handing over.** Open the Anthropic account (and any domain or hosting
+account) in the company's name, with the company's card, and add the
+owners' email addresses. Then the bills, keys and passwords stay with the
+business, whoever set it up.
+
+**Estimates.** The AI figures on Services & billing are worked out from the
+CRM's own count of what it sent and received, at Anthropic's published
+prices for the model in use. The Claude Console's billing page has the
+exact amount.
 
 ## Going live
 
@@ -583,9 +621,12 @@ lib/               data store, auth, two-step codes, access rules, security log,
 lib/qbo/           QuickBooks Online connection and the shared sync queue
 lib/qbd/           QuickBooks Desktop: Web Connector service, qbXML requests
                    and replies, the update run, connection settings
-lib/ai/            the assistant: Claude calls, its tools and change cards
+lib/ai/            the assistant: Claude calls, its tools and change cards,
+                   monthly use and the out-of-credit alert
+lib/billing.js     Services & billing: services, bills and payment reminders
 routes/            one file per area (customers, leads, deals, tasks, team,
-                   reports, data, quickbooks, assistant, settings, security)
+                   reports, data, quickbooks, assistant, settings, security,
+                   billing)
 views/             EJS templates
 public/            stylesheet, small client script, logo
 scripts/           sample-data seeder, adding people from a CSV, emergency

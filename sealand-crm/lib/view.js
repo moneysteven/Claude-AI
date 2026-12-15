@@ -7,6 +7,7 @@ const auth = require("./auth");
 const metrics = require("./metrics");
 const { keep } = require("./models");
 const audit = require("./audit");
+const billing = require("./billing");
 const settings = require("./settings");
 const qboSync = require("./qbo/sync");
 const aiClaude = require("./ai/claude");
@@ -131,6 +132,7 @@ function qboChip(record) {
 
 function locals(req, res, next) {
   const user = req.user;
+  const billingNote = user && auth.can(user, "settings.manage") ? billing.attention() : null;
   Object.assign(res.locals, {
     config,
     time,
@@ -170,6 +172,8 @@ function locals(req, res, next) {
     nav: "",
     dueBadge: user ? metrics.dueTaskCount(user.id) : 0,
     securityBadge: auth.can(user, "security.view") ? audit.recentAlertCount() : 0,
+    billingNote: billingNote,
+    billingBadge: billingNote ? billingNote.count : 0,
     // Choices that only tell access levels apart show once someone has less than full access.
     limitedAccess: db.users.all().some((u) => u.active && u.role !== "admin"),
     setupOnly: Boolean(req.needs2faSetup || req.needsPasswordChange),

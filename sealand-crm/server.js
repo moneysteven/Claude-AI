@@ -6,6 +6,7 @@ const cookieSession = require("cookie-session");
 const auth = require("./lib/auth");
 const view = require("./lib/view");
 const reminders = require("./lib/reminders");
+const billing = require("./lib/billing");
 const config = require("./lib/config");
 const qboSync = require("./lib/qbo/sync");
 const assistant = require("./lib/ai/assistant");
@@ -108,6 +109,7 @@ app.use("/reports", require("./routes/reports"));
 app.use("/data", require("./routes/data"));
 app.use("/quickbooks", require("./routes/quickbooks"));
 app.use("/settings", require("./routes/settings"));
+app.use("/billing", require("./routes/billing"));
 app.use("/security", require("./routes/security"));
 app.use("/", require("./routes/assistant"));
 
@@ -132,6 +134,7 @@ auth.ensureInitialAdmin();
 reminders.start();
 qboSync.start();
 assistant.start();
+billing.start();
 
 const PORT = Number(process.env.PORT) || 4000;
 app.listen(PORT, () => {

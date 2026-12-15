@@ -82,7 +82,8 @@ async function sendDigests(ref = time.today()) {
 
 // Security alerts (see guard.js) go to every active owner by email, when
 // email is set up. Without it they still show on the Security page.
-async function notifyOwners(subject, text) {
+// page: where the email points, { path, label } (the Security page by default).
+async function notifyOwners(subject, text, page = { path: "/security", label: "Security page" }) {
   if (!isConfigured()) return { sent: 0, skipped: true };
   const owners = db.users.all().filter((u) => u.active && u.role === "admin" && u.email);
   if (!owners.length) return { sent: 0 };
@@ -91,7 +92,7 @@ async function notifyOwners(subject, text) {
     from: process.env.REMINDER_FROM_EMAIL || process.env.SMTP_USER,
     to: owners.map((u) => u.email).join(", "),
     subject: `${subject} — ${config.COMPANY_NAME} CRM`,
-    text: `${text}\n\n${site ? `Security page: ${site}/security` : "Open the Security page in the CRM for details."}`,
+    text: `${text}\n\n${site ? `${page.label}: ${site}${page.path}` : `Open ${page.label} in the CRM for details.`}`,
   });
   return { sent: owners.length };
 }

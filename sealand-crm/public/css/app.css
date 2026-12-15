@@ -641,3 +641,26 @@ body.plain { background: var(--navy); }
 .more-roles { margin-top: 10px; }
 .more-roles summary { cursor: pointer; color: var(--ink-2); font-size: 14px; padding: 4px 0; }
 .more-roles[open] summary { margin-bottom: 8px; }
+
+/* Services & billing */
+.bill-facts { display: grid; grid-template-columns: 130px 1fr; gap: 10px 16px; margin: 6px 0 0; font-size: 0.9rem; }
+.bill-facts dt { font-weight: 700; color: var(--ink-2); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 2px; }
+.bill-facts dd { margin: 0; }
+.bill-facts dd .fine { display: block; margin-top: 4px; }
+.bill-facts .button-row { margin-top: 10px; }
+.bill-due-list, .bill-extras { list-style: none; margin: 0; padding: 0; }
+.bill-due-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line-2); }
+.bill-due-list li:first-child { border-top: 0; }
+.bill-due-list form { margin: 0 0 0 auto; }
+.bill-extras > li { padding: 12px 0; border-top: 1px solid var(--line-2); }
+.bill-extras > li:first-child { border-top: 0; padding-top: 0; }
+.bill-extra-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.bill-extra-head .button-row { margin: 0; }
+.bill-form { max-width: 760px; }
+.bill-card + .bill-card, .bill-due + .bill-card { margin-top: 0; }
+@media (max-width: 560px) {
+  .bill-facts { grid-template-columns: 1fr; gap: 2px; }
+  .bill-facts dd { margin-bottom: 10px; }
+}
+.bill-note { display: flex; gap: 10px; align-items: flex-start; }
+.bill-note svg { flex: none; margin-top: 2px; }

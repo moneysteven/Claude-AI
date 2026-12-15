@@ -17,6 +17,7 @@ const access = require("../access");
 const guide = require("../guide");
 const qboSync = require("../qbo/sync");
 const claude = require("./claude");
+const usage = require("./usage");
 const tools = require("./tools");
 
 const DIR = path.join(db.DATA_DIR, "assistant");
@@ -401,6 +402,8 @@ async function send(req, { chatId, text, files, context }) {
 
     for (let step = 0; step < MAX_STEPS; step++) {
       const response = await claude.send({ system, tools: toolDefs, messages: expand(chat.messages) });
+      usage.reply(response);
+      if (step === 0) usage.question(uploads.files.length);
       answered = true;
       chat.messages.push({ role: "assistant", content: response.content });
       const said = response.content.filter((b) => b.type === "text").map((b) => b.text).join("\n\n").trim();
@@ -444,7 +447,8 @@ async function send(req, { chatId, text, files, context }) {
     }
   } catch (err) {
     console.error("[assistant]", err && err.status ? `${err.status} ${err.message}` : err);
-    failure = claude.friendlyError(err);
+    if (usage.isBillingError(err)) usage.noteBillingError(err);
+    failure = claude.friendlyError(err, user);
     if (answered) chat.display.push({ role: "error", text: failure });
   } finally {
     busy.delete(user.id);

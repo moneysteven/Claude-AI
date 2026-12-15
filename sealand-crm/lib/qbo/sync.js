@@ -500,7 +500,7 @@ function warnOwners() {
   if (s.reconnectWarnedAt && Date.now() - Date.parse(s.reconnectWarnedAt) < 24 * 3600 * 1000) return;
   client.save({ reconnectWarnedAt: new Date().toISOString() });
   const { notifyOwners } = require("../reminders");
-  notifyOwners("QuickBooks needs to be connected again", "The CRM can no longer reach QuickBooks Online, so new customers, won deals and sales are waiting to be sent. An owner can reconnect it under QuickBooks & data in the CRM.").catch(() => {});
+  notifyOwners("QuickBooks needs to be connected again", "The CRM can no longer reach QuickBooks Online, so new customers, won deals and sales are waiting to be sent. An owner can reconnect it under QuickBooks & data in the CRM.", { path: "/data", label: "QuickBooks & data" }).catch(() => {});
 }
 
 async function syncNow() {
@@ -608,7 +608,8 @@ function checkDesktop() {
   const { notifyOwners } = require("../reminders");
   notifyOwners(
     "QuickBooks hasn't updated for a while",
-    `QuickBooks Web Connector last checked in with the CRM at ${time.fmtDateTime(d.lastContactAt)}, so new customers, won deals and sales are waiting to go to QuickBooks. Check that the computer with QuickBooks is on and signed in to Windows, and that Web Connector is open with Auto-Run ticked.`
+    `QuickBooks Web Connector last checked in with the CRM at ${time.fmtDateTime(d.lastContactAt)}, so new customers, won deals and sales are waiting to go to QuickBooks. Check that the computer with QuickBooks is on and signed in to Windows, and that Web Connector is open with Auto-Run ticked.`,
+    { path: "/data", label: "QuickBooks & data" }
   ).catch(() => {});
 }
 

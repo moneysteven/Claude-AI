@@ -1,0 +1,42 @@
+<%#
+  Billing details form. Locals: action, v (values), repeats, named (true for
+  "other bills", which also have a name and who to pay), defaultLink, submit.
+%>
+<form method="post" action="<%= action %>" class="stack bill-form">
+  <% if (named) { %>
+    <div class="form-row">
+      <label>What it's for
+        <input type="text" name="name" value="<%= v.name || '' %>" maxlength="100" required placeholder="e.g. Web address renewal" />
+      </label>
+      <label>Who you pay
+        <input type="text" name="payTo" value="<%= v.payTo || '' %>" maxlength="100" placeholder="e.g. GoDaddy, Steven Scale Solutions" />
+      </label>
+    </div>
+  <% } %>
+  <div class="form-row">
+    <label>Account it's under
+      <input type="text" name="account" value="<%= v.account || '' %>" maxlength="200" placeholder="e.g. the email address you sign in with" autocomplete="off" />
+    </label>
+    <label>Billing page link
+      <input type="text" name="link" value="<%= v.link || '' %>" maxlength="500" placeholder="<%= defaultLink || 'https://…' %>" autocomplete="off" spellcheck="false" />
+    </label>
+  </div>
+  <div class="form-row">
+    <label>Next payment
+      <input type="date" name="nextDue" value="<%= v.nextDue || '' %>" />
+    </label>
+    <label>Repeats
+      <select name="repeat">
+        <% repeats.forEach(function (r) { %><option value="<%= r.value %>" <%= (v.repeat || 'monthly') === r.value ? 'selected' : '' %>><%= r.label %></option><% }) %>
+      </select>
+    </label>
+    <label>Amount
+      <input type="text" name="amount" value="<%= v.amount || '' %>" maxlength="100" placeholder="e.g. US$20" />
+    </label>
+  </div>
+  <label>Notes
+    <textarea name="notes" rows="2" maxlength="1000" placeholder="e.g. paid with the company Visa; auto-reload on at US$10"><%= v.notes || '' %></textarea>
+  </label>
+  <p class="fine">With a next payment date, owners get a reminder in the CRM and by email a week before and on the day. Don't type passwords or card numbers here.</p>
+  <div class="form-actions"><button type="submit" class="btn btn-primary"><%= submit %></button></div>
+</form>

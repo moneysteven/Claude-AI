@@ -1,0 +1,145 @@
+<%- include('partials/top') %>
+<%
+  const usd = function (n) { return 'US$' + (Number(n) || 0).toFixed(2); };
+  const repeatLabel = function (v) { const r = repeats.find(function (x) { return x.value === v; }); return r ? r.label.toLowerCase() : ''; };
+  const dueText = function (d) { const n = time.daysBetween(today, d); return n < 0 ? 'overdue since ' + fmtDate(d) : n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : 'due ' + fmtDate(d); };
+  const isEditing = function (key) { return editing && editing.key === key; };
+%>
+<div class="page-head">
+  <div>
+    <h1>Services &amp; billing</h1>
+    <p class="muted">The CRM itself has no subscription. It uses a few outside services in the background; this page shows what each one costs, what information it sees, and where to pay.</p>
+  </div>
+</div>
+<% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+
+<% if (due.length) { %>
+  <section class="card bill-due" aria-labelledby="due-title">
+    <h2 class="card-title" id="due-title"><%- icon('bell', 16) %> Payments coming up</h2>
+    <ul class="bill-due-list">
+      <% due.forEach(function (x) { %>
+        <li>
+          <span class="pill <%= x.daysLeft < 0 ? 'tone-critical' : x.daysLeft === 0 ? 'tone-warning' : 'tone-neutral' %>"><%= dueText(x.nextDue) %></span>
+          <strong><%= x.name %></strong><% if (x.amount) { %> <span class="muted">· <%= x.amount %></span><% } %>
+          <form method="post" action="/billing/paid/<%= x.key %>" data-confirm="Mark <%= x.name %> as paid? The next payment date moves on.">
+            <button type="submit" class="btn small">Paid</button>
+          </form>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+<% } %>
+
+<% services.forEach(function (s) { const v = isEditing(s.key) ? editing.values : s.saved; %>
+  <section class="card bill-card" id="<%= s.key %>">
+    <div class="qbo-head">
+      <h2 class="card-title"><%- icon(s.icon, 16) %> <%= s.name %><% if (s.provider) { %> <span class="muted small">· <%= s.provider %></span><% } %></h2>
+      <span class="pill tone-<%= s.status.tone %>"><%= s.status.text %></span>
+    </div>
+
+    <% if (s.key === 'ai' && s.problem) { %>
+      <div class="flash flash-error small" role="alert">
+        The assistant stopped on <%= fmtDateTime(s.problem.since) %>: the AI account is out of credit or has reached its monthly limit. Top it up in the Claude Console (Settings → Billing), or raise the limit (Settings → Limits). It starts working again straight away, and this message clears after the next answer. Everything else in the CRM keeps working.
+      </div>
+    <% } %>
+
+    <dl class="bill-facts">
+      <dt>What it costs</dt><dd><%= s.cost %></dd>
+      <% if (s.key === 'ai') { %>
+        <dt>This month</dt>
+        <dd>
+          <% if (s.thisMonth && s.thisMonth.questions) { %>
+            <%= s.thisMonth.questions %> question<%= s.thisMonth.questions === 1 ? '' : 's' %><% if (s.thisMonth.photos) { %>, <%= s.thisMonth.photos %> photo<%= s.thisMonth.photos === 1 ? '' : 's' %> or PDF<%= s.thisMonth.photos === 1 ? '' : 's' %><% } %>: about <strong><%= usd(s.thisMonth.cost) %></strong>.
+          <% } else { %>
+            Nothing used yet.
+          <% } %>
+          <% if (s.lastMonth && s.lastMonth.questions) { %><span class="muted">Last month: about <%= usd(s.lastMonth.cost) %>.</span><% } %>
+          <span class="fine">An estimate from the CRM's own count; the Claude Console shows the exact amount.<% if (s.dailyLimit) { %> Each person can send up to <%= s.dailyLimit %> messages a day (<a href="/settings#assistant">change in Settings</a>).<% } %></span>
+        </dd>
+      <% } %>
+      <dt>What it sees</dt><dd><%= s.sees %></dd>
+      <dt>Where to pay</dt>
+      <dd>
+        <%= s.where %>
+        <% if (s.link) { %>
+          <div class="button-row"><a class="btn <%= s.paid ? 'btn-primary' : '' %>" href="<%= s.link %>" target="_blank" rel="noopener noreferrer"><%= s.linkLabel || 'Open the billing page' %> ↗</a></div>
+        <% } %>
+      </dd>
+      <% if (s.saved.account || s.saved.nextDue || s.saved.amount || s.saved.notes) { %>
+        <dt>Your details</dt>
+        <dd>
+          <% if (s.saved.account) { %>Account: <strong><%= s.saved.account %></strong><br /><% } %>
+          <% if (s.saved.nextDue) { %>Next payment: <strong><%= fmtDate(s.saved.nextDue) %></strong><% if (s.saved.amount) { %>, <%= s.saved.amount %><% } %> <span class="muted">(<%= repeatLabel(s.saved.repeat) %>)</span><br /><% } else if (s.saved.amount) { %>Amount: <%= s.saved.amount %><br /><% } %>
+          <% if (s.saved.notes) { %><span class="muted"><%= s.saved.notes %></span><% } %>
+          <% if (s.saved.lastPaid) { %><br /><span class="fine">Last marked paid <%= fmtDate(s.saved.lastPaid.at) %> by <%= userName(s.saved.lastPaid.by) %>.</span><% } %>
+        </dd>
+      <% } %>
+    </dl>
+    <% if (s.key === 'ai' && !s.configured) { %>
+      <p class="small">Not set up yet: whoever runs the server adds an API key from the Claude Console account the company pays for. Use an account in the company's name, so the bill and the key stay with the business.</p>
+    <% } %>
+
+    <details class="qbo-more" <%= isEditing(s.key) ? 'open' : '' %>>
+      <summary><%= s.saved.account || s.saved.nextDue ? 'Change billing details' : 'Add billing details and a payment reminder' %></summary>
+      <%- include('billing/form', { action: '/billing/services/' + s.key, v: v, repeats: repeats, named: false, defaultLink: s.defaultLink, submit: 'Save' }) %>
+    </details>
+  </section>
+<% }) %>
+
+<section class="card" id="other-bills">
+  <h2 class="card-title"><%- icon('file', 16) %> Other bills</h2>
+  <p class="small muted">Anything else the CRM depends on that you'd like a reminder for: a web address renewal, a support plan, the internet service.</p>
+  <% if (extras.length) { %>
+    <ul class="bill-extras">
+      <% extras.forEach(function (e) { const v = isEditing(e.id) ? editing.values : e; %>
+        <li>
+          <div class="bill-extra-head">
+            <div>
+              <strong><%= e.name %></strong><% if (e.payTo) { %> <span class="muted">· paid to <%= e.payTo %></span><% } %>
+              <div class="small">
+                <% if (e.nextDue) { %>Next payment <strong><%= fmtDate(e.nextDue) %></strong><% if (e.amount) { %>, <%= e.amount %><% } %> <span class="muted">(<%= repeatLabel(e.repeat) %>)</span><% } else if (e.amount) { %><%= e.amount %><% } %>
+                <% if (e.account) { %><span class="muted"> · account: <%= e.account %></span><% } %>
+              </div>
+              <% if (e.notes) { %><div class="small muted"><%= e.notes %></div><% } %>
+            </div>
+            <div class="button-row">
+              <% if (e.link) { %><a class="btn small" href="<%= e.link %>" target="_blank" rel="noopener noreferrer">Billing page ↗</a><% } %>
+              <% if (e.nextDue) { %>
+                <form method="post" action="/billing/paid/<%= e.id %>" data-confirm="Mark <%= e.name %> as paid? The next payment date moves on."><button type="submit" class="btn small">Paid</button></form>
+              <% } %>
+            </div>
+          </div>
+          <details class="qbo-more" <%= isEditing(e.id) ? 'open' : '' %>>
+            <summary>Change or remove</summary>
+            <%- include('billing/form', { action: '/billing/extra/' + e.id, v: v, repeats: repeats, named: true, defaultLink: '', submit: 'Save' }) %>
+            <form method="post" action="/billing/extra/<%= e.id %>/delete" data-confirm="Remove <%= e.name %> from this list?">
+              <button type="submit" class="btn btn-quiet-danger small">Remove</button>
+            </form>
+          </details>
+        </li>
+      <% }) %>
+    </ul>
+  <% } %>
+  <details class="qbo-more" <%= isEditing('new') || !extras.length ? 'open' : '' %>>
+    <summary>Add a bill</summary>
+    <%- include('billing/form', { action: '/billing/extra', v: isEditing('new') ? editing.values : {}, repeats: repeats, named: true, defaultLink: '', submit: 'Add bill' }) %>
+  </details>
+</section>
+
+<% if (history.length) { %>
+  <section class="card">
+    <h2 class="card-title"><%- icon('chart', 16) %> AI assistant use by month</h2>
+    <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th>Month</th><th class="num">Questions</th><th class="num">Photos and PDFs</th><th class="num">Estimated cost</th></tr></thead>
+        <tbody>
+          <% history.forEach(function (h) { %>
+            <tr><td><%= h.label %></td><td class="num"><%= h.questions || 0 %></td><td class="num"><%= h.photos || 0 %></td><td class="num"><%= usd(h.cost) %></td></tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <p class="fine">Estimates from the CRM's own count, at Anthropic's published prices. The Claude Console's billing page has the exact bill.</p>
+  </section>
+<% } %>
+<%- include('partials/bottom') %>
