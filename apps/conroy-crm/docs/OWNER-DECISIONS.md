@@ -45,6 +45,10 @@ Summary:
 | D25 | Phase 1's leftovers | Finished in phase 2: real email sending, file and log-anchor storage for the live site; "Test site" ribbon and no search engines on staging; hourly clean-up of expired codes and links; a test that no database command is built from typed text | Phase 2 |
 | D26 | "View as" for the owner | In phase 3: owner only, read-only, 15 minutes at most, after a code, written to the security log and shown to the person | Phase 3 |
 | D27 | More report groupings | In phase 4: reports can also be grouped by tag, customer type and town | Phase 4 |
+| D28 | End-to-end encryption: what is locked, and recovery | Lock end to end: the Business Vault (papers and shared logins), private notes on records, and team messages if team chat is ever added. Everything else stays encrypted on the way and while stored. Nobody can open or reset a Vault for someone, including you and platform support; a recovery key is compulsory ([ENCRYPTION.md](ENCRYPTION.md)) | Phase 3, part B |
+| D29 | Where end-to-end encryption fits | Phase 3, part B: after phase 3's tests and demo, before phase 4, with its own brief | Before phase 3 ends |
+| D30 | Staff private notes and the tax login | The business can recover private notes on its customers, leads and deals (on, staff told before their first note; the owner can turn it off); the tax website login stays never stored ("Keep it in my Vault" not offered) | Phase 3, part B |
+| D31 | Passkeys for the Vault | Brought forward into phase 3, part B only as an extra way to open the Vault where the browser supports it; never the only way; passkey sign-in stays a later add-on | Phase 3, part B |
 
 ---
 
@@ -398,3 +402,65 @@ Summary:
 - **How to change it.** (a) Group by parish or state instead of town: the address has both, so it is a small change.
   (b) Add more groupings (for example by lead source, already in "Where leads come from", or by product): each is a
   small change once phase 4 is built.
+
+## D28. End-to-end encryption: what is locked, and recovery
+
+- **Question.** You asked for end-to-end encryption (Meet Conroy round 4). What should be locked so that only the
+  person's or the business's own devices can open it, and what happens when someone loses every way back in?
+- **Default.** Lock end to end: the **Business Vault** (the business's papers, such as registration, licences,
+  insurance and contracts, and shared logins), **private notes** on customers, leads and deals, and **team messages**
+  if team chat is ever added. Everything else (customers, deals, sales, reports, QuickBooks, the assistant, the
+  security log) stays **encrypted on the way and while stored**, because the features you asked for need the server to
+  read it. **Nobody can open or reset a Vault for someone: not you, not platform support (D14), not us.** Setting up a
+  Vault needs a recovery key that the person writes down and types back in part; the owner also prints a Business
+  recovery sheet. The words "end-to-end" appear only on the locked features.
+- **Why.** This is how Apple, Signal, WhatsApp, Proton, Bitwarden and 1Password do it. Locking everything would switch
+  off reminders, reports, QuickBooks and the assistant. Being able to recover a Vault ourselves would mean we hold a
+  key, and then it isn't end-to-end. A password reset by email, or support restoring sign-in, gives back the account
+  but never opens the Vault: it deletes the person's device shares, so the recovery key or a passkey is needed again
+  ([ENCRYPTION.md](ENCRYPTION.md) §5.3a).
+- **How to change it.** (a) Lock less (for example only private notes): smaller phase 3B. (b) Lock more records:
+  each one loses search, reports, reminders and the assistant, so say which. (c) Keep a way for platform support to
+  recover Vaults: possible only by holding a key, and the feature can then no longer be called end-to-end. Before
+  advertising end-to-end encryption in any country, get legal advice there (Jamaica first).
+
+## D29. Where end-to-end encryption fits in the build
+
+- **Question.** When is it built?
+- **Default.** **Phase 3, part B**: it needs phase 3's team, access levels, device list and "Sign out everywhere", and
+  phase 2's records. Part B starts only after every phase 3 test passes and you've seen phase 3's demo, has its own
+  brief, tests and demo ([PHASES.md](PHASES.md)), and phase 4 starts after it.
+- **Why.** It is security work that depends on the team features, and putting it right after them keeps one security
+  review for both.
+- **How to change it.** Move it to its own phase after phase 7 (reports, QuickBooks and the assistant arrive sooner;
+  the Vault waits), with the same scope and tests.
+
+## D30. Staff private notes, and the tax website login
+
+- **Question.** Can a business recover its staff's private notes if a staff member loses access? And should a person's
+  tax website login be kept in their Vault?
+- **Default.** **Yes** for private notes on customers, leads and deals: each note is also locked for the business's
+  own notes key, which the owner and the people with Vault access hold (never us). Every staff member is told before
+  their first private note: "Private notes are hidden from the rest of the team. {business} can still open them if you
+  lose access, or if a customer asks for their data." **No** for the tax website login: it stays **never stored**, as
+  Meet Conroy round 3 set it; the person types it inside the cloud computer each time.
+- **Why.** Private notes about customers are those customers' personal data, which the business answers for. If only
+  the writer could read them and the writer left, the business couldn't read, correct or hand over that data when a
+  customer asks for it (a question for your lawyer under Jamaica's Data Protection Act is in
+  [ENCRYPTION.md](ENCRYPTION.md) §1). The tax login opens someone's tax affairs; not storing it is the safest default.
+- **How to change it.** (a) Turn recovery off ("Only you and the people you pick can read your private notes"): notes
+  are lost if the writer loses every way back in, and your lawyer should agree first. (b) Offer "Keep it in my Vault"
+  for the tax login: it would live only in that person's own Vault, never the Business Vault, and be typed into the
+  cloud computer only when they tap Fill.
+
+## D31. Passkeys for the Vault
+
+- **Question.** D11 makes passkeys a later add-on. Should they come earlier for the Vault?
+- **Default.** Yes, but only as an **extra** way to open the Vault in phase 3, part B, where the browser and the
+  passkey support it (the WebAuthn PRF extension; support is uneven, so it is never the only way). Signing in with a
+  passkey stays a later add-on as D11 says.
+- **Why.** It lets people open their Vault on a new device with their face or fingerprint instead of typing the
+  recovery key, which lowers the chance of losing it.
+- **How to change it.** (a) Leave passkeys out of part B: the Vault then opens on a new device only by approving from
+  another device or with the recovery key. (b) Bring passkey sign-in forward too: a larger change to sign-in.
+

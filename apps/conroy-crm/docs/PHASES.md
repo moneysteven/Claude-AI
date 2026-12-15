@@ -325,6 +325,75 @@ handing over, Plan and seats, Seeing the CRM as someone else sees it.
 
 ---
 
+## Phase 3, part B: end-to-end encryption (the Business Vault)
+
+Added 15 December 2026 for the owner's round 4 request ("I want a end to end encryption"). The design:
+[ENCRYPTION.md](ENCRYPTION.md) (the CRM side) and the shared design in
+[apps/meet-conroy/docs/ENCRYPTION.md](../../meet-conroy/docs/ENCRYPTION.md). The defaults: OWNER-DECISIONS.md D28 to
+D31. **Part B starts only after every phase 3 test above passes and the owner has seen phase 3's demo**, and it has
+its own brief (as phase 2 does) before it starts. Phase 4 starts after part B's gate. If the owner chooses to move it
+(D29), it becomes its own phase after phase 7 with the same scope and tests.
+
+### Scope
+
+- **The person's keys** (shared design §5 to §8): an Account Key made on the first device; a device key that needs
+  the server's device share, released only to that person's signed-in session (after two-step where required); a
+  compulsory recovery key (8 groups of 4 characters, two groups typed back); "Test your recovery key" every 90 days;
+  a new device opens the Vault by approving from another device (matching 6-digit code) or with the recovery key;
+  "Remove this device" and "Sign out everywhere" delete the device's share. Passkeys only as an **extra** Vault unlock
+  where the browser supports the PRF extension (D31); signing in with a passkey stays a later add-on.
+- **Business Vault:** the owner sets it up and prints the **Business recovery sheet**; papers (photos re-encoded to
+  JPEG with metadata dropped and PDFs checked by T28a and T28b's rules **in the browser before locking**), shared
+  logins and text items; names, search and expiry dates decrypted on the device only; locked PDFs always downloaded.
+- **Who opens it:** the new adjustable permission `vault.open`, "Open the Business Vault (the business's papers and
+  shared logins)", off for Operations, Sales manager and Sales rep by default, and in one person's access
+  (ENCRYPTION.md §3). The owner's devices sign the member list; safety codes; "{name}'s security code changed".
+- **Removing someone** (switch off, pause, deactivate): rows stop at once; key version N+1 for everyone who remains;
+  the list of logins they could see, with "change their passwords to be safe".
+- **Private notes** on customers, leads and deals: the writer, the people they pick and, by default, the business
+  through its notes key (D30; staff told before their first note); never in search, reports, the assistant, View as or
+  downloads.
+- **Resets:** a password reset by email or support restoring sign-in deletes every device share for that person, so
+  the Vault needs their passkey or recovery key (ENCRYPTION.md §5.3a). A new recovery key makes a new Account Key.
+- **Locked downloads:** "Lock this file with a password" in the browser, with the honest label (ENCRYPTION.md §5.4).
+- **Not in part B:** team messages (only if team chat is ever designed), the tax login in the Vault (D30), Argon2id,
+  MLS.
+
+### Acceptance tests
+
+| Kind | Tests |
+|---|---|
+| Unit | `vault.aes_gcm_vectors`, `vault.iv_unique_10000`, `vault.envelope_roundtrip`, `vault.chunked_file_cut_short_fails`, `vault.recovery_key_format_and_check`, `vault.hkdf_info_per_purpose`, `vault.ecdh_wrap_roundtrip`, `vault.member_list_signature`, `vault.tamper_one_byte_fails`, `vault.aad_swap_fails`, `vault.new_recovery_key_new_account_key`, `vault.pdf_scan_compressed_streams` |
+| API | `vault.items_only_with_vault_open`, `vault.keys_only_own_copy`, `vault.device_share_after_two_step`, `vault.device_removed_cannot_unlock`, `session.sign_out_everywhere_deletes_shares`, `vault.rotation_after_removal`, `vault.unsigned_key_refused`, `notes.private_only_writer_and_picked`, `notes.business_can_recover_by_default`, `vault.reset_by_email_needs_recovery_key`, `vault.support_restore_needs_recovery_key`, `downloads.exclude_vault`, `ai.no_vault_grants`, `log.vault_no_names`, `email.vault_no_names`, `settings.vault_open_rule_logged`, `api.matrix_every_route_every_level` (the Vault routes added), `secrets.leak_crawl` (no Vault name, content or unwrapped key anywhere) |
+| Row-level security | `rls.vault_*` on every new table across all four levels and another business, `rls.reader_no_vault`, `rls.vault_member_removed_no_rows`, `rls.view_as_no_vault` |
+| End-to-end, phone and desktop | `e2e.vault_setup_requires_recovery_key`, `e2e.vault_add_photo_pdf_login`, `e2e.vault_member_added_waits_then_opens`, `e2e.vault_member_removed_list_of_logins`, `e2e.vault_new_device_with_recovery_key`, `e2e.vault_new_device_approved_from_old`, `e2e.vault_safety_code_change_warns`, `e2e.private_note_on_customer`, `e2e.private_note_recovery_notice_before_first`, `e2e.vault_opens_only_after_own_lock`, `e2e.locked_download_honest_label`, `e2e.vault_test_recovery_key`, `e2e.wording_end_to_end_only_on_locked_features`, `e2e.layout_checks` |
+
+### Guide pages
+
+Your Business Vault, Setting up the Business Vault and its recovery sheet, Who can open the Vault, Adding and removing
+people from the Vault, Safety codes, Private notes, Your recovery key, A new phone or computer, Locked downloads,
+What's locked with your key (and what isn't, and why).
+
+### Demo script for the owner (15 minutes)
+
+1. Settings › Business Vault › **Set up the Business Vault**. Write down your recovery key and type two groups back.
+   Print the Business recovery sheet.
+2. Add a photo of the business registration and a shared login. Open the photo; download it.
+3. Turn on **Open the Business Vault** for Pat. Sign in as Pat in another window: "Waiting for {your name} to open the
+   Vault for you." Back as owner, open the CRM: Pat's window now shows the Vault.
+4. Compare the safety code on both screens.
+5. As Sam (no Vault access), look for the Vault: it isn't there. Try the Vault's address directly: "not found".
+6. On a customer, write a private note as Pat (Pat first sees that the business can still open it). As owner, open
+   that customer: the private note isn't shown. Open Settings › Business Vault › Recover notes: as owner you can open
+   it with the business notes key.
+7. Switch off Pat's Vault access. See the list of logins Pat could see, with "change their passwords to be safe".
+8. In a private window, sign in as yourself: the Vault asks for another device or your recovery key. Use the recovery
+   key. Then use "Forgot password?" as Sam: Sam is back in, and Sam's Vault asks for the recovery key again.
+9. Download customers with **Lock this file with a password** and read its label.
+10. Open the security log: the Vault actions are there, with no item names.
+
+---
+
 ## Phase 4: reports and customer retention
 
 ### Scope
@@ -566,6 +635,9 @@ Batch 5:
 
 - Payment collection for seats (provider chosen by the owner).
 - Passkeys as an extra sign-in option.
+- End-to-end encryption, later parts ([ENCRYPTION.md](ENCRYPTION.md)): team messages, only if team chat is ever
+  designed (one key per conversation first; MLS only through a reviewed library); "Keep it in my Vault" for a person's
+  tax website login, if the owner chooses it (D30); Argon2id, only with a reason and the CSP change.
 - The cloud computer for the tax website (spec part B: a later add-on).
 - Optional: running the Meet Conroy server in the same Render account.
 - The industry items marked "later": health records, card details, licensed systems' own records and connections to

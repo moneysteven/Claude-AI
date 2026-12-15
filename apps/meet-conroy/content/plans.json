@@ -1,0 +1,113 @@
+{
+  "about": "Meet Conroy's plans: the one list Conroy reads when someone asks for a feature their plan may not have. Conroy quotes only what is written here and never guesses. Only Enterprise and the Storefront rules are known today; everything marked [Owner to fill in] or [Owner to confirm] is the owner's to complete. Plan for the build: docs/ROUND-4-PLAN.md, R4.2.",
+  "howToFill": [
+    "Give each plan its name, its price and what it includes. Leave price.amount as null until the price is final: Conroy then says it doesn't have the price yet.",
+    "price.per is 'month' or 'year'. price.unit is 'account' (one price for the whole account) or 'person' (a price for each person, like Enterprise).",
+    "includes lists feature ids from the features list below. A feature can be in more than one plan.",
+    "limits are written in your own words and shown exactly as written, for example \"500 messages a month\". Leave them out rather than guess.",
+    "rank puts the plans in order from the smallest (1) to the biggest. Conroy suggests the lowest-ranked plan that has the feature someone asked for.",
+    "Add or remove plans as you like: the ids plan-1 and plan-2 are only placeholders.",
+    "Never describe a plan or a price as costing nothing, in any words: the app's wording rules forbid it, and this text is shown in the app.",
+    "The Storefront rules under 'fixed' never change and are the same on every plan.",
+    "Each feature has a status. 'ready': works in the app now. 'preview-only': shown in the preview as a labelled demo (its previewNote says what doesn't work yet). 'coming': not built yet; Conroy says it isn't ready and never names a plan or price for it (realApp: true adds that it is planned for the real app). 'not-offered': on no plan. Please don't change a status yourself: the build changes it when a feature really works, and QA checks it.",
+    "'route' is where Conroy sends someone who asks for the feature (null when there is nowhere to go yet).",
+    "Features marked everyPlan (first money online, the trading guide) must be in every plan you fill in, and never get a price: the first money is never sold, and trading is never upsold.",
+    "Please put the Storefront (storefront) in every plan if you can. If you leave it out of a plan, Conroy guides people on that plan to their first money with a service or WhatsApp instead, and never tells them to buy a plan to sell.",
+    "Until a plan has its real name, Conroy never names it and the Plans screen shows it as a draft."
+  ],
+  "version": 1,
+  "updated": "2026-12-15",
+  "status": "Draft, revised after review on 15 December 2026 (features now say ready, preview-only, coming or not-offered). Known: Enterprise (US$25 per person a month) and the Storefront rules (8% seller fee plus Whop's processing fee, US$9 lowest product price). Everything else is waiting for the owner.",
+  "currency": "USD",
+  "fixed": {
+    "storefront": {
+      "sellerFeePercent": 8,
+      "minimumProductPriceUSD": 9,
+      "rule": "The same on every plan. Never changes. Matches WHOP.feePct and WHOP.minPriceUSD in js/data.js. Whop's own processing fee comes off each sale as well; always say so next to the 8% (for example: 8% of each sale plus Whop's processing fee)."
+    },
+    "downloads": {
+      "rule": "Downloading what you made is included on every plan and doesn't use your plan (existing app wording)."
+    }
+  },
+  "features": [
+    { "id": "chat", "label": "Chat with Conroy", "words": ["chat", "ask conroy", "message conroy", "aks conroy"], "status": "ready", "route": "#conroy" },
+    { "id": "talk", "label": "Talk to Conroy (press the Conroy button and talk)", "words": ["talk to you", "speak to you", "voice", "press and talk", "talk to conroy", "chat by voice"], "status": "coming", "route": "#conroy", "note": "Round 4 (R4.3). The voice builder sets it to ready when its step is green. In the preview it works only where the preview offers dictation (people in the owner's Claude organization, Chrome or Edge on a computer, the Claude desktop app); elsewhere Conroy says \"Talking to Conroy isn't available for you in this preview.\"" },
+    { "id": "hey-conroy", "label": "Listen for \"Hey Conroy\" while the app is open", "words": ["hey conroy", "without touching the phone", "wake word", "like siri"], "status": "coming", "route": null, "realApp": true, "note": "Planned for the installed Meet Conroy app (docs/ROUND-4-PLAN.md R4.3). Not built." },
+    { "id": "brain", "label": "Conroy's Brain (Conroy remembers your business)", "words": ["remember", "memory", "brain", "remember mi business"], "status": "ready", "route": "#brain" },
+    { "id": "build-mode", "label": "Build mode (Conroy's bigger AI for big jobs)", "words": ["build mode", "bigger ai", "smarter conroy", "deep answer"], "status": "ready", "route": "#conroy" },
+    { "id": "studio-images", "label": "Studio: images, posts and flyers", "words": ["image", "picture", "flyer", "promo", "post design", "poster", "mek a flyer"], "status": "ready", "route": "#create" },
+    { "id": "studio-video", "label": "Studio: video and clips", "words": ["video", "clip", "reel", "tiktok video"], "status": "ready", "route": "#create" },
+    { "id": "studio-3d", "label": "Studio: 3D", "words": ["3d", "3-d", "three d", "3d model"], "status": "ready", "route": "#create" },
+    { "id": "autopost", "label": "Auto Post", "words": ["auto post", "schedule post", "post for me", "schedule my posts"], "status": "preview-only", "route": "#autopost", "previewNote": "nothing is really posted." },
+    { "id": "invoices", "label": "Quotes and invoices", "words": ["invoice", "quote", "bill a customer", "estimate", "mek a invoice"], "status": "ready", "route": "#invoice" },
+    { "id": "business-card", "label": "Business card", "words": ["business card", "vcard", "contact card"], "status": "ready", "route": "#card" },
+    { "id": "qr", "label": "QR codes", "words": ["qr", "qr code", "scan code"], "status": "ready", "route": "#qr" },
+    { "id": "smart-notes", "label": "Smart Notes", "words": ["notes", "smart notes", "voice note", "write it down"], "status": "ready", "route": "#notes" },
+    { "id": "health-check", "label": "Business health check", "words": ["health check", "check my business", "how is my business doing"], "status": "ready", "route": "#health" },
+    { "id": "storefront", "label": "Storefront (sell digital products through Whop)", "words": ["storefront", "sell online", "sell e-book", "sell ebook", "whop", "payment link", "sell mi book"], "status": "preview-only", "route": "#store", "previewNote": "you can set up products, but it can’t take payments yet." },
+    { "id": "first-money", "label": "First money online (step by step to your first sale)", "words": ["first sale", "first money", "make money online", "mek money online", "how fi sell online"], "status": "coming", "route": "#first-money", "everyPlan": true, "note": "Recommended on every plan: Conroy must never present a paid plan as the way to make the first money (docs/ROUND-4-PLAN.md R4.4)." },
+    { "id": "website-builder", "label": "Website builder (download your site as a ZIP)", "words": ["website", "web site", "web page", "landing page", "mek a website", "build a site"], "status": "coming", "route": "#build", "note": "Round 4 (R4.6). The builder sets it to ready when its step is green." },
+    { "id": "app-builder", "label": "App planner and build prompt", "words": ["build an app", "make an app", "my own app", "mek a app", "app idea"], "status": "coming", "route": "#build?kind=app", "note": "Round 4 (R4.6). A plan, a mock-up and a build prompt, not a finished app. The builder sets it to ready when its step is green." },
+    { "id": "trading-guide", "label": "Trading guide, practice and trade journal (education only)", "words": ["trading", "forex", "ic markets", "tradingview", "trade journal", "learn to trade"], "status": "coming", "route": "#trading", "everyPlan": true, "note": "Education only. Never sold or described as a way to make money." },
+    { "id": "vault", "label": "Vault (your IDs and papers, locked with your key)", "words": ["vault", "end to end", "end-to-end", "encrypt", "lock my documents", "keep my id safe", "private notes"], "status": "coming", "route": "#vault", "note": "Round 4 (R4.1). The Vault builder sets it to ready when its step is green." },
+    { "id": "private-backup", "label": "Private backup of your Vault", "words": ["backup", "back up my vault", "encrypted backup"], "status": "coming", "route": null, "realApp": true, "note": "Planned for the real app (needs the server). Not built." },
+    { "id": "several-businesses", "label": "More than one business", "words": ["another business", "second business", "add a business", "two businesses"], "status": "ready", "route": "#welcome?add=1" },
+    { "id": "crm", "label": "CRM and accounting", "words": ["crm", "accounting", "quickbooks", "customers list", "sales team", "deals"], "status": "preview-only", "route": "#crm", "previewNote": "everything stays on this device, and the real app’s server will enforce who sees what." },
+    { "id": "seats", "label": "Team seats (each person signs in as themselves)", "words": ["add my staff", "team member", "seat", "my workers", "employees"], "status": "preview-only", "route": "#crm", "previewNote": "nothing is charged; billing runs in the real app." },
+    { "id": "ai-browser", "label": "AI browser (Conroy uses websites with you)", "words": ["browser", "ai browser", "go on a website for me", "browse", "use the internet for me"], "status": "coming", "route": null, "realApp": true, "note": "Planned for the real app. Not built anywhere yet." },
+    { "id": "cloud-computer", "label": "Conroy's cloud computer", "words": ["cloud computer", "conroy's computer", "your computer", "computer for me", "tax website"], "status": "coming", "route": null, "realApp": true, "note": "Planned for the real app. CRM & Accounting shows only a labelled picture of it (\"The cloud computer runs in the real app.\")." },
+    { "id": "trade-watch", "label": "Conroy watching or placing trades", "words": ["watch my trades", "trade for me", "place trades", "place a trade", "copy trades", "bot trade", "trade fi mi"], "status": "not-offered", "route": null, "note": "Not offered on any plan. Placing or managing trades for people needs a licence Meet Conroy doesn't hold; waiting for the owner's lawyer (docs/ROUND-4-PLAN.md R4.5). Conroy answers: \"That isn't available\" and shows the safe do-it-yourself path." }
+  ],
+  "plans": [
+    {
+      "id": "plan-1",
+      "rank": 1,
+      "name": "[Owner to fill in: plan name]",
+      "price": { "amount": null, "currency": "USD", "per": null, "unit": null },
+      "blurb": "[Owner to fill in: one line, what this plan is for]",
+      "includes": [],
+      "limits": {},
+      "ownerToFill": ["name", "price (amount, month or year, per account or per person)", "blurb", "includes (pick feature ids)", "limits (for example how much AI use is included)"]
+    },
+    {
+      "id": "plan-2",
+      "rank": 2,
+      "name": "[Owner to fill in: plan name]",
+      "price": { "amount": null, "currency": "USD", "per": null, "unit": null },
+      "blurb": "[Owner to fill in: one line, what this plan is for]",
+      "includes": [],
+      "limits": {},
+      "ownerToFill": ["name", "price (amount, month or year, per account or per person)", "blurb", "includes (pick feature ids)", "limits"]
+    },
+    {
+      "id": "plan-browser",
+      "rank": 3,
+      "name": "[Owner to confirm: Java plan]",
+      "price": { "amount": null, "currency": "USD", "per": null, "unit": null },
+      "blurb": "[Owner to fill in: one line, what this plan is for]",
+      "includes": ["ai-browser", "cloud-computer"],
+      "limits": {},
+      "ownerToFill": [
+        "name: the owner dictated \"Java plan\"; confirm the real name (dictation may have changed it)",
+        "whether the cloud computer is in this same plan or a separate add-on",
+        "price (amount, month or year, per account or per person)",
+        "blurb",
+        "includes: the other features of this plan",
+        "limits (for example hours of cloud computer use)"
+      ],
+      "notes": "The plan with the browser option (owner, round 4). Both features it lists so far are 'coming' (not built), so Conroy names no plan or price for them until they work. It never includes trade-watch: Conroy does not watch or place trades on any plan."
+    },
+    {
+      "id": "enterprise",
+      "rank": 4,
+      "name": "Enterprise",
+      "price": { "amount": 25, "currency": "USD", "per": "month", "unit": "person" },
+      "blurb": "Teams and the CRM, as many seats as needed",
+      "includes": ["crm", "seats"],
+      "limits": { "seats": "As many as needed" },
+      "billing": "[Owner to confirm: billed monthly; the owner counts as a seat]",
+      "ownerToFill": ["includes: which other features Enterprise has", "billing (see the line above)", "limits other than seats"],
+      "notes": "Known since round 3 (ENTERPRISE_FACT in js/advice.js; crm.SEAT_PRICE_USD). Seats = the owner + every person with access."
+    }
+  ]
+}
