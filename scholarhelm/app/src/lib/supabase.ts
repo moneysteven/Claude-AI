@@ -66,6 +66,22 @@ export function passkeysOnServer(): Promise<boolean> {
   return passkeyCheck;
 }
 
+/**
+ * Ask Supabase Auth to email a password-reset link. Sent without the
+ * sign-in library's PKCE step on purpose: the emailed link then works on
+ * any phone or computer, not only in the browser that asked for it (a
+ * PKCE link needs a secret kept in that one browser). The link is
+ * checked on /reset-password with verifyOtp({ token_hash, type: 'recovery' }).
+ * The answer is never shown: the screen says the same thing whatever happened.
+ */
+export async function requestPasswordReset(email: string, captchaToken?: string): Promise<void> {
+  await fetch(`${base}/auth/v1/recover`, {
+    method: 'POST',
+    headers: { apikey: anon, Authorization: `Bearer ${anon}`, 'content-type': 'application/json', 'x-client-info': 'scholarhelm-app' },
+    body: JSON.stringify({ email, ...(captchaToken ? { gotrue_meta_security: { captcha_token: captchaToken } } : {}) }),
+  }).catch(() => null);
+}
+
 /** File storage, without the storage library: upload one file, or open one as a private link on this phone. */
 export const storage = {
   async upload(bucket: string, path: string, file: Blob): Promise<void> {

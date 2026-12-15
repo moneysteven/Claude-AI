@@ -1,6 +1,6 @@
 # ScholarHelm JA: server functions (API)
 
-Written 15 December 2026 from `supabase/migrations/` (the last definition of each function wins). There are **116** functions in `public` plus the request guard, and **4** Edge Functions (step 3 added `pin`, `reset` and `upload`; see the step 3 section at the end). The original plan, with numbering, is `docs/stage-2/SERVER-FUNCTIONS.md`; this page lists what exists now.
+Written 15 December 2026 from `supabase/migrations/` (the last definition of each function wins). There are **116** functions in `public` plus the request guard, and **4** Edge Functions (`send-push`; step 3 added `pin` and `upload`, sign-in v2 `unlock`; step 3's `reset` was retired by security v3, see the sections at the end). The original plan, with numbering, is `docs/stage-2/SERVER-FUNCTIONS.md`; this page lists what exists now.
 
 ## How every function works
 
@@ -177,7 +177,6 @@ There is no online payment function, webhook or provider. Payments are recorded 
 |---|---|---|---|---|---|
 | `send-push` (`supabase/functions/send-push/index.ts`, logic in `handler.ts`) | A Supabase database webhook on new `notifications` rows | `{type, table, record.user_id, record.link}` | POST only; `x-webhook-secret` header compared in constant time; only INSERT on `notifications`; user id must be a UUID; link must start with `/`; https push services only | Generic "You have a new alert" to up to 10 saved devices; removes dead devices (404/410) | Built, switched off. Tested with a fake push service (`supabase/functions/tests/push.test.ts`, step 3). Uses the service key from Supabase's own secrets. |
 | `pin` | phone app | see "Phone PIN" below | | | Step 3. Built and tested (Deno and API). |
-| `reset` | sign-in page | see "Password reset with an emailed code" below | | | Step 3. Local mail catcher only until the owner picks an email service. |
 | `upload` | app, signed in | see "Uploads" below | | | Step 3. Built and tested (Deno and API). |
 | `unlock` | app, signed in | see "Sign-in v2" below | | | 15 December 2026. Built and tested (Deno and API). |
 
@@ -224,7 +223,7 @@ Every list and summary function (`pupil_list`, `my_pupils`, `people_directory`, 
 
 ### Request size
 
-`api_guard.pre_request` refuses any API request over 1 MB, a request with a nonsense `Content-Length`, and a chunked request with no length (`invalid_input`, 400). The Edge Functions read at most 16 KB of JSON (`upload` 2 KB, `reset` 4 KB) and refuse more.
+`api_guard.pre_request` refuses any API request over 1 MB, a request with a nonsense `Content-Length`, and a chunked request with no length (`invalid_input`, 400). The Edge Functions read at most 16 KB of JSON (`upload` 2 KB) and refuse more.
 
 ### Phone PIN (Edge Function `pin`)
 
@@ -239,20 +238,24 @@ Every list and summary function (`pupil_list`, `my_pupils`, `people_directory`, 
 
 Server side: scrypt N=2^14, r=8, p=1, 32-byte output, 16-byte salt, stored as `scrypt$N$r$p$salt$hash` in `private.trusted_phones` (not reachable from the browser). N was 2^16 until the loopholes round; lowered to stay under a 200 ms CPU limit (41–64 ms measured in the local Edge Runtime; the trade-off is in `docs/THREAT-MODEL.md`). Hashes stored with N=2^16 still check, because N is read from the stored value. The slow hash runs only after the device signature checks out. The PIN row is tied to the sign-in (session): when that sign-in ends (sign out, sign out everywhere, the fifth wrong PIN, Supabase revoking it), the wrapping key is deleted by a trigger on `auth.sessions`. At most 5 PIN phones per person; a PIN lasts 30 days from last use. Other functions: `pin_begin` (called by the Edge Function with the person's token), `pin_remove(p_all)`, `my_pin_phones()` (browser); `pin_save`, `pin_challenge`, `pin_lookup`, `pin_finish` (service key only).
 
-### Password reset with an emailed code (Edge Function `reset`)
+### Password reset by emailed link (security v3; replaced the emailed code)
 
-1. The app calls `supabase.auth.resetPasswordForEmail(email, { captchaToken })` (Turnstile answer when CAPTCHA is on). Supabase Auth emails a 6-digit code (template `supabase/templates/recovery.html`), valid 15 minutes.
-2. The app sends `POST /functions/v1/reset` `{email, code, password}` (no token).
+The typed 6-digit reset code and the `reset` Edge Function were retired on 15 December 2026 (security v3, feature 2). Now:
 
-| Result | Meaning |
-|---|---|
-| 200 `{ok:true}` | Password changed (15 to 128 characters); every sign-in of the account ended. Sign in with the new password. |
-| 400 `weak_password` | Under 15 characters (checked before the code is used up), or refused by Supabase Auth. |
-| 400 `{error:'code_wrong', wait_seconds}` | Wrong or expired code. |
-| 400 `new_code_needed` | Fifth wrong code: the code was cancelled; ask for a new one. |
-| 429 `{error:'wait', wait_seconds}` | Wait before the next try (1, 2, 4, 8 s … 15 minutes). |
+1. "Forgot your password?" on the sign-in page opens `/forgot-password`. The app sends `POST /auth/v1/recover` `{email, gotrue_meta_security?: {captcha_token}}` itself (`requestPasswordReset` in `app/src/lib/supabase.ts`), without the sign-in library's PKCE step, so the link works on any device. Whatever the answer (sent, unknown email, too many requests, a server error), the screen says "If that email is registered, we've sent a reset link." after the same minimum wait (1.5 s).
+2. Supabase Auth emails the link `{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=recovery` (template `supabase/templates/recovery.html`, subject "Reset your ScholarHelm JA password"), valid 15 minutes, once.
+3. `/reset-password` takes the link out of the address bar and calls `verifyOtp({ token_hash, type: 'recovery' })`. If the person has an authenticator app, its code comes next (Supabase Auth refuses a password change from a sign-in without it: `insufficient_aal`). Then "Set a new password" (the app's rules: 15 characters or more, not common, not their name or school) and `PUT /auth/v1/user {password}`.
+4. Then `sign_out_other_devices()`.
 
-Service-only helpers: `code_try_check`, `code_try_record`, `reset_code_cancel`. Set-up codes (`accept_guardian_invite`) use the same growing waits and return `{linked:false, wait_seconds, message}`.
+| Function | Who | Returns | Errors |
+|---|---|---|---|
+| `sign_out_other_devices()` | signed in (any level) | the number of other sign-ins ended | `invalid_input` (a token with no sign-in id); `rate_limited` (over 20 an hour) |
+
+It ends every other sign-in of the caller on the server (Supabase Auth already ends them when the password changes; this also ends any made since), forgets the trusted devices and unlock keys of those sign-ins and every remembered device except this one, and writes `sign_out` to the audit log.
+
+`code_try_check` and `code_try_record` (service key only) now take only `pin` and `setup`; `reset_code_cancel` is gone. Set-up codes (`accept_guardian_invite`) use the same growing waits and return `{linked:false, wait_seconds, message}`.
+
+**Hidden email code.** Every Supabase Auth email (reset link, sign-in link) also makes a code that `/auth/v1/verify` accepts. It is now 10 digits (`auth.email.otp_length = 10`), not 6, so it cannot be guessed in its 15 minutes. The sign-in link email (`/auth/v1/otp`, which Supabase Auth cannot switch off on its own) uses `supabase/templates/magic_link.html`, which shows neither a link nor the code. API test: `reset › six-digit hidden code no longer accepted`.
 
 ### Sign out everywhere
 

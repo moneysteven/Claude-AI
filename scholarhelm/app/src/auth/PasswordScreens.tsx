@@ -1,16 +1,21 @@
-// Forgot password (sends a reset link) and set a new password (after the
-// link, or from Settings). The reply never says whether an email has an
-// account, so nobody can use this to find out who is registered.
-import { useState, type FormEvent } from 'react';
+// Forgot password (Supabase Auth emails a reset link) and set a new
+// password (after the link, or from Settings). The reply never says
+// whether an email has an account, in words or in time taken, so nobody
+// can use this to find out who is registered.
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { KeyRound, Send } from 'lucide-react';
-import { Alert, Button, PasswordField, TextField } from '../design';
+import { Alert, Button, PasswordField, Skeleton, TextField } from '../design';
 import { checkPassword, passwordRefusal, quickRefusal, refusalText, type PasswordContext, type Refusal } from '../lib/password';
 import { t } from '../lib/i18n';
 import { useFreshCheck } from './FreshCheck';
-import { supabase } from '../lib/supabase';
+import { requestPasswordReset, supabase } from '../lib/supabase';
 import { AuthLayout } from './AuthLayout';
+import { CodeForm } from './MfaScreens';
 import { useAuth } from './AuthProvider';
+
+/** The same answer whatever happened, and never sooner than this, so the time taken does not tell either. */
+const SAME_ANSWER_MS = 1500;
 
 export function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -21,42 +26,44 @@ export function ForgotPassword() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) {
-      setError('Enter your email address, like name@example.com.');
+      setError(t('reset.emailInvalid'));
+      return;
+    }
+    if (!navigator.onLine) {
+      setError(t('reset.offline'));
       return;
     }
     setError(null);
     setBusy(true);
-    const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
+    const started = Date.now();
+    // Any answer (sent, unknown email, too many requests, a server error)
+    // shows the same message after the same wait: nothing here tells
+    // whether an account uses this email.
+    await requestPasswordReset(email.trim().toLowerCase());
+    const left = SAME_ANSWER_MS - (Date.now() - started);
+    if (left > 0) await new Promise((ok) => window.setTimeout(ok, left));
     setBusy(false);
-    if (err && err.status === 429) {
-      setError('Too many requests. Please wait a few minutes and try again.');
-      return;
-    }
-    setSent(true); // same message whether or not the email has an account
+    setSent(true);
   }
 
   return (
-    <AuthLayout title="Reset your password" intro="We'll email you a link to choose a new password.">
+    <AuthLayout title={t('reset.title')} intro={t('reset.intro')}>
       {sent ? (
-        <div className="space-y-4">
-          <Alert tone="success" title="Check your email">
-            If an account uses {email.trim()}, a link is on its way. It works once and expires within an hour. Check your spam folder too.
+        <div className="space-y-4" data-reset-sent="">
+          <Alert tone="success" title={t('reset.sentTitle')}>
+            {t('reset.sent')} {t('reset.sentMore')}
           </Alert>
-          <Link to="/sign-in">Back to sign in</Link>
+          <Link to="/sign-in">{t('reset.back')}</Link>
         </div>
       ) : (
         <form onSubmit={submit} noValidate className="space-y-4">
-          <TextField label="Email" type="email" autoComplete="username" inputMode="email" value={email}
+          <TextField label={t('reset.email')} type="email" autoComplete="username" inputMode="email" value={email}
             onChange={(e) => setEmail(e.target.value)} error={error} />
           <Button type="submit" full icon={Send} busy={busy}>
-            Send reset link
+            {t('reset.send')}
           </Button>
-          <p className="text-caption text-ink-600">
-            Students: ask your form teacher or the school office to reset your password.
-          </p>
-          <Link to="/sign-in">Back to sign in</Link>
+          <p className="text-caption text-ink-600">{t('reset.students')}</p>
+          <Link to="/sign-in">{t('reset.back')}</Link>
         </form>
       )}
     </AuthLayout>
@@ -149,33 +156,93 @@ export function NewPasswordForm({ onDone }: { onDone: () => void }) {
   );
 }
 
+type ResetStage = { at: 'checking' } | { at: 'bad' } | { at: 'code'; factorId: string } | { at: 'form' } | { at: 'done' };
+
+/** After a sign-in from the reset link: the authenticator code first if the person has one (Supabase Auth requires it). */
+async function stageAfterLink(): Promise<ResetStage> {
+  const [{ data: aal }, { data: factors }] = await Promise.all([
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+    supabase.auth.mfa.listFactors(),
+  ]);
+  const factor = factors?.totp?.find((f) => f.status === 'verified');
+  return factor && aal?.currentLevel !== 'aal2' ? { at: 'code', factorId: factor.id } : { at: 'form' };
+}
+
+/**
+ * The page the reset email links to:
+ * /reset-password?token_hash=...&type=recovery. The link is checked with
+ * Supabase Auth (verifyOtp), which signs the person in for this reset;
+ * then "Set a new password"; then every other sign-in is ended.
+ */
 export function ResetPassword() {
   const { session, clearRecovery } = useAuth();
   const navigate = useNavigate();
-  const [done, setDone] = useState(false);
-  if (!session) {
+  const [stage, setStage] = useState<ResetStage>({ at: 'checking' });
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const tokenHash = params.get('token_hash');
+    const type = params.get('type');
+    void (async () => {
+      if (tokenHash && type === 'recovery') {
+        // The link works once: take it out of the address bar and history.
+        window.history.replaceState(window.history.state, '', window.location.pathname);
+        const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' });
+        setStage(error ? { at: 'bad' } : await stageAfterLink());
+        return;
+      }
+      const { data } = await supabase.auth.getSession();
+      setStage(data.session ? await stageAfterLink() : { at: 'bad' });
+    })();
+  }, []);
+
+  async function saved() {
+    // Supabase Auth ends the other sign-ins when the password changes; this
+    // also forgets their trusted devices and any sign-in made meanwhile.
+    await supabase.rpc('sign_out_other_devices').then(() => null, () => null);
+    setStage({ at: 'done' });
+  }
+
+  if (stage.at === 'checking') {
     return (
-      <AuthLayout title="Link not valid">
-        <div className="space-y-4">
-          <Alert tone="warning" title="This reset link has expired or was already used">
-            Ask for a new link. Each link works once.
-          </Alert>
-          <Link to="/forgot-password">Send a new link</Link>
+      <AuthLayout title={t('reset.newTitle')}>
+        <Skeleton lines={2} label={t('reset.checking')} />
+      </AuthLayout>
+    );
+  }
+  if (stage.at === 'bad' || (!session && stage.at !== 'done')) {
+    return (
+      <AuthLayout title={t('reset.badTitle')}>
+        <div className="space-y-4" data-reset-bad="">
+          <Alert tone="warning" title={t('reset.bad')}>{t('reset.badMore')}</Alert>
+          <Link to="/forgot-password">{t('reset.newLink')}</Link>
         </div>
       </AuthLayout>
     );
   }
+  if (stage.at === 'code') {
+    return (
+      <AuthLayout title={t('reset.newTitle')} intro={t('reset.codeIntro')}>
+        <CodeForm factorId={stage.factorId} trust={false} submitLabel={t('reset.codeButton')}
+          onVerified={async () => setStage({ at: 'form' })} />
+        <p className="mt-6 text-caption text-ink-600">{t('reset.codeLost')}</p>
+      </AuthLayout>
+    );
+  }
   return (
-    <AuthLayout title="Choose a new password">
-      {done ? (
-        <div className="space-y-4">
-          <Alert tone="success" title="Password changed">You can now use your new password.</Alert>
+    <AuthLayout title={t('reset.newTitle')}>
+      {stage.at === 'done' ? (
+        <div className="space-y-4" data-reset-done="">
+          <Alert tone="success" title={t('reset.doneTitle')}>{t('reset.done')}</Alert>
           <Button full onClick={() => { clearRecovery(); navigate('/today', { replace: true }); }}>
-            Continue
+            {t('reset.continue')}
           </Button>
         </div>
       ) : (
-        <NewPasswordForm onDone={() => setDone(true)} />
+        <NewPasswordForm onDone={() => void saved()} />
       )}
     </AuthLayout>
   );

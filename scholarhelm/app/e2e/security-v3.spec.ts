@@ -1,11 +1,12 @@
 // Security v3 (owner, 15 December 2026, "five security features", as
-// changed by "stay signed in"): the authenticator app with backup codes.
+// changed by "stay signed in"): the authenticator app with backup codes,
+// and the password reset by emailed link.
 // Server checks: supabase/tests/database/22_security_v3.test.sql and
 // scripts/api-security-v3-test.mjs. Fake demo accounts only; each test
 // puts its account back as it found it.
 import { execFileSync } from 'node:child_process';
 import { devices, expect, test, type Page } from '@playwright/test';
-import { getThrough, PASSWORD, signInWithEmail, totp } from './helpers';
+import { chooseRole, getThrough, PASSWORD, signInWithEmail, totp } from './helpers';
 
 const PORT = Number(process.env.E2E_PORT ?? 4173);
 const DB = process.env.SCHOLARHELM_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
@@ -177,4 +178,119 @@ test('mfa › parent can choose not to use it', async ({ page }) => {
   await getThrough(page);
   await expect(inApp(page)).toBeVisible();
   resetAccount(PARENT);
+});
+
+// ===================================================================== reset
+const MAIL = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324';
+
+/** The newest email to this address in the local mail catcher (Mailpit), then removed. */
+async function newestMail(email: string, tries = 30): Promise<{ subject: string; text: string } | null> {
+  for (let i = 0; i < tries; i++) {
+    const s = (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`).then((r) => r.json())) as { messages?: { ID: string }[] };
+    const m = s.messages?.[0];
+    if (m) {
+      const full = (await fetch(`${MAIL}/api/v1/message/${m.ID}`).then((r) => r.json())) as { Subject: string; Text: string };
+      await fetch(`${MAIL}/api/v1/messages`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ IDs: [m.ID] }) });
+      return { subject: full.Subject, text: full.Text };
+    }
+    await new Promise((ok) => setTimeout(ok, 500));
+  }
+  return null;
+}
+async function clearMail(email: string) {
+  while (await newestMail(email, 1));
+}
+/** Back to the demo password, with no reset sign-ins left over. */
+function restorePassword(email: string) {
+  sql(`update auth.users set encrypted_password = extensions.crypt('${PASSWORD}', extensions.gen_salt('bf', 10)), recovery_token = '', recovery_sent_at = null
+        where email = '${email}'`);
+}
+
+async function askForReset(page: Page, email: string): Promise<number> {
+  await page.goto('/sign-in');
+  await chooseRole(page, 'Parent');
+  if (!(await page.getByLabel('Email', { exact: true }).isVisible())) await page.getByRole('button', { name: 'Continue with Email' }).click();
+  await page.getByRole('link', { name: 'Forgot your password?' }).click();
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  const started = Date.now();
+  await page.getByRole('button', { name: 'Send reset link' }).click();
+  await expect(page.locator('[data-reset-sent]')).toBeVisible({ timeout: 15_000 });
+  return Date.now() - started;
+}
+
+test.describe.serial('reset', () => {
+  const PARENT = 'demo.parent34@demohigh.example';
+  const NEW_PASSWORD = 'Fake-new-reset-pass-2027';
+  test.beforeAll(async () => { restorePassword(PARENT); await clearMail(PARENT); });
+  test.afterAll(() => restorePassword(PARENT));
+
+  test('link resets password', async ({ page, browser }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    // Signed in on another phone first: the reset ends that sign-in.
+    const other = await browser.newContext({ ...test.info().project.use });
+    const otherPage = await other.newPage();
+    await signInWithEmail(otherPage, PARENT);
+    await getThrough(otherPage);
+
+    await askForReset(page, PARENT);
+    await expect(page.getByText("If that email is registered, we've sent a reset link.")).toBeVisible();
+    const mail = await newestMail(PARENT);
+    expect(mail?.subject).toBe('Reset your ScholarHelm JA password');
+    const link = mail?.text.match(/https?:\/\/\S+\/reset-password\?token_hash=[0-9a-f]+&type=recovery/)?.[0];
+    expect(link, `the email carries the reset link: ${JSON.stringify(mail)}`).toBeTruthy();
+    const url = new URL(link!);
+    await page.goto(`${url.pathname}${url.search}`);
+    await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible({ timeout: 15_000 });
+    expect(page.url()).not.toContain('token_hash'); // the link is taken out of the address bar
+    // The app's password rules apply (15 characters or more).
+    await page.getByLabel('New password', { exact: true }).fill('Fourteen-chars');
+    await page.getByLabel('Type it again').fill('Fourteen-chars');
+    await page.getByRole('button', { name: 'Save new password' }).click();
+    await expect(page.getByText(/at least 15 characters/i).first()).toBeVisible();
+    await page.getByLabel('New password', { exact: true }).fill(NEW_PASSWORD);
+    await page.getByLabel('Type it again').fill(NEW_PASSWORD);
+    await page.getByRole('button', { name: 'Save new password' }).click();
+    await expect(page.locator('[data-reset-done]')).toBeVisible({ timeout: 15_000 });
+    // Every other sign-in has ended on the server.
+    expect(sql(`select count(*) from auth.sessions s join auth.users u on u.id = s.user_id where u.email = '${PARENT}'`)).toBe('1');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await getThrough(page);
+    // The link works once.
+    await page.goto(`${url.pathname}${url.search}`);
+    await expect(page.locator('[data-reset-bad]')).toBeVisible({ timeout: 15_000 });
+    await other.close();
+    // The new password works.
+    await page.context().clearCookies();
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.goto('/sign-in');
+    await chooseRole(page, 'Parent');
+    if (!(await page.getByLabel('Email', { exact: true }).isVisible())) await page.getByRole('button', { name: 'Continue with Email' }).click();
+    await page.getByLabel('Email', { exact: true }).fill(PARENT);
+    await page.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await getThrough(page);
+    expect(errors.filter((e) => /Content Security Policy|Trusted Type|Refused/i.test(e))).toEqual([]);
+  });
+
+  test('same answer for unknown email', async ({ page }) => {
+    test.setTimeout(90_000);
+    const unknown = `nobody-${Date.now()}@demohigh.example`;
+    const known = await askForReset(page, PARENT);
+    const knownText = await page.locator('[data-reset-sent]').innerText();
+    expect(await newestMail(PARENT)).not.toBeNull();
+    const notKnown = await askForReset(page, unknown);
+    const unknownText = await page.locator('[data-reset-sent]').innerText();
+    expect(unknownText).toBe(knownText);
+    expect(unknownText).toContain("If that email is registered, we've sent a reset link.");
+    // Both answers wait the same minimum time, so the time taken does not tell either.
+    expect(known).toBeGreaterThanOrEqual(1500);
+    expect(notKnown).toBeGreaterThanOrEqual(1500);
+    // Asking again straight away (Supabase Auth's 60-second limit for a known
+    // email) still gives the same answer.
+    await askForReset(page, PARENT);
+    expect(await page.locator('[data-reset-sent]').innerText()).toBe(knownText);
+    expect(await newestMail(unknown, 4)).toBeNull();
+  });
 });

@@ -155,6 +155,8 @@ export default defineConfig(({ mode }) => {
           // Stage 4: only the app's own files are kept on the phone.
           // School data is never cached by the service worker.
           globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
+          // The PNG logo is only for the reset email (email apps cannot show WebP).
+          globIgnores: ['brand/logo-192.png'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/_/],
           cleanupOutdatedCaches: true,

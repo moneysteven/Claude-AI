@@ -90,3 +90,73 @@ test('shots › authenticator app (feature 1)', async ({ browser }) => {
   await shot(page, 'mfa-settings-staff', 'light');
   await ctx.close();
 });
+
+// ------------------------------------------------------------ feature 2
+const MAIL = process.env.MAILPIT_URL ?? 'http://127.0.0.1:54324';
+async function resetMail(email: string): Promise<{ html: string; path: string }> {
+  for (let i = 0; i < 30; i++) {
+    const s = (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`).then((r) => r.json())) as { messages?: { ID: string }[] };
+    const m = s.messages?.[0];
+    if (m) {
+      const full = (await fetch(`${MAIL}/api/v1/message/${m.ID}`).then((r) => r.json())) as { HTML: string; Text: string };
+      await fetch(`${MAIL}/api/v1/messages`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ IDs: [m.ID] }) });
+      const link = new URL(full.Text.match(/https?:\/\/\S+\/reset-password\?token_hash=[0-9a-f]+&type=recovery/)![0]);
+      return { html: full.HTML, path: `${link.pathname}${link.search}` };
+    }
+    await new Promise((ok) => setTimeout(ok, 500));
+  }
+  throw new Error('no reset email');
+}
+async function askReset(page: Page, email: string) {
+  await page.goto('/forgot-password');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+}
+function restorePassword(email: string) {
+  sql(`update auth.users set encrypted_password = extensions.crypt('Demo-only-2027-JA', extensions.gen_salt('bf', 10)) where email = '${email}'`);
+}
+
+test('shots › password reset by link (feature 2)', async ({ browser }) => {
+  test.setTimeout(600_000);
+  const PARENT = 'demo.parent35@demohigh.example';
+  const TEACHER = 'demo.teacher5@demohigh.example';
+  for (const scheme of SCHEMES) {
+    const { ctx, page } = await phone(browser, scheme);
+    await askReset(page, PARENT);
+    await shot(page, 'reset-forgot', scheme);
+    await page.getByRole('button', { name: 'Send reset link' }).click();
+    await expect(page.locator('[data-reset-sent]')).toBeVisible({ timeout: 15_000 });
+    await shot(page, 'reset-sent', scheme);
+    const mail = await resetMail(PARENT);
+    if (scheme === 'light') {
+      // The email itself (its own colours; the logo comes from the app).
+      const mailPage = await ctx.newPage();
+      await mailPage.setContent(mail.html.replaceAll('http://localhost:5173', `http://127.0.0.1:${PORT}`), { waitUntil: 'load' });
+      await mailPage.screenshot({ path: `${shotDir}/reset-email.png`, fullPage: true });
+      await mailPage.close();
+    }
+    await page.goto(mail.path);
+    await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible({ timeout: 15_000 });
+    await page.getByLabel('New password', { exact: true }).fill('Fake-shot-reset-pass-2027');
+    await page.getByLabel('Type it again').fill('Fake-shot-reset-pass-2027');
+    await shot(page, 'reset-new-password', scheme);
+    await page.getByRole('button', { name: 'Save new password' }).click();
+    await expect(page.locator('[data-reset-done]')).toBeVisible({ timeout: 15_000 });
+    await shot(page, 'reset-done', scheme);
+    restorePassword(PARENT);
+    await page.goto(mail.path);
+    await expect(page.locator('[data-reset-bad]')).toBeVisible({ timeout: 15_000 });
+    await shot(page, 'reset-link-used', scheme);
+    await ctx.close();
+
+    // Someone with an authenticator: its code comes first.
+    const t = await phone(browser, scheme);
+    await askReset(t.page, TEACHER);
+    await t.page.getByRole('button', { name: 'Send reset link' }).click();
+    await expect(t.page.locator('[data-reset-sent]')).toBeVisible({ timeout: 15_000 });
+    const tm = await resetMail(TEACHER);
+    await t.page.goto(tm.path);
+    await expect(t.page.getByLabel(/6-digit code/i)).toBeVisible({ timeout: 15_000 });
+    await shot(t.page, 'reset-code-first', scheme);
+    await t.ctx.close();
+  }
+});

@@ -45,7 +45,7 @@ function cleanCode(v: string): string {
   return v.replace(/\D/g, '').slice(0, 6);
 }
 
-function CodeForm({ factorId, onVerified, submitLabel, trust = true }: { factorId: string; onVerified: () => Promise<void>; submitLabel: string; trust?: boolean }) {
+export function CodeForm({ factorId, onVerified, submitLabel, trust = true }: { factorId: string; onVerified: () => Promise<void>; submitLabel: string; trust?: boolean }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

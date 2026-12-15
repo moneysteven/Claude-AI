@@ -88,4 +88,18 @@ ok 60 - mfa: Settings says it is the parent's choice
 ok 61 - mfa: a parent with no authenticator still reaches their data
 
 ok 62 - mfa: optional for students too
-1..62
+
+ok 63 - reset › afterwards, sign out other sessions (two ended)
+ok 64 - reset: only this sign-in is left
+ok 65 - reset: the other device is no longer trusted
+ok 66 - reset: this device stays trusted
+ok 67 - reset: written to the audit log
+ok 68 - reset: not callable signed out
+ok 69 - reset: refused to the public key
+{"sub" : "89718d37-02ab-8442-2afc-3549199f4afe", "role" : "authenticated"}
+ok 70 - reset: a token with no sign-in id is refused
+ok 71 - reset: the old reset code counter is gone
+ok 72 - reset: nor can it be recorded
+ok 73 - reset: the old cancel function is gone
+ok 74 - reset: the PIN code waits still work
+1..74

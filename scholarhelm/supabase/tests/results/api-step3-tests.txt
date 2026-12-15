@@ -24,16 +24,9 @@ ok - pin › fifth wrong pin ends the session on the server
 ok - pin: after the fifth wrong PIN even the right one no longer works
 ok - session › sign out everywhere
 ok - session: the other phone's sign-in no longer refreshes
-ok - reset: the code arrives by email (6 digits)
-ok - reset: a 14-character new password is refused
-ok - reset › emailed code resets password
-ok - reset: the new password works
-ok - reset: the old password no longer works
-ok - reset: a used code cannot be used again
-ok - reset › wrong code five times needs a new code
-ok - lockout › growing delay after wrong codes
-ok - reset: the right code no longer works after five wrong ones
-ok - lockout: the account itself is never locked
+ok - reset: the old code-checking function is gone
+ok - reset: the old reset code counter is refused
+ok - reset: the old cancel function is gone
 ok - upload › direct upload to real bucket refused
 ok - upload: an SVG cannot even go into the inbox
 ok - upload: nobody can put a file in someone else's inbox folder
@@ -48,4 +41,4 @@ ok - upload: image re-encoded over HTTP (hidden part removed)
 ok - upload: set_school_brand refuses a file the upload check never saw
 ok - reauth: a school setting needs the authenticator code (aal1 refused)
 
-Step 3 API tests: 49 passed, 0 failed
+Step 3 API tests: 42 passed, 0 failed

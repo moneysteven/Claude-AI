@@ -91,20 +91,6 @@ async function untilNoWait(device) {
     await sleep(Math.min(Number(w), 16));
   }
 }
-async function mailCode(email) {
-  for (let i = 0; i < 20; i++) {
-    const s = await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`).then((r) => r.json());
-    const m = s.messages?.[0];
-    if (m) {
-      const full = await fetch(`${MAIL}/api/v1/message/${m.ID}`).then((r) => r.json());
-      await fetch(`${MAIL}/api/v1/messages`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ IDs: [m.ID] }) });
-      return { subject: full.Subject, code: (full.Text.match(/\b(\d{6})\b/) ?? [])[1] };
-    }
-    await sleep(0.5);
-  }
-  return {};
-}
-
 // A small, valid PNG (8-bit RGB), so the tests need no picture files.
 function makePng(w, h) {
   const chunk = (type, data) => {
@@ -226,51 +212,20 @@ try {
   }
 
   // ---------------------------------------------------------------- reset
-  if (!MAIL) {
-    console.log('# no mail catcher: skipping the reset tests');
-  } else {
+  // Security v3 (15 December 2026): the typed 6-digit reset code and the
+  // `reset` Edge Function were retired for Supabase's reset LINK. The
+  // tests that were here are replaced by `reset › link resets password`,
+  // `reset › same answer for unknown email` and `reset › six-digit hidden
+  // code no longer accepted` in scripts/api-security-v3-test.mjs. What
+  // remains here proves the old path is really gone.
+  {
     const u = await makeUser('reset');
-    let r = await call('/auth/v1/recover', { method: 'POST', body: { email: u.email } });
-    const mail = await mailCode(u.email);
-    check(r.status === 200 && /^\d{6}$/.test(mail.code ?? '') && /reset code/i.test(mail.subject ?? ''), 'reset: the code arrives by email (6 digits)', `${r.status} ${JSON.stringify(mail)}`);
-    const newPw = 'Another-fake-pass-2027';
-    r = await fn('reset', { email: u.email, code: mail.code, password: 'Fourteen-chars' });
-    check(r.status === 400 && r.json?.error === 'weak_password', 'reset: a 14-character new password is refused', show(r));
-    r = await fn('reset', { email: u.email, code: mail.code, password: newPw });
-    check(r.status === 200 && r.json?.ok === true, 'reset › emailed code resets password', show(r));
-    r = await signIn(u.email, newPw);
-    check(r.status === 200, 'reset: the new password works', show(r));
-    r = await signIn(u.email, password);
-    check(r.status === 400, 'reset: the old password no longer works', show(r));
-    r = await fn('reset', { email: u.email, code: mail.code, password: 'Third-fake-pass-2027' });
-    check(r.status === 400, 'reset: a used code cannot be used again', show(r));
-
-    // Five wrong codes: the code stops working, a new one is needed.
-    await sleep(2);
-    r = await call('/auth/v1/recover', { method: 'POST', body: { email: u.email } });
-    const mail2 = await mailCode(u.email);
-    const subject = crypto.createHash('sha256').update(u.email).digest('hex');
-    const wrong = mail2.code === '000000' ? '111111' : '000000';
-    // The used code above counted as one wrong try; start this count afresh.
-    sql(`delete from private.code_tries where kind = 'reset' and subject = '${subject}'`);
-    let res = [];
-    for (let i = 1; i <= 5; i++) {
-      for (let k = 0; k < 20; k++) {
-        const w = sql(`select coalesce(ceil(extract(epoch from max(wait_until) - now())), 0) from private.code_tries where kind = 'reset' and subject = '${subject}'`);
-        if (!w || Number(w) <= 0) break;
-        await sleep(Number(w));
-      }
-      res.push(await fn('reset', { email: u.email, code: wrong, password: newPw + 'x' }));
-    }
-    check(res.slice(0, 4).every((x) => x.json?.error === 'code_wrong') && res[4].json?.error === 'new_code_needed',
-      'reset › wrong code five times needs a new code', res.map(show).join(' | '));
-    const quick = await fn('reset', { email: u.email, code: mail2.code, password: newPw + 'x' });
-    check(quick.status === 429 && quick.json?.wait_seconds >= 1, 'lockout › growing delay after wrong codes', show(quick));
-    sql(`update private.code_tries set wait_until = now() - interval '1 second' where kind = 'reset' and subject = '${subject}'`);
-    r = await fn('reset', { email: u.email, code: mail2.code, password: newPw + 'x' });
-    check(r.status === 400, 'reset: the right code no longer works after five wrong ones', show(r));
-    r = await signIn(u.email, newPw);
-    check(r.status === 200, 'lockout: the account itself is never locked', show(r));
+    let r = await fn('reset', { email: u.email, code: '123456', password: 'Another-fake-pass-2027' });
+    check(r.status === 404, 'reset: the old code-checking function is gone', show(r));
+    r = await call('/rest/v1/rpc/code_try_check', { method: 'POST', key: SERVICE, token: SERVICE, body: { p_kind: 'reset', p_subject: 'x' } });
+    check(r.status >= 400, 'reset: the old reset code counter is refused', show(r));
+    r = await call('/rest/v1/rpc/reset_code_cancel', { method: 'POST', key: SERVICE, token: SERVICE, body: { p_email: u.email } });
+    check(r.status === 404, 'reset: the old cancel function is gone', show(r));
   }
 
   // ---------------------------------------------------------------- uploads

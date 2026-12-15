@@ -1,6 +1,8 @@
 // ScholarHelm JA - security v3 API tests against the LOCAL Supabase stack
 // (owner, 15 December 2026, "five security features"):
 //   mfa ›      authenticator app, backup codes, removing it
+//   reset ›    password reset by emailed link (local mail catcher), the
+//              hidden email code, the same answer for unknown emails
 //
 // Run with:  ./scripts/test-api.sh   (it reads the local keys for you)
 // Needs psql on PATH (to give one fake account a staff role and to look
@@ -12,6 +14,7 @@ const API = process.env.API_URL;
 const ANON = process.env.ANON_KEY;
 const SERVICE = process.env.SERVICE_ROLE_KEY;
 const DB = process.env.DB_URL;
+const MAIL = process.env.MAILPIT_URL;
 if (!API || !/^http:\/\/(127\.0\.0\.1|localhost)/.test(API) || !DB || !/@(127\.0\.0\.1|localhost):/.test(DB)) {
   console.error('Refusing to run: API tests only run against the local stack.');
   process.exit(2);
@@ -79,6 +82,34 @@ async function freshCode(token, factor, secret) {
     r = await call(`/auth/v1/factors/${factor}/verify`, { method: 'POST', token, body: { challenge_id: ch2.json?.id, code: totp(secret) } });
   }
   return r.json?.access_token;
+}
+
+/** The newest email to this address in the local mail catcher (then removed). */
+async function mail(email) {
+  for (let i = 0; i < 30; i++) {
+    const s = await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`).then((r) => r.json());
+    const m = s.messages?.[0];
+    if (m) {
+      const full = await fetch(`${MAIL}/api/v1/message/${m.ID}`).then((r) => r.json());
+      await fetch(`${MAIL}/api/v1/messages`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ IDs: [m.ID] }) });
+      return { subject: full.Subject, text: full.Text ?? '', html: full.HTML ?? '', from: full.From };
+    }
+    await sleep(0.5);
+  }
+  return null;
+}
+/**
+ * Supabase Auth keeps sha224(email + code) of the hidden email code (the
+ * same value the link carries as token_hash). Try every 6-digit code
+ * against it: if one matches, a 6-digit hidden code exists and could be
+ * guessed at /auth/v1/verify.
+ */
+function sixDigitCodeFor(email, tokenHash) {
+  for (let n = 0; n < 1_000_000; n++) {
+    const code = String(n).padStart(6, '0');
+    if (crypto.createHash('sha224').update(email + code).digest('hex') === tokenHash) return code;
+  }
+  return null;
 }
 const waitOver = (uid, kind) => sql(`update private.code_tries set wait_until = now() - interval '1 second' where kind = '${kind}' and subject = '${uid}'`);
 
@@ -182,6 +213,85 @@ async function main() {
     check(r.status >= 400 && sql(`select count(*) from auth.mfa_factors where id = '${e.factor}'`) === '1',
       'mfa: nor through Supabase Auth directly', show(r));
     sql(`delete from public.memberships where user_id = '${u.id}'; delete from public.profiles where id = '${u.id}';`);
+  }
+
+  // ================================================================ reset
+  if (!MAIL) {
+    failed++;
+    console.log('not ok - reset: the local mail catcher is needed for the reset tests');
+  } else {
+    // reset › six-digit hidden code no longer accepted
+    {
+      const u = await makeUser('hidden');
+      let r = await call('/auth/v1/recover', { method: 'POST', body: { email: u.email } });
+      await mail(u.email);
+      const hash = sql(`select recovery_token from auth.users where id = '${u.id}'`);
+      const six = hash ? sixDigitCodeFor(u.email, hash) : null;
+      r = await call('/auth/v1/verify', { method: 'POST', body: { type: 'recovery', email: u.email, token: six ?? '123456' } });
+      check(!six && r.status >= 400 && !r.json?.access_token,
+        'reset › six-digit hidden code no longer accepted (reset email)', six ? `the hidden code was ${six}: ${show(r)}` : show(r));
+      // The same for a sign-in link, which anyone with the public key can ask for.
+      await sleep(1.1);
+      r = await call('/auth/v1/otp', { method: 'POST', body: { email: u.email, create_user: false } });
+      await mail(u.email);
+      const hash2 = sql(`select token_hash from auth.one_time_tokens where user_id = '${u.id}' and token_type::text in ('confirmation_token', 'recovery_token') order by created_at desc limit 1`);
+      const six2 = hash2 ? sixDigitCodeFor(u.email, hash2) : null;
+      r = await call('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: u.email, token: six2 ?? '123456' } });
+      check(!six2 && r.status >= 400 && !r.json?.access_token,
+        'reset › six-digit hidden code no longer accepted (sign-in link email)', six2 ? `the hidden code was ${six2}: ${show(r)}` : show(r));
+    }
+
+    // reset › link resets password
+    {
+      const u = await makeUser('reset');
+      const other = (await signIn(u.email)).json; // another phone, still signed in
+      let r = await call('/auth/v1/recover', { method: 'POST', body: { email: u.email } });
+      const m = await mail(u.email);
+      const link = (m?.text.match(/(https?:\/\/[^\s"<>]+\/reset-password\?token_hash=([0-9a-f]+)&type=recovery)/) ?? []);
+      check(r.status === 200 && Boolean(link[2]) && m.html.includes(`/reset-password?token_hash=${link[2]}&amp;type=recovery`),
+        'reset: the email carries a link to /reset-password with token_hash and type=recovery (HTML and plain text)', JSON.stringify(m)?.slice(0, 300));
+      check(/ScholarHelm JA/.test(m?.subject ?? '') && /<img[^>]+\/brand\/logo-192\.png/.test(m?.html ?? '')
+        && !/<img(?![^>]+\/brand\/logo-192\.png)/.test(m?.html ?? '') && !/utm_|track|pixel|open\.gif/i.test(m?.html ?? '') && !/\{\{|\b\d{6,10}\b/.test(m?.text ?? ''),
+        'reset: branded email, logo from the app only, no tracking, no code to type', m?.subject);
+      r = await call('/auth/v1/verify', { method: 'POST', body: { type: 'recovery', token_hash: link[2] } });
+      const rs = r.json;
+      check(r.status === 200 && Boolean(rs?.access_token), 'reset › link resets password (verifyOtp with token_hash gives a reset sign-in)', show(r));
+      r = await call('/auth/v1/user', { method: 'PUT', token: rs.access_token, body: { password: 'Fourteen-chars' } });
+      check(r.status >= 400, 'reset: a 14-character new password is refused', show(r));
+      const newPw = 'Another-fake-pass-2027';
+      r = await call('/auth/v1/user', { method: 'PUT', token: rs.access_token, body: { password: newPw } });
+      check(r.status === 200, 'reset › link resets password (new password saved)', show(r));
+      // Supabase Auth itself ends the other sign-ins when the password
+      // changes; the app then calls sign_out_other_devices, which also
+      // forgets their trusted devices and ends any sign-in made meanwhile.
+      const others = () => sql(`select count(*) from auth.sessions where user_id = '${u.id}' and id <> '${claims(rs.access_token).session_id}'`);
+      check(others() === '0', 'reset: the password change ends every other sign-in (Supabase Auth)', others());
+      const later = (await signIn(u.email, newPw)).json;
+      r = await rpc('sign_out_other_devices', {}, rs.access_token);
+      check(r.status === 200 && r.json >= 1 && others() === '0', 'reset: afterwards, every other sign-in is ended', show(r));
+      r = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: other.refresh_token } });
+      check(r.status >= 400, 'reset: the other phone can no longer stay signed in', show(r));
+      r = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: later.refresh_token } });
+      check(r.status >= 400, 'reset: nor a sign-in made after the reset on another device', show(r));
+      r = await rpc('my_context', {}, rs.access_token);
+      check(r.status === 200, 'reset: this sign-in stays', show(r));
+      check((await signIn(u.email, newPw)).status === 200 && (await signIn(u.email)).status === 400,
+        'reset: the new password works and the old one does not');
+      r = await call('/auth/v1/verify', { method: 'POST', body: { type: 'recovery', token_hash: link[2] } });
+      check(r.status >= 400, 'reset: a link works once', show(r));
+    }
+
+    // reset › same answer for unknown email
+    {
+      const u = await makeUser('known');
+      await sleep(1.1);
+      const known = await call('/auth/v1/recover', { method: 'POST', body: { email: u.email } });
+      const unknown = await call('/auth/v1/recover', { method: 'POST', body: { email: `nobody-${stamp}@example.test` } });
+      check(known.status === unknown.status && JSON.stringify(known.json) === JSON.stringify(unknown.json),
+        'reset › same answer for unknown email (Supabase Auth)', `${show(known)} vs ${show(unknown)}`);
+      await mail(u.email);
+      check(!(await mail(`nobody-${stamp}@example.test`).then((x) => x, () => null)), 'reset: no email is sent to an unknown address');
+    }
   }
 
   // mfa › parent can choose not to use it

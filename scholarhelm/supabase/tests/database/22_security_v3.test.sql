@@ -205,5 +205,44 @@ reset role; select tests.login_s('student_a1', 'aal1', 's1');
 select is((select bool_or((m ->> 'needs_mfa')::boolean) from jsonb_array_elements(public.my_context() -> 'memberships') m), false,
   'mfa: optional for students too');
 
+-- =====================================================================
+-- reset › afterwards, sign out other sessions (feature 2)
+-- =====================================================================
+reset role;
+insert into auth.sessions (id, user_id, created_at, updated_at, aal)
+select tests.uid('session:' || s), tests.uid('parent_a2'), now(), now(), 'aal1'::auth.aal_level
+  from unnest(array['r-here', 'r-other', 'r-later']) s;
+insert into private.trusted_phones (id, user_id, token_hash, expires_at, kind) values
+  (tests.uid('phone:r-other'), tests.uid('parent_a2'), extensions.digest('demo-phone-r-other', 'sha256'), now() + interval '30 days', 'remembered'),
+  (tests.uid('phone:r-here'), tests.uid('parent_a2'), extensions.digest('demo-phone-r-here', 'sha256'), now() + interval '30 days', 'remembered');
+insert into private.trusted_sessions (session_id, user_id, phone_id) values
+  (tests.uid('session:r-other'), tests.uid('parent_a2'), tests.uid('phone:r-other')),
+  (tests.uid('session:r-here'), tests.uid('parent_a2'), tests.uid('phone:r-here'));
+select tests.login_s('parent_a2', 'aal1', 'r-here');
+select is(public.sign_out_other_devices(), 2, 'reset › afterwards, sign out other sessions (two ended)');
+reset role;
+select is((select array_agg(id) from auth.sessions where user_id = tests.uid('parent_a2')), array[tests.uid('session:r-here')],
+  'reset: only this sign-in is left');
+select isnt((select revoked_at from private.trusted_phones where id = tests.uid('phone:r-other')), null,
+  'reset: the other device is no longer trusted');
+select is((select revoked_at from private.trusted_phones where id = tests.uid('phone:r-here')), null,
+  'reset: this device stays trusted');
+select ok(exists (select 1 from public.audit_log where actor_user_id = tests.uid('parent_a2') and action = 'sign_out'
+  and note like 'Signed out of other devices%'), 'reset: written to the audit log');
+select ok(not has_function_privilege('anon', 'public.sign_out_other_devices()', 'execute'), 'reset: not callable signed out');
+set local role anon;
+select throws_ok('select public.sign_out_other_devices()', '42501', null, 'reset: refused to the public key');
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', tests.uid('parent_a2'), 'role', 'authenticated')::text, true);
+set local role authenticated;
+select throws_ok('select public.sign_out_other_devices()', 'PT400', null, 'reset: a token with no sign-in id is refused');
+reset role;
+
+-- The typed 6-digit reset code is retired (the link replaces it).
+select throws_ok($$select public.code_try_check('reset', 'someone')$$, 'PT400', null, 'reset: the old reset code counter is gone');
+select throws_ok($$select public.code_try_record('reset', 'someone', false)$$, 'PT400', null, 'reset: nor can it be recorded');
+select hasnt_function('public', 'reset_code_cancel', array['text'], 'reset: the old cancel function is gone');
+select lives_ok($$select public.code_try_check('pin', 'demo-device')$$, 'reset: the PIN code waits still work');
+
 select * from finish();
 rollback;

@@ -186,11 +186,13 @@
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
     // in emails.
-    "site_url": "http://127.0.0.1:3000",
+    // ScholarHelm: the app's address. Reset emails link to {{ .SiteURL }}/reset-password.
+    // Locally the dev server; on the hosted project the live https address (docs/OWNER-SETUP-SECURITY.md).
+    "site_url": "http://localhost:5173",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000"],
+    "additional_redirect_urls": ["http://localhost:5173/reset-password", "http://127.0.0.1:5173/reset-password", "http://localhost:4173/reset-password", "http://127.0.0.1:4173/reset-password"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     // ScholarHelm: short-lived access tokens (15 minutes); the app refreshes them while in use.
     "jwt_expiry": 900,
@@ -288,9 +290,15 @@
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
       "max_frequency": "1s",
       // Number of characters used in the email OTP.
-      "otp_length": 6,
+      // ScholarHelm (security v3): 10, the most Supabase allows. Every Supabase
+      // email (a reset link, or a sign-in link anyone with the public key can
+      // ask for) also makes a hidden code that /auth/v1/verify accepts. With 6
+      // digits it could be guessed (proved locally: a guessed code signed in
+      // with no password). Nobody types these codes: resets use the link.
+      // Dashboard: Authentication > Sign In / Providers > Email > Email OTP Length.
+      "otp_length": 10,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
-      // ScholarHelm (step 3): reset codes last 15 minutes.
+      // ScholarHelm: reset links last 15 minutes.
       "otp_expiry": 900,
 
       // Use a production-ready SMTP server
@@ -304,13 +312,19 @@
       //   "sender_name": "Admin"
       // },
 
-      // ScholarHelm (step 3): the password reset email carries a 6-digit code,
-      // not a link. Only the local mail catcher is used until the owner chooses
-      // an email service (Owner question Q33).
+      // ScholarHelm (security v3): the password reset email carries a link
+      // ({{ .SiteURL }}/reset-password?token_hash=...&type=recovery), never a
+      // code to type. Sent through custom SMTP with Resend on the hosted
+      // project (docs/OWNER-SETUP-SECURITY.md); locally the mail catcher.
+      // The app never uses sign-in links, so that email has no link at all.
       "template": {
         "recovery": {
-          "subject": "Your ScholarHelm JA reset code",
+          "subject": "Reset your ScholarHelm JA password",
           "content_path": "./supabase/templates/recovery.html"
+        },
+        "magic_link": {
+          "subject": "ScholarHelm JA: no sign-in link",
+          "content_path": "./supabase/templates/magic_link.html"
         }
       },
 
@@ -475,12 +489,11 @@
   },
 
   // ScholarHelm (step 3): these Edge Functions check the caller themselves
-  // (the person's token, the device signature, or the reset code), so the
+  // (the person's token or the device signature), so the
   // gateway's own token check is off for them. The phone unlocks (Face ID
   // or fingerprint, function `unlock`) before it has a fresh token.
   "functions": {
     "pin": { "verify_jwt": false },
-    "reset": { "verify_jwt": false },
     "unlock": { "verify_jwt": false },
     "upload": { "verify_jwt": false }
   },

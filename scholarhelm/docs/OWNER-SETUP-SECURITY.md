@@ -24,3 +24,80 @@ Nothing to buy or switch on: authenticator apps (TOTP) are free on every Supabas
 
    The person then signs in again and sets up the authenticator from scratch, with new backup codes.
 4. Tell staff: the authenticator is required for admins, teachers and drivers; the code is asked only the first time they sign in on a new phone or computer; they save the 10 backup codes somewhere private.
+
+## 2. Password reset emails (Supabase Auth with Resend)
+
+The reset is now Supabase Auth's own email with a link. Resend sends it on its free plan (about 3,000 emails a month and 100 a day when last known; check resend.com/pricing, it was not checked today). Supabase's built-in sender only allows a couple of emails an hour and is not for real use.
+
+Sources (15 December 2026, search results; resend.com and supabase.com could not be opened from the build computer, so check the names on screen): [Resend: send with Supabase SMTP](https://www.resend.com/docs/send-with-supabase-smtp), [Resend: send with SMTP](https://resend.com/docs/send-with-smtp), [Resend: add a domain](https://resend.com/docs/add-a-domain), [Resend: domain not verifying](https://www.resend.com/docs/knowledge-base/what-if-my-domain-is-not-verifying), [Resend: Cloudflare DNS](https://resend.com/docs/guides/dns/cloudflare), [Supabase: custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [Supabase: rate limits](https://supabase.com/docs/guides/platform/rate-limits), [Resend blog: Supabase emails from your domain](https://resend.com/blog/how-to-configure-supabase-to-send-emails-from-your-domain).
+
+### 2a. Resend account and domain
+
+1. Go to resend.com and sign up (email or GitHub). Free plan.
+2. **Domains**, then **Add domain**. Use a subdomain of the school site, for example `mail.scholarhelm.example` (Resend recommends a subdomain, so its mail records cannot clash with your normal email). Choose the region nearest Jamaica (US East).
+3. Resend shows the DNS records on the domain's **Records** tab. Copy each one, exactly, into your DNS provider (for example Cloudflare, **DNS**, **Records**, **Add record**):
+   - **DKIM**: a TXT record named `resend._domainkey` (under your subdomain) with the long value Resend shows;
+   - **SPF**: an MX record named `send` (priority 10, value like `feedback-smtp.us-east-1.amazonses.com`) and a TXT record named `send` with a value like `v=spf1 include:amazonses.com ~all`;
+   - optional but recommended, **DMARC**: a TXT record named `_dmarc` with `v=DMARC1; p=none;`.
+   Newer Resend domains may show CNAME records instead: copy whatever the Records tab shows. Some DNS providers want only the first part of the name (`send`, not `send.mail.scholarhelm.example`). In Cloudflare, leave these records "DNS only" (grey cloud).
+4. Click **Verify DNS records**. It usually takes under 15 minutes (up to 72 hours). If it fails, check for extra quotes or spaces and that the long DKIM value is complete.
+
+### 2b. Resend API key (the SMTP password)
+
+1. **API Keys**, then **Create API key**. Name it `Supabase Auth`, permission **Sending access**, domain: the one you just verified.
+2. Copy the key (it starts `re_`). It is shown once. Do not save it anywhere else, do not paste it into chat, a file or the repository: it goes straight into Supabase in the next step.
+
+### 2c. Supabase: SMTP
+
+Supabase dashboard, your project, **Authentication**, then **Emails**, then the **SMTP Settings** tab. Switch on **Enable custom SMTP**, then:
+
+| Field | Value |
+|---|---|
+| Sender email | `no-reply@mail.scholarhelm.example` (any address on the verified domain) |
+| Sender name | `ScholarHelm JA` |
+| Host | `smtp.resend.com` |
+| Port number | `465` (SSL). If 465 is blocked, `587` (STARTTLS) |
+| Minimum interval between emails | `60` seconds (the default) |
+| Username | `resend` |
+| Password | the Resend API key from 2b |
+
+**Save changes.** Then **Authentication**, **Rate Limits**: "Rate limit for sending emails" starts at 30 an hour with custom SMTP; 30 is enough for one school, raise it when more schools join.
+
+(Supabase also offers a Resend integration that fills these in for you; the manual way above is clearer and gives the same result.)
+
+### 2d. Supabase: the reset email
+
+**Authentication**, **Emails**, **Templates** tab, **Reset Password**:
+
+- Subject: `Reset your ScholarHelm JA password`
+- Message body: paste the whole of `supabase/templates/recovery.html` from the repository (the source view). It links to `{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=recovery` and shows the logo from `{{ .SiteURL }}/brand/logo-192.png`. No tracking pixels or tracked links.
+
+**Magic Link** template (the "sign-in link" email, which the app never uses):
+
+- Subject: `ScholarHelm JA: no sign-in link`
+- Message body: paste `supabase/templates/magic_link.html` (it shows neither a link nor a code, so a sign-in link email asked for by someone else is useless to them).
+
+In Resend, **Settings** (or the domain's settings), make sure open and click tracking are **off** for this domain (they are off by default).
+
+### 2e. Supabase: the hidden email code and link lifetime
+
+**Authentication**, **Sign In / Providers**, **Email**:
+
+- **Email OTP Length**: `10` (it is 6 by default). This matters: every Supabase email also carries a hidden code that Supabase accepts at its `/verify` address; at 6 digits it could be guessed by a determined attacker, at 10 it cannot.
+- **Email OTP Expiration**: `900` seconds (15 minutes; the email says 15 minutes).
+- **Confirm email**: on. **Allow new users to sign up**: off (accounts are made by the school).
+- **Save**.
+
+### 2f. Supabase: Site URL and Redirect URLs
+
+**Authentication**, **URL Configuration**:
+
+- **Site URL**: the app's real address, for example `https://app.scholarhelm.example` (no slash at the end). The reset link is built from it.
+- **Redirect URLs**: add `https://app.scholarhelm.example/reset-password` (and the same for any preview address you use).
+
+### 2g. Check it
+
+1. On the app, **Sign in**, **Forgot your password?**, enter your own address. The screen says "If that email is registered, we've sent a reset link." (the same for any address).
+2. The email arrives from "ScholarHelm JA" with the logo. Tap **Choose a new password**: the app opens **Set a new password**. If you have an authenticator app, it asks for the code first.
+3. After saving, every other phone or computer signed in to that account is signed out.
+4. If nothing arrives: Resend, **Logs** (or **Emails**) shows whether Supabase handed it over; Supabase, **Logs**, **Auth** shows SMTP errors. A 535 error means the API key is wrong; a domain error means the sender address is not on the verified domain.

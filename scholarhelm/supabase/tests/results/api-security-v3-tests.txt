@@ -23,8 +23,24 @@ ok - mfa: password and current code remove it (and its backup codes)
 ok - mfa: required for staff (already enforced), the code once per new device
 ok - mfa › staff cannot remove required authenticator
 ok - mfa: nor through Supabase Auth directly
+ok - reset › six-digit hidden code no longer accepted (reset email)
+ok - reset › six-digit hidden code no longer accepted (sign-in link email)
+ok - reset: the email carries a link to /reset-password with token_hash and type=recovery (HTML and plain text)
+ok - reset: branded email, logo from the app only, no tracking, no code to type
+ok - reset › link resets password (verifyOtp with token_hash gives a reset sign-in)
+ok - reset: a 14-character new password is refused
+ok - reset › link resets password (new password saved)
+ok - reset: the password change ends every other sign-in (Supabase Auth)
+ok - reset: afterwards, every other sign-in is ended
+ok - reset: the other phone can no longer stay signed in
+ok - reset: nor a sign-in made after the reset on another device
+ok - reset: this sign-in stays
+ok - reset: the new password works and the old one does not
+ok - reset: a link works once
+ok - reset › same answer for unknown email (Supabase Auth)
+ok - reset: no email is sent to an unknown address
 ok - mfa › parent can choose not to use it (not required, no code)
 ok - mfa: the parent reaches their children with no authenticator
 ok - mfa: deleting an account with an authenticator still works (the guard allows it)
 
-Security v3 API tests: 28 passed, 0 failed
+Security v3 API tests: 44 passed, 0 failed

@@ -14,7 +14,7 @@ mkdir -p supabase/tests/results
 API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
   node scripts/api-security-test.mjs | tee supabase/tests/results/api-tests.txt
 first="${PIPESTATUS[0]}"
-# Step 3: password length, phone PIN, reset code, size, records watch,
+# Step 3: password length, phone PIN, reset (now by link, see security v3), size, records watch,
 # uploads. Needs the Edge Functions served and psql on PATH.
 API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" DB_URL="${DB_URL:-}" MAILPIT_URL="${MAILPIT_URL:-}" \
   node scripts/api-step3-test.mjs | tee supabase/tests/results/api-step3-tests.txt
