@@ -306,15 +306,15 @@ export function ChildSwitcher({ kids, selected }: { kids: { id: string; first_na
 /** A pill like an account switcher. A native select sits on top, so phones show their own picker. */
 export function SwitcherPill({ label, value, options, onChange }:
   { label: string; value: string; options: { value: string; text: string }[]; onChange: (v: string) => void }) {
-  const current = options.find((o) => o.value === value)?.text ?? '';
+  // The native select is the pill itself (visible and focusable), so phones show their own picker
+  // and keyboard focus lands on something the person can see.
   return (
-    <span className="sh-switch relative inline-flex min-h-11 items-center gap-1 rounded-full bg-fill px-3.5 text-body font-semibold text-ink">
-      <span aria-hidden="true" className="max-w-[9rem] truncate">{current}</span>
-      <ChevronDown aria-hidden="true" className="size-4" />
+    <span className="sh-switch relative inline-flex">
       <select aria-label={label} value={value} onChange={(e) => onChange((e.target as HTMLSelectElement).value)}
-        className="absolute inset-0 cursor-pointer appearance-none rounded-full opacity-0">
+        className="min-h-11 max-w-[11rem] cursor-pointer appearance-none truncate rounded-full border-0 bg-fill pl-4 pr-9 text-body font-semibold text-ink">
         {options.map((o) => <option key={o.value} value={o.value}>{o.text}</option>)}
       </select>
+      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-ink" />
     </span>
   );
 }
