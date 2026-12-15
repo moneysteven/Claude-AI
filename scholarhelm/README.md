@@ -73,7 +73,7 @@ Open http://localhost:5173. Checks: `npm run typecheck`, `npm test` (unit tests)
 
 ### Demo logins (fake people at the fake "Demo High School")
 
-All use the password `Demo-only-2027`. The sign-in page has DEMO buttons that fill these in while live mode is off.
+All use the password `Demo-only-2027-JA`. The sign-in page has DEMO buttons that fill these in while live mode is off.
 
 | Role | Sign in with |
 |---|---|

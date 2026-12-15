@@ -55,7 +55,7 @@ export default function Gallery() {
               <TextField label="Email" placeholder="name@example.com" />
               <TextField label="Student number" help="For example DHS-0001." />
               <TextField label="Phone" error="Enter a phone number, like 876-555-0101." defaultValue="555" />
-              <PasswordField label="Password" defaultValue="Demo-only-2027" />
+              <PasswordField label="Password" defaultValue="Demo-only-2027-JA" />
               <Toggle label="Bus alerts" help="Tell me when the bus is near." checked={on} onChange={setOn} />
             </div>
           </Card>

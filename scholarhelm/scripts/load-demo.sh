@@ -38,7 +38,7 @@ fi
 
 if [ "$action" = load ]; then
   psql -X -q "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed/demo.sql
-  echo "Demo school loaded. All demo logins use the password Demo-only-2027 (see README)."
+  echo "Demo school loaded. All demo logins use the password Demo-only-2027-JA (see README)."
 else
   psql -X -q "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/seed/remove-demo.sql
   echo "Demo school removed."

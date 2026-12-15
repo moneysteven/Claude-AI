@@ -10,7 +10,7 @@
 -- Remove it before real data with supabase/seed/remove-demo.sql
 -- (the live-mode switch refuses to turn on while any demo data exists).
 --
--- Demo logins (all marked DEMO; password for all: Demo-only-2027)
+-- Demo logins (all marked DEMO; password for all: Demo-only-2027-JA)
 --   Student   school code DHS, student number DHS-0001
 --   Parent    demo.parent@demohigh.example     (two children)
 --   Teacher   demo.teacher@demohigh.example    (form teacher of 7A, Mathematics)
@@ -49,7 +49,7 @@ begin
                           raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
                           confirmation_token, recovery_token, email_change_token_new, email_change)
   values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated', p_email,
-          extensions.crypt('Demo-only-2027', extensions.gen_salt('bf')), now(),
+          extensions.crypt('Demo-only-2027-JA', extensions.gen_salt('bf')), now(),
           '{"provider":"email","providers":["email"],"demo":true}', '{}', now(), now(), '', '', '', '');
   insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
   values (v_id::text, v_id, jsonb_build_object('sub', v_id::text, 'email', p_email, 'email_verified', true), 'email', now(), now());

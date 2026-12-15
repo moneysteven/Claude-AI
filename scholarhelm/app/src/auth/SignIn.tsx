@@ -242,7 +242,7 @@ export function SignIn() {
     setEmail(d.email ?? '');
     setSchoolCode(d.code ?? '');
     setStudentNumber(d.number ?? '');
-    setPassword('Demo-only-2027');
+    setPassword('Demo-only-2027-JA');
     setError(null);
     setFieldError({});
   }

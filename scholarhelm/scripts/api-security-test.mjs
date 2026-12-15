@@ -162,8 +162,13 @@ try {
   check(r.status === 200, 'rate limit: reading is not counted', `got ${r.status}`);
 
   // Demo accounts (only when the demo school is loaded): teachers need the code; drivers once per phone.
-  const DEMO_PW = 'Demo-only-2027';
+  const DEMO_PW = 'Demo-only-2027-JA';
   const DEMO_KEY = 'JBSWY3DPEHPK3PXP'; // DEMO only, seeded for the fake staff accounts
+  // The demo password must pass the server's own 15-character rule, so it could be set again.
+  r = await call('/auth/v1/admin/users', { method: 'POST', key: SERVICE, token: SERVICE,
+    body: { email: `demo-pw-rule-${Date.now()}@example.test`, password: DEMO_PW, email_confirm: true } });
+  check(r.status === 200 && DEMO_PW.length >= 15, 'demo › the demo password meets the server password rule (15 or more)', `got ${r.status} ${JSON.stringify(r.json).slice(0, 120)}`);
+  if (r.json?.id) await call(`/auth/v1/admin/users/${r.json.id}`, { method: 'DELETE', key: SERVICE, token: SERVICE });
   r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.teacher@demohigh.example', password: DEMO_PW } });
   if (r.status !== 200) {
     console.log('# demo school not loaded: skipping the teacher and driver tests');
