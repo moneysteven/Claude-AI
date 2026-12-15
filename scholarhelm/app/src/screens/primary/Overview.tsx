@@ -1,9 +1,13 @@
 // The admin's overview of the whole school (owner, 10 December 2026):
 // every class, its teacher, how many children, attendance and marks; the
 // children who need attention; tap a class to see each child.
+// Step 2b: the hero holds the school's attendance this term; children who
+// need attention and each class are chunky cards with attendance rings.
 import { useEffect, useState } from 'react';
-import { ChevronRight, Pencil, TriangleAlert, Users } from 'lucide-react';
-import { ButtonLink, EmptyState, ErrorState, PageHeader, Skeleton } from '../../design';
+import { ChevronDown, Pencil } from 'lucide-react';
+import { ButtonLink, ErrorState, PageHeader, Skeleton } from '../../design';
+import { Crest, EmptyIllustrated, Hero, HeroBar, HeroNumber, Ring, Section } from '../../design/bold';
+import { t, tn } from '../../lib/i18n';
 import { useAuth } from '../../auth/AuthProvider';
 import { friendlyError, supabase } from '../../lib/supabase';
 
@@ -14,6 +18,7 @@ interface Data { classes: ClassInfo[]; needs_attention: { id: string; name: stri
 
 const pc = (n: number | null | undefined) => (n == null ? '–' : `${Math.round(Number(n))}%`);
 const tone = (n: number | null | undefined, low: number) => (n != null && Number(n) < low ? 'text-danger font-semibold' : '');
+const ringTone = (n: number | null | undefined) => (n == null ? 'green' : Number(n) < 85 ? 'red' : Number(n) < 90 ? 'orange' : 'green');
 
 export default function Overview() {
   const { active } = useAuth();
@@ -31,78 +36,85 @@ export default function Overview() {
 
   const all = data?.classes.flatMap((c) => c.students) ?? [];
   const avg = (xs: (number | null)[]) => { const v = xs.filter((x): x is number => x != null).map(Number); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const here = avg(all.map((k) => k.attendance_percent));
+  const marks = avg(all.map((k) => k.average_mark));
 
   return (
     <>
-      <PageHeader title="Overview" subtitle={active?.school?.name}
-        action={<ButtonLink to="/school-settings" variant="secondary" icon={Pencil}>Class names</ButtonLink>} />
+      <PageHeader title={t('overview.title')} subtitle={active?.school?.name}
+        action={<ButtonLink to="/school-settings" variant="secondary" icon={Pencil}>{t('overview.classNames')}</ButtonLink>} />
       {error ? <ErrorState message={error} /> : !data ? <Skeleton lines={6} /> : data.classes.length === 0 ? (
-        <EmptyState icon={Users} title="No classes yet">Add classes in School settings, Class names.</EmptyState>
+        <EmptyIllustrated kind="caught-up" title={t('overview.noClasses')}>{t('overview.noClassesBody')}</EmptyIllustrated>
       ) : (
-        <div className="space-y-6">
-          <div className="grid grid-cols-3 gap-2">
-            {[['Children', String(all.length)], ['At school', pc(avg(all.map((k) => k.attendance_percent)))], ['Average mark', pc(avg(all.map((k) => k.average_mark)))]].map(([l, v]) => (
-              <div key={l} className="sh-card rounded-card border border-transparent bg-white p-3 text-center shadow-card">
-                <p className="text-[24px] font-bold tabular-nums">{v}</p><p className="text-caption text-ink-600">{l}</p>
-              </div>
-            ))}
-          </div>
+        <div className="space-y-8">
+          <Hero title={t('overview.heroTitle')} label={t('overview.heroLabel')} aside={<><Crest school={active?.school} size={18} />{tn('overview.children', all.length)}</>}>
+            <HeroNumber value={here == null ? null : Math.round(here * 10) / 10} unit="%" />
+            <p className="sh-hero-sub text-subhead">{t('overview.heroLine', { classes: tn('overview.classes', data.classes.length), marks: pc(marks) })}</p>
+            <HeroBar pct={here ?? 0} tone={here != null && here < 85 ? 'red' : 'green'} label={t('overview.heroLabel')} />
+          </Hero>
 
           {data.needs_attention.length > 0 && (
-            <section aria-labelledby="attn">
-              <h2 id="attn" className="mb-2 flex items-center gap-2 px-1 text-title-sm font-semibold"><TriangleAlert aria-hidden="true" className="size-5 text-warn" /> Needs attention</h2>
-              <ul className="sh-card overflow-hidden rounded-card border border-transparent bg-white shadow-card">
-                {data.needs_attention.map((k, i) => (
-                  <li key={k.id} className={`flex items-center gap-3 px-4 py-3 ${i ? 'border-t border-line' : ''}`}>
-                    <span className="min-w-0 flex-1"><span className="block font-semibold">{k.name}</span><span className="block text-caption text-ink-600">{k.class}</span></span>
-                    <span className="text-right text-subhead tabular-nums">
-                      <span className={`block ${tone(k.attendance_percent, 85)}`}>{pc(k.attendance_percent)} at school</span>
-                      <span className={`block ${tone(k.average_mark, 50)}`}>{pc(k.average_mark)} marks</span>
+            <Section title={t('overview.attention')} count={data.needs_attention.length}>
+              <ul className="space-y-3">
+                {data.needs_attention.map((k) => (
+                  <li key={k.id} className="sh-chunky flex min-h-[72px] items-center gap-3.5 px-4 py-3">
+                    <Ring pct={k.attendance_percent} size={48} tone={ringTone(k.attendance_percent)}>
+                      <span aria-hidden="true" className="sh-display text-subhead">{k.name.slice(0, 1)}</span>
+                    </Ring>
+                    <span className="min-w-0 flex-1">
+                      <span className="sh-display block text-row">{k.name}</span>
+                      <span className="block text-meta text-ink-600">{k.class}</span>
+                    </span>
+                    <span className="shrink-0 text-right text-subhead tabular-nums">
+                      <span className={`block ${tone(k.attendance_percent, 85)}`}>{t('overview.atSchool', { pc: pc(k.attendance_percent) })}</span>
+                      <span className={`block ${tone(k.average_mark, 50)}`}>{t('overview.marks', { pc: pc(k.average_mark) })}</span>
                     </span>
                   </li>
                 ))}
               </ul>
-            </section>
+            </Section>
           )}
 
-          <section aria-labelledby="cls">
-            <h2 id="cls" className="mb-2 px-1 text-title-sm font-semibold">Classes</h2>
-            <ul className="sh-card overflow-hidden rounded-card border border-transparent bg-white shadow-card">
-              {data.classes.map((c, i) => {
+          <Section title={t('overview.classesTitle')} count={data.classes.length}>
+            <ul className="space-y-3">
+              {data.classes.map((c) => {
                 const isOpen = openClass === c.id;
                 return (
-                  <li key={c.id} className={i ? 'border-t border-line' : ''}>
+                  <li key={c.id} className="sh-chunky overflow-hidden">
                     <button type="button" aria-expanded={isOpen} onClick={() => { setOpenClass(isOpen ? null : c.id); setOpenKid(null); }}
-                      className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left">
+                      className="flex min-h-[76px] w-full items-center gap-3.5 px-4 py-3 text-left">
+                      <Ring pct={c.attendance_percent} size={52} tone={ringTone(c.attendance_percent)}>
+                        <span aria-hidden="true" className="text-caption font-semibold tabular-nums">{pc(c.attendance_percent)}</span>
+                      </Ring>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-body font-semibold">{c.name}</span>
-                        <span className="block text-caption text-ink-600">{c.teacher ?? 'No teacher set'} · {c.children} {c.children === 1 ? 'child' : 'children'}</span>
+                        <span className="sh-display block text-row">{c.name}</span>
+                        <span className="block text-meta text-ink-600">{`${c.teacher ?? t('overview.noTeacher')} · ${tn('overview.children', c.children)}`}</span>
                       </span>
-                      <span className="text-right text-subhead tabular-nums text-ink-600">
-                        <span className={`block ${tone(c.attendance_percent, 85)}`}>{pc(c.attendance_percent)} at school</span>
-                        <span className={`block ${tone(c.average_mark, 50)}`}>{pc(c.average_mark)} marks</span>
+                      <span className="shrink-0 text-right text-subhead tabular-nums text-ink-600">
+                        <span className={`block ${tone(c.attendance_percent, 85)}`}>{t('overview.atSchool', { pc: pc(c.attendance_percent) })}</span>
+                        <span className={`block ${tone(c.average_mark, 50)}`}>{t('overview.marks', { pc: pc(c.average_mark) })}</span>
                       </span>
-                      <ChevronRight aria-hidden="true" className={`size-5 shrink-0 text-ink-600 transition-transform duration-300 ${isOpen ? 'rotate-90' : ''}`} />
+                      <ChevronDown aria-hidden="true" className={`size-5 shrink-0 text-ink-600 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
                     </button>
                     <div className="sh-expand" data-open={isOpen ? '' : undefined}>
                       <div className="overflow-hidden">
-                        <ul className="mx-3 mb-3 rounded-control bg-page/70" hidden={!isOpen} aria-label={`Children in ${c.name}`}>
-                          {c.students.length === 0 && <li className="px-3 py-3 text-ink-600">No children in this class.</li>}
+                        <ul className="mx-3 mb-3 rounded-2xl bg-fill" hidden={!isOpen} aria-label={t('overview.childrenIn', { name: c.name })}>
+                          {c.students.length === 0 && <li className="px-3.5 py-3 text-ink-600">{t('overview.noChildren')}</li>}
                           {c.students.map((k, j) => (
-                            <li key={k.id} className={j ? 'border-t border-line/70' : ''}>
+                            <li key={k.id} className={j ? 'border-t border-line' : ''}>
                               <button type="button" aria-expanded={openKid === k.id} onClick={() => setOpenKid(openKid === k.id ? null : k.id)}
-                                className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
+                                className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left">
                                 <span className="flex-1">{k.name}</span>
                                 <span className={`text-subhead tabular-nums ${tone(k.attendance_percent, 85)}`}>{pc(k.attendance_percent)}</span>
                                 <span className={`w-12 text-right text-subhead tabular-nums ${tone(k.average_mark, 50)}`}>{pc(k.average_mark)}</span>
                               </button>
                               {openKid === k.id && (
-                                <ul className="px-3 pb-3 text-subhead">
-                                  {k.subjects.length === 0 && <li className="text-ink-600">No released marks yet.</li>}
+                                <ul className="px-3.5 pb-3 text-subhead">
+                                  {k.subjects.length === 0 && <li className="text-ink-600">{t('overview.noMarks')}</li>}
                                   {k.subjects.map((s) => (
                                     <li key={s.name} className="py-1">
                                       <span className="flex justify-between gap-3"><span>{s.name}</span><span className="tabular-nums">{pc(s.percent)}</span></span>
-                                      {s.comment && <span className="block text-caption text-ink-600">“{s.comment}”</span>}
+                                      {s.comment && <span className="block text-caption text-ink-600">{t('overview.quote', { text: s.comment })}</span>}
                                     </li>
                                   ))}
                                 </ul>
@@ -116,8 +128,8 @@ export default function Overview() {
                 );
               })}
             </ul>
-            <p className="mt-2 px-1 text-caption text-ink-600">“At school” is attendance this term. Marks are the average of released work. Red means below the school's target or under 50%.</p>
-          </section>
+            <p className="mt-3 px-1 text-caption text-ink-600">{t('overview.footnote')}</p>
+          </Section>
         </div>
       )}
     </>

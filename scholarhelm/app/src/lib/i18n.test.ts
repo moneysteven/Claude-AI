@@ -22,6 +22,7 @@ export const REDESIGNED = [
   'src/screens/grades/Marks.tsx',
   'src/screens/messages/Messages.tsx',
   'src/screens/bus/FamilyBus.tsx',
+  'src/screens/primary/Overview.tsx',
   'src/screens/home/FamilyHome.tsx',
   'src/screens/home/StudentHome.tsx',
   'src/screens/home/TeacherHome.tsx',
