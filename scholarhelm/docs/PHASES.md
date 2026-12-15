@@ -34,12 +34,12 @@ Steps 1 to 5 are in the order the owner will notice them. Security (step 3) come
 ## Step 0: Show the owner this plan and get approval
 
 **What it covers**
-- A short plain-words summary of steps 1 to 5 for the owner: what he will see at the end of each step, and what it costs (nothing, unless he approves a spend).
-- The new owner questions (Q28 to Q37 in `docs/OWNER-DECISIONS.md`), each with its suggested default, so he can answer any he cares about now.
+- A short plain-words summary of steps 1 to 5 for the owner: what they will see at the end of each step, and what it costs (nothing, unless they approve a spend).
+- The new owner questions (Q28 to Q37 in `docs/OWNER-DECISIONS.md`), each with its suggested default, so they can answer any they care about now.
 - A clear statement of what this plan cannot do on the free plan (see "What is not in this plan, and why").
 
 **Acceptance**
-- The owner's approval, or his changes, are recorded in `docs/OWNER-DECISIONS.md` with the date.
+- The owner's approval, or their changes, are recorded in `docs/OWNER-DECISIONS.md` with the date.
 - No building starts before that.
 
 **Demo script for the owner:** read the summary and reply "go", or say what to change.
@@ -115,9 +115,9 @@ The `audit-all` tests run in each of the six projects.
 
 ## Step 2: The new look (what the owner sees first)
 
-The owner said it "still looks like" a plain website, and on 14 December that there was "too much color" and it should not "look AI". So this step first lets him choose a direction cheaply (2a), then rolls it out with written rules (2b), with his check part-way through.
+The owner said it "still looks like" a plain website, and on 14 December that there was "too much color" and it should not "look AI". So this step first lets them choose a direction cheaply (2a), then rolls it out with written rules (2b), with their check part-way through.
 
-**Decisions 51 and 52 stay unless the owner changes them.** The default is neutral (white or true black, greys, thin lines, colour only for status, no gradients) with one green accent for main actions. Anything that would change decision 51 or 52 is shown to the owner as an option and is used only if he says yes:
+**Decisions 51 and 52 stay unless the owner changes them.** The default is neutral (white or true black, greys, thin lines, colour only for status, no gradients) with one green accent for main actions. Anything that would change decision 51 or 52 is shown to the owner as an option and is used only if they say yes:
 - a school colour taken from the crest (changes decision 52): Owner question Q29;
 - a time-of-day tint behind the Home greeting, and Jamaican landscape lines (changes decision 51): Owner question Q30.
 
@@ -130,7 +130,7 @@ The owner said it "still looks like" a plain website, and on 14 December that th
   - **B. Bold summary**: like Revolut and Monzo. One strong hero card at the top (ink on white in Day, white on black in Night, with the green accent), then plain lists.
   - **C. Friendly learning**: like Duolingo and Headspace. Rounder shapes, bigger friendly headings, one hand-drawn SVG illustration per empty state.
 - One extra picture of Home in direction A, clearly labelled "Optional, changes your colour decisions", showing a school colour from the demo crest and the time-of-day tint. It is there only so the owner can answer Q29 and Q30 by looking.
-- The owner picks one direction (Owner question Q28; default: A). His choice is recorded in `docs/OWNER-DECISIONS.md` with the date.
+- The owner picks one direction (Owner question Q28; default: A). Their choice is recorded in `docs/OWNER-DECISIONS.md` with the date.
 
 **Acceptance**
 - `design › owner approved direction recorded` (a dated row in `OWNER-DECISIONS.md`).

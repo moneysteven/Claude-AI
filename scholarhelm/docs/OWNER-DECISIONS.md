@@ -1,6 +1,6 @@
 # ScholarHelm JA: decisions
 
-One list of every decision made by the owner, or made for him by Claude where he had not decided. Each one says the default in use, who decided, when, and how to change it.
+One list of every decision made by the owner, or made for them by Claude where they had not decided. Each one says the default in use, who decided, when, and how to change it.
 
 - **Who:** "Owner" means the owner said it. "Claude default" means Claude chose it because nothing was decided; the owner can change it any time. "GUESS" means a number or wording nobody has checked yet.
 - **Dates** are Jamaica time. 14 December is the day the owner set the four-role, calm-look direction.
@@ -120,6 +120,20 @@ One list of every decision made by the owner, or made for him by Claude where he
 | 72 | "Keep my design": pastel blue and lilac, glass, drag-able glass tab bar (owner, v3 to v10, 8 to 10 Dec) | Neutral, calm look, owner, 14 Dec. |
 | 73 | Emoji drawn by each phone (owner, 9 Dec) | No emoji on screens, 14 Dec. |
 | 74 | Bus zone alert ("Set my zone", kept only on the phone) | On hold with live tracking, 14 Dec. Not sure if the code is still there. |
+
+## I. Plan approval (Tuesday 15 December 2026)
+
+The owner replied "go" to the plan in `docs/PHASES.md` (step 0) with no changes. So the suggested default is in use for every open question until the owner answers it, including:
+- Q28 look style: decided after seeing the three step 2a mock-ups (default A).
+- Q29 school colour: no, green for every school.
+- Q30 time-of-day tint and landscape lines: off.
+- Q31 family sign-in: 7 days; on phones, PIN or Face ID after 5 minutes away.
+- Q32 paid Supabase plan: no, stay free.
+- Q33 email or text service: none; the admin hands over codes in person.
+- Q34 Higgsfield: spend nothing.
+- Q35 Turnstile key: off on the live app until the owner creates one; on in tests.
+- Q36 downloads: none in this plan.
+- Q37 PIN with no signal: off.
 
 ## Open questions (only the owner can answer)
 
