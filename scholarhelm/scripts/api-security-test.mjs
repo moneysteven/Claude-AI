@@ -188,7 +188,14 @@ try {
     };
     r = await verify(tt);
     const tt2 = r.json?.access_token;
-    r = await call('/rest/v1/students?select=id&limit=5', { token: tt2 });
+    r = await call('/rest/v1/students?select=id,first_name&limit=5', { token: tt2 });
+    check(r.status === 200 && r.json.length === 0, 'lists › teacher with the code reads no names from the table directly', JSON.stringify(r.json).slice(0, 80));
+    r = await call('/rest/v1/rpc/pupil_list', { token: tt2 });
+    check(r.status === 405, 'lists › a list cannot be read by GET (no log entry possible)', `got ${r.status}`);
+    r = await call('/rest/v1/rpc/home_teacher?p_school=00000000-0000-0000-0000-000000000000', { token: tt2 });
+    check(r.status === 405, 'summaries › a home summary cannot be read by GET', `got ${r.status}`);
+    r = await call('/rest/v1/rpc/pupil_list', { method: 'POST', token: tt2, body: {} });
+    check(r.status === 200 && r.json.length > 0, 'lists › teacher lists their pupils through the logged list (POST)', `got ${r.status}`);
     const pupil = r.json?.[0]?.id;
     r = await call('/rest/v1/rpc/open_student_record', { method: 'POST', token: tt2, body: { p_student: pupil, p_parts: ['attendance'] } });
     check(r.status === 200 && r.json?.attendance?.length > 0, 'teacher with the code: reads their pupils\' records', `got ${r.status}`);

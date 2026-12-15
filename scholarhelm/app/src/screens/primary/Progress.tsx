@@ -175,8 +175,7 @@ function TeacherProgress() {
 
   const loadChildren = useCallback(async () => {
     if (!classId) return;
-    const { data, error: e } = await supabase.from('students').select('id, first_name, last_name')
-      .eq('class_id', classId).is('deleted_at', null).eq('status', 'enrolled').order('first_name');
+    const { data, error: e } = await supabase.rpc('pupil_list', { p_class: classId });
     if (e) return setError(friendlyError(e));
     const list = (data as Child[]) ?? [];
     setChildren(list);

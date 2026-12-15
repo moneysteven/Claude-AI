@@ -5,8 +5,10 @@ begin;
 select * from no_plan();
 
 :login('teacher_a2');
-select results_eq('select id from public.students', $$values (tests.uid('student_a2'))$$,
+select results_eq('select id from public.pupil_list()', $$values (tests.uid('student_a2'))$$,
                   'teacher of 8B: sees only the 8B student');
+select is_empty('select 1 from public.students',
+                'lists › staff read no names from the students table directly (only through logged lists)');
 select is_empty($$select 1 from public.students where class_id = tests.uid('class_7a')$$,
                 'teacher of 8B: cannot read students of 7A (a class that is not theirs)');
 :reader
@@ -19,8 +21,8 @@ select is_empty($$select 1 from public.marks where student_id = tests.uid('stude
 :unreader
 select is_empty($$select 1 from public.profiles where id = tests.uid('parent_a1')$$,
                 'teacher of 8B: cannot read the profile of a 7A parent');
-select isnt_empty($$select 1 from public.profiles where id = tests.uid('parent_a2')$$,
-                  'teacher of 8B: can read the profile (phone) of their own pupil''s parent');
+select is_empty($$select 1 from public.profiles where id = tests.uid('parent_a2')$$,
+                'lists › staff read no other person''s profile directly, not even their own pupil''s parent (only through logged lists)');
 
 -- Tampered requests: another class's id.
 select throws_ok($$select public.submit_register(tests.uid('class_7a'), (now() at time zone 'America/Jamaica')::date, '[]')$$,
@@ -53,7 +55,7 @@ select throws_ok($$select * from public.audit_search(tests.uid('school_a'))$$, '
 -- The 10-second register, done properly by the 7A teacher.
 -- ---------------------------------------------------------------
 :login('teacher_a1');
-select is((select count(*)::int from public.students), 13, 'teacher of 7A: sees the 13 pupils of 7A');
+select is((select count(*)::int from public.pupil_list()), 13, 'teacher of 7A: sees the 13 pupils of 7A');
 
 create temp table reg on commit drop as
 select public.submit_register(tests.uid('class_7a'), (now() at time zone 'America/Jamaica')::date,
