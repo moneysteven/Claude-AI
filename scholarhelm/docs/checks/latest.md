@@ -1,6 +1,6 @@
 # Check results (step 1 check script)
 
-Written 2026-12-15 17:48 UTC from commit 4f78011 with 11 uncommitted change(s). How to read it: `docs/CHECKS.md`.
+Written 2026-12-15 18:37 UTC from commit faf63b0 with 2 uncommitted change(s). How to read it: `docs/CHECKS.md`.
 Screenshots are not committed; they are kept with the test run (`app/check-results/audit/shots/`, made with `AUDIT_SHOTS=1`).
 
 ## audit-all, in each of the six projects
@@ -33,7 +33,7 @@ Screenshots are not committed; they are kept with the test run (`app/check-resul
 
 ## Coverage
 
-- App code (Vitest unit tests, `@vitest/coverage-v8`): statements 15.1% (619 of 4098), branches 14.4%, functions 13.03%, lines 15.08%. The browser tests (Playwright) are not counted in this figure.
+- App code (Vitest unit tests, `@vitest/coverage-v8`): statements 15.61% (669 of 4284), branches 13.99%, functions 13.22%, lines 15.82%. The browser tests (Playwright) are not counted in this figure.
 - Server code, PL/pgSQL functions (plpgsql_check profiler while the pgTAP tests run): **91.8% of statements** (1113 of 1213) in 135 functions. 0 function(s) are never run by a test.
 - Server code, SQL-language functions: the profiler cannot count their statements, so this is **functions called, not coverage**: 18 of 78 are called by name in a test (not called: `rls.is_staff(uuid)`, `rls.can_read_student(uuid)`, `private.soft_delete_table_ok(text)`, `private.is_primary(uuid)`, `rls.is_form_teacher(uuid)`, `private.current_year(uuid)`, `rls.assessment_released(uuid)`, `rls.role_verified(member_role)`, `rls.family_on_bus(uuid)`, `rls.has_cap(uuid,staff_capability)`, `private.distance_m(numeric,numeric,numeric,numeric)`, `private.parish_at(numeric,numeric)`, `rls.is_guardian_of(uuid)`, `rls.can_see_profile(uuid)`, `rls.is_admin(uuid)`, `rls.can_read_class(uuid)`, `rls.my_membership(uuid,member_role)`, `rls.drives_route(uuid)`, `rls.class_of_assessment(uuid)`, `rls.teaches_student(uuid)`, `rls.route_of_trip(uuid)`, `private.merit_label(merit_reason)`, `rls.session_id()`, `private.messaging_open(uuid)`, `private.notify_guardians(uuid,text,text,text,text)`, `rls.class_of_class_subject(uuid)`, `private.route_parishes(uuid)`, `private.can_handle_fees(uuid)`, `rls.drives_bus(uuid)`, `private.point(numeric,numeric)`, `rls.guardian_at_school(uuid)`, `rls.teaches_class(uuid)`, `private.today_jm()`, `rls.in_audience(uuid,audience,uuid)`, `rls.school_of_student(uuid)`, `rls.is_student_self(uuid)`, `private.my_family_students()`, `private.ministry_school_ids()`, `rls.in_class_family(uuid)`, `rls.in_conversation(uuid)`, `private.words_distance(double precision)`, `private.long_date(date)`, `private.request_device()`, `rls.drives_trip(uuid)`, `private.student_name(uuid)`, `private.default_grades(school_type)`, `private.counsellor_key()`, `private.current_term(uuid)`, `rls.family_on_route(uuid)`, `private.student_login_problem(uuid,uuid)`, `rls.on_trusted_phone()`, `private.child_progress(uuid)`, `rls.class_of_student(uuid)`, `private.parish_name(parish)`, `rls.teaches_subject(uuid)`, `rls.aal2()`, `rls.ministry_sees_school(uuid)`, `private.ministry_label(text,uuid)`, `rls.has_role(uuid,member_role[])`, `private.minutes_of(time without time zone)`).
 
@@ -86,8 +86,8 @@ Screenshots are not committed; they are kept with the test run (`app/check-resul
 | Check | Result | When it blocks |
 |---|---|---|
 | Syntax (`app/scripts/check-syntax.mjs`: demo file script parts with `node --check`, changed files) | pass: check-syntax: 10 part(s) and file(s) checked, 0 fault(s) | Every round |
-| Colours only from tokens (`app/scripts/check-tokens.mjs`) | 82 colour(s) outside the tokens | From step 2 (`tokens are the only source of colour`) |
-| Screen text through `t()` (`app/scripts/check-strings.mjs`) | 879 piece(s) of text in 56 file(s) | Reports in step 2, blocks from the end of step 2 |
+| Colours only from tokens (`app/scripts/check-tokens.mjs`) | 0 colour(s) outside the tokens | From step 2 (`tokens are the only source of colour`) |
+| Screen text through `t()` (`app/scripts/check-strings.mjs`) | 699 piece(s) of text in 43 file(s) | Reports in step 2, blocks from the end of step 2 |
 
 ## Every screen
 
@@ -95,34 +95,34 @@ Each cell: **pass** or **FAIL** for that screen in that project, then the open t
 
 | Role | Screen | small phone day | small phone night | phone day | phone night | computer day | computer night |
 |---|---|---|---|---|---|---|---|
-| signed out | `/sign-in` | pass 0.09 s | pass 0.10 s | pass 0.18 s | pass 0.14 s | pass 0.14 s | pass 0.11 s |
-| signed out | `/forgot-password` | pass 0.15 s | pass 0.17 s | pass 0.22 s | pass 0.18 s | pass 0.16 s | pass 0.17 s |
-| signed out | `/reset-password` | pass 0.13 s | pass 0.17 s | pass 0.18 s | pass 0.24 s | pass 0.15 s | pass 0.20 s |
-| school_admin | `/today` | pass 1.47 s | pass 1.45 s | pass 1.50 s | FAIL 1.61 s | pass 1.48 s | FAIL 1.53 s |
-| school_admin | `/more` | pass 0.91 s | pass 0.91 s | pass 0.91 s | pass 0.91 s | pass 0.91 s | pass 0.95 s |
-| school_admin | `/me` | pass 0.90 s | pass 0.87 s | pass 1.03 s | pass 0.94 s | pass 0.87 s | pass 0.99 s |
-| school_admin | `/settings` | pass 0.80 s | pass 0.88 s | pass 0.95 s | pass 0.89 s | pass 0.82 s | pass 0.88 s |
-| school_admin | `/settings/devices` | pass 1.48 s | pass 1.47 s | FAIL 1.51 s | FAIL 1.52 s | pass 1.44 s | FAIL 1.54 s |
-| school_admin | `/settings/security` | pass 0.86 s | pass 0.92 s | pass 0.92 s | pass 0.93 s | pass 0.85 s | pass 0.92 s |
-| school_admin | `/help` | pass 0.92 s | pass 0.86 s | pass 0.91 s | pass 0.86 s | pass 0.84 s | pass 0.92 s |
-| school_admin | `/about` | pass 0.85 s | pass 0.84 s | pass 0.91 s | pass 0.90 s | pass 0.84 s | pass 0.83 s |
-| school_admin | `/privacy` | pass 1.44 s | pass 1.49 s | FAIL 1.50 s | FAIL 1.50 s | pass 1.47 s | FAIL 1.52 s |
-| school_admin | `/notifications` | pass 1.46 s | pass 1.49 s | pass 1.46 s | pass 1.47 s | pass 1.48 s | pass 1.44 s |
-| school_admin | `/attendance` | pass 1.49 s | pass 1.49 s | FAIL 1.59 s | FAIL 1.55 s | pass 1.50 s | FAIL 1.56 s |
-| school_admin | `/people` | FAIL 1.50 s | FAIL 1.56 s | FAIL 1.63 s | FAIL 1.57 s | FAIL 1.52 s | FAIL 1.60 s |
-| school_admin | `/alerts` | FAIL 1.51 s | pass 1.48 s | FAIL 1.56 s | FAIL 1.52 s | pass 1.46 s | pass 1.49 s |
-| school_admin | `/register` | pass 1.49 s | pass 1.49 s | FAIL 1.50 s | pass 1.47 s | pass 1.47 s | pass 1.47 s |
-| school_admin | `/notices` | pass 1.45 s | pass 1.49 s | FAIL 1.50 s | pass 1.47 s | pass 1.47 s | pass 1.47 s |
-| school_admin | `/messages` | pass 1.47 s | FAIL 1.54 s | FAIL 1.54 s | FAIL 1.55 s | pass 1.47 s | pass 1.50 s |
-| school_admin | `/fees` | FAIL 1.55 s | FAIL 1.73 s | FAIL 1.59 s | FAIL 1.66 s | FAIL 1.53 s | FAIL 1.56 s |
-| school_admin | `/school-settings` | FAIL 2.03 s | FAIL 2.14 s | FAIL 2.06 s | FAIL 2.08 s | FAIL 2.00 s | FAIL 2.04 s |
-| school_admin | `/overview` | FAIL 1.50 s | FAIL 1.61 s | FAIL 1.56 s | FAIL 1.55 s | pass 1.49 s | FAIL 1.52 s |
-| school_admin | `/merits` | pass 1.44 s | FAIL 1.56 s | pass 1.47 s | FAIL 1.51 s | FAIL 1.50 s | pass 1.46 s |
-| school_admin | `/early-warning` | pass 1.49 s | FAIL 1.54 s | pass 1.48 s | FAIL 1.52 s | pass 1.48 s | pass 1.49 s |
-| school_admin | `/alerts/broadcast` | pass 0.84 s | pass 0.94 s | pass 0.91 s | pass 1.10 s | pass 0.93 s | pass 0.86 s |
-| school_admin | `/alerts/broadcast/:id` | pass 1.48 s | FAIL 1.54 s | FAIL 1.53 s | FAIL 1.56 s | pass 1.46 s | pass 1.46 s |
-| school_admin | `/broadcast/:id` | pass 1.47 s | pass 1.45 s | FAIL 1.55 s | FAIL 1.52 s | pass 1.42 s | pass 1.43 s |
-| school_admin | `/fees/:id` | pass 1.49 s | FAIL 1.53 s | FAIL 1.52 s | FAIL 1.54 s | FAIL 1.55 s | pass 1.48 s |
+| signed out | `/sign-in` | pass 0.11 s | pass 0.09 s | pass 0.10 s | pass 0.10 s | pass 0.10 s | pass 0.10 s |
+| signed out | `/forgot-password` | pass 0.20 s | pass 0.21 s | pass 0.18 s | pass 0.17 s | pass 0.15 s | pass 0.17 s |
+| signed out | `/reset-password` | pass 0.19 s | pass 0.14 s | pass 0.14 s | pass 0.14 s | pass 0.13 s | pass 0.17 s |
+| school_admin | `/today` | FAIL 1.63 s | FAIL 1.52 s | pass 1.45 s | pass 1.49 s | pass 1.50 s | pass 1.46 s |
+| school_admin | `/more` | pass 0.91 s | pass 0.93 s | pass 0.92 s | pass 0.84 s | pass 0.91 s | pass 0.86 s |
+| school_admin | `/me` | pass 0.95 s | pass 0.89 s | pass 0.89 s | pass 0.88 s | pass 0.94 s | pass 0.85 s |
+| school_admin | `/settings` | pass 0.87 s | pass 0.84 s | pass 0.83 s | pass 0.81 s | pass 0.85 s | pass 0.83 s |
+| school_admin | `/settings/devices` | pass 1.49 s | pass 1.46 s | pass 1.45 s | pass 1.45 s | pass 1.50 s | pass 1.44 s |
+| school_admin | `/settings/security` | pass 0.89 s | pass 0.90 s | pass 0.93 s | pass 0.93 s | pass 0.85 s | pass 0.81 s |
+| school_admin | `/help` | pass 0.90 s | pass 0.87 s | pass 0.88 s | pass 0.99 s | pass 0.89 s | pass 0.82 s |
+| school_admin | `/about` | pass 0.91 s | pass 0.80 s | pass 0.82 s | pass 0.90 s | pass 0.84 s | pass 0.82 s |
+| school_admin | `/privacy` | pass 1.47 s | FAIL 1.51 s | pass 1.49 s | FAIL 1.52 s | pass 1.46 s | pass 1.44 s |
+| school_admin | `/notifications` | pass 1.47 s | pass 1.49 s | pass 1.44 s | pass 1.48 s | pass 1.41 s | pass 1.41 s |
+| school_admin | `/attendance` | FAIL 1.51 s | FAIL 1.57 s | FAIL 1.52 s | FAIL 1.50 s | FAIL 1.53 s | pass 1.42 s |
+| school_admin | `/people` | FAIL 1.55 s | FAIL 1.54 s | FAIL 1.51 s | pass 1.50 s | pass 1.48 s | pass 1.49 s |
+| school_admin | `/alerts` | FAIL 1.52 s | pass 1.45 s | pass 1.48 s | pass 1.50 s | pass 1.49 s | pass 1.44 s |
+| school_admin | `/register` | pass 1.49 s | pass 1.43 s | pass 1.47 s | FAIL 1.52 s | FAIL 1.53 s | pass 1.42 s |
+| school_admin | `/notices` | pass 1.49 s | pass 1.45 s | pass 1.47 s | FAIL 1.50 s | FAIL 1.52 s | pass 1.47 s |
+| school_admin | `/messages` | FAIL 1.58 s | pass 1.48 s | FAIL 1.51 s | FAIL 1.55 s | FAIL 1.55 s | pass 1.46 s |
+| school_admin | `/fees` | FAIL 1.57 s | FAIL 1.59 s | FAIL 1.55 s | FAIL 1.61 s | FAIL 1.55 s | FAIL 1.57 s |
+| school_admin | `/school-settings` | FAIL 2.10 s | FAIL 2.02 s | FAIL 2.07 s | FAIL 2.17 s | FAIL 2.06 s | FAIL 2.01 s |
+| school_admin | `/overview` | FAIL 1.56 s | FAIL 1.69 s | FAIL 1.51 s | FAIL 1.60 s | FAIL 1.52 s | FAIL 1.53 s |
+| school_admin | `/merits` | pass 1.50 s | pass 1.48 s | pass 1.48 s | FAIL 1.54 s | pass 1.46 s | pass 1.46 s |
+| school_admin | `/early-warning` | FAIL 1.54 s | pass 1.47 s | pass 1.48 s | pass 1.48 s | pass 1.46 s | pass 1.45 s |
+| school_admin | `/alerts/broadcast` | pass 0.85 s | pass 0.91 s | pass 0.94 s | pass 0.95 s | pass 0.85 s | pass 0.83 s |
+| school_admin | `/alerts/broadcast/:id` | pass 1.47 s | pass 1.47 s | pass 1.48 s | FAIL 1.52 s | pass 1.48 s | FAIL 1.51 s |
+| school_admin | `/broadcast/:id` | pass 1.50 s | pass 1.43 s | FAIL 1.54 s | pass 1.48 s | pass 1.45 s | pass 1.45 s |
+| school_admin | `/fees/:id` | FAIL 1.54 s | pass 1.49 s | FAIL 1.55 s | pass 1.47 s | pass 1.47 s | pass 1.45 s |
 | student | `/today` | pass | pass | pass | pass | pass | pass |
 | student | `/more` | pass | pass | pass | pass | pass | pass |
 | student | `/me` | pass | pass | pass | pass | pass | pass |
@@ -133,17 +133,17 @@ Each cell: **pass** or **FAIL** for that screen in that project, then the open t
 | student | `/about` | pass | pass | pass | pass | pass | pass |
 | student | `/privacy` | pass | pass | pass | pass | pass | pass |
 | student | `/notifications` | pass | pass | pass | pass | pass | pass |
-| student | `/timetable` | FAIL 2.04 s | FAIL 2.07 s | FAIL 2.09 s | FAIL 2.14 s | FAIL 2.08 s | FAIL 2.08 s |
-| student | `/homework` | pass 1.45 s | pass 1.45 s | pass 1.46 s | FAIL 1.55 s | pass 1.43 s | pass 1.41 s |
+| student | `/timetable` | FAIL 2.07 s | FAIL 2.01 s | FAIL 2.12 s | FAIL 2.09 s | FAIL 2.09 s | FAIL 2.08 s |
+| student | `/homework` | pass 1.47 s | pass 1.44 s | pass 1.46 s | pass 1.45 s | FAIL 1.50 s | pass 1.40 s |
 | student | `/notices` | pass | pass | pass | pass | pass | pass |
-| student | `/marks` | FAIL 2.59 s | FAIL 2.64 s | FAIL 2.74 s | FAIL 2.73 s | FAIL 2.67 s | FAIL 2.58 s |
-| student | `/bus` | pass 1.44 s | FAIL 1.55 s | FAIL 1.50 s | FAIL 1.55 s | FAIL 1.53 s | FAIL 1.51 s |
-| student | `/sba` | FAIL 1.50 s | pass 1.47 s | FAIL 1.52 s | FAIL 1.51 s | pass 1.44 s | pass 1.49 s |
-| student | `/study` | FAIL 1.56 s | FAIL 1.52 s | pass 1.50 s | FAIL 1.52 s | FAIL 1.50 s | pass 1.47 s |
+| student | `/marks` | FAIL 2.69 s | FAIL 2.62 s | FAIL 2.64 s | FAIL 2.62 s | FAIL 2.62 s | FAIL 2.62 s |
+| student | `/bus` | pass 1.46 s | pass 1.43 s | pass 1.50 s | pass 1.43 s | pass 1.44 s | pass 1.42 s |
+| student | `/sba` | FAIL 1.52 s | pass 1.45 s | pass 1.48 s | pass 1.44 s | pass 1.44 s | pass 1.45 s |
+| student | `/study` | FAIL 1.55 s | pass 1.47 s | FAIL 1.57 s | pass 1.46 s | pass 1.42 s | pass 1.41 s |
 | student | `/merits` | pass | pass | pass | pass | pass | pass |
 | student | `/broadcast/:id` | pass | pass | pass | pass | pass | pass |
-| student | `/` | FAIL 1.58 s | FAIL 1.57 s | FAIL 1.57 s | FAIL 1.57 s | FAIL 1.50 s | FAIL 1.53 s |
-| student | `/no-such-page` | pass 0.81 s | pass 0.82 s | pass 0.89 s | pass 0.88 s | pass 0.81 s | pass 0.80 s |
+| student | `/` | FAIL 1.78 s | FAIL 1.54 s | FAIL 1.75 s | FAIL 1.60 s | pass 1.48 s | FAIL 1.52 s |
+| student | `/no-such-page` | pass 0.96 s | pass 0.76 s | pass 0.79 s | pass 0.78 s | pass 0.81 s | pass 0.74 s |
 | parent | `/today` | pass | pass | pass | pass | pass | pass |
 | parent | `/more` | pass | pass | pass | pass | pass | pass |
 | parent | `/me` | pass | pass | pass | pass | pass | pass |
@@ -160,15 +160,15 @@ Each cell: **pass** or **FAIL** for that screen in that project, then the open t
 | parent | `/notices` | pass | pass | pass | pass | pass | pass |
 | parent | `/marks` | pass | pass | pass | pass | pass | pass |
 | parent | `/fees` | pass | pass | pass | pass | pass | pass |
-| parent | `/welfare` | FAIL 2.06 s | FAIL 2.17 s | FAIL 2.16 s | FAIL 2.12 s | FAIL 2.12 s | FAIL 2.10 s |
-| parent | `/progress` | FAIL 2.01 s | FAIL 2.09 s | FAIL 2.16 s | FAIL 2.08 s | FAIL 2.03 s | FAIL 2.04 s |
+| parent | `/welfare` | FAIL 2.20 s | FAIL 2.13 s | FAIL 2.12 s | FAIL 2.12 s | FAIL 2.11 s | FAIL 2.06 s |
+| parent | `/progress` | FAIL 2.03 s | FAIL 2.02 s | FAIL 2.04 s | FAIL 2.07 s | FAIL 2.04 s | FAIL 2.02 s |
 | parent | `/sba` | pass | pass | pass | pass | pass | pass |
 | parent | `/study` | pass | pass | pass | pass | pass | pass |
 | parent | `/merits` | pass | pass | pass | pass | pass | pass |
 | parent | `/broadcast/:id` | pass | pass | pass | pass | pass | pass |
-| parent | `/messages/new` | pass 1.46 s | FAIL 1.52 s | FAIL 1.58 s | FAIL 1.51 s | pass 1.47 s | FAIL 1.52 s |
-| parent | `/switch-role` | pass 0.82 s | pass 0.86 s | pass 0.87 s | pass 0.86 s | pass 0.83 s | pass 0.86 s |
-| parent | `/messages/:id` | pass 1.42 s | pass 1.50 s | FAIL 1.56 s | FAIL 1.56 s | pass 1.45 s | pass 1.47 s |
+| parent | `/messages/new` | FAIL 1.55 s | pass 1.45 s | FAIL 1.51 s | FAIL 1.53 s | pass 1.43 s | pass 1.48 s |
+| parent | `/switch-role` | pass 0.83 s | pass 0.80 s | pass 0.89 s | pass 0.85 s | pass 0.79 s | pass 0.80 s |
+| parent | `/messages/:id` | pass 1.47 s | pass 1.47 s | pass 1.43 s | pass 1.47 s | pass 1.44 s | pass 1.46 s |
 | teacher | `/today` | pass | pass | pass | pass | pass | pass |
 | teacher | `/more` | pass | pass | pass | pass | pass | pass |
 | teacher | `/me` | pass | pass | pass | pass | pass | pass |
@@ -180,7 +180,7 @@ Each cell: **pass** or **FAIL** for that screen in that project, then the open t
 | teacher | `/privacy` | pass | pass | pass | pass | pass | pass |
 | teacher | `/notifications` | pass | pass | pass | pass | pass | pass |
 | teacher | `/register` | pass | pass | pass | pass | pass | pass |
-| teacher | `/classes` | pass 1.42 s | pass 1.50 s | pass 1.50 s | pass 1.50 s | pass 1.46 s | pass 1.46 s |
+| teacher | `/classes` | FAIL 1.52 s | pass 1.49 s | pass 1.44 s | pass 1.46 s | pass 1.41 s | pass 1.44 s |
 | teacher | `/messages` | pass | pass | pass | pass | pass | pass |
 | teacher | `/notices` | pass | pass | pass | pass | pass | pass |
 | teacher | `/timetable` | pass | pass | pass | pass | pass | pass |
@@ -193,11 +193,11 @@ Each cell: **pass** or **FAIL** for that screen in that project, then the open t
 | teacher | `/early-warning` | pass | pass | pass | pass | pass | pass |
 | teacher | `/broadcast/:id` | pass | pass | pass | pass | pass | pass |
 | teacher | `/messages/new` | pass | pass | pass | pass | pass | pass |
-| teacher | `/register/:id` | pass 1.48 s | FAIL 1.56 s | FAIL 1.56 s | pass 1.48 s | pass 1.47 s | pass 1.46 s |
-| teacher | `/classes/:id` | pass 1.48 s | FAIL 1.55 s | FAIL 1.59 s | FAIL 1.50 s | pass 1.47 s | pass 1.46 s |
+| teacher | `/register/:id` | FAIL 1.51 s | FAIL 1.53 s | FAIL 1.53 s | pass 1.47 s | FAIL 1.50 s | pass 1.50 s |
+| teacher | `/classes/:id` | pass 1.48 s | pass 1.45 s | FAIL 1.52 s | pass 1.47 s | pass 1.45 s | pass 1.50 s |
 | teacher | `/messages/:id` | pass | pass | pass | pass | pass | pass |
-| teacher | `/sba/:id` | FAIL 1.51 s | FAIL 1.61 s | FAIL 1.56 s | FAIL 1.50 s | FAIL 1.53 s | FAIL 1.53 s |
-| teacher | `/classes/:id/:id` | FAIL 2.07 s | FAIL 2.18 s | FAIL 2.19 s | FAIL 2.13 s | FAIL 2.10 s | FAIL 2.09 s |
+| teacher | `/sba/:id` | pass 1.44 s | FAIL 1.53 s | FAIL 1.78 s | pass 1.48 s | pass 1.48 s | pass 1.46 s |
+| teacher | `/classes/:id/:id` | FAIL 2.10 s | FAIL 2.08 s | FAIL 2.17 s | FAIL 2.05 s | FAIL 2.03 s | FAIL 2.09 s |
 | driver | `/today` | pass | pass | pass | pass | pass | pass |
 | driver | `/more` | pass | pass | pass | pass | pass | pass |
 | driver | `/me` | pass | pass | pass | pass | pass | pass |
@@ -208,9 +208,9 @@ Each cell: **pass** or **FAIL** for that screen in that project, then the open t
 | driver | `/about` | pass | pass | pass | pass | pass | pass |
 | driver | `/privacy` | pass | pass | pass | pass | pass | pass |
 | driver | `/notifications` | pass | pass | pass | pass | pass | pass |
-| driver | `/roster` | pass 1.46 s | FAIL 1.54 s | FAIL 1.52 s | FAIL 1.54 s | FAIL 1.51 s | FAIL 1.52 s |
+| driver | `/roster` | pass 1.47 s | pass 1.47 s | pass 1.49 s | pass 1.43 s | pass 1.41 s | pass 1.44 s |
 | driver | `/broadcast/:id` | pass | pass | pass | pass | pass | pass |
-| driver | `/roster/:id` | FAIL 2.08 s | FAIL 2.21 s | FAIL 2.16 s | FAIL 2.10 s | FAIL 2.15 s | FAIL 2.14 s |
+| driver | `/roster/:id` | FAIL 2.03 s | FAIL 2.09 s | FAIL 2.07 s | FAIL 2.07 s | FAIL 2.05 s | FAIL 2.11 s |
 | ministry_viewer | `/today` | pass | pass | pass | pass | pass | pass |
 | ministry_viewer | `/more` | pass | pass | pass | pass | pass | pass |
 | ministry_viewer | `/me` | pass | pass | pass | pass | pass | pass |
@@ -221,8 +221,8 @@ Each cell: **pass** or **FAIL** for that screen in that project, then the open t
 | ministry_viewer | `/about` | pass | pass | pass | pass | pass | pass |
 | ministry_viewer | `/privacy` | pass | pass | pass | pass | pass | pass |
 | ministry_viewer | `/notifications` | pass | pass | pass | pass | pass | pass |
-| ministry_viewer | `/ministry/attendance` | pass 1.45 s | FAIL 1.59 s | pass 1.49 s | pass 1.45 s | pass 1.49 s | FAIL 1.51 s |
-| ministry_viewer | `/ministry/schools` | pass 1.49 s | pass 1.49 s | pass 1.47 s | FAIL 1.56 s | pass 1.44 s | pass 1.44 s |
+| ministry_viewer | `/ministry/attendance` | pass 1.45 s | pass 1.44 s | pass 1.43 s | pass 1.42 s | pass 1.46 s | pass 1.46 s |
+| ministry_viewer | `/ministry/schools` | pass 1.44 s | pass 1.39 s | pass 1.41 s | pass 1.43 s | pass 1.40 s | pass 1.40 s |
 | primary parent | `/today` | pass | pass | pass | pass | pass | pass |
 | primary parent | `/progress` | pass | pass | pass | pass | pass | pass |
 | primary parent | `/attendance` | pass | pass | pass | pass | pass | pass |
@@ -241,278 +241,210 @@ Each cell: **pass** or **FAIL** for that screen in that project, then the open t
 
 ## Faults found this round
 
-- **school_admin /today (phone night)**
-  - slow: opens in 1.61 s
-- **school_admin /today (computer night)**
-  - slow: opens in 1.53 s
-- **school_admin /settings/devices (phone day)**
-  - slow: opens in 1.51 s
-- **school_admin /settings/devices (phone night)**
-  - slow: opens in 1.52 s
-- **school_admin /settings/devices (computer night)**
-  - slow: opens in 1.54 s
-- **school_admin /privacy (phone day)**
-  - slow: opens in 1.50 s
-- **school_admin /privacy (phone night)**
-  - slow: opens in 1.50 s
-- **school_admin /privacy (computer night)**
-  - slow: opens in 1.52 s
-- **school_admin /attendance (phone day)**
-  - slow: opens in 1.59 s
-- **school_admin /attendance (phone night)**
-  - slow: opens in 1.55 s
-- **school_admin /attendance (computer night)**
-  - slow: opens in 1.56 s
-- **school_admin /people (small phone day)**
-  - slow: opens in 1.50 s
-- **school_admin /people (small phone night)**
-  - slow: opens in 1.56 s
-- **school_admin /people (phone day)**
+- **school_admin /today (small phone day)**
   - slow: opens in 1.63 s
-- **school_admin /people (phone night)**
-  - slow: opens in 1.57 s
-- **school_admin /people (computer day)**
+- **school_admin /today (small phone night)**
   - slow: opens in 1.52 s
-- **school_admin /people (computer night)**
-  - slow: opens in 1.60 s
-- **school_admin /alerts (small phone day)**
+- **school_admin /privacy (small phone night)**
   - slow: opens in 1.51 s
-- **school_admin /alerts (phone day)**
-  - slow: opens in 1.56 s
-- **school_admin /alerts (phone night)**
+- **school_admin /privacy (phone night)**
   - slow: opens in 1.52 s
-- **school_admin /register (phone day)**
+- **school_admin /attendance (small phone day)**
+  - slow: opens in 1.51 s
+- **school_admin /attendance (small phone night)**
+  - slow: opens in 1.57 s
+- **school_admin /attendance (phone day)**
+  - slow: opens in 1.52 s
+- **school_admin /attendance (phone night)**
   - slow: opens in 1.50 s
-- **school_admin /notices (phone day)**
-  - slow: opens in 1.50 s
-- **school_admin /messages (small phone night)**
+- **school_admin /attendance (computer day)**
+  - slow: opens in 1.53 s
+- **school_admin /people (small phone day)**
+  - slow: opens in 1.55 s
+- **school_admin /people (small phone night)**
   - slow: opens in 1.54 s
+- **school_admin /people (phone day)**
+  - slow: opens in 1.51 s
+- **school_admin /alerts (small phone day)**
+  - slow: opens in 1.52 s
+- **school_admin /register (phone night)**
+  - slow: opens in 1.52 s
+- **school_admin /register (computer day)**
+  - slow: opens in 1.53 s
+- **school_admin /notices (phone night)**
+  - slow: opens in 1.50 s
+- **school_admin /notices (computer day)**
+  - slow: opens in 1.52 s
+- **school_admin /messages (small phone day)**
+  - slow: opens in 1.58 s
 - **school_admin /messages (phone day)**
-  - slow: opens in 1.54 s
+  - slow: opens in 1.51 s
 - **school_admin /messages (phone night)**
   - slow: opens in 1.55 s
+- **school_admin /messages (computer day)**
+  - slow: opens in 1.55 s
 - **school_admin /fees (small phone day)**
-  - slow: opens in 1.55 s
+  - slow: opens in 1.57 s
 - **school_admin /fees (small phone night)**
-  - slow: opens in 1.73 s
-- **school_admin /fees (phone day)**
   - slow: opens in 1.59 s
+- **school_admin /fees (phone day)**
+  - slow: opens in 1.55 s
 - **school_admin /fees (phone night)**
-  - slow: opens in 1.66 s
-- **school_admin /fees (computer day)**
-  - slow: opens in 1.53 s
-- **school_admin /fees (computer night)**
-  - slow: opens in 1.56 s
-- **school_admin /school-settings (small phone day)**
-  - slow: opens in 2.03 s
-- **school_admin /school-settings (small phone night)**
-  - slow: opens in 2.14 s
-- **school_admin /school-settings (phone day)**
-  - slow: opens in 2.06 s
-- **school_admin /school-settings (phone night)**
-  - slow: opens in 2.08 s
-- **school_admin /school-settings (computer day)**
-  - slow: opens in 2.00 s
-- **school_admin /school-settings (computer night)**
-  - slow: opens in 2.04 s
-- **school_admin /overview (small phone day)**
-  - slow: opens in 1.50 s
-- **school_admin /overview (small phone night)**
   - slow: opens in 1.61 s
+- **school_admin /fees (computer day)**
+  - slow: opens in 1.55 s
+- **school_admin /fees (computer night)**
+  - slow: opens in 1.57 s
+- **school_admin /school-settings (small phone day)**
+  - slow: opens in 2.10 s
+- **school_admin /school-settings (small phone night)**
+  - slow: opens in 2.02 s
+- **school_admin /school-settings (phone day)**
+  - slow: opens in 2.07 s
+- **school_admin /school-settings (phone night)**
+  - slow: opens in 2.17 s
+- **school_admin /school-settings (computer day)**
+  - slow: opens in 2.06 s
+- **school_admin /school-settings (computer night)**
+  - slow: opens in 2.01 s
+- **school_admin /overview (small phone day)**
+  - slow: opens in 1.56 s
+- **school_admin /overview (small phone night)**
+  - slow: opens in 1.69 s
 - **school_admin /overview (phone day)**
-  - slow: opens in 1.56 s
-- **school_admin /overview (phone night)**
-  - slow: opens in 1.55 s
-- **school_admin /overview (computer night)**
-  - slow: opens in 1.52 s
-- **school_admin /merits (small phone night)**
-  - slow: opens in 1.56 s
-- **school_admin /merits (phone night)**
   - slow: opens in 1.51 s
-- **school_admin /merits (computer day)**
-  - slow: opens in 1.50 s
-- **school_admin /early-warning (small phone night)**
-  - slow: opens in 1.54 s
-- **school_admin /early-warning (phone night)**
+- **school_admin /overview (phone night)**
+  - slow: opens in 1.60 s
+- **school_admin /overview (computer day)**
   - slow: opens in 1.52 s
-- **school_admin /alerts/broadcast/:id (small phone night)**
-  - slow: opens in 1.54 s
-- **school_admin /alerts/broadcast/:id (phone day)**
+- **school_admin /overview (computer night)**
   - slow: opens in 1.53 s
+- **school_admin /merits (phone night)**
+  - slow: opens in 1.54 s
+- **school_admin /early-warning (small phone day)**
+  - slow: opens in 1.54 s
 - **school_admin /alerts/broadcast/:id (phone night)**
-  - slow: opens in 1.56 s
+  - slow: opens in 1.52 s
+- **school_admin /alerts/broadcast/:id (computer night)**
+  - slow: opens in 1.51 s
 - **school_admin /broadcast/:id (phone day)**
-  - slow: opens in 1.55 s
-- **school_admin /broadcast/:id (phone night)**
-  - slow: opens in 1.52 s
-- **school_admin /fees/:id (small phone night)**
-  - slow: opens in 1.53 s
-- **school_admin /fees/:id (phone day)**
-  - slow: opens in 1.52 s
-- **school_admin /fees/:id (phone night)**
   - slow: opens in 1.54 s
-- **school_admin /fees/:id (computer day)**
+- **school_admin /fees/:id (small phone day)**
+  - slow: opens in 1.54 s
+- **school_admin /fees/:id (phone day)**
   - slow: opens in 1.55 s
 - **student /timetable (small phone day)**
-  - slow: opens in 2.04 s
-- **student /timetable (small phone night)**
   - slow: opens in 2.07 s
+- **student /timetable (small phone night)**
+  - slow: opens in 2.01 s
 - **student /timetable (phone day)**
-  - slow: opens in 2.09 s
+  - slow: opens in 2.12 s
 - **student /timetable (phone night)**
-  - slow: opens in 2.14 s
+  - slow: opens in 2.09 s
 - **student /timetable (computer day)**
-  - slow: opens in 2.08 s
+  - slow: opens in 2.09 s
 - **student /timetable (computer night)**
   - slow: opens in 2.08 s
-- **student /homework (phone night)**
-  - slow: opens in 1.55 s
+- **student /homework (computer day)**
+  - slow: opens in 1.50 s
 - **student /marks (small phone day)**
-  - slow: opens in 2.59 s
+  - slow: opens in 2.69 s
 - **student /marks (small phone night)**
-  - slow: opens in 2.64 s
+  - slow: opens in 2.62 s
 - **student /marks (phone day)**
-  - slow: opens in 2.74 s
+  - slow: opens in 2.64 s
 - **student /marks (phone night)**
-  - slow: opens in 2.73 s
+  - slow: opens in 2.62 s
 - **student /marks (computer day)**
-  - slow: opens in 2.67 s
+  - slow: opens in 2.62 s
 - **student /marks (computer night)**
-  - slow: opens in 2.58 s
-- **student /bus (small phone night)**
-  - slow: opens in 1.55 s
-- **student /bus (phone day)**
-  - slow: opens in 1.50 s
-- **student /bus (phone night)**
-  - slow: opens in 1.55 s
-- **student /bus (computer day)**
-  - slow: opens in 1.53 s
-- **student /bus (computer night)**
-  - slow: opens in 1.51 s
+  - slow: opens in 2.62 s
 - **student /sba (small phone day)**
-  - slow: opens in 1.50 s
-- **student /sba (phone day)**
   - slow: opens in 1.52 s
-- **student /sba (phone night)**
-  - slow: opens in 1.51 s
 - **student /study (small phone day)**
-  - slow: opens in 1.56 s
-- **student /study (small phone night)**
-  - slow: opens in 1.52 s
-- **student /study (phone night)**
-  - slow: opens in 1.52 s
-- **student /study (computer day)**
-  - slow: opens in 1.50 s
+  - slow: opens in 1.55 s
+- **student /study (phone day)**
+  - slow: opens in 1.57 s
 - **student / (small phone day)**
-  - slow: opens in 1.58 s
+  - slow: opens in 1.78 s
 - **student / (small phone night)**
-  - slow: opens in 1.57 s
+  - slow: opens in 1.54 s
 - **student / (phone day)**
-  - slow: opens in 1.57 s
+  - slow: opens in 1.75 s
 - **student / (phone night)**
-  - slow: opens in 1.57 s
-- **student / (computer day)**
-  - slow: opens in 1.50 s
+  - slow: opens in 1.60 s
 - **student / (computer night)**
-  - slow: opens in 1.53 s
+  - slow: opens in 1.52 s
 - **parent /welfare (small phone day)**
-  - slow: opens in 2.06 s
+  - slow: opens in 2.20 s
 - **parent /welfare (small phone night)**
-  - slow: opens in 2.17 s
+  - slow: opens in 2.13 s
 - **parent /welfare (phone day)**
-  - slow: opens in 2.16 s
+  - slow: opens in 2.12 s
 - **parent /welfare (phone night)**
   - slow: opens in 2.12 s
 - **parent /welfare (computer day)**
-  - slow: opens in 2.12 s
+  - slow: opens in 2.11 s
 - **parent /welfare (computer night)**
-  - slow: opens in 2.10 s
+  - slow: opens in 2.06 s
 - **parent /progress (small phone day)**
-  - slow: opens in 2.01 s
-- **parent /progress (small phone night)**
-  - slow: opens in 2.09 s
-- **parent /progress (phone day)**
-  - slow: opens in 2.16 s
-- **parent /progress (phone night)**
-  - slow: opens in 2.08 s
-- **parent /progress (computer day)**
   - slow: opens in 2.03 s
-- **parent /progress (computer night)**
+- **parent /progress (small phone night)**
+  - slow: opens in 2.02 s
+- **parent /progress (phone day)**
   - slow: opens in 2.04 s
-- **parent /messages/new (small phone night)**
-  - slow: opens in 1.52 s
-- **parent /messages/new (phone day)**
-  - slow: opens in 1.58 s
-- **parent /messages/new (phone night)**
-  - slow: opens in 1.51 s
-- **parent /messages/new (computer night)**
-  - slow: opens in 1.52 s
-- **parent /messages/:id (phone day)**
-  - slow: opens in 1.56 s
-- **parent /messages/:id (phone night)**
-  - slow: opens in 1.56 s
-- **teacher /register/:id (small phone night)**
-  - slow: opens in 1.56 s
-- **teacher /register/:id (phone day)**
-  - slow: opens in 1.56 s
-- **teacher /classes/:id (small phone night)**
-  - slow: opens in 1.55 s
-- **teacher /classes/:id (phone day)**
-  - slow: opens in 1.59 s
-- **teacher /classes/:id (phone night)**
-  - slow: opens in 1.50 s
-- **teacher /sba/:id (small phone day)**
-  - slow: opens in 1.51 s
-- **teacher /sba/:id (small phone night)**
-  - slow: opens in 1.61 s
-- **teacher /sba/:id (phone day)**
-  - slow: opens in 1.56 s
-- **teacher /sba/:id (phone night)**
-  - slow: opens in 1.50 s
-- **teacher /sba/:id (computer day)**
-  - slow: opens in 1.53 s
-- **teacher /sba/:id (computer night)**
-  - slow: opens in 1.53 s
-- **teacher /classes/:id/:id (small phone day)**
+- **parent /progress (phone night)**
   - slow: opens in 2.07 s
-- **teacher /classes/:id/:id (small phone night)**
-  - slow: opens in 2.18 s
-- **teacher /classes/:id/:id (phone day)**
-  - slow: opens in 2.19 s
-- **teacher /classes/:id/:id (phone night)**
-  - slow: opens in 2.13 s
-- **teacher /classes/:id/:id (computer day)**
+- **parent /progress (computer day)**
+  - slow: opens in 2.04 s
+- **parent /progress (computer night)**
+  - slow: opens in 2.02 s
+- **parent /messages/new (small phone day)**
+  - slow: opens in 1.55 s
+- **parent /messages/new (phone day)**
+  - slow: opens in 1.51 s
+- **parent /messages/new (phone night)**
+  - slow: opens in 1.53 s
+- **teacher /classes (small phone day)**
+  - slow: opens in 1.52 s
+- **teacher /register/:id (small phone day)**
+  - slow: opens in 1.51 s
+- **teacher /register/:id (small phone night)**
+  - slow: opens in 1.53 s
+- **teacher /register/:id (phone day)**
+  - slow: opens in 1.53 s
+- **teacher /register/:id (computer day)**
+  - slow: opens in 1.50 s
+- **teacher /classes/:id (phone day)**
+  - slow: opens in 1.52 s
+- **teacher /sba/:id (small phone night)**
+  - slow: opens in 1.53 s
+- **teacher /sba/:id (phone day)**
+  - slow: opens in 1.78 s
+- **teacher /classes/:id/:id (small phone day)**
   - slow: opens in 2.10 s
+- **teacher /classes/:id/:id (small phone night)**
+  - slow: opens in 2.08 s
+- **teacher /classes/:id/:id (phone day)**
+  - slow: opens in 2.17 s
+- **teacher /classes/:id/:id (phone night)**
+  - slow: opens in 2.05 s
+- **teacher /classes/:id/:id (computer day)**
+  - slow: opens in 2.03 s
 - **teacher /classes/:id/:id (computer night)**
   - slow: opens in 2.09 s
-- **driver /roster (small phone night)**
-  - slow: opens in 1.54 s
-- **driver /roster (phone day)**
-  - slow: opens in 1.52 s
-- **driver /roster (phone night)**
-  - slow: opens in 1.54 s
-- **driver /roster (computer day)**
-  - slow: opens in 1.51 s
-- **driver /roster (computer night)**
-  - slow: opens in 1.52 s
 - **driver /roster/:id (small phone day)**
-  - slow: opens in 2.08 s
+  - slow: opens in 2.03 s
 - **driver /roster/:id (small phone night)**
-  - slow: opens in 2.21 s
+  - slow: opens in 2.09 s
 - **driver /roster/:id (phone day)**
-  - slow: opens in 2.16 s
+  - slow: opens in 2.07 s
 - **driver /roster/:id (phone night)**
-  - slow: opens in 2.10 s
+  - slow: opens in 2.07 s
 - **driver /roster/:id (computer day)**
-  - slow: opens in 2.15 s
+  - slow: opens in 2.05 s
 - **driver /roster/:id (computer night)**
-  - slow: opens in 2.14 s
-- **ministry_viewer /ministry/attendance (small phone night)**
-  - slow: opens in 1.59 s
-- **ministry_viewer /ministry/attendance (computer night)**
-  - slow: opens in 1.51 s
-- **ministry_viewer /ministry/schools (phone night)**
-  - slow: opens in 1.56 s
+  - slow: opens in 2.11 s
 
 ## Not checked, and why
 
