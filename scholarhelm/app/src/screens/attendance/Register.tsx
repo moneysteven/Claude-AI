@@ -79,16 +79,15 @@ export function TakeRegister() {
       const [ps, cls, reg] = await Promise.all([
         pupilsOfClass(classId),
         supabase.from('classes').select('name').eq('id', classId).maybeSingle(),
-        supabase.from('attendance_registers').select('id, version, taken_at').eq('class_id', classId).eq('register_date', today).eq('session', 'day').maybeSingle(),
+        // Today's register comes with its marks, so nothing waits for anything else.
+        supabase.from('attendance_registers').select('id, version, taken_at, attendance_marks(student_id, status)')
+          .eq('class_id', classId).eq('register_date', today).eq('session', 'day').maybeSingle(),
       ]);
       if (reg.error) throw reg.error;
       const start: Record<string, Mark> = Object.fromEntries(ps.map((p) => [p.id, 'present' as Mark]));
-      const ex = reg.data as Existing | null;
-      if (ex) {
-        const { data, error } = await supabase.from('attendance_marks').select('student_id, status').eq('register_id', ex.id);
-        if (error) throw error;
-        for (const m of (data as { student_id: string; status: Mark }[]) ?? []) if (m.student_id in start) start[m.student_id] = m.status;
-      }
+      const found = reg.data as (Existing & { attendance_marks: { student_id: string; status: Mark }[] | null }) | null;
+      const ex: Existing | null = found ? { id: found.id, version: found.version, taken_at: found.taken_at } : null;
+      for (const m of found?.attendance_marks ?? []) if (m.student_id in start) start[m.student_id] = m.status;
       setPupils(ps);
       setClassName((cls.data as { name: string } | null)?.name ?? '');
       setExisting(ex);

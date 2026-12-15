@@ -8,7 +8,7 @@
 // GPS trackers (busLine is kept for when they do).
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Bell, FileText, FlaskConical, MessageCircle, Megaphone, NotebookPen, Send, ShieldCheck, UserRound, Wallet } from 'lucide-react';
+import { Bell, CalendarDays, FileText, FlaskConical, MessageCircle, NotebookPen, Send, ShieldCheck, UserRound, Wallet } from 'lucide-react';
 import { EmptyState, Loadable } from '../../design';
 import {
   EmptyIllustrated, Greeting, Hero, HeroBar, HeroButton, HeroNumber, QuickActions, Ring, Section, StatusPill,
@@ -174,7 +174,7 @@ export function FamilyHome() {
                   { to: '/messages', label: t('quick.message'), icon: MessageCircle },
                   { to: '/marks', label: t('quick.report'), icon: FileText },
                   { to: '/fees', label: t('quick.fees'), icon: Wallet },
-                  { to: '/notices', label: t('quick.notices'), icon: Megaphone },
+                  { to: '/timetable', label: t('quick.timetable'), icon: CalendarDays },
                 ]} />
               </div>
 

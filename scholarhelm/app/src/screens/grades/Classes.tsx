@@ -2,11 +2,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { BookOpen, Check, ClipboardList, Plus, Send } from 'lucide-react';
-import { Alert, Badge, Button, Card, Dialog, EmptyState, ErrorState, ListRow, PageHeader, Skeleton, TextField } from '../../design';
+import { Alert, Badge, Button, Card, Dialog, EmptyState, ErrorState, ListRow, PageHeader, Skeleton, TextField, useWide, useWidePage } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
-import { displayName, pupilsOfClass, type Pupil } from '../attendance/data';
+import { displayName, type Pupil } from '../attendance/data';
 import { SetHomework } from '../learning/Homework';
 
 interface ClassSubject { id: string; teacher_id: string | null; classes: { id: string; name: string }; subjects: { name: string } }
@@ -196,18 +196,28 @@ export function EnterMarks() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ tone: 'success' | 'warning' | 'error'; text: string } | null>(null);
+  const wide = useWide();
+  useWidePage(wide);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const { data: ad, error: ae } = await supabase.from('assessments').select('id, title, kind, max_score, due_on, created_at, released_at, class_subject_id, terms(name), class_subjects(class_id)').eq('id', assessmentId).maybeSingle();
-      if (ae) throw ae;
-      if (!ad) throw new Error('not_found');
-      const classId = (ad as unknown as { class_subjects: { class_id: string } }).class_subjects.class_id;
-      const [ps, ms] = await Promise.all([
-        pupilsOfClass(classId),
+      // The assessment comes with its class's pupils, and the marks are asked
+      // for at the same time, so nothing waits for anything else.
+      const [as, ms] = await Promise.all([
+        supabase.from('assessments')
+          .select('id, title, kind, max_score, due_on, created_at, released_at, class_subject_id, terms(name), class_subjects(class_id, classes(students(id, first_name, last_name, preferred_name, student_number, status, deleted_at)))')
+          .eq('id', assessmentId).maybeSingle(),
         supabase.from('marks').select('id, student_id, score, comment, version').eq('assessment_id', assessmentId),
       ]);
+      const { data: ad, error: ae } = as;
+      if (ae) throw ae;
+      if (!ad) throw new Error('not_found');
+      type WithPupils = { class_subjects: { classes: { students: (Pupil & { status: string; deleted_at: string | null })[] } | null } };
+      const ps: Pupil[] = ((ad as unknown as WithPupils).class_subjects.classes?.students ?? [])
+        .filter((p) => p.status === 'enrolled' && !p.deleted_at)
+        .map(({ status: _s, deleted_at: _d, ...p }) => p)
+        .sort((x, y) => x.last_name.localeCompare(y.last_name) || x.first_name.localeCompare(y.first_name));
       if (ms.error) throw ms.error;
       const map = new Map(((ms.data as MarkRow[]) ?? []).map((m) => [m.student_id, m]));
       setA(ad as unknown as Assessment & { class_subject_id: string });
@@ -273,6 +283,45 @@ export function EnterMarks() {
   return (
     <>
       <PageHeader title={a.title} subtitle={<><Link to={`/classes/${csId}`}>Back</Link> · {kindLabel(a.kind)} · out of {max}</>} />
+      {wide ? (
+        <Card>
+          <table className="sh-table w-full border-collapse text-left" data-wide-table="">
+            <caption className="sr-only">Marks for {a.title}</caption>
+            <thead>
+              <tr className="text-caption font-semibold uppercase tracking-wide text-ink-600">
+                <th scope="col" className="px-3 py-2">Student</th>
+                <th scope="col" className="px-3 py-2">Student number</th>
+                <th scope="col" className="px-3 py-2 text-right">Mark out of {max}</th>
+                <th scope="col" className="px-3 py-2 text-right">Percent</th>
+                <th scope="col" className="px-3 py-2">Saved</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pupils.map((p) => {
+                const err = errors[p.id];
+                const pc = err ? null : percentOf((typed[p.id] ?? '').trim() === '' ? null : Number(typed[p.id]), max);
+                const id = `mark-${p.id}`;
+                const before = existing.get(p.id)?.score;
+                const dirty = (before == null ? '' : String(Number(before))) !== (typed[p.id] ?? '').trim();
+                return (
+                  <tr key={p.id} className="border-t border-line">
+                    <th scope="row" className="px-3 py-2 font-semibold"><label htmlFor={id}>{displayName(p)}</label></th>
+                    <td className="px-3 py-2 text-ink-600">{p.student_number}</td>
+                    <td className="px-3 py-2 text-right">
+                      <input id={id} inputMode="decimal" value={typed[p.id] ?? ''} aria-invalid={Boolean(err)} aria-describedby={err ? `${id}-err` : undefined}
+                        onChange={(e) => setTyped({ ...typed, [p.id]: e.target.value })}
+                        className={`min-h-12 w-24 rounded-control border bg-white px-3 text-right tabular-nums ${err ? 'border-danger' : 'border-ink-500'}`} />
+                      {err && <p id={`${id}-err`} className="text-caption text-danger">{err}</p>}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums">{pc != null ? `${pc}%` : ''}</td>
+                    <td className="px-3 py-2">{dirty ? <Badge kind="pending">Not saved</Badge> : before != null ? <Badge kind="approved">Saved</Badge> : ''}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </Card>
+      ) : (
       <Card>
         <ul className="divide-y divide-line" aria-label="Marks">
           {pupils.map((p) => {
@@ -294,6 +343,7 @@ export function EnterMarks() {
           })}
         </ul>
       </Card>
+      )}
       <div className="sticky bottom-20 z-20 mt-4 space-y-3 rounded-card border border-line bg-white p-4 shadow-dialog lg:bottom-4">
         <p aria-live="polite">
           {entered.length} of {pupils.length} entered{avg != null ? ` · class average ${avg.toFixed(1)} (${percentOf(avg, max)}%)` : ''}

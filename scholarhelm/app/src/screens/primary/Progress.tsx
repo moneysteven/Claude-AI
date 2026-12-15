@@ -70,20 +70,27 @@ function ParentProgress() {
   const [ix, setIx] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
   const bands = useBands();
+  const { session } = useAuth();
   useEffect(() => {
+    if (!session) return;
     (async () => {
-      const { data, error: e } = await supabase.rpc('home_family');
-      if (e) return setError(friendlyError(e));
-      const list = ((data as { children: Kid[] }).children ?? []);
-      const { data: r, error: e2 } = await supabase.from('progress_reports')
-        .select('id, student_id, class_name, teacher_name, note, summary, created_at')
-        .in('student_id', list.map((k) => k.id).concat('00000000-0000-0000-0000-000000000000'))
-        .order('created_at', { ascending: false });
-      if (e2) return setError(friendlyError(e2));
-      setReports((r as Report[]) ?? []);
+      // The children and their reports at the same time; the reports are
+      // limited to this parent's own children through their links.
+      const [fam, rep] = await Promise.all([
+        supabase.rpc('home_family'),
+        supabase.from('progress_reports')
+          .select('id, student_id, class_name, teacher_name, note, summary, created_at, students!inner(guardian_links!inner(guardian_user_id))')
+          .eq('students.guardian_links.guardian_user_id', session.user.id)
+          .order('created_at', { ascending: false }),
+      ]);
+      if (fam.error) return setError(friendlyError(fam.error));
+      const list = ((fam.data as { children: Kid[] }).children ?? []);
+      if (rep.error) return setError(friendlyError(rep.error));
+      const mine = new Set(list.map((k) => k.id));
+      setReports(((rep.data as Report[]) ?? []).filter((r) => mine.has(r.student_id)));
       setKids(list);
     })();
-  }, []);
+  }, [session]);
 
   if (error) return <ErrorState message={error} />;
   if (!kids) return <Skeleton lines={5} />;

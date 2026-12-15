@@ -3,7 +3,7 @@
 // import that comes later (see the Stage 5 notes).
 import { useState } from 'react';
 import { GraduationCap, Search, UserRound, Users } from 'lucide-react';
-import { Alert, Button, Card, EmptyState, ListRow, Loadable, PageHeader, TextField } from '../../design';
+import { Alert, Button, Card, DataTable, EmptyState, ListRow, Loadable, PageHeader, TextField, useWide, useWidePage } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { waLink } from '../../lib/whatsapp';
 import { useRpc } from '../../lib/useRpc';
@@ -35,6 +35,8 @@ export default function People() {
   const state = useRpc<Person[]>(active?.school ? 'people_directory' : null,
     { p_school: active?.school?.id, p_kind: kind, p_search: search || null });
   const icon = kind === 'students' ? GraduationCap : kind === 'staff' ? UserRound : Users;
+  const wide = useWide();
+  useWidePage(wide);
 
   return (
     <>
@@ -55,7 +57,12 @@ export default function People() {
         </form>
         <Card>
           <Loadable state={state} lines={4}>
-            {(rows) => rows.length === 0 ? <EmptyState icon={icon} title="Nobody found" /> : (
+            {(rows) => rows.length === 0 ? <EmptyState icon={icon} title="Nobody found" /> : wide ? (
+              <>
+                <PeopleTable kind={kind} rows={rows} />
+                {rows.length === 200 && <p className="mt-3 text-caption text-ink-600">Showing the first 200. Search to narrow the list.</p>}
+              </>
+            ) : (
               <>
                 <ul className="divide-y divide-line" aria-label={TABS.find((t) => t.kind === kind)?.label}>
                   {rows.map((p) => (
@@ -78,5 +85,28 @@ export default function People() {
         </Alert>
       </div>
     </>
+  );
+}
+
+/** Computers, 1280 px and wider: one column per fact. */
+function PeopleTable({ kind, rows }: { kind: PeopleKind; rows: Person[] }) {
+  const label = TABS.find((t) => t.kind === kind)?.label ?? '';
+  const columns = kind === 'students'
+    ? [{ key: 'name', label: 'Name' }, { key: 'detail', label: 'Class and number' }, { key: 'extra', label: 'Parents linked', align: 'right' as const }]
+    : kind === 'staff'
+      ? [{ key: 'name', label: 'Name' }, { key: 'detail', label: 'Role' }, { key: 'extra', label: 'Extra duties' }]
+      : [{ key: 'name', label: 'Name' }, { key: 'detail', label: 'Parent of' }, { key: 'extra', label: 'Phone' }, { key: 'wa', label: 'WhatsApp', hiddenLabel: true }];
+  return (
+    <DataTable caption={label} bare columns={columns} rows={rows.map((p) => ({
+      key: p.id,
+      cells: {
+        name: p.name,
+        detail: p.detail ?? '',
+        extra: kind === 'students' ? String(Number(p.extra ?? 0)) : p.extra ?? '',
+        wa: kind === 'parents' && waLink('', p.extra)
+          ? <a href={waLink('', p.extra)!} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold" aria-label={`WhatsApp ${p.name}`}>WhatsApp</a>
+          : '',
+      },
+    }))} />
   );
 }

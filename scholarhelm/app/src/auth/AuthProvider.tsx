@@ -3,45 +3,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/auth-js';
 import { supabase } from '../lib/supabase';
+import { whenScreenReady } from '../lib/ready';
+import { pinDeviceId, removePinHere } from '../lib/pin';
+import { AUTH_KEY, authStorage, hasSealedSession } from '../lib/sharedDevice';
 import { isNetworkError, readCache, setCacheUser, wipeSavedCopies, writeCache } from '../lib/offlineCache';
 import type { Membership, MyContext } from '../lib/types';
-import { clearPhoneSecret, readPhoneSecret, savePhoneSecret, type PhoneSecret } from '../lib/rememberedPhone';
-import { isSharedDevice } from '../lib/sharedDevice';
-
-const refusedThisTab = new Set<string>();
-
-/** Drivers: use the remembered phone, or remember this one after the code. Returns the context to show. */
-async function rememberedPhoneStep(uid: string, ctx: MyContext, aal: 'aal1' | 'aal2' | null): Promise<MyContext> {
-  if (!ctx.memberships.some((m) => m.mfa_rule === 'once_per_phone')) return ctx;
-  try {
-    if (aal !== 'aal2' && !ctx.remembered_phone) {
-      const saved = readPhoneSecret(uid);
-      if (!saved) return ctx;
-      const { data, error } = await supabase.rpc('use_remembered_phone', { p_token: saved.token });
-      if (error) return ctx;
-      if (data !== true) {
-        clearPhoneSecret(uid);
-        return ctx;
-      }
-      const again = await supabase.rpc('my_context');
-      return again.error ? { ...ctx, remembered_phone: true } : (again.data as MyContext);
-    }
-    if (aal === 'aal2' && !isSharedDevice() && !readPhoneSecret(uid, Date.now() + 24 * 3600 * 1000) && !refusedThisTab.has(uid)) {
-      const { data, error } = await supabase.rpc('remember_this_phone', { p_label: null });
-      if (!error && data) savePhoneSecret(uid, data as PhoneSecret);
-      // Refused (for example the daily limit): do not ask again on every screen.
-      else if (error) refusedThisTab.add(uid);
-    }
-  } catch {
-    /* no signal: the code is asked for as usual */
-  }
-  return ctx;
-}
+import { clearAllPhoneSecrets } from '../lib/rememberedPhone';
 
 export type SignOutReason = 'idle' | 'user' | 'everywhere' | 'expired';
 
 interface AuthValue {
   ready: boolean;                    // first session check finished
+  /** A phone with a PIN: the saved sign-in is waiting for the PIN or Face ID. */
+  pinLocked: boolean;
+  /** After the PIN gave back the key: open the saved sign-in. */
+  openSealed: () => Promise<boolean>;
   session: Session | null;
   ctx: MyContext | null;
   ctxError: string | null;
@@ -70,6 +46,7 @@ function readActive(userId: string): string | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [pinLocked, setPinLocked] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [ctx, setCtx] = useState<MyContext | null>(null);
   const [ctxError, setCtxError] = useState<string | null>(null);
@@ -107,12 +84,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     const factor = Boolean(factors.data?.totp?.some((f) => f.status === 'verified'));
-    const ctxNow = await rememberedPhoneStep(s.user.id, data as MyContext, aalNow.current);
+    const ctxNow = data as MyContext;
     void writeCache('my_context', '{}', { ctx: ctxNow, factor });
-    setCtx(ctxNow);
-    setAal(aalNow);
+    // Keep the same object when nothing changed, so screens opened from the
+    // saved copy do not fetch their data a second time.
+    setCtx((prev) => (prev && JSON.stringify(prev) === JSON.stringify(ctxNow) ? prev : ctxNow));
+    setAal((prev) => (prev.current === aalNow.current && prev.next === aalNow.next ? prev : aalNow));
     setHasVerifiedFactor(factor);
     setActiveId(readActive(s.user.id));
+  }, []);
+
+  /** Shows the saved account details for this person, if there are any. */
+  const openFromSaved = useCallback(async (s: Session): Promise<boolean> => {
+    setCacheUser(s.user.id);
+    const saved = await readCache<{ ctx: MyContext; factor: boolean }>('my_context', '{}');
+    if (!saved || saved.data.ctx?.user_id !== s.user.id) return false;
+    const { data: aalRes } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    setCtx(saved.data.ctx);
+    setAal({ current: (aalRes?.currentLevel as 'aal1' | 'aal2' | null) ?? null, next: (aalRes?.nextLevel as 'aal1' | 'aal2' | null) ?? null });
+    setHasVerifiedFactor(saved.data.factor);
+    setActiveId(readActive(s.user.id));
+    return true;
   }, []);
 
   useEffect(() => {
@@ -120,10 +112,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(async ({ data }) => {
       if (!mounted) return;
       setSession(data.session);
+      if (!data.session && hasSealedSession()) setPinLocked(true);
+      // Open at once from the account details saved on this device at the
+      // last visit, and ask the server again alongside the screen's own
+      // data. Waiting for the server first made every screen about 0.6 s
+      // slower on a phone signal (docs/checks/latest.md, open time). What
+      // a person may see is still decided by the server on every request;
+      // the saved copy only picks which screen to draw first.
+      if (data.session && (await openFromSaved(data.session))) {
+        if (mounted) setReady(true);
+        const s = data.session;
+        void whenScreenReady().then(() => loadContext(s));
+        return;
+      }
       await loadContext(data.session);
       if (mounted) setReady(true);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      // The first session is handled by getSession() above.
+      if (event === 'INITIAL_SESSION') return;
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       if (event === 'TOKEN_REFRESHED') {
         setSession(s);
@@ -139,7 +146,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false;
       sub.subscription.unsubscribe();
     };
-  }, [loadContext]);
+  }, [loadContext, openFromSaved]);
+
+  const openSealed = useCallback(async () => {
+    const raw = await authStorage.getItem(AUTH_KEY);
+    if (!raw) return false;
+    try {
+      const saved = JSON.parse(raw) as { access_token?: string; refresh_token?: string };
+      if (!saved.access_token || !saved.refresh_token) return false;
+      const { error } = await supabase.auth.setSession({ access_token: saved.access_token, refresh_token: saved.refresh_token });
+      if (error) return false;
+      setPinLocked(false);
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
 
   const refresh = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
@@ -154,10 +176,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       /* ignore */
     }
     if (reason === 'everywhere') {
-      // Every remembered driver phone is forgotten too.
+      // Any phone the server still remembers from the old driver set-up is forgotten too.
       await supabase.rpc('forget_my_phones').then(() => undefined, () => undefined);
-      const { data: sd } = await supabase.auth.getSession();
-      if (sd.session) clearPhoneSecret(sd.session.user.id);
+      clearAllPhoneSecrets();
+    }
+    // Signing out also removes this phone's PIN: the next person starts with the password.
+    if (pinDeviceId()) {
+      const { data: cur } = await supabase.auth.getSession();
+      await removePinHere(cur.session?.access_token);
     }
     setCacheUser(null);
     await wipeSavedCopies();
@@ -165,6 +191,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await wipeSavedCopies();
     setCtx(null);
     setSession(null);
+    setPinLocked(false);
   }, []);
 
   const active = useMemo<Membership | null>(() => {
@@ -188,7 +215,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const value: AuthValue = {
-    ready, session, ctx, ctxError, aal, hasVerifiedFactor, recovery, active, setActive, refresh, signOut,
+    ready, pinLocked, openSealed, session, ctx, ctxError, aal, hasVerifiedFactor, recovery, active, setActive, refresh, signOut,
     clearRecovery: () => setRecovery(false),
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -11,6 +11,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatTime } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
+import { readCache } from '../../lib/offlineCache';
 import type { Child } from '../home/FamilyHome';
 import { INCIDENT_STATUS, type IncidentStatus } from '../alerts/Alerts';
 
@@ -255,17 +256,34 @@ function ChildWelfare({ child }: { child: Child }) {
 
 function FamilyWelfare() {
   const family = useRpc<{ children: Child[] }>('home_family');
+  // Which children to ask about comes first from the copy saved on this
+  // phone by Home, so their notes are asked for straight away; the
+  // server's own list replaces it a moment later. The notes themselves are
+  // always fresh, and the server refuses any child no longer linked.
+  const [early, setEarly] = useState<Child[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void readCache<{ children: Child[] }>('home_family', '{}').then((saved) => {
+      if (live && saved) setEarly(saved.data.children);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const kids = family.data?.children ?? (family.error ? null : early);
   return (
     <>
       <PageHeader title="Notes from the school" subtitle="About behaviour, wellbeing or incidents" />
-      <Loadable state={family}>
-        {(d) => d.children.length === 0 ? <EmptyState icon={HeartHandshake} title="No children linked yet" /> : (
+      {kids ? (
+        kids.length === 0 ? <EmptyState icon={HeartHandshake} title="No children linked yet" /> : (
           <div className="space-y-6">
-            {d.children.map((c) => <ChildWelfare key={c.id} child={c} />)}
+            {kids.map((c) => <ChildWelfare key={c.id} child={c} />)}
             <p className="text-caption text-ink-600">To talk about a note, message the form teacher in Messages.</p>
           </div>
-        )}
-      </Loadable>
+        )
+      ) : (
+        <Loadable state={family}>{() => null}</Loadable>
+      )}
     </>
   );
 }

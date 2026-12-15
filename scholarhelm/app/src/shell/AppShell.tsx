@@ -11,10 +11,12 @@ import { Crest, Initials } from '../design/bold';
 import { t, tn } from '../lib/i18n';
 import { useAuth } from '../auth/AuthProvider';
 import { isActive, navFor } from '../lib/nav';
+import { whenScreenReady } from '../lib/ready';
 import { useSchoolKind } from '../lib/schoolKind';
 import { ROLE_LABEL } from '../lib/types';
 import { supabase } from '../lib/supabase';
-import { DemoBanner } from './DemoBanner';
+import { LockScreen, usePhoneLock } from '../auth/PhoneLock';
+import { AppStatusContext, DemoBanner } from './DemoBanner';
 import { IdleWatcher } from './IdleWatcher';
 import { OfflineStrip } from './OfflineStrip';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -40,11 +42,18 @@ function useUnreadCount(userId: string | undefined, pathname: string): number {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (!userId) return;
-    supabase
+    let live = true;
+    // The bell's number waits until the screen shows its content, so it never slows a screen down.
+    void whenScreenReady(1500).then(() => supabase
       .from('notifications')
       .select('id', { count: 'exact', head: true })
       .is('read_at', null)
-      .then(({ count }) => setN(count ?? 0));
+      .then(({ count }) => {
+        if (live) setN(count ?? 0);
+      }));
+    return () => {
+      live = false;
+    };
   }, [userId, pathname]);
   return n;
 }
@@ -63,6 +72,7 @@ export function AppShell() {
   const unread = useUnreadCount(session?.user.id, location.pathname);
   const dir = useDirection(location.pathname);
   const kind = useSchoolKind(active?.school?.id);
+  const lock = usePhoneLock();
 
   // Move focus to the new screen's title so screen-reader users hear where they are.
   // A screen that is still loading has no title yet: wait for it (up to 5 s),
@@ -88,6 +98,9 @@ export function AppShell() {
   }, [location.pathname]);
 
   if (!active) return null;
+  // Phones: after 5 minutes away, nothing is shown until Face ID, the PIN or the password (step 3).
+  // The family time limit still applies under the lock.
+  if (lock.locked) return <><IdleWatcher /><LockScreen cold={false} onOpen={lock.open} /></>;
   const tabs = navFor(active.role, kind);
   const many = (ctx?.memberships.length ?? 0) > 1;
   const p = ctx?.profile;
@@ -103,7 +116,7 @@ export function AppShell() {
       <OfflineStrip />
       <IdleWatcher />
       <header className="sh-topbar sticky top-0 z-30" data-scrolled={scrolled ? '' : undefined}>
-        <div className="mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-5 lg:px-8">
+        <div className="sh-shell-row mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-5 lg:px-8">
           <Link to={account} className="inline-flex min-h-11 min-w-11 items-center no-underline hover:no-underline lg:hidden">
             <Initials name={fullName} />
             <span className="sr-only">{t('shell.account', { name: fullName })}</span>
@@ -134,7 +147,7 @@ export function AppShell() {
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-6xl">
+      <div className="sh-shell-row mx-auto flex max-w-6xl">
         <nav aria-label={t('shell.mainNav')} className="sticky top-[60px] hidden h-[calc(100dvh-60px)] w-64 shrink-0 flex-col gap-1 px-4 pb-4 pt-3 lg:flex">
           {tabs.map((tab) => {
             const on = isActive(tab.to, location.pathname);
@@ -172,7 +185,9 @@ export function AppShell() {
         </nav>
 
         <main id="main" className="relative z-[1] min-w-0 flex-1 px-5 pb-8 lg:px-8">
-          <DemoBanner />
+          <AppStatusContext.Provider value={ctx?.app ?? null}>
+            <DemoBanner />
+          </AppStatusContext.Provider>
           <ErrorBoundary resetKey={location.pathname}>
             <div key={location.pathname} className="sh-page" data-dir={dir}>
               <Outlet />

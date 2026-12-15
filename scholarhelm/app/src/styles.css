@@ -493,3 +493,11 @@ html[data-contrast="high"] :is(.sh-map-btn, .sh-bus-sheet, .sh-zone-banner, .sh-
   [data-home] > :not(:first-child) { margin-left: 51%; }
   [data-home] > :nth-child(2) { margin-top: 0 !important; }
 }
+
+/* Computers 1280 px and wider: pages with a wide table use the extra width
+   (docs/PHASES.md, step 2b, "wider tables for teachers and admins"). */
+@media (min-width: 1280px) {
+  html[data-wide-page] .sh-shell-row { max-width: 88rem; }
+}
+.sh-table th, .sh-table td { color: var(--color-ink); }
+.sh-table thead th { color: var(--color-ink-600); }

@@ -63,9 +63,11 @@ export function TripRoster() {
   const load = useCallback(async () => {
     setError(null);
     type Saved = { riders: Rider[]; stops: Stop[]; visited: string[] };
-    const [r, t] = await Promise.all([
+    // All at once: the riders, the route's stops (through the trip) and the stops already reached.
+    const [r, t, v] = await Promise.all([
       supabase.rpc('driver_roster', { p_trip_id: tripId }),
-      supabase.from('bus_trips').select('route_id').eq('id', tripId).maybeSingle(),
+      supabase.from('bus_trips').select('route_id, bus_routes(route_stops(id, seq, name, planned_time))').eq('id', tripId).maybeSingle(),
+      supabase.from('trip_stop_visits').select('stop_id').eq('trip_id', tripId),
     ]);
     let list: Rider[];
     if (r.error || t.error) {
@@ -79,17 +81,9 @@ export function TripRoster() {
       list = saved.data.riders;
     } else {
       list = (r.data as Rider[]) ?? [];
-      const routeId = (t.data as { route_id: string } | null)?.route_id;
-      let stopList: Stop[] = [];
-      let visitedList: string[] = [];
-      if (routeId) {
-        const [s, v] = await Promise.all([
-          supabase.from('route_stops').select('id, seq, name, planned_time').eq('route_id', routeId).order('seq'),
-          supabase.from('trip_stop_visits').select('stop_id').eq('trip_id', tripId),
-        ]);
-        stopList = (s.data as Stop[]) ?? [];
-        visitedList = ((v.data as { stop_id: string }[]) ?? []).map((x) => x.stop_id);
-      }
+      const trip = t.data as { route_id: string; bus_routes: { route_stops: Stop[] } | null } | null;
+      const stopList: Stop[] = [...(trip?.bus_routes?.route_stops ?? [])].sort((a, b) => a.seq - b.seq);
+      const visitedList: string[] = ((v.data as { stop_id: string }[]) ?? []).map((x) => x.stop_id);
       setStops(stopList);
       setVisited(new Set(visitedList));
       setSavedAt(null);

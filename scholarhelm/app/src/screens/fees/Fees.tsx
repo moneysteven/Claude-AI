@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { Receipt, Search, Wallet } from 'lucide-react';
 import {
-  Alert, Badge, Button, Card, Dialog, EmptyState, ListRow, Loadable, PageHeader, Stat, TextField, DateField } from '../../design';
+  Alert, Badge, Button, Card, DataTable, Dialog, EmptyState, ListRow, Loadable, PageHeader, Stat, TextField, DateField, useWide, useWidePage } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { formatDay, formatMoney, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -231,6 +231,8 @@ function FeesOffice() {
   const [search, setSearch] = useState('');
   const state = useRpc<Overview>(active?.school ? 'fee_overview' : null, { p_school: active?.school?.id, p_search: search || null });
   const isAdmin = active?.role === 'school_admin';
+  const wide = useWide();
+  useWidePage(wide);
   return (
     <>
       <PageHeader title="Fees" subtitle="Payments taken at the school office" />
@@ -260,7 +262,17 @@ function FeesOffice() {
                 <TextField className="flex-1" label="Find a student by name or number" value={query} maxLength={60} onChange={(e) => setQuery(e.target.value)} />
                 <Button type="submit" icon={Search} className="min-h-[52px]!">Find</Button>
               </form>
-              {d.students.length === 0 ? <EmptyState icon={Search} title="No students found" /> : (
+              {d.students.length === 0 ? <EmptyState icon={Search} title="No students found" /> : wide ? (
+                <DataTable caption="Students and what they owe" bare
+                  columns={[{ key: 'name', label: 'Student' }, { key: 'class', label: 'Class' }, { key: 'number', label: 'Student number' }, { key: 'owes', label: 'Owes', align: 'right' }]}
+                  rows={d.students.map((s) => ({
+                    key: s.id, to: `/fees/${s.id}`,
+                    cells: {
+                      name: s.name, class: s.class ?? 'No class', number: s.student_number,
+                      owes: <Badge kind={s.balance > 0 ? 'overdue' : 'paid'}>{s.balance > 0 ? formatMoney(Number(s.balance)) : 'Paid'}</Badge>,
+                    },
+                  }))} />
+              ) : (
                 <div className="divide-y divide-line">
                   {d.students.map((s) => (
                     <ListRow key={s.id} to={`/fees/${s.id}`} icon={Wallet} title={s.name}

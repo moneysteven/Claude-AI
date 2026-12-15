@@ -40,3 +40,28 @@ export function watchReady(): void {
   new MutationObserver(queue).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-busy', 'id'] });
   queue();
 }
+
+/**
+ * Resolves once the screen shows its content (the "data-ready" marker), or
+ * after `maxMs`, whichever comes first. Used to hold back work that can
+ * wait, such as checking the saved account details with the server, so it
+ * does not compete with the screen's own data on a slow signal (a browser
+ * opens only six connections to one server at a time).
+ */
+export function whenScreenReady(maxMs = 2500): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return resolve();
+    const root = document.documentElement;
+    if (root.hasAttribute('data-ready')) return resolve();
+    const done = () => {
+      obs.disconnect();
+      window.clearTimeout(timer);
+      resolve();
+    };
+    const obs = new MutationObserver(() => {
+      if (root.hasAttribute('data-ready')) done();
+    });
+    obs.observe(root, { attributes: true, attributeFilter: ['data-ready'] });
+    const timer = window.setTimeout(done, maxMs);
+  });
+}

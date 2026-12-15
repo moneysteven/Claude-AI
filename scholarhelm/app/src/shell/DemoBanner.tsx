@@ -1,7 +1,7 @@
 // "Demo data - not real" label, shown on every screen until the owner
 // turns on live mode in the database. The app never turns it on.
 // Step 2b: a small pill centred under the top bar (direction B and C).
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { AppStatus } from '../lib/types';
 import { t } from '../lib/i18n';
@@ -23,9 +23,11 @@ function loadAppStatus(): Promise<AppStatus | null> {
 }
 
 export function useAppStatus(): AppStatus | null {
+  // Signed in, the account details already carry it, so no extra request.
+  const fromCtx = useContext(AppStatusContext);
   const [status, setStatus] = useState<AppStatus | null>(cached);
   useEffect(() => {
-    if (cached) return;
+    if (cached || fromCtx) return;
     let live = true;
     void loadAppStatus().then((s) => {
       if (live && s) setStatus(s);
@@ -33,9 +35,12 @@ export function useAppStatus(): AppStatus | null {
     return () => {
       live = false;
     };
-  }, []);
-  return status;
+  }, [fromCtx]);
+  return fromCtx ?? status;
 }
+
+/** The app status from the signed-in account details (set by the shell). */
+export const AppStatusContext = createContext<AppStatus | null>(null);
 
 export function DemoBanner() {
   const status = useAppStatus();

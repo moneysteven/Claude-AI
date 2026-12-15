@@ -98,7 +98,7 @@ export function allowedPaths(role: Role): string[] {
   const extra: Partial<Record<Role, string[]>> = {
     school_admin: ['/register', '/notices', '/messages', '/fees', '/school-settings', '/overview', ...ACADEMICS.school_admin],
     teacher: ['/notices', '/timetable', '/welfare', '/fees', '/progress', ...ACADEMICS.teacher],
-    parent: ['/notices', '/marks', '/fees', '/welfare', '/progress', ...ACADEMICS.parent],
+    parent: ['/notices', '/timetable', '/marks', '/fees', '/welfare', '/progress', ...ACADEMICS.parent],
     student: ['/marks', '/bus', ...ACADEMICS.student],
   };
   return [...new Set([...common, ...NAV[role].map((n) => n.to), ...(extra[role] ?? [])])];

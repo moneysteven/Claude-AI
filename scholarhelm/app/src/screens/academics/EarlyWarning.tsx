@@ -5,7 +5,7 @@
 // with the reasons. Teachers see their form class (or the classes they
 // teach); deans, guidance and the school admin see the whole school.
 import { ShieldCheck } from 'lucide-react';
-import { Badge, Card, EmptyState, Loadable, PageHeader } from '../../design';
+import { Badge, Card, DataTable, EmptyState, Loadable, PageHeader, useWide, useWidePage } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
 import { useRpc } from '../../lib/useRpc';
 import { formatPercent } from '../../lib/format';
@@ -30,6 +30,8 @@ export const SCOPE_WORDS: Record<WarningData['scope'], string> = {
 export default function EarlyWarning() {
   const { active } = useAuth();
   const state = useRpc<WarningData>('early_warning', { p_school: active?.school?.id ?? '' });
+  const wide = useWide();
+  useWidePage(wide);
   return (
     <>
       <PageHeader title="Early warning" subtitle="Attendance under 90% this term, or marks down 5 points or more in 2 or more subjects." />
@@ -38,6 +40,22 @@ export default function EarlyWarning() {
           <Card title={`${SCOPE_WORDS[d.scope]}${d.term ? ` · ${d.term.name}` : ''}`} flush>
             {d.students.length === 0 ? (
               <EmptyState icon={ShieldCheck} title="No one on the list">Nobody is under 90% attendance or down in 2 or more subjects.</EmptyState>
+            ) : wide ? (
+              <div className="-mx-4 -my-1">
+                <DataTable caption="Students on the early warning list" bare
+                  columns={[{ key: 'name', label: 'Student' }, { key: 'class', label: 'Class' }, { key: 'att', label: 'Attendance', align: 'right' },
+                    { key: 'down', label: 'Subjects down', align: 'right' }, { key: 'why', label: 'Why' }]}
+                  rows={d.students.map((s) => ({
+                    key: s.student_id,
+                    cells: {
+                      name: s.name, class: s.class,
+                      att: s.attendance_percent == null ? '' : s.attendance_percent < d.threshold
+                        ? <Badge kind="absent">{formatPercent(s.attendance_percent)}</Badge> : formatPercent(s.attendance_percent),
+                      down: s.subjects_down >= 2 ? <Badge kind="warning">{s.subjects_down}</Badge> : String(s.subjects_down),
+                      why: <ul className="space-y-0.5 py-1 text-meta text-ink-600">{s.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>,
+                    },
+                  }))} />
+              </div>
             ) : (
               <ul className="divide-y divide-line">
                 {d.students.map((s) => (

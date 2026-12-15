@@ -1,4 +1,5 @@
-// Timetable for a student (their class) or a teacher (their lessons).
+// Timetable for a student (their class), a parent (each child's class, with
+// the child switcher in the top bar) or a teacher (their lessons).
 // Step 2b "B and C mixed" (docs/design/STEP2-MIX-BC.md): the hero card (B)
 // holds the lesson on now (or next) with its time range, room, progress bar
 // and "Next at 10:15 am"; under it the Day and Week switch, the rounded day
@@ -9,9 +10,10 @@
 import { useEffect, useState } from 'react';
 import { Coffee } from 'lucide-react';
 import { Button, Dialog, ErrorState, PageHeader, Skeleton } from '../../design';
-import { DayChips, EmptyIllustrated, Hero, HeroLesson, HeroNowLabel, LessonCard } from '../../design/bold';
+import { ChildSwitcher, DayChips, EmptyIllustrated, Hero, HeroLesson, HeroNowLabel, LessonCard } from '../../design/bold';
 import { subjectHue } from '../home/rows';
 import { useAuth } from '../../auth/AuthProvider';
+import { useSelectedChild } from '../../lib/child';
 import { formatDay, formatTime, todayJm } from '../../lib/format';
 import { t, tn } from '../../lib/i18n';
 import { lessonState, minutesLeft, minutesOf, nowAndNext, nowMinutesJm, progressOf } from '../../lib/lessons';
@@ -36,31 +38,70 @@ export function isoWeekday(date: string): number {
 
 const byStart = (a: Slot, b: Slot) => a.starts_at.localeCompare(b.starts_at);
 
+/** What the student and parent queries return: each child with their class's lessons. */
+interface ChildWeek {
+  id: string;
+  first_name: string;
+  class_id: string | null;
+  classes: {
+    name: string;
+    class_subjects: { class_id: string; teacher_id: string | null; subjects: { name: string } | null; timetable_slots: { weekday: number; starts_at: string; ends_at: string; room: string | null }[] }[];
+  } | null;
+}
+
+const CHILD_WEEK = 'id, first_name, class_id, classes(name, class_subjects(class_id, teacher_id, subjects(name), timetable_slots(weekday, starts_at, ends_at, room)))';
+
+/** One child's lessons, in the same shape as a teacher's. */
+export function slotsOf(c: ChildWeek): Slot[] {
+  const cls = c.classes;
+  if (!cls) return [];
+  return cls.class_subjects.flatMap((cs) => cs.timetable_slots.map((s) => ({
+    ...s, class_subjects: { class_id: cs.class_id, teacher_id: cs.teacher_id, subjects: { name: cs.subjects?.name ?? '' }, classes: { name: cls.name } },
+  }))).sort(byStart);
+}
+
 export default function Timetable() {
   const { active, session } = useAuth();
-  const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [kids, setKids] = useState<{ id: string; first_name: string; slots: Slot[] }[] | null>(null);
+  const [teaching, setTeaching] = useState<Slot[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const today = isoWeekday(todayJm());
+  const family = active?.role === 'student' || active?.role === 'parent';
 
+  // One request per screen: a student's or parent's lessons come with the
+  // child and class they belong to, so nothing waits for anything else.
   useEffect(() => {
     if (!active || !session) return;
+    let live = true;
     (async () => {
-      let q = supabase.from('timetable_slots')
-        .select('weekday, starts_at, ends_at, room, class_subjects!inner(class_id, teacher_id, subjects(name), classes(name))')
-        .order('starts_at');
-      if (active.role === 'student') {
-        const { data: me, error: e } = await supabase.from('students').select('class_id').eq('user_id', session.user.id).maybeSingle();
+      if (active.role === 'student' || active.role === 'parent') {
+        const q = active.role === 'student'
+          ? supabase.from('students').select(CHILD_WEEK).eq('user_id', session.user.id)
+          : supabase.from('guardian_links').select(`students(${CHILD_WEEK})`).eq('guardian_user_id', session.user.id);
+        const { data, error: e } = await q;
+        if (!live) return;
         if (e) return setError(friendlyError(e));
-        if (!me?.class_id) return setSlots([]);
-        q = q.eq('class_subjects.class_id', me.class_id);
-      } else {
-        q = q.eq('class_subjects.teacher_id', active.membership_id);
+        const rows = active.role === 'student' ? (data as unknown as ChildWeek[])
+          : (data as unknown as { students: ChildWeek | null }[]).map((g) => g.students).filter((c): c is ChildWeek => c !== null);
+        setKids(rows.map((c) => ({ id: c.id, first_name: c.first_name, slots: slotsOf(c) })));
+        return;
       }
-      const { data, error: e2 } = await q;
+      const { data, error: e2 } = await supabase.from('timetable_slots')
+        .select('weekday, starts_at, ends_at, room, class_subjects!inner(class_id, teacher_id, subjects(name), classes(name))')
+        .eq('class_subjects.teacher_id', active.membership_id)
+        .order('starts_at');
+      if (!live) return;
       if (e2) return setError(friendlyError(e2));
-      setSlots((data as unknown as Slot[]) ?? []);
+      setTeaching((data as unknown as Slot[]) ?? []);
     })();
+    return () => {
+      live = false;
+    };
   }, [active, session]);
+
+  const selectedId = useSelectedChild(kids?.map((k) => k.id) ?? []);
+  const kid = kids?.find((k) => k.id === selectedId) ?? null;
+  const slots = family ? (kids ? kid?.slots ?? [] : null) : teaching;
 
   const [open, setOpen] = useState<Slot | null>(null);
   const [view, setView] = useState<'day' | 'week'>('day');
@@ -70,7 +111,7 @@ export default function Timetable() {
   // One row per lesson time, one column per school day.
   const times = [...new Set(all.map((s) => s.starts_at))].sort();
   const at = (d: number, tm: string) => all.filter((s) => s.weekday === d && s.starts_at === tm);
-  const showClass = active?.role !== 'student';
+  const showClass = !family;
   const nowMin = nowMinutesJm();
   const isNow = (s: Slot) => s.weekday === today && lessonState(s, nowMin, true) === 'now';
   const subject = (s: Slot) => s.class_subjects.subjects.name;
@@ -94,13 +135,15 @@ export default function Timetable() {
 
   return (
     <>
-      <PageHeader title={t('timetable.title')} />
+      <PageHeader title={t('timetable.title')}
+        subtitle={active?.role === 'parent' && kid ? t('timetable.childLessons', { name: kid.first_name }) : undefined} />
+      {active?.role === 'parent' && kids && kid && <ChildSwitcher kids={kids} selected={kid.id} />}
       {error ? <ErrorState message={error} /> : !slots ? <Skeleton lines={5} /> : all.length === 0 ? (
         <EmptyIllustrated kind="no-lessons" title={t('timetable.noLessons')}>{t('timetable.noLessonsBody')}</EmptyIllustrated>
       ) : (
         <div className="space-y-6">
           {heroLesson && (
-            <Hero title={t('timetable.heroTitle')}
+            <Hero title={active?.role === 'parent' && kid ? t('timetable.heroTitleChild', { name: kid.first_name }) : t('timetable.heroTitle')}
               label={<HeroNowLabel pill={now ? t('timetable.now') : t('timetable.next')}
                 times={heroWhen ? `${heroWhen} · ${formatTime(heroLesson.starts_at)}` : t('timetable.range', { from: formatTime(heroLesson.starts_at), to: formatTime(heroLesson.ends_at) })} />}>
               <HeroLesson subject={subject(heroLesson)}
