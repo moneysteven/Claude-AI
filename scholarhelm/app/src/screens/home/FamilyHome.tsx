@@ -129,7 +129,7 @@ export function FamilyHome() {
 
             <Card title="Alerts from the school" flush
               action={d.unread > 0 ? (
-                <button type="button" className="font-semibold text-ink disabled:opacity-60" disabled={busy} onClick={markAllRead}>Mark all read</button>
+                <button type="button" className="inline-flex min-h-11 items-center font-semibold text-ink disabled:opacity-60" disabled={busy} onClick={markAllRead}>Mark all read</button>
               ) : undefined}>
               {d.alerts.length === 0 ? (
                 <EmptyRow>No alerts. Absences and school notices show here.</EmptyRow>

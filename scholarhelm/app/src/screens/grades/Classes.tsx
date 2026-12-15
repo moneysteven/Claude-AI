@@ -162,7 +162,7 @@ export function SubjectAssessments() {
 
   return (
     <>
-      <PageHeader title={cs ? `${cs.classes.name} · ${cs.subjects.name}` : 'Class'} subtitle={<Link to="/classes">All classes</Link>} />
+      <PageHeader title={cs ? `${cs.classes.name} · ${cs.subjects.name}` : 'Class'} subtitle={<Link to="/classes" className="inline-flex min-h-11 items-center">All classes</Link>} />
       <div className="space-y-4">
         <div className="flex flex-wrap items-start gap-3">
           <NewAssessment classSubjectId={csId} onCreated={load} />

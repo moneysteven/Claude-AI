@@ -5,81 +5,100 @@
 
 
 @theme {
-  /* The look of the original demo (scholarhelm-handover/docs/05-design-and-brand.md):
-     iOS grey page, white rounded cards, blue accent, floating glass tab bar.
-     Text shades are a little deeper than the demo's so they pass contrast checks. */
+  /* Step 2b, "B and C mixed" (owner, Tuesday 15 December 2026; docs/design/STEP2-MIX-BC.md).
+     Neutral page, white chunky cards, ink hero card, one green accent.
+     Tokens copied from docs/design/mockups/build-step2a.mjs (.day / .night). */
   --color-*: initial;
-  --color-white: #ffffff;
+  --color-white: #ffffff;       /* a card or sheet surface (turns #16181c at night) */
   --color-black: #000000;
   --color-transparent: transparent;
-  --color-helm: #0f1419;        /* accent: ink, as in X (owner, 14 December 2026: neutral, not colourful) */
+  --color-helm: #0f1419;        /* ink accent: links, active tab, focus ring */
   --color-helm-dark: #000000;   /* pressed */
-  --color-tint: #536471;        /* quiet grey for fills and decoration */
-  --color-deep: #1c1c1e;        /* near-black (Continue with Apple) */
+  --color-tint: #536471;        /* quiet grey for decoration */
+  --color-deep: #1c1c1e;        /* near-black */
   --color-flag: #34c759;        /* green dot: decoration only, never text */
-  --color-ok-50: #eff3f4;       /* soft grey: selected rows and tabs */
+  --color-ok-50: #eceef1;       /* selected rows and tabs */
   --color-good: #1f7a3a;        /* green text: present, paid, done */
   --color-good-50: #e8f6ec;
-  --color-gold: #ffd60a;        /* demo banner */
-  --color-gold-ink: #7a5c00;
-  --color-gold-50: #fff8e1;
+  --color-gold: #fff4c2;        /* demo label */
+  --color-gold-ink: #6b4f00;
+  --color-gold-50: #fff4c2;
   --color-ink: #0f1419;         /* main text */
-  --color-ink-600: #536471;     /* secondary text (demo rgba(60,60,67,.62), made solid and deeper) */
-  --color-ink-500: #8e8e93;     /* input borders */
-  --color-line: #eff3f4;        /* hairlines */
-  --color-page: #f5f5f7;        /* page background: never pure white (owner, 14 December 2026); true black in dark mode */
-  --color-accent: #0b6b4f;      /* the one accent: main call-to-action buttons only */
+  --color-ink-600: #536471;     /* secondary text */
+  --color-ink-500: #8e8e93;     /* input borders, chevrons */
+  --color-line: #dcdee2;        /* hairlines and the chunky card edge */
+  --color-page: #f2f2f7;        /* the grey page */
+  --color-accent: #0b6b4f;      /* the one accent: the main button on a screen */
+  --color-accent-edge: #064a36; /* the darker bottom edge of the green button */
   --color-on-accent: #ffffff;
-  --color-fill: #eff3f4;        /* search bars, segmented controls */
-  --color-danger: #c0281e;      /* red text (demo #ff3b30, deepened) */
-  --color-danger-50: #ffecea;
-  --color-warn: #b45309;        /* orange text (demo #ff9500, deepened) */
-  --color-warn-50: #fff3e0;
+  --color-fill: #eceef1;        /* round icons, chips, search bars, segmented controls */
+  --color-track: #e6e8eb;       /* empty part of bars and rings */
+  --color-danger: #c0281e;      /* red text */
+  --color-danger-50: #fdecea;
+  --color-warn: #a84a00;        /* orange text */
+  --color-warn-50: #fff1e0;
   --color-dot-green: #34c759;
   --color-dot-orange: #ff9500;
-  --color-dot-red: #ff3b30;
+  --color-dot-red: #e5372c;     /* red bars, rings and dots */
+  /* The hero card: ink in Day, white at Night (direction B). */
+  --color-hero: #0f1419;
+  --color-hero-ink: #ffffff;
+  --color-hero-sub: #aab4bd;
+  --color-hero-track: #2f3640;
+  --color-hero-red: #ff8a80;
+  --color-hero-bar: #ff6b61;
+  --color-hero-btn: #3ccf8e;
+  --color-hero-on: #0f1419;
+  --color-scrim: rgba(15, 20, 25, 0.4); /* behind sheets */
 
-  --font-display: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif; /* large page titles and the Home greeting, at 700 */
-  --font-mono: ui-monospace, "SF Mono", Menlo, monospace; /* small labels and time stamps, tabular numbers */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, system-ui, sans-serif; /* the phone's own font: no download */
+  /* Rounded headings (direction C), the system font for reading. No downloads. */
+  --font-display: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, system-ui, sans-serif;
 
-  /* One type scale, from the iOS text styles: 12 13 15 17 20 22 28 34 px.
-     Nothing below 12 px. */
-  --text-footnote: 0.75rem;     /* 12: tab labels, the smallest allowed */
+  /* Two weights only: regular and semibold. */
+  --font-weight-medium: 400;
+  --font-weight-bold: 600;
+
+  /* One type scale: 34 28 22 17 15 13 (and 12 for tab labels), plus the
+     48 px hero number, which is the only size outside the scale. */
+  --text-footnote: 0.75rem;     /* 12: tab labels only */
   --text-footnote--line-height: 1rem;
-  --text-caption: 0.8125rem;    /* 13: details under a row, help text */
+  --text-caption: 0.8125rem;    /* 13: details under a row, pills */
   --text-caption--line-height: 1.125rem;
-  --text-meta: 0.875rem;        /* 14: grey meta under a row (V12 brief) */
-  --text-meta--line-height: 1.25rem;
-  --text-row: 1rem;             /* 16: row titles (V12 brief, used medium) */
+  --text-meta: 0.8125rem;       /* 13: grey meta under a row */
+  --text-meta--line-height: 1.125rem;
+  --text-row: 1.0625rem;        /* 17: row titles */
   --text-row--line-height: 1.375rem;
-  --text-subhead: 0.9375rem;    /* 15: chips, secondary lines */
+  --text-subhead: 0.9375rem;    /* 15: secondary lines */
   --text-subhead--line-height: 1.25rem;
   --text-body: 1.0625rem;       /* 17: body and buttons */
   --text-body--line-height: 1.375rem;
-  --text-lead: 1.0625rem;       /* 17: same as body, used semibold */
+  --text-lead: 1.0625rem;       /* 17: the same as body, used semibold */
   --text-lead--line-height: 1.375rem;
-  --text-title-sm: 1.25rem;     /* 20: section and card titles */
-  --text-title-sm--line-height: 1.5rem;
+  --text-title-sm: 1.375rem;    /* 22: section titles */
+  --text-title-sm--line-height: 1.75rem;
   --text-driver: 1.375rem;      /* 22: the driver's big buttons */
   --text-driver--line-height: 1.75rem;
-  --text-title: 1.75rem;        /* 28: titles on sign-in screens and big numbers */
+  --text-title: 1.75rem;        /* 28: titles on sign-in screens */
   --text-title--line-height: 2.125rem;
-  --text-display: 1.75rem;      /* 28: big numbers on summary tiles */
+  --text-display: 1.75rem;      /* 28: big numbers on tiles */
   --text-display--line-height: 2.125rem;
-  --text-large: 1.875rem;       /* 30: large page titles (V12 brief: 30/700) */
-  --text-large--line-height: 2.25rem;
+  --text-large: 1.75rem;        /* 28: page titles and the greeting */
+  --text-large--line-height: 2.125rem;
+  --text-huge: 2.125rem;        /* 34 */
+  --text-huge--line-height: 2.5625rem;
+  --text-hero: 3rem;            /* 48: the one hero number */
+  --text-hero--line-height: 3.5rem;
 
-  /* Corners: 8 chips and small images, 12 buttons and fields, 16 cards and
-     grouped lists, 22 the app icon and sheets, fully round for dots and pills. */
+  /* Corners: 12 rows and controls, 20 cards; pills fully round. */
   --radius-chip: 8px;
   --radius-control: 12px;
-  --radius-card: 16px;
-  --radius-sheet: 22px;
+  --radius-card: 20px;
+  --radius-sheet: 24px;
 
-  /* Two shadows only: a soft one for cards, a deeper one for sheets and
-     things that float (tab bar, app icon). */
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06);
+  /* Two elevations: flat with a line (cards), raised (sheets). */
+  --shadow-card: 0 3px 0 var(--color-line);
   --shadow-dialog: 0 12px 40px rgba(0, 0, 0, 0.16);
 }
 
@@ -89,6 +108,7 @@ html[data-text="large"] { font-size: 125%; }
 /* High contrast (required by the brief). */
 html[data-contrast="high"] {
   --color-accent: #000000;
+  --color-accent-edge: #000000;
   --color-on-accent: #ffffff;
   --color-helm: #000000;
   --color-helm-dark: #000000;
@@ -99,13 +119,16 @@ html[data-contrast="high"] {
   --color-deep: #000000;
   --color-good: #000000;
   --color-danger: #8a0000;
+  --color-hero: #000000;
+  --color-hero-sub: #ffffff;
+  --color-hero-red: #ffffff;
+  --color-hero-btn: #ffffff;
+  --color-hero-on: #000000;
 }
 /* ===================================================================
-   Dark mode (V12 brief, rule 10): follows the phone setting. True black
-   page, #16181c groups, #2f3336 separators, #e7e9ea text, #71767b
-   secondary text. "white" is the colour of a group or sheet, so every
-   bg-white surface turns #16181c, and text-white on an ink button turns
-   dark (a light button with dark text, as in X). High contrast stays light.
+   Night (follows the phone setting). True black page, #16181c cards,
+   #2f3336 lines, #e7e9ea text, #8b98a5 grey text (4.5:1 or better on
+   black and on cards). The hero card turns white. High contrast stays light.
    =================================================================== */
 @media (prefers-color-scheme: dark) {
   :root:not([data-contrast="high"]) {
@@ -113,26 +136,38 @@ html[data-contrast="high"] {
     --color-white: #16181c;
     --color-helm: #e7e9ea;
     --color-helm-dark: #ffffff;
-    --color-tint: #71767b;
+    --color-tint: #8b98a5;
     --color-deep: #2f3336;
     --color-ok-50: #202327;
     --color-good: #00ba7c;
     --color-good-50: #0d2219;
+    --color-gold: #2b2405;
     --color-gold-ink: #f5c400;
-    --color-gold-50: #241f06;
+    --color-gold-50: #2b2405;
     --color-ink: #e7e9ea;
-    --color-ink-600: #71767b;
+    --color-ink-600: #8b98a5;
     --color-ink-500: #5b6268;
     --color-line: #2f3336;
     --color-page: #000000;
     --color-accent: #3ccf8e;
+    --color-accent-edge: #1f8a5b;
     --color-on-accent: #0f1419;
     --color-fill: #202327;
+    --color-track: #2a2d31;
     --color-danger: #ff6b6b;
     --color-danger-50: #2a1214;
     --color-warn: #ffad1f;
     --color-warn-50: #2a1f0a;
-    --shadow-card: none;
+    --color-dot-red: #ff5a52;
+    --color-hero: #ffffff;
+    --color-hero-ink: #0f1419;
+    --color-hero-sub: #536471;
+    --color-hero-track: #e6e8eb;
+    --color-hero-red: #c0281e;
+    --color-hero-bar: #e5372c;
+    --color-hero-btn: #0b6b4f;
+    --color-hero-on: #ffffff;
+    --color-scrim: rgba(91, 112, 131, 0.35);
     --shadow-dialog: 0 12px 40px rgba(0, 0, 0, 0.6);
   }
 }
@@ -374,7 +409,7 @@ html[data-contrast="high"] .sh-week-cell { background: #fff; color: #000; box-sh
 .sh-ring { transition: stroke-dashoffset 0.6s ease-out; animation: sh-ring-in 0.6s 0.1s ease-out backwards; }
 /* iOS segmented control with a sliding white pill. */
 .sh-seg { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: rgba(118, 118, 128, 0.12); }
-.sh-seg > button { flex: 1; min-height: 36px; border-radius: 8px; font-weight: 600; font-size: 15px; color: var(--color-ink); transition: background-color 0.3s var(--sh-ease), box-shadow 0.3s var(--sh-ease); }
+.sh-seg > button { flex: 1; min-height: 44px; border-radius: 8px; font-weight: 600; font-size: 15px; color: var(--color-ink); transition: background-color 0.3s var(--sh-ease), box-shadow 0.3s var(--sh-ease); }
 .sh-seg > button[aria-selected="true"] { background: var(--sh-seg-on, #fff); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); }
 @media (prefers-reduced-motion: reduce) { .sh-expand { transition: none; } .sh-ring { animation: none; } }
 

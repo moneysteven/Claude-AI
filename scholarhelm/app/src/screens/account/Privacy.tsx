@@ -197,7 +197,7 @@ export default function Privacy() {
           {school?.dpo_name || school?.dpo_email ? (
             <div className="space-y-1 [overflow-wrap:anywhere]">
               {school.dpo_name && <p className="font-semibold">{school.dpo_name}</p>}
-              {school.dpo_email && <p><a href={`mailto:${school.dpo_email}`}>{school.dpo_email}</a></p>}
+              {school.dpo_email && <p><a href={`mailto:${school.dpo_email}`} className="inline-flex min-h-11 items-center break-all">{school.dpo_email}</a></p>}
               {school.dpo_phone && <p>{school.dpo_phone}</p>}
             </div>
           ) : (

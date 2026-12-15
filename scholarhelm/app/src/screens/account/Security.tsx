@@ -8,7 +8,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { MfaSetup } from '../../auth/MfaScreens';
 import { NewPasswordForm } from '../../auth/PasswordScreens';
 import { clearPhoneSecret } from '../../lib/rememberedPhone';
-import { friendlyError, supabase } from '../../lib/supabase';
+import { friendlyError, passkeysOnServer, supabase } from '../../lib/supabase';
 
 /** Face ID / fingerprint: turn it on for this phone, see and remove phones. */
 function BiometricCard() {
@@ -17,7 +17,11 @@ function BiometricCard() {
   const [list, setList] = useState<PasskeyListItem[] | null>(null);
   const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [server, setServer] = useState<boolean | null>(null);
   const load = useCallback(async () => {
+    const on = await passkeysOnServer();
+    setServer(on);
+    if (!on) return setList([]);
     const { data, error } = await supabase.auth.passkey.list();
     setList(error ? [] : (data ?? []));
   }, []);
@@ -48,10 +52,12 @@ function BiometricCard() {
       <div className="space-y-3">
         <p>Sign in with your face or finger instead of typing your password. Your phone checks it; the school never sees your face or fingerprint.</p>
         {msg && <Alert tone={msg.tone} title={msg.tone === 'success' ? 'Saved' : 'Not turned on'}>{msg.text}</Alert>}
-        {ok === false ? (
+        {server === false ? (
+          <p className="text-ink-600">This is not switched on for the app yet. The school's administrator can ask Steven Scale Solutions to turn it on.</p>
+        ) : ok === false ? (
           <p className="text-ink-600">This phone or browser cannot do it. Set up a screen lock with Face ID, Touch ID or a fingerprint, or try another phone.</p>
         ) : (
-          <Button icon={Fingerprint} onClick={() => void turnOn()} disabled={busy || ok === null}>
+          <Button icon={Fingerprint} onClick={() => void turnOn()} disabled={busy || ok === null || server === null}>
             {busy ? 'Waiting for your phone…' : `Turn on ${word} for this phone`}
           </Button>
         )}

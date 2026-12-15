@@ -121,7 +121,7 @@ export function NewConversation() {
   const select = 'min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
   return (
     <>
-      <PageHeader title="New message" subtitle={<Link to="/messages">Back to messages</Link>} />
+      <PageHeader title="New message" subtitle={<Link to="/messages" className="inline-flex min-h-11 items-center">Back to messages</Link>} />
       <div className="space-y-4">
         <HoursNote />
         <Card>
@@ -239,7 +239,7 @@ export function Conversation() {
                     <Clock aria-hidden="true" className="size-4" />
                     {mine ? 'You' : meta?.with ?? 'Them'} · {relativeTime(m.created_at)}
                     {!mine && !m.hidden_at && (
-                      <button type="button" className="ml-2 inline-flex min-h-8 items-center gap-1 underline" onClick={() => setReporting(m)}>
+                      <button type="button" className="ml-2 inline-flex min-h-11 min-w-11 items-center gap-1 underline" onClick={() => setReporting(m)}>
                         <Flag aria-hidden="true" className="size-4" /> Report
                       </button>
                     )}

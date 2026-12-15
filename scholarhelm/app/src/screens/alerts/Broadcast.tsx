@@ -145,8 +145,9 @@ export function BroadcastStatus() {
     return () => window.clearInterval(t);
   }, [id, tick]);
 
-  if (error) return <ErrorState message={error} onRetry={() => { setError(null); setTick((t) => t + 1); }} />;
-  if (!sent || !status) return <Skeleton lines={3} />;
+  // Every state has the page title, so the screen reader and the check script know where they are.
+  if (error) return <><PageHeader title="Broadcast sent" /><ErrorState message={error} onRetry={() => { setError(null); setTick((t) => t + 1); }} /></>;
+  if (!sent || !status) return <><PageHeader title="Broadcast sent" /><Skeleton lines={3} /></>;
   return (
     <>
       <PageHeader title="Broadcast sent" subtitle={`${formatDay(sent.sent_at)}, ${formatTime(sent.sent_at)}`} />
@@ -187,9 +188,9 @@ export function BroadcastView() {
       });
   }, [id]);
 
-  if (error) return <ErrorState message={error} />;
-  if (sent === undefined) return <Skeleton lines={2} />;
-  if (sent === null) return <EmptyState icon={Megaphone} title="This message is not available" />;
+  if (error) return <><PageHeader title="Urgent message from the school" /><ErrorState message={error} /></>;
+  if (sent === undefined) return <><PageHeader title="Urgent message from the school" /><Skeleton lines={2} /></>;
+  if (sent === null) return <><PageHeader title="Urgent message from the school" /><EmptyState icon={Megaphone} title="This message is not available" /></>;
   return (
     <>
       <PageHeader title="Urgent message from the school" />

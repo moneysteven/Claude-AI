@@ -56,7 +56,7 @@ export function TeacherHome({ school }: { school: string | null }) {
               </div>
             </Card>
 
-            <Card title="Your lessons today" action={<Link to="/timetable" className="font-semibold text-ink no-underline">Timetable</Link>} flush>
+            <Card title="Your lessons today" action={<Link to="/timetable" className="inline-flex min-h-11 items-center font-semibold text-ink no-underline">Timetable</Link>} flush>
               {d.lessons.length === 0 ? (
                 <EmptyRow>No lessons today.</EmptyRow>
               ) : (

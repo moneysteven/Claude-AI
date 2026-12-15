@@ -91,7 +91,7 @@ export function AppShell() {
       <IdleWatcher />
       <header className="sh-glass sticky top-0 z-30 border-b border-line/70">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 lg:px-6">
-          <Link to="/today" className="no-underline hover:no-underline" aria-label="ScholarHelm JA, go to Today">
+          <Link to="/today" className="inline-flex min-h-11 items-center no-underline hover:no-underline" aria-label="ScholarHelm JA, go to Today">
             <BrandMark />
           </Link>
           <div className="ml-auto flex items-center gap-1">

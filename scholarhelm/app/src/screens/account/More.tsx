@@ -43,7 +43,7 @@ export function More() {
         <Card>
           <p className="text-title-sm font-semibold">{p ? `${p.first_name} ${p.last_name}` : ''}</p>
           <p className="text-ink-600">{active ? ROLE_LABEL[active.role] : ''}{active?.school ? ` · ${active.school.name}` : ''}</p>
-          {p?.email && !p.email.endsWith('.invalid') && <p className="text-ink-600">{p.email}</p>}
+          {p?.email && !p.email.endsWith('.invalid') && <p className="break-all text-ink-600">{p.email}</p>}
         </Card>
         <Card>
           <div className="divide-y divide-line">

@@ -8,6 +8,8 @@ import type { Membership, MyContext } from '../lib/types';
 import { clearPhoneSecret, readPhoneSecret, savePhoneSecret, type PhoneSecret } from '../lib/rememberedPhone';
 import { isSharedDevice } from '../lib/sharedDevice';
 
+const refusedThisTab = new Set<string>();
+
 /** Drivers: use the remembered phone, or remember this one after the code. Returns the context to show. */
 async function rememberedPhoneStep(uid: string, ctx: MyContext, aal: 'aal1' | 'aal2' | null): Promise<MyContext> {
   if (!ctx.memberships.some((m) => m.mfa_rule === 'once_per_phone')) return ctx;
@@ -24,9 +26,11 @@ async function rememberedPhoneStep(uid: string, ctx: MyContext, aal: 'aal1' | 'a
       const again = await supabase.rpc('my_context');
       return again.error ? { ...ctx, remembered_phone: true } : (again.data as MyContext);
     }
-    if (aal === 'aal2' && !isSharedDevice() && !readPhoneSecret(uid, Date.now() + 24 * 3600 * 1000)) {
+    if (aal === 'aal2' && !isSharedDevice() && !readPhoneSecret(uid, Date.now() + 24 * 3600 * 1000) && !refusedThisTab.has(uid)) {
       const { data, error } = await supabase.rpc('remember_this_phone', { p_label: null });
       if (!error && data) savePhoneSecret(uid, data as PhoneSecret);
+      // Refused (for example the daily limit): do not ask again on every screen.
+      else if (error) refusedThisTab.add(uid);
     }
   } catch {
     /* no signal: the code is asked for as usual */

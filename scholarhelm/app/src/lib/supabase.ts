@@ -48,6 +48,23 @@ export const supabase = {
   rpc: rest.rpc.bind(rest),
 };
 
+let passkeyCheck: Promise<boolean> | null = null;
+/**
+ * Is Face ID / fingerprint sign-in (passkeys) switched on in this Supabase
+ * project? It is set by hand in the dashboard, so the app asks the sign-in
+ * server's public settings once instead of calling a feature that is off.
+ */
+export function passkeysOnServer(): Promise<boolean> {
+  passkeyCheck ??= fetch(`${base}/auth/v1/settings`, { headers: { apikey: anon } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((s: { passkeys_enabled?: boolean } | null) => s?.passkeys_enabled === true)
+    .catch(() => {
+      passkeyCheck = null; // offline: ask again next time
+      return false;
+    });
+  return passkeyCheck;
+}
+
 /** File storage, without the storage library: upload one file, or open one as a private link on this phone. */
 export const storage = {
   async upload(bucket: string, path: string, file: Blob): Promise<void> {

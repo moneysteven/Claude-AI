@@ -340,5 +340,10 @@ export default function Fees() {
   const office = useFeesOffice();
   if (active?.role === 'parent') return <FamilyFees />;
   if (office) return <FeesOffice />;
-  return <EmptyState icon={Wallet} title="Fees are handled by the school office" />;
+  return (
+    <>
+      <PageHeader title="Fees" />
+      <EmptyState icon={Wallet} title="Fees are handled by the school office" />
+    </>
+  );
 }
