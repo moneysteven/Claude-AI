@@ -17,6 +17,8 @@ import { biometricName, canUseBiometric, capital, wasCancelled } from './biometr
 import { SIGNOUT_REASON_KEY, useAuth } from './AuthProvider';
 import { useAppStatus } from '../shell/DemoBanner';
 import { t, type StringKey } from '../lib/i18n';
+import { isComputer } from '../lib/device';
+import { recordRight, recordWrong, waitLeft, waitWords } from '../lib/tries';
 
 type Mode = 'email' | 'student';
 
@@ -96,7 +98,9 @@ function signOutMessage(reason: string | null): string | null {
 
 export function SignIn() {
   const [role, setRole] = useState<RoleKey | null>(rememberedRole);
-  const [emailOpen, setEmailOpen] = useState(false);
+  // Step 3: on a computer the password comes first; on a phone, Face ID or the PIN.
+  const [computer] = useState(isComputer);
+  const [emailOpen, setEmailOpen] = useState(computer);
   const [phone, setPhone] = useState('');
   const mode: Mode = role === 'student' ? 'student' : 'email';
   const [email, setEmail] = useState('');
@@ -148,7 +152,7 @@ export function SignIn() {
     setRole(null);
     setError(null);
     setFieldError({});
-    setEmailOpen(false);
+    setEmailOpen(computer);
     try {
       localStorage.removeItem(ROLE_KEY);
     } catch {
@@ -207,15 +211,23 @@ export function SignIn() {
     setFieldError(errs);
     if (Object.keys(errs).length || !loginEmail) return;
 
+    // Growing delays after wrong passwords (docs/PHASES.md, step 3).
+    const wait = await waitLeft(loginEmail);
+    if (wait > 0) {
+      setError(t('tries.wait', { time: waitWords(wait) }));
+      return;
+    }
     setBusy(true);
     setSharedDevice(shared);
     const { error: err } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
     setBusy(false);
+    if (!err) void recordRight(loginEmail);
     if (err) {
+      const next = err.status === 400 ? await recordWrong(loginEmail) : 0;
       if (err.status === 429) setError(t('auth.errTooMany'));
-      else if (err.status === 400) setError(mode === 'student'
+      else if (err.status === 400) setError(`${mode === 'student'
         ? t('auth.errStudent')
-        : t('auth.errWrong'));
+        : t('auth.errWrong')}${next > 0 ? ` ${t('tries.wait', { time: waitWords(next) })}` : ''}`);
       else if (!navigator.onLine) setError(t('auth.errOffline'));
       else setError(t('auth.errOther'));
       setPassword('');
@@ -356,13 +368,27 @@ export function SignIn() {
 
       <div className="mt-4 space-y-3">
         {mode === 'student' ? (
+          computer ? (
+            <>
+              <div className="sh-card rounded-card border border-transparent bg-white p-4">{form}</div>
+              {bioButton}
+            </>
+          ) : (
+            <>
+              {bioButton}
+              <div className="sh-card rounded-card border border-transparent bg-white p-4">{form}</div>
+            </>
+          )
+        ) : computer ? (
           <>
-            <div className="sh-card rounded-card border border-transparent bg-white p-4">{form}</div>
+            {/* Computer: the password form first, then Face ID or Windows Hello. */}
+            <div className="sh-card rounded-card border border-transparent bg-white p-4" data-first="password">{form}</div>
             {bioButton}
           </>
         ) : (
           <>
-            {/* Apple, Google and text-message codes are hidden until each is switched on (docs/PHASES.md, step 2b). */}
+            {/* Phone: Face ID or fingerprint first. Apple, Google and text-message codes are hidden until each is switched on (docs/PHASES.md, step 2b). */}
+            {bioButton}
             {APPLE_ON && (
               <button type="button" className={`${ssoBtn} bg-ink text-page`} onClick={() => void oauth('apple')}>
                 <AppleLogo /> {t('auth.apple')}
@@ -378,7 +404,6 @@ export function SignIn() {
               <Mail aria-hidden="true" className="size-5" /> {t('auth.email')}
             </button>
             {emailOpen && <div className="sh-card rounded-card border border-transparent bg-white p-4">{form}</div>}
-            {bioButton}
             {SMS_ON && (
               <>
                 <div className="text-left">

@@ -16,6 +16,31 @@ const BOOT_CSS =
   'text-align:center;padding:1.5rem}.boot p{margin:0}.boot-name{font-size:1.5rem;font-weight:700}.boot-small{font-size:.875rem}';
 const BOOT_HASH = `'sha256-${createHash('sha256').update(BOOT_CSS).digest('base64')}'`;
 
+/**
+ * The Content Security Policy (docs/PHASES.md, step 3). The header in
+ * _headers is the main one; index.html carries the same policy in a <meta>
+ * tag for hosts that cannot send headers. A meta tag cannot carry
+ * frame-ancestors, so that one is only in the header (and X-Frame-Options).
+ */
+export function contentSecurityPolicy(origin: string, header: boolean, trustedTypes = true): string {
+  const wss = origin.replace(/^http/, 'ws');
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    `style-src 'self' ${BOOT_HASH}`,
+    "img-src 'self' data: blob: https://tile.openstreetmap.org",
+    "font-src 'self'",
+    `connect-src 'self' ${origin} ${wss}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    ...(header ? ["frame-ancestors 'none'"] : []),
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+    ...(trustedTypes ? ["require-trusted-types-for 'script'", 'trusted-types default'] : []),
+  ].join('; ');
+}
+
 // Writes dist/_headers (read by Cloudflare Pages and Netlify) with a strict
 // Content Security Policy that only allows our own files and our own
 // Supabase project.
@@ -27,6 +52,13 @@ function securityHeaders(supabaseUrl: string): Plugin {
       order: 'post',
       handler(html) {
         let out = html.replace('</title>', `</title>\n    <style>${BOOT_CSS}</style>`);
+        // The same policy as the header, as a fallback for other hosts (first in <head>, before any script or style).
+        try {
+          const origin = new URL(supabaseUrl).origin;
+          out = out.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(origin, false)}" />`);
+        } catch {
+          /* checked again in generateBundle */
+        }
         // Start the connection to Supabase while the app's code downloads.
         try {
           const origin = new URL(supabaseUrl).origin;
@@ -49,21 +81,8 @@ function securityHeaders(supabaseUrl: string): Plugin {
       } catch {
         throw new Error('VITE_SUPABASE_URL is missing or not a web address. Copy .env.example to .env.local and fill it in.');
       }
-      const wss = origin.replace(/^http/, 'ws');
-      const csp = [
-        "default-src 'self'",
-        "script-src 'self'",
-        `style-src 'self' ${BOOT_HASH}`,
-        "img-src 'self' data: blob: https://tile.openstreetmap.org",
-        "font-src 'self'",
-        `connect-src 'self' ${origin} ${wss}`,
-        "worker-src 'self'",
-        "manifest-src 'self'",
-        "frame-ancestors 'none'",
-        "base-uri 'self'",
-        "form-action 'self'",
-        "object-src 'none'",
-      ].join('; ');
+      const csp = contentSecurityPolicy(origin, true);
+      const swCsp = contentSecurityPolicy(origin, true, false);
       const headers = [
         '/*',
         `  Content-Security-Policy: ${csp}`,
@@ -73,11 +92,15 @@ function securityHeaders(supabaseUrl: string): Plugin {
         '  Cross-Origin-Opener-Policy: same-origin',
         '  Strict-Transport-Security: max-age=31536000; includeSubDomains',
         '  Permissions-Policy: geolocation=(self), camera=(self), microphone=(), payment=(), usb=(), interest-cohort=()',
+        // The service worker gets the same policy without Trusted Types: the
+        // page's default policy (src/lib/trustedTypes.ts) does not exist inside it.
+        '/sw.js',
+        '  ! Content-Security-Policy',
+        `  Content-Security-Policy: ${swCsp}`,
+        '  Cache-Control: no-cache',
         '/assets/*',
         '  Cache-Control: public, max-age=31536000, immutable',
         '/index.html',
-        '  Cache-Control: no-cache',
-        '/sw.js',
         '  Cache-Control: no-cache',
         '',
       ].join('\n');

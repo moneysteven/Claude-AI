@@ -9,14 +9,15 @@ import { isNetworkError } from '../lib/offlineCache';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Dialog } from '../design';
 import { useAuth } from '../auth/AuthProvider';
-import { idleState, lastActivity, markActivity } from '../lib/idle';
+import { awayAtStart, idleState, lastActivity, markActivity } from '../lib/idle';
+import { lastProofAt } from '../lib/reauth';
 
 const DEFAULT_MINUTES: Record<string, number> = {
   school_admin: 15, ministry_viewer: 15, teacher: 30, driver: 30, parent: 60 * 24, student: 60 * 24,
 };
 
 export function IdleWatcher() {
-  const { active, signOut } = useAuth();
+  const { active, signOut, session } = useAuth();
   const minutes = active?.settings?.timeout_minutes ?? DEFAULT_MINUTES[active?.role ?? 'student'] ?? 30;
   const started = useRef(Date.now());
   const [warning, setWarning] = useState(false);
@@ -25,6 +26,13 @@ export function IdleWatcher() {
   const onRoute = useRef<{ at: number; value: boolean; asking: boolean }>({ at: 0, value: false, asking: false });
 
   useEffect(() => {
+    // Opened again after longer than the limit (families: 7 days)? Signed out
+    // straight away. Supabase's own inactivity limit is a paid feature, so the
+    // app enforces it (docs/THREAT-MODEL.md).
+    if (!isDriver && awayAtStart(minutes * 60_000, lastProofAt(session?.access_token))) {
+      void signOut('idle');
+      return;
+    }
     markActivity();
     let last = 0;
     const onActivity = () => {
@@ -74,6 +82,7 @@ export function IdleWatcher() {
       events.forEach((e) => window.removeEventListener(e, onActivity));
       window.clearInterval(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [minutes, signOut, isDriver]);
 
   return (

@@ -43,7 +43,8 @@ function roleFor(email: string): string {
 export async function signInWithEmail(page: Page, email: string) {
   await page.goto('/sign-in');
   await chooseRole(page, roleFor(email));
-  await page.getByRole('button', { name: 'Continue with Email' }).click();
+  // Phones open the email form with a button; computers show it first (step 3).
+  if (!(await page.getByLabel('Email', { exact: true }).isVisible())) await page.getByRole('button', { name: 'Continue with Email' }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();

@@ -37,3 +37,23 @@ export function lastActivity(fallback: number): number {
     return fallback;
   }
 }
+
+/** The last activity stored on this device when the app started (0 when none), read before anything marks a new one. */
+export const BOOT_ACTIVITY: number = (() => {
+  try {
+    const v = Number(localStorage.getItem(KEY));
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  } catch {
+    return 0;
+  }
+})();
+
+/**
+ * Was the person away longer than `limitMs` when the app started? Counts
+ * from the later of their last activity on this device and their last
+ * sign-in (a fresh sign-in is never "away").
+ */
+export function awayAtStart(limitMs: number, lastProof: number | null, now: number = Date.now(), boot: number = BOOT_ACTIVITY): boolean {
+  const since = Math.max(boot, lastProof ?? 0);
+  return since > 0 && now - since > limitMs;
+}

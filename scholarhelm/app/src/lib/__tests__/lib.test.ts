@@ -39,17 +39,17 @@ describe('format', () => {
 
 describe('password', () => {
   it('refuses short or simple passwords', () => {
-    expect(checkPassword('short1', []).ok).toBe(false);
-    expect(checkPassword('onlyletterslong', []).ok).toBe(false);
+    expect(checkPassword('short1').ok).toBe(false);
+    expect(checkPassword('onlyletterslong').ok).toBe(false);
   });
   it('accepts a long password with letters and numbers', () => {
-    const r = checkPassword('mango tree 2027 river', []);
+    const r = checkPassword('mango tree 2027 river');
     expect(r.ok).toBe(true);
     expect(r.score).toBeGreaterThanOrEqual(2);
   });
   it('marks down passwords containing the person’s own name', () => {
-    const plain = checkPassword('Kemarstudent2027!', []);
-    const named = checkPassword('Kemarstudent2027!', ['Kemar']);
+    const plain = checkPassword('Kemarstudent2027!');
+    const named = checkPassword('Kemarstudent2027!', { names: ['Kemar'] });
     expect(named.score).toBeLessThan(plain.score);
   });
 });

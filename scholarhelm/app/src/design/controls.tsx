@@ -1,9 +1,10 @@
 // Buttons, text fields, password field and on/off switch. Every screen
 // uses these; no screen makes its own.
-import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { Eye, EyeOff, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { formatDay } from '../lib/format';
+import { t } from '../lib/i18n';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
 type Size = 'normal' | 'driver';
@@ -123,20 +124,41 @@ export const DateField = forwardRef<HTMLInputElement, Omit<FieldProps, 'type'> &
   return <TextField ref={ref} type="date" value={value} help={valid ? <>{formatDay(value)}{help ? <> · {help}</> : null}</> : help} {...rest} />;
 });
 
-export const PasswordField = forwardRef<HTMLInputElement, Omit<FieldProps, 'type'>>(function PasswordField(props, ref) {
+/**
+ * A password field with a Show/Hide button and a Caps Lock warning
+ * (docs/PHASES.md, step 3). The warning shows while the field has focus and
+ * the keyboard reports Caps Lock on.
+ */
+export const PasswordField = forwardRef<HTMLInputElement, Omit<FieldProps, 'type'>>(function PasswordField(
+  { onKeyDown, onKeyUp, onBlur, ...props }, ref,
+) {
   const [shown, setShown] = useState(false);
+  const [caps, setCaps] = useState(false);
+  const watchCaps = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (typeof e.getModifierState === 'function') setCaps(e.getModifierState('CapsLock'));
+  };
   return (
     <div className="relative">
-      <TextField ref={ref} type={shown ? 'text' : 'password'} {...props} />
+      <TextField ref={ref} type={shown ? 'text' : 'password'} className="[&_input]:pr-24" {...props}
+        onKeyDown={(e) => { watchCaps(e); onKeyDown?.(e); }}
+        onKeyUp={(e) => { watchCaps(e); onKeyUp?.(e); }}
+        onBlur={(e) => { setCaps(false); onBlur?.(e); }} />
       <button
         type="button"
-        className="absolute right-1 top-[26px] inline-flex min-h-11 min-w-11 items-center justify-center rounded-control text-ink-600 hover:text-ink"
+        className="absolute right-1 top-[26px] inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-control px-2 text-caption font-semibold text-ink-600 hover:text-ink"
         onClick={() => setShown((s) => !s)}
-        aria-label={shown ? 'Hide password' : 'Show password'}
+        aria-label={shown ? t('password.hideLabel') : t('password.showLabel')}
         aria-pressed={shown}
       >
         {shown ? <EyeOff aria-hidden="true" className="size-5" /> : <Eye aria-hidden="true" className="size-5" />}
+        <span aria-hidden="true">{shown ? t('password.hide') : t('password.show')}</span>
       </button>
+      {caps && (
+        <p role="status" data-caps-lock="" className="mt-1 flex items-center gap-1 px-1 text-caption font-semibold text-warn">
+          <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
+          {t('password.capsLock')}
+        </p>
+      )}
     </div>
   );
 });

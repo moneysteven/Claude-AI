@@ -1,9 +1,8 @@
-// Drivers confirm with the authenticator app once per phone; the phone is
-// then remembered for 30 days (owner decision). The server gives the phone
-// a secret once; only its fingerprint is kept on the server. The secret is
-// kept here, for this person only, and is not wiped on sign-out (that is
-// the point: the next sign-in on this phone needs no code). "Sign out
-// everywhere" and "Forget this phone" make the server forget it.
+// The old driver "remembered phone" (decision 69, replaced on 14 December
+// 2026: there is no driver role, and drivers type the authenticator code at
+// every sign-in). The server once gave a driver's phone a secret, kept here
+// under "scholarhelm-phone:<user>". Step 3: any such secret is removed from
+// the phone when the app starts, and the app no longer asks for or uses one.
 
 const key = (uid: string) => `scholarhelm-phone:${uid}`;
 
@@ -32,5 +31,17 @@ export function clearPhoneSecret(uid: string): void {
     localStorage.removeItem(key(uid));
   } catch {
     /* ignore */
+  }
+}
+
+/** Removes every old remembered-phone secret from this device. Called when the app starts. */
+export function clearAllPhoneSecrets(): void {
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k?.startsWith('scholarhelm-phone:')) localStorage.removeItem(k);
+    }
+  } catch {
+    /* storage blocked: nothing stored */
   }
 }

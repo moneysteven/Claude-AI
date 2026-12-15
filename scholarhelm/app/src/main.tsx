@@ -1,3 +1,6 @@
+// Trusted Types first, before anything can use an HTML or script sink.
+import { installTrustedTypes } from './lib/trustedTypes';
+installTrustedTypes();
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
@@ -6,7 +9,10 @@ import { App } from './App';
 import { AuthProvider } from './auth/AuthProvider';
 import { applyPrefs, loadPrefs } from './lib/prefs';
 import { watchReady } from './lib/ready';
+import { clearAllPhoneSecrets } from './lib/rememberedPhone';
 
+// Step 3: the old driver remembered-phone secret is not kept on any device.
+clearAllPhoneSecrets();
 applyPrefs(loadPrefs());
 watchReady();
 

@@ -5,7 +5,9 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { KeyRound, Send } from 'lucide-react';
 import { Alert, Button, PasswordField, TextField } from '../design';
-import { checkPassword } from '../lib/password';
+import { checkPassword, passwordRefusal, quickRefusal, refusalText, type PasswordContext, type Refusal } from '../lib/password';
+import { t } from '../lib/i18n';
+import { useFreshCheck } from './FreshCheck';
 import { supabase } from '../lib/supabase';
 import { AuthLayout } from './AuthLayout';
 import { useAuth } from './AuthProvider';
@@ -61,13 +63,13 @@ export function ForgotPassword() {
   );
 }
 
-export function PasswordStrength({ password, context }: { password: string; context: string[] }) {
+export function PasswordStrength({ password, context }: { password: string; context: PasswordContext }) {
   if (!password) return null;
   const c = checkPassword(password, context);
   const bars = Math.max(1, c.score);
   const colour = c.score >= 3 ? 'bg-helm' : c.score === 2 ? 'bg-gold-ink' : 'bg-danger';
   return (
-    <div className="space-y-1" aria-live="polite">
+    <div className="space-y-1" aria-live="polite" data-strength={c.score}>
       <div className="flex gap-1" aria-hidden="true">
         {[1, 2, 3, 4].map((i) => (
           <span key={i} className={`h-2 flex-1 rounded ${i <= bars ? colour : 'bg-line'}`} />
@@ -80,31 +82,50 @@ export function PasswordStrength({ password, context }: { password: string; cont
   );
 }
 
+/** The words a person may not use in their password: their own name and email, and their schools' names and codes. */
+export function usePasswordContext(): PasswordContext {
+  const { session, ctx } = useAuth();
+  const schools = (ctx?.memberships ?? []).map((m) => m.school).filter((s): s is NonNullable<typeof s> => s !== null);
+  return {
+    names: [ctx?.profile?.first_name ?? '', ctx?.profile?.last_name ?? '', session?.user.email?.split('@')[0] ?? ''].filter(Boolean),
+    school: schools.flatMap((s) => [s.name, s.short_code]),
+  };
+}
+
 /** Choose a new password. Used after the reset link and from Settings. */
 export function NewPasswordForm({ onDone }: { onDone: () => void }) {
-  const { session, ctx } = useAuth();
+  const context = usePasswordContext();
+  const fresh = useFreshCheck();
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const context = [ctx?.profile?.first_name ?? '', ctx?.profile?.last_name ?? '', session?.user.email?.split('@')[0] ?? ''];
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const check = checkPassword(pw, context);
     const next: Record<string, string> = {};
-    if (!check.ok) next.pw = check.tips[0] ?? 'Choose a stronger password.';
+    setBusy(true);
+    let refusal: Refusal | null;
+    try {
+      refusal = await passwordRefusal(pw, context);
+    } catch {
+      // The common list could not be downloaded (no signal): the other rules still apply.
+      refusal = quickRefusal(pw, context);
+    }
+    if (refusal) next.pw = refusalText(refusal);
     if (pw2 !== pw) next.pw2 = "The two passwords don't match.";
     setErrs(next);
-    if (Object.keys(next).length) return;
-    setBusy(true);
+    if (Object.keys(next).length) return setBusy(false);
+    // Changing a password needs a fresh code or password (docs/PHASES.md, step 3).
+    if (!(await fresh.ensure())) return setBusy(false);
     const { error: err } = await supabase.auth.updateUser({ password: pw });
     setBusy(false);
     if (err) {
       if (/aal2|insufficient_aal/i.test(err.code ?? err.message)) setError('Enter the code from your authenticator app first, then try again.');
+      else if (/reauth/i.test(err.code ?? err.message)) setError('Confirm it is you first, then try again.');
       else if (/same_password|different from the old/i.test(err.code ?? err.message)) setError('Choose a password you have not used here before.');
-      else if (/weak_password/i.test(err.code ?? '')) setError('That password is too weak. Use at least 10 characters with letters and numbers.');
+      else if (/weak_password/i.test(err.code ?? '')) setError(refusalText('short'));
       else setError('We could not change your password. Please try again.');
       return;
     }
@@ -112,9 +133,10 @@ export function NewPasswordForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
+    <>
     <form onSubmit={submit} noValidate className="space-y-4">
       <PasswordField label="New password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)}
-        help="At least 10 characters, with letters and numbers." error={errs.pw} />
+        help={t('password.rule')} error={errs.pw} />
       <PasswordStrength password={pw} context={context} />
       <PasswordField label="Type it again" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} error={errs.pw2} />
       {error && <Alert tone="error" title="Password not changed">{error}</Alert>}
@@ -122,6 +144,8 @@ export function NewPasswordForm({ onDone }: { onDone: () => void }) {
         Save new password
       </Button>
     </form>
+    {fresh.dialog}
+    </>
   );
 }
 

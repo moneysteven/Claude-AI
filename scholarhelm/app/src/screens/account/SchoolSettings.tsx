@@ -1,7 +1,8 @@
 // School settings (school admin): class names, the grading scale and the list of
 // incident types. Both belong to the school; every change is recorded in
 // the audit log by the database.
-import { useCallback, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useFreshCheck } from '../../auth/FreshCheck';
 import { ArrowDown, ArrowUp, Plus, Save, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, ErrorState, PageHeader, Skeleton, TextField, Toggle } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
@@ -12,7 +13,11 @@ import { useSchoolKind } from '../../lib/schoolKind';
 interface BandDraft { min_percent: string; letter: string; label: string }
 type Result = { tone: 'success' | 'error'; text: string } | null;
 
+/** Saving school settings needs a fresh code first (docs/PHASES.md, step 3). */
+const FreshContext = createContext<() => Promise<boolean>>(async () => true);
+
 function GradingScale({ school }: { school: string }) {
+  const ensureFresh = useContext(FreshContext);
   const [rows, setRows] = useState<BandDraft[] | null>(null);
   const [usingDefault, setUsingDefault] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +43,7 @@ function GradingScale({ school }: { school: string }) {
   const set = (i: number, patch: Partial<BandDraft>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   async function save() {
+    if (!(await ensureFresh())) return;
     setBusy(true);
     setResult(null);
     const bands = rows!.map((r) => ({ min_percent: Number(r.min_percent), letter: r.letter.trim().toUpperCase(), label: r.label.trim() || null }));
@@ -78,6 +84,7 @@ function GradingScale({ school }: { school: string }) {
 }
 
 function IncidentTypes({ school }: { school: string }) {
+  const ensureFresh = useContext(FreshContext);
   const [names, setNames] = useState<string[] | null>(null);
   const [typed, setTyped] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +115,7 @@ function IncidentTypes({ school }: { school: string }) {
   };
 
   async function save() {
+    if (!(await ensureFresh())) return;
     setBusy(true);
     setResult(null);
     const { data, error: e } = await supabase.rpc('set_incident_categories', { p_school: school, p_names: names });
@@ -152,6 +160,7 @@ function IncidentTypes({ school }: { school: string }) {
 
 /** Absence-note photos: off until the attorney signs off (recorded by the owner), then this school's admin decides. */
 function AbsencePhotos({ school }: { school: string }) {
+  const ensureFresh = useContext(FreshContext);
   const [status, setStatus] = useState<{ attorney_signed_off: boolean; on: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -165,6 +174,7 @@ function AbsencePhotos({ school }: { school: string }) {
     void load();
   }, [load]);
   async function change(on: boolean) {
+    if (!(await ensureFresh())) return;
     setBusy(true);
     const { error: e } = await supabase.rpc('set_absence_photos', { p_school: school, p_on: on });
     setBusy(false);
@@ -194,6 +204,7 @@ interface ClassName { id: string; name: string; grade_level: number }
 
 /** Class names: each school names its own classes (for example 1 Blue, 1 Yellow). */
 function ClassNames({ school, primary }: { school: string; primary: boolean }) {
+  const ensureFresh = useContext(FreshContext);
   const [rows, setRows] = useState<(ClassName & { draft: string })[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result>(null);
@@ -209,6 +220,7 @@ function ClassNames({ school, primary }: { school: string; primary: boolean }) {
     void load();
   }, [load]);
   async function rename(c: ClassName & { draft: string }) {
+    if (!(await ensureFresh())) return;
     setResult(null);
     const { error: e } = await supabase.rpc('rename_class', { p_class_id: c.id, p_name: c.draft });
     if (e) return setResult({ tone: 'error', text: friendlyError(e) });
@@ -216,6 +228,7 @@ function ClassNames({ school, primary }: { school: string; primary: boolean }) {
     await load();
   }
   async function add() {
+    if (!(await ensureFresh())) return;
     setResult(null);
     const { error: e } = await supabase.rpc('add_class', { p_school: school, p_name: newName, p_grade_level: Number(newGrade) });
     if (e) return setResult({ tone: 'error', text: friendlyError(e) });
@@ -224,6 +237,7 @@ function ClassNames({ school, primary }: { school: string; primary: boolean }) {
     await load();
   }
   async function remove(c: ClassName) {
+    if (!(await ensureFresh())) return;
     setResult(null);
     const { error: e } = await supabase.rpc('remove_class', { p_class_id: c.id });
     if (e) return setResult({ tone: 'error', text: friendlyError(e) });
@@ -267,9 +281,11 @@ function ClassNames({ school, primary }: { school: string; primary: boolean }) {
 export default function SchoolSettings() {
   const { active } = useAuth();
   const kind = useSchoolKind(active?.school?.id);
+  const fresh = useFreshCheck();
   if (!active?.school) return null;
   return (
-    <>
+    <FreshContext.Provider value={fresh.ensure}>
+      {fresh.dialog}
       <PageHeader title="School settings" subtitle={active.school.name} />
       <div className="space-y-4">
         <ClassNames school={active.school.id} primary={kind === 'primary'} />
@@ -277,6 +293,6 @@ export default function SchoolSettings() {
         <IncidentTypes school={active.school.id} />
         <AbsencePhotos school={active.school.id} />
       </div>
-    </>
+    </FreshContext.Provider>
   );
 }
