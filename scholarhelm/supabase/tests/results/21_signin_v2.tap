@@ -1,0 +1,80 @@
+
+ok 1 - mfa › new device: password only is not enough
+ok 2 - mfa: new device is not trusted
+ok 3 - mfa: new device cannot enter marks
+ok 4 - mfa: a device is trusted only after the code
+
+ok 5 - mfa: the device gets a 64-character secret, once
+ok 6 - mfa: only a fingerprint of the secret is kept on the server
+
+ok 7 - mfa: before the device answers, the sign-in is not confirmed
+ok 8 - mfa › trusted device recognised by server, not browser flag (made-up secret refused)
+ok 9 - mfa: still not trusted after a made-up secret
+ok 10 - mfa: still cannot enter marks
+ok 11 - mfa: the real device secret is recognised
+ok 12 - mfa: the server says this sign-in is on a trusted device
+ok 13 - mfa: the sign-in counts as confirmed (server-side aal2)
+ok 14 - mfa: trusted device can enter marks with no code
+scholarhelm_record_reader
+ok 15 - mfa: read rules open on the trusted device
+authenticated
+ok 16 - mfa: trusting a device needs a real code
+
+ok 17 - mfa: another person cannot use the device secret
+
+ok 18 - mfa: without a working authenticator, a trusted device does not count
+
+ok 19 - mfa: a sign-in on another device still needs the code
+ok 20 - mfa: when a sign-in ends, its link to the device goes
+ok 21 - mfa: the device stays trusted for the next sign-in
+
+ok 22 - mfa: signing in again on the device needs no code
+ok 23 - mfa: forget my devices
+ok 24 - mfa: once forgotten, the code is needed again
+
+ok 25 - unlock: turning on is tied to this sign-in
+ok 26 - unlock: the browser cannot store a key itself
+ok 27 - unlock: the browser cannot ask for a challenge directly
+ok 28 - unlock: the browser cannot release a key
+ok 29 - unlock: a 256-bit wrapping key
+ok 30 - unlock: a one-time challenge
+ok 31 - unlock: a wrong signature gets no key
+ok 32 - unlock: a challenge is used once
+
+ok 33 - unlock: a checked signature releases the key
+
+ok 34 - devices › list shows this device (and only the person's own)
+ok 35 - devices: this device first
+ok 36 - devices: the device is described from its browser
+ok 37 - devices: unlock shown as on
+ok 38 - devices: no internet address
+ok 39 - devices: the older list gives no internet address either
+ok 40 - devices: cannot sign out another person's device
+
+ok 41 - devices › sign out one device
+ok 42 - devices: that sign-in is ended on the server
+ok 43 - devices: its refresh token is gone
+ok 44 - devices: its trusted-device record is forgotten
+ok 45 - devices: this device stays signed in
+ok 46 - devices: audited
+
+ok 47 - devices: sign out this device
+ok 48 - devices: the unlock key of a signed-out device is deleted
+
+ok 49 - devices › sign out of all devices
+ok 50 - devices: no sign-in left
+
+ok 51 - devices › admin signs staff out
+ok 52 - devices: the teacher is signed out everywhere
+ok 53 - devices: the teacher's trusted devices are forgotten
+ok 54 - devices: the admin sign-out is audited
+
+ok 55 - devices › admin cannot sign out another school's staff
+ok 56 - devices: admin cannot sign out a family
+
+ok 57 - devices: an admin without the code (or a trusted device) cannot
+
+ok 58 - devices: a teacher cannot
+ok 59 - devices: the other school's teacher stays signed in
+ok 60 - devices: the family stays signed in
+1..60

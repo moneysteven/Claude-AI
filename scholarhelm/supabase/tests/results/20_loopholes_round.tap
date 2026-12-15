@@ -1,0 +1,71 @@
+
+ok 1 - lists › a teacher lists their class
+ok 2 - lists › but not a class they do not teach
+ok 3 - lists › nor another school
+ok 4 - lists › asked by id, only pupils they may see come back
+ok 5 - lists: one question at a time
+ok 6 - lists: at most 500 ids
+ok 7 - lists › every list is written in the log
+ok 8 - lists › the log says how many rows were listed
+
+ok 9 - lists › a parent lists only their own child
+ok 10 - lists: a parent still reads their own child directly
+ok 11 - lists › a profile row is read directly only by its owner
+
+ok 12 - lists: a student reads only themselves
+ok 13 - lists: and lists only themselves
+ok 14 - summaries › every list and summary function is POST only (a GET cannot read without a log entry)
+ok 15 - summaries: the unlogged bodies cannot be called from the browser
+ok 16 - lists › no read-only function that touches names or profiles is left unlogged
+
+ok 17 - summaries: the admin home opens
+ok 18 - summaries: early warning opens
+ok 19 - summaries: the people list opens
+
+ok 20 - summaries: the family home opens
+
+ok 21 - summaries: the student home opens
+ok 22 - summaries › home and dashboard reads are logged
+ok 23 - summaries: the people list logs its 14 rows
+ok 24 - summaries: the student home keeps the row rules
+
+ok 25 - lists: 13 more rows
+ok 26 - lists › mass listing alerts the school admin
+ok 27 - lists: one alert is recorded
+
+ok 28 - lists: a short list still works
+ok 29 - lists: at most one alert per 10 minutes
+
+ok 30 - lists › more rows than the hourly cap are refused
+
+ok 31 - lists: the cap is per person
+ok 32 - import › every people-import function needs a fresh sign-in and refuses formulas
+ok 33 - import: the guard catches an import without the checks
+ok 34 - import: a plain name passes
+ok 35 - import › a formula cell is refused
+ok 36 - import: a cell starting with + is refused
+ok 37 - import: a tab before a formula is refused
+ok 38 - import: @ is refused
+ok 39 - import: - is refused
+ok 40 - perf › the busiest row rules work out the person's facts once (no helper call per row)
+ok 41 - perf: the new helpers are STABLE, run with a fixed empty search_path
+
+ok 42 - perf: a parent still sees exactly the register with their child's mark
+ok 43 - attack › GraphQL is off (no second way into the tables)
+
+ok 44 - attack: a parent can put files in their inbox folder
+ok 45 - attack › the inbox refuses an 11th unchecked file in a day (no filling the storage)
+
+ok 46 - attack: the cap is per person (a teacher can still upload)
+ok 47 - attack: nobody uploads into another person's inbox folder
+ok 48 - attack › a fee cannot be "not a number"
+ok 49 - attack › a mark cannot be "not a number"
+ok 50 - attack: a highest score cannot be "not a number"
+ok 51 - attack: every money, score and accuracy column refuses "not a number"
+ok 52 - attack: no table is sent out over realtime
+ok 53 - attack: no realtime channel rule (private channels are closed)
+ok 54 - attack: the browser cannot write any table directly
+ok 55 - attack: every table but the listed high-volume ones writes to the audit log
+ok 56 - attack: every SECURITY DEFINER function has a fixed search_path
+ok 57 - attack: a signed-out visitor can call only the app status and the privacy notice
+1..57

@@ -1,0 +1,27 @@
+ok - mfa: a device is trusted only after the code
+ok - mfa: the device gets its secret after the code
+ok - mfa: a new password sign-in is not confirmed on its own
+ok - mfa › trusted device recognised by server, not browser flag (a made-up secret is refused)
+ok - mfa: still not confirmed
+ok - mfa: the device secret is recognised
+ok - mfa: the server treats this sign-in as confirmed
+ok - session: after a quiet token refresh the sign-in stays confirmed
+ok - mfa › code asked on new device only (server: another device is not confirmed)
+ok - unlock: turning on needs a sign-in
+ok - unlock: a key that is not a real public key is refused
+ok - unlock: turned on, a 256-bit wrapping key given once
+ok - unlock: a one-time challenge
+ok - unlock › opens with biometrics (server releases the key after a checked signature)
+ok - unlock: a challenge works once
+ok - unlock: without the phone checking the person (no user verification), no key
+ok - unlock: another passkey cannot unlock
+ok - unlock: after signing out, the key is gone
+ok - devices › list shows this device
+ok - devices: no internet address in the list
+ok - devices: sign out the other device
+ok - devices › sign out one device ends its session (its refresh token no longer works)
+ok - devices: this device stays signed in
+ok - devices › sign out of all devices
+ok - devices: no device can refresh after Sign out of all devices
+
+Sign-in v2 API tests: 25 passed, 0 failed
