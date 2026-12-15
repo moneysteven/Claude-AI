@@ -620,3 +620,6 @@ These are written up in the repository as the owner's requests, but I could not 
 | `10k-websites-skill.zip` (not copied) | 14 Dec | A guide for building cinematic scroll-driven websites with an AI hero video (Higgsfield) and Hostinger hosting. Used only as ideas. |
 
 I found no "v1" or "v9" prompt file.
+
+## Tuesday 15 December 2026: "add every nessesary feature"
+How I read it: build every feature a school app needs that is still missing in the real app. That is step 4 of the plan (accounts and invites, import, undo, picker, hidden roles, translation) plus a new step 4b: school calendar, permission slips, parent and teacher meetings, weekly summary and "send progress", term report card, homework hand-in, staff search, all checked for primary schools.

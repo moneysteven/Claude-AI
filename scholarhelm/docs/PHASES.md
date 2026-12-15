@@ -383,6 +383,33 @@ Each item says whether it is **server** or **app** enforced. Before building, th
 3. Invite a parent: the set-up code shows on screen.
 4. On another phone, open the set-up page, type the code, set a password and see that parent's child.
 
+### Step 4b: every necessary feature (owner, Tuesday 15 December 2026: "add every nessesary feature")
+
+These are the features a school app needs that the demo shows but the real app does not have yet. Each is built in the approved look, with server rules and tests, in the same way as step 4.
+- **School calendar:** term dates, holidays, exams, sports day and other events, set by the school admin. It is shown as an iPhone-style month view with a dot on days that have something; tapping a day opens its events. Parents and students see their own school's calendar.
+- **Permission slips:** a teacher or admin sends a trip or activity form to a class. Each parent taps Yes or No (with an optional note) for each child. The teacher sees who has answered and who is still waiting, and can send one reminder.
+- **Parent and teacher meetings:** the teacher opens time slots and each parent books one. Each slot can only be booked once (server). Both sides see the booking, and either can cancel it.
+- **Weekly summary for parents:** every Friday, one card per child with attendance for the week, homework done and due, new marks and merits, and anything that needs the parent. A teacher can also send "how your child is doing" to a parent with one button.
+- **Term report card:** the end-of-term report for each child, with subjects, marks, grades, teacher comments and attendance, which parents can view. A print view is included; a download is built only if the owner says yes (Q36).
+- **Homework hand-in:** a student marks homework as done (and attaches a photo or PDF through the step 3 upload checks). The teacher sees who has handed in.
+- **Search:** for staff, find a student or class by name.
+- **Primary schools:** check that every feature above works for primary schools (parents, teachers and admin only, with the school's own class names such as "1 Blue").
+
+**Acceptance tests**
+- `calendar › admin adds event and families see it`
+- `calendar › dot on days with events`
+- `consent › parent answers for own child only` (pgTAP)
+- `consent › teacher sees who has not answered`
+- `meetings › slot booked only once` (pgTAP)
+- `meetings › parent books and cancels`
+- `summary › weekly card per child`
+- `summary › teacher sends progress to parent`
+- `report › parent sees released term report only` (pgTAP)
+- `handin › student marks done and teacher sees it`
+- `handin › attachment goes through upload checks`
+- `search › staff find student by name; families cannot` (pgTAP)
+- `primary › new features work for primary schools`
+
 ---
 
 ## Step 5: Independent review and launch readiness
