@@ -263,7 +263,9 @@
     // Off here by default: Supabase Auth checks every answer with Cloudflare,
     // and a computer that cannot reach challenges.cloudflare.com could then
     // not sign in at all. `scripts/test-captcha.sh` switches it on for the
-    // lockout tests. Switch this to true once the app sends Turnstile answers.
+    // captcha tests. The app sends Turnstile answers when it is built with
+    // VITE_TURNSTILE_SITE_KEY (security v3); `npm run e2e:captcha` builds it
+    // with Cloudflare's published TEST site key 1x00000000000000000000AA.
     "captcha": {
       "enabled": false,
       "provider": "turnstile",

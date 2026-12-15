@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import { Building2, ChevronRight, Fingerprint, GraduationCap, LogIn, Mail, ScanFace, School, Users } from 'lucide-react';
 import { Alert, Button, PasswordField, TextField } from '../design';
+import { useRobotCheck } from './RobotCheck';
 import { supabase } from '../lib/supabase';
 import { isSharedDevice, setSharedDevice } from '../lib/sharedDevice';
 import { studentSignInEmail } from '../lib/studentEmail';
@@ -159,6 +160,9 @@ export function SignIn() {
     window.scrollTo(0, 0);
   }
 
+  // Cloudflare Turnstile, when this build has a site key (security v3).
+  const robot = useRobotCheck('sign_in');
+
   // Face ID / fingerprint: only offered when this phone can do it.
   const [bioOk, setBioOk] = useState(false);
   const [bioBusy, setBioBusy] = useState(false);
@@ -216,8 +220,15 @@ export function SignIn() {
       return;
     }
     setBusy(true);
+    const captchaToken = await robot.answer();
+    if (robot.on && !captchaToken) {
+      setBusy(false);
+      setError(t('captcha.wait'));
+      return;
+    }
     setSharedDevice(shared);
-    const { error: err } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
+    const { error: err } = await supabase.auth.signInWithPassword({ email: loginEmail, password, options: { captchaToken } });
+    robot.reset(); // each answer works once
     setBusy(false);
     if (!err) void recordRight(loginEmail);
     if (err) {
@@ -297,6 +308,7 @@ export function SignIn() {
           </p>
         </div>
       </div>
+      {robot.element}
       {error && <Alert tone="error" title={t('auth.notSignedIn')}>{error}</Alert>}
       <Button type="submit" full icon={LogIn} busy={busy} className="min-h-[52px]">
         {t('auth.signInButton')}

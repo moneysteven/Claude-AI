@@ -22,11 +22,15 @@ const BOOT_HASH = `'sha256-${createHash('sha256').update(BOOT_CSS).digest('base6
  * tag for hosts that cannot send headers. A meta tag cannot carry
  * frame-ancestors, so that one is only in the header (and X-Frame-Options).
  */
-export function contentSecurityPolicy(origin: string, header: boolean, trustedTypes = true): string {
+export function contentSecurityPolicy(origin: string, header: boolean, trustedTypes = true, robotCheck = false): string {
   const wss = origin.replace(/^http/, 'ws');
+  // Cloudflare Turnstile (security v3): its script and its frame, only when
+  // the build has a site key. Nothing else from Cloudflare.
+  const turnstile = 'https://challenges.cloudflare.com';
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    robotCheck ? `script-src 'self' ${turnstile}` : "script-src 'self'",
+    ...(robotCheck ? [`frame-src ${turnstile}`] : []),
     `style-src 'self' ${BOOT_HASH}`,
     "img-src 'self' data: blob: https://tile.openstreetmap.org",
     "font-src 'self'",
@@ -44,7 +48,7 @@ export function contentSecurityPolicy(origin: string, header: boolean, trustedTy
 // Writes dist/_headers (read by Cloudflare Pages and Netlify) with a strict
 // Content Security Policy that only allows our own files and our own
 // Supabase project.
-function securityHeaders(supabaseUrl: string): Plugin {
+function securityHeaders(supabaseUrl: string, robotCheck: boolean): Plugin {
   return {
     name: 'scholarhelm-security-headers',
     apply: 'build',
@@ -55,7 +59,7 @@ function securityHeaders(supabaseUrl: string): Plugin {
         // The same policy as the header, as a fallback for other hosts (first in <head>, before any script or style).
         try {
           const origin = new URL(supabaseUrl).origin;
-          out = out.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(origin, false)}" />`);
+          out = out.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(origin, false, true, robotCheck)}" />`);
         } catch {
           /* checked again in generateBundle */
         }
@@ -81,7 +85,7 @@ function securityHeaders(supabaseUrl: string): Plugin {
       } catch {
         throw new Error('VITE_SUPABASE_URL is missing or not a web address. Copy .env.example to .env.local and fill it in.');
       }
-      const csp = contentSecurityPolicy(origin, true);
+      const csp = contentSecurityPolicy(origin, true, true, robotCheck);
       const swCsp = contentSecurityPolicy(origin, true, false);
       const headers = [
         '/*',
@@ -130,7 +134,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
-      securityHeaders(env.VITE_SUPABASE_URL ?? ''),
+      securityHeaders(env.VITE_SUPABASE_URL ?? '', Boolean(env.VITE_TURNSTILE_SITE_KEY?.trim())),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'script-defer',

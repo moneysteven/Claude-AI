@@ -345,6 +345,11 @@ export const EN = {
   'password.tip.longer': 'Longer is stronger: try a short sentence you can remember.',
   'password.rule': 'At least 15 characters, with letters and numbers.',
 
+  // Robot check (Cloudflare Turnstile, security v3, feature 3)
+  'captcha.label': 'Check that you are a person',
+  'captcha.failed': 'The robot check could not load. Check your signal, then reload the page.',
+  'captcha.wait': 'Wait for the robot check to finish, then try again.',
+
   // Password reset by emailed link (security v3, feature 2)
   'reset.title': 'Reset your password',
   'reset.intro': "We'll email you a link to choose a new password.",

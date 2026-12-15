@@ -12,6 +12,7 @@ import { useFreshCheck } from './FreshCheck';
 import { requestPasswordReset, supabase } from '../lib/supabase';
 import { AuthLayout } from './AuthLayout';
 import { CodeForm } from './MfaScreens';
+import { useRobotCheck } from './RobotCheck';
 import { useAuth } from './AuthProvider';
 
 /** The same answer whatever happened, and never sooner than this, so the time taken does not tell either. */
@@ -22,6 +23,7 @@ export function ForgotPassword() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const robot = useRobotCheck('reset');
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -35,11 +37,18 @@ export function ForgotPassword() {
     }
     setError(null);
     setBusy(true);
+    const captchaToken = await robot.answer();
+    if (robot.on && !captchaToken) {
+      setBusy(false);
+      setError(t('captcha.wait'));
+      return;
+    }
     const started = Date.now();
     // Any answer (sent, unknown email, too many requests, a server error)
     // shows the same message after the same wait: nothing here tells
     // whether an account uses this email.
-    await requestPasswordReset(email.trim().toLowerCase());
+    await requestPasswordReset(email.trim().toLowerCase(), captchaToken);
+    robot.reset();
     const left = SAME_ANSWER_MS - (Date.now() - started);
     if (left > 0) await new Promise((ok) => window.setTimeout(ok, left));
     setBusy(false);
@@ -59,6 +68,7 @@ export function ForgotPassword() {
         <form onSubmit={submit} noValidate className="space-y-4">
           <TextField label={t('reset.email')} type="email" autoComplete="username" inputMode="email" value={email}
             onChange={(e) => setEmail(e.target.value)} error={error} />
+          {robot.element}
           <Button type="submit" full icon={Send} busy={busy}>
             {t('reset.send')}
           </Button>

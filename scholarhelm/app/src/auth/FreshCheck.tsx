@@ -10,6 +10,7 @@ import { ShieldCheck } from 'lucide-react';
 import { Alert, Button, Dialog, PasswordField, TextField } from '../design';
 import { t } from '../lib/i18n';
 import { isFresh, tokenClaims } from '../lib/reauth';
+import { useRobotCheck } from './RobotCheck';
 import { supabase } from '../lib/supabase';
 import { recordRight, recordWrong, waitLeft, waitWords } from '../lib/tries';
 import { useAuth } from './AuthProvider';
@@ -49,6 +50,8 @@ function FreshForm({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const email = session?.user.email ?? '';
+  // A password check is a password sign-in, so the robot check applies (not to the code).
+  const robot = useRobotCheck('confirm');
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -71,8 +74,14 @@ function FreshForm({ onDone }: { onDone: () => void }) {
     if (wait > 0) return setError(t('tries.wait', { time: waitWords(wait) }));
     if (!password) return setError(t('auth.errPassword'));
     setBusy(true);
+    const captchaToken = await robot.answer();
+    if (robot.on && !captchaToken) {
+      setBusy(false);
+      return setError(t('captcha.wait'));
+    }
     const before = tokenClaims(session?.access_token)?.session_id;
-    const { error: err } = await supabase.auth.signInWithPassword({ email, password });
+    const { error: err } = await supabase.auth.signInWithPassword({ email, password, options: { captchaToken } });
+    robot.reset(); // each answer works once
     setBusy(false);
     setPassword('');
     if (err) {
@@ -94,6 +103,7 @@ function FreshForm({ onDone }: { onDone: () => void }) {
       ) : (
         <PasswordField label={t('auth.password')} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       )}
+      {!hasVerifiedFactor && robot.element}
       {error && <Alert tone="error" title={t('fresh.title')}>{error}</Alert>}
       <Button type="submit" full icon={ShieldCheck} busy={busy}>{t('fresh.confirm')}</Button>
     </form>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ScholarHelm JA - lockout › CAPTCHA tests against the LOCAL stack.
+# ScholarHelm JA - CAPTCHA (robot check) tests against the LOCAL stack.
 #
 # CAPTCHA (Cloudflare Turnstile) is off in supabase/config.jsonc by default,
 # because Supabase Auth must reach challenges.cloudflare.com to check an
@@ -7,9 +7,13 @@
 # secret, already in the config), restarts the local stack, runs the
 # checks, then switches it off again and restarts. Never a real key.
 #
-#   lockout › sign-in needs captcha     a sign-in without an answer is refused
-#   lockout › reset needs captcha       a reset email without an answer is refused
-#   lockout › captcha test answer works (only when Cloudflare can be reached)
+#   captcha › sign-in without token refused when on
+#   captcha › reset without token refused when on
+#   captcha › test answer works (only when Cloudflare can be reached)
+# (Security v3 gave the first two new names; their step 3 names,
+# "lockout › sign-in needs captcha" and "lockout › reset needs captcha",
+# stay in brackets so docs/PHASES.md still finds them.) The widget
+# itself is tested in the app with `npm run e2e:captcha`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SB="${SUPABASE_BIN:-npx supabase}"
@@ -40,15 +44,17 @@ API_URL="$API_URL" ANON_KEY="$ANON_KEY" node --input-type=module -e '
   const post = async (path, body) => { const r = await fetch(API + path, { method: "POST", headers: { apikey: ANON, "Content-Type": "application/json" }, body: JSON.stringify(body) }); return { status: r.status, text: await r.text() }; };
   const email = "captcha-test@example.test", password = "Fake-captcha-pass-2027";
   let r = await post("/auth/v1/token?grant_type=password", { email, password });
-  check(r.status >= 400 && /captcha/i.test(r.text), "lockout › sign-in needs captcha", `${r.status} ${r.text}`);
+  check(r.status >= 400 && /captcha/i.test(r.text), "captcha › sign-in without token refused when on (lockout › sign-in needs captcha)", `${r.status} ${r.text}`);
+  r = await post("/auth/v1/otp", { email, create_user: false });
+  check(r.status >= 400 && /captcha/i.test(r.text), "captcha › sign-in link request without token refused when on", `${r.status} ${r.text}`);
   r = await post("/auth/v1/recover", { email });
-  check(r.status >= 400 && /captcha/i.test(r.text), "lockout › reset needs captcha", `${r.status} ${r.text}`);
+  check(r.status >= 400 && /captcha/i.test(r.text), "captcha › reset without token refused when on (lockout › reset needs captcha)", `${r.status} ${r.text}`);
   // Cloudflare test secret: any answer passes, but Supabase Auth must reach Cloudflare to ask.
   r = await post("/auth/v1/token?grant_type=password", { email, password, gotrue_meta_security: { captcha_token: "XXXX.DUMMY.TOKEN.XXXX" } });
   if (/captcha/i.test(r.text) && /verif|request|reach|fail/i.test(r.text) && r.status >= 500) {
     console.log(`# Cloudflare could not be reached from this computer: the test answer was not checked (${r.status})`);
   } else {
-    check(!/captcha/i.test(r.text), "lockout › captcha test answer works (then the wrong password is refused as usual)", `${r.status} ${r.text}`);
+    check(!/captcha/i.test(r.text), "captcha › test answer works (then the wrong password is refused as usual)", `${r.status} ${r.text}`);
   }
   console.log(`\nCAPTCHA tests: ${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);'

@@ -11,6 +11,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "e2e": "playwright test --project=phone --trace off",
+    "e2e:captcha": "VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA E2E_PORT=${CAPTCHA_PORT:-4184} playwright test e2e/captcha.spec.ts --project=phone --trace off",
     "audit": "npm audit --omit=dev",
     "test:coverage": "vitest run --coverage",
     "audit:screens": "PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/audit/playwright.json playwright test audit-all --trace off --reporter=list,json; s=$?; rm -rf check-results/audit; mkdir -p check-results && cp -r test-results/audit check-results/audit; exit $s",

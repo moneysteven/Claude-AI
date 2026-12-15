@@ -50,3 +50,17 @@ Screenshots of every screen are made with `AUDIT_SHOTS=1 npm run audit:screens`.
 To run against a second local stack (for example while someone else uses the first one), set `SCHOLARHELM_TEST_DB_URL` and `SCHOLARHELM_DB_URL` to its database address and `E2E_PORT` to a free port for the app. Both addresses must be on this computer; the coverage and test scripts refuse any other.
 
 A third stack works the same way. Copy the repository to its own folder (a git worktree), and in that copy only change `supabase/config.jsonc`: a different `project_id` (for example `scholarhelm-s4`) and different ports (for example 55420 to 55429 instead of 54320 to 54329, and a different inspector port). Do not commit that change (`git update-index --skip-worktree supabase/config.jsonc` keeps it out of commits). Start it with `npx supabase start` from that folder, point `app/.env.local` at its API port, and stop it from the same folder with `npx supabase stop`, which leaves the other stacks running. The Edge Function and API tests read the addresses from `supabase status`, so they follow the folder they are run from.
+
+## Security v3 checks (15 December 2026)
+
+Run with the local stack and the demo loaded:
+
+```
+./scripts/test-db.sh                                  # pgTAP, includes 22_security_v3
+SUPABASE_BIN=... ./scripts/test-api.sh                # API, includes scripts/api-security-v3-test.mjs (mfa ›, reset ›, lockout ›)
+cd app && E2E_PORT=4183 npx playwright test e2e/security-v3.spec.ts --project=phone
+cd app && npm run e2e:captcha                         # captcha › widget shown on sign-in and forgot password
+SUPABASE_BIN=... ./scripts/test-captcha.sh            # captcha › sign-in without token refused when on (restarts the stack twice)
+```
+
+`npm run e2e:captcha` builds the app with Cloudflare's published TEST site key (`1x00000000000000000000AA`) on its own port (`CAPTCHA_PORT`, default 4184). Where `challenges.cloudflare.com` cannot be reached, add `TURNSTILE_STAND_IN=1`: a small stand-in is served at the real script address, so the app, its security policy and Trusted Types are tested, but Cloudflare's own script is not. The reset tests read the local mail catcher (Mailpit, `MAILPIT_URL`). Screenshots: `SECURITY_SHOTS=1 npx playwright test e2e/security-v3-shots.spec.ts --project=phone` into `docs/design/security-v3/`.

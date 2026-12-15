@@ -101,3 +101,46 @@ In Resend, **Settings** (or the domain's settings), make sure open and click tra
 2. The email arrives from "ScholarHelm JA" with the logo. Tap **Choose a new password**: the app opens **Set a new password**. If you have an authenticator app, it asks for the code first.
 3. After saving, every other phone or computer signed in to that account is signed out.
 4. If nothing arrives: Resend, **Logs** (or **Emails**) shows whether Supabase handed it over; Supabase, **Logs**, **Auth** shows SMTP errors. A 535 error means the API key is wrong; a domain error means the sender address is not on the verified domain.
+
+## 3. Robot check (Cloudflare Turnstile)
+
+Free on Cloudflare and on every Supabase plan. Do all three parts on the same day, in this order: if Supabase asks for a robot check before the app sends one, nobody can sign in.
+
+Sources (15 December 2026, search results; developers.cloudflare.com and supabase.com could not be opened from the build computer): [Turnstile: get started](https://developers.cloudflare.com/turnstile/get-started), [Turnstile: dashboard widget management](https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/), [Turnstile: widget types](https://developers.cloudflare.com/turnstile/reference/widget-types), [Supabase: enable CAPTCHA protection](https://supabase.com/docs/guides/auth/auth-captcha), [freeCodeCamp: Supabase with Turnstile](https://www.freecodecamp.org/news/build-secure-ssr-authentication-with-supabase-astro-and-cloudflare-turnstile/).
+
+### 3a. Cloudflare: make the widget
+
+1. Sign in at dash.cloudflare.com (a free account; your domain does not need to be on Cloudflare).
+2. In the left menu, **Turnstile** (sometimes under **Application security**), then **Add widget**.
+3. **Widget name**: `ScholarHelm JA`.
+4. **Hostname management**, **Add hostnames**: the app's address without `https://`, for example `app.scholarhelm.example`, and any preview address. (Subdomains of a listed name are included. `localhost` works without adding it.)
+5. **Widget mode**: **Managed** (most people see only a tick; a few get one click).
+6. Pre-clearance: **No**.
+7. **Create**. Cloudflare shows the **Site key** and the **Secret key**. Keep this page open for the next two parts. Do not paste either into chat or into the repository.
+
+### 3b. Supabase: switch on CAPTCHA with the secret key
+
+Supabase dashboard, your project, **Authentication**, then **Attack Protection** (some screens call it **Bot and Abuse Protection**, under Configuration or Settings):
+
+1. Switch on **Enable CAPTCHA protection**.
+2. **Choose CAPTCHA provider**: **Turnstile by Cloudflare**.
+3. **CAPTCHA secret**: paste the **Secret key** from 3a.
+4. **Save**.
+
+From then on Supabase Auth refuses a password sign-in, a reset email or a sign-in link request that does not carry a fresh Turnstile answer.
+
+### 3c. The site key in the app's build settings
+
+The site key is public; it goes in the hosting's build settings, not in the code:
+
+- Cloudflare Pages: your Pages project, **Settings**, **Variables and Secrets** (or **Environment variables**), **Production**: add `VITE_TURNSTILE_SITE_KEY` = the **Site key** from 3a. Then **Deployments**, **Retry deployment** (or push a change) so the app is rebuilt.
+- Netlify: **Site configuration**, **Environment variables**, add the same, then **Trigger deploy**.
+
+The build then shows the robot check on the sign-in, forgot-password and confirm-password forms, and its security policy allows `https://challenges.cloudflare.com` for the script and frame only (with no site key, it allows nothing from Cloudflare).
+
+### 3d. Check it
+
+1. Open the app's sign-in page in a private window: under the password there is a small Cloudflare box that ticks itself. Sign in: it works.
+2. Forgot password: the same box shows, and the reset email still arrives.
+3. Open the browser's console (computer): there must be no red "Content Security Policy" or "Trusted Types" errors. If there are, switch CAPTCHA off again in 3b at once (so people can sign in) and tell Steven Scale Solutions: the robot check's own script could not be tested against the app's Trusted Types rules on the build computer, because Cloudflare could not be reached from it.
+4. To turn it off: switch off CAPTCHA in Supabase first, then remove the site key from the build settings.
