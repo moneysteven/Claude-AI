@@ -180,3 +180,5 @@ Added Tuesday 15 December 2026, from the review of the build plan (`PLAN-REVIEW.
 35. **Cloudflare Turnstile key** (free, needs your Cloudflare account): will you create one so the hosted app can block automated password guessing? Suggested default: off on the hosted app until you create it; on in local tests with Cloudflare's test keys.
 36. **Downloads:** should teachers download class marks, or admins download the people list, as a spreadsheet? Suggested default: no downloads in this plan; the safety checks are built so any later download uses them.
 37. **Unlocking with the PIN with no signal:** suggested default: off; the app needs signal to unlock with the PIN, because a 6-digit PIN alone cannot protect saved copies on a stolen phone.
+
+- Home approved, Tuesday 15 December 2026: after seeing the real-app pictures with the V14 luxury and iOS finish, the owner said "yes approve and go". Step 2b is accepted. Next: the screen-opening speed fix, then Step 3 (locks and keys).
