@@ -50,6 +50,9 @@ const ONLY = process.env.AUDIT_ONLY ?? '';
 // builds (the tests run the real build), so it cannot be opened here.
 const ROUTES = [...APP_TSX.matchAll(/<Route\s+path="([^"]+)"/g)].map((m) => m[1]!);
 const NOT_IN_BUILD = ['/design-check'];
+// Every <Route ... path=...> must be one the line above could read, so a
+// route written another way can never be skipped without notice.
+const ROUTE_TAGS = [...APP_TSX.matchAll(/<Route\b[^>]*\bpath=/g)].length;
 
 function routeOf(url: string): string | null {
   const p = url.split('?')[0]!;
@@ -225,17 +228,25 @@ async function focusWalk(page: Page) {
   const seen = new Set<string>();
   let stops = 0;
   let complete = false;
+  let prev = '';
   for (let i = 0; i < MAX_TABS; i++) {
     await page.keyboard.press('Tab');
     const f = await probe<{ done: boolean; key?: string; desc?: string; visibleBox?: boolean; ring?: boolean; outline?: string }>(page, '__audit.focused()');
+    // A date box takes several Tabs (day, month, year) on the same control.
+    if (!f.done && f.key === prev) continue;
     if (f.done || seen.has(f.key!)) {
       complete = true;
       break;
     }
+    prev = f.key!;
     seen.add(f.key!);
     stops++;
     if (!f.visibleBox) faults.push(`focus went to something you cannot see: ${f.desc}`);
     else if (!f.ring) faults.push(`no visible focus ring: ${f.desc} (outline ${f.outline})`);
+  }
+  if (complete) {
+    const missed = await probe<string[]>(page, `__audit.unreached(${JSON.stringify([...seen])})`);
+    for (const m of missed) faults.push(`Tab never reaches ${m}`);
   }
   await probe(page, '__audit.unmark()');
   return { faults, stops, complete };
@@ -334,7 +345,8 @@ async function visitRole(browser: Browser, info: TestInfo, def: RoleDef, out: Re
         s.unnamed = names.unnamed;
         s.named = names.named;
         const axe = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
-        s.contrastChecked = axe.passes.length + axe.violations.length + axe.incomplete.length > 0 || axe.inapplicable.length > 0;
+        // Every screen has text (at least its title), so axe must have looked at some.
+        s.contrastChecked = [...axe.passes, ...axe.violations, ...axe.incomplete].reduce((a, v) => a + v.nodes.length, 0) > 0;
         s.contrast = axe.violations.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${(n.any[0]?.message ?? v.help).slice(0, 200)}`));
         s.contrastIncomplete = axe.incomplete.reduce((a, v) => a + v.nodes.length, 0);
         s.contrastUnsure = axe.incomplete.flatMap((v) => v.nodes.map((n) => `${n.target.join(' ')}: ${(n.any[0]?.message ?? v.help).slice(0, 200)}`));
@@ -421,6 +433,7 @@ test.describe('audit-all', () => {
   test('every screen', async ({ browser }, info) => {
     test.setTimeout(3 * 60 * 60 * 1000);
     expect(RUN_ID, 'AUDIT_RUN_ID is set by playwright.config.ts').not.toBe('');
+    expect(ROUTES.length, 'some <Route path=...> in App.tsx could not be read').toBe(ROUTE_TAGS);
     const out: Results = { runId: RUN_ID, project: info.project.name, complete: false, only: ONLY, screens: [], expected: [], missingRoutes: [], notes: [] };
     mkdirSync(RESULTS_DIR, { recursive: true });
     // One conversation, one school alert and a running route, so the detail
@@ -468,7 +481,11 @@ test.describe('audit-all', () => {
   });
 
   test('contrast AA', async ({}, info) => {
-    verdict(load(info), (s) => [...(s.contrastChecked ? [] : ['axe did not run']), ...s.contrast.map((c) => `contrast: ${c}`)]);
+    verdict(load(info), (s) => [
+      ...(s.contrastChecked ? [] : ['axe did not run']),
+      ...(s.theme && s.theme.dark === s.theme.expectDark ? [] : ['checked in the wrong theme']),
+      ...s.contrast.map((c) => `contrast: ${c}`),
+    ]);
   });
 
   test('keyboard focus visible', async ({}, info) => {

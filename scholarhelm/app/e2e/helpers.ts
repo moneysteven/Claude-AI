@@ -68,9 +68,10 @@ export async function enterCode(page: Page) {
     const closed = await box.waitFor({ state: 'detached', timeout: 15_000 }).then(() => true, () => false);
     if (closed) return;
     // The server takes each code once: if another sign-in just used this
-    // one (same demo key), wait for the next code, as a person would.
-    if (attempt >= 1) throw new Error('the authenticator code was refused twice');
-    await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 1000);
+    // one (same demo key), wait for a later code, as a person would. Two
+    // test runs side by side may wait different numbers of steps.
+    if (attempt >= 3) throw new Error('the authenticator code was refused four times');
+    await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 1000 + 30_000 * Math.floor(Math.random() * 3));
   }
 }
 

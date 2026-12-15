@@ -156,7 +156,10 @@ var __audit = {
   focused() {
     const el = document.activeElement;
     if (!el || el === document.body || el.id === '__audit_start') return { done: true };
-    const key = el.getAttribute('data-audit-i') || __audit.describe(el);
+    // Controls drawn after the walk started get their own number now, so two
+    // that look the same are never mistaken for one (which would end the walk early).
+    if (!el.hasAttribute('data-audit-i')) el.setAttribute('data-audit-i', `late-${(window.__auditLate = (window.__auditLate || 0) + 1)}`);
+    const key = el.getAttribute('data-audit-i');
     const s = getComputedStyle(el);
     const rr = el.getBoundingClientRect();
     const visibleBox = rr.width > 1 && rr.height > 1 && s.visibility !== 'hidden' && s.opacity !== '0';
@@ -166,6 +169,32 @@ var __audit = {
     const before = el.__auditBefore || { boxShadow: 'none' };
     const ring = (outlineWidth >= 2 && !transparent) || (s.boxShadow !== 'none' && s.boxShadow !== before.boxShadow);
     return { done: false, key, desc: __audit.describe(el), visibleBox, ring, outline: `${s.outlineStyle} ${s.outlineWidth} ${outlineColor}` };
+  },
+
+  /** Controls you can see and use that Tab never reached. */
+  unreached(seenKeys) {
+    const seen = new Set(seenKeys);
+    const reachedRadioGroups = new Set();
+    for (const k of seen) {
+      const el = document.querySelector(`[data-audit-i="${k}"]`);
+      if (el && el.type === 'radio' && el.name) reachedRadioGroups.add(el.name);
+    }
+    const out = [];
+    const sel = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="menuitem"]';
+    for (const el of document.querySelectorAll(sel)) {
+      if (el.disabled || el.getAttribute('aria-disabled') === 'true') continue;
+      if (__audit.hidden(el)) continue;
+      if (el.closest('dialog:not([open])')) continue;
+      const key = el.getAttribute('data-audit-i');
+      if (key && seen.has(key)) continue;
+      // A group of radio buttons is one Tab stop; the arrow keys move inside it.
+      if (el.type === 'radio' && el.name && reachedRadioGroups.has(el.name)) continue;
+      // Hidden-until-focused links (the "Skip to main content" link) were reached if focus went there.
+      if (__audit.srOnly(el) && !/checkbox|radio/.test(el.type || '')) continue;
+      out.push(__audit.describe(el));
+      if (out.length >= 10) break;
+    }
+    return out;
   },
 
   unmark() {

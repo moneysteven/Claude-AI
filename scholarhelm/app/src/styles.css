@@ -21,6 +21,7 @@
   --color-good: #1f7a3a;        /* green text: present, paid, done */
   --color-good-50: #e8f6ec;
   --color-gold: #fff4c2;        /* demo label */
+  --color-on-gold: #000000;     /* text on the demo label */
   --color-gold-ink: #6b4f00;
   --color-gold-50: #fff4c2;
   --color-ink: #0f1419;         /* main text */
@@ -142,6 +143,7 @@ html[data-contrast="high"] {
     --color-good: #00ba7c;
     --color-good-50: #0d2219;
     --color-gold: #2b2405;
+    --color-on-gold: #f5c400;   /* black on the Night label was 1.4 : 1; this is 9.4 : 1 (step 1 contrast check) */
     --color-gold-ink: #f5c400;
     --color-gold-50: #2b2405;
     --color-ink: #e7e9ea;
