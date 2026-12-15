@@ -1575,6 +1575,82 @@ a.credit-ig:hover { transform: scale(1.08); }
   .review-wall:has(> .review-card:nth-child(4)) > .review-card { break-inside: avoid; margin: 0 0 20px; }
 }
 
+/* ===================== OPENING VIDEO (js/intro.js) ===================== */
+/* hidden unless the script decides to play it, so the site is never covered by mistake */
+.intro { display: none; }
+.intro.is-on {
+  display: block;
+  position: fixed; inset: 0; z-index: 10000;
+  background: #08110c;
+  cursor: pointer;
+  /* fallback: the site is never left covered if the script stops */
+  animation: intro-out 0.5s ease 17s forwards;
+}
+.intro.is-leaving { opacity: 0; }
+.intro-video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; max-width: none;
+  object-fit: cover;
+  animation: intro-in 0.6s ease both;
+}
+/* darkens the middle of the picture as the welcome comes up, so it stays easy to read */
+.intro-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 50%, rgba(8, 17, 12, 0.62), rgba(8, 17, 12, 0.18) 75%, rgba(8, 17, 12, 0.1)),
+    linear-gradient(180deg, rgba(8, 17, 12, 0.3), rgba(8, 17, 12, 0) 30%, rgba(8, 17, 12, 0) 70%, rgba(8, 17, 12, 0.35));
+  opacity: 0; transition: opacity 1s ease;
+}
+.intro.has-text .intro-shade { opacity: 1; }
+.intro-text {
+  position: absolute; left: 0; right: 0; top: 50%;
+  padding: 0 16px;
+  text-align: center;
+  opacity: 0; transform: translateY(calc(-50% + 18px));
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+.intro.has-text .intro-text { opacity: 1; transform: translateY(-50%); }
+.intro-logo {
+  display: block; margin: 0 auto;
+  width: clamp(92px, 15vh, 148px); height: auto;
+  filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.55));
+}
+.intro-title { margin: 4px 0 0; line-height: 0.95; }
+.intro-script {
+  display: block;
+  font-family: var(--font-script); font-size: clamp(64px, 11vh, 120px);
+  color: #fff;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6);
+}
+.intro-sub {
+  display: block; margin-top: 6px; padding-left: 0.3em;
+  font-family: var(--font-display); font-weight: 600; text-transform: uppercase;
+  font-size: clamp(17px, 2.8vh, 28px); letter-spacing: 0.3em;
+  color: var(--gold);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+}
+.intro-line {
+  display: block; margin-top: 14px; padding-left: 0.2em;
+  font-family: var(--font-label); font-weight: 600; text-transform: uppercase;
+  font-size: clamp(12px, 1.9vh, 17px); letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+.intro-skip {
+  position: absolute; margin: 0;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 999px;
+  background: rgba(8, 17, 12, 0.4);
+  font-family: var(--font-label); font-weight: 600; text-transform: uppercase;
+  font-size: 12px; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.9);
+}
+@keyframes intro-in { from { opacity: 0; } }
+@keyframes intro-out { to { opacity: 0; visibility: hidden; } }
+html.intro-lock, html.intro-lock body { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .intro.is-on { display: none; } }
+
 /* ===================== HOLIDAY SNOW (js/snow.js) ===================== */
 /* under the header and phone menu (z 100), pop-ups (200) and form pages (300) */
 .snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 90; }

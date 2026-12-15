@@ -16,10 +16,14 @@
   - The owner clicks FormSubmit's one-time activation email in that inbox.
   Forms only deliver after activation.
 
-## Holiday snow and the old bonfire opening
+## Opening video, holiday snow and the old bonfire opening
 
 - The owner asked (December 2026) for falling snowflakes on the page:
   `fiwi-place/js/snow.js`, loaded by the last script line in `index.html`.
   It is seasonal; to take it down, delete that script line.
 - The opening bonfire and the Bonfire upcoming event were taken down at the
   owner's request (December 2026). Don't bring them back unless asked.
+- The owner then asked (December 2026) for a new intro video: the opening film
+  in `assets/video/intro-{wide,tall}.{mp4,webm,jpg}`, played by
+  `fiwi-place/js/intro.js` from the `#intro` block at the top of `index.html`.
+  It was made from the venue's own photos; keep it free of the bonfire.

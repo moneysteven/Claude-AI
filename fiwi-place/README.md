@@ -10,6 +10,7 @@ https://fiwiplacejamaica.com (see Live website below).
 - `css/style.css` — styles (colors, fonts, layout, background effects)
 - `js/main.js` — hero carousel (with swipe), mobile menu, sticky header, Book Now modal
 - `js/reviews.js` — approved guest reviews shown on the FiWi Experience wall
+- `js/intro.js` — opening video (see Opening video)
 - `js/snow.js` — seasonal falling snow (see Holiday snow)
 - `server.js`, `package.json` — small Express server used by Hostinger
 
@@ -41,13 +42,31 @@ The browser-tab icon is the flame from the same artwork.
 - `js/snow.js` draws soft snowflakes drifting down over the whole page (a
   fixed `canvas.snow` layer, `.snow` in `css/style.css`). It ignores taps and
   clicks, sits under the header, phone menu, booking forms and pop-ups,
-  rests while a booking, quote or review page is open, and is skipped for
-  visitors whose device is set to reduce motion.
+  rests while the opening video or a booking, quote or review page is open,
+  and is skipped for visitors whose device is set to reduce motion.
 - Seasonal: to take it down, delete the `<script src="js/snow.js">` line at
   the bottom of `index.html`.
 - The opening bonfire ("Bonfire Coming Up", NYE 31.12.26) and its Upcoming
   Events card were taken down in December 2026 at the owner's request; they
   are in the git history if ever needed again.
+
+## Opening video
+
+- An 11-second film plays over the whole screen when someone arrives
+  (`#intro` at the top of `index.html`, `js/intro.js`, `.intro` in
+  `css/style.css`). It was made in December 2026 at the owner's request by
+  animating FiWi Place's own photos (the drone shot of the deck, the decorated
+  pergola, the lawn) into short clips and joining them. The logo and "Welcome
+  to FiWi Place / Your Moment, Your Way" come up on the lawn shot, then it
+  fades away to the site and the slideshow starts.
+- Files in `assets/video/`: `intro-wide.*` for computers and other wide
+  screens, `intro-tall.*` for phones; each as `.mp4` (H.264) and `.webm`
+  (VP9), plus a `.jpg` first frame shown while it loads.
+- Plays once per visit (browser session). A tap, click or key press skips it.
+  It is skipped for visitors whose device is set to reduce motion or save
+  data, and if the video can't start within about 3.5 seconds.
+- To take it down, delete the `<!-- OPENING VIDEO -->` block and its
+  `<script src="js/intro.js">` line at the top of `index.html`.
 
 ## Photos and video
 

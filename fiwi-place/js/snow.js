@@ -1,7 +1,7 @@
 /*
  * Holiday snow: soft flakes drifting down over the whole page.
  * The layer ignores taps and clicks, sits under the header and menu, rests
- * while a booking form is open, and is skipped for visitors who ask
+ * while the opening video or a booking form is open, and is skipped for visitors who ask
  * their device to reduce motion. To take it down after the season, delete the
  * js/snow.js script line at the bottom of index.html.
  */
@@ -88,8 +88,9 @@
 
   var last = 0, t = 0;
   function frame(now) {
-    // while a booking, quote or review page covers the screen, rest instead of drawing
-    if (document.querySelector('.quote-page.is-open')) {
+    // while the opening video or a booking, quote or review page covers the
+    // screen, rest instead of drawing
+    if (document.getElementById('intro') || document.querySelector('.quote-page.is-open')) {
       last = 0;
       window.setTimeout(function () { window.requestAnimationFrame(frame); }, 300);
       return;
