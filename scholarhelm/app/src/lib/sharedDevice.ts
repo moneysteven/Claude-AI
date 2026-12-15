@@ -5,7 +5,7 @@
 // - No saved copies are kept, encrypted or not.
 // The choice itself lasts only for this tab.
 
-import { SEALED_PREFIX, hasWrappingKey, pinDeviceId, seal, unseal } from './pin';
+import { SEALED_PREFIX, hasKey, seal, unlockIsOn, unseal } from './unlock';
 
 const FLAG = 'scholarhelm-no-save';
 
@@ -38,21 +38,23 @@ export function setSharedDevice(on: boolean): void {
 /** The key auth-js keeps the sign-in under (see supabase.ts). */
 export const AUTH_KEY = 'scholarhelm-auth';
 
-/** A phone with a PIN keeps its sign-in only encrypted (lib/pin.ts). Is there one waiting for the PIN? */
-export function hasSealedSession(): boolean {
-  return local()?.getItem(AUTH_KEY)?.startsWith(SEALED_PREFIX) ?? false;
+/** Unlock is on and the saved sign-in is waiting, encrypted, for Face ID or fingerprint (lib/unlock.ts). */
+export function hasLockedSession(): boolean {
+  return (local()?.getItem(AUTH_KEY)?.startsWith(SEALED_PREFIX) ?? false) && !hasKey();
 }
 
 /**
  * Where the sign-in is kept: this tab only on a shared computer, otherwise
- * on the device. On a phone with a PIN, the sign-in (with its refresh
- * token) is written only encrypted with the PIN's wrapping key, and can be
- * read back only while that key is in memory (step 3, "Phone PIN").
+ * on the device, where it stays until the person signs out (owner, 15
+ * December 2026: no sign-out after time away). With Face ID or fingerprint
+ * unlock on, the sign-in (with its refresh token) is written only
+ * encrypted, and read back only after the phone has checked the person
+ * and the server has given back the key (lib/unlock.ts).
  */
 export const authStorage = {
   getItem(key: string): string | null | Promise<string | null> {
     const v = (isSharedDevice() ? session() : local())?.getItem(key) ?? null;
-    if (v?.startsWith(SEALED_PREFIX)) return hasWrappingKey() ? unseal(v) : null;
+    if (v?.startsWith(SEALED_PREFIX)) return hasKey() ? unseal(v) : null;
     return v;
   },
   setItem(key: string, value: string): void | Promise<void> {
@@ -61,9 +63,9 @@ export const authStorage = {
       local()?.removeItem(key);
       return;
     }
-    if (key === AUTH_KEY && pinDeviceId()) {
-      // Never written in the clear on a phone with a PIN. Without the key
-      // (locked) the newer sign-in stays in memory only until the PIN is used.
+    if (key === AUTH_KEY && unlockIsOn()) {
+      // Never written in the clear while unlock is on. Without the key
+      // (still locked) nothing is written; the saved copy stays as it was.
       return seal(value).then((sealed) => {
         if (sealed) local()?.setItem(key, sealed);
       });

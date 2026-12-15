@@ -77,8 +77,8 @@ test.describe('sign in and Today, per role', () => {
     await getThrough(page);
     await page.goto('/settings/devices');
     await expect(page.getByText('This device')).toBeVisible();
-    await page.getByRole('button', { name: 'Sign out everywhere' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Sign out everywhere' }).click();
+    await page.getByRole('button', { name: 'Sign out of all devices' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Sign out of all devices' }).click();
     await expect(page).toHaveURL(/sign-in/);
   });
 });

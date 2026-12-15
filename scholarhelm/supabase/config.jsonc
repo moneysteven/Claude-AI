@@ -476,11 +476,12 @@
 
   // ScholarHelm (step 3): these Edge Functions check the caller themselves
   // (the person's token, the device signature, or the reset code), so the
-  // gateway's own token check is off for them. The phone unlocks with the
-  // PIN before it has a fresh token.
+  // gateway's own token check is off for them. The phone unlocks (Face ID
+  // or fingerprint, function `unlock`) before it has a fresh token.
   "functions": {
     "pin": { "verify_jwt": false },
     "reset": { "verify_jwt": false },
+    "unlock": { "verify_jwt": false },
     "upload": { "verify_jwt": false }
   },
 

@@ -33,8 +33,9 @@ select is((select count(*)::int from public.marks), 0, 'teacher without the code
 select throws_ok($$select public.upsert_marks(tests.uid('assess_7a'), '[]')$$, 'PT403', null, 'teacher without the code: cannot enter marks');
 select is((select (m ->> 'needs_mfa')::boolean from jsonb_array_elements(public.my_context() -> 'memberships') m), true,
           'teacher: the app is told the code is required');
-select is((select m ->> 'mfa_rule' from jsonb_array_elements(public.my_context() -> 'memberships') m), 'every_sign_in',
-          'teacher: at every sign-in');
+-- Replaced 15 Dec 2026 (owner: the code only on the first sign-in on a new device): was 'every_sign_in'.
+select is((select m ->> 'mfa_rule' from jsonb_array_elements(public.my_context() -> 'memberships') m), 'once_per_device',
+          'teacher: the code on the first sign-in on a new device');
 :login('teacher_a1');
 :reader
 select ok((select count(*)::int from public.marks) > 0, 'teacher with the code: reads their pupils'' marks');
@@ -47,22 +48,27 @@ select tests.login_session('driver_a', 'aal1', 'drv1');
 select is(public.driver_on_route(), false, 'driver without the code: not treated as on route');
 select is(jsonb_array_length(public.home_driver(tests.uid('school_a')) -> 'routes'), 0, 'driver without the code: sees no route');
 select throws_ok($$select public.start_trip(tests.uid('route_a1'))$$, 'PT403', 'not_allowed', 'driver without the code: cannot start the route');
-select is((select m ->> 'mfa_rule' from jsonb_array_elements(public.my_context() -> 'memberships') m), 'once_per_phone',
-          'driver: the app is told it is once per phone');
+select is((select m ->> 'mfa_rule' from jsonb_array_elements(public.my_context() -> 'memberships') m), 'once_per_device',
+          'driver: the app is told it is once per device');
 select throws_ok($$select public.remember_this_phone('Test phone')$$, 'PT403', 'mfa_required', 'a phone is remembered only after the code');
 
+-- A trusted device counts only while the person has a working authenticator.
+:postgres
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+values (gen_random_uuid(), tests.uid('driver_a'), 'Demo authenticator', 'totp', 'verified', now(), now(), 'DEMO');
 -- The driver confirms with the code on this phone, and it is remembered.
 select tests.login_session('driver_a', 'aal2', 'drv2');
 create temp table phone13 on commit drop as select public.remember_this_phone('Test phone') as r;
 select ok((select r ->> 'token' from phone13) ~ '^[0-9a-f]{64}$', 'remembered: the phone gets a 64-character secret');
-select ok((select (r ->> 'expires_at')::timestamptz from phone13) between now() + interval '29 days' and now() + interval '31 days',
-          'remembered: for 30 days');
+-- Replaced 15 Dec 2026: was 30 days; now a year after the device was last used for a sign-in.
+select ok((select (r ->> 'expires_at')::timestamptz from phone13) between now() + interval '364 days' and now() + interval '366 days',
+          'remembered: for a year after last use');
 :postgres
 select is((select count(*)::int from private.trusted_phones where token_hash = extensions.digest((select r ->> 'token' from phone13), 'sha256')), 1,
           'only a fingerprint of the secret is stored');
 select is((select count(*)::int from private.trusted_phones where token_hash::text like '%' || (select r ->> 'token' from phone13) || '%'), 0,
           'the secret itself is not stored');
-select ok(exists (select 1 from public.audit_log where note = 'Phone remembered for 30 days'), 'remembering a phone is audited');
+select ok(exists (select 1 from public.audit_log where note = 'Device trusted after the authenticator code'), 'remembering a phone is audited');
 
 -- Later: a new sign-in on the same phone, without the code.
 select tests.login_session('driver_a', 'aal1', 'drv3');
@@ -95,25 +101,26 @@ select is(jsonb_array_length(public.my_remembered_phones()), 1, 'the driver sees
 select is(public.forget_my_phones(), 1, 'the driver forgets it');
 select is(jsonb_array_length(public.home_driver(tests.uid('school_a')) -> 'routes'), 0, 'forgotten: this sign-in needs the code again');
 
--- Only drivers' phones are remembered.
+-- Replaced 15 Dec 2026: every person's device can now be trusted (was drivers only).
 select tests.login_session('teacher_a1', 'aal2', 't1');
-select throws_ok($$select public.remember_this_phone()$$, 'PT403', 'not_allowed', 'a teacher''s phone is not remembered');
+select lives_ok($$select public.remember_this_phone()$$, 'a teacher''s device is trusted after the code too');
 
 -- ---------------------------------------------------------------
--- Sign-out times
+-- Sign-out times: removed (owner, 15 Dec 2026: stay signed in until
+-- "Sign out"). Replaced: the app is sent no sign-out time at all.
 -- ---------------------------------------------------------------
 :login('student_a1', 'aal1');
-select is((select (m -> 'settings' ->> 'timeout_minutes')::int from jsonb_array_elements(public.my_context() -> 'memberships') m), 1440,
-          'students: 24 hours');
+select is((select count(*)::int from jsonb_array_elements(public.my_context() -> 'memberships') m where m -> 'settings' ? 'timeout_minutes'), 0,
+          'students: no sign-out time');
 :login('parent_a1');
-select is((select (m -> 'settings' ->> 'timeout_minutes')::int from jsonb_array_elements(public.my_context() -> 'memberships') m where m ->> 'role' = 'parent'), 10080,
-          'families: 7 days');
+select is((select count(*)::int from jsonb_array_elements(public.my_context() -> 'memberships') m where m -> 'settings' ? 'timeout_minutes'), 0,
+          'families: no sign-out time');
 :login('teacher_a1');
-select is((select (m -> 'settings' ->> 'timeout_minutes')::int from jsonb_array_elements(public.my_context() -> 'memberships') m), 30,
-          'teachers: 30 minutes');
+select is((select count(*)::int from jsonb_array_elements(public.my_context() -> 'memberships') m where m -> 'settings' ? 'timeout_minutes'), 0,
+          'teachers: no sign-out time');
 :login('admin_a');
-select is((select (m -> 'settings' ->> 'timeout_minutes')::int from jsonb_array_elements(public.my_context() -> 'memberships') m), 15,
-          'admins: 15 minutes');
+select is((select count(*)::int from jsonb_array_elements(public.my_context() -> 'memberships') m where m -> 'settings' ? 'timeout_minutes'), 0,
+          'admins: no sign-out time');
 
 -- ---------------------------------------------------------------
 -- Our own rate limits on changes made through the API

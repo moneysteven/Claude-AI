@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { ROLE_LABEL, type Role } from '../../lib/types';
 import { ACADEMICS } from '../../lib/nav';
 import { useSchoolKind } from '../../lib/schoolKind';
+import { t } from '../../lib/i18n';
 
 /** The Academics rows a role can use, in order. */
 export function academicRows(role: Role | undefined, primary = false): { to: string; title: string; detail: string }[] {
@@ -61,7 +62,7 @@ export function More() {
             {active?.role === 'teacher' && <ListRow to="/welfare" icon={HeartHandshake} title="Welfare and incidents" />}
             <ListRow to="/privacy" icon={ShieldCheck} title="Privacy" detail="The notice, consent, and asking for your data" />
             <ListRow to="/settings/security" icon={KeyRound} title="Password and sign-in code" />
-            <ListRow to="/settings/devices" icon={MonitorSmartphone} title="Where you're signed in" />
+            <ListRow to="/settings/devices" icon={MonitorSmartphone} title={t('devices.title')} />
             <ListRow to="/settings" icon={Cog} title="Display and data saver" />
             {(ctx?.memberships.length ?? 0) > 1 && <ListRow to="/switch-role" icon={Repeat} title="Switch role" />}
             <ListRow to="/help" icon={CircleHelp} title="Help" />

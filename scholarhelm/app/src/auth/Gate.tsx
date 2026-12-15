@@ -1,13 +1,12 @@
 // Decides what a person sees, in this order:
-//   not signed in -> sign in; reset link -> new password;
+//   unlock on -> Face ID or fingerprint first; not signed in -> sign in; reset link -> new password;
 //   authenticator needed -> set up or confirm;
 //   privacy notice not read -> read it; several roles -> choose one;
 //   first time in this role -> short guide; then the app.
-import { lazy, type ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { Alert, Button, Skeleton } from '../design';
 import { AuthLayout } from './AuthLayout';
-import { LockScreen } from './PhoneLock';
 import { mfaRequired, useAuth } from './AuthProvider';
 
 // First-run and authenticator screens are seen rarely, so they are
@@ -18,6 +17,8 @@ const NoAccess = lazy(() => import('./FirstRun').then((m) => ({ default: m.NoAcc
 const PrivacyFirstRun = lazy(() => import('./FirstRun').then((m) => ({ default: m.PrivacyFirstRun })));
 const MfaSetup = lazy(() => import('./MfaScreens').then((m) => ({ default: m.MfaSetup })));
 const MfaVerify = lazy(() => import('./MfaScreens').then((m) => ({ default: m.MfaVerify })));
+const UnlockScreen = lazy(() => import('./UnlockScreens').then((m) => ({ default: m.UnlockScreen })));
+const UnlockOffer = lazy(() => import('./UnlockScreens').then((m) => ({ default: m.UnlockOffer })));
 const ResetPassword = lazy(() => import('./PasswordScreens').then((m) => ({ default: m.ResetPassword })));
 
 export function Gate({ children }: { children: ReactNode }) {
@@ -31,8 +32,8 @@ export function Gate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  // A phone with a PIN: the saved sign-in waits, sealed, for the PIN or Face ID.
-  if (!auth.session && auth.pinLocked) return <LockScreen cold onOpen={() => undefined} />;
+  // Face ID or fingerprint unlock is on: nothing opens until the phone has checked the person.
+  if (!auth.session && auth.locked) return <UnlockScreen />;
   if (!auth.session) return <Navigate to="/sign-in" replace state={{ from: location.pathname }} />;
   if (auth.recovery) return <ResetPassword />;
 
@@ -62,14 +63,16 @@ export function Gate({ children }: { children: ReactNode }) {
   const ctx = auth.ctx;
   if (ctx.memberships.length === 0) return <NoAccess />;
 
-  // Authenticator app (owner decision, 7 Dec 2026):
-  // - admins, teachers, the Ministry and any extra power: at every sign-in;
-  // - drivers: once per phone, which is then remembered for 30 days;
-  // - families: optional, but anyone who has set it up must use it.
+  // Authenticator app (owner, 15 December 2026):
+  // - staff (admins, teachers, drivers, the Ministry, any extra power) must
+  //   have one, and type its code on the first sign-in on a new device;
+  // - families: optional, but anyone who has set it up uses it the same way.
+  // A device the server trusts (ctx.mfa, decided by the server from its own
+  // records, lib/trustedDevice.ts) needs no code. Staff still need an
+  // authenticator set up: a trusted device does not count without one.
   const required = mfaRequired(ctx, auth.active);
-  const driverOnly = ctx.memberships.every((m) => m.mfa_rule === 'once_per_phone');
-  const onRememberedPhone = Boolean(ctx.remembered_phone) && (auth.active ? auth.active.mfa_rule === 'once_per_phone' : driverOnly);
-  if (auth.aal.current !== 'aal2' && !onRememberedPhone) {
+  const confirmed = auth.aal.current === 'aal2' || (ctx.mfa === true && auth.hasVerifiedFactor);
+  if (!confirmed) {
     if (auth.hasVerifiedFactor) return <MfaVerify />;
     if (required) return <MfaSetup required />;
   }
@@ -82,5 +85,10 @@ export function Gate({ children }: { children: ReactNode }) {
 
   if (!ctx.profile?.onboarding_done.includes(auth.active.role)) return <Guide role={auth.active.role} />;
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <Suspense fallback={null}><UnlockOffer /></Suspense>
+    </>
+  );
 }

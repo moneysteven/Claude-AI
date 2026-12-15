@@ -13,6 +13,7 @@ import { formatDay } from '../../lib/format';
 import { setSelectedChild, useSelectedChild } from '../../lib/child';
 import { t, tn } from '../../lib/i18n';
 import { subjectIcon } from '../../lib/subjects';
+import { readCache, writeCache } from '../../lib/offlineCache';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { percentOf } from './Classes';
 import { DEFAULT_SCALE, letterFor, type GradeBand } from '../../lib/grades';
@@ -155,18 +156,19 @@ export default function Marks() {
     (async () => {
       // The school's grading scale, fetched alongside the rest. Without one, only percentages are shown.
       const bands = supabase.from('grading_bands').select('school_id, min_percent, letter, label').then((r) => r);
-      let list: Kid[];
-      if (active.role === 'student') {
-        const { data, error: e } = await supabase.from('students').select('id, first_name, last_name').eq('user_id', session.user.id);
-        if (e) return setError(friendlyError(e));
-        list = (data as Kid[]) ?? [];
-      } else {
-        const { data, error: e } = await supabase.rpc('home_family');
-        if (e) return setError(friendlyError(e));
-        list = ((data as { children: Kid[] }).children ?? []);
-      }
+      // The children (or the student) saved from last time: their marks are
+      // asked for at once, alongside the fresh list, so nothing waits for it.
+      const open = (id: string) => supabase.rpc('open_student_record', { p_student: id, p_parts: ['marks'] }).then((r) => r);
+      const saved = (await readCache<string[]>('marks_kids', session.user.id))?.data ?? [];
+      const early = new Map(saved.map((id) => [id, open(id)]));
+      const fresh = active.role === 'student'
+        ? supabase.from('students').select('id, first_name, last_name').eq('user_id', session.user.id).then((r) => ({ error: r.error, list: (r.data as Kid[] | null) ?? [] }))
+        : supabase.rpc('home_family').then((r) => ({ error: r.error, list: ((r.data as { children?: Kid[] } | null)?.children ?? []) }));
+      const { error: e, list } = await fresh;
+      if (e) return setError(friendlyError(e));
+      void writeCache('marks_kids', session.user.id, list.map((k) => k.id));
       // Each child's marks come through open_student_record, which logs the opening (step 3).
-      const opened = await Promise.all(list.map((k) => supabase.rpc('open_student_record', { p_student: k.id, p_parts: ['marks'] })));
+      const opened = await Promise.all(list.map((k) => early.get(k.id) ?? open(k.id)));
       const me = opened.find((r) => r.error)?.error;
       if (me) return setError(friendlyError(me));
       const m = opened.flatMap((r) => ((r.data as { marks?: MarkRow[] } | null)?.marks ?? []));

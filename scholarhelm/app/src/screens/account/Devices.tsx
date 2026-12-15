@@ -1,90 +1,104 @@
-// Every place this account is signed in, with a way to end each one.
+// Devices signed in (owner, 15 December 2026: "lost phone"). Every phone
+// and computer where this account is signed in, with its name (from the
+// browser, never an internet address or place), the day it was last
+// used, and a "Sign out" button. Signing a device out ends its sign-in on
+// the server, forgets it as a trusted device and deletes its unlock key.
 import { useState } from 'react';
 import { LogOut, MonitorSmartphone } from 'lucide-react';
 import { Alert, Badge, Button, Card, Dialog, Loadable, PageHeader } from '../../design';
 import { useAuth } from '../../auth/AuthProvider';
-import { relativeTime } from '../../lib/format';
+import { deviceName } from '../../lib/deviceName';
+import { formatDay } from '../../lib/format';
+import { t } from '../../lib/i18n';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
 
-interface SessionRow {
-  session_id: string;
+interface DeviceRow {
+  id: string;
+  user_agent: string | null;
   signed_in_at: string;
-  last_active_at: string | null;
-  device: string | null;
-  ip: string | null;
-  mfa: boolean;
-  is_this_device: boolean;
+  last_used_at: string | null;
+  this_device: boolean;
+  unlock: boolean;
 }
 
-/** Turns a browser's long "user agent" into words like "Chrome on Android". */
-export function describeDevice(ua: string | null): string {
-  if (!ua) return 'Unknown device';
-  const os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iOS/i.test(ua) ? 'iPhone or iPad' : /Windows/i.test(ua) ? 'Windows'
-    : /Mac OS X|Macintosh/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : null;
-  const browser = /Edg\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Chrome\//.test(ua) ? 'Chrome'
-    : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : null;
-  if (browser && os) return `${browser} on ${os}`;
-  return browser ?? os ?? 'Other device';
-}
+/** The older name, kept for the screens that still use it. */
+export const describeDevice = deviceName;
 
-export default function Devices() {
+export function DevicesSignedIn() {
   const { signOut } = useAuth();
-  const state = useRpc<SessionRow[]>('list_my_sessions');
+  const state = useRpc<DeviceRow[]>('my_devices');
   const [error, setError] = useState<string | null>(null);
-  const [confirmAll, setConfirmAll] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<DeviceRow | 'all' | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  async function end(id: string) {
-    setBusy(id);
-    const { error: e } = await supabase.rpc('end_my_session', { p_session_id: id });
-    setBusy(null);
+  async function signOutDevice(row: DeviceRow) {
+    if (row.this_device) {
+      setBusy(true);
+      await signOut('user');
+      return;
+    }
+    setBusy(true);
+    const { error: e } = await supabase.rpc('sign_out_device', { p_session: row.id });
+    setBusy(false);
+    setConfirm(null);
     if (e) setError(friendlyError(e));
     else state.reload();
   }
 
   return (
-    <>
-      <PageHeader title="Where you're signed in" subtitle="If you see a place you don't recognise, sign it out and change your password." />
-      {error && <div className="mb-4"><Alert tone="error" title="Not done">{error}</Alert></div>}
+    <Card title={t('devices.title')}>
+      <p className="mb-2 text-ink-600">{t('devices.intro')}</p>
+      {error && <div className="mb-4"><Alert tone="error" title={t('devices.notDone')}>{error}</Alert></div>}
       <Loadable state={state}>
         {(rows) => (
-          <Card>
-            <ul className="divide-y divide-line">
-              {rows.map((r) => (
-                <li key={r.session_id} className="flex flex-wrap items-center gap-3 py-3">
-                  <MonitorSmartphone aria-hidden="true" className="size-6 text-ink-600" />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">
-                      {describeDevice(r.device)} {r.is_this_device && <Badge kind="approved">This device</Badge>}
-                    </p>
-                    <p className="text-caption text-ink-600">
-                      Signed in {relativeTime(r.signed_in_at)}
-                      {r.last_active_at ? ` · last used ${relativeTime(r.last_active_at)}` : ''}
-                      {r.mfa ? ' · with code' : ''}
-                    </p>
-                  </div>
-                  {!r.is_this_device && (
-                    <Button variant="secondary" busy={busy === r.session_id} onClick={() => end(r.session_id)}>Sign out</Button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </Card>
+          <ul className="divide-y divide-line" aria-label={t('devices.title')}>
+            {rows.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
+                <MonitorSmartphone aria-hidden="true" className="size-6 shrink-0 text-ink-600" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    {deviceName(r.user_agent)} {r.this_device && <Badge kind="approved">{t('devices.thisDevice')}</Badge>}
+                  </p>
+                  <p className="text-caption text-ink-600">
+                    {t('devices.lastUsed', { day: formatDay(r.last_used_at ?? r.signed_in_at) })}
+                  </p>
+                </div>
+                <Button variant="secondary" onClick={() => setConfirm(r)}
+                  aria-label={t('devices.signOutNamed', { name: deviceName(r.user_agent) })}>
+                  {t('devices.signOut')}
+                </Button>
+              </li>
+            ))}
+          </ul>
         )}
       </Loadable>
       <div className="mt-4">
-        <Button variant="danger" icon={LogOut} onClick={() => setConfirmAll(true)}>Sign out everywhere</Button>
+        <Button variant="danger" icon={LogOut} onClick={() => setConfirm('all')}>{t('devices.signOutAll')}</Button>
       </div>
-      <Dialog open={confirmAll} title="Sign out everywhere?" onClose={() => setConfirmAll(false)}
+      <Dialog open={confirm !== null}
+        title={confirm === 'all' ? `${t('devices.signOutAll')}?` : t('devices.confirmOneTitle', { name: confirm ? deviceName(confirm.user_agent) : '' })}
+        onClose={() => setConfirm(null)}
         actions={
           <>
-            <Button variant="secondary" onClick={() => setConfirmAll(false)}>Cancel</Button>
-            <Button variant="danger" onClick={() => signOut('everywhere')}>Sign out everywhere</Button>
+            <Button variant="secondary" onClick={() => setConfirm(null)}>{t('session.cancel')}</Button>
+            <Button variant="danger" busy={busy}
+              onClick={() => (confirm === 'all' ? (setBusy(true), void signOut('everywhere')) : confirm && void signOutDevice(confirm))}>
+              {confirm === 'all' ? t('devices.signOutAll') : t('devices.signOut')}
+            </Button>
           </>
         }>
-        <p>Every phone and computer using your account will be signed out, including this one.</p>
+        <p>{confirm === 'all' ? t('devices.confirmAll') : confirm?.this_device ? t('devices.confirmThis') : t('devices.confirmOne')}</p>
       </Dialog>
+    </Card>
+  );
+}
+
+export default function Devices() {
+  return (
+    <>
+      <PageHeader title={t('devices.title')} subtitle={t('devices.subtitle')} />
+      <DevicesSignedIn />
     </>
   );
 }
