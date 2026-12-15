@@ -4851,7 +4851,8 @@ body.v13-on #tabbar .tab[aria-selected="true"] span { font-weight: 600 !importan
 .btn:active, .card:active { transition: transform .12s ease-out; }
 
 /* ---------- Home and Timetable layout ---------- */
-.v13-home { padding-bottom: 8px; }
+.v13-home { padding-bottom: 8px; min-width: 0; width: 100%; }
+.v13-ttw { width: 100%; min-width: 0; }
 .v13-greet { text-align: center; padding: 16px 0 24px; display: grid; gap: 4px; }
 .v13-greet h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.01em; color: var(--v13-ink); text-wrap: balance; }
 .v13-greet p { margin: 0; font-size: 17px; line-height: 22px; color: var(--v13-sub); }
@@ -4889,12 +4890,13 @@ body.v13-on #tabbar .tab[aria-selected="true"] span { font-weight: 600 !importan
 .v13-btn:active { transform: scale(.97); }
 .v13-hero.lh .v13-hero-bar { margin: 16px 0; }
 .v13-hero.lh .v13-btn { margin-top: 20px; }
+.v13-hero-gap { height: 16px; }
 .v12-sel, select.v12-sel { background: none !important; box-shadow: none !important; }
 .v13-hero-title { margin: 16px 0 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.018em; color: var(--v13-hero-ink); }
 .v13-hero-sub { margin: 2px 0 0; font-size: 15px; line-height: 20px; color: var(--v13-hero-sub); }
 .v13-hero-next { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 14px; border-top: .5px solid var(--v13-hero-track); }
 .v13-hero-next span { white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--v13-hero-sub); }
-.v13-hero-next b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 20px; font-weight: 400; color: var(--v13-hero-ink); text-align: right; }
+.v13-hero-next b { min-width: 0; font-size: 15px; line-height: 20px; font-weight: 400; color: var(--v13-hero-ink); text-align: right; }
 .v13-now { display: inline-block; align-self: flex-start; background: var(--v13-accent); color: var(--v13-onaccent); font: 600 13px/18px var(--v13-sans); padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
 .v13-now.inv { background: var(--v13-hero-btn); color: var(--v13-hero-on); }
 
@@ -5007,6 +5009,14 @@ body.v13-on #tabbar .tab[aria-selected="true"] span { font-weight: 600 !importan
 
 /* Segmented controls with four or more choices: smaller labels so none are cut off on a phone. */
 @media (max-width: 480px) { .seg[style*="--n:4"] button, .seg[style*="--n:5"] button { font-size: 13px !important; padding-left: 2px !important; padding-right: 2px !important; letter-spacing: -.01em; } }
+
+/* Section titles below the new top line up with it. */
+#view > .group > .group-head, #view > .life-sec > .group-head, #view > .group-head { padding-left: 4px !important; padding-right: 4px !important; }
+
+/* One green accent and a neutral palette: links, the calendar and the old blue accent go ink. */
+:root { --tint: var(--v13-ink) !important; --tint-soft: var(--v13-fill) !important; }
+.cal-today { background: var(--v13-fill) !important; }
+.cal-d.today.sel .n, .cal-d.sel .n { background: var(--v13-ink) !important; color: var(--v13-page) !important; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -16466,8 +16476,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     return `<section class="v13-hero lh"${extra}>
       <div class="v13-hero-h start"><span class="v13-now inv">${cur ? "Now" : nx && nx.start - n <= 60 ? `In ${nx.start - n} min` : "Next"}</span><span>${v13Range(l.start, l.end)}</span></div>
       <p class="v13-hero-title">${esc(l.sub)}</p><p class="v13-hero-sub">${esc(l.room || roomFor(l.sub, l.cls && l.cls.name))}${who ? ` · ${who}` : ""}</p>
-      ${cur ? `<div class="v13-hero-bar g"><i style="--w:${pct}%"></i></div>` : `<div class="v13-hero-bar g"><i style="--w:0%"></i></div>`}
-      <div class="v13-hero-next">${after ? `<span>Next at ${v13T(after.start)}</span><b>${esc(after.sub)} · ${esc(after.room || roomFor(after.sub, after.cls && after.cls.name))}</b>` : cur ? `<span>Last lesson today</span><b>Ends at ${v13T(cur.end)}</b>` : `<span>Starts at ${v13T(l.start)}</span><b>${esc(l.cls ? l.cls.name : v13Nm(l.teacher))}</b>`}</div>
+      ${cur ? `<div class="v13-hero-bar g"><i style="--w:${pct}%"></i></div>` : `<div class="v13-hero-gap"></div>`}
+      <div class="v13-hero-next">${after ? `<span>Next at ${v13T(after.start)}</span><b>${esc(after.sub)} · ${esc(after.room || roomFor(after.sub, after.cls && after.cls.name))}</b>` : cur ? `<span>Last lesson today</span><b>Ends at ${v13T(cur.end)}</b>` : `<span>${n < l.start && l.start - n < 600 ? `Starts in ${plural(l.start - n, "minute")}` : `Starts at ${v13T(l.start)}`}</span><b>${l.period ? `Period ${l.period}` : esc(v13Nm(l.teacher))}</b>`}</div>
       ${btn ? `<button type="button" class="v13-btn" ${btn[2]}>${v13Ic(btn[0], 20)}<span>${esc(btn[1])}</span></button>` : ""}</section>`;
   }
   // A lesson card (C): finished ones fade with a tick, the current one is larger with a green outline.
@@ -16634,7 +16644,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
         <div class="v13-b"><section class="v13-group">${v13Sec(u.live ? "Today" : "Monday", u.ls.length, v13Link(`data-go="timetable"`, "Timetable"))}
           ${today ? `<div class="v13-tasks">${today}</div>` : v13Empty("lessons", "No lessons today", "Enjoy the free time. Your next lessons show here.")}</section></div>
         <div class="v13-c"><section class="v13-group">${v13Sec("Early warning")}
-          ${v13Task({ icon: "alert", title: warn ? `${plural(warn, "child")} slipping`.replace("childs", "children") : "Nobody slipping", sub: "Attendance under 90% or marks down in 2 subjects", pill: warn ? v13Pill(String(warn), "r") : v13Pill("Done", "g"), attrs: `data-tool="warn"` })}</section></div>
+          ${v13Task({ icon: "alert", title: warn ? `${plural(warn, "child")} slipping`.replace("childs", "children") : "Nobody slipping", sub: "Attendance under 90% or marks down in 2 subjects", pill: warn ? v13Pill("Waiting", "o") : v13Pill("Done", "g"), attrs: `data-tool="warn"` })}</section></div>
       </div></div>`;
     return top + v13Strip(h, [".home-hero", "#today-strip", ".search-bar", ".home-sec", ".tiles", ".tday"]);
   };
@@ -16655,8 +16665,8 @@ With no signal: keep working; every change is saved on the phone and syncs by it
         bar: p, mark: 90, barTone: p >= 90 ? "g" : "", btn: ["clipboard", "See who is absent", `data-go="people" data-pmode="attendance"`] });
     } else {
       const term = kids.length ? Math.round(kids.reduce((s, k) => s + attPct(k), 0) / kids.length) : 0;
-      hero = v13Hero({ label: "Here today", tag: v13School(), num: `0<span class="v13-of"> of ${cls.length}</span>`, unit: "", status: `No registers taken yet today · ${term}% attendance this term`, tone: "o",
-        bar: 0, btn: ["clipboard", "See today's registers", `data-go="people" data-pmode="attendance"`] });
+      hero = v13Hero({ label: "Attendance this term", tag: v13School(), num: String(term), n: term, unit: "%", status: `No registers in yet today · 0 of ${cls.length} taken`, tone: "o",
+        bar: term, mark: 90, barTone: term >= 90 ? "g" : "", btn: ["clipboard", "See today's registers", `data-go="people" data-pmode="attendance"`] });
     }
     // Needs doing: the briefing's open items, the waiting cards and the Today list, as chunky cards.
     const need = [];
@@ -16741,7 +16751,7 @@ With no signal: keep working; every change is saved on the phone and syncs by it
     if (!rows) {
       TTW.cid = cid;
       const slots = daySlots(cid, wd), lessons = slots.filter((x) => x.kind === "lesson").length, home = slots.find((x) => x.kind === "dismiss");
-      if (!sub) sub = `${v13Grade(S.role === "student" ? findStudent(S.me) : curKid())} · ${plural(lessons, "lesson")} · home at ${v13T(home ? home.start : mins("3:25"))}`;
+      if (!sub) sub = `${v13Grade(S.role === "student" ? findStudent(S.me) : curKid())} · ${plural(lessons, "lesson")} · ${`home at ${v13T(home ? home.start : mins("3:25"))}`.replace(/ /g, "\u00a0")}`;
       const u = v13NowNext(cid);
       if (u.live && (u.cur || u.nx)) hero = v13LessonHero(u.cur ? { ...u.cur } : null, u.nx);
       rows = v13DayCards(slots, isToday, cid) + changesNote(slots);

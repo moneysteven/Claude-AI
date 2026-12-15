@@ -93,7 +93,8 @@ body.v13-on #tabbar .tab[aria-selected="true"] span { font-weight: 600 !importan
 .btn:active, .card:active { transition: transform .12s ease-out; }
 
 /* ---------- Home and Timetable layout ---------- */
-.v13-home { padding-bottom: 8px; }
+.v13-home { padding-bottom: 8px; min-width: 0; width: 100%; }
+.v13-ttw { width: 100%; min-width: 0; }
 .v13-greet { text-align: center; padding: 16px 0 24px; display: grid; gap: 4px; }
 .v13-greet h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.01em; color: var(--v13-ink); text-wrap: balance; }
 .v13-greet p { margin: 0; font-size: 17px; line-height: 22px; color: var(--v13-sub); }
@@ -131,12 +132,13 @@ body.v13-on #tabbar .tab[aria-selected="true"] span { font-weight: 600 !importan
 .v13-btn:active { transform: scale(.97); }
 .v13-hero.lh .v13-hero-bar { margin: 16px 0; }
 .v13-hero.lh .v13-btn { margin-top: 20px; }
+.v13-hero-gap { height: 16px; }
 .v12-sel, select.v12-sel { background: none !important; box-shadow: none !important; }
 .v13-hero-title { margin: 16px 0 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.018em; color: var(--v13-hero-ink); }
 .v13-hero-sub { margin: 2px 0 0; font-size: 15px; line-height: 20px; color: var(--v13-hero-sub); }
 .v13-hero-next { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 14px; border-top: .5px solid var(--v13-hero-track); }
 .v13-hero-next span { white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--v13-hero-sub); }
-.v13-hero-next b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 20px; font-weight: 400; color: var(--v13-hero-ink); text-align: right; }
+.v13-hero-next b { min-width: 0; font-size: 15px; line-height: 20px; font-weight: 400; color: var(--v13-hero-ink); text-align: right; }
 .v13-now { display: inline-block; align-self: flex-start; background: var(--v13-accent); color: var(--v13-onaccent); font: 600 13px/18px var(--v13-sans); padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
 .v13-now.inv { background: var(--v13-hero-btn); color: var(--v13-hero-on); }
 
@@ -249,3 +251,11 @@ body.v13-on #tabbar .tab[aria-selected="true"] span { font-weight: 600 !importan
 
 /* Segmented controls with four or more choices: smaller labels so none are cut off on a phone. */
 @media (max-width: 480px) { .seg[style*="--n:4"] button, .seg[style*="--n:5"] button { font-size: 13px !important; padding-left: 2px !important; padding-right: 2px !important; letter-spacing: -.01em; } }
+
+/* Section titles below the new top line up with it. */
+#view > .group > .group-head, #view > .life-sec > .group-head, #view > .group-head { padding-left: 4px !important; padding-right: 4px !important; }
+
+/* One green accent and a neutral palette: links, the calendar and the old blue accent go ink. */
+:root { --tint: var(--v13-ink) !important; --tint-soft: var(--v13-fill) !important; }
+.cal-today { background: var(--v13-fill) !important; }
+.cal-d.today.sel .n, .cal-d.sel .n { background: var(--v13-ink) !important; color: var(--v13-page) !important; }

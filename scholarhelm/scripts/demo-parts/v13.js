@@ -128,8 +128,8 @@
     return `<section class="v13-hero lh"${extra}>
       <div class="v13-hero-h start"><span class="v13-now inv">${cur ? "Now" : nx && nx.start - n <= 60 ? `In ${nx.start - n} min` : "Next"}</span><span>${v13Range(l.start, l.end)}</span></div>
       <p class="v13-hero-title">${esc(l.sub)}</p><p class="v13-hero-sub">${esc(l.room || roomFor(l.sub, l.cls && l.cls.name))}${who ? ` · ${who}` : ""}</p>
-      ${cur ? `<div class="v13-hero-bar g"><i style="--w:${pct}%"></i></div>` : `<div class="v13-hero-bar g"><i style="--w:0%"></i></div>`}
-      <div class="v13-hero-next">${after ? `<span>Next at ${v13T(after.start)}</span><b>${esc(after.sub)} · ${esc(after.room || roomFor(after.sub, after.cls && after.cls.name))}</b>` : cur ? `<span>Last lesson today</span><b>Ends at ${v13T(cur.end)}</b>` : `<span>Starts at ${v13T(l.start)}</span><b>${esc(l.cls ? l.cls.name : v13Nm(l.teacher))}</b>`}</div>
+      ${cur ? `<div class="v13-hero-bar g"><i style="--w:${pct}%"></i></div>` : `<div class="v13-hero-gap"></div>`}
+      <div class="v13-hero-next">${after ? `<span>Next at ${v13T(after.start)}</span><b>${esc(after.sub)} · ${esc(after.room || roomFor(after.sub, after.cls && after.cls.name))}</b>` : cur ? `<span>Last lesson today</span><b>Ends at ${v13T(cur.end)}</b>` : `<span>${n < l.start && l.start - n < 600 ? `Starts in ${plural(l.start - n, "minute")}` : `Starts at ${v13T(l.start)}`}</span><b>${l.period ? `Period ${l.period}` : esc(v13Nm(l.teacher))}</b>`}</div>
       ${btn ? `<button type="button" class="v13-btn" ${btn[2]}>${v13Ic(btn[0], 20)}<span>${esc(btn[1])}</span></button>` : ""}</section>`;
   }
   // A lesson card (C): finished ones fade with a tick, the current one is larger with a green outline.
@@ -296,7 +296,7 @@
         <div class="v13-b"><section class="v13-group">${v13Sec(u.live ? "Today" : "Monday", u.ls.length, v13Link(`data-go="timetable"`, "Timetable"))}
           ${today ? `<div class="v13-tasks">${today}</div>` : v13Empty("lessons", "No lessons today", "Enjoy the free time. Your next lessons show here.")}</section></div>
         <div class="v13-c"><section class="v13-group">${v13Sec("Early warning")}
-          ${v13Task({ icon: "alert", title: warn ? `${plural(warn, "child")} slipping`.replace("childs", "children") : "Nobody slipping", sub: "Attendance under 90% or marks down in 2 subjects", pill: warn ? v13Pill(String(warn), "r") : v13Pill("Done", "g"), attrs: `data-tool="warn"` })}</section></div>
+          ${v13Task({ icon: "alert", title: warn ? `${plural(warn, "child")} slipping`.replace("childs", "children") : "Nobody slipping", sub: "Attendance under 90% or marks down in 2 subjects", pill: warn ? v13Pill("Waiting", "o") : v13Pill("Done", "g"), attrs: `data-tool="warn"` })}</section></div>
       </div></div>`;
     return top + v13Strip(h, [".home-hero", "#today-strip", ".search-bar", ".home-sec", ".tiles", ".tday"]);
   };
@@ -317,8 +317,8 @@
         bar: p, mark: 90, barTone: p >= 90 ? "g" : "", btn: ["clipboard", "See who is absent", `data-go="people" data-pmode="attendance"`] });
     } else {
       const term = kids.length ? Math.round(kids.reduce((s, k) => s + attPct(k), 0) / kids.length) : 0;
-      hero = v13Hero({ label: "Here today", tag: v13School(), num: `0<span class="v13-of"> of ${cls.length}</span>`, unit: "", status: `No registers taken yet today · ${term}% attendance this term`, tone: "o",
-        bar: 0, btn: ["clipboard", "See today's registers", `data-go="people" data-pmode="attendance"`] });
+      hero = v13Hero({ label: "Attendance this term", tag: v13School(), num: String(term), n: term, unit: "%", status: `No registers in yet today · 0 of ${cls.length} taken`, tone: "o",
+        bar: term, mark: 90, barTone: term >= 90 ? "g" : "", btn: ["clipboard", "See today's registers", `data-go="people" data-pmode="attendance"`] });
     }
     // Needs doing: the briefing's open items, the waiting cards and the Today list, as chunky cards.
     const need = [];
@@ -403,7 +403,7 @@
     if (!rows) {
       TTW.cid = cid;
       const slots = daySlots(cid, wd), lessons = slots.filter((x) => x.kind === "lesson").length, home = slots.find((x) => x.kind === "dismiss");
-      if (!sub) sub = `${v13Grade(S.role === "student" ? findStudent(S.me) : curKid())} · ${plural(lessons, "lesson")} · home at ${v13T(home ? home.start : mins("3:25"))}`;
+      if (!sub) sub = `${v13Grade(S.role === "student" ? findStudent(S.me) : curKid())} · ${plural(lessons, "lesson")} · ${`home at ${v13T(home ? home.start : mins("3:25"))}`.replace(/ /g, "\u00a0")}`;
       const u = v13NowNext(cid);
       if (u.live && (u.cur || u.nx)) hero = v13LessonHero(u.cur ? { ...u.cur } : null, u.nx);
       rows = v13DayCards(slots, isToday, cid) + changesNote(slots);
