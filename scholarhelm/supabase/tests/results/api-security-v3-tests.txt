@@ -1,0 +1,30 @@
+ok - mfa › set up shows QR (Supabase Auth gives an SVG picture with no script)
+ok - mfa: the QR holds a standard otpauth address (Google Authenticator, Authy, Microsoft Authenticator)
+ok - mfa › set up confirms code (a right 6-digit code gives aal2)
+ok - mfa: a wrong code is refused
+ok - mfa: backup codes need the authenticator code first
+ok - mfa › backup codes shown once: 10 codes after the code
+ok - mfa › backup codes stored hashed (only a salted SHA-256 of each is on the server)
+ok - mfa: Settings sees "10 left", never the codes again
+ok - mfa: the codes table cannot be read from the browser
+ok - mfa: a new password sign-in is not confirmed
+ok - mfa: a made-up backup code is refused, with a growing wait
+ok - mfa: while the wait runs, no code is checked
+ok - mfa › each works: a right backup code gets this sign-in past the code step
+ok - mfa: the server counts it as confirmed (the token itself is still aal1)
+ok - mfa › each works once: the same code on another sign-in is refused
+ok - mfa: that sign-in stays unconfirmed
+ok - mfa: a backup code sign-in cannot trust the device
+ok - mfa: wrong backup codes have a limit (the fifth in a row ends that sign-in)
+ok - mfa › remove needs a current code (a backup code sign-in is not enough)
+ok - mfa › remove needs the password: Supabase Auth's own remove (code only) is refused
+ok - mfa › remove needs password and current code (wrong password refused)
+ok - mfa: password and current code remove it (and its backup codes)
+ok - mfa: required for staff (already enforced), the code once per new device
+ok - mfa › staff cannot remove required authenticator
+ok - mfa: nor through Supabase Auth directly
+ok - mfa › parent can choose not to use it (not required, no code)
+ok - mfa: the parent reaches their children with no authenticator
+ok - mfa: deleting an account with an authenticator still works (the guard allows it)
+
+Security v3 API tests: 28 passed, 0 failed

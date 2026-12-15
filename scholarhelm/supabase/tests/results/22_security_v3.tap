@@ -1,0 +1,91 @@
+
+ok 1 - mfa: backup codes need the authenticator code first
+
+ok 2 - mfa: backup codes need a code from the last 5 minutes
+
+ok 3 - mfa: no authenticator, no backup codes
+
+ok 4 - mfa › backup codes shown once: 10 codes
+ok 5 - mfa: the 10 codes are all different
+ok 6 - mfa: each code is 12 letters and digits (no i, o, 0 or 1), shown as xxxx-xxxx-xxxx
+ok 7 - mfa: Settings shows 10 of 10 left
+ok 8 - mfa: 10 rows on the server
+ok 9 - mfa › backup codes stored hashed (SHA-256 only)
+ok 10 - mfa: each stored value is the salted SHA-256 of one shown code
+ok 11 - mfa: no column could hold a code as text
+ok 12 - mfa: the browser has no grant on the backup code tables
+ok 13 - mfa: no other backup code function exists (codes are never shown again)
+
+ok 14 - mfa: a password-only sign-in is not confirmed
+ok 15 - mfa: a made-up backup code is refused
+ok 16 - mfa: still not confirmed after a wrong code
+ok 17 - mfa: growing wait after a wrong code
+
+ok 18 - mfa › each works: a right code (any case) lets this sign-in past the code step
+ok 19 - mfa: the server counts this sign-in as confirmed (server-side aal2)
+ok 20 - mfa: 9 codes left
+ok 21 - mfa: rls.aal2() runs
+ok 22 - mfa: aal2 comes from the backup code link, not the token
+
+ok 23 - mfa › each works once: a used code is refused
+ok 24 - mfa: that sign-in stays unconfirmed
+
+ok 25 - mfa: another unused code works
+
+
+ok 26 - mfa: wrong code 1 of 5
+
+ok 27 - mfa: wrong code 2 of 5
+
+ok 28 - mfa: wrong code 3 of 5
+
+ok 29 - mfa: wrong code 4 of 5
+
+ok 30 - mfa: the fifth wrong code in a row ends this sign-in
+ok 31 - mfa: that sign-in is gone on the server
+ok 32 - mfa: wrong codes are counted per account
+ok 33 - mfa: signing out forgets the backup code link
+
+
+
+ok 34 - mfa › make new backup codes: old codes stop working
+
+ok 35 - mfa: new codes work
+
+ok 36 - mfa: a backup code sign-in cannot make new codes (needs the real code)
+ok 37 - mfa: a backup code sign-in cannot trust the device
+
+ok 38 - mfa: signed-out visitors cannot try backup codes
+
+ok 39 - mfa › remove needs a current code (a backup code sign-in is not enough)
+
+ok 40 - mfa: remove needs a code from the last 5 minutes
+
+ok 41 - mfa › remove needs the password (a wrong one is refused)
+ok 42 - mfa: growing wait after a wrong password
+
+ok 43 - mfa: nobody can remove another person's authenticator
+ok 44 - mfa: password and current code remove it
+ok 45 - mfa: the authenticator is gone
+ok 46 - mfa: its backup codes are gone too
+ok 47 - mfa: removing it is in the audit log
+ok 48 - mfa: Supabase Auth cannot remove a working authenticator without the password
+ok 49 - mfa: an unfinished set-up can still be removed
+ok 50 - mfa: deleting a whole account removes its authenticator
+ok 51 - mfa: the checked remove function (password and code) can remove it
+ok 52 - mfa: the guard is on Supabase Auth's factor table
+
+ok 53 - mfa: a teacher's role needs the authenticator
+ok 54 - mfa › staff cannot remove required authenticator (the last one)
+ok 55 - mfa: the teacher still has it
+
+ok 56 - mfa: staff without the code cannot enter marks
+ok 57 - mfa: staff type the code once per new device
+
+ok 58 - mfa › parent can choose not to use it (not required)
+ok 59 - mfa: optional for parents
+ok 60 - mfa: Settings says it is the parent's choice
+ok 61 - mfa: a parent with no authenticator still reaches their data
+
+ok 62 - mfa: optional for students too
+1..62

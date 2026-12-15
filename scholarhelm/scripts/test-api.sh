@@ -23,4 +23,9 @@ second="${PIPESTATUS[0]}"
 API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
   node scripts/api-signin-test.mjs | tee supabase/tests/results/api-signin-tests.txt
 third="${PIPESTATUS[0]}"
-[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ]
+# Security v3 (owner, 15 December 2026): authenticator and backup codes,
+# reset link, robot check, account lockout. Needs psql and the mail catcher.
+API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" DB_URL="${DB_URL:-}" MAILPIT_URL="${MAILPIT_URL:-}" \
+  node scripts/api-security-v3-test.mjs | tee supabase/tests/results/api-security-v3-tests.txt
+fourth="${PIPESTATUS[0]}"
+[ "$first" = 0 ] && [ "$second" = 0 ] && [ "$third" = 0 ] && [ "$fourth" = 0 ]

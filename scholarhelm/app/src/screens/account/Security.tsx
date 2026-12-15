@@ -1,13 +1,13 @@
 // Change password; set up or see the authenticator code.
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Fingerprint, ShieldCheck, Smartphone } from 'lucide-react';
+import { Fingerprint, Smartphone } from 'lucide-react';
 import { biometricName, canUseBiometric, capital, wasCancelled } from '../../auth/biometric';
 import type { PasskeyListItem } from '@supabase/auth-js';
 import { Alert, Button, Card, PageHeader, TextField } from '../../design';
 import { useFreshCheck } from '../../auth/FreshCheck';
 import { t } from '../../lib/i18n';
 import { useAuth } from '../../auth/AuthProvider';
-import { MfaSetup } from '../../auth/MfaScreens';
+import { AuthenticatorCard } from './Authenticator';
 import { NewPasswordForm } from '../../auth/PasswordScreens';
 import { clearPhoneSecret } from '../../lib/rememberedPhone';
 import { friendlyError, passkeysOnServer, supabase } from '../../lib/supabase';
@@ -156,9 +156,8 @@ function RememberedPhones({ uid }: { uid: string }) {
 }
 
 export default function Security() {
-  const { hasVerifiedFactor, active, session } = useAuth();
+  const { active, session } = useAuth();
   const [changed, setChanged] = useState(false);
-  const [setting, setSetting] = useState(false);
   const student = active?.role === 'student';
   return (
     <>
@@ -175,20 +174,7 @@ export default function Security() {
         </Card>
         {!student && <EmailCard />}
         <BiometricCard />
-        <Card title="Authenticator app code">
-          {hasVerifiedFactor ? (
-            <Alert tone="success" title="Switched on">
-              Each time you sign in, you also type the 6-digit code from your authenticator app. Lost your phone? Contact the school office.
-            </Alert>
-          ) : setting ? (
-            <MfaSetup embedded required={false} onSkip={() => setSetting(false)} />
-          ) : (
-            <div className="space-y-3">
-              <p>Adds a 6-digit code from a free app such as Google Authenticator or Microsoft Authenticator. Even if someone learns your password, they cannot get in.</p>
-              <Button icon={ShieldCheck} onClick={() => setSetting(true)}>Set it up</Button>
-            </div>
-          )}
-        </Card>
+        <AuthenticatorCard />
         {active?.role === 'driver' && session?.user.id && <RememberedPhones uid={session.user.id} />}
       </div>
     </>

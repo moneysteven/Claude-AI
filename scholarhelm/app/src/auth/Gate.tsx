@@ -20,6 +20,7 @@ const MfaVerify = lazy(() => import('./MfaScreens').then((m) => ({ default: m.Mf
 const UnlockScreen = lazy(() => import('./UnlockScreens').then((m) => ({ default: m.UnlockScreen })));
 const UnlockOffer = lazy(() => import('./UnlockScreens').then((m) => ({ default: m.UnlockOffer })));
 const ResetPassword = lazy(() => import('./PasswordScreens').then((m) => ({ default: m.ResetPassword })));
+const BackupCodesScreen = lazy(() => import('./MfaScreens').then((m) => ({ default: m.BackupCodesScreen })));
 
 export function Gate({ children }: { children: ReactNode }) {
   const auth = useAuth();
@@ -36,6 +37,8 @@ export function Gate({ children }: { children: ReactNode }) {
   if (!auth.session && auth.locked) return <UnlockScreen />;
   if (!auth.session) return <Navigate to="/sign-in" replace state={{ from: location.pathname }} />;
   if (auth.recovery) return <ResetPassword />;
+  // Backup codes just made (after setting up the authenticator, or "Make new backup codes"): shown once.
+  if (auth.backupCodes) return <BackupCodesScreen codes={auth.backupCodes} />;
 
   if (auth.ctxError) {
     return (

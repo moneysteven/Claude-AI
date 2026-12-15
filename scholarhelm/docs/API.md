@@ -315,3 +315,22 @@ SQL behind it: `unlock_begin` (signed-in person), `unlock_save`, `unlock_challen
 - `admin_sign_out_staff(p_membership uuid)`: a school admin of that membership's school only; the membership must be a staff role (`school_admin`, `teacher`, `driver`). Ends every sign-in of that person and forgets their trusted devices and unlock keys. Refuses other schools, family memberships and non-admins (`PT403 not_allowed`). Rate limited and audited with the school id.
 - `list_my_sessions` now returns `ip` as null.
 
+
+## Security v3 (added 15 December 2026)
+
+The owner's "five security features" (items 1 to 4; item 5 was replaced by sign-in v2). Owner steps: `docs/OWNER-SETUP-SECURITY.md`. Tests: `supabase/tests/database/22_security_v3.test.sql`, `scripts/api-security-v3-test.mjs`, `app/e2e/security-v3.spec.ts`.
+
+### Authenticator app and backup codes (feature 1)
+
+Setting up and confirming the authenticator is Supabase Auth's own (`/auth/v1/factors`, TOTP, free on every plan). Its QR code is an SVG picture; the app shows it with `<img>` only after checking it is a plain SVG (`safeQr` in `app/src/auth/MfaScreens.tsx`). Backup codes and removal are ours:
+
+| Function | Who | Inputs | Checks | Returns |
+|---|---|---|---|---|
+| `make_backup_codes` | anyone with a working authenticator | none | the code typed on this sign-in (`aal2` in the token itself, not a trusted device or a backup code) in the last 5 minutes (`reauth_required`); 10 a day; audited | `{codes: [10 × 'xxxx-xxxx-xxxx'], made_at}`. Shown once: the server keeps only `sha256(user_id ':' code)`. Old codes are deleted |
+| `backup_codes_status` | signed in | none | | `{left, made_at, authenticator, required, factors}` (never a code) |
+| `use_backup_code` | a sign-in that still needs the code | `p_code` (any case; spaces and dashes ignored) | growing waits per account (1, 2, 4 … s, at most 15 minutes; while one runs no code is checked); 30 an hour; the fifth wrong code in a row ends this sign-in on the server | `{ok:true, codes_left}`: this sign-in (its session id) is linked to the code, and `rls.aal2()` is true for it. `{ok:false, error}` with `code_wrong` (+ `wait_seconds`), `wait`, `signed_out`, `no_authenticator` |
+| `remove_authenticator` | signed in | `p_factor`, `p_password` | a code typed on this sign-in in the last 5 minutes (`mfa_required`, `reauth_required`); the factor is the caller's (`not_found`); staff, teachers, drivers, admins and the Ministry cannot remove their last one (`not_allowed`); the password is checked against Supabase Auth's stored bcrypt hash, with growing waits; 10 an hour; audited | `{ok:true}` (backup codes and trusted devices go too when none is left), or `{ok:false, error:'password_wrong'|'wait', wait_seconds}` |
+
+- `rls.aal2()` is now `rls.code_aal2() or rls.on_trusted_phone() or rls.backup_code_session()`.
+- A trigger on `auth.mfa_factors` refuses Supabase Auth's own `DELETE /auth/v1/factors/{id}` for a verified factor (it needs only a code). Unfinished set-ups and deleting a whole account still work. On a project where the trigger cannot be made, the migration says so (see `docs/OWNER-SETUP-SECURITY.md`).
+- Tables `private.mfa_backup_codes` and `private.backup_code_sessions`: RLS on, no browser grants.

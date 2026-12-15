@@ -32,6 +32,9 @@ interface AuthValue {
   refresh: () => Promise<void>;
   signOut: (reason?: SignOutReason) => Promise<void>;
   clearRecovery: () => void;
+  /** Backup codes just made: shown once, on their own screen, until the person says they saved them. */
+  backupCodes: string[] | null;
+  showBackupCodes: (codes: string[] | null) => void;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -57,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [hasVerifiedFactor, setHasVerifiedFactor] = useState(false);
   const [recovery, setRecovery] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
 
   const loadContext = useCallback(async (s: Session | null) => {
     if (!s) {
@@ -214,6 +218,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await wipeSavedCopies();
     await supabase.auth.signOut({ scope: reason === 'everywhere' ? 'global' : 'local' });
     await wipeSavedCopies();
+    setBackupCodes(null);
     setCtx(null);
     setSession(null);
   }, []);
@@ -241,6 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthValue = {
     ready, locked, openUnlocked, signOutLocked, session, ctx, ctxError, aal, hasVerifiedFactor, recovery, active, setActive, refresh, signOut,
     clearRecovery: () => setRecovery(false),
+    backupCodes, showBackupCodes: setBackupCodes,
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

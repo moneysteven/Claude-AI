@@ -51,7 +51,7 @@ ok 24 - map: the stored position is hidden too once the route has ended
 ok 25 - photos: switched off by default
 ok 26 - photos: a note with a photo is refused while off
 ok 27 - photos: a typed reason still works
-374ced20-233c-404f-8248-1721d99794c5
+83c6f9d3-709a-412a-9377-a301dbdb7bb5
 
 ok 28 - photos: a photo the upload check never saw is refused
 ok 29 - photos: accepted once the owner switches them on
