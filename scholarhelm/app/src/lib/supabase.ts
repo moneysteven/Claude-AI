@@ -5,6 +5,7 @@
 import { AuthClient } from '@supabase/auth-js';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import { authStorage } from './sharedDevice';
+import { shrinkImage } from './imageShrink';
 
 const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, '');
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -84,7 +85,8 @@ export const storage = {
     const uid = data.session?.user.id;
     if (!uid) throw new Error('not_signed_in');
     const inboxPath = `${school}/${uid}/${crypto.randomUUID()}.bin`;
-    await storage.upload('inbox', inboxPath, file);
+    // Photos are shrunk to 2 megapixels here first; the server still checks and re-encodes.
+    await storage.upload('inbox', inboxPath, await shrinkImage(file));
     const res = await fetchWithAuth(`${base}/functions/v1/upload`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ purpose, school_id: school, ref_id: ref, inbox_path: inboxPath }),

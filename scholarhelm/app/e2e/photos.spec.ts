@@ -4,6 +4,7 @@
 // records a pretend sign-off, has the demo admin switch photos on, checks
 // the whole path (parent sends a photo, teacher opens it), then resets.
 import { execFileSync } from 'node:child_process';
+import zlib from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import { getThrough, signInWithEmail } from './helpers';
 
@@ -15,6 +16,21 @@ const reset = () => {
 };
 // A tiny valid PNG (1 x 1 pixel).
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+
+// A plain PNG of any size (8-bit RGB), made here so the test needs no picture file.
+function bigPng(w: number, h: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const td = Buffer.concat([Buffer.from(type), data]);
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(td));
+    return Buffer.concat([len, td, crc]);
+  };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const rows = Buffer.alloc((w * 3 + 1) * h, 0x80);
+  for (let y = 0; y < h; y++) rows[y * (w * 3 + 1)] = 0;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr),
+    chunk('IDAT', zlib.deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+}
 
 test.describe.serial('absence-note photos (off by default)', () => {
   test.afterAll(() => reset());
@@ -69,5 +85,28 @@ test.describe.serial('absence-note photos (off by default)', () => {
     await note.getByRole('button', { name: 'Open photo' }).click();
     await expect(note.getByRole('img', { name: 'Photo sent with the absence note' })).toBeVisible();
     await ctx.close();
+  });
+
+  test('upload › a large photo is shrunk to 2 megapixels on the phone before it is sent', async ({ page }) => {
+    // Photos are on from the test before. A 6-megapixel picture would be refused by the server (over 2 MP).
+    let sent: { w: number; h: number } | null = null;
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && r.url().includes('/storage/v1/object/inbox/')) {
+        const b = r.postDataBuffer();
+        if (b && b.subarray(1, 4).toString() === 'PNG') sent = { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+      }
+    });
+    await signInWithEmail(page, 'demo.parent@demohigh.example');
+    await getThrough(page);
+    await page.goto('/attendance');
+    const kemar = page.getByRole('region', { name: /Kemar Demofamily/ });
+    await kemar.getByLabel('Reason').fill('Big photo of the note (DEMO)');
+    await kemar.getByLabel(/Photo of a note/).setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: bigPng(3000, 2000) });
+    await kemar.getByRole('button', { name: 'Send absence note' }).click();
+    await expect(kemar.getByText('Note sent')).toBeVisible();
+    expect(sent).not.toBeNull();
+    const s = sent as unknown as { w: number; h: number };
+    expect(s.w * s.h).toBeLessThanOrEqual(2_000_000);
+    expect(Math.abs(s.w / s.h - 1.5)).toBeLessThan(0.01);
   });
 });

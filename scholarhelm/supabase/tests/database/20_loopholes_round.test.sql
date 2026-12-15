@@ -128,5 +128,106 @@ select throws_ok($$select private.refuse_formula_cell(E'\t=1+1')$$, 'PT400', nul
 select throws_ok($$select private.refuse_formula_cell('@SUM(A1)')$$, 'PT400', null, 'import: @ is refused');
 select throws_ok($$select private.refuse_formula_cell('-2+3')$$, 'PT400', null, 'import: - is refused');
 
+
+-- =====================================================================
+-- perf › the busiest row rules work out the person's facts once
+-- =====================================================================
+select is_empty($$
+  select tablename from pg_policies
+   where schemaname = 'public'
+     and tablename in ('attendance_registers', 'attendance_marks', 'marks', 'assessments', 'homework', 'study_lists', 'merit_points',
+                       'homework_completions', 'sba_stage_done', 'study_ticks', 'guardian_links', 'memberships', 'classes',
+                       'class_subjects', 'timetable_slots', 'students', 'incidents', 'absence_notes', 'progress_reports',
+                       'academic_years', 'terms', 'subjects', 'grading_bands', 'grading_scales', 'notifications')
+     and (qual ~ 'rls\.(is_admin|has_role|is_staff|can_read_student|can_read_class|teaches_student|teaches_class|is_guardian_of|is_student_self|in_class_family|has_cap|class_of_class_subject)\('
+          or qual ~ 'records\.register_has_visible_mark'
+          or replace(qual, 'SELECT auth.uid()', '') ~ 'auth\.uid\(\)')$$,
+  'perf › the busiest row rules work out the person''s facts once (no helper call per row)');
+select is_empty($$
+  select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'rls' and p.proname like 'my\_%' and (p.provolatile <> 's' or not p.prosecdef
+     or not exists (select 1 from unnest(p.proconfig) c where c = 'search_path=""'))$$,
+  'perf: the new helpers are STABLE, run with a fixed empty search_path');
+:login('parent_a1');
+select is((select count(*)::int from public.attendance_registers), 1, 'perf: a parent still sees exactly the register with their child''s mark');
+:postgres
+
+-- =====================================================================
+-- attack › the attacker pass
+-- =====================================================================
+-- GraphQL: hosted projects start with it on; the app never uses it.
+select hasnt_extension('pg_graphql', 'attack › GraphQL is off (no second way into the tables)');
+
+-- The upload inbox: at most 10 files a day per person that the Edge
+-- Function has not taken away yet.
+:login('parent_a1');
+select lives_ok(format($$insert into storage.objects (bucket_id, name, owner_id)
+  select 'inbox', %L || '/' || %L || '/' || gen_random_uuid() || '.bin', %L from generate_series(1, 10)$$,
+  tests.uid('school_a'), tests.uid('parent_a1'), tests.uid('parent_a1')),
+  'attack: a parent can put files in their inbox folder');
+select throws_ok(format($$insert into storage.objects (bucket_id, name, owner_id)
+  values ('inbox', %L || '/' || %L || '/' || gen_random_uuid() || '.bin', %L)$$,
+  tests.uid('school_a'), tests.uid('parent_a1'), tests.uid('parent_a1')), '42501', null,
+  'attack › the inbox refuses an 11th unchecked file in a day (no filling the storage)');
+:login('teacher_a1');
+select lives_ok(format($$insert into storage.objects (bucket_id, name, owner_id)
+  values ('inbox', %L || '/' || %L || '/' || gen_random_uuid() || '.bin', %L)$$,
+  tests.uid('school_a'), tests.uid('teacher_a1'), tests.uid('teacher_a1')),
+  'attack: the cap is per person (a teacher can still upload)');
+select throws_ok(format($$insert into storage.objects (bucket_id, name, owner_id)
+  values ('inbox', %L || '/' || %L || '/' || gen_random_uuid() || '.bin', %L)$$,
+  tests.uid('school_a'), tests.uid('parent_a1'), tests.uid('teacher_a1')), '42501', null,
+  'attack: nobody uploads into another person''s inbox folder');
+:postgres
+
+-- "Not a number" is greater than every number in PostgreSQL, so "> 0"
+-- alone let it through. The tables refuse it now.
+insert into public.fee_items (id, school_id, academic_year_id, name, amount_jmd)
+values (tests.uid('fee_nan'), tests.uid('school_a'), tests.uid('year_a'), 'Lab fee', 2000);
+select throws_ok($$update public.fee_items set amount_jmd = 'NaN' where id = tests.uid('fee_nan')$$, '23514', null,
+  'attack › a fee cannot be "not a number"');
+select throws_ok($$update public.marks set score = 'NaN' where id = tests.uid('mark_a1')$$, '23514', null,
+  'attack › a mark cannot be "not a number"');
+select throws_ok($$update public.assessments set max_score = 'NaN' where id = tests.uid('assess_7a')$$, '23514', null,
+  'attack: a highest score cannot be "not a number"');
+select is_empty($$
+  select t.relname || '.' || a.attname from pg_attribute a join pg_class t on t.oid = a.attrelid
+   where t.relnamespace = 'public'::regnamespace and t.relkind = 'r' and a.atttypid = 'numeric'::regtype and not a.attisdropped
+     and (a.attname like '%amount%' or a.attname in ('score', 'max_score', 'accuracy_m'))
+     and not exists (select 1 from pg_constraint k where k.conrelid = t.oid and k.contype = 'c'
+                       and pg_get_constraintdef(k.oid) ~ ('\m' || a.attname || '\M.*(''NaN''|<=)'))$$,
+  'attack: every money, score and accuracy column refuses "not a number"');
+
+-- Realtime: nothing is published and no channel rule lets anyone listen.
+select is_empty($$select tablename from pg_publication_tables where pubname = 'supabase_realtime'$$,
+  'attack: no table is sent out over realtime');
+select is_empty($$select policyname from pg_policies where schemaname = 'realtime'$$,
+  'attack: no realtime channel rule (private channels are closed)');
+
+-- Every write the browser can make goes through a function and is
+-- logged: no browser write grants on any public table, and every table
+-- except the listed high-volume or system ones has the audit trigger.
+select is_empty($$
+  select c.relname || ' ' || r.rolname from pg_class c cross join (values ('anon'), ('authenticated')) r(rolname)
+   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'p')
+     and (has_table_privilege(r.rolname, c.oid, 'insert') or has_table_privilege(r.rolname, c.oid, 'update')
+          or has_table_privilege(r.rolname, c.oid, 'delete') or has_table_privilege(r.rolname, c.oid, 'truncate'))$$,
+  'attack: the browser cannot write any table directly');
+select is_empty($$
+  select c.relname from pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+     and c.relname not in ('bus_positions', 'notifications', 'parishes', 'public_holidays', 'rate_limit_counters', 'sign_in_attempts')
+     and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and not t.tgisinternal and t.tgfoid::regproc::text ilike '%audit%')$$,
+  'attack: every table but the listed high-volume ones writes to the audit log');
+select is_empty($$
+  select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where p.prosecdef and n.nspname in ('public', 'private', 'rls', 'records', 'api_guard')
+     and not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%')$$,
+  'attack: every SECURITY DEFINER function has a fixed search_path');
+select is_empty($$
+  select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace
+     and has_function_privilege('anon', p.oid, 'execute') and p.proname not in ('app_status', 'current_privacy_notice')$$,
+  'attack: a signed-out visitor can call only the app status and the privacy notice');
+
 select * from finish();
 rollback;

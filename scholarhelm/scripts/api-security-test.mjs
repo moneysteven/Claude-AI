@@ -200,6 +200,27 @@ try {
     r = await call('/rest/v1/rpc/open_student_record', { method: 'POST', token: tt2, body: { p_student: pupil, p_parts: ['attendance'] } });
     check(r.status === 200 && r.json?.attendance?.length > 0, 'teacher with the code: reads their pupils\' records', `got ${r.status}`);
 
+    // GraphQL is off: hosted projects start with it on, the app never uses it.
+    r = await call('/graphql/v1', { method: 'POST', token: tt2, body: { query: '{ __schema { queryType { fields { name } } } }' } });
+    check(!r.json?.data?.__schema, 'attack › GraphQL answers nothing (switched off)', JSON.stringify(r.json).slice(0, 100));
+    // The upload inbox takes at most 10 unchecked files a day per person.
+    const me = claims(tt2).sub;
+    const tschool = (await call('/rest/v1/rpc/my_context', { method: 'POST', token: tt2, body: {} })).json.memberships[0].school.id;
+    const put = [];
+    let lastStatus = 0; let okCount = 0;
+    for (let i = 0; i < 11; i++) {
+      const path = `${tschool}/${me}/${crypto.randomUUID()}.bin`;
+      const res = await fetch(`${API}/storage/v1/object/inbox/${path}`, { method: 'POST',
+        headers: { apikey: ANON, Authorization: `Bearer ${tt2}`, 'Content-Type': 'image/png' }, body: new Uint8Array([0x89, 0x50, 0x4e, 0x47]) });
+      await res.text();
+      lastStatus = res.status;
+      if (res.ok) { okCount++; put.push(path); }
+    }
+    check(okCount === 10 && lastStatus >= 400, 'attack › the inbox refuses an 11th unchecked file in a day', `${okCount} stored, last ${lastStatus}`);
+    await fetch(`${API}/storage/v1/object/inbox`, { method: 'DELETE',
+      headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: put }) })
+      .then((x) => x.text());
+
     r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.driver@demohigh.example', password: DEMO_PW } });
     const d1 = r.json.access_token;
     const school = (await call('/rest/v1/rpc/my_context', { method: 'POST', token: d1, body: {} })).json.memberships[0].school.id;
