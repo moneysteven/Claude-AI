@@ -1,10 +1,11 @@
-// School settings (school admin): the crest, class names, the grading scale and
-// the list of incident types. Both belong to the school; every change is recorded in
+// School settings (school admin): class names, the grading scale and the list of
+// incident types. Both belong to the school; every change is recorded in
 // the audit log by the database.
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useFreshCheck } from '../../auth/FreshCheck';
-import { ArrowDown, ArrowUp, ImageUp, Plus, Save, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ImagePlus, Plus, Save, Trash2 } from 'lucide-react';
 import { Alert, Button, buttonClass, Card, ErrorState, PageHeader, Skeleton, TextField, Toggle } from '../../design';
+import { t } from '../../lib/i18n';
 import { useAuth } from '../../auth/AuthProvider';
 import { DEFAULT_SCALE, scaleError, sortBands, type GradeBand } from '../../lib/grades';
 import { friendlyError, storage, supabase } from '../../lib/supabase';
@@ -200,94 +201,6 @@ function AbsencePhotos({ school }: { school: string }) {
 }
 
 
-/**
- * Sends a crest through the upload inbox (step 3): the `upload` Edge
- * Function checks the bytes (PNG or JPEG only, never SVG), re-encodes the
- * picture and sets it on the school (set_school_brand). Contract: docs/API.md.
- */
-async function sendCrest(school: string, file: File): Promise<string> {
-  const { data } = await supabase.auth.getSession();
-  const session = data.session;
-  if (!session) throw new Error('not_signed_in');
-  const inbox = `${school}/${session.user.id}/${crypto.randomUUID()}.bin`;
-  await storage.upload('inbox', inbox, file);
-  const base = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, '') ?? 'http://127.0.0.1:54321';
-  const res = await fetch(`${base}/functions/v1/upload`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      apikey: (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ?? '',
-      Authorization: `Bearer ${session.access_token}`,
-    },
-    body: JSON.stringify({ purpose: 'crest', school_id: school, inbox_path: inbox }),
-  });
-  const body = (await res.json().catch(() => ({}))) as { path?: string; error?: string; detail?: string };
-  if (!res.ok || !body.path) throw Object.assign(new Error(body.error ?? 'error'), { code: body.error, details: body.detail });
-  return body.path;
-}
-
-const CREST_ERRORS = {
-  svg_refused: 'SVG files cannot be used. Choose a PNG or JPEG picture of the crest.',
-  wrong_type: 'That is not a PNG or JPEG picture. Choose a PNG or JPEG.',
-  too_large: 'That picture is too big. Use one under 2 MB and 2 megapixels.',
-  unreadable: 'That picture could not be read. Save it again as PNG or JPEG.',
-} as const;
-
-/** The school crest: PNG or JPEG, checked and re-encoded by the server. */
-function SchoolCrest({ school }: { school: string }) {
-  const ensureFresh = useContext(FreshContext);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<Result>(null);
-  const load = useCallback(async () => {
-    const { data } = await supabase.from('schools').select('crest_path').eq('id', school).maybeSingle();
-    const path = (data as { crest_path: string | null } | null)?.crest_path;
-    setPreview(path ? await storage.openUrl('crests', path).catch(() => null) : null);
-  }, [school]);
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  async function choose(file: File | undefined) {
-    if (!file) return;
-    setResult(null);
-    if (!/^image\/(png|jpeg)$/.test(file.type)) return setResult({ tone: 'error', text: CREST_ERRORS.wrong_type });
-    if (file.size > 2 * 1024 * 1024) return setResult({ tone: 'error', text: CREST_ERRORS.too_large });
-    if (!(await ensureFresh())) return;
-    setBusy(true);
-    try {
-      await sendCrest(school, file);
-      await load();
-      setResult({ tone: 'success', text: 'Crest saved. Everyone at the school sees it the next time they open the app.' });
-    } catch (e) {
-      const code = (e as { code?: string }).code ?? '';
-      setResult({ tone: 'error', text: (CREST_ERRORS as Record<string, string | undefined>)[code] ?? friendlyError(e) });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Card title="School crest">
-      <div className="flex flex-wrap items-center gap-4">
-        {preview
-          ? <img src={preview} alt="Your school crest" className="size-16 rounded-lg border border-line object-contain" />
-          : <div aria-hidden="true" className="grid size-16 place-items-center rounded-lg border border-dashed border-line text-ink-600"><ImageUp className="size-6" /></div>}
-        <div className="min-w-0 flex-1">
-          <p className="text-ink-600">A PNG or JPEG picture, up to 2 MB. SVG files are not accepted. The server checks the file and makes a clean copy.</p>
-          <label className={`mt-3 cursor-pointer ${buttonClass('secondary')} ${busy ? 'pointer-events-none opacity-60' : ''}`}>
-            <ImageUp aria-hidden="true" className="size-5" />
-            {busy ? 'Checking the picture…' : preview ? 'Change the crest' : 'Upload the crest'}
-            <input type="file" accept="image/png,image/jpeg" className="sr-only" disabled={busy}
-              onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; void choose(f); }} />
-          </label>
-        </div>
-      </div>
-      {result && <div className="mt-3"><Alert tone={result.tone} title={result.tone === 'success' ? 'Saved' : 'Not saved'}>{result.text}</Alert></div>}
-    </Card>
-  );
-}
-
 interface ClassName { id: string; name: string; grade_level: number }
 
 /** Class names: each school names its own classes (for example 1 Blue, 1 Yellow). */
@@ -366,6 +279,59 @@ function ClassNames({ school, primary }: { school: string; primary: boolean }) {
   );
 }
 
+/**
+ * The school crest (step 3): PNG or JPEG only. The file goes into the
+ * private inbox; the `upload` function checks it, re-encodes it at most
+ * 512 px and sets it on the school (set_school_brand). Needs a fresh code.
+ */
+function SchoolCrest({ school }: { school: string }) {
+  const ensureFresh = useContext(FreshContext);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [result, setResult] = useState<Result>(null);
+  const [busy, setBusy] = useState(false);
+  const show = useCallback(async (path: string | null) => {
+    if (!path) return setPreview(null);
+    try {
+      setPreview(await storage.openUrl('crests', path));
+    } catch {
+      setPreview(null);
+    }
+  }, []);
+  useEffect(() => {
+    void supabase.from('schools').select('crest_path').eq('id', school).maybeSingle()
+      .then(({ data }) => show((data as { crest_path: string | null } | null)?.crest_path ?? null));
+  }, [school, show]);
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setResult(null);
+    if (!/^image\/(png|jpeg)$/.test(file.type)) return setResult({ tone: 'error', text: t('crest.onlyPngJpeg') });
+    if (!(await ensureFresh())) return;
+    setBusy(true);
+    try {
+      const path = await storage.checked('crest', school, null, file);
+      await show(path);
+      setResult({ tone: 'success', text: t('crest.saved') });
+    } catch (e) {
+      setResult({ tone: 'error', text: friendlyError(e) });
+    }
+    setBusy(false);
+  }
+  return (
+    <Card title={t('crest.title')}>
+      <div className="space-y-3">
+        <p className="text-ink-600">{t('crest.body')}</p>
+        {preview && <img src={preview} alt={t('crest.current')} width={96} height={96} className="size-24 rounded-control bg-page object-contain p-2" />}
+        {result && <Alert tone={result.tone} title={result.tone === 'success' ? t('crest.savedTitle') : t('crest.notSaved')}>{result.text}</Alert>}
+        <label className={`${buttonClass('secondary')} cursor-pointer ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+          <ImagePlus aria-hidden="true" className="size-5" /> {busy ? t('crest.sending') : t('crest.choose')}
+          <input type="file" accept="image/png,image/jpeg" className="sr-only" aria-label={t('crest.choose')} disabled={busy}
+            onChange={(e) => { void pick(e.target.files?.[0]); e.currentTarget.value = ''; }} />
+        </label>
+      </div>
+    </Card>
+  );
+}
+
 export default function SchoolSettings() {
   const { active } = useAuth();
   const kind = useSchoolKind(active?.school?.id);
@@ -376,11 +342,11 @@ export default function SchoolSettings() {
       {fresh.dialog}
       <PageHeader title="School settings" subtitle={active.school.name} />
       <div className="space-y-4">
-        <SchoolCrest school={active.school.id} />
         <ClassNames school={active.school.id} primary={kind === 'primary'} />
         <GradingScale school={active.school.id} />
         <IncidentTypes school={active.school.id} />
         <AbsencePhotos school={active.school.id} />
+        <SchoolCrest school={active.school.id} />
       </div>
     </FreshContext.Provider>
   );

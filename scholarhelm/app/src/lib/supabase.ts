@@ -73,6 +73,30 @@ export const storage = {
     });
     if (!res.ok) throw new Error(res.status === 403 || res.status === 400 ? 'not_allowed' : `Upload failed (${res.status})`);
   },
+  /**
+   * Step 3: files go into the private inbox first; the `upload` Edge
+   * Function checks the bytes, re-encodes pictures and copies the file to
+   * the real bucket. Returns the stored path.
+   * purpose: 'absence_note' (ref = the child), 'homework' (ref = the homework), 'crest' (no ref).
+   */
+  async checked(purpose: 'absence_note' | 'homework' | 'crest', school: string, ref: string | null, file: Blob): Promise<string> {
+    const { data } = await auth.getSession();
+    const uid = data.session?.user.id;
+    if (!uid) throw new Error('not_signed_in');
+    const inboxPath = `${school}/${uid}/${crypto.randomUUID()}.bin`;
+    await storage.upload('inbox', inboxPath, file);
+    const res = await fetchWithAuth(`${base}/functions/v1/upload`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ purpose, school_id: school, ref_id: ref, inbox_path: inboxPath }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { path?: string; error?: string; detail?: string };
+    if (!res.ok || !body.path) {
+      const err = new Error(body.error ?? `Upload failed (${res.status})`) as Error & { details?: string };
+      if (body.detail) err.details = body.detail;
+      throw err;
+    }
+    return body.path;
+  },
   /** Downloads with the person's own token; the link works only in this tab and only until it is closed. */
   async openUrl(bucket: string, path: string): Promise<string> {
     const res = await fetchWithAuth(`${base}/storage/v1/object/authenticated/${bucket}/${path}`);
@@ -105,6 +129,17 @@ export function friendlyError(error: unknown): string {
       return e?.details || 'We could not find that.';
     case 'feature_off':
       return e?.details || 'This is switched off for your school.';
+    case 'reauth_required':
+      return "For your safety, confirm it's you first, then try again.";
+    case 'svg_refused':
+    case 'wrong_type':
+      return 'That kind of file cannot be sent. Use a photo (PNG or JPEG) or a PDF.';
+    case 'too_large':
+      return 'That file is too big. Use one under 5 MB.';
+    case 'pdf_active_content':
+      return 'That PDF has parts that could run code, so it was not sent. Save it again as a plain PDF.';
+    case 'unreadable':
+      return 'That picture could not be read. Take or choose it again.';
   }
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return "We can't reach the server. Check your signal and try again.";
   return 'Something went wrong on our side. Please try again.';

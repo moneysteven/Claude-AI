@@ -60,8 +60,8 @@ function NoteForm({ child, onSent }: { child: Child; onSent: () => void }) {
     let path: string | null = null;
     if (photo && photosOn && school) {
       try {
-        path = `${school}/absence-notes/${crypto.randomUUID()}.jpg`;
-        await storage.upload('absence-notes', path, await shrinkPhoto(photo));
+        // Through the inbox: the server checks and re-encodes the picture (step 3).
+        path = await storage.checked('absence_note', school, child.id, await shrinkPhoto(photo));
       } catch (err) {
         setBusy(false);
         return setError(friendlyError(err));

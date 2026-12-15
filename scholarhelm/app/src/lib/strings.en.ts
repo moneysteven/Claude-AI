@@ -492,4 +492,13 @@ export const EN = {
   'marks.colSaved': 'Saved',
   'marks.notSaved': 'Not saved',
   'marks.saved': 'Saved',
+  'crest.title': 'School crest',
+  'crest.body': 'Shown to everyone at your school. Use a PNG or JPEG picture; it is checked and made at most 512 pixels wide.',
+  'crest.current': 'Your school crest',
+  'crest.choose': 'Choose a picture',
+  'crest.sending': 'Sending…',
+  'crest.onlyPngJpeg': 'Use a PNG or JPEG picture.',
+  'crest.saved': 'The new crest is saved.',
+  'crest.savedTitle': 'Saved',
+  'crest.notSaved': 'Not saved',
 } as const;
