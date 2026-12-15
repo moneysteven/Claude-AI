@@ -90,7 +90,7 @@
   function frame(now) {
     // while the opening video or a booking, quote or review page covers the
     // screen, rest instead of drawing
-    if (document.getElementById('intro') || document.querySelector('.quote-page.is-open')) {
+    if (document.documentElement.classList.contains('intro-lock') || document.querySelector('.quote-page.is-open')) {
       last = 0;
       window.setTimeout(function () { window.requestAnimationFrame(frame); }, 300);
       return;

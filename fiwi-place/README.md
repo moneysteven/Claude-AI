@@ -62,9 +62,10 @@ The browser-tab icon is the flame from the same artwork.
 - Files in `assets/video/`: `intro-wide.*` for computers and other wide
   screens, `intro-tall.*` for phones; each as `.mp4` (H.264) and `.webm`
   (VP9), plus a `.jpg` first frame shown while it loads.
-- Plays once per visit (browser session). A tap, click or key press skips it.
-  It is skipped for visitors whose device is set to reduce motion or save
-  data, and if the video can't start within about 3.5 seconds.
+- Plays at most once every 12 hours in each browser, and waits if the page was
+  opened in a background tab. A tap, click, swipe, scroll or key press skips it.
+- Skipped on slow connections, data saver or reduced motion, and if the film
+  can't start within about 2.5 seconds or keep playing smoothly.
 - To take it down, delete the `<!-- OPENING VIDEO -->` block and its
   `<script src="js/intro.js">` line at the top of `index.html`.
 
