@@ -20,6 +20,8 @@ export const REDESIGNED = [
   'src/auth/AuthLayout.tsx',
   'src/screens/learning/Timetable.tsx',
   'src/screens/grades/Marks.tsx',
+  'src/screens/messages/Messages.tsx',
+  'src/screens/bus/FamilyBus.tsx',
   'src/screens/home/FamilyHome.tsx',
   'src/screens/home/StudentHome.tsx',
   'src/screens/home/TeacherHome.tsx',

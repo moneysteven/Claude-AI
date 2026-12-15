@@ -134,23 +134,23 @@ export function NewConversation() {
   const select = 'min-h-[52px] w-full rounded-control border border-ink-500 bg-white px-4 focus:border-2 focus:border-helm';
   return (
     <>
-      <PageHeader title="New message" subtitle={<Link to="/messages" className="inline-flex min-h-11 items-center">Back to messages</Link>} />
+      <PageHeader title={t('messages.new')} subtitle={<Link to="/messages" className="inline-flex min-h-11 items-center">{t('messages.back')}</Link>} />
       <div className="space-y-4">
         <HoursNote />
         <Card>
           {!kids ? <Skeleton lines={3} /> : (
             <form onSubmit={send} className="space-y-4">
               <div>
-                <label htmlFor="nm-student" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{isParent ? 'About which child?' : 'About which pupil?'}</label>
+                <label htmlFor="nm-student" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{isParent ? t('messages.aboutChild') : t('messages.aboutPupil')}</label>
                 <select id="nm-student" required value={student} onChange={(e) => setStudent(e.target.value)} className={select}>
-                  <option value="" disabled>Choose</option>
+                  <option value="" disabled>{t('messages.choose')}</option>
                   {kids.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
                 </select>
               </div>
               {student && (
                 <div>
-                  <label htmlFor="nm-to" className="mb-1 block px-1 text-caption font-semibold text-ink-600">To</label>
-                  {!contacts ? <Skeleton lines={1} /> : contacts.length === 0 ? <p>No one is linked yet. Contact the school office.</p> : (
+                  <label htmlFor="nm-to" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('messages.to')}</label>
+                  {!contacts ? <Skeleton lines={1} /> : contacts.length === 0 ? <p>{t('messages.noContacts')}</p> : (
                     <select id="nm-to" required value={to} onChange={(e) => setTo(e.target.value)} className={select}>
                       {contacts.map((c) => {
                         const v = c.membership_id ?? c.user_id ?? '';
@@ -160,13 +160,13 @@ export function NewConversation() {
                   )}
                 </div>
               )}
-              <TextField label="Subject" required maxLength={120} value={subject} onChange={(e) => setSubject(e.target.value)} />
+              <TextField label={t('messages.subject')} required maxLength={120} value={subject} onChange={(e) => setSubject(e.target.value)} />
               <div>
-                <label htmlFor="nm-body" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Message</label>
+                <label htmlFor="nm-body" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('messages.message')}</label>
                 <textarea id="nm-body" required rows={5} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-control border border-ink-500 bg-white p-3 focus:border-2 focus:border-helm" />
               </div>
-              {error && <Alert tone="error" title="Not sent">{error}</Alert>}
-              <Button type="submit" icon={Send} busy={busy} disabled={!to}>Send</Button>
+              {error && <Alert tone="error" title={t('messages.notSent')}>{error}</Alert>}
+              <Button type="submit" icon={Send} busy={busy} disabled={!to}>{t('messages.send')}</Button>
             </form>
           )}
         </Card>
@@ -230,17 +230,17 @@ export function Conversation() {
     const { error: err } = await supabase.rpc('report_message', { p_message_id: reporting.id, p_reason: reason });
     setReporting(null);
     setReason('');
-    setReportResult(err ? friendlyError(err) : 'Reported. The school office will look at it.');
+    setReportResult(err ? friendlyError(err) : t('messages.reported'));
   }
 
-  if (error) return <><PageHeader title="Message" /><ErrorState message={error} onRetry={load} /></>;
-  if (!msgs) return <><PageHeader title="Message" /><Skeleton lines={6} /></>;
+  if (error) return <><PageHeader title={t('messages.one')} /><ErrorState message={error} onRetry={load} /></>;
+  if (!msgs) return <><PageHeader title={t('messages.one')} /><Skeleton lines={6} /></>;
 
   return (
     <>
-      <PageHeader title={meta?.subject ?? 'Message'} subtitle={<><Link to="/messages">Messages</Link>{meta ? ` · with ${meta.with} · about ${meta.student}` : ''}</>} />
+      <PageHeader title={meta?.subject ?? t('messages.one')} subtitle={<><Link to="/messages">{t('messages.title')}</Link>{meta ? ` · ${t('messages.withAbout', { with: meta.with, student: meta.student })}` : ''}</>} />
       <div className="space-y-4">
-        {reportResult && <Alert tone="info" title="Report">{reportResult}</Alert>}
+        {reportResult && <Alert tone="info" title={t('messages.report')}>{reportResult}</Alert>}
         <ol className="space-y-3" aria-label={t('messages.title')}>
           {msgs.map((m) => {
             const mine = m.sender_user_id === uid;
@@ -264,24 +264,24 @@ export function Conversation() {
         </ol>
         <div ref={bottom} />
         <HoursNote />
-        {meta?.closed ? <Alert tone="info" title="This conversation is closed" /> : (
+        {meta?.closed ? <Alert tone="info" title={t('messages.closedConv')} /> : (
           <form onSubmit={send} className="space-y-2">
-            <label htmlFor="reply" className="mb-1 block px-1 text-caption font-semibold text-ink-600">Reply</label>
+            <label htmlFor="reply" className="mb-1 block px-1 text-caption font-semibold text-ink-600">{t('messages.reply')}</label>
             <textarea id="reply" required rows={3} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-2xl border-[1.5px] border-ink-500 bg-white p-3.5 focus:border-2 focus:border-accent" />
-            {sendError && <Alert tone="error" title="Not sent">{sendError}</Alert>}
-            <Button type="submit" icon={Send} busy={busy}>Send</Button>
+            {sendError && <Alert tone="error" title={t('messages.notSent')}>{sendError}</Alert>}
+            <Button type="submit" icon={Send} busy={busy}>{t('messages.send')}</Button>
           </form>
         )}
       </div>
-      <Dialog open={Boolean(reporting)} title="Report this message?" onClose={() => setReporting(null)}
+      <Dialog open={Boolean(reporting)} title={t('messages.reportTitle')} onClose={() => setReporting(null)}
         actions={
           <>
-            <Button variant="secondary" onClick={() => setReporting(null)}>Cancel</Button>
-            <Button variant="danger" icon={Flag} disabled={reason.trim().length < 3} onClick={report}>Report</Button>
+            <Button variant="secondary" onClick={() => setReporting(null)}>{t('messages.cancel')}</Button>
+            <Button variant="danger" icon={Flag} disabled={reason.trim().length < 3} onClick={report}>{t('messages.report')}</Button>
           </>
         }>
-        <p className="mb-3">The school office will see the message and your reason. The sender is not told who reported it.</p>
-        <TextField label="Why are you reporting it?" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
+        <p className="mb-3">{t('messages.reportBody')}</p>
+        <TextField label={t('messages.why')} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
       </Dialog>
     </>
   );
