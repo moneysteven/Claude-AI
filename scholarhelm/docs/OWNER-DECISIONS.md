@@ -182,3 +182,4 @@ Added Tuesday 15 December 2026, from the review of the build plan (`PLAN-REVIEW.
 37. **Unlocking with the PIN with no signal:** suggested default: off; the app needs signal to unlock with the PIN, because a 6-digit PIN alone cannot protect saved copies on a stolen phone.
 
 - Home approved, Tuesday 15 December 2026: after seeing the real-app pictures with the V14 luxury and iOS finish, the owner said "yes approve and go". Step 2b is accepted. Next: the screen-opening speed fix, then Step 3 (locks and keys).
+- Tuesday 15 December 2026: the owner chose 30 minutes with no activity (with a 1-minute warning) as the sign-out time for everyone. This replaces the 7-day family session in decision 22 and the Q31 default. Password resets use Supabase Auth's own reset link sent through Resend SMTP, replacing the plan for our own emailed 6-digit code. Account lockout is built ourselves (5 wrong passwords in 15 minutes, 15-minute lock).
