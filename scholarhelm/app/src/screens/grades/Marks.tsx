@@ -153,6 +153,8 @@ export default function Marks() {
   useEffect(() => {
     if (!active || !session) return;
     (async () => {
+      // The school's grading scale, fetched alongside the rest. Without one, only percentages are shown.
+      const bands = supabase.from('grading_bands').select('school_id, min_percent, letter, label').then((r) => r);
       let list: Kid[];
       if (active.role === 'student') {
         const { data, error: e } = await supabase.from('students').select('id, first_name, last_name').eq('user_id', session.user.id);
@@ -167,8 +169,7 @@ export default function Marks() {
         .select('student_id, school_id, score, comment, assessments(title, kind, max_score, created_at, class_subjects(subjects(name)))')
         .in('student_id', list.map((k) => k.id).concat('00000000-0000-0000-0000-000000000000'));
       if (me) return setError(friendlyError(me));
-      // The school's grading scale. Without one, only percentages are shown.
-      const { data: g } = await supabase.from('grading_bands').select('school_id, min_percent, letter, label');
+      const { data: g } = await bands;
       const map: Scales = new Map();
       for (const b of (g as (GradeBand & { school_id: string })[] | null) ?? []) map.set(b.school_id, [...(map.get(b.school_id) ?? []), b]);
       setScales(map);
