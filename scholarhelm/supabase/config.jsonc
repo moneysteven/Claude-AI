@@ -278,7 +278,10 @@
       // If enabled, users need to confirm their email address before signing in.
       "enable_confirmations": false,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
-      "secure_password_change": false,
+      // ScholarHelm (step 3): on. A password change needs a sign-in within the last 24 hours, or the
+      // code Supabase Auth emails for reauthentication. (The 5-minute fresh sign-in check is ours, in
+      // the database, for settings, imports and the PIN; Supabase Auth's own rule is this 24 hours.)
+      "secure_password_change": true,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,

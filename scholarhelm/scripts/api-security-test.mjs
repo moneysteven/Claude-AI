@@ -58,7 +58,7 @@ function totp(base32, offsetSteps = 0) {
 const fakeSub = '00000000-0000-4000-8000-000000000001';
 const now = Math.floor(Date.now() / 1000);
 const email = `api-test-${Date.now()}@example.test`;   // fake address, reserved test domain
-const password = 'DemoOnly12345';
+const password = 'DemoOnly-12345-pass';   // fake; 15+ characters since step 3
 let userId = null;
 
 try {
@@ -169,7 +169,10 @@ try {
     console.log('# demo school not loaded: skipping the teacher and driver tests');
   } else {
     const tt = r.json.access_token;
+    // Step 3: pupil records come only through the logged record functions.
     r = await call('/rest/v1/attendance_marks?select=id&limit=5', { token: tt });
+    check(r.status === 401 || r.status === 403, 'teacher: pupil records cannot be read from the table directly', `got ${r.status}`);
+    r = await call('/rest/v1/students?select=id&limit=5', { token: tt });
     check(r.status === 200 && r.json.length === 0, 'teacher with password only: reads no pupil records', JSON.stringify(r.json).slice(0, 80));
     const verify = async (token) => {
       const f = await call('/auth/v1/factors', { token });
@@ -180,8 +183,10 @@ try {
     };
     r = await verify(tt);
     const tt2 = r.json?.access_token;
-    r = await call('/rest/v1/attendance_marks?select=id&limit=5', { token: tt2 });
-    check(r.status === 200 && r.json.length > 0, 'teacher with the code: reads their pupils\' records', `got ${r.status}`);
+    r = await call('/rest/v1/students?select=id&limit=5', { token: tt2 });
+    const pupil = r.json?.[0]?.id;
+    r = await call('/rest/v1/rpc/open_student_record', { method: 'POST', token: tt2, body: { p_student: pupil, p_parts: ['attendance'] } });
+    check(r.status === 200 && r.json?.attendance?.length > 0, 'teacher with the code: reads their pupils\' records', `got ${r.status}`);
 
     r = await call('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: 'demo.driver@demohigh.example', password: DEMO_PW } });
     const d1 = r.json.access_token;

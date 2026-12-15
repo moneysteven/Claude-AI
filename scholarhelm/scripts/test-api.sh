@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SB="${SUPABASE_BIN:-npx supabase}"
-eval "$($SB status -o env 2>/dev/null | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=')"
+eval "$($SB status -o env 2>/dev/null | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|DB_URL|MAILPIT_URL)=')"
 case "$API_URL" in
   http://127.0.0.1*|http://localhost*) ;;
   *) echo "Refusing to run: API tests only run against the local stack."; exit 2 ;;
@@ -13,4 +13,10 @@ esac
 mkdir -p supabase/tests/results
 API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
   node scripts/api-security-test.mjs | tee supabase/tests/results/api-tests.txt
-exit "${PIPESTATUS[0]}"
+first="${PIPESTATUS[0]}"
+# Step 3: password length, phone PIN, reset code, size, records watch,
+# uploads. Needs the Edge Functions served and psql on PATH.
+API_URL="$API_URL" ANON_KEY="$ANON_KEY" SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" DB_URL="${DB_URL:-}" MAILPIT_URL="${MAILPIT_URL:-}" \
+  node scripts/api-step3-test.mjs | tee supabase/tests/results/api-step3-tests.txt
+second="${PIPESTATUS[0]}"
+[ "$first" = 0 ] && [ "$second" = 0 ]

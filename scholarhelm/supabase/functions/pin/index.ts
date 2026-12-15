@@ -86,11 +86,13 @@ async function handle(req: Request): Promise<Response> {
       // stranger cannot make the server burn CPU.
       const pinOk = deviceOk && pinProblem(body.pin) !== 'format' && (await checkPin(body.pin as string, found.data.pin_hash));
       const fin = await rpc<{ ok?: boolean; error?: string; wrapping_key?: string; tries_left?: number; wait_seconds?: number }>(
-        'pin_finish', { p_device: device, p_nonce: nonce, p_ok: pinOk }, 'service');
+        'pin_finish', { p_device: device, p_nonce: nonce, p_ok: pinOk, p_device_ok: deviceOk }, 'service');
       if (!fin.ok || !fin.data) return reply(req, 500, { error: 'error' });
       if (fin.data.error === 'challenge_expired') return reply(req, 409, { error: 'challenge_expired' });
       if (fin.data.ok) return reply(req, 200, { wrapping_key: fin.data.wrapping_key });
       if (fin.data.error === 'pin_reset') return reply(req, 401, { error: 'pin_reset', tries_left: 0 });
+      // A wrong device key is not a PIN try (see migration 20261215000600).
+      if (fin.data.error === 'bad_device') return reply(req, 401, { error: 'bad_device' });
       return reply(req, 401, {
         error: deviceOk ? 'pin_wrong' : 'bad_device',
         tries_left: fin.data.tries_left, wait_seconds: fin.data.wait_seconds,

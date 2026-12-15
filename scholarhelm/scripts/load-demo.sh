@@ -23,7 +23,12 @@ done
 if [ "$hosted" = yes ]; then
   DB_URL="${DEMO_DB_URL:?Set DEMO_DB_URL to your demo project connection string}"
 else
-  DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+  # A second local stack (docs/CHECKS.md) sets SCHOLARHELM_TEST_DB_URL.
+  DB_URL="${SCHOLARHELM_TEST_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
+  case "$DB_URL" in
+    *@127.0.0.1:*|*@localhost:*) ;;
+    *) echo "Refusing: SCHOLARHELM_TEST_DB_URL must be a local database."; exit 2 ;;
+  esac
 fi
 
 live=$(psql -X -q -t -A "$DB_URL" -c "select live_mode from public.app_settings where id")

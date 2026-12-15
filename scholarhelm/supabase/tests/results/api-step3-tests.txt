@@ -1,0 +1,52 @@
+ok - auth › server refuses 14-character password
+ok - auth: changing to a 14-character password is refused too
+not ok - reauth › password change needs a recent sign-in
+    # got 200 {"id":"6987b742-4389-4d01-88fd-fea5929ebc9a","aud":"authenticated","role":"authenticated","email":"api-s3-auth-1797364683102@example.test","email_confirmed_at":"2026-12-15T19:58:03.259629Z","phone":""
+ok - size › oversized request refused
+ok - size: an ordinary request still works
+ok - size: the Edge Functions refuse oversized bodies too
+ok - audit › direct table read of marks refused (over HTTP)
+ok - audit: direct read of attendance refused (over HTTP)
+ok - audit: opening a record with GET (no log) is refused
+ok - audit: dates of birth cannot be listed
+ok - attack: marks cannot be read through GraphQL
+ok - attack: marks cannot be embedded in a student list
+ok - pin › easy pins refused (by the server)
+ok - pin: a PIN for a device key the phone does not hold is refused
+ok - pin: setting a PIN needs a sign-in
+ok - pin › the server gives a 256-bit wrapping key
+ok - pin › stored only as a slow hash on the server (over HTTP)
+ok - pin › right pin unlocks
+ok - pin: the right PIN from another device is refused
+ok - pin: a challenge can be used once only
+ok - lockout › growing delay between wrong PINs (over HTTP)
+ok - pin › fifth wrong pin wipes the key
+ok - pin › fifth wrong pin ends the session on the server
+ok - pin: after the fifth wrong PIN even the right one no longer works
+ok - session › sign out everywhere ends every sign-in
+ok - session: the other phone's sign-in no longer refreshes
+ok - reset › emailed 6-digit code
+ok - reset: a 14-character new password is refused
+ok - reset › code resets the password
+ok - reset: the new password works
+ok - reset: the old password no longer works
+ok - reset: a used code cannot be used again
+ok - lockout › new code needed after 5 wrong tries
+ok - lockout › growing delay after wrong codes (reset, over HTTP)
+ok - reset › the right code no longer works after five wrong ones
+ok - lockout: the account itself is never locked
+ok - upload › direct upload to real bucket refused
+ok - upload: an SVG cannot even go into the inbox
+ok - upload: nobody can put a file in someone else's inbox folder
+ok - upload › svg crest refused
+ok - upload: the inbox copy is deleted after the check
+ok - upload › wrong magic bytes refused (program named as a picture)
+ok - upload: a PDF is not a crest
+ok - upload: only the school admin can change the crest
+ok - upload › crest re-encoded and set on the school
+ok - upload: set_school_brand saved the crest
+ok - upload › image re-encoded (hidden part removed)
+ok - upload: set_school_brand refuses a file the upload check never saw
+ok - reauth: a school setting needs the authenticator code (aal1 refused)
+
+Step 3 API tests: 48 passed, 1 failed

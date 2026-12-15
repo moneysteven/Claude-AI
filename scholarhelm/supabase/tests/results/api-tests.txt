@@ -26,6 +26,7 @@ ok - sign-out works
 ok - after sign-out: the old refresh token is refused
 ok - rate limit: more than 120 changes a minute are refused (429)
 ok - rate limit: reading is not counted
+ok - teacher: pupil records cannot be read from the table directly
 ok - teacher with password only: reads no pupil records
 ok - teacher with the code: reads their pupils' records
 ok - driver with password only, new phone: no route
@@ -33,4 +34,4 @@ ok - driver: the phone is remembered after the code
 ok - driver: a later sign-in on the remembered phone needs no code
 ok - driver: and sees the route
 
-API tests: 34 passed, 0 failed
+API tests: 35 passed, 0 failed

@@ -7,13 +7,13 @@ ok 5 - reauth: school crest refuses a stale sign-in
 ok 6 - reauth: crest upload refuses a stale sign-in
 
 ok 7 - reauth: a sign-in 4 minutes old is fresh enough
-{"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "session_id" : "7a3d8077-0210-3b51-7e87-22c16375cb38", "amr" : [{"method" : "totp", "timestamp" : 1797359837}, {"method" : "password", "timestamp" : 1797363437}]}
+{"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "session_id" : "7a3d8077-0210-3b51-7e87-22c16375cb38", "amr" : [{"method" : "totp", "timestamp" : 1797361034}, {"method" : "password", "timestamp" : 1797364634}]}
 authenticated
 ok 8 - reauth: staff need a fresh authenticator code, not just a fresh password
 {"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2"}
 authenticated
 ok 9 - reauth: a token without sign-in times is refused
-{"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "amr" : [{"method" : "totp", "timestamp" : 1797449837}]}
+{"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "amr" : [{"method" : "totp", "timestamp" : 1797451034}]}
 authenticated
 ok 10 - reauth: a sign-in time in the future is refused
 {"sub" : "5e4c9741-6ab0-c239-e98f-06554f0e766e", "role" : "authenticated", "aal" : "aal2", "amr" : [{"method":"totp","timestamp":"soon"}]}
@@ -70,137 +70,145 @@ ok 49 - pin: the fifth wrong PIN deletes the wrapping key and the PIN
 
 ok 50 - pin: after that the phone needs the password
 ok 51 - pin: the right PIN returns the wrapping key
-ok 52 - pin: when the sign-in ends, the wrapping key is deleted
+ok 52 - attack: an unlock signed with the wrong device key is refused
+ok 53 - attack: an unlock signed with the wrong device key is refused
+ok 54 - attack: an unlock signed with the wrong device key is refused
+ok 55 - attack: an unlock signed with the wrong device key is refused
+ok 56 - attack: an unlock signed with the wrong device key is refused
+ok 57 - attack: an unlock signed with the wrong device key is refused
+ok 58 - attack: six unlocks with the wrong device key do not wipe the PIN
+ok 59 - attack: and do not end the person's sign-in
+ok 60 - pin: when the sign-in ends, the wrapping key is deleted
 
-ok 53 - session › sign out everywhere (every sign-in ended on the server)
-ok 54 - session: no sign-in left
-ok 55 - session: other people stay signed in
+ok 61 - session › sign out everywhere (every sign-in ended on the server)
+ok 62 - session: no sign-in left
+ok 63 - session: other people stay signed in
 
-ok 56 - audit › direct table read of marks refused
-ok 57 - audit: direct read of attendance refused
-ok 58 - audit: direct read of incidents refused
-ok 59 - audit: direct read of a date of birth refused
-ok 60 - audit: the per-term attendance view is closed too
-ok 61 - audit: names stay readable for lists
-ok 62 - audit: marks cannot be reached through a join either
-ok 63 - audit: a parent opens their child's marks through the record
-ok 64 - audit: with the score
-ok 65 - audit: and the attendance
-ok 66 - audit: families see no incident reports in the record
-ok 67 - audit: a parent cannot open another child's record
-ok 68 - audit: nor a record at another school
-ok 69 - audit: only the known parts of a record
-ok 70 - audit › record opens logged
-ok 71 - audit: the log of openings cannot be deleted
+ok 64 - audit › direct table read of marks refused
+ok 65 - audit: direct read of attendance refused
+ok 66 - audit: direct read of incidents refused
+ok 67 - audit: direct read of a date of birth refused
+ok 68 - audit: the per-term attendance view is closed too
+ok 69 - audit: names stay readable for lists
+ok 70 - audit: marks cannot be reached through a join either
+ok 71 - audit: a parent opens their child's marks through the record
+ok 72 - audit: with the score
+ok 73 - audit: and the attendance
+ok 74 - audit: families see no incident reports in the record
+ok 75 - audit: a parent cannot open another child's record
+ok 76 - audit: nor a record at another school
+ok 77 - audit: only the known parts of a record
+ok 78 - audit › record opens logged
+ok 79 - audit: the log of openings cannot be deleted
 
-ok 72 - audit: a teacher cannot open a pupil they do not teach
+ok 80 - audit: a teacher cannot open a pupil they do not teach
 
-ok 73 - audit: a teacher without the code cannot open a record
+ok 81 - audit: a teacher without the code cannot open a record
 
-ok 74 - audit: a student opens their own marks
-ok 75 - audit: but not a classmate's
+ok 82 - audit: a student opens their own marks
+ok 83 - audit: but not a classmate's
 
-ok 76 - audit: the class teacher lists the register's marks
-ok 77 - audit: and an assessment's marks
-ok 78 - audit: and the incidents they reported
+ok 84 - audit: the class teacher lists the register's marks
+ok 85 - audit: and an assessment's marks
+ok 86 - audit: and the incidents they reported
 
-ok 79 - audit: another teacher lists nothing of 7A
-ok 80 - audit: nor its marks
+ok 87 - audit: another teacher lists nothing of 7A
+ok 88 - audit: nor its marks
 
-ok 81 - audit: another school's admin lists nothing
+ok 89 - audit: another school's admin lists nothing
 
-ok 82 - audit: the family home still shows attendance
+ok 90 - audit: the family home still shows attendance
 
-ok 83 - audit: an admin opens 60 records
-ok 84 - audit: 60 records in 10 minutes is not yet an alert
+ok 91 - audit: an admin opens 60 records
+ok 92 - audit: 60 records in 10 minutes is not yet an alert
 
-ok 85 - audit: the 61st different record
-ok 86 - audit › mass opening alerts admin and owner (the admin is told)
-ok 87 - audit: the platform owner is told too
-ok 88 - audit: the alert is in the log
+ok 93 - audit: the 61st different record
+ok 94 - audit › mass opening alerts admin and owner (the admin is told)
+ok 95 - audit: the platform owner is told too
+ok 96 - audit: the alert is in the log
 
-ok 89 - audit: more openings
-ok 90 - audit: at most one alert per 10 minutes
+ok 97 - audit: more openings
+ok 98 - audit: at most one alert per 10 minutes
 
-ok 91 - rate: 600 reads in a minute are fine
-ok 92 - rate › bulk reads limited
-ok 93 - rate: the list functions count too
+ok 99 - rate: 600 reads in a minute are fine
+ok 100 - rate › bulk reads limited
+ok 101 - rate: the list functions count too
 
-ok 94 - rate: counted per person
+ok 102 - rate: counted per person
 {"content-length":"2000000"}
-ok 95 - size › oversized request refused
+ok 103 - size › oversized request refused
 {"transfer-encoding":"chunked"}
-ok 96 - size: a request without its size is refused
+ok 104 - size: a request without its size is refused
 {"content-length":"12x"}
-ok 97 - size: a nonsense size is refused
+ok 105 - size: a nonsense size is refused
 {"content-length":"2048"}
-ok 98 - size: an ordinary request passes
+ok 106 - size: an ordinary request passes
 
 
-ok 99 - upload › direct upload to real bucket refused
-ok 100 - upload: an SVG crest cannot be uploaded directly either
+ok 107 - upload › direct upload to real bucket refused
+ok 108 - upload: an SVG crest cannot be uploaded directly either
 
-ok 101 - upload: no direct homework upload
+ok 109 - upload: no direct homework upload
 
-ok 102 - upload: no direct absence photo upload
-ok 103 - upload: a parent uploads into their own inbox folder
-ok 104 - upload: not into someone else's folder
-ok 105 - upload: not into another school's inbox
-ok 106 - upload: the inbox cannot be read back, even by the uploader
-ok 107 - upload › svg crest refused (crest bucket takes PNG or JPEG only)
+ok 110 - upload: no direct absence photo upload
+ok 111 - upload: a parent uploads into their own inbox folder
+ok 112 - upload: not into someone else's folder
+ok 113 - upload: not into another school's inbox
+ok 114 - upload: the inbox cannot be read back, even by the uploader
+ok 115 - upload › svg crest refused (crest bucket takes PNG or JPEG only)
 
-ok 108 - crest: only the admin
+ok 116 - crest: only the admin
 
-ok 109 - crest: not another school's admin
+ok 117 - crest: not another school's admin
 
-ok 110 - crest: the admin with a fresh sign-in may upload
-ok 111 - upload: unknown kinds refused
+ok 118 - crest: the admin with a fresh sign-in may upload
+ok 119 - upload: unknown kinds refused
 
-ok 112 - upload: a parent cannot upload for another child
-ok 113 - upload: absence photos stay off until switched on
+ok 120 - upload: a parent cannot upload for another child
+ok 121 - upload: absence photos stay off until switched on
 
-ok 114 - crest: an SVG path is refused
-ok 115 - crest: a file the upload check never made is refused
-e67a3290-82d3-4ea0-a251-af138619cd6b
+ok 122 - crest: an SVG path is refused
+ok 123 - crest: a file the upload check never made is refused
+4407da8f-82dd-43e7-9efb-3c2ce81c1a55
 
-ok 116 - crest: a teacher cannot set it
+ok 124 - crest: a teacher cannot set it
 
-ok 117 - crest: nor another school's admin
+ok 125 - crest: nor another school's admin
 
-ok 118 - crest: the admin sets the checked PNG
-ok 119 - crest: the school now has it
-ok 120 - crest: the change is logged
+ok 126 - crest: the admin sets the checked PNG
+ok 127 - crest: the school now has it
+ok 128 - crest: the change is logged
 
-ok 121 - homework file: a pupil of 7A can open it
+ok 129 - homework file: a pupil of 7A can open it
 
-ok 122 - homework file: a 7A parent can open it
+ok 130 - homework file: a 7A parent can open it
 
-ok 123 - homework file: the 7A teacher can open it
+ok 131 - homework file: the 7A teacher can open it
 
-ok 124 - homework file: the school admin can open it
+ok 132 - homework file: the school admin can open it
 
-ok 125 - rls › homework file only for the class
+ok 133 - rls › homework file only for the class
 
-ok 126 - homework file: an 8B parent cannot open it
+ok 134 - homework file: an 8B parent cannot open it
 
-ok 127 - homework file: a teacher of another class cannot open it
+ok 135 - homework file: a teacher of another class cannot open it
 
-ok 128 - homework file: another school cannot open it
+ok 136 - homework file: another school cannot open it
 
-ok 129 - homework file: a file the upload check never made is refused
-ok 130 - homework file: the subject teacher may upload
+ok 137 - homework file: a file the upload check never made is refused
+ok 138 - homework file: the subject teacher may upload
 
-ok 131 - homework file: another teacher may not
-70a6d538-2f05-4874-b62e-3572354ac86f
+ok 139 - homework file: another teacher may not
+061e2052-8ded-452a-87cb-129e66c0cb55
 
-ok 132 - homework file: the checked file is attached
-ok 133 - attack: the API cannot switch to the record reader role
-ok 134 - attack: the record reader cannot sign in
-ok 135 - attack: the private schema stays closed
-ok 136 - attack: the record data cannot be read without the logged function
+ok 140 - homework file: the checked file is attached
+ok 141 - attack: the API cannot switch to the record reader role
+ok 142 - attack: the record reader cannot sign in
+ok 143 - attack: the private schema stays closed
+ok 144 - attack: the record data cannot be read without the logged function
 
-ok 137 - attack: a read-only call (GET) cannot open a record without logging it
-ok 138 - functions: the service key passes the request guard
-ok 139 - pin: only the pin function can look up a phone's public key
-ok 140 - upload: the inbox takes PNG, JPEG and PDF only
-1..140
+ok 145 - attack: a read-only call (GET) cannot open a record without logging it
+ok 146 - functions: the service key passes the request guard
+ok 147 - pin: only the pin function can look up a phone's public key
+ok 148 - upload: the inbox takes PNG, JPEG and PDF only
+1..148
