@@ -27,7 +27,7 @@
     </label>
     <label>Repeats
       <select name="repeat">
-        <% repeats.forEach(function (r) { %><option value="<%= r.value %>" <%= (v.repeat || 'monthly') === r.value ? 'selected' : '' %>><%= r.label %></option><% }) %>
+        <% repeats.forEach(function (r) { %><option value="<%= r.value %>" <%= (v.repeat || locals.defaultRepeat || 'monthly') === r.value ? 'selected' : '' %>><%= r.label %></option><% }) %>
       </select>
     </label>
     <label>Amount
@@ -37,6 +37,6 @@
   <label>Notes
     <textarea name="notes" rows="2" maxlength="1000" placeholder="e.g. paid with the company Visa; auto-reload on at US$10"><%= v.notes || '' %></textarea>
   </label>
-  <p class="fine">With a next payment date, owners get a reminder in the CRM and by email a week before and on the day. Don't type passwords or card numbers here.</p>
+  <p class="fine">With a next payment date, owners get a reminder in the CRM and by email a week before (a month and a week before, for yearly bills) and on the day. Don't type passwords or card numbers here.</p>
   <div class="form-actions"><button type="submit" class="btn btn-primary"><%= submit %></button></div>
 </form>

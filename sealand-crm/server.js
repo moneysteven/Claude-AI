@@ -138,7 +138,10 @@ qboSync.start();
 assistant.start();
 billing.start();
 
+// HOST=127.0.0.1 keeps the CRM reachable only through the web server in
+// front of it (the server setup script sets this).
 const PORT = Number(process.env.PORT) || 4000;
-app.listen(PORT, () => {
-  console.log(`${config.COMPANY_NAME} CRM running on http://localhost:${PORT}`);
-});
+const HOST = process.env.HOST || "";
+const started = () => console.log(`${config.COMPANY_NAME} CRM running on http://${HOST || "localhost"}:${PORT}`);
+if (HOST) app.listen(PORT, HOST, started);
+else app.listen(PORT, started);

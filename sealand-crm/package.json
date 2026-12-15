@@ -10,7 +10,8 @@
     "seed-demo": "node scripts/seed-demo.js",
     "reset-2fa": "node scripts/reset-2fa.js",
     "add-people": "node scripts/add-people.js",
-    "restore-backup": "node scripts/restore-backup.js"
+    "restore-backup": "node scripts/restore-backup.js",
+    "backup-now": "node scripts/backup-now.js"
   },
   "engines": {
     "node": ">=22.12"

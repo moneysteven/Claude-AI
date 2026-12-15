@@ -2,7 +2,12 @@
 // what each costs, what it sees and where the owners pay for it, plus any
 // other bills the owners want reminding about (web address, support plan,
 // internet...). Owners keep the account, next payment date and notes here,
-// and get a reminder before each payment is due.
+// and get a reminder before each payment is due: a week ahead for monthly
+// bills, a month and a week ahead for yearly ones.
+//
+// The AI account is prepaid: owners record the credit they bought, and the
+// CRM subtracts its own estimate of what the assistant has used since, to
+// warn them before the credit runs low or reaches its expiry date.
 
 const db = require("./db");
 const time = require("./time");
@@ -16,13 +21,21 @@ const REPEATS = [
   { value: "none", label: "Once" },
 ];
 const SOON_DAYS = 7;
+const YEARLY_SOON_DAYS = 30;
+// Anthropic's prepaid credit expires a year after it's bought.
+const CREDIT_MONTHS = 12;
+const CREDIT_WARN_DAYS = 30;
 const FIELDS = ["account", "link", "nextDue", "repeat", "amount", "notes"];
 
 const CONSOLE_BILLING = "https://platform.claude.com/settings/billing";
 
 function store() {
   const s = db.meta.get("billing") || {};
-  return { services: s.services || {}, extra: s.extra || [], notified: s.notified || {} };
+  return { services: s.services || {}, extra: s.extra || [], notified: s.notified || {}, credit: s.credit || null };
+}
+
+function hostingTerm() {
+  return String(process.env.HOSTING_TERM || "").toLowerCase() === "yearly" ? "yearly" : "monthly";
 }
 
 function save(s) {
@@ -96,9 +109,9 @@ function aiService() {
     icon: "sparkle",
     status,
     paid: true,
-    cost: "Pay as you go. You buy prepaid credit in US dollars, and each question or photo uses a little. There's no monthly fee.",
+    cost: "Prepaid, with no monthly charge. You buy credit in US dollars up front (a year's worth at once, if you like), and each question or photo uses a little of it. Credit expires a year after it's bought.",
     sees: "The question typed, any photo or PDF attached, and the CRM records needed to answer (for example a customer's name, recent sales and follow-ups), only for the person asking. Anthropic doesn't use this to train its AI.",
-    where: "Claude Console (platform.claude.com) → Settings → Billing. Turn on auto-reload there so credit never runs out, and set a monthly limit under Settings → Limits.",
+    where: "Claude Console (platform.claude.com) → Settings → Billing → Buy credits. To pay once a year, buy the year's credit there, leave auto-reload off, and record it below: the CRM warns the owners before it runs low or expires. (With auto-reload on, it never runs out, but the card is charged whenever the credit gets low.)",
     ifUnpaid: "Only the assistant and photo reading pause. Everything else in the CRM keeps working and nothing is lost; the assistant starts again as soon as there's credit.",
     defaultLink: CONSOLE_BILLING,
     linkLabel: "Open the Claude Console billing page",
@@ -107,6 +120,8 @@ function aiService() {
     lastMonth,
     dailyLimit: Number(s.aiDailyLimit) || 0,
     configured: key,
+    credit: creditStatus(),
+    defaultRepeat: "yearly",
   };
 }
 
@@ -193,6 +208,11 @@ function serverService() {
   const ownName = host && !/^(localhost|127\.0\.0\.1|\d+\.\d+\.\d+\.\d+)$/.test(host) && !/\.(onrender\.com|railway\.app|fly\.dev|trycloudflare\.com)$/.test(host);
   const hosted = process.env.HOSTING_PROVIDER || "";
   if (hosted) {
+    const yearly = hostingTerm() === "yearly";
+    const copies = [
+      /render/i.test(hosted) ? `${hosted} keeps a copy of the disk every day.` : "",
+      process.env.BACKUP_DIR ? "The server also saves a full backup every night and keeps the last 30." : "",
+    ].filter(Boolean).join(" ");
     return {
       key: "server",
       name: "Server (hosting)",
@@ -201,10 +221,17 @@ function serverService() {
       status: { tone: "good", text: "Running" },
       paid: true,
       essential: true,
-      cost: `A monthly bill from ${hosted} for the server and the disk that holds the CRM's data, charged to the card on the ${hosted} account. There's no setup fee.${ownName ? ` The web address ${host} is renewed separately each year with the company it was bought from.` : ""}`,
-      sees: `Everything in the CRM is stored on this server's disk. ${hosted} keeps a copy of the disk every day; owners can also download a full backup under Settings.`,
-      where: `${hosted} dashboard → Billing. Keep a card on file that won't expire soon, and add a second owner to the ${hosted} account so someone else can pay if needed.`,
-      ifUnpaid: `This is the one bill that keeps the CRM running. If it goes unpaid, ${hosted} switches the CRM off for everyone until it's paid. Never let it lapse.`,
+      cost: yearly
+        ? `Paid to ${hosted} once a year, in advance, for the server and the disk that holds the CRM's data. There's no monthly charge.${ownName ? ` The web address ${host} is renewed each year too, with the company it was bought from.` : ""}`
+        : `A monthly bill from ${hosted} for the server and the disk that holds the CRM's data, charged to the card on the ${hosted} account. There's no setup fee.${ownName ? ` The web address ${host} is renewed separately each year with the company it was bought from.` : ""}`,
+      sees: `Everything in the CRM is stored on this server's disk.${copies ? ` ${copies}` : ""} Owners can also download a full backup under Settings.`,
+      where: yearly
+        ? `${hosted} account → Billing. Put the renewal date below so the owners are reminded a month and a week ahead. Turn on auto-renewal with a card that will still be valid on that date, or pay the renewal yourself before it; and add a second owner to the ${hosted} account if it allows.`
+        : `${hosted} dashboard → Billing. Keep a card on file that won't expire soon, and add a second owner to the ${hosted} account so someone else can pay if needed.`,
+      ifUnpaid: yearly
+        ? `This is the one bill that keeps the CRM running. If the yearly renewal isn't paid, ${hosted} switches the server off and the CRM stops for everyone until it is. Never let it lapse.`
+        : `This is the one bill that keeps the CRM running. If it goes unpaid, ${hosted} switches the CRM off for everyone until it's paid. Never let it lapse.`,
+      defaultRepeat: hostingTerm(),
       defaultLink: process.env.HOSTING_BILLING_URL || "",
       linkLabel: `Open the ${hosted} billing page`,
     };
@@ -295,16 +322,17 @@ function pick(values) {
 
 // ---------- what needs attention ----------
 
-// Payments due within a week, or overdue, with the service's name.
+// Payments due soon (within a week, or a month for yearly ones) or overdue,
+// with the service's name.
 function due(ref = time.today()) {
   const s = store();
   const names = { ai: "AI assistant (Claude Console)", quickbooks: "QuickBooks", email: "Email", server: "Server and web address" };
   const list = [];
-  for (const [key, v] of Object.entries(s.services)) if (v && v.nextDue) list.push({ key, name: names[key] || key, nextDue: v.nextDue, amount: v.amount || "" });
-  for (const e of s.extra) if (e.nextDue) list.push({ key: e.id, name: e.name, nextDue: e.nextDue, amount: e.amount || "" });
+  for (const [key, v] of Object.entries(s.services)) if (v && v.nextDue) list.push({ key, name: names[key] || key, nextDue: v.nextDue, amount: v.amount || "", repeat: v.repeat || "monthly" });
+  for (const e of s.extra) if (e.nextDue) list.push({ key: e.id, name: e.name, nextDue: e.nextDue, amount: e.amount || "", repeat: e.repeat || "monthly" });
   return list
     .map((x) => ({ ...x, daysLeft: time.daysBetween(ref, x.nextDue) }))
-    .filter((x) => x.daysLeft <= SOON_DAYS)
+    .filter((x) => x.daysLeft <= (x.repeat === "yearly" ? YEARLY_SOON_DAYS : SOON_DAYS))
     .sort((a, b) => a.daysLeft - b.daysLeft);
 }
 
@@ -312,7 +340,9 @@ function due(ref = time.today()) {
 function attention() {
   const items = due();
   const problem = usage.problem();
-  return { items, problem, count: items.length + (problem ? 1 : 0) };
+  const credit = creditStatus();
+  const creditWarning = credit && credit.warning && !problem ? credit.warning : null;
+  return { items, problem, creditWarning, count: items.length + (problem ? 1 : 0) + (creditWarning ? 1 : 0) };
 }
 
 // Emails the owners a week before a payment and again on the day, once each.
@@ -322,24 +352,101 @@ function checkDue() {
   const s = store();
   const send = [];
   for (const x of due()) {
-    const stage = x.daysLeft <= 0 ? "due" : "soon";
+    const stage = x.daysLeft <= 0 ? "due" : x.daysLeft <= SOON_DAYS ? "soon" : "month";
     const mark = `${x.key}|${x.nextDue}|${stage}`;
     if (s.notified[mark]) continue;
     s.notified[mark] = new Date().toISOString();
     send.push({ ...x, stage });
+  }
+  const credit = creditStatus();
+  if (credit && credit.warning) {
+    const mark = `credit|${credit.enteredAt}|${credit.warning.stage}`;
+    if (!s.notified[mark]) {
+      s.notified[mark] = new Date().toISOString();
+      send.push({ credit: credit.warning });
+    }
   }
   if (!send.length) return;
   // Forget reminders older than a year so the list stays short.
   const cutoff = Date.now() - 400 * 86400000;
   for (const [k, at] of Object.entries(s.notified)) if (Date.parse(at) < cutoff) delete s.notified[k];
   save(s);
-  const lines = send.map((x) => `- ${x.name}${x.amount ? ` (${x.amount})` : ""}: ${x.daysLeft < 0 ? `was due ${time.fmtDate(x.nextDue)}` : x.daysLeft === 0 ? "due today" : `due ${time.fmtDate(x.nextDue)}`}`);
+  const lines = send.map((x) =>
+    x.credit
+      ? `- AI assistant credit: ${x.credit.text}`
+      : `- ${x.name}${x.amount ? ` (${x.amount})` : ""}: ${x.daysLeft < 0 ? `was due ${time.fmtDate(x.nextDue)}` : x.daysLeft === 0 ? "due today" : `due ${time.fmtDate(x.nextDue)}`}`
+  );
   const { notifyOwners } = require("./reminders");
   notifyOwners(
-    send.length === 1 ? `Payment due: ${send[0].name}` : `${send.length} payments due`,
+    send.length === 1 ? (send[0].credit ? "The AI assistant's credit needs attention" : `Payment due: ${send[0].name}`) : `${send.length} payments due`,
     `These payments for services the CRM uses are coming up:\n\n${lines.join("\n")}\n\nThe Services & billing page has the link to each billing page. After paying, press Paid there so the next date moves on.`,
     { path: "/billing", label: "Services & billing" }
   ).catch(() => {});
+}
+
+// ---------- the AI account's prepaid credit ----------
+
+// Owners record the credit in the Claude Console now and when it was bought.
+function cleanCredit(body, ref = time.today()) {
+  const amount = Number(String(body.creditAmount || "").replace(/[$,\s]|US/gi, ""));
+  if (!Number.isFinite(amount) || amount <= 0) return { error: "Type the credit in US dollars, for example 200." };
+  if (amount > 100000) return { error: "That's more credit than the CRM expects. Check the amount." };
+  const boughtOn = String(body.creditBoughtOn || "").trim() || ref;
+  if (!time.isDay(boughtOn)) return { error: "The date bought isn't a date." };
+  if (boughtOn > ref) return { error: "The date bought can't be in the future." };
+  if (boughtOn < time.addMonths(ref, -CREDIT_MONTHS)) return { error: "Credit bought more than a year ago has already expired." };
+  return { values: { amount: Math.round(amount * 100) / 100, boughtOn } };
+}
+
+function setCredit(values, by) {
+  const s = store();
+  s.credit = {
+    amount: values.amount,
+    boughtOn: values.boughtOn,
+    expiresOn: time.addMonths(values.boughtOn, CREDIT_MONTHS),
+    spentAtEntry: usage.totalSpent(),
+    enteredAt: new Date().toISOString(),
+    enteredBy: by,
+  };
+  save(s);
+  return s.credit;
+}
+
+function clearCredit() {
+  const s = store();
+  const had = s.credit;
+  s.credit = null;
+  save(s);
+  return had;
+}
+
+// What's left, how long it lasts at the rate used so far, and the most
+// pressing warning, if any.
+function creditStatus(ref = time.today()) {
+  const c = store().credit;
+  if (!c) return null;
+  const used = Math.max(0, Math.round((usage.totalSpent() - (Number(c.spentAtEntry) || 0)) * 100) / 100);
+  const left = Math.max(0, Math.round((c.amount - used) * 100) / 100);
+  const enteredDay = String(c.enteredAt || "").slice(0, 10) || c.boughtOn;
+  const days = Math.max(0, time.daysBetween(enteredDay, ref));
+  // Only guess a run-out date once there's a week of use to go on.
+  const perDay = days >= 7 && used > 0 ? used / days : 0;
+  const runsOutOn = perDay > 0 ? time.addDays(ref, Math.floor(left / perDay)) : "";
+  const expiresIn = time.daysBetween(ref, c.expiresOn);
+  const usd = (n) => `US$${n.toFixed(2)}`;
+  let warning = null;
+  if (expiresIn < 0) {
+    warning = { stage: "expired", tone: "critical", text: `The credit bought on ${time.fmtDate(c.boughtOn)} expired on ${time.fmtDate(c.expiresOn)}. Buy next year's credit in the Claude Console, then record it here.` };
+  } else if (left <= 0) {
+    warning = { stage: "empty", tone: "critical", text: "By the CRM's count the credit is used up, so the assistant will pause. Buy more in the Claude Console, then record it here." };
+  } else if (expiresIn <= CREDIT_WARN_DAYS) {
+    warning = { stage: "expiring", tone: "warning", text: `The credit expires on ${time.fmtDate(c.expiresOn)}${left >= 1 ? `, with about ${usd(left)} unused` : ""}. Unused credit is lost then, so plan next year's purchase.` };
+  } else if (left <= Math.max(10, c.amount * 0.15)) {
+    warning = { stage: "low", tone: "warning", text: `Only about ${usd(left)} of credit is left. Buy more in the Claude Console before the assistant pauses.` };
+  } else if (runsOutOn && runsOutOn < c.expiresOn && time.daysBetween(ref, runsOutOn) <= CREDIT_WARN_DAYS) {
+    warning = { stage: "runout", tone: "warning", text: `At the rate it's being used, the credit runs out around ${time.fmtDate(runsOutOn)}, before it expires. Buy more in the Claude Console before then.` };
+  }
+  return { ...c, used, left, perDay, runsOutOn, expiresIn, warning };
 }
 
 function start() {
@@ -348,4 +455,4 @@ function start() {
   setTimeout(checkDue, 15 * 1000).unref?.();
 }
 
-module.exports = { services, extras, clean, updateService, addExtra, updateExtra, removeExtra, markPaid, due, attention, checkDue, start, REPEATS, SOON_DAYS, CONSOLE_BILLING };
+module.exports = { services, extras, clean, updateService, addExtra, updateExtra, removeExtra, markPaid, due, attention, checkDue, start, cleanCredit, setCredit, clearCredit, creditStatus, hostingTerm, REPEATS, SOON_DAYS, YEARLY_SOON_DAYS, CONSOLE_BILLING };

@@ -54,6 +54,13 @@ function bump(fields) {
   save(all);
 }
 
+// Everything spent since the CRM started counting, in US dollars. Kept
+// apart from the monthly figures (which only go back 13 months) so the
+// prepaid credit tracker on Services & billing can subtract from it.
+function totalSpent() {
+  return Number(db.meta.get("aiSpendTotal")) || 0;
+}
+
 // A person sent a message (with this many photos or PDFs attached).
 function question(files) {
   bump({ questions: 1, photos: Number(files) || 0 });
@@ -62,14 +69,16 @@ function question(files) {
 // One reply from Claude: its usage block, as the API returns it.
 function reply(response) {
   const u = (response && response.usage) || {};
+  const cost = costOf(u, response && response.model);
   bump({
     calls: 1,
     input: Number(u.input_tokens) || 0,
     output: Number(u.output_tokens) || 0,
     cacheRead: Number(u.cache_read_input_tokens) || 0,
     cacheWrite: Number(u.cache_creation_input_tokens) || 0,
-    cost: costOf(u, response && response.model),
+    cost,
   });
+  db.meta.set("aiSpendTotal", Math.round((totalSpent() + cost) * 1e6) / 1e6);
   if (problem()) clearProblem();
 }
 
@@ -113,4 +122,4 @@ function noteBillingError(err) {
   ).catch(() => {});
 }
 
-module.exports = { question, reply, month, months, costOf, priceFor, isBillingError, noteBillingError, problem, clearProblem, PRICES };
+module.exports = { question, reply, month, months, totalSpent, costOf, priceFor, isBillingError, noteBillingError, problem, clearProblem, PRICES };

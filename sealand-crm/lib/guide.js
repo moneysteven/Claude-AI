@@ -117,18 +117,18 @@ const ARTICLES = [
 - [Settings](/settings): two-step rules, what people with limited access can see, download or delete, the unusual-activity alert, QuickBooks sync choices, the assistant, and the choices offered in forms.
 - [Security](/security): sign-ins, failed attempts, downloads, deletions, assistant actions and alerts.
 - [QuickBooks & data](/data): connect QuickBooks (Desktop or Online), approve invoices that are waiting, import and export files.
-- [Services & billing](/billing): the outside services the CRM uses, what each costs, what it sees and where to pay. Add the account and next payment date to get a reminder a week before and on the day.`,
+- [Services & billing](/billing): the outside services the CRM uses, what each costs, what it sees and where to pay. Add the account and next payment date to get a reminder before it's due.`,
   },
   {
     id: "billing",
     title: "Services & billing: what the CRM runs on and who you pay",
     body: `The CRM itself has no subscription. In the background it uses:
-- **AI assistant and photo reading (Anthropic, Claude):** the only one that bills by use. You buy prepaid credit in the Claude Console (platform.claude.com → Settings → Billing). Turn on auto-reload so it never runs out, and set a monthly limit under Settings → Limits. The CRM shows roughly what it's used this month.
+- **The server:** the one bill that keeps the CRM running. Services & billing says who it's paid to and how often (a hosted server can be paid a year at a time).
+- **AI assistant and photo reading (Anthropic, Claude):** prepaid credit, with no monthly charge. Buy it in the Claude Console (platform.claude.com → Settings → Billing), for example a year's worth at once, then record it under **Prepaid credit** on Services & billing: the CRM counts down what the assistant uses and warns the owners when it runs low and a month before it expires (credit lasts a year). If it runs out, only the assistant pauses.
 - **QuickBooks (Intuit):** you already own QuickBooks; the connection to the CRM costs nothing extra.
 - **Reminder emails:** sent from an email account; a free Gmail account works.
-- **The server:** the CRM runs on your own server, so there's no hosting bill.
 
-Owners open [Services & billing](/billing) (in the menu, under Owner) for each service's billing page. Add the account it's under and the next payment date: you get a reminder in the CRM and by email a week before and on the day, and **Paid** moves the date on. Add anything else (a web address renewal, a support plan) under **Other bills**. Never type passwords or card numbers there.`,
+Owners open [Services & billing](/billing) (in the menu, under Owner) for each service's billing page. Add the account it's under and the next payment date: you get a reminder in the CRM and by email before it's due (a week ahead for monthly bills, a month and a week ahead for yearly ones) and on the day, and **Paid** moves the date on. Add anything else (a web address renewal, a support plan) under **Other bills**. Never type passwords or card numbers there.`,
   },
 ];
 

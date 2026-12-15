@@ -567,13 +567,14 @@ payment date.
 
 | Service | What it does | Cost | Where to pay | What it sees |
 | --- | --- | --- | --- | --- |
-| **Anthropic (Claude)** | The AI assistant and reading photos of paperwork | Pay as you go, prepaid credit in US dollars. No monthly fee. | [Claude Console](https://platform.claude.com) → *Settings* → *Billing*. Turn on auto-reload, and set a monthly limit under *Settings* → *Limits*. | The question, any photo or PDF attached, and the CRM records needed to answer, for the person asking. Not used to train Anthropic's models. |
+| **Anthropic (Claude)** | The AI assistant and reading photos of paperwork | Prepaid credit in US dollars, no monthly charge. A year's worth can be bought at once; credit expires a year after it's bought. | [Claude Console](https://platform.claude.com) → *Settings* → *Billing* → *Buy credits*. To pay once a year, leave auto-reload off and record the credit under *Prepaid credit* on Services & billing; the CRM warns before it runs low or expires. | The question, any photo or PDF attached, and the CRM records needed to answer, for the person asking. Not used to train Anthropic's models. |
 | **QuickBooks (Intuit)** | Accounting; shares customers and sales with the CRM | Already owned. Web Connector and the connection are free. QuickBooks Online is a monthly Intuit subscription. | Desktop: Intuit's [account portal](https://camps.intuit.com). Online: ⚙ → *Subscriptions and billing*. | Customers and sales only. Never bank, payroll, expenses or tax data. On the same server, nothing leaves the building. |
 | **Email account** | Daily follow-up reminders and owner alerts | Free with Gmail; otherwise part of your email plan. | Your email provider. | The reminder and alert emails it sends. |
-| **Server** | Runs the CRM and stores all its data. **The only bill that stops the CRM if it goes unpaid.** | On Render: about US$7.25 a month, no setup fee (see [Putting it online](#putting-it-online)). On your own computer: no hosting bill, just power and internet. A web address of your own is renewed yearly with whoever sold it. | Render: *Billing* in the Render dashboard. Your own computer: your internet provider. | Everything: all CRM data lives on the server's disk. |
+| **Server** | Runs the CRM and stores all its data. **The only bill that stops the CRM if it goes unpaid.** | A VPS paid a year (or two) in advance, or Render monthly, or nothing on your own computer (see [Putting it online](#putting-it-online)). A web address of your own is renewed yearly with whoever sold it. | The hosting company's billing page (linked on Services & billing). | Everything: all CRM data lives on the server's disk. |
 
 **Reminders.** With a next payment date filled in, owners get a note in the
-menu and on the dashboard, and an email a week before and on the day. After
+menu and on the dashboard, and an email a week before (a month and a week
+before, for yearly bills) and on the day. After
 paying, **Paid** moves the date on by a month or a year. **Other bills** holds
 anything else worth a reminder, such as a web address renewal or a support
 plan. Don't store passwords or card numbers there.
@@ -583,6 +584,13 @@ account) in the company's name, with the company's card, and add the
 owners' email addresses. Then the bills, keys and passwords stay with the
 business, whoever set it up.
 
+**AI credit.** Under *Prepaid credit*, owners type the balance the Claude
+Console shows and the date it was bought. The CRM then subtracts its own
+estimate of what the assistant uses, shows what's left and roughly when it
+will run out, and warns the owners (menu, dashboard and email) when it's
+under 15%, when it will run out within a month, and a month before it
+expires. If it does run out, only the assistant pauses.
+
 **Estimates.** The AI figures on Services & billing are worked out from the
 CRM's own count of what it sent and received, at Anthropic's published
 prices for the model in use. The Claude Console's billing page has the
@@ -591,15 +599,83 @@ exact amount.
 ## Putting it online
 
 The CRM runs as one small Node.js program with a folder of data files. It
-can run on a rented cloud server (the ready-made setup below is for Render)
-or on a computer the company already has.
+can run on a rented server paid a year at a time (recommended), on Render
+(billed monthly), or on a computer the company already has.
 
 Whichever you choose, **only one bill can stop the CRM: the server's.** If
 the AI credit runs out, only the assistant pauses; if the email account
 stops, reminders still show inside the CRM; QuickBooks has no bill for the
 connection. Owners see all of this under **Services & billing**.
 
-### On Render (a rented cloud server)
+### On a server paid yearly (recommended)
+
+`deploy/install.sh` sets up the CRM on any fresh **Ubuntu 24.04** VPS with
+one command. Many hosts sell a VPS paid 12 or 24 months in advance, so
+there's no monthly charge that could fail. Hostinger's KVM 1 plan (1 CPU,
+4 GB memory) is plenty; in December 2026 it was US$6.49 a month on a
+24-month term, paid at once (about US$156), renewing at US$11.99 a month.
+Check [hostinger.com/vps-hosting](https://www.hostinger.com/vps-hosting)
+for today's price and the 12-month option.
+
+The script installs and sets up:
+- Node.js 22, from nodejs.org, checked against its published checksum;
+- the CRM as a service that starts with the server and restarts itself if
+  it stops, listening only to the web server on the same machine;
+- Caddy, which gets and renews a free https certificate by itself;
+- a firewall that lets in only SSH and the web;
+- automatic Ubuntu security updates;
+- a full backup every night at 02:30 Jamaica time, the newest 30 kept in
+  `/var/backups/sealand-crm`.
+
+**Setting it up** (about 30 minutes):
+
+1. **Buy the VPS in the company's name**, paid for 12 or 24 months: plain
+   Ubuntu 24.04, in a United States data centre (closest to Jamaica). Turn
+   on two-step sign-in for the hosting account.
+2. **Give it a web address.** At whoever manages the company's domain, add
+   an *A record* for, say, `crm` pointing at the server's IP address, so
+   `crm.yourcompany.com` reaches it. Without a domain, the server's own
+   name from the host (on Hostinger, like `srv123456.hstgr.cloud`) works
+   too.
+3. **Run the setup**, from the host's browser terminal or SSH, as root:
+
+   ```
+   apt-get update && apt-get install -y git
+   git clone https://github.com/<owner>/<repo>.git crm-code
+   cd crm-code/sealand-crm
+   bash deploy/install.sh --domain crm.yourcompany.com \
+     --owner-email owner@yourcompany.com --owner-name "Owner Name" \
+     --provider Hostinger --billing-url https://hpanel.hostinger.com
+   ```
+
+   (Add `git checkout <branch>` before the last line if the CRM isn't on
+   the default branch yet. A private repository needs a GitHub token or
+   deploy key to clone.) At the end it prints the address and the first
+   owner's **temporary password, shown only once**.
+4. **Add the AI key** (optional): `nano /etc/sealand-crm/crm.env`, fill in
+   `ANTHROPIC_API_KEY`, and the email settings if you want reminder
+   emails, then `systemctl restart sealand-crm`.
+5. **Sign in**, choose a new password, set up two-step, add the team.
+6. On **Services & billing**, put the server's renewal date (repeats every
+   year) and record the AI credit you bought.
+
+**Updating.** Get the new code and run the same script again, with no
+options:
+
+```
+cd crm-code && git pull && bash sealand-crm/deploy/install.sh
+```
+
+It takes a backup first, keeps the data and settings, and if the new
+version doesn't start, goes back to the previous one by itself.
+
+**Looking after it.**
+- See what it's doing: `journalctl -u sealand-crm -n 50`
+- Restart it: `systemctl restart sealand-crm`
+- Back up now: `systemctl start sealand-crm-backup`
+- Settings: `/etc/sealand-crm/crm.env`; data: `/var/lib/sealand-crm`.
+
+### On Render (billed monthly)
 
 `render.yaml`, at the top of the repository, sets everything up: one web
 service on the Starter plan, a 1 GB disk for the data, Jamaican dollars and
@@ -675,9 +751,11 @@ that runs QuickBooks, calls the CRM over the internet:
 - **Run one copy only.** Each copy keeps the data in memory, so two would
   overwrite each other's changes, and both would try to sync with
   QuickBooks.
-- **Backups.** Render copies the disk every day and keeps the copies for at
-  least 7 days (restore them from the service's *Disks* page). On your own
-  computer, include the data folder in its normal backups. In both cases,
+- **Backups.** A server set up with `deploy/install.sh` saves one every
+  night (`npm run backup-now` does the same by hand). Render copies the
+  disk every day and keeps the copies for at least 7 days (restore them
+  from the service's *Disks* page). On your own computer, include the data
+  folder in its normal backups. In both cases,
   an owner should also download a **full backup** from *Settings* each
   month and keep it somewhere private: it holds the whole client list. To
   put a backup back:
@@ -688,7 +766,15 @@ that runs QuickBooks, calls the CRM over the internet:
 
   Stop the CRM first. If there's already data, add `--replace`; the current
   data is moved aside into a `_before-restore-…` folder rather than deleted.
-  On Render, run it from the *Shell* tab and then restart the service.
+  On Render, run it from the *Shell* tab and then restart the service. On
+  a server set up with `deploy/install.sh`:
+
+  ```
+  systemctl stop sealand-crm
+  cd /opt/sealand-crm/app
+  sudo -u crm DATA_DIR=/var/lib/sealand-crm node scripts/restore-backup.js /var/backups/sealand-crm/<file>.zip --replace
+  systemctl start sealand-crm
+  ```
 - **A health check** answers at `/healthz` with `ok`, for any uptime
   monitor.
 
@@ -712,7 +798,8 @@ views/             EJS templates
 public/            stylesheet, small client script, logo
 lib/backup.js      the full backup download (a zip of the data folder)
 scripts/           sample-data seeder, adding people from a CSV, emergency
-                   two-step reset, restoring a backup
+                   two-step reset, making and restoring a backup
+deploy/install.sh  one-command setup (and update) on an Ubuntu 24.04 server
 ../render.yaml     the Render setup (at the top of the repository)
 data/              JSON data files and assistant conversations (not committed)
 ```

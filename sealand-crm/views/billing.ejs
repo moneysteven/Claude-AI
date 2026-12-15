@@ -15,8 +15,8 @@
 
 <% const server = services.find(function (s) { return s.key === 'server'; }); %>
 <section class="card bill-summary">
-  <p><strong>What keeps the CRM running:</strong> <%= server.paid ? 'the server bill from ' + server.provider + '. If it goes unpaid, the CRM switches off for everyone until it is paid.' : 'your own server, switched on and connected to the internet. There is no hosting bill.' %></p>
-  <p><strong>Everything else is optional:</strong> if the AI credit runs out, only the assistant pauses; if email stops, reminders still show in the CRM; QuickBooks has no bill for the connection. Nobody is stopped from working.</p>
+  <p><strong>What keeps the CRM running:</strong> <%= server.paid ? (server.defaultRepeat === 'yearly' ? 'the yearly server bill from ' + server.provider + ', paid in advance. If the renewal goes unpaid, the CRM switches off for everyone until it is paid.' : 'the server bill from ' + server.provider + '. If it goes unpaid, the CRM switches off for everyone until it is paid.') : 'your own server, switched on and connected to the internet. There is no hosting bill.' %></p>
+  <p><strong>Everything else is optional:</strong> if the AI credit runs out, only the assistant pauses (it's prepaid, so there's no monthly charge to miss); if email stops, reminders still show in the CRM; QuickBooks has no bill for the connection. Nobody is stopped from working.</p>
 </section>
 
 <% if (due.length) { %>
@@ -62,6 +62,40 @@
           <% if (s.lastMonth && s.lastMonth.questions) { %><span class="muted">Last month: about <%= usd(s.lastMonth.cost) %>.</span><% } %>
           <span class="fine">An estimate from the CRM's own count; the Claude Console shows the exact amount.<% if (s.dailyLimit) { %> Each person can send up to <%= s.dailyLimit %> messages a day (<a href="/settings#assistant">change in Settings</a>).<% } %></span>
         </dd>
+        <dt>Prepaid credit</dt>
+        <dd>
+          <% const c = s.credit; if (c) { %>
+            About <strong><%= usd(c.left) %> left</strong> of <%= usd(c.amount) %> bought <%= fmtDate(c.boughtOn) %>; it expires <strong><%= fmtDate(c.expiresOn) %></strong>.
+            <% if (c.runsOutOn && c.runsOutOn < c.expiresOn) { %><span class="muted">At the rate used so far it lasts until about <%= fmtDate(c.runsOutOn) %>.</span><% } else if (c.perDay > 0) { %><span class="muted">At the rate used so far it lasts until it expires.</span><% } %>
+            <% if (c.warning) { %><div class="flash <%= c.warning.tone === 'critical' ? 'flash-error' : 'flash-info' %> small bill-credit-warning" role="status"><%= c.warning.text %></div><% } %>
+            <span class="fine">The CRM subtracts its own estimate of what the assistant has used since <%= fmtDate(c.enteredAt) %>. Owners get a reminder when it runs low and a month before it expires.</span>
+          <% } else { %>
+            <span class="muted">Not recorded yet.</span> After buying credit in the Claude Console, record it here so the CRM can warn the owners before it runs low or expires.
+          <% } %>
+          <details class="qbo-more" <%= editing && editing.key === 'credit' ? 'open' : '' %>>
+            <summary><%= c ? 'Record new credit' : 'Record the credit you bought' %></summary>
+            <% const cv = editing && editing.key === 'credit' ? editing.values : {}; %>
+            <form method="post" action="/billing/credit" class="stack bill-form">
+              <div class="form-row">
+                <label>Credit in the account now (US$)
+                  <input type="text" inputmode="decimal" name="creditAmount" value="<%= cv.creditAmount || '' %>" maxlength="12" required placeholder="e.g. 200" autocomplete="off" />
+                </label>
+                <label>Bought on
+                  <input type="date" name="creditBoughtOn" value="<%= cv.creditBoughtOn || today %>" max="<%= today %>" required />
+                </label>
+              </div>
+              <p class="fine">Type the balance the Claude Console shows under Settings → Billing. Credit expires a year after it's bought, so after a top-up, type the new balance and the date of the newest purchase.</p>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save</button>
+              </div>
+            </form>
+            <% if (c) { %>
+              <form method="post" action="/billing/credit/clear" data-confirm="Stop tracking the AI credit? The CRM will no longer warn when it runs low.">
+                <button type="submit" class="btn btn-quiet-danger small">Stop tracking</button>
+              </form>
+            <% } %>
+          </details>
+        </dd>
       <% } %>
       <dt>What it sees</dt><dd><%= s.sees %></dd>
       <dt>If it isn't paid</dt><dd class="<%= s.essential && s.paid ? 'bill-essential' : '' %>"><%= s.ifUnpaid %></dd>
@@ -88,7 +122,7 @@
 
     <details class="qbo-more" <%= isEditing(s.key) ? 'open' : '' %>>
       <summary><%= s.saved.account || s.saved.nextDue ? 'Change billing details' : 'Add billing details and a payment reminder' %></summary>
-      <%- include('billing/form', { action: '/billing/services/' + s.key, v: v, repeats: repeats, named: false, defaultLink: s.defaultLink, submit: 'Save' }) %>
+      <%- include('billing/form', { action: '/billing/services/' + s.key, v: v, repeats: repeats, named: false, defaultLink: s.defaultLink, defaultRepeat: s.defaultRepeat || 'monthly', submit: 'Save' }) %>
     </details>
   </section>
 <% }) %>

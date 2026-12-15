@@ -47,6 +47,7 @@ const ACTIONS = {
   "billing.added": { label: "Added a bill", group: "data" },
   "billing.removed": { label: "Removed a bill", group: "data" },
   "billing.paid": { label: "Marked a bill as paid", group: "data" },
+  "billing.credit": { label: "Recorded AI credit", group: "data" },
   "qbd.setup": { label: "Set up the QuickBooks Desktop connection", group: "data" },
   "qbd.password": { label: "Made a new Web Connector password", group: "security", tone: "warning" },
   "qbd.address": { label: "Changed the Web Connector address", group: "data" },

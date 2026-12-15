@@ -26,6 +26,7 @@ function page(res, status, error, editing) {
     due: billing.due(),
     repeats: billing.REPEATS,
     history: keys.map((k) => ({ key: k, label: time.monthLabel(k, true), ...months[k] })),
+    today: time.today(),
     error,
     editing: editing || null,
   });
@@ -45,6 +46,23 @@ router.post("/services/:key", change, (req, res) => {
   audit.log(req, "billing.updated", null, name);
   req.flash("success", `Saved the billing details for ${name}.`);
   res.redirect(`/billing#${key}`);
+});
+
+router.post("/credit", change, (req, res) => {
+  const checked = billing.cleanCredit(req.body);
+  if (checked.error) return page(res, 400, checked.error, { key: "credit", values: req.body });
+  const c = billing.setCredit(checked.values, req.user.id);
+  audit.log(req, "billing.credit", null, `US$${c.amount.toFixed(2)}, bought ${time.fmtDate(c.boughtOn)}`);
+  req.flash("success", `Recorded US$${c.amount.toFixed(2)} of AI credit. It expires ${time.fmtDate(c.expiresOn)}.`);
+  res.redirect("/billing#ai");
+});
+
+router.post("/credit/clear", change, (req, res) => {
+  if (billing.clearCredit()) {
+    audit.log(req, "billing.credit", null, "Stopped tracking the AI credit");
+    req.flash("success", "Stopped tracking the AI credit.");
+  }
+  res.redirect("/billing#ai");
 });
 
 router.post("/extra", change, (req, res) => {

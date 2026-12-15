@@ -31,7 +31,7 @@
       if (can('data.page')) links.push({ key: 'data', href: '/data', icon: 'data', label: 'QuickBooks & data' });
       if (can('settings.manage')) {
         links.push({ key: 'security', href: '/security', icon: 'shield', label: 'Security', badge: securityBadge, badgeTitle: 'Security alerts in the last 7 days', owner: true });
-        links.push({ key: 'billing', href: '/billing', icon: 'file', label: 'Services & billing', badge: billingBadge, badgeTitle: 'Payments due within a week, or the AI account needs topping up', owner: true });
+        links.push({ key: 'billing', href: '/billing', icon: 'file', label: 'Services & billing', badge: billingBadge, badgeTitle: 'Payments due soon, or the AI credit needs attention', owner: true });
         links.push({ key: 'settings', href: '/settings', icon: 'settings', label: 'Settings', owner: true });
       }
       // While two-step verification still has to be set up, nothing else is reachable.

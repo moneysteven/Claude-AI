@@ -18,6 +18,7 @@
     <%- icon('bell', 16) %>
     <span>
       <% if (billingNote.problem) { %><strong>The AI assistant needs its account topped up.</strong> <% } %>
+      <% if (billingNote.creditWarning) { %><strong>AI credit:</strong> <%= billingNote.creditWarning.text %> <% } %>
       <% if (billingNote.items.length) { const x = billingNote.items[0]; %><strong><%= x.name %></strong> <%= x.daysLeft < 0 ? 'payment is overdue' : x.daysLeft === 0 ? 'payment is due today' : 'payment is due ' + fmtDate(x.nextDue) %><% if (billingNote.items.length > 1) { %>, and <%= billingNote.items.length - 1 %> more<% } %>. <% } %>
       <a href="/billing">Services &amp; billing →</a>
     </span>
