@@ -5017,6 +5017,151 @@ body.v13-on #tabbar .tab[aria-selected="true"] span { font-weight: 600 !importan
 :root { --tint: var(--v13-ink) !important; --tint-soft: var(--v13-fill) !important; }
 .cal-today { background: var(--v13-fill) !important; }
 .cal-d.today.sel .n, .cal-d.sel .n { background: var(--v13-ink) !important; color: var(--v13-page) !important; }
+/* ===================================================================
+   V14 (owner, 15 December 2026): "i love the new design i want you to
+   keep it just add a bit of luxury feel to it and make the app have a
+   more ios feel".
+   Same layout as V13. This layer only changes the finish:
+   - luxury: warm ivory and deep ink, a fine champagne line on the hero,
+     lighter large numbers, more air between sections;
+   - iOS: soft shadows instead of the chunky bottom edge, inset grouped
+     lists with hairlines, frosted tab bar and top bar, press-to-dim,
+     iOS segmented control and sheets.
+   =================================================================== */
+:root {
+  --v14-page: #f4f2ee; --v14-card: #ffffff; --v14-ink: #14161a; --v14-sub: #5f6670; --v14-line: rgba(20, 22, 26, .09); --v14-fill: #ebe8e2;
+  --v14-gold: #7a5f33; --v14-gold-hero: #d2b483; --v14-gold-soft: rgba(168, 135, 90, .38);
+  --v14-hero: #121417; --v14-hero-ink: #f6f3ec; --v14-hero-sub: #b0a99c;
+  --v14-shadow: 0 .5px 0 rgba(20, 22, 26, .04), 0 1px 2px rgba(20, 22, 26, .04), 0 10px 28px -14px rgba(20, 22, 26, .16);
+  --v14-shadow-lift: 0 1px 2px rgba(20, 22, 26, .05), 0 18px 40px -16px rgba(20, 22, 26, .24);
+  --v14-bar: rgba(247, 245, 241, .78);
+  --v14-spring: cubic-bezier(.32, .72, 0, 1);
+  --v14-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", Roboto, "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --v14-page: #000000; --v14-card: #141416; --v14-ink: #f2efe8; --v14-sub: #9a9fa6; --v14-line: rgba(255, 255, 255, .09); --v14-fill: #1f1f22;
+    --v14-gold: #d2b483; --v14-gold-soft: rgba(210, 180, 131, .35);
+    --v14-hero: #1a1a1d; --v14-hero-ink: #f6f3ec; --v14-hero-sub: #a8a398;
+    --v14-shadow: 0 0 0 .5px rgba(255, 255, 255, .06); --v14-shadow-lift: 0 0 0 .5px rgba(255, 255, 255, .08), 0 18px 40px -16px rgba(0, 0, 0, .8);
+    --v14-bar: rgba(18, 18, 20, .74);
+  }
+}
+:root[data-theme="dark"] {
+  --v14-page: #000000; --v14-card: #141416; --v14-ink: #f2efe8; --v14-sub: #9a9fa6; --v14-line: rgba(255, 255, 255, .09); --v14-fill: #1f1f22;
+  --v14-gold: #d2b483; --v14-gold-soft: rgba(210, 180, 131, .35);
+  --v14-hero: #1a1a1d; --v14-hero-ink: #f6f3ec; --v14-hero-sub: #a8a398;
+  --v14-shadow: 0 0 0 .5px rgba(255, 255, 255, .06); --v14-shadow-lift: 0 0 0 .5px rgba(255, 255, 255, .08), 0 18px 40px -16px rgba(0, 0, 0, .8);
+  --v14-bar: rgba(18, 18, 20, .74);
+}
+/* Feed the V13 tokens, so every V13 rule picks up the new finish. The hero stays dark in Night too (luxury: one deep card). */
+:root, :root[data-theme="dark"] {
+  --v13-page: var(--v14-page) !important; --v13-card: var(--v14-card) !important; --v13-ink: var(--v14-ink) !important; --v13-sub: var(--v14-sub) !important;
+  --v13-line: var(--v14-line) !important; --v13-fill: var(--v14-fill) !important; --v13-bar: var(--v14-bar) !important;
+  --v13-hero: var(--v14-hero) !important; --v13-hero-ink: var(--v14-hero-ink) !important; --v13-hero-sub: var(--v14-hero-sub) !important; --v13-hero-track: rgba(255, 255, 255, .14) !important;
+  --v13-hero-btn: #3ccf8e !important; --v13-hero-on: #0c1a13 !important; --v13-hero-red: #ff9b8f !important; --v13-hero-orange: #ffbf73 !important; --v13-hero-bar: #ff7a6e !important;
+}
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+
+/* ---------- iOS cards: no outline or chunky edge; soft shadow; 22 px continuous-looking corners ---------- */
+.card, .v12-list, .v12-agenda, .v12-quick, .v12-hero, .v12-selrow,
+.v13-task, .v13-mini, .v13-les, .v13-kid, .v13-list, .v13-day {
+  border: 0 !important; box-shadow: var(--v14-shadow) !important; border-radius: 22px !important;
+}
+.v13-day { border-radius: 16px !important; }
+.v13-les.done { box-shadow: none !important; background: transparent !important; }
+.v13-les.done .v13-tic, .v13-les.done .v13-done { background: var(--v14-fill); }
+.v13-les.now { box-shadow: inset 0 0 0 1.5px var(--v13-accent), var(--v14-shadow-lift) !important; }
+.v13-day.on { box-shadow: var(--v14-shadow-lift) !important; }
+.v13-qc { border: 0 !important; box-shadow: var(--v14-shadow) !important; width: 60px !important; height: 60px !important; }
+.v13-row + .v13-row::before { height: .5px; background: var(--v14-line); left: 70px; }
+.v13-empty { border: 1px dashed var(--v14-gold-soft) !important; background: transparent; }
+.btn.filled, .btn.primary, button.filled { box-shadow: none !important; border-radius: 14px !important; font-family: var(--v13-sans) !important; font-weight: 600 !important; }
+
+/* iOS press: a quick dim and a slight shrink, no sinking edge */
+.v13-task, .v13-mini, .v13-les, .v13-kid, .v13-day, .v13-row, .v13-q .v13-qc, .v13-btn, .card, .btn, .tile {
+  transition: transform .35s var(--v14-spring), opacity .2s ease, box-shadow .35s var(--v14-spring) !important;
+}
+.v13-task:active, .v13-mini:active, .v13-les:active, .v13-kid:active, .v13-day:active, .card:active, .tile:active {
+  transform: scale(.975) !important; opacity: .82; box-shadow: var(--v14-shadow) !important;
+}
+.v13-q:active .v13-qc { transform: scale(.92) !important; box-shadow: var(--v14-shadow) !important; }
+.v13-row:active { background: var(--v14-fill); }
+.v13-btn:active, .btn:active { transform: scale(.97) !important; opacity: .88; }
+
+/* ---------- Luxury hero: deep ink, a hairline champagne rim, a soft sheen, lighter large numbers ---------- */
+.v13-hero {
+  position: relative; overflow: hidden; border-radius: 28px !important; padding: 24px 22px !important;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(210, 180, 131, .16), transparent 55%),
+    radial-gradient(90% 70% at 0% 100%, rgba(60, 207, 142, .08), transparent 60%),
+    var(--v14-hero) !important;
+  box-shadow: inset 0 0 0 1px var(--v14-gold-soft), var(--v14-shadow-lift) !important;
+}
+.v13-hero::after { content: ""; position: absolute; left: 24px; right: 24px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(232, 209, 166, .7), transparent); pointer-events: none; }
+.v13-hero-tag { color: var(--v14-gold-hero) !important; letter-spacing: .08em; text-transform: uppercase; font-size: 11px !important; }
+.v13-hero-tag .c-sh { stroke: var(--v14-gold-hero) !important; }
+.v13-hero-num { font-family: var(--v14-display) !important; font-weight: 300 !important; font-size: 56px !important; line-height: 60px !important; letter-spacing: -.04em !important; }
+.v13-hero-num small, .v13-hero-num .v13-of { font-weight: 400 !important; color: var(--v14-hero-sub); }
+.v13-hero.v13-lesson .v13-hero-num, .v13-hero-title { font-weight: 500 !important; letter-spacing: -.025em !important; }
+.v13-hero-bar { height: 4px !important; }
+.v13-btn { border-radius: 16px !important; height: 52px !important; letter-spacing: -.01em; }
+
+/* ---------- Type: iOS large titles, small-caps section labels ---------- */
+.v13-greet { padding: 24px 0 28px !important; }
+.v13-greet h1 { font-family: var(--v14-display) !important; font-size: 32px !important; line-height: 38px !important; font-weight: 700 !important; letter-spacing: -.028em !important; }
+.v13-greet p { font-size: 15px !important; color: var(--v14-sub) !important; }
+.v13-greet .v13-school { font-size: 11px !important; line-height: 16px !important; font-weight: 600 !important; letter-spacing: .14em !important; text-transform: uppercase; color: var(--v14-gold) !important; }
+.v13-group { margin-top: 36px !important; }
+.v13-sec h2 { font-family: var(--v14-display) !important; font-size: 20px !important; line-height: 25px !important; font-weight: 600 !important; letter-spacing: -.02em !important; }
+.v13-count { background: var(--v14-fill) !important; color: var(--v14-ink) !important; }
+.v13-link { color: var(--v13-accent) !important; font-weight: 500 !important; }
+.largetitle h1 { font-family: var(--v14-display) !important; font-size: 34px !important; line-height: 41px !important; font-weight: 700 !important; letter-spacing: -.03em !important; }
+.group-head .group-title { font-family: var(--v13-sans) !important; font-size: 13px !important; line-height: 18px !important; font-weight: 500 !important; letter-spacing: .02em !important; text-transform: uppercase !important; color: var(--v14-sub) !important; }
+
+/* ---------- Frosted bars, like iOS ---------- */
+body.v13-on #tabbar {
+  background: var(--v14-bar) !important; -webkit-backdrop-filter: saturate(180%) blur(22px) !important; backdrop-filter: saturate(180%) blur(22px) !important;
+  border-top: .5px solid var(--v14-line) !important;
+}
+body.v13-on #tabbar .tab[aria-selected="true"] { color: var(--v13-accent) !important; }
+body.v13-on #tabbar .tab svg { transition: transform .35s var(--v14-spring); }
+body.v13-on #tabbar .tab:active svg { transform: scale(.86); }
+body.v13-on #navbar { position: sticky; top: 0; z-index: 50; transition: background-color .25s ease, box-shadow .25s ease; }
+body.v13-on #navbar.v14-scrolled {
+  background: var(--v14-bar) !important; -webkit-backdrop-filter: saturate(180%) blur(22px) !important; backdrop-filter: saturate(180%) blur(22px) !important;
+  box-shadow: 0 .5px 0 var(--v14-line) !important;
+}
+.v13-switch { background: var(--v14-card) !important; box-shadow: var(--v14-shadow) !important; }
+.v13-menu { border: 0 !important; box-shadow: var(--v14-shadow-lift) !important; border-radius: 16px !important; background: var(--v14-bar) !important; -webkit-backdrop-filter: saturate(180%) blur(26px); backdrop-filter: saturate(180%) blur(26px); }
+
+/* ---------- iOS controls ---------- */
+.seg { background: var(--v14-fill) !important; border-radius: 9px !important; padding: 2px !important; }
+.seg-thumb { border-radius: 7px !important; background: var(--v14-card) !important; box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04) !important; transition: transform .4s var(--v14-spring) !important; }
+.seg button { font-size: 13px !important; font-weight: 500 !important; color: var(--v14-ink) !important; }
+.seg button[aria-checked="true"] { font-weight: 600 !important; }
+.switch:checked { background: #34c759 !important; }
+:root[data-theme="dark"] .switch:checked { background: #30d158 !important; }
+
+/* ---------- Sheets: rounded top, grabber, frosted bar ---------- */
+.panel { top: 10px !important; border-radius: 14px 14px 0 0; overflow: hidden; background: var(--v14-page) !important; box-shadow: 0 -10px 40px -20px rgba(0, 0, 0, .4); transition: transform .5s var(--v14-spring) !important; }
+.panel-bar { background: var(--v14-bar) !important; -webkit-backdrop-filter: saturate(180%) blur(22px) !important; backdrop-filter: saturate(180%) blur(22px) !important; box-shadow: 0 .5px 0 var(--v14-line) !important; border: 0 !important; }
+.panel-bar b { font-family: var(--v13-sans); font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+.sheet-done { color: var(--v13-accent) !important; font-weight: 600 !important; }
+.sheet-grab { background: rgba(127, 127, 127, .4) !important; width: 36px !important; height: 5px !important; border-radius: 3px !important; }
+body.sheet-open #view, body.sheet-open #navbar { transition: transform .5s var(--v14-spring), border-radius .5s var(--v14-spring) !important; }
+
+/* ---------- Tab changes: content rises in softly ---------- */
+#view.v14-enter > * { animation: v14Rise .55s var(--v14-spring) both; }
+#view.v14-enter > *:nth-child(2) { animation-delay: .04s; } #view.v14-enter > *:nth-child(3) { animation-delay: .08s; }
+#view.v14-enter > *:nth-child(4) { animation-delay: .12s; } #view.v14-enter > *:nth-child(n+5) { animation-delay: .16s; }
+@keyframes v14Rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #view.v14-enter > * { animation: none !important; }
+  .v13-task, .v13-mini, .v13-les, .v13-kid, .v13-day, .v13-row, .v13-q .v13-qc, .v13-btn, .card, .btn, .tile, .panel, .seg-thumb { transition: none !important; }
+}
+:root[data-motion="reduce"] #view.v14-enter > * { animation: none !important; }
 </style>
 
 <header class="navbar" id="navbar">
@@ -16821,6 +16966,16 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       requestAnimationFrame(step);
     });
   };
+/* V14: iOS touches. The top bar frosts once the page scrolls under it; content rises in when a tab changes. */
+(function () {
+  const nav = document.getElementById("navbar"), view = document.getElementById("view"), bar = document.getElementById("tabbar");
+  if (!nav || !view) return;
+  const onScroll = () => nav.classList.toggle("v14-scrolled", window.scrollY > 4);
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  let t = 0;
+  const rise = () => { view.classList.remove("v14-enter"); void view.offsetWidth; view.classList.add("v14-enter"); clearTimeout(t); t = setTimeout(() => view.classList.remove("v14-enter"), 900); };
+  if (bar) bar.addEventListener("click", (e) => { if (e.target.closest(".tab")) requestAnimationFrame(rise); });
+})();
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
   restoreBio();

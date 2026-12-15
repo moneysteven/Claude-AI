@@ -42,11 +42,11 @@ export function Initials({ name, className = '' }: { name: string; className?: s
 export function Greeting({ hello, name, date, school }: { hello: string; name: string; date?: ReactNode; school?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col items-center gap-1 px-2 pt-2 text-center">
-      <h1 id="page-title" tabIndex={-1} className="sh-display text-large text-balance">
+      <h1 id="page-title" tabIndex={-1} className="sh-greeting-title text-balance">
         {t('greeting.line', { hello, name })}
       </h1>
       {date && <p className="text-subhead text-ink-600">{date}</p>}
-      {school && <p className="text-caption font-semibold text-ink-600" data-school-name="">{school}</p>}
+      {school && <p className="sh-gold-label mt-1" data-school-name="">{school}</p>}
     </div>
   );
 }
@@ -59,7 +59,7 @@ export function Hero({ label, aside, children, title, heading = false }:
     <section data-hero="" aria-label={title} className="sh-hero-card">
       <div className="flex min-h-6 items-center justify-between gap-3">
         <Label className="sh-hero-sub flex items-center gap-3 text-subhead font-normal">{label}</Label>
-        {aside && <span className="sh-hero-sub flex items-center gap-1.5 text-caption font-semibold">{aside}</span>}
+        {aside && <span className="sh-hero-tag flex items-center gap-1.5 font-semibold">{aside}</span>}
       </div>
       {children}
     </section>
@@ -148,7 +148,7 @@ export function QuickActions({ items }: { items: QuickAction[] }) {
     <nav aria-label={t('quick.label')} data-group="" className="grid grid-cols-4 gap-2">
       {items.map((q) => (
         <Link key={q.label} to={q.to} className="flex min-h-11 flex-col items-center gap-2 rounded-control py-1 text-caption text-ink no-underline hover:no-underline">
-          <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-white text-ink shadow-[0_0_0_1.5px_var(--color-line)]">
+          <span aria-hidden="true" className="sh-quick grid size-[60px] place-items-center rounded-full text-ink">
             <q.icon className="size-[22px]" />
           </span>
           {q.label}
@@ -164,10 +164,10 @@ export function Section({ title, count, action, children, id }: { title: string;
   return (
     <section aria-labelledby={hid} data-group="">
       <div className="mb-3 flex items-center justify-between gap-3 px-1">
-        <h2 id={hid} className="sh-display flex items-center gap-2 text-title-sm">
+        <h2 id={hid} className="sh-display flex items-center gap-2 text-[20px] leading-[25px] tracking-[-0.02em]">
           {title}
           {count != null && count > 0 && (
-            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-ink px-[7px] font-sans text-caption font-semibold text-page">{count}</span>
+            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-fill px-[7px] font-sans text-caption font-semibold text-ink">{count}</span>
           )}
         </h2>
         {action && <div className="shrink-0 text-subhead font-semibold">{action}</div>}
@@ -238,7 +238,7 @@ export function DayChips({ days, selected, onSelect, today, label, tabs = false 
             aria-pressed={tabs ? undefined : on} aria-selected={tabs ? on : undefined}
             aria-current={d.key === today ? 'date' : undefined}
             onClick={() => onSelect(d.key)}
-            className={`relative flex min-h-[64px] flex-col items-center justify-center rounded-[18px] border-2 border-b-4 pb-1 pt-1.5 ${on ? 'border-ink bg-ink text-page' : 'border-line bg-white text-ink'}`}>
+            className="sh-daychip relative flex min-h-[64px] flex-col items-center justify-center pb-1 pt-1.5">
             <span className="sr-only">{d.label}</span>
             <span aria-hidden="true" className={`text-caption ${on ? 'font-semibold' : 'text-ink-600'}`}>{d.name}</span>
             <span aria-hidden="true" className="sh-display text-title-sm tabular-nums">{d.num}</span>
@@ -276,7 +276,7 @@ export function LessonCard({ icon: Icon, title, meta, state, nowText, progress, 
   const done = state === 'done';
   return (
     <Box {...tap} className={`sh-chunky flex min-h-[72px] w-full items-center gap-3.5 px-4 py-3 text-left ${done ? 'sh-chunky-done' : ''}`}>
-      <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${done ? 'bg-white text-ink-600' : 'bg-fill text-ink'}`}><Icon className="size-[22px]" /></span>
+      <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${done ? 'bg-fill text-ink-600' : 'bg-fill text-ink'}`}><Icon className="size-[22px]" /></span>
       <span className="min-w-0 flex-1">
         <span className={`sh-display block text-row ${done ? 'text-ink-600' : ''}`}>{title}</span>
         <span className="block text-meta text-ink-600">{meta}</span>

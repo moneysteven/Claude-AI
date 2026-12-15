@@ -50,6 +50,14 @@ function useUnreadCount(userId: string | undefined, pathname: string): number {
 }
 
 export function AppShell() {
+  // V14: the top bar frosts once the page has scrolled, as in iOS.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const { active, ctx, signOut, session } = useAuth();
   const location = useLocation();
   const unread = useUnreadCount(session?.user.id, location.pathname);
@@ -94,7 +102,7 @@ export function AppShell() {
       </a>
       <OfflineStrip />
       <IdleWatcher />
-      <header className="sh-topbar sticky top-0 z-30">
+      <header className="sh-topbar sticky top-0 z-30" data-scrolled={scrolled ? '' : undefined}>
         <div className="mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-5 lg:px-8">
           <Link to={account} className="inline-flex min-h-11 min-w-11 items-center no-underline hover:no-underline lg:hidden">
             <Initials name={fullName} />

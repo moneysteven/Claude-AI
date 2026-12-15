@@ -21,7 +21,7 @@ export function Card({ title, action, children, className = '', as: Tag = 'secti
     <Tag className={className} aria-labelledby={title ? id : undefined}>
       <div className="mb-2.5 flex min-h-6 items-end justify-between gap-3 px-1">
         {title && (
-          <h2 id={id} className="sh-display min-w-0 text-lead text-ink">
+          <h2 id={id} className="sh-group-title min-w-0">
             {title}
           </h2>
         )}
@@ -116,7 +116,7 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-3 px-1 pt-2">
       <div>
-        <h1 className="sh-display text-large" tabIndex={-1} id="page-title">
+        <h1 className="sh-large-title" tabIndex={-1} id="page-title">
           {title}
         </h1>
         {subtitle && <p className="text-ink-600">{subtitle}</p>}
@@ -159,7 +159,7 @@ export function Dialog({ open, title, children, onClose, actions }:
       onClose={onClose}
       className={`${sheetClass} m-auto w-[calc(100%-2rem)] max-w-md backdrop:bg-black/40`}
     >
-      <h2 id={id} className="mb-2 text-title-sm font-bold">
+      <h2 id={id} className="sh-sheet-bar sh-frost">
         {title}
       </h2>
       <div className="mb-6">{children}</div>
