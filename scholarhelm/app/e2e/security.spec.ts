@@ -206,8 +206,8 @@ test.describe('session', () => {
     expect(otherToken).not.toBe('');
 
     await a.page.goto('/settings');
-    await a.page.getByRole('button', { name: 'Sign out everywhere' }).click();
-    await a.page.getByRole('dialog').getByRole('button', { name: 'Sign out everywhere' }).click();
+    await a.page.getByRole('button', { name: 'Sign out of all devices' }).click();
+    await a.page.getByRole('dialog').getByRole('button', { name: 'Sign out of all devices' }).click();
     await a.page.waitForURL(/sign-in/);
     await expect(a.page.getByText('You signed out on all your devices.')).toBeVisible();
 

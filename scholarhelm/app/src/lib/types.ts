@@ -24,8 +24,6 @@ export interface SchoolSettings {
   feature_sms: boolean;
   feature_online_payments: boolean;
   attendance_alert_percent: number | null;
-  timeout_minutes: number;
-  timeout_sensitive_minutes: number;
 }
 
 export interface Membership {
@@ -36,8 +34,8 @@ export interface Membership {
   school: SchoolRef | null;
   settings: SchoolSettings | null;
   needs_mfa: boolean;
-  /** every_sign_in: admins, teachers, the Ministry; once_per_phone: drivers (remembered 30 days); optional: families. */
-  mfa_rule?: 'every_sign_in' | 'once_per_phone' | 'optional';
+  /** once_per_device: staff type the code on the first sign-in on a new device; optional: families. */
+  mfa_rule?: 'once_per_device' | 'optional';
 }
 
 export interface Profile {

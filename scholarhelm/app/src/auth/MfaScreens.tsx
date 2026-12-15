@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { LogOut, ShieldCheck } from 'lucide-react';
 import { Alert, Button, Skeleton, TextField } from '../design';
 import { supabase } from '../lib/supabase';
+import { trustThisDevice } from '../lib/trustedDevice';
 import { AuthLayout } from './AuthLayout';
 import { useAuth } from './AuthProvider';
 
@@ -34,6 +35,8 @@ function CodeForm({ factorId, onVerified, submitLabel }: { factorId: string; onV
         : "That code didn't work. Codes change every 30 seconds: enter the one showing now.");
       return;
     }
+    // The code was right: this device is trusted, so the next sign-in here needs no code.
+    await trustThisDevice().catch(() => false);
     await onVerified();
     setBusy(false);
   }

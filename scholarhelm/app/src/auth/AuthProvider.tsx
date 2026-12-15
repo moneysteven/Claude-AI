@@ -7,11 +7,20 @@ import { whenScreenReady } from '../lib/ready';
 import { isNetworkError, readCache, setCacheUser, wipeSavedCopies, writeCache } from '../lib/offlineCache';
 import type { Membership, MyContext } from '../lib/types';
 import { clearAllPhoneSecrets } from '../lib/rememberedPhone';
+import { AUTH_KEY, authStorage, hasLockedSession } from '../lib/sharedDevice';
+import { forgetTrustedDevice, showTrustedDevice } from '../lib/trustedDevice';
+import { forgetUnlockHere } from '../lib/unlock';
 
 export type SignOutReason = 'user' | 'everywhere' | 'expired';
 
 interface AuthValue {
   ready: boolean;                    // first session check finished
+  /** Face ID or fingerprint unlock is on: the saved sign-in waits, encrypted, for the phone to check the person. */
+  locked: boolean;
+  /** After the phone and the server said yes: open the saved sign-in. */
+  openUnlocked: () => Promise<boolean>;
+  /** From the lock screen: forget the saved sign-in on this device and go to the sign-in screen. */
+  signOutLocked: () => Promise<void>;
   session: Session | null;
   ctx: MyContext | null;
   ctxError: string | null;
@@ -40,6 +49,7 @@ function readActive(userId: string): string | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [locked, setLocked] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [ctx, setCtx] = useState<MyContext | null>(null);
   const [ctxError, setCtxError] = useState<string | null>(null);
@@ -77,7 +87,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     const factor = Boolean(factors.data?.totp?.some((f) => f.status === 'verified'));
-    const ctxNow = data as MyContext;
+    let ctxNow = data as MyContext;
+    // A new sign-in on a device the server trusts: show the server the
+    // device's secret. Only the server's answer (my_context.mfa) lets the
+    // app skip the code screen.
+    if (factor && aalNow.current !== 'aal2' && !ctxNow.mfa && (await showTrustedDevice(s.user.id))) {
+      const again = await supabase.rpc('my_context');
+      if (!again.error) ctxNow = again.data as MyContext;
+    }
     void writeCache('my_context', '{}', { ctx: ctxNow, factor });
     // Keep the same object when nothing changed, so screens opened from the
     // saved copy do not fetch their data a second time.
@@ -105,6 +122,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(async ({ data }) => {
       if (!mounted) return;
       setSession(data.session);
+      if (!data.session && hasLockedSession()) {
+        setLocked(true);
+        setReady(true);
+        return;
+      }
       // Open at once from the account details saved on this device at the
       // last visit, and ask the server again alongside the screen's own
       // data. Waiting for the server first made every screen about 0.6 s
@@ -140,6 +162,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadContext, openFromSaved]);
 
+  const openUnlocked = useCallback(async () => {
+    const raw = await authStorage.getItem(AUTH_KEY);
+    if (!raw) return false;
+    try {
+      const saved = JSON.parse(raw) as { access_token?: string; refresh_token?: string };
+      if (!saved.access_token || !saved.refresh_token) return false;
+      const { data, error } = await supabase.auth.setSession({ access_token: saved.access_token, refresh_token: saved.refresh_token });
+      if (error || !data.session) return false;
+      setLocked(false);
+      await loadContext(data.session);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [loadContext]);
+
+  const signOutLocked = useCallback(async () => {
+    // The saved sign-in cannot be read here, so it is simply forgotten on
+    // this device; its unlock key stays useless on the server.
+    forgetUnlockHere();
+    authStorage.removeItem(AUTH_KEY);
+    setCacheUser(null);
+    await wipeSavedCopies();
+    setLocked(false);
+    setSession(null);
+  }, []);
+
   const refresh = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
     setSession(data.session);
@@ -157,7 +206,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // stop working at once) and forgets every remembered phone.
       await supabase.rpc('sign_out_everywhere').then(() => undefined, () => undefined);
       clearAllPhoneSecrets();
+      await forgetTrustedDevice();
     }
+    // The server deletes this sign-in's unlock key when it ends; the record here goes too.
+    forgetUnlockHere();
     setCacheUser(null);
     await wipeSavedCopies();
     await supabase.auth.signOut({ scope: reason === 'everywhere' ? 'global' : 'local' });
@@ -187,7 +239,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const value: AuthValue = {
-    ready, session, ctx, ctxError, aal, hasVerifiedFactor, recovery, active, setActive, refresh, signOut,
+    ready, locked, openUnlocked, signOutLocked, session, ctx, ctxError, aal, hasVerifiedFactor, recovery, active, setActive, refresh, signOut,
     clearRecovery: () => setRecovery(false),
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
