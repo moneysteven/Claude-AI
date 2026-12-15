@@ -3,6 +3,7 @@
 // helpers, a small stage bar and a select box in the house style.
 import { useId, type ReactNode } from 'react';
 import { formatDay } from '../../lib/format';
+import { t, tn } from '../../lib/i18n';
 
 export interface SbaStage { id: string; seq: number; title: string; due_on: string; done: boolean }
 export interface FamilySba { id: string; title: string; subject: string; stages: SbaStage[] | null }
@@ -16,11 +17,11 @@ export function currentStage(stages: Pick<SbaStage, 'done'>[]): number | null {
 
 /** "Stage 2 of 4: Collect information, due Monday 11 January 2027", or "All 4 stages done". */
 export function stageLine(stages: Pick<SbaStage, 'title' | 'due_on' | 'done'>[]): string {
-  if (stages.length === 0) return 'No stages set yet';
+  if (stages.length === 0) return t('sba.noStages');
   const i = currentStage(stages);
-  if (i === null) return `All ${stages.length} stages done`;
+  if (i === null) return t('sba.allDone', { n: stages.length });
   const s = stages[i]!;
-  return `Stage ${i + 1} of ${stages.length}: ${s.title}, due ${formatDay(s.due_on)}`;
+  return t('sba.stageLine', { n: i + 1, of: stages.length, title: s.title, due: formatDay(s.due_on) });
 }
 
 /** Done, now (late or not), or still to come, for each stage. */
@@ -29,16 +30,16 @@ export function stageStates(stages: Pick<SbaStage, 'due_on' | 'done'>[], today: 
   return stages.map((s, i) => (s.done ? 'done' : i === cur ? (s.due_on < today ? 'late' : 'now') : 'later'));
 }
 
-/** A small step bar: one segment per stage. Green done, accent for now, red when now is overdue. */
+/** A chunky step bar (step 2b): one rounded segment per stage. Green done, ink for now, red when now is overdue. */
 export function StageBar({ stages, today }: { stages: Pick<SbaStage, 'due_on' | 'done' | 'title'>[]; today: string }) {
   const states = stageStates(stages, today);
   const cur = currentStage(stages);
-  const label = cur === null ? `All ${stages.length} stages done` : `Stage ${cur + 1} of ${stages.length}`;
-  const cls = { done: 'bg-good', now: 'bg-helm', late: 'bg-danger', later: 'bg-line' } as const;
+  const label = cur === null ? t('sba.allDone', { n: stages.length }) : t('sba.stageOf', { n: cur + 1, of: stages.length });
+  const cls = { done: 'bg-accent', now: 'bg-ink', late: 'bg-danger', later: 'bg-track' } as const;
   return (
-    <div role="img" aria-label={label} className="flex gap-1" data-testid="stage-bar">
+    <div role="img" aria-label={label} className="flex gap-1.5" data-testid="stage-bar">
       {states.map((st, i) => (
-        <span key={i} title={stages[i]!.title} className={`h-2 flex-1 rounded-full ${cls[st]}`} data-state={st} />
+        <span key={i} title={stages[i]!.title} className={`h-2.5 flex-1 rounded-full ${cls[st]}`} data-state={st} />
       ))}
     </div>
   );
@@ -46,7 +47,7 @@ export function StageBar({ stages, today }: { stages: Pick<SbaStage, 'due_on' | 
 
 /** "1 point", "3 points" */
 export function pointsLabel(n: number): string {
-  return `${n} point${n === 1 ? '' : 's'}`;
+  return tn('merits.points', n);
 }
 
 export const MERIT_REASONS = [
@@ -66,8 +67,8 @@ export function topicsFrom(text: string): string[] {
 
 /** "2 of 5 topics revised" */
 export function revisedLine(done: number, total: number): string {
-  if (total > 0 && done === total) return `All ${total} topics revised`;
-  return `${done} of ${total} topic${total === 1 ? '' : 's'} revised`;
+  if (total > 0 && done === total) return t('study.allRevised', { n: total });
+  return tn('study.revised', total, { done });
 }
 
 /** The child's name, with the school when a parent has children in more than one. */

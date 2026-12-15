@@ -11,8 +11,10 @@
 //   area being looked at (not who is looking). See SECURITY-REVIEW.
 //   [Owner to fill in: map tile provider for scale]
 import { useEffect, useRef, useState } from 'react';
-import { MapPin, Minus, Plus, School } from 'lucide-react';
-import { EmptyState, Loadable } from '../../design';
+import { Bus, MapPin, Minus, Plus } from 'lucide-react';
+import { Loadable } from '../../design';
+import { EmptyIllustrated } from '../../design/bold';
+import { t } from '../../lib/i18n';
 import { fitView, project, TILE, type LatLng, type View } from '../../lib/tiles';
 import { useRpc } from '../../lib/useRpc';
 
@@ -25,7 +27,7 @@ export interface SchoolPin {
   is_demo_pin: boolean;
 }
 
-export const NO_TRACKERS_LINE = "Live bus tracking will appear here once your school's buses have GPS trackers.";
+export const NO_TRACKERS_LINE = t('bus.noTrackers');
 
 const MIN_Z = 9;
 const MAX_Z = 16;
@@ -85,7 +87,7 @@ function SchoolMap({ pins }: { pins: (LatLng & { id: string; name: string })[] }
   }
 
   return (
-    <div ref={ref} role="group" aria-label={`Map showing ${pins.map((p) => p.name).join(' and ')}`} data-testid="bus-map"
+    <div ref={ref} role="group" aria-label={t('bus.mapLabel', { schools: pins.map((p) => p.name).join(t('common.and')) })} data-testid="bus-map"
       className="sh-map absolute inset-0 cursor-grab overflow-hidden"
       onPointerDown={(e) => {
         drag.current = { x: e.clientX, y: e.clientY, cx: v.cx, cy: v.cy };
@@ -113,14 +115,14 @@ function SchoolMap({ pins }: { pins: (LatLng & { id: string; name: string })[] }
           return (
             <span key={p.id} className="absolute flex -translate-x-1/2 -translate-y-full flex-col items-center" style={{ left: q.x, top: q.y }} aria-hidden="true">
               <span className="sh-map-label mb-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-caption font-semibold">{p.name}</span>
-              <MapPin className="size-8 fill-helm text-page" strokeWidth={1.75} />
+              <MapPin className="size-9 fill-accent text-white" strokeWidth={1.75} />
             </span>
           );
         })}
       </div>
       <div className="absolute right-3 top-[calc(5.5rem+env(safe-area-inset-top))] flex flex-col gap-2">
-        <button type="button" className="sh-map-btn" aria-label="Zoom in" onPointerDown={(e) => e.stopPropagation()} onClick={() => zoom(1)}><Plus className="size-5" aria-hidden="true" /></button>
-        <button type="button" className="sh-map-btn" aria-label="Zoom out" onPointerDown={(e) => e.stopPropagation()} onClick={() => zoom(-1)}><Minus className="size-5" aria-hidden="true" /></button>
+        <button type="button" className="sh-map-btn" aria-label={t('bus.zoomIn')} onPointerDown={(e) => e.stopPropagation()} onClick={() => zoom(1)}><Plus className="size-5" aria-hidden="true" /></button>
+        <button type="button" className="sh-map-btn" aria-label={t('bus.zoomOut')} onPointerDown={(e) => e.stopPropagation()} onClick={() => zoom(-1)}><Minus className="size-5" aria-hidden="true" /></button>
       </div>
     </div>
   );
@@ -130,26 +132,30 @@ export default function FamilyBus() {
   const pins = useRpc<SchoolPin[]>('my_school_pins');
   return (
     <>
-      <h1 id="page-title" tabIndex={-1} className="sr-only">Bus</h1>
+      <h1 id="page-title" tabIndex={-1} className="sr-only">{t('bus.title')}</h1>
       <Loadable state={pins}>
         {(rows) => {
           const list = rows.map((r) => ({ id: r.school_id, name: r.school_name, lat: Number(r.lat), lng: Number(r.lng) }));
           if (list.length === 0) {
             return (
-              <EmptyState icon={School} title="No school on the map yet">
-                The school office adds the school's location. {NO_TRACKERS_LINE}
-              </EmptyState>
+              <EmptyIllustrated kind="caught-up" title={t('bus.noSchool')}>{`${t('bus.noSchoolBody')} ${NO_TRACKERS_LINE}`}</EmptyIllustrated>
             );
           }
           return (
             <div className="sh-fullmap">
               <SchoolMap pins={list} />
-              <section aria-label="School bus"
-                className="sh-bus-sheet fixed inset-x-3 bottom-[calc(96px+env(safe-area-inset-bottom))] z-20 mx-auto max-w-lg rounded-sheet px-5 py-4 lg:bottom-4">
-                <p className="text-caption font-semibold text-ink-600">{list.map((p) => p.name).join(' · ')}</p>
-                <p className="mt-1 text-body">{NO_TRACKERS_LINE}</p>
-                {rows.some((r) => r.is_demo_pin) && <p className="mt-2 text-caption text-ink-600">The school pin is a demo location, not a real school.</p>}
-                <p className="mt-2 text-footnote text-ink-600">Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></p>
+              <section aria-label={t('bus.sheet')}
+                className="sh-bus-sheet fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-20 mx-auto max-w-lg rounded-[24px] px-5 py-4 lg:bottom-4">
+                <div className="flex items-center gap-3.5">
+                  <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-fill text-ink"><Bus className="size-6" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="sh-display block text-title-sm leading-tight">{t('bus.sheet')}</span>
+                    <span className="block truncate text-meta text-ink-600">{list.map((p) => p.name).join(' · ')}</span>
+                  </span>
+                </div>
+                <p className="mt-3 text-body">{NO_TRACKERS_LINE}</p>
+                {rows.some((r) => r.is_demo_pin) && <p className="mt-2 text-caption text-ink-600">{t('bus.demoPin')}</p>}
+                <p className="mt-2 text-footnote text-ink-600">{t('bus.mapCredit')}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">{t('bus.osm')}</a></p>
               </section>
             </div>
           );

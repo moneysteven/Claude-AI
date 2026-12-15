@@ -16,6 +16,7 @@ import { AuthLayout } from './AuthLayout';
 import { biometricName, canUseBiometric, capital, wasCancelled } from './biometric';
 import { SIGNOUT_REASON_KEY, useAuth } from './AuthProvider';
 import { useAppStatus } from '../shell/DemoBanner';
+import { t, type StringKey } from '../lib/i18n';
 
 type Mode = 'email' | 'student';
 
@@ -54,21 +55,22 @@ function AppleLogo() {
 function GoogleG() {
   return (
     <svg viewBox="0 0 48 48" aria-hidden="true" className="size-5">
-      <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.6 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z" />
-      <path fill="#FBBC05" d="M10.4 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z" />
-      <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.4 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z" />
+      <path fill="var(--color-google-red)" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.6 9.5 24 9.5z" />
+      <path fill="var(--color-google-blue)" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z" />
+      <path fill="var(--color-google-yellow)" d="M10.4 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z" />
+      <path fill="var(--color-google-green)" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.4 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z" />
     </svg>
   );
 }
 
-// Apple and Google sign-in go through Supabase Auth only. The buttons are
-// always shown (owner's sign-in design); until the owner switches each one
-// on (see .env.example), tapping it explains that it is not set up yet.
+// Apple and Google sign-in go through Supabase Auth only. Step 2b: each
+// button is hidden until the owner switches it on (see .env.example), and so
+// is "Text me a code" (no text message provider is chosen).
 // Google is free but needs a Google Cloud sign-in key; Apple needs a paid
 // Apple Developer account.
 const GOOGLE_ON = import.meta.env.VITE_GOOGLE_SIGN_IN === 'on';
 const APPLE_ON = import.meta.env.VITE_APPLE_SIGN_IN === 'on';
+const SMS_ON = import.meta.env.VITE_SMS_SIGN_IN === 'on';
 
 const ssoBtn = 'sh-control relative inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-control px-4 text-body font-semibold select-none';
 
@@ -82,11 +84,11 @@ const DEMO_LOGINS: { role: string; mode: Mode; email?: string; code?: string; nu
 function signOutMessage(reason: string | null): string | null {
   switch (reason) {
     case 'idle':
-      return 'You were signed out because the app was not used for a while. This protects your information.';
+      return t('auth.outIdle');
     case 'everywhere':
-      return 'You signed out on all your devices.';
+      return t('auth.outEverywhere');
     case 'expired':
-      return 'Your session ended. Please sign in again.';
+      return t('auth.outExpired');
     default:
       return null;
   }
@@ -95,7 +97,6 @@ function signOutMessage(reason: string | null): string | null {
 export function SignIn() {
   const [role, setRole] = useState<RoleKey | null>(rememberedRole);
   const [emailOpen, setEmailOpen] = useState(false);
-  const [unavailable, setUnavailable] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
   const mode: Mode = role === 'student' ? 'student' : 'email';
   const [email, setEmail] = useState('');
@@ -134,7 +135,6 @@ export function SignIn() {
     setRole(r);
     setError(null);
     setFieldError({});
-    setUnavailable(null);
     try {
       if (!isSharedDevice()) localStorage.setItem(ROLE_KEY, r);
     } catch {
@@ -148,7 +148,6 @@ export function SignIn() {
     setRole(null);
     setError(null);
     setFieldError({});
-    setUnavailable(null);
     setEmailOpen(false);
     try {
       localStorage.removeItem(ROLE_KEY);
@@ -172,22 +171,22 @@ export function SignIn() {
     const { error: err } = await supabase.auth.signInWithPasskey();
     setBioBusy(false);
     if (err && !wasCancelled(err)) {
-      setError(`${capital(bioWord)} did not work on this phone. Sign in with your password once, then turn it on in Settings, Security.`);
+      setError(t('auth.bioFailed', { method: capital(bioWord) }));
     }
   }
   const bioButton = bioOk ? (
-    <button type="button" className={`${ssoBtn} border border-line bg-white text-ink`} onClick={() => void biometric()} disabled={bioBusy}>
+    <button type="button" className={`${ssoBtn} sh-btn-quiet border-[1.5px] border-line bg-white text-ink`} onClick={() => void biometric()} disabled={bioBusy}>
       {/iPhone|iPad|Macintosh/.test(navigator.userAgent)
         ? <ScanFace aria-hidden="true" className="size-5" />
         : <Fingerprint aria-hidden="true" className="size-5" />}
-      {bioBusy ? 'Checking…' : `Sign in with ${bioWord}`}
+      {bioBusy ? t('auth.checking') : t('auth.bio', { method: bioWord })}
     </button>
   ) : null;
 
   async function oauth(provider: 'google' | 'apple') {
     setError(null);
     const { error: err } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/today` } });
-    if (err) setError('That sign-in did not work. Use email for now.');
+    if (err) setError(t('auth.oauthFailed'));
   }
 
   async function submit(e: FormEvent) {
@@ -196,15 +195,15 @@ export function SignIn() {
     const errs: Record<string, string> = {};
     let loginEmail: string | null = null;
     if (mode === 'email') {
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) errs.email = 'Enter your email address, like name@example.com.';
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) errs.email = t('auth.errEmail');
       else loginEmail = email.trim().toLowerCase();
     } else {
-      if (!schoolCode.trim()) errs.code = 'Enter your school code. Your school gave it to you.';
-      if (!studentNumber.trim()) errs.number = 'Enter your student number.';
+      if (!schoolCode.trim()) errs.code = t('auth.errCode');
+      if (!studentNumber.trim()) errs.number = t('auth.errNumber');
       loginEmail = studentSignInEmail(schoolCode, studentNumber);
-      if (!errs.code && !errs.number && !loginEmail) errs.number = 'Check your school code and student number.';
+      if (!errs.code && !errs.number && !loginEmail) errs.number = t('auth.errCheck');
     }
-    if (!password) errs.password = 'Enter your password.';
+    if (!password) errs.password = t('auth.errPassword');
     setFieldError(errs);
     if (Object.keys(errs).length || !loginEmail) return;
 
@@ -213,12 +212,12 @@ export function SignIn() {
     const { error: err } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
     setBusy(false);
     if (err) {
-      if (err.status === 429) setError('Too many sign-in tries from this network. Please wait a few minutes and try again.');
+      if (err.status === 429) setError(t('auth.errTooMany'));
       else if (err.status === 400) setError(mode === 'student'
-        ? "That school code, student number and password don't match. Check them, or ask your teacher."
-        : "That email and password don't match. Check them and try again, or reset your password.");
-      else if (!navigator.onLine) setError("You're offline. Check your signal and try again.");
-      else setError('We could not sign you in just now. Please try again.');
+        ? t('auth.errStudent')
+        : t('auth.errWrong'));
+      else if (!navigator.onLine) setError(t('auth.errOffline'));
+      else setError(t('auth.errOther'));
       setPassword('');
       passwordRef.current?.focus();
     }
@@ -240,11 +239,11 @@ export function SignIn() {
     <form onSubmit={submit} noValidate className="space-y-4 text-left">
       {mode === 'email' ? (
         <TextField
-          label="Email"
+          label={t('auth.emailLabel')}
           type="email"
           autoComplete="username"
           inputMode="email"
-          placeholder="name@example.com"
+          placeholder={t('auth.emailPlaceholder')}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           error={fieldError.email}
@@ -252,16 +251,16 @@ export function SignIn() {
       ) : (
         <>
           <TextField
-            label="School code"
+            label={t('auth.schoolCode')}
             autoComplete="organization"
             autoCapitalize="characters"
             value={schoolCode}
             onChange={(e) => setSchoolCode(e.target.value)}
-            help="For example DHS. Your school gave it to you."
+            help={t('auth.schoolCodeHelp')}
             error={fieldError.code}
           />
           <TextField
-            label="Student number"
+            label={t('auth.studentNumber')}
             autoComplete="username"
             autoCapitalize="characters"
             value={studentNumber}
@@ -272,7 +271,7 @@ export function SignIn() {
       )}
       <PasswordField
         ref={passwordRef}
-        label="Password"
+        label={t('auth.password')}
         autoComplete="current-password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
@@ -282,21 +281,21 @@ export function SignIn() {
         <input id="shared-device" type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)}
           className="mt-1 size-6 shrink-0 accent-helm" aria-describedby="shared-device-help" />
         <div>
-          <label htmlFor="shared-device" className="font-semibold">Shared computer, don't save</label>
+          <label htmlFor="shared-device" className="font-semibold">{t('auth.shared')}</label>
           <p id="shared-device-help" className="text-caption text-ink-600">
-            For a staff room, office or lab computer. Nothing is saved on it, and you are signed out when you close the browser.
+            {t('auth.sharedHelp')}
           </p>
         </div>
       </div>
-      {error && <Alert tone="error" title="Not signed in">{error}</Alert>}
+      {error && <Alert tone="error" title={t('auth.notSignedIn')}>{error}</Alert>}
       <Button type="submit" full icon={LogIn} busy={busy} className="min-h-[52px]">
-        Sign in
+        {t('auth.signInButton')}
       </Button>
       <p className="text-center text-caption">
         {mode === 'email' ? (
-          <Link to="/forgot-password">Forgot your password?</Link>
+          <Link to="/forgot-password" className="inline-flex min-h-11 items-center">{t('auth.forgot')}</Link>
         ) : (
-          <span className="text-ink-600">Forgot your password? Ask your form teacher or the school office.</span>
+          <span className="text-ink-600">{t('auth.forgotStudent')}</span>
         )}
       </p>
     </form>
@@ -304,126 +303,107 @@ export function SignIn() {
 
   if (!role) {
     return (
-      <AuthLayout bare title="ScholarHelm JA" intro="A smarter school journey for Jamaica">
+      <AuthLayout bare title={t('auth.appName')} intro={t('auth.tagline')}>
         {notice && (
           <div className="mb-4 text-left">
-            <Alert tone="info" title="Signed out">
+            <Alert tone="info" title={t('auth.signedOut')}>
               {notice}
             </Alert>
           </div>
         )}
         <section aria-labelledby="who-are-you" className="text-left">
-          <h2 id="who-are-you" className="mb-2 px-1 text-title-sm font-bold">Who are you?</h2>
-          <ul className="sh-card overflow-hidden rounded-sheet border border-transparent bg-white shadow-card">
+          <h2 id="who-are-you" className="sh-display mb-3 px-1 text-title-sm">{t('auth.whoAreYou')}</h2>
+          <ul className="space-y-3">
             {ROLES.map((r) => (
-              <li key={r.key} className="border-b border-line/70 last:border-b-0">
+              <li key={r.key}>
                 <button type="button" onClick={() => chooseRole(r.key)}
-                  className="sh-control flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left">
-                  <span className={`grid size-10 shrink-0 place-items-center rounded-full text-ink ${r.tint}`} aria-hidden="true">
-                    <r.icon className="size-5" />
+                  className="sh-chunky flex min-h-[76px] w-full items-center gap-3.5 px-4 py-3 text-left">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-fill text-ink" aria-hidden="true">
+                    <r.icon className="size-[22px]" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{r.label}</span>
-                    <span className="block text-caption text-ink-600">{r.detail}</span>
+                    <span className="sh-display block text-row">{t(`auth.role.${r.key}` as StringKey)}</span>{' '}
+                    <span className="block text-meta text-ink-600">{t(`auth.roleDetail.${r.key}` as StringKey)}</span>
                   </span>
-                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-ink-600" />
+                  <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-ink-500" />
                 </button>
               </li>
             ))}
           </ul>
-          <p className="mt-3 px-1 text-center text-caption text-ink-600">
-            Pick once. This phone remembers, and opens straight to your sign-in next time.
-          </p>
+          <p className="mt-4 px-1 text-center text-caption text-ink-600">{t('auth.pickOnce')}</p>
         </section>
       </AuthLayout>
     );
   }
 
+  const roleName = t(`auth.role.${roleInfo.key}` as StringKey);
   return (
-    <AuthLayout bare title="Sign In" intro={`to ScholarHelm JA for ${roleInfo.plural}`}>
+    <AuthLayout bare title={t('auth.signIn')} intro={t('auth.signInFor', { who: t(`auth.plural.${roleInfo.key}` as StringKey) })}>
       {notice && (
         <div className="mb-4 text-left">
-          <Alert tone="info" title="Signed out">
+          <Alert tone="info" title={t('auth.signedOut')}>
             {notice}
           </Alert>
         </div>
       )}
 
-      <p className="text-center text-caption text-ink-600">
-        Signing in as <strong className="text-ink">{roleInfo.label}</strong>. This phone remembers.{' '}
-        <button type="button" className="font-semibold text-helm" onClick={changeRole}>
-          Change role
+      <div className="flex items-center justify-center gap-2 text-center text-caption text-ink-600">
+        <span>{t('auth.signingInAs')} <strong className="text-ink">{roleName}</strong></span>
+        <button type="button" className="inline-flex min-h-11 items-center rounded-full px-2 font-semibold text-ink underline underline-offset-2" onClick={changeRole}>
+          {t('auth.changeRole')}
         </button>
-      </p>
+      </div>
 
-      <div className="mt-5 space-y-3">
+      <div className="mt-4 space-y-3">
         {mode === 'student' ? (
           <>
-            {form}
+            <div className="sh-card rounded-card border border-transparent bg-white p-4">{form}</div>
             {bioButton}
           </>
         ) : (
           <>
-            <button type="button" className={`${ssoBtn} bg-ink text-page`}
-              onClick={() => (APPLE_ON ? void oauth('apple') : setUnavailable('apple'))}>
-              <AppleLogo /> Continue with Apple
-            </button>
-            {unavailable === 'apple' && (
-              <Alert tone="info" title="Apple sign-in is not set up yet">
-                It needs an Apple Developer account, which has a yearly fee. Use email for now.
-                {' '}[Owner to fill in: whether to offer Apple sign-in]
-              </Alert>
+            {/* Apple, Google and text-message codes are hidden until each is switched on (docs/PHASES.md, step 2b). */}
+            {APPLE_ON && (
+              <button type="button" className={`${ssoBtn} bg-ink text-page`} onClick={() => void oauth('apple')}>
+                <AppleLogo /> {t('auth.apple')}
+              </button>
             )}
-            <button type="button" className={`${ssoBtn} border border-line bg-white text-ink`}
-              onClick={() => (GOOGLE_ON ? void oauth('google') : setUnavailable('google'))}>
-              <GoogleG /> Continue with Google
-            </button>
-            {unavailable === 'google' && (
-              <Alert tone="info" title="Google sign-in is not set up yet">
-                It can be switched on for free once the owner creates a Google sign-in key in Google Cloud and adds it to Supabase. Use email for now.
-              </Alert>
+            {GOOGLE_ON && (
+              <button type="button" className={`${ssoBtn} sh-btn-quiet border-[1.5px] border-line bg-white text-ink`} onClick={() => void oauth('google')}>
+                <GoogleG /> {t('auth.google')}
+              </button>
             )}
-            <button type="button" className={`${ssoBtn} border border-line bg-white text-ink`} aria-expanded={emailOpen}
+            <button type="button" className={`${ssoBtn} sh-btn-quiet border-[1.5px] border-line bg-white text-ink`} aria-expanded={emailOpen}
               onClick={() => setEmailOpen((o) => !o)}>
-              <Mail aria-hidden="true" className="size-5" /> Continue with Email
+              <Mail aria-hidden="true" className="size-5" /> {t('auth.email')}
             </button>
-            {emailOpen && <div className="sh-card rounded-sheet border border-transparent bg-white p-4 shadow-card">{form}</div>}
+            {emailOpen && <div className="sh-card rounded-card border border-transparent bg-white p-4">{form}</div>}
             {bioButton}
-
-            <div className="flex items-center gap-3 py-2 text-caption text-ink-600" aria-hidden="true">
-              <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
-            </div>
-            <div className="text-left">
-              <TextField label="Or sign in with your phone number" type="tel" inputMode="tel" autoComplete="tel"
-                placeholder="876-555-0000" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            </div>
-            <Button full className="min-h-[52px]" onClick={() => setUnavailable('sms')}>
-              Text Me a Code
-            </Button>
-            {unavailable === 'sms' && (
-              <Alert tone="info" title="Text message codes are switched off">
-                Sending text messages costs money, so this is off until a provider is chosen. Use email for now.
-                {' '}[Owner to fill in: SMS provider and budget]
-              </Alert>
+            {SMS_ON && (
+              <>
+                <div className="text-left">
+                  <TextField label={t('auth.phoneLabel')} type="tel" inputMode="tel" autoComplete="tel"
+                    placeholder="876-555-0000" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                </div>
+                <Button full variant="secondary" onClick={() => setError(t('auth.smsOff'))}>{t('auth.textCode')}</Button>
+              </>
             )}
           </>
         )}
       </div>
 
       <p className="mt-5 text-center text-caption text-ink-600">
-        No account? Your school sends you an invitation. <Link to="/help">Help</Link>
+        {t('auth.noAccount')} <Link to="/help" className="inline-flex min-h-11 items-center">{t('auth.help')}</Link>
       </p>
 
       {status && !status.live_mode && (
-        <section className="sh-card mt-6 rounded-sheet border border-transparent bg-white/80 p-4 text-left shadow-card" aria-labelledby="demo-logins">
-          <h2 id="demo-logins" className="font-semibold">
-            Try the demo (DEMO accounts, fake data)
-          </h2>
-          <p className="mb-3 text-caption text-ink-600">Fills in a demo login. Password for all: Demo-only-2027.</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <section className="sh-card mt-4 rounded-card border border-transparent bg-white p-4 text-left" aria-labelledby="demo-logins">
+          <h2 id="demo-logins" className="sh-display text-row">{t('auth.demoTitle')}</h2>
+          <p className="mb-3 text-caption text-ink-600">{t('auth.demoBody')}</p>
+          <div className="grid grid-cols-2 gap-2">
             {DEMO_LOGINS.map((d) => (
               <Button key={d.role} variant="secondary" onClick={() => fillDemo(d)}>
-                DEMO {d.role}
+                {t('auth.demoAs', { role: d.role })}
               </Button>
             ))}
           </div>

@@ -3,8 +3,10 @@
 // The school admin sees totals by class.
 import { useMemo, useState } from 'react';
 import { Award, Star } from 'lucide-react';
-import { Alert, Button, Card, Chip, ChipRow, EmptyState, Loadable, PageHeader, Stat } from '../../design';
+import { Alert, Button, Card, Chip, ChipRow, EmptyState, Loadable, PageHeader } from '../../design';
+import { EmptyIllustrated, Hero, Section } from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
+import { t } from '../../lib/i18n';
 import { useRpc } from '../../lib/useRpc';
 import { formatDay } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -25,33 +27,47 @@ function FamilyMerits() {
   const state = useRpc<MeritKid[]>('merits_family');
   return (
     <>
-      <PageHeader title="Merit points" subtitle="Points from teachers this term." />
+      <PageHeader title={t('merits.familyTitle')} subtitle={t('merits.familySub')} />
       <Loadable state={state} lines={3}>
         {(kids) => kids.length === 0 ? (
-          <Card><EmptyState icon={Award} title="No merit points yet">Points from teachers show here.</EmptyState></Card>
+          <EmptyIllustrated kind="caught-up" title={t('merits.none')}>{t('merits.noneBody')}</EmptyIllustrated>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-8">
             {kids.map((kid) => (
-              <div key={kid.student_id} className="space-y-3">
-                <Stat label={kids.length > 1 ? kidTitle(kid, kids) : `Total${kid.term ? `, ${kid.term}` : ' this term'}`}
-                  value={pointsLabel(kid.total)} detail={kids.length > 1 && kid.term ? kid.term : undefined} />
-                <Card title="This term">
+              <div key={kid.student_id} className="space-y-6">
+                {kids.length === 1 ? (
+                  <Hero title={t('merits.familyTitle')}
+                    label={kid.term ? t('merits.heroTotalTerm', { term: kid.term }) : t('merits.heroTotal')}
+                    aside={<Award aria-hidden="true" className="size-5" />}>
+                    <p className="sh-hero-num mt-4">{pointsLabel(kid.total)}</p>
+                    <div className="h-3" />
+                  </Hero>
+                ) : (
+                  <section aria-label={kidTitle(kid, kids)} className="sh-chunky flex items-center gap-3.5 px-4 py-4">
+                    <span aria-hidden="true" className="grid size-[52px] shrink-0 place-items-center rounded-2xl bg-accent text-on-accent"><Award className="size-6" /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-meta text-ink-600">{t('merits.heroNamed', { name: kidTitle(kid, kids), term: kid.term ?? t('merits.thisTerm') })}</span>
+                      <span className="sh-display block text-large">{pointsLabel(kid.total)}</span>
+                    </span>
+                  </section>
+                )}
+                <Section title={t('merits.thisTerm')} count={kid.items.length}>
                   {kid.items.length === 0 ? (
-                    <p className="text-ink-600">No points yet this term.</p>
+                    <p className="px-1 text-ink-600">{t('merits.noneThisTerm')}</p>
                   ) : (
-                    <ul className="divide-y divide-line">
+                    <ul className="space-y-3">
                       {kid.items.map((m) => (
-                        <li key={m.id} className="flex items-start gap-3 py-2">
-                          <Star aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-helm" />
+                        <li key={m.id} className="sh-chunky flex min-h-[72px] items-center gap-3.5 px-4 py-3">
+                          <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-fill text-ink"><Star className="size-[22px]" /></span>
                           <div className="min-w-0 flex-1">
-                            <p className="font-semibold">{pointsLabel(m.points)}: {m.reason_label}</p>
-                            <p className="text-caption text-ink-600">{formatDay(m.given_at)}{m.given_by ? ` · ${m.given_by}` : ''}</p>
+                            <p className="sh-display text-row">{t('merits.item', { points: pointsLabel(m.points), reason: m.reason_label })}</p>
+                            <p className="text-meta text-ink-600">{m.given_by ? t('merits.given', { day: formatDay(m.given_at), by: m.given_by }) : formatDay(m.given_at)}</p>
                           </div>
                         </li>
                       ))}
                     </ul>
                   )}
-                </Card>
+                </Section>
               </div>
             ))}
           </div>
