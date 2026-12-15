@@ -1,14 +1,24 @@
-// Teacher home (V12 makeover): the greeting, the form class register first
-// (the main job of the morning), then "Today" (what is waiting), then
-// today's lessons as an agenda. Plain rows; colour only for status.
-import { ClipboardCheck } from 'lucide-react';
+// Teacher home, step 2b "B and C mixed" (docs/design/STEP2-MIX-BC.md):
+// the greeting (C); the hero card (B) is the form class register with the
+// green "Take the register" button, or the lesson on now once every
+// register is taken; quick actions for Marks, Merit, Timetable and
+// Message (B); "Needs doing" and today's lessons as chunky cards (C), and
+// the early warning count with rings around each student's initial.
+import { Award, CalendarDays, ClipboardCheck, ChartColumn, FileWarning, MessageCircle, MessageSquare } from 'lucide-react';
 import { Link } from 'react-router';
-import { ButtonLink, Card, Loadable } from '../../design';
+import { Loadable } from '../../design';
+import {
+  EmptyIllustrated, Greeting, Hero, HeroButton, HeroLesson, HeroNowLabel, HeroNumber, LessonCard, QuickActions, Section,
+  StatusPill, TaskCard,
+} from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
-import { formatDay, formatTime, todayJm } from '../../lib/format';
+import { formatDay, formatTime, greeting, todayJm } from '../../lib/format';
+import { t, tn } from '../../lib/i18n';
+import { lessonState, minutesLeft, nowAndNext, nowMinutesJm, progressOf } from '../../lib/lessons';
+import { subjectIcon } from '../../lib/subjects';
 import { useRpc } from '../../lib/useRpc';
-import { GreetingCard } from './GreetingCard';
-import { EmptyRow, isNowJm, LessonRow, Row, subjectHue } from './rows';
+import type { WarningStudent } from '../academics/EarlyWarning';
+import { WarningList } from './WarningList';
 
 interface TeacherToday {
   today: string;
@@ -21,58 +31,111 @@ interface TeacherToday {
 export function TeacherHome({ school }: { school: string | null }) {
   const { ctx } = useAuth();
   const state = useRpc<TeacherToday>(school ? 'home_teacher' : null, { p_school: school });
+  const warn = useRpc<{ students: WarningStudent[]; threshold: number }>(school ? 'early_warning' : null, { p_school: school ?? '' });
   const d = state.data;
-  const notTaken = d?.form_classes.filter((c) => !c.register).length ?? 0;
-  const needs = d ? notTaken + (d.absence_notes_waiting > 0 ? 1 : 0) + (d.unread > 0 ? 1 : 0) : null;
   return (
     <>
-      <GreetingCard name={ctx?.profile?.first_name ?? ''} dateLine={d ? formatDay(d.today) : undefined} needs={needs} />
+      <Greeting hello={greeting()} name={ctx?.profile?.first_name ?? ''} date={formatDay(d?.today ?? todayJm())} />
       <Loadable state={state}>
-        {(d) => (
-          <div className="space-y-8">
-            {d.form_classes.map((c) => (
-              <Card key={c.id} title={`Form class ${c.name}`} flush>
-                <div className="divide-y divide-line">
-                  {c.register ? (
-                    <Row to={`/register/${c.id}`} status="green" title="Register taken"
-                      detail={`${c.register.absent} absent, ${c.register.late} late · ${c.pupils} pupils`}
-                      trailing={<span className="text-meta text-ink-600">Change the register</span>} />
-                  ) : (
-                    <div className="space-y-3 py-3">
-                      <Row status="orange" title="Register not taken yet" detail={`${c.pupils} pupils`} />
-                      <ButtonLink to={`/register/${c.id}`} full icon={ClipboardCheck}>Take the register</ButtonLink>
-                    </div>
-                  )}
-                </div>
-              </Card>
-            ))}
-
-            <Card title="Today" flush>
-              <div className="divide-y divide-line">
-                <Row to="/register" status={d.absence_notes_waiting ? 'orange' : null}
-                  title={d.absence_notes_waiting === 0 ? 'No absence notes to review' : d.absence_notes_waiting === 1 ? '1 absence note to review' : `${d.absence_notes_waiting} absence notes to review`} />
-                <Row to="/messages"
-                  title={d.unread === 0 ? 'No unread messages' : d.unread === 1 ? '1 unread message' : `${d.unread} unread messages`} />
+        {(d) => {
+          const isToday = d.today === todayJm();
+          const nowMin = nowMinutesJm();
+          const { now, next } = isToday ? nowAndNext(d.lessons, nowMin) : { now: null, next: d.lessons[0] ?? null };
+          const lesson = now ?? next;
+          const pending = d.form_classes.find((c) => !c.register) ?? null;
+          const others = d.form_classes.filter((c) => c !== pending);
+          const waiting = d.absence_notes_waiting + d.unread;
+          return (
+            <div className="space-y-8">
+              <div className="space-y-6">
+                {pending ? (
+                  <Hero heading title={t('teacher.formClass', { name: pending.name })} label={t('teacher.formClass', { name: pending.name })} aside={t('teacher.registerToday')}>
+                    <HeroNumber value={pending.pupils} />
+                    <p className="sh-hero-sub mb-5 text-subhead">{t('teacher.heroPupils')}</p>
+                    <HeroButton to={`/register/${pending.id}`} icon={ClipboardCheck}>{t('teacher.takeRegister')}</HeroButton>
+                  </Hero>
+                ) : (
+                  <Hero title={t('student.heroTitle')}
+                    label={lesson ? <HeroNowLabel pill={now ? t('timetable.now') : t('timetable.next')} times={t('timetable.range', { from: formatTime(lesson.starts_at), to: formatTime(lesson.ends_at) })} /> : t('teacher.noMoreLessons')}>
+                    {lesson ? (
+                      <HeroLesson subject={lesson.subject} meta={[lesson.class, lesson.room].filter(Boolean).join(' · ')}
+                        progress={now ? progressOf(lesson, nowMin) : undefined}
+                        next={now && next ? { when: t('timetable.nextAt', { time: formatTime(next.starts_at) }), what: [next.subject, next.class].filter(Boolean).join(' · ') } : undefined} />
+                    ) : (
+                      <p className="sh-display mb-1 mt-4 text-large">{t('teacher.allRegisters')}</p>
+                    )}
+                  </Hero>
+                )}
+                <QuickActions items={[
+                  { to: '/classes', label: t('quick.marks'), icon: ChartColumn },
+                  { to: '/merits', label: t('quick.merit'), icon: Award },
+                  { to: '/timetable', label: t('quick.timetable'), icon: CalendarDays },
+                  { to: '/messages', label: t('quick.message'), icon: MessageCircle },
+                ]} />
               </div>
-            </Card>
 
-            <Card title="Your lessons today" action={<Link to="/timetable" className="inline-flex min-h-11 items-center font-semibold text-ink no-underline">Timetable</Link>} flush>
-              {d.lessons.length === 0 ? (
-                <EmptyRow>No lessons today.</EmptyRow>
-              ) : (
-                <ol className="divide-y divide-line">
-                  {d.lessons.map((l) => (
-                    <li key={`${l.starts_at}-${l.class_id}`}>
-                      <LessonRow time={formatTime(l.starts_at)} subject={l.subject} hue={subjectHue(l.subject)}
-                        meta={[l.class, l.room].filter(Boolean).join(' · ')}
-                        now={d.today === todayJm() && isNowJm(l.starts_at, l.ends_at)} />
-                    </li>
+              {others.length > 0 && (
+                <div className="space-y-3">
+                  {others.map((c) => (
+                    <section key={c.id} aria-labelledby={`fc-${c.id}`} className="sh-chunky px-4 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-good-50 text-good"><ClipboardCheck className="size-[22px]" /></span>
+                        <span className="min-w-0 flex-1">
+                          <h2 id={`fc-${c.id}`} className="sh-display text-row">{t('teacher.formClass', { name: c.name })}</h2>
+                          <span className="block text-meta text-ink-600">
+                            {c.register ? t('teacher.takenLine', { absent: c.register.absent, late: c.register.late, n: c.pupils }) : t('teacher.notTaken', { n: c.pupils })}
+                          </span>
+                        </span>
+                        <Link to={`/register/${c.id}`} className="inline-flex min-h-11 items-center text-subhead font-semibold text-ink">
+                          {c.register ? t('teacher.changeRegister') : t('teacher.takeRegister')}
+                        </Link>
+                      </div>
+                    </section>
                   ))}
-                </ol>
+                </div>
               )}
-            </Card>
-          </div>
-        )}
+
+              <Section title={t('teacher.needsDoing')} count={waiting}>
+                {waiting === 0 ? (
+                  <EmptyIllustrated kind="caught-up" title={t('empty.caughtUp')}>{t('teacher.nothingWaiting')}</EmptyIllustrated>
+                ) : (
+                  <div className="space-y-3">
+                    {d.absence_notes_waiting > 0 && (
+                      <TaskCard to="/register" icon={FileWarning} title={tn('teacher.notes', d.absence_notes_waiting)} detail={t('teacher.notesDetail')}
+                        pill={<StatusPill tone="waiting">{t('pill.waiting')}</StatusPill>} />
+                    )}
+                    {d.unread > 0 && (
+                      <TaskCard to="/messages" icon={MessageSquare} title={tn('teacher.unread', d.unread)} detail={t('teacher.unreadDetail')}
+                        pill={<StatusPill tone="date">{t('pill.new')}</StatusPill>} />
+                    )}
+                  </div>
+                )}
+              </Section>
+
+              <Section title={t('teacher.today')} action={<Link to="/timetable" className="inline-flex min-h-11 items-center text-ink no-underline">{t('quick.timetable')}</Link>}>
+                {d.lessons.length === 0 ? (
+                  <EmptyIllustrated kind="no-lessons" title={t('empty.noLessons')}>{t('teacher.noLessonsBody')}</EmptyIllustrated>
+                ) : (
+                  <ol className="space-y-3">
+                    {d.lessons.map((l) => {
+                      const st = lessonState(l, nowMin, isToday);
+                      return (
+                        <li key={`${l.starts_at}-${l.class_id}`}>
+                          <LessonCard icon={subjectIcon(l.subject)} title={l.subject} state={st}
+                            meta={[formatTime(l.starts_at), l.class, l.room].filter(Boolean).join(' · ')}
+                            nowText={st === 'now' ? t('timetable.nowLeft', { left: tn('timetable.minutesLeft', minutesLeft(l, nowMin)) }) : undefined}
+                            progress={st === 'now' ? progressOf(l, nowMin) : undefined} />
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </Section>
+
+              {warn.data && <WarningList data={warn.data} />}
+            </div>
+          );
+        }}
       </Loadable>
     </>
   );

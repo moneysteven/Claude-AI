@@ -1,10 +1,14 @@
-// The frame around every signed-in screen, as in the original demo: grey
-// page, frosted top bar, side menu (desktop) and a floating frosted tab bar
-// (phones, at most 5 tabs).
+// The frame around every signed-in screen (step 2b, "B and C mixed"):
+// a flat top bar with the account initials and the school crest on the
+// left, the school name or a child switcher in the middle and the bell on
+// the right; the demo label under it; a side bar on computers and a flat
+// tab bar on phones (at most 5 tabs). No glass.
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { Bell, LogOut, Repeat } from 'lucide-react';
 import { BrandMark } from '../design';
+import { Crest, Initials } from '../design/bold';
+import { t, tn } from '../lib/i18n';
 import { useAuth } from '../auth/AuthProvider';
 import { isActive, navFor } from '../lib/nav';
 import { useSchoolKind } from '../lib/schoolKind';
@@ -14,7 +18,7 @@ import { DemoBanner } from './DemoBanner';
 import { IdleWatcher } from './IdleWatcher';
 import { OfflineStrip } from './OfflineStrip';
 import { ErrorBoundary } from './ErrorBoundary';
-import { CAN_REFRACT, GlassFilters, GlassTabBar } from './GlassTabBar';
+import { TabBar } from './TabBar';
 
 // Which way the new screen comes in: deeper slides from the right, back from
 // the left, another tab rises in place.
@@ -78,73 +82,88 @@ export function AppShell() {
   if (!active) return null;
   const tabs = navFor(active.role, kind);
   const many = (ctx?.memberships.length ?? 0) > 1;
+  const p = ctx?.profile;
+  const fullName = p ? `${p.first_name} ${p.last_name}` : '';
+  const account = active.role === 'student' ? '/me' : '/more';
+  const schoolName = active.school?.name ?? t('shell.ministryView');
 
   return (
-    <div className="isolate min-h-dvh pb-28 lg:pb-0" data-shell="" data-refract={CAN_REFRACT ? '' : undefined}>
-      <div className="sh-aurora sh-aurora-app" aria-hidden="true"><i /><i /><i /></div>
-      <GlassFilters />
+    <div className="isolate min-h-dvh pb-28 lg:pb-0" data-shell="">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-white focus:p-3">
-        Skip to main content
+        {t('shell.skip')}
       </a>
-      <DemoBanner />
       <OfflineStrip />
       <IdleWatcher />
-      <header className="sh-glass sticky top-0 z-30 border-b border-line/70">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 lg:px-6">
-          <Link to="/today" className="inline-flex min-h-11 items-center no-underline hover:no-underline" aria-label="ScholarHelm JA, go to Today">
+      <header className="sh-topbar sticky top-0 z-30">
+        <div className="mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-5 lg:px-8">
+          <Link to={account} className="inline-flex min-h-11 min-w-11 items-center no-underline hover:no-underline lg:hidden" aria-label={t('shell.account', { name: fullName })}>
+            <Initials name={fullName} />
+          </Link>
+          <Link to="/today" className="hidden min-h-11 items-center no-underline hover:no-underline lg:inline-flex" aria-label={t('shell.brandHome')}>
             <BrandMark />
           </Link>
-          <div className="ml-auto flex items-center gap-1">
-            <div className="hidden text-right sm:block">
-              <p className="text-caption font-semibold leading-tight">{active.school?.name ?? 'Ministry view'}</p>
-              <p className="text-caption leading-tight text-ink-600">{ROLE_LABEL[active.role]}</p>
-            </div>
-            <Link
-              to="/notifications"
-              className="relative inline-flex min-h-12 min-w-12 items-center justify-center rounded-full text-helm hover:bg-fill"
-              aria-label={unread ? `Alerts, ${unread > 9 ? '9+' : unread} unread` : 'Alerts'}
-            >
-              <Bell aria-hidden="true" className="size-6" />
-              {unread > 0 && (
-                <span className="absolute right-1.5 top-1.5 min-w-5 rounded-full bg-danger px-1 text-center text-caption font-bold leading-5 text-white" aria-hidden="true">
-                  {unread > 9 ? '9+' : unread}
-                </span>
-              )}
-            </Link>
+          <span className="lg:hidden"><Crest school={active.school} size={24} /></span>
+          <div id="sh-topbar-centre" className="sh-centre flex min-w-0 flex-1 items-center gap-2">
+            <span className="sh-centre-default flex min-w-0 items-center gap-2 lg:ml-auto">
+              <span className="hidden lg:inline"><Crest school={active.school} size={24} /></span>
+              <span className="truncate text-subhead font-semibold" data-school-name="">{schoolName}</span>
+              <span className="hidden text-caption text-ink-600 lg:inline">· {ROLE_LABEL[active.role]}</span>
+            </span>
           </div>
+          <Link
+            to="/notifications"
+            className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-ink hover:bg-fill"
+            aria-label={unread ? tn('shell.alertsUnread', unread > 9 ? 10 : unread, { count: unread > 9 ? '9+' : unread }) : t('shell.alerts')}
+          >
+            <Bell aria-hidden="true" className="size-[22px]" />
+            {unread > 0 && (
+              <span className="absolute right-1 top-1 min-w-5 rounded-full bg-danger px-1 text-center text-caption font-semibold leading-5 text-white" aria-hidden="true">
+                {unread > 9 ? '9+' : unread}
+              </span>
+            )}
+          </Link>
         </div>
       </header>
 
       <div className="mx-auto flex max-w-6xl">
-        <nav aria-label="Main" className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-64 shrink-0 flex-col gap-1 p-4 lg:flex">
-          {tabs.map((t) => (
-            <NavLink
-              key={t.to}
-              to={t.to}
-              className={() =>
-                `flex min-h-12 items-center gap-3 rounded-control px-3 font-semibold no-underline hover:no-underline ${
-                  isActive(t.to, location.pathname) ? 'bg-white text-helm shadow-card' : 'text-ink hover:bg-white/70'
-                }`
-              }
-              aria-current={isActive(t.to, location.pathname) ? 'page' : undefined}
-            >
-              <t.icon aria-hidden="true" className="size-6" />
-              {t.label}
-            </NavLink>
-          ))}
+        <nav aria-label={t('shell.mainNav')} className="sticky top-[60px] hidden h-[calc(100dvh-60px)] w-64 shrink-0 flex-col gap-1 px-4 pb-4 pt-3 lg:flex">
+          {tabs.map((tab) => {
+            const on = isActive(tab.to, location.pathname);
+            return (
+              <NavLink
+                key={tab.to}
+                to={tab.to}
+                className={() =>
+                  `flex min-h-12 items-center gap-3 rounded-2xl border-[1.5px] px-3 font-semibold no-underline hover:no-underline ${
+                    on ? 'sh-chunky border-line text-ink' : 'border-transparent text-ink-600 hover:bg-white hover:text-ink'
+                  }`
+                }
+                aria-current={on ? 'page' : undefined}
+              >
+                <span aria-hidden="true" className={`grid size-9 place-items-center rounded-xl ${on ? 'bg-ink text-page' : 'bg-fill text-ink'}`}>
+                  <tab.icon className="size-5" />
+                </span>
+                {tab.label}
+              </NavLink>
+            );
+          })}
           <div className="mt-auto space-y-1 border-t border-line pt-4">
+            <Link to={account} className="flex min-h-12 items-center gap-3 rounded-2xl px-3 text-ink no-underline hover:bg-white hover:no-underline">
+              <Initials name={fullName} /> <span className="min-w-0 truncate font-semibold">{fullName}</span>
+            </Link>
             {many && (
-              <Link to="/switch-role" className="flex min-h-12 items-center gap-3 rounded-control px-3 text-ink no-underline hover:bg-page hover:no-underline">
-                <Repeat aria-hidden="true" className="size-5" /> Switch role
+              <Link to="/switch-role" className="flex min-h-12 items-center gap-3 rounded-2xl px-3 text-ink no-underline hover:bg-white hover:no-underline">
+                <Repeat aria-hidden="true" className="size-5" /> {t('shell.switchRole')}
               </Link>
             )}
-            <button type="button" onClick={() => signOut('user')} className="flex min-h-12 w-full items-center gap-3 rounded-control px-3 text-ink hover:bg-page">
-              <LogOut aria-hidden="true" className="size-5" /> Sign out
+            <button type="button" onClick={() => signOut('user')} className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 text-ink hover:bg-white">
+              <LogOut aria-hidden="true" className="size-5" /> {t('shell.signOut')}
             </button>
           </div>
         </nav>
 
-        <main id="main" className="relative z-[1] min-w-0 flex-1 px-4 py-5 lg:px-8">
+        <main id="main" className="relative z-[1] min-w-0 flex-1 px-5 pb-8 lg:px-8">
+          <DemoBanner />
           <ErrorBoundary resetKey={location.pathname}>
             <div key={location.pathname} className="sh-page" data-dir={dir}>
               <Outlet />
@@ -153,7 +172,7 @@ export function AppShell() {
         </main>
       </div>
 
-      <GlassTabBar tabs={tabs} activeIndex={tabs.findIndex((t) => isActive(t.to, location.pathname))} />
+      <TabBar tabs={tabs} activeIndex={tabs.findIndex((tab) => isActive(tab.to, location.pathname))} />
     </div>
   );
 }

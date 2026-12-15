@@ -1,0 +1,405 @@
+// Step 2b components, "B and C mixed" (docs/design/STEP2-MIX-BC.md):
+// from B the hero card, round quick actions and the child switcher; from C
+// the rounded headings, chunky cards, status pills, attendance rings, day
+// chips, lesson cards and the hand-drawn empty-state drawings.
+// Markup and sizes follow docs/design/mockups/build-step2a.mjs.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { Check, ChevronDown, type LucideIcon } from 'lucide-react';
+import { t } from '../lib/i18n';
+import type { SchoolRef } from '../lib/types';
+
+const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/* ------------------------------------------------------------ school crest */
+const CRESTS = new Set(['DHS', 'DPS']);
+
+/** The school's crest: the demo schools have a picture; any other school gets a shield with its first letter. */
+export function Crest({ school, size = 28 }: { school: Pick<SchoolRef, 'name' | 'short_code'> | null | undefined; size?: number }) {
+  if (!school) return null;
+  const h = Math.round(size * (32 / 28));
+  if (CRESTS.has(school.short_code)) {
+    return <img src={`/crests/${school.short_code}.png`} width={size} height={h} alt={t('crest.alt', { school: school.name })} data-crest="" className="shrink-0" />;
+  }
+  return (
+    <svg width={size} height={h} viewBox="0 0 28 32" role="img" aria-label={t('crest.alt', { school: school.name })} data-crest="" className="shrink-0">
+      <path d="M14 1.5 25.5 5v10.2c0 7.3-4.9 12.6-11.5 15.3C7.4 27.8 2.5 22.5 2.5 15.2V5z" className="fill-fill stroke-ink-600" strokeWidth="1.25" />
+      <text x="14" y="20" textAnchor="middle" className="fill-ink" fontSize="12" fontWeight="600">{school.name.slice(0, 1)}</text>
+    </svg>
+  );
+}
+
+/** Round initials, for the account button and children. */
+export function Initials({ name, className = '' }: { name: string; className?: string }) {
+  const letters = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
+  return <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded-full bg-fill text-caption font-semibold tracking-wide text-ink ${className}`}>{letters}</span>;
+}
+
+/* ------------------------------------------------------------ greeting (C) */
+/** "Good morning, Marcia", centred in the rounded face, the date and the school underneath. */
+export function Greeting({ hello, name, date, school }: { hello: string; name: string; date?: ReactNode; school?: ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-col items-center gap-1 px-2 pt-2 text-center">
+      <h1 id="page-title" tabIndex={-1} className="sh-display text-large text-balance">
+        {t('greeting.line', { hello, name })}
+      </h1>
+      {date && <p className="text-subhead text-ink-600">{date}</p>}
+      {school && <p className="text-caption font-semibold text-ink-600" data-school-name="">{school}</p>}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ hero card (B) */
+export function Hero({ label, aside, children, title, heading = false }:
+  { label: ReactNode; aside?: ReactNode; children: ReactNode; title: string; heading?: boolean }) {
+  const Label = heading ? 'h2' : 'span';
+  return (
+    <section data-hero="" aria-label={title} className="sh-hero-card">
+      <div className="flex min-h-6 items-center justify-between gap-3">
+        <Label className="sh-hero-sub flex items-center gap-3 text-subhead font-normal">{label}</Label>
+        {aside && <span className="sh-hero-sub flex items-center gap-1.5 text-caption font-semibold">{aside}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** The one 48 px number. It counts up when it appears (not with reduce motion). */
+export function HeroNumber({ value, unit }: { value: number | null; unit?: string }) {
+  const decimals = value != null && !Number.isInteger(value) ? 1 : 0;
+  const [shown, setShown] = useState<number | null>(() => (value == null || reduceMotion() ? value : 0));
+  useEffect(() => {
+    if (value == null || reduceMotion()) return setShown(value);
+    let raf = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / 600);
+      setShown(value * (1 - (1 - k) ** 3));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  if (value == null) return <p className="sh-hero-num mt-4">{t('common.noData')}</p>;
+  return (
+    <p className="sh-hero-num mt-4" aria-label={`${value.toFixed(decimals).replace(/\.0$/, '')}${unit ?? ''}`}>
+      <span aria-hidden="true">{(shown ?? 0).toFixed(decimals).replace(/\.0$/, '')}</span>
+      {unit && <small aria-hidden="true" className="ml-0.5 text-title-sm font-semibold">{unit}</small>}
+    </p>
+  );
+}
+
+/** A thin bar inside the hero card, with an optional target mark. */
+export function HeroBar({ pct, target, tone, label }: { pct: number; target?: number | null; tone: 'red' | 'green'; label: string }) {
+  const v = Math.max(0, Math.min(100, pct));
+  return (
+    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)} className="sh-hero-track relative my-4 h-1.5 rounded-full">
+      <i className={`sh-bar-fill absolute inset-y-0 left-0 rounded-full ${tone === 'red' ? 'sh-hero-fill-red' : 'sh-hero-fill-green'}`} style={{ width: `${v}%` }} />
+      {target != null && <b aria-hidden="true" className="sh-hero-mark absolute -top-[3px] h-3 w-0.5 rounded-sm" style={{ left: `${target}%` }} />}
+    </div>
+  );
+}
+
+/** The lesson on now (or next) inside a hero card: "Now" pill and times, the subject, room, bar, and what comes next. */
+export function HeroLesson({ subject, meta, progress, next }:
+  { subject: string; meta: string; progress?: number; next?: { when: string; what: string } }) {
+  return (
+    <>
+      <p className="sh-display mt-4 text-large">{subject}</p>
+      <p className="sh-hero-sub text-subhead">{meta}</p>
+      {progress != null ? <HeroBar pct={progress} tone="green" label={t('timetable.lessonProgress')} /> : <div className="h-4" />}
+      {next && (
+        <div className="sh-hero-line flex items-baseline justify-between gap-3 border-t pt-3.5">
+          <span className="sh-hero-sub shrink-0 whitespace-nowrap text-caption">{next.when}</span>
+          <span className="min-w-0 truncate text-subhead">{next.what}</span>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The green "Now" pill and the time range, for a hero label. */
+export function HeroNowLabel({ pill, times }: { pill: string; times: string }) {
+  return (
+    <>
+      <span className="sh-hero-pill rounded-full px-2.5 py-0.5 text-caption font-semibold">{pill}</span>
+      <span className="text-subhead">{times}</span>
+    </>
+  );
+}
+
+/** The screen's single green button, inside the hero card. */
+export function HeroButton({ to, icon: Icon, children }: { to: string; icon?: LucideIcon; children: ReactNode }) {
+  return (
+    <Link to={to} className="sh-hero-btn flex min-h-[50px] items-center justify-center gap-2 rounded-[14px] px-4 text-body font-semibold no-underline hover:no-underline">
+      {Icon && <Icon aria-hidden="true" className="size-5" />}
+      {children}
+    </Link>
+  );
+}
+
+/* ------------------------------------------------------------ quick actions (B) */
+export interface QuickAction { to: string; label: string; icon: LucideIcon }
+export function QuickActions({ items }: { items: QuickAction[] }) {
+  return (
+    <nav aria-label={t('quick.label')} data-group="" className="grid grid-cols-4 gap-2">
+      {items.map((q) => (
+        <Link key={q.label} to={q.to} className="flex min-h-11 flex-col items-center gap-2 rounded-control py-1 text-caption text-ink no-underline hover:no-underline">
+          <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-white text-ink shadow-[0_0_0_1.5px_var(--color-line)]">
+            <q.icon className="size-[22px]" />
+          </span>
+          {q.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/* ------------------------------------------------------------ sections and cards (C) */
+export function Section({ title, count, action, children, id }: { title: string; count?: number; action?: ReactNode; children: ReactNode; id?: string }) {
+  const hid = `${id ?? title.replace(/\W+/g, '-').toLowerCase()}-h`;
+  return (
+    <section aria-labelledby={hid} data-group="">
+      <div className="mb-3 flex items-center justify-between gap-3 px-1">
+        <h2 id={hid} className="sh-display flex items-center gap-2 text-title-sm">
+          {title}
+          {count != null && count > 0 && (
+            <span className="grid h-6 min-w-6 place-items-center rounded-full bg-ink px-[7px] font-sans text-caption font-semibold text-page">{count}</span>
+          )}
+        </h2>
+        {action && <div className="shrink-0 text-subhead font-semibold">{action}</div>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export type PillTone = 'waiting' | 'tomorrow' | 'date' | 'overdue' | 'done' | 'now';
+const PILL: Record<PillTone, string> = {
+  waiting: 'bg-warn-50 text-warn',
+  tomorrow: 'bg-warn-50 text-warn',
+  overdue: 'bg-danger-50 text-danger',
+  done: 'bg-good-50 text-good',
+  date: 'bg-fill text-ink-600',
+  now: 'bg-accent text-on-accent',
+};
+export function StatusPill({ tone, children }: { tone: PillTone; children: ReactNode }) {
+  return <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold ${PILL[tone]}`}>{children}</span>;
+}
+
+/** A chunky card for one thing to do: round-cornered icon, title, grey detail, a pill on the right. */
+export function TaskCard({ to, icon: Icon, title, detail, pill }: { to?: string; icon: LucideIcon; title: ReactNode; detail?: ReactNode; pill?: ReactNode }) {
+  const inner = (
+    <>
+      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-fill text-ink"><Icon className="size-[22px]" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-row font-semibold text-ink">{title}</span>
+        {detail && <span className="block text-meta text-ink-600">{detail}</span>}
+      </span>
+      {pill}
+    </>
+  );
+  const cls = 'sh-chunky flex min-h-[72px] items-center gap-3.5 px-4 py-3 text-ink no-underline hover:no-underline';
+  return to ? <Link to={to} className={cls}>{inner}</Link> : <div className={cls}>{inner}</div>;
+}
+
+/* ------------------------------------------------------------ rings (C) */
+export function Ring({ pct, size = 76, tone, children }: { pct: number | null; size?: number; tone: 'red' | 'orange' | 'green'; children?: ReactNode }) {
+  const stroke = size >= 60 ? 7 : 4;
+  const r = (size - stroke - 1) / 2;
+  const c = 2 * Math.PI * r;
+  const v = Math.max(0, Math.min(100, pct ?? 0));
+  return (
+    <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="absolute inset-0">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="sh-ring-bg" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
+          className={`sh-ring sh-ring-${tone}`} strokeDasharray={`${c} ${c}`} strokeDashoffset={c * (1 - v / 100)}
+          style={{ ['--dash' as string]: String(c) }} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      </svg>
+      {children}
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------ day chips (C) */
+export interface DayChip { key: number; name: string; num: string; label: string }
+export function DayChips({ days, selected, onSelect, today }: { days: DayChip[]; selected: number; onSelect: (k: number) => void; today?: number }) {
+  return (
+    <div role="group" aria-label={t('timetable.days')} className="grid grid-cols-5 gap-2">
+      {days.map((d) => {
+        const on = d.key === selected;
+        return (
+          <button key={d.key} type="button" aria-pressed={on} aria-label={d.label} aria-current={d.key === today ? 'date' : undefined}
+            onClick={() => onSelect(d.key)}
+            className={`flex min-h-[64px] flex-col items-center justify-center rounded-[18px] border-2 border-b-4 pb-1 pt-1.5 ${on ? 'border-ink bg-ink text-page' : 'border-line bg-white text-ink'}`}>
+            <span className={`text-caption ${on ? 'font-semibold' : 'text-ink-600'}`}>{d.name}</span>
+            <span className="sh-display text-title-sm tabular-nums">{d.num}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ lesson cards (C) */
+export function LessonCard({ icon: Icon, title, meta, state, nowText, progress }:
+  { icon: LucideIcon; title: string; meta: string; state: 'done' | 'now' | 'later'; nowText?: string; progress?: number }) {
+  if (state === 'now') {
+    return (
+      <div className="sh-chunky sh-chunky-now flex items-start gap-3.5 px-4 py-[18px]" aria-current="time">
+        <span aria-hidden="true" className="grid size-[52px] shrink-0 place-items-center rounded-2xl bg-accent text-on-accent"><Icon className="size-6" /></span>
+        <span className="min-w-0 flex-1">
+          {nowText && <StatusPill tone="now">{nowText}</StatusPill>}
+          <span className="sh-display mt-1.5 block text-title-sm">{title}</span>
+          <span className="block text-meta text-ink-600">{meta}</span>
+          {progress != null && (
+            <span role="meter" aria-label={t('timetable.lessonProgress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)} className="relative mt-3 block h-2 overflow-hidden rounded-full bg-track">
+              <i className="sh-bar-fill absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${progress}%` }} />
+            </span>
+          )}
+        </span>
+      </div>
+    );
+  }
+  const done = state === 'done';
+  return (
+    <div className={`sh-chunky flex min-h-[72px] items-center gap-3.5 px-4 py-3 ${done ? 'sh-chunky-done' : ''}`}>
+      <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-[14px] ${done ? 'bg-white text-ink-600' : 'bg-fill text-ink'}`}><Icon className="size-[22px]" /></span>
+      <span className="min-w-0 flex-1">
+        <span className={`sh-display block text-row ${done ? 'text-ink-600' : ''}`}>{title}</span>
+        <span className="block text-meta text-ink-600">{meta}</span>
+      </span>
+      {done && (
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-ink-600" role="img" aria-label={t('timetable.finished')}>
+          <Check aria-hidden="true" className="size-4" />
+        </span>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------ child switcher (B) */
+/** A pill like an account switcher. A native select sits on top, so phones show their own picker. */
+export function SwitcherPill({ label, value, options, onChange }:
+  { label: string; value: string; options: { value: string; text: string }[]; onChange: (v: string) => void }) {
+  const current = options.find((o) => o.value === value)?.text ?? '';
+  return (
+    <span className="sh-switch relative inline-flex min-h-11 items-center gap-1 rounded-full bg-fill px-3.5 text-body font-semibold text-ink">
+      <span aria-hidden="true" className="max-w-[9rem] truncate">{current}</span>
+      <ChevronDown aria-hidden="true" className="size-4" />
+      <select aria-label={label} value={value} onChange={(e) => onChange((e.target as HTMLSelectElement).value)}
+        className="absolute inset-0 cursor-pointer appearance-none rounded-full opacity-0">
+        {options.map((o) => <option key={o.value} value={o.value}>{o.text}</option>)}
+      </select>
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------ empty states (C) */
+export type IlloKind = 'caught-up' | 'no-homework' | 'no-messages' | 'no-lessons';
+
+/** Hand-drawn line drawings: neutral strokes, at most one green detail. */
+export function Illustration({ kind }: { kind: IlloKind }) {
+  const svg = (children: ReactNode) => (
+    <svg className="sh-illo mb-2" width="200" height="132" viewBox="0 0 200 132" aria-hidden="true" data-illustration={kind}>{children}</svg>
+  );
+  const sun = (
+    <>
+      <circle className="il-line" cx="36.5" cy="40.5" r="7.6" />
+      <path className="il-line" d="M36.6 25.4v3.6M36.4 52.2v3.5M21.6 40.4h3.6M48 40.6h3.6M26 30l2.5 2.4M44.6 48.7l2.5 2.5M26.1 51l2.5-2.5M44.8 32.4l2.4-2.5" />
+    </>
+  );
+  const sparkle = <path className="il-line" d="M150.4 28.6v8.4M146.2 32.8h8.4M171.8 46.4v5.2M169.2 49h5.2" />;
+  const sprig = (
+    <>
+      <path className="il-line" d="M164.5 117.4c-1.6-12.4.3-24.6 6.8-35.4" />
+      <path className="il-leaf" d="M166.2 100.5c-7.9-.8-12.6-6.2-13.4-12.9 7.3.2 12.6 5.4 13.4 12.9z" />
+      <path className="il-leaf" d="M168.6 90.4c1.6-7.4 7.4-11.6 14.2-11.4-1.3 7.2-7 11.4-14.2 11.4z" />
+      <path className="il-leaf" d="M171 82.4c-4-6-3.2-12.6 1.4-17.3 3.6 5.6 2.9 12.3-1.4 17.3z" />
+    </>
+  );
+  const ground = <path className="il-soft" d="M30 118c18-3 40-2 66-3.4s54 1.6 74-1.1" />;
+  if (kind === 'caught-up') {
+    return svg(
+      <>
+        {ground}
+        <path className="il-fill" d="M55.5 63.2 99.6 33.8c.8-.5 1.8-.5 2.6 0l43.9 29.6v49.4c0 1.6-1.2 2.7-2.8 2.7H58.2c-1.5 0-2.8-1.2-2.8-2.8z" />
+        <path className="il-card" d="M66.4 76.5 66 44.6c0-2.3 1.7-3.9 4-3.9l61.2.4c2.2 0 3.9 1.8 3.9 4l-.2 31.8" />
+        <path className="il-line" d="M78.5 53.3c9.4-.6 18.5-.4 26.7.2M78.4 62.6c13.8-.5 28.7-.3 43.7.4" />
+        <circle className="il-ok" cx="122.4" cy="53.6" r="9.2" />
+        <path className="il-ok-line" d="m118.2 53.9 3 3 5.3-6" />
+        <path className="il-card" d="M55.6 64.1 98.4 92.6c1.5 1 3.4 1 4.9 0l42.8-28.8v49c0 1.6-1.3 2.9-2.9 2.9H58.3c-1.5 0-2.7-1.2-2.7-2.7z" />
+        <path className="il-line" d="M56.6 114 88.2 85.4M145.2 114.3l-32-28.7" />
+        {sprig}{sun}{sparkle}
+      </>,
+    );
+  }
+  if (kind === 'no-homework') {
+    // An open exercise book with a pencil resting on it, and a tick.
+    return svg(
+      <>
+        {ground}
+        <path className="il-fill" d="M48 46.5c17.6-4.8 35.3-4.3 52.6 3.4v62.2c-17.4-7.2-35-7.8-52.6-3.3z" />
+        <path className="il-card" d="M100.6 49.9c17.3-7.6 35-8.3 52.7-3.6v62.4c-17.7-4.6-35.3-4-52.7 3.4z" />
+        <path className="il-line" d="M58.6 60.4c10.3-1.9 20.6-1.6 31 1.2M58.4 72.2c10.4-1.8 20.8-1.4 31.2 1.4M58.6 84.2c7.4-1.2 14.6-1 21.8.6" />
+        <path className="il-line" d="M112.4 62c10.2-3 20.6-3.6 31-1.8M112.6 74c6.4-1.9 12.8-2.6 19.4-2.2" />
+        <circle className="il-ok" cx="131" cy="91.6" r="9.2" />
+        <path className="il-ok-line" d="m126.8 91.9 3 3 5.3-6" />
+        <path className="il-card" d="m150.8 24.4 9.2 4.6-26.6 53.1-11.4 6.4.2-12.9z" />
+        <path className="il-line" d="m146.6 32.8 9.2 4.6M122.2 75.6l11.2 6.5" />
+        {sun}
+      </>,
+    );
+  }
+  if (kind === 'no-messages') {
+    // Two speech bubbles, the front one empty, and a little paper plane.
+    return svg(
+      <>
+        {ground}
+        <path className="il-fill" d="M92 34.6h54.5c5 0 8.7 3.8 8.7 8.7v27.5c0 4.9-3.7 8.7-8.7 8.7h-6.2l.6 12.4-13.6-12.4H92c-4.9 0-8.7-3.8-8.7-8.7V43.3c0-4.9 3.8-8.7 8.7-8.7z" />
+        <path className="il-card" d="M53.8 55.6h52.6c5 0 8.8 3.8 8.8 8.7v27.4c0 5-3.8 8.8-8.8 8.8H74.6L60 113.4l.9-12.9h-7.1c-4.9 0-8.7-3.8-8.7-8.8V64.3c0-4.9 3.8-8.7 8.7-8.7z" />
+        <circle className="il-line" cx="66.6" cy="78" r="1.2" />
+        <circle className="il-line" cx="80" cy="78" r="1.2" />
+        <circle className="il-line" cx="93.4" cy="78" r="1.2" />
+        <path className="il-line" d="m161.4 22.6-24.2 9.6 9.4 4.4 2.4 10.8 5.6-6.2 7.2 3.6z" />
+        <path className="il-line" d="m146.6 36.6 14.8-14" />
+        {sun}
+      </>,
+    );
+  }
+  // no-lessons: a calendar page with a sun rising behind it.
+  return svg(
+    <>
+      {ground}
+      <circle className="il-fill" cx="134" cy="58" r="20" />
+      <path className="il-line" d="M134 26v5M161.4 58h5M154 37.8l3.6-3.6M114 37.8l-3.6-3.6" />
+      <rect className="il-card" x="58" y="44" width="70" height="66" rx="10" />
+      <path className="il-line" d="M58 62h70M74 36.5v14M112 36.5v14" />
+      <path className="il-line" d="M73 78.4h8M89 78.4h8M105 78.4h8M73 92.4h8M89 92.4h8" />
+      <circle className="il-ok" cx="109" cy="92.4" r="6.4" />
+      {sprig}
+    </>,
+  );
+}
+
+export function EmptyIllustrated({ kind, title, children, dashed = true, action }:
+  { kind: IlloKind; title: string; children?: ReactNode; dashed?: boolean; action?: ReactNode }) {
+  return (
+    <div className={`flex flex-col items-center gap-1.5 px-6 pb-7 pt-6 text-center ${dashed ? 'sh-empty-dashed' : ''}`} data-empty="">
+      <Illustration kind={kind} />
+      <p className="sh-display text-title-sm">{title}</p>
+      {children && <p className="max-w-[270px] text-subhead text-ink-600">{children}</p>}
+      {action && <div className="pt-3">{action}</div>}
+    </div>
+  );
+}
+
+/** Scrolls a list into view once; used to bring the current lesson up. */
+export function useScrollIntoView<T extends HTMLElement>(when: boolean) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    if (when) ref.current?.scrollIntoView?.({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' });
+  }, [when]);
+  return ref;
+}

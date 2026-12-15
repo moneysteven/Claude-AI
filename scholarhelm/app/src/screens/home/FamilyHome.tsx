@@ -1,17 +1,28 @@
-// Parent or guardian home (V12 makeover): the greeting, then three plain
-// groups of rows: "Today" (each child's register and anything to decide),
-// "Your children" (attendance this term) and alerts from the school.
+// Parent or guardian home, step 2b "B and C mixed" (docs/design/STEP2-MIX-BC.md):
+// a friendly centred greeting (C), a child switcher in the top bar and the
+// hero card with the selected child's attendance and the one green button
+// (B), round quick actions (B), "Things to do" as chunky cards with status
+// pills (C), "Your children" with attendance rings (C) and alerts from the
+// school, with a drawing when there are none (C).
 // The bus is not shown here: there is no live bus until the schools fit
 // GPS trackers (busLine is kept for when they do).
-import { useState } from 'react';
-import { UserRound } from 'lucide-react';
-import { Badge, Card, EmptyState, Loadable, type BadgeKind } from '../../design';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link } from 'react-router';
+import { Bell, FileText, FlaskConical, MessageCircle, Megaphone, NotebookPen, Send, ShieldCheck, UserRound, Wallet } from 'lucide-react';
+import { EmptyState, Loadable } from '../../design';
+import {
+  EmptyIllustrated, Greeting, Hero, HeroBar, HeroButton, HeroNumber, QuickActions, Ring, Section, StatusPill,
+  SwitcherPill, TaskCard, Crest,
+} from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
-import { formatDay, formatPercent, relativeTime } from '../../lib/format';
-import { GreetingCard } from './GreetingCard';
-import { EmptyRow, Row, type Status } from './rows';
+import { formatDay, formatPercent, greeting, relativeTime, todayJm } from '../../lib/format';
+import { setSelectedChild, useSelectedChild } from '../../lib/child';
+import { t, type StringKey } from '../../lib/i18n';
 import { supabase } from '../../lib/supabase';
 import { useRpc } from '../../lib/useRpc';
+import { duePill } from './pills';
+import { currentStage, type FamilySba } from '../academics/shared';
 
 type Mark = 'present' | 'late' | 'absent' | 'excused';
 
@@ -35,7 +46,7 @@ interface FamilyToday {
   alerts: { id: string; kind: string; title: string; body: string | null; link: string | null; read: boolean; created_at: string }[];
 }
 
-const MARK_TEXT: Record<Mark, string> = { present: 'Present', late: 'Late', absent: 'Absent', excused: 'Excused' };
+interface ChildHomework { id: string; title: string; due_on: string; subject: string; child: string; done: boolean }
 
 export function busLine(bus: NonNullable<Child['bus']>): string {
   const ev = bus.last_event?.event ?? null;
@@ -50,8 +61,6 @@ export function busLine(bus: NonNullable<Child['bus']>): string {
   return `Bus: ${bus.route}`;
 }
 
-const STATUS: Record<Mark, Status> = { present: 'green', late: 'orange', absent: 'red', excused: null };
-
 function isLow(child: Child, fallbackAlert: number | null): { low: boolean; alertAt: number | null } {
   const alertAt = child.alert_percent ?? fallbackAlert;
   return { low: alertAt != null && child.attendance_rate != null && child.attendance_rate < alertAt, alertAt };
@@ -59,8 +68,54 @@ function isLow(child: Child, fallbackAlert: number | null): { low: boolean; aler
 
 function todayText(c: Child): string {
   const m = c.attendance_today;
-  if (!m) return 'Register not taken yet';
-  return `${MARK_TEXT[m.status]} today${m.minutes_late ? `, ${m.minutes_late} min` : ''}`;
+  if (!m) return t('family.registerNotTaken');
+  return t(`family.mark.${m.status}` as StringKey) + (m.minutes_late ? t('family.minutesLate', { n: m.minutes_late }) : '');
+}
+
+/** Homework due soon for the children's classes (families can read their children's classes). */
+function useChildHomework(children: Child[] | undefined, today: string | undefined) {
+  const [rows, setRows] = useState<ChildHomework[] | null>(null);
+  const ids = children?.map((c) => c.id).join(',') ?? '';
+  useEffect(() => {
+    if (!children?.length || !today) return;
+    let live = true;
+    (async () => {
+      const s = await supabase.from('students').select('id, class_id').in('id', children.map((c) => c.id));
+      const classes = ((s.data as { id: string; class_id: string | null }[]) ?? []).filter((x) => x.class_id);
+      if (!classes.length) return live && setRows([]);
+      const [h, done] = await Promise.all([
+        supabase.from('homework').select('id, title, due_on, class_subjects!inner(class_id, subjects(name))')
+          .in('class_subjects.class_id', classes.map((c) => c.class_id)).gte('due_on', today).order('due_on').limit(12),
+        supabase.from('homework_completions').select('homework_id, student_id'),
+      ]);
+      if (!live) return;
+      const doneSet = new Set(((done.data as { homework_id: string; student_id: string }[]) ?? []).map((d) => `${d.homework_id}:${d.student_id}`));
+      const list: ChildHomework[] = [];
+      for (const hw of (h.data as unknown as { id: string; title: string; due_on: string; class_subjects: { class_id: string; subjects: { name: string } } }[]) ?? []) {
+        for (const st of classes.filter((c) => c.class_id === hw.class_subjects.class_id)) {
+          list.push({ id: hw.id, title: hw.title, due_on: hw.due_on, subject: hw.class_subjects.subjects.name, child: st.id, done: doneSet.has(`${hw.id}:${st.id}`) });
+        }
+      }
+      setRows(list);
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids, today]);
+  return rows;
+}
+
+/** The child switcher, put in the middle of the top bar (only with more than one child). */
+function ChildSwitcher({ kids, selected }: { kids: Child[]; selected: string }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById('sh-topbar-centre')), []);
+  if (!slot || kids.length < 2) return null;
+  return createPortal(
+    <SwitcherPill label={t('family.chooseChild')} value={selected} onChange={setSelectedChild}
+      options={kids.map((k) => ({ value: k.id, text: k.first_name }))} />,
+    slot,
+  );
 }
 
 export function FamilyHome() {
@@ -68,6 +123,10 @@ export function FamilyHome() {
   const state = useRpc<FamilyToday>('home_family');
   const [busy, setBusy] = useState(false);
   const fallback = active?.settings?.attendance_alert_percent ?? null;
+  const d = state.data;
+  const selectedId = useSelectedChild(d?.children.map((c) => c.id) ?? []);
+  const homework = useChildHomework(d?.children, d?.today);
+  const sba = useRpc<{ student_id: string; sbas: FamilySba[] }[]>('sba_family');
 
   async function markAllRead() {
     setBusy(true);
@@ -76,75 +135,127 @@ export function FamilyHome() {
     state.reload();
   }
 
-  const d = state.data;
-  const consent = d?.children.filter((c) => !c.consent_given) ?? [];
-  const low = d?.children.filter((c) => isLow(c, fallback).low) ?? [];
-  const needs = d ? consent.length + low.length + (d.unread > 0 ? 1 : 0) : null;
-
   return (
     <>
-      <GreetingCard name={ctx?.profile?.first_name ?? ''} dateLine={d ? formatDay(d.today) : undefined} needs={needs} />
+      <Greeting hello={greeting()} name={ctx?.profile?.first_name ?? ''} date={formatDay(d?.today ?? todayJm())} school={(d?.children.length ?? 0) > 1 ? active?.school?.name : undefined} />
       <Loadable state={state}>
-        {(d) => (
-          <div className="space-y-8">
-            {d.children.length === 0 ? (
-              <Card>
-                <EmptyState icon={UserRound} title="No children linked yet">
-                  The school links your children to your account. If one is missing, contact the school office.
-                </EmptyState>
-              </Card>
-            ) : (
-              <Card title="Today" flush>
-                <div className="divide-y divide-line">
+        {(d) => {
+          if (d.children.length === 0) {
+            return (
+              <div className="sh-chunky">
+                <EmptyState icon={UserRound} title={t('family.noChildren')}>{t('family.noChildrenBody')}</EmptyState>
+              </div>
+            );
+          }
+          const kid = d.children.find((c) => c.id === selectedId) ?? d.children[0]!;
+          const { low, alertAt } = isLow(kid, fallback);
+          const consent = d.children.filter((c) => !c.consent_given);
+          const name = (id: string) => d.children.find((c) => c.id === id)?.first_name ?? '';
+          // One card per piece of homework, naming every child who still has it to do.
+          const todo = Object.values((homework ?? []).filter((h) => !h.done).reduce<Record<string, ChildHomework & { kids: string[] }>>((acc, h) => {
+            (acc[h.id] ??= { ...h, kids: [] }).kids.push(name(h.child));
+            return acc;
+          }, {}));
+          const stages = (sba.data ?? []).flatMap((k) => k.sbas.map((s) => {
+            const list = s.stages ?? [];
+            const i = currentStage(list);
+            return i === null ? null : { kid: k.student_id, sba: s, stage: list[i]!, n: i + 1 };
+          })).filter((x): x is NonNullable<typeof x> => x !== null).slice(0, 3);
+          const things = consent.length + todo.length + stages.length;
+          // At most four cards on Home; the rest are one tap away.
+          const shownTodo = todo.slice(0, Math.max(0, 4 - consent.length));
+          const shownStages = stages.slice(0, Math.max(0, 4 - consent.length - shownTodo.length));
+          return (
+            <div className="space-y-8">
+              <ChildSwitcher kids={d.children} selected={kid.id} />
+              <div className="space-y-6">
+                <Hero title={t('family.heroTitle', { name: kid.first_name })}
+                  label={d.children.length > 1 ? t('family.heroLabelNamed', { name: kid.first_name }) : t('family.heroLabel')}
+                  aside={<><Crest school={active?.school} size={18} />{kid.class ?? ''}</>}>
+                  <HeroNumber value={kid.attendance_rate} unit="%" />
+                  <p className={`text-subhead ${low ? 'sh-hero-red' : 'sh-hero-sub'}`}>
+                    {alertAt == null ? todayText(kid)
+                      : low ? t('family.belowTarget', { target: formatPercent(alertAt) })
+                        : t('family.onTarget', { target: formatPercent(alertAt) })}
+                  </p>
+                  {alertAt != null && <p className="sh-hero-sub text-caption">{todayText(kid)}</p>}
+                  <HeroBar pct={kid.attendance_rate ?? 0} target={alertAt} tone={low ? 'red' : 'green'} label={t('family.heroBar')} />
+                  <HeroButton to="/attendance" icon={Send}>{t('family.sendNote')}</HeroButton>
+                </Hero>
+                <QuickActions items={[
+                  { to: '/messages', label: t('quick.message'), icon: MessageCircle },
+                  { to: '/marks', label: t('quick.report'), icon: FileText },
+                  { to: '/fees', label: t('quick.fees'), icon: Wallet },
+                  { to: '/notices', label: t('quick.notices'), icon: Megaphone },
+                ]} />
+              </div>
+
+              <Section title={t('family.thingsToDo')} count={consent.length + shownTodo.length + shownStages.length}>
+                {things === 0 && homework !== null ? (
+                  <EmptyIllustrated kind="no-homework" title={t('family.nothingToDo')}>{t('family.nothingToDoBody')}</EmptyIllustrated>
+                ) : (
+                  <div className="space-y-3">
+                    {consent.map((c) => (
+                      <TaskCard key={`c-${c.id}`} to="/privacy" icon={ShieldCheck} title={t('family.consentNeeded', { name: c.first_name })}
+                        detail={t('family.consentDetail', { name: c.first_name })} pill={<StatusPill tone="waiting">{t('pill.waiting')}</StatusPill>} />
+                    ))}
+                    {shownTodo.map((h) => {
+                      const p = duePill(h.due_on, d.today, h.done);
+                      return (
+                        <TaskCard key={h.id} icon={NotebookPen} title={h.title}
+                          detail={`${h.kids.join(t('common.and'))} · ${h.subject}`} pill={<StatusPill tone={p.tone}>{p.text}</StatusPill>} />
+                      );
+                    })}
+                    {shownStages.map(({ kid: k, sba: s, stage, n }) => {
+                      const p = duePill(stage.due_on, d.today, false);
+                      return (
+                        <TaskCard key={stage.id + k} to="/sba" icon={FlaskConical} title={t('family.sbaStage', { title: s.title, n })}
+                          detail={`${name(k)} · ${stage.title}`} pill={<StatusPill tone={p.tone}>{p.text}</StatusPill>} />
+                      );
+                    })}
+                  </div>
+                )}
+              </Section>
+
+              <Section title={d.children.length === 1 ? t('family.yourChild') : t('family.yourChildren')}>
+                <div className="grid grid-cols-2 gap-4">
                   {d.children.map((c) => {
-                    const m = c.attendance_today;
+                    const r = isLow(c, fallback);
                     return (
-                      <Row key={`t-${c.id}`} status={m ? STATUS[m.status] : null} title={c.first_name} detail={todayText(c)}
-                        trailing={m ? <Badge kind={m.status as BadgeKind}>{MARK_TEXT[m.status]}</Badge> : undefined} />
+                      <Link key={c.id} to="/attendance" onClick={() => setSelectedChild(c.id)}
+                        className="sh-chunky flex flex-col items-center gap-0.5 px-3 pb-4 pt-5 text-center text-ink no-underline hover:no-underline">
+                        <Ring pct={c.attendance_rate} tone={r.low ? 'red' : 'green'}>
+                          <span aria-hidden="true" className="sh-display grid size-[50px] place-items-center rounded-full bg-fill text-title-sm">{c.first_name.slice(0, 1)}</span>
+                        </Ring>
+                        <span className="sh-display mt-2.5 text-row">{c.first_name}<span className="sr-only"> {c.last_name}</span></span>
+                        <span className="text-caption text-ink-600">{c.class ?? ''}</span>
+                        <span className="mt-2.5"><StatusPill tone={r.low ? 'overdue' : 'done'}>{t('family.attendancePct', { pct: formatPercent(c.attendance_rate) })}</StatusPill></span>
+                      </Link>
                     );
                   })}
-                  {consent.map((c) => (
-                    <Row key={`c-${c.id}`} to="/privacy" status="orange" title={`Consent needed for ${c.first_name}`}
-                      detail={`Decide how ${c.first_name}'s information is used`} />
-                  ))}
                 </div>
-              </Card>
-            )}
+                {alertAt != null && <p className="mt-3 text-center text-caption text-ink-600">{t('family.ringNote', { target: formatPercent(alertAt) })}</p>}
+              </Section>
 
-            {d.children.length > 0 && (
-              <Card title={d.children.length === 1 ? 'Your child' : 'Your children'} flush>
-                <div className="divide-y divide-line">
-                  {d.children.map((c) => {
-                    const { low, alertAt } = isLow(c, fallback);
-                    return (
-                      <Row key={c.id} to="/attendance" status={low ? 'red' : null}
-                        title={`${c.first_name} ${c.last_name}`}
-                        detail={`${c.class ? `${c.class} · ` : ''}Attendance this term${low ? `, below the ${formatPercent(alertAt)} target` : ''}`}
-                        trailing={<span className={`text-row font-semibold tabular-nums ${low ? 'text-danger' : 'text-ink'}`}>{formatPercent(c.attendance_rate)}</span>} />
-                    );
-                  })}
-                </div>
-              </Card>
-            )}
-
-            <Card title="Alerts from the school" flush
-              action={d.unread > 0 ? (
-                <button type="button" className="inline-flex min-h-11 items-center font-semibold text-ink disabled:opacity-60" disabled={busy} onClick={markAllRead}>Mark all read</button>
-              ) : undefined}>
-              {d.alerts.length === 0 ? (
-                <EmptyRow>No alerts. Absences and school notices show here.</EmptyRow>
-              ) : (
-                <div className="divide-y divide-line">
-                  {d.alerts.map((a) => (
-                    <Row key={a.id} to={a.link ?? '/notifications'} title={a.title}
-                      detail={`${a.body ? `${a.body} · ` : ''}${relativeTime(a.created_at)}`}
-                      trailing={a.read ? undefined : <span className="size-2 shrink-0 rounded-full bg-helm" role="img" aria-label="New" />} />
-                  ))}
-                </div>
-              )}
-            </Card>
-          </div>
-        )}
+              <Section title={t('family.alerts')} id="alerts"
+                action={d.unread > 0 ? (
+                  <button type="button" className="inline-flex min-h-11 items-center text-ink disabled:opacity-60" disabled={busy} onClick={markAllRead}>{t('family.markAllRead')}</button>
+                ) : undefined}>
+                {d.alerts.length === 0 ? (
+                  <EmptyIllustrated kind="caught-up" title={t('empty.caughtUp')}>{t('family.noAlerts', { school: active?.school?.name ?? '' })}</EmptyIllustrated>
+                ) : (
+                  <div className="space-y-3">
+                    {d.alerts.slice(0, 3).map((a) => (
+                      <TaskCard key={a.id} to={a.link ?? '/notifications'} icon={Bell} title={a.title}
+                        detail={`${a.body ? `${a.body} · ` : ''}${relativeTime(a.created_at)}`}
+                        pill={a.read ? undefined : <StatusPill tone="date">{t('pill.new')}</StatusPill>} />
+                    ))}
+                  </div>
+                )}
+              </Section>
+            </div>
+          );
+        }}
       </Loadable>
     </>
   );
