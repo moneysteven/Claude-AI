@@ -211,8 +211,9 @@
     // Allow/disallow testing manual linking of accounts
     "enable_manual_linking": false,
     // Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-    // ScholarHelm: at least 10 characters (the app also shows a strength meter).
-    "minimum_password_length": 10,
+    // ScholarHelm (step 3): at least 15 characters. Set the same value in the hosted
+    // dashboard (Authentication > Providers > Email > Minimum password length).
+    "minimum_password_length": 15,
     // Passwords that do not meet the following requirements will be rejected as weak. Supported values
     // are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
     "password_requirements": "letters_digits",
@@ -251,11 +252,21 @@
     },
 
     // Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-    // "captcha": {
-    //   "enabled": true,
-    //   "provider": "hcaptcha",
-    //   "secret": ""
-    // },
+    // ScholarHelm (step 3): Cloudflare Turnstile on sign-in and password reset.
+    // The secret below is Cloudflare's PUBLISHED TEST secret (it accepts any
+    // answer); it is not a real key and must never be used on the hosted
+    // project. The hosted project stays off until the owner creates a free
+    // Turnstile key (Owner question Q35) and enters it in the dashboard
+    // (Authentication > Attack Protection), never in git.
+    // Off here by default: Supabase Auth checks every answer with Cloudflare,
+    // and a computer that cannot reach challenges.cloudflare.com could then
+    // not sign in at all. `scripts/test-captcha.sh` switches it on for the
+    // lockout tests. Switch this to true once the app sends Turnstile answers.
+    "captcha": {
+      "enabled": false,
+      "provider": "turnstile",
+      "secret": "1x0000000000000000000000000000000AA"
+    },
 
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.
@@ -276,7 +287,8 @@
       // Number of characters used in the email OTP.
       "otp_length": 6,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
-      "otp_expiry": 3600,
+      // ScholarHelm (step 3): reset codes last 15 minutes.
+      "otp_expiry": 900,
 
       // Use a production-ready SMTP server
       // "smtp": {
@@ -289,13 +301,15 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // ScholarHelm (step 3): the password reset email carries a 6-digit code,
+      // not a link. Only the local mail catcher is used until the owner chooses
+      // an email service (Owner question Q33).
+      "template": {
+        "recovery": {
+          "subject": "Your ScholarHelm JA reset code",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
@@ -455,6 +469,16 @@
       // Allow dynamic client registration
       "allow_dynamic_registration": false
     }
+  },
+
+  // ScholarHelm (step 3): these Edge Functions check the caller themselves
+  // (the person's token, the device signature, or the reset code), so the
+  // gateway's own token check is off for them. The phone unlocks with the
+  // PIN before it has a fresh token.
+  "functions": {
+    "pin": { "verify_jwt": false },
+    "reset": { "verify_jwt": false },
+    "upload": { "verify_jwt": false }
   },
 
   "edge_runtime": {
