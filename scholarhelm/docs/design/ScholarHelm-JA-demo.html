@@ -4756,6 +4756,257 @@ body { font-family: var(--font) !important; letter-spacing: -0.005em; }
 .home-hero .hh-date { text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; font-weight: 500 !important; color: var(--label2) !important; }
 .home-hero h1 { font-family: var(--v12-display) !important; font-size: 30px !important; line-height: 1.15 !important; letter-spacing: -0.02em !important; }
 .home-hero { padding-bottom: 0 !important; min-height: 0 !important; }
+/* ===================================================================
+   V13, step 2b: "B and C mixed" (owner, 15 December 2026).
+   Rules in docs/design/STEP2-MIX-BC.md; tokens copied from
+   docs/design/mockups/build-step2a.mjs (Day and Night blocks).
+   =================================================================== */
+:root {
+  --v13-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", Roboto, "Segoe UI", system-ui, sans-serif;
+  --v13-round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Inter", Roboto, system-ui, sans-serif;
+  --v13-page: #f2f2f7; --v13-card: #ffffff; --v13-bar: #f9f9fb; --v13-ink: #0f1419; --v13-sub: #536471; --v13-line: #dcdee2; --v13-fill: #eceef1;
+  --v13-accent: #0b6b4f; --v13-onaccent: #ffffff; --v13-accent-edge: #064a36;
+  --v13-red: #c0281e; --v13-redbar: #e5372c; --v13-orange: #a84a00; --v13-orange-bg: #fff1e0; --v13-red-bg: #fdecea; --v13-green: #1f7a3a; --v13-green-bg: #e6f4ea;
+  --v13-tabi: #5d6873; --v13-track: #e6e8eb; --v13-demo-bg: #fff4c2; --v13-demo-ink: #6b4f00;
+  --v13-hero: #0f1419; --v13-hero-ink: #ffffff; --v13-hero-sub: #aab4bd; --v13-hero-track: #2f3640; --v13-hero-red: #ff8a80; --v13-hero-orange: #ffb35c; --v13-hero-bar: #ff6b61; --v13-hero-btn: #3ccf8e; --v13-hero-on: #0f1419;
+  /* The app's own tokens follow, so every tab shares one palette. */
+  --bg: var(--v13-page); --bg-solid: var(--v13-page); --card: var(--v13-card); --card-solid: var(--v13-card); --card2: var(--v13-page);
+  --label: var(--v13-ink); --label2: var(--v13-sub); --label3: #616d78; --sep: var(--v13-line); --x11-line: var(--v13-line);
+  --v12-page: var(--v13-page); --v12-group: var(--v13-card); --v12-line: var(--v13-line); --v12-accent: var(--v13-accent); --v12-accent-ink: var(--v13-onaccent);
+  --v12-r: var(--v13-red); --v12-o: var(--v13-orange); --v12-g: var(--v13-green);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --v13-page: #000000; --v13-card: #16181c; --v13-bar: #0b0c0d; --v13-ink: #e7e9ea; --v13-sub: #8b98a5; --v13-line: #2f3336; --v13-fill: #202327;
+    --v13-accent: #3ccf8e; --v13-onaccent: #0f1419; --v13-accent-edge: #1f8a5b;
+    --v13-red: #ff6b6b; --v13-redbar: #ff5a52; --v13-orange: #ffad1f; --v13-orange-bg: #2a1f0a; --v13-red-bg: #2a1214; --v13-green: #3ccf8e; --v13-green-bg: #0f2a1d;
+    --v13-tabi: #8b98a5; --v13-track: #2a2d31; --v13-demo-bg: #2b2405; --v13-demo-ink: #f5c400;
+    --v13-hero: #ffffff; --v13-hero-ink: #0f1419; --v13-hero-sub: #536471; --v13-hero-track: #e6e8eb; --v13-hero-red: #c0281e; --v13-hero-orange: #a84a00; --v13-hero-bar: #e5372c; --v13-hero-btn: #0b6b4f; --v13-hero-on: #ffffff;
+    --label3: #7f8b97; --fill: rgba(231, 233, 234, 0.1);
+  }
+}
+:root[data-theme="dark"] {
+  --v13-page: #000000; --v13-card: #16181c; --v13-bar: #0b0c0d; --v13-ink: #e7e9ea; --v13-sub: #8b98a5; --v13-line: #2f3336; --v13-fill: #202327;
+  --v13-accent: #3ccf8e; --v13-onaccent: #0f1419; --v13-accent-edge: #1f8a5b;
+  --v13-red: #ff6b6b; --v13-redbar: #ff5a52; --v13-orange: #ffad1f; --v13-orange-bg: #2a1f0a; --v13-red-bg: #2a1214; --v13-green: #3ccf8e; --v13-green-bg: #0f2a1d;
+  --v13-tabi: #8b98a5; --v13-track: #2a2d31; --v13-demo-bg: #2b2405; --v13-demo-ink: #f5c400;
+  --v13-hero: #ffffff; --v13-hero-ink: #0f1419; --v13-hero-sub: #536471; --v13-hero-track: #e6e8eb; --v13-hero-red: #c0281e; --v13-hero-orange: #a84a00; --v13-hero-bar: #e5372c; --v13-hero-btn: #0b6b4f; --v13-hero-on: #ffffff;
+  --label3: #7f8b97; --fill: rgba(231, 233, 234, 0.1);
+}
+html, body { background: var(--v13-page) !important; }
+body { font-family: var(--v13-sans) !important; color: var(--v13-ink); }
+.v13-ic { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; display: block; }
+
+/* ---------- Top bar (B): avatar and crest left, child switcher centre, bell or search right; demo label under it ---------- */
+body.v13-on #navbar { background: var(--v13-page) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; border: 0 !important; height: auto !important; }
+body.v13-on .navbar-inner { display: grid !important; grid-template-columns: 36px 30px 1fr auto 1fr 36px; grid-template-rows: 52px auto; align-items: center; column-gap: 8px; padding: 0 20px 6px !important; max-width: 1080px; margin: 0 auto; height: auto !important; }
+body.v13-on .nav-right { display: contents !important; }
+body.v13-on .nav-school, body.v13-on .nav-title { display: none !important; }
+body.v13-on #role-btn { grid-column: 1; grid-row: 1; width: 36px !important; height: 36px !important; border-radius: 50% !important; background: var(--v13-fill) !important; color: var(--v13-ink) !important; font: 600 13px/1 var(--v13-sans) !important; letter-spacing: .02em; box-shadow: none !important; border: 0 !important; }
+body.v13-on #role-btn span { color: var(--v13-ink) !important; font-size: 13px !important; }
+body.v13-on .v13-crest { grid-column: 2; grid-row: 1; display: grid; place-items: center; width: 30px; height: 30px; }
+.v13-crest { display: none; }
+.v13-crest-svg .c-sh, .v13-hero-tag .c-sh { fill: var(--v13-fill); stroke: var(--v13-sub); stroke-width: 1.25; }
+.v13-crest-svg .c-mk { fill: none; stroke: var(--v13-ink); stroke-width: 2.2; stroke-linejoin: round; }
+.v13-crest-svg .c-ln { fill: none; stroke: var(--v13-ink); stroke-width: 1.6; stroke-linecap: round; }
+body.v13-on .v13-switch { grid-column: 4; grid-row: 1; display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 12px 0 16px; border-radius: 999px; border: 0; background: var(--v13-fill); color: var(--v13-ink); font: 600 17px/1 var(--v13-sans); letter-spacing: -.01em; cursor: pointer; transition: transform .15s ease-out; }
+.v13-switch[hidden], .v13-search[hidden] { display: none !important; }
+body:not(.v13-on) .v13-switch, body:not(.v13-on) .v13-search { display: none !important; }
+.v13-switch:active { transform: scale(.96); }
+body.v13-on #note-btn, body.v13-on .v13-search { grid-column: 6; grid-row: 1; justify-self: end; width: 36px !important; height: 36px !important; border-radius: 50% !important; background: transparent !important; color: var(--v13-ink) !important; border: 0 !important; box-shadow: none !important; display: grid; place-items: center; cursor: pointer; }
+body.v13-on #note-btn > i { position: absolute; top: 5px; right: 6px; min-width: 9px; width: 9px; height: 9px; padding: 0; border-radius: 50%; font-size: 0; background: var(--v13-redbar); box-shadow: 0 0 0 2px var(--v13-page); }
+body.v13-on .v13-search { position: relative; }
+body.v13-on .demo-pill { grid-column: 1 / -1; grid-row: 2; justify-self: center; position: static !important; order: 0 !important; margin: 0 !important; padding: 3px 10px !important; border-radius: 999px !important; background: var(--v13-demo-bg) !important; color: var(--v13-demo-ink) !important; font: 600 13px/18px var(--v13-sans) !important; box-shadow: none !important; white-space: nowrap; }
+body.v13-on .demo-pill .pill-more { display: none; }
+
+/* Child menu under the switcher */
+.v13-menu { position: fixed; z-index: 60; top: 56px; left: 50%; transform: translateX(-50%); width: min(320px, calc(100vw - 40px)); padding: 6px; border-radius: 20px; background: var(--v13-card); border: 1.5px solid var(--v13-line); box-shadow: 0 3px 0 var(--v13-line), 0 18px 40px -18px rgba(0, 0, 0, .35); animation: v13Pop .18s cubic-bezier(.2, .8, .2, 1) both; }
+.v13-menu button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 14px; background: none; color: var(--v13-ink); font: inherit; text-align: left; cursor: pointer; }
+.v13-menu button:hover, .v13-menu button:focus-visible { background: var(--v13-fill); outline: none; }
+.v13-menu button > .v13-ic { color: var(--v13-accent); }
+@keyframes v13Pop { from { opacity: 0; transform: translate(-50%, -6px) scale(.98); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* ---------- Tab bar: flat, no glass ---------- */
+body.v13-on #tabbar { position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: auto !important; max-width: none !important; transform: none !important; height: auto !important; padding: 7px max(8px, calc((100vw - 640px) / 2)) calc(8px + env(safe-area-inset-bottom)) !important; border-radius: 0 !important; background: var(--v13-bar) !important; border: 0 !important; border-top: .5px solid var(--v13-line) !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; filter: none !important; grid-template-columns: repeat(var(--n, 5), 1fr) !important; }
+body.v13-on #tabbar::before, body.v13-on #tabbar::after { display: none !important; }
+body.v13-on #tabbar .tab-thumb { display: none !important; }
+body.v13-on #tabbar .tab { background: none !important; box-shadow: none !important; color: var(--v13-tabi) !important; gap: 3px !important; padding: 4px 2px 2px !important; font: 500 12px/16px var(--v13-sans) !important; letter-spacing: .01em; }
+body.v13-on #tabbar .tab svg { width: 26px !important; height: 26px !important; color: currentColor !important; }
+body.v13-on #tabbar .tab span { color: inherit !important; font-size: 12px !important; }
+body.v13-on #tabbar .tab[aria-selected="true"] { color: var(--v13-ink) !important; font-weight: 600 !important; }
+body.v13-on #tabbar .tab[aria-selected="true"] span { font-weight: 600 !important; }
+
+/* ---------- Type: rounded headings (C), 17 px body ---------- */
+.largetitle h1, .v13-greet h1, .group-head .group-title, .v13-sec h2, .v13-empty-t, .v13-hero-title, .tool-head h2, .auth-hero h1 { font-family: var(--v13-round) !important; }
+.largetitle h1 { font-size: 28px !important; line-height: 34px !important; font-weight: 600 !important; letter-spacing: -.018em !important; }
+.group-head .group-title { font-size: 22px !important; line-height: 28px !important; font-weight: 600 !important; letter-spacing: -.012em !important; text-transform: none !important; color: var(--v13-ink) !important; }
+.v12-sec h2 { font-family: var(--v13-round); font-size: 22px; line-height: 28px; color: var(--v13-ink); letter-spacing: -.012em; }
+
+/* ---------- Chunky cards (C) everywhere: 20 px radius, 1.5 px outline, 3 px darker bottom edge ---------- */
+.card, .v12-list, .v12-agenda, .v12-quick, .v12-hero, .v12-selrow { background: var(--v13-card) !important; border: 1.5px solid var(--v13-line) !important; border-radius: 20px !important; box-shadow: 0 3px 0 var(--v13-line) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.card .card { box-shadow: none !important; border-radius: 14px !important; background: var(--v13-page) !important; }
+.tile, .pd-tile, .adm-stat, .stat, .brief { border-radius: 20px !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.seg { background: var(--v13-fill) !important; border-radius: 12px !important; }
+.btn.filled, .btn.primary, button.filled { background: var(--v13-accent) !important; color: var(--v13-onaccent) !important; border-radius: 16px !important; box-shadow: 0 3px 0 var(--v13-accent-edge) !important; font-family: var(--v13-round) !important; }
+.btn:active, .card:active { transition: transform .12s ease-out; }
+
+/* ---------- Home and Timetable layout ---------- */
+.v13-home { padding-bottom: 8px; }
+.v13-greet { text-align: center; padding: 16px 0 24px; display: grid; gap: 4px; }
+.v13-greet h1 { margin: 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.01em; color: var(--v13-ink); text-wrap: balance; }
+.v13-greet p { margin: 0; font-size: 17px; line-height: 22px; color: var(--v13-sub); }
+.v13-greet .v13-school { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--v13-ink); }
+.v13-greet.tt { padding-bottom: 20px; }
+.v13-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+.v13-group { margin-top: 32px; }
+.v13-a > .v13-group:first-child, .v13-b > .v13-group:first-child { margin-top: 32px; }
+.v13-sec { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 4px 12px; }
+.v13-sec h2 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.012em; color: var(--v13-ink); }
+.v13-count { font-family: var(--v13-sans); font-size: 13px; line-height: 18px; font-weight: 600; min-width: 24px; height: 24px; border-radius: 12px; background: var(--v13-ink); color: var(--v13-page); display: inline-grid; place-items: center; padding: 0 7px; }
+.v13-link { background: none; border: 0; padding: 6px 0; font: 600 15px/20px var(--v13-sans); color: var(--v13-ink); cursor: pointer; }
+.v13-foot { margin: 12px 4px 0; text-align: center; font-size: 13px; line-height: 18px; color: var(--v13-sub); }
+
+/* The hero (B) */
+.v13-hero { border-radius: 24px; padding: 20px; background: var(--v13-hero); color: var(--v13-hero-ink); }
+.v13-hero-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; line-height: 20px; color: var(--v13-hero-sub); }
+.v13-hero-h.start { justify-content: flex-start; }
+.v13-hero-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--v13-hero-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v13-hero-tag svg { width: 18px; height: 21px; flex: none; }
+.v13-hero-tag .c-sh { fill: transparent; stroke: var(--v13-hero-sub); stroke-width: 1.4; }
+.v13-hero-tag .c-mk, .v13-hero-tag .c-ln { fill: none; stroke: var(--v13-hero-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.v13-hero-num { margin: 16px 0 0; font-size: 48px; line-height: 56px; font-weight: 600; letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--v13-hero-ink); }
+.v13-hero-num small { font-size: 22px; font-weight: 600; margin-left: 2px; letter-spacing: -.01em; }
+.v13-hero-num .v13-of { font-size: 22px; letter-spacing: -.01em; }
+.v13-hero.v13-lesson .v13-hero-num { font-family: var(--v13-round); font-size: 34px; line-height: 41px; letter-spacing: -.02em; margin-top: 12px; }
+.v13-hero-st { margin: 4px 0 0; font-size: 15px; line-height: 20px; color: var(--v13-hero-sub); }
+.v13-hero-st.r { color: var(--v13-hero-red); } .v13-hero-st.o { color: var(--v13-hero-orange); }
+.v13-hero-dim { color: var(--v13-hero-sub); }
+.v13-hero-bar { position: relative; height: 6px; border-radius: 3px; background: var(--v13-hero-track); margin: 16px 0 20px; }
+.v13-hero-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); border-radius: 3px; background: var(--v13-hero-bar); transition: width .7s cubic-bezier(.2, .7, .2, 1); }
+.v13-hero-bar.g i { background: var(--v13-hero-btn); }
+.v13-hero-bar b { position: absolute; top: -3px; width: 2px; height: 12px; border-radius: 1px; background: var(--v13-hero-ink); }
+.v13-btn { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; height: 50px; border: 0; border-radius: 14px; background: var(--v13-hero-btn); color: var(--v13-hero-on); font: 600 17px/1 var(--v13-sans); cursor: pointer; transition: transform .15s ease-out; }
+.v13-btn:active { transform: scale(.97); }
+.v13-hero.lh .v13-hero-bar { margin: 16px 0; }
+.v13-hero.lh .v13-btn { margin-top: 20px; }
+.v12-sel, select.v12-sel { background: none !important; box-shadow: none !important; }
+.v13-hero-title { margin: 16px 0 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -.018em; color: var(--v13-hero-ink); }
+.v13-hero-sub { margin: 2px 0 0; font-size: 15px; line-height: 20px; color: var(--v13-hero-sub); }
+.v13-hero-next { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 14px; border-top: .5px solid var(--v13-hero-track); }
+.v13-hero-next span { white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--v13-hero-sub); }
+.v13-hero-next b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 20px; font-weight: 400; color: var(--v13-hero-ink); text-align: right; }
+.v13-now { display: inline-block; align-self: flex-start; background: var(--v13-accent); color: var(--v13-onaccent); font: 600 13px/18px var(--v13-sans); padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+.v13-now.inv { background: var(--v13-hero-btn); color: var(--v13-hero-on); }
+
+/* Round quick actions (B) */
+.v13-quick { display: grid; grid-template-columns: repeat(4, 1fr); margin: 24px 0 0; }
+.v13-q { display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font: inherit; color: var(--v13-ink); cursor: pointer; }
+.v13-qc { width: 56px; height: 56px; border-radius: 50%; background: var(--v13-card); border: 1.5px solid var(--v13-line); box-shadow: 0 3px 0 var(--v13-line); display: grid; place-items: center; color: var(--v13-ink); transition: transform .15s ease-out, box-shadow .15s ease-out; }
+.v13-q:active .v13-qc { transform: translateY(2px); box-shadow: 0 1px 0 var(--v13-line); }
+.v13-ql { font-size: 13px; line-height: 18px; text-align: center; }
+
+/* Chunky to-do cards with status pills (C) */
+.v13-tasks { display: flex; flex-direction: column; gap: 12px; }
+.v13-task, .v13-mini, .v13-les { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; font: inherit; color: var(--v13-ink); background: var(--v13-card); border: 1.5px solid var(--v13-line); border-radius: 20px; box-shadow: 0 3px 0 var(--v13-line); cursor: pointer; transition: transform .12s ease-out, box-shadow .12s ease-out; }
+.v13-task:active, .v13-mini:active, .v13-les:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--v13-line); }
+.v13-tic { width: 44px; height: 44px; border-radius: 14px; background: var(--v13-fill); display: grid; place-items: center; color: var(--v13-ink); flex: none; }
+.v13-tt { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 1px; }
+.v13-tt b { font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.01em; }
+.v13-tt small { font-size: 13px; line-height: 18px; color: var(--v13-sub); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.v13-pill { flex: none; display: inline-block; font: 600 13px/18px var(--v13-sans); padding: 4px 10px; border-radius: 999px; background: var(--v13-fill); color: var(--v13-sub); white-space: nowrap; }
+.v13-pill.o { background: var(--v13-orange-bg); color: var(--v13-orange); }
+.v13-pill.r { background: var(--v13-red-bg); color: var(--v13-red); }
+.v13-pill.g { background: var(--v13-green-bg); color: var(--v13-green); }
+.v13-mini > .v13-ic { color: var(--v13-sub); }
+
+/* Children with attendance rings (C) */
+.v13-kids { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.v13-kids.n1 { grid-template-columns: minmax(0, 1fr); }
+.v13-kids.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.v13-kid { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 18px 8px 14px; border: 1.5px solid var(--v13-line); border-radius: 20px; box-shadow: 0 3px 0 var(--v13-line); background: var(--v13-card); font: inherit; color: var(--v13-ink); cursor: pointer; min-width: 0; transition: transform .12s ease-out, box-shadow .12s ease-out; }
+.v13-kid:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--v13-line); }
+.v13-kid b { font-family: var(--v13-round); font-size: 17px; line-height: 22px; font-weight: 600; }
+.v13-kid small { font-size: 13px; line-height: 18px; color: var(--v13-sub); }
+.v13-kid .v13-pill { margin-top: 10px; }
+.v13-kids.n3 .v13-kid .v13-pill { font-size: 12px; padding: 3px 8px; }
+.v13-kids.n3 .v13-kid .v13-pill { white-space: normal; text-align: center; }
+.v13-ringw { position: relative; width: 72px; height: 72px; margin-bottom: 10px; flex: none; }
+.v13-ringw.sm { width: 44px; height: 44px; margin: 0; }
+.v13-ring { position: absolute; inset: 0; }
+.v13-ring-bg { fill: none; stroke: var(--v13-track); stroke-width: 7; }
+.v13-ringw.sm .v13-ring-bg, .v13-ringw.sm .v13-ring-fg { stroke-width: 4; }
+.v13-ring-fg { fill: none; stroke: var(--v13-sub); stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .8s cubic-bezier(.2, .7, .2, 1); }
+.v13-ring-fg.r { stroke: var(--v13-redbar); } .v13-ring-fg.o { stroke: var(--v13-orange); } .v13-ring-fg.g { stroke: var(--v13-green); }
+.v13-kav { position: absolute; inset: 12px; border-radius: 50%; background: var(--v13-fill); display: grid; place-items: center; font: 600 22px/1 var(--v13-round); color: var(--v13-ink); }
+.v13-ringw.sm .v13-kav { inset: 6px; font: 600 12px/1 var(--v13-sans); }
+.v13-kav.sm { position: static; width: 36px; height: 36px; font: 600 13px/1 var(--v13-sans); flex: none; }
+.v13-list { background: var(--v13-card); border: 1.5px solid var(--v13-line); border-radius: 20px; box-shadow: 0 3px 0 var(--v13-line); overflow: hidden; }
+.v13-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 16px; background: none; border: 0; font: inherit; color: var(--v13-ink); text-align: left; cursor: pointer; position: relative; }
+.v13-row + .v13-row::before { content: ""; position: absolute; top: 0; left: 74px; right: 0; height: 1px; background: var(--v13-line); }
+.v13-row > .v13-ic { color: var(--v13-sub); }
+
+/* Empty states with a line drawing (C) */
+.v13-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 20px 24px 28px; border: 2px dashed var(--v13-line); border-radius: 24px; }
+.v13-empty-t { margin: 4px 0 0; font-size: 22px; line-height: 28px; font-weight: 600; color: var(--v13-ink); }
+.v13-empty-s { margin: 0; max-width: 280px; font-size: 15px; line-height: 20px; color: var(--v13-sub); }
+.v13-illo { width: 200px; height: 132px; }
+.v13-illo .il-soft { fill: none; stroke: var(--v13-line); stroke-width: 3; stroke-linecap: round; }
+.v13-illo .il-fill { fill: var(--v13-fill); stroke: var(--v13-ink); stroke-width: 2.2; stroke-linejoin: round; }
+.v13-illo .il-card { fill: var(--v13-card); stroke: var(--v13-ink); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.v13-illo .il-line { fill: none; stroke: var(--v13-ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.v13-illo .il-leaf { fill: var(--v13-fill); stroke: var(--v13-ink); stroke-width: 2; }
+.v13-illo .il-ok { fill: var(--v13-accent); }
+.v13-illo .il-ok-line { fill: none; stroke: var(--v13-onaccent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Timetable: rounded day chips and lesson cards (C) under the hero (B) */
+.v13-tt { margin-top: 16px; }
+.v13-ttw > .seg { margin-bottom: 0; }
+.v13-ttw .v13-empty { margin-top: 16px; }
+.v13-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 24px 0 8px; }
+.v13-day { display: flex; flex-direction: column; align-items: center; padding: 10px 0 8px; border: 1.5px solid var(--v13-line); border-radius: 18px; box-shadow: 0 3px 0 var(--v13-line); background: var(--v13-card); font: inherit; color: var(--v13-ink); cursor: pointer; transition: transform .12s ease-out, background .2s ease-out; }
+.v13-day span { font-size: 13px; line-height: 18px; color: var(--v13-sub); }
+.v13-day b { font: 600 22px/28px var(--v13-round); }
+.v13-day.on { background: var(--v13-ink); border-color: var(--v13-ink); box-shadow: 0 3px 0 var(--v13-ink); }
+.v13-day.on span, .v13-day.on b { color: var(--v13-page); }
+.v13-day:active { transform: translateY(2px); }
+.v13-dayname { margin: 16px 4px 12px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--v13-sub); }
+.v13-lessons { display: flex; flex-direction: column; gap: 12px; }
+.v13-les .v13-tt b { font-family: var(--v13-round); }
+.v13-les.done { border-color: transparent; background: var(--v13-fill); box-shadow: none; }
+.v13-les.done .v13-tic { background: var(--v13-card); color: var(--v13-sub); }
+.v13-les.done .v13-tt b { color: var(--v13-sub); font-weight: 500; }
+.v13-done { width: 28px; height: 28px; border-radius: 50%; background: var(--v13-card); display: grid; place-items: center; color: var(--v13-sub); flex: none; }
+.v13-les.now { border-color: var(--v13-accent); box-shadow: 0 3px 0 var(--v13-accent-edge); padding: 18px 16px; align-items: flex-start; border-width: 2px; }
+.v13-les.now .v13-tic { width: 52px; height: 52px; border-radius: 16px; background: var(--v13-accent); color: var(--v13-onaccent); }
+.v13-les.now .v13-now { margin-bottom: 6px; }
+.v13-les.now .v13-tt b { font-size: 22px; line-height: 28px; }
+.v13-les.cancel .v13-tt b { text-decoration: line-through; color: var(--v13-sub); }
+.v13-lbar { display: block; position: relative; height: 8px; border-radius: 4px; background: var(--v13-track); margin-top: 12px; overflow: hidden; }
+.v13-lbar i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); border-radius: 4px; background: var(--v13-accent); transition: width .7s cubic-bezier(.2, .7, .2, 1); }
+.v13-brk { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 0; color: var(--v13-sub); font-size: 15px; line-height: 20px; }
+
+/* Motion: bars, rings and numbers draw in when a tab opens */
+#view.v13-draw .v13-hero-bar i, #view.v13-draw .v13-lbar i { width: 0 !important; transition: none !important; }
+#view.v13-draw .v13-ring-fg { stroke-dasharray: 0 999 !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .v13-hero-bar i, .v13-lbar i, .v13-ring-fg, .v13-q .v13-qc, .v13-task, .v13-les, .v13-kid, .v13-day, .v13-btn, .v13-switch { transition: none !important; }
+  .v13-menu { animation: none !important; }
+  .v13-task:active, .v13-les:active, .v13-kid:active, .v13-day:active, .v13-btn:active, .v13-q:active .v13-qc { transform: none !important; }
+}
+:root[data-motion="reduce"] .v13-menu { animation: none !important; }
+
+/* ---------- Wide screens: two columns, the hero and quick actions on the left ---------- */
+@media (min-width: 900px) {
+  .v13-home, .v13-tt, .v13-greet { max-width: 1040px; margin-left: auto; margin-right: auto; }
+  .v13-ttw { max-width: 640px; width: 100%; margin-left: auto; margin-right: auto; }
+  .v13-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "a b" "c d"; column-gap: 40px; align-items: start; }
+  .v13-a { grid-area: a; } .v13-b { grid-area: b; } .v13-c { grid-area: c; } .v13-d { grid-area: d; }
+  .v13-b > .v13-group:first-child { margin-top: 0; }
+  #view > .life-sec, #view > .group, #view > .cols, #view > .stats, #view > .card, #view > .group-head, #view > .v12-plain { max-width: 1040px; margin-left: auto; margin-right: auto; width: 100%; }
+}
+
+/* Segmented controls with four or more choices: smaller labels so none are cut off on a phone. */
+@media (max-width: 480px) { .seg[style*="--n:4"] button, .seg[style*="--n:5"] button { font-size: 13px !important; padding-left: 2px !important; padding-right: 2px !important; letter-spacing: -.01em; } }
 </style>
 
 <header class="navbar" id="navbar">
@@ -16084,6 +16335,481 @@ With no signal: keep working; every change is saved on the phone and syncs by it
       [...v.children].slice(0, 8).forEach((el, i) => { el.style.setProperty("--v12-i", i); el.classList.add("v12-in"); });
       setTimeout(() => v.querySelectorAll(".v12-in").forEach((el) => el.classList.remove("v12-in")), 900);
     }
+  };
+  // ===================================================================
+  // V13, step 2b: the owner's chosen look, "B and C mixed" (Tuesday 15
+  // December 2026). See docs/design/STEP2-MIX-BC.md and the mock-ups in
+  // docs/design/mockups/. From B: the hero card, the child switcher in
+  // the top bar, round quick actions, the timetable hero. From C: rounded
+  // headings, a centred greeting, chunky cards with status pills,
+  // attendance rings, rounded day chips, lesson cards and line drawings.
+  // ===================================================================
+
+  // ---------- One line icon set (24 px grid, 1.75 stroke), drawn to match the mock-ups ----------
+  const V13_IC = {
+    home: '<path d="M3.5 10 12 3.5l8.5 6.5v9.5a1 1 0 0 1-1 1H15v-6.5H9V20.5H4.5a1 1 0 0 1-1-1z"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
+    book: '<path d="M2.5 5h6a3.5 3.5 0 0 1 3.5 3.5V20a2.5 2.5 0 0 0-2.5-2.5h-7z"/><path d="M21.5 5h-6A3.5 3.5 0 0 0 12 8.5V20a2.5 2.5 0 0 1 2.5-2.5h7z"/>',
+    message: '<path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.6a8.5 8.5 0 1 1 15.6-4.4z"/>',
+    bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8.5 2.5 8.5h-17S6 15.5 6 9z"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/>',
+    chevD: '<path d="m6.5 9.5 5.5 5.5 5.5-5.5"/>',
+    chevR: '<path d="m9.5 6 6 6-6 6"/>',
+    check: '<path d="M19.5 6.5 9.5 17 4.5 12"/>',
+    shield: '<path d="M12 3.2 19 6v5.6c0 4.4-3 8-7 9.2-4-1.2-7-4.8-7-9.2V6z"/><path d="m9.2 12 2 2 3.8-3.8"/>',
+    pen: '<path d="M14 3.5H7A2.5 2.5 0 0 0 4.5 6v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3.5V9h5.5M8.5 13.5h7M8.5 17h4.5"/>',
+    flask: '<path d="M9.5 3.5h5M10.3 3.5v6L5 18.2a1.5 1.5 0 0 0 1.3 2.3h11.4a1.5 1.5 0 0 0 1.3-2.3l-5.3-8.7v-6M7.6 15h8.8"/>',
+    clipboard: '<rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9 4.5V3.5h6v1"/><path d="m9 13 2 2 4-4"/>',
+    wallet: '<rect x="3.5" y="6" width="17" height="13.5" rx="2.5"/><path d="M3.5 10h17M15.5 15h2"/>',
+    send: '<path d="M20.5 3.5 11 13M20.5 3.5 14.5 20.5l-3.5-7.5-7.5-3.5z"/>',
+    file: '<path d="M14 3.5H7A2.5 2.5 0 0 0 4.5 6v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3.5V9h5.5M8.5 13h7M8.5 16.5h7"/>',
+    calc: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7"/><path d="M9 11.5h.01M12 11.5h.01M15 11.5h.01M9 15h.01M12 15h.01M15 15h.01M9 18h.01M12 18h.01M15 18h.01" stroke-width="2.4"/>',
+    globe: '<circle cx="12" cy="12" r="8.75"/><path d="M3.25 12h17.5M12 3.25c2.4 2.4 3.6 5.3 3.6 8.75S14.4 18.4 12 20.75C9.6 18.4 8.4 15.5 8.4 12S9.6 5.6 12 3.25z"/>',
+    lang: '<path d="M3.5 5.5h9M8 3.5v2M10.5 5.5c-.8 3.6-3 6.4-6.5 8M5.8 9c1 1.8 2.6 3.2 4.7 4.3M12.5 20.5l4-9 4 9M13.8 17.5h5.4"/>',
+    monitor: '<rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8.5 20.5h7M12 16.5v4"/>',
+    run: '<path d="M3 12h4l2.5-7 5 14 2.5-7h4"/>',
+    palette: '<path d="M12 20.75a8.75 8.75 0 1 1 8.75-8.75c0 2.1-1.7 3.4-3.8 3.4h-1.6a1.6 1.6 0 0 0-1.2 2.7 1.6 1.6 0 0 1-1.2 2.65z"/><path d="M7.6 11.2h.01M9.8 7.6h.01M14.2 7.6h.01M16.6 11.2h.01" stroke-width="2.6"/>',
+    english: '<path d="M5 5a1.5 1.5 0 0 1 1.5-1.5h12v14H6.5A1.5 1.5 0 0 0 5 19z"/><path d="M5 19a1.5 1.5 0 0 0 1.5 1.5h12v-3M9 8h6"/>',
+    cup: '<path d="M4.5 8.5h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M16.5 10h1.3a2.5 2.5 0 0 1 0 5h-1.3M8.5 3.5v2M12.5 3.5v2"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/>',
+    search: '<circle cx="11" cy="11" r="6.75"/><path d="m20.5 20.5-4.7-4.7"/>',
+    homeGo: '<path d="M3 21h18M5 21V10l7-5.5 7 5.5v11M10 21v-5h4v5"/>',
+    star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+    chart: '<path d="M4 20.5h16M7 16.5v-5M12 16.5V6.5M17 16.5v-8"/>',
+    userPlus: '<circle cx="10" cy="8.5" r="4"/><path d="M3 20.5c.8-3.8 3.6-6 7-6 1.6 0 3 .4 4.2 1.2M18.5 13.5v6M15.5 16.5h6"/>',
+    users: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.7-3.4 3.3-5.5 6.5-5.5s5.8 2.1 6.5 5.5M15.5 5.2a3.5 3.5 0 0 1 0 6.6M17.5 14.8c2.1.7 3.5 2.5 4 5.2"/>',
+    megaphone: '<path d="M3.5 10v4a1 1 0 0 0 1 1H7l7 4.5v-15L7 9H4.5a1 1 0 0 0-1 1zM17.5 9a4 4 0 0 1 0 6"/>',
+    alert: '<path d="M12 3.8 21 19.5H3z"/><path d="M12 10v4.2M12 17h.01"/>',
+    target: '<circle cx="12" cy="12" r="8.75"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".6"/>',
+    bus: '<rect x="4.5" y="3.5" width="15" height="14" rx="3"/><path d="M4.5 11h15M8 17.5v2.5M16 17.5v2.5M8 14.5h.01M16 14.5h.01"/>',
+    note: '<path d="M6 3.5h9l4.5 4.5v12.5H6z"/><path d="M14.5 3.5V8h5M9 12h7M9 15.5h5"/>',
+  };
+  const v13Ic = (n, s = 22) => `<svg class="v13-ic" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${V13_IC[n] || V13_IC.book}</svg>`;
+  const v13Crest = () => `<svg class="v13-crest-svg" width="22" height="25" viewBox="0 0 28 32" aria-hidden="true"><path class="c-sh" d="M14 1.5 25.5 5v10.2c0 7.3-4.9 12.6-11.5 15.3C7.4 27.8 2.5 22.5 2.5 15.2V5z"/><path class="c-mk" d="M8.5 10.5h4.2c3.6 0 5.8 2.2 5.8 5.5s-2.2 5.5-5.8 5.5H8.5z"/><path class="c-ln" d="M8.5 25.2c3.5-1.4 7.5-1.4 11 0"/></svg>`;
+  const v13T = (n) => `${hhmm(n)} ${n < 720 ? "am" : "pm"}`;
+  const v13Range = (a, b) => ((a < 720) === (b < 720) ? `${hhmm(a)} to ${v13T(b)}` : `${v13T(a)} to ${v13T(b)}`);
+  // Titles without a full stop, British style: "Mr Lewis", "Mrs Brown".
+  const v13Nm = (n) => String(n || "").replace(/\b(Mr|Mrs|Ms|Dr)\./g, "$1");
+  const v13Reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce";
+  const v13Tone = (p) => (p >= 90 ? "g" : p >= 85 ? "o" : "r");
+  const v13Grade = (k) => { const c = getClass(k.classId); return c && c.grade ? `Grade ${c.grade}` : cname(k.classId); };
+  function v13SubIcon(sub) {
+    const s = String(sub || "");
+    return /math/i.test(s) ? "calc" : /english|literat/i.test(s) ? "english" : /spanish|french|language/i.test(s) ? "lang" : /social|geograph|history|caribbean/i.test(s) ? "globe"
+      : /information|computer/i.test(s) ? "monitor" : /physical/i.test(s) ? "run" : /art|music|drama/i.test(s) ? "palette" : /science|biolog|chemist|physics|agri/i.test(s) ? "flask"
+      : /business|account|econom/i.test(s) ? "wallet" : /religio|devotion/i.test(s) ? "sun" : "book";
+  }
+  // Pills on the right of each to-do card: Waiting / Tomorrow (orange), a date (grey), Overdue (red), Done (green).
+  const v13Pill = (text, tone = "") => `<span class="v13-pill ${tone}">${esc(text)}</span>`;
+  function v13DuePill(d, iso) {
+    if (d == null) return v13Pill("No date");
+    if (d < 0) return v13Pill("Overdue", "r");
+    if (d === 0) return v13Pill("Today", "o");
+    if (d === 1) return v13Pill("Tomorrow", "o");
+    return v13Pill(fmtDate(iso));
+  }
+  function v13Ring(pct, size = 76, tone = "r") {
+    const r = (size - 8) / 2, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct || 0));
+    return `<svg class="v13-ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="v13-ring-bg"/>
+      ${p > 0 ? "" : "<!--"}<circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="v13-ring-fg ${tone}" style="--c:${c.toFixed(1)};--d:${(c * p / 100).toFixed(1)}" stroke-dasharray="${(c * p / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>${p > 0 ? "" : "-->"}</svg>`;
+  }
+  // Hand-drawn line drawings for empty states: neutral strokes, one green detail at most.
+  function v13Illo(kind) {
+    const base = '<path class="il-soft" d="M30 118c18-3 40-2 66-3.4s54 1.6 74-1.1"/>';
+    const sun = '<circle class="il-line" cx="36.5" cy="40.5" r="7.6"/><path class="il-line" d="M36.6 25.4v3.6M36.4 52.2v3.5M21.6 40.4h3.6M48 40.6h3.6M26 30l2.5 2.4M44.6 48.7l2.5 2.5M26.1 51l2.5-2.5M44.8 32.4l2.4-2.5"/>';
+    const sprig = '<path class="il-line" d="M164.5 117.4c-1.6-12.4.3-24.6 6.8-35.4"/><path class="il-leaf" d="M166.2 100.5c-7.9-.8-12.6-6.2-13.4-12.9 7.3.2 12.6 5.4 13.4 12.9z"/><path class="il-leaf" d="M168.6 90.4c1.6-7.4 7.4-11.6 14.2-11.4-1.3 7.2-7 11.4-14.2 11.4z"/><path class="il-leaf" d="M171 82.4c-4-6-3.2-12.6 1.4-17.3 3.6 5.6 2.9 12.3-1.4 17.3z"/>';
+    const spark = '<path class="il-line" d="M150.4 28.6v8.4M146.2 32.8h8.4M171.8 46.4v5.2M169.2 49h5.2"/>';
+    const tick = (x, y) => `<circle class="il-ok" cx="${x}" cy="${y}" r="9.2"/><path class="il-ok-line" d="m${x - 4.2} ${y + .3} 3 3 5.3-6"/>`;
+    const body = {
+      letter: `<path class="il-fill" d="M55.5 63.2 99.6 33.8c.8-.5 1.8-.5 2.6 0l43.9 29.6v49.4c0 1.6-1.2 2.7-2.8 2.7H58.2c-1.5 0-2.8-1.2-2.8-2.8z"/><path class="il-card" d="M66.4 76.5 66 44.6c0-2.3 1.7-3.9 4-3.9l61.2.4c2.2 0 3.9 1.8 3.9 4l-.2 31.8"/><path class="il-line" d="M78.5 53.3c9.4-.6 18.5-.4 26.7.2M78.4 62.6c13.8-.5 28.7-.3 43.7.4"/>${tick(122.4, 53.6)}<path class="il-card" d="M55.6 64.1 98.4 92.6c1.5 1 3.4 1 4.9 0l42.8-28.8v49c0 1.6-1.3 2.9-2.9 2.9H58.3c-1.5 0-2.7-1.2-2.7-2.7z"/><path class="il-line" d="M56.6 114 88.2 85.4M145.2 114.3l-32-28.7"/>`,
+      homework: `<path class="il-fill" d="M58 46c14-4.6 28-4.2 42 2.4v62.4c-14-6.4-28-6.8-42-2.2z"/><path class="il-card" d="M100 48.4c14-6.6 28-7 42-2.4v62.6c-14-4.6-28-4.2-42 2.2z"/><path class="il-line" d="M100 48.4v62.4M68 60.5c7.6-1.6 15-1.3 22.5 1M68 72c7.6-1.6 15-1.3 22.5 1M110 61.5c7.5-2.3 14.9-2.6 22.4-1M110 73c7.5-2.3 14.9-2.6 22.4-1"/><path class="il-line" d="m120.8 30.6 15.6 15.6-15 15-9.2 2 2-9.3zM131.8 41.6l-4.8-4.8"/>${tick(146, 90)}`,
+      messages: `<path class="il-card" d="M58 40.5h58c3 0 5.5 2.5 5.5 5.5v30c0 3-2.5 5.5-5.5 5.5H80l-14 11.5V81.5h-8c-3 0-5.5-2.5-5.5-5.5V46c0-3 2.5-5.5 5.5-5.5z"/><path class="il-line" d="M66 55.5c13.6-.6 27.4-.4 41.4.2M66 66.5c9-.5 18-.3 27 .2"/><path class="il-fill" d="M131.5 66h12c2.8 0 5 2.2 5 5v24c0 2.8-2.2 5-5 5H140v9.5l-11.5-9.5h-27c-2.8 0-5-2.2-5-5V90"/>${tick(140, 80)}`,
+      lessons: `<rect class="il-card" x="60" y="42" width="82" height="70" rx="9"/><path class="il-line" d="M60 60h82M80 34v15M122 34v15"/><path class="il-line" d="M76 76h8M96 76h8M116 76h8M76 92h8M96 92h8"/>${tick(120, 94)}`,
+    }[kind] || "";
+    return `<svg class="v13-illo" width="200" height="132" viewBox="0 0 200 132" aria-hidden="true">${base}${body}${sun}${sprig}${spark}</svg>`;
+  }
+  const v13Empty = (kind, title, text) => `<div class="v13-empty">${v13Illo(kind)}<p class="v13-empty-t">${esc(title)}</p><p class="v13-empty-s">${esc(text)}</p></div>`;
+
+  // ---------- Building blocks ----------
+  const v13Sec = (title, count = 0, right = "") => `<div class="v13-sec"><h2>${esc(title)}${count ? ` <span class="v13-count">${count}</span>` : ""}</h2>${right}</div>`;
+  const v13Link = (attrs, label = "See all") => `<button type="button" class="v13-link" ${attrs}>${esc(label)}</button>`;
+  const v13Task = (x) => `<button type="button" class="v13-task" ${x.attrs || ""}><span class="v13-tic">${v13Ic(x.icon || "file")}</span><span class="v13-tt"><b>${esc(x.title)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span>${x.pill || ""}</button>`;
+  const v13Quick = (items) => `<nav class="v13-quick" aria-label="Quick actions">${items.map(([ic, l, a]) => `<button type="button" class="v13-q" ${a}><span class="v13-qc">${v13Ic(ic)}</span><span class="v13-ql">${esc(l)}</span></button>`).join("")}</nav>`;
+  function v13Greet(name) {
+    const sch = v13School();
+    return `<header class="v13-greet"><h1>${greet()}${name ? `, ${esc(name)}` : ""}</h1><p>${fmtDate(todayISO(), true)}</p>${sch ? `<p class="v13-school">${esc(sch)}</p>` : ""}</header>`;
+  }
+  function v13School() {
+    let k = null;
+    try { k = S.role === "parent" && signedIn("parent") ? curKid() : S.role === "student" && S.stu.signedIn ? findStudent(S.stu.signedIn) : null; } catch (_) { k = null; }
+    if (k) { const sc = schoolById(k.schoolId); if (sc) return sc.name; }
+    try { if (typeof isPrimRole === "function" && isPrimRole()) return PRIM_SCHOOL.name; } catch (_) { /* not a primary role */ }
+    const ns = document.querySelector(".nav-school"); return (ns && ns.textContent.trim()) || SCHOOL;
+  }
+  const v13First = (n) => first(String(n || "").replace(/^(Mr|Mrs|Ms|Miss|Dr)\.? /, ""));
+  // Staff are greeted by title and surname, British style with no full stop: "Mr Campbell", "Mrs Henry".
+  const v13Formal = (n) => { const m = String(n || "").match(/^(Mr|Mrs|Ms|Miss|Dr)\.?\s+(.*)$/); return m ? `${m[1]} ${m[2].split(/\s+/).pop()}` : String(n || ""); };
+  // The hero card (B): ink in Day, white in Night. One big number, one status line, a bar, one green button.
+  function v13Hero(o) {
+    return `<section class="v13-hero${o.cls ? " " + o.cls : ""}" ${o.attrs || ""}>
+      <div class="v13-hero-h"><span>${o.label}</span>${o.tag ? `<span class="v13-hero-tag">${v13Crest()}${esc(o.tag)}</span>` : ""}</div>
+      <p class="v13-hero-num" ${o.n != null ? `data-n="${o.n}"` : ""}>${o.num}${o.unit ? `<small>${o.unit}</small>` : ""}</p>
+      <p class="v13-hero-st ${o.tone || ""}">${o.status}</p>
+      ${o.bar != null ? `<div class="v13-hero-bar ${o.barTone || ""}"><i style="--w:${Math.max(0, Math.min(100, o.bar))}%"></i>${o.mark != null ? `<b style="left:${o.mark}%"></b>` : ""}</div>` : ""}
+      ${o.btn ? `<button type="button" class="v13-btn" ${o.btn[2]}>${v13Ic(o.btn[0], 20)}<span>${esc(o.btn[1])}</span></button>` : ""}</section>`;
+  }
+  // The lesson hero (B timetable): "Now" pill, time range, subject, room and teacher, bar, next lesson.
+  function v13LessonHero(cur, nx, extra = "", btn = null) {
+    const n = jmMins(), l = cur || nx; if (!l) return "";
+    const pct = cur ? Math.round(((n - cur.start) / (cur.end - cur.start)) * 100) : 0;
+    const who = l.cls ? `Class ${esc(l.cls.name)}` : esc(v13Nm(l.teacher));
+    const after = cur ? nx : null;
+    return `<section class="v13-hero lh"${extra}>
+      <div class="v13-hero-h start"><span class="v13-now inv">${cur ? "Now" : nx && nx.start - n <= 60 ? `In ${nx.start - n} min` : "Next"}</span><span>${v13Range(l.start, l.end)}</span></div>
+      <p class="v13-hero-title">${esc(l.sub)}</p><p class="v13-hero-sub">${esc(l.room || roomFor(l.sub, l.cls && l.cls.name))}${who ? ` · ${who}` : ""}</p>
+      ${cur ? `<div class="v13-hero-bar g"><i style="--w:${pct}%"></i></div>` : `<div class="v13-hero-bar g"><i style="--w:0%"></i></div>`}
+      <div class="v13-hero-next">${after ? `<span>Next at ${v13T(after.start)}</span><b>${esc(after.sub)} · ${esc(after.room || roomFor(after.sub, after.cls && after.cls.name))}</b>` : cur ? `<span>Last lesson today</span><b>Ends at ${v13T(cur.end)}</b>` : `<span>Starts at ${v13T(l.start)}</span><b>${esc(l.cls ? l.cls.name : v13Nm(l.teacher))}</b>`}</div>
+      ${btn ? `<button type="button" class="v13-btn" ${btn[2]}>${v13Ic(btn[0], 20)}<span>${esc(btn[1])}</span></button>` : ""}</section>`;
+  }
+  // A lesson card (C): finished ones fade with a tick, the current one is larger with a green outline.
+  function v13LessonCard(o) {
+    const n = jmMins(), left = o.now ? o.end - n : 0, pct = o.now ? Math.round(((n - o.start) / (o.end - o.start)) * 100) : 0;
+    return `<button type="button" class="v13-les${o.now ? " now" : ""}${o.done ? " done" : ""}${o.cancel ? " cancel" : ""}" ${o.attrs || ""}>
+      <span class="v13-tic">${v13Ic(o.icon, o.now ? 24 : 22)}</span>
+      <span class="v13-tt">${o.now ? `<span class="v13-now">Now · ${plural(left, "minute")} left</span>` : ""}<b>${esc(o.title)}</b><small>${esc(o.meta)}</small>${o.now ? `<span class="v13-lbar"><i style="--w:${pct}%"></i></span>` : ""}</span>
+      ${o.done ? `<span class="v13-done" aria-label="Finished">${v13Ic("check", 16)}</span>` : ""}</button>`;
+  }
+  const v13Brk = (icon, text) => `<div class="v13-brk">${v13Ic(icon, 18)}<span>${esc(text)}</span></div>`;
+
+  // ---------- Things to do (parents and students) ----------
+  function v13Todo(kids) {
+    const out = [], you = S.role === "student", nm = (k) => (you ? "You" : first(k.name));
+    if (S.role === "parent" && signedIn("parent") && !hasConsent())
+      out.push({ rank: 1, icon: "shield", title: "Consent form", sub: `How the school uses ${kids.length > 1 ? "your children's" : "your child's"} information`, pill: v13Pill("Waiting", "o"), attrs: `data-tool="security" data-secview="privacy"` });
+    kids.forEach((k) => {
+      const a = S.attendance[k.id];
+      if (a === "absent") out.push({ rank: 0, icon: "clipboard", title: you ? "Marked absent today" : `${first(k.name)} is absent today`, sub: "Send a note to the form teacher", pill: v13Pill("Today", "r"), attrs: `data-tool="absnote"` });
+      else if (a === "late") out.push({ rank: 1, icon: "clipboard", title: you ? "Marked late today" : `${first(k.name)} was late today`, sub: cname(k.classId), pill: v13Pill("Today", "o"), attrs: S.role === "parent" ? `data-go="child" data-kid="${k.id}"` : `data-go="timetable"` });
+    });
+    if (S.role === "parent") {
+      const imp = S.reports.filter((r) => r.parentId === S.auth.parent && !r.seen).length;
+      if (imp) out.push({ rank: 0, icon: "note", title: `${imp === 1 ? "A note" : `${imp} notes`} from a teacher`, sub: "Marked important", pill: v13Pill("New", "r"), attrs: `data-go="school"` });
+    }
+    docsFor(kids).forEach((d) => {
+      if (docStatus(d)[1] !== "todo") return;
+      const dd = d.due ? daysUntil(d.due) : null;
+      out.push({ rank: dd != null && dd < 0 ? 0 : dd != null && dd <= 1 ? 1 : 2, icon: d.type === "slip" ? "pen" : "file", title: d.title.replace(/&/g, "and"), sub: `${nm(k0(d))} · ${d.type === "slip" ? "to sign" : d.type === "form" ? "to fill in" : "to read and sign"}`,
+        pill: d.due ? v13DuePill(dd, d.due) : v13Pill("Waiting", "o"), attrs: `data-go="school" data-scroll="#sec-docs"` });
+    });
+    function k0(d) { return d.kid || kids[0]; }
+    kids.forEach((k) => hwItems(k).filter((x) => !x.done && x.d != null && x.d <= 3).forEach((x) => out.push({ rank: x.d < 0 ? 0 : x.d <= 1 ? 1 : 2, icon: "pen", title: `${x.p.subject} homework`, sub: `${you ? "" : first(k.name) + " · "}${x.p.title}`, pill: v13DuePill(x.d, x.p.due), attrs: `data-tool="homework"` })));
+    kids.forEach((k) => S.sbas.filter((c) => c.classId === k.classId && S.progress[c.id + "|" + k.id] !== "submitted").forEach((c) => {
+      let n = 0; try { n = stageOf(c, k); } catch (_) { n = 0; }
+      if (n >= 4) return;
+      let due = c.due; try { due = stageDue(c, n); } catch (_) { due = c.due; }
+      const d = daysUntil(due); if (d > 14) return;
+      out.push({ rank: d < 0 ? 0 : 2, icon: "flask", title: `${c.subject} SBA`, sub: `${you ? "" : first(k.name) + " · "}stage ${n + 1}, ${(SBA_STAGES[n] || c.title).toLowerCase()}`, pill: v13DuePill(d, due), attrs: you ? `data-go="mysba"` : `data-go="child" data-kid="${k.id}"` });
+    }));
+    if (you) kids.forEach((k) => v11Study().filter((it) => it.classId === k.classId && daysUntil(it.date) >= 0 && daysUntil(it.date) <= 7).forEach((it) => {
+      out.push({ rank: 2, icon: "target", title: `Revise for the ${it.title.charAt(0).toLowerCase() + it.title.slice(1)}`, sub: (it.topics || []).slice(0, 2).join(", "), pill: v13DuePill(daysUntil(it.date), it.date), attrs: `data-tool="study"` });
+    }));
+    return out.sort((a, b) => a.rank - b.rank);
+  }
+  function v13TodoSection(list, title = "Things to do") {
+    const all = !!S.v13All, shown = all ? list : list.slice(0, 4);
+    return `<section class="v13-group v13-todo">${v13Sec(title, list.length, list.length > 4 ? v13Link(`data-v13-all="1"`, all ? "Show less" : "See all") : "")}
+      ${list.length ? `<div class="v13-tasks">${shown.map(v13Task).join("")}</div>` : v13Empty("letter", "All caught up", "Nothing needs you right now. We will let you know when something does.")}</section>`;
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest("[data-v13-all]"); if (!t) return;
+    S.v13All = !S.v13All; rerenderKeepScroll();
+  });
+
+  // ---------- Your children: attendance rings ----------
+  function v13Kids(kids) {
+    return `<section class="v13-group">${v13Sec(kids.length > 1 ? "Your children" : "Your child")}
+      <div class="v13-kids n${Math.min(kids.length, 3)}">${kids.map((k) => {
+        const on = k.schoolId === "dhs", p = on ? attPct(k) : 0, tone = on ? v13Tone(p) : "";
+        return `<button type="button" class="v13-kid${curKid() && curKid().id === k.id && kids.length > 1 ? " sel" : ""}" data-go="child" data-kid="${k.id}">
+          <span class="v13-ringw">${v13Ring(p, 72, tone)}<span class="v13-kav">${esc(first(k.name).charAt(0))}</span></span>
+          <b>${esc(first(k.name))}</b><small>${esc(v13Grade(k))}</small>${on ? v13Pill(`${p}% attendance`, tone) : v13Pill("Not on the app yet")}</button>`;
+      }).join("")}</div>
+      ${kids.some((k) => k.schoolId === "dhs") ? `<p class="v13-foot">This term so far. The school's target is 90%.</p>` : ""}</section>`;
+  }
+  // ---------- From the school ----------
+  function v13FromSchool(kids) {
+    const seen = new Set(), list = docsFor(kids).filter((d) => d.type === "notice" && !seen.has(d.id) && seen.add(d.id)).slice(0, 2);
+    return `<section class="v13-group">${v13Sec("From the school")}
+      ${list.length ? `<div class="v13-tasks">${list.map((d) => v13Task({ icon: "megaphone", title: d.title, sub: d.at ? `Sent ${fmtDate(d.at, true)}` : "Notice", pill: v13Pill("Read"), attrs: `data-go="school" data-scroll="#sec-docs"` })).join("")}</div>`
+        : v13Empty("letter", "All caught up", `No new notices from ${v13School()}. We will let you know when there is one.`)}</section>`;
+  }
+
+  // ---------- Lessons now and next ----------
+  function v13NowNext(cid, teacherList) {
+    const live = isSchoolDay(), n = jmMins(), wd = live ? todayWd() : 0;
+    const ls = teacherList ? teacherList(wd) : daySlots(cid, wd).filter((x) => x.kind === "lesson");
+    if (!live) return { live, cur: null, nx: ls[0] || null, ls };
+    return { live, cur: ls.find((x) => x.start <= n && n < x.end) || null, nx: ls.find((x) => x.start > n) || null, ls };
+  }
+
+  // ---------- Home: parents and students ----------
+  const v13Home0 = views.home;
+  views.home = () => {
+    if (!(S.role === "parent" || S.role === "student") || !signedIn(S.role)) return v13Home0();
+    const me = whoAmI(), kids = myPeople().filter(Boolean), stu = S.role === "student" ? kids[0] : null;
+    const name = me ? v13First(me.name) : "";
+    if (stu) return v13StudentHome(stu, name);
+    const k = curKid() || kids[0];
+    let hero = "";
+    if (k) {
+      const on = k.schoolId === "dhs", reg = on ? v10RegWithToday(k) : [], days = reg.length, here = reg.filter((x) => x.v !== "absent").length, p = on ? attPct(k) : 0;
+      hero = v13Hero({ label: "Attendance this term", tag: v13Grade(k),
+        num: on ? String(p) : "Not yet", n: on ? p : null, unit: on ? "%" : "", cls: on ? "" : "v13-lesson",
+        status: on ? (p >= 90 ? `Above the 90% target · ${here} of ${days} days` : `Below the 90% target · ${here} of ${days} days`) : `${esc(schoolById(k.schoolId).name)} isn't on ScholarHelm JA yet. ${esc(first(k.name))}'s attendance shows here once it joins.`,
+        tone: on && p < 90 ? "r" : "", bar: on ? p : null, mark: on ? 90 : null, barTone: on && p >= 90 ? "g" : "",
+        btn: ["send", "Send an absence note", `data-tool="absnote"`] });
+    }
+    return `<div class="v13-home">${v13Greet(name)}
+      <div class="v13-grid">
+        <div class="v13-a">${hero}${v13Quick([["message", "Message", `data-go="school" data-scroll="#sec-msg"`], ["calendar", "Timetable", `data-go="timetable" data-ttmode="week"`], ["wallet", "Fees", `data-tool="fees"`], ["file", "Report", `data-go="grades"`]])}</div>
+        <div class="v13-b">${v13TodoSection(v13Todo(kids))}</div>
+        <div class="v13-c">${kids.length ? v13Kids(kids) : ""}</div>
+        <div class="v13-d">${v13FromSchool(kids)}</div>
+      </div></div>
+      <button type="button" class="v12-plain" data-go="child">Add or manage children</button>
+      <div class="tab-space"></div>`;
+  };
+  function v13StudentHome(k, name) {
+    let hero;
+    if (k.schoolId === "dhs") {
+      const u = v13NowNext(k.classId), l = u.cur || u.nx, n = jmMins();
+      if (l) {
+        hero = v13LessonHero(u.cur, u.nx, "", ["calendar", "See my day", `data-go="timetable" data-ttmode="week"`]);
+      } else {
+        hero = v13Hero({ label: "Today", tag: cname(k.classId), num: "Done", cls: "v13-lesson", status: `Classes are over for today. ${esc(DAYS[(todayWd() + 1) % 5])} starts at 7:45 am.`, btn: ["calendar", "See tomorrow", `data-go="timetable" data-ttmode="week"`] });
+      }
+    } else {
+      hero = v13Hero({ label: "Your school", num: "Soon", cls: "v13-lesson", status: `${esc(schoolById(k.schoolId).name)} hasn't put its timetable on ScholarHelm JA yet.`, btn: ["pen", "Open homework", `data-tool="homework"`] });
+    }
+    let pts = 0; try { pts = meritTotal(k); } catch (_) { pts = 0; }
+    const merit = `<button type="button" class="v13-mini" data-tool="merits"><span class="v13-tic">${v13Ic("star")}</span><span class="v13-tt"><b>${plural(pts, "merit point")}</b><small>This term, from your teachers</small></span>${v13Ic("chevR", 18)}</button>`;
+    return `<div class="v13-home">${v13Greet(name)}
+      <div class="v13-grid">
+        <div class="v13-a">${hero}${v13Quick([["pen", "Homework", `data-tool="homework"`], ["chart", "Grades", `data-go="mygrades"`], ["flask", "SBA", `data-go="mysba"`], ["target", "Study", `data-tool="study"`]])}</div>
+        <div class="v13-b">${v13TodoSection(v13Todo([k]))}</div>
+        <div class="v13-c"><section class="v13-group">${v13Sec("Merit points")}${merit}</section></div>
+      </div></div><div class="tab-space"></div>`;
+  }
+
+  // ---------- Home: teachers (the Register tab) ----------
+  // The old greeting, Today list, tiles and class list give way to the hero, quick actions and lesson cards.
+  function v13Strip(html, sel) {
+    const t = document.createElement("template"); t.innerHTML = html;
+    [...t.content.children].forEach((el) => { if (sel.some((s) => el.matches(s))) el.remove(); });
+    return t.innerHTML;
+  }
+  const v13Office0 = views.office;
+  views.office = (...a) => {
+    const h = String(v13Office0(...a));
+    if (S.role !== "teacher" || !signedIn("teacher") || S.staffKind) return h;
+    const me = whoAmI(), name = me ? v13Formal(me.name) : "";
+    const [, , form] = meTeacher(), kids = S.students.filter((k) => k.classId === form.id), marked = kids.filter((k) => S.attendance[k.id]).length;
+    const u = v13NowNext(null, myTeachDay), n = jmMins();
+    let hero;
+    if (!marked && u.live) {
+      hero = v13Hero({ label: `Form class ${esc(form.name)} · register`, tag: form.grade ? `Grade ${form.grade}` : "", num: String(kids.length), n: kids.length, unit: " students",
+        status: `Not taken yet · usually by 8:15 am`, tone: "o", bar: 0, btn: ["clipboard", "Take the register", `data-scroll="#reg-anchor"`] });
+    } else if (u.cur || u.nx) {
+      hero = v13LessonHero(u.cur, u.nx);
+    } else {
+      const abs = kids.filter((k) => S.attendance[k.id] === "absent").length;
+      hero = v13Hero({ label: `Form class ${esc(form.name)} · here today`, num: String(kids.length ? Math.round(((kids.length - abs) / kids.length) * 100) : 0), unit: "%",
+        status: `${plural(abs, "student")} absent · no more lessons today`, bar: kids.length ? ((kids.length - abs) / kids.length) * 100 : 0, barTone: "g" });
+    }
+    const today = u.ls.map((x) => v13LessonCard({ icon: v13SubIcon(x.sub), title: `${x.sub} · ${x.cls.name}`, meta: `${v13T(x.start)} · ${roomFor(x.sub, x.cls.name)} · Period ${x.period}`,
+      now: u.live && x.start <= n && n < x.end, done: u.live && x.end <= n, start: x.start, end: x.end, attrs: `data-go="timetable"` })).join("");
+    let warn = 0; try { warn = x11WarnKids().list.length; } catch (_) { warn = 0; }
+    const top = `<div class="v13-home">${v13Greet(name)}
+      <div class="v13-grid">
+        <div class="v13-a">${hero}${v13Quick([["pen", "Homework", `data-tool="hwman"`], ["chart", "Marks", `data-go="gradebook"`], ["star", "Merit", `data-tool="merits"`], ["message", "Message", `data-go="texts" data-txmode="texts"`]])}</div>
+        <div class="v13-b"><section class="v13-group">${v13Sec(u.live ? "Today" : "Monday", u.ls.length, v13Link(`data-go="timetable"`, "Timetable"))}
+          ${today ? `<div class="v13-tasks">${today}</div>` : v13Empty("lessons", "No lessons today", "Enjoy the free time. Your next lessons show here.")}</section></div>
+        <div class="v13-c"><section class="v13-group">${v13Sec("Early warning")}
+          ${v13Task({ icon: "alert", title: warn ? `${plural(warn, "child")} slipping`.replace("childs", "children") : "Nobody slipping", sub: "Attendance under 90% or marks down in 2 subjects", pill: warn ? v13Pill(String(warn), "r") : v13Pill("Done", "g"), attrs: `data-tool="warn"` })}</section></div>
+      </div></div>`;
+    return top + v13Strip(h, [".home-hero", "#today-strip", ".search-bar", ".home-sec", ".tiles", ".tday"]);
+  };
+
+  // ---------- Home: school admin (the Overview tab) ----------
+  const v13Admin0 = views.admin;
+  views.admin = (...a) => {
+    const h = String(v13Admin0(...a));
+    if (S.role !== "admin" || !signedIn("admin")) return h;
+    const t = document.createElement("template"); t.innerHTML = h;
+    const me = whoAmI(), name = me ? v13Formal(me.name) : "";
+    const kids = kidsAll(), cls = [...new Set(kids.map((k) => k.classId))], taken = cls.filter((c) => kids.some((k) => k.classId === c && S.attendance[k.id])).length;
+    const marked = kids.filter((k) => S.attendance[k.id]), abs = marked.filter((k) => S.attendance[k.id] === "absent").length, late = marked.filter((k) => S.attendance[k.id] === "late").length;
+    let hero;
+    if (marked.length) {
+      const p = Math.round(((marked.length - abs) / marked.length) * 100);
+      hero = v13Hero({ label: "Here today", tag: v13School(), num: String(p), n: p, unit: "%", status: `${plural(abs, "student")} absent · ${late} late · ${taken} of ${plural(cls.length, "register")} taken`, tone: p < 90 ? "r" : "",
+        bar: p, mark: 90, barTone: p >= 90 ? "g" : "", btn: ["clipboard", "See who is absent", `data-go="people" data-pmode="attendance"`] });
+    } else {
+      const term = kids.length ? Math.round(kids.reduce((s, k) => s + attPct(k), 0) / kids.length) : 0;
+      hero = v13Hero({ label: "Here today", tag: v13School(), num: `0<span class="v13-of"> of ${cls.length}</span>`, unit: "", status: `No registers taken yet today · ${term}% attendance this term`, tone: "o",
+        bar: 0, btn: ["clipboard", "See today's registers", `data-go="people" data-pmode="attendance"`] });
+    }
+    // Needs doing: the briefing's open items, the waiting cards and the Today list, as chunky cards.
+    const need = [];
+    t.content.querySelectorAll(".brief").forEach((b) => {
+      const num = Number((b.querySelector("b") || {}).textContent || 0); if (!num || !(b.classList.contains("o") || b.classList.contains("r"))) return;
+      const at = [...b.attributes].filter((x) => x.name.startsWith("data-")).map((x) => `${x.name}="${esc(x.value)}"`).join(" ");
+      const lbl = (b.querySelector("span") || {}).textContent || "";
+      need.push({ rank: b.classList.contains("r") ? 0 : 1, icon: /cover/i.test(lbl) ? "calendar" : /incident/i.test(lbl) ? "alert" : "users", title: `${num} ${lbl.charAt(0).toLowerCase() + lbl.slice(1)}`, sub: (b.querySelector("small") || {}).textContent || "", pill: v13Pill("Today", b.classList.contains("r") ? "r" : "o"), attrs: at });
+    });
+    [...t.content.children].filter((el) => el.matches(".pend-card:not([data-v10-dir])")).forEach((b) => {
+      const at = [...b.attributes].filter((x) => x.name.startsWith("data-")).map((x) => `${x.name}="${esc(x.value)}"`).join(" ");
+      need.push({ rank: 1, icon: /licen|bus/i.test(b.textContent) ? "bus" : "userPlus", title: (b.querySelector("b") || {}).textContent || "", sub: (b.querySelector("span") || {}).textContent || "", pill: v13Pill("Waiting", "o"), attrs: at });
+      b.remove();
+    });
+    todayItems().filter((x) => x.tone === "r" || x.tone === "o").forEach((x) => need.push({ rank: x.tone === "r" ? 0 : 1, icon: /PATH/.test(x.text) ? "target" : /incident/.test(x.text) ? "alert" : "users", title: v12Cap(x.text), sub: /PATH/.test(x.text) ? "Families need 85% for the benefit" : "", pill: v13Pill(x.tone === "r" ? "Act now" : "Waiting", x.tone), attrs: x.attrs }));
+    need.sort((a, b) => a.rank - b.rank);
+    const risk = kids.map((k) => ({ k, p: attPct(k) })).filter((x) => x.p < 90).sort((a, b) => a.p - b.p);
+    const warn = risk.slice(0, 3).map(({ k, p }) => `<button type="button" class="v13-row" data-tool="profile" data-pf-kid="${k.id}"><span class="v13-ringw sm">${v13Ring(p, 44, v13Tone(p))}<span class="v13-kav">${esc(initials(k.name))}</span></span><span class="v13-tt"><b>${esc(k.name)}</b><small>${esc(cname(k.classId))} · ${p}% attendance</small></span>${v13Ic("chevR", 18)}</button>`).join("");
+    [...t.content.children].filter((el) => el.matches(".largetitle, .search-bar, #today-strip, .home-sec, .tiles, .brief-card, .adm-stats")).forEach((el) => el.remove());
+    [...t.content.children].filter((el) => el.matches(".group-head")).forEach((el) => { if (/^Today/.test(el.textContent.trim())) el.remove(); });
+    const top = `<div class="v13-home">${v13Greet(name)}
+      <div class="v13-grid">
+        <div class="v13-a">${hero}${v13Quick([["userPlus", "Invite", `data-go="people" data-pmode="staff"`], ["users", "Classes", `data-tool="analytics"`], ["megaphone", "Notices", `data-go="notices"`], ["wallet", "Fees", `data-tool="fees"`]])}</div>
+        <div class="v13-b">${v13TodoSection(need, "Needs doing")}</div>
+        <div class="v13-c"><section class="v13-group">${v13Sec("Early warning", risk.length, risk.length ? v13Link(`data-tool="guide"`) : "")}
+          ${risk.length ? `<div class="v13-list">${warn}</div>` : v13Empty("letter", "Nobody slipping", "Every student is above 90% attendance this term.")}</section></div>
+      </div></div>`;
+    return top + t.innerHTML;
+  };
+
+  // ---------- Timetable: hero, rounded day chips and lesson cards ----------
+  function v13Chips(wd, live, today, dates) {
+    return `<div class="v13-days" role="tablist" aria-label="Day">${DAYS.map((d, i) =>
+      `<button type="button" role="tab" aria-selected="${i === wd}" class="v13-day${i === wd ? " on" : ""}${live && i === today ? " today" : ""}" data-v12-day="${i}"><span>${d.slice(0, 3)}</span><b>${dates[i].getDate()}</b></button>`).join("")}</div>`;
+  }
+  function v13WeekDates() {
+    const d = new Date(), dow = d.getDay(), mon = new Date(d);
+    mon.setDate(d.getDate() + (dow === 0 ? 1 : dow === 6 ? 2 : 1 - dow));
+    return DAYS.map((_, i) => { const x = new Date(mon); x.setDate(mon.getDate() + i); return x; });
+  }
+  function v13DayCards(slots, isToday, cid) {
+    const n = jmMins();
+    return slots.map((sl) => {
+      const now = isToday && sl.start <= n && n < sl.end, done = isToday && sl.end <= n;
+      if (sl.kind === "lesson" || sl.kind === "free") {
+        const cancel = sl.kind === "free", room = cancel ? "" : roomFor(sl.sub, getClass(cid).name);
+        return v13LessonCard({ icon: cancel ? "calendar" : v13SubIcon(sl.sub), title: cancel ? `Cancelled: ${sl.was}` : sl.sub, meta: cancel ? `${v13T(sl.start)} · Free period` : `${v13T(sl.start)} · ${room} · ${v13Nm(sl.teacher)}${sl.changed ? " · changed" : ""}`,
+          now: now && !cancel, done, cancel, start: sl.start, end: sl.end, attrs: `data-ttw="${S.ttDay ?? todayWd()}|${sl.period}"` });
+      }
+      if (sl.kind === "devotion") return v13LessonCard({ icon: "sun", title: "Devotion and register", meta: `${v13T(sl.start)} · Main hall · Whole school`, now, done, start: sl.start, end: sl.end, attrs: "" });
+      if (sl.kind === "dismiss") return v13Brk("homeGo", `Home time · ${v13T(sl.start)}`);
+      if (sl.kind === "early") return v13Brk("homeGo", sl.label.replace(/(\d+:\d\d)/, (m) => v13T(mins(m))));
+      return v13Brk("cup", `Break · ${plural(sl.end - sl.start, "minute")}`);
+    }).join("");
+  }
+  v12Agenda = function (modeSeg) {
+    let cid, title, sub, pick = "", hero = "", rows;
+    const live = isSchoolDay(), today = todayWd(), wd = S.ttDay ?? (live ? today : 0), dates = v13WeekDates(), isToday = live && wd === today;
+    const teacherMine = S.role === "teacher" && (S.v12TtView || "mine") === "mine";
+    if (S.role === "teacher") {
+      pick = v12TtSel();
+      if (teacherMine) {
+        const list = myTeachDay(wd), n = jmMins();
+        const u = v13NowNext(null, myTeachDay);
+        if (u.live && (u.cur || u.nx)) hero = v13LessonHero(u.cur, u.nx);
+        title = "Your lessons"; sub = `${plural(list.length, "lesson")} · ${DAYS[wd]}`;
+        rows = list.length ? list.map((x) => v13LessonCard({ icon: v13SubIcon(x.sub), title: `${x.sub} · ${x.cls.name}`, meta: `${v13T(x.start)} · ${roomFor(x.sub, x.cls.name)} · Period ${x.period}`,
+          now: isToday && x.start <= n && n < x.end, done: isToday && x.end <= n, start: x.start, end: x.end, attrs: `data-go="office"` })).join("") : v13Empty("lessons", "No lessons this day", "You have no classes to teach. Pick another day above.");
+      } else {
+        S.ttClass = S.v12TtView; cid = S.ttClass; const vc = getClass(cid);
+        title = `Class ${esc(vc.name)}`; sub = `${vc.grade ? `Grade ${vc.grade} · ` : ""}${DAYS[wd]}`;
+      }
+    } else {
+      const who = S.role === "student" ? findStudent(S.me) : curKid();
+      if (!who || who.schoolId !== "dhs") {
+        const sch = who ? schoolById(who.schoolId).name : "The school";
+        return `<div class="v13-ttw"><header class="v13-greet tt"><h1>Timetable</h1></header>${modeSeg}${v13Empty("lessons", "No timetable yet", `${sch} hasn't put its timetable on ScholarHelm JA yet.`)}</div><div class="tab-space"></div>`;
+      }
+      cid = who.classId;
+      title = S.role === "student" ? "Your day" : `${esc(first(who.name))}'s day`;
+    }
+    if (!rows) {
+      TTW.cid = cid;
+      const slots = daySlots(cid, wd), lessons = slots.filter((x) => x.kind === "lesson").length, home = slots.find((x) => x.kind === "dismiss");
+      if (!sub) sub = `${v13Grade(S.role === "student" ? findStudent(S.me) : curKid())} · ${plural(lessons, "lesson")} · home at ${v13T(home ? home.start : mins("3:25"))}`;
+      const u = v13NowNext(cid);
+      if (u.live && (u.cur || u.nx)) hero = v13LessonHero(u.cur ? { ...u.cur } : null, u.nx);
+      rows = v13DayCards(slots, isToday, cid) + changesNote(slots);
+    }
+    return `<div class="v13-ttw"><header class="v13-greet tt"><h1>${title}</h1><p>${sub}</p></header>
+      ${modeSeg}${pick}<div class="v13-tt">${hero}${v13Chips(wd, live, today, dates)}
+      <p class="v13-dayname">${DAYS[wd]} ${dates[wd].getDate()} ${dates[wd].toLocaleString("en-GB", { month: "long" })}${isToday ? " · today" : ""}</p>
+      <div class="v13-lessons">${rows}</div></div></div><div class="tab-space"></div>`;
+  };
+
+  // Parents switch child from the pill in the top bar, so the row of names under titles goes.
+  kidSwitch = function () { return ""; };
+
+  // ---------- Top bar: avatar and crest on the left, child switcher in the middle, bell or search on the right ----------
+  function v13Nav() {
+    const inner = document.querySelector("#navbar .navbar-inner"); if (!inner) return;
+    const on = !!S.role && S.tab !== "role" && S.tab !== "signin" && !document.body.classList.contains("auth-screen");
+    document.body.classList.toggle("v13-on", on);
+    if (!inner.querySelector(".v13-crest")) inner.insertAdjacentHTML("afterbegin", `<span class="v13-crest" role="img">${v13Crest()}</span>`);
+    inner.querySelector(".v13-crest").setAttribute("aria-label", v13School());
+    let sw = inner.querySelector(".v13-switch");
+    const kids = S.role === "parent" && signedIn("parent") ? myKids() : [];
+    if (kids.length > 1) {
+      if (!sw) { inner.insertAdjacentHTML("beforeend", `<button type="button" class="v13-switch" aria-haspopup="menu" aria-expanded="false"></button>`); sw = inner.querySelector(".v13-switch"); }
+      const k = curKid(); sw.hidden = false;
+      sw.innerHTML = `<span>${esc(first(k.name))}</span>${v13Ic("chevD", 16)}`; sw.setAttribute("aria-label", `Showing ${first(k.name)}. Switch child`);
+    } else if (sw) sw.hidden = true;
+    let se = inner.querySelector(".v13-search");
+    const bell = document.getElementById("note-btn"), wantSearch = on && (S.role === "teacher" || S.role === "admin") && signedIn(S.role);
+    if (wantSearch && !se) { inner.insertAdjacentHTML("beforeend", `<button type="button" class="v13-search" data-tool="search" aria-label="Search">${v13Ic("search", 22)}</button>`); se = inner.querySelector(".v13-search"); }
+    if (se) se.hidden = !wantSearch;
+    if (bell && !bell.querySelector(".v13-ic")) { const old = bell.querySelector("svg"); if (old) old.outerHTML = v13Ic("bell", 22); }
+  }
+  function v13Menu(open) {
+    let m = document.querySelector(".v13-menu");
+    const sw = document.querySelector(".v13-switch");
+    if (!open) { if (m) m.remove(); if (sw) sw.setAttribute("aria-expanded", "false"); return; }
+    const kids = myKids(), cur = curKid();
+    if (!m) { document.body.insertAdjacentHTML("beforeend", `<div class="v13-menu" role="menu" aria-label="Choose a child"></div>`); m = document.querySelector(".v13-menu"); }
+    m.innerHTML = kids.map((k) => `<button type="button" role="menuitemradio" aria-checked="${k.id === cur.id}" data-v13-kid="${k.id}"><span class="v13-kav sm">${esc(initials(k.name))}</span><span class="v13-tt"><b>${esc(k.name)}</b><small>${esc(schoolById(k.schoolId).short || schoolById(k.schoolId).name)} · ${esc(cname(k.classId))}</small></span>${k.id === cur.id ? v13Ic("check", 18) : ""}</button>`).join("");
+    if (sw) sw.setAttribute("aria-expanded", "true");
+    const f = m.querySelector('[aria-checked="true"]') || m.querySelector("button"); if (f) f.focus();
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest ? e.target : null; if (!t) return;
+    if (t.closest(".v13-switch")) { v13Menu(!document.querySelector(".v13-menu")); return; }
+    const pick = t.closest("[data-v13-kid]");
+    if (pick) { const k = findStudent(pick.dataset.v13Kid); v13Menu(false); if (k) { focusKid(k); S.curKid = k.id; rerenderKeepScroll(); } return; }
+    if (!t.closest(".v13-menu")) v13Menu(false);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.querySelector(".v13-menu")) { v13Menu(false); const sw = document.querySelector(".v13-switch"); if (sw) sw.focus(); } });
+
+  // Numbers count up, rings and bars draw in, when a tab opens (not on every refresh). Off under reduce motion.
+  let v13LastKey = null;
+  const v13Render0 = render;
+  render = function () {
+    v13Render0();
+    v13Nav();
+    const v = document.getElementById("view"); if (!v) return;
+    const key = `${S.role}|${S.tab}|${S.ttMode || ""}|${S.curKid || ""}`;
+    if (key === v13LastKey || v13Reduced()) { v13LastKey = key; return; }
+    v13LastKey = key;
+    v.classList.add("v13-draw"); requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove("v13-draw")));
+    v.querySelectorAll(".v13-hero-num[data-n]").forEach((el) => {
+      const to = Number(el.dataset.n), small = el.querySelector("small"), unit = small ? small.outerHTML : "", t0 = performance.now(), dur = 600;
+      const step = (t) => { const p = Math.min(1, (t - t0) / dur), e2 = 1 - Math.pow(1 - p, 3); el.innerHTML = Math.round(to * e2) + unit; if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
   };
   const h = (location.hash || "").slice(1);
   if (views[h]) S.tab = h;
