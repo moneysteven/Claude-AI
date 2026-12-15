@@ -1,10 +1,14 @@
 // What to study. A teacher posts 1 to 12 topics before a test. Students
-// tick each topic they have revised; parents see how many are ticked;
+// tick each topic they have revised (a round tick button, step 2b);
+// parents see how many are ticked, with a ring per test;
 // the teacher sees how many students have revised them all.
 import { useState } from 'react';
 import { BookOpenCheck, Check, Plus } from 'lucide-react';
 import { Alert, Button, Card, DateField, EmptyState, Loadable, PageHeader, TextField } from '../../design';
+import { EmptyIllustrated, Ring, StatusPill } from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
+import { t } from '../../lib/i18n';
+import { duePill } from '../home/pills';
 import { useRpc } from '../../lib/useRpc';
 import { formatDay, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
@@ -37,42 +41,56 @@ function FamilyStudy({ student }: { student: boolean }) {
 
   return (
     <>
-      <PageHeader title="What to study" subtitle={student ? 'Tick each topic when you have revised it.' : 'Topics to revise before each test.'} />
-      {error && <div className="mb-4"><Alert tone="error" title="Not saved">{error}</Alert></div>}
+      <PageHeader title={t('study.title')} subtitle={student ? t('study.subStudent') : t('study.subFamily')} />
+      {error && <div className="mb-4"><Alert tone="error" title={t('study.notSaved')}>{error}</Alert></div>}
       <Loadable state={state} lines={3}>
         {(kids) => {
           const withLists = kids.filter((k) => k.lists.length > 0);
           if (withLists.length === 0) {
-            return <Card><EmptyState icon={BookOpenCheck} title="Nothing to study yet">When a teacher posts topics for a test, they show here.</EmptyState></Card>;
+            return <EmptyIllustrated kind="no-homework" title={t('study.none')}>{t('study.noneBody')}</EmptyIllustrated>;
           }
+          const today = todayJm();
           return (
             <div className="space-y-4">
               {withLists.map((kid) => kid.lists.map((l) => {
-                const topics = (l.topics ?? []).map((t) => ({ ...t, done: ticks.get(t.id) ?? t.done }));
-                const done = topics.filter((t) => t.done).length;
-                const who = kids.length > 1 ? `${kidTitle(kid, kids)} · ` : '';
+                const topics = (l.topics ?? []).map((tp) => ({ ...tp, done: ticks.get(tp.id) ?? tp.done }));
+                const done = topics.filter((tp) => tp.done).length;
+                const pct = topics.length ? (done / topics.length) * 100 : 0;
+                const pill = duePill(l.test_on, today, false);
                 return (
-                  <Card key={`${kid.student_id}:${l.id}`} title={`${l.subject} test`}>
-                    <p className="text-ink-600">{who}{formatDay(l.test_on)}</p>
-                    <p className="mb-2 font-semibold">{student ? revisedLine(done, topics.length) : `${kid.name.split(' ')[0]} has revised ${done} of ${topics.length} topics`}</p>
-                    {l.note && <p className="mb-2">{l.note}</p>}
-                    <ul className="divide-y divide-line">
-                      {topics.map((t) => (
-                        <li key={t.id} className="flex items-center gap-3 py-2">
-                          <span className="min-w-0 flex-1">{t.topic}</span>
+                  <section key={`${kid.student_id}:${l.id}`} aria-label={t('study.testTitle', { subject: l.subject })} className="sh-chunky px-4 pb-2 pt-4">
+                    <div className="flex items-center gap-3.5">
+                      <Ring pct={pct} size={60} tone="green">
+                        <span className="sh-display text-row tabular-nums" aria-hidden="true">{`${done}/${topics.length}`}</span>
+                      </Ring>
+                      <div className="min-w-0 flex-1">
+                        <h2 className="sh-display text-title-sm leading-tight">{t('study.testTitle', { subject: l.subject })}</h2>
+                        <p className="text-meta text-ink-600">{kids.length > 1 ? `${kidTitle(kid, kids)} · ` : ''}{formatDay(l.test_on)}</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                      <p className="font-semibold">{student ? revisedLine(done, topics.length) : t('study.kidRevised', { name: kid.name.split(' ')[0]!, done, n: topics.length })}</p>
+                      <StatusPill tone={pill.tone}>{pill.text}</StatusPill>
+                    </div>
+                    {l.note && <p className="mt-1 text-ink-600">{l.note}</p>}
+                    <ul className="mt-2">
+                      {topics.map((tp, i) => (
+                        <li key={tp.id} className={`flex min-h-[56px] items-center gap-3 py-1.5 ${i ? 'border-t border-line' : ''}`}>
+                          <span className={`min-w-0 flex-1 ${tp.done ? 'text-ink-600' : ''}`}>{tp.topic}</span>
                           {student ? (
-                            <Button variant={t.done ? 'primary' : 'secondary'} icon={t.done ? Check : undefined} aria-pressed={t.done}
-                              aria-label={`${t.done ? 'Revised' : 'Tick'}: ${t.topic}`} busy={busy === t.id}
-                              onClick={() => toggle(t.id, !t.done)}>
-                              {t.done ? 'Revised' : 'Tick'}
-                            </Button>
+                            <button type="button" aria-pressed={tp.done} disabled={busy === tp.id}
+                              aria-label={tp.done ? t('study.revisedTopic', { topic: tp.topic }) : t('study.tick', { topic: tp.topic })}
+                              onClick={() => toggle(tp.id, !tp.done)}
+                              className={`grid size-11 shrink-0 place-items-center rounded-full border-2 border-b-4 ${tp.done ? 'border-accent-edge bg-accent text-on-accent' : 'border-line bg-white text-transparent'}`}>
+                              <Check aria-hidden="true" className="size-5" strokeWidth={3} />
+                            </button>
                           ) : (
-                            t.done && <Check aria-label="Revised" className="size-5 text-good" />
+                            tp.done && <Check aria-label={t('study.revisedIcon')} className="size-5 text-good" />
                           )}
                         </li>
                       ))}
                     </ul>
-                  </Card>
+                  </section>
                 );
               }))}
             </div>

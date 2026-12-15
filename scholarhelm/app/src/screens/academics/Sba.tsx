@@ -1,15 +1,19 @@
 // SBA stages. Students and parents see where each SBA is up to
-// ("Stage 2 of 4: Collect information, due ...") with a small step bar.
+// ("Stage 2 of 4: Collect information, due ...") on a chunky card (step 2b)
+// with a pill for the current stage's due date and a rounded step bar.
 // Teachers set up an SBA with its stages and tick each stage per student.
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import { Check, ClipboardList, Plus, Trash2 } from 'lucide-react';
+import { Check, ClipboardList, FlaskConical, Plus, Trash2 } from 'lucide-react';
 import { Alert, Button, Card, ChipRow, Chip, DateField, EmptyState, ListRow, Loadable, PageHeader, TextField } from '../../design';
+import { EmptyIllustrated, Section, StatusPill } from '../../design/bold';
 import { useAuth } from '../../auth/AuthProvider';
+import { t } from '../../lib/i18n';
+import { duePill } from '../home/pills';
 import { useRpc } from '../../lib/useRpc';
 import { formatDay, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
-import { SelectField, StageBar, kidTitle, stageLine, type FamilySba, type TeachingSubject } from './shared';
+import { SelectField, StageBar, currentStage, kidTitle, stageLine, type FamilySba, type TeachingSubject } from './shared';
 
 interface SbaKid { student_id: string; name: string; school: string; sbas: FamilySba[] }
 
@@ -24,30 +28,44 @@ function FamilySbaPage() {
   const today = todayJm();
   return (
     <>
-      <PageHeader title="SBA progress" subtitle="School-based assessments, stage by stage." />
+      <PageHeader title={t('sba.familyTitle')} subtitle={t('sba.familySub')} />
       <Loadable state={state} lines={3}>
         {(kids) => {
           const withSbas = kids.filter((k) => k.sbas.length > 0);
           if (withSbas.length === 0) {
-            return <Card><EmptyState icon={ClipboardList} title="No SBAs yet">When a teacher sets an SBA, its stages show here.</EmptyState></Card>;
+            return <EmptyIllustrated kind="no-homework" title={t('sba.none')}>{t('sba.noneBody')}</EmptyIllustrated>;
           }
+          const cards = (kid: SbaKid) => (
+            <ul className="space-y-3">
+              {kid.sbas.map((s) => {
+                const stages = s.stages ?? [];
+                const cur = currentStage(stages);
+                const pill = cur === null ? { tone: 'done' as const, text: t('pill.done') } : duePill(stages[cur]!.due_on, today, false);
+                return (
+                  <li key={s.id} className="sh-chunky space-y-3 px-4 py-4">
+                    <div className="flex items-start gap-3.5">
+                      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-fill text-ink"><FlaskConical className="size-[22px]" /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="sh-display block text-row leading-snug">{t('sba.cardTitle', { subject: s.subject, title: s.title })}</span>
+                        <span className="block text-meta text-ink-600">{stageLine(stages)}</span>
+                      </span>
+                    </div>
+                    {stages.length > 0 && (
+                      <div className="flex items-center gap-3">
+                        <div className="min-w-0 flex-1"><StageBar stages={stages} today={today} /></div>
+                        <StatusPill tone={pill.tone}>{pill.text}</StatusPill>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          );
+          if (kids.length === 1) return cards(withSbas[0]!);
           return (
-            <div className="space-y-4">
+            <div className="space-y-8">
               {withSbas.map((kid) => (
-                <Card key={kid.student_id} title={kids.length > 1 ? kidTitle(kid, kids) : undefined}>
-                  <ul className="divide-y divide-line">
-                    {kid.sbas.map((s) => {
-                      const stages = s.stages ?? [];
-                      return (
-                        <li key={s.id} className="space-y-2 py-3">
-                          <p className="font-semibold">{s.subject}: {s.title}</p>
-                          <p className="text-ink-600">{stageLine(stages)}</p>
-                          <StageBar stages={stages} today={today} />
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </Card>
+                <Section key={kid.student_id} title={kidTitle(kid, kids)} count={kid.sbas.length}>{cards(kid)}</Section>
               ))}
             </div>
           );
