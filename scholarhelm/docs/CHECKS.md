@@ -1,0 +1,46 @@
+# How to read the check results
+
+Written Tuesday 15 December 2026 for step 1 of `docs/PHASES.md`.
+
+The check results are in **`docs/checks/latest.md`**. It is written again every round, so it always shows the last run.
+
+## What the page shows
+
+1. **audit-all, in each of the six projects.** The check script opens every screen of the app as every demo role (student, parent, teacher, school admin, driver, Ministry, and the primary school parent, teacher and admin). It does this six times: small phone (375 px), phone (390 px) and computer (1440 px), each in Day and in Night. Each row is one check. "pass" means every screen passed that check in that project. "FAIL" means at least one screen did not; the screens are listed further down.
+2. **The other step 1 tests.** Using the app with only the keyboard (sign in and take the register; a parent reading marks), the size of the message Report button, the coverage figures and the secret scan.
+3. **Coverage.** How much of the app's code and the server's code the tests run. The server figure for SQL-language functions says "functions called", not "coverage", because nothing can count their statements.
+4. **Small check scripts.** Syntax, colours outside the design tokens, and words written straight into screens. The last two only report until step 2.
+5. **Every screen.** One row per screen and role, one column per project. "pass" or "FAIL", and how long the screen took to open (on a slowed-down phone: CPU 4 times slower and a "Fast 3G" connection). The limit is 1.5 seconds.
+6. **Faults found this round**, screen by screen.
+7. **Not checked, and why.** Anything the checks could not look at is listed here, never hidden.
+8. **Fixes made in step 1**, with the screen each was on.
+
+## What each check means
+
+| Check | Passes when |
+|---|---|
+| every screen | Every screen opened, showed its content, used the right Day or Night colours, and every route in the app was opened by at least one role |
+| no console errors | The browser logged no error on the screen |
+| no sideways scroll | The page is no wider than the screen |
+| tap targets 44px | Every button, link and box is at least 44 by 44 pixels (a link inside a sentence may be smaller) |
+| input text 16px | Text typed into a box is at least 16 pixels, so phones do not zoom in |
+| contrast AA | Text is at least 4.5 times darker or lighter than its background (checked by axe) |
+| keyboard focus visible | Pressing Tab moves to every control in turn, and each one shows a clear outline |
+| every button and link has a name | A screen reader can read out what every button and link does |
+| demo label on every screen | "Demo data - not real" is on screen |
+| open time under 1.5s | The screen shows its content within 1.5 seconds on the slowed-down phone |
+
+## How to run the checks
+
+From `app/`, with the local Supabase stack running and the demo loaded:
+
+```
+npm run audit:screens      # the six projects (about 7 minutes each)
+npm run checks:journeys    # keyboard journeys and the Report button
+npm run checks:node        # coverage and secret scan
+npm run checks:report      # writes docs/checks/latest.md
+```
+
+The check script adds one demo conversation, one demo school alert and starts the demo driver's route for today, so the detail screens have something to open. Load the demo again afterwards (`./scripts/load-demo.sh --remove && ./scripts/load-demo.sh`) before running the other browser tests.
+
+Screenshots of every screen are made with `AUDIT_SHOTS=1 npm run audit:screens`. They are kept with the test run, not in the repository.

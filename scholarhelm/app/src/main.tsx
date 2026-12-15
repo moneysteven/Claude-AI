@@ -5,8 +5,10 @@ import './styles.css';
 import { App } from './App';
 import { AuthProvider } from './auth/AuthProvider';
 import { applyPrefs, loadPrefs } from './lib/prefs';
+import { watchReady } from './lib/ready';
 
 applyPrefs(loadPrefs());
+watchReady();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('No #root element');

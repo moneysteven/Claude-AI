@@ -59,11 +59,19 @@ export async function signInAsStudent(page: Page, school: string, number: string
 }
 
 export async function enterCode(page: Page) {
-  await expect(page.getByLabel(/6-digit code/i)).toBeVisible();
-  await page.getByLabel(/6-digit code/i).fill(totp());
-  await page.getByRole('button', { name: /confirm|verify|continue/i }).click();
-  // Wait for the code screen to close, so nothing types the code twice.
-  await page.getByLabel(/6-digit code/i).waitFor({ state: 'detached', timeout: 15_000 });
+  const box = page.getByLabel(/6-digit code/i);
+  await expect(box).toBeVisible();
+  for (let attempt = 0; ; attempt++) {
+    await box.fill(totp());
+    await page.getByRole('button', { name: /confirm|verify|continue/i }).click();
+    // Wait for the code screen to close, so nothing types the code twice.
+    const closed = await box.waitFor({ state: 'detached', timeout: 15_000 }).then(() => true, () => false);
+    if (closed) return;
+    // The server takes each code once: if another sign-in just used this
+    // one (same demo key), wait for the next code, as a person would.
+    if (attempt >= 1) throw new Error('the authenticator code was refused twice');
+    await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 1000);
+  }
 }
 
 /** Accept the privacy notice, type the authenticator code when asked (admins, teachers, drivers), and skip the guide. */

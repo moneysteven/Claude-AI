@@ -152,6 +152,14 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.test.{ts,tsx}'],
+      // Measured with: npm run test:coverage (docs/PHASES.md step 1).
+      coverage: {
+        provider: 'v8',
+        include: ['src/**/*.{ts,tsx}'],
+        exclude: ['src/**/*.test.{ts,tsx}', 'src/**/__tests__/**', 'src/test/**', 'src/design/Gallery.tsx'],
+        reporter: ['text-summary', 'json-summary'],
+        reportsDirectory: './check-results/coverage',
+      },
     },
   };
 });

@@ -10,8 +10,16 @@
     "preview": "vite preview --port 4173",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "e2e": "playwright test --trace off",
-    "audit": "npm audit --omit=dev"
+    "e2e": "playwright test --project=phone --trace off",
+    "audit": "npm audit --omit=dev",
+    "test:coverage": "vitest run --coverage",
+    "audit:screens": "PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/audit/playwright.json playwright test audit-all --trace off --reporter=list,json",
+    "checks:journeys": "PLAYWRIGHT_JSON_OUTPUT_NAME=check-results/e2e-playwright.json playwright test journeys ui --project=phone --trace off --reporter=list,json",
+    "checks:node": "mkdir -p check-results && node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=tap --test-reporter-destination=check-results/node-checks.tap checks/",
+    "checks:tokens": "node scripts/check-tokens.mjs",
+    "checks:strings": "node scripts/check-strings.mjs",
+    "checks:syntax": "node scripts/check-syntax.mjs",
+    "checks:report": "node scripts/write-check-report.mjs"
   },
   "dependencies": {
     "@supabase/auth-js": "2.120.0",
@@ -33,6 +41,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "5.2.0",
+    "@vitest/coverage-v8": "5.1.2",
     "jsdom": "31.0.1",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",

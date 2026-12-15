@@ -1,0 +1,22 @@
+# Secret scan settings for gitleaks (pinned in scripts/secret-scan.sh).
+# Starts from gitleaks' own rules, adds the Supabase secret key format, and
+# allows exactly two values. Both are public on purpose: they only open the
+# fake demo accounts (README.md, supabase/seed/demo.sql).
+title = "ScholarHelm JA secret scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret (server) key"
+regex = '''sb_secret_[A-Za-z0-9_-]{20,}'''
+keywords = ["sb_secret_"]
+
+[allowlist]
+description = "The two public demo values, and nothing else"
+regexTarget = "match"
+regexes = [
+  '''Demo-only-2027''',     # demo password for every fake account
+  '''JBSWY3DPEHPK3PXP''',   # demo authenticator key for the fake staff accounts
+]
