@@ -22,22 +22,32 @@
 // is on the server, every call here answers "unavailable" and the app
 // says the PIN is not ready yet; nothing else changes.
 //
-// Contract (POST {SUPABASE_URL}/functions/v1/pin, JSON):
-//   { action: "set", device_id, public_key: JWK, pin }          + the person's fresh access token
-//      -> 200 { wrapping_key: base64 } | 400 { error: "easy_pin" } | 401 { error: "reauth_required" }
-//   { action: "unlock", device_id, pin, at: ISO time, signature: base64 }   (no access token needed)
-//      signature = ECDSA-SHA256 over "unlock|<device_id>|<at>"
-//      -> 200 { wrapping_key } | 401 { error: "wrong_pin", tries_left } | 410 { error: "signed_out" }
-//   { action: "key", device_id, at, signature }                 + a fresh access token (after Face ID or password)
-//      signature over "key|<device_id>|<at>"   -> 200 { wrapping_key }
-//   { action: "remove", device_id }                              + access token -> 204
+// Contract (POST {SUPABASE_URL}/functions/v1/pin, JSON), as the server
+// side's function answers it:
+//   { action: "set", pin, public_key, signature, label }   + the person's fresh access token
+//      public_key: the device key's public half, SPKI, base64
+//      signature:  ECDSA-SHA256 over "scholarhelm-pin-set\n<public_key>"
+//      -> 200 { device_id, wrapping_key } | 400 { error: "easy_pin" | "bad_device" }
+//         | 403 { error: "reauth_required" }
+//   { action: "challenge", device_id }                      (no token)
+//      -> 200 { nonce } | 404 { error: "pin_not_set" } | 429 { error: "wait", wait_seconds }
+//   { action: "unlock", device_id, nonce, signature, pin }  (no token)
+//      signature over "scholarhelm-pin-unlock\n<device_id>\n<nonce>"
+//      -> 200 { wrapping_key } | 401 { error: "pin_wrong" | "bad_device", tries_left, wait_seconds }
+//         | 401 { error: "pin_reset" } (fifth wrong PIN: the sign-in is ended) | 409 { error: "challenge_expired" }
+//   { action: "remove", all? }                              + access token -> 200 { removed }
+//
+// There is no way to get the wrapping key back with a new sign-in: after
+// Face ID or the password the PIN on this phone is removed, and can be set
+// again in Security.
 
 const DB = 'scholarhelm-pin';
 const STORE = 'device';
 const RECORD = 'scholarhelm-pin-device';
 export const SEALED_PREFIX = 'pin:';
 
-export type PinError = 'easy_pin' | 'wrong_pin' | 'signed_out' | 'reauth_required' | 'offline' | 'unavailable' | 'failed';
+export type PinError = 'easy_pin' | 'wrong_pin' | 'wait' | 'signed_out' | 'reauth_required' | 'offline' | 'unavailable' | 'failed';
+export type PinFail = { ok: false; error: PinError; triesLeft?: number; waitSeconds?: number };
 
 /** Refuses PINs that are easy to guess: one or two digits only, runs up or down, repeats and a list of common ones. */
 export function easyPin(pin: string): boolean {
@@ -75,12 +85,19 @@ async function idbRun<T>(mode: IDBTransactionMode, op: (s: IDBObjectStore) => ID
   }
 }
 
-/** Makes this phone's device key. The private half can be used but never read. */
-export async function makeDeviceKey(): Promise<{ deviceId: string; publicKey: JsonWebKey }> {
-  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
-  const deviceId = crypto.randomUUID();
-  await idbRun('readwrite', (s) => s.put({ deviceId, privateKey: pair.privateKey }, 'key'));
-  return { deviceId, publicKey: await crypto.subtle.exportKey('jwk', pair.publicKey) };
+/** Makes a new device key. The private half can be used but never read. */
+async function makeDeviceKey(): Promise<CryptoKeyPair> {
+  return crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+}
+
+async function keepDeviceKey(deviceId: string, privateKey: CryptoKey): Promise<void> {
+  await idbRun('readwrite', (s) => s.put({ deviceId, privateKey }, 'key'));
+}
+
+/** Is the stored private key really unreadable? (Used by the tests.) */
+export async function deviceKeyIsLocked(): Promise<boolean | null> {
+  const k = await deviceKey();
+  return k ? !k.privateKey.extractable : null;
 }
 
 async function deviceKey(): Promise<{ deviceId: string; privateKey: CryptoKey } | null> {
@@ -161,7 +178,9 @@ export async function unseal(stored: string): Promise<string | null> {
 const base = ((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? 'http://127.0.0.1:54321').replace(/\/$/, '');
 const anon = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ?? '';
 
-async function call(body: Record<string, unknown>, token?: string): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: PinError; triesLeft?: number }> {
+type Answer = { ok: true; data: Record<string, unknown> } | PinFail;
+
+async function call(body: Record<string, unknown>, token?: string): Promise<Answer> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return { ok: false, error: 'offline' };
   let res: Response;
   try {
@@ -173,23 +192,30 @@ async function call(body: Record<string, unknown>, token?: string): Promise<{ ok
   } catch {
     return { ok: false, error: 'offline' };
   }
-  if (res.status === 404 || res.status === 503) return { ok: false, error: 'unavailable' };
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (res.ok) return { ok: true, data };
-  const e = data.error;
-  const known: PinError[] = ['easy_pin', 'wrong_pin', 'signed_out', 'reauth_required'];
-  return { ok: false, error: known.includes(e as PinError) ? (e as PinError) : 'failed', triesLeft: typeof data.tries_left === 'number' ? data.tries_left : undefined };
+  const e = typeof data.error === 'string' ? data.error : '';
+  const num = (v: unknown) => (typeof v === 'number' ? v : undefined);
+  const extra = { triesLeft: num(data.tries_left), waitSeconds: num(data.wait_seconds) };
+  // A missing function answers 404 or 503 without one of our error words.
+  if (!e && (res.status === 404 || res.status === 503)) return { ok: false, error: 'unavailable' };
+  const map: Record<string, PinError> = {
+    easy_pin: 'easy_pin', pin_wrong: 'wrong_pin', wait: 'wait', reauth_required: 'reauth_required',
+    pin_reset: 'signed_out', pin_not_set: 'signed_out', bad_device: 'signed_out',
+  };
+  return { ok: false, error: map[e] ?? 'failed', ...extra };
 }
 
 /** Sets a PIN on this phone. `token` must be a fresh sign-in (under 5 minutes). */
-export async function setPin(pin: string, token: string): Promise<{ ok: true } | { ok: false; error: PinError }> {
+export async function setPin(pin: string, token: string, label?: string): Promise<{ ok: true } | PinFail> {
   if (easyPin(pin)) return { ok: false, error: 'easy_pin' };
-  const { deviceId, publicKey } = await makeDeviceKey();
-  const r = await call({ action: 'set', device_id: deviceId, public_key: publicKey, pin }, token);
-  if (!r.ok) {
-    await forgetDeviceKey();
-    return r;
-  }
+  const pair = await makeDeviceKey();
+  const publicKey = b64(await crypto.subtle.exportKey('spki', pair.publicKey));
+  const signature = await sign(pair.privateKey, `scholarhelm-pin-set\n${publicKey}`);
+  const r = await call({ action: 'set', pin, public_key: publicKey, signature, label: label ?? null }, token);
+  if (!r.ok) return r;
+  const deviceId = String(r.data.device_id);
+  await keepDeviceKey(deviceId, pair.privateKey);
   await useWrappingKey(String(r.data.wrapping_key));
   try {
     localStorage.setItem(RECORD, deviceId);
@@ -200,11 +226,17 @@ export async function setPin(pin: string, token: string): Promise<{ ok: true } |
 }
 
 /** Opens the app with the PIN: on success the wrapping key is in memory again. */
-export async function unlockWithPin(pin: string): Promise<{ ok: true } | { ok: false; error: PinError; triesLeft?: number }> {
+export async function unlockWithPin(pin: string): Promise<{ ok: true } | PinFail> {
   const key = await deviceKey();
   if (!key) return { ok: false, error: 'signed_out' };
-  const at = new Date().toISOString();
-  const r = await call({ action: 'unlock', device_id: key.deviceId, pin, at, signature: await sign(key.privateKey, `unlock|${key.deviceId}|${at}`) });
+  const ch = await call({ action: 'challenge', device_id: key.deviceId });
+  if (!ch.ok) {
+    if (ch.error === 'signed_out') await removePinHere();
+    return ch;
+  }
+  const nonce = String(ch.data.nonce);
+  const signature = await sign(key.privateKey, `scholarhelm-pin-unlock\n${key.deviceId}\n${nonce}`);
+  const r = await call({ action: 'unlock', device_id: key.deviceId, nonce, signature, pin });
   if (!r.ok) {
     if (r.error === 'signed_out') await removePinHere();
     return r;
@@ -213,21 +245,9 @@ export async function unlockWithPin(pin: string): Promise<{ ok: true } | { ok: f
   return { ok: true };
 }
 
-/** After Face ID or the password: get the wrapping key back with the new, fresh sign-in. */
-export async function keyAfterSignIn(token: string): Promise<boolean> {
-  const key = await deviceKey();
-  if (!key) return false;
-  const at = new Date().toISOString();
-  const r = await call({ action: 'key', device_id: key.deviceId, at, signature: await sign(key.privateKey, `key|${key.deviceId}|${at}`) }, token);
-  if (!r.ok) return false;
-  await useWrappingKey(String(r.data.wrapping_key));
-  return true;
-}
-
 /** Removes the PIN from this phone (and from the server when there is signal). */
 export async function removePinHere(token?: string): Promise<void> {
-  const id = pinDeviceId();
-  if (id && token) await call({ action: 'remove', device_id: id }, token);
+  if (pinDeviceId() && token) await call({ action: 'remove' }, token);
   try {
     localStorage.removeItem(RECORD);
   } catch {

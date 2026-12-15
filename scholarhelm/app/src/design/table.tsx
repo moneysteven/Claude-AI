@@ -6,6 +6,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronRight } from 'lucide-react';
+import { t } from '../lib/i18n';
 
 export const WIDE_QUERY = '(min-width: 1280px)';
 
@@ -62,7 +63,7 @@ export function DataTable({ caption, columns, rows, bare = false }: { caption: s
                 {c.hiddenLabel ? <span className="sr-only">{c.label}</span> : c.label}
               </th>
             ))}
-            {rows.some((r) => r.to) && <th scope="col" className="w-10"><span className="sr-only">Open</span></th>}
+            {rows.some((r) => r.to) && <th scope="col" className="w-10"><span className="sr-only">{t('table.open')}</span></th>}
           </tr>
         </thead>
         <tbody>

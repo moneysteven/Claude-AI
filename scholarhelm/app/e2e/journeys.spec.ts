@@ -80,8 +80,10 @@ async function signInWithKeyboard(page: Page, tile: RegExp, email: string) {
   await expect(page.getByRole('heading', { name: 'Who are you?' })).toBeVisible();
   await tabTo(page, { name: tile, role: /button/ });
   await page.keyboard.press('Enter');
-  await tabTo(page, { name: /^Continue with Email$/, role: /button/ });
-  await page.keyboard.press('Enter');
+  // Step 3 ("Computer sign-in"): on a computer the email and password boxes
+  // are open at once, so there is no "Continue with Email" step to Tab to.
+  await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue with Email' })).toHaveCount(0);
   await tabTo(page, { name: /^Email$/, role: /input/ });
   await page.keyboard.type(email);
   await tabTo(page, { name: /^Password$/, role: /input/ });

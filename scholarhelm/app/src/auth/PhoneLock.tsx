@@ -10,7 +10,7 @@ import { Crest } from '../design/bold';
 import { t, tn } from '../lib/i18n';
 import { isComputer } from '../lib/device';
 import { awayAtStart, markActivity } from '../lib/idle';
-import { forgetWrappingKey, keyAfterSignIn, pinDeviceId, removePinHere, unlockWithPin, type PinError } from '../lib/pin';
+import { forgetWrappingKey, pinDeviceId, removePinHere, unlockWithPin, type PinFail } from '../lib/pin';
 import { lastProofAt } from '../lib/reauth';
 import { AUTH_KEY, authStorage, isSharedDevice } from '../lib/sharedDevice';
 import { passkeysOnServer, supabase } from '../lib/supabase';
@@ -52,9 +52,10 @@ export function usePhoneLock(): { locked: boolean; open: () => void } {
   return { locked: applies && locked, open };
 }
 
-function pinMessage(e: PinError, triesLeft?: number): string {
+function pinMessage({ error: e, triesLeft, waitSeconds }: PinFail): string {
   switch (e) {
     case 'wrong_pin': return triesLeft != null ? tn('lock.wrongPin', triesLeft) : t('lock.wrongPinPlain');
+    case 'wait': return t('lock.pinWait', { time: waitWords((waitSeconds ?? 1) * 1000) });
     case 'offline': return t('lock.needsSignal');
     case 'signed_out': return t('lock.pinEnded');
     case 'unavailable': return t('lock.pinNotReady');
@@ -91,17 +92,16 @@ export function LockScreen({ cold, onOpen }: { cold: boolean; onOpen: () => void
     };
   }, []);
 
-  /** After Face ID or the password made a new sign-in, a phone with a PIN gets its key back. */
+  /**
+   * After Face ID or the password made a new sign-in: the old PIN key
+   * cannot be fetched again with it, so the PIN on this phone is removed
+   * and the sign-in is kept as on a phone without one. The PIN can be set
+   * again in Security.
+   */
   async function afterNewSignIn() {
     if (!pinDeviceId()) return;
     const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
-    if (token && (await keyAfterSignIn(token))) {
-      await authStorage.setItem(AUTH_KEY, JSON.stringify(data.session));
-      return;
-    }
-    // The key could not be fetched: the PIN is removed, and the sign-in is kept as on a phone without one.
-    await removePinHere(token);
+    await removePinHere(data.session?.access_token);
     if (data.session) await authStorage.setItem(AUTH_KEY, JSON.stringify(data.session));
   }
 
@@ -127,7 +127,7 @@ export function LockScreen({ cold, onOpen }: { cold: boolean; onOpen: () => void
     setPin('');
     if (!r.ok) {
       setBusy(false);
-      return setError(pinMessage(r.error, r.triesLeft));
+      return setError(pinMessage(r));
     }
     if (cold && !(await openSealed())) {
       setBusy(false);

@@ -8,6 +8,7 @@ import { formatDay, todayJm } from '../../lib/format';
 import { friendlyError, supabase } from '../../lib/supabase';
 import { displayName, type Pupil } from '../attendance/data';
 import { SetHomework } from '../learning/Homework';
+import { t } from '../../lib/i18n';
 
 interface ClassSubject { id: string; teacher_id: string | null; classes: { id: string; name: string }; subjects: { name: string } }
 interface Assessment { id: string; title: string; kind: string; max_score: number; due_on: string | null; created_at: string; released_at: string | null; terms: { name: string } | null }
@@ -286,14 +287,14 @@ export function EnterMarks() {
       {wide ? (
         <Card>
           <table className="sh-table w-full border-collapse text-left" data-wide-table="">
-            <caption className="sr-only">Marks for {a.title}</caption>
+            <caption className="sr-only">{t('marks.tableCaption', { title: a.title })}</caption>
             <thead>
               <tr className="text-caption font-semibold uppercase tracking-wide text-ink-600">
-                <th scope="col" className="px-3 py-2">Student</th>
-                <th scope="col" className="px-3 py-2">Student number</th>
-                <th scope="col" className="px-3 py-2 text-right">Mark out of {max}</th>
-                <th scope="col" className="px-3 py-2 text-right">Percent</th>
-                <th scope="col" className="px-3 py-2">Saved</th>
+                <th scope="col" className="px-3 py-2">{t('marks.colStudent')}</th>
+                <th scope="col" className="px-3 py-2">{t('marks.colNumber')}</th>
+                <th scope="col" className="px-3 py-2 text-right">{t('marks.colMark', { max })}</th>
+                <th scope="col" className="px-3 py-2 text-right">{t('marks.colPercent')}</th>
+                <th scope="col" className="px-3 py-2">{t('marks.colSaved')}</th>
               </tr>
             </thead>
             <tbody>
@@ -314,7 +315,7 @@ export function EnterMarks() {
                       {err && <p id={`${id}-err`} className="text-caption text-danger">{err}</p>}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{pc != null ? `${pc}%` : ''}</td>
-                    <td className="px-3 py-2">{dirty ? <Badge kind="pending">Not saved</Badge> : before != null ? <Badge kind="approved">Saved</Badge> : ''}</td>
+                    <td className="px-3 py-2">{dirty ? <Badge kind="pending">{t('marks.notSaved')}</Badge> : before != null ? <Badge kind="approved">{t('marks.saved')}</Badge> : ''}</td>
                   </tr>
                 );
               })}

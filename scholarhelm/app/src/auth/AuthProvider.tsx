@@ -175,15 +175,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
-    if (reason === 'everywhere') {
-      // Any phone the server still remembers from the old driver set-up is forgotten too.
-      await supabase.rpc('forget_my_phones').then(() => undefined, () => undefined);
-      clearAllPhoneSecrets();
-    }
     // Signing out also removes this phone's PIN: the next person starts with the password.
     if (pinDeviceId()) {
       const { data: cur } = await supabase.auth.getSession();
       await removePinHere(cur.session?.access_token);
+    }
+    if (reason === 'everywhere') {
+      // The server ends every sign-in of this person (their refresh tokens
+      // stop working at once) and forgets every phone PIN and remembered phone.
+      await supabase.rpc('sign_out_everywhere').then(() => undefined, () => undefined);
+      clearAllPhoneSecrets();
     }
     setCacheUser(null);
     await wipeSavedCopies();

@@ -7,6 +7,7 @@ import { Alert, Button, Card, DataTable, EmptyState, ListRow, Loadable, PageHead
 import { useAuth } from '../../auth/AuthProvider';
 import { waLink } from '../../lib/whatsapp';
 import { useRpc } from '../../lib/useRpc';
+import { t } from '../../lib/i18n';
 
 export type PeopleKind = 'students' | 'staff' | 'parents';
 interface Person { id: string; name: string; detail: string | null; extra: string | null }
@@ -57,10 +58,10 @@ export default function People() {
         </form>
         <Card>
           <Loadable state={state} lines={4}>
-            {(rows) => rows.length === 0 ? <EmptyState icon={icon} title="Nobody found" /> : wide ? (
+            {(rows) => rows.length === 0 ? <EmptyState icon={icon} title={t('people.nobody')} /> : wide ? (
               <>
                 <PeopleTable kind={kind} rows={rows} />
-                {rows.length === 200 && <p className="mt-3 text-caption text-ink-600">Showing the first 200. Search to narrow the list.</p>}
+                {rows.length === 200 && <p className="mt-3 text-caption text-ink-600">{t('people.first200')}</p>}
               </>
             ) : (
               <>
@@ -70,12 +71,12 @@ export default function People() {
                       <div className="min-w-0 flex-1"><ListRow icon={icon} title={p.name} detail={personDetail(kind, p)} /></div>
                       {kind === 'parents' && waLink('', p.extra) && (
                         <a href={waLink('', p.extra)!} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center px-2 font-semibold"
-                          aria-label={`WhatsApp ${p.name}`}>WhatsApp</a>
+                          aria-label={t('people.whatsAppTo', { name: p.name })}>{t('people.colWhatsApp')}</a>
                       )}
                     </li>
                   ))}
                 </ul>
-                {rows.length === 200 && <p className="mt-3 text-caption text-ink-600">Showing the first 200. Search to narrow the list.</p>}
+                {rows.length === 200 && <p className="mt-3 text-caption text-ink-600">{t('people.first200')}</p>}
               </>
             )}
           </Loadable>
@@ -92,10 +93,10 @@ export default function People() {
 function PeopleTable({ kind, rows }: { kind: PeopleKind; rows: Person[] }) {
   const label = TABS.find((t) => t.kind === kind)?.label ?? '';
   const columns = kind === 'students'
-    ? [{ key: 'name', label: 'Name' }, { key: 'detail', label: 'Class and number' }, { key: 'extra', label: 'Parents linked', align: 'right' as const }]
+    ? [{ key: 'name', label: t('people.colName') }, { key: 'detail', label: t('people.colClassNumber') }, { key: 'extra', label: t('people.colParents'), align: 'right' as const }]
     : kind === 'staff'
-      ? [{ key: 'name', label: 'Name' }, { key: 'detail', label: 'Role' }, { key: 'extra', label: 'Extra duties' }]
-      : [{ key: 'name', label: 'Name' }, { key: 'detail', label: 'Parent of' }, { key: 'extra', label: 'Phone' }, { key: 'wa', label: 'WhatsApp', hiddenLabel: true }];
+      ? [{ key: 'name', label: t('people.colName') }, { key: 'detail', label: t('people.colRole') }, { key: 'extra', label: t('people.colDuties') }]
+      : [{ key: 'name', label: t('people.colName') }, { key: 'detail', label: t('people.colParentOf') }, { key: 'extra', label: t('people.colPhone') }, { key: 'wa', label: t('people.colWhatsApp'), hiddenLabel: true }];
   return (
     <DataTable caption={label} bare columns={columns} rows={rows.map((p) => ({
       key: p.id,
@@ -104,7 +105,7 @@ function PeopleTable({ kind, rows }: { kind: PeopleKind; rows: Person[] }) {
         detail: p.detail ?? '',
         extra: kind === 'students' ? String(Number(p.extra ?? 0)) : p.extra ?? '',
         wa: kind === 'parents' && waLink('', p.extra)
-          ? <a href={waLink('', p.extra)!} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold" aria-label={`WhatsApp ${p.name}`}>WhatsApp</a>
+          ? <a href={waLink('', p.extra)!} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold" aria-label={t('people.whatsAppTo', { name: p.name })}>{t('people.colWhatsApp')}</a>
           : '',
       },
     }))} />
